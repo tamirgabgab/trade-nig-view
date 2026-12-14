@@ -31,7 +31,7 @@ from statistics import NormalDist
 from typing import Annotated, Literal, cast
 
 import numpy as np
-from fastapi import APIRouter, Depends, Query, Request
+from fastapi import APIRouter, Depends, Query, Request, Response
 from pydantic import BaseModel, Field, StringConstraints
 
 from app.analysis import decisions as dc
@@ -259,6 +259,7 @@ def post_decision(
     entries: Annotated[DocumentStore, Depends(get_day_entries)],
     earnings: Annotated[DocumentStore, Depends(get_earnings)],
     now_: Annotated[datetime, Depends(clock)],
+    response: Response,
 ) -> DecisionRecord:
     """Record a decision with every input frozen (module docstring)."""
     now = int(now_.timestamp())
@@ -336,6 +337,7 @@ def post_decision(
     decision_id = uuid.uuid4().hex[:12]
     decisions.append(decision_id, "decision", now, frozen.model_dump(mode="json"))
     tags.set_for(decision_id, picked)
+    response.headers["Location"] = f"/api/journal/{decision_id}"  # NT4's 'I took it' links it
     return frozen
 
 

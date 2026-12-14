@@ -27,7 +27,7 @@ from app.data.auction_service import FIRST_DAY
 from app.data.auctions import CLOSE_PRICE, OPEN_PRICE, ends, has_auctions
 from app.data.resample import period_keys
 from app.data.sessions import local_wall_seconds
-from app.data.trading_calendar import calendar_for, nyse_hours
+from app.data.trading_calendar import calendar_for, nyse_hours, sessions
 from app.indicators.catalog import get_spec
 from app.models.bars import SECONDS_PER_DAY, BarFrame, FloatArray, IntArray, Interval, date_to_ts
 from app.models.symbols import MINUTES_PER_DAY, SymbolInfo, parse_session_start
@@ -198,6 +198,21 @@ def _utc(wall: IntArray, timezone: str) -> IntArray:
     standard = np.zeros(len(wall), dtype=np.bool_)  # an hour that comes twice: its later one
     utc = local.tz_localize(timezone, ambiguous=standard, nonexistent="shift_forward")
     return utc.as_unit("s").asi8.astype(np.int64)
+
+
+def session_hours(info: SymbolInfo) -> tuple[IntArray, IntArray, IntArray] | None:
+    """(session day numbers, open, close) of ``info``'s sessions in UTC epoch seconds: the NYSE's
+    own (its early closes), else its calendar's days at its cash hours (``_session_minutes``);
+    None for a market that never closes."""
+    name = calendar_for(info)
+    if name == "always" or info.never_closes:
+        return None
+    if name == "nyse":
+        return nyse_hours()
+    days = sessions(name)[0]
+    begin, end = _session_minutes(info, days)
+    wall = days * SECONDS_PER_DAY
+    return days, _utc(wall + 60 * begin, info.timezone), _utc(wall + 60 * end, info.timezone)
 
 
 def close_times(times: IntArray, interval: Interval, info: SymbolInfo) -> IntArray:

@@ -373,3 +373,41 @@ def test_stop_lets_a_message_being_sent_be_marked_sent(tmp_path: Path) -> None:
     time.sleep(0.1)  # the thread is inside the send
     w.notifier.stop()
     assert w.states() == {"sent": 1}
+
+
+# ------------------------------------------------------------------ NT4's follow-ups
+
+
+def test_a_follow_up_line_is_its_own_message_through_the_outbox(tmp_path: Path) -> None:
+    w = World(tmp_path)
+    w.fire("AAPL crossed 200")
+    w.notifier.enqueue_follow_ups([("follow:t1:1h", w.now, "AAPL, Mine: entry 1.00", "AAPL")])
+    sent = w.run()
+    assert len(sent) == 2
+    assert sent[0].startswith("ChartLab alert: AAPL\nAAPL crossed 200")
+    assert sent[1] == (
+        "ChartLab follow-up: AAPL\nAAPL, Mine: entry 1.00\n\n"
+        "Condition met, not a recommendation; paper only."
+    )
+    w.notifier.enqueue_follow_ups([("follow:t1:1h", w.now, "again", "AAPL")])
+    assert w.run() == []  # a key is sent once
+
+
+def test_a_quiet_summary_mixes_alerts_and_follow_ups(tmp_path: Path) -> None:
+    w = World(tmp_path)
+    w.now = T0 + 15 * H  # 01:00 in Israel
+    w.fire("night one")
+    w.notifier.enqueue_follow_ups([("follow:t1:exit", w.now, "AAPL, Mine: closed", "AAPL")])
+    assert w.run() == []
+    w.now = T0 + 21 * H
+    (sent,) = w.run()
+    assert sent.startswith("ChartLab: 2 alerts while quiet (00:00 to 07:00)")
+    assert "night one" in sent
+    assert "AAPL, Mine: closed" in sent
+
+
+def test_the_follow_up_channel_off_queues_nothing(tmp_path: Path) -> None:
+    w = World(tmp_path, channels={"follow_up": Channels(telegram=False).model_dump()})
+    w.notifier.enqueue_follow_ups([("follow:t1:1h", w.now, "AAPL, Mine", "AAPL")])
+    assert w.run() == []
+    assert w.states() == {}

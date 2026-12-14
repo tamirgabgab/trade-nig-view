@@ -257,7 +257,7 @@ def awake(start: float, end: float, n: Notifications, zone: ZoneInfo) -> float:
     return total
 
 
-def _clock(t: float, dates: Dates, now: float) -> str:
+def clock_text(t: float, dates: Dates, now: float) -> str:
     """A time of day as Settings > Dates writes it, with its date when not today's."""
     zone = zone_of(dates)
     local = datetime.fromtimestamp(t, zone)
@@ -288,11 +288,11 @@ def alert_line(body: Mapping[str, object], dates: Dates, now: float) -> str:
         decimals = body.get("decimals")
         tick = decimals if isinstance(decimals, int) else None
         parts.append(f"price {fmt(fired.price, 'price', decimals=tick)}")
-    parts.append(f"at {_clock(fired.time, dates, now)}")
+    parts.append(f"at {clock_text(fired.time, dates, now)}")
     if now - fired.time >= MINUTE:
         parts.append(f"({duration(now - fired.time)} ago)")
     if fired.late or body.get("handed_late"):
-        due = f", due {_clock(fired.due, dates, now)}" if fired.due is not None else ""
+        due = f", due {clock_text(fired.due, dates, now)}" if fired.due is not None else ""
         parts.append(f"late: ChartLab was not running{due}")
     if fired.earlier:
         parts.append(f"after {fmt(fired.earlier, 'count')} earlier bars")
@@ -310,6 +310,11 @@ def compose(head: str, lines: Sequence[str]) -> str:
     more = len(lines) - len(shown)
     tail = [f"… and {fmt(more, 'count')} more in ChartLab"] if more else []
     return "\n".join([head, *shown, *tail, "", FOOTER])
+
+
+def _alert_row(row: Row) -> bool:
+    """An alert's firing (not a system message, not a follow-up's line)."""
+    return row.body.get("system") is None and "follow_up" not in row.body
 
 
 # ---------------------------------------------------------------------------- the sender
@@ -370,6 +375,29 @@ class Notifier:
         self._outbox.add(
             rows, f"{'late' if late else 'check'}:{first}", max(f.seq for f, _ in rang)
         )
+        self._wake.set()
+
+    def enqueue_follow_ups(self, lines: Sequence[tuple[str, float, str, str]]) -> None:
+        """Queue the follow-ups' check-ins and exits (NT4): (key, when, text, symbol) each, one
+        batch, when the Follow-up channel rings Telegram; counted toward the daily cap and held
+        through the quiet hours as an alert is."""
+        settings = self._settings()
+        n = settings.notifications
+        if not lines or not self._channel(settings):
+            return
+        if not n.channels.get("follow_up", Channels()).telegram:
+            return
+        zone = zone_of(settings.dates)
+        rows: list[tuple[str, float, dict[str, object], State]] = [
+            (
+                key,
+                at,
+                {"follow_up": text, "symbol": symbol},
+                "dropped" if n.quiet_drop and quiet_end(at, n, zone) is not None else "pending",
+            )
+            for key, at, text, symbol in lines
+        ]
+        self._outbox.add(rows, f"follow:{min(at for _, at, _, _ in lines)}")
         self._wake.set()
 
     def reconcile(self, log: Sequence[Fired], alerts: Mapping[str, Alert]) -> None:
@@ -513,16 +541,16 @@ class Notifier:
         if system == "gap":
             since = cast(float, head["from"])
             back = cast(float, head["to"])
-            after = sum(1 for r in rows if r.body.get("system") is None and r.created >= since)
+            after = sum(1 for r in rows if _alert_row(r) and r.created >= since)
             return (
                 f"ChartLab is back up after a gap: it was not running (or the computer slept) "
-                f"from {_clock(since, s.dates, now)} to {_clock(back, s.dates, now)} "
+                f"from {clock_text(since, s.dates, now)} to {clock_text(back, s.dates, now)} "
                 f"({duration(back - since)}); alerts were not checked meanwhile. "
                 f"Alerts that rang since it came back: {fmt(after, 'count')}."
             )
         if system == "alive":
             last = self._outbox.meta("last_sent")
-            sent = f"; last message {_clock(float(last), s.dates, now)}" if last else ""
+            sent = f"; last message {clock_text(float(last), s.dates, now)}" if last else ""
             return (
                 f"ChartLab is running: {fmt(self._active(), 'count')} active alerts{sent}. "
                 "Paper only."
@@ -532,15 +560,21 @@ class Notifier:
                 f"ChartLab: the daily cap of {fmt(s.notifications.daily_cap, 'count')} Telegram "
                 "messages is reached. Today's other alerts stay in ChartLab's Alerts."
             )
-        lines = [alert_line(r.body, s.dates, now) for r in batch]
+        lines = [
+            alert_line(r.body, s.dates, now) if _alert_row(r) else str(r.body["follow_up"])
+            for r in batch
+        ]
+        follow = not any(_alert_row(r) for r in batch)  # NT4's check-ins and exits only
+        what = "follow-ups" if follow else "alerts"
         if ends is not None:
             n = s.notifications
             quiet = f"{n.quiet_from} to {n.quiet_to}"
-            title = f"ChartLab: {fmt(len(batch), 'count')} alerts while quiet ({quiet})"
+            title = f"ChartLab: {fmt(len(batch), 'count')} {what} while quiet ({quiet})"
         elif len(batch) == 1:
-            title = f"ChartLab alert: {Fired.model_validate(head).symbol}"
+            symbol = head["symbol"] if follow else Fired.model_validate(head).symbol
+            title = f"ChartLab {'follow-up' if follow else 'alert'}: {symbol}"
         else:
-            title = f"ChartLab: {fmt(len(batch), 'count')} alerts"
+            title = f"ChartLab: {fmt(len(batch), 'count')} {what}"
         return compose(title, lines)
 
     def _deliver(

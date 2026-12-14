@@ -101,6 +101,7 @@ from app.api import (
     withdraw_retire,
     withdraw_study,
 )
+from app.api import follow_ups as follow_ups_api
 from app.api import (
     odds as odds_api,
 )
@@ -134,6 +135,7 @@ from app.data.calendar_events import (
 )
 from app.data.corporate_actions import CorporateActions
 from app.data.flow_service import FlowService
+from app.data.follow_ups import FollowUpService
 from app.data.halt_feed import HaltFeed
 from app.data.live import CRYPTO, LiveFeed, LiveFeeds
 from app.data.news_service import NewsPoller, NewsService
@@ -165,6 +167,7 @@ from app.storage.backup import BackupService
 from app.storage.decisions import Decisions
 from app.storage.documents import DocumentStore
 from app.storage.drawings import DrawingsRepository
+from app.storage.follow_ups import FollowUps
 from app.storage.journal_tags import JournalTags
 from app.storage.synthetic import SyntheticSymbols
 
@@ -341,7 +344,7 @@ def research_feed(
         cached = service.cached(info, Interval.D1, tail)
         return None if cached is None else cached.frame
 
-    return ResearchFeed(lambda: queue.research_loading, members, daily)
+    return ResearchFeed(lambda: queue.research_loading, members, daily, infos.get)
 
 
 def build_news_poll(
@@ -438,6 +441,7 @@ def close_stores(app: FastAPI) -> None:
     app.state.spread_profiles.stop()  # and this one to bars.db
     app.state.alerts.stop()  # its thread writes to its store, then closes it
     app.state.notifier.stop()  # after the alerts, which hand it their firings
+    app.state.follow_ups.close()  # after the alerts' thread, which plays them
     app.state.agent_service.stop()  # and this one to the journal and its stores
     app.state.records.stop()  # and this one to its store, which it closes
     app.state.filters.stop()  # and this one to its store and the trials
@@ -682,6 +686,17 @@ def create_app(settings: Settings | None = None) -> FastAPI:  # noqa: PLR0915 - 
         decimals=lambda symbol: getattr(app.state.universe.resolve(symbol), "decimals", None),
     )
     app.state.python_strategies = PythonStrategies(settings.strategies_dir)
+    feed = research_feed(app.state.research_universe, app.state.backfill, app.state.bar_service)
+    # NT4 (ADR 0167): each firing's paper shadow trade, played in the alerts' thread.
+    app.state.follow_ups = FollowUpService(
+        FollowUps(app_db),
+        app.state.bar_service,
+        live=live_feed,
+        settings=live_settings.get,
+        spreads=app.state.spread_profiles,
+        research=feed,
+        send=notifier.enqueue_follow_ups,
+    )
     app.state.alerts = AlertService(
         DocumentStore(app_db, "alerts", AlertNotFoundError),
         app.state.bar_service,
@@ -696,11 +711,10 @@ def create_app(settings: Settings | None = None) -> FastAPI:  # noqa: PLR0915 - 
         scope=lambda scope: screens.scope_symbols(scope, universe, app.state.watchlists),
         sector=screens.sector_index(universe),
         sectors=screens.SECTORS,
-        research=research_feed(
-            app.state.research_universe, app.state.backfill, app.state.bar_service
-        ),
+        research=feed,
         zone=lambda: zone_of(live_settings.get().dates),
         strategies=app.state.python_strategies,  # NT3's strategy watchers
+        follow=app.state.follow_ups,
     )
     held = app.state.alerts.snapshot()
     notifier.reconcile(held.log, {a.id: a for a in held.alerts})
@@ -830,6 +844,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:  # noqa: PLR0915 - 
         alerts.router,
         expressions.router,
         notify.router,
+        follow_ups_api.router,
         news.router,
         practice.router,
         leaderboard.router,

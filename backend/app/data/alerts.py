@@ -75,7 +75,7 @@ from datetime import UTC, date, datetime, timedelta
 from datetime import time as clock_time
 from http import HTTPStatus
 from pathlib import Path
-from typing import Literal, Self, cast, get_args
+from typing import Literal, Protocol, Self, cast, get_args
 from zoneinfo import ZoneInfo
 
 import numpy as np
@@ -91,7 +91,9 @@ from app.analysis.screen import FIELDS, Fields, expressions
 from app.analysis.session_clock import parse_time
 from app.analysis.transforms import Transform
 from app.analysis.watch import (
+    FALSE,
     MAX_TAIL,
+    TRUE,
     UNBOUNDED,
     WatchState,
     WatchTrigger,
@@ -130,6 +132,7 @@ from app.indicators.registry import (
 )
 from app.models.bars import HIGHER_INTERVALS, BarFrame, FloatArray, Interval, ts_to_iso_dates
 from app.models.drawings import Drawing
+from app.models.follow_ups import FollowUpPlan, FollowUpSettings
 from app.models.layouts import DocumentName, omit_null
 from app.models.screens import ScreenFilters, ScreenIndicator
 from app.models.settings import HHMM, AlertKind, AlertSettings, CheckSettings, Notifications
@@ -343,6 +346,7 @@ class ResearchFeed:
     loaded: Callable[[], bool]  # Load was pressed (Sectors > Universe)
     members: Callable[[date], list[SymbolInfo]]  # the members on a session, minus the missing
     daily: Callable[[SymbolInfo, int], BarFrame | None]  # its newest daily bars, cached only
+    info: Callable[[str], SymbolInfo | None] = lambda _: None  # a member by symbol (NT4)
 
 
 class WatchStrategy(BaseModel):
@@ -481,6 +485,38 @@ def priced(rule: Rule) -> bool:
     )
 
 
+def exit_filters(plan: FollowUpPlan) -> ScreenFilters | None:
+    """A follow-up's exit expression as one row (``exit: expression``)."""
+    if plan.exit != "expression" or not plan.exit_expr:
+        return None
+    rows = [{"left": {"expr": plan.exit_expr}}]
+    return ScreenFilters.model_validate({"groups": [{"op": "and", "rows": rows}]})
+
+
+class FollowHooks(Protocol):
+    """The follow-ups (NT4, ``app.data.follow_ups``) as the alerts' thread drives them."""
+
+    def fired(
+        self,
+        rang: Sequence[tuple[Fired, Alert]],
+        sides: Mapping[tuple[str, str], tuple[str, ...]] | None = None,
+    ) -> None: ...
+
+    def exits(
+        self,
+        alert_id: str,
+        symbol: str,
+        times: npt.NDArray[np.int64],
+        flags: Mapping[str, npt.NDArray[np.bool_]],
+    ) -> None: ...
+
+    def step(self, now: float, deadline: float, bars: bool) -> bool: ...
+
+    def has_live(self) -> bool: ...
+
+    def delete_alert(self, alert_id: str) -> None: ...
+
+
 class AlertIn(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
@@ -499,6 +535,34 @@ class AlertIn(BaseModel):
         default=None, description="Ring Telegram (null: its kind's, Settings > Notifications)"
     )
     plan: bool = Field(default=False, description="One of Alert my plan's three (its channels)")
+    follow_up: FollowUpPlan | None = Field(
+        default=None,
+        description="The shadow trade per firing (NT4; null: a watcher follows Settings' plan, "
+        "a price or indicator alert none)",
+        exclude_if=omit_null,
+    )
+
+    @model_validator(mode="after")
+    def _follow_up(self) -> Self:
+        plan, rule = self.follow_up, self.rule
+        if plan is None:
+            return self
+        if not isinstance(rule, WatcherRule | PriceRule | IndicatorRule):
+            raise ValueError("follow_up: a follow-up is for watchers, price and indicator alerts")
+        rows = isinstance(rule, WatcherRule) and rule.strategy is None
+        if plan.exit != "none" and not rows:
+            raise ValueError(
+                "follow_up.exit: an exit condition is a rows watcher's (a strategy exits on its "
+                "own exit rules)"
+            )
+        found = exit_filters(plan)
+        if found is not None:
+            assert isinstance(rule, WatcherRule)  # noqa: S101 - rows only (above)
+            try:
+                expressions(found, rule.interval)
+            except ExpressionError as e:
+                raise ValueError(f"follow_up.exit_expr: {e.detail}") from None
+        return self
 
     @model_validator(mode="after")
     def _rearm_on_price(self) -> Self:
@@ -581,6 +645,15 @@ class Alerts(BaseModel):
     )
 
 
+def plan_of(alert: Alert, defaults: FollowUpSettings) -> FollowUpPlan | None:
+    """The plan of ``alert``'s shadow trades: its own, else a watcher's Settings default; None
+    when off (a price or indicator alert has none unless it was given one)."""
+    plan = alert.follow_up
+    if plan is None and isinstance(alert.rule, WatcherRule):
+        plan = defaults.plan
+    return plan if plan is not None and plan.on else None
+
+
 class PlanAlertsIn(BaseModel):
     """Alert my plan (DT7): the drawing's stop and target and its flat-by time."""
 
@@ -650,6 +723,7 @@ class AlertService:
         research: ResearchFeed | None = None,
         zone: Callable[[], ZoneInfo] = lambda: ZoneInfo("UTC"),
         strategies: PythonStrategies | None = None,
+        follow: FollowHooks | None = None,
     ) -> None:
         self._store, self._bars, self._live, self._clock = store, bars, live, clock
         self._settings, self._breaks, self._drawings = settings, breaks, drawings
@@ -657,6 +731,8 @@ class AlertService:
         self._scope, self._sector, self._sectors = scope, sector, tuple(sectors)
         self._research, self._zone = research, zone
         self._strategies = strategies  # the strategy watchers' files (NT3)
+        self._follow = follow  # the follow-ups (NT4)
+        self._sides: dict[tuple[str, str], tuple[str, ...]] = {}  # a check's strategy sides
         self._checked_files: dict[Path, int] = {}  # a file's mtime its lookahead check passed at
         self._members: dict[str, SymbolInfo] = {}  # the research members of the nightly check
         self._started = clock()  # a watcher's bar that closed before this is late
@@ -687,8 +763,16 @@ class AlertService:
         self._references: dict[tuple[str, str], float] = {}
         with self._lock:
             self._expire(clock(), self._knobs().expired_days)
-        if any(a.active for a in self._alerts.values()):
+        if any(a.active for a in self._alerts.values()) or self._live_follow_ups():
             self._start()
+
+    def _live_follow_ups(self) -> bool:
+        """Open follow-ups play on with every alert paused (NT4)."""
+        try:
+            return self._follow is not None and self._follow.has_live()
+        except Exception:
+            logger.exception("The follow-ups could not be read")
+            return False
 
     # ------------------------------------------------------------------ the API's side
 
@@ -906,6 +990,15 @@ class AlertService:
             self._get(alert_id)
             del self._alerts[alert_id]
             self._save()
+        self._unfollow([alert_id])
+
+    def _unfollow(self, alert_ids: list[str]) -> None:
+        """A deleted alert's follow-ups go with it."""
+        for alert_id in alert_ids if self._follow is not None else []:
+            try:
+                self._follow.delete_alert(alert_id)  # pyright: ignore[reportOptionalMemberAccess]
+            except Exception:
+                logger.exception("Deleting alert %s's follow-ups failed", alert_id)
 
     def delete_expired(self) -> int:
         with self._lock:
@@ -914,7 +1007,8 @@ class AlertService:
                 del self._alerts[k]
             if gone:
                 self._save()
-            return len(gone)
+        self._unfollow(gone)
+        return len(gone)
 
     def clear_log(self) -> None:
         with self._lock:
@@ -997,15 +1091,33 @@ class AlertService:
             if due:
                 rang += self._apply(alert, now, knobs)
         self._turn.clear()
-        self._tell(rang)
+        sides, self._sides = self._sides, {}
+        self._tell(rang, sides)
+        if self._follow is not None:  # within the budget, a second at least (NT4)
+            deadline = max(self._deadline, time.monotonic() + 1.0)
+            try:
+                if not self._follow.step(now, deadline, watchers):
+                    self._more = True
+            except Exception:
+                logger.exception("Playing the follow-ups failed")
 
-    def _tell(self, rang: list[tuple[Fired, Alert]]) -> None:
-        """Hand a check's firings to the notifications (NT1), never failing the check."""
+    def _tell(
+        self,
+        rang: list[tuple[Fired, Alert]],
+        sides: Mapping[tuple[str, str], tuple[str, ...]] | None = None,
+    ) -> None:
+        """Hand a check's firings to the notifications (NT1) and the follow-ups (NT4), each
+        apart, never failing the check."""
         if rang:
             try:
                 self._notify(rang)
             except Exception:
                 logger.exception("Handing the alerts' firings to the notifications failed")
+            if self._follow is not None:
+                try:
+                    self._follow.fired(rang, sides)
+                except Exception:
+                    logger.exception("Handing the alerts' firings to the follow-ups failed")
 
     def _expire(self, now: float, days: int) -> None:
         """Pause the dated alerts whose day has passed, delete them ``days`` later (call with the
@@ -1492,7 +1604,7 @@ class AlertService:
             return self._sectors.index(info.sector)
         return self._sector(info.symbol)
 
-    def _watch_one(
+    def _watch_one(  # noqa: PLR0915 - the rows' check, then its follow-ups' exits
         self,
         alert: Alert,
         rule: WatcherRule,
@@ -1504,8 +1616,12 @@ class AlertService:
         """One symbol: its new state, its firing and whether a gap was longer than the bars read
         (None: no new closed bar)."""
         module = None if rule.strategy is None else self._module(rule.strategy)
+        plan = self._exit_plan(alert)
+        found = None if plan is None else exit_filters(plan)
+        exit_exprs = {} if found is None else expressions(found, rule.interval)
+        back = max([rule.lookback(), *(x.lookback for x in exit_exprs.values())])
         # a strategy's own look-back (SPEC["lookback"]), else NT2's cap
-        tail = tail_bars(rule.lookback()) if module is None else module.lookback or MAX_TAIL
+        tail = tail_bars(back) if module is None else module.lookback or MAX_TAIL
         result = self._read(symbol, rule, rule.interval, tail + CATCH_UP_BARS)
         info = result.symbol
         at = last_closed(result.frame.time, rule.interval, info, datetime.fromtimestamp(now, UTC))
@@ -1591,6 +1707,14 @@ class AlertService:
                 Context(closed, lambda i, p: source(i, None, p), calendar_for(info)),
             )
             v = verdicts(rule.filters.groups, closed, [*outputs, fields])
+            if plan is not None:  # its follow-ups' exit condition (NT4)
+                if found is None:
+                    flags = v == FALSE
+                else:
+                    ctx = Context(closed, lambda i, p: source(i, None, p), calendar_for(info))
+                    out = [*outputs, Values(base, exit_exprs, ctx)]
+                    flags = verdicts(found.groups, closed, out) == TRUE
+                self._exits(alert.id, info.symbol, times, {plan.side: flags})
         state, fires = advance(v, state)
         if not fires:
             return state, None, gap
@@ -1608,6 +1732,27 @@ class AlertService:
         )
         fired = self._watch_fired(alert, rule, closed, info, k, len(fires), values, now)
         return state, fired, gap
+
+    def _exit_plan(self, alert: Alert) -> FollowUpPlan | None:
+        """A rows watcher's follow-up plan when it has an exit condition (NT4)."""
+        if self._follow is None:
+            return None
+        plan = plan_of(alert, self._notifications().follow_up)
+        return plan if plan is not None and plan.exit != "none" else None
+
+    def _exits(
+        self,
+        alert_id: str,
+        symbol: str,
+        times: npt.NDArray[np.int64],
+        flags: Mapping[str, npt.NDArray[np.bool_]],
+    ) -> None:
+        """Hand a watcher's exit condition to the follow-ups, never failing the watcher."""
+        if self._follow is not None:
+            try:
+                self._follow.exits(alert_id, symbol, times, flags)
+            except Exception:
+                logger.exception("Handing watcher %s's exits to the follow-ups failed", alert_id)
 
     def _watch_fired(
         self,
@@ -1712,6 +1857,8 @@ class AlertService:
         for side in sides:
             entry = signals.long_entry if side == "long" else signals.short_entry
             new[side], fired[side] = advance(entry.astype(np.int8), held[side])
+        exits = {"long": signals.long_exit, "short": signals.short_exit}
+        self._exits(alert.id, info.symbol, closed.time, {s: exits[s] for s in sides})
         first = new[sides[0]]
         if strategy.side == "both":
             first = first.model_copy(update={"short": new["short"]})
@@ -1720,6 +1867,9 @@ class AlertService:
         if newest is None:
             return first, None, gap
         lines = [f"{s} entry rule met" for s in sides if fired[s] and fired[s][-1] == newest]
+        self._sides[(alert.id, info.symbol)] = tuple(
+            s for s in sides if fired[s] and fired[s][-1] == newest
+        )
         count = len({k for f in fired.values() for k in f})  # bars, not sides
         message = "\n".join(lines)  # both sides on one bar: two lines of one message
         return first, self._watch_fired(alert, rule, closed, info, newest, count, message, now), gap

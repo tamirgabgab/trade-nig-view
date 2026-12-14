@@ -88,6 +88,7 @@ class ShadowTrade(BaseModel):
     symbol: str
     kind: Literal["watcher", "price", "indicator"]
     interval: Interval
+    extended: bool = Field(default=False, description="The watcher's extended-hours bars")
     research: bool = Field(default=False, description="The research universe's nightly check")
     plan: FollowUpPlan
     side: Literal["long", "short"]
@@ -130,3 +131,49 @@ class ShadowTrade(BaseModel):
     note: str | None = Field(default=None, description="Why it is not played now, if so")
     decision_id: str | None = Field(default=None, description="'I took it': its decision")
     closed_at: float | None = None
+
+
+class Bounds(BaseModel):
+    low: float
+    high: float
+
+
+class FollowUpRecord(BaseModel):
+    """A watcher's (or alert's) record on its closed trades (``follow_up.record``): every rate
+    null under Settings' minimum ("too few")."""
+
+    alert_id: str
+    title: str
+    kind: Literal["watcher", "price", "indicator"]
+    n: int = Field(description="Closed trades")
+    live: int = Field(description="Waiting and open trades")
+    fired_while_open: int = Field(description="Firings no trade was taken for")
+    too_few: bool
+    minimum: int
+    mean_net: float | None = None
+    mean_ci: Bounds | None = Field(default=None, description="Bootstrap interval of the mean")
+    win_rate: float | None = None
+    win_ci: Bounds | None = Field(default=None, description="Wilson interval")
+    mean_r: float | None = None
+    r_ci: Bounds | None = None
+    hit_rate: float | None = Field(default=None, description="Target first (stop and target)")
+    hit_ci: Bounds | None = None
+    hold: float | None = Field(default=None, description="Buy-and-hold, same windows, mean net")
+    random: float | None = Field(default=None, description="DT1's random bar, mean net")
+    random_n: int = 0
+    research: None = Field(default=None, description="NT5's research comparison (empty)")
+
+
+class FollowUps(BaseModel):
+    """``GET /api/follow-ups``: the trades, newest first, and each alert's record."""
+
+    trades: list[ShadowTrade]
+    records: list[FollowUpRecord]
+
+
+class DecisionLink(BaseModel):
+    """'I took it': the DT13 decision opened from a trade (null: unlinked)."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    decision_id: str | None = Field(default=None, min_length=1, max_length=64)
