@@ -399,16 +399,10 @@ class FollowUpService:
             ],
         )
 
-    @staticmethod
-    def _market(info: SymbolInfo) -> str:
-        if info.always_open or info.type == "crypto":
-            return "coin"
-        return "tase" if calendar_for(info) == "tase" else "us"
-
     def _benchmark(self, info: SymbolInfo, plan: FollowUpPlan, f: FollowUpSettings) -> str:
         if plan.benchmark:
             return plan.benchmark
-        market = self._market(info)
+        market = market_of(info)
         mine = {"us": f.benchmark_us, "tase": f.benchmark_tase, "coin": f.benchmark_coin}[market]
         return f.benchmark_us if mine == info.symbol and market == "coin" else mine
 
@@ -617,10 +611,8 @@ class FollowUpService:
         up, down = fu.levels(entry, t.side, t.plan.stop, t.plan.target, atr)
         s_ = 1 if t.side == "long" else -1
         f_set = s.notifications.follow_up
-        market = self._market(info)
-        assumed = {"us": f_set.spread_us_pct, "tase": f_set.spread_tase_pct}.get(
-            market, f_set.spread_coin_pct
-        )
+        market = market_of(info)
+        assumed = assumed_spread_pct(market, f_set)
         measured = None
         if spread is not None and t.interval.is_intraday:
             halves = spread.halves(info, times)
@@ -830,6 +822,18 @@ class FollowUpService:
             return
         self._pruned_at = now
         self._store.prune(now - f.keep_days * SECONDS_PER_DAY)
+
+
+def market_of(info: SymbolInfo) -> str:
+    """The cost market of ``info``: coin, tase or us (Settings' commission and assumed spread)."""
+    if info.always_open or info.type == "crypto":
+        return "coin"
+    return "tase" if calendar_for(info) == "tase" else "us"
+
+
+def assumed_spread_pct(market: str, f: FollowUpSettings) -> float:
+    """Settings' half spread a side for ``market`` where none is measured, %."""
+    return {"us": f.spread_us_pct, "tase": f.spread_tase_pct}.get(market, f.spread_coin_pct)
 
 
 def against(record: FollowUpRecord, link: ResearchLink) -> ResearchComparison:

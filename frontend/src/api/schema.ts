@@ -2091,6 +2091,106 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/research/events": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Start Study
+         * @description Start a study (a job: ``/planner/jobs/{id}`` has its progress and Stop).
+         */
+        post: operations["start_study_api_research_events_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/research/events/jobs/{job_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Study Result
+         * @description The study's result once its job has ended.
+         */
+        get: operations["study_result_api_research_events_jobs__job_id__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/research/events/saved": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Saved */
+        get: operations["list_saved_api_research_events_saved_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/research/events/saved/{name}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Load Study */
+        get: operations["load_study_api_research_events_saved__name__get"];
+        /**
+         * Save Study
+         * @description Save a kept result by name (a name taken is replaced; at most 50).
+         */
+        put: operations["save_study_api_research_events_saved__name__put"];
+        post?: never;
+        /** Delete Study */
+        delete: operations["delete_study_api_research_events_saved__name__delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/research/events/watch": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Watch Study
+         * @description Watch this: the studied condition as a watcher with a follow-up plan, linked to the
+         *     study (NT4's record is compared with it).
+         */
+        post: operations["watch_study_api_research_events_watch_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/research-universe": {
         parameters: {
             query?: never;
@@ -3730,7 +3830,8 @@ export interface paths {
         };
         /**
          * List Follow Ups
-         * @description The trades (waiting, open, closed), newest first, and each alert's record.
+         * @description The trades (waiting, open, closed), newest first, and each alert's record (against the
+         *     study a watcher came from, NT5).
          */
         get: operations["list_follow_ups_api_follow_ups_get"];
         put?: never;
@@ -4901,6 +5002,8 @@ export interface components {
             plan: boolean;
             /** @description The shadow trade per firing (NT4; null: a watcher follows Settings' plan, a price or indicator alert none) */
             follow_up?: components["schemas"]["FollowUpPlan"] | null;
+            /** @description The study a watcher came from (NT5's Watch this) */
+            research?: components["schemas"]["ResearchLink"] | null;
             /** Id */
             id: string;
             /** Created At */
@@ -5009,6 +5112,8 @@ export interface components {
             plan: boolean;
             /** @description The shadow trade per firing (NT4; null: a watcher follows Settings' plan, a price or indicator alert none) */
             follow_up?: components["schemas"]["FollowUpPlan"] | null;
+            /** @description The study a watcher came from (NT5's Watch this) */
+            research?: components["schemas"]["ResearchLink"] | null;
         };
         /**
          * AlertSettings
@@ -5251,6 +5356,28 @@ export interface components {
              * @enum {string}
              */
             tone: "normal" | "bold";
+        };
+        /**
+         * AroundEvent
+         * @description The bars ``start`` to ``end`` (trading bars, inclusive) from a calendar event's bar 0: the
+         *     first bar that closes after the event was known (``app.analysis.event_research``).
+         */
+        AroundEvent: {
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "earnings" | "dividend" | "holiday" | "early_close" | "boi_rate";
+            /**
+             * Start
+             * @default 0
+             */
+            start: number;
+            /**
+             * End
+             * @default 0
+             */
+            end: number;
         };
         /** AssetDepth */
         AssetDepth: {
@@ -10982,11 +11109,8 @@ export interface components {
              * @default 0
              */
             random_n: number;
-            /**
-             * Research
-             * @description NT5's research comparison (empty)
-             */
-            research?: null;
+            /** @description Against the study it came from (NT5's Watch this) */
+            research?: components["schemas"]["ResearchComparison"] | null;
         };
         /**
          * FollowUpSettings
@@ -11451,6 +11575,17 @@ export interface components {
              * @description Its stocks in the matrix
              */
             size: number;
+        };
+        /** GroupStats */
+        GroupStats: {
+            /** Label */
+            label: string;
+            /** N */
+            n: number;
+            /** Mean Net */
+            mean_net?: number | null;
+            /** Hit Rate */
+            hit_rate?: number | null;
         };
         /** HTTPValidationError */
         HTTPValidationError: {
@@ -12018,6 +12153,113 @@ export interface components {
              * @description Mean (high - low) / last close
              */
             expected_range: number;
+        };
+        /**
+         * HorizonStats
+         * @description One horizon's answer on the counted occurrences (episodes); every rate null under
+         *     Settings' minimum ("too few").
+         */
+        HorizonStats: {
+            /** Horizon */
+            horizon: number;
+            /**
+             * N
+             * @description Counted occurrences (episodes)
+             */
+            n: number;
+            /** Too Few */
+            too_few: boolean;
+            /** Mean Net */
+            mean_net?: number | null;
+            /** Mean Gross */
+            mean_gross?: number | null;
+            /** Median Net */
+            median_net?: number | null;
+            /**
+             * Quantiles
+             * @description 5, 25, 50, 75, 95 %
+             */
+            quantiles?: number[];
+            /**
+             * Hit Rate
+             * @description Net > 0
+             */
+            hit_rate?: number | null;
+            /** @description Wilson */
+            hit_ci?: components["schemas"]["Bounds"] | null;
+            /** @description Block bootstrap over dates */
+            mean_ci?: components["schemas"]["Bounds"] | null;
+            /**
+             * Mfe
+             * @description Mean best gross along the way
+             */
+            mfe?: number | null;
+            /**
+             * Mae
+             * @description Mean worst gross along the way
+             */
+            mae?: number | null;
+            /**
+             * Baseline N
+             * @default 0
+             */
+            baseline_n: number;
+            /** Baseline Mean */
+            baseline_mean?: number | null;
+            /** Baseline Hit */
+            baseline_hit?: number | null;
+            /**
+             * Edge
+             * @description Mean net minus the baseline's
+             */
+            edge?: number | null;
+            edge_ci?: components["schemas"]["Bounds"] | null;
+            /**
+             * Dates
+             * @description Distinct dates (clusters)
+             * @default 0
+             */
+            dates: number;
+            /**
+             * P
+             * @description Block bootstrap, two-sided
+             */
+            p?: number | null;
+            /**
+             * Q
+             * @description FDR over the run's family
+             */
+            q?: number | null;
+            /**
+             * Significant
+             * @default false
+             */
+            significant: boolean;
+            /**
+             * Nw T
+             * @description Newey-West on every occurrence
+             */
+            nw_t?: number | null;
+            /** Nw P */
+            nw_p?: number | null;
+            /**
+             * Nw N
+             * @default 0
+             */
+            nw_n: number;
+            /**
+             * Random Mean
+             * @description Matched random times
+             */
+            random_mean?: number | null;
+            /** @description Their 5 to 95 % */
+            random_band?: components["schemas"]["Bounds"] | null;
+            /** Random Percentile */
+            random_percentile?: number | null;
+            /** Years */
+            years?: components["schemas"]["GroupStats"][];
+            /** Regimes */
+            regimes?: components["schemas"]["GroupStats"][];
         };
         /** HypothesisOut */
         HypothesisOut: {
@@ -14339,7 +14581,7 @@ export interface components {
              */
             vehicles: components["schemas"]["VehicleOut"][];
             /** Path */
-            path: components["schemas"]["PathPoint"][];
+            path: components["schemas"]["app__api__planner__PathPoint"][];
             /** Warnings */
             warnings: string[];
             /**
@@ -15194,6 +15436,37 @@ export interface components {
         NumbersRequest: {
             /** Strategy */
             strategy: components["schemas"]["RulesStrategy"] | components["schemas"]["PythonStrategy"];
+        };
+        /** Occurrence */
+        Occurrence: {
+            /** Symbol */
+            symbol: string;
+            /**
+             * Time
+             * @description The occurrence bar's time (UTC s)
+             */
+            time: number;
+            /** Variant */
+            variant: number;
+            /**
+             * Entry
+             * @description The next bar's open
+             */
+            entry: number;
+            /**
+             * Nets
+             * @description One per horizon; null: its window is open
+             */
+            nets: (number | null)[];
+            /**
+             * Counted
+             * @description Counted (an episode) at each horizon
+             */
+            counted: boolean[];
+            /** Mfe */
+            mfe?: number | null;
+            /** Mae */
+            mae?: number | null;
         };
         /** OddsBin */
         OddsBin: {
@@ -16448,18 +16721,6 @@ export interface components {
             kind: "parametric";
             /** Seed */
             seed: number;
-        };
-        /** PathPoint */
-        PathPoint: {
-            /**
-             * Date
-             * Format: date
-             */
-            date: string;
-            /** Value */
-            value: number;
-            /** Deposited */
-            deposited: number;
         };
         /**
          * PathsOut
@@ -17734,6 +17995,18 @@ export interface components {
              * @default 1.5
              */
             plan_target_sigma: number;
+            /** Event Horizons */
+            event_horizons?: number[];
+            /**
+             * Event Horizon
+             * @default 10
+             */
+            event_horizon: number;
+            /**
+             * Event Minimum
+             * @default 20
+             */
+            event_minimum: number;
         };
         /** QuoteOut */
         QuoteOut: {
@@ -18515,6 +18788,45 @@ export interface components {
             /** Loss Share */
             loss_share: number;
         };
+        /**
+         * ResearchComparison
+         * @description The record against its study: ``decayed`` when the record has its minimum and its
+         *     interval of the mean does not overlap the study's ("the edge may have decayed").
+         */
+        ResearchComparison: {
+            /**
+             * Study
+             * @description The study in words
+             */
+            study: string;
+            /**
+             * Horizon
+             * @description Bars, as the plan's
+             */
+            horizon: number;
+            /**
+             * Side
+             * @default long
+             * @enum {string}
+             */
+            side: "long" | "short";
+            /**
+             * N
+             * @description The study's counted occurrences
+             */
+            n: number;
+            /** Mean Net */
+            mean_net: number;
+            /** Low */
+            low: number;
+            /** High */
+            high: number;
+            /**
+             * Decayed
+             * @default false
+             */
+            decayed: boolean;
+        };
         /** ResearchDocument */
         ResearchDocument: {
             /** Name */
@@ -18524,6 +18836,40 @@ export interface components {
             /** Updated At */
             updated_at: string;
             research: components["schemas"]["SavedResearch"];
+        };
+        /**
+         * ResearchLink
+         * @description The study a watcher came from (NT5's Watch this): its mean net return's interval at the
+         *     plan's horizon, which the watcher's live record is compared with.
+         */
+        ResearchLink: {
+            /**
+             * Study
+             * @description The study in words
+             */
+            study: string;
+            /**
+             * Horizon
+             * @description Bars, as the plan's
+             */
+            horizon: number;
+            /**
+             * Side
+             * @default long
+             * @enum {string}
+             */
+            side: "long" | "short";
+            /**
+             * N
+             * @description The study's counted occurrences
+             */
+            n: number;
+            /** Mean Net */
+            mean_net: number;
+            /** Low */
+            low: number;
+            /** High */
+            high: number;
         };
         /** ResearchRequest */
         ResearchRequest: {
@@ -19785,6 +20131,14 @@ export interface components {
              */
             side: "long" | "both" | "short";
         };
+        /** SaveStudy */
+        SaveStudy: {
+            /**
+             * Id
+             * @description A result still kept
+             */
+            id: string;
+        };
         /**
          * SavedModel
          * @description Where a leaderboard model comes from (AG0, ADR 0086): the data it was chosen on.
@@ -19817,6 +20171,17 @@ export interface components {
             result: components["schemas"]["ResearchResult"];
             /** Explanation */
             explanation?: string | null;
+        };
+        /** SavedStudy */
+        SavedStudy: {
+            /** Name */
+            name: string;
+            /** Title */
+            title: string;
+            /** Computed At */
+            computed_at: string;
+            /** Id */
+            id: string;
         };
         /** ScanRequest */
         ScanRequest: {
@@ -22696,54 +23061,46 @@ export interface components {
              */
             paid: number;
         };
-        /** StudyRequest */
-        StudyRequest: {
-            x: components["schemas"]["OptionIn"];
-            y: components["schemas"]["OptionIn"];
+        /**
+         * StudyRequest
+         * @description ``POST /api/research/events``: "what happened after X?" (X: the filters, a time window and
+         *     a window around an event, all of them together).
+         */
+        "StudyRequest-Output": {
             /**
-             * End
-             * Format: date
-             * @description Without an apartment, everything is sold on it. With one, it is the latest any apartment may be sold (by its own sold_on, or by this day) and the comparison ends on the last sale
+             * Title
+             * @description In words
+             * @default Event study
              */
-            end: string;
-            /** @default {} */
-            inflation: components["schemas"]["InflationIn"];
+            title: string;
+            set: components["schemas"]["StudySet"];
             /**
-             * Forced Discount Pct
-             * @description Off the apartment's value in a forced sale
-             * @default 10
+             * Interval
+             * @default 1D
+             * @enum {string}
              */
-            forced_discount_pct: number;
+            interval: "1D" | "1h" | "5m";
+            filters?: components["schemas"]["ScreenFilters"];
+            window?: components["schemas"]["TimeWindow"];
+            around?: components["schemas"]["AroundEvent"] | null;
             /**
-             * First Start
-             * @description The first start to try
+             * Side
+             * @default long
+             * @enum {string}
              */
-            first_start?: string | null;
-            /** Last Start */
-            last_start?: string | null;
+            side: "long" | "short";
             /**
-             * Step Months
-             * @default 1
+             * Horizons
+             * @description Bars; null: Settings > Quant's
              */
-            step_months: number;
+            horizons?: number[] | null;
+            sweep?: components["schemas"]["Sweep"] | null;
             /**
-             * Follow Rates
-             * @description Move the tracks' rates with the Bank of Israel rate at each window's start
+             * Regime
+             * @description Split by G1's regime at each occurrence
              * @default true
              */
-            follow_rates: boolean;
-            /**
-             * Horizons Years
-             * @default [
-             *       5,
-             *       10,
-             *       15,
-             *       20,
-             *       25,
-             *       30
-             *     ]
-             */
-            horizons_years: number[];
+            regime: boolean;
         };
         /** StudyResponse */
         StudyResponse: {
@@ -22764,6 +23121,91 @@ export interface components {
             used?: components["schemas"]["Used"] | null;
             /** Warnings */
             warnings: string[];
+        };
+        /**
+         * StudyResult
+         * @description A study's answer: one ``Variant`` per swept value (one without a sweep), the newest
+         *     occurrences and how the run was made.
+         */
+        StudyResult: {
+            /**
+             * Id
+             * @description The hash of its inputs
+             */
+            id: string;
+            /** Computed At */
+            computed_at: string;
+            request: components["schemas"]["StudyRequest-Output"];
+            /** Horizons */
+            horizons: number[];
+            /** Variants */
+            variants: components["schemas"]["Variant"][];
+            /**
+             * Occurrences
+             * @description The newest, at most 2000
+             */
+            occurrences: components["schemas"]["Occurrence"][];
+            /** Occurrences Total */
+            occurrences_total: number;
+            /**
+             * Family
+             * @description The p-values FDR was taken over
+             */
+            family: number;
+            /** Fdr Q */
+            fdr_q: number;
+            /** Fdr Method */
+            fdr_method: string;
+            /** Minimum */
+            minimum: number;
+            /** Draws */
+            draws: number;
+            /** Block */
+            block: number;
+            /**
+             * Costs
+             * @description The costs in words
+             */
+            costs: string;
+            /** Set Size */
+            set_size: number;
+            /** Studied */
+            studied: number;
+            /** Left Out */
+            left_out: components["schemas"]["app__models__screens__LeftOut"][];
+            /** Survivorship */
+            survivorship: string;
+            /**
+             * Events Pending
+             * @description Symbols whose calendar is being read
+             */
+            events_pending: number;
+            /**
+             * Tried
+             * @description Conditions tried on this set so far (the trials)
+             */
+            tried: number;
+            /**
+             * Watch Why
+             * @description Why Watch this is off (null: it is on)
+             */
+            watch_why: string | null;
+        };
+        /**
+         * StudySet
+         * @description The symbols: some by name (one, a list, a group of ETFs), a watchlist, the trading
+         *     universe or QB4's research universe (daily bars only, its members point in time).
+         */
+        StudySet: {
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "symbols" | "watchlist" | "universe" | "research";
+            /** Symbols */
+            symbols?: string[];
+            /** Watchlist */
+            watchlist?: string | null;
         };
         /** Summary */
         Summary: {
@@ -22860,6 +23302,18 @@ export interface components {
             amount: number;
             /** Target Pct */
             target_pct: number;
+        };
+        /**
+         * Sweep
+         * @description Variants: the number on the right of one row of the filters, each value a variant.
+         */
+        Sweep: {
+            /** Group */
+            group: number;
+            /** Row */
+            row: number;
+            /** Values */
+            values: number[];
         };
         /**
          * SweepAxisSettings
@@ -23131,6 +23585,19 @@ export interface components {
              */
             net: number;
         };
+        /** SymbolHorizon */
+        SymbolHorizon: {
+            /** N */
+            n: number;
+            /** Mean Net */
+            mean_net?: number | null;
+            /** Hit Rate */
+            hit_rate?: number | null;
+            /** P */
+            p?: number | null;
+            /** Q */
+            q?: number | null;
+        };
         /**
          * SymbolInfo
          * @description One tradable or reference instrument.
@@ -23364,6 +23831,13 @@ export interface components {
              * @enum {string}
              */
             interval: "1D" | "1h";
+        };
+        /** SymbolStats */
+        SymbolStats: {
+            /** Symbol */
+            symbol: string;
+            /** Horizons */
+            horizons: components["schemas"]["SymbolHorizon"][];
         };
         /** SyntheticOut */
         SyntheticOut: {
@@ -24087,6 +24561,19 @@ export interface components {
             before_close: boolean;
         };
         /**
+         * TimeWindow
+         * @description Bars whose start falls on one of these weekdays (ISO, Monday 1), months or hours (the
+         *     exchange's time, intraday only); an empty list allows any.
+         */
+        TimeWindow: {
+            /** Weekdays */
+            weekdays?: number[];
+            /** Months */
+            months?: number[];
+            /** Hours */
+            hours?: number[];
+        };
+        /**
          * Tools
          * @description Settings > Indicators & drawings (DEF10, ADR 0139): the indicators dialog's favourites and
          *     recently added, and the drawing tools' options, moved in from the browser.
@@ -24594,6 +25081,20 @@ export interface components {
              * @default 0
              */
             own_sd_pct: number;
+        };
+        /** Variant */
+        Variant: {
+            /**
+             * Value
+             * @description The swept number (null: no sweep)
+             */
+            value: number | null;
+            /** Horizons */
+            horizons: components["schemas"]["HorizonStats"][];
+            /** Symbols */
+            symbols: components["schemas"]["SymbolStats"][];
+            /** Path */
+            path: components["schemas"]["app__models__event_research__PathPoint"][];
         };
         /** VariantRow */
         VariantRow: {
@@ -25218,6 +25719,21 @@ export interface components {
              * @enum {string}
              */
             side: "long" | "short" | "both";
+        };
+        /** WatchStudy */
+        WatchStudy: {
+            /**
+             * Id
+             * @description A kept or saved result
+             */
+            id: string;
+            /**
+             * Variant
+             * @default 0
+             */
+            variant: number;
+            /** Horizon */
+            horizon: number;
         };
         /**
          * WatcherRule
@@ -25974,6 +26490,18 @@ export interface components {
              */
             symbols: number;
         };
+        /** PathPoint */
+        app__api__planner__PathPoint: {
+            /**
+             * Date
+             * Format: date
+             */
+            date: string;
+            /** Value */
+            value: number;
+            /** Deposited */
+            deposited: number;
+        };
         /** LeftOut */
         app__api__ranking_run__LeftOut: {
             /** Reason */
@@ -26009,6 +26537,55 @@ export interface components {
             /** Net Value */
             net_value: number;
         };
+        /** StudyRequest */
+        app__api__scenario__StudyRequest: {
+            x: components["schemas"]["OptionIn"];
+            y: components["schemas"]["OptionIn"];
+            /**
+             * End
+             * Format: date
+             * @description Without an apartment, everything is sold on it. With one, it is the latest any apartment may be sold (by its own sold_on, or by this day) and the comparison ends on the last sale
+             */
+            end: string;
+            /** @default {} */
+            inflation: components["schemas"]["InflationIn"];
+            /**
+             * Forced Discount Pct
+             * @description Off the apartment's value in a forced sale
+             * @default 10
+             */
+            forced_discount_pct: number;
+            /**
+             * First Start
+             * @description The first start to try
+             */
+            first_start?: string | null;
+            /** Last Start */
+            last_start?: string | null;
+            /**
+             * Step Months
+             * @default 1
+             */
+            step_months: number;
+            /**
+             * Follow Rates
+             * @description Move the tracks' rates with the Bank of Israel rate at each window's start
+             * @default true
+             */
+            follow_rates: boolean;
+            /**
+             * Horizons Years
+             * @default [
+             *       5,
+             *       10,
+             *       15,
+             *       20,
+             *       25,
+             *       30
+             *     ]
+             */
+            horizons_years: number[];
+        };
         /** WindowOut */
         app__api__scenario__WindowOut: {
             /**
@@ -26038,6 +26615,69 @@ export interface components {
             equity: number;
             /** Cash */
             cash: number;
+        };
+        /** PathPoint */
+        app__models__event_research__PathPoint: {
+            /**
+             * Bar
+             * @description Bars after the occurrence (1: the entry bar's close)
+             */
+            bar: number;
+            /** Mean */
+            mean?: number | null;
+            /**
+             * Low
+             * @description 10 %
+             */
+            low?: number | null;
+            /**
+             * High
+             * @description 90 %
+             */
+            high?: number | null;
+            /** Baseline */
+            baseline?: number | null;
+        };
+        /**
+         * StudyRequest
+         * @description ``POST /api/research/events``: "what happened after X?" (X: the filters, a time window and
+         *     a window around an event, all of them together).
+         */
+        app__models__event_research__StudyRequest: {
+            /**
+             * Title
+             * @description In words
+             * @default Event study
+             */
+            title: string;
+            set: components["schemas"]["StudySet"];
+            /**
+             * Interval
+             * @default 1D
+             * @enum {string}
+             */
+            interval: "1D" | "1h" | "5m";
+            filters?: components["schemas"]["ScreenFilters"];
+            window?: components["schemas"]["TimeWindow"];
+            around?: components["schemas"]["AroundEvent"] | null;
+            /**
+             * Side
+             * @default long
+             * @enum {string}
+             */
+            side: "long" | "short";
+            /**
+             * Horizons
+             * @description Bars; null: Settings > Quant's
+             */
+            horizons?: number[] | null;
+            sweep?: components["schemas"]["Sweep"] | null;
+            /**
+             * Regime
+             * @description Split by G1's regime at each occurrence
+             * @default true
+             */
+            regime: boolean;
         };
         /** LeftOut */
         app__models__screens__LeftOut: {
@@ -29242,7 +29882,7 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["StudyRequest"];
+                "application/json": components["schemas"]["app__api__scenario__StudyRequest"];
             };
         };
         responses: {
@@ -30003,6 +30643,246 @@ export interface operations {
             };
             /** @description Saved meanwhile elsewhere: reload (problem+json) */
             409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    start_study_api_research_events_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["app__models__event_research__StudyRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["JobOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    study_result_api_research_events_jobs__job_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                job_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StudyResult"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_saved_api_research_events_saved_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SavedStudy"][];
+                };
+            };
+        };
+    };
+    load_study_api_research_events_saved__name__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                name: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StudyResult"];
+                };
+            };
+            /** @description Not kept, or no such saved study (problem+json) */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    save_study_api_research_events_saved__name__put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                name: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SaveStudy"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SavedStudy"];
+                };
+            };
+            /** @description Not kept, or no such saved study (problem+json) */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    delete_study_api_research_events_saved__name__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                name: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Not kept, or no such saved study (problem+json) */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    watch_study_api_research_events_watch_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["WatchStudy"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Alert"];
+                };
+            };
+            /** @description Not kept, or no such saved study (problem+json) */
+            404: {
                 headers: {
                     [name: string]: unknown;
                 };

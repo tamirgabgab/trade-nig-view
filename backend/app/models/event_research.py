@@ -7,6 +7,7 @@ from typing import Literal, Self
 
 from pydantic import BaseModel, ConfigDict, Field, model_validator
 
+from app.data.alerts import readable
 from app.models.bars import Interval
 from app.models.follow_ups import Bounds
 from app.models.screens import ScreenFilters
@@ -105,6 +106,7 @@ class StudyRequest(BaseModel):
 
     model_config = ConfigDict(extra="forbid")
 
+    title: str = Field(default="Event study", min_length=1, max_length=200, description="In words")
     set: StudySet
     interval: StudyInterval = "1D"
     filters: ScreenFilters = Field(default_factory=ScreenFilters)
@@ -127,6 +129,17 @@ class StudyRequest(BaseModel):
             raise ValueError("window.hours: a time of day needs 1h or 5m bars")
         if self.horizons is not None and any(not 1 <= h <= MAX_HORIZON for h in self.horizons):
             raise ValueError("horizons: from 1 to 252 bars")
+        if self.horizons is not None and len(set(self.horizons)) != len(self.horizons):
+            raise ValueError("horizons must not repeat")
+        rows = [row for group in self.filters.groups for row in group.rows]
+        if any(side.field == "age_days" for row in rows for side in row.sides):
+            raise ValueError(
+                "filters: Age (days) is the run's, not the past bar's: a study cannot read it"
+            )
+        if self.set.kind == "research" and any(i.interval for i in self.filters.indicators):
+            raise ValueError("the research universe's indicators are on its daily bars")
+        if self.filters.groups:
+            readable(self.filters, self.bar_interval)  # what a watcher reads (NT2)
         if self.sweep is not None:
             try:
                 row = self.filters.groups[self.sweep.group].rows[self.sweep.row]

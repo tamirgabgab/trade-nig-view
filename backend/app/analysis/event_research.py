@@ -19,9 +19,11 @@ held over the window (DT1's walk, ``setup_history.walk``, with no stop and no ta
 
 **Baseline**: every eligible bar of the same symbols, net, the same way (DT1's random bar).
 
-**Episodes** (G1's rule, ``events.keep_episodes``): at each horizon an occurrence counts only more
-than :math:`h` bars after the symbol's last counted one, so its counted windows never overlap; the
-mean, median, quantiles, hit rate (net > 0, Wilson), MFE and MAE are on them.
+**Episodes** (G1's rule, ``events.keep_episodes``): at each horizon an occurrence counts only at
+least :math:`h` bars after the symbol's last counted one, so its counted windows
+:math:`[t + 1, t + h]` never overlap (NT4's follow-up takes its next trade on the bar the last one
+exits, the same bars); the mean, median, quantiles, hit rate (net > 0, Wilson), MFE and MAE are on
+them.
 
 **The test.** Each counted occurrence's excess :math:`x_i = r_i - \bar b_{sym(i)}` over its
 symbol's baseline mean, clustered by date: :math:`x_d` the mean of the :math:`x_i` of date
@@ -376,7 +378,7 @@ class _Study:
     ) -> _Kept:  # fmt: skip
         cfg, frame, h = self.cfg, s.frame, self.cfg.horizons[i]
         cand = every[f.valid[every]]
-        kept = keep_episodes(cand, h)
+        kept = keep_episodes(cand, h - 1)  # t' - t >= h: windows [t + 1, t + h] apart
         pool = self.pools[v][i]
         excess = f.net[kept] - mean
         net, mfe, mae = excursions(frame, kept, h, cfg.side, s.costs)
@@ -511,19 +513,6 @@ def _path(rows: list[FloatArray], base: FloatArray, base_n: int, hmax: int) -> l
 
 
 # --- the windows --------------------------------------------------------------------------------
-
-
-def time_mask(
-    weekday: FloatArray, month: FloatArray, hour: FloatArray, weekdays: Sequence[int],
-    months: Sequence[int], hours: Sequence[int],
-) -> Bools:  # fmt: skip
-    """Bars on one of ``weekdays``, ``months`` and ``hours`` (the ``calendar`` indicator's
-    outputs, from each bar's own date); an empty list allows any."""
-    ok = np.ones(len(weekday), dtype=np.bool_)
-    for values, wanted in ((weekday, weekdays), (month, months), (hour, hours)):
-        if wanted:
-            ok &= np.isin(values, np.asarray(wanted, dtype=np.float64))
-    return ok
 
 
 def around_mask(closes: IntArray, known: IntArray, start: int, end: int) -> Bools:

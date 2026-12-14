@@ -326,6 +326,10 @@ def test_a_watcher_from_a_study_is_compared_with_it(
         rule={"kind": "price", "direction": "crossing_up", "level": 200},
         research=LINK,
     )
+    stop = {"kind": "atr", "value": 2}
+    for plan in ({"horizon": 5}, {"horizon": 3, "side": "short"}, {"horizon": 3, "stop": stop}):
+        _watcher(e2e_client, 422, follow_up=plan, research=LINK)  # not the study's trade
+    _watcher(e2e_client, 422, research=LINK)  # Settings' plan may be anything
 
 
 @pytest.mark.parametrize(

@@ -46,6 +46,7 @@ from app.api import (
     etf_lab,
     evaluate,
     evaluation,
+    event_research,
     expressions,
     forecast,
     halts,
@@ -676,6 +677,22 @@ def create_app(settings: Settings | None = None) -> FastAPI:  # noqa: PLR0915 - 
         thread=settings.ranking_thread,
         spreads=app.state.spread_profiles.daily,
     )
+    # NT5 (ADR 0168): the event studies, their saved results beside the trials.
+    app.state.event_research = event_research.EventResearch(
+        DocumentStore(app_db, "event_studies", event_research.StudyNotFoundError),
+        app.state.bar_service,
+        universe,
+        app.state.watchlists,
+        app.state.research_universe,
+        app.state.backfill,
+        app.state.calendar,
+        app.state.calendar_refresher,
+        app.state.spread_profiles,
+        app.state.trials,
+        app.state.planner_jobs,
+        live_settings.get,
+        live_settings.memory,
+    )
     # NT1 (ADR 0162): the Telegram outbox, handed each check's firings by the alerts.
     app.state.notifier = notifier = Notifier(
         Outbox(app_db),
@@ -821,6 +838,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:  # noqa: PLR0915 - 
         assistant.router,
         backtest.router,
         research.router,
+        event_research.router,
         research_universe.router,
         relations.router,
         ranking.router,

@@ -5100,7 +5100,7 @@
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/StudyRequest"
+                "$ref": "#/components/schemas/app__api__scenario__StudyRequest"
               }
             }
           },
@@ -5984,6 +5984,302 @@
           },
           "409": {
             "description": "Saved meanwhile elsewhere: reload (problem+json)"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/research/events": {
+      "post": {
+        "tags": [
+          "research"
+        ],
+        "summary": "Start Study",
+        "description": "Start a study (a job: ``/planner/jobs/{id}`` has its progress and Stop).",
+        "operationId": "start_study_api_research_events_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/app__models__event_research__StudyRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "202": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/JobOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/research/events/jobs/{job_id}": {
+      "get": {
+        "tags": [
+          "research"
+        ],
+        "summary": "Study Result",
+        "description": "The study's result once its job has ended.",
+        "operationId": "study_result_api_research_events_jobs__job_id__get",
+        "parameters": [
+          {
+            "name": "job_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Job Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StudyResult"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/research/events/saved": {
+      "get": {
+        "tags": [
+          "research"
+        ],
+        "summary": "List Saved",
+        "operationId": "list_saved_api_research_events_saved_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/SavedStudy"
+                  },
+                  "type": "array",
+                  "title": "Response List Saved Api Research Events Saved Get"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/research/events/saved/{name}": {
+      "put": {
+        "tags": [
+          "research"
+        ],
+        "summary": "Save Study",
+        "description": "Save a kept result by name (a name taken is replaced; at most 50).",
+        "operationId": "save_study_api_research_events_saved__name__put",
+        "parameters": [
+          {
+            "name": "name",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 60,
+              "title": "Name"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SaveStudy"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SavedStudy"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not kept, or no such saved study (problem+json)"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "get": {
+        "tags": [
+          "research"
+        ],
+        "summary": "Load Study",
+        "operationId": "load_study_api_research_events_saved__name__get",
+        "parameters": [
+          {
+            "name": "name",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 60,
+              "title": "Name"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StudyResult"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not kept, or no such saved study (problem+json)"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "research"
+        ],
+        "summary": "Delete Study",
+        "operationId": "delete_study_api_research_events_saved__name__delete",
+        "parameters": [
+          {
+            "name": "name",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 60,
+              "title": "Name"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "404": {
+            "description": "Not kept, or no such saved study (problem+json)"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/research/events/watch": {
+      "post": {
+        "tags": [
+          "research"
+        ],
+        "summary": "Watch Study",
+        "description": "Watch this: the studied condition as a watcher with a follow-up plan, linked to the\nstudy (NT4's record is compared with it).",
+        "operationId": "watch_study_api_research_events_watch_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/WatchStudy"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Alert"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not kept, or no such saved study (problem+json)"
           },
           "422": {
             "description": "Validation Error",
@@ -10420,7 +10716,7 @@
           "follow-ups"
         ],
         "summary": "List Follow Ups",
-        "description": "The trades (waiting, open, closed), newest first, and each alert's record.",
+        "description": "The trades (waiting, open, closed), newest first, and each alert's record (against the\nstudy a watcher came from, NT5).",
         "operationId": "list_follow_ups_api_follow_ups_get",
         "responses": {
           "200": {
@@ -13246,6 +13542,17 @@
             ],
             "description": "The shadow trade per firing (NT4; null: a watcher follows Settings' plan, a price or indicator alert none)"
           },
+          "research": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ResearchLink"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The study a watcher came from (NT5's Watch this)"
+          },
           "id": {
             "type": "string",
             "title": "Id"
@@ -13502,6 +13809,17 @@
               }
             ],
             "description": "The shadow trade per firing (NT4; null: a watcher follows Settings' plan, a price or indicator alert none)"
+          },
+          "research": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ResearchLink"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The study a watcher came from (NT5's Watch this)"
           }
         },
         "additionalProperties": false,
@@ -13958,6 +14276,42 @@
         "type": "object",
         "title": "Appearance",
         "description": "The look: theme, accent, text, density, motion, colours and the chart's backdrop."
+      },
+      "AroundEvent": {
+        "properties": {
+          "kind": {
+            "type": "string",
+            "enum": [
+              "earnings",
+              "dividend",
+              "holiday",
+              "early_close",
+              "boi_rate"
+            ],
+            "title": "Kind"
+          },
+          "start": {
+            "type": "integer",
+            "maximum": 20.0,
+            "minimum": -20.0,
+            "title": "Start",
+            "default": 0
+          },
+          "end": {
+            "type": "integer",
+            "maximum": 20.0,
+            "minimum": -20.0,
+            "title": "End",
+            "default": 0
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "kind"
+        ],
+        "title": "AroundEvent",
+        "description": "The bars ``start`` to ``end`` (trading bars, inclusive) from a calendar event's bar 0: the\nfirst bar that closes after the event was known (``app.analysis.event_research``)."
       },
       "AssetDepth": {
         "properties": {
@@ -26563,9 +26917,15 @@
             "default": 0
           },
           "research": {
-            "type": "null",
-            "title": "Research",
-            "description": "NT5's research comparison (empty)"
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ResearchComparison"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Against the study it came from (NT5's Watch this)"
           }
         },
         "type": "object",
@@ -27524,6 +27884,46 @@
           "size"
         ],
         "title": "GroupOut"
+      },
+      "GroupStats": {
+        "properties": {
+          "label": {
+            "type": "string",
+            "title": "Label"
+          },
+          "n": {
+            "type": "integer",
+            "title": "N"
+          },
+          "mean_net": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Mean Net"
+          },
+          "hit_rate": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Hit Rate"
+          }
+        },
+        "type": "object",
+        "required": [
+          "label",
+          "n"
+        ],
+        "title": "GroupStats"
       },
       "HTTPValidationError": {
         "properties": {
@@ -28544,6 +28944,290 @@
           "expected_range"
         ],
         "title": "HorizonForecast"
+      },
+      "HorizonStats": {
+        "properties": {
+          "horizon": {
+            "type": "integer",
+            "title": "Horizon"
+          },
+          "n": {
+            "type": "integer",
+            "title": "N",
+            "description": "Counted occurrences (episodes)"
+          },
+          "too_few": {
+            "type": "boolean",
+            "title": "Too Few"
+          },
+          "mean_net": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Mean Net"
+          },
+          "mean_gross": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Mean Gross"
+          },
+          "median_net": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Median Net"
+          },
+          "quantiles": {
+            "items": {
+              "type": "number"
+            },
+            "type": "array",
+            "title": "Quantiles",
+            "description": "5, 25, 50, 75, 95 %"
+          },
+          "hit_rate": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Hit Rate",
+            "description": "Net > 0"
+          },
+          "hit_ci": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Bounds"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Wilson"
+          },
+          "mean_ci": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Bounds"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Block bootstrap over dates"
+          },
+          "mfe": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Mfe",
+            "description": "Mean best gross along the way"
+          },
+          "mae": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Mae",
+            "description": "Mean worst gross along the way"
+          },
+          "baseline_n": {
+            "type": "integer",
+            "title": "Baseline N",
+            "default": 0
+          },
+          "baseline_mean": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Baseline Mean"
+          },
+          "baseline_hit": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Baseline Hit"
+          },
+          "edge": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Edge",
+            "description": "Mean net minus the baseline's"
+          },
+          "edge_ci": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Bounds"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "dates": {
+            "type": "integer",
+            "title": "Dates",
+            "description": "Distinct dates (clusters)",
+            "default": 0
+          },
+          "p": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "P",
+            "description": "Block bootstrap, two-sided"
+          },
+          "q": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Q",
+            "description": "FDR over the run's family"
+          },
+          "significant": {
+            "type": "boolean",
+            "title": "Significant",
+            "default": false
+          },
+          "nw_t": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Nw T",
+            "description": "Newey-West on every occurrence"
+          },
+          "nw_p": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Nw P"
+          },
+          "nw_n": {
+            "type": "integer",
+            "title": "Nw N",
+            "default": 0
+          },
+          "random_mean": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Random Mean",
+            "description": "Matched random times"
+          },
+          "random_band": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Bounds"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Their 5 to 95 %"
+          },
+          "random_percentile": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Random Percentile"
+          },
+          "years": {
+            "items": {
+              "$ref": "#/components/schemas/GroupStats"
+            },
+            "type": "array",
+            "title": "Years"
+          },
+          "regimes": {
+            "items": {
+              "$ref": "#/components/schemas/GroupStats"
+            },
+            "type": "array",
+            "title": "Regimes"
+          }
+        },
+        "type": "object",
+        "required": [
+          "horizon",
+          "n",
+          "too_few"
+        ],
+        "title": "HorizonStats",
+        "description": "One horizon's answer on the counted occurrences (episodes); every rate null under\nSettings' minimum (\"too few\")."
       },
       "HypothesisOut": {
         "properties": {
@@ -34201,7 +34885,7 @@
           },
           "path": {
             "items": {
-              "$ref": "#/components/schemas/PathPoint"
+              "$ref": "#/components/schemas/app__api__planner__PathPoint"
             },
             "type": "array",
             "title": "Path"
@@ -36175,6 +36859,83 @@
           "strategy"
         ],
         "title": "NumbersRequest"
+      },
+      "Occurrence": {
+        "properties": {
+          "symbol": {
+            "type": "string",
+            "title": "Symbol"
+          },
+          "time": {
+            "type": "integer",
+            "title": "Time",
+            "description": "The occurrence bar's time (UTC s)"
+          },
+          "variant": {
+            "type": "integer",
+            "title": "Variant"
+          },
+          "entry": {
+            "type": "number",
+            "title": "Entry",
+            "description": "The next bar's open"
+          },
+          "nets": {
+            "items": {
+              "anyOf": [
+                {
+                  "type": "number"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "type": "array",
+            "title": "Nets",
+            "description": "One per horizon; null: its window is open"
+          },
+          "counted": {
+            "items": {
+              "type": "boolean"
+            },
+            "type": "array",
+            "title": "Counted",
+            "description": "Counted (an episode) at each horizon"
+          },
+          "mfe": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Mfe"
+          },
+          "mae": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Mae"
+          }
+        },
+        "type": "object",
+        "required": [
+          "symbol",
+          "time",
+          "variant",
+          "entry",
+          "nets",
+          "counted"
+        ],
+        "title": "Occurrence"
       },
       "OddsBin": {
         "properties": {
@@ -39048,30 +39809,6 @@
         "title": "ParametricDefinition",
         "description": "A synthetic symbol whose daily returns are drawn from the user's statistics (K2)."
       },
-      "PathPoint": {
-        "properties": {
-          "date": {
-            "type": "string",
-            "format": "date",
-            "title": "Date"
-          },
-          "value": {
-            "type": "number",
-            "title": "Value"
-          },
-          "deposited": {
-            "type": "number",
-            "title": "Deposited"
-          }
-        },
-        "type": "object",
-        "required": [
-          "date",
-          "value",
-          "deposited"
-        ],
-        "title": "PathPoint"
-      },
       "PathsOut": {
         "properties": {
           "x": {
@@ -41635,6 +42372,31 @@
             "exclusiveMinimum": 0.0,
             "title": "Plan Target Sigma",
             "default": 1.5
+          },
+          "event_horizons": {
+            "items": {
+              "type": "integer",
+              "maximum": 252.0,
+              "minimum": 1.0
+            },
+            "type": "array",
+            "maxItems": 6,
+            "minItems": 1,
+            "title": "Event Horizons"
+          },
+          "event_horizon": {
+            "type": "integer",
+            "maximum": 252.0,
+            "minimum": 1.0,
+            "title": "Event Horizon",
+            "default": 10
+          },
+          "event_minimum": {
+            "type": "integer",
+            "maximum": 1000.0,
+            "minimum": 2.0,
+            "title": "Event Minimum",
+            "default": 20
           }
         },
         "additionalProperties": false,
@@ -43415,6 +44177,68 @@
         ],
         "title": "Resampled"
       },
+      "ResearchComparison": {
+        "properties": {
+          "study": {
+            "type": "string",
+            "maxLength": 200,
+            "minLength": 1,
+            "title": "Study",
+            "description": "The study in words"
+          },
+          "horizon": {
+            "type": "integer",
+            "maximum": 1000.0,
+            "minimum": 1.0,
+            "title": "Horizon",
+            "description": "Bars, as the plan's"
+          },
+          "side": {
+            "type": "string",
+            "enum": [
+              "long",
+              "short"
+            ],
+            "title": "Side",
+            "default": "long"
+          },
+          "n": {
+            "type": "integer",
+            "minimum": 0.0,
+            "title": "N",
+            "description": "The study's counted occurrences"
+          },
+          "mean_net": {
+            "type": "number",
+            "title": "Mean Net"
+          },
+          "low": {
+            "type": "number",
+            "title": "Low"
+          },
+          "high": {
+            "type": "number",
+            "title": "High"
+          },
+          "decayed": {
+            "type": "boolean",
+            "title": "Decayed",
+            "default": false
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "study",
+          "horizon",
+          "n",
+          "mean_net",
+          "low",
+          "high"
+        ],
+        "title": "ResearchComparison",
+        "description": "The record against its study: ``decayed`` when the record has its minimum and its\ninterval of the mean does not overlap the study's (\"the edge may have decayed\")."
+      },
       "ResearchDocument": {
         "properties": {
           "name": {
@@ -43441,6 +44265,63 @@
           "research"
         ],
         "title": "ResearchDocument"
+      },
+      "ResearchLink": {
+        "properties": {
+          "study": {
+            "type": "string",
+            "maxLength": 200,
+            "minLength": 1,
+            "title": "Study",
+            "description": "The study in words"
+          },
+          "horizon": {
+            "type": "integer",
+            "maximum": 1000.0,
+            "minimum": 1.0,
+            "title": "Horizon",
+            "description": "Bars, as the plan's"
+          },
+          "side": {
+            "type": "string",
+            "enum": [
+              "long",
+              "short"
+            ],
+            "title": "Side",
+            "default": "long"
+          },
+          "n": {
+            "type": "integer",
+            "minimum": 0.0,
+            "title": "N",
+            "description": "The study's counted occurrences"
+          },
+          "mean_net": {
+            "type": "number",
+            "title": "Mean Net"
+          },
+          "low": {
+            "type": "number",
+            "title": "Low"
+          },
+          "high": {
+            "type": "number",
+            "title": "High"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "study",
+          "horizon",
+          "n",
+          "mean_net",
+          "low",
+          "high"
+        ],
+        "title": "ResearchLink",
+        "description": "The study a watcher came from (NT5's Watch this): its mean net return's interval at the\nplan's horizon, which the watcher's live record is compared with."
       },
       "ResearchRequest": {
         "properties": {
@@ -46314,6 +47195,22 @@
         ],
         "title": "SaveRequest"
       },
+      "SaveStudy": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "maxLength": 100,
+            "minLength": 1,
+            "title": "Id",
+            "description": "A result still kept"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id"
+        ],
+        "title": "SaveStudy"
+      },
       "SavedModel": {
         "properties": {
           "data_until": {
@@ -46399,6 +47296,34 @@
           "result"
         ],
         "title": "SavedResearch"
+      },
+      "SavedStudy": {
+        "properties": {
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "title": {
+            "type": "string",
+            "title": "Title"
+          },
+          "computed_at": {
+            "type": "string",
+            "title": "Computed At"
+          },
+          "id": {
+            "type": "string",
+            "title": "Id"
+          }
+        },
+        "type": "object",
+        "required": [
+          "name",
+          "title",
+          "computed_at",
+          "id"
+        ],
+        "title": "SavedStudy"
       },
       "ScanRequest": {
         "properties": {
@@ -52905,97 +53830,95 @@
         ],
         "title": "StressOut"
       },
-      "StudyRequest": {
+      "StudyRequest-Output": {
         "properties": {
-          "x": {
-            "$ref": "#/components/schemas/OptionIn"
-          },
-          "y": {
-            "$ref": "#/components/schemas/OptionIn"
-          },
-          "end": {
+          "title": {
             "type": "string",
-            "format": "date",
-            "title": "End",
-            "description": "Without an apartment, everything is sold on it. With one, it is the latest any apartment may be sold (by its own sold_on, or by this day) and the comparison ends on the last sale"
+            "maxLength": 200,
+            "minLength": 1,
+            "title": "Title",
+            "description": "In words",
+            "default": "Event study"
           },
-          "inflation": {
-            "$ref": "#/components/schemas/InflationIn",
-            "default": {}
+          "set": {
+            "$ref": "#/components/schemas/StudySet"
           },
-          "forced_discount_pct": {
-            "type": "number",
-            "maximum": 100.0,
-            "minimum": 0.0,
-            "title": "Forced Discount Pct",
-            "description": "Off the apartment's value in a forced sale",
-            "default": 10.0
+          "interval": {
+            "type": "string",
+            "enum": [
+              "1D",
+              "1h",
+              "5m"
+            ],
+            "title": "Interval",
+            "default": "1D"
           },
-          "first_start": {
+          "filters": {
+            "$ref": "#/components/schemas/ScreenFilters"
+          },
+          "window": {
+            "$ref": "#/components/schemas/TimeWindow"
+          },
+          "around": {
             "anyOf": [
               {
-                "type": "string",
-                "format": "date"
+                "$ref": "#/components/schemas/AroundEvent"
               },
               {
                 "type": "null"
               }
-            ],
-            "title": "First Start",
-            "description": "The first start to try"
-          },
-          "last_start": {
-            "anyOf": [
-              {
-                "type": "string",
-                "format": "date"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Last Start"
-          },
-          "step_months": {
-            "type": "integer",
-            "maximum": 12.0,
-            "minimum": 1.0,
-            "title": "Step Months",
-            "default": 1
-          },
-          "follow_rates": {
-            "type": "boolean",
-            "title": "Follow Rates",
-            "description": "Move the tracks' rates with the Bank of Israel rate at each window's start",
-            "default": true
-          },
-          "horizons_years": {
-            "items": {
-              "type": "integer",
-              "maximum": 50.0,
-              "minimum": 1.0
-            },
-            "type": "array",
-            "maxItems": 12,
-            "minItems": 1,
-            "title": "Horizons Years",
-            "default": [
-              5,
-              10,
-              15,
-              20,
-              25,
-              30
             ]
+          },
+          "side": {
+            "type": "string",
+            "enum": [
+              "long",
+              "short"
+            ],
+            "title": "Side",
+            "default": "long"
+          },
+          "horizons": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "integer"
+                },
+                "type": "array",
+                "maxItems": 6,
+                "minItems": 1
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Horizons",
+            "description": "Bars; null: Settings > Quant's"
+          },
+          "sweep": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Sweep"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "regime": {
+            "type": "boolean",
+            "title": "Regime",
+            "description": "Split by G1's regime at each occurrence",
+            "default": true
           }
         },
+        "additionalProperties": false,
         "type": "object",
         "required": [
-          "x",
-          "y",
-          "end"
+          "set"
         ],
-        "title": "StudyRequest"
+        "title": "StudyRequest",
+        "description": "``POST /api/research/events``: \"what happened after X?\" (X: the filters, a time window and\na window around an event, all of them together)."
       },
       "StudyResponse": {
         "properties": {
@@ -53069,6 +53992,187 @@
           "warnings"
         ],
         "title": "StudyResponse"
+      },
+      "StudyResult": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id",
+            "description": "The hash of its inputs"
+          },
+          "computed_at": {
+            "type": "string",
+            "title": "Computed At"
+          },
+          "request": {
+            "$ref": "#/components/schemas/StudyRequest-Output"
+          },
+          "horizons": {
+            "items": {
+              "type": "integer"
+            },
+            "type": "array",
+            "title": "Horizons"
+          },
+          "variants": {
+            "items": {
+              "$ref": "#/components/schemas/Variant"
+            },
+            "type": "array",
+            "title": "Variants"
+          },
+          "occurrences": {
+            "items": {
+              "$ref": "#/components/schemas/Occurrence"
+            },
+            "type": "array",
+            "title": "Occurrences",
+            "description": "The newest, at most 2000"
+          },
+          "occurrences_total": {
+            "type": "integer",
+            "title": "Occurrences Total"
+          },
+          "family": {
+            "type": "integer",
+            "title": "Family",
+            "description": "The p-values FDR was taken over"
+          },
+          "fdr_q": {
+            "type": "number",
+            "title": "Fdr Q"
+          },
+          "fdr_method": {
+            "type": "string",
+            "title": "Fdr Method"
+          },
+          "minimum": {
+            "type": "integer",
+            "title": "Minimum"
+          },
+          "draws": {
+            "type": "integer",
+            "title": "Draws"
+          },
+          "block": {
+            "type": "integer",
+            "title": "Block"
+          },
+          "costs": {
+            "type": "string",
+            "title": "Costs",
+            "description": "The costs in words"
+          },
+          "set_size": {
+            "type": "integer",
+            "title": "Set Size"
+          },
+          "studied": {
+            "type": "integer",
+            "title": "Studied"
+          },
+          "left_out": {
+            "items": {
+              "$ref": "#/components/schemas/app__models__screens__LeftOut"
+            },
+            "type": "array",
+            "title": "Left Out"
+          },
+          "survivorship": {
+            "type": "string",
+            "title": "Survivorship"
+          },
+          "events_pending": {
+            "type": "integer",
+            "title": "Events Pending",
+            "description": "Symbols whose calendar is being read"
+          },
+          "tried": {
+            "type": "integer",
+            "title": "Tried",
+            "description": "Conditions tried on this set so far (the trials)"
+          },
+          "watch_why": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Watch Why",
+            "description": "Why Watch this is off (null: it is on)"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "computed_at",
+          "request",
+          "horizons",
+          "variants",
+          "occurrences",
+          "occurrences_total",
+          "family",
+          "fdr_q",
+          "fdr_method",
+          "minimum",
+          "draws",
+          "block",
+          "costs",
+          "set_size",
+          "studied",
+          "left_out",
+          "survivorship",
+          "events_pending",
+          "tried",
+          "watch_why"
+        ],
+        "title": "StudyResult",
+        "description": "A study's answer: one ``Variant`` per swept value (one without a sweep), the newest\noccurrences and how the run was made."
+      },
+      "StudySet": {
+        "properties": {
+          "kind": {
+            "type": "string",
+            "enum": [
+              "symbols",
+              "watchlist",
+              "universe",
+              "research"
+            ],
+            "title": "Kind"
+          },
+          "symbols": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "maxItems": 200,
+            "title": "Symbols"
+          },
+          "watchlist": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 100,
+                "minLength": 1
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Watchlist"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "kind"
+        ],
+        "title": "StudySet",
+        "description": "The symbols: some by name (one, a list, a group of ETFs), a watchlist, the trading\nuniverse or QB4's research universe (daily bars only, its members point in time)."
       },
       "Summary": {
         "properties": {
@@ -53305,6 +54409,38 @@
           "target_pct"
         ],
         "title": "SustainableOut"
+      },
+      "Sweep": {
+        "properties": {
+          "group": {
+            "type": "integer",
+            "minimum": 0.0,
+            "title": "Group"
+          },
+          "row": {
+            "type": "integer",
+            "minimum": 0.0,
+            "title": "Row"
+          },
+          "values": {
+            "items": {
+              "type": "number"
+            },
+            "type": "array",
+            "maxItems": 10,
+            "minItems": 2,
+            "title": "Values"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "group",
+          "row",
+          "values"
+        ],
+        "title": "Sweep",
+        "description": "Variants: the number on the right of one row of the filters, each value a variant."
       },
       "SweepAxisSettings": {
         "properties": {
@@ -53982,6 +55118,63 @@
         ],
         "title": "SymbolForward"
       },
+      "SymbolHorizon": {
+        "properties": {
+          "n": {
+            "type": "integer",
+            "title": "N"
+          },
+          "mean_net": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Mean Net"
+          },
+          "hit_rate": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Hit Rate"
+          },
+          "p": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "P"
+          },
+          "q": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Q"
+          }
+        },
+        "type": "object",
+        "required": [
+          "n"
+        ],
+        "title": "SymbolHorizon"
+      },
       "SymbolInfo": {
         "properties": {
           "symbol": {
@@ -54586,6 +55779,27 @@
           "symbol"
         ],
         "title": "SymbolSource"
+      },
+      "SymbolStats": {
+        "properties": {
+          "symbol": {
+            "type": "string",
+            "title": "Symbol"
+          },
+          "horizons": {
+            "items": {
+              "$ref": "#/components/schemas/SymbolHorizon"
+            },
+            "type": "array",
+            "title": "Horizons"
+          }
+        },
+        "type": "object",
+        "required": [
+          "symbol",
+          "horizons"
+        ],
+        "title": "SymbolStats"
       },
       "SyntheticOut": {
         "properties": {
@@ -56220,6 +57434,38 @@
         ],
         "title": "TimeRule"
       },
+      "TimeWindow": {
+        "properties": {
+          "weekdays": {
+            "items": {
+              "type": "integer"
+            },
+            "type": "array",
+            "maxItems": 7,
+            "title": "Weekdays"
+          },
+          "months": {
+            "items": {
+              "type": "integer"
+            },
+            "type": "array",
+            "maxItems": 12,
+            "title": "Months"
+          },
+          "hours": {
+            "items": {
+              "type": "integer"
+            },
+            "type": "array",
+            "maxItems": 24,
+            "title": "Hours"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "title": "TimeWindow",
+        "description": "Bars whose start falls on one of these weekdays (ISO, Monday 1), months or hours (the\nexchange's time, intraday only); an empty list allows any."
+      },
       "Tools": {
         "properties": {
           "favourites": {
@@ -57510,6 +58756,51 @@
         },
         "type": "object",
         "title": "ValueIn"
+      },
+      "Variant": {
+        "properties": {
+          "value": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Value",
+            "description": "The swept number (null: no sweep)"
+          },
+          "horizons": {
+            "items": {
+              "$ref": "#/components/schemas/HorizonStats"
+            },
+            "type": "array",
+            "title": "Horizons"
+          },
+          "symbols": {
+            "items": {
+              "$ref": "#/components/schemas/SymbolStats"
+            },
+            "type": "array",
+            "title": "Symbols"
+          },
+          "path": {
+            "items": {
+              "$ref": "#/components/schemas/app__models__event_research__PathPoint"
+            },
+            "type": "array",
+            "title": "Path"
+          }
+        },
+        "type": "object",
+        "required": [
+          "value",
+          "horizons",
+          "symbols",
+          "path"
+        ],
+        "title": "Variant"
       },
       "VariantRow": {
         "properties": {
@@ -58849,6 +60140,34 @@
         ],
         "title": "WatchStrategy",
         "description": "A Python strategy a watcher fires on (NT3): its entry signal on a closed bar."
+      },
+      "WatchStudy": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "maxLength": 100,
+            "minLength": 1,
+            "title": "Id",
+            "description": "A kept or saved result"
+          },
+          "variant": {
+            "type": "integer",
+            "minimum": 0.0,
+            "title": "Variant",
+            "default": 0
+          },
+          "horizon": {
+            "type": "integer",
+            "minimum": 1.0,
+            "title": "Horizon"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "horizon"
+        ],
+        "title": "WatchStudy"
       },
       "WatcherRule": {
         "properties": {
@@ -60564,6 +61883,30 @@
         ],
         "title": "WindowOut"
       },
+      "app__api__planner__PathPoint": {
+        "properties": {
+          "date": {
+            "type": "string",
+            "format": "date",
+            "title": "Date"
+          },
+          "value": {
+            "type": "number",
+            "title": "Value"
+          },
+          "deposited": {
+            "type": "number",
+            "title": "Deposited"
+          }
+        },
+        "type": "object",
+        "required": [
+          "date",
+          "value",
+          "deposited"
+        ],
+        "title": "PathPoint"
+      },
       "app__api__ranking_run__LeftOut": {
         "properties": {
           "reason": {
@@ -60642,6 +61985,98 @@
           "net_value"
         ],
         "title": "AccountOut"
+      },
+      "app__api__scenario__StudyRequest": {
+        "properties": {
+          "x": {
+            "$ref": "#/components/schemas/OptionIn"
+          },
+          "y": {
+            "$ref": "#/components/schemas/OptionIn"
+          },
+          "end": {
+            "type": "string",
+            "format": "date",
+            "title": "End",
+            "description": "Without an apartment, everything is sold on it. With one, it is the latest any apartment may be sold (by its own sold_on, or by this day) and the comparison ends on the last sale"
+          },
+          "inflation": {
+            "$ref": "#/components/schemas/InflationIn",
+            "default": {}
+          },
+          "forced_discount_pct": {
+            "type": "number",
+            "maximum": 100.0,
+            "minimum": 0.0,
+            "title": "Forced Discount Pct",
+            "description": "Off the apartment's value in a forced sale",
+            "default": 10.0
+          },
+          "first_start": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "First Start",
+            "description": "The first start to try"
+          },
+          "last_start": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Last Start"
+          },
+          "step_months": {
+            "type": "integer",
+            "maximum": 12.0,
+            "minimum": 1.0,
+            "title": "Step Months",
+            "default": 1
+          },
+          "follow_rates": {
+            "type": "boolean",
+            "title": "Follow Rates",
+            "description": "Move the tracks' rates with the Bank of Israel rate at each window's start",
+            "default": true
+          },
+          "horizons_years": {
+            "items": {
+              "type": "integer",
+              "maximum": 50.0,
+              "minimum": 1.0
+            },
+            "type": "array",
+            "maxItems": 12,
+            "minItems": 1,
+            "title": "Horizons Years",
+            "default": [
+              5,
+              10,
+              15,
+              20,
+              25,
+              30
+            ]
+          }
+        },
+        "type": "object",
+        "required": [
+          "x",
+          "y",
+          "end"
+        ],
+        "title": "StudyRequest"
       },
       "app__api__scenario__WindowOut": {
         "properties": {
@@ -60729,6 +62164,156 @@
           "cash"
         ],
         "title": "AccountOut"
+      },
+      "app__models__event_research__PathPoint": {
+        "properties": {
+          "bar": {
+            "type": "integer",
+            "title": "Bar",
+            "description": "Bars after the occurrence (1: the entry bar's close)"
+          },
+          "mean": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Mean"
+          },
+          "low": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Low",
+            "description": "10 %"
+          },
+          "high": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "High",
+            "description": "90 %"
+          },
+          "baseline": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Baseline"
+          }
+        },
+        "type": "object",
+        "required": [
+          "bar"
+        ],
+        "title": "PathPoint"
+      },
+      "app__models__event_research__StudyRequest": {
+        "properties": {
+          "title": {
+            "type": "string",
+            "maxLength": 200,
+            "minLength": 1,
+            "title": "Title",
+            "description": "In words",
+            "default": "Event study"
+          },
+          "set": {
+            "$ref": "#/components/schemas/StudySet"
+          },
+          "interval": {
+            "type": "string",
+            "enum": [
+              "1D",
+              "1h",
+              "5m"
+            ],
+            "title": "Interval",
+            "default": "1D"
+          },
+          "filters": {
+            "$ref": "#/components/schemas/ScreenFilters"
+          },
+          "window": {
+            "$ref": "#/components/schemas/TimeWindow"
+          },
+          "around": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/AroundEvent"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "side": {
+            "type": "string",
+            "enum": [
+              "long",
+              "short"
+            ],
+            "title": "Side",
+            "default": "long"
+          },
+          "horizons": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "integer"
+                },
+                "type": "array",
+                "maxItems": 6,
+                "minItems": 1
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Horizons",
+            "description": "Bars; null: Settings > Quant's"
+          },
+          "sweep": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Sweep"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "regime": {
+            "type": "boolean",
+            "title": "Regime",
+            "description": "Split by G1's regime at each occurrence",
+            "default": true
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "set"
+        ],
+        "title": "StudyRequest",
+        "description": "``POST /api/research/events``: \"what happened after X?\" (X: the filters, a time window and\na window around an event, all of them together)."
       },
       "app__models__screens__LeftOut": {
         "properties": {

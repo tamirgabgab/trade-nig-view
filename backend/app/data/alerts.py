@@ -339,6 +339,35 @@ def _watchable(ind: ScreenIndicator, interval: Interval) -> set[str]:
     return {o.name for o in spec.outputs}
 
 
+def readable(filters: ScreenFilters, interval: Interval) -> None:
+    """Refuse (ValueError) what a watcher on ``interval`` bars cannot read honestly: its
+    indicators (``_watchable``), a daily field on intraday bars, an output an indicator lacks and
+    an expression that does not compile. NT5's studies are checked by it too, so whatever is
+    studied can be watched."""
+    daily = interval == Interval.D1
+    names: list[set[str]] = []
+    for i, ind in enumerate(filters.indicators):
+        try:
+            names.append(_watchable(ind, interval))
+        except ChartLabError as e:
+            raise ValueError(f"filters.indicators[{i}]: {e.detail}") from None
+    for group in filters.groups:
+        for row in group.rows:
+            for side in row.sides:
+                if side.field is not None and not daily and side.field != "price":
+                    label = FIELDS[side.field].label
+                    raise ValueError(
+                        f"filters: {label} is a daily field: on {interval} bars use "
+                        "indicators, the price and values"
+                    )
+                if side.indicator is not None and side.output not in names[side.indicator]:
+                    raise ValueError(f"filters: no output {side.output!r}")
+    try:
+        expressions(filters, interval)
+    except ExpressionError as e:
+        raise ValueError(f"filters: {e.detail}") from None
+
+
 @dataclass(frozen=True, slots=True)
 class ResearchFeed:
     """The research universe for the nightly watchers (NT2), wired in ``app.main``."""
@@ -391,7 +420,7 @@ class WatcherRule(BaseModel):
     )
 
     @model_validator(mode="after")
-    def _readable(self) -> Self:  # noqa: PLR0912 - one refusal a branch
+    def _readable(self) -> Self:
         if self.interval.is_seconds:
             raise ValueError(
                 f"interval: {self.interval} bars are the chart's only; pick 1m or longer"
@@ -410,27 +439,7 @@ class WatcherRule(BaseModel):
             )
         if self.extended and self.interval not in EXTENDED_INTERVALS:
             raise ValueError("extended: extended hours are on 1m to 30m bars")
-        names: list[set[str]] = []
-        for i, ind in enumerate(self.filters.indicators):
-            try:
-                names.append(_watchable(ind, self.interval))
-            except ChartLabError as e:
-                raise ValueError(f"filters.indicators[{i}]: {e.detail}") from None
-        for group in self.filters.groups:
-            for row in group.rows:
-                for side in row.sides:
-                    if side.field is not None and not daily and side.field != "price":
-                        label = FIELDS[side.field].label
-                        raise ValueError(
-                            f"filters: {label} is a daily field: on {self.interval} bars use "
-                            "indicators, the price and values"
-                        )
-                    if side.indicator is not None and side.output not in names[side.indicator]:
-                        raise ValueError(f"filters: no output {side.output!r}")
-        try:
-            expressions(self.filters, self.interval)
-        except ExpressionError as e:
-            raise ValueError(f"filters: {e.detail}") from None
+        readable(self.filters, self.interval)
         return self
 
     def lookback(self) -> int:
@@ -549,8 +558,23 @@ class AlertIn(BaseModel):
 
     @model_validator(mode="after")
     def _research(self) -> Self:
-        if self.research is not None and not isinstance(self.rule, WatcherRule):
+        link, plan = self.research, self.follow_up
+        if link is None:
+            return self
+        if not isinstance(self.rule, WatcherRule):
             raise ValueError("research: a study is linked to a watcher only")
+        plain = plan is not None and plan.on and not plan.by_days and plan.exit == "none"
+        if (
+            plan is None
+            or not plain
+            or plan.stop is not None
+            or plan.target is not None
+            or (plan.side, plan.horizon) != (link.side, link.horizon)
+        ):
+            raise ValueError(
+                "research: the follow-up must trade as the study did: its side and horizon in "
+                "bars, no stop, target or exit condition"
+            )
         return self
 
     @model_validator(mode="after")

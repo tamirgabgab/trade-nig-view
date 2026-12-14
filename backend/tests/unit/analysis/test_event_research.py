@@ -89,9 +89,10 @@ def test_episodes_baseline_and_counts_by_hand() -> None:
     s = er.SymbolInput("A", F, (at(10, [1, 2, 3, 6, 8]),), ones(10))
     r = er.study([s], cfg)
     (h,) = r.variants[0].horizons
-    # Candidates with a complete window (t <= 7): 1, 2, 3, 6; episodes at h = 2: 1, then 6.
-    want = [13.5 / 12 - 1, 18.5 / 17 - 1]  # O_2 to C_3, O_7 to C_8
-    assert h.n == 2
+    # Candidates with a complete window (t <= 7): 1, 2, 3, 6; episodes at h = 2: 1, 3 and 6
+    # (windows [t + 1, t + 2] that never overlap: the follow-up's next trade on its exit bar).
+    want = [13.5 / 12 - 1, 15.5 / 14 - 1, 18.5 / 17 - 1]  # O_2 to C_3, O_4 to C_5, O_7 to C_8
+    assert h.n == 3
     assert h.mean_net == pytest.approx(np.mean(want))
     f = er.forward(F, ones(10), 2, "long", sh.Costs())
     assert h.baseline_n == 8
@@ -101,7 +102,7 @@ def test_episodes_baseline_and_counts_by_hand() -> None:
     assert r.occurrences_total == 5  # every occurrence with a next bar, 8's window open
     by_time = {o.time: o for o in r.occurrences}
     assert by_time[8 * DAY].nets == [None]
-    assert [by_time[t * DAY].counted for t in (1, 2, 6)] == [[True], [False], [True]]
+    assert [by_time[t * DAY].counted for t in (1, 2, 3, 6)] == [[True], [False], [True], [True]]
     assert h.nw_n == 4  # the check reads every occurrence (four dates)
 
 
@@ -194,23 +195,13 @@ def test_the_path_starts_at_the_entry_bars_close() -> None:
     assert v.path[2].mean == pytest.approx(13.5 / 11 - 1)
 
 
-def test_the_windows() -> None:
+def test_the_window_around_an_event() -> None:
     assert er.around_mask(np.array([10, 20, 30, 40, 50]), np.array([25]), -1, 1).tolist() == [
         False,
         True,
         True,
         True,
         False,
-    ]
-    weekday = np.array([1.0, 2, 3, 4, 5])
-    month = np.ones(5)
-    hour = np.full(5, np.nan)
-    assert er.time_mask(weekday, month, hour, [1, 5], [], []).tolist() == [
-        True,
-        False,
-        False,
-        False,
-        True,
     ]
 
 
@@ -253,7 +244,7 @@ def test_no_lookahead_a_window_after_an_event_reads_only_events_known_by_the_clo
 
 def test_timing_on_a_research_universe_sized_panel() -> None:
     """600 symbols of 2,600 daily bars (the S&P 500 since 2016 and its past members), four
-    horizons, 1,000 draws: within 60 s on CI's ubuntu (about 15 s here)."""
+    horizons, 1,000 draws: within 120 s (about 15 s here; CI's Windows runners are slower)."""
     rng = np.random.default_rng(0)
     n = 2600
     syms: list[er.SymbolInput] = []
@@ -266,4 +257,4 @@ def test_timing_on_a_research_universe_sized_panel() -> None:
     r = er.study(syms, er.Config(horizons=(1, 5, 10, 21)))
     took = time.perf_counter() - started
     assert r.variants[0].horizons[0].n > 10_000
-    assert took < 60, f"took {took:.1f} s"
+    assert took < 120, f"took {took:.1f} s"
