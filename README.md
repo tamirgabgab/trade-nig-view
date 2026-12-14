@@ -398,6 +398,12 @@ user's machine.
   Follow-ups shows the open and closed trades and each alert's record: the net return with a bootstrap interval, the
   hit rate with a Wilson interval, against buy-and-hold and random entries, "too few" under 20 trades; I took it
   records your own decision in the journal. Paper only: nothing reaches an account.
+- Event studies (NT5, ADR 0168): Sectors › Events asks "what happened after X?", X a screener condition, an
+  expression, weekdays, months or hours, or the days around earnings, a dividend, a holiday or a rate decision, on a
+  symbol, a list, a watchlist or the S&P 500 point in time. Each horizon's net return after costs with its interval,
+  the hit rate, the edge over the same symbols' other bars, random times, by year and by regime, with the false
+  discovery rate over every test of the run and a count of the conditions tried; the average path; the occurrences
+  (a click charts one); CSV; saved by name. Watch this turns it into a watcher whose record is set against the study.
 - Alerts on drawings (ADR 0154): Add alert on a horizontal line or ray, a trend line, a ray, an extended line, a
   channel's edge or a rectangle (entering or exiting), from the drawing's toolbar or the chart's right-click menu.
   The line is the one the chart draws (in bars of the chart's interval, in log price on a log chart), on the live

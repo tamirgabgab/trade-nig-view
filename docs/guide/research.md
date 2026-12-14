@@ -353,7 +353,7 @@ net of costs, against the same symbols' other bars and against random times.
 - **Each horizon:** the occurrences counted (episodes: the next one counts only after the window of the last, as a
   follow-up's next trade does) and their dates, the mean net with its interval (a block bootstrap over dates, so
   occurrences on one day count as one cluster), the median, 5 to 95 %, the hit rate with its Wilson interval, the
-  baseline (every other bar of the same symbols), the edge over it with its interval, p and the FDR's q (marked
+  baseline (every other bar of the same symbols), the edge (each occurrence over its own symbol's baseline) with its interval, p and the FDR's q (marked
   significant when it passes), Newey-West's t on every occurrence, the matched random times (the mean, and the
   share of draws the study beats) and the mean best and worst along the way (MFE / MAE). Under the minimum a
   horizon says **Too few**.
