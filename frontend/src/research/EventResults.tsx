@@ -219,9 +219,9 @@ export function EventResults({ result }: { result: StudyResult }) {
                       {pct(h.edge)}
                       {range(h.edge_ci)}
                     </td>
-                    <td>{stat(h.p)}</td>
-                    <td>{h.significant ? `${stat(h.q)} (significant)` : stat(h.q)}</td>
-                    <td>{`${format(h.nw_t, 'ratio')} (p ${stat(h.nw_p)})`}</td>
+                    <td data-digits>{stat(h.p)}</td>
+                    <td data-digits>{h.significant ? `${stat(h.q)} (significant)` : stat(h.q)}</td>
+                    <td data-digits>{`${format(h.nw_t, 'ratio')} (p ${stat(h.nw_p)})`}</td>
                     <td>
                       {h.random_percentile == null
                         ? '—'
@@ -314,7 +314,7 @@ export function EventResults({ result }: { result: StudyResult }) {
                       <td>{count(x?.n ?? 0)}</td>
                       <td>{pct(x?.mean_net)}</td>
                       <td>{rate(x?.hit_rate)}</td>
-                      <td>{stat(x?.q)}</td>
+                      <td data-digits>{stat(x?.q)}</td>
                     </tr>
                   );
                 })}
