@@ -1303,7 +1303,8 @@
 - **CI:** ה-push הראשון (`c7ae3946`): ה-E2E ירוק ב-ubuntu וב-Windows, ה-quality gates אדומים בשתי בדיקות:
   - ‏`test_nt5_unchanged.py::test_learns_event_study_reads_as_before[lab_synthetic]`: אדום כבר מ-`22bcb817` (סוף NT6) ב-Windows, ולפעמים גם ב-ubuntu. ה-snapshot השווה floats בדיוק מלא, והספרה האחרונה של סכום זזה בין ריצות ופלטפורמות (‏~1e-17). עכשיו ההשוואה ב-1e-12 עם `_near`, כמו ה-follow-ups באותו קובץ (‏LP7's lesson). אף ערך לא השתנה.
   - ‏`test_watchers_timing.py::test_a_watcher_past_its_budget_goes_on_where_it_stopped` (‏98 במקום 100, ב-ubuntu): הבדיקה החליפה את השעון של מודול ה-alerts לכל ה-threads, וה-alerts thread של ה-app של ה-session "אכל" לה ticks. עכשיו נספרות רק הקריאות מה-thread של הבדיקה. הכשל שוחזר קודם עם thread מתחרה בתוך הבדיקה (‏60 במקום 100).
-  - שני התיקונים ב-`f416bd0c` (בדיקות בלבד). ה-CI שלו: ייכתב כאן.
+  - שני התיקונים ב-`f416bd0c` (בדיקות בלבד).
+  - ה-CI של `1eeb0069`: ה-E2E ירוק בשתי הפלטפורמות. ‏ubuntu: ריצה אחת ירוקה, והשנייה אדומה ב-`test_planner_defaults.py::test_a_retirement_reads_as_before` (‏6 אזהרות במקום 5). ה-runner היה איטי, והפרישה הוסיפה "This run took 10 s", אזהרה של השעון (`SLOW`), כמו שדות ה-`WALL` שהבדיקה כבר מדלגת עליהם. הכשל שוחזר עם `SLOW=0`, ועכשיו הבדיקה מציבה `SLOW=inf`. גם זה בדיקות בלבד.
 - **הבא:** ‏NT8 (הסגירה: learn pages, פרק במדריך, ‏`NT_REVIEW.md` ודמו מאוחד).
 
 ### 2026-12-14 — ‏Phase NT: ‏NT6, הלוח החי (‏ADR 0169)

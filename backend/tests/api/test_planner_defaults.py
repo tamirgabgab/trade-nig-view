@@ -10,6 +10,7 @@ between CPUs), the rest exactly.
 from __future__ import annotations
 
 import json
+import math
 import os
 from pathlib import Path
 from typing import Any, cast
@@ -17,6 +18,7 @@ from typing import Any, cast
 import pytest
 from fastapi.testclient import TestClient
 
+from app.api import withdraw_retire
 from tests.api.test_planner_scenario import HISTORICAL, HOME, MARKET
 from tests.api.test_planner_withdraw_retire import RETIRE
 from tests.api.test_planner_withdraw_study import MIX
@@ -94,7 +96,8 @@ def test_withdraws_simulation_reads_as_before(client: TestClient) -> None:
 RETIREMENT: dict[str, Any] = {**plain(RETIRE), "plan": {**plain(RETIRE["plan"]), "vehicles": {}}}
 
 
-def test_a_retirement_reads_as_before(client: TestClient) -> None:
+def test_a_retirement_reads_as_before(client: TestClient, monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setattr(withdraw_retire, "SLOW", math.inf)  # "This run took" is the wall clock's
     got = _post(client, "withdraw/retire/simulate", RETIREMENT)
     _close(got, _before("retire", got))
 
