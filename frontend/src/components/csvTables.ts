@@ -492,7 +492,7 @@ export function eventSummary(result: StudyResult): CsvTable {
         v.value,
         h.horizon,
         ...HORIZON.map((key) => (h[key] ?? null) as CsvCell),
-        ...QUANTILES.map((_, i) => h.quantiles[i] ?? null),
+        ...QUANTILES.map((_, i) => h.quantiles?.[i] ?? null),
         ...HORIZON_BOUNDS.flatMap((b) => [h[b]?.low ?? null, h[b]?.high ?? null]),
       ]),
     ),

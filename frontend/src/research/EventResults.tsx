@@ -207,7 +207,7 @@ export function EventResults({ result }: { result: StudyResult }) {
                     </td>
                     <td>{pct(h.median_net)}</td>
                     <td>
-                      {h.quantiles.length === 5
+                      {h.quantiles?.length === 5
                         ? `${pct(h.quantiles[0])} to ${pct(h.quantiles[4])}`
                         : '—'}
                     </td>
