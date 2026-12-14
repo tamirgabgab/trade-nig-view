@@ -150,10 +150,6 @@ class FollowUpService:
                 calc.draws,
                 calc.seed,
             )
-
-            def bounds(i: fu.Interval | None) -> Bounds | None:
-                return None if i is None else Bounds(low=i.low, high=i.high)
-
             last = trades[-1]
             out.append(
                 FollowUpRecord(
@@ -166,13 +162,13 @@ class FollowUpService:
                     too_few=r.too_few,
                     minimum=f.minimum,
                     mean_net=r.mean_net,
-                    mean_ci=bounds(r.mean_ci),
+                    mean_ci=_bounds(r.mean_ci),
                     win_rate=r.win_rate,
-                    win_ci=bounds(r.win_ci),
+                    win_ci=_bounds(r.win_ci),
                     mean_r=r.mean_r,
-                    r_ci=bounds(r.r_ci),
+                    r_ci=_bounds(r.r_ci),
                     hit_rate=r.hit_rate,
-                    hit_ci=bounds(r.hit_ci),
+                    hit_ci=_bounds(r.hit_ci),
                     hold=r.hold,
                     random=r.random,
                     random_n=r.random_n,
@@ -183,9 +179,7 @@ class FollowUpService:
     def _random(self, done: list[ShadowTrade]) -> npt.NDArray[np.float64]:
         """DT1's random bar over each symbol's span of ``done`` (module docstring of
         ``follow_up``), at most ``RANDOM_CAP`` entries in all."""
-        groups: dict[tuple[str, Interval, bool, bool], list[ShadowTrade]] = {}
-        for t in done:
-            groups.setdefault((t.symbol, t.interval, t.extended, t.research), []).append(t)
+        groups = _by_series(done)
         now = self._clock()
         out: list[npt.NDArray[np.float64]] = []
         for group in groups.values():
@@ -426,9 +420,7 @@ class FollowUpService:
         s: AppSettings,
         played: dict[str, ShadowTrade],
     ) -> bool:
-        groups: dict[tuple[str, Interval, bool, bool], list[ShadowTrade]] = {}
-        for t in held:
-            groups.setdefault((t.symbol, t.interval, t.extended, t.research), []).append(t)
+        groups = _by_series(held)
         keys = list(groups)
         start = self._cursor % len(keys) if keys else 0
         cache: dict[tuple[str, Interval], BarFrame | None] = {}
@@ -560,11 +552,9 @@ class FollowUpService:
             "hold": hold,
             "signal_time": None if signal is None else int(closed.time[signal]),
             "note": None,
+            "state": "open" if r.code == "open" else "closed",
+            "closed_at": None if r.code == "open" else now,
         }
-        if r.code != "open":
-            update |= {"state": "closed", "closed_at": now}
-        else:
-            update["state"] = "open"
         return t.model_copy(update=update)
 
     def _enter(
@@ -811,6 +801,20 @@ class FollowUpService:
             return
         self._pruned_at = now
         self._store.prune(now - f.keep_days * SECONDS_PER_DAY)
+
+
+def _bounds(i: fu.Interval | None) -> Bounds | None:
+    return None if i is None else Bounds(low=i.low, high=i.high)
+
+
+def _by_series(
+    trades: list[ShadowTrade],
+) -> dict[tuple[str, Interval, bool, bool], list[ShadowTrade]]:
+    """The trades by the series they are played on."""
+    groups: dict[tuple[str, Interval, bool, bool], list[ShadowTrade]] = {}
+    for t in trades:
+        groups.setdefault((t.symbol, t.interval, t.extended, t.research), []).append(t)
+    return groups
 
 
 def _session_days(hours: tuple[IntArray, IntArray, IntArray] | None) -> IntArray:
