@@ -8,7 +8,9 @@ import { isRecord, type Schemas } from '../api/client.ts';
  * QB3 (ADR 0147): the tests on a family, its false discovery rate and method, SPA's and StepM's
  * level and the bootstrap's mean block. QB8 (ADR 0155): the ranking's horizons, the board's, the
  * IC's least stocks a day, the quantiles, the cost a side, the board's size, pool and correlation
- * limit, the regime's trend days and the plan's stop and target in sigma.
+ * limit, the regime's trend days and the plan's stop and target in sigma. NT5 (ADR 0168): the
+ * event studies' horizons in bars, the one shown first (and Watch this's), and the fewest
+ * occurrences a horizon's rates need.
  */
 export type QuantSettings = Required<Schemas['Quant']>;
 type Numeric =
@@ -41,7 +43,8 @@ type Numeric =
   | 'ranking_max_rho'
   | 'regime_days'
   | 'plan_stop_sigma'
-  | 'plan_target_sigma';
+  | 'plan_target_sigma'
+  | 'event_minimum';
 export type Estimator = QuantSettings['cov_estimator'];
 export type Mean = QuantSettings['mean'];
 export type FdrMethod = QuantSettings['fdr_method'];
@@ -106,6 +109,9 @@ export const QUANT_DEFAULTS: QuantSettings = {
   regime_days: 63,
   plan_stop_sigma: 1,
   plan_target_sigma: 1.5,
+  event_horizons: [1, 5, 10, 21],
+  event_horizon: 10,
+  event_minimum: 20,
 };
 
 /** Each field's range, as the backend's `Quant` (entry and the cap are above 0). */
@@ -140,6 +146,7 @@ export const QUANT_RANGES: Record<Numeric, readonly [number, number]> = {
   regime_days: [5, 252],
   plan_stop_sigma: [0, 5],
   plan_target_sigma: [0, 10],
+  event_minimum: [2, 1000],
 };
 
 /** The fields that count days: a typed 100.5 is kept as 101 (the backend takes integers). */
@@ -158,6 +165,7 @@ export const WHOLE: ReadonlySet<Numeric> = new Set([
   'ranking_candidates',
   'ranking_pool',
   'regime_days',
+  'event_minimum',
 ]);
 
 /** The fields whose least is excluded. */
@@ -189,6 +197,16 @@ function horizons(v: unknown): RankingHorizon[] {
   return ok.length === all.length && ok.length >= 1 && ok.length <= 6
     ? ok
     : [...QUANT_DEFAULTS.ranking_horizons];
+}
+
+/** The event study's horizons: 1 to 6 whole bars from 1 to 252, each once, sorted. */
+function eventHorizons(v: unknown): number[] {
+  const all = Array.isArray(v) ? v : [];
+  const ok = all.every((h) => Number.isInteger(h) && h >= 1 && h <= 252);
+  const sorted = [...new Set(all as number[])].sort((a, b) => a - b);
+  return ok && sorted.length === all.length && sorted.length >= 1 && sorted.length <= 6
+    ? sorted
+    : [...QUANT_DEFAULTS.event_horizons];
 }
 
 /** Each field in its range; a reversed band, a board horizon outside the horizons or a pool under
@@ -233,6 +251,10 @@ export function sanitizeQuant(raw: unknown): QuantSettings {
     regime_days: ranged('regime_days', r['regime_days']),
     plan_stop_sigma: ranged('plan_stop_sigma', r['plan_stop_sigma']),
     plan_target_sigma: ranged('plan_target_sigma', r['plan_target_sigma']),
+    event_horizons: eventHorizons(r['event_horizons']),
+    event_horizon:
+      typeof r['event_horizon'] === 'number' ? r['event_horizon'] : QUANT_DEFAULTS.event_horizon,
+    event_minimum: ranged('event_minimum', r['event_minimum']),
   };
   if (q.min_half_life > q.max_half_life) {
     q.min_half_life = QUANT_DEFAULTS.min_half_life;
@@ -241,6 +263,10 @@ export function sanitizeQuant(raw: unknown): QuantSettings {
   if (!q.ranking_horizons.includes(q.ranking_horizon)) {
     q.ranking_horizons = [...QUANT_DEFAULTS.ranking_horizons];
     q.ranking_horizon = QUANT_DEFAULTS.ranking_horizon;
+  }
+  if (!q.event_horizons.includes(q.event_horizon)) {
+    q.event_horizons = [...QUANT_DEFAULTS.event_horizons];
+    q.event_horizon = QUANT_DEFAULTS.event_horizon;
   }
   if (q.ranking_pool < q.ranking_candidates) {
     q.ranking_pool = QUANT_DEFAULTS.ranking_pool;

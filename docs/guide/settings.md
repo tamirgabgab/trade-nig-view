@@ -471,6 +471,10 @@ covariance, optimum and constraints of Sectors › [Portfolio](learn:guide-resea
   stop, DT5 blocks every candidate on its least reward to risk). The false discovery rate is the family's q above. The
   board's horizon stays one of the horizons, and a board size above the candidates with odds (or candidates under the
   board) moves the other field along. More in [Cross-sectional ranking](learn:cross-sectional-ranking).
+- **Event studies** (NT5, Research › [Events](learn:guide-research#events)): the horizons studied (**1 bar** to
+  **63 bars**, 1, 5, 10 and 21 at first; one to six), **Default horizon** (10 bars: one of them, shown first and the one
+  **Watch this** follows) and **Occurrences at least** (20; 2 to 1,000: under it a horizon shows its count only). The
+  test uses the family's q and mean block above and Settings › Calculations' draws and seed.
 - **Research universe** (QB4): **Daily bars from** (the year, 2016 at first; 2016 to 2025): the members of the S&P
   500 since then and how far back Sectors › [Universe](learn:guide-research#universe) loads their daily bars. A later
   year loads less and skips the members that left before it; an earlier one downloads the members again from it.

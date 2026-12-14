@@ -100,7 +100,7 @@ class Sweep(BaseModel):
     values: list[float] = Field(min_length=2, max_length=MAX_VALUES)
 
 
-class StudyRequest(BaseModel):
+class EventStudyRequest(BaseModel):
     """``POST /api/research/events``: "what happened after X?" (X: the filters, a time window and
     a window around an event, all of them together)."""
 
@@ -209,7 +209,7 @@ class SymbolStats(BaseModel):
     horizons: list[SymbolHorizon]
 
 
-class PathPoint(BaseModel):
+class EventPathPoint(BaseModel):
     bar: int = Field(description="Bars after the occurrence (1: the entry bar's close)")
     mean: float | None = None
     low: float | None = Field(default=None, description="10 %")
@@ -221,7 +221,7 @@ class Variant(BaseModel):
     value: float | None = Field(description="The swept number (null: no sweep)")
     horizons: list[HorizonStats]
     symbols: list[SymbolStats]
-    path: list[PathPoint]
+    path: list[EventPathPoint]
 
 
 class Occurrence(BaseModel):

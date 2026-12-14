@@ -63,6 +63,24 @@ function TradeLine({ t, decimals }: { t: ShadowTrade; decimals: number }) {
   );
 }
 
+/** The record against the study its watcher came from (NT5's Watch this). */
+function StudyLine({ study }: { study: NonNullable<FollowUpRecord['research']> }) {
+  return (
+    <>
+      <span className={styles.meta}>
+        Against its study “{study.study}”: {pct(study.mean_net)} net
+        {ci({ low: study.low, high: study.high })} over {plural(study.n, 'occurrence')} at{' '}
+        {plural(study.horizon, 'bar')}, {study.side}
+      </span>
+      {study.decayed && (
+        <span className={styles.meta} role="status">
+          The edge may have decayed: the record’s interval of the mean misses the study’s.
+        </span>
+      )}
+    </>
+  );
+}
+
 /** A record: its rates with their intervals, against buy-and-hold and the random bar. */
 function RecordLine({ rec }: { rec: FollowUpRecord }) {
   return (
@@ -94,7 +112,7 @@ function RecordLine({ rec }: { rec: FollowUpRecord }) {
             </span>
           </>
         )}
-        <span className={styles.meta}>Against the research: comes with NT5.</span>
+        {rec.research != null && <StudyLine study={rec.research} />}
       </span>
     </li>
   );

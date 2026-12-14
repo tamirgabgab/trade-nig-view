@@ -9959,6 +9959,69 @@ export interface components {
             /** By Symbol */
             by_symbol: components["schemas"]["SymbolForward"][];
         };
+        /** EventPathPoint */
+        EventPathPoint: {
+            /**
+             * Bar
+             * @description Bars after the occurrence (1: the entry bar's close)
+             */
+            bar: number;
+            /** Mean */
+            mean?: number | null;
+            /**
+             * Low
+             * @description 10 %
+             */
+            low?: number | null;
+            /**
+             * High
+             * @description 90 %
+             */
+            high?: number | null;
+            /** Baseline */
+            baseline?: number | null;
+        };
+        /**
+         * EventStudyRequest
+         * @description ``POST /api/research/events``: "what happened after X?" (X: the filters, a time window and
+         *     a window around an event, all of them together).
+         */
+        EventStudyRequest: {
+            /**
+             * Title
+             * @description In words
+             * @default Event study
+             */
+            title: string;
+            set: components["schemas"]["StudySet"];
+            /**
+             * Interval
+             * @default 1D
+             * @enum {string}
+             */
+            interval: "1D" | "1h" | "5m";
+            filters?: components["schemas"]["ScreenFilters"];
+            window?: components["schemas"]["TimeWindow"];
+            around?: components["schemas"]["AroundEvent"] | null;
+            /**
+             * Side
+             * @default long
+             * @enum {string}
+             */
+            side: "long" | "short";
+            /**
+             * Horizons
+             * @description Bars; null: Settings > Quant's
+             */
+            horizons?: number[] | null;
+            sweep?: components["schemas"]["Sweep"] | null;
+            /**
+             * Regime
+             * @description Split by G1's regime at each occurrence
+             * @default true
+             */
+            regime: boolean;
+        };
         /**
          * Evidence
          * @description What the leaderboard knew of a model when it was saved (AG1b).
@@ -14581,7 +14644,7 @@ export interface components {
              */
             vehicles: components["schemas"]["VehicleOut"][];
             /** Path */
-            path: components["schemas"]["app__api__planner__PathPoint"][];
+            path: components["schemas"]["PathPoint"][];
             /** Warnings */
             warnings: string[];
             /**
@@ -16721,6 +16784,18 @@ export interface components {
             kind: "parametric";
             /** Seed */
             seed: number;
+        };
+        /** PathPoint */
+        PathPoint: {
+            /**
+             * Date
+             * Format: date
+             */
+            date: string;
+            /** Value */
+            value: number;
+            /** Deposited */
+            deposited: number;
         };
         /**
          * PathsOut
@@ -23061,46 +23136,54 @@ export interface components {
              */
             paid: number;
         };
-        /**
-         * StudyRequest
-         * @description ``POST /api/research/events``: "what happened after X?" (X: the filters, a time window and
-         *     a window around an event, all of them together).
-         */
-        "StudyRequest-Output": {
+        /** StudyRequest */
+        StudyRequest: {
+            x: components["schemas"]["OptionIn"];
+            y: components["schemas"]["OptionIn"];
             /**
-             * Title
-             * @description In words
-             * @default Event study
+             * End
+             * Format: date
+             * @description Without an apartment, everything is sold on it. With one, it is the latest any apartment may be sold (by its own sold_on, or by this day) and the comparison ends on the last sale
              */
-            title: string;
-            set: components["schemas"]["StudySet"];
+            end: string;
+            /** @default {} */
+            inflation: components["schemas"]["InflationIn"];
             /**
-             * Interval
-             * @default 1D
-             * @enum {string}
+             * Forced Discount Pct
+             * @description Off the apartment's value in a forced sale
+             * @default 10
              */
-            interval: "1D" | "1h" | "5m";
-            filters?: components["schemas"]["ScreenFilters"];
-            window?: components["schemas"]["TimeWindow"];
-            around?: components["schemas"]["AroundEvent"] | null;
+            forced_discount_pct: number;
             /**
-             * Side
-             * @default long
-             * @enum {string}
+             * First Start
+             * @description The first start to try
              */
-            side: "long" | "short";
+            first_start?: string | null;
+            /** Last Start */
+            last_start?: string | null;
             /**
-             * Horizons
-             * @description Bars; null: Settings > Quant's
+             * Step Months
+             * @default 1
              */
-            horizons?: number[] | null;
-            sweep?: components["schemas"]["Sweep"] | null;
+            step_months: number;
             /**
-             * Regime
-             * @description Split by G1's regime at each occurrence
+             * Follow Rates
+             * @description Move the tracks' rates with the Bank of Israel rate at each window's start
              * @default true
              */
-            regime: boolean;
+            follow_rates: boolean;
+            /**
+             * Horizons Years
+             * @default [
+             *       5,
+             *       10,
+             *       15,
+             *       20,
+             *       25,
+             *       30
+             *     ]
+             */
+            horizons_years: number[];
         };
         /** StudyResponse */
         StudyResponse: {
@@ -23135,7 +23218,7 @@ export interface components {
             id: string;
             /** Computed At */
             computed_at: string;
-            request: components["schemas"]["StudyRequest-Output"];
+            request: components["schemas"]["EventStudyRequest"];
             /** Horizons */
             horizons: number[];
             /** Variants */
@@ -25094,7 +25177,7 @@ export interface components {
             /** Symbols */
             symbols: components["schemas"]["SymbolStats"][];
             /** Path */
-            path: components["schemas"]["app__models__event_research__PathPoint"][];
+            path: components["schemas"]["EventPathPoint"][];
         };
         /** VariantRow */
         VariantRow: {
@@ -26490,18 +26573,6 @@ export interface components {
              */
             symbols: number;
         };
-        /** PathPoint */
-        app__api__planner__PathPoint: {
-            /**
-             * Date
-             * Format: date
-             */
-            date: string;
-            /** Value */
-            value: number;
-            /** Deposited */
-            deposited: number;
-        };
         /** LeftOut */
         app__api__ranking_run__LeftOut: {
             /** Reason */
@@ -26537,55 +26608,6 @@ export interface components {
             /** Net Value */
             net_value: number;
         };
-        /** StudyRequest */
-        app__api__scenario__StudyRequest: {
-            x: components["schemas"]["OptionIn"];
-            y: components["schemas"]["OptionIn"];
-            /**
-             * End
-             * Format: date
-             * @description Without an apartment, everything is sold on it. With one, it is the latest any apartment may be sold (by its own sold_on, or by this day) and the comparison ends on the last sale
-             */
-            end: string;
-            /** @default {} */
-            inflation: components["schemas"]["InflationIn"];
-            /**
-             * Forced Discount Pct
-             * @description Off the apartment's value in a forced sale
-             * @default 10
-             */
-            forced_discount_pct: number;
-            /**
-             * First Start
-             * @description The first start to try
-             */
-            first_start?: string | null;
-            /** Last Start */
-            last_start?: string | null;
-            /**
-             * Step Months
-             * @default 1
-             */
-            step_months: number;
-            /**
-             * Follow Rates
-             * @description Move the tracks' rates with the Bank of Israel rate at each window's start
-             * @default true
-             */
-            follow_rates: boolean;
-            /**
-             * Horizons Years
-             * @default [
-             *       5,
-             *       10,
-             *       15,
-             *       20,
-             *       25,
-             *       30
-             *     ]
-             */
-            horizons_years: number[];
-        };
         /** WindowOut */
         app__api__scenario__WindowOut: {
             /**
@@ -26615,69 +26637,6 @@ export interface components {
             equity: number;
             /** Cash */
             cash: number;
-        };
-        /** PathPoint */
-        app__models__event_research__PathPoint: {
-            /**
-             * Bar
-             * @description Bars after the occurrence (1: the entry bar's close)
-             */
-            bar: number;
-            /** Mean */
-            mean?: number | null;
-            /**
-             * Low
-             * @description 10 %
-             */
-            low?: number | null;
-            /**
-             * High
-             * @description 90 %
-             */
-            high?: number | null;
-            /** Baseline */
-            baseline?: number | null;
-        };
-        /**
-         * StudyRequest
-         * @description ``POST /api/research/events``: "what happened after X?" (X: the filters, a time window and
-         *     a window around an event, all of them together).
-         */
-        app__models__event_research__StudyRequest: {
-            /**
-             * Title
-             * @description In words
-             * @default Event study
-             */
-            title: string;
-            set: components["schemas"]["StudySet"];
-            /**
-             * Interval
-             * @default 1D
-             * @enum {string}
-             */
-            interval: "1D" | "1h" | "5m";
-            filters?: components["schemas"]["ScreenFilters"];
-            window?: components["schemas"]["TimeWindow"];
-            around?: components["schemas"]["AroundEvent"] | null;
-            /**
-             * Side
-             * @default long
-             * @enum {string}
-             */
-            side: "long" | "short";
-            /**
-             * Horizons
-             * @description Bars; null: Settings > Quant's
-             */
-            horizons?: number[] | null;
-            sweep?: components["schemas"]["Sweep"] | null;
-            /**
-             * Regime
-             * @description Split by G1's regime at each occurrence
-             * @default true
-             */
-            regime: boolean;
         };
         /** LeftOut */
         app__models__screens__LeftOut: {
@@ -29882,7 +29841,7 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["app__api__scenario__StudyRequest"];
+                "application/json": components["schemas"]["StudyRequest"];
             };
         };
         responses: {
@@ -30668,7 +30627,7 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["app__models__event_research__StudyRequest"];
+                "application/json": components["schemas"]["EventStudyRequest"];
             };
         };
         responses: {

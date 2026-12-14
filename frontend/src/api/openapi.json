@@ -5100,7 +5100,7 @@
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/app__api__scenario__StudyRequest"
+                "$ref": "#/components/schemas/StudyRequest"
               }
             }
           },
@@ -6010,7 +6010,7 @@
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/app__models__event_research__StudyRequest"
+                "$ref": "#/components/schemas/EventStudyRequest"
               }
             }
           },
@@ -24351,6 +24351,156 @@
         ],
         "title": "EvaluationOut"
       },
+      "EventPathPoint": {
+        "properties": {
+          "bar": {
+            "type": "integer",
+            "title": "Bar",
+            "description": "Bars after the occurrence (1: the entry bar's close)"
+          },
+          "mean": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Mean"
+          },
+          "low": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Low",
+            "description": "10 %"
+          },
+          "high": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "High",
+            "description": "90 %"
+          },
+          "baseline": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Baseline"
+          }
+        },
+        "type": "object",
+        "required": [
+          "bar"
+        ],
+        "title": "EventPathPoint"
+      },
+      "EventStudyRequest": {
+        "properties": {
+          "title": {
+            "type": "string",
+            "maxLength": 200,
+            "minLength": 1,
+            "title": "Title",
+            "description": "In words",
+            "default": "Event study"
+          },
+          "set": {
+            "$ref": "#/components/schemas/StudySet"
+          },
+          "interval": {
+            "type": "string",
+            "enum": [
+              "1D",
+              "1h",
+              "5m"
+            ],
+            "title": "Interval",
+            "default": "1D"
+          },
+          "filters": {
+            "$ref": "#/components/schemas/ScreenFilters"
+          },
+          "window": {
+            "$ref": "#/components/schemas/TimeWindow"
+          },
+          "around": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/AroundEvent"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "side": {
+            "type": "string",
+            "enum": [
+              "long",
+              "short"
+            ],
+            "title": "Side",
+            "default": "long"
+          },
+          "horizons": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "integer"
+                },
+                "type": "array",
+                "maxItems": 6,
+                "minItems": 1
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Horizons",
+            "description": "Bars; null: Settings > Quant's"
+          },
+          "sweep": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Sweep"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "regime": {
+            "type": "boolean",
+            "title": "Regime",
+            "description": "Split by G1's regime at each occurrence",
+            "default": true
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "set"
+        ],
+        "title": "EventStudyRequest",
+        "description": "``POST /api/research/events``: \"what happened after X?\" (X: the filters, a time window and\na window around an event, all of them together)."
+      },
       "Evidence": {
         "properties": {
           "family": {
@@ -34885,7 +35035,7 @@
           },
           "path": {
             "items": {
-              "$ref": "#/components/schemas/app__api__planner__PathPoint"
+              "$ref": "#/components/schemas/PathPoint"
             },
             "type": "array",
             "title": "Path"
@@ -39808,6 +39958,30 @@
         ],
         "title": "ParametricDefinition",
         "description": "A synthetic symbol whose daily returns are drawn from the user's statistics (K2)."
+      },
+      "PathPoint": {
+        "properties": {
+          "date": {
+            "type": "string",
+            "format": "date",
+            "title": "Date"
+          },
+          "value": {
+            "type": "number",
+            "title": "Value"
+          },
+          "deposited": {
+            "type": "number",
+            "title": "Deposited"
+          }
+        },
+        "type": "object",
+        "required": [
+          "date",
+          "value",
+          "deposited"
+        ],
+        "title": "PathPoint"
       },
       "PathsOut": {
         "properties": {
@@ -53830,95 +54004,97 @@
         ],
         "title": "StressOut"
       },
-      "StudyRequest-Output": {
+      "StudyRequest": {
         "properties": {
-          "title": {
+          "x": {
+            "$ref": "#/components/schemas/OptionIn"
+          },
+          "y": {
+            "$ref": "#/components/schemas/OptionIn"
+          },
+          "end": {
             "type": "string",
-            "maxLength": 200,
-            "minLength": 1,
-            "title": "Title",
-            "description": "In words",
-            "default": "Event study"
+            "format": "date",
+            "title": "End",
+            "description": "Without an apartment, everything is sold on it. With one, it is the latest any apartment may be sold (by its own sold_on, or by this day) and the comparison ends on the last sale"
           },
-          "set": {
-            "$ref": "#/components/schemas/StudySet"
+          "inflation": {
+            "$ref": "#/components/schemas/InflationIn",
+            "default": {}
           },
-          "interval": {
-            "type": "string",
-            "enum": [
-              "1D",
-              "1h",
-              "5m"
-            ],
-            "title": "Interval",
-            "default": "1D"
+          "forced_discount_pct": {
+            "type": "number",
+            "maximum": 100.0,
+            "minimum": 0.0,
+            "title": "Forced Discount Pct",
+            "description": "Off the apartment's value in a forced sale",
+            "default": 10.0
           },
-          "filters": {
-            "$ref": "#/components/schemas/ScreenFilters"
-          },
-          "window": {
-            "$ref": "#/components/schemas/TimeWindow"
-          },
-          "around": {
+          "first_start": {
             "anyOf": [
               {
-                "$ref": "#/components/schemas/AroundEvent"
-              },
-              {
-                "type": "null"
-              }
-            ]
-          },
-          "side": {
-            "type": "string",
-            "enum": [
-              "long",
-              "short"
-            ],
-            "title": "Side",
-            "default": "long"
-          },
-          "horizons": {
-            "anyOf": [
-              {
-                "items": {
-                  "type": "integer"
-                },
-                "type": "array",
-                "maxItems": 6,
-                "minItems": 1
+                "type": "string",
+                "format": "date"
               },
               {
                 "type": "null"
               }
             ],
-            "title": "Horizons",
-            "description": "Bars; null: Settings > Quant's"
+            "title": "First Start",
+            "description": "The first start to try"
           },
-          "sweep": {
+          "last_start": {
             "anyOf": [
               {
-                "$ref": "#/components/schemas/Sweep"
+                "type": "string",
+                "format": "date"
               },
               {
                 "type": "null"
               }
-            ]
+            ],
+            "title": "Last Start"
           },
-          "regime": {
+          "step_months": {
+            "type": "integer",
+            "maximum": 12.0,
+            "minimum": 1.0,
+            "title": "Step Months",
+            "default": 1
+          },
+          "follow_rates": {
             "type": "boolean",
-            "title": "Regime",
-            "description": "Split by G1's regime at each occurrence",
+            "title": "Follow Rates",
+            "description": "Move the tracks' rates with the Bank of Israel rate at each window's start",
             "default": true
+          },
+          "horizons_years": {
+            "items": {
+              "type": "integer",
+              "maximum": 50.0,
+              "minimum": 1.0
+            },
+            "type": "array",
+            "maxItems": 12,
+            "minItems": 1,
+            "title": "Horizons Years",
+            "default": [
+              5,
+              10,
+              15,
+              20,
+              25,
+              30
+            ]
           }
         },
-        "additionalProperties": false,
         "type": "object",
         "required": [
-          "set"
+          "x",
+          "y",
+          "end"
         ],
-        "title": "StudyRequest",
-        "description": "``POST /api/research/events``: \"what happened after X?\" (X: the filters, a time window and\na window around an event, all of them together)."
+        "title": "StudyRequest"
       },
       "StudyResponse": {
         "properties": {
@@ -54005,7 +54181,7 @@
             "title": "Computed At"
           },
           "request": {
-            "$ref": "#/components/schemas/StudyRequest-Output"
+            "$ref": "#/components/schemas/EventStudyRequest"
           },
           "horizons": {
             "items": {
@@ -58787,7 +58963,7 @@
           },
           "path": {
             "items": {
-              "$ref": "#/components/schemas/app__models__event_research__PathPoint"
+              "$ref": "#/components/schemas/EventPathPoint"
             },
             "type": "array",
             "title": "Path"
@@ -61883,30 +62059,6 @@
         ],
         "title": "WindowOut"
       },
-      "app__api__planner__PathPoint": {
-        "properties": {
-          "date": {
-            "type": "string",
-            "format": "date",
-            "title": "Date"
-          },
-          "value": {
-            "type": "number",
-            "title": "Value"
-          },
-          "deposited": {
-            "type": "number",
-            "title": "Deposited"
-          }
-        },
-        "type": "object",
-        "required": [
-          "date",
-          "value",
-          "deposited"
-        ],
-        "title": "PathPoint"
-      },
       "app__api__ranking_run__LeftOut": {
         "properties": {
           "reason": {
@@ -61985,98 +62137,6 @@
           "net_value"
         ],
         "title": "AccountOut"
-      },
-      "app__api__scenario__StudyRequest": {
-        "properties": {
-          "x": {
-            "$ref": "#/components/schemas/OptionIn"
-          },
-          "y": {
-            "$ref": "#/components/schemas/OptionIn"
-          },
-          "end": {
-            "type": "string",
-            "format": "date",
-            "title": "End",
-            "description": "Without an apartment, everything is sold on it. With one, it is the latest any apartment may be sold (by its own sold_on, or by this day) and the comparison ends on the last sale"
-          },
-          "inflation": {
-            "$ref": "#/components/schemas/InflationIn",
-            "default": {}
-          },
-          "forced_discount_pct": {
-            "type": "number",
-            "maximum": 100.0,
-            "minimum": 0.0,
-            "title": "Forced Discount Pct",
-            "description": "Off the apartment's value in a forced sale",
-            "default": 10.0
-          },
-          "first_start": {
-            "anyOf": [
-              {
-                "type": "string",
-                "format": "date"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "First Start",
-            "description": "The first start to try"
-          },
-          "last_start": {
-            "anyOf": [
-              {
-                "type": "string",
-                "format": "date"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Last Start"
-          },
-          "step_months": {
-            "type": "integer",
-            "maximum": 12.0,
-            "minimum": 1.0,
-            "title": "Step Months",
-            "default": 1
-          },
-          "follow_rates": {
-            "type": "boolean",
-            "title": "Follow Rates",
-            "description": "Move the tracks' rates with the Bank of Israel rate at each window's start",
-            "default": true
-          },
-          "horizons_years": {
-            "items": {
-              "type": "integer",
-              "maximum": 50.0,
-              "minimum": 1.0
-            },
-            "type": "array",
-            "maxItems": 12,
-            "minItems": 1,
-            "title": "Horizons Years",
-            "default": [
-              5,
-              10,
-              15,
-              20,
-              25,
-              30
-            ]
-          }
-        },
-        "type": "object",
-        "required": [
-          "x",
-          "y",
-          "end"
-        ],
-        "title": "StudyRequest"
       },
       "app__api__scenario__WindowOut": {
         "properties": {
@@ -62164,156 +62224,6 @@
           "cash"
         ],
         "title": "AccountOut"
-      },
-      "app__models__event_research__PathPoint": {
-        "properties": {
-          "bar": {
-            "type": "integer",
-            "title": "Bar",
-            "description": "Bars after the occurrence (1: the entry bar's close)"
-          },
-          "mean": {
-            "anyOf": [
-              {
-                "type": "number"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Mean"
-          },
-          "low": {
-            "anyOf": [
-              {
-                "type": "number"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Low",
-            "description": "10 %"
-          },
-          "high": {
-            "anyOf": [
-              {
-                "type": "number"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "High",
-            "description": "90 %"
-          },
-          "baseline": {
-            "anyOf": [
-              {
-                "type": "number"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Baseline"
-          }
-        },
-        "type": "object",
-        "required": [
-          "bar"
-        ],
-        "title": "PathPoint"
-      },
-      "app__models__event_research__StudyRequest": {
-        "properties": {
-          "title": {
-            "type": "string",
-            "maxLength": 200,
-            "minLength": 1,
-            "title": "Title",
-            "description": "In words",
-            "default": "Event study"
-          },
-          "set": {
-            "$ref": "#/components/schemas/StudySet"
-          },
-          "interval": {
-            "type": "string",
-            "enum": [
-              "1D",
-              "1h",
-              "5m"
-            ],
-            "title": "Interval",
-            "default": "1D"
-          },
-          "filters": {
-            "$ref": "#/components/schemas/ScreenFilters"
-          },
-          "window": {
-            "$ref": "#/components/schemas/TimeWindow"
-          },
-          "around": {
-            "anyOf": [
-              {
-                "$ref": "#/components/schemas/AroundEvent"
-              },
-              {
-                "type": "null"
-              }
-            ]
-          },
-          "side": {
-            "type": "string",
-            "enum": [
-              "long",
-              "short"
-            ],
-            "title": "Side",
-            "default": "long"
-          },
-          "horizons": {
-            "anyOf": [
-              {
-                "items": {
-                  "type": "integer"
-                },
-                "type": "array",
-                "maxItems": 6,
-                "minItems": 1
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Horizons",
-            "description": "Bars; null: Settings > Quant's"
-          },
-          "sweep": {
-            "anyOf": [
-              {
-                "$ref": "#/components/schemas/Sweep"
-              },
-              {
-                "type": "null"
-              }
-            ]
-          },
-          "regime": {
-            "type": "boolean",
-            "title": "Regime",
-            "description": "Split by G1's regime at each occurrence",
-            "default": true
-          }
-        },
-        "additionalProperties": false,
-        "type": "object",
-        "required": [
-          "set"
-        ],
-        "title": "StudyRequest",
-        "description": "``POST /api/research/events``: \"what happened after X?\" (X: the filters, a time window and\na window around an event, all of them together)."
       },
       "app__models__screens__LeftOut": {
         "properties": {

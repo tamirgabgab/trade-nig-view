@@ -82,8 +82,8 @@ from app.indicators.registry import resolve_params
 from app.models.bars import SECONDS_PER_DAY, BarFrame, FloatArray, Interval
 from app.models.event_research import (
     MAX_SAVED,
+    EventStudyRequest,
     Occurrence,
-    StudyRequest,
     TimeWindow,
     Variant,
 )
@@ -132,7 +132,7 @@ class StudyResult(BaseModel):
 
     id: str = Field(description="The hash of its inputs")
     computed_at: str
-    request: StudyRequest
+    request: EventStudyRequest
     horizons: list[int]
     variants: list[Variant]
     occurrences: list[Occurrence] = Field(description="The newest, at most 2000")
@@ -185,7 +185,7 @@ def window_rows(window: TimeWindow) -> list[FilterRow]:
     return rows
 
 
-def variants_of(req: StudyRequest) -> list[tuple[float | None, ScreenFilters]]:
+def variants_of(req: EventStudyRequest) -> list[tuple[float | None, ScreenFilters]]:
     """(swept value, the filters with it and the time window's rows), one per variant."""
     window = window_rows(req.window)
     extra = [FilterGroup(rows=window)] if window else []
@@ -196,7 +196,7 @@ def variants_of(req: StudyRequest) -> list[tuple[float | None, ScreenFilters]]:
         filters = req.filters.model_copy(deep=True)
         if sweep is not None and value is not None:
             right = filters.groups[sweep.group].rows[sweep.row].right
-            assert right is not None  # noqa: S101 - StudyRequest's validator
+            assert right is not None  # noqa: S101 - EventStudyRequest's validator
             right.value = value
         filters.groups = [*filters.groups, *extra]
         out.append((value, filters))
@@ -231,7 +231,7 @@ def signals_of(
                 frame,
                 own,
                 close_times(frame.time, interval, info).astype(np.float64),
-                0.0,  # the run's clock: Age (days) is refused (StudyRequest)
+                0.0,  # the run's clock: Age (days) is refused (EventStudyRequest)
                 sector,
                 info.has_volume,
             )
@@ -325,7 +325,7 @@ class EventResearch:
 
     # ------------------------------------------------------------ results
 
-    def start(self, req: StudyRequest) -> JobOut:
+    def start(self, req: EventStudyRequest) -> JobOut:
         return job_out(self._jobs.start(JOB_KIND, lambda tick: self.run(req, tick)))
 
     def kept(self, study_id: str) -> StudyResult:
@@ -426,7 +426,7 @@ class EventResearch:
         )
         return alerts.create(alert)
 
-    def _scope(self, req: StudyRequest) -> tuple[WatchScope, str]:
+    def _scope(self, req: EventStudyRequest) -> tuple[WatchScope, str]:
         s = req.set
         if s.kind == "research":
             return WatchScope(universe="research"), "SPY"
@@ -439,7 +439,7 @@ class EventResearch:
 
     # ------------------------------------------------------------ the run
 
-    def _listed(self, req: StudyRequest) -> list[str]:
+    def _listed(self, req: EventStudyRequest) -> list[str]:
         s = req.set
         if s.kind == "symbols":
             listed = s.symbols
@@ -451,7 +451,7 @@ class EventResearch:
         resolved = (i.symbol if (i := self._universe.resolve(x)) else x for x in listed)
         return list(dict.fromkeys(resolved))
 
-    def run(self, req: StudyRequest, tick: Tick) -> StudyResult:
+    def run(self, req: EventStudyRequest, tick: Tick) -> StudyResult:
         s = self._settings()
         q = s.quant
         horizons = tuple(req.horizons or q.event_horizons)
@@ -523,7 +523,7 @@ class EventResearch:
         return self._keep(result)
 
     def _read(
-        self, req: StudyRequest, left: list[LeftOut], tick: Tick
+        self, req: EventStudyRequest, left: list[LeftOut], tick: Tick
     ) -> tuple[list[_Read], int, str]:
         """Each symbol's closed bars (research: cached daily bars, its membership mask), the
         set's size and its survivorship note."""
@@ -591,7 +591,7 @@ class EventResearch:
         return out, len(listed), note
 
     def _events(
-        self, req: StudyRequest, reads: list[_Read], left: list[LeftOut]
+        self, req: EventStudyRequest, reads: list[_Read], left: list[LeftOut]
     ) -> tuple[dict[str, er.IntArray], int]:
         """Each symbol's instants its events were known (``known_at``), oldest first; the
         symbols without any are left out (and asked of the refresher)."""
@@ -629,7 +629,7 @@ class EventResearch:
 
     def _inputs(
         self,
-        req: StudyRequest,
+        req: EventStudyRequest,
         reads: list[_Read],
         known: dict[str, er.IntArray],
         variants: list[ScreenFilters],
@@ -683,7 +683,7 @@ class EventResearch:
 
         return context
 
-    def _peers(self, req: StudyRequest) -> Callable[[str, Interval], BarFrame]:
+    def _peers(self, req: EventStudyRequest) -> Callable[[str, Interval], BarFrame]:
         """Another symbol's bars (an indicator's benchmark): research reads the cache only."""
 
         def peers(symbol: str, interval: Interval) -> BarFrame:
@@ -731,7 +731,7 @@ class EventResearch:
 
     @staticmethod
     def _key(
-        req: StudyRequest,
+        req: EventStudyRequest,
         horizons: tuple[int, ...],
         s: AppSettings,
         reads: list[_Read],
@@ -757,7 +757,9 @@ class EventResearch:
         text = json.dumps(parts, sort_keys=True, default=str)
         return hashlib.sha256(text.encode()).hexdigest()[:32]
 
-    def _tried(self, req: StudyRequest, horizons: tuple[int, ...], variants: list[Variant]) -> int:
+    def _tried(
+        self, req: EventStudyRequest, horizons: tuple[int, ...], variants: list[Variant]
+    ) -> int:
         """Record each condition, value and horizon among the set's trials (its edge, 0 for
         none); how many the set has had."""
         s = req.set
@@ -778,7 +780,7 @@ class EventResearch:
         return counted(self._trials, TRIALS, where).count
 
     @staticmethod
-    def _watch_why(req: StudyRequest) -> str | None:
+    def _watch_why(req: EventStudyRequest) -> str | None:
         if req.around is not None:
             return "A window around an event is not a watcher's condition: study without it"
         if req.set.kind == "symbols" and len(req.set.symbols) > 1:
@@ -811,7 +813,7 @@ _MISSING: dict[int | str, dict[str, str]] = {
 
 
 @router.post("/research/events", response_model=JobOut, status_code=202)
-def start_study(body: StudyRequest, studies: Studies) -> JobOut:
+def start_study(body: EventStudyRequest, studies: Studies) -> JobOut:
     """Start a study (a job: ``/planner/jobs/{id}`` has its progress and Stop)."""
     return studies.start(body)
 

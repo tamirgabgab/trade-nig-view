@@ -349,6 +349,11 @@ export function followUpRecords(records: readonly FollowUpRecord[]): CsvTable {
       'random',
       'random_n',
       ...bounds.flatMap((b) => [`${b}_low`, `${b}_high`]),
+      'study',
+      'study_mean_net',
+      'study_low',
+      'study_high',
+      'decayed',
     ],
     rows: records.map((r) => [
       r.title,
@@ -366,6 +371,11 @@ export function followUpRecords(records: readonly FollowUpRecord[]): CsvTable {
       r.random ?? null,
       r.random_n,
       ...bounds.flatMap((b) => [r[b]?.low ?? null, r[b]?.high ?? null]),
+      r.research?.study ?? null,
+      r.research?.mean_net ?? null,
+      r.research?.low ?? null,
+      r.research?.high ?? null,
+      r.research?.decayed ?? null,
     ]),
   };
 }

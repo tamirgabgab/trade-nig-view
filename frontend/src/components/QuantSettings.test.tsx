@@ -1,4 +1,4 @@
-import { fireEvent, render, screen } from '@testing-library/react';
+import { fireEvent, render, screen, within } from '@testing-library/react';
 
 import { QUANT_DEFAULTS } from '../store/quantSettings.ts';
 import { useSettingsStore } from '../store/settingsStore.ts';
@@ -65,5 +65,22 @@ describe('Settings › Quant (QB1, QB2a, QB3, QB4)', () => {
       ranking_pool: 5,
     });
     expect(screen.getByRole('checkbox', { name: '10 d' })).toBeDisabled();
+  });
+
+  it("sets the event study's horizons, its default and its minimum (NT5)", () => {
+    render(<QuantSettings />);
+    const horizons = screen.getByRole('group', { name: 'Event study horizons' });
+    expect(within(horizons).getByRole('checkbox', { name: '10 bars' })).toBeDisabled(); // the default
+    fireEvent.click(within(horizons).getByRole('checkbox', { name: '63 bars' }));
+    fireEvent.click(within(horizons).getByRole('checkbox', { name: '1 bar' }));
+    expect(useSettingsStore.getState().quant.event_horizons).toEqual([5, 10, 21, 63]);
+    fireEvent.change(screen.getByLabelText('Default horizon'), { target: { value: '63' } });
+    const least = screen.getByRole('spinbutton', { name: /^Occurrences at least/ });
+    fireEvent.change(least, { target: { value: '30' } });
+    fireEvent.keyDown(least, { key: 'Enter' });
+    expect(useSettingsStore.getState().quant).toMatchObject({
+      event_horizon: 63,
+      event_minimum: 30,
+    });
   });
 });

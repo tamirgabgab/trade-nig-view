@@ -348,6 +348,65 @@ export function QuantSettings() {
         </p>
       </fieldset>
       <fieldset className={styles.group}>
+        <legend className={panel.label}>Event studies</legend>
+        <div className={styles.fields} role="group" aria-label="Event study horizons">
+          {HORIZONS.map((h) => (
+            <label key={h} className={panel.check}>
+              <input
+                type="checkbox"
+                checked={q.event_horizons.includes(h)}
+                // The default horizon stays studied, and at most six are.
+                disabled={
+                  h === q.event_horizon ||
+                  (!q.event_horizons.includes(h) && q.event_horizons.length >= 6)
+                }
+                title={h === q.event_horizon ? 'The default horizon is always studied' : undefined}
+                onChange={(event) => {
+                  const next = event.target.checked
+                    ? [...q.event_horizons, h].sort((a, b) => a - b)
+                    : q.event_horizons.filter((x) => x !== h);
+                  if (next.length >= 1 && next.length <= 6) {
+                    set({ quant: { ...q, event_horizons: next } });
+                  }
+                }}
+              />
+              {`${format(h, 'count')} ${h === 1 ? 'bar' : 'bars'}`}
+            </label>
+          ))}
+        </div>
+        <div className={styles.fields}>
+          <SettingChoice
+            id="settings-event-horizon"
+            label="Default horizon"
+            value={String(q.event_horizon)}
+            all={q.event_horizons.map(String)}
+            names={Object.fromEntries(
+              q.event_horizons.map((h) => [String(h), `${format(h, 'count')} bars`]),
+            )}
+            onChange={(v) => {
+              const event_horizon = q.event_horizons.find((h) => String(h) === v);
+              if (event_horizon !== undefined) set({ quant: { ...q, event_horizon } });
+            }}
+          />
+          <NumberField
+            label="Occurrences at least"
+            value={q.event_minimum}
+            {...bounds('event_minimum')}
+            step={1}
+            onCommit={(v) => {
+              set({ quant: { ...q, event_minimum: whole('event_minimum', v) } });
+            }}
+          />
+        </div>
+        <p className={styles.hint}>
+          Research › Events: each occurrence&apos;s return from the next bar&apos;s open to the
+          close that many bars later, net of costs, at each of these horizons; the default horizon
+          is shown first and is the one Watch this follows. A horizon with fewer counted occurrences
+          shows its count only. Its test uses the family&apos;s FDR, mean block and the
+          calculations&apos; draws above.
+        </p>
+      </fieldset>
+      <fieldset className={styles.group}>
         <legend className={panel.label}>Research universe</legend>
         <div className={styles.fields}>
           <NumberField

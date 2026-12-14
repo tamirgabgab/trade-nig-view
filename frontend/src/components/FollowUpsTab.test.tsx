@@ -93,6 +93,16 @@ const SOME: FollowUpRecord = {
   hold: 0.004,
   random: 0.001,
   random_n: 2000,
+  research: {
+    study: 'RSI under 30 on AAPL',
+    horizon: 10,
+    side: 'long',
+    n: 48,
+    mean_net: 0.031,
+    low: 0.028,
+    high: 0.045,
+    decayed: true,
+  },
 };
 
 const posted: unknown[] = [];
@@ -141,7 +151,14 @@ describe('FollowUpsTab', () => {
         /Buy-and-hold over the same windows \+0\.40% · the random bar \+0\.10% \(2,000 draws\)/,
       ),
     ).toBeVisible();
-    expect(within(records).getAllByText('Against the research: comes with NT5.')).toHaveLength(2);
+    expect(
+      within(records).getByText(
+        /Against its study “RSI under 30 on AAPL”: \+3\.10% net \(\+2\.80% to \+4\.50%\) over 48 occurrences at 10 bars/,
+      ),
+    ).toBeVisible();
+    expect(within(records).getByText(/The edge may have decayed/)).toBeVisible();
+    expect(within(records).getAllByText(/Against its study/)).toHaveLength(1); // FEW has none
+    expect(screen.queryByText(/comes with NT5/)).toBeNull();
     expect(document.body.textContent).not.toMatch(/\b(buy|sell)\b(?!-and-hold)/i);
   });
 
@@ -187,6 +204,8 @@ describe('FollowUpsTab', () => {
     expect(trades[1]).toContain(',0.020194,'); // full precision
     expect(records[0]).toMatch(/,mean_ci_low,mean_ci_high,win_ci_low,/);
     expect(records[1]).toMatch(/^Breakout,watcher,25,/);
+    expect(records[0]).toMatch(/,study,study_mean_net,study_low,study_high,decayed$/);
+    expect(records[1]).toMatch(/,RSI under 30 on AAPL,0\.031,0\.028,0\.045,true$/);
   });
 
   it('says when nothing is followed yet', async () => {

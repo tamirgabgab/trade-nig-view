@@ -65,10 +65,10 @@ from app.analysis.volatility import wilson
 from app.backtest.evaluation import FdrMethod, family_means, fdr, tail
 from app.models.bars import BarFrame, FloatArray, IntArray
 from app.models.event_research import (
+    EventPathPoint,
     GroupStats,
     HorizonStats,
     Occurrence,
-    PathPoint,
     Side,
     SymbolHorizon,
     SymbolStats,
@@ -493,15 +493,15 @@ def _table(
     return out, len(who)
 
 
-def _path(rows: list[FloatArray], base: FloatArray, base_n: int, hmax: int) -> list[PathPoint]:
+def _path(rows: list[FloatArray], base: FloatArray, base_n: int, hmax: int) -> list[EventPathPoint]:
     g = np.concatenate(rows) if rows else np.empty((0, hmax))
-    out: list[PathPoint] = []
+    out: list[EventPathPoint] = []
     for k in range(hmax):
         col = g[:, k]
         col = col[np.isfinite(col)]
         lo, hi = np.percentile(col, (10, 90)) if len(col) else (math.nan, math.nan)
         out.append(
-            PathPoint(
+            EventPathPoint(
                 bar=k + 1,
                 mean=_num(float(col.mean())) if len(col) else None,
                 low=_num(float(lo)),

@@ -23,7 +23,7 @@ from app.data.calendar_events import CalendarEvent
 from app.data.research import ResearchUniverse, Stay
 from app.errors import ChartLabError
 from app.models.bars import Interval
-from app.models.event_research import StudyRequest
+from app.models.event_research import EventStudyRequest
 
 RSI_LOW = {
     "indicators": [{"id": "rsi", "params": {"length": 14}}],
@@ -270,7 +270,7 @@ def test_the_signals_read_no_later_bar(e2e_client: TestClient, interval: Interva
         rows.append(
             {"left": {"field": "price"}, "op": "gt", "right": {"indicator": 1, "output": "ma"}}
         )
-    req = StudyRequest.model_validate(
+    req = EventStudyRequest.model_validate(
         {
             "set": {"kind": "symbols", "symbols": ["AAPL"]},
             "interval": interval.value,

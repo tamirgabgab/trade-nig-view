@@ -39,6 +39,9 @@ describe('sanitizeQuant (QB1, QB2a, QB2b, QB3, QB4, QB5, QB8)', () => {
       regime_days: 21,
       plan_stop_sigma: 1.5,
       plan_target_sigma: 3,
+      event_horizons: [2, 15],
+      event_horizon: 15,
+      event_minimum: 40,
     };
     expect(sanitizeQuant(q)).toEqual(q);
     expect(sanitizeQuant({ map_nodes: 5000, relations_source: 'prices' })).toEqual(QUANT_DEFAULTS);
@@ -77,5 +80,25 @@ describe('sanitizeQuant (QB1, QB2a, QB2b, QB3, QB4, QB5, QB8)', () => {
     expect(sanitizeQuant({ ranking_pool: 5, ranking_candidates: 10 })).toEqual(d);
     expect(sanitizeQuant({ ic_min_stocks: 30.5, plan_stop_sigma: 0 })).toEqual(d);
     expect(sanitizeQuant({ ranking_max_rho: 0.05 }).ranking_max_rho).toBe(0.7);
+  });
+
+  it("keeps the event study's horizon among its horizons (NT5)", () => {
+    const d = QUANT_DEFAULTS;
+    expect(d).toMatchObject({
+      event_horizons: [1, 5, 10, 21],
+      event_horizon: 10,
+      event_minimum: 20,
+    });
+    expect(sanitizeQuant({ event_horizons: [21, 3, 252], event_horizon: 3 })).toMatchObject({
+      event_horizons: [3, 21, 252],
+      event_horizon: 3,
+    });
+    expect(sanitizeQuant({ event_horizons: [0, 5] }).event_horizons).toEqual([1, 5, 10, 21]);
+    expect(sanitizeQuant({ event_horizons: [5, 5] }).event_horizons).toEqual([1, 5, 10, 21]);
+    expect(sanitizeQuant({ event_horizons: [1, 2, 3, 4, 5, 6, 7] }).event_horizons).toEqual([
+      1, 5, 10, 21,
+    ]);
+    expect(sanitizeQuant({ event_horizons: [1, 5], event_horizon: 10 })).toEqual(d);
+    expect(sanitizeQuant({ event_minimum: 1 }).event_minimum).toBe(20);
   });
 });
