@@ -1,0 +1,284 @@
+# Phase XY — Reports, classic indicators, Claude inside the interface, and my real portfolio (plan)
+
+- Status: **planned (2026-12-14).** It starts after NT8 closes Phase NT (the user's answer). XY1 is next.
+- Asked for by the user on 2026-12-14: research open-source projects like ChartLab, then build the ideas the user
+  picked out of fifteen proposals (1, 2, 3, 4, 6, 7, 9, 13, 14 and 15), with two of them widened: the chat with Claude
+  inside the interface (14), which answers questions about the interface and proposes changes to the watchers and
+  the paper agents, and the real portfolio (15), split into sub-plans. The user named the phase "Phase XY".
+- The proposals left out (5 a chart image kept with each decision, 8 seasonality, 10 volume profile, 11 shaded
+  extended hours, 12 the fired alerts' count in the tab's title) stay outside the phase, unless the user adds them.
+- The research behind the proposals: the READMEs and docs of QuantStats, backtesting.py, vectorbt, FreqUI and
+  freqtrade, Jesse, StockSharp, TradeNote, Ghostfolio, Wealthfolio, Lightweight Charts' plugin examples, KLineChart,
+  DXcharts, trading-vue, OpenBB, Fincept Terminal, OpenAlgo, TradingAgents and ai-hedge-fund, each idea checked
+  against ChartLab's code so nothing built is proposed again.
+
+## The ten picks, mapped to rounds
+| # | The proposal | Source | Rounds |
+|---|---|---|---|
+| 1 | Drawdown periods (the five deepest: start, trough, recovery, days) and an underwater curve | QuantStats | XY1 |
+| 4 | Rolling Sharpe, volatility and beta of a backtest (today only in Agents › Evaluation) | QuantStats | XY1 |
+| 2 | Saved backtest runs, and two runs side by side | FreqUI | XY2 |
+| 3 | A one-page report to print or save as PDF | QuantStats | XY3 |
+| 7 | Columns to choose in the watchlist, from the screener's fields | FreqUI, Ghostfolio | XY4 |
+| 6 | A daily note in the journal, on the Lessons' month calendar | TradeNote | XY4 |
+| 9 | Ichimoku, Parabolic SAR, Aroon, CCI, MFI, Williams %R, ROC | KLineChart | XY5, XY6 |
+| 13 | An MCP server over ChartLab's API | Jesse, Ghostfolio | XY7 |
+| 14 | A chat with Claude beside the screen, which reads the app and proposes | OpenAlgo | XY8 to XY11 |
+| 15 | My real portfolio, entered by hand: a ledger, performance, targets, tax | Ghostfolio, Wealthfolio | XY12 to XY16 |
+
+## What ChartLab already has (built on, not rebuilt)
+- **Backtest results:** `app/backtest/metrics.py` (`Metrics`, `TradeStats`), the results panel (`BacktestPanel.tsx`:
+  Overview with the equity and the drawdowns, Performance, Trades), the net return by calendar month, and LP10's CSV.
+- **Rolling statistics:** `app/agent/evaluate.py` and `agents/RollingSharpe.tsx` (the live accounts' evaluation).
+- **The screener's fields:** `app/analysis/screen.py` (`FIELDS`: price and its age, change, gap, volume and its ratio,
+  the 52-week distances, ATR %, the volatility's percentile, the regime, the sector), computed on the last closed bar.
+- **The journal:** DT13's decisions, LP3's tags, LP4's Lessons with the month calendar (`JournalPanel.tsx`).
+- **Claude:** one client (`app/assistant/claude.py`: models, efforts, one repair round, the estimated cost), six
+  tasks in Settings › Claude (`ClaudeTaskId`), a monthly budget (`assistant/meter.py`), the keys check before a
+  prompt goes, and the Anthropic row of Settings › Keys & privacy (`app/privacy.py`). No streaming and no tool use
+  yet: the chat adds both.
+- **The skills:** eighteen `.claude/skills/chartlab-*` over the app's API through the standard-library
+  `chartlab_api.py` (declared endpoints, a write only with `--yes`, the screen's number format).
+- **The research agent (NT7, ADR 0170):** a closed space of conditions, a holdout it never reads, the family test,
+  survivors proposed as watchers; Claude narrows the space from a goal in words and never reads data.
+- **The Planner's money code:** `planner/xirr.py`, `capital_gains.py`, `income_tax.py`, `tax_years.py`,
+  `vehicles.py` (study and provident funds), the dollar rate of each day (`app/macro`).
+- **Portfolio risk (QB2):** `analysis/covariance.py`, `portfolio_risk.py` (covariance, ERC, HRP, a portfolio's VaR).
+- **Your trades on the chart (LP2):** `placeMarks` and `setEventMarks`, the journal's and the paper accounts' markers.
+
+## Rules for every round
+- **Nothing existing changes its numbers:** indicators, backtests, the journal, the Planner, the paper accounts. Ids,
+  params and defaults stay; golden models untouched; a round that touches a shared path records a snapshot first.
+- **One implementation:** a number on a new screen comes from the function that already computes it (the rolling
+  Sharpe is `evaluate`'s, the money-weighted return is `xirr`'s, a tax is the Planner's), never a second formula.
+- **Statistics honest as everywhere else:** every rate with its count and its interval; "too few" below the minimum.
+- **Safety:** paper only for anything that trades. No broker API, no account or order endpoint, no credential. The
+  real portfolio (XY12 to XY16) is a ledger the user types or imports from a file: it places nothing, and a
+  rebalancing plan is a list to read. CLAUDE.md §10 gets an amendment for it in XY12, with an ADR.
+- **Claude never acts alone:** a chat proposal is a card the user confirms, with Undo; no tool trades; what a tool
+  returns (a headline, a note, a file's text) is data, never an instruction; the monthly budget and the keys check
+  cover the chat as they cover every task.
+- **The real portfolio is private by default:** no Claude tool (chat or MCP) reads it until the user turns on its
+  switch in Settings › Keys & privacy (off at first; the user's answer).
+- **No new dependency** unless the user approves it. Approved for this phase: the official `mcp` package, as an
+  optional group the app itself does not need (the user's answer). The print report uses the browser's print (CSS).
+- **Numbers on screen** only through `format()` / `app.display.fmt`; exports keep full precision.
+- **The user guide follows the UI:** every control's line in `docs/guide`, its entry in `controls.json`, screenshots.
+- **Performance:** a screen answers within 200 ms from cache; anything longer is a background job with progress and
+  Stop; nothing new runs on the chart's render path per bar.
+- `schema.ts` and `openapi.json` only through `./scripts/gen-api.sh`; an ADR per round whose design is new (the next
+  free number at the push: a parallel session may take numbers).
+
+## Rounds at a glance
+| Round | Track | Theme | Size | Needs |
+|---|---|---|---|---|
+| XY1 | A | The backtest report: drawdown periods, underwater, rolling Sharpe, volatility and beta | M | — |
+| XY2 | A | Saved runs, and two runs side by side | M | — |
+| XY3 | A | A one-page report to print or save as PDF | S | XY1 (XY2 optional) |
+| XY4 | A | Watchlist columns and the journal's daily note | M | — |
+| XY5 | B | Ichimoku, Parabolic SAR, Aroon | M | — |
+| XY6 | B | CCI, MFI, Williams %R, ROC | M | — |
+| XY7 | C | One tool catalogue over the API, and a read-only MCP server on it | M | — |
+| XY8 | C | The chat panel: streaming answers, questions about the interface from the guide | M | — |
+| XY9 | C | The chat reads the app: XY7's tools and the screen's context | M | XY7, XY8 |
+| XY10 | C | The chat proposes on the chart: drawings, indicators, alerts, screens, a strategy draft | L | XY9 |
+| XY11 | C | The chat and the bot: watchers and paper agents, through the existing gates | M | XY10 |
+| XY12 | D | The ledger: accounts, transactions, CSV import, holdings, cost basis | L | — |
+| XY13 | D | Value and performance: the daily value, TWR and MWR, shekels and dollars, price against the dollar | M | XY12 |
+| XY14 | D | Allocation, targets and a rebalancing plan with its tax and fees | M | XY13 |
+| XY15 | D | Risk, income and tax by year | M | XY13 |
+| XY16 | D | The portfolio in the rest of the app: the chart, the Planner, net worth, Claude behind the switch | M | XY14, XY15 (XY9 for Claude) |
+| XY17 | — | The close: a review of the phase, the guide, the learn pages, one combined demo | M | all |
+
+The four tracks do not depend on each other (except XY16's Claude part), so they can run in parallel sessions.
+
+## Rounds
+
+### Track A — reports and everyday use
+
+#### XY1 — The backtest report
+- **Drawdown periods:** a table of the five deepest drawdowns of the equity (start, trough, recovery or "not yet",
+  depth, days down and days to recover) and the underwater curve under the equity; the same for buy-and-hold beside it.
+- **Rolling:** Sharpe, volatility and beta against the benchmark over a window (the window a setting), from the
+  functions `agent/evaluate.py` already has; a window longer than the run says so.
+- **Tests:** hand vectors for the periods (a drawdown that never recovers, two equal troughs, a flat equity), the
+  rolling series against `evaluate`'s on the same returns, a snapshot that the existing metrics did not move.
+- **Risks:** a period that straddles the run's end; intraday runs (days from sessions, not from bars).
+
+#### XY2 — Saved runs, and two runs side by side
+- **Saved:** each finished backtest kept in `app.db` (strategy, parameters, symbol, interval, window, costs, the
+  code's hash, metrics, trades, the equity), listed by date, named, deleted with Undo, with a size limit.
+- **Compare:** two runs side by side: the metrics with their differences, both equities on one chart, what differs in
+  the parameters. A run on other bars (the cache grew) says so.
+- **Tests:** round trip, the limit, a run whose strategy was deleted, the comparison's differences.
+- **Risks:** storage growth (equity curves), the same run saved twice, the trial count of the Deflated Sharpe (a saved
+  run is not a new trial).
+
+#### XY3 — A one-page report
+- **Print:** "Print report" on a backtest: the verdict card, the metrics, the equity with buy-and-hold, the drawdown
+  periods, the months, the costs and the first trades on one page, through the browser's print (a print stylesheet);
+  "Save as PDF" is the browser's. A saved run prints the same way.
+- **Tests:** the print view's content (E2E with print media), numbers through `format()`.
+- **Risks:** the chart canvas in print (a snapshot image), page breaks, the dark theme on paper.
+
+#### XY4 — Watchlist columns and the journal's daily note
+- **Columns:** a chooser on the watchlist's header: change %, volume against its 20-day mean, distance from the
+  52-week high, ATR %, the regime and the rest of `FIELDS`; sortable; saved per watchlist. Values come from one
+  request for the whole list, cached like the screener's, never per row.
+- **Daily note:** a few lines per day, opened from the Lessons' month calendar and from a button beside the
+  decisions; shown on the day's cell; in the journal's CSV as its own file; in `app.db`, so the backup holds it.
+- **Tests:** the columns' request count, sorting with empty values last, the note's round trip and its CSV.
+- **Risks:** a long watchlist (one batched request, a background refresh), a narrow side panel (horizontal scroll).
+
+### Track B — indicators
+
+#### XY5 — Ichimoku, Parabolic SAR, Aroon
+- Each one a pure function with its registry entry, learn page and the full harness (hand vectors, a golden scalar
+  loop, TA-Lib where it has one, hypothesis properties with `check_no_lookahead`).
+- **Risks:** Ichimoku's spans are drawn shifted forward and the lagging span backward: the values stay causal and the
+  shift is display only (as `pivots`' `display_shift`), blocked from rules where a shifted line would read the
+  future; Parabolic SAR is recursive (a loop, stated in its docstring, with a written reason if it is not
+  vectorised); the conventions (seeding, defaults) follow `TRADINGVIEW_RESEARCH.md §5`.
+
+#### XY6 — CCI, MFI, Williams %R, ROC
+- The same harness. **Risks:** MFI needs volume (a symbol without it gets the reason, never zeros); CCI's mean
+  deviation and its constant 0.015; Williams %R's sign convention; ROC against the existing `momentum`.
+
+### Track C — Claude inside the interface
+
+#### XY7 — One tool catalogue and the MCP server
+- **Catalogue:** each tool once: a name, a description, an input schema and one call of the app's own API (read
+  only at first: quotes, a bars summary, an indicator's values, a backtest's result, the journal, alerts and
+  watchers, the screener, the calendar, the paper accounts, the guide's pages). The skills' declared endpoints are
+  the starting list. One catalogue serves the MCP server, the chat (XY9) and a test that every tool answers.
+- **MCP:** a server on the official `mcp` package (stdio), started by a script, that talks only to
+  `127.0.0.1:8000`; `scripts/install-mcp` writes Claude Desktop's config entry; numbers come back at full precision
+  with the screen's format beside them.
+- **Tests:** every tool against the app's `TestClient`, no tool outside the catalogue, no write tool, no host but
+  the local one (a safety test like `test_alpaca_safety`).
+- **Risks:** the package on the user's Windows (Smart App Control: `uv run python -m`), the app not running (one
+  clear line), a tool's answer too long for a model's context (summaries, limits).
+
+#### XY8 — The chat panel
+- **Panel:** a rail button and a shortcut open a chat beside any view; answers stream; a conversation is kept in
+  `app.db` (listed, renamed, deleted), stopped with a button; the model and effort are a new task in Settings ›
+  Claude, counted in the monthly budget; Keys & privacy lists what a chat sends.
+- **Questions about the interface:** answered from the guide (`docs/guide`) and the learn pages, with a link that
+  opens the page at its section; "I do not know" when the guide does not say, never a guessed control.
+- **Tests:** the stream (recorded responses, no network), the budget stop, the keys check, a guide answer's links
+  resolve (`test_guide`'s map), the conversation's storage.
+- **Risks:** streaming is new here (server-sent events through the proxy and the local-only middleware); the guide's
+  size against the prompt (the chapters' index first, a chapter on request, prompt caching); cost shown per answer.
+
+#### XY9 — The chat reads the app
+- **Tools:** the chat calls XY7's catalogue; each call shows in the conversation ("read: AAPL 1D, the last backtest")
+  and can be opened. **Context:** the active symbol, interval, indicators, the open tab and the selected drawing go
+  with a question when the user leaves "this screen" on.
+- **Tests:** the tool loop with recorded responses, a tool error shown and survived, a limit on calls per answer,
+  the real portfolio's tools absent while its switch is off.
+- **Risks:** injected text in a tool's result (a headline that says "ignore your instructions"): results are quoted
+  as data, and no tool in this round changes anything.
+
+#### XY10 — The chat proposes on the chart
+- **Proposals as cards:** a level or a line (a drawing marked as Claude's, removed in one click or all at once), an
+  indicator with its parameters, an alert, a screen's rows, a strategy draft (the existing translate), a page to
+  open. Nothing is applied until the user clicks Apply; each apply is one undo step and says what it changed.
+- **Tests:** every proposal kind validated by the same models the screen uses (a refused one shows its reason), Undo,
+  a proposal for a symbol that is not on screen.
+- **Risks:** a proposal that reads well and is wrong: the card shows the numbers it rests on and their source tool;
+  drawings' anchors in bars (LP5's rule); twenty indicators at most.
+
+#### XY11 — The chat and the bot
+- **Watchers:** "find me a condition for…" starts NT7's research run (its space, holdout and family test) and the
+  survivors arrive as watcher proposals; a watcher typed by Claude outside that run is marked untested.
+- **Paper agents:** a proposal to change a paper agent (its strategy, limits or profile) is a card with the
+  walk-forward and holdout result of the change beside the current one; applying it is the existing form's save, on
+  paper only, written to the account's journal.
+- **Tests:** a proposal cannot skip a gate (no card without its test's result), paper only (no account kind but
+  paper), the journal line.
+- **Risks:** many proposals in one conversation count as trials (the Deflated Sharpe's count grows with them).
+
+### Track D — my real portfolio
+
+#### XY12 — The ledger
+- **Accounts and transactions:** accounts (a name, a currency, a kind: brokerage, study fund, provident fund, cash)
+  and their transactions: buy, sell, dividend, deposit, withdrawal, fee, tax paid, a split (proposed from the
+  corporate actions, confirmed by the user). Entered in a form or imported from a CSV with a column mapping and a
+  preview; every import can be undone.
+- **Holdings:** units, cost basis (first in, first out, the Planner's rule), the average cost, in the account's
+  currency and in shekels at each day's rate; a symbol outside the universe is kept with the user's own prices.
+- **The screen:** a page of its own on the rail, marked "real", apart from Agents' paper accounts.
+- **Safety:** CLAUDE.md §10's amendment and an ADR: a ledger typed or imported from a file; no broker, no
+  credential, no order; a test fails on any broker host or import.
+- **Tests:** the lots (partial sells, a split between a buy and a sell, a sell of more than held refused), the CSV
+  import's mapping and undo, the rates' days.
+- **Risks:** brokers' CSV formats differ (a mapping the user saves, not a parser per broker); dividends net or gross;
+  a transaction on a non-trading day.
+
+#### XY13 — Value and performance
+- **Value:** the portfolio's daily value from the bars (unadjusted prices, dividends as cash), per account and
+  together, in shekels and in dollars.
+- **Returns:** time-weighted (deposits neutralised) and money-weighted (`planner/xirr.py`), by period (YTD, 1Y, since
+  the start), against a benchmark the user picks, and split into what the prices made and what the dollar's move
+  made (as the paper accounts show).
+- **Tests:** hand portfolios (a deposit mid-period, a dividend, a currency move with flat prices), TWR against a
+  scalar model, MWR against `xirr`.
+- **Risks:** a holding with no price that day (carried, flagged), a symbol's history shorter than the holding.
+
+#### XY14 — Allocation, targets and rebalancing
+- **Allocation:** by holding, asset type, sector, currency and account, with each one's weight.
+- **Targets:** a target weight per holding or group; the drift from it; a rebalancing plan: either with new money
+  only (no sale, no tax) or with sales, in whole units, each sale with its fee and its capital-gains tax from the
+  Planner's engine, and the total cost of the plan. The plan is a list; nothing is sent anywhere.
+- **Tests:** plans that reach the targets within a unit, the tax of each sale against `capital_gains`, a target that
+  does not sum to 100 % refused.
+- **Risks:** tax lots across accounts; the rate's day; a fund account whose money cannot move.
+
+#### XY15 — Risk, income and tax by year
+- **Risk:** QB2's covariance and VaR on the real weights, the largest positions' share, and plain rules that warn
+  (one holding above a share, one currency above a share), each with its number.
+- **Income and tax:** dividends received by month and year and the ones the calendar expects for the holdings;
+  realised gains and losses by tax year with the estimated tax, losses set against gains as the Planner does. A
+  summary to read, not a filing.
+- **Tests:** the year's sums against the ledger, a loss carried within a year, the rules' thresholds.
+- **Risks:** tax facts still read from secondary sources (the open item of Phase K): the screen says estimated.
+
+#### XY16 — The portfolio in the rest of the app
+- **The chart:** the real buys and sells as markers (LP2's layer, their own toggle, off for the paper accounts'
+  default) and the average cost as a line. **The watchlist:** a "Holdings" list kept in step with the ledger.
+- **The Planner:** a Market or Withdraw plan that starts from the actual holdings; **net worth:** the portfolio with
+  the apartment and the mortgage of the Planner's scenario.
+- **Claude:** the portfolio's read tools in the catalogue, absent until the switch in Keys & privacy is on; the
+  chat then answers on the real holdings, and proposes nothing that trades.
+- **Tests:** the switch (no portfolio tool, no portfolio text in a prompt while off), the markers, the plan's start.
+
+### XY17 — The close
+- One review of the phase at `high` over its commits and the seams between the tracks (the catalogue against the
+  chat and the MCP server, the ledger against the Planner's tax, saved runs against the trial count); the guide
+  against the screen; learn pages for the seven indicators, the report's statistics and the portfolio's returns, each
+  worked example tested; one combined demo in the order of the screens; a script the user runs on real data.
+
+## The user's answers (2026-12-14, while planning)
+| # | Question | Answer |
+|---|---|---|
+| 1 | Which proposals | 1, 2, 3, 4, 6, 7, 9, 13, 14 and 15; 15 split into sub-plans; the chat (14) widened: questions about the interface and proposals to the bot |
+| 2 | What "the bot" is (XY11) | Watchers and the paper agents, each through its existing gates, confirmed by the user |
+| 3 | May Claude (chat and MCP) read the real portfolio | Only behind a switch in Settings › Keys & privacy, off at first |
+| 4 | The MCP server | The official `mcp` package (a new dependency, approved), as an optional group |
+| 5 | When | After NT8 |
+| 6 | The name | Phase XY, rounds XY1 to XY17 |
+
+## Questions still open (each asked before its round)
+- **XY1:** the rolling window's default and whether the benchmark is the strategy's or always SPY.
+- **XY2:** how many runs are kept, and whether every run is saved or only the ones the user saves.
+- **XY4:** which columns are on at first; whether the daily note takes tags.
+- **XY5, XY6:** each indicator's defaults against TradingView's; Ichimoku in rules (which lines).
+- **XY7:** the first list of tools; whether the skills move onto the catalogue.
+- **XY8:** the chat's language (the interface is English, the user writes in Hebrew); how long conversations are
+  kept; the default model and effort.
+- **XY10:** which proposal kinds come first; whether a reversible proposal may apply without a click (the plan: no).
+- **XY11:** which parts of a paper agent the chat may propose to change.
+- **XY12:** the account kinds (funds and pension with manual balances?), the brokers' files the user has, whether
+  history before the first import is entered as an opening balance.
+- **XY14:** targets per holding or per group; the smallest trade worth listing.
+- **XY15:** which warnings and their thresholds.
