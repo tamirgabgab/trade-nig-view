@@ -9,7 +9,7 @@ import { CsvButton } from '../components/CsvButton.tsx';
 import { csvFileName } from '../components/csv.ts';
 import { eventOccurrences, eventSummary, zonesOf } from '../components/csvTables.ts';
 import { computedAgo, formatBarTime } from '../components/formatClock.ts';
-import { format } from '../components/formatNumber.ts';
+import { format, plural } from '../components/formatNumber.ts';
 import { useDisplayTimeZone } from '../components/useDisplayTimeZone.ts';
 import { VirtualTable } from '../components/VirtualTable.tsx';
 import { useChartDataStore } from '../store/chartDataStore.ts';
@@ -24,7 +24,6 @@ const rate = (x: number | null | undefined) => format(x, 'fraction');
 const stat = (x: number | null | undefined) => format(x, 'stat');
 const count = (n: number) => format(n, 'count');
 /** A count and its word, the count through `format` (1,300 dates). */
-const many = (n: number, word: string) => `${count(n)} ${word}${n === 1 ? '' : 's'}`;
 const range = (b: HorizonStats['mean_ci'], show = pct) =>
   b == null ? '' : ` (${show(b.low)} to ${show(b.high)})`;
 
@@ -72,7 +71,7 @@ export function EventResults({ result }: { result: StudyResult }) {
       {
         onSuccess: () => {
           showToast(
-            `Created watcher: ${result.request.title}, with a ${many(horizon, 'bar')} follow-up`,
+            `Created watcher: ${result.request.title}, with a ${plural(horizon, 'bar')} follow-up`,
           );
         },
       },
@@ -81,7 +80,7 @@ export function EventResults({ result }: { result: StudyResult }) {
   const watchOff =
     result.watch_why ??
     (stats?.too_few === true
-      ? `Too few occurrences at ${many(horizon, 'bar')}: a watcher needs a studied edge.`
+      ? `Too few occurrences at ${plural(horizon, 'bar')}: a watcher needs a studied edge.`
       : null);
 
   return (
@@ -107,13 +106,13 @@ export function EventResults({ result }: { result: StudyResult }) {
         <dd>{result.costs}</dd>
         <dt>Tests</dt>
         <dd data-digits>
-          {`${many(result.family, 'p-value')} in this run's family, ${result.fdr_method.toUpperCase()} q ≤ ${stat(result.fdr_q)}; block bootstrap of ${count(result.draws)} draws in blocks of ${many(result.block, 'date')}; ${many(result.tried, 'condition')} tried on this set so far`}
+          {`${plural(result.family, 'p-value')} in this run's family, ${result.fdr_method.toUpperCase()} q ≤ ${stat(result.fdr_q)}; block bootstrap of ${count(result.draws)} draws in blocks of ${plural(result.block, 'date')}; ${plural(result.tried, 'condition')} tried on this set so far`}
         </dd>
       </dl>
       <p className={styles.note}>{result.survivorship}</p>
       {result.events_pending > 0 && (
         <p className={styles.warning} role="note">
-          {`The calendar of ${many(result.events_pending, 'symbol')} is still being read: run again in a while to include it.`}
+          {`The calendar of ${plural(result.events_pending, 'symbol')} is still being read: run again in a while to include it.`}
         </p>
       )}
 
@@ -145,7 +144,7 @@ export function EventResults({ result }: { result: StudyResult }) {
           >
             {horizons.map((h) => (
               <option key={h} value={h}>
-                {many(h, 'bar')}
+                {plural(h, 'bar')}
               </option>
             ))}
           </select>
@@ -193,8 +192,8 @@ export function EventResults({ result }: { result: StudyResult }) {
           <tbody>
             {(v?.horizons ?? []).map((h) => (
               <tr key={h.horizon} data-selected={h.horizon === horizon || undefined}>
-                <th scope="row">{many(h.horizon, 'bar')}</th>
-                <td>{`${count(h.n)} on ${many(h.dates, 'date')}`}</td>
+                <th scope="row">{plural(h.horizon, 'bar')}</th>
+                <td>{`${count(h.n)} on ${plural(h.dates, 'date')}`}</td>
                 {h.too_few ? (
                   <td colSpan={11} className={styles.note}>
                     {`Too few: ${count(h.n)} of the ${count(result.minimum)} a horizon needs (Settings › Quant)`}
@@ -239,7 +238,9 @@ export function EventResults({ result }: { result: StudyResult }) {
 
       {stats !== undefined && !stats.too_few && (
         <>
-          <h3 className={styles.subhead}>{`By year and by regime, at ${many(horizon, 'bar')}`}</h3>
+          <h3
+            className={styles.subhead}
+          >{`By year and by regime, at ${plural(horizon, 'bar')}`}</h3>
           <div className={styles.matrixFrame}>
             <table className={styles.table} aria-label="By year and by regime">
               <thead>
@@ -292,7 +293,7 @@ export function EventResults({ result }: { result: StudyResult }) {
 
       {v !== undefined && v.symbols.length > 1 && (
         <>
-          <h3 className={styles.subhead}>{`Each symbol, at ${many(horizon, 'bar')}`}</h3>
+          <h3 className={styles.subhead}>{`Each symbol, at ${plural(horizon, 'bar')}`}</h3>
           <div className={styles.matrixFrame}>
             <table className={styles.table} aria-label="Each symbol">
               <thead>
@@ -339,7 +340,7 @@ export function EventResults({ result }: { result: StudyResult }) {
               <th scope="col">Entry</th>
               {horizons.map((h) => (
                 <th key={h} scope="col">
-                  {many(h, 'bar')}
+                  {plural(h, 'bar')}
                 </th>
               ))}
               <th scope="col">MFE / MAE</th>

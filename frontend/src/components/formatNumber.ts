@@ -362,7 +362,7 @@ export function formatChange(change: number, changePct: number, decimals: number
 
 /** A count with its noun, e.g. (1, 'drawing') -> "1 drawing", (3, 'drawing') -> "3 drawings". */
 export function plural(n: number, word: string): string {
-  return `${String(n)} ${word}${n === 1 ? '' : 's'}`;
+  return `${format(n, 'count')} ${word}${n === 1 ? '' : 's'}`;
 }
 
 /** "1234567.5" -> "1,234,567.5": commas in the integer part only (G0). */

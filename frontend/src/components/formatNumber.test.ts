@@ -8,6 +8,7 @@ import {
   formatSigned,
   formatVolume,
   inColor,
+  plural,
   NUMBER_DEFAULTS,
   priceDigits,
   ROUNDINGS,
@@ -231,6 +232,11 @@ describe('format with Settings › Numbers (DEF1)', () => {
 });
 
 describe('number formatting helpers', () => {
+  it('counts a noun with the thousands separator (NT5)', () => {
+    expect(plural(1, 'occurrence')).toBe('1 occurrence');
+    expect(plural(1300, 'occurrence')).toBe('1,300 occurrences');
+  });
+
   it('formats prices with fixed decimals and separators', () => {
     expect(formatPrice(6910.39, 2)).toBe('6,910.39');
     expect(formatPrice(1.308094, 5)).toBe('1.30809');
