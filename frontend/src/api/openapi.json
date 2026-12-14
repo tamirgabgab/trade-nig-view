@@ -16242,6 +16242,18 @@
               }
             ],
             "title": "Note"
+          },
+          "value_text": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Value Text",
+            "description": "The left side's value as a name (a sector, a regime)"
           }
         },
         "type": "object",

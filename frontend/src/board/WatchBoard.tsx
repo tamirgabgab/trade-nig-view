@@ -418,7 +418,7 @@ export function WatchBoard({ className }: { className: string | undefined }) {
                           >
                             <td>{format(c.group + 1, 'count')}</td>
                             <th scope="row">{c.label}</th>
-                            <td>{format(c.left, c.kind, opts)}</td>
+                            <td>{c.value_text ?? format(c.left, c.kind, opts)}</td>
                             <td>{format(c.right, c.kind, opts)}</td>
                             <td>{c.met === null ? 'Undecided' : c.met ? 'Yes' : 'No'}</td>
                             <td>{c.note ?? distanceText(c.pct, c.atr)}</td>

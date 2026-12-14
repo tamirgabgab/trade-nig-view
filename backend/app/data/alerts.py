@@ -789,7 +789,7 @@ class AlertService:
         self._board_rows: list[WatchRow] = []  # a check's rows, written once at its end
         self._board_gone: list[str] = []
         self._view: dict[str, object] = {}  # what the last _watch_one read, for its board row
-        self._atr: dict[tuple[str, Interval, bool, int], float] = {}  # a check's ATR 14, per bar
+        self._atr: dict[tuple[object, ...], float] = {}  # a check's ATR 14, per bars read and bar
         self._ring: dict[str, bool] = {}  # a check's watchers' Telegram switch
         self._sides: dict[tuple[str, str], tuple[str, ...]] = {}  # a check's strategy sides
         self._checked_files: dict[Path, int] = {}  # a file's mtime its lookahead check passed at
@@ -1054,6 +1054,11 @@ class AlertService:
             alert = self._get(alert_id)
             if not isinstance(alert.rule, WatcherRule):
                 raise AlertRuleError("Only a watcher's symbols are paused or muted one by one")
+            known = {*alert.states, *alert.paused_symbols, *alert.muted_symbols}
+            if symbol not in known and (
+                self._board is None or self._board.row(key_of(alert_id, symbol)) is None
+            ):
+                raise AlertRuleError(f"{alert.title} does not watch {symbol}")
             update: dict[str, object] = {}
             for field, on in (("paused_symbols", paused), ("muted_symbols", muted)):
                 held: list[str] = getattr(alert, field)
@@ -1204,8 +1209,16 @@ class AlertService:
         """Write a check's board rows (NT6), never failing the check."""
         rows, gone = self._board_rows, self._board_gone
         self._board_rows, self._board_gone = [], []
-        if self._board is None or not (rows or gone):
+        if self._board is None:
             return
+        with self._lock:  # deleted, paused (a fault, a date passed) or changed while it ran
+            live = {k: a for k, a in self._alerts.items() if a.active}
+        gone += [k for k in self._board.keys(None) if k.split("|", 1)[0] not in live]
+        rows = [
+            r.model_copy(update={"muted": r.symbol in live[r.alert_id].muted_symbols})
+            for r in rows
+            if r.alert_id in live and r.paused == (r.symbol in live[r.alert_id].paused_symbols)
+        ]
         try:
             self._board.apply(rows, gone)
         except Exception:
@@ -1733,7 +1746,11 @@ class AlertService:
     # ------------------------------------------------------------ the live board (NT6)
 
     def _needs_row(self, alert_id: str, symbol: str) -> bool:
-        return self._board is not None and self._board.row(key_of(alert_id, symbol)) is None
+        """Whether a check without a new bar still writes the row: none held, or a failed read's."""
+        if self._board is None:
+            return False
+        row = self._board.row(key_of(alert_id, symbol))
+        return row is None or row.state == "no_data"
 
     def _rings(self, alert: Alert) -> bool:
         """Whether the watcher rings Telegram (its own switch, else its kind's), once a check."""
@@ -1971,7 +1988,10 @@ class AlertService:
                     def atr() -> float | None:
                         """ATR 14 at the bar, once a check for every watcher of the symbol, on
                         its own tail (twenty lengths: the seed forgotten, as NT2's tail)."""
-                        key = (info.symbol, rule.interval, rule.adjusted, int(times[-1]))
+                        key = (
+                            info.symbol, rule.interval, rule.adjusted, rule.extended,
+                            rule.scope.research, int(times[-1]),
+                        )  # fmt: skip
                         if key not in self._atr:
                             spec = get_spec("atr")
                             params = dict(resolve_params(spec, {}))
@@ -1982,6 +2002,7 @@ class AlertService:
                     conds = board_view.conditions(
                         rule.filters, specs, params, closed, [*outputs, fields],
                         [int(r[-1]) for r in held], exprs=exprs, side=side, atr=atr,
+                        decimals=info.decimals, sectors=self._sectors,
                     )  # fmt: skip
                     self._view |= {"conditions": conds, "warming": int(v[-1]) == UNDECIDED}
                 except Exception:

@@ -176,6 +176,8 @@ def test_a_failing_file_pauses_its_watcher_with_a_note_and_the_others_go_on(
     assert paused.active is False
     assert "flaky.py" in paused.note
     assert "ZeroDivisionError" in paused.note
+    board = e2e_client.get("/api/board").json()["rows"]
+    assert {r["alert_id"] for r in board} == {healthy}  # the paused watcher's rows went
 
 
 def test_a_run_over_the_budget_pauses_its_watcher(

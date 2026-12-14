@@ -299,3 +299,39 @@ def test_a_label_row_has_no_distance() -> None:
         exprs={}, side=lambda _: (math.nan, False), atr=lambda: pytest.fail("no ATR"),
     )  # fmt: skip
     assert (got[0].met, got[0].pct, got[0].atr) == (False, None, None)
+
+
+def test_a_sector_or_a_regime_row_reads_as_names() -> None:
+    frame = frame_of([100, 101, 102])
+    filters = ScreenFilters(
+        groups=[
+            FilterGroup(
+                op="and",
+                rows=[
+                    FilterRow(
+                        left=ScreenOperand(field="sector"),
+                        op="in",
+                        right=ScreenOperand(values=[1, 2]),
+                    ),
+                    FilterRow(
+                        left=ScreenOperand(field="regime"), op="eq", right=ScreenOperand(value=1)
+                    ),
+                    FilterRow(
+                        left=ScreenOperand(field="price"), op="gt", right=ScreenOperand(value=101)
+                    ),
+                ],
+            )
+        ]
+    )
+    fields = {"price": frame.close, "sector": np.full(3, 3.0), "regime": np.full(3, -1.0)}
+    got = conditions(
+        filters, [], [], frame, [fields], [0, 0, 1],
+        exprs={}, side=lambda _: (math.nan, False), atr=lambda: None,
+        decimals=4, sectors=["Energy", "Materials", "Industrials", "Utilities"],
+    )  # fmt: skip
+    assert [g.label for g in got] == [
+        "Sector in {Materials, Industrials}",
+        "Regime = trend",
+        "Price > 101.0000",  # a constant in its other side's tick
+    ]
+    assert [g.value_text for g in got] == ["Utilities", "reversion", None]

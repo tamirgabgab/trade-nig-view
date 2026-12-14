@@ -372,3 +372,15 @@ def test_nothing_is_opened_before_the_first_subscriber_and_stop_ends_the_threads
         feed.stop()
         assert wire.closed.is_set()
         assert not [t for t in threading.enumerate() if t.name.startswith("live-")]
+
+
+def test_the_boards_symbols_stream_after_the_alerts_even_when_it_subscribed_first() -> None:
+    board = [f"B{i}" for i in range(alpaca_stream.CAP)]
+    feed, _ = feed_on(open_wire(), latest_trades=no_trades)
+    with (
+        feed.subscribe(board, lambda: None, background=2),  # the live board (NT6)
+        feed.subscribe(["ALERT"], lambda: None, background=True),  # the alerts, re-subscribed
+    ):
+        wait_until(lambda: status(feed).polled == ("B29",))
+        assert "ALERT" in status(feed).streamed
+    feed.stop()

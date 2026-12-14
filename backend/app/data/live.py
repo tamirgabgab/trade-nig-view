@@ -170,7 +170,7 @@ class LiveFeed:
         self._connect = connect or venue.connect
         self._clock = clock
         self._lock = threading.Lock()
-        self._subs: dict[int, tuple[tuple[str, ...], Callable[[], None], bool]] = {}
+        self._subs: dict[int, tuple[tuple[str, ...], Callable[[], None], int]] = {}
         self._next_sub = 0
         self._seq = 0
         self._ticks: dict[str, tuple[int, Tick]] = {}
@@ -184,12 +184,12 @@ class LiveFeed:
 
     @contextmanager
     def subscribe(
-        self, symbols: Sequence[str], listener: Callable[[], None], *, background: bool = False
+        self, symbols: Sequence[str], listener: Callable[[], None], *, background: int = 0
     ) -> Generator[None]:
         """Watch ``symbols`` (most important first) while the block runs; ``listener`` is called,
-        from the feed's threads, whenever :meth:`since` has something new. A ``background``
-        subscriber's symbols (the alerts') stream after every page's, so they never take a page's
-        place under the cap."""
+        from the feed's threads, whenever :meth:`since` has something new. ``background`` ranks a
+        subscriber's symbols under the cap: the pages' (0) first, then the alerts' (1 or True),
+        then the live board's (2, NT6), so a later one never takes an earlier one's place."""
         with self._lock:
             sub = self._next_sub
             self._next_sub += 1
@@ -242,7 +242,7 @@ class LiveFeed:
     def _split(self) -> tuple[list[str], list[str]]:
         """(streamed, polled): the ordered union of what the subscribers watch, cut at the cap.
         Call with the lock held."""
-        subs = sorted(self._subs.values(), key=lambda sub: sub[2])  # stable: pages first
+        subs = sorted(self._subs.values(), key=lambda sub: sub[2])  # stable: by rank, then by age
         wanted = list(dict.fromkeys(s for symbols, _, _ in subs for s in symbols))
         return wanted[:CAP], wanted[CAP:]
 
@@ -429,7 +429,7 @@ class LiveFeeds:
 
     @contextmanager
     def subscribe(
-        self, symbols: Sequence[str], listener: Callable[[], None], *, background: bool = False
+        self, symbols: Sequence[str], listener: Callable[[], None], *, background: int = 0
     ) -> Generator[None]:
         with ExitStack() as stack:
             for feed, part in zip((self._stocks, self._coins), self._parts(symbols), strict=True):

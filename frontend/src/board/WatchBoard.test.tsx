@@ -1,6 +1,7 @@
 import { act, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 
+import { RETRY_MS } from '../api/board.ts';
 import { alertsBody, PRICE_ALERT } from '../test/alertsBody.ts';
 import { boardRow, boardSnapshot } from '../test/boardBody.ts';
 import { FakeEventSource } from '../test/fakeEventSource.ts';
@@ -143,5 +144,53 @@ describe('the Watch board', () => {
       stream().emit('error', {});
     });
     expect(await screen.findByText(/lost its connection/)).toBeInTheDocument();
+  });
+
+  it('opens a stream the browser gave up on again, and takes its fresh snapshot', () => {
+    vi.useFakeTimers();
+    try {
+      renderWithQuery(<WatchBoard className={undefined} />);
+      const first = stream();
+      act(() => {
+        first.close(); // an HTTP error while the backend restarts: the browser stops retrying
+        first.emit('error', {});
+      });
+      expect(FakeEventSource.opened).toHaveLength(1);
+      act(() => {
+        vi.advanceTimersByTime(RETRY_MS);
+      });
+      expect(FakeEventSource.opened).toHaveLength(2);
+      act(() => {
+        stream().emit('snapshot', boardSnapshot([A]));
+      });
+      expect(screen.getByText('AAPL')).toBeInTheDocument();
+      expect(screen.queryByText(/lost its connection/)).not.toBeInTheDocument();
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it('writes a sector’s value by its name', async () => {
+    const user = userEvent.setup();
+    const sector = {
+      group: 0,
+      label: 'Sector in {Energy}',
+      left: 3,
+      right: null,
+      kind: 'number' as const,
+      met: false,
+      pct: null,
+      atr: null,
+      note: null,
+      value_text: 'Utilities',
+    };
+    renderWithQuery(<WatchBoard className={undefined} />);
+    act(() => {
+      stream().emit('snapshot', boardSnapshot([{ ...A, conditions: [sector] }]));
+    });
+    await user.click(await screen.findByRole('button', { name: 'Not met' }));
+    const table = screen.getByRole('table', { name: 'Conditions' });
+    expect(within(table).getByText('Utilities')).toBeInTheDocument();
+    expect(within(table).queryByText('3.00')).not.toBeInTheDocument();
   });
 });

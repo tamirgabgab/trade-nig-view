@@ -31,7 +31,7 @@ from pydantic import BaseModel, Field
 
 from app.analysis.board import BoardCondition, State
 from app.backtest.market import close_times, session_hours
-from app.data.live import Live, live_priced
+from app.data.live import Live, Tick, live_priced
 from app.models.bars import Interval
 from app.models.symbols import SymbolInfo
 from app.storage.documents import connect
@@ -232,9 +232,10 @@ class BoardService:
                     del self._removed[key]
         self._wake()
 
-    def keys(self, alert_id: str) -> list[str]:
+    def keys(self, alert_id: str | None = None) -> list[str]:
+        """The keys of a watcher's rows (None: every row's)."""
         with self._lock:
-            return [k for k, (_, r) in self._rows.items() if r.alert_id == alert_id]
+            return [k for k, (_, r) in self._rows.items() if alert_id in (None, r.alert_id)]
 
     def row(self, key: str) -> WatchRow | None:
         with self._lock:
@@ -271,9 +272,9 @@ class BoardService:
             prices = {k: p for k, (s, p) in self._prices.items() if s > seq}
             said = self._said
             telegram = said[1] if said is not None and said[0] > seq else None
-            return BoardChanges(
-                seq=self._seq, rows=rows, removed=removed, prices=prices, telegram=telegram
-            )
+            last = self._seq
+        prices = self._prices_of(rows) | prices  # a new row's feed (and price held) at once
+        return BoardChanges(seq=last, rows=rows, removed=removed, prices=prices, telegram=telegram)
 
     @contextmanager
     def subscribe(self, listener: Callable[[], None]) -> Generator[None]:
@@ -371,14 +372,17 @@ class BoardService:
         changed = False
         if self._live is not None:
             symbols = self._live_symbols()
+            ticks: list[Tick] = []
             if symbols != watched:
                 stack.close()
-                if symbols:
-                    stack.enter_context(
-                        self._live.subscribe(symbols, lambda: None, background=True)
-                    )
+                if symbols:  # after the pages' (0) and the alerts' (1) under the cap
+                    stack.enter_context(self._live.subscribe(symbols, lambda: None, background=2))
+                added = [s for s in symbols if s not in watched]
+                if added:  # their last tick, from before this round's number
+                    ticks = self._live.since(0, added)[1]
                 watched = symbols
-            seen, ticks, _ = self._live.since(seen, watched)
+            seen, newer, _ = self._live.since(seen, watched)
+            ticks += newer
             polled = self._live.polled()
             with self._lock:
                 for t in ticks:

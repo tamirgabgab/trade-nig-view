@@ -6,7 +6,9 @@ from __future__ import annotations
 
 import asyncio
 import json
-from collections.abc import AsyncGenerator, Iterator
+from collections.abc import AsyncGenerator, Generator, Iterator
+from contextlib import ExitStack, contextmanager
+from dataclasses import replace
 from pathlib import Path
 from typing import Any, cast
 
@@ -19,7 +21,10 @@ from app.analysis.board import measure
 from app.api.board import events, resume_from
 from app.data.alerts import AlertService, Fired
 from app.data.board import BoardService, BoardStore, TelegramState, WatchRow, key_of
-from app.models.bars import Interval
+from app.data.live import Tick
+from app.errors import ChartLabError
+from app.models.bars import BarFrame, Interval
+from app.models.symbols import SymbolInfo
 from tests.api.test_watchers import (
     _after_close,  # pyright: ignore[reportPrivateUsage]
     _check,  # pyright: ignore[reportPrivateUsage]
@@ -200,6 +205,102 @@ def test_only_a_watchers_symbols_are_paused_one_by_one(
     assert got.status_code == 422
 
 
+def test_a_watcher_deleted_during_its_check_leaves_no_row(
+    e2e_client: TestClient,
+    service: AlertService,
+    clock: list[float],
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    result = _daily(e2e_client)
+    clock[0] = _after_close(result, len(result.frame) - 50)
+    made = _watch(e2e_client)
+    tell = service._tell  # pyright: ignore[reportPrivateUsage]
+
+    def deleted_meanwhile(*args: Any) -> None:  # the user deletes it while the check runs
+        service.delete(made["id"])
+        tell(*args)
+
+    monkeypatch.setattr(service, "_tell", deleted_meanwhile)
+    _check(service)
+    assert _rows(e2e_client) == []
+
+
+def test_a_failed_read_is_written_again_by_the_next_check(
+    e2e_client: TestClient,
+    service: AlertService,
+    clock: list[float],
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    result = _daily(e2e_client)
+    clock[0] = _after_close(result, len(result.frame) - 50)
+    _watch(e2e_client)
+    _check(service)
+    real = service._watch_one  # pyright: ignore[reportPrivateUsage]
+
+    def failing(*_a: object, **_k: object) -> None:
+        raise ChartLabError("The provider hiccuped")
+
+    monkeypatch.setattr(service, "_watch_one", failing)
+    clock[0] += 300
+    _check(service)
+    assert _rows(e2e_client)[0]["state"] == "no_data"
+    monkeypatch.setattr(service, "_watch_one", real)
+    clock[0] += 300  # the same last bar: no new bar
+    _check(service)
+    assert _rows(e2e_client)[0]["state"] in ("met", "not_met")
+
+
+def test_two_watchers_of_a_symbol_read_atr_off_their_own_bars(
+    e2e_client: TestClient,
+    service: AlertService,
+    clock: list[float],
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    result = _daily(e2e_client)
+    clock[0] = _after_close(result, len(result.frame) - 50)
+    plain = _watch(e2e_client)
+    wide = _watch(e2e_client)
+    alerts = service._alerts  # pyright: ignore[reportPrivateUsage]
+    held = alerts[wide["id"]]  # extended set past the API's check: AAPL 1D has no extended hours
+    alerts[wide["id"]] = held.model_copy(
+        update={"rule": held.rule.model_copy(update={"extended": True})}
+    )
+    bars = service._bars  # pyright: ignore[reportPrivateUsage]
+    monkeypatch.setattr(bars, "has_extended_hours", lambda _info: False, raising=False)  # pyright: ignore[reportUnknownLambdaType, reportUnknownArgumentType]
+    read = service._read  # pyright: ignore[reportPrivateUsage]
+
+    def wider(symbol: str, rule: Any, interval: Interval, limit: int) -> Any:
+        """An extended-hours read with wider bars than the session's (as pre-market's can be)."""
+        got = read(symbol, rule, interval, limit)
+        if not rule.extended:
+            return got
+        f = got.frame
+        frame = BarFrame.from_columns(
+            time=f.time, open=f.open, high=f.high + 1, low=f.low - 1, close=f.close, volume=f.volume
+        )
+        return replace(got, frame=frame)
+
+    monkeypatch.setattr(service, "_read", wider)
+    _check(service)
+    atr = {r["alert_id"]: r["atr"] for r in _rows(e2e_client)}
+    assert atr[plain["id"]] is not None
+    assert atr[wide["id"]] is not None
+    assert atr[plain["id"]] != pytest.approx(atr[wide["id"]])
+
+
+def test_a_symbol_not_watched_is_refused(
+    e2e_client: TestClient, service: AlertService, clock: list[float]
+) -> None:
+    result = _daily(e2e_client)
+    clock[0] = _after_close(result, len(result.frame) - 50)
+    made = _watch(e2e_client)
+    _check(service)
+    got = e2e_client.put(f"/api/board/{made['id']}/FOO", json={"paused": True})
+    assert got.status_code == 422
+    held = e2e_client.put(f"/api/board/{made['id']}/AAPL", json={"muted": True})
+    assert held.status_code == 200, held.text
+
+
 # ------------------------------------------------------------------------- the event stream
 
 
@@ -323,6 +424,55 @@ def test_a_change_after_the_first_event_follows_it(board: BoardService) -> None:
         return names
 
     assert asyncio.run(run()) == ["snapshot", "changes"]
+
+
+def test_a_new_row_comes_with_its_feed(board: BoardService) -> None:
+    board.apply([_row("w1|AAPL")])
+    got = board.since(0)
+    assert got is not None
+    assert got.prices["AAPL"].feed == "delayed"  # no live feed: its delayed bars, at once
+
+
+class FakeLive:
+    """A live feed's subscribe (its rank kept) and since: seq 0 gives each symbol's last tick."""
+
+    def __init__(self) -> None:
+        self.ranks: list[int] = []
+
+    @contextmanager
+    def subscribe(self, symbols: Any, listener: Any, *, background: int = 0) -> Generator[None]:
+        self.ranks.append(background)
+        yield
+
+    def since(self, seq: int, symbols: Any) -> tuple[int, list[Tick], Any]:
+        ticks = [Tick(s, 1_700_000_000.0, 123.45, True, "2023-11-14") for s in symbols]
+        return 9, ticks if seq == 0 else [], None
+
+    def polled(self) -> list[str]:
+        return []
+
+
+def test_a_symbol_new_to_the_board_takes_its_last_tick_behind_the_alerts(tmp_path: Path) -> None:
+    live = FakeLive()
+    info = SymbolInfo(
+        symbol="AAPL", display="AAPL", name="Apple", type="stock", group="S", exchange="NASDAQ"
+    )
+    board = BoardService(
+        BoardStore(tmp_path / "app.db"),
+        cast(Any, live),
+        resolve=lambda _: info,
+        telegram=_ok,
+        price_s=lambda: 1.0,
+    )
+    try:
+        board.apply([_row("w1|AAPL")])
+        with ExitStack() as stack:  # a round that had read up to seq 9 before AAPL came
+            board._round(stack, (), 9)  # pyright: ignore[reportPrivateUsage]
+        assert live.ranks == [2]  # after the pages' (0) and the alerts' (1)
+        price = board.snapshot().prices["AAPL"]
+        assert (price.price, price.feed) == (123.45, "live")
+    finally:
+        board.close()
 
 
 def test_measure_matches_the_rows_own_numbers() -> None:

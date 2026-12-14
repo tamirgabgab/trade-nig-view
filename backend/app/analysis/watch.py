@@ -229,6 +229,20 @@ def operand_label(
     return label
 
 
+def value_text(
+    v: float, field: str | None, k: Kind, *, decimals: int | None, sectors: Sequence[str]
+) -> str:
+    """A value as written for ``field`` (the side it is of, or its row's other side): a regime's
+    or a sector's name (``—`` undecided), else ``fmt`` with a price in the symbol's tick."""
+    if field == "regime" and np.isfinite(v):
+        return REGIMES[int(np.sign(v)) + 1]
+    if field == "sector" and 0 <= v < len(sectors):  # NaN compares false
+        return sectors[int(v)]
+    if field in ("regime", "sector"):
+        return "—"  # undecided on this bar
+    return fmt(v, k, decimals=decimals if k == "price" else None)
+
+
 def describe(
     filters: ScreenFilters,
     specs: Sequence[IndicatorSpec],
@@ -251,13 +265,7 @@ def describe(
         return operand_kind(o, specs, exprs)
 
     def number(v: float, field: str | None, k: Kind) -> str:
-        if field == "regime" and np.isfinite(v):
-            return REGIMES[int(np.sign(v)) + 1]
-        if field == "sector" and 0 <= v < len(sectors):  # NaN compares false
-            return sectors[int(v)]
-        if field in ("regime", "sector"):
-            return "—"  # undecided on this bar
-        return fmt(v, k, decimals=decimals if k == "price" else None)
+        return value_text(v, field, k, decimals=decimals, sectors=sectors)
 
     def side(o: ScreenOperand, other: ScreenOperand) -> str:
         if o.values is not None:

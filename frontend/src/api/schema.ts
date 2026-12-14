@@ -6245,6 +6245,11 @@ export interface components {
             atr?: number | null;
             /** Note */
             note?: string | null;
+            /**
+             * Value Text
+             * @description The left side's value as a name (a sector, a regime)
+             */
+            value_text?: string | null;
         };
         /** BoardOut */
         BoardOut: {

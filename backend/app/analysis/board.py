@@ -60,7 +60,7 @@ from app.analysis.conditions import operand_series
 from app.analysis.expr import Binary, Node, Num, parse, text_of
 from app.analysis.expr_eval import Compiled, compile_expression
 from app.analysis.screen import operand
-from app.analysis.watch import WatchState, operand_kind, operand_label
+from app.analysis.watch import WatchState, operand_kind, operand_label, value_text
 from app.display import Kind
 from app.indicators.registry import IndicatorSpec
 from app.models.bars import BarFrame, FloatArray, Interval
@@ -86,6 +86,9 @@ class BoardCondition(BaseModel):
     pct: float | None = Field(default=None, description="The gap in % of the threshold")
     atr: float | None = Field(default=None, description="The gap in ATR 14 (prices only)")
     note: str | None = None
+    value_text: str | None = Field(
+        default=None, description="The left side's value as a name (a sector, a regime)"
+    )
 
 
 @dataclass(frozen=True, slots=True)
@@ -202,11 +205,14 @@ def conditions(
     exprs: Mapping[str, Compiled],
     side: Callable[[str], tuple[float, bool]],
     atr: Callable[[], float | None],
+    decimals: int | None = None,
+    sectors: Sequence[str] = (),
 ) -> list[BoardCondition]:
     """Each row at the last bar of ``frame`` (the fields last in ``outputs``). ``held``: each
     row's verdict there (1, 0, -1) as the check judged it; ``side(text)``: an expression's value
     at the bar and whether it is a price (for a comparison's two sides, read off the check's own
-    cached indicators); ``atr()``: ATR 14 at the bar, read only when a row needs it."""
+    cached indicators); ``atr()``: ATR 14 at the bar, read only when a row needs it. A constant
+    is written as its other side's value (a sector's name, a price in the ``decimals`` tick)."""
     at = len(frame) - 1
     fields_at = len(outputs) - 1
     out: list[BoardCondition] = []
@@ -214,7 +220,7 @@ def conditions(
     for (g, r), verdict in zip(rows, held, strict=True):
         met = None if verdict < 0 else bool(verdict)
         out.append(_row(g, r, met, filters, specs, params, frame, outputs, at, fields_at, exprs,
-                        side, atr))  # fmt: skip
+                        side, atr, decimals, sectors))  # fmt: skip
     return out
 
 
@@ -232,9 +238,21 @@ def _row(
     exprs: Mapping[str, Compiled],
     side: Callable[[str], tuple[float, bool]],
     atr: Callable[[], float | None],
+    decimals: int | None,
+    sectors: Sequence[str],
 ) -> BoardCondition:
     def value(o: ScreenOperand) -> float:
         return float(operand_series(operand(o, fields_at), frame, outputs)[at])
+
+    def written(v: float, field: str | None, k: Kind) -> str:
+        return value_text(v, field, k, decimals=decimals, sectors=sectors)
+
+    def label_of(o: ScreenOperand, other: ScreenOperand, k: Kind) -> str:
+        if o.values is not None:
+            return "{" + ", ".join(written(v, other.field, k) for v in o.values) + "}"
+        if o.value is not None:
+            return written(o.value, other.field, k)
+        return operand_label(o, filters, specs, params)
 
     if r.op is None or r.right is None:  # one true/false expression
         text = r.left.expr or ""
@@ -261,12 +279,15 @@ def _row(
         left_kind = right_kind
     kind: Kind = left_kind if left_kind == right_kind else "number"
     label = (
-        f"{operand_label(r.left, filters, specs, params)} {_WORDS[r.op]} "
-        f"{operand_label(r.right, filters, specs, params)}"
+        f"{label_of(r.left, r.right, left_kind)} {_WORDS[r.op]} "
+        f"{label_of(r.right, r.left, right_kind)}"
     )
     if r.right.values is not None or r.op == "eq":
-        return BoardCondition(group=g, label=label, left=_number(value(r.left)), kind=kind,
-                              met=met)  # fmt: skip
+        a = value(r.left)
+        named = r.left.field in ("regime", "sector")
+        shown = written(a, r.left.field, kind) if named else None
+        return BoardCondition(group=g, label=label, left=_number(a), kind=kind, met=met,
+                              value_text=shown)  # fmt: skip
     a, b = value(r.left), value(r.right)
     direction = ROW_OPS.get(r.op) or CROSSES[r.op]
     prices = left_kind == "price" and right_kind == "price"

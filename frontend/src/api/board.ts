@@ -70,6 +70,9 @@ function parseChanges(body: unknown): BoardChanges | null {
 }
 
 /** The live board; `connected` false while the stream is lost (the browser tries again). */
+/** How long a stream the browser gave up on waits before it is opened again. */
+export const RETRY_MS = 5000;
+
 export function useBoard(): { board: Board | null; connected: boolean } {
   const [board, setBoard] = useState<Board | null>(null);
   const [connected, setConnected] = useState(true);
@@ -89,20 +92,29 @@ export function useBoard(): { board: Board | null; connected: boolean } {
         controller.abort();
       };
     }
-    const source = new EventSource('/api/board/events');
-    source.addEventListener('snapshot', (event: MessageEvent<string>) => {
-      setConnected(true);
-      setBoard(fromSnapshot(parseSnapshot(JSON.parse(event.data))));
-    });
-    source.addEventListener('changes', (event: MessageEvent<string>) => {
-      setConnected(true);
-      const changes = parseChanges(JSON.parse(event.data));
-      if (changes !== null) setBoard((b) => applyChanges(b ?? EMPTY_BOARD, changes));
-    });
-    source.addEventListener('error', () => {
-      setConnected(false);
-    });
+    let source: EventSource;
+    let retry: ReturnType<typeof setTimeout> | undefined;
+    const open = () => {
+      source = new EventSource('/api/board/events');
+      source.addEventListener('snapshot', (event: MessageEvent<string>) => {
+        setConnected(true);
+        setBoard(fromSnapshot(parseSnapshot(JSON.parse(event.data))));
+      });
+      source.addEventListener('changes', (event: MessageEvent<string>) => {
+        setConnected(true);
+        const changes = parseChanges(JSON.parse(event.data));
+        if (changes !== null) setBoard((b) => applyChanges(b ?? EMPTY_BOARD, changes));
+      });
+      // A lost connection is retried by the browser; one it gave up on (an HTTP error while
+      // the backend restarts) is opened again here, and its first event is a fresh snapshot.
+      source.addEventListener('error', () => {
+        setConnected(false);
+        if (source.readyState === EventSource.CLOSED) retry = setTimeout(open, RETRY_MS);
+      });
+    };
+    open();
     return () => {
+      clearTimeout(retry);
       source.close();
     };
   }, []);
