@@ -1264,16 +1264,17 @@
     2. שורה של No data אחרי קריאה שנכשלה לא נכתבה שוב עד הנר הבא. עכשיו ה-check הבא כותב אותה.
     3. ‏watcher של אסטרטגיה שנכשלה הושהה, אבל השורות שלו נשארו. עכשיו הן נמחקות (אותו תיקון כמו 1).
     4. ה-cache של ATR לא הפריד בין extended hours ל-research. עכשיו המפתח כולל אותם.
-    5. המנוי של הלוח ל-live feed יכול היה לתפוס מקום של ה-alerts מתחת לתקרת 30 הסימבולים. עכשיו `background` הוא דרגה: דפים 0, ‏alerts ‏1, הלוח 2.
+    5. המנוי של הלוח ל-live feed יכול היה לתפוס מקום של ה-alerts מתחת לתקרת 30 הסימבולים. עכשיו `background` הוא דרגה: דפים 0, ‏alerts ‏1, הלוח 2. (הבדיקה של `BoardService` נכשלה עם `True`; הבדיקה ב-`test_live.py` עוברת גם בלי התיקון, כי Python ממיין int, והיא שומרת על הסדר.)
     6. שורה חדשה הגיעה בלי Feed, וסימבול חדש בלוח בלי הטיק האחרון. עכשיו `since()` מוסיף את ה-feed, וסימבול חדש מקבל את הטיק האחרון שלו מיד.
     7. ‏Sector ו-Regime הופיעו כקודים. עכשיו בשמות, וקבוע מחיר ב-tick של הסימבול (‏`value_text` משותף ב-`watch.py`; הפלט של `describe` לא השתנה).
     8. כשהדפדפן ויתר על ה-stream (שגיאת HTTP בזמן restart) הדף לא חזר להתחבר. עכשיו הוא פותח אותו שוב אחרי 5 שניות.
     9. ‏`PUT /api/board/...` קיבל כל סימבול. עכשיו 422 לסימבול שה-watcher לא עוקב אחריו.
     10. חסר ADR. נכתב ADR 0169.
   - **ממצא נוסף מה-E2E:** ‏board.spec עבר לבד ונכשל אחרי alerts.spec: ‏watcher חדש חיכה לתור הבא של ה-watchers (עד `indicator_check_s`, דקה), והשורה שלו לא הופיעה. עכשיו watcher חדש או שחודש נבדק ב-wake הבא (בדיקה שנכשלה קודם).
+  - **אחרי סקירה נוספת:** הניקוי של שורות יתומות רץ בתוך ה-try ורק בתור של ה-watchers או כשיש שורות לכתוב (לא בכל wake של מחיר), ו-`_more` נקרא ומתאפס בתוך ה-lock, כדי ש-watcher שנשמר באמצע check לא יאבד את הדגל.
   - **simplify:** לא רץ: הכפילות היחידה (הפורמט של sector ו-regime) כבר אוחדה בממצא 7, והשאר תיקונים קטנים ומקומיים.
-- **בדיקות:** BACKEND_RESULT ‏pyright על כל ה-backend: ‏0 errors. ‏vitest כולו: ‏2,388 passed. ‏lint, ‏types ו-format נקיים. ‏E2E: ‏board, ‏alerts, ‏follow-ups ו-events עברו ביחד; ‏guide-coverage עבר לבד (לפני התיקונים; ‏guideWalk ו-controls.json לא השתנו מאז).
-- **CI:** CI_PENDING
+- **בדיקות:** כל ה-backend על HEAD: עוד רץ בזמן ה-push הראשון, והתוצאה תיכתב כאן בקומיט נפרד. ‏1,116 הבדיקות של alerts, ‏watchers ו-board עברו. ‏pyright על כל ה-backend: ‏0 errors. ‏vitest כולו: ‏2,388 passed. ‏lint, ‏types ו-format נקיים. ‏E2E: ‏alerts, ‏board, ‏events, ‏follow-ups ו-guide-coverage עברו ברצף אחד (‏7 passed).
+- **CI:** ייבדק אחרי ה-push, והתוצאה תיכתב כאן.
 - **הבא:** ‏NT7 (סוכן המחקר).
 
 ### 2026-12-14 — ‏Phase NT: ‏NT5, מחקר ראשון (‏ADR 0168)
