@@ -1299,8 +1299,11 @@
     9. ‏state גלובלי ב-worker (initializer). עכשיו proxies של Manager והערות לכל שלב.
   - **ממצאים נוספים:** ההודעה הלילית בטלגרם לא נספרה בתקרה היומית (סטייה מהתשובה שלך; תוקן עם בדיקה שנכשלה קודם); רשימת השערים במדריך לא התאימה ל-`gated()`; ספירות השערים עכשיו דרך `fmt`, ונוסח ה-holdout "kept since the first run".
   - **simplify:** לא רץ: ponytail כבר הסיר את הכפילות (‏`pct` ו-`dayOf`), ולא נשאר קוד מורכב שכדאי לפשט.
-- **בדיקות:** pyright על כל ה-backend: ‏0 errors; ‏ruff ו-format נקיים. כל ה-backend על HEAD: עוד רץ בזמן ה-push, והתוצאה תיכתב כאן בקומיט נפרד. ‏test_agent, ‏test_agent_search ו-test_nt7_unchanged: ‏31 passed (כולל ה-worker האמיתי ב-spawn). ‏test_notify_service: עבר. ‏vitest כולו: ‏2,394 passed; ‏lint, ‏types ו-format נקיים. ‏E2E ברצף אחד: ‏agent, ‏alerts, ‏board, ‏events, ‏follow-ups ו-guide-coverage (‏8 passed), ועוד sectors ו-digits (‏12 passed).
-- **CI:** ייבדק אחרי ה-push, והתוצאה תיכתב כאן.
+- **בדיקות:** pyright על כל ה-backend: ‏0 errors; ‏ruff ו-format נקיים. כל ה-backend על `4d28e031`: ‏11,823 passed, ‏1 failed: ‏`test_odds.py::test_calibrating_a_calibrated_model_barely_changes_it`, הכשל המקומי הידוע (seed 551), שלא נגעתי בו. ‏test_agent, ‏test_agent_search ו-test_nt7_unchanged: ‏31 passed (כולל ה-worker האמיתי ב-spawn). ‏test_notify_service: עבר. ‏vitest כולו: ‏2,394 passed; ‏lint, ‏types ו-format נקיים. ‏E2E ברצף אחד: ‏agent, ‏alerts, ‏board, ‏events, ‏follow-ups ו-guide-coverage (‏8 passed), ועוד sectors ו-digits (‏12 passed).
+- **CI:** ה-push הראשון (`c7ae3946`): ה-E2E ירוק ב-ubuntu וב-Windows, ה-quality gates אדומים בשתי בדיקות:
+  - ‏`test_nt5_unchanged.py::test_learns_event_study_reads_as_before[lab_synthetic]`: אדום כבר מ-`22bcb817` (סוף NT6) ב-Windows, ולפעמים גם ב-ubuntu. ה-snapshot השווה floats בדיוק מלא, והספרה האחרונה של סכום זזה בין ריצות ופלטפורמות (‏~1e-17). עכשיו ההשוואה ב-1e-12 עם `_near`, כמו ה-follow-ups באותו קובץ (‏LP7's lesson). אף ערך לא השתנה.
+  - ‏`test_watchers_timing.py::test_a_watcher_past_its_budget_goes_on_where_it_stopped` (‏98 במקום 100, ב-ubuntu): הבדיקה החליפה את השעון של מודול ה-alerts לכל ה-threads, וה-alerts thread של ה-app של ה-session "אכל" לה ticks. עכשיו נספרות רק הקריאות מה-thread של הבדיקה. הכשל שוחזר קודם עם thread מתחרה בתוך הבדיקה (‏60 במקום 100).
+  - שני התיקונים ב-`f416bd0c` (בדיקות בלבד). ה-CI שלו: ייכתב כאן.
 - **הבא:** ‏NT8 (הסגירה: learn pages, פרק במדריך, ‏`NT_REVIEW.md` ודמו מאוחד).
 
 ### 2026-12-14 — ‏Phase NT: ‏NT6, הלוח החי (‏ADR 0169)
