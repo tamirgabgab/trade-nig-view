@@ -483,6 +483,7 @@ def close_stores(app: FastAPI) -> None:
         "explanations",
         "reviews",
         "synthetic",
+        "event_studies",
     )
     for name in stores:
         getattr(app.state, name).close()
@@ -678,8 +679,11 @@ def create_app(settings: Settings | None = None) -> FastAPI:  # noqa: PLR0915 - 
         spreads=app.state.spread_profiles.daily,
     )
     # NT5 (ADR 0168): the event studies, their saved results beside the trials.
+    app.state.event_studies = DocumentStore(
+        app_db, "event_studies", event_research.StudyNotFoundError
+    )
     app.state.event_research = event_research.EventResearch(
-        DocumentStore(app_db, "event_studies", event_research.StudyNotFoundError),
+        app.state.event_studies,
         app.state.bar_service,
         universe,
         app.state.watchlists,

@@ -1246,7 +1246,8 @@
     9. ספירות הוצגו ב-`String()` בלי פסיק. עכשיו דרך `format(n, 'count')`. ‏`plural` המשותף תוקן באותו אופן, והעותק המקומי נמחק.
     10. מפתח ה-cache לא כלל את ה-membership, את ה-spreads ואת הנרות הקודמים. עכשיו הוא hash של כולם.
   - **simplify:** לא רץ: אין כפילות ששווה להסיר, והתיקונים קטנים ומקומיים.
-- **בדיקות:** BACKEND_RESULT ‏vitest: VITEST_RESULT. ‏lint, ‏types ו-format נקיים, ו-pyright על כל ה-backend: ‏0 errors. ‏E2E: E2E_RESULT.
+- **בדיקות:** כל ה-backend מקומית: ‏11,737 passed, ‏937 skipped, ושתי נכשלות: `test_odds.py::test_calibrating_a_calibrated_model_barely_changes_it` (הכישלון הידוע, ‏hypothesis seed 551; לא נגעתי בה) ו-`test_openapi_export.py::test_the_schema_leaves_no_database_open` (תוקנה, ראו למטה). ‏vitest כולו: ‏2,370 passed. ‏lint, ‏types ו-format נקיים, ו-pyright על כל ה-backend: ‏0 errors. ‏E2E: ‏events, ‏alerts ו-follow-ups עברו מקומית. ‏guide-coverage נתקע מקומית על `openDetails` (‏30 שניות) כשה-backend ו-vitest רצו במקביל, ועבר ב-E2E של ubuntu ב-CI, שמריץ את כל ה-specs.
+- **מה ה-CI תפס:** ב-Quality gates של ubuntu: ‏"Too many open files" באמצע ה-backend, ומשם מאות בדיקות נכשלו. הסיבה: ה-`DocumentStore` של `event_studies` נוצר בתוך `create_app` ולא נכנס לרשימת ה-stores שנסגרים ב-shutdown, ולכן כל app של בדיקה השאיר חיבור SQLite פתוח (‏`test_the_schema_leaves_no_database_open` נכשלה על זה). עכשיו הוא ב-`app.state.event_studies` וברשימה. בדיקה ידנית של 30 apps: בלי התיקון 46 עד 57 descriptors פתוחים, ואיתו 6 קבוע.
 - **CI:** CI_RESULT
 - **הבא:** ‏NT6 (הלוח החי: כל watcher וסימבול, המצב שלו והמרחק לירייה).
 
