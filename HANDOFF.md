@@ -1197,7 +1197,7 @@
   - **simplify:** לא רץ. ‏ponytail לא מצא כפילות או מורכבות, והתיקונים קטנים ומקומיים.
 - **בדיקות:** כל ה-backend מקומית: ‏11,632 passed, ‏937 skipped, ונכשלה רק `test_odds.py::test_calibrating_a_calibrated_model_barely_changes_it` (הכישלון הידוע, ‏hypothesis seed 551; לא נגעתי בה). ‏vitest: ‏components, ‏screener ו-api ‏(1322). ‏lint, ‏types ו-format נקיים. ‏E2E: ‏guide-coverage, ‏screener, ‏indicators ו-alerts עברו. ב-indicators המונה של חלון האינדיקטורים עודכן מ-55 ל-57, בגלל שני האינדיקטורים החדשים. צולמו מחדש `watcher.png` ו-`screener.png`.
 - **מה ה-CI תפס:** ‏pyright נכשל על ייבוא פרטי ב-`test_nt3_unchanged.py` (מקומית הרצתי pyright רק על הקבצים ששיניתי), ותוקן. ב-ubuntu נכשלה בדיקת ההשלמה בעורך, ומצאתי שזה באג אמיתי: אחרי Tab הסמן הוזז ב-`requestAnimationFrame`, ולכן מי שהקליד לפני ה-frame הבא קיבל אותיות בסדר הפוך (`rising(ms`). עכשיו הסמן נקבע ב-`useLayoutEffect`, ויש בדיקה שמעכבת את ה-frame. בריצה אחת ב-ubuntu נכשלה גם בדיקת זמן ב-`test_portfolio_lab.py` (0.42 s מול 0.2 s). היא לא קשורה ל-NT3, ובריצה שלפני כן עברה.
-- **CI:** CI_RESULT_NT3
+- **CI:** ירוק ב-`303688d2`: ‏Quality gates ו-End-to-end, על ubuntu ועל windows.
 - **הבא:** ‏NT4 (מעקב אחרי איתות: עסקאות צל, ‏check-ins, הרשומה ו-"I took it").
 
 ### 2026-12-13 — ‏Phase NT: ‏NT2, ‏watchers (‏ADR 0165)
