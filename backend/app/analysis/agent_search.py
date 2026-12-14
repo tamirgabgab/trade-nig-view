@@ -356,7 +356,11 @@ def _cat(parts: list[FloatArray]) -> FloatArray:
 
 
 def _collect(
-    symbols: Sequence[Symbol], verdicts: AtomVerdicts, finalists: Sequence[Candidate], cfg: Config
+    symbols: Sequence[Symbol],
+    verdicts: AtomVerdicts,
+    finalists: Sequence[Candidate],
+    cfg: Config,
+    progress: Progress | None,
 ) -> tuple[list[_Held], IntArray]:
     """Each finalist's holdout occurrences, and the holdout's dates."""
     h = cfg.horizon
@@ -364,6 +368,8 @@ def _collect(
     held = [_empty_held() for _ in finalists]
     all_days: list[IntArray] = []
     for k, s in enumerate(symbols):
+        if progress is not None:
+            progress(0.8 * k / max(len(symbols), 1))
         hold = s.frame.time >= cfg.cut
         if not hold.any():
             continue
@@ -442,6 +448,7 @@ def judge(
     prior: Sequence[float],
     trials: int,
     trial_variance: float,
+    progress: Progress | None = None,
 ) -> Judged:
     """The finalists on the holdout (module docstring): ``symbols`` whole, ``discovery`` and
     ``folds_positive`` their discovery numbers, ``prior`` the p-values of the holdout's earlier
@@ -449,7 +456,7 @@ def judge(
     k_n = len(finalists)
     if k_n == 0:
         return Judged([], [], [])
-    held, hold_days = _collect(symbols, verdicts, finalists, cfg)
+    held, hold_days = _collect(symbols, verdicts, finalists, cfg, progress)
     d = np.zeros((len(hold_days), k_n))
     for c, x in enumerate(held):
         if x.days:
@@ -460,6 +467,8 @@ def judge(
         fam = run_family(d, cfg.block, cfg.alpha, cfg.fdr_q, cfg.fdr_method, cfg.draws, cfg.seed)
         p = np.where(np.isfinite(fam.p), fam.p, 1.0)
         stepm, t_hold, spa = fam.stepm_kept, fam.t, _num(fam.spa_consistent)
+    if progress is not None:
+        progress(0.9)  # the family's bootstraps are done
     q = fdr(np.concatenate([np.asarray(prior, np.float64), p]), cfg.fdr_method)[len(prior) :]
     evidence: list[ProposalEvidence] = []
     for c, x in enumerate(held):

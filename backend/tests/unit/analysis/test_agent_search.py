@@ -219,3 +219,35 @@ def test_the_holdout_is_the_last_share_of_the_pooled_bars() -> None:
     before = sum(int(np.searchsorted(f.time, cut)) for f in (long_, short, short, short))
     assert before / 1300 == pytest.approx(0.7, abs=0.01)
     assert ag.holdout_cut([], 30) == 0
+
+
+def test_a_budget_under_the_space_draws_singles_from_every_template() -> None:
+    """Review: ``singles[:budget]`` in the atoms' fixed order left whole templates untried."""
+    cands = candidates(ATOMS, 50, 0)
+    assert len(cands) == 50
+    assert {ATOMS[c.atoms[0]].template for c in cands} == {a.template for a in ATOMS}
+    assert candidates(ATOMS, 50, 0) == cands  # the same seed, the same draw
+
+
+def test_stop_reaches_the_holdouts_stage() -> None:
+    """Review: ``judge`` never ticked, so a Stop waited for the whole holdout stage."""
+    syms, rows = _panel(6, 600, 10, seed=3)
+    cut = ag.holdout_cut([s.frame for s in syms], 30)
+    cfg = ag.Config(horizon=H, cut=cut, draws=50, minimum=5)
+    fin = _singles(3)
+    seen: list[float] = []
+
+    class _StopError(Exception):
+        pass
+
+    def stop(done: float) -> None:
+        seen.append(done)
+        raise _StopError
+
+    with pytest.raises(_StopError):
+        ag.judge(syms, _verdicts(rows), fin, [er_sample()] * 3, [0] * 3, cfg, [], 3, 1.0, stop)
+    assert seen
+
+
+def er_sample() -> ag.Sample:
+    return ag.Sample(n=0)

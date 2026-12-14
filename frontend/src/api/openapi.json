@@ -13421,7 +13421,6 @@
               ]
             },
             "type": "array",
-            "minItems": 1,
             "title": "Templates"
           }
         },

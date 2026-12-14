@@ -228,4 +228,48 @@ describe('the Agent tab', () => {
     );
     expect(screen.getByLabelText('The run')).toHaveTextContent('4 studied of 5'); // the log's last run
   });
+
+  it('shows the newest run after a run that failed, not the last one that finished', async () => {
+    let starts = 0;
+    let failed = false;
+    const failedRun: AgentRun = {
+      ...run,
+      id: 'r2',
+      started: '2026-12-14T11:00:00Z',
+      family: null,
+      finalists: [],
+      notes: [],
+      error: 'No symbol of the set could be read',
+    };
+    stubApi({
+      '/api/symbols': { body: SYMBOLS },
+      '/api/watchlists': { body: [] },
+      '/api/research/agent': () => {
+        starts += 1;
+        return jsonResponse({
+          id: `job${starts}`,
+          state: 'done',
+          done_pct: 100,
+          left_seconds: null,
+        });
+      },
+      '/api/research/agent/jobs/job1': { body: run },
+      '/api/research/agent/jobs/job2': () => {
+        failed = true;
+        return jsonResponse({ title: 'Failed', status: 422, detail: failedRun.error }, 422);
+      },
+      '/api/research/agent/log': () =>
+        jsonResponse({ runs: failed ? [failedRun, run] : [run], proposals: [] }),
+    });
+    const user = await openTab();
+    await user.click(screen.getByRole('button', { name: 'Run the agent' }));
+    expect(await screen.findByLabelText('The run')).toHaveTextContent('4 studied of 5');
+    await user.click(screen.getByRole('button', { name: 'Run the agent' }));
+    await vi.waitFor(() => {
+      expect(screen.getAllByRole('alert')[0]).toHaveTextContent('No symbol of the set');
+    });
+    await vi.waitFor(() => {
+      expect(screen.getByLabelText('The run')).not.toHaveTextContent('4 studied of 5');
+    });
+  });
 });

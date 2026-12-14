@@ -171,6 +171,7 @@ export function AgentTab() {
     setRunning(true);
     setError(null);
     setProgress(null);
+    setResult(null);
     try {
       setResult(await runAgent(request(), { signal: next.signal, onProgress: setProgress }));
     } catch (cause) {
@@ -183,7 +184,12 @@ export function AgentTab() {
   };
 
   const runs = log.data?.runs ?? [];
-  const last = result ?? runs[0] ?? null;
+  // The log's newest when it is newer (a nightly run that ended later).
+  const newest = runs[0];
+  const last =
+    result !== null && (newest === undefined || result.started >= newest.started)
+      ? result
+      : (newest ?? null);
   const proposals = (log.data?.proposals ?? []).filter(
     (p) => shown === 'all' || p.state === 'proposed' || p.flagged,
   );

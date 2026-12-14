@@ -17,9 +17,9 @@ date, a bar or a result), plus QB8's features when asked. The budget draws the c
 
 **Counting.** Every candidate is a trial of the set, side and horizon (``trials.record``, its
 per-date Sharpe): the Deflated Sharpe's :math:`N` is every candidate ever tried there. The
-holdout's **ledger** (one per set, side and horizon) keeps every judged
-candidate's :math:`p` and the runs that looked: Benjamini-Hochberg's family is all of them, and
-a dismissed proposal stays counted.
+holdout's **ledger** (one per set, side and horizon) keeps the holdout's first day (later runs
+search only before it), every judged candidate's :math:`p` and the runs that looked:
+Benjamini-Hochberg's family is all of them, and a dismissed proposal stays counted.
 
 **Approve** makes an NT2 watcher on the run's set with an NT4 follow-up plan (the run's side and
 horizon, no stop and no target), linked to the holdout's interval of the mean net (NT5's Watch
@@ -127,21 +127,17 @@ class ProposalNotFoundError(ChartLabError):
 
 # --- the worker process -------------------------------------------------------------------------
 
-_progress: Any = None  # the job's queue of fractions (``_init``)
-_stopped: Any = None  # the job's Stop
-_notes: list[str] = []  # the symbols whose atoms failed, in this stage
 
+def _ticker(progress: Any, stopped: Any) -> ag.Progress:  # noqa: ANN401 - a Manager's proxies
+    """The stage's progress to the job, and the job's Stop as ``Cancelled`` in the worker."""
 
-def _init(progress: Any, stopped: Any) -> None:  # noqa: ANN401 - multiprocessing's proxies
-    global _progress, _stopped
-    _progress, _stopped = progress, stopped
+    def tick(done: float) -> None:
+        if stopped is not None and stopped.is_set():
+            raise Cancelled
+        if progress is not None:
+            progress.put(done)
 
-
-def _tick(done: float) -> None:
-    if _stopped is not None and _stopped.is_set():
-        raise Cancelled
-    if _progress is not None:
-        _progress.put(done)
+    return tick
 
 
 @lru_cache(maxsize=256)
@@ -171,12 +167,16 @@ def atom_rows(frame: BarFrame, info: SymbolInfo, exprs: Sequence[str]) -> ag.Int
     return np.select([v == TRUE, v == FALSE], [ag.T, ag.F], ag.U).astype(np.int8)
 
 
-def _verdicts(infos: Sequence[SymbolInfo], exprs: Sequence[str]) -> ag.AtomVerdicts:
+def _verdicts(
+    infos: Sequence[SymbolInfo], exprs: Sequence[str], notes: list[str]
+) -> ag.AtomVerdicts:
+    """Each symbol's atom rows; a symbol whose atoms fail is a note and undecided bars."""
+
     def get(k: int, frame: BarFrame, used: Sequence[int]) -> ag.Int8Array:
         try:
             return atom_rows(frame, infos[k], [exprs[i] for i in used])
         except (ChartLabError, ValueError, ArithmeticError) as e:
-            _notes.append(f"{infos[k].symbol}: {e.detail if isinstance(e, ChartLabError) else e}")
+            notes.append(f"{infos[k].symbol}: {e.detail if isinstance(e, ChartLabError) else e}")
             return np.full((len(used), len(frame)), ag.U, dtype=np.int8)
 
     return get
@@ -188,10 +188,13 @@ def discover_stage(
     exprs: list[str],
     cands: list[Candidate],
     cfg: ag.Config,
+    progress: Any = None,  # noqa: ANN401 - a Manager's proxies
+    stopped: Any = None,  # noqa: ANN401
 ) -> tuple[ag.Discovery, list[str]]:
     """The worker's first stage: the search on the discovery bars, and the failed symbols."""
-    _notes.clear()
-    return ag.discover(symbols, _verdicts(infos, exprs), cands, cfg, _tick), list(_notes)
+    notes: list[str] = []
+    tick = _ticker(progress, stopped)
+    return ag.discover(symbols, _verdicts(infos, exprs, notes), cands, cfg, tick), notes
 
 
 def judge_stage(
@@ -203,25 +206,37 @@ def judge_stage(
     cfg: ag.Config,
     prior: list[float],
     trials: tuple[int, float],
+    progress: Any = None,  # noqa: ANN401 - a Manager's proxies
+    stopped: Any = None,  # noqa: ANN401
 ) -> tuple[ag.Judged, list[str]]:
     """The worker's second stage: G1's regime at each bar, then the finalists on the holdout,
     and the failed symbols."""
     spec = get_spec("regime")
     with np.errstate(all="ignore"):
         symbols = [replace(s, regime=spec.run(s.frame, {})["regime"]) for s in symbols]
-    _notes.clear()
+    notes: list[str] = []
     picked = discovery.finalists
     judged = ag.judge(
         symbols,
-        _verdicts(infos, exprs),
+        _verdicts(infos, exprs, notes),
         finalists,
         [discovery.samples[i] for i in picked],
         [int(discovery.folds_positive[i]) for i in picked],
         cfg,
         prior,
         *trials,
+        _ticker(progress, stopped),
     )
-    return judged, list(_notes)
+    return judged, notes
+
+
+def _drain(progress: Any) -> float:  # noqa: ANN401 - a Manager's proxy
+    """The newest fraction in the queue (0 for none), the queue left empty."""
+    done = 0.0
+    with contextlib.suppress(queue.Empty):
+        while True:
+            done = float(progress.get_nowait())
+    return done
 
 
 def _wait[T](future: Future[T], tick: Tick, span: tuple[float, float], progress: Any) -> T:  # noqa: ANN401
@@ -231,10 +246,7 @@ def _wait[T](future: Future[T], tick: Tick, span: tuple[float, float], progress:
         try:
             return future.result(timeout=0.25)
         except FutureTimeout:
-            done = 0.0
-            with contextlib.suppress(queue.Empty):
-                while True:
-                    done = float(progress.get_nowait())
+            done = _drain(progress)
             tick(low + (high - low) * done if done else low)
 
 
@@ -409,7 +421,10 @@ class ResearchAgent:
         )
         self._save_run(run)
         try:
-            run = self._run(run, s, tick)
+            space, seeded = self._space(req)
+            run = run.model_copy(update={"seeded": seeded})
+            self._save_run(run)
+            run = self._run(run, s, space, tick)
         except Cancelled:
             self._save_run(run.model_copy(update={"finished": _now(), "error": "Stopped"}))
             raise
@@ -420,17 +435,19 @@ class ResearchAgent:
         self._save_run(run)
         return run
 
-    def _run(self, run: AgentRun, s: AppSettings, tick: Tick) -> AgentRun:
+    def _run(self, run: AgentRun, s: AppSettings, space: list[Atom], tick: Tick) -> AgentRun:
         req, q, h = run.request, s.quant, run.horizon
-        space, seeded = self._space(req)
-        run = run.model_copy(update={"seeded": seeded})
-        self._save_run(run)
         tick(0.05)
         left: list[LeftOut] = []
         symbols, infos, size, survivorship = self._symbols(req, s, left, tick)
-        cut = ag.holdout_cut([x.frame for x in symbols], q.agent_holdout_pct)
         where = f"{where_of(req.set)}|{req.side}|{h}"
-        ledger_name, ledger, runs = self._ledger(where)
+        ledger_name, ledger, runs, held = self._ledger(where)
+        # The holdout keeps its first day: bars that judged a finalist are never searched later
+        # (new days join the holdout); its share is the one Settings > Quant had then.
+        if held is None:
+            pct = q.agent_holdout_pct
+            held = (ag.holdout_cut([x.frame for x in symbols], pct), pct)
+        cut, pct = held
         # Each run on the same holdout draws other pairs and triples (the singles are all of
         # them): rerunning explores, and every draw stays counted.
         cands = candidates(space, req.budget or q.agent_budget, s.calculations.seed + runs)
@@ -440,28 +457,34 @@ class ResearchAgent:
         info_of = {i.symbol: i for i in infos}
         early_infos = [info_of[e.symbol] for e in early]
         context = multiprocessing.get_context("spawn")  # the same on Windows and Linux
-        progress, stopped = context.Queue(), context.Event()
-        with ProcessPoolExecutor(
-            max_workers=1, mp_context=context, initializer=_init, initargs=(progress, stopped)
-        ) as pool:
+        with (
+            context.Manager() as manager,
+            ProcessPoolExecutor(max_workers=1, mp_context=context) as pool,
+        ):
+            progress, stopped = manager.Queue(), manager.Event()
+            channels = (progress, stopped)
             try:
-                stage = pool.submit(discover_stage, early, early_infos, exprs, cands, cfg)
+                stage = pool.submit(
+                    discover_stage, early, early_infos, exprs, cands, cfg, *channels
+                )
                 found, notes = _wait(stage, tick, (0.3, 0.8), progress)
+                _drain(progress)  # the first stage's last fraction
                 tried = self._count(where, cands, space, found)
                 finalists = [cands[i] for i in found.finalists]
                 keys = {c.key(space) for c in finalists}
                 prior = [p for k, p in ledger.items() if k not in keys]
                 trials = (tried.count, tried.variance)
                 stage2 = pool.submit(
-                    judge_stage, symbols, infos, exprs, finalists, found, cfg, prior, trials
-                )
+                    judge_stage, symbols, infos, exprs, finalists, found, cfg, prior, trials,
+                    *channels,
+                )  # fmt: skip
                 judged, held_notes = _wait(stage2, tick, (0.8, 0.97), progress)
             except BaseException:
                 stopped.set()
                 pool.shutdown(wait=True, cancel_futures=True)
                 raise
         ledger.update({c.key(space): p for c, p in zip(finalists, judged.p, strict=True)})
-        self._put(ledger_name, {"p": ledger, "runs": runs + 1})
+        self._put(ledger_name, {"p": ledger, "runs": runs + 1, "cut": cut, "pct": pct})
         family = Family(
             candidates=len(cands),
             finalists=len(finalists),
@@ -474,6 +497,7 @@ class ResearchAgent:
             update={
                 "finished": _now(),
                 "holdout_from": cut,
+                "holdout_pct": pct,
                 "family": family,
                 "proposals": [p.id for p in out],
                 "finalists": others,
@@ -575,7 +599,7 @@ class ResearchAgent:
                 lambda text, _last: agent_goal.accept(text),
                 self._secrets(),
             )
-            space = atoms(draft.templates, draft.groups)
+            space = atoms([t for t in draft.templates if t in templates], draft.groups)
             seeded = f"Claude narrowed the space toward the goal: {draft.reason}"
         if req.qb8:
             space += atoms(["qb8"])
@@ -596,13 +620,14 @@ class ResearchAgent:
         record(self._trials, TRIALS, where, values)
         return counted(self._trials, TRIALS, where)
 
-    def _ledger(self, where: str) -> tuple[str, dict[str, float], int]:
-        """The holdout's ledger: every judged candidate's p, and how many runs looked (one per
-        set, side and horizon: a change of the holdout's share does not reset it)."""
+    def _ledger(self, where: str) -> tuple[str, dict[str, float], int, tuple[int, int] | None]:
+        """The holdout's ledger, one per set, side and horizon: every judged candidate's p, how
+        many runs looked, and the holdout's first day and share (None before the first run)."""
         key = hashlib.sha1(where.encode()).hexdigest()[:24]  # noqa: S324 - a key
         found = self._store.get(LEDGER + key)
         doc = cast("dict[str, Any]", {} if found is None else found[1])
-        return LEDGER + key, dict(doc.get("p") or {}), int(doc.get("runs") or 0)
+        held = None if doc.get("cut") is None else (int(doc["cut"]), int(doc["pct"]))
+        return LEDGER + key, dict(doc.get("p") or {}), int(doc.get("runs") or 0), held
 
     def _proposed(self, study_set: StudySet, side: str, horizon: int) -> set[str]:
         """The rules already proposed on the set, side and horizon (in any state)."""
@@ -653,8 +678,13 @@ class ResearchAgent:
         self._put(RUN + run.id, {"run": _dump(run)})
 
     def _prune(self) -> None:
-        """The oldest runs and proposals past the most kept (they stay counted)."""
-        names = [n for n, _, _, _ in self._store.list()]
+        """The oldest runs and proposals past the most kept (they stay counted); an approved
+        proposal stays while its watcher may need its flag."""
+        names = [
+            n
+            for n, _, _, doc in self._store.list()
+            if not (n.startswith(PROPOSAL) and Proposal.model_validate(doc["proposal"]).watcher)
+        ]
         for prefix, most in ((RUN, MAX_RUNS), (PROPOSAL, MAX_PROPOSALS)):
             mine = sorted(n for n in names if n.startswith(prefix))
             for name in mine[: max(len(mine) - most, 0)]:

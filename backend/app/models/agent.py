@@ -31,7 +31,7 @@ class AgentRequest(BaseModel):
     budget: int | None = Field(default=None, ge=50, le=10_000)
     goal: str = Field(default="", max_length=500)
     qb8: bool = False
-    templates: list[Template] = Field(default_factory=lambda: list(TEMPLATES), min_length=1)
+    templates: list[Template] = Field(default_factory=lambda: list(TEMPLATES))
 
 
 class Sample(BaseModel):

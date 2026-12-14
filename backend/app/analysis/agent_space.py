@@ -162,12 +162,22 @@ class Candidate:
 
 def candidates(space: Sequence[Atom], budget: int, seed: int) -> list[Candidate]:
     """At most ``budget`` candidates over ``space`` (module docstring): the singles, then pairs
-    and triples of distinct groups drawn by ``seed``."""
-    singles = [Candidate((i,)) for i in range(len(space))][:budget]
+    and triples of distinct groups drawn by ``seed``. A budget under the space draws its singles
+    from every template in turn (each template's own order shuffled by ``seed``)."""
+    rng = random.Random(seed)  # noqa: S311 - a reproducible draw, not a secret
+    if budget < len(space):
+        by: dict[str, list[int]] = {}
+        for i, a in enumerate(space):
+            by.setdefault(a.template, []).append(i)
+        for ids in by.values():
+            rng.shuffle(ids)
+        turns = itertools.chain.from_iterable(itertools.zip_longest(*by.values()))
+        picked = [i for i in turns if i is not None][:budget]
+        return [Candidate((i,)) for i in sorted(picked)]
+    singles = [Candidate((i,)) for i in range(len(space))]
     left = budget - len(singles)
     if left <= 0:
         return singles
-    rng = random.Random(seed)  # noqa: S311 - a reproducible draw, not a secret
     out = list(singles)
     for size, share in ((2, PAIR_SHARE), (MAX_ATOMS, 1.0)):
         want = round(left * share) if size == 2 else budget - len(out)  # noqa: PLR2004

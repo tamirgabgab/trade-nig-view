@@ -387,15 +387,17 @@ proposal is a condition to watch, never an order.
 - **Templates:** the space it draws from: **An output against a level** (RSI under 30), **An output against an
   output** (a fast EMA over a slow one), **A cross**, **A z-score** (of the close or of RSI over a window), **Rising
   or falling**, and **The time (weekday, month)** as a filter. Each candidate joins up to three of them, on a coarse
-  grid of parameters from the indicator registry. **QB8's features** adds the ranking's features (momentum, value
+  grid of parameters from the indicator registry. With fewer candidates than conditions, the single conditions are
+  drawn from every template in turn. **QB8's features** adds the ranking's features (momentum, value
   against the market, volatility) as conditions.
 - **Goal for Claude (optional):** a goal in words narrows the space to the templates and indicator families Claude
-  picks for it. Claude reads the goal only, never a symbol, a date or a bar. Without Claude's key a goal is refused;
-  leave it empty for the plain space.
+  picks for it, among the templates checked. Claude reads the goal only, never a symbol, a date or a bar. Without
+  Claude's key a goal is refused; leave it empty for the plain space.
 - **Run the agent:** a background job with its progress and **Cancel**. A symbol that fails is a note in **The run**,
   not a stop. Every candidate is one trial in the registry, counted on this set, side and horizon for good.
-- **How it tests:** the newest share of the bars (Settings › Quant's **Holdout**, 30 % at first) is the holdout; the
-  search ranks every candidate on the older bars only, with purged walk-forward folds, net of the backtests' costs and
+- **How it tests:** the newest share of the bars (Settings › Quant's **Holdout**, 30 % at first) is the holdout. Its
+  first day is set by the first run on a set, side and horizon and kept: later runs search only the bars before it,
+  and the days since join the holdout. The search ranks every candidate on the older bars only, with purged walk-forward folds, net of the backtests' costs and
   again at double costs. The best (**Finalists to the holdout**) then meet the holdout once: Benjamini-Hochberg over
   every candidate this holdout has ever judged, Romano-Wolf's StepM and Hansen's SPA against "no rule", and the
   Deflated Sharpe with the true number tried. A survivor passes every gate: q, StepM, a positive mean at double costs,

@@ -476,7 +476,7 @@ covariance, optimum and constraints of Sectors › [Portfolio](learn:guide-resea
   **Watch this** follows) and **Occurrences at least** (20; 2 to 1,000: under it a horizon shows its count only). The
   test uses the family's q and mean block above and Settings › Calculations' draws and seed.
 - **Research agent** (NT7, Sectors › [Agent](learn:guide-research#agent)): **Holdout** (30 % of the bars; 10 to 50: the
-  newest bars the search never sees), **Candidates a run** (1,000; 50 to 10,000), **Finalists to the holdout** (20; 2
+  newest bars the search never sees, set by the first run on a set, side and horizon and kept after), **Candidates a run** (1,000; 50 to 10,000), **Finalists to the holdout** (20; 2
   to 100), **Proposals a run at most** (5; 1 to 20) and **Horizon** (10 bars; 1 to 252). **Run every night** (off)
   runs the agent once a day after the close on the **Nightly set** (the research universe or the trading universe),
   and **Telegram on new nightly proposals** (on) sends what it proposes.

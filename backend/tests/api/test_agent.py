@@ -46,8 +46,8 @@ class _Inline:
 
     calls: ClassVar[list[tuple[Callable[..., Any], tuple[Any, ...]]]] = []
 
-    def __init__(self, **kw: Any) -> None:
-        kw["initializer"](*kw["initargs"])
+    def __init__(self, **_: Any) -> None:
+        return None
 
     def __enter__(self) -> _Inline:
         return self
@@ -71,8 +71,6 @@ class _Inline:
 @pytest.fixture
 def inline(monkeypatch: pytest.MonkeyPatch) -> list[tuple[Callable[..., Any], Any]]:
     monkeypatch.setattr(agent, "ProcessPoolExecutor", _Inline)
-    monkeypatch.setattr(agent, "_progress", None)
-    monkeypatch.setattr(agent, "_stopped", None)
     _Inline.calls = []
     return _Inline.calls
 
@@ -366,3 +364,84 @@ def test_the_screen_does_not_wait_for_the_worker_and_stop_ends_the_run(
     assert _wait(e2e_client, job["id"])["state"] == "cancelled"
     newest = e2e_client.get("/api/research/agent/log").json()["runs"][0]
     assert newest["error"] == "Stopped"
+
+
+# --- the code review's findings (each failed first) ---------------------------------------------
+
+
+def test_a_run_of_qb8s_features_alone(e2e_client: TestClient, inline: list[Any]) -> None:
+    run = _run(e2e_client, set=UNIVERSE, budget=50, templates=[], qb8=True)
+    assert run["error"] is None
+    assert "QB8's features" in run["seeded"]
+
+
+def test_the_holdout_keeps_its_first_day_on_a_set_side_and_horizon(
+    e2e_client: TestClient, inline: list[Any]
+) -> None:
+    first = _run(e2e_client, set=UNIVERSE, budget=50)
+    _quant(e2e_client, agent_holdout_pct=10)
+    second = _run(e2e_client, set=UNIVERSE, budget=50)
+    assert second["holdout_from"] == first["holdout_from"]  # its judged bars never searched
+    assert second["holdout_pct"] == first["holdout_pct"] == 30  # the share it really is
+    other = _run(e2e_client, set=UNIVERSE, budget=50, horizon=5)  # a new ledger: today's share
+    assert other["holdout_pct"] == 10
+    assert other["holdout_from"] > first["holdout_from"]
+
+
+def test_claude_keeps_to_the_templates_checked(
+    e2e_client: TestClient, inline: list[Any], monkeypatch: pytest.MonkeyPatch
+) -> None:
+    def checked(*_: Any, **__: Any) -> tuple[DraftSpace, str, Usage]:
+        draft = DraftSpace(templates=["level", "time"], groups=["rsi14", "weekday"], reason="R")
+        return draft, "", cast("Usage", None)
+
+    monkeypatch.setattr(agent, "checked", checked)
+    state = e2e_client.app.state  # type: ignore[attr-defined]
+    state.claude = object()
+    try:
+        run = _run(e2e_client, set=UNIVERSE, goal="x", templates=["level", "cross"])
+    finally:
+        state.claude = None
+    want = len(atoms(["level"], ["rsi14", "weekday"]))
+    assert run["seeded"].endswith(f"({want} atoms)")
+
+
+def test_a_failed_run_keeps_its_space_in_the_log(e2e_client: TestClient, inline: list[Any]) -> None:
+    started = e2e_client.post(
+        "/api/research/agent", json={"set": {"kind": "watchlist", "watchlist": "No such list"}}
+    )
+    assert _wait(e2e_client, started.json()["id"])["state"] == "failed"
+    newest = e2e_client.get("/api/research/agent/log").json()["runs"][0]
+    assert newest["error"]
+    assert newest["seeded"].startswith("The plain space")
+
+
+def test_pruning_keeps_the_approved_proposals(
+    e2e_client: TestClient, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    u = StudySet(kind="universe")
+    approved = _proposal("p1", u).model_copy(update={"state": "approved", "watcher": "w1"})
+    _store(e2e_client, approved, _proposal("p2", u), _proposal("p3", u))
+    monkeypatch.setattr(agent, "MAX_PROPOSALS", 1)
+    _service(e2e_client)._prune()  # pyright: ignore[reportPrivateUsage]
+    log = e2e_client.get("/api/research/agent/log").json()
+    assert sorted(p["id"] for p in log["proposals"]) == ["p1", "p3"]
+
+
+def test_the_worker_keeps_no_state_of_its_own(monkeypatch: pytest.MonkeyPatch) -> None:
+    """Review: the failed symbols' notes were a module list (CLAUDE.md §5); a stage's notes are
+    its own."""
+    assert not hasattr(agent, "_notes")
+    assert not hasattr(agent, "_progress")
+
+    def fails(*_: Any) -> Any:
+        raise ValueError("boom")
+
+    monkeypatch.setattr(agent, "atom_rows", fails)
+    notes: list[str] = []
+    info = cast("Any", type("I", (), {"symbol": "BAD"})())
+    frame = cast("Any", np.zeros(3))
+    rows = agent._verdicts([info], ["close > 1"], notes)(0, frame, [0])  # pyright: ignore[reportPrivateUsage]
+    assert notes == ["BAD: boom"]
+    assert rows.shape == (1, 3)
+    assert (rows == ag.U).all()
