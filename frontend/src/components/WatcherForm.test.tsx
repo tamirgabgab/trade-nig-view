@@ -239,3 +239,41 @@ describe('Expressions and strategies in a watcher (NT3)', () => {
     });
   });
 });
+
+describe('Create watcher’s follow-up (NT4)', () => {
+  it('follows Settings’ plan unless given its own, with an exit condition, or none', async () => {
+    const user = userEvent.setup();
+    renderWithQuery(<WatcherDialog />);
+    await user.selectOptions(
+      screen.getByRole('combobox', { name: 'Watcher template' }),
+      'golden_cross',
+    );
+    const follow = screen.getByRole('combobox', { name: 'Follow-up' });
+    expect(follow).toHaveValue('default');
+    await user.selectOptions(follow, 'own');
+    await user.selectOptions(screen.getByLabelText('Follow-up exit condition'), 'expression');
+    await user.type(screen.getByLabelText('Follow-up exit expression'), 'close < sma(20)');
+    await user.click(screen.getByRole('button', { name: 'Create watcher' }));
+    await waitFor(() => {
+      expect(posted).toHaveLength(1);
+    });
+    expect(posted[0]).toMatchObject({
+      follow_up: { on: true, exit: 'expression', exit_expr: 'close < sma(20)' },
+    });
+  });
+
+  it('off says so: the watcher keeps no shadow trades', async () => {
+    const user = userEvent.setup();
+    renderWithQuery(<WatcherDialog />);
+    await user.selectOptions(
+      screen.getByRole('combobox', { name: 'Watcher template' }),
+      'golden_cross',
+    );
+    await user.selectOptions(screen.getByRole('combobox', { name: 'Follow-up' }), 'off');
+    await user.click(screen.getByRole('button', { name: 'Create watcher' }));
+    await waitFor(() => {
+      expect(posted).toHaveLength(1);
+    });
+    expect(posted[0]).toMatchObject({ follow_up: { on: false } });
+  });
+});

@@ -11,11 +11,13 @@ import { TOOL_LABELS } from '../drawings/manager.ts';
 import { useChartDataStore } from '../store/chartDataStore.ts';
 import { useDrawingStore } from '../store/drawingStore.ts';
 import { useChartStore } from '../store/chartStore.ts';
+import type { FollowUpPlan } from '../store/notificationSettings.ts';
 import { useSettingsStore } from '../store/settingsStore.ts';
 import { useUiStore } from '../store/uiStore.ts';
 import confirm from './ConfirmDialog.module.css';
 import panel from './IndicatorSettingsPanel.module.css';
 import { flushDrawingSave } from './drawingRemoval.ts';
+import { FollowUpFields } from './FollowUpFields.tsx';
 import { format } from './formatNumber.ts';
 import { ModalShell } from './ModalShell.tsx';
 import { NumberInput } from './NumberInput.tsx';
@@ -153,6 +155,7 @@ export function AlertForm({ attrs }: { attrs: OverlayAttrs | undefined }) {
   const [date, setDate] = useState('');
   // NT1: the kind's Telegram channel until this alert's own switch is changed.
   const [telegram, setTelegram] = useState<boolean | null>(null);
+  const [followUp, setFollowUp] = useState<FollowUpPlan | null>(null); // NT4: none unless given
   const channels = useSettingsStore((s) => s.notifications.channels);
   const watchlists = useWatchlists().data ?? [];
   const [watchlist, setWatchlist] = useState('');
@@ -164,6 +167,9 @@ export function AlertForm({ attrs }: { attrs: OverlayAttrs | undefined }) {
   const number = line === undefined ? level : value;
   const breaks = source === BREAK;
   const onDrawing = source === DRAWING && drawing !== undefined;
+  const alertKind =
+    clock ?? (onDrawing ? 'drawing' : breaks ? 'break' : line ? 'indicator' : 'price');
+  const followed = alertKind === 'price' || alertKind === 'indicator'; // NT4's shadow trades
   const lineNow = useMemo(() => {
     if (drawing === undefined || data === null) return null;
     const times = data.bars.map((b) => barSeconds(b.time));
@@ -332,7 +338,11 @@ export function AlertForm({ attrs }: { attrs: OverlayAttrs | undefined }) {
       return;
     }
     setBusy(true);
-    const alert = { ...body(), ...(telegram !== null && { telegram }) };
+    const alert = {
+      ...body(),
+      ...(telegram !== null && { telegram }),
+      ...(followed && followUp !== null && { follow_up: followUp }),
+    };
     try {
       if (onDrawing) await flushDrawingSave(); // the server reads the drawing as saved
       const made = await create(alert);
@@ -640,18 +650,14 @@ export function AlertForm({ attrs }: { attrs: OverlayAttrs | undefined }) {
         <label className={panel.check}>
           <input
             type="checkbox"
-            checked={
-              telegram ??
-              channels[
-                clock ?? (onDrawing ? 'drawing' : breaks ? 'break' : line ? 'indicator' : 'price')
-              ].telegram
-            }
+            checked={telegram ?? channels[alertKind].telegram}
             onChange={(event) => {
               setTelegram(event.target.checked);
             }}
           />
           Send to Telegram
         </label>
+        {followed && <FollowUpFields value={followUp} onChange={setFollowUp} />}
         {clock !== 'orb' && !breaks && (
           <div className={styles.field}>
             <label htmlFor="alert-date">Only on (exchange date, optional)</label>

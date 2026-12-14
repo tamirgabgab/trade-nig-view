@@ -139,3 +139,33 @@ describe('AlertForm (DT7 kinds)', () => {
     ]);
   });
 });
+
+describe('AlertForm’s follow-up (NT4)', () => {
+  it('a price alert has none unless given its own plan; a time alert offers none', async () => {
+    const user = userEvent.setup();
+    const { unmount } = renderWithQuery(<AlertForm attrs={undefined} />);
+    await user.type(screen.getByLabelText('Level'), '200');
+    await user.click(screen.getByRole('button', { name: 'Create alert' }));
+    expect(sent[0]).not.toHaveProperty('follow_up');
+    unmount();
+    renderWithQuery(<AlertForm attrs={undefined} />);
+    await user.type(screen.getByLabelText('Level'), '200');
+    await user.selectOptions(screen.getByLabelText('Follow-up'), 'own');
+    await user.selectOptions(screen.getByLabelText('Follow-up side'), 'short');
+    await user.selectOptions(screen.getByLabelText('Follow-up stop'), 'atr');
+    expect(screen.queryByLabelText('Follow-up exit condition')).toBeNull(); // a rows watcher's
+    await user.click(screen.getByRole('button', { name: 'Create alert' }));
+    expect(sent[1]).toMatchObject({
+      rule: { kind: 'price' },
+      follow_up: {
+        on: true,
+        side: 'short',
+        horizon: 10,
+        stop: { kind: 'atr', value: 2 },
+        exit: 'none',
+      },
+    });
+    await user.selectOptions(screen.getByLabelText('Watch'), 'time');
+    expect(screen.queryByLabelText('Follow-up')).toBeNull();
+  });
+});

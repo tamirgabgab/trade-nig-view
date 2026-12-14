@@ -6,6 +6,7 @@
 import type { AccountView } from '../api/accounts.ts';
 import type { Firing } from '../api/alerts.ts';
 import type { BacktestResult, BacktestTrade } from '../api/backtest.ts';
+import type { FollowUpRecord, ShadowTrade } from '../api/followUps.ts';
 import type { JournalEntry, JournalTag } from '../api/journal.ts';
 import type { LeaderboardRow } from '../api/leaderboard.ts';
 import type { BoardRow, RankingSummary } from '../api/ranking.ts';
@@ -278,6 +279,93 @@ export function alertsLog(log: readonly Firing[], zoneOf: ZoneOf): CsvTable {
       csvTime(f.due),
       f.late,
       zoneOf(f.symbol),
+    ]),
+  };
+}
+
+const SHADOW = [
+  'symbol',
+  'title',
+  'kind',
+  'interval',
+  'side',
+  'state',
+  'entry',
+  'split',
+  'stop_price',
+  'target_price',
+  'code',
+  'exit_price',
+  'gross',
+  'net',
+  'r_gross',
+  'r_net',
+  'best',
+  'worst',
+  'dividend',
+  'benchmark',
+  'bench_return',
+  'hold',
+  'commission',
+  'slippage',
+  'spread',
+  'spread_pct',
+  'fired_while_open',
+  'decision_id',
+  'note',
+] as const;
+
+/** NT4's shadow trades (prices as stored: `entry` × `split` is today's units). */
+export function followUpTrades(trades: readonly ShadowTrade[], zoneOf: ZoneOf): CsvTable {
+  return {
+    headers: ['fired_at', 'entry_time', 'exit_time', ...SHADOW, 'exchange_tz'],
+    rows: trades.map((t) => [
+      csvTime(t.fired_at),
+      csvTime(t.entry_time ?? null),
+      csvTime(t.state === 'closed' ? (t.exit_time ?? null) : null),
+      ...SHADOW.map((key) => (t[key] ?? null) as CsvCell),
+      zoneOf(t.symbol),
+    ]),
+  };
+}
+
+/** NT4's records, an interval as its two ends. */
+export function followUpRecords(records: readonly FollowUpRecord[]): CsvTable {
+  const bounds = ['mean_ci', 'win_ci', 'r_ci', 'hit_ci'] as const;
+  return {
+    headers: [
+      'title',
+      'kind',
+      'n',
+      'live',
+      'fired_while_open',
+      'too_few',
+      'minimum',
+      'mean_net',
+      'win_rate',
+      'mean_r',
+      'hit_rate',
+      'hold',
+      'random',
+      'random_n',
+      ...bounds.flatMap((b) => [`${b}_low`, `${b}_high`]),
+    ],
+    rows: records.map((r) => [
+      r.title,
+      r.kind,
+      r.n,
+      r.live,
+      r.fired_while_open,
+      r.too_few,
+      r.minimum,
+      r.mean_net ?? null,
+      r.win_rate ?? null,
+      r.mean_r ?? null,
+      r.hit_rate ?? null,
+      r.hold ?? null,
+      r.random ?? null,
+      r.random_n,
+      ...bounds.flatMap((b) => [r[b]?.low ?? null, r[b]?.high ?? null]),
     ]),
   };
 }

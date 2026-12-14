@@ -128,6 +128,7 @@ export function parseAlert(item: unknown): Alert | null {
     ...(how === 'rearm' && typeof rearm === 'number' && { rearm_pct: rearm }),
     ...(typeof f('telegram') === 'boolean' && { telegram: f('telegram') as boolean }),
     ...(f('plan') === true && { plan: true }), // Alert my plan's channels after an undo
+    ...(isRecord(f('follow_up')) && { follow_up: f('follow_up') as Schemas['FollowUpPlan'] }),
   };
   const at = typeof firedAt === 'number' ? firedAt : null;
   return {

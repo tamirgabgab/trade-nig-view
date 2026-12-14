@@ -23,9 +23,11 @@ import {
   type Group,
 } from '../screener/screenDraft.ts';
 import { useChartStore } from '../store/chartStore.ts';
+import type { FollowUpPlan } from '../store/notificationSettings.ts';
 import { useSettingsStore } from '../store/settingsStore.ts';
 import { useUiStore, type WatcherSeed } from '../store/uiStore.ts';
 import { Button } from './Button.tsx';
+import { FollowUpFields } from './FollowUpFields.tsx';
 import confirm from './ConfirmDialog.module.css';
 import panel from './IndicatorSettingsPanel.module.css';
 import { ModalShell } from './ModalShell.tsx';
@@ -94,6 +96,7 @@ export function WatcherForm({ attrs }: { attrs: OverlayAttrs | undefined }) {
   const [cooldown, setCooldown] = useState(0);
   const [extended, setExtended] = useState(false);
   const [telegram, setTelegram] = useState<boolean | null>(null);
+  const [followUp, setFollowUp] = useState<FollowUpPlan | null>(null); // null: Settings' plan
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
 
@@ -147,6 +150,10 @@ export function WatcherForm({ attrs }: { attrs: OverlayAttrs | undefined }) {
         cooldown,
       },
       ...(telegram !== null && { telegram }),
+      // A strategy takes its side and exits from its file; it has no exit condition here.
+      ...(followUp !== null && {
+        follow_up: kind === 'strategy' ? { ...followUp, exit: 'none', exit_expr: null } : followUp,
+      }),
     };
     try {
       const made = await create(body);
@@ -343,6 +350,13 @@ export function WatcherForm({ attrs }: { attrs: OverlayAttrs | undefined }) {
             }}
           />
         </div>
+        <FollowUpFields
+          value={followUp}
+          onChange={setFollowUp}
+          watcher
+          rows={kind === 'rows'}
+          strategy={kind === 'strategy'}
+        />
         <label className={panel.check}>
           <input
             type="checkbox"

@@ -5,9 +5,12 @@ import {
   ALERT_KINDS,
   CHANNELS,
   channelsOf,
+  FOLLOW_UP_DEFAULTS,
   NOTIFICATION_DEFAULTS,
   NOTIFICATION_RANGES,
+  PLAN_DEFAULTS,
   sanitizeNotifications,
+  sanitizePlan,
 } from './notificationSettings.ts';
 
 interface Property {
@@ -35,7 +38,7 @@ describe('Notifications say what the backend says', () => {
       Object.keys(NOTIFICATION_DEFAULTS),
     );
     for (const [field, value] of Object.entries(NOTIFICATION_DEFAULTS)) {
-      if (field === 'channels') continue;
+      if (field === 'channels' || field === 'follow_up') continue;
       expect(property('Notifications', field).default, field).toEqual(value);
     }
     for (const [field, [lo, hi]] of Object.entries(NOTIFICATION_RANGES)) {
@@ -47,6 +50,35 @@ describe('Notifications say what the backend says', () => {
     );
     expect(Object.keys(schemas['Channels']?.properties ?? {})).toEqual(CHANNELS.map(([c]) => c));
     for (const [c] of CHANNELS) expect(property('Channels', c).default).toBe(true);
+  });
+
+  it('the follow-ups (NT4): every field and default', () => {
+    for (const [schema, defaults] of [
+      ['FollowUpSettings', FOLLOW_UP_DEFAULTS],
+      ['FollowUpPlan', PLAN_DEFAULTS],
+    ] as const) {
+      expect(Object.keys(schemas[schema]?.properties ?? {})).toEqual(Object.keys(defaults));
+      for (const [field, value] of Object.entries(defaults)) {
+        const p = property(schema, field);
+        // Defaults made by a factory (lists, the plan) and nulls are not in the schema.
+        if (p.default !== undefined) expect(p.default, field).toEqual(value);
+      }
+    }
+  });
+});
+
+describe('the follow-ups (NT4)', () => {
+  it('keeps a valid plan and drops what the backend refuses', () => {
+    const plan = { ...PLAN_DEFAULTS, side: 'short', stop: { kind: 'atr', value: 2 } };
+    expect(sanitizePlan(plan)).toEqual(plan);
+    expect(sanitizePlan({ exit: 'expression', exit_expr: ' ' }).exit).toBe('none');
+    expect(sanitizePlan({ stop: { kind: 'points', value: 1 }, horizon: 0 })).toEqual(PLAN_DEFAULTS);
+    const doc = sanitizeNotifications({ money: false, follow_up: { check_ins: ['1h', '1h'] } });
+    expect(doc.money).toBe(false);
+    expect(doc.follow_up.check_ins).toEqual(FOLLOW_UP_DEFAULTS.check_ins);
+    expect(
+      sanitizeNotifications({ follow_up: { check_ins: ['30m', '2d'], minimum: 1 } }).follow_up,
+    ).toEqual({ ...FOLLOW_UP_DEFAULTS, check_ins: ['30m', '2d'] });
   });
 });
 

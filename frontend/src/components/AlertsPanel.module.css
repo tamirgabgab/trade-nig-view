@@ -48,3 +48,8 @@
   font: inherit;
   cursor: pointer;
 }
+
+/* A follow-up: its lines, then its "I took it" button or form under them. */
+.stack {
+  flex-wrap: wrap;
+}

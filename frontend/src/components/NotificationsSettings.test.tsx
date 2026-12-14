@@ -70,4 +70,32 @@ describe('Settings › Notifications (NT1)', () => {
     await userEvent.type(cap, '20{Enter}');
     expect(n().daily_cap).toBe(20);
   });
+
+  it('saves the follow-ups: the default plan, the check-ins, the record and the money switch (NT4)', async () => {
+    stubApi({ '/api/notify': { body: STATUS } });
+    renderWithQuery(<NotificationsSettings />);
+    const f = () => useSettingsStore.getState().notifications.follow_up;
+    fireEvent.click(screen.getByRole('checkbox', { name: 'Follow every watcher’s firings' }));
+    expect(f().plan.on).toBe(false);
+    await userEvent.selectOptions(screen.getByLabelText('Follow-up exit condition'), 'rule_false');
+    expect(f().plan.exit).toBe('rule_false');
+    const checks = screen.getByRole('textbox', { name: 'Check-ins after' });
+    await userEvent.clear(checks);
+    await userEvent.type(checks, '30m, 2d{Enter}');
+    await waitFor(() => {
+      expect(f().check_ins).toEqual(['30m', '2d']);
+    });
+    await userEvent.clear(checks);
+    await userEvent.type(checks, '2x{Enter}');
+    expect(await screen.findByText(/A count and m, h, d or w/)).toBeVisible();
+    expect(f().check_ins).toEqual(['30m', '2d']);
+    const fewest = screen.getByRole('spinbutton', { name: 'Record’s fewest trades' });
+    await userEvent.clear(fewest);
+    await userEvent.type(fewest, '30{Enter}');
+    expect(f().minimum).toBe(30);
+    fireEvent.click(screen.getByRole('checkbox', { name: /Money amounts in messages/ }));
+    expect(useSettingsStore.getState().notifications.money).toBe(false);
+    fireEvent.click(screen.getByRole('checkbox', { name: 'Follow-up: Telegram' }));
+    expect(useSettingsStore.getState().notifications.channels.follow_up.telegram).toBe(false);
+  });
 });
