@@ -81,6 +81,7 @@ from app.indicators.catalog import get_spec
 from app.indicators.registry import resolve_params
 from app.models.bars import SECONDS_PER_DAY, BarFrame, FloatArray, Interval
 from app.models.event_research import (
+    AHEAD_KINDS,
     MAX_SAVED,
     EventStudyRequest,
     Occurrence,
@@ -602,7 +603,7 @@ class EventResearch:
         end = datetime.now(UTC).date()
         symbols = [r.info.symbol for r in reads]
         events = self._calendar.events(start, end, symbols, [around.kind])
-        market = around.kind in {"holiday", "early_close", "boi_rate"}
+        market = around.kind in AHEAD_KINDS  # the market's dates, not a symbol's
         out: dict[str, er.IntArray] = {}
         without: list[SymbolInfo] = []
         for r in reads:
