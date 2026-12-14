@@ -122,8 +122,10 @@ def verdicts(
     groups: Sequence[FilterGroup],
     frame: BarFrame,
     outputs: Sequence[Mapping[str, FloatArray]],
+    rows_out: list[Int8Array] | None = None,
 ) -> Int8Array:
-    """Every bar's verdict (module docstring); the fields are the last entry of ``outputs``."""
+    """Every bar's verdict (module docstring); the fields are the last entry of ``outputs``.
+    ``rows_out`` collects each row's own verdicts, in order (NT6's board)."""
     fields_at = len(outputs) - 1
     joined: list[Int8Array] = []
     for group in groups:
@@ -133,6 +135,8 @@ def verdicts(
             row = evaluate([c], frame, outputs).astype(np.int8)
             row[~_decided(c, frame, outputs)] = UNDECIDED
             rows.append(row)
+        if rows_out is not None:
+            rows_out += rows
         joined.append(_join(group.op, rows))
     if not joined:
         return np.ones(len(frame), dtype=np.int8)
@@ -184,6 +188,47 @@ FIELD_KINDS: dict[ValueKind, Kind] = {
 }  # fmt: skip
 
 
+def operand_kind(
+    o: ScreenOperand, specs: Sequence[IndicatorSpec], exprs: Mapping[str, Compiled]
+) -> Kind:
+    """How a side's value is written: a field's kind, an overlay's (or a price expression's)
+    price, else a number (a constant: ``number``, its row's other side decides)."""
+    if o.field is not None:
+        return FIELD_KINDS[FIELDS[o.field].kind]
+    if o.indicator is not None:
+        return "price" if specs[o.indicator].overlay else "number"
+    if o.expr is not None and o.expr in exprs and exprs[o.expr].price:
+        return "price"
+    return "number"
+
+
+def operand_label(
+    o: ScreenOperand,
+    filters: ScreenFilters,
+    specs: Sequence[IndicatorSpec],
+    params: Sequence[Mapping[str, Any]],
+) -> str:
+    """A field's or an indicator output's name (``SMA 20``, ``MACD Signal 3 bars ago``); an
+    expression's text, a constant's value as written."""
+    if o.expr is not None:
+        return o.expr
+    if o.value is not None:
+        return fmt(o.value, "number")
+    if o.values is not None:
+        return "{" + ", ".join(fmt(v, "number") for v in o.values) + "}"
+    if o.field is not None:
+        label = FIELDS[o.field].label
+    else:
+        assert o.indicator is not None  # noqa: S101 - one kind per operand
+        spec = specs[o.indicator]
+        label = indicator_label(spec, filters.indicators[o.indicator], dict(params[o.indicator]))
+        if len(spec.outputs) > 1:
+            label += " " + next(x.label for x in spec.outputs if x.name == o.output)
+    if o.ago:
+        label += f" {fmt(o.ago, 'count')} bars ago"
+    return label
+
+
 def describe(
     filters: ScreenFilters,
     specs: Sequence[IndicatorSpec],
@@ -203,13 +248,7 @@ def describe(
     exprs = expressions or {}
 
     def kind(o: ScreenOperand) -> Kind:
-        if o.field is not None:
-            return FIELD_KINDS[FIELDS[o.field].kind]
-        if o.indicator is not None:
-            return "price" if specs[o.indicator].overlay else "number"
-        if o.expr is not None and o.expr in exprs and exprs[o.expr].price:
-            return "price"
-        return "number"
+        return operand_kind(o, specs, exprs)
 
     def number(v: float, field: str | None, k: Kind) -> str:
         if field == "regime" and np.isfinite(v):
@@ -232,18 +271,7 @@ def describe(
                 word = "—" if not np.isfinite(value) else ("true" if value else "false")
                 return f"{text} {word}"
             return f"{text} {number(value, None, kind(o))}"
-        if o.field is not None:
-            label = FIELDS[o.field].label
-        else:
-            assert o.indicator is not None  # noqa: S101 - one kind per operand
-            spec = specs[o.indicator]
-            label = indicator_label(
-                spec, filters.indicators[o.indicator], dict(params[o.indicator])
-            )
-            if len(spec.outputs) > 1:
-                label += " " + next(x.label for x in spec.outputs if x.name == o.output)
-        if o.ago:
-            label += f" {fmt(o.ago, 'count')} bars ago"
+        label = operand_label(o, filters, specs, params)
         value = float(operand_series(operand(o, fields_at), frame, outputs)[at])
         return f"{label} {number(value, o.field, kind(o))}"
 
