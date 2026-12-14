@@ -17,7 +17,7 @@ date, a bar or a result), plus QB8's features when asked. The budget draws the c
 
 **Counting.** Every candidate is a trial of the set, side and horizon (``trials.record``, its
 per-date Sharpe): the Deflated Sharpe's :math:`N` is every candidate ever tried there. The
-holdout's **ledger** (one per set, side, horizon and holdout share) keeps every judged
+holdout's **ledger** (one per set, side and horizon) keeps every judged
 candidate's :math:`p` and the runs that looked: Benjamini-Hochberg's family is all of them, and
 a dismissed proposal stays counted.
 

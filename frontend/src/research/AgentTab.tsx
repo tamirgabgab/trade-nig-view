@@ -19,7 +19,7 @@ import { NumberField } from '../components/NumberField.tsx';
 import { useDisplayTimeZone } from '../components/useDisplayTimeZone.ts';
 import { PlannerProgress } from '../planner/PlannerProgress.tsx';
 import { useSettingsStore } from '../store/settingsStore.ts';
-import { dayOf } from './format.ts';
+import { dayOf, signedPercent as pct } from './format.ts';
 import { ProposalCard } from './ProposalCard.tsx';
 import styles from './Research.module.css';
 
@@ -36,7 +36,6 @@ const TEMPLATES: [Template, string][] = [
 ];
 const count = (n: number) => format(n, 'count');
 const stat = (x: number | null | undefined) => format(x, 'stat');
-const pct = (x: number | null | undefined) => format(x, 'fraction', { signed: true });
 
 /** A run's facts and its finalists that were not proposed, with the gate each failed. */
 function RunFacts({ run }: { run: AgentRun }) {

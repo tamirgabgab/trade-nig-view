@@ -4,10 +4,9 @@ import { Button } from '../components/Button.tsx';
 import { format, plural } from '../components/formatNumber.ts';
 import { useDisplayTimeZone } from '../components/useDisplayTimeZone.ts';
 import { useUiStore } from '../store/uiStore.ts';
-import { dayOf } from './format.ts';
+import { dayOf, signedPercent as pct } from './format.ts';
 import styles from './Research.module.css';
 
-const pct = (x: number | null | undefined) => format(x, 'fraction', { signed: true });
 const rate = (x: number | null | undefined) => format(x, 'fraction');
 const stat = (x: number | null | undefined) => format(x, 'stat');
 const count = (n: number) => format(n, 'count');
