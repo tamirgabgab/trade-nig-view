@@ -11,6 +11,7 @@ import { useUiStore } from '../store/uiStore.ts';
 import { BreadthTab } from './BreadthTab.tsx';
 import { CorrelationTab } from './CorrelationTab.tsx';
 import { EtfLabTab } from './EtfLabTab.tsx';
+import { AgentTab } from './AgentTab.tsx';
 import { EventsTab } from './EventsTab.tsx';
 import { PortfolioTab } from './PortfolioTab.tsx';
 import { RelationsTab } from './RelationsTab.tsx';
@@ -38,6 +39,7 @@ const GUIDE: Record<Tab, string> = {
   relations: 'guide-research#relations',
   universe: 'guide-research#universe',
   events: 'guide-research#events',
+  agent: 'guide-research#agent',
 };
 const BASES: [Basis, string][] = [
   ['total', 'Total return'],
@@ -85,9 +87,16 @@ export function ResearchPage({ className }: { className: string | undefined }) {
       />
       {/* Breadth reads closes, Residuals, Portfolio and the ETF lab adjusted closes whatever the
           basis, and the Universe and Events tabs have no returns basis: no switch there. */}
-      {!['breadth', 'residuals', 'portfolio', 'etfs', 'relations', 'universe', 'events'].includes(
-        tab,
-      ) && (
+      {![
+        'breadth',
+        'residuals',
+        'portfolio',
+        'etfs',
+        'relations',
+        'universe',
+        'events',
+        'agent',
+      ].includes(tab) && (
         <div className={styles.bar}>
           <SegmentedControl
             label="Returns"
@@ -128,6 +137,7 @@ export function ResearchPage({ className }: { className: string | undefined }) {
         {tab === 'relations' && <RelationsTab />}
         {tab === 'universe' && <UniverseTab />}
         {tab === 'events' && <EventsTab />}
+        {tab === 'agent' && <AgentTab />}
       </div>
     </section>
   );

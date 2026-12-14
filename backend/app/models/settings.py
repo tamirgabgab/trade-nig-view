@@ -177,6 +177,7 @@ PageTabResearch = Literal[
     "relations",
     "universe",
     "events",
+    "agent",
     "last",
 ]
 PageTabPlanner = Literal["market", "home", "compare", "withdraw", "equity", "last"]

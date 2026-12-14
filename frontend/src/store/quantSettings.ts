@@ -10,7 +10,8 @@ import { isRecord, type Schemas } from '../api/client.ts';
  * IC's least stocks a day, the quantiles, the cost a side, the board's size, pool and correlation
  * limit, the regime's trend days and the plan's stop and target in sigma. NT5 (ADR 0168): the
  * event studies' horizons in bars, the one shown first (and Watch this's), and the fewest
- * occurrences a horizon's rates need.
+ * occurrences a horizon's rates need. NT7 (ADR 0170): the research agent's holdout share,
+ * budget, finalists, proposals and horizon, its nightly run and set, and its Telegram message.
  */
 export type QuantSettings = Required<Schemas['Quant']>;
 type Numeric =
@@ -44,7 +45,12 @@ type Numeric =
   | 'regime_days'
   | 'plan_stop_sigma'
   | 'plan_target_sigma'
-  | 'event_minimum';
+  | 'event_minimum'
+  | 'agent_holdout_pct'
+  | 'agent_budget'
+  | 'agent_finalists'
+  | 'agent_proposals'
+  | 'agent_horizon';
 export type Estimator = QuantSettings['cov_estimator'];
 export type Mean = QuantSettings['mean'];
 export type FdrMethod = QuantSettings['fdr_method'];
@@ -70,6 +76,11 @@ export const FDR_METHODS: readonly (readonly [FdrMethod, string])[] = [
 export const SOURCES: readonly (readonly [RelationsSource, string])[] = [
   ['returns', 'Returns'],
   ['residuals', 'Residuals (QB1)'],
+];
+
+export const AGENT_SETS: readonly (readonly [QuantSettings['agent_nightly_set'], string])[] = [
+  ['research', 'The research universe'],
+  ['universe', 'The trading universe'],
 ];
 
 export const QUANT_DEFAULTS: QuantSettings = {
@@ -112,6 +123,14 @@ export const QUANT_DEFAULTS: QuantSettings = {
   event_horizons: [1, 5, 10, 21],
   event_horizon: 10,
   event_minimum: 20,
+  agent_holdout_pct: 30,
+  agent_budget: 1000,
+  agent_finalists: 20,
+  agent_proposals: 5,
+  agent_horizon: 10,
+  agent_nightly: false,
+  agent_nightly_set: 'research',
+  agent_telegram: true,
 };
 
 /** Each field's range, as the backend's `Quant` (entry and the cap are above 0). */
@@ -147,6 +166,11 @@ export const QUANT_RANGES: Record<Numeric, readonly [number, number]> = {
   plan_stop_sigma: [0, 5],
   plan_target_sigma: [0, 10],
   event_minimum: [2, 1000],
+  agent_holdout_pct: [10, 50],
+  agent_budget: [50, 10000],
+  agent_finalists: [2, 100],
+  agent_proposals: [1, 20],
+  agent_horizon: [1, 252],
 };
 
 /** The fields that count days: a typed 100.5 is kept as 101 (the backend takes integers). */
@@ -166,6 +190,11 @@ export const WHOLE: ReadonlySet<Numeric> = new Set([
   'ranking_pool',
   'regime_days',
   'event_minimum',
+  'agent_holdout_pct',
+  'agent_budget',
+  'agent_finalists',
+  'agent_proposals',
+  'agent_horizon',
 ]);
 
 /** The fields whose least is excluded. */
@@ -255,6 +284,14 @@ export function sanitizeQuant(raw: unknown): QuantSettings {
     event_horizon:
       typeof r['event_horizon'] === 'number' ? r['event_horizon'] : QUANT_DEFAULTS.event_horizon,
     event_minimum: ranged('event_minimum', r['event_minimum']),
+    agent_holdout_pct: ranged('agent_holdout_pct', r['agent_holdout_pct']),
+    agent_budget: ranged('agent_budget', r['agent_budget']),
+    agent_finalists: ranged('agent_finalists', r['agent_finalists']),
+    agent_proposals: ranged('agent_proposals', r['agent_proposals']),
+    agent_horizon: ranged('agent_horizon', r['agent_horizon']),
+    agent_nightly: r['agent_nightly'] === true,
+    agent_nightly_set: oneOf(AGENT_SETS, r['agent_nightly_set'], QUANT_DEFAULTS.agent_nightly_set),
+    agent_telegram: r['agent_telegram'] !== false,
   };
   if (q.min_half_life > q.max_half_life) {
     q.min_half_life = QUANT_DEFAULTS.min_half_life;

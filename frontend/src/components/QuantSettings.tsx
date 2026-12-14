@@ -1,5 +1,6 @@
 import {
   ABOVE,
+  AGENT_SETS,
   ESTIMATORS,
   FDR_METHODS,
   HORIZONS,
@@ -51,6 +52,14 @@ const RELATIONS: { key: Numeric; label: string; unit?: string; step: number }[] 
   { key: 'break_coverage', label: 'Range coverage', step: 0.005 },
   { key: 'break_history', label: 'Range history', unit: 'days', step: 1 },
   { key: 'factor_window', label: 'Factor window', unit: 'days', step: 1 },
+];
+
+const AGENT: { key: Numeric; label: string; unit?: string; step: number }[] = [
+  { key: 'agent_holdout_pct', label: 'Holdout', unit: '% of the bars', step: 1 },
+  { key: 'agent_budget', label: 'Candidates a run', step: 50 },
+  { key: 'agent_finalists', label: 'Finalists to the holdout', step: 1 },
+  { key: 'agent_proposals', label: 'Proposals a run at most', step: 1 },
+  { key: 'agent_horizon', label: 'Horizon', unit: 'bars', step: 1 },
 ];
 
 const RANKING: { key: Numeric; label: string; unit?: string; step: number }[] = [
@@ -404,6 +413,64 @@ export function QuantSettings() {
           is shown first and is the one Watch this follows. A horizon with fewer counted occurrences
           shows its count only. Its test uses the family&apos;s FDR, mean block and the
           calculations&apos; draws above.
+        </p>
+      </fieldset>
+      <fieldset className={styles.group}>
+        <legend className={panel.label}>Research agent</legend>
+        <div className={styles.fields}>
+          {AGENT.map(({ key, label, unit, step }) => (
+            <NumberField
+              key={key}
+              label={label}
+              unit={unit}
+              value={q[key]}
+              {...bounds(key)}
+              step={step}
+              onCommit={(v) => {
+                set({ quant: { ...q, [key]: whole(key, v) } });
+              }}
+            />
+          ))}
+        </div>
+        <div className={styles.fields}>
+          <label className={panel.check}>
+            <input
+              type="checkbox"
+              checked={q.agent_nightly}
+              onChange={(event) => {
+                set({ quant: { ...q, agent_nightly: event.target.checked } });
+              }}
+            />
+            Run every night
+          </label>
+          <SettingChoice
+            id="settings-agent-nightly-set"
+            label="Nightly set"
+            value={q.agent_nightly_set}
+            all={AGENT_SETS.map(([id]) => id)}
+            names={names(AGENT_SETS)}
+            onChange={(agent_nightly_set) => {
+              set({ quant: { ...q, agent_nightly_set } });
+            }}
+          />
+          <label className={panel.check}>
+            <input
+              type="checkbox"
+              checked={q.agent_telegram}
+              onChange={(event) => {
+                set({ quant: { ...q, agent_telegram: event.target.checked } });
+              }}
+            />
+            Telegram on new nightly proposals
+          </label>
+        </div>
+        <p className={styles.hint}>
+          Research › Agent: each run searches that many conditions on the bars before the holdout
+          (the last share of the set&apos;s bars), sends the best to the holdout and proposes those
+          that pass every gate: the family&apos;s FDR over every candidate the holdout has judged,
+          StepM, a positive net at double costs and most years positive. The nightly run (long, this
+          horizon) starts after a session&apos;s close; its new proposals go to Telegram when the
+          switch is on.
         </p>
       </fieldset>
       <fieldset className={styles.group}>

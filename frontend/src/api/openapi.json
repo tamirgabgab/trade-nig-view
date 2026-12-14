@@ -6425,7 +6425,7 @@
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/Decision"
+                "$ref": "#/components/schemas/ProposalDecision"
               }
             }
           }
@@ -16722,7 +16722,7 @@
           "evidence": {
             "anyOf": [
               {
-                "$ref": "#/components/schemas/app__api__strategies__Evidence"
+                "$ref": "#/components/schemas/Evidence"
               },
               {
                 "type": "null"
@@ -20002,24 +20002,6 @@
         "type": "object",
         "title": "DayTrading",
         "description": "Section 18, Day trading (``docs/DEF_PLAN.md``): each DT round adds its own part."
-      },
-      "Decision": {
-        "properties": {
-          "state": {
-            "type": "string",
-            "enum": [
-              "approved",
-              "dismissed"
-            ],
-            "title": "State"
-          }
-        },
-        "additionalProperties": false,
-        "type": "object",
-        "required": [
-          "state"
-        ],
-        "title": "Decision"
       },
       "DecisionCheck": {
         "properties": {
@@ -25299,6 +25281,73 @@
         "title": "EventStudyRequest",
         "description": "``POST /api/research/events``: \"what happened after X?\" (X: the filters, a time window and\na window around an event, all of them together)."
       },
+      "Evidence": {
+        "properties": {
+          "family": {
+            "type": "string",
+            "title": "Family"
+          },
+          "side": {
+            "type": "string",
+            "title": "Side"
+          },
+          "median_dsr": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Median Dsr"
+          },
+          "beat": {
+            "type": "integer",
+            "title": "Beat",
+            "description": "Symbols that beat buy-and-hold out of sample"
+          },
+          "scored": {
+            "type": "integer",
+            "title": "Scored"
+          },
+          "trades": {
+            "type": "integer",
+            "title": "Trades",
+            "description": "Out-of-sample trades, over the symbols"
+          },
+          "holdout_beat": {
+            "type": "integer",
+            "title": "Holdout Beat",
+            "description": "Symbols that beat buy-and-hold on the holdout"
+          },
+          "holdout_symbols": {
+            "type": "integer",
+            "title": "Holdout Symbols"
+          },
+          "symbols": {
+            "items": {
+              "$ref": "#/components/schemas/SymbolEvidence"
+            },
+            "type": "array",
+            "title": "Symbols"
+          }
+        },
+        "type": "object",
+        "required": [
+          "family",
+          "side",
+          "median_dsr",
+          "beat",
+          "scored",
+          "trades",
+          "holdout_beat",
+          "holdout_symbols",
+          "symbols"
+        ],
+        "title": "Evidence",
+        "description": "What the leaderboard knew of a model when it was saved (AG1b)."
+      },
       "EvidenceOut": {
         "properties": {
           "independent": {
@@ -27406,7 +27455,7 @@
             "title": "Expression"
           },
           "evidence": {
-            "$ref": "#/components/schemas/app__models__agent__Evidence"
+            "$ref": "#/components/schemas/ProposalEvidence"
           }
         },
         "type": "object",
@@ -42733,7 +42782,7 @@
             "description": "UTC s: the holdout's first day"
           },
           "evidence": {
-            "$ref": "#/components/schemas/app__models__agent__Evidence"
+            "$ref": "#/components/schemas/ProposalEvidence"
           },
           "family": {
             "$ref": "#/components/schemas/Family"
@@ -42803,6 +42852,166 @@
           "luck"
         ],
         "title": "Proposal"
+      },
+      "ProposalDecision": {
+        "properties": {
+          "state": {
+            "type": "string",
+            "enum": [
+              "approved",
+              "dismissed"
+            ],
+            "title": "State"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "state"
+        ],
+        "title": "ProposalDecision"
+      },
+      "ProposalEvidence": {
+        "properties": {
+          "discovery": {
+            "$ref": "#/components/schemas/Sample"
+          },
+          "holdout": {
+            "$ref": "#/components/schemas/Sample"
+          },
+          "double_cost_net": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Double Cost Net",
+            "description": "Holdout mean net at double costs"
+          },
+          "folds": {
+            "type": "integer",
+            "title": "Folds"
+          },
+          "folds_positive": {
+            "type": "integer",
+            "title": "Folds Positive",
+            "description": "Discovery folds with a positive edge (purged)"
+          },
+          "years": {
+            "items": {
+              "$ref": "#/components/schemas/GroupStats"
+            },
+            "type": "array",
+            "title": "Years",
+            "description": "The holdout's edge by year (mean_net: the edge)"
+          },
+          "regimes": {
+            "items": {
+              "$ref": "#/components/schemas/GroupStats"
+            },
+            "type": "array",
+            "title": "Regimes",
+            "description": "The holdout by G1's regime"
+          },
+          "symbols": {
+            "type": "integer",
+            "title": "Symbols",
+            "description": "Symbols with a holdout occurrence"
+          },
+          "symbols_positive": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Symbols Positive",
+            "description": "Their share with a positive edge"
+          },
+          "q": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Q",
+            "description": "Benjamini-Hochberg over every candidate this holdout saw"
+          },
+          "stepm": {
+            "type": "boolean",
+            "title": "Stepm",
+            "description": "Romano-Wolf's StepM keeps it against no rule"
+          },
+          "spa_p": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Spa P",
+            "description": "Hansen's SPA of the run's finalists (consistent)"
+          },
+          "dsr": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Dsr",
+            "description": "Deflated Sharpe with the set's true N"
+          },
+          "follow_up": {
+            "$ref": "#/components/schemas/FollowUpView"
+          },
+          "survived": {
+            "type": "boolean",
+            "title": "Survived"
+          },
+          "why_not": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Why Not"
+          }
+        },
+        "type": "object",
+        "required": [
+          "discovery",
+          "holdout",
+          "double_cost_net",
+          "folds",
+          "folds_positive",
+          "years",
+          "regimes",
+          "symbols",
+          "symbols_positive",
+          "q",
+          "stepm",
+          "spa_p",
+          "dsr",
+          "follow_up",
+          "survived"
+        ],
+        "title": "ProposalEvidence"
       },
       "ProposeOut": {
         "properties": {
@@ -48583,7 +48792,7 @@
           "evidence": {
             "anyOf": [
               {
-                "$ref": "#/components/schemas/app__api__strategies__Evidence"
+                "$ref": "#/components/schemas/Evidence"
               },
               {
                 "type": "null"
@@ -54182,6 +54391,7 @@
               "relations",
               "universe",
               "events",
+              "agent",
               "last"
             ],
             "title": "Research",
@@ -63624,73 +63834,6 @@
         ],
         "title": "WindowOut"
       },
-      "app__api__strategies__Evidence": {
-        "properties": {
-          "family": {
-            "type": "string",
-            "title": "Family"
-          },
-          "side": {
-            "type": "string",
-            "title": "Side"
-          },
-          "median_dsr": {
-            "anyOf": [
-              {
-                "type": "number"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Median Dsr"
-          },
-          "beat": {
-            "type": "integer",
-            "title": "Beat",
-            "description": "Symbols that beat buy-and-hold out of sample"
-          },
-          "scored": {
-            "type": "integer",
-            "title": "Scored"
-          },
-          "trades": {
-            "type": "integer",
-            "title": "Trades",
-            "description": "Out-of-sample trades, over the symbols"
-          },
-          "holdout_beat": {
-            "type": "integer",
-            "title": "Holdout Beat",
-            "description": "Symbols that beat buy-and-hold on the holdout"
-          },
-          "holdout_symbols": {
-            "type": "integer",
-            "title": "Holdout Symbols"
-          },
-          "symbols": {
-            "items": {
-              "$ref": "#/components/schemas/SymbolEvidence"
-            },
-            "type": "array",
-            "title": "Symbols"
-          }
-        },
-        "type": "object",
-        "required": [
-          "family",
-          "side",
-          "median_dsr",
-          "beat",
-          "scored",
-          "trades",
-          "holdout_beat",
-          "holdout_symbols",
-          "symbols"
-        ],
-        "title": "Evidence",
-        "description": "What the leaderboard knew of a model when it was saved (AG1b)."
-      },
       "app__api__trade_size__AccountOut": {
         "properties": {
           "source": {
@@ -63729,148 +63872,6 @@
           "cash"
         ],
         "title": "AccountOut"
-      },
-      "app__models__agent__Evidence": {
-        "properties": {
-          "discovery": {
-            "$ref": "#/components/schemas/Sample"
-          },
-          "holdout": {
-            "$ref": "#/components/schemas/Sample"
-          },
-          "double_cost_net": {
-            "anyOf": [
-              {
-                "type": "number"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Double Cost Net",
-            "description": "Holdout mean net at double costs"
-          },
-          "folds": {
-            "type": "integer",
-            "title": "Folds"
-          },
-          "folds_positive": {
-            "type": "integer",
-            "title": "Folds Positive",
-            "description": "Discovery folds with a positive edge (purged)"
-          },
-          "years": {
-            "items": {
-              "$ref": "#/components/schemas/GroupStats"
-            },
-            "type": "array",
-            "title": "Years",
-            "description": "The holdout's edge by year (mean_net: the edge)"
-          },
-          "regimes": {
-            "items": {
-              "$ref": "#/components/schemas/GroupStats"
-            },
-            "type": "array",
-            "title": "Regimes",
-            "description": "The holdout by G1's regime"
-          },
-          "symbols": {
-            "type": "integer",
-            "title": "Symbols",
-            "description": "Symbols with a holdout occurrence"
-          },
-          "symbols_positive": {
-            "anyOf": [
-              {
-                "type": "number"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Symbols Positive",
-            "description": "Their share with a positive edge"
-          },
-          "q": {
-            "anyOf": [
-              {
-                "type": "number"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Q",
-            "description": "Benjamini-Hochberg over every candidate this holdout saw"
-          },
-          "stepm": {
-            "type": "boolean",
-            "title": "Stepm",
-            "description": "Romano-Wolf's StepM keeps it against no rule"
-          },
-          "spa_p": {
-            "anyOf": [
-              {
-                "type": "number"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Spa P",
-            "description": "Hansen's SPA of the run's finalists (consistent)"
-          },
-          "dsr": {
-            "anyOf": [
-              {
-                "type": "number"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Dsr",
-            "description": "Deflated Sharpe with the set's true N"
-          },
-          "follow_up": {
-            "$ref": "#/components/schemas/FollowUpView"
-          },
-          "survived": {
-            "type": "boolean",
-            "title": "Survived"
-          },
-          "why_not": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Why Not"
-          }
-        },
-        "type": "object",
-        "required": [
-          "discovery",
-          "holdout",
-          "double_cost_net",
-          "folds",
-          "folds_positive",
-          "years",
-          "regimes",
-          "symbols",
-          "symbols_positive",
-          "q",
-          "stepm",
-          "spa_p",
-          "dsr",
-          "follow_up",
-          "survived"
-        ],
-        "title": "Evidence"
       },
       "app__models__screens__LeftOut": {
         "properties": {

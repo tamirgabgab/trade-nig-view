@@ -29,7 +29,7 @@ from app.data.alerts import AlertIn, WatcherRule, WatchScope
 from app.data.bar_service import BarService
 from app.data.follow_ups import FollowUpService
 from app.data.trading_calendar import calendar_for
-from app.models.agent import Evidence, Family, FollowUpView, Proposal, Sample
+from app.models.agent import Family, FollowUpView, Proposal, ProposalEvidence, Sample
 from app.models.bars import Interval
 from app.models.event_research import StudySet
 from app.models.follow_ups import Bounds
@@ -185,7 +185,7 @@ def _sample(n: int = 40, mean: float = 0.004) -> Sample:
 
 
 def _proposal(pid: str, study_set: StudySet, expression: str = "rsi(14) < 30") -> Proposal:
-    ev = Evidence(
+    ev = ProposalEvidence(
         discovery=_sample(), holdout=_sample(), double_cost_net=0.002, folds=4, folds_positive=4,
         years=[], regimes=[], symbols=5, symbols_positive=0.8, q=0.02, stepm=True, spa_p=0.01,
         dsr=0.97, follow_up=FollowUpView(trades=30, wins=20), survived=True,

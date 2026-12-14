@@ -28,6 +28,7 @@ export const PAGE_TABS = {
     ['relations', 'Relations'],
     ['universe', 'Universe'],
     ['events', 'Events'],
+    ['agent', 'Agent'],
   ],
   planner: [
     ['market', 'Market'],

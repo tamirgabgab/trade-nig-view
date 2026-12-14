@@ -63,7 +63,7 @@ class FollowUpView(BaseModel):
     total: float | None = Field(default=None, description="The sum of the trades' net returns")
 
 
-class Evidence(BaseModel):
+class ProposalEvidence(BaseModel):
     discovery: Sample
     holdout: Sample
     double_cost_net: float | None = Field(description="Holdout mean net at double costs")
@@ -101,7 +101,7 @@ class Proposal(BaseModel):
     side: Side
     horizon: int
     holdout_from: int = Field(description="UTC s: the holdout's first day")
-    evidence: Evidence
+    evidence: ProposalEvidence
     family: Family
     luck: list[str] = Field(description="Why this may be luck")
     state: ProposalState = "proposed"
@@ -118,7 +118,7 @@ class Finalist(BaseModel):
 
     title: str
     expression: str
-    evidence: Evidence
+    evidence: ProposalEvidence
 
 
 class AgentRun(BaseModel):
@@ -146,7 +146,7 @@ class AgentLog(BaseModel):
     proposals: list[Proposal]
 
 
-class Decision(BaseModel):
+class ProposalDecision(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
     state: Literal["approved", "dismissed"]

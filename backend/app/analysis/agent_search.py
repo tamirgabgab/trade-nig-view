@@ -62,7 +62,7 @@ from app.analysis.events import keep_episodes
 from app.analysis.ranking import newey_west
 from app.analysis.volatility import wilson
 from app.backtest.evaluation import FdrMethod, deflated_sharpe, fdr, moments, run_family
-from app.models.agent import Evidence, FollowUpView, Sample
+from app.models.agent import FollowUpView, ProposalEvidence, Sample
 from app.models.bars import SECONDS_PER_DAY, BarFrame, FloatArray, IntArray
 from app.models.event_research import Side
 from app.models.follow_ups import Bounds
@@ -342,7 +342,7 @@ class Judged:
     """The finalists' evidence (their order), which were proposed (indices into them, best
     first), and the p-values the holdout's ledger keeps."""
 
-    evidence: list[Evidence]
+    evidence: list[ProposalEvidence]
     proposed: list[int]
     p: list[float]
 
@@ -461,14 +461,14 @@ def judge(
         p = np.where(np.isfinite(fam.p), fam.p, 1.0)
         stepm, t_hold, spa = fam.stepm_kept, fam.t, _num(fam.spa_consistent)
     q = fdr(np.concatenate([np.asarray(prior, np.float64), p]), cfg.fdr_method)[len(prior) :]
-    evidence: list[Evidence] = []
+    evidence: list[ProposalEvidence] = []
     for c, x in enumerate(held):
         sample, double_net, follow = _holdout_sample(x, cfg)
         z = d[:, c]
         dsr = None
         if len(z) > 2 and z.std() > 0:  # noqa: PLR2004 - moments need three
             dsr = _num(deflated_sharpe(moments(z), max(trials, 1), trial_variance))
-        ev = Evidence(
+        ev = ProposalEvidence(
             discovery=discovery[c],
             holdout=sample.model_copy(update={"p": float(p[c]), "t": _num(float(t_hold[c]))}),
             double_cost_net=double_net,
@@ -492,7 +492,7 @@ def judge(
     return Judged(evidence, proposed, [float(x) for x in p])
 
 
-def gated(ev: Evidence, cfg: Config) -> Evidence:
+def gated(ev: ProposalEvidence, cfg: Config) -> ProposalEvidence:
     """The first gate ``ev`` fails (module docstring), or survived."""
     hold = ev.holdout
     years_up = [y for y in ev.years if (y.mean_net or 0.0) > 0]
@@ -510,7 +510,7 @@ def gated(ev: Evidence, cfg: Config) -> Evidence:
     return ev.model_copy(update={"survived": why is None, "why_not": why})
 
 
-def _propose(evidence: list[Evidence], held: list[_Held], cfg: Config) -> list[int]:
+def _propose(evidence: list[ProposalEvidence], held: list[_Held], cfg: Config) -> list[int]:
     order = sorted(
         (c for c, ev in enumerate(evidence) if ev.survived),
         key=lambda c: evidence[c].holdout.p or 1.0,

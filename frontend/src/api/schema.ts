@@ -6457,7 +6457,7 @@ export interface components {
              */
             data_until: string | null;
             /** @description Null: saved before AG1b */
-            evidence: components["schemas"]["app__api__strategies__Evidence"] | null;
+            evidence: components["schemas"]["Evidence"] | null;
             /**
              * Capital
              * @description Each ticket is sized on 1/count of it
@@ -7940,14 +7940,6 @@ export interface components {
             why?: components["schemas"]["WhySettings"];
             journal?: components["schemas"]["JournalSettings"];
             desk?: components["schemas"]["DeskSettings"];
-        };
-        /** Decision */
-        Decision: {
-            /**
-             * State
-             * @enum {string}
-             */
-            state: "approved" | "dismissed";
         };
         /**
          * DecisionCheck
@@ -10370,6 +10362,39 @@ export interface components {
              */
             regime: boolean;
         };
+        /**
+         * Evidence
+         * @description What the leaderboard knew of a model when it was saved (AG1b).
+         */
+        Evidence: {
+            /** Family */
+            family: string;
+            /** Side */
+            side: string;
+            /** Median Dsr */
+            median_dsr: number | null;
+            /**
+             * Beat
+             * @description Symbols that beat buy-and-hold out of sample
+             */
+            beat: number;
+            /** Scored */
+            scored: number;
+            /**
+             * Trades
+             * @description Out-of-sample trades, over the symbols
+             */
+            trades: number;
+            /**
+             * Holdout Beat
+             * @description Symbols that beat buy-and-hold on the holdout
+             */
+            holdout_beat: number;
+            /** Holdout Symbols */
+            holdout_symbols: number;
+            /** Symbols */
+            symbols: components["schemas"]["SymbolEvidence"][];
+        };
         /** EvidenceOut */
         EvidenceOut: {
             /**
@@ -11323,7 +11348,7 @@ export interface components {
             title: string;
             /** Expression */
             expression: string;
-            evidence: components["schemas"]["app__models__agent__Evidence"];
+            evidence: components["schemas"]["ProposalEvidence"];
         };
         /** Fired */
         Fired: {
@@ -18115,7 +18140,7 @@ export interface components {
              * @description UTC s: the holdout's first day
              */
             holdout_from: number;
-            evidence: components["schemas"]["app__models__agent__Evidence"];
+            evidence: components["schemas"]["ProposalEvidence"];
             family: components["schemas"]["Family"];
             /**
              * Luck
@@ -18141,6 +18166,76 @@ export interface components {
              * @default false
              */
             flagged: boolean;
+        };
+        /** ProposalDecision */
+        ProposalDecision: {
+            /**
+             * State
+             * @enum {string}
+             */
+            state: "approved" | "dismissed";
+        };
+        /** ProposalEvidence */
+        ProposalEvidence: {
+            discovery: components["schemas"]["Sample"];
+            holdout: components["schemas"]["Sample"];
+            /**
+             * Double Cost Net
+             * @description Holdout mean net at double costs
+             */
+            double_cost_net: number | null;
+            /** Folds */
+            folds: number;
+            /**
+             * Folds Positive
+             * @description Discovery folds with a positive edge (purged)
+             */
+            folds_positive: number;
+            /**
+             * Years
+             * @description The holdout's edge by year (mean_net: the edge)
+             */
+            years: components["schemas"]["GroupStats"][];
+            /**
+             * Regimes
+             * @description The holdout by G1's regime
+             */
+            regimes: components["schemas"]["GroupStats"][];
+            /**
+             * Symbols
+             * @description Symbols with a holdout occurrence
+             */
+            symbols: number;
+            /**
+             * Symbols Positive
+             * @description Their share with a positive edge
+             */
+            symbols_positive: number | null;
+            /**
+             * Q
+             * @description Benjamini-Hochberg over every candidate this holdout saw
+             */
+            q: number | null;
+            /**
+             * Stepm
+             * @description Romano-Wolf's StepM keeps it against no rule
+             */
+            stepm: boolean;
+            /**
+             * Spa P
+             * @description Hansen's SPA of the run's finalists (consistent)
+             */
+            spa_p: number | null;
+            /**
+             * Dsr
+             * @description Deflated Sharpe with the set's true N
+             */
+            dsr: number | null;
+            follow_up: components["schemas"]["FollowUpView"];
+            /** Survived */
+            survived: boolean;
+            /** Why Not */
+            why_not?: string | null;
         };
         /** ProposeOut */
         ProposeOut: {
@@ -20756,7 +20851,7 @@ export interface components {
              */
             holdout_from?: string | null;
             /** @description Its leaderboard row's results (null: saved before AG1b) */
-            evidence?: components["schemas"]["app__api__strategies__Evidence"] | null;
+            evidence?: components["schemas"]["Evidence"] | null;
             /** @description How its family was walked (null: saved before AG5) */
             walk?: components["schemas"]["WalkOf"] | null;
         };
@@ -23300,7 +23395,7 @@ export interface components {
              * @default returns
              * @enum {string}
              */
-            research: "returns" | "map" | "strength" | "correlation" | "rotation" | "breadth" | "residuals" | "portfolio" | "etfs" | "relations" | "universe" | "events" | "last";
+            research: "returns" | "map" | "strength" | "correlation" | "rotation" | "breadth" | "residuals" | "portfolio" | "etfs" | "relations" | "universe" | "events" | "agent" | "last";
             /**
              * Planner
              * @default market
@@ -27291,39 +27386,6 @@ export interface components {
             /** Y Xirr */
             y_xirr: number | null;
         };
-        /**
-         * Evidence
-         * @description What the leaderboard knew of a model when it was saved (AG1b).
-         */
-        app__api__strategies__Evidence: {
-            /** Family */
-            family: string;
-            /** Side */
-            side: string;
-            /** Median Dsr */
-            median_dsr: number | null;
-            /**
-             * Beat
-             * @description Symbols that beat buy-and-hold out of sample
-             */
-            beat: number;
-            /** Scored */
-            scored: number;
-            /**
-             * Trades
-             * @description Out-of-sample trades, over the symbols
-             */
-            trades: number;
-            /**
-             * Holdout Beat
-             * @description Symbols that beat buy-and-hold on the holdout
-             */
-            holdout_beat: number;
-            /** Holdout Symbols */
-            holdout_symbols: number;
-            /** Symbols */
-            symbols: components["schemas"]["SymbolEvidence"][];
-        };
         /** AccountOut */
         app__api__trade_size__AccountOut: {
             /**
@@ -27337,68 +27399,6 @@ export interface components {
             equity: number;
             /** Cash */
             cash: number;
-        };
-        /** Evidence */
-        app__models__agent__Evidence: {
-            discovery: components["schemas"]["Sample"];
-            holdout: components["schemas"]["Sample"];
-            /**
-             * Double Cost Net
-             * @description Holdout mean net at double costs
-             */
-            double_cost_net: number | null;
-            /** Folds */
-            folds: number;
-            /**
-             * Folds Positive
-             * @description Discovery folds with a positive edge (purged)
-             */
-            folds_positive: number;
-            /**
-             * Years
-             * @description The holdout's edge by year (mean_net: the edge)
-             */
-            years: components["schemas"]["GroupStats"][];
-            /**
-             * Regimes
-             * @description The holdout by G1's regime
-             */
-            regimes: components["schemas"]["GroupStats"][];
-            /**
-             * Symbols
-             * @description Symbols with a holdout occurrence
-             */
-            symbols: number;
-            /**
-             * Symbols Positive
-             * @description Their share with a positive edge
-             */
-            symbols_positive: number | null;
-            /**
-             * Q
-             * @description Benjamini-Hochberg over every candidate this holdout saw
-             */
-            q: number | null;
-            /**
-             * Stepm
-             * @description Romano-Wolf's StepM keeps it against no rule
-             */
-            stepm: boolean;
-            /**
-             * Spa P
-             * @description Hansen's SPA of the run's finalists (consistent)
-             */
-            spa_p: number | null;
-            /**
-             * Dsr
-             * @description Deflated Sharpe with the set's true N
-             */
-            dsr: number | null;
-            follow_up: components["schemas"]["FollowUpView"];
-            /** Survived */
-            survived: boolean;
-            /** Why Not */
-            why_not?: string | null;
         };
         /** LeftOut */
         app__models__screens__LeftOut: {
@@ -31715,7 +31715,7 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["Decision"];
+                "application/json": components["schemas"]["ProposalDecision"];
             };
         };
         responses: {

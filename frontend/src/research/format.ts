@@ -1,4 +1,5 @@
 import { format } from '../components/formatNumber.ts';
+import { formatBarTime } from '../components/formatClock.ts';
 
 /** A fraction as a signed percent (0.123 -> "+12.30%"); none -> "—". */
 export function signedPercent(value: number | null | undefined): string {
@@ -58,3 +59,7 @@ export const HEAT_FULL: Record<string, number> = {
  *  neutral zero, `diverging`); the text keeps the text colour. Shared with the Map (G4). */
 export const heat = (value: number | null, period: string) =>
   diverging(value, HEAT_FULL[period] ?? 0.3);
+
+/** A UTC day's first second as the chart's date (the research agent's holdout, NT7). */
+export const dayOf = (t: number, zone: string) =>
+  formatBarTime(new Date(t * 1000).toISOString().slice(0, 10), zone);

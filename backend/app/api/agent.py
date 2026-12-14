@@ -81,11 +81,11 @@ from app.models.agent import (
     AgentLog,
     AgentRequest,
     AgentRun,
-    Decision,
-    Evidence,
     Family,
     Finalist,
     Proposal,
+    ProposalDecision,
+    ProposalEvidence,
 )
 from app.models.bars import SECONDS_PER_DAY, BarFrame, Interval
 from app.models.event_research import StudySet
@@ -323,7 +323,7 @@ class ResearchAgent:
         proposals.sort(key=lambda p: p.created, reverse=True)
         return AgentLog(runs=runs, proposals=proposals)
 
-    def decide(self, proposal_id: str, body: Decision, alerts: AlertService) -> Proposal:
+    def decide(self, proposal_id: str, body: ProposalDecision, alerts: AlertService) -> Proposal:
         """Approve (a watcher with a follow-up plan, linked to the holdout) or Dismiss (kept in
         the log, and counted)."""
         name = PROPOSAL + proposal_id
@@ -621,7 +621,7 @@ class ResearchAgent:
         k: int,
         c: Candidate,
         space: list[Atom],
-        ev: Evidence,
+        ev: ProposalEvidence,
         family: Family,
         cut: int,
     ) -> Proposal:
@@ -725,7 +725,7 @@ def _dump(model: Proposal | AgentRun) -> dict[str, Any]:
     return model.model_dump(mode="json")
 
 
-def luck(ev: Evidence, family: Family) -> list[str]:
+def luck(ev: ProposalEvidence, family: Family) -> list[str]:
     """Why this may be luck, in words (every number through ``fmt``)."""
     hold = ev.holdout
     up = sum((y.mean_net or 0.0) > 0 for y in ev.years)
@@ -819,6 +819,8 @@ def agent_log(agent: Agent, request: Request) -> AgentLog:
     response_model=Proposal,
     responses={404: {"description": "No such proposal (problem+json)"}},
 )
-def decide_proposal(proposal_id: str, body: Decision, agent: Agent, request: Request) -> Proposal:
+def decide_proposal(
+    proposal_id: str, body: ProposalDecision, agent: Agent, request: Request
+) -> Proposal:
     """Approve (a watcher with a follow-up plan) or Dismiss (kept in the log, and counted)."""
     return agent.decide(proposal_id, body, cast("AlertService", request.app.state.alerts))

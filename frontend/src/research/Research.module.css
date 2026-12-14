@@ -732,3 +732,12 @@
   align-items: center;
   gap: var(--space-1);
 }
+
+/* A research agent's proposal (NT7): a card of its own. */
+.proposal {
+  display: grid;
+  gap: var(--space-2);
+  padding: var(--space-3);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+}
