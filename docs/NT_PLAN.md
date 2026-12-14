@@ -1,6 +1,6 @@
 # Phase NT — Notifications, watchers and research that proposes them (plan)
 
-- Status: **NT1 done (2026-12-13, ADR 0162); NT2 done (2026-12-13, ADR 0165); NT3 done (2026-12-13, ADR 0166); NT4 done (2026-12-14, ADR 0167); NT5 done (2026-12-14, ADR 0168); NT6 done (2026-12-14, ADR 0169); NT7 done (2026-12-14, ADR 0170).** The answers before NT1 to NT7 are at the end.
+- Status: **NT8 in progress (2026-12-14); NT1 done (2026-12-13, ADR 0162); NT2 done (2026-12-13, ADR 0165); NT3 done (2026-12-13, ADR 0166); NT4 done (2026-12-14, ADR 0167); NT5 done (2026-12-14, ADR 0168); NT6 done (2026-12-14, ADR 0169); NT7 done (2026-12-14, ADR 0170).** The answers before NT1 to NT7 are at the end.
 - Asked for by the user on 2026-12-12, in their words (translated): an alert after a given event, for example
   "the 20/50/200 moving averages line up rising", sent to **Telegram** (WhatsApp is not needed for now); the rule
   either **mine** (including mathematical strategies and expressions I describe) or **proposed by an agent** that does
@@ -450,3 +450,14 @@ finalist is never searched; Settings › Quant's share applies to that first run
 templates checked. A budget under the space takes its singles from every template in turn. The flag after approval
 shows on the proposal's card and in the watcher's follow-up record (NT4's); the board is not changed. The log is at
 `GET /api/research/agent/log`.
+
+## Answers (2026-12-14, before NT8)
+| # | Question | The user's answer |
+|---|---|---|
+| — | Learn pages | Four new pages (`watchers`, `follow-up`, `event-study`, `research-agent`), `expression.md` extended to the whole language, and an index page "Notifications and watchers, page by page" (as `quant.md` and `day-trading.md`). One template, LP's (no Evidence or Decay: they describe the app's rules, not published studies), enforced by `test_learn_pages` |
+| — | The guide's chapter | A new chapter `docs/guide/notifications.md` that walks the flow end to end and links to the sections where they are (`chart.md`, `research.md`, `settings.md`); nothing is moved, so no anchor, learn link or `controls.json` entry moves |
+| — | A finding that moves a number | Every finding that moves no number is fixed (a test that fails first). Those that would move a pinned value (a snapshot, a golden) or a number on screen are collected and asked once, at the end of the review; what the user approves is fixed in NT8 (as LP11) |
+| — | NT7's holdout | Approved: the first day is kept per set, side and horizon (ADR 0170) |
+| — | The demo | One track in the order of the flow, without repeats (as LP11); each round's track (steps 1028 to 1110) moves as it is to `docs/history/handoff-log.md` |
+| — | A real-data script | No (the demo covers a run on the user's data through the screens) |
+| — | The review's depth | Claude alone, on the joins between the rounds and a fixed matrix (each round already had its high code review); `docs/NT_REVIEW.md` in QB_REVIEW's format |
