@@ -691,8 +691,8 @@ with nothing to refresh. Values of closed bars and of trades that already arrive
 - **Closest to firing** (the default order): the fewest conditions still missing first, then the distance (the
   ones already past first, those without one after), then **Paused** and **No data**. A header sorts by its column (again: the other way).
   **Watcher** and **State** filter the rows (**Clear filters** when none is left).
-- **A row's state** (a click on it) shows its conditions under the table: each row's group, its value and threshold,
-  whether it holds and its distance; the one that decides is in bold.
+- **A row's state** (a click on it) shows its conditions under the table: each row's group, its value (a sector or a
+  regime by its name) and threshold, whether it holds and its distance; the one that decides is in bold.
 - **Pause** and **Resume** stop and start one symbol of a watcher: a paused row is not checked, and on Resume it takes
   its state at the next check without firing on what it missed. **Mute** and **Unmute** hold that row's Telegram
   messages only: its firings are still logged, shown and followed up.

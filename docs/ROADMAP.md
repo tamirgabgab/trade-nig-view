@@ -919,7 +919,7 @@ Paper only. The questions before NT1 are at the end of the plan.
 - [x] NT3 — Mathematical rules: a safe expression language, and the user's strategies as watchers (ADR 0166, 2026-12-13)
 - [x] NT4 — The follow-up: a shadow trade per firing, check-ins to Telegram, each watcher's record (ADR 0167, 2026-12-14)
 - [x] NT5 — First research: an event study of any condition, expression or time window (ADR 0168, 2026-12-14)
-- [ ] NT6 — The live board: every watcher and symbol, its state and its distance to firing (Sonnet 5.5, high)
+- [x] NT6 — The live board: every watcher and symbol, its state and its distance to firing (ADR 0169, 2026-12-14)
 - [ ] NT7 — The research agent: it searches, tests honestly and proposes watchers; may split NT7a/NT7b (Opus 5.5, high)
 - [ ] NT8 — The close: the guide, the learn pages, a review, one combined demo (Sonnet 5.5, medium)
 - NT9 — Future, not scheduled: an always-on host (a small computer at home or a rented server), so alerts work with

@@ -404,6 +404,11 @@ user's machine.
   the hit rate, the edge over the same symbols' other bars, random times, by year and by regime, with the false
   discovery rate over every test of the run and a count of the conditions tried; the average path; the occurrences
   (a click charts one); CSV; saved by name. Watch this turns it into a watcher whose record is set against the study.
+- The watch board (NT6, ADR 0169): every active watcher and symbol in one live table (Alt+Shift+8, or Alerts ›
+  Watchers › Open the board): its state, how many conditions hold, the distance to firing in % and in ATR, the last
+  price and its age, the feed (live, polled, delayed, nightly), the last and next check, Telegram's state. Sorted
+  closest to firing; filters, hideable columns, CSV; a row opens its conditions with their values; a symbol opens
+  the chart with the watcher's indicators; pause or mute (Telegram only) one row. Closed bars only.
 - Alerts on drawings (ADR 0154): Add alert on a horizontal line or ray, a trend line, a ray, an extended line, a
   channel's edge or a rectangle (entering or exiting), from the drawing's toolbar or the chart's right-click menu.
   The line is the one the chart draws (in bars of the chart's interval, in log price on a log chart), on the live
