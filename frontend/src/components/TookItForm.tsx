@@ -6,6 +6,7 @@ import { useTookIt, type ShadowTrade } from '../api/followUps.ts';
 import { useSettingsStore } from '../store/settingsStore.ts';
 import { Button } from './Button.tsx';
 import { flatByOf } from './exitRulesView.ts';
+import { windowBars } from './tookIt.ts';
 import styles from './ForecastPanel.module.css';
 
 const typed = (x: number | null | undefined) => (x == null ? '' : String(x));
@@ -108,7 +109,7 @@ export function TookItForm({
                   },
                   interval: t.interval,
                   adjusted: false, // the trade's own bars: today's units, unadjusted
-                  h: Math.min(t.plan.horizon, 250),
+                  h: windowBars(t),
                   flat_by: isIntraday(t.interval) ? flatByOf(clock) : null,
                   entered: true,
                   confidence: p,

@@ -27,7 +27,10 @@ export function FollowUpFields({
 }) {
   const defaults = useSettingsStore((s) => s.notifications.follow_up.plan);
   const mode: Mode = value === null ? (watcher ? 'default' : 'off') : value.on ? 'own' : 'off';
-  const own = { ...defaults, on: true, exit: rows ? defaults.exit : 'none' } as const;
+  // Only a rows watcher can end on its rule or an expression: the others drop both.
+  const own = rows
+    ? { ...defaults, on: true }
+    : { ...defaults, on: true, exit: 'none' as const, exit_expr: null };
   return (
     <fieldset className={styles.followUp}>
       <legend>Follow-up</legend>

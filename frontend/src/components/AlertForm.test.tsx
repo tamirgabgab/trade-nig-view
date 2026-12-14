@@ -168,4 +168,16 @@ describe('AlertForm’s follow-up (NT4)', () => {
     await user.selectOptions(screen.getByLabelText('Watch'), 'time');
     expect(screen.queryByLabelText('Follow-up')).toBeNull();
   });
+
+  it('leaves out Settings’ exit expression, which only a rows watcher can use', async () => {
+    const n = NOTIFICATION_DEFAULTS;
+    const plan = { ...n.follow_up.plan, exit: 'expression' as const, exit_expr: 'close < sma(20)' };
+    useSettingsStore.setState({ notifications: { ...n, follow_up: { ...n.follow_up, plan } } });
+    const user = userEvent.setup();
+    renderWithQuery(<AlertForm attrs={undefined} />);
+    await user.type(screen.getByLabelText('Level'), '200');
+    await user.selectOptions(screen.getByLabelText('Follow-up'), 'own');
+    await user.click(screen.getByRole('button', { name: 'Create alert' }));
+    expect(sent[0]).toMatchObject({ follow_up: { exit: 'none', exit_expr: null } });
+  });
 });
