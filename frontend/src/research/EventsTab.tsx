@@ -190,7 +190,9 @@ export function EventsTab() {
       side,
       horizons: null,
       sweep:
-        sweepRow === '' || group === undefined || row === undefined ? null : { group, row, values },
+        !sweepable.some((r) => r.key === sweepRow) || group === undefined || row === undefined
+          ? null
+          : { group, row, values },
       regime: true,
     };
   };
@@ -340,6 +342,7 @@ export function EventsTab() {
         groups={groups}
         onChange={(next) => {
           setGroups(next);
+          setSweepRow(''); // its row may have moved or gone
           setError(null);
         }}
         indicators={indicators}
@@ -361,7 +364,7 @@ export function EventsTab() {
       {!daily && (
         <Toggles
           legend="Hours (the exchange's time)"
-          names={Array.from({ length: 24 }, (_, h) => String(h).padStart(2, '0'))}
+          names={Array.from({ length: 24 }, (_, h) => format(h, 'count'))}
           first={0}
           value={hours}
           onChange={setHours}
@@ -376,7 +379,10 @@ export function EventsTab() {
             onChange={(event) => {
               const kind = event.target.value as EventKind | '';
               setAround(kind);
-              if (kind !== '' && !AHEAD.has(kind)) setFrom((f) => Math.max(f, 0));
+              if (kind !== '' && !AHEAD.has(kind)) {
+                setFrom((f) => Math.max(f, 0));
+                setTo((t) => Math.max(t, 0));
+              }
             }}
           >
             <option value="">None</option>
@@ -404,7 +410,7 @@ export function EventsTab() {
             <NumberField
               label="To bar"
               value={to}
-              min={-20}
+              min={AHEAD.has(around) ? -20 : 0}
               max={20}
               step={1}
               kind="count"
@@ -440,7 +446,7 @@ export function EventsTab() {
                 const [g = '', row = ''] = r.key.split(':');
                 return (
                   <option key={r.key} value={r.key}>
-                    {`Group ${String(Number(g) + 1)}, row ${String(Number(row) + 1)} (${format(r.value, 'number')})`}
+                    {`Group ${format(Number(g) + 1, 'count')}, row ${format(Number(row) + 1, 'count')} (${format(r.value, 'number')})`}
                   </option>
                 );
               })}

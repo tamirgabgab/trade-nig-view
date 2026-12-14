@@ -12273,7 +12273,7 @@ export interface components {
             baseline_hit?: number | null;
             /**
              * Edge
-             * @description Mean net minus the baseline's
+             * @description Mean of each occurrence's net less its symbol's baseline
              */
             edge?: number | null;
             edge_ci?: components["schemas"]["Bounds"] | null;

@@ -26,11 +26,12 @@ exits, the same bars); the mean, median, quantiles, hit rate (net > 0, Wilson), 
 them.
 
 **The test.** Each counted occurrence's excess :math:`x_i = r_i - \bar b_{sym(i)}` over its
-symbol's baseline mean, clustered by date: :math:`x_d` the mean of the :math:`x_i` of date
-:math:`d`, the dates in order (occurrences on one date across symbols are one observation). The
-stationary block bootstrap of the date series (``evaluation.family_means``, Settings > Quant's
-block, Settings > Calculations' draws and seed) gives the interval of the mean net (on the dates'
-mean net :math:`m_d`) and of the edge, and the two-sided p
+symbol's baseline mean (the **edge** is their mean), clustered by date (the UTC day, intraday
+too): occurrences on one date across symbols are one observation. The stationary block bootstrap
+of the dates in order (``evaluation.family_means``, Settings > Quant's block, Settings >
+Calculations' draws and seed) draws each date's sums :math:`(\sum r_i, \sum x_i, n_d)` together;
+a draw's mean is :math:`\sum^* r / \sum^* n` (a ratio: the occurrences' mean, as shown), which
+gives the interval of the mean net and of the edge, and the two-sided p
 :math:`(1 + \#\{|\bar x^*_b - \bar x| \ge |\bar x|\}) / (B + 1)` (``evaluation.tail``). Beside it, a
 check on **every** occurrence (no episodes): Newey-West on its date series with
 :math:`\max(h - 1, \dots)` lags (``ranking.newey_west``), which corrects for the overlap instead.
@@ -63,7 +64,7 @@ from app.analysis.events import keep_episodes
 from app.analysis.ranking import newey_west
 from app.analysis.volatility import wilson
 from app.backtest.evaluation import FdrMethod, family_means, fdr, tail
-from app.models.bars import BarFrame, FloatArray, IntArray
+from app.models.bars import SECONDS_PER_DAY, BarFrame, FloatArray, IntArray
 from app.models.event_research import (
     EventPathPoint,
     GroupStats,
@@ -191,23 +192,30 @@ class Test:
 
 
 def bootstrap_test(keys: IntArray, net: FloatArray, excess: FloatArray, cfg: Config) -> Test:
-    """The date-clustered block bootstrap (module docstring)."""
-    days, m = clustered(keys, net)
-    _, x = clustered(keys, excess)
+    """The date-clustered block bootstrap (module docstring): each date's sums and count drawn
+    together, each draw's mean their ratio, so the intervals are of the occurrences' means."""
+    days, inverse = np.unique(keys, return_inverse=True)
     if len(days) < 2:  # noqa: PLR2004 - a spread needs two dates
         return Test(None, None, None, len(days))
-    star = family_means(np.column_stack([m, x]), cfg.block, cfg.draws, cfg.seed)
+    sums = np.column_stack([
+        np.bincount(inverse, weights=net),
+        np.bincount(inverse, weights=excess),
+        np.bincount(inverse).astype(np.float64),
+    ])  # fmt: skip
+    drawn = family_means(sums, cfg.block, cfg.draws, cfg.seed)
+    star = drawn[:, :2] / drawn[:, 2:]
     lo, hi = np.percentile(star, (2.5, 97.5), axis=0)
-    xbar = float(x.mean())
+    xbar = float(excess.mean())
     p = float(tail(np.abs(star[:, 1:] - xbar), abs(xbar))[0])
     return Test(Bounds(low=lo[0], high=hi[0]), Bounds(low=lo[1], high=hi[1]), p, len(days))
 
 
-def groups(labels: Sequence[str], net: FloatArray) -> list[GroupStats]:
-    """Count, mean net and hit rate of each label, in the labels' first order."""
+def groups(labels: Sequence[str], net: FloatArray, order: bool = False) -> list[GroupStats]:
+    """Count, mean net and hit rate of each label, in the labels' first order (``order``: sorted,
+    the years across symbols)."""
     out: list[GroupStats] = []
     lab = np.asarray(labels)
-    for name in dict.fromkeys(labels):
+    for name in sorted(set(labels)) if order else dict.fromkeys(labels):
         x = net[lab == name]
         out.append(GroupStats(label=name, n=len(x), mean_net=float(x.mean()),
                               hit_rate=float((x > 0).mean())))  # fmt: skip
@@ -277,7 +285,7 @@ def horizon_stats(h: int, pool: Pool, cfg: Config) -> HorizonStats:
     stats.hit_ci = Bounds(low=wilson(hits, n)[0], high=wilson(hits, n)[1])
     stats.mfe = float(_cat(pool.mfe).mean())
     stats.mae = float(_cat(pool.mae).mean())
-    stats.edge = None if stats.baseline_mean is None else stats.mean_net - stats.baseline_mean
+    stats.edge = float(excess.mean())
     stats.mean_ci, stats.edge_ci, stats.p, stats.dates = (
         test.mean_ci, test.edge_ci, test.p, test.dates
     )  # fmt: skip
@@ -288,7 +296,7 @@ def horizon_stats(h: int, pool: Pool, cfg: Config) -> HorizonStats:
         stats.random_band = Bounds(low=float(lo), high=float(hi))
         below = float((means < stats.mean_net).sum() + 0.5 * (means == stats.mean_net).sum())
         stats.random_percentile = 100 * below / len(means)
-    stats.years = groups(pool.years, net)
+    stats.years = groups(pool.years, net, order=True)
     if pool.regimes:
         stats.regimes = groups(pool.regimes, net)
     return stats
@@ -349,13 +357,17 @@ class _Study:
             return
         fw = [forward(frame, s.eligible, h, cfg.side, s.costs) for h in cfg.horizons]
         years = _years(frame.time)
+        # shortcut: the UTC day is the trading day; a session across UTC midnight would split
+        days = frame.time // SECONDS_PER_DAY
         means = [float(f.net[f.valid].mean()) if f.valid.any() else math.nan for f in fw]
         for i, f in enumerate(fw):
             for pools in self.pools:
                 pools[i].base.append(f.net[f.valid])
         longest = np.flatnonzero(fw[cfg.horizons.index(self.hmax)].valid)
-        if len(longest):
-            self.base_path += self._gross_path(frame, longest).sum(axis=0)
+        if len(longest):  # one bar ahead at a time: every bar times H would not fit
+            entry = frame.open[longest + 1]
+            for k in range(1, self.hmax + 1):
+                self.base_path[k - 1] += self.sign * (frame.close[longest + k] / entry - 1).sum()
             self.base_path_n += len(longest)
         can_enter = np.zeros(n, dtype=np.bool_)
         can_enter[:-1] = s.eligible[:-1]
@@ -364,7 +376,7 @@ class _Study:
             rows: list[SymbolHorizon] = []
             counted = np.zeros((len(every), len(fw)), dtype=np.bool_)
             for i, f in enumerate(fw):
-                kept = self._horizon(v, i, s, f, every, years, means[i])
+                kept = self._horizon(v, i, s, f, every, years, days, means[i])
                 counted[:, i] = np.isin(every, kept.bars)
                 rows.append(kept.row)
             if len(every):
@@ -374,7 +386,7 @@ class _Study:
 
     def _horizon(
         self, v: int, i: int, s: SymbolInput, f: Forward, every: IntArray, years: IntArray,
-        mean: float,
+        days: IntArray, mean: float,
     ) -> _Kept:  # fmt: skip
         cfg, frame, h = self.cfg, s.frame, self.cfg.horizons[i]
         cand = every[f.valid[every]]
@@ -385,14 +397,14 @@ class _Study:
         pool.net.append(net)
         pool.gross.append(f.gross[kept])
         pool.excess.append(excess)
-        pool.keys.append(frame.time[kept])
+        pool.keys.append(days[kept])
         pool.mfe.append(mfe)
         pool.mae.append(mae)
         pool.years.extend(str(y) for y in years[kept].tolist())
         if s.regime is not None:
             pool.regimes.extend(REGIMES.get(float(r), "warm-up") for r in s.regime[kept].tolist())
         pool.all_excess.append(f.net[cand] - mean)
-        pool.all_keys.append(frame.time[cand])
+        pool.all_keys.append(days[cand])
         draws, count = _draws(self.rng, f.net[f.valid], years[f.valid], years[kept], cfg.draws)
         pool.random = draws if pool.random is None else pool.random + draws
         pool.random_n += count
@@ -403,9 +415,7 @@ class _Study:
             n=len(kept),
             mean_net=float(net.mean()) if some else None,
             hit_rate=float((net > 0).mean()) if some else None,
-            p=bootstrap_test(frame.time[kept], net, excess, cfg).p
-            if len(kept) >= cfg.minimum
-            else None,
+            p=bootstrap_test(days[kept], net, excess, cfg).p if len(kept) >= cfg.minimum else None,
         )
         return _Kept(kept, row)
 

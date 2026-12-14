@@ -30,7 +30,8 @@ Settings > Notifications' assumption for its market.
 **The run** is a job (``/planner/jobs`` has its progress and Stop): the bars and the signals in
 the job's thread, the regime and the study in a worker process (spawned; a Stop waits for the
 study it is in). The result is kept by a hash of the inputs (the request, the settings it reads,
-each symbol's bars and events): the last ``CACHED`` in memory, a saved one by name in ``app.db``.
+each symbol's bars, membership, spreads and events): the last ``CACHED`` in memory, a saved one
+by name in ``app.db``.
 Every run is recorded among the trials of its set (``trials.record``: each condition, value and
 horizon once), and the result says how many conditions were tried on the set. Paper only.
 """
@@ -477,12 +478,16 @@ class EventResearch:
             )
         known, pending = self._events(req, reads, left)
         variants = variants_of(req)
-        key = self._key(req, horizons, s, reads, known)
+        spread = None if self._spreads is None else TableSpread(self._spreads, "quoted")
+        costs = {
+            r.info.symbol: self._costs(r.info, r.frame, req.bar_interval, s, spread) for r in reads
+        }
+        key = self._key(req, horizons, s, reads, known, costs)
         with self._lock:
             cached = self._cache.get(key)
         if cached is not None:
             return self._keep(cached)
-        inputs = self._inputs(req, reads, known, [f for _, f in variants], s, left, tick)
+        inputs = self._inputs(req, reads, known, [f for _, f in variants], costs, left, tick)
         if not inputs:
             reasons = "; ".join(f"{x.symbol}: {x.reason}" for x in left[:5])
             raise EventStudyError(f"No symbol of the set could be studied ({reasons})")
@@ -556,6 +561,9 @@ class EventResearch:
                     left.append(LeftOut(symbol=m.info.symbol, reason=str(why)))
                     continue
                 at = last_closed(frame.time, Interval.D1, m.info, now)
+                if at < 1:  # an entry needs a next bar
+                    left.append(LeftOut(symbol=m.info.symbol, reason="no closed bars yet"))
+                    continue
                 frame = frame.take(slice(0, at + 1))
                 days = frame.time // SECONDS_PER_DAY + EPOCH
                 member = np.zeros(len(frame), dtype=np.bool_)
@@ -634,12 +642,11 @@ class EventResearch:
         reads: list[_Read],
         known: dict[str, er.IntArray],
         variants: list[ScreenFilters],
-        s: AppSettings,
+        costs: dict[str, sh.Costs],
         left: list[LeftOut],
         tick: Tick,
     ) -> list[er.SymbolInput]:
         interval = req.bar_interval
-        spread = None if self._spreads is None else TableSpread(self._spreads, "quoted")
         out: list[er.SymbolInput] = []
         for k, r in enumerate(reads):
             tick(0.3 + 0.2 * k / max(len(reads), 1))
@@ -667,11 +674,7 @@ class EventResearch:
             ok = sh.eligible(frame, np.ones(len(frame)), sessions)
             if r.member is not None:
                 ok &= r.member
-            out.append(
-                er.SymbolInput(
-                    info.symbol, frame, sigs, ok, self._costs(info, frame, interval, s, spread)
-                )
-            )
+            out.append(er.SymbolInput(info.symbol, frame, sigs, ok, costs[info.symbol]))
         return out
 
     def _context(self, r: _Read) -> Callable[[Interval], BarFrame]:
@@ -737,9 +740,10 @@ class EventResearch:
         s: AppSettings,
         reads: list[_Read],
         known: dict[str, er.IntArray],
+        costs: dict[str, sh.Costs],
     ) -> str:
-        """The hash of the inputs: the request, the settings it reads, each symbol's bars (count,
-        last time and close) and events."""
+        """The hash of the inputs: the request, the settings it reads, each symbol's bars, its
+        membership (research), its spreads and its events."""
         q = s.quant
         parts = {
             "request": req.model_dump(mode="json"),
@@ -750,7 +754,10 @@ class EventResearch:
                 s.notifications.follow_up.model_dump(mode="json"),
             ],
             "bars": [
-                (r.info.symbol, len(r.frame), int(r.frame.time[-1]), float(r.frame.close[-1]))
+                (r.info.symbol, _digest(
+                    r.frame.time, r.frame.open, r.frame.high, r.frame.low, r.frame.close,
+                    r.member, costs[r.info.symbol].half_open, costs[r.info.symbol].half_close,
+                ))
                 for r in reads
             ],
             "events": {k: v.tolist() for k, v in known.items()},
@@ -790,6 +797,14 @@ class EventResearch:
                 "a watchlist first"
             )
         return None
+
+
+def _digest(*arrays: object) -> str:
+    h = hashlib.sha256()
+    for a in arrays:
+        if a is not None:
+            h.update(np.ascontiguousarray(a).tobytes())
+    return h.hexdigest()
 
 
 def _day(t: int) -> date:

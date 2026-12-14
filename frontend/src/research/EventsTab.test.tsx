@@ -6,7 +6,13 @@ import { eventOccurrences, eventSummary } from '../components/csvTables.ts';
 import { useChartDataStore } from '../store/chartDataStore.ts';
 import { useChartStore } from '../store/chartStore.ts';
 import { useUiStore } from '../store/uiStore.ts';
-import { jobRoutes, jsonResponse, renderWithQuery as render, stubApi } from '../test/render.tsx';
+import {
+  jobRoutes,
+  jsonResponse,
+  renderWithQuery as render,
+  stubApi,
+  SYMBOLS,
+} from '../test/render.tsx';
 import { ResearchPage } from './ResearchPage.tsx';
 
 // The Events tab (NT5, ADR 0168), on stubbed answers.
@@ -105,6 +111,7 @@ const result: StudyResult = {
 function stub(answer: StudyResult = result) {
   const sent: { run?: unknown; watch?: unknown; save?: unknown } = {};
   stubApi({
+    '/api/symbols': { body: SYMBOLS },
     ...jobRoutes('/api/research/events', '/api/research/events/jobs', answer, (init) => {
       sent.run = JSON.parse(init?.body as string);
     }),
@@ -251,6 +258,51 @@ describe('the Events tab', () => {
     await user.selectOptions(screen.getByRole('combobox', { name: 'Around an event' }), 'holiday');
     expect(screen.getByRole('spinbutton', { name: 'From bar' })).toHaveAttribute('min', '-20');
     expect(screen.getByText(/published in advance/)).toBeInTheDocument();
+  });
+});
+
+describe('the Events tab, its edges', () => {
+  it('drops a sweep whose row the groups no longer have', async () => {
+    const sent = stub();
+    const user = await openTab();
+    await user.click(screen.getByRole('button', { name: 'Add group' }));
+    await user.selectOptions(screen.getByRole('combobox', { name: 'Sweep' }), '0:0');
+    await user.type(screen.getByRole('textbox', { name: 'Values' }), '1, 2');
+    await user.click(screen.getByRole('button', { name: 'Remove group 1' }));
+    await user.click(screen.getByRole('checkbox', { name: 'Mon' }));
+    await user.click(screen.getByRole('button', { name: 'Run the study' }));
+    await screen.findByLabelText('The study');
+    expect(sent.run).toMatchObject({ sweep: null });
+  });
+
+  it('keeps a window after an event known only once it happens', async () => {
+    const sent = stub();
+    const user = await openTab();
+    const kind = screen.getByRole('combobox', { name: 'Around an event' });
+    await user.selectOptions(kind, 'earnings');
+    expect(screen.getByRole('spinbutton', { name: 'To bar' })).toHaveAttribute('min', '0');
+    await user.selectOptions(kind, 'holiday');
+    const from = screen.getByRole('spinbutton', { name: 'From bar' });
+    const to = screen.getByRole('spinbutton', { name: 'To bar' });
+    await user.clear(from);
+    await user.type(from, '-5{Enter}');
+    await user.clear(to);
+    await user.type(to, '-1{Enter}');
+    await user.selectOptions(kind, 'earnings');
+    await user.click(screen.getByRole('button', { name: 'Run the study' }));
+    await screen.findByLabelText('The study');
+    expect(sent.run).toMatchObject({ around: { kind: 'earnings', start: 0, end: 0 } });
+  });
+
+  it('writes an entry at its symbol’s tick and the path’s bars through format', async () => {
+    const occurrence = result.occurrences[0];
+    if (occurrence === undefined) throw new Error('no occurrence');
+    stub({ ...result, occurrences: [{ ...occurrence, symbol: 'GBPUSD=X', entry: 1.234567 }] });
+    const user = await openTab();
+    await user.click(screen.getByRole('checkbox', { name: 'Mon' }));
+    await user.click(screen.getByRole('button', { name: 'Run the study' }));
+    const occurrences = await screen.findByRole('region', { name: 'Occurrences' });
+    expect(within(occurrences).getAllByRole('row')[1]).toHaveTextContent('1.23457');
   });
 });
 

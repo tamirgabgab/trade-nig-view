@@ -6,6 +6,7 @@ panel."""
 from __future__ import annotations
 
 import time
+import tracemalloc
 
 import numpy as np
 import pytest
@@ -258,3 +259,69 @@ def test_timing_on_a_research_universe_sized_panel() -> None:
     took = time.perf_counter() - started
     assert r.variants[0].horizons[0].n > 10_000
     assert took < 120, f"took {took:.1f} s"
+
+
+def test_the_edge_is_over_each_symbols_own_baseline_and_its_interval_holds_it() -> None:
+    """A rises 1% a bar and B 0.1%: an occurrence earns exactly its symbol's baseline, so the
+    edge is 0 (not the mean net less the baseline pooled over both, which A's count would pull)."""
+    n = 500
+    up = [float(x) for x in np.geomspace(10, 20, n)]
+    a = frame(up, [x * 1.01 for x in up])
+    b = frame(up, [x * 1.001 for x in up], start=10_000 * DAY)
+    cfg = er.Config(horizons=(1,), minimum=1, draws=200)
+    syms = [
+        er.SymbolInput("A", a, (at(n, list(range(0, 400, 2))),), ones(n)),
+        er.SymbolInput("B", b, (at(n, list(range(0, 400, 20))),), ones(n)),
+    ]
+    (h,) = er.study(syms, cfg).variants[0].horizons
+    assert h.edge is not None
+    assert h.edge == pytest.approx(0, abs=1e-12)
+    assert h.edge_ci is not None
+    assert h.edge_ci.low <= h.edge <= h.edge_ci.high
+    assert h.mean_ci is not None
+    assert h.mean_net is not None
+    assert h.mean_ci.low <= h.mean_net <= h.mean_ci.high
+
+
+def test_intraday_occurrences_of_one_day_are_one_cluster() -> None:
+    hourly = frame(list(np.linspace(10, 12, 60)), list(np.linspace(10.1, 12.1, 60)))
+    hourly = BarFrame(
+        3600 * np.arange(60, dtype=np.int64),
+        hourly.open,
+        hourly.high,
+        hourly.low,
+        hourly.close,
+        hourly.adj_close,
+        hourly.volume,
+    )
+    cfg = er.Config(horizons=(1,), minimum=1, draws=20)
+    (h,) = (
+        er.study([er.SymbolInput("A", hourly, (at(60, [1, 3, 30]),), ones(60))], cfg)
+        .variants[0]
+        .horizons
+    )
+    assert (h.n, h.dates) == (3, 2)  # hours 1 and 3 on day 0, hour 30 on day 1
+
+
+def test_a_long_horizon_on_many_bars_does_not_hold_a_bars_by_horizon_matrix() -> None:
+    n = 20_000
+    g = frame(list(np.geomspace(10, 30, n)), list(np.geomspace(10.05, 30.05, n)))
+    cfg = er.Config(horizons=(1, 252), minimum=1, draws=10)
+    s = er.SymbolInput("A", g, (at(n, list(range(0, n - 300, 997))),), ones(n))
+    tracemalloc.start()
+    er.study([s], cfg)
+    _, peak = tracemalloc.get_traced_memory()
+    tracemalloc.stop()
+    assert peak < 25e6  # n x 252 floats alone are 40 MB
+
+
+def test_by_year_is_in_year_order_across_symbols() -> None:
+    n = 800
+    g = frame(list(np.linspace(10, 20, n)), list(np.linspace(10.1, 20.1, n)))
+    cfg = er.Config(horizons=(1,), minimum=1, draws=20)
+    syms = [
+        er.SymbolInput("A", g, (at(n, [500]),), ones(n)),  # 1971
+        er.SymbolInput("B", g, (at(n, [5]),), ones(n)),  # 1970
+    ]
+    (h,) = er.study(syms, cfg).variants[0].horizons
+    assert [y.label for y in h.years] == ["1970", "1971"]

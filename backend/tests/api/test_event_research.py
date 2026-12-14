@@ -195,11 +195,17 @@ def test_the_research_universe_waits_for_load_then_reads_its_members(
     service = cast(BarService, app.state.bar_service)
     assert e2e_client.post("/api/research-universe/load").status_code == 204
 
+    today = int(datetime.now(UTC).timestamp()) // 86_400 * 86_400
+
     def cached(info: Any, base: Any, tail: Any = None) -> Any:
         try:
-            return service.daily(info)  # the members' bars as the cache would hold them
+            got = service.daily(info)  # the members' bars as the cache would hold them
         except ChartLabError:
             return None  # GONE: none held
+        if info.symbol == "NVDA":  # a new member: today's bar only, not closed yet
+            one = got.frame.take(slice(len(got.frame) - 1, None))
+            return replace(got, frame=replace(one, time=np.array([today], dtype=np.int64)))
+        return got
 
     studies = cast(EventResearch, app.state.event_research)
     held = studies._research  # pyright: ignore[reportPrivateUsage]
@@ -213,12 +219,19 @@ def test_the_research_universe_waits_for_load_then_reads_its_members(
     monkeypatch.setattr(studies, "_research", ResearchUniverse(members, held.etfs, held.as_of))
     r = _run(e2e_client, **body, regime=False)
     assert r["set_size"] == len(members)
-    assert {x["symbol"] for x in r["left_out"]} == {"GONE"}  # its bars are not held
+    left_out = {x["symbol"]: x["reason"] for x in r["left_out"]}
+    assert left_out == {"GONE": "no daily bars yet", "NVDA": "no closed bars yet"}
     assert "50.00% of the past members" in r["survivorship"]  # GONE of GONE and AAPL
     aapl = [o for o in r["occurrences"] if o["symbol"] == "AAPL"]
     assert aapl  # point in time: its occurrences while it was in the index only
     assert max(datetime.fromtimestamp(o["time"], UTC).date() for o in aapl) <= left
     assert any(o["symbol"] == "MSFT" and o["time"] > aapl[-1]["time"] for o in r["occurrences"])
+
+    # The membership refreshed (AAPL never left): the cache does not answer with the old one.
+    monkeypatch.setattr(studies, "_research", held)
+    again = _run(e2e_client, **body, regime=False)
+    assert again["id"] != r["id"]
+    assert max(o["time"] for o in again["occurrences"] if o["symbol"] == "AAPL") > aapl[0]["time"]
 
 
 # --- The instants and the signals ---------------------------------------------------------------

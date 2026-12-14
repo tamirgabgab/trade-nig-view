@@ -32,7 +32,8 @@ const range = (b: HorizonStats['mean_ci'], show = pct) =>
  *  opens the chart at that bar), the CSV files and Watch this. */
 export function EventResults({ result }: { result: StudyResult }) {
   const zone = useDisplayTimeZone();
-  const zoneOf = zonesOf(useSymbols().data);
+  const symbols = useSymbols().data;
+  const zoneOf = zonesOf(symbols);
   const preferred = useSettingsStore((s) => s.quant.event_horizon);
   const { watch } = useStudyActions();
   const showToast = useUiStore((s) => s.showToast);
@@ -268,7 +269,7 @@ export function EventResults({ result }: { result: StudyResult }) {
         <>
           <h3 className={styles.subhead}>The average path</h3>
           <LineChart
-            time={v.path.map((p) => `Bar ${String(p.bar)}`)}
+            time={v.path.map((p) => `Bar ${count(p.bar)}`)}
             lines={[
               { name: 'Mean', values: v.path.map((p) => p.mean ?? null) },
               { name: 'Baseline', values: v.path.map((p) => p.baseline ?? null) },
@@ -283,7 +284,7 @@ export function EventResults({ result }: { result: StudyResult }) {
               const p = v.path[i];
               return p === undefined
                 ? ''
-                : `Bar ${String(p.bar)}: mean ${pct(p.mean)}, 10 to 90 % ${pct(p.low)} to ${pct(p.high)}, baseline ${pct(p.baseline)}`;
+                : `Bar ${count(p.bar)}: mean ${pct(p.mean)}, 10 to 90 % ${pct(p.low)} to ${pct(p.high)}, baseline ${pct(p.baseline)}`;
             }}
           />
         </>
@@ -356,7 +357,11 @@ export function EventResults({ result }: { result: StudyResult }) {
               >
                 <th scope="row">{o.symbol}</th>
                 <td>{when(o.symbol, o.time)}</td>
-                <td>{format(o.entry, 'price')}</td>
+                <td>
+                  {format(o.entry, 'price', {
+                    decimals: symbols?.find((x) => x.symbol === o.symbol)?.decimals ?? 2,
+                  })}
+                </td>
                 {horizons.map((h, k) => (
                   <td key={h} data-counted={o.counted[k] === true || undefined}>
                     {o.nets[k] == null ? 'open' : pct(o.nets[k])}

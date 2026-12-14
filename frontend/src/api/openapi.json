@@ -29246,7 +29246,7 @@
               }
             ],
             "title": "Edge",
-            "description": "Mean net minus the baseline's"
+            "description": "Mean of each occurrence's net less its symbol's baseline"
           },
           "edge_ci": {
             "anyOf": [

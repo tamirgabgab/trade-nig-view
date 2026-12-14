@@ -1860,7 +1860,7 @@
     "Watchlist and details › Alerts › Follow-ups › I took it: <symbol> <alert> (an open trade)": "guide-chart#follow-ups",
     "Watchlist and details › Alerts › Follow-ups › I took it › Entry, Stop, Target, Your P(target before stop) %, Units taken, Note, Record as entered, Cancel": "guide-chart#follow-ups",
     "Watchlist and details › Alerts › Follow-ups › Download CSV: follow-up trades / follow-up records (with trades)": "guide-chart#follow-ups",
-    "Sectors › Events › Hours (the exchange's time) › 00 … 23 (on 1h and 5m bars)": "guide-research#events",
+    "Sectors › Events › Hours (the exchange's time) › 0 … 23 (on 1h and 5m bars)": "guide-research#events",
     "Sectors › Events › From bar (around an event)": "guide-research#events",
     "Sectors › Events › To bar (around an event)": "guide-research#events",
     "Sectors › Events › Sweep (a row with a number on its right)": "guide-research#events",

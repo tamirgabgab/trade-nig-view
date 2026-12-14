@@ -180,7 +180,9 @@ class HorizonStats(BaseModel):
     baseline_n: int = 0
     baseline_mean: float | None = None
     baseline_hit: float | None = None
-    edge: float | None = Field(default=None, description="Mean net minus the baseline's")
+    edge: float | None = Field(
+        default=None, description="Mean of each occurrence's net less its symbol's baseline"
+    )
     edge_ci: Bounds | None = None
     dates: int = Field(default=0, description="Distinct dates (clusters)")
     p: float | None = Field(default=None, description="Block bootstrap, two-sided")
