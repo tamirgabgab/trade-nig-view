@@ -17,20 +17,25 @@ test('NT4: a price alert keeps its own follow-up plan; the Follow-ups tab starts
   await dialog.getByRole('button', { name: 'Create alert' }).click();
   await expect(page.getByRole('status').filter({ hasText: 'Created alert' })).toBeVisible();
   const alerts = (await (await page.request.get('/api/alerts')).json()) as {
-    alerts: { follow_up?: { on: boolean; stop: { kind: string; value: number } | null } }[];
+    alerts: {
+      id: string;
+      follow_up?: { on: boolean; stop: { kind: string; value: number } | null };
+    }[];
   };
-  expect(alerts.alerts.at(-1)?.follow_up).toMatchObject({
-    on: true,
-    stop: { kind: 'atr', value: 2 },
-  });
-
-  await page
-    .getByRole('toolbar', { name: 'Sidebar widgets' })
-    .getByRole('button', { name: 'Show alerts' })
-    .click();
-  await page.getByRole('tab', { name: 'Follow-ups' }).click();
-  await expect(page.getByText(/No open follow-up/)).toBeVisible();
-  await expect(page.getByText('No follow-up has closed yet.')).toBeVisible();
+  const made = alerts.alerts.at(-1);
+  try {
+    expect(made?.follow_up).toMatchObject({ on: true, stop: { kind: 'atr', value: 2 } });
+    await page
+      .getByRole('toolbar', { name: 'Sidebar widgets' })
+      .getByRole('button', { name: 'Show alerts' })
+      .click();
+    await page.getByRole('tab', { name: 'Follow-ups' }).click();
+    await expect(page.getByText(/No open follow-up/)).toBeVisible();
+    await expect(page.getByText('No follow-up has closed yet.')).toBeVisible();
+  } finally {
+    // The e2e backend is shared: the specs after this one (scan, guide-coverage) see no alert.
+    if (made !== undefined) await page.request.delete(`/api/alerts/${made.id}`);
+  }
 });
 
 test('NT4: the Follow-ups tab shows a trade and its record; I took it records a decision', async ({
