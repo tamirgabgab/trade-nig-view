@@ -27,6 +27,7 @@ from app.notify.service import alert_line
 from tests.api.nt4_settings import without_nt4
 from tests.api.nt5_settings import without_nt5
 from tests.api.nt6_settings import without_nt6
+from tests.api.nt7_settings import without_nt7
 
 FIXTURES = Path(__file__).parents[1] / "fixtures"
 NOW = datetime(2026, 12, 9, 15, 0, tzinfo=UTC).timestamp()  # a Wednesday, 10:00 in New York
@@ -104,7 +105,9 @@ def test_the_settings_document_reads_as_before(api: TestClient) -> None:
         "/api/settings", json={"revision": 0, "settings": AppSettings().model_dump(mode="json")}
     )
     assert saved.status_code == 200, saved.text
-    got = without_nt6(without_nt5(without_nt4(api.get("/api/settings").json()["settings"])))
+    got = without_nt7(
+        without_nt6(without_nt5(without_nt4(api.get("/api/settings").json()["settings"])))
+    )
     n = got["notifications"]
     # NT2's own fields, with their defaults; the rest reads as before.
     assert (n.pop("watcher_cap"), n.pop("watcher_rearm_bars"), n.pop("research_at")) == (

@@ -1332,6 +1332,19 @@ class Quant(BaseModel):
     )
     event_horizon: int = Field(default=10, ge=1, le=252)
     event_minimum: int = Field(default=20, ge=2, le=1000)
+    #: NT7 (ADR 0170): the research agent (``app.analysis.agent_search``). Its holdout (the last
+    #: share of the set's days, never seen by the search; its own, so a backtest's holdout does
+    #: not move it), the candidates a run tries, the finalists the holdout judges, the most a
+    #: run proposes, its horizon, the nightly run (off by default; its set) and its Telegram
+    #: message. Its FDR, level, block and minimum are the fields above.
+    agent_holdout_pct: int = Field(default=30, ge=10, le=50)
+    agent_budget: int = Field(default=1000, ge=50, le=10_000)
+    agent_finalists: int = Field(default=20, ge=2, le=100)
+    agent_proposals: int = Field(default=5, ge=1, le=20)
+    agent_horizon: int = Field(default=10, ge=1, le=252)
+    agent_nightly: bool = False
+    agent_nightly_set: Literal["research", "universe"] = "research"
+    agent_telegram: bool = True
 
     @model_validator(mode="after")
     def _ordered(self) -> Quant:
