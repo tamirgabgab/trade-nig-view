@@ -1139,7 +1139,8 @@ class AlertService:
         takes its symbols' states at its first check, replaying the bars closed by now without
         firing (a whole universe is not read in the request)."""
         if isinstance(alert.rule, WatcherRule):
-            self._more = True  # on the next wake, not at the watchers' next turn (its board row)
+            with self._lock:  # on the next wake, not at the watchers' next turn (its board row)
+                self._more = True
             self._wake.set()
             return alert
         self._tell(self._apply(alert, self._clock(), arming=True))
@@ -1176,6 +1177,7 @@ class AlertService:
         with self._lock:
             self._expire(now, knobs.expired_days)
             alerts = [a for a in self._alerts.values() if a.active]
+            more, self._more = self._more, False  # a watcher saved meanwhile is in ``alerts``
         self._watch(sorted({a.symbol for a in alerts if priced(a.rule)}))
         indicators = now - self._indicators_at >= knobs.indicator_check_s
         if indicators:
@@ -1183,7 +1185,7 @@ class AlertService:
         polled = now - self._polled_at >= knobs.price_check_s
         if polled:
             self._polled_at = now
-        watchers, self._more = indicators or self._more, False
+        watchers = indicators or more
         self._turn.clear()  # each (symbol, interval) is read once a check, for every watcher
         self._atr.clear()
         self._ring.clear()
@@ -1204,23 +1206,24 @@ class AlertService:
         self._turn.clear()
         sides, self._sides = self._sides, {}
         self._tell(rang, sides, now, watchers)
-        self._flush_board()
+        self._flush_board(watchers)
 
-    def _flush_board(self) -> None:
-        """Write a check's board rows (NT6), never failing the check."""
+    def _flush_board(self, watchers: bool) -> None:
+        """Write a check's board rows (NT6), never failing the check. A watchers' turn also
+        removes the rows of a watcher no longer active (paused by a fault, past its date)."""
         rows, gone = self._board_rows, self._board_gone
         self._board_rows, self._board_gone = [], []
-        if self._board is None:
+        if self._board is None or not (watchers or rows or gone):
             return
-        with self._lock:  # deleted, paused (a fault, a date passed) or changed while it ran
-            live = {k: a for k, a in self._alerts.items() if a.active}
-        gone += [k for k in self._board.keys(None) if k.split("|", 1)[0] not in live]
-        rows = [
-            r.model_copy(update={"muted": r.symbol in live[r.alert_id].muted_symbols})
-            for r in rows
-            if r.alert_id in live and r.paused == (r.symbol in live[r.alert_id].paused_symbols)
-        ]
         try:
+            with self._lock:  # deleted, paused or changed while the check ran
+                live = {k: a for k, a in self._alerts.items() if a.active}
+            gone += [k for k in self._board.keys(None) if k.split("|", 1)[0] not in live]
+            rows = [
+                r.model_copy(update={"muted": r.symbol in live[r.alert_id].muted_symbols})
+                for r in rows
+                if r.alert_id in live and r.paused == (r.symbol in live[r.alert_id].paused_symbols)
+            ]
             self._board.apply(rows, gone)
         except Exception:
             logger.exception("Writing the live board failed")
