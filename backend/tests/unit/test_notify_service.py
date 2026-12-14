@@ -423,3 +423,14 @@ def test_the_research_agents_nightly_proposals_are_one_message_of_their_own(
     w.offline = True  # no channel: nothing is queued
     w.notifier.enqueue_agent("agent:r2", "offline")
     assert w.states() == {"sent": 1}
+
+
+def test_the_research_agents_message_counts_toward_the_daily_cap(tmp_path: Path) -> None:
+    """NT_PLAN's answer before NT7: the nightly proposals are counted toward the daily cap."""
+    w = World(tmp_path, daily_cap=1)
+    w.notifier.enqueue_agent("agent:r1", "ChartLab research agent: 1 new proposals")
+    w.fire("one")
+    sent = w.run()
+    assert sent[0].startswith("ChartLab research agent")
+    assert "daily cap of 1" in sent[1]
+    assert w.states() == {"sent": 2, "capped": 1}

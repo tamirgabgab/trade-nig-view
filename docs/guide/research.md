@@ -397,11 +397,12 @@ proposal is a condition to watch, never an order.
   not a stop. Every candidate is one trial in the registry, counted on this set, side and horizon for good.
 - **How it tests:** the newest share of the bars (Settings › Quant's **Holdout**, 30 % at first) is the holdout. Its
   first day is set by the first run on a set, side and horizon and kept: later runs search only the bars before it,
-  and the days since join the holdout. The search ranks every candidate on the older bars only, with purged walk-forward folds, net of the backtests' costs and
-  again at double costs. The best (**Finalists to the holdout**) then meet the holdout once: Benjamini-Hochberg over
+  and the days since join the holdout. The search ranks every candidate on the older bars only, with purged
+  walk-forward folds, net of the backtests' costs and again at double costs. The best (**Finalists to the holdout**) then meet the holdout once: Benjamini-Hochberg over
   every candidate this holdout has ever judged, Romano-Wolf's StepM and Hansen's SPA against "no rule", and the
-  Deflated Sharpe with the true number tried. A survivor passes every gate: q, StepM, a positive mean at double costs,
-  a positive edge in most folds and on most symbols.
+  Deflated Sharpe with the true number tried. A finalist needs enough occurrences and a positive edge in at least 3
+  of the 4 purged folds; a survivor passes every gate on the holdout: enough occurrences, q, StepM, a positive mean at
+  double costs and a positive edge in most holdout years.
 - **The run:** how the space was chosen, the symbols studied, the holdout's first day and how many runs have looked
   at it, the candidates of this run and of every run on this set, side and horizon, the notes, and **The other
   finalists** with the gate each failed. Most runs propose nothing; that is the honest answer when nothing survives.

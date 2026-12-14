@@ -21,7 +21,8 @@
 * **Quiet hours** (Settings > Dates' time zone): nothing is sent; what rang meanwhile waits and goes
   as one summary when they end, or is stored ``dropped`` (Settings' choice).
 * **The daily cap** counts the alert messages sent since midnight; past it a day's alert rows are
-  ``capped`` and one message says so. System messages are not counted.
+  ``capped`` and one message says so. System messages are not counted, except the research
+  agent's nightly proposals (NT7).
 * **A gap**: a heartbeat in ``app.db`` every minute; a start or a wake (a sleeping computer suspends
   the process) finding it older than Settings' minutes sends "back up after a gap", after
   :data:`SETTLE_S` so it can count the alerts the first checks found. And a daily "alive" message.
@@ -514,7 +515,8 @@ class Notifier:
             if head.body.get("system") == "gap" and now < cast(float, head.body["to"]) + SETTLE_S:
                 return False
             batch = self._batch(rows, ends, n, zone)
-            system = head.body.get("system") is not None
+            # The agent's proposals count toward the cap (NT7's answer); the other system lines not.
+            system = head.body.get("system") not in (None, "agent")
             day = datetime.fromtimestamp(now, zone).date().isoformat()
             sent_today = int(self._outbox.meta(f"sent:{day}") or 0)
             if not system and sent_today >= n.daily_cap:
