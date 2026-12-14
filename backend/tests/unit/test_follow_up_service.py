@@ -20,6 +20,7 @@ from app.backtest.market import close_times
 from app.data.alerts import Alert, Fired, ResearchFeed
 from app.data.bar_service import BarsResult
 from app.data.follow_ups import FollowUpService, Line
+from app.data.live import Tick
 from app.data.trading_calendar import nyse_hours
 from app.errors import ChartLabError
 from app.models.bars import BarFrame, Interval, date_to_ts
@@ -449,3 +450,129 @@ def test_a_thousand_open_trades_on_1m_bars_fit_nt2s_budget(tmp_path: Path) -> No
     service.close()
     assert took < 5.0, f"{took:.2f} s"
     assert all(math.isfinite(t.net or math.nan) for t in played)
+
+
+def test_a_horizon_in_sessions_stays_open_until_its_last_session_closes(setup: Any) -> None:
+    x, times = setup, setup.times
+    alert = _watcher({"horizon": 5, "by_days": True})
+    x.s.fired([(_fired(alert, times, 20), alert)])
+    _step(x, _closes(times, 22) + 60)  # the entry's session and the next: 3 more to go
+    assert x.s.trades()[0].state == "open"
+    _step(x, _closes(times, 25) + 60)  # the 5th session counting the entry's has closed
+    t = x.s.trades()[0]
+    assert (t.state, t.code, t.exit_time) == ("closed", "neither", int(times[25]))
+
+
+class OneTick:
+    """The live feed's newest trade of a symbol."""
+
+    def __init__(self, tick: Any) -> None:
+        self.tick = tick
+
+    def since(self, _seq: int, _symbols: list[str]) -> tuple[int, list[Any]]:
+        return 1, [self.tick]
+
+
+@pytest.mark.parametrize(
+    ("fired", "traded", "regular"),
+    [(-3600.0, -3540.0, False), (30.0, 75.0, True)],  # pre-market; in a minute the bars lack
+    ids=["pre-market", "a minute missing"],
+)
+def test_a_price_alerts_entry_falls_back_to_the_next_bars_open(
+    tmp_path: Path, fired: float, traded: float, regular: bool
+) -> None:
+    _, opens, _ = nyse_hours()
+    k = int(np.searchsorted(opens, date_to_ts(date(2026, 12, 1))))
+    minutes = np.arange(opens[k], opens[k] + 30 * 60, 60, dtype=np.int64)
+    minutes = np.delete(minutes, 1)  # the second minute has no bar
+    fired_at = float(opens[k]) + fired
+    clock = [float(opens[k]) + traded + 1]  # the trade came; no bar after the firing yet
+    one = _frame(minutes)
+    bars = FakeBars({("AAPL", Interval.MIN1): one, ("SPY", Interval.MIN1): one}, clock)
+    tick = Tick("AAPL", float(opens[k]) + traded, 99.0, regular, "")
+    service = FollowUpService(
+        FollowUps(tmp_path / "app.db"),
+        bars,  # pyright: ignore[reportArgumentType]
+        live=OneTick(tick),  # pyright: ignore[reportArgumentType]
+        clock=lambda: clock[0],
+    )
+    price = Alert.model_validate(
+        {
+            "symbol": "AAPL",
+            "title": "AAPL above 150",
+            "rule": {"kind": "price", "direction": "crossing_up", "level": 150},
+            "id": "p1",
+            "created_at": 0.0,
+            "follow_up": {"horizon": 100},
+        }
+    )
+    service.fired([(Fired(seq=1, alert_id="p1", symbol="AAPL", title="t", time=fired_at,
+                          price=150.0), price)])  # fmt: skip
+    assert service.step(clock[0], time.monotonic() + 30, True)
+    assert service.trades()[0].state == "waiting"
+    clock[0] = float(opens[k]) + 20 * 60
+    for _ in range(2):
+        assert service.step(clock[0], time.monotonic() + 30, True)
+    (t,) = service.trades()
+    service.close()
+    i = int(np.searchsorted(minutes, fired_at, side="right"))
+    assert t.note is None
+    assert (t.state, t.entry_time, t.entry) == ("open", int(minutes[i]), 100.0 + i)
+
+
+def test_each_trade_measures_the_benchmark_over_its_own_window(tmp_path: Path) -> None:
+    times = _days(40)
+    clock = [_closes(times, 32) + 60]
+    spy = _frame(times, [200.0 + 2 * i for i in range(40)])
+    frames = {("AAPL", Interval.D1): _frame(times), ("MSFT", Interval.D1): _frame(times)}
+    bars = FakeBars({**frames, ("SPY", Interval.D1): spy}, clock)
+    service = FollowUpService(
+        FollowUps(tmp_path / "app.db"),
+        bars,  # pyright: ignore[reportArgumentType]
+        settings=lambda: _settings(follow_up={"check_ins": []}),
+        clock=lambda: clock[0],
+    )
+    late, early = _watcher({"horizon": 50}), _watcher({"horizon": 50})
+    service.fired([(_fired(late, times, 30), late)])  # played first: SPY read from bar 31 on
+    service.fired([(_fired(early, times, 10, seq=2, symbol="MSFT"), early)])
+    assert service.step(clock[0], time.monotonic() + 30, True)
+    by = {t.symbol: t for t in service.trades()}
+    service.close()
+    assert by["MSFT"].bench_return == pytest.approx(spy.close[32] / spy.open[11] - 1, rel=1e-12)
+    assert by["AAPL"].bench_return == pytest.approx(spy.close[32] / spy.open[31] - 1, rel=1e-12)
+
+
+def test_a_deleted_alerts_exit_condition_is_dropped(setup: Any) -> None:
+    x, times = setup, setup.times
+    x.s.exits("w1", "AAPL", times, {"long": np.zeros(len(times), dtype=np.bool_)})
+    x.s.delete_alert("w1")
+    assert x.s._flags == {}
+
+
+def test_the_records_random_bar_is_kept_until_a_trade_closes(
+    setup: Any, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    x, times = setup, setup.times
+    x.box[0] = _settings(follow_up={"check_ins": [], "minimum": 2})
+    alert = _watcher({"horizon": 2})
+    for seq, k in enumerate((5, 10)):
+        x.s.fired([(_fired(alert, times, k, seq=seq), alert)])
+        _step(x, _closes(times, k + 3) + 60)
+    reads: list[int] = []
+    real = x.s._read
+
+    def read(*a: Any) -> Any:
+        reads.append(1)
+        return real(*a)
+
+    monkeypatch.setattr(x.s, "_read", read)
+    (first,) = x.s.records()
+    (again,) = x.s.records()
+    assert first.random_n > 0
+    assert (again.random, again.random_n) == (first.random, first.random_n)
+    assert len(reads) == 1
+    x.s.fired([(_fired(alert, times, 20, seq=3), alert)])
+    _step(x, _closes(times, 23) + 60)
+    reads.clear()
+    x.s.records()
+    assert len(reads) == 1  # a new closed trade: drawn again

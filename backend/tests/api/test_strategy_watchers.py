@@ -9,16 +9,18 @@ import os
 import shutil
 from collections.abc import Iterator
 from pathlib import Path
-from typing import Any
+from typing import Any, cast
 
 import numpy as np
 import pytest
+from fastapi import FastAPI
 from fastapi.testclient import TestClient
 
 from app.backtest.python_loader import prefix_cuts, signals_once
 from app.backtest.signals import IndicatorSource
 from app.data import alerts as alerts_module
 from app.data.alerts import AlertService, WatcherRule
+from app.data.follow_ups import FollowUpService
 from app.main import create_app
 from app.models.bars import BarFrame, Interval
 from tests.api.conftest import E2E_DATA, REPO_STRATEGIES
@@ -255,3 +257,22 @@ def _signals(module: Any, bars: BarFrame) -> Any:
 def _module(client: TestClient) -> Any:
     app: Any = client.app
     return app.state.python_strategies.load("trend")
+
+
+def test_a_strategy_watcher_without_a_follow_up_keeps_no_exits(
+    e2e_client: TestClient, service: AlertService, clock: list[float]
+) -> None:
+    result = _daily(e2e_client)
+    n = len(result.frame)
+    clock[0] = _after_close(result, n - 300)
+    got = e2e_client.post("/api/alerts", json={
+        "symbol": "AAPL", "title": "trend", "trigger": "every", "follow_up": {"on": False},
+        "rule": {"kind": "watcher", "filters": {"groups": []},
+                 "strategy": {"name": "trend", "side": "long"}},
+    })  # fmt: skip
+    assert got.status_code == 201, got.text
+    _check(service)
+    clock[0] = _after_close(result, n - 200)
+    _check(service)
+    follow = cast(FollowUpService, cast(FastAPI, e2e_client.app).state.follow_ups)
+    assert follow._flags == {}  # pyright: ignore[reportPrivateUsage]

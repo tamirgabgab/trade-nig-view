@@ -110,6 +110,8 @@ class FollowUpService:
         self._lock = threading.Lock()
         self._live = {t.id: t for t in store.all(live=True)}  # waiting and open trades
         self._flags: dict[tuple[str, str], tuple[npt.NDArray[np.int64], Flags]] = {}
+        # each alert's random bar by its closed trades and the hour (a session not yet ended joins)
+        self._randoms: dict[str, tuple[tuple[object, ...], npt.NDArray[np.float64]]] = {}
         self._cursor = 0  # where a step out of budget goes on
         self._pruned_at = 0.0
 
@@ -139,7 +141,12 @@ class FollowUpService:
                 for t, b in zip(done, both, strict=True)
             ]
             holds = np.array([t.hold for t in done if t.hold is not None])
-            random = self._random(done) if len(done) >= f.minimum else np.empty(0)
+            random = np.empty(0)
+            if len(done) >= f.minimum:
+                key = (int(self._clock() // 3600), *(t.id for t in done))
+                kept = self._randoms.get(alert_id)
+                random = kept[1] if kept and kept[0] == key else self._random(done)
+                self._randoms[alert_id] = (key, random)
             r = fu.record(
                 np.array([t.net for t in done], dtype=np.float64),
                 np.array([math.nan if t.r_net is None else t.r_net for t in done]),
@@ -208,9 +215,12 @@ class FollowUpService:
                 up, down = fu.levels(
                     float(frame.open[e]), t.side, plan.stop, plan.target, float(atr[e - 1])
                 )
+                end, last_day = fu.horizon_end(days, int(e), plan.horizon, plan.by_days, sessions)
+                if last_day is not None and not _ended(int(days[-1]), last_day, hours, now):
+                    end = len(frame)  # its last session is ahead: random_bar leaves it out
                 ups.append(up)
                 downs.append(down)
-                ends.append(fu.horizon_end(days, int(e), plan.horizon, plan.by_days, sessions)[0])
+                ends.append(end)
             out.append(
                 fu.random_bar(
                     frame,
@@ -251,6 +261,8 @@ class FollowUpService:
         """A deleted alert's trades go with it (the answers before NT4)."""
         with self._lock:
             self._live = {k: t for k, t in self._live.items() if t.alert_id != alert_id}
+            self._flags = {k: v for k, v in self._flags.items() if k[0] != alert_id}
+            self._randoms.pop(alert_id, None)
             self._store.delete_alert(alert_id)
 
     def close(self) -> None:
@@ -406,7 +418,8 @@ class FollowUpService:
         if not live_priced(info):
             return t
         ticks = self._live_feed.since(0, [info.symbol])[1]
-        if not ticks or ticks[0].time <= t.fired_at:
+        # The bars read are regular hours: a trade outside them is no entry (the next bar's is).
+        if not ticks or ticks[0].time <= t.fired_at or not (ticks[0].regular or info.always_open):
             return t
         return t.model_copy(update={"entry": ticks[0].price, "entry_at": ticks[0].time})
 
@@ -501,16 +514,19 @@ class FollowUpService:
             )
         closed = frame.take(slice(0, read.closed + 1))
         hours = session_hours(info) if t.plan.by_days else None
+        days_closed = bar_days(closed, t.interval)
         end, last_day = fu.horizon_end(
-            bar_days(closed, t.interval),
+            days_closed,
             e,
             t.plan.horizon,
             t.plan.by_days,
             None if not t.plan.by_days else _session_days(hours),
         )
-        complete = end < len(closed)
-        if last_day is not None and not complete:  # its last session may have closed already
-            complete = _session_closed(last_day, hours, now)
+        complete = (
+            end < len(closed)
+            if last_day is None
+            else _ended(int(days_closed[-1]), last_day, hours, now)
+        )
         signal = self._signal(t, closed.time, e)
         view = closed
         if signal is not None and signal < end:  # out at the next open, once that bar exists
@@ -564,10 +580,16 @@ class FollowUpService:
         frame, info = read.frame, read.info
         times = frame.time
         if t.kind == "price":
+            e = -1
             if t.entry is not None and t.entry_at is not None:  # a live trade
                 e = int(np.searchsorted(times, t.entry_at, side="right")) - 1
-                if e < 0 or t.entry_at >= int(times[e]) + 60:
-                    return t  # its minute is not in the bars yet
+                if e < 0 or t.entry_at >= int(times[e]) + 60:  # its minute is not in the bars
+                    if len(times) == 0 or times[-1] <= t.entry_at:
+                        return t  # not yet
+                    e = -1  # and never will be: the next bar's open, as without a trade
+            if e >= 0:
+                assert t.entry is not None  # noqa: S101 - above
+                assert t.entry_at is not None  # noqa: S101 - above
                 entry, at = t.entry, t.entry_at
             else:
                 got = fu.entry_of(times, t.fired_at)
@@ -661,7 +683,9 @@ class FollowUpService:
         its close at the last bar's (dividend-adjusted)."""
         interval = t.interval
         key = (t.benchmark, interval)
-        if key not in cache:
+        held = cache.get(key)
+        # Read again when this trade entered before the bars held start.
+        if key not in cache or (held is not None and len(held) and int(held.time[0]) > start):
             try:
                 cache[key] = self._bars.get_bars(
                     t.benchmark,
@@ -677,7 +701,7 @@ class FollowUpService:
             return None
         i = int(np.searchsorted(frame.time, start))
         j = int(np.searchsorted(frame.time, end, side="right")) - 1
-        if i >= len(frame) or j < i:
+        if i >= len(frame) or j < i or int(frame.time[0]) > start:  # none at the entry
             return None
         return float(frame.close[j] / frame.open[i] - 1)
 
@@ -822,9 +846,13 @@ def _session_days(hours: tuple[IntArray, IntArray, IntArray] | None) -> IntArray
     return np.arange(0, 40_000, dtype=np.int64) if hours is None else hours[0]
 
 
-def _session_closed(
-    day: int, hours: tuple[IntArray, IntArray, IntArray] | None, now: float
+def _ended(
+    read: int, day: int, hours: tuple[IntArray, IntArray, IntArray] | None, now: float
 ) -> bool:
+    """A horizon in sessions ending on session ``day`` is over: a later day's bar was read
+    (``read``: the last closed bar's day), or that day's bars are in and its session closed."""
+    if read != day:
+        return read > day
     if hours is None:
         return (day + 1) * SECONDS_PER_DAY <= now
     i = int(np.searchsorted(hours[0], day))

@@ -1092,32 +1092,38 @@ class AlertService:
                 rang += self._apply(alert, now, knobs)
         self._turn.clear()
         sides, self._sides = self._sides, {}
-        self._tell(rang, sides)
-        if self._follow is not None:  # within the budget, a second at least (NT4)
+        self._tell(rang, sides, now, watchers)
+
+    def _tell(
+        self,
+        rang: list[tuple[Fired, Alert]],
+        sides: Mapping[tuple[str, str], tuple[str, ...]] | None = None,
+        now: float | None = None,
+        watchers: bool = False,
+    ) -> None:
+        """Hand a check's firings to the notifications (NT1) and the follow-ups (NT4), each
+        apart, never failing the check. A check (``now``) plays the follow-ups first, within the
+        budget (a second at least): a trade ending on the bar that fired again is closed before
+        the firing looks for an open one."""
+        if rang:
+            try:
+                self._notify(rang)
+            except Exception:
+                logger.exception("Handing the alerts' firings to the notifications failed")
+        if self._follow is None:
+            return
+        if now is not None:
             deadline = max(self._deadline, time.monotonic() + 1.0)
             try:
                 if not self._follow.step(now, deadline, watchers):
                     self._more = True
             except Exception:
                 logger.exception("Playing the follow-ups failed")
-
-    def _tell(
-        self,
-        rang: list[tuple[Fired, Alert]],
-        sides: Mapping[tuple[str, str], tuple[str, ...]] | None = None,
-    ) -> None:
-        """Hand a check's firings to the notifications (NT1) and the follow-ups (NT4), each
-        apart, never failing the check."""
         if rang:
             try:
-                self._notify(rang)
+                self._follow.fired(rang, sides)
             except Exception:
-                logger.exception("Handing the alerts' firings to the notifications failed")
-            if self._follow is not None:
-                try:
-                    self._follow.fired(rang, sides)
-                except Exception:
-                    logger.exception("Handing the alerts' firings to the follow-ups failed")
+                logger.exception("Handing the alerts' firings to the follow-ups failed")
 
     def _expire(self, now: float, days: int) -> None:
         """Pause the dated alerts whose day has passed, delete them ``days`` later (call with the
@@ -1618,7 +1624,12 @@ class AlertService:
         module = None if rule.strategy is None else self._module(rule.strategy)
         plan = self._exit_plan(alert)
         found = None if plan is None else exit_filters(plan)
-        exit_exprs = {} if found is None else expressions(found, rule.interval)
+        try:
+            exit_exprs = {} if found is None else expressions(found, rule.interval)
+        except ExpressionError as e:  # Settings' plan is not read on this interval: no exit
+            logger.warning("Watcher %s: its follow-ups' exit is not read: %s", alert.id, e.detail)
+            plan = found = None
+            exit_exprs = {}
         back = max([rule.lookback(), *(x.lookback for x in exit_exprs.values())])
         # a strategy's own look-back (SPEC["lookback"]), else NT2's cap
         tail = tail_bars(back) if module is None else module.lookback or MAX_TAIL
@@ -1707,14 +1718,17 @@ class AlertService:
                 Context(closed, lambda i, p: source(i, None, p), calendar_for(info)),
             )
             v = verdicts(rule.filters.groups, closed, [*outputs, fields])
-            if plan is not None:  # its follow-ups' exit condition (NT4)
-                if found is None:
-                    flags = v == FALSE
-                else:
-                    ctx = Context(closed, lambda i, p: source(i, None, p), calendar_for(info))
-                    out = [*outputs, Values(base, exit_exprs, ctx)]
-                    flags = verdicts(found.groups, closed, out) == TRUE
-                self._exits(alert.id, info.symbol, times, {plan.side: flags})
+            if plan is not None:  # its follow-ups' exit condition (NT4), never failing the watcher
+                try:
+                    if found is None:
+                        flags = v == FALSE
+                    else:
+                        ctx = Context(closed, lambda i, p: source(i, None, p), calendar_for(info))
+                        out = [*outputs, Values(base, exit_exprs, ctx)]
+                        flags = verdicts(found.groups, closed, out) == TRUE
+                    self._exits(alert.id, info.symbol, times, {plan.side: flags})
+                except Exception:
+                    logger.exception("Watcher %s: its follow-ups' exit failed", alert.id)
         state, fires = advance(v, state)
         if not fires:
             return state, None, gap
@@ -1858,7 +1872,8 @@ class AlertService:
             entry = signals.long_entry if side == "long" else signals.short_entry
             new[side], fired[side] = advance(entry.astype(np.int8), held[side])
         exits = {"long": signals.long_exit, "short": signals.short_exit}
-        self._exits(alert.id, info.symbol, closed.time, {s: exits[s] for s in sides})
+        if plan_of(alert, self._notifications().follow_up) is not None:
+            self._exits(alert.id, info.symbol, closed.time, {s: exits[s] for s in sides})
         first = new[sides[0]]
         if strategy.side == "both":
             first = first.model_copy(update={"short": new["short"]})
