@@ -391,6 +391,13 @@ user's machine.
   one; a full editor completes names and keeps saved expressions (`$trend`); **Expression** and **Expression (on
   price)** draw one on the chart. A Python strategy of `strategies/` can be a watcher: it tells you when its long or
   short entry is met on a closed bar.
+- Follow-ups (NT4, ADR 0167): "was the alert right?" Every firing of a watcher (and of a price or indicator alert
+  given a plan) is followed as a paper shadow trade of one unit: in at the next bar's open (a price alert: the next
+  trade), out at the first of its stop, target, horizon or exit condition by the backtester's fill rules, net of the
+  commission and the spread. Check-ins go to Telegram at set delays (1 hour, 1 day, 1 week and the exit). Alerts ›
+  Follow-ups shows the open and closed trades and each alert's record: the net return with a bootstrap interval, the
+  hit rate with a Wilson interval, against buy-and-hold and random entries, "too few" under 20 trades; I took it
+  records your own decision in the journal. Paper only: nothing reaches an account.
 - Alerts on drawings (ADR 0154): Add alert on a horizontal line or ray, a trend line, a ray, an extended line, a
   channel's edge or a rectangle (entering or exiting), from the drawing's toolbar or the chart's right-click menu.
   The line is the one the chart draws (in bars of the chart's interval, in log price on a log chart), on the live

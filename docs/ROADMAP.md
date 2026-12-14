@@ -916,8 +916,8 @@ have made or lost, first research on any condition, and an agent that searches, 
 Paper only. The questions before NT1 are at the end of the plan.
 - [x] NT1 — Telegram: the channel, the outbox, Settings › Notifications and the setup script (ADR 0162, 2026-12-13)
 - [x] NT2 — Watchers: an alert on a whole rule over a symbol, a watchlist, the trading universe or, nightly, the research universe (ADR 0165, 2026-12-13)
-- [x] NT3 — Mathematical rules: a safe expression language, and the user's strategies as watchers (Opus 5.5, high)
-- [ ] NT4 — The follow-up: a shadow trade per firing, check-ins to Telegram, each watcher's record (Opus 5.5, high)
+- [x] NT3 — Mathematical rules: a safe expression language, and the user's strategies as watchers (ADR 0166, 2026-12-13)
+- [x] NT4 — The follow-up: a shadow trade per firing, check-ins to Telegram, each watcher's record (ADR 0167, 2026-12-14)
 - [ ] NT5 — First research: an event study of any condition, expression or time window (Opus 5.5, high)
 - [ ] NT6 — The live board: every watcher and symbol, its state and its distance to firing (Sonnet 5.5, high)
 - [ ] NT7 — The research agent: it searches, tests honestly and proposes watchers; may split NT7a/NT7b (Opus 5.5, high)
