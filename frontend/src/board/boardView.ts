@@ -107,11 +107,12 @@ export function telegramText(r: WatchRow, t: TelegramState | null): string {
   return TELEGRAM_LABEL[t.state] ?? t.state;
 }
 
-/** Closest to firing: the rows with a distance by it (already past first), then the rest; the
- *  rows without data and the paused ones last (the backend's `closest`). */
-function closest(r: WatchRow): [number, number] {
-  if (r.state === 'no_data' || r.state === 'paused') return [2, 0];
-  return r.pct == null ? [1, 0] : [0, r.pct];
+/** Closest to firing (NT_PLAN's answer): the fewest conditions missing (M − N) first, then by
+ *  the distance (already past first; none after the rest); no data and paused rows last. */
+function closest(r: WatchRow): [number, number, number] {
+  if (r.state === 'no_data' || r.state === 'paused') return [1, 0, 0];
+  const missing = r.met == null || r.total == null ? Infinity : r.total - r.met;
+  return [0, missing, r.pct ?? Infinity];
 }
 
 type Value = string | number | null;
@@ -147,7 +148,8 @@ export function sortRows(rows: readonly WatchRow[], key: SortKey, up: boolean, b
   return [...rows].sort((a, b) => {
     if (key === 'closest') {
       const [x, y] = [closest(a), closest(b)];
-      return x[0] - y[0] || sign * (x[1] - y[1]) || a.key.localeCompare(b.key);
+      const by = (i: number) => (x[i] === y[i] ? 0 : (x[i] ?? 0) < (y[i] ?? 0) ? -1 : 1);
+      return by(0) || sign * (by(1) || by(2)) || a.key.localeCompare(b.key);
     }
     const x = valueOf(a, key, board);
     const y = valueOf(b, key, board);

@@ -11,7 +11,6 @@ import pytest
 
 from app.analysis.board import (
     BoardCondition,
-    closest,
     conditions,
     measure,
     state_of,
@@ -166,25 +165,6 @@ def test_every_never_waits_to_rearm() -> None:
 
 def test_no_state_is_no_data() -> None:
     assert state_of(None, fired=False, trigger="rearm", rearm_bars=3) == ("no_data", None)
-
-
-def test_closest_to_firing_sorts_missing_then_distance_then_no_data() -> None:
-    keys = {
-        "fired": closest(0, None),
-        "one_near": closest(1, 0.5),
-        "one_far": closest(1, 4.0),
-        "one_unknown": closest(1, None),
-        "two_near": closest(2, 0.1),
-        "no_data": closest(None, None),
-    }
-    assert sorted(keys, key=keys.__getitem__) == [
-        "fired",
-        "one_near",
-        "one_far",
-        "one_unknown",
-        "two_near",
-        "no_data",
-    ]
 
 
 # ------------------------------------------------------------------------- off the check's arrays

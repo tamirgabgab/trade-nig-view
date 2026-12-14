@@ -688,8 +688,8 @@ with nothing to refresh. Values of closed bars and of trades that already arrive
   row, **any of these (OR)** as its nearest, and **an odd number (XOR)** has none; the watcher is as far as its
   farthest group. A threshold of 0, an **=**, **is one of**, a sector, a regime, an expression that is not a
   comparison and a strategy have no distance (—). A crossing already past says **must cross back first**.
-- **Closest to firing** (the default order): the rows by their distance, the ones already past first, then those
-  without a distance, then **Paused** and **No data**. A header sorts by its column (again: the other way).
+- **Closest to firing** (the default order): the fewest conditions still missing first, then the distance (the
+  ones already past first, those without one after), then **Paused** and **No data**. A header sorts by its column (again: the other way).
   **Watcher** and **State** filter the rows (**Clear filters** when none is left).
 - **A row's state** (a click on it) shows its conditions under the table: each row's group, its value and threshold,
   whether it holds and its distance; the one that decides is in bold.

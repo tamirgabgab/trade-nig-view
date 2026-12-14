@@ -51,6 +51,15 @@ describe('the board events', () => {
 });
 
 describe('the board view', () => {
+  it('sorts by the conditions missing, then the distance; no data and paused last', () => {
+    const two = boardRow({ symbol: 'TWO', met: 0, total: 2, pct: 0.1 });
+    expect(sortRows([two, A, M], 'closest', true, board()).map((r) => r.symbol)).toEqual([
+      'MSFT',
+      'AAPL',
+      'TWO',
+    ]);
+  });
+
   it('sorts closest to firing first, rows without a distance next, no data and paused last', () => {
     expect(sortRows([A, X, N, P, M], 'closest', true, board()).map((r) => r.symbol)).toEqual([
       'MSFT',

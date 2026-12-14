@@ -70,7 +70,7 @@ describe('the Watch board', () => {
     expect(symbols()).toEqual(['MSFT', 'AAPL']);
     expect(screen.getByText('2.00% · 0.50 ATR')).toBeInTheDocument();
     act(() => {
-      stream().emit('changes', { seq: 4, rows: [{ ...A, pct: -3, state: 'fired' }] });
+      stream().emit('changes', { seq: 4, rows: [{ ...A, pct: -3, met: 1, state: 'fired' }] });
     });
     expect(symbols()).toEqual(['AAPL', 'MSFT']);
     act(() => {

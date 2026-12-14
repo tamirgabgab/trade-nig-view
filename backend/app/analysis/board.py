@@ -178,13 +178,6 @@ def state_of(
     return ("met" if s.met else "not_met"), rearm
 
 
-def closest(missing: int | None, pct: float | None) -> tuple[int, int, float]:
-    """The sort key of closest to firing: missing rows, then the distance; no data last."""
-    if missing is None:
-        return (1, 0, 0.0)
-    return (0, missing, float("inf") if pct is None else pct)
-
-
 @lru_cache(maxsize=512)
 def _comparison(text: str) -> Binary | None:
     """The top comparison of a true/false expression, if that is all it is."""

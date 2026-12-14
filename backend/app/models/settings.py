@@ -221,7 +221,9 @@ class General(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
     #: The view at start-up ("last": the one open at closing); an address always wins.
-    start_view: Literal["chart", "markets", "research", "planner", "agents", "board", "last"] = "chart"
+    start_view: Literal["chart", "markets", "research", "planner", "agents", "board", "last"] = (
+        "chart"
+    )
     start_tabs: StartTabs = Field(default_factory=StartTabs)
     #: Agents opens on the newest saved model's profile when the current one has none.
     agents_newest: bool = True
