@@ -205,6 +205,12 @@ class Played:
     #: The MFE held: a both bar's stops at the target, since the bar is the stop and a high past
     #: the target was never held (DT16, DT-D9); what the quantiles and "From history" read.
     mfe_held: FloatArray
+    #: The exit and the best and worst held as oriented log ratios to the entry, and the return
+    #: net of the costs over the entry's value (NT4's follow-up reads them, with or without a stop).
+    x_exit: FloatArray
+    x_best: FloatArray
+    x_worst: FloatArray
+    ret_net: FloatArray
 
     def take(self, keep: Ints | Bools) -> Played:
         return Played(*(getattr(self, f)[keep] for f in Played.__slots__))
@@ -338,6 +344,7 @@ def walk(
         return net_r(entry, entry * np.exp(sign * x), risk, sign, costs, half_in, half_out)
 
     r_net = net(x_exit)
+    exit_price = entry * np.exp(sign * x_exit)
     return Played(
         bar=(e - 1).astype(np.int64),
         code=code,
@@ -353,6 +360,10 @@ def walk(
             np.minimum(r_of(best), r_of(up)),
             np.where(gap_s, r_of(prior), r_of(best)),  # the entry bar is before it: finite
         ),
+        x_exit=x_exit,
+        x_best=best,
+        x_worst=worst,
+        ret_net=net_r(entry, exit_price, entry, sign, costs, half_in, half_out),
     )
 
 

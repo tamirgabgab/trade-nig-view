@@ -204,6 +204,20 @@ def bootstrap_trades(
     return _summarise(np.cumprod(1 + returns[picks], axis=1), years)
 
 
+def bootstrap_mean(
+    x: FloatArray, draws: int = DRAWS, seed: int = SEED, confidence: float = 0.95
+) -> tuple[float, float] | None:
+    """The percentile interval of the mean of ``x``: its values drawn with replacement, as
+    ``bootstrap_trades`` draws them (NT4's record); None under two values."""
+    if len(x) < 2:  # noqa: PLR2004
+        return None
+    rng = np.random.default_rng(seed)
+    means = x[rng.integers(0, len(x), size=(draws, len(x)))].mean(axis=1)
+    tail = 100 * (1 - confidence) / 2
+    low, high = np.percentile(means, (tail, 100 - tail))
+    return float(low), float(high)
+
+
 def bootstrap_bars(
     returns: FloatArray, years: float, block: int, draws: int = DRAWS, seed: int = SEED
 ) -> Resampled | None:

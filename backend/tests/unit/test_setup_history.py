@@ -123,6 +123,10 @@ def test_a_firing_counts_only_once_the_previous_one_exited() -> None:
         mae=np.zeros(4),
         mfe=np.zeros(4),
         mfe_held=np.zeros(4),
+        x_exit=np.zeros(4),
+        x_best=np.zeros(4),
+        x_worst=np.zeros(4),
+        ret_net=np.zeros(4),
     )
     kept, still_open = sh.counted(p)
     assert kept.bar.tolist() == [0, 2]  # 1 starts before 0's exit; 2 on it
@@ -142,6 +146,10 @@ def played(codes: list[int], nets: list[float], target: float | None = None) -> 
         np.array(nets),
         z,
         paid,
+        z,
+        z,
+        z,
+        z,
         z,
         z,
         z,
