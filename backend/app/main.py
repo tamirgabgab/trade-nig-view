@@ -36,6 +36,7 @@ from app.api import (
     backtest,
     backups,
     bars,
+    board,
     calendar,
     data_settings,
     drawings,
@@ -120,6 +121,7 @@ from app.data.alerts import AlertNotFoundError, AlertService, ResearchFeed
 from app.data.auction_service import AuctionService
 from app.data.backfill import BackfillQueue, FileLock
 from app.data.bar_service import BarService
+from app.data.board import BoardService, BoardStore, TelegramState
 from app.data.cache.auction_cache import AuctionCache
 from app.data.cache.bar_cache import BarCache
 from app.data.cache.event_cache import EventCache
@@ -443,6 +445,7 @@ def close_stores(app: FastAPI) -> None:
     app.state.alerts.stop()  # its thread writes to its store, then closes it
     app.state.notifier.stop()  # after the alerts, which hand it their firings
     app.state.follow_ups.close()  # after the alerts' thread, which plays them
+    app.state.board.close()  # and this one, which writes its rows
     app.state.agent_service.stop()  # and this one to the journal and its stores
     app.state.records.stop()  # and this one to its store, which it closes
     app.state.filters.stop()  # and this one to its store and the trials
@@ -718,6 +721,20 @@ def create_app(settings: Settings | None = None) -> FastAPI:  # noqa: PLR0915 - 
         research=feed,
         send=notifier.enqueue_follow_ups,
     )
+
+    # NT6 (ADR 0169): the live board, written by the alerts' thread at the end of each check.
+    def telegram_state() -> TelegramState:
+        status = notifier.status()
+        cap = live_settings.get().notifications.daily_cap
+        return TelegramState(state=status.state, capped=status.sent_today >= cap)
+
+    app.state.board = BoardService(
+        BoardStore(app_db),
+        live_feed,
+        resolve=universe.resolve,
+        telegram=telegram_state,
+        price_s=lambda: live_settings.get().notifications.board_price_s,
+    )
     app.state.alerts = AlertService(
         DocumentStore(app_db, "alerts", AlertNotFoundError),
         app.state.bar_service,
@@ -736,6 +753,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:  # noqa: PLR0915 - 
         zone=lambda: zone_of(live_settings.get().dates),
         strategies=app.state.python_strategies,  # NT3's strategy watchers
         follow=app.state.follow_ups,
+        board=app.state.board,
     )
     held = app.state.alerts.snapshot()
     notifier.reconcile(held.log, {a.id: a for a in held.alerts})
@@ -864,6 +882,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:  # noqa: PLR0915 - 
         halts.router,
         calendar.router,
         alerts.router,
+        board.router,
         expressions.router,
         notify.router,
         follow_ups_api.router,

@@ -25,6 +25,7 @@ from app.data.bar_service import BarService
 from app.data.follow_ups import FollowUpService
 from app.models.bars import Interval
 from app.models.settings import AppSettings
+from tests.api.nt6_settings import without_nt6
 from tests.api.test_follow_ups import RevealedDaily
 from tests.api.test_lp10_unchanged import _near  # pyright: ignore[reportPrivateUsage]
 from tests.api.test_nt2_unchanged import RULES
@@ -107,5 +108,5 @@ def test_the_settings_document_reads_as_before(api: TestClient) -> None:
         "/api/settings", json={"revision": 0, "settings": AppSettings().model_dump(mode="json")}
     )
     assert saved.status_code == 200, saved.text
-    got = api.get("/api/settings").json()["settings"]
+    got = without_nt6(api.get("/api/settings").json()["settings"])
     assert got == _before("settings", got)

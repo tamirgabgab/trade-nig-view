@@ -82,6 +82,7 @@ import numpy as np
 import numpy.typing as npt
 from pydantic import BaseModel, ConfigDict, Field, ValidationError, model_validator
 
+from app.analysis import board as board_view
 from app.analysis import drawing_line, orb_scan, session_clock
 from app.analysis.conditions import Condition, evaluate
 from app.analysis.expr import ExpressionError
@@ -95,6 +96,7 @@ from app.analysis.watch import (
     MAX_TAIL,
     TRUE,
     UNBOUNDED,
+    UNDECIDED,
     WatchState,
     WatchTrigger,
     describe,
@@ -117,6 +119,7 @@ from app.backtest.signals import IndicatorSource, Signals, rule_outputs
 from app.backtest.strategy import StrategyIndicator, check_operand
 from app.data.adjust import dividend_adjust
 from app.data.bar_service import EXTENDED_INTERVALS, BarService, BarsResult
+from app.data.board import BoardRow, BoardService, key_of, next_close
 from app.data.day_move import previous_close
 from app.data.live import Live, live_priced
 from app.data.trading_calendar import TIMEZONES, calendar_for, nyse_hours, utc_days
@@ -646,6 +649,16 @@ class Alert(AlertIn):
         description="Watcher: each symbol's state (left out while empty)",
         exclude_if=lambda v: not v,
     )
+    paused_symbols: list[str] = Field(
+        default_factory=list[str],
+        description="Watcher: symbols paused on the live board (NT6; left out while empty)",
+        exclude_if=lambda v: not v,
+    )
+    muted_symbols: list[str] = Field(
+        default_factory=list[str],
+        description="Watcher: symbols whose firings skip Telegram (NT6; left out while empty)",
+        exclude_if=lambda v: not v,
+    )
 
 
 class Fired(BaseModel):
@@ -737,6 +750,10 @@ def crossed(direction: Direction, before: Side | None, after: Side) -> bool:
     return direction == "crossing" or (direction == "crossing_up") == (after == "above")
 
 
+#: A board row resumed (NT6): its state was dropped, so it is taken afresh.
+RESUMED = "Resumed: takes its state at the next check"
+
+
 class AlertService:
     """The alerts and their checking thread (module docstring); thread-safe."""
 
@@ -759,6 +776,7 @@ class AlertService:
         zone: Callable[[], ZoneInfo] = lambda: ZoneInfo("UTC"),
         strategies: PythonStrategies | None = None,
         follow: FollowHooks | None = None,
+        board: BoardService | None = None,
     ) -> None:
         self._store, self._bars, self._live, self._clock = store, bars, live, clock
         self._settings, self._breaks, self._drawings = settings, breaks, drawings
@@ -767,6 +785,12 @@ class AlertService:
         self._research, self._zone = research, zone
         self._strategies = strategies  # the strategy watchers' files (NT3)
         self._follow = follow  # the follow-ups (NT4)
+        self._board = board  # the live board (NT6)
+        self._board_rows: list[BoardRow] = []  # a check's rows, written once at its end
+        self._board_gone: list[str] = []
+        self._view: dict[str, object] = {}  # what the last _watch_one read, for its board row
+        self._atr: dict[tuple[str, Interval, bool, int], float] = {}  # a check's ATR 14, per bar
+        self._ring: dict[str, bool] = {}  # a check's watchers' Telegram switch
         self._sides: dict[tuple[str, str], tuple[str, ...]] = {}  # a check's strategy sides
         self._checked_files: dict[Path, int] = {}  # a file's mtime its lookahead check passed at
         self._members: dict[str, SymbolInfo] = {}  # the research members of the nightly check
@@ -1016,9 +1040,45 @@ class AlertService:
             self._alerts[alert_id] = alert
             self._save()
             if not active:
+                self._drop_board(alert_id)
                 return alert
             self._start()
         return self._arm(alert)
+
+    def set_symbol(
+        self, alert_id: str, symbol: str, *, paused: bool | None, muted: bool | None
+    ) -> Alert:
+        """Pause or mute one symbol of a watcher (NT6's board). Muted, its firings skip Telegram
+        only; resumed, it takes its state afresh (nothing from the pause fires)."""
+        with self._lock:
+            alert = self._get(alert_id)
+            if not isinstance(alert.rule, WatcherRule):
+                raise AlertRuleError("Only a watcher's symbols are paused or muted one by one")
+            update: dict[str, object] = {}
+            for field, on in (("paused_symbols", paused), ("muted_symbols", muted)):
+                held: list[str] = getattr(alert, field)
+                if on is None or (symbol in held) == on:
+                    continue
+                update[field] = [*held, symbol] if on else [s for s in held if s != symbol]
+            if paused is False and "paused_symbols" in update:
+                update["states"] = {k: v for k, v in alert.states.items() if k != symbol}
+            if not update:
+                return alert
+            alert = alert.model_copy(update=update)
+            self._alerts[alert_id] = alert
+            self._save()
+        row = None if self._board is None else self._board.row(key_of(alert_id, symbol))
+        if row is not None and self._board is not None:
+            flags: dict[str, object] = {
+                "paused": symbol in alert.paused_symbols,
+                "muted": symbol in alert.muted_symbols,
+            }
+            if paused is True:
+                flags["state"] = "paused"
+            elif paused is False and row.paused:
+                flags |= {"state": "no_data", "reason": RESUMED}
+            self._board.apply([row.model_copy(update=flags)])
+        return alert
 
     def delete(self, alert_id: str) -> None:
         with self._lock:
@@ -1026,6 +1086,14 @@ class AlertService:
             del self._alerts[alert_id]
             self._save()
         self._unfollow([alert_id])
+        self._drop_board(alert_id)
+
+    def _drop_board(self, alert_id: str) -> None:
+        if self._board is not None:
+            try:
+                self._board.drop(alert_id)
+            except Exception:
+                logger.exception("Dropping watcher %s's board rows failed", alert_id)
 
     def _unfollow(self, alert_ids: list[str]) -> None:
         """A deleted alert's follow-ups go with it."""
@@ -1111,6 +1179,8 @@ class AlertService:
             self._polled_at = now
         watchers, self._more = indicators or self._more, False
         self._turn.clear()  # each (symbol, interval) is read once a check, for every watcher
+        self._atr.clear()
+        self._ring.clear()
         self._deadline = time.monotonic() + WATCH_BUDGET_S
         rang: list[tuple[Fired, Alert]] = []
         for alert in alerts:
@@ -1128,6 +1198,18 @@ class AlertService:
         self._turn.clear()
         sides, self._sides = self._sides, {}
         self._tell(rang, sides, now, watchers)
+        self._flush_board()
+
+    def _flush_board(self) -> None:
+        """Write a check's board rows (NT6), never failing the check."""
+        rows, gone = self._board_rows, self._board_gone
+        self._board_rows, self._board_gone = [], []
+        if self._board is None or not (rows or gone):
+            return
+        try:
+            self._board.apply(rows, gone)
+        except Exception:
+            logger.exception("Writing the live board failed")
 
     def _tell(
         self,
@@ -1581,7 +1663,7 @@ class AlertService:
             "(Settings > Notifications' cap)"
         ]
 
-    def _watcher_step(  # noqa: PLR0912 - the turn's loop and its notes
+    def _watcher_step(  # noqa: PLR0912, PLR0915 - the turn's loop and its notes
         self, alert: Alert, rule: WatcherRule, now: float
     ) -> tuple[Alert, list[Fired]]:
         """Each symbol's closed bars since it was checked (``app.analysis.watch``), within the
@@ -1602,6 +1684,10 @@ class AlertService:
             if time.monotonic() > self._deadline:
                 whole, self._cursor[alert.id] = False, i
                 break
+            if symbol in alert.paused_symbols:  # paused on the board (NT6): not checked
+                self._board_paused(alert, rule, symbol)
+                continue
+            self._view = {}
             try:
                 one = self._watch_one(alert, rule, symbol, states.get(symbol), cutoff, now)
             # the user's file failed: this watcher pauses, the others go on
@@ -1610,11 +1696,13 @@ class AlertService:
             except (ChartLabError, ValueError) as e:  # no bars for now: the next check tries
                 logger.debug("Watcher %s: %s not checked: %s", alert.id, symbol, e)
                 missing += 1
+                self._board_row(alert, rule, symbol, None, None, now, getattr(e, "detail", str(e)))
                 continue
             if one is None:
                 continue
             state, firing, gap = one
             states[symbol] = state
+            self._board_row(alert, rule, symbol, state, firing, now)
             gaps += gap
             if firing is not None:
                 fired.append(firing)
@@ -1622,6 +1710,9 @@ class AlertService:
             # a symbol that left the scope forgets its state
             kept = set(self._members) if rule.scope.research else set(symbols)
             states = {k: v for k, v in states.items() if k in kept}
+            if self._board is not None:
+                gone = (k for k in self._board.keys(alert.id) if k.split("|", 1)[1] not in kept)
+                self._board_gone += gone
         else:
             self._more = True
         if missing:
@@ -1638,6 +1729,115 @@ class AlertService:
             update |= {"fired": alert.fired + len(fired), "fired_at": now}
         new = alert.model_copy(update=update)
         return (alert, []) if new == alert else (new, fired)
+
+    # ------------------------------------------------------------ the live board (NT6)
+
+    def _needs_row(self, alert_id: str, symbol: str) -> bool:
+        return self._board is not None and self._board.row(key_of(alert_id, symbol)) is None
+
+    def _rings(self, alert: Alert) -> bool:
+        """Whether the watcher rings Telegram (its own switch, else its kind's), once a check."""
+        if alert.telegram is not None:
+            return alert.telegram
+        if "watcher" not in self._ring:
+            channels = self._notifications().channels
+            self._ring["watcher"] = channels["watcher"].telegram if "watcher" in channels else True
+        return self._ring["watcher"]
+
+    def _next_check(self, rule: WatcherRule, info: SymbolInfo, bar: int) -> float | None:
+        """When the symbol's next bar closes (the research universe's: its night's check)."""
+        try:
+            ends = next_close(info, rule.interval, bar)
+        except (ChartLabError, ValueError, IndexError):
+            return None
+        if ends is None or not rule.scope.research:
+            return ends
+        return self._research_due(ends)
+
+    def _research_due(self, close: float) -> float:
+        """When the nightly check after the NYSE close ``close`` runs (Settings' research_at)."""
+        hour, minute = map(int, self._notifications().research_at.split(":"))
+        closed = datetime.fromtimestamp(close, self._zone())
+        at = closed.replace(hour=hour, minute=minute, second=0, microsecond=0)
+        if at <= closed:
+            at += timedelta(days=1)  # wall-clock days: right across a DST change
+        return at.timestamp()
+
+    def _board_row(
+        self,
+        alert: Alert,
+        rule: WatcherRule,
+        symbol: str,
+        state: WatchState | None,
+        firing: Fired | None,
+        now: float,
+        reason: str | None = None,
+    ) -> None:
+        """Queue one symbol's board row from what its check read (``self._view``)."""
+        if self._board is None:
+            return
+        view = self._view
+        info = cast(SymbolInfo | None, view.get("info"))
+        conds = cast(list[board_view.BoardCondition], view.get("conditions", []))
+        status, rearm = board_view.state_of(
+            None if reason is not None else state,
+            fired=firing is not None,
+            trigger=alert.trigger,
+            rearm_bars=rule.rearm_bars,
+        )
+        summary = (
+            board_view.summarize([g.op for g in rule.filters.groups], conds) if conds else None
+        )
+        bar = cast(int | None, view.get("bar"))
+        closed_at = next_at = None
+        if info is not None and bar is not None:
+            times = np.array([bar], dtype=np.int64)
+            closed_at = float(close_times(times, rule.interval, info)[0])
+            next_at = self._next_check(rule, info, bar)
+        self._board_rows.append(
+            BoardRow(
+                key=key_of(alert.id, symbol),
+                alert_id=alert.id,
+                title=alert.title,
+                symbol=symbol,
+                interval=rule.interval,
+                research=rule.scope.research,
+                strategy=rule.strategy is not None,
+                state=status,
+                rearm_in=rearm,
+                cool=0 if state is None else state.cool,
+                warming=bool(view.get("warming", False)),
+                met=None if summary is None else summary.met,
+                total=None if summary is None else summary.total,
+                pct=None if summary is None else summary.pct,
+                atr=None if summary is None else summary.atr,
+                deciding=None if summary is None else summary.deciding,
+                conditions=conds,
+                bar=bar,
+                closed_at=closed_at,
+                close=cast(float | None, view.get("close")),
+                decimals=None if info is None else info.decimals,
+                checked_at=now,
+                next_check=next_at,
+                reason=reason,
+                muted=symbol in alert.muted_symbols,
+                telegram=self._rings(alert),
+            )
+        )
+
+    def _board_paused(self, alert: Alert, rule: WatcherRule, symbol: str) -> None:
+        """A paused symbol's row: its last one, marked paused."""
+        if self._board is None:
+            return
+        held = self._board.row(key_of(alert.id, symbol))
+        if held is None:
+            held = BoardRow(
+                key=key_of(alert.id, symbol), alert_id=alert.id, title=alert.title,
+                symbol=symbol, interval=rule.interval, research=rule.scope.research,
+                strategy=rule.strategy is not None, state="paused", telegram=self._rings(alert),
+            )  # fmt: skip
+        update = {"paused": True, "state": "paused", "muted": symbol in alert.muted_symbols}
+        self._board_rows.append(held.model_copy(update=update))
 
     def _sector_of(self, info: SymbolInfo) -> int:
         """The ``sector`` field's index: a research member's own, else the trading universe's."""
@@ -1671,10 +1871,13 @@ class AlertService:
         result = self._read(symbol, rule, rule.interval, tail + CATCH_UP_BARS)
         info = result.symbol
         at = last_closed(result.frame.time, rule.interval, info, datetime.fromtimestamp(now, UTC))
-        if at < 0 or (state is not None and int(result.frame.time[at]) <= state.checked):
+        fresh = at >= 0 and (state is None or int(result.frame.time[at]) > state.checked)
+        # no new bar: computed once more only for a board row not held yet (NT6), never fired
+        if not fresh and (at < 0 or state is None or not self._needs_row(alert.id, symbol)):
             return None
         closed = result.frame.take(slice(0, at + 1))
         times = closed.time
+        self._view = {"info": info, "bar": int(times[-1]), "close": float(closed.close[-1])}
         gap = state is not None and state.checked < int(times[0])
         trigger = cast(WatchTrigger, alert.trigger)  # never once (AlertIn's validator)
 
@@ -1705,6 +1908,9 @@ class AlertService:
             new, fires = run(v[k0:], start, True)
             return new.model_copy(update={"checked": int(times[-1])}), [k0 + k for k in fires]
 
+        if not fresh and module is not None:
+            assert state is not None  # noqa: S101 - fresh otherwise
+            return state, None, False
         if module is not None:
             assert rule.strategy is not None  # noqa: S101 - module is its file
             return self._strategy_one(
@@ -1752,7 +1958,37 @@ class AlertService:
                 exprs,
                 Context(closed, lambda i, p: source(i, None, p), calendar_for(info)),
             )
-            v = verdicts(rule.filters.groups, closed, [*outputs, fields])
+            held: list[npt.NDArray[np.int8]] = []
+            v = verdicts(rule.filters.groups, closed, [*outputs, fields], held)
+            if self._board is not None:  # the live board's row (NT6), never failing the watcher
+                try:
+                    ctx = Context(closed, lambda i, p: source(i, None, p), calendar_for(info))
+
+                    def side(text: str) -> tuple[float, bool]:
+                        compiled = board_view.side_expression(text, rule.interval)
+                        return float(compiled(ctx)[-1]), compiled.price
+
+                    def atr() -> float | None:
+                        """ATR 14 at the bar, once a check for every watcher of the symbol, on
+                        its own tail (twenty lengths: the seed forgotten, as NT2's tail)."""
+                        key = (info.symbol, rule.interval, rule.adjusted, int(times[-1]))
+                        if key not in self._atr:
+                            spec = get_spec("atr")
+                            params = dict(resolve_params(spec, {}))
+                            part = closed.take(slice(-tail_bars(spec.warmup(params) + 1), None))
+                            self._atr[key] = float(spec.run(part, params)["atr"][-1])
+                        return self._atr[key]
+
+                    conds = board_view.conditions(
+                        rule.filters, specs, params, closed, [*outputs, fields],
+                        [int(r[-1]) for r in held], exprs=exprs, side=side, atr=atr,
+                    )  # fmt: skip
+                    self._view |= {"conditions": conds, "warming": int(v[-1]) == UNDECIDED}
+                except Exception:
+                    logger.exception("Watcher %s: %s's board row failed", alert.id, symbol)
+            if not fresh:
+                assert state is not None  # noqa: S101 - fresh otherwise
+                return state, None, False
             if plan is not None:  # its follow-ups' exit condition (NT4), never failing the watcher
                 try:
                     if found is None:

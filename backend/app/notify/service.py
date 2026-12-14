@@ -360,6 +360,8 @@ class Notifier:
         if self._channel(settings):
             zone = zone_of(settings.dates)
             for fired, alert in rang:
+                if fired.symbol in alert.muted_symbols:  # muted on the live board (NT6)
+                    continue
                 kind = fired.kind or ("plan" if alert.plan else alert.rule.kind)
                 rings = n.channels.get(kind, Channels()).telegram
                 if alert.telegram if alert.telegram is not None else rings:

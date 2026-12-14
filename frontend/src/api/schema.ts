@@ -3715,6 +3715,67 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/board": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Board Snapshot
+         * @description Every row as its last check left it, the symbols' prices and Telegram's state.
+         */
+        get: operations["get_board_snapshot_api_board_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/board/events": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Board Events
+         * @description The board as a stream of changes (module docstring).
+         */
+        get: operations["get_board_events_api_board_events_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/board/{alert_id}/{symbol}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Set Board Row
+         * @description Pause or mute one symbol of a watcher. Muted: Telegram only (the firing is still logged,
+         *     toasted and followed); resumed: it takes its state afresh, nothing from the pause fires.
+         */
+        put: operations["set_board_row_api_board__alert_id___symbol__put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/expressions/check": {
         parameters: {
             query?: never;
@@ -5065,6 +5126,16 @@ export interface components {
             states?: {
                 [key: string]: components["schemas"]["WatchState"];
             };
+            /**
+             * Paused Symbols
+             * @description Watcher: symbols paused on the live board (NT6; left out while empty)
+             */
+            paused_symbols?: string[];
+            /**
+             * Muted Symbols
+             * @description Watcher: symbols whose firings skip Telegram (NT6; left out while empty)
+             */
+            muted_symbols?: string[];
         };
         /** AlertIn */
         AlertIn: {
@@ -6125,6 +6196,56 @@ export interface components {
                 [key: string]: string;
             };
         };
+        /**
+         * BoardCondition
+         * @description One row of a watcher's rule at the last closed bar.
+         */
+        BoardCondition: {
+            /**
+             * Group
+             * @description The row's group (0-based)
+             */
+            group: number;
+            /**
+             * Label
+             * @description The row as written, without its values
+             */
+            label: string;
+            /**
+             * Left
+             * @description The left side's value (NaN: none)
+             */
+            left?: number | null;
+            /**
+             * Right
+             * @description The right side's value (the threshold)
+             */
+            right?: number | null;
+            /**
+             * Kind
+             * @description How the values are written
+             * @default number
+             * @enum {string}
+             */
+            kind: "price" | "percent" | "fraction" | "money" | "ratio" | "number" | "bps" | "stat" | "fx" | "quantity" | "count" | "volume";
+            /**
+             * Met
+             * @description Holds (true), misses (false) or undecided (null)
+             */
+            met: boolean | null;
+            /**
+             * Pct
+             * @description The gap in % of the threshold
+             */
+            pct?: number | null;
+            /**
+             * Atr
+             * @description The gap in ATR 14 (prices only)
+             */
+            atr?: number | null;
+            /** Note */
+            note?: string | null;
+        };
         /** BoardOut */
         BoardOut: {
             profile: components["schemas"]["ProfileId"];
@@ -6220,72 +6341,19 @@ export interface components {
              */
             cash: number;
         };
-        /** BoardRow */
-        BoardRow: {
-            /** Symbol */
-            symbol: string;
-            /** Name */
-            name: string;
-            /**
-             * Rank
-             * @description Its place in the composite's ranking of the candidates
-             */
-            rank: number;
-            /**
-             * Score
-             * @description The composite
-             */
-            score: number;
-            /** Entry */
-            entry: number;
-            /** Stop */
-            stop: number;
-            /** Target */
-            target: number;
-            /**
-             * P
-             * @description DT11's calibrated P(target before stop)
-             */
-            p: number | null;
-            /** P Low */
-            p_low: number | null;
-            /** P High */
-            p_high: number | null;
-            /**
-             * E R
-             * @description Expected R net of costs
-             */
-            e_r: number | null;
-            /** E R Low */
-            e_r_low: number | null;
-            /** E R High */
-            e_r_high: number | null;
-            /** Cost R */
-            cost_r: number | null;
-            /**
-             * Neither
-             * @description The past plays' share hitting neither side
-             */
-            neither: number | null;
-            /**
-             * Labelled
-             * @description The out-of-sample plays the verdict is judged on (their later half, QB-D26)
-             */
-            labelled: number;
-            /** Beats Constant */
-            beats_constant: boolean | null;
-            /** Why */
-            why: string | null;
-            /**
-             * Units
-             * @description DT4's size (whole shares)
-             */
-            units: number;
-            /** Binding */
-            binding: ("max_loss" | "position_cap" | "largest_order" | "cash" | "kelly" | "ladder" | "correlated") | null;
-            check: components["schemas"]["VerdictOut"];
-            /** Sources */
-            sources: components["schemas"]["SourceRow"][];
+        /** BoardSnapshot */
+        BoardSnapshot: {
+            /** Boot */
+            boot: string;
+            /** Seq */
+            seq: number;
+            /** Rows */
+            rows: components["schemas"]["app__data__board__BoardRow"][];
+            /** Prices */
+            prices: {
+                [key: string]: components["schemas"]["Price"];
+            };
+            telegram: components["schemas"]["TelegramState"];
         };
         /**
          * BoundOut
@@ -15337,6 +15405,11 @@ export interface components {
              */
             research_at: string;
             /**
+             * Board Price S
+             * @default 2
+             */
+            board_price_s: number;
+            /**
              * Money
              * @default true
              */
@@ -17571,6 +17644,21 @@ export interface components {
              */
             bars: number;
         };
+        /** Price */
+        Price: {
+            /** Price */
+            price?: number | null;
+            /**
+             * Time
+             * @description The trade's time (UTC epoch seconds)
+             */
+            time?: number | null;
+            /**
+             * Feed
+             * @enum {string}
+             */
+            feed: "live" | "polled" | "delayed" | "nightly";
+        };
         /** PriceRule */
         PriceRule: {
             /**
@@ -18225,7 +18313,7 @@ export interface components {
              */
             candidates: number;
             /** Board */
-            board: components["schemas"]["BoardRow"][];
+            board: components["schemas"]["app__api__ranking_run__BoardRow"][];
             /** Skipped */
             skipped: components["schemas"]["Skipped"][];
             /**
@@ -19754,6 +19842,13 @@ export interface components {
             missing: string[];
             /** Failed */
             failed: string[];
+        };
+        /** RowIn */
+        RowIn: {
+            /** Paused */
+            paused?: boolean | null;
+            /** Muted */
+            muted?: boolean | null;
         };
         /** RowOut */
         RowOut: {
@@ -24219,6 +24314,20 @@ export interface components {
              */
             shield: boolean;
         };
+        /** TelegramState */
+        TelegramState: {
+            /**
+             * State
+             * @description Settings > Notifications' Telegram state
+             */
+            state: string;
+            /**
+             * Capped
+             * @description Today's messages reached the daily cap
+             * @default false
+             */
+            capped: boolean;
+        };
         /** TemplateDocument */
         TemplateDocument: {
             /** Items */
@@ -26573,6 +26682,73 @@ export interface components {
              */
             symbols: number;
         };
+        /** BoardRow */
+        app__api__ranking_run__BoardRow: {
+            /** Symbol */
+            symbol: string;
+            /** Name */
+            name: string;
+            /**
+             * Rank
+             * @description Its place in the composite's ranking of the candidates
+             */
+            rank: number;
+            /**
+             * Score
+             * @description The composite
+             */
+            score: number;
+            /** Entry */
+            entry: number;
+            /** Stop */
+            stop: number;
+            /** Target */
+            target: number;
+            /**
+             * P
+             * @description DT11's calibrated P(target before stop)
+             */
+            p: number | null;
+            /** P Low */
+            p_low: number | null;
+            /** P High */
+            p_high: number | null;
+            /**
+             * E R
+             * @description Expected R net of costs
+             */
+            e_r: number | null;
+            /** E R Low */
+            e_r_low: number | null;
+            /** E R High */
+            e_r_high: number | null;
+            /** Cost R */
+            cost_r: number | null;
+            /**
+             * Neither
+             * @description The past plays' share hitting neither side
+             */
+            neither: number | null;
+            /**
+             * Labelled
+             * @description The out-of-sample plays the verdict is judged on (their later half, QB-D26)
+             */
+            labelled: number;
+            /** Beats Constant */
+            beats_constant: boolean | null;
+            /** Why */
+            why: string | null;
+            /**
+             * Units
+             * @description DT4's size (whole shares)
+             */
+            units: number;
+            /** Binding */
+            binding: ("max_loss" | "position_cap" | "largest_order" | "cash" | "kelly" | "ladder" | "correlated") | null;
+            check: components["schemas"]["VerdictOut"];
+            /** Sources */
+            sources: components["schemas"]["SourceRow"][];
+        };
         /** LeftOut */
         app__api__ranking_run__LeftOut: {
             /** Reason */
@@ -26637,6 +26813,139 @@ export interface components {
             equity: number;
             /** Cash */
             cash: number;
+        };
+        /**
+         * BoardRow
+         * @description One watcher x symbol, as its last check left it.
+         */
+        app__data__board__BoardRow: {
+            /**
+             * Key
+             * @description `<alert id>|<symbol>`
+             */
+            key: string;
+            /** Alert Id */
+            alert_id: string;
+            /**
+             * Title
+             * @description The watcher's title
+             */
+            title: string;
+            /** Symbol */
+            symbol: string;
+            interval: components["schemas"]["Interval"];
+            /**
+             * Research
+             * @description The research universe's nightly check
+             * @default false
+             */
+            research: boolean;
+            /**
+             * Strategy
+             * @description A Python strategy (NT3): no rows
+             * @default false
+             */
+            strategy: boolean;
+            /**
+             * State
+             * @enum {string}
+             */
+            state: "met" | "not_met" | "fired" | "cooling" | "no_data" | "paused";
+            /**
+             * Rearm In
+             * @description False bars still needed to re-arm
+             */
+            rearm_in?: number | null;
+            /**
+             * Cool
+             * @description Bars of the cooldown left
+             * @default 0
+             */
+            cool: number;
+            /**
+             * Warming
+             * @description The last bar was undecided (a warm-up)
+             * @default false
+             */
+            warming: boolean;
+            /**
+             * Met
+             * @description Conditions met (N of M)
+             */
+            met?: number | null;
+            /**
+             * Total
+             * @description Conditions (M)
+             */
+            total?: number | null;
+            /**
+             * Pct
+             * @description The distance to firing, in %
+             */
+            pct?: number | null;
+            /**
+             * Atr
+             * @description The deciding row's distance, in ATR
+             */
+            atr?: number | null;
+            /**
+             * Deciding
+             * @description The condition that decides it
+             */
+            deciding?: number | null;
+            /** Conditions */
+            conditions?: components["schemas"]["BoardCondition"][];
+            /**
+             * Bar
+             * @description The last closed bar (UTC epoch seconds)
+             */
+            bar?: number | null;
+            /**
+             * Closed At
+             * @description When that bar closed
+             */
+            closed_at?: number | null;
+            /**
+             * Close
+             * @description Its close
+             */
+            close?: number | null;
+            /**
+             * Decimals
+             * @description The symbol's tick (decimals)
+             */
+            decimals?: number | null;
+            /**
+             * Checked At
+             * @description The last check that read it
+             */
+            checked_at?: number | null;
+            /**
+             * Next Check
+             * @description When its next bar closes
+             */
+            next_check?: number | null;
+            /**
+             * Reason
+             * @description Why it has no data
+             */
+            reason?: string | null;
+            /**
+             * Paused
+             * @default false
+             */
+            paused: boolean;
+            /**
+             * Muted
+             * @default false
+             */
+            muted: boolean;
+            /**
+             * Telegram
+             * @description The watcher rings Telegram
+             * @default true
+             */
+            telegram: boolean;
         };
         /** LeftOut */
         app__models__screens__LeftOut: {
@@ -33483,6 +33792,101 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+            /** @description No alert with this id (problem+json) */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_board_snapshot_api_board_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BoardSnapshot"];
+                };
+            };
+        };
+    };
+    get_board_events_api_board_events_get: {
+        parameters: {
+            query?: never;
+            header?: {
+                "last-event-id"?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Server-sent events: `snapshot` and `changes` (see the module's text) */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                    "text/event-stream": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    set_board_row_api_board__alert_id___symbol__put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                alert_id: string;
+                symbol: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RowIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Alert"];
+                };
             };
             /** @description No alert with this id (problem+json) */
             404: {

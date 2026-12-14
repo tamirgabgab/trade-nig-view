@@ -36,11 +36,11 @@ row or group that decides has no distance, the distance is unknown (none), never
 Beside it, **N of M**: the rows that hold among all rows.
 
 **The state** of a symbol in a watcher (:func:`state_of`, from NT2's ``WatchState``): ``fired``
-when its last checked bar fired, else ``cooling`` while an edge on the next bar would still be
-swallowed by its cooldown (``cool > 0`` bars left), else
-``met`` or ``not met`` (the last decided verdict). While a re-arming watcher is disarmed it
-"re-arms after :math:`N - r` more false bars" (:math:`N` the watcher's re-arm bars, :math:`r` the
-false bars in a row so far). ``no data`` before a check read its bars.
+when its last check fired (its newest edge), else ``cooling`` while an edge on the next bar
+would still be swallowed by its cooldown (``cool > 0`` bars left), else ``met`` or ``not met``
+(the last decided verdict). While a re-arming watcher is disarmed it "re-arms after
+:math:`N - r` more false bars" (:math:`N` the watcher's re-arm bars, :math:`r` the false bars
+in a row so far). ``no data`` before a check read its bars.
 
 **Closest to firing** sorts by the rows still missing (:math:`M - N`), then by the distance
 (none after any number); rows without data go last.
@@ -50,6 +50,7 @@ from __future__ import annotations
 
 from collections.abc import Callable, Mapping, Sequence
 from dataclasses import dataclass
+from functools import lru_cache
 from typing import Any, Literal
 
 import numpy as np
@@ -57,12 +58,12 @@ from pydantic import BaseModel, Field
 
 from app.analysis.conditions import operand_series
 from app.analysis.expr import Binary, Node, Num, parse, text_of
-from app.analysis.expr_eval import Compiled
+from app.analysis.expr_eval import Compiled, compile_expression
 from app.analysis.screen import operand
 from app.analysis.watch import WatchState, operand_kind, operand_label
 from app.display import Kind
 from app.indicators.registry import IndicatorSpec
-from app.models.bars import BarFrame, FloatArray
+from app.models.bars import BarFrame, FloatArray, Interval
 from app.models.screens import FilterRow, GroupOp, ScreenFilters, ScreenOperand
 
 Direction = Literal["below", "above"]
@@ -184,10 +185,17 @@ def closest(missing: int | None, pct: float | None) -> tuple[int, int, float]:
     return (0, missing, float("inf") if pct is None else pct)
 
 
+@lru_cache(maxsize=512)
 def _comparison(text: str) -> Binary | None:
     """The top comparison of a true/false expression, if that is all it is."""
     node: Node = parse(text)
     return node if isinstance(node, Binary) and node.op in EXPR_OPS else None
+
+
+@lru_cache(maxsize=512)
+def side_expression(text: str, interval: Interval) -> Compiled:
+    """A comparison's side, compiled once (its indicators are read off the check's cache)."""
+    return compile_expression(text, interval)
 
 
 def conditions(

@@ -1402,6 +1402,8 @@ class Notifications(BaseModel):
     watcher_cap: int = Field(default=1000, ge=10, le=10_000)
     watcher_rearm_bars: int = Field(default=3, ge=1, le=50)
     research_at: str = Field(default="06:00", pattern=HHMM)
+    #: The live board (NT6, ADR 0169): its prices are sent every this many seconds, batched.
+    board_price_s: int = Field(default=2, ge=1, le=30)
     #: Money amounts in messages (NT4's follow-ups are the first to carry one: a unit's profit).
     money: bool = True
     #: The follow-ups (NT4, ADR 0167): the default plan, check-ins, record and spread assumed.
