@@ -234,7 +234,14 @@ class FollowUpService:
         with self._lock:
             return bool(self._live)
 
-    def link(self, trade_id: str, decision_id: str | None) -> ShadowTrade:
+    def trade(self, trade_id: str) -> ShadowTrade:
+        with self._lock:
+            trade = self._live.get(trade_id) or self._store.get(trade_id)
+        if trade is None:
+            raise FollowUpNotFoundError(f"No follow-up {trade_id!r}")
+        return trade
+
+    def link(self, trade_id: str, decision_id: str) -> ShadowTrade:
         """'I took it' (DT13): the decision opened from this trade's firing."""
         with self._lock:
             trade = self._live.get(trade_id) or self._store.get(trade_id)

@@ -169,11 +169,3 @@ class FollowUps(BaseModel):
 
     trades: list[ShadowTrade]
     records: list[FollowUpRecord]
-
-
-class DecisionLink(BaseModel):
-    """'I took it': the DT13 decision opened from a trade (null: unlinked)."""
-
-    model_config = ConfigDict(extra="forbid")
-
-    decision_id: str | None = Field(default=None, min_length=1, max_length=64)

@@ -3,14 +3,21 @@ took it' (NT4, ADR 0167). Paper only: nothing here reaches an account or an orde
 
 from __future__ import annotations
 
+from datetime import datetime
 from typing import Annotated, cast
 
-from fastapi import APIRouter, Depends, Request
+from fastapi import APIRouter, Depends, Request, Response
 
-from app.api.journal import _known, get_decisions  # pyright: ignore[reportPrivateUsage]
+from app.api.agents import Desk, clock, get_desk
+from app.api.deps import get_bar_service, get_earnings, get_live_feed
+from app.api.journal import DecisionIn, get_decisions, get_journal_tags, post_decision
+from app.api.trade_size import get_day_entries
+from app.data.bar_service import BarService, LiveMinutes
 from app.data.follow_ups import FollowUpService
-from app.models.follow_ups import DecisionLink, FollowUps, ShadowTrade
+from app.models.follow_ups import FollowUps, ShadowTrade
 from app.storage.decisions import Decisions
+from app.storage.documents import DocumentStore
+from app.storage.journal_tags import JournalTags
 
 router = APIRouter(tags=["follow-ups"])
 
@@ -25,18 +32,27 @@ def list_follow_ups(service: Annotated[FollowUpService, Depends(get_follow_ups)]
     return FollowUps(trades=service.trades(), records=service.records())
 
 
-@router.put(
+@router.post(
     "/follow-ups/{trade_id}/decision",
     response_model=ShadowTrade,
-    responses={404: {"description": "No such trade, or no such decision (problem+json)"}},
+    responses={404: {"description": "No such trade (problem+json)"}},
 )
-def link_decision(
+def took_it(
     trade_id: str,
-    body: DecisionLink,
+    body: DecisionIn,
     service: Annotated[FollowUpService, Depends(get_follow_ups)],
     decisions: Annotated[Decisions, Depends(get_decisions)],
+    tags: Annotated[JournalTags, Depends(get_journal_tags)],
+    bars: Annotated[BarService, Depends(get_bar_service)],
+    live: Annotated[LiveMinutes | None, Depends(get_live_feed)],
+    desk: Annotated[Desk, Depends(get_desk)],
+    entries: Annotated[DocumentStore, Depends(get_day_entries)],
+    earnings: Annotated[DocumentStore, Depends(get_earnings)],
+    now_: Annotated[datetime, Depends(clock)],
+    response: Response,
 ) -> ShadowTrade:
-    """'I took it': link the DT13 decision opened from this trade's firing (null: unlink)."""
-    if body.decision_id is not None:
-        _known(decisions, body.decision_id)
-    return service.link(trade_id, body.decision_id)
+    """'I took it': record the DT13 decision (``POST /api/journal``'s own code) and link it to
+    this trade."""
+    service.trade(trade_id)  # an unknown trade is refused before anything is recorded
+    post_decision(body, decisions, tags, bars, live, desk, entries, earnings, now_, response)
+    return service.link(trade_id, response.headers["Location"].rsplit("/", 1)[1])

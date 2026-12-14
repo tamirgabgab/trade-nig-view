@@ -190,27 +190,18 @@ def test_i_took_it_links_a_journal_decision(
     (t,) = follow.trades()
     at(e2e_client, MORNING)
     size = {"symbol": "AAPL", "entry": 23.0, "stop": 22.5, "target": 24.0, "immediate": True}
-    posted = e2e_client.post(
-        "/api/journal",
-        json={
-            "size": {**size, "check": LATE},
-            "interval": "1m",
-            "h": 60,
-            "entered": True,
-            "confidence": 60,
-        },
+    decision = {"size": {**size, "check": LATE}, "interval": "1m", "h": 60, "entered": True}
+    r = e2e_client.post(
+        f"/api/follow-ups/{t.id}/decision", json={**decision, "confidence": 60, "note": "mine"}
     )
-    assert posted.status_code == 200, posted.text
-    decision = posted.headers["location"].rsplit("/", 1)[1]  # the new decision's id
-    assert e2e_client.get("/api/journal").json()["entries"][0]["id"] == decision
-    r = e2e_client.put(f"/api/follow-ups/{t.id}/decision", json={"decision_id": decision})
     assert r.status_code == 200, r.text
-    assert r.json()["decision_id"] == decision
-    assert follow.trades()[0].decision_id == decision
-    missing = e2e_client.put(f"/api/follow-ups/{t.id}/decision", json={"decision_id": "nope"})
-    assert missing.status_code == 404
-    gone = e2e_client.put("/api/follow-ups/nope/decision", json={"decision_id": decision})
+    (entry,) = e2e_client.get("/api/journal").json()["entries"]
+    assert entry["decision"]["note"] == "mine"
+    assert r.json()["decision_id"] == entry["id"]
+    assert follow.trades()[0].decision_id == entry["id"]
+    gone = e2e_client.post("/api/follow-ups/nope/decision", json={**decision, "confidence": 60})
     assert gone.status_code == 404
+    assert len(e2e_client.get("/api/journal").json()["entries"]) == 1  # nothing recorded
 
 
 class Faulty:

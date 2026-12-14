@@ -3721,6 +3721,47 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/follow-ups": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List Follow Ups
+         * @description The trades (waiting, open, closed), newest first, and each alert's record.
+         */
+        get: operations["list_follow_ups_api_follow_ups_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/follow-ups/{trade_id}/decision": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Took It
+         * @description 'I took it': record the DT13 decision (``POST /api/journal``'s own code) and link it to
+         *     this trade.
+         */
+        post: operations["took_it_api_follow_ups__trade_id__decision_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/news": {
         parameters: {
             query?: never;
@@ -4858,6 +4899,8 @@ export interface components {
              * @default false
              */
             plan: boolean;
+            /** @description The shadow trade per firing (NT4; null: a watcher follows Settings' plan, a price or indicator alert none) */
+            follow_up?: components["schemas"]["FollowUpPlan"] | null;
             /** Id */
             id: string;
             /** Created At */
@@ -4964,6 +5007,8 @@ export interface components {
              * @default false
              */
             plan: boolean;
+            /** @description The shadow trade per firing (NT4; null: a watcher follows Settings' plan, a price or indicator alert none) */
+            follow_up?: components["schemas"]["FollowUpPlan"] | null;
         };
         /**
          * AlertSettings
@@ -6131,6 +6176,13 @@ export interface components {
             /** Lowest Net Real */
             lowest_net_real: number;
         };
+        /** Bounds */
+        Bounds: {
+            /** Low */
+            low: number;
+            /** High */
+            high: number;
+        };
         /** BracketIn */
         BracketIn: {
             /**
@@ -6670,6 +6722,21 @@ export interface components {
             small_chart?: components["schemas"]["SmallChart"] | null;
             default_chart?: components["schemas"]["DefaultChart"] | null;
             marks?: components["schemas"]["ChartMarks"];
+        };
+        /** CheckIn */
+        CheckIn: {
+            /** Delay */
+            delay: string;
+            /**
+             * Due
+             * @description When it falls (UTC s; null: past the calendar)
+             */
+            due: number | null;
+            /**
+             * Sent
+             * @default false
+             */
+            sent: boolean;
         };
         /**
          * CheckSettings
@@ -10760,7 +10827,7 @@ export interface components {
              * Kind
              * @description Its alert's kind (``plan``: Alert my plan's), for its channels
              */
-            kind?: ("price" | "indicator" | "time" | "bell" | "move" | "orb" | "break" | "plan" | "drawing" | "watcher") | null;
+            kind?: ("price" | "indicator" | "time" | "bell" | "move" | "orb" | "break" | "plan" | "drawing" | "watcher" | "follow_up") | null;
         };
         /** FlagOut */
         FlagOut: {
@@ -10801,6 +10868,192 @@ export interface components {
              * @description Whether its order flow is downloaded
              */
             marked: boolean;
+        };
+        /**
+         * FollowUpPlan
+         * @description What a firing's shadow trade does: its side, horizon, optional stop and target, the exit
+         *     condition and the benchmark (null: the market's default).
+         */
+        FollowUpPlan: {
+            /**
+             * On
+             * @description A shadow trade per firing
+             * @default true
+             */
+            on: boolean;
+            /**
+             * Side
+             * @default long
+             * @enum {string}
+             */
+            side: "long" | "short";
+            /**
+             * Horizon
+             * @description Bars, or sessions with by_days
+             * @default 10
+             */
+            horizon: number;
+            /**
+             * By Days
+             * @description The horizon counts sessions, not bars
+             * @default false
+             */
+            by_days: boolean;
+            stop?: components["schemas"]["Level"] | null;
+            target?: components["schemas"]["Level"] | null;
+            /**
+             * Exit
+             * @description A rows watcher's exit condition
+             * @default none
+             * @enum {string}
+             */
+            exit: "none" | "rule_false" | "expression";
+            /**
+             * Exit Expr
+             * @description exit: expression
+             */
+            exit_expr?: string | null;
+            /** Benchmark */
+            benchmark?: string | null;
+        };
+        /**
+         * FollowUpRecord
+         * @description A watcher's (or alert's) record on its closed trades (``follow_up.record``): every rate
+         *     null under Settings' minimum ("too few").
+         */
+        FollowUpRecord: {
+            /** Alert Id */
+            alert_id: string;
+            /** Title */
+            title: string;
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "watcher" | "price" | "indicator";
+            /**
+             * N
+             * @description Closed trades
+             */
+            n: number;
+            /**
+             * Live
+             * @description Waiting and open trades
+             */
+            live: number;
+            /**
+             * Fired While Open
+             * @description Firings no trade was taken for
+             */
+            fired_while_open: number;
+            /** Too Few */
+            too_few: boolean;
+            /** Minimum */
+            minimum: number;
+            /** Mean Net */
+            mean_net?: number | null;
+            /** @description Bootstrap interval of the mean */
+            mean_ci?: components["schemas"]["Bounds"] | null;
+            /** Win Rate */
+            win_rate?: number | null;
+            /** @description Wilson interval */
+            win_ci?: components["schemas"]["Bounds"] | null;
+            /** Mean R */
+            mean_r?: number | null;
+            r_ci?: components["schemas"]["Bounds"] | null;
+            /**
+             * Hit Rate
+             * @description Target first (stop and target)
+             */
+            hit_rate?: number | null;
+            hit_ci?: components["schemas"]["Bounds"] | null;
+            /**
+             * Hold
+             * @description Buy-and-hold, same windows, mean net
+             */
+            hold?: number | null;
+            /**
+             * Random
+             * @description DT1's random bar, mean net
+             */
+            random?: number | null;
+            /**
+             * Random N
+             * @default 0
+             */
+            random_n: number;
+            /**
+             * Research
+             * @description NT5's research comparison (empty)
+             */
+            research?: null;
+        };
+        /**
+         * FollowUpSettings
+         * @description Settings > Notifications' follow-ups (NT4): the default plan, the check-ins, the record's
+         *     minimum, the spread assumed where none is measured, the market benchmarks and how long closed
+         *     trades are kept (0: forever).
+         */
+        FollowUpSettings: {
+            plan?: components["schemas"]["FollowUpPlan"];
+            /**
+             * Check Ins
+             * @description Delays after the firing in trading time (m, h, d, w); the exit always
+             */
+            check_ins?: string[];
+            /**
+             * Minimum
+             * @description The record's fewest trades
+             * @default 20
+             */
+            minimum: number;
+            /**
+             * Spread Us Pct
+             * @description Half a spread a side, %
+             * @default 0.02
+             */
+            spread_us_pct: number;
+            /**
+             * Spread Tase Pct
+             * @default 0.1
+             */
+            spread_tase_pct: number;
+            /**
+             * Spread Coin Pct
+             * @default 0.05
+             */
+            spread_coin_pct: number;
+            /**
+             * Benchmark Us
+             * @default SPY
+             */
+            benchmark_us: string;
+            /**
+             * Benchmark Tase
+             * @default ^TA125.TA
+             */
+            benchmark_tase: string;
+            /**
+             * Benchmark Coin
+             * @default BTC-USD
+             */
+            benchmark_coin: string;
+            /**
+             * Keep Days
+             * @description Closed trades; 0: forever
+             * @default 0
+             */
+            keep_days: number;
+        };
+        /**
+         * FollowUps
+         * @description ``GET /api/follow-ups``: the trades, newest first, and each alert's record.
+         */
+        FollowUps: {
+            /** Trades */
+            trades: components["schemas"]["ShadowTrade"][];
+            /** Records */
+            records: components["schemas"]["FollowUpRecord"][];
         };
         /** ForecastParams */
         ForecastParams: {
@@ -14778,6 +15031,12 @@ export interface components {
              * @default 06:00
              */
             research_at: string;
+            /**
+             * Money
+             * @default true
+             */
+            money: boolean;
+            follow_up?: components["schemas"]["FollowUpSettings"];
         };
         /**
          * Notify
@@ -20858,6 +21117,208 @@ export interface components {
             source: "saved" | "python";
             /** Name */
             name: string;
+        };
+        /**
+         * ShadowTrade
+         * @description One firing's paper trade (``app.analysis.follow_up``): frozen inputs, then its state as
+         *     the bars after it arrive. Prices are of one unit in the symbol's currency, in the bars' units
+         *     now (``split`` > 1 after a split: the stored entry times it).
+         */
+        ShadowTrade: {
+            /** Id */
+            id: string;
+            /** Alert Id */
+            alert_id: string;
+            /**
+             * Title
+             * @description The alert's name
+             */
+            title: string;
+            /** Symbol */
+            symbol: string;
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "watcher" | "price" | "indicator";
+            interval: components["schemas"]["Interval"];
+            /**
+             * Extended
+             * @description The watcher's extended-hours bars
+             * @default false
+             */
+            extended: boolean;
+            /**
+             * Research
+             * @description The research universe's nightly check
+             * @default false
+             */
+            research: boolean;
+            plan: components["schemas"]["FollowUpPlan"];
+            /**
+             * Side
+             * @enum {string}
+             */
+            side: "long" | "short";
+            /** Benchmark */
+            benchmark: string;
+            /**
+             * Fired At
+             * @description When it fired (UTC s)
+             */
+            fired_at: number;
+            /**
+             * Fired Bar
+             * @description The firing bar's time; null: price
+             */
+            fired_bar?: number | null;
+            /** Fired Price */
+            fired_price?: number | null;
+            /**
+             * Seq
+             * @description The firing's seq in the alerts' log
+             */
+            seq: number;
+            /**
+             * State
+             * @default waiting
+             * @enum {string}
+             */
+            state: "waiting" | "open" | "closed";
+            /**
+             * Entry Time
+             * @description The entry bar's time (UTC s)
+             */
+            entry_time?: number | null;
+            /**
+             * Entry At
+             * @description The entry's instant (UTC s)
+             */
+            entry_at?: number | null;
+            /**
+             * Entry
+             * @description The fill, in the bars' units then
+             */
+            entry?: number | null;
+            /**
+             * Entry Open
+             * @description Its bar's open then (splits)
+             */
+            entry_open?: number | null;
+            /**
+             * Split
+             * @description The bars' units now over the entry's
+             * @default 1
+             */
+            split: number;
+            /**
+             * Target X
+             * @description Oriented log ratio (null: none)
+             */
+            target_x?: number | null;
+            /** Stop X */
+            stop_x?: number | null;
+            /** Target Price */
+            target_price?: number | null;
+            /** Stop Price */
+            stop_price?: number | null;
+            /**
+             * Commission
+             * @default 0
+             */
+            commission: number;
+            /**
+             * Slippage
+             * @default 0
+             */
+            slippage: number;
+            /**
+             * Spread
+             * @default assumed
+             * @enum {string}
+             */
+            spread: "measured" | "assumed";
+            /**
+             * Spread Pct
+             * @description The half spread assumed a side, %
+             * @default 0
+             */
+            spread_pct: number;
+            /** Code */
+            code?: ("target" | "stop" | "neither" | "exit" | "open") | null;
+            /**
+             * Both
+             * @default false
+             */
+            both: boolean;
+            /**
+             * Exit Time
+             * @description The exit bar's time (UTC s)
+             */
+            exit_time?: number | null;
+            /**
+             * Exit Price
+             * @description Open: the last close
+             */
+            exit_price?: number | null;
+            /**
+             * Last Time
+             * @description The last bar read (UTC s)
+             */
+            last_time?: number | null;
+            /** Gross */
+            gross?: number | null;
+            /** Net */
+            net?: number | null;
+            /** R Gross */
+            r_gross?: number | null;
+            /** R Net */
+            r_net?: number | null;
+            /** Best */
+            best?: number | null;
+            /** Worst */
+            worst?: number | null;
+            /**
+             * Dividend
+             * @description Dividends held, a unit
+             * @default 0
+             */
+            dividend: number;
+            /**
+             * Bench Return
+             * @description The benchmark's, same time
+             */
+            bench_return?: number | null;
+            /**
+             * Hold
+             * @description Buy-and-hold over the window, net
+             */
+            hold?: number | null;
+            /**
+             * Signal Time
+             * @description The exit condition's bar
+             */
+            signal_time?: number | null;
+            /**
+             * Fired While Open
+             * @description Firings it took no trade for
+             * @default 0
+             */
+            fired_while_open: number;
+            /** Check Ins */
+            check_ins?: components["schemas"]["CheckIn"][];
+            /**
+             * Note
+             * @description Why it is not played now, if so
+             */
+            note?: string | null;
+            /**
+             * Decision Id
+             * @description 'I took it': its decision
+             */
+            decision_id?: string | null;
+            /** Closed At */
+            closed_at?: number | null;
         };
         /** SharpeOut */
         SharpeOut: {
@@ -32392,6 +32853,68 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+        };
+    };
+    list_follow_ups_api_follow_ups_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FollowUps"];
+                };
+            };
+        };
+    };
+    took_it_api_follow_ups__trade_id__decision_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                trade_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DecisionIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ShadowTrade"];
+                };
+            };
+            /** @description No such trade (problem+json) */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
             };
         };
     };
