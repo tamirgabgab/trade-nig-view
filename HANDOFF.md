@@ -1276,7 +1276,7 @@
   - **simplify:** לא רץ. ‏ponytail כבר איחד את הכפילות, והתיקונים קטנים ומקומיים.
 - **בדיקות:** כל ה-backend מקומית: ‏11,692 passed, ‏937 skipped, ונכשלה רק `test_odds.py::test_calibrating_a_calibrated_model_barely_changes_it` (הכישלון הידוע, ‏hypothesis seed 551; לא נגעתי בה). ‏vitest כולו: ‏2,356 passed. ‏lint, ‏types ו-format נקיים, ו-pyright על כל ה-backend: ‏0 errors. ‏E2E: ‏alerts, ‏follow-ups ו-guide-coverage עברו. צולם `follow-ups.png`.
 - **מה ה-CI תפס:** ב-E2E של ubuntu נכשלו `guide-coverage` ו-`scan` (‏DT7). הסיבה: הבדיקה הראשונה של `follow-ups.spec.ts` יצרה התראת מחיר ולא מחקה אותה, וה-backend של ה-E2E משותף לכל ה-specs, ולכן ההתראה נשארה ברשימה של ה-specs שאחריה. בניסיון החוזר של guide-coverage הופיעו גם פקדים של Leaderboard, כי ריצת ה-leaderboard של הניסיון הראשון עוד רצה. עכשיו ה-spec מוחק את ההתראה שלו ב-`finally`, ו-follow-ups ו-scan עוברים ברצף. ב-Quality gates של ubuntu נכשלה בריצה אחת `test_leaderboard.py::test_claude_proposes_a_family_that_a_resumed_run_walks` (‏"A leaderboard is running"), בעיית תזמון שלא קשורה ל-NT4. באותו commit, בריצה המקבילה, היא עברה.
-- **CI:** CI_RESULT
+- **CI:** ירוק ב-89c5a1db: Quality gates ו-End-to-end, על ubuntu ועל windows.
 - **הבא:** ‏NT5 (מחקר ראשון: ‏event study על כל תנאי, ביטוי או חלון זמן).
 
 ### 2026-12-13 — ‏Phase NT: ‏NT3, חוקים מתמטיים (‏ADR 0166)
