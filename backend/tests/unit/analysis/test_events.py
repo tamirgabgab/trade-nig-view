@@ -8,7 +8,7 @@ import math
 import numpy as np
 import pytest
 
-from app.analysis.events import HISTOGRAM_BINS, _episodes, event_study  # pyright: ignore[reportPrivateUsage]
+from app.analysis.events import HISTOGRAM_BINS, event_study, keep_episodes
 from app.models.bars import FloatArray
 
 #: log closes 0, 0.1, 0, 0.3, 0.2, 0.2 -> 1-bar forward returns 0.1, -0.1, 0.3, -0.1, 0.0
@@ -56,9 +56,9 @@ def test_horizon_two_returns() -> None:
 
 def test_episodes_skip_signals_within_the_horizon() -> None:
     candidates = np.array([0, 1, 2, 3, 4, 7, 8, 12], dtype=np.int64)
-    assert _episodes(candidates, 3).tolist() == [0, 4, 8, 12]
-    assert _episodes(candidates, 0).tolist() == candidates.tolist()
-    assert _episodes(np.empty(0, dtype=np.int64), 5).tolist() == []
+    assert keep_episodes(candidates, 3).tolist() == [0, 4, 8, 12]
+    assert keep_episodes(candidates, 0).tolist() == candidates.tolist()
+    assert keep_episodes(np.empty(0, dtype=np.int64), 5).tolist() == []
 
 
 def test_no_events_and_one_event_give_undefined_numbers() -> None:

@@ -86,7 +86,7 @@ def _stats(r: FloatArray) -> Stats:
     )
 
 
-def _episodes(candidates: IntArray, horizon: int) -> IntArray:
+def keep_episodes(candidates: IntArray, horizon: int) -> IntArray:
     """``candidates`` without those at most ``horizon`` bars after the last kept one."""
     kept: list[int] = []
     for t in candidates.tolist():
@@ -111,7 +111,7 @@ def event_study(
     r = np.log(close[horizon:] / close[:valid]) if valid else np.empty(0)
     index = np.flatnonzero(signal[:valid]).astype(np.int64)
     if episodes:
-        index = _episodes(index, horizon)
+        index = keep_episodes(index, horizon)
     ev, base = r[index], r
     ev_stats, base_stats = _stats(ev), _stats(base)
     edge = ev_stats.mean - base_stats.mean
