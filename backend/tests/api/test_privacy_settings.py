@@ -196,11 +196,19 @@ def test_the_diagnostics_still_answer_when_the_saved_document_is_broken(keyed: T
 def test_no_key_reaches_any_response_the_export_or_the_log(
     keyed: TestClient, caplog: pytest.LogCaptureFixture
 ) -> None:
-    """Every GET with no path parameter, at DEBUG: the keys are in none of them."""
+    """Every GET with no path parameter, at DEBUG: the keys are in none of them. A stream never
+    ends, so it is left out: the board's first event is ``/api/board``'s snapshot, read here."""
     caplog.set_level(logging.DEBUG)
     assert save(keyed, privacy={"log_level": "DEBUG"}).status_code == 200
     paths = keyed.get("/api/openapi.json").json()["paths"]
-    routes = [path for path, ops in paths.items() if "get" in ops and "{" not in path]
+    routes = [
+        path
+        for path, ops in paths.items()
+        if "get" in ops
+        and "{" not in path
+        and "text/event-stream" not in ops["get"]["responses"].get("200", {}).get("content", {})
+    ]
+    assert "/api/board" in routes
     assert {"/api/settings", "/api/settings/privacy", "/api/diagnostics"} <= set(routes)
     texts = {path: keyed.get(path).text for path in routes}
     app_db = (Path(keyed.app.state.live.env.chartlab_data_dir) / "app.db").read_bytes()  # type: ignore[attr-defined]
