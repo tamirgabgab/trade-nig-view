@@ -31,7 +31,11 @@ from app.models.settings import AppSettings, Dates
 from app.notify.service import alert_line
 from tests.api.test_nt2_unchanged import RULES
 from tests.api.test_screens import run, watchlist
-from tests.api.test_watchers import ABOVE, Revealed, _after_close
+from tests.api.test_watchers import (
+    ABOVE,
+    Revealed,
+    _after_close,  # pyright: ignore[reportPrivateUsage]
+)
 
 FIXTURES = Path(__file__).parents[1] / "fixtures"
 #: NT3's own indicators, not in the registry before it.

@@ -67,7 +67,8 @@ describe('ExpressionField (NT3)', () => {
     await user.keyboard('{Tab}');
     expect(text).toHaveValue('rising(');
     await user.type(text, 'sm');
-    expect(screen.getByRole('button', { name: 'sma(' })).toBeInTheDocument(); // an indicator
+    // an indicator: the list comes with the indicators' query, which may still be loading
+    expect(await screen.findByRole('button', { name: 'sma(' })).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'smma(' })).toBeInTheDocument();
     await user.clear(text);
     await user.type(text, 'rsi(14)');
