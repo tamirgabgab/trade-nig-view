@@ -75,7 +75,7 @@ def test_learns_event_study_reads_as_before(e2e_client: TestClient, name: str) -
     assert got.status_code == 200, got.text
     study = got.json()["study"]
     assert study is not None
-    assert study == _before(name, study)
+    assert study == _near(_before(name, study))  # sums whose last bit moves (LP7's lesson)
 
 
 def test_alerts_watchers_and_follow_ups_read_as_before(

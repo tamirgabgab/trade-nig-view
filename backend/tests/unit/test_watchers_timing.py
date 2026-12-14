@@ -5,6 +5,7 @@ closed bar each, within a written bound on CI's ubuntu runner. The bars come fro
 from __future__ import annotations
 
 import itertools
+import threading
 import time
 from functools import cache
 from types import SimpleNamespace
@@ -157,10 +158,22 @@ def test_a_watcher_past_its_budget_goes_on_where_it_stopped(
 ) -> None:
     """Five symbols a turn (each look at the clock is a second, the budget five): a new bar every
     turn would bring the first five back for ever if each turn began at the top."""
-    ticks = itertools.count()
-    monkeypatch.setattr(alerts_module, "time", SimpleNamespace(monotonic=lambda: next(ticks)))
+    ticks, mine, real = itertools.count(), threading.get_ident(), time.monotonic
+    # only this test's looks count: the patch is the module's, which other threads share
+    tick = lambda: next(ticks) if threading.get_ident() == mine else real()  # noqa: E731
+    monkeypatch.setattr(alerts_module, "time", SimpleNamespace(monotonic=tick))
     clock = [float(START + 60 * 7000 + 5)]
-    service, _ = _service(tmp_path, clock, [f"S{i:03d}" for i in range(N_SYMBOLS)])
+    service, bars = _service(tmp_path, clock, [f"S{i:03d}" for i in range(N_SYMBOLS)])
+    read = bars.get_bars
+
+    def busy(*args: Any, **kwargs: Any) -> Any:
+        """Another service's thread (the session's app on CI) looks at the clock meanwhile."""
+        other = threading.Thread(target=alerts_module.time.monotonic)
+        other.start()
+        other.join()
+        return read(*args, **kwargs)
+
+    monkeypatch.setattr(bars, "get_bars", busy)
     _watch(service, 0, RULES[1])
     for _ in range(N_SYMBOLS // 5):
         service._check()  # pyright: ignore[reportPrivateUsage]
