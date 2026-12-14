@@ -1195,7 +1195,7 @@
     6. השדה הראה טקסט ישן אחרי reset. עכשיו הוא מתעדכן לפי הערך.
     7. ‏§6 אומר שהוספת אינדיקטור לא דורשת שינוי ב-frontend. סוג ה-`text` החדש הוא חריגה, והיא נרשמה ב-ADR 0166. מעכשיו גם אינדיקטור אחר עם `text` לא ידרוש שינוי.
   - **simplify:** לא רץ. ‏ponytail לא מצא כפילות או מורכבות, והתיקונים קטנים ומקומיים.
-- **בדיקות:** BACKEND_RESULT_NT3. ‏vitest: ‏components, ‏screener ו-api ‏(1322). ‏lint, ‏types ו-format נקיים. ‏E2E: E2E_RESULT_NT3.
+- **בדיקות:** כל ה-backend מקומית: ‏11,632 passed, ‏937 skipped, ונכשלה רק `test_odds.py::test_calibrating_a_calibrated_model_barely_changes_it` (הכישלון הידוע, ‏hypothesis seed 551; לא נגעתי בה). ‏vitest: ‏components, ‏screener ו-api ‏(1322). ‏lint, ‏types ו-format נקיים. ‏E2E: ‏guide-coverage, ‏screener, ‏indicators ו-alerts עברו. ב-indicators המונה של חלון האינדיקטורים עודכן מ-55 ל-57, בגלל שני האינדיקטורים החדשים. צולמו מחדש `watcher.png` ו-`screener.png`.
 - **CI:** CI_RESULT_NT3
 - **הבא:** ‏NT4 (מעקב אחרי איתות: עסקאות צל, ‏check-ins, הרשומה ו-"I took it").
 
