@@ -57,7 +57,7 @@ function RunFacts({ run }: { run: AgentRun }) {
             <dd>{`${count(run.studied)} studied of ${count(run.set_size)}`}</dd>
             <dt>Holdout</dt>
             <dd>
-              {`From ${run.holdout_from == null ? '—' : dayOf(run.holdout_from, zone)}, the last ${format(run.holdout_pct, 'count')}% of the bars; ${plural(run.family.holdout_runs, 'run')} looked at it`}
+              {`From ${run.holdout_from == null ? '—' : dayOf(run.holdout_from, zone)} (kept since the first run, then ${format(run.holdout_pct, 'count')}% of the bars); ${plural(run.family.holdout_runs, 'run')} looked at it`}
             </dd>
             <dt>Candidates</dt>
             <dd>

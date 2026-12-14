@@ -161,6 +161,7 @@ describe('the Agent tab', () => {
     expect(facts).toHaveTextContent('4 studied of 5');
     expect(facts).toHaveTextContent('1,000 in this run, 20 to the holdout, 3,000 ever tried');
     expect(facts).toHaveTextContent('3 runs looked at it');
+    expect(facts).toHaveTextContent('kept since the first run, then 30% of the bars');
     expect(facts).toHaveTextContent('NOPE: no bars');
     const finalists = screen.getByRole('table', { name: 'The other finalists' });
     expect(within(finalists).getAllByRole('row')[1]).toHaveTextContent('q 0.400 above 0.100');

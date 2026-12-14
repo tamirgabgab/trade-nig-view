@@ -62,6 +62,7 @@ from app.analysis.events import keep_episodes
 from app.analysis.ranking import newey_west
 from app.analysis.volatility import wilson
 from app.backtest.evaluation import FdrMethod, deflated_sharpe, fdr, moments, run_family
+from app.display import fmt
 from app.models.agent import FollowUpView, ProposalEvidence, Sample
 from app.models.bars import SECONDS_PER_DAY, BarFrame, FloatArray, IntArray
 from app.models.event_research import Side
@@ -507,7 +508,8 @@ def gated(ev: ProposalEvidence, cfg: Config) -> ProposalEvidence:
     years_up = [y for y in ev.years if (y.mean_net or 0.0) > 0]
     why = None
     if hold.n < cfg.minimum:
-        why = f"too few holdout occurrences ({hold.n}, the minimum is {cfg.minimum})"
+        n, least = fmt(hold.n, "count"), fmt(cfg.minimum, "count")
+        why = f"too few holdout occurrences ({n}, the minimum is {least})"
     elif ev.q is None or ev.q > cfg.fdr_q:
         why = "its q is above the false discovery rate"
     elif not ev.stepm:

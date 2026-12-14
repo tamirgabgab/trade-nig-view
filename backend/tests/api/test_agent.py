@@ -445,3 +445,27 @@ def test_the_worker_keeps_no_state_of_its_own(monkeypatch: pytest.MonkeyPatch) -
     assert notes == ["BAD: boom"]
     assert rows.shape == (1, 3)
     assert (rows == ag.U).all()
+
+
+def test_a_goal_whose_templates_are_all_unchecked_says_so(
+    e2e_client: TestClient, inline: list[Any], monkeypatch: pytest.MonkeyPatch
+) -> None:
+    def checked(*_: Any, **__: Any) -> tuple[DraftSpace, str, Usage]:
+        return (
+            DraftSpace(templates=["time"], groups=["weekday", "month"], reason="R"),
+            "",
+            cast("Usage", None),
+        )
+
+    monkeypatch.setattr(agent, "checked", checked)
+    state = e2e_client.app.state  # type: ignore[attr-defined]
+    state.claude = object()
+    try:
+        started = e2e_client.post(
+            "/api/research/agent", json={"set": UNIVERSE, "goal": "x", "templates": ["level"]}
+        )
+        _wait(e2e_client, started.json()["id"])
+    finally:
+        state.claude = None
+    newest = e2e_client.get("/api/research/agent/log").json()["runs"][0]
+    assert "Claude's templates for this goal are all unchecked" in newest["error"]

@@ -251,3 +251,15 @@ def test_stop_reaches_the_holdouts_stage() -> None:
 
 def er_sample() -> ag.Sample:
     return ag.Sample(n=0)
+
+
+def test_a_gates_reason_writes_its_counts_through_fmt() -> None:
+    """Review (advisor): the reason is screen text, so its counts are grouped (ADR 0105)."""
+    ev = ag.ProposalEvidence(
+        discovery=ag.Sample(n=0), holdout=ag.Sample(n=999), double_cost_net=None, folds=4,
+        folds_positive=4, years=[], regimes=[], symbols=0, symbols_positive=None, q=None,
+        stepm=False, spa_p=None, dsr=None, follow_up=ag.FollowUpView(trades=0, wins=0),
+        survived=False,
+    )  # fmt: skip
+    why = ag.gated(ev, ag.Config(horizon=H, cut=0, minimum=1000)).why_not
+    assert why == "too few holdout occurrences (999, the minimum is 1,000)"

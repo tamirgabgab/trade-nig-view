@@ -600,6 +600,11 @@ class ResearchAgent:
                 self._secrets(),
             )
             space = atoms([t for t in draft.templates if t in templates], draft.groups)
+            if not space and not req.qb8:
+                raise AgentError(
+                    "Claude's templates for this goal are all unchecked: check one of them, or "
+                    f"change the goal ({', '.join(draft.templates)})"
+                )
             seeded = f"Claude narrowed the space toward the goal: {draft.reason}"
         if req.qb8:
             space += atoms(["qb8"])
