@@ -292,10 +292,7 @@ class ResearchAgent:
         self._trials, self._jobs, self._settings, self._memory = trials, jobs, settings, memory
         self._claude, self._meter, self._secrets = claude, meter, secrets
         self._notifier, self._market = notifier, market
-        self._lock = threading.Lock()
-        self._deciding = (
-            threading.Lock()
-        )  # one decision at a time: a double click makes one watcher
+        self._lock = threading.Lock()  # one start, one decision at a time (a double click)
         self._stop = threading.Event()
         self._thread: threading.Thread | None = None
         if thread:
@@ -342,7 +339,7 @@ class ResearchAgent:
         """Approve (a watcher with a follow-up plan, linked to the holdout) or Dismiss (kept in
         the log, and counted)."""
         name = PROPOSAL + proposal_id
-        with self._deciding:
+        with self._lock:
             found = self._store.get(name)
             if found is None:
                 raise ProposalNotFoundError(f"No proposal {proposal_id!r}")
