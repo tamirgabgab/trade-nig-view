@@ -382,8 +382,8 @@ class Notifier:
 
     def enqueue_follow_ups(self, lines: Sequence[tuple[str, float, str, str]]) -> None:
         """Queue the follow-ups' check-ins and exits (NT4): (key, when, text, symbol) each, one
-        batch, when the Follow-up channel rings Telegram; counted toward the daily cap and held
-        through the quiet hours as an alert is."""
+        batch, when the Follow-up channel rings Telegram (a muted board row's lines never reach
+        here, NT8); counted toward the daily cap and held through the quiet hours as an alert is."""
         settings = self._settings()
         n = settings.notifications
         if not lines or not self._channel(settings):

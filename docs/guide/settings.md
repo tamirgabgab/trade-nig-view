@@ -617,7 +617,7 @@ message; the script finds the chat and sends a test). This section never shows t
   (BTC-USD); **Money amounts in messages** (on: a unit's profit after the returns).
 - **Channels:** for each kind of alert (**Price**, **Indicator**, **Time of day**, **Opening bell**, **% move**,
   **ORB trigger**, **Correlation break**, **Alert my plan**, **Drawing**, **Watcher**, **Follow-up**: its check-ins,
-  Telegram only) **App** (the message in the app),
+  Telegram only, and none for a row muted on the [watch board](learn:guide-chart#the-watch-board)) **App** (the message in the app),
   **Sound**, **Browser** and **Telegram**, all on at first. App, Sound and Browser also need [General](#general)'s
   own switches. A new alert's **Send to Telegram** starts from its kind's.
 

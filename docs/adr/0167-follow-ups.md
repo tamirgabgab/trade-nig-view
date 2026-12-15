@@ -36,7 +36,7 @@ about it on Telegram while the trade runs. Everything is paper: no account, brok
 - **Check-ins.** At Settings' delays (default 1h, 1d, 1w) in trading time, and the exit, through NT1's outbox only,
   as the Follow-up row of Settings › Notifications' channels. Every number through `fmt`; never "buy" or "sell"; a
   money amount (one unit's profit) only with Settings' money switch. A research-universe watcher's trades send only
-  their exit.
+  their exit. A row muted on NT6's board sends none of its lines (NT8, ADR 0171; the trade still runs).
 - **The record** per alert, on its closed trades: the count, the mean net return with a bootstrap interval, the
   share of winners with a Wilson interval, the mean R with a stop, the hit rate (target first) with a stop and a
   target, against the same symbols' buy-and-hold over the same windows and DT1's random bar (every bar of the

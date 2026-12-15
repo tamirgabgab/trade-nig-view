@@ -1,6 +1,6 @@
 # Phase NT review: the findings register (NT8)
 
-> Created by NT8 (2026-12-14), the close of Phase NT ([NT_PLAN.md](NT_PLAN.md)). Rounds NT1 to NT7 were read against
+> Created by NT8 (2026-12-15), the close of Phase NT ([NT_PLAN.md](NT_PLAN.md)). Rounds NT1 to NT7 were read against
 > `CLAUDE.md`, the plan's "Answers" sections and the rounds' ADRs (0162, 0165 to 0170). The reading followed the
 > joins between rounds, where one round hands work to another. Each finding has an id, a severity, a location and a
 > status. A fix names its commit and the test that failed before it.
@@ -55,8 +55,9 @@ No finding moves a pinned number except NT-5's snapshot tolerance, which the use
 - NT5's Watch this and NT7's Approve make the same kind of watcher (`alerts.create`, a `ResearchLink`, a follow-up
   plan), and the flag on both comes from `follow_ups.against()`.
 - A set of several symbols is refused by both, with the same text ("save these symbols as a watchlist first").
-- An approved proposal whose watcher was deleted later stays approved in the log, as history. Its card shows text
-  only, with no link to the deleted watcher.
+- An approved proposal whose watcher was deleted later stays approved in the log, as history, unflagged (its trades
+  went with the watcher), and Approve is not offered again. Its card shows text only, with no link to the deleted
+  watcher (`test_an_approved_proposal_outlives_its_deleted_watcher_as_history`).
 - The outbox counts firings, follow-up lines and the agent's message toward the daily cap, and the system notices
   (gap, alive, cap) not, as the NT1, NT4 and NT7 answers say.
 - Every NT store (outbox, board, follow-ups, event studies, agent) is in `app.db`: the daily backup takes it, and

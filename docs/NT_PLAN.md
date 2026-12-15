@@ -461,3 +461,5 @@ shows on the proposal's card and in the watcher's follow-up record (NT4's); the 
 | — | The demo | One track in the order of the flow, without repeats (as LP11); each round's track (steps 1028 to 1110) moves as it is to `docs/history/handoff-log.md` |
 | — | A real-data script | No (the demo covers a run on the user's data through the screens) |
 | — | The review's depth | Claude alone, on the joins between the rounds and a fixed matrix (each round already had its high code review); `docs/NT_REVIEW.md` in QB_REVIEW's format |
+| — | Mute (asked during the review, NT-4) | Mute silences everything: a muted board row sends no Telegram message at all, neither the firing nor its follow-up's check-ins and exit. The firing is still logged, and the follow-up still runs and shows in Follow-ups |
+| — | NT5's snapshot (asked during the review, NT-5) | Approved: `test_nt5_unchanged` compares the study at `rtol=1e-12` (sums whose last bit moves), not bit for bit |

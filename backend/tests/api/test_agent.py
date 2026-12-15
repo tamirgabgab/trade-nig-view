@@ -523,6 +523,23 @@ def test_two_approvals_at_once_make_one_watcher(
             e2e_client.delete(f"/api/alerts/{watcher}")
 
 
+def test_an_approved_proposal_outlives_its_deleted_watcher_as_history(
+    e2e_client: TestClient,
+) -> None:
+    """NT8's review: deleting the watcher leaves the proposal approved in the log, unflagged
+    (its trades went with it), and Approve is not offered again."""
+    _store(e2e_client, _proposal("p9", StudySet(kind="universe")))
+    put = e2e_client.put("/api/research/agent/proposals/p9", json={"state": "approved"})
+    assert put.status_code == 200, put.text
+    watcher = put.json()["watcher"]
+    assert e2e_client.delete(f"/api/alerts/{watcher}").status_code == 204
+    log = e2e_client.get("/api/research/agent/log").json()
+    (p,) = [p for p in log["proposals"] if p["id"] == "p9"]
+    assert (p["state"], p["watcher"], p["flagged"]) == ("approved", watcher, False)
+    again = e2e_client.put("/api/research/agent/proposals/p9", json={"state": "approved"})
+    assert again.status_code == 422, again.text
+
+
 def test_the_nightly_message_counts_one_proposal_in_the_singular() -> None:
     run = cast("agent.AgentRun", SimpleNamespace(request=SimpleNamespace(side="long"), horizon=10))
     one = agent.telegram_text(run, [_proposal("p1", StudySet(kind="universe"))])
