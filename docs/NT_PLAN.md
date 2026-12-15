@@ -1,6 +1,6 @@
 # Phase NT — Notifications, watchers and research that proposes them (plan)
 
-- Status: **NT8 in progress (2026-12-14); NT1 done (2026-12-13, ADR 0162); NT2 done (2026-12-13, ADR 0165); NT3 done (2026-12-13, ADR 0166); NT4 done (2026-12-14, ADR 0167); NT5 done (2026-12-14, ADR 0168); NT6 done (2026-12-14, ADR 0169); NT7 done (2026-12-14, ADR 0170).** The answers before NT1 to NT7 are at the end.
+- Status: **Done (2026-12-15). NT8 done (2026-12-15, ADR 0171); NT1 done (2026-12-13, ADR 0162); NT2 done (2026-12-13, ADR 0165); NT3 done (2026-12-13, ADR 0166); NT4 done (2026-12-14, ADR 0167); NT5 done (2026-12-14, ADR 0168); NT6 done (2026-12-14, ADR 0169); NT7 done (2026-12-14, ADR 0170).** The answers before NT1 to NT7 are at the end.
 - Asked for by the user on 2026-12-12, in their words (translated): an alert after a given event, for example
   "the 20/50/200 moving averages line up rising", sent to **Telegram** (WhatsApp is not needed for now); the rule
   either **mine** (including mathematical strategies and expressions I describe) or **proposed by an agent** that does

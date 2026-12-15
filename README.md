@@ -408,7 +408,8 @@ user's machine.
   Watchers › Open the board): its state, how many conditions hold, the distance to firing in % and in ATR, the last
   price and its age, the feed (live, polled, delayed, nightly), the last and next check, Telegram's state. Sorted
   closest to firing; filters, hideable columns, CSV; a row opens its conditions with their values; a symbol opens
-  the chart with the watcher's indicators; pause or mute (Telegram only) one row. Closed bars only.
+  the chart with the watcher's indicators; pause or mute one row (mute holds all its Telegram messages, the
+  follow-up's check-ins and exit included, NT8). Closed bars only.
 - The research agent (NT7, ADR 0170): Sectors › Agent searches a closed space of conditions (an output against a
   level or another output, a cross, a z-score, rising or falling, weekdays and months, QB8's features; Claude can
   narrow it from a goal in words, never seeing data) on a set, tests the best on a holdout the search never sees
@@ -416,6 +417,10 @@ user's machine.
   rule, the Deflated Sharpe with the true number tried) and proposes the survivors with the evidence for and
   against and why each may be luck. Approve makes a watcher with a follow-up that is flagged when its record leaves
   the holdout's range; Dismiss keeps it counted. A background job with Stop; nightly to Telegram if asked. Paper only.
+- Phase NT's learn pages and guide chapter (NT8, ADR 0171): Watchers, The follow-up, The event study and The research
+  agent, the Expression page with the whole language, and the index "Notifications and watchers, page by page", every
+  worked example computed by the app's own code; the guide chapter "Notifications and watchers" walks the flow from
+  Telegram's setup to the agent. The phase's review is `docs/NT_REVIEW.md`.
 - Alerts on drawings (ADR 0154): Add alert on a horizontal line or ray, a trend line, a ray, an extended line, a
   channel's edge or a rectangle (entering or exiting), from the drawing's toolbar or the chart's right-click menu.
   The line is the one the chart draws (in bars of the chart's interval, in log price on a log chart), on the live

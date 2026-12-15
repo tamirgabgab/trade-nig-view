@@ -5953,3 +5953,179 @@
    npm run e2e -- --trace off e2e/csv.spec.ts e2e/planner.spec.ts e2e/screener.spec.ts e2e/guide-coverage.spec.ts
    ```
    צפוי: הכול passed.
+
+## הדמו של Phase NT לפי סבבים (‏NT1 עד NT7; צעדים 969 עד 979 ו-1028 עד 1110; הועבר כמו שהוא מ-HANDOFF ב-NT8, 2026-12-15)
+
+**מסלול Phase NT (‏NT1, ‏ADR 0162)**
+
+969. ‏[NT1] אחרי עדכון, להתקין את הבוט. ב-Telegram לפתוח את **@BotFather**, לשלוח `/newbot`, לבחור שם ולהעתיק את ה-token. ואז:
+   ```powershell
+   cd $HOME\chartlab
+   .\scripts\telegram-setup.ps1
+   ```
+   ‏Notepad נפתח על `.env`: להדביק את ה-token אחרי `TELEGRAM_BOT_TOKEN=`, לשמור ולסגור. הסקריפט כותב "The token works: the bot is @…" ומבקש לשלוח לבוט הודעה כלשהי (עד 2 דקות). אחרי ההודעה: "Saved TELEGRAM_CHAT_ID in .env", ובטלגרם מגיעה הודעת הבדיקה "ChartLab is connected…". בשום שלב לא מודפסים ה-token או ה-chat id.
+970. ‏[NT1] להריץ שוב את אותה פקודה: עכשיו היא רק בודקת (‏`getMe`) ושולחת הודעת בדיקה. הסקריפטים לא נבדקו כאן (אין PowerShell בסביבה), אז זה הצעד שבודק אותם.
+971. ‏[NT1] להפעיל מחדש את ChartLab (`.\scripts\dev.ps1 -Open`), ‏Settings › **Notifications**: כתוב **Set up and sending.**, ‏**Send a test message** שולח הודעה לטלפון ומראה "Sent: look at your phone.". ‏Settings › Keys & privacy: ‏**Telegram bot** ‏Set, וב-"What leaves the machine" יש Telegram עם `api.telegram.org`.
+972. ‏[NT1] ‏Alt+A, ‏Watch ‏= **Time of day**, ‏At = הדקה הבאה (שעון הבורסה, ביום מסחר), ‏Create alert. כשהיא יורה: הודעה בטלגרם "ChartLab alert: AAPL", השם, השעה, ובסוף "Condition met, not a recommendation; paper only.". באפליקציה מופיעים ה-toast והצליל כמו קודם.
+973. ‏[NT1] בטבלת **Channels** לבטל את **Time of day: Telegram**, ולפתוח שוב Alt+A עם Time of day: המתג **Send to Telegram** כבוי. לסמן אותו ידנית ליצור התראה: היא כן תגיע לטלגרם (המתג של ההתראה גובר על הסוג). לבטל את **Time of day: App** ו-**Sound**: התראה כזו לא מראה toast ולא משמיעה צליל.
+974. ‏[NT1] ‏Quiet hours: לשים **Quiet from** = עכשיו ו-**Quiet to** = עוד 5 דקות, וליצור שתי התראות זמן בתוך החלון. בזמן החלון לא מגיע כלום, והמצב הוא "quiet hours now". בסוף החלון מגיעה הודעה אחת: "ChartLab: 2 alerts while quiet (…)". להחזיר ל-00:00 ו-07:00.
+975. ‏[NT1] להתקין מחדש את המשימה של הרקע, כדי שתרוץ מסביב לשעון:
+   ```powershell
+   cd $HOME\chartlab
+   .\scripts\install-agents.ps1
+   ```
+   צפוי: "Scheduled 'ChartLab agents' around the clock from the Windows sign-in, every 15 minutes.". ב-Task Scheduler יש שני triggers (‏At log on ו-One time עם חזרה כל 15 דקות, ללא סוף), ו-"Stop the task if it runs longer than" כבוי. ב-Settings › Agents מסומן **Background always, from the Windows sign-in**.
+976. ‏[NT1] לסגור את ChartLab (כולל החלון של dev.ps1). תוך דקה ה-backend הנסתר עולה, והתראה שיורה מגיעה לטלגרם גם בלי שהאפליקציה פתוחה. מחשב שהיה בשינה או כבוי יותר מ-30 דקות: אחרי שהוא חוזר מגיעה "ChartLab is back up after a gap…". ב-08:00 מגיעה הודעת "ChartLab is running: N active alerts".
+977. ‏[NT1] (לא חובה) לבטל את Background always ב-Settings › Agents ולהריץ שוב את `install-agents.ps1`: המשימה חוזרת לימי חול 15:00 עד 00:00. ‏`install-agents.ps1 -At 14:00` לבד עובד גם כשהמתג דלוק (השעות נלקחות מההגדרות).
+978. ‏[NT1] המדריך: ‏`docs/guide/settings.md` (‏Notifications, ‏Agents › Background always, ‏Keys & privacy) ו-`chart.md` (‏Send to Telegram ו-Telegram תחת Alerts), עם הצילום החדש `img/settings-notifications.png`.
+979. ‏[NT1] הבדיקות של NT1 על Windows:
+   ```powershell
+   cd $HOME\chartlab
+   cd backend; uv run python -m pytest tests/unit/test_telegram.py tests/unit/test_telegram_safety.py tests/unit/test_alpaca_safety.py tests/unit/test_notify_service.py tests/api/test_notify.py tests/api/test_privacy_settings.py tests/api/test_agent_settings.py tests/unit/data/test_alerts.py
+   cd ..\frontend; npx vitest run src/components src/store src/api
+   npm run e2e -- --trace off e2e/alerts.spec.ts e2e/agents-settings.spec.ts e2e/keys-privacy.spec.ts e2e/guide-coverage.spec.ts
+   ```
+   צפוי: הכול passed.
+
+**מסלול Phase NT (‏NT2, ‏ADR 0165)**
+
+1028. ‏[NT2] אחרי עדכון, פאנל ה-Watchlist › ‏**Alerts**: יש שני טאבים, **Alerts** ו-**Watchers**. בטאב Watchers כתוב "No watchers yet", ויש כפתור **Create watcher**.
+1029. ‏[NT2] ‏**Create watcher** › ‏Template = **Moving averages lined up (SMA)**, ‏Watch = **A watchlist** (רשימה שלך), ‏Bars = 1D, ‏Fire = **Re-arm**. מופיעות ארבע שורות: ‏SMA 20 > SMA 50, ‏SMA 50 > SMA 200, וכל ממוצע מעל הערך שלו לפני 5 נרות. ‏**Create watcher**: ה-watcher מופיע ברשימה עם "watchlist <השם> · 1D bars". הוא לא יורה מיד: ההיסטוריה רק קובעת את המצב.
+1030. ‏[NT2] לנסות את שלוש התבניות האחרות: **Golden cross**, ‏**52-week high + RVOL** (שתי שורות: ‏Donchian 1 מעל Donchian 252 של הנר הקודם, ‏RVOL > 2) ו-**Keltner squeeze release**. כל אחת ממלאת את השורות, ואפשר לערוך אותן לפני השמירה.
+1031. ‏[NT2] ‏Screener: לבנות screen (למשל Change % > 3) › ‏**Watch this screen**. נפתח Create watcher עם אותן קבוצות, אותו שם ואותו scope.
+1032. ‏[NT2] ‏watcher על AAPL ‏(Watch = **This symbol**), ‏Bars = **5m**: מופיע המתג **Extended hours**. ב-1D הוא לא מופיע.
+1033. ‏[NT2] כש-watcher יורה: מגיעה הודעה בטלגרם עם השם, ערכי החוק בנר (למשל `SMA 20 231.40 > SMA 50 228.10 AND …`), המחיר ב-tick של הסימבול, ובסוף "Condition met, not a recommendation; paper only.". אין בה buy ואין sell. נר שנסגר בזמן ש-ChartLab היה סגור יורה פעם אחת, מסומן **late**.
+1034. ‏[NT2] ‏Settings › **Notifications** › ‏**Watchers**: ‏**Watcher × symbol pairs** ‏(1,000), ‏**Re-arm after (bars)** ‏(3), ‏**Research check at** ‏(06:00). בטבלת **Channels** יש שורה **Watcher**: לבטל בה את Telegram, ואז ב-Create watcher המתג **Send to Telegram** כבוי.
+1035. ‏[NT2] לשים **Watcher × symbol pairs** = 10, וליצור watcher על **The trading universe**. השמירה נדחית עם "… over the cap of 10". התראת מחיר רגילה עדיין נוצרת. להחזיר ל-1,000.
+1036. ‏[NT2] למחוק watchlist שיש עליו watcher. ‏watcher כזה כבר לא בודק כלום, ומופיעה לו הערה. יצירת התראות אחרות לא נחסמת.
+1037. ‏[NT2] ‏Sectors › Universe › **Load** (אם עוד לא). ‏Create watcher › ‏Watch = **The research universe (nightly)**: ה-Bars ננעל על 1D. ‏watcher כזה בודק פעם אחת אחרי כל סשן של NYSE, מ-06:00 (בשעון של Settings › Dates & time), ורק כש-95% מהמניות כבר עם הנר של אותו יום. בבוקר ברשימה כתוב "the research universe, nightly", ומניות שעוד לא היו להן הנר מופיעות בהערה. בלי Load היצירה נדחית עם "Load the research universe first".
+1038. ‏[NT2] ‏Pause ואז Resume ל-watcher: מה שקרה בזמן ההשהיה לא יורה. ‏Delete ואז **Undo**: ה-watcher חוזר עם אותו scope.
+1039. ‏[NT2] המדריך: ‏`docs/guide/chart.md` ‏("Watchers", כולל "How soon", כלומר העיכוב של ה-provider, ו-Watch this screen ב-screener) ו-`settings.md` ‏(Notifications › Watchers, ושורת Watcher ב-Channels). וגם ADR 0165.
+1040. ‏[NT2] הבדיקות של NT2 על Windows:
+   ```powershell
+   cd $HOME\chartlab
+   cd backend; uv run python -m pytest tests/api/test_nt2_unchanged.py tests/api/test_watchers.py tests/api/test_watch_tail.py tests/api/test_watcher_templates.py tests/unit/test_watch.py tests/unit/test_watchers_research.py tests/unit/test_watchers_timing.py tests/unit/test_guide.py; cd ..
+   cd frontend; npx vitest run src/components src/screener src/store src/api
+   npm run e2e -- --trace off e2e/alerts.spec.ts e2e/screener.spec.ts e2e/guide-coverage.spec.ts
+   ```
+   צפוי: הכול passed.
+
+**מסלול Phase NT (‏NT3, ‏ADR 0166)**
+
+1041. ‏[NT3] אחרי עדכון, בגרף של AAPL ‏(1D) › ‏Indicators › ‏**Expression**: נפתח pane חדש עם הביטוי `close`. בהגדרות שלו, בשדה **Expression**, לכתוב `rsi(14) - 50` ולצאת מהשדה. הקו מתחלף, וב-legend מופיע הטקסט (טקסט ארוך נחתך אחרי 24 תווים עם "…"). ‏**Expression (on price)** עם `(high + low) / 2` מצויר על המחיר עצמו.
+1042. ‏[NT3] באותו שדה לכתוב `close > hour`: מתחת לשדה מופיעה שגיאה עם מספר עמודה ("Column …"), והיא אומרת ש-`hour` הוא רק לנרות תוך-יומיים. הגרף לא משתנה, כי ביטוי שגוי לא נשמר.
+1043. ‏[NT3] כפתור העיפרון ליד השדה פותח את העורך המלא. לכתוב `ris`, ‏Tab משלים ל-`rising(`. לכתוב `sma(20) > sma(50)`, בשדה השם `trend` ‏› ‏**Save expression**. הביטוי מופיע ברשימה של השמורים, ו-**Insert $trend** מוסיף אותו לטקסט. ‏Esc סוגר רק את העורך, לא את חלון ההגדרות.
+1044. ‏[NT3] ‏Screener: בשורה, בצד השמאלי › הקבוצה **Expression** › לכתוב `$trend and rsi(14) < 70`. האופרטור מתחלף ל-**is true**, והצד הימני נעלם. ‏Run: ה-screen רץ. אחרי שמירה וטעינה מחדש, השורה מראה את הטקסט המלא (`sma(20) > sma(50) and rsi(14) < 70`), כי הכלל שומר את הטקסט אחרי ש-`$trend` נפרש. ביטוי מספרי (`rsi(14)`) עם is true נדחה עם "a number is not true or false: compare it (e.g. > 0)".
+1045. ‏[NT3] ‏Alerts › ‏Watchers › ‏**Create watcher**: יש select חדש, **Rule**, עם **Conditions and expressions** (ברירת המחדל) ו-**A Python strategy**. בשורה: ‏Expression = `$trend`, ‏**Create watcher**. ה-watcher נשמר עם הטקסט המלא. אם `$a` ו-`$b` ארוכים כך שהטקסט אחרי הפריסה עובר 500 תווים, הבדיקה אומרת "too long with its saved expressions written out" עוד לפני השמירה.
+1046. ‏[NT3] כש-watcher של ביטוי יורה, ההודעה בטלגרם מראה את הטקסט ואת הערך: `close > sma(20) true` לביטוי של אמת/שקר, או הטקסט ואחריו המספר דרך `fmt` (מחיר ב-tick של הסימבול). ביטוי ארוך מ-80 תווים נחתך עם "…". בהודעה אין buy ואין sell.
+1047. ‏[NT3] ‏Create watcher › ‏Rule = **A Python strategy** › ‏**Strategy file** = ‏`breakout_weekly_trend`, ‏**Fires on** = **both**, והפרמטרים של הקובץ מופיעים מתחת. ‏Template נעלם, והשם מתמלא בשם האסטרטגיה. ‏**Create watcher**: ברשימה כתוב "· strategies/breakout_weekly_trend.py, both entry". כשהוא יורה, ההודעה היא "long entry rule met" (או short; שני הצדדים באותו נר הם שתי שורות בהודעה אחת).
+1048. ‏[NT3] להעתיק קובץ ל-`strategies\cheat.py` שקורא את העתיד (למשל `np.roll(bars.close, -1) > bars.close`), ולנסות ליצור עליו watcher: השמירה נדחית עם הודעת lookahead. אחר כך לשבור קובץ שכבר יש עליו watcher (למשל `1 / 0` בתוך `signals`): בבדיקה הבאה ה-watcher הזה מושהה עם הערה שמסתיימת ב-"paused", וה-watchers האחרים ממשיכים לירות.
+1049. ‏[NT3] ‏Learn › ‏**Expression**: הדף נפתח. ב-**Try it** הפרמטר **Expression** הוא שדה טקסט (לא slider), ואפשר לכתוב בו `rsi(14) - 50`. ‏Settings › ‏Indicators & drawings: אם נשמר my default ל-Expression, הטקסט שלו הוא שדה שאפשר לערוך.
+1050. ‏[NT3] המדריך: ‏`docs/guide/chart.md` ‏("Expressions" ושורת Rule ב-Create watcher), ‏`strategies/README.md` ‏(`SPEC["lookback"]` ו-watcher), דף ה-learn ‏`docs/indicators/expression.md`, ו-ADR 0166.
+1051. ‏[NT3] הבדיקות של NT3 על Windows:
+   ```powershell
+   cd $HOME\chartlab
+   cd backend; uv run python -m pytest tests/api/test_nt3_unchanged.py tests/api/test_expressions.py tests/api/test_expr_tail.py tests/api/test_strategy_watchers.py tests/golden/test_golden_expr.py tests/golden/test_golden_expr_indicator.py tests/property/test_expr_properties.py tests/unit/test_expr_parser.py tests/unit/test_expr_safety.py tests/unit/test_expr_watchers_timing.py tests/unit/test_telegram.py; cd ..
+   cd frontend; npx vitest run src/components src/screener src/api
+   npm run e2e -- --trace off e2e/alerts.spec.ts e2e/screener.spec.ts e2e/indicators.spec.ts e2e/guide-coverage.spec.ts
+   ```
+   צפוי: הכול passed.
+
+**מסלול Phase NT (‏NT4, ‏ADR 0167)**
+
+1052. ‏[NT4] אחרי עדכון, פאנל ה-Watchlist › ‏**Alerts**: יש שלושה טאבים, **Alerts**, ‏**Watchers** ו-**Follow-ups**. ב-Follow-ups שלושה חלקים, **Open**, ‏**Closed** ו-**Records**. בהתחלה כתוב "No open follow-up: a watcher’s firing, or an alert’s with a plan, opens one.", ‏"No follow-up has closed yet." ו-"No record yet.".
+1053. ‏[NT4] ‏Settings › **Notifications** › ‏**Follow-ups**: מסומן "Follow every watcher's firings". התוכנית של ברירת המחדל היא Long, ‏**Horizon** 10, ‏**Counted in** = Bars, בלי Stop ובלי Target. ‏**Check-ins after** = ‏`1h, 1d, 1w`, ‏**Record's fewest trades** = 20, ‏**Keep closed trades** = 0 (לתמיד), ה-spread המונח ‏0.02% (ארה"ב), ‏0.10% (ת"א) ו-0.05% (קריפטו), וה-benchmarks ‏SPY, ‏`^TA125.TA` ו-BTC-USD. ‏"Money amounts in messages" מסומן. בטבלת **Channels** יש שורה חדשה, **Follow-up**.
+1054. ‏[NT4] ב-Check-ins after לכתוב `1x`: מתחת לשדה מופיעה שגיאה, וההגדרה הקודמת נשארת. להחזיר ל-`1h, 1d, 1w`.
+1055. ‏[NT4] ‏Watchers › ‏**Create watcher**: יש fieldset בשם **Follow-up**, עם ‏**Shadow trade** = **Settings’ plan**. לבחור **Its own plan**: מופיעים Side, ‏Horizon, ‏Counted in, ‏Benchmark, ‏Stop ו-Target (‏None, ‏% of the entry או ATR multiples, עם המרחק) ו-**Exit condition** ‏(None, ‏When the rule turns false, ‏An expression turns true). כשבוחרים An expression turns true מופיע שדה ביטוי (למשל `close < sma(20)`). לשמור עם Stop = ATR multiples 2 ו-Target = % of the entry 5.
+1056. ‏[NT4] ‏Create watcher › ‏Rule = **A Python strategy**: אין Side ואין Exit condition, כי האסטרטגיה קובעת את הצד, ואות היציאה שלה הוא תנאי היציאה. ‏Shadow trade = **None** שומר watcher בלי מעקב.
+1057. ‏[NT4] ‏Alerts › ‏**Create alert** על מחיר: גם שם יש **Follow-up**, אבל ברירת המחדל היא **None**. ‏**Its own plan** מוסיף מעקב, וב-Exit condition יש רק None. בהתראת זמן אין Follow-up בכלל.
+1058. ‏[NT4] כש-watcher יורה: ב-Follow-ups › ‏Open מופיעה שורה עם "Waiting for the next bar’s open". אחרי שהנר הבא נפתח מופיעים ‏Entry, ‏now, האחוזים gross ו-net, ה-benchmark על אותו זמן, ‏best ו-worst, וה-stop וה-target במחיר (ב-tick של הסימבול). כש-spread לא נמדד כתוב "spread assumed 0.02% a side". ירייה נוספת בזמן שהעסקה פתוחה לא פותחת עסקה שנייה, ונספרת כ-"1 firing while open".
+1059. ‏[NT4] טלגרם: אחרי שעה של מסחר מגיעה הודעה כמו "AAPL, Moving averages lined up, fired 14/12 10:31: entry 231.20; now 236.10, +2.12% gross, +2.02% net (+$4.67 a unit); SPY +0.40% over the same time; best +3.01%, worst −0.82%; stop and target not hit". אין בה buy ואין sell. ביציאה מגיעה שורה עם "closed at the target", ‏"at the stop", ‏"at the horizon's close" או "on the exit condition, at the next open", ועם ה-R כשיש stop. לבטל את "Money amounts in messages": הסכום בסוגריים נעלם. ‏watcher של ה-research universe שולח רק את ההודעה של היציאה.
+1060. ‏[NT4] ‏Closed: עסקה שנסגרה מראה "exit … at the target" (או at the stop, ‏at the horizon); אם הנר נגע בשתי הרמות, כתוב "(its bar touched both)" והיציאה היא ב-stop.
+1061. ‏[NT4] ‏Records: לכל התראה, מספר העסקאות הסגורות והפתוחות. מתחת ל-20 סגורות כתוב "Too few: 3 of the 20 closed trades a record needs". מעל המינימום: הממוצע net עם interval של bootstrap, ‏won עם interval של Wilson, ה-R הממוצע (כשיש stop), ‏target first (כשיש stop וגם target), ‏buy-and-hold על אותם חלונות, וה-random bar עם מספר ההגרלות. (מאז NT5 השורה "Against the research: comes with NT5." נעלמה; ל-watcher שנוצר ב-Watch this מופיעה במקומה ההשוואה למחקר, ראו צעד 1075.)
+1062. ‏[NT4] ‏CSV: ‏**follow-up trades** ו-**follow-up records** מורידים קבצים עם כל העמודות, בדיוק המלא.
+1063. ‏[NT4] בעסקה פתוחה ‏› **I took it: AAPL …**: נפתח טופס עם Entry, ‏Stop ו-Target מלאים, ‏"Your P(target before stop), %", ‏"Units taken (empty: DT4’s size)" ו-Note. בלי הסתברות הכפתור **Record as entered** חסום, עם "Type your probability, a whole percent from 1 to 99". אחרי 60 והקלקה: ההחלטה מופיעה ב-Journal, והעסקה מקושרת אליה. שום דבר לא נשלח לברוקר.
+1064. ‏[NT4] המדריך: ‏`docs/guide/chart.md` ‏("Follow-ups", עם צילום חדש `follow-ups.png`) ו-`settings.md` ‏(Notifications › Follow-ups, ושורת Follow-up ב-Channels). וגם ADR 0167.
+1065. ‏[NT4] הבדיקות של NT4 על Windows:
+   ```powershell
+   cd $HOME\chartlab
+   cd backend; uv run python -m pytest tests/api/test_nt4_unchanged.py tests/api/test_follow_ups.py tests/api/test_strategy_watchers.py tests/unit/test_follow_up.py tests/unit/test_follow_up_service.py tests/property/test_follow_up_properties.py tests/unit/test_guide.py; cd ..
+   cd frontend; npx vitest run src/components src/store src/api
+   npm run e2e -- --trace off e2e/alerts.spec.ts e2e/follow-ups.spec.ts e2e/guide-coverage.spec.ts
+   ```
+   צפוי: הכול passed.
+
+**מסלול Phase NT (‏NT5, ‏ADR 0168)**
+
+1066. ‏[NT5] אחרי עדכון, ‏Settings › **Quant** › ‏**Event studies**: ה-horizons הם ‏1, ‏5, ‏10 ו-21 נרות (אחד עד שישה, כל אחד בין 1 ל-63), ‏**Default horizon** = 10, ו-**Occurrences at least** = 20.
+1067. ‏[NT5] ‏Sectors (מחקר) › טאב חדש, **Events**, ליד הטאבים הקיימים. אין בו את המתג של ה-returns. בטופס: Title, ‏Set (‏Symbols, ה-trading universe, ה-research universe, ה-watchlists), ‏Symbols, ‏Fill from a group, ‏Bars (‏1D, ‏1h, ‏5m), ‏Side, ‏"X: the condition", ‏Weekdays, ‏Months, ‏Around an event ו-Sweep.
+1068. ‏[NT5] ‏Title = `Mondays`, ‏Symbols = AAPL, ‏Bars = 1D, ‏Side = Long, ב-Weekdays לסמן Mon, ‏**Run the study**: מופיעה התקדמות עם Cancel. בתשובה, ב-"The study": ‏Computed, ‏Symbols, ‏Occurrences, ‏Costs (ה-commission וה-slippage של Settings › Backtests, וה-spread כמו ב-follow-ups), ‏Tests (מספר ה-p-values במשפחה, ה-q של ה-FDR, ה-draws וגודל הבלוק, וכמה תנאים נוסו על הסט הזה).
+1069. ‏[NT5] הטבלה **Each horizon**: לכל horizon, מספר ה-occurrences והתאריכים, ה-mean net עם interval, ה-median, ‏5 עד 95%, ה-hit rate עם Wilson, ה-baseline (שאר הנרות של אותם סימבולים), ה-edge עם interval, ‏p ו-q (מסומן כשעובר), ה-t של Newey-West, ה-random times, ו-MFE / MAE. ‏horizon מתחת ל-20 כתוב "Too few: 12 of the 20 a horizon needs (Settings › Quant)". כל מספר עם לכל היותר 2 ספרות אחרי הנקודה, וספירות מעל 999 עם פסיק (למשל "1,300 on 1,300 dates").
+1070. ‏[NT5] ‏**Run the study** שוב בלי לשנות כלום: התשובה מגיעה מיד מה-cache, עם אותו Computed.
+1071. ‏[NT5] ‏**Add group** ושורה `RSI(14) < 30`. ב-**Sweep** לבחור את השורה, וב-**Values** לכתוב `25, 30, 35`. אחרי הריצה מופיע **Variant** עם שלושה ערכים, וה-Tests סופר את כל הווריאנטים וה-horizons כמשפחה אחת. שינוי של הקבוצות מאפס את ה-Sweep.
+1072. ‏[NT5] ‏**Around an event** = Earnings: ‏**From bar** ו-**To bar** מתחילים מ-0. ב-Holiday, ‏Early close או BoI rate אפשר לרדת עד −20, כי הם ידועים מראש. בחזרה ל-Earnings ערך שלילי עולה ל-0.
+1073. ‏[NT5] ‏Bars = 1h: מופיע **Hours** (‏0 עד 23, בשעון של הבורסה). ‏Set = research universe: ‏Bars רק 1D, ומתחת לתשובה מופיעה הערת ה-survivorship. סימבול בלי נתונים מופיע ב-**Left out** עם הסיבה, והריצה ממשיכה.
+1074. ‏[NT5] ‏**By year and by regime** (ב-**Horizon** שנבחר), ‏**The average path** (ה-Mean עם רצועה של 10 עד 90% וה-Baseline), ‏**Each symbol** (רק כשיש כמה סימבולים) ו-**Occurrences**. הקלקה על occurrence פותחת את הגרף על הנר הזה; ה-entry מוצג ב-tick של הסימבול.
+1075. ‏[NT5] ‏**Watch this** על watchlist (או על סימבול אחד): ‏toast "Created watcher: …", וב-Alerts › ‏Watchers מופיע watcher של every turn עם follow-up ב-Horizon. הכפתור כבוי, עם הסיבה, בחלון סביב אירוע, ברשימת סימבולים מוקלדת ומתחת למינימום ("Too few occurrences at 10 bars: a watcher needs a studied edge."). אחרי שה-watcher צובר עסקאות סגורות, ב-Follow-ups › ‏Records מופיעה השורה "Against its study “Mondays”: … net (…) over … occurrences at 10 bars, long", וכשה-interval של הרשומה לא נוגע בזה של המחקר: "The edge may have decayed: the record’s interval of the mean misses the study’s.".
+1076. ‏[NT5] ‏CSV: ‏**event study summary** (שורה לכל variant ו-horizon) ו-**event study occurrences** מורידים קבצים בדיוק המלא.
+1077. ‏[NT5] ‏**Save as** = `Mondays`, ‏**Save the study**: הוא מופיע ב-**Saved studies**. פתיחה שלו ממלאת את הטופס ומראה את התשובה; ‏**Delete the saved study** מוחק אותו.
+1078. ‏[NT5] שום דבר לא נשלח לברוקר: ‏Watch this יוצר watcher ועסקת צל על נייר בלבד.
+1079. ‏[NT5] המדריך: ‏`docs/guide/research.md` ‏("Events", עם צילום חדש `research-events.png`) ו-`settings.md` ‏(Quant › Event studies). וגם ADR 0168.
+1080. ‏[NT5] הבדיקות של NT5 על Windows:
+   ```powershell
+   cd $HOME\chartlab
+   cd backend; uv run python -m pytest tests/api/test_nt5_unchanged.py tests/api/test_event_research.py tests/unit/analysis/test_event_research.py tests/api/test_follow_ups.py tests/unit/test_guide.py; cd ..
+   cd frontend; npx vitest run src/research src/components
+   npm run e2e -- --trace off e2e/events.spec.ts e2e/alerts.spec.ts e2e/follow-ups.spec.ts e2e/guide-coverage.spec.ts
+   ```
+   צפוי: הכול passed.
+
+**מסלול Phase NT (‏NT6, ‏ADR 0169)**
+
+1081. ‏[NT6] אחרי עדכון, ‏Settings › **Notifications**: שדה חדש **Board prices every (s)** = 2 (בין 1 ל-30). ‏Settings › **General** › ‏Start-up view: יש בו גם **Watch board**.
+1082. ‏[NT6] ‏`Alt+Shift+8` (או ב-rail הימני **Open watch board**, או `Ctrl+K` › ‏**Open watch board**, או הכתובת `#/board`): נפתח מסך **Watch board**. בלי watchers פעילים מופיע "No active watchers" עם כפתור **Create watcher**.
+1083. ‏[NT6] ‏Alerts › ‏**Watchers**: כפתור חדש **Open the board** פותח את אותו מסך.
+1084. ‏[NT6] ליצור watcher (למשל התבנית של SMA 20 על AAPL, ‏trigger = every). תוך כמה שניות (לא דקה) מופיעה שורה: ‏Watcher, ‏Symbol, ‏State (‏Met או Not met), ‏Conditions "N of M", ‏Distance ב-% (וב-ATR כששני הצדדים מחירים), ‏Last price ב-tick של הסימבול עם הגיל שלו, ‏Feed, ‏Last check / Next check ו-Telegram. בלי לרענן.
+1085. ‏[NT6] הסדר הוא **Closest to firing**: קודם השורות שחסרים להן הכי מעט תנאים, ואחר כך לפי המרחק. ‏Paused ו-No data בסוף. הקלקה על כותרת ממיינת לפיה, והקלקה נוספת הופכת את הכיוון. ‏**Closest to firing** מחזיר את הסדר.
+1086. ‏[NT6] ‏**Filter by watcher** ו-**Filter by state** מסננים. כשלא נשארה שורה מופיע **Clear filters**.
+1087. ‏[NT6] הקלקה על ה-State של שורה פותחת מתחת לטבלה את **Conditions**: לכל שורה של הכלל: הקבוצה, הערך, ה-threshold, אם היא מתקיימת והמרחק. השורה שמכריעה מודגשת. בשורה של Sector או Regime הערך מופיע בשם (למשל Technology או trend), ולא כמספר.
+1088. ‏[NT6] הקלקה על ה-Symbol פותחת את הגרף ב-interval של ה-watcher עם האינדיקטורים שהכלל קורא.
+1089. ‏[NT6] ‏**Pause** בשורה: ה-State הופך ל-Paused, והסימבול לא נבדק. ‏**Resume**: הוא חוזר לבדיקה בבדיקה הבאה, בלי לירות על מה שפספס.
+1090. ‏[NT6] ‏**Mute** בשורה: ב-Telegram מופיע Muted. הירי של הסימבול הזה עדיין נרשם ב-log, אבל לא נשלח לטלגרם. ‏**Unmute** מחזיר.
+1091. ‏[NT6] ‏**Columns** מסתיר ומחזיר עמודות (נשמר בדפדפן). ‏**Download CSV** מוריד את השורות שעל המסך, בסדר שלהן, בדיוק המלא.
+1092. ‏[NT6] בזמן מסחר (עם מפתחות Alpaca), ה-Last price של סימבול אמריקאי זז כל 2 שניות, וה-Feed הוא Live (או Polled אחרי 30 סימבולים). ‏watcher של ה-research universe מופיע עם Feed = Nightly.
+1093. ‏[NT6] לסגור את ChartLab ולפתוח שוב: הלוח מופיע מיד עם הערכים האחרונים (הם שמורים ב-`app.db`). מחיקה של watcher או pause שלו מוחקת את השורות שלו.
+1094. ‏[NT6] המדריך: ‏`docs/guide/chart.md` ("The watch board", עם צילום חדש `watch-board.png`, ו-Open the board ב-Watchers), ‏`settings.md` ‏(Board prices every, ‏Start-up view) ו-`reference.md` ‏(Alt+Shift+1 עד 8). וגם ADR 0169.
+1095. ‏[NT6] הבדיקות של NT6 על Windows:
+   ```powershell
+   cd $HOME\chartlab
+   cd backend; uv run python -m pytest tests/api/test_nt6_unchanged.py tests/api/test_board_api.py tests/unit/test_board.py tests/unit/test_board_timing.py tests/api/test_watchers.py tests/unit/data/test_live.py; cd ..
+   cd frontend; npx vitest run src/board src/api src/components src/store
+   npm run e2e -- --trace off e2e/board.spec.ts e2e/alerts.spec.ts e2e/follow-ups.spec.ts e2e/events.spec.ts e2e/guide-coverage.spec.ts
+   ```
+   צפוי: הכול passed.
+
+**מסלול Phase NT (‏NT7, ‏ADR 0170)**
+
+1096. ‏[NT7] אחרי עדכון, ‏Settings › **Quant**: סעיף חדש **Research agent** עם **Holdout** = 30 (% of the bars), ‏**Candidates a run** = 1,000, ‏**Finalists to the holdout** = 20, ‏**Proposals a run at most** = 5, ‏**Horizon** = 10 bars, ‏**Run every night** כבוי, ‏**Nightly set** = The research universe, ו-**Telegram on new nightly proposals** דלוק.
+1097. ‏[NT7] ‏Sectors: טאב חדש **Agent** אחרי Events. בלי ריצות מופיע "No proposal to show: most runs propose nothing...".
+1098. ‏[NT7] ‏Set = **The trading universe**, ‏Side = Long, ‏**Candidates** = 300, ‏**Run the agent**: מופיע פס התקדמות עם **Cancel**, והגרף ושאר המסכים ממשיכים לעבוד בזמן הריצה. בסוף, תחת **The last run**: ‏Run ‏(just now), ‏Space ("The plain space of the templates asked (80 atoms)"), ‏Symbols ("N studied of N"), ‏Holdout ("From <תאריך>, the last 30% of the bars; 1 run looked at it") ו-Candidates ("300 in this run, 20 to the holdout, 300 ever tried..."). מתחת יש טבלה **The other finalists** עם Why not לכל שורה.
+1099. ‏[NT7] להריץ שוב בדיוק אותו דבר: ‏"2 runs looked at it", אותו תאריך ב-Holdout, ו-"ever tried" גדל (הזוגות והשלשות החדשים נספרים, והבודדים לא נספרים פעמיים).
+1100. ‏[NT7] לשנות ב-Settings › Quant את **Holdout** ל-10, ולהריץ שוב על אותו set: התאריך של ה-Holdout לא זז, והוא עדיין 30% (היום הראשון נשמר, כדי שנרות ששפטו finalist לא ייסרקו אחר כך). ‏Horizon = 5 ‏(set, ‏side ו-horizon חדשים): עכשיו ‏10%, מתאריך מאוחר יותר. להחזיר את Holdout ל-30.
+1101. ‏[NT7] ‏Candidates = 10,000 ו-Run, ואז **Cancel** אחרי כמה שניות: הכפתור חוזר מיד, וב-The last run מופיע "Stopped".
+1102. ‏[NT7] ‏Templates: לבטל את שש התבניות: ‏Run the agent נכבה. לסמן רק **QB8's features**: הכפתור חוזר, והריצה אומרת "with QB8's features" ב-Space.
+1103. ‏[NT7] עם מפתח Claude ב-`.env`: ‏**Goal for Claude (optional)** = "short-term mean reversion after a drop", ‏Run: ה-Space אומר "Claude narrowed the space toward the goal: ..." עם פחות atoms, ורק מתבניות שמסומנות. בלי מפתח: הודעה שמסבירה ש-Claude כבוי, ושאפשר להריץ בלי goal.
+1104. ‏[NT7] הצעה (אם יש, למשל אחרי כמה ריצות על **The research universe** עם Candidates גבוה; רוב הריצות לא מציעות כלום, וזו התשובה הכנה): כרטיס עם הכלל במילים ובביטוי, טבלה **Discovery and holdout** זו מול זו, ‏**Holdout tests** ‏(p ו-q עם 3 ספרות, ‏StepM, ‏SPA, ‏Deflated Sharpe), ‏**Double costs**, ‏**Stability**, ‏**The follow-up**, ‏**Chosen from**, ורשימה **Why this may be luck**.
+1105. ‏[NT7] ‏**Approve** בכרטיס: ‏toast "Created watcher: Agent: ..., with a 10 bars follow-up". ב-Alerts › Watchers מופיע ה-watcher (trigger every) עם follow-up. ‏**Dismiss** בכרטיס אחר: הוא נעלם מהרשימה, וב-**Show** = All, decided ones too הוא מופיע כ-"Dismissed (still counted)".
+1106. ‏[NT7] הצעה על Set = Symbols עם שני סימולים: ‏Approve נדחה עם "save these symbols as a watchlist first".
+1107. ‏[NT7] ‏Settings › Quant › ‏**Run every night** דלוק (עם ה-backend ברקע של `install-agents.ps1`): אחרי הסגירה הבאה מופיעה ב-log ריצה שמתחילה ב-"Nightly". אם היא הציעה משהו, מגיעה לטלגרם הודעה אחת ("ChartLab research agent: N new proposals ..."), והיא נספרת בתקרה היומית.
+1108. ‏[NT7] אחרי Approve, כשהרשומה של ה-follow-up יוצאת מהאינטרוול של ה-holdout (זה לוקח שבועות), הכרטיס מסומן **Flagged for review**, ונשאר מוצג גם ב-"Waiting and flagged".
+1109. ‏[NT7] המדריך: ‏`docs/guide/research.md` (‏"Agent", עם צילום חדש `research-agent.png`) ו-`settings.md` ‏(Research agent). וגם ADR 0170.
+1110. ‏[NT7] הבדיקות של NT7 על Windows:
+   ```powershell
+   cd $HOME\chartlab
+   cd backend; uv run python -m pytest tests/api/test_nt7_unchanged.py tests/api/test_agent.py tests/unit/analysis/test_agent_search.py tests/unit/test_notify_service.py tests/unit/test_guide.py; cd ..
+   cd frontend; npx vitest run src/research src/store src/components
+   npm run e2e -- --trace off e2e/agent.spec.ts e2e/alerts.spec.ts e2e/board.spec.ts e2e/events.spec.ts e2e/follow-ups.spec.ts e2e/guide-coverage.spec.ts
+   ```
+   צפוי: הכול passed.
