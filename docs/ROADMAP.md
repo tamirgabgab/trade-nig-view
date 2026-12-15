@@ -925,6 +925,29 @@ Paper only. The questions before NT1 are at the end of the plan.
 - NT9 — Future, not scheduled: an always-on host (a small computer at home or a rented server), so alerts work with
   the computer off; written down for later at the user's request (2026-12-12)
 
+### Phase XY — Reports, classic indicators, Claude inside the interface, my real portfolio (planned 2026-12-14)
+Asked for by the user on 2026-12-14 ([XY_PLAN.md](XY_PLAN.md)): ten of fifteen proposals from a look at open-source
+projects like ChartLab, in four tracks that do not depend on each other; the chat with Claude and the real portfolio
+widened into several rounds each. It starts after NT8. The real portfolio is a ledger typed or imported from a file:
+no broker, no order. The questions before each round are at the end of the plan.
+- [ ] XY1 — The backtest report: drawdown periods, the underwater curve, rolling Sharpe, volatility and beta
+- [ ] XY2 — Saved backtest runs, and two runs side by side
+- [ ] XY3 — A one-page report to print or save as PDF
+- [ ] XY4 — Columns to choose in the watchlist (the screener's fields) and the journal's daily note
+- [ ] XY5 — Ichimoku, Parabolic SAR, Aroon
+- [ ] XY6 — CCI, MFI, Williams %R, ROC
+- [ ] XY7 — One tool catalogue over the API, and a read-only MCP server on it (the official `mcp` package)
+- [ ] XY8 — The chat panel: streaming answers, questions about the interface from the guide
+- [ ] XY9 — The chat reads the app: the catalogue's tools and the screen's context
+- [ ] XY10 — The chat proposes on the chart: drawings, indicators, alerts, screens, a strategy draft, each confirmed
+- [ ] XY11 — The chat and the bot: watchers and paper agents, through the existing gates
+- [ ] XY12 — My real portfolio, the ledger: accounts, transactions, CSV import, holdings, cost basis
+- [ ] XY13 — Value and performance: the daily value, TWR and MWR, shekels and dollars
+- [ ] XY14 — Allocation, targets and a rebalancing plan with its tax and fees
+- [ ] XY15 — Risk, income and tax by year
+- [ ] XY16 — The portfolio in the rest of the app: the chart, the Planner, net worth, Claude behind its switch
+- [ ] XY17 — The close: a review of the phase, the guide, the learn pages, one combined demo
+
 ### Phase ES — Employee equity: ESPP and RSU (planned 2026-12-04, later)
 Asked for by the user on 2026-12-04 ([ES_PLAN.md](ES_PLAN.md)): one employer stock for ESPP and one for RSU, their
 plans' parameters, and the Israeli tax under section 102 (the work-income part at the marginal rate, the rest a 25 %
