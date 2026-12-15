@@ -1306,6 +1306,7 @@
   - ‏`test_watchers_timing.py::test_a_watcher_past_its_budget_goes_on_where_it_stopped` (‏98 במקום 100, ב-ubuntu): הבדיקה החליפה את השעון של מודול ה-alerts לכל ה-threads, וה-alerts thread של ה-app של ה-session "אכל" לה ticks. עכשיו נספרות רק הקריאות מה-thread של הבדיקה. הכשל שוחזר קודם עם thread מתחרה בתוך הבדיקה (‏60 במקום 100).
   - שני התיקונים ב-`f416bd0c` (בדיקות בלבד).
   - ה-CI של `1eeb0069`: ה-E2E ירוק בשתי הפלטפורמות. ‏ubuntu: ריצה אחת ירוקה, והשנייה אדומה ב-`test_planner_defaults.py::test_a_retirement_reads_as_before` (‏6 אזהרות במקום 5). ה-runner היה איטי, והפרישה הוסיפה "This run took 10 s", אזהרה של השעון (`SLOW`), כמו שדות ה-`WALL` שהבדיקה כבר מדלגת עליהם. הכשל שוחזר עם `SLOW=0`, ועכשיו הבדיקה מציבה `SLOW=inf`. גם זה בדיקות בלבד.
+  - ה-CI של `92ff3fd7`: ירוק כולו, ה-quality gates וה-E2E ב-ubuntu וב-Windows (הריצות הכפולות בוטלו על ידי ה-concurrency).
 - **הבא:** ‏NT8 (הסגירה: learn pages, פרק במדריך, ‏`NT_REVIEW.md` ודמו מאוחד).
 
 ### 2026-12-14 — ‏Phase NT: ‏NT6, הלוח החי (‏ADR 0169)
