@@ -1170,6 +1170,32 @@
 - **גיבויים (‏M0):** בבדיקות ה-thread כבוי (`backup_thread=False` ב-conftest, ‏`BACKUP_THREAD=0` ב-E2E), ולכן אין אזהרה לפני הגיבוי הראשון.
 
 ## יומן sessions
+### 2026-12-15 — ‏Phase NT: ‏NT8, הסגירה של Phase NT (‏ADR 0171)
+- **לפני הסבב:** השאלות נשאלו בעברית, והתשובות נרשמו ב-`docs/NT_PLAN.md` ("Answers (2026-12-14, before NT8)") לפני כל קוד: ארבעה דפי learn חדשים, הרחבה של `expression.md` ודף אינדקס; פרק מדריך שמקשר ולא מעביר; ממצא שמזיז מספר נאסף ונשאל פעם אחת; מסלול דמו אחד לפי הזרימה; בלי סקריפט נתונים אמיתיים; ה-review אצלי לבד, על החיבורים בין הסבבים. שתי שאלות נוספו במהלך ה-review: Mute משתיק הכל, ואישור ה-1e-12 של ה-snapshot של NT5.
+- **ה-review (`docs/NT_REVIEW.md`):** כל ממצא תוקן עם בדיקה שנכשלה קודם:
+  - **NT-1:** שני Approve במקביל יצרו שני watchers. עכשיו החלטה אחת בכל פעם.
+  - **NT-2:** רבים ויחיד: "1 new proposals" ודומיו. עכשיו `app.display.plural`.
+  - **NT-3:** ‏`digits.spec` לא פתח את מסכי NT. עכשיו פותח, והוא מצא את ה-p וה-q של ה-event study מחוץ ל-`data-digits`.
+  - **NT-4:** שורה מושתקת בלוח עדיין שלחה את ה-check-ins וה-exit של ה-follow-up. עכשיו Mute משתיק הכל בטלגרם, וה-follow-up ממשיך לרוץ ולהופיע ב-Follow-ups.
+  - **NT-5:** תיקוני בדיקות מסוף NT7, כולל ה-1e-12 שאישרת.
+  - **NT-6:** תיעוד בלבד: ה-event study וה-agent נספרים במשפחות trials נפרדות.
+  - **NT-7:** נדחה: כ-270 ‏ResourceWarnings של מסדי נתונים לא סגורים בבדיקות. לא משנה שום מספר או התנהגות.
+  - ‏NT-8 ו-NT-9 נמצאו ב-code-review (למטה).
+  - אף ממצא לא הזיז מספר מעבר ל-1e-12 המאושר, ולכן אין NT9.
+- **דפי ה-learn:** ‏`watchers`, ‏`follow-up`, ‏`event-study`, ‏`research-agent`, ‏`expression` (השפה כולה) והאינדקס `notifications`, כולם בתבנית של LP, ש-`test_learn_pages` אוכף. כל דוגמה מחושבת ב-`test_nt_learn_examples.py` מול הקוד האמיתי.
+- **המדריך:** פרק חדש `docs/guide/notifications.md` שמקשר לסעיפים הקיימים ולא מעביר אותם. קישורי learn מהמסכים לא נוספו, כי הם היו פקדים חדשים (נרשם ב-ADR 0171).
+- **הדמו:** מסלול אחד, צעדים 1111 עד 1152 (למעלה). המסלולים לפי סבבים (‏NT1 עד NT7) הועברו כמו שהם ל-`docs/history/handoff-log.md`.
+- **הניקוי:**
+  - **ponytail ‏(full):** ה-lock של ההחלטה אוחד עם ה-lock של Run. ה-code-review הראה שזה מעכב את Run בזמן ש-Approve קורא bars, ולכן ה-lock הופרד חזרה (ממצא 2 למטה).
+  - **code-review ‏(high, ‏`a3fea43e~1..HEAD`):** ארבעה ממצאים, כולם תוקנו:
+    1. **NT-8:** ה-prune של ריצה מחק הצעה ש-Approve נחת עליה בין הרשימה למחיקה, וה-watcher נשאר בלי הצעה. עכשיו ה-prune קורא כל הצעה שוב תחת ה-lock של ההחלטה. ‏`test_a_proposal_approved_while_the_prune_runs_keeps_its_watcher` נכשל קודם (`['p3']`).
+    2. ה-lock המשותף גרם ל-Run לחכות ל-Approve. עכשיו יש lock נפרד.
+    3. **NT-9:** תא ה-Newey-West פטר גם את ה-t ratio מבדיקת 2 הספרות. עכשיו רק ה-`(p …)` בתוך `data-digits`.
+    4. **NT-9:** קבוצת השורות המושתקות נקראה מחוץ ל-lock של ה-alerts. עכשיו תחת ה-lock, כמו ב-`_flush_board`.
+  - **simplify:** לא רץ. השינויים בקוד קטנים (lock, ‏`plural`, סינון ה-mute, ‏`data-digits`), ואין כפילות או מורכבות שכדאי להסיר.
+- **בדיקות:** כל ה-backend: הריצה המקומית עדיין רצה (יעודכן). ‏pyright ‏0 errors; ‏ruff ו-format נקיים. בפרונט lint, ‏typecheck ו-format נקיים; ‏vitest של `src/research`: ‏48 passed. ‏E2E: ‏digits ו-guide-coverage ‏(8 passed), ‏events ‏(1) ו-agent ‏(1).
+- **CI:** ממתין ל-CI של הדחיפה (יעודכן).
+
 ### 2026-12-14 — ‏Phase NT: ‏NT7, סוכן המחקר (‏ADR 0170)
 - **לפני הסבב:** השאלות נשאלו בעברית בשלושה סבבים, והתשובות נרשמו ב-`docs/NT_PLAN.md` לפני כל קוד: לפי בקשה ומתג לילי כבוי כברירת מחדל; תקציב 1,000; ‏Claude אופציונלי; סבב אחד; ‏holdout כשדה חדש ב-Quant ‏(30%); כל ה-sets של NT5, ‏1D, ‏horizon אחד לריצה; חמש התבניות ועוד זמן; לשונית Agent ב-Research; צד לכל ריצה (long כברירת מחדל); שורד = עובר את כל השערים; ‏seeding של QB8; טלגרם על הצעות לילה חדשות, נספר בתקרה היומית; עד 5 הצעות לריצה; הוצאת כמעט-כפולים.
 - **מה נבנה:**
