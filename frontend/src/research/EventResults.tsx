@@ -221,7 +221,9 @@ export function EventResults({ result }: { result: StudyResult }) {
                     </td>
                     <td data-digits>{stat(h.p)}</td>
                     <td data-digits>{h.significant ? `${stat(h.q)} (significant)` : stat(h.q)}</td>
-                    <td data-digits>{`${format(h.nw_t, 'ratio')} (p ${stat(h.nw_p)})`}</td>
+                    <td>
+                      {format(h.nw_t, 'ratio')} <span data-digits>(p {stat(h.nw_p)})</span>
+                    </td>
                     <td>
                       {h.random_percentile == null
                         ? '—'

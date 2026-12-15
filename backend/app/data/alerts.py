@@ -1252,7 +1252,8 @@ class AlertService:
         if now is not None:
             deadline = max(self._deadline, time.monotonic() + 1.0)
             try:
-                muted = {(a.id, s) for a in list(self._alerts.values()) for s in a.muted_symbols}
+                with self._lock:
+                    muted = {(a.id, s) for a in self._alerts.values() for s in a.muted_symbols}
                 if not self._follow.step(now, deadline, watchers, muted):
                     self._more = True
             except Exception:

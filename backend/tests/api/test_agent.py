@@ -437,6 +437,40 @@ def test_pruning_keeps_the_approved_proposals(
     assert sorted(p["id"] for p in log["proposals"]) == ["p1", "p3"]
 
 
+def test_a_proposal_approved_while_the_prune_runs_keeps_its_watcher(
+    e2e_client: TestClient, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Review (NT8): an Approve between the prune's listing and its delete left a watcher with
+    no proposal; the prune now reads the proposal again under the decision's lock."""
+    u = StudySet(kind="universe")
+    _store(e2e_client, _proposal("p2", u), _proposal("p3", u))
+    monkeypatch.setattr(agent, "MAX_PROPOSALS", 1)
+    research = _service(e2e_client)
+    alerts = cast("AlertService", e2e_client.app.state.alerts)  # type: ignore[attr-defined]
+    store = research._store  # pyright: ignore[reportPrivateUsage]
+    listed = store.list
+    made: list[str] = []
+
+    def stale() -> Any:
+        rows = listed()  # p2 still proposed here
+        monkeypatch.setattr(store, "list", listed)  # once: the log reads the store too
+        made.append(
+            cast("str", research.decide("p2", ProposalDecision(state="approved"), alerts).watcher)
+        )
+        return rows
+
+    monkeypatch.setattr(store, "list", stale)
+    try:
+        research._prune()  # pyright: ignore[reportPrivateUsage]
+        log = e2e_client.get("/api/research/agent/log").json()
+        kept = {p["id"]: p for p in log["proposals"]}
+        assert sorted(kept) == ["p2", "p3"]
+        assert kept["p2"]["watcher"] == made[0]
+    finally:
+        for watcher in made:
+            e2e_client.delete(f"/api/alerts/{watcher}")
+
+
 def test_the_worker_keeps_no_state_of_its_own(monkeypatch: pytest.MonkeyPatch) -> None:
     """Review: the failed symbols' notes were a module list (CLAUDE.md §5); a stage's notes are
     its own."""

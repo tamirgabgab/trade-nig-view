@@ -292,7 +292,9 @@ class ResearchAgent:
         self._trials, self._jobs, self._settings, self._memory = trials, jobs, settings, memory
         self._claude, self._meter, self._secrets = claude, meter, secrets
         self._notifier, self._market = notifier, market
-        self._lock = threading.Lock()  # one start, one decision at a time (a double click)
+        self._lock = threading.Lock()
+        # A decision against the prune and a second click: one watcher, never an orphan.
+        self._deciding = threading.Lock()
         self._stop = threading.Event()
         self._thread: threading.Thread | None = None
         if thread:
@@ -339,7 +341,7 @@ class ResearchAgent:
         """Approve (a watcher with a follow-up plan, linked to the holdout) or Dismiss (kept in
         the log, and counted)."""
         name = PROPOSAL + proposal_id
-        with self._lock:
+        with self._deciding:
             found = self._store.get(name)
             if found is None:
                 raise ProposalNotFoundError(f"No proposal {proposal_id!r}")
@@ -696,9 +698,13 @@ class ResearchAgent:
         for prefix, most in ((RUN, MAX_RUNS), (PROPOSAL, MAX_PROPOSALS)):
             mine = sorted(n for n in names if n.startswith(prefix))
             for name in mine[: max(len(mine) - most, 0)]:
-                found = self._store.get(name)
-                if found is not None:
-                    self._store.delete(name, found[0])
+                with self._deciding:  # a proposal approved meanwhile keeps its watcher
+                    found = self._store.get(name)
+                    if found is not None and not (
+                        name.startswith(PROPOSAL)
+                        and Proposal.model_validate(found[1]["proposal"]).watcher
+                    ):
+                        self._store.delete(name, found[0])
 
     # ------------------------------------------------------------ nightly
 
