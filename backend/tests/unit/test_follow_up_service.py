@@ -279,6 +279,21 @@ def test_check_ins_and_the_exit_are_lines_without_buy_or_sell(setup: Any) -> Non
     assert "+1.92% net, +0.19 R" in x.sent[2][2]  # the stop gives R
 
 
+def test_a_muted_row_sends_no_check_in_or_exit_but_is_still_followed(setup: Any) -> None:
+    """NT8's answer: Mute silences the row's Telegram, the follow-up's lines too."""
+    x, times = setup, setup.times
+    x.box[0] = _settings(follow_up={"check_ins": ["1d"]})
+    alert = _watcher({"horizon": 3})
+    x.s.fired([(_fired(alert, times, 20), alert)])
+    for at in (_closes(times, 21) + 60, _closes(times, 23) + 60):
+        x.clock[0] = at
+        assert x.s.step(at, time.monotonic() + 30, True, muted={("w1", "AAPL")})
+    (t,) = x.s.trades()
+    assert x.sent == []
+    assert t.state == "closed"  # still played, and shown in Follow-ups
+    assert all(c.sent for c in t.check_ins)  # unmuting later sends no backlog
+
+
 def test_the_money_switch_off_leaves_the_amount_out(setup: Any) -> None:
     x, times = setup, setup.times
     x.box[0] = _settings(money=False, follow_up={"check_ins": []})

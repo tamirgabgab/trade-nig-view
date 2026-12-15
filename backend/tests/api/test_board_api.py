@@ -176,6 +176,33 @@ def test_a_muted_row_skips_telegram_only(
     assert keys in ([], ["alert:2"])  # the other rings (when Telegram is configured)
 
 
+def test_a_muted_row_reaches_the_follow_ups_as_muted(
+    e2e_client: TestClient,
+    service: AlertService,
+    clock: list[float],
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """NT8: the follow-ups' check-ins and exits skip Telegram for a muted row too."""
+    result = _daily(e2e_client)
+    clock[0] = _after_close(result, len(result.frame) - 50)
+    made = _watch(e2e_client)
+    _check(service)
+    e2e_client.put(f"/api/board/{made['id']}/AAPL", json={"muted": True})
+    follow = cast(FastAPI, e2e_client.app).state.follow_ups
+    seen: list[set[tuple[str, str]]] = []
+    real = follow.step
+
+    def step(now: float, deadline: float, bars: bool, muted: Any = ()) -> bool:
+        seen.append(set(muted))
+        return real(now, deadline, bars, muted)
+
+    monkeypatch.setattr(follow, "step", step)
+    clock[0] += 600
+    _check(service)
+    assert seen
+    assert all((made["id"], "AAPL") in m for m in seen)
+
+
 def test_a_watcher_paused_or_deleted_takes_its_rows_with_it(
     e2e_client: TestClient, service: AlertService, clock: list[float]
 ) -> None:

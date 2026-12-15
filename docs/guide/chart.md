@@ -694,8 +694,9 @@ with nothing to refresh. Values of closed bars and of trades that already arrive
 - **A row's state** (a click on it) shows its conditions under the table: each row's group, its value (a sector or a
   regime by its name) and threshold, whether it holds and its distance; the one that decides is in bold.
 - **Pause** and **Resume** stop and start one symbol of a watcher: a paused row is not checked, and on Resume it takes
-  its state at the next check without firing on what it missed. **Mute** and **Unmute** hold that row's Telegram
-  messages only: its firings are still logged, shown and followed up.
+  its state at the next check without firing on what it missed. **Mute** and **Unmute** hold every Telegram
+  message of that row, its follow-up's check-ins and exit too: its firings are still logged and shown, and their
+  follow-ups still run and show in [Follow-ups](#follow-ups).
 - **Columns** hides or shows a column (kept in this browser). **Download CSV** saves the rows shown, in their order,
   every column in full precision, as a [CSV file](#csv-files).
 - The prices move at most every **Board prices every (s)** seconds (Settings › Notifications, 2); the other columns

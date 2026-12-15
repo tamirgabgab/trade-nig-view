@@ -27,7 +27,7 @@ import math
 import threading
 import time
 import uuid
-from collections.abc import Callable, Mapping, Sequence
+from collections.abc import Callable, Collection, Mapping, Sequence
 from dataclasses import dataclass
 from datetime import UTC, date, datetime, timedelta
 from http import HTTPStatus
@@ -326,10 +326,17 @@ class FollowUpService:
         with self._lock:
             self._flags[(alert_id, symbol)] = (times, flags)
 
-    def step(self, now: float, deadline: float, bars: bool) -> bool:
+    def step(
+        self,
+        now: float,
+        deadline: float,
+        bars: bool,
+        muted: Collection[tuple[str, str]] = (),
+    ) -> bool:
         """The waiting trades' entries, the trades played on their bars (``bars``: the watchers'
         turn) and the check-ins and exits due; within ``deadline`` (monotonic), False when it ran
-        out (the next turn goes on)."""
+        out (the next turn goes on). A ``muted`` (alert, symbol) row's lines are marked said but
+        not sent (NT6's Mute silences the row's Telegram, NT8)."""
         s = self._settings()
         with self._lock:
             held = list(self._live.values())
@@ -343,7 +350,8 @@ class FollowUpService:
             if new.state == "waiting" and new.kind == "price" and new.entry is None:
                 new = self._tick_entry(new)
             new, said = self._said(old, new, now, s)
-            lines += said
+            if (new.alert_id, new.symbol) not in muted:
+                lines += said
             if new != old:
                 played[old.id] = new
         self._commit(list(played.values()))

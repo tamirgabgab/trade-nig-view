@@ -35,7 +35,7 @@ without slowing the alerts' check.
   (the research universe).
 - **Pause and mute a row**: `PUT /api/board/{alert_id}/{symbol}` (only a symbol the watcher watches). A paused symbol
   is not checked; resumed, it takes its state at the next check without firing. A muted symbol's firings skip
-  Telegram only.
+  Telegram only; NT8 (ADR 0171) silences its follow-up's check-ins and exit as well, while the follow-up still runs.
 - **The screen** is the Watch board view (Alt+Shift+8, a start view, Alerts › Watchers' Open the board): sorted by
   "closest to firing" (fewest conditions missing, then the distance; no data and paused last), filters by watcher and
   state, hideable columns, CSV, a row's conditions with their values (a sector or a regime by name), a symbol's click

@@ -68,7 +68,7 @@ import logging
 import threading
 import time
 import uuid
-from collections.abc import Callable, Iterable, Mapping, Sequence
+from collections.abc import Callable, Collection, Iterable, Mapping, Sequence
 from contextlib import ExitStack, suppress
 from dataclasses import dataclass
 from datetime import UTC, date, datetime, timedelta
@@ -522,7 +522,9 @@ class FollowHooks(Protocol):
         flags: Mapping[str, npt.NDArray[np.bool_]],
     ) -> None: ...
 
-    def step(self, now: float, deadline: float, bars: bool) -> bool: ...
+    def step(
+        self, now: float, deadline: float, bars: bool, muted: Collection[tuple[str, str]] = ()
+    ) -> bool: ...
 
     def has_live(self) -> bool: ...
 
@@ -1048,8 +1050,9 @@ class AlertService:
     def set_symbol(
         self, alert_id: str, symbol: str, *, paused: bool | None, muted: bool | None
     ) -> Alert:
-        """Pause or mute one symbol of a watcher (NT6's board). Muted, its firings skip Telegram
-        only; resumed, it takes its state afresh (nothing from the pause fires)."""
+        """Pause or mute one symbol of a watcher (NT6's board). Muted, its firings and their
+        follow-ups' lines skip Telegram only (NT8); resumed, it takes its state afresh (nothing
+        from the pause fires)."""
         with self._lock:
             alert = self._get(alert_id)
             if not isinstance(alert.rule, WatcherRule):
@@ -1249,7 +1252,8 @@ class AlertService:
         if now is not None:
             deadline = max(self._deadline, time.monotonic() + 1.0)
             try:
-                if not self._follow.step(now, deadline, watchers):
+                muted = {(a.id, s) for a in list(self._alerts.values()) for s in a.muted_symbols}
+                if not self._follow.step(now, deadline, watchers, muted):
                     self._more = True
             except Exception:
                 logger.exception("Playing the follow-ups failed")
