@@ -166,7 +166,17 @@ def test_plan_without_a_drawing_says_what_to_type(skill: Skill, api: TestClient)
 
 
 def test_scan(skill: Skill, api: TestClient) -> None:
-    ran = skill(api, "chartlab-scan", "breakout_weekly_trend", "--profile", "position")
+    # Named: Default and Sectors are seeded in one go, and "the newest" breaks a tie within the
+    # store's one-second stamp by name, so a slow runner got Sectors (8 rows on Windows CI).
+    ran = skill(
+        api,
+        "chartlab-scan",
+        "breakout_weekly_trend",
+        "--profile",
+        "position",
+        "--watchlist",
+        "Default",
+    )
     assert ran.code == 0, ran.out
     rows = ran.wire.answers[-1]["rows"]
     assert len(rows) == 6  # the e2e Default watchlist

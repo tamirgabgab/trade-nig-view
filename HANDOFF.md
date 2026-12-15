@@ -1193,8 +1193,11 @@
     3. **NT-9:** תא ה-Newey-West פטר גם את ה-t ratio מבדיקת 2 הספרות. עכשיו רק ה-`(p …)` בתוך `data-digits`.
     4. **NT-9:** קבוצת השורות המושתקות נקראה מחוץ ל-lock של ה-alerts. עכשיו תחת ה-lock, כמו ב-`_flush_board`.
   - **simplify:** לא רץ. השינויים בקוד קטנים (lock, ‏`plural`, סינון ה-mute, ‏`data-digits`), ואין כפילות או מורכבות שכדאי להסיר.
-- **בדיקות:** כל ה-backend: הריצה המקומית עדיין רצה (יעודכן). ‏pyright ‏0 errors; ‏ruff ו-format נקיים. בפרונט lint, ‏typecheck ו-format נקיים; ‏vitest של `src/research`: ‏48 passed. ‏E2E: ‏digits ו-guide-coverage ‏(8 passed), ‏events ‏(1) ו-agent ‏(1).
-- **CI:** ממתין ל-CI של הדחיפה (יעודכן).
+- **בדיקות:** כל ה-backend על `f045eb1e`: ‏11,854 passed, ‏1 failed: ‏`test_odds.py::test_calibrating_a_calibrated_model_barely_changes_it`, הכשל המקומי הידוע (seed 551), שלא נגעתי בו. ‏pyright ‏0 errors; ‏ruff ו-format נקיים. בפרונט lint, ‏typecheck ו-format נקיים; ‏vitest של `src/research`: ‏48 passed. ‏E2E: ‏digits ו-guide-coverage ‏(8 passed), ‏events ‏(1) ו-agent ‏(1).
+- **CI:** ה-CI של `e707cfa6`: ה-E2E ירוק ב-ubuntu וב-Windows, וה-quality gates ירוקים ב-ubuntu. ב-Windows נכשלה בדיקה אחת, `tests/skills/test_skill_runs.py::test_scan` ‏(8 שורות במקום 6), כשל שקיים לפני NT8:
+  - ‏`seed_sectors` (E0) שומר Default ואז Sectors ברצף, וה-store חותם את הזמן בדיוק של שנייה. ה-skill בוחר את הרשימה החדשה ביותר כשלא נותנים לו שם. בתיקו הסדר לפי שם נותן את Default ‏(6), אבל runner איטי שחצה שנייה בין שתי השמירות קיבל את Sectors ‏(8).
+  - הכשל שוחזר כשקידמתי את הזמן של Sectors בשנייה (8 שורות). עכשיו הבדיקה מבקשת `--watchlist Default` במפורש. זה שינוי בבדיקה בלבד, וה-app לא השתנה.
+  - {CI2}
 
 ### 2026-12-14 — ‏Phase NT: ‏NT7, סוכן המחקר (‏ADR 0170)
 - **לפני הסבב:** השאלות נשאלו בעברית בשלושה סבבים, והתשובות נרשמו ב-`docs/NT_PLAN.md` לפני כל קוד: לפי בקשה ומתג לילי כבוי כברירת מחדל; תקציב 1,000; ‏Claude אופציונלי; סבב אחד; ‏holdout כשדה חדש ב-Quant ‏(30%); כל ה-sets של NT5, ‏1D, ‏horizon אחד לריצה; חמש התבניות ועוד זמן; לשונית Agent ב-Research; צד לכל ריצה (long כברירת מחדל); שורד = עובר את כל השערים; ‏seeding של QB8; טלגרם על הצעות לילה חדשות, נספר בתקרה היומית; עד 5 הצעות לריצה; הוצאת כמעט-כפולים.
