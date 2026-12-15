@@ -167,6 +167,9 @@ LP_SECTIONS = (
     "Limits",
     "Where it comes from",
 )
+#: Phase NT's pages (NT8, the user's answers before NT8): LP's template, the Expression
+#: indicator's page included (extended to the whole language).
+NT_PAGES: set[str] = {"watchers", "follow-up", "event-study", "research-agent", "expression"}
 #: Sections whose formulas reuse the symbols the Formula section's tables already gave.
 REUSES_SYMBOLS = {"Worked example", "Where it comes from", "Evidence", "Decay"}
 SYMBOL_TABLE = "| Symbol | Meaning | Units / typical range |"
@@ -444,15 +447,23 @@ def test_lp_pages_are_registered() -> None:
     assert not LP_PAGES & (V2_PAGES | PLANNER_PAGES | QB_PAGES)
 
 
+def test_nt_pages_are_registered() -> None:
+    assert set(ALL_PAGES) >= NT_PAGES
+    assert CONCEPT_PAGES.keys() >= NT_PAGES - {"expression"}  # an indicator's page
+    assert "notifications" in CONCEPT_PAGES  # the index, page by page
+    assert not NT_PAGES & (V2_PAGES | PLANNER_PAGES | QB_PAGES | LP_PAGES)
+
+
 @pytest.mark.parametrize(
     ("slug", "sections"),
-    [(s, QB_SECTIONS) for s in sorted(QB_PAGES)] + [(s, LP_SECTIONS) for s in sorted(LP_PAGES)],
+    [(s, QB_SECTIONS) for s in sorted(QB_PAGES)]
+    + [(s, LP_SECTIONS) for s in sorted(LP_PAGES | NT_PAGES)],
 )
 def test_qb_and_lp_pages_have_their_sections_and_a_symbol_table_for_every_formula(
     slug: str, sections: tuple[str, ...]
 ) -> None:
-    """Every Phase QB page follows ``QB_SECTIONS`` (QB9), every new Phase LP page
-    ``LP_SECTIONS`` (LP11), with the planner pages' math checks."""
+    """Every Phase QB page follows ``QB_SECTIONS`` (QB9), every new Phase LP page and every
+    Phase NT page ``LP_SECTIONS`` (LP11, NT8), with the planner pages' math checks."""
     markdown = (LEARN_DIR / f"{slug}.md").read_text(encoding="utf-8")
     assert missing_sections(markdown, sections) == [], f"{slug}.md: missing or out of order"
     assert formulas_without_symbols(markdown) == [], f"{slug}.md: a formula without its symbols"

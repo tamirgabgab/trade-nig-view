@@ -146,6 +146,12 @@ CONCEPT_PAGES: dict[str, str] = {
     "events-calendar": "The events calendar: dates the market and your symbols keep",
     "higher-interval": "An indicator from a longer interval",
     "screener": "The free screener: filters on the last closed daily bar",
+    # Phase NT's pages (NT8, ADR 0171): watchers, follow-ups, the event study, the agent.
+    "watchers": "Watchers: a rule on every closed bar, and when it fires",
+    "follow-up": "The follow-up: was the alert right?",
+    "event-study": "The event study: what happened after X?",
+    "research-agent": "The research agent: a search that cannot buy a finding",
+    "notifications": "Notifications and watchers, page by page",
 }
 #: The user guide's chapters (``docs/guide/<slug without "guide-">.md``, Phase PU), in reading
 #: order: slug -> title.
@@ -158,6 +164,7 @@ GUIDE_PAGES: dict[str, str] = {
     "guide-strategies": "Strategies",
     "guide-markets": "Markets",
     "guide-research": "Research",
+    "guide-notifications": "Notifications and watchers",
     "guide-planner": "Planner",
     "guide-agents": "The paper agent",
     "guide-skills": "Claude skills",

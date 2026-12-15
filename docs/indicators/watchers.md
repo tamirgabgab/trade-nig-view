@@ -1,0 +1,114 @@
+# Watchers: a rule on every closed bar, and when it fires
+
+A **watcher** (NT2, ADR 0165) is an alert whose rule is a set of rows, the [screener](learn:screener)'s own: groups of
+conditions on indicators, fields and [expressions](learn:expression), joined by AND, OR or XOR. It is checked on
+every closed bar of its interval, for one symbol, a watchlist, the trading universe or (once a night) the research
+universe, and it fires only when its rule *becomes* true. A strategy can be a watcher too (NT3): its entry rule,
+read the way the backtester reads it. Every watcher can open a paper [follow-up](learn:follow-up), and every
+watched symbol is a row on the [watch board](learn:guide-chart#the-watch-board). Paper only: a firing is a
+condition met, not a recommendation, and nothing is sent to any account.
+
+## What it answers
+
+*"Tell me when this condition starts to hold on a closed bar, on any of these symbols, without telling me again on
+every bar it stays true."*
+
+## Formula
+
+Each bar $t$ gets a **verdict**, the screener's three-valued answer on the bars up to $t$:
+
+$$
+v_t \in \{1, 0, -1\} \quad \text{(true, false, undecided)}
+$$
+
+| Symbol | Meaning | Units / typical range |
+|---|---|---|
+| $v_t$ | the rule's verdict at the close of bar $t$; undecided when a value it reads is still warming up | 1, 0 or −1 |
+| $t$ | a closed bar of the watcher's interval (1m to 1M) | an index |
+
+A row is undecided when a value it reads is missing at $t$ (or at $t-1$ for a cross, or `ago` bars back). Groups join
+their rows by AND, OR or XOR in three-valued logic, and every group is required. Bar $t$ reads bars $\le t$ only.
+
+The **firing** runs over the closed bars not checked yet, in order, per symbol:
+
+- $m$, *met*, is the last **decided** verdict. An undecided bar changes nothing: it neither fires nor counts as
+  false.
+- An **edge** is a true bar after a decided false one: the rule becomes true.
+- **Re-arm** (the default trigger): an edge fires only while the symbol is *armed*. A firing disarms it, and $N$
+  false bars in a row arm it again (a true bar restarts the count). **Every**: each edge fires.
+- **Cooldown** $K$: no firing on the $K$ bars after one. Their edges are swallowed, and an undecided bar still counts
+  down.
+
+$$
+\text{fires}_t = [\,v_t = 1\,] \wedge [\,m_{t^-} = 0\,] \wedge [\,c_t = 0\,] \wedge (\text{armed}_t \vee \text{every})
+$$
+
+| Symbol | Meaning | Units / typical range |
+|---|---|---|
+| $m_{t^-}$ | the last decided verdict before bar $t$ | 0 or 1 |
+| $c_t$ | bars left in the cooldown at bar $t$ | 0 to $K$ |
+| $N$ | false bars in a row that re-arm the symbol | 1 to 50, default 3 |
+| $K$ | the cooldown | 0 to 500 bars, default 0 |
+
+A new or resumed watcher replays its last bars with firing off: it takes the state history gives it, and history
+never fires.
+
+**The tail.** A check reads the newest bars only: twenty times the rule's longest look-back (each indicator's
+warm-up plus its `ago`), at least 500 and at most 5000. A window (an SMA) is exact on the last bar; a recursive
+indicator (an EMA, Wilder's ATR) has forgotten its seed to well under $10^{-9}$ of it after twenty lengths. OBV and
+the anchored VWAP read the whole history whatever the tail, so a watcher refuses them.
+
+## Defaults
+
+| Setting | Default | Why |
+|---|---|---|
+| Trigger | Re-arm | one message when the rule becomes true, not one a bar |
+| Re-arm after | 3 false bars (Settings › Notifications) | a flicker around a level does not fire twice |
+| Cooldown | 0 bars | re-arm already spaces the firings |
+| Interval | 1D | a closed daily bar is the steadiest signal |
+| Scope | one symbol | a watchlist or a universe is chosen when wanted |
+| Most watcher × symbol pairs | 1000 (the research universe's nightly check not counted) | a check stays inside its time |
+| The research universe | once a night at 06:00, NYSE trading days, on daily bars | 500 symbols are read when the closes are in |
+
+## Worked example
+
+One symbol, ten closed bars with the verdicts false, true, true, false, undecided, true, false, false, false, true
+(bars 0 to 9):
+
+| Trigger | Re-arm after | Cooldown | Fires on bars |
+|---|---|---|---|
+| Re-arm | 3 | 0 | 1, 9 |
+| Every | — | 0 | 1, 5, 9 |
+| Every | — | 3 | 1, 5, 9 |
+| Every | — | 4 | 1, 9 |
+
+Bar 1 is an edge and fires. Under Re-arm, bar 5's edge comes while the symbol is disarmed (only one false bar, bar 3,
+since the firing; bar 4 is undecided and does not count), so it is quiet; bars 6, 7 and 8 re-arm it and bar 9 fires.
+Under Every with a cooldown of 4, bars 2 to 5 are inside the cooldown (bar 4 counts down although undecided), so bar
+5's edge is swallowed.
+
+## How to read it
+
+A firing says the rule became true at that bar's close, nothing more. The [follow-up](learn:follow-up) answers the
+next question, whether firings like it were worth acting on, with a paper trade per firing and the watcher's
+record. The [event study](learn:event-study) answers it for the past before you make the watcher.
+
+On the board, *met* and *not met* are the last decided verdict, *cooling down* is $c > 0$, and a disarmed symbol says
+how many more false bars it needs. A muted row still fires and is still logged; only its Telegram messages, the
+follow-up's check-ins and exit included, are held.
+
+## Limits
+
+- Closed bars only: a watcher never fires on a bar that is still forming.
+- An undecided verdict (a warm-up, missing data) is never treated as false, so a symbol with a gap re-arms only on
+  decided bars.
+- A check that missed more bars than its tail reads (the app was closed for long) takes the state from the tail and
+  says so; it does not fire on what it missed.
+- A watcher reads its own symbol's bars: an indicator that reads other symbols or daily bars inside intraday bars is
+  refused in an expression.
+
+## Where it comes from
+
+The rows are LP9's screener filters, and the expressions NT3's language: the same functions the chart, the screener
+and the backtester run, one implementation. The re-arm rule is a price alert's re-arm (Settings › Notifications' re-arm %) counted in bars,
+and the edge is the backtester's entry on a rule turning true.
