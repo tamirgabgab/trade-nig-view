@@ -31,6 +31,11 @@ dev = [
     "ruff>=0.17",
     "ta-lib>=0.6.8",
 ]
+# The read-only MCP server (XY7, ADR 0178): the app never imports it; installed by `uv sync`.
+mcp = ["mcp==2.3.0"]
+
+[tool.uv]
+default-groups = ["dev", "mcp"]
 
 [build-system]
 requires = ["hatchling>=1.27"]
