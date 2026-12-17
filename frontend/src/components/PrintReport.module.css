@@ -1,0 +1,82 @@
+/* XY3: a backtest's report on A4 paper. On screen it is drawn off the page at the paper's text
+   width (so its charts measure the width they print at); in print it is all the page shows. Its
+   colours are the light theme's (data-theme on the root), on white. */
+.report {
+  position: fixed;
+  top: 0;
+  left: -10000px;
+  box-sizing: border-box;
+  width: 186mm;
+  padding: 0;
+  background: #fff;
+  color: var(--color-text);
+  font-size: 9pt;
+  print-color-adjust: exact;
+  -webkit-print-color-adjust: exact;
+}
+
+.report h1 {
+  margin: 0 0 2mm;
+  font-size: 14pt;
+}
+
+.report h2 {
+  margin: 0 0 1mm;
+  font-size: 10pt;
+}
+
+.head p {
+  margin: 0 0 3mm;
+  color: var(--color-text-muted);
+}
+
+.report table {
+  font-size: 8pt;
+}
+
+.columns {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 4mm;
+  align-items: start;
+}
+
+.block,
+.columns,
+.report figure,
+.report table {
+  break-inside: avoid;
+}
+
+.block {
+  margin-top: 3mm;
+}
+
+/* The months and the trades start the second page. */
+.page {
+  break-before: page;
+}
+
+.foot {
+  margin-top: 4mm;
+  color: var(--color-text-muted);
+  font-size: 7pt;
+}
+
+@media print {
+  :global(html):has(:global(body.printing-report)),
+  :global(body.printing-report) {
+    height: auto !important;
+    overflow: visible !important;
+    background: #fff !important;
+  }
+
+  :global(body.printing-report) > :not(.report) {
+    display: none !important;
+  }
+
+  .report {
+    position: static;
+    left: auto;
+  }
+}

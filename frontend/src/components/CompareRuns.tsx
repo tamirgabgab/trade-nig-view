@@ -1,4 +1,4 @@
-import { useSavedRun } from '../api/savedRuns.ts';
+import { useSavedRun, useSavedRuns } from '../api/savedRuns.ts';
 import { errorText } from '../api/client.ts';
 import panel from './BacktestPanel.module.css';
 import { CompareChart } from './CompareChart.tsx';
@@ -14,6 +14,7 @@ import { COMPARE_ROWS, cumulative, difference, runDiff, runTitle } from './runDi
 export function CompareRuns({ pair, height }: { pair: readonly [number, number]; height: number }) {
   const a = useSavedRun(pair[0]);
   const b = useSavedRun(pair[1]);
+  const listed = useSavedRuns().data ?? [];
   const failed = a.error ?? b.error;
   if (failed !== null) {
     return (
@@ -35,12 +36,14 @@ export function CompareRuns({ pair, height }: { pair: readonly [number, number];
     ...cumulative(r.result.time, r.result.equity, r.query.settings.capital),
   });
   const diff = runDiff(ra, rb);
+  // Its name as listed now (kept and named since it was opened, too).
+  const title = (r: typeof ra) => runTitle(listed.find((x) => x.id === r.row.id) ?? r.row);
 
   return (
     <>
       <CompareChart
-        a={curve(ra, runTitle(ra.row))}
-        b={curve(rb, runTitle(rb.row))}
+        a={curve(ra, title(ra))}
+        b={curve(rb, title(rb))}
         height={Math.max(height / 2, 160)}
       />
       <div className={panel.columns}>

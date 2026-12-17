@@ -63,14 +63,17 @@ def test_the_strategy_s_name_and_a_python_file_s_hash(api: TestClient) -> None:
     assert put.status_code == 200
     _run(api)
     _run(api, PY)
-    py, cross = _runs(api)
+    example = api.get("/api/strategies").json()["examples"][0]
+    _run(api, example["strategy"])
+    ran_example, py, cross = _runs(api)
+    assert ran_example["summary"]["strategy"] == example["name"]
     assert cross["summary"]["strategy"] == "Cross"
     assert py["summary"]["strategy"] == "breakout_weekly_trend"
     assert len(py["summary"]["code"]) == 12
     # The strategy deleted: its runs still open, under the name they had.
     assert api.delete("/api/strategies/Cross", params={"revision": 1}).status_code == 204
     assert api.get(f"/api/backtest/runs/{cross['id']}").status_code == 200
-    assert _runs(api)[1]["summary"]["strategy"] == "Cross"
+    assert _runs(api)[2]["summary"]["strategy"] == "Cross"
 
 
 def test_the_recent_cap_and_a_kept_run(api: TestClient, monkeypatch: pytest.MonkeyPatch) -> None:

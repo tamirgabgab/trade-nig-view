@@ -17,6 +17,7 @@ from fastapi import APIRouter, Depends, Response
 from pydantic import BaseModel, Field, TypeAdapter
 
 from app.api.deps import get_backtest_runs
+from app.backtest.examples import EXAMPLES
 from app.backtest.python_loader import PythonStrategies, PythonStrategyNotFoundError
 from app.backtest.strategy import PythonStrategy, RulesStrategy, Strategy
 from app.errors import ChartLabError
@@ -88,8 +89,11 @@ def _out(row: Row) -> SavedRunRow:
 
 
 def strategy_name(strategy: Strategy, strategies: DocumentStore) -> str:
-    """The saved strategy with these very rules (a draft edited since: none), else a Python
-    strategy's file, else 'Unsaved'."""
+    """The saved strategy or the example with these very rules (a draft edited since: none),
+    else a Python strategy's file, else 'Unsaved'."""
+    for name, example in EXAMPLES.items():
+        if example == strategy:
+            return name
     for name, _, _, doc in strategies.list():
         try:
             if _STRATEGY.validate_python(doc.get("strategy")) == strategy:
