@@ -452,11 +452,8 @@ def _display(node: Json, numbers: Numbers, ticks: Mapping[str, int], symbol: str
     for key, value in cast("dict[str, object]", row).items():
         num = numbers.get(key)
         if num is not None and (_number(value) or isinstance(value, list)):
-            written = _write(
-                cast("Json", value), num, decimals, row.get(num.rate) if num.rate else None
-            )
-            if written is not None:
-                shown[key] = written
+            rate = row.get(num.rate) if num.rate else None
+            shown[key] = _write(cast("Json", value), num, decimals, rate)
         _display(value, numbers, ticks, symbol)
     if shown:
         if "display" in row:
