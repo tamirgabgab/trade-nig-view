@@ -7668,6 +7668,18 @@ export interface components {
              * @description Bars the chart draws the outputs to the LEFT of their bar (presentation only: values stay causal, e.g. a pivot confirmed R bars later is drawn on its pivot bar)
              */
             display_shift: number;
+            /**
+             * Offsets
+             * @description Bars the chart draws a named output from its bar: right (> 0, past the last bar too) or left (< 0); presentation only (Ichimoku's spans, ADR 0176)
+             */
+            offsets?: {
+                [key: string]: number;
+            };
+            /**
+             * Note
+             * @description Why the values are empty although nothing failed (no volume)
+             */
+            note?: string | null;
         };
         /** Condition */
         Condition: {
@@ -16816,6 +16828,12 @@ export interface components {
              * @description Bool/enum param that switches this line on (true or not "none")
              */
             requires?: string | null;
+            /**
+             * Readable
+             * @description Rules may read it (false: drawn left of its bar, Ichimoku's lagging span)
+             * @default true
+             */
+            readable: boolean;
         };
         /** OutputResponseInfo */
         OutputResponseInfo: {
