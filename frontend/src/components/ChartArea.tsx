@@ -10,7 +10,7 @@ import {
   volumeUnit,
   type Bar,
 } from '../api/bars.ts';
-import { useBacktest } from '../api/backtest.ts';
+import { useRunResult } from '../api/savedRuns.ts';
 import { usePractice } from '../api/practice.ts';
 import { useLiveStore } from '../api/live.ts';
 import { hasNews, useNews } from '../api/news.ts';
@@ -847,7 +847,7 @@ export const ChartArea = memo(function ChartArea({ slot = 0 }: ChartAreaProps) {
   const showTrades = useStrategyStore((s) => s.showTrades);
   const agentTrades = useStrategyStore((s) => s.agentTrades);
   const tabStrategy = useStrategyStore((s) => s.current?.strategy);
-  const backtest = useBacktest(run?.query ?? null).data;
+  const backtest = useRunResult(run).data;
   useEffect(() => {
     const own =
       active &&

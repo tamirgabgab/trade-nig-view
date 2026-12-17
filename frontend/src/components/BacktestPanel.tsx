@@ -1,5 +1,8 @@
+import { useCallback, useState } from 'react';
+
 import { useBacktest, type BacktestTrade } from '../api/backtest.ts';
 import { useSymbols } from '../api/market.ts';
+import { useRunResult, useSavedRuns } from '../api/savedRuns.ts';
 import { useProfiles } from '../api/strategies.ts';
 import { isInterval } from '../api/bars.ts';
 import { errorText } from '../api/client.ts';
@@ -11,6 +14,8 @@ import { useReplayStore } from '../store/replayStore.ts';
 import { useStrategyStore, type Evaluation, type ResultsTab } from '../store/strategyStore.ts';
 import { BacktestNotes } from './BacktestNotes.tsx';
 import styles from './BacktestPanel.module.css';
+import { CompareRuns } from './CompareRuns.tsx';
+import { Button } from './Button.tsx';
 import { CsvButton } from './CsvButton.tsx';
 import { csvFileName } from './csv.ts';
 import { backtestDrawdowns, backtestEquity, backtestTrades } from './csvTables.ts';
@@ -25,6 +30,7 @@ import { MetricsTable } from './MetricsTable.tsx';
 import { MonthlyReturns } from './MonthlyReturns.tsx';
 import { EquityFactors } from './EquityFactors.tsx';
 import { PracticeResults } from './PracticeResults.tsx';
+import { PrintReport } from './PrintReport.tsx';
 import { ResizeHandle } from './ResizeHandle.tsx';
 import { RiskOverTime } from './RiskOverTime.tsx';
 import { ScreenerResults } from './ScreenerResults.tsx';
@@ -91,6 +97,7 @@ export function BacktestPanel({ className }: { className?: string | undefined })
   const luck = useStrategyStore((s) => s.luck);
   const watchlistRun = useStrategyStore((s) => s.watchlistRun);
   const screen = useStrategyStore((s) => s.screen);
+  const compare = useStrategyStore((s) => s.compare);
   const { setResultsOpen: setOpen, setResultsTab: setTab } = useStrategyStore.getState();
   const saved = usePanelWidthStore((s) => s.results);
   const height = Math.max(
@@ -99,11 +106,19 @@ export function BacktestPanel({ className }: { className?: string | undefined })
   );
   // The strip wraps on a narrow panel or a larger text: the chart gets what it leaves.
   const [kpiRef, kpiHeight] = useBoxHeight(KPI_ROOM);
-  const full = useBacktest(run?.query ?? null);
+  const full = useRunResult(run);
+  // A saved run's name as listed now (kept and named since it was opened, too).
+  const savedRow = useSavedRuns().data?.find((r) => r.id === run?.saved);
+  const [printing, setPrinting] = useState(false);
+  const stopPrinting = useCallback(() => {
+    setPrinting(false);
+  }, []);
   // A replay of the run's symbol and bars (B6): only what is known at its bar.
   const replay = useReplayStore();
   const chartInterval = useChartStore((s) => s.interval);
+  // A saved run stays as it was saved: a replay does not run it again on today's bars.
   const replaying =
+    run?.saved === undefined &&
     replay.mode === 'on' &&
     full.data !== undefined &&
     replay.symbol === full.data.symbol &&
@@ -136,6 +151,7 @@ export function BacktestPanel({ className }: { className?: string | undefined })
     : [
         ...(run === null ? [] : RUN_TABS),
         ...EVALUATION_TABS.filter(([id]) => asked[id] !== null),
+        ...(compare === null ? [] : ([['compare', 'Compare']] as [ResultsTab, string][])),
         ...practice,
       ];
   const tab = tabs.some(([id]) => id === chosen) ? chosen : tabs[0]?.[0];
@@ -177,15 +193,17 @@ export function BacktestPanel({ className }: { className?: string | undefined })
           onChange={setTab}
         />
         <span className={styles.title}>
-          {tab === 'practice'
-            ? `${practiceSymbol ?? ''} · ${costsText(practiceSettings)} · your orders fill at the next open`
-            : listed !== null
-              ? `${String(listed.symbols.length)} symbols${'settings' in listed ? ` · ${costsText(listed.settings)}` : ' · the last closed bar'}`
-              : evaluated !== null
-                ? `${evaluated.symbol} · ${costsText(evaluated.settings)}`
-                : run === null || data === undefined
-                  ? (run?.query.symbol ?? '')
-                  : `${data.symbol} · ${data.interval} · ${String(data.bars)} bars · ${costsText(run.query.settings)}${run.split === null ? '' : ` · out of sample from ${datesIn(run.split)}`}${cursor === null ? '' : ' · to the replay’s bar'}`}
+          {tab === 'compare'
+            ? 'Two saved runs: A and B'
+            : tab === 'practice'
+              ? `${practiceSymbol ?? ''} · ${costsText(practiceSettings)} · your orders fill at the next open`
+              : listed !== null
+                ? `${String(listed.symbols.length)} symbols${'settings' in listed ? ` · ${costsText(listed.settings)}` : ' · the last closed bar'}`
+                : evaluated !== null
+                  ? `${evaluated.symbol} · ${costsText(evaluated.settings)}`
+                  : run === null || data === undefined
+                    ? (run?.query.symbol ?? '')
+                    : `${run.saved === undefined ? '' : 'Saved run · '}${data.symbol} · ${data.interval} · ${String(data.bars)} bars · ${costsText(run.query.settings)}${run.split === null ? '' : ` · out of sample from ${datesIn(run.split)}`}${cursor === null ? '' : ' · to the replay’s bar'}`}
         </span>
         {onRun && run !== null && data !== undefined && csvOf !== undefined && (
           <CsvButton
@@ -205,6 +223,17 @@ export function BacktestPanel({ className }: { className?: string | undefined })
             }
           />
         )}
+        {onRun && run !== null && data !== undefined && (
+          <Button
+            size="sm"
+            title="One page to print or save as PDF (the browser's dialog)"
+            onClick={() => {
+              setPrinting(true);
+            }}
+          >
+            Print report
+          </Button>
+        )}
         <button
           type="button"
           className={styles.close}
@@ -217,6 +246,21 @@ export function BacktestPanel({ className }: { className?: string | undefined })
           ×
         </button>
       </header>
+      {printing && onRun && run !== null && data !== undefined && (
+        <PrintReport
+          data={data}
+          query={run.query}
+          strategy={
+            savedRow !== undefined
+              ? (savedRow.name ?? savedRow.summary.strategy)
+              : strategy?.strategy === run.query.strategy
+                ? strategy.name
+                : 'Unsaved strategy'
+          }
+          zone={zone}
+          onDone={stopPrinting}
+        />
+      )}
       <div className={styles.body} {...tabPanel('results', tab)}>
         {tab === 'sweep' && sweep !== null && <SweepResults query={sweep} />}
         {tab === 'walk' && walk !== null && (
@@ -227,6 +271,9 @@ export function BacktestPanel({ className }: { className?: string | undefined })
           <WatchlistResults query={watchlistRun} view={tab} height={height - CHROME} zone={zone} />
         )}
         {tab === 'screener' && screen !== null && <ScreenerResults query={screen} zone={zone} />}
+        {tab === 'compare' && compare !== null && (
+          <CompareRuns pair={compare} height={height - CHROME} />
+        )}
         {tab === 'practice' && <PracticeResults height={height - CHROME} zone={zone} />}
         {onRun && result.isFetching && data === undefined && (
           <p className={f.note} role="status">

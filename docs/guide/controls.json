@@ -86,7 +86,8 @@
     "^Screener › (?:Add to [^›]+|[A-Z0-9^][A-Z0-9.=^-]*)$": "guide-chart#the-screener",
     "^Watch board › Watch board rows › (?:(?:Pause|Resume) [^›]+|(?:Mute|Unmute) [^›]+ on Telegram|[A-Z0-9^][A-Z0-9.=^-]*|(?:Met|Not met|Fired|Cooling down|Paused|No data)\\b[^›]*)$": "guide-chart#the-watch-board",
     "^Sectors › Events › Weekdays › (Mon|Tue|Wed|Thu|Fri|Sat|Sun)$": "guide-research#events",
-    "^Sectors › Events › Months › (Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)$": "guide-research#events"
+    "^Sectors › Events › Months › (Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)$": "guide-research#events",
+    "^Watchlist and details › Strategy › Backtest › (Pick|Open|Delete) run \\d+, .+$": "guide-strategies#saved-runs"
   },
   "controls": {
     "App toolbar › Alert": "guide-chart#alerts",
@@ -1663,7 +1664,10 @@
     "Sectors › Agent › Templates › A z-score": "guide-research#agent",
     "Sectors › Agent › Templates › Rising or falling": "guide-research#agent",
     "Sectors › Agent › Templates › The time (weekday, month)": "guide-research#agent",
-    "Sectors › Agent › Templates › QB8's features": "guide-research#agent"
+    "Sectors › Agent › Templates › QB8's features": "guide-research#agent",
+    "Results panel › Print report": "guide-strategies#the-printed-report",
+    "Watchlist and details › Strategy › Backtest › Compare": "guide-strategies#saved-runs",
+    "Watchlist and details › Strategy › Backtest › Keep": "guide-strategies#saved-runs"
   },
   "manual": {
     "Planner › Compare › Cancel (while Simulate runs)": "guide-planner#compare",
@@ -1934,6 +1938,8 @@
     "Sectors › Agent › Symbols (the Symbols set)": "guide-research#agent",
     "Sectors › Agent › Cancel (while a run goes)": "guide-research#agent",
     "Sectors › Agent › Approve (a proposal waiting)": "guide-research#agent",
-    "Sectors › Agent › Dismiss (a proposal waiting)": "guide-research#agent"
+    "Sectors › Agent › Dismiss (a proposal waiting)": "guide-research#agent",
+    "Strategy › Backtest › Saved runs › Run name / Unkeep (while keeping, or on a kept run)": "guide-strategies#saved-runs",
+    "Results panel › Results › Compare (after Compare in Saved runs)": "guide-strategies#saved-runs"
   }
 }

@@ -76,6 +76,8 @@ export interface Range {
 export interface Run {
   query: BacktestQuery;
   split: string | null;
+  /** A saved run (XY2): shown as it was saved, never run again. */
+  saved?: number;
 }
 
 export interface AgentTrades {
@@ -89,7 +91,7 @@ export type RunSettings = CostSettings;
 
 /** The results panel's tabs: the backtest's (B2), then the Evaluate section's (B4). */
 export type ResultsTab =
-  'overview' | 'performance' | 'trades' | 'monthly' | 'risk' | Evaluation | 'practice';
+  'overview' | 'performance' | 'trades' | 'monthly' | 'risk' | Evaluation | 'practice' | 'compare';
 export type Evaluation =
   'sweep' | 'walk' | 'luck' | 'symbols' | 'portfolio' | 'sectors' | 'screener';
 
@@ -123,6 +125,8 @@ interface StrategyState {
   /** The Watchlist section's last run and screen (B5). */
   watchlistRun: WatchlistQuery | null;
   screen: ScreenQuery | null;
+  /** Two saved runs side by side (XY2), by id. */
+  compare: readonly [number, number] | null;
   /** Which sections of the tab are unfolded (UX8). */
   open: Open;
   setOpen: (id: SectionId, open: boolean) => void;
@@ -137,6 +141,8 @@ interface StrategyState {
   followSettings: (costs: Partial<RunSettings>) => void;
   /** Run this backtest and open the results panel. */
   showRun: (run: Run) => void;
+  /** Compare two saved runs in the results panel. */
+  showCompare: (pair: readonly [number, number]) => void;
   setResultsOpen: (open: boolean) => void;
   setShowTrades: (show: boolean) => void;
   setAgentTrades: (trades: AgentTrades | null) => void;
@@ -303,6 +309,7 @@ export const useStrategyStore = create<StrategyState>()(
       luck: null,
       watchlistRun: null,
       screen: null,
+      compare: null,
       open: OPEN,
       setOpen: (id, open) => {
         set((s) => ({ open: { ...s.open, [id]: open } }));
@@ -341,8 +348,14 @@ export const useStrategyStore = create<StrategyState>()(
           run,
           agentTrades: null,
           resultsOpen: true,
-          resultsTab: EVALUATIONS.includes(s.resultsTab) ? 'overview' : s.resultsTab,
+          resultsTab:
+            EVALUATIONS.includes(s.resultsTab) || s.resultsTab === 'compare'
+              ? 'overview'
+              : s.resultsTab,
         }));
+      },
+      showCompare: (compare) => {
+        set({ compare, resultsOpen: true, resultsTab: 'compare' });
       },
       setResultsOpen: (resultsOpen) => {
         set({ resultsOpen });

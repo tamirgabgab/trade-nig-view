@@ -1989,6 +1989,75 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/backtest/runs": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List Runs
+         * @description Kept and Recent runs, newest first.
+         */
+        get: operations["list_runs_api_backtest_runs_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/backtest/runs/{run_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Run
+         * @description A run as it was: its request and its response as saved (not validated again, so a run
+         *     saved before a field was added still opens).
+         */
+        get: operations["get_run_api_backtest_runs__run_id__get"];
+        put?: never;
+        post?: never;
+        /**
+         * Delete Run
+         * @description Delete a run; ``restore`` puts it back within the hour.
+         */
+        delete: operations["delete_run_api_backtest_runs__run_id__delete"];
+        options?: never;
+        head?: never;
+        /**
+         * Patch Run
+         * @description Keep a run under a name (outside the cap), rename it, or let it go back to Recent.
+         */
+        patch: operations["patch_run_api_backtest_runs__run_id__patch"];
+        trace?: never;
+    };
+    "/api/backtest/runs/{run_id}/restore": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Restore Run
+         * @description Undo a delete.
+         */
+        post: operations["restore_run_api_backtest_runs__run_id__restore_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/backtest": {
         parameters: {
             query?: never;
@@ -2000,7 +2069,7 @@ export interface paths {
         put?: never;
         /**
          * Backtest
-         * @description The run, counted among the trials of its rules on the symbol (B4).
+         * @description The run, counted among the trials of its rules on the symbol (B4) and saved (XY2).
          */
         post: operations["backtest_api_backtest_post"];
         delete?: never;
@@ -20817,6 +20886,41 @@ export interface components {
             warnings: string[];
         };
         /**
+         * RunSummary
+         * @description What the list shows of a run, without opening it.
+         */
+        RunSummary: {
+            /** Symbol */
+            symbol: string;
+            /** Interval */
+            interval: string;
+            /**
+             * Strategy
+             * @description The saved strategy's name, a Python file's, or 'Unsaved'
+             */
+            strategy: string;
+            /**
+             * First
+             * @description The first bar traded, as /api/bars gives times
+             */
+            first: string | number;
+            /** Last */
+            last: string | number;
+            /** Bars */
+            bars: number;
+            /** Capital */
+            capital: number;
+            /** Total Return */
+            total_return: number;
+            /** Buy And Hold Return */
+            buy_and_hold_return: number;
+            /**
+             * Code
+             * @description A Python strategy's file hash (12 hex); null: rules
+             */
+            code: string | null;
+        };
+        /**
          * Sale
          * @description When the apartment is sold (a forced sale aside).
          * @enum {string}
@@ -20978,6 +21082,79 @@ export interface components {
             result: components["schemas"]["ResearchResult"];
             /** Explanation */
             explanation?: string | null;
+        };
+        /** SavedRun */
+        SavedRun: {
+            /** Id */
+            id: number;
+            /**
+             * Ran At
+             * Format: date-time
+             */
+            ran_at: string;
+            /**
+             * Name
+             * @description Given with Keep; null: a Recent run
+             */
+            name: string | null;
+            /**
+             * Kept
+             * @description Kept outside the Recent cap (50)
+             */
+            kept: boolean;
+            /**
+             * Size
+             * @description Bytes the run takes, compressed
+             */
+            size: number;
+            summary: components["schemas"]["RunSummary"];
+            /**
+             * Request
+             * @description The POST /backtest body it ran with
+             */
+            request: {
+                [key: string]: unknown;
+            };
+            /**
+             * Response
+             * @description The BacktestResponse as it was then (a field added later may be missing)
+             */
+            response: {
+                [key: string]: unknown;
+            };
+        };
+        /** SavedRunPatch */
+        SavedRunPatch: {
+            /** Name */
+            name?: string | null;
+            /** Kept */
+            kept: boolean;
+        };
+        /** SavedRunRow */
+        SavedRunRow: {
+            /** Id */
+            id: number;
+            /**
+             * Ran At
+             * Format: date-time
+             */
+            ran_at: string;
+            /**
+             * Name
+             * @description Given with Keep; null: a Recent run
+             */
+            name: string | null;
+            /**
+             * Kept
+             * @description Kept outside the Recent cap (50)
+             */
+            kept: boolean;
+            /**
+             * Size
+             * @description Bytes the run takes, compressed
+             */
+            size: number;
+            summary: components["schemas"]["RunSummary"];
         };
         /** SavedStudy */
         SavedStudy: {
@@ -31223,6 +31400,180 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+        };
+    };
+    list_runs_api_backtest_runs_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SavedRunRow"][];
+                };
+            };
+        };
+    };
+    get_run_api_backtest_runs__run_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                run_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SavedRun"];
+                };
+            };
+            /** @description No saved run with this id (problem+json) */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    delete_run_api_backtest_runs__run_id__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                run_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description No saved run with this id (problem+json) */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    patch_run_api_backtest_runs__run_id__patch: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                run_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SavedRunPatch"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SavedRunRow"];
+                };
+            };
+            /** @description No saved run with this id (problem+json) */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    restore_run_api_backtest_runs__run_id__restore_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                run_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SavedRunRow"];
+                };
+            };
+            /** @description No saved run with this id (problem+json) */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
             };
         };
     };

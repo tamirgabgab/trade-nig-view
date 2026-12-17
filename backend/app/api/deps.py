@@ -22,6 +22,7 @@ from app.data.spread_profile import SpreadProfiles
 from app.data.spread_service import SpreadService
 from app.data.universe import Universe
 from app.macro.service import MacroService
+from app.storage.backtest_runs import BacktestRuns
 from app.storage.backup import BackupService
 from app.storage.documents import DocumentStore
 from app.storage.drawings import DrawingsRepository
@@ -174,6 +175,10 @@ def get_ideas(request: Request) -> DocumentStore:
 
 def get_trials(request: Request) -> DocumentStore:
     return cast("DocumentStore", request.app.state.trials)
+
+
+def get_backtest_runs(request: Request) -> BacktestRuns:
+    return cast("BacktestRuns", request.app.state.backtest_runs)
 
 
 def get_etf_lab(request: Request) -> DocumentStore:

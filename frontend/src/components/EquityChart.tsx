@@ -54,6 +54,7 @@ export function EquityChart({
   heldLabel = 'Buy & hold',
   band = null,
   periods = [],
+  controls = true,
 }: {
   time: readonly (string | number)[];
   equity: readonly number[];
@@ -70,6 +71,8 @@ export function EquityChart({
   band?: EquityBand | null;
   /** The deepest periods under water (XY1), shaded on the drawdown's strip. */
   periods?: readonly DrawdownPeriod[];
+  /** The Scale selector (false on paper, XY3: Auto's scale is drawn). */
+  controls?: boolean;
 }) {
   const [ref, width] = useChartWidth();
   const [axis, setAxis] = useState<Scale>('auto');
@@ -165,26 +168,28 @@ export function EquityChart({
             </>
           )}
         </span>
-        <span className={styles.scale}>
-          {why !== null && (
-            <span className={styles.why} title={why}>
-              {why}
-            </span>
-          )}
-          <label className={`${fieldStyles.field} ${fieldStyles.inline}`}>
-            Scale
-            <select
-              value={axis}
-              onChange={(event) => {
-                setAxis(event.target.value as Scale);
-              }}
-            >
-              <option value="auto">Auto</option>
-              <option value="linear">Linear</option>
-              <option value="log">Log</option>
-            </select>
-          </label>
-        </span>
+        {controls && (
+          <span className={styles.scale}>
+            {why !== null && (
+              <span className={styles.why} title={why}>
+                {why}
+              </span>
+            )}
+            <label className={`${fieldStyles.field} ${fieldStyles.inline}`}>
+              Scale
+              <select
+                value={axis}
+                onChange={(event) => {
+                  setAxis(event.target.value as Scale);
+                }}
+              >
+                <option value="auto">Auto</option>
+                <option value="linear">Linear</option>
+                <option value="log">Log</option>
+              </select>
+            </label>
+          </span>
+        )}
       </div>
       <svg
         width={width}

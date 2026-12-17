@@ -15,7 +15,8 @@ to fold or unfold it:
   **Describe a strategy** (only when Claude is on), the **Strategy** list, the rules or the Python file's fields,
   the trade cap, the position size, **Show signals on the chart**, and the strategy's **Name** and **Save
   strategy**;
-- **Backtest:** its costs and dates, **Run backtest**, after a run **Research**, and **Saved research**;
+- **Backtest:** its costs and dates, **Run backtest**, after a run **Research**, **Saved runs** and **Saved
+  research**;
 - **Evaluate:** the sweep, the walk-forward and the luck check, and **Across the watchlist**;
 - **Leaderboard:** the profile's leaderboard, its method behind **How the leaderboard ranks** (the "?");
 - **Ideas:** Claude's ideas toward a goal, and the ideas kept from a sweep or a walk-forward.
@@ -29,7 +30,8 @@ Every backtest, evaluation and watchlist run opens its results in the **results 
 [The results panel](#the-results-panel)): the numbers are there only. A backtest's **Research** and its saved
 research show in the Backtest section, and the ideas' cards in Ideas. A reload keeps the tab: the sidebar's tab,
 the strategy with its unsaved changes, the capital and the costs, and the last backtest, which is run again (it is
-not counted as a new trial) and shown on the results tab it was on.
+not counted as a new trial) and shown on the results tab it was on; a saved run opened from
+[Saved runs](#saved-runs) is shown again as it was saved.
 
 ## Trader profiles
 
@@ -211,7 +213,8 @@ decision interval of the profile (otherwise the profile's first one). The indica
   entry to exit, green for a gain and red for a loss, labelled with the return) and **Research** (see
   [Research on a backtest](#research-on-a-backtest)).
 - Every run is recorded among the strategy's trials on the symbol (see
-  [The trial count and the Deflated Sharpe](#the-trial-count-and-the-deflated-sharpe)).
+  [The trial count and the Deflated Sharpe](#the-trial-count-and-the-deflated-sharpe)), and saved under
+  [Saved runs](#saved-runs).
 
 ### Costs
 
@@ -238,7 +241,8 @@ The costs are settings of the run, kept across a reload and not saved with the s
 ![The results of a walk-forward under the chart](img/strategy-evaluate.png)
 
 The panel under the chart holds every run's results, each as a tab; drag its top edge to resize it, and **Close the
-results** to hide it. Its header names the symbol, interval, bars and costs. A strip of key numbers (net profit,
+results** to hide it. Its header names the symbol, interval, bars and costs (*Saved run* first for a run opened from
+[Saved runs](#saved-runs)). A strip of key numbers (net profit,
 net annual return, Sharpe, max drawdown, trades) compares the strategy with buy-and-hold over the same bars: all
 the capital bought at the first traded open and sold at the last close, at the same costs.
 
@@ -262,8 +266,44 @@ the capital bought at the first traded open and sold at the last close, at the s
   and **volatility** of both and the strategy's **beta** to the symbol, on session returns with Settings ›
   Calculations' sigma and risk-free rate. **Rolling window:** **63**, **126** or **252** sessions. Weekly and
   monthly bars have the periods only ([learn page](learn:drawdowns-rolling)).
+- **Print report** in the header, on every tab of a run (a saved one's too): the run on one or two A4 pages, through
+  the browser's own print dialog, where **Save as PDF** is the browser's. See [The printed report](#the-printed-report).
+- **Compare:** two saved runs side by side, once you pick them in [Saved runs](#saved-runs).
 - The tabs of [Evaluate](#evaluate), [the watchlist](#across-the-watchlist) and [practice](#replay-and-practice)
   join these when you run them.
+
+### The printed report
+
+**Print report** lays the run out for paper and opens the print dialog; the report goes when the dialog closes, so
+printing anything else is as before. It is always dark on white, whatever the app's theme, in A4 portrait, and its
+charts print as lines (vectors), not pictures:
+
+- **The first page:** the strategy's name, the symbol and interval, the first and last bars, the bars, the
+  capital, the costs and the profile; the key numbers against buy-and-hold; the equity with its drawdown strip and
+  the five deepest periods shaded; the **Performance** table and **Trades by side**; the five deepest drawdowns;
+  the rolling **Sharpe** and **volatility** over 63 sessions (none on weekly and monthly bars, nor on a run shorter
+  than 63 sessions).
+- **The second page:** the monthly returns and the first 10 trades (the heading says how many there are).
+
+### Saved runs
+
+Every backtest that finishes is saved on its own, with its request and everything its results showed (a replay's
+view of a run is not). **Saved runs** lists them: the runs you keep first, then the others, newest first, each with
+its strategy (its saved name, an example's or a Python file's; *Unsaved* for a draft), the symbol and interval, its
+first and last bars, its return and buy-and-hold's, and the day it ran.
+
+- The newest 50 runs are kept, within 100 MB together; a new run pushes out the oldest, without asking. The same
+  run again (the same request on the same bars, as after a reload) is not saved twice.
+- **Open** shows a run in the results panel as it was saved: nothing runs again, and it is not counted as a trial,
+  even when the cache has grown since or its strategy was deleted.
+- **Keep** names a run (its strategy's name at first; **Enter** keeps it, **Esc** gives up) and keeps it for good,
+  outside the 50. **Unkeep** puts it back among them, without its name.
+- **Delete** removes a run; **Undo** in the message puts it back (within the hour).
+- **Pick** two runs and **Compare** opens them in the results panel's **Compare** tab: both equities as a cumulative
+  return from each run's own capital, on one time axis; their metrics with **B − A** (in points for a percentage);
+  and **Differs**, every setting that differs between them (the symbol, the interval, the dates, a cost, a rule's
+  number), the bars when the same request ran on a cache that grew, and a Python file edited between them. Any two
+  runs compare, on other symbols, bars or capitals too. Picking a third drops the first.
 
 ### Research on a backtest
 
