@@ -680,19 +680,7 @@ export const ChartArea = memo(function ChartArea({ slot = 0 }: ChartAreaProps) {
   );
   // Computed over all the loaded bars (a replay step does not ask the backend again) and shown up
   // to the cursor: every indicator's value at bar k uses only bars <= k (tested for each one).
-  const computed = useChartIndicators(series, allBars, instances);
-  const indicators = useMemo(() => {
-    if (bars.length === allBars.length) return computed;
-    const cut = <T extends { values: readonly (number | null)[] }>(o: T): T => ({
-      ...o,
-      values: o.values.slice(0, bars.length),
-    });
-    return {
-      ...computed,
-      views: computed.views.map((v) => ({ ...v, outputs: v.outputs.map(cut) })),
-      lines: computed.lines.map(cut),
-    };
-  }, [computed, bars.length, allBars.length]);
+  const indicators = useChartIndicators(series, allBars, instances, bars.length);
 
   // A layout just opened: once its bars are in, restore its pane sizes and visible bars.
   const pendingView = useLayoutStore((s) => s.pending[slot]);

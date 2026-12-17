@@ -39,6 +39,10 @@ export interface OutputView {
   displayShift: number;
   /** Values drawn past the last bar (an output drawn `k` bars right: its last `k` values). */
   ahead: (number | null)[];
+  /** Bars the values are drawn from their own bar (ADR 0176): `values` are already moved. */
+  offset: number;
+  /** A rule may read it (the registry's `readable`). */
+  readable: boolean;
 }
 
 /** Everything the legend, settings panel and chart need about one indicator instance. */
@@ -53,6 +57,17 @@ export interface IndicatorView {
   isFetching: boolean;
   /** Why nothing is drawn although nothing failed (LP8: a chart at or past its interval). */
   note: string | null;
+}
+
+/**
+ * The outputs a rule (an alert) may read, each at its own bar: not markers or a background, not
+ * an output no rule may read, and not one drawn off its bar (Ichimoku's spans: their drawn values
+ * are another bar's; the cloud under the bar is `cloud_a` / `cloud_b`, drawn nowhere but read).
+ */
+export function ruleOutputs(view: IndicatorView): OutputView[] {
+  return view.outputs.filter(
+    (o) => o.plot !== 'markers' && o.plot !== 'background' && o.readable && o.offset === 0,
+  );
 }
 
 /** Outputs with a value per bar (legend values, style rows); markers and background tints (their
@@ -167,12 +182,15 @@ export function intervalUse(
 
 /**
  * A chart's indicator `instances` with their values on `bars`. `series` is the data set the
- * bars come from; null before the first bars.
+ * bars come from; null before the first bars. `upTo` bars are shown (a replay's cursor): each
+ * output is cut there BEFORE it is moved by its offset, so a line drawn back (Ichimoku's lagging
+ * span) or ahead never shows a value past the cursor.
  */
 export function useChartIndicators(
   series: SeriesQuery | null,
   bars: readonly Bar[],
   instances: readonly IndicatorInstance[],
+  upTo: number = bars.length,
 ): { views: IndicatorView[]; lines: IndicatorLine[]; registryMissing: boolean } {
   const registry = useIndicatorList();
   const specs = registry.data;
@@ -215,10 +233,9 @@ export function useChartIndicators(
           spec === undefined ? [] : spec.outputs.filter((o) => isActive(spec, o, params));
         const outputs = active.map((output) => {
           const style = instance.styles[output.name];
-          const shown = drawn(
-            values[output.name] ?? EMPTY,
-            result?.data?.offsets[output.name] ?? 0,
-          );
+          const raw = values[output.name] ?? EMPTY;
+          const offset = result?.data?.offsets[output.name] ?? 0;
+          const shown = drawn(upTo < raw.length ? raw.slice(0, upTo) : raw, offset);
           return {
             name: output.name,
             label: output.label,
@@ -233,6 +250,8 @@ export function useChartIndicators(
             shown: style?.visible !== false,
             values: shown.values,
             ahead: shown.ahead,
+            offset,
+            readable: output.readable,
             displayShift: result?.data?.displayShift ?? 0,
           };
         });
@@ -251,7 +270,7 @@ export function useChartIndicators(
               : (result?.data?.note ?? null),
         };
       }),
-    [instances, specs, results, bars, chartInterval],
+    [instances, specs, results, bars, chartInterval, upTo],
   );
 
   const lines = useMemo(

@@ -60,7 +60,33 @@ const OBV_SPEC = {
   description: 'Cumulative volume signed by the close-to-close change.',
 };
 
+/** XY5: an indicator with an output drawn one bar back and one drawn one bar ahead. */
+const SHIFTED_SPEC = {
+  ...OBV_SPEC,
+  id: 'shifted',
+  name: 'Shifted lines',
+  short_name: 'Shifted',
+  overlay: true,
+  levels: [],
+  outputs: [
+    { ...OBV_SPEC.outputs[0], name: 'back', label: 'Back', style: {}, readable: false },
+    { ...OBV_SPEC.outputs[0], name: 'ahead', label: 'Ahead', style: {} },
+  ],
+};
+
 function compute(body: ComputeBody) {
+  if (body.id === 'shifted') {
+    return {
+      id: body.id,
+      version: 1,
+      params: body.params,
+      time: AAPL_BARS.map((b) => b.time),
+      outputs: { back: [1, 2, 3], ahead: [10, 20, 30] },
+      warmup: 0,
+      lookback: 250,
+      offsets: { back: -1, ahead: 1 },
+    };
+  }
   if (body.id === 'obv') {
     return {
       id: body.id,
@@ -276,6 +302,35 @@ describe('indicators on the chart', () => {
       'EMA 9',
     );
     expect(toast).not.toBeInTheDocument();
+  });
+
+  it('XY5: a replay cuts each output at the cursor before moving it back or ahead', async () => {
+    registry = [...INDICATORS, SHIFTED_SPEC];
+    renderWithQuery(<App />);
+    await screen.findByText('Apple Inc. · 1D · NASDAQ');
+    act(() => {
+      useIndicatorStore.getState().add('shifted', {});
+    });
+    await waitFor(() => {
+      expect(liveEngine().lines.map((l) => [l.values, l.ahead])).toEqual([
+        [[2, 3, null], []],
+        [[null, 10, 20], [30]],
+      ]);
+    });
+    // At the second bar: the line drawn back shows no close after the cursor, and the one drawn
+    // ahead ends with the cursor's own value.
+    act(() => {
+      useReplayStore.setState({ mode: 'on', symbol: 'AAPL', cursor: '2026-11-19' });
+    });
+    await waitFor(() => {
+      expect(liveEngine().lines.map((l) => [l.values, l.ahead])).toEqual([
+        [[2, null], []],
+        [[null, 10], [20]],
+      ]);
+    });
+    act(() => {
+      useReplayStore.setState(useReplayStore.getInitialState());
+    });
   });
 
   it('LP8: an indicator on a longer interval: the request, "(1W)", steps and a chart too long', async () => {
