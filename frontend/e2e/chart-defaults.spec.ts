@@ -34,6 +34,10 @@ test('a new chart of the grid opens with the default chart; an open chart stays;
   await page.getByTestId('chart-canvas').click();
   await page.keyboard.press('/');
   await page.keyboard.type('SMA');
+  // Enter picks the first option: wait for the filtered list (it lags on a busy machine).
+  await expect(
+    page.getByRole('dialog', { name: 'Indicators' }).getByRole('option').first(),
+  ).toContainText('Simple Moving Average');
   await page.keyboard.press('Enter');
   await expect(page.getByRole('dialog', { name: 'Indicators' })).toBeHidden();
   await page.getByTestId('chart-canvas').click({ button: 'right', position: { x: 300, y: 200 } });

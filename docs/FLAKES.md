@@ -25,3 +25,4 @@ How CI keeps them away (AB1, AB2):
 | `.claude/skills` `test_skill_runs::test_scan` | ubuntu | Two saves in the same second tied on their stamp | Fixed (NT8) |
 | The beta and portfolio-lab time asserts (`assert elapsed < X`) | Windows | A slow runner | **Moved (AB2):** budgets, checked nightly (`--perf`) |
 | `frontend/e2e/workspace.spec.ts:59` | Windows E2E | Open | Watched in the nightly Windows E2E issue |
+| `frontend/e2e/multichart.spec.ts` (a small chart: one legend line) and `chart-defaults.spec.ts` | local, full E2E beside a pytest run | Enter was pressed in the Indicators dialog before the typed filter showed, so nothing was picked and the dialog stayed open | Fixed (AB4): wait for the first option to read "Simple Moving Average", as the other specs do |

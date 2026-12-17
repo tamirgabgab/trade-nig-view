@@ -77,6 +77,10 @@ test('a small chart: one legend line, its indicators folded; More holds what the
   await page.getByTestId('chart-canvas').click();
   await page.keyboard.press('/');
   await page.keyboard.type('SMA');
+  // Enter picks the first option: wait for the filtered list (it lags on a busy machine).
+  await expect(
+    page.getByRole('dialog', { name: 'Indicators' }).getByRole('option').first(),
+  ).toContainText('Simple Moving Average');
   await page.keyboard.press('Enter');
   await expect(page.getByRole('dialog', { name: 'Indicators' })).toBeHidden();
   // One chart alone keeps its full legend.
