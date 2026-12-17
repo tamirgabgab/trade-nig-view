@@ -9,9 +9,8 @@ close (Tel Aviv shares and funds in shekels, as ChartLab reads them), and, for a
 coin with Alpaca keys in ``.env``, whether Alpaca serves its 1h bars of the last week. The bars are
 counted as ChartLab keeps them (after ``validate_bars``), with the bars it drops and, on the NYSE
 and Tel Aviv calendars, the open days with no bar (AB4). A symbol that fails is marked FAIL and the
-check goes on with the next one. Market data only; the
-keys are never printed. A symbol that fails is dropped from ``config/universe.toml`` before E0
-closes.
+check goes on with the next one. Market data only; the keys are never printed. A symbol that fails
+is dropped from ``config/universe.toml`` before E0 closes.
 The report is also saved to ``data/universe-check.txt``.
 """
 
