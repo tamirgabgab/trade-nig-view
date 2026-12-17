@@ -634,6 +634,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:  # noqa: PLR0915 - 
     apply_log_level(live_settings.get(), settings)  # Settings' log level over LOG_LEVEL (DEF11)
     seeds = DocumentStore(app_db, "seeds", ChartLabError)  # what was saved once (E0)
     watchlists.seed_sectors(app.state.watchlists, seeds, universe)
+    watchlists.seed_funds(app.state.watchlists, seeds, universe)
     seeds.close()
     app.state.scenarios = DocumentStore(app_db, "scenarios", scenarios.ScenarioNotFoundError)
     app.state.strategies = DocumentStore(app_db, "strategies", strategies.StrategyNotFoundError)

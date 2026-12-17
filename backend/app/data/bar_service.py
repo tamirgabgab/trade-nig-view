@@ -55,7 +55,7 @@ from app.data.providers.yahoo import INTRADAY_MAX_DAYS, YahooProvider
 from app.data.ratelimit import CircuitBreaker, retry_with_backoff
 from app.data.resample import aggregate, resample, resample_intraday
 from app.data.sessions import daily_factor_per_session, session_days, session_offsets
-from app.data.trading_calendar import calendar_for, hours_of, nyse_hours
+from app.data.trading_calendar import calendar_for, hours_of, nyse_hours, open_days, unpriced_days
 from app.data.universe import Universe
 from app.data.validate import validate_bars
 from app.errors import (
@@ -172,6 +172,10 @@ class SeriesStatus:
     window_days: int | None
     #: Older bars can still be downloaded (an Alpaca series not yet back to 2016).
     more_on_scroll: bool
+    #: The daily series only, on a calendar with known holidays (NYSE, TASE): the days the exchange
+    #: was open from its first bar to its last, and those of them with no bar (AB4); else None.
+    open_days: int | None = None
+    unpriced_days: int | None = None
 
 
 #: Daily closes in a watchlist sparkline.
@@ -609,6 +613,11 @@ class BarService:
             bars, first, last = self._cache.stats(info.symbol, key)
             ttl = self._ttl(base)
             limited = base in INTRADAY_MAX_DAYS and coverage.source != AlpacaProvider.id
+            open_, unpriced = None, None
+            calendar = open_days(info) if (base, ext) == (Interval.D1, False) else None
+            if calendar is not None:
+                days = self._cache.read(info.symbol, key).time // SECONDS_PER_DAY
+                open_, unpriced = unpriced_days(calendar, days)
             out.append(
                 SeriesStatus(
                     key=key,
@@ -622,6 +631,8 @@ class BarService:
                     stale=now - coverage.fetched_at >= ttl,
                     window_days=INTRADAY_MAX_DAYS[base] + 1 if limited else None,
                     more_on_scroll=self._extendable(coverage),
+                    open_days=open_,
+                    unpriced_days=unpriced,
                 )
             )
         return out

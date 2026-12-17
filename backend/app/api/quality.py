@@ -40,6 +40,13 @@ class SeriesQuality(BaseModel):
     stale: bool = Field(description="Older than its refresh interval")
     window_days: int | None = Field(description="Days the provider keeps (Yahoo's minutes)")
     more_on_scroll: bool = Field(description="Older bars download as the chart scrolls back")
+    open_days: int | None = Field(
+        description="Daily only, NYSE or TASE: the days the exchange was open from the first bar "
+        "to the last (holidays known); null elsewhere"
+    )
+    unpriced_days: int | None = Field(
+        description="Of those open days, the ones with no bar: no price is carried or made up"
+    )
 
 
 class QualityResponse(BaseModel):
@@ -122,6 +129,8 @@ def get_quality(
                 stale=s.stale,
                 window_days=s.window_days,
                 more_on_scroll=s.more_on_scroll,
+                open_days=s.open_days,
+                unpriced_days=s.unpriced_days,
             )
             for s in service.series_status(info)
         ],

@@ -51,15 +51,18 @@ def _document(name: str, revision: int, updated_at: str, document: Document) -> 
 
 SECTORS_WATCHLIST = "Sectors"
 TEL_AVIV_GROUP = "Tel Aviv 35"
-_SECTORS_GROUPS = {*get_args(Sector), TEL_AVIV_GROUP}
+#: The Tel Aviv ETFs and bond funds (AB4): their group, and the watchlist saved once with them.
+TEL_AVIV_FUNDS = "Tel Aviv funds"
+_OWN_WATCHLIST_GROUPS = {*get_args(Sector), TEL_AVIV_GROUP, TEL_AVIV_FUNDS}
 
 
 def default_watchlist(universe: Universe) -> WatchlistDocument:
     """The universe's groups as sections, in universe order (never saved until a ``PUT``), but
-    for the sector and Tel Aviv groups: those are the Sectors watchlist's (E0)."""
+    for the sector and Tel Aviv groups: those are the Sectors watchlist's (E0) and the Tel Aviv
+    funds' (AB4)."""
     groups: dict[str, list[str]] = {}
     for info in universe.symbols:
-        if info.group not in _SECTORS_GROUPS:
+        if info.group not in _OWN_WATCHLIST_GROUPS:
             groups.setdefault(info.group, []).append(info.symbol)
     return WatchlistDocument(
         name=DEFAULT_WATCHLIST,
@@ -89,14 +92,30 @@ def seed_sectors(store: DocumentStore, seeds: DocumentStore, universe: Universe)
     """Save the Sectors watchlist once: deleted, it does not come back (``seeds`` remembers).
     With nothing saved yet, the unsaved Default is saved first, so it is not hidden. A universe
     without sectors seeds nothing."""
-    sections = sectors_watchlist(universe)
-    if not sections or seeds.get(SECTORS_WATCHLIST) is not None:
+    _seed_once(store, seeds, universe, SECTORS_WATCHLIST, sectors_watchlist(universe))
+
+
+def seed_funds(store: DocumentStore, seeds: DocumentStore, universe: Universe) -> None:
+    """Save the Tel Aviv funds' watchlist once (AB4), as the Sectors one is."""
+    funds = [s.symbol for s in universe.symbols if s.group == TEL_AVIV_FUNDS]
+    sections = [WatchlistSection(title=TEL_AVIV_FUNDS, symbols=funds)] if funds else []
+    _seed_once(store, seeds, universe, TEL_AVIV_FUNDS, sections)
+
+
+def _seed_once(
+    store: DocumentStore,
+    seeds: DocumentStore,
+    universe: Universe,
+    name: str,
+    sections: list[WatchlistSection],
+) -> None:
+    if not sections or seeds.get(name) is not None:
         return
     if not store.list():
         _save(store, DEFAULT_WATCHLIST, default_watchlist(universe).sections)
-    if store.get(SECTORS_WATCHLIST) is None:
-        _save(store, SECTORS_WATCHLIST, sections)
-    seeds.put(SECTORS_WATCHLIST, 0, {})
+    if store.get(name) is None:
+        _save(store, name, sections)
+    seeds.put(name, 0, {})
 
 
 def _save(store: DocumentStore, name: str, sections: list[WatchlistSection]) -> None:
