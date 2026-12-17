@@ -4,6 +4,7 @@ scalar loop, the run's own metrics and Agents' rolling Sharpe."""
 from __future__ import annotations
 
 import math
+from datetime import date
 from itertools import pairwise
 
 import numpy as np
@@ -12,6 +13,7 @@ from hypothesis import given, settings
 from hypothesis import strategies as st
 
 from app.agent.evaluate import rolling
+from app.api.backtest import drawdown_periods
 from app.backtest import drawdowns as dd
 from app.backtest.metrics import _longest_run, compute  # pyright: ignore[reportPrivateUsage]
 from app.backtest.rolling import (
@@ -21,6 +23,9 @@ from app.backtest.rolling import (
     session_closes,
 )
 from app.models.bars import FloatArray
+from app.models.symbols import SymbolInfo
+
+EPOCH = date(1970, 1, 1).toordinal()
 
 CAPITAL = 100.0
 
@@ -185,3 +190,35 @@ def test_a_rolling_value_reads_only_the_window_before_it(window: int) -> None:
     r = np.random.default_rng(11).normal(0, 0.01, 30)
     cut = rolling_sharpe(r[:20], window)
     np.testing.assert_array_equal(rolling_sharpe(r, window)[: len(cut)], cut)
+
+
+# ------------------------------------------- drawdowns-rolling.md, the worked example (XY1)
+
+#: 2-12 January 2024 on the NYSE, a bar a session.
+JANUARY = ["2024-01-02", "2024-01-03", "2024-01-04", "2024-01-05", "2024-01-08", "2024-01-09",
+           "2024-01-10", "2024-01-11", "2024-01-12"]  # fmt: skip
+
+
+def test_the_learn_pages_worked_example() -> None:
+    equity = np.array([110, 99, 88, 104, 121, 115, 121, 126, 113.4])
+    days = np.array([date.fromisoformat(d).toordinal() - EPOCH for d in JANUARY])
+    aapl = SymbolInfo(symbol="AAPL", display="AAPL", name="Apple", type="stock", group="US",
+                      exchange="NASDAQ", currency="USD", timezone="America/New_York")  # fmt: skip
+    rows = [
+        (p.start, p.trough, p.recovery, round(p.depth, 4), p.trading_days_down,
+         p.trading_days_to_recover, p.trading_days, p.calendar_days_to_recover)
+        for p in drawdown_periods(equity, 100.0, JANUARY, days, aapl)
+    ]  # fmt: skip
+    assert rows == [
+        ("2024-01-02", "2024-01-04", "2024-01-08", -0.2, 2, 2, 4, 4),  # a weekend in the recovery
+        ("2024-01-11", "2024-01-12", None, -0.1, 1, None, 1, None),
+        ("2024-01-08", "2024-01-09", "2024-01-10", -0.0496, 1, 1, 2, 1),
+    ]
+    r = np.array([0.01, -0.005, 0.02])
+    assert round(float(r.mean()), 6) == 0.008333
+    assert round(float(r.std(ddof=1)), 6) == 0.012583
+    assert round(float(rolling_sharpe(r, 3)[0]), 2) == 10.51
+    assert round(float(rolling_volatility(r, 3)[0]), 4) == 0.1997
+    assert round(float(rolling_sharpe(r, 3, ddof=0)[0]), 2) == 12.88
+    assert round((1.04 ** (1 / 252) - 1) * 100, 4) == 0.0156
+    assert round(float(rolling_sharpe(r, 3, risk_free_pct=4)[0]), 2) == 10.32

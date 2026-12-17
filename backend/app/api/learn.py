@@ -152,6 +152,8 @@ CONCEPT_PAGES: dict[str, str] = {
     "event-study": "The event study: what happened after X?",
     "research-agent": "The research agent: a search that cannot buy a finding",
     "notifications": "Notifications and watchers, page by page",
+    # Phase XY's pages: drawdown periods and rolling statistics (XY1, ADR 0172).
+    "drawdowns-rolling": "Drawdowns and rolling statistics",
 }
 #: The user guide's chapters (``docs/guide/<slug without "guide-">.md``, Phase PU), in reading
 #: order: slug -> title.

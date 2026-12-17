@@ -170,6 +170,8 @@ LP_SECTIONS = (
 #: Phase NT's pages (NT8, the user's answers before NT8): LP's template, the Expression
 #: indicator's page included (extended to the whole language).
 NT_PAGES: set[str] = {"watchers", "follow-up", "event-study", "research-agent", "expression"}
+#: Phase XY's pages (XY1, the user's answer 7 before XY1): LP's template.
+XY_PAGES: set[str] = {"drawdowns-rolling"}
 #: Sections whose formulas reuse the symbols the Formula section's tables already gave.
 REUSES_SYMBOLS = {"Worked example", "Where it comes from", "Evidence", "Decay"}
 SYMBOL_TABLE = "| Symbol | Meaning | Units / typical range |"
@@ -454,10 +456,16 @@ def test_nt_pages_are_registered() -> None:
     assert not NT_PAGES & (V2_PAGES | PLANNER_PAGES | QB_PAGES | LP_PAGES)
 
 
+def test_xy_pages_are_registered() -> None:
+    assert set(ALL_PAGES) >= XY_PAGES
+    assert CONCEPT_PAGES.keys() >= XY_PAGES
+    assert not XY_PAGES & (V2_PAGES | PLANNER_PAGES | QB_PAGES | LP_PAGES | NT_PAGES)
+
+
 @pytest.mark.parametrize(
     ("slug", "sections"),
     [(s, QB_SECTIONS) for s in sorted(QB_PAGES)]
-    + [(s, LP_SECTIONS) for s in sorted(LP_PAGES | NT_PAGES)],
+    + [(s, LP_SECTIONS) for s in sorted(LP_PAGES | NT_PAGES | XY_PAGES)],
 )
 def test_qb_and_lp_pages_have_their_sections_and_a_symbol_table_for_every_formula(
     slug: str, sections: tuple[str, ...]

@@ -242,7 +242,8 @@ results** to hide it. Its header names the symbol, interval, bars and costs. A s
 net annual return, Sharpe, max drawdown, trades) compares the strategy with buy-and-hold over the same bars: all
 the capital bought at the first traded open and sold at the last close, at the same costs.
 
-- **Overview:** the equity against buy-and-hold, the drawdowns below. **Scale:** **Auto**, **Linear** or **Log**.
+- **Overview:** the equity against buy-and-hold, the drawdowns below, the five deepest periods under water shaded
+  (each names its depth and dates in its tooltip). **Scale:** **Auto**, **Linear** or **Log**.
 - **Performance:** net profit, net annual return (CAGR), total return, max drawdown, Sharpe, trades, win rate,
   profit factor and exposure; then **Trades by side** (all, long, short); then the notes on the run: the hindsight
   ceiling, the decisions (see [Exits and closes](#exits-and-closes)), the bars, dates, costs, size and cap, and
@@ -250,11 +251,17 @@ the capital bought at the first traded open and sold at the last close, at the s
 - **Trades:** every trade with its entry, exit, reason, bars, profit, return, cumulative return and the best and
   worst move while held (MFE, MAE). **Show trade N on the chart** moves the chart to it.
 - **Download CSV** in the header: on **Overview** the equity and buy-and-hold's at each bar, on **Trades** every
-  trade, as a [CSV file](learn:guide-chart#csv-files) named by the symbol, the interval and the strategy.
+  trade, on **Risk over time** both tables of drawdown periods, as a [CSV file](learn:guide-chart#csv-files) named by the symbol, the interval and the strategy.
 - **Calendar:** each month's and year's return, and each session's as a square (up to two years of sessions), then
   the strategy's **Factor exposure**: its equity's daily returns on SPY and on MTUM, QUAL, VLUE, USMV and IWM less
   SPY, with Newey-West t-statistics, each factor's part of the return a year and a sentence (long-only tilts, not the
   academic factors; [learn page](learn:factor-exposure)).
+- **Risk over time:** the five deepest periods under water of the strategy and of buy-and-hold, each with its start,
+  trough, recovery (*not yet* when still under water), depth, and the sessions **Down**, **To recover** and in
+  **Total** on the symbol's calendar (the calendar days in each count's tooltip). Under them the rolling **Sharpe**
+  and **volatility** of both and the strategy's **beta** to the symbol, on session returns with Settings ›
+  Calculations' sigma and risk-free rate. **Rolling window:** **63**, **126** or **252** sessions. Weekly and
+  monthly bars have the periods only ([learn page](learn:drawdowns-rolling)).
 - The tabs of [Evaluate](#evaluate), [the watchlist](#across-the-watchlist) and [practice](#replay-and-practice)
   join these when you run them.
 
