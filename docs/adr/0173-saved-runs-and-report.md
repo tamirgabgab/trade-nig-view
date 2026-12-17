@@ -18,9 +18,8 @@ files.
   last run again and adds nothing; the same request on bars that grew since is a new row. A deleted row stays
   deleted when the same run comes again.
 - **What is kept** (answer 4): the request as sent (`history_limit` too, `cursor` not), a summary for the list
-  (symbol, interval, the strategy's name, profile, first and last bars, capital, total return against
-  buy-and-hold's, Sharpe, max drawdown, trades, a Python file's hash), and the whole response as JSON compressed with
-  zlib, with a format version. `GET /backtest/runs/{id}` returns the response as saved, without validating it
+  (symbol, interval, the strategy's name, first and last bars, bars, capital, total return against buy-and-hold's,
+  a Python file's hash), and the whole response as JSON compressed with zlib. `GET /backtest/runs/{id}` returns the response as saved, without validating it
   against today's `BacktestResponse`, so a run saved before a later round adds a required field still opens
   (tested with a response from before XY1).
 - **The strategy's name** is found on the backend: the example or the saved strategy with these very rules, else a

@@ -20899,8 +20899,6 @@ export interface components {
              * @description The saved strategy's name, a Python file's, or 'Unsaved'
              */
             strategy: string;
-            /** Profile */
-            profile: string;
             /**
              * First
              * @description The first bar traded, as /api/bars gives times
@@ -20916,12 +20914,6 @@ export interface components {
             total_return: number;
             /** Buy And Hold Return */
             buy_and_hold_return: number;
-            /** Sharpe */
-            sharpe: number | null;
-            /** Max Drawdown */
-            max_drawdown: number;
-            /** Trades */
-            trades: number;
             /**
              * Code
              * @description A Python strategy's file hash (12 hex); null: rules

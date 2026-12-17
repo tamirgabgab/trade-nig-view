@@ -43,16 +43,12 @@ class RunSummary(BaseModel):
     symbol: str
     interval: str
     strategy: str = Field(description="The saved strategy's name, a Python file's, or 'Unsaved'")
-    profile: str
     first: str | int = Field(description="The first bar traded, as /api/bars gives times")
     last: str | int
     bars: int
     capital: float
     total_return: float
     buy_and_hold_return: float
-    sharpe: float | None
-    max_drawdown: float
-    trades: int
     code: str | None = Field(description="A Python strategy's file hash (12 hex); null: rules")
 
 
@@ -129,16 +125,12 @@ def save(
         symbol=r["symbol"],
         interval=r["interval"],
         strategy=strategy_name(strategy, strategies),
-        profile=strategy.profile,
         first=times[0],
         last=times[-1],
         bars=r["bars"],
         capital=request["settings"]["capital"],
         total_return=r["strategy"]["total_return"],
         buy_and_hold_return=r["buy_and_hold"]["total_return"],
-        sharpe=r["strategy"]["sharpe"],
-        max_drawdown=r["strategy"]["max_drawdown"],
-        trades=r["strategy"]["trades"],
         code=code_hash(strategy, files),
     )
     return runs.add(key, request, summary.model_dump(mode="json"), body)

@@ -27,8 +27,6 @@ RECENT_CAP = 50
 RECENT_BYTES = 100_000_000
 #: How long a deleted run can still be put back (seconds).
 UNDO_SECONDS = 3600
-#: The stored response's format (bump on an incompatible change; old rows are read as they were).
-VERSION = 1
 
 _SCHEMA = """
 CREATE TABLE IF NOT EXISTS backtest_runs (
@@ -40,7 +38,6 @@ CREATE TABLE IF NOT EXISTS backtest_runs (
     deleted  INTEGER,
     summary  TEXT NOT NULL,
     request  TEXT NOT NULL,
-    version  INTEGER NOT NULL,
     response BLOB NOT NULL
 )
 """
@@ -88,9 +85,9 @@ class BacktestRuns:
             if row is not None:  # a deleted one stays deleted
                 return int(row[0])
             cur = self._conn.execute(
-                "INSERT INTO backtest_runs (key, ran_at, summary, request, version, response) "
-                "VALUES (?, ?, ?, ?, ?, ?)",
-                (key, now, json.dumps(summary), json.dumps(request), VERSION, blob),
+                "INSERT INTO backtest_runs (key, ran_at, summary, request, response) "
+                "VALUES (?, ?, ?, ?, ?)",
+                (key, now, json.dumps(summary), json.dumps(request), blob),
             )
             self._conn.execute(
                 "DELETE FROM backtest_runs WHERE id IN (SELECT id FROM (SELECT id, "

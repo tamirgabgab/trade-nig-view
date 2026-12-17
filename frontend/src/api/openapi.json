@@ -48942,10 +48942,6 @@
             "title": "Strategy",
             "description": "The saved strategy's name, a Python file's, or 'Unsaved'"
           },
-          "profile": {
-            "type": "string",
-            "title": "Profile"
-          },
           "first": {
             "anyOf": [
               {
@@ -48985,25 +48981,6 @@
             "type": "number",
             "title": "Buy And Hold Return"
           },
-          "sharpe": {
-            "anyOf": [
-              {
-                "type": "number"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Sharpe"
-          },
-          "max_drawdown": {
-            "type": "number",
-            "title": "Max Drawdown"
-          },
-          "trades": {
-            "type": "integer",
-            "title": "Trades"
-          },
           "code": {
             "anyOf": [
               {
@@ -49022,16 +48999,12 @@
           "symbol",
           "interval",
           "strategy",
-          "profile",
           "first",
           "last",
           "bars",
           "capital",
           "total_return",
           "buy_and_hold_return",
-          "sharpe",
-          "max_drawdown",
-          "trades",
           "code"
         ],
         "title": "RunSummary",

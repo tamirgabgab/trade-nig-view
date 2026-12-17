@@ -31,12 +31,7 @@ def test_a_run_is_saved_and_reopens_as_it_was(api: TestClient) -> None:
     body = _run(api, start="2020-01-02")
     [row] = _runs(api)
     s = row["summary"]
-    assert (s["symbol"], s["interval"], s["strategy"], s["profile"]) == (
-        "AAPL",
-        "1D",
-        "Unsaved",
-        "position",
-    )
+    assert (s["symbol"], s["interval"], s["strategy"]) == ("AAPL", "1D", "Unsaved")
     assert s["total_return"] == body["strategy"]["total_return"]
     assert s["buy_and_hold_return"] == body["buy_and_hold"]["total_return"]
     assert (s["first"], s["last"], s["bars"]) == (body["time"][0], body["time"][-1], body["bars"])
