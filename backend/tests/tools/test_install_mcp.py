@@ -1,4 +1,4 @@
-"""``scripts/install_mcp.py`` (XY7, ADR 0178) on a temporary Claude Desktop config: it keeps every
+"""``scripts/install_mcp.py`` (XY7, ADR 0179) on a temporary Claude Desktop config: it keeps every
 other key and server, backs the file up before a change, says so when run again, removes only its
 own entry, and leaves a file that is not JSON as it is. The PowerShell wrapper is ASCII, CRLF."""
 

@@ -1,6 +1,6 @@
 <#
 .SYNOPSIS
-    Add ChartLab's read-only MCP server (XY7, ADR 0178) to Claude Desktop's config
+    Add ChartLab's read-only MCP server (XY7, ADR 0179) to Claude Desktop's config
     (%APPDATA%\Claude\claude_desktop_config.json), so Claude Desktop can read the running app.
 .DESCRIPTION
     Writes (or updates) the "chartlab" entry under mcpServers, keeps every other entry, and backs

@@ -80,7 +80,7 @@ ruff), never `uv run <tool>`. The user's Windows blocks the unsigned launcher `.
 ("An Application Control policy has blocked this file", os error 4551).
 
 ## 4. Repo map
-- `backend/` — FastAPI app (`app/api`, `app/data/{providers,cache}`, `app/macro`, `app/planner`, `app/indicators`, `app/analysis`, `app/backtest`, `app/models`, `app/storage`, `app/tools` (XY7's read-only tool catalogue and the MCP server on it, ADR 0178), `app/errors.py`, `app/config.py`), `config/universe.toml`, `config/research/` (the research universe, QB4), and `tests/` (`unit`, `api`, `golden`, `property`, `fixtures`).
+- `backend/` — FastAPI app (`app/api`, `app/data/{providers,cache}`, `app/macro`, `app/planner`, `app/indicators`, `app/analysis`, `app/backtest`, `app/models`, `app/storage`, `app/tools` (XY7's read-only tool catalogue and the MCP server on it, ADR 0179), `app/errors.py`, `app/config.py`), `config/universe.toml`, `config/research/` (the research universe, QB4), and `tests/` (`unit`, `api`, `golden`, `property`, `fixtures`).
 - `.claude/skills/` — the Claude skills over the app's API (`chartlab-*`, DT15, ADR 0136): a `SKILL.md` and a standard-library `run.py` each, and the shared `chartlab-common/chartlab_api.py`.
 - `strategies/` — the user's Python strategies (`SPEC` + `signals(bars, params, ind)`, ADR 0036), in git.
 - `frontend/` — React app (`src/api`, `src/chart`, `src/drawings`, `src/components`, `src/markets`, `src/planner`, `src/research`, `src/store`, `src/styles`, `src/test`), `e2e/`.

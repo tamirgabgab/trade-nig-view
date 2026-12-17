@@ -1,4 +1,4 @@
-"""The tool catalogue's tests (XY7, ADR 0178): the e2e universe with something in every store a
+"""The tool catalogue's tests (XY7, ADR 0179): the e2e universe with something in every store a
 tool reads (two alerts, a journal decision, a saved backtest run, a paper account), and the
 catalogue's ``Send`` routed to the app's own ``TestClient`` (no socket)."""
 

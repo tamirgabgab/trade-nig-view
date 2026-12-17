@@ -1,4 +1,4 @@
-"""The tool catalogue (XY7, ADR 0178): each read-only tool once, for the MCP server and the chat.
+"""The tool catalogue (XY7, ADR 0179): each read-only tool once, for the MCP server and the chat.
 
 A tool is data: a name, the description the model reads, an input model (its JSON schema is the
 tool's), one endpoint of the app's own API, the lists it cuts to ``limit``, the keys it drops and

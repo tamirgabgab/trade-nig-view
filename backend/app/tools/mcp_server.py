@@ -1,4 +1,4 @@
-"""ChartLab's read-only MCP server (XY7, ADR 0178): the catalogue's tools over stdio.
+"""ChartLab's read-only MCP server (XY7, ADR 0179): the catalogue's tools over stdio.
 
 Started by Claude Desktop as ``uv run --directory <backend> python -m app.tools.mcp_server``
 (``scripts/install-mcp``; never a uv-made ``.exe``, Smart App Control). It lists exactly

@@ -1,4 +1,4 @@
-"""The tool catalogue (XY7, ADR 0178) against the app's own ``TestClient``: every tool answers,
+"""The tool catalogue (XY7, ADR 0179) against the app's own ``TestClient``: every tool answers,
 none changes ``app.db``, every endpoint is on the read allowlist, the limits hold, the values are
 the API's at full precision and ``display`` is ``app.display.fmt``'s."""
 

@@ -1,4 +1,4 @@
-"""The catalogue's :data:`~app.tools.catalog.Send` over HTTP to the running app (XY7, ADR 0178).
+"""The catalogue's :data:`~app.tools.catalog.Send` over HTTP to the running app (XY7, ADR 0179).
 
 Loopback only and never through a proxy: the app runs on this machine, at :data:`BASE`. A refused
 connection is one line (:data:`NOT_RUNNING`); nothing is started.

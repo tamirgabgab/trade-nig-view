@@ -1,4 +1,4 @@
-"""The MCP server (XY7, ADR 0178) through the protocol, with the official package's in-process
+"""The MCP server (XY7, ADR 0179) through the protocol, with the official package's in-process
 client: it lists exactly the catalogue, answers a call with the catalogue's text, and says in one
 line that ChartLab is not running (a real refused connection on a closed loopback port)."""
 

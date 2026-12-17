@@ -1,4 +1,4 @@
-"""Write, check or remove ChartLab's entry in Claude Desktop's config (XY7, ADR 0178).
+"""Write, check or remove ChartLab's entry in Claude Desktop's config (XY7, ADR 0179).
 
 Claude Desktop reads its local MCP servers from ``claude_desktop_config.json`` (Windows:
 ``%APPDATA%\\Claude``; macOS: ``~/Library/Application Support/Claude``; Linux:
@@ -35,7 +35,7 @@ def default_config() -> Path:
 
 
 def entry(uv: str, backend: Path) -> dict[str, Any]:
-    """The server's command: the app's own environment, ``python -m`` (ADR 0178)."""
+    """The server's command: the app's own environment, ``python -m`` (ADR 0179)."""
     args = ["run", "--directory", str(backend), "python", "-m", "app.tools.mcp_server"]
     return {"command": uv, "args": args}
 

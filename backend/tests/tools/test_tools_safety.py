@@ -1,4 +1,4 @@
-"""The MCP server reaches the local app only (XY7, ADR 0178; CLAUDE.md section 10), as
+"""The MCP server reaches the local app only (XY7, ADR 0179; CLAUDE.md section 10), as
 ``test_alpaca_safety`` checks the market data: the catalogue, the server and the install scripts
 name no host but 127.0.0.1:8000, open no socket of their own, and only the server imports the
 ``mcp`` package, which the app never imports."""
