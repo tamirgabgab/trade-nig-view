@@ -1,14 +1,9 @@
 import { useQueryClient } from '@tanstack/react-query';
 import { useEffect } from 'react';
 
-import {
-  backtestKey,
-  DEFAULT_COSTS,
-  retryFailed,
-  useBacktest,
-  type CostSettings,
-} from '../api/backtest.ts';
+import { backtestKey, DEFAULT_COSTS, retryFailed, type CostSettings } from '../api/backtest.ts';
 import { useSymbols } from '../api/market.ts';
+import { useRunResult } from '../api/savedRuns.ts';
 import { useTradingDays } from '../api/tradingDays.ts';
 import type { Strategy } from '../api/strategies.ts';
 import { withCalc } from '../api/calc.ts';
@@ -103,11 +98,12 @@ export function StrategyBacktest({ strategy }: { strategy: Strategy }) {
   const { setRange } = useStrategyStore.getState();
   const settings = useStrategyStore((s) => s.settings);
   const { setSettings } = useStrategyStore.getState();
-  const query = useStrategyStore((s) => s.run?.query ?? null);
+  const run = useStrategyStore((s) => s.run);
+  const query = run?.query ?? null;
   const resultsOpen = useStrategyStore((s) => s.resultsOpen);
   const showTrades = useStrategyStore((s) => s.showTrades);
   const { showRun, setResultsOpen, setShowTrades } = useStrategyStore.getState();
-  const result = useBacktest(query);
+  const result = useRunResult(run);
   const client = useQueryClient();
   // One commission field: until a number is typed, it is the default of the chart's symbol
   // (crypto pays more a fill than a stock), so a stock after a crypto symbol goes back to its own.

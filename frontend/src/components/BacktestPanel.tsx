@@ -1,5 +1,6 @@
 import { useBacktest, type BacktestTrade } from '../api/backtest.ts';
 import { useSymbols } from '../api/market.ts';
+import { useRunResult } from '../api/savedRuns.ts';
 import { useProfiles } from '../api/strategies.ts';
 import { isInterval } from '../api/bars.ts';
 import { errorText } from '../api/client.ts';
@@ -11,6 +12,7 @@ import { useReplayStore } from '../store/replayStore.ts';
 import { useStrategyStore, type Evaluation, type ResultsTab } from '../store/strategyStore.ts';
 import { BacktestNotes } from './BacktestNotes.tsx';
 import styles from './BacktestPanel.module.css';
+import { CompareRuns } from './CompareRuns.tsx';
 import { CsvButton } from './CsvButton.tsx';
 import { csvFileName } from './csv.ts';
 import { backtestDrawdowns, backtestEquity, backtestTrades } from './csvTables.ts';
@@ -91,6 +93,7 @@ export function BacktestPanel({ className }: { className?: string | undefined })
   const luck = useStrategyStore((s) => s.luck);
   const watchlistRun = useStrategyStore((s) => s.watchlistRun);
   const screen = useStrategyStore((s) => s.screen);
+  const compare = useStrategyStore((s) => s.compare);
   const { setResultsOpen: setOpen, setResultsTab: setTab } = useStrategyStore.getState();
   const saved = usePanelWidthStore((s) => s.results);
   const height = Math.max(
@@ -99,7 +102,7 @@ export function BacktestPanel({ className }: { className?: string | undefined })
   );
   // The strip wraps on a narrow panel or a larger text: the chart gets what it leaves.
   const [kpiRef, kpiHeight] = useBoxHeight(KPI_ROOM);
-  const full = useBacktest(run?.query ?? null);
+  const full = useRunResult(run);
   // A replay of the run's symbol and bars (B6): only what is known at its bar.
   const replay = useReplayStore();
   const chartInterval = useChartStore((s) => s.interval);
@@ -136,6 +139,7 @@ export function BacktestPanel({ className }: { className?: string | undefined })
     : [
         ...(run === null ? [] : RUN_TABS),
         ...EVALUATION_TABS.filter(([id]) => asked[id] !== null),
+        ...(compare === null ? [] : ([['compare', 'Compare']] as [ResultsTab, string][])),
         ...practice,
       ];
   const tab = tabs.some(([id]) => id === chosen) ? chosen : tabs[0]?.[0];
@@ -177,15 +181,17 @@ export function BacktestPanel({ className }: { className?: string | undefined })
           onChange={setTab}
         />
         <span className={styles.title}>
-          {tab === 'practice'
-            ? `${practiceSymbol ?? ''} · ${costsText(practiceSettings)} · your orders fill at the next open`
-            : listed !== null
-              ? `${String(listed.symbols.length)} symbols${'settings' in listed ? ` · ${costsText(listed.settings)}` : ' · the last closed bar'}`
-              : evaluated !== null
-                ? `${evaluated.symbol} · ${costsText(evaluated.settings)}`
-                : run === null || data === undefined
-                  ? (run?.query.symbol ?? '')
-                  : `${data.symbol} · ${data.interval} · ${String(data.bars)} bars · ${costsText(run.query.settings)}${run.split === null ? '' : ` · out of sample from ${datesIn(run.split)}`}${cursor === null ? '' : ' · to the replay’s bar'}`}
+          {tab === 'compare'
+            ? 'Two saved runs: A and B'
+            : tab === 'practice'
+              ? `${practiceSymbol ?? ''} · ${costsText(practiceSettings)} · your orders fill at the next open`
+              : listed !== null
+                ? `${String(listed.symbols.length)} symbols${'settings' in listed ? ` · ${costsText(listed.settings)}` : ' · the last closed bar'}`
+                : evaluated !== null
+                  ? `${evaluated.symbol} · ${costsText(evaluated.settings)}`
+                  : run === null || data === undefined
+                    ? (run?.query.symbol ?? '')
+                    : `${run.saved === undefined ? '' : 'Saved run · '}${data.symbol} · ${data.interval} · ${String(data.bars)} bars · ${costsText(run.query.settings)}${run.split === null ? '' : ` · out of sample from ${datesIn(run.split)}`}${cursor === null ? '' : ' · to the replay’s bar'}`}
         </span>
         {onRun && run !== null && data !== undefined && csvOf !== undefined && (
           <CsvButton
@@ -227,6 +233,9 @@ export function BacktestPanel({ className }: { className?: string | undefined })
           <WatchlistResults query={watchlistRun} view={tab} height={height - CHROME} zone={zone} />
         )}
         {tab === 'screener' && screen !== null && <ScreenerResults query={screen} zone={zone} />}
+        {tab === 'compare' && compare !== null && (
+          <CompareRuns pair={compare} height={height - CHROME} />
+        )}
         {tab === 'practice' && <PracticeResults height={height - CHROME} zone={zone} />}
         {onRun && result.isFetching && data === undefined && (
           <p className={f.note} role="status">

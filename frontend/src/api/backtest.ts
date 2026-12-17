@@ -1,4 +1,10 @@
-import { hashKey, useQuery, type QueryClient, type QueryKey } from '@tanstack/react-query';
+import {
+  hashKey,
+  useQuery,
+  useQueryClient,
+  type QueryClient,
+  type QueryKey,
+} from '@tanstack/react-query';
 
 import { apiPost, fieldsOf, isRecord, type Schemas } from './client.ts';
 import { list, type Strategy } from './strategies.ts';
@@ -197,6 +203,8 @@ export interface BacktestQuery {
 }
 
 export const backtestKey = (query: BacktestQuery | null) => ['backtest', query, ...historyKey()];
+/** The saved runs' list (XY2): every finished run, but a replay's cut, is added to it. */
+export const SAVED_RUNS_KEY = ['backtest-runs'];
 
 /**
  * Before a run is asked for again: a failed one runs again. A failed query with `staleTime:
@@ -224,6 +232,7 @@ export function earlierCut(previous: BacktestQuery | null, next: BacktestQuery):
  * shows while the next loads (`earlierCut`). */
 export function useBacktest(query: BacktestQuery | null, keep = false) {
   useHistoryBars();
+  const client = useQueryClient();
   return useQuery({
     queryKey: backtestKey(query),
     enabled: query !== null,
@@ -235,6 +244,10 @@ export function useBacktest(query: BacktestQuery | null, keep = false) {
       earlierCut((previousQuery?.queryKey[1] ?? null) as BacktestQuery | null, query)
         ? previous
         : undefined,
-    queryFn: () => apiPost('/backtest', withHistory(query ?? {}), parseBacktest),
+    queryFn: async () => {
+      const result = await apiPost('/backtest', withHistory(query ?? {}), parseBacktest);
+      if (query?.cursor === undefined) void client.invalidateQueries({ queryKey: SAVED_RUNS_KEY });
+      return result;
+    },
   });
 }

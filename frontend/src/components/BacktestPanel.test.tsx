@@ -9,7 +9,7 @@ import { useChartStore } from '../store/chartStore.ts';
 import { usePanelWidthStore } from '../store/panelWidthStore.ts';
 import { useStrategyStore } from '../store/strategyStore.ts';
 import { captureDownloads } from '../test/downloads.ts';
-import { renderWithQuery, stubApi } from '../test/render.tsx';
+import { jsonResponse, renderWithQuery, stubApi } from '../test/render.tsx';
 import { BacktestPanel } from './BacktestPanel.tsx';
 
 const STRATEGY: Strategy = { kind: 'python', profile: 'position', module: 'm', description: '' };
@@ -168,6 +168,7 @@ describe('BacktestPanel', () => {
       sweep: null,
       walk: null,
       luck: null,
+      compare: null,
     });
     stubApi({ '/api/backtest': { body: BODY } });
   });
@@ -403,5 +404,94 @@ describe('BacktestPanel', () => {
       await screen.findByText('Log: the strategy would fill under ¼ of a linear axis'),
     ).toBeInTheDocument();
     expect(screen.getByRole('combobox', { name: 'Scale' })).toHaveValue('auto');
+  });
+});
+
+/** A saved run as `GET /api/backtest/runs/{id}` gives it (XY2). */
+const saved = (id: number, capital: number, equity: number[]) => ({
+  id,
+  ran_at: '2026-12-17T10:00:00+02:00',
+  name: id === 7 ? 'Mine' : null,
+  kept: id === 7,
+  size: 1000,
+  summary: {
+    symbol: 'AAPL',
+    interval: '1D',
+    strategy: 'm',
+    profile: 'position',
+    first: '2020-12-29',
+    last: '2021-01-05',
+    bars: 5,
+    capital,
+    total_return: 0.03,
+    buy_and_hold_return: 0.03,
+    sharpe: 1.2,
+    max_drawdown: -0.06,
+    trades: 2,
+    code: null,
+  },
+  request: { ...QUERY, settings: { ...QUERY.settings, capital }, history_limit: null },
+  response: { ...BODY, equity },
+});
+
+describe('BacktestPanel, saved runs (XY2)', () => {
+  let asked: string[];
+  beforeEach(() => {
+    asked = [];
+    useStrategyStore.setState({
+      run: { query: QUERY, split: null, saved: 7 },
+      resultsOpen: true,
+      resultsTab: 'overview',
+      sweep: null,
+      walk: null,
+      luck: null,
+      compare: null,
+    });
+    stubApi({
+      '/api/backtest': (url) => {
+        asked.push(url.pathname);
+        return jsonResponse(BODY);
+      },
+      '/api/backtest/runs/7': { body: saved(7, 100_000, BODY.equity) },
+      '/api/backtest/runs/8': {
+        body: saved(8, 50_000, [50_000, 51_000, 52_000, 51_000, 55_000]),
+      },
+    });
+  });
+
+  it('opens a saved run as it was, without running it again', async () => {
+    renderWithQuery(<BacktestPanel />);
+    const panel = screen.getByRole('region', { name: 'Results panel' });
+    expect(await within(panel).findByRole('img')).toHaveAccessibleName(
+      /strategy ended at 103,400\.00/,
+    );
+    expect(panel).toHaveTextContent('Saved run · AAPL · 1D · 5 bars');
+    expect(asked).toEqual([]); // never run again: no trial, no new row
+  });
+
+  it('compares two saved runs: returns on one axis, B − A and what differs', async () => {
+    useStrategyStore.getState().showCompare([7, 8]);
+    renderWithQuery(<BacktestPanel />);
+    const panel = screen.getByRole('region', { name: 'Results panel' });
+    expect(within(panel).getByRole('tab', { name: 'Compare' })).toHaveAttribute(
+      'aria-selected',
+      'true',
+    );
+    expect(await within(panel).findByRole('img')).toHaveAccessibleName(
+      /A Mine · AAPL 1D ended at 3\.40%, B m · AAPL 1D at 10\.00%/,
+    );
+    const metricsTable = within(panel).getByRole('table', { name: 'Compared metrics' });
+    expect(within(metricsTable).getByRole('row', { name: /Trades/ })).toHaveTextContent(
+      'Trades220',
+    );
+    const differs = within(panel).getByRole('table', { name: 'Settings that differ' });
+    expect(differs).toHaveTextContent('settings.capital100,000.0050,000.00');
+    expect(asked).toEqual([]);
+  });
+
+  it('says so when a compared run was deleted since', async () => {
+    useStrategyStore.getState().showCompare([7, 9]);
+    renderWithQuery(<BacktestPanel />);
+    expect(await screen.findByRole('alert')).toHaveTextContent('Cannot compare');
   });
 });

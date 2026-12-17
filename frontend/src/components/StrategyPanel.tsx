@@ -33,6 +33,7 @@ import { Leaderboard } from './Leaderboard.tsx';
 import { LeaderboardMethod } from './LeaderboardMethod.tsx';
 import { ResearchArea } from './ResearchArea.tsx';
 import { SavedResearch } from './SavedResearch.tsx';
+import { SavedRuns } from './SavedRuns.tsx';
 import { SizingEditor } from './SizingEditor.tsx';
 import { StrategyAssistant } from './StrategyAssistant.tsx';
 import { StrategyEditor } from './StrategyEditor.tsx';
@@ -532,6 +533,7 @@ export function StrategyPanel() {
 
       <StrategySection id="backtest">
         {strategy === undefined ? needsStrategy : <StrategyBacktest strategy={strategy} />}
+        <SavedRuns />
         <SavedResearch />
       </StrategySection>
 
