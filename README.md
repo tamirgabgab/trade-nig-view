@@ -228,6 +228,9 @@ user's machine.
   drawdown strip, and a calendar of the months and, for runs up to two years, of the days; a Risk over time tab with
   the five deepest drawdown periods (start, trough, recovery, depth, trading and calendar days) of the strategy and
   of buy-and-hold, and the rolling Sharpe, volatility and beta over 63, 126 or 252 sessions.
+- Every finished backtest saved as it was (the newest 50, and the ones kept under a name), reopened without running
+  again, two of them compared (both equities as a cumulative return on one axis, the metrics with B − A and every
+  setting that differs), and a run's report on one or two A4 pages to print or save as PDF.
 - Honest evaluation: sweeps with PBO (CSCV), walk-forward, bootstrap luck checks and a Deflated Sharpe over every
   configuration ever tried on the same rules and symbol; Claude's ideas tested on a held-out 30 %.
 - Research in depth (by year, cost sweep, every number moved, by regime, against shuffled copies), watchlist runs

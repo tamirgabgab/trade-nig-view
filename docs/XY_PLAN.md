@@ -1,6 +1,6 @@
 # Phase XY — Reports, classic indicators, Claude inside the interface, and my real portfolio (plan)
 
-- Status: **in progress.** Planned 2026-12-14; XY1 done 2026-12-17 (ADR 0172). XY2 and XY3 are next, in one session.
+- Status: **in progress.** Planned 2026-12-14; XY1 done 2026-12-17 (ADR 0172); XY2 and XY3 done 2026-12-17 in one session (ADR 0173). XY4 is next.
 - Asked for by the user on 2026-12-14: research open-source projects like ChartLab, then build the ideas the user
   picked out of fifteen proposals (1, 2, 3, 4, 6, 7, 9, 13, 14 and 15), with two of them widened: the chat with Claude
   inside the interface (14), which answers questions about the interface and proposes changes to the watchers and
