@@ -158,8 +158,22 @@ Asked in Hebrew before any code of the two rounds, which run in one session and 
 | 7 | The known flakes | Fixed at their cause, each shown by a test that failed before; a fix that would change a number stops and asks |
 | 8 | The order | Both rounds in one go, one push at the end |
 
+## Answers (2026-12-17, before AB3)
+Asked in Hebrew before any code of the round, after mapping `app.db` (46 tables, 9 indexes, 10 triggers on a fresh
+start; `user_version` 0), its openers (the backend, the collector, the backfill CLI, `live_settings` in the backup
+CLI) and the two backends on port 8000.
+
+| # | Question | Answer |
+|---|---|---|
+| 1 | Which files | `app.db` only; `bars.db` stays a cache with no version |
+| 2 | A file newer than the code | Refused in full: the backend does not start and says which commit wrote the file (no read-only mode) |
+| 3 | The backup before a migration | In `data/backups`, apart from the daily tiers: the newest 3 kept, each also copied to the second folder (`BACKUP_DIR`) as the daily one is |
+| 4 | What rollback does with the code | Puts the file back and pins the code: `git checkout` of the earlier commit (only with no local changes), the background backend stopped, and `update.ps1` skips while pinned and says how to go back (`git switch main`) |
+| 5 | Where the commit that wrote the file lives | A small new table in `app.db` (`schema_log`: version, commit, time), which travels with every backup; no existing table changes |
+| 6 | Today's file (`user_version` 0) | Stamped version 1 at the first start, with no backup (no data changes; the daily backup exists) |
+| 7 | The collector and the backfill CLI | The same check as the backend: an older file is upgraded (backup and lock), a newer one refused; backup, restore and rollback never check or upgrade |
+| 8 | The API | The commit and `app.db`'s version in the diagnostics only (Settings › About and Copy diagnostics), as new fields; the settings document's `schema_version` stays as it is |
+
 ## Questions still open (each asked before its round)
-- **AB3:** whether rollback also moves the code back (a `git checkout` of the earlier commit, which `update.ps1` would
-  undo on the next open) or only the file; how many pre-upgrade backups are kept.
 - **AB4:** the final list of funds; whether "find a Tel Aviv security" by Yahoo's search, with adding it to the
   universe, is in (an M of its own: the universe is a fixed file today).
