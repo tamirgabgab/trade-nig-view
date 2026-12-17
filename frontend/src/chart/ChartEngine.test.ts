@@ -1,6 +1,9 @@
 import type { Bar } from '../api/bars.ts';
 import { ChartEngine, DEFAULT_DISPLAY, type IndicatorLine } from './ChartEngine.ts';
 import { FALLBACK_THEME } from './theme.ts';
+import { BandFill } from './bandFill.ts';
+import { LeadTail } from './leadTail.ts';
+import type { Logical } from 'lightweight-charts';
 
 interface FakeSeries {
   kind: string;
@@ -807,6 +810,55 @@ describe('ChartEngine', () => {
     expect(hidden?.applyOptions).toHaveBeenLastCalledWith(
       expect.objectContaining({ visible: false }),
     );
+  });
+
+  it('draws dots without a line for a `dots` style (Parabolic SAR)', () => {
+    const { engine: chart } = engine();
+    chart.setBars(BARS.slice(0, 3), { decimals: 2, hasVolume: true, resetView: true });
+    chart.setIndicatorLines([{ ...EMA_LINE, values: [null, 1, 2], style: { line_style: 'dots' } }]);
+    expect(lwc.state.series.at(-1)?.applyOptions).toHaveBeenLastCalledWith(
+      expect.objectContaining({ lineVisible: false, pointMarkersVisible: true }),
+    );
+    chart.setIndicatorLines([{ ...EMA_LINE, values: [null, 1, 2], style: {} }]);
+    expect(lwc.state.series.at(-1)?.applyOptions).toHaveBeenLastCalledWith(
+      expect.objectContaining({ lineVisible: true, pointMarkersVisible: false }),
+    );
+  });
+
+  it('draws the values past the last bar and fills the cloud ahead in two colours', () => {
+    const { engine: chart } = engine();
+    chart.setBars(BARS.slice(0, 3), { decimals: 2, hasVolume: true, resetView: true });
+    const span = (output: string, ahead: number[], style: Record<string, string>) => ({
+      ...EMA_LINE,
+      key: `ichimoku-1:${output}`,
+      group: 'ichimoku-1',
+      output,
+      values: [null, 1, 2],
+      ahead,
+      style,
+    });
+    chart.setIndicatorLines([
+      span('span_a', [3, 4], { fill_to: 'span_b', fill: 'green', fill_down: 'red' }),
+      span('span_b', [5, 1], {}),
+    ]);
+    const [a, b] = lwc.state.series.slice(-2);
+    const [tailA, fill] = a?.primitives as [LeadTail, BandFill];
+    expect(fill).toBeInstanceOf(BandFill);
+    expect(tailA).toBeInstanceOf(LeadTail);
+    expect(b?.primitives).toHaveLength(1);
+    // the tail starts on the last bar (slot 2) and covers the two slots after it
+    expect(tailA.autoscaleInfo(0 as Logical, 10 as Logical)).toEqual({
+      priceRange: { minValue: 2, maxValue: 4 },
+    });
+    expect(a?.setData).toHaveBeenCalledWith([
+      { time: '2026-01-01' },
+      { time: '2026-01-02', value: 1 },
+      { time: '2026-01-03', value: 2 },
+    ]);
+
+    // without values ahead (a displacement of 1) the tail draws nothing and scales nothing
+    chart.setIndicatorLines([span('span_a', [], {}), span('span_b', [], {})]);
+    expect(tailA.autoscaleInfo(0 as Logical, 10 as Logical)).toBeNull();
   });
 
   it("puts the Equity compare dates on its gain pane, on the pane's first line", () => {

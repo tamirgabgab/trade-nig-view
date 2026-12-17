@@ -120,11 +120,13 @@ export function OperandPicker({
           {indicators
             .filter((i) => !OWN.has(i.id))
             .flatMap((i) =>
-              i.outputs.map((o) => (
-                <option key={`${i.id}:${o.name}`} value={`ind:${i.id}:${o.name}`}>
-                  {i.shortName} · {o.label}
-                </option>
-              )),
+              i.outputs
+                .filter((o) => o.readable)
+                .map((o) => (
+                  <option key={`${i.id}:${o.name}`} value={`ind:${i.id}:${o.name}`}>
+                    {i.shortName} · {o.label}
+                  </option>
+                )),
             )}
         </optgroup>
       </select>

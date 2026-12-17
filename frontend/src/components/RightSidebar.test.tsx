@@ -135,6 +135,7 @@ describe('RightSidebar', () => {
           lineWidth: 2,
           values: [null, 13],
           displayShift: 1,
+          ahead: [],
           lineStyle: undefined,
           shown: true,
         },

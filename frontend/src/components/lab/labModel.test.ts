@@ -16,6 +16,7 @@ const output = (name: string, color: string, requires: string | null = null) => 
   lineWidth: 2,
   style: {},
   requires,
+  readable: true,
 });
 
 const RSI: IndicatorInfo = {

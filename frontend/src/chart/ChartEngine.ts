@@ -38,6 +38,7 @@ import type { OutputInfo } from '../api/indicators.ts';
 import { chartTickLabel, chartTimeLabel } from '../components/formatClock.ts';
 import { format as formatNumber } from '../components/formatNumber.ts';
 import { BandFill } from './bandFill.ts';
+import { LeadTail } from './leadTail.ts';
 import { drawsLine, type ChartType, type LineSource, type ScaleMode } from './chartTypes.ts';
 import { rafLatest, type RafLatest } from './rafLatest.ts';
 import {
@@ -191,6 +192,8 @@ export interface IndicatorLine {
   style: Readonly<Record<string, string>>;
   /** Bars the line is drawn to the left of its values' bars (markers only, e.g. pivots). */
   displayShift: number;
+  /** Values drawn past the last bar, one per bar slot after it (Ichimoku's cloud ahead). */
+  ahead?: readonly (number | null)[];
   /** Dashed horizontal levels of the indicator's pane (on its first line). */
   levels: readonly number[];
   /** Band between two levels shaded in the line's colour (on its first line), or null. */
@@ -273,6 +276,8 @@ interface LineEntry {
   levels: string;
   priceLines: IPriceLine[];
   fill: BandFill | null;
+  /** The line's values past the last bar (ADR 0176), or null. */
+  tail: LeadTail | null;
   levelFill: BandFill | null;
   levelFillKey: string;
 }
@@ -300,6 +305,13 @@ function themeOptions(theme: ChartTheme) {
     rightPriceScale: { borderColor: theme.border },
     timeScale: { borderColor: theme.border },
   };
+}
+
+/** A line's values with those past the last bar after them (a fill reaches into the future). */
+function withAhead(line: IndicatorLine): readonly (number | null)[] {
+  return line.ahead === undefined || line.ahead.length === 0
+    ? line.values
+    : [...line.values, ...line.ahead];
 }
 
 function toLineWidth(width: number): LineWidth {
@@ -657,6 +669,9 @@ export class ChartEngine {
               lineWidth: toLineWidth(line.lineWidth),
               lineType: line.style.line_type === 'step' ? LineType.WithSteps : LineType.Simple,
               lineStyle: LINE_STYLES[line.style.line_style ?? ''] ?? LineStyle.Solid,
+              // `dots` (Parabolic SAR, ADR 0176): a point on each bar, no line between them.
+              lineVisible: line.style.line_style !== 'dots',
+              pointMarkersVisible: line.style.line_style === 'dots',
             }),
       });
       if (
@@ -682,6 +697,7 @@ export class ChartEngine {
       }
       this.setLevels(entry, line.levels);
       this.setLevelFill(entry, line);
+      this.setTail(entry, line);
     }
 
     for (const line of lines) {
@@ -693,7 +709,13 @@ export class ChartEngine {
         entry.series.attachPrimitive(entry.fill);
       }
       const other = keep.get(`${line.group}:${target}`);
-      entry.fill.set(line.values, other?.values ?? [], line.style.fill ?? line.color, line.visible);
+      entry.fill.set(
+        withAhead(line),
+        other === undefined ? [] : withAhead(other),
+        line.style.fill ?? line.color,
+        line.visible,
+        line.style.fill_down ?? null,
+      );
     }
     const host = lines.find((line) => line.group === EQUITY_GROUP);
     const series = host === undefined ? null : (this.lines.get(host.key)?.series ?? null);
@@ -721,6 +743,28 @@ export class ChartEngine {
     return () => {
       this.paneListeners.delete(listener);
     };
+  }
+
+  /** The values past the last bar (`ahead`), drawn from the last bar's value on (ADR 0176). */
+  private setTail(entry: LineEntry, line: IndicatorLine): void {
+    const ahead = line.ahead ?? [];
+    if (ahead.length === 0 || line.plot !== 'line') {
+      entry.tail?.set([], 0, line.color, line.lineWidth, undefined, false);
+      return;
+    }
+    if (entry.tail === null) {
+      entry.tail = new LeadTail();
+      entry.series.attachPrimitive(entry.tail);
+    }
+    const last = line.values.length - 1;
+    entry.tail.set(
+      [line.values[last] ?? null, ...ahead],
+      last,
+      line.color,
+      line.lineWidth,
+      line.style.line_style,
+      line.visible && line.style.display === undefined,
+    );
   }
 
   private addLine(line: IndicatorLine): LineEntry {
@@ -763,6 +807,7 @@ export class ChartEngine {
       levels: '',
       priceLines: [],
       fill: null,
+      tail: null,
       levelFill: null,
       levelFillKey: '',
     };

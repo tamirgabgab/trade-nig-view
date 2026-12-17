@@ -43,6 +43,8 @@ export interface OutputInfo {
   style: Record<string, string>;
   /** As `ParamInfo.requires`: the line exists only while that param switches it on. */
   requires: string | null;
+  /** Rules may read it (false: drawn left of its bar, Ichimoku's lagging span; ADR 0176). */
+  readable: boolean;
 }
 
 export interface IndicatorInfo {
@@ -108,6 +110,15 @@ function stringRecord(value: unknown): Record<string, string> {
   );
 }
 
+function numberRecord(value: unknown): Record<string, number> {
+  if (!isRecord(value)) return {};
+  return Object.fromEntries(
+    Object.entries(value).filter(
+      (entry): entry is [string, number] => typeof entry[1] === 'number',
+    ),
+  );
+}
+
 function parseParam(item: unknown): ParamInfo {
   if (!isRecord(item)) throw new Error('Unexpected indicator param');
   const field = fieldsOf<Schemas['ParamInfo']>(item);
@@ -147,6 +158,7 @@ function parseOutput(item: unknown): OutputInfo {
     lineWidth: typeof width === 'number' ? width : 2,
     style: stringRecord(field('style')),
     requires: typeof requires === 'string' ? requires : null,
+    readable: field('readable') !== false,
   };
 }
 
@@ -270,6 +282,10 @@ export interface ComputeData {
   warmup: number;
   /** Bars the chart draws the outputs to the left of their bar (pivots: the right bars). */
   displayShift: number;
+  /** Bars a named output is drawn from its bar: right (> 0, past the last bar too) or left. */
+  offsets: Record<string, number>;
+  /** Why the values are empty although nothing failed (a symbol without volume). */
+  note: string | null;
 }
 
 export function parseCompute(body: unknown): ComputeData {
@@ -297,6 +313,8 @@ export function parseCompute(body: unknown): ComputeData {
     outputs: parsed,
     warmup: Number(field('warmup')),
     displayShift: Number(field('display_shift') ?? 0),
+    offsets: numberRecord(field('offsets')),
+    note: typeof field('note') === 'string' ? (field('note') as string) : null,
   };
 }
 

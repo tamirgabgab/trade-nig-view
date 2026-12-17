@@ -216,6 +216,18 @@ describe('indicator values', () => {
     expect(alignToBars(bars, data)).toEqual({ ma: [null, null, 1.5] });
   });
 
+  it('reads the offsets and the note, with neither by default', () => {
+    const base = { id: 'ichimoku', params: {}, time: [], outputs: {}, warmup: 0 };
+    expect(parseCompute(base)).toMatchObject({ offsets: {}, note: null });
+    const data = parseCompute({
+      ...base,
+      offsets: { span_a: 25, chikou: -25 },
+      note: 'No volume on SPX: MFI reads volume',
+    });
+    expect(data.offsets).toEqual({ span_a: 25, chikou: -25 });
+    expect(data.note).toBe('No volume on SPX: MFI reads volume');
+  });
+
   it('rejects outputs whose length differs from the times', () => {
     expect(() =>
       parseCompute({ id: 'sma', params: {}, time: ['2026-11-19'], outputs: { ma: [] } }),

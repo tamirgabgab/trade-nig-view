@@ -185,6 +185,7 @@ describe('indicators on the chart', () => {
           visible: true,
           style: {},
           displayShift: 0,
+          ahead: [],
           levels: [],
           levelFill: null,
         },

@@ -47,6 +47,7 @@ const spec = (id: string, outputs: string[], params: IndicatorInfo['params']): I
     lineWidth: 1,
     style: {},
     requires: null,
+    readable: true,
   })),
   levels: [],
   levelFill: null,

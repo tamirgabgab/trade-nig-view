@@ -37,6 +37,8 @@ export interface OutputView {
   values: (number | null)[];
   /** Bars the chart draws the values to the left of their bar (pivots: confirmed later). */
   displayShift: number;
+  /** Values drawn past the last bar (an output drawn `k` bars right: its last `k` values). */
+  ahead: (number | null)[];
 }
 
 /** Everything the legend, settings panel and chart need about one indicator instance. */
@@ -76,6 +78,41 @@ function aligned(bars: readonly Bar[], data: ComputeData): Aligned {
   const value = alignToBars(bars, data);
   alignedCache.set(data, { bars, aligned: value });
   return value;
+}
+
+/**
+ * `values` (one per bar) as drawn `offset` bars right (> 0) or left (< 0) of their bar: the value
+ * of bar `i - offset` on bar `i`, and the values that land past the last bar (ADR 0176).
+ */
+export function offsetValues(values: (number | null)[], offset: number): Drawn {
+  if (offset === 0) return { values, ahead: EMPTY };
+  const n = values.length;
+  const k = Math.min(Math.abs(offset), n);
+  const gap: (number | null)[] = Array.from({ length: k }, () => null);
+  return offset > 0
+    ? { values: [...gap, ...values.slice(0, n - k)], ahead: values.slice(n - k) }
+    : { values: [...values.slice(k), ...gap], ahead: EMPTY };
+}
+
+interface Drawn {
+  values: (number | null)[];
+  ahead: (number | null)[];
+}
+const drawnCache = new WeakMap<(number | null)[], Map<number, Drawn>>();
+
+/** `offsetValues`, memoised per values and offset: a colour change must not re-send line data. */
+function drawn(values: (number | null)[], offset: number): Drawn {
+  let byOffset = drawnCache.get(values);
+  if (byOffset === undefined) {
+    byOffset = new Map();
+    drawnCache.set(values, byOffset);
+  }
+  let hit = byOffset.get(offset);
+  if (hit === undefined) {
+    hit = offsetValues(values, offset);
+    byOffset.set(offset, hit);
+  }
+  return hit;
 }
 
 const DASHED = new WeakMap<Record<string, string>, Map<OutputLineStyle, Record<string, string>>>();
@@ -178,6 +215,10 @@ export function useChartIndicators(
           spec === undefined ? [] : spec.outputs.filter((o) => isActive(spec, o, params));
         const outputs = active.map((output) => {
           const style = instance.styles[output.name];
+          const shown = drawn(
+            values[output.name] ?? EMPTY,
+            result?.data?.offsets[output.name] ?? 0,
+          );
           return {
             name: output.name,
             label: output.label,
@@ -190,7 +231,8 @@ export function useChartIndicators(
             lineWidth: style?.lineWidth ?? output.lineWidth,
             lineStyle: style?.lineStyle,
             shown: style?.visible !== false,
-            values: values[output.name] ?? EMPTY,
+            values: shown.values,
+            ahead: shown.ahead,
             displayShift: result?.data?.displayShift ?? 0,
           };
         });
@@ -203,7 +245,10 @@ export function useChartIndicators(
           outputs,
           error: result?.error ?? null,
           isFetching: result?.isFetching ?? false,
-          note: use === 'none' && own !== undefined ? `Needs a chart shorter than ${own}` : null,
+          note:
+            use === 'none' && own !== undefined
+              ? `Needs a chart shorter than ${own}`
+              : (result?.data?.note ?? null),
         };
       }),
     [instances, specs, results, bars, chartInterval],
@@ -224,6 +269,7 @@ export function useChartIndicators(
           visible: view.instance.visible && output.shown,
           style: dashedStyle(output.style, output.lineStyle),
           displayShift: output.displayShift,
+          ahead: output.ahead,
           levels: i === 0 ? (view.spec?.levels ?? NO_LEVELS) : NO_LEVELS,
           levelFill: i === 0 ? (view.spec?.levelFill ?? null) : null,
         })),

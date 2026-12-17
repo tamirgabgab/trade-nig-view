@@ -37,6 +37,7 @@ const line = (name: string, values: (number | null)[]) => ({
   lineWidth: 1,
   values,
   displayShift: 0,
+  ahead: [],
   lineStyle: undefined,
   shown: true,
 });
