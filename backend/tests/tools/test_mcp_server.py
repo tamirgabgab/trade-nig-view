@@ -5,8 +5,10 @@ line that ChartLab is not running (a real refused connection on a closed loopbac
 from __future__ import annotations
 
 import json
+import os
 import re
 import socket
+import sys
 import threading
 from collections.abc import Iterator
 from http.server import BaseHTTPRequestHandler, HTTPServer
@@ -15,7 +17,7 @@ from typing import Any
 import anyio
 import mcp_types as types
 import pytest
-from mcp import Client
+from mcp import Client, StdioServerParameters
 
 from app.config import REPO_ROOT
 from app.tools import catalog, mcp_server
@@ -133,3 +135,19 @@ def test_the_server_speaks_stdio_only() -> None:
         if name.startswith("mcp"):  # the package's transports other than stdio
             assert not re.search(r"sse|streamable|http", name), name
         assert name.split(".")[0] not in {"uvicorn", "starlette", "fastapi", "socket"}, name
+
+
+def test_the_module_serves_the_catalogue_over_stdio() -> None:
+    """``python -m app.tools.mcp_server`` as Claude Desktop starts it: a real process on stdio."""
+    params = StdioServerParameters(
+        command=sys.executable,
+        args=["-m", "app.tools.mcp_server"],
+        cwd=REPO_ROOT / "backend",
+        env={**os.environ, "PYTHONPATH": str(REPO_ROOT / "backend")},
+    )
+
+    async def go() -> list[str]:
+        async with Client(params) as client:
+            return [t.name for t in (await client.list_tools()).tools]
+
+    assert anyio.run(go) == list(catalog.TOOLS)
