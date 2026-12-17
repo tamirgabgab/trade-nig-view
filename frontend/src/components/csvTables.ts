@@ -8,7 +8,7 @@ import type { Firing } from '../api/alerts.ts';
 import type { BacktestResult, BacktestTrade, DrawdownPeriod } from '../api/backtest.ts';
 import type { StudyResult } from '../api/eventResearch.ts';
 import type { FollowUpRecord, ShadowTrade } from '../api/followUps.ts';
-import type { JournalEntry, JournalTag } from '../api/journal.ts';
+import type { JournalDay, JournalEntry, JournalTag } from '../api/journal.ts';
 import type { LeaderboardRow } from '../api/leaderboard.ts';
 import type { BoardRow, RankingSummary } from '../api/ranking.ts';
 import type { ScreenResult } from '../api/screens.ts';
@@ -166,6 +166,14 @@ export function downloadChartBars(data: ChartData | null, zoneOf: ZoneOf): strin
     ]),
   );
   return null;
+}
+
+/** The journal's daily notes (XY4), a file of their own beside the decisions'. */
+export function journalNotes(days: readonly JournalDay[]): CsvTable {
+  return {
+    headers: ['day', 'note', 'updated_at'],
+    rows: days.map((d) => [d.day, d.text, d.updated_at]),
+  };
 }
 
 /** The decision journal's entries as listed (LP3's tags by group, names joined by "; "). */

@@ -1,7 +1,7 @@
 import { fireEvent, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 
-import type { Journal, JournalDiagram, JournalEntry } from '../api/journal.ts';
+import type { Journal, JournalDay, JournalDiagram, JournalEntry } from '../api/journal.ts';
 import { CALCULATIONS_DEFAULTS } from '../store/calcSettings.ts';
 import { useChartStore } from '../store/chartStore.ts';
 import { QUANT_DEFAULTS } from '../store/quantSettings.ts';
@@ -10,6 +10,7 @@ import { captureDownloads } from '../test/downloads.ts';
 import { renderWithQuery } from '../test/render.tsx';
 import { JournalPanel } from './JournalPanel.tsx';
 import { JOURNAL_DEFAULTS } from './journalView.ts';
+import { localToday } from './lessonsView.ts';
 
 const empty = (n: number): JournalDiagram => ({
   n,
@@ -129,10 +130,27 @@ const TAGS = [
 
 let calls: { url: string; init?: RequestInit | undefined }[] = [];
 let answer: Journal = journal();
+/** The daily notes the backend holds (XY4), by day. */
+let notes: Map<string, JournalDay> = new Map();
+
+/** PUT /api/journal/days/<day>: saved (empty: deleted), as the backend does. */
+function putNote(url: string, init: RequestInit): JournalDay {
+  const day = url.slice('/api/journal/days/'.length);
+  const { text } = JSON.parse(init.body as string) as { text: string };
+  const old = notes.get(day);
+  if (text.trim() === '') {
+    notes.delete(day);
+    return { day, text: '', revision: 0, updated_at: '' };
+  }
+  const saved = { day, text: text.trim(), revision: (old?.revision ?? 0) + 1, updated_at: 'now' };
+  notes.set(day, saved);
+  return saved;
+}
 
 beforeEach(() => {
   calls = [];
   answer = journal();
+  notes = new Map();
   useChartStore.setState({ symbol: 'AAPL' });
   useSettingsStore.setState({
     journal: JOURNAL_DEFAULTS,
@@ -144,13 +162,17 @@ beforeEach(() => {
     vi.fn((url: string, init?: RequestInit) => {
       calls.push({ url, init });
       const body =
-        init?.method === 'POST' || init?.method === 'PUT'
-          ? null
-          : url === '/api/journal/tags'
-            ? TAGS
-            : url.startsWith('/api/accounts/lessons')
-              ? PAPER
-              : answer;
+        url.startsWith('/api/journal/days/') && init !== undefined
+          ? putNote(url, init)
+          : init?.method === 'POST' || init?.method === 'PUT'
+            ? null
+            : url === '/api/journal/days'
+              ? { days: [...notes.values()].sort((a, b) => a.day.localeCompare(b.day)) }
+              : url === '/api/journal/tags'
+                ? TAGS
+                : url.startsWith('/api/accounts/lessons')
+                  ? PAPER
+                  : answer;
       return Promise.resolve(
         new Response(JSON.stringify(body), { headers: { 'Content-Type': 'application/json' } }),
       );
@@ -312,7 +334,9 @@ it('a tag’s row and a day of the lessons filter the decisions (LP4)', async ()
   expect(within(list).getAllByRole('listitem')).toHaveLength(2);
   fireEvent.click(within(lessons).getByRole('button', { name: 'Previous month' }));
   expect(within(lessons).getByText('October 2026')).toBeInTheDocument();
-  expect(within(lessons).queryByRole('button', { name: /^Decisions of/ })).toBeNull();
+  // A day without a result is a button too (its note, XY4), with no total R.
+  const quiet = within(lessons).getByRole('button', { name: 'Decisions of 2026-10-01' });
+  expect(quiet).toHaveTextContent(/^1$/);
 });
 
 it('sends the lessons’ settings only when they are not the default (LP4)', async () => {
@@ -358,4 +382,86 @@ it('downloads the decisions as listed, with their tags by group', async () => {
   // Only the decision the tag filter shows: AAPL's, tagged Breakout and FOMO.
   expect(lines.slice(1, -1)).toHaveLength(1);
   expect(lines[1]).toMatch(/^2026-11-18T\d\d:\d\d:\d\dZ,AAPL,.*,Breakout,,FOMO,$/);
+});
+
+describe('the daily note (XY4)', () => {
+  const noteBox = (day: string) =>
+    within(screen.getByRole('group', { name: `Note of ${day}` })).getByRole('textbox');
+
+  it('opens any day from the calendar, saves it and marks the day', async () => {
+    const user = userEvent.setup();
+    renderWithQuery(<JournalPanel />);
+    const lessons = await screen.findByRole('region', { name: 'Lessons' });
+    const list = screen.getByRole('list', { name: 'Recorded decisions' });
+    // A day without a result opens its note and filters nothing.
+    await user.click(within(lessons).getByRole('button', { name: 'Decisions of 2026-11-03' }));
+    expect(within(list).getAllByRole('listitem')).toHaveLength(2);
+    expect(screen.queryByRole('button', { name: 'Clear the day' })).toBeNull();
+    await user.type(noteBox('2026-11-03'), 'Quiet day.{Enter}No trades.');
+    await user.click(screen.getByRole('button', { name: 'Save note' }));
+    expect(await screen.findByText('Saved')).toBeInTheDocument();
+    const put = calls.find((c) => c.init?.method === 'PUT');
+    expect(put?.url).toBe('/api/journal/days/2026-11-03');
+    expect(JSON.parse(put?.init?.body as string)).toEqual({
+      revision: 0,
+      text: 'Quiet day.\nNo trades.',
+    });
+    const day = within(lessons).getByRole('button', { name: 'Decisions of 2026-11-03' });
+    await waitFor(() => {
+      expect(day).toHaveAttribute('data-noted', 'true');
+    });
+    expect(day).toHaveAttribute('title', 'Note: Quiet day.');
+    // A day with a result filters the decisions as before, and opens its own note.
+    await user.click(within(lessons).getByRole('button', { name: 'Decisions of 2026-11-19' }));
+    expect(within(list).getAllByRole('listitem')).toHaveLength(1);
+    expect(noteBox('2026-11-19')).toHaveValue('');
+  });
+
+  it('edits a saved note on its revision and deletes it saved empty', async () => {
+    notes.set('2026-11-19', { day: '2026-11-19', text: 'Old', revision: 3, updated_at: 'x' });
+    const user = userEvent.setup();
+    renderWithQuery(<JournalPanel />);
+    const lessons = await screen.findByRole('region', { name: 'Lessons' });
+    const day = within(lessons).getByRole('button', { name: 'Decisions of 2026-11-19' });
+    await waitFor(() => {
+      expect(day).toHaveAttribute('title', '1 decisions\nNote: Old');
+    });
+    await user.click(day);
+    const box = noteBox('2026-11-19');
+    expect(box).toHaveValue('Old');
+    expect(screen.getByRole('button', { name: 'Save note' })).toBeDisabled();
+    await user.clear(box);
+    await user.click(screen.getByRole('button', { name: 'Save note' }));
+    expect(await screen.findByText('Deleted')).toBeInTheDocument();
+    const put = calls.find((c) => c.init?.method === 'PUT');
+    expect(JSON.parse(put?.init?.body as string)).toEqual({ revision: 3, text: '' });
+    await waitFor(() => {
+      expect(day).not.toHaveAttribute('data-noted');
+    });
+  });
+
+  it('the Day note button opens today’s note, also before any decision', async () => {
+    answer = { ...journal(), entries: [] };
+    const user = userEvent.setup();
+    renderWithQuery(<JournalPanel />);
+    await screen.findByText(/No decisions yet/);
+    await user.click(screen.getByRole('button', { name: 'Day note' }));
+    expect(noteBox(localToday())).toHaveFocus();
+  });
+
+  it('downloads the notes as a file of their own', async () => {
+    notes.set('2026-11-19', { day: '2026-11-19', text: 'Two\nlines, "quoted"', revision: 1,
+                               updated_at: '2026-11-19T20:00:00Z' }); // prettier-ignore
+    const user = userEvent.setup();
+    const files = captureDownloads();
+    renderWithQuery(<JournalPanel />);
+    await user.click(await screen.findByRole('button', { name: 'Download CSV: day notes' }));
+    files.restore();
+    expect(files.names()).toEqual([
+      expect.stringMatching(/^journal_notes_\d{4}-\d{2}-\d{2}\.csv$/),
+    ]);
+    expect(await files.text(0)).toContain(
+      'day,note,updated_at\r\n2026-11-19,"Two\nlines, ""quoted""",2026-11-19T20:00:00Z\r\n',
+    );
+  });
 });

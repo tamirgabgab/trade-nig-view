@@ -1,3 +1,5 @@
+import type { ReactNode } from 'react';
+
 import {
   TAG_GROUPS,
   type JournalGroup,
@@ -13,8 +15,6 @@ import { LessonsHeatmap } from './LessonsHeatmap.tsx';
 import { LessonsTable } from './LessonsTable.tsx';
 import { PaperLessonsTable } from './PaperLessonsTable.tsx';
 
-type Day = JournalLessons['days'][number];
-
 /**
  * The journal's lessons (LP4, ADR 0153), above the decisions: what each tag made or cost against
  * the decisions without it, the mean R by weekday and hour, each day's total R, and the paper
@@ -29,6 +29,8 @@ export function LessonsSection({
   pickTag,
   day,
   pickDay,
+  notes,
+  note,
 }: {
   lessons: JournalLessons;
   skipped: JournalGroup;
@@ -36,7 +38,11 @@ export function LessonsSection({
   tagged: number | null;
   pickTag: (id: number | null) => void;
   day: string | null;
-  pickDay: (day: Day) => void;
+  pickDay: (day: string) => void;
+  /** Each noted day's text (XY4). */
+  notes: ReadonlyMap<string, string>;
+  /** The picked day's note, under the calendar. */
+  note: ReactNode;
 }) {
   const byId = new Map(tags.map((t) => [t.id, t]));
   const pct = (x: number | null) => format(x, 'fraction');
@@ -85,7 +91,8 @@ export function LessonsSection({
         <LessonsHeatmap hours={lessons.hours} />
       )}
       <h4 className={own.part}>Total R by day</h4>
-      <LessonsCalendar days={lessons.days} picked={day} pick={pickDay} />
+      <LessonsCalendar days={lessons.days} notes={notes} picked={day} pick={pickDay} />
+      {note}
       <PaperLessonsTable />
       <p className={styles.note}>
         The exchange&apos;s clock, not the display&apos;s: the hour the decision was recorded, the

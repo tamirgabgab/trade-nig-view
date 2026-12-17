@@ -60,6 +60,27 @@
   cursor: pointer;
 }
 
+/* A day without a result: its number as before, still a button (its note, XY4). */
+.quiet {
+  color: var(--color-text-muted);
+}
+
+/* A day with a note: a small mark in its corner (the tooltip has its first line). */
+.day[data-noted='true'] {
+  position: relative;
+}
+
+.day[data-noted='true']::after {
+  content: '';
+  position: absolute;
+  top: 2px;
+  right: 2px;
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  background: var(--color-accent);
+}
+
 .day[aria-pressed='true'] {
   outline: 2px solid var(--color-accent);
   outline-offset: -2px;

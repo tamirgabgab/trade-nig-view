@@ -54,3 +54,10 @@ export function monthWeeks(month: string): (string | null)[][] {
   while (cells.length % 7 !== 0) cells.push(null);
   return Array.from({ length: cells.length / 7 }, (_, w) => cells.slice(7 * w, 7 * w + 7));
 }
+
+/** Today on the user's own clock, 'YYYY-MM-DD' (not UTC's: after midnight in Israel UTC is
+ *  still yesterday). */
+export function localToday(now: Date = new Date()): string {
+  const pad = (n: number) => String(n).padStart(2, '0');
+  return `${String(now.getFullYear())}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}`;
+}

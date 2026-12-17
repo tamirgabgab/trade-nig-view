@@ -7,6 +7,7 @@ import {
   TAG_GROUPS,
   useJournal,
   useJournalActions,
+  useJournalDays,
   useJournalTags,
   useTagActions,
   type JournalDiagram,
@@ -19,7 +20,8 @@ import { Badge } from './Badge.tsx';
 import { Button } from './Button.tsx';
 import { CsvButton } from './CsvButton.tsx';
 import { csvFileName } from './csv.ts';
-import { journalDecisions, zonesOf } from './csvTables.ts';
+import { journalDecisions, journalNotes, zonesOf } from './csvTables.ts';
+import { DayNote } from './DayNote.tsx';
 import { EmptyState } from './EmptyState.tsx';
 import { EventTime } from './EventTime.tsx';
 import styles from './ForecastPanel.module.css';
@@ -28,6 +30,7 @@ import { format } from './formatNumber.ts';
 import { BROKE, calibrationOf, OUTCOMES } from './journalView.ts';
 import { LearnLink } from './LearnLink.tsx';
 import { LessonsSection } from './LessonsSection.tsx';
+import { localToday } from './lessonsView.ts';
 import { ReliabilityChart } from './ReliabilityChart.tsx';
 import { Skeleton } from './Skeleton.tsx';
 import { TagPicker } from './TagPicker.tsx';
@@ -55,7 +58,28 @@ export function JournalPanel() {
   // A tag deleted since it was picked filters nothing (the list reads Any tag again).
   const tagged = tags.some((t) => t.id === picked) ? picked : null;
   // A day of the lessons' calendar (LP4); its decisions are the backend's, read at each render.
+  // Any day picked opens its note (XY4), one with a result filters the decisions too.
   const [day, setDay] = useState<string | null>(null);
+  const notesQuery = useJournalDays();
+  const noted = notesQuery.data ?? [];
+  const notes = new Map(noted.map((n) => [n.day, n.text]));
+  const [noteFocus, setNoteFocus] = useState(0);
+  const note =
+    day === null ? null : (
+      <DayNote key={day} day={day} note={noted.find((n) => n.day === day)} focus={noteFocus} />
+    );
+  const noteButton = (
+    <Button
+      size="sm"
+      title="The picked day's note, else today's"
+      onClick={() => {
+        setDay(day ?? localToday());
+        setNoteFocus((n) => n + 1);
+      }}
+    >
+      Day note
+    </Button>
+  );
   const box = useRef<HTMLUListElement>(null);
   const focus = useRowFocus((go) => (go.place === 'journal' ? go.id : null), { box });
 
@@ -70,13 +94,20 @@ export function JournalPanel() {
   const j = journal.data;
   if (j.entries.length === 0) {
     return (
-      <EmptyState icon={<NotebookPen size={20} />}>
-        No decisions yet. Record one in Check: your probability that the target comes before the
-        stop, entered or skipped.
-      </EmptyState>
+      <div className={styles.panel}>
+        <EmptyState icon={<NotebookPen size={20} />}>
+          No decisions yet. Record one in Check: your probability that the target comes before the
+          stop, entered or skipped.
+        </EmptyState>
+        <section className={styles.section} aria-label="Day note">
+          {noteButton}
+          {note}
+        </section>
+      </div>
     );
   }
-  const dayIds = day === null ? null : (j.lessons.days.find((d) => d.day === day)?.ids ?? []);
+  // A day without a result filters nothing: it was picked for its note.
+  const dayIds = day === null ? null : (j.lessons.days.find((d) => d.day === day)?.ids ?? null);
   const shown = j.entries.filter(
     (e) =>
       (!mine || e.decision.symbol === symbol) &&
@@ -125,8 +156,10 @@ export function JournalPanel() {
         pickTag={setTagged}
         day={day}
         pickDay={(d) => {
-          setDay(day === d.day ? null : d.day);
+          setDay(day === d ? null : d);
         }}
+        notes={notes}
+        note={note}
       />
       <section className={styles.section} aria-label="Decisions">
         <h3 className={styles.heading}>Decisions</h3>
@@ -170,7 +203,16 @@ export function JournalPanel() {
             file={() => csvFileName(['journal', mine ? symbol : null])}
           />
         )}
-        {day !== null && (
+        {noteButton}
+        {noted.length > 0 && (
+          <CsvButton
+            size="sm"
+            name="day notes"
+            table={() => journalNotes(noted)}
+            file={() => csvFileName(['journal', 'notes'])}
+          />
+        )}
+        {dayIds !== null && (
           <p className={styles.note}>
             Outcomes closed on {day}{' '}
             <Button

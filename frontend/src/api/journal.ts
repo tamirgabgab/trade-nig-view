@@ -162,3 +162,32 @@ export function useTagActions() {
   });
   return { create, rename, remove, setFor };
 }
+
+/** The journal's daily notes (XY4, ADR 0174): a few lines per calendar day, apart from the
+ *  decisions (a note changes no number). */
+export type JournalDay = Schemas['JournalDay'];
+const DAYS = ['journal-days'];
+
+export function useJournalDays() {
+  return useQuery({
+    queryKey: DAYS,
+    queryFn: () =>
+      apiGet('/journal/days', (b) => {
+        if (!isRecord(b) || !Array.isArray(b['days'])) throw new Error('Unexpected notes response');
+        return b['days'] as JournalDay[];
+      }),
+  });
+}
+
+/** Save a day's note (empty text deletes it); the list is read again after. */
+export function useSaveJournalDay() {
+  const client = useQueryClient();
+  return async (day: string, revision: number, text: string): Promise<JournalDay> => {
+    const saved = await apiPut(`/journal/days/${day}`, { revision, text }, (b) => {
+      if (!isRecord(b) || typeof b['day'] !== 'string') throw new Error('Unexpected note response');
+      return b as unknown as JournalDay;
+    });
+    await client.invalidateQueries({ queryKey: DAYS });
+    return saved;
+  };
+}
