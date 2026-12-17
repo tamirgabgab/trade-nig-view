@@ -33,6 +33,8 @@ Agents already drew a rolling Sharpe of 63 sessions for the paper accounts, in i
 ## Consequences
 - `BacktestResponse` gains two fields, an addition only (the OpenAPI diff adds and removes nothing else). The
   snapshots of earlier rounds that compare the whole response leave the two keys out.
+- A day outside the calendar's known range (the NYSE's starts in 1990, while daily history may go back further)
+  counts the run's own bar days instead, found by the round's review.
 - Only the 5 deepest periods are sent and downloaded; the shallow ones are not shown anywhere.
 - The beta's benchmark is the symbol, not an index: the strategy against its own buy-and-hold. A benchmark of the
   user's choice is left for later.

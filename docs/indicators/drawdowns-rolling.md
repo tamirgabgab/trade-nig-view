@@ -132,6 +132,8 @@ short window is a magnifying glass, which is why the tab starts at 63.
   Evaluate section's luck check tells skill from luck; this tab only shows when it happened.
 - **Overlapping windows** share most of their sessions, so neighbouring values move together; do not count them as
   independent evidence ([overlapping windows](learn:overlapping-windows)).
+- **Before a calendar's known range** (the NYSE's starts in 1990), a period's trading days are the run's own bar
+  days, which a gap in the data would undercount.
 - **Sessions with no trade** still count: a strategy out of the market has a flat equity, returns of 0, and a lower
   volatility for it.
 

@@ -222,3 +222,16 @@ def test_the_learn_pages_worked_example() -> None:
     assert round(float(rolling_sharpe(r, 3, ddof=0)[0]), 2) == 12.88
     assert round((1.04 ** (1 / 252) - 1) * 100, 4) == 0.0156
     assert round(float(rolling_sharpe(r, 3, risk_free_pct=4)[0]), 2) == 10.32
+
+
+def test_days_before_the_calendar_count_the_runs_own_sessions() -> None:
+    """The NYSE calendar starts in 1990: a period of 1987 counts the run's own bar days."""
+    days_1987 = ["1987-01-02", "1987-01-05", "1987-01-06", "1987-01-07", "1987-01-08",
+                 "1987-01-09", "1987-01-12", "1987-01-13", "1987-01-14"]  # fmt: skip
+    equity = np.array([110, 99, 88, 104, 121, 115, 121, 126, 113.4])
+    days = np.array([date.fromisoformat(d).toordinal() - EPOCH for d in days_1987])
+    aapl = SymbolInfo(symbol="AAPL", display="AAPL", name="Apple", type="stock", group="US",
+                      exchange="NASDAQ", timezone="America/New_York")  # fmt: skip
+    first = drawdown_periods(equity, 100.0, days_1987, days, aapl)[0]
+    assert (first.trading_days_down, first.trading_days_to_recover, first.trading_days) == (2, 2, 4)
+    assert first.calendar_days_to_recover == 2

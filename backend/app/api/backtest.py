@@ -310,8 +310,15 @@ ROLLING_WINDOWS = (63, 126, 252)
 def drawdown_periods(
     equity: FloatArray, capital: float, times: Times, days: IntArray, info: SymbolInfo
 ) -> list[DrawdownPeriod]:
-    """The deepest periods of ``equity`` (``days``: each bar's session day, as the months')."""
-    calendar = sessions(calendar_for(info))[0]
+    """The deepest periods of ``equity`` (``days``: each bar's session day, as the months').
+    A day outside the calendar's known range (the NYSE's starts in 1990) counts the run's own
+    bar days instead."""
+    calendar, known_from, known_to = sessions(calendar_for(info))
+    own = np.unique(days)
+
+    def between(a: int, b: int) -> int:
+        inside = known_from <= a and b <= known_to
+        return dd.trading_days(calendar if inside else own, a, b)
 
     def bar(point: int) -> int:  # the curve's point 0 is the capital: the first bar
         return max(point - 1, 0)
@@ -331,9 +338,9 @@ def drawdown_periods(
                 trough_index=t,
                 end_index=e,
                 depth=p.depth,
-                trading_days_down=dd.trading_days(calendar, ds, dt),
-                trading_days_to_recover=dd.trading_days(calendar, dt, de) if back else None,
-                trading_days=dd.trading_days(calendar, ds, de),
+                trading_days_down=between(ds, dt),
+                trading_days_to_recover=between(dt, de) if back else None,
+                trading_days=between(ds, de),
                 calendar_days_down=dt - ds,
                 calendar_days_to_recover=de - dt if back else None,
                 calendar_days=de - ds,
