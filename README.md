@@ -218,6 +218,12 @@ user's machine.
   and print them as the screen writes them, computing none. A skill that writes (an alert, a journal entry) shows
   the request and sends it only after a yes. They send the saved Settings as the screen does, so a skill and its
   tab answer the same question. `scripts/install-skills` copies them to `~/.claude/skills`.
+- **Claude Desktop over MCP** (XY7, ADR 0179; read only): fourteen tools (watchlists, quotes, bars, an
+  indicator's values, saved backtest runs, the journal, alerts and watchers, the screener's fields, the calendar,
+  news, paper accounts, the guide and learn pages), defined once in `app/tools/catalog.py` and served by a stdio
+  MCP server on the official `mcp` package. Each answer is the API's at full precision with `display` beside each
+  number as the screen writes it; a `limit` per tool; no tool writes (`app.db` checked unchanged after each) and
+  none reaches past 127.0.0.1:8000. `scripts/install-mcp` adds the entry to Claude Desktop's config, backed up.
 - **Day trading, reviewed** (ADR 0140): the Phase DT review register (`docs/DT_REVIEW.md`), a learn index page
   ("Day trading: the path, page by page") and the guide's "Day trading: where to start"; its open items closed
   (ADR 0144): "beats the constant" only by a Diebold-Mariano test at Settings' confidence, each odds source beside
