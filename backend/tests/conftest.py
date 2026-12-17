@@ -49,9 +49,9 @@ def pytest_collection_modifyitems(config: pytest.Config, items: list[pytest.Item
         k, n = shards.parse(spec)
         files = [item.nodeid.partition("::")[0] for item in items]
         shard = shards.assign(shards.weights(files, shards.measured()), n)
-        kept = [item for item, f in zip(items, files, strict=True) if shard[f] == k - 1]
-        config.hook.pytest_deselected(items=[i for i in items if i not in kept])
-        items[:] = kept
+        mine = [shard[f] == k - 1 for f in files]
+        config.hook.pytest_deselected(items=[i for i, m in zip(items, mine, strict=True) if not m])
+        items[:] = [i for i, m in zip(items, mine, strict=True) if m]
 
 
 def _more_examples(items: list[pytest.Item]) -> None:

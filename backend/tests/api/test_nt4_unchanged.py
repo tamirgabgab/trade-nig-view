@@ -31,13 +31,13 @@ from tests.api.nt5_settings import without_nt5
 from tests.api.nt6_settings import without_nt6
 from tests.api.nt7_settings import without_nt7
 from tests.api.test_journal import MORNING, NOW, at, record, tag_id
-from tests.api.test_lp10_unchanged import _near  # pyright: ignore[reportPrivateUsage]
 from tests.api.test_nt2_unchanged import RULES
 from tests.api.test_watchers import (
     ABOVE,
     Revealed,
     _after_close,  # pyright: ignore[reportPrivateUsage]
 )
+from tests.snapshots import near
 
 FIXTURES = Path(__file__).parents[1] / "fixtures"
 
@@ -127,4 +127,4 @@ def test_the_journal_reads_as_before(api: TestClient) -> None:
         del entry["id"]
     for day in got["lessons"]["days"]:  # the same ids
         del day["ids"]
-    assert got == _near(_before("journal", got))
+    assert got == near(_before("journal", got))

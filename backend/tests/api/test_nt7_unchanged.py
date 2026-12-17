@@ -30,13 +30,13 @@ from tests.api.nt6_settings import without_nt6
 from tests.api.nt7_settings import without_nt7
 from tests.api.test_event_research import RSI_LOW, _run  # pyright: ignore[reportPrivateUsage]
 from tests.api.test_follow_ups import RevealedDaily
-from tests.api.test_lp10_unchanged import _near  # pyright: ignore[reportPrivateUsage]
 from tests.api.test_nt2_unchanged import RULES
 from tests.api.test_nt4_unchanged import EXPRESSION
 from tests.api.test_watchers import (
     ABOVE,
     _after_close,  # pyright: ignore[reportPrivateUsage]
 )
+from tests.snapshots import near
 
 FIXTURES = Path(__file__).parents[1] / "fixtures"
 
@@ -98,10 +98,10 @@ def test_alerts_watchers_follow_ups_and_the_board_read_as_before(
     assert held[1] == _before("document", held[1])
     ups = e2e_client.get("/api/follow-ups").json()
     assert any(t["state"] == "closed" for t in ups["trades"]), "a trade closed"
-    assert ups == _near(_before("follow_ups", ups))
+    assert ups == near(_before("follow_ups", ups))
     rows = e2e_client.get("/api/board").json()["rows"]  # its boot id is new each start
     assert rows, "the board has the watchers' rows"
-    assert rows == _near(_before("board", rows))
+    assert rows == near(_before("board", rows))
 
 
 def test_an_event_study_reads_as_before(e2e_client: TestClient) -> None:
@@ -115,7 +115,7 @@ def test_an_event_study_reads_as_before(e2e_client: TestClient) -> None:
     )
     assert got["variants"][0]["horizons"][0]["n"] > 0
     assert got.pop("computed_at")  # the wall clock
-    assert got == _near(_before("event_study", got))
+    assert got == near(_before("event_study", got))
 
 
 def test_the_indicator_registry_reads_as_before(api: TestClient) -> None:

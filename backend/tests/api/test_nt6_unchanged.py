@@ -28,13 +28,13 @@ from app.models.settings import AppSettings
 from tests.api.nt6_settings import without_nt6
 from tests.api.nt7_settings import without_nt7
 from tests.api.test_follow_ups import RevealedDaily
-from tests.api.test_lp10_unchanged import _near  # pyright: ignore[reportPrivateUsage]
 from tests.api.test_nt2_unchanged import RULES
 from tests.api.test_nt4_unchanged import EXPRESSION
 from tests.api.test_watchers import (
     ABOVE,
     _after_close,  # pyright: ignore[reportPrivateUsage]
 )
+from tests.snapshots import near
 
 FIXTURES = Path(__file__).parents[1] / "fixtures"
 
@@ -96,7 +96,7 @@ def test_alerts_watchers_and_follow_ups_read_as_before(
     assert held[1] == _before("document", held[1])
     ups = e2e_client.get("/api/follow-ups").json()
     assert any(t["state"] == "closed" for t in ups["trades"]), "a trade closed"
-    assert ups == _near(_before("follow_ups", ups))
+    assert ups == near(_before("follow_ups", ups))
 
 
 def test_the_indicator_registry_reads_as_before(api: TestClient) -> None:
