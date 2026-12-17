@@ -446,6 +446,12 @@ class JournalQuery(JournalSettings, FamilyQuery):
     """Section 18's journal settings, DT1's confidence for the Wilson intervals, and the lessons'
     family test (Settings > Quant's FDR, Settings > Calculations' draws and seed)."""
 
+    settle: bool = Field(
+        default=True,
+        description="False: an outcome joined now is shown, not kept (a read that writes nothing, "
+        "XY7's tools)",
+    )
+
 
 def _outcome(
     service: BarService,
@@ -597,7 +603,8 @@ def get_journal(
             joined = _outcome(service, frozen, now, frames)
             if joined is not None:
                 body = asdict(joined)
-                decisions.append(row.decision, "outcome", int(now), body)  # once: never again
+                if settings.settle:
+                    decisions.append(row.decision, "outcome", int(now), body)  # once: never again
                 outcome = DecisionOutcome.model_validate(body)
         entries.append(
             JournalEntry(
