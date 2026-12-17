@@ -5685,13 +5685,222 @@
         }
       }
     },
+    "/api/backtest/runs": {
+      "get": {
+        "tags": [
+          "backtest"
+        ],
+        "summary": "List Runs",
+        "description": "Kept and Recent runs, newest first.",
+        "operationId": "list_runs_api_backtest_runs_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/SavedRunRow"
+                  },
+                  "type": "array",
+                  "title": "Response List Runs Api Backtest Runs Get"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/backtest/runs/{run_id}": {
+      "get": {
+        "tags": [
+          "backtest"
+        ],
+        "summary": "Get Run",
+        "description": "A run as it was: its request and its response as saved (not validated again, so a run\nsaved before a field was added still opens).",
+        "operationId": "get_run_api_backtest_runs__run_id__get",
+        "parameters": [
+          {
+            "name": "run_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "title": "Run Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SavedRun"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "No saved run with this id (problem+json)"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "patch": {
+        "tags": [
+          "backtest"
+        ],
+        "summary": "Patch Run",
+        "description": "Keep a run under a name (outside the cap), rename it, or let it go back to Recent.",
+        "operationId": "patch_run_api_backtest_runs__run_id__patch",
+        "parameters": [
+          {
+            "name": "run_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "title": "Run Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SavedRunPatch"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SavedRunRow"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "No saved run with this id (problem+json)"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "backtest"
+        ],
+        "summary": "Delete Run",
+        "description": "Delete a run; ``restore`` puts it back within the hour.",
+        "operationId": "delete_run_api_backtest_runs__run_id__delete",
+        "parameters": [
+          {
+            "name": "run_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "title": "Run Id"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "404": {
+            "description": "No saved run with this id (problem+json)"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/backtest/runs/{run_id}/restore": {
+      "post": {
+        "tags": [
+          "backtest"
+        ],
+        "summary": "Restore Run",
+        "description": "Undo a delete.",
+        "operationId": "restore_run_api_backtest_runs__run_id__restore_post",
+        "parameters": [
+          {
+            "name": "run_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "title": "Run Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SavedRunRow"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "No saved run with this id (problem+json)"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/backtest": {
       "post": {
         "tags": [
           "backtest"
         ],
         "summary": "Backtest",
-        "description": "The run, counted among the trials of its rules on the symbol (B4).",
+        "description": "The run, counted among the trials of its rules on the symbol (B4) and saved (XY2).",
         "operationId": "backtest_api_backtest_post",
         "requestBody": {
           "content": {
@@ -48718,6 +48927,116 @@
         ],
         "title": "RunResponse"
       },
+      "RunSummary": {
+        "properties": {
+          "symbol": {
+            "type": "string",
+            "title": "Symbol"
+          },
+          "interval": {
+            "type": "string",
+            "title": "Interval"
+          },
+          "strategy": {
+            "type": "string",
+            "title": "Strategy",
+            "description": "The saved strategy's name, a Python file's, or 'Unsaved'"
+          },
+          "profile": {
+            "type": "string",
+            "title": "Profile"
+          },
+          "first": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "integer"
+              }
+            ],
+            "title": "First",
+            "description": "The first bar traded, as /api/bars gives times"
+          },
+          "last": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "integer"
+              }
+            ],
+            "title": "Last"
+          },
+          "bars": {
+            "type": "integer",
+            "title": "Bars"
+          },
+          "capital": {
+            "type": "number",
+            "title": "Capital"
+          },
+          "total_return": {
+            "type": "number",
+            "title": "Total Return"
+          },
+          "buy_and_hold_return": {
+            "type": "number",
+            "title": "Buy And Hold Return"
+          },
+          "sharpe": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Sharpe"
+          },
+          "max_drawdown": {
+            "type": "number",
+            "title": "Max Drawdown"
+          },
+          "trades": {
+            "type": "integer",
+            "title": "Trades"
+          },
+          "code": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Code",
+            "description": "A Python strategy's file hash (12 hex); null: rules"
+          }
+        },
+        "type": "object",
+        "required": [
+          "symbol",
+          "interval",
+          "strategy",
+          "profile",
+          "first",
+          "last",
+          "bars",
+          "capital",
+          "total_return",
+          "buy_and_hold_return",
+          "sharpe",
+          "max_drawdown",
+          "trades",
+          "code"
+        ],
+        "title": "RunSummary",
+        "description": "What the list shows of a run, without opening it."
+      },
       "Sale": {
         "type": "string",
         "enum": [
@@ -49131,6 +49450,141 @@
           "result"
         ],
         "title": "SavedResearch"
+      },
+      "SavedRun": {
+        "properties": {
+          "id": {
+            "type": "integer",
+            "title": "Id"
+          },
+          "ran_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Ran At"
+          },
+          "name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Name",
+            "description": "Given with Keep; null: a Recent run"
+          },
+          "kept": {
+            "type": "boolean",
+            "title": "Kept",
+            "description": "Kept outside the Recent cap (50)"
+          },
+          "size": {
+            "type": "integer",
+            "title": "Size",
+            "description": "Bytes the run takes, compressed"
+          },
+          "summary": {
+            "$ref": "#/components/schemas/RunSummary"
+          },
+          "request": {
+            "additionalProperties": true,
+            "type": "object",
+            "title": "Request",
+            "description": "The POST /backtest body it ran with"
+          },
+          "response": {
+            "additionalProperties": true,
+            "type": "object",
+            "title": "Response",
+            "description": "The BacktestResponse as it was then (a field added later may be missing)"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "ran_at",
+          "name",
+          "kept",
+          "size",
+          "summary",
+          "request",
+          "response"
+        ],
+        "title": "SavedRun"
+      },
+      "SavedRunPatch": {
+        "properties": {
+          "name": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 80
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Name"
+          },
+          "kept": {
+            "type": "boolean",
+            "title": "Kept"
+          }
+        },
+        "type": "object",
+        "required": [
+          "kept"
+        ],
+        "title": "SavedRunPatch"
+      },
+      "SavedRunRow": {
+        "properties": {
+          "id": {
+            "type": "integer",
+            "title": "Id"
+          },
+          "ran_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Ran At"
+          },
+          "name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Name",
+            "description": "Given with Keep; null: a Recent run"
+          },
+          "kept": {
+            "type": "boolean",
+            "title": "Kept",
+            "description": "Kept outside the Recent cap (50)"
+          },
+          "size": {
+            "type": "integer",
+            "title": "Size",
+            "description": "Bytes the run takes, compressed"
+          },
+          "summary": {
+            "$ref": "#/components/schemas/RunSummary"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "ran_at",
+          "name",
+          "kept",
+          "size",
+          "summary"
+        ],
+        "title": "SavedRunRow"
       },
       "SavedStudy": {
         "properties": {

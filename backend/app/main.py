@@ -34,6 +34,7 @@ from app.api import (
     assistant,
     backfill,
     backtest,
+    backtest_runs,
     backups,
     bars,
     board,
@@ -167,6 +168,7 @@ from app.notify.service import Notifier, Outbox, zone_of
 from app.planner.data import usd_ils
 from app.privacy import ANTHROPIC_URL, apply_log_level
 from app.settings_live import LiveSettings, settings_store
+from app.storage.backtest_runs import BacktestRuns
 from app.storage.backup import BackupService
 from app.storage.decisions import Decisions
 from app.storage.documents import DocumentStore
@@ -470,6 +472,7 @@ def close_stores(app: FastAPI) -> None:
         "research",
         "ideas",
         "trials",
+        "backtest_runs",
         "etf_lab",
         "relations_store",
         "ranking_store",
@@ -626,6 +629,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:  # noqa: PLR0915 - 
     app.state.research = DocumentStore(app_db, "research", research.ResearchNotFoundError)
     app.state.ideas = DocumentStore(app_db, "ideas", ideas.IdeaNotFoundError)
     app.state.trials = DocumentStore(app_db, "trials", ChartLabError)
+    app.state.backtest_runs = BacktestRuns(app_db)  # XY2
     app.state.etf_lab = DocumentStore(app_db, "etf_lab", ChartLabError)  # QB2b's Every setting
     app.state.day_entries = DocumentStore(app_db, "day_entries", ChartLabError)  # DT5
     app.state.earnings = DocumentStore(app_db, "earnings", ChartLabError)  # DT8
@@ -879,6 +883,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:  # noqa: PLR0915 - 
         scenarios.router,
         strategies.router,
         assistant.router,
+        backtest_runs.router,
         backtest.router,
         research.router,
         event_research.router,

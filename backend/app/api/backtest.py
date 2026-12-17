@@ -20,10 +20,13 @@ from pydantic import BaseModel, Field, model_validator
 
 from app.analysis.sectors import log_returns
 from app.api import trials as tr
+from app.api.backtest_runs import save
 from app.api.deps import (
+    get_backtest_runs,
     get_bar_service,
     get_python_strategies,
     get_spread_profiles,
+    get_strategies,
     get_trials,
 )
 from app.api.realized import RealizedSizing, RealizedUnavailableError
@@ -61,6 +64,7 @@ from app.indicators.benchmark import rolling_beta
 from app.models.bars import BarFrame, FloatArray, IntArray, Interval
 from app.models.calc import CAPITAL, COST_PCT, DEFAULT_CALC, Calc, SpreadMode
 from app.models.symbols import SymbolInfo
+from app.storage.backtest_runs import BacktestRuns
 from app.storage.documents import DocumentStore
 
 router = APIRouter(tags=["backtest"])
@@ -541,8 +545,10 @@ def backtest(
     files: Annotated[PythonStrategies, Depends(get_python_strategies)],
     trials: Annotated[DocumentStore, Depends(get_trials)],
     profiles: Annotated[SpreadProfiles, Depends(get_spread_profiles)],
+    runs: Annotated[BacktestRuns, Depends(get_backtest_runs)],
+    strategies: Annotated[DocumentStore, Depends(get_strategies)],
 ) -> BacktestResponse:
-    """The run, counted among the trials of its rules on the symbol (B4)."""
+    """The run, counted among the trials of its rules on the symbol (B4) and saved (XY2)."""
     ev = evaluate(body, service, files)
     frame, strategy, profile, signals = ev.bars.frame, body.strategy, ev.profile, ev.signals
     if body.cursor is not None:  # the bars after the cursor are not known yet
@@ -565,7 +571,7 @@ def backtest(
     days = row_days(ev, body.until, service)[start : len(frame)]
     info = ev.bars.symbol
     d = result.decisions
-    return BacktestResponse(
+    response = BacktestResponse(
         symbol=ev.bars.symbol.symbol,
         interval=ev.interval,
         bars=len(frame) - start,
@@ -618,3 +624,7 @@ def backtest(
             result.equity, hold_equity, settings.capital, days, settings.calc, info, ev.interval
         ),
     )
+    if body.cursor is None:
+        request = body.model_dump(mode="json", exclude={"cursor"})
+        save(runs, request, response, strategy, strategies, files)
+    return response
