@@ -934,8 +934,8 @@ no broker, no order. The questions before each round are at the end of the plan.
 - [x] XY2 — Saved backtest runs, and two runs side by side
 - [x] XY3 — A one-page report to print or save as PDF
 - [x] XY4 — Columns to choose in the watchlist (the screener's fields) and the journal's daily note
-- [ ] XY5 — Ichimoku, Parabolic SAR, Aroon
-- [ ] XY6 — CCI, MFI, Williams %R, ROC
+- [x] XY5 — Ichimoku, Parabolic SAR, Aroon
+- [x] XY6 — CCI, MFI, Williams %R, ROC
 - [ ] XY7 — One tool catalogue over the API, and a read-only MCP server on it (the official `mcp` package)
 - [ ] XY8 — The chat panel: streaming answers, questions about the interface from the guide
 - [ ] XY9 — The chat reads the app: the catalogue's tools and the screen's context
