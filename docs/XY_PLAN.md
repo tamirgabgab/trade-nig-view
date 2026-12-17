@@ -319,8 +319,21 @@ Asked in Hebrew before any code of the two rounds, which run in one session.
 | 7 | On paper | The SVG charts print as vectors (no image); the page is always dark on white, whatever the app's theme; A4 portrait |
 | 8 | Where Print report is | In the results panel's header beside Download CSV, on every run tab, a saved run's too; it prints the report, not the tab |
 
+## Answers (2026-12-17, before XY4)
+Asked in Hebrew before any code of the round.
+
+| # | Question | Answer |
+|---|---|---|
+| 1 | Which new columns are on at first | None: the watchlist looks as it does today until columns are picked, each list its own pick |
+| 2 | The columns there already, and the fields that repeat them | Sparkline, Last, Chg and Chg% join the chooser, on at first (they can be hidden for room); `FIELDS`' `price` and `change_pct` are not offered, so two Chg% with different numbers (the forming bar's and the last closed one's) never show side by side |
+| 3 | Sorting and the sections | Within each section: a header's click sorts up, a second down, a third back to the list's own order; empty values go last in each section; dragging is off while sorted, and the order set by dragging never changes |
+| 4 | Is the sort kept | Yes, with the columns, per watchlist, in its document in `app.db` (after F5 and in the backup) |
+| 5 | The daily note's tags | None: only text (LP3's tags count against decisions' R in Lessons, and a day's tag would not join that count) |
+| 6 | The note's length | 2,000 characters, a field of a few lines that grows with its text |
+| 7 | The month calendar | Every day is a button: a click picks the day (filters the decisions as before, when it has any) and opens its note below the calendar; a day with a note has a small mark, its first line in the tooltip |
+| 8 | The button beside the decisions | **Day note** in the Decisions heading, beside the filters and the CSV: the day picked on the calendar, else today; shown also before any decision |
+
 ## Questions still open (each asked before its round)
-- **XY4:** which columns are on at first; whether the daily note takes tags.
 - **XY5, XY6:** each indicator's defaults against TradingView's; Ichimoku in rules (which lines).
 - **XY7:** the first list of tools; whether the skills move onto the catalogue.
 - **XY8:** the chat's language (the interface is English, the user writes in Hebrew); how long conversations are
