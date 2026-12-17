@@ -93,6 +93,9 @@ const LINE_STYLES: Record<string, LineStyle> = {
   dotted: LineStyle.Dotted,
 };
 
+/** A `dots` line's point, in pixels: small, as TradingView's crosses. */
+const DOT_RADIUS = 1.5;
+
 /** A `format: 'fraction'` line's axis: 0.15 reads 15.00%. */
 const FRACTION_FORMAT = {
   type: 'custom' as const,
@@ -672,6 +675,7 @@ export class ChartEngine {
               // `dots` (Parabolic SAR, ADR 0176): a point on each bar, no line between them.
               lineVisible: line.style.line_style !== 'dots',
               pointMarkersVisible: line.style.line_style === 'dots',
+              ...(line.style.line_style === 'dots' ? { pointMarkersRadius: DOT_RADIUS } : {}),
             }),
       });
       if (
