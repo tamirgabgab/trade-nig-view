@@ -1,7 +1,7 @@
 # Phase AB — A fast and steady CI, a safe app.db, Tel Aviv funds, and the snapshot fix (plan)
 
 - Status: **planned 2026-12-17.** AB0 done the same day; AB1 and AB2 done the same day (ADR 0174, `docs/FLAKES.md`);
-  AB3 done the same day (ADR 0176).
+  AB3 done the same day (ADR 0176); AB4 done the same day (ADR 0178).
 - Asked for by the user on 2026-12-17, after the research of [NEXT_PHASE_RESEARCH.md](NEXT_PHASE_RESEARCH.md): the
   critical list of its proposals (1, 2, 8 and 13) and the defect found on the way. The user named the phase
   "Phase AB". The other proposals of the research stay outside the phase, unless the user adds them.
@@ -129,7 +129,7 @@ parallel session (no AB round touches their code).
 - **Risks:** a migration that half runs (one transaction); the backend and the background backend starting together
   (a lock on the migration).
 
-### AB4 — Tel Aviv ETFs and bond funds as symbols
+### AB4 — Tel Aviv ETFs and bond funds as symbols (done 2026-12-17, ADR 0178)
 - **The symbols:** about 15 funds in `config/universe.toml`, a group of their own: TA-125 (`KSM-F74.TA`,
   `HRL-F2.TA`), TA-35 (`TCH-F1.TA`), the S&P 500 in shekels (`TCH-F76.TA`, `MTF-F23.TA`, `HRL-F25.TA`,
   `IBI-F65.TA`) and hedged (`MTF-F52.TA`), Tel-Bond 60 (`HRL-F4.TA`), Tel-Gov (`MTF-F115.TA`), a Makam fund

@@ -956,7 +956,7 @@ and AB4 come before XY12. The questions before each round are at the end of the 
 - [x] AB1 — A fast gate: static jobs apart, pytest in shards, one CI run per commit
 - [x] AB2 — Determinism: Hypothesis derandomized in CI, budgets on counted work, float snapshots, a flake register
 - [x] AB3 — `app.db`'s schema version, ordered migrations, a backup before a new version, rollback (ADR 0176)
-- [ ] AB4 — Tel Aviv ETFs and bond funds as symbols, with their unpriced days
+- [x] AB4 — Tel Aviv ETFs and bond funds as symbols, with their unpriced days (ADR 0178)
 - [ ] AB5 — The close: a review of the phase, the docs, one combined demo
 
 ### Phase ES — Employee equity: ESPP and RSU (planned 2026-12-04, later)
