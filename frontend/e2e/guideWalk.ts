@@ -624,7 +624,7 @@ async function walkStrategy(page: Page, collect: Collect): Promise<void> {
     await button('Done editing').click();
 
     await run(tab, 'Run backtest', panel.getByRole('tab', { name: 'Overview' }), 'backtest');
-    for (const name of ['Performance', 'Trades', 'Calendar']) {
+    for (const name of ['Performance', 'Trades', 'Calendar', 'Risk over time']) {
       await panel.getByRole('tab', { name }).click();
       await collect(`backtest: ${name}`);
     }

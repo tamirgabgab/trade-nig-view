@@ -1,5 +1,6 @@
 import { useMemo, useState, type PointerEvent } from 'react';
 
+import type { DrawdownPeriod } from '../api/backtest.ts';
 import { useChartWidth } from '../planner/useChartWidth.ts';
 import { autoLog, decimate, drawdown, highest, lowest } from './equityCurve.ts';
 import styles from './EquityChart.module.css';
@@ -52,6 +53,7 @@ export function EquityChart({
   label = 'Strategy',
   heldLabel = 'Buy & hold',
   band = null,
+  periods = [],
 }: {
   time: readonly (string | number)[];
   equity: readonly number[];
@@ -66,6 +68,8 @@ export function EquityChart({
   heldLabel?: string;
   /** Its expectation band, a point each (AG5); null: none. */
   band?: EquityBand | null;
+  /** The deepest periods under water (XY1), shaded on the drawdown's strip. */
+  periods?: readonly DrawdownPeriod[];
 }) {
   const [ref, width] = useChartWidth();
   const [axis, setAxis] = useState<Scale>('auto');
@@ -217,6 +221,19 @@ export function EquityChart({
             <path className={styles.bandLower} d={path(shown.lower, y)} />
           </g>
         )}
+        {n > 1 &&
+          periods.map((p) => (
+            <rect
+              key={p.start_index}
+              className={styles.period}
+              x={x(p.start_index)}
+              width={Math.max(x(p.end_index) - x(p.start_index), 1)}
+              y={ddTop}
+              height={ddBottom - ddTop}
+            >
+              <title>{`${formatFraction(p.depth)} from ${date(p.start_index)} to ${p.recovery === null ? 'now' : date(p.end_index)}`}</title>
+            </rect>
+          ))}
         {n > 1 && (
           <>
             <path className={styles.ddArea} d={area(dd)} />

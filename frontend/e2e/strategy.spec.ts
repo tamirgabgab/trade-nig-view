@@ -64,6 +64,20 @@ test('Strategy tab: a profile, an example and a Python file, their signals, save
   await expect(tab.getByRole('table', { name: /Backtest|Performance/ })).toHaveCount(0); // once
   await page.screenshot({ path: 'test-results/strategy-backtest.png' });
 
+  // XY1: the deepest periods under water and the rolling statistics of a window chosen.
+  const panel = page.getByRole('region', { name: 'Results panel' });
+  await panel.getByRole('tab', { name: 'Risk over time' }).click();
+  const periods = panel.getByRole('table', { name: 'Buy & hold drawdown periods' });
+  await expect(periods.getByRole('row')).toHaveCount(6); // the header and the 5 deepest
+  await expect(periods.getByRole('cell').nth(3)).toHaveText(/^−\d+\.\d{2}%$/);
+  const sharpe = panel.getByRole('img', { name: /^Rolling Sharpe \(63 sessions\) at the last/ });
+  await expect(sharpe).toHaveAccessibleName(/Strategy −?\d+\.\d{2} · Buy & hold −?\d+\.\d{2}$/);
+  await panel.getByRole('radio', { name: '252' }).click();
+  await expect(
+    panel.getByRole('img', { name: /^Rolling beta to buy & hold \(252 sessions\)/ }),
+  ).toBeVisible();
+  await page.screenshot({ path: 'test-results/strategy-risk.png' });
+
   // The Python example in strategies/, with its parameters.
   await select.selectOption({ label: 'breakout_weekly_trend.py' });
   await expect(tab.getByRole('spinbutton', { name: 'Breakout bars' })).toHaveValue('55');

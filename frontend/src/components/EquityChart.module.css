@@ -97,6 +97,12 @@
   opacity: 0.22;
 }
 
+/* XY1: the deepest periods under water, beneath the drawdowns. */
+.period {
+  fill: var(--color-down);
+  opacity: 0.08;
+}
+
 .ddHeld {
   fill: none;
   stroke: var(--color-text-muted);

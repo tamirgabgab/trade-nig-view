@@ -1,0 +1,11 @@
+.caption {
+  color: var(--color-text);
+  text-align: left;
+}
+
+.head {
+  display: flex;
+  gap: var(--space-3);
+  align-items: center;
+  margin: var(--space-3) 0 var(--space-1);
+}

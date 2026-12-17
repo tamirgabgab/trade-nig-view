@@ -13,7 +13,7 @@ import { BacktestNotes } from './BacktestNotes.tsx';
 import styles from './BacktestPanel.module.css';
 import { CsvButton } from './CsvButton.tsx';
 import { csvFileName } from './csv.ts';
-import { backtestEquity, backtestTrades } from './csvTables.ts';
+import { backtestDrawdowns, backtestEquity, backtestTrades } from './csvTables.ts';
 import { DayCalendar } from './DayCalendar.tsx';
 import { EquityChart } from './EquityChart.tsx';
 import f from './ForecastPanel.module.css';
@@ -26,6 +26,7 @@ import { MonthlyReturns } from './MonthlyReturns.tsx';
 import { EquityFactors } from './EquityFactors.tsx';
 import { PracticeResults } from './PracticeResults.tsx';
 import { ResizeHandle } from './ResizeHandle.tsx';
+import { RiskOverTime } from './RiskOverTime.tsx';
 import { ScreenerResults } from './ScreenerResults.tsx';
 import { SweepResults } from './SweepResults.tsx';
 import { TradeStatsTable } from './TradeStatsTable.tsx';
@@ -43,7 +44,19 @@ const RUN_TABS: [ResultsTab, string][] = [
   ['performance', 'Performance'],
   ['trades', 'Trades'],
   ['monthly', 'Calendar'],
+  ['risk', 'Risk over time'],
 ];
+/** The run's tabs with a CSV file, and its name (LP10; XY1's drawdown periods). */
+const CSV_OF: Partial<Record<ResultsTab, 'trades' | 'equity' | 'drawdowns'>> = {
+  overview: 'equity',
+  trades: 'trades',
+  risk: 'drawdowns',
+};
+const CSV_TABLES = {
+  trades: backtestTrades,
+  equity: backtestEquity,
+  drawdowns: backtestDrawdowns,
+};
 const EVALUATION_TABS: [Evaluation, string][] = [
   ['sweep', 'Sweep'],
   ['walk', 'Walk-forward'],
@@ -130,6 +143,7 @@ export function BacktestPanel({ className }: { className?: string | undefined })
   const data = result.data;
   const evaluated = tab === 'sweep' ? sweep : tab === 'walk' ? walk : tab === 'luck' ? luck : null;
   const onRun = RUN_TABS.some(([id]) => id === tab);
+  const csvOf = CSV_OF[tab];
   const onWatchlist = tab === 'symbols' || tab === 'portfolio' || tab === 'sectors';
   const listed = tab === 'screener' ? screen : onWatchlist ? watchlistRun : null;
 
@@ -173,27 +187,24 @@ export function BacktestPanel({ className }: { className?: string | undefined })
                   ? (run?.query.symbol ?? '')
                   : `${data.symbol} · ${data.interval} · ${String(data.bars)} bars · ${costsText(run.query.settings)}${run.split === null ? '' : ` · out of sample from ${datesIn(run.split)}`}${cursor === null ? '' : ' · to the replay’s bar'}`}
         </span>
-        {onRun &&
-          run !== null &&
-          data !== undefined &&
-          (tab === 'trades' || tab === 'overview') && (
-            <CsvButton
-              size="sm"
-              name={tab === 'trades' ? 'trades' : 'equity'}
-              table={() => {
-                const zone = symbols.find((s) => s.symbol === data.symbol)?.timezone ?? null;
-                return tab === 'trades' ? backtestTrades(data, zone) : backtestEquity(data, zone);
-              }}
-              file={() =>
-                csvFileName([
-                  data.symbol,
-                  data.interval,
-                  tab === 'trades' ? 'trades' : 'equity',
-                  strategy?.strategy === run.query.strategy ? strategy.name : null,
-                ])
-              }
-            />
-          )}
+        {onRun && run !== null && data !== undefined && csvOf !== undefined && (
+          <CsvButton
+            size="sm"
+            name={csvOf}
+            table={() => {
+              const zone = symbols.find((s) => s.symbol === data.symbol)?.timezone ?? null;
+              return CSV_TABLES[csvOf](data, zone);
+            }}
+            file={() =>
+              csvFileName([
+                data.symbol,
+                data.interval,
+                csvOf,
+                strategy?.strategy === run.query.strategy ? strategy.name : null,
+              ])
+            }
+          />
+        )}
         <button
           type="button"
           className={styles.close}
@@ -247,6 +258,7 @@ export function BacktestPanel({ className }: { className?: string | undefined })
               capital={run.query.settings.capital}
               height={height - CHROME - kpiHeight}
               zone={zone}
+              periods={data.drawdowns.strategy}
             />
           ) : tab === 'performance' ? (
             <>
@@ -263,6 +275,8 @@ export function BacktestPanel({ className }: { className?: string | undefined })
             </>
           ) : tab === 'trades' ? (
             <TradesTable trades={data.trades} zone={zone} onPick={pick} />
+          ) : tab === 'risk' ? (
+            <RiskOverTime data={data} zone={zone} />
           ) : (
             <>
               <MonthlyReturns months={data.months} />

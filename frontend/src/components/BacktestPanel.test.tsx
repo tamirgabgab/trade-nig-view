@@ -103,6 +103,59 @@ const BODY = {
   days: [18625, 18626, 18627, 18631, 18632],
   equity: [100_000, 104_000, 110_000, 107_000, 103_400],
   buy_and_hold_equity: [100_000, 100_500, 101_000, 102_000, 103_000],
+  drawdowns: {
+    // The peak of 31/12 is not back by the last bar: −6% over two sessions, five calendar days.
+    strategy: [
+      {
+        start: '2020-12-31',
+        trough: '2021-01-05',
+        recovery: null,
+        start_index: 2,
+        trough_index: 4,
+        end_index: 4,
+        depth: 103_400 / 110_000 - 1,
+        trading_days_down: 2,
+        trading_days_to_recover: null,
+        trading_days: 2,
+        calendar_days_down: 5,
+        calendar_days_to_recover: null,
+        calendar_days: 5,
+      },
+    ],
+    buy_and_hold: [],
+  },
+  rolling: {
+    days: ['2020-12-29', '2020-12-30', '2020-12-31', '2021-01-04', '2021-01-05'],
+    periods: 252,
+    windows: [63, 126, 252].map((window) => ({
+      window,
+      sharpe: [null, null, null, null, null],
+      buy_and_hold_sharpe: [null, null, null, null, null],
+      volatility: [null, null, null, null, null],
+      buy_and_hold_volatility: [null, null, null, null, null],
+      beta: [null, null, null, null, null],
+    })),
+  },
+};
+
+/** A run of 64 sessions: the 63-session window's statistics on its last two. */
+const LONG_ROLLING = {
+  days: Array.from({ length: 64 }, (_, i) =>
+    new Date(Date.UTC(2021, 0, 4 + i)).toISOString().slice(0, 10),
+  ),
+  periods: 252,
+  windows: [63, 126, 252].map((window) => {
+    const tail = (a: number, b: number) =>
+      window === 63 ? [...Array<null>(62).fill(null), a, b] : Array<null>(64).fill(null);
+    return {
+      window,
+      sharpe: tail(1.2, 1.5),
+      buy_and_hold_sharpe: tail(0.4, 0.5),
+      volatility: tail(0.21, 0.2),
+      buy_and_hold_volatility: tail(0.18, 0.19),
+      beta: tail(0.7, 0.75),
+    };
+  }),
 };
 
 describe('BacktestPanel', () => {
@@ -197,6 +250,80 @@ describe('BacktestPanel', () => {
     expect(equity[5]).toBe('2021-01-05,103400.123456789,103000,');
     const trades = (await files.text(1)).split('\r\n');
     expect(trades[2]).toBe('short,2021-01-04,100,2021-01-05,94,exit,2,-6600,-0.06,,-0.02,0.12,');
+  });
+
+  it('lists the deepest periods under water and marks them on the strip', async () => {
+    const user = userEvent.setup();
+    const files = captureDownloads();
+    useStrategyStore.setState({
+      current: { source: 'saved', name: 'My MA', revision: 1, strategy: STRATEGY },
+    });
+    renderWithQuery(<BacktestPanel />);
+    const panel = screen.getByRole('region', { name: 'Results panel' });
+    await within(panel).findByRole('img');
+    // The strip's shade names the period in its tooltip.
+    expect(panel.querySelector('rect > title')).toHaveTextContent('−6.00% from 31/12/2020 to now');
+
+    await user.click(within(panel).getByRole('tab', { name: 'Risk over time' }));
+    const table = within(panel).getByRole('table', { name: 'Strategy drawdown periods' });
+    const row = within(table).getAllByRole('row')[1];
+    expect(row).toHaveTextContent('31/12/202005/01/2021not yet−6.00%2not yet2');
+    expect(within(table).getAllByTitle('5 calendar days')).toHaveLength(2);
+    expect(panel).toHaveTextContent('Buy & hold: never under water.');
+    // Five sessions: no window of 63 fits.
+    expect(panel).toHaveTextContent('The window needs 63 sessions; the run has 5.');
+    await user.click(within(panel).getByRole('radio', { name: '252' }));
+    expect(panel).toHaveTextContent('The window needs 252 sessions; the run has 5.');
+
+    await user.click(within(panel).getByRole('button', { name: 'Download CSV: drawdowns' }));
+    files.restore();
+    expect(files.names()).toEqual([
+      expect.stringMatching(/^AAPL_1D_drawdowns_My-MA_\d{4}-\d{2}-\d{2}\.csv$/),
+    ]);
+    const lines = (await files.text(0)).split('\r\n');
+    expect(lines[0]).toBe(
+      'series,start,trough,recovery,depth,trading_days_down,trading_days_to_recover,trading_days,' +
+        'calendar_days_down,calendar_days_to_recover,calendar_days,exchange_tz',
+    );
+    expect(lines[1]).toBe(
+      `strategy,2020-12-31,2021-01-05,,${String(103_400 / 110_000 - 1)},2,,2,5,,5,`,
+    );
+  });
+
+  it('draws the rolling Sharpe, volatility and beta of the window chosen', async () => {
+    const user = userEvent.setup();
+    useStrategyStore.setState({ resultsTab: 'risk' });
+    stubApi({ '/api/backtest': { body: { ...BODY, rolling: LONG_ROLLING } } });
+    renderWithQuery(<BacktestPanel />);
+    const panel = screen.getByRole('region', { name: 'Results panel' });
+    expect(
+      await within(panel).findByRole('img', {
+        name: 'Rolling Sharpe (63 sessions) at the last: Strategy 1.50 · Buy & hold 0.50',
+      }),
+    ).toBeInTheDocument();
+    expect(
+      within(panel).getByRole('img', {
+        name: 'Rolling volatility (63 sessions) at the last: Strategy 20.00% · Buy & hold 19.00%',
+      }),
+    ).toBeInTheDocument();
+    // No buy-and-hold line on the beta: against itself it is always 1.
+    expect(
+      within(panel).getByRole('img', {
+        name: 'Rolling beta to buy & hold (63 sessions) at the last: Strategy 0.75',
+      }),
+    ).toBeInTheDocument();
+    await user.click(within(panel).getByRole('radio', { name: '126' }));
+    expect(panel).toHaveTextContent('The window needs 126 sessions; the run has 64.');
+  });
+
+  it('says weekly and monthly bars have no sessions to roll over', async () => {
+    useStrategyStore.setState({ resultsTab: 'risk' });
+    stubApi({ '/api/backtest': { body: { ...BODY, interval: '1W', rolling: null } } });
+    renderWithQuery(<BacktestPanel />);
+    const panel = screen.getByRole('region', { name: 'Results panel' });
+    expect(
+      await within(panel).findByText('Weekly and monthly bars have no sessions to roll over.'),
+    ).toBeInTheDocument();
   });
 
   it('stays closed without a run', () => {

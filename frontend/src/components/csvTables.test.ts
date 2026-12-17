@@ -11,6 +11,7 @@ import {
   accountJournal,
   accountTrades,
   alertsLog,
+  backtestDrawdowns,
   backtestEquity,
   backtestTrades,
   chartBars,
@@ -101,6 +102,63 @@ describe('the backtest', () => {
         ['2026-12-12', X, 99999.5, NY],
       ],
     });
+  });
+});
+
+describe('the drawdown periods (XY1)', () => {
+  const period = {
+    start: 1797085800,
+    trough: 1797089400,
+    recovery: null,
+    start_index: 0,
+    trough_index: 1,
+    end_index: 1,
+    depth: -X / 1000,
+    trading_days_down: 1,
+    trading_days_to_recover: null,
+    trading_days: 1,
+    calendar_days_down: 0,
+    calendar_days_to_recover: null,
+    calendar_days: 0,
+  };
+
+  it('writes both tables, each row naming its series, the depth at full precision', () => {
+    const result = as<BacktestResult>({
+      drawdowns: { strategy: [period], buyAndHold: [{ ...period, recovery: 1797093000 }] },
+    });
+    const { headers, rows } = backtestDrawdowns(result, NY);
+    expect(headers[0]).toBe('series');
+    expect(headers.at(-1)).toBe('exchange_tz');
+    expect(rows).toEqual([
+      [
+        'strategy',
+        '2026-12-12T14:30:00Z',
+        '2026-12-12T15:30:00Z',
+        null,
+        -X / 1000,
+        1,
+        null,
+        1,
+        0,
+        null,
+        0,
+        NY,
+      ],
+      [
+        'buy_and_hold',
+        '2026-12-12T14:30:00Z',
+        '2026-12-12T15:30:00Z',
+        '2026-12-12T16:30:00Z',
+        -X / 1000,
+        1,
+        null,
+        1,
+        0,
+        null,
+        0,
+        NY,
+      ],
+    ]);
   });
 });
 

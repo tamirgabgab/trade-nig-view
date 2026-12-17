@@ -11,6 +11,8 @@ export type Metrics = Schemas['Metrics'];
 export type BacktestTrade = Schemas['TradeOut'];
 export type Sides = Schemas['Sides'];
 export type MonthRow = Schemas['MonthRow'];
+export type DrawdownPeriod = Schemas['DrawdownPeriod'];
+export type RollingStats = Schemas['RollingStats'];
 
 export interface BacktestResult {
   symbol: string;
@@ -57,6 +59,10 @@ export interface BacktestResult {
    * Null when none did.
    */
   haltNote: string | null;
+  /** The deepest drawdown periods, deepest first (XY1). */
+  drawdowns: { strategy: DrawdownPeriod[]; buyAndHold: DrawdownPeriod[] };
+  /** Rolling Sharpe, volatility and beta on session returns (XY1); null for 1W and 1M. */
+  rolling: RollingStats | null;
 }
 
 const num = (v: unknown) => (typeof v === 'number' ? v : Number.NaN);
@@ -94,6 +100,7 @@ export function parseBacktest(body: unknown): BacktestResult {
   const scores = g('scores');
   const sides = f('sides');
   if (!isRecord(sides)) throw new Error('Unexpected backtest response');
+  const drawdowns = isRecord(f('drawdowns')) ? (f('drawdowns') as Record<string, unknown>) : null;
   // The backend built these from its own models; their shape is checked there.
   return {
     symbol: String(f('symbol')),
@@ -135,6 +142,11 @@ export function parseBacktest(body: unknown): BacktestResult {
     volatilityNote: typeof f('volatility_note') === 'string' ? String(f('volatility_note')) : null,
     auctionNote: typeof f('auction_note') === 'string' ? String(f('auction_note')) : null,
     haltNote: typeof f('halt_note') === 'string' ? String(f('halt_note')) : null,
+    drawdowns: {
+      strategy: list(drawdowns?.['strategy']) as DrawdownPeriod[],
+      buyAndHold: list(drawdowns?.['buy_and_hold']) as DrawdownPeriod[],
+    },
+    rolling: (f('rolling') ?? null) as RollingStats | null,
   };
 }
 

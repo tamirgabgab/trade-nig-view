@@ -89,7 +89,7 @@ export type RunSettings = CostSettings;
 
 /** The results panel's tabs: the backtest's (B2), then the Evaluate section's (B4). */
 export type ResultsTab =
-  'overview' | 'performance' | 'trades' | 'monthly' | Evaluation | 'practice';
+  'overview' | 'performance' | 'trades' | 'monthly' | 'risk' | Evaluation | 'practice';
 export type Evaluation =
   'sweep' | 'walk' | 'luck' | 'symbols' | 'portfolio' | 'sectors' | 'screener';
 
@@ -182,7 +182,7 @@ const isStrategy = (v: unknown): v is Strategy =>
   isRecord(v) && (v['kind'] === 'rules' || v['kind'] === 'python');
 const SOURCES: readonly unknown[] = ['saved', 'example', 'python', 'new', 'claude'];
 const SPREADS: readonly unknown[] = ['off', 'quoted', 'paid'];
-const RUN_TABS: readonly ResultsTab[] = ['overview', 'performance', 'trades', 'monthly'];
+const RUN_TABS: readonly ResultsTab[] = ['overview', 'performance', 'trades', 'monthly', 'risk'];
 const isDay = (v: unknown) => v === null || typeof v === 'string';
 
 function isCurrent(c: unknown): c is CurrentStrategy {

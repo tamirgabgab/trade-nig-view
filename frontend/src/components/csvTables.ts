@@ -5,7 +5,7 @@
  */
 import type { AccountView } from '../api/accounts.ts';
 import type { Firing } from '../api/alerts.ts';
-import type { BacktestResult, BacktestTrade } from '../api/backtest.ts';
+import type { BacktestResult, BacktestTrade, DrawdownPeriod } from '../api/backtest.ts';
 import type { StudyResult } from '../api/eventResearch.ts';
 import type { FollowUpRecord, ShadowTrade } from '../api/followUps.ts';
 import type { JournalEntry, JournalTag } from '../api/journal.ts';
@@ -64,6 +64,38 @@ export function backtestEquity(result: BacktestResult, zone: string | null): Csv
       result.buyAndHoldEquity[i] ?? null,
       zone,
     ]),
+  };
+}
+
+const PERIOD = [
+  'start',
+  'trough',
+  'recovery',
+  'depth',
+  'trading_days_down',
+  'trading_days_to_recover',
+  'trading_days',
+  'calendar_days_down',
+  'calendar_days_to_recover',
+  'calendar_days',
+] as const;
+
+/** XY1: both tables of the Risk over time tab, a `series` column naming whose period it is. */
+export function backtestDrawdowns(result: BacktestResult, zone: string | null): CsvTable {
+  const rows = (series: string, periods: readonly DrawdownPeriod[]) =>
+    periods.map((p) => [
+      series,
+      ...PERIOD.map((key) =>
+        key === 'start' || key === 'trough' || key === 'recovery' ? csvTime(p[key]) : p[key],
+      ),
+      zone,
+    ]);
+  return {
+    headers: ['series', ...PERIOD, 'exchange_tz'],
+    rows: [
+      ...rows('strategy', result.drawdowns.strategy),
+      ...rows('buy_and_hold', result.drawdowns.buyAndHold),
+    ],
   };
 }
 
