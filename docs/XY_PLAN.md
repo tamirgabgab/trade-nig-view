@@ -333,8 +333,23 @@ Asked in Hebrew before any code of the round.
 | 7 | The month calendar | Every day is a button: a click picks the day (filters the decisions as before, when it has any) and opens its note below the calendar; a day with a note has a small mark, its first line in the tooltip |
 | 8 | The button beside the decisions | **Day note** in the Decisions heading, beside the filters and the CSV: the day picked on the calendar, else today; shown also before any decision |
 
+## Answers (2026-12-17, before XY5 and XY6)
+Asked in Hebrew before any code of the two rounds, which run in one session. The defaults were shown first beside
+TradingView's: all seven are the same (Ichimoku 9/26/52/26, SAR 0.02/0.02/0.2, Aroon 14, CCI 20 on hlc3, MFI 14 on
+hlc3, %R 14, ROC 9), so no default was asked.
+
+| # | Question | Answer |
+|---|---|---|
+| 1 | Which Ichimoku lines rules may read (rules, screener, watchers) | Tenkan, Kijun, the leading Span A and Span B as computed on the bar (drawn 25 bars ahead), and two outputs that are not drawn, Cloud A and Cloud B: the cloud under the bar (the spans of 25 bars before), so a simple rule says "close above the cloud". The Lagging Span (Chikou) is refused: drawn 25 bars back, it shows a price the bar it sits on did not know |
+| 2 | The cloud past the last bar | Drawn, 25 bars ahead as TradingView: a primitive in `frontend/src/chart` (ADR), green where Span A is over Span B, red under |
+| 3 | Parabolic SAR's look | Dots: a new line style in `ChartEngine` (a point on each bar, no line), open to any indicator |
+| 4 | ROC against `momentum_12_1` | A separate indicator `roc`, in percent, TradingView's length 9; one function with the expressions' `pct(x, k)`; `momentum_12_1` unchanged |
+| 5 | CCI's deviation | The mean absolute deviation and Lambert's 0.015, on hlc3, as TradingView and TA-Lib; a flat window (deviation 0) is NaN |
+| 6 | CCI's moving average | On at first, as TradingView: SMA 5 of the CCI, its type (or None) and length in the settings |
+| 7 | The levels | With the middle and the band shaded: CCI +100/0/−100, MFI 80/50/20, %R −20/−50/−80; ROC a 0 line; Aroon none |
+| 8 | MFI on a symbol without volume | Its values are NaN (never zeros), and the legend says why, for every indicator that reads volume (no number changes) |
+
 ## Questions still open (each asked before its round)
-- **XY5, XY6:** each indicator's defaults against TradingView's; Ichimoku in rules (which lines).
 - **XY7:** the first list of tools; whether the skills move onto the catalogue.
 - **XY8:** the chat's language (the interface is English, the user writes in Hebrew); how long conversations are
   kept; the default model and effort.
