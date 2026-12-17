@@ -10,19 +10,19 @@
   padding: 0;
   background: #fff;
   color: var(--color-text);
-  font-size: 9pt;
+  font-size: var(--text-small);
   print-color-adjust: exact;
   -webkit-print-color-adjust: exact;
 }
 
 .report h1 {
   margin: 0 0 2mm;
-  font-size: 14pt;
+  font-size: var(--text-title);
 }
 
 .report h2 {
   margin: 0 0 1mm;
-  font-size: 10pt;
+  font-size: var(--text-body);
 }
 
 .head p {
@@ -31,7 +31,7 @@
 }
 
 .report table {
-  font-size: 8pt;
+  font-size: var(--text-caption);
 }
 
 .columns {
@@ -60,7 +60,7 @@
 .foot {
   margin-top: 4mm;
   color: var(--color-text-muted);
-  font-size: 7pt;
+  font-size: var(--text-caption);
 }
 
 @media print {
