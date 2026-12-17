@@ -45,9 +45,10 @@ on a slow runner, exact comparisons of floats computed through libm, and a race 
   - `test_odds`: both statistical bounds are now above the worst case of every seed in the test's finite
     domain, scanned exhaustively (isotonic 0.075 against 0.0708; coverage 4.5 standard errors against 4.22),
     with the reason in the test;
-  - `test_close_times` (TASE's weekly bar on the two Mondays whose midnight came twice) is open: the code takes
-    the later midnight, the golden model the earlier, and either fix changes a number or the model, so it is
-    the user's decision.
+  - `test_close_times` (TASE's weekly bar on the two Mondays whose midnight came twice): the code takes the
+    later midnight, the test's model took the earlier. The user decided the code is right (2026-12-17), so the
+    model now reads a wall time that comes twice as its later one, with both weeks as a fixed `@example`; no
+    number of the code changed.
 
 ## Consequences
 - More jobs a push (2 static + 2 frontend + 12 pytest + 2 E2E = 18), fewer minutes to the first red and to all

@@ -8,7 +8,7 @@ from datetime import UTC, date, datetime, timedelta
 from zoneinfo import ZoneInfo
 
 import numpy as np
-from hypothesis import given, settings
+from hypothesis import example, given, settings
 from hypothesis import strategies as st
 
 from app.backtest.market import close_times, open_times
@@ -48,10 +48,10 @@ def _close_minute(info: SymbolInfo, day: date) -> int:
 
 
 def _local(day: date, minutes: int, tz: ZoneInfo) -> int:
-    """The moment of ``minutes`` after ``day``'s local midnight."""
-    return int(
-        (datetime(day.year, day.month, day.day, tzinfo=tz) + timedelta(minutes=minutes)).timestamp()
-    )
+    """The moment of ``minutes`` after ``day``'s local midnight; a wall time that comes twice is
+    its later one, as ``market._utc`` reads it (the user's decision, 2026-12-17, docs/FLAKES.md)."""
+    wall = datetime(day.year, day.month, day.day) + timedelta(minutes=minutes)
+    return int(wall.replace(tzinfo=tz, fold=1).timestamp())
 
 
 def _model(t: int, interval: Interval, info: SymbolInfo) -> int:
@@ -80,6 +80,9 @@ def _model(t: int, interval: Interval, info: SymbolInfo) -> int:
     st.sampled_from(INTERVALS),
     st.lists(st.integers(0, 30 * 365 * 24 * 12), min_size=1, max_size=40),
 )
+# TASE's weeks whose closing Monday midnight came twice (summer time ended at 01:00 on 2001-09-24
+# and 2002-10-07): the later midnight closes them.
+@example(TASE, Interval.W1, [179_424, 288_288])
 def test_each_bar_closes_where_the_scalar_model_says(
     info: SymbolInfo, interval: Interval, steps: list[int]
 ) -> None:
