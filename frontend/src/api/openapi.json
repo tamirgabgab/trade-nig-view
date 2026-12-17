@@ -1984,6 +1984,82 @@
         }
       }
     },
+    "/api/screens/values": {
+      "get": {
+        "tags": [
+          "screens"
+        ],
+        "summary": "Field Values",
+        "description": "The screener's fields of each symbol on its last closed daily bar (XY4's watchlist\ncolumns), from ``FieldValuesCache``: ``pending`` until first computed. A symbol whose last\nbar is behind the newest of its calendar's keeps its values, with why.",
+        "operationId": "field_values_api_screens_values_get",
+        "parameters": [
+          {
+            "name": "symbols",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "description": "Comma-separated, e.g. 'AAPL,^GSPC'",
+              "title": "Symbols"
+            },
+            "description": "Comma-separated, e.g. 'AAPL,^GSPC'"
+          },
+          {
+            "name": "fields",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "array",
+              "items": {
+                "enum": [
+                  "price",
+                  "age_days",
+                  "change_pct",
+                  "gap_pct",
+                  "volume",
+                  "volume_ratio",
+                  "from_high_52w_pct",
+                  "from_low_52w_pct",
+                  "atr_pct",
+                  "volatility_percentile",
+                  "regime",
+                  "sector"
+                ],
+                "type": "string"
+              },
+              "minItems": 1,
+              "title": "Fields"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/FieldValues"
+                  },
+                  "title": "Response Field Values Api Screens Values Get"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/screens": {
       "get": {
         "tags": [
@@ -4136,6 +4212,82 @@
         "responses": {
           "204": {
             "description": "Successful Response"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/journal/days": {
+      "get": {
+        "tags": [
+          "journal"
+        ],
+        "summary": "List Days",
+        "description": "Every daily note, oldest first.",
+        "operationId": "list_days_api_journal_days_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/JournalDays"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/journal/days/{day}": {
+      "put": {
+        "tags": [
+          "journal"
+        ],
+        "summary": "Put Day",
+        "description": "Save the day's note (``revision`` 0: a new one; a stale one is a 409); an empty text\ndeletes it.",
+        "operationId": "put_day_api_journal_days__day__put",
+        "parameters": [
+          {
+            "name": "day",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "date",
+              "title": "Day"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/JournalDayUpdate"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/JournalDay"
+                }
+              }
+            }
           },
           "422": {
             "description": "Validation Error",
@@ -27171,6 +27323,71 @@
         ],
         "title": "FieldInfo"
       },
+      "FieldValues": {
+        "properties": {
+          "symbol": {
+            "type": "string",
+            "title": "Symbol"
+          },
+          "time": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Time",
+            "description": "Its last closed daily bar, 'YYYY-MM-DD'; null with none"
+          },
+          "values": {
+            "additionalProperties": {
+              "anyOf": [
+                {
+                  "type": "number"
+                },
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "type": "object",
+            "title": "Values",
+            "description": "By field id; null when not known"
+          },
+          "reason": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reason",
+            "description": "Why it has no values, or why they are old (a bar behind its calendar's)"
+          },
+          "pending": {
+            "type": "boolean",
+            "title": "Pending",
+            "description": "Not computed yet: ask again soon"
+          }
+        },
+        "type": "object",
+        "required": [
+          "symbol",
+          "time",
+          "values",
+          "reason",
+          "pending"
+        ],
+        "title": "FieldValues",
+        "description": "One symbol's fields on its last closed daily bar (XY4's watchlist columns)."
+      },
       "FillCheck": {
         "properties": {
           "strategy": {
@@ -31921,6 +32138,79 @@
           "high"
         ],
         "title": "JournalBin"
+      },
+      "JournalDay": {
+        "properties": {
+          "day": {
+            "type": "string",
+            "title": "Day",
+            "description": "'YYYY-MM-DD'"
+          },
+          "text": {
+            "type": "string",
+            "title": "Text",
+            "description": "Empty: no note"
+          },
+          "revision": {
+            "type": "integer",
+            "minimum": 0.0,
+            "title": "Revision",
+            "description": "0: not saved"
+          },
+          "updated_at": {
+            "type": "string",
+            "title": "Updated At",
+            "description": "UTC ISO time of the last save; '' when not saved"
+          }
+        },
+        "type": "object",
+        "required": [
+          "day",
+          "text",
+          "revision",
+          "updated_at"
+        ],
+        "title": "JournalDay"
+      },
+      "JournalDayUpdate": {
+        "properties": {
+          "revision": {
+            "type": "integer",
+            "minimum": 0.0,
+            "title": "Revision",
+            "description": "The revision the client last read; 0 = a new note"
+          },
+          "text": {
+            "type": "string",
+            "maxLength": 2000,
+            "title": "Text",
+            "description": "Empty (or blank) deletes the note"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "revision",
+          "text"
+        ],
+        "title": "JournalDayUpdate"
+      },
+      "JournalDays": {
+        "properties": {
+          "days": {
+            "items": {
+              "$ref": "#/components/schemas/JournalDay"
+            },
+            "type": "array",
+            "title": "Days",
+            "description": "Every day with a note, oldest first"
+          }
+        },
+        "type": "object",
+        "required": [
+          "days"
+        ],
+        "title": "JournalDays"
       },
       "JournalDiagram": {
         "properties": {
@@ -62580,6 +62870,49 @@
         "title": "WatchScope",
         "description": "A watcher's symbols: a watchlist by name, the trading universe, the research universe\n(nightly, on daily bars), or (neither) the alert's own symbol."
       },
+      "WatchSort": {
+        "properties": {
+          "column": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "spark",
+                  "last",
+                  "chg",
+                  "chg_pct",
+                  "age_days",
+                  "gap_pct",
+                  "volume",
+                  "volume_ratio",
+                  "from_high_52w_pct",
+                  "from_low_52w_pct",
+                  "atr_pct",
+                  "volatility_percentile",
+                  "regime",
+                  "sector"
+                ]
+              },
+              {
+                "type": "string",
+                "const": "symbol"
+              }
+            ],
+            "title": "Column"
+          },
+          "descending": {
+            "type": "boolean",
+            "title": "Descending"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "column",
+          "descending"
+        ],
+        "title": "WatchSort"
+      },
       "WatchState": {
         "properties": {
           "checked": {
@@ -62799,6 +63132,9 @@
             },
             "type": "array",
             "title": "Sections"
+          },
+          "view": {
+            "$ref": "#/components/schemas/WatchlistView"
           }
         },
         "type": "object",
@@ -62991,6 +63327,17 @@
             "type": "array",
             "maxItems": 30,
             "title": "Sections"
+          },
+          "view": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/WatchlistView"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Left out: the stored one kept"
           }
         },
         "additionalProperties": false,
@@ -63001,6 +63348,48 @@
         ],
         "title": "WatchlistUpdate",
         "description": "``PUT`` body: every section, and the revision it was based on (optimistic locking)."
+      },
+      "WatchlistView": {
+        "properties": {
+          "columns": {
+            "items": {
+              "type": "string",
+              "enum": [
+                "spark",
+                "last",
+                "chg",
+                "chg_pct",
+                "age_days",
+                "gap_pct",
+                "volume",
+                "volume_ratio",
+                "from_high_52w_pct",
+                "from_low_52w_pct",
+                "atr_pct",
+                "volatility_percentile",
+                "regime",
+                "sector"
+              ]
+            },
+            "type": "array",
+            "maxItems": 14,
+            "title": "Columns"
+          },
+          "sort": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/WatchSort"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "title": "WatchlistView",
+        "description": "How a watchlist shows (XY4): its columns in order and its sort, within each section (None:\nthe list's own order)."
       },
       "WayOut": {
         "properties": {

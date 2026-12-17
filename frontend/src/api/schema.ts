@@ -812,6 +812,28 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/screens/values": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Field Values
+         * @description The screener's fields of each symbol on its last closed daily bar (XY4's watchlist
+         *     columns), from ``FieldValuesCache``: ``pending`` until first computed. A symbol whose last
+         *     bar is behind the newest of its calendar's keeps its values, with why.
+         */
+        get: operations["field_values_api_screens_values_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/screens": {
         parameters: {
             query?: never;
@@ -1346,6 +1368,47 @@ export interface paths {
          * @description A decision's tags are now these (a void one too); what it recorded does not change.
          */
         put: operations["put_decision_tags_api_journal__decision_id__tags_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/journal/days": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List Days
+         * @description Every daily note, oldest first.
+         */
+        get: operations["list_days_api_journal_days_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/journal/days/{day}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Put Day
+         * @description Save the day's note (``revision`` 0: a new one; a stale one is a 409); an empty text
+         *     deletes it.
+         */
+        put: operations["put_day_api_journal_days__day__put"];
         post?: never;
         delete?: never;
         options?: never;
@@ -11218,6 +11281,36 @@ export interface components {
             description: string;
         };
         /**
+         * FieldValues
+         * @description One symbol's fields on its last closed daily bar (XY4's watchlist columns).
+         */
+        FieldValues: {
+            /** Symbol */
+            symbol: string;
+            /**
+             * Time
+             * @description Its last closed daily bar, 'YYYY-MM-DD'; null with none
+             */
+            time: string | null;
+            /**
+             * Values
+             * @description By field id; null when not known
+             */
+            values: {
+                [key: string]: number | string | null;
+            };
+            /**
+             * Reason
+             * @description Why it has no values, or why they are old (a bar behind its calendar's)
+             */
+            reason: string | null;
+            /**
+             * Pending
+             * @description Not computed yet: ask again soon
+             */
+            pending: boolean;
+        };
+        /**
          * FillCheck
          * @description A fill of the final run against the market.
          */
@@ -13353,6 +13446,50 @@ export interface components {
             low: number | null;
             /** High */
             high: number | null;
+        };
+        /** JournalDay */
+        JournalDay: {
+            /**
+             * Day
+             * @description 'YYYY-MM-DD'
+             */
+            day: string;
+            /**
+             * Text
+             * @description Empty: no note
+             */
+            text: string;
+            /**
+             * Revision
+             * @description 0: not saved
+             */
+            revision: number;
+            /**
+             * Updated At
+             * @description UTC ISO time of the last save; '' when not saved
+             */
+            updated_at: string;
+        };
+        /** JournalDayUpdate */
+        JournalDayUpdate: {
+            /**
+             * Revision
+             * @description The revision the client last read; 0 = a new note
+             */
+            revision: number;
+            /**
+             * Text
+             * @description Empty (or blank) deletes the note
+             */
+            text: string;
+        };
+        /** JournalDays */
+        JournalDays: {
+            /**
+             * Days
+             * @description Every day with a note, oldest first
+             */
+            days: components["schemas"]["JournalDay"][];
         };
         /** JournalDiagram */
         JournalDiagram: {
@@ -26798,6 +26935,13 @@ export interface components {
             /** Universe */
             universe?: ("trading" | "research") | null;
         };
+        /** WatchSort */
+        WatchSort: {
+            /** Column */
+            column: ("spark" | "last" | "chg" | "chg_pct" | "age_days" | "gap_pct" | "volume" | "volume_ratio" | "from_high_52w_pct" | "from_low_52w_pct" | "atr_pct" | "volatility_percentile" | "regime" | "sector") | "symbol";
+            /** Descending */
+            descending: boolean;
+        };
         /**
          * WatchState
          * @description One symbol's state in a watcher (stored with the alert).
@@ -26936,6 +27080,7 @@ export interface components {
             updated_at: string;
             /** Sections */
             sections: components["schemas"]["WatchlistSection"][];
+            view?: components["schemas"]["WatchlistView"];
         };
         /** WatchlistList */
         WatchlistList: {
@@ -27003,6 +27148,18 @@ export interface components {
             revision: number;
             /** Sections */
             sections: components["schemas"]["WatchlistSection"][];
+            /** @description Left out: the stored one kept */
+            view?: components["schemas"]["WatchlistView"] | null;
+        };
+        /**
+         * WatchlistView
+         * @description How a watchlist shows (XY4): its columns in order and its sort, within each section (None:
+         *     the list's own order).
+         */
+        WatchlistView: {
+            /** Columns */
+            columns?: ("spark" | "last" | "chg" | "chg_pct" | "age_days" | "gap_pct" | "volume" | "volume_ratio" | "from_high_52w_pct" | "from_low_52w_pct" | "atr_pct" | "volatility_percentile" | "regime" | "sector")[];
+            sort?: components["schemas"]["WatchSort"] | null;
         };
         /**
          * WayOut
@@ -29151,6 +29308,39 @@ export interface operations {
             };
         };
     };
+    field_values_api_screens_values_get: {
+        parameters: {
+            query: {
+                /** @description Comma-separated, e.g. 'AAPL,^GSPC' */
+                symbols: string;
+                fields: ("price" | "age_days" | "change_pct" | "gap_pct" | "volume" | "volume_ratio" | "from_high_52w_pct" | "from_low_52w_pct" | "atr_pct" | "volatility_percentile" | "regime" | "sector")[];
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FieldValues"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     list_screens_api_screens_get: {
         parameters: {
             query?: never;
@@ -30245,6 +30435,61 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_days_api_journal_days_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["JournalDays"];
+                };
+            };
+        };
+    };
+    put_day_api_journal_days__day__put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                day: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["JournalDayUpdate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["JournalDay"];
+                };
             };
             /** @description Validation Error */
             422: {
