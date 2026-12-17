@@ -1,0 +1,14 @@
+{
+ "name": "XY4",
+ "revision": 1,
+ "schema_version": 1,
+ "sections": [
+  {
+   "symbols": [
+    "AAPL",
+    "MSFT"
+   ],
+   "title": "All"
+  }
+ ]
+}

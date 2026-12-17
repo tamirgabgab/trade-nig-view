@@ -1,0 +1,174 @@
+{
+ "columns": [
+  {
+   "key": "price",
+   "kind": "price",
+   "label": "Price"
+  },
+  {
+   "key": "age_days",
+   "kind": "days",
+   "label": "Age (days)"
+  },
+  {
+   "key": "change_pct",
+   "kind": "pct",
+   "label": "Change %"
+  },
+  {
+   "key": "gap_pct",
+   "kind": "pct",
+   "label": "Gap %"
+  },
+  {
+   "key": "volume",
+   "kind": "volume",
+   "label": "Volume"
+  },
+  {
+   "key": "volume_ratio",
+   "kind": "ratio",
+   "label": "Volume \u00f7 20-day mean"
+  },
+  {
+   "key": "from_high_52w_pct",
+   "kind": "pct",
+   "label": "From 52w high %"
+  },
+  {
+   "key": "from_low_52w_pct",
+   "kind": "pct",
+   "label": "From 52w low %"
+  },
+  {
+   "key": "atr_pct",
+   "kind": "pct",
+   "label": "ATR %"
+  },
+  {
+   "key": "volatility_percentile",
+   "kind": "count",
+   "label": "Volatility pct."
+  },
+  {
+   "key": "regime",
+   "kind": "label",
+   "label": "Regime"
+  }
+ ],
+ "computed_at": "2026-11-25T12:00:00Z",
+ "failed": 0,
+ "left_out": [],
+ "partial": false,
+ "rows": [
+  {
+   "decimals": 2,
+   "symbol": "AAPL",
+   "time": "2026-11-20",
+   "values": {
+    "age_days": 4.625,
+    "atr_pct": 3.0810788825452304,
+    "change_pct": 0.7698887938408783,
+    "from_high_52w_pct": -6.619104240982965,
+    "from_low_52w_pct": 59.9326599326599,
+    "gap_pct": 0.47048759623609104,
+    "price": 23.56,
+    "regime": "random",
+    "volatility_percentile": 92.06349206349206,
+    "volume": 11767959.0,
+    "volume_ratio": 0.24049358652225838
+   }
+  },
+  {
+   "decimals": 2,
+   "symbol": "MSFT",
+   "time": "2026-11-20",
+   "values": {
+    "age_days": 4.625,
+    "atr_pct": 2.5638986144211144,
+    "change_pct": -5.07835875208229,
+    "from_high_52w_pct": -14.602442511864744,
+    "from_low_52w_pct": 47.32564210695423,
+    "gap_pct": 0.6776536041791514,
+    "price": 586.91,
+    "regime": "random",
+    "volatility_percentile": 45.23809523809524,
+    "volume": 68463356.0,
+    "volume_ratio": 1.4374933322218606
+   }
+  },
+  {
+   "decimals": 2,
+   "symbol": "^GSPC",
+   "time": "2026-11-20",
+   "values": {
+    "age_days": 4.625,
+    "atr_pct": 1.5253603831844793,
+    "change_pct": 0.38045405678401867,
+    "from_high_52w_pct": -7.170784560516652,
+    "from_low_52w_pct": 23.722929258485404,
+    "gap_pct": -0.2556166023292783,
+    "price": 16218.48,
+    "regime": "random",
+    "volatility_percentile": 27.77777777777778,
+    "volume": null,
+    "volume_ratio": null
+   }
+  },
+  {
+   "decimals": 2,
+   "symbol": "BTC-USD",
+   "time": "2026-11-20",
+   "values": {
+    "age_days": 4.5,
+    "atr_pct": 5.843256188671387,
+    "change_pct": 5.396987436833323,
+    "from_high_52w_pct": -2.1338797952283994,
+    "from_low_52w_pct": 119.67567103313215,
+    "gap_pct": 0.7661444097465164,
+    "price": 27111.91,
+    "regime": "random",
+    "volatility_percentile": 83.33333333333333,
+    "volume": 48083831067.0,
+    "volume_ratio": 1.314988812770321
+   }
+  },
+  {
+   "decimals": 2,
+   "symbol": "TEVA.TA",
+   "time": "2026-11-20",
+   "values": {
+    "age_days": 4.916666666666667,
+    "atr_pct": 2.9214242884689057,
+    "change_pct": 3.4102306920762215,
+    "from_high_52w_pct": -36.213915389088925,
+    "from_low_52w_pct": 24.11717495987158,
+    "gap_pct": 1.237044466733539,
+    "price": 30.93,
+    "regime": "random",
+    "volatility_percentile": 96.03174603174604,
+    "volume": 29525998.0,
+    "volume_ratio": 0.793185007467205
+   }
+  },
+  {
+   "decimals": 2,
+   "symbol": "TA35.TA",
+   "time": "2026-11-20",
+   "values": {
+    "age_days": 4.916666666666667,
+    "atr_pct": 1.6490142122738658,
+    "change_pct": -1.2138133508403648,
+    "from_high_52w_pct": -5.322804140037329,
+    "from_low_52w_pct": 45.241284319095065,
+    "gap_pct": -0.10364070239627932,
+    "price": 2678.38,
+    "regime": "random",
+    "volatility_percentile": 64.28571428571429,
+    "volume": null,
+    "volume_ratio": null
+   }
+  }
+ ],
+ "total": 6
+}
