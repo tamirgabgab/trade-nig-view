@@ -31,9 +31,9 @@ export const COLUMNS: readonly ColumnDef[] = [
   { id: 'age_days', header: 'Age', name: 'Age (days)', kind: 'days' },
 ];
 
-const ORDER = new Map(COLUMNS.map((c, i) => [c.id, i]));
-export const columnOf = (id: ColumnId): ColumnDef =>
-  COLUMNS[ORDER.get(id) ?? 0] ?? (COLUMNS[0] as ColumnDef);
+const BY_ID = new Map(COLUMNS.map((c) => [c.id, c]));
+// COLUMNS lists every ColumnId (the backend's WatchColumn, its order the page's).
+export const columnOf = (id: ColumnId): ColumnDef => BY_ID.get(id) as ColumnDef;
 
 /** The screener's fields among `columns` (the ones asked of GET /api/screens/values). */
 export const fieldsOf = (columns: readonly ColumnId[]): ColumnId[] =>
