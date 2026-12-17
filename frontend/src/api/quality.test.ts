@@ -17,6 +17,8 @@ describe('data quality', () => {
           stale: false,
           window_days: null,
           more_on_scroll: true,
+          open_days: 1_795,
+          unpriced_days: 1_158,
         },
       ],
     });
@@ -32,6 +34,8 @@ describe('data quality', () => {
       stale: false,
       windowDays: null,
       moreOnScroll: true,
+      openDays: 1_795,
+      unpricedDays: 1_158,
     });
     expect(() => parseQuality({})).toThrow('data-quality');
   });

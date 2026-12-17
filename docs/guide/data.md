@@ -12,7 +12,8 @@ endpoint; a test fails if the code names any other Alpaca host.
 - **Yahoo** (no key): every symbol's daily bars, and the intraday bars of the symbols Alpaca does not serve (Tel
   Aviv shares, indices, futures, currencies). Yahoo keeps 1-hour bars for about 730 days, 5-minute bars for 60
   and 1-minute bars for 30; older intraday bars come only from Alpaca or from what the collector stored. Tel Aviv
-  prices are converted from agorot to shekels.
+  prices (shares, and the ETFs and bond funds of the **Tel Aviv funds** group) are converted from agorot to
+  shekels.
 - **Alpaca** (two keys, and `alpaca` in `DATA_PROVIDERS`): US stocks' and ETFs' intraday bars from the SIP (every
   US exchange together), back to 2016, the regular session, and the pre- and after-market for ETH; their trades
   and quotes (seconds, the spread, order flow), auctions, trading halts and news; and the coins' intraday bars,
@@ -31,7 +32,7 @@ To turn Alpaca on, put both keys in `.env` (`.\scripts\alpaca-keys.ps1`) and lis
 | Symbol | Daily, weekly, monthly | 1h, 4h | 1m to 90m | Seconds | Live price |
 |---|---|---|---|---|---|
 | US stock or ETF | Yahoo (Tiingo if it fails) | Alpaca SIP, from 2016 | Alpaca SIP, from 2016 | Alpaca SIP trades | IEX trades |
-| Tel Aviv share, index, future, currency | Yahoo | Yahoo, about 730 days | Yahoo, 30 or 60 days | — | — |
+| Tel Aviv share, fund, index; future, currency | Yahoo | Yahoo, about 730 days | Yahoo, 30 or 60 days | — | — |
 | Coin (BTC, ETH, SOL) | Yahoo (volume in dollars) | Alpaca, from 2021 | Alpaca, from 2021 | Alpaca quotes | Crypto stream |
 
 - Daily bars try the sources in the order of `DATA_PROVIDERS`. An intraday series stays with the source that
@@ -40,6 +41,12 @@ To turn Alpaca on, put both keys in `.env` (`.\scripts\alpaca-keys.ps1`) and lis
 - Without Alpaca, stocks and ETFs are served as the Tel Aviv row is, and coins have daily bars only (Yahoo has no
   intraday bars of coins).
 - 2m, 10m, 15m, 30m, 90m and 4h bars are built from 1m, 5m and 1h bars; weekly and monthly from daily.
+- **A day with no price is a day with no bar:** no price is carried over from the day before or made up, so a
+  weekly or monthly bar, an indicator and a backtest see only the days that have one. Yahoo has no Sunday bar of
+  any Tel Aviv symbol before 2026-01-05, when Tel Aviv still traded on Sundays. A Tel Aviv fund also has no bar on a
+  day it did not trade, and none on a day whose open Yahoo puts outside the day's high-low range (it gives the
+  exchange's base price as the open): such a bar is dropped as every invalid bar is. The **Tel Aviv funds**' Yahoo
+  history starts in 2019 (Tel-Gov's in 2023). Data quality counts the days with no bar.
 
 ### How late each one is
 
@@ -156,7 +163,10 @@ the whole universe.
 - **Cached series:** one line per interval stored for the symbol (Daily, 1 hour, 5 minutes, 1 minute, 1 second,
   and the extended-hours series): its source (**Alpaca SIP**, **Alpaca crypto** or **Yahoo**), its number of bars
   and their first and last dates, how far back it can go, and when it was last refreshed (**stale** when the last
-  refresh failed). "Nothing cached for …" until the symbol has been opened on a chart.
+  refresh failed). The **Daily** line of a NYSE or Tel Aviv symbol also says how many of the days the exchange was
+  open, from its first bar to its last, have no bar ("… of … open days have no bar"); Tel Aviv's open days are
+  the exchange's calendar (its holidays, Sunday to Thursday until 2026-01-04, then Monday to Friday). "Nothing
+  cached for …" until the symbol has been opened on a chart.
 - **Interval to compare** and **Compare with Yahoo** (when a series is Alpaca's): downloads Yahoo's bars of the
   same window, without storing them, and shows the bars in common, those only in one source, the closes'
   difference in basis points and the ratio of the volumes. A small difference is normal: Yahoo's bars are not the

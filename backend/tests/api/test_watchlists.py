@@ -6,7 +6,7 @@ from typing import Any
 import pytest
 from fastapi.testclient import TestClient
 
-from app.api.watchlists import seed_sectors
+from app.api.watchlists import seed_funds, seed_sectors
 from app.data.universe import Universe
 from app.errors import ChartLabError
 from app.models.symbols import Sector, SymbolInfo
@@ -144,4 +144,36 @@ def test_the_sectors_watchlist_is_saved_once_and_stays_deleted(tmp_path: Path) -
     # A universe without sectors (the tests' own) seeds nothing.
     empty = DocumentStore(tmp_path / "other.db", "watchlists", ChartLabError)
     seed_sectors(empty, DocumentStore(tmp_path / "other.db", "seeds", ChartLabError), Universe([]))
+    assert empty.list() == []
+
+
+def test_the_tel_aviv_funds_watchlist_is_saved_once_and_stays_deleted(tmp_path: Path) -> None:
+    # AB4: the funds' group is a watchlist of its own, saved once as Sectors is; not in Default.
+    def info(symbol: str, group: str, **kw: str) -> SymbolInfo:
+        base = {"display": symbol, "name": symbol, "type": "etf", "exchange": "TASE"}
+        return SymbolInfo.model_validate(base | {"symbol": symbol, "group": group} | kw)
+
+    universe = Universe(
+        [
+            info("SPY", "ETFs", exchange="NYSE Arca"),
+            info("KSM-F74.TA", "Tel Aviv funds"),
+            info("HRL-F4.TA", "Tel Aviv funds"),
+        ]
+    )
+    store = DocumentStore(tmp_path / "app.db", "watchlists", ChartLabError)
+    seeds = DocumentStore(tmp_path / "app.db", "seeds", ChartLabError)
+    seed_funds(store, seeds, universe)
+    assert sorted(name for name, *_ in store.list()) == ["Default", "Tel Aviv funds"]
+    default, funds = store.get("Default"), store.get("Tel Aviv funds")
+    assert default is not None
+    assert funds is not None
+    assert default[1]["sections"] == [{"title": "ETFs", "symbols": ["SPY"]}]
+    assert funds[1]["sections"] == [
+        {"title": "Tel Aviv funds", "symbols": ["KSM-F74.TA", "HRL-F4.TA"]}
+    ]
+    store.delete("Tel Aviv funds", funds[0])
+    seed_funds(store, seeds, universe)  # the next start
+    assert store.get("Tel Aviv funds") is None
+    empty = DocumentStore(tmp_path / "other.db", "watchlists", ChartLabError)
+    seed_funds(empty, DocumentStore(tmp_path / "other.db", "seeds", ChartLabError), Universe([]))
     assert empty.list() == []

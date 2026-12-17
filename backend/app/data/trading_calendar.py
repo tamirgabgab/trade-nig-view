@@ -3,7 +3,9 @@
 * ``nyse``: the NYSE calendar of ``exchange_calendars`` (holidays and early closes), from 1990 to
   about a year ahead; days outside it are unknown.
 * ``tase``: Tel Aviv by its weekdays only (Sunday to Thursday, Monday to Friday from 2026-01-05),
-  **without holidays**: the library's XTAE calendar fails to build (4.13.3, the 2026 change).
+  **without holidays**: the library's XTAE calendar did not build in 4.13.3 (the 2026 change).
+  XTAE builds from 4.13.4 and only counts a series' unpriced days (:func:`open_days`, AB4,
+  ADR 0178): ``sessions("tase")`` stays as it was, so nothing that reads it changes.
 * ``weekdays``: Monday to Friday, for 24-hour markets (futures, forex) and synthetic symbols.
 * ``always``: every day, for a market that never closes (crypto, E5): a day is a UTC day.
 
@@ -75,6 +77,37 @@ def _nyse_schedule() -> pd.DataFrame:
     """The NYSE schedule (session index; ``open``, ``close`` in UTC), early closes included."""
     schedule: pd.DataFrame = _nyse().schedule
     return schedule
+
+
+@cache
+def _xtae_days() -> IntArray:
+    """XTAE's session days (Tel Aviv's holidays and the 2026 switch to Monday to Friday)."""
+    import exchange_calendars as xc  # noqa: PLC0415  # pyright: ignore[reportMissingTypeStubs]
+
+    calendar: Any = xc.get_calendar("XTAE", start=NYSE_FROM.isoformat())
+    stamps: np.ndarray = calendar.sessions.to_numpy()
+    return stamps.astype("datetime64[D]").astype(np.int64)
+
+
+def open_days(info: SymbolInfo) -> IntArray | None:
+    """The day numbers ``info``'s exchange was open, holidays included (the NYSE, Tel Aviv's
+    XTAE), or None for a calendar whose holidays are not known (``weekdays``, ``always``)."""
+    name = calendar_for(info)
+    if name == "nyse":
+        return sessions("nyse")[0]
+    return _xtae_days() if name == "tase" else None
+
+
+def unpriced_days(open_: IntArray, bar_days: IntArray) -> tuple[int, int]:
+    """(open days from the first bar's day to the last's, those of them with no bar).
+
+    Only the days ``open_`` knows count: a bar's day outside them adds nothing, and nothing is
+    counted before the calendar's first day or after the last bar."""
+    if len(bar_days) == 0 or len(open_) == 0:
+        return 0, 0
+    lo, hi = max(int(bar_days.min()), int(open_[0])), int(bar_days.max())
+    span = open_[(open_ >= lo) & (open_ <= hi)]
+    return len(span), int(np.count_nonzero(~np.isin(span, bar_days)))
 
 
 @dataclass(frozen=True, slots=True)

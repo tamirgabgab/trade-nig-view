@@ -5,10 +5,12 @@ Run on the user's machine from ``backend/`` (network; never in the tests)::
     uv run python ../scripts/check_universe.py
 
 For each symbol: Yahoo's first and last daily bar (fewer than a year of bars fails), the last
-close (Tel Aviv shares in shekels, as ChartLab reads them), and, for a US stock, ETF or coin with
-Alpaca keys in ``.env``, whether Alpaca serves its 1h bars of the last week. Market data only; the
-keys are never printed. A symbol that fails is dropped from ``config/universe.toml`` before E0
-closes.
+close (Tel Aviv shares and funds in shekels, as ChartLab reads them), and, for a US stock, ETF or
+coin with Alpaca keys in ``.env``, whether Alpaca serves its 1h bars of the last week. The bars are
+counted as ChartLab keeps them (after ``validate_bars``), with the bars it drops and, on the NYSE
+and Tel Aviv calendars, the open days with no bar (AB4). A symbol that fails is marked FAIL and the
+check goes on with the next one. Market data only; the keys are never printed. A symbol that fails
+is dropped from ``config/universe.toml`` before E0 closes.
 The report is also saved to ``data/universe-check.txt``.
 """
 
@@ -21,13 +23,27 @@ from app.config import REPO_ROOT, get_settings
 from app.data.providers.alpaca import AlpacaProvider, serves
 from app.data.providers.base import ProviderError
 from app.data.providers.yahoo import YahooProvider, in_agorot
+from app.data.trading_calendar import open_days, unpriced_days
 from app.data.universe import Universe
-from app.models.bars import Interval, ts_to_iso_dates
+from app.data.validate import validate_bars
+from app.models.bars import SECONDS_PER_DAY, BarFrame, Interval, ts_to_iso_dates
+from app.models.symbols import SymbolInfo
 
 OUT = REPO_ROOT / "data" / "universe-check.txt"
 FIRST = date(1970, 1, 1)
 STALE_DAYS = 6
 MIN_BARS = 250  # a year of sessions: less is a series Yahoo does not really keep
+
+
+def _kept(info: SymbolInfo, frame: BarFrame, dropped: int) -> list[str]:
+    """What ChartLab keeps of ``frame``: the bars validation drops, and the open days with no
+    bar on a calendar whose holidays are known (AB4)."""
+    notes = [f"{dropped} invalid bars dropped"] if dropped else []
+    calendar = open_days(info)
+    if calendar is not None:
+        opened, unpriced = unpriced_days(calendar, frame.time // SECONDS_PER_DAY)
+        notes.append(f"unpriced {unpriced} of {opened} open days")
+    return notes
 
 
 def main() -> int:
@@ -47,21 +63,23 @@ def main() -> int:
         lines.append(line)
         print(line, flush=True)
 
-    report(f"{'symbol':10} {'first':10} {'last':10} {'bars':>6} {'close':>11} alpaca  note")
+    report(f"{'symbol':12} {'first':10} {'last':10} {'bars':>6} {'close':>11} alpaca  note")
     failures = 0
     for info in universe.symbols:
         try:
-            frame = yahoo.fetch_daily(info, FIRST, today)
+            frame, checked = validate_bars(
+                yahoo.fetch_daily(info, FIRST, today), symbol=info.symbol
+            )
         except ProviderError as exc:
             failures += 1
-            report(f"{info.symbol:10} FAIL Yahoo: {exc}")
+            report(f"{info.symbol:12} FAIL Yahoo: {exc}")
             continue
         if len(frame) == 0:
             failures += 1
-            report(f"{info.symbol:10} FAIL Yahoo has no daily bars")
+            report(f"{info.symbol:12} FAIL Yahoo has no daily bars")
             continue
         first, last = ts_to_iso_dates(frame.time[[0, -1]])
-        notes: list[str] = []
+        notes = _kept(info, frame, checked.invalid_dropped)
         if date.fromisoformat(last) < today - timedelta(days=STALE_DAYS):
             failures += 1
             notes.append("FAIL last bar is old")
@@ -81,7 +99,7 @@ def main() -> int:
             if served != "yes":
                 failures += 1
         report(
-            f"{info.symbol:10} {first} {last} {len(frame):6} {frame.close[-1]:11.2f} "
+            f"{info.symbol:12} {first} {last} {len(frame):6} {frame.close[-1]:11.2f} "
             f"{served:7} {'; '.join(notes)}"
         )
     report(f"{len(universe.symbols)} symbols, {failures} failed")

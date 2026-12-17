@@ -552,6 +552,9 @@ background: see [Settings](learn:guide-settings#chart).
 
 - **Watchlist** menu (the list's name, e.g. **Default**): the lists, then **Create a new list…**, **Rename this
   list…**, **Add a section…** and **Delete this list…** (after a confirmation; the symbols stay in the app).
+  Two lists are made once, at the first start: **Sectors** (a section per US sector and the Tel Aviv 35 shares) and
+  **Tel Aviv funds** (ten Tel Aviv ETFs and bond funds: TA-125, TA-35, the S&P 500 in shekels and hedged,
+  Tel-Bond 60, Tel-Gov). Deleted, they do not come back.
 - **Watchlist columns** (the columns icon): tick the columns the open list shows; the menu stays open for several,
   **Reset columns** goes back to the first four. Each list keeps its own, with its sort (in `app.db`, so the backup
   holds them). Besides **Last 20 days (sparkline)**, **Last price**, **Change** and **Change %** (on at first), the

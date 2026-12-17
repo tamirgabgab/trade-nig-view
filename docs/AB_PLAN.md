@@ -1,7 +1,7 @@
 # Phase AB — A fast and steady CI, a safe app.db, Tel Aviv funds, and the snapshot fix (plan)
 
 - Status: **planned 2026-12-17.** AB0 done the same day; AB1 and AB2 done the same day (ADR 0174, `docs/FLAKES.md`);
-  AB3 done the same day (ADR 0176).
+  AB3 done the same day (ADR 0176); AB4 done the same day (ADR 0178).
 - Asked for by the user on 2026-12-17, after the research of [NEXT_PHASE_RESEARCH.md](NEXT_PHASE_RESEARCH.md): the
   critical list of its proposals (1, 2, 8 and 13) and the defect found on the way. The user named the phase
   "Phase AB". The other proposals of the research stay outside the phase, unless the user adds them.
@@ -129,7 +129,7 @@ parallel session (no AB round touches their code).
 - **Risks:** a migration that half runs (one transaction); the backend and the background backend starting together
   (a lock on the migration).
 
-### AB4 — Tel Aviv ETFs and bond funds as symbols
+### AB4 — Tel Aviv ETFs and bond funds as symbols (done 2026-12-17, ADR 0178)
 - **The symbols:** about 15 funds in `config/universe.toml`, a group of their own: TA-125 (`KSM-F74.TA`,
   `HRL-F2.TA`), TA-35 (`TCH-F1.TA`), the S&P 500 in shekels (`TCH-F76.TA`, `MTF-F23.TA`, `HRL-F25.TA`,
   `IBI-F65.TA`) and hedged (`MTF-F52.TA`), Tel-Bond 60 (`HRL-F4.TA`), Tel-Gov (`MTF-F115.TA`), a Makam fund
@@ -175,6 +175,30 @@ CLI) and the two backends on port 8000.
 | 7 | The collector and the backfill CLI | The same check as the backend: an older file is upgraded (backup and lock), a newer one refused; backup, restore and rollback never check or upgrade |
 | 8 | The API | The commit and `app.db`'s version in the diagnostics only (Settings › About and Copy diagnostics), as new fields; the settings document's `schema_version` stays as it is |
 
-## Questions still open (each asked before its round)
-- **AB4:** the final list of funds; whether "find a Tel Aviv security" by Yahoo's search, with adding it to the
-  universe, is in (an M of its own: the universe is a fixed file today).
+## Answers (2026-12-17, before AB4)
+Asked in Hebrew before any code of the round, after mapping what Yahoo gives for the funds (from this session, where
+`query1.finance.yahoo.com` answers): every proposed fund answers, in agorot, from 2019-08 (`HRL-F2.TA` from 2019-01,
+`MTF-F115.TA` from 2023-02); no NaN rows and no priced day without volume. Three findings changed the round:
+- Yahoo's open of a Tel Aviv fund is often outside its high-low range (TASE's base price, not a trade), and
+  `validate_bars` drops such a bar: 849 of 1,486 on `HRL-F4.TA`, 585 of 795 on `TCH-F91.TA`. The Tel Aviv shares and
+  indices already in the universe have none.
+- Yahoo has no Sunday bar of any Tel Aviv symbol before 2026-01-05 (314 days since 2019-08, `TEVA.TA` too): most of
+  the "about 18% unpriced days" above. Otherwise its days match XTAE's sessions exactly.
+- `sessions("tase")` has no holidays: XTAE does not build in `exchange-calendars` 4.13.3; 4.13.4 builds it (holidays
+  and the 2026 switch), with the NYSE calendar identical in both versions. `sessions("tase")` also feeds the calendar
+  indicator and the backtest.
+
+| # | Question | Answer |
+|---|---|---|
+| 1 | The funds | Ten: `KSM-F74.TA`, `HRL-F2.TA`, `TCH-F1.TA`, `TCH-F76.TA`, `MTF-F23.TA`, `HRL-F25.TA`, `IBI-F65.TA`, `MTF-F52.TA`, `HRL-F4.TA`, `MTF-F115.TA`; not `TCH-F91.TA` (the Makam fund, priced on about 45% of days) |
+| 2 | Group and watchlist | One group, "Tel Aviv funds", and a watchlist of that name seeded once (as Sectors: deleted, it does not come back) |
+| 3 | A bar whose open is outside its high-low range | Dropped, as today: no change to `validate_bars` |
+| 4 | The calendar the unpriced days are counted against | `exchange-calendars` upgraded to 4.13.4 (the same dependency); XTAE feeds the count only, `sessions("tase")` stays as it is |
+| 5 | How the unpriced days show | One count on the data card (the open days and how many have no bar), no mark on the chart |
+| 6 | "Find a Tel Aviv security" by Yahoo's search | Out of the round (a proposal of its own) |
+| 7 | Fixtures | Recorded from this session: a slice of Yahoo's raw answer (in agorot) per fund, committed under `backend/tests/fixtures` |
+| 8 | The published price for the unit's test | Found on the web by the session, its source written in the test; asked again if none is found |
+
+## Questions still open
+- "Find a Tel Aviv security" by Yahoo's search, with adding it to the universe (an M of its own: the universe is a
+  fixed file today): out of Phase AB (answer 6 before AB4).

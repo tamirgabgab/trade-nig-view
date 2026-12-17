@@ -364,6 +364,10 @@ user's machine.
 - 97 symbols: the 11 sector ETFs with five leading stocks each, the TA-35 index and twelve of its shares (in
   shekels), futures and currencies; each with a one-line description (what it is, its industry and sector) in the
   legend, the search and the watchlist, and a "Sectors" watchlist.
+- Ten Tel Aviv ETFs and bond funds (AB4, ADR 0178), in shekels, in a "Tel Aviv funds" group and watchlist: TA-125,
+  TA-35, the S&P 500 in shekels and hedged, Tel-Bond 60 and Tel-Gov. A day with no price is a day with no bar, never
+  a carried or made-up one; the Data quality tab counts a daily series' open days with no bar (NYSE's or Tel Aviv's
+  calendar, its holidays and its 2026 switch to Monday to Friday).
 - A background backfill queue: daily bars of every symbol by themselves, 1h and 5m bars back to 2016 for the US
   symbols on Start (1m for the symbols you mark, with the disk it takes shown first), resumable after a restart;
   the Data quality tab shows each symbol's depth, state and last error, and the corporate-actions check of every

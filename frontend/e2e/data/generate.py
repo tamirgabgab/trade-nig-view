@@ -40,6 +40,9 @@ SECTOR_SPECS = [
     ("TA35.TA", "TA35.TA", 1_200, 1_500.0, 0.07, 0.16, None, "tase"),
     ("TEVA.TA", "TEVA.TA", 1_200, 30.0, 0.10, 0.34, date(2026, 6, 2), "tase"),
 ]
+# AB4: a Tel Aviv bond fund near 4 shekels, on Tel Aviv's days with one in five left unpriced (no
+# bar: a fund with no trade that day). Its own generator, after the coin: the files above stay.
+FUND, FUND_DAYS = "HRL-F4.TA", 900
 # E5: a coin, every UTC day (weekends too): daily bars in dollars of volume, and 1h bars around the
 # clock of its last days (as Alpaca serves them; Yahoo's are never used). Its own generator, last.
 CRYPTO_DAYS, CRYPTO_HOUR_DAYS = 800, 10
@@ -91,12 +94,22 @@ def write_coin() -> None:
                           round(float(rng.uniform(20, 400)), 4)])  # fmt: skip
 
 
+def write_fund() -> None:
+    rng = np.random.default_rng(20261217)
+    days = [d for k, d in enumerate(tase_days(FUND_DAYS)) if k % 5 != 2]
+    close = walk(rng, len(days), 4.0, 0.03, 0.04)
+    volume = rng.integers(5_000, 900_000, len(days)).astype(float)
+    write_daily(FUND, days, ohlc(rng, close, 0.04, digits=4), volume, None)  # 0.01 agora
+
+
 def walk(rng: np.random.Generator, n: int, start: float, drift: float, vol: float) -> np.ndarray:
     steps = rng.normal(drift / 252, vol / np.sqrt(252), n)
     return start * np.exp(np.cumsum(steps))
 
 
-def ohlc(rng: np.random.Generator, close: np.ndarray, vol: float) -> list[tuple[float, ...]]:
+def ohlc(
+    rng: np.random.Generator, close: np.ndarray, vol: float, digits: int = 2
+) -> list[tuple[float, ...]]:
     rows: list[tuple[float, ...]] = []
     previous = close[0]
     for c in close:
@@ -104,7 +117,7 @@ def ohlc(rng: np.random.Generator, close: np.ndarray, vol: float) -> list[tuple[
         spread = abs(rng.normal(0, vol / 25)) * max(o, c)
         h = max(o, c) + spread * float(rng.uniform(0.1, 1))
         lo = max(min(o, c) - spread * float(rng.uniform(0.1, 1)), 0.01)
-        rows.append(tuple(round(float(x), 2) for x in (o, h, lo, c)))
+        rows.append(tuple(round(float(x), digits) for x in (o, h, lo, c)))
         previous = c
     return rows
 
@@ -206,6 +219,7 @@ def main() -> None:
         volume = rng.integers(1_000_000, 90_000_000, count).astype(float) * traded
         write_daily(stem, days, ohlc(rng, close, vol), volume, dividend)
     write_coin()
+    write_fund()
 
 
 if __name__ == "__main__":

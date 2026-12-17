@@ -17,7 +17,12 @@ def test_real_universe_loads_with_expected_sections() -> None:
     groups = list(dict.fromkeys(info.group for info in universe.symbols))
     assert groups[:7] == ["Indices", "Benchmarks", "ETFs", "Stocks", "Futures", "Forex", "Crypto"]
     # E0: one group a sector; QB4: the industry, factor and cross-asset ETFs.
-    assert groups[7:] == [*get_args(Sector), "Industry, factor and cross-asset ETFs", "Tel Aviv 35"]
+    assert groups[7:] == [
+        *get_args(Sector),
+        "Industry, factor and cross-asset ETFs",
+        "Tel Aviv 35",
+        "Tel Aviv funds",
+    ]
     assert len(universe.search(group="Industry, factor and cross-asset ETFs")) == 25
     assert universe.resolve("SPX") == universe.resolve("^gspc")
     # Phase H: total-return benchmarks, Israel, and the shekel.

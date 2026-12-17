@@ -96,6 +96,20 @@ exchange = "TASE"
 currency = "ILS"
 timezone = "Asia/Jerusalem"
 
+# AB4: a Tel Aviv bond fund, some of its days unpriced (no bar).
+[[symbols]]
+symbol = "HRL-F4.TA"
+display = "HRL-F4.TA"
+name = "Harel Sal Tel-Bond 60"
+type = "etf"
+group = "Tel Aviv funds"
+exchange = "TASE"
+currency = "ILS"
+timezone = "Asia/Jerusalem"
+decimals = 4
+cash_hours = "09:59-17:14"
+friday_hours = "10:00-14:00"
+
 # E5: a coin (every UTC day a session; its 1h bars are Alpaca's in the app, a fixture here).
 [[symbols]]
 symbol = "BTC-USD"

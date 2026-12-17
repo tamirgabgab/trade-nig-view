@@ -14,13 +14,10 @@ from typing import Any
 
 from fastapi.testclient import TestClient
 
-from tests.snapshots import near
+from tests.snapshots import near, without_xy5
 
 FIXTURES = Path(__file__).parents[1] / "fixtures"
-#: The ids XY5 and XY6 add (left out of the comparison).
-NEW = {"ichimoku", "psar", "aroon", "cci", "mfi", "willr", "roc"}
-#: What XY5 adds to an output's listing and to a computed response.
-ADDED_OUTPUT = ("readable",)
+#: What XY5 adds to a computed response.
 ADDED_RESPONSE = ("offsets", "note")
 TAIL = 30  # the last bars of each output compared (the whole history is thousands of bars)
 
@@ -33,27 +30,14 @@ def _before(name: str, got: Any) -> Any:
     return json.loads(path.read_text())
 
 
-def _listing(api: TestClient) -> list[dict[str, Any]]:
-    out: list[dict[str, Any]] = []
-    for listed in api.get("/api/indicators").json():
-        if listed["id"] in NEW:
-            continue
-        info = dict(listed)
-        info["outputs"] = [
-            {k: v for k, v in o.items() if k not in ADDED_OUTPUT} for o in info["outputs"]
-        ]
-        out.append(info)
-    return out
-
-
 def test_the_registry_lists_as_before(api: TestClient) -> None:
-    got = _listing(api)
+    got = without_xy5(api.get("/api/indicators").json())  # AB4's funds left out too
     assert got == _before("indicators", got)
 
 
 def test_every_indicator_computes_as_before(api: TestClient) -> None:
     got: dict[str, Any] = {}
-    for info in _listing(api):
+    for info in without_xy5(api.get("/api/indicators").json()):
         for symbol in ("AAPL", "^GSPC"):  # with and without volume
             response = api.post(
                 "/api/indicators/compute", json={"symbol": symbol, "id": info["id"]}

@@ -22141,6 +22141,16 @@ export interface components {
              * @description Older bars download as the chart scrolls back
              */
             more_on_scroll: boolean;
+            /**
+             * Open Days
+             * @description Daily only, NYSE or TASE: the days the exchange was open from the first bar to the last (holidays known); null elsewhere
+             */
+            open_days: number | null;
+            /**
+             * Unpriced Days
+             * @description Of those open days, the ones with no bar: no price is carried or made up
+             */
+            unpriced_days: number | null;
         };
         /** Session */
         Session: {
