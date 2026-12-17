@@ -61,12 +61,13 @@ export function JournalPanel() {
   // Any day picked opens its note (XY4), one with a result filters the decisions too.
   const [day, setDay] = useState<string | null>(null);
   const notesQuery = useJournalDays();
-  const noted = notesQuery.data ?? [];
+  const days = notesQuery.data ?? []; // a deleted note's row too, empty, with its revision
+  const noted = days.filter((n) => n.text !== '');
   const notes = new Map(noted.map((n) => [n.day, n.text]));
   const [noteFocus, setNoteFocus] = useState(0);
   const note =
     day === null ? null : (
-      <DayNote key={day} day={day} note={noted.find((n) => n.day === day)} focus={noteFocus} />
+      <DayNote key={day} day={day} note={days.find((n) => n.day === day)} focus={noteFocus} />
     );
   const noteButton = (
     <Button
@@ -157,6 +158,7 @@ export function JournalPanel() {
         day={day}
         pickDay={(d) => {
           setDay(day === d ? null : d);
+          setNoteFocus(0); // a pick in the calendar keeps the focus there
         }}
         notes={notes}
         note={note}

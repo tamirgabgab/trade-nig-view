@@ -156,6 +156,34 @@ describe('Watchlist columns (XY4)', () => {
     expect(symbolsIn('A')).toEqual(['AAPL', 'TSLA', '^GSPC']);
   });
 
+  it('a change of the view drops a symbol gone from the universe, as an edit does', async () => {
+    const seen = stub(ATR);
+    stubApi({
+      '/api/symbols': { body: SYMBOLS },
+      '/api/quotes': { body: QUOTES },
+      '/api/watchlists': {
+        body: {
+          watchlists: [
+            { ...lists(ATR).watchlists[0], sections: [{ title: 'A', symbols: ['AAPL', 'GONE'] }] },
+          ],
+        },
+      },
+      '/api/watchlists/Mine': (_url, init) => {
+        const body = JSON.parse(init?.body as string) as { view: WatchlistView };
+        seen.saved.push(body);
+        return jsonResponse({ ...body, name: 'Mine', revision: 2 });
+      },
+      '/api/screens/values': () => jsonResponse(VALUES),
+    });
+    renderWithQuery(<Watchlist />);
+    await screen.findByText('3.10%');
+    await userEvent.click(screen.getByRole('button', { name: /^ATR%/ }));
+    await waitFor(() => {
+      expect(seen.saved).toHaveLength(1);
+    });
+    expect(seen.saved[0]).toMatchObject({ sections: [{ title: 'A', symbols: ['AAPL'] }] });
+  });
+
   it('turns dragging off while sorted', async () => {
     stub({ ...ATR, sort: { column: 'symbol', descending: true } });
     renderWithQuery(<Watchlist />);

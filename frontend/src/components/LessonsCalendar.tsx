@@ -27,15 +27,17 @@ export function LessonsCalendar({
   picked: string | null;
   pick: (day: string) => void;
 }) {
-  // The picked day's month, else the newest result's, until the user moves (a day picked from
-  // elsewhere, the Day note button's, shows its month again).
-  const [moved, setMonth] = useState<{ month: string; picked: string | null } | null>(null);
-  const month =
-    moved !== null && moved.picked === picked
-      ? moved.month
-      : (picked ?? days.at(-1)?.day ?? localToday()).slice(0, 7);
+  // The newest result's month until the user moves; a day picked (the Day note button's too)
+  // shows its month, and unpicking it leaves the month as it is.
+  const [moved, setMonth] = useState<string | null>(null);
+  const [seen, setSeen] = useState(picked);
+  if (picked !== seen) {
+    setSeen(picked);
+    if (picked !== null) setMonth(picked.slice(0, 7));
+  }
+  const month = moved ?? (days.at(-1)?.day ?? localToday()).slice(0, 7);
   const move = (step: number) => {
-    setMonth({ month: shiftMonth(month, step), picked });
+    setMonth(shiftMonth(month, step));
   };
   const at = new Map(days.map((d) => [d.day, d]));
   return (

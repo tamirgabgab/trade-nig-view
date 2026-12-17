@@ -61,11 +61,19 @@ export function useWatchlistEditor() {
     return cached(client).find((l) => l.name === name)?.revision ?? 0;
   };
 
-  /** Change the shown list: shown at once, saved after the saves queued before it. */
+  /** Change the shown list: shown at once, saved after the saves queued before it. Symbols gone
+   *  from the universe would make every save fail: they leave the list. */
   const change = (next: (list: Watchlist) => Watchlist) => {
     if (active === undefined) return;
     const { name } = active;
-    put(client, next(active));
+    const known = symbols === undefined ? null : new Set(symbols.map((s) => s.symbol));
+    const changed = next(active);
+    put(client, {
+      ...changed,
+      sections: changed.sections.map((s) =>
+        known === null ? s : { ...s, symbols: s.symbols.filter((x) => known.has(x)) },
+      ),
+    });
     queue = queue.then(async () => {
       const latest = cached(client).find((l) => l.name === name);
       if (latest === undefined) return;
@@ -82,14 +90,7 @@ export function useWatchlistEditor() {
   };
 
   const edit = (edited: (sections: readonly WatchlistSection[]) => WatchlistSection[]) => {
-    // Symbols gone from the universe would make every save fail: they leave the list.
-    const known = symbols === undefined ? null : new Set(symbols.map((s) => s.symbol));
-    change((list) => ({
-      ...list,
-      sections: edited(list.sections).map((s) =>
-        known === null ? s : { ...s, symbols: s.symbols.filter((x) => known.has(x)) },
-      ),
-    }));
+    change((list) => ({ ...list, sections: edited(list.sections) }));
   };
 
   /** Save the shown list's sections under `name` (a new list); an error to show, or null. */

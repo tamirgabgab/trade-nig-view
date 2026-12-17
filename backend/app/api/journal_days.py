@@ -2,7 +2,8 @@
 
 A note is a document of its own store in ``app.db`` (so the backup holds it), keyed by its day,
 apart from the decisions' append-only table: it changes no recorded number. Saving an empty text
-deletes the day's note.
+deletes the note but keeps its row, empty, so its revision never starts again: a window still
+holding an older one gets a 409 rather than writing over a note made since.
 """
 
 from __future__ import annotations
@@ -35,7 +36,9 @@ class JournalDay(BaseModel):
 
 
 class JournalDays(BaseModel):
-    days: list[JournalDay] = Field(description="Every day with a note, oldest first")
+    days: list[JournalDay] = Field(
+        description="Every day saved, oldest first; a deleted note's has an empty text"
+    )
 
 
 class JournalDayUpdate(BaseModel):
@@ -54,7 +57,7 @@ Store = Annotated[DocumentStore, Depends(get_journal_days)]
 
 @router.get("/journal/days", response_model=JournalDays)
 def list_days(store: Store) -> JournalDays:
-    """Every daily note, oldest first."""
+    """Every day saved, oldest first (a deleted note's empty, with its revision)."""
     return JournalDays(
         days=sorted(
             (
@@ -68,13 +71,11 @@ def list_days(store: Store) -> JournalDays:
 
 @router.put("/journal/days/{day}", response_model=JournalDay)
 def put_day(day: date, body: JournalDayUpdate, store: Store) -> JournalDay:
-    """Save the day's note (``revision`` 0: a new one; a stale one is a 409); an empty text
-    deletes it."""
+    """Save the day's note (``revision`` 0: never saved; a stale one is a 409); an empty text
+    deletes it (its row kept, empty)."""
     key = day.isoformat()
     text = body.text.strip()
-    if not text:
-        if body.revision > 0:
-            store.delete(key, body.revision)
+    if not text and body.revision == 0:
         return JournalDay(day=key, text="", revision=0, updated_at="")
     revision, updated_at = store.put(key, body.revision, {"text": text})
     return JournalDay(day=key, text=text, revision=revision, updated_at=updated_at)

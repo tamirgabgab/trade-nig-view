@@ -1,0 +1,76 @@
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { render, screen } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import type { ReactNode } from 'react';
+
+import type { JournalDay } from '../api/journal.ts';
+import { DayNote } from './DayNote.tsx';
+
+// XY4 (code review): a save is on the revision of the text it started from.
+
+const note = (text: string, revision: number): JournalDay => ({
+  day: '2026-11-03',
+  text,
+  revision,
+  updated_at: 'x',
+});
+
+let sent: { revision: number; text: string }[] = [];
+
+beforeEach(() => {
+  sent = [];
+  vi.stubGlobal(
+    'fetch',
+    vi.fn((_url: string, init?: RequestInit) => {
+      const body = JSON.parse((init?.body as string | undefined) ?? '{}') as {
+        revision: number;
+        text: string;
+      };
+      sent.push(body);
+      const answer = {
+        day: '2026-11-03',
+        text: body.text,
+        revision: body.revision + 1,
+        updated_at: '',
+      };
+      return Promise.resolve(
+        new Response(JSON.stringify(init?.method === 'PUT' ? answer : { days: [] }), {
+          headers: { 'Content-Type': 'application/json' },
+        }),
+      );
+    }),
+  );
+});
+
+afterEach(() => {
+  vi.unstubAllGlobals();
+});
+
+function setUp(first: JournalDay | undefined) {
+  const client = new QueryClient({ defaultOptions: { queries: { retry: false, gcTime: 0 } } });
+  const wrapper = ({ children }: { children: ReactNode }) => (
+    <QueryClientProvider client={client}>{children}</QueryClientProvider>
+  );
+  return render(<DayNote day="2026-11-03" note={first} focus={0} />, { wrapper });
+}
+
+it('an edit started on revision 1 is saved on 1, though a newer one came meanwhile', async () => {
+  const user = userEvent.setup();
+  const view = setUp(note('Old', 1));
+  await user.type(screen.getByRole('textbox'), ' and more');
+  view.rerender(<DayNote day="2026-11-03" note={note('Theirs', 2)} focus={0} />);
+  expect(screen.getByRole('textbox')).toHaveValue('Old and more');
+  await user.click(screen.getByRole('button', { name: 'Save note' }));
+  expect(sent[0]).toEqual({ revision: 1, text: 'Old and more' });
+});
+
+it('unedited, a note read after the day was opened is shown and saved on its revision', async () => {
+  const user = userEvent.setup();
+  const view = setUp(undefined);
+  view.rerender(<DayNote day="2026-11-03" note={note('Read later', 3)} focus={0} />);
+  expect(screen.getByRole('textbox')).toHaveValue('Read later');
+  expect(screen.getByRole('button', { name: 'Save note' })).toBeDisabled();
+  await user.type(screen.getByRole('textbox'), '!');
+  await user.click(screen.getByRole('button', { name: 'Save note' }));
+  expect(sent[0]).toEqual({ revision: 3, text: 'Read later!' });
+});

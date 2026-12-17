@@ -133,15 +133,13 @@ let answer: Journal = journal();
 /** The daily notes the backend holds (XY4), by day. */
 let notes: Map<string, JournalDay> = new Map();
 
-/** PUT /api/journal/days/<day>: saved (empty: deleted), as the backend does. */
+/** PUT /api/journal/days/<day>: saved (empty: deleted, its row kept), as the backend does. */
 function putNote(url: string, init: RequestInit): JournalDay {
   const day = url.slice('/api/journal/days/'.length);
   const { text } = JSON.parse(init.body as string) as { text: string };
   const old = notes.get(day);
-  if (text.trim() === '') {
-    notes.delete(day);
+  if (text.trim() === '' && old === undefined)
     return { day, text: '', revision: 0, updated_at: '' };
-  }
   const saved = { day, text: text.trim(), revision: (old?.revision ?? 0) + 1, updated_at: 'now' };
   notes.set(day, saved);
   return saved;
@@ -438,6 +436,32 @@ describe('the daily note (XY4)', () => {
     await waitFor(() => {
       expect(day).not.toHaveAttribute('data-noted');
     });
+  });
+
+  it('a pick in the calendar after Day note keeps the focus on the calendar', async () => {
+    const user = userEvent.setup();
+    renderWithQuery(<JournalPanel />);
+    const lessons = await screen.findByRole('region', { name: 'Lessons' });
+    await user.click(screen.getByRole('button', { name: 'Day note' }));
+    expect(noteBox(localToday())).toHaveFocus();
+    await user.click(within(lessons).getByRole('button', { name: 'Previous month' }));
+    const day = within(lessons).getAllByRole('button', {
+      name: /^Decisions of /,
+    })[4] as HTMLElement;
+    await user.click(day);
+    expect(day).toHaveFocus();
+  });
+
+  it('unpicking a day leaves the month the user moved to', async () => {
+    const user = userEvent.setup();
+    renderWithQuery(<JournalPanel />);
+    const lessons = await screen.findByRole('region', { name: 'Lessons' });
+    await user.click(within(lessons).getByRole('button', { name: 'Decisions of 2026-11-19' }));
+    await user.click(within(lessons).getByRole('button', { name: 'Previous month' }));
+    const oct = within(lessons).getByRole('button', { name: 'Decisions of 2026-10-01' });
+    await user.click(oct);
+    await user.click(oct); // again: unpicked
+    expect(within(lessons).getByText('October 2026')).toBeInTheDocument();
   });
 
   it('the Day note button opens today’s note, also before any decision', async () => {

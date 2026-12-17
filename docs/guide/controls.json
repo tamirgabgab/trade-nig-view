@@ -87,7 +87,9 @@
     "^Watch board › Watch board rows › (?:(?:Pause|Resume) [^›]+|(?:Mute|Unmute) [^›]+ on Telegram|[A-Z0-9^][A-Z0-9.=^-]*|(?:Met|Not met|Fired|Cooling down|Paused|No data)\\b[^›]*)$": "guide-chart#the-watch-board",
     "^Sectors › Events › Weekdays › (Mon|Tue|Wed|Thu|Fri|Sat|Sun)$": "guide-research#events",
     "^Sectors › Events › Months › (Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)$": "guide-research#events",
-    "^Watchlist and details › Strategy › Backtest › (Pick|Open|Delete) run \\d+, .+$": "guide-strategies#saved-runs"
+    "^Watchlist and details › Strategy › Backtest › (Pick|Open|Delete) run \\d+, .+$": "guide-strategies#saved-runs",
+    "^Watchlist and details › Watchlist › (?:Symbol|Last|Chg|Chg%|Gap%|Vol|RVol|52wH%|52wL%|ATR%|HV pct|Regime|Sector|Age)(?: [▲▼])?$": "guide-chart#the-watchlist",
+    "^Watchlist and details › Trade plan › Journal › Lessons › Results by day › Decisions of \\d{4}-\\d{2}-\\d{2}$": "guide-indicators-and-analysis#journal"
   },
   "controls": {
     "App toolbar › Alert": "guide-chart#alerts",
@@ -1667,7 +1669,9 @@
     "Sectors › Agent › Templates › QB8's features": "guide-research#agent",
     "Results panel › Print report": "guide-strategies#the-printed-report",
     "Watchlist and details › Strategy › Backtest › Compare": "guide-strategies#saved-runs",
-    "Watchlist and details › Strategy › Backtest › Keep": "guide-strategies#saved-runs"
+    "Watchlist and details › Strategy › Backtest › Keep": "guide-strategies#saved-runs",
+    "Watchlist and details › Watchlist › Watchlist columns": "guide-chart#the-watchlist",
+    "Watchlist and details › Trade plan › Journal › Decisions › Day note": "guide-indicators-and-analysis#journal"
   },
   "manual": {
     "Planner › Compare › Cancel (while Simulate runs)": "guide-planner#compare",
@@ -1860,7 +1864,6 @@
     "Agents › Paper agents › New paper agent › Weights › Hierarchical (HRP): by clusters of correlation": "guide-agents#paper-agents",
     "Agents › Paper agents › New paper agent › Weights › Capped minimum variance: long-only, 25% at most each": "guide-agents#paper-agents",
     "Watchlist and details › Trade plan › Journal › Decisions › (Tags of this decision's checkboxes, Save tags, Cancel: after Edit tags)": "guide-indicators-and-analysis#journal",
-    "Watchlist and details › Trade plan › Journal › Lessons › Results by day › (Decisions of a day: a day with a result)": "guide-indicators-and-analysis#journal",
     "Watchlist and details › Trade plan › Journal › Decisions › (Clear the day: after a day of the Lessons)": "guide-indicators-and-analysis#journal",
     "Agents › Ranking › Cancel (while a run goes)": "guide-agents#ranking",
     "Agents › Ranking › Ranking board › Details of <symbol>": "guide-agents#ranking",
@@ -1940,6 +1943,10 @@
     "Sectors › Agent › Approve (a proposal waiting)": "guide-research#agent",
     "Sectors › Agent › Dismiss (a proposal waiting)": "guide-research#agent",
     "Strategy › Backtest › Saved runs › Run name / Unkeep (while keeping, or on a kept run)": "guide-strategies#saved-runs",
-    "Results panel › Results › Compare (after Compare in Saved runs)": "guide-strategies#saved-runs"
+    "Results panel › Results › Compare (after Compare in Saved runs)": "guide-strategies#saved-runs",
+    "Watchlist and details › Watchlist › Watchlist columns › (each column's checkbox and Reset columns: after Watchlist columns)": "guide-chart#the-watchlist",
+    "Watchlist and details › Trade plan › Journal › (Note of a day's field and Save note: after a day of the calendar or Day note)": "guide-indicators-and-analysis#journal",
+    "Watchlist and details › Trade plan › Journal › Decisions › (Download CSV: day notes: once a day has a note)": "guide-indicators-and-analysis#journal",
+    "Watchlist and details › Trade plan › Journal › Day note › (Day note: before any decision)": "guide-indicators-and-analysis#journal"
   }
 }

@@ -216,8 +216,15 @@ def test_a_daily_note_round_trip(client: TestClient) -> None:
     stale = client.put("/api/journal/days/2026-12-17", json={"revision": 1, "text": "lost"})
     assert stale.status_code == 409
     gone = client.put("/api/journal/days/2026-12-17", json={"revision": 2, "text": "  "})
-    assert gone.json() == {"day": "2026-12-17", "text": "", "revision": 0, "updated_at": ""}
-    assert [d["day"] for d in client.get("/api/journal/days").json()["days"]] == ["2026-12-01"]
+    assert gone.json()["text"] == ""
+    assert gone.json()["revision"] == 3
+    listed = {d["day"]: d for d in client.get("/api/journal/days").json()["days"]}
+    assert listed["2026-12-17"]["text"] == ""  # its row kept, empty
+    # Written again elsewhere, its revision goes on: a window still on revision 1 gets a 409.
+    again = client.put("/api/journal/days/2026-12-17", json={"revision": 3, "text": "New plan"})
+    assert again.json()["revision"] == 4
+    late = client.put("/api/journal/days/2026-12-17", json={"revision": 1, "text": "old window"})
+    assert late.status_code == 409
     # An empty new note saves nothing.
     assert (
         client.put("/api/journal/days/2026-12-02", json={"revision": 0, "text": ""}).json()[
