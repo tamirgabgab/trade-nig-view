@@ -20,6 +20,7 @@ from app.analysis.agent_space import ATOMS, Candidate, atoms, candidates
 from app.analysis.events import keep_episodes
 from app.analysis.watch import WatchState, step
 from app.models.bars import BarFrame
+from tests.conftest import Budget
 from tests.unit.analysis.test_event_research import frame
 
 H = 5
@@ -187,7 +188,7 @@ def test_the_space_is_countable_and_the_same_for_the_same_seed() -> None:
     assert len(candidates(space, 50, 0)) == 50
 
 
-def test_timing_of_the_search_on_a_research_universe_sized_panel() -> None:
+def test_timing_of_the_search_on_a_research_universe_sized_panel(budget: Budget) -> None:
     """600 symbols of 2,600 daily bars, 1,000 candidates over the 80 atoms (their verdicts
     given): the discovery within 240 s (about 40 s here; CI's Windows runners are slower), so a
     run's search is minutes, not hours."""
@@ -207,7 +208,7 @@ def test_timing_of_the_search_on_a_research_universe_sized_panel() -> None:
     disc = ag.discover(ag.discovery_slice(syms, cut), _verdicts(rows), cands, cfg)
     took = time.perf_counter() - started
     assert len(disc.samples) == 1000
-    assert took < 240, f"took {took:.1f} s"
+    budget(took, 240)
 
 
 def test_the_holdout_is_the_last_share_of_the_pooled_bars() -> None:

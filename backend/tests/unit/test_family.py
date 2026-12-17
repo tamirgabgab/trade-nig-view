@@ -9,6 +9,7 @@ import numpy as np
 import pytest
 
 from app.backtest import evaluation as ev
+from tests.conftest import Budget
 
 P = np.array([0.01, 0.04, 0.03, 0.04, 1.0, 0.005])
 
@@ -150,15 +151,15 @@ def test_the_bootstrap_p_values_fed_to_bh_keep_the_rate_under_the_null() -> None
 # --- Timing (Performance rule 4) ----------------------------------------------------------------
 
 
-def test_fifty_strategies_over_ten_years_and_a_thousand_draws_in_a_second() -> None:
+def test_fifty_strategies_over_ten_years_and_a_thousand_draws_in_a_second(budget: Budget) -> None:
     d = np.random.default_rng(0).normal(0, 0.01, (2520, 50))
     start = time.perf_counter()
     ev.run_family(d, 21, 0.05, 0.10, "bh", 1000, 0)
-    assert time.perf_counter() - start < 1.0
+    budget(time.perf_counter() - start, 1.0)
 
 
-def test_a_full_sweep_s_family_in_two_seconds() -> None:
+def test_a_full_sweep_s_family_in_two_seconds(budget: Budget) -> None:
     d = np.random.default_rng(0).normal(0, 0.01, (2520, 400))
     start = time.perf_counter()
     ev.run_family(d, 21, 0.05, 0.10, "bh", 1000, 0)
-    assert time.perf_counter() - start < 2.0
+    budget(time.perf_counter() - start, 2.0)

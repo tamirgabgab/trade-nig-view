@@ -1,0 +1,27 @@
+# Flake register
+
+One line per test that has failed without a code change: the cause, and the fix or why it is still open.
+A tolerance changes only with its reason written in the test and here (AB2, ADR 0174). No test is
+skipped, deleted or quarantined to get green.
+
+How CI keeps them away (AB1, AB2):
+- **Hypothesis is derandomized on every push** (profile `chartlab`: the same examples each run, no example
+  database). The random search runs nightly (`HYPOTHESIS_PROFILE=nightly`, ten times each test's examples); a
+  failure there prints its `@reproduce_failure` blob, and becomes a fixed `@example` with its fix.
+- **Time budgets run nightly only** (`pytest -m perf --perf`, the `budget` fixture): on a push a slow runner
+  cannot fail a test that checks correctness.
+- **Snapshots of computed floats compare to 1e-12** (`tests/snapshots.py`); a scan
+  (`tests/unit/test_snapshot_rule.py`) names the snapshots compared exactly, with the reason.
+
+| Test | Seen | Cause | Status |
+|---|---|---|---|
+| `tests/api/test_leaderboard.py` (a run resumed or deleted right after the last one) | Windows, ubuntu: 409 "busy" | A run's end is saved a moment before its thread ends, so a Delete or a Run in between found the job still alive while the run read "done" | **Fixed (AB2):** a run reads "running" while its thread lives. `test_a_run_reads_as_running_until_its_thread_ends` failed before (409) |
+| `tests/unit/test_odds.py::test_calibrating_a_calibrated_model_barely_changes_it` | local, every run of a seed | Isotonic's step error has a heavy tail: 19 of the 10,001 seeds in the test's domain passed 0.06 | **Fixed (AB2):** the bound is 0.075, above the worst of every seed (0.0708, seed 9200); Platt's three bounds hold for every seed (worst 0.062, 0.070, 0.0185). A real miscalibration of more than 7.5 points still fails |
+| `tests/unit/test_odds.py::test_coverage_at_least_nominal_on_exchangeable_data` | local, seed 2555 | The bound assumed binomial spread, but the rows share their calibration sets, so the coverage spreads wider: 91 of the domain's 40,004 cases passed 3 standard errors | **Fixed (AB2):** 4.5 standard errors, above the worst of every case (4.22, seed 788). An under-coverage of about 2 points on 4,000 rows now passes; a stronger test would model the shared calibration |
+| `tests/unit/test_close_times.py::test_each_bar_closes_where_the_scalar_model_says` | local, Hypothesis database | TASE's weekly bar where Monday's midnight comes twice (Israel's summer time ended at 01:00 on 2001-09-24 and 2002-10-07): `_utc` takes the later midnight, the test's model the earlier, one hour apart | **Open, the user's decision:** fixing either side changes a number or the golden model. Two weeks in 30 years; derandomized CI does not reach them, the nightly search may |
+| `tests/unit/test_drawing_line.py::test_the_line_on_every_bar_against_the_scalar_model` | Windows, Hypothesis | `math.exp` of a log line too steep for a float raised `OverflowError` in the model | Fixed (`62b3d4a2`): +inf, as numpy gives |
+| `tests/unit/test_watchers_timing.py::test_a_watcher_past_its_budget_goes_on_where_it_stopped` | ubuntu: 98 == 100 | The test replaced the alerts module's clock for every thread, and the session app's alerts thread took its ticks | Fixed (`f416bd0c`): only the test's thread counts |
+| `tests/api/test_nt5_unchanged.py` (the lab's synthetic walk) | Windows | An exact comparison of floats computed through libm | Fixed (NT8): compared to 1e-12 |
+| `.claude/skills` `test_skill_runs::test_scan` | ubuntu | Two saves in the same second tied on their stamp | Fixed (NT8) |
+| The beta and portfolio-lab time asserts (`assert elapsed < X`) | Windows | A slow runner | **Moved (AB2):** budgets, checked nightly (`--perf`) |
+| `frontend/e2e/workspace.spec.ts:59` | Windows E2E | Open | Watched in the nightly Windows E2E issue |

@@ -23,6 +23,7 @@ from app.api.ranking_run import tests_stage as run_tests
 from app.data.research import Member, Stay
 from app.models.settings import Quant
 from app.models.symbols import SymbolInfo
+from tests.conftest import Budget
 
 
 def _closes(returns: np.ndarray) -> np.ndarray:
@@ -87,7 +88,7 @@ def test_membership_is_point_in_time() -> None:
     assert held.tolist() == [False, True, True, False, False, False, False, True, True, True]
 
 
-def test_a_full_panels_tests_within_the_bound() -> None:
+def test_a_full_panels_tests_within_the_bound(budget: Budget) -> None:
     """Timing: ten years (2520 days) of 500 stocks, one feature at four horizons, in under 30 s
     (about 3 s here; a Windows runner is slower). The run has four features."""
     rng = np.random.default_rng(4)
@@ -95,7 +96,7 @@ def test_a_full_panels_tests_within_the_bound() -> None:
     f = rng.normal(size=close.shape)
     started = time.perf_counter()
     out = run_tests(f, close, [1, 5, 10, 21], np.full(500, 0.002), 5, 30, 1.0)
-    assert time.perf_counter() - started < 30
+    budget(time.perf_counter() - started, 30)
     assert [x.h for x in out] == [1, 5, 10, 21]
     assert all(x.inference.days > 2000 for x in out)
 

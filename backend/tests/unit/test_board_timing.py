@@ -14,6 +14,7 @@ from app.data.board import BoardService, BoardStore, TelegramState
 from app.errors import ChartLabError
 from app.models.settings import Notifications
 from app.storage.documents import DocumentStore
+from tests.conftest import Budget
 from tests.unit.test_watchers_timing import (
     N_SYMBOLS,
     N_WATCHERS,
@@ -64,7 +65,9 @@ def _timed(tmp_path: Path, board: bool) -> tuple[float, BoardService | None]:
     return took, rows
 
 
-def test_the_board_adds_little_to_a_check_of_a_thousand_pairs(tmp_path: Path) -> None:
+def test_the_board_adds_little_to_a_check_of_a_thousand_pairs(
+    budget: Budget, tmp_path: Path
+) -> None:
     plain = min(_timed(tmp_path / f"plain{k}", False)[0] for k in range(2))
     runs = [_timed(tmp_path / f"board{k}", True) for k in range(2)]
     with_board = min(t for t, _ in runs)
@@ -75,7 +78,7 @@ def test_the_board_adds_little_to_a_check_of_a_thousand_pairs(tmp_path: Path) ->
     assert all(r.state != "no_data" and r.conditions for r in rows)
     extra = with_board - plain
     print(f"plain {plain:.3f} s, with the board {with_board:.3f} s")
-    assert extra < BUDGET_S, f"the board added {extra:.2f} s ({plain:.2f} s without it)"
+    budget(extra, BUDGET_S)
     for _, b in runs:
         assert b is not None
         b.close()

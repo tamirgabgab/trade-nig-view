@@ -23,6 +23,7 @@ from app.notify.service import (
     TelegramRefusedError,
     duration,
 )
+from tests.conftest import Budget
 from tests.fake_telegram import CHAT, TOKEN, FakeTelegram
 
 # Monday 14 December 2026, 10:00 in Israel (UTC+2): outside the default quiet hours.
@@ -318,12 +319,12 @@ def test_the_test_message(tmp_path: Path) -> None:
     assert bare.status().state == "not_set_up"
 
 
-def test_a_long_check_is_cut_under_telegrams_limit_quickly(tmp_path: Path) -> None:
+def test_a_long_check_is_cut_under_telegrams_limit_quickly(budget: Budget, tmp_path: Path) -> None:
     w = World(tmp_path)
     start = time.perf_counter()
     w.fire(*(f"AAPL alert number {i} crossed its level" for i in range(500)))
     sent = w.run()
-    assert time.perf_counter() - start < 1.0
+    budget(time.perf_counter() - start, 1.0)
     assert len(sent) == 1
     assert len(sent[0]) < 4096
     assert "more in ChartLab" in sent[0]

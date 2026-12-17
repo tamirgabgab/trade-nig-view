@@ -21,6 +21,7 @@ from app.models.bars import BarFrame
 from app.models.settings import Notifications
 from app.models.symbols import SymbolInfo
 from app.storage.documents import DocumentStore
+from tests.conftest import Budget
 
 DAYS, _, CLOSES = nyse_hours()
 D = int(np.searchsorted(DAYS, (date(2026, 12, 8) - date(1970, 1, 1)).days))  # a Tuesday
@@ -163,7 +164,9 @@ def test_a_research_watcher_needs_load_and_daily_bars(tmp_path: Any) -> None:
             _body(**rule)
 
 
-def test_six_hundred_members_and_four_watchers_are_checked_within_the_bound(tmp_path: Any) -> None:
+def test_six_hundred_members_and_four_watchers_are_checked_within_the_bound(
+    budget: Budget, tmp_path: Any
+) -> None:
     feed = Feed(600, {"M000"})
     clock = [CLOSE - 3600]
     service = _service(tmp_path, feed, clock)
@@ -182,4 +185,4 @@ def test_six_hundred_members_and_four_watchers_are_checked_within_the_bound(tmp_
     held = service.snapshot().alerts
     assert rang == ["M000"] * 4
     assert all(len(a.states) == 600 and a.checked is not None for a in held)
-    assert took < BOUND_S, f"{took:.2f} s for 2,400 pairs"
+    budget(took, BOUND_S)

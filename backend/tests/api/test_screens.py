@@ -18,6 +18,7 @@ from app.api import screens as screens_module
 from app.api.jobs import Jobs
 from app.models.bars import IntArray, Interval
 from app.models.symbols import SymbolInfo
+from tests.conftest import Budget
 
 DAILY = Path(__file__).resolve().parents[3] / "frontend" / "e2e" / "data" / "daily"
 SYMBOLS = ["AAPL", "MSFT", "^GSPC", "BTC-USD", "TEVA.TA", "TA35.TA"]
@@ -224,7 +225,7 @@ def test_stop_returns_what_it_reached(api: TestClient, monkeypatch: pytest.Monke
     assert result["total"] == len(SYMBOLS)
 
 
-def test_saved_screens(api: TestClient) -> None:
+def test_saved_screens(budget: Budget, api: TestClient) -> None:
     watchlist(api, ["AAPL", "MSFT"])
     screen = body([{"rows": [gt("price", 0)]}])
     made = api.put("/api/screens/Cheap", json={**screen, "revision": 0})
@@ -234,7 +235,7 @@ def test_saved_screens(api: TestClient) -> None:
     result = run(api, {**screen, "name": "Cheap"})
     started = time.perf_counter()
     listed = api.get("/api/screens").json()["screens"]
-    assert time.perf_counter() - started < 0.2  # from the store
+    budget(time.perf_counter() - started, 0.2)  # from the store
     assert listed[0]["result"] == result
     renamed = api.post("/api/screens/Cheap/rename", json={"name": "Dear", "revision": 1})
     assert renamed.status_code == 200, renamed.text

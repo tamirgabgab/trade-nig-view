@@ -11,6 +11,7 @@ import numpy as np
 import pytest
 
 from app.analysis import breaks, factors, relations
+from tests.conftest import Budget
 
 
 def test_a_two_stock_panel_is_pearson() -> None:
@@ -161,7 +162,7 @@ def test_no_fit_says_why() -> None:
     assert "did not move" in factors.sentence(None, None, ["market"], "x", rows=500)
 
 
-def test_the_core_is_fast() -> None:
+def test_the_core_is_fast(budget: Budget) -> None:
     """500 stocks over 504 days: the matrix, its denoising, the clusters and the tree; and the
     breaks' walk of 500 stocks over 2,520 days. Bounds generous for CI's runner (measured about
     0.6 s and 1 s on a laptop)."""
@@ -173,10 +174,10 @@ def test_the_core_is_fast() -> None:
     d = relations.distance(c.matrix)
     relations.clusters(d, max(c.signals, 2))
     relations.tree(d)
-    assert time.perf_counter() - start < 8.0
+    budget(time.perf_counter() - start, 8.0)
     a, b = rng.normal(size=2520), rng.normal(size=2520)
     z = breaks.rolling_z(a, 0.5 * a + b, 63)
     start = time.perf_counter()
     for _ in range(500):
         breaks.walk(z, 63, 0.95, 756, rows=breaks.MEASURED)
-    assert time.perf_counter() - start < 8.0
+    budget(time.perf_counter() - start, 8.0)

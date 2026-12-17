@@ -18,6 +18,7 @@ from app.analysis.response import ADAPTIVE, MAX_TAPS, VOLUME, OutputResponse, fi
 from app.indicators import core
 from app.indicators.catalog import CATALOG
 from app.indicators.registry import resolve_params
+from tests.conftest import Budget
 
 EXACT = 1e-9
 
@@ -224,13 +225,15 @@ def test_every_indicator_gives_a_finite_response_or_none(indicator: str) -> None
             assert r.frequency is not None
 
 
-def test_an_indicator_that_does_not_follow_the_price_is_not_run_on_long_bars() -> None:
+def test_an_indicator_that_does_not_follow_the_price_is_not_run_on_long_bars(
+    budget: Budget,
+) -> None:
     """The forecast refitted every session is a ridge fit a bar: on the 50,000 bars of a
     whole-history lookback, eight runs took over a minute, all to be thrown away."""
     spec = CATALOG["forecast"]
     start = time.perf_counter()
     assert filter_response(spec, resolve_params(spec, {"refit": "day"})) == []
-    assert time.perf_counter() - start < 5.0
+    budget(time.perf_counter() - start, 5.0)
 
 
 @pytest.mark.parametrize(

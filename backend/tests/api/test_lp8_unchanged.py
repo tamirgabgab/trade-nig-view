@@ -25,6 +25,7 @@ from fastapi.testclient import TestClient
 from app.data import alerts as alerts_module
 from app.data.alerts import AlertService
 from app.models.settings import AppSettings
+from tests.snapshots import near
 
 FIXTURES = Path(__file__).parents[1] / "fixtures"
 
@@ -121,19 +122,6 @@ def _before(name: str, got: Any) -> Any:
     return json.loads(path.read_text())
 
 
-def _near(expected: Any) -> Any:
-    """``expected`` with every float compared to 1e-12: values computed here (an EMA, a backtest's
-    equity) go through the platform's libm (``exp``, ``log``, ``pow``), whose last bit differs
-    between Linux, where they were recorded, and Windows (LP7's lesson)."""
-    if isinstance(expected, float):
-        return pytest.approx(expected, rel=1e-12, abs=1e-12)
-    if isinstance(expected, dict):
-        return {k: _near(v) for k, v in expected.items()}  # pyright: ignore[reportUnknownVariableType]
-    if isinstance(expected, list):
-        return [_near(v) for v in expected]  # pyright: ignore[reportUnknownVariableType]
-    return expected
-
-
 def _no_interval(indicators: list[dict[str, Any]]) -> None:
     """LP8's new field: left out (null) on an indicator saved before it; an alert's indicator has
     had it, null, since B0 (dropped, to compare the rest)."""
@@ -201,7 +189,7 @@ def test_an_indicator_computes_as_before(client: TestClient) -> None:
             )
             assert response.status_code == 200, response.text
             got[f"{indicator}|{interval}"] = response.json()
-    assert got == _near(_before("compute", got))
+    assert got == near(_before("compute", got))
 
 
 def _example(client: TestClient) -> dict[str, Any]:
@@ -220,7 +208,7 @@ def test_a_backtest_with_a_context_interval_runs_as_before(client: TestClient) -
         got[name]["trades"] = body["trades"]
     assert got["swing"]["strategy"]["trades"] > 0
     assert got["position"]["strategy"]["trades"] > 0
-    assert got == _near(_before("backtest", got))
+    assert got == near(_before("backtest", got))
 
 
 def test_an_indicator_alert_reads_as_before(
@@ -241,4 +229,4 @@ def test_an_indicator_alert_reads_as_before(
         assert (alert.pop("telegram"), alert.pop("plan")) == (None, False)
     for fired in got["log"]:
         assert fired.pop("kind") == "indicator"  # NT1: its channels
-    assert got == _near(_before("alert", got))
+    assert got == near(_before("alert", got))

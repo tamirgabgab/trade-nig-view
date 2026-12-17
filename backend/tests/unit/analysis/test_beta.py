@@ -18,6 +18,7 @@ from app.indicators.catalog import CATALOG
 from app.indicators.registry import ParamValue
 from app.indicators.residual_mr import SECTOR_ETFS, benchmark_of, for_symbol
 from app.models.symbols import SymbolInfo
+from tests.conftest import Budget
 from tests.golden.beta_model import frame_of, planted
 
 # Centred and orthogonal to each other: the residual of y = drift + 1.5 m + 0.5 s + e is e,
@@ -167,7 +168,7 @@ def test_without_its_benchmarks_the_indicator_has_no_value() -> None:
     assert spec.peers(spec.defaults()) == ()  # auto with no symbol: nothing to load
 
 
-def test_a_hundred_symbols_of_ten_years_in_under_a_second() -> None:
+def test_a_hundred_symbols_of_ten_years_in_under_a_second(budget: Budget) -> None:
     """The performance rule (QB_PLAN): the universe's betas and s-scores are a background-free
     computation; generous for CI's runner. The plan's bound is ubuntu's: Windows' runner took
     1.03 s inside the full suite, so it gets twice the time."""
@@ -176,4 +177,4 @@ def test_a_hundred_symbols_of_ten_years_in_under_a_second() -> None:
     start = time.perf_counter()
     for k in range(100):
         beta.rolling_fit(ry + k * 1e-6, rm, rs)
-    assert time.perf_counter() - start < (1.0 if sys.platform == "linux" else 2.0)
+    budget(time.perf_counter() - start, 1.0 if sys.platform == "linux" else 2.0)

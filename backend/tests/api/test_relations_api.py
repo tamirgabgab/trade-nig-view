@@ -16,6 +16,7 @@ from app.api.jobs import Jobs
 from app.api.relations_run import ARRAYS, Relations
 from app.data.backfill import BackfillQueue
 from app.models.symbols import SymbolInfo
+from tests.conftest import Budget
 
 
 def ran(client: TestClient) -> dict[str, Any]:
@@ -31,16 +32,16 @@ def ran(client: TestClient) -> dict[str, Any]:
     return response.json()
 
 
-def timed(client: TestClient, url: str, **params: Any) -> dict[str, Any]:
+def timed(budget: Budget, client: TestClient, url: str, **params: Any) -> dict[str, Any]:
     client.get(url, params=params)  # the first read loads the arrays
     started_at = time.perf_counter()
     response = client.get(url, params=params)
-    assert time.perf_counter() - started_at < 0.2, url  # from the stored run
+    budget(time.perf_counter() - started_at, 0.2)  # from the stored run
     assert response.status_code == 200, response.text
     return response.json()
 
 
-def test_the_lab_before_and_after_a_run(e2e_client: TestClient) -> None:
+def test_the_lab_before_and_after_a_run(budget: Budget, e2e_client: TestClient) -> None:
     empty = e2e_client.get("/api/relations").json()
     assert (empty["result"], empty["job"], empty["groups"]) == (None, None, [])
     assert e2e_client.get("/api/relations/map", params={"group": "trading"}).status_code == 404
@@ -59,17 +60,17 @@ def test_the_lab_before_and_after_a_run(e2e_client: TestClient) -> None:
         assert row["state"] in ("break", "outside", "inside", "no_range")
         assert row["calibration"] <= 756
 
-    lab = timed(e2e_client, "/api/relations")
+    lab = timed(budget, e2e_client, "/api/relations")
     assert lab["result"]["computed_at"] == result["computed_at"]
     assert lab["stale"] is False
     groups = {g["id"]: g["size"] for g in lab["groups"]}
     assert groups["trading"] == 4
     assert groups["sector:Information Technology"] == 3
 
-    tree = timed(e2e_client, "/api/relations/map", group="trading")
+    tree = timed(budget, e2e_client, "/api/relations/map", group="trading")
     assert len(tree["nodes"]) == 4
     assert len(tree["edges"]) == 3  # a tree spans its nodes
-    series = timed(e2e_client, "/api/relations/series", symbol="AAPL")
+    series = timed(budget, e2e_client, "/api/relations/series", symbol="AAPL")
     assert series["etf"] == "XLK"
     assert len(series["time"]) == len(series["rho"]) == len(series["lower"])
 
