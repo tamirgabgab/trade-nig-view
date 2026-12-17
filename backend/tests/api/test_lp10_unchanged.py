@@ -60,7 +60,7 @@ def _near(expected: Any) -> Any:
 def test_the_backtest_reads_as_before(api: TestClient) -> None:
     response = api.post("/api/backtest", json={"symbol": "AAPL", "strategy": SMA_CROSS})
     assert response.status_code == 200, response.text
-    got = response.json()
+    got = {k: v for k, v in response.json().items() if k not in ("drawdowns", "rolling")}  # XY1
     assert got == _near(_before("backtest", got))
 
 

@@ -14,9 +14,11 @@ from dataclasses import dataclass
 from datetime import date, timedelta
 from typing import Annotated, Literal, Self
 
+import numpy as np
 from fastapi import APIRouter, Depends
 from pydantic import BaseModel, Field, model_validator
 
+from app.analysis.sectors import log_returns
 from app.api import trials as tr
 from app.api.deps import (
     get_bar_service,
@@ -35,17 +37,28 @@ from app.api.strategies import (
     evaluate,
     row_days,
 )
+from app.backtest import drawdowns as dd
 from app.backtest.engine import Settings, Trade
 from app.backtest.measured import TableSpread
-from app.backtest.metrics import Metrics, TradeStats, trade_stats
+from app.backtest.metrics import Metrics, TradeStats, bar_returns, trade_stats
 from app.backtest.profiles import TraderProfile
 from app.backtest.python_loader import PythonStrategies
 from app.backtest.research import MonthRow, by_month
+from app.backtest.rolling import (
+    COIN_SESSIONS,
+    SESSIONS,
+    padded,
+    rolling_sharpe,
+    rolling_volatility,
+    session_closes,
+)
 from app.backtest.runs import Traded, hold, plain_metrics, start_of, trade
 from app.backtest.strategy import Strategy
 from app.data.bar_service import BarService
 from app.data.spread_profile import SpreadCurve, SpreadProfiles
-from app.models.bars import BarFrame, FloatArray, Interval
+from app.data.trading_calendar import calendar_for, sessions
+from app.indicators.benchmark import rolling_beta
+from app.models.bars import BarFrame, FloatArray, IntArray, Interval
 from app.models.calc import CAPITAL, COST_PCT, DEFAULT_CALC, Calc, SpreadMode
 from app.models.symbols import SymbolInfo
 from app.storage.documents import DocumentStore
@@ -194,6 +207,50 @@ class SpreadApplied(BaseModel):
     as_of: date = Field(description="The newest of them")
 
 
+class DrawdownPeriod(BaseModel):
+    """One period under water (XY1, ``app.backtest.drawdowns``): a point's bar is the one after
+    which the equity was read; the capital's is the first bar."""
+
+    start: str | int = Field(description="The peak's bar time")
+    trough: str | int = Field(description="The lowest point's bar time")
+    recovery: str | int | None = Field(description="The first bar back at the peak; null: not yet")
+    start_index: int = Field(description="The peak's index in `equity`")
+    trough_index: int
+    end_index: int = Field(description="The recovery's index, or the last bar's when not yet")
+    depth: float = Field(description="The trough against the peak, minus 1")
+    trading_days_down: int = Field(description="Sessions from the peak to the trough")
+    trading_days_to_recover: int | None = Field(description="From the trough; null: not yet")
+    trading_days: int = Field(description="From the peak to the recovery, or to the last bar")
+    calendar_days_down: int
+    calendar_days_to_recover: int | None
+    calendar_days: int
+
+
+class Drawdowns(BaseModel):
+    strategy: list[DrawdownPeriod] = Field(description="The deepest periods, deepest first")
+    buy_and_hold: list[DrawdownPeriod]
+
+
+class RollingWindow(BaseModel):
+    """Each session's statistic over the ``window`` sessions ending there; null in the warm-up
+    and where it is not defined (a window with no spread, a beta after a ruin)."""
+
+    window: int = Field(description="Sessions")
+    sharpe: list[float | None]
+    buy_and_hold_sharpe: list[float | None]
+    volatility: list[float | None]
+    buy_and_hold_volatility: list[float | None]
+    beta: list[float | None] = Field(description="Against the symbol's buy-and-hold")
+
+
+class RollingStats(BaseModel):
+    """XY1: rolling statistics on session returns (``app.backtest.rolling``)."""
+
+    days: list[date] = Field(description="Each session's day (its equity: the session's last bar)")
+    periods: int = Field(description="Sessions a year the Sharpe and the volatility are scaled by")
+    windows: list[RollingWindow]
+
+
 class BacktestResponse(BaseModel):
     symbol: str
     interval: Interval
@@ -239,6 +296,95 @@ class BacktestResponse(BaseModel):
         default=None,
         description="How many fills a recorded trading halt moved to the first price after it "
         "(nothing fills during a halt); null when none did",
+    )
+    drawdowns: Drawdowns = Field(description="XY1: the deepest drawdown periods")
+    rolling: RollingStats | None = Field(
+        description="XY1: rolling Sharpe, volatility and beta; null for weekly and monthly bars"
+    )
+
+
+#: The rolling windows the tab offers (sessions; the first is Agents' and the tab's default).
+ROLLING_WINDOWS = (63, 126, 252)
+
+
+def drawdown_periods(
+    equity: FloatArray, capital: float, times: Times, days: IntArray, info: SymbolInfo
+) -> list[DrawdownPeriod]:
+    """The deepest periods of ``equity`` (``days``: each bar's session day, as the months')."""
+    calendar = sessions(calendar_for(info))[0]
+
+    def bar(point: int) -> int:  # the curve's point 0 is the capital: the first bar
+        return max(point - 1, 0)
+
+    out: list[DrawdownPeriod] = []
+    for p in dd.deepest(dd.periods(equity, capital)):
+        s, t = bar(p.start), bar(p.trough)
+        e = bar(p.recovery) if p.recovery is not None else len(equity) - 1
+        ds, dt, de = int(days[s]), int(days[t]), int(days[e])
+        back = p.recovery is not None
+        out.append(
+            DrawdownPeriod(
+                start=times[s],
+                trough=times[t],
+                recovery=times[e] if back else None,
+                start_index=s,
+                trough_index=t,
+                end_index=e,
+                depth=p.depth,
+                trading_days_down=dd.trading_days(calendar, ds, dt),
+                trading_days_to_recover=dd.trading_days(calendar, dt, de) if back else None,
+                trading_days=dd.trading_days(calendar, ds, de),
+                calendar_days_down=dt - ds,
+                calendar_days_to_recover=de - dt if back else None,
+                calendar_days=de - ds,
+            )
+        )
+    return out
+
+
+def rolling_stats(
+    equity: FloatArray,
+    held: FloatArray,
+    capital: float,
+    days: IntArray,
+    calc: Calc,
+    info: SymbolInfo,
+    interval: Interval,
+) -> RollingStats | None:
+    """The rolling statistics on session returns (``app.backtest.rolling``); None for weekly and
+    monthly bars (no sessions to roll over)."""
+    if interval in (Interval.W1, Interval.M1):
+        return None
+    last = session_closes(days)
+    e, h = equity[last], held[last]
+    r, rh = bar_returns(e, capital), bar_returns(h, capital)
+    ly, lh = (log_returns(np.concatenate(([capital], x)))[1:] for x in (e, h))
+    periods = COIN_SESSIONS if calendar_for(info) == "always" else SESSIONS
+    ddof = 1 if calc.sigma == "sample" else 0
+    n = len(r)
+
+    def sharpe(x: FloatArray, w: int) -> list[float | None]:
+        rf = calc.risk_free_pct
+        out = rolling_sharpe(x, w, periods=periods, ddof=ddof, risk_free_pct=rf, flat=math.nan)
+        return padded(out, n)
+
+    def vol(x: FloatArray, w: int) -> list[float | None]:
+        return padded(rolling_volatility(x, w, periods=periods, ddof=ddof), n)
+
+    return RollingStats(
+        days=[date(1970, 1, 1) + timedelta(days=int(d)) for d in days[last]],
+        periods=periods,
+        windows=[
+            RollingWindow(
+                window=w,
+                sharpe=sharpe(r, w),
+                buy_and_hold_sharpe=sharpe(rh, w),
+                volatility=vol(r, w),
+                buy_and_hold_volatility=vol(rh, w),
+                beta=padded(rolling_beta(ly, lh, w), n),
+            )
+            for w in ROLLING_WINDOWS
+        ],
     )
 
 
@@ -408,7 +554,9 @@ def backtest(
     result = main.result
     hold_equity, hold_metrics = hold(frame, start, settings, ev.bars.symbol)
     times = bar_times(frame.time, ev.interval)
+    run_times = times[start:]
     days = row_days(ev, body.until, service)[start : len(frame)]
+    info = ev.bars.symbol
     d = result.decisions
     return BacktestResponse(
         symbol=ev.bars.symbol.symbol,
@@ -448,11 +596,18 @@ def backtest(
         months=by_month(days, result.equity, hold_equity, settings.capital),
         days=days.tolist(),
         trades=trades_out(result.trades, times),
-        time=times[start:],
+        time=run_times,
         equity=result.equity.tolist(),
         buy_and_hold_equity=hold_equity.tolist(),
         spread=spread_applied(settings, ev.bars.symbol, ev.interval),
         volatility_note=volatility_note(settings, ev.bars.symbol),
         auction_note=auction_note(d.fell_back, ev.bars.symbol),
         halt_note=halt_note(d.halted),
+        drawdowns=Drawdowns(
+            strategy=drawdown_periods(result.equity, settings.capital, run_times, days, info),
+            buy_and_hold=drawdown_periods(hold_equity, settings.capital, run_times, days, info),
+        ),
+        rolling=rolling_stats(
+            result.equity, hold_equity, settings.capital, days, settings.calc, info, ev.interval
+        ),
     )

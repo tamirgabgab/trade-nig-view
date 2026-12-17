@@ -56,6 +56,7 @@ from app.backtest.families import FORECAST
 from app.backtest.holdout import annual_return
 from app.backtest.metrics import Metrics
 from app.backtest.profiles import PROFILES
+from app.backtest.rolling import SESSIONS, rolling_sharpe
 from app.data.trading_calendar import nyse_hours
 from app.models.bars import FloatArray, IntArray
 
@@ -65,7 +66,6 @@ MIN_OUTCOMES = 100
 MIN_BIN = 10
 MIN_SESSIONS = 5
 ROLLING = 63
-SESSIONS = 252  # a year
 MONTH = 21  # sessions
 
 
@@ -236,13 +236,9 @@ def sharpe_out(r: FloatArray) -> SharpeOut:
 
 
 def rolling(r: FloatArray, window: int = ROLLING) -> FloatArray:
-    """The annual Sharpe of each ``window`` returns ending at each one from the ``window``-th."""
-    if len(r) < window:
-        return np.array([])
-    w = np.lib.stride_tricks.sliding_window_view(r, window)
-    sd = w.std(axis=1, ddof=1)
-    with np.errstate(invalid="ignore", divide="ignore"):
-        return np.where(sd > 0, w.mean(axis=1) / sd, 0.0) * math.sqrt(SESSIONS)
+    """The annual Sharpe of each ``window`` returns ending at each one from the ``window``-th
+    (``rolling.rolling_sharpe``: the sample deviation, no risk-free rate, 0 without spread)."""
+    return rolling_sharpe(r, window)
 
 
 def combined_record(states: Sequence[tuple[RecordState, float]]) -> FloatArray | BandOut:

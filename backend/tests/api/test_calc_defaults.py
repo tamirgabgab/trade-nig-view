@@ -29,6 +29,7 @@ from app.models.calc import Calc
 from app.models.settings import SCHEMA_VERSION, AppSettings
 from tests.api.test_research import CROSS
 from tests.api.test_strategies import SMA_CROSS
+from tests.api.test_xy1_unchanged import ADDED as XY1_ADDED
 
 FIXTURES = Path(__file__).parents[1] / "fixtures"
 
@@ -64,7 +65,7 @@ def _before(name: str) -> Any:
 
 def test_a_backtest_reads_as_before(api: TestClient) -> None:
     body = _ok(api.post("/api/backtest", json={"symbol": "AAPL", "strategy": SMA_CROSS}))
-    _close(body, _before("backtest"))
+    _close({k: v for k, v in body.items() if k not in XY1_ADDED}, _before("backtest"))
 
 
 def test_a_research_reads_as_before(api: TestClient) -> None:

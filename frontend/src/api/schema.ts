@@ -5990,6 +5990,10 @@ export interface components {
              * @description How many fills a recorded trading halt moved to the first price after it (nothing fills during a halt); null when none did
              */
             halt_note?: string | null;
+            /** @description XY1: the deepest drawdown periods */
+            drawdowns: components["schemas"]["Drawdowns"];
+            /** @description XY1: rolling Sharpe, volatility and beta; null for weekly and monthly bars */
+            rolling: components["schemas"]["RollingStats"] | null;
         };
         /** BacktestSettings */
         BacktestSettings: {
@@ -8556,6 +8560,76 @@ export interface components {
              * @description The last bar (inclusive); null: the last bar
              */
             end: string | null;
+        };
+        /**
+         * DrawdownPeriod
+         * @description One period under water (XY1, ``app.backtest.drawdowns``): a point's bar is the one after
+         *     which the equity was read; the capital's is the first bar.
+         */
+        DrawdownPeriod: {
+            /**
+             * Start
+             * @description The peak's bar time
+             */
+            start: string | number;
+            /**
+             * Trough
+             * @description The lowest point's bar time
+             */
+            trough: string | number;
+            /**
+             * Recovery
+             * @description The first bar back at the peak; null: not yet
+             */
+            recovery: string | number | null;
+            /**
+             * Start Index
+             * @description The peak's index in `equity`
+             */
+            start_index: number;
+            /** Trough Index */
+            trough_index: number;
+            /**
+             * End Index
+             * @description The recovery's index, or the last bar's when not yet
+             */
+            end_index: number;
+            /**
+             * Depth
+             * @description The trough against the peak, minus 1
+             */
+            depth: number;
+            /**
+             * Trading Days Down
+             * @description Sessions from the peak to the trough
+             */
+            trading_days_down: number;
+            /**
+             * Trading Days To Recover
+             * @description From the trough; null: not yet
+             */
+            trading_days_to_recover: number | null;
+            /**
+             * Trading Days
+             * @description From the peak to the recovery, or to the last bar
+             */
+            trading_days: number;
+            /** Calendar Days Down */
+            calendar_days_down: number;
+            /** Calendar Days To Recover */
+            calendar_days_to_recover: number | null;
+            /** Calendar Days */
+            calendar_days: number;
+        };
+        /** Drawdowns */
+        Drawdowns: {
+            /**
+             * Strategy
+             * @description The deepest periods, deepest first
+             */
+            strategy: components["schemas"]["DrawdownPeriod"][];
+            /** Buy And Hold */
+            buy_and_hold: components["schemas"]["DrawdownPeriod"][];
         };
         /** Drawing */
         Drawing: {
@@ -20274,6 +20348,49 @@ export interface components {
             beta: number;
             /** Exceedances */
             exceedances: number;
+        };
+        /**
+         * RollingStats
+         * @description XY1: rolling statistics on session returns (``app.backtest.rolling``).
+         */
+        RollingStats: {
+            /**
+             * Days
+             * @description Each session's day (its equity: the session's last bar)
+             */
+            days: string[];
+            /**
+             * Periods
+             * @description Sessions a year the Sharpe and the volatility are scaled by
+             */
+            periods: number;
+            /** Windows */
+            windows: components["schemas"]["RollingWindow"][];
+        };
+        /**
+         * RollingWindow
+         * @description Each session's statistic over the ``window`` sessions ending there; null in the warm-up
+         *     and where it is not defined (a window with no spread, a beta after a ruin).
+         */
+        RollingWindow: {
+            /**
+             * Window
+             * @description Sessions
+             */
+            window: number;
+            /** Sharpe */
+            sharpe: (number | null)[];
+            /** Buy And Hold Sharpe */
+            buy_and_hold_sharpe: (number | null)[];
+            /** Volatility */
+            volatility: (number | null)[];
+            /** Buy And Hold Volatility */
+            buy_and_hold_volatility: (number | null)[];
+            /**
+             * Beta
+             * @description Against the symbol's buy-and-hold
+             */
+            beta: (number | null)[];
         };
         /** RotationPoint */
         RotationPoint: {

@@ -1,0 +1,187 @@
+"""XY1: the drawdown periods and the rolling statistics of a backtest, against hand vectors, a
+scalar loop, the run's own metrics and Agents' rolling Sharpe."""
+
+from __future__ import annotations
+
+import math
+from itertools import pairwise
+
+import numpy as np
+import pytest
+from hypothesis import given, settings
+from hypothesis import strategies as st
+
+from app.agent.evaluate import rolling
+from app.backtest import drawdowns as dd
+from app.backtest.metrics import _longest_run, compute  # pyright: ignore[reportPrivateUsage]
+from app.backtest.rolling import (
+    padded,
+    rolling_sharpe,
+    rolling_volatility,
+    session_closes,
+)
+from app.models.bars import FloatArray
+
+CAPITAL = 100.0
+
+
+def _p(start: int, trough: int, recovery: int | None, depth: float) -> dd.Period:
+    return dd.Period(start, trough, recovery, depth)
+
+
+# --- the periods by hand --------------------------------------------------------------------------
+
+
+def test_a_period_that_recovers_and_one_that_does_not() -> None:
+    # Points: 0 capital 100, 1: 110 (peak), 2: 99, 3: 88 (trough), 4: 110 (back), 5: 120, 6: 90.
+    equity = np.array([110.0, 99.0, 88.0, 110.0, 120.0, 90.0])
+    assert dd.periods(equity, CAPITAL) == [_p(1, 3, 4, 88 / 110 - 1), _p(5, 6, None, 90 / 120 - 1)]
+
+
+def test_the_capital_is_the_first_peak() -> None:
+    equity = np.array([90.0, 80.0, 100.0])
+    assert dd.periods(equity, CAPITAL) == [_p(0, 2, 3, 80 / 100 - 1)]
+
+
+def test_an_equal_trough_takes_the_first_and_an_equal_depth_the_earlier_period() -> None:
+    equity = np.array([90.0, 95.0, 90.0, 100.0, 90.0, 100.0])
+    found = dd.periods(equity, CAPITAL)
+    assert found == [_p(0, 1, 4, 90 / 100 - 1), _p(4, 5, 6, 90 / 100 - 1)]
+    assert dd.deepest(found) == found
+
+
+def test_a_flat_or_rising_curve_has_no_period() -> None:
+    assert dd.periods(np.full(5, CAPITAL), CAPITAL) == []
+    assert dd.periods(np.array([101.0, 102.0, 103.0]), CAPITAL) == []
+
+
+def test_a_debt_is_kept_below_minus_100_percent() -> None:
+    (p,) = dd.periods(np.array([50.0, -20.0, 10.0]), CAPITAL)
+    assert p == _p(0, 2, None, -20 / 100 - 1)
+
+
+def test_deepest_keeps_five_deepest_first() -> None:
+    found = [_p(i, i, i + 1, -0.01 * i) for i in range(1, 9)]
+    assert [p.depth for p in dd.deepest(found)] == [-0.08, -0.07, -0.06, -0.05, -0.04]
+
+
+def test_trading_days_count_the_sessions_after_the_first_day_up_to_the_last() -> None:
+    sessions = np.array([10, 11, 14, 15, 16])  # a weekend between 11 and 14
+    assert dd.trading_days(sessions, 11, 14) == 1
+    assert dd.trading_days(sessions, 10, 16) == 4
+    assert dd.trading_days(sessions, 12, 13) == 0  # both days off
+    assert dd.trading_days(sessions, 14, 14) == 0
+
+
+# --- the periods against a scalar loop and the run's metrics --------------------------------------
+
+
+def _scalar(equity: list[float], capital: float) -> list[dd.Period]:
+    """The golden model: one pass, one point at a time."""
+    out: list[dd.Period] = []
+    peak, peak_at = capital, 0
+    low, low_at, under = 0.0, 0, False
+    for k, value in enumerate([capital, *equity]):
+        if value >= peak:
+            if under:
+                out.append(dd.Period(peak_at, low_at, k, low))
+                under = False
+            peak, peak_at = value, k
+            continue
+        depth = value / peak - 1
+        if not under or depth < low:
+            low, low_at = depth, k
+        under = True
+    if under:
+        out.append(dd.Period(peak_at, low_at, None, low))
+    return out
+
+
+#: Quarter steps from -50 to 300: equal values (ties, exact recoveries) come up often.
+curves = st.lists(st.integers(-200, 1200).map(lambda i: i / 4), min_size=1, max_size=80)
+
+
+@settings(max_examples=300, deadline=None)
+@given(curves)
+def test_the_periods_match_the_scalar_model(values: list[float]) -> None:
+    got = dd.periods(np.array(values), CAPITAL)
+    want = _scalar(values, CAPITAL)
+    assert [(p.start, p.trough, p.recovery) for p in got] == [
+        (p.start, p.trough, p.recovery) for p in want
+    ]
+    np.testing.assert_allclose(
+        [p.depth for p in got], [p.depth for p in want], rtol=1e-9, atol=1e-12
+    )
+
+
+@settings(max_examples=300, deadline=None)
+@given(curves)
+def test_the_deepest_period_is_the_max_drawdown_and_the_periods_do_not_overlap(
+    values: list[float],
+) -> None:
+    equity: FloatArray = np.array(values)
+    found = dd.periods(equity, CAPITAL)
+    m = compute(equity, [], np.zeros(len(equity), dtype=bool), 1.0, 252.0, CAPITAL)
+    if not found:
+        assert m.max_drawdown == 0.0
+        return
+    assert dd.deepest(found)[0].depth == m.max_drawdown
+    longest = max((p.recovery or len(equity) + 1) - p.start - 1 for p in found)
+    assert (
+        longest
+        == m.max_drawdown_bars
+        == _longest_run(equity / np.maximum.accumulate(np.concatenate(([CAPITAL], equity)))[1:] < 1)
+    )
+    for a, b in pairwise(found):
+        assert a.recovery is not None
+        assert a.start < a.trough < a.recovery <= b.start
+
+
+# --- the rolling statistics ----------------------------------------------------------------------
+
+
+def test_agents_rolling_is_the_shared_function_with_its_defaults() -> None:
+    r = np.random.default_rng(3).normal(0, 0.01, 120)
+    np.testing.assert_array_equal(rolling(r), rolling_sharpe(r, 63))
+
+
+def test_the_rolling_sharpe_against_a_scalar_loop() -> None:
+    r = np.random.default_rng(5).normal(0.0004, 0.012, 90)
+    w, periods, rf = 20, 252, 4.0
+    rf_p = (1 + rf / 100) ** (1 / periods) - 1
+    for ddof in (0, 1):
+        want = [
+            (sum(x) / w - rf_p) / _sd(x, ddof) * math.sqrt(periods)
+            for x in (list(r[i - w : i]) for i in range(w, len(r) + 1))
+        ]
+        got = rolling_sharpe(r, w, periods=periods, ddof=ddof, risk_free_pct=rf)
+        np.testing.assert_allclose(got, want, rtol=1e-9, atol=1e-12)
+        vol = [_sd(list(r[i - w : i]), ddof) * math.sqrt(periods) for i in range(w, len(r) + 1)]
+        got_vol = rolling_volatility(r, w, periods=periods, ddof=ddof)
+        np.testing.assert_allclose(got_vol, vol, rtol=1e-9, atol=1e-12)
+
+
+def _sd(x: list[float], ddof: int) -> float:
+    mean = sum(x) / len(x)
+    return math.sqrt(sum((v - mean) ** 2 for v in x) / (len(x) - ddof))
+
+
+def test_a_flat_window_has_no_sharpe_and_a_short_series_none() -> None:
+    r = np.zeros(10)
+    assert np.isnan(rolling_sharpe(r, 5, flat=math.nan)).all()
+    assert (rolling_sharpe(r, 5) == 0).all()  # Agents' 0
+    assert rolling_sharpe(r, 11).size == 0
+    assert rolling_volatility(r, 11).size == 0
+
+
+def test_session_closes_and_padding() -> None:
+    days = np.array([5, 5, 5, 6, 6, 9])
+    assert session_closes(days).tolist() == [2, 4, 5]
+    assert padded(np.array([1.0, math.nan]), 4) == [None, None, 1.0, None]
+
+
+@pytest.mark.parametrize("window", [2, 7])
+def test_a_rolling_value_reads_only_the_window_before_it(window: int) -> None:
+    r = np.random.default_rng(11).normal(0, 0.01, 30)
+    cut = rolling_sharpe(r[:20], window)
+    np.testing.assert_array_equal(rolling_sharpe(r, window)[: len(cut)], cut)

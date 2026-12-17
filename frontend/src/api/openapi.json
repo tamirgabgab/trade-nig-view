@@ -15720,6 +15720,21 @@
             ],
             "title": "Halt Note",
             "description": "How many fills a recorded trading halt moved to the first price after it (nothing fills during a halt); null when none did"
+          },
+          "drawdowns": {
+            "$ref": "#/components/schemas/Drawdowns",
+            "description": "XY1: the deepest drawdown periods"
+          },
+          "rolling": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/RollingStats"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "XY1: rolling Sharpe, volatility and beta; null for weekly and monthly bars"
           }
         },
         "type": "object",
@@ -15743,7 +15758,9 @@
           "trades",
           "time",
           "equity",
-          "buy_and_hold_equity"
+          "buy_and_hold_equity",
+          "drawdowns",
+          "rolling"
         ],
         "title": "BacktestResponse"
       },
@@ -21471,6 +21488,152 @@
           "end"
         ],
         "title": "DraftRun"
+      },
+      "DrawdownPeriod": {
+        "properties": {
+          "start": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "integer"
+              }
+            ],
+            "title": "Start",
+            "description": "The peak's bar time"
+          },
+          "trough": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "integer"
+              }
+            ],
+            "title": "Trough",
+            "description": "The lowest point's bar time"
+          },
+          "recovery": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Recovery",
+            "description": "The first bar back at the peak; null: not yet"
+          },
+          "start_index": {
+            "type": "integer",
+            "title": "Start Index",
+            "description": "The peak's index in `equity`"
+          },
+          "trough_index": {
+            "type": "integer",
+            "title": "Trough Index"
+          },
+          "end_index": {
+            "type": "integer",
+            "title": "End Index",
+            "description": "The recovery's index, or the last bar's when not yet"
+          },
+          "depth": {
+            "type": "number",
+            "title": "Depth",
+            "description": "The trough against the peak, minus 1"
+          },
+          "trading_days_down": {
+            "type": "integer",
+            "title": "Trading Days Down",
+            "description": "Sessions from the peak to the trough"
+          },
+          "trading_days_to_recover": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Trading Days To Recover",
+            "description": "From the trough; null: not yet"
+          },
+          "trading_days": {
+            "type": "integer",
+            "title": "Trading Days",
+            "description": "From the peak to the recovery, or to the last bar"
+          },
+          "calendar_days_down": {
+            "type": "integer",
+            "title": "Calendar Days Down"
+          },
+          "calendar_days_to_recover": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Calendar Days To Recover"
+          },
+          "calendar_days": {
+            "type": "integer",
+            "title": "Calendar Days"
+          }
+        },
+        "type": "object",
+        "required": [
+          "start",
+          "trough",
+          "recovery",
+          "start_index",
+          "trough_index",
+          "end_index",
+          "depth",
+          "trading_days_down",
+          "trading_days_to_recover",
+          "trading_days",
+          "calendar_days_down",
+          "calendar_days_to_recover",
+          "calendar_days"
+        ],
+        "title": "DrawdownPeriod",
+        "description": "One period under water (XY1, ``app.backtest.drawdowns``): a point's bar is the one after\nwhich the equity was read; the capital's is the first bar."
+      },
+      "Drawdowns": {
+        "properties": {
+          "strategy": {
+            "items": {
+              "$ref": "#/components/schemas/DrawdownPeriod"
+            },
+            "type": "array",
+            "title": "Strategy",
+            "description": "The deepest periods, deepest first"
+          },
+          "buy_and_hold": {
+            "items": {
+              "$ref": "#/components/schemas/DrawdownPeriod"
+            },
+            "type": "array",
+            "title": "Buy And Hold"
+          }
+        },
+        "type": "object",
+        "required": [
+          "strategy",
+          "buy_and_hold"
+        ],
+        "title": "Drawdowns"
       },
       "Drawing": {
         "properties": {
@@ -47449,6 +47612,130 @@
           "exceedances"
         ],
         "title": "RiskTail"
+      },
+      "RollingStats": {
+        "properties": {
+          "days": {
+            "items": {
+              "type": "string",
+              "format": "date"
+            },
+            "type": "array",
+            "title": "Days",
+            "description": "Each session's day (its equity: the session's last bar)"
+          },
+          "periods": {
+            "type": "integer",
+            "title": "Periods",
+            "description": "Sessions a year the Sharpe and the volatility are scaled by"
+          },
+          "windows": {
+            "items": {
+              "$ref": "#/components/schemas/RollingWindow"
+            },
+            "type": "array",
+            "title": "Windows"
+          }
+        },
+        "type": "object",
+        "required": [
+          "days",
+          "periods",
+          "windows"
+        ],
+        "title": "RollingStats",
+        "description": "XY1: rolling statistics on session returns (``app.backtest.rolling``)."
+      },
+      "RollingWindow": {
+        "properties": {
+          "window": {
+            "type": "integer",
+            "title": "Window",
+            "description": "Sessions"
+          },
+          "sharpe": {
+            "items": {
+              "anyOf": [
+                {
+                  "type": "number"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "type": "array",
+            "title": "Sharpe"
+          },
+          "buy_and_hold_sharpe": {
+            "items": {
+              "anyOf": [
+                {
+                  "type": "number"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "type": "array",
+            "title": "Buy And Hold Sharpe"
+          },
+          "volatility": {
+            "items": {
+              "anyOf": [
+                {
+                  "type": "number"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "type": "array",
+            "title": "Volatility"
+          },
+          "buy_and_hold_volatility": {
+            "items": {
+              "anyOf": [
+                {
+                  "type": "number"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "type": "array",
+            "title": "Buy And Hold Volatility"
+          },
+          "beta": {
+            "items": {
+              "anyOf": [
+                {
+                  "type": "number"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "type": "array",
+            "title": "Beta",
+            "description": "Against the symbol's buy-and-hold"
+          }
+        },
+        "type": "object",
+        "required": [
+          "window",
+          "sharpe",
+          "buy_and_hold_sharpe",
+          "volatility",
+          "buy_and_hold_volatility",
+          "beta"
+        ],
+        "title": "RollingWindow",
+        "description": "Each session's statistic over the ``window`` sessions ending there; null in the warm-up\nand where it is not defined (a window with no spread, a beta after a ruin)."
       },
       "RotationPoint": {
         "properties": {
