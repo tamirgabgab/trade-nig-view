@@ -32,7 +32,7 @@ import logging
 import sqlite3
 import subprocess
 from collections.abc import Callable, Sequence
-from contextlib import closing, suppress
+from contextlib import closing
 from dataclasses import dataclass
 from datetime import UTC, datetime
 from functools import cache
@@ -169,8 +169,7 @@ def finish(opened: Opened, policy: Policy) -> None:
     to the second folder, as a daily backup is; a failure here only warns."""
     if opened.backup is None:
         return
-    with suppress(OSError):
-        prune(opened.backup.path.parent, "app", policy)
+    prune(opened.backup.path.parent, "app", policy)  # it skips a file it cannot delete
     if policy.mirror is not None:
         try:
             mirror(opened.backup, policy.mirror, policy)
