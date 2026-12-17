@@ -88,7 +88,8 @@ def test_a_saved_watchlist_reads_as_before(api: TestClient) -> None:
     assert saved.status_code == 200, saved.text
     got = sorted(  # by name: two lists saved in the same second have no newest
         (
-            {k: v for k, v in w.items() if k != "updated_at"}
+            # XY4 adds a list's view (its columns and sort): the rest reads as before.
+            {k: v for k, v in w.items() if k not in ("updated_at", "view")}
             for w in api.get("/api/watchlists").json()["watchlists"]
         ),
         key=lambda w: w["name"],
