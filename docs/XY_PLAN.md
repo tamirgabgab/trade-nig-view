@@ -305,8 +305,21 @@ The four tracks do not depend on each other (except XY16's Claude part), so they
 | 6 | Buy-and-hold on the new tab | Yes, in both parts: its own periods table beside the strategy's, and its line on the Sharpe and volatility charts (its beta against itself is 1, not drawn) |
 | 7 | The learn page | A new page, "Drawdowns and rolling statistics", on the LP template, its worked example checked by a test |
 
+## Answers (2026-12-17, before XY2 and XY3)
+Asked in Hebrew before any code of the two rounds, which run in one session.
+
+| # | Question | Answer |
+|---|---|---|
+| 1 | When a backtest is saved | Every finished run goes into a Recent list on its own; **Keep** with a name keeps a run outside the cap, as Saved research |
+| 2 | The cap | 50 Recent runs; a new run pushes out the oldest, without asking (kept runs are not counted) |
+| 3 | Where the list and the comparison go | A Saved runs list in the Strategy tab's Backtest section (open, name, delete with Undo, pick two); the comparison opens as a Compare tab of the results panel |
+| 4 | What a saved run holds | The whole response as it was (metrics, every trade, the full equities, the months, XY1's periods and rolling statistics), compressed with the standard library's zlib; reopening shows exactly what was seen, without running again |
+| 5 | Which two runs compare | Any two, other symbols or capitals too: both equities as a cumulative % return on a shared time axis, the metrics with a difference column, and the settings that differ |
+| 6 | The one-page report (XY3) | Everything: a header (symbol, interval, dates, strategy, costs), the key numbers against buy-and-hold, the equity with the drawdown strip, the Performance table, the 5 drawdown periods, the months, the first 10 trades, and XY1's rolling Sharpe and volatility; a second page is accepted |
+| 7 | On paper | The SVG charts print as vectors (no image); the page is always dark on white, whatever the app's theme; A4 portrait |
+| 8 | Where Print report is | In the results panel's header beside Download CSV, on every run tab, a saved run's too; it prints the report, not the tab |
+
 ## Questions still open (each asked before its round)
-- **XY2:** how many runs are kept, and whether every run is saved or only the ones the user saves.
 - **XY4:** which columns are on at first; whether the daily note takes tags.
 - **XY5, XY6:** each indicator's defaults against TradingView's; Ichimoku in rules (which lines).
 - **XY7:** the first list of tools; whether the skills move onto the catalogue.
