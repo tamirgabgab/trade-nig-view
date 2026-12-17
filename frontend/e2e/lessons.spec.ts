@@ -53,3 +53,57 @@ test('LP4: the lessons by tag, weekday and hour and day, each filtering the deci
   await days.getByRole('button', { name: 'Next month' }).click();
   await expect(days).toContainText('December 2026');
 });
+
+test('XY4: a day note from the calendar and from Day note, kept and downloaded', async ({
+  page,
+}) => {
+  // Notes are the shared backend's: start from none (another spec may have left one).
+  const held = (await (await page.request.get('/api/journal/days')).json()) as {
+    days: { day: string; revision: number }[];
+  };
+  for (const d of held.days) {
+    await page.request.put(`/api/journal/days/${d.day}`, {
+      data: { revision: d.revision, text: '' },
+    });
+  }
+  await stubLessons(page);
+  await freshStart(page);
+  await page
+    .getByRole('toolbar', { name: 'Sidebar widgets' })
+    .getByRole('button', { name: 'Show trade plan' })
+    .click();
+  await page.getByRole('tab', { name: 'Journal' }).click();
+  const journal = page.getByRole('tabpanel', { name: 'Journal' });
+  const days = journal.getByRole('group', { name: 'Results by day' });
+  const decisions = journal.getByRole('list', { name: 'Recorded decisions' });
+  await expect(decisions.getByRole('listitem')).toHaveCount(2);
+
+  // A day without a result: its note opens under the calendar, the decisions stay.
+  const quiet = days.getByRole('button', { name: 'Decisions of 2026-11-03' });
+  await quiet.click();
+  await expect(decisions.getByRole('listitem')).toHaveCount(2);
+  const note = journal.getByRole('group', { name: 'Note of 2026-11-03' });
+  await note.getByRole('textbox').fill('Waited for the open.\nNo setup.');
+  await note.getByRole('button', { name: 'Save note' }).click();
+  await expect(note.getByRole('status')).toHaveText('Saved');
+  await expect(quiet).toHaveAttribute('data-noted', 'true');
+  await expect(quiet).toHaveAttribute('title', 'Note: Waited for the open.');
+
+  const [download] = await Promise.all([
+    page.waitForEvent('download'),
+    journal.getByRole('button', { name: 'Download CSV: day notes' }).click(),
+  ]);
+  expect(download.suggestedFilename()).toMatch(/^journal_notes_\d{4}-\d{2}-\d{2}\.csv$/);
+
+  // Kept in app.db: after a reload the day is still marked, and Day note opens today's.
+  await page.reload();
+  await page.getByRole('tab', { name: 'Journal' }).click();
+  await expect(days.getByRole('button', { name: 'Decisions of 2026-11-03' })).toHaveAttribute(
+    'data-noted',
+    'true',
+  );
+  await journal.getByRole('button', { name: 'Day note', exact: true }).click();
+  await expect(
+    journal.getByRole('group', { name: /^Note of \d{4}-\d{2}-\d{2}$/ }).getByRole('textbox'),
+  ).toBeFocused();
+});

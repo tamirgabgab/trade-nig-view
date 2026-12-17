@@ -662,8 +662,8 @@ and scores how sure you were against how often you were right. Paper only.
   - **Mean R by weekday and hour of the decision:** in the exchange's clock (New York for American stocks), not the
     display's; a cell under the minimum says **too few**, uncoloured.
   - **Total R by day:** a month of days, the day each outcome closed in the exchange's clock, green or red;
-    **Previous month** and **Next month** move it. A click on a day shows only its decisions below; **Clear the
-    day** shows all again.
+    **Previous month** and **Next month** move it. A click on a day with a result shows only its decisions below;
+    **Clear the day** shows all again. A click on any day opens its **note** under the month (again: closes it).
   - **Paper trades by strategy:** the paper accounts' closed trades, a strategy being its setup: the share won (an
     exit on the right side of its entry), the mean and total return against the other strategies, with their own
     family test. A trade two accounts made alike counts once.
@@ -678,8 +678,13 @@ and scores how sure you were against how often you were right. Paper only.
 - **Tags:** a decision's tags show under it; **Edit tags** ticks or unticks them, **Save tags** keeps them (a void
   decision too). The **Tag** list above the decisions shows only those holding one tag (**Any tag**: all). A tag is
   a label beside the decision: adding or removing one changes none of its numbers or of the scores.
+- **Day note:** a few lines of your own on a day (up to 2,000 characters), apart from the decisions: no number
+  changes. The button beside the decisions opens the day picked on the calendar, else today's (your own clock);
+  it is there before any decision too. **Save note** keeps it in `app.db` (so the backup holds it); saved empty, the
+  note is deleted. A day with a note has a small dot on the calendar, its first line in the tooltip.
 - **Download CSV:** the decisions listed (after **Only**, **Tag** and a day of the lessons' calendar), each with
-  its outcome and its tags by group, as a [CSV file](learn:guide-chart#csv-files).
+  its outcome and its tags by group, as a [CSV file](learn:guide-chart#csv-files); **Download CSV: day notes**,
+  every note (day, text, when saved) in a file of its own.
 - The outcome is DT1's rule on the bars after the decision: an entry now at the next bar's open, a resting order
   when a bar reaches it; joined once.
 - More in [The decision journal](learn:decision-journal).

@@ -552,10 +552,19 @@ background: see [Settings](learn:guide-settings#chart).
 
 - **Watchlist** menu (the list's name, e.g. **Default**): the lists, then **Create a new list…**, **Rename this
   list…**, **Add a section…** and **Delete this list…** (after a confirmation; the symbols stay in the app).
+- **Watchlist columns** (the columns icon): tick the columns the open list shows; the menu stays open for several,
+  **Reset columns** goes back to the first four. Each list keeps its own, with its sort (in `app.db`, so the backup
+  holds them). Besides **Last 20 days (sparkline)**, **Last price**, **Change** and **Change %** (on at first), the
+  [screener's](#the-screener) fields, on each symbol's last closed daily bar: **Gap %**, **Volume**,
+  **Volume ÷ 20-day mean**, **From 52w high %**, **From 52w low %**, **ATR %**, **Volatility pct.**, **Regime**,
+  **Sector** and **Age (days)**. Their values come in one request for the whole list, computed in the background the
+  first time (**…** meanwhile) and refreshed every few minutes; a value of a bar behind the others' of its calendar
+  is shown muted, its tooltip saying why. A narrow panel scrolls the columns sideways.
 - **Add symbol to the watchlist** (`+`): a symbol search that adds to the open list.
-- **The table:** the symbol, its last 20 days as a small line, the last price, and the change and % against the
-  previous close. A click (or `Enter`) charts the symbol. Drag a row onto another to move it before it, or onto a
-  section's title to move it there.
+- **The table:** the symbol and the columns picked. A click (or `Enter`) charts the symbol. A column's title sorts
+  the rows within each section: up, again down, a third time back to the list's own order; an empty value is last
+  either way. Unsorted, drag a row onto another to move it before it, or onto a section's title to move it there
+  (sorted, dragging is off).
   - Right-click a row: **Set as the ESPP stock** or **Set as the RSU stock** (**Clear the … stock** once it is;
     Planner › Equity), remove it, or move it to another section (a synthetic symbol also has Edit and Delete);
     right-click a section's title: rename it, or remove it (its symbols stay).
