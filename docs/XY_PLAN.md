@@ -294,8 +294,18 @@ The four tracks do not depend on each other (except XY16's Claude part), so they
 | 5 | When | After NT8 |
 | 6 | The name | Phase XY, rounds XY1 to XY17 |
 
+## Answers (2026-12-17, before XY1)
+| # | Question | Answer |
+|---|---|---|
+| 1 | Where the drawdown periods and the rolling charts go | One new tab of the results panel holds both (the table above, the three charts below); Overview's drawdown strip marks the periods |
+| 2 | Which returns the rolling charts read | Session returns (the equity at each session's last bar), annualised by 252 sessions (365 for a coin), with Settings › Calculations' sigma and risk-free rate, as the headline Sharpe; Agents' function takes both, its defaults keeping Agents' numbers as they are |
+| 3 | The rolling beta's benchmark | The symbol itself: the run's buy-and-hold on the same bars (no other data; Tel Aviv shares and coins too) |
+| 4 | The window and the periods | A picker on the tab: 63, 126 or 252 sessions (63 at first, as Agents); the server returns all three, so the switch is instant; the table shows five periods |
+| 5 | How a period's length is counted | Both: trading days in the table (the symbol's calendar), calendar days in each cell's tooltip |
+| 6 | Buy-and-hold on the new tab | Yes, in both parts: its own periods table beside the strategy's, and its line on the Sharpe and volatility charts (its beta against itself is 1, not drawn) |
+| 7 | The learn page | A new page, "Drawdowns and rolling statistics", on the LP template, its worked example checked by a test |
+
 ## Questions still open (each asked before its round)
-- **XY1:** the rolling window's default and whether the benchmark is the strategy's or always SPY.
 - **XY2:** how many runs are kept, and whether every run is saved or only the ones the user saves.
 - **XY4:** which columns are on at first; whether the daily note takes tags.
 - **XY5, XY6:** each indicator's defaults against TradingView's; Ichimoku in rules (which lines).
