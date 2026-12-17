@@ -1,6 +1,6 @@
 # Phase AB — A fast and steady CI, a safe app.db, Tel Aviv funds, and the snapshot fix (plan)
 
-- Status: **planned 2026-12-17.** AB0 done the same day.
+- Status: **planned 2026-12-17.** AB0 done the same day; AB1 and AB2 done the same day (ADR 0174; `test_close_times` waits for the user, `docs/FLAKES.md`).
 - Asked for by the user on 2026-12-17, after the research of [NEXT_PHASE_RESEARCH.md](NEXT_PHASE_RESEARCH.md): the
   critical list of its proposals (1, 2, 8 and 13) and the defect found on the way. The user named the phase
   "Phase AB". The other proposals of the research stay outside the phase, unless the user adds them.
