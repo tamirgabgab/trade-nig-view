@@ -67,3 +67,50 @@ interval, so type `--interval` and `--h` as the chart shows them. `--json` print
 - Write the agents' journals or accounts, the drawings, the settings, today's entries, the news' seen mark or
   an earnings date.
 - Call Claude inside the app (Research's explain, reviews, the assistant), or run or pause an agent.
+
+## Claude Desktop (MCP)
+
+Claude Desktop can read ChartLab too, through a small MCP server that comes with the app. It offers fourteen
+read-only tools over the same API the skills use, so Claude quotes the screen's numbers. No tool writes, trades
+or reads your API keys. When ChartLab is closed, a tool answers in one line that it is not running and starts
+nothing.
+
+**Connect it (once):**
+
+1. Run `.\scripts\install-mcp.ps1`. It adds a `chartlab` entry to Claude Desktop's config
+   (`%APPDATA%\Claude\claude_desktop_config.json`), keeps every other entry and backs the file up first. It
+   prints the path it wrote. Run it again to check that the entry is there. `-Remove` deletes the entry.
+2. Quit Claude Desktop fully (its icon in the tray too) and start it again. The tools appear under
+   **Add files, connectors and more** (the `+` beside the message box), under `chartlab`.
+3. If the tools do not appear, open Claude Desktop's **Settings › Developer › Edit Config**. If it opens a
+   different file, run `.\scripts\install-mcp.ps1 -Config "<that file>"`. Claude Desktop's logs are in
+   `%APPDATA%\Claude\logs` (`mcp-server-chartlab.log`).
+
+The server runs as `uv run --directory <backend> python -m app.tools.mcp_server`. It uses `python -m` and no
+`.exe` made by uv (Smart App Control), and it talks only to `127.0.0.1:8000`.
+
+**The tools:**
+
+| Tool | What it reads |
+|---|---|
+| `watchlists` | Your watchlists, their sections and symbols |
+| `quotes` | The last price, the change from the previous close, the day's and the 52-week range |
+| `bars` | A symbol's newest bars on an interval (100 by default, 500 at most) |
+| `indicator` | One indicator's newest values, as the chart computes them (100 by default, 500 at most) |
+| `backtest_runs` | The saved backtest runs (Strategy › Saved runs), newest first |
+| `backtest_run` | One saved run: its metrics, the drawdown periods, the months and its first trades. It reads the run as it was saved and runs nothing again, so no trial is counted |
+| `journal` | The decision journal with its calibration and lessons (the newest 50 decisions by default) |
+| `alerts` | The alerts and watchers, and the newest lines of the fired log |
+| `screen_fields` | The screener's fields of each symbol on its last closed daily bar |
+| `calendar` | The events of the watchlists' symbols between two dates |
+| `news` | A symbol's newest headlines by bar. It never marks a headline as seen |
+| `paper_accounts` | The paper accounts' capital, equity and profit, in shekels |
+| `learn_pages`, `learn_page` | The list of learn pages and guide chapters, and one page as Markdown |
+
+**What Claude sees.** Each tool returns the API's answer at full precision, and beside each number a
+`display` text written as Settings › Numbers writes it. Your journal's notes and your paper accounts go to
+Claude Desktop when it calls those tools. A list longer than its `limit` is cut, and the answer says how many
+rows were left out. An answer over 100 KB is cut with a note.
+
+Asked for something the tools do not cover (a new backtest, the odds of a plan, writing an alert), Claude
+Desktop has no way to do it. Use the screen or a `/chartlab-*` skill in Claude Code instead.
