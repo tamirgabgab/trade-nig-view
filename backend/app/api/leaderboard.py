@@ -954,7 +954,11 @@ def _run_out(
     if keep is not None:
         rows = [narrowed(r, keep) for r in rows]
     status = cast("Status", document.get("status") or "stopped")
-    if status == "running" and not alive:
+    if alive:
+        # Its end is saved a moment before its thread ends: "done" only once nothing runs, so a
+        # Delete or a Run right after it is never refused as busy (AB2).
+        status = "running"
+    elif status == "running":
         status = "stopped"  # the app stopped meanwhile
     holdout = document.get("holdout_ts")
     stored = (
