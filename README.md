@@ -113,7 +113,9 @@ user's machine.
   from the consolidated tape's trades, with a bid-ask spread pane), with extended hours for US stocks; compare up
   to three symbols; **up to four charts at once** (side by side, stacked or 2 × 2), each its own symbol, interval and
   indicators, with the crosshair and the time span synced by time; named layouts, several watchlists, undo/redo,
-  `Ctrl+K` palette.
+  `Ctrl+K` palette. Each watchlist picks its **columns** (ADR 0174): the quotes' and the screener's fields (gap,
+  volume against its 20-day mean, distance from the 52-week high and low, ATR %, the volatility's percentile,
+  the regime, the sector), one request for the whole list, sorted within each section.
 - **Live prices** for US stocks and ETFs (with Alpaca keys): the forming bar and the watchlist follow IEX's trades
   as they happen; the stored bars stay consolidated (SIP).
 - **Crypto**: BTC, ETH and SOL against the dollar on UTC days, every day of the week; daily bars from Yahoo, intraday
@@ -196,7 +198,8 @@ user's machine.
   Wilson interval, mean and total R against the decisions without it, called worse or better only when it survives
   the false discovery rate test across every tag ("too few" under the minimum); the mean R by weekday and hour and
   a month of each day's R in the exchange's clock, a tag or a day filtering the decisions; the paper trades' returns
-  by strategy with their own family test. No advice and no score.
+  by strategy with their own family test. No advice and no score. A **day note** (ADR 0174): a few lines of your
+  own on any day, opened from the month or Day note, marked on the calendar and downloaded as its own CSV.
 - **Day-trade desk** (ADR 0135; paper only, read only): a sidebar tab that walks one trade on the main chart
   through eleven steps (scan, news and earnings date, trigger, exits, setup history and session clock, odds, size,
   check, why card, alerts, journal). Each step shows a state (done, waiting, missing, blocked or stale) with its

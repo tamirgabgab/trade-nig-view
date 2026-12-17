@@ -933,7 +933,7 @@ no broker, no order. The questions before each round are at the end of the plan.
 - [x] XY1 — The backtest report: drawdown periods, the underwater curve, rolling Sharpe, volatility and beta
 - [x] XY2 — Saved backtest runs, and two runs side by side
 - [x] XY3 — A one-page report to print or save as PDF
-- [ ] XY4 — Columns to choose in the watchlist (the screener's fields) and the journal's daily note
+- [x] XY4 — Columns to choose in the watchlist (the screener's fields) and the journal's daily note
 - [ ] XY5 — Ichimoku, Parabolic SAR, Aroon
 - [ ] XY6 — CCI, MFI, Williams %R, ROC
 - [ ] XY7 — One tool catalogue over the API, and a read-only MCP server on it (the official `mcp` package)
