@@ -46,9 +46,11 @@ which must keep working on any version to restore one).
   a throw-away folder, offline, on the test universe: a watchlist, a layout and drawings through the API, one
   synthetic row in every other table; no personal data, no key). `test_appdb_fixture.py` opens every committed
   fixture with the current code (nothing lost, every document through its store's upgrade steps, the main reads at
-  200) and fails when a fresh file's tables, indexes and triggers differ from the newest fixture's.
+  200) and fails when a fresh file's tables, columns (`table_xinfo`), indexes or triggers (their SQL) differ from the
+  newest fixture's.
 - **The rule for every later phase:** a new or changed table, column, index or trigger of `app.db` is a new version:
-  its migration in `MIGRATIONS` (never deleting the user's data; an append-only table's triggers respected), the
+  its migration in `MIGRATIONS` (never deleting the user's data; an append-only table's triggers respected; a table
+  that does not exist yet tolerated, since a file first made by the collector or the backfill CLI holds few), the
   fixture `app-v<N>.db` added beside the old ones, which stay, and a test of the migration on the previous fixture.
   `bars.db` stays a cache with no version (answer 1).
 

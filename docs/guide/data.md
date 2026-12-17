@@ -128,8 +128,9 @@ beside the commit of the code that runs.
 - **`.\scripts\rollback.ps1`** goes back to before the last upgrade: it puts that backup back (the current file is
   kept as `data\app-replaced-<time>.db`) and checks the code out at the version that last opened the old file. While
   it is pinned there, the desktop icon does not update; `git switch main` (in the app's folder) goes back to the
-  newest version, which upgrades the file again on its next start. It refuses while ChartLab is open, stops the
-  hidden backend, and leaves the code where it is when it has local changes (it prints the command instead).
+  newest version, which upgrades the file again on its next start. It refuses while ChartLab is open and stops the
+  hidden backend. It changes nothing at all (it says why) when the code cannot follow the file: local changes in
+  the code, a commit that was not recorded or is not in the checkout, or a file already rolled back.
 
 ```powershell
 cd $HOME\chartlab

@@ -77,12 +77,29 @@ def test_an_old_fixture_opens_and_every_table_reads(opened: tuple[TestClient, Pa
 def test_a_new_file_has_the_newest_fixtures_schema(
     opened: tuple[TestClient, Path, Path], settings: Settings, tmp_path: Path
 ) -> None:
-    """A table, index or trigger added with no new version (and no new fixture) fails here."""
+    """A table, column, index or trigger added with no new version (and no new fixture) fails."""
     _, copy, _ = opened
     fresh = settings.model_copy(update={"chartlab_data_dir": tmp_path / "fresh"})
     with TestClient(create_app(fresh)):
         pass
-    assert _schema(tmp_path / "fresh" / "app.db") == _schema(copy)
+    assert _layout(tmp_path / "fresh" / "app.db") == _layout(copy)
+
+
+def _layout(path: Path) -> dict[str, object]:
+    """Each table's columns (name, type, not null, default, key) and each index's and trigger's
+    SQL: a column added to a store's ``CREATE TABLE`` with no migration differs here. Not the
+    tables' SQL, which an ``ALTER TABLE ADD COLUMN`` rewrites."""
+    out: dict[str, object] = {}
+    with closing(sqlite3.connect(path)) as conn:
+        for kind, name, sql in conn.execute(
+            "SELECT type, name, sql FROM sqlite_master WHERE name NOT LIKE 'sqlite_%'"
+        ):
+            if kind == "table":
+                columns = conn.execute(f'PRAGMA table_xinfo("{name}")').fetchall()
+                out[f"table {name}"] = sorted(tuple(c[1:]) for c in columns)
+            else:
+                out[f"{kind} {name}"] = sql
+    return out
 
 
 @pytest.mark.parametrize("opened", FIXTURES[-1:], indirect=True, ids=lambda p: p.name)
