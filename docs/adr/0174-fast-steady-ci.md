@@ -55,4 +55,14 @@ on a slow runner, exact comparisons of floats computed through libm, and a race 
 - The push explores fewer Hypothesis examples than before (the same ones each time); the nightly search makes
   up for it, and a failure it finds becomes a fixed `@example`.
 - A budget missed on a push is no longer seen until the night.
-- The times: before, 67 minutes to all green (`110a43e8`); after, recorded below from this round's run.
+- The times, before (`110a43e8`) and after (`94cb6a58`, this round's push, every job green):
+
+  | | Before | After |
+  |---|---|---|
+  | All green | 67 min | 26 min (E2E on ubuntu is now the longest job) |
+  | Static gates, the first red a lint or type error can give | inside the gates' one step | 4 min ubuntu, 7.5 min Windows |
+  | pytest | inside the gates: 32 min ubuntu (with coverage), 66 min Windows | slowest shard 6.8 min ubuntu, 15.8 min Windows |
+  | Frontend tests + build | inside the gates | 3 min ubuntu, 7.3 min Windows |
+
+  Locally, `HYPOTHESIS_PROFILE=nightly pytest -m hypothesis` ran 263 tests in 22 minutes, all passed; the whole
+  suite in four local shards passed 11,892 tests.
