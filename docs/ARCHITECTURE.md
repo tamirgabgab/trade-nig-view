@@ -97,7 +97,7 @@ reads its index from `MacroService` (ADR 0032).
 | `frontend/` | React app (`src/`), Playwright E2E (`e2e/`, an axe accessibility scan among them, ADR 0063) |
 | `docs/` | Roadmap, plans, this file, `adr/`, learn pages (`indicators/`; Phase QB's 18 share one template, `tests/unit/test_learn_pages.py`, ADR 0157) and the user guide (`guide/`: chapters, `img/`, `controls.json`), both served by `/api/learn` |
 | `scripts/` | Setup, dev, test, lint, update, gen-api (`.ps1` + `.sh`); fixtures and macro snapshots; the intraday collector and its scheduler; Alpaca keys, probe and recordings (the user's machine only); `check_native.py` (Smart App Control), `check_universe.py` |
-| `.github/workflows/ci.yml` | Quality gates on ubuntu and windows (setup + all gates, PowerShell script checks, production build, indicator scoreboard artifact); E2E on ubuntu (Playwright, Chromium) |
+| `.github/workflows/ci.yml` | A push to `main` (ADR 0174): static gates and the script checks, the frontend's tests and build, pytest in 6 shards (`tests/shards.py`, `tests/durations.json`), each on ubuntu and windows; E2E (Playwright, Chromium) on ubuntu and a subset on windows. Nightly and by hand: every E2E spec on windows, coverage with the indicator scoreboard artifact, the random Hypothesis search and the time budgets, each failure an issue |
 
 ### Backend modules (`backend/app/`)
 

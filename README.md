@@ -142,6 +142,9 @@ user's machine.
   fields that read data, every day on the Planner's.
 - Accessible: text keeps WCAG AA contrast in every theme and accent (a unit test checks each one), every control
   is reachable from the keyboard with a visible focus ring, and an axe-core scan of every screen runs in the E2E tests.
+- A fast and steady CI (ADR 0174): every push to `main` runs the static gates, the frontend and the backend's
+  tests in six shards on ubuntu and Windows, with the same Hypothesis examples each time; coverage, the random
+  search and the time budgets run nightly, and the known flakes are kept in [docs/FLAKES.md](docs/FLAKES.md).
 
 **Learning**
 - A learn page for every indicator: derived formulas (KaTeX), live widgets on random or real symbols, event studies
