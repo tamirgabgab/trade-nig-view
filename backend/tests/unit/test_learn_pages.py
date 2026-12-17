@@ -172,6 +172,16 @@ LP_SECTIONS = (
 NT_PAGES: set[str] = {"watchers", "follow-up", "event-study", "research-agent", "expression"}
 #: Phase XY's pages (XY1, the user's answer 7 before XY1): LP's template.
 XY_PAGES: set[str] = {"drawdowns-rolling"}
+#: XY5's and XY6's indicator pages (the user's request before XY5): LP's template too.
+XY_INDICATOR_PAGES: set[str] = {
+    "ichimoku",
+    "parabolic-sar",
+    "aroon",
+    "cci",
+    "mfi",
+    "williams-r",
+    "roc",
+}
 #: Sections whose formulas reuse the symbols the Formula section's tables already gave.
 REUSES_SYMBOLS = {"Worked example", "Where it comes from", "Evidence", "Decay"}
 SYMBOL_TABLE = "| Symbol | Meaning | Units / typical range |"
@@ -460,12 +470,15 @@ def test_xy_pages_are_registered() -> None:
     assert set(ALL_PAGES) >= XY_PAGES
     assert CONCEPT_PAGES.keys() >= XY_PAGES
     assert not XY_PAGES & (V2_PAGES | PLANNER_PAGES | QB_PAGES | LP_PAGES | NT_PAGES)
+    assert set(ALL_PAGES) >= XY_INDICATOR_PAGES
+    assert {spec.learn_slug for spec in CATALOG.values()} >= XY_INDICATOR_PAGES
+    assert not XY_INDICATOR_PAGES & (V2_PAGES | QB_PAGES | XY_PAGES)
 
 
 @pytest.mark.parametrize(
     ("slug", "sections"),
     [(s, QB_SECTIONS) for s in sorted(QB_PAGES)]
-    + [(s, LP_SECTIONS) for s in sorted(LP_PAGES | NT_PAGES | XY_PAGES)],
+    + [(s, LP_SECTIONS) for s in sorted(LP_PAGES | NT_PAGES | XY_PAGES | XY_INDICATOR_PAGES)],
 )
 def test_qb_and_lp_pages_have_their_sections_and_a_symbol_table_for_every_formula(
     slug: str, sections: tuple[str, ...]
