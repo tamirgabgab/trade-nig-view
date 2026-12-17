@@ -38,6 +38,8 @@ const line = (name: string, values: (number | null)[]) => ({
   values,
   displayShift: 0,
   ahead: [],
+  offset: 0,
+  readable: true,
   lineStyle: undefined,
   shown: true,
 });
@@ -104,6 +106,36 @@ describe('AlertDialog', () => {
       },
     ]);
     expect(useUiStore.getState().toast?.message).toBe('Created alert: AAPL crossing up 190.46');
+  });
+
+  it('offers Ichimoku at its own bar: not the spans drawn off it, not the lagging span', () => {
+    const data = useChartDataStore.getState().data;
+    const view = data?.views[0];
+    if (data === null || view === undefined) throw new Error('no data');
+    useChartDataStore.getState().setData({
+      ...data,
+      views: [
+        {
+          ...view,
+          label: 'Ichimoku',
+          outputs: [
+            line('tenkan', [10]),
+            { ...line('chikou', [null]), offset: -25, readable: false },
+            { ...line('span_a', [12]), offset: 25 },
+            { ...line('cloud_a', [11]), style: { display: 'none' } },
+          ],
+        },
+      ],
+    });
+    renderWithQuery(<AlertDialog />);
+    const watch = screen.getByRole('combobox', { name: 'Watch' });
+    const options = within(watch)
+      .getAllByRole('option')
+      .map((o) => o.textContent);
+    expect(options).toContain('Ichimoku · TENKAN');
+    expect(options).toContain('Ichimoku · CLOUD_A');
+    expect(options).not.toContain('Ichimoku · CHIKOU');
+    expect(options).not.toContain('Ichimoku · SPAN_A');
   });
 
   it("creates an indicator alert on the chart's interval, from its last value", async () => {

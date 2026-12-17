@@ -22,7 +22,7 @@ import { format } from './formatNumber.ts';
 import { ModalShell } from './ModalShell.tsx';
 import { NumberInput } from './NumberInput.tsx';
 import styles from './SyntheticSymbolDialog.module.css';
-import { intervalUse, valueOutputs, type IndicatorView } from './useChartIndicators.ts';
+import { intervalUse, ruleOutputs, type IndicatorView } from './useChartIndicators.ts';
 import type { OverlayAttrs } from './usePresence.ts';
 import { Button } from './Button.tsx';
 
@@ -107,7 +107,7 @@ export function AlertForm({ attrs }: { attrs: OverlayAttrs | undefined }) {
         // Not one the chart cannot draw (LP8: its interval at or below the chart's).
         .filter((v) => v.spec !== undefined && v.error === null && v.note === null && !seconds)
         .flatMap((view) => {
-          const outputs = valueOutputs(view);
+          const outputs = ruleOutputs(view);
           return outputs.map((o) => ({
             key: `${view.instance.uid}:${o.name}`,
             label: outputs.length > 1 ? `${view.label} · ${o.label}` : view.label,
