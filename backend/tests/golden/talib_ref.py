@@ -67,6 +67,37 @@ class TaLib(Protocol):
     def AVGPRICE(  # noqa: N802
         self, open: FloatArray, high: FloatArray, low: FloatArray, close: FloatArray
     ) -> FloatArray: ...
+    def ROC(self, real: FloatArray, timeperiod: int) -> FloatArray: ...  # noqa: N802
+    def WILLR(  # noqa: N802
+        self, high: FloatArray, low: FloatArray, close: FloatArray, timeperiod: int
+    ) -> FloatArray: ...
+    def CCI(  # noqa: N802
+        self, high: FloatArray, low: FloatArray, close: FloatArray, timeperiod: int
+    ) -> FloatArray: ...
+    def MFI(  # noqa: N802
+        self,
+        high: FloatArray,
+        low: FloatArray,
+        close: FloatArray,
+        volume: FloatArray,
+        timeperiod: int,
+    ) -> FloatArray: ...
+    def AROON(  # noqa: N802
+        self, high: FloatArray, low: FloatArray, timeperiod: int
+    ) -> tuple[FloatArray, FloatArray]: ...
+    def SAREXT(  # noqa: N802
+        self,
+        high: FloatArray,
+        low: FloatArray,
+        startvalue: float,
+        offsetonreverse: float,
+        accelerationinitlong: float,
+        accelerationlong: float,
+        accelerationmaxlong: float,
+        accelerationinitshort: float,
+        accelerationshort: float,
+        accelerationmaxshort: float,
+    ) -> FloatArray: ...
 
 
 def load_talib() -> tuple[TaLib | None, str]:
