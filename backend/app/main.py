@@ -59,6 +59,7 @@ from app.api import (
     indicators,
     jobs,
     journal,
+    journal_days,
     layouts,
     leaderboard,
     learn,
@@ -464,6 +465,7 @@ def close_stores(app: FastAPI) -> None:
         "templates",
         "screens",
         "screen_results",
+        "field_values",
         "expressions",
         "settings_store",
         "watchlists",
@@ -477,6 +479,7 @@ def close_stores(app: FastAPI) -> None:
         "relations_store",
         "ranking_store",
         "day_entries",
+        "journal_days",
         "earnings",
         "news_seen",
         "practice",
@@ -619,6 +622,9 @@ def create_app(settings: Settings | None = None) -> FastAPI:  # noqa: PLR0915 - 
         app_db, "expressions", expressions.ExpressionNotFoundError
     )
     app.state.screen_results = DocumentStore(app_db, "screen_results", screens.ScreenNotFoundError)
+    app.state.field_values = screens.FieldValuesCache(  # XY4's watchlist columns
+        lambda symbol: screens.values_of(symbol, app.state.bar_service, universe)
+    )
     display.use_settings(live_settings.get())  # the backend's text (DEF1)
     apply_log_level(live_settings.get(), settings)  # Settings' log level over LOG_LEVEL (DEF11)
     seeds = DocumentStore(app_db, "seeds", ChartLabError)  # what was saved once (E0)
@@ -632,6 +638,9 @@ def create_app(settings: Settings | None = None) -> FastAPI:  # noqa: PLR0915 - 
     app.state.backtest_runs = BacktestRuns(app_db)  # XY2
     app.state.etf_lab = DocumentStore(app_db, "etf_lab", ChartLabError)  # QB2b's Every setting
     app.state.day_entries = DocumentStore(app_db, "day_entries", ChartLabError)  # DT5
+    app.state.journal_days = DocumentStore(  # XY4's daily notes
+        app_db, "journal_days", journal_days.JournalDayNotFoundError
+    )
     app.state.earnings = DocumentStore(app_db, "earnings", ChartLabError)  # DT8
     app.state.news_seen = DocumentStore(app_db, "news_seen", ChartLabError)  # DT8
     app.state.calendar, app.state.calendar_refresher = build_calendar(  # LP1
@@ -868,6 +877,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:  # noqa: PLR0915 - 
         scan.router,
         trade_size.router,
         journal.router,
+        journal_days.router,
         odds_api.router,
         risk.router,
         regime.router,

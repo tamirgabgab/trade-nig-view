@@ -161,6 +161,10 @@ def put_watchlist(
         "schema_version": SCHEMA_VERSION,
         "sections": [s.model_dump(mode="json") for s in sections],
     }
+    if body.view is not None:
+        document["view"] = body.view.model_dump(mode="json")
+    elif (stored := store.get(name)) is not None and "view" in stored[1]:
+        document["view"] = stored[1]["view"]  # a save of the sections alone keeps the view
     revision, updated_at = store.put(name, body.revision, document)
     return _document(name, revision, updated_at, document)
 

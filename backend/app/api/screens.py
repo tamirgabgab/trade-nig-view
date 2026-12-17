@@ -12,7 +12,10 @@ from __future__ import annotations
 
 import hashlib
 import json
+import threading
+import time
 from collections.abc import Callable, Mapping
+from concurrent.futures import ThreadPoolExecutor
 from contextlib import nullcontext
 from dataclasses import dataclass
 from datetime import UTC, date, datetime
@@ -44,7 +47,9 @@ from app.models.layouts import DocumentName
 from app.models.screens import (
     SCHEMA_VERSION,
     Column,
+    FieldId,
     FieldInfo,
+    FieldValues,
     LeftOut,
     ScreenBody,
     ScreenDocument,
@@ -499,6 +504,117 @@ def screen_fields() -> ScreenFields:
         sectors=list(SECTORS),
         regimes=list(REGIMES),
     )
+
+
+#: A full watchlist and the chart's symbol, as ``/quotes``.
+MAX_VALUE_SYMBOLS = 201
+#: How long a symbol's fields are served before they are computed again (in the background,
+#: served meanwhile), and a symbol without values (no bars yet) before it is tried again.
+VALUES_TTL_S = 300.0
+LEFT_OUT_TTL_S = 60.0
+_ALL_FIELDS = [Column(key=f.id, label=f.label, kind=f.kind) for f in FIELDS.values()]
+
+
+def values_of(symbol: str, service: BarService, universe: Universe) -> _Screened | LeftOut:
+    """Every field of ``symbol`` on its last closed daily bar: a run's own code with no filter,
+    read from the cache (nothing downloads)."""
+    filters = ScreenFilters()
+    return _screen_one(
+        symbol,
+        filters,
+        check(filters),
+        _ALL_FIELDS,
+        service.cache_only(),
+        sector_index(universe),
+        now(),
+    )
+
+
+class FieldValuesCache:
+    """XY4's watchlist columns: each symbol's fields computed once, in the background (a cold
+    list of 200 takes seconds), then served for ``VALUES_TTL_S`` and served while computed again.
+    Only a symbol never computed is pending: the page asks again soon, as for ``/quotes``."""
+
+    def __init__(
+        self,
+        compute: Callable[[str], _Screened | LeftOut],
+        clock: Callable[[], float] = time.monotonic,
+    ) -> None:
+        self._compute = compute
+        self._clock = clock
+        self._entries: dict[str, tuple[float, _Screened | LeftOut]] = {}
+        self._running: set[str] = set()
+        self._lock = threading.Lock()
+        self._pool = ThreadPoolExecutor(max_workers=2, thread_name_prefix="field-values")
+
+    def get(self, symbols: list[str]) -> list[_Screened | LeftOut | None]:
+        """Each symbol's entry (None: pending), starting the computation of the missing or old."""
+        at = self._clock()
+        out: list[_Screened | LeftOut | None] = []
+        with self._lock:
+            for symbol in symbols:
+                hit = self._entries.get(symbol)
+                ttl = LEFT_OUT_TTL_S if hit and isinstance(hit[1], LeftOut) else VALUES_TTL_S
+                if (hit is None or at - hit[0] >= ttl) and symbol not in self._running:
+                    self._running.add(symbol)
+                    self._pool.submit(self._run, symbol)
+                out.append(None if hit is None else hit[1])
+        return out
+
+    def _run(self, symbol: str) -> None:
+        try:
+            got = self._compute(symbol)
+        except Exception as e:
+            got = LeftOut(symbol=symbol, reason=f"no data: {why(e)}")
+        with self._lock:
+            self._entries[symbol] = (self._clock(), got)
+            self._running.discard(symbol)
+
+    def close(self) -> None:
+        self._pool.shutdown(wait=False, cancel_futures=True)
+
+
+def get_field_values(request: Request) -> FieldValuesCache:
+    return cast("FieldValuesCache", request.app.state.field_values)
+
+
+@router.get("/screens/values", response_model=list[FieldValues])
+def field_values(
+    cache: Annotated[FieldValuesCache, Depends(get_field_values)],
+    symbols: Annotated[str, Query(description="Comma-separated, e.g. 'AAPL,^GSPC'")],
+    fields: Annotated[list[FieldId], Query(min_length=1)],
+) -> list[FieldValues]:
+    """The screener's fields of each symbol on its last closed daily bar (XY4's watchlist
+    columns), from ``FieldValuesCache``: ``pending`` until first computed. A symbol whose last
+    bar is behind the newest of its calendar's keeps its values, with why."""
+    requested = list(dict.fromkeys(s.strip() for s in symbols.split(",") if s.strip()))
+    requested = requested[:MAX_VALUE_SYMBOLS]
+    done = cache.get(requested)
+    newest: dict[str, str] = {}
+    for s in done:
+        if isinstance(s, _Screened):
+            cal = calendar_for(s.info)
+            newest[cal] = max(newest.get(cal, s.day), s.day)
+    out: list[FieldValues] = []
+    for asked, s in zip(requested, done, strict=True):
+        if not isinstance(s, _Screened):
+            reason = None if s is None else s.reason
+            out.append(
+                FieldValues(symbol=asked, time=None, values={}, reason=reason, pending=s is None)
+            )
+            continue
+        latest = newest[calendar_for(s.info)]
+        stale = f"stale: its last bar is {_dmy(s.day)}, others' {_dmy(latest)}"
+        out.append(
+            FieldValues(
+                symbol=asked,
+                time=s.day,
+                values={f: s.values[f] for f in fields},
+                reason=stale if s.day < latest else None,
+                pending=False,
+            )
+        )
+    return out
 
 
 @router.get("/screens", response_model=ScreenList)

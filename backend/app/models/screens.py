@@ -279,3 +279,15 @@ class ScreenFields(BaseModel):
     fields: list[FieldInfo]
     sectors: list[str] = Field(description="The sector field's names, by its value")
     regimes: list[str] = Field(description="The regime field's names, for -1, 0 and 1")
+
+
+class FieldValues(BaseModel):
+    """One symbol's fields on its last closed daily bar (XY4's watchlist columns)."""
+
+    symbol: str
+    time: str | None = Field(description="Its last closed daily bar, 'YYYY-MM-DD'; null with none")
+    values: dict[str, float | str | None] = Field(description="By field id; null when not known")
+    reason: str | None = Field(
+        description="Why it has no values, or why they are old (a bar behind its calendar's)"
+    )
+    pending: bool = Field(description="Not computed yet: ask again soon")
