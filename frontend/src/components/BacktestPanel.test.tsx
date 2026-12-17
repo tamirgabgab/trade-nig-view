@@ -7,6 +7,7 @@ import type { Strategy } from '../api/strategies.ts';
 import { useChartDataStore } from '../store/chartDataStore.ts';
 import { useChartStore } from '../store/chartStore.ts';
 import { usePanelWidthStore } from '../store/panelWidthStore.ts';
+import { useReplayStore } from '../store/replayStore.ts';
 import { useStrategyStore } from '../store/strategyStore.ts';
 import { captureDownloads } from '../test/downloads.ts';
 import { jsonResponse, renderWithQuery, stubApi } from '../test/render.tsx';
@@ -463,6 +464,20 @@ describe('BacktestPanel, saved runs (XY2)', () => {
     );
     expect(panel).toHaveTextContent('Saved run · AAPL · 1D · 5 bars');
     expect(asked).toEqual([]); // never run again: no trial, no new row
+  });
+
+  it('is not cut by a replay of its bars: that would run it again on today’s bars', async () => {
+    useChartStore.setState({ symbol: 'AAPL', interval: '1D' });
+    useReplayStore.setState({ mode: 'on', symbol: 'AAPL', cursor: '2020-12-31' });
+    renderWithQuery(<BacktestPanel />);
+    const panel = screen.getByRole('region', { name: 'Results panel' });
+    expect(await within(panel).findByRole('img')).toHaveAccessibleName(
+      /strategy ended at 103,400\.00/,
+    );
+    await new Promise((resolve) => setTimeout(resolve, 300)); // past the cursor's debounce
+    expect(panel).not.toHaveTextContent('to the replay’s bar');
+    expect(asked).toEqual([]);
+    useReplayStore.setState(useReplayStore.getInitialState());
   });
 
   it('compares two saved runs: returns on one axis, B − A and what differs', async () => {

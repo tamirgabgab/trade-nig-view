@@ -116,7 +116,9 @@ export function BacktestPanel({ className }: { className?: string | undefined })
   // A replay of the run's symbol and bars (B6): only what is known at its bar.
   const replay = useReplayStore();
   const chartInterval = useChartStore((s) => s.interval);
+  // A saved run stays as it was saved: a replay does not run it again on today's bars.
   const replaying =
+    run?.saved === undefined &&
     replay.mode === 'on' &&
     full.data !== undefined &&
     replay.symbol === full.data.symbol &&

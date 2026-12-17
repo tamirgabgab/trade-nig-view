@@ -88,6 +88,16 @@ def test_the_recent_cap_and_a_kept_run(api: TestClient, monkeypatch: pytest.Monk
     assert [r["summary"]["capital"] for r in _runs(api)] == [5000, 4000]
 
 
+def test_a_run_deleted_past_undo_is_saved_anew(
+    api: TestClient, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    _run(api)
+    assert api.delete(f"/api/backtest/runs/{_runs(api)[0]['id']}").status_code == 204
+    monkeypatch.setattr(backtest_runs, "UNDO_SECONDS", -1)  # the hour has passed
+    _run(api)
+    assert len(_runs(api)) == 1
+
+
 def test_delete_and_undo(api: TestClient) -> None:
     _run(api)
     run_id = _runs(api)[0]["id"]

@@ -30,11 +30,12 @@ files.
   long intraday run may take several MB, so 50 of them could have grown `app.db`, and its daily backup, by GBs.
   A kept run, named with **Keep**, is outside both limits.
 - **Delete with Undo:** a delete marks the row; `POST /backtest/runs/{id}/restore` clears the mark. Marked rows go
-  for good on the next save after an hour.
+  for good on the next save after an hour, before the new run's key is looked up (the same run again is then
+  saved anew).
 - **Reopening never runs again:** the store's `Run` carries the saved run's id, and one hook (`useRunResult`)
   serves the results panel, the chart's trade boxes and the Strategy tab from `GET /backtest/runs/{id}` instead of
-  `POST /backtest`. Nothing is counted among the trials (the Deflated Sharpe's count is unchanged). A replay on a
-  saved run still cuts it on today's bars, as before.
+  `POST /backtest`. Nothing is counted among the trials (the Deflated Sharpe's count is unchanged). A replay does not
+  cut a saved run (that would run it again on today's bars): it stays as it was saved.
 - **The list and the comparison** (answers 3 and 5): **Saved runs** in the Strategy tab's Backtest section (open,
   keep, unkeep, delete, pick two); **Compare** in the results panel: both equities as a cumulative return from each
   run's own capital on one UTC time axis (a day at its midnight, intraday bars at their seconds), the metrics with

@@ -75,11 +75,13 @@ class BacktestRuns:
         self, key: str, request: Mapping[str, object], summary: Mapping[str, object], response: str
     ) -> int:
         """Save a finished run (its response as JSON text); the same ``key`` again is the row
-        already there (left as it is, deleted too). The oldest Recent runs past the cap go, and
-        deletes older than an hour."""
+        already there (left as it is, deleted within the hour too). Deletes older than an hour go
+        first, and the oldest Recent runs past the cap after."""
         now = int(time.time())
         blob = zlib.compress(response.encode(), 6)
         with self._lock, self._conn:
+            # Deletes past Undo go first: the same run again is then saved anew.
+            self._conn.execute("DELETE FROM backtest_runs WHERE deleted < ?", (now - UNDO_SECONDS,))
             found = self._conn.execute("SELECT id FROM backtest_runs WHERE key = ?", (key,))
             row = found.fetchone()
             if row is not None:  # a deleted one stays deleted
@@ -97,7 +99,6 @@ class BacktestRuns:
                 "WHERE n > 1 AND (n > ? OR total > ?))",
                 (RECENT_CAP, RECENT_BYTES),
             )
-            self._conn.execute("DELETE FROM backtest_runs WHERE deleted < ?", (now - UNDO_SECONDS,))
             return int(cur.lastrowid or 0)
 
     def list(self) -> list[Row]:
