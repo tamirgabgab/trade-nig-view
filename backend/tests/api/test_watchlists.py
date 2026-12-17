@@ -32,6 +32,8 @@ def test_default_is_synthesized_until_the_first_save(client: TestClient) -> None
                 "revision": 0,
                 "updated_at": "",
                 "sections": DEFAULT_SECTIONS,
+                # XY4: the quotes' columns, unsorted, until the list picks its own
+                "view": {"columns": ["spark", "last", "chg", "chg_pct"], "sort": None},
             }
         ]
     }

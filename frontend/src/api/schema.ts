@@ -1384,7 +1384,7 @@ export interface paths {
         };
         /**
          * List Days
-         * @description Every daily note, oldest first.
+         * @description Every day saved, oldest first (a deleted note's empty, with its revision).
          */
         get: operations["list_days_api_journal_days_get"];
         put?: never;
@@ -1405,8 +1405,8 @@ export interface paths {
         get?: never;
         /**
          * Put Day
-         * @description Save the day's note (``revision`` 0: a new one; a stale one is a 409); an empty text
-         *     deletes it.
+         * @description Save the day's note (``revision`` 0: never saved; a stale one is a 409); an empty text
+         *     deletes it (its row kept, empty).
          */
         put: operations["put_day_api_journal_days__day__put"];
         post?: never;
@@ -13487,7 +13487,7 @@ export interface components {
         JournalDays: {
             /**
              * Days
-             * @description Every day with a note, oldest first
+             * @description Every day saved, oldest first; a deleted note's has an empty text
              */
             days: components["schemas"]["JournalDay"][];
         };

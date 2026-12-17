@@ -4232,7 +4232,7 @@
           "journal"
         ],
         "summary": "List Days",
-        "description": "Every daily note, oldest first.",
+        "description": "Every day saved, oldest first (a deleted note's empty, with its revision).",
         "operationId": "list_days_api_journal_days_get",
         "responses": {
           "200": {
@@ -4254,7 +4254,7 @@
           "journal"
         ],
         "summary": "Put Day",
-        "description": "Save the day's note (``revision`` 0: a new one; a stale one is a 409); an empty text\ndeletes it.",
+        "description": "Save the day's note (``revision`` 0: never saved; a stale one is a 409); an empty text\ndeletes it (its row kept, empty).",
         "operationId": "put_day_api_journal_days__day__put",
         "parameters": [
           {
@@ -32203,7 +32203,7 @@
             },
             "type": "array",
             "title": "Days",
-            "description": "Every day with a note, oldest first"
+            "description": "Every day saved, oldest first; a deleted note's has an empty text"
           }
         },
         "type": "object",

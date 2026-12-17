@@ -1191,7 +1191,7 @@
    ```powershell
    cd $HOME\chartlab
    cd backend; uv run python -m pytest tests/api/test_xy4.py tests/api/test_xy4_unchanged.py tests/api/test_screens.py tests/api/test_watchlists.py tests/unit/test_guide.py; cd ..
-   cd frontend; npx vitest run src/components/WatchlistColumns.test.tsx src/components/watchlistColumns.test.ts src/components/JournalPanel.test.tsx src/components/DayNote.test.tsx src/components/Watchlist.test.tsx src/screener src/styles
+   cd frontend; npx vitest run src/components/WatchlistColumnsMenu.test.tsx src/components/watchlistColumns.test.ts src/components/JournalPanel.test.tsx src/components/DayNote.test.tsx src/components/Watchlist.test.tsx src/screener src/styles
    npm run e2e -- --trace off e2e/watchlist-columns.spec.ts e2e/lessons.spec.ts e2e/guide-coverage.spec.ts
    ```
    צפוי: הכול passed.
