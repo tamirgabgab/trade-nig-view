@@ -5,10 +5,12 @@ import { format, formatFraction } from './formatNumber.ts';
 import styles from './RiskOverTime.module.css';
 
 /** A count of sessions, its calendar days in the tooltip (XY1, answer 5). */
-function Days({ trading, calendar }: { trading: number | null; calendar: number | null }) {
-  if (trading === null || calendar === null) return <td>not yet</td>;
-  return <td title={`${format(calendar, 'count')} calendar days`}>{format(trading, 'count')}</td>;
-}
+const days = (trading: number | null, calendar: number | null) =>
+  trading === null || calendar === null ? (
+    <td>not yet</td>
+  ) : (
+    <td title={`${format(calendar, 'count')} calendar days`}>{format(trading, 'count')}</td>
+  );
 
 /**
  * The deepest periods under water of one equity (XY1), deepest first: the peak, the trough and
@@ -51,9 +53,9 @@ export function DrawdownPeriods({
             <td>{formatBarTime(p.trough, zone)}</td>
             <td>{p.recovery === null ? 'not yet' : formatBarTime(p.recovery, zone)}</td>
             <td data-dir="down">{formatFraction(p.depth)}</td>
-            <Days trading={p.trading_days_down} calendar={p.calendar_days_down} />
-            <Days trading={p.trading_days_to_recover} calendar={p.calendar_days_to_recover} />
-            <Days trading={p.trading_days} calendar={p.calendar_days} />
+            {days(p.trading_days_down, p.calendar_days_down)}
+            {days(p.trading_days_to_recover, p.calendar_days_to_recover)}
+            {days(p.trading_days, p.calendar_days)}
           </tr>
         ))}
       </tbody>
