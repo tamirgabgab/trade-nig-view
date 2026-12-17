@@ -225,7 +225,9 @@ user's machine.
 - An engine with next-open fills, stops, targets and trailing stops inside the bar, a full cost model (commission,
   slippage, borrow, and on intraday bars the bid-ask spread measured by time of day) and position sizing (fixed risk, volatility target, VaR cap); a strategy-tester results panel that opens on
   the key numbers against buy-and-hold, an equity on a log axis when the rule says so (Auto / Linear / Log), a thin
-  drawdown strip, and a calendar of the months and, for runs up to two years, of the days.
+  drawdown strip, and a calendar of the months and, for runs up to two years, of the days; a Risk over time tab with
+  the five deepest drawdown periods (start, trough, recovery, depth, trading and calendar days) of the strategy and
+  of buy-and-hold, and the rolling Sharpe, volatility and beta over 63, 126 or 252 sessions.
 - Honest evaluation: sweeps with PBO (CSCV), walk-forward, bootstrap luck checks and a Deflated Sharpe over every
   configuration ever tried on the same rules and symbol; Claude's ideas tested on a held-out 30 %.
 - Research in depth (by year, cost sweep, every number moved, by regime, against shuffled copies), watchlist runs

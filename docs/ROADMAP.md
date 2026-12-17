@@ -930,7 +930,7 @@ Asked for by the user on 2026-12-14 ([XY_PLAN.md](XY_PLAN.md)): ten of fifteen p
 projects like ChartLab, in four tracks that do not depend on each other; the chat with Claude and the real portfolio
 widened into several rounds each. It starts after NT8. The real portfolio is a ledger typed or imported from a file:
 no broker, no order. The questions before each round are at the end of the plan.
-- [ ] XY1 — The backtest report: drawdown periods, the underwater curve, rolling Sharpe, volatility and beta
+- [x] XY1 — The backtest report: drawdown periods, the underwater curve, rolling Sharpe, volatility and beta
 - [ ] XY2 — Saved backtest runs, and two runs side by side
 - [ ] XY3 — A one-page report to print or save as PDF
 - [ ] XY4 — Columns to choose in the watchlist (the screener's fields) and the journal's daily note
