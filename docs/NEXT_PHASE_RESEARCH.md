@@ -69,15 +69,15 @@ switches), and a weekly real-data lane for the skipped tests. Both are housekeep
 ## 2. The platform itself
 
 7. **One process at run time.** The desktop shortcut runs Vite's dev server every day (`scripts/dev.ps1:92`, 763
-   modules unbundled, React StrictMode) and stops the background backend on every open (`dev.ps1:36`), so the
-   paper service restarts each time the app opens. The backend would serve the built frontend (`main.py` mounts no
-   static files today), the dev server staying for development. M. Needs —. Read; the first paint was not
+   modules unbundled, React StrictMode) and, by design, takes over from the background backend on every open
+   (`dev.ps1:36`), which costs the paper service a restart each time. The backend would serve the built
+   frontend (`main.py` mounts no static files today), the dev server staying for development. M. Needs —. Read; the first paint was not
    measured, the first chunk of a trial build is 1,795 kB.
 8. **An upgrade safety net.** `app.db` has no schema version and no migration path: 31 `CREATE TABLE IF NOT EXISTS`,
    and the only `ALTER TABLE` renames the bar cache's tables when it is cleared. XY12 puts the real portfolio's
    records in that file. Proposed: a version stamp, old `app.db` fixtures of each phase opened in CI, a backup
    before a new version's first start, `scripts/rollback`, the commit in Settings › About. M. Needs —. Read.
-9. **Nothing fails silently.** Two parts. A Status page: every background service (18 thread sites in 17 modules),
+9. **Nothing fails silently.** Two parts. A Status page: every background service (at least 18 thread sites in 17 modules),
    its last run and last error, rotating log files, a read-only self-test; today `/api/health` is minimal and the
    background backend's errors go to one file no screen reads. And an activity log: `uiStore.ts:167` holds one
    message slot for about 110 call sites, an Undo lives only while its message shows, and a failed background run
@@ -88,9 +88,10 @@ switches), and a weekly real-data lane for the skipped tests. Both are housekeep
     a Repair button that queues a backfill; an integrity check and `VACUUM` of `bars.db`. With it an append-only
     record of every change to cached history (a split or dividend factor, a provider's correction): `bar_service`
     replaces the cache on a mismatch and logs nothing. M. Needs —. Read.
-11. **Lightweight Charts 5.4.** Installed: 5.3.0; 5.4.0 was published on 2026-12-09. It adds series hit testing (a
-    click on an indicator's line selects it) and `IPaneApi.setVisible` (fold or maximise a pane). S to M. Needs —.
-    Read from the release; to be verified against the typings when upgrading.
+11. **Fold a pane, select a line by a click.** Two chart gestures. `IPaneApi.setVisible` (fold or maximise an
+    indicator's pane) is new in Lightweight Charts 5.4.0, published on 2026-12-09; the app has 5.3.0, so this part
+    is an upgrade. Selecting an indicator's line by a click needs none: `hoveredSeries` and `hitTestTolerance` are
+    already in the installed typings. S to M. Needs —. Read: both typings files compared on 2026-12-17.
 12. **A second window that follows the first.** A chart window on another monitor that follows the symbol of the
     main one (`BroadcastChannel`). M. Needs —. Risk: the browser's limit on SSE connections over HTTP/1.1.
 
