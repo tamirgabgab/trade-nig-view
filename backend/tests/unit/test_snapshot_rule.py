@@ -29,17 +29,26 @@ EXACT = {
 }
 
 
+def _names(arg: ast.expr) -> list[str]:
+    """A literal name; LP7's f-string ``bars_{adj|raw}``; anything else unknown (so it fails)."""
+    if isinstance(arg, ast.Constant):
+        return [str(arg.value)]
+    head = arg.values[0] if isinstance(arg, ast.JoinedStr) and arg.values else None
+    if isinstance(head, ast.Constant) and head.value == "bars_":
+        return ["bars_adj", "bars_raw"]
+    return [f"<{ast.unparse(arg)}>"]
+
+
 def _exact_snapshots(source: str) -> list[tuple[int, str]]:
-    """``(line, name)`` of every ``x == _before(name, ...)``, an f-string's names both ways."""
+    """``(line, name)`` of every exact ``==`` with a ``_before(name, ...)`` on either side."""
     found: list[tuple[int, str]] = []
     for node in ast.walk(ast.parse(source)):
         if not (isinstance(node, ast.Compare) and isinstance(node.ops[0], ast.Eq)):
             continue
-        right = node.comparators[0]
-        if isinstance(right, ast.Call) and getattr(right.func, "id", None) == "_before":
-            arg = right.args[0]
-            names = [arg.value] if isinstance(arg, ast.Constant) else ["bars_adj", "bars_raw"]
-            found += [(node.lineno, str(n)) for n in names]
+        for side in (node.left, node.comparators[0]):
+            if isinstance(side, ast.Call) and getattr(side.func, "id", None) == "_before":
+                arg = side.args[0] if side.args else side.keywords[0].value
+                found += [(node.lineno, n) for n in _names(arg)]
     return found
 
 
@@ -58,5 +67,14 @@ def test_the_scan_sees_an_exact_comparison() -> None:
         "def t():\n"
         "    assert got == _before('equity', got)\n"
         "    assert a == near(_before('x', a))\n"
+        "    assert _before(name, b) == b\n"
+        "    assert c == _before(name='curve', got=c)\n"
+        "    assert d == _before(f'bars_{k}', d)\n"
     )
-    assert _exact_snapshots(source) == [(2, "equity")]
+    assert _exact_snapshots(source) == [
+        (2, "equity"),
+        (4, "<name>"),
+        (5, "curve"),
+        (6, "bars_adj"),
+        (6, "bars_raw"),
+    ]
