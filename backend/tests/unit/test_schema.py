@@ -259,16 +259,61 @@ def test_rollback_puts_the_file_back_keeps_the_replaced_one_and_pins_the_code(
     assert "switch main" in out
 
 
-def test_rollback_does_not_move_code_with_local_changes(
+def test_rollback_with_local_changes_changes_nothing(
     tmp_path: Path, capsys: pytest.CaptureFixture[str]
 ) -> None:
+    """The file is not put back unless the code can follow it: the next start would upgrade it."""
     repo, first, second = _repo(tmp_path)
-    data, before = _upgraded(tmp_path, first, second)
+    data, _ = _upgraded(tmp_path, first, second)
+    upgraded = _dump(data / "app.db")
     (repo / "code.txt").write_text("edited")
     assert bk.rollback(backups(data / "backups"), True, data, repo) == 1
-    assert _dump(data / "app.db") == before  # the file is back all the same
+    assert _dump(data / "app.db") == upgraded
+    assert not list(data.glob("app-replaced-*.db"))
     assert _git(repo, "rev-parse", "HEAD") == second
-    assert f"checkout --detach {first}" in capsys.readouterr().out
+    assert "local changes" in capsys.readouterr().out
+
+
+@pytest.mark.parametrize("commit", ["unknown", "--orphan=x", "0" * 40])
+def test_rollback_to_an_unusable_commit_changes_nothing(tmp_path: Path, commit: str) -> None:
+    """Not recorded, not a sha (never passed to git as an option), or not in the checkout."""
+    repo, _, second = _repo(tmp_path)
+    data, _ = _upgraded(tmp_path, commit, second)
+    upgraded = _dump(data / "app.db")
+    assert bk.rollback(backups(data / "backups"), True, data, repo) == 1
+    assert _dump(data / "app.db") == upgraded
+    assert _git(repo, "rev-parse", "HEAD") == second
+
+
+def test_a_second_rollback_changes_nothing(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    """Run again on the pinned code, it would throw away what was written since the first."""
+    repo, first, second = _repo(tmp_path)
+    data, _ = _upgraded(tmp_path, first, second)
+    assert bk.rollback(backups(data / "backups"), True, data, repo) == 0
+    with closing(sqlite3.connect(data / "app.db")) as conn, conn:
+        conn.execute("INSERT INTO things (name) VALUES ('since')")
+    since = _dump(data / "app.db")
+    assert bk.rollback(backups(data / "backups"), True, data, repo) == 1
+    assert _dump(data / "app.db") == since
+    assert "rolled back already" in capsys.readouterr().out
+
+
+def test_a_start_without_git_keeps_the_last_known_commit(tmp_path: Path) -> None:
+    path = tmp_path / "app.db"
+    ensure(path, commit="c1")
+    ensure(path, commit="unknown")
+    assert writer(path) == "c1"
+
+
+def test_an_upgrade_backup_does_not_stand_for_the_daily_one(tmp_path: Path) -> None:
+    path = tmp_path / "app.db"
+    _legacy(path)
+    ensure(path, commit="c1")
+    ensure(path, migrations=(add_notes,), commit="c2", now=_now)
+    service = bk.BackupService(tmp_path, None, clock=_now, thread=False)
+    assert service.due(NOW) == ["app"]
 
 
 def test_rollback_with_no_upgrade_backup_changes_nothing(

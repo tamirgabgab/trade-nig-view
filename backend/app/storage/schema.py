@@ -155,8 +155,9 @@ def ensure(
                 _log(conn, "migrated", head, commit)
                 logger.info("app.db upgraded from version %d to %d (%s)", found, head, made.path)
             conn.execute(f"PRAGMA user_version = {head}")
-            conn.execute("DELETE FROM schema_log WHERE event = 'opened'")
-            _log(conn, "opened", head, commit)
+            if commit != "unknown":  # a start without git keeps the last known commit
+                conn.execute("DELETE FROM schema_log WHERE event = 'opened'")
+                _log(conn, "opened", head, commit)
             conn.execute("COMMIT")
         except BaseException:
             conn.execute("ROLLBACK")

@@ -344,7 +344,7 @@ class BackupService:
         found = backups(self.folder)
         out: list[Kind] = []
         for kind in ("app", "bars"):
-            newest = next((b.at for b in found if b.kind == kind), None)
+            newest = next((b.at for b in found if b.kind == kind and b.upgrade is None), None)
             if not (self.data_dir / f"{kind}.db").is_file():
                 continue
             if kind == "app" and policy.hour is not None:
@@ -382,7 +382,7 @@ class BackupService:
     def status(self) -> Status:
         found = backups(self.folder)
         error = self._errors["app"] or self._errors["bars"]
-        newest = next((b.at for b in found if b.kind == "app"), None)
+        newest = next((b.at for b in found if b.kind == "app" and b.upgrade is None), None)
         age = None if newest is None else self._clock() - newest
         warning = None  # none before the first backup: a new install, or the tests
         if error:
@@ -484,19 +484,32 @@ def _restore(found: list[Backup], name: str | None, yes: bool, service: BackupSe
 
 
 def rollback(found: list[Backup], yes: bool, data_dir: Path, repo: Path) -> int:
-    """Put back the newest backup taken before an upgrade, then pin the code to the commit that
-    last opened it (``pin``); 1 when nothing was rolled back or the code was not pinned."""
-    from app.storage.schema import writer  # noqa: PLC0415 - it imports this module
+    """Put back the newest backup taken before an upgrade and pin the code to the commit that last
+    opened it. Nothing changes (1) unless both can be done: ``app.db`` at the version that upgrade
+    made (not rolled back already), a recorded commit in this checkout, git and no local changes
+    (else the next start would upgrade the file again)."""
+    from app.storage.schema import file_version, writer  # noqa: PLC0415 - it imports this module
 
     chosen = next((b for b in found if b.kind == "app" and b.upgrade is not None), None)
     if chosen is None or chosen.upgrade is None:
         print("No backup was taken before an upgrade: nothing to roll back.")
         return 1
-    commit = writer(chosen.path)
     old, new = chosen.upgrade
+    current = file_version(data_dir / "app.db")
+    if current != new:
+        print(
+            f"app.db is at version {current}, not {new} (the version that upgrade made): it was "
+            f"rolled back already, or changed since. Nothing changed."
+        )
+        return 1
+    commit = writer(chosen.path)
+    problem = _unpinnable(repo, commit)
+    if problem is not None or commit is None:  # None: a problem too (for the type checker)
+        print(f"{problem} Nothing changed.")
+        return 1
     question = (
         f"Put back app.db as it was before the upgrade from version {old} to {new} "
-        f"({_local(chosen.at)})? [y/N] "
+        f"({_local(chosen.at)}) and move the code to {commit[:12]}? [y/N] "
     )
     if ("y" if yes else input(question)).strip().lower() not in ("y", "yes"):
         print("Nothing changed.")
@@ -505,41 +518,42 @@ def rollback(found: list[Backup], yes: bool, data_dir: Path, repo: Path) -> int:
     print(f"Restored app.db (version {old}) from {chosen.path.name}.")
     if aside is not None:
         print(f"The file it replaced is kept as {aside}.")
-    return pin(repo, commit)
-
-
-def pin(repo: Path, commit: str | None) -> int:
-    """Check ``commit`` out in ``repo`` (a detached HEAD, which the update scripts leave alone);
-    1, with the commands to do it by hand, when it cannot be done safely."""
-    by_hand = f'git -C "{repo}" checkout --detach {commit}'
-    if commit is None or commit == "unknown":
-        print("The commit that last opened this file is not recorded: move the code back by hand.")
-        return 1
-
-    def git(*args: str) -> subprocess.CompletedProcess[str]:
-        return subprocess.run(  # noqa: S603 - fixed arguments
-            ["git", "-C", str(repo), *args],  # noqa: S607 - git on PATH
-            capture_output=True,
-            text=True,
-            check=False,
-        )
-
-    try:
-        dirty = git("status", "--porcelain", "--untracked-files=no")
-        if dirty.returncode != 0 or dirty.stdout.strip():
-            print(f"The code has local changes, so it was not moved. To go back: {by_hand}")
-            return 1
-        moved = git("checkout", "--quiet", "--detach", commit)
-    except OSError as exc:  # no git
-        print(f"git could not run ({exc}). To go back: {by_hand}")
-        return 1
+    moved = _git(repo, "checkout", "--quiet", "--detach", commit)
     if moved.returncode != 0:
         print(f"git could not check out {commit[:12]}: {moved.stderr.strip()}")
+        print(f'Move the code back now: git -C "{repo}" checkout --detach {commit}')
         return 1
     print(f"The code is pinned at {commit[:12]}, the version that last opened this file.")
     print("The desktop icon does not update while it is pinned. To go back to the newest version:")
     print(f'  git -C "{repo}" switch main')
     return 0
+
+
+_SHA = re.compile(r"^[0-9a-f]{40}$")
+
+
+def _git(repo: Path, *args: str) -> subprocess.CompletedProcess[str]:
+    return subprocess.run(  # noqa: S603 - fixed arguments; a commit only as a checked sha
+        ["git", "-C", str(repo), *args],  # noqa: S607 - git on PATH
+        capture_output=True,
+        text=True,
+        check=False,
+    )
+
+
+def _unpinnable(repo: Path, commit: str | None) -> str | None:
+    """Why the code cannot be moved to ``commit`` (None: it can)."""
+    if commit is None or not _SHA.match(commit):
+        return "The commit that last opened that file is not recorded."
+    try:
+        dirty = _git(repo, "status", "--porcelain", "--untracked-files=no")
+        if dirty.returncode != 0 or dirty.stdout.strip():
+            return "The code has local changes: commit or undo them, then run this again."
+        if _git(repo, "cat-file", "-e", f"{commit}^{{commit}}").returncode != 0:
+            return f"Commit {commit[:12]} is not in this checkout: git fetch, then run this again."
+    except OSError as exc:
+        return f"git could not run ({exc})."
+    return None
 
 
 def _choose(found: list[Backup], name: str | None) -> Backup | None:
