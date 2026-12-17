@@ -21,6 +21,8 @@ from app.indicators.ma import length_param
 from app.indicators.registry import IndicatorSpec, OutputSpec, Params
 from app.models.bars import BarFrame, FloatArray
 
+BLOCK = 1 << 20  # window values per block
+
 
 def bars_since_extreme(x: FloatArray, length: int, sign: float) -> FloatArray:
     """Bars back to the newest maximum (``sign`` +1) or minimum (-1) of the last ``length + 1``
@@ -29,10 +31,13 @@ def bars_since_extreme(x: FloatArray, length: int, sign: float) -> FloatArray:
     out = core.nan_like(y)
     if len(y) <= length:
         return out
-    newest_first = sliding_window_view(y, length + 1)[:, ::-1]
-    since = np.argmax(newest_first, axis=1).astype(np.float64)  # first = newest on a tie
-    since[np.isnan(newest_first).any(axis=1)] = np.nan
-    out[length:] = since
+    windows = sliding_window_view(y, length + 1)
+    rows = max(1, BLOCK // (length + 1))  # argmax copies its rows: a long length in blocks
+    for lo in range(0, len(windows), rows):
+        newest_first = windows[lo : lo + rows, ::-1]
+        since = np.argmax(newest_first, axis=1).astype(np.float64)  # first = newest on a tie
+        since[np.isnan(newest_first).any(axis=1)] = np.nan
+        out[length + lo : length + lo + len(since)] = since
     return out
 
 

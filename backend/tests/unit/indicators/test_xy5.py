@@ -4,14 +4,17 @@ no volume, Pine's order in the SAR), Ichimoku's drawing offsets and the line rul
 from __future__ import annotations
 
 import math
+import tracemalloc
 
 import numpy as np
 import pytest
 
 from app.analysis.expr import ExpressionError
 from app.analysis.expr_eval import Context, compile_expression
+from app.indicators import aroon
 from app.indicators.catalog import CATALOG
 from app.models.bars import BarFrame, Interval
+from tests.golden.xy5_models import golden_aroon
 
 NAN = math.nan
 DAY = 86_400
@@ -134,6 +137,32 @@ def test_aroon_by_hand() -> None:
     out = CATALOG["aroon"].run(f, {"length": 2})
     same(out["up"], [NAN, NAN, 50, 0, 50])
     same(out["down"], [NAN, NAN, 100, 50, 0])
+
+
+def test_aroon_on_a_long_length_works_in_blocks() -> None:
+    """Length 1000 on 10,000 bars: the windows are 80 MB as one float copy; in blocks the peak
+    stays a few MB (the same numbers as the golden model, tested there)."""
+    rng = np.random.default_rng(1)
+    c = 100 + np.cumsum(rng.normal(size=10_000))
+    f = frame(list(c + 1), list(c - 1), list(c))
+    tracemalloc.start()
+    out = CATALOG["aroon"].run(f, {"length": 1000})
+    peak = tracemalloc.get_traced_memory()[1]
+    tracemalloc.stop()
+    assert peak < 40e6
+    assert not np.isnan(out["up"][1000:]).any()
+
+
+def test_aroon_blocks_give_the_golden_values(monkeypatch: pytest.MonkeyPatch) -> None:
+    """Blocks of 7 values (2 windows of 4) end on every kind of boundary."""
+    monkeypatch.setattr(aroon, "BLOCK", 7)
+    rng = np.random.default_rng(2)
+    c = 100 + np.round(np.cumsum(rng.normal(size=60)), 1)  # rounded: ties happen
+    f = frame(list(c + 1), list(c - 1), list(c))
+    out = CATALOG["aroon"].run(f, {"length": 3})
+    want = golden_aroon(list(c + 1), list(c - 1), 3)
+    same(out["up"], want["up"])
+    same(out["down"], want["down"])
 
 
 # --- Parabolic SAR -----------------------------------------------------------------------------
