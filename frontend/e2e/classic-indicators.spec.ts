@@ -2,7 +2,7 @@ import { expect, test, type Page } from '@playwright/test';
 
 import { adjusted, dailyRows, freshStart, price } from './fixtures.ts';
 
-// XY5 and XY6 (ADR 0176): Ichimoku's cloud drawn ahead, Parabolic SAR's dots, the oscillators'
+// XY5 and XY6 (ADR 0177): Ichimoku's cloud drawn ahead, Parabolic SAR's dots, the oscillators'
 // panes, and the note of an indicator that reads volume on a symbol without it.
 
 const indicators = (page: Page) => page.getByRole('list', { name: 'Indicators on the chart' });

@@ -4,11 +4,12 @@ import { savedNow } from '../store/settingsSync.ts';
 import { useUiStore } from '../store/uiStore.ts';
 import { ATTRIBUTION, LICENSE_URL, TRADINGVIEW_URL } from './attribution.ts';
 import { Button } from './Button.tsx';
+import { format } from './formatNumber.ts';
 import panel from './IndicatorSettingsPanel.module.css';
 import styles from './SettingsDialog.module.css';
 
 /**
- * Settings › About: the versions, the data folder and Copy diagnostics (DEF11, ADR 0141: the keys
+ * Settings › About: the versions, the commit and app.db's schema version (AB3, ADR 0176), the data folder and Copy diagnostics (DEF11, ADR 0141: the keys
  * as yes or no only), and the chart library's attribution, its link and its licence (ADR 0101).
  */
 export function AboutSettings() {
@@ -43,6 +44,12 @@ export function AboutSettings() {
           <dd>{d?.python ?? '…'}</dd>
           <dt>Lightweight Charts</dt>
           <dd>{chartLibraryVersion}</dd>
+          <dt>Commit</dt>
+          <dd>
+            <code>{d?.commit.slice(0, 12) ?? '…'}</code>
+          </dd>
+          <dt>app.db schema</dt>
+          <dd>{d === undefined ? '…' : format(d.app_db_version, 'count')}</dd>
           <dt>Data folder</dt>
           <dd>
             <code>{d?.data_dir ?? '…'}</code>

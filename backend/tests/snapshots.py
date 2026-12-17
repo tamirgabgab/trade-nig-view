@@ -27,7 +27,7 @@ def near(expected: Any) -> Any:
     return expected
 
 
-#: XY5's and XY6's indicators (ADR 0176) and what they added to a listing and to a computed
+#: XY5's and XY6's indicators (ADR 0177) and what they added to a listing and to a computed
 #: response; an earlier round's snapshot reads the registry without them.
 XY5_IDS = frozenset({"ichimoku", "psar", "aroon", "cci", "mfi", "willr", "roc"})
 XY5_OUTPUT_KEYS = ("readable",)

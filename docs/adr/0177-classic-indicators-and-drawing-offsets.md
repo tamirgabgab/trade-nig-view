@@ -1,4 +1,4 @@
-# ADR 0176 — Seven classic indicators, outputs drawn ahead or back, and the no-volume note
+# ADR 0177 — Seven classic indicators, outputs drawn ahead or back, and the no-volume note
 
 - Status: Accepted (2026-12-17)
 - Rounds: XY5 and XY6 in one session (`docs/XY_PLAN.md`); the user's answers are in "Answers (2026-12-17, before XY5

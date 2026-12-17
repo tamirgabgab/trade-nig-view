@@ -7670,7 +7670,7 @@ export interface components {
             display_shift: number;
             /**
              * Offsets
-             * @description Bars the chart draws a named output from its bar: right (> 0, past the last bar too) or left (< 0); presentation only (Ichimoku's spans, ADR 0176)
+             * @description Bars the chart draws a named output from its bar: right (> 0, past the last bar too) or left (< 0); presentation only (Ichimoku's spans, ADR 0177)
              */
             offsets?: {
                 [key: string]: number;
@@ -8565,6 +8565,10 @@ export interface components {
             settings_readable: boolean;
             /** Schema Version */
             schema_version: number;
+            /** Commit */
+            commit: string;
+            /** App Db Version */
+            app_db_version: number;
             /** Changed */
             changed: {
                 [key: string]: unknown;

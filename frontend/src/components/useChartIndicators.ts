@@ -39,7 +39,7 @@ export interface OutputView {
   displayShift: number;
   /** Values drawn past the last bar (an output drawn `k` bars right: its last `k` values). */
   ahead: (number | null)[];
-  /** Bars the values are drawn from their own bar (ADR 0176): `values` are already moved. */
+  /** Bars the values are drawn from their own bar (ADR 0177): `values` are already moved. */
   offset: number;
   /** A rule may read it (the registry's `readable`). */
   readable: boolean;
@@ -97,7 +97,7 @@ function aligned(bars: readonly Bar[], data: ComputeData): Aligned {
 
 /**
  * `values` (one per bar) as drawn `offset` bars right (> 0) or left (< 0) of their bar: the value
- * of bar `i - offset` on bar `i`, and the values that land past the last bar (ADR 0176).
+ * of bar `i - offset` on bar `i`, and the values that land past the last bar (ADR 0177).
  */
 export function offsetValues(values: (number | null)[], offset: number): Drawn {
   if (offset === 0) return { values, ahead: EMPTY };

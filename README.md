@@ -104,6 +104,9 @@ user's machine.
   once a week, consistent while the app runs and checked before it counts; kept in tiers (7 days, 4 weeks, 12
   months), with a second copy in a folder of your choice (e.g. OneDrive). Settings › Storage shows them and backs up
   now; `.\scripts\restore.ps1` puts one back and keeps the file it replaces.
+- `app.db` carries a schema version: a new version that changes it backs it up first and upgrades it all at once (or
+  not at all), an `app.db` newer than the code is refused, and `.\scripts\rollback.ps1` puts back the file from
+  before the last upgrade with the code that read it. Settings › About shows the commit and the version.
 
 **Charting**
 - Candles, hollow, bars, line, area, Heikin Ashi and Baseline (a line, area or baseline of the open, high, low or
@@ -508,7 +511,7 @@ user's machine.
   momentum, the 52-week high, RVOL by time of day, and the Anchored VWAP, placed with the drawing toolbar's tool or
   its settings' Pick on chart; beta, correlation and relative strength against a benchmark (Auto: the stock's sector
   ETF, else SPY) in a new "Versus a benchmark" family. Each has a learn page and the full test harness.
-- **Seven classic indicators** (XY5, XY6, ADR 0176): the Ichimoku Cloud, its leading spans and cloud drawn 25 bars
+- **Seven classic indicators** (XY5, XY6, ADR 0177): the Ichimoku Cloud, its leading spans and cloud drawn 25 bars
   past the last bar (green or red, split where the spans cross) and its lagging span 25 bars back, the values never
   reading a later bar (rules read the lines and the cloud under the bar, never the lagging span); Parabolic SAR as
   dots (Pine's `ta.sar`); Aroon, CCI with its SMA 5, Williams %R, ROC (the expressions' `pct`) and MFI, which on a

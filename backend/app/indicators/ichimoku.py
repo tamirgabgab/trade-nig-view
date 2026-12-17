@@ -8,7 +8,7 @@ With the midpoint of the last :math:`k` bars' range
    \text{Chikou}_t = C_t
 
 with :math:`c, b, s` the conversion, base and span B lengths. **Every value at bar t uses bars
-:math:`\le t` only**; the shifts are drawing only (``offsets``, ADR 0176): the leading spans
+:math:`\le t` only**; the shifts are drawing only (``offsets``, ADR 0177): the leading spans
 :math:`A, B` are drawn :math:`d - 1` bars to the RIGHT (past the last bar: the cloud ahead), the
 lagging span :math:`d - 1` bars to the LEFT, where :math:`d` is the displacement (Pine's
 ``offset = displacement - 1``). The cloud under bar :math:`t` is therefore the spans of bar

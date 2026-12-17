@@ -62,4 +62,4 @@ In its own pane: **Aroon Up** (orange) and **Aroon Down** (blue), from 0 to 100.
 ## Where it comes from
 - T. S. Chande introduced Aroon in 1995 (*Technical Analysis of Stocks & Commodities*).
 - TA-Lib's `AROON` (the second reference of the tests) and TradingView's built-in "Aroon" script.
-- ChartLab: `app/indicators/aroon.py`, ADR 0176, `docs/XY_PLAN.md` (XY5).
+- ChartLab: `app/indicators/aroon.py`, ADR 0177, `docs/XY_PLAN.md` (XY5).

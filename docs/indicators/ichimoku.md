@@ -96,4 +96,4 @@ the cloud between them, ahead of the last bar.
 ## Where it comes from
 - Goichi Hosoda (pen name Ichimoku Sanjin), *Ichimoku Kinko Hyo*, 1969 (developed from the late 1930s).
 - TradingView's built-in "Ichimoku Cloud" script: the defaults and the `displacement - 1` offset.
-- ChartLab: `app/indicators/ichimoku.py`, ADR 0176, `docs/XY_PLAN.md` (XY5).
+- ChartLab: `app/indicators/ichimoku.py`, ADR 0177, `docs/XY_PLAN.md` (XY5).

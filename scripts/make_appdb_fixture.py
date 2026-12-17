@@ -1,0 +1,161 @@
+"""Write ``backend/tests/fixtures/appdb/app-v<VERSION>.db``: an ``app.db`` of the code's schema
+with synthetic data in every table (AB3, ADR 0176).
+
+Run from ``backend``: ``uv run python ../scripts/make_appdb_fixture.py``. The file is built by the
+app itself on a throw-away data folder, offline, on the test universe and without ``.env``: a
+watchlist, a layout and drawings through the API, as a user makes them, then one synthetic row in
+every table still empty. Nothing personal and no key is in it.
+
+A round that changes ``app.db``'s schema bumps ``app.storage.schema.VERSION`` with its migration
+and runs this once more: the new fixture sits beside the old ones, which stay committed, so CI
+opens every old schema with the new code (``tests/unit/test_appdb_fixture.py``).
+"""
+
+from __future__ import annotations
+
+import shutil
+import sqlite3
+import sys
+import tempfile
+from contextlib import closing
+from pathlib import Path
+
+BACKEND = Path(__file__).resolve().parents[1] / "backend"
+sys.path.insert(0, str(BACKEND))
+
+from fastapi.testclient import TestClient  # noqa: E402
+
+from app.config import Settings  # noqa: E402
+from app.main import create_app  # noqa: E402
+from app.models.bars import Interval  # noqa: E402
+from app.models.follow_ups import FollowUpPlan, ShadowTrade  # noqa: E402
+from app.storage.schema import VERSION  # noqa: E402
+
+FIXTURES = BACKEND / "tests" / "fixtures"
+OUT = FIXTURES / "appdb" / f"app-v{VERSION}.db"
+DOCUMENT = '{"schema_version": 1, "synthetic": true}'
+#: Columns that hold JSON, and the values a CHECK allows.
+JSON_COLUMNS = {"document", "body", "detail", "report", "summary", "request", "value"}
+CHOICES: dict[tuple[str, str], object] = {
+    ("decision_journal", "kind"): "note",
+    ("journal_tags", "grp"): "setup",
+}
+#: Columns the app parses as it starts: a valid value, or it does not start.
+TRADE = ShadowTrade(
+    id="synthetic",
+    alert_id="synthetic",
+    title="Synthetic",
+    symbol="AAA",
+    kind="price",
+    interval=Interval.D1,
+    plan=FollowUpPlan(),
+    side="long",
+    benchmark="^IDX",
+    fired_at=1767571200.0,
+    seq=1,
+    state="closed",  # closed: the start has nothing left to play
+    closed_at=1767571200.0,
+)
+CHOICES[("follow_ups", "body")] = TRADE.model_dump_json()
+CHOICES[("follow_ups", "state")] = TRADE.state
+CHOICES[("follow_ups", "closed_at")] = TRADE.closed_at
+
+
+def settings(data: Path) -> Settings:
+    threads = (
+        "agent_thread",
+        "backup_thread",
+        "relations_thread",
+        "ranking_thread",
+        "research_agent_thread",
+        "notify_thread",
+    )
+    return Settings(
+        _env_file=None,  # pyright: ignore[reportCallIssue] - pydantic-settings' own argument
+        offline=True,
+        chartlab_data_dir=data,
+        universe_file=FIXTURES / "universe.toml",
+        fixtures_dir=FIXTURES,
+        chartlab_allowed_hosts=["testserver"],  # TestClient's host name
+        **dict.fromkeys(threads, False),
+    )
+
+
+def through_the_api(client: TestClient) -> None:
+    """What a user makes, as the app stores it."""
+    sections: list[dict[str, object]] = [
+        {"title": "Stocks", "symbols": ["AAA", "BBB"]},
+        {"title": "Index", "symbols": []},
+    ]
+    line = {
+        "id": "d1",
+        "type": "trend_line",
+        "points": [{"time": 1767571200, "price": 100.0}, {"time": 1769990400, "price": 110.0}],
+        "style": {"line_color": "#FF9800", "line_width": 2, "line_style": "dashed"},
+    }
+    chart = {"symbol": "idx", "interval": "1D", "chart_type": "candles", "scale_mode": "log"}
+    for response in (
+        client.put("/api/watchlists/Synthetic", json={"revision": 0, "sections": sections}),
+        client.put("/api/drawings/AAA", json={"revision": 0, "drawings": [line]}),
+        client.put("/api/layouts/Synthetic", json={"revision": 0, **chart}),
+    ):
+        if not response.is_success:
+            raise SystemExit(response.text)
+
+
+def value(table: str, name: str, kind: str) -> object:
+    if (table, name) in CHOICES:
+        return CHOICES[table, name]
+    if kind == "TEXT":
+        return DOCUMENT if name in JSON_COLUMNS else "synthetic"
+    if kind == "BLOB":
+        return b"{}"
+    return 1.0 if kind == "REAL" else 1
+
+
+def fill_the_rest(path: Path) -> None:
+    """One synthetic row in every table still empty."""
+    with closing(sqlite3.connect(path)) as conn, conn:
+        tables = [
+            str(t)
+            for (t,) in conn.execute(
+                "SELECT name FROM sqlite_master WHERE type = 'table' AND name NOT LIKE 'sqlite_%'"
+            )
+        ]
+        for table in tables:
+            if conn.execute(f'SELECT count(*) FROM "{table}"').fetchone()[0]:  # noqa: S608
+                continue
+            columns = conn.execute(f'PRAGMA table_info("{table}")').fetchall()
+            keys = [c for c in columns if c[5]]
+            names: list[str] = []
+            values: list[object] = []
+            for _, name, kind, _, _, pk in columns:
+                if pk and len(keys) == 1 and kind == "INTEGER":
+                    continue  # its rowid
+                names.append(f'"{name}"')
+                values.append(value(table, name, kind))
+            marks = ", ".join("?" * len(values))
+            conn.execute(
+                f'INSERT INTO "{table}" ({", ".join(names)}) VALUES ({marks})',  # noqa: S608
+                values,
+            )
+
+
+def main() -> int:
+    with tempfile.TemporaryDirectory() as tmp:
+        data = Path(tmp) / "data"
+        with TestClient(create_app(settings(data))) as client:
+            through_the_api(client)
+        path = data / "app.db"
+        fill_the_rest(path)
+        with closing(sqlite3.connect(path)) as conn:
+            conn.execute("PRAGMA journal_mode=DELETE")  # one file, no -wal beside it
+            conn.execute("VACUUM")
+        OUT.parent.mkdir(parents=True, exist_ok=True)
+        shutil.copyfile(path, OUT)
+    print(f"Wrote {OUT} (schema version {VERSION})")
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

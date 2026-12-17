@@ -1,4 +1,4 @@
-"""TA-Lib vs XY5's and XY6's indicators (ADR 0176), the second reference.
+"""TA-Lib vs XY5's and XY6's indicators (ADR 0177), the second reference.
 
 ROC, Williams %R, CCI and Aroon have no seed: they agree from their first value, but where a flat
 window gives TA-Lib 0 and us NaN (as Pine's ``na``). MFI agrees but on windows holding a bar whose

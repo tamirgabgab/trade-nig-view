@@ -142,6 +142,7 @@ reads its index from `MacroService` (ADR 0032).
 | `agent/` | Phase 5's paper agent (AG0, ADR 0086): the definition and its hash (`definition.py`), the append-only journal table (`journal.py`), the run to a cursor: the engine on each sleeve and `portfolio.combine` for the account, nothing of its own (`runner.py`); each profile's board of order tickets from what a sleeve leaves at the cursor (`recommend.py`, AG1b, ADR 0089); a live account's clock, pauses and shekels (`accounts.py`) and `AgentService`, the thread that runs the accounts and the boards on the real clock and makes their notes (`service.py`, AG2, ADR 0090); the reconciliation of a forward agent's journal against a run on the final data, its fills against SIP's quotes and auctions and its limit orders against the tape (`reconcile.py`, AG3, ADR 0092); weights, limits and the kill switch (`definition.py`, `runner.py`, `accounts.LIMITS`; the gates in `backtest/portfolio.admit`, AG4, ADR 0094); a model's record and the evaluation of a forward record against its band (`record.py`, `evaluate.py`, AG5, ADR 0095); the meta-label filter on a model's trades (`meta_filter.py`, AG6, ADR 0097); Claude's Why and reviews live in `assistant/` and `api/` (AG7, ADR 0098). Paper only: no broker adapter, no order sent anywhere |
 | `assistant/` | Claude (Anthropic SDK, only when `ANTHROPIC_API_KEY` is set): the system prompt (`prompt.py`), a described strategy turned into rules (`translate.py`, ADR 0039), ideas toward a goal on in-sample results only (`ideas.py`, ADR 0043), strategy families for a leaderboard (`families.py`, ADR 0051); `claude.py` holds the call, its errors, one repair round and the cost estimate |
 | `storage/` | SQLite `app.db`: `DocumentStore` (named JSON documents, one table per kind, optimistic revisions, `migrate()` per schema version), `DrawingsRepository`, `SyntheticSymbols` (§8 lists the stores) |
+| `storage/schema.py`, `storage/backup.py` | `app.db`'s schema version (AB3, ADR 0176): `PRAGMA user_version`, ordered `MIGRATIONS`, `ensure()` before any store opens the file (`create_app`, `settings_live.started`) in one `BEGIN IMMEDIATE` transaction that is also the lock; a backup before an upgrade, a newer file refused naming the commit in `schema_log`; the backups (ADR 0091) and `rollback`, which puts the pre-upgrade backup back and pins the code |
 
 ### Frontend modules (`frontend/src/`)
 
@@ -414,7 +415,7 @@ Contract details other sections rely on: `/bars` returns `{symbol, interval, adj
 has_more_before, source, stale, warnings, history_start, provider_window_days, regular_hours, provisional_from}`;
 `/indicators/compute` returns column arrays aligned with `time` (`null` = warm-up/NaN) plus `warmup`, `lookback`
 (= `total_lookback`), `display_shift` (§3.2, §5.1), `offsets` (bars each named output is drawn right or left of its
-bar, ADR 0176) and `note` (why the values are empty: a symbol without the volume the indicator reads). With `indicator_interval` (LP8, ADR 0160: one of 1h, 4h, 1D,
+bar, ADR 0177) and `note` (why the values are empty: a symbol without the volume the indicator reads). With `indicator_interval` (LP8, ADR 0160: one of 1h, 4h, 1D,
 1W, 1M, longer than `interval`, on an indicator whose registry entry has `higher_interval`) the indicator runs on
 that interval's bars closed by now and each chart bar gets the last of them closed by then (`align_context`, the
 backtester's context rule): `lookback` 0, `warmup` in bars of that interval, a marker on the first chart bar of
@@ -469,8 +470,8 @@ class IndicatorSpec:
     lookback: Callable[[Params], int] = length_lookback  # R3a/R3b, see section 3.2
     shift: Callable[[Params], int] = no_shift          # plot offset (core.shift), adds to total_lookback
     display_shift: Callable[[Params], int] = no_shift  # bars the chart draws outputs to the LEFT (pivots)
-    offsets: Callable[[Params], Mapping[str, int]] = no_offsets  # per output, right (> 0) or left (ADR 0176)
-    needs_volume: Callable[[Params], bool] = reads_volume_ma     # the no-volume note (ADR 0176)
+    offsets: Callable[[Params], Mapping[str, int]] = no_offsets  # per output, right (> 0) or left (ADR 0177)
+    needs_volume: Callable[[Params], bool] = reads_volume_ma     # the no-volume note (ADR 0177)
     intraday_only: bool = False      # values only on intraday bars (VWAP); all NaN on daily and longer
     regular_session: bool = False    # anchored to the regular open: NaN on pre-market bars (extended hours)
     for_symbol: Callable[[Params, SymbolInfo], Params] | None = None  # params taken from the chart's symbol (calendar)
@@ -478,7 +479,7 @@ class IndicatorSpec:
 
 `GET /indicators` serialises everything except `warmup`/`compute`/`lookback`/`shift`/`display_shift`/`for_symbol`
 (`display_shift` is sent in the compute response instead; R3a: `ParamSpec` also has `label`, `step`, `options`;
-`OutputSpec` has `label`, and `readable` (ADR 0176: false for an output drawn left of its bar, which no rule may
+`OutputSpec` has `label`, and `readable` (ADR 0177: false for an output drawn left of its bar, which no rule may
 read; `IndicatorSpec.rule_outputs()` is the list every rule check uses); `offset` is limited to `>= 0` so a plotted value never reads a later bar; R3b:
 `ParamSpec.option_labels`; G7, ADR 0076: `category_label`, the category's UI name from `CATEGORY_LABELS`, also on
 the learn index's indicator pages). Moving-average types live in one dispatcher, `app/indicators/ma.py` `MA_TYPES` (15 types

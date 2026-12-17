@@ -1,4 +1,4 @@
-"""Property tests for XY5's and XY6's indicators (ADR 0176): no lookahead, bounds and invariants."""
+"""Property tests for XY5's and XY6's indicators (ADR 0177): no lookahead, bounds and invariants."""
 
 from __future__ import annotations
 

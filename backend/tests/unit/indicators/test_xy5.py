@@ -1,4 +1,4 @@
-"""XY5's and XY6's indicators (ADR 0176) on hand-computed vectors, their edge cases (flat windows,
+"""XY5's and XY6's indicators (ADR 0177) on hand-computed vectors, their edge cases (flat windows,
 no volume, Pine's order in the SAR), Ichimoku's drawing offsets and the line rules cannot read."""
 
 from __future__ import annotations

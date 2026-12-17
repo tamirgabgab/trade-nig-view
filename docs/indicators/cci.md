@@ -69,4 +69,4 @@ In its own pane: the **CCI** (blue) and its **CCI-based MA** (yellow), with the 
 ## Where it comes from
 - D. R. Lambert, "Commodity Channel Index: Tool for Trading Cyclic Trends", *Commodities*, 1980.
 - TradingView's `ta.cci` (the mean deviation `ta.dev`) and built-in "Commodity Channel Index" script; TA-Lib's `CCI`.
-- ChartLab: `app/indicators/cci.py`, ADR 0176, `docs/XY_PLAN.md` (XY6).
+- ChartLab: `app/indicators/cci.py`, ADR 0177, `docs/XY_PLAN.md` (XY6).

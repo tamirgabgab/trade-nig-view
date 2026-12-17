@@ -1,4 +1,4 @@
-"""Golden models vs XY5's and XY6's indicators (ADR 0176): every bar of every golden data set,
+"""Golden models vs XY5's and XY6's indicators (ADR 0177): every bar of every golden data set,
 ``rtol=1e-9, atol=1e-12``."""
 
 from __future__ import annotations

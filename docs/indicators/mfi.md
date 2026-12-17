@@ -67,4 +67,4 @@ In its own pane: the **MFI** (purple), with the levels 80, 50 and 20.
 ## Where it comes from
 - G. Quong and A. Soudack, "Volume-Weighted RSI: Money Flow", *Technical Analysis of Stocks & Commodities*, 1989.
 - TradingView's `ta.mfi` and built-in "Money Flow Index" script; TA-Lib's `MFI`.
-- ChartLab: `app/indicators/mfi.py`, ADR 0176, `docs/XY_PLAN.md` (XY6).
+- ChartLab: `app/indicators/mfi.py`, ADR 0177, `docs/XY_PLAN.md` (XY6).

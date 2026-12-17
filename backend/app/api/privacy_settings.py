@@ -20,6 +20,7 @@ from app.api.settings import get_settings_store
 from app.models.settings import SCHEMA_VERSION, AppSettings
 from app.settings_live import NAME, LiveSettings, read_settings
 from app.storage.documents import DocumentStore
+from app.storage.schema import code_commit, file_version
 
 router = APIRouter(tags=["settings"])
 
@@ -73,6 +74,9 @@ class DiagnosticsOut(BaseModel):
     #: False: the saved document could not be read, and the defaults are in use.
     settings_readable: bool
     schema_version: int
+    #: The commit of the running code, and the schema version of ``app.db`` (AB3).
+    commit: str
+    app_db_version: int
     #: Each setting that differs from its default, by its path (``chart.grid``).
     changed: dict[str, Any]
 
@@ -112,5 +116,7 @@ def diagnostics(
         revision=store.revision(NAME),
         settings_readable=readable,
         schema_version=SCHEMA_VERSION,
+        commit=code_commit(),
+        app_db_version=file_version(env.chartlab_data_dir / "app.db"),
         changed={path: v for path, v in now.items() if default.get(path, ...) != v},
     )

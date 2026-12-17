@@ -43,7 +43,7 @@ export interface OutputInfo {
   style: Record<string, string>;
   /** As `ParamInfo.requires`: the line exists only while that param switches it on. */
   requires: string | null;
-  /** Rules may read it (false: drawn left of its bar, Ichimoku's lagging span; ADR 0176). */
+  /** Rules may read it (false: drawn left of its bar, Ichimoku's lagging span; ADR 0177). */
   readable: boolean;
 }
 

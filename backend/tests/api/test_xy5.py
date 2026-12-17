@@ -1,4 +1,4 @@
-"""XY5 and XY6 through the API (ADR 0176): Ichimoku's drawing offsets, the lagging span refused by
+"""XY5 and XY6 through the API (ADR 0177): Ichimoku's drawing offsets, the lagging span refused by
 every rule, and the note on a symbol without volume."""
 
 from __future__ import annotations

@@ -63,4 +63,4 @@ In its own pane: the **%R** (purple), with the levels −20, −50 and −80.
 ## Where it comes from
 - L. R. Williams, *How I Made One Million Dollars Last Year Trading Commodities*, 1973.
 - TradingView's built-in "Williams Percent Range" script; TA-Lib's `WILLR`.
-- ChartLab: `app/indicators/willr.py`, ADR 0176, `docs/XY_PLAN.md` (XY6).
+- ChartLab: `app/indicators/willr.py`, ADR 0177, `docs/XY_PLAN.md` (XY6).

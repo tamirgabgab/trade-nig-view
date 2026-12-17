@@ -194,10 +194,10 @@ class IndicatorSpec:
     #: causal, e.g. a pivot confirmed R bars later is drawn on its pivot bar).
     display_shift: CountFn = no_shift
     #: Bars each named output is DRAWN from its bar, RIGHT (> 0) or LEFT (< 0); presentation only,
-    #: values stay causal (Ichimoku's leading spans ahead, its lagging span back, ADR 0176).
+    #: values stay causal (Ichimoku's leading spans ahead, its lagging span back, ADR 0177).
     offsets: Callable[[Params], Mapping[str, int]] = no_offsets
     #: Reads the bars' volume with these parameters: on a symbol without volume its values are
-    #: NaN, and the chart says why (ADR 0176).
+    #: NaN, and the chart says why (ADR 0177).
     needs_volume: Callable[[Params], bool] = reads_volume_ma
     #: Values only on intraday bars (session-anchored, e.g. VWAP); all NaN on daily and longer.
     intraday_only: bool = False

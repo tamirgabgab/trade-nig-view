@@ -1,7 +1,7 @@
 /**
  * Shading between two lines of one indicator (Bollinger Bands, RSI bands, Ichimoku's cloud): a
  * series primitive attached to the upper line, drawn behind the series from the two value arrays.
- * The arrays may run past the last bar (the cloud ahead, ADR 0176); with a second colour, where the
+ * The arrays may run past the last bar (the cloud ahead, ADR 0177); with a second colour, where the
  * lower line is above the upper one the shading takes it, split exactly where the lines cross.
  */
 import type {

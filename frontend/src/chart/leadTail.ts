@@ -1,5 +1,5 @@
 /**
- * The part of a line drawn past the last bar (ADR 0176): an output drawn `k` bars right of its bar
+ * The part of a line drawn past the last bar (ADR 0177): an output drawn `k` bars right of its bar
  * (Ichimoku's leading spans) has its last `k` values in the empty slots after the last bar, where
  * no series data can go. A series primitive on the line's own series draws them by bar slot
  * (logical index), from the last bar's value on, and gives their range to the price scale.

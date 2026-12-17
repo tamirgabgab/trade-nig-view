@@ -71,6 +71,11 @@ function Update-Code {
         Write-Warn 'This folder is not a git checkout: skipping the update.'
         return
     }
+    # A detached HEAD is a pinned version (rollback.ps1, AB3): it stays until the user moves it.
+    if ("$(git -C $RepoRoot rev-parse --abbrev-ref HEAD)".Trim() -eq 'HEAD') {
+        Write-Warn "The code is pinned at $($before.Substring(0, 12)) (rollback): not updating. To go back to the newest version: git -C `"$RepoRoot`" switch main"
+        return
+    }
 
     Write-Host '==> Checking GitHub for updates...' -ForegroundColor Cyan
     $env:GIT_TERMINAL_PROMPT = '0'  # never hang on a credentials prompt

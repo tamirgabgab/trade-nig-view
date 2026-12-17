@@ -57,4 +57,4 @@ In its own pane: the **ROC** (blue) around a 0 line.
 ## Where it comes from
 - A standard momentum measure, with no single author.
 - TradingView's built-in "Rate Of Change" script; TA-Lib's `ROC`.
-- ChartLab: `app/indicators/roc.py` (with `core.pct_change`), ADR 0176, `docs/XY_PLAN.md` (XY6).
+- ChartLab: `app/indicators/roc.py` (with `core.pct_change`), ADR 0177, `docs/XY_PLAN.md` (XY6).

@@ -72,4 +72,4 @@ On the price pane: one blue dot a bar.
 ## Where it comes from
 - J. W. Wilder, *New Concepts in Technical Trading Systems*, 1978 (the Parabolic Time/Price System).
 - TradingView's `ta.sar` (its reference loop in the Pine manual) and built-in "Parabolic SAR" script.
-- ChartLab: `app/indicators/psar.py`, ADR 0176, `docs/XY_PLAN.md` (XY5).
+- ChartLab: `app/indicators/psar.py`, ADR 0177, `docs/XY_PLAN.md` (XY5).

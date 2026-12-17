@@ -279,7 +279,7 @@ interface LineEntry {
   levels: string;
   priceLines: IPriceLine[];
   fill: BandFill | null;
-  /** The line's values past the last bar (ADR 0176), or null. */
+  /** The line's values past the last bar (ADR 0177), or null. */
   tail: LeadTail | null;
   levelFill: BandFill | null;
   levelFillKey: string;
@@ -672,7 +672,7 @@ export class ChartEngine {
               lineWidth: toLineWidth(line.lineWidth),
               lineType: line.style.line_type === 'step' ? LineType.WithSteps : LineType.Simple,
               lineStyle: LINE_STYLES[line.style.line_style ?? ''] ?? LineStyle.Solid,
-              // `dots` (Parabolic SAR, ADR 0176): a point on each bar, no line between them.
+              // `dots` (Parabolic SAR, ADR 0177): a point on each bar, no line between them.
               lineVisible: line.style.line_style !== 'dots',
               pointMarkersVisible: line.style.line_style === 'dots',
               ...(line.style.line_style === 'dots' ? { pointMarkersRadius: DOT_RADIUS } : {}),
@@ -749,7 +749,7 @@ export class ChartEngine {
     };
   }
 
-  /** The values past the last bar (`ahead`), drawn from the last bar's value on (ADR 0176). */
+  /** The values past the last bar (`ahead`), drawn from the last bar's value on (ADR 0177). */
   private setTail(entry: LineEntry, line: IndicatorLine): void {
     const ahead = line.ahead ?? [];
     if (ahead.length === 0 || line.plot !== 'line') {

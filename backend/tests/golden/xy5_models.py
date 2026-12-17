@@ -1,4 +1,4 @@
-"""Golden scalar models of XY5's and XY6's indicators (ADR 0176): plain loops over the bars, written
+"""Golden scalar models of XY5's and XY6's indicators (ADR 0177): plain loops over the bars, written
 from the formulas in each module's docstring (Pine's ``ta.sar`` line by line for the SAR), sharing
 no code with ``app.indicators``."""
 

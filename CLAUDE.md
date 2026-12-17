@@ -62,6 +62,8 @@ Treat every indicator like a DUT (golden model, directed + property tests, score
 | Collect what Alpaca does not keep (daily bars, Yahoo's 1m/5m/1h windows) of the watchlists now / schedule it on weekdays | `.\scripts\collect-intraday.ps1` / `.\scripts\install-collector.ps1` | `./scripts/collect-intraday.sh` |
 | Backfill every symbol's history without the app (1h and 5m to 2016; `-Minute AAPL,SPY` marks symbols for 1m, `-Flow AAPL` for the order flow of their recent sessions) | `.\scripts\backfill.ps1` | `./scripts/backfill.sh` |
 | Back `app.db` up now (`-Bars`: `bars.db` too; the backend also does it daily, ADR 0091) / put a backup back (ChartLab closed; the replaced file is kept) | `.\scripts\backup.ps1` / `.\scripts\restore.ps1` | `./scripts/backup.sh` / `./scripts/restore.sh` |
+| Put `app.db` back as before the last schema upgrade and pin the code to the commit that read it (ChartLab closed; the replaced file is kept; back to the newest: `git switch main`, AB3) | `.\scripts\rollback.ps1` | `./scripts/rollback.sh` |
+| Write the `app.db` fixture of the current schema version (`backend/tests/fixtures/appdb/app-v<N>.db`, synthetic, AB3) | `cd backend; uv run python ..\scripts\make_appdb_fixture.py` | same with `../scripts/` |
 | Retake the user guide's screenshots (`docs/guide/img`, on the E2E data) | `.\scripts\guide-shots.ps1` | `./scripts/guide-shots.sh` |
 | Backend tests | `cd backend; uv run python -m pytest` | same |
 | Backend tests: one shard as CI runs it / the time budgets / the nightly random search (ADR 0174) | `uv run python -m pytest --shard 2/6` / `uv run python -m pytest -m perf --perf` / `$env:HYPOTHESIS_PROFILE='nightly'; uv run python -m pytest -m hypothesis` | same / same / `HYPOTHESIS_PROFILE=nightly uv run python -m pytest -m hypothesis` |
@@ -82,7 +84,7 @@ ruff), never `uv run <tool>`. The user's Windows blocks the unsigned launcher `.
 - `strategies/` — the user's Python strategies (`SPEC` + `signals(bars, params, ind)`, ADR 0036), in git.
 - `frontend/` — React app (`src/api`, `src/chart`, `src/drawings`, `src/components`, `src/markets`, `src/planner`, `src/research`, `src/store`, `src/styles`, `src/test`), `e2e/`.
 - `docs/` — `ROADMAP.md`, `ARCHITECTURE.md`, `TRADINGVIEW_RESEARCH.md`, `adr/`, `indicators/` (learn pages).
-- `scripts/` — setup, dev, test, lint, update, gen-api in `.ps1` + `.sh`; `backfill`, `guide-shots`, `backup`, `restore`, `install-skills`, `research-universe` and `telegram-setup` in `.ps1` + `.sh`; `make-fixtures.ps1`, `install-shortcut.ps1`, `install-collector.ps1`, `install-agents.ps1`, `agents-background.ps1`, `alpaca-keys.ps1`, `alpaca-probe.ps1`, `record-alpaca.ps1` (Windows only); `alpaca_stream_probe.py`, `alpaca_crypto_probe.py`, `alpaca_auctions_probe.py`, `alpaca_news_probe.py`, `check_universe.py`, `research_universe.py`, `qb_real_run.py`, `lp_real_run.py` (the user's machine).
+- `scripts/` — setup, dev, test, lint, update, gen-api in `.ps1` + `.sh`; `backfill`, `guide-shots`, `backup`, `restore`, `rollback`, `install-skills`, `research-universe` and `telegram-setup` in `.ps1` + `.sh`; `make-fixtures.ps1`, `install-shortcut.ps1`, `install-collector.ps1`, `install-agents.ps1`, `agents-background.ps1`, `alpaca-keys.ps1`, `alpaca-probe.ps1`, `record-alpaca.ps1` (Windows only); `alpaca_stream_probe.py`, `alpaca_crypto_probe.py`, `alpaca_auctions_probe.py`, `alpaca_news_probe.py`, `check_universe.py`, `research_universe.py`, `qb_real_run.py`, `lp_real_run.py` (the user's machine); `make_appdb_fixture.py`.
 - `.github/workflows/` — CI (a push to `main`: static gates, frontend tests + build and pytest in 6 shards, each on ubuntu + windows; e2e on ubuntu, and on windows a subset; nightly and by hand: every e2e spec on windows, coverage, the random Hypothesis search and the time budgets, ADR 0174).
 
 ## 5. Conventions
@@ -129,6 +131,11 @@ ruff), never `uv run <tool>`. The user's Windows blocks the unsigned launcher `.
 ## 8. Data rules
 - Tests **never** hit the network (socket blocker fixture). Use committed fixtures / recorded responses.
 - Every provider implements `DataProvider`; only `providers/yahoo.py` imports yfinance.
+- **`app.db`'s schema (AB3, ADR 0176):** a new or changed table, column, index or trigger of `app.db` is a new version:
+  a migration appended to `app.storage.schema.MIGRATIONS` (one function from N to N+1, in the open transaction, never
+  deleting the user's data), a new fixture `app-v<N>.db` beside the old ones (`scripts/make_appdb_fixture.py`), which
+  stay, and a test of the migration on the previous fixture. `test_appdb_fixture.py` fails on a schema that differs
+  from the newest fixture's. `bars.db` is a cache with no version.
 - Respect rate limits: token bucket + exponential backoff with jitter + circuit breaker + cache. `OFFLINE=1` = fixtures only.
 - API keys only in `.env` (gitignored). Never commit, log, or send keys to the frontend.
 

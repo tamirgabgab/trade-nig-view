@@ -222,7 +222,7 @@ class ComputeResponse(BaseModel):
         default_factory=dict[str, int],
         description=(
             "Bars the chart draws a named output from its bar: right (> 0, past the last bar too)"
-            " or left (< 0); presentation only (Ichimoku's spans, ADR 0176)"
+            " or left (< 0); presentation only (Ichimoku's spans, ADR 0177)"
         ),
     )
     note: str | None = Field(
