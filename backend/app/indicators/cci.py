@@ -32,9 +32,9 @@ from app.indicators.ma import (
     source_param,
 )
 from app.indicators.registry import IndicatorSpec, OutputSpec, Params, ParamSpec, length_lookback
+from app.indicators.rsi import NO_SMOOTHING
 from app.models.bars import BarFrame, FloatArray
 
-NO_SMOOTHING = "none"
 LAMBERT = 0.015
 #: A deviation at or below this share of the mean is a flat window (no CCI).
 FLAT = 1e-12

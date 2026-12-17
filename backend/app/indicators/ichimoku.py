@@ -25,6 +25,7 @@ from app.indicators.ma import MAX_OFFSET, length_param
 from app.indicators.registry import MIN_LOOKBACK, IndicatorSpec, OutputSpec, Params, ParamSpec
 from app.models.bars import BarFrame, FloatArray
 
+LENGTHS = ("conversion_length", "base_length", "span_b_length")
 CLOUD_UP = "rgba(67, 160, 71, 0.1)"
 CLOUD_DOWN = "rgba(244, 67, 54, 0.1)"
 
@@ -54,10 +55,6 @@ def compute(frame: BarFrame, params: Params) -> dict[str, FloatArray]:
         "cloud_a": core.lagged(span_a, d),
         "cloud_b": core.lagged(span_b, d),
     }
-
-
-def _lengths(params: Params) -> int:
-    return max(int(params[k]) for k in ("conversion_length", "base_length", "span_b_length"))
 
 
 SPEC = IndicatorSpec(
@@ -99,6 +96,6 @@ SPEC = IndicatorSpec(
     compute=compute,
     learn_slug="ichimoku",
     description="Tenkan, Kijun and a cloud drawn ahead: trend, support and momentum in one view.",
-    lookback=lambda p: max(_lengths(p) + lead(p), MIN_LOOKBACK),
+    lookback=lambda p: max(max(int(p[k]) for k in LENGTHS) + lead(p), MIN_LOOKBACK),
     offsets=lambda p: {"span_a": lead(p), "span_b": lead(p), "chikou": -lead(p)},
 )

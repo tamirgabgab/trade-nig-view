@@ -19,8 +19,7 @@ from tests.snapshots import near
 FIXTURES = Path(__file__).parents[1] / "fixtures"
 #: The ids XY5 and XY6 add (left out of the comparison).
 NEW = {"ichimoku", "psar", "aroon", "cci", "mfi", "willr", "roc"}
-#: What XY5 adds to an indicator's listing, an output's and a computed response.
-ADDED_INFO = ("needs_volume",)
+#: What XY5 adds to an output's listing and to a computed response.
 ADDED_OUTPUT = ("readable",)
 ADDED_RESPONSE = ("offsets", "note")
 TAIL = 30  # the last bars of each output compared (the whole history is thousands of bars)
@@ -39,7 +38,7 @@ def _listing(api: TestClient) -> list[dict[str, Any]]:
     for listed in api.get("/api/indicators").json():
         if listed["id"] in NEW:
             continue
-        info = {k: v for k, v in listed.items() if k not in ADDED_INFO}
+        info = dict(listed)
         info["outputs"] = [
             {k: v for k, v in o.items() if k not in ADDED_OUTPUT} for o in info["outputs"]
         ]
