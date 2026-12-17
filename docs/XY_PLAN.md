@@ -349,8 +349,23 @@ hlc3, %R 14, ROC 9), so no default was asked.
 | 7 | The levels | With the middle and the band shaded: CCI +100/0/−100, MFI 80/50/20, %R −20/−50/−80; ROC a 0 line; Aroon none |
 | 8 | MFI on a symbol without volume | Its values are NaN (never zeros), and the legend says why, for every indicator that reads volume (no number changes) |
 
+## Answers (2026-12-17, before XY7)
+Asked in Hebrew before any code of the round. Checked first: `mcp` 2.3.0 is the current release (FastMCP is now
+`MCPServer`; the low-level `Server` takes each tool's JSON schema as data); `POST /backtest`, `/setup-history` and
+`/evaluate/luck` write a trial to `app.db`.
+
+| # | Question | Answer |
+|---|---|---|
+| 1 | The first list of tools | About twelve core tools, as the plan names them: quotes, bars, an indicator's values, saved backtest runs, the journal, alerts and watchers, the screener's fields, the calendar, the news, the paper accounts, the guide and learn pages (with the watchlists); the skills' other endpoints join in XY9 if the chat needs them |
+| 2 | Do the skills move onto the catalogue | No, they stay as they are (standard library, copied to `~/.claude/skills`); a test checks that the catalogue and the skills agree on what writes |
+| 3 | How `mcp` is added | A separate dependency group `mcp`, pinned, which the app never imports; installed by `uv sync` so the tests run |
+| 4 | What counts as read only | An explicit allowlist of endpoints, and `app.db` unchanged by every tool (its tables compared before and after); a POST that only computes may join, the three that write a trial do not, and a backtest's result is read from the saved runs |
+| 5 | The guide and learn pages | As a tool only: the list of pages without a slug, one page with it |
+| 6 | Size limits | A `limit` parameter with a default and a hard cap per tool (the newest rows first, and the answer says how many were cut); an answer over 100 KB is cut with a note |
+| 7 | Numbers | The API's value at full precision, and beside it `display` as the screen writes it (`app.display.fmt` with Settings › Numbers and the symbol's tick, ADR 0105) |
+| 8 | When ChartLab is not running | One line, as the skills: nothing is started |
+
 ## Questions still open (each asked before its round)
-- **XY7:** the first list of tools; whether the skills move onto the catalogue.
 - **XY8:** the chat's language (the interface is English, the user writes in Hebrew); how long conversations are
   kept; the default model and effort.
 - **XY10:** which proposal kinds come first; whether a reversible proposal may apply without a click (the plan: no).
