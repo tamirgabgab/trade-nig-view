@@ -3899,6 +3899,18 @@
               "default": 5,
               "title": "Min Tag"
             }
+          },
+          {
+            "name": "settle",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "boolean",
+              "description": "False: an outcome joined now is shown, not kept (a read that writes nothing, XY7's tools)",
+              "default": true,
+              "title": "Settle"
+            },
+            "description": "False: an outcome joined now is shown, not kept (a read that writes nothing, XY7's tools)"
           }
         ],
         "responses": {

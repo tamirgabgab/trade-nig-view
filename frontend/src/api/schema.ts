@@ -30191,6 +30191,8 @@ export interface operations {
                 min_bin?: number;
                 min_brier?: number;
                 min_tag?: number;
+                /** @description False: an outcome joined now is shown, not kept (a read that writes nothing, XY7's tools) */
+                settle?: boolean;
             };
             header?: never;
             path?: never;
