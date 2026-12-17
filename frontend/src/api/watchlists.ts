@@ -1,17 +1,32 @@
 import { useQuery } from '@tanstack/react-query';
 
-import { apiDelete, apiGet, apiPut, isRecord } from './client.ts';
+import { apiDelete, apiGet, apiPut, isRecord, type Schemas } from './client.ts';
 
 export interface WatchlistSection {
   title: string;
   symbols: string[];
 }
 
+/** A watchlist column (XY4): the quotes' and the screener's fields but price and change. */
+export type WatchColumn = Schemas['WatchSort']['column'];
+export type WatchSort = Schemas['WatchSort'];
+/** Its columns in order and its sort within each section (null: the list's own order). */
+export interface WatchlistView {
+  columns: Exclude<WatchColumn, 'symbol'>[];
+  sort: WatchSort | null;
+}
+/** The columns a list shows until its own are picked (the quotes', as before XY4). */
+export const DEFAULT_VIEW: WatchlistView = {
+  columns: ['spark', 'last', 'chg', 'chg_pct'],
+  sort: null,
+};
+
 export interface Watchlist {
   name: string;
   /** 0 = the built-in default, not saved yet. */
   revision: number;
   sections: WatchlistSection[];
+  view: WatchlistView;
 }
 
 const path = (name: string) => `/watchlists/${encodeURIComponent(name)}`;
@@ -36,6 +51,8 @@ function parseWatchlist(body: unknown): Watchlist {
           ]
         : [],
     ),
+    // The backend checks the view on every save; a list saved before XY4 reads the default.
+    view: isRecord(body['view']) ? (body['view'] as unknown as WatchlistView) : DEFAULT_VIEW,
   };
 }
 
@@ -65,8 +82,9 @@ export function saveWatchlist(
   name: string,
   revision: number,
   sections: readonly WatchlistSection[],
+  view: WatchlistView,
 ): Promise<Watchlist> {
-  return apiPut(path(name), { revision, sections }, parseWatchlist);
+  return apiPut(path(name), { revision, sections, view }, parseWatchlist);
 }
 
 export function deleteWatchlist(name: string, revision: number): Promise<void> {

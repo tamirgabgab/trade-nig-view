@@ -36,3 +36,8 @@
   text-overflow: ellipsis;
   white-space: nowrap;
 }
+
+.tools {
+  display: flex;
+  align-items: center;
+}

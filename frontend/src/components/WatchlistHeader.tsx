@@ -12,6 +12,7 @@ import type { useWatchlistEditor } from './useWatchlistEditor.ts';
 import { addSection, renameSection } from './watchlistEdit.ts';
 import styles from './WatchlistHeader.module.css';
 import { useMenuButton } from './useMenuButton.ts';
+import { WatchlistColumnsMenu } from './WatchlistColumnsMenu.tsx';
 
 type Editor = ReturnType<typeof useWatchlistEditor>;
 
@@ -125,15 +126,20 @@ export function WatchlistHeader({ editor }: { editor: Editor }) {
           />
         )}
       </div>
-      <IconButton
-        label="Add symbol to the watchlist"
-        icon={<Plus size={18} />}
-        tooltipSide="bottom-end"
-        aria-haspopup="dialog"
-        onClick={() => {
-          openModal('watchlistAdd');
-        }}
-      />
+      <div className={styles.tools}>
+        {active !== undefined && (
+          <WatchlistColumnsMenu view={active.view} onChange={editor.setView} />
+        )}
+        <IconButton
+          label="Add symbol to the watchlist"
+          icon={<Plus size={18} />}
+          tooltipSide="bottom-end"
+          aria-haspopup="dialog"
+          onClick={() => {
+            openModal('watchlistAdd');
+          }}
+        />
+      </div>
       {naming.shown !== null && (
         <NameDialog
           key={naming.key}

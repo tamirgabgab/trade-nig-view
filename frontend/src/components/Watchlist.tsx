@@ -7,7 +7,10 @@ import {
   type Quote,
   type SymbolInfo,
 } from '../api/market.ts';
+import { useFieldValues, type FieldValues } from '../api/screens.ts';
 import { isSynthetic, SYNTHETIC_PREFIX } from '../api/synthetic.ts';
+import { DEFAULT_VIEW, type WatchSort } from '../api/watchlists.ts';
+import { KINDS } from '../screener/screenValues.ts';
 import { useChartStore } from '../store/chartStore.ts';
 import { useEquityStore, type EquityKind } from '../store/equityStore.ts';
 import { useSettingsStore } from '../store/settingsStore.ts';
@@ -27,56 +30,115 @@ import styles from './RightSidebar.module.css';
 import { Sparkline } from './Sparkline.tsx';
 import { usePriceFlash } from './usePriceFlash.ts';
 import { datesIn } from './calendar.ts';
+import own from './Watchlist.module.css';
+import {
+  columnOf,
+  fieldsOf,
+  nextSort,
+  sortedSymbols,
+  type ColumnDef,
+  type ColumnId,
+} from './watchlistColumns.ts';
 
 const DASH = '—';
 
-function QuoteCells({ info, quote }: { info: SymbolInfo; quote: Quote | undefined }) {
+/** The quotes' cells of one row, the ones `columns` shows, in their order. */
+function QuoteCells({
+  info,
+  quote,
+  columns,
+}: {
+  info: SymbolInfo;
+  quote: Quote | undefined;
+  columns: readonly ColumnId[];
+}) {
   const flash = usePriceFlash(quote?.last ?? null, info.symbol);
-  if (quote === undefined) {
-    return (
-      <>
-        <td />
-        <td className={styles.dash}>{DASH}</td>
-        <td className={styles.dash}>{DASH}</td>
-        <td className={styles.dash}>{DASH}</td>
-      </>
-    );
-  }
-  if (quote.error !== null || quote.last === null) {
-    return (
-      <>
-        <td />
-        <td
-          className={styles.dash}
-          title={quote.pending ? 'Downloading its history…' : (quote.error ?? 'No data')}
-        >
+  if (quote === undefined || quote.error !== null || quote.last === null) {
+    const why = quote?.pending ? 'Downloading its history…' : (quote?.error ?? 'No data');
+    return columns.map((id) =>
+      id === 'spark' ? (
+        <td key={id} />
+      ) : id === 'last' && quote !== undefined ? (
+        <td key={id} className={styles.dash} title={why}>
           {quote.pending ? '…' : DASH}
         </td>
-        <td className={styles.dash}>{DASH}</td>
-        <td className={styles.dash}>{DASH}</td>
-      </>
+      ) : (
+        <td key={id} className={styles.dash}>
+          {DASH}
+        </td>
+      ),
     );
   }
   const tone = styles[direction(quote.change)];
+  const last = quote.last; // narrowed for the callback
+  return columns.map((id) => {
+    switch (id) {
+      case 'spark':
+        return (
+          <td key={id} className={styles.sparkCell}>
+            <Sparkline values={quote.spark} />
+          </td>
+        );
+      case 'last':
+        return (
+          <td
+            key={id}
+            title={
+              quote.stale ? 'Cached value (refresh failed)' : `Close ${datesIn(quote.time ?? '')}`
+            }
+          >
+            <span
+              key={flash.tick}
+              className={styles.last}
+              data-flash={flash.direction ?? undefined}
+            >
+              {formatPrice(last, info.decimals)}
+            </span>
+          </td>
+        );
+      case 'chg':
+        return (
+          <td key={id} className={tone}>
+            {quote.change === null ? DASH : inColor(formatSigned(quote.change, info.decimals))}
+          </td>
+        );
+      default:
+        return (
+          <td key={id} className={tone}>
+            {quote.changePct === null ? DASH : format(quote.changePct, 'percent', { signed: true })}
+          </td>
+        );
+    }
+  });
+}
+
+/** A screener field's cell (XY4): its value on the last closed daily bar, or why none. */
+function FieldCell({ column, got }: { column: ColumnDef; got: FieldValues | undefined }) {
+  if (got === undefined || got.pending) {
+    return (
+      <td className={styles.dash} title="Computing…">
+        …
+      </td>
+    );
+  }
+  const value = got.values[column.id];
+  const day = got.time === null ? '' : `Last closed bar ${datesIn(got.time)}`;
+  const title = [day, got.reason].filter(Boolean).join('\n') || undefined;
+  if (value === null || value === undefined) {
+    return (
+      <td className={styles.dash} title={title}>
+        {DASH}
+      </td>
+    );
+  }
+  const text =
+    typeof value === 'string' || column.kind === null || column.kind === 'label'
+      ? String(value)
+      : format(value, KINDS[column.kind]);
   return (
-    <>
-      <td className={styles.sparkCell}>
-        <Sparkline values={quote.spark} />
-      </td>
-      <td
-        title={quote.stale ? 'Cached value (refresh failed)' : `Close ${datesIn(quote.time ?? '')}`}
-      >
-        <span key={flash.tick} className={styles.last} data-flash={flash.direction ?? undefined}>
-          {formatPrice(quote.last, info.decimals)}
-        </span>
-      </td>
-      <td className={tone}>
-        {quote.change === null ? DASH : inColor(formatSigned(quote.change, info.decimals))}
-      </td>
-      <td className={tone}>
-        {quote.changePct === null ? DASH : format(quote.changePct, 'percent', { signed: true })}
-      </td>
-    </>
+    <td className={got.reason === null ? undefined : own.stale} title={title}>
+      {text}
+    </td>
   );
 }
 
@@ -109,6 +171,16 @@ export function Watchlist() {
     [quotesQuery.data],
   );
   const editor = useWatchlistEditor();
+  const view = editor.active?.view ?? DEFAULT_VIEW;
+  const listed = useMemo(
+    () => (editor.active?.sections ?? []).flatMap((s) => s.symbols),
+    [editor.active?.sections],
+  );
+  const valuesQuery = useFieldValues(listed, fieldsOf(view.columns));
+  const values = useMemo(
+    () => new Map((valuesQuery.data ?? []).map((v) => [v.symbol, v])),
+    [valuesQuery.data],
+  );
   const dragged = useRef<string | null>(null);
   const [menuAt, setMenuAt] = useState<MenuAt | null>(null);
   const menu = usePresence(menuAt);
@@ -138,6 +210,48 @@ export function Watchlist() {
     );
   }
   const sections = editor.active?.sections ?? [];
+  // While sorted the order is the sort's: a drag would move nothing the user sees.
+  const sorted = view.sort !== null;
+  const valueOf = (symbol: string, column: WatchSort['column']) => {
+    const quote = quotes.get(symbol);
+    switch (column) {
+      case 'symbol':
+        return universe.get(symbol)?.display ?? symbol;
+      case 'spark':
+        return null;
+      case 'last':
+        return quote?.last;
+      case 'chg':
+        return quote?.change;
+      case 'chg_pct':
+        return quote?.changePct;
+      default:
+        return values.get(symbol)?.values[column];
+    }
+  };
+  const columns = view.columns.map(columnOf);
+  const header = (id: WatchSort['column'], label: string, name: string) => {
+    const on = view.sort?.column === id ? view.sort : null;
+    return (
+      <th
+        key={id}
+        scope="col"
+        aria-sort={on === null ? undefined : on.descending ? 'descending' : 'ascending'}
+      >
+        <button
+          type="button"
+          className={own.sort}
+          title={`Sort by ${name} (again: the other way, then the list's order)`}
+          onClick={() => {
+            editor.setView({ ...view, sort: nextSort(view.sort, id) });
+          }}
+        >
+          {label}
+          {on === null ? '' : on.descending ? ' ▼' : ' ▲'}
+        </button>
+      </th>
+    );
+  };
   const drop = (section: number, before: string | null) => {
     const symbol = dragged.current;
     dragged.current = null;
@@ -233,115 +347,129 @@ export function Watchlist() {
       {sections.every((s) => s.symbols.length === 0) && (
         <p className={styles.status}>This list is empty. Use + to add a symbol.</p>
       )}
-      <table className={styles.table}>
-        <thead>
-          <tr>
-            <th scope="col">Symbol</th>
-            <th scope="col">
-              <span className="visually-hidden">Last 20 days</span>
-            </th>
-            <th scope="col">Last</th>
-            <th scope="col">Chg</th>
-            <th scope="col">Chg%</th>
-          </tr>
-        </thead>
-        <tbody>
-          {sections.map((section, sectionIndex) => (
-            <Fragment key={sectionIndex}>
-              <tr
-                className={styles.section}
-                onDragOver={(event) => {
-                  event.preventDefault();
-                }}
-                onDrop={() => {
-                  drop(sectionIndex, null);
-                }}
-                onContextMenu={(event) => {
-                  event.preventDefault();
-                  setMenuAt({
-                    kind: 'section',
-                    section: sectionIndex,
-                    x: event.clientX,
-                    y: event.clientY,
-                  });
-                }}
-              >
-                <td colSpan={5}>{section.title}</td>
-              </tr>
-              {section.symbols.flatMap((symbol) => {
-                const info = universe.get(symbol);
-                if (info === undefined) return [];
-                return [
-                  <tr
-                    key={symbol}
-                    className={[styles.row, symbol === activeSymbol ? styles.active : '']
-                      .filter(Boolean)
-                      .join(' ')}
-                    title={[
-                      `${info.name} · ${info.exchange}`,
-                      symbolLine(info),
-                      '(click to chart, drag to move)',
-                    ]
-                      .filter(Boolean)
-                      .join('\n')}
-                    data-symbol={symbol}
-                    aria-current={symbol === activeSymbol ? 'true' : undefined}
-                    tabIndex={0}
-                    draggable
-                    onDragStart={() => {
-                      dragged.current = symbol;
-                    }}
-                    onDragOver={(event) => {
-                      event.preventDefault();
-                    }}
-                    onDrop={() => {
-                      drop(sectionIndex, symbol);
-                    }}
-                    onContextMenu={(event) => {
-                      event.preventDefault();
-                      setMenuAt({
-                        kind: 'row',
-                        symbol,
-                        section: sectionIndex,
-                        x: event.clientX,
-                        y: event.clientY,
-                      });
-                    }}
-                    onClick={() => {
-                      setSymbol(symbol);
-                    }}
-                    onKeyDown={(event) => {
-                      if (event.key === 'Enter' || event.key === ' ') {
+      <div className={own.frame}>
+        <table className={styles.table}>
+          <thead>
+            <tr>
+              {header('symbol', 'Symbol', 'symbol')}
+              {columns.map((c) =>
+                c.id === 'spark' ? (
+                  <th key={c.id} scope="col">
+                    <span className="visually-hidden">{c.header}</span>
+                  </th>
+                ) : (
+                  header(c.id, c.header, c.name)
+                ),
+              )}
+            </tr>
+          </thead>
+          <tbody>
+            {sections.map((section, sectionIndex) => (
+              <Fragment key={sectionIndex}>
+                <tr
+                  className={styles.section}
+                  onDragOver={(event) => {
+                    if (!sorted) event.preventDefault();
+                  }}
+                  onDrop={() => {
+                    drop(sectionIndex, null);
+                  }}
+                  onContextMenu={(event) => {
+                    event.preventDefault();
+                    setMenuAt({
+                      kind: 'section',
+                      section: sectionIndex,
+                      x: event.clientX,
+                      y: event.clientY,
+                    });
+                  }}
+                >
+                  <td colSpan={1 + columns.length}>{section.title}</td>
+                </tr>
+                {sortedSymbols(section.symbols, view.sort, valueOf).flatMap((symbol) => {
+                  const info = universe.get(symbol);
+                  if (info === undefined) return [];
+                  return [
+                    <tr
+                      key={symbol}
+                      className={[styles.row, symbol === activeSymbol ? styles.active : '']
+                        .filter(Boolean)
+                        .join(' ')}
+                      title={[
+                        `${info.name} · ${info.exchange}`,
+                        symbolLine(info),
+                        sorted ? '(click to chart)' : '(click to chart, drag to move)',
+                      ]
+                        .filter(Boolean)
+                        .join('\n')}
+                      data-symbol={symbol}
+                      aria-current={symbol === activeSymbol ? 'true' : undefined}
+                      tabIndex={0}
+                      draggable={!sorted}
+                      onDragStart={() => {
+                        dragged.current = symbol;
+                      }}
+                      onDragOver={(event) => {
+                        if (!sorted) event.preventDefault();
+                      }}
+                      onDrop={() => {
+                        drop(sectionIndex, symbol);
+                      }}
+                      onContextMenu={(event) => {
                         event.preventDefault();
+                        setMenuAt({
+                          kind: 'row',
+                          symbol,
+                          section: sectionIndex,
+                          x: event.clientX,
+                          y: event.clientY,
+                        });
+                      }}
+                      onClick={() => {
                         setSymbol(symbol);
-                      }
-                    }}
-                  >
-                    <td className={styles.symbol}>
-                      {isSynthetic(info) ? (
-                        // The badge stands for the prefix: a long name must not widen the table.
-                        <span className={styles.synthetic}>
-                          <span className={styles.syntheticName} title={info.display}>
-                            {info.display.slice(SYNTHETIC_PREFIX.length)}
+                      }}
+                      onKeyDown={(event) => {
+                        if (event.key === 'Enter' || event.key === ' ') {
+                          event.preventDefault();
+                          setSymbol(symbol);
+                        }
+                      }}
+                    >
+                      <td className={styles.symbol}>
+                        {isSynthetic(info) ? (
+                          // The badge stands for the prefix: a long name must not widen the table.
+                          <span className={styles.synthetic}>
+                            <span className={styles.syntheticName} title={info.display}>
+                              {info.display.slice(SYNTHETIC_PREFIX.length)}
+                            </span>
+                            <SyntheticBadge />
                           </span>
-                          <SyntheticBadge />
-                        </span>
-                      ) : (
-                        <>
-                          {info.display}
-                          <HaltBadge symbol={symbol} />
-                        </>
+                        ) : (
+                          <>
+                            {info.display}
+                            <HaltBadge symbol={symbol} />
+                          </>
+                        )}
+                        <EquityBadge symbol={symbol} />
+                      </td>
+                      <QuoteCells
+                        info={info}
+                        quote={quotes.get(symbol)}
+                        columns={view.columns.filter((id) => columnOf(id).kind === null)}
+                      />
+                      {columns.flatMap((c) =>
+                        c.kind === null
+                          ? []
+                          : [<FieldCell key={c.id} column={c} got={values.get(symbol)} />],
                       )}
-                      <EquityBadge symbol={symbol} />
-                    </td>
-                    <QuoteCells info={info} quote={quotes.get(symbol)} />
-                  </tr>,
-                ];
-              })}
-            </Fragment>
-          ))}
-        </tbody>
-      </table>
+                    </tr>,
+                  ];
+                })}
+              </Fragment>
+            ))}
+          </tbody>
+        </table>
+      </div>
       {heatmap !== 'off' && (
         <WatchlistHeatmap
           strength={heatmap}

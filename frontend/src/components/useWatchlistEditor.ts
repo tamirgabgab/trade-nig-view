@@ -4,12 +4,14 @@ import { ApiError } from '../api/client.ts';
 import { useSymbols } from '../api/market.ts';
 import {
   activeWatchlist,
+  DEFAULT_VIEW,
   deleteWatchlist,
   saveWatchlist,
   useWatchlists,
   WATCHLISTS_KEY,
   type Watchlist,
   type WatchlistSection,
+  type WatchlistView,
 } from '../api/watchlists.ts';
 import { useUiStore } from '../store/uiStore.ts';
 import { useWatchlistStore } from '../store/watchlistStore.ts';
@@ -59,21 +61,17 @@ export function useWatchlistEditor() {
     return cached(client).find((l) => l.name === name)?.revision ?? 0;
   };
 
-  const edit = (change: (sections: readonly WatchlistSection[]) => WatchlistSection[]) => {
+  /** Change the shown list: shown at once, saved after the saves queued before it. */
+  const change = (next: (list: Watchlist) => Watchlist) => {
     if (active === undefined) return;
     const { name } = active;
-    // Symbols gone from the universe would make every save fail: they leave the list.
-    const known = symbols === undefined ? null : new Set(symbols.map((s) => s.symbol));
-    const sections = change(active.sections).map((s) =>
-      known === null ? s : { ...s, symbols: s.symbols.filter((x) => known.has(x)) },
-    );
-    put(client, { ...active, sections });
+    put(client, next(active));
     queue = queue.then(async () => {
       const latest = cached(client).find((l) => l.name === name);
       if (latest === undefined) return;
       try {
-        const saved = await saveWatchlist(name, latest.revision, latest.sections);
-        // Only the revision: the sections may already hold a newer edit, saved next.
+        const saved = await saveWatchlist(name, latest.revision, latest.sections, latest.view);
+        // Only the revision: the list may already hold a newer edit, saved next.
         client.setQueryData<Watchlist[]>(WATCHLISTS_KEY, (old = []) =>
           old.map((l) => (l.name === name ? { ...l, revision: saved.revision } : l)),
         );
@@ -83,10 +81,25 @@ export function useWatchlistEditor() {
     });
   };
 
+  const edit = (edited: (sections: readonly WatchlistSection[]) => WatchlistSection[]) => {
+    // Symbols gone from the universe would make every save fail: they leave the list.
+    const known = symbols === undefined ? null : new Set(symbols.map((s) => s.symbol));
+    change((list) => ({
+      ...list,
+      sections: edited(list.sections).map((s) =>
+        known === null ? s : { ...s, symbols: s.symbols.filter((x) => known.has(x)) },
+      ),
+    }));
+  };
+
   /** Save the shown list's sections under `name` (a new list); an error to show, or null. */
-  const saveAsNew = async (name: string, sections: WatchlistSection[]): Promise<string | null> => {
+  const saveAsNew = async (
+    name: string,
+    sections: WatchlistSection[],
+    view: WatchlistView,
+  ): Promise<string | null> => {
     try {
-      put(client, await saveWatchlist(name, 0, sections));
+      put(client, await saveWatchlist(name, 0, sections, view));
     } catch (error) {
       if (error instanceof ApiError && error.status === 409) {
         return `A watchlist named “${name}” already exists.`;
@@ -102,14 +115,18 @@ export function useWatchlistEditor() {
     lists,
     active,
     edit,
+    /** The shown list's columns and sort (XY4), saved with it. */
+    setView: (view: WatchlistView) => {
+      change((list) => ({ ...list, view }));
+    },
     select: setActive,
-    create: (name: string) => saveAsNew(name, []),
+    create: (name: string) => saveAsNew(name, [], DEFAULT_VIEW),
     rename: async (name: string) => {
       if (active === undefined || name === active.name) return null;
       const old = active.name;
       await queue;
-      const sections = cached(client).find((l) => l.name === old)?.sections ?? active.sections;
-      const problem = await saveAsNew(name, sections);
+      const latest = cached(client).find((l) => l.name === old) ?? active;
+      const problem = await saveAsNew(name, latest.sections, latest.view);
       if (problem !== null) return problem;
       const revision = await settledRevision(old);
       if (revision > 0) await deleteWatchlist(old, revision);

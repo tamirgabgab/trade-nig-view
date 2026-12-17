@@ -1,4 +1,4 @@
-import { useQuery } from '@tanstack/react-query';
+import { keepPreviousData, useQuery } from '@tanstack/react-query';
 
 import { apiDelete, apiGet, apiPost, apiPut, isRecord, type Schemas } from './client.ts';
 import type { JobWatch } from './jobs.ts';
@@ -49,6 +49,40 @@ export function useScreenFields() {
     queryFn: ({ signal }) =>
       apiGet('/screens/fields', shaped<ScreenFields>('fields', 'fields'), { signal }),
     staleTime: Infinity,
+  });
+}
+
+export type FieldValues = Schemas['FieldValues'];
+/** While a symbol is computed for the first time, and then (each value is up to 5 min old). */
+const VALUES_PENDING_MS = 2_000;
+const VALUES_EVERY_MS = 60_000;
+
+/**
+ * The screener's `fields` of every symbol, in one request for the whole list (XY4's watchlist
+ * columns); none while no field is asked. Keyed by the sets, not their order: a drag or a sort
+ * asks nothing again. The previous values stay on screen while a refresh runs.
+ */
+export function useFieldValues(symbols: readonly string[], fields: readonly string[]) {
+  const asked = [...new Set(symbols)].sort();
+  const wanted = [...new Set(fields)].sort();
+  return useQuery({
+    queryKey: ['screens', 'values', asked, wanted],
+    queryFn: ({ signal }) =>
+      apiGet(
+        `/screens/values?symbols=${encodeURIComponent(asked.join(','))}${wanted
+          .map((f) => `&fields=${f}`)
+          .join('')}`,
+        (body: unknown) => {
+          if (!Array.isArray(body)) throw new Error('Unexpected field values response');
+          return body as FieldValues[];
+        },
+        { signal },
+      ),
+    enabled: asked.length > 0 && wanted.length > 0,
+    placeholderData: keepPreviousData,
+    refetchInterval: (query) =>
+      query.state.data?.some((v) => v.pending) === true ? VALUES_PENDING_MS : VALUES_EVERY_MS,
+    staleTime: 30_000,
   });
 }
 

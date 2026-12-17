@@ -1,0 +1,29 @@
+/* XY4: a narrow side panel scrolls the chosen columns sideways (the symbol stays first). */
+.frame {
+  overflow-x: auto;
+}
+
+.frame table {
+  min-width: 100%;
+  width: max-content;
+}
+
+.sort {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.sort:focus-visible {
+  outline: var(--focus-width) solid var(--color-focus);
+  outline-offset: 1px;
+}
+
+/* A value of a bar behind its calendar's newest: shown, muted, the tooltip says why. */
+.stale {
+  color: var(--color-text-muted);
+}

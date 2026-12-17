@@ -30,6 +30,8 @@ export interface MenuItem {
   disabled?: boolean;
   /** Its set (`role="group"`, named): radios of two sets in one menu are told apart. */
   group?: string;
+  /** A pick leaves the menu open (several toggles in a row, e.g. a list's columns). */
+  keepOpen?: boolean;
 }
 
 interface ActionMenuProps {
@@ -128,7 +130,7 @@ export function ActionMenu({
             className={[styles.item, item.divider ? styles.divider : ''].join(' ')}
             onClick={() => {
               if (item.disabled === true) return;
-              onClose(true);
+              if (item.keepOpen !== true) onClose(true);
               item.onSelect();
             }}
             onMouseEnter={() => {
