@@ -389,5 +389,13 @@ test('the PNG holds the drawings', async ({ page }) => {
   await page.keyboard.press('Alt+h');
   await page.mouse.click(box.x + 300, box.y + 200);
   await expect.poll(async () => (await saved(page)).drawings.length).toBe(1);
-  expect((await png(page)).equals(before)).toBe(false);
+  const toolbar = page.getByRole('toolbar', { name: 'Horizontal line toolbar' });
+  await expect(toolbar).toBeVisible();
+  const selected = await png(page);
+  expect(selected.equals(before)).toBe(false);
+
+  // The selection's handles are not part of the image.
+  await page.mouse.click(box.x + 10, box.y + 10);
+  await expect(toolbar).toBeHidden();
+  expect((await png(page)).equals(selected)).toBe(true);
 });

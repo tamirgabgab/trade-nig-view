@@ -68,7 +68,7 @@ import {
 } from './seriesData.ts';
 import { logicalToTime, logicalToX, timeToLogical } from '../drawings/anchors.ts';
 import { spanBetween, type Span } from '../drawings/measure.ts';
-import type { Anchor, DrawingView, Point } from '../drawings/types.ts';
+import { NO_DRAWINGS, type Anchor, type DrawingView, type Point } from '../drawings/types.ts';
 import { DrawingLayer } from './drawingLayer.ts';
 import { ForecastLayer, type ForecastView } from './forecastLayer.ts';
 import { BackgroundLayer, backgroundRuns, outsideRuns } from './backgroundLayer.ts';
@@ -419,6 +419,9 @@ export class ChartEngine {
     false,
   );
   private equityHost: ISeriesApi<SeriesType> | null = null;
+  /** What the two layers show, put back after a snapshot. */
+  private drawingView: DrawingView = NO_DRAWINGS;
+  private replayPick: number | null = null;
   private readonly replayLayer = new ReplayLayer(
     (index) => this.chart.timeScale().logicalToCoordinate(index as Logical),
     () => ({ background: this.theme.background, accent: this.theme.line }),
@@ -1111,8 +1114,18 @@ export class ChartEngine {
   /** The chart as an image (panes, axes, drawings; no crosshair) on the theme's background (the
    *  canvas is transparent; the backdrop is not part of the image). */
   snapshot(): HTMLCanvasElement {
-    // The top layer holds the drawings and every other primitive; without it they are left out.
-    const shot = this.chart.takeScreenshot(true);
+    // The top layer holds the drawings; the editing marks on it (a selection, a hover, the drawing
+    // being made, the replay pick) are left out. The library repaints before it copies.
+    const { drawingView, replayPick } = this;
+    this.drawingLayer.set({ ...drawingView, selectedId: null, hoverId: null, draft: null });
+    this.replayLayer.set(null);
+    let shot: HTMLCanvasElement;
+    try {
+      shot = this.chart.takeScreenshot(true);
+    } finally {
+      this.drawingLayer.set(drawingView);
+      this.replayLayer.set(replayPick);
+    }
     const out = document.createElement('canvas');
     out.width = shot.width;
     out.height = shot.height;
@@ -1170,6 +1183,7 @@ export class ChartEngine {
 
   /** Replay start picking: mark this bar and shade the bars after it (null: none). */
   setReplayPick(index: number | null): void {
+    this.replayPick = index;
     this.replayLayer.set(index);
   }
 
@@ -1273,6 +1287,7 @@ export class ChartEngine {
 
   /** Show these drawings (plus the one being drawn) on the price pane. */
   setDrawings(view: DrawingView): void {
+    this.drawingView = view;
     this.drawingLayer.set(view);
   }
 
