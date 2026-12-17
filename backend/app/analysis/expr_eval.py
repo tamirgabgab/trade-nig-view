@@ -182,13 +182,6 @@ def lag(x: FloatArray, k: int) -> FloatArray:
     return core.lagged(core.as_float(x), k) if k else core.as_float(x)
 
 
-def pct(x: FloatArray, k: int) -> FloatArray:
-    before = lag(x, k)
-    out = core.nan_like(x)
-    np.divide(x, before, out=out, where=before != 0)
-    return 100.0 * (out - 1.0)
-
-
 def zscore(x: FloatArray, n: int) -> FloatArray:
     mu, sigma = core.sma(x, n), core.stdev(x, n)
     out = core.nan_like(x)
@@ -418,7 +411,7 @@ class _Compiler:
             lag_run: dict[str, Callable[[FloatArray], FloatArray]] = {
                 "lag": lambda x: lag(x, k),
                 "change": lambda x: x - lag(x, k),
-                "pct": lambda x: pct(x, k),
+                "pct": lambda x: core.pct_change(x, k),
                 "rising": lambda x: compare(">", x, lag(x, k)),
                 "falling": lambda x: compare("<", x, lag(x, k)),
             }
@@ -466,7 +459,11 @@ class _Compiler:
             params = resolve_params(spec, raw)
         except ChartLabError as e:
             raise _fail(node, f"{spec.id}: {e.detail}") from None
-        names = [o.name for o in spec.outputs if o.requires is None or _on(params.get(o.requires))]
+        names = [
+            o.name
+            for o in spec.outputs
+            if o.readable and (o.requires is None or _on(params.get(o.requires)))
+        ]
         if output is None:
             if len(names) == 1:
                 output = names[0]
@@ -478,8 +475,14 @@ class _Compiler:
                     f"{spec.id}(...).{names[0]} ({', '.join(names)})",
                 )  # fmt: skip
         elif output not in names:
-            every = [o.name for o in spec.outputs]
-            why = "is off with these parameters" if output in every else "does not exist"
+            every = {o.name: o.readable for o in spec.outputs}
+            why = (
+                "does not exist"
+                if output not in every
+                else "is drawn left of its bar: a rule cannot read it"
+                if not every[output]
+                else "is off with these parameters"
+            )
             raise _fail(node, f"{spec.id}'s output {output!r} {why} ({', '.join(names)})")
         out = output
         self.indicators.append(spec.id)

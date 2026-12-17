@@ -273,7 +273,7 @@ class RulesStrategy(StrategyBase):
                 resolve_params(spec, ind.params)
             except ChartLabError as e:
                 raise ValueError(f"indicators[{i}]: {e.detail}") from None
-            outputs.append([o.name for o in spec.outputs])
+            outputs.append(spec.rule_outputs())
         ids = [ind.id for ind in self.indicators]
         self._entry_order(outputs)
         for name, side in (("long", self.long), ("short", self.short)):

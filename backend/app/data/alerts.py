@@ -225,7 +225,7 @@ class IndicatorRule(BaseModel):
                     check_higher(spec, ind.interval, self.interval)
             except ChartLabError as e:
                 raise ValueError(f"indicators[{i}]: {e.detail}") from None
-            outputs.append([o.name for o in spec.outputs])
+            outputs.append(spec.rule_outputs())
         check_operand(self.condition.left, outputs, "condition.left")
         check_operand(self.condition.right, outputs, "condition.right")
         return self
@@ -339,7 +339,7 @@ def _watchable(ind: ScreenIndicator, interval: Interval) -> set[str]:
         )
     if ind.interval is not None:
         check_higher(spec, ind.interval, interval)
-    return {o.name for o in spec.outputs}
+    return set(spec.rule_outputs())
 
 
 def readable(filters: ScreenFilters, interval: Interval) -> None:

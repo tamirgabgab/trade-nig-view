@@ -411,7 +411,7 @@ def _check_operands(conditions: Iterable[Condition], specs: list[IndicatorSpec])
                     f"{where}: indicator {op.indicator} is out of range ({len(specs)} given)"
                 )
             spec = specs[op.indicator]
-            names = [o.name for o in spec.outputs]
+            names = spec.rule_outputs()
             if op.output not in names:
                 raise InvalidLabRequestError(
                     f"{where}: {spec.id} has no output '{op.output}' (outputs: {', '.join(names)})"

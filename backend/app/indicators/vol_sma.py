@@ -18,6 +18,7 @@ def compute(frame: BarFrame, params: Params) -> dict[str, FloatArray]:
 
 
 SPEC = IndicatorSpec(
+    needs_volume=lambda _p: True,
     id="vol_sma",
     version=1,
     name="Volume SMA",

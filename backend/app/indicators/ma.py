@@ -209,4 +209,5 @@ def ma_indicator(
         description=description,
         lookback=lambda p: ma_lookback(ma_type, int(p["length"])),
         shift=offset_shift,
+        needs_volume=lambda _p: kind.uses_volume,
     )

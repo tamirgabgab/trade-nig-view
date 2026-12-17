@@ -32,6 +32,7 @@ def compute(frame: BarFrame, _params: Params) -> dict[str, FloatArray]:
 
 
 SPEC = IndicatorSpec(
+    needs_volume=lambda _p: True,
     id="obv",
     version=1,
     name="On Balance Volume",

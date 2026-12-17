@@ -157,7 +157,7 @@ def check(filters: ScreenFilters) -> Checked:
         if ind.interval is not None:
             check_higher(spec, ind.interval, DAILY)
         specs.append(spec)
-    names = [{o.name for o in s.outputs} for s in specs]
+    names = [set(s.rule_outputs()) for s in specs]
     for group in filters.groups:
         for row in group.rows:
             for side in row.sides:

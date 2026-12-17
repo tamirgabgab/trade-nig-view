@@ -68,6 +68,7 @@ def compute(frame: BarFrame, params: Params) -> dict[str, FloatArray]:
 
 
 SPEC = IndicatorSpec(
+    needs_volume=lambda _p: True,
     id="avwap",
     higher_interval=False,
     version=1,

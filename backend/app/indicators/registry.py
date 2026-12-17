@@ -132,6 +132,10 @@ class OutputSpec:
     style: Mapping[str, str] = field(default_factory=dict[str, str])
     #: As ``ParamSpec.requires``: the line exists only while that param switches it on.
     requires: str | None = None
+    #: Rules (strategies, the screener, watchers, expressions) may read it. False for a line
+    #: drawn to the LEFT of its bar (Ichimoku's lagging span): where it is drawn, it shows a
+    #: price the bar under it did not know yet.
+    readable: bool = True
 
 
 def length_lookback(params: Params) -> int:
@@ -146,6 +150,19 @@ def length_lookback(params: Params) -> int:
 
 def no_shift(_params: Params) -> int:
     return 0
+
+
+def no_offsets(_params: Params) -> Mapping[str, int]:
+    return {}
+
+
+#: An MA type that weights by volume (``app.indicators.ma``), in any enum parameter.
+VOLUME_MA = "vwma"
+
+
+def reads_volume_ma(params: Params) -> bool:
+    """A parameter picks the volume-weighted average (an indicator's own type, a smoothing)."""
+    return VOLUME_MA in params.values()
 
 
 @dataclass(frozen=True, slots=True)
@@ -176,6 +193,12 @@ class IndicatorSpec:
     #: Bars the chart draws the outputs to the LEFT of their bar (presentation only: values stay
     #: causal, e.g. a pivot confirmed R bars later is drawn on its pivot bar).
     display_shift: CountFn = no_shift
+    #: Bars each named output is DRAWN from its bar, RIGHT (> 0) or LEFT (< 0); presentation only,
+    #: values stay causal (Ichimoku's leading spans ahead, its lagging span back, ADR 0176).
+    offsets: Callable[[Params], Mapping[str, int]] = no_offsets
+    #: Reads the bars' volume with these parameters: on a symbol without volume its values are
+    #: NaN, and the chart says why (ADR 0176).
+    needs_volume: Callable[[Params], bool] = reads_volume_ma
     #: Values only on intraday bars (session-anchored, e.g. VWAP); all NaN on daily and longer.
     intraday_only: bool = False
     #: Anchored to the regular open: on extended-hours bars it runs without the pre-market ones,
@@ -208,6 +231,10 @@ class IndicatorSpec:
         for the first shown value to be warmed up.
         """
         return self.lookback(params) + self.shift(params)
+
+    def rule_outputs(self) -> list[str]:
+        """The outputs a rule may read (``OutputSpec.readable``)."""
+        return [o.name for o in self.outputs if o.readable]
 
     def defaults(self) -> dict[str, ParamValue]:
         return {p.name: p.default for p in self.params}

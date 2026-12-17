@@ -75,6 +75,7 @@ def for_symbol(params: dict[str, ParamValue], info: SymbolInfo) -> dict[str, Par
 
 
 SPEC = IndicatorSpec(
+    needs_volume=lambda _p: True,
     id="rvol",
     version=1,
     name="Relative Volume (time of day)",

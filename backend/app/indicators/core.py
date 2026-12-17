@@ -183,6 +183,15 @@ def lagged(x: FloatArray, d: int) -> FloatArray:
     return out
 
 
+def pct_change(x: FloatArray, k: int) -> FloatArray:
+    r""":math:`100\,(x_t / x_{t-k} - 1)`, NaN for the first ``k`` bars and where
+    :math:`x_{t-k} = 0`; ``k >= 1`` (the ``roc`` indicator and the expressions' ``pct``)."""
+    before = lagged(as_float(x), k)
+    out = nan_like(x)
+    np.divide(x, before, out=out, where=before != 0)
+    return 100.0 * (out - 1.0)
+
+
 def dema(x: FloatArray, length: int) -> FloatArray:
     r"""Double EMA :math:`2E - E(E)` (Mulloy): first moment cancelled, lag 0, warm-up
     :math:`2(n-1)`."""

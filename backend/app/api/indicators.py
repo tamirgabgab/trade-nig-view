@@ -25,6 +25,7 @@ from app.indicators.registry import (
     Category,
     IndicatorSpec,
     Input,
+    Params,
     ParamType,
     PlotStyle,
     bind_symbol,
@@ -33,6 +34,7 @@ from app.indicators.registry import (
     resolve_params,
 )
 from app.models.bars import BarFrame, FloatArray, Interval, ts_to_iso_dates
+from app.models.symbols import SymbolInfo
 
 router = APIRouter(tags=["indicators"])
 
@@ -68,6 +70,10 @@ class OutputInfo(BaseModel):
     requires: str | None = Field(
         default=None,
         description='Bool/enum param that switches this line on (true or not "none")',
+    )
+    readable: bool = Field(
+        default=True,
+        description="Rules may read it (false: drawn left of its bar, Ichimoku's lagging span)",
     )
 
 
@@ -131,6 +137,7 @@ def _info(spec: IndicatorSpec) -> IndicatorInfo:
                 line_width=o.line_width,
                 style=dict(o.style),
                 requires=o.requires,
+                readable=o.readable,
             )
             for o in spec.outputs
         ],
@@ -211,6 +218,23 @@ class ComputeResponse(BaseModel):
             " stay causal, e.g. a pivot confirmed R bars later is drawn on its pivot bar)"
         )
     )
+    offsets: dict[str, int] = Field(
+        default_factory=dict[str, int],
+        description=(
+            "Bars the chart draws a named output from its bar: right (> 0, past the last bar too)"
+            " or left (< 0); presentation only (Ichimoku's spans, ADR 0176)"
+        ),
+    )
+    note: str | None = Field(
+        default=None, description="Why the values are empty although nothing failed (no volume)"
+    )
+
+
+def volume_note(spec: IndicatorSpec, params: Params, symbol: SymbolInfo) -> str | None:
+    """Why ``spec`` has no values on ``symbol``: it reads volume and the symbol has none."""
+    if symbol.has_volume or not spec.needs_volume(params):
+        return None
+    return f"No volume on {symbol.display}: {spec.short_name} reads volume"
 
 
 def _values(y: FloatArray) -> list[float | None]:
@@ -325,6 +349,8 @@ def compute_indicator(
         warmup=spec.warmup(params),
         lookback=lookback,
         display_shift=spec.display_shift(params),
+        offsets=dict(spec.offsets(params)),
+        note=volume_note(spec, bound, result.symbol),
     )
 
 
@@ -400,6 +426,7 @@ def _on_higher(
         warmup=spec.warmup(params),
         lookback=0,
         display_shift=0,
+        note=volume_note(spec, params, result.symbol),
     )
 
 
