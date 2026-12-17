@@ -1,7 +1,7 @@
 # Research for the phase after XY — five new directions
 
-- Status: research, 2026-12-17. Nothing here is built, planned or named as a phase. The user picks from the list;
-  a plan file and a ROADMAP entry follow the picks.
+- Status: research, 2026-12-17. The user picked proposals 1, 2, 8 and 13 and the defect of section 7 the same day:
+  [AB_PLAN.md](AB_PLAN.md) (Phase AB). The rest is not planned.
 - Asked for by the user on 2026-12-17: one more deep research "from other directions", for a phase of upgrades after
   Phase XY, taking all of XY (XY1 to XY17, [XY_PLAN.md](XY_PLAN.md)) as built.
 - Earlier research mined TradingView's feature list, trading journals, the quant literature, open-source peers and
