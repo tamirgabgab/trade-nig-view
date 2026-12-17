@@ -1111,7 +1111,8 @@ export class ChartEngine {
   /** The chart as an image (panes, axes, drawings; no crosshair) on the theme's background (the
    *  canvas is transparent; the backdrop is not part of the image). */
   snapshot(): HTMLCanvasElement {
-    const shot = this.chart.takeScreenshot();
+    // The top layer holds the drawings and every other primitive; without it they are left out.
+    const shot = this.chart.takeScreenshot(true, false);
     const out = document.createElement('canvas');
     out.width = shot.width;
     out.height = shot.height;

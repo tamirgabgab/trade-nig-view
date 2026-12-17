@@ -1,3 +1,5 @@
+import { readFile } from 'node:fs/promises';
+
 import { expect, test, type Page } from '@playwright/test';
 
 import { clearDrawings, freshStart, openDetails, reload } from './fixtures.ts';
@@ -365,4 +367,27 @@ test('U3: patterns, icons, the eraser and the zoom-in box', async ({ page }) => 
     'aria-pressed',
     'false',
   );
+});
+
+/** The bytes of the camera menu's PNG. */
+async function png(page: Page): Promise<Buffer> {
+  await page.getByRole('button', { name: 'Take a snapshot' }).click();
+  const download = page.waitForEvent('download');
+  await page.getByRole('menuitem', { name: 'Download PNG' }).click();
+  return readFile(await (await download).path());
+}
+
+test('the PNG holds the drawings', async ({ page }) => {
+  // The camera button is in the bar from 1440 px.
+  await page.setViewportSize({ width: 1440, height: 800 });
+  const box = await page.getByTestId('chart-canvas').boundingBox();
+  if (box === null) throw new Error('no chart');
+  const before = await png(page);
+  expect((await png(page)).equals(before)).toBe(true); // stable with no change
+
+  await page.mouse.click(box.x + 10, box.y + 10);
+  await page.keyboard.press('Alt+h');
+  await page.mouse.click(box.x + 300, box.y + 200);
+  await expect.poll(async () => (await saved(page)).drawings.length).toBe(1);
+  expect((await png(page)).equals(before)).toBe(false);
 });
