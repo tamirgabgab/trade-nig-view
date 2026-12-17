@@ -46,7 +46,10 @@ test('XY2 and XY3: every run saved, kept, reopened, two compared, one printed on
   await runs.getByRole('checkbox').nth(1).check();
   await tab.getByRole('button', { name: 'Compare' }).click();
   const panel = page.getByRole('region', { name: 'Results panel' });
-  await expect(panel.getByRole('tab', { name: 'Compare' })).toHaveAttribute('aria-selected', 'true');
+  await expect(panel.getByRole('tab', { name: 'Compare' })).toHaveAttribute(
+    'aria-selected',
+    'true',
+  );
   await expect(panel.getByRole('table', { name: 'Settings that differ' })).toContainText(
     /settings\.capital80,000\.0040,000\.00/,
   );
@@ -68,13 +71,15 @@ test('XY2 and XY3: every run saved, kept, reopened, two compared, one printed on
   await panel.getByRole('button', { name: 'Print report' }).click();
   const report = page.getByRole('article', { name: 'Backtest report' });
   await expect(report).toBeAttached();
-  await expect.poll(() => page.evaluate(() => (window as unknown as { printed: number }).printed)).toBe(1);
-  await expect(report.getByRole('heading', { level: 1 })).toHaveText(
-    'Forty thousand · AAPL · 1D',
-  );
+  await expect
+    .poll(() => page.evaluate(() => (window as unknown as { printed: number }).printed))
+    .toBe(1);
+  await expect(report.getByRole('heading', { level: 1 })).toHaveText('Forty thousand · AAPL · 1D');
   await expect(report).toContainText('capital 40,000.00');
   await expect(report.getByRole('table', { name: 'Performance' })).toBeAttached();
-  await expect(report.getByRole('table', { name: 'Trades', exact: true }).getByRole('row')).toHaveCount(11);
+  await expect(
+    report.getByRole('table', { name: 'Trades', exact: true }).getByRole('row'),
+  ).toHaveCount(11);
   await page.emulateMedia({ media: 'print' });
   await expect(report).toBeVisible();
   await expect(page.getByRole('region', { name: 'Results panel' })).toBeHidden();
