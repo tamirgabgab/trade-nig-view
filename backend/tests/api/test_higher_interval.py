@@ -21,6 +21,7 @@ from app.indicators.catalog import CATALOG
 
 #: The indicators that cannot take another interval (LP8 answer 4).
 BLOCKED = {
+    "ichimoku",  # drawn off its bars (XY5, ADR 0176)
     "vwap",
     "order_flow",
     "opening_range",

@@ -28,6 +28,7 @@ from tests.api.nt4_settings import without_nt4
 from tests.api.nt5_settings import without_nt5
 from tests.api.nt6_settings import without_nt6
 from tests.api.nt7_settings import without_nt7
+from tests.snapshots import without_xy5
 
 FIXTURES = Path(__file__).parents[1] / "fixtures"
 NOW = datetime(2026, 12, 9, 15, 0, tzinfo=UTC).timestamp()  # a Wednesday, 10:00 in New York
@@ -96,7 +97,8 @@ def test_every_existing_alert_kind_reads_and_is_stored_as_before(
 
 def test_the_indicator_registry_reads_as_before(api: TestClient) -> None:
     # NT3's two Expression indicators (ADR 0166) came after; the others read as before.
-    got = [s for s in api.get("/api/indicators").json() if s["id"] not in ("expr", "expr_price")]
+    listing = without_xy5(api.get("/api/indicators").json())
+    got = [s for s in listing if s["id"] not in ("expr", "expr_price")]
     assert got == _before("indicators", got)
 
 

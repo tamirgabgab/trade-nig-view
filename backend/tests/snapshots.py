@@ -25,3 +25,24 @@ def near(expected: Any) -> Any:
     if isinstance(expected, list):
         return [near(v) for v in expected]  # pyright: ignore[reportUnknownVariableType]
     return expected
+
+
+#: XY5's and XY6's indicators (ADR 0176) and what they added to a listing and to a computed
+#: response; an earlier round's snapshot reads the registry without them.
+XY5_IDS = frozenset({"ichimoku", "psar", "aroon", "cci", "mfi", "willr", "roc"})
+XY5_OUTPUT_KEYS = ("readable",)
+XY5_RESPONSE_KEYS = ("offsets", "note")
+
+
+def without_xy5(listing: list[dict[str, Any]]) -> list[dict[str, Any]]:
+    """``GET /api/indicators`` without XY5's indicators and its outputs' added key."""
+    return [
+        {
+            **spec,
+            "outputs": [
+                {k: v for k, v in o.items() if k not in XY5_OUTPUT_KEYS} for o in spec["outputs"]
+            ],
+        }
+        for spec in listing
+        if spec["id"] not in XY5_IDS
+    ]

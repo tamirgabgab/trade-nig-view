@@ -25,7 +25,7 @@ from fastapi.testclient import TestClient
 from app.data import alerts as alerts_module
 from app.data.alerts import AlertService
 from app.models.settings import AppSettings
-from tests.snapshots import near
+from tests.snapshots import XY5_RESPONSE_KEYS, near
 
 FIXTURES = Path(__file__).parents[1] / "fixtures"
 
@@ -188,7 +188,10 @@ def test_an_indicator_computes_as_before(client: TestClient) -> None:
                 },
             )
             assert response.status_code == 200, response.text
-            got[f"{indicator}|{interval}"] = response.json()
+            body = response.json()
+            got[f"{indicator}|{interval}"] = {
+                k: v for k, v in body.items() if k not in XY5_RESPONSE_KEYS
+            }
     assert got == near(_before("compute", got))
 
 

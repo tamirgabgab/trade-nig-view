@@ -48,7 +48,7 @@ def _listing(api: TestClient) -> list[dict[str, Any]]:
 
 def test_the_registry_lists_as_before(api: TestClient) -> None:
     got = _listing(api)
-    assert got == _before("registry", got)
+    assert got == _before("indicators", got)
 
 
 def test_every_indicator_computes_as_before(api: TestClient) -> None:

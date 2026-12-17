@@ -18,6 +18,7 @@ from fastapi.testclient import TestClient
 
 from app.models.settings import AppSettings
 from app.storage.documents import DocumentStore
+from tests.snapshots import XY5_IDS, XY5_OUTPUT_KEYS, XY5_RESPONSE_KEYS
 
 FIXTURES = Path(__file__).parents[1] / "fixtures"
 #: Fields DEF10 added to a response: the new section, my defaults' new entries, a style's new
@@ -40,6 +41,7 @@ NEW_INDICATORS = {
     "rel_strength",
     "expr",
     "expr_price",
+    *XY5_IDS,
 }
 NEW = {
     "higher_interval",  # LP8
@@ -57,6 +59,8 @@ NEW = {
     "min_tag",  # LP4: the decisions a tag needs in the journal's lessons
     "notifications",  # NT1: Settings > Notifications
     "background_always",  # NT1: the background task around the clock
+    *XY5_OUTPUT_KEYS,  # XY5: an output a rule may read
+    *XY5_RESPONSE_KEYS,  # XY5: the drawing offsets and the no-volume note
     *NEW_INDICATORS,
 }
 

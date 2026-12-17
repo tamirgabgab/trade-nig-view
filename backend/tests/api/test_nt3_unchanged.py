@@ -40,7 +40,7 @@ from tests.api.test_watchers import (
     Revealed,
     _after_close,  # pyright: ignore[reportPrivateUsage]
 )
-from tests.snapshots import near
+from tests.snapshots import near, without_xy5
 
 FIXTURES = Path(__file__).parents[1] / "fixtures"
 #: NT3's own indicators, not in the registry before it.
@@ -98,7 +98,9 @@ def test_alerts_and_a_watcher_read_and_are_stored_as_before(
 
 
 def test_the_indicator_registry_reads_as_before(api: TestClient) -> None:
-    got = [i for i in api.get("/api/indicators").json() if i["id"] not in NT3_INDICATORS]
+    got = [
+        i for i in without_xy5(api.get("/api/indicators").json()) if i["id"] not in NT3_INDICATORS
+    ]
     assert got == _before("indicators", got)
 
 

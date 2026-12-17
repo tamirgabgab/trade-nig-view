@@ -34,6 +34,10 @@ of them did not fit what the registry and the chart could say:
   split at the exact crossing (`bandRuns`, linear between two bars). Green and red at 10%, as TradingView.
 - **Dots** (answer 3). A line style `dots` (`style.line_style`): `lineVisible: false`, `pointMarkersVisible: true`,
   radius 1.5 px. Any indicator can use it; Parabolic SAR does.
+- **Cut first, move after.** A replay shows the outputs up to its cursor: `useChartIndicators` cuts each output at
+  the cursor BEFORE moving it by its offset, so a line drawn back never shows a close after the cursor and the cloud
+  ahead ends on the cursor's own spans. The chart's alert form offers the outputs a rule reads at their own bar
+  (`ruleOutputs`: readable, offset 0, Cloud A and B included), never the spans' drawn values.
 - **The no-volume note** (answer 8). `IndicatorSpec.needs_volume(params)`: true for MFI, OBV, VWMA, Volume SMA, VWAP,
   Anchored VWAP and RVOL, and for any indicator with a volume-weighted average picked in an enum (RSI's or CCI's
   smoothing). On a symbol whose `has_volume` is false the compute response's `note` says "No volume on <symbol>:

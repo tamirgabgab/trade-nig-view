@@ -17,7 +17,7 @@ from fastapi.testclient import TestClient
 from app.models.settings import AppSettings
 from tests.api.nt5_settings import without_nt5
 from tests.api.nt7_settings import without_nt7
-from tests.snapshots import near
+from tests.snapshots import near, without_xy5
 
 FIXTURES = Path(__file__).parents[1] / "fixtures"
 
@@ -54,7 +54,8 @@ def test_the_strategy_screener_reads_as_before(api: TestClient) -> None:
 
 def test_the_indicator_registry_reads_as_before(api: TestClient) -> None:
     # NT3's two Expression indicators (ADR 0166) came after; the others read as before.
-    got = [s for s in api.get("/api/indicators").json() if s["id"] not in ("expr", "expr_price")]
+    listing = without_xy5(api.get("/api/indicators").json())
+    got = [s for s in listing if s["id"] not in ("expr", "expr_price")]
     assert got == _before("indicators", got)
 
 
