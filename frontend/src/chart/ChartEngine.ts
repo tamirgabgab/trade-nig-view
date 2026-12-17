@@ -1112,7 +1112,7 @@ export class ChartEngine {
    *  canvas is transparent; the backdrop is not part of the image). */
   snapshot(): HTMLCanvasElement {
     // The top layer holds the drawings and every other primitive; without it they are left out.
-    const shot = this.chart.takeScreenshot(true, false);
+    const shot = this.chart.takeScreenshot(true);
     const out = document.createElement('canvas');
     out.width = shot.width;
     out.height = shot.height;
