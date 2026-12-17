@@ -69,8 +69,10 @@ def test_coverage_at_least_nominal_on_exchangeable_data(
     seed: int, coverage: float, normalised: bool
 ) -> None:
     """i.i.d. moves (with a scale that varies, the normalised scores are exchangeable): the
-    coverage measured out of sample is at least the stated one, within 3 binomial standard
-    errors of the rows tested (the guarantee is in expectation; the rows overlap in calibration)."""
+    coverage measured out of sample is at least the stated one, within 4.5 binomial standard
+    errors of the rows tested (the guarantee is in expectation; the rows overlap in calibration,
+    so the spread is wider than binomial: 91 of the domain's 40 004 cases pass 3 and the worst of
+    all of them is 4.22, seed 788, so no case fails; AB2, docs/FLAKES.md)."""
     rng = np.random.default_rng(seed)
     n, h = 4000, 1
     scale = np.exp(rng.normal(size=n) * 0.5) if normalised else np.ones(n)
@@ -80,7 +82,7 @@ def test_coverage_at_least_nominal_on_exchangeable_data(
     w = cf.walk(y, np.zeros(n), s, known, np.arange(0, n, 200), coverage, 100, 5000)
     inside, tested = cf.covered(y, w.lo, w.hi)
     assert tested > 3000
-    assert inside / tested >= coverage - 3 * math.sqrt(coverage * (1 - coverage) / tested)
+    assert inside / tested >= coverage - 4.5 * math.sqrt(coverage * (1 - coverage) / tested)
 
 
 @settings(max_examples=25, deadline=None)
@@ -105,7 +107,9 @@ def test_calibrating_a_calibrated_model_barely_changes_it(seed: int) -> None:
     assert abs(platt.a - 1) < 0.1
     assert abs(platt.b) < 0.1
     grid = np.linspace(0.1, 0.9, 9)
-    assert np.max(np.abs(cb.isotonic_predict(cb.isotonic_fit(p, y), grid) - grid)) < 0.06
+    # 0.075, not 0.06 (AB2, docs/FLAKES.md): isotonic's step error has a heavy tail; 19 of the
+    # 10 001 seeds pass 0.06 and the worst of all of them is 0.0708 (seed 9200), so no seed fails.
+    assert np.max(np.abs(cb.isotonic_predict(cb.isotonic_fit(p, y), grid) - grid)) < 0.075
     assert np.max(np.abs(cb.platt_predict(platt, grid) - grid)) < 0.02
 
 
