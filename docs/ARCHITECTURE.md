@@ -413,7 +413,8 @@ committed file is stale (ADR 0008). This section gives the rules and the map of 
 Contract details other sections rely on: `/bars` returns `{symbol, interval, adjusted, transform, timezone, bars,
 has_more_before, source, stale, warnings, history_start, provider_window_days, regular_hours, provisional_from}`;
 `/indicators/compute` returns column arrays aligned with `time` (`null` = warm-up/NaN) plus `warmup`, `lookback`
-(= `total_lookback`) and `display_shift` (§3.2, §5.1). With `indicator_interval` (LP8, ADR 0160: one of 1h, 4h, 1D,
+(= `total_lookback`), `display_shift` (§3.2, §5.1), `offsets` (bars each named output is drawn right or left of its
+bar, ADR 0176) and `note` (why the values are empty: a symbol without the volume the indicator reads). With `indicator_interval` (LP8, ADR 0160: one of 1h, 4h, 1D,
 1W, 1M, longer than `interval`, on an indicator whose registry entry has `higher_interval`) the indicator runs on
 that interval's bars closed by now and each chart bar gets the last of them closed by then (`align_context`, the
 backtester's context rule): `lookback` 0, `warmup` in bars of that interval, a marker on the first chart bar of
@@ -468,6 +469,8 @@ class IndicatorSpec:
     lookback: Callable[[Params], int] = length_lookback  # R3a/R3b, see section 3.2
     shift: Callable[[Params], int] = no_shift          # plot offset (core.shift), adds to total_lookback
     display_shift: Callable[[Params], int] = no_shift  # bars the chart draws outputs to the LEFT (pivots)
+    offsets: Callable[[Params], Mapping[str, int]] = no_offsets  # per output, right (> 0) or left (ADR 0176)
+    needs_volume: Callable[[Params], bool] = reads_volume_ma     # the no-volume note (ADR 0176)
     intraday_only: bool = False      # values only on intraday bars (VWAP); all NaN on daily and longer
     regular_session: bool = False    # anchored to the regular open: NaN on pre-market bars (extended hours)
     for_symbol: Callable[[Params, SymbolInfo], Params] | None = None  # params taken from the chart's symbol (calendar)
@@ -475,7 +478,8 @@ class IndicatorSpec:
 
 `GET /indicators` serialises everything except `warmup`/`compute`/`lookback`/`shift`/`display_shift`/`for_symbol`
 (`display_shift` is sent in the compute response instead; R3a: `ParamSpec` also has `label`, `step`, `options`;
-`OutputSpec` has `label`; `offset` is limited to `>= 0` so a plotted value never reads a later bar; R3b:
+`OutputSpec` has `label`, and `readable` (ADR 0176: false for an output drawn left of its bar, which no rule may
+read; `IndicatorSpec.rule_outputs()` is the list every rule check uses); `offset` is limited to `>= 0` so a plotted value never reads a later bar; R3b:
 `ParamSpec.option_labels`; G7, ADR 0076: `category_label`, the category's UI name from `CATEGORY_LABELS`, also on
 the learn index's indicator pages). Moving-average types live in one dispatcher, `app/indicators/ma.py` `MA_TYPES` (15 types
 with warm-up, lookback and minimum length), used by every MA indicator and composite. A `markers` output is drawn by

@@ -164,6 +164,13 @@ weeks.
   the whole Bollinger Bands fit inside it (a quiet stretch).
 - [Supertrend](learn:supertrend): a trailing stop line a multiple of the ATR from the price, green below it in an
   up trend and red above it in a down trend.
+- [Parabolic SAR](learn:parabolic-sar): a trailing stop drawn as dots, under the bars in an up trend and over them
+  in a down trend, that flips to the other side when the price crosses it.
+- [Ichimoku Cloud](learn:ichimoku): the Conversion and Base lines (midpoints of the last 9 and 26 bars' ranges), the
+  Lagging span (the close, drawn 25 bars back) and the cloud between the two leading spans, drawn 25 bars **ahead**,
+  past the last bar (scroll right to see all of it): green where span A is above span B, red where it is below. The
+  values never read a later bar; only the drawing moves. Rules can read the lines and the cloud under the bar
+  (**Cloud A** and **Cloud B**, not drawn), not the Lagging span.
 
 ### Oscillators
 
@@ -174,6 +181,12 @@ the oscillator, not of the price.
 - [RSI](learn:rsi), [Stochastic](learn:stochastic), [MACD](learn:macd).
 - [ADX / DMI](learn:adx): how strong the trend is (ADX, under 20 none, over 25 one), and which side leads (+DI
   against -DI).
+- [CCI](learn:cci): how far the price is from its average in mean deviations (±100 the usual band), with its
+  average (SMA 5) on at first.
+- [Williams %R](learn:williams-r): where the close sits in the last bars' range, from −100 (the low) to 0 (the high).
+- [Aroon](learn:aroon): how recent the highest high (Up) and the lowest low (Down) of the last 14 bars are, 0 to 100.
+- [Rate of Change](learn:roc): the percent change over the last 9 bars, around a zero line (the expressions'
+  `pct(close, 9)`).
 - [12-1 Momentum](learn:momentum-12-1) and [52-week High](learn:high-52w): the year's return without its last
   month, and the close as a share of the year's high; the two with published evidence behind them (see their
   pages, and their limits).
@@ -198,6 +211,9 @@ why it can be estimated and, roughly, forecast, while the direction cannot.
 How much traded, and on which side. Volume confirms or questions a move; it does not predict one.
 
 - [OBV](learn:obv): volume added on up bars and taken away on down bars.
+- [MFI](learn:mfi): an RSI of the typical price weighted by volume, 0 to 100.
+- On a symbol without volume (an index, a currency pair), an indicator that reads volume has no values, and its
+  legend says "No volume on SPX: MFI reads volume" (OBV and Volume SMA keep drawing their line at 0, as before).
 - [VWAP](learn:vwap): the day's volume-weighted average price (intraday bars only).
 - [Anchored VWAP](learn:avwap): the volume-weighted average price since a bar you choose, placed with the drawing
   toolbar's Anchored VWAP tool.
