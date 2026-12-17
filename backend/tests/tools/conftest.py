@@ -24,8 +24,9 @@ from tests.api.test_journal import record
 from tests.api.test_strategies import SMA_CROSS
 from tests.api.test_watchers import PRICE
 
-#: 11:12:30 in New York on the e2e data's last day (as the skills' tests).
+#: 11:12:30 in New York on the e2e data's last day (as the skills' tests), and 10:00 that morning.
 NOW = datetime(2026, 11, 20, 16, 12, 30, tzinfo=UTC)
+MORNING = datetime(2026, 11, 20, 15, 0, 0, tzinfo=UTC)
 MODEL = "Position — v1 · long+short"
 
 #: One call of each tool. A tool added to the catalogue without one fails ``test_every_tool``.
@@ -68,13 +69,16 @@ def tables(path: Path) -> dict[str, list[str]]:
 
 @pytest.fixture
 def api(e2e_client: TestClient) -> TestClient:  # noqa: F811 - the imported fixture
-    """The app with two alerts, a journal decision, a saved backtest run and a paper account."""
+    """The app with two alerts, two journal decisions (one closed by now, its outcome not yet
+    joined; one open), a saved backtest run and a paper account."""
     app = cast(FastAPI, e2e_client.app)
-    app.dependency_overrides[agents_api.clock] = lambda: NOW
+    app.dependency_overrides[agents_api.clock] = lambda: MORNING
     service = cast(BarService, app.state.bar_service)
     service.history(service.resolve("AAPL"), Interval.MIN1)  # the cache a fresh price reads
     for alert in (PRICE, {**PRICE, "title": "Above 1", "rule": {"kind": "price", "level": 1}}):
         assert e2e_client.post("/api/alerts", json=alert).status_code == 201
+    record(e2e_client)  # 60 one-minute bars: closed by NOW
+    app.dependency_overrides[agents_api.clock] = lambda: NOW
     record(e2e_client)
     run = e2e_client.post("/api/backtest", json={"symbol": "AAPL", "strategy": SMA_CROSS})
     assert run.status_code == 200, run.text

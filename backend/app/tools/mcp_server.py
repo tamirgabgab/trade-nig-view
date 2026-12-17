@@ -51,9 +51,16 @@ def answer(send: Send, name: str, arguments: dict[str, Any] | None) -> types.Cal
     """One call: the shaped answer as JSON text, or one line with ``is_error``."""
     try:
         text = catalog.render(catalog.call(name, arguments, send))
-    except (catalog.NotRunningError, catalog.ProblemError, catalog.InputError) as error:
-        return types.CallToolResult(content=[types.TextContent(text=str(error))], is_error=True)
+    except catalog.ToolError as error:
+        return _error(str(error))
+    except Exception as error:  # an answer it cannot read: still one line
+        return _error(f"ChartLab's answer could not be read ({type(error).__name__}: {error})")
     return types.CallToolResult(content=[types.TextContent(text=text)])
+
+
+def _error(text: str) -> types.CallToolResult:
+    one_line = " ".join(text.split())
+    return types.CallToolResult(content=[types.TextContent(text=one_line)], is_error=True)
 
 
 def server(send: Send | None = None) -> Server[Any]:

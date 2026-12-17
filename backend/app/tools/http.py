@@ -21,6 +21,10 @@ NOT_RUNNING = (
     "ChartLab is not running at http://127.0.0.1:8000: start it (desktop shortcut, or "
     ".\\scripts\\dev.ps1) and ask again."
 )
+TIMED_OUT = (
+    f"ChartLab did not answer within {TIMEOUT_S} s: it is running but busy. Ask again, or for "
+    "fewer rows."
+)
 
 _OPENER = build_opener(ProxyHandler({}))
 
@@ -44,9 +48,11 @@ def sender(base: str = BASE) -> Send:
                 return error.code, json.loads(raw) if raw else None
             except ValueError:
                 return error.code, None
+        except TimeoutError as error:  # connected, then slower than TIMEOUT_S
+            raise NotRunningError(TIMED_OUT) from error
         except (URLError, ConnectionError) as error:
             if isinstance(getattr(error, "reason", None), TimeoutError):
-                raise
+                raise NotRunningError(TIMED_OUT) from error
             raise NotRunningError(NOT_RUNNING) from error
 
     return send

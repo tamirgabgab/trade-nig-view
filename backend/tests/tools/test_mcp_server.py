@@ -10,6 +10,7 @@ import re
 import socket
 import sys
 import threading
+import time
 from collections.abc import Iterator
 from http.server import BaseHTTPRequestHandler, HTTPServer
 from typing import Any
@@ -20,7 +21,7 @@ import pytest
 from mcp import Client, StdioServerParameters
 
 from app.config import REPO_ROOT
-from app.tools import catalog, mcp_server
+from app.tools import catalog, http, mcp_server
 from app.tools.catalog import Send
 from app.tools.http import NOT_RUNNING, sender
 from tests.tools.conftest import ARGS
@@ -151,3 +152,45 @@ def test_the_module_serves_the_catalogue_over_stdio() -> None:
             return [t.name for t in (await client.list_tools()).tools]
 
     assert anyio.run(go) == list(catalog.TOOLS)
+
+
+@pytest.fixture
+def slow() -> Iterator[str]:
+    """A loopback server that answers after a second."""
+
+    class Handler(BaseHTTPRequestHandler):
+        def do_GET(self) -> None:
+            time.sleep(1)
+            self.send_response(200)
+            self.end_headers()
+            self.wfile.write(b"{}")
+
+        def log_message(self, format: str, *args: Any) -> None:
+            pass
+
+    httpd = HTTPServer(("127.0.0.1", 0), Handler)
+    threading.Thread(target=httpd.serve_forever, daemon=True).start()
+    try:
+        yield f"http://127.0.0.1:{httpd.server_address[1]}/api"
+    finally:
+        httpd.shutdown()
+        httpd.server_close()
+
+
+def test_a_slow_answer_is_one_line(slow: str, monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setattr(http, "TIMEOUT_S", 0.2)
+    result = _call(sender(slow), "watchlists", {})
+    assert result.is_error
+    assert _text(result) == http.TIMED_OUT
+
+
+def test_an_answer_it_cannot_read_is_one_line() -> None:
+    def broken(method: str, url: str, body: Any) -> tuple[int, Any]:
+        raise ValueError("Expecting value:\nline 1 column 1 (char 0)")
+
+    result = _call(broken, "watchlists", {})
+    assert result.is_error
+    assert _text(result) == (
+        "ChartLab's answer could not be read "
+        "(ValueError: Expecting value: line 1 column 1 (char 0))"
+    )

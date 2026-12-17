@@ -50,11 +50,15 @@ MAX_CHARS = 100_000
 HELPERS = frozenset({"GET /settings", "GET /symbols"})
 
 
-class NotRunningError(Exception):
-    """Nothing answers on the app's address."""
+class ToolError(Exception):
+    """A tool's answer in one line: the app is down or slow, refused it, or the input is wrong."""
 
 
-class ProblemError(Exception):
+class NotRunningError(ToolError):
+    """Nothing answers on the app's address (or it did not answer in time)."""
+
+
+class ProblemError(ToolError):
     """The API refused the request (RFC 9457): its title and detail."""
 
     def __init__(self, status: int, body: Json) -> None:
@@ -67,7 +71,7 @@ class ProblemError(Exception):
         super().__init__(f"ChartLab refused it: {text}" + (f" ({fields})" if fields else ""))
 
 
-class InputError(Exception):
+class InputError(ToolError):
     """The tool's input is not valid (before anything is sent)."""
 
 
@@ -101,6 +105,10 @@ class Tool:
     numbers: Numbers | Callable[[BaseModel], Numbers] = field(default_factory=dict[str, Num])
     #: ``limit`` is the API's own query parameter (its newest rows), not cut here.
     api_limit: bool = False
+    #: Query parameters every call sends (``settle=false``: the journal's read writes nothing).
+    fixed: Mapping[str, str] = field(default_factory=dict[str, str])
+    #: Where ``numbers`` apply (an indicator's ``outputs``, not its ``offsets`` of the same names).
+    shown_at: str = "answer"
 
     @property
     def method(self) -> str:
@@ -124,6 +132,7 @@ PRICE = Num("price")
 PERCENT = Num("percent", signed=True)
 FRACTION = Num("fraction", signed=True)
 SHEKELS = Num("money", currency="₪", rate="rate")
+SIGNED_SHEKELS = Num("money", signed=True, currency="₪", rate="rate")
 METRICS: Numbers = {
     "net_profit": Num("money", signed=True),
     "total_return": FRACTION,
@@ -267,6 +276,7 @@ TOOLS: dict[str, Tool] = {
             "POST /indicators/compute",
             cuts={"answer.time": "last", "answer.outputs.*": "last"},
             numbers=_indicator_numbers,
+            shown_at="answer.outputs",
         ),
         Tool(
             "backtest_runs",
@@ -296,11 +306,12 @@ TOOLS: dict[str, Tool] = {
             "note), its outcome in R, and the calibration and lessons over all of them.",
             JournalParams,
             "GET /journal",
-            cuts={"answer.entries": "last"},
+            cuts={"answer.entries": "first"},  # newest first
             numbers={
                 **dict.fromkeys(("entry", "stop", "target", "fill_price", "exit_price"), PRICE),
                 "r": Num("ratio", signed=True),
             },
+            fixed={"settle": "false"},  # an outcome joined now is shown, not written
         ),
         Tool(
             "alerts",
@@ -308,7 +319,7 @@ TOOLS: dict[str, Tool] = {
             "lines of the fired log.",
             AlertsParams,
             "GET /alerts",
-            cuts={"answer.alerts": "first", "answer.log": "last"},
+            cuts={"answer.alerts": "first", "answer.log": "first"},  # the log newest first
             drop=("answer.polled",),
         ),
         Tool(
@@ -333,7 +344,7 @@ TOOLS: dict[str, Tool] = {
             "A symbol's newest headlines by bar, with the unusual moves around them.",
             NewsParams,
             "GET /news",
-            numbers={"change": PERCENT},
+            numbers={"move": PERCENT},
             api_limit=True,
         ),
         Tool(
@@ -342,7 +353,11 @@ TOOLS: dict[str, Tool] = {
             "equity and the profit split into the trading and the dollar's move, in shekels.",
             NoParams,
             "GET /accounts",
-            numbers=dict.fromkeys(("capital", "equity", "profit", "trading", "dollar"), SHEKELS),
+            numbers={  # as the account's screen: the capital at the start, the profit signed
+                "capital": Num("money", currency="₪"),
+                "equity": SHEKELS,
+                **dict.fromkeys(("profit", "trading", "dollar"), SIGNED_SHEKELS),
+            },
         ),
         Tool(
             "learn_pages",
@@ -376,7 +391,7 @@ def request(tool: Tool, args: BaseModel) -> tuple[str, str, dict[str, Any] | Non
         return tool.method, url, values
     if isinstance(values.get("symbols"), list):
         values["symbols"] = ",".join(cast("list[str]", values["symbols"]))
-    query = urlencode(values, doseq=True)
+    query = urlencode({**values, **tool.fixed}, doseq=True)
     return tool.method, url + (f"?{query}" if query else ""), None
 
 
@@ -445,8 +460,14 @@ def _display(node: Json, numbers: Numbers, ticks: Mapping[str, int], symbol: str
     if not isinstance(node, dict):
         return
     row = cast("dict[str, Any]", node)
+    # A row's symbol is its own or a part's (a journal entry's decision, beside its outcome).
     own = row.get("symbol")
-    symbol = own.upper() if isinstance(own, str) else symbol
+    if not isinstance(own, str):
+        parts = (
+            cast("dict[str, Any]", v).get("symbol") for v in row.values() if isinstance(v, dict)
+        )
+        own = next((p for p in parts if isinstance(p, str)), None)
+    symbol = own.upper() if own is not None else symbol
     decimals = ticks.get(symbol) if symbol is not None else None
     shown: dict[str, Json] = {}
     for key, value in cast("dict[str, object]", row).items():
@@ -492,7 +513,8 @@ def call(name: str, arguments: Mapping[str, Any] | None, send: Send) -> dict[str
             symbols = cast("list[dict[str, Any]]", _get(send, "/symbols"))
             ticks = {s["symbol"].upper(): s["decimals"] for s in symbols}
         asked = cast("str | None", getattr(args, "symbol", None))
-        _display(shaped["answer"], numbers, ticks, asked.upper() if asked else None)
+        for container, key in _found(shaped, tool.shown_at.split(".")):
+            _display(container[key], numbers, ticks, asked.upper() if asked else None)
     return shaped
 
 

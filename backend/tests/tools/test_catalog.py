@@ -58,10 +58,33 @@ def test_the_seeds_are_read(api: TestClient, send: Send) -> None:
     """An empty store would pass the app.db check trivially."""
     alerts = catalog.call("alerts", {}, send)["answer"]["alerts"]
     assert len(alerts) == 2
-    assert len(catalog.call("journal", {}, send)["answer"]["entries"]) == 1
+    entries = catalog.call("journal", {}, send)["answer"]["entries"]
+    assert len(entries) == 2
+    assert entries[1]["outcome"] is not None  # joined now, by this read
     assert len(catalog.call("backtest_runs", {}, send)["answer"]) == 1
-    accounts = catalog.call("paper_accounts", {}, send)["answer"]
-    assert accounts[0]["display"]["capital"] == fmt(100_000, "money", currency="₪", rate=3.326)
+
+
+def test_the_journals_read_writes_no_outcome_where_the_screens_does(
+    api: TestClient, app_db: Path
+) -> None:
+    """``settle=false`` (the tool's): an outcome joined now is shown, not kept; the screen's
+    read (the default) keeps it, once."""
+    before = tables(app_db)
+    shown = ok(api.get("/api/journal", params={"settle": "false"}))["entries"]
+    assert shown[1]["outcome"] is not None
+    assert tables(app_db) == before
+    kept = ok(api.get("/api/journal"))["entries"]
+    assert kept[1]["outcome"] == shown[1]["outcome"]
+    assert tables(app_db) != before
+
+
+def test_the_newest_journal_entries_are_kept(send: Send) -> None:
+    every = catalog.call("journal", {}, send)["answer"]["entries"]
+    times = [e["decision"]["time"] for e in every]
+    assert times == sorted(times, reverse=True)  # the API's order: newest first
+    result = catalog.call("journal", {"limit": 1}, send)
+    assert [e["id"] for e in result["answer"]["entries"]] == [every[0]["id"]]
+    assert result["cut"] == ["entries: 1 of 2 kept (the first)"]
 
 
 def test_every_endpoint_is_a_read_on_the_allowlist() -> None:
@@ -237,3 +260,71 @@ def test_display_never_overwrites_a_key_of_the_answer() -> None:
     )
     with pytest.raises(AssertionError, match="'display' is already a key"):
         catalog.call("quotes", {"symbols": ["X"]}, send)
+
+
+def _fake(path: str, answer: Any, symbols: list[dict[str, Any]] | None = None) -> Send:
+    return _send_of(
+        {
+            path: answer,
+            "/settings": {"settings": AppSettings().model_dump(mode="json")},
+            "/symbols": symbols or [],
+        }
+    )
+
+
+def test_the_alerts_newest_log_lines_are_kept() -> None:
+    """``GET /alerts`` gives the log newest first (``app.api.alerts``)."""
+    log = [{"seq": 3}, {"seq": 2}, {"seq": 1}]
+    send = _fake("/alerts", {"alerts": [], "log": log, "seq": 3, "polled": []})
+    result = catalog.call("alerts", {"limit": 2}, send)
+    assert result["answer"]["log"] == [{"seq": 3}, {"seq": 2}]
+    assert "polled" not in result["answer"]
+
+
+def test_the_news_move_is_written_as_the_screen_writes_it() -> None:
+    news = {"moves": [{"day": "2026-11-20", "move": -1.2345, "state": "closed"}], "bars": []}
+    moves = catalog.call("news", {"symbol": "AAPL"}, _fake("/news", news))["answer"]["moves"]
+    assert moves[0]["display"] == {"move": fmt(-1.2345, "percent", signed=True)}
+
+
+def test_an_outcome_is_written_with_its_decisions_tick() -> None:
+    entry = {
+        "id": "a",
+        "decision": {"symbol": "eurusd", "entry": 1.08765},
+        "outcome": {"fill_price": 1.08765, "r": 1.5},
+    }
+    journal = {"entries": [entry]}
+    send = _fake("/journal", journal, [{"symbol": "EURUSD", "decimals": 4}])
+    [got] = catalog.call("journal", {}, send)["answer"]["entries"]
+    assert got["decision"]["display"]["entry"] == "1.0877"
+    assert got["outcome"]["display"] == {
+        "fill_price": "1.0877",
+        "r": fmt(1.5, "ratio", signed=True),
+    }
+
+
+def test_the_paper_accounts_as_the_accounts_screen() -> None:
+    """The capital at the start (no day's rate), the profit and its parts signed."""
+    row = {"symbol": None, "capital": 100.0, "equity": 90.0, "profit": -10.0, "trading": -12.0,
+           "dollar": 2.0, "rate": 3.5}  # fmt: skip
+    [got] = catalog.call("paper_accounts", {}, _fake("/accounts", [row]))["answer"]
+
+    def shekels(x: float, signed: bool = True) -> str:
+        return fmt(x, "money", signed=signed, currency="₪", rate=3.5, brackets=True)
+
+    assert got["display"] == {
+        "capital": fmt(100.0, "money", currency="₪"),
+        "equity": shekels(90.0, signed=False),
+        "profit": shekels(-10.0),
+        "trading": shekels(-12.0),
+        "dollar": shekels(2.0),
+    }
+    assert got["display"]["dollar"].startswith("+")
+
+
+def test_an_indicators_offsets_are_not_written_as_prices(send: Send) -> None:
+    got = catalog.call("indicator", {"symbol": "AAPL", "id": "ichimoku", "limit": 2}, send)
+    answer = got["answer"]
+    assert answer["offsets"]  # the spans' shifts, keyed by the outputs' names
+    assert "display" not in answer["offsets"]
+    assert set(answer["outputs"]["display"]) == set(answer["outputs"]) - {"display"}
