@@ -955,7 +955,7 @@ and AB4 come before XY12. The questions before each round are at the end of the 
 - [x] AB0 — The chart's PNG snapshot holds the drawings, without the editing marks
 - [x] AB1 — A fast gate: static jobs apart, pytest in shards, one CI run per commit
 - [x] AB2 — Determinism: Hypothesis derandomized in CI, budgets on counted work, float snapshots, a flake register
-- [ ] AB3 — `app.db`'s schema version, ordered migrations, a backup before a new version, rollback
+- [x] AB3 — `app.db`'s schema version, ordered migrations, a backup before a new version, rollback (ADR 0176)
 - [ ] AB4 — Tel Aviv ETFs and bond funds as symbols, with their unpriced days
 - [ ] AB5 — The close: a review of the phase, the docs, one combined demo
 

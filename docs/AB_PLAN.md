@@ -1,6 +1,7 @@
 # Phase AB — A fast and steady CI, a safe app.db, Tel Aviv funds, and the snapshot fix (plan)
 
-- Status: **planned 2026-12-17.** AB0 done the same day; AB1 and AB2 done the same day (ADR 0174, `docs/FLAKES.md`).
+- Status: **planned 2026-12-17.** AB0 done the same day; AB1 and AB2 done the same day (ADR 0174, `docs/FLAKES.md`);
+  AB3 done the same day (ADR 0176).
 - Asked for by the user on 2026-12-17, after the research of [NEXT_PHASE_RESEARCH.md](NEXT_PHASE_RESEARCH.md): the
   critical list of its proposals (1, 2, 8 and 13) and the defect found on the way. The user named the phase
   "Phase AB". The other proposals of the research stay outside the phase, unless the user adds them.
@@ -112,7 +113,7 @@ parallel session (no AB round touches their code).
 - **Risks:** a derandomized profile explores less per push (the nightly run makes up for it); a tolerance chosen to
   pass rather than from the numbers.
 
-### AB3 — `app.db`'s schema version and an upgrade safety net
+### AB3 — `app.db`'s schema version and an upgrade safety net (done 2026-12-17, ADR 0176)
 - **A version:** `PRAGMA user_version` on `app.db`, and one module of ordered migrations (each a function from
   version N to N+1). The current schema is version 1; nothing about it changes.
 - **Before a new version starts:** the backend compares the code's version with the file's: equal, it opens; older,
