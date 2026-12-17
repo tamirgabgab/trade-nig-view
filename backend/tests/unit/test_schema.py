@@ -1,0 +1,284 @@
+"""``app.db``'s schema version, its migrations, the backup before one and rollback (AB3)."""
+
+from __future__ import annotations
+
+import multiprocessing
+import sqlite3
+import subprocess
+from contextlib import closing
+from datetime import UTC, datetime
+from pathlib import Path
+
+import pytest
+
+from app.storage import backup as bk
+from app.storage import schema
+from app.storage.backup import BackupError, Policy, backups, keep
+from app.storage.schema import SchemaError, ensure, file_version, writer
+
+NOW = datetime(2026, 12, 17, 12, 0, tzinfo=UTC)
+
+
+def _now() -> datetime:
+    return NOW
+
+
+def add_notes(conn: sqlite3.Connection) -> None:
+    """A test-only migration from version 1 to 2: a new table and a new column."""
+    conn.execute("CREATE TABLE notes (id INTEGER PRIMARY KEY, text TEXT NOT NULL)")
+    conn.execute("ALTER TABLE things ADD COLUMN colour TEXT NOT NULL DEFAULT 'red'")
+
+
+def half_then_fail(conn: sqlite3.Connection) -> None:
+    """A migration that changes the file, then fails."""
+    conn.execute("CREATE TABLE notes (id INTEGER PRIMARY KEY)")
+    conn.execute("UPDATE things SET name = 'changed'")
+    raise RuntimeError("boom")
+
+
+def _legacy(path: Path) -> None:
+    """A file as before AB3: tables, rows, ``user_version`` 0, WAL."""
+    with closing(sqlite3.connect(path)) as conn, conn:
+        conn.execute("PRAGMA journal_mode=WAL")
+        conn.execute("CREATE TABLE things (id INTEGER PRIMARY KEY, name TEXT NOT NULL)")
+        conn.executemany("INSERT INTO things (name) VALUES (?)", [("a",), ("b",)])
+
+
+def _dump(path: Path) -> tuple[int, list[str]]:
+    with closing(sqlite3.connect(path)) as conn:
+        version = int(conn.execute("PRAGMA user_version").fetchone()[0])
+        return version, list(conn.iterdump())
+
+
+def _log(path: Path) -> list[tuple[str, int, str]]:
+    with closing(sqlite3.connect(path)) as conn:
+        rows = conn.execute("SELECT event, version, commit_sha FROM schema_log ORDER BY rowid")
+        return [(str(e), int(v), str(c)) for e, v, c in rows]
+
+
+def test_a_new_file_is_stamped_the_codes_version_with_no_backup(tmp_path: Path) -> None:
+    path = tmp_path / "app.db"
+    opened = ensure(path, commit="c1")
+    assert opened == schema.Opened(schema.VERSION, None)
+    assert file_version(path) == schema.VERSION
+    assert _log(path) == [("created", 1, "c1"), ("opened", 1, "c1")]
+    assert not (tmp_path / "backups").exists()
+
+
+def test_a_file_from_before_ab3_is_stamped_1_with_no_backup_and_its_rows_kept(
+    tmp_path: Path,
+) -> None:
+    path = tmp_path / "app.db"
+    _legacy(path)
+    _, rows = _dump(path)
+    opened = ensure(path, commit="c1")
+    assert opened.version == 1
+    assert opened.backup is None
+    assert file_version(path) == 1
+    assert [r for r in _dump(path)[1] if "things" in r] == [r for r in rows if "things" in r]
+    assert _log(path) == [("stamped", 1, "c1"), ("opened", 1, "c1")]
+
+
+def test_the_same_version_opens_and_keeps_one_opened_row(tmp_path: Path) -> None:
+    path = tmp_path / "app.db"
+    ensure(path, commit="c1")
+    ensure(path, commit="c2")
+    assert _log(path) == [("created", 1, "c1"), ("opened", 1, "c2")]
+    assert writer(path) == "c2"
+
+
+def test_an_older_file_is_backed_up_then_migrated(tmp_path: Path) -> None:
+    path = tmp_path / "app.db"
+    _legacy(path)
+    ensure(path, commit="c1")
+    before = _dump(path)
+    opened = ensure(path, migrations=(add_notes,), commit="c2", now=_now)
+    assert opened.version == 2
+    assert opened.backup is not None
+    assert opened.backup.path.name == "app-v1-to-v2-20261217T120000Z.db"
+    assert opened.backup.upgrade == (1, 2)
+    assert _dump(opened.backup.path) == before  # the file as it was, version 1
+    assert writer(opened.backup.path) == "c1"  # the commit rollback goes back to
+    with closing(sqlite3.connect(path)) as conn:
+        assert conn.execute("SELECT name, colour FROM things").fetchall() == [
+            ("a", "red"),
+            ("b", "red"),
+        ]
+        assert conn.execute("SELECT count(*) FROM notes").fetchone() == (0,)
+    assert file_version(path) == 2
+    assert _log(path)[-2:] == [("migrated", 2, "c2"), ("opened", 2, "c2")]
+    assert [b.path for b in backups(tmp_path / "backups")] == [opened.backup.path]
+
+
+def test_a_migration_that_fails_half_way_leaves_the_file_as_it_was(tmp_path: Path) -> None:
+    path = tmp_path / "app.db"
+    _legacy(path)
+    ensure(path, commit="c1")
+    before = _dump(path)
+    with pytest.raises(SchemaError, match=r"nothing changed .*app-v1-to-v2-.*boom"):
+        ensure(path, migrations=(half_then_fail,), commit="c2", now=_now)
+    assert _dump(path) == before
+
+
+def test_a_failed_backup_upgrades_nothing(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    path = tmp_path / "app.db"
+    _legacy(path)
+    ensure(path, commit="c1")
+    before = _dump(path)
+
+    def fail(*_args: object, **_kwargs: object) -> None:
+        raise BackupError("disk full")
+
+    monkeypatch.setattr(schema, "take", fail)
+    with pytest.raises(SchemaError, match=r"backup .* failed.*disk full"):
+        ensure(path, migrations=(add_notes,), commit="c2")
+    assert _dump(path) == before
+
+
+def test_a_newer_file_is_refused_naming_its_commit(tmp_path: Path) -> None:
+    path = tmp_path / "app.db"
+    _legacy(path)
+    ensure(path, migrations=(add_notes,), commit="abcdef1234567890", now=_now)
+    before = _dump(path)
+    refused = r"version 2, written by commit abcdef123456 .*up to version 1"
+    with pytest.raises(SchemaError, match=refused):
+        ensure(path, commit="c0")
+    assert _dump(path) == before
+
+
+def test_the_upgrade_backups_are_kept_apart_from_the_tiers(tmp_path: Path) -> None:
+    folder = tmp_path / "backups"
+    folder.mkdir()
+    names = [f"app-2026121{d}T000000Z.db" for d in range(5)] + [
+        f"app-v{v}-to-v{v + 1}-2026121{v}T010000Z.db" for v in range(1, 6)
+    ]
+    for name in names:
+        (folder / name).write_bytes(b"")
+    kept = {p.name for p in keep(backups(folder), "app", Policy(tiers=(2, 0, 0)))}
+    assert kept == {
+        "app-20261214T000000Z.db",
+        "app-20261213T000000Z.db",
+        "app-v5-to-v6-20261215T010000Z.db",
+        "app-v4-to-v5-20261214T010000Z.db",
+        "app-v3-to-v4-20261213T010000Z.db",
+    }
+
+
+# ------------------------------------------------------------------ two processes at once
+
+
+def _start(path: str, barrier: object, migrated: object) -> None:
+    """One process's start: both pass the barrier, then race to ``ensure``."""
+    barrier.wait()  # type: ignore[attr-defined]
+    ensure(Path(path), migrations=(_slow_notes,), commit="c2")
+    migrated.put(file_version(Path(path)))  # type: ignore[attr-defined]
+
+
+def _slow_notes(conn: sqlite3.Connection) -> None:
+    """``add_notes``, holding the lock a while so the other process meets it."""
+    add_notes(conn)
+    conn.execute(  # busy work under the lock; no sleep
+        "WITH RECURSIVE n(i) AS (SELECT 1 UNION ALL SELECT i + 1 FROM n WHERE i < 300000) "
+        "SELECT sum(i) FROM n"
+    ).fetchone()
+
+
+def test_two_processes_starting_together_migrate_once(tmp_path: Path) -> None:
+    path = tmp_path / "app.db"
+    _legacy(path)
+    ensure(path, commit="c1")
+    ctx = multiprocessing.get_context("spawn")
+    barrier, results = ctx.Barrier(2), ctx.Queue()
+    procs = [ctx.Process(target=_start, args=(str(path), barrier, results)) for _ in range(2)]
+    for proc in procs:
+        proc.start()
+    for proc in procs:
+        proc.join(120)
+        assert proc.exitcode == 0
+    assert sorted(results.get(timeout=5) for _ in procs) == [2, 2]
+    assert len(backups(tmp_path / "backups")) == 1
+    assert [e for e in _log(path) if e[0] == "migrated"] == [("migrated", 2, "c2")]
+
+
+# ------------------------------------------------------------------ rollback
+
+
+def _git(repo: Path, *args: str) -> str:
+    out = subprocess.run(  # noqa: S603 - fixed arguments
+        ["git", "-C", str(repo), *args],  # noqa: S607 - git on PATH
+        capture_output=True,
+        text=True,
+        check=True,
+    )
+    return out.stdout.strip()
+
+
+def _repo(tmp_path: Path) -> tuple[Path, str, str]:
+    """A throw-away checkout with two commits on ``main``: (folder, the first, the second)."""
+    repo = tmp_path / "repo"
+    repo.mkdir()
+    _git(repo, "init", "--quiet", "--initial-branch", "main")
+    _git(repo, "config", "user.email", "test@example.invalid")
+    _git(repo, "config", "user.name", "test")
+    shas: list[str] = []
+    for text in ("one", "two"):
+        (repo / "code.txt").write_text(text)
+        _git(repo, "add", "code.txt")
+        _git(repo, "commit", "--quiet", "-m", text)
+        shas.append(_git(repo, "rev-parse", "HEAD"))
+    return repo, shas[0], shas[1]
+
+
+def _upgraded(tmp_path: Path, old: str, new: str) -> tuple[Path, tuple[int, list[str]]]:
+    data = tmp_path / "data"
+    data.mkdir()
+    path = data / "app.db"
+    _legacy(path)
+    ensure(path, commit=old)
+    before = _dump(path)
+    ensure(path, migrations=(add_notes,), commit=new, now=_now)
+    return data, before
+
+
+def test_rollback_puts_the_file_back_keeps_the_replaced_one_and_pins_the_code(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    repo, first, second = _repo(tmp_path)
+    data, before = _upgraded(tmp_path, first, second)
+    upgraded = _dump(data / "app.db")
+    found = backups(data / "backups")
+    assert bk.rollback(found, True, data, repo) == 0  # the CLI's step
+    assert _dump(data / "app.db") == before
+    replaced = list(data.glob("app-replaced-*.db"))
+    assert len(replaced) == 1
+    assert _dump(replaced[0]) == upgraded
+    assert _git(repo, "rev-parse", "HEAD") == first
+    assert _git(repo, "rev-parse", "--abbrev-ref", "HEAD") == "HEAD"  # detached: pinned
+    out = capsys.readouterr().out
+    assert f"pinned at {first[:12]}" in out
+    assert "switch main" in out
+
+
+def test_rollback_does_not_move_code_with_local_changes(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    repo, first, second = _repo(tmp_path)
+    data, before = _upgraded(tmp_path, first, second)
+    (repo / "code.txt").write_text("edited")
+    assert bk.rollback(backups(data / "backups"), True, data, repo) == 1
+    assert _dump(data / "app.db") == before  # the file is back all the same
+    assert _git(repo, "rev-parse", "HEAD") == second
+    assert f"checkout --detach {first}" in capsys.readouterr().out
+
+
+def test_rollback_with_no_upgrade_backup_changes_nothing(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    path = tmp_path / "app.db"
+    _legacy(path)
+    ensure(path, commit="c1")
+    bk.take(path, tmp_path / "backups", "app", NOW)  # a daily backup is not an upgrade's
+    before = _dump(path)
+    assert bk.rollback(backups(tmp_path / "backups"), True, tmp_path, tmp_path) == 1
+    assert _dump(path) == before
+    assert "nothing to roll back" in capsys.readouterr().out

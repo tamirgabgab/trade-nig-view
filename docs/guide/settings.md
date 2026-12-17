@@ -712,9 +712,11 @@ field below applies at once.
 
 ![Settings › About](img/settings-about.png)
 
-- **Versions:** ChartLab's, Python's and Lightweight Charts', and the **Data folder** (`app.db`, `bars.db` and the
-  backups are in it).
-- **Copy diagnostics:** copies, to paste into a bug report, the versions, the operating system, the data folder,
+- **Versions:** ChartLab's, Python's and Lightweight Charts', the **Commit** of the code that runs (its first 12
+  characters), the **app.db schema** (the version of `app.db`'s layout, [Upgrades and
+  rollback](learn:guide-data#upgrades-and-rollback)), and the **Data folder** (`app.db`, `bars.db` and the backups
+  are in it).
+- **Copy diagnostics:** copies, to paste into a bug report, the versions, the commit, `app.db`'s schema version, the operating system, the data folder,
   which keys are set (yes or no, never a key), Offline and the providers, the log level, and every setting that
   differs from the app's defaults. The last change is saved first; a saved document this version cannot read is
   said so (`settings_readable`), with the defaults in its place.

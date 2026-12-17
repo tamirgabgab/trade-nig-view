@@ -23,6 +23,7 @@ from app.models.bars import Interval
 from app.models.settings import AppSettings, SettingsDocument, settings_v1_to_v2, settings_v2_to_v3
 from app.storage.backup import BARS_PERIODS, Policy
 from app.storage.documents import DocumentStore
+from app.storage.schema import ensure, finish
 
 logger = logging.getLogger(__name__)
 
@@ -133,7 +134,10 @@ def live_settings(env: Settings) -> LiveSettings:
 
 def started(env: Settings) -> tuple[LiveSettings, Settings]:
     """A process's reader, and ``env`` with the start-up values the document sets (the provider
-    order and Offline), as the app takes them at its start."""
+    order and Offline), as the app takes them at its start; ``app.db`` brought to the code's
+    schema version first, or refused (AB3), as the backend does."""
+    opened = ensure(env.chartlab_data_dir / "app.db")
     live = live_settings(env)
+    finish(opened, live.backup_policy())
     update = {"offline": live.offline(), "data_providers": live.providers()}
     return live, env.model_copy(update=update)

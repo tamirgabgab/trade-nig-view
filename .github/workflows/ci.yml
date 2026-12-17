@@ -118,6 +118,7 @@ jobs:
           Test-Case 'stale local main moves to main' { git branch -q main origin/main~1 } 'main' 'v3'
           Test-Case 'local changes stay' { Set-Content app.txt 'dirty' } 'claude/old' 'dirty'
           Test-Case 'unpushed commit stays' { Set-Content b.txt 'x'; git add b.txt; git commit -qm local } 'claude/old' 'v2'
+          Test-Case 'pinned by rollback stays' { git checkout -q --detach origin/main~1 } 'HEAD' 'v2'
 
       # An install that failed (or was interrupted) is tried again on the next start, until it
       # succeeds: uv and npm are stand-ins that log their calls, uv failing while 'fail' exists.
@@ -179,6 +180,31 @@ jobs:
           .\scripts\restore.ps1 -From $made[0].Name -Yes
           if ($LASTEXITCODE -ne 0) { throw "restore.ps1 exit $LASTEXITCODE" }
           if (@(Get-ChildItem $d -Filter 'app-replaced-*.db').Count -ne 1) { throw 'the replaced file was not kept' }
+
+      # Rollback (AB3) under PowerShell 5.1, on a throw-away data folder: app.db upgraded by a
+      # test-only migration (its backup taken), then put back. The code is pinned at the commit
+      # that last opened the old file, which here is this checkout's own: HEAD does not move.
+      - name: Rollback (Windows PowerShell)
+        if: runner.os == 'Windows'
+        shell: powershell
+        run: |
+          $d = Join-Path $env:RUNNER_TEMP 'rollback-data'
+          New-Item -ItemType Directory $d | Out-Null
+          $env:CHARTLAB_DATA_DIR = $d
+          $head = "$(git rev-parse HEAD)".Trim()
+          Push-Location backend
+          uv run python -c "import sqlite3; from pathlib import Path; from app.storage.schema import ensure; p = Path(r'$d\app.db'); c = sqlite3.connect(p); c.execute('CREATE TABLE strategies (name TEXT, document TEXT)'); c.commit(); c.close(); ensure(p); ensure(p, migrations=(lambda conn: conn.execute('CREATE TABLE notes (id INTEGER)'),), commit='next')"
+          if ($LASTEXITCODE -ne 0) { throw "the upgrade exit $LASTEXITCODE" }
+          Pop-Location
+          if (@(Get-ChildItem "$d\backups" -Filter 'app-v1-to-v2-*.db').Count -ne 1) { throw 'no backup before the upgrade' }
+          .\scripts\rollback.ps1 -Yes
+          if ($LASTEXITCODE -ne 0) { throw "rollback.ps1 exit $LASTEXITCODE" }
+          if (@(Get-ChildItem $d -Filter 'app-replaced-*.db').Count -ne 1) { throw 'the replaced file was not kept' }
+          Push-Location backend
+          $v = uv run python -c "from pathlib import Path; from app.storage.schema import file_version; print(file_version(Path(r'$d\app.db')))"
+          Pop-Location
+          if ("$v".Trim() -ne '1') { throw "app.db is at version $v after the rollback, expected 1" }
+          if ("$(git rev-parse HEAD)".Trim() -ne $head) { throw 'the code moved' }
 
       - name: Setup + static gates (bash)
         if: runner.os != 'Windows'

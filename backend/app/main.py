@@ -169,6 +169,7 @@ from app.notify.service import Notifier, Outbox, zone_of
 from app.planner.data import usd_ils
 from app.privacy import ANTHROPIC_URL, apply_log_level
 from app.settings_live import LiveSettings, settings_store
+from app.storage import schema
 from app.storage.backtest_runs import BacktestRuns
 from app.storage.backup import BackupService
 from app.storage.decisions import Decisions
@@ -537,10 +538,14 @@ def create_app(settings: Settings | None = None) -> FastAPI:  # noqa: PLR0915 - 
     register_error_handlers(app)
 
     app_db = settings.chartlab_data_dir / "app.db"
+    # AB3: before any store opens it, app.db at the code's schema version (backed up and
+    # migrated if older), or refused if newer (ADR 0176).
+    opened = schema.ensure(app_db)
     # DEF0's one settings document; DEF5: read by revision whenever a value is needed (live),
     # and the start-up values (providers, Offline) taken from it once, here (ADR 0129).
     app.state.settings_store = settings_store(app_db, settings_api.SettingsNotFoundError)
     app.state.live = live_settings = LiveSettings(app.state.settings_store, settings)
+    schema.finish(opened, live_settings.backup_policy())
     settings = settings.model_copy(
         update={"offline": live_settings.offline(), "data_providers": live_settings.providers()}
     )  # as ``app.settings_live.started`` (the scripts' side)

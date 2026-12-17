@@ -38,6 +38,9 @@ if ! command -v git >/dev/null; then
   echo "WARNING: git is not installed: skipping the update."
 elif ! before="$(git -C "$ROOT" rev-parse HEAD 2>/dev/null)"; then
   echo "WARNING: this folder is not a git checkout: skipping the update."
+elif [ "$(git -C "$ROOT" rev-parse --abbrev-ref HEAD)" = "HEAD" ]; then
+  # A detached HEAD is a pinned version (rollback.sh, AB3): it stays until the user moves it.
+  echo "WARNING: the code is pinned at ${before:0:12} (rollback): not updating. To go back to the newest version: git -C \"$ROOT\" switch main"
 else
   echo "==> Checking GitHub for updates..."
   export GIT_TERMINAL_PROMPT=0

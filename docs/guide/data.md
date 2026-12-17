@@ -113,6 +113,30 @@ cd $HOME\chartlab
 .\scripts\restore.ps1    # close ChartLab first; pick a number, then y
 ```
 
+### Upgrades and rollback
+
+`app.db` carries the version of its layout (its schema), shown in [Settings › About](learn:guide-settings#about)
+beside the commit of the code that runs.
+
+- **A version that changes the layout** backs `app.db` up before it touches it, as
+  `data\backups\app-v1-to-v2-<time>.db` (the two versions in the name), then changes it all at once: if any step
+  fails, the file stays as it was and the app does not start, naming the backup. The newest 3 of these backups are
+  kept, apart from the daily ones, and copied to the second folder too. When the app and the hidden backend start
+  together, one upgrades and the other waits for it.
+- **An `app.db` newer than the code** (the code was moved back, by hand) is not opened: the backend stops and says
+  which commit wrote the file. Run the newest code again, or roll back.
+- **`.\scripts\rollback.ps1`** goes back to before the last upgrade: it puts that backup back (the current file is
+  kept as `data\app-replaced-<time>.db`) and checks the code out at the version that last opened the old file. While
+  it is pinned there, the desktop icon does not update; `git switch main` (in the app's folder) goes back to the
+  newest version, which upgrades the file again on its next start. It refuses while ChartLab is open, stops the
+  hidden backend, and leaves the code where it is when it has local changes (it prints the command instead).
+
+```powershell
+cd $HOME\chartlab
+.\scripts\rollback.ps1    # close ChartLab first; then y
+git switch main            # later: back to the newest version
+```
+
 ### Offline mode
 
 `OFFLINE=1` in `.env` (or **Offline** in [Settings › Market data](learn:guide-settings#market-data), after a
@@ -275,7 +299,7 @@ What it does not tell you: who traded or why. The classification is a rule of th
 
 ## The scripts
 
-All of them run from the app's folder in PowerShell; `collect-intraday`, `backfill`, `backup` and `restore` also
+All of them run from the app's folder in PowerShell; `collect-intraday`, `backfill`, `backup`, `restore` and `rollback` also
 have `.sh` versions. The
 Alpaca ones read the keys from `.env`, call only Alpaca's market data, and refuse to print or save a key.
 
@@ -283,6 +307,7 @@ Alpaca ones read the keys from `.env`, call only Alpaca's market data, and refus
 |---|---|---|
 | `.\scripts\backup.ps1` | Backs up `app.db` now (`-Bars`: `bars.db` too), into `data\backups` and `BACKUP_DIR` ([Backups](#backups)) | no |
 | `.\scripts\restore.ps1` | Puts a backup back, with ChartLab closed; the replaced file is kept ([Backups](#backups)) | no |
+| `.\scripts\rollback.ps1` | Puts `app.db` back as before the last upgrade and pins the code to the version that read it ([Upgrades and rollback](#upgrades-and-rollback)) | no |
 | `.\scripts\collect-intraday.ps1` | Stores what the sources do not keep: daily bars and Yahoo's 1m, 5m and 1h windows of every watchlist symbol (the whole universe if none is saved), before they expire; log in `data\collect-intraday.log` | no |
 | `.\scripts\install-collector.ps1` | Schedules the collector on weekdays at 23:30 (`-At 22:00` for another time, `-Remove` to remove it); a run missed while the PC was off starts when it is on | no |
 | `.\scripts\backfill.ps1` | The backfill without the app, until nothing is left; `-Minute AAPL,SPY` marks symbols for 1m bars, `-Flow AAPL` for order flow. `Ctrl+C` stops it and the next run resumes; it does not start while the app's backfill runs | yes |

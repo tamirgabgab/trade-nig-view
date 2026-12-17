@@ -17,6 +17,8 @@ const DIAGNOSTICS = {
   log_level: 'INFO',
   revision: 4,
   schema_version: 3,
+  commit: '0123456789abcdef0123456789abcdef01234567',
+  app_db_version: 1,
   changed: { 'chart.grid': 'off' },
 };
 
@@ -52,6 +54,8 @@ describe('AboutSettings', () => {
     expect(screen.getByText('C:\\Users\\me\\chartlab\\data')).toBeVisible();
     expect(screen.getByText(chartLibraryVersion)).toBeVisible();
     expect(chartLibraryVersion).toMatch(/^5\.\d+\.\d+/);
+    expect(screen.getByText('0123456789ab')).toBeVisible(); // the commit, short (AB3)
+    expect(screen.getByText('app.db schema').nextElementSibling).toHaveTextContent('1');
     await user.click(screen.getByRole('button', { name: 'Copy diagnostics' }));
     await waitFor(() => {
       expect(writeText).toHaveBeenCalledOnce();

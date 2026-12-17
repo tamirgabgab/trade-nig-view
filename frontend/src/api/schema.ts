@@ -8553,6 +8553,10 @@ export interface components {
             settings_readable: boolean;
             /** Schema Version */
             schema_version: number;
+            /** Commit */
+            commit: string;
+            /** App Db Version */
+            app_db_version: number;
             /** Changed */
             changed: {
                 [key: string]: unknown;

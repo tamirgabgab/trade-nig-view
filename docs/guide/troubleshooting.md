@@ -94,6 +94,26 @@ git status
 .\scripts\setup.ps1
 ```
 
+### The backend stops at start: "app.db is at schema version ..."
+
+`app.db` was upgraded by a newer version than the code on disk (the code was moved back by hand), so this code does
+not open it ([Upgrades and rollback](learn:guide-data#upgrades-and-rollback)). Go back to the newest code, or put
+`app.db` back as it was before that upgrade, which also pins the code to the version that read it:
+
+```powershell
+cd $HOME\chartlab
+git switch main
+.\scripts\update.ps1
+```
+
+```powershell
+cd $HOME\chartlab
+.\scripts\rollback.ps1
+```
+
+"Upgrading app.db from version 1 to 2 failed, and nothing changed" means the upgrade stopped half-way and was undone:
+the file is as it was, and the message names its backup. Copy the message into a bug report.
+
 ### A backup failed, or my data is gone
 
 **Settings › Data** says why the last backup failed (for example no free space, or `app.db` does not exist yet on
