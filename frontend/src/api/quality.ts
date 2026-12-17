@@ -22,6 +22,10 @@ export interface SeriesQuality {
   stale: boolean;
   windowDays: number | null;
   moreOnScroll: boolean;
+  /** Daily only, NYSE or TASE: the open days from the first bar to the last, and those with no
+   * bar (AB4); null elsewhere. */
+  openDays: number | null;
+  unpricedDays: number | null;
 }
 
 export interface Scoreboard {
@@ -58,6 +62,8 @@ export function parseQuality(body: unknown): SeriesQuality[] {
       stale: field('stale') === true,
       windowDays: numOrNull(field('window_days')),
       moreOnScroll: field('more_on_scroll') === true,
+      openDays: numOrNull(field('open_days')),
+      unpricedDays: numOrNull(field('unpriced_days')),
     };
   });
 }

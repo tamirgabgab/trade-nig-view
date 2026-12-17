@@ -51714,6 +51714,30 @@
             "type": "boolean",
             "title": "More On Scroll",
             "description": "Older bars download as the chart scrolls back"
+          },
+          "open_days": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Open Days",
+            "description": "Daily only, NYSE or TASE: the days the exchange was open from the first bar to the last (holidays known); null elsewhere"
+          },
+          "unpriced_days": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Unpriced Days",
+            "description": "Of those open days, the ones with no bar: no price is carried or made up"
           }
         },
         "type": "object",
@@ -51728,7 +51752,9 @@
           "fetched_at",
           "stale",
           "window_days",
-          "more_on_scroll"
+          "more_on_scroll",
+          "open_days",
+          "unpriced_days"
         ],
         "title": "SeriesQuality"
       },

@@ -118,7 +118,8 @@ def test_a_run_counts_every_candidate_and_each_look_at_the_holdout(
 ) -> None:
     first = _run(e2e_client, set=UNIVERSE, budget=120)
     assert first["error"] is None
-    assert first["studied"] == first["set_size"] == 11
+    # The end-to-end universe's 12 symbols (AB4 added a Tel Aviv fund, ADR 0178).
+    assert first["studied"] == first["set_size"] == 12
     assert first["seeded"].startswith("The plain space")
     family = first["family"]
     assert (family["candidates"], family["tried"], family["holdout_runs"]) == (120, 120, 1)

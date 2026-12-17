@@ -84,6 +84,12 @@ export function DataQualityPanel() {
               {depth(s, from)}; refreshed {formatBarTime(s.fetchedAt, zone)}
               {s.stale && <span className={styles.stale}> (stale)</span>}
             </span>
+            {s.openDays !== null && s.unpricedDays !== null && (
+              <span className={styles.detail}>
+                {format(s.unpricedDays, 'count')} of {format(s.openDays, 'count')} open days have no
+                bar (no price, none carried over)
+              </span>
+            )}
           </li>
         ))}
       </ul>

@@ -14,6 +14,7 @@ from typing import Any
 
 from fastapi.testclient import TestClient
 
+from app.api.watchlists import TEL_AVIV_FUNDS
 from app.models.settings import AppSettings
 from tests.api.nt5_settings import without_nt5
 from tests.api.nt7_settings import without_nt7
@@ -79,6 +80,8 @@ def test_a_saved_watchlist_reads_as_before(api: TestClient) -> None:
             # XY4 adds a list's view (its columns and sort): the rest reads as before.
             {k: v for k, v in w.items() if k not in ("updated_at", "view")}
             for w in api.get("/api/watchlists").json()["watchlists"]
+            # AB4 seeds the Tel Aviv funds' list once (ADR 0178).
+            if w["name"] != TEL_AVIV_FUNDS
         ),
         key=lambda w: w["name"],
     )

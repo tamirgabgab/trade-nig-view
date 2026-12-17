@@ -19,6 +19,8 @@ const SERIES = (source: string) => ({
   stale: false,
   window_days: source === 'yahoo' ? 30 : null,
   more_on_scroll: source === 'alpaca',
+  open_days: null,
+  unpriced_days: null,
 });
 
 beforeEach(() => {
@@ -57,6 +59,37 @@ describe('DataQualityPanel', () => {
     expect(await screen.findByText('0.41')).toBeInTheDocument();
     expect(screen.getByText('12 / 3')).toBeInTheDocument();
     expect(compared).toBe(1);
+  });
+
+  it('counts the open days with no bar of a daily series, and nothing elsewhere (AB4)', async () => {
+    useChartStore.setState({ symbol: 'HRL-F4.TA' });
+    stubApi({
+      '/api/data-quality': {
+        body: {
+          symbol: 'HRL-F4.TA',
+          series: [
+            {
+              ...SERIES('yahoo'),
+              series: '1D',
+              bars: 637,
+              window_days: null,
+              open_days: 1795,
+              unpriced_days: 1158,
+            },
+            SERIES('yahoo'),
+          ],
+        },
+      },
+    });
+    render(<DataQualityPanel />);
+    const daily = (await screen.findByText('Daily')).closest('li');
+    expect(daily).not.toBeNull();
+    expect(
+      within(daily as HTMLElement).getByText(
+        '1,158 of 1,795 open days have no bar (no price, none carried over)',
+      ),
+    ).toBeInTheDocument();
+    expect(screen.getAllByText(/open days have no bar/)).toHaveLength(1); // the 1m series has none
   });
 
   it('shows a daily series by its dates, with no clock time (V6-17)', async () => {

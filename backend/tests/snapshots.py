@@ -13,6 +13,10 @@ from typing import Any
 
 import pytest
 
+from app.api.watchlists import TEL_AVIV_FUNDS
+from app.config import Settings
+from app.data.universe import Universe
+
 RTOL = ATOL = 1e-12
 
 
@@ -34,11 +38,35 @@ XY5_OUTPUT_KEYS = ("readable",)
 XY5_RESPONSE_KEYS = ("offsets", "note")
 
 
+#: AB4's Tel Aviv funds (ADR 0178): the benchmark param offers every universe symbol, so they
+#: joined its options after the earlier rounds' snapshots.
+AB4_FUNDS = frozenset(
+    info.symbol
+    for info in Universe.load(Settings.model_fields["universe_file"].default).symbols
+    if info.group == TEL_AVIV_FUNDS
+)
+
+
+def _without_funds(param: dict[str, Any]) -> dict[str, Any]:
+    options = param.get("options")
+    if not options or not AB4_FUNDS & set(options):
+        return param
+    keep = [i for i, o in enumerate(options) if o not in AB4_FUNDS]
+    labels = param.get("option_labels")
+    return {
+        **param,
+        "options": [options[i] for i in keep],
+        **({"option_labels": [labels[i] for i in keep]} if labels else {}),
+    }
+
+
 def without_xy5(listing: list[dict[str, Any]]) -> list[dict[str, Any]]:
-    """``GET /api/indicators`` without XY5's indicators and its outputs' added key."""
+    """``GET /api/indicators`` without XY5's indicators and its outputs' added key, and without
+    AB4's funds among a param's options."""
     return [
         {
             **spec,
+            "params": [_without_funds(p) for p in spec["params"]],
             "outputs": [
                 {k: v for k, v in o.items() if k not in XY5_OUTPUT_KEYS} for o in spec["outputs"]
             ],
