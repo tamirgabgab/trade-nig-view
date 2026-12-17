@@ -19,6 +19,7 @@ from app.api import ranking_run, trials
 from app.api.ranking_run import BOARD_PREFIX, Ranking
 from app.models.symbols import SymbolInfo
 from app.storage.documents import SCHEMA_VERSION, DocumentStore
+from tests.conftest import Budget
 
 
 def ran(client: TestClient) -> dict[str, Any]:
@@ -34,7 +35,7 @@ def ran(client: TestClient) -> dict[str, Any]:
     return response.json()
 
 
-def test_the_board_before_and_after_a_run(e2e_client: TestClient) -> None:
+def test_the_board_before_and_after_a_run(budget: Budget, e2e_client: TestClient) -> None:
     empty = e2e_client.get("/api/ranking").json()
     assert (empty["result"], empty["job"], empty["stale"]) == (None, None, False)
 
@@ -56,7 +57,7 @@ def test_the_board_before_and_after_a_run(e2e_client: TestClient) -> None:
     e2e_client.get("/api/ranking")
     started_at = time.perf_counter()
     board = e2e_client.get("/api/ranking")
-    assert time.perf_counter() - started_at < 0.2  # from the stored run
+    budget(time.perf_counter() - started_at, 0.2)  # from the stored run
     assert board.json()["result"]["computed_at"] == result["computed_at"]
     assert board.json()["stale"] is False
 

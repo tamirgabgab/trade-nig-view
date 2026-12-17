@@ -64,6 +64,8 @@ Treat every indicator like a DUT (golden model, directed + property tests, score
 | Back `app.db` up now (`-Bars`: `bars.db` too; the backend also does it daily, ADR 0091) / put a backup back (ChartLab closed; the replaced file is kept) | `.\scripts\backup.ps1` / `.\scripts\restore.ps1` | `./scripts/backup.sh` / `./scripts/restore.sh` |
 | Retake the user guide's screenshots (`docs/guide/img`, on the E2E data) | `.\scripts\guide-shots.ps1` | `./scripts/guide-shots.sh` |
 | Backend tests | `cd backend; uv run python -m pytest` | same |
+| Backend tests: one shard as CI runs it / the time budgets / the nightly random search (ADR 0174) | `uv run python -m pytest --shard 2/6` / `uv run python -m pytest -m perf --perf` / `$env:HYPOTHESIS_PROFILE='nightly'; uv run python -m pytest -m hypothesis` | same / same / `HYPOTHESIS_PROFILE=nightly uv run python -m pytest -m hypothesis` |
+| Rebuild the shards' file times from JUnit reports (CI's `junit-*` artifacts) | `cd backend; uv run python ..\scripts\test_durations.py <junit.xml>...` | same with `../scripts/` |
 | Backend lint/format/types | `uv run python -m ruff check . ; uv run python -m ruff format --check . ; uv run python -m pyright` | same |
 | Frontend tests | `cd frontend; npm test` | same |
 | Frontend lint/types/format | `npm run lint ; npm run typecheck ; npm run format:check` | same |
@@ -81,7 +83,7 @@ ruff), never `uv run <tool>`. The user's Windows blocks the unsigned launcher `.
 - `frontend/` — React app (`src/api`, `src/chart`, `src/drawings`, `src/components`, `src/markets`, `src/planner`, `src/research`, `src/store`, `src/styles`, `src/test`), `e2e/`.
 - `docs/` — `ROADMAP.md`, `ARCHITECTURE.md`, `TRADINGVIEW_RESEARCH.md`, `adr/`, `indicators/` (learn pages).
 - `scripts/` — setup, dev, test, lint, update, gen-api in `.ps1` + `.sh`; `backfill`, `guide-shots`, `backup`, `restore`, `install-skills`, `research-universe` and `telegram-setup` in `.ps1` + `.sh`; `make-fixtures.ps1`, `install-shortcut.ps1`, `install-collector.ps1`, `install-agents.ps1`, `agents-background.ps1`, `alpaca-keys.ps1`, `alpaca-probe.ps1`, `record-alpaca.ps1` (Windows only); `alpaca_stream_probe.py`, `alpaca_crypto_probe.py`, `alpaca_auctions_probe.py`, `alpaca_news_probe.py`, `check_universe.py`, `research_universe.py`, `qb_real_run.py`, `lp_real_run.py` (the user's machine).
-- `.github/workflows/` — CI (quality gates on ubuntu + windows; e2e on ubuntu, and on windows a subset on every push and every spec nightly and by hand).
+- `.github/workflows/` — CI (a push to `main`: static gates, frontend tests + build and pytest in 6 shards, each on ubuntu + windows; e2e on ubuntu, and on windows a subset; nightly and by hand: every e2e spec on windows, coverage, the random Hypothesis search and the time budgets, ADR 0174).
 
 ## 5. Conventions
 - **Python 3.13** (`>=3.12`), full type hints, `pyright` strict (not mypy: its native `librt` is blocked by SAC), ruff lint+format (line length 100). snake_case; modules small;

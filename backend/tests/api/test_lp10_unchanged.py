@@ -14,7 +14,6 @@ from datetime import date
 from pathlib import Path
 from typing import Any, cast
 
-import pytest
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
 
@@ -32,6 +31,7 @@ from tests.api.test_accounts import (
 )
 from tests.api.test_journal import MORNING, NOW, at, record, tag_id
 from tests.api.test_strategies import SMA_CROSS
+from tests.snapshots import near
 
 FIXTURES = Path(__file__).parents[1] / "fixtures"
 
@@ -44,24 +44,11 @@ def _before(name: str, got: Any) -> Any:
     return json.loads(path.read_text())
 
 
-def _near(expected: Any) -> Any:
-    """``expected`` with every float compared to 1e-12: a computed value (an equity, a return)
-    goes through the platform's libm, whose last bit differs between Linux, where it was recorded,
-    and Windows (LP7's lesson)."""
-    if isinstance(expected, float):
-        return pytest.approx(expected, rel=1e-12, abs=1e-12)
-    if isinstance(expected, dict):
-        return {k: _near(v) for k, v in expected.items()}  # pyright: ignore[reportUnknownVariableType]
-    if isinstance(expected, list):
-        return [_near(v) for v in expected]  # pyright: ignore[reportUnknownVariableType]
-    return expected
-
-
 def test_the_backtest_reads_as_before(api: TestClient) -> None:
     response = api.post("/api/backtest", json={"symbol": "AAPL", "strategy": SMA_CROSS})
     assert response.status_code == 200, response.text
     got = {k: v for k, v in response.json().items() if k not in ("drawdowns", "rolling")}  # XY1
-    assert got == _near(_before("backtest", got))
+    assert got == near(_before("backtest", got))
 
 
 def test_the_journal_reads_as_before(api: TestClient) -> None:
@@ -76,7 +63,7 @@ def test_the_journal_reads_as_before(api: TestClient) -> None:
         del entry["id"]
     for day in got["lessons"]["days"]:  # the same ids
         del day["ids"]
-    assert got == _near(_before("journal", got))
+    assert got == near(_before("journal", got))
 
 
 def _stable(view: dict[str, Any]) -> dict[str, Any]:
@@ -96,4 +83,4 @@ def test_a_paper_account_reads_as_before(
         clock.now = _at(close + FINAL_S)
         service.step()
     got = _stable(api.get(f"/api/accounts/{account}").json())
-    assert got == _near(_before("account", got))
+    assert got == near(_before("account", got))

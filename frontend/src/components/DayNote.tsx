@@ -10,7 +10,7 @@ import { format } from './formatNumber.ts';
 const MAX_NOTE = 2_000;
 
 /**
- * A day's note in the journal (XY4, ADR 0174): a few lines, saved to `app.db` with Save note;
+ * A day's note in the journal (XY4, ADR 0175): a few lines, saved to `app.db` with Save note;
  * saved empty, the note is deleted. `focus` changes when the Day note button asks for it. A save
  * is on the revision of the text it started from: a newer one saved elsewhere meanwhile is a 409,
  * never written over; unedited, the newer one is shown.

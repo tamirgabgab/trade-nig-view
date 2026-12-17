@@ -1,6 +1,6 @@
 # Phase AB — A fast and steady CI, a safe app.db, Tel Aviv funds, and the snapshot fix (plan)
 
-- Status: **planned 2026-12-17.** AB0 done the same day.
+- Status: **planned 2026-12-17.** AB0 done the same day; AB1 and AB2 done the same day (ADR 0174, `docs/FLAKES.md`).
 - Asked for by the user on 2026-12-17, after the research of [NEXT_PHASE_RESEARCH.md](NEXT_PHASE_RESEARCH.md): the
   critical list of its proposals (1, 2, 8 and 13) and the defect found on the way. The user named the phase
   "Phase AB". The other proposals of the research stay outside the phase, unless the user adds them.
@@ -144,12 +144,21 @@ parallel session (no AB round touches their code).
 - One review of the phase at `high` over its commits; the guide and `controls.json` for About's new line and the
   funds' group; the ADRs; the README and ROADMAP; one combined demo.
 
+## Answers (2026-12-17, before AB1 and AB2)
+Asked in Hebrew before any code of the two rounds, which run in one session and one push.
+
+| # | Question | Answer |
+|---|---|---|
+| 1 | One CI run per commit | Only `main` is built on a push; a `claude/*` branch is still pushed but runs no CI |
+| 2 | Windows' pytest on a push | Every shard on every push, as today |
+| 3 | Coverage | Nightly only, no longer on a push |
+| 4 | Hypothesis at night | Ten times the examples, in random order; a failure opens an issue (or comments on the open one), as the nightly Windows E2E does |
+| 5 | The asserts on elapsed time | All moved to the nightly run as they are (marked `perf`), not rewritten as counted work |
+| 6 | The tolerance of a float snapshot | One rule, `rtol=1e-12, atol=1e-12` (as approved for NT5's snapshot); anything that needs more is collected and asked once, with its reason |
+| 7 | The known flakes | Fixed at their cause, each shown by a test that failed before; a fix that would change a number stops and asks |
+| 8 | The order | Both rounds in one go, one push at the end |
+
 ## Questions still open (each asked before its round)
-- **AB1:** one CI run per commit by building only `main` (the `claude/*` branch not built), or by skipping a run whose
-  commit `main` already runs; whether Windows runs every pytest shard on every push or a subset, with the rest
-  nightly (today: all, on every push).
-- **AB2:** the numeric tolerances found by the scan, collected and asked once; whether a nightly Hypothesis failure
-  only turns the nightly red or also opens an issue.
 - **AB3:** whether rollback also moves the code back (a `git checkout` of the earlier commit, which `update.ps1` would
   undo on the next open) or only the file; how many pre-upgrade backups are kept.
 - **AB4:** the final list of funds; whether "find a Tel Aviv security" by Yahoo's search, with adding it to the

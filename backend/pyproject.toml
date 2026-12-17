@@ -73,6 +73,7 @@ reportUnnecessaryTypeIgnoreComment = "error"
 minversion = "9.0"
 testpaths = ["tests"]
 addopts = ["-ra", "--strict-markers", "--strict-config"]
+markers = ["perf: a time budget, checked by --perf in the nightly run (AB2)"]
 xfail_strict = true
 # A divide or an invalid value fails the test: expected ones are silenced where they occur.
 filterwarnings = ["error::RuntimeWarning"]

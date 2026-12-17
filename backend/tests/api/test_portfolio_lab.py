@@ -25,6 +25,7 @@ from app.errors import DataUnavailableError
 from app.models.bars import BarFrame
 from app.models.symbols import SymbolInfo
 from tests.api.test_residuals import series
+from tests.conftest import Budget
 
 
 def get(client: TestClient, **params: Any) -> dict[str, Any]:
@@ -154,12 +155,12 @@ def test_bad_settings_are_422(e2e_client: TestClient, params: dict[str, Any]) ->
     assert e2e_client.get("/api/sectors/portfolio", params=params).status_code == 422
 
 
-def test_the_screen_s_request_is_inside_its_budget(e2e_client: TestClient) -> None:
+def test_the_screen_s_request_is_inside_its_budget(budget: Budget, e2e_client: TestClient) -> None:
     """Performance rule 3: the tab's request under 200 ms (after the bars are read once)."""
     get(e2e_client, group="Information Technology")  # the same group: its bars are read here
     start = time.perf_counter()
     get(e2e_client, group="Information Technology")
-    assert time.perf_counter() - start < 0.2
+    budget(time.perf_counter() - start, 0.2)
 
 
 def test_a_symbol_flat_over_a_walk_window_is_a_note_not_a_500(

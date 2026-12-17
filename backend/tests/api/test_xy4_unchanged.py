@@ -17,8 +17,8 @@ import pytest
 from fastapi.testclient import TestClient
 
 from app.api import screens as screens_module
-from tests.api.test_lp10_unchanged import _near  # pyright: ignore[reportPrivateUsage]
 from tests.api.test_screens import SOURCE, body, gt, run, watchlist
+from tests.snapshots import near
 
 FIXTURES = Path(__file__).parents[1] / "fixtures"
 #: What XY4 adds to a watchlist (left out of the comparison).
@@ -41,7 +41,7 @@ def test_a_screener_run_reads_as_before(api: TestClient, monkeypatch: pytest.Mon
     regime = {"left": {"field": "regime"}, "op": "in", "right": {"values": [-1, 0, 1]}}
     got = run(api, body([{"op": "or", "rows": rows}, {"rows": [regime]}]))
     assert body([])["source"] == SOURCE
-    assert got == _near(_before("screen", got))
+    assert got == near(_before("screen", got))
 
 
 def test_a_watchlist_reads_as_before(api: TestClient) -> None:

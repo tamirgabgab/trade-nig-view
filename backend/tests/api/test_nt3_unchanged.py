@@ -40,6 +40,7 @@ from tests.api.test_watchers import (
     Revealed,
     _after_close,  # pyright: ignore[reportPrivateUsage]
 )
+from tests.snapshots import near
 
 FIXTURES = Path(__file__).parents[1] / "fixtures"
 #: NT3's own indicators, not in the registry before it.
@@ -148,4 +149,4 @@ def test_a_saved_screen_and_its_result_read_as_before(
         "listed": listed,
         "hash": screens_module.body_hash(ScreenBody.model_validate(SCREEN)),
     }
-    assert got == _before("screen", got)
+    assert got == near(_before("screen", got))  # an RSI, a change: computed

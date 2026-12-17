@@ -22,6 +22,7 @@ from app.models.bars import BarFrame, Interval
 from app.models.settings import Notifications
 from app.models.symbols import SymbolInfo
 from app.storage.documents import DocumentStore
+from tests.conftest import Budget
 
 #: A check of the 1,000 pairs takes about 0.6 s on a laptop; CI's runners are slower. The watchers'
 #: own budget (``WATCH_BUDGET_S``, 5 s) carries what is left to the next turn.
@@ -135,7 +136,7 @@ def _watch(service: AlertService, i: int, rule: dict[str, Any], **more: Any) -> 
     service.create(AlertIn.model_validate(body))
 
 
-def test_a_thousand_pairs_on_1m_are_checked_within_the_bound(tmp_path: Any) -> None:
+def test_a_thousand_pairs_on_1m_are_checked_within_the_bound(budget: Budget, tmp_path: Any) -> None:
     clock = [float(START + 60 * 7000 + 5)]
     symbols = [f"S{i:03d}" for i in range(N_SYMBOLS)]
     service, _ = _service(tmp_path, clock, symbols)
@@ -149,7 +150,7 @@ def test_a_thousand_pairs_on_1m_are_checked_within_the_bound(tmp_path: Any) -> N
     took = time.perf_counter() - began
     held = service.snapshot().alerts
     assert all(s.checked == int(START + 60 * 7000) for a in held for s in a.states.values())
-    assert took < BOUND_S, f"{took:.2f} s for {N_SYMBOLS * N_WATCHERS} pairs"
+    budget(took, BOUND_S)
     service.stop()
 
 

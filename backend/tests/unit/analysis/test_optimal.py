@@ -13,6 +13,7 @@ import pytest
 
 from app.analysis import covariance, frontier, optimal, portfolio_risk
 from app.backtest.portfolio import by_covariance, erc_weights, hrp_weights, risk_contributions
+from tests.conftest import Budget
 from tests.golden.optimal_models import returns
 
 # ---------------------------------------------------------------- hand vectors
@@ -224,7 +225,7 @@ def test_kan_zhou_s_bias_in_a_seeded_simulation() -> None:
 # ---------------------------------------------------------------- timing
 
 
-def test_sixty_symbols_take_milliseconds() -> None:
+def test_sixty_symbols_take_milliseconds(budget: Budget) -> None:
     """The six portfolios of 60 symbols on a year (Performance rule 4: a generous bound)."""
     r = returns(10, 252, 60)
     x = optimal.Inputs(
@@ -239,7 +240,7 @@ def test_sixty_symbols_take_milliseconds() -> None:
     start = time.perf_counter()
     for _ in range(5):
         optimal.fit(r, 251, x)
-    assert (time.perf_counter() - start) / 5 < 0.05  # measured ~5 ms
+    budget((time.perf_counter() - start) / 5, 0.05)  # measured ~5 ms
 
 
 def test_the_normal_marginal_var_is_its_derivative() -> None:

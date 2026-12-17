@@ -27,6 +27,7 @@ from app.models.bars import BarFrame, Interval, date_to_ts
 from app.models.settings import AppSettings
 from app.models.symbols import SymbolInfo
 from app.storage.follow_ups import FollowUps
+from tests.conftest import Budget
 
 US = SymbolInfo(symbol="AAPL", display="AAPL", name="A", type="stock", group="S", exchange="NASDAQ")
 ABOVE = {
@@ -407,7 +408,7 @@ def test_a_watcher_off_takes_no_trade_and_a_price_alert_needs_a_plan(setup: Any)
     assert x.s.trades() == []
 
 
-def test_a_thousand_open_trades_on_1m_bars_fit_nt2s_budget(tmp_path: Path) -> None:
+def test_a_thousand_open_trades_on_1m_bars_fit_nt2s_budget(budget: Budget, tmp_path: Path) -> None:
     """NT2's five seconds a check: 1,000 open shadow trades on 1m bars (100 symbols, ten each,
     two sessions of bars each) played in one step."""
     _, opens, closes = nyse_hours()
@@ -463,7 +464,7 @@ def test_a_thousand_open_trades_on_1m_bars_fit_nt2s_budget(tmp_path: Path) -> No
     took = time.monotonic() - began
     played = service.trades()
     service.close()
-    assert took < 5.0, f"{took:.2f} s"
+    budget(took, 5.0)
     assert all(math.isfinite(t.net or math.nan) for t in played)
 
 

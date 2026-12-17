@@ -27,6 +27,7 @@ from app.api.etf_lab import (
 from app.api.jobs import Jobs
 from app.data.universe import Universe
 from app.models.settings import AppSettings
+from tests.conftest import Budget
 
 SECTOR = "Information Technology"
 
@@ -151,11 +152,11 @@ def test_the_job_gives_the_same_rows(e2e_client: TestClient) -> None:
     assert result.json()["rows"] == get(e2e_client, set=SECTOR)["saved"]["rows"]
 
 
-def test_the_screen_s_request_is_inside_its_budget(e2e_client: TestClient) -> None:
+def test_the_screen_s_request_is_inside_its_budget(budget: Budget, e2e_client: TestClient) -> None:
     get(e2e_client)  # the same set: its bars are read here
     start = time.perf_counter()
     get(e2e_client)
-    assert time.perf_counter() - start < 0.2
+    budget(time.perf_counter() - start, 0.2)
 
 
 def test_a_trial_s_key_reads_only_what_its_method_reads() -> None:

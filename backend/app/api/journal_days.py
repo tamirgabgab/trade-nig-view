@@ -1,4 +1,4 @@
-"""``/api/journal/days`` - the journal's daily note (XY4, ADR 0174): a few lines per calendar day.
+"""``/api/journal/days`` - the journal's daily note (XY4, ADR 0175): a few lines per calendar day.
 
 A note is a document of its own store in ``app.db`` (so the backup holds it), keyed by its day,
 apart from the decisions' append-only table: it changes no recorded number. Saving an empty text

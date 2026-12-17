@@ -16,8 +16,8 @@ import numpy as np
 from fastapi.testclient import TestClient
 
 from app.agent.evaluate import rolling
-from tests.api.test_lp10_unchanged import _near  # pyright: ignore[reportPrivateUsage]
 from tests.api.test_strategies import SMA_CROSS
+from tests.snapshots import near
 
 FIXTURES = Path(__file__).parents[1] / "fixtures"
 #: What XY1 adds to the backtest's response (left out of the comparison).
@@ -39,11 +39,11 @@ def test_the_backtest_reads_as_before(api: TestClient) -> None:
         response = api.post("/api/backtest", json=body)
         assert response.status_code == 200, response.text
         got = {k: v for k, v in response.json().items() if k not in ADDED}
-        assert got == _near(_before(f"backtest_{interval}", got))
+        assert got == near(_before(f"backtest_{interval}", got))
 
 
 def test_agents_rolling_sharpe_is_as_before() -> None:
     r = np.random.default_rng(7).normal(0.0005, 0.01, 300)
     r[100:170] = 0.0  # a flat stretch: Agents writes 0 where the window has no spread
     got = rolling(r).tolist()
-    assert got == _near(_before("agents_rolling", got))
+    assert got == near(_before("agents_rolling", got))

@@ -17,6 +17,7 @@ from app.analysis import event_research as er
 from app.analysis import setup_history as sh
 from app.backtest.evaluation import fdr
 from app.models.bars import BarFrame
+from tests.conftest import Budget
 
 DAY = 86_400
 
@@ -243,7 +244,7 @@ def test_no_lookahead_a_window_after_an_event_reads_only_events_known_by_the_clo
         assert prefix[k] == full[k]
 
 
-def test_timing_on_a_research_universe_sized_panel() -> None:
+def test_timing_on_a_research_universe_sized_panel(budget: Budget) -> None:
     """600 symbols of 2,600 daily bars (the S&P 500 since 2016 and its past members), four
     horizons, 1,000 draws: within 120 s (about 15 s here; CI's Windows runners are slower)."""
     rng = np.random.default_rng(0)
@@ -258,7 +259,7 @@ def test_timing_on_a_research_universe_sized_panel() -> None:
     r = er.study(syms, er.Config(horizons=(1, 5, 10, 21)))
     took = time.perf_counter() - started
     assert r.variants[0].horizons[0].n > 10_000
-    assert took < 120, f"took {took:.1f} s"
+    budget(took, 120)
 
 
 def test_the_edge_is_over_each_symbols_own_baseline_and_its_interval_holds_it() -> None:

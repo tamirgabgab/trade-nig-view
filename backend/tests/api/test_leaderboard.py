@@ -27,6 +27,7 @@ from app.backtest.profiles import PROFILES, ProfileId
 from app.backtest.strategy import RulesStrategy
 from app.storage.documents import Document, DocumentStore
 from tests.api.test_assistant import KEY, Claude, message
+from tests.conftest import Budget
 
 URL = "/api/leaderboard"
 _SMA = {"indicator": 0, "output": "ma"}
@@ -148,6 +149,7 @@ def test_a_saved_name_fits_a_document_name() -> None:
 
 
 def test_a_planted_edge_is_found_and_saves_as_v1_then_v2(  # noqa: PLR0915 - one run, read whole
+    budget: Budget,
     client: TestClient,
 ) -> None:
     # The reversal scenario's drift persists for years: the trend families have an edge.
@@ -182,7 +184,7 @@ def test_a_planted_edge_is_found_and_saves_as_v1_then_v2(  # noqa: PLR0915 - one
     # The screen reads the stored result: no bootstrap in the request (QB3, 200 ms).
     started_at = time.perf_counter()
     assert client.get(f"{URL}/long_term").json()["run"]["family"] == run["family"]
-    assert time.perf_counter() - started_at < 0.2
+    budget(time.perf_counter() - started_at, 0.2)
     ranks = [r["rank"] for r in rows if r["rank"] is not None]
     assert ranks == list(range(1, len(ranks) + 1))
     dsrs = [r["median_dsr"] for r in rows if r["rank"] is not None]
@@ -712,3 +714,24 @@ def test_a_family_is_not_removed_while_a_run_may_use_it(
     assert r.status_code == 409
     assert r.json()["detail"] == "A leaderboard run is using this family; stop it first"
     assert store.get("day:claude")[:2] == (1, kept)  # pyright: ignore[reportOptionalSubscript]
+
+
+def test_a_run_reads_as_running_until_its_thread_ends(
+    client: TestClient, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Its end is saved a moment before its thread ends: the board says "done" only once nothing
+    runs, so a Delete right after it is not refused as busy (the flake of AB2, docs/FLAKES.md)."""
+    real = api.write_run
+
+    def slow(store: DocumentStore, profile: ProfileId, revision: int, document: Document) -> int:
+        out = real(store, profile, revision, document)
+        if document.get("status") != "running":
+            time.sleep(0.5)  # the gap between the last save and the thread's end, made wide
+        return out
+
+    monkeypatch.setattr(api, "write_run", slow)
+    symbols = [synthetic(client, "gap1", "reversal", 1)]
+    client.post(f"{URL}/long_term/run", json=long_term(symbols))
+    assert finish(client, "long_term")["run"]["status"] != "running"
+    # Not 409 (busy): the run is over, and there is no such family.
+    assert client.delete(f"{URL}/long_term/families/weekly_trend").status_code == 404

@@ -1,10 +1,12 @@
 name: CI
 
 on:
+  # Only main on a push: a commit also pushed to a claude/* branch runs once (AB1).
   push:
-    branches: [main, 'claude/**']
+    branches: [main]
   pull_request:
-  # Every E2E spec on Windows (M1): nightly, and by hand (Actions > CI > Run workflow).
+  # Nightly, and by hand (Actions > CI > Run workflow): every E2E spec on Windows (M1), coverage,
+  # the random Hypothesis search and the time budgets (AB1, AB2).
   schedule:
     - cron: '17 1 * * *'
   workflow_dispatch:
@@ -15,8 +17,9 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
-  gates:
-    name: Quality gates (${{ matrix.os }})
+  # Lint, format, types and the scripts, apart from the tests, so their failure shows in minutes.
+  static:
+    name: Static gates (${{ matrix.os }})
     if: github.event_name != 'schedule'
     runs-on: ${{ matrix.os }}
     strategy:
@@ -39,12 +42,12 @@ jobs:
 
       # Windows runs the same PowerShell scripts the developer uses, under Windows PowerShell 5.1,
       # so script regressions surface in CI and not on the developer's machine.
-      - name: Setup + all gates (Windows PowerShell)
+      - name: Setup + static gates (Windows PowerShell)
         if: runner.os == 'Windows'
         shell: powershell
         run: |
           .\scripts\setup.ps1
-          .\scripts\test.ps1
+          .\scripts\test.ps1 -Static
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
 
       # The desktop shortcut runs update.ps1 before every start. Check it under PowerShell 5.1:
@@ -177,11 +180,11 @@ jobs:
           if ($LASTEXITCODE -ne 0) { throw "restore.ps1 exit $LASTEXITCODE" }
           if (@(Get-ChildItem $d -Filter 'app-replaced-*.db').Count -ne 1) { throw 'the replaced file was not kept' }
 
-      - name: Setup + all gates (bash)
+      - name: Setup + static gates (bash)
         if: runner.os != 'Windows'
         run: |
           ./scripts/setup.sh
-          ./scripts/test.sh
+          ./scripts/test.sh --static
           ./scripts/update.sh
 
       # update.sh's twin of the Windows step above.
@@ -203,17 +206,133 @@ jobs:
           bash "$t/repo/scripts/update.sh"
           test "$(grep -c '^uv sync' "$t/calls")" = 2 || { cat "$t/calls"; echo "expected 2 uv syncs"; exit 1; }
 
-      - name: Frontend production build
+  frontend:
+    name: Frontend tests + build (${{ matrix.os }})
+    if: github.event_name != 'schedule'
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+    defaults:
+      run:
         working-directory: frontend
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+
+      - run: npm ci
+      - run: npm test
+      - name: Frontend production build
         run: npm run build
 
-      - name: Indicator scoreboard
+  # Every test on both systems, in shards balanced by the times in backend/tests/durations.json
+  # (the 6 in the name and the command: the shard list's length).
+  pytest:
+    name: pytest ${{ matrix.shard }}/6 (${{ matrix.os }})
+    if: github.event_name != 'schedule'
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+        shard: [1, 2, 3, 4, 5, 6]
+    defaults:
+      run:
+        working-directory: backend
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: astral-sh/setup-uv@v7
+        with:
+          enable-cache: true
+          cache-dependency-glob: backend/uv.lock
+
+      - run: uv sync
+      - name: pytest
+        shell: bash
+        run: uv run python -m pytest --shard ${{ matrix.shard }}/6 --junitxml=.reports/junit.xml
+
+      # The times that balance the shards: scripts/test_durations.py rebuilds durations.json from these.
+      - name: Test times
         if: always() && runner.os != 'Windows'
+        uses: actions/upload-artifact@v4
+        with:
+          name: junit-${{ matrix.shard }}
+          path: backend/.reports/junit.xml
+          if-no-files-found: ignore
+          retention-days: 14
+
+  # Nightly and by hand: coverage, the indicator scoreboard, the random search and the budgets.
+  coverage:
+    name: Coverage + indicator scoreboard (nightly)
+    if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: backend
+    steps:
+      - uses: actions/checkout@v7
+      - uses: astral-sh/setup-uv@v7
+        with:
+          enable-cache: true
+          cache-dependency-glob: backend/uv.lock
+      - run: uv sync
+      - run: uv run python -m pytest --cov --cov-report=term-missing:skip-covered
+
+      - name: Indicator scoreboard
+        if: always()
         uses: actions/upload-artifact@v4
         with:
           name: indicator-scoreboard
           path: backend/.reports/indicator_scoreboard.csv
           if-no-files-found: ignore
+
+  # Hypothesis's random search, ten times each test's examples; a failure prints the blob that
+  # replays it (@reproduce_failure), to become a fixed @example (AB2).
+  hypothesis:
+    name: Hypothesis random search (nightly)
+    if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: backend
+    env:
+      HYPOTHESIS_PROFILE: nightly
+    steps:
+      - uses: actions/checkout@v7
+      - uses: astral-sh/setup-uv@v7
+        with:
+          enable-cache: true
+          cache-dependency-glob: backend/uv.lock
+      - run: uv sync
+      - run: uv run python -m pytest -m hypothesis
+
+  # The tests' time budgets (the budget fixture), checked on both systems (AB2).
+  perf:
+    name: Time budgets (nightly, ${{ matrix.os }})
+    if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+    defaults:
+      run:
+        working-directory: backend
+    steps:
+      - uses: actions/checkout@v7
+      - uses: astral-sh/setup-uv@v7
+        with:
+          enable-cache: true
+          cache-dependency-glob: backend/uv.lock
+      - run: uv sync
+      - run: uv run python -m pytest -m perf --perf
 
   e2e:
     name: End-to-end (Playwright, Chromium, ${{ matrix.os }})
@@ -277,32 +396,42 @@ jobs:
           path: frontend/playwright-report
           retention-days: 7
 
-  # A failed nightly opens an issue, or comments on the open one; a green nightly closes it (M8).
+  # A failed nightly opens an issue, or comments on the open one; a green nightly closes it (M8):
+  # one issue for the Windows E2E, one for the backend's nightly jobs (AB1).
   nightly-issue:
-    name: Nightly E2E issue
-    needs: e2e
+    name: Nightly issues
+    needs: [e2e, coverage, hypothesis, perf]
     if: always() && github.event_name == 'schedule'
     runs-on: ubuntu-latest
     permissions:
       issues: write
     steps:
-      - name: Open, comment on or close the issue
+      - name: Open, comment on or close the issues
         env:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
-          RESULT: ${{ needs.e2e.result }}
+          E2E: ${{ needs.e2e.result }}
+          BACKEND: ${{ needs.coverage.result }} ${{ needs.hypothesis.result }} ${{ needs.perf.result }}
           RUN: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
         run: |
-          # A run cancelled or skipped says nothing about the specs.
-          if [ "$RESULT" = "cancelled" ] || [ "$RESULT" = "skipped" ]; then exit 0; fi
-          label=nightly-e2e
-          gh label create "$label" --color B60205 --description "The nightly Windows E2E failed" --force
-          open=$(gh issue list --label "$label" --state open --json number --jq '.[0].number // empty')
-          if [ "$RESULT" = "success" ]; then
-            if [ -n "$open" ]; then gh issue close "$open" --comment "Green again: $RUN"; fi
-          elif [ -n "$open" ]; then
-            gh issue comment "$open" --body "Failed again ($RESULT): $RUN"
-          else
-            gh issue create --label "$label" --title "Nightly Windows E2E failed" \
-              --body "The nightly run of every E2E spec on Windows ended $RESULT: $RUN"
-          fi
+          # report LABEL TITLE RESULTS...: failure if any failed, success if all passed, else silent
+          # (a run cancelled or skipped says nothing about the tests).
+          report() {
+            label=$1 title=$2; shift 2
+            case " $* " in
+              *" failure "*) result=failure ;;
+              *" cancelled "* | *" skipped "*) return 0 ;;
+              *) result=success ;;
+            esac
+            gh label create "$label" --color B60205 --description "$title" --force
+            open=$(gh issue list --label "$label" --state open --json number --jq '.[0].number // empty')
+            if [ "$result" = "success" ]; then
+              if [ -n "$open" ]; then gh issue close "$open" --comment "Green again: $RUN"; fi
+            elif [ -n "$open" ]; then
+              gh issue comment "$open" --body "Failed again: $RUN"
+            else
+              gh issue create --label "$label" --title "$title" --body "The nightly run failed: $RUN"
+            fi
+          }
+          report nightly-e2e "Nightly Windows E2E failed" $E2E
+          report nightly-backend "Nightly backend (coverage, Hypothesis, budgets) failed" $BACKEND

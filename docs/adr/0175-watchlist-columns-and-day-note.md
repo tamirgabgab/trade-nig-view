@@ -1,4 +1,4 @@
-# ADR 0174 — Watchlist columns from the screener's fields, and the journal's daily note
+# ADR 0175 — Watchlist columns from the screener's fields, and the journal's daily note
 
 - Status: Accepted (2026-12-17)
 - Round: XY4 (`docs/XY_PLAN.md`); the user's answers are in "Answers (2026-12-17, before XY4)". Builds on ADR 0161

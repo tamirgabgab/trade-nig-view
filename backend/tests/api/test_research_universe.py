@@ -7,12 +7,16 @@ import time
 
 from fastapi.testclient import TestClient
 
+from tests.conftest import Budget
 
-def test_the_research_universe_before_and_after_load(e2e_client: TestClient) -> None:
+
+def test_the_research_universe_before_and_after_load(
+    budget: Budget, e2e_client: TestClient
+) -> None:
     e2e_client.get("/api/research-universe")  # the first request's imports and cache open
     started_at = time.perf_counter()
     body = e2e_client.get("/api/research-universe").json()
-    assert time.perf_counter() - started_at < 0.2  # read from the cache: nothing downloads
+    budget(time.perf_counter() - started_at, 0.2)  # read from the cache: nothing downloads
     assert (body["as_of"], body["since"]) == ("2026-08-18", "2016-01-01")
     assert (body["members"], body["current"], body["past"]) == (5, 4, 1)
     assert body["loading"] is False

@@ -12,12 +12,12 @@ import os
 from pathlib import Path
 from typing import Any
 
-import pytest
 from fastapi.testclient import TestClient
 
 from app.models.settings import AppSettings
 from tests.api.nt5_settings import without_nt5
 from tests.api.nt7_settings import without_nt7
+from tests.snapshots import near
 
 FIXTURES = Path(__file__).parents[1] / "fixtures"
 
@@ -38,19 +38,6 @@ def _before(name: str, got: Any) -> Any:
     return json.loads(path.read_text())
 
 
-def _near(expected: Any) -> Any:
-    """``expected`` with every float compared to 1e-12: a computed value (an EMA, a percentile)
-    goes through the platform's libm, whose last bit differs between Linux, where it was recorded,
-    and Windows (LP7's lesson)."""
-    if isinstance(expected, float):
-        return pytest.approx(expected, rel=1e-12, abs=1e-12)
-    if isinstance(expected, dict):
-        return {k: _near(v) for k, v in expected.items()}  # pyright: ignore[reportUnknownVariableType]
-    if isinstance(expected, list):
-        return [_near(v) for v in expected]  # pyright: ignore[reportUnknownVariableType]
-    return expected
-
-
 def test_the_strategy_screener_reads_as_before(api: TestClient) -> None:
     examples = api.get("/api/strategies").json()["examples"]
     name = "Example: MA 20/50 cross with the weekly trend"
@@ -62,7 +49,7 @@ def test_the_strategy_screener_reads_as_before(api: TestClient) -> None:
     assert response.status_code == 200, response.text
     got = response.json()
     assert any(r["regime"] is not None for r in got["rows"])
-    assert got == _near(_before("screen", got))
+    assert got == near(_before("screen", got))
 
 
 def test_the_indicator_registry_reads_as_before(api: TestClient) -> None:

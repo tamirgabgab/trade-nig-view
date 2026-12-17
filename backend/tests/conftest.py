@@ -2,8 +2,9 @@
 
 from __future__ import annotations
 
+import os
 import socket
-from collections.abc import Iterator
+from collections.abc import Callable, Iterator
 from pathlib import Path
 from typing import Annotated, Any, cast
 
@@ -17,12 +18,75 @@ from app import display
 from app.config import Settings
 from app.main import create_app
 from app.models.settings import AppSettings
+from tests import shards
 
 FIXTURES_DIR = Path(__file__).parent / "fixtures"
 
 # No per-example deadline for any property test: a slow Windows runner is not a bug (V7-4).
-hypothesis_settings.register_profile("chartlab", deadline=None)
-hypothesis_settings.load_profile("chartlab")
+# Every run draws the same examples (AB2): a push fails only on what changed, never on a draw.
+hypothesis_settings.register_profile("chartlab", deadline=None, derandomize=True, database=None)
+# The nightly search (HYPOTHESIS_PROFILE=nightly): new random examples, ten times as many (below),
+# and the blob that replays a failure with @reproduce_failure.
+hypothesis_settings.register_profile("nightly", deadline=None, database=None, print_blob=True)
+NIGHTLY = os.environ.get("HYPOTHESIS_PROFILE") == "nightly"
+NIGHTLY_FACTOR = 10
+hypothesis_settings.load_profile("nightly" if NIGHTLY else "chartlab")
+
+
+def pytest_addoption(parser: pytest.Parser) -> None:
+    parser.addoption("--shard", help="K/N: run the K-th of N shards of about equal time (AB1)")
+    parser.addoption("--perf", action="store_true", help="check the time budgets (the nightly run)")
+
+
+def pytest_collection_modifyitems(config: pytest.Config, items: list[pytest.Item]) -> None:
+    for item in items:
+        if "budget" in getattr(item, "fixturenames", ()):
+            item.add_marker(pytest.mark.perf)
+    if NIGHTLY:
+        _more_examples(items)
+    spec = config.getoption("--shard")
+    if spec:
+        k, n = shards.parse(spec)
+        files = [item.nodeid.partition("::")[0] for item in items]
+        shard = shards.assign(shards.weights(files, shards.measured()), n)
+        mine = [shard[f] == k - 1 for f in files]
+        config.hook.pytest_deselected(items=[i for i, m in zip(items, mine, strict=True) if not m])
+        items[:] = [i for i, m in zip(items, mine, strict=True) if m]
+
+
+def _more_examples(items: list[pytest.Item]) -> None:
+    """Ten times each property test's examples, its own ``@settings`` included.
+
+    Hypothesis reads a test's settings from ``_hypothesis_internal_use_settings`` when it runs; a
+    renamed attribute fails here, so the nightly run never searches less than it says.
+    """
+    done: set[int] = set()
+    for item in items:
+        test = getattr(item, "obj", None)
+        if test is None or not hasattr(test, "hypothesis") or id(test) in done:
+            continue
+        done.add(id(test))
+        own = test._hypothesis_internal_use_settings
+        test._hypothesis_internal_use_settings = hypothesis_settings(
+            own, max_examples=own.max_examples * NIGHTLY_FACTOR
+        )
+
+
+Budget = Callable[[float, float], None]
+
+
+@pytest.fixture
+def budget(request: pytest.FixtureRequest) -> Budget:
+    """A time budget, checked only in the nightly run (``--perf``, AB2): on a push a slow runner
+    is not a bug. A test that takes this fixture is marked ``perf``."""
+    enforce = bool(request.config.getoption("--perf"))
+
+    def check(seconds: float, limit: float) -> None:
+        if enforce:
+            assert seconds < limit, f"{seconds:.3f} s, over the budget of {limit} s"
+
+    return check
+
 
 # Loopback must stay allowed: on Windows, asyncio builds its self-pipe with socket.socketpair(),
 # which connects to 127.0.0.1 internally.

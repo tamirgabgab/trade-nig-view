@@ -9,6 +9,7 @@ import numpy as np
 import pytest
 
 from app.analysis import constrained, etf_lab, optimal
+from tests.conftest import Budget
 from tests.golden.optimal_models import returns
 
 TOL = 1e-12
@@ -104,7 +105,7 @@ def inputs(n: int, t: int) -> optimal.Inputs:
     )
 
 
-def test_sixty_symbols_solve_in_milliseconds() -> None:
+def test_sixty_symbols_solve_in_milliseconds(budget: Budget) -> None:
     """The plan's budget: each solver on 60 symbols in a few milliseconds (CI's slowest runner
     has room: the bound is ten times the time measured here)."""
     base = returns(11, 252, 60)
@@ -115,4 +116,4 @@ def test_sixty_symbols_solve_in_milliseconds() -> None:
         etf_lab.weights(method, r, fitted, limits, 3.0, None)  # numpy's first call
         start = time.perf_counter()
         etf_lab.weights(method, r, fitted, limits, 3.0, None)
-        assert time.perf_counter() - start < 0.05, method
+        budget(time.perf_counter() - start, 0.05)

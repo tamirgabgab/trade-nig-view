@@ -15,6 +15,7 @@ from app.analysis.synthetic import Scenario, synthetic_bars
 from app.indicators import hurst, variance_ratio
 from app.indicators.catalog import CATALOG
 from app.models.bars import BarFrame
+from tests.conftest import Budget
 
 
 def frame_of(r: np.ndarray) -> BarFrame:
@@ -120,7 +121,7 @@ def test_flat_and_bad_histories() -> None:
     assert np.isfinite(report.hurst_history)  # the bad return is dropped, not the history
 
 
-def test_a_year_of_24_5_hourly_bars_and_a_long_history_are_fast() -> None:
+def test_a_year_of_24_5_hourly_bars_and_a_long_history_are_fast(budget: Budget) -> None:
     # Forex hours: 24 bars a day, 5 days a week: about 6,260 bars a year, above the indicator's
     # parameter range for the volatility percentile.
     n = 2 * 6260
@@ -134,7 +135,7 @@ def test_a_year_of_24_5_hourly_bars_and_a_long_history_are_fast() -> None:
     assert report.window > 6000
     start = time.perf_counter()
     spectrum = rg.mfdfa(ar1(0.0, 25_000, 8))
-    assert time.perf_counter() - start < 1.0
+    budget(time.perf_counter() - start, 1.0)
     assert spectrum is not None
 
 

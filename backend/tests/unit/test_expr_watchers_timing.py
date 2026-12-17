@@ -6,6 +6,7 @@ from __future__ import annotations
 import time
 from typing import Any
 
+from tests.conftest import Budget
 from tests.unit.test_watchers_timing import (
     BOUND_S,
     N_SYMBOLS,
@@ -34,7 +35,9 @@ def _rule(text: str) -> dict[str, Any]:
     return {"groups": [{"rows": [{"left": {"expr": text}}]}]}
 
 
-def test_a_thousand_expression_pairs_on_1m_are_checked_within_the_bound(tmp_path: Any) -> None:
+def test_a_thousand_expression_pairs_on_1m_are_checked_within_the_bound(
+    budget: Budget, tmp_path: Any
+) -> None:
     clock = [float(START + 60 * 7000 + 5)]
     symbols = [f"S{i:03d}" for i in range(N_SYMBOLS)]
     service, _ = _service(tmp_path, clock, symbols)
@@ -49,5 +52,5 @@ def test_a_thousand_expression_pairs_on_1m_are_checked_within_the_bound(tmp_path
     held = service.snapshot().alerts
     assert all(a.note is None and a.active for a in held), [a.note for a in held]
     assert all(s.checked == int(START + 60 * 7000) for a in held for s in a.states.values())
-    assert took < BOUND_S, f"{took:.2f} s for {N_SYMBOLS * len(EXPRESSIONS)} pairs"
+    budget(took, BOUND_S)
     service.stop()

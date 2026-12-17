@@ -163,7 +163,7 @@ export function useTagActions() {
   return { create, rename, remove, setFor };
 }
 
-/** The journal's daily notes (XY4, ADR 0174): a few lines per calendar day, apart from the
+/** The journal's daily notes (XY4, ADR 0175): a few lines per calendar day, apart from the
  *  decisions (a note changes no number). */
 export type JournalDay = Schemas['JournalDay'];
 const DAYS = ['journal-days'];

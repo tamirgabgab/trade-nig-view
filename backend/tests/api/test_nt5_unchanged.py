@@ -30,13 +30,13 @@ from tests.api.nt5_settings import without_nt5
 from tests.api.nt6_settings import without_nt6
 from tests.api.nt7_settings import without_nt7
 from tests.api.test_follow_ups import RevealedDaily
-from tests.api.test_lp10_unchanged import _near  # pyright: ignore[reportPrivateUsage]
 from tests.api.test_nt2_unchanged import RULES
 from tests.api.test_nt4_unchanged import EXPRESSION
 from tests.api.test_watchers import (
     ABOVE,
     _after_close,  # pyright: ignore[reportPrivateUsage]
 )
+from tests.snapshots import near
 
 FIXTURES = Path(__file__).parents[1] / "fixtures"
 
@@ -75,7 +75,7 @@ def test_learns_event_study_reads_as_before(e2e_client: TestClient, name: str) -
     assert got.status_code == 200, got.text
     study = got.json()["study"]
     assert study is not None
-    assert study == _near(_before(name, study))  # sums whose last bit moves (LP7's lesson)
+    assert study == near(_before(name, study))  # sums whose last bit moves (LP7's lesson)
 
 
 def test_alerts_watchers_and_follow_ups_read_as_before(
@@ -129,7 +129,7 @@ def test_alerts_watchers_and_follow_ups_read_as_before(
     assert any(t["state"] == "closed" for t in ups["trades"]), "a trade closed"
     for record in ups["records"]:
         assert record.pop("research") is None  # NT5 fills it only for a watcher it made
-    assert ups == _near(_before("follow_ups", ups))
+    assert ups == near(_before("follow_ups", ups))
 
 
 def test_the_indicator_registry_reads_as_before(api: TestClient) -> None:
