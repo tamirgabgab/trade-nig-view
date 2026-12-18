@@ -61308,6 +61308,16 @@
             "maxItems": 6,
             "title": "Recent"
           },
+          "recent_symbols": {
+            "items": {
+              "type": "string",
+              "maxLength": 120,
+              "minLength": 1
+            },
+            "type": "array",
+            "maxItems": 10,
+            "title": "Recent Symbols"
+          },
           "magnet": {
             "type": "string",
             "enum": [

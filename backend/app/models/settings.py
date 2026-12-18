@@ -650,7 +650,10 @@ class DrawingDefaults(DrawingStyle):
 
 #: The indicators dialog's recently added it keeps (ADR 0076).
 RECENT = 6
+#: Symbol search's recently opened symbols it keeps (SA1).
+RECENT_SYMBOLS = 10
 IndicatorId = Annotated[str, Field(min_length=1, max_length=40)]
+SymbolId = Annotated[str, Field(min_length=1, max_length=120)]
 
 
 class Tools(BaseModel):
@@ -661,6 +664,10 @@ class Tools(BaseModel):
 
     favourites: list[IndicatorId] = Field(default_factory=list[IndicatorId], max_length=200)
     recent: list[IndicatorId] = Field(default_factory=list[IndicatorId], max_length=RECENT)
+    #: The symbols last opened on the chart, most recent first (SA1).
+    recent_symbols: list[SymbolId] = Field(
+        default_factory=list[SymbolId], max_length=RECENT_SYMBOLS
+    )
     magnet: Literal["off", "weak", "strong"] = "off"
     stay_in_drawing: bool = False
     #: The tool each toolbar group repeats (its last one picked).

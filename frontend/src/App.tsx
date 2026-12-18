@@ -42,6 +42,7 @@ import { useDefaultChartCheck } from './components/useDefaultChartCheck.ts';
 import { useSessionStart } from './components/useSessionStart.ts';
 import { startAtStartPlace } from './store/startPlace.ts';
 import { startBacktestFollow } from './store/backtestFollow.ts';
+import { useChartStore } from './store/chartStore.ts';
 import { usePresence } from './components/usePresence.ts';
 import { useLivePrices } from './components/useLivePrices.ts';
 import { useFadedView } from './components/useFadedView.ts';
@@ -51,6 +52,7 @@ import { recordHistory } from './store/historyStore.ts';
 import { PANEL_WIDTHS, usePanelWidthStore, useSidePanelWidth } from './store/panelWidthStore.ts';
 import { startLayoutSync } from './store/layoutSync.ts';
 import { startSettingsSync } from './store/settingsSync.ts';
+import { useIndicatorPicks } from './store/indicatorPicksStore.ts';
 import { useSettingsStore } from './store/settingsStore.ts';
 import { usePracticeStore } from './store/practiceStore.ts';
 import { useStrategyStore } from './store/strategyStore.ts';
@@ -186,6 +188,14 @@ export function App() {
   useEffect(() => startLayoutSync(), []);
   // The settings and my defaults live in app.db (DEF0); the stores keep a local copy.
   useEffect(() => startSettingsSync(), []);
+  // Symbol search's recent list: every symbol the chart opens, however it was picked (SA1).
+  useEffect(
+    () =>
+      useChartStore.subscribe((s, p) => {
+        if (s.symbol !== p.symbol) useIndicatorPicks.getState().noteOpened(s.symbol);
+      }),
+    [],
+  );
   // The address follows the place, and Back and a reload keep it (UX9).
   useEffect(() => startAtStartPlace(), []);
   useEffect(() => startBacktestFollow(), []);

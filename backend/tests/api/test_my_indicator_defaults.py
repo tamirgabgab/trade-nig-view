@@ -192,6 +192,7 @@ def test_my_defaults_and_the_tools_default_to_nothing_saved(client: TestClient) 
     assert got["tools"] == {
         "favourites": [],
         "recent": [],
+        "recent_symbols": [],
         "magnet": "off",
         "stay_in_drawing": False,
         "last_tool": {},
@@ -214,6 +215,7 @@ def test_my_indicators_drawings_and_tools_round_trip(client: TestClient) -> None
     doc["tools"] = {
         "favourites": ["rsi", "ema"],
         "recent": ["sma"],
+        "recent_symbols": ["TSLA", "AAPL"],
         "magnet": "strong",
         "stay_in_drawing": True,
         "last_tool": {"lines": "ray"},
@@ -275,6 +277,7 @@ _LOOK = {"line_color": "#123456", "line_width": 2, "line_style": "solid"}
         {"my_defaults": {"indicators": {"rsi": {"styles": {"rsi": _style("red")}}}}},
         {"tools": {"magnet": "glue"}},
         {"tools": {"recent": ["a", "b", "c", "d", "e", "f", "g"]}},
+        {"tools": {"recent_symbols": [f"S{i}" for i in range(11)]}},
         {"tools": {"last_tool": {"lines": "pencil"}}},
         {"tools": {"icon": "smile"}},
     ],

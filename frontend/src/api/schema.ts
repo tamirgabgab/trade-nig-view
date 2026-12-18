@@ -26172,6 +26172,8 @@ export interface components {
             favourites?: string[];
             /** Recent */
             recent?: string[];
+            /** Recent Symbols */
+            recent_symbols?: string[];
             /**
              * Magnet
              * @default off

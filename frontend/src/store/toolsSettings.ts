@@ -14,10 +14,14 @@ import { sanitizePicks, useIndicatorPicks } from './indicatorPicksStore.ts';
  */
 export type ToolsDoc = AppSettings['tools'];
 
-function toolsOf(picks: { favourites: string[]; recent: string[] }, options: Persisted): ToolsDoc {
+function toolsOf(
+  picks: { favourites: string[]; recent: string[]; recentSymbols: string[] },
+  options: Persisted,
+): ToolsDoc {
   return {
     favourites: picks.favourites,
     recent: picks.recent,
+    recent_symbols: picks.recentSymbols,
     magnet: options.magnet,
     stay_in_drawing: options.stayInDrawing,
     last_tool: options.lastTool,
@@ -36,7 +40,7 @@ export const toolsNow = (): ToolsDoc =>
 /** Put the document's options in the stores, each checked by its store's sanitizer. */
 export function setTools(t: Partial<ToolsDoc> | undefined): void {
   const doc = t ?? {};
-  useIndicatorPicks.setState(sanitizePicks(doc));
+  useIndicatorPicks.setState(sanitizePicks({ ...doc, recentSymbols: doc.recent_symbols }));
   useDrawingStore.setState(
     sanitizeToolOptions({
       lastTool: doc.last_tool,
