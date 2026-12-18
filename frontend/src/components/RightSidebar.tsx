@@ -2,7 +2,7 @@ import { Maximize2, Minimize2, X } from 'lucide-react';
 import { useEffect, useRef, type KeyboardEvent as ReactKeyboardEvent } from 'react';
 
 import { usePanelWidthStore, useSidePanelWidth, useTabWidth } from '../store/panelWidthStore.ts';
-import { useUiStore } from '../store/uiStore.ts';
+import { useUiStore, type SidebarTab } from '../store/uiStore.ts';
 import { GuideButton } from './GuideButton.tsx';
 import { IconButton } from './IconButton.tsx';
 import { OpenBelowMenu } from './OpenBelowMenu.tsx';
@@ -52,6 +52,16 @@ export function RightSidebar({ className }: RightSidebarProps) {
     setBelow(null);
     openBelowRef.current?.querySelector('button')?.focus();
   };
+
+  // Keyed by its tab: the content slides in on opening and on each change of tab (UT2).
+  const body = (t: SidebarTab) => (
+    <>
+      <div key={t} className={t === 'watchlist' ? `${styles.scroll} ${styles.hug}` : styles.scroll}>
+        <PanelBody tab={t} />
+      </div>
+      {t === 'watchlist' && <SymbolCard />}
+    </>
+  );
 
   // Floating: Esc or a click outside the sidebar closes it.
   useEffect(() => {
@@ -127,16 +137,7 @@ export function RightSidebar({ className }: RightSidebarProps) {
               )}
             </span>
           </div>
-          {/* Keyed by its tab: the content slides in on opening and on each change of tab (UT2). */}
-          <div
-            key={panel.shown}
-            className={
-              panel.shown === 'watchlist' ? `${styles.scroll} ${styles.hug}` : styles.scroll
-            }
-          >
-            <PanelBody tab={panel.shown} />
-          </div>
-          {panel.shown === 'watchlist' && <SymbolCard />}
+          {body(panel.shown)}
           {lower.shown !== null && (
             <section
               className={styles.lower}
@@ -161,15 +162,7 @@ export function RightSidebar({ className }: RightSidebarProps) {
                   />
                 </span>
               </div>
-              <div
-                key={lower.shown}
-                className={
-                  lower.shown === 'watchlist' ? `${styles.scroll} ${styles.hug}` : styles.scroll
-                }
-              >
-                <PanelBody tab={lower.shown} />
-              </div>
-              {lower.shown === 'watchlist' && <SymbolCard />}
+              {body(lower.shown)}
             </section>
           )}
         </section>
