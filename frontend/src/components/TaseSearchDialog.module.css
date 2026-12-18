@@ -1,0 +1,95 @@
+.dialog {
+  width: min(560px, 100%);
+}
+
+.row {
+  display: flex;
+  gap: var(--space-2);
+}
+
+.row > input {
+  flex: 1;
+  min-width: 0;
+}
+
+.results {
+  display: flex;
+  flex-direction: column;
+  max-height: 240px;
+  margin: 0;
+  padding: 0;
+  overflow-y: auto;
+  list-style: none;
+}
+
+.result {
+  display: grid;
+  grid-template-columns: 9rem 1fr auto;
+  gap: var(--space-2);
+  width: 100%;
+  padding: var(--space-1) var(--space-2);
+  border: 0;
+  border-radius: var(--radius-sm);
+  background: none;
+  color: var(--color-text);
+  font: inherit;
+  text-align: start;
+  cursor: pointer;
+}
+
+.result:hover,
+.result[aria-pressed='true'] {
+  background: var(--color-hover);
+}
+
+.ticker {
+  font-weight: 600;
+}
+
+.name {
+  overflow: hidden;
+  color: var(--color-text-muted);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.kind {
+  color: var(--color-text-muted);
+  font-size: var(--text-small);
+}
+
+.card {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  padding: 0 var(--space-4);
+  border-top: 1px solid var(--color-border);
+}
+
+.card > :first-child {
+  padding-top: var(--space-3);
+}
+
+.card > :last-child {
+  padding: var(--space-2) 0 var(--space-4);
+}
+
+.line {
+  margin: 0;
+}
+
+.facts {
+  display: grid;
+  grid-template-columns: max-content 1fr;
+  gap: var(--space-1) var(--space-3);
+  margin: 0;
+  font-size: var(--text-small);
+}
+
+.facts dt {
+  color: var(--color-text-muted);
+}
+
+.facts dd {
+  margin: 0;
+}
