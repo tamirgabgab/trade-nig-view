@@ -182,7 +182,7 @@ export async function applyProposal(
       const before = useIndicatorStore.getState().instances;
       const added = { yes: false };
       withoutRecording(() => {
-        added.yes = addIndicator(spec, params);
+        added.yes = addIndicator(spec, params, false);
       });
       if (!added.yes) return false;
       step(
@@ -245,12 +245,8 @@ export async function applyProposal(
     case 'strategy': {
       const { name, strategy, run } = bodyOf<StrategyBody>(p);
       const chart = useChartStore.getState();
-      const before = {
-        profile: useStrategyStore.getState().profile,
-        current: useStrategyStore.getState().current,
-        symbol: chart.symbol,
-        interval: chart.interval,
-      };
+      const { profile, current, show } = useStrategyStore.getState();
+      const before = { profile, current, show, symbol: chart.symbol, interval: chart.interval };
       const range = { start: run.start, until: run.end };
       const open = () => {
         withoutRecording(() => {
@@ -266,13 +262,16 @@ export async function applyProposal(
       };
       const back = () => {
         withoutRecording(() => {
-          const c = useChartStore.getState();
-          c.setSymbol(before.symbol);
+          useChartStore.getState().setSymbol(before.symbol);
           if (useChartStore.getState().interval !== before.interval) {
             useChartStore.getState().setInterval(before.interval);
           }
-          useStrategyStore.getState().setProfile(before.profile);
-          useStrategyStore.getState().choose(before.current);
+          // As it was (`choose` would make an edited saved strategy look unchanged).
+          useStrategyStore.setState({
+            profile: before.profile,
+            current: before.current,
+            show: before.show,
+          });
         });
       };
       open();

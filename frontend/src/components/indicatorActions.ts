@@ -13,9 +13,10 @@ import { mineFor } from './myIndicatorDefaults.ts';
 /**
  * Add with my default (DEF10) over the registry's inputs, these `params` over both, and the "just
  * added" emphasis; says so when the chart is full. An indicator added goes first among the
- * dialog's recently used.
+ * dialog's recently used. `mine` false (a chat proposal, XY10): the registry's inputs and the
+ * chart's interval, so it is added as its card says; my default's styles still apply.
  */
-export function addIndicator(spec: IndicatorInfo, params: Params = {}): boolean {
+export function addIndicator(spec: IndicatorInfo, params: Params = {}, mine = true): boolean {
   const { instances, add } = useIndicatorStore.getState();
   const ui = useUiStore.getState();
   if (instances.length >= MAX_INSTANCES) {
@@ -24,10 +25,9 @@ export function addIndicator(spec: IndicatorInfo, params: Params = {}): boolean 
     );
     return false;
   }
-  const mine = mineFor(spec);
-  ui.setEmphasis(
-    add(spec.id, { ...defaultParams(spec), ...mine.params, ...params }, mine.styles, mine.interval),
-  );
+  const own = mineFor(spec);
+  const base = mine ? { ...defaultParams(spec), ...own.params } : defaultParams(spec);
+  ui.setEmphasis(add(spec.id, { ...base, ...params }, own.styles, mine ? own.interval : undefined));
   useIndicatorPicks.getState().noteAdded(spec.id);
   return true;
 }

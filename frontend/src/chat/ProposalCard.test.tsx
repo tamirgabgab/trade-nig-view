@@ -9,6 +9,7 @@ import { useChartStore } from '../store/chartStore.ts';
 import { useDrawingStore } from '../store/drawingStore.ts';
 import { useHistoryStore } from '../store/historyStore.ts';
 import { useIndicatorStore } from '../store/indicatorStore.ts';
+import { useMyDefaults } from '../store/myDefaultsStore.ts';
 import { useScreenerDraft } from '../store/screenerDraftStore.ts';
 import { useSettingsStore } from '../store/settingsStore.ts';
 import { useStrategyStore } from '../store/strategyStore.ts';
@@ -136,6 +137,7 @@ beforeEach(() => {
   useStrategyStore.setState(useStrategyStore.getInitialState(), true);
   useChartStore.setState(useChartStore.getInitialState(), true);
   useLiveChat.setState(useLiveChat.getInitialState(), true);
+  useMyDefaults.setState(useMyDefaults.getInitialState(), true);
   useDrawingStore.setState(useDrawingStore.getInitialState());
   useDrawingStore.getState().load('AAPL', 1, [MINE]);
   useChartStore.setState({ symbol: 'AAPL', interval: '1D' });
@@ -319,6 +321,37 @@ describe('a proposal card', () => {
   });
 });
 
+describe('Undo after Apply', () => {
+  it('puts an edited saved strategy back as it was, unsaved changes and all', async () => {
+    const edited = {
+      source: 'saved' as const,
+      name: 'Mine',
+      revision: 2,
+      strategy: STRATEGY_RULES as never,
+      pristine: { ...STRATEGY_RULES, indicators: [] } as never,
+    };
+    useStrategyStore.setState({ profile: 'position', current: edited, show: true });
+    show(STRATEGY);
+    fireEvent.click(await screen.findByRole('button', { name: 'Apply' }));
+    await waitFor(() => {
+      expect(useStrategyStore.getState().current?.name).toBe('SMA cross');
+    });
+    toastUndo();
+    expect(useStrategyStore.getState().current).toBe(edited);
+    expect(useStrategyStore.getState().show).toBe(true);
+  });
+
+  it('adds an indicator with the card’s parameters, not my default’s', async () => {
+    useMyDefaults.setState({ indicators: { sma: { params: { length: 50 }, styles: {} } } });
+    show(card({ kind: 'indicator', body: { id: 'sma', params: {} } }));
+    fireEvent.click(await screen.findByRole('button', { name: 'Apply' }));
+    await waitFor(() => {
+      expect(useIndicatorStore.getState().instances).toHaveLength(1);
+    });
+    expect(useIndicatorStore.getState().instances[0]?.params['length']).toBe(9);
+  });
+});
+
 describe('Claude’s drawings', () => {
   it('are all removed at once on this symbol, as one step with Undo', () => {
     useDrawingStore.getState().load('AAPL', 1, [MINE, LINE, { ...LINE, id: 'claude-2' }]);
@@ -328,11 +361,15 @@ describe('Claude’s drawings', () => {
     removeClaudeDrawings(new QueryClient());
     expect(useDrawingStore.getState().drawings.map((d) => d.id)).toEqual(['mine']);
     expect(useUiStore.getState().toast?.message).toBe('Removed 2 Claude drawings');
+    act(() => {
+      useDrawingStore.getState().add({ ...MINE, id: 'drawn-since' });
+    });
     toastUndo();
     expect(useDrawingStore.getState().drawings.map((d) => d.id)).toEqual([
       'mine',
       'claude-1',
       'claude-2',
+      'drawn-since',
     ]);
   });
 });

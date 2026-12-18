@@ -114,13 +114,14 @@ export function removeClaudeDrawings(client: QueryClient): void {
     () => {
       const store = useDrawingStore.getState();
       if (store.symbol !== symbol) return null;
-      const before = store.drawings;
       const gone = new Set(ids);
-      store.replaceAll(before.filter((d) => !gone.has(d.id)));
+      const removed = store.drawings.flatMap((drawing, index) =>
+        gone.has(drawing.id) ? [{ drawing, index, symbol }] : [],
+      );
+      store.replaceAll(store.drawings.filter((d) => !gone.has(d.id)));
       return () => {
-        if (useDrawingStore.getState().symbol === symbol) {
-          useDrawingStore.getState().replaceAll(before);
-        }
+        // Back where they were, before any drawn since (as `restoreAll`).
+        for (const r of removed) useDrawingStore.getState().restore(r);
       };
     },
     true,

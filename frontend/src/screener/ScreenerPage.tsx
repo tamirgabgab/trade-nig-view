@@ -140,6 +140,8 @@ export function ScreenerPage({ className }: { className: string | undefined }) {
     };
     track(null, null);
     const target = loaded !== null && loaded.name === name ? name : null;
+    const at = loads; // rows loaded from outside meanwhile (XY10): this run is not theirs
+    const theirs = () => useScreenerDraft.getState().loads === at;
     body()
       .then((b) =>
         runScreen(
@@ -155,13 +157,15 @@ export function ScreenerPage({ className }: { className: string | undefined }) {
       )
       .then(
         (r) => {
-          setResult(r);
-          setResultOf(target);
+          if (theirs()) {
+            setResult(r);
+            setResultOf(target);
+          }
           jobs.end('screener', `Screener: ${format(r.rows.length, 'count')} symbols pass`);
           if (target !== null) void client.invalidateQueries({ queryKey: SCREENS_KEY });
         },
         (e: unknown) => {
-          setError(errorText(e));
+          if (theirs()) setError(errorText(e));
           jobs.end('screener', null);
         },
       )

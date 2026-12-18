@@ -223,6 +223,25 @@ describe('ScreenerPage', () => {
     expect(sent.map((s) => s.path)).toEqual(['run', 'stop']);
   });
 
+  it('drops a run started before rows were loaded from outside (XY10)', async () => {
+    const user = userEvent.setup();
+    renderWithQuery(<ScreenerPage className={undefined} />);
+    await screen.findAllByRole('option', { name: 'Change %' });
+    await user.click(screen.getByRole('button', { name: 'Run screen' }));
+    await screen.findByRole('button', { name: /^Stop/ });
+    act(() => {
+      const { groups, source } = useScreenerDraft.getState();
+      useScreenerDraft.getState().load(groups, source); // a chat proposal's rows
+    });
+    await waitFor(
+      () => {
+        expect(screen.queryByRole('button', { name: /^Stop/ })).toBeNull();
+      },
+      { timeout: 3000 },
+    );
+    expect(screen.queryByRole('table', { name: 'Screen results' })).toBeNull();
+  });
+
   it('downloads the results in the order shown and the symbols left out, named by the screen', async () => {
     screens = [SAVED];
     const user = userEvent.setup();
