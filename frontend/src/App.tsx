@@ -44,6 +44,7 @@ import { startAtStartPlace } from './store/startPlace.ts';
 import { startBacktestFollow } from './store/backtestFollow.ts';
 import { usePresence } from './components/usePresence.ts';
 import { useLivePrices } from './components/useLivePrices.ts';
+import { useFadedView } from './components/useFadedView.ts';
 import { startRouter } from './routes.ts';
 import { useEquitySweepStore } from './store/equitySweepStore.ts';
 import { recordHistory } from './store/historyStore.ts';
@@ -120,7 +121,8 @@ export function App() {
   // Settings › Dates & time and Currency (DEF2): the same, for every date, time and amount.
   useSettingsStore((s) => s.dates);
   useSettingsStore((s) => s.currency);
-  const view = useUiStore((s) => s.view);
+  // The view shown, behind the store's by one cross-fade (UT2).
+  const view = useFadedView();
   const chatOver = useUiStore((s) => s.chatOver);
   // The pages visited so far: each stays mounted from its first visit (UX5).
   const [visited, setVisited] = useState<ReadonlySet<View>>(() => new Set([view]));

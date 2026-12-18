@@ -3,7 +3,6 @@ import { createJSONStorage, persist } from 'zustand/middleware';
 
 import { isRecord, type Schemas } from '../api/client.ts';
 import { NARROW_QUERY } from '../components/useMediaQuery.ts';
-import { viewFade } from './viewFade.ts';
 
 /** How long a newly added indicator is drawn thicker. */
 export const EMPHASIS_MS = 700;
@@ -233,9 +232,7 @@ export const useUiStore = create<UiState>()(
       view: 'chart',
       setView: (view) => {
         // A learn page is opened from where it is read: it does not follow to the other view.
-        viewFade(get().view !== view, () => {
-          set({ view, learnFor: null });
-        });
+        set({ view, learnFor: null });
       },
       modal: null,
       symbolSeed: '',
@@ -387,9 +384,7 @@ export const useUiStore = create<UiState>()(
         set((s) => (s.pageTabs[view] === tab ? s : { pageTabs: { ...s.pageTabs, [view]: tab } }));
       },
       openPage: (view, tab) => {
-        viewFade(get().view !== view, () => {
-          set((s) => ({ pageTabs: { ...s.pageTabs, [view]: tab }, view, learnFor: null }));
-        });
+        set((s) => ({ pageTabs: { ...s.pageTabs, [view]: tab }, view, learnFor: null }));
       },
       rowGo: null,
       openRow: (go) => {

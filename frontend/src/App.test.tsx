@@ -92,7 +92,7 @@ describe('App shell', () => {
     renderWithQuery(<App />);
     const hidden = [
       screen.getByRole('button', { name: 'Cross cursor' }),
-      screen.getByRole('button', { name: 'Show object tree' }),
+      screen.getByRole('button', { name: 'Show data window' }),
       screen.getByRole('button', { name: 'Logarithmic scale' }),
       screen.getByRole('main', { name: 'Chart' }).firstElementChild,
     ];
