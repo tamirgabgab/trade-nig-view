@@ -29,10 +29,12 @@ user had to know each icon by its shape. View changes and the docked side panel 
   icons only.
 - **Pinning:** a right-click on the rail opens "Rail buttons", every button with a tick, staying open for several
   picks. Settings › General › Side panel tabs does the same and also orders.
-- **The views' cross-fade:** `viewFade` (in `store/viewFade.ts`) wraps `setView` and `openPage` in
-  `document.startViewTransition` with `flushSync`. It uses the browser's default fade at `--duration-fast`
-  (global.css). It is instant without the API, under reduced motion (the root's `data-reduced`, read so the store
-  imports no settings), in a hidden tab, or when the view does not change. No dependency was added.
+- **The views' cross-fade:** the store changes its view at once (the address, Back and Forward and the guards read
+  it); `useFadedView` in App renders the store's newest view inside `document.startViewTransition` with
+  `flushSync`, so two quick switches end on the second. It uses the browser's default fade at `--duration-fast`
+  (global.css). It is instant without the API, under reduced motion (the root's `data-reduced`), in a hidden tab,
+  or when the view does not change. No dependency was added. (A first version deferred `setView` itself into the
+  transition; the review found it rewrote the history entry on Back, so only the rendering waits.)
 - **The docked side panel:** its width changes at once (the chart redraws once, not on every frame). Its content
   (keyed by the tab) slides in at `--duration-base` on opening and on a change of tab, and out at
   `--duration-exit`. The floating panel keeps its slide.
