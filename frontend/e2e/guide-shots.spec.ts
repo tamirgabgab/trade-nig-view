@@ -213,6 +213,60 @@ test('the chat panel', async ({ page }) => {
   await page.getByRole('complementary', { name: 'Watchlist and details' }).screenshot(shot('chat'));
 });
 
+test('a chat proposal', async ({ page }) => {
+  // XY10: a stubbed proposal (the e2e backend has no key), in the backend's event format.
+  await claudeOn(page);
+  const sse = (name: string, data: unknown) => `event: ${name}\ndata: ${JSON.stringify(data)}\n\n`;
+  const proposal = {
+    id: 'toolu_1',
+    kind: 'indicator',
+    state: 'proposed',
+    reason: 'A 21-day RSI smooths the swings of the last month.',
+    symbol: null,
+    basis: [
+      { label: 'RSI(14) now', value: 55.2, tool: 'indicator' },
+      { label: 'Overbought level', value: 70, tool: null },
+    ],
+    body: { id: 'rsi', params: { length: 21 } },
+    error: null,
+  };
+  const text = 'Here is a slower RSI to add; nothing changes until you click Apply.';
+  const message = {
+    role: 'assistant',
+    at: 1,
+    screen: false,
+    parts: [
+      { kind: 'text', text },
+      { kind: 'proposal', proposal },
+    ],
+    usage: null,
+    stopped: false,
+    error: null,
+  };
+  await page.route('**/api/assistant/chat', (route) =>
+    route.fulfill({
+      status: 200,
+      headers: { 'Content-Type': 'text/event-stream' },
+      body: [
+        sse('start', { conversation_id: 1, title: 'A slower RSI?' }),
+        sse('done', { message }),
+      ].join(''),
+    }),
+  );
+  await freshStart(page);
+  await page.getByRole('button', { name: 'Show claude chat' }).click();
+  const panel = page.getByRole('region', { name: 'Claude chat' });
+  const box = panel.getByRole('textbox', { name: 'Ask Claude' });
+  await expect(box).toBeEnabled();
+  await box.fill('A slower RSI?');
+  await box.press('Enter');
+  await expect(panel.getByRole('button', { name: 'Apply' })).toBeVisible();
+  await page.mouse.move(0, 0);
+  await page
+    .getByRole('complementary', { name: 'Watchlist and details' })
+    .screenshot(shot('chat-proposal'));
+});
+
 test('the chart', async ({ page }) => {
   await chartWithIndicators(page);
   await page.screenshot(shot('overview'));

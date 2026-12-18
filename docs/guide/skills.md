@@ -52,6 +52,8 @@ chart, an indicator with its parameters, a price, indicator or % move alert, row
 [Screener](learn:guide-chart#the-screener), a rules strategy for the Strategy tab, or a page to open. Nothing changes until you
 click **Apply**.
 
+![A proposal's card](img/chat-proposal.png)
+
 - **The card** says what Apply changes ("Draw a horizontal line at 187.50 on AAPL"), Claude's reason in one line,
   and the numbers the proposal rests on, each with the tool it came from. A number no tool of the conversation
   returned is marked **not from a tool**: check it before you apply.
