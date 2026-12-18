@@ -43,8 +43,7 @@ export function ResizeHandle({
   };
   const at = (event: PointerEvent<HTMLDivElement>) => (top ? event.clientY : event.clientX);
   // A top edge moves from its panel's height on screen, which the layout may cap.
-  const onScreen = (handle: HTMLElement) =>
-    (top ? handle.parentElement?.offsetHeight : 0) || width;
+  const onScreen = (handle: HTMLElement) => (top ? handle.parentElement?.offsetHeight : 0) || width;
 
   return (
     <div

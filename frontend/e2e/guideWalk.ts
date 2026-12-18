@@ -283,7 +283,10 @@ export async function walkApp(page: Page): Promise<Map<string, string>> {
 
   // The split panel (UT3): Open below's menu, then a lower tab and its Close.
   await visit('Open below', click('Open below'));
-  const lower = page.getByRole('menu', { name: 'Open below' }).getByRole('menuitemcheckbox').first();
+  const lower = page
+    .getByRole('menu', { name: 'Open below' })
+    .getByRole('menuitemcheckbox')
+    .first();
   let lowerTitle = '';
   await visit(
     'lower tab',
