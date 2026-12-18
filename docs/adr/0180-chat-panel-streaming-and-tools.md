@@ -83,12 +83,16 @@ streaming and no tool use: every task was one `client.beta.messages.create` with
 - **The panel** (`frontend/src/chat`) is, on the chart, a tab of the right sidebar's rail, in a group of its own,
   **Claude**. It pushes the view as the Watchlist does and floats on a narrow screen (the user's answer 4). On
   every other view the side panel lies under the page and is inert, so the same panel opens there as a drawer over
-  the page's right edge (`ChatDrawer`, raised over the page as the learn drawer is; Esc or **Close the chat**
-  closes it). The top bar's **Claude chat** button and `Ctrl+/` open whichever fits the view (`toggleChat`). The
+  the page's right edge (`ChatDrawer`, at z-index 55: over the page, under the learn drawer its links open; Esc,
+  taken on the document before a page's panels, or **Close the chat** closes it). The top bar's **Claude chat**
+  button and `Ctrl+/` open whichever fits the view (`toggleChat`); on the chart the button leaves the bar below
+  1440 px, as the theme button does, since the rail has its own. The
   shortcut is matched on `event.code === 'Slash'` so it works on a Hebrew layout, also in a text field; a bare `/`
   stays Add indicator. The live conversation is held in a store outside the panel, so closing the panel neither
-  stops nor loses an answer. While an answer streams no other conversation opens (the list's titles are disabled
-  and the store refuses), and Stop stops the conversation whose answer streams, named by its `start` event. Each message is laid out by its own direction (`dir="auto"`, the user's answer 1).
+  stops nor loses an answer. While an answer streams no other conversation opens and none is deleted (the list's
+  titles and Delete are disabled and the store refuses), and Stop stops the conversation whose answer streams,
+  named by its `start` event. A conversation being opened clears the panel at once and takes no question until
+  its messages arrive. Each message is laid out by its own direction (`dir="auto"`, the user's answer 1).
   The Markdown renderer opens only `learn:` links, shows other links as text, loads no picture and renders no raw
   HTML: an answer built on injected text cannot make the page fetch an address carrying the user's notes. A tool
   call is a folded row that opens to its input and answer (the user's answer 7). **This screen** (on at first,
