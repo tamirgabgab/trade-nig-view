@@ -36,6 +36,11 @@ user's machine.
   test walks the app, backtests, planner runs, paper agents and accounts included, and fails when a control has no
   line in the guide.
 
+**The screen**
+- **Fits the window** (UT1, ADR 0181): a key number stays on one line, a size smaller when it does not fit; tab
+  and section rows scroll sideways instead of wrapping; page headers wrap instead of cutting; the right rail scrolls
+  inside its column at 800 px; empty pages say so with the action that fills them.
+
 **Settings and my defaults**
 - One Settings dialog on the gear: its sections in a list (General, Appearance, Chart, Numbers, Dates & time, Currency, Day trading, Market data,
   Calculations, Backtests, Planner, Equity, Agents, Claude, Indicators & drawings, My defaults, Storage, Keys & privacy,

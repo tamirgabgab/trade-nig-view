@@ -965,8 +965,8 @@ and AB4 come before XY12. The questions before each round are at the end of the 
 Asked for by the user on 2026-12-18 ([UT_PLAN.md](UT_PLAN.md)): a broad look at how the app looks and works, then nine
 of twelve proposals picked by the user. Presentation only: no number moves, `.ux-profile.md` holds. Its place
 against XY10 to XY17 is the user's call. The questions before each round are at the end of the plan.
-- [ ] UT1 — Polish: KPI cards on one line, page charts' clipped axis, the Strategy panel, the Lessons table, the rail
-  at 800 px, Settings' cut list, the Watchlist's gap, empty pages
+- [x] UT1 — Polish: KPI cards on one line, page charts' clipped axis, the Strategy panel, the Lessons table, the rail
+  at 800 px, Settings' cut list, the Watchlist's gap, empty pages (ADR 0181)
 - [ ] UT2 — The right rail with names and pinned tabs; transitions between views and of the side panel
 - [ ] UT3 — The side panel wide (half the window) and split (two tabs at once); two-column layouts when wide
 - [ ] UT4 — The notification centre: a bell with unread messages, every message kept with a link to its place
