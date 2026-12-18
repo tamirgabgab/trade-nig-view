@@ -2,7 +2,7 @@
 import { expect, test } from '@playwright/test';
 
 import { drawnDesk, eachStep } from './deskScan.ts';
-import { clearDrawings, expectAccessible, freshStart, openDetails } from './fixtures.ts';
+import { clearDrawings, expectAccessible, freshStart, openDetails, openTab } from './fixtures.ts';
 
 test.use({ viewport: { width: 1440, height: 900 } });
 
@@ -40,8 +40,8 @@ test('the Desk with a drawn plan, every step open (DT14)', async ({ page }) => {
 
 test('the verdict cards and the details under them (G2)', async ({ page }) => {
   test.setTimeout(180_000);
-  for (const name of ['Show regime', 'Show forecast', 'Show risk', 'Show volatility']) {
-    await page.getByRole('button', { name }).click();
+  for (const name of ['Regime', 'Forecast', 'Risk', 'Volatility']) {
+    await openTab(page, name);
     await expect(page.getByRole('region', { name: 'Headline' })).toBeVisible({ timeout: 30_000 });
     await expectAccessible(page, `${name}: the card`);
     await openDetails(page);

@@ -4,7 +4,7 @@ import { expect, test, type Page } from '@playwright/test';
 
 import { removeModel, saveEdgeModel, SYMBOLS } from './agentModel.ts';
 import { drawnDesk } from './deskScan.ts';
-import { claudeOn, clearDrawings, freshStart, openDetails, reload } from './fixtures.ts';
+import { claudeOn, clearDrawings, freshStart, openDetails, openTab, reload } from './fixtures.ts';
 import { TRADE } from './followUpTrade.ts';
 import { measure, undo, WATCHER } from './guideWalk.ts';
 import { stubLessons } from './lessonsStub.ts';
@@ -42,7 +42,7 @@ const shot = (name: string) => ({
 
 test('equity compare', async ({ page }) => {
   await freshStart(page);
-  await page.getByRole('button', { name: 'Show equity compare' }).click();
+  await openTab(page, 'Equity compare');
   const sidebar = page.getByRole('complementary', { name: 'Watchlist and details' });
   await sidebar.getByRole('button', { name: 'Pick on chart' }).click();
   const canvas = await page.getByTestId('chart-canvas').boundingBox();
@@ -57,7 +57,7 @@ test('equity compare', async ({ page }) => {
 
 test('equity sweep', async ({ page }) => {
   await freshStart(page);
-  await page.getByRole('button', { name: 'Show equity compare' }).click();
+  await openTab(page, 'Equity compare');
   const sidebar = page.getByRole('complementary', { name: 'Watchlist and details' });
   await sidebar.getByRole('radio', { name: 'Sweep', exact: true }).click();
   await sidebar.getByRole('combobox', { name: 'And' }).selectOption('holding');
@@ -125,7 +125,7 @@ test('the follow-ups tab', async ({ page }) => {
 
 test('the screener', async ({ page }) => {
   await freshStart(page);
-  await page.getByRole('button', { name: 'Open screener' }).click();
+  await openTab(page, 'Screener');
   const screener = page.getByRole('region', { name: 'Screener' });
   await screener.getByRole('button', { name: 'Add row' }).click();
   await screener
@@ -143,7 +143,7 @@ test('the watch board', async ({ page }) => {
     id: string;
   };
   try {
-    await page.getByRole('button', { name: 'Open watch board' }).click();
+    await openTab(page, 'Watch board');
     const board = page.getByRole('region', { name: 'Watch board', exact: true });
     await board
       .getByRole('row')
@@ -229,6 +229,15 @@ test('the chart', async ({ page }) => {
   await page
     .getByRole('complementary', { name: 'Watchlist and details' })
     .screenshot(shot('sidebar'));
+  // The rail with its names and More tabs open (UT2); back to the icons after.
+  const rail = page.getByRole('toolbar', { name: 'Sidebar widgets' });
+  await rail.getByRole('button', { name: 'Show names' }).click();
+  await rail.getByRole('button', { name: 'More tabs' }).click();
+  await page.getByRole('menu', { name: 'More tabs' }).waitFor();
+  await page.waitForTimeout(300);
+  await page.screenshot({ ...shot('rail-names'), clip: { x: 760, y: 40, width: 520, height: 760 } });
+  await page.keyboard.press('Escape');
+  await rail.getByRole('button', { name: 'Hide names' }).click();
 
   await page.getByRole('button', { name: 'Settings', exact: true }).click();
   await page.getByRole('dialog', { name: 'Settings' }).screenshot(shot('settings'));
@@ -405,7 +414,7 @@ test('indicators and analysis', async ({ page }) => {
   await undo(page);
 
   const sidebar = page.getByRole('complementary', { name: 'Watchlist and details' });
-  await page.getByRole('button', { name: 'Show risk' }).click();
+  await openTab(page, 'Risk');
   await openDetails(page);
   await page.waitForTimeout(500);
   await sidebar.screenshot(shot('risk'));
@@ -429,7 +438,7 @@ test("the journal's lessons", async ({ page }) => {
 test('data', async ({ page }) => {
   await freshStart(page);
   await page.getByTestId('chart-canvas').waitFor();
-  await page.getByRole('button', { name: 'Show data quality' }).click();
+  await openTab(page, 'Data quality');
   const sidebar = page.getByRole('complementary', { name: 'Watchlist and details' });
   await sidebar.getByRole('region', { name: 'Backfill', exact: true }).waitFor();
   await page.mouse.move(0, 0); // the rail button's tooltip would cover the table
@@ -939,7 +948,7 @@ test('desk', async ({ page }) => {
   await page.screenshot(shot('alert-my-plan'));
   await page.getByText(/^Alerts set for/).waitFor({ state: 'hidden', timeout: 30_000 });
   // The Scan tab on the same scan (DT6).
-  await page.getByRole('button', { name: 'Show scan' }).click();
+  await openTab(page, 'Scan');
   await page.getByRole('region', { name: 'Scan results' }).waitFor();
   await page.mouse.move(0, 0);
   await page.waitForTimeout(500);

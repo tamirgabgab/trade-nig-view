@@ -1,15 +1,12 @@
 import { expect, test } from '@playwright/test';
 
-import { freshStart } from './fixtures.ts';
+import { freshStart, openTab } from './fixtures.ts';
 
 // DT6/DT7 (ADR 0127). The e2e backend is offline, so the scan's rows have whatever state the
 // fixtures give at the real clock; the tab, its wording and the alert kinds are what is checked.
 test('DT6: the Scan tab scans the open watchlist and says what a row is', async ({ page }) => {
   await freshStart(page);
-  await page
-    .getByRole('toolbar', { name: 'Sidebar widgets' })
-    .getByRole('button', { name: 'Show scan' })
-    .click();
+  await openTab(page, 'Scan');
   const results = page.getByRole('region', { name: 'Scan results' });
   await expect(results).toContainText('-minute range on 5m bars, as of');
   await expect(

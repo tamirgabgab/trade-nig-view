@@ -210,3 +210,33 @@ export async function claudeOn(page: Page): Promise<void> {
     }),
   );
 }
+
+const RAIL_PAGES = ['Calendar', 'Screener', 'Watch board'];
+
+/**
+ * Opens a side-panel tab or a page by its name ('Risk', 'Screener'): its rail button when it is
+ * pinned, otherwise its item under More tabs (UT2, ADR 0182). A tab already open is left open.
+ */
+export async function openTab(page: Page, title: string): Promise<void> {
+  const rail = page.getByRole('toolbar', { name: 'Sidebar widgets' });
+  const isPage = RAIL_PAGES.includes(title);
+  const button = rail.getByRole('button', {
+    name: `${isPage ? 'Open' : 'Show'} ${title.toLowerCase()}`,
+    exact: true,
+  });
+  if ((await button.count()) > 0) {
+    await button.click();
+    return;
+  }
+  if (!isPage && (await rail.getByRole('button', { name: `Hide ${title.toLowerCase()}` }).count()))
+    return;
+  await rail.getByRole('button', { name: 'More tabs' }).click();
+  const item = page
+    .getByRole('menu', { name: 'More tabs' })
+    .getByRole(isPage ? 'menuitem' : 'menuitemcheckbox', { name: title, exact: true });
+  if (!isPage && (await item.getAttribute('aria-checked')) === 'true') {
+    await page.keyboard.press('Escape');
+    return;
+  }
+  await item.click();
+}

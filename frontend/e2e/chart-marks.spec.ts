@@ -1,6 +1,6 @@
 import { expect, test, type Page } from '@playwright/test';
 
-import { freshStart } from './fixtures.ts';
+import { freshStart, openTab } from './fixtures.ts';
 
 // The calendar's events on the chart (LP2, ADR 0150), on the e2e fixtures: AAPL's bars end on
 // 20/11/2026; the next events are the NYSE's half day of 27/11/2026 and Yahoo's earnings date of
@@ -43,7 +43,7 @@ test('the next event past the last bar is a chip by the legend; Settings › Cha
 });
 
 test('the Object tree hides and shows the marker groups', async ({ page }) => {
-  await page.getByRole('button', { name: 'Show object tree' }).click();
+  await openTab(page, 'Object tree');
   const objects = page.getByRole('region', { name: 'Object tree' });
   const hide = objects.getByRole('button', { name: 'Hide Calendar events (E, D, S, H)' });
   await hide.click();

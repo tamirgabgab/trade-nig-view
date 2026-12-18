@@ -7,7 +7,7 @@
 import { expect, test, type Page } from '@playwright/test';
 
 import { drawnDesk, eachStep } from './deskScan.ts';
-import { clearDrawings, freshStart, openDetails, reload } from './fixtures.ts';
+import { clearDrawings, freshStart, openDetails, openTab, reload } from './fixtures.ts';
 import { TRADE } from './followUpTrade.ts';
 import { WATCHER } from './guideWalk.ts';
 
@@ -43,11 +43,11 @@ test.beforeEach(async ({ page }) => {
 test('the chart, its legends and its side panels show at most 2 decimals', async ({ page }) => {
   test.setTimeout(120_000);
   await expect.poll(() => overlong(page)).toEqual([]);
-  await page.getByRole('button', { name: 'Show statistics' }).click();
+  await openTab(page, 'Statistics');
   await expect.poll(() => overlong(page), { message: 'Statistics' }).toEqual([]);
   // The verdict cards and their Details (UX13): a statistic's 3 decimals are marked, the rest not.
-  for (const name of ['Show regime', 'Show forecast', 'Show risk', 'Show volatility']) {
-    await page.getByRole('button', { name }).click();
+  for (const name of ['Regime', 'Forecast', 'Risk', 'Volatility']) {
+    await openTab(page, name);
     await expect(page.getByRole('region', { name: 'Headline' })).toBeVisible({ timeout: 30_000 });
     await expect.poll(() => overlong(page), { message: name }).toEqual([]);
     await openDetails(page);
@@ -260,6 +260,6 @@ test('the 2-digit rule holds whatever the number settings', async ({ page }) => 
   await dialog.getByRole('combobox', { name: 'Negative numbers' }).selectOption('red');
   await page.keyboard.press('Escape');
   await expect.poll(() => overlong(page)).toEqual([]);
-  await page.getByRole('button', { name: 'Show statistics' }).click();
+  await openTab(page, 'Statistics');
   await expect.poll(() => overlong(page), { message: 'Statistics' }).toEqual([]);
 });

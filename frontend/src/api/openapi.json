@@ -29961,6 +29961,9 @@
           },
           "notify": {
             "$ref": "#/components/schemas/Notify"
+          },
+          "rail": {
+            "$ref": "#/components/schemas/Rail"
           }
         },
         "additionalProperties": false,
@@ -45353,6 +45356,50 @@
           "high_52w"
         ],
         "title": "QuoteOut"
+      },
+      "Rail": {
+        "properties": {
+          "names": {
+            "type": "boolean",
+            "title": "Names",
+            "default": false
+          },
+          "pinned": {
+            "items": {
+              "type": "string",
+              "enum": [
+                "watchlist",
+                "data",
+                "objects",
+                "alerts",
+                "scan",
+                "desk",
+                "stats",
+                "forecast",
+                "volatility",
+                "regime",
+                "risk",
+                "tradeplan",
+                "equity",
+                "news",
+                "strategy",
+                "quality",
+                "gaps",
+                "chat",
+                "learn",
+                "calendar",
+                "screener",
+                "board"
+              ]
+            },
+            "type": "array",
+            "title": "Pinned"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "title": "Rail",
+        "description": "The right rail (UT2, ADR 0182): names beside the icons, and the buttons it shows in their\norder; the others are under More tabs."
       },
       "RankingOut": {
         "properties": {

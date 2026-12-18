@@ -1,7 +1,7 @@
 /** The shell (G1): the view switch, the chart's controls on the chart only, the learn column. */
 import { expect, test, type Locator, type Page } from '@playwright/test';
 
-import { freshStart, reload } from './fixtures.ts';
+import { freshStart, openTab, reload } from './fixtures.ts';
 
 test.use({ viewport: { width: 1440, height: 900 } });
 
@@ -107,8 +107,7 @@ test('Settings › Storage backs app.db up now and lists the backup (M0)', async
 test('Save as my default on Risk is kept in app.db and listed in Settings (DEF0)', async ({
   page,
 }) => {
-  const rail = page.getByRole('toolbar', { name: 'Sidebar widgets' });
-  await rail.getByRole('button', { name: 'Show risk', exact: true }).click();
+  await openTab(page, 'Risk');
   const side = page
     .getByRole('complementary', { name: 'Watchlist and details' })
     .getByRole('combobox', { name: 'Side' });
@@ -128,7 +127,7 @@ test('Save as my default on Risk is kept in app.db and listed in Settings (DEF0)
     localStorage.clear();
   });
   await reload(page);
-  await rail.getByRole('button', { name: 'Show risk', exact: true }).click();
+  await openTab(page, 'Risk');
   await expect(side).toHaveValue('short');
 
   await page.getByRole('button', { name: 'Settings' }).click();

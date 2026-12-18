@@ -210,3 +210,9 @@ input:is([type='number'], [inputmode='decimal'], [inputmode='numeric']) {
   outline: 2px solid var(--color-accent);
   outline-offset: -2px;
 }
+
+/* A view change cross-fades (UT2, viewFade): the browser's default fade, at the app's pace. */
+::view-transition-old(root),
+::view-transition-new(root) {
+  animation-duration: var(--duration-fast);
+}

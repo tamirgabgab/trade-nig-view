@@ -74,6 +74,20 @@
   min-height: 0;
 }
 
+/* The docked panel (UT2): its width changes at once, so the chart redraws once; its content slides
+   in on opening and on a change of tab, and out on closing. The floating one slides whole. */
+.panel:not(.floating) > .scroll {
+  animation: float-in var(--duration-base) var(--ease-out);
+}
+
+.panel[data-closing]:not(.floating) > .scroll {
+  animation: float-out var(--duration-exit) var(--ease-in) forwards;
+}
+
+:root[data-reduced] .panel > .scroll {
+  animation: none;
+}
+
 /* The watchlist above the symbol card (UT1): as tall as its rows, so the card follows them with
    no gap; a long list still scrolls above the card. */
 .hug {
@@ -165,26 +179,89 @@
 }
 
 .widgetBar {
+  position: relative;
   display: flex;
+  flex-direction: column;
+  width: var(--size-widgetbar);
+  min-height: 0;
+  padding: var(--space-1) 0;
+}
+
+/* Names beside the icons (UT2): the rail widens, and so does what the side panel subtracts. */
+.sidebar:has(> .widgetBar[data-names]) {
+  --size-widgetbar: calc(176px * var(--text-scale, 1));
+}
+
+/* More buttons than a short window's height: the pinned buttons scroll inside the rail's cell
+   (UT1) instead of spilling over the bottom bar, with no scrollbar. A scroller clips what sticks
+   out, so its box reaches left, transparent and click-through, over the room the buttons' left
+   tooltips take; its outer width stays the rail's. */
+.railScroll {
+  --rail-reach: calc(600px * var(--text-scale, 1));
+  display: flex;
+  flex: 1 1 auto;
   flex-direction: column;
   align-items: center;
   gap: 2px;
-  /* More buttons than a short window's height: the rail scrolls inside its own cell (UT1) instead
-     of spilling over the bottom bar, with no scrollbar in a column one button wide. A scroller
-     clips what sticks out, so its box reaches left, transparent and click-through, over the room
-     the buttons' left tooltips take; its outer width stays the rail's. */
-  --rail-reach: calc(600px * var(--text-scale, 1));
-  width: calc(var(--size-widgetbar) + var(--rail-reach));
+  width: calc(100% + var(--rail-reach));
   min-height: 0;
   margin-left: calc(-1 * var(--rail-reach));
-  padding: var(--space-1) 0 var(--space-1) var(--rail-reach);
+  padding-left: var(--rail-reach);
   overflow-y: auto;
   scrollbar-width: none;
   pointer-events: none;
 }
 
-.widgetBar > * {
+.railScroll > * {
   pointer-events: auto;
+}
+
+/* More tabs and the names' toggle: always on screen, under the scrolling buttons. */
+.railFoot {
+  display: flex;
+  flex: none;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  margin-top: var(--space-1);
+  padding-top: var(--space-1);
+  border-top: 1px solid var(--color-border-strong);
+}
+
+/* The open tab is under More tabs: More looks pressed, as its own button would. */
+.railFoot [data-active] {
+  background: var(--color-accent-soft);
+  color: var(--color-accent-text);
+}
+
+.railHeading {
+  padding: var(--space-1) var(--space-2) 0;
+  color: var(--color-text-muted);
+  font-size: var(--text-small);
+}
+
+.widgetBar[data-names] .railScroll,
+.widgetBar[data-names] .railGroup,
+.widgetBar[data-names] .railFoot {
+  align-items: stretch;
+}
+
+.widgetBar[data-names] .railGroup > button,
+.widgetBar[data-names] .railFoot button {
+  justify-content: flex-start;
+  width: 100%;
+  gap: var(--space-2);
+  padding: 0 var(--space-2);
+}
+
+/* The names stay at every width (a narrow top bar hides its buttons' words), and say what the
+   tooltips would. */
+.widgetBar[data-names] button > svg + span {
+  display: inline;
+}
+
+.widgetBar[data-names] [data-testid='tooltip'] {
+  display: none;
 }
 
 /* The rail's groups (Market, Analysis, Strategy, Data, Learn, Later), a line between them. */

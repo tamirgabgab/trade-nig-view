@@ -1,6 +1,6 @@
 import { expect, test } from '@playwright/test';
 
-import { freshStart } from './fixtures.ts';
+import { freshStart, openTab } from './fixtures.ts';
 
 test.beforeEach(async ({ page }) => {
   await freshStart(page);
@@ -10,7 +10,7 @@ test.beforeEach(async ({ page }) => {
 test('Equity compare: pick a day on the chart, the card, the gain pane and Esc', async ({
   page,
 }) => {
-  await page.getByRole('button', { name: 'Show equity compare' }).click();
+  await openTab(page, 'Equity compare');
   const panel = page.getByRole('complementary', { name: 'Watchlist and details' });
   await expect(panel.getByText(/Pick the purchase day on the chart/)).toBeVisible();
 

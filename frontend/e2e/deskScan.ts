@@ -2,6 +2,7 @@ import type { Locator, Page } from '@playwright/test';
 import { readFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { openTab } from './fixtures.ts';
 
 // DT14 (ADR 0135). The e2e backend is offline and its bars end before today, so the scan has no
 // row with a bar: the test answers /api/scan/orb itself with a row read from the 5m fixture's
@@ -84,7 +85,7 @@ export async function drawnDesk(page: Page): Promise<Locator> {
   await page.route('**/api/scan/orb', async (route) => {
     await route.fulfill({ json: scanOf().body });
   });
-  await page.getByRole('button', { name: 'Show desk' }).click();
+  await openTab(page, 'Desk');
   const steps = page.getByRole('list', { name: 'Desk steps' });
   await steps.getByRole('button', { name: /^Trigger/ }).click();
   await steps.getByRole('button', { name: 'Draw the plan' }).click();

@@ -313,3 +313,39 @@ def test_the_desk_settings_default_and_validate(client: TestClient) -> None:
     }
     for bad in ({"hidden": ["news", "news"]}, {"hidden": ["broker"]}, {"route": True}):
         assert put(client, 1, {"day_trading": {"desk": bad}}).status_code == 422
+
+
+def test_the_rail_defaults_round_trips_and_is_checked(client: TestClient) -> None:
+    """UT2: closed with seven tabs, Learn and Calendar pinned; an unknown or repeated button is a
+    422; a document saved before UT2 reads the default rail."""
+    got = client.get("/api/settings").json()
+    assert got["settings"]["general"]["rail"] == {
+        "names": False,
+        "pinned": [
+            "watchlist",
+            "data",
+            "alerts",
+            "tradeplan",
+            "strategy",
+            "news",
+            "chat",
+            "learn",
+            "calendar",
+        ],
+    }
+    for bad in (["news", "news"], ["indicators"]):
+        settings = AppSettings().model_dump(mode="json")
+        settings["general"]["rail"]["pinned"] = bad
+        assert put(client, got["revision"], settings).status_code == 422, bad
+    settings = AppSettings().model_dump(mode="json")
+    settings["general"]["rail"] = {"names": True, "pinned": ["board", "risk"]}
+    saved = put(client, got["revision"], settings)
+    assert saved.status_code == 200
+    assert client.get("/api/settings").json()["settings"]["general"]["rail"] == {
+        "names": True,
+        "pinned": ["board", "risk"],
+    }
+    old = AppSettings().model_dump(mode="json")
+    del old["general"]["rail"]
+    assert put(client, saved.json()["revision"], old).status_code == 200
+    assert client.get("/api/settings").json()["settings"]["general"]["rail"]["names"] is False

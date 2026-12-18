@@ -69,6 +69,7 @@ export function documentOf(
       toast_seconds: g.toastSeconds,
       sounds: g.sounds,
       notify: g.notify,
+      rail: g.rail,
     },
     appearance: {
       theme,
@@ -217,6 +218,7 @@ export function setDocument(doc: AppSettings): void {
         toastSeconds: g.toast_seconds,
         sounds: g.sounds,
         notify: g.notify,
+        rail: g.rail,
       },
       numbers: {
         ...n,

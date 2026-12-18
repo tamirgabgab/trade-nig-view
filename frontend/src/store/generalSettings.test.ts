@@ -14,6 +14,7 @@ describe('Settings › General (DEF3)', () => {
       toastSeconds: null,
       sounds: { alert: true, run: false, board: true, volume: 35 },
       notify: { alerts: false, accounts: true, board: false, runs: true },
+      rail: { names: true, pinned: ['board', 'risk', 'watchlist'] },
     };
     expect(sanitizeGeneral(kept)).toEqual(kept);
     expect(
@@ -26,8 +27,13 @@ describe('Settings › General (DEF3)', () => {
         toastSeconds: 4,
         sounds: { alert: 'yes', volume: 101 },
         notify: { runs: 1 },
+        rail: { names: 'yes', pinned: 'risk' },
       }),
     ).toEqual(GENERAL_DEFAULTS);
+    // An unknown or repeated button goes; the order stays (UT2).
+    expect(
+      sanitizeGeneral({ rail: { pinned: ['risk', 'indicators', 'news', 'risk'] } }).rail,
+    ).toEqual({ names: false, pinned: ['risk', 'news'] });
   });
 
   it('opens on the start view and tabs, or the last visit’s', () => {
