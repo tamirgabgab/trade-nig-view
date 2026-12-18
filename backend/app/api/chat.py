@@ -244,6 +244,8 @@ async def chat_answer(
     meter.check()
     if body.conversation_id is not None and body.conversation_id in live:
         raise ConversationBusyError("An answer of this conversation is still streaming: stop it")
+    today = datetime.now(UTC).date()
+    guard(chat.user_text(body.text, body.screen, today), keys)  # before anything is kept
     send = in_process(app)
     if body.conversation_id is None:
         index = await anyio.to_thread.run_sync(catalog.call, "learn_pages", None, send)
@@ -257,8 +259,7 @@ async def chat_answer(
     if found is None:
         raise ConversationNotFoundError(f"No conversation {conversation_id}")
     cards = chat.cards_of(found.display)
-    prompt = chat.user_text(body.text, body.screen, datetime.now(UTC).date(), cards)
-    guard(prompt, keys)
+    prompt = chat.user_text(body.text, body.screen, today, cards)
     now = int(time.time())
     found.display.append(
         ChatMessage(
@@ -299,7 +300,8 @@ def _checks(
     alerts = cast("AlertService", state.alerts)
 
     def bar_times(symbol: str, interval: Interval) -> npt.NDArray[np.int64]:
-        return service.history(service.resolve(symbol), interval).frame.time
+        # A derived interval's bars open on its base's (a week on a day's): anchors are bar opens.
+        return service.history(service.resolve(symbol), interval.base).frame.time
 
     def watchlists() -> list[str]:
         store = cast("DocumentStore", state.watchlists)

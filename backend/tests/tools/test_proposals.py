@@ -299,3 +299,28 @@ def test_a_conversation_from_before_goes_on_with_the_new_tools(
 def test_the_mcp_server_lists_no_proposal() -> None:
     assert not set(proposals.TOOLS) & set(catalog.TOOLS)
     assert [t.name for t in mcp_tools()] == list(catalog.TOOLS)
+
+
+def test_a_drawing_on_a_derived_interval_reads_its_base_bars(api: TestClient) -> None:
+    week = card(
+        api,
+        "propose_drawing",
+        {"symbol": "AAPL", "interval": "1W", "type": "horizontal_line",
+         "points": [{"time": days(api)[-1], "price": 100}]},
+    )  # fmt: skip
+    assert week.state == "proposed", week.error
+
+
+def test_an_unexpected_failure_refuses_the_card_and_the_answer_goes_on(api: TestClient) -> None:
+    def broken(_symbol: str, _interval: Interval) -> Any:
+        raise RuntimeError("provider down")
+
+    import dataclasses  # noqa: PLC0415
+
+    failing = dataclasses.replace(checks(api), bar_times=broken)
+    args = {**WHY, "symbol": "AAPL", "type": "horizontal_line", "points": [{"time": 1, "price": 1}]}
+    got = proposals.check("propose_drawing", args, "toolu_x", failing, {})
+    assert got.state == "refused"
+    assert got.error == "it could not be checked inside ChartLab (see the backend's log)"
+    huge = {**args, "points": [{"time": 10**20, "price": 1}]}
+    assert proposals.check("propose_drawing", huge, "t", checks(api), {}).state == "refused"

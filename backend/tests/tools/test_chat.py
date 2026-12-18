@@ -398,6 +398,7 @@ def test_a_question_with_a_key_is_refused_before_anything_goes(
     assert r.status_code == 500
     assert r.json()["code"] == "claude_guard"
     assert claude.bodies == []
+    assert app_with_claude.get("/api/assistant/conversations").json() == []  # nothing kept
 
 
 def test_the_screen_goes_in_the_users_turn(app_with_claude: TestClient, claude: Claude) -> None:

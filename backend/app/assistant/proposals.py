@@ -27,6 +27,7 @@ else the card says it is not from a tool.
 
 from __future__ import annotations
 
+import logging
 import math
 import re
 import uuid
@@ -52,6 +53,8 @@ from app.models.layouts import saveable_name
 from app.models.screens import ScreenFilters
 
 Json = Any
+logger = logging.getLogger(__name__)
+UNCHECKED = "it could not be checked inside ChartLab (see the backend's log)"
 MAX_PROPOSALS = 5
 #: Indicators a chart holds (the frontend's ``MAX_INSTANCES``).
 MAX_INDICATORS = 20
@@ -409,6 +412,9 @@ def check(
         return refused(call_id, spec.kind, reason, errors)
     except (ValueError, ChartLabError) as e:  # ProposalError, check_run, a model's own check
         return refused(call_id, spec.kind, reason, str(e))
+    except Exception:  # a bug or a provider's failure: this card is refused, the answer goes on
+        logger.exception("The chat's proposal %s could not be checked", name)
+        return refused(call_id, spec.kind, reason, UNCHECKED)
     return ChatProposal(
         id=call_id,
         kind=spec.kind,
