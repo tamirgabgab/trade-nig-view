@@ -171,6 +171,27 @@ describe('Find a Tel Aviv security (XY11b)', () => {
     expect(sent.some((s) => s.method === 'PUT')).toBe(false);
   });
 
+  it('asks Yahoo again when Search is pressed after a failure, the text unchanged', async () => {
+    let calls = 0;
+    stubApi({
+      '/api/symbols': { body: SYMBOLS },
+      '/api/watchlists': () => jsonResponse(lists),
+      '/api/symbols/tase': () => {
+        calls += 1;
+        return jsonResponse({ detail: 'Yahoo rate limit', status: 503 }, 503);
+      },
+    });
+    const user = userEvent.setup();
+    renderWithQuery(<TaseSearchDialog />);
+    const dialog = await screen.findByRole('dialog', { name: 'Find a Tel Aviv security' });
+    await user.type(within(dialog).getByRole('textbox'), 'Elbit{Enter}');
+    expect(await within(dialog).findByRole('alert')).toHaveTextContent('Yahoo rate limit');
+    await user.click(within(dialog).getByRole('button', { name: 'Search Yahoo' }));
+    await waitFor(() => {
+      expect(calls).toBe(2);
+    });
+  });
+
   it('says why a result may not be added, and offers no Add', async () => {
     const user = userEvent.setup();
     useUiStore.setState({ modal: 'taseSearch', symbolSeed: 'Elbit' });

@@ -613,9 +613,12 @@ class BackfillQueue:
                 due = next_session(now)
                 wake_at = due if wake_at is None else min(wake_at, due)
             return None if wake_at is None else max(wake_at - now, 0.0)
+        info = self._info(job.symbol)
+        if info is None:  # removed since it was planned
+            return 0.0
         self._current = job
         try:
-            error = self._run(job, self._info(job.symbol))
+            error = self._run(job, info)
         except Exception as exc:  # the worker outlives a job (a full disk, a bug)
             logger.exception("Backfill job %s failed", job)
             error = str(exc) or type(exc).__name__
@@ -646,11 +649,15 @@ class BackfillQueue:
         """(the first wanted job that may run now, when the earliest waiting one may). A job
         whose every provider is paused waits, and the jobs of a working provider go on."""
         wake_at: float | None = None
+        known = self._by_symbol  # one snapshot for the whole plan
         for job in self._wanted(state):
             if self._always and self._fails.get(job, 0) >= MAX_FAILS:
                 continue  # scripts/backfill ends; the app keeps trying, an hour apart
+            info = self._info(job.symbol, known)
+            if info is None:
+                continue
             retry_at = self._retry_at.get(job, 0.0)
-            if retry_at <= now and self._service.paused(self._info(job.symbol), job.base):
+            if retry_at <= now and self._service.paused(info, job.base):
                 retry_at = now + PAUSED_WAIT_S
             if retry_at <= now:
                 return job, None
@@ -876,8 +883,12 @@ class BackfillQueue:
             and ts_to_date(coverage.start_ts) > self._back_to(base)
         )
 
-    def _info(self, symbol: str) -> SymbolInfo:
-        return self._by_symbol.get(symbol) or self._research_by[symbol]
+    def _info(self, symbol: str, known: dict[str, SymbolInfo] | None = None) -> SymbolInfo | None:
+        """``symbol``'s info (from ``known``, a snapshot, when given); None for one removed since
+        its job was planned (an added symbol, XY11b)."""
+        return (self._by_symbol if known is None else known).get(symbol) or self._research_by.get(
+            symbol
+        )
 
     def _touch(self) -> None:
         self._dirty = True

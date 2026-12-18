@@ -10,7 +10,7 @@ from __future__ import annotations
 
 import sys
 import types
-from collections.abc import Callable
+from collections.abc import Callable, Iterator
 from datetime import date
 from pathlib import Path
 from typing import Any, cast
@@ -20,6 +20,7 @@ import pandas as pd
 import pytest
 from fastapi.testclient import TestClient
 
+from app.data.backfill import Job
 from app.data.providers.base import ProviderError
 from app.data.providers.yahoo import YahooProvider
 from app.data.providers.yahoo import _yfinance_meta as yahoo_details  # pyright: ignore[reportPrivateUsage]
@@ -405,3 +406,16 @@ def test_a_shuffled_copy_of_an_added_symbol_blocks_its_removal(tase: TestClient)
     r = tase.delete("/api/symbols/added/ESLT.TA")
     assert r.status_code == 409
     assert r.json()["detail"].startswith(f"ESLT.TA is used by the shuffled copy {copy.symbol}:")
+
+
+def test_a_job_planned_for_a_symbol_removed_meanwhile_is_skipped(
+    monkeypatch: pytest.MonkeyPatch, tase: TestClient
+) -> None:
+    """The queue plans from a snapshot: a job yielded for a symbol removed in between (an added
+    one) is skipped, not a failure that pauses every symbol's backfill."""
+    queue = state(tase).backfill
+    def wanted(_state: object) -> Iterator[Job]:
+        yield Job("daily", "GONE.TA")
+
+    monkeypatch.setattr(queue, "_wanted", wanted)
+    queue.step()

@@ -75,7 +75,9 @@ function Finder({
         onSubmit={(event) => {
           event.preventDefault();
           setPicked(null);
-          setAsked(typed.trim());
+          // The same text again (after a failure): asked again, not a cached answer.
+          if (typed.trim() === asked) void found.refetch();
+          else setAsked(typed.trim());
         }}
       >
         <label className={form.label} htmlFor="tase-query">

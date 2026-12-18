@@ -95,7 +95,8 @@ and added (XY11b). The dialog opens from **Find a Tel Aviv security…** in the 
   small.
 - **Also add it to the watchlist** picks the list it joins (the shown one at first), or **None**.
 - **Add** adds it to the universe's **Added** group and opens it on the chart. Undo in the message takes it out of
-  the watchlist and the universe again.
+  the watchlist and the universe again and puts the chart back on the symbol it showed. If the watchlist could not
+  be saved (changed in another window), the message says so and the symbol stays added, with Undo.
 
 An added symbol works wherever a symbol is typed: the chart, a watchlist, an alert, a backtest, a paper agent. The
 backfill downloads its history. It does not join the runs over the whole universe (the screener's universe,

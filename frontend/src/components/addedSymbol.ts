@@ -25,13 +25,28 @@ async function changeList(client: QueryClient, name: string, symbol: string, add
   );
 }
 
-/** The universe changed: its symbols, and what the search's results say of them. */
+/** The universe changed: its symbols now, and what the search's results say of them when they
+ *  are next asked for (a search on screen is not sent to Yahoo again). */
 const symbolsChanged = (client: QueryClient) =>
-  Promise.all(
-    ['symbols', 'tase-search', 'tase-preview'].map((key) =>
-      client.invalidateQueries({ queryKey: [key] }),
-    ),
-  );
+  Promise.all([
+    client.invalidateQueries({ queryKey: ['symbols'] }),
+    client.invalidateQueries({ queryKey: ['tase-search'], refetchType: 'none' }),
+    client.invalidateQueries({ queryKey: ['tase-preview'], refetchType: 'none' }),
+  ]);
+
+/** True (with a toast saying so) while `info` is compared, or shown unless `back` is given:
+ *  then the chart goes back to that symbol. */
+function heldByChart(info: SymbolInfo, back?: string): boolean {
+  const chart = useChartStore.getState();
+  if (chart.compare.includes(info.symbol) || (back === undefined && chart.symbol === info.symbol)) {
+    useUiStore
+      .getState()
+      .showToast(`${info.display} is open on the chart: open another symbol first`);
+    return true;
+  }
+  if (back !== undefined && chart.symbol === info.symbol) chart.setSymbol(back);
+  return false;
+}
 
 /** Take `symbol` out of `list` (unless null) and the universe; a refusal throws its reason and
  *  puts the list back. */
@@ -48,13 +63,15 @@ async function remove(client: QueryClient, symbol: string, list: string | null) 
 
 /**
  * Add a Tel Aviv security (XY11b), and to the watchlist `list` unless null; a toast offers
- * Undo, which takes it out of that list and the universe again.
+ * Undo, which takes it out of that list and the universe again, the chart back on the symbol it
+ * showed before.
  */
 export async function addToUniverse(
   client: QueryClient,
   symbol: string,
   list: string | null,
 ): Promise<SymbolInfo> {
+  const before = useChartStore.getState().symbol;
   const info = await addTase(symbol);
   await symbolsChanged(client);
   let joined = list;
@@ -70,6 +87,7 @@ export async function addToUniverse(
     }
   }
   useUiStore.getState().showToast(message, () => {
+    if (heldByChart(info, before)) return;
     remove(client, info.symbol, joined).catch((e: unknown) => {
       useUiStore.getState().showToast(errorText(e));
     });
@@ -80,13 +98,7 @@ export async function addToUniverse(
 /** Remove an added symbol; refused (the toast says why) while it is on the chart or anything
  *  uses it. Undo adds it again (read from Yahoo once more). */
 export async function removeFromUniverse(client: QueryClient, info: SymbolInfo): Promise<void> {
-  const chart = useChartStore.getState();
-  if (chart.symbol === info.symbol || chart.compare.includes(info.symbol)) {
-    useUiStore
-      .getState()
-      .showToast(`${info.display} is open on the chart: open another symbol first`);
-    return;
-  }
+  if (heldByChart(info)) return;
   try {
     await remove(client, info.symbol, null);
   } catch (e: unknown) {

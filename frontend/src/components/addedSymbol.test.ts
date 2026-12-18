@@ -1,7 +1,8 @@
-import { QueryClient } from '@tanstack/react-query';
+import { QueryClient, QueryObserver } from '@tanstack/react-query';
 import { waitFor } from '@testing-library/react';
 
 import type { SymbolInfo } from '../api/market.ts';
+import { useChartStore } from '../store/chartStore.ts';
 import { useUiStore } from '../store/uiStore.ts';
 import { defaultWatchlists, jsonResponse, stubApi } from '../test/render.tsx';
 import { addToUniverse, removeFromUniverse } from './addedSymbol.ts';
@@ -45,6 +46,7 @@ beforeEach(() => {
     },
   });
   useUiStore.setState({ toast: null });
+  useChartStore.setState({ symbol: 'AAPL', compare: [] });
 });
 
 afterEach(() => {
@@ -77,6 +79,47 @@ describe('Adding and removing a Tel Aviv security (XY11b)', () => {
       expect(useUiStore.getState().toast?.message).toBe('ESLT.TA is used by 1 alert: remove it');
     });
     expect(sent).toEqual(['PUT without', 'DELETE', 'PUT with']);
+  });
+
+  it('puts the chart back on the symbol it showed before, then undoes the add', async () => {
+    useChartStore.setState({ symbol: 'AAPL', compare: [] });
+    await addToUniverse(client(), 'ESLT.TA', null);
+    useChartStore.getState().setSymbol('ESLT.TA'); // the card opens it
+    sent.length = 0;
+    useUiStore.getState().toast?.action?.run();
+    await waitFor(() => {
+      expect(sent).toEqual(['DELETE']);
+    });
+    expect(useChartStore.getState().symbol).toBe('AAPL');
+  });
+
+  it('refuses the Undo while the added symbol is compared on the chart', async () => {
+    useChartStore.setState({ symbol: 'AAPL', compare: [] });
+    await addToUniverse(client(), 'ESLT.TA', null);
+    useChartStore.setState({ compare: ['ESLT.TA'] });
+    sent.length = 0;
+    useUiStore.getState().toast?.action?.run();
+    expect(useUiStore.getState().toast?.message).toBe(
+      'ESLT.TA is open on the chart: open another symbol first',
+    );
+    expect(sent).toEqual([]);
+  });
+
+  it('does not ask Yahoo again for a search still on screen', async () => {
+    const queries = client();
+    const search = vi.fn(() => Promise.resolve([]));
+    const observer = new QueryObserver(queries, {
+      queryKey: ['tase-search', 'Elbit'],
+      queryFn: search,
+      staleTime: Infinity,
+    });
+    const stop = observer.subscribe(() => undefined);
+    await waitFor(() => {
+      expect(search).toHaveBeenCalledTimes(1);
+    });
+    await addToUniverse(queries, 'ESLT.TA', null);
+    expect(search).toHaveBeenCalledTimes(1);
+    stop();
   });
 
   it('makes the search and the preview ask again after a removal', async () => {
