@@ -43,6 +43,9 @@ SECTOR_SPECS = [
 # AB4: a Tel Aviv bond fund near 4 shekels, on Tel Aviv's days with one in five left unpriced (no
 # bar: a fund with no trade that day). Its own generator, after the coin: the files above stay.
 FUND, FUND_DAYS = "HRL-F4.TA", 900
+# XY11b: a Tel Aviv share outside the universe (in no universe file), for the e2e of adding it from
+# Yahoo's recorded search (e2e/data/tase): whole agorot. Its own generator, after the fund.
+ADDED, ADDED_DAYS = "ESLT.TA", 600
 # E5: a coin, every UTC day (weekends too): daily bars in dollars of volume, and 1h bars around the
 # clock of its last days (as Alpaca serves them; Yahoo's are never used). Its own generator, last.
 CRYPTO_DAYS, CRYPTO_HOUR_DAYS = 800, 10
@@ -100,6 +103,14 @@ def write_fund() -> None:
     close = walk(rng, len(days), 4.0, 0.03, 0.04)
     volume = rng.integers(5_000, 900_000, len(days)).astype(float)
     write_daily(FUND, days, ohlc(rng, close, 0.04, digits=4), volume, None)  # 0.01 agora
+
+
+def write_added() -> None:
+    rng = np.random.default_rng(20261218)
+    days = tase_days(ADDED_DAYS)
+    close = walk(rng, len(days), 1_300.0, 0.12, 0.30)
+    volume = rng.integers(20_000, 400_000, len(days)).astype(float)
+    write_daily(ADDED, days, ohlc(rng, close, 0.30), volume, None)
 
 
 def walk(rng: np.random.Generator, n: int, start: float, drift: float, vol: float) -> np.ndarray:
@@ -220,6 +231,7 @@ def main() -> None:
         write_daily(stem, days, ohlc(rng, close, vol), volume, dividend)
     write_coin()
     write_fund()
+    write_added()
 
 
 if __name__ == "__main__":

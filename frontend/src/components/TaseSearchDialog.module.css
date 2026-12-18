@@ -12,6 +12,12 @@
   min-width: 0;
 }
 
+/* The shared input leaves room for a search icon; these fields have none. */
+.dialog input,
+.dialog select {
+  padding-left: var(--space-3);
+}
+
 .results {
   display: flex;
   flex-direction: column;
