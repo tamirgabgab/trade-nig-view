@@ -653,10 +653,10 @@ def test_a_run_started_with_an_id_from_the_chat_is_counted_today(
     store = cast("DocumentStore", e2e_client.app.state.agent_runs)  # type: ignore[attr-defined]
     found = store.get(agent.RUN + run_id)
     assert found is not None
-    assert found[1]["run"]["chat"] is True
+    assert cast("dict[str, Any]", found[1]["run"])["chat"] is True
     assert research.chat_runs_today() == before + 1
     plain = _run(e2e_client, set={"kind": "symbols", "symbols": ["AAPL"]}, budget=50)
     stored = store.get(agent.RUN + plain["id"])
     assert stored is not None
-    assert stored[1]["run"]["chat"] is False
+    assert cast("dict[str, Any]", stored[1]["run"])["chat"] is False
     assert research.chat_runs_today() == before + 1
