@@ -7,10 +7,10 @@ from __future__ import annotations
 from http import HTTPStatus
 from typing import Annotated, cast
 
-from fastapi import APIRouter, Depends, Query, Request, Response
+from fastapi import APIRouter, Depends, Request, Response
 from pydantic import BaseModel, ConfigDict, Field
 
-from app.storage.inbox import Inbox, Kind, Link, Message, NewMessage
+from app.storage.inbox import Inbox, Link, Message, NewMessage
 
 router = APIRouter(tags=["inbox"])
 
@@ -41,12 +41,8 @@ class ReadIn(BaseModel):
 
 
 @router.get("/inbox", response_model=InboxList)
-def list_inbox(
-    store: Store,
-    kind: Kind | None = None,
-    limit: Annotated[int, Query(ge=1, le=500)] = 200,
-) -> InboxList:
-    messages, unread = store.list(kind, limit)
+def list_inbox(store: Store) -> InboxList:
+    messages, unread = store.list()
     return InboxList(messages=messages, unread=unread)
 
 
@@ -63,6 +59,6 @@ def mark_read(body: ReadIn, store: Store) -> Response:
 
 
 @router.delete("/inbox", status_code=HTTPStatus.NO_CONTENT)
-def clear_inbox(store: Store, kind: Kind | None = None) -> Response:
-    store.clear(kind)
+def clear_inbox(store: Store) -> Response:
+    store.clear()
     return Response(status_code=HTTPStatus.NO_CONTENT)

@@ -36147,10 +36147,7 @@ export interface operations {
     };
     list_inbox_api_inbox_get: {
         parameters: {
-            query?: {
-                kind?: ("alert" | "watcher" | "follow_up" | "account" | "backup" | "app") | null;
-                limit?: number;
-            };
+            query?: never;
             header?: never;
             path?: never;
             cookie?: never;
@@ -36164,15 +36161,6 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["InboxList"];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
                 };
             };
         };
@@ -36210,9 +36198,7 @@ export interface operations {
     };
     clear_inbox_api_inbox_delete: {
         parameters: {
-            query?: {
-                kind?: ("alert" | "watcher" | "follow_up" | "account" | "backup" | "app") | null;
-            };
+            query?: never;
             header?: never;
             path?: never;
             cookie?: never;
@@ -36225,15 +36211,6 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
             };
         };
     };

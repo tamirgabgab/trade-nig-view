@@ -33,9 +33,7 @@ def test_messages_are_listed_newest_first_with_the_unread_count(tmp_path: Path) 
         assert messages[1].link == Link(symbol="AAPL")
         assert messages[0].link is None
         assert messages[0].body == "Try again"
-        alerts, unread = inbox.list("alert")
-        assert [m.kind for m in alerts] == ["alert"]
-        assert unread == 2  # the count is of every kind: the bell's badge
+        assert inbox.list(limit=1)[0] == messages[:1]
 
         inbox.mark_read([messages[1].id])
         assert inbox.list()[1] == 1
@@ -43,8 +41,6 @@ def test_messages_are_listed_newest_first_with_the_unread_count(tmp_path: Path) 
         inbox.mark_read(None)
         assert inbox.list()[1] == 0
 
-        inbox.clear("app")
-        assert [m.kind for m in inbox.list()[0]] == ["alert"]
         inbox.clear()
         assert inbox.list() == ([], 0)
     finally:

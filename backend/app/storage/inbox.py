@@ -14,14 +14,13 @@ import threading
 import time
 from collections.abc import Callable, Sequence
 from pathlib import Path
-from typing import Literal, get_args
+from typing import Literal
 
 from pydantic import BaseModel, Field
 
 from app.storage.documents import connect
 
 Kind = Literal["alert", "watcher", "follow_up", "account", "backup", "app"]
-KINDS: tuple[Kind, ...] = get_args(Kind)
 
 SCHEMA = """
 CREATE TABLE IF NOT EXISTS inbox (
@@ -112,14 +111,14 @@ class Inbox:
     def _purge(self, now: float) -> None:
         self._conn.execute("DELETE FROM inbox WHERE created < ?", (now - self._days() * DAY,))
 
-    def list(self, kind: Kind | None = None, limit: int = 200) -> tuple[list[Message], int]:
-        """The newest ``limit`` messages (of ``kind``), and how many of all are unread."""
+    def list(self, limit: int = 200) -> tuple[list[Message], int]:
+        """The newest ``limit`` messages, and how many of all are unread."""
         with self._lock, self._conn:
             self._purge(self._clock())
             rows = self._conn.execute(
                 "SELECT id, created, kind, title, body, link, read FROM inbox "
-                "WHERE ? IS NULL OR kind = ? ORDER BY created DESC, id DESC LIMIT ?",
-                (kind, kind, limit),
+                "ORDER BY created DESC, id DESC LIMIT ?",
+                (limit,),
             ).fetchall()
             unread = self._conn.execute("SELECT COUNT(*) FROM inbox WHERE read = 0").fetchone()[0]
         return [
@@ -144,6 +143,6 @@ class Inbox:
                 rows = [(i,) for i in ids]
                 self._conn.executemany("UPDATE inbox SET read = 1 WHERE id = ?", rows)
 
-    def clear(self, kind: Kind | None = None) -> None:
+    def clear(self) -> None:
         with self._lock, self._conn:
-            self._conn.execute("DELETE FROM inbox WHERE ? IS NULL OR kind = ?", (kind, kind))
+            self._conn.execute("DELETE FROM inbox")

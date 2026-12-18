@@ -11456,44 +11456,6 @@
         ],
         "summary": "List Inbox",
         "operationId": "list_inbox_api_inbox_get",
-        "parameters": [
-          {
-            "name": "kind",
-            "in": "query",
-            "required": false,
-            "schema": {
-              "anyOf": [
-                {
-                  "enum": [
-                    "alert",
-                    "watcher",
-                    "follow_up",
-                    "account",
-                    "backup",
-                    "app"
-                  ],
-                  "type": "string"
-                },
-                {
-                  "type": "null"
-                }
-              ],
-              "title": "Kind"
-            }
-          },
-          {
-            "name": "limit",
-            "in": "query",
-            "required": false,
-            "schema": {
-              "type": "integer",
-              "maximum": 500,
-              "minimum": 1,
-              "default": 200,
-              "title": "Limit"
-            }
-          }
-        ],
         "responses": {
           "200": {
             "description": "Successful Response",
@@ -11501,16 +11463,6 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/InboxList"
-                }
-              }
-            }
-          },
-          "422": {
-            "description": "Validation Error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/HTTPValidationError"
                 }
               }
             }
@@ -11524,14 +11476,14 @@
         "summary": "Add Message",
         "operationId": "add_message_api_inbox_post",
         "requestBody": {
-          "required": true,
           "content": {
             "application/json": {
               "schema": {
                 "$ref": "#/components/schemas/AppMessage"
               }
             }
-          }
+          },
+          "required": true
         },
         "responses": {
           "204": {
@@ -11555,45 +11507,9 @@
         ],
         "summary": "Clear Inbox",
         "operationId": "clear_inbox_api_inbox_delete",
-        "parameters": [
-          {
-            "name": "kind",
-            "in": "query",
-            "required": false,
-            "schema": {
-              "anyOf": [
-                {
-                  "enum": [
-                    "alert",
-                    "watcher",
-                    "follow_up",
-                    "account",
-                    "backup",
-                    "app"
-                  ],
-                  "type": "string"
-                },
-                {
-                  "type": "null"
-                }
-              ],
-              "title": "Kind"
-            }
-          }
-        ],
         "responses": {
           "204": {
             "description": "Successful Response"
-          },
-          "422": {
-            "description": "Validation Error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/HTTPValidationError"
-                }
-              }
-            }
           }
         }
       }

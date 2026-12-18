@@ -23,7 +23,6 @@ def test_the_page_writes_reads_marks_and_clears_its_messages(client: TestClient)
     assert client.get("/api/inbox").json()["unread"] == 1
     client.post("/api/inbox/read", json={"ids": None})
     assert client.get("/api/inbox").json()["unread"] == 0
-    assert len(client.get("/api/inbox?kind=alert").json()["messages"]) == 0
 
     assert client.delete("/api/inbox").status_code == 204
     assert client.get("/api/inbox").json() == {"messages": [], "unread": 0}
@@ -32,4 +31,3 @@ def test_the_page_writes_reads_marks_and_clears_its_messages(client: TestClient)
 def test_the_page_cannot_write_a_backend_kind_or_an_empty_title(client: TestClient) -> None:
     assert client.post("/api/inbox", json={"title": ""}).status_code == 422
     assert client.post("/api/inbox", json={"title": "x", "kind": "alert"}).status_code == 422
-    assert client.get("/api/inbox?kind=nope").status_code == 422
