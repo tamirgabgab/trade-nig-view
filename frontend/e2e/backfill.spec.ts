@@ -1,6 +1,6 @@
 import { expect, test } from '@playwright/test';
 
-import { freshStart } from './fixtures.ts';
+import { freshStart, openTab } from './fixtures.ts';
 
 // The e2e backend is offline (fixtures only): nothing downloads, and the Backfill section still
 // shows what the cache holds of each symbol (E1, ADR 0066).
@@ -8,10 +8,7 @@ test('the Data quality tab lists every symbol in the Backfill and corporate-acti
   page,
 }) => {
   await freshStart(page);
-  await page
-    .getByRole('toolbar', { name: 'Sidebar widgets' })
-    .getByRole('button', { name: 'Data quality' })
-    .click();
+  await openTab(page, 'Data quality');
 
   const backfill = page.getByRole('region', { name: 'Backfill', exact: true });
   await expect(backfill.getByRole('status')).toHaveText(

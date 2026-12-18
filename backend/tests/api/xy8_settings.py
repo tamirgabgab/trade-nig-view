@@ -1,5 +1,6 @@
-"""XY8's settings field (Settings > Claude's Chat task): the snapshot tests take it out of the
-document, checked at its default, then compare the rest as before."""
+"""The settings fields added after the snapshots (XY8's Chat task, UT2's rail in General): the
+snapshot tests take them out of the document, checked at their defaults, then compare the rest as
+before."""
 
 from __future__ import annotations
 
@@ -9,6 +10,7 @@ from app.models.settings import AppSettings
 
 
 def without_xy8(settings: dict[str, Any]) -> dict[str, Any]:
-    default = AppSettings().claude.chat.model_dump(mode="json")
-    assert settings["claude"].pop("chat") == default
+    default = AppSettings()
+    assert settings["claude"].pop("chat") == default.claude.chat.model_dump(mode="json")
+    assert settings["general"].pop("rail") == default.general.rail.model_dump(mode="json")
     return settings

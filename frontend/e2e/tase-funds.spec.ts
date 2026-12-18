@@ -1,6 +1,6 @@
 import { expect, test } from '@playwright/test';
 
-import { freshStart } from './fixtures.ts';
+import { freshStart, openTab } from './fixtures.ts';
 
 // AB4: the e2e universe's Tel Aviv bond fund (HRL-F4.TA, `generate.py`) trades near 4 shekels and
 // has no bar on one Tel Aviv day in five. Its watchlist is seeded once at the backend's first start
@@ -23,10 +23,7 @@ test('a Tel Aviv fund from its watchlist, its unpriced days on the data card', a
   await row.click();
   await expect(page.getByLabel('Price legend')).toContainText('Harel Sal Tel-Bond 60');
 
-  await page
-    .getByRole('toolbar', { name: 'Sidebar widgets' })
-    .getByRole('button', { name: 'Data quality' })
-    .click();
+  await openTab(page, 'Data quality');
   const series = page.getByRole('list', { name: 'Cached series' });
   // 850 Tel Aviv sessions (XTAE) from its first bar to its last, 170 of them with no bar.
   await expect(series.getByRole('listitem').filter({ hasText: 'Daily' })).toContainText(
