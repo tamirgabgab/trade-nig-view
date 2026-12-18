@@ -39,8 +39,10 @@ def test_folding_never_cuts_a_hebrew_character() -> None:
 def test_an_all_day_event_ends_the_next_day_and_a_uid_is_its_day_kind_and_symbol() -> None:
     text = to_ics([IcsEvent(date(2026, 12, 31), "earnings", "AAPL", "AAPL earnings")], STAMP)
     lines = _unfold(text)
-    assert text.endswith("\r\n") and "\n" not in text.replace("\r\n", "")
-    assert lines[0] == "BEGIN:VCALENDAR" and "END:VCALENDAR" in lines
+    assert text.endswith("\r\n")
+    assert "\n" not in text.replace("\r\n", "")
+    assert lines[0] == "BEGIN:VCALENDAR"
+    assert "END:VCALENDAR" in lines
     assert "DTSTART;VALUE=DATE:20261231" in lines
     assert "DTEND;VALUE=DATE:20270101" in lines
     assert "UID:20261231-earnings-AAPL@chartlab" in lines

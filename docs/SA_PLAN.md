@@ -26,7 +26,7 @@
 | 1 | How the next drawing's style (colour, width, line style) is set | Both: the last style edited by hand on a tool's drawing is remembered for that tool, and a pinned default that does not change by itself. The pinned default already exists (DEF10's **Save as my default** in a drawing's settings), so SA1 adds the remembered style |
 | 1b | Which wins when a tool has both (asked after finding DEF10's default) | The last used. A new **Use my default** forgets it, and the next drawing is drawn in my default (or the app's) |
 | 2 | Where a symbol's note shows | The chart's legend, the symbol card and an icon on its watchlist row (the note in its tooltip). Claude does not read the notes (not offered to the chat, MCP or "This screen") |
-| 3 | What the `.ics` file holds and how it is delivered | What the calendar shows now (its filters and symbols), downloaded; no subscription address |
+| 3 | What the `.ics` file holds and how it is delivered | What the calendar shows now (its kinds and watchlist), from today to a year ahead, downloaded; no subscription address |
 | 4 | Where the volume profile's volume per price comes from | The chart's own bars: each bar's volume spread evenly over its high to low range |
 | 5 | Seasonality's cuts | Month of the year, day of the week, and the turn of the month (its last day and first three trading days against the rest) |
 | 6 | Where seasonality shows | A section of the Statistics tab, on the open symbol |
