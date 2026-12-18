@@ -119,8 +119,8 @@ export interface paths {
         post?: never;
         /**
          * Remove Symbol
-         * @description Remove an added symbol (its bars stay in the cache); 409 while a watchlist,
-         *     an alert, its drawings, a paper agent or a pair uses it (the detail names them).
+         * @description Remove an added symbol (its bars stay in the cache); 409 while a watchlist, an alert,
+         *     its drawings, a paper agent, a pair or a shuffled copy uses it (the detail names them).
          */
         delete: operations["remove_symbol_api_symbols_added__symbol__delete"];
         options?: never;
