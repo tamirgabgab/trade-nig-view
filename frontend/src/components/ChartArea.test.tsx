@@ -240,6 +240,15 @@ describe('ChartArea', () => {
     expect(liveEngine().calls.at(-1)?.options).toMatchObject({ decimals: 5, hasVolume: false });
   });
 
+  it('gives the engine the volume profiles of the Structure menu, sessions intraday only', async () => {
+    useStructureStore.setState({ profileVisible: true, profileSessions: true });
+    stubBars();
+    renderWithQuery(<ChartArea />);
+    await within(legend()).findByText(/Apple/);
+    expect(liveEngine().profiles).toEqual({ visible: true, sessions: null, fixed: [] });
+    useStructureStore.setState(useStructureStore.getInitialState());
+  });
+
   it('shows the error and retries', async () => {
     const user = userEvent.setup();
     let fail = true;

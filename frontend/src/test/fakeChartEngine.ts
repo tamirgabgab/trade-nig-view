@@ -1,6 +1,7 @@
 import type { EquityMarks } from '../chart/equityLayer.ts';
 import type { EventMark } from '../chart/eventMarks.ts';
 import type { ForecastView } from '../chart/forecastLayer.ts';
+import { NO_PROFILES, type VolumeProfileView } from '../chart/volumeProfileLayer.ts';
 import type { GapZone } from '../chart/gapLayer.ts';
 import type { NewsMark, SignalMark } from '../chart/signalMarkers.ts';
 import type { TradeBox } from '../chart/tradeLayer.ts';
@@ -203,6 +204,12 @@ export class FakeChartEngine {
 
   setGaps(zones: readonly GapZone[]): void {
     this.gapZones = zones;
+  }
+
+  profiles: VolumeProfileView = NO_PROFILES;
+
+  setVolumeProfile(view: VolumeProfileView): void {
+    this.profiles = view;
   }
 
   signals: readonly SignalMark[] = [];

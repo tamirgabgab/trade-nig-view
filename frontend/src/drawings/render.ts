@@ -257,9 +257,12 @@ function drawRange(
   ctx.fillStyle = withAlpha(color, FILL_ALPHA);
   ctx.fillRect(left, top, right - left, bottom - top);
 
-  // A statistics range is a span of time (like a date range); a return range is two prices at
-  // two times (like a date and price range).
-  const timeOnly = drawing.type === 'date_range' || drawing.type === 'stats_range';
+  // A statistics range and a volume profile are spans of time (like a date range); a return
+  // range is two prices at two times (like a date and price range).
+  const timeOnly =
+    drawing.type === 'date_range' ||
+    drawing.type === 'stats_range' ||
+    drawing.type === 'volume_profile';
   if (!timeOnly) {
     arrow(ctx, { x: mid.x, y: a.y }, { x: mid.x, y: b.y });
     if (drawing.type === 'price_range') {

@@ -116,6 +116,10 @@ export function rangeLabel(drawing: Drawing, decimals: number, span: Span | null
         `${span === null ? '—' : String(Math.abs(span.bars) + 1)} bars, ${formatDuration(Math.abs(b.time - a.time))}`,
         'Statistics: see the side panel',
       ];
+    case 'volume_profile':
+      return [
+        `${span === null ? '—' : String(Math.abs(span.bars) + 1)} bars, ${formatDuration(Math.abs(b.time - a.time))}`,
+      ];
     default:
       return [];
   }

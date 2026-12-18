@@ -136,6 +136,7 @@ CONCEPT_PAGES: dict[str, str] = {
     "multiple-testing": "Tests on a family: FDR, SPA and StepM",
     # Small additions (SA1).
     "seasonality": "Seasonality: months, weekdays and the turn of the month",
+    "volume-profile": "Volume profile: where the volume traded by price",
     # The relationships lab (QB5, ADR 0149).
     "relationships": "Relationships: clusters, the tree and correlation breaks",
     "factor-exposure": "Factor exposure",

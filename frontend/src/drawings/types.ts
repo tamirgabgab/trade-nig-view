@@ -21,6 +21,7 @@ export type DrawingType =
   | 'date_price_range'
   | 'return_range'
   | 'stats_range'
+  | 'volume_profile'
   | 'trade_plan'
   | 'icon'
   | 'xabcd'
@@ -102,6 +103,7 @@ export const POINT_COUNT: Record<DrawingType, number> = {
   date_price_range: 2,
   return_range: 2,
   stats_range: 2,
+  volume_profile: 2,
   trade_plan: 3,
   icon: 1,
   xabcd: 5,

@@ -61,6 +61,7 @@ const RANGES: ReadonlySet<Drawing['type']> = new Set([
   'date_price_range',
   'return_range',
   'stats_range',
+  'volume_profile',
 ]);
 
 /** A range tool: a box between its two anchors with a measurement label. */
@@ -139,6 +140,7 @@ export function strokes(
     case 'date_price_range':
     case 'return_range':
     case 'stats_range':
+    case 'volume_profile':
     case 'trade_plan':
       return [];
   }

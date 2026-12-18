@@ -37,6 +37,7 @@ import {
 import type { ForecastView } from '../chart/forecastLayer.ts';
 import type { EquityMarks } from '../chart/equityLayer.ts';
 import type { GapZone } from '../chart/gapLayer.ts';
+import { NO_PROFILES, type VolumeProfileView } from '../chart/volumeProfileLayer.ts';
 import { paneDecimals, type LogicalRange } from '../chart/seriesData.ts';
 import type { EventMark } from '../chart/eventMarks.ts';
 import type { NewsMark, SignalMark } from '../chart/signalMarkers.ts';
@@ -224,6 +225,7 @@ export const ChartArea = memo(function ChartArea({ slot = 0 }: ChartAreaProps) {
   const barsRef = useRef<readonly Bar[]>([]);
   const tradeBoxesRef = useRef<readonly TradeBox[]>([]);
   const equityMarksRef = useRef<EquityMarks | null>(null);
+  const profileRef = useRef<VolumeProfileView>(NO_PROFILES);
   // The forecast candle under the pointer (its tooltip); a click on the fan opens the Forecast tab.
   const [forecastHover, setForecastHover] = useState<{
     h: number;
@@ -253,6 +255,7 @@ export const ChartArea = memo(function ChartArea({ slot = 0 }: ChartAreaProps) {
       engine?.setEventMarks(eventMarksRef.current);
       engine?.setTrades(tradeBoxesRef.current);
       engine?.setEquity(equityMarksRef.current);
+      engine?.setVolumeProfile(profileRef.current);
       unsubscribeForecast.current();
       if (engine === null) return;
       const offPointer = engine.onPointer((at) => {
@@ -754,6 +757,40 @@ export const ChartArea = memo(function ChartArea({ slot = 0 }: ChartAreaProps) {
     drawingsRef.current = { ...NO_DRAWINGS, drawings: sameSeries ? readOnly : [], hideAll };
     if (!active) engineRef.current?.setDrawings(drawingsRef.current);
   }, [active, attachDrawings, readOnly, hideAll, sameSeries]);
+
+  // Volume profiles (SA1, the Structure menu and the Volume profile drawings).
+  const ownDrawings = useDrawingStore((s) => s.drawings);
+  const shownDrawings = active ? ownDrawings : readOnly;
+  useEffect(() => {
+    profileRef.current = {
+      visible: structure.profileVisible,
+      // Each day by the exchange's clock, as the session breaks.
+      sessions:
+        structure.profileSessions && intraday && info !== undefined
+          ? neverCloses(info)
+            ? 'UTC'
+            : info.timezone
+          : null,
+      fixed:
+        hideAll || !sameSeries
+          ? []
+          : shownDrawings.flatMap((d) => {
+              const [a, b] = d.points;
+              return d.type === 'volume_profile' && !d.hidden && a && b
+                ? [{ from: a.time, to: b.time }]
+                : [];
+            }),
+    };
+    engineRef.current?.setVolumeProfile(profileRef.current);
+  }, [
+    structure.profileVisible,
+    structure.profileSessions,
+    intraday,
+    info,
+    hideAll,
+    sameSeries,
+    shownDrawings,
+  ]);
 
   // A new data set (another symbol or interval, a chart just shown) takes the time span the
   // charts share, unless a saved layout or a range button sets its view.

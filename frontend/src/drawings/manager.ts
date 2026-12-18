@@ -78,6 +78,7 @@ export const TOOL_LABELS: Record<DrawingType, string> = {
   date_price_range: 'Date and price range',
   return_range: 'Return',
   stats_range: 'Statistics',
+  volume_profile: 'Volume profile',
   trade_plan: 'Trade plan',
   icon: 'Icon',
   xabcd: 'XABCD pattern',
@@ -95,6 +96,7 @@ const THIN: ReadonlySet<DrawingType> = new Set([
   'date_price_range',
   'return_range',
   'stats_range',
+  'volume_profile',
   'trade_plan',
 ]);
 

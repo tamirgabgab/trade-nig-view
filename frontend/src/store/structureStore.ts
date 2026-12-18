@@ -32,6 +32,9 @@ interface Persisted {
   gapPartial: boolean;
   forecast: boolean;
   forecastSettings: ForecastSettings;
+  /** Volume profiles (SA1): the visible range's, and each session's (intraday). */
+  profileVisible: boolean;
+  profileSessions: boolean;
 }
 
 export interface StructureState extends Persisted {
@@ -40,6 +43,8 @@ export interface StructureState extends Persisted {
   setGapPartial: (partial: boolean) => void;
   toggleForecast: () => void;
   setForecastSettings: (change: Partial<ForecastSettings>) => void;
+  toggleProfileVisible: () => void;
+  toggleProfileSessions: () => void;
 }
 
 const inRange = (v: unknown, lo: number, hi: number, fallback: number) =>
@@ -70,12 +75,14 @@ export function sanitizePersisted(persisted: unknown): Persisted {
     gapPartial: r['gapPartial'] === true,
     forecast: r['forecast'] === true,
     forecastSettings: sanitizeForecast(r['forecastSettings']),
+    profileVisible: r['profileVisible'] === true,
+    profileSessions: r['profileSessions'] === true,
   };
 }
 
 /**
- * Market-structure overlays that are not indicators: the gap zones, the forecast (P3) and their
- * settings (previous-period levels and pivots are registry indicators). Remembered between visits.
+ * Market-structure overlays that are not indicators: the gap zones, the forecast (P3), the
+ * volume profiles (SA1) and their settings (previous-period levels and pivots are registry indicators). Remembered between visits.
  */
 export const useStructureStore = create<StructureState>()(
   persist(
@@ -100,6 +107,14 @@ export const useStructureStore = create<StructureState>()(
       setForecastSettings: (change) => {
         set((s) => ({ forecastSettings: sanitizeForecast({ ...s.forecastSettings, ...change }) }));
       },
+      profileVisible: false,
+      profileSessions: false,
+      toggleProfileVisible: () => {
+        set((s) => ({ profileVisible: !s.profileVisible }));
+      },
+      toggleProfileSessions: () => {
+        set((s) => ({ profileSessions: !s.profileSessions }));
+      },
     }),
     {
       name: 'chartlab.structure',
@@ -111,6 +126,8 @@ export const useStructureStore = create<StructureState>()(
         gapPartial: s.gapPartial,
         forecast: s.forecast,
         forecastSettings: s.forecastSettings,
+        profileVisible: s.profileVisible,
+        profileSessions: s.profileSessions,
       }),
       migrate: (persisted) => sanitizePersisted(persisted),
       merge: (persisted, current) => ({ ...current, ...sanitizePersisted(persisted) }),

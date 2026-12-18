@@ -160,6 +160,30 @@ test('Statistics tool: a range opens the panel with its return distribution', as
     .toBe('open');
 });
 
+test('Volume profile: the tool saves a two-point range; the Structure menu shows the visible one', async ({
+  page,
+}) => {
+  const box = await page.getByTestId('chart-canvas').boundingBox();
+  if (box === null) throw new Error('no chart');
+  await pickMeasureTool(page, 'Volume profile');
+  await page.mouse.move(box.x + 150, box.y + 200);
+  await page.mouse.down();
+  await page.mouse.move(box.x + 600, box.y + 200, { steps: 6 });
+  await page.mouse.up();
+  await expect
+    .poll(async () => (await saved(page)).drawings.map((d) => d.type))
+    .toEqual(['volume_profile']);
+
+  const structure = page.getByRole('button', { name: 'Structure', exact: true });
+  await structure.click();
+  const visible = page.getByRole('menuitemcheckbox', { name: 'Volume profile: visible range' });
+  await visible.click();
+  await structure.click();
+  await expect(visible).toBeChecked();
+  await page.keyboard.press('Escape');
+  await page.screenshot({ path: 'test-results/volume-profile.png' });
+});
+
 test('Trade plan tool: entry, target and stop open the tab with the chances', async ({ page }) => {
   const box = await page.getByTestId('chart-canvas').boundingBox();
   if (box === null) throw new Error('no chart');

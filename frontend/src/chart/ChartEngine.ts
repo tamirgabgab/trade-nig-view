@@ -74,6 +74,7 @@ import { DrawingLayer } from './drawingLayer.ts';
 import { ForecastLayer, type ForecastView } from './forecastLayer.ts';
 import { BackgroundLayer, backgroundRuns, outsideRuns } from './backgroundLayer.ts';
 import { GapLayer, type GapZone } from './gapLayer.ts';
+import { VolumeProfileLayer, type VolumeProfileView } from './volumeProfileLayer.ts';
 import { EquityLayer, type EquityMarks } from './equityLayer.ts';
 import { ReplayLayer } from './replayLayer.ts';
 import { readChartTheme, withAlpha, type ChartTheme } from './theme.ts';
@@ -399,6 +400,15 @@ export class ChartEngine {
     (price) => this.priceToY(price),
     () => ({ up: this.theme.up, down: this.theme.down, filled: this.theme.textMuted }),
   );
+  /** Volume profiles (SA1): the visible range's, each session's and the drawings'. */
+  private readonly profileLayer = new VolumeProfileLayer(
+    () => this.bars,
+    () => this.barTimes,
+    () => this.chart.timeScale().getVisibleLogicalRange(),
+    (index) => logicalToX(index, (i) => this.chart.timeScale().logicalToCoordinate(i as Logical)),
+    (price) => this.priceToY(price),
+    () => ({ up: this.theme.up, down: this.theme.down, line: this.theme.text }),
+  );
   private readonly tradeLayer = new TradeLayer(
     (index) => this.chart.timeScale().logicalToCoordinate(index as Logical),
     (price) => this.priceToY(price),
@@ -517,6 +527,7 @@ export class ChartEngine {
     this.main.attachPrimitive(this.countdownLayer);
     this.main.attachPrimitive(this.backgroundLayer);
     this.main.attachPrimitive(this.gapLayer);
+    this.main.attachPrimitive(this.profileLayer);
     this.main.attachPrimitive(this.tradeLayer);
     this.main.attachPrimitive(this.drawingLayer);
     this.main.attachPrimitive(this.forecastLayer);
@@ -1137,6 +1148,7 @@ export class ChartEngine {
     this.main.attachPrimitive(this.countdownLayer);
     this.main.attachPrimitive(this.backgroundLayer);
     this.main.attachPrimitive(this.gapLayer);
+    this.main.attachPrimitive(this.profileLayer);
     this.main.attachPrimitive(this.tradeLayer);
     this.main.attachPrimitive(this.drawingLayer);
     this.main.attachPrimitive(this.forecastLayer);
@@ -1315,6 +1327,11 @@ export class ChartEngine {
   }
 
   /** Show these gap zones (bar indexes of the current bars) under the bars. */
+  /** Volume profiles (SA1): the visible range's, each session's and the drawings' spans. */
+  setVolumeProfile(view: VolumeProfileView): void {
+    this.profileLayer.set(view);
+  }
+
   setGaps(zones: readonly GapZone[]): void {
     this.gapLayer.set(zones);
   }

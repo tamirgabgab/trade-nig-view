@@ -9155,7 +9155,7 @@ export interface components {
              * Type
              * @enum {string}
              */
-            type: "trend_line" | "ray" | "extended_line" | "horizontal_line" | "horizontal_ray" | "vertical_line" | "rectangle" | "text" | "fib_retracement" | "fib_extension" | "parallel_channel" | "price_range" | "date_range" | "date_price_range" | "return_range" | "stats_range" | "trade_plan" | "icon" | "xabcd" | "abcd" | "head_shoulders";
+            type: "trend_line" | "ray" | "extended_line" | "horizontal_line" | "horizontal_ray" | "vertical_line" | "rectangle" | "text" | "fib_retracement" | "fib_extension" | "parallel_channel" | "price_range" | "date_range" | "date_price_range" | "return_range" | "stats_range" | "volume_profile" | "trade_plan" | "icon" | "xabcd" | "abcd" | "head_shoulders";
             /** Points */
             points: components["schemas"]["DrawingPoint"][];
             /**
@@ -26342,7 +26342,7 @@ export interface components {
             stay_in_drawing: boolean;
             /** Last Tool */
             last_tool?: {
-                [key: string]: "trend_line" | "ray" | "extended_line" | "horizontal_line" | "horizontal_ray" | "vertical_line" | "rectangle" | "text" | "fib_retracement" | "fib_extension" | "parallel_channel" | "price_range" | "date_range" | "date_price_range" | "return_range" | "stats_range" | "trade_plan" | "icon" | "xabcd" | "abcd" | "head_shoulders";
+                [key: string]: "trend_line" | "ray" | "extended_line" | "horizontal_line" | "horizontal_ray" | "vertical_line" | "rectangle" | "text" | "fib_retracement" | "fib_extension" | "parallel_channel" | "price_range" | "date_range" | "date_price_range" | "return_range" | "stats_range" | "volume_profile" | "trade_plan" | "icon" | "xabcd" | "abcd" | "head_shoulders";
             };
             /**
              * Icon
