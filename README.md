@@ -109,6 +109,12 @@ user's machine.
   sets it, never the key; what leaves the machine, by host (what is sent, when, with which key); the log level,
   applied at once. **About** shows the versions and the data folder, and **Copy diagnostics** copies them with the
   keys as yes or no and the settings that differ from the defaults, for a bug report.
+- **Knobs and calculation defaults added after DEF** (ADR 0188), each at today's value: the chat's tool calls,
+  proposals, research runs a day and conversations kept; the recent symbols (0 hides them); the volume profile's rows,
+  value area and width (a drawing keeps its own); one wait for the background checks; the `.ics` event length and
+  Export ahead. Settings › Quant adds seasonality's fewest days, turn-of-month days and Holm level, relations' break
+  rows, factor days and |t|, the research agent's conditions and pairs' share, and the board's calibration bins, each
+  recorded in its run.
 
 **Your data, backed up**
 - The backend backs up `app.db` (strategies, layouts, agents, accounts and their journals) once a day and `bars.db`
