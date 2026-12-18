@@ -521,18 +521,17 @@ def _pin_and_restore(backup: Path, old: int, commit: str, data_dir: Path, repo: 
     """Move the code to ``commit`` then put ``backup`` back; nothing changes (1) if either fails."""
     # The code first: a checkout can still fail (an untracked file in its way, a file held open
     # on Windows), and the file put back under the newer code would be upgraded again at start.
-    head = _git(repo, "symbolic-ref", "--quiet", "--short", "HEAD").stdout.strip()
-    head = head or _git(repo, "rev-parse", "HEAD").stdout.strip()
+    sha = _git(repo, "rev-parse", "HEAD").stdout.strip()
+    head = _git(repo, "symbolic-ref", "--quiet", "--short", "HEAD").stdout.strip() or sha
     moved = _git(repo, "checkout", "--quiet", "--detach", commit)
     if moved.returncode != 0:
-        print(f"git could not check out {commit[:12]}: {moved.stderr.strip()} Nothing changed.")
-        return 1
+        print(f"git could not check out {commit[:12]}: {moved.stderr.strip()}")
+        return _move_back(repo, head, sha)
     try:
         aside = restore(backup, data_dir, datetime.now(UTC))
     except BackupError as exc:
-        _git(repo, "checkout", "--quiet", head)
-        print(f"{exc}. The code is back on {head}.")
-        return 1
+        print(f"{exc}.")
+        return _move_back(repo, head, sha)
     print(f"Restored app.db (version {old}) from {backup.name}.")
     if aside is not None:
         print(f"The file it replaced is kept as {aside}.")
@@ -540,6 +539,18 @@ def _pin_and_restore(backup: Path, old: int, commit: str, data_dir: Path, repo: 
     print("The desktop icon does not update while it is pinned. To go back to the newest version:")
     print(f'  git -C "{repo}" switch main')
     return 0
+
+
+def _move_back(repo: Path, head: str, sha: str) -> int:
+    """Put the code back on ``head`` (a branch, or ``sha``) after a step that failed: a checkout
+    that failed can leave part of the tree written (the checks before allowed no local changes,
+    so forcing loses nothing); 1 either way, and the command to finish if git cannot."""
+    back = _git(repo, "checkout", "--quiet", "--force", head)
+    if back.returncode == 0 and _git(repo, "rev-parse", "HEAD").stdout.strip() == sha:
+        print(f"The code is on {head} as before. Nothing changed.")
+    else:
+        print(f'git could not move the code back: run git -C "{repo}" checkout --force {head}')
+    return 1
 
 
 _SHA = re.compile(r"^[0-9a-f]{40}$")
