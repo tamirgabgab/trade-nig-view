@@ -3942,6 +3942,27 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/calendar.ics": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Calendar Ics
+         * @description ``GET /api/calendar``'s events as an iCalendar file to download (SA1): a symbol's event
+         *     titled with its ticker, a market's as it is.
+         */
+        get: operations["get_calendar_ics_api_calendar_ics_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/alerts": {
         parameters: {
             query?: never;
@@ -35667,6 +35688,42 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["CalendarResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_calendar_ics_api_calendar_ics_get: {
+        parameters: {
+            query: {
+                start: string;
+                end: string;
+                /** @description Comma-separated; omitted: every watchlist's */
+                symbols?: string | null;
+                /** @description Omitted: every kind */
+                kinds?: ("holiday" | "early_close" | "earnings" | "dividend" | "split" | "boi_rate")[] | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description An iCalendar file */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "text/calendar": unknown;
                 };
             };
             /** @description Validation Error */

@@ -5,19 +5,21 @@ Information, not advice."""
 
 from __future__ import annotations
 
-from datetime import date
+from datetime import UTC, date, datetime
 from http import HTTPStatus
 from typing import Annotated, cast
 
-from fastapi import APIRouter, Depends, Query, Request
+from fastapi import APIRouter, Depends, Query, Request, Response
 from pydantic import BaseModel, Field
 
 from app.api.deps import get_universe, get_watchlists
 from app.api.watchlists import list_watchlists
 from app.data.calendar_events import KINDS, CalendarRefresher, CalendarStore, EventKind, EventSource
 from app.data.earnings import When
+from app.data.ics import IcsEvent, to_ics
 from app.data.trading_calendar import calendar_for
 from app.data.universe import Universe
+from app.display import fmt
 from app.errors import ChartLabError
 from app.storage.documents import DocumentStore
 
@@ -115,4 +117,54 @@ def get_calendar(
             for e in found
         ],
         pending=[] if refresher is None else refresher.pending(infos),
+    )
+
+
+_WHEN = {"before_open": "Before the open", "after_close": "After the close"}
+
+
+def _note(e: CalendarEventOut, currency: str) -> str:
+    """The details a calendar app shows under the title."""
+    parts = [
+        *([] if e.amount is None else [f"{fmt(e.amount, 'money', currency=currency)} a share"]),
+        *([] if e.pay_date is None else [f"paid {e.pay_date}"]),
+        *([] if e.when is None or e.when not in _WHEN else [_WHEN[e.when]]),
+        *(["an estimate"] if e.estimated else []),
+        f"source: {e.source}",
+    ]
+    return ", ".join(parts)
+
+
+@router.get(
+    "/calendar.ics",
+    response_class=Response,
+    responses={200: {"content": {"text/calendar": {}}, "description": "An iCalendar file"}},
+)
+def get_calendar_ics(
+    store: Annotated[CalendarStore, Depends(get_calendar_store)],
+    refresher: Annotated[CalendarRefresher | None, Depends(get_calendar_refresher)],
+    universe: Annotated[Universe, Depends(get_universe)],
+    watchlists: Annotated[DocumentStore, Depends(get_watchlists)],
+    start: date,
+    end: date,
+    symbols: Annotated[
+        str | None,
+        Query(max_length=4000, description="Comma-separated; omitted: every watchlist's"),
+    ] = None,
+    kinds: Annotated[list[EventKind] | None, Query(description="Omitted: every kind")] = None,
+) -> Response:
+    """``GET /api/calendar``'s events as an iCalendar file to download (SA1): a symbol's event
+    titled with its ticker, a market's as it is."""
+    found = get_calendar(store, refresher, universe, watchlists, start, end, symbols, kinds)
+    events: list[IcsEvent] = []
+    for e in found.events:
+        info = None if e.symbol is None else universe.resolve(e.symbol)
+        title = e.title if info is None else f"{info.display} {e.title.lower()}"
+        currency = "" if info is None else info.currency
+        events.append(IcsEvent(date.fromisoformat(e.date), e.kind, e.symbol, title, e.time,
+                               _note(e, currency)))  # fmt: skip
+    return Response(
+        to_ics(events, datetime.now(UTC)),
+        media_type="text/calendar; charset=utf-8",
+        headers={"Content-Disposition": 'attachment; filename="chartlab-calendar.ics"'},
     )
