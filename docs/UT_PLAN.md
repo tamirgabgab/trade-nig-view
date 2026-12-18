@@ -173,8 +173,17 @@ element's position, or a unit test), then fixed. Found in the review (the guide'
   chapters and `controls.json` checked, every screenshot the phase changed retaken, one demo in the order of the
   screens.
 
+## Answers (2026-12-18, before UT1)
+| Question | Answer |
+|---|---|
+| When | Now: Phase UT goes before XY8 (the user said to start UT1). |
+| A KPI value too wide for one line | Steps down one tier and stays on one line: 16px values (boxed or plain) to 14px, the lead's 24px to 16px; the Planner's 24px cards to 16px. A change or a count moves to its own small line under the value. |
+| The Strategy panel's tabs | One row that scrolls sideways, the active tab scrolled into view. |
+| The Settings list taller than the window | It scrolls as it does; a thin shadow at its bottom edge says more is below. |
+| The rail at 1280×800 | The minimum now: it scrolls inside its height and never covers the bottom bar; names and pins in UT2. |
+
 ## Questions still open (each asked before its round)
-1. **When:** before XY8 (its chat panel then lands in UT3's side panel), after XY17, or between; and AB5.
+1. ~~**When**~~: answered above.
 2. **UT2:** the rail open with names by default or closed; which tabs pinned by default.
 3. **UT3:** wide by default for Strategy; the split's limit of two.
 4. **UT4:** the kinds of messages kept; how many days; the backend (proposed) or the browser.

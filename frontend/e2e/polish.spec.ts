@@ -1,0 +1,94 @@
+/**
+ * UT1, the polish of what exists: nothing cut, clipped or covered at 1280×800 (the window the
+ * review found the defects in). Each check names the defect it guards.
+ */
+import { expect, test, type Locator, type Page } from '@playwright/test';
+
+import { freshStart } from './fixtures.ts';
+
+/** The texts under `root` that their box cuts: an ellipsis, a hidden overflow, or a button whose
+ *  label is wider than the button. A tooltip inside a control is not its text and is skipped. */
+async function cut(root: Locator): Promise<string[]> {
+  return root.evaluate((element) => {
+    const found: string[] = [];
+    for (const el of element.querySelectorAll<HTMLElement>('*')) {
+      if (!el.checkVisibility() || el.closest('svg, [role="tooltip"]') !== null) continue;
+      if (el.querySelector('[role="tooltip"]') !== null) continue;
+      const style = getComputedStyle(el);
+      const clips =
+        el.tagName === 'BUTTON' ||
+        style.textOverflow === 'ellipsis' ||
+        style.overflowX === 'hidden' ||
+        style.overflowX === 'clip';
+      const text = (el.textContent ?? '').trim();
+      if (clips && text !== '' && el.scrollWidth > el.clientWidth + 1) found.push(text.slice(0, 80));
+    }
+    return found;
+  });
+}
+
+/** The tick labels of an SVG chart that stick out of its left edge. */
+async function clippedTicks(chart: Locator): Promise<string[]> {
+  return chart.evaluate((svg) => {
+    const left = svg.getBoundingClientRect().left;
+    return [...svg.querySelectorAll('text')]
+      .filter((t) => t.getBoundingClientRect().left < left - 0.5)
+      .map((t) => t.textContent ?? '');
+  });
+}
+
+async function backtest(page: Page): Promise<{ tab: Locator; panel: Locator }> {
+  await page.getByRole('button', { name: 'Show strategy' }).click();
+  const tab = page.getByRole('region', { name: 'Strategy' });
+  await tab
+    .getByRole('combobox', { name: 'Strategy' })
+    .selectOption({ label: 'Example: MA 20/50 cross with the weekly trend' });
+  await tab.getByRole('button', { name: 'Run backtest' }).click();
+  const panel = page.getByRole('region', { name: 'Results panel' });
+  await expect(panel.getByRole('img').first()).toHaveAccessibleName(/strategy ended at/, {
+    timeout: 30_000,
+  });
+  return { tab, panel };
+}
+
+test.beforeEach(async ({ page }) => {
+  await freshStart(page);
+  await expect(page.getByLabel('Price legend').locator('[data-field="C"]')).toBeVisible();
+});
+
+test('UT1: the rail scrolls inside its height and leaves the bottom bar uncovered', async ({
+  page,
+}) => {
+  const link = page.getByRole('link', { name: 'Charts by TradingView' });
+  const box = await link.boundingBox();
+  expect(box).not.toBeNull();
+  if (box === null) return;
+  // The link's right end is the topmost element at its own point, not a rail button.
+  const top = await page.evaluate(
+    ([x, y]) => document.elementFromPoint(x, y)?.closest('a')?.textContent ?? null,
+    [box.x + box.width - 4, box.y + box.height / 2] as const,
+  );
+  expect(top).toContain('Charts by TradingView');
+  // Every rail button still reachable: the last one scrolls into view above the bottom bar.
+  const rail = page.getByRole('toolbar', { name: 'Sidebar widgets' });
+  const last = rail.getByRole('button').last();
+  await last.scrollIntoViewIfNeeded();
+  const lastBox = await last.boundingBox();
+  expect(lastBox !== null && lastBox.y + lastBox.height <= box.y).toBe(true);
+});
+
+test('UT1: the Strategy panel and its results cut no text, the equity axis clips no label', async ({
+  page,
+}) => {
+  const { tab, panel } = await backtest(page);
+  // The sections stay in one row, the active one in view.
+  const sections = tab.getByRole('navigation', { name: 'Strategy sections' }).getByRole('button');
+  const tops = await sections.evaluateAll((buttons) =>
+    buttons.map((b) => b.getBoundingClientRect().top),
+  );
+  expect(new Set(tops).size).toBe(1);
+  expect(await cut(tab)).toEqual([]);
+  expect(await cut(panel)).toEqual([]);
+  const equity = panel.getByRole('img', { name: /^Equity from/ });
+  expect(await clippedTicks(equity)).toEqual([]);
+});
