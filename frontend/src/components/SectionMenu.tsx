@@ -42,6 +42,12 @@ export function SectionMenu() {
       document.removeEventListener('scroll', onScroll, true);
     };
   }, []);
+  // The current anchor stays in view in the row that scrolls sideways (UT1).
+  useEffect(() => {
+    nav.current
+      ?.querySelector('[aria-current]')
+      ?.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+  }, [current]);
   const go = (id: SectionId) => {
     useStrategyStore.getState().setOpen(id, true);
     clicked.current = id;

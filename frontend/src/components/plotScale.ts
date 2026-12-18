@@ -75,3 +75,13 @@ export function nearestIndex(xs: readonly number[], x: number): number {
 
 /** Period ticks of the frequency plots (log axis, 2 to 200 bars). */
 export const PERIOD_TICKS = [2, 5, 10, 20, 50, 100, 200];
+
+/**
+ * The room a left axis needs for its labels, in px (UT1): the widest label at `fontPx`, plus the
+ * 4px gap to the plot and a 4px margin. Each character counts 0.62 em, a comma, a period or a
+ * space 0.32 em: tabular digits are about 0.6 em, so a label never reaches past the edge.
+ */
+export function axisRoom(labels: readonly string[], fontPx: number): number {
+  const em = (label: string) => 0.62 * label.length - 0.3 * (label.match(/[,. ]/g)?.length ?? 0);
+  return Math.ceil(Math.max(0, ...labels.map(em)) * fontPx) + 8;
+}

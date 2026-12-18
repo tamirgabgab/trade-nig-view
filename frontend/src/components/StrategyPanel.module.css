@@ -64,6 +64,22 @@
   margin-top: var(--space-2);
 }
 
+/* A label longer than its column wraps inside the button (UT1), never cut at its edges; above
+   the size's fixed height. */
+.actions > button,
+.actions > button[data-size] {
+  height: auto;
+  min-height: var(--size-control);
+  padding-block: 2px;
+  white-space: normal;
+}
+
+/* A row's buttons in a table, each as wide as its word. */
+.rowActions {
+  display: flex;
+  gap: var(--space-1);
+}
+
 .glyph {
   display: inline-block;
   width: 14px;

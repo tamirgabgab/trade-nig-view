@@ -1,4 +1,4 @@
-import { extent, logTicks, nearestIndex, niceTicks, scale } from './plotScale.ts';
+import { axisRoom, extent, logTicks, nearestIndex, niceTicks, scale } from './plotScale.ts';
 
 describe('plot scales', () => {
   it('maps a linear domain onto a range, inverted ranges included', () => {
@@ -47,5 +47,18 @@ describe('logTicks', () => {
     expect(logTicks(15, 120)).toEqual([20, 50, 100]);
     expect(logTicks(15_000, 2_000_000)).toEqual([100_000, 1_000_000]);
     expect(logTicks(101, 180)).toEqual(niceTicks(101, 180, 4)); // no two round ticks inside
+  });
+});
+
+describe('axisRoom', () => {
+  it('takes the widest label, narrow for separators, plus the gap and the margin', () => {
+    // "1,000,000.00": 9 digits at 0.62 em and 3 separators at 0.32 em = 6.54 em.
+    expect(axisRoom(['100,000.00', '1,000,000.00'], 12)).toBe(Math.ceil(6.54 * 12) + 8);
+    expect(axisRoom(['0.00%', '−88.15%'], 12)).toBe(Math.ceil((6 * 0.62 + 0.32) * 12) + 8);
+  });
+
+  it('grows with the text size, and leaves only the gaps for no labels', () => {
+    expect(axisRoom(['1,000.00'], 15)).toBeGreaterThan(axisRoom(['1,000.00'], 12));
+    expect(axisRoom([], 12)).toBe(8);
   });
 });

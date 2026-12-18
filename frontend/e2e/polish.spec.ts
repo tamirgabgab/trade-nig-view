@@ -20,8 +20,9 @@ async function cut(root: Locator): Promise<string[]> {
         style.textOverflow === 'ellipsis' ||
         style.overflowX === 'hidden' ||
         style.overflowX === 'clip';
-      const text = (el.textContent ?? '').trim();
-      if (clips && text !== '' && el.scrollWidth > el.clientWidth + 1) found.push(text.slice(0, 80));
+      const text = el.textContent.trim();
+      if (clips && text !== '' && el.scrollWidth > el.clientWidth + 1)
+        found.push(text.slice(0, 80));
     }
     return found;
   });
@@ -33,7 +34,7 @@ async function clippedTicks(chart: Locator): Promise<string[]> {
     const left = svg.getBoundingClientRect().left;
     return [...svg.querySelectorAll('text')]
       .filter((t) => t.getBoundingClientRect().left < left - 0.5)
-      .map((t) => t.textContent ?? '');
+      .map((t) => t.textContent);
   });
 }
 
@@ -87,6 +88,17 @@ test('UT1: the Strategy panel and its results cut no text, the equity axis clips
     buttons.map((b) => b.getBoundingClientRect().top),
   );
   expect(new Set(tops).size).toBe(1);
+  // Every section unfolded: the last anchor scrolled into view when it is current.
+  for (const name of ['Evaluate', 'Leaderboard', 'Ideas']) {
+    await sections.filter({ hasText: name }).click();
+  }
+  await expect(sections.last()).toHaveAttribute('aria-current', 'location');
+  const inRow = await sections.last().evaluate((anchor) => {
+    const a = anchor.getBoundingClientRect();
+    const row = anchor.parentElement?.getBoundingClientRect();
+    return row !== undefined && a.left >= row.left - 0.5 && a.right <= row.right + 0.5;
+  });
+  expect(inRow).toBe(true);
   expect(await cut(tab)).toEqual([]);
   expect(await cut(panel)).toEqual([]);
   const equity = panel.getByRole('img', { name: /^Equity from/ });

@@ -73,22 +73,20 @@ export function SavedRuns() {
   return (
     <div className={f.section}>
       <h3 className={f.heading}>Saved runs</h3>
-      <div className={styles.actions}>
-        <Button
-          size="sm"
-          disabled={pair.length !== 2}
-          title="Pick two runs to compare"
-          onClick={() => {
-            const [a, b] = pair;
-            if (a !== undefined && b !== undefined) showCompare([a, b]);
-          }}
-        >
-          Compare
-        </Button>
-        <span className={f.note}>
-          Every run is saved: the newest 50, and the ones you keep. Pick two to compare.
-        </span>
-      </div>
+      <Button
+        size="sm"
+        disabled={pair.length !== 2}
+        title="Pick two runs to compare"
+        onClick={() => {
+          const [a, b] = pair;
+          if (a !== undefined && b !== undefined) showCompare([a, b]);
+        }}
+      >
+        Compare
+      </Button>
+      <p className={f.note}>
+        Every run is saved: the newest 50, and the ones you keep. Pick two to compare.
+      </p>
       {message !== null && (
         <p className={styles.error} role="alert">
           {message}
@@ -158,7 +156,7 @@ export function SavedRuns() {
                   </td>
                   <td>{formatDay(row.ran_at.slice(0, 10))}</td>
                   <td>
-                    <span className={styles.actions}>
+                    <span className={styles.rowActions}>
                       <Button
                         size="sm"
                         aria-label={`Open ${named}`}

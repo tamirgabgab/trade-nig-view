@@ -10,7 +10,8 @@
 
 .head {
   display: flex;
-  gap: var(--space-3);
+  flex-wrap: wrap;
+  gap: 0 var(--space-3);
   align-items: center;
   justify-content: space-between;
   min-height: 22px;
@@ -25,12 +26,9 @@
   min-width: 0;
 }
 
-/* The reason gives way first on a narrow panel (its full text is the title). */
+/* The reason and the readout wrap on a narrow panel (UT1), never cut. */
 .why {
-  overflow: hidden;
   color: var(--color-text-muted);
-  white-space: nowrap;
-  text-overflow: ellipsis;
 }
 
 .scale label {
@@ -38,11 +36,8 @@
 }
 
 .readout {
-  overflow: hidden;
   font-variant-numeric: tabular-nums;
   font-family: var(--font-numbers);
-  white-space: nowrap;
-  text-overflow: ellipsis;
 }
 
 .strategyKey {

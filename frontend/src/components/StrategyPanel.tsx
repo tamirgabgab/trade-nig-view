@@ -433,17 +433,15 @@ export function StrategyPanel() {
 
         {strategy !== undefined && (
           <div className={f.section}>
-            <div className={styles.actions}>
-              <Button
-                size="sm"
-                aria-pressed={show}
-                onClick={() => {
-                  setShow(!show);
-                }}
-              >
-                {show ? 'Hide signals' : 'Show signals on the chart'}
-              </Button>
-            </div>
+            <Button
+              size="sm"
+              aria-pressed={show}
+              onClick={() => {
+                setShow(!show);
+              }}
+            >
+              {show ? 'Hide signals' : 'Show signals on the chart'}
+            </Button>
             {show && !onDecision && decision !== undefined && (
               <p className={f.note}>
                 Signals are computed on the {profile?.decisionIntervals.join(' or ')} bars of this

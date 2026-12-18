@@ -2,18 +2,20 @@ import { useMemo, useState, type PointerEvent } from 'react';
 
 import type { DrawdownPeriod } from '../api/backtest.ts';
 import { useChartWidth } from '../planner/useChartWidth.ts';
+import { useSettingsStore } from '../store/settingsStore.ts';
 import { autoLog, decimate, drawdown, highest, lowest } from './equityCurve.ts';
 import styles from './EquityChart.module.css';
 import { formatBarTime, localDate } from './formatClock.ts';
 import { format, formatFraction } from './formatNumber.ts';
-import { extent, logTicks, niceTicks, scale } from './plotScale.ts';
+import { axisRoom, extent, logTicks, niceTicks, scale } from './plotScale.ts';
 import fieldStyles from './Field.module.css';
 
-const LEFT = 70;
 const RIGHT = 12;
 const TOP = 8;
 const GAP = 14;
 const BOTTOM = 18;
+/** The ticks' text size (`--text-small`) before the text scale. */
+const TICK_PX = 12;
 /** The equity's share of the height; the drawdown's band takes the rest (G3, UX10). */
 const EQUITY_SHARE = 0.75;
 /** A date tick's room on the time axis (a DD/MM/YYYY label and the gap after it). */
@@ -75,6 +77,7 @@ export function EquityChart({
   controls?: boolean;
 }) {
   const [ref, width] = useChartWidth();
+  const textScale = useSettingsStore((s) => s.textScale);
   const [axis, setAxis] = useState<Scale>('auto');
   const [hover, setHover] = useState<number | null>(null);
   const n = equity.length;
@@ -105,8 +108,17 @@ export function EquityChart({
   const y = scale([lo, hi], [eqBottom, TOP], logOk);
   const ddLow = Math.min(lowest(dd), lowest(ddHeld), -0.01);
   const yDd = scale([ddLow, 0], [ddBottom, ddTop]);
-  const x = (i: number) => LEFT + ((width - LEFT - RIGHT) * i) / Math.max(n - 1, 1);
-  const columns = Math.max(width - LEFT - RIGHT, 1);
+  const ticks = (logOk ? logTicks(lo, hi, 5) : niceTicks(lo, hi, 4)).map(
+    (t) => [t, format(t, 'money')] as const,
+  );
+  const ddTicks = [0, ddLow / 2, ddLow].map((t) => [t, formatFraction(t)] as const);
+  // The left axis as wide as its widest label at the tick's text size (UT1: none clipped).
+  const left = axisRoom(
+    [...ticks, ...ddTicks].map(([, text]) => text),
+    TICK_PX * textScale,
+  );
+  const x = (i: number) => left + ((width - left - RIGHT) * i) / Math.max(n - 1, 1);
+  const columns = Math.max(width - left - RIGHT, 1);
   const path = (values: readonly number[], to: (v: number) => number) =>
     decimate(values, columns)
       .map((i, k) => `${k === 0 ? 'M' : 'L'}${px(x(i))},${px(to(values[i] ?? 0))}`)
@@ -144,7 +156,7 @@ export function EquityChart({
 
   const onMove = (event: PointerEvent<SVGSVGElement>) => {
     const box = event.currentTarget.getBoundingClientRect();
-    const fraction = (event.clientX - box.left - LEFT) / Math.max(box.width - LEFT - RIGHT, 1);
+    const fraction = (event.clientX - box.left - left) / Math.max(box.width - left - RIGHT, 1);
     setHover(Math.min(Math.max(Math.round(fraction * last), 0), last));
   };
 
@@ -202,20 +214,20 @@ export function EquityChart({
           setHover(null);
         }}
       >
-        {(logOk ? logTicks(lo, hi, 5) : niceTicks(lo, hi, 4)).map((t) => (
+        {ticks.map(([t, text]) => (
           <g key={`e${String(t)}`}>
-            <line className={styles.grid} x1={LEFT} x2={width - RIGHT} y1={y(t)} y2={y(t)} />
-            <text className={styles.tick} x={LEFT - 4} y={y(t) + 3}>
-              {format(t, 'money')}
+            <line className={styles.grid} x1={left} x2={width - RIGHT} y1={y(t)} y2={y(t)} />
+            <text className={styles.tick} x={left - 4} y={y(t) + 3}>
+              {text}
             </text>
           </g>
         ))}
         {/* The drawdown's own % scale: 0, the middle and the deepest. */}
-        {[0, ddLow / 2, ddLow].map((t) => (
+        {ddTicks.map(([t, text]) => (
           <g key={`d${String(t)}`}>
-            <line className={styles.grid} x1={LEFT} x2={width - RIGHT} y1={yDd(t)} y2={yDd(t)} />
-            <text className={styles.tick} x={LEFT - 4} y={yDd(t) + 3}>
-              {formatFraction(t)}
+            <line className={styles.grid} x1={left} x2={width - RIGHT} y1={yDd(t)} y2={yDd(t)} />
+            <text className={styles.tick} x={left - 4} y={yDd(t) + 3}>
+              {text}
             </text>
           </g>
         ))}

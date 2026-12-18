@@ -83,16 +83,14 @@ export function StrategyResearch({ query }: { query: BacktestQuery }) {
   return (
     <div className={f.section}>
       <h3 className={f.heading}>Research</h3>
-      <div className={styles.actions}>
-        <Button size="sm" disabled={pending} onClick={run}>
-          Research
-        </Button>
-        <span className={f.note}>
-          Costs, variations, {watchlist?.name ?? 'the watchlist'} ({symbols.length} symbols, cached
-          bars), regimes and luck: seconds.{' '}
-          <LearnLink target="backtesting-honestly">Backtesting honestly</LearnLink>
-        </span>
-      </div>
+      <Button size="sm" disabled={pending} onClick={run}>
+        Research
+      </Button>
+      <p className={f.note}>
+        Costs, variations, {watchlist?.name ?? 'the watchlist'} ({symbols.length} symbols, cached
+        bars), regimes and luck: seconds.{' '}
+        <LearnLink target="backtesting-honestly">Backtesting honestly</LearnLink>
+      </p>
       {pending && (
         <p className={f.note} role="status">
           Researching: tens of runs…
