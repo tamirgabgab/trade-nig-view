@@ -2,11 +2,16 @@
   display: flex;
   gap: var(--space-1);
   padding: 0 var(--space-4);
+  /* Each tab's name on one line (UT1): a strip wider than its room scrolls sideways. */
+  overflow-x: auto;
   border-bottom: 1px solid var(--color-border);
+  scrollbar-width: thin;
 }
 
 .tab {
+  flex: none;
   margin-bottom: -1px;
+  white-space: nowrap;
   padding: var(--space-2);
   border: 0;
   border-bottom: 2px solid transparent;

@@ -202,3 +202,26 @@ test('UT1: the symbol card follows the watchlist with no gap on a tall window', 
   const [above, below] = await Promise.all([heatmap.boundingBox(), card.boundingBox()]);
   expect(above !== null && below !== null && below.y - (above.y + above.height) < 40).toBe(true);
 });
+
+test('UT1: at 960 no view is wider than the window, the header wraps its actions', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 960, height: 720 });
+  const views = page.getByRole('navigation', { name: 'Views' });
+  for (const name of ['Markets', 'Sectors', 'Planner', 'Agents']) {
+    await views.getByRole('button', { name, exact: true }).click();
+    await expect(page.getByRole('heading', { level: 1, name, exact: true })).toBeVisible();
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(
+      960,
+    );
+  }
+  await views.getByRole('button', { name: 'Chart', exact: true }).click(); // the rail is the chart's
+  await page
+    .getByRole('toolbar', { name: 'Sidebar widgets' })
+    .getByRole('button', {
+      name: 'Open screener',
+    })
+    .click();
+  await expect(page.getByRole('heading', { level: 1, name: 'Screener' })).toBeVisible();
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(960);
+});

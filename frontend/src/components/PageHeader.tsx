@@ -27,8 +27,15 @@ export function PageHeader({
         {title}
       </h1>
       <div className={styles.tabs}>{tabs}</div>
-      {actions !== undefined && <div className={styles.actions}>{actions}</div>}
-      {guide !== undefined && <GuideButton section={guide} />}
+      {/* The `?` ends the actions, so it wraps with them on a narrow window (UT1). */}
+      {actions !== undefined ? (
+        <div className={styles.actions}>
+          {actions}
+          {guide !== undefined && <GuideButton section={guide} />}
+        </div>
+      ) : (
+        guide !== undefined && <GuideButton section={guide} />
+      )}
     </header>
   );
 }
