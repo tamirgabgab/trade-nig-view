@@ -26,41 +26,41 @@ export function PaperAgents() {
   const open = () => {
     setCreating(true);
   };
-  // None yet (UT1): the action takes the page's place, as on Accounts.
+  // None yet (UT1): no list, its action in the empty page, as on Accounts.
   const none = agents.isSuccess && list.length === 0;
   return (
     <div className={styles.agents}>
-      <nav className={styles.agentList} aria-label="Agent list">
-        {!none && (
+      {!none && (
+        <nav className={styles.agentList} aria-label="Agent list">
           <Button ref={opener} aria-expanded={creating} onClick={open}>
             New paper agent
           </Button>
-        )}
-        {agents.isError && (
-          <p className={research.error} role="alert">
-            {errorText(agents.error)}
-          </p>
-        )}
-        <ul className={styles.tickets}>
-          {list.map((a) => (
-            <li key={a.id}>
-              <button
-                type="button"
-                className={styles.item}
-                aria-current={a.id === agent?.id ? 'true' : undefined}
-                onClick={() => {
-                  setPicked(a.id);
-                }}
-              >
-                <strong>{a.name}</strong>
-                <span className={styles.muted}>
-                  {a.definition.mode} · {a.hash != null ? 'started' : 'not started'}
-                </span>
-              </button>
-            </li>
-          ))}
-        </ul>
-      </nav>
+          {agents.isError && (
+            <p className={research.error} role="alert">
+              {errorText(agents.error)}
+            </p>
+          )}
+          <ul className={styles.tickets}>
+            {list.map((a) => (
+              <li key={a.id}>
+                <button
+                  type="button"
+                  className={styles.item}
+                  aria-current={a.id === agent?.id ? 'true' : undefined}
+                  onClick={() => {
+                    setPicked(a.id);
+                  }}
+                >
+                  <strong>{a.name}</strong>
+                  <span className={styles.muted}>
+                    {a.definition.mode} · {a.hash != null ? 'started' : 'not started'}
+                  </span>
+                </button>
+              </li>
+            ))}
+          </ul>
+        </nav>
+      )}
       <div className={research.page}>
         {none && (
           <EmptyState

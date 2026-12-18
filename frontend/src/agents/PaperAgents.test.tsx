@@ -15,8 +15,8 @@ describe('PaperAgents (UT1)', () => {
     expect(await screen.findByText(/No paper agent yet/)).toBeInTheDocument();
     const create = screen.getByRole('button', { name: 'New paper agent' });
     expect(create).toHaveAttribute('aria-expanded', 'false');
-    // In the empty page, not the list's column (the list shows its button once there are agents).
-    expect(screen.getByRole('navigation', { name: 'Agent list' })).not.toContainElement(create);
+    // No empty list column beside it: the list and its button come with the first agent.
+    expect(screen.queryByRole('navigation', { name: 'Agent list' })).toBeNull();
     await userEvent.click(create);
     expect(await screen.findByRole('complementary', { name: 'New paper agent' })).toBeVisible();
   });
