@@ -12,14 +12,17 @@ export function ChatDrawer() {
   const close = () => {
     useUiStore.setState({ chatOver: false });
   };
-  // Esc closes it, unless a dialog or menu used that Esc first (they preventDefault).
+  // Esc closes it, unless a dialog, menu or field used that Esc first (they preventDefault). On the
+  // document, it runs before a page's panels (on the window): the drawer lies over them.
   useEffect(() => {
     const onKeyDown = (event: KeyboardEvent) => {
-      if (event.key === 'Escape' && !event.defaultPrevented) close();
+      if (event.key !== 'Escape' || event.defaultPrevented) return;
+      event.preventDefault();
+      close();
     };
-    window.addEventListener('keydown', onKeyDown);
+    document.addEventListener('keydown', onKeyDown);
     return () => {
-      window.removeEventListener('keydown', onKeyDown);
+      document.removeEventListener('keydown', onKeyDown);
     };
   }, []);
   return (

@@ -115,6 +115,7 @@ export function ConversationList({ onPicked }: { onPicked: () => void }) {
               label={`Delete ${c.title}`}
               icon={<Trash2 size={14} />}
               tooltipSide="left"
+              disabled={streaming}
               onClick={() => void remove(c.id, c.title)}
             />
           </li>

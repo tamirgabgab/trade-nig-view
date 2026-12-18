@@ -59,6 +59,12 @@ function withText(answer: ChatMessage, text: string): ChatMessage {
     : { ...answer, parts: [...parts, { kind: 'text', text }] };
 }
 
+/** A conversation being opened (`show`): no question goes until its messages are here. */
+function loading(): boolean {
+  const id = useChatStore.getState().conversationId;
+  return id !== null && id !== useLiveChat.getState().loaded;
+}
+
 /** One event applied to the panel's state. */
 export function apply(event: ChatEvent, client: QueryClient): void {
   switch (event.name) {
@@ -101,6 +107,7 @@ export function apply(event: ChatEvent, client: QueryClient): void {
 /** Ask `text` in the open conversation (or a new one). */
 export async function ask(text: string, client: QueryClient): Promise<void> {
   const { conversationId, screen } = useChatStore.getState();
+  if (loading()) return;
   const screenOn = screen;
   set((s) => ({
     error: null,
@@ -149,10 +156,8 @@ export async function show(id: number | null, client: QueryClient): Promise<void
   const busy = () => useLiveChat.getState().streaming;
   if (busy()) return;
   useChatStore.getState().open(id);
-  if (id === null) {
-    set({ messages: [], error: null, loaded: null });
-    return;
-  }
+  set({ messages: [], error: null, loaded: null }); // nothing of the last one while it loads
+  if (id === null) return;
   try {
     const c = await fetchConversation(client, id);
     if (!busy()) set({ messages: c.messages, error: null, loaded: id }); // a question asked meanwhile

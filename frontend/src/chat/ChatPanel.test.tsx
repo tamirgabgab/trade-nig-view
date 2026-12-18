@@ -8,6 +8,7 @@ import { togglesChat } from '../components/keyTarget.ts';
 import { useChatStore } from '../store/chatStore.ts';
 import { useUiStore } from '../store/uiStore.ts';
 import { jsonResponse, renderWithQuery, stubApi } from '../test/render.tsx';
+import { ChatDrawer } from './ChatDrawer.tsx';
 import { ChatMarkdown } from './ChatMarkdown.tsx';
 import { ChatPanel } from './ChatPanel.tsx';
 import { show, useLiveChat } from './liveChat.ts';
@@ -104,6 +105,7 @@ const KEPT = (id: number, title: string, text: string) =>
 beforeEach(() => {
   useLiveChat.setState({ messages: [], streaming: false, error: null, loaded: null });
   useChatStore.setState({ conversationId: null, screen: true });
+  useUiStore.setState({ view: 'chart', chatOver: false });
 });
 
 describe('parseEvents', () => {
@@ -352,6 +354,7 @@ describe('ChatPanel', () => {
     await userEvent.click(screen.getByRole('button', { name: 'Conversations' }));
     const older = await screen.findByRole('button', { name: 'Older' });
     expect(older).toBeDisabled();
+    expect(screen.getByRole('button', { name: 'Delete Older' })).toBeDisabled();
     await act(async () => {
       await show(3, new QueryClient()); // and the store refuses it too
     });
@@ -402,5 +405,50 @@ describe('toggleChat', () => {
     expect(useUiStore.getState().chatOver).toBe(true);
     useUiStore.getState().toggleChat(false);
     expect(useUiStore.getState().chatOver).toBe(false);
+  });
+});
+
+describe('a conversation loading and the drawer', () => {
+  it('a conversation being opened shows nothing of the last one and takes no question yet', async () => {
+    const chat = vi.fn(() => jsonResponse({}));
+    stubApi({
+      '/api/assistant': { body: INFO },
+      '/api/assistant/usage': { body: MONTH },
+      '/api/assistant/conversations': { body: [] },
+      '/api/assistant/conversations/3': () => new Promise<Response>(() => undefined), // still loading
+      '/api/assistant/chat': chat,
+    });
+    useLiveChat.setState({
+      loaded: 1,
+      messages: [
+        { role: 'user', at: 1, text: 'From conversation one', screen: false, stopped: false },
+      ],
+    });
+    useChatStore.setState({ conversationId: 1 });
+    renderWithQuery(<ChatPanel />);
+    const box = await screen.findByRole('textbox', { name: 'Ask Claude' });
+    await waitFor(() => {
+      expect(box).toBeEnabled();
+    });
+    act(() => {
+      void show(3, new QueryClient());
+    });
+    expect(screen.queryByText('From conversation one')).not.toBeInTheDocument();
+    await userEvent.type(box, 'Too early{Enter}');
+    expect(chat).not.toHaveBeenCalled();
+    expect(screen.getByRole('button', { name: 'Send' })).toBeDisabled();
+  });
+
+  it('Esc closes the drawer first and a panel under it keeps its Esc', () => {
+    const under = vi.fn((e: KeyboardEvent) => e.defaultPrevented);
+    const listener = (e: KeyboardEvent) => under(e);
+    window.addEventListener('keydown', listener); // a page's panel, registered before the drawer
+    stubApi({ '/api/assistant': { body: INFO }, '/api/assistant/conversations': { body: [] } });
+    useUiStore.setState({ view: 'planner', chatOver: true });
+    renderWithQuery(<ChatDrawer />);
+    fireEvent.keyDown(document.body, { key: 'Escape' });
+    window.removeEventListener('keydown', listener);
+    expect(useUiStore.getState().chatOver).toBe(false);
+    expect(under).toHaveReturnedWith(true); // it saw the Esc taken
   });
 });

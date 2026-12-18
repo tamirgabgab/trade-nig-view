@@ -20,6 +20,7 @@ export function ChatPanel() {
   const enabled = useAssistantInfo().data?.enabled;
   const { messages, streaming, error, loaded } = useLiveChat();
   const conversationId = useChatStore((s) => s.conversationId);
+  const waiting = conversationId !== null && conversationId !== loaded; // being opened
   const screen = useChatStore((s) => s.screen);
   const setScreen = useChatStore((s) => s.setScreen);
   const [text, setText] = useState('');
@@ -44,7 +45,7 @@ export function ChatPanel() {
 
   const send = () => {
     const question = text.trim();
-    if (question === '' || streaming || enabled !== true) return;
+    if (question === '' || streaming || waiting || enabled !== true) return;
     setText('');
     void ask(question, client);
   };
@@ -154,7 +155,7 @@ export function ChatPanel() {
             size="sm"
             variant="primary"
             type="submit"
-            disabled={enabled !== true || text.trim() === ''}
+            disabled={enabled !== true || waiting || text.trim() === ''}
           >
             Send
           </Button>
