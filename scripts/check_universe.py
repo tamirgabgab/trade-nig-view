@@ -30,7 +30,7 @@ from app.models.bars import SECONDS_PER_DAY, BarFrame, Interval, ts_to_iso_dates
 from app.models.symbols import SymbolInfo
 
 OUT = REPO_ROOT / "data" / "universe-check.txt"
-FIRST = date(1970, 1, 1)
+FIRST = date(1970, 1, 2)  # 1970-01-01 is period1=0 for a UTC coin: yfinance reads 0 as no start
 STALE_DAYS = 6
 MIN_BARS = 250  # a year of sessions: less is a series Yahoo does not really keep
 
