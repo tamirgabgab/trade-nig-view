@@ -60,6 +60,8 @@ all their buttons in the bar. The app is made for a desktop window of 850 px and
     **Clear recent** in the footer empties the group.
   - **New synthetic symbol…** opens the synthetic-symbol editor (the Planner chapter); on a synthetic symbol the
     footer offers **Edit**.
+  - **Find a Tel Aviv security…** opens [A Tel Aviv security from Yahoo](#a-tel-aviv-security-from-yahoo); on a
+    symbol added there the footer offers **Remove**.
   - **A pair** (LP7): type two symbols with `/` for their ratio (`AAPL/SPY`) or `-` for their spread
     (`AAPL-SPY`); the first match is the pair, marked **(a new pair)** until it is saved. Enter opens it as a
     synthetic symbol (`SYN:AAPL_SPY`, shown as `AAPL/SPY`), drawn as a line; typed again, it opens the saved one. An
@@ -70,6 +72,40 @@ all their buttons in the bar. The app is made for a desktop window of 850 px and
   button is disabled at three. Each compared symbol has a line under the legend with a button that removes it. On a
   minute interval a synthetic symbol has no bars and is listed as such (a pair has its legs' minute bars). On the
   indexed scale, the chart stays on it: every line starts at 100.
+
+### A Tel Aviv security from Yahoo
+
+A Tel Aviv share or ETF that is not in the universe (one you hold, for the portfolio) is found by Yahoo's search
+and added (XY11b). The dialog opens from **Find a Tel Aviv security…** in the symbol search's footer.
+
+- **The search box** takes an English name or ticker as Yahoo has it (`Elbit`, `Harel Sal`, `KSM-F74.TA`). A TASE
+  security number and Hebrew find nothing on Yahoo.
+- **Search Yahoo** asks Yahoo once: typing alone sends nothing. The list keeps Tel Aviv shares and ETFs only (not
+  indices, not other exchanges). A result already in the universe says **In the universe**, and its card offers
+  **Open** instead of Add.
+- **A result** opens its card, read from Yahoo:
+  - The name and the daily bars, first to last.
+  - The unit: Yahoo's agorot, shown in shekels. The decimals come from the prices: 2 for whole agorot, 4 for a
+    bond fund that trades in hundredths of an agora.
+  - The open days with no price: no bar, none carried over (the Data quality tab counts them the same way).
+  - The bars dropped: a bar whose open lies outside its high-low range (a fund's base price on Yahoo) is dropped,
+    as for every symbol.
+
+  A security Yahoo quotes in shekels rather than agorot is refused: its prices would read a hundred times too
+  small.
+- **Also add it to the watchlist** picks the list it joins (the shown one at first), or **None**.
+- **Add** adds it to the universe's **Added** group and opens it on the chart. Undo in the message takes it out of
+  the watchlist and the universe again.
+
+An added symbol works wherever a symbol is typed: the chart, a watchlist, an alert, a backtest, a paper agent. The
+backfill downloads its history. It does not join the runs over the whole universe (the screener's universe,
+Relations, Ranking, the benchmark's options, the Default list), so no result you had changes.
+
+It is kept in `app.db`, in the daily backup. **Remove** (in the symbol search's footer, on an added symbol) is
+refused while a watchlist, an alert, its drawings, a paper agent or a pair uses it; the message says which. Undo
+adds it again, read from Yahoo once more. Without a network (`OFFLINE=1`) the search reads recorded answers only.
+
+![The card of a Tel Aviv share found on Yahoo](img/tase-search.png)
 
 ### Intervals
 

@@ -941,7 +941,7 @@ no broker, no order. The questions before each round are at the end of the plan.
 - [x] XY9 — The chat reads the app: the catalogue's tools and the screen's context (ADR 0180)
 - [x] XY10 — The chat proposes on the chart: drawings, indicators, alerts, screens, a strategy draft, each confirmed
 - [x] XY11 — The chat and the bot: watchers and paper agents, through the existing gates (ADR 0185)
-- [ ] XY11b — Find a Tel Aviv security by Yahoo's search and add it to the universe (the user's answer before AB5)
+- [x] XY11b — Find a Tel Aviv security by Yahoo's search and add it to the universe (the user's answer before AB5) (ADR 0187)
 - [ ] XY12 — My real portfolio, the ledger: accounts, transactions, CSV import, holdings, cost basis
 - [ ] XY13 — Value and performance: the daily value, TWR and MWR, shekels and dollars
 - [ ] XY14 — Allocation, targets and a rebalancing plan with its tax and fees

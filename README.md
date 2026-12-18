@@ -252,6 +252,11 @@ user's machine.
   paper agent's variant (its models and equal or fixed weights) shows its walk-forward and holdout beside the agent
   (a table and one chart, the Deflated Sharpe among the variants proposed), and Apply creates it as a new paper agent
   beside it, on paper; a live account is never changed. One run an answer, ten a day; every run and variant counted.
+- **A Tel Aviv security from Yahoo** (XY11b, ADR 0187): **Find a Tel Aviv security…** in the symbol search asks
+  Yahoo's search for a Tel Aviv share or ETF by its English name or ticker, shows the picked one's daily bars, unit
+  (agorot shown in shekels), decimals, days with no price and bars dropped, and adds it to the universe's Added
+  group (kept in `app.db`) and a watchlist, with Undo. It works wherever a symbol is typed and is backfilled, but
+  joins no whole-universe run, so no existing result moves; Remove is refused while anything uses it.
 - **Day trading, reviewed** (ADR 0140): the Phase DT review register (`docs/DT_REVIEW.md`), a learn index page
   ("Day trading: the path, page by page") and the guide's "Day trading: where to start"; its open items closed
   (ADR 0144): "beats the constant" only by a Diebold-Mariano test at Settings' confidence, each odds source beside
