@@ -83,7 +83,7 @@ export const usePanelWidthStore = create<
       },
       setTabWidth: (tab, width) => {
         set(({ tabs }) => {
-          const { [tab]: _gone, ...rest } = tabs;
+          const rest = Object.fromEntries(Object.entries(tabs).filter(([id]) => id !== tab));
           if (width === null) return { tabs: rest };
           return {
             tabs: { ...rest, [tab]: width === 'wide' ? width : clampWidth('sidebar', width) },

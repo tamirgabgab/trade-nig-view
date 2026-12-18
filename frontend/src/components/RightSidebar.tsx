@@ -117,6 +117,7 @@ export function RightSidebar({ className }: RightSidebarProps) {
                       wide ? `Narrow ${shownTab?.title ?? 'the panel'}` : 'Widen to half the window'
                     }
                     icon={wide ? <Minimize2 size={16} /> : <Maximize2 size={16} />}
+                    tooltipSide="bottom-end"
                     pressed={wide}
                     onClick={() => {
                       setTabWidth(tab, wide ? usePanelWidthStore.getState().sidebar : 'wide');
@@ -153,6 +154,7 @@ export function RightSidebar({ className }: RightSidebarProps) {
                   <IconButton
                     label={`Close ${lowerTab?.title ?? 'the lower tab'}`}
                     icon={<X size={16} />}
+                    tooltipSide="bottom-end"
                     onClick={() => {
                       setBelow(null);
                     }}

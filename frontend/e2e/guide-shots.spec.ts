@@ -295,6 +295,16 @@ test('the chart', async ({ page }) => {
   });
   await page.keyboard.press('Escape');
   await rail.getByRole('button', { name: 'Hide names' }).click();
+  // Strategy at half the window in two columns, the watchlist below it (UT3).
+  await openTab(page, 'Strategy');
+  await page.getByRole('button', { name: 'Open below' }).click();
+  await page
+    .getByRole('menu', { name: 'Open below' })
+    .getByRole('menuitemcheckbox', { name: 'Watchlist' })
+    .click();
+  await page.waitForTimeout(800);
+  await page.screenshot(shot('sidebar-split'));
+  await page.getByRole('button', { name: 'Close Watchlist' }).click();
 
   await page.getByRole('button', { name: 'Settings', exact: true }).click();
   await page.getByRole('dialog', { name: 'Settings' }).screenshot(shot('settings'));

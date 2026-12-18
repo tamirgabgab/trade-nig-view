@@ -46,6 +46,7 @@ export function OpenBelowMenu({
       <IconButton
         label="Open below"
         tooltip="Open a tab below this one (or Shift+click a rail button)"
+        tooltipSide="bottom-end"
         icon={<PanelBottom size={16} />}
         aria-haspopup="menu"
         aria-expanded={open}
