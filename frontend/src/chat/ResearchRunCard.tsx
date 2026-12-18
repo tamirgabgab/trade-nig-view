@@ -4,13 +4,7 @@ import { useState } from 'react';
 import { ALERTS_KEY } from '../api/alerts.ts';
 import type { ChatProposal } from '../api/chat.ts';
 import { apiDelete, apiGet, errorText, type Schemas } from '../api/client.ts';
-import {
-  AGENT_LOG_KEY,
-  decideProposal,
-  useAgentLog,
-  type Decision,
-  type Proposal,
-} from '../api/researchAgent.ts';
+import { AGENT_LOG_KEY, decideProposal, useAgentLog, type Proposal } from '../api/researchAgent.ts';
 import { Button } from '../components/Button.tsx';
 import { format, plural } from '../components/formatNumber.ts';
 import { signedPercent as pct } from '../research/format.ts';
@@ -65,7 +59,6 @@ export function ResearchRunCard({ proposal: p }: { proposal: ChatProposal }) {
   const [busy, setBusy] = useState<string | null>(null);
   const ui = useUiStore.getState();
 
-  const decide = (x: Proposal, state: Decision) => decideProposal(x.id, state);
   const refresh = () => {
     void client.invalidateQueries({ queryKey: AGENT_LOG_KEY });
     void client.invalidateQueries({ queryKey: ALERTS_KEY });
@@ -75,17 +68,17 @@ export function ResearchRunCard({ proposal: p }: { proposal: ChatProposal }) {
   };
   const apply = (x: Proposal) => {
     setBusy(x.id);
-    decide(x, 'approved')
+    decideProposal(x.id, 'approved')
       .then(() => {
         refresh();
         step(
           {
             kind: 'action',
             undo: () => {
-              decide(x, 'proposed').then(refresh, failed);
+              decideProposal(x.id, 'proposed').then(refresh, failed);
             },
             redo: () => {
-              decide(x, 'approved').then(refresh, failed);
+              decideProposal(x.id, 'approved').then(refresh, failed);
             },
           },
           `watch “${x.title}”`,
@@ -97,7 +90,7 @@ export function ResearchRunCard({ proposal: p }: { proposal: ChatProposal }) {
   };
   const dismiss = (x: Proposal) => {
     setBusy(x.id);
-    decide(x, 'dismissed')
+    decideProposal(x.id, 'dismissed')
       .then(refresh, failed)
       .finally(() => {
         setBusy(null);

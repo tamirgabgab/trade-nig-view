@@ -88,14 +88,11 @@ interface RecordSide {
 }
 /** XY11: a paper agent's variant against the agent, on its models' records. */
 export interface AgentBody {
-  agent: string;
   agent_name: string;
   live: boolean;
   name: string;
   definition: AgentDefinition;
   origin: AgentOrigin;
-  current: string[];
-  weighting: [string, string];
   compared: {
     current: RecordSide;
     proposed: RecordSide;

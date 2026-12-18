@@ -349,7 +349,6 @@ test('XY11: a paper agent’s variant is created with its origin, and Undo delet
     const baseId = ((await base.json()) as { id: string }).id;
     const part = { days: 120, total_return: 0.12, sharpe: 0.9, max_drawdown: -0.08 };
     const body = {
-      agent: baseId,
       agent_name: 'Base',
       live: false,
       name: 'Base · variant',
@@ -359,8 +358,6 @@ test('XY11: a paper agent’s variant is created with its origin, and Undo delet
         strategies: [{ ...definition.strategies[0], weight: 50 }],
       },
       origin: { agent: baseId, proposal: 'toolu_agent', sharpe: 0.9 },
-      current: [model],
-      weighting: ['equal', 'fixed'],
       compared: {
         current: { out_of_sample: part, holdout: part },
         proposed: { out_of_sample: part, holdout: part },

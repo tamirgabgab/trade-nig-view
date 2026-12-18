@@ -341,22 +341,22 @@ class Checks:
     #: A learn page's Markdown, or None.
     learn: Callable[[str], str | None]
     watchlists: Callable[[], Sequence[str]]
+    #: XY11. Starts NT7's run (the daily limit and NT7's own checks): (run id, job id).
+    research: Callable[[AgentRequest], tuple[str, str]]
+    #: A paper agent's (name, definition), or None.
+    agent: Callable[[str], tuple[str, AgentDefinition] | None]
+    #: A saved model's validated symbols, or None (not a saved model).
+    model_symbols: Callable[[str], list[str] | None]
+    #: The agents' own check of a definition (``agents.check_definition``).
+    check_agent: Callable[[AgentDefinition], None]
+    #: A model's record: ready, or its computing started.
+    records: Callable[[str], RecordState]
+    #: An agent's variants so far (key: annual Sharpe).
+    variants: Callable[[str], Mapping[str, float]]
+    #: The key of a variant among them (``agents.variant_key``).
+    variant_key: Callable[[AgentDefinition], str]
     #: Indicators on the chart (the screen's context), or None when it is off.
     indicators: int | None = None
-    #: XY11. Starts NT7's run (the daily limit and NT7's own checks): (run id, job id).
-    research: Callable[[AgentRequest], tuple[str, str]] | None = None
-    #: A paper agent's (name, definition), or None.
-    agent: Callable[[str], tuple[str, AgentDefinition] | None] | None = None
-    #: A saved model's validated symbols, or None (not a saved model).
-    model_symbols: Callable[[str], list[str] | None] | None = None
-    #: The agents' own check of a definition (``agents.check_definition``).
-    check_agent: Callable[[AgentDefinition], None] | None = None
-    #: A model's record: ready, or its computing started.
-    records: Callable[[str], RecordState] | None = None
-    #: An agent's variants so far (key: annual Sharpe).
-    variants: Callable[[str], Mapping[str, float]] | None = None
-    #: The key of a variant among them (``agents.variant_key``).
-    variant_key: Callable[[AgentDefinition], str] | None = None
 
 
 def _resolve(universe: Universe, symbol: str) -> str:
@@ -453,14 +453,8 @@ def _page(p: PageInput, checks: Checks) -> tuple[None, Json]:
     return None, {"learn": p.learn}
 
 
-def _need[T](value: T | None) -> T:
-    if value is None:
-        raise ProposalError("it cannot be checked here")
-    return value
-
-
 def _research(p: ResearchInput, checks: Checks) -> tuple[None, Json]:
-    run_id, job_id = _need(checks.research)(p.request)
+    run_id, job_id = checks.research(p.request)
     return None, {"run": run_id, "job": job_id, "request": p.request.model_dump(mode="json")}
 
 
@@ -473,13 +467,13 @@ def _watcher(p: WatcherInput, checks: Checks) -> tuple[str, Json]:
 
 
 def _agent(p: AgentChangeInput, checks: Checks, call_id: str) -> tuple[None, Json]:
-    found = _need(checks.agent)(p.agent)
+    found = checks.agent(p.agent)
     if found is None:
         raise ProposalError(f"there is no paper agent {p.agent!r}")
     name, current = found
     strategies: list[AgentStrategy] = []
     for m in p.models:
-        symbols = _need(checks.model_symbols)(m.strategy)
+        symbols = checks.model_symbols(m.strategy)
         if not symbols:
             raise ProposalError(
                 f"{m.strategy!r} is not a saved model with symbols it was validated on"
@@ -490,29 +484,26 @@ def _agent(p: AgentChangeInput, checks: Checks, call_id: str) -> tuple[None, Jso
     proposed = AgentDefinition.model_validate(
         current.model_dump() | {"strategies": strategies, "weighting": p.weighting, "account": None}
     )
-    key = _need(checks.variant_key)
+    key = checks.variant_key
     if key(proposed) == key(current):
         raise ProposalError("it is the agent as it is: change a model or a weight")
-    _need(checks.check_agent)(proposed)
+    checks.check_agent(proposed)
     try:
         compared = compare(
             current,
             proposed,
-            _need(checks.records),
-            _need(checks.variants)(p.agent),
+            checks.records,
+            checks.variants(p.agent),
             key(proposed),
         )
     except NotReadyError as e:
         raise ProposalError(str(e)) from None
     return None, {
-        "agent": p.agent,
         "agent_name": name,
         "live": current.account is not None,
         "name": f"{name} · variant"[:80],
         "definition": proposed.model_dump(mode="json"),
         "origin": {"agent": p.agent, "proposal": call_id, "sharpe": compared.sharpe},
-        "current": [s.strategy for s in current.strategies],
-        "weighting": [current.weighting, p.weighting],
         "compared": compared.model_dump(mode="json"),
     }
 

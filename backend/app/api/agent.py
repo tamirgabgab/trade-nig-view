@@ -451,14 +451,14 @@ class ResearchAgent:
         tick: Tick,
         *,
         nightly: bool = False,
-        run_id: str | None = None,
+        run_id: str,
         chat: bool = False,
     ) -> AgentRun:
         s = self._settings()
         q = s.quant
         horizon = req.horizon or q.agent_horizon
         run = AgentRun(
-            id=run_id or self.new_id(),
+            id=run_id,
             started=_now(),
             nightly=nightly,
             chat=chat,

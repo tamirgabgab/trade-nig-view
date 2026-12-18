@@ -286,14 +286,11 @@ test('the chat proposes a paper agent’s variant', async ({ page }) => {
     symbol: null,
     basis: [],
     body: {
-      agent: 'a1',
       agent_name: 'Position account',
       live: true,
       name: 'Position account · variant',
       definition: {},
       origin: { agent: 'a1', proposal: 'toolu_variant', sharpe: 1.02 },
-      current: ['Position — v1'],
-      weighting: ['equal', 'equal'],
       compared: {
         current: {
           out_of_sample: part(0.142, 0.84, -0.093, 640),

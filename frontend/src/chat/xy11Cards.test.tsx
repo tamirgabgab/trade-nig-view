@@ -52,14 +52,11 @@ const ORIGIN = { agent: 'acc1', proposal: 'toolu_agent', sharpe: 0.8 };
 const AGENT = card({
   kind: 'agent',
   body: {
-    agent: 'acc1',
     agent_name: 'Position account',
     live: true,
     name: 'Position account · variant',
     definition: DEFINITION,
     origin: ORIGIN,
-    current: ['v1'],
-    weighting: ['equal', 'equal'],
     compared: {
       current: { out_of_sample: part(0.12, 0.9, -0.08, 120), holdout: part(0.03, null, -0.02, 40) },
       proposed: {
