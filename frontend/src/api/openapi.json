@@ -96,6 +96,184 @@
         }
       }
     },
+    "/api/symbols/tase": {
+      "get": {
+        "tags": [
+          "symbols"
+        ],
+        "summary": "Search Tase",
+        "description": "The Tel Aviv shares and ETFs of Yahoo's search (one request to Yahoo); a TASE security\nnumber or Hebrew finds nothing there.",
+        "operationId": "search_tase_api_symbols_tase_get",
+        "parameters": [
+          {
+            "name": "query",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "minLength": 2,
+              "maxLength": 50,
+              "description": "An English name or ticker",
+              "title": "Query"
+            },
+            "description": "An English name or ticker"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/TaseFound"
+                  },
+                  "title": "Response Search Tase Api Symbols Tase Get"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/symbols/tase/{symbol}": {
+      "get": {
+        "tags": [
+          "symbols"
+        ],
+        "summary": "Preview Tase",
+        "description": "What adding ``symbol`` would give: its daily history read from Yahoo (not cached), with\nthe bars the checks drop and the open days with no bar; 422 when it may not be added.",
+        "operationId": "preview_tase_api_symbols_tase__symbol__get",
+        "parameters": [
+          {
+            "name": "symbol",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 20,
+              "pattern": "^[A-Za-z0-9.\\-]+$",
+              "title": "Symbol"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TasePreview"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/symbols/added": {
+      "post": {
+        "tags": [
+          "symbols"
+        ],
+        "summary": "Add Symbol",
+        "description": "Add a Tel Aviv share or ETF to the universe, as the server reads it from Yahoo now; 409\nwhen the symbol is already in the universe.",
+        "operationId": "add_symbol_api_symbols_added_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AddIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SymbolInfo"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/symbols/added/{symbol}": {
+      "delete": {
+        "tags": [
+          "symbols"
+        ],
+        "summary": "Remove Symbol",
+        "description": "Remove an added symbol (its bars stay in the cache); 409 with ``uses`` while a watchlist,\nan alert, its drawings, a paper agent or a pair uses it.",
+        "operationId": "remove_symbol_api_symbols_added__symbol__delete",
+        "parameters": [
+          {
+            "name": "symbol",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 20,
+              "pattern": "^[A-Za-z0-9.\\-]+$",
+              "title": "Symbol"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/synthetic/preview": {
       "post": {
         "tags": [
@@ -14175,6 +14353,23 @@
           "active"
         ],
         "title": "ActiveIn"
+      },
+      "AddIn": {
+        "properties": {
+          "symbol": {
+            "type": "string",
+            "maxLength": 20,
+            "minLength": 1,
+            "pattern": "^[A-Za-z0-9.\\-]+$",
+            "title": "Symbol",
+            "description": "e.g. 'ESLT.TA'"
+          }
+        },
+        "type": "object",
+        "required": [
+          "symbol"
+        ],
+        "title": "AddIn"
       },
       "AgentDefinition": {
         "properties": {
@@ -60536,6 +60731,105 @@
         ],
         "title": "TapeCheck",
         "description": "A limit order against the SIP trades of the bars it waited."
+      },
+      "TaseFound": {
+        "properties": {
+          "symbol": {
+            "type": "string",
+            "title": "Symbol",
+            "description": "Yahoo's symbol, e.g. 'ESLT.TA'"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "type": {
+            "type": "string",
+            "enum": [
+              "stock",
+              "etf"
+            ],
+            "title": "Type"
+          },
+          "known": {
+            "type": "boolean",
+            "title": "Known",
+            "description": "Already in the universe (curated or added): opened, not added"
+          }
+        },
+        "type": "object",
+        "required": [
+          "symbol",
+          "name",
+          "type",
+          "known"
+        ],
+        "title": "TaseFound",
+        "description": "One Tel Aviv share or ETF of Yahoo's search (XY11b)."
+      },
+      "TasePreview": {
+        "properties": {
+          "info": {
+            "$ref": "#/components/schemas/SymbolInfo",
+            "description": "The symbol as it would be added (decimals included)"
+          },
+          "first": {
+            "type": "string",
+            "title": "First",
+            "description": "The first daily bar's day, YYYY-MM-DD (kept bars only)"
+          },
+          "last": {
+            "type": "string",
+            "title": "Last",
+            "description": "The last daily bar's day, YYYY-MM-DD"
+          },
+          "bars": {
+            "type": "integer",
+            "title": "Bars",
+            "description": "Daily bars kept after the checks"
+          },
+          "dropped": {
+            "type": "integer",
+            "title": "Dropped",
+            "description": "Daily bars dropped by the checks (an open outside its high-low range, a bond fund's base price)"
+          },
+          "open_days": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Open Days",
+            "description": "Tel Aviv's open days from the first bar to the last; null without a calendar"
+          },
+          "unpriced_days": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Unpriced Days",
+            "description": "Of those, the days with no bar"
+          }
+        },
+        "type": "object",
+        "required": [
+          "info",
+          "first",
+          "last",
+          "bars",
+          "dropped",
+          "open_days",
+          "unpriced_days"
+        ],
+        "title": "TasePreview",
+        "description": "What adding a Tel Aviv security would give, read from Yahoo before it is added (XY11b)."
       },
       "TaxBase": {
         "type": "string",

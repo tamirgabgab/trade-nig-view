@@ -460,3 +460,45 @@ def test_version_3_adds_the_symbol_notes_to_the_version_2_fixture(tmp_path: Path
         assert store.get("AAPL") is not None
     finally:
         store.close()
+
+
+def test_version_4_adds_the_added_symbols_to_the_version_3_fixture(tmp_path: Path) -> None:
+    """XY11b's migration on the committed version 3 file: backed up, the added symbols' table
+    added with the document store's own schema, every row of version 3 kept, and a symbol added
+    after."""
+    from app.errors import ChartLabError  # noqa: PLC0415
+    from app.models.symbols import SymbolInfo  # noqa: PLC0415
+    from app.storage.added_symbols import AddedSymbols  # noqa: PLC0415
+    from app.storage.documents import DocumentStore  # noqa: PLC0415
+    from tests.conftest import FIXTURES_DIR  # noqa: PLC0415
+
+    path = tmp_path / "app.db"
+    path.write_bytes((FIXTURES_DIR / "appdb" / "app-v3.db").read_bytes())
+    assert file_version(path) == 3
+    assert _sql(path, "added_symbols") is None
+    before = _dump(path)[1]
+    opened = schema.ensure(path, migrations=schema.MIGRATIONS[:3], commit="c0ffee", now=_now)
+    assert opened.version == 4
+    assert opened.backup is not None
+    assert opened.backup.path.name.startswith("app-v3-to-v4-")
+    assert file_version(opened.backup.path) == 3
+    fresh = tmp_path / "fresh.db"
+    DocumentStore(fresh, "added_symbols", ChartLabError).close()
+    assert _sql(path, "added_symbols") == _sql(fresh, "added_symbols")
+    rows = {line for line in before if line.startswith("INSERT") and "schema_log" not in line}
+    assert rows
+    assert rows <= set(_dump(path)[1])
+    store = AddedSymbols(path)
+    try:
+        info = SymbolInfo(
+            symbol="ESLT.TA",
+            display="ESLT.TA",
+            name="Elbit",
+            type="stock",
+            group="Added",
+            exchange="TASE",
+        )
+        store.add(info)
+        assert store.info("eslt.ta") == info
+    finally:
+        store.close()

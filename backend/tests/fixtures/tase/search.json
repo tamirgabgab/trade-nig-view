@@ -1,0 +1,198 @@
+{
+ "elbit": [
+  {
+   "symbol": "ESLT",
+   "exchange": "NMS",
+   "quoteType": "EQUITY",
+   "shortname": "Elbit Systems Ltd.",
+   "longname": "Elbit Systems Ltd.",
+   "exchDisp": "NASDAQ",
+   "typeDisp": "Equity"
+  },
+  {
+   "symbol": "ESLT.TA",
+   "exchange": "TLV",
+   "quoteType": "EQUITY",
+   "shortname": "ELBIT SYSTEMS LTD",
+   "longname": "Elbit Systems Ltd.",
+   "exchDisp": "Tel Aviv",
+   "typeDisp": "Equity"
+  },
+  {
+   "symbol": "EB2.F",
+   "exchange": "FRA",
+   "quoteType": "EQUITY",
+   "shortname": "ELBIT SYSTEMS LTD.            R",
+   "longname": "Elbit Systems Ltd.",
+   "exchDisp": "Frankfurt",
+   "typeDisp": "Equity"
+  },
+  {
+   "symbol": "ELRL.TA",
+   "exchange": "TLV",
+   "quoteType": "EQUITY",
+   "shortname": "ELBIT REAL ESTATE",
+   "longname": "Elbit Real Estate Ltd.",
+   "exchDisp": "Tel Aviv",
+   "typeDisp": "Equity"
+  },
+  {
+   "symbol": "EB2.DU",
+   "exchange": "DUS",
+   "quoteType": "EQUITY",
+   "shortname": "ELBIT SYSTEMS LTD.            R",
+   "longname": "Elbit Systems Ltd",
+   "exchDisp": "Dusseldorf Stock Exchange",
+   "typeDisp": "Equity"
+  },
+  {
+   "symbol": "EB2.HA",
+   "exchange": "HAN",
+   "quoteType": "EQUITY",
+   "shortname": "ELBIT SYSTEMS LTD.            R",
+   "longname": "Elbit Systems Ltd",
+   "exchDisp": "Hanover",
+   "typeDisp": "Equity"
+  },
+  {
+   "symbol": "EB2.HM",
+   "exchange": "HAM",
+   "quoteType": "EQUITY",
+   "shortname": "ELBIT SYSTEMS LTD.            R",
+   "longname": "Elbit Systems Ltd",
+   "exchDisp": "Hamburg",
+   "typeDisp": "Equity"
+  }
+ ],
+ "tel bond": [
+  {
+   "symbol": "MTF-F11.TA",
+   "exchange": "TLV",
+   "quoteType": "ETF",
+   "shortname": "MUTUAL FUNDS LTD",
+   "longname": "Migdal Mutual Funds - MTF SAL Tel Bond - CPI Linked Mutual Fund",
+   "exchDisp": "Tel Aviv",
+   "typeDisp": "ETF"
+  },
+  {
+   "symbol": "TCH-F10.TA",
+   "exchange": "TLV",
+   "quoteType": "ETF",
+   "shortname": "TACHLIT INDICES MU",
+   "longname": "Tachlit Indices MF Management Ltd. - Tachlit SAL (00) Tel Bond 20",
+   "exchDisp": "Tel Aviv",
+   "typeDisp": "ETF"
+  },
+  {
+   "symbol": "KSM-F40.TA",
+   "exchange": "TLV",
+   "quoteType": "ETF",
+   "shortname": "KSM MUTUAL FUNDS",
+   "longname": "Ksm Mutual Funds Ltd. - KSM Tel Bond 40 Fund",
+   "exchDisp": "Tel Aviv",
+   "typeDisp": "ETF"
+  },
+  {
+   "symbol": "765.TA",
+   "exchange": "TLV",
+   "quoteType": "INDEX",
+   "shortname": "Tel Bond 60 Shekel",
+   "longname": "Tel Bond 60 Shekel",
+   "exchDisp": "Tel Aviv",
+   "typeDisp": "Index"
+  },
+  {
+   "symbol": "743.TA",
+   "exchange": "TLV",
+   "quoteType": "INDEX",
+   "shortname": "Tel Bond-100",
+   "longname": "Tel Bond-100",
+   "exchDisp": "Tel Aviv",
+   "typeDisp": "Index"
+  },
+  {
+   "symbol": "712.TA",
+   "exchange": "TLV",
+   "quoteType": "INDEX",
+   "shortname": "Tel Bond CPI Linked Small Cap",
+   "longname": "Tel Bond CPI Linked Small Cap",
+   "exchDisp": "Tel Aviv",
+   "typeDisp": "Index"
+  },
+  {
+   "symbol": "KSM-F108.TA",
+   "exchange": "TLV",
+   "quoteType": "ETF",
+   "shortname": "KSM MUTUAL FUNDS",
+   "longname": "KSM - Tel Bond CPI Linked Small Cap",
+   "exchDisp": "Tel Aviv",
+   "typeDisp": "ETF"
+  }
+ ],
+ "harel sal": [
+  {
+   "symbol": "HRL-F204.TA",
+   "exchange": "TLV",
+   "quoteType": "ETF",
+   "shortname": "TACHLIT INDICES MU",
+   "longname": "Harel Index Funds Ltd. - Harel Sal (4A) ISE Cyber Security Dollar-Hedged",
+   "exchDisp": "Tel Aviv",
+   "typeDisp": "ETF"
+  },
+  {
+   "symbol": "HRL-F217.TA",
+   "exchange": "TLV",
+   "quoteType": "ETF",
+   "shortname": "HAREL MUTUAL FUNDS",
+   "longname": "Harel Mutual Funds Ltd - Harel Sal (4A) Kosher TA 90 IL",
+   "exchDisp": "Tel Aviv",
+   "typeDisp": "ETF"
+  },
+  {
+   "symbol": "HRL-F68.TA",
+   "exchange": "TLV",
+   "quoteType": "ETF",
+   "shortname": "HAREL MUTUAL FUNDS",
+   "longname": "Harel Index Funds Ltd. - Harel Sal (4D) S&P Industrial",
+   "exchDisp": "Tel Aviv",
+   "typeDisp": "ETF"
+  },
+  {
+   "symbol": "HRL-FK42.TA",
+   "exchange": "TLV",
+   "quoteType": "ETF",
+   "shortname": "HAREL MUTUAL FUNDS",
+   "longname": "Harel Index Funds Ltd. - Harel Sal Kosher Tel Bond Shekel",
+   "exchDisp": "Tel Aviv",
+   "typeDisp": "ETF"
+  },
+  {
+   "symbol": "HRL-F28.TA",
+   "exchange": "TLV",
+   "quoteType": "ETF",
+   "shortname": "HAREL MUTUAL FUNDS",
+   "longname": "Harel Index Funds Ltd. - Harel Sal (4D) MSCI Emerging Markets",
+   "exchDisp": "Tel Aviv",
+   "typeDisp": "ETF"
+  },
+  {
+   "symbol": "HRL-F75.TA",
+   "exchange": "TLV",
+   "quoteType": "ETF",
+   "shortname": "HAREL MUTUAL FUNDS",
+   "longname": "Harel Index Funds Ltd. - Harel Sal (4D) S&P Financial",
+   "exchDisp": "Tel Aviv",
+   "typeDisp": "ETF"
+  },
+  {
+   "symbol": "HRL-F233.TA",
+   "exchange": "TLV",
+   "quoteType": "ETF",
+   "shortname": "HAREL SAL LTD",
+   "longname": "Harel Mutual Funds Ltd. - ETF Stock Market Fund",
+   "exchDisp": "Tel Aviv",
+   "typeDisp": "ETF"
+  }
+ ],
+ "1146356": []
+}

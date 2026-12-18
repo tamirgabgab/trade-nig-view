@@ -254,8 +254,7 @@ class BackfillQueue:
         on_job: Callable[[Job, str | None], None] | None = None,
     ) -> None:
         self._service = service
-        self._symbols = universe.symbols  # the curated list: synthetic symbols download nothing
-        self._by_symbol = {s.symbol: s for s in self._symbols}
+        self._universe = universe
         self._store = store
         self._file_lock = lock
         self._actions = actions
@@ -299,6 +298,16 @@ class BackfillQueue:
         self._not_before = 0.0  # no job before this time: the wait after a failure
         #: A provider backfills intraday bars (Alpaca among the providers, not OFFLINE).
         self.available = any(self._targets(info, marked=True) for info in self._symbols)
+
+    @property
+    def _symbols(self) -> tuple[SymbolInfo, ...]:
+        """The curated list and the added symbols, as they are now (XY11b: one added since the
+        start is downloaded too); synthetic symbols download nothing."""
+        return self._universe.downloaded()
+
+    @property
+    def _by_symbol(self) -> dict[str, SymbolInfo]:
+        return {s.symbol: s for s in self._symbols}
 
     # ------------------------------------------------------------------ what readers call
 

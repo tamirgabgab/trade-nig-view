@@ -44,6 +44,90 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/symbols/tase": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Search Tase
+         * @description The Tel Aviv shares and ETFs of Yahoo's search (one request to Yahoo); a TASE security
+         *     number or Hebrew finds nothing there.
+         */
+        get: operations["search_tase_api_symbols_tase_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/symbols/tase/{symbol}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Preview Tase
+         * @description What adding ``symbol`` would give: its daily history read from Yahoo (not cached), with
+         *     the bars the checks drop and the open days with no bar; 422 when it may not be added.
+         */
+        get: operations["preview_tase_api_symbols_tase__symbol__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/symbols/added": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Add Symbol
+         * @description Add a Tel Aviv share or ETF to the universe, as the server reads it from Yahoo now; 409
+         *     when the symbol is already in the universe.
+         */
+        post: operations["add_symbol_api_symbols_added_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/symbols/added/{symbol}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /**
+         * Remove Symbol
+         * @description Remove an added symbol (its bars stay in the cache); 409 with ``uses`` while a watchlist,
+         *     an alert, its drawings, a paper agent or a pair uses it.
+         */
+        delete: operations["remove_symbol_api_symbols_added__symbol__delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/synthetic/preview": {
         parameters: {
             query?: never;
@@ -5148,6 +5232,14 @@ export interface components {
         ActiveIn: {
             /** Active */
             active: boolean;
+        };
+        /** AddIn */
+        AddIn: {
+            /**
+             * Symbol
+             * @description e.g. 'ESLT.TA'
+             */
+            symbol: string;
         };
         /** AgentDefinition */
         AgentDefinition: {
@@ -25765,6 +25857,67 @@ export interface components {
             note?: string | null;
         };
         /**
+         * TaseFound
+         * @description One Tel Aviv share or ETF of Yahoo's search (XY11b).
+         */
+        TaseFound: {
+            /**
+             * Symbol
+             * @description Yahoo's symbol, e.g. 'ESLT.TA'
+             */
+            symbol: string;
+            /** Name */
+            name: string;
+            /**
+             * Type
+             * @enum {string}
+             */
+            type: "stock" | "etf";
+            /**
+             * Known
+             * @description Already in the universe (curated or added): opened, not added
+             */
+            known: boolean;
+        };
+        /**
+         * TasePreview
+         * @description What adding a Tel Aviv security would give, read from Yahoo before it is added (XY11b).
+         */
+        TasePreview: {
+            /** @description The symbol as it would be added (decimals included) */
+            info: components["schemas"]["SymbolInfo"];
+            /**
+             * First
+             * @description The first daily bar's day, YYYY-MM-DD (kept bars only)
+             */
+            first: string;
+            /**
+             * Last
+             * @description The last daily bar's day, YYYY-MM-DD
+             */
+            last: string;
+            /**
+             * Bars
+             * @description Daily bars kept after the checks
+             */
+            bars: number;
+            /**
+             * Dropped
+             * @description Daily bars dropped by the checks (an open outside its high-low range, a bond fund's base price)
+             */
+            dropped: number;
+            /**
+             * Open Days
+             * @description Tel Aviv's open days from the first bar to the last; null without a calendar
+             */
+            open_days: number | null;
+            /**
+             * Unpriced Days
+             * @description Of those, the days with no bar
+             */
+            unpriced_days: number | null;
+        };
+        /**
          * TaxBase
          * @enum {string}
          */
@@ -28580,6 +28733,131 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["SymbolInfo"][];
                 };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    search_tase_api_symbols_tase_get: {
+        parameters: {
+            query: {
+                /** @description An English name or ticker */
+                query: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TaseFound"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    preview_tase_api_symbols_tase__symbol__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                symbol: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TasePreview"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    add_symbol_api_symbols_added_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AddIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SymbolInfo"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    remove_symbol_api_symbols_added__symbol__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                symbol: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
             /** @description Validation Error */
             422: {
