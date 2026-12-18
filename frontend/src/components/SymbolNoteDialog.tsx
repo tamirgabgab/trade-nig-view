@@ -1,6 +1,11 @@
 import { useRef, useState } from 'react';
 
-import { NOTE_CHARS, useSymbolNote, useSymbolNoteActions } from '../api/symbolNotes.ts';
+import {
+  NOTE_CHARS,
+  useSymbolNoteActions,
+  useSymbolNotes,
+  type SymbolNote,
+} from '../api/symbolNotes.ts';
 import { useUiStore } from '../store/uiStore.ts';
 import { Button } from './Button.tsx';
 import confirm from './ConfirmDialog.module.css';
@@ -15,11 +20,14 @@ export function SymbolNoteDialog() {
   const symbol = useUiStore((s) => (s.modal === 'symbolNote' ? s.symbolSeed : null));
   const closeModal = useUiStore((s) => s.closeModal);
   const { shown, attrs, key } = usePresence(symbol);
-  if (shown === null) return null;
+  const notes = useSymbolNotes();
+  // The form starts from the stored note: never before it is known (a save would overwrite it).
+  if (shown === null || notes.data === undefined) return null;
   return (
     <NoteForm
       key={key}
       symbol={shown}
+      stored={notes.data.get(shown)}
       attrs={attrs}
       onClose={() => {
         closeModal('symbolNote');
@@ -30,14 +38,15 @@ export function SymbolNoteDialog() {
 
 function NoteForm({
   symbol,
+  stored,
   attrs,
   onClose,
 }: {
   symbol: string;
+  stored: SymbolNote | undefined;
   attrs: OverlayAttrs;
   onClose: () => void;
 }) {
-  const stored = useSymbolNote(symbol);
   const [text, setText] = useState(stored?.note ?? '');
   const save = useSymbolNoteActions(symbol);
   const ref = useRef<HTMLTextAreaElement>(null);

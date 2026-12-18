@@ -460,7 +460,7 @@ export function Watchlist() {
                           </>
                         )}
                         <EquityBadge symbol={symbol} />
-                        <SymbolNoteBadge symbol={symbol} />
+                        <SymbolNoteBadge note={notes?.get(symbol)?.note} />
                       </td>
                       <QuoteCells
                         info={info}

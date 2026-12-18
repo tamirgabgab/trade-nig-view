@@ -11,6 +11,7 @@ export type SymbolNote = Schemas['SymbolNote'];
 export const NOTE_CHARS = 500;
 
 const KEY = ['symbol-notes'];
+const byName = (list: Schemas['SymbolNoteList']) => new Map(list.notes.map((n) => [n.symbol, n]));
 
 export const useSymbolNotes = () =>
   useQuery({
@@ -21,7 +22,7 @@ export const useSymbolNotes = () =>
         (b) => checked(b, 'notes', 'symbol notes') as Schemas['SymbolNoteList'],
         { signal },
       ),
-    select: (list) => new Map(list.notes.map((n) => [n.symbol, n])),
+    select: byName, // module-level: the Map is built once per answer, not per caller
   });
 
 export const useSymbolNote = (symbol: string): SymbolNote | undefined =>
