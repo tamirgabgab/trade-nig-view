@@ -20,7 +20,7 @@ def firings(rang: Sequence[tuple[Fired, Alert]]) -> list[NewMessage]:
     return [
         NewMessage(
             kind="watcher" if alert.rule.kind == "watcher" else "alert",
-            title=fired.title,
+            title=fired.title[:500],  # a watcher's title lists its rows' values
             body="It rang after ChartLab was closed at its time" if fired.late else "",
             link=Link(symbol=fired.symbol),
             key=f"alert:{fired.seq}",
@@ -60,8 +60,10 @@ def notes(made: Sequence[Note]) -> list[NewMessage]:
     ]
 
 
-def backup(text: str) -> list[NewMessage]:
-    return [NewMessage(kind="backup", title=text[:500], link=Link(settings="storage"))]
+def backup(text: str, day: str) -> list[NewMessage]:
+    """A failed backup, once a ``day``: the backend tries again every hour."""
+    key = f"backup:{day}:{text}"[:128]
+    return [NewMessage(kind="backup", title=text[:500], link=Link(settings="storage"), key=key)]
 
 
 def keep(inbox: Inbox, messages: Sequence[NewMessage]) -> None:

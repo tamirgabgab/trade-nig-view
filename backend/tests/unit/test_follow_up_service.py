@@ -145,15 +145,19 @@ def setup(tmp_path: Path) -> Any:
         {("AAPL", Interval.D1): _frame(times), ("SPY", Interval.D1): _frame(times)}, clock
     )
     sent: list[Line] = []
+    kept: list[Line] = []
     box: list[AppSettings] = [_settings(follow_up={"check_ins": []})]
     service = FollowUpService(
         FollowUps(tmp_path / "app.db"),
         bars,  # pyright: ignore[reportArgumentType]
         settings=lambda: box[0],
         send=sent.extend,
+        kept=kept.extend,
         clock=lambda: clock[0],
     )
-    yield SimpleNamespace(times=times, clock=clock, bars=bars, sent=sent, box=box, s=service)
+    yield SimpleNamespace(
+        times=times, clock=clock, bars=bars, sent=sent, kept=kept, box=box, s=service
+    )
     service.close()
 
 
@@ -291,6 +295,7 @@ def test_a_muted_row_sends_no_check_in_or_exit_but_is_still_followed(setup: Any)
         assert x.s.step(at, time.monotonic() + 30, True, muted={("w1", "AAPL")})
     (t,) = x.s.trades()
     assert x.sent == []
+    assert [k[0] for k in x.kept] == [f"follow:{t.id}:1d", f"follow:{t.id}:exit"]  # UT4: kept
     assert t.state == "closed"  # still played, and shown in Follow-ups
     assert all(c.sent for c in t.check_ins)  # unmuting later sends no backlog
 

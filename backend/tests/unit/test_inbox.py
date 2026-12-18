@@ -105,6 +105,8 @@ def test_firings_become_messages_at_their_bar() -> None:
     assert made[0].body == ""
     assert "closed" in made[1].body
     assert made[1].kind == "watcher"
+    long = fired.model_copy(update={"title": "x" * 900})
+    assert len(inbox_feed.firings([(long, _alert("price"))])[0].title) == 500
 
 
 def test_follow_ups_notes_and_a_backup_become_messages() -> None:
@@ -122,12 +124,15 @@ def test_follow_ups_notes_and_a_backup_become_messages() -> None:
     (made,) = inbox_feed.notes([note])
     assert (made.kind, made.title, made.key) == ("account", "Kill switch", "note:12")
     assert made.link == Link(view="agents")
-    (failed,) = inbox_feed.backup("The backup of app.db failed: disk full")
+    (failed,) = inbox_feed.backup("The backup of app.db failed: disk full", "2026-12-18")
     assert failed.kind == "backup"
+    assert failed.key == "backup:2026-12-18:The backup of app.db failed: disk full"
     assert failed.link == Link(settings="storage")
 
 
 def test_keeping_never_raises(tmp_path: Path) -> None:
     inbox = Inbox(tmp_path / "app.db")
     inbox.close()
-    inbox_feed.keep(inbox, inbox_feed.backup("x"))  # a closed database: logged, not raised
+    inbox_feed.keep(
+        inbox, inbox_feed.backup("x", "2026-12-18")
+    )  # a closed database: logged, not raised

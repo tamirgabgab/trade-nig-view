@@ -85,7 +85,8 @@ class Inbox:
             self._conn.execute(INDEX)
 
     def close(self) -> None:
-        self._conn.close()
+        with self._lock:
+            self._conn.close()
 
     def add(self, messages: Sequence[NewMessage]) -> None:
         now = self._clock()

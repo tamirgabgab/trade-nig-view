@@ -146,7 +146,7 @@ from app.data.calendar_events import (
 )
 from app.data.corporate_actions import CorporateActions
 from app.data.flow_service import FlowService
-from app.data.follow_ups import FollowUpService, Line
+from app.data.follow_ups import FollowUpService
 from app.data.halt_feed import HaltFeed
 from app.data.live import CRYPTO, LiveFeed, LiveFeeds
 from app.data.news_service import NewsPoller, NewsService
@@ -458,12 +458,12 @@ def close_stores(app: FastAPI) -> None:
     app.state.alerts.stop()  # its thread writes to its store, then closes it
     app.state.notifier.stop()  # after the alerts, which hand it their firings
     app.state.follow_ups.close()  # after the alerts' thread, which plays them
-    app.state.inbox.close()  # after every thread that writes it
     app.state.board.close()  # and this one, which writes its rows
     app.state.agent_service.stop()  # and this one to the journal and its stores
     app.state.records.stop()  # and this one to its store, which it closes
     app.state.filters.stop()  # and this one to its store and the trials
     app.state.backups.stop()  # and this one reads both databases
+    app.state.inbox.close()  # after every thread that writes it
     feeds = (app.state.live_feed, app.state.halt_feed, app.state.news_poll)
     for feed in (*feeds, app.state.calendar_refresher):
         if feed is not None:
@@ -748,10 +748,6 @@ def create_app(settings: Settings | None = None) -> FastAPI:  # noqa: PLR0915 - 
         notifier.enqueue(firings)
         inbox_feed.keep(inbox, inbox_feed.firings(firings))
 
-    def followed(lines: Sequence[Line]) -> None:
-        notifier.enqueue_follow_ups(lines)
-        inbox_feed.keep(inbox, inbox_feed.follow_ups(lines))
-
     # NT1 (ADR 0162): the Telegram outbox, handed each check's firings by the alerts.
     app.state.notifier = notifier = Notifier(
         Outbox(app_db),
@@ -771,7 +767,8 @@ def create_app(settings: Settings | None = None) -> FastAPI:  # noqa: PLR0915 - 
         settings=live_settings.get,
         spreads=app.state.spread_profiles,
         research=feed,
-        send=followed,
+        send=notifier.enqueue_follow_ups,
+        kept=lambda lines: inbox_feed.keep(inbox, inbox_feed.follow_ups(lines)),
     )
 
     # NT6 (ADR 0169): the live board, written by the alerts' thread at the end of each check.
@@ -856,7 +853,9 @@ def create_app(settings: Settings | None = None) -> FastAPI:  # noqa: PLR0915 - 
         settings.backup_dir,
         thread=settings.backup_thread,
         policy=live_settings.backup_policy,
-        failed=lambda text: inbox_feed.keep(inbox, inbox_feed.backup(text)),
+        failed=lambda text: inbox_feed.keep(
+            inbox, inbox_feed.backup(text, date.today().isoformat())
+        ),
     )
     app.state.secrets = tuple(
         v.get_secret_value()
