@@ -102,7 +102,6 @@ YEAR, SKIP, BETA_DAYS = 252, 21, 60
 WARM = YEAR + SKIP + 10
 #: Stocks per stage of the features (a Cancel waits for one stage at most).
 CHUNK = 100
-EVERY_S = 900.0
 #: A stock with bars on the newest session counts as caught up when this share of them has it.
 CAUGHT_UP = 0.95
 #: Bytes a cell of the panel may take over the run (the closes, four features and their copies
@@ -652,7 +651,7 @@ class Ranking:
                     self.start()
             except Exception:
                 logger.exception("Starting the ranking run failed")
-            self._stop.wait(EVERY_S)
+            self._stop.wait(self._settings().market_data.background_min * 60)
 
     # ------------------------------------------------------------ the panel
 

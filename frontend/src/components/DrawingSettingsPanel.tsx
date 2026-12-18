@@ -7,6 +7,8 @@ import { appDrawingDefault, lookOf, TOOL_LABELS, withLook } from '../drawings/ma
 import { RETURN_UNITS } from '../drawings/measure.ts';
 import { ICON_NAMES } from '../drawings/iconPaths.ts';
 import type { Drawing, LineStyle, ReturnUnit } from '../drawings/types.ts';
+import { PROFILE_ROWS, VALUE_AREA } from '../drawings/volumeProfile.ts';
+import { PROFILE_ROWS_RANGE, VALUE_AREA_RANGE } from '../store/chartDefaults.ts';
 import { useDrawingStore } from '../store/drawingStore.ts';
 import { useMyDefaults } from '../store/myDefaultsStore.ts';
 import { useUiStore } from '../store/uiStore.ts';
@@ -14,6 +16,7 @@ import { removeDrawing } from './drawingRemoval.ts';
 import { useChartDataStore } from '../store/chartDataStore.ts';
 import { FibLevelsTable } from './FibLevelsTable.tsx';
 import styles from './IndicatorSettingsPanel.module.css';
+import { NumberField } from './NumberField.tsx';
 import { NumberInput } from './NumberInput.tsx';
 import { restoreFocus, usePresence } from './usePresence.ts';
 import { datesIn } from './calendar.ts';
@@ -306,6 +309,34 @@ export function DrawingSettingsPanel() {
                 ))}
               </select>
             </div>
+          </section>
+        )}
+        {shown.type === 'volume_profile' && (
+          <section aria-label="Volume profile">
+            <NumberField
+              label="Rows"
+              kind="count"
+              value={shown.props.rows ?? PROFILE_ROWS}
+              min={PROFILE_ROWS_RANGE[0]}
+              max={PROFILE_ROWS_RANGE[1]}
+              step={1}
+              onCommit={(v) => {
+                change((d) => ({ ...d, props: { ...d.props, rows: Math.round(v) } }));
+              }}
+            />
+            <NumberField
+              label="Value area %"
+              text="Value area"
+              unit="%"
+              kind="percent"
+              value={shown.props.value_area_pct ?? VALUE_AREA * 100}
+              min={VALUE_AREA_RANGE[0]}
+              max={VALUE_AREA_RANGE[1]}
+              step={1}
+              onCommit={(v) => {
+                change((d) => ({ ...d, props: { ...d.props, value_area_pct: Math.round(v) } }));
+              }}
+            />
           </section>
         )}
         {shown.type === 'return_range' && (

@@ -107,6 +107,8 @@ export function documentOf(
       seconds: s.dates.seconds,
       relative: s.dates.relative,
       time_zone: s.timeZone,
+      ics_event_min: s.dates.icsEventMin,
+      ics_months: s.dates.icsMonths,
     },
     currency: s.currency,
     day_trading: {
@@ -225,7 +227,12 @@ export function setDocument(doc: AppSettings): void {
         priceDigits: n.price_digits,
         colorGains: n.color_gains,
       },
-      dates: { ...doc.dates, weekStart: doc.dates.week_start },
+      dates: {
+        ...doc.dates,
+        weekStart: doc.dates.week_start,
+        icsEventMin: doc.dates.ics_event_min,
+        icsMonths: doc.dates.ics_months,
+      },
       currency: doc.currency,
       setupHistory: doc.day_trading.setup_history,
       chart: chartDefaultsOf(c),

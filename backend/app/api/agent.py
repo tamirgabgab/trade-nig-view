@@ -108,8 +108,6 @@ JOB_KIND = "agent"
 #: The trials' structure (``trials.record``): one per set, side and horizon.
 TRIALS = "agent"
 RUN, PROPOSAL, LEDGER, NIGHTLY = "run-", "proposal-", "ledger-", "nightly"
-#: How often the nightly thread looks for a new session's close.
-EVERY_S = 900.0
 MARKET = "SPY"
 EPOCH = date(1970, 1, 1).toordinal()
 INTERRUPTED = "Interrupted: ChartLab stopped during the run"
@@ -787,7 +785,7 @@ class ResearchAgent:
                 self.nightly()
             except Exception:
                 logger.exception("Starting the research agent's nightly run failed")
-            self._stop.wait(EVERY_S)
+            self._stop.wait(self._settings().market_data.background_min * 60)
 
 
 def _config(s: AppSettings, req: AgentRequest, horizon: int, cut: int) -> ag.Config:

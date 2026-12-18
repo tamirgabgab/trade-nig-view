@@ -53,7 +53,16 @@ from app.models.calc import (
     SpreadMode,
     VarLevels,
 )
-from app.models.drawings import DrawingStyle, DrawingType, HexColor, IconName
+from app.models.drawings import (
+    PROFILE_ROWS,
+    PROFILE_ROWS_RANGE,
+    VALUE_AREA_PCT,
+    VALUE_AREA_RANGE,
+    DrawingStyle,
+    DrawingType,
+    HexColor,
+    IconName,
+)
 from app.models.follow_ups import FollowUpSettings
 from app.models.layouts import (
     INTERVAL_DESCRIPTION,
@@ -356,6 +365,20 @@ class ChartMarks(BaseModel):
     paper: bool = False
 
 
+class ProfileDefaults(BaseModel):
+    """The volume profile's (SA1, DEF12): the rows and value area of the visible range's, the
+    sessions' and a new Volume profile drawing's (a drawing keeps its own), and the share of the
+    pane the visible range's takes."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    rows: int = Field(default=PROFILE_ROWS, ge=PROFILE_ROWS_RANGE[0], le=PROFILE_ROWS_RANGE[1])
+    value_area_pct: int = Field(
+        default=VALUE_AREA_PCT, ge=VALUE_AREA_RANGE[0], le=VALUE_AREA_RANGE[1]
+    )
+    width_pct: int = Field(default=25, ge=10, le=50)
+
+
 class ChartPrefs(BaseModel):
     """What every chart shows (candle colours None = the theme's), at once on every chart; and
     what a new chart opens with (DEF4, ADR 0125): ETH, ADJ and the default chart."""
@@ -390,6 +413,7 @@ class ChartPrefs(BaseModel):
     default_chart: DefaultChart | None = None
     #: The markers on the bars (LP2): a document saved before reads today's defaults.
     marks: ChartMarks = Field(default_factory=ChartMarks)
+    profile: ProfileDefaults = Field(default_factory=ProfileDefaults)
 
 
 #: Digits after the point of a decimal kind: the user's rule caps them at 2 (ADR 0105).
@@ -454,6 +478,10 @@ class Dates(BaseModel):
     relative: bool = False
     #: The display time zone: the chart's axis, the clock and every time of day.
     time_zone: TimeZone = "Asia/Jerusalem"
+    #: The calendar's .ics export (DEF12): a timed event's length, and how far ahead it goes
+    #: (chosen by the Export button, kept for the next).
+    ics_event_min: int = Field(default=30, ge=5, le=240)
+    ics_months: Literal[3, 6, 12, 24] = 12
 
 
 class Currency(BaseModel):
@@ -526,6 +554,9 @@ class MarketData(BaseModel):
     #: The dollar rate of a new plan or account: the Bank of Israel's (Yahoo after its last
     #: day), or Yahoo's (the Bank of Israel's before Yahoo's first day).
     fx_source: Literal["boi", "yahoo"] = "boi"
+    #: How often the background threads (Relations, Ranking, the research agent's nightly run)
+    #: look for a new closed session (DEF12); from the next look.
+    background_min: int = Field(default=15, ge=5, le=60)
 
     @model_validator(mode="after")
     def _unique(self) -> MarketData:
@@ -659,8 +690,9 @@ def _props_of_their_tool(looks: dict[DrawingType, DrawingDefaults]) -> None:
 
 #: The indicators dialog's recently added it keeps (ADR 0076).
 RECENT = 6
-#: Symbol search's recently opened symbols it keeps (SA1).
+#: Symbol search's recently opened symbols it keeps (SA1), and the most Settings may ask (DEF12).
 RECENT_SYMBOLS = 10
+RECENT_SYMBOLS_MAX = 20
 IndicatorId = Annotated[str, Field(min_length=1, max_length=40)]
 SymbolId = Annotated[str, Field(min_length=1, max_length=120)]
 
@@ -675,8 +707,10 @@ class Tools(BaseModel):
     recent: list[IndicatorId] = Field(default_factory=list[IndicatorId], max_length=RECENT)
     #: The symbols last opened on the chart, most recent first (SA1).
     recent_symbols: list[SymbolId] = Field(
-        default_factory=list[SymbolId], max_length=RECENT_SYMBOLS
+        default_factory=list[SymbolId], max_length=RECENT_SYMBOLS_MAX
     )
+    #: How many of them it keeps and shows (DEF12); 0: none, and nothing is recorded.
+    recent_symbols_kept: int = Field(default=RECENT_SYMBOLS, ge=0, le=RECENT_SYMBOLS_MAX)
     magnet: Literal["off", "weak", "strong"] = "off"
     stay_in_drawing: bool = False
     #: The tool each toolbar group repeats (its last one picked).
@@ -1147,6 +1181,15 @@ class ClaudeTask(BaseModel):
     effort: Effort = DEFAULT_EFFORT
 
 
+#: The chat's limits (XY8 to XY11): tool calls and proposals an answer, the research runs it may
+#: start a UTC day, and the conversations kept (a new one past it deletes the oldest); Settings >
+#: Claude since DEF12.
+CHAT_TOOL_CALLS = 8
+CHAT_PROPOSALS = 5
+CHAT_RESEARCH_A_DAY = 10
+CHAT_KEPT = 200
+
+
 ClaudeTaskId = Literal["translate", "ideas", "research", "leaderboard", "reviews", "why", "chat"]
 
 
@@ -1167,6 +1210,12 @@ class Claude(BaseModel):
     #: Thinking and the answer; above 21,333 the SDK asks for streaming (128,000 x 600 / 3,600).
     max_tokens: int = Field(default=MAX_TOKENS, ge=4_000, le=21_000)
     budget_usd: float | None = Field(default=None, ge=1, le=1_000, description="null: none")
+    #: The chat's limits (DEF12): applied from the next answer (the conversations kept: when the
+    #: next one starts).
+    chat_tool_calls: int = Field(default=CHAT_TOOL_CALLS, ge=1, le=20)
+    chat_proposals: int = Field(default=CHAT_PROPOSALS, ge=1, le=10)
+    chat_research_a_day: int = Field(default=CHAT_RESEARCH_A_DAY, ge=0, le=50)
+    chat_kept: int = Field(default=CHAT_KEPT, ge=20, le=1000)
 
 
 class FundTerms(BaseModel):

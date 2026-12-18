@@ -37,6 +37,10 @@ export const RIGHT_MARGIN = [0, 50] as const;
 export const SPLIT = [250, 750] as const;
 export const SMALL_WIDTH = [400, 1000] as const;
 export const SMALL_HEIGHT = [300, 800] as const;
+/** The volume profile's ranges (DEF12): rows, value area % and the visible one's width %. */
+export const PROFILE_ROWS_RANGE = [8, 100] as const;
+export const VALUE_AREA_RANGE = [50, 95] as const;
+export const PROFILE_WIDTH_RANGE = [10, 50] as const;
 
 /** "Save as default chart": what a new chart opens with (the symbol is the active chart's). */
 export interface DefaultChart {
@@ -65,7 +69,17 @@ export interface ChartDefaults {
   defaultChart: DefaultChart | null;
   /** What the chart marks on its bars (LP2): the calendar's events and your trades. */
   marks: ChartMarks;
+  /** The volume profile's (DEF12): the visible range's, the sessions' and a new drawing's. */
+  profile: ProfileDefaults;
 }
+
+export interface ProfileDefaults {
+  rows: number;
+  valueAreaPct: number;
+  widthPct: number;
+}
+
+export const PROFILE_DEFAULTS: ProfileDefaults = { rows: 24, valueAreaPct: 70, widthPct: 25 };
 
 export interface ChartMarks {
   earnings: boolean;
@@ -102,6 +116,7 @@ export const CHART_DEFAULTS: ChartDefaults = {
   smallChart: SMALL_CHART,
   defaultChart: null,
   marks: CHART_MARKS,
+  profile: PROFILE_DEFAULTS,
 };
 
 const whole = (v: unknown, [lo, hi]: readonly [number, number], fallback: number): number =>
@@ -149,6 +164,17 @@ export function sanitizeChartDefaults(value: unknown): ChartDefaults {
           : d.smallChart,
     defaultChart: sanitizeDefaultChart(r['defaultChart']),
     marks: sanitizeMarks(r['marks']),
+    profile: sanitizeProfile(r['profile']),
+  };
+}
+
+function sanitizeProfile(value: unknown): ProfileDefaults {
+  const r = isRecord(value) ? value : {};
+  const d = PROFILE_DEFAULTS;
+  return {
+    rows: whole(r['rows'], PROFILE_ROWS_RANGE, d.rows),
+    valueAreaPct: whole(r['valueAreaPct'], VALUE_AREA_RANGE, d.valueAreaPct),
+    widthPct: whole(r['widthPct'], PROFILE_WIDTH_RANGE, d.widthPct),
   };
 }
 
@@ -189,6 +215,11 @@ export function chartDefaultsDoc(c: ChartDefaults): Omit<ChartDoc, keyof LookDoc
       half_days: c.marks.halfDays,
       journal: c.marks.journal,
       paper: c.marks.paper,
+    },
+    profile: {
+      rows: c.profile.rows,
+      value_area_pct: c.profile.valueAreaPct,
+      width_pct: c.profile.widthPct,
     },
     default_chart:
       dc === null
@@ -231,6 +262,14 @@ export function chartDefaultsOf(doc: ChartDoc): ChartDefaults {
     split: doc.split,
     smallChart: doc.small_chart,
     marks: doc.marks === undefined ? undefined : { ...doc.marks, halfDays: doc.marks.half_days },
+    profile:
+      doc.profile === undefined
+        ? undefined
+        : {
+            rows: doc.profile.rows,
+            valueAreaPct: doc.profile.value_area_pct,
+            widthPct: doc.profile.width_pct,
+          },
     defaultChart:
       dc === null || dc === undefined
         ? null

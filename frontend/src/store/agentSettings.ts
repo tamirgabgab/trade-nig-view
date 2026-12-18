@@ -19,6 +19,10 @@ export type ClaudeTaskId =
 export type ClaudeSettings = Record<ClaudeTaskId, ClaudeTask> & {
   max_tokens: number;
   budget_usd: number | null;
+  chat_tool_calls: number;
+  chat_proposals: number;
+  chat_research_a_day: number;
+  chat_kept: number;
 };
 
 export const MODEL_IDS = [
@@ -51,7 +55,21 @@ export const AGENT_RANGES = {
   epv_up: [1, 100],
   epv_down: [1, 100],
 } as const;
-export const CLAUDE_RANGES = { max_tokens: [4_000, 21_000], budget_usd: [1, 1_000] } as const;
+export const CLAUDE_RANGES = {
+  max_tokens: [4_000, 21_000],
+  budget_usd: [1, 1_000],
+  chat_tool_calls: [1, 20],
+  chat_proposals: [1, 10],
+  chat_research_a_day: [0, 50],
+  chat_kept: [20, 1_000],
+} as const;
+/** The chat's limits (DEF12), each a whole number. */
+const CHAT_LIMITS = [
+  'chat_tool_calls',
+  'chat_proposals',
+  'chat_research_a_day',
+  'chat_kept',
+] as const;
 /** Each limit's [min, max]; the percentages above the minimum, not at it. */
 export const LIMIT_RANGES = {
   max_exposure_pct: [0, 100],
@@ -63,6 +81,7 @@ export const LIMIT_RANGES = {
 
 type AgentRanged = keyof typeof AGENT_RANGES;
 const WHOLE: readonly string[] = [
+  ...CHAT_LIMITS,
   'recommendations',
   'background_from',
   'background_hours',
@@ -142,6 +161,10 @@ export const CLAUDE_DEFAULTS: ClaudeSettings = {
   chat: TASK_DEFAULT,
   max_tokens: 16_000,
   budget_usd: null,
+  chat_tool_calls: 8,
+  chat_proposals: 5,
+  chat_research_a_day: 10,
+  chat_kept: 200,
 };
 
 /** `v` when it is a number the backend takes for `key` in [lo, hi], else undefined. */
@@ -220,6 +243,9 @@ export function sanitizeClaude(raw: unknown): ClaudeSettings {
       inRange('max_tokens', CLAUDE_RANGES.max_tokens, r['max_tokens']) ??
       CLAUDE_DEFAULTS.max_tokens,
     budget_usd: inRange('budget_usd', CLAUDE_RANGES.budget_usd, budget) ?? null,
+    ...(Object.fromEntries(
+      CHAT_LIMITS.map((k) => [k, inRange(k, CLAUDE_RANGES[k], r[k]) ?? CLAUDE_DEFAULTS[k]]),
+    ) as Pick<ClaudeSettings, (typeof CHAT_LIMITS)[number]>),
   };
 }
 

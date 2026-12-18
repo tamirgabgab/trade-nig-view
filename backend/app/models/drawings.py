@@ -120,6 +120,14 @@ class FibLevel(BaseModel):
     visible: bool = True
 
 
+#: A volume profile's rows and value area (% of its volume), the app's (SA1): the default of
+#: Settings > Chart's (DEF12) and of a drawing saved before it.
+PROFILE_ROWS = 24
+VALUE_AREA_PCT = 70
+PROFILE_ROWS_RANGE = (8, 100)
+VALUE_AREA_RANGE = (50, 95)
+
+
 class DrawingProps(BaseModel):
     """Tool-specific properties; each tool uses only its own (checked in ``Drawing``)."""
 
@@ -149,6 +157,21 @@ class DrawingProps(BaseModel):
     )
     icon: IconName | None = Field(default=None, description="icon: which icon")
     icon_size: int | None = Field(default=None, ge=12, le=96, description="icon: size in px")
+    # Left out when unset (DEF12), so a document saved before is written byte for byte as it was.
+    rows: int | None = Field(
+        default=None,
+        ge=PROFILE_ROWS_RANGE[0],
+        le=PROFILE_ROWS_RANGE[1],
+        description="volume profile: its rows",
+        exclude_if=lambda v: v is None,
+    )
+    value_area_pct: int | None = Field(
+        default=None,
+        ge=VALUE_AREA_RANGE[0],
+        le=VALUE_AREA_RANGE[1],
+        description="volume profile: its value area, % of its volume",
+        exclude_if=lambda v: v is None,
+    )
 
 
 #: Props each tool may set.
@@ -161,6 +184,7 @@ ALLOWED_PROPS: dict[str, frozenset[str]] = {
     "stats_range": frozenset({"returns", "basis"}),
     "trade_plan": frozenset({"account", "risk_pct"}),
     "icon": frozenset({"icon", "icon_size"}),
+    "volume_profile": frozenset({"rows", "value_area_pct"}),
 }
 
 

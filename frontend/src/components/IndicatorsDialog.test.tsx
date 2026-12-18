@@ -346,11 +346,17 @@ describe('indicator picks', () => {
   });
 
   it('keeps only lists of ids from storage', () => {
-    expect(sanitizePicks(null)).toEqual({ favourites: [], recent: [], recentSymbols: [] });
+    expect(sanitizePicks(null)).toEqual({
+      favourites: [],
+      recent: [],
+      recentSymbols: [],
+      recentSymbolsKept: 10,
+    });
     expect(sanitizePicks({ favourites: ['rsi', 3, 'rsi'], recent: 'x' })).toEqual({
       favourites: ['rsi'],
       recent: [],
       recentSymbols: [],
+      recentSymbolsKept: 10,
     });
     expect(sanitizePicks({ recent: ['a', 'b', 'c', 'd', 'e', 'f', 'g'] }).recent).toHaveLength(6);
   });

@@ -225,6 +225,19 @@ export function MarketDataSettings() {
               set({ news_min: Math.round(v) });
             }}
           />
+          <NumberField
+            label="Background checks every (minutes)"
+            text="Background checks every"
+            unit="min"
+            kind="count"
+            value={md.background_min}
+            min={RANGES.background_min[0]}
+            max={RANGES.background_min[1]}
+            step={1}
+            onCommit={(v) => {
+              set({ background_min: Math.round(v) });
+            }}
+          />
         </div>
         {md.bars_cache_min !== null && (
           <Button

@@ -260,8 +260,8 @@ def test_past_five_proposals_each_is_refused(app_with_claude: TestClient, claude
     got = ask(app_with_claude, "Pages?")
     cards = [d for n, d in got if n == "proposal"]
     assert [c["state"] for c in cards] == ["proposed"] * 5 + ["refused"] * 2
-    assert cards[-1]["error"] == chat.OVER_PROPOSALS
-    assert "(5 an answer)" in chat.OVER_PROPOSALS
+    assert cards[-1]["error"] == chat.OVER_PROPOSALS.format(5)
+    assert "(5 an answer)" in cards[-1]["error"]
 
 
 def test_injected_text_in_a_proposal_stays_data(

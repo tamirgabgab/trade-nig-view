@@ -5,7 +5,8 @@ Each event is one ``VEVENT``:
 - a day's event (earnings, a dividend's ex date, a split, a holiday) is all day: ``DTSTART`` and
   ``DTEND`` as ``VALUE=DATE``, the end the next day (RFC 5545 §3.6.1: the end is exclusive);
 - an event with a time (an early close, a Bank of Israel decision's publication) starts at that
-  local time of its exchange, written in UTC (``...Z``), and lasts 30 minutes;
+  local time of its exchange, written in UTC (``...Z``), and lasts Settings > Dates & time's
+  minutes (30; DEF12);
 - its ``UID`` is the day, kind and symbol, so importing a newer file updates an event instead of
   adding it twice.
 
@@ -22,7 +23,6 @@ from zoneinfo import ZoneInfo
 
 #: The zone of an event's local ``time``, by kind (the others have none).
 ZONES = {"early_close": ZoneInfo("America/New_York"), "boi_rate": ZoneInfo("Asia/Jerusalem")}
-TIMED = timedelta(minutes=30)
 FOLD = 75
 
 
@@ -67,17 +67,18 @@ def _utc(stamp: datetime) -> str:
     return stamp.astimezone(UTC).strftime("%Y%m%dT%H%M%SZ")
 
 
-def _when(event: IcsEvent) -> list[str]:
+def _when(event: IcsEvent, minutes: int) -> list[str]:
     zone = ZONES.get(event.kind)
     if event.time is None or zone is None:
         end = event.day + timedelta(days=1)
         return [f"DTSTART;VALUE=DATE:{event.day:%Y%m%d}", f"DTEND;VALUE=DATE:{end:%Y%m%d}"]
     start = datetime.combine(event.day, time.fromisoformat(event.time), zone)
-    return [f"DTSTART:{_utc(start)}", f"DTEND:{_utc(start + TIMED)}"]
+    return [f"DTSTART:{_utc(start)}", f"DTEND:{_utc(start + timedelta(minutes=minutes))}"]
 
 
-def to_ics(events: Iterable[IcsEvent], stamp: datetime) -> str:
-    """The file: a ``VCALENDAR`` of ``events``, each stamped ``stamp`` (when it was written)."""
+def to_ics(events: Iterable[IcsEvent], stamp: datetime, minutes: int = 30) -> str:
+    """The file: a ``VCALENDAR`` of ``events``, each stamped ``stamp`` (when it was written), an
+    event with a time lasting ``minutes``."""
     lines = [
         "BEGIN:VCALENDAR",
         "VERSION:2.0",
@@ -91,7 +92,7 @@ def to_ics(events: Iterable[IcsEvent], stamp: datetime) -> str:
             "BEGIN:VEVENT",
             f"UID:{escape(uid)}",
             f"DTSTAMP:{_utc(stamp)}",
-            *_when(e),
+            *_when(e, minutes),
             f"SUMMARY:{escape(e.title)}",
             *([] if e.note is None else [f"DESCRIPTION:{escape(e.note)}"]),
             f"CATEGORIES:{escape(e.kind)}",

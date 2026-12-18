@@ -23,6 +23,7 @@ from app.agent.record import ModelRecord, RecordState
 from app.api import agent as agent_api
 from app.assistant import chat, proposals
 from app.models.agent import AgentRun
+from app.models.settings import CHAT_RESEARCH_A_DAY
 from app.storage.documents import DocumentStore
 from app.tools import catalog
 from app.tools.mcp_server import tools as mcp_tools
@@ -285,7 +286,7 @@ def test_a_research_run_starts_as_a_job_and_writes_only_what_a_run_writes(
     assert busy.state == "refused"
     assert "already running" in (busy.error or "")
     monkeypatch.setattr(research, "running", lambda: False)
-    monkeypatch.setattr(research, "chat_runs_today", lambda: proposals.RESEARCH_A_DAY)
+    monkeypatch.setattr(research, "chat_runs_today", lambda: CHAT_RESEARCH_A_DAY)
     day = proposals.check(
         "propose_research_run", {**WHY, "request": REQUEST}, "toolu_r3", checks(api), {}
     )

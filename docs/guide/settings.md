@@ -128,6 +128,14 @@ The background picture of **My image** stays in this browser only (it is large).
 - **Small chart (a one-line legend, no watermark):** on, a chart of a grid under **Small chart under width (px)**
   (400 to 1,000; 600) or **Small chart under height (px)** (300 to 800; 420) is small; off, never.
 
+**Volume profile** (the Structure menu's and the drawing's, see [Volume profile](learn:volume-profile)):
+
+- **Profile rows** (8 to 100; 24) and **Value area %** (50 to 95; 70) of the visible range's and the sessions'
+  profiles, and of a new **Volume profile** drawing. A drawing keeps its own, set on its settings (**Rows**,
+  **Value area**): a change here never moves a drawing already made.
+- **Visible range profile width %:** the most of the chart's width the visible range's histogram takes (10 to 50;
+  25).
+
 **New chart:** what a chart opens with when it is shown for the first time (a new chart of the grid, or the chart
 at start-up with **Restore the last session** off). An open chart and a saved layout do not change.
 
@@ -198,6 +206,9 @@ saved, sent and exported stays a date (`YYYY-MM-DD`) or a UTC time. The defaults
   or "2 days ago"; from a week on, its date. Hovering shows the full time. Off at first.
 - **Time zone** of the time axis, the legend, the clock, replay and the calendars: **Asia/Jerusalem** at first,
   **Exchange (the symbol’s own)**, **UTC** or another city. Daily bars are dates and do not move.
+- **Calendar export: a timed event lasts (minutes):** how long an event with a time of day (an early close, a
+  Bank of Israel decision) lasts in the calendar's **Export .ics** file (5 to 240; 30). An event without a time is
+  a whole day.
 
 ## Currency
 
@@ -378,6 +389,8 @@ field left empty takes `.env`'s value, shown beside it.
   source is asked again. **Other bars cached** (minutes, `REFRESH_TTL_S` at first) and **Bank of Israel series
   kept** (hours, `MACRO_TTL_S` at first), each with **Use .env’s** to go back.
 - **Headlines every** (5 minutes): how often the backend asks for news, and the chart for headlines.
+- **Background checks every** (15 minutes, 5 to 60): how often the backend's threads look for a new closed session
+  to start Relations, Ranking and the research agent's nightly run by themselves; from the next look.
 - **Backfill from:** **1h bars from**, **5m bars from** and **1m bars from**, the first year of each interval's
   [backfill](learn:guide-data#the-backfill) (2016 at first); bars already kept stay.
 - **Dollar rate source:** **Bank of Israel (Yahoo after its last day)** at first, or **Yahoo (Bank of Israel
@@ -567,7 +580,8 @@ definition, and a board made before keeps its numbers: a change here applies to 
 
 ## Claude
 
-Which Claude model and effort each task asks with, how long an answer may be, and a monthly budget. The key stays
+Which Claude model and effort each task asks with, how long an answer may be, the chat's limits, and a monthly
+budget. The key stays
 in `.env` and never leaves the backend; this section only says whether one is set.
 
 ![Settings › Claude](img/settings-claude.png)
@@ -579,6 +593,10 @@ in `.env` and never leaves the backend; this section only says whether one is se
   with their task's.
 - **Longest answer** (16,000 tokens, 4,000 to 21,000): an answer cut at this length is billed, counted and says
   so.
+- **Chat** (from the next answer): **Tool calls an answer** (8, 1 to 20; past it Claude answers from what it read),
+  **Proposals an answer** (5, 1 to 10), **Research runs a day** (10, 0 to 50: the runs the chat starts on a UTC
+  day) and **Conversations kept** (200, 20 to 1,000: a new conversation past it deletes the oldest; a line under
+  the field says how many the next one deletes).
 - **Monthly budget:** **Stop Claude above a monthly budget** (off at first) and **Budget a month** ($20.00 when
   turned on, $1 to $1,000). Once the month's estimated spend reaches it, no call goes to Claude until the next
   month or a higher budget. Below it, the month's spend, by task and by model.
@@ -635,6 +653,9 @@ not a recommendation; paper only." Telegram is reached only at `api.telegram.org
 - **Drawing tools:** **Magnet** (Off, **Weak** near a bar's price, **Strong** always a bar's price) and **Stay in
   drawing mode**, the same switches as the [drawing toolbar](learn:guide-chart#the-drawing-toolbar). They, the
   last tool of each toolbar group and the Icon tool's icon are kept in `app.db`.
+- **Recent symbols in search** (0 to 20; 10): how many of the symbols last opened on the chart
+  [symbol search](learn:guide-chart#symbol-and-compare) lists first; a smaller number drops the oldest at once, and 0
+  keeps none and records nothing.
 - **Favourite indicators:** the ones starred in the [indicators dialog](learn:guide-indicators-and-analysis#the-indicators-dialog),
   also kept in `app.db` with the recently added ones.
 - **My indicators:** an indicator's **Save as my default** (its

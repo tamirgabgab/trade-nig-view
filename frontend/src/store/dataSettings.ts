@@ -28,6 +28,7 @@ export const RANGES = {
   bars_cache_min: [1, 60],
   macro_hours: [1, 24],
   news_min: [1, 60],
+  background_min: [5, 60],
   backup_hour: [0, 23],
   keep_daily: [1, 30],
   keep_weekly: [0, 12],
@@ -48,6 +49,7 @@ export const MARKET_DATA_DEFAULTS: MarketData = {
   news_min: 5,
   backfill_from: { h1: FIRST_YEAR, m5: FIRST_YEAR, m1: FIRST_YEAR },
   fx_source: 'boi',
+  background_min: 15,
 };
 
 export const STORAGE_DEFAULTS: Storage = {
@@ -99,6 +101,7 @@ export function sanitizeMarketData(raw: unknown): MarketData {
     news_min: ranged('news_min', r['news_min']) ?? D.news_min,
     backfill_from: { h1: year(from['h1']), m5: year(from['m5']), m1: year(from['m1']) },
     fx_source: oneOf(FX_SOURCES, r['fx_source'], D.fx_source),
+    background_min: ranged('background_min', r['background_min']) ?? D.background_min,
   };
 }
 

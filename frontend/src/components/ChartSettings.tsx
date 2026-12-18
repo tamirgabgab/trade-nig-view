@@ -13,6 +13,9 @@ import {
   SMALL_WIDTH,
   SPLIT,
   type ChartDefaults,
+  PROFILE_ROWS_RANGE,
+  PROFILE_WIDTH_RANGE,
+  VALUE_AREA_RANGE,
   type DefaultChart,
   type ChartMarks,
 } from '../store/chartDefaults.ts';
@@ -277,6 +280,53 @@ export function ChartSettings() {
             />
           </div>
         )}
+      </fieldset>
+      <fieldset className={styles.group}>
+        <legend className={panel.label}>Volume profile</legend>
+        <NumberField
+          label="Profile rows"
+          kind="count"
+          value={chart.profile.rows}
+          min={PROFILE_ROWS_RANGE[0]}
+          max={PROFILE_ROWS_RANGE[1]}
+          step={1}
+          inline
+          onCommit={(v) => {
+            edit({ profile: { ...chart.profile, rows: Math.round(v) } });
+          }}
+        />
+        <NumberField
+          label="Value area %"
+          text="Value area"
+          unit="%"
+          kind="percent"
+          value={chart.profile.valueAreaPct}
+          min={VALUE_AREA_RANGE[0]}
+          max={VALUE_AREA_RANGE[1]}
+          step={1}
+          inline
+          onCommit={(v) => {
+            edit({ profile: { ...chart.profile, valueAreaPct: Math.round(v) } });
+          }}
+        />
+        <NumberField
+          label="Visible range profile width %"
+          text="Visible range profile width"
+          unit="%"
+          kind="percent"
+          value={chart.profile.widthPct}
+          min={PROFILE_WIDTH_RANGE[0]}
+          max={PROFILE_WIDTH_RANGE[1]}
+          step={1}
+          inline
+          onCommit={(v) => {
+            edit({ profile: { ...chart.profile, widthPct: Math.round(v) } });
+          }}
+        />
+        <p className={styles.hint}>
+          The visible range&apos;s and the sessions&apos; profiles, and a new Volume profile
+          drawing&apos;s (a drawing keeps its own, on its settings).
+        </p>
       </fieldset>
       <fieldset className={styles.group}>
         <legend className={panel.label}>New chart</legend>

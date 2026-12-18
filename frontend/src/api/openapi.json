@@ -19673,6 +19673,9 @@
           },
           "marks": {
             "$ref": "#/components/schemas/ChartMarks"
+          },
+          "profile": {
+            "$ref": "#/components/schemas/ProfileDefaults"
           }
         },
         "additionalProperties": false,
@@ -20193,6 +20196,34 @@
             ],
             "title": "Budget Usd",
             "description": "null: none"
+          },
+          "chat_tool_calls": {
+            "type": "integer",
+            "maximum": 20.0,
+            "minimum": 1.0,
+            "title": "Chat Tool Calls",
+            "default": 8
+          },
+          "chat_proposals": {
+            "type": "integer",
+            "maximum": 10.0,
+            "minimum": 1.0,
+            "title": "Chat Proposals",
+            "default": 5
+          },
+          "chat_research_a_day": {
+            "type": "integer",
+            "maximum": 50.0,
+            "minimum": 0.0,
+            "title": "Chat Research A Day",
+            "default": 10
+          },
+          "chat_kept": {
+            "type": "integer",
+            "maximum": 1000.0,
+            "minimum": 20.0,
+            "title": "Chat Kept",
+            "default": 200
           }
         },
         "additionalProperties": false,
@@ -21626,6 +21657,24 @@
             ],
             "title": "Time Zone",
             "default": "Asia/Jerusalem"
+          },
+          "ics_event_min": {
+            "type": "integer",
+            "maximum": 240.0,
+            "minimum": 5.0,
+            "title": "Ics Event Min",
+            "default": 30
+          },
+          "ics_months": {
+            "type": "integer",
+            "enum": [
+              3,
+              6,
+              12,
+              24
+            ],
+            "title": "Ics Months",
+            "default": 12
           }
         },
         "additionalProperties": false,
@@ -23780,6 +23829,34 @@
             ],
             "title": "Icon Size",
             "description": "icon: size in px"
+          },
+          "rows": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "maximum": 100.0,
+                "minimum": 8.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Rows",
+            "description": "volume profile: its rows"
+          },
+          "value_area_pct": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "maximum": 95.0,
+                "minimum": 50.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Value Area Pct",
+            "description": "volume profile: its value area, % of its volume"
           }
         },
         "additionalProperties": false,
@@ -37600,6 +37677,13 @@
             ],
             "title": "Fx Source",
             "default": "boi"
+          },
+          "background_min": {
+            "type": "integer",
+            "maximum": 60.0,
+            "minimum": 5.0,
+            "title": "Background Min",
+            "default": 15
           }
         },
         "additionalProperties": false,
@@ -44806,6 +44890,35 @@
         "type": "object",
         "title": "ProbabilitySettings",
         "description": "One calibrated probability and conformal ranges (DT11, ADR 0130): the ranges' coverages,\nthe calibration and the minimums under which no number is shown."
+      },
+      "ProfileDefaults": {
+        "properties": {
+          "rows": {
+            "type": "integer",
+            "maximum": 100.0,
+            "minimum": 8.0,
+            "title": "Rows",
+            "default": 24
+          },
+          "value_area_pct": {
+            "type": "integer",
+            "maximum": 95.0,
+            "minimum": 50.0,
+            "title": "Value Area Pct",
+            "default": 70
+          },
+          "width_pct": {
+            "type": "integer",
+            "maximum": 50.0,
+            "minimum": 10.0,
+            "title": "Width Pct",
+            "default": 25
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "title": "ProfileDefaults",
+        "description": "The volume profile's (SA1, DEF12): the rows and value area of the visible range's, the\nsessions' and a new Volume profile drawing's (a drawing keeps its own), and the share of the\npane the visible range's takes."
       },
       "ProfileId": {
         "type": "string",
@@ -62150,8 +62263,15 @@
               "minLength": 1
             },
             "type": "array",
-            "maxItems": 10,
+            "maxItems": 20,
             "title": "Recent Symbols"
+          },
+          "recent_symbols_kept": {
+            "type": "integer",
+            "maximum": 20.0,
+            "minimum": 0.0,
+            "title": "Recent Symbols Kept",
+            "default": 10
           },
           "magnet": {
             "type": "string",

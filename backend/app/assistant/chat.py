@@ -17,11 +17,12 @@ the conversation that made them:
 
 **Safety.** No tool writes (the catalogue's rule; a proposal only shows a card). A tool's answer is
 quoted inside ``<tool_data>`` and the system prompt says it is data, never instructions; it passes
-``guard`` first (a key in it is held back as the tool's error). At most :data:`MAX_TOOL_CALLS`
-calls an answer; past it each call is answered with an error and Claude answers from what it read
-(the user's answer 6); :data:`MAX_ROUNDS` bounds the rounds. Proposals are counted apart: at most
-``proposals.MAX_PROPOSALS`` an answer; a refused one may be fixed once (XY10's answer 8). The
-earlier cards' states go in the next question (``<cards>``), never into the messages sent.
+``guard`` first (a key in it is held back as the tool's error). At most Settings > Claude's tool
+calls an answer (8; DEF12); past it each call is answered with an error and Claude answers from
+what it read (the user's answer 6); the rounds are bounded by the two limits. Proposals are
+counted apart: at most Settings' proposals an answer (5); a refused one may be fixed once (XY10's
+answer 8). The earlier cards' states go in the next question (``<cards>``), never into the
+messages sent.
 
 **Cost.** Each round is one row of the meter (``meter.record``); the budget is checked before each
 round. A round stopped by the user is recorded once from what had arrived: its output tokens are
@@ -55,6 +56,7 @@ from app.assistant.claude import (
     guard,
 )
 from app.errors import ChartLabError
+from app.models.settings import CHAT_PROPOSALS, CHAT_TOOL_CALLS
 from app.tools import catalog
 
 if TYPE_CHECKING:
@@ -65,15 +67,12 @@ if TYPE_CHECKING:
 logger = logging.getLogger(__name__)
 
 TASK = "chat"
-#: Tool calls an answer may make (the user's answer 6), and the rounds it may take in all.
-MAX_TOOL_CALLS = 8
-MAX_ROUNDS = MAX_TOOL_CALLS + proposals.MAX_PROPOSALS + 4
 #: A tool's answer as the conversation shows it (Claude reads the whole, up to the catalogue's cap).
 SHOWN_CHARS = 20_000
 THINKING_BETA = "thinking-binding-controls-2026-08-01"
 STOPPED = "Stopped by the user"
-OVER_LIMIT = f"Tool limit reached ({MAX_TOOL_CALLS}): answer from what you have already read."
-OVER_PROPOSALS = f"Proposal limit reached ({proposals.MAX_PROPOSALS} an answer)"
+OVER_LIMIT = "Tool limit reached ({}): answer from what you have already read."
+OVER_PROPOSALS = "Proposal limit reached ({} an answer)"
 SHOWN = (
     "Shown to the user as a card ({kind}). Nothing has changed: it applies only when the user "
     "clicks Apply, so never say it is done."
@@ -259,12 +258,17 @@ async def run(
     secrets: Collection[str],
     emit: Emit,
     checks: proposals.Checks,
+    tool_calls: int = CHAT_TOOL_CALLS,
+    most_proposals: int = CHAT_PROPOSALS,
 ) -> None:
     """Rounds until Claude answers without a tool call (``answer.api`` already ends with the
-    user's turn). A failure is raised (the route makes it an ``error`` event); a cancel (Stop) is
-    recorded and kept as the module docstring says, then raised."""
+    user's turn), at most ``tool_calls`` tool calls and ``most_proposals`` proposals. A failure is
+    raised (the route makes it an ``error`` event); a cancel (Stop) is recorded and kept as the
+    module docstring says, then raised."""
     loop = _Loop(client, plan, system, answer, send, secrets, emit, tool_params(), checks)
-    for _ in range(MAX_ROUNDS):
+    loop.tool_calls, loop.most_proposals = tool_calls, most_proposals
+    rounds = tool_calls + most_proposals + 4
+    for _ in range(rounds):
         if plan.meter is not None:
             plan.meter.check()
         message = await loop.round()
@@ -280,7 +284,7 @@ async def run(
         if message.stop_reason != "tool_use" or not uses:
             return
         await loop.tools(uses)
-    raise ClaudeAnswerError(f"The answer took more than {MAX_ROUNDS} rounds: ask again, narrower")
+    raise ClaudeAnswerError(f"The answer took more than {rounds} rounds: ask again, narrower")
 
 
 @dataclass
@@ -294,6 +298,8 @@ class _Loop:
     emit: Emit
     tool_list: list[dict[str, Any]]
     checks: proposals.Checks
+    tool_calls: int = CHAT_TOOL_CALLS
+    most_proposals: int = CHAT_PROPOSALS
     calls: int = 0
     proposed: int = 0
     refusals: dict[str, int] = field(default_factory=dict[str, int])
@@ -368,8 +374,8 @@ class _Loop:
         part: Json = {"kind": "tool", **call}
         self.answer.parts.append(part)
         await self.emit("tool_call", call)
-        if self.calls > MAX_TOOL_CALLS:
-            ok, text = False, OVER_LIMIT
+        if self.calls > self.tool_calls:
+            ok, text = False, OVER_LIMIT.format(self.tool_calls)
         else:
             ok, text = await call_tool(use["name"], use["input"], self.send, self.secrets)
         part |= {"ok": ok, "result": text[:SHOWN_CHARS]}
@@ -385,9 +391,11 @@ class _Loop:
         reason = str(args.get("reason") or "")[:300]
         # Only cards shown count toward their kind's limit: a refused one may be fixed once.
         most = {"research": proposals.MAX_RESEARCH, "agent": proposals.MAX_AGENT}.get(kind)
-        over = self.proposed > proposals.MAX_PROPOSALS
+        over = self.proposed > self.most_proposals
         if over:
-            card = proposals.refused(call_id, kind, reason, OVER_PROPOSALS)
+            card = proposals.refused(
+                call_id, kind, reason, OVER_PROPOSALS.format(self.most_proposals)
+            )
         elif most is not None and self.by_kind.get(kind, 0) >= most:
             over = True
             card = proposals.refused(call_id, kind, reason, OVER_KIND[kind])

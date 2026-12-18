@@ -21,7 +21,7 @@ vi.mock('../chart/ChartEngine.ts', () => import('../test/fakeChartEngine.ts'));
 beforeEach(() => {
   useChartStore.setState(useChartStore.getInitialState());
   useUiStore.setState(useUiStore.getInitialState());
-  useIndicatorPicks.setState({ recentSymbols: [] });
+  useIndicatorPicks.setState({ recentSymbols: [], recentSymbolsKept: RECENT_SYMBOLS });
   stubApi({
     '/api/health': { body: HEALTH_OK },
     '/api/symbols': { body: SYMBOLS },
@@ -73,6 +73,16 @@ describe('SymbolSearchDialog', () => {
     const list = useIndicatorPicks.getState().recentSymbols;
     expect(list).toHaveLength(RECENT_SYMBOLS);
     expect(list.slice(0, 3)).toEqual(['S5', 'S11', 'S10']);
+  });
+
+  it('keeps as many as Settings asks, and none at 0 (DEF12)', () => {
+    const { noteOpened, setRecentSymbolsKept } = useIndicatorPicks.getState();
+    for (let i = 0; i < 12; i++) noteOpened(`S${String(i)}`);
+    setRecentSymbolsKept(3);
+    expect(useIndicatorPicks.getState().recentSymbols).toEqual(['S11', 'S10', 'S9']);
+    setRecentSymbolsKept(0);
+    noteOpened('AAPL');
+    expect(useIndicatorPicks.getState().recentSymbols).toEqual([]);
   });
 
   it('opens when a letter is typed on the page, seeded with that letter', async () => {
