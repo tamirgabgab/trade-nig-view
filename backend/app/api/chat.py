@@ -2,11 +2,15 @@
 and XY9, ADR 0180).
 
 ``POST /assistant/chat`` answers one question as server-sent events (``start``, ``text``,
-``tool_call``, ``tool_result``, ``cost``, ``error``, ``done``). The key check, the budget, the guard
-and the conversation's own checks run before the first byte, as problem+json; after it, a failure is
-an ``error`` event and the conversation is kept. The answer runs as a task of its own: Stop
-(``POST /assistant/chat/{id}/stop``) cancels it, which closes the request to Anthropic, and a
-closed page does too. Either way it is saved, with what had arrived.
+``tool_call``, ``tool_result``, ``proposal``, ``cost``, ``error``, ``done``). The key check, the
+budget, the guard and the conversation's own checks run before the first byte, as problem+json;
+after it, a failure is an ``error`` event and the conversation is kept. The answer runs as a task
+of its own: Stop (``POST /assistant/chat/{id}/stop``) cancels it, which closes the request to
+Anthropic, and a closed page does too. Either way it is saved, with what had arrived.
+
+A proposal's card (XY10) is part of its answer; ``PUT .../proposals/{id}`` keeps what the user did
+with it (applied, dismissed, or back to proposed on Undo) in the conversation's messages, refused
+while an answer of that conversation streams (its save at the end would overwrite it).
 """
 
 from __future__ import annotations
@@ -28,7 +32,9 @@ from pydantic import BaseModel, Field, StringConstraints
 
 from app.api.deps import get_meter, get_secrets
 from app.api.learn import page_markdown
-from app.assistant import chat
+from app.api.screens import check as check_screen
+from app.api.watchlists import list_watchlists
+from app.assistant import chat, proposals
 from app.assistant.claude import (
     ERRORS,
     ClaudeChoice,
@@ -46,7 +52,15 @@ from app.tools import catalog
 
 if TYPE_CHECKING:
     import anthropic
+    import numpy as np
+    import numpy.typing as npt
     from fastapi import FastAPI
+
+    from app.data.alerts import AlertService
+    from app.data.bar_service import BarService
+    from app.data.universe import Universe
+    from app.models.bars import Interval
+    from app.storage.documents import DocumentStore
 
 router = APIRouter(tags=["assistant"])
 
@@ -63,6 +77,11 @@ class ConversationBusyError(ChartLabError):
     code = "conversation_busy"
 
 
+class ProposalRefusedError(ChartLabError):
+    status = HTTPStatus.CONFLICT
+    code = "proposal_refused"
+
+
 class ChatRequest(ClaudeChoice):
     conversation_id: int | None = Field(default=None, description="null: a new conversation")
     text: Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=8_000)]
@@ -72,15 +91,16 @@ class ChatRequest(ClaudeChoice):
 
 
 class ChatPart(BaseModel):
-    """A piece of an answer: its text, or a tool call with its result."""
+    """A piece of an answer: its text, a tool call with its result, or a proposal's card."""
 
-    kind: Literal["text", "tool"]
+    kind: Literal["text", "tool", "proposal"]
     text: str | None = None
     id: str | None = None
     name: str | None = None
     input: dict[str, Any] | None = None
     ok: bool | None = Field(default=None, description="null: not answered (stopped)")
     result: str | None = Field(default=None, description="Its answer, or its error, as text")
+    proposal: proposals.Proposal | None = Field(default=None, description="A proposal's card")
 
 
 class ChatMessage(BaseModel):
@@ -107,6 +127,10 @@ class Conversation(ConversationRow):
 
 class Rename(BaseModel):
     title: Annotated[str, Field(min_length=1, max_length=TITLE_CHARS)]
+
+
+class ProposalState(BaseModel):
+    state: Literal["proposed", "applied", "dismissed"]
 
 
 class Stopped(BaseModel):
@@ -154,6 +178,7 @@ class ChatEvents(BaseModel):
     text: TextEvent
     tool_call: ToolCallEvent
     tool_result: ToolResultEvent
+    proposal: proposals.Proposal
     cost: CostEvent
     error: ErrorEvent
     done: DoneEvent
@@ -219,8 +244,6 @@ async def chat_answer(
     meter.check()
     if body.conversation_id is not None and body.conversation_id in live:
         raise ConversationBusyError("An answer of this conversation is still streaming: stop it")
-    prompt = chat.user_text(body.text, body.screen, datetime.now(UTC).date())
-    guard(prompt, keys)
     send = in_process(app)
     if body.conversation_id is None:
         index = await anyio.to_thread.run_sync(catalog.call, "learn_pages", None, send)
@@ -233,6 +256,9 @@ async def chat_answer(
     found = store.get(conversation_id)
     if found is None:
         raise ConversationNotFoundError(f"No conversation {conversation_id}")
+    cards = chat.cards_of(found.display)
+    prompt = chat.user_text(body.text, body.screen, datetime.now(UTC).date(), cards)
+    guard(prompt, keys)
     now = int(time.time())
     found.display.append(
         ChatMessage(
@@ -248,15 +274,47 @@ async def chat_answer(
         partial(page_markdown, settings),
     )
     await answering.emit("start", {"conversation_id": conversation_id, "title": found.row.title})
+    checks = _checks(app, settings, body.screen)
     task = live[conversation_id] = asyncio.create_task(
         answering.respond(
-            chat.run(client, plan, found.system, answering.answer, send, keys, answering.emit), live
+            chat.run(
+                client, plan, found.system, answering.answer, send, keys, answering.emit, checks
+            ),
+            live,
         )
     )
     return StreamingResponse(
         answering.events(task),
         media_type="text/event-stream",
         headers={"Cache-Control": "no-cache", "X-Accel-Buffering": "no"},
+    )
+
+
+def _checks(
+    app: FastAPI, settings: Settings, screen: chat.ScreenContext | None
+) -> proposals.Checks:
+    """What a proposal is checked against: the app's own services, read only."""
+    state = app.state
+    service = cast("BarService", state.bar_service)
+    alerts = cast("AlertService", state.alerts)
+
+    def bar_times(symbol: str, interval: Interval) -> npt.NDArray[np.int64]:
+        return service.history(service.resolve(symbol), interval).frame.time
+
+    def watchlists() -> list[str]:
+        store = cast("DocumentStore", state.watchlists)
+        return [w.name for w in list_watchlists(cast("Universe", state.universe), store).watchlists]
+
+    return proposals.Checks(
+        universe=cast("Universe", state.universe),
+        bar_times=bar_times,
+        alert=alerts.check,
+        screen=check_screen,
+        learn=partial(page_markdown, settings),
+        watchlists=watchlists,
+        indicators=len(screen.indicators)
+        if screen is not None and screen.view == "chart"
+        else None,
     )
 
 
@@ -330,6 +388,34 @@ async def chat_stop(conversation_id: int, request: Request) -> Stopped:
         return Stopped(stopped=False)
     task.cancel()
     return Stopped(stopped=True)
+
+
+@router.put(
+    "/assistant/conversations/{conversation_id}/proposals/{proposal_id}",
+    response_model=proposals.Proposal,
+    responses={
+        404: {"description": "No such conversation or card (problem+json)"},
+        409: {"description": "An answer of it is streaming, or the card was refused"},
+    },
+)
+async def set_proposal(
+    conversation_id: int, proposal_id: str, body: ProposalState, request: Request
+) -> proposals.Proposal:
+    """What the user did with a card: applied, dismissed, or proposed again (Undo)."""
+    if conversation_id in cast("dict[int, asyncio.Task[None]]", request.app.state.chat_live):
+        raise ConversationBusyError("An answer of this conversation is still streaming")
+    store = _store(request)
+    found = store.get(conversation_id)
+    if found is None:
+        raise ConversationNotFoundError(f"No conversation {conversation_id}")
+    card = next((c for c in chat.cards_of(found.display) if c["id"] == proposal_id), None)
+    if card is None:
+        raise ConversationNotFoundError(f"No card {proposal_id} in conversation {conversation_id}")
+    if card["state"] == "refused":
+        raise ProposalRefusedError("A refused card cannot be applied or dismissed")
+    card["state"] = body.state
+    store.set_display(conversation_id, found.display)
+    return proposals.Proposal.model_validate(card)
 
 
 @router.get("/assistant/conversations", response_model=list[ConversationRow])

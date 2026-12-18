@@ -20,7 +20,7 @@ from fastapi.testclient import TestClient
 
 from app import main
 from app.api.learn import page_markdown
-from app.assistant import chat
+from app.assistant import chat, proposals
 from app.assistant.claude import guard
 from app.config import Settings
 from app.learn_links import fix_links, heading_anchors
@@ -96,6 +96,7 @@ def test_a_plain_answer_streams_in_order_and_is_kept(
             "input": None,
             "ok": None,
             "result": None,
+            "proposal": None,
         }
     ]
     assert done["usage"]["cost_usd"] > 0
@@ -108,7 +109,7 @@ def test_a_plain_answer_streams_in_order_and_is_kept(
     # The request: the catalogue's tools, the frozen system prompt with the index, the cache.
     body = claude.bodies[0]
     assert body["tools"] == chat.tool_params()
-    assert [t["name"] for t in body["tools"]] == list(catalog.TOOLS)
+    assert [t["name"] for t in body["tools"]] == [*catalog.TOOLS, *proposals.TOOLS]
     assert body["system"][0]["cache_control"] == {"type": "ephemeral"}
     assert "<learn_index>" in body["system"][0]["text"]
     assert "- guide-chart: The chart (guide)" in body["system"][0]["text"]
