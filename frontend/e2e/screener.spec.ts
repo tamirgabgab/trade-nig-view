@@ -1,6 +1,6 @@
 import { expect, test, type Page } from '@playwright/test';
 
-import { dailyRows, freshStart, present, price } from './fixtures.ts';
+import { dailyRows, freshStart, openTab, present, price } from './fixtures.ts';
 
 // The free screener (LP9, ADR 0161) on the e2e fixtures: each symbol's last closed daily bar is
 // 20/11/2026. Every watchlist and screen made here is deleted at the end: the e2e backend is shared.
@@ -62,7 +62,7 @@ test.afterEach(async ({ page }) => {
 test('a screen from its rows to its results, saved, back after a reload, added to a watchlist', async ({
   page,
 }) => {
-  await page.getByRole('button', { name: 'Open screener' }).click();
+  await openTab(page, 'Screener');
   await expect(page).toHaveURL(/#\/screener$/);
   const screener = page.getByRole('region', { name: 'Screener' });
   await screener.getByRole('combobox', { name: 'Screen source' }).selectOption('Screen source');

@@ -1,4 +1,4 @@
-"""The chat's proposals (XY10, ADR 0182): each kind checked by the screen's own models, a refused
+"""The chat's proposals (XY10, ADR 0183): each kind checked by the screen's own models, a refused
 one with its reason, the card kept with its state, nothing written to ``app.db``, the limits, the
 evidence check, and the history sent in the next round (append-only, the cards' states in the new
 question). Claude is the real ``anthropic`` client on a mocked transport; no socket opens."""
@@ -278,7 +278,7 @@ def test_injected_text_in_a_proposal_stays_data(
 def test_a_conversation_from_before_goes_on_with_the_new_tools(
     app_with_claude: TestClient, claude: Claude, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    """The SDK check (ADR 0182): a conversation begun with the catalogue's tools only continues
+    """The SDK check (ADR 0183): a conversation begun with the catalogue's tools only continues
     with the proposals' added; the messages sent before are sent again unchanged, with
     ``drop_block`` for the thinking blocks bound to the old tools (the API's side of it is seen
     only live)."""

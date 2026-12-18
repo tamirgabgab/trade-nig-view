@@ -12462,6 +12462,7 @@ export interface components {
             toast_seconds: (3 | 5 | 8 | 10 | 15) | null;
             sounds?: components["schemas"]["Sounds"];
             notify?: components["schemas"]["Notify"];
+            rail?: components["schemas"]["Rail"];
         };
         /**
          * Granularity
@@ -19313,6 +19314,20 @@ export interface components {
              * @description Highest high of the last 365 days of daily bars
              */
             high_52w: number | null;
+        };
+        /**
+         * Rail
+         * @description The right rail (UT2, ADR 0182): names beside the icons, and the buttons it shows in their
+         *     order; the others are under More tabs.
+         */
+        Rail: {
+            /**
+             * Names
+             * @default false
+             */
+            names: boolean;
+            /** Pinned */
+            pinned?: ("watchlist" | "data" | "objects" | "alerts" | "scan" | "desk" | "stats" | "forecast" | "volatility" | "regime" | "risk" | "tradeplan" | "equity" | "news" | "strategy" | "quality" | "gaps" | "chat" | "learn" | "calendar" | "screener" | "board")[];
         };
         /** RankingOut */
         RankingOut: {

@@ -17,6 +17,7 @@ import { useSettingsStore } from '../store/settingsStore.ts';
 import { Button } from './Button.tsx';
 import { format } from './formatNumber.ts';
 import panel from './IndicatorSettingsPanel.module.css';
+import { RailSettings } from './RailSettings.tsx';
 import { SettingChoice } from './SettingChoice.tsx';
 import styles from './SettingsDialog.module.css';
 import { searchSymbols } from './symbolSearch.ts';
@@ -61,7 +62,8 @@ const permissionNow = (): NotificationPermission | 'unsupported' =>
 
 /**
  * Settings › General (DEF3, ADR 0123): where the app opens, the start-up chart, when to confirm,
- * how long messages stay, the sounds and the browser notifications. Every change applies at once.
+ * how long messages stay, the sounds, the browser notifications and the rail's buttons (UT2). Every
+ * change applies at once.
  */
 export function GeneralSettings() {
   const general = useSettingsStore((s) => s.general);
@@ -268,6 +270,7 @@ export function GeneralSettings() {
           <p className={styles.hint}>This browser has no notifications.</p>
         )}
       </fieldset>
+      <RailSettings />
     </>
   );
 }

@@ -1,11 +1,11 @@
 import { expect, test } from '@playwright/test';
 
-import { freshStart } from './fixtures.ts';
+import { freshStart, openTab } from './fixtures.ts';
 
 test.beforeEach(async ({ page }) => {
   await freshStart(page);
   await expect(page.getByLabel('Price legend')).toContainText('Apple Inc.');
-  await page.getByRole('button', { name: 'Show equity compare' }).click();
+  await openTab(page, 'Equity compare');
 });
 
 test('Equity sweep: the default run, its results under the chart, a case on the chart', async ({

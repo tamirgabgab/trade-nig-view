@@ -27,7 +27,7 @@ import { PAGE_PREFIX, useUiStore, type View } from '../store/uiStore.ts';
 import type { Interval } from '../api/bars.ts';
 
 /**
- * A chat proposal's card (XY10, ADR 0182): what it changes, in words, and its Apply. The body was
+ * A chat proposal's card (XY10, ADR 0183): what it changes, in words, and its Apply. The body was
  * checked by the backend with the screen's own models; Apply goes through the stores and endpoints
  * the screen uses (no second write path) as one undo step of its own, and a toast says what
  * changed, with Undo. Opening a page is not a step (it changes nothing).

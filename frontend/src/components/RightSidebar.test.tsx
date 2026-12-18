@@ -3,6 +3,7 @@ import userEvent from '@testing-library/user-event';
 
 import type { Gap } from '../api/analysis.ts';
 import { useChartDataStore } from '../store/chartDataStore.ts';
+import { GENERAL_DEFAULTS } from '../store/generalSettings.ts';
 import { useStructureStore } from '../store/structureStore.ts';
 import { useSettingsStore } from '../store/settingsStore.ts';
 import { useUiStore } from '../store/uiStore.ts';
@@ -23,7 +24,8 @@ function stubWindow(narrow: boolean) {
 
 beforeEach(() => {
   useUiStore.setState(useUiStore.getInitialState());
-  useSettingsStore.setState({ heatmap: 'off' }); // rows are found by their symbol's text
+  // Rows are found by their symbol's text; the rail as it comes.
+  useSettingsStore.setState({ heatmap: 'off', general: GENERAL_DEFAULTS });
   useStructureStore.setState({ gaps: true, gapMinPct: 1, gapPartial: false });
   stubApi({ '/api/symbols': { body: SYMBOLS }, '/api/quotes': { body: QUOTES } });
 });
@@ -35,16 +37,16 @@ afterEach(() => {
 const watchlist = () => screen.queryByRole('region', { name: 'Watchlist' });
 
 describe('RightSidebar', () => {
-  it('groups the rail: Market, Analysis, Strategy, Data, Claude, Learn, then the pages', () => {
+  it('groups the pinned buttons: Market, Analysis, Strategy, Claude, Learn, then the pages (UT2)', () => {
     stubWindow(false);
     renderWithQuery(<RightSidebar />);
     const rail = screen.getByRole('toolbar', { name: 'Sidebar widgets' });
     const groups = within(rail).getAllByRole('group');
+    // Data has no pinned button by default: no empty group.
     expect(groups.map((g) => g.getAttribute('aria-label'))).toEqual([
       'Market',
       'Analysis',
       'Strategy',
-      'Data',
       'Claude',
       'Learn',
       'Pages',
@@ -56,23 +58,97 @@ describe('RightSidebar', () => {
     expect(names(groups[0] as HTMLElement)).toEqual([
       'Hide watchlist',
       'Show data window',
-      'Show object tree',
       'Show alerts',
-      'Show scan',
-      'Show desk',
     ]);
-    expect(names(groups[3] as HTMLElement)).toEqual(['Show data quality', 'Show gaps']);
-    expect(names(groups[4] as HTMLElement)).toEqual(['Show claude chat']); // XY8
-    // The calendar (LP1), the screener (LP9) and the Watch board (NT6): pages of their own,
-    // opened from the rail.
-    expect(names(groups[6] as HTMLElement)).toEqual([
-      'Open calendar',
-      'Open screener',
-      'Open watch board',
-    ]);
+    expect(names(groups[1] as HTMLElement)).toEqual(['Show trade plan', 'Show news']);
+    expect(names(groups[3] as HTMLElement)).toEqual(['Show claude chat']); // XY8
+    expect(names(groups[5] as HTMLElement)).toEqual(['Open calendar']);
     // The tooltip names the group; the button's name stays the action.
-    const stats = screen.getByRole('button', { name: 'Show statistics' });
-    expect(within(stats).getByTestId('tooltip')).toHaveTextContent('Analysis · Show statistics');
+    const plan = screen.getByRole('button', { name: 'Show trade plan' });
+    expect(within(plan).getByTestId('tooltip')).toHaveTextContent('Analysis · Show trade plan');
+  });
+
+  it('keeps the other buttons under More tabs, by group; one opens its tab (UT2)', async () => {
+    stubWindow(false);
+    const user = userEvent.setup();
+    renderWithQuery(<RightSidebar />);
+    const more = screen.getByRole('button', { name: 'More tabs' });
+    await user.click(more);
+    const menu = screen.getByRole('menu', { name: 'More tabs' });
+    expect(
+      within(menu)
+        .getAllByRole('group')
+        .map((g) => g.getAttribute('aria-label')),
+    ).toEqual(['Market', 'Analysis', 'Data', 'Pages']);
+    expect([...menu.querySelectorAll('[role^="menuitem"]')].map((i) => i.textContent)).toEqual([
+      'Object tree',
+      'Scan',
+      'Desk',
+      'Statistics',
+      'Forecast',
+      'Volatility',
+      'Regime',
+      'Risk',
+      'Equity compare',
+      'Data quality',
+      'Gaps',
+      'Screener',
+      'Watch board',
+    ]);
+    await user.click(within(menu).getByRole('menuitemcheckbox', { name: 'Desk' }));
+    expect(useUiStore.getState().sidebarTab).toBe('desk');
+    // The open tab is under More: More says so.
+    expect(more).toHaveAttribute('data-active');
+    await user.click(more);
+    expect(screen.getByRole('menuitemcheckbox', { name: 'Desk' })).toHaveAttribute(
+      'aria-checked',
+      'true',
+    );
+    await user.click(screen.getByRole('menuitem', { name: 'Screener' }));
+    expect(useUiStore.getState().view).toBe('screener');
+  });
+
+  it('shows the names beside the icons, kept in Settings; none on a narrow window (UT2)', async () => {
+    stubWindow(false);
+    const user = userEvent.setup();
+    const { unmount } = renderWithQuery(<RightSidebar />);
+    const toggle = screen.getByRole('button', { name: 'Show names' });
+    expect(toggle).toHaveAttribute('aria-expanded', 'false');
+    await user.click(toggle);
+    expect(useSettingsStore.getState().general.rail.names).toBe(true);
+    const rail = screen.getByRole('toolbar', { name: 'Sidebar widgets' });
+    expect(rail).toHaveAttribute('data-names');
+    expect(within(rail).getByRole('button', { name: 'Show alerts' })).toHaveTextContent('Alerts');
+    expect(screen.getByRole('button', { name: 'Hide names' })).toHaveAttribute(
+      'aria-expanded',
+      'true',
+    );
+    unmount();
+    stubWindow(true);
+    renderWithQuery(<RightSidebar />);
+    expect(screen.queryByRole('button', { name: /names$/ })).not.toBeInTheDocument();
+    expect(screen.getByRole('toolbar', { name: 'Sidebar widgets' })).not.toHaveAttribute(
+      'data-names',
+    );
+  });
+
+  it('pins and unpins from a right-click on the rail (UT2)', async () => {
+    stubWindow(false);
+    const user = userEvent.setup();
+    renderWithQuery(<RightSidebar />);
+    const rail = screen.getByRole('toolbar', { name: 'Sidebar widgets' });
+    fireEvent.contextMenu(within(rail).getByRole('button', { name: 'Show news' }));
+    const menu = screen.getByRole('menu', { name: 'Rail buttons' });
+    await user.click(within(menu).getByRole('menuitemcheckbox', { name: 'Gaps' }));
+    await user.click(within(menu).getByRole('menuitemcheckbox', { name: 'News' }));
+    // It stays open for several picks.
+    expect(menu).toBeInTheDocument();
+    expect(useSettingsStore.getState().general.rail.pinned).toContain('gaps');
+    await user.keyboard('{Escape}');
+    expect(within(rail).getByRole('group', { name: 'Data' })).toContainElement(
+      screen.getByRole('button', { name: 'Show gaps' }),
+    );
+    expect(screen.queryByRole('button', { name: 'Show news' })).not.toBeInTheDocument();
   });
 
   it('docks the watchlist on a wide window; the button collapses and restores it', async () => {
@@ -182,14 +258,16 @@ describe('RightSidebar', () => {
     );
     expect(watchlist()).not.toBeInTheDocument();
 
-    await user.click(screen.getByRole('button', { name: 'Show gaps' }));
+    await user.click(screen.getByRole('button', { name: 'More tabs' }));
+    await user.click(screen.getByRole('menuitemcheckbox', { name: 'Gaps' }));
     const gaps = screen.getByRole('region', { name: 'Gaps' });
     expect(gaps).toHaveTextContent('1 gap, 1 open');
     await user.click(within(gaps).getByRole('button', { name: /9\.09%/ }));
     expect(useChartDataStore.getState().focus).toMatchObject({ time: '2026-11-18' });
 
-    // Its own button closes it.
-    await user.click(screen.getByRole('button', { name: 'Hide gaps' }));
+    // Its item in More tabs closes it.
+    await user.click(screen.getByRole('button', { name: 'More tabs' }));
+    await user.click(screen.getByRole('menuitemcheckbox', { name: 'Gaps' }));
     expect(screen.queryByRole('region', { name: 'Gaps' })).not.toBeInTheDocument();
   });
 

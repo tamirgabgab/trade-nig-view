@@ -94,6 +94,8 @@ const GUIDE_ANCHORS: Partial<Record<Section, string>> = {
 /** What Search finds: each setting's name and its section (its id is the guide's anchor) (shortcut: a fixed list, kept by hand
  *  with the sections; a later round may build it from the controls). */
 const INDEX: readonly (readonly [string, Section])[] = [
+  ['Side panel tabs', 'general'],
+  ['Names beside the rail’s icons', 'general'],
   ['Start-up view', 'general'],
   ['Sectors opens on', 'general'],
   ['Planner opens on', 'general'],

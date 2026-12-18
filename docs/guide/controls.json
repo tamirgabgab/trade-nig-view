@@ -89,7 +89,10 @@
     "^Sectors › Events › Months › (Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)$": "guide-research#events",
     "^Watchlist and details › Strategy › Backtest › (Pick|Open|Delete) run \\d+, .+$": "guide-strategies#saved-runs",
     "^Watchlist and details › Watchlist › (?:Symbol|Last|Chg|Chg%|Gap%|Vol|RVol|52wH%|52wL%|ATR%|HV pct|Regime|Sector|Age)(?: [▲▼])?$": "guide-chart#the-watchlist",
-    "^Watchlist and details › Trade plan › Journal › Lessons › Results by day › Decisions of \\d{4}-\\d{2}-\\d{2}$": "guide-indicators-and-analysis#journal"
+    "^Watchlist and details › Trade plan › Journal › Lessons › Results by day › Decisions of \\d{4}-\\d{2}-\\d{2}$": "guide-indicators-and-analysis#journal",
+    "^Settings › General › Side panel tabs › ": "guide-settings#general",
+    "^Watchlist and details › Sidebar widgets › More tabs › ": "guide-chart#the-sidebar",
+    "^Watchlist and details › Sidebar widgets › Rail buttons › ": "guide-chart#the-sidebar"
   },
   "controls": {
     "App toolbar › Alert": "guide-chart#alerts",
@@ -1683,7 +1686,10 @@
     "Watchlist and details › Strategy › Backtest › Compare": "guide-strategies#saved-runs",
     "Watchlist and details › Strategy › Backtest › Keep": "guide-strategies#saved-runs",
     "Watchlist and details › Watchlist › Watchlist columns": "guide-chart#the-watchlist",
-    "Watchlist and details › Trade plan › Journal › Decisions › Day note": "guide-indicators-and-analysis#journal"
+    "Watchlist and details › Trade plan › Journal › Decisions › Day note": "guide-indicators-and-analysis#journal",
+    "Watchlist and details › Sidebar widgets › More tabs": "guide-chart#the-sidebar",
+    "Watchlist and details › Sidebar widgets › Show names": "guide-chart#the-sidebar",
+    "Watchlist and details › Sidebar widgets › Hide names": "guide-chart#the-sidebar"
   },
   "manual": {
     "Claude chat (the drawer over a page) › Close the chat / Open its guide section / the panel": "guide-skills#the-chat-panel",

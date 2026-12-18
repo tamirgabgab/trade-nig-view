@@ -130,7 +130,7 @@ test('on another view the chat opens over the page, takes a question and sends i
   await expect(drawer).toBeVisible();
 });
 
-/** XY10 (ADR 0182): a recorded answer that proposes, in the backend's event format. */
+/** XY10 (ADR 0183): a recorded answer that proposes, in the backend's event format. */
 const proposal = (kind: string, body: unknown, symbol: string | null = null) => ({
   id: `toolu_${kind}`,
   kind,

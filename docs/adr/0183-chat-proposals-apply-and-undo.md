@@ -1,4 +1,4 @@
-# ADR 0182 — The chat proposes: cards checked by the screen's models, Apply as one undo step
+# ADR 0183 — The chat proposes: cards checked by the screen's models, Apply as one undo step
 
 - Status: Accepted (2026-12-18)
 - Round: XY10 (`docs/XY_PLAN.md`); the user's answers are in "Answers (2026-12-18, before XY10)". Builds on

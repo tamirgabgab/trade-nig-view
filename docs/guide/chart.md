@@ -538,15 +538,30 @@ background: see [Settings](learn:guide-settings#chart).
 
 ![The watchlist and the sidebar's rail](img/sidebar.png)
 
-- **The rail** of icons on the far right opens a tab; a second click on the open tab closes the panel. Its groups:
+- **The rail** of icons on the far right opens a tab; a second click on the open tab closes the panel. It shows the
+  pinned buttons, by group (UT2):
   - **Market:** **Watchlist**, **Data window**, **Object tree**, **Alerts**, **Scan**, **Desk**
     ([The day-trade desk](learn:guide-desk));
   - **Analysis:** **Statistics**, **Forecast**, **Volatility**, **Regime**, **Risk**, **Trade plan**, **Equity compare**, **News** ([The
     analysis tabs](learn:guide-indicators-and-analysis#the-analysis-tabs));
   - **Strategy** (the Strategies chapter); **Data:** **Data quality** and **Gaps**
-    ([Data quality](learn:guide-data#data-quality), [Gaps](learn:guide-data#gaps));
+    ([Data quality](learn:guide-data#data-quality), [Gaps](learn:guide-data#gaps)); **Claude:** **Claude chat**;
   - **Learn pages:** the list of this guide's chapters and the learn pages; **Pages:** **Open calendar**
-    ([The calendar](#the-calendar)).
+    ([The calendar](#the-calendar)), **Open screener** and **Open watch board**.
+
+  At first the rail pins **Watchlist**, **Data window**, **Alerts**, **Trade plan**, **Strategy**, **News**,
+  **Claude chat**, **Learn pages** and **Calendar**, so it fits a 1280×800 window without scrolling.
+![The rail with its names, and More tabs open](img/rail-names.png)
+
+- **More tabs** (the `…` at the rail's foot): the buttons that are not pinned, by group; a pick opens the tab or the
+  page, and a tick marks the open tab. More tabs looks pressed while its tab is open. Every tab also opens from
+  `Ctrl+K`.
+- **Show names** (the `«` at the foot): the rail widens to about 180 px with each button's name and its group's
+  heading, and the chart narrows beside it; **Hide names** goes back to the icons. ChartLab keeps the choice. Below
+  1,024 px the rail stays icons only.
+- **A right-click on the rail** lists every button with a tick on the pinned ones: a pick pins or unpins it, and the
+  list stays open for several. **Settings › General › Side panel tabs** does the same, and orders the pinned
+  buttons inside their group ([General](learn:guide-settings#general)).
 - **Resize the side panel:** drag its left edge (or `←` `→` on it); a double-click returns it to 320 px. From 1,024
   to 1,099 px the panel stays beside the chart, at most 280 px wide; below 1,024 px it floats over the chart and
   closes with `Esc` or a click outside.

@@ -40,6 +40,9 @@ user's machine.
 - **Fits the window** (UT1, ADR 0181): a key number stays on one line, a size smaller when it does not fit; tab
   and section rows scroll sideways instead of wrapping; page headers wrap instead of cutting; the right rail scrolls
   inside its column at 800 px; empty pages say so with the action that fills them.
+- **The right rail** (UT2, ADR 0182): names beside its icons at a click, kept; the buttons you use pinned (a
+  right-click or Settings › General › Side panel tabs), the rest under More tabs at its foot, so it fits 1280×800;
+  views cross-fade and the side panel's content slides in, with no motion under reduced motion.
 
 **Settings and my defaults**
 - One Settings dialog on the gear: its sections in a list (General, Appearance, Chart, Numbers, Dates & time, Currency, Day trading, Market data,
@@ -235,7 +238,7 @@ user's machine.
   same fourteen read-only tools as the MCP server, shown as folded rows. **This screen** sends the view, symbol,
   interval, indicators and selected drawing. Each answer's cost is shown and counted in the month's budget; the
   newest 200 conversations are kept in `app.db` (rename, delete with Undo). No tool writes or trades.
-- **Claude proposes, you apply** (XY10, ADR 0182): the chat can propose a level or a line, an indicator, a price,
+- **Claude proposes, you apply** (XY10, ADR 0183): the chat can propose a level or a line, an indicator, a price,
   indicator or % move alert, screener rows, a rules strategy or a page, each as a card that says what changes, why,
   and the numbers it rests on with the tool each came from ("not from a tool" otherwise). Each card is checked by the
   same models the screen uses (a refused one shows its reason). **Apply** goes through the existing screens as one

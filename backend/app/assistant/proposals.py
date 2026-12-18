@@ -1,4 +1,4 @@
-"""The chat's proposals (XY10, ADR 0182): Claude proposes, the user applies.
+"""The chat's proposals (XY10, ADR 0183): Claude proposes, the user applies.
 
 Six tools, the chat's only (the MCP server and the read-only catalogue never list them): a
 drawing, an indicator, an alert, a screen's rows, a strategy draft and a page to open. A call

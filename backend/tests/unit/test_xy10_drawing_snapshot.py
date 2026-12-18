@@ -1,6 +1,6 @@
 """XY10's snapshot of the drawings document (recorded before ``author`` was added): a drawing
 without an author is written byte for byte as before, so every stored document and fixture
-reads and saves unchanged; a drawing of Claude's carries ``author`` (ADR 0182)."""
+reads and saves unchanged; a drawing of Claude's carries ``author`` (ADR 0183)."""
 
 from __future__ import annotations
 

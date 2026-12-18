@@ -2,7 +2,7 @@ import { INTERVALS, type Interval } from '../api/bars.ts';
 import { isRecord } from '../api/client.ts';
 import { oneOf } from '../components/formatNumber.ts';
 import { PAGE_TABS, type PageTab } from '../routes.ts';
-import { VIEW_ORDER, type View } from './uiStore.ts';
+import { SIDEBAR_TABS, VIEW_ORDER, type View } from './uiStore.ts';
 
 /**
  * Settings › General (DEF3, ADR 0123): how the app starts and tells the user things. The values
@@ -44,6 +44,18 @@ export interface Notify {
   runs: boolean;
 }
 
+/** Every button the right rail can show (UT2, ADR 0182): the side panel's tabs, Learn and the
+ *  pages. */
+export const RAIL_ITEMS = [...SIDEBAR_TABS, 'learn', 'calendar', 'screener', 'board'] as const;
+export type RailItem = (typeof RAIL_ITEMS)[number];
+
+export interface Rail {
+  /** Names beside the icons (about 180 px wide). */
+  names: boolean;
+  /** The buttons it shows, in their order; the rest are under More tabs. */
+  pinned: RailItem[];
+}
+
 export interface GeneralSettings {
   startView: StartView;
   startTabs: {
@@ -59,6 +71,7 @@ export interface GeneralSettings {
   toastSeconds: ToastSeconds;
   sounds: Sounds;
   notify: Notify;
+  rail: Rail;
 }
 
 export const GENERAL_DEFAULTS: GeneralSettings = {
@@ -72,6 +85,20 @@ export const GENERAL_DEFAULTS: GeneralSettings = {
   toastSeconds: 5,
   sounds: { alert: false, run: false, board: false, volume: 60 },
   notify: { alerts: true, accounts: true, board: true, runs: false },
+  rail: {
+    names: false,
+    pinned: [
+      'watchlist',
+      'data',
+      'alerts',
+      'tradeplan',
+      'strategy',
+      'news',
+      'chat',
+      'learn',
+      'calendar',
+    ],
+  },
 };
 
 const tabOf = <V extends TabbedView>(view: V, v: unknown): StartTab<V> => {
@@ -134,5 +161,19 @@ export function sanitizeGeneral(raw: unknown): GeneralSettings {
           : D.sounds.volume,
     },
     notify: flags(r['notify'], D.notify),
+    rail: sanitizeRail(r['rail']),
+  };
+}
+
+function sanitizeRail(raw: unknown): Rail {
+  const r = isRecord(raw) ? raw : {};
+  const pinned = r['pinned'];
+  return {
+    names: flag(r['names'], GENERAL_DEFAULTS.rail.names),
+    pinned: Array.isArray(pinned)
+      ? RAIL_ITEMS.filter((id) => pinned.includes(id)).sort(
+          (a, b) => pinned.indexOf(a) - pinned.indexOf(b),
+        )
+      : GENERAL_DEFAULTS.rail.pinned,
   };
 }

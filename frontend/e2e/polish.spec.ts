@@ -4,7 +4,7 @@
  */
 import { expect, test, type Locator, type Page } from '@playwright/test';
 
-import { freshStart } from './fixtures.ts';
+import { freshStart, openTab } from './fixtures.ts';
 import { stubLessons } from './lessonsStub.ts';
 
 /** The texts under `root` that their box cuts: an ellipsis, a hidden overflow, or a button whose
@@ -216,12 +216,7 @@ test('UT1: at 960 no view is wider than the window, the header wraps its actions
     );
   }
   await views.getByRole('button', { name: 'Chart', exact: true }).click(); // the rail is the chart's
-  await page
-    .getByRole('toolbar', { name: 'Sidebar widgets' })
-    .getByRole('button', {
-      name: 'Open screener',
-    })
-    .click();
+  await openTab(page, 'Screener');
   await expect(page.getByRole('heading', { level: 1, name: 'Screener' })).toBeVisible();
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(960);
 });

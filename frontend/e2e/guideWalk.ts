@@ -1,7 +1,7 @@
 import { expect, type Locator, type Page } from '@playwright/test';
 
 import { removeModel, saveEdgeModel } from './agentModel.ts';
-import { claudeOn, clearDrawings, freshStart, openDetails } from './fixtures.ts';
+import { claudeOn, clearDrawings, freshStart, openDetails, openTab } from './fixtures.ts';
 
 /** The roles a user acts on: their accessible names are what the guide must explain. */
 const ROLES = new Set([
@@ -253,8 +253,19 @@ export async function walkApp(page: Page): Promise<Map<string, string>> {
   }
   await page.keyboard.press('Escape');
 
-  // Every sidebar tab, an analysis tab with its Details unfolded.
+  // The rail's More tabs, its names and its right-click menu (UT2); then every button pinned
+  // there, so the walk below opens each tab.
   const rail = page.getByRole('toolbar', { name: 'Sidebar widgets' });
+  await visit('More tabs', click('More tabs'));
+  await visit('rail names', click('Show names'), click('Hide names'));
+  const pinMenu = page.getByRole('menu', { name: 'Rail buttons' });
+  await visit('Rail buttons', () => rail.getByRole('button').first().click({ button: 'right' }));
+  await rail.getByRole('button').first().click({ button: 'right' });
+  const unpinned = pinMenu.getByRole('menuitemcheckbox', { checked: false });
+  while ((await unpinned.count()) > 0) await unpinned.first().click();
+  await page.keyboard.press('Escape');
+
+  // Every sidebar tab, an analysis tab with its Details unfolded.
   const tabs = await rail.getByRole('button', { name: /^(Show|Hide) / }).all();
   for (const label of await Promise.all(tabs.map((t) => t.getAttribute('aria-label')))) {
     const name = (label ?? '').replace(/^(Show|Hide) /, '');
@@ -331,7 +342,7 @@ export async function walkApp(page: Page): Promise<Map<string, string>> {
     .waitFor({ timeout: 30_000 });
   await collect('Trade plan Journal');
   // The Desk (DT14) on the same drawing: a step opened in place.
-  await rail.getByRole('button', { name: 'Show desk' }).click();
+  await openTab(page, 'Desk');
   await page
     .getByRole('list', { name: 'Desk steps' })
     .getByRole('button', { name: /^Trigger/ })
@@ -349,7 +360,7 @@ export async function walkApp(page: Page): Promise<Map<string, string>> {
     .toBe(0);
 
   // Equity compare with a day picked on the chart, cleared after.
-  await rail.getByRole('button', { name: 'Show equity compare' }).click();
+  await openTab(page, 'Equity compare');
   const equity = page.getByRole('complementary', { name: 'Watchlist and details' });
   await equity.getByRole('button', { name: 'Pick on chart' }).click();
   const canvas = await page.getByTestId('chart-canvas').boundingBox();
@@ -396,7 +407,7 @@ export async function walkApp(page: Page): Promise<Map<string, string>> {
     .getByRole('navigation', { name: 'Views' })
     .getByRole('button', { name: 'Chart' })
     .click();
-  await page.getByRole('button', { name: 'Open screener' }).click();
+  await openTab(page, 'Screener');
   const screener = page.getByRole('region', { name: 'Screener', exact: true });
   await screener.waitFor();
   await collect('Screener');
@@ -409,7 +420,7 @@ export async function walkApp(page: Page): Promise<Map<string, string>> {
     .getByRole('navigation', { name: 'Views' })
     .getByRole('button', { name: 'Chart' })
     .click();
-  await page.getByRole('button', { name: 'Open watch board' }).click();
+  await openTab(page, 'Watch board');
   const board = page.getByRole('region', { name: 'Watch board', exact: true });
   await board.getByText(/No active watchers/).waitFor();
   await collect('Watch board: empty');

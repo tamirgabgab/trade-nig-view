@@ -132,6 +132,25 @@ div.dialog {
   padding: 0;
 }
 
+/* General › Side panel tabs (UT2): a group a block, a button a row with its moves. */
+.railGroup {
+  min-width: 0;
+  margin: 0 0 var(--space-2);
+  padding: 0;
+  border: 0;
+}
+
+.railRow {
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
+  min-height: var(--size-icon-button);
+}
+
+.railRow > label {
+  margin-right: auto;
+}
+
 .swatches {
   display: grid;
   /* Two a row in the dialog: a theme's preview and its name on one line (UX5). */

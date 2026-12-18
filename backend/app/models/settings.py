@@ -216,6 +216,64 @@ class Notify(BaseModel):
     runs: bool = False
 
 
+#: Every button the right rail can show (UT2, ADR 0182): the side panel's tabs, Learn and the pages.
+RailItem = Literal[
+    "watchlist",
+    "data",
+    "objects",
+    "alerts",
+    "scan",
+    "desk",
+    "stats",
+    "forecast",
+    "volatility",
+    "regime",
+    "risk",
+    "tradeplan",
+    "equity",
+    "news",
+    "strategy",
+    "quality",
+    "gaps",
+    "chat",
+    "learn",
+    "calendar",
+    "screener",
+    "board",
+]
+
+
+def _pinned_once(items: list[RailItem]) -> list[RailItem]:
+    if len(set(items)) != len(items):
+        raise ValueError("a rail button is pinned once")
+    return items
+
+
+class Rail(BaseModel):
+    """The right rail (UT2, ADR 0182): names beside the icons, and the buttons it shows in their
+    order; the others are under More tabs."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    names: bool = False
+    pinned: Annotated[list[RailItem], AfterValidator(_pinned_once)] = Field(
+        default_factory=lambda: cast(
+            "list[RailItem]",
+            [
+                "watchlist",
+                "data",
+                "alerts",
+                "tradeplan",
+                "strategy",
+                "news",
+                "chat",
+                "learn",
+                "calendar",
+            ],
+        )
+    )
+
+
 class General(BaseModel):
     """How the app starts and tells the user things (DEF3, ADR 0123)."""
 
@@ -238,6 +296,7 @@ class General(BaseModel):
     toast_seconds: Literal[3, 5, 8, 10, 15] | None = 5
     sounds: Sounds = Field(default_factory=Sounds)
     notify: Notify = Field(default_factory=Notify)
+    rail: Rail = Field(default_factory=Rail)
 
 
 class DefaultChart(BaseModel):

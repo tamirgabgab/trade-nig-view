@@ -1,7 +1,7 @@
 import { expect, test, type Page } from '@playwright/test';
 
 import { scanOf } from './deskScan.ts';
-import { clearDrawings, freshStart, price } from './fixtures.ts';
+import { clearDrawings, freshStart, openTab, price } from './fixtures.ts';
 
 // DT14 (ADR 0135): the scan's row is deskScan.ts's (the e2e bars end before today); everything
 // after it (the exit rules, the History Run, the size, the check, the alerts and the journal) is
@@ -25,10 +25,7 @@ test('DT14: one trade on the Desk, from the scan to the journal', async ({ page 
   await page.route('**/api/scan/orb', async (route) => {
     await route.fulfill({ json: body });
   });
-  await page
-    .getByRole('toolbar', { name: 'Sidebar widgets' })
-    .getByRole('button', { name: 'Show desk' })
-    .click();
+  await openTab(page, 'Desk');
   const steps = page.getByRole('list', { name: 'Desk steps' });
   const step = (name: string) => steps.getByRole('listitem').filter({ hasText: name });
   const open = async (name: string) => {
@@ -150,10 +147,7 @@ test('DT14: a Run that is not of this drawing is stale on the Desk, and done aga
   await expect
     .poll(async () => (await saved(page)).drawings.map((d) => d.type))
     .toEqual(['trade_plan']);
-  await page
-    .getByRole('toolbar', { name: 'Sidebar widgets' })
-    .getByRole('button', { name: 'Show desk' })
-    .click();
+  await openTab(page, 'Desk');
   const steps = page.getByRole('list', { name: 'Desk steps' });
   const step = (name: string) => steps.getByRole('listitem').filter({ hasText: name });
   const open = async (name: string) => {

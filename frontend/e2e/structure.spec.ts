@@ -1,6 +1,6 @@
 import { expect, test } from '@playwright/test';
 
-import { freshStart, openDetails, reload } from './fixtures.ts';
+import { freshStart, openDetails, openTab, reload } from './fixtures.ts';
 
 test.beforeEach(async ({ page }) => {
   await freshStart(page);
@@ -22,7 +22,7 @@ test('gaps, previous-week levels and pivots from the Structure menu; Data window
   await expect(legend).toContainText('Pivots');
 
   // The Gaps tab lists the chart's gaps; a click scrolls the chart to one.
-  await page.getByRole('button', { name: 'Show gaps' }).click();
+  await openTab(page, 'Gaps');
   const gaps = page.getByRole('region', { name: 'Gaps' });
   await expect(gaps.getByRole('list', { name: 'Gaps' }).getByRole('button').first()).toBeVisible();
   await page.screenshot({ path: 'test-results/structure.png' });
@@ -49,7 +49,7 @@ test('forecast: the next bars on the chart and the Forecast tab with its validat
 }) => {
   await page.getByRole('button', { name: 'Structure', exact: true }).click();
   await page.getByRole('menuitemcheckbox', { name: 'Forecast (next bars)' }).click();
-  await page.getByRole('button', { name: 'Show forecast' }).click();
+  await openTab(page, 'Forecast');
   await expect(page.getByRole('region', { name: 'Headline' })).toContainText(
     'median close in 5 bars',
     {
@@ -89,7 +89,7 @@ test('the Forecasting OHLC learn page runs the forecast on a random stock', asyn
 test('volatility: the cone, the squeeze and the estimators in the Volatility tab', async ({
   page,
 }) => {
-  await page.getByRole('button', { name: 'Show volatility' }).click();
+  await openTab(page, 'Volatility');
   await expect(page.getByRole('meter')).toBeVisible({ timeout: 30_000 });
   await openDetails(page);
   const perHorizon = page.getByRole('table', { name: 'Volatility per horizon' });
@@ -128,7 +128,7 @@ test('the Historical Volatility page runs the cone on a random stock', async ({ 
 });
 
 test('risk: VaR and ES by method with the backtests in the Risk tab', async ({ page }) => {
-  await page.getByRole('button', { name: 'Show risk' }).click();
+  await openTab(page, 'Risk');
   await expect(page.getByRole('region', { name: 'Headline' })).toContainText(
     /Backtest: (not )?rejected/,
     {
@@ -176,7 +176,7 @@ test('regime: the test, Hurst, the map and the rules in the Regime tab; the tint
     await page.keyboard.press('Enter');
     await expect(dialog).toBeHidden();
   }
-  await page.getByRole('button', { name: 'Show regime' }).click();
+  await openTab(page, 'Regime');
   await expect(page.getByRole('region', { name: 'Headline' })).toContainText(/p = 0\.\d{3}/, {
     timeout: 30_000,
   });

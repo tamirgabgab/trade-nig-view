@@ -1,6 +1,6 @@
 import { expect, test } from '@playwright/test';
 
-import { freshStart } from './fixtures.ts';
+import { freshStart, openTab } from './fixtures.ts';
 
 test.beforeEach(async ({ page }) => {
   await freshStart(page);
@@ -44,7 +44,7 @@ test('E10: the Order Flow indicator draws from the registry alone, and is empty 
 test('E10: the Backfill table has the order-flow mark, offered only where trades are served', async ({
   page,
 }) => {
-  await page.getByRole('button', { name: 'Show data quality' }).click();
+  await openTab(page, 'Data quality');
   const backfill = page.getByRole('region', { name: 'Backfill', exact: true });
   const table = backfill.getByRole('table', { name: 'Backfill by symbol' });
   await expect(table.getByRole('columnheader', { name: 'Order flow' })).toBeVisible();
