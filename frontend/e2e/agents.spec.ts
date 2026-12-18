@@ -96,6 +96,8 @@ test('AG1b-AG4: a board of order tickets, a paper agent, a live account and a po
   await expectAccessible(page, 'New paper agent');
   await panel.getByRole('button', { name: 'Create the agent' }).click();
   await expect(panel).toHaveCount(0);
+  // The focus back on the list's button, also after the first agent (UT1: the empty page's is gone).
+  await expect(view.getByRole('button', { name: 'New paper agent' })).toBeFocused();
   const detail = view.getByRole('region', { name: 'E2E replay' });
   await expect(detail).toContainText('Not started yet');
   await detail.getByRole('button', { name: 'Run to the last closed bar' }).click();

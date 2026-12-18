@@ -1,5 +1,5 @@
 import { Bot } from 'lucide-react';
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 
 import { useAgents } from '../api/agents.ts';
 import { errorText } from '../api/client.ts';
@@ -28,6 +28,14 @@ export function PaperAgents() {
   };
   // None yet (UT1): no list, its action in the empty page, as on Accounts.
   const none = agents.isSuccess && list.length === 0;
+  // The first agent created: the empty page's button is gone, so the focus goes to the list's.
+  const refocus = useRef(false);
+  useEffect(() => {
+    if (refocus.current && !none) {
+      refocus.current = false;
+      opener.current?.focus();
+    }
+  }, [none]);
   return (
     <div className={styles.agents}>
       {!none && (
@@ -87,6 +95,7 @@ export function PaperAgents() {
           onCreated={(created) => {
             void agents.refetch();
             setPicked(created.id);
+            refocus.current = none;
             close();
           }}
         />

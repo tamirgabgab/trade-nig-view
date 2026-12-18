@@ -173,7 +173,7 @@
      of spilling over the bottom bar, with no scrollbar in a column one button wide. A scroller
      clips what sticks out, so its box reaches left, transparent and click-through, over the room
      the buttons' left tooltips take; its outer width stays the rail's. */
-  --rail-reach: 520px;
+  --rail-reach: calc(600px * var(--text-scale, 1));
   width: calc(var(--size-widgetbar) + var(--rail-reach));
   min-height: 0;
   margin-left: calc(-1 * var(--rail-reach));

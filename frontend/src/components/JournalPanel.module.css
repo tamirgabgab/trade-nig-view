@@ -26,6 +26,19 @@
   background: var(--table-head-bg, var(--color-bg));
 }
 
+/* A long name wraps in its pinned column instead of covering the numbers scrolled under it. */
+.lessons th[scope='row'] {
+  max-width: 10em;
+  white-space: normal;
+}
+
+.lessons th[scope='row'] button {
+  height: auto;
+  min-height: var(--size-control);
+  white-space: normal;
+  text-align: left;
+}
+
 .interval {
   display: block;
   color: var(--color-text-muted);
