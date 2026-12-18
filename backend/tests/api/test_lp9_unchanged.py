@@ -18,6 +18,7 @@ from app.api.watchlists import TEL_AVIV_FUNDS
 from app.models.settings import AppSettings
 from tests.api.nt5_settings import without_nt5
 from tests.api.nt7_settings import without_nt7
+from tests.api.xy8_settings import without_xy8
 from tests.snapshots import near, without_xy5
 
 FIXTURES = Path(__file__).parents[1] / "fixtures"
@@ -66,6 +67,7 @@ def test_the_settings_document_reads_as_before(api: TestClient) -> None:
     )
     assert saved.status_code == 200, saved.text
     got = without_nt7(without_nt5(api.get("/api/settings").json()["settings"]))
+    without_xy8(got)  # XY8 (ADR 0180) adds the Chat task: the rest reads as before
     # NT1 (ADR 0162) added two fields with defaults, after LP9's record; the rest reads as before.
     assert got.pop("notifications") == AppSettings().notifications.model_dump(mode="json")
     assert got["agents"].pop("background_always") is True

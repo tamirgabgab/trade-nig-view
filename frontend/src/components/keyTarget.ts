@@ -20,6 +20,14 @@ export function opensPalette(event: KeyboardEvent): boolean {
   return (event.ctrlKey || event.metaKey) && !event.altKey && event.key.toLowerCase() === 'k';
 }
 
+/** Ctrl+/ (Cmd+/), also inside text fields, by physical key (`Slash` on a Hebrew layout too):
+ *  open or close the chat (XY8). A bare `/` is Add indicator. */
+export function togglesChat(event: KeyboardEvent): boolean {
+  return (
+    (event.ctrlKey || event.metaKey) && !event.altKey && !event.shiftKey && event.code === 'Slash'
+  );
+}
+
 /** Alt+<letter> (no other modifier), by physical key: `code` is `KeyT` for Alt+T on any layout. */
 export function altKey(code: string, shift = false): (event: KeyboardEvent) => boolean {
   return (event) =>

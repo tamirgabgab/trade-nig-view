@@ -397,6 +397,9 @@ code.
 - **Chart grid** and **Layout** (the chart only): see [Several charts](#several-charts) and [Layouts](#layouts).
 - **Switch to light theme** (or dark): flips between the Light and Dark themes; Settings has the others.
 - **Show keyboard shortcuts** (`?`): the shortcuts dialog (below).
+- **Claude chat** (`Ctrl+/`), on every view (on the chart from 1440 px wide; the rail's **Show claude chat** below):
+  the [chat with Claude](learn:guide-skills#the-chat-panel); on the chart its side panel tab, on another view a drawer
+  over the page.
 - **Settings:** the Settings dialog (below): the app's settings, not only the chart's.
 - **Enter fullscreen:** the whole page fullscreen (like `F11`); the button then exits.
 - **Take a snapshot** (the chart only): **Copy image** (`Alt+S`) or **Download PNG** of the active chart: its

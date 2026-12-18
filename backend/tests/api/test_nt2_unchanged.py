@@ -28,6 +28,7 @@ from tests.api.nt4_settings import without_nt4
 from tests.api.nt5_settings import without_nt5
 from tests.api.nt6_settings import without_nt6
 from tests.api.nt7_settings import without_nt7
+from tests.api.xy8_settings import without_xy8
 from tests.snapshots import without_xy5
 
 FIXTURES = Path(__file__).parents[1] / "fixtures"
@@ -110,6 +111,7 @@ def test_the_settings_document_reads_as_before(api: TestClient) -> None:
     got = without_nt7(
         without_nt6(without_nt5(without_nt4(api.get("/api/settings").json()["settings"])))
     )
+    without_xy8(got)  # XY8 (ADR 0180) adds the Chat task: the rest reads as before
     n = got["notifications"]
     # NT2's own fields, with their defaults; the rest reads as before.
     assert (n.pop("watcher_cap"), n.pop("watcher_rearm_bars"), n.pop("research_at")) == (

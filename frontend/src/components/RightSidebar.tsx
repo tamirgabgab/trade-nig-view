@@ -12,6 +12,7 @@ import {
   FlaskConical,
   List,
   ListTree,
+  MessageSquare,
   Newspaper,
   Radar,
   Route,
@@ -60,9 +61,13 @@ interface RightSidebarProps {
 const StrategyPanel = lazy(() =>
   import('./StrategyPanel.tsx').then((m) => ({ default: m.StrategyPanel })),
 );
+// The chat (XY8) too: with its first opening.
+const ChatPanel = lazy(() =>
+  import('../chat/ChatPanel.tsx').then((m) => ({ default: m.ChatPanel })),
+);
 
 /** The rail's groups, in its order (G1); the side panel's title is the tab's `title`. */
-const GROUPS = ['Market', 'Analysis', 'Strategy', 'Data'] as const;
+const GROUPS = ['Market', 'Analysis', 'Strategy', 'Data', 'Claude'] as const;
 
 const TABS: {
   tab: SidebarTab;
@@ -167,6 +172,13 @@ const TABS: {
     guide: 'guide-data#data-quality',
   },
   { tab: 'gaps', title: 'Gaps', icon: ChartColumnBig, group: 'Data', guide: 'guide-data#gaps' },
+  {
+    tab: 'chat',
+    title: 'Claude chat',
+    icon: MessageSquare,
+    group: 'Claude',
+    guide: 'guide-skills#the-chat-panel',
+  },
 ];
 
 /**
@@ -262,6 +274,19 @@ export function RightSidebar({ className }: RightSidebarProps) {
               </LazyBoundary>
             )}
             {panel.shown === 'quality' && <DataQualityPanel />}
+            {panel.shown === 'chat' && (
+              <LazyBoundary>
+                <Suspense
+                  fallback={
+                    <p role="status" data-late="">
+                      Loading…
+                    </p>
+                  }
+                >
+                  <ChatPanel />
+                </Suspense>
+              </LazyBoundary>
+            )}
           </div>
           {panel.shown === 'watchlist' && <SymbolCard />}
         </section>

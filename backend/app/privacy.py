@@ -45,7 +45,7 @@ KEYS: tuple[Key, ...] = (
         "Anthropic (Claude)",
         ("ANTHROPIC_API_KEY",),
         "Add ANTHROPIC_API_KEY to .env",
-        "The Claude tasks: translate, ideas, research, leaderboard, reviews and why",
+        "The Claude tasks: translate, ideas, research, leaderboard, reviews, why and the chat",
     ),
     Key("tiingo", "Tiingo", ("TIINGO_API_KEY",), "Add TIINGO_API_KEY to .env", "Daily bars"),
     Key(
@@ -123,7 +123,11 @@ DESTINATIONS: tuple[Destination, ...] = (
         "Anthropic (Claude)",
         _host(ANTHROPIC_URL),
         "The task's prompt: symbols, numbers (results, metrics, prices) and your own words where "
-        "the task takes them; never a key (a prompt is checked against the keys before it goes)",
+        "the task takes them. A chat sends your questions, the screen's context while 'this "
+        "screen' is on (the view, symbol, interval, indicators, tab and selected drawing) and the "
+        "answers of the tools Claude calls, which include your journal's notes and the paper "
+        "accounts; every call shows in the conversation. Never a key (a prompt is checked against "
+        "the keys before it goes)",
         f"Only when you ask: {', '.join(CLAUDE_TASKS)}",
         "anthropic",
     ),

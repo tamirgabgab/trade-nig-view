@@ -35,7 +35,7 @@ afterEach(() => {
 const watchlist = () => screen.queryByRole('region', { name: 'Watchlist' });
 
 describe('RightSidebar', () => {
-  it('groups the rail: Market, Analysis, Strategy, Data, Learn, then the pages', () => {
+  it('groups the rail: Market, Analysis, Strategy, Data, Claude, Learn, then the pages', () => {
     stubWindow(false);
     renderWithQuery(<RightSidebar />);
     const rail = screen.getByRole('toolbar', { name: 'Sidebar widgets' });
@@ -45,6 +45,7 @@ describe('RightSidebar', () => {
       'Analysis',
       'Strategy',
       'Data',
+      'Claude',
       'Learn',
       'Pages',
     ]);
@@ -61,9 +62,10 @@ describe('RightSidebar', () => {
       'Show desk',
     ]);
     expect(names(groups[3] as HTMLElement)).toEqual(['Show data quality', 'Show gaps']);
+    expect(names(groups[4] as HTMLElement)).toEqual(['Show claude chat']); // XY8
     // The calendar (LP1), the screener (LP9) and the Watch board (NT6): pages of their own,
     // opened from the rail.
-    expect(names(groups[5] as HTMLElement)).toEqual([
+    expect(names(groups[6] as HTMLElement)).toEqual([
       'Open calendar',
       'Open screener',
       'Open watch board',

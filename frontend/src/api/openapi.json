@@ -6058,6 +6058,297 @@
         }
       }
     },
+    "/api/assistant/chat": {
+      "post": {
+        "tags": [
+          "assistant"
+        ],
+        "summary": "Chat Answer",
+        "description": "One answer to ``text``, streamed; the conversation is kept in ``app.db``.",
+        "operationId": "chat_answer_api_assistant_chat_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ChatRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Server-sent events: each event's name and its data (JSON)",
+            "content": {
+              "text/event-stream": {},
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ChatEvents"
+                }
+              }
+            }
+          },
+          "402": {
+            "description": "This month's budget is spent (Settings > Claude; problem+json)"
+          },
+          "422": {
+            "description": "Claude declined, was cut off, or its answer failed the checks"
+          },
+          "429": {
+            "description": "Claude's rate limit (problem+json)"
+          },
+          "502": {
+            "description": "The key was refused, or Claude could not be reached (problem+json)"
+          },
+          "503": {
+            "description": "No ANTHROPIC_API_KEY in .env (problem+json)"
+          },
+          "404": {
+            "description": "No such conversation (problem+json)"
+          },
+          "409": {
+            "description": "An answer of this conversation is streaming (problem+json)"
+          }
+        }
+      }
+    },
+    "/api/assistant/chat/{conversation_id}/stop": {
+      "post": {
+        "tags": [
+          "assistant"
+        ],
+        "summary": "Chat Stop",
+        "description": "Stop the answer streaming in this conversation (it is kept with what had arrived).",
+        "operationId": "chat_stop_api_assistant_chat__conversation_id__stop_post",
+        "parameters": [
+          {
+            "name": "conversation_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "title": "Conversation Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Stopped"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/assistant/conversations": {
+      "get": {
+        "tags": [
+          "assistant"
+        ],
+        "summary": "Conversations",
+        "description": "The conversations, the newest answer first.",
+        "operationId": "conversations_api_assistant_conversations_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/ConversationRow"
+                  },
+                  "type": "array",
+                  "title": "Response Conversations Api Assistant Conversations Get"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/assistant/conversations/{conversation_id}": {
+      "get": {
+        "tags": [
+          "assistant"
+        ],
+        "summary": "Conversation",
+        "operationId": "conversation_api_assistant_conversations__conversation_id__get",
+        "parameters": [
+          {
+            "name": "conversation_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "title": "Conversation Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Conversation"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "patch": {
+        "tags": [
+          "assistant"
+        ],
+        "summary": "Rename Conversation",
+        "operationId": "rename_conversation_api_assistant_conversations__conversation_id__patch",
+        "parameters": [
+          {
+            "name": "conversation_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "title": "Conversation Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Rename"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ConversationRow"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "assistant"
+        ],
+        "summary": "Delete Conversation",
+        "description": "Delete it; ``restore`` puts it back within the hour.",
+        "operationId": "delete_conversation_api_assistant_conversations__conversation_id__delete",
+        "parameters": [
+          {
+            "name": "conversation_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "title": "Conversation Id"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/assistant/conversations/{conversation_id}/restore": {
+      "post": {
+        "tags": [
+          "assistant"
+        ],
+        "summary": "Restore Conversation",
+        "operationId": "restore_conversation_api_assistant_conversations__conversation_id__restore_post",
+        "parameters": [
+          {
+            "name": "conversation_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "title": "Conversation Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ConversationRow"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/backtest": {
       "post": {
         "tags": [
@@ -18772,6 +19063,277 @@
         "title": "ChartPrefs",
         "description": "What every chart shows (candle colours None = the theme's), at once on every chart; and\nwhat a new chart opens with (DEF4, ADR 0125): ETH, ADJ and the default chart."
       },
+      "ChatEvents": {
+        "properties": {
+          "start": {
+            "$ref": "#/components/schemas/StartEvent"
+          },
+          "text": {
+            "$ref": "#/components/schemas/TextEvent"
+          },
+          "tool_call": {
+            "$ref": "#/components/schemas/ToolCallEvent"
+          },
+          "tool_result": {
+            "$ref": "#/components/schemas/ToolResultEvent"
+          },
+          "cost": {
+            "$ref": "#/components/schemas/CostEvent"
+          },
+          "error": {
+            "$ref": "#/components/schemas/ErrorEvent"
+          },
+          "done": {
+            "$ref": "#/components/schemas/DoneEvent"
+          }
+        },
+        "type": "object",
+        "required": [
+          "start",
+          "text",
+          "tool_call",
+          "tool_result",
+          "cost",
+          "error",
+          "done"
+        ],
+        "title": "ChatEvents",
+        "description": "The ``data`` of each event ``POST /assistant/chat`` streams, by its name (documentation)."
+      },
+      "ChatMessage": {
+        "properties": {
+          "role": {
+            "type": "string",
+            "enum": [
+              "user",
+              "assistant"
+            ],
+            "title": "Role"
+          },
+          "at": {
+            "type": "integer",
+            "title": "At",
+            "description": "UTC epoch seconds"
+          },
+          "text": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Text",
+            "description": "The question (a user's message)"
+          },
+          "screen": {
+            "type": "boolean",
+            "title": "Screen",
+            "description": "The screen's context went with it",
+            "default": false
+          },
+          "parts": {
+            "items": {
+              "$ref": "#/components/schemas/ChatPart"
+            },
+            "type": "array",
+            "title": "Parts"
+          },
+          "usage": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Usage"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "What the answer cost; null: nothing"
+          },
+          "stopped": {
+            "type": "boolean",
+            "title": "Stopped",
+            "default": false
+          },
+          "error": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Error"
+          }
+        },
+        "type": "object",
+        "required": [
+          "role",
+          "at"
+        ],
+        "title": "ChatMessage"
+      },
+      "ChatPart": {
+        "properties": {
+          "kind": {
+            "type": "string",
+            "enum": [
+              "text",
+              "tool"
+            ],
+            "title": "Kind"
+          },
+          "text": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Text"
+          },
+          "id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Id"
+          },
+          "name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Name"
+          },
+          "input": {
+            "anyOf": [
+              {
+                "additionalProperties": true,
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Input"
+          },
+          "ok": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Ok",
+            "description": "null: not answered (stopped)"
+          },
+          "result": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Result",
+            "description": "Its answer, or its error, as text"
+          }
+        },
+        "type": "object",
+        "required": [
+          "kind"
+        ],
+        "title": "ChatPart",
+        "description": "A piece of an answer: its text, or a tool call with its result."
+      },
+      "ChatRequest": {
+        "properties": {
+          "model": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "claude-opus-5-5",
+                  "claude-sonnet-5-5",
+                  "claude-haiku-5-5"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Model"
+          },
+          "effort": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "low",
+                  "medium",
+                  "high",
+                  "xhigh",
+                  "max"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Effort"
+          },
+          "conversation_id": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Conversation Id",
+            "description": "null: a new conversation"
+          },
+          "text": {
+            "type": "string",
+            "maxLength": 8000,
+            "minLength": 1,
+            "title": "Text"
+          },
+          "screen": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ScreenContext"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "What is on the screen while \"this screen\" is on"
+          }
+        },
+        "type": "object",
+        "required": [
+          "text"
+        ],
+        "title": "ChatRequest"
+      },
       "CheckIn": {
         "properties": {
           "delay": {
@@ -18882,6 +19444,9 @@
             "$ref": "#/components/schemas/ClaudeTask"
           },
           "why": {
+            "$ref": "#/components/schemas/ClaudeTask"
+          },
+          "chat": {
             "$ref": "#/components/schemas/ClaudeTask"
           },
           "max_tokens": {
@@ -19724,6 +20289,70 @@
         "title": "ConstrainedWalk",
         "description": "Walked forward net of costs, held a month as the weights drift."
       },
+      "Conversation": {
+        "properties": {
+          "id": {
+            "type": "integer",
+            "title": "Id"
+          },
+          "title": {
+            "type": "string",
+            "title": "Title"
+          },
+          "created": {
+            "type": "integer",
+            "title": "Created"
+          },
+          "updated": {
+            "type": "integer",
+            "title": "Updated"
+          },
+          "messages": {
+            "items": {
+              "$ref": "#/components/schemas/ChatMessage"
+            },
+            "type": "array",
+            "title": "Messages"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "title",
+          "created",
+          "updated",
+          "messages"
+        ],
+        "title": "Conversation"
+      },
+      "ConversationRow": {
+        "properties": {
+          "id": {
+            "type": "integer",
+            "title": "Id"
+          },
+          "title": {
+            "type": "string",
+            "title": "Title"
+          },
+          "created": {
+            "type": "integer",
+            "title": "Created"
+          },
+          "updated": {
+            "type": "integer",
+            "title": "Updated"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "title",
+          "created",
+          "updated"
+        ],
+        "title": "ConversationRow"
+      },
       "CorrelationOut": {
         "properties": {
           "value": {
@@ -19862,6 +20491,25 @@
           "failed"
         ],
         "title": "CorrelationResponse"
+      },
+      "CostEvent": {
+        "properties": {
+          "usage": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Usage"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "type": "object",
+        "required": [
+          "usage"
+        ],
+        "title": "CostEvent"
       },
       "CostRow": {
         "properties": {
@@ -21803,6 +22451,18 @@
           "cvar5"
         ],
         "title": "Distribution"
+      },
+      "DoneEvent": {
+        "properties": {
+          "message": {
+            "$ref": "#/components/schemas/ChatMessage"
+          }
+        },
+        "type": "object",
+        "required": [
+          "message"
+        ],
+        "title": "DoneEvent"
       },
       "DraftPython": {
         "properties": {
@@ -25227,6 +25887,24 @@
           "cash"
         ],
         "title": "EquityYearOut"
+      },
+      "ErrorEvent": {
+        "properties": {
+          "code": {
+            "type": "string",
+            "title": "Code"
+          },
+          "detail": {
+            "type": "string",
+            "title": "Detail"
+          }
+        },
+        "type": "object",
+        "required": [
+          "code",
+          "detail"
+        ],
+        "title": "ErrorEvent"
       },
       "EsppDefaults": {
         "properties": {
@@ -46139,6 +46817,21 @@
         ],
         "title": "RelationsSummary"
       },
+      "Rename": {
+        "properties": {
+          "title": {
+            "type": "string",
+            "maxLength": 80,
+            "minLength": 1,
+            "title": "Title"
+          }
+        },
+        "type": "object",
+        "required": [
+          "title"
+        ],
+        "title": "Rename"
+      },
       "RentIn": {
         "properties": {
           "mode": {
@@ -50603,6 +51296,76 @@
         ],
         "title": "ScoreboardResponse"
       },
+      "ScreenContext": {
+        "properties": {
+          "view": {
+            "type": "string",
+            "maxLength": 40,
+            "title": "View"
+          },
+          "symbol": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 40
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Symbol"
+          },
+          "interval": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 10
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Interval"
+          },
+          "indicators": {
+            "items": {
+              "$ref": "#/components/schemas/app__assistant__chat__ScreenIndicator"
+            },
+            "type": "array",
+            "maxItems": 40,
+            "title": "Indicators"
+          },
+          "tab": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 60
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Tab"
+          },
+          "drawing": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ScreenDrawing"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "view"
+        ],
+        "title": "ScreenContext",
+        "description": "What is open on the screen while \"this screen\" is on (the user's answer 5): a description,\nno data."
+      },
       "ScreenDocument": {
         "properties": {
           "filters": {
@@ -50648,6 +51411,40 @@
         ],
         "title": "ScreenDocument"
       },
+      "ScreenDrawing": {
+        "properties": {
+          "kind": {
+            "type": "string",
+            "maxLength": 40,
+            "title": "Kind"
+          },
+          "points": {
+            "items": {
+              "additionalProperties": {
+                "anyOf": [
+                  {
+                    "type": "number"
+                  },
+                  {
+                    "type": "string"
+                  }
+                ]
+              },
+              "type": "object"
+            },
+            "type": "array",
+            "maxItems": 10,
+            "title": "Points",
+            "description": "Its anchors: time and price"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "kind"
+        ],
+        "title": "ScreenDrawing"
+      },
       "ScreenFields": {
         "properties": {
           "fields": {
@@ -50686,7 +51483,7 @@
         "properties": {
           "indicators": {
             "items": {
-              "$ref": "#/components/schemas/ScreenIndicator"
+              "$ref": "#/components/schemas/ScreenIndicator-Output"
             },
             "type": "array",
             "maxItems": 20,
@@ -50767,7 +51564,7 @@
         ],
         "title": "ScreenImport"
       },
-      "ScreenIndicator": {
+      "ScreenIndicator-Output": {
         "properties": {
           "id": {
             "type": "string",
@@ -55451,6 +56248,24 @@
         ],
         "title": "SpreadYear"
       },
+      "StartEvent": {
+        "properties": {
+          "conversation_id": {
+            "type": "integer",
+            "title": "Conversation Id"
+          },
+          "title": {
+            "type": "string",
+            "title": "Title"
+          }
+        },
+        "type": "object",
+        "required": [
+          "conversation_id",
+          "title"
+        ],
+        "title": "StartEvent"
+      },
       "StartTabs": {
         "properties": {
           "research": {
@@ -55903,6 +56718,20 @@
           "why"
         ],
         "title": "StopFlipOut"
+      },
+      "Stopped": {
+        "properties": {
+          "stopped": {
+            "type": "boolean",
+            "title": "Stopped",
+            "description": "False: no answer of it was streaming"
+          }
+        },
+        "type": "object",
+        "required": [
+          "stopped"
+        ],
+        "title": "Stopped"
       },
       "Storage": {
         "properties": {
@@ -59347,6 +60176,19 @@
         ],
         "title": "TermOut"
       },
+      "TextEvent": {
+        "properties": {
+          "text": {
+            "type": "string",
+            "title": "Text"
+          }
+        },
+        "type": "object",
+        "required": [
+          "text"
+        ],
+        "title": "TextEvent"
+      },
       "Ticket": {
         "properties": {
           "symbol": {
@@ -60115,6 +60957,53 @@
         "type": "object",
         "title": "TimeWindow",
         "description": "Bars whose start falls on one of these weekdays (ISO, Monday 1), months or hours (the\nexchange's time, intraday only); an empty list allows any."
+      },
+      "ToolCallEvent": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "input": {
+            "additionalProperties": true,
+            "type": "object",
+            "title": "Input"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "name",
+          "input"
+        ],
+        "title": "ToolCallEvent"
+      },
+      "ToolResultEvent": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "ok": {
+            "type": "boolean",
+            "title": "Ok"
+          },
+          "result": {
+            "type": "string",
+            "title": "Result"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "ok",
+          "result"
+        ],
+        "title": "ToolResultEvent"
       },
       "Tools": {
         "properties": {
@@ -65049,6 +65938,41 @@
         ],
         "title": "AccountOut"
       },
+      "app__assistant__chat__ScreenIndicator": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "maxLength": 40,
+            "title": "Id"
+          },
+          "params": {
+            "additionalProperties": {
+              "anyOf": [
+                {
+                  "type": "number"
+                },
+                {
+                  "type": "integer"
+                },
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "boolean"
+                }
+              ]
+            },
+            "type": "object",
+            "title": "Params"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "id"
+        ],
+        "title": "ScreenIndicator"
+      },
       "app__models__screens__LeftOut": {
         "properties": {
           "symbol": {
@@ -65066,6 +65990,54 @@
           "reason"
         ],
         "title": "LeftOut"
+      },
+      "app__models__screens__ScreenIndicator": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id",
+            "description": "Indicator id from GET /api/indicators"
+          },
+          "params": {
+            "additionalProperties": {
+              "anyOf": [
+                {
+                  "type": "boolean"
+                },
+                {
+                  "type": "integer"
+                },
+                {
+                  "type": "number"
+                },
+                {
+                  "type": "string"
+                }
+              ]
+            },
+            "type": "object",
+            "title": "Params",
+            "description": "Missing parameters use defaults"
+          },
+          "interval": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Interval"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The indicator's own interval (1h, 4h, 1D, 1W or 1M), shown on the chart's bars when longer than the chart's; null: the chart's; here 1W or 1M (the screen reads daily bars)"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "id"
+        ],
+        "title": "ScreenIndicator",
+        "description": "An indicator a row reads, computed on the daily bars (or a longer interval's, LP8)."
       }
     }
   }

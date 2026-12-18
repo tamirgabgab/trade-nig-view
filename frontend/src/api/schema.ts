@@ -2121,6 +2121,105 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/assistant/chat": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Chat Answer
+         * @description One answer to ``text``, streamed; the conversation is kept in ``app.db``.
+         */
+        post: operations["chat_answer_api_assistant_chat_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/assistant/chat/{conversation_id}/stop": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Chat Stop
+         * @description Stop the answer streaming in this conversation (it is kept with what had arrived).
+         */
+        post: operations["chat_stop_api_assistant_chat__conversation_id__stop_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/assistant/conversations": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Conversations
+         * @description The conversations, the newest answer first.
+         */
+        get: operations["conversations_api_assistant_conversations_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/assistant/conversations/{conversation_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Conversation */
+        get: operations["conversation_api_assistant_conversations__conversation_id__get"];
+        put?: never;
+        post?: never;
+        /**
+         * Delete Conversation
+         * @description Delete it; ``restore`` puts it back within the hour.
+         */
+        delete: operations["delete_conversation_api_assistant_conversations__conversation_id__delete"];
+        options?: never;
+        head?: never;
+        /** Rename Conversation */
+        patch: operations["rename_conversation_api_assistant_conversations__conversation_id__patch"];
+        trace?: never;
+    };
+    "/api/assistant/conversations/{conversation_id}/restore": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Restore Conversation */
+        post: operations["restore_conversation_api_assistant_conversations__conversation_id__restore_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/backtest": {
         parameters: {
             query?: never;
@@ -7326,6 +7425,101 @@ export interface components {
             default_chart?: components["schemas"]["DefaultChart"] | null;
             marks?: components["schemas"]["ChartMarks"];
         };
+        /**
+         * ChatEvents
+         * @description The ``data`` of each event ``POST /assistant/chat`` streams, by its name (documentation).
+         */
+        ChatEvents: {
+            start: components["schemas"]["StartEvent"];
+            text: components["schemas"]["TextEvent"];
+            tool_call: components["schemas"]["ToolCallEvent"];
+            tool_result: components["schemas"]["ToolResultEvent"];
+            cost: components["schemas"]["CostEvent"];
+            error: components["schemas"]["ErrorEvent"];
+            done: components["schemas"]["DoneEvent"];
+        };
+        /** ChatMessage */
+        ChatMessage: {
+            /**
+             * Role
+             * @enum {string}
+             */
+            role: "user" | "assistant";
+            /**
+             * At
+             * @description UTC epoch seconds
+             */
+            at: number;
+            /**
+             * Text
+             * @description The question (a user's message)
+             */
+            text?: string | null;
+            /**
+             * Screen
+             * @description The screen's context went with it
+             * @default false
+             */
+            screen: boolean;
+            /** Parts */
+            parts?: components["schemas"]["ChatPart"][];
+            /** @description What the answer cost; null: nothing */
+            usage?: components["schemas"]["Usage"] | null;
+            /**
+             * Stopped
+             * @default false
+             */
+            stopped: boolean;
+            /** Error */
+            error?: string | null;
+        };
+        /**
+         * ChatPart
+         * @description A piece of an answer: its text, or a tool call with its result.
+         */
+        ChatPart: {
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "text" | "tool";
+            /** Text */
+            text?: string | null;
+            /** Id */
+            id?: string | null;
+            /** Name */
+            name?: string | null;
+            /** Input */
+            input?: {
+                [key: string]: unknown;
+            } | null;
+            /**
+             * Ok
+             * @description null: not answered (stopped)
+             */
+            ok?: boolean | null;
+            /**
+             * Result
+             * @description Its answer, or its error, as text
+             */
+            result?: string | null;
+        };
+        /** ChatRequest */
+        ChatRequest: {
+            /** Model */
+            model?: ("claude-opus-5-5" | "claude-sonnet-5-5" | "claude-haiku-5-5") | null;
+            /** Effort */
+            effort?: ("low" | "medium" | "high" | "xhigh" | "max") | null;
+            /**
+             * Conversation Id
+             * @description null: a new conversation
+             */
+            conversation_id?: number | null;
+            /** Text */
+            text: string;
+            /** @description What is on the screen while "this screen" is on */
+            screen?: components["schemas"]["ScreenContext"] | null;
+        };
         /** CheckIn */
         CheckIn: {
             /** Delay */
@@ -7381,6 +7575,7 @@ export interface components {
             leaderboard?: components["schemas"]["ClaudeTask"];
             reviews?: components["schemas"]["ClaudeTask"];
             why?: components["schemas"]["ClaudeTask"];
+            chat?: components["schemas"]["ClaudeTask"];
             /**
              * Max Tokens
              * @default 16000
@@ -7757,6 +7952,30 @@ export interface components {
              */
             beats_equal: boolean | null;
         };
+        /** Conversation */
+        Conversation: {
+            /** Id */
+            id: number;
+            /** Title */
+            title: string;
+            /** Created */
+            created: number;
+            /** Updated */
+            updated: number;
+            /** Messages */
+            messages: components["schemas"]["ChatMessage"][];
+        };
+        /** ConversationRow */
+        ConversationRow: {
+            /** Id */
+            id: number;
+            /** Title */
+            title: string;
+            /** Created */
+            created: number;
+            /** Updated */
+            updated: number;
+        };
         /**
          * CorrelationOut
          * @description Between the yearly returns of the dwelling index and of the mix, in shekels.
@@ -7816,6 +8035,10 @@ export interface components {
             missing: string[];
             /** Failed */
             failed: string[];
+        };
+        /** CostEvent */
+        CostEvent: {
+            usage: components["schemas"]["Usage"] | null;
         };
         /** CostRow */
         CostRow: {
@@ -8674,6 +8897,10 @@ export interface components {
              * @description The mean of the worst 5%
              */
             cvar5: number;
+        };
+        /** DoneEvent */
+        DoneEvent: {
+            message: components["schemas"]["ChatMessage"];
         };
         /** DraftPython */
         DraftPython: {
@@ -10293,6 +10520,13 @@ export interface components {
              * @description Proceeds and refunds less contributions and the tax
              */
             cash: number;
+        };
+        /** ErrorEvent */
+        ErrorEvent: {
+            /** Code */
+            code: string;
+            /** Detail */
+            detail: string;
         };
         /**
          * EsppDefaults
@@ -19657,6 +19891,11 @@ export interface components {
             /** Measured */
             measured: number;
         };
+        /** Rename */
+        Rename: {
+            /** Title */
+            title: string;
+        };
         /** RentIn */
         RentIn: {
             /** @default none */
@@ -21665,6 +21904,24 @@ export interface components {
              */
             volume_ratio_median: number | null;
         };
+        /**
+         * ScreenContext
+         * @description What is open on the screen while "this screen" is on (the user's answer 5): a description,
+         *     no data.
+         */
+        ScreenContext: {
+            /** View */
+            view: string;
+            /** Symbol */
+            symbol?: string | null;
+            /** Interval */
+            interval?: string | null;
+            /** Indicators */
+            indicators?: components["schemas"]["app__assistant__chat__ScreenIndicator"][];
+            /** Tab */
+            tab?: string | null;
+            drawing?: components["schemas"]["ScreenDrawing"] | null;
+        };
         /** ScreenDocument */
         ScreenDocument: {
             filters: components["schemas"]["ScreenFilters"];
@@ -21677,6 +21934,18 @@ export interface components {
             updated_at: string;
             /** @description The last whole run of these filters on this source; null: none yet */
             result: components["schemas"]["ScreenResult"] | null;
+        };
+        /** ScreenDrawing */
+        ScreenDrawing: {
+            /** Kind */
+            kind: string;
+            /**
+             * Points
+             * @description Its anchors: time and price
+             */
+            points?: {
+                [key: string]: number | string;
+            }[];
         };
         /** ScreenFields */
         ScreenFields: {
@@ -21699,7 +21968,7 @@ export interface components {
          */
         ScreenFilters: {
             /** Indicators */
-            indicators?: components["schemas"]["ScreenIndicator"][];
+            indicators?: components["schemas"]["ScreenIndicator-Output"][];
             /** Groups */
             groups?: components["schemas"]["FilterGroup"][];
         };
@@ -21734,7 +22003,7 @@ export interface components {
          * ScreenIndicator
          * @description An indicator a row reads, computed on the daily bars (or a longer interval's, LP8).
          */
-        ScreenIndicator: {
+        "ScreenIndicator-Output": {
             /**
              * Id
              * @description Indicator id from GET /api/indicators
@@ -23848,6 +24117,13 @@ export interface components {
             /** Year */
             year: number;
         };
+        /** StartEvent */
+        StartEvent: {
+            /** Conversation Id */
+            conversation_id: number;
+            /** Title */
+            title: string;
+        };
         /**
          * StartTabs
          * @description The tab each page opens on ("last": the one open before).
@@ -23996,6 +24272,14 @@ export interface components {
             price_row: ("max_loss" | "position_cap" | "largest_order" | "cash" | "kelly" | "ladder" | "correlated") | null;
             /** Why */
             why: string | null;
+        };
+        /** Stopped */
+        Stopped: {
+            /**
+             * Stopped
+             * @description False: no answer of it was streaming
+             */
+            stopped: boolean;
         };
         /**
          * Storage
@@ -25443,6 +25727,11 @@ export interface components {
              */
             term: number;
         };
+        /** TextEvent */
+        TextEvent: {
+            /** Text */
+            text: string;
+        };
         /** Ticket */
         Ticket: {
             /** Symbol */
@@ -25747,6 +26036,26 @@ export interface components {
             months?: number[];
             /** Hours */
             hours?: number[];
+        };
+        /** ToolCallEvent */
+        ToolCallEvent: {
+            /** Id */
+            id: string;
+            /** Name */
+            name: string;
+            /** Input */
+            input: {
+                [key: string]: unknown;
+            };
+        };
+        /** ToolResultEvent */
+        ToolResultEvent: {
+            /** Id */
+            id: string;
+            /** Ok */
+            ok: boolean;
+            /** Result */
+            result: string;
         };
         /**
          * Tools
@@ -27883,12 +28192,41 @@ export interface components {
             /** Cash */
             cash: number;
         };
+        /** ScreenIndicator */
+        app__assistant__chat__ScreenIndicator: {
+            /** Id */
+            id: string;
+            /** Params */
+            params?: {
+                [key: string]: number | string | boolean;
+            };
+        };
         /** LeftOut */
         app__models__screens__LeftOut: {
             /** Symbol */
             symbol: string;
             /** Reason */
             reason: string;
+        };
+        /**
+         * ScreenIndicator
+         * @description An indicator a row reads, computed on the daily bars (or a longer interval's, LP8).
+         */
+        app__models__screens__ScreenIndicator: {
+            /**
+             * Id
+             * @description Indicator id from GET /api/indicators
+             */
+            id: string;
+            /**
+             * Params
+             * @description Missing parameters use defaults
+             */
+            params?: {
+                [key: string]: boolean | number | string;
+            };
+            /** @description The indicator's own interval (1h, 4h, 1D, 1W or 1M), shown on the chart's bars when longer than the chart's; null: the chart's; here 1W or 1M (the screen reads daily bars) */
+            interval?: components["schemas"]["Interval"] | null;
         };
     };
     responses: never;
@@ -31844,6 +32182,257 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    chat_answer_api_assistant_chat_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ChatRequest"];
+            };
+        };
+        responses: {
+            /** @description Server-sent events: each event's name and its data (JSON) */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "text/event-stream": unknown;
+                    "application/json": components["schemas"]["ChatEvents"];
+                };
+            };
+            /** @description This month's budget is spent (Settings > Claude; problem+json) */
+            402: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description No such conversation (problem+json) */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description An answer of this conversation is streaming (problem+json) */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Claude declined, was cut off, or its answer failed the checks */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Claude's rate limit (problem+json) */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description The key was refused, or Claude could not be reached (problem+json) */
+            502: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description No ANTHROPIC_API_KEY in .env (problem+json) */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    chat_stop_api_assistant_chat__conversation_id__stop_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                conversation_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Stopped"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    conversations_api_assistant_conversations_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ConversationRow"][];
+                };
+            };
+        };
+    };
+    conversation_api_assistant_conversations__conversation_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                conversation_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Conversation"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    delete_conversation_api_assistant_conversations__conversation_id__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                conversation_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    rename_conversation_api_assistant_conversations__conversation_id__patch: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                conversation_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["Rename"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ConversationRow"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    restore_conversation_api_assistant_conversations__conversation_id__restore_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                conversation_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ConversationRow"];
+                };
             };
             /** @description Validation Error */
             422: {

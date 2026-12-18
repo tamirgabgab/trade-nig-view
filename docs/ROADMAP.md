@@ -937,8 +937,8 @@ no broker, no order. The questions before each round are at the end of the plan.
 - [x] XY5 — Ichimoku, Parabolic SAR, Aroon
 - [x] XY6 — CCI, MFI, Williams %R, ROC
 - [x] XY7 — One tool catalogue over the API, and a read-only MCP server on it (the official `mcp` package)
-- [ ] XY8 — The chat panel: streaming answers, questions about the interface from the guide
-- [ ] XY9 — The chat reads the app: the catalogue's tools and the screen's context
+- [x] XY8 — The chat panel: streaming answers, questions about the interface from the guide (ADR 0180)
+- [x] XY9 — The chat reads the app: the catalogue's tools and the screen's context (ADR 0180)
 - [ ] XY10 — The chat proposes on the chart: drawings, indicators, alerts, screens, a strategy draft, each confirmed
 - [ ] XY11 — The chat and the bot: watchers and paper agents, through the existing gates
 - [ ] XY11b — Find a Tel Aviv security by Yahoo's search and add it to the universe (the user's answer before AB5)
@@ -964,7 +964,7 @@ and AB4 come before XY12. The questions before each round are at the end of the 
 ### Phase UT — Using the screen: home, notifications, the side panel, page charts (planned 2026-12-18)
 Asked for by the user on 2026-12-18 ([UT_PLAN.md](UT_PLAN.md)): a broad look at how the app looks and works, then nine
 of twelve proposals picked by the user. Presentation only: no number moves, `.ux-profile.md` holds. Its place
-against XY8 to XY17 is the user's call. The questions before each round are at the end of the plan.
+against XY10 to XY17 is the user's call. The questions before each round are at the end of the plan.
 - [ ] UT1 — Polish: KPI cards on one line, page charts' clipped axis, the Strategy panel, the Lessons table, the rail
   at 800 px, Settings' cut list, the Watchlist's gap, empty pages
 - [ ] UT2 — The right rail with names and pinned tabs; transitions between views and of the side panel

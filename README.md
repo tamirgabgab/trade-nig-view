@@ -224,6 +224,12 @@ user's machine.
   MCP server on the official `mcp` package. Each answer is the API's at full precision with `display` beside each
   number as the screen writes it; a `limit` per tool; no tool writes (`app.db` checked unchanged after each) and
   none reaches past 127.0.0.1:8000. `scripts/install-mcp` adds the entry to Claude Desktop's config, backed up.
+- **Claude chat** (XY8 and XY9, ADR 0180; read only): a chat beside every view (the top bar's speech bubble or
+  `Ctrl+/`; on the chart a side panel tab, elsewhere a drawer). Answers stream with Stop; questions about the
+  interface are answered from the user guide with links to its sections, and questions about your data through the
+  same fourteen read-only tools as the MCP server, shown as folded rows. **This screen** sends the view, symbol,
+  interval, indicators and selected drawing. Each answer's cost is shown and counted in the month's budget; the
+  newest 200 conversations are kept in `app.db` (rename, delete with Undo). No tool writes or trades.
 - **Day trading, reviewed** (ADR 0140): the Phase DT review register (`docs/DT_REVIEW.md`), a learn index page
   ("Day trading: the path, page by page") and the guide's "Day trading: where to start"; its open items closed
   (ADR 0144): "beats the constant" only by a Diebold-Mariano test at Settings' confidence, each odds source beside

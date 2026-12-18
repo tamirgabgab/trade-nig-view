@@ -239,21 +239,28 @@ def call(
             betas=[FALLBACK_BETA] if fallback else omit,
             fallbacks="default" if fallback else omit,
         )
-    except (anthropic.AuthenticationError, anthropic.PermissionDeniedError) as e:
-        raise ClaudeKeyRejectedError(
-            f"Anthropic refused the API key ({e.status_code}): check ANTHROPIC_API_KEY in .env"
-        ) from None
-    except anthropic.RateLimitError:
-        raise ClaudeRateLimitedError(
-            "Claude's rate limit was reached: wait a minute and try again"
-        ) from None
-    except anthropic.APIStatusError as e:
-        raise ClaudeUnavailableError(f"Claude answered {e.status_code}: {e.message}") from None
-    except anthropic.APIConnectionError:
-        raise ClaudeUnavailableError("Claude could not be reached (network or timeout)") from None
+    except anthropic.APIError as e:
+        raise api_error(e) from None
     if plan.meter is not None:
         plan.meter.record(plan, message)
     return message
+
+
+def api_error(error: anthropic.APIError) -> ChartLabError:
+    """The problem an error of the API is answered with (problem+json, or the chat's error)."""
+    import anthropic  # noqa: PLC0415 - see TYPE_CHECKING above
+
+    if isinstance(error, anthropic.AuthenticationError | anthropic.PermissionDeniedError):
+        return ClaudeKeyRejectedError(
+            f"Anthropic refused the API key ({error.status_code}): check ANTHROPIC_API_KEY in .env"
+        )
+    if isinstance(error, anthropic.RateLimitError):
+        return ClaudeRateLimitedError(
+            "Claude's rate limit was reached: wait a minute and try again"
+        )
+    if isinstance(error, anthropic.APIStatusError):
+        return ClaudeUnavailableError(f"Claude answered {error.status_code}: {error.message}")
+    return ClaudeUnavailableError("Claude could not be reached (network or timeout)")
 
 
 def text_of(message: BetaMessage, max_tokens: int) -> str:

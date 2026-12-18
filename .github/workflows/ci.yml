@@ -193,7 +193,7 @@ jobs:
           $env:CHARTLAB_DATA_DIR = $d
           $head = "$(git rev-parse HEAD)".Trim()
           Push-Location backend
-          uv run python -c "import sqlite3; from pathlib import Path; from app.storage.schema import ensure; p = Path(r'$d\app.db'); c = sqlite3.connect(p); c.execute('CREATE TABLE strategies (name TEXT, document TEXT)'); c.commit(); c.close(); ensure(p); ensure(p, migrations=(lambda conn: conn.execute('CREATE TABLE notes (id INTEGER)'),), commit='next')"
+          uv run python -c "import sqlite3; from pathlib import Path; from app.storage.schema import ensure; p = Path(r'$d\app.db'); c = sqlite3.connect(p); c.execute('CREATE TABLE strategies (name TEXT, document TEXT)'); c.commit(); c.close(); ensure(p, migrations=()); ensure(p, migrations=(lambda conn: conn.execute('CREATE TABLE notes (id INTEGER)'),), commit='next')"
           if ($LASTEXITCODE -ne 0) { throw "the upgrade exit $LASTEXITCODE" }
           Pop-Location
           if (@(Get-ChildItem "$d\backups" -Filter 'app-v1-to-v2-*.db').Count -ne 1) { throw 'no backup before the upgrade' }

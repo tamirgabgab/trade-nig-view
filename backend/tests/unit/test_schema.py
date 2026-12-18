@@ -7,6 +7,7 @@ import sqlite3
 import subprocess
 from contextlib import closing
 from datetime import UTC, datetime
+from functools import partial
 from pathlib import Path
 
 import pytest
@@ -14,7 +15,11 @@ import pytest
 from app.storage import backup as bk
 from app.storage import schema
 from app.storage.backup import BackupError, Policy, backups, keep
-from app.storage.schema import SchemaError, ensure, file_version, writer
+from app.storage.schema import SchemaError, file_version, writer
+
+#: The mechanism's tests run on a code with no migration of its own (version 1), whatever
+#: ``schema.MIGRATIONS`` holds now; each test passes the migrations it upgrades with.
+ensure = partial(schema.ensure, migrations=())
 
 NOW = datetime(2026, 12, 17, 12, 0, tzinfo=UTC)
 
@@ -58,10 +63,10 @@ def _log(path: Path) -> list[tuple[str, int, str]]:
 
 def test_a_new_file_is_stamped_the_codes_version_with_no_backup(tmp_path: Path) -> None:
     path = tmp_path / "app.db"
-    opened = ensure(path, commit="c1")
+    opened = schema.ensure(path, commit="c1")
     assert opened == schema.Opened(schema.VERSION, None)
     assert file_version(path) == schema.VERSION
-    assert _log(path) == [("created", 1, "c1"), ("opened", 1, "c1")]
+    assert _log(path) == [("created", schema.VERSION, "c1"), ("opened", schema.VERSION, "c1")]
     assert not (tmp_path / "backups").exists()
 
 
@@ -389,3 +394,39 @@ def test_rollback_with_no_upgrade_backup_changes_nothing(
     assert bk.rollback(backups(tmp_path / "backups"), True, tmp_path, tmp_path) == 1
     assert _dump(path) == before
     assert "nothing to roll back" in capsys.readouterr().out
+
+
+def _sql(path: Path, name: str) -> str | None:
+    with closing(sqlite3.connect(path)) as conn:
+        row = conn.execute("SELECT sql FROM sqlite_master WHERE name = ?", (name,)).fetchone()
+    return None if row is None else str(row[0])
+
+
+def test_version_2_adds_the_chat_conversations_to_the_version_1_fixture(tmp_path: Path) -> None:
+    """XY8's migration (ADR 0180) on the committed version 1 file: backed up, the table added
+    with the store's own schema, every row of version 1 kept."""
+    from app.storage.conversations import Conversations  # noqa: PLC0415
+    from tests.conftest import FIXTURES_DIR  # noqa: PLC0415
+
+    path = tmp_path / "app.db"
+    path.write_bytes((FIXTURES_DIR / "appdb" / "app-v1.db").read_bytes())
+    assert schema.VERSION == 2
+    assert file_version(path) == 1
+    assert _sql(path, "chat_conversations") is None
+    before = _dump(path)[1]
+    opened = schema.ensure(path, commit="c0ffee", now=_now)
+    assert opened.version == 2
+    assert opened.backup is not None
+    assert file_version(opened.backup.path) == 1
+    fresh = tmp_path / "fresh.db"
+    Conversations(fresh).close()
+    assert _sql(path, "chat_conversations") == _sql(fresh, "chat_conversations")
+    rows = {line for line in before if line.startswith("INSERT") and "schema_log" not in line}
+    assert rows
+    assert rows <= set(_dump(path)[1])
+    store = Conversations(path)
+    try:
+        cid = store.create("After the upgrade", "system")
+        assert store.get(cid) is not None
+    finally:
+        store.close()

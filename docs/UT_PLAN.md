@@ -1,6 +1,6 @@
 # Phase UT — Using the screen: home, notifications, the side panel, page charts (plan)
 
-- Status: **planned 2026-12-18.** Not started; its place after or between XY8 to XY17 is the user's call (AB5 is done).
+- Status: **planned 2026-12-18.** Not started; its place after or between XY10 to XY17 is the user's call (AB5, XY8 and XY9 are done).
 - Asked for by the user on 2026-12-18: a broad look at how ChartLab looks and works, then nine of twelve proposals
   picked by the user (1, 2, 3, 4, 6, 7, 8, 10, 11) as "Phase UT". The proposals left out (5 workspaces, 9 the wide
   screen, 12 a focus mode) stay outside the phase, unless the user adds them.

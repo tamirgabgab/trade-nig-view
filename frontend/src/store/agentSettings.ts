@@ -14,7 +14,8 @@ export type Limits = Schemas['Limits'];
 export type ProfileLimits = Required<Schemas['ProfileLimits']>;
 export type Agents = Required<Omit<Schemas['Agents'], 'limits'>> & { limits: ProfileLimits };
 export type ClaudeTask = { model: ModelId; effort: Effort };
-export type ClaudeTaskId = 'translate' | 'ideas' | 'research' | 'leaderboard' | 'reviews' | 'why';
+export type ClaudeTaskId =
+  'translate' | 'ideas' | 'research' | 'leaderboard' | 'reviews' | 'why' | 'chat';
 export type ClaudeSettings = Record<ClaudeTaskId, ClaudeTask> & {
   max_tokens: number;
   budget_usd: number | null;
@@ -32,6 +33,7 @@ export const CLAUDE_TASKS: readonly (readonly [ClaudeTaskId, string])[] = [
   ['leaderboard', 'Leaderboard'],
   ['reviews', 'Agent reviews'],
   ['why', 'Why this ticket'],
+  ['chat', 'Chat'],
 ];
 export const POLL_CHOICES = [10, 15, 30, 60, 120] as const;
 
@@ -137,6 +139,7 @@ export const CLAUDE_DEFAULTS: ClaudeSettings = {
   leaderboard: TASK_DEFAULT,
   reviews: TASK_DEFAULT,
   why: TASK_DEFAULT,
+  chat: TASK_DEFAULT,
   max_tokens: 16_000,
   budget_usd: null,
 };
@@ -212,6 +215,7 @@ export function sanitizeClaude(raw: unknown): ClaudeSettings {
     leaderboard: task(r['leaderboard']),
     reviews: task(r['reviews']),
     why: task(r['why']),
+    chat: task(r['chat']),
     max_tokens:
       inRange('max_tokens', CLAUDE_RANGES.max_tokens, r['max_tokens']) ??
       CLAUDE_DEFAULTS.max_tokens,
