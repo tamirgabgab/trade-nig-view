@@ -534,4 +534,31 @@ describe('settings sync (DEF0)', () => {
     off();
     expect(listener).toHaveBeenCalledOnce();
   });
+
+  it('the last look of a tool comes from the document and is not a change (SA1)', async () => {
+    const doc = appDefaults();
+    const saved: AppSettings = {
+      ...doc,
+      tools: {
+        ...doc.tools,
+        // As the server returns it: null where unset.
+        last_style: {
+          trend_line: {
+            line_color: '#ff0000',
+            line_width: 3,
+            line_style: 'dashed',
+            fill: null,
+            font_size: null,
+          },
+        },
+      },
+    };
+    backend(1, saved);
+    stop = startSettingsSync();
+    await waitFor(() => {
+      expect(useDrawingStore.getState().lastStyle.trend_line?.line_color).toBe('#ff0000');
+    });
+    expect(changedPaths(saved, currentDocument())).toEqual([]);
+  });
 });
+

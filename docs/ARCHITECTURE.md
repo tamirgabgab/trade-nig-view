@@ -418,7 +418,10 @@ committed file is stale (ADR 0008). This section gives the rules and the map of 
 | `trade_plan` | `/trade-plan` | Chances of an entry, target and stop over h bars (ADR 0012) |
 | `risk` | `/risk` | VaR and ES by four methods, both tails, with backtests (ADR 0013) |
 | `regime` | `/regime` | Trending, random or mean-reverting, with significance (ADR 0014) |
+| `seasonality` | `/seasonality` | A symbol's daily returns by month, weekday and turn of the month, each cell against the rest with Holm over every cell, on its daily bars up to `origin` (ADR 0186) |
 | `drawings` | `/drawings/{symbol}` | A symbol's drawings document (§5.2) |
+| `symbol_notes` | `/symbol-notes`, `/symbol-notes/{symbol}` | The user's note per symbol: every note, `PUT` replaces, `DELETE` (204 when none); not read by Claude (ADR 0186) |
+| `calendar` | `/calendar`, `/calendar.ics` | The calendar's dated events (ADR 0150), and the same as an iCalendar file to download (ADR 0186) |
 | `layouts` | `/layouts` | Named layouts of one to four charts (§5.3) |
 | `templates` | `/templates`, `/templates/{name}`, `/templates/{name}/rename`, `/templates/import` | Named indicator templates: each item's id, registry version, every param, styles, visibility and pane height; a save is strict (422), a list gives each template's `problems` against today's registry, an import merges by name (ADR 0156) |
 | `screens` | `/screens`, `/screens/{name}`, `/screens/{name}/rename`, `/screens/import`, `/screens/fields`, `/screens/run`, `/screens/jobs/{id}` | The free screener (LP9, ADR 0161): groups of `Condition` rows (AND, OR or XOR each, all groups needed) over the fields of each symbol's last closed daily bar and indicator outputs (daily, 1W or 1M), on a watchlist or the trading universe, as a Planner job (Stop: partial); left-out symbols with their reason; saved screens with their last whole result, an import merged by name |

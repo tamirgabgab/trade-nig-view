@@ -55,3 +55,25 @@ def test_a_spread_through_zero_is_refused(
 
     monkeypatch.setattr(service, "get_bars", crossing)
     assert season(e2e_client, 422)["code"] == "non_positive_prices"
+
+
+def test_a_spread_under_zero_only_after_the_replay_cursor_is_read(
+    e2e_client: TestClient, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """The cursor cuts the bars before the check: closes under zero after it do not refuse."""
+    origin = 1_704_844_800  # 2024-01-10
+    service = cast("BarService", e2e_client.app.state.bar_service)  # type: ignore[attr-defined]
+    real = service.get_bars
+
+    def later_negative(*args: Any, **kwargs: Any) -> BarsResult:
+        result = real(*args, **kwargs)
+        f = result.frame
+        close = f.close.copy()
+        close[f.time > origin] = -1.0
+        return replace(
+            result, frame=BarFrame(f.time, f.open, f.high, f.low, close, close, f.volume)
+        )
+
+    monkeypatch.setattr(service, "get_bars", later_negative)
+    assert season(e2e_client, origin=origin)["last"] == "2023-12-29"
+    assert season(e2e_client, 422)["code"] == "non_positive_prices"
