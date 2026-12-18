@@ -14,6 +14,7 @@ import { ChartNoAxesColumn } from 'lucide-react';
 import { DistributionChart } from './DistributionChart.tsx';
 import { EmptyState } from './EmptyState.tsx';
 import { formatBarTime } from './formatClock.ts';
+import { SeasonalitySection } from './SeasonalitySection.tsx';
 import { format } from './formatNumber.ts';
 import styles from './StatisticsPanel.module.css';
 import { useDisplayTimeZone } from './useDisplayTimeZone.ts';
@@ -47,7 +48,8 @@ function numbersTable(dist: Distribution, rows: [string, string][] = []) {
 /**
  * The Statistics tab: the distribution of the bar returns (and of their change, the curvature)
  * inside the selected Statistics range, or the last one drawn. Computed from the chart's bars,
- * so it follows ADJ and stops at the replay cursor.
+ * so it follows ADJ and stops at the replay cursor. Under it, with or without a range, the
+ * symbol's seasonality on its daily bars (SA1).
  */
 export function StatisticsPanel() {
   const zone = useDisplayTimeZone();
@@ -71,17 +73,20 @@ export function StatisticsPanel() {
 
   if (range === undefined) {
     return (
-      <EmptyState
-        icon={<ChartNoAxesColumn size={20} />}
-        action={{
-          label: 'Pick the Statistics tool',
-          onClick: () => {
-            useDrawingStore.getState().setTool('stats_range', 'measure-tools');
-          },
-        }}
-      >
-        Draw a range on the chart to see the distribution of the bars&apos; returns in it.
-      </EmptyState>
+      <div className={styles.panel}>
+        <EmptyState
+          icon={<ChartNoAxesColumn size={20} />}
+          action={{
+            label: 'Pick the Statistics tool',
+            onClick: () => {
+              useDrawingStore.getState().setTool('stats_range', 'measure-tools');
+            },
+          }}
+        >
+          Draw a range on the chart to see the distribution of the bars&apos; returns in it.
+        </EmptyState>
+        <SeasonalitySection returns="log" />
+      </div>
     );
   }
   const k = stats?.barsPerYear ?? null;
@@ -176,6 +181,7 @@ export function StatisticsPanel() {
           </section>
         </>
       )}
+      <SeasonalitySection returns={kind} />
     </div>
   );
 }

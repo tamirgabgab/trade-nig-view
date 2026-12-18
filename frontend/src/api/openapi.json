@@ -4558,6 +4558,92 @@
         }
       }
     },
+    "/api/seasonality": {
+      "get": {
+        "tags": [
+          "seasonality"
+        ],
+        "summary": "Get Seasonality",
+        "operationId": "get_seasonality_api_seasonality_get",
+        "parameters": [
+          {
+            "name": "symbol",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 20,
+              "title": "Symbol"
+            }
+          },
+          {
+            "name": "returns",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "enum": [
+                "log",
+                "simple"
+              ],
+              "type": "string",
+              "default": "log",
+              "title": "Returns"
+            }
+          },
+          {
+            "name": "adjusted",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "boolean",
+              "default": true,
+              "title": "Adjusted"
+            }
+          },
+          {
+            "name": "origin",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "integer"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Up to this time (UTC epoch seconds; replay)",
+              "title": "Origin"
+            },
+            "description": "Up to this time (UTC epoch seconds; replay)"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SeasonalityResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/macro/series": {
       "get": {
         "tags": [
@@ -52615,6 +52701,146 @@
           "notes"
         ],
         "title": "SearchOut"
+      },
+      "SeasonCell": {
+        "properties": {
+          "label": {
+            "type": "string",
+            "title": "Label"
+          },
+          "n": {
+            "type": "integer",
+            "title": "N",
+            "description": "Trading days in the cell"
+          },
+          "mean": {
+            "type": "number",
+            "title": "Mean",
+            "description": "Mean daily return (a fraction)"
+          },
+          "positive": {
+            "type": "number",
+            "title": "Positive",
+            "description": "Share of the days up, 0..1"
+          },
+          "ci_low": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Ci Low",
+            "description": "95% interval of the mean, from 30 days"
+          },
+          "ci_high": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Ci High"
+          },
+          "p": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "P",
+            "description": "Welch's two-sided p against the rest of its cut"
+          },
+          "p_holm": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "P Holm",
+            "description": "Holm-adjusted over every cell of the three cuts"
+          }
+        },
+        "type": "object",
+        "required": [
+          "label",
+          "n",
+          "mean",
+          "positive",
+          "ci_low",
+          "ci_high",
+          "p",
+          "p_holm"
+        ],
+        "title": "SeasonCell"
+      },
+      "SeasonalityResponse": {
+        "properties": {
+          "symbol": {
+            "type": "string",
+            "title": "Symbol"
+          },
+          "returns": {
+            "type": "string",
+            "enum": [
+              "log",
+              "simple"
+            ],
+            "title": "Returns"
+          },
+          "first": {
+            "type": "string",
+            "title": "First",
+            "description": "First day kept, YYYY-MM-DD"
+          },
+          "last": {
+            "type": "string",
+            "title": "Last"
+          },
+          "months": {
+            "items": {
+              "$ref": "#/components/schemas/SeasonCell"
+            },
+            "type": "array",
+            "title": "Months"
+          },
+          "weekdays": {
+            "items": {
+              "$ref": "#/components/schemas/SeasonCell"
+            },
+            "type": "array",
+            "title": "Weekdays"
+          },
+          "turn": {
+            "items": {
+              "$ref": "#/components/schemas/SeasonCell"
+            },
+            "type": "array",
+            "title": "Turn",
+            "description": "The turn of the month, then the rest"
+          }
+        },
+        "type": "object",
+        "required": [
+          "symbol",
+          "returns",
+          "first",
+          "last",
+          "months",
+          "weekdays",
+          "turn"
+        ],
+        "title": "SeasonalityResponse"
       },
       "SectorChoice": {
         "properties": {

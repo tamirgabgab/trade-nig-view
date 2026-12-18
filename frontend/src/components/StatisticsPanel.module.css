@@ -103,3 +103,39 @@
   color: var(--color-text);
   text-align: right;
 }
+
+/* Seasonality (SA1): one table a cut, the label column left, a marked row bold. */
+.season {
+  width: calc(100% - 2 * var(--space-3));
+  margin: var(--space-1) var(--space-3) var(--space-2);
+  border-collapse: collapse;
+}
+
+.season th,
+.season td {
+  padding: 2px var(--space-1);
+  border-bottom: 1px solid var(--color-border);
+  text-align: right;
+  white-space: nowrap;
+}
+
+.season thead th {
+  color: var(--color-text-muted);
+  font-weight: 400;
+}
+
+.season th:first-child {
+  padding-left: 0;
+  text-align: left;
+}
+
+.season tbody th {
+  color: var(--color-text);
+  font-weight: 400;
+}
+
+.significant th,
+.significant td {
+  color: var(--color-text-strong);
+  font-weight: 600;
+}

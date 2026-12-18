@@ -1479,6 +1479,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/seasonality": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Seasonality */
+        get: operations["get_seasonality_api_seasonality_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/macro/series": {
         parameters: {
             query?: never;
@@ -22377,6 +22394,69 @@ export interface components {
              */
             notes: string[];
         };
+        /** SeasonCell */
+        SeasonCell: {
+            /** Label */
+            label: string;
+            /**
+             * N
+             * @description Trading days in the cell
+             */
+            n: number;
+            /**
+             * Mean
+             * @description Mean daily return (a fraction)
+             */
+            mean: number;
+            /**
+             * Positive
+             * @description Share of the days up, 0..1
+             */
+            positive: number;
+            /**
+             * Ci Low
+             * @description 95% interval of the mean, from 30 days
+             */
+            ci_low: number | null;
+            /** Ci High */
+            ci_high: number | null;
+            /**
+             * P
+             * @description Welch's two-sided p against the rest of its cut
+             */
+            p: number | null;
+            /**
+             * P Holm
+             * @description Holm-adjusted over every cell of the three cuts
+             */
+            p_holm: number | null;
+        };
+        /** SeasonalityResponse */
+        SeasonalityResponse: {
+            /** Symbol */
+            symbol: string;
+            /**
+             * Returns
+             * @enum {string}
+             */
+            returns: "log" | "simple";
+            /**
+             * First
+             * @description First day kept, YYYY-MM-DD
+             */
+            first: string;
+            /** Last */
+            last: string;
+            /** Months */
+            months: components["schemas"]["SeasonCell"][];
+            /** Weekdays */
+            weekdays: components["schemas"]["SeasonCell"][];
+            /**
+             * Turn
+             * @description The turn of the month, then the rest
+             */
+            turn: components["schemas"]["SeasonCell"][];
+        };
         /** SectorChoice */
         SectorChoice: {
             /** Sector */
@@ -31154,6 +31234,41 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["RegimeResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_seasonality_api_seasonality_get: {
+        parameters: {
+            query: {
+                symbol: string;
+                returns?: "log" | "simple";
+                adjusted?: boolean;
+                /** @description Up to this time (UTC epoch seconds; replay) */
+                origin?: number | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SeasonalityResponse"];
                 };
             };
             /** @description Validation Error */
