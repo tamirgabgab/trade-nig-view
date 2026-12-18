@@ -414,6 +414,7 @@ def test_a_job_planned_for_a_symbol_removed_meanwhile_is_skipped(
     """The queue plans from a snapshot: a job yielded for a symbol removed in between (an added
     one) is skipped, not a failure that pauses every symbol's backfill."""
     queue = state(tase).backfill
+
     def wanted(_state: object) -> Iterator[Job]:
         yield Job("daily", "GONE.TA")
 
