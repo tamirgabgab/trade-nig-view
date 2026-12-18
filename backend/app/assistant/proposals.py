@@ -222,7 +222,7 @@ class ShownBasis(BaseModel):
     tool: str | None = Field(description="Null: no tool of the conversation returned it")
 
 
-class Proposal(BaseModel):
+class ChatProposal(BaseModel):
     """A card of the conversation: what Claude proposed, checked, and what became of it."""
 
     id: str = Field(description="Its tool call's id")
@@ -394,7 +394,7 @@ def check(
     call_id: str,
     checks: Checks,
     results: Mapping[str, Sequence[str]],
-) -> Proposal:
+) -> ChatProposal:
     """``arguments`` of the tool ``name`` as a card: proposed, or refused with the reason."""
     spec = TOOLS[name]
     args = cast("dict[str, Any]", arguments) if isinstance(arguments, dict) else {}
@@ -409,7 +409,7 @@ def check(
         return refused(call_id, spec.kind, reason, errors)
     except (ValueError, ChartLabError) as e:  # ProposalError, check_run, a model's own check
         return refused(call_id, spec.kind, reason, str(e))
-    return Proposal(
+    return ChatProposal(
         id=call_id,
         kind=spec.kind,
         state="proposed",
@@ -420,5 +420,5 @@ def check(
     )
 
 
-def refused(call_id: str, kind: Kind, reason: str, error: str) -> Proposal:
-    return Proposal(id=call_id, kind=kind, state="refused", reason=reason, error=error)
+def refused(call_id: str, kind: Kind, reason: str, error: str) -> ChatProposal:
+    return ChatProposal(id=call_id, kind=kind, state="refused", reason=reason, error=error)

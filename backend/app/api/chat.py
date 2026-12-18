@@ -100,7 +100,7 @@ class ChatPart(BaseModel):
     input: dict[str, Any] | None = None
     ok: bool | None = Field(default=None, description="null: not answered (stopped)")
     result: str | None = Field(default=None, description="Its answer, or its error, as text")
-    proposal: proposals.Proposal | None = Field(default=None, description="A proposal's card")
+    proposal: proposals.ChatProposal | None = Field(default=None, description="A proposal's card")
 
 
 class ChatMessage(BaseModel):
@@ -178,7 +178,7 @@ class ChatEvents(BaseModel):
     text: TextEvent
     tool_call: ToolCallEvent
     tool_result: ToolResultEvent
-    proposal: proposals.Proposal
+    proposal: proposals.ChatProposal
     cost: CostEvent
     error: ErrorEvent
     done: DoneEvent
@@ -392,7 +392,7 @@ async def chat_stop(conversation_id: int, request: Request) -> Stopped:
 
 @router.put(
     "/assistant/conversations/{conversation_id}/proposals/{proposal_id}",
-    response_model=proposals.Proposal,
+    response_model=proposals.ChatProposal,
     responses={
         404: {"description": "No such conversation or card (problem+json)"},
         409: {"description": "An answer of it is streaming, or the card was refused"},
@@ -400,7 +400,7 @@ async def chat_stop(conversation_id: int, request: Request) -> Stopped:
 )
 async def set_proposal(
     conversation_id: int, proposal_id: str, body: ProposalState, request: Request
-) -> proposals.Proposal:
+) -> proposals.ChatProposal:
     """What the user did with a card: applied, dismissed, or proposed again (Undo)."""
     if conversation_id in cast("dict[int, asyncio.Task[None]]", request.app.state.chat_live):
         raise ConversationBusyError("An answer of this conversation is still streaming")
@@ -415,7 +415,7 @@ async def set_proposal(
         raise ProposalRefusedError("A refused card cannot be applied or dismissed")
     card["state"] = body.state
     store.set_display(conversation_id, found.display)
-    return proposals.Proposal.model_validate(card)
+    return proposals.ChatProposal.model_validate(card)
 
 
 @router.get("/assistant/conversations", response_model=list[ConversationRow])

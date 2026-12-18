@@ -5135,7 +5135,7 @@ export interface components {
             /** Runs */
             runs: components["schemas"]["AgentRun"][];
             /** Proposals */
-            proposals: components["schemas"]["app__models__agent__Proposal"][];
+            proposals: components["schemas"]["Proposal"][];
         };
         /** AgentOut */
         AgentOut: {
@@ -7454,7 +7454,7 @@ export interface components {
             text: components["schemas"]["TextEvent"];
             tool_call: components["schemas"]["ToolCallEvent"];
             tool_result: components["schemas"]["ToolResultEvent"];
-            proposal: components["schemas"]["app__assistant__proposals__Proposal"];
+            proposal: components["schemas"]["ChatProposal"];
             cost: components["schemas"]["CostEvent"];
             error: components["schemas"]["ErrorEvent"];
             done: components["schemas"]["DoneEvent"];
@@ -7525,7 +7525,49 @@ export interface components {
              */
             result?: string | null;
             /** @description A proposal's card */
-            proposal?: components["schemas"]["app__assistant__proposals__Proposal"] | null;
+            proposal?: components["schemas"]["ChatProposal"] | null;
+        };
+        /**
+         * ChatProposal
+         * @description A card of the conversation: what Claude proposed, checked, and what became of it.
+         */
+        ChatProposal: {
+            /**
+             * Id
+             * @description Its tool call's id
+             */
+            id: string;
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "drawing" | "indicator" | "alert" | "screen" | "strategy" | "page";
+            /**
+             * State
+             * @enum {string}
+             */
+            state: "proposed" | "applied" | "dismissed" | "refused";
+            /**
+             * Reason
+             * @description Claude's reason, in the language of the question
+             */
+            reason: string;
+            /** Symbol */
+            symbol?: string | null;
+            /** Basis */
+            basis?: components["schemas"]["ShownBasis"][];
+            /**
+             * Body
+             * @description What Apply sends or sets, by kind (null: refused)
+             */
+            body?: {
+                [key: string]: unknown;
+            } | null;
+            /**
+             * Error
+             * @description Why it was refused
+             */
+            error?: string | null;
         };
         /** ChatRequest */
         ChatRequest: {
@@ -18672,6 +18714,65 @@ export interface components {
              */
             long_term: components["schemas"]["Limits"];
         };
+        /** Proposal */
+        Proposal: {
+            /** Id */
+            id: string;
+            /** Run */
+            run: string;
+            /** Created */
+            created: string;
+            /**
+             * Title
+             * @description The rule in words
+             */
+            title: string;
+            /**
+             * Expression
+             * @description The rule as one NT3 expression
+             */
+            expression: string;
+            filters: components["schemas"]["ScreenFilters"];
+            set: components["schemas"]["StudySet"];
+            /**
+             * Side
+             * @enum {string}
+             */
+            side: "long" | "short";
+            /** Horizon */
+            horizon: number;
+            /**
+             * Holdout From
+             * @description UTC s: the holdout's first day
+             */
+            holdout_from: number;
+            evidence: components["schemas"]["ProposalEvidence"];
+            family: components["schemas"]["Family"];
+            /**
+             * Luck
+             * @description Why this may be luck
+             */
+            luck: string[];
+            /**
+             * State
+             * @default proposed
+             * @enum {string}
+             */
+            state: "proposed" | "approved" | "dismissed";
+            /** Decided */
+            decided?: string | null;
+            /**
+             * Watcher
+             * @description The watcher Approve made
+             */
+            watcher?: string | null;
+            /**
+             * Flagged
+             * @description Approved, and its live record fell out of the holdout's interval
+             * @default false
+             */
+            flagged: boolean;
+        };
         /** ProposalDecision */
         ProposalDecision: {
             /**
@@ -28190,107 +28291,6 @@ export interface components {
                 [key: string]: number | string | boolean;
             };
         };
-        /**
-         * Proposal
-         * @description A card of the conversation: what Claude proposed, checked, and what became of it.
-         */
-        app__assistant__proposals__Proposal: {
-            /**
-             * Id
-             * @description Its tool call's id
-             */
-            id: string;
-            /**
-             * Kind
-             * @enum {string}
-             */
-            kind: "drawing" | "indicator" | "alert" | "screen" | "strategy" | "page";
-            /**
-             * State
-             * @enum {string}
-             */
-            state: "proposed" | "applied" | "dismissed" | "refused";
-            /**
-             * Reason
-             * @description Claude's reason, in the language of the question
-             */
-            reason: string;
-            /** Symbol */
-            symbol?: string | null;
-            /** Basis */
-            basis?: components["schemas"]["ShownBasis"][];
-            /**
-             * Body
-             * @description What Apply sends or sets, by kind (null: refused)
-             */
-            body?: {
-                [key: string]: unknown;
-            } | null;
-            /**
-             * Error
-             * @description Why it was refused
-             */
-            error?: string | null;
-        };
-        /** Proposal */
-        app__models__agent__Proposal: {
-            /** Id */
-            id: string;
-            /** Run */
-            run: string;
-            /** Created */
-            created: string;
-            /**
-             * Title
-             * @description The rule in words
-             */
-            title: string;
-            /**
-             * Expression
-             * @description The rule as one NT3 expression
-             */
-            expression: string;
-            filters: components["schemas"]["ScreenFilters"];
-            set: components["schemas"]["StudySet"];
-            /**
-             * Side
-             * @enum {string}
-             */
-            side: "long" | "short";
-            /** Horizon */
-            horizon: number;
-            /**
-             * Holdout From
-             * @description UTC s: the holdout's first day
-             */
-            holdout_from: number;
-            evidence: components["schemas"]["ProposalEvidence"];
-            family: components["schemas"]["Family"];
-            /**
-             * Luck
-             * @description Why this may be luck
-             */
-            luck: string[];
-            /**
-             * State
-             * @default proposed
-             * @enum {string}
-             */
-            state: "proposed" | "approved" | "dismissed";
-            /** Decided */
-            decided?: string | null;
-            /**
-             * Watcher
-             * @description The watcher Approve made
-             */
-            watcher?: string | null;
-            /**
-             * Flagged
-             * @description Approved, and its live record fell out of the holdout's interval
-             * @default false
-             */
-            flagged: boolean;
-        };
         /** LeftOut */
         app__models__screens__LeftOut: {
             /** Symbol */
@@ -32411,7 +32411,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["app__assistant__proposals__Proposal"];
+                    "application/json": components["schemas"]["ChatProposal"];
                 };
             };
             /** @description No such conversation or card (problem+json) */
@@ -33201,7 +33201,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["app__models__agent__Proposal"];
+                    "application/json": components["schemas"]["Proposal"];
                 };
             };
             /** @description No such proposal (problem+json) */

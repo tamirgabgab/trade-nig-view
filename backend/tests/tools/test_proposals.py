@@ -62,7 +62,7 @@ def checks(api: TestClient, indicators: int | None = None) -> proposals.Checks:
     return chat_api._checks(app, Settings(), screen)  # pyright: ignore[reportPrivateUsage]
 
 
-def card(api: TestClient, name: str, args: dict[str, Any], **kw: Any) -> proposals.Proposal:
+def card(api: TestClient, name: str, args: dict[str, Any], **kw: Any) -> proposals.ChatProposal:
     return proposals.check(name, {**WHY, **args}, "toolu_x", checks(api, **kw), {})
 
 

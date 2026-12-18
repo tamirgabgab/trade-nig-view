@@ -6199,7 +6199,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/app__assistant__proposals__Proposal"
+                  "$ref": "#/components/schemas/ChatProposal"
                 }
               }
             }
@@ -7168,7 +7168,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/app__models__agent__Proposal"
+                  "$ref": "#/components/schemas/Proposal"
                 }
               }
             }
@@ -14020,7 +14020,7 @@
           },
           "proposals": {
             "items": {
-              "$ref": "#/components/schemas/app__models__agent__Proposal"
+              "$ref": "#/components/schemas/Proposal"
             },
             "type": "array",
             "title": "Proposals"
@@ -19146,7 +19146,7 @@
             "$ref": "#/components/schemas/ToolResultEvent"
           },
           "proposal": {
-            "$ref": "#/components/schemas/app__assistant__proposals__Proposal"
+            "$ref": "#/components/schemas/ChatProposal"
           },
           "cost": {
             "$ref": "#/components/schemas/CostEvent"
@@ -19330,7 +19330,7 @@
           "proposal": {
             "anyOf": [
               {
-                "$ref": "#/components/schemas/app__assistant__proposals__Proposal"
+                "$ref": "#/components/schemas/ChatProposal"
               },
               {
                 "type": "null"
@@ -19345,6 +19345,94 @@
         ],
         "title": "ChatPart",
         "description": "A piece of an answer: its text, a tool call with its result, or a proposal's card."
+      },
+      "ChatProposal": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id",
+            "description": "Its tool call's id"
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "drawing",
+              "indicator",
+              "alert",
+              "screen",
+              "strategy",
+              "page"
+            ],
+            "title": "Kind"
+          },
+          "state": {
+            "type": "string",
+            "enum": [
+              "proposed",
+              "applied",
+              "dismissed",
+              "refused"
+            ],
+            "title": "State"
+          },
+          "reason": {
+            "type": "string",
+            "title": "Reason",
+            "description": "Claude's reason, in the language of the question"
+          },
+          "symbol": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Symbol"
+          },
+          "basis": {
+            "items": {
+              "$ref": "#/components/schemas/ShownBasis"
+            },
+            "type": "array",
+            "title": "Basis"
+          },
+          "body": {
+            "anyOf": [
+              {
+                "additionalProperties": true,
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Body",
+            "description": "What Apply sends or sets, by kind (null: refused)"
+          },
+          "error": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Error",
+            "description": "Why it was refused"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "kind",
+          "state",
+          "reason"
+        ],
+        "title": "ChatProposal",
+        "description": "A card of the conversation: what Claude proposed, checked, and what became of it."
       },
       "ChatRequest": {
         "properties": {
@@ -44218,6 +44306,125 @@
         "title": "ProfileLimits",
         "description": "A new account's limits by profile (AG4); each limit null: off. Plain defaults (pydantic\ncopies them for each instance) so the schema carries them for the frontend's copy."
       },
+      "Proposal": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "run": {
+            "type": "string",
+            "title": "Run"
+          },
+          "created": {
+            "type": "string",
+            "title": "Created"
+          },
+          "title": {
+            "type": "string",
+            "title": "Title",
+            "description": "The rule in words"
+          },
+          "expression": {
+            "type": "string",
+            "title": "Expression",
+            "description": "The rule as one NT3 expression"
+          },
+          "filters": {
+            "$ref": "#/components/schemas/ScreenFilters"
+          },
+          "set": {
+            "$ref": "#/components/schemas/StudySet"
+          },
+          "side": {
+            "type": "string",
+            "enum": [
+              "long",
+              "short"
+            ],
+            "title": "Side"
+          },
+          "horizon": {
+            "type": "integer",
+            "title": "Horizon"
+          },
+          "holdout_from": {
+            "type": "integer",
+            "title": "Holdout From",
+            "description": "UTC s: the holdout's first day"
+          },
+          "evidence": {
+            "$ref": "#/components/schemas/ProposalEvidence"
+          },
+          "family": {
+            "$ref": "#/components/schemas/Family"
+          },
+          "luck": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Luck",
+            "description": "Why this may be luck"
+          },
+          "state": {
+            "type": "string",
+            "enum": [
+              "proposed",
+              "approved",
+              "dismissed"
+            ],
+            "title": "State",
+            "default": "proposed"
+          },
+          "decided": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Decided"
+          },
+          "watcher": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Watcher",
+            "description": "The watcher Approve made"
+          },
+          "flagged": {
+            "type": "boolean",
+            "title": "Flagged",
+            "description": "Approved, and its live record fell out of the holdout's interval",
+            "default": false
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "run",
+          "created",
+          "title",
+          "expression",
+          "filters",
+          "set",
+          "side",
+          "horizon",
+          "holdout_from",
+          "evidence",
+          "family",
+          "luck"
+        ],
+        "title": "Proposal"
+      },
       "ProposalDecision": {
         "properties": {
           "state": {
@@ -65999,213 +66206,6 @@
           "id"
         ],
         "title": "ScreenIndicator"
-      },
-      "app__assistant__proposals__Proposal": {
-        "properties": {
-          "id": {
-            "type": "string",
-            "title": "Id",
-            "description": "Its tool call's id"
-          },
-          "kind": {
-            "type": "string",
-            "enum": [
-              "drawing",
-              "indicator",
-              "alert",
-              "screen",
-              "strategy",
-              "page"
-            ],
-            "title": "Kind"
-          },
-          "state": {
-            "type": "string",
-            "enum": [
-              "proposed",
-              "applied",
-              "dismissed",
-              "refused"
-            ],
-            "title": "State"
-          },
-          "reason": {
-            "type": "string",
-            "title": "Reason",
-            "description": "Claude's reason, in the language of the question"
-          },
-          "symbol": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Symbol"
-          },
-          "basis": {
-            "items": {
-              "$ref": "#/components/schemas/ShownBasis"
-            },
-            "type": "array",
-            "title": "Basis"
-          },
-          "body": {
-            "anyOf": [
-              {
-                "additionalProperties": true,
-                "type": "object"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Body",
-            "description": "What Apply sends or sets, by kind (null: refused)"
-          },
-          "error": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Error",
-            "description": "Why it was refused"
-          }
-        },
-        "type": "object",
-        "required": [
-          "id",
-          "kind",
-          "state",
-          "reason"
-        ],
-        "title": "Proposal",
-        "description": "A card of the conversation: what Claude proposed, checked, and what became of it."
-      },
-      "app__models__agent__Proposal": {
-        "properties": {
-          "id": {
-            "type": "string",
-            "title": "Id"
-          },
-          "run": {
-            "type": "string",
-            "title": "Run"
-          },
-          "created": {
-            "type": "string",
-            "title": "Created"
-          },
-          "title": {
-            "type": "string",
-            "title": "Title",
-            "description": "The rule in words"
-          },
-          "expression": {
-            "type": "string",
-            "title": "Expression",
-            "description": "The rule as one NT3 expression"
-          },
-          "filters": {
-            "$ref": "#/components/schemas/ScreenFilters"
-          },
-          "set": {
-            "$ref": "#/components/schemas/StudySet"
-          },
-          "side": {
-            "type": "string",
-            "enum": [
-              "long",
-              "short"
-            ],
-            "title": "Side"
-          },
-          "horizon": {
-            "type": "integer",
-            "title": "Horizon"
-          },
-          "holdout_from": {
-            "type": "integer",
-            "title": "Holdout From",
-            "description": "UTC s: the holdout's first day"
-          },
-          "evidence": {
-            "$ref": "#/components/schemas/ProposalEvidence"
-          },
-          "family": {
-            "$ref": "#/components/schemas/Family"
-          },
-          "luck": {
-            "items": {
-              "type": "string"
-            },
-            "type": "array",
-            "title": "Luck",
-            "description": "Why this may be luck"
-          },
-          "state": {
-            "type": "string",
-            "enum": [
-              "proposed",
-              "approved",
-              "dismissed"
-            ],
-            "title": "State",
-            "default": "proposed"
-          },
-          "decided": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Decided"
-          },
-          "watcher": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Watcher",
-            "description": "The watcher Approve made"
-          },
-          "flagged": {
-            "type": "boolean",
-            "title": "Flagged",
-            "description": "Approved, and its live record fell out of the holdout's interval",
-            "default": false
-          }
-        },
-        "type": "object",
-        "required": [
-          "id",
-          "run",
-          "created",
-          "title",
-          "expression",
-          "filters",
-          "set",
-          "side",
-          "horizon",
-          "holdout_from",
-          "evidence",
-          "family",
-          "luck"
-        ],
-        "title": "Proposal"
       },
       "app__models__screens__LeftOut": {
         "properties": {
