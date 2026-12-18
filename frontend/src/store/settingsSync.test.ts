@@ -82,11 +82,12 @@ beforeEach(() => {
   useSettingsStore.setState(useSettingsStore.getInitialState());
   useThemeStore.setState(useThemeStore.getInitialState());
   useMyDefaults.setState(useMyDefaults.getInitialState());
-  useIndicatorPicks.setState({ favourites: [], recent: [] });
+  useIndicatorPicks.setState({ favourites: [], recent: [], recentSymbols: [] });
   useDrawingStore.setState({
     magnet: 'off',
     stayInDrawing: false,
     lastTool: {},
+    lastStyle: {},
     iconName: 'arrow-up',
   });
 });
