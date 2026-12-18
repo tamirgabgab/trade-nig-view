@@ -586,3 +586,75 @@ def test_the_nightly_message_counts_one_proposal_in_the_singular() -> None:
 def test_the_luck_lines_count_one_run_in_the_singular() -> None:
     p = _proposal("p1", StudySet(kind="universe"))
     assert "1 run has looked at this holdout" in agent.luck(p.evidence, p.family)[1]
+
+
+def test_undo_sets_an_approved_proposal_back_and_deletes_its_watcher(
+    e2e_client: TestClient,
+) -> None:
+    """XY11 (ADR 0184): the chat's Undo of an approved proposal sets it back to proposed and
+    deletes its watcher; it stays counted (the log keeps it), and a Redo approves it again. Only
+    an approved one goes back."""
+    _store(
+        e2e_client,
+        _proposal("u1", StudySet(kind="universe")),
+        _proposal("u2", StudySet(kind="universe")),
+    )
+    url = "/api/research/agent/proposals/"
+    watcher = e2e_client.put(url + "u1", json={"state": "approved"}).json()["watcher"]
+    again: str | None = None
+    try:
+        back = e2e_client.put(url + "u1", json={"state": "proposed"})
+        assert back.status_code == 200, back.text
+        assert (back.json()["state"], back.json()["watcher"]) == ("proposed", None)
+        ids = {a["id"] for a in e2e_client.get("/api/alerts").json()["alerts"]}
+        assert watcher not in ids
+        log = e2e_client.get("/api/research/agent/log").json()
+        assert {p["id"]: p["state"] for p in log["proposals"]}["u1"] == "proposed"
+        again = e2e_client.put(url + "u1", json={"state": "approved"}).json()["watcher"]
+        assert again is not None and again != watcher
+        for pid in ("u2",):  # proposed: nothing to undo
+            refused = e2e_client.put(url + pid, json={"state": "proposed"})
+            assert refused.status_code == 422
+            assert "Only an approved proposal" in refused.json()["detail"]
+        e2e_client.put(url + "u2", json={"state": "dismissed"})
+        assert e2e_client.put(url + "u2", json={"state": "proposed"}).status_code == 422
+    finally:
+        for w in (watcher, again):
+            if w is not None:
+                e2e_client.delete(f"/api/alerts/{w}")
+
+
+def test_undo_of_a_proposal_whose_watcher_was_deleted_by_hand_still_goes_back(
+    e2e_client: TestClient,
+) -> None:
+    _store(e2e_client, _proposal("u3", StudySet(kind="universe")))
+    url = "/api/research/agent/proposals/u3"
+    watcher = e2e_client.put(url, json={"state": "approved"}).json()["watcher"]
+    assert e2e_client.delete(f"/api/alerts/{watcher}").status_code == 204
+    back = e2e_client.put(url, json={"state": "proposed"})
+    assert back.status_code == 200, back.text
+    assert back.json()["state"] == "proposed"
+
+
+def test_a_run_started_with_an_id_from_the_chat_is_counted_today(
+    e2e_client: TestClient, inline: list[Any]
+) -> None:
+    """XY11: the chat's card knows the run's id before it starts, and the run is marked as the
+    chat's (its daily limit); a run of the screen is written without the flag, as before."""
+    research = _service(e2e_client)
+    before = research.chat_runs_today()
+    run_id = research.new_id()
+    job = research.start(
+        agent.AgentRequest(set=StudySet(kind="symbols", symbols=["AAPL"]), budget=50),
+        run_id=run_id,
+        chat=True,
+    )
+    _wait(e2e_client, job.id)
+    store = cast("DocumentStore", e2e_client.app.state.agent_runs)  # type: ignore[attr-defined]
+    found = store.get(agent.RUN + run_id)
+    assert found is not None and found[1]["run"]["chat"] is True
+    assert research.chat_runs_today() == before + 1
+    plain = _run(e2e_client, set={"kind": "symbols", "symbols": ["AAPL"]}, budget=50)
+    stored = store.get(agent.RUN + plain["id"])
+    assert stored is not None and "chat" not in stored[1]["run"]
+    assert research.chat_runs_today() == before + 1
