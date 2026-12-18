@@ -1,5 +1,5 @@
 import { useQueryClient } from '@tanstack/react-query';
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 
 import { ApiError, errorText } from '../api/client.ts';
 import { useIndicatorList } from '../api/indicators.ts';
@@ -93,6 +93,10 @@ export function ScreenerPage({ className }: { className: string | undefined }) {
   }
   const stop = useRef<AbortController | null>(null);
   const running = pct !== null;
+  // Rows loaded from outside stop the run of the rows before them (its result is not theirs).
+  useEffect(() => {
+    stop.current?.abort();
+  }, [loads]);
 
   const options = fieldOptions(fields);
   // The expressions' `$name`s written out: a screen stores the full text (NT3).
@@ -161,7 +165,8 @@ export function ScreenerPage({ className }: { className: string | undefined }) {
             setResult(r);
             setResultOf(target);
           }
-          jobs.end('screener', `Screener: ${format(r.rows.length, 'count')} symbols pass`);
+          const passed = `Screener: ${format(r.rows.length, 'count')} symbols pass`;
+          jobs.end('screener', theirs() ? passed : null);
           if (target !== null) void client.invalidateQueries({ queryKey: SCREENS_KEY });
         },
         (e: unknown) => {

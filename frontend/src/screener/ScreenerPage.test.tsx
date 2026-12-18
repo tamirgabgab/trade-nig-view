@@ -240,6 +240,8 @@ describe('ScreenerPage', () => {
       { timeout: 3000 },
     );
     expect(screen.queryByRole('table', { name: 'Screen results' })).toBeNull();
+    expect(sent.map((x) => x.path)).toEqual(['run', 'stop']); // the old run was stopped
+    expect(useUiStore.getState().toast?.message ?? '').not.toMatch(/pass/);
   });
 
   it('downloads the results in the order shown and the symbols left out, named by the screen', async () => {

@@ -301,14 +301,16 @@ def test_the_mcp_server_lists_no_proposal() -> None:
     assert [t.name for t in mcp_tools()] == list(catalog.TOOLS)
 
 
-def test_a_drawing_on_a_derived_interval_reads_its_base_bars(api: TestClient) -> None:
-    week = card(
-        api,
-        "propose_drawing",
-        {"symbol": "AAPL", "interval": "1W", "type": "horizontal_line",
-         "points": [{"time": days(api)[-1], "price": 100}]},
-    )  # fmt: skip
+def test_a_drawing_on_a_derived_interval_is_anchored_on_its_own_bars(api: TestClient) -> None:
+    service = cast(BarService, cast(FastAPI, api.app).state.bar_service)
+    weeks = ts_to_iso_dates(service.get_bars("AAPL", Interval.W1, positive=False).frame.time)
+    at = {"symbol": "AAPL", "interval": "1W", "type": "horizontal_line"}
+    week = card(api, "propose_drawing", {**at, "points": [{"time": weeks[-2], "price": 100}]})
     assert week.state == "proposed", week.error
+    midweek = next(d for d in reversed(days(api)) if d not in weeks)
+    inside = card(api, "propose_drawing", {**at, "points": [{"time": midweek, "price": 100}]})
+    assert inside.error is not None
+    assert "not a bar" in inside.error
 
 
 def test_an_unexpected_failure_refuses_the_card_and_the_answer_goes_on(api: TestClient) -> None:

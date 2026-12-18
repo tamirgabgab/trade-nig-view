@@ -300,8 +300,11 @@ def _checks(
     alerts = cast("AlertService", state.alerts)
 
     def bar_times(symbol: str, interval: Interval) -> npt.NDArray[np.int64]:
-        # A derived interval's bars open on its base's (a week on a day's): anchors are bar opens.
-        return service.history(service.resolve(symbol), interval.base).frame.time
+        # The chart's own bars (a week's, not its days'), from the cache: anchors are bar opens.
+        bars = service.get_bars(
+            symbol, interval, limit=100_000, positive=False, seconds=interval.is_seconds
+        )
+        return bars.frame.time
 
     def watchlists() -> list[str]:
         store = cast("DocumentStore", state.watchlists)
