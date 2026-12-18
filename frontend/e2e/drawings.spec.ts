@@ -2,7 +2,7 @@ import { readFile } from 'node:fs/promises';
 
 import { expect, test, type Page } from '@playwright/test';
 
-import { clearDrawings, freshStart, openDetails, reload } from './fixtures.ts';
+import { clearDrawings, freshStart, openDetails, openTab, reload } from './fixtures.ts';
 
 /** The drawings the backend has for AAPL (the e2e backend starts empty). */
 async function saved(page: Page) {
@@ -325,12 +325,6 @@ test('U3: patterns, icons, the eraser and the zoom-in box', async ({ page }) => 
   const box = await page.getByTestId('chart-canvas').boundingBox();
   if (box === null) throw new Error('no chart');
   const at = (x: number, y: number) => [box.x + box.width * x, box.y + box.height * y] as const;
-  const tree = async () => {
-    await page
-      .getByRole('button', { name: /object tree/i })
-      .first()
-      .click();
-  };
 
   // An ABCD from the Patterns flyout: four clicks.
   await page.getByRole('button', { name: 'Patterns: all tools' }).click();
@@ -346,7 +340,7 @@ test('U3: patterns, icons, the eraser and the zoom-in box', async ({ page }) => 
   await page.getByRole('button', { name: 'Icons: all tools' }).click();
   await page.getByRole('menuitemradio', { name: 'Flag' }).click();
   await page.mouse.click(...at(0.7, 0.4));
-  await tree();
+  await openTab(page, 'Object tree');
   const objects = page.getByRole('region', { name: 'Object tree' });
   await expect(objects).toContainText('ABCD pattern');
   await expect(objects).toContainText('Icon');

@@ -23,11 +23,11 @@ export interface IconButtonProps extends Omit<
   tooltip?: string;
   icon?: ReactNode;
   /** Visible text next to the icon (e.g. "Indicators"). */
-  text?: string;
+  text?: string | undefined;
   /** Keyboard shortcut shown in the tooltip, e.g. "Alt+H". */
   shortcut?: string;
   /** Toggle state; omit for plain buttons. */
-  pressed?: boolean;
+  pressed?: boolean | undefined;
   /** Round in which the feature lands; renders the button inert and out of the Tab order (its
    *  tooltip, and its accessible description, still say when it comes). */
   comingIn?: string | undefined;
