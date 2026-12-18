@@ -234,8 +234,10 @@ The four tracks do not depend on each other (except XY16's Claude part), so they
 - **What:** a search of Tel Aviv securities by Yahoo's search (name, number or ticker), its first and last bar, its
   unit (agorot read in shekels through `in_agorot`) and its unpriced days, and adding it to the universe, which today
   is a fixed file (`config/universe.toml`).
-- **Open, asked before the round:** where an added symbol is kept (the universe file or `app.db`, by AB3's rule),
-  its group and watchlist, the bond funds' open outside their range (answer 1 before AB5), and the fixtures.
+- **Asked before the round (2026-12-18):** the answers are in "Answers (2026-12-18, before XY11b)": kept in
+  `app.db`, Tel Aviv shares and ETFs only, by an English name or ticker (Yahoo finds no TASE number), from the symbol
+  search, a symbol as a synthetic one is (no whole-universe run), the group "Added" and a watchlist picked on Add, a
+  removal refused while the symbol is used, the bond funds' opens still dropped (the card counts them).
 
 #### XY12 — The ledger
 - **Accounts and transactions:** accounts (a name, a currency, a kind: brokerage, study fund, provident fund, cash)
@@ -429,6 +431,26 @@ ignore limits, capital and the profile; an NT7 run takes seconds on two symbols 
 | 8 | Undo of an agent change | Apply creates the new agent and starts it; its journal's `start` row names the agent and the proposal it came from; Undo deletes it with its journal (as Delete does), Redo creates it again |
 | 9 | Undo of a researched watcher | Deletes the watcher and sets NT7's proposal back to proposed (a new transition, also on Research > Agent); it stays counted, and Redo approves it again |
 | 10 | A model with no record yet | The card is refused with "Computing the record: ask again in a few minutes", and the record's computing starts in the background as the Evaluation tab starts it (a cache written by its job, not by the tool) |
+
+## Answers (2026-12-18, before XY11b)
+Asked in Hebrew before any code of the round (eight questions). Checked first from this session against Yahoo's
+search (`query2.finance.yahoo.com/v1/finance/search`, the call `yfinance.Search` 1.8.0 makes): an English name or a
+ticker finds Tel Aviv securities (`Harel Sal`, `Tel Bond`, `Leumi`, `KSM-F74`, `TA-125`); a TASE security number
+(`1146356`, KSM ETF TA-125) and Hebrew find nothing; results mix other exchanges and Tel Aviv indices (`765.TA`,
+INDEX, in ILS). The chart's meta gives the unit: `ILA` (agorot) for a share or an ETF, `ILS` for an index;
+`priceHint` is 2 for `HRL-F4.TA` too, so it cannot set the decimals: the closes can (whole agorot on `KSM-F74.TA`,
+`LUMI.TA`, `TEVA.TA`; fractions of an agora on the bond funds `HRL-F4.TA` and `MTF-F115.TA`).
+
+| # | Question | Answer |
+|---|---|---|
+| 1 | Where an added symbol is kept | `app.db`, a document table of its own (as the synthetic symbols), a migration by AB3's rule, in the daily backup; `config/universe.toml` stays as it is |
+| 2 | Which securities may be added | Tel Aviv shares and ETFs only: exchange TLV, type EQUITY or ETF, a `.TA` symbol, quoted in agorot (`ILA`); not indices, not other exchanges |
+| 3 | A search by TASE security number | An English name or ticker only (a Yahoo symbol may be pasted); the guide says a number finds nothing |
+| 4 | Where in the interface | In the symbol search dialog: a search of Yahoo on an explicit action, a card for the picked result (its first and last bar, its unit, its unpriced days) and Add |
+| 5 | What an added symbol takes part in | As a synthetic symbol: everywhere a symbol is typed (the chart, a watchlist, an alert, a backtest, a paper agent, XY12's ledger), and the backfill downloads its history; not the whole-universe runs (the universe screener, Relations, Ranking, the benchmark's options, the Default), so no existing number moves |
+| 6 | Its group and watchlist | The group "Added"; Add offers a watchlist to put it in (the open one by default) or none |
+| 7 | Removing an added symbol still in use | Refused, with the list of where it is used (watchlists, alerts, drawings, paper agents, pairs); unused, it is removed with Undo, and its bars stay in `bars.db` as any cache |
+| 8 | A bond fund's open outside its range | Still dropped (`validate_bars` unchanged); the card shows how many bars are dropped beside the unpriced days; the change itself is still decided before XY12 |
 
 ## Questions still open (each asked before its round)
 - **XY12:** the account kinds (funds and pension with manual balances?), the brokers' files the user has, whether
