@@ -5,8 +5,6 @@ from __future__ import annotations
 
 from pathlib import Path
 
-import pytest
-
 from app.storage import conversations
 from app.storage.conversations import Conversations
 
@@ -36,14 +34,13 @@ def test_a_conversation_is_kept_exactly(tmp_path: Path) -> None:
     store.close()
 
 
-def test_past_the_cap_the_oldest_goes(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
-    monkeypatch.setattr(conversations, "CAP", 3)
+def test_past_the_cap_the_oldest_goes(tmp_path: Path) -> None:
     clock = Clock()
     store = Conversations(tmp_path / "app.db", clock)
     ids: list[int] = []
     for i in range(4):
         clock.now += 1
-        ids.append(store.create(f"c{i}", "s"))
+        ids.append(store.create(f"c{i}", "s", cap=3))
     assert [r.id for r in store.list()] == ids[:0:-1]  # the newest three
     clock.now += 1
     store.save(ids[1], [], [])  # an answer moves it to the top

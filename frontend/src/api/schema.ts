@@ -7758,6 +7758,26 @@ export interface components {
              * @description null: none
              */
             budget_usd?: number | null;
+            /**
+             * Chat Tool Calls
+             * @default 8
+             */
+            chat_tool_calls: number;
+            /**
+             * Chat Proposals
+             * @default 5
+             */
+            chat_proposals: number;
+            /**
+             * Chat Research A Day
+             * @default 10
+             */
+            chat_research_a_day: number;
+            /**
+             * Chat Kept
+             * @default 200
+             */
+            chat_kept: number;
         };
         /**
          * ClaudeChoice

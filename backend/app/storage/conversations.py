@@ -4,9 +4,9 @@ A conversation is a row: its title, the system prompt it was first sent with (ke
 answer sends the same bytes and the cache and the thinking blocks stay valid), the messages sent to
 Claude and received, exactly (thinking blocks with their signatures, tool calls and their results;
 append-only), and what the panel shows (each question, each answer's text and tool rows, its cost).
-Both lists are JSON, zlib-compressed. At most :data:`CAP` are kept: a new one past it deletes the
-oldest (the user's answer 2). A delete only marks the row, so Undo puts it back; marked rows go for
-good an hour later, as XY2's saved runs.
+Both lists are JSON, zlib-compressed. At most Settings > Claude's conversations kept (200; DEF12):
+a new one past it deletes the oldest (the user's answer 2). A delete only marks the row, so Undo
+puts it back; marked rows go for good an hour later, as XY2's saved runs.
 
 The table is created by ``app.storage.schema``'s migration to version 2 and, for a new file, here:
 both run :data:`SCHEMA`.
@@ -23,9 +23,9 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
 
+from app.models.settings import CHAT_KEPT
 from app.storage.documents import connect
 
-CAP = 200
 UNDO_SECONDS = 3600
 
 SCHEMA = """
@@ -80,8 +80,8 @@ class Conversations:
         with self._lock, self._conn:
             self._conn.execute(SCHEMA)
 
-    def create(self, title: str, system: str) -> int:
-        """A new, empty conversation; deletes past Undo go first, the oldest past the cap after."""
+    def create(self, title: str, system: str, cap: int = CHAT_KEPT) -> int:
+        """A new, empty conversation; deletes past Undo go first, the oldest past ``cap`` after."""
         now = int(self._clock())
         with self._lock, self._conn:
             self._conn.execute(
@@ -95,7 +95,7 @@ class Conversations:
             self._conn.execute(
                 "DELETE FROM chat_conversations WHERE id IN (SELECT id FROM chat_conversations "
                 "WHERE deleted IS NULL ORDER BY updated DESC, id DESC LIMIT -1 OFFSET ?)",
-                (CAP,),
+                (cap,),
             )
             return int(cur.lastrowid or 0)
 

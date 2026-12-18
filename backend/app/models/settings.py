@@ -1147,6 +1147,15 @@ class ClaudeTask(BaseModel):
     effort: Effort = DEFAULT_EFFORT
 
 
+#: The chat's limits (XY8 to XY11): tool calls and proposals an answer, the research runs it may
+#: start a UTC day, and the conversations kept (a new one past it deletes the oldest); Settings >
+#: Claude since DEF12.
+CHAT_TOOL_CALLS = 8
+CHAT_PROPOSALS = 5
+CHAT_RESEARCH_A_DAY = 10
+CHAT_KEPT = 200
+
+
 ClaudeTaskId = Literal["translate", "ideas", "research", "leaderboard", "reviews", "why", "chat"]
 
 
@@ -1167,6 +1176,12 @@ class Claude(BaseModel):
     #: Thinking and the answer; above 21,333 the SDK asks for streaming (128,000 x 600 / 3,600).
     max_tokens: int = Field(default=MAX_TOKENS, ge=4_000, le=21_000)
     budget_usd: float | None = Field(default=None, ge=1, le=1_000, description="null: none")
+    #: The chat's limits (DEF12): applied from the next answer (the conversations kept: when the
+    #: next one starts).
+    chat_tool_calls: int = Field(default=CHAT_TOOL_CALLS, ge=1, le=20)
+    chat_proposals: int = Field(default=CHAT_PROPOSALS, ge=1, le=10)
+    chat_research_a_day: int = Field(default=CHAT_RESEARCH_A_DAY, ge=0, le=50)
+    chat_kept: int = Field(default=CHAT_KEPT, ge=20, le=1000)
 
 
 class FundTerms(BaseModel):

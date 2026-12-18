@@ -567,7 +567,8 @@ definition, and a board made before keeps its numbers: a change here applies to 
 
 ## Claude
 
-Which Claude model and effort each task asks with, how long an answer may be, and a monthly budget. The key stays
+Which Claude model and effort each task asks with, how long an answer may be, the chat's limits, and a monthly
+budget. The key stays
 in `.env` and never leaves the backend; this section only says whether one is set.
 
 ![Settings › Claude](img/settings-claude.png)
@@ -579,6 +580,10 @@ in `.env` and never leaves the backend; this section only says whether one is se
   with their task's.
 - **Longest answer** (16,000 tokens, 4,000 to 21,000): an answer cut at this length is billed, counted and says
   so.
+- **Chat** (from the next answer): **Tool calls an answer** (8, 1 to 20; past it Claude answers from what it read),
+  **Proposals an answer** (5, 1 to 10), **Research runs a day** (10, 0 to 50: the runs the chat starts on a UTC
+  day) and **Conversations kept** (200, 20 to 1,000: a new conversation past it deletes the oldest; a line under
+  the field says how many the next one deletes).
 - **Monthly budget:** **Stop Claude above a monthly budget** (off at first) and **Budget a month** ($20.00 when
   turned on, $1 to $1,000). Once the month's estimated spend reaches it, no call goes to Claude until the next
   month or a higher budget. Below it, the month's spend, by task and by model.

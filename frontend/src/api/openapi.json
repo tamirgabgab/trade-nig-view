@@ -19998,6 +19998,34 @@
             ],
             "title": "Budget Usd",
             "description": "null: none"
+          },
+          "chat_tool_calls": {
+            "type": "integer",
+            "maximum": 20.0,
+            "minimum": 1.0,
+            "title": "Chat Tool Calls",
+            "default": 8
+          },
+          "chat_proposals": {
+            "type": "integer",
+            "maximum": 10.0,
+            "minimum": 1.0,
+            "title": "Chat Proposals",
+            "default": 5
+          },
+          "chat_research_a_day": {
+            "type": "integer",
+            "maximum": 50.0,
+            "minimum": 0.0,
+            "title": "Chat Research A Day",
+            "default": 10
+          },
+          "chat_kept": {
+            "type": "integer",
+            "maximum": 1000.0,
+            "minimum": 20.0,
+            "title": "Chat Kept",
+            "default": 200
           }
         },
         "additionalProperties": false,
