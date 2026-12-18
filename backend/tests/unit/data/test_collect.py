@@ -155,6 +155,7 @@ def test_a_symbol_added_from_yahoo_in_a_watchlist_is_collected(
     )
     store.close()
     monkeypatch.setattr(collect, "get_settings", lambda: settings(tmp_path))
+
     def providers(_settings: Settings) -> list[DataProvider]:
         return [FixtureProvider(fixtures)]
 
