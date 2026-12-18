@@ -12,6 +12,7 @@ from __future__ import annotations
 
 import logging
 import threading
+from collections.abc import Callable
 from datetime import date
 from pathlib import Path
 
@@ -141,3 +142,13 @@ def started(env: Settings) -> tuple[LiveSettings, Settings]:
     finish(opened, live.backup_policy())
     update = {"offline": live.offline(), "data_providers": live.providers()}
     return live, env.model_copy(update=update)
+
+
+def background_seconds(settings: Callable[[], AppSettings]) -> float:
+    """Settings > Market data's wait between the background threads' looks (DEF12); 15 minutes
+    when the document cannot be read now (a locked ``app.db`` must not stop the thread)."""
+    try:
+        return settings().market_data.background_min * 60.0
+    except Exception:
+        logger.exception("Reading the background interval failed: 15 minutes")
+        return 15 * 60.0

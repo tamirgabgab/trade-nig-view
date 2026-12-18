@@ -173,6 +173,8 @@ def _draw(space: Sequence[Atom], size: int, want: int, rng: random.Random) -> li
     # shortcut: fours are too many to list (1.6M of 80 atoms), so they are drawn one at a time
     # with up to 50 tries each; a space with fewer distinct fours may end a little short.
     seen: set[tuple[int, ...]] = set()
+    if len({a.group for a in space}) < size:  # no four of distinct groups at all
+        return []
     for _ in range(50 * want):
         if len(seen) >= want:
             break

@@ -78,6 +78,7 @@ from app.indicators.residual_mr import MARKET, benchmark_of
 from app.models.bars import SECONDS_PER_DAY, BarFrame, FloatArray, IntArray
 from app.models.settings import AppSettings, Quant
 from app.models.symbols import SymbolInfo
+from app.settings_live import background_seconds
 from app.storage.documents import SCHEMA_VERSION, DocumentStore
 
 logger = logging.getLogger(__name__)
@@ -652,7 +653,7 @@ class Ranking:
                     self.start()
             except Exception:
                 logger.exception("Starting the ranking run failed")
-            self._stop.wait(self._settings().market_data.background_min * 60)
+            self._stop.wait(background_seconds(self._settings))
 
     # ------------------------------------------------------------ the panel
 

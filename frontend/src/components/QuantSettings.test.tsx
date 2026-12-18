@@ -84,7 +84,7 @@ describe('Settings › Quant (QB1, QB2a, QB3, QB4)', () => {
     });
   });
 
-  it('takes the calculations’ defaults, a range never above its history (DEF13)', () => {
+  it('takes the calculations’ defaults; a range’s days and its history move together (DEF13)', () => {
     render(<QuantSettings />);
     const commit = (name: RegExp, value: string) => {
       const field = screen.getByRole('spinbutton', { name });
@@ -107,8 +107,21 @@ describe('Settings › Quant (QB1, QB2a, QB3, QB4)', () => {
       board_bins: 20,
       break_min_rows: 252,
     });
-    commit(/^Range history/, '252');
-    commit(/^Range needs at least/, '300'); // above the history: not kept
-    expect(useSettingsStore.getState().quant.break_min_rows).toBe(252);
+    commit(/^Range needs at least/, '500'); // above the history: the history follows
+    expect(useSettingsStore.getState().quant).toMatchObject({
+      break_min_rows: 500,
+      break_history: 756,
+    });
+    commit(/^Range history/, '300');
+    commit(/^Range needs at least/, '400');
+    expect(useSettingsStore.getState().quant).toMatchObject({
+      break_min_rows: 400,
+      break_history: 400,
+    });
+    commit(/^Range history/, '252'); // under the days: the days follow
+    expect(useSettingsStore.getState().quant).toMatchObject({
+      break_min_rows: 252,
+      break_history: 252,
+    });
   });
 });

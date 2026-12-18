@@ -190,6 +190,14 @@ def test_the_space_is_countable_and_the_same_for_the_same_seed() -> None:
     assert candidates(space, 1000, 7, 3, 0.6) == a
 
 
+def test_fours_from_a_space_too_small_for_them() -> None:
+    """DEF13: three atoms and a budget past them give the pairs and the triple, no error."""
+    groups = ("rsi14", "adx", "macd")
+    space = [next(a for a in atoms() if a.group == g) for g in groups]
+    got = candidates(space, 100, 0, 4, 0.6)
+    assert sorted(len(c.atoms) for c in got) == [1, 1, 1, 2, 2, 2, 3]
+
+
 @pytest.mark.parametrize(("most", "share"), [(1, 0.6), (2, 0.6), (4, 0.5), (3, 0.0), (3, 1.0)])
 def test_the_most_atoms_and_the_pairs_share(most: int, share: float) -> None:
     """DEF13: up to ``most`` atoms of distinct groups; pairs take their share of the rest."""

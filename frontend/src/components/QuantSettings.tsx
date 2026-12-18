@@ -279,9 +279,13 @@ export function QuantSettings() {
               max={QUANT_RANGES[f.key][1]}
               step={f.step}
               onCommit={(v) => {
-                // A range never needs more days than its history has (DEF13).
+                // A range never needs more days than its history has (DEF13): the other follows.
                 const next = { ...q, [f.key]: whole(f.key, v) };
-                if (next.break_min_rows <= next.break_history) set({ quant: next });
+                if (f.key === 'break_min_rows')
+                  next.break_history = Math.max(next.break_history, next.break_min_rows);
+                if (f.key === 'break_history')
+                  next.break_min_rows = Math.min(next.break_min_rows, next.break_history);
+                set({ quant: next });
               }}
             />
           ))}
