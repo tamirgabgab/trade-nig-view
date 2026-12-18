@@ -138,6 +138,7 @@
     "App toolbar › Minute intervals › 30 minutes ~60 days": "guide-chart#intervals",
     "App toolbar › Minute intervals › 5 minutes ~60 days": "guide-chart#intervals",
     "App toolbar › Minute intervals › 90 minutes ~60 days": "guide-chart#intervals",
+    "App toolbar › Claude chat": "guide-chart#the-right-end-of-the-toolbar",
     "App toolbar › Settings": "guide-chart#the-right-end-of-the-toolbar",
     "App toolbar › Redo": "guide-chart#undo-and-redo",
     "App toolbar › Replay": "guide-chart#bar-replay",
@@ -1684,6 +1685,7 @@
     "Watchlist and details › Trade plan › Journal › Decisions › Day note": "guide-indicators-and-analysis#journal"
   },
   "manual": {
+    "Claude chat (the drawer over a page) › Close the chat / Open its guide section / the panel": "guide-skills#the-chat-panel",
     "Watchlist and details › Claude chat › Stop (while Claude answers)": "guide-skills#the-chat-panel",
     "Watchlist and details › Claude chat › Conversations › (a conversation) › Rename / Delete / New title": "guide-skills#the-chat-panel",
     "Watchlist and details › Claude chat › Conversation › (a tool call) › Input / Answer": "guide-skills#the-chat-panel",

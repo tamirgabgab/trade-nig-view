@@ -9,9 +9,11 @@ writes (an alert, a journal entry) first shows the request and sends it only aft
 
 ## The chat panel
 
-The rail's **Show claude chat** (the speech bubble, in its **Claude** group; or `Ctrl+/` on any view, even in a
-text field) opens a chat with Claude beside the view, as the Watchlist opens. It needs `ANTHROPIC_API_KEY` in
-`.env`; without it the panel says Claude is off and sends nothing.
+The top bar's **Claude chat** (the speech bubble, on every view; or `Ctrl+/`, even in a text field) opens a chat with
+Claude beside the view: on the chart as a side panel tab (also the rail's **Show claude chat**, in its **Claude**
+group), on another view as a drawer over the page's right edge (**Close the chat** or `Esc` closes it; the
+conversation goes on). It needs `ANTHROPIC_API_KEY` in `.env`; without it the panel says Claude is off and sends
+nothing.
 
 ![The chat panel](img/chat.png)
 

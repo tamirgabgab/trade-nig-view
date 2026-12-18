@@ -63,11 +63,11 @@ export function useAppHotkeys(): void {
     },
     true,
   );
-  // The chat beside every view (XY8): opens it, or closes it when it is the panel shown.
+  // The chat beside every view (XY8): the side panel's tab on the chart, a drawer on a page.
   useGlobalHotkey(
     togglesChat,
     () => {
-      ui().showSidebar('chat', window.matchMedia(NARROW_QUERY).matches);
+      ui().toggleChat(window.matchMedia(NARROW_QUERY).matches);
     },
     true,
   );

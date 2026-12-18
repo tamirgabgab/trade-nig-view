@@ -3,6 +3,7 @@ import {
   ChartSpline,
   Keyboard,
   Maximize2,
+  MessageSquare,
   Minimize2,
   Moon,
   Plus,
@@ -24,6 +25,7 @@ import { Brand } from './Brand.tsx';
 import { ChartLayoutMenu } from './ChartLayoutMenu.tsx';
 import { ChartTypeMenu } from './ChartTypeMenu.tsx';
 import { IconButton } from './IconButton.tsx';
+import { NARROW_QUERY } from './useMediaQuery.ts';
 import { IntervalSwitcher } from './IntervalSwitcher.tsx';
 import { MinuteIntervalMenu } from './MinuteIntervalMenu.tsx';
 import { MoreMenu } from './MoreMenu.tsx';
@@ -55,6 +57,7 @@ export function TopToolbar({ className }: TopToolbarProps) {
   const fullscreen = useFullscreen();
   const replaying = useReplayStore((s) => s.mode !== 'off');
   const chart = useUiStore((s) => s.view === 'chart');
+  const toggleChat = useUiStore((s) => s.toggleChat);
   const canUndo = useHistoryStore((s) => s.past.length > 0);
   const canRedo = useHistoryStore((s) => s.future.length > 0);
   const undo = useHistoryStore((s) => s.undo);
@@ -177,6 +180,16 @@ export function TopToolbar({ className }: TopToolbarProps) {
         aria-haspopup="dialog"
         onClick={() => {
           openModal('shortcuts');
+        }}
+      />
+      <IconButton
+        label="Claude chat"
+        tooltip="Ask Claude about the app and your data"
+        shortcut="Ctrl+/"
+        tooltipSide="bottom-end"
+        icon={<MessageSquare size={ICON_SIZE} />}
+        onClick={() => {
+          toggleChat(window.matchMedia(NARROW_QUERY).matches);
         }}
       />
       <IconButton

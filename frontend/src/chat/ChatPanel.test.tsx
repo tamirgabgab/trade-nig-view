@@ -390,3 +390,17 @@ describe('ChatPanel', () => {
     });
   });
 });
+
+describe('toggleChat', () => {
+  it('is the side panel’s tab on the chart and a drawer over a page', () => {
+    useUiStore.setState({ view: 'chart', chatOver: false, sidebarTab: 'watchlist' });
+    useUiStore.getState().toggleChat(false);
+    expect(useUiStore.getState().sidebarTab).toBe('chat');
+    expect(useUiStore.getState().chatOver).toBe(false);
+    useUiStore.setState({ view: 'planner' });
+    useUiStore.getState().toggleChat(false);
+    expect(useUiStore.getState().chatOver).toBe(true);
+    useUiStore.getState().toggleChat(false);
+    expect(useUiStore.getState().chatOver).toBe(false);
+  });
+});

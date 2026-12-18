@@ -175,6 +175,10 @@ export interface UiState {
    *  (Esc cancels; drawing waits meanwhile). */
   equityPick: boolean;
   setEquityPick: (on: boolean) => void;
+  /** The chat drawer over a page (XY8): on the chart the chat is the side panel's tab. */
+  chatOver: boolean;
+  /** Ctrl+/ and the top bar's button: the chat's tab on the chart, the drawer on a page. */
+  toggleChat: (narrow: boolean) => void;
   /** The Anchored VWAP pick (the toolbar's tool, or a settings panel's "Pick on chart"): the next
    *  click on a bar anchors a new AVWAP (`uid` null) or that one there; null when not picking. */
   anchorPick: { uid: string | null } | null;
@@ -224,7 +228,7 @@ export function selectModalOpen(s: UiState): boolean {
 
 export const useUiStore = create<UiState>()(
   persist(
-    (set) => ({
+    (set, get) => ({
       view: 'chart',
       setView: (view) => {
         // A learn page is opened from where it is read: it does not follow to the other view.
@@ -348,6 +352,11 @@ export const useUiStore = create<UiState>()(
       equityPick: false,
       setEquityPick: (on) => {
         set({ equityPick: on });
+      },
+      chatOver: false,
+      toggleChat: (narrow) => {
+        if (get().view === 'chart') get().showSidebar('chat', narrow);
+        else set(({ chatOver }) => ({ chatOver: !chatOver }));
       },
       anchorPick: null,
       setAnchorPick: (pick) => {

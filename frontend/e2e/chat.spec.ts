@@ -90,3 +90,32 @@ test('a question streams its answer, its tool row, its cost and a link to the gu
   const drawer = page.getByRole('complementary', { name: 'The chart' });
   await expect(drawer.getByRole('heading', { name: 'The watchlist' })).toBeVisible();
 });
+
+test('on another view the chat opens over the page, takes a question and sends its tab', async ({
+  page,
+}) => {
+  await claudeOn(page);
+  let sent: Record<string, unknown> | null = null;
+  await page.route('**/api/assistant/chat', async (route) => {
+    sent = route.request().postDataJSON() as Record<string, unknown>;
+    await route.fulfill({
+      status: 200,
+      headers: { 'Content-Type': 'text/event-stream' },
+      body: sse('start', { conversation_id: 2, title: 'Hi' }) + sse('text', { text: 'Hello.' }),
+    });
+  });
+  await page.reload();
+  await page.getByRole('button', { name: 'Planner' }).click();
+  await page.keyboard.press('Control+Slash');
+  const drawer = page.getByRole('complementary', { name: 'Claude chat' });
+  const box = drawer.getByRole('textbox', { name: 'Ask Claude' });
+  await expect(box).toBeEnabled();
+  await box.fill('Hi');
+  await box.press('Enter');
+  await expect(drawer.getByText('Hello.')).toBeVisible();
+  expect(sent).toMatchObject({ screen: { view: 'planner' } });
+  await page.keyboard.press('Escape');
+  await expect(drawer).toBeHidden();
+  await page.getByRole('button', { name: 'Claude chat', exact: true }).click();
+  await expect(drawer).toBeVisible();
+});

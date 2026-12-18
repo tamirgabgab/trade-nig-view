@@ -79,6 +79,9 @@ const WatchBoard = lazy(() =>
 const AgentsPage = lazy(() =>
   import('./agents/AgentsPage.tsx').then((m) => ({ default: m.AgentsPage })),
 );
+const ChatDrawer = lazy(() =>
+  import('./chat/ChatDrawer.tsx').then((m) => ({ default: m.ChatDrawer })),
+);
 
 type PageComponent = (props: { className: string | undefined }) => ReactNode;
 
@@ -118,6 +121,7 @@ export function App() {
   useSettingsStore((s) => s.dates);
   useSettingsStore((s) => s.currency);
   const view = useUiStore((s) => s.view);
+  const chatOver = useUiStore((s) => s.chatOver);
   // The pages visited so far: each stays mounted from its first visit (UX5).
   const [visited, setVisited] = useState<ReadonlySet<View>>(() => new Set([view]));
   if (!visited.has(view)) setVisited(new Set([...visited, view]));
@@ -234,6 +238,14 @@ export function App() {
             </LazyBoundary>
           </Activity>
         ) : null,
+      )}
+      {/* The chat over a page (XY8); on the chart it is the side panel's tab. */}
+      {view !== 'chart' && chatOver && (
+        <LazyBoundary>
+          <Suspense fallback={null}>
+            <ChatDrawer />
+          </Suspense>
+        </LazyBoundary>
       )}
       {/* Over every view: a note (an account's fill, a saved layout) shows wherever one is. */}
       <Toast />
