@@ -235,6 +235,11 @@ user's machine.
   same fourteen read-only tools as the MCP server, shown as folded rows. **This screen** sends the view, symbol,
   interval, indicators and selected drawing. Each answer's cost is shown and counted in the month's budget; the
   newest 200 conversations are kept in `app.db` (rename, delete with Undo). No tool writes or trades.
+- **Claude proposes, you apply** (XY10, ADR 0182): the chat can propose a level or a line, an indicator, a price,
+  indicator or % move alert, screener rows, a rules strategy or a page, each as a card that says what changes, why,
+  and the numbers it rests on with the tool each came from ("not from a tool" otherwise). Each card is checked by the
+  same models the screen uses (a refused one shows its reason). **Apply** goes through the existing screens as one
+  undo step with Undo in its message; Claude's drawings are dashed, tagged "Claude" and removable at once.
 - **Day trading, reviewed** (ADR 0140): the Phase DT review register (`docs/DT_REVIEW.md`), a learn index page
   ("Day trading: the path, page by page") and the guide's "Day trading: where to start"; its open items closed
   (ADR 0144): "beats the constant" only by a Diebold-Mariano test at Settings' confidence, each odds source beside
