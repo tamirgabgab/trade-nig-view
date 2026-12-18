@@ -113,7 +113,7 @@ test('a small chart: one legend line, its indicators folded; More holds what the
   await expect(first.locator('[data-field="O"]')).toHaveCount(0);
 
   // Under 1440 px Undo leaves the bar for More; under 960 px Compare and the layout too.
-  const more = page.getByRole('button', { name: 'More' });
+  const more = page.getByRole('button', { name: 'More', exact: true });
   await more.click();
   const menu = page.getByRole('menu', { name: 'More' });
   await expect(menu.getByRole('menuitem', { name: /^Undo/ })).toBeVisible();

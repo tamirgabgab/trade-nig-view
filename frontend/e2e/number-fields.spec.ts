@@ -1,6 +1,6 @@
 import { expect, test, type Locator, type Page } from '@playwright/test';
 
-import { clearDrawings, freshStart } from './fixtures.ts';
+import { clearDrawings, freshStart, openTab } from './fixtures.ts';
 import { measure } from './guideWalk.ts';
 
 /**
@@ -50,8 +50,7 @@ async function checkMoneyFields(scope: Locator, where: string): Promise<number> 
 }
 
 async function sidebarTab(page: Page, title: string): Promise<Locator> {
-  const rail = page.getByRole('toolbar', { name: 'Sidebar widgets' });
-  await rail.getByRole('button', { name: `Show ${title}`, exact: true }).click();
+  await openTab(page, title);
   return page.getByRole('complementary', { name: 'Watchlist and details' });
 }
 
@@ -64,8 +63,8 @@ for (const width of [1280, 1440]) {
     let checked = 0;
 
     // The chart's side panel: Risk's Position, the backtest's Capital and a fixed-money size.
-    checked += await checkMoneyFields(await sidebarTab(page, 'risk'), 'Risk');
-    const strategy = await sidebarTab(page, 'strategy');
+    checked += await checkMoneyFields(await sidebarTab(page, 'Risk'), 'Risk');
+    const strategy = await sidebarTab(page, 'Strategy');
     await strategy
       .getByRole('combobox', { name: 'Strategy' })
       .selectOption({ label: 'Example: MA 20/50 cross with the weekly trend' });
