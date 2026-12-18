@@ -34,8 +34,8 @@ charted symbol.
 
 ## Opening the desk
 
-- **Desk:** the icon in the sidebar rail's **Market** group, beside **Scan**, or "Show desk" in the command
-  palette. The panel widens as any side panel does (drag its left edge).
+- **Desk:** **More tabs** › **Desk** at the rail's foot (its **Market** group, beside **Scan**; pinned, an icon
+  on the rail), or "Show desk" in the command palette. The panel widens as any side panel does (drag its left edge).
 - The desk follows the chart: another symbol, or another Trade plan drawing selected, is another trade. With
   several Trade plan drawings it reads the selected one, else the last.
 - Nothing is stored by the desk: its states are read from what the tabs already keep, so a reload shows the same

@@ -115,7 +115,7 @@ Two of them are pages of their own on the left rail, beside the five views: **Ca
 | Indicator templates: a named set of indicators, Replace or Add | The Indicators dialog's **Templates**, and the palette ([Indicator templates](learn:guide-indicators-and-analysis#indicator-templates)) | — |
 | A ratio or a spread of two symbols, an indexed scale, a Baseline chart | Type `AAPL/SPY` or `AAPL-SPY` in the symbol search; the bottom bar's **100**; the chart type menu ([Symbol and compare](learn:guide-chart#symbol-and-compare), [Chart type](learn:guide-chart#chart-type)) | [Synthetic symbols](learn:synthetic-symbols#a-pair-two-symbols-as-one-lp7) |
 | An indicator from a longer interval (a daily EMA on an hourly chart), on the chart, in rules and in alerts | An indicator's **Interval** field ([Indicator settings](learn:guide-indicators-and-analysis#indicator-settings)) | [Another interval](learn:higher-interval) |
-| A free screener of your rows on the last closed daily bar, with saved screens | The rail's **Open screener** ([The screener](learn:guide-chart#the-screener)) | [The free screener](learn:screener) |
+| A free screener of your rows on the last closed daily bar, with saved screens | **More tabs** › **Screener** at the rail's foot ([The screener](learn:guide-chart#the-screener)) | [The free screener](learn:screener) |
 | CSV files of the tables you analyse | **Download CSV** beside each table, and the chart's right-click menu ([CSV files](learn:guide-chart#csv-files)) | — |
 
 ## Help inside the app
