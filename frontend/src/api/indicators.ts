@@ -200,13 +200,16 @@ export function parseIndicatorList(body: unknown): IndicatorInfo[] {
   return (body as unknown[]).map(parseIndicator);
 }
 
-/** The registry; it only changes when the backend is updated. */
+/** The registry's query; it only changes when the backend is updated. */
+export const INDICATOR_LIST = {
+  queryKey: ['indicators'],
+  queryFn: ({ signal }: { signal: AbortSignal }) =>
+    apiGet('/indicators', parseIndicatorList, { signal }),
+  staleTime: Infinity,
+};
+
 export function useIndicatorList() {
-  return useQuery({
-    queryKey: ['indicators'],
-    queryFn: ({ signal }) => apiGet('/indicators', parseIndicatorList, { signal }),
-    staleTime: Infinity,
-  });
+  return useQuery(INDICATOR_LIST);
 }
 
 /** `params` limited to the spec's parameters, defaults filling the gaps (old saved instances). */

@@ -3,8 +3,7 @@ import type { QueryClient } from '@tanstack/react-query';
 import { alertActions, type AlertBody } from '../api/alerts.ts';
 import type { ChatProposal } from '../api/chat.ts';
 import { errorText } from '../api/client.ts';
-import { apiGet } from '../api/client.ts';
-import { parseIndicatorList, type IndicatorInfo, type Params } from '../api/indicators.ts';
+import { INDICATOR_LIST, type IndicatorInfo, type Params } from '../api/indicators.ts';
 import type { ScreenFilters, ScreenSource } from '../api/screens.ts';
 import type { Strategy } from '../api/strategies.ts';
 import { addIndicator } from '../components/indicatorActions.ts';
@@ -66,17 +65,6 @@ interface PageBody {
 // eslint-disable-next-line @typescript-eslint/no-unnecessary-type-parameters -- the kind's body, checked by the backend
 const bodyOf = <T>(p: ChatProposal): T => p.body as T;
 
-const INDICATORS_KEY = ['indicators'];
-
-/** The registry, from the chart's cache when it is there. */
-function indicatorList(client: QueryClient): Promise<IndicatorInfo[]> {
-  return client.query({
-    queryKey: INDICATORS_KEY,
-    queryFn: ({ signal }) => apiGet('/indicators', parseIndicatorList, { signal }),
-    staleTime: Infinity,
-  });
-}
-
 function sourceText(source: ScreenSource): string {
   return source.watchlist ? `the watchlist ${source.watchlist}` : 'the trading universe';
 }
@@ -137,12 +125,17 @@ function step(entry: HistoryEntry, title: string): void {
   });
 }
 
+/** A drawing's symbol when it is not the chart's (its card offers Open first), else null. */
+export function elsewhere(p: ChatProposal): string | null {
+  if (p.kind !== 'drawing') return null;
+  const { symbol } = bodyOf<DrawingBody>(p);
+  return useDrawingStore.getState().symbol === symbol ? null : symbol;
+}
+
 /** Why Apply cannot run now (the card says it), or null. */
 export function blocked(p: ChatProposal): string | null {
-  if (p.kind === 'drawing') {
-    const { symbol } = bodyOf<DrawingBody>(p);
-    if (useDrawingStore.getState().symbol !== symbol) return `Open ${symbol} first`;
-  }
+  const other = elsewhere(p);
+  if (other !== null) return `Open ${other} first`;
   if (p.kind === 'indicator' && useIndicatorStore.getState().instances.length >= MAX_INSTANCES) {
     return `The chart has ${String(MAX_INSTANCES)} indicators, the maximum: remove one first`;
   }
@@ -164,7 +157,7 @@ export async function applyProposal(
     ui.showToast(why);
     return false;
   }
-  const title = proposalTitle(p, client.getQueryData<IndicatorInfo[]>(INDICATORS_KEY));
+  const title = proposalTitle(p, client.getQueryData<IndicatorInfo[]>(INDICATOR_LIST.queryKey));
   switch (p.kind) {
     case 'drawing': {
       const { symbol, drawing } = bodyOf<DrawingBody>(p);
@@ -181,7 +174,7 @@ export async function applyProposal(
     }
     case 'indicator': {
       const { id, params } = bodyOf<IndicatorBody>(p);
-      const spec = (await indicatorList(client)).find((i) => i.id === id);
+      const spec = (await client.query(INDICATOR_LIST)).find((i) => i.id === id);
       if (spec === undefined) {
         ui.showToast(`No indicator ${id} in this version`);
         return false;

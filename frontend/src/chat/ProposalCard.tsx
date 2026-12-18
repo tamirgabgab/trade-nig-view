@@ -11,7 +11,7 @@ import { useIndicatorStore } from '../store/indicatorStore.ts';
 import { useUiStore } from '../store/uiStore.ts';
 import styles from './ChatPanel.module.css';
 import { markCard, useLiveChat } from './liveChat.ts';
-import { applyProposal, blocked, proposalTitle } from './proposals.ts';
+import { applyProposal, blocked, elsewhere, proposalTitle } from './proposals.ts';
 
 const STATE_TEXT = { applied: 'Applied.', dismissed: 'Dismissed.' } as const;
 
@@ -33,8 +33,8 @@ export function ProposalCard({ proposal: p }: { proposal: ChatProposal }) {
   useIndicatorStore((s) => s.instances.length);
   const [working, setWorking] = useState(false);
   const title = proposalTitle(p, indicators);
-  const why = p.state === 'proposed' ? blocked(p) : null;
-  const symbol = p.kind === 'drawing' ? (p.symbol ?? null) : null;
+  const symbol = elsewhere(p);
+  const why = p.state === 'proposed' && symbol === null ? blocked(p) : null;
   const off = busy || working || conversation === null;
 
   const apply = () => {
@@ -83,7 +83,7 @@ export function ProposalCard({ proposal: p }: { proposal: ChatProposal }) {
       )}
       {p.state === 'proposed' && (
         <div className={styles.cardActions}>
-          {symbol !== null && why === `Open ${symbol} first` ? (
+          {symbol !== null ? (
             <Button
               size="sm"
               variant="primary"
@@ -115,9 +115,7 @@ export function ProposalCard({ proposal: p }: { proposal: ChatProposal }) {
           >
             Dismiss
           </Button>
-          {why !== null && why !== `Open ${symbol ?? ''} first` && (
-            <span className={styles.muted}>{why}</span>
-          )}
+          {why !== null && <span className={styles.muted}>{why}</span>}
         </div>
       )}
     </section>
