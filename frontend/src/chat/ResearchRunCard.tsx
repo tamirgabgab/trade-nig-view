@@ -51,7 +51,9 @@ export function ResearchRunCard({ proposal: p }: { proposal: ChatProposal }) {
   const log = useAgentLog(ended ? false : POLL_MS);
   const run = log.data?.runs.find((r) => r.id === body.run);
   const done = run !== undefined && (run.finished !== null || run.error !== null);
-  if (done !== ended) setEnded(done);
+  // Its job is over and the log no longer has it (pruned, or deleted): nothing more will come.
+  const gone = run === undefined && job.isFetched && !running && log.isFetched;
+  if ((done || gone) !== ended) setEnded(done || gone);
   const survivors = (run?.proposals ?? []).flatMap((id) => {
     const found = log.data?.proposals.find((x) => x.id === id);
     return found === undefined ? [] : [found];
@@ -99,13 +101,15 @@ export function ResearchRunCard({ proposal: p }: { proposal: ChatProposal }) {
 
   const status = running
     ? `Running: ${format(job.data?.done_pct, 'percent')} done`
-    : run === undefined
-      ? 'Starting…'
-      : run.error !== null
-        ? `Ended without a result: ${run.error}`
-        : run.finished === null
-          ? 'Running…'
-          : `Done: ${plural(run.family?.candidates ?? 0, 'candidate')} on ${plural(run.studied, 'symbol')}, ${plural(survivors.length, 'survivor')}`;
+    : gone
+      ? 'This run is no longer in the research agent’s log'
+      : run === undefined
+        ? 'Starting…'
+        : run.error !== null
+          ? `Ended without a result: ${run.error}`
+          : run.finished === null
+            ? 'Running…'
+            : `Done: ${plural(run.family?.candidates ?? 0, 'candidate')} on ${plural(run.studied, 'symbol')}, ${plural(survivors.length, 'survivor')}`;
 
   return (
     <section

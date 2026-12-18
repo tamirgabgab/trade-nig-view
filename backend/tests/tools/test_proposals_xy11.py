@@ -333,14 +333,23 @@ def test_the_chat_starts_one_run_an_answer_and_reports_it_with_the_next_question
 
 
 def test_past_three_agent_variants_each_is_refused(
-    app_with_claude: TestClient, claude: Claude
+    app_with_claude: TestClient, claude: Claude, monkeypatch: pytest.MonkeyPatch
 ) -> None:
+    """Three cards shown an answer; refused ones do not count (they may be fixed once)."""
+
+    def shown(name: str, args: Any, call_id: str, *_: Any) -> proposals.ChatProposal:
+        del name, args
+        return proposals.ChatProposal(
+            id=call_id, kind="agent", state="proposed", reason="", body={}
+        )
+
+    monkeypatch.setattr(proposals, "check", shown)
     uses = [propose("propose_agent_change", {"agent": "x", "models": [{"strategy": MODEL}]}, i)
             for i in range(4)]  # fmt: skip
     claude.answer(events(uses, "tool_use"), events([text("Three.")]))
     cards = [d for n, d in ask(app_with_claude, "Variants?") if n == "proposal"]
+    assert [c["state"] for c in cards] == ["proposed"] * 3 + ["refused"]
     assert cards[-1]["error"] == chat.OVER_KIND["agent"]
-    assert all(c["error"] != chat.OVER_KIND["agent"] for c in cards[:3])
 
 
 def test_the_new_tools_are_the_chats_only() -> None:
@@ -348,3 +357,55 @@ def test_the_new_tools_are_the_chats_only() -> None:
     assert new <= set(proposals.TOOLS)
     assert not new & set(catalog.TOOLS)
     assert not new & {t.name for t in mcp_tools()}
+
+
+def test_fixed_weights_under_100_leave_the_rest_in_cash() -> None:
+    """Review: 20/20 is not 50/50; the comparison scales the fixed weights' returns by the share
+    invested (the rest cash at 0)."""
+    base = AgentDefinition.model_validate(
+        {
+            "profile": "position",
+            "strategies": [
+                {"strategy": MODEL, "symbols": ["AAPL"], "weight": 50},
+                {"strategy": OTHER, "symbols": ["MSFT"], "weight": 50},
+            ],
+            "weighting": "fixed",
+            "start": "2025-01-02",
+            "mode": "forward",
+        }
+    )
+    small = base.model_copy(
+        update={"strategies": [s.model_copy(update={"weight": 20}) for s in base.strategies]}
+    )
+    got = variant.compare(base, small, lambda n: RECORDS[n], {}, "k")
+    days = sorted(set(_days(200)))
+    a = dict(zip(_days(200), A, strict=True))
+    b = dict(zip(_days(200), B, strict=True))
+    mean = [(a[d] + b[d]) / 2 for d in days]
+    cut = date(2025, 6, 1).toordinal() - EPOCH
+    early = [r for d, r in zip(days, mean, strict=True) if d < cut]
+    full = float(np.prod([1 + r for r in early]) - 1)
+    scaled = float(np.prod([1 + 0.4 * r for r in early]) - 1)
+    assert got.current.out_of_sample.total_return == pytest.approx(full, rel=1e-12)
+    assert got.proposed.out_of_sample.total_return == pytest.approx(scaled, rel=1e-12)
+
+
+def test_a_refused_research_run_may_be_fixed_once_in_the_answer(
+    app_with_claude: TestClient, claude: Claude, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Review: a refused card does not use up its kind's limit (one run an answer)."""
+    monkeypatch.setattr(agent_api, "ProcessPoolExecutor", _Inline)
+    bad: dict[str, Any] = {"request": {"set": {"kind": "symbols", "symbols": []}}}
+    claude.answer(
+        events(
+            [
+                propose("propose_research_run", bad, 1),
+                propose("propose_research_run", {"request": REQUEST}, 2),
+            ],
+            "tool_use",
+        ),
+        events([text("Started.")]),
+    )
+    cards = [d for n, d in ask(app_with_claude, "Find one") if n == "proposal"]
+    assert [c["state"] for c in cards] == ["refused", "proposed"]
+    _wait_run(app_with_claude, cards[1]["body"]["run"])

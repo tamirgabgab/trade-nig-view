@@ -190,7 +190,10 @@ beforeEach(() => {
         ? Promise.resolve(new Response(null, { status: 204 }))
         : jsonResponse(job);
     },
-    '/api/research/agent/log': () => jsonResponse({ runs: [run], proposals }),
+    '/api/research/agent/log': () => {
+      log('GET', '/api/research/agent/log');
+      return jsonResponse({ runs: [run], proposals });
+    },
     '/api/research/agent/proposals/p1': (_u, init) => {
       log(init?.method ?? 'GET', '/api/research/agent/proposals/p1', init);
       const { state } = JSON.parse(init?.body as string) as { state: string };
@@ -269,6 +272,20 @@ describe('XY11 cards', () => {
     });
     run = { ...run, finished: 'x', error: 'Stopped' };
     expect(await screen.findByText('Ended without a result: Stopped')).toBeTruthy();
+  });
+
+  it('says when a run is no longer in the log, and stops asking for it', async () => {
+    job = { ...job, state: 'done', done_pct: 100 };
+    run = { ...run, id: 'pruned' };
+    show(RESEARCH);
+    expect(
+      await screen.findByText('This run is no longer in the research agent’s log'),
+    ).toBeTruthy();
+    const asked = () => calls.length;
+    await new Promise((r) => setTimeout(r, 1500));
+    const before = asked();
+    await new Promise((r) => setTimeout(r, 1500));
+    expect(asked()).toBe(before);
   });
 
   it('says so when a run proposes nothing', async () => {

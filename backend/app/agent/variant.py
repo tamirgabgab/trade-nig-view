@@ -3,7 +3,8 @@ r"""A variant of a paper agent that the chat proposes, against the agent (XY11, 
 **The gate.** An agent's only walk-forward and holdout returns are its saved models' records
 (AG5, ``app.agent.record``): each model's family walked forward to its holdout, then the model on
 the holdout, as daily returns; the account's record is their weighted mean each day
-(``evaluate.combined_days`` with ``evaluate.model_weights``, the band's). A variant changes the
+(``evaluate.combined_days`` with ``evaluate.model_weights``, the band's), times the share fixed
+weights invest (the rest is cash at 0). A variant changes the
 models and the weights only (the user's answer 1): the limits, the capital and the profile move
 no return of a record, so they are never proposed. No record, no card.
 
@@ -97,6 +98,14 @@ def _states(
     return states
 
 
+def _invested(definition: AgentDefinition) -> float:
+    """The share of the equity the models trade: fixed weights under 100 % leave the rest in cash
+    (earning 0), which the weighted mean of the records would hide."""
+    if definition.weighting != "fixed":
+        return 1.0
+    return sum(s.weight or 0.0 for s in definition.strategies) / 100
+
+
 def compare(
     current: AgentDefinition,
     proposed: AgentDefinition,
@@ -111,6 +120,7 @@ def compare(
     cut_day = cut.toordinal() - EPOCH
     a_days, a = combined_days(now)
     b_days, b = combined_days(new)
+    a, b = a * _invested(current), b * _invested(proposed)
     common = sorted(set(a_days) & set(b_days))
     if not common:
         raise NotReadyError("The two records share no day")

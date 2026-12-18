@@ -383,12 +383,12 @@ class _Loop:
         self.proposed += 1
         args = cast("dict[str, Any]", use["input"]) if isinstance(use["input"], dict) else {}
         reason = str(args.get("reason") or "")[:300]
-        self.by_kind[kind] = self.by_kind.get(kind, 0) + 1
+        # Only cards shown count toward their kind's limit: a refused one may be fixed once.
         most = {"research": proposals.MAX_RESEARCH, "agent": proposals.MAX_AGENT}.get(kind)
         over = self.proposed > proposals.MAX_PROPOSALS
         if over:
             card = proposals.refused(call_id, kind, reason, OVER_PROPOSALS)
-        elif most is not None and self.by_kind[kind] > most:
+        elif most is not None and self.by_kind.get(kind, 0) >= most:
             over = True
             card = proposals.refused(call_id, kind, reason, OVER_KIND[kind])
         elif self.refusals.get(name, 0) >= TRIES:
@@ -402,6 +402,7 @@ class _Loop:
         self.answer.parts.append({"kind": "proposal", "proposal": shown})
         await self.emit("proposal", shown)
         if card.state != "refused":
+            self.by_kind[kind] = self.by_kind.get(kind, 0) + 1
             if kind == "research" and card.body is not None:
                 return _result(use, True, STARTED.format(run=card.body["run"]))
             return _result(use, True, SHOWN.format(kind=kind))
