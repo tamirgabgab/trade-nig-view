@@ -245,7 +245,21 @@ describe('ChartArea', () => {
     stubBars();
     renderWithQuery(<ChartArea />);
     await within(legend()).findByText(/Apple/);
-    expect(liveEngine().profiles).toEqual({ visible: true, sessions: null, fixed: [] });
+    expect(liveEngine().profiles).toEqual({
+      visible: true,
+      sessions: null,
+      fixed: [],
+      rows: 24,
+      valueArea: 0.7,
+      width: 0.25,
+    });
+    // Settings › Chart's rows, value area and width (DEF12).
+    const s = useSettingsStore.getState();
+    act(() => {
+      s.set({ chart: { ...s.chart, profile: { rows: 40, valueAreaPct: 80, widthPct: 30 } } });
+    });
+    expect(liveEngine().profiles).toMatchObject({ rows: 40, valueArea: 0.8, width: 0.3 });
+    useSettingsStore.setState(useSettingsStore.getInitialState());
     useStructureStore.setState(useStructureStore.getInitialState());
   });
 

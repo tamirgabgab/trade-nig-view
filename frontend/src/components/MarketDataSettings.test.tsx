@@ -58,6 +58,14 @@ describe('Settings › Market data (DEF5)', () => {
     fireEvent.change(news, { target: { value: '15' } });
     fireEvent.blur(news);
     expect(useSettingsStore.getState().marketData.news_min).toBe(15);
+    const background = screen.getByLabelText('Background checks every (minutes)');
+    expect(background).toHaveValue(15);
+    fireEvent.change(background, { target: { value: '3' } });
+    fireEvent.blur(background);
+    expect(useSettingsStore.getState().marketData.background_min).toBe(15); // under 5: refused
+    fireEvent.change(background, { target: { value: '30' } });
+    fireEvent.blur(background);
+    expect(useSettingsStore.getState().marketData.background_min).toBe(30);
   });
 
   it('shows the dollar now with its day and source, and takes the source', async () => {

@@ -144,4 +144,20 @@ describe('the meter under a Claude button (DEF7)', () => {
     });
     expect(sent).toEqual({ model: 'claude-haiku-5-5', effort: 'low' });
   });
+
+  it('sets the chat’s limits and says how many conversations the next one deletes (DEF12)', async () => {
+    const rows = Array.from({ length: 30 }, (_, i) => ({ id: i, title: `c${String(i)}` }));
+    stubApi({ '/api/assistant/conversations': { body: rows } });
+    renderWithQuery(<ClaudeSettings />);
+    commit('Tool calls an answer', '3');
+    commit('Research runs a day', '0');
+    commit('Conversations kept', '20');
+    const c = useSettingsStore.getState().claude;
+    expect([c.chat_tool_calls, c.chat_research_a_day, c.chat_kept]).toEqual([3, 0, 20]);
+    expect(
+      await screen.findByText(
+        '30 conversations are kept now: the next new one deletes the oldest 11.',
+      ),
+    ).toBeInTheDocument();
+  });
 });

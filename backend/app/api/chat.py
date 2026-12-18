@@ -68,6 +68,7 @@ if TYPE_CHECKING:
     from app.data.bar_service import BarService
     from app.data.universe import Universe
     from app.models.bars import Interval
+    from app.settings_live import LiveSettings
     from app.storage.documents import DocumentStore
 
 router = APIRouter(tags=["assistant"])
@@ -247,6 +248,7 @@ async def chat_answer(
             "and restart the app"
         )
     keys = [*secrets, client.api_key or ""]
+    claude = cast("LiveSettings", app.state.live).get().claude
     store, live = _store(request), cast("dict[int, asyncio.Task[None]]", app.state.chat_live)
     plan = meter.plan(chat.TASK, body)
     meter.check()
@@ -260,7 +262,7 @@ async def chat_answer(
         system = chat.system_text(index)
         guard(system, keys)
         title = body.text.splitlines()[0][:TITLE_CHARS]
-        conversation_id = store.create(title, system)
+        conversation_id = store.create(title, system, claude.chat_kept)
     else:
         conversation_id = body.conversation_id
     found = store.get(conversation_id)
@@ -288,7 +290,16 @@ async def chat_answer(
     task = live[conversation_id] = asyncio.create_task(
         answering.respond(
             chat.run(
-                client, plan, found.system, answering.answer, send, keys, answering.emit, checks
+                client,
+                plan,
+                found.system,
+                answering.answer,
+                send,
+                keys,
+                answering.emit,
+                checks,
+                claude.chat_tool_calls,
+                claude.chat_proposals,
             ),
             live,
         )
@@ -305,6 +316,7 @@ def _checks(
 ) -> proposals.Checks:
     """What a proposal is checked against: the app's own services, read only."""
     state = app.state
+    live = cast("LiveSettings", state.live)
     service = cast("BarService", state.bar_service)
     alerts = cast("AlertService", state.alerts)
 
@@ -326,9 +338,10 @@ def _checks(
 
     def research(req: AgentRequest) -> tuple[str, str]:
         agent = cast("ResearchAgent", state.research_agent)
-        if agent.chat_runs_today() >= proposals.RESEARCH_A_DAY:
+        most = live.get().claude.chat_research_a_day
+        if agent.chat_runs_today() >= most:
             raise proposals.ProposalError(
-                f"the chat has started {proposals.RESEARCH_A_DAY} research runs today, the most"
+                f"the chat has started {most} research runs today, the most (Settings > Claude)"
             )
         run_id = agent.new_id()
         return run_id, agent.start(req, run_id=run_id, chat=True).id

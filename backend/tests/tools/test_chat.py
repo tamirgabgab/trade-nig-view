@@ -24,13 +24,14 @@ from app.assistant import chat, proposals
 from app.assistant.claude import guard
 from app.config import Settings
 from app.learn_links import fix_links, heading_anchors
-from app.models.settings import AppSettings
+from app.models.settings import CHAT_PROPOSALS, CHAT_TOOL_CALLS, AppSettings
 from app.tools import catalog
 from tests.api import claude_sse as sse
 from tests.api.claude_sse import Claude, events, text, thinking, tool_use
 from tests.api.test_journal import record
 from tests.tools.conftest import tables
 
+ROUNDS = CHAT_TOOL_CALLS + CHAT_PROPOSALS + 4
 UNTOUCHED = {"chat_conversations", "claude_usage", "schema_log", "sqlite_sequence"}
 
 
@@ -195,16 +196,34 @@ def test_past_eight_calls_each_is_refused_and_claude_answers(
     got = ask(app_with_claude, "Everything?")
     results = [d for n, d in got if n == "tool_result"]
     assert [r["ok"] for r in results] == [True] * 8 + [False] * 2
-    assert results[-1]["result"] == chat.OVER_LIMIT
-    assert "Tool limit reached (8)" in chat.OVER_LIMIT
+    assert results[-1]["result"] == chat.OVER_LIMIT.format(8)
+    assert "Tool limit reached (8)" in results[-1]["result"]
     assert len(claude.bodies[1]["messages"][-1]["content"]) == 10  # every call answered
 
 
+def test_settings_move_the_limits(app_with_claude: TestClient, claude: Claude) -> None:
+    """DEF12: Settings > Claude's tool calls and conversations kept, from the next answer."""
+    got = app_with_claude.get("/api/settings").json()
+    doc = got["settings"]
+    doc["claude"] |= {"chat_tool_calls": 2, "chat_kept": 20}
+    put = {"revision": got["revision"], "settings": doc}
+    assert app_with_claude.put("/api/settings", json=put).status_code == 200
+    uses = [tool_use(f"toolu_{i}", "watchlists", {}) for i in range(3)]
+    claude.answer(events(uses, "tool_use"), events([text("From what I read.")]))
+    results = [d for n, d in ask(app_with_claude, "Everything?") if n == "tool_result"]
+    assert [r["ok"] for r in results] == [True, True, False]
+    assert results[-1]["result"] == chat.OVER_LIMIT.format(2)
+    for _ in range(21):
+        claude.answer(events([text("Hi.")]))
+        ask(app_with_claude, "Hello")
+    assert len(app_with_claude.get("/api/assistant/conversations").json()) == 20
+
+
 def test_rounds_are_bounded(app_with_claude: TestClient, claude: Claude) -> None:
-    claude.answer(*[events([tool_use("t", "watchlists", {})], "tool_use")] * chat.MAX_ROUNDS)
+    claude.answer(*[events([tool_use("t", "watchlists", {})], "tool_use")] * ROUNDS)
     got = ask(app_with_claude, "Loop")
     assert dict(got)["error"]["code"] == "claude_answer"
-    assert len(claude.bodies) == chat.MAX_ROUNDS
+    assert len(claude.bodies) == ROUNDS
 
 
 def test_stop_midway_closes_the_request_and_counts_once(

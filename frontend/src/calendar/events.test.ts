@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 
 import type { CalendarEvent } from '../api/calendar.ts';
-import { eventText, monthWeeks, shiftMonth, sourceText, splitText, yearAhead } from './events.ts';
+import { eventText, monthWeeks, shiftMonth, sourceText, splitText, monthsAhead } from './events.ts';
 
 const event = (over: Partial<CalendarEvent>): CalendarEvent => ({
   date: '2026-11-10',
@@ -71,10 +71,11 @@ describe('sourceText', () => {
   });
 });
 
-describe('yearAhead', () => {
-  it('is the same day a year on, the 28th at most', () => {
-    expect(yearAhead('2026-12-18')).toBe('2027-12-18');
-    expect(yearAhead('2028-02-29')).toBe('2029-02-28');
-    expect(yearAhead('2026-01-31')).toBe('2027-01-28');
+describe('monthsAhead', () => {
+  it('is the same day months on, the 28th at most', () => {
+    expect(monthsAhead('2026-12-18', 12)).toBe('2027-12-18');
+    expect(monthsAhead('2028-02-29', 12)).toBe('2029-02-28');
+    expect(monthsAhead('2026-01-31', 12)).toBe('2027-01-28');
+    expect(monthsAhead('2026-11-30', 3)).toBe('2027-02-28');
   });
 });

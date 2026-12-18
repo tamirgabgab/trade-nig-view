@@ -11,6 +11,9 @@ export const DATE_FORMATS = ['dmy', 'iso', 'mdy', 'named'] as const;
 export const CLOCKS = ['24h', '12h'] as const;
 export const WEEK_STARTS = ['sunday', 'monday'] as const;
 export const SECONDS = ['clock', 'everywhere', 'none'] as const;
+/** How far ahead the calendar's .ics export goes, in months (DEF12). */
+export const ICS_MONTHS = [3, 6, 12, 24] as const;
+export const ICS_EVENT_MIN = [5, 240] as const;
 
 /** The settings document's `dates` (bar its time zone, which the store keeps as `timeZone`). */
 export interface DateSettings {
@@ -22,6 +25,9 @@ export interface DateSettings {
   seconds: (typeof SECONDS)[number];
   /** Events' times (alerts, news, saves) as "3 min ago" up to a week, the full time on hover. */
   relative: boolean;
+  /** The calendar's .ics export (DEF12): a timed event's minutes, and its months ahead. */
+  icsEventMin: number;
+  icsMonths: (typeof ICS_MONTHS)[number];
 }
 
 /** Today's look, so nothing moves until the user changes it. */
@@ -31,6 +37,8 @@ export const DATE_DEFAULTS: DateSettings = {
   weekStart: 'sunday',
   seconds: 'clock',
   relative: false,
+  icsEventMin: 30,
+  icsMonths: 12,
 };
 
 /** Only well-formed date settings survive (from storage or the server); else the default. */
@@ -43,6 +51,14 @@ export function sanitizeDates(raw: unknown): DateSettings {
     weekStart: oneOf(WEEK_STARTS, r['weekStart'], D.weekStart),
     seconds: oneOf(SECONDS, r['seconds'], D.seconds),
     relative: r['relative'] === true,
+    icsEventMin:
+      typeof r['icsEventMin'] === 'number' &&
+      Number.isInteger(r['icsEventMin']) &&
+      r['icsEventMin'] >= ICS_EVENT_MIN[0] &&
+      r['icsEventMin'] <= ICS_EVENT_MIN[1]
+        ? r['icsEventMin']
+        : D.icsEventMin,
+    icsMonths: ICS_MONTHS.find((m) => m === r['icsMonths']) ?? D.icsMonths,
   };
 }
 

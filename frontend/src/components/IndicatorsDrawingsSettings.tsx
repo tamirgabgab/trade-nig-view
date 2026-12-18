@@ -2,12 +2,13 @@ import { useIndicatorList } from '../api/indicators.ts';
 import type { MagnetMode } from '../drawings/snap.ts';
 import type { DrawingType } from '../drawings/types.ts';
 import { useDrawingStore } from '../store/drawingStore.ts';
-import { useIndicatorPicks } from '../store/indicatorPicksStore.ts';
+import { RECENT_SYMBOLS_MAX, useIndicatorPicks } from '../store/indicatorPicksStore.ts';
 import { useMyDefaults } from '../store/myDefaultsStore.ts';
 import panel from './IndicatorSettingsPanel.module.css';
 import { checked } from './myIndicatorDefaults.ts';
 import { MyDrawingEntry } from './MyDrawingEntry.tsx';
 import { MyIndicatorEntry } from './MyIndicatorEntry.tsx';
+import { NumberField } from './NumberField.tsx';
 import styles from './SettingsDialog.module.css';
 
 const MAGNETS: { id: MagnetMode; label: string }[] = [
@@ -29,6 +30,8 @@ export function IndicatorsDrawingsSettings() {
   const setMagnet = useDrawingStore((s) => s.setMagnet);
   const toggle = useDrawingStore((s) => s.toggle);
   const favourites = useIndicatorPicks((s) => s.favourites);
+  const recentKept = useIndicatorPicks((s) => s.recentSymbolsKept);
+  const setRecentKept = useIndicatorPicks((s) => s.setRecentSymbolsKept);
   const indicators = useMyDefaults((s) => s.indicators);
   const drawings = useMyDefaults((s) => s.drawings);
   const specs = useIndicatorList().data ?? [];
@@ -76,6 +79,20 @@ export function IndicatorsDrawingsSettings() {
           Stay in drawing mode
         </label>
       </fieldset>
+      <NumberField
+        label="Recent symbols in search"
+        kind="count"
+        value={recentKept}
+        min={0}
+        max={RECENT_SYMBOLS_MAX}
+        step={1}
+        onCommit={(v) => {
+          setRecentKept(Math.round(v));
+        }}
+      />
+      <p className={styles.hint}>
+        The symbols last opened on the chart, listed first in symbol search; 0 keeps none.
+      </p>
       <fieldset className={styles.group}>
         <legend className={panel.section}>Favourite indicators</legend>
         <p className={styles.hint}>

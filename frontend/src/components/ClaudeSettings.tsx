@@ -1,4 +1,5 @@
 import { useAssistantInfo, useClaudeMonth, type ClaudeMonth } from '../api/assistant.ts';
+import { useConversations } from '../api/chat.ts';
 import {
   CLAUDE_RANGES,
   CLAUDE_TASKS,
@@ -52,12 +53,14 @@ function Spent({
  * Settings › Claude (DEF7, ADR 0134): each task's model and effort (a picker starts at them and
  * can change them for one answer), the answer's length, and a monthly budget above which no call
  * goes. The month's spend is estimated from list prices; the key never leaves the backend.
+ * DEF12: the chat's limits, from the next answer.
  */
 export function ClaudeSettings() {
   const c = useSettingsStore((s) => s.claude);
   const setAll = useSettingsStore((s) => s.set);
   const info = useAssistantInfo().data;
   const month = useClaudeMonth(c.budget_usd).data;
+  const kept = useConversations().data?.length ?? 0;
   const set = (patch: Partial<Claude>) => {
     setAll({ claude: { ...c, ...patch } });
   };
@@ -105,6 +108,42 @@ export function ClaudeSettings() {
         <p className={styles.hint}>
           A picker by a Claude button starts at its task&apos;s model and effort. A longer answer
           can cost more; an answer cut at this length is billed and says so.
+        </p>
+      </fieldset>
+      <fieldset className={styles.group}>
+        <legend className={panel.label}>Chat</legend>
+        {(
+          [
+            ['chat_tool_calls', 'Tool calls an answer', 'Tool calls', 'an answer'],
+            ['chat_proposals', 'Proposals an answer', 'Proposals', 'an answer'],
+            ['chat_research_a_day', 'Research runs a day', 'Research runs', 'a day'],
+            ['chat_kept', 'Conversations kept', 'Conversations kept', undefined],
+          ] as const
+        ).map(([key, label, text, unit]) => (
+          <NumberField
+            key={key}
+            label={label}
+            text={text}
+            unit={unit}
+            value={c[key]}
+            min={CLAUDE_RANGES[key][0]}
+            max={CLAUDE_RANGES[key][1]}
+            step={1}
+            onCommit={(v) => {
+              set({ [key]: Math.round(v) });
+            }}
+          />
+        ))}
+        {kept >= c.chat_kept && (
+          <p className={styles.hint} role="status">
+            {format(kept, 'count')} conversations are kept now: the next new one deletes the oldest{' '}
+            {format(kept + 1 - c.chat_kept, 'count')}.
+          </p>
+        )}
+        <p className={styles.hint}>
+          From the next answer. Past the tool calls Claude answers from what it read; the research
+          runs are the ones the chat starts on a UTC day; a new conversation past the number kept
+          deletes the oldest.
         </p>
       </fieldset>
       <fieldset className={styles.group}>

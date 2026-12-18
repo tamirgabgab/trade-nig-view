@@ -19,10 +19,10 @@ hash of the panel and the settings' key: a summary in ``app.db`` (the screen rea
 milliseconds) and the arrays (the matrix, the breaks' last year) in ``relations.npz``. A run whose
 memory would pass Settings > Storage's limit is refused.
 
-**By itself** (the user's answer, 2026-12-12): a thread looks every ``EVERY_S`` seconds and starts
-the job when the market has a session closed after the stored one (once most stocks' bars have
-it), or Settings > Quant changed; an attempt that failed or was cancelled waits for a new session
-or new settings (Recompute still runs it).
+**By itself** (the user's answer, 2026-12-12): a thread looks every Settings > Market data's
+background minutes (15; DEF12) and starts the job when the market has a session closed after the
+stored one (once most stocks' bars have it), or Settings > Quant changed; an attempt that failed
+or was cancelled waits for a new session or new settings (Recompute still runs it).
 """
 
 from __future__ import annotations
@@ -69,8 +69,6 @@ ARRAYS = "relations.npz"
 MIN_COVERED = 0.95
 #: Stocks per stage of the breaks (a Cancel waits for one stage at most).
 CHUNK = 100
-#: How often the thread looks for a new closed session (s).
-EVERY_S = 900.0
 #: Bytes a cell of the panel may take over the run (the panel, its returns, the breaks' sorted
 #: calibrations of one stock, the matrix): a bound for the memory check.
 BYTES_A_CELL = 64
@@ -506,7 +504,7 @@ class Relations:
                     self.start()
             except Exception:  # the thread outlives anything (a locked app.db)
                 logger.exception("Starting the relationships run failed")
-            self._stop.wait(EVERY_S)
+            self._stop.wait(self._settings().market_data.background_min * 60)
 
     # ------------------------------------------------------------ the panel
 

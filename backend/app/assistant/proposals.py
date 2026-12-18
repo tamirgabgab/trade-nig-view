@@ -79,12 +79,10 @@ from app.models.screens import ScreenFilters
 Json = Any
 logger = logging.getLogger(__name__)
 UNCHECKED = "it could not be checked inside ChartLab (see the backend's log)"
-MAX_PROPOSALS = 5
-#: Research runs an answer may start, and agent variants it may propose (XY11's answer 6).
+#: Research runs an answer may start, and agent variants it may propose (XY11's answer 6), within
+#: Settings > Claude's proposals an answer; the runs a day are Settings' too (DEF12).
 MAX_RESEARCH = 1
 MAX_AGENT = 3
-#: Research runs the chat may start on one UTC day.
-RESEARCH_A_DAY = 10
 UNTESTED = "Untested: "
 #: Indicators a chart holds (the frontend's ``MAX_INSTANCES``).
 MAX_INDICATORS = 20

@@ -22,6 +22,7 @@ from app.data.trading_calendar import calendar_for
 from app.data.universe import Universe
 from app.display import fmt
 from app.errors import ChartLabError
+from app.settings_live import LiveSettings
 from app.storage.documents import DocumentStore
 
 router = APIRouter(tags=["calendar"])
@@ -150,6 +151,7 @@ def _note(e: CalendarEventOut, currency: str) -> str:
     responses={200: {"content": {"text/calendar": {}}, "description": "An iCalendar file"}},
 )
 def get_calendar_ics(
+    request: Request,
     store: Annotated[CalendarStore, Depends(get_calendar_store)],
     refresher: Annotated[CalendarRefresher | None, Depends(get_calendar_refresher)],
     universe: Annotated[Universe, Depends(get_universe)],
@@ -165,6 +167,7 @@ def get_calendar_ics(
     """``GET /api/calendar``'s events as an iCalendar file to download (SA1): a symbol's event
     titled with its ticker, a market's as it is."""
     found = get_calendar(store, refresher, universe, watchlists, start, end, symbols, kinds)
+    live = cast("LiveSettings", request.app.state.live)
     events: list[IcsEvent] = []
     for e in found.events:
         info = None if e.symbol is None else universe.resolve(e.symbol)
@@ -173,7 +176,7 @@ def get_calendar_ics(
         events.append(IcsEvent(date.fromisoformat(e.date), e.kind, e.symbol, title, e.time,
                                _note(e, currency)))  # fmt: skip
     return Response(
-        to_ics(events, datetime.now(UTC)),
+        to_ics(events, datetime.now(UTC), live.get().dates.ics_event_min),
         media_type="text/calendar; charset=utf-8",
         headers={"Content-Disposition": 'attachment; filename="chartlab-calendar.ics"'},
     )

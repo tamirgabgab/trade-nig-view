@@ -483,6 +483,8 @@ Each entry is:
 | DEF9 | **Employer equity:** section 17's defaults of a new Equity plan, one constant for each value now copied (the tax rates, the ESPP defaults, the worlds and seed, the block), and the Market plan's dollar rate from section 7 if DEF5 has not moved it yet. An ADR for every default that moves a number. | 17 | M | Opus 5.5, high |
 | DEF10 | **My indicators and drawings:** section 19. Save as my default and Reset on the indicator panel and on each drawing tool's style, the Settings list with edit and delete, the favourites and the drawing options moved in, an indicator added with my defaults (a property test: my defaults never change a value computed for the same params). | 19 | M | Opus 5.5, high |
 | DEF11 | **Keys, privacy and the close:**<ul><li>The key status.</li><li>What leaves the machine.</li><li>The log level.</li><li>The diagnostics.</li><li>The guide read whole.</li><li>Every screenshot retaken.</li><li>The combined demo.</li></ul> | 15, 16 | M | Sonnet 5.5, medium |
+| DEF12 | **Knobs added after DEF (added 2026-12-18):** the chat's limits (tool calls and proposals an answer, research runs a day, conversations kept), the recent symbols, the volume profile's rows, value area and width (a default and each drawing's own), one interval for the background checks, the .ics event length and its horizon by the button. Display and behaviour only: no number moves. | 12, 6, 7 | M | Opus 5.5, high |
+| DEF13 | **Calculation defaults added after DEF (added 2026-12-18):** seasonality (fewest days a cell, turn-of-month days, Holm's level, echoed by the response), relations (a break's fewest rows, a factor regression's fewest days and its |t|), the research agent's space (conditions a candidate, the pairs' share) and the board's calibration bins; each in the run's key. | Quant | M | Opus 5.5, high |
 
 ### Order
 - DEF0 comes first, because every round adds to its frame.
@@ -837,3 +839,27 @@ checked against the keys before it is sent (`assistant.claude.guard`).
 | 3 | Copy diagnostics | The versions (app, Python, Lightweight Charts), the operating system, the data folder, which keys are set (yes or no only), the document's revision and schema version, and the settings that differ from the defaults with their values |
 | 4 | What leaves the machine | A table by destination from the backend: the host, what is sent, when, and which key; a test fails on a host in the code that the table does not name |
 | 5 | The old keys (`chartlab.settings`, `chartlab.theme`, `chartlab.myDefaults`) | Kept for good as the local copy of the document (no theme flash, the app runs with no backend); `app.db` is the source of truth. ADR 0119's open end is closed in ADR 0140, with no code change |
+
+### Answers (2026-12-18, before DEF12 and DEF13)
+The user asked (2026-12-18) for more settings after the phases since DEF (QB, LP, NT, XY, AB, SA), both rounds in one
+session. A survey of the code since DEF closed (`a3ef0117`) found much already in Settings › Quant and Notifications
+(the residual, covariance and break windows, EWMA's λ, the board's price interval, the watcher cap); the list below is
+what was still a constant in the code.
+
+| # | Question | Answer |
+|---|---|---|
+| 1 | DEF12's groups | The chat (tool calls an answer 8, 1–20; proposals an answer 5, 1–10; research runs a day from the chat 10, 0–50; conversations kept 200, 20–1,000), chart and tools (recent symbols 10, 0–20, 0 hides the list; volume profile rows 24, 8–100, value area 70%, 50–95%, width 25%, 10–50%), refresh and calendar (background checks every 15 min, 5–60; a timed .ics event 30 min, 5–240). Storage (saved runs, board events) stays as it is |
+| 2 | DEF13's groups | Seasonality (fewest days a cell 30, 10–200; turn-of-month days 3, 1–5; Holm's level 0.05, 0.001–0.2), relations (a break's fewest rows 126, 63–504; a factor regression's fewest days 60, 30–504; the significant |t| 2.0, 1–4, the frontend reading it too), the research agent and the board (conditions a candidate 3, 1–4; the pairs' share 60%, 0–100%; the board's calibration bins 10, 5–20). ETF lab's borrow rate stays 1% |
+| 3 | The volume profile's rows and value area | A default in Settings for the visible range, the sessions and a new drawing; a Fixed range drawing keeps its own fields on its panel, and a change in Settings never moves an existing drawing |
+| 4 | The .ics horizon | A choice by the button (3 months, 6 months, a year, two years), kept as a setting so the next export starts from it |
+| 5 | Lowering the conversations kept | As today with 200: the oldest above the cap are deleted when the next conversation starts; a line under the field says how many would go |
+| 6 | Seasonality's level | Its own field (`seasonality_alpha`), not the family tests' `family_alpha` |
+| 7 | The background checks | One field in Market data for the three threads (Relations, Ranking, the agents); a change applies at the next check, no restart |
+| 8 | One round or two | Two rounds (DEF12, then DEF13), separate commits and ROADMAP rows, one ADR, one cleanup pass and one demo |
+
+Decided in the plan, not asked: the watchlist columns' refresh stays (their fields are on the last closed daily bar
+and the server keeps them 5 minutes, so a faster refresh shows nothing new); the notes' lengths, the expression
+limits, ETF lab's grid (the trials behind the multiple-testing numbers), the backups kept before a schema upgrade and
+the protocol timings (heartbeats, TTLs, chunks) stay constants. A value copied in several places becomes one constant
+first. A DEF13 field that moves a Relations or Ranking result enters its run's key, so the run records it and a
+summary under other settings is computed again, as Quant's fields are today.

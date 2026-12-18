@@ -14,7 +14,12 @@ import type {
 } from 'lightweight-charts';
 
 import type { Bar } from '../api/bars.ts';
-import { volumeProfile, type Profile } from '../drawings/volumeProfile.ts';
+import {
+  PROFILE_ROWS,
+  VALUE_AREA,
+  volumeProfile,
+  type Profile,
+} from '../drawings/volumeProfile.ts';
 import { dayStarts } from './sessionBreaks.ts';
 import { withAlpha } from './theme.ts';
 
@@ -23,8 +28,14 @@ export interface VolumeProfileView {
   visible: boolean;
   /** Each day's profile, the day in this zone (intraday only); null: none. */
   sessions: string | null;
-  /** The Volume profile drawings' spans (UTC seconds, inclusive). */
-  fixed: readonly { from: number; to: number }[];
+  /** The Volume profile drawings' spans (UTC seconds, inclusive), each with its own rows and
+   *  value area (a share). */
+  fixed: readonly { from: number; to: number; rows: number; valueArea: number }[];
+  /** The visible range's and the sessions' rows and value area (a share), and the share of the
+   *  pane's width the visible range's takes at most (Settings › Chart, DEF12). */
+  rows: number;
+  valueArea: number;
+  width: number;
 }
 
 export interface ProfileColors {
@@ -33,9 +44,14 @@ export interface ProfileColors {
   line: string;
 }
 
-export const NO_PROFILES: VolumeProfileView = { visible: false, sessions: null, fixed: [] };
-/** The visible range's histogram is at most this share of the pane's width. */
-const VISIBLE_WIDTH = 0.25;
+export const NO_PROFILES: VolumeProfileView = {
+  visible: false,
+  sessions: null,
+  fixed: [],
+  rows: PROFILE_ROWS,
+  valueArea: VALUE_AREA,
+  width: 0.25,
+};
 const VALUE_ALPHA = 0.45;
 const OUTSIDE_ALPHA = 0.18;
 
@@ -64,18 +80,21 @@ export function profileWindows(
   const first = Math.max(0, Math.ceil(range.from));
   const last = Math.min(n - 1, Math.floor(range.to));
   const out: Placed[] = [];
-  if (view.visible && first <= last) out.push({ from: first, to: last, anchor: 'right' });
+  const { rows, valueArea } = view;
+  if (view.visible && first <= last)
+    out.push({ from: first, to: last, anchor: 'right', rows, valueArea });
   if (view.sessions !== null) {
     const starts = [0, ...days, n];
     for (let k = 0; k + 1 < starts.length; k++) {
       const [from, to] = [starts[k] ?? 0, (starts[k + 1] ?? n) - 1];
-      if (to >= first && from <= last) out.push({ from, to, anchor: 'span' });
+      if (to >= first && from <= last) out.push({ from, to, anchor: 'span', rows, valueArea });
     }
   }
   for (const span of view.fixed) {
     const from = lowerBound(times, Math.min(span.from, span.to));
     const to = lowerBound(times, Math.max(span.from, span.to) + 1) - 1;
-    if (from <= to) out.push({ from, to, anchor: 'span' });
+    if (from <= to)
+      out.push({ from, to, anchor: 'span', rows: span.rows, valueArea: span.valueArea });
   }
   return out;
 }
@@ -85,6 +104,8 @@ export interface Placed {
   to: number;
   /** 'right': against the pane's right edge; 'span': inside its bars, from their left. */
   anchor: 'right' | 'span';
+  rows: number;
+  valueArea: number;
 }
 
 export class VolumeProfileLayer implements ISeriesPrimitive {
@@ -100,10 +121,10 @@ export class VolumeProfileLayer implements ISeriesPrimitive {
         const times = this.times();
         const windows = profileWindows(this.view, times, this.visibleRange(), this.days(times));
         for (const window of windows) {
-          const profile = this.profile(window.from, window.to);
+          const profile = this.profile(window);
           if (profile === null) continue;
           if (window.anchor === 'right') {
-            const left = mediaSize.width * (1 - VISIBLE_WIDTH);
+            const left = mediaSize.width * (1 - this.view.width);
             this.drawProfile(context, profile, left, mediaSize.width, true);
             continue;
           }
@@ -156,15 +177,15 @@ export class VolumeProfileLayer implements ISeriesPrimitive {
     return this.daysOf.days;
   }
 
-  private profile(from: number, to: number): Profile | null {
+  private profile({ from, to, rows, valueArea }: Placed): Profile | null {
     const bars = this.bars();
     // Every scroll is a new visible window: the cache is dropped with new bars or when it grows.
     if (bars !== this.cachedFor || this.cache.size > 500) {
       this.cache = new Map();
       this.cachedFor = bars;
     }
-    const key = `${String(from)}:${String(to)}`;
-    if (!this.cache.has(key)) this.cache.set(key, volumeProfile(bars, from, to));
+    const key = `${String(from)}:${String(to)}:${String(rows)}:${String(valueArea)}`;
+    if (!this.cache.has(key)) this.cache.set(key, volumeProfile(bars, from, to, rows, valueArea));
     return this.cache.get(key) ?? null;
   }
 

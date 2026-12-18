@@ -61,6 +61,20 @@ describe('Settings › Chart (DEF4)', () => {
     });
   });
 
+  it('sets the volume profile’s rows, value area and width (DEF12)', () => {
+    open();
+    for (const [name, value] of [
+      ['Profile rows', '40'],
+      ['Value area %', '80'],
+      ['Visible range profile width %', '35'],
+    ] as const) {
+      const field = screen.getByRole('spinbutton', { name });
+      fireEvent.change(field, { target: { value } });
+      fireEvent.blur(field);
+    }
+    expect(chart().profile).toEqual({ rows: 40, valueAreaPct: 80, widthPct: 35 });
+  });
+
   it('refuses a value out of its limits', () => {
     open();
     const margin = screen.getByRole('spinbutton', { name: 'Right margin (bars)' });

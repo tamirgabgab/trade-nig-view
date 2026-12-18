@@ -38,6 +38,7 @@ import type { ForecastView } from '../chart/forecastLayer.ts';
 import type { EquityMarks } from '../chart/equityLayer.ts';
 import type { GapZone } from '../chart/gapLayer.ts';
 import { NO_PROFILES, type VolumeProfileView } from '../chart/volumeProfileLayer.ts';
+import { PROFILE_ROWS, VALUE_AREA } from '../drawings/volumeProfile.ts';
 import { paneDecimals, type LogicalRange } from '../chart/seriesData.ts';
 import type { EventMark } from '../chart/eventMarks.ts';
 import type { NewsMark, SignalMark } from '../chart/signalMarkers.ts';
@@ -761,9 +762,13 @@ export const ChartArea = memo(function ChartArea({ slot = 0 }: ChartAreaProps) {
   // Volume profiles (SA1, the Structure menu and the Volume profile drawings).
   const ownDrawings = useDrawingStore((s) => s.drawings);
   const shownDrawings = active ? ownDrawings : readOnly;
+  const profile = useSettingsStore((s) => s.chart.profile);
   useEffect(() => {
     profileRef.current = {
       visible: structure.profileVisible,
+      rows: profile.rows,
+      valueArea: profile.valueAreaPct / 100,
+      width: profile.widthPct / 100,
       // Each day by the exchange's clock, as the session breaks.
       sessions:
         structure.profileSessions && intraday && info !== undefined
@@ -777,7 +782,14 @@ export const ChartArea = memo(function ChartArea({ slot = 0 }: ChartAreaProps) {
           : shownDrawings.flatMap((d) => {
               const [a, b] = d.points;
               return d.type === 'volume_profile' && !d.hidden && a && b
-                ? [{ from: a.time, to: b.time }]
+                ? [
+                    {
+                      from: a.time,
+                      to: b.time,
+                      rows: d.props.rows ?? PROFILE_ROWS,
+                      valueArea: (d.props.value_area_pct ?? VALUE_AREA * 100) / 100,
+                    },
+                  ]
                 : [];
             }),
     };
@@ -785,6 +797,7 @@ export const ChartArea = memo(function ChartArea({ slot = 0 }: ChartAreaProps) {
   }, [
     structure.profileVisible,
     structure.profileSessions,
+    profile,
     intraday,
     info,
     hideAll,

@@ -27,8 +27,8 @@ nothing.
 - **Questions about your data** ("What is AAPL's RSI?") are answered through the same fourteen read-only tools as
   Claude Desktop (the table below). Each call is a row of the conversation, such as "read: AAPL rsi indicator".
   Click the row to see what was asked and what came back, as JSON. A call that failed is red with its error, and
-  the answer goes on without it. An answer makes at most 8 calls; past that Claude is told "Tool limit reached
-  (8)" and answers from what it read.
+  the answer goes on without it. An answer makes at most 8 calls ([Settings › Claude](learn:guide-settings#claude));
+  past that Claude is told "Tool limit reached (8)" and answers from what it read.
 - **This screen** (on at first, and remembered): the question takes along what is on your screen, so "the RSI
   here" needs no symbol. It is the open view and its tab, and on the chart the symbol, the interval, the
   indicators with their parameters and the selected drawing's points. It is a description, not data: no bars and
@@ -41,7 +41,7 @@ nothing.
 - **New chat** starts an empty conversation. **Conversations** lists the kept ones, the newest answer first:
   click one to open it, **Rename** (the pencil) to give it a title, **Delete** (the bin), with **Undo** for an
   hour. The newest 200 are kept in `app.db`, so they are in its daily backup; a new one past 200 deletes the
-  oldest.
+  oldest (the number is Settings › Claude's **Conversations kept**).
 - **The model and effort** are the **Chat** task of [Settings › Claude](learn:guide-settings#claude) (Claude Opus
   5.5 at medium at first).
 
@@ -70,8 +70,8 @@ click **Apply**.
   form after Apply. A watcher comes from a research run, with its holdout (next section).
 - **A strategy** is rules only, never a Python file, checked as the Strategy tab's assistant checks its answer.
 - **A refused proposal** (a parameter out of range, a symbol not in the universe, a bar that does not exist) shows
-  greyed with the reason and no Apply; Claude is told why and may fix it once. At most 5 proposals an answer, and
-  an indicator past the chart's 20 is refused. Apply waits while an answer is streaming.
+  greyed with the reason and no Apply; Claude is told why and may fix it once. At most 5 proposals an answer (Settings ›
+  Claude), and an indicator past the chart's 20 is refused. Apply waits while an answer is streaming.
 
 ### Watchers and paper agents
 
@@ -86,7 +86,7 @@ its walk-forward and holdout before you apply it.
   Research › Agent's **Approve** does (a watcher with its follow-up, linked to the holdout), as one undo step: Undo
   deletes the watcher and sets the proposal back. **Dismiss** keeps it in the agent's log, still counted. A run
   that proposes nothing says so: that is the honest answer. Claude learns the run's result with your next
-  question. One run an answer, ten a day from the chat; one run at a time, shared with Research › Agent and the
+  question. One run an answer, ten a day from the chat (Settings › Claude); one run at a time, shared with Research › Agent and the
   nightly run. Every run is counted as every run is (the trials and the holdout's ledger).
 - **A watcher Claude wrote itself** is marked **Untested: no research run tested this condition**, and its title
   starts with "Untested:". Apply makes it as the alert form does, with no link to a study.
