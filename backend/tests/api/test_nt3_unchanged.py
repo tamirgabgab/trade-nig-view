@@ -40,6 +40,7 @@ from tests.api.test_watchers import (
     Revealed,
     _after_close,  # pyright: ignore[reportPrivateUsage]
 )
+from tests.api.xy8_settings import without_xy8
 from tests.snapshots import near, without_xy5
 
 FIXTURES = Path(__file__).parents[1] / "fixtures"
@@ -112,6 +113,7 @@ def test_the_settings_document_reads_as_before(api: TestClient) -> None:
     got = without_nt7(
         without_nt6(without_nt5(without_nt4(api.get("/api/settings").json()["settings"])))
     )
+    without_xy8(got)  # XY8 (ADR 0180) adds the Chat task: the rest reads as before
     assert got == _before("settings", got)
 
 

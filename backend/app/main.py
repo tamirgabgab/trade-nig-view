@@ -518,6 +518,7 @@ async def _lifespan(app: FastAPI) -> AsyncGenerator[None]:
     close_stores(app)
     if app.state.claude is not None:
         app.state.claude.close()
+    if app.state.claude_async is not None:
         await app.state.claude_async.close()
 
 
