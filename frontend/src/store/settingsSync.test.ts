@@ -561,4 +561,3 @@ describe('settings sync (DEF0)', () => {
     expect(changedPaths(saved, currentDocument())).toEqual([]);
   });
 });
-
