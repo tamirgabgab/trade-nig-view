@@ -409,8 +409,28 @@ Asked in Hebrew before any code of the round (eight questions, then three that t
 | 10 | Which alerts | Price, indicator and % move; no watcher (XY11's gate), no follow-up, no drawing alert (added from the drawing after Apply, as today) |
 | 11 | Is opening a page an undo step | No: it changes nothing; the button is Open, as a link, and the card stays open |
 
+## Answers (2026-12-18, before XY11)
+Asked in Hebrew before any code of the round (eight questions, then two that the design raised). Checked first:
+`anthropic` 2.14.0 has no deferred tool result (a `tool_use` is answered in the next user turn); a started paper
+agent is frozen (`PUT /agents/{id}` is a 409, a change is a new agent) and a live account is only retired; the only
+walk-forward and holdout returns of an agent are its saved models' records (`app.agent.record`) at its weights, which
+ignore limits, capital and the profile; an NT7 run takes seconds on two symbols and minutes on a universe, one
+`agent` job at a time (shared with the nightly run and Research > Agent).
+
+| # | Question | Answer |
+|---|---|---|
+| 1 | Which parts of a paper agent the chat may propose to change | Its models and weights: a saved model swapped, added or removed (on the symbols it was validated on) and equal or fixed weights; not the limits, capital or profile (their change moves no walk-forward or holdout number) |
+| 2 | A research run from the chat | In the background: the tool starts NT7's job and answers at once; the conversation shows a run card with the progress and Stop; when it ends its survivors appear in that card as watcher cards, and Claude gets the run's summary with the next question |
+| 3 | Counting trials | Runs from the chat count as every NT7 run does (the trials and the holdout's ledger); an agent proposal is recorded among the trials of that agent (`agent-change`) on Apply, not by the tool (no tool writes); the card says how many variants were proposed for the agent and shows the Deflated Sharpe with that N |
+| 4 | A watcher Claude typed outside a run | May be applied, marked untested: a grey "Untested: no research run" card; Apply makes the watcher through `AlertIn` with no `ResearchLink`, its title starting "Untested:" |
+| 5 | What an agent's card shows | A table (out of sample and holdout: return, Sharpe, the deepest drawdown, days) of the current and the proposed, and one equity chart with both lines and the holdout's first day marked |
+| 6 | Limits | One research run an answer and ten a day from the chat; one job at a time (shared with the nightly run and Research > Agent); three agent proposals an answer, within the five proposals |
+| 7 | A live account (AG2) | Never changed: the proposal is a forward paper agent beside it (as AG5's Compare with, answer 86); the account runs on |
+| 8 | Undo of an agent change | Apply creates the new agent and starts it; its journal's `start` row names the agent and the proposal it came from; Undo deletes it with its journal (as Delete does), Redo creates it again |
+| 9 | Undo of a researched watcher | Deletes the watcher and sets NT7's proposal back to proposed (a new transition, also on Research > Agent); it stays counted, and Redo approves it again |
+| 10 | A model with no record yet | The card is refused with "Computing the record: ask again in a few minutes", and the record's computing starts in the background as the Evaluation tab starts it (a cache written by its job, not by the tool) |
+
 ## Questions still open (each asked before its round)
-- **XY11:** which parts of a paper agent the chat may propose to change.
 - **XY12:** the account kinds (funds and pension with manual balances?), the brokers' files the user has, whether
   history before the first import is entered as an opening balance.
 - **XY14:** targets per holding or per group; the smallest trade worth listing.
