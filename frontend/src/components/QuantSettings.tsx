@@ -51,7 +51,10 @@ const RELATIONS: { key: Numeric; label: string; unit?: string; step: number }[] 
   { key: 'break_window', label: 'Break window', unit: 'days', step: 1 },
   { key: 'break_coverage', label: 'Range coverage', step: 0.005 },
   { key: 'break_history', label: 'Range history', unit: 'days', step: 1 },
+  { key: 'break_min_rows', label: 'Range needs at least', unit: 'days', step: 1 },
   { key: 'factor_window', label: 'Factor window', unit: 'days', step: 1 },
+  { key: 'factor_min_days', label: 'Factor regression needs at least', unit: 'days', step: 1 },
+  { key: 'factor_t', label: 'Significant factor from |t|', step: 0.1 },
 ];
 
 const AGENT: { key: Numeric; label: string; unit?: string; step: number }[] = [
@@ -60,6 +63,14 @@ const AGENT: { key: Numeric; label: string; unit?: string; step: number }[] = [
   { key: 'agent_finalists', label: 'Finalists to the holdout', step: 1 },
   { key: 'agent_proposals', label: 'Proposals a run at most', step: 1 },
   { key: 'agent_horizon', label: 'Horizon', unit: 'bars', step: 1 },
+  { key: 'agent_max_atoms', label: 'Conditions a candidate at most', step: 1 },
+  { key: 'agent_pair_share', label: 'Pairs', unit: '% of the rest', step: 5 },
+];
+
+const SEASONALITY: { key: Numeric; label: string; unit?: string; step: number }[] = [
+  { key: 'seasonality_min_n', label: 'A cell needs at least', unit: 'days', step: 1 },
+  { key: 'seasonality_turn_days', label: 'Turn of the month', unit: 'days after', step: 1 },
+  { key: 'seasonality_alpha', label: 'Marked under Holm p', step: 0.01 },
 ];
 
 const RANKING: { key: Numeric; label: string; unit?: string; step: number }[] = [
@@ -72,6 +83,7 @@ const RANKING: { key: Numeric; label: string; unit?: string; step: number }[] = 
   { key: 'regime_days', label: 'Regime trend', unit: 'days', step: 1 },
   { key: 'plan_stop_sigma', label: 'Stop', unit: 'σ√h', step: 0.1 },
   { key: 'plan_target_sigma', label: 'Target', unit: 'σ√h', step: 0.1 },
+  { key: 'board_bins', label: 'Calibration bins', step: 1 },
 ];
 
 /** A number field of the Quant settings, its least excluded where `ABOVE` says. */
@@ -95,7 +107,8 @@ const names = <T extends string>(all: readonly (readonly [T, string])[]) =>
  * 0147): the tests on a family of strategies (a sweep, a leaderboard run, the ETF lab's grid, the
  * Odds tab's sources). QB5 (ADR 0149): the relationships lab's windows, range and map. QB8 (ADR
  * 0155): the ranking's horizons, its test and its board; the board's horizon stays one of the
- * horizons, and moving the board past the candidates with odds moves the other along.
+ * horizons, and moving the board past the candidates with odds moves the other along. DEF13 (ADR
+ * 0187): the calculations' own defaults, Seasonality's among them.
  */
 export function QuantSettings() {
   const q = useSettingsStore((s) => s.quant);
@@ -266,7 +279,9 @@ export function QuantSettings() {
               max={QUANT_RANGES[f.key][1]}
               step={f.step}
               onCommit={(v) => {
-                set({ quant: { ...q, [f.key]: whole(f.key, v) } });
+                // A range never needs more days than its history has (DEF13).
+                const next = { ...q, [f.key]: whole(f.key, v) };
+                if (next.break_min_rows <= next.break_history) set({ quant: next });
               }}
             />
           ))}
@@ -276,8 +291,9 @@ export function QuantSettings() {
           (or their residuals) over the matrix window, denoised by Marchenko-Pastur; a group&apos;s
           map shows at most the map nodes. A stock&apos;s correlation with its sector ETF over the
           break window is a break when it falls below the range that covers this share of its own
-          last range-history days (the family&apos;s FDR over the scan, at its q). Factor exposure
-          regresses daily returns over the factor window.{' '}
+          last range-history days (the family&apos;s FDR over the scan, at its q), with at least
+          that many of them. Factor exposure regresses daily returns over the factor window, with at
+          least that many days, and marks a factor significant from that |t|.{' '}
           <LearnLink target="relationships">How it works</LearnLink>
         </p>
       </fieldset>
@@ -352,7 +368,8 @@ export function QuantSettings() {
           candidates get DT11&apos;s calibrated odds of a plan long at the last close, its stop and
           target that many σ√h away, with the curve, credit, dollar and concentration trends over
           the regime days as sources that must pass out of sample; the board keeps the best expected
-          R whose correlation stays under the most, at most its size.{' '}
+          R whose correlation stays under the most, at most its size. A probability&apos;s interval
+          counts the past predictions in its calibration bin.{' '}
           <LearnLink target="cross-sectional-ranking">How it works</LearnLink>
         </p>
       </fieldset>
@@ -468,9 +485,34 @@ export function QuantSettings() {
           Research › Agent: each run searches that many conditions on the bars before the holdout
           (the last share of the set&apos;s bars), sends the best to the holdout and proposes those
           that pass every gate: the family&apos;s FDR over every candidate the holdout has judged,
-          StepM, a positive net at double costs and most years positive. The nightly run (long, this
-          horizon) starts after a session&apos;s close; its new proposals go to Telegram when the
-          switch is on.
+          StepM, a positive net at double costs and most years positive. A candidate joins up to
+          that many conditions: every single one first, then pairs take their share of the rest and
+          larger ones what is left. The nightly run (long, this horizon) starts after a
+          session&apos;s close; its new proposals go to Telegram when the switch is on.
+        </p>
+      </fieldset>
+      <fieldset className={styles.group}>
+        <legend className={panel.label}>Seasonality</legend>
+        <div className={styles.fields}>
+          {SEASONALITY.map(({ key, label, unit, step }) => (
+            <NumberField
+              key={key}
+              label={label}
+              unit={unit}
+              value={q[key]}
+              {...bounds(key)}
+              step={step}
+              onCommit={(v) => {
+                set({ quant: { ...q, [key]: whole(key, v) } });
+              }}
+            />
+          ))}
+        </div>
+        <p className={styles.hint}>
+          The Statistics tab&apos;s Seasonality: a cell with fewer days has no interval and no test;
+          the turn of the month is its last trading day and that many after; a cell is marked where
+          its Holm-adjusted p is under this level (its own, not the family&apos;s).{' '}
+          <LearnLink target="seasonality">How it is tested</LearnLink>
         </p>
       </fieldset>
       <fieldset className={styles.group}>

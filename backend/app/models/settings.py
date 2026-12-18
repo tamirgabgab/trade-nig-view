@@ -1476,6 +1476,22 @@ class Quant(BaseModel):
     agent_nightly: bool = False
     agent_nightly_set: Literal["research", "universe"] = "research"
     agent_telegram: bool = True
+    #: DEF13 (ADR 0187): the calculations' own defaults. Seasonality (``app.analysis.seasonality``):
+    #: the fewest days a cell needs for its interval and test, the trading days after the turn
+    #: of the month, and the Holm level a cell is marked under (its own, not ``family_alpha``).
+    seasonality_min_n: int = Field(default=30, ge=10, le=200)
+    seasonality_turn_days: int = Field(default=3, ge=1, le=5)
+    seasonality_alpha: float = Field(default=0.05, ge=0.001, le=0.2)
+    #: A break's fewest calibration rows (``breaks.MIN_N``); a factor regression's fewest days
+    #: and the |t| from which a factor reads as significant (``factors``).
+    break_min_rows: int = Field(default=126, ge=63, le=504)
+    factor_min_days: int = Field(default=60, ge=30, le=504)
+    factor_t: float = Field(default=2.0, ge=1, le=4)
+    #: The research agent's most conditions a candidate and the pairs' share (%) of the budget past
+    #: the singles (``agent_space``); the board's calibration bins (``ranking_board``).
+    agent_max_atoms: int = Field(default=3, ge=1, le=4)
+    agent_pair_share: int = Field(default=60, ge=0, le=100)
+    board_bins: int = Field(default=10, ge=5, le=20)
 
     @model_validator(mode="after")
     def _ordered(self) -> Quant:
@@ -1491,6 +1507,8 @@ class Quant(BaseModel):
             raise ValueError("event_horizon must be one of event_horizons")
         if len(set(self.event_horizons)) != len(self.event_horizons):
             raise ValueError("event_horizons must not repeat")
+        if self.break_min_rows > self.break_history:
+            raise ValueError("break_min_rows must not be above break_history")
         return self
 
 

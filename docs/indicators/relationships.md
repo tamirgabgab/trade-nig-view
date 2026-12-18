@@ -129,7 +129,7 @@ windows are not, which is why the tab also shows the coverage measured over the 
 | Range coverage | 0.95 | Settings › Quant › Relationships |
 | Range history | 756 days | Settings › Quant › Relationships |
 | False discovery rate q, FDR method | 0.10, Benjamini-Hochberg | Settings › Quant › Family of strategies |
-| Least calibration rows for a range | 126 | `app.analysis.breaks.MIN_N` |
+| Least calibration rows for a range | 126 | Settings › Quant › Relationships (DEF13) |
 | Coverage measured over | the last 252 days | `app.analysis.breaks.MEASURED` |
 | A stock's days needed in the window | 95% of the trading days with a bar | `app.api.relations_run.MIN_COVERED` |
 | The residuals' regression window | 60 days | Settings › Quant › Residual s-score (as the Residuals tab) |

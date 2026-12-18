@@ -450,7 +450,7 @@ costs is typed; its **Save as my default** writes them here and **Reset to app d
 The residual s-score of Sectors › [Residuals](learn:guide-research#residuals) and of the Odds tab's source, the
 covariance, optimum and constraints of Sectors › [Portfolio](learn:guide-research#portfolio) and
 [ETF lab](learn:guide-research#etf-lab), the tests on a family of strategies, Agents ›
-[Ranking](learn:guide-agents#ranking) and the research universe's depth.
+[Ranking](learn:guide-agents#ranking), the Statistics tab's seasonality and the research universe's depth.
 
 ![Settings › Quant](img/settings-quant.png)
 
@@ -476,8 +476,10 @@ covariance, optimum and constraints of Sectors › [Portfolio](learn:guide-resea
   against the constant. More in [Tests on a family](learn:multiple-testing).
 - **Relationships** (QB5, Sectors › [Relations](learn:guide-research#relations)): **Matrix of** (**Returns** at first,
   or **Residuals (QB1)**), **Matrix window** (504 days; 126 to 1,260), **Map nodes** (50; 10 to 200), **Break window**
-  (63 days; 21 to 252), **Range coverage** (0.95; 0.8 to 0.995), **Range history** (756 days; 252 to 2,520) and
-  **Factor window** (504 days; 126 to 2,520). A change marks the stored run as old and starts a new one within 15
+  (63 days; 21 to 252), **Range coverage** (0.95; 0.8 to 0.995), **Range history** (756 days; 252 to 2,520),
+  **Range needs at least** (126 days; 63 to 504, at most the range history: fewer days and a stock has no range),
+  **Factor window** (504 days; 126 to 2,520), **Factor regression needs at least** (60 days; 30 to 504) and
+  **Significant factor from |t|** (2; 1 to 4: the factor exposure's bold rows and its sentence). A change marks the stored run as old and starts a new one within 15
   minutes. More in [Relationships](learn:relationships).
 - **Ranking** (QB8, Agents › [Ranking](learn:guide-agents#ranking)): the horizons tested (**1 d** to **63 d**, 1, 5, 10
   and 21 at first; one to six), **Board horizon** (10 days: one of them), **IC needs at least** (30 stocks a day; 10
@@ -486,16 +488,23 @@ covariance, optimum and constraints of Sectors › [Portfolio](learn:guide-resea
   (63 days; 5 to 252), **Stop** (1 σ√h; above 0 to 5) and **Target** (1.5 σ√h; above 0 to 10: under 1.5 times the
   stop, DT5 blocks every candidate on its least reward to risk). The false discovery rate is the family's q above. The
   board's horizon stays one of the horizons, and a board size above the candidates with odds (or candidates under the
-  board) moves the other field along. More in [Cross-sectional ranking](learn:cross-sectional-ranking).
+  board) moves the other field along. **Calibration bins** (10; 5 to 20): a candidate's probability interval counts
+  the past predictions in its bin. More in [Cross-sectional ranking](learn:cross-sectional-ranking).
 - **Event studies** (NT5, Sectors › [Events](learn:guide-research#events)): the horizons studied (**1 bar** to
   **63 bars**, 1, 5, 10 and 21 at first; one to six), **Default horizon** (10 bars: one of them, shown first and the one
   **Watch this** follows) and **Occurrences at least** (20; 2 to 1,000: under it a horizon shows its count only). The
   test uses the family's q and mean block above and Settings › Calculations' draws and seed.
 - **Research agent** (NT7, Sectors › [Agent](learn:guide-research#agent)): **Holdout** (30 % of the bars; 10 to 50: the
   newest bars the search never sees, set by the first run on a set, side and horizon and kept after), **Candidates a run** (1,000; 50 to 10,000), **Finalists to the holdout** (20; 2
-  to 100), **Proposals a run at most** (5; 1 to 20) and **Horizon** (10 bars; 1 to 252). **Run every night** (off)
+  to 100), **Proposals a run at most** (5; 1 to 20), **Horizon** (10 bars; 1 to 252), **Conditions a candidate at
+  most** (3; 1 to 4: every single condition first, then pairs, triples and fours) and **Pairs** (60 % of the
+  candidates left after the singles; 0 to 100: the larger ones take the rest). **Run every night** (off)
   runs the agent once a day after the close on the **Nightly set** (the research universe or the trading universe),
   and **Telegram on new nightly proposals** (on) sends what it proposes.
+- **Seasonality** (the Statistics tab's [Seasonality](learn:seasonality)): **A cell needs at least** (30 days; 10
+  to 200: fewer and a cell has no interval and no test), **Turn of the month** (3 days after; 1 to 5: the month's
+  last trading day and that many of the next) and **Marked under Holm p** (0.05; 0.001 to 0.2: its own level, not
+  the family's). The tab says which values it used.
 - **Research universe** (QB4): **Daily bars from** (the year, 2016 at first; 2016 to 2025): the members of the S&P
   500 since then and how far back Sectors › [Universe](learn:guide-research#universe) loads their daily bars. A later
   year loads less and skips the members that left before it; an earlier one downloads the members again from it.

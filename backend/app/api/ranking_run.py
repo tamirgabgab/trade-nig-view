@@ -150,6 +150,7 @@ class Params:
                 q.min_half_life,
                 q.max_half_life,
                 q.cov_window,
+                q.board_bins,
             ],
             "probabilities": d.probabilities.model_dump(mode="json"),
             "sizing": d.sizing.model_dump(mode="json"),

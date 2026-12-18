@@ -20,7 +20,8 @@ Three cuts of the same days:
 - **Day of the week:** the weekdays present. A Monday's return spans the previous trading day's close to Monday's
   close (Friday's, or Thursday's on the Tel Aviv exchange, which traded Sunday to Thursday until 2026-01-05, so
   its older days include Sundays). A crypto has all seven days.
-- **Turn of the month:** the last trading day of a month and the first 3 of the next, counted in the symbol's own
+- **Turn of the month:** the last trading day of a month and the first 3 of the next (Settings › Quant ›
+  Seasonality, 1 to 5), counted in the symbol's own
   trading days, against the rest of the month.
 
 The first and the last calendar month of the history are left out: the first may start mid-month and the last is
@@ -30,7 +31,7 @@ still running.
 - **Mean:** the mean daily return in the cell.
 - **Up:** the share of its days that closed higher.
 - **N:** its trading days. Read it first: a cell of 40 days says little.
-- **95% interval:** $\bar r \pm 1.96\, s / \sqrt n$, from 30 days (shown as — below that).
+- **95% interval:** $\bar r \pm 1.96\, s / \sqrt n$, from 30 days (shown as — below that; Settings › Quant › Seasonality, 10 to 200).
 - **p (Holm):** the comparison with the rest of the cut, adjusted over every cell of the three cuts.
 
 ## The test
@@ -47,7 +48,7 @@ smallest cells.
 
 $$\tilde p_{(i)} = \max_{j \le i} \min\bigl(1,\ (m - j + 1)\, p_{(j)}\bigr)$$
 
-A cell with $\tilde p < 0.05$ is marked: across all the cells, the chance of even one false mark is at most 5 %.
+A cell with $\tilde p < 0.05$ (Settings › Quant › Seasonality's own level, 0.001 to 0.2) is marked: across all the cells, the chance of even one false mark is at most 5 %.
 Holm is stricter than the false-discovery rate of [tests on a family](learn:multiple-testing), on purpose: here one
 false pattern is the mistake to avoid.
 

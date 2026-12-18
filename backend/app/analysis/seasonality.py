@@ -12,13 +12,14 @@ running, and the turn of the month needs whole months.
 
 **Cuts.** Month of the year (the months present), day of the week (the weekdays present: a
 crypto has seven, a Tel Aviv stock had Sundays) and the turn of the month: its last trading day
-and the first :data:`TURN_FIRST` trading days of the next, against the rest, counted in the
-symbol's own trading days.
+and the first ``turn_first`` (:data:`TURN_FIRST`) trading days of the next, against the rest,
+counted in the symbol's own trading days.
 
 **Each cell** has :math:`n`, the mean :math:`\bar r`, the share of :math:`r > 0`, and from
-:math:`n \ge` :data:`MIN_N` the 95% interval :math:`\bar r \pm z_{0.975}\, s/\sqrt n` (sample
-:math:`s`, :math:`z_{0.975} = 1.959964`) and Welch's comparison with the other cells of its cut
-(the null: the same mean as the rest, not zero, so a stock's drift alone is not seasonality):
+:math:`n \ge` ``min_n`` (:data:`MIN_N`; Settings > Quant, DEF13) the 95% interval
+:math:`\bar r \pm z_{0.975}\, s/\sqrt n` (sample :math:`s`, :math:`z_{0.975} = 1.959964`) and
+Welch's comparison with the other cells of its cut (the null: the same mean as the rest, not
+zero, so a stock's drift alone is not seasonality):
 
 .. math::  z = \frac{\bar r_c - \bar r_{\bar c}}{\sqrt{s_c^2/n_c + s_{\bar c}^2/n_{\bar c}}},
            \qquad p = \operatorname{erfc}(|z| / \sqrt 2)
@@ -85,14 +86,16 @@ def holm(p: npt.ArrayLike) -> npt.NDArray[np.float64]:
     return out
 
 
-def _cell(label: str, inside: npt.NDArray[np.float64], rest: npt.NDArray[np.float64]) -> Cell:
+def _cell(
+    label: str, inside: npt.NDArray[np.float64], rest: npt.NDArray[np.float64], min_n: int
+) -> Cell:
     n = len(inside)
     mean = float(inside.mean())
     ci = p = None
-    if n >= MIN_N:
+    if n >= min_n:
         half = Z975 * float(inside.std(ddof=1)) / math.sqrt(n)
         ci = (mean - half, mean + half)
-        if len(rest) >= MIN_N:
+        if len(rest) >= min_n:
             se = math.sqrt(inside.var(ddof=1) / n + rest.var(ddof=1) / len(rest))
             gap = mean - float(rest.mean())
             # Both sides constant (se == 0): equal, or apart with certainty.
@@ -101,13 +104,17 @@ def _cell(label: str, inside: npt.NDArray[np.float64], rest: npt.NDArray[np.floa
 
 
 def _cut(
-    labels: tuple[str, ...], keys: npt.NDArray[np.int64], r: npt.NDArray[np.float64]
+    labels: tuple[str, ...], keys: npt.NDArray[np.int64], r: npt.NDArray[np.float64], min_n: int
 ) -> list[Cell]:
-    return [_cell(labels[k], r[keys == k], r[keys != k]) for k in map(int, np.unique(keys))]
+    return [_cell(labels[k], r[keys == k], r[keys != k], min_n) for k in map(int, np.unique(keys))]
 
 
 def seasonality(
-    time: npt.ArrayLike, close: npt.ArrayLike, kind: Kind = "log"
+    time: npt.ArrayLike,
+    close: npt.ArrayLike,
+    kind: Kind = "log",
+    min_n: int = MIN_N,
+    turn_first: int = TURN_FIRST,
 ) -> Seasonality | None:
     """The three cuts of the daily returns (module docstring); None without a whole month.
     The closes must be positive (a spread that crosses zero has no return): ValueError."""
@@ -128,14 +135,14 @@ def seasonality(
     starts = np.r_[True, month[1:] != month[:-1]]
     ends = np.r_[month[1:] != month[:-1], True]
     nth = np.arange(len(r)) - np.maximum.accumulate(np.where(starts, np.arange(len(r)), 0))
-    turn = (nth < TURN_FIRST) | ends
+    turn = (nth < turn_first) | ends
 
-    months = _cut(MONTHS, (month.astype(np.int64) % 12), r)
-    weekdays = _cut(WEEKDAYS, (days + 3) % 7, r)  # 1970-01-01 was a Thursday
+    months = _cut(MONTHS, (month.astype(np.int64) % 12), r, min_n)
+    weekdays = _cut(WEEKDAYS, (days + 3) % 7, r, min_n)  # 1970-01-01 was a Thursday
     # One comparison: shown on the turn's row, the rest's row has no p of its own.
     turns = [
-        _cell("Turn of month", r[turn], r[~turn]),
-        replace(_cell("Rest of month", r[~turn], r[turn]), p=None),
+        _cell("Turn of month", r[turn], r[~turn], min_n),
+        replace(_cell("Rest of month", r[~turn], r[turn], min_n), p=None),
     ]
     cells = [*months, *weekdays, *turns]
     tested = [i for i, cell in enumerate(cells) if cell.p is not None]

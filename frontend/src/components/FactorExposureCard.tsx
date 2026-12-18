@@ -7,9 +7,6 @@ import { format } from './formatNumber.ts';
 import { LearnLink } from './LearnLink.tsx';
 import styles from './FactorExposureCard.module.css';
 
-/** |t| at or above this reads as significant (``app.analysis.factors.SIGNIFICANT``). */
-const SIGNIFICANT = 2;
-
 /** The returns' period from their count a year (a weekly backtest's equity: about 52). */
 const periods = (perYear: number | null) =>
   perYear === null || perYear >= 200 ? 'daily' : perYear >= 40 ? 'weekly' : 'monthly';
@@ -57,7 +54,9 @@ export function FactorExposureCard({
                   {f.rows.map((r) => (
                     <tr
                       key={r.factor}
-                      data-significant={(r.t !== null && Math.abs(r.t) >= SIGNIFICANT) || undefined}
+                      data-significant={
+                        (r.t !== null && Math.abs(r.t) >= f.significant) || undefined
+                      }
                     >
                       <th scope="row">{r.label}</th>
                       <td>{r.series}</td>
@@ -73,7 +72,7 @@ export function FactorExposureCard({
                 {f.start !== null && f.end !== null && datesIn(`, ${f.start} to ${f.end}`)}
                 {'; R² '}
                 <span data-digits>{format(f.r2, 'stat')}</span>
-                {`; Newey-West lag ${format(f.lags, 'count')}; the mean return ${format(f.mean, 'fraction', { signed: true })} a year. Bold: |t| ≥ 2.`}
+                {`; Newey-West lag ${format(f.lags, 'count')}; the mean return ${format(f.mean, 'fraction', { signed: true })} a year. Bold: |t| ≥ ${format(f.significant, 'ratio')}.`}
               </p>
             </>
           )}

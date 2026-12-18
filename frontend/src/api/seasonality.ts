@@ -16,6 +16,10 @@ export interface SeasonalityQuery {
   adjusted: boolean;
   /** The replay cursor (UTC epoch seconds); null = the last bar. */
   origin: number | null;
+  /** Settings › Quant's fewest days a cell, turn days and Holm level (DEF13). */
+  minN: number;
+  turnDays: number;
+  alpha: number;
 }
 
 export const useSeasonality = (query: SeasonalityQuery) =>
@@ -28,6 +32,9 @@ export const useSeasonality = (query: SeasonalityQuery) =>
         symbol: query.symbol,
         returns: query.returns,
         adjusted: String(query.adjusted),
+        min_n: String(query.minN),
+        turn_days: String(query.turnDays),
+        alpha: String(query.alpha),
       });
       if (query.origin !== null) params.set('origin', String(query.origin));
       return apiGet(

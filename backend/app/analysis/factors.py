@@ -35,7 +35,7 @@ with no small-sample scaling (statsmodels' default multiplies :math:`V` by :math
 :math:`a\,\hat\beta_k \bar f_k` (``contributions``), :math:`a` the periods a year (252 for
 daily returns; a weekly backtest's returns are weekly). The sentence (``sentence``), in this order:
 
-1. under ``MIN_DAYS`` days: too few to say;
+1. under ``min_days`` days (``MIN_DAYS``): too few to say;
 2. a mean return at or below 0: it made no money on average, nothing to explain;
 3. the largest positive part whose :math:`|t| \ge 2` (the market and the tilts) at least half of
    the mean: "mostly" that factor;
@@ -74,9 +74,9 @@ NAMES: dict[Factor, str] = {
     "low_volatility": "low volatility",
     "size": "size (small caps)",
 }
-#: Days below this, no regression (a quarter).
+#: Days below this, no regression (a quarter); Settings > Quant's ``factor_min_days`` (DEF13).
 MIN_DAYS = 60
-#: |t| from this, significant (about 5 % two-sided).
+#: |t| from this, significant (about 5 % two-sided); Settings > Quant's ``factor_t``.
 SIGNIFICANT = 2.0
 BARS_A_YEAR = 252.0
 
@@ -106,13 +106,15 @@ def hac(x: FloatArray, e: FloatArray, lags: int) -> FloatArray:
     return s
 
 
-def regress(y: FloatArray, f: FloatArray, lags: int | None = None) -> Fit | None:
+def regress(
+    y: FloatArray, f: FloatArray, lags: int | None = None, min_days: int = MIN_DAYS
+) -> Fit | None:
     """The module's regression of ``y`` on the columns of ``f`` (rows with any NaN dropped);
-    None under ``MIN_DAYS`` rows or with a regressor that has no spread."""
+    None under ``min_days`` rows or with a regressor that has no spread."""
     ok = np.isfinite(y) & np.isfinite(f).all(axis=1)
     y, f = y[ok], f[ok]
     t = len(y)
-    if t < MIN_DAYS:
+    if t < min_days:
         return None
     x = np.column_stack([np.ones(t), f])
     xtx = x.T @ x
@@ -146,21 +148,23 @@ def sentence(
     subject: str,
     per_year: float = BARS_A_YEAR,
     rows: int = 0,
+    min_days: int = MIN_DAYS,
+    significant: float = SIGNIFICANT,
 ) -> str:
     """The module's plain-words reading, in the order its docstring lists (``rows``: the returns
     the regression had, to tell too few of them from a regressor with no spread)."""
     if fit is None or parts is None:
         return (
             f"A factor did not move over these days: no regression of {subject}'s return."
-            if rows >= MIN_DAYS
-            else f"Too few days to say where {subject}'s return comes from (at least {MIN_DAYS})."
+            if rows >= min_days
+            else f"Too few days to say where {subject}'s return comes from (at least {min_days})."
         )
     total = fit.mean * per_year
     if total <= 0:
         return (
             f"{subject.capitalize()} made no money on average over these days: nothing to explain."
         )
-    sig = np.abs(fit.t) >= SIGNIFICANT
+    sig = np.abs(fit.t) >= significant
     best: tuple[float, Factor] | None = None
     for k, name in enumerate(factors, start=1):
         if sig[k] and parts[k] > 0 and (best is None or parts[k] > best[0]):
@@ -181,6 +185,6 @@ def sentence(
             "half of its return."
         )
     return (
-        f"No factor is significant for {subject} (|t| under {fmt(SIGNIFICANT, 'number')}): the "
+        f"No factor is significant for {subject} (|t| under {fmt(significant, 'number')}): the "
         "regression cannot tell where its return comes from."
     )

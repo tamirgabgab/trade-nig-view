@@ -186,6 +186,26 @@ def test_the_space_is_countable_and_the_same_for_the_same_seed() -> None:
         assert len({space[i].group for i in c.atoms}) == len(c.atoms) <= 3
     assert candidates(space, 1000, 8) != a
     assert len(candidates(space, 50, 0)) == 50
+    # DEF13: Settings' defaults draw the same list as before them.
+    assert candidates(space, 1000, 7, 3, 0.6) == a
+
+
+@pytest.mark.parametrize(("most", "share"), [(1, 0.6), (2, 0.6), (4, 0.5), (3, 0.0), (3, 1.0)])
+def test_the_most_atoms_and_the_pairs_share(most: int, share: float) -> None:
+    """DEF13: up to ``most`` atoms of distinct groups; pairs take their share of the rest."""
+    space = atoms()
+    got = candidates(space, 1000, 3, most, share)
+    sizes = [len(c.atoms) for c in got]
+    assert len(set(got)) == len(got)
+    assert max(sizes) == (2 if share == 1 and most > 1 else most)  # all pairs: no triples
+    assert all(len({space[i].group for i in c.atoms}) == len(c.atoms) for c in got)
+    if most == 1:
+        assert len(got) == len(space)
+        return
+    assert len(got) == 1000
+    left = 1000 - len(space)
+    pairs = sizes.count(2)
+    assert pairs == (left if most == 2 else round(left * share))
 
 
 def test_timing_of_the_search_on_a_research_universe_sized_panel(budget: Budget) -> None:

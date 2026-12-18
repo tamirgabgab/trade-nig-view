@@ -156,6 +156,7 @@ trading's account and today's entries.
 | Most correlation | 0.7 | two candidates above it are mostly one bet |
 | Regime trend | 63 days | a quarter |
 | Stop, Target | 1, 1.5 σ√h | DT5's least reward to risk is 1.5 |
+| Calibration bins | 10 | the reliability bin $p$'s range counts in |
 | False discovery rate q, method | 0.10, Benjamini-Hochberg | Settings › Quant › Family of strategies |
 | Daily bars from | 2016 | Settings › Quant › Research universe |
 | Covariance window | 252 days | Settings › Quant › Portfolio |

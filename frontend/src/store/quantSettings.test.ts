@@ -50,8 +50,20 @@ describe('sanitizeQuant (QB1, QB2a, QB2b, QB3, QB4, QB5, QB8)', () => {
       agent_nightly: true,
       agent_nightly_set: 'universe',
       agent_telegram: false,
+      seasonality_min_n: 60,
+      seasonality_turn_days: 2,
+      seasonality_alpha: 0.01,
+      break_min_rows: 252,
+      factor_min_days: 120,
+      factor_t: 2.5,
+      agent_max_atoms: 4,
+      agent_pair_share: 40,
+      board_bins: 20,
     };
     expect(sanitizeQuant(q)).toEqual(q);
+    // DEF13: a break that needs more rows than its history falls back with it.
+    const short = sanitizeQuant({ ...q, break_min_rows: 504, break_history: 300 });
+    expect([short.break_min_rows, short.break_history]).toEqual([126, 756]);
     expect(sanitizeQuant({ map_nodes: 5000, relations_source: 'prices' })).toEqual(QUANT_DEFAULTS);
     expect(sanitizeQuant(undefined)).toEqual(QUANT_DEFAULTS);
     expect(sanitizeQuant({ window: 90 })).toEqual({ ...QUANT_DEFAULTS, window: 90 });

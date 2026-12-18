@@ -11378,6 +11378,11 @@ export interface components {
              * @description Factor ETFs with no daily bars here yet
              */
             missing: string[];
+            /**
+             * Significant
+             * @description |t| from which a factor reads as significant
+             */
+            significant: number;
         };
         /** FactorRow */
         FactorRow: {
@@ -19451,6 +19456,51 @@ export interface components {
              * @default true
              */
             agent_telegram: boolean;
+            /**
+             * Seasonality Min N
+             * @default 30
+             */
+            seasonality_min_n: number;
+            /**
+             * Seasonality Turn Days
+             * @default 3
+             */
+            seasonality_turn_days: number;
+            /**
+             * Seasonality Alpha
+             * @default 0.05
+             */
+            seasonality_alpha: number;
+            /**
+             * Break Min Rows
+             * @default 126
+             */
+            break_min_rows: number;
+            /**
+             * Factor Min Days
+             * @default 60
+             */
+            factor_min_days: number;
+            /**
+             * Factor T
+             * @default 2
+             */
+            factor_t: number;
+            /**
+             * Agent Max Atoms
+             * @default 3
+             */
+            agent_max_atoms: number;
+            /**
+             * Agent Pair Share
+             * @default 60
+             */
+            agent_pair_share: number;
+            /**
+             * Board Bins
+             * @default 10
+             */
+            board_bins: number;
         };
         /** QuoteOut */
         QuoteOut: {
@@ -22520,7 +22570,7 @@ export interface components {
             positive: number;
             /**
              * Ci Low
-             * @description 95% interval of the mean, from 30 days
+             * @description 95% interval of the mean, from min_n days
              */
             ci_low: number | null;
             /** Ci High */
@@ -22561,6 +22611,21 @@ export interface components {
              * @description The turn of the month, then the rest
              */
             turn: components["schemas"]["SeasonCell"][];
+            /**
+             * Min N
+             * @description The fewest days a cell needs for its interval and p
+             */
+            min_n: number;
+            /**
+             * Turn Days
+             * @description Trading days after the turn of the month
+             */
+            turn_days: number;
+            /**
+             * Alpha
+             * @description A cell is marked under this Holm-adjusted p
+             */
+            alpha: number;
         };
         /** SectorChoice */
         SectorChoice: {
@@ -31365,6 +31430,9 @@ export interface operations {
                 adjusted?: boolean;
                 /** @description Up to this time (UTC epoch seconds; replay) */
                 origin?: number | null;
+                min_n?: number | null;
+                turn_days?: number | null;
+                alpha?: number | null;
             };
             header?: never;
             path?: never;

@@ -73,6 +73,8 @@ REGIME: tuple[tuple[str, str, str, str | None], ...] = (
     ("breadth", "Concentration: RSP/SPY trend", "RSP", "SPY"),
 )
 REGIME_SYMBOLS = tuple(sorted({s for _, _, a, b in REGIME for s in (a, b) if s is not None}))
+#: The calibration bins the current probability's interval counts in (Settings > Quant's
+#: ``board_bins``, DEF13).
 BINS = 10
 Z95 = 1.959963984540054
 
@@ -246,8 +248,9 @@ def candidate(  # noqa: PLR0915 - one candidate's steps, in their order
     if not math.isfinite(now.p):
         why = now.refit.why or "no calibration yet: too few out-of-sample predictions"
         return replace(out, why=why)
-    bin_of = np.minimum(np.floor(walk.combined[scored] * BINS), BINS - 1)
-    n_bin = int((bin_of == min(math.floor(now.p * BINS), BINS - 1)).sum())
+    bins = quant.board_bins
+    bin_of = np.minimum(np.floor(walk.combined[scored] * bins), bins - 1)
+    n_bin = int((bin_of == min(math.floor(now.p * bins), bins - 1)).sum())
     lo, hi = wilson(now.p * n_bin, n_bin, Z95)
 
     def e_r(p: float) -> float:
