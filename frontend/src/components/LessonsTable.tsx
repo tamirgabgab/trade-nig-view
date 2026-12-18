@@ -17,8 +17,9 @@ export interface LessonRow {
 
 /**
  * The journal's lessons by tag or by paper strategy (LP4, ADR 0153): each row's count, hit rate
- * with its Wilson interval, mean and total, against the rest; worse or better only when the
- * backend's family test (BH) keeps it. Under the minimum: too few, no number.
+ * with its Wilson interval (on a small line under it), mean and total, against the rest; worse or
+ * better only when the backend's family test (BH) keeps it. Under the minimum: too few, no number.
+ * One line a row: the table scrolls sideways under its pinned first column (UT1).
  */
 export function LessonsTable({
   label,
@@ -36,7 +37,7 @@ export function LessonsTable({
   const pct = (x: number | null) => format(x, 'fraction');
   return (
     <div className={styles.scroll}>
-      <table className={`${styles.table} ${own.wrap}`} aria-label={label}>
+      <table className={`${styles.table} ${own.lessons}`} aria-label={label}>
         <thead>
           <tr>
             <th scope="col">{head}</th>
@@ -66,9 +67,16 @@ export function LessonsTable({
                 <>
                   <td>{format(c.tagged.count, 'count')}</td>
                   <td>
-                    {c.tagged.hit === null
-                      ? '—'
-                      : `${pct(c.tagged.hit)} (${pct(c.tagged.low)} to ${pct(c.tagged.high)})`}
+                    {c.tagged.hit === null ? (
+                      '—'
+                    ) : (
+                      <>
+                        {pct(c.tagged.hit)}
+                        <span className={own.interval}>
+                          {pct(c.tagged.low)} to {pct(c.tagged.high)}
+                        </span>
+                      </>
+                    )}
                   </td>
                   <td>{format(c.tagged.mean, kind)}</td>
                   <td>{format(c.tagged.total, kind)}</td>

@@ -16,6 +16,22 @@
   white-space: normal;
 }
 
+/* LP4's lessons (UT1): one line a row, the first column pinned while the numbers scroll. */
+.lessons th[scope='row'],
+.lessons thead th:first-child {
+  position: sticky;
+  left: 0;
+  z-index: 1;
+  /* The surface the table sits on: a panel's own when it sets one, else the page's. */
+  background: var(--table-head-bg, var(--color-bg));
+}
+
+.interval {
+  display: block;
+  color: var(--color-text-muted);
+  font-size: var(--text-caption);
+}
+
 /* LP3's tag picker: a group's tags as checkboxes that wrap, its name before them. */
 .tagGroup {
   display: flex;

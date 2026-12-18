@@ -5,6 +5,7 @@
 import { expect, test, type Locator, type Page } from '@playwright/test';
 
 import { freshStart } from './fixtures.ts';
+import { stubLessons } from './lessonsStub.ts';
 
 /** The texts under `root` that their box cuts: an ellipsis, a hidden overflow, or a button whose
  *  label is wider than the button. A tooltip inside a control is not its text and is skipped. */
@@ -137,4 +138,40 @@ test('UT1: a Planner card’s value on one line, what it counts on its own line'
   const lasts = withdraw.locator('dl').getByText('Lasts in', { exact: true }).locator('..');
   await expect(lasts).toContainText('of the 179 starts');
   expect(await wrapped(withdraw)).toEqual([]);
+});
+
+test('UT1: the lessons table keeps each row to two lines, its names pinned while it scrolls', async ({
+  page,
+}) => {
+  await stubLessons(page);
+  await freshStart(page);
+  await page
+    .getByRole('toolbar', { name: 'Sidebar widgets' })
+    .getByRole('button', { name: 'Show trade plan' })
+    .click();
+  await page.getByRole('tab', { name: 'Journal' }).click();
+  const emotion = page
+    .getByRole('region', { name: 'Lessons' })
+    .getByRole('table', { name: 'Emotion tags' });
+  await expect(emotion.getByRole('row', { name: /^FOMO/ })).toContainText('worse (q 0.020)');
+  await emotion.scrollIntoViewIfNeeded();
+  await page.screenshot({ path: 'test-results/ut1-lessons.png' });
+  // A body row: the name and the numbers on one line, the interval under the rate (two at most).
+  const tall = await emotion.locator('tbody tr').evaluateAll((rows) =>
+    rows
+      .filter((row) => {
+        const size = parseFloat(getComputedStyle(row).fontSize);
+        return row.getBoundingClientRect().height > 3.2 * size;
+      })
+      .map((row) => row.textContent),
+  );
+  expect(tall).toEqual([]);
+  // The tag's name stays in view while the numbers scroll sideways.
+  const frame = emotion.locator('..');
+  await frame.evaluate((box) => {
+    box.scrollLeft = box.scrollWidth;
+  });
+  const name = emotion.getByRole('rowheader').first();
+  const [nameBox, frameBox] = await Promise.all([name.boundingBox(), frame.boundingBox()]);
+  expect(nameBox !== null && frameBox !== null && nameBox.x >= frameBox.x - 0.5).toBe(true);
 });

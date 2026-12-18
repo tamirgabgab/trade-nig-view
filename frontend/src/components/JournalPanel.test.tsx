@@ -292,7 +292,7 @@ it('shows the lessons: too few under the minimum, worse only through the family 
   expect(lessons).toHaveTextContent('7 entered decisions closed with an R');
   const setup = await within(lessons).findByRole('table', { name: 'Setup tags' });
   expect(within(setup).getByRole('row', { name: /^Breakout/ })).toHaveTextContent(
-    /6\s*50\.00% \(15\.00% to 85\.00%\)\s*0\.25\s*1\.50\s*too few\s*not tested/,
+    /6\s*50\.00%15\.00% to 85\.00%\s*0\.25\s*1\.50\s*too few\s*not tested/, // the interval under it
   );
   const mistake = within(lessons).getByRole('table', { name: 'Mistake tags' });
   expect(within(mistake).getByRole('row', { name: /^Entered early/ })).toHaveTextContent(
