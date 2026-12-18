@@ -80,6 +80,7 @@ const run: AgentRun = {
   started: '2026-12-14T10:00:00Z',
   finished: '2026-12-14T10:01:00Z',
   nightly: false,
+  chat: false,
   request: {
     set: { kind: 'universe', symbols: [] },
     side: 'long',

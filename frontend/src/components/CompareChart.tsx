@@ -26,8 +26,19 @@ export interface Curve {
 /**
  * Two runs' equities as a cumulative return from each one's capital, on one time axis from the
  * earlier first bar to the later last one (XY2): A a line in the accent colour, B a dashed one.
+ * A `marker` (XY11: the holdout's first day) is a dotted vertical line with its label.
  */
-export function CompareChart({ a, b, height }: { a: Curve; b: Curve; height: number }) {
+export function CompareChart({
+  a,
+  b,
+  height,
+  marker,
+}: {
+  a: Curve;
+  b: Curve;
+  height: number;
+  marker?: { x: number; label: string };
+}) {
   const [ref, width] = useChartWidth();
   const H = Math.max(height, 120);
   const t0 = Math.min(a.x[0] ?? 0, b.x[0] ?? 0);
@@ -72,6 +83,20 @@ export function CompareChart({ a, b, height }: { a: Curve; b: Curve; height: num
             </text>
           </g>
         ))}
+        {marker !== undefined && (
+          <g>
+            <line
+              className={styles.marker}
+              x1={x(marker.x)}
+              x2={x(marker.x)}
+              y1={TOP}
+              y2={H - BOTTOM}
+            />
+            <text className={styles.tick} x={x(marker.x) - 4} y={TOP + 10}>
+              {marker.label}
+            </text>
+          </g>
+        )}
         {a.x.length > 1 && <path className={styles.a} d={path(a)} />}
         {b.x.length > 1 && <path className={styles.b} d={path(b)} />}
         {dates.map((t, k) => (

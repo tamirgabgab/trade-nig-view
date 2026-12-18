@@ -127,9 +127,7 @@ class AgentRun(BaseModel):
     finished: str | None = None
     nightly: bool = False
     chat: bool = Field(
-        default=False,
-        description="Started from the chat (XY11): counted toward its daily limit",
-        exclude_if=lambda chat: not chat,  # a run saved before XY11 is written as it was
+        default=False, description="Started from the chat (XY11): counted toward its daily limit"
     )
     request: AgentRequest
     horizon: int
