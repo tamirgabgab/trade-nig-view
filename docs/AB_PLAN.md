@@ -199,6 +199,19 @@ Asked in Hebrew before any code of the round, after mapping what Yahoo gives for
 | 7 | Fixtures | Recorded from this session: a slice of Yahoo's raw answer (in agorot) per fund, committed under `backend/tests/fixtures` |
 | 8 | The published price for the unit's test | Found on the web by the session, its source written in the test; asked again if none is found |
 
+## Answers (2026-12-18, before AB5)
+Asked in Hebrew before any change of the round, after mapping the phase's commits (AB0's three before `110a43e8`,
+then the labelled AB1 to AB4 commits between XY's) and the nightly run of 2026-12-18, red in the random Hypothesis
+search on three tests outside AB's code.
+
+| # | Question | Answer |
+|---|---|---|
+| 1 | A bond fund's bar whose open is outside its high-low range (dropped, AB4 answer 3: `HRL-F4.TA` keeps 637 bars since 2019-08, under half its days) | Left as it is; decided before XY12, by whether the real portfolio holds a bond fund. A change is a round of its own |
+| 2 | The final list of funds | `scripts/check_universe.py` run from this session now (Yahoo; Alpaca serves no `.TA` symbol), a failing fund dropped in AB5; the demo still runs it on the user's machine |
+| 3 | "Find a Tel Aviv security" by Yahoo's search | A new round of Phase XY, XY11b, before XY12 |
+| 4 | The demo | One new run of AB0 to AB4 after the last step on `main`; the old AB steps are deleted and their numbers not reused |
+| 5 | The nightly failures (MFI below 0 on a window of falling closes, CCI of a flat window scale-dependent, `fmt` on a value that overflows) | All three fixed in AB5 at their cause, each a fixed `@example` and a line in `FLAKES.md`; only the degenerate windows change, and a fix that moves a number on real data stops and asks |
+| 6 | What comes after Phase AB | Left open: XY8 or UT1, by UT_PLAN's question 1, asked at the next round's start |
+
 ## Questions still open
-- "Find a Tel Aviv security" by Yahoo's search, with adding it to the universe (an M of its own: the universe is a
-  fixed file today): out of Phase AB (answer 6 before AB4).
+- A bond fund's open outside its high-low range: decided before XY12 (answer 1 before AB5).
