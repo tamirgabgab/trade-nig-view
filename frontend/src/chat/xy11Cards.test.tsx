@@ -3,6 +3,7 @@ import { act, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { beforeEach, describe, expect, it } from 'vitest';
 
 import type { ChatMessage, ChatProposal } from '../api/chat.ts';
+import { AGENT_LOG_KEY } from '../api/researchAgent.ts';
 import { useHistoryStore } from '../store/historyStore.ts';
 import { useUiStore } from '../store/uiStore.ts';
 import { jsonResponse, stubApi } from '../test/render.tsx';
@@ -99,8 +100,17 @@ const SURVIVOR = {
 let job = { id: 'j1', state: 'running', done_pct: 40, left_seconds: 10 };
 let run: Record<string, unknown> = { id: 'r1', finished: null, error: null, proposals: [] };
 let proposals: (typeof SURVIVOR)[] = [];
+const plainLog = () => jsonResponse({ runs: [run], proposals });
+let logRoute: () => Promise<Response> = plainLog;
+const stubLog = (route: () => Promise<Response>) => {
+  logRoute = route;
+};
 
 function show(...cards: ChatProposal[]) {
+  return showWith(new QueryClient({ defaultOptions: { queries: { retry: false } } }), ...cards);
+}
+
+function showWith(client: QueryClient, ...cards: ChatProposal[]) {
   const message: ChatMessage = {
     role: 'assistant',
     at: 1,
@@ -109,7 +119,6 @@ function show(...cards: ChatProposal[]) {
     parts: cards.map((proposal) => ({ kind: 'proposal', proposal })),
   };
   useLiveChat.setState({ messages: [message], loaded: CONVERSATION, streaming: false });
-  const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
   const View = () => {
     const shown = useLiveChat((s) => s.messages[0]);
     return shown ? <ChatMessageView message={shown} live={false} /> : null;
@@ -141,6 +150,7 @@ beforeEach(() => {
   job = { id: 'j1', state: 'running', done_pct: 40, left_seconds: 10 };
   run = { id: 'r1', finished: null, error: null, proposals: [], family: null, studied: 0 };
   proposals = [];
+  logRoute = plainLog;
   useHistoryStore.setState(useHistoryStore.getInitialState(), true);
   useUiStore.setState(useUiStore.getInitialState(), true);
   useLiveChat.setState(useLiveChat.getInitialState(), true);
@@ -192,7 +202,7 @@ beforeEach(() => {
     },
     '/api/research/agent/log': () => {
       log('GET', '/api/research/agent/log');
-      return jsonResponse({ runs: [run], proposals });
+      return logRoute();
     },
     '/api/research/agent/proposals/p1': (_u, init) => {
       log(init?.method ?? 'GET', '/api/research/agent/proposals/p1', init);
@@ -286,6 +296,42 @@ describe('XY11 cards', () => {
     const before = asked();
     await new Promise((r) => setTimeout(r, 1500));
     expect(asked()).toBe(before);
+  });
+
+  it('does not take a log cached before the run for a pruned run', async () => {
+    job = { ...job, state: 'failed', done_pct: 10 };
+    run = { ...run, finished: 'x', error: 'No symbol of the set could be read' };
+    const client = new QueryClient({
+      defaultOptions: { queries: { retry: false, staleTime: 60_000 } },
+    });
+    client.setQueryData(AGENT_LOG_KEY, { runs: [], proposals: [] }); // read before the run
+    showWith(client, RESEARCH);
+    expect(
+      await screen.findByText(
+        'Ended without a result: No symbol of the set could be read',
+        {},
+        {
+          timeout: 3000,
+        },
+      ),
+    ).toBeTruthy();
+  });
+
+  it('does not take a failed read of the log for a pruned run', async () => {
+    job = { ...job, state: 'done', done_pct: 100 };
+    let fail = true;
+    stubLog(() => {
+      if (fail) return Promise.resolve(new Response('{"detail":"busy"}', { status: 503 }));
+      return jsonResponse({
+        runs: [{ ...run, finished: 'x', family: { candidates: 5 } }],
+        proposals,
+      });
+    });
+    show(RESEARCH);
+    await new Promise((r) => setTimeout(r, 300));
+    expect(screen.queryByText(/no longer in the research agent/)).toBeNull();
+    fail = false;
+    expect(await screen.findByText(/Done: 5 candidates/, {}, { timeout: 3000 })).toBeTruthy();
   });
 
   it('says so when a run proposes nothing', async () => {

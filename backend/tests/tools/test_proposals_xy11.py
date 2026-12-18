@@ -409,3 +409,33 @@ def test_a_refused_research_run_may_be_fixed_once_in_the_answer(
     cards = [d for n, d in ask(app_with_claude, "Find one") if n == "proposal"]
     assert [c["state"] for c in cards] == ["refused", "proposed"]
     _wait_run(app_with_claude, cards[1]["body"]["run"])
+
+
+def test_fixed_weights_on_a_day_one_model_has_no_return_count_its_share_only() -> None:
+    """Second review: 20/20 with B's record starting later; on A's days alone the record is
+    0.2 r_A, not the mean scaled by 0.4."""
+    base = AgentDefinition.model_validate(
+        {
+            "profile": "position",
+            "strategies": [{"strategy": MODEL, "symbols": ["AAPL"]}],
+            "start": "2025-01-02",
+            "mode": "forward",
+        }
+    )
+    fixed = base.model_copy(
+        update={
+            "weighting": "fixed",
+            "strategies": [
+                base.strategies[0].model_copy(update={"weight": 20}),
+                base.strategies[0].model_copy(update={"strategy": OTHER, "weight": 20}),
+            ],
+        }
+    )
+    records = {MODEL: _record(A, "2025-06-01"), OTHER: _record(B[:100], "2025-06-01", "2025-03-01")}
+    got = variant.compare(base, fixed, lambda n: records[n], {}, "k")
+    a = dict(zip(_days(200), A, strict=True))
+    b = dict(zip(_days(100, "2025-03-01"), B[:100], strict=True))
+    cut = date(2025, 6, 1).toordinal() - EPOCH
+    early = [d for d in _days(200) if d < cut]
+    expected = np.prod([1 + 0.2 * a[d] + 0.2 * b.get(d, 0.0) for d in early]) - 1
+    assert got.proposed.out_of_sample.total_return == pytest.approx(expected, rel=1e-12)

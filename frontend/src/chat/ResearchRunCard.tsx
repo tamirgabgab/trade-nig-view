@@ -3,7 +3,7 @@ import { useState } from 'react';
 
 import { ALERTS_KEY } from '../api/alerts.ts';
 import type { ChatProposal } from '../api/chat.ts';
-import { apiDelete, apiGet, errorText, type Schemas } from '../api/client.ts';
+import { ApiError, apiDelete, apiGet, errorText, type Schemas } from '../api/client.ts';
 import { AGENT_LOG_KEY, decideProposal, useAgentLog, type Proposal } from '../api/researchAgent.ts';
 import { Button } from '../components/Button.tsx';
 import { format, plural } from '../components/formatNumber.ts';
@@ -21,12 +21,13 @@ const STATE: Record<Proposal['state'], string> = {
   dismissed: 'Dismissed (still counted)',
 };
 
-/** The job's state, or null once it is gone (ended long ago, or ChartLab restarted). */
+/** The job's state, or null once it is gone (ended long ago, or ChartLab restarted: a 404). */
 async function fetchJob(id: string): Promise<JobOut | null> {
   try {
     return await apiGet(`/planner/jobs/${id}`, (b) => b as JobOut);
-  } catch {
-    return null;
+  } catch (e) {
+    if (e instanceof ApiError && e.status === 404) return null;
+    throw e;
   }
 }
 
@@ -52,7 +53,13 @@ export function ResearchRunCard({ proposal: p }: { proposal: ChatProposal }) {
   const run = log.data?.runs.find((r) => r.id === body.run);
   const done = run !== undefined && (run.finished !== null || run.error !== null);
   // Its job is over and the log no longer has it (pruned, or deleted): nothing more will come.
-  const gone = run === undefined && job.isFetched && !running && log.isFetched;
+  // Only a log read after the job was seen over counts (a cached one may predate the run).
+  const gone =
+    run === undefined &&
+    job.isSuccess &&
+    !running &&
+    log.isSuccess &&
+    log.dataUpdatedAt > job.dataUpdatedAt;
   if ((done || gone) !== ended) setEnded(done || gone);
   const survivors = (run?.proposals ?? []).flatMap((id) => {
     const found = log.data?.proposals.find((x) => x.id === id);
