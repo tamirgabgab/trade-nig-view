@@ -21,8 +21,28 @@ div.dialog {
   min-height: 0;
 }
 
+/* The list's box: a thin shadow along its bottom edge while more sections are below (UT1). */
+.sectionsBox {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+}
+
+.sectionsBox[data-more]::after {
+  position: absolute;
+  right: 1px;
+  bottom: 0;
+  left: 0;
+  height: 12px;
+  box-shadow: inset 0 -10px 8px -8px rgb(0 0 0 / 50%);
+  content: '';
+  pointer-events: none;
+}
+
 .sections {
   display: flex;
+  flex: 1;
   flex-direction: column;
   gap: 2px;
   /* More sections than a short window holds scroll, under no footer (DEF11). */

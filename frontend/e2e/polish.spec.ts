@@ -175,3 +175,20 @@ test('UT1: the lessons table keeps each row to two lines, its names pinned while
   const [nameBox, frameBox] = await Promise.all([name.boundingBox(), frame.boundingBox()]);
   expect(nameBox !== null && frameBox !== null && nameBox.x >= frameBox.x - 0.5).toBe(true);
 });
+
+test('UT1: the Settings list shows a shadow at its bottom edge while more sections are below', async ({
+  page,
+}) => {
+  await page.getByRole('button', { name: 'Settings', exact: true }).click();
+  const list = page
+    .getByRole('dialog', { name: 'Settings' })
+    .getByRole('tablist', { name: 'Settings sections' });
+  const box = list.locator('..');
+  // At 1280×800 the sections are taller than the list: more below, then none at the end.
+  expect(await list.evaluate((l) => l.scrollHeight > l.clientHeight)).toBe(true);
+  await expect(box).toHaveAttribute('data-more', '');
+  await list.evaluate((l) => {
+    l.scrollTop = l.scrollHeight;
+  });
+  await expect(box).not.toHaveAttribute('data-more');
+});

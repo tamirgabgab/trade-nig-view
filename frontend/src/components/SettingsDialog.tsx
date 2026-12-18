@@ -1,5 +1,5 @@
 import { useQueryClient } from '@tanstack/react-query';
-import { useState } from 'react';
+import { useLayoutEffect, useRef, useState } from 'react';
 
 import type { AppSettings } from '../api/settings.ts';
 import {
@@ -440,6 +440,24 @@ export function SettingsDialog() {
   const [importError, setImportError] = useState<string | null>(null);
   const client = useQueryClient();
   const { shown, attrs, key } = usePresence(open ? true : null);
+  // More sections below the list's bottom edge (UT1): a thin shadow there says so.
+  const navBox = useRef<HTMLDivElement>(null);
+  const [more, setMore] = useState(false);
+  const measureMore = () => {
+    const list = navBox.current?.firstElementChild;
+    if (list) setMore(list.scrollTop + list.clientHeight < list.scrollHeight - 1);
+  };
+  useLayoutEffect(() => {
+    const list = navBox.current?.firstElementChild;
+    if (!list) return;
+    measureMore();
+    if (typeof ResizeObserver === 'undefined') return;
+    const observer = new ResizeObserver(measureMore);
+    observer.observe(list);
+    return () => {
+      observer.disconnect();
+    };
+  }, [shown]);
   if (shown === null) return null;
 
   const resettable = RESETTABLE.find((s) => s === section.replace('-', '_'));
@@ -495,19 +513,26 @@ export function SettingsDialog() {
         />
       </div>
       <div className={styles.layout}>
-        <Tabs
-          id="settings"
-          label="Settings sections"
-          tabs={SECTIONS}
-          value={section}
-          onChange={(next) => {
-            setSection(next);
-            setQuery('');
-          }}
-          vertical
-          className={styles.sections}
-          tabClassName={styles.section}
-        />
+        <div
+          ref={navBox}
+          className={styles.sectionsBox}
+          data-more={more ? '' : undefined}
+          onScrollCapture={measureMore}
+        >
+          <Tabs
+            id="settings"
+            label="Settings sections"
+            tabs={SECTIONS}
+            value={section}
+            onChange={(next) => {
+              setSection(next);
+              setQuery('');
+            }}
+            vertical
+            className={styles.sections}
+            tabClassName={styles.section}
+          />
+        </div>
         {/* The results take the open section's place, so the tab keeps its panel. */}
         <div className={styles.body} {...tabPanel('settings', section)}>
           {query.trim() !== '' ? (
