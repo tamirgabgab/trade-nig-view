@@ -162,16 +162,18 @@ export function withLook(d: Drawing, look: DrawingDefault): Drawing {
   };
 }
 
-/** A new drawing of `type` at `points`, with the tool's my default (DEF10, ADR 0139) or the app's
- *  style and props (`props` on top: the icon picked in the toolbar). The default is copied in, so
- *  changing it later never moves a drawing already on the chart. */
+/** A new drawing of `type` at `points`, with the look last set by hand on the tool's drawings
+ *  (SA1), else the tool's my default (DEF10, ADR 0139), else the app's style and props (`props`
+ *  on top: the icon picked in the toolbar). The look is copied in, so changing it later never
+ *  moves a drawing already on the chart. */
 export function newDrawing(
   type: DrawingType,
   points: Anchor[],
   id: string,
   props: Drawing['props'] = {},
+  last: Partial<Record<DrawingType, DrawingDefault>> = {},
 ): Drawing {
-  const look = useMyDefaults.getState().drawings[type] ?? appDrawingDefault(type);
+  const look = last[type] ?? useMyDefaults.getState().drawings[type] ?? appDrawingDefault(type);
   const drawing = withLook(
     {
       id,
@@ -360,7 +362,13 @@ export class DrawingManager {
         const id = crypto.randomUUID();
         const points = Array.from({ length: POINT_COUNT[s.tool] }, () => anchor);
         this.creating = {
-          drawing: newDrawing(s.tool, points, id, s.tool === 'icon' ? { icon: s.iconName } : {}),
+          drawing: newDrawing(
+            s.tool,
+            points,
+            id,
+            s.tool === 'icon' ? { icon: s.iconName } : {},
+            s.lastStyle,
+          ),
           placed: 1,
           down: p,
           dragged: false,

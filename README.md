@@ -43,6 +43,9 @@ user's machine.
 - **The right rail** (UT2, ADR 0182): names beside its icons at a click, kept; the buttons you use pinned (a
   right-click or Settings › General › Side panel tabs), the rest under More tabs at its foot, so it fits 1280×800;
   views cross-fade and the side panel's content slides in, with no motion under reduced motion.
+- **A wide and split side panel** (UT3, ADR 0184): each tab keeps its own width, Strategy opens at half the window
+  and Widen the panel makes any tab so; Open below (or Shift+click on the rail) shows a second tab under the first,
+  with a line between them; from 600 px Strategy, Scan, the Journal and the leaderboard lay out in two columns.
 
 **Settings and my defaults**
 - One Settings dialog on the gear: its sections in a list (General, Appearance, Chart, Numbers, Dates & time, Currency, Day trading, Market data,

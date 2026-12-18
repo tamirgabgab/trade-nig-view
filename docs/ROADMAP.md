@@ -968,13 +968,19 @@ against XY10 to XY17 is the user's call. The questions before each round are at 
 - [x] UT1 — Polish: KPI cards on one line, page charts' clipped axis, the Strategy panel, the Lessons table, the rail
   at 800 px, Settings' cut list, the Watchlist's gap, empty pages (ADR 0181)
 - [x] UT2 — The right rail with names and pinned tabs; transitions between views and of the side panel (ADR 0182)
-- [ ] UT3 — The side panel wide (half the window) and split (two tabs at once); two-column layouts when wide
+- [x] UT3 — The side panel wide (half the window) and split (two tabs at once); two-column layouts when wide (ADR 0184)
 - [ ] UT4 — The notification centre: a bell with unread messages, every message kept with a link to its place
 - [ ] UT5 — The Today view: what changed in your own things since the last look, pulled, never pushed
 - [ ] UT6 — One kit for the page charts: the axis, a hover readout, a crosshair, zoom, PNG
 - [ ] UT7 — The Planner's results as a story: a sentence, the chart, the numbers; the assumptions folded
 - [ ] UT8 — A navigator under the chart: the whole history, the visible window as a box to drag
 - [ ] UT9 — The close: a review of the phase, the guide, one combined demo
+
+### Phase SA — Small additions (planned 2026-12-18)
+Asked for by the user on 2026-12-18 ([SA_PLAN.md](SA_PLAN.md)): six of eight small proposals, in one round. No
+existing number changes.
+- [ ] SA1 — Recent symbols in search; the next drawing in the last style and a pinned default; a note per symbol;
+  the calendar as `.ics`; seasonality in Statistics; the volume profile (visible range, fixed range, per session)
 
 ### Phase ES — Employee equity: ESPP and RSU (planned 2026-12-04, later)
 Asked for by the user on 2026-12-04 ([ES_PLAN.md](ES_PLAN.md)): one employer stock for ESPP and one for RSU, their

@@ -6,15 +6,14 @@ import { useLeaderboard, type ProfileId } from '../api/leaderboard.ts';
 import { useProfiles } from '../api/strategies.ts';
 import { useJobStore, type Run } from '../store/jobStore.ts';
 import { useProfileStore } from '../store/profileStore.ts';
-import { useUiStore, type SidebarTab } from '../store/uiStore.ts';
+import { showsTab, useUiStore, type SidebarTab } from '../store/uiStore.ts';
 import { format } from './formatNumber.ts';
 import styles from './RunStatus.module.css';
 
 /** The chart's side panel shows `tab`: the run's screen is in view. */
 function onSidebar(tab: SidebarTab): boolean {
   const ui = useUiStore.getState();
-  const open = ui.watchlist.docked || ui.watchlist.floating;
-  return ui.view === 'chart' && open && ui.sidebarTab === tab;
+  return ui.view === 'chart' && showsTab(ui, tab);
 }
 
 /** Watch a run read from the backend: tracked while `active`, ended (with `done`) once not. */

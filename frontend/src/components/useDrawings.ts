@@ -11,7 +11,6 @@ import { useDrawingStore } from '../store/drawingStore.ts';
 import { useReplayStore } from '../store/replayStore.ts';
 import { selectModalOpen, useUiStore } from '../store/uiStore.ts';
 import { removeDrawing, setDrawingFlush } from './drawingRemoval.ts';
-import { NARROW_QUERY } from './useMediaQuery.ts';
 
 /** Saves wait this long after the last change (a drag is many changes). */
 export const SAVE_DELAY_MS = 600;
@@ -227,11 +226,8 @@ export function useDrawingManager(): (engine: ChartEngine | null) => void {
                       ? 'tradeplan'
                       : null;
                 if (tab === null) return;
-                // Show the tool's tab (showSidebar toggles: only when it is not showing).
-                const ui = useUiStore.getState();
-                const narrow = window.matchMedia(NARROW_QUERY).matches;
-                const open = narrow ? ui.watchlist.floating : ui.watchlist.docked;
-                if (!open || ui.sidebarTab !== tab) ui.showSidebar(tab, narrow);
+                // Show the tool's tab (never closes it; a tab shown below stays there).
+                useUiStore.getState().openSidebar(tab);
               },
             });
     },

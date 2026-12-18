@@ -1,0 +1,14 @@
+/* Two columns in a side panel 600 px or wider (UT3, ADR 0184): RightSidebar marks it `data-wide`
+   from the width it already knows, so a drag, Widen and the lower tab all follow. Narrower, the
+   parts stack in their order. */
+:global(#side-panel[data-wide]) .columns {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-4);
+  align-items: start;
+}
+
+/* A part that has columns of its own takes the whole row (Lessons in the Journal). */
+.span {
+  grid-column: 1 / -1;
+}

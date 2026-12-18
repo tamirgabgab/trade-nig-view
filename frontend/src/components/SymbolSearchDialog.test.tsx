@@ -3,6 +3,7 @@ import userEvent from '@testing-library/user-event';
 
 import { App } from '../App.tsx';
 import { useChartStore } from '../store/chartStore.ts';
+import { RECENT_SYMBOLS, useIndicatorPicks } from '../store/indicatorPicksStore.ts';
 import { useUiStore } from '../store/uiStore.ts';
 import {
   AAPL_BARS,
@@ -20,6 +21,7 @@ vi.mock('../chart/ChartEngine.ts', () => import('../test/fakeChartEngine.ts'));
 beforeEach(() => {
   useChartStore.setState(useChartStore.getInitialState());
   useUiStore.setState(useUiStore.getInitialState());
+  useIndicatorPicks.setState({ recentSymbols: [] });
   stubApi({
     '/api/health': { body: HEALTH_OK },
     '/api/symbols': { body: SYMBOLS },
@@ -39,6 +41,40 @@ function options(): string[] {
 }
 
 describe('SymbolSearchDialog', () => {
+  it('lists the symbols opened last first on an empty query, each once, and clears them', async () => {
+    const user = userEvent.setup();
+    renderWithQuery(<App />);
+    await screen.findAllByText('TSLA');
+    useChartStore.getState().setSymbol('TSLA');
+    useChartStore.getState().setSymbol('GBPUSD=X');
+    expect(useIndicatorPicks.getState().recentSymbols.slice(0, 2)).toEqual(['GBPUSD=X', 'TSLA']);
+
+    await user.click(screen.getByRole('button', { name: /Symbol search/ }));
+    const dialog = await screen.findByRole('dialog', { name: 'Symbol search' });
+    const recent = within(dialog).getByRole('group', { name: 'Recent' });
+    expect(
+      within(recent)
+        .getAllByRole('option')
+        .map((o) => o.textContent),
+    ).toEqual([expect.stringContaining('GBPUSD'), expect.stringContaining('TSLA')]);
+    expect(options()).toHaveLength(SYMBOLS.length); // each symbol once
+    // A query hides the recent group.
+    await user.type(within(dialog).getByRole('combobox', { name: 'Symbol' }), 'ts');
+    expect(within(dialog).queryByRole('group', { name: 'Recent' })).not.toBeInTheDocument();
+
+    await user.click(within(dialog).getByRole('button', { name: 'Clear recent' }));
+    expect(useIndicatorPicks.getState().recentSymbols).toEqual([]);
+  });
+
+  it('keeps the last ten symbols opened, without repeats', () => {
+    const { noteOpened } = useIndicatorPicks.getState();
+    for (let i = 0; i < 12; i++) noteOpened(`S${String(i)}`);
+    noteOpened('S5');
+    const list = useIndicatorPicks.getState().recentSymbols;
+    expect(list).toHaveLength(RECENT_SYMBOLS);
+    expect(list.slice(0, 3)).toEqual(['S5', 'S11', 'S10']);
+  });
+
   it('opens when a letter is typed on the page, seeded with that letter', async () => {
     const user = userEvent.setup();
     renderWithQuery(<App />);

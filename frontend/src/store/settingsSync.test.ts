@@ -392,10 +392,12 @@ describe('settings sync (DEF0)', () => {
     expect(server.settings.tools).toEqual({
       favourites: ['rsi', 'macd'],
       recent: ['ema'],
+      recent_symbols: [],
       magnet: 'strong',
       stay_in_drawing: true,
       last_tool: { lines: 'ray' },
       icon: 'flag',
+      last_style: {},
     });
     expect(localStorage.getItem('chartlab.indicatorPicks')).toBeNull();
     expect(localStorage.getItem('chartlab.drawingTools')).toBeNull();

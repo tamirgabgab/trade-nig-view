@@ -38,12 +38,15 @@ export interface CalendarQuery {
   kinds?: readonly EventKind[] | undefined;
 }
 
-function calendarPath({ start, end, symbols, kinds }: CalendarQuery): string {
+function calendarPath({ start, end, symbols, kinds }: CalendarQuery, file = ''): string {
   const query = new URLSearchParams({ start, end });
   if (symbols !== null) query.set('symbols', symbols.join(','));
   for (const kind of kinds ?? []) query.append('kinds', kind);
-  return `/calendar?${query.toString()}`;
+  return `/calendar${file}?${query.toString()}`;
 }
+
+/** The same events as an iCalendar file to download (SA1). */
+export const calendarIcsUrl = (request: CalendarQuery) => `/api${calendarPath(request, '.ics')}`;
 
 export function useCalendar(request: CalendarQuery, enabled = true) {
   const path = calendarPath(request);

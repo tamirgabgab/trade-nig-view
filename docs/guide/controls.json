@@ -92,7 +92,9 @@
     "^Watchlist and details › Trade plan › Journal › Lessons › Results by day › Decisions of \\d{4}-\\d{2}-\\d{2}$": "guide-indicators-and-analysis#journal",
     "^Settings › General › Side panel tabs › ": "guide-settings#general",
     "^Watchlist and details › Sidebar widgets › More tabs › ": "guide-chart#the-sidebar",
-    "^Watchlist and details › Sidebar widgets › Rail buttons › ": "guide-chart#the-sidebar"
+    "^Watchlist and details › Sidebar widgets › Rail buttons › ": "guide-chart#the-sidebar",
+    "^Watchlist and details › [^›]+ › (?:Widen the panel|Narrow the panel|Close [^›]+)$": "guide-chart#the-sidebar",
+    "^Watchlist and details › [^›]+ › Open below(?: › [^›]+){0,2}$": "guide-chart#the-sidebar"
   },
   "controls": {
     "App toolbar › Alert": "guide-chart#alerts",

@@ -562,9 +562,19 @@ background: see [Settings](learn:guide-settings#chart).
 - **A right-click on the rail** lists every button with a tick on the pinned ones: a pick pins or unpins it, and the
   list stays open for several. **Settings › General › Side panel tabs** does the same, and orders the pinned
   buttons inside their group ([General](learn:guide-settings#general)).
-- **Resize the side panel:** drag its left edge (or `←` `→` on it); a double-click returns it to 320 px. From 1,024
-  to 1,099 px the panel stays beside the chart, at most 280 px wide; below 1,024 px it floats over the chart and
-  closes with `Esc` or a click outside.
+- **Resize the side panel:** drag its left edge (or `←` `→` on it); a double-click returns it to its first width.
+  Each tab keeps its own width (UT3): **Strategy** opens at half the window, the other tabs at 320 px, and a tab
+  you drag stays as you left it. From 1,024 to 1,099 px the panel stays beside the chart, at most 280 px wide, with
+  no wide tab and no split; below 1,024 px it floats over the chart and closes with `Esc` or a click outside.
+- **Widen the panel** (the `⤢` in a tab's header) makes the tab half the window; **Narrow the panel** returns it to
+  the panel's width. From 600 px wide, **Strategy**, **Scan**, the **Journal** and the leaderboard lay out in two
+  columns.
+- **Open below** (in a tab's header) lists the other tabs: a pick shows it under the open one, and picking it again
+  takes it away. A `Shift`+click on a rail button does the same. The rail marks both tabs, and a click on the lower
+  one's button closes it. Drag the line between them (or `↑` `↓` on it) to share the height; **Close** in the lower
+  tab's header, or `Esc` on its header or line, closes it. Below, the watchlist shows its rows without the symbol's card. ChartLab keeps both tabs and the line across a reload.
+![Strategy at half the window, the watchlist below it](img/sidebar-split.png)
+
 - The `?` in a tab's header opens its section of this guide.
 
 ### The watchlist

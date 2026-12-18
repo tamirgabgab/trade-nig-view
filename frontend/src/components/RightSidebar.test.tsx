@@ -4,6 +4,7 @@ import userEvent from '@testing-library/user-event';
 import type { Gap } from '../api/analysis.ts';
 import { useChartDataStore } from '../store/chartDataStore.ts';
 import { GENERAL_DEFAULTS } from '../store/generalSettings.ts';
+import { usePanelWidthStore } from '../store/panelWidthStore.ts';
 import { useStructureStore } from '../store/structureStore.ts';
 import { useSettingsStore } from '../store/settingsStore.ts';
 import { useUiStore } from '../store/uiStore.ts';
@@ -278,4 +279,108 @@ describe('RightSidebar', () => {
     expect(screen.getByRole('status')).toHaveTextContent('Loading…');
     expect(await screen.findByRole('radiogroup', { name: 'Trader profile' })).toBeInTheDocument();
   });
+});
+
+describe('the wide and split side panel (UT3)', () => {
+  const belowTitle = () => document.getElementById('sidebar-below-title');
+
+  it('Widen keeps each tab its own width; Narrow brings it back', async () => {
+    stubWindow(false);
+    usePanelWidthStore.setState(usePanelWidthStore.getInitialState(), true);
+    const user = userEvent.setup();
+    renderWithQuery(<RightSidebar />);
+    await user.click(screen.getByRole('button', { name: 'Widen the panel' }));
+    expect(usePanelWidthStore.getState().tabs).toEqual({ watchlist: 'wide' });
+    expect(screen.getByRole('button', { name: 'Narrow the panel' })).toHaveAttribute(
+      'aria-pressed',
+      'true',
+    );
+    // Another tab keeps the panel's width.
+    act(() => {
+      useUiStore.getState().showSidebar('data', false);
+    });
+    expect(screen.getByRole('button', { name: 'Widen the panel' })).toBeInTheDocument();
+    act(() => {
+      useUiStore.getState().showSidebar('watchlist', false);
+    });
+    await user.click(screen.getByRole('button', { name: 'Narrow the panel' }));
+    expect(usePanelWidthStore.getState().tabs).toEqual({ watchlist: 320 });
+  });
+
+  it('Open below shows a second tab under the first, closed by its button or Esc', async () => {
+    stubWindow(false);
+    const user = userEvent.setup();
+    renderWithQuery(<RightSidebar />);
+    await user.click(screen.getByRole('button', { name: 'Open below' }));
+    const menu = screen.getByRole('menu', { name: 'Open below' });
+    // Every tab but the open one.
+    expect(within(menu).queryByRole('menuitemcheckbox', { name: 'Watchlist' })).toBeNull();
+    await user.click(within(menu).getByRole('menuitemcheckbox', { name: 'Data window' }));
+    expect(belowTitle()).toHaveTextContent('Data window');
+    expect(screen.getByRole('separator', { name: 'Resize the lower tab' })).toBeInTheDocument();
+    // The rail shows both open.
+    const rail = screen.getByRole('toolbar', { name: 'Sidebar widgets' });
+    expect(within(rail).getByRole('button', { name: 'Hide data window' })).toHaveAttribute(
+      'aria-pressed',
+      'true',
+    );
+    await user.click(screen.getByRole('button', { name: 'Close Data window' }));
+    expect(belowTitle()).toBeNull();
+    // Esc in the lower tab's content is the content's; on its header it closes the tab, the
+    // focus back on Open below.
+    act(() => {
+      useUiStore.getState().setSidebarBelow('data');
+    });
+    const lower = screen.getByRole('region', { name: 'Data window' });
+    const content = lower.querySelector('div[class*="scroll"] *');
+    if (content === null) throw new Error('no content');
+    fireEvent.keyDown(content, { key: 'Escape' });
+    expect(belowTitle()).toHaveTextContent('Data window');
+    fireEvent.keyDown(screen.getByRole('button', { name: 'Close Data window' }), {
+      key: 'Escape',
+    });
+    expect(belowTitle()).toBeNull();
+    expect(screen.getByRole('button', { name: 'Open below' })).toHaveFocus();
+  });
+
+  it('Shift+click on a rail button opens it below; a plain click on it closes it', async () => {
+    stubWindow(false);
+    const user = userEvent.setup();
+    renderWithQuery(<RightSidebar />);
+    const rail = screen.getByRole('toolbar', { name: 'Sidebar widgets' });
+    await user.keyboard('{Shift>}');
+    await user.click(within(rail).getByRole('button', { name: 'Show data window' }));
+    await user.keyboard('{/Shift}');
+    expect(useUiStore.getState()).toMatchObject({ sidebarTab: 'watchlist', sidebarBelow: 'data' });
+    await user.click(within(rail).getByRole('button', { name: 'Hide data window' }));
+    expect(useUiStore.getState().sidebarBelow).toBeNull();
+    expect(watchlist()).toBeInTheDocument();
+  });
+
+  it('floating (narrow), no Widen, no Open below, no lower tab', () => {
+    stubWindow(true);
+    useUiStore.setState({
+      sidebarBelow: 'data',
+      watchlist: { docked: true, floating: true },
+    });
+    renderWithQuery(<RightSidebar />);
+    expect(screen.queryByRole('button', { name: 'Widen the panel' })).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Open below' })).toBeNull();
+    expect(belowTitle()).toBeNull();
+  });
+});
+
+it('marks the panel wide from 600 px, for the two-column layouts (UT3)', () => {
+  stubWindow(false);
+  usePanelWidthStore.setState({
+    ...usePanelWidthStore.getInitialState(),
+    tabs: { watchlist: 599 },
+  });
+  renderWithQuery(<RightSidebar />);
+  const panel = () => document.getElementById('side-panel');
+  expect(panel()).not.toHaveAttribute('data-wide');
+  act(() => {
+    usePanelWidthStore.getState().setTabWidth('watchlist', 600);
+  });
+  expect(panel()).toHaveAttribute('data-wide');
 });

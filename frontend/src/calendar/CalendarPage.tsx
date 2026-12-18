@@ -1,6 +1,12 @@
 import { useMemo, useState } from 'react';
 
-import { EVENT_KINDS, useCalendar, type CalendarEvent, type EventKind } from '../api/calendar.ts';
+import {
+  calendarIcsUrl,
+  EVENT_KINDS,
+  useCalendar,
+  type CalendarEvent,
+  type EventKind,
+} from '../api/calendar.ts';
 import { errorText } from '../api/client.ts';
 import { useWatchlists } from '../api/watchlists.ts';
 import { formatDay } from '../components/calendar.ts';
@@ -16,7 +22,7 @@ import { useChartDataStore } from '../store/chartDataStore.ts';
 import { useChartStore } from '../store/chartStore.ts';
 import { useUiStore } from '../store/uiStore.ts';
 import styles from './Calendar.module.css';
-import { eventText, KIND_NAMES, monthWeeks, shiftMonth, sourceText } from './events.ts';
+import { eventText, KIND_NAMES, monthWeeks, shiftMonth, sourceText, yearAhead } from './events.ts';
 
 type Mode = 'month' | 'agenda';
 const ALL = '';
@@ -128,6 +134,19 @@ export function CalendarPage({ className }: { className: string | undefined }) {
       >
         This month
       </button>
+      <a
+        className={styles.today}
+        download="chartlab-calendar.ics"
+        title="The events the filters show, from today to a year ahead, for Google Calendar or Outlook"
+        href={calendarIcsUrl({
+          start: today,
+          end: yearAhead(today),
+          symbols: chosen === undefined ? null : chosen.sections.flatMap((s) => s.symbols),
+          kinds: EVENT_KINDS.filter((k) => kinds.has(k)),
+        })}
+      >
+        Export .ics
+      </a>
       <SegmentedControl
         label="Calendar view"
         value={mode}

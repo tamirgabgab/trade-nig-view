@@ -11155,6 +11155,104 @@
         }
       }
     },
+    "/api/calendar.ics": {
+      "get": {
+        "tags": [
+          "calendar"
+        ],
+        "summary": "Get Calendar Ics",
+        "description": "``GET /api/calendar``'s events as an iCalendar file to download (SA1): a symbol's event\ntitled with its ticker, a market's as it is.",
+        "operationId": "get_calendar_ics_api_calendar_ics_get",
+        "parameters": [
+          {
+            "name": "start",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "date",
+              "title": "Start"
+            }
+          },
+          {
+            "name": "end",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "date",
+              "title": "End"
+            }
+          },
+          {
+            "name": "symbols",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "maxLength": 4000
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Comma-separated; omitted: every watchlist's",
+              "title": "Symbols"
+            },
+            "description": "Comma-separated; omitted: every watchlist's"
+          },
+          {
+            "name": "kinds",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "array",
+                  "items": {
+                    "enum": [
+                      "holiday",
+                      "early_close",
+                      "earnings",
+                      "dividend",
+                      "split",
+                      "boi_rate"
+                    ],
+                    "type": "string"
+                  }
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Omitted: every kind",
+              "title": "Kinds"
+            },
+            "description": "Omitted: every kind"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "An iCalendar file",
+            "content": {
+              "text/calendar": {}
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/alerts": {
       "get": {
         "tags": [
@@ -61373,6 +61471,16 @@
             "maxItems": 6,
             "title": "Recent"
           },
+          "recent_symbols": {
+            "items": {
+              "type": "string",
+              "maxLength": 120,
+              "minLength": 1
+            },
+            "type": "array",
+            "maxItems": 10,
+            "title": "Recent Symbols"
+          },
           "magnet": {
             "type": "string",
             "enum": [
@@ -61441,6 +61549,38 @@
             ],
             "title": "Icon",
             "default": "arrow-up"
+          },
+          "last_style": {
+            "additionalProperties": {
+              "$ref": "#/components/schemas/DrawingDefaults"
+            },
+            "propertyNames": {
+              "enum": [
+                "trend_line",
+                "ray",
+                "extended_line",
+                "horizontal_line",
+                "horizontal_ray",
+                "vertical_line",
+                "rectangle",
+                "text",
+                "fib_retracement",
+                "fib_extension",
+                "parallel_channel",
+                "price_range",
+                "date_range",
+                "date_price_range",
+                "return_range",
+                "stats_range",
+                "trade_plan",
+                "icon",
+                "xabcd",
+                "abcd",
+                "head_shoulders"
+              ]
+            },
+            "type": "object",
+            "title": "Last Style"
           }
         },
         "additionalProperties": false,

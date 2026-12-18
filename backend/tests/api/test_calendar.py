@@ -81,3 +81,21 @@ def test_a_bad_window_is_a_422(client: TestClient) -> None:
     )
     assert client.get("/api/calendar", params={"start": "2026-01-01", "end": "2026-01-02",
                                                "kinds": "rain"}).status_code == 422  # fmt: skip
+
+
+def test_the_month_as_an_ics_file_to_download(client: TestClient) -> None:
+    """SA1: the same events, each a VEVENT titled with its ticker, downloaded as a file."""
+    r = client.get("/api/calendar.ics", params={"start": "2026-11-01", "end": "2026-11-30"})
+    assert r.status_code == 200, r.text
+    assert r.headers["content-type"].startswith("text/calendar")
+    assert "attachment" in r.headers["content-disposition"]
+    lines = r.text.replace("\r\n ", "").split("\r\n")
+    assert lines.count("BEGIN:VEVENT") == 5
+    assert "SUMMARY:AAA dividend" in lines
+    assert "DESCRIPTION:$0.26 a share\\, paid 2026-11-13\\, source: alpaca" in lines
+    assert "DTSTART:20261127T180000Z" in lines  # the early close at 13:00 New York
+    only = client.get(
+        "/api/calendar.ics",
+        params={"start": "2026-11-01", "end": "2026-11-30", "kinds": "boi_rate"},
+    )
+    assert only.text.count("BEGIN:VEVENT") == 1

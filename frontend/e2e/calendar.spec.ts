@@ -75,3 +75,15 @@ test('the command palette opens the calendar', async ({ page }) => {
   await expect(page.getByRole('region', { name: 'Calendar' })).toBeVisible();
   await expect(page).toHaveURL(/#\/calendar$/);
 });
+
+test('Export .ics downloads the year ahead of the kinds shown (SA1)', async ({ page }) => {
+  await page.getByRole('button', { name: 'Open calendar' }).click();
+  const calendar = page.getByRole('region', { name: 'Calendar' });
+  const link = calendar.getByRole('link', { name: 'Export .ics' });
+  await expect(link).toHaveAttribute('href', /start=2026-11-16&end=2027-11-16/);
+  const response = await page.request.get(String(await link.getAttribute('href')));
+  expect(response.headers()['content-type']).toContain('text/calendar');
+  const text = await response.text();
+  expect(text.startsWith('BEGIN:VCALENDAR\r\n')).toBe(true);
+  expect(text).toContain('SUMMARY:MSFT dividend');
+});

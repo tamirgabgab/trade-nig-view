@@ -19,11 +19,12 @@ describe('ResizeHandle', () => {
     expect(usePanelWidthStore.getState().sidebar).toBe(420);
     fireEvent.pointerMove(handle, { clientX: 1500, pointerId: 1 });
     expect(usePanelWidthStore.getState().sidebar).toBe(PANEL_WIDTHS.sidebar.min);
+    // The chart keeps 360 px of the 1,600 px window, below the panel's own max (UT3: 1,400).
     fireEvent.pointerMove(handle, { clientX: -2000, pointerId: 1 });
-    expect(usePanelWidthStore.getState().sidebar).toBe(PANEL_WIDTHS.sidebar.max);
+    expect(usePanelWidthStore.getState().sidebar).toBe(1600 - 360);
     fireEvent.pointerUp(handle, { pointerId: 1 });
     fireEvent.pointerMove(handle, { clientX: 500, pointerId: 1 });
-    expect(usePanelWidthStore.getState().sidebar).toBe(PANEL_WIDTHS.sidebar.max); // no drag
+    expect(usePanelWidthStore.getState().sidebar).toBe(1600 - 360); // no drag
   });
 
   it('ignores a right-button drag', () => {
@@ -73,6 +74,8 @@ describe('panel widths from storage', () => {
       results: PANEL_WIDTHS.results.initial,
       columns: null,
       rows: null,
+      below: PANEL_WIDTHS.below.initial,
+      tabs: {},
     });
     expect(sanitizePersisted(null)).toEqual({
       sidebar: 320,
@@ -80,6 +83,8 @@ describe('panel widths from storage', () => {
       results: 300,
       columns: null,
       rows: null,
+      below: PANEL_WIDTHS.below.initial,
+      tabs: {},
     });
   });
 

@@ -37,6 +37,8 @@ export function DrawingSettingsPanel() {
   const drawing = useDrawingStore((s) => s.drawings.find((d) => d.id === id));
   const decimals = useChartDataStore((s) => s.data?.decimals);
   const update = useDrawingStore((s) => s.update);
+  const editLook = useDrawingStore((s) => s.editLook);
+  const forgetLook = useDrawingStore((s) => s.forgetLook);
   const client = useQueryClient();
   const presence = usePresence(drawing ?? null);
   const [drafts, setDrafts] = useState<Record<number, string>>({});
@@ -69,6 +71,10 @@ export function DrawingSettingsPanel() {
   const change = (patch: (d: Drawing) => Drawing) => {
     update(shown.id, patch);
   };
+  // A change of look made here: the tool's next drawing starts with it (SA1).
+  const changeLook = (patch: (d: Drawing) => Drawing) => {
+    editLook(shown.id, patch);
+  };
   const label = TOOL_LABELS[shown.type];
   const saveDrawing = useMyDefaults.getState().saveDrawing;
   // DEF10: this drawing's look becomes the tool's my default; Reset forgets it (with Undo).
@@ -80,11 +86,29 @@ export function DrawingSettingsPanel() {
   };
   const forgetMine = () => {
     const before = useMyDefaults.getState().drawings[shown.type] ?? null;
+    const last = useDrawingStore.getState().lastStyle[shown.type];
     const was = shown;
     saveDrawing(shown.type, null);
+    forgetLook(shown.type);
     change((d) => withLook(d, appDrawingDefault(d.type)));
     showToast(`${label} is back on the app default`, () => {
       saveDrawing(was.type, before);
+      if (last !== undefined)
+        useDrawingStore.setState((s) => ({ lastStyle: { ...s.lastStyle, [was.type]: last } }));
+      update(was.id, (d) => withLook(d, lookOf(was)));
+    });
+  };
+  // SA1: forget the look last set by hand; this drawing and the next take my default (or the app's).
+  const useMine = () => {
+    const last = useDrawingStore.getState().lastStyle[shown.type];
+    const was = shown;
+    forgetLook(shown.type);
+    change((d) =>
+      withLook(d, useMyDefaults.getState().drawings[d.type] ?? appDrawingDefault(d.type)),
+    );
+    showToast(`New ${label} drawings start with my default`, () => {
+      if (last !== undefined)
+        useDrawingStore.setState((s) => ({ lastStyle: { ...s.lastStyle, [was.type]: last } }));
       update(was.id, (d) => withLook(d, lookOf(was)));
     });
   };
@@ -149,7 +173,7 @@ export function DrawingSettingsPanel() {
                 value={shown.props.font_size ?? 14}
                 onChange={(event) => {
                   const font_size = Number(event.target.value);
-                  change((d) => ({ ...d, props: { ...d.props, font_size } }));
+                  changeLook((d) => ({ ...d, props: { ...d.props, font_size } }));
                 }}
               >
                 {[10, 12, 14, 18, 24, 32].map((size) => (
@@ -174,7 +198,7 @@ export function DrawingSettingsPanel() {
               value={shown.style.line_color}
               onChange={(event) => {
                 const line_color = event.target.value;
-                change((d) => ({ ...d, style: { ...d.style, line_color } }));
+                changeLook((d) => ({ ...d, style: { ...d.style, line_color } }));
               }}
             />
             {shown.type !== 'text' && (
@@ -184,7 +208,7 @@ export function DrawingSettingsPanel() {
                 value={shown.style.line_width}
                 onChange={(event) => {
                   const line_width = Number(event.target.value);
-                  change((d) => ({ ...d, style: { ...d.style, line_width } }));
+                  changeLook((d) => ({ ...d, style: { ...d.style, line_width } }));
                 }}
               >
                 {WIDTHS.map((w) => (
@@ -206,7 +230,7 @@ export function DrawingSettingsPanel() {
                 value={shown.style.line_style}
                 onChange={(event) => {
                   const line_style = event.target.value as LineStyle;
-                  change((d) => ({ ...d, style: { ...d.style, line_style } }));
+                  changeLook((d) => ({ ...d, style: { ...d.style, line_style } }));
                 }}
               >
                 {LINE_STYLES.map((s) => (
@@ -224,18 +248,19 @@ export function DrawingSettingsPanel() {
                 checked={shown.props.fill !== false}
                 onChange={(event) => {
                   const fill = event.target.checked;
-                  change((d) => ({ ...d, props: { ...d.props, fill } }));
+                  changeLook((d) => ({ ...d, props: { ...d.props, fill } }));
                 }}
               />
               Fill the inside
             </label>
           )}
           <p className={styles.hint}>
-            My default: new {label} drawings start with this look. Drawings already on a chart keep
-            theirs.
+            New {label} drawings start with the look you set last. My default is the look to go back
+            to. Drawings already on a chart keep theirs.
           </p>
           <div className={styles.mine}>
             <Button onClick={saveMine}>Save as my default</Button>
+            <Button onClick={useMine}>Use my default</Button>
             <Button onClick={forgetMine}>Reset to app default</Button>
           </div>
         </section>

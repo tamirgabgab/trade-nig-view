@@ -26,6 +26,7 @@ import { EmptyState } from './EmptyState.tsx';
 import { EventTime } from './EventTime.tsx';
 import styles from './ForecastPanel.module.css';
 import own from './JournalPanel.module.css';
+import cols from './PanelColumns.module.css';
 import { format } from './formatNumber.ts';
 import { BROKE, calibrationOf, OUTCOMES } from './journalView.ts';
 import { LearnLink } from './LearnLink.tsx';
@@ -116,7 +117,8 @@ export function JournalPanel() {
       (dayIds === null || dayIds.includes(e.id)),
   );
   return (
-    <div className={styles.panel}>
+    // Its sections two by two when the panel is wide (UT3).
+    <div className={`${styles.panel} ${cols.columns}`}>
       <section className={styles.section} aria-label="Calibration">
         <h3 className={styles.heading}>
           How sure against how often right

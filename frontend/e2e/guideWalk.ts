@@ -281,6 +281,23 @@ export async function walkApp(page: Page): Promise<Map<string, string>> {
       );
   }
 
+  // The split panel (UT3): Open below's menu, then a lower tab and its Close.
+  await visit('Open below', click('Open below'));
+  const lower = page
+    .getByRole('menu', { name: 'Open below' })
+    .getByRole('menuitemcheckbox')
+    .first();
+  let lowerTitle = '';
+  await visit(
+    'lower tab',
+    async () => {
+      await button('Open below').click();
+      lowerTitle = (await lower.textContent()) ?? '';
+      await lower.click();
+    },
+    () => button(`Close ${lowerTitle}`).click(),
+  );
+
   // The Alerts tab's Watchers (NT2), and its Create watcher dialog.
   const showAlerts = rail.getByRole('button', { name: 'Show Alerts' });
   if ((await showAlerts.count()) > 0) await showAlerts.click();

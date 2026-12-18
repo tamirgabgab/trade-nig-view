@@ -5,7 +5,7 @@ import { runEquitySweep, type EquitySweepResult } from '../api/equitySweep.ts';
 import { isStopped } from '../api/jobs.ts';
 import { useJobStore } from './jobStore.ts';
 import { useStrategyStore } from './strategyStore.ts';
-import { useUiStore } from './uiStore.ts';
+import { showsTab, useUiStore } from './uiStore.ts';
 
 const JOB = 'equity-sweep';
 
@@ -37,8 +37,10 @@ export const useEquitySweepStore = create<SweepState>()((set, get) => {
     set({ tab: 'sweep' });
     get().show(true);
   };
-  const here = () =>
-    useUiStore.getState().view === 'chart' && useUiStore.getState().sidebarTab === 'equity';
+  const here = () => {
+    const ui = useUiStore.getState();
+    return ui.view === 'chart' && (ui.sidebarTab === 'equity' || showsTab(ui, 'equity'));
+  };
   return {
     tab: 'compare',
     result: null,

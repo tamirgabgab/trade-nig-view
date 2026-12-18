@@ -190,10 +190,18 @@ element's position, or a unit test), then fixed. Found in the review (the guide'
 | Learn and the page buttons | One mechanism for every rail button: Learn and Calendar pinned by default, Screener and Watch board under More (they are also in the view switch and Ctrl+K). |
 | Motion | Views cross-fade at `--duration-fast`. The docked side panel's width changes at once (the chart redraws once) and its content slides in; the floating panel keeps its slide. None under reduced motion. |
 
+## Answers (2026-12-18, before UT3)
+| Question | Answer |
+|---|---|
+| Wide by default | Strategy only (half the window); every other tab starts at the width the panel had (320 px or as dragged). Each tab keeps its own width once widened or dragged. |
+| The split | At most two tabs, one under the other with a line between them; "Open below" in the panel's header (a menu of the tabs) or Shift+click on a rail button. A third tab replaces the lower one. |
+| Where it is kept | In the browser, as the width is today (a size belongs to the screen); nothing in the settings document. |
+| Scope | Everything in one round (wide, the split, the two-column layouts); split into UT3a and UT3b only if it runs past one session. |
+
 ## Questions still open (each asked before its round)
 1. ~~**When**~~: answered above.
 2. ~~**UT2**~~: answered above.
-3. **UT3:** wide by default for Strategy; the split's limit of two.
+3. ~~**UT3**~~: answered above.
 4. **UT4:** the kinds of messages kept; how many days; the backend (proposed) or the browser.
 5. **UT5:** Today's place in the view switch; Today as the start-up view; which blocks.
 6. **UT6:** zoom on page charts or not; the final list of charts.

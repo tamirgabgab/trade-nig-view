@@ -2,7 +2,7 @@ import { create } from 'zustand';
 import { createJSONStorage, persist } from 'zustand/middleware';
 
 import { isRecord, type Schemas } from '../api/client.ts';
-import { NARROW_QUERY } from '../components/useMediaQuery.ts';
+import { NARROW_QUERY, NO_SPLIT_QUERY } from '../components/useMediaQuery.ts';
 
 /** How long a newly added indicator is drawn thicker. */
 export const EMPHASIS_MS = 700;
@@ -107,7 +107,22 @@ export type Modal =
   | 'templateSave'
   | 'templateRename';
 
-/** Transient UI state: which overlay is open. Only the side panel's tab and whether it is docked
+const matches = (query: string) =>
+  typeof window.matchMedia === 'function' && window.matchMedia(query).matches;
+/** The docked panel splits from 1100 px wide (UT3). */
+const canSplit = () => !matches(NO_SPLIT_QUERY);
+
+/** The side panel shows `tab` now: open on it, or (docked, from 1100 px) with it below. */
+export function showsTab(
+  s: Pick<UiState, 'watchlist' | 'sidebarTab' | 'sidebarBelow'>,
+  tab: SidebarTab,
+): boolean {
+  const narrow = matches(NARROW_QUERY);
+  if (!(narrow ? s.watchlist.floating : s.watchlist.docked)) return false;
+  return s.sidebarTab === tab || (!narrow && canSplit() && s.sidebarBelow === tab);
+}
+
+/** Transient UI state: which overlay is open. Only the side panel's tabs and whether it is docked
  *  open survive a reload (UX8). */
 export interface UiState {
   /** What fills the window under the top bar: the chart, the home-vs-market planner, or the
@@ -157,10 +172,16 @@ export interface UiState {
    *  and its tab. */
   watchlist: { docked: boolean; floating: boolean };
   sidebarTab: SidebarTab;
-  /** A widget button: open the panel on `tab`, or close it when it already shows `tab`. */
-  showSidebar: (tab: SidebarTab, narrow: boolean) => void;
+  /** The tab under it in a split docked panel (UT3), or null; never `sidebarTab`. Shown only
+   *  from 1100 px wide. */
+  sidebarBelow: SidebarTab | null;
+  /** A widget button: open the panel on `tab`, or close it when it already shows `tab` (the
+   *  lower tab too). `below` (Shift): put `tab` under the open one, or take it away. */
+  showSidebar: (tab: SidebarTab, narrow: boolean, below?: boolean) => void;
   /** Open the panel on `tab` (never closes it), floating or docked by the window's width. */
   openSidebar: (tab: SidebarTab) => void;
+  /** Show `tab` under the open one (Open below), or take the lower tab away (null). */
+  setSidebarBelow: (tab: SidebarTab | null) => void;
   closeFloatingWatchlist: () => void;
   /** The question asked before an action, or null (`askFirst`). */
   ask: Ask | null;
@@ -307,22 +328,36 @@ export const useUiStore = create<UiState>()(
       },
       watchlist: { docked: true, floating: false },
       sidebarTab: 'watchlist',
-      showSidebar: (tab, narrow) => {
-        set(({ watchlist: w, sidebarTab }) => {
+      sidebarBelow: null,
+      showSidebar: (tab, narrow, below = false) => {
+        set(({ watchlist: w, sidebarTab, sidebarBelow }) => {
+          const split = !narrow && w.docked && canSplit();
+          if (split && (below || tab === sidebarBelow)) {
+            if (tab === sidebarTab) return {};
+            return { sidebarBelow: tab === sidebarBelow ? null : tab };
+          }
           const open = !((narrow ? w.floating : w.docked) && sidebarTab === tab);
           return {
             sidebarTab: tab,
+            sidebarBelow: sidebarBelow === tab ? null : sidebarBelow,
             watchlist: narrow ? { ...w, floating: open } : { ...w, docked: open },
           };
         });
       },
       openSidebar: (tab) => {
-        const narrow =
-          typeof window.matchMedia === 'function' && window.matchMedia(NARROW_QUERY).matches;
-        set(({ watchlist: w }) => ({
-          sidebarTab: tab,
-          watchlist: narrow ? { ...w, floating: true } : { ...w, docked: true },
-        }));
+        const narrow = matches(NARROW_QUERY);
+        set(({ watchlist: w, sidebarBelow }) => {
+          // Already shown under the open tab.
+          if (!narrow && w.docked && canSplit() && tab === sidebarBelow) return {};
+          return {
+            sidebarTab: tab,
+            sidebarBelow: sidebarBelow === tab ? null : sidebarBelow,
+            watchlist: narrow ? { ...w, floating: true } : { ...w, docked: true },
+          };
+        });
+      },
+      setSidebarBelow: (tab) => {
+        set(({ sidebarTab }) => (tab === sidebarTab ? {} : { sidebarBelow: tab }));
       },
       closeFloatingWatchlist: () => {
         set(({ watchlist: w }) => ({ watchlist: { ...w, floating: false } }));
@@ -417,6 +452,7 @@ export const useUiStore = create<UiState>()(
       storage: createJSONStorage(() => localStorage),
       partialize: (s) => ({
         sidebarTab: s.sidebarTab,
+        sidebarBelow: s.sidebarBelow,
         docked: s.watchlist.docked,
         view: s.view,
         pageTabs: s.pageTabs,
@@ -424,6 +460,7 @@ export const useUiStore = create<UiState>()(
       merge: (persisted, current) => {
         const p = isRecord(persisted) ? persisted : {};
         const tab = SIDEBAR_TABS.find((t) => t === p['sidebarTab']) ?? current.sidebarTab;
+        const below = SIDEBAR_TABS.find((t) => t === p['sidebarBelow'] && t !== tab) ?? null;
         const docked = typeof p['docked'] === 'boolean' ? p['docked'] : current.watchlist.docked;
         const tabs = isRecord(p['pageTabs']) ? p['pageTabs'] : {};
         const last = {
@@ -432,7 +469,13 @@ export const useUiStore = create<UiState>()(
             VIEW_ORDER.flatMap((v) => (typeof tabs[v] === 'string' ? [[v, tabs[v]]] : [])),
           ),
         };
-        return { ...current, sidebarTab: tab, watchlist: { ...current.watchlist, docked }, last };
+        return {
+          ...current,
+          sidebarTab: tab,
+          sidebarBelow: below,
+          watchlist: { ...current.watchlist, docked },
+          last,
+        };
       },
     },
   ),

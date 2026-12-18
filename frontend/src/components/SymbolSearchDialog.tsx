@@ -5,6 +5,7 @@ import { useCallback, useMemo } from 'react';
 import { symbolLine, useSymbols, type SymbolInfo } from '../api/market.ts';
 import { isPair, isSynthetic, pairName, parsePair, SYNTHETIC_PREFIX } from '../api/synthetic.ts';
 import { useChartStore } from '../store/chartStore.ts';
+import { useIndicatorPicks } from '../store/indicatorPicksStore.ts';
 import { useUiStore } from '../store/uiStore.ts';
 import { SearchDialog } from './SearchDialog.tsx';
 import { SyntheticBadge } from './SyntheticBadge.tsx';
@@ -56,19 +57,28 @@ export function SymbolSearchDialog() {
   const setSymbol = useChartStore((s) => s.setSymbol);
   const current = useChartStore((s) => s.symbol);
   const symbols = useSymbols().data;
+  const recentSymbols = useIndicatorPicks((s) => s.recentSymbols);
+  const clearRecent = useIndicatorPicks((s) => s.clearRecentSymbols);
   const client = useQueryClient();
   const search = useCallback(
     (query: string) => {
       const pair = queryPair(query, symbols ?? []);
+      // An empty query lists the recent symbols first, each once (a list key is its symbol).
+      const recent =
+        query.trim() === ''
+          ? recentSymbols.flatMap((r) => symbols?.find((s) => s.symbol === r) ?? [])
+          : [];
+      const skip = new Set([pair?.symbol, ...recent.map((s) => s.symbol)]);
       const groups = searchSymbols(symbols ?? [], query)
-        .map((g) => ({
-          label: g.group,
-          items: g.symbols.filter((s) => s.symbol !== pair?.symbol),
-        }))
+        .map((g) => ({ label: g.group, items: g.symbols.filter((s) => !skip.has(s.symbol)) }))
         .filter((g) => g.items.length > 0);
-      return pair === null ? groups : [{ label: 'Pair', items: [pair] }, ...groups];
+      const first = [
+        ...(pair === null ? [] : [{ label: 'Pair', items: [pair] }]),
+        ...(recent.length === 0 ? [] : [{ label: 'Recent', items: recent }]),
+      ];
+      return [...first, ...groups];
     },
-    [symbols],
+    [symbols, recentSymbols],
   );
   // Stable while open: a new object every render would reopen the dialog forever.
   const request = useMemo(() => (mode === null ? null : { mode, seed }), [mode, seed]);
@@ -173,6 +183,11 @@ export function SymbolSearchDialog() {
             >
               New synthetic symbol…
             </button>
+            {recentSymbols.length > 0 && (
+              <button type="button" className={styles.footerButton} onClick={clearRecent}>
+                Clear recent
+              </button>
+            )}
             {isSynthetic(active) && active !== undefined && (
               <button
                 type="button"

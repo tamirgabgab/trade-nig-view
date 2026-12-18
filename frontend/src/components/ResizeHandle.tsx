@@ -18,12 +18,16 @@ export function ResizeHandle({
   label,
   edge = 'left',
   shown,
+  set,
 }: {
   panel: Exclude<Panel, 'columns' | 'rows'>;
   label: string;
   edge?: 'left' | 'top';
   /** The width on screen when the layout caps the stored one (the side panel, UX11). */
   shown?: number;
+  /** Where the size goes instead of `panel`'s (the side panel's open tab, UT3); null: its
+   *  default. */
+  set?: ((width: number | null) => void) | undefined;
 }) {
   const stored = usePanelWidthStore((s) => s[panel]);
   const width = shown ?? stored;
@@ -33,9 +37,13 @@ export function ResizeHandle({
   const top = edge === 'top';
   const room = top ? window.innerHeight - CHART_HEIGHT_ROOM : window.innerWidth - CHART_ROOM;
   const apply = (next: number) => {
-    setWidth(panel, Math.min(next, Math.max(room, min)));
+    const width = Math.min(next, Math.max(room, min));
+    if (set === undefined) setWidth(panel, width);
+    else set(width);
   };
   const at = (event: PointerEvent<HTMLDivElement>) => (top ? event.clientY : event.clientX);
+  // A top edge moves from its panel's height on screen, which the layout may cap.
+  const onScreen = (handle: HTMLElement) => (top ? handle.parentElement?.offsetHeight : 0) || width;
 
   return (
     <div
@@ -51,7 +59,7 @@ export function ResizeHandle({
         if (event.button !== 0) return;
         event.preventDefault();
         event.currentTarget.setPointerCapture(event.pointerId);
-        drag.current = { at: at(event), width };
+        drag.current = { at: at(event), width: onScreen(event.currentTarget) };
       }}
       onPointerMove={(event: PointerEvent<HTMLDivElement>) => {
         if (drag.current !== null) apply(drag.current.width + drag.current.at - at(event));
@@ -63,7 +71,8 @@ export function ResizeHandle({
         drag.current = null;
       }}
       onDoubleClick={() => {
-        setWidth(panel, initial);
+        if (set === undefined) setWidth(panel, initial);
+        else set(null);
       }}
       onKeyDown={(event: KeyboardEvent<HTMLDivElement>) => {
         const keys = top
@@ -72,7 +81,7 @@ export function ResizeHandle({
         const delta = (keys as Record<string, number | undefined>)[event.key];
         if (delta === undefined) return;
         event.preventDefault();
-        apply(width + delta);
+        apply(onScreen(event.currentTarget) + delta);
       }}
     />
   );

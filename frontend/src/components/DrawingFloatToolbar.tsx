@@ -28,6 +28,7 @@ export function DrawingFloatToolbar() {
     s.tool === null ? s.drawings.find((d) => d.id === s.selectedId) : undefined,
   );
   const update = useDrawingStore((s) => s.update);
+  const editLook = useDrawingStore((s) => s.editLook);
   const client = useQueryClient();
   const openSettings = useUiStore((s) => s.openDrawingSettings);
   const openDrawingAlert = useUiStore((s) => s.openDrawingAlert);
@@ -52,7 +53,7 @@ export function DrawingFloatToolbar() {
           value={drawing.style.line_color}
           onChange={(event) => {
             const line_color = event.target.value;
-            update(drawing.id, (d) => ({ ...d, style: { ...d.style, line_color } }));
+            editLook(drawing.id, (d) => ({ ...d, style: { ...d.style, line_color } }));
           }}
         />
       </label>
@@ -123,7 +124,7 @@ export function DrawingFloatToolbar() {
                   radio: true,
                   checked: drawing.style.line_width === w,
                   onSelect: () => {
-                    update(drawing.id, (d) => ({ ...d, style: { ...d.style, line_width: w } }));
+                    editLook(drawing.id, (d) => ({ ...d, style: { ...d.style, line_width: w } }));
                   },
                 }))
               : LINE_STYLES.map((s) => ({
@@ -131,7 +132,10 @@ export function DrawingFloatToolbar() {
                   radio: true,
                   checked: drawing.style.line_style === s.id,
                   onSelect: () => {
-                    update(drawing.id, (d) => ({ ...d, style: { ...d.style, line_style: s.id } }));
+                    editLook(drawing.id, (d) => ({
+                      ...d,
+                      style: { ...d.style, line_style: s.id },
+                    }));
                   },
                 }))
           }
