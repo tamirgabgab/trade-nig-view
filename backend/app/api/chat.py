@@ -30,9 +30,14 @@ from fastapi import APIRouter, Depends, Request
 from fastapi.responses import StreamingResponse
 from pydantic import BaseModel, Field, StringConstraints
 
+from app.agent.definition import AgentDefinition
+from app.api.agents import VARIANTS, variant_key
+from app.api.agents import check_definition as check_agent
 from app.api.deps import get_meter, get_secrets
 from app.api.learn import page_markdown
 from app.api.screens import check as check_screen
+from app.api.strategies import model_of
+from app.api.trials import values as trial_values
 from app.api.watchlists import list_watchlists
 from app.assistant import chat, proposals
 from app.assistant.claude import (
@@ -46,6 +51,7 @@ from app.assistant.meter import Ledger
 from app.config import Settings, get_settings
 from app.errors import ChartLabError
 from app.learn_links import fix_links
+from app.models.agent import AgentRequest
 from app.storage.conversations import Conversation as StoredConversation
 from app.storage.conversations import Conversations, Row
 from app.tools import catalog
@@ -56,6 +62,8 @@ if TYPE_CHECKING:
     import numpy.typing as npt
     from fastapi import FastAPI
 
+    from app.agent.record import Records
+    from app.api.agent import ResearchAgent
     from app.data.alerts import AlertService
     from app.data.bar_service import BarService
     from app.data.universe import Universe
@@ -259,7 +267,8 @@ async def chat_answer(
     if found is None:
         raise ConversationNotFoundError(f"No conversation {conversation_id}")
     cards = chat.cards_of(found.display)
-    prompt = chat.user_text(body.text, body.screen, today, cards)
+    research = research_lines(app, cards)
+    prompt = chat.user_text(body.text, body.screen, today, cards, research)
     now = int(time.time())
     found.display.append(
         ChatMessage(
@@ -310,6 +319,31 @@ def _checks(
         store = cast("DocumentStore", state.watchlists)
         return [w.name for w in list_watchlists(cast("Universe", state.universe), store).watchlists]
 
+    agents = cast("DocumentStore", state.agents)
+    saved = cast("DocumentStore", state.strategies)
+    trials = cast("DocumentStore", state.trials)
+    records = cast("Records", state.records)
+
+    def research(req: AgentRequest) -> tuple[str, str]:
+        agent = cast("ResearchAgent", state.research_agent)
+        if agent.chat_runs_today() >= proposals.RESEARCH_A_DAY:
+            raise proposals.ProposalError(
+                f"the chat has started {proposals.RESEARCH_A_DAY} research runs today, the most"
+            )
+        run_id = agent.new_id()
+        return run_id, agent.start(req, run_id=run_id, chat=True).id
+
+    def agent_of(agent_id: str) -> tuple[str, AgentDefinition] | None:
+        found = agents.get(agent_id)
+        if found is None:
+            return None
+        return str(found[1]["name"]), AgentDefinition.model_validate(found[1]["definition"])
+
+    def model_symbols(name: str) -> list[str] | None:
+        found = saved.get(name)
+        model = None if found is None else model_of(name, found[1])
+        return None if model is None else model.symbols
+
     return proposals.Checks(
         universe=cast("Universe", state.universe),
         bar_times=bar_times,
@@ -320,7 +354,48 @@ def _checks(
         indicators=len(screen.indicators)
         if screen is not None and screen.view == "chart"
         else None,
+        research=research,
+        agent=agent_of,
+        model_symbols=model_symbols,
+        check_agent=lambda d: check_agent(d, saved, service),
+        records=records.get,
+        variants=lambda agent_id: trial_values(trials, VARIANTS, agent_id),
+        variant_key=variant_key,
     )
+
+
+def research_lines(app: FastAPI, cards: list[Any]) -> list[str]:
+    """The research runs the conversation started (XY11) and their survivors, for the next
+    question: data from the app (the run's state, its proposals' titles and states)."""
+    agent = cast("ResearchAgent", app.state.research_agent)
+    wanted = {
+        c["body"]["run"]: c["id"]
+        for c in cards
+        if c["kind"] == "research" and c["state"] != "refused" and c.get("body")
+    }
+    if not wanted:
+        return []
+    log = agent.log()
+    runs = {r.id: r for r in log.runs if r.id in wanted}
+    states = {p.id: p for p in log.proposals}
+    lines: list[str] = []
+    for run_id, card in wanted.items():
+        run = runs.get(run_id)
+        if run is None:
+            lines.append(f"{card} run {run_id}: no longer in the log")
+        elif run.finished is None and run.error is None:
+            lines.append(f"{card} run {run_id}: still running")
+        elif run.error is not None:
+            lines.append(f"{card} run {run_id}: ended without a result ({run.error})")
+        else:
+            got = [states[p] for p in run.proposals if p in states]
+            tried = run.family.candidates if run.family is not None else 0
+            found = "; ".join(f"{p.id} {p.title!r}: {p.state}" for p in got) or "none survived"
+            lines.append(
+                f"{card} run {run_id}: finished, {tried} candidates on {run.studied} symbols; "
+                f"survivors (watcher proposals on its card): {found}"
+            )
+    return lines
 
 
 @dataclass

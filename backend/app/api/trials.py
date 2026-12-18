@@ -60,6 +60,13 @@ def _trials(trials: Mapping[str, object]) -> Trials:
     return Trials(len(values), statistics.pvariance(values) if len(values) > 1 else 0.0)
 
 
+def values(store: DocumentStore, structure: str, symbol: str) -> dict[str, float]:
+    """The trials of ``structure`` on ``symbol`` so far: configuration, annual Sharpe."""
+    found = store.get(_name(structure, symbol))
+    trials = cast("dict[str, Any]", (found or (0, {}))[1].get("trials") or {})
+    return {k: float(v) for k, v in trials.items()}
+
+
 def counted(store: DocumentStore, structure: str, symbol: str) -> Trials:
     """The trials of ``structure`` on ``symbol`` so far (none: 0)."""
     found = store.get(_name(structure, symbol))

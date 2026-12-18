@@ -279,7 +279,9 @@ def _shorts_on_residual(strategy: RulesStrategy) -> bool:
     return any(op.indicator in ids for op in ops)
 
 
-def _check(definition: AgentDefinition, strategies: DocumentStore, service: BarService) -> None:
+def check_definition(
+    definition: AgentDefinition, strategies: DocumentStore, service: BarService
+) -> None:
     """Each strategy saved and on an interval of its profile, each symbol known and in the
     account's currency."""
     for s in definition.strategies:
@@ -388,7 +390,7 @@ def create_agent(
 ) -> AgentOut:
     """A draft agent: edited freely until its first run. A variant the chat proposed (``origin``,
     XY11) is one more trial of the agent it changes; its first run names it in the journal."""
-    _check(body.definition, strategies, service)
+    check_definition(body.definition, strategies, service)
     if body.origin is not None and store.get(body.origin.agent) is None:
         raise AgentNotFoundError(f"No agent {body.origin.agent!r} to make a variant of")
     agent_id = f"{datetime.now(UTC):%Y%m%d%H%M%S}-{uuid.uuid4().hex[:6]}"
@@ -440,7 +442,7 @@ def put_agent(
         raise AgentStartedError(
             "This agent has started: its definition is frozen. Create a new one"
         )
-    _check(body.definition, strategies, service)
+    check_definition(body.definition, strategies, service)
     document = stored | {"name": body.name, "definition": body.definition.model_dump(mode="json")}
     new_revision, _ = store.put(agent_id, revision, document)
     return _out(agent_id, new_revision, document)
@@ -517,7 +519,7 @@ class Advanced:
 def start_agent(desk: Desk, name: str, definition: AgentDefinition, now: datetime) -> AgentOut:
     """A new agent frozen at once, its journal started (a live account: its first run may find
     no bar closed yet)."""
-    _check(definition, desk.strategies, desk.service)
+    check_definition(definition, desk.strategies, desk.service)
     frozen = _freeze(definition, desk.strategies, desk.files)
     spreads = _spreads(definition, frozen, desk)
     hashed = digest(definition, frozen, spreads)

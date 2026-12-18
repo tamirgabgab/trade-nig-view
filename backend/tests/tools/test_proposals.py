@@ -88,8 +88,14 @@ def test_every_kind_valid_and_none_changes_app_db(api: TestClient, app_db: Path)
             "run": {"symbol": "msft", "interval": None, "start": None, "end": None},
         },
         "propose_page": {"learn": "guide-skills#the-chat-panel"},
+        "propose_watcher": {
+            "symbol": "AAPL",
+            "title": "Up 2%",
+            "filters": {"groups": [{"rows": [ROW]}]},
+        },
     }
-    assert set(valid) == set(proposals.TOOLS)
+    # XY11's research run (a job) and agent variant (models' records): test_proposals_xy11.py.
+    assert set(valid) | {"propose_research_run", "propose_agent_change"} == set(proposals.TOOLS)
     for name, args in valid.items():
         got = card(api, name, args)
         assert got.state == "proposed", (name, got.error)

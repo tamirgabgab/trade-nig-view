@@ -18,7 +18,19 @@ The checks, one per kind:
 - **screen:** ``ScreenFilters`` and the screener's ``check`` (indicators, outputs, expressions);
 - **strategy:** rules only (no Python, answer 9), ``DraftRules.strategy`` (``RulesStrategy``) and
   the translate's ``check_run``;
-- **page:** a view, or a learn page whose section exists.
+- **page:** a view, or a learn page whose section exists;
+- **research** (XY11): NT7's ``AgentRequest``; a valid one **starts** NT7's research run as a job
+  (its progress and Stop on the card, its survivors proposed as watchers there). The job writes
+  what every run writes (the run, its proposals, the trials and the holdout's ledger): the tool
+  itself writes nothing, and a run from the chat is counted as every run is;
+- **watcher** (XY11): a watcher Claude wrote outside a run, ``AlertIn`` with a ``WatcherRule``
+  and the alert service's own check; marked untested (its title starts "Untested:", no
+  ``ResearchLink``);
+- **agent** (XY11): a variant of a paper agent: its models (saved models, on the symbols each was
+  validated on) and equal or fixed weights, ``AgentDefinition`` and the agents' own check, then
+  the walk-forward and holdout of both on the models' records (``app.agent.variant``); no record,
+  no card (its computing starts, as the Evaluation tab starts it). A live account is never
+  changed: the variant is a forward paper agent beside it (no ``account``). Paper only.
 
 **Evidence:** each number a card rests on names the tool it came from; it is kept only when that
 tool was called in the conversation and its answer holds the number (to the decimals Claude wrote),
@@ -40,25 +52,45 @@ import numpy as np
 import numpy.typing as npt
 from pydantic import BaseModel, ConfigDict, Field, ValidationError, model_validator
 
+from app.agent.definition import AgentDefinition, AgentStrategy
+from app.agent.record import RecordState
+from app.agent.variant import NotReadyError, compare
 from app.assistant.translate import DraftRules, DraftRun, check_run
-from app.data.alerts import AlertIn, IndicatorRule, MoveRule, PriceRule, Trigger
+from app.data.alerts import (
+    AlertIn,
+    IndicatorRule,
+    MoveRule,
+    PriceRule,
+    Trigger,
+    WatcherRule,
+    WatchScope,
+)
 from app.data.universe import Universe
 from app.errors import ChartLabError
 from app.indicators.catalog import get_spec
 from app.indicators.registry import resolve_params
 from app.learn_links import heading_anchors
+from app.models.agent import AgentRequest
 from app.models.bars import Interval, date_to_ts
 from app.models.drawings import Drawing, HexColor
-from app.models.layouts import saveable_name
+from app.models.layouts import DocumentName, saveable_name
 from app.models.screens import ScreenFilters
 
 Json = Any
 logger = logging.getLogger(__name__)
 UNCHECKED = "it could not be checked inside ChartLab (see the backend's log)"
 MAX_PROPOSALS = 5
+#: Research runs an answer may start, and agent variants it may propose (XY11's answer 6).
+MAX_RESEARCH = 1
+MAX_AGENT = 3
+#: Research runs the chat may start on one UTC day.
+RESEARCH_A_DAY = 10
+UNTESTED = "Untested: "
 #: Indicators a chart holds (the frontend's ``MAX_INSTANCES``).
 MAX_INDICATORS = 20
-Kind = Literal["drawing", "indicator", "alert", "screen", "strategy", "page"]
+Kind = Literal[
+    "drawing", "indicator", "alert", "screen", "strategy", "page", "research", "watcher", "agent"
+]
 State = Literal["proposed", "applied", "dismissed", "refused"]
 DrawingKind = Literal[
     "horizontal_line",
@@ -153,6 +185,38 @@ class StrategyInput(_Proposal):
     run: DraftRun
 
 
+class ResearchInput(_Proposal):
+    request: AgentRequest = Field(
+        description="NT7's run: the set, the side, the horizon, a goal in words (sent to Claude "
+        "to narrow the space, never data), the templates, the budget"
+    )
+
+
+class WatcherInput(_Proposal):
+    symbol: Symbol = Field(description="The symbol it is filed under (its own, with no scope)")
+    title: Annotated[str, Field(min_length=1, max_length=140)] = Field(
+        description="The condition in words"
+    )
+    filters: ScreenFilters = Field(description="Its rows, as the screen_fields tool's fields")
+    interval: Interval = Interval.D1
+    scope: WatchScope = Field(default_factory=WatchScope, description="Null both: its symbol")
+
+
+class ModelIn(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    strategy: DocumentName = Field(description="A saved model's name, as the agents tool gives it")
+    weight: float | None = Field(default=None, gt=0, le=100, description="Fixed weights: its %")
+
+
+class AgentChangeInput(_Proposal):
+    agent: DocumentName = Field(description="The paper agent's id, as the agents tool gives it")
+    models: Annotated[list[ModelIn], Field(min_length=1, max_length=10)] = Field(
+        description="All its models after the change"
+    )
+    weighting: Literal["equal", "fixed"] = "equal"
+
+
 class PageInput(_Proposal):
     view: View | None = Field(default=None, description="A view of the app")
     learn: Annotated[str | None, Field(max_length=120)] = Field(
@@ -216,6 +280,29 @@ TOOLS: dict[str, Spec] = {
         PageInput,
         "Propose a view or a learn page to open (it changes nothing)." + _NOTE,
     ),
+    "propose_research_run": Spec(
+        "research",
+        ResearchInput,
+        "Start the research agent (NT7) to find a condition for a goal: it searches a closed "
+        "space, tests the best on a holdout it never saw, and its survivors come back on the "
+        "card as watcher proposals the user may apply. It runs in the background (one an "
+        "answer); you learn its result with the user's next question. Use it for 'find me a "
+        "condition for...'. Never describe a survivor before it is reported.",
+    ),
+    "propose_watcher": Spec(
+        "watcher",
+        WatcherInput,
+        "Propose a watcher you wrote yourself (rows on closed bars): it is marked untested, as "
+        "no research run tested it; prefer propose_research_run to find one." + _NOTE,
+    ),
+    "propose_agent_change": Spec(
+        "agent",
+        AgentChangeInput,
+        "Propose a variant of a paper agent: its saved models and equal or fixed weights (never "
+        "its limits, capital or profile). The card shows the walk-forward and holdout of both; "
+        "Apply creates the variant as a new paper agent beside it (a live account is never "
+        "changed). Paper only." + _NOTE,
+    ),
 }
 
 
@@ -256,6 +343,20 @@ class Checks:
     watchlists: Callable[[], Sequence[str]]
     #: Indicators on the chart (the screen's context), or None when it is off.
     indicators: int | None = None
+    #: XY11. Starts NT7's run (the daily limit and NT7's own checks): (run id, job id).
+    research: Callable[[AgentRequest], tuple[str, str]] | None = None
+    #: A paper agent's (name, definition), or None.
+    agent: Callable[[str], tuple[str, AgentDefinition] | None] | None = None
+    #: A saved model's validated symbols, or None (not a saved model).
+    model_symbols: Callable[[str], list[str] | None] | None = None
+    #: The agents' own check of a definition (``agents.check_definition``).
+    check_agent: Callable[[AgentDefinition], None] | None = None
+    #: A model's record: ready, or its computing started.
+    records: Callable[[str], RecordState] | None = None
+    #: An agent's variants so far (key: annual Sharpe).
+    variants: Callable[[str], Mapping[str, float]] | None = None
+    #: The key of a variant among them (``agents.variant_key``).
+    variant_key: Callable[[AgentDefinition], str] | None = None
 
 
 def _resolve(universe: Universe, symbol: str) -> str:
@@ -352,6 +453,70 @@ def _page(p: PageInput, checks: Checks) -> tuple[None, Json]:
     return None, {"learn": p.learn}
 
 
+def _need[T](value: T | None) -> T:
+    if value is None:
+        raise ProposalError("it cannot be checked here")
+    return value
+
+
+def _research(p: ResearchInput, checks: Checks) -> tuple[None, Json]:
+    run_id, job_id = _need(checks.research)(p.request)
+    return None, {"run": run_id, "job": job_id, "request": p.request.model_dump(mode="json")}
+
+
+def _watcher(p: WatcherInput, checks: Checks) -> tuple[str, Json]:
+    symbol = _resolve(checks.universe, p.symbol)
+    rule = WatcherRule(kind="watcher", filters=p.filters, interval=p.interval, scope=p.scope)
+    body = AlertIn(symbol=symbol, title=(UNTESTED + p.title)[:160], trigger="every", rule=rule)
+    checks.alert(body)
+    return symbol, body.model_dump(mode="json", exclude_none=True)
+
+
+def _agent(p: AgentChangeInput, checks: Checks, call_id: str) -> tuple[None, Json]:
+    found = _need(checks.agent)(p.agent)
+    if found is None:
+        raise ProposalError(f"there is no paper agent {p.agent!r}")
+    name, current = found
+    strategies: list[AgentStrategy] = []
+    for m in p.models:
+        symbols = _need(checks.model_symbols)(m.strategy)
+        if not symbols:
+            raise ProposalError(
+                f"{m.strategy!r} is not a saved model with symbols it was validated on"
+            )
+        weight = m.weight if p.weighting == "fixed" else None
+        strategies.append(AgentStrategy(strategy=m.strategy, symbols=symbols, weight=weight))
+    # A live account is never changed (answer 7): the variant is a forward paper agent beside it.
+    proposed = AgentDefinition.model_validate(
+        current.model_dump() | {"strategies": strategies, "weighting": p.weighting, "account": None}
+    )
+    key = _need(checks.variant_key)
+    if key(proposed) == key(current):
+        raise ProposalError("it is the agent as it is: change a model or a weight")
+    _need(checks.check_agent)(proposed)
+    try:
+        compared = compare(
+            current,
+            proposed,
+            _need(checks.records),
+            _need(checks.variants)(p.agent),
+            key(proposed),
+        )
+    except NotReadyError as e:
+        raise ProposalError(str(e)) from None
+    return None, {
+        "agent": p.agent,
+        "agent_name": name,
+        "live": current.account is not None,
+        "name": f"{name} · variant"[:80],
+        "definition": proposed.model_dump(mode="json"),
+        "origin": {"agent": p.agent, "proposal": call_id, "sharpe": compared.sharpe},
+        "current": [s.strategy for s in current.strategies],
+        "weighting": [current.weighting, p.weighting],
+        "compared": compared.model_dump(mode="json"),
+    }
+
+
 _CHECK: dict[Kind, Callable[[Any, Checks], tuple[str | None, Json]]] = {
     "drawing": _drawing,
     "indicator": _indicator,
@@ -359,6 +524,8 @@ _CHECK: dict[Kind, Callable[[Any, Checks], tuple[str | None, Json]]] = {
     "screen": _screen,
     "strategy": _strategy,
     "page": _page,
+    "research": _research,
+    "watcher": _watcher,
 }
 
 _NUMBER = re.compile(r"-?\d+(?:\.\d+)?(?:[eE][-+]?\d+)?")
@@ -404,7 +571,10 @@ def check(
     reason = str(args.get("reason") or "")[:300]
     try:
         p = spec.params.model_validate(args)
-        symbol, body = _CHECK[spec.kind](p, checks)
+        if spec.kind == "agent":
+            symbol, body = _agent(cast("AgentChangeInput", p), checks, call_id)
+        else:
+            symbol, body = _CHECK[spec.kind](p, checks)
     except ValidationError as e:
         errors = "; ".join(
             f"{'.'.join(map(str, err['loc'])) or 'input'}: {err['msg']}" for err in e.errors()[:3]
