@@ -45,6 +45,8 @@ interface LegendOHLCProps {
   show?: 'both' | 'ohlc' | 'change';
   /** The symbol's full name: the compact title's tooltip. */
   name?: string | undefined;
+  /** The user's note on the symbol (SA1), under the about line. */
+  note?: ReactNode;
 }
 
 function Field({
@@ -90,6 +92,7 @@ export function LegendOHLC({
   compact = null,
   name,
   show = 'both',
+  note,
 }: LegendOHLCProps) {
   const flash = usePriceFlash(values?.close ?? null, flashKey);
   const tone = styles[direction(values?.change ?? null)] ?? '';
@@ -138,6 +141,7 @@ export function LegendOHLC({
           {about}
         </div>
       )}
+      {compact === null && note}
       {values && hasVolume && compact === null && (
         <div className={styles.row}>
           <Field name="Vol" value={withUnit(formatVolume(values.volume), volumeUnit)} tone={tone} />

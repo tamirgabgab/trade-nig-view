@@ -102,6 +102,7 @@ export type Modal =
   | 'removeEverything'
   | 'synthetic'
   | 'syntheticDelete'
+  | 'symbolNote'
   | 'alert'
   | 'watcher'
   | 'templateSave'
@@ -132,7 +133,7 @@ export interface UiState {
   /** The open modal dialog, or null. */
   modal: Modal | null;
   /** Text the symbol search opens with (the key typed on the chart); for the synthetic symbol
-   *  dialog, the symbol to edit ('' creates one). */
+   *  dialog, the symbol to edit ('' creates one); for the note dialog, the noted symbol. */
   symbolSeed: string;
   /** Open a modal (replacing any other); `symbolSeed` for the symbol search. */
   openModal: (modal: Modal, symbolSeed?: string) => void;

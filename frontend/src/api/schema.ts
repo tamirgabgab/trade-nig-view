@@ -3963,6 +3963,41 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/symbol-notes": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Symbol Notes */
+        get: operations["list_symbol_notes_api_symbol_notes_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/symbol-notes/{symbol}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Put Symbol Note */
+        put: operations["put_symbol_note_api_symbol_notes__symbol__put"];
+        post?: never;
+        /** Delete Symbol Note */
+        delete: operations["delete_symbol_note_api_symbol_notes__symbol__delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/alerts": {
         parameters: {
             query?: never;
@@ -25272,6 +25307,25 @@ export interface components {
              */
             calendar?: ("always" | "nyse" | "tase" | "weekdays") | null;
         };
+        /** SymbolNote */
+        SymbolNote: {
+            /** Symbol */
+            symbol: string;
+            /** Note */
+            note: string;
+            /** Updated At */
+            updated_at: string;
+        };
+        /** SymbolNoteList */
+        SymbolNoteList: {
+            /** Notes */
+            notes: components["schemas"]["SymbolNote"][];
+        };
+        /** SymbolNoteUpdate */
+        SymbolNoteUpdate: {
+            /** Note */
+            note: string;
+        };
         /** SymbolOut */
         SymbolOut: {
             /** Symbol */
@@ -35725,6 +35779,90 @@ export interface operations {
                 content: {
                     "text/calendar": unknown;
                 };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_symbol_notes_api_symbol_notes_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SymbolNoteList"];
+                };
+            };
+        };
+    };
+    put_symbol_note_api_symbol_notes__symbol__put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                symbol: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SymbolNoteUpdate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SymbolNote"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    delete_symbol_note_api_symbol_notes__symbol__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                symbol: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
             /** @description Validation Error */
             422: {

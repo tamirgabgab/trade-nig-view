@@ -100,6 +100,7 @@ import { SpreadLegend } from './SpreadLegend.tsx';
 import { EquityLegend } from './EquityLegend.tsx';
 import { useAnchorPick } from './useAnchorPick.ts';
 import { useEquityCompareChart } from './useEquityCompareChart.ts';
+import { SymbolNoteLine } from './SymbolNoteLine.tsx';
 import { SyntheticBadge } from './SyntheticBadge.tsx';
 import { legendValues } from './legendValues.ts';
 import { presentLines } from './presentLines.ts';
@@ -1243,6 +1244,7 @@ export const ChartArea = memo(function ChartArea({ slot = 0 }: ChartAreaProps) {
         name={info?.name}
         title={small ? (info?.display ?? shownSymbol) : (info?.name ?? shownSymbol)}
         about={info ? symbolLine(info) : null}
+        note={info && <SymbolNoteLine symbol={info.symbol} />}
         interval={shownInterval}
         exchange={info?.exchange ?? ''}
         values={legendValues(bars, hoverIndex, liveBar)}

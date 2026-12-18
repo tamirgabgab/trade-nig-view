@@ -1,9 +1,12 @@
-import { ChevronDown } from 'lucide-react';
+import { ChevronDown, StickyNote } from 'lucide-react';
 import { useState } from 'react';
 
 import { useSymbols, useShownQuotes } from '../api/market.ts';
+import { useSymbolNote } from '../api/symbolNotes.ts';
 import { isSynthetic } from '../api/synthetic.ts';
 import { useChartStore } from '../store/chartStore.ts';
+import { useUiStore } from '../store/uiStore.ts';
+import { formatDay } from './calendar.ts';
 import { direction, formatChange, formatPrice, inColor } from './formatNumber.ts';
 import { MarketStatus } from './MarketStatus.tsx';
 import { EquityBadge } from './EquityBadge.tsx';
@@ -19,6 +22,7 @@ export function SymbolCard() {
   const quote = useShownQuotes().data?.find((q) => q.symbol === symbol);
   const [open, setOpen] = useState(true);
   const flash = usePriceFlash(quote?.last ?? null, symbol);
+  const note = useSymbolNote(symbol);
   if (info === undefined) return null;
   const last = quote?.last ?? null;
   const tone = styles[direction(quote?.change ?? null)] ?? '';
@@ -77,6 +81,26 @@ export function SymbolCard() {
               />
             </>
           )}
+          <div className={styles.note}>
+            {note !== undefined && (
+              <>
+                <p dir="auto">{note.note}</p>
+                <span className={styles.noteDate}>
+                  Updated {formatDay(note.updated_at.slice(0, 10))}
+                </span>
+              </>
+            )}
+            <button
+              type="button"
+              className={styles.noteEdit}
+              onClick={() => {
+                useUiStore.getState().openModal('symbolNote', symbol);
+              }}
+            >
+              <StickyNote size={12} aria-hidden="true" />
+              {note === undefined ? 'Add note' : 'Edit note'}
+            </button>
+          </div>
         </div>
       )}
     </section>

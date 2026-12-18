@@ -3,8 +3,8 @@ with synthetic data in every table (AB3, ADR 0176).
 
 Run from ``backend``: ``uv run python ../scripts/make_appdb_fixture.py``. The file is built by the
 app itself on a throw-away data folder, offline, on the test universe and without ``.env``: a
-watchlist, a layout and drawings through the API, as a user makes them, then one synthetic row in
-every table still empty. Nothing personal and no key is in it.
+watchlist, a layout, drawings and a symbol note through the API, as a user makes them, then one
+synthetic row in every table still empty. Nothing personal and no key is in it.
 
 A round that changes ``app.db``'s schema bumps ``app.storage.schema.VERSION`` with its migration
 and runs this once more: the new fixture sits beside the old ones, which stay committed, so CI
@@ -103,6 +103,7 @@ def through_the_api(client: TestClient) -> None:
         client.put("/api/watchlists/Synthetic", json={"revision": 0, "sections": sections}),
         client.put("/api/drawings/AAA", json={"revision": 0, "drawings": [line]}),
         client.put("/api/layouts/Synthetic", json={"revision": 0, **chart}),
+        client.put("/api/symbol-notes/AAA", json={"note": "Synthetic note"}),
     ):
         if not response.is_success:
             raise SystemExit(response.text)

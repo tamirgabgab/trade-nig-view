@@ -410,11 +410,10 @@ def test_version_2_adds_the_chat_conversations_to_the_version_1_fixture(tmp_path
 
     path = tmp_path / "app.db"
     path.write_bytes((FIXTURES_DIR / "appdb" / "app-v1.db").read_bytes())
-    assert schema.VERSION == 2
     assert file_version(path) == 1
     assert _sql(path, "chat_conversations") is None
     before = _dump(path)[1]
-    opened = schema.ensure(path, commit="c0ffee", now=_now)
+    opened = schema.ensure(path, migrations=schema.MIGRATIONS[:1], commit="c0ffee", now=_now)
     assert opened.version == 2
     assert opened.backup is not None
     assert file_version(opened.backup.path) == 1
@@ -428,5 +427,36 @@ def test_version_2_adds_the_chat_conversations_to_the_version_1_fixture(tmp_path
     try:
         cid = store.create("After the upgrade", "system")
         assert store.get(cid) is not None
+    finally:
+        store.close()
+
+
+def test_version_3_adds_the_symbol_notes_to_the_version_2_fixture(tmp_path: Path) -> None:
+    """SA1's migration on the committed version 2 file: backed up, the notes' table added with
+    the document store's own schema, every row of version 2 kept, and a note saved after."""
+    from app.errors import ChartLabError  # noqa: PLC0415
+    from app.storage.documents import DocumentStore  # noqa: PLC0415
+    from tests.conftest import FIXTURES_DIR  # noqa: PLC0415
+
+    path = tmp_path / "app.db"
+    path.write_bytes((FIXTURES_DIR / "appdb" / "app-v2.db").read_bytes())
+    assert file_version(path) == 2
+    assert _sql(path, "symbol_notes") is None
+    before = _dump(path)[1]
+    opened = schema.ensure(path, migrations=schema.MIGRATIONS[:2], commit="c0ffee", now=_now)
+    assert opened.version == 3
+    assert opened.backup is not None
+    assert opened.backup.path.name.startswith("app-v2-to-v3-")
+    assert file_version(opened.backup.path) == 2
+    fresh = tmp_path / "fresh.db"
+    DocumentStore(fresh, "symbol_notes", ChartLabError).close()
+    assert _sql(path, "symbol_notes") == _sql(fresh, "symbol_notes")
+    rows = {line for line in before if line.startswith("INSERT") and "schema_log" not in line}
+    assert rows
+    assert rows <= set(_dump(path)[1])
+    store = DocumentStore(path, "symbol_notes", ChartLabError)
+    try:
+        store.put("AAPL", 0, {"note": "After the upgrade"})
+        assert store.get("AAPL") is not None
     finally:
         store.close()
