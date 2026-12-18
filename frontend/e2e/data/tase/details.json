@@ -1,9 +1,9 @@
 {
- "ESLT.TA": {
-  "currency": "ILA",
-  "exchangeName": "TLV",
-  "instrumentType": "EQUITY",
-  "longName": "Elbit Systems Ltd.",
-  "shortName": "ELBIT SYSTEMS LTD"
- }
+  "ESLT.TA": {
+    "currency": "ILA",
+    "exchangeName": "TLV",
+    "instrumentType": "EQUITY",
+    "longName": "Elbit Systems Ltd.",
+    "shortName": "ELBIT SYSTEMS LTD"
+  }
 }

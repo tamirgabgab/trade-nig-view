@@ -59,7 +59,9 @@ test('a share found on Yahoo is added to the universe and the watchlist, then un
   await page.getByRole('button', { name: 'Undo' }).click();
   await expect(watchlistRows(page)).toHaveCount(0);
   await expect
-    .poll(async () => (await page.request.get('/api/symbols?query=ESLT')).json())
+    .poll(
+      async () => (await page.request.get('/api/symbols?query=ESLT')).json() as Promise<unknown>,
+    )
     .toEqual([]);
 });
 
@@ -96,6 +98,8 @@ test('an added share is removed from the symbol search, refused while the chart 
   await search.getByRole('button', { name: `Remove ${SYMBOL}` }).click();
   await expect(page.getByText(`Removed ${SYMBOL} from the universe`)).toBeVisible();
   await expect
-    .poll(async () => (await page.request.get('/api/symbols?query=ESLT')).json())
+    .poll(
+      async () => (await page.request.get('/api/symbols?query=ESLT')).json() as Promise<unknown>,
+    )
     .toEqual([]);
 });
