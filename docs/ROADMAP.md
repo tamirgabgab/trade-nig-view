@@ -979,8 +979,9 @@ against XY10 to XY17 is the user's call. The questions before each round are at 
 ### Phase SA — Small additions (planned 2026-12-18)
 Asked for by the user on 2026-12-18 ([SA_PLAN.md](SA_PLAN.md)): six of eight small proposals, in one round. No
 existing number changes.
-- [ ] SA1 — Recent symbols in search; the next drawing in the last style and a pinned default; a note per symbol;
+- [x] SA1 — Recent symbols in search; the next drawing in the last style and a pinned default; a note per symbol;
   the calendar as `.ics`; seasonality in Statistics; the volume profile (visible range, fixed range, per session)
+  (2026-12-18, ADR 0186: `app.db` schema version 3)
 
 ### Phase ES — Employee equity: ESPP and RSU (planned 2026-12-04, later)
 Asked for by the user on 2026-12-04 ([ES_PLAN.md](ES_PLAN.md)): one employer stock for ESPP and one for RSU, their

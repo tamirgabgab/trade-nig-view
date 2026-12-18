@@ -610,6 +610,11 @@ user's machine.
   background; the same events as E, D, S and H markers on the chart with your journal's fills and exits (and the
   paper accounts' with a toggle), each on the bar that holds its time, a click opening its row, and the next event
   as a chip by the legend.
+- Small additions (SA1, ADR 0186): the last 10 symbols first in symbol search; a new drawing in the look you
+  last gave its tool (Use my default goes back); a note per symbol on the legend, the symbol card and the
+  watchlist (yours only: Claude does not read it); the calendar exported as an `.ics` file; seasonality by month,
+  weekday and turn of the month in the Statistics tab, Holm-adjusted; a volume profile of the visible range, of
+  each session and of a range you draw.
 - Tags on the decision journal (LP3, ADR 0151): setup, mistake and emotion lists edited in Settings › Day trading,
   picked when a decision is recorded, edited and filtered on the Journal tab, kept beside the append-only journal so
   no recorded number changes; a paper trade's strategy as its setup tag.
