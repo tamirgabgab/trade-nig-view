@@ -56,6 +56,8 @@ all their buttons in the bar. The app is made for a desktop window of 850 px and
     any part of the name, then a sector or industry word. They are grouped as in the universe (Indices, ETFs,
     Stocks, Crypto, ...).
   - **Symbol** is the search box; Enter or a click charts the highlighted symbol in the active chart.
+  - **Recent:** with the box empty, the last 10 symbols you charted come first, newest on top (saved in `app.db`);
+    **Clear recent** in the footer empties the group.
   - **New synthetic symbol…** opens the synthetic-symbol editor (the Planner chapter); on a synthetic symbol the
     footer offers **Edit**.
   - **A pair** (LP7): type two symbols with `/` for their ratio (`AAPL/SPY`) or `-` for their spread
@@ -107,7 +109,15 @@ all their buttons in the bar. The app is made for a desktop window of 850 px and
   - **Previous day / week / month high, low, close** and **Pivot points high/low**: ordinary indicators (Previous
     Period High/Low/Close, Pivot Points High/Low), added and removed by the tick, saved with the chart's
     indicators.
-  - Gaps and Forecast are saved in this browser for every chart; the others with the layout.
+  - **Volume profile: visible range:** how much volume traded at each price over the bars on screen, a histogram
+    against the right edge in 24 rows, green for up bars and red for down, with the point of control (the row
+    with the most volume) as a line and the 70 % value area darker. It follows every scroll and zoom.
+  - **Volume profile: each session (intraday):** the same profile for each trading day on an intraday chart, drawn
+    over its own day (nothing on a daily interval). Both are built from the chart's own bars, each bar's volume
+    spread evenly over its high–low ([Volume profile](learn:volume-profile)); the **Volume profile** drawing tool
+    gives one over a range you pick.
+  - Gaps, Forecast and the two volume profiles are saved in this browser for every chart; the others with the
+    layout.
 
 ### Alerts
 
@@ -433,6 +443,8 @@ background: see [Settings](learn:guide-settings#chart).
     - **Price range** (the change and its %), **Date range** (bars and time), **Date and price range** (both, and
       the volume), **Return** (the change and its compound rate a year);
     - **Statistics:** the bars inside feed the Statistics tab (returns and their distribution);
+    - **Volume profile:** two clicks pick the first and last bar; the volume profile of those bars (as in the
+      Structure menu) is drawn over the span and stays with the drawing;
     - **Trade plan** (three points: entry, target, stop): long or short, the target and stop in %, the reward to
       risk ratio; it feeds the Trade plan tab.
   - **Geometric shapes:** **Rectangle**. **Annotation tools:** **Text** (a new text opens its settings to type it).
@@ -460,7 +472,9 @@ background: see [Settings](learn:guide-settings#chart).
   paused, and the drawing's Undo brings it back) or **Cancel**. The settings show each point's price rounded to the
   symbol's tick; a dragged point keeps its exact price until one is typed. Under **Style**, **Save as my default**
   makes this look (colour, line width and style, a rectangle's fill, a text's size) the tool's: its next drawings
-  start with it, those already made keep theirs. **Reset to app default** forgets it and puts this drawing back on
+  start with it, those already made keep theirs. Without a default, a new drawing starts with the look you last
+  gave one of the same tool; with one, the last look you gave still wins until **Use my default**, which puts this
+  drawing on your default and forgets the last look. **Reset to app default** forgets it and puts this drawing back on
   the app's look, with **Undo** ([Settings › Indicators & drawings](learn:guide-settings#indicators-drawings)).
 - Drawings are saved per symbol and shown on every interval of it, since their points are times and prices.
 
@@ -474,6 +488,10 @@ background: see [Settings](learn:guide-settings#chart).
     Yahoo disagreeing on the symbol's dividends or splits (it opens the Data quality tab), the edit pencil of a
     synthetic symbol; and the **News marks** button (below). A grid's small chart keeps only the market dot and the
     halt.
+  - **Your note** on the symbol, when it has one: on one line under the legend, cut with …; a click opens it to
+    edit (**Edit the note on …**). The note dialog (also from the Symbol details and the watchlist) holds up to
+    500 characters, Hebrew or English: **Save note**, **Delete note** or **Cancel**. Notes are kept in `app.db`
+    (the backup holds them) and are yours only: Claude does not read them.
 - **An indicator's row** (and an oscillator's in its own pane): its values at the crosshair, and four buttons:
   **Hide** (or Show), **Edit settings**, **Learn** (its learn page) and **Remove** (with Undo). Holding the pointer
   over a row fades the other indicators.
@@ -597,13 +615,15 @@ background: see [Settings](learn:guide-settings#chart).
   the rows within each section: up, again down, a third time back to the list's own order; an empty value is last
   either way. Unsorted, drag a row onto another to move it before it, or onto a section's title to move it there
   (sorted, dragging is off).
-  - Right-click a row: **Set as the ESPP stock** or **Set as the RSU stock** (**Clear the … stock** once it is;
-    Planner › Equity), remove it, or move it to another section (a synthetic symbol also has Edit and Delete);
-    right-click a section's title: rename it, or remove it (its symbols stay).
+  - A note icon after the symbol marks one with [a note](#the-chart-area); its tooltip shows the note.
+  - Right-click a row: **Add note…** (or **Edit note…**), **Set as the ESPP stock** or **Set as the RSU stock**
+    (**Clear the … stock** once it is; Planner › Equity), remove it, or move it to another section (a synthetic symbol
+    also has Edit and Delete); right-click a section's title: rename it, or remove it (its symbols stay).
 - **Day's change** tiles: the list's symbols coloured by the day's change (full colour at ±3 %); a click charts
   one. Settings turns them off.
 - **Symbol details** (the active symbol, folds with a click): the last price and currency, the change, the market's
-  state and exchange, and where the price sits in the day's range and the 52-week range.
+  state and exchange, and where the price sits in the day's range and the 52-week range; then your note with the
+  day it was last changed, and **Add note** or **Edit note**.
 
 ### Data window
 
@@ -660,6 +680,9 @@ page of dated events: what the market does, and what the watchlists' symbols do.
   or a list of its days. Today is marked.
 - **Watchlist:** **Every watchlist** (the symbols of all of them) or one list; the kind boxes (**Earnings**,
   **Dividends**, **Splits**, **Half days**, **Holidays**, **BoI decisions**) show or hide each kind.
+- **Export .ics** downloads the events the calendar shows (the same watchlist and kinds) from today to a year
+  ahead, as an `.ics` file that Google Calendar, Outlook or the phone's calendar can import; each event is a
+  whole day. It is a copy: a later change in ChartLab is not sent to it.
 - **A click on an event** opens its symbol on the chart at that day (a market event: the chart's symbol), like
   Go to date.
 - Dividends, splits and Yahoo's dates are read once a day in the background; a symbol not read yet says so, and its

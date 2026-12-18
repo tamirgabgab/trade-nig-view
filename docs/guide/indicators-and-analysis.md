@@ -289,6 +289,13 @@ extremes, and how the returns change from bar to bar.
   - **Curvature**: the same table for the change of the return from one bar to the next.
 - **How to use it:** draw one range over a calm stretch and one over a wild one, select each in turn, and
   compare the spreads and the extremes against the normal curve.
+- **Seasonality** (below, with or without a range): the symbol's whole daily history cut three ways, **Month**,
+  **Weekday** and **Turn of month** (the last trading day of a month and the first 3 of the next, against the rest
+  of the month). Each row has the mean daily return, the share of days up, N, the 95 % interval of the mean and
+  the p of its difference from the rest of its cut, adjusted by Holm over all the cells together; a row with
+  Holm's p under 0.05 is marked. It uses the Returns choice (log without a range), ADJ and the replay cursor, and
+  leaves out the first and last calendar month. A cell with fewer than 30 days shows no interval or p.
+  [Seasonality](learn:seasonality) explains the test.
 
 What it does not tell you:
 - The annualised figures multiply by the number of bars a year that the chart's loaded history implies; scaling
@@ -297,6 +304,7 @@ What it does not tell you:
 - A range is a sample you picked: a spread measured on it says nothing about the next range.
 - On a Heikin Ashi chart the bars are averages, not prices, and the tab says so; switch to candles for real
   returns.
+- A marked seasonality cell is a pattern of the past: it can vanish, and it says nothing of its size after costs.
 
 ### Forecast
 
