@@ -193,6 +193,16 @@ test('no horizontal page overflow at 1280 and 960 px', async ({ page }) => {
   }
 });
 
+test('no vertical page overflow at 1280x800: the rail scrolls inside itself', async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await expect(legend(page)).toContainText('Apple Inc.');
+  const overflow = await page.evaluate(
+    () => document.documentElement.scrollHeight - document.documentElement.clientHeight,
+  );
+  // A page that scrolls moves the chart under a dialog's focus (drawing-alerts' line).
+  expect(overflow).toBeLessThanOrEqual(0);
+});
+
 test('half a screen: the watchlist floats over the chart and picks a symbol', async ({ page }) => {
   await page.setViewportSize({ width: 960, height: 800 });
   await expect(legend(page)).toContainText('Apple Inc.');

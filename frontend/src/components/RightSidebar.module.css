@@ -165,6 +165,9 @@
   gap: 2px;
   width: var(--size-widgetbar);
   padding: var(--space-1) 0;
+  /* Taller than a short window: it scrolls inside itself (wheel, the roving focus), never the page. */
+  overflow-y: auto;
+  scrollbar-width: none;
 }
 
 /* The rail's groups (Market, Analysis, Strategy, Data, Learn, Later), a line between them. */
