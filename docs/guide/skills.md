@@ -13,6 +13,8 @@ The rail's **Show claude chat** (the speech bubble, in its **Claude** group; or 
 text field) opens a chat with Claude beside the view, as the Watchlist opens. It needs `ANTHROPIC_API_KEY` in
 `.env`; without it the panel says Claude is off and sends nothing.
 
+![The chat panel](img/chat.png)
+
 - **Ask Claude**: type a question in Hebrew or English. **Enter** (or **Send**) sends it, **Shift+Enter** starts a
   new line. Claude answers in the language you wrote, as it writes: Hebrew right to left, numbers and names left
   to right.

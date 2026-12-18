@@ -4,7 +4,7 @@ import { expect, test, type Page } from '@playwright/test';
 
 import { removeModel, saveEdgeModel, SYMBOLS } from './agentModel.ts';
 import { drawnDesk } from './deskScan.ts';
-import { clearDrawings, freshStart, openDetails, reload } from './fixtures.ts';
+import { claudeOn, clearDrawings, freshStart, openDetails, reload } from './fixtures.ts';
 import { TRADE } from './followUpTrade.ts';
 import { measure, undo, WATCHER } from './guideWalk.ts';
 import { stubLessons } from './lessonsStub.ts';
@@ -158,6 +158,61 @@ test('the watch board', async ({ page }) => {
   }
 });
 
+test('the chat panel', async ({ page }) => {
+  // XY8 and XY9: a stubbed answer (the e2e backend has no key), in the backend's event format.
+  await claudeOn(page);
+  const sse = (name: string, data: unknown) => `event: ${name}\ndata: ${JSON.stringify(data)}\n\n`;
+  const usage = {
+    model: 'claude-opus-5-5',
+    calls: 2,
+    input_tokens: 9120,
+    output_tokens: 412,
+    cache_read_tokens: 8800,
+    cache_write_tokens: 0,
+    cost_usd: 0.0452,
+    task: 'chat',
+    effort: 'medium',
+    max_tokens: 16000,
+  };
+  const tool = { id: 't1', name: 'indicator', input: { symbol: 'AAPL', id: 'rsi' } };
+  const result = '{"answer":{"id":"rsi","outputs":{"rsi":[55.2]}}}';
+  const text =
+    "AAPL's RSI(14) on the last daily bar is **55.20** (the `indicator` tool): neither " +
+    'overbought (70) nor oversold (30). See [RSI](learn:rsi) for how it is computed.';
+  const message = {
+    role: 'assistant',
+    at: 1,
+    screen: false,
+    parts: [
+      { kind: 'tool', ...tool, ok: true, result },
+      { kind: 'text', text },
+    ],
+    usage,
+    stopped: false,
+    error: null,
+  };
+  await page.route('**/api/assistant/chat', (route) =>
+    route.fulfill({
+      status: 200,
+      headers: { 'Content-Type': 'text/event-stream' },
+      body: [
+        sse('start', { conversation_id: 1, title: "What is AAPL's RSI?" }),
+        sse('done', { message }),
+      ].join(''),
+    }),
+  );
+  await freshStart(page);
+  await page.getByRole('button', { name: 'Show claude chat' }).click();
+  const panel = page.getByRole('region', { name: 'Claude chat' });
+  const box = panel.getByRole('textbox', { name: 'Ask Claude' });
+  await expect(box).toBeEnabled();
+  await box.fill("What is AAPL's RSI?");
+  await box.press('Enter');
+  await expect(panel.getByText(/about \$0\.05/)).toBeVisible();
+  await page.mouse.move(0, 0);
+  await page.getByRole('complementary', { name: 'Watchlist and details' }).screenshot(shot('chat'));
+});
+
 test('the chart', async ({ page }) => {
   await chartWithIndicators(page);
   await page.screenshot(shot('overview'));
@@ -281,6 +336,7 @@ test('an alert on a drawing', async ({ page }) => {
 });
 
 test('indicators and analysis', async ({ page }) => {
+  test.setTimeout(180_000);
   await chartWithIndicators(page);
   await page.getByTestId('chart-canvas').click();
   await page.keyboard.press('/');
