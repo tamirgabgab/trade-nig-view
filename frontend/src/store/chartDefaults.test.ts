@@ -96,6 +96,7 @@ describe('chart defaults (DEF4)', () => {
         split: { columns: 900 },
         smallChart: 'big',
         defaultChart: { interval: '7m' },
+        profile: { rows: 4, valueAreaPct: 99.5, widthPct: 'wide' },
       }),
     ).toEqual(CHART_DEFAULTS);
     expect(sanitizeChartDefaults({ smallChart: null }).smallChart).toBeNull();
@@ -117,6 +118,7 @@ describe('chart defaults (DEF4)', () => {
       split: { columns: 600, rows: 300 },
       smallChart: null,
       defaultChart: DC,
+      profile: { rows: 40, valueAreaPct: 80, widthPct: 30 },
     };
     useSettingsStore.getState().set({ chart });
     const doc = currentDocument();

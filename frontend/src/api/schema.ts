@@ -7551,6 +7551,7 @@ export interface components {
             small_chart?: components["schemas"]["SmallChart"] | null;
             default_chart?: components["schemas"]["DefaultChart"] | null;
             marks?: components["schemas"]["ChartMarks"];
+            profile?: components["schemas"]["ProfileDefaults"];
         };
         /**
          * ChatEvents
@@ -8441,6 +8442,17 @@ export interface components {
              * @enum {string}
              */
             time_zone: "exchange" | "UTC" | "Asia/Jerusalem" | "America/New_York" | "America/Chicago" | "Europe/London" | "Europe/Berlin" | "Asia/Tokyo" | "Asia/Hong_Kong" | "Australia/Sydney";
+            /**
+             * Ics Event Min
+             * @default 30
+             */
+            ics_event_min: number;
+            /**
+             * Ics Months
+             * @default 12
+             * @enum {integer}
+             */
+            ics_months: 3 | 6 | 12 | 24;
         };
         /** DayEntry */
         DayEntry: {
@@ -9356,6 +9368,16 @@ export interface components {
              * @description icon: size in px
              */
             icon_size?: number | null;
+            /**
+             * Rows
+             * @description volume profile: its rows
+             */
+            rows?: number | null;
+            /**
+             * Value Area Pct
+             * @description volume profile: its value area, % of its volume
+             */
+            value_area_pct?: number | null;
         };
         /** DrawingRule */
         DrawingRule: {
@@ -15549,6 +15571,11 @@ export interface components {
              * @enum {string}
              */
             fx_source: "boi" | "yahoo";
+            /**
+             * Background Min
+             * @default 15
+             */
+            background_min: number;
         };
         /** MarketGroup */
         MarketGroup: {
@@ -18791,6 +18818,29 @@ export interface components {
              * @default 0.95
              */
             beats_confidence: number;
+        };
+        /**
+         * ProfileDefaults
+         * @description The volume profile's (SA1, DEF12): the rows and value area of the visible range's, the
+         *     sessions' and a new Volume profile drawing's (a drawing keeps its own), and the share of the
+         *     pane the visible range's takes.
+         */
+        ProfileDefaults: {
+            /**
+             * Rows
+             * @default 24
+             */
+            rows: number;
+            /**
+             * Value Area Pct
+             * @default 70
+             */
+            value_area_pct: number;
+            /**
+             * Width Pct
+             * @default 25
+             */
+            width_pct: number;
         };
         /**
          * ProfileId
@@ -26384,6 +26434,11 @@ export interface components {
             recent?: string[];
             /** Recent Symbols */
             recent_symbols?: string[];
+            /**
+             * Recent Symbols Kept
+             * @default 10
+             */
+            recent_symbols_kept: number;
             /**
              * Magnet
              * @default off

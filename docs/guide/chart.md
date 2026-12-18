@@ -444,7 +444,8 @@ background: see [Settings](learn:guide-settings#chart).
       the volume), **Return** (the change and its compound rate a year);
     - **Statistics:** the bars inside feed the Statistics tab (returns and their distribution);
     - **Volume profile:** two clicks pick the first and last bar; the volume profile of those bars (as in the
-      Structure menu) is drawn over the span and stays with the drawing;
+      Structure menu) is drawn over the span and stays with the drawing. Its settings have its **Rows** and
+      **Value area** %, at first [Settings › Chart](learn:guide-settings#chart)'s;
     - **Trade plan** (three points: entry, target, stop): long or short, the target and stop in %, the reward to
       risk ratio; it feeds the Trade plan tab.
   - **Geometric shapes:** **Rectangle**. **Annotation tools:** **Text** (a new text opens its settings to type it).
@@ -680,9 +681,11 @@ page of dated events: what the market does, and what the watchlists' symbols do.
   or a list of its days. Today is marked.
 - **Watchlist:** **Every watchlist** (the symbols of all of them) or one list; the kind boxes (**Earnings**,
   **Dividends**, **Splits**, **Half days**, **Holidays**, **BoI decisions**) show or hide each kind.
-- **Export .ics** downloads the events the calendar shows (the same watchlist and kinds) from today to a year
-  ahead, as an `.ics` file that Google Calendar, Outlook or the phone's calendar can import; each event is a
-  whole day. It is a copy: a later change in ChartLab is not sent to it.
+- **Export .ics** downloads the events the calendar shows (the same watchlist and kinds) from today to **Export
+  ahead** (**3 months**, **6 months**, **1 year** at first, or **2 years**; kept for the next time), as an `.ics`
+  file that Google Calendar, Outlook or the phone's calendar can import; an event without a time is a whole day,
+  one with a time lasts as [Settings › Dates & time](learn:guide-settings#dates-time) says. It is a copy: a later
+  change in ChartLab is not sent to it.
 - **A click on an event** opens its symbol on the chart at that day (a market event: the chart's symbol), like
   Go to date.
 - Dividends, splits and Yahoo's dates are read once a day in the background; a symbol not read yet says so, and its

@@ -1,9 +1,17 @@
 import { TIME_ZONES, useSettingsStore, type TimeZoneSetting } from '../store/settingsStore.ts';
 import { formatDay } from './calendar.ts';
-import { CLOCKS, DATE_FORMATS, SECONDS, WEEK_STARTS, type DateSettings } from './dateSettings.ts';
+import {
+  CLOCKS,
+  DATE_FORMATS,
+  ICS_EVENT_MIN,
+  SECONDS,
+  WEEK_STARTS,
+  type DateSettings,
+} from './dateSettings.ts';
 import { formatMonth } from './dateText.ts';
 import { formatBarTime, formatClock, formatEventTime } from './formatClock.ts';
 import panel from './IndicatorSettingsPanel.module.css';
+import { NumberField } from './NumberField.tsx';
 import { SettingChoice } from './SettingChoice.tsx';
 import styles from './SettingsDialog.module.css';
 import { useDisplayTimeZone } from './useDisplayTimeZone.ts';
@@ -126,6 +134,19 @@ export function DatesSettings() {
         names={ZONE_NAMES}
         onChange={(timeZone) => {
           settings.set({ timeZone });
+        }}
+      />
+      <NumberField
+        label="Calendar export: a timed event lasts (minutes)"
+        text="A timed event in the calendar export lasts"
+        unit="min"
+        kind="count"
+        value={d.icsEventMin}
+        min={ICS_EVENT_MIN[0]}
+        max={ICS_EVENT_MIN[1]}
+        step={5}
+        onCommit={(v) => {
+          set({ icsEventMin: Math.round(v) });
         }}
       />
     </>

@@ -68,6 +68,9 @@ export interface DrawingProps {
   /** Icon drawing: which icon (drawings/iconPaths.ts) and its size in px. */
   icon?: IconName;
   icon_size?: number;
+  /** Volume profile drawing (DEF12): its rows and value area %; unset: the app's 24 and 70. */
+  rows?: number;
+  value_area_pct?: number;
 }
 
 export interface Drawing {

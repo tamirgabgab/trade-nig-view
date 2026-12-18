@@ -72,9 +72,9 @@ export function shiftMonth(month: string, by: number): string {
   return iso(new Date(Date.UTC(y, m - 1 + by, 1))).slice(0, 7);
 }
 
-/** The day a year after `day` ('YYYY-MM-DD'): the 28th at most, so no month is short of it. */
-export function yearAhead(day: string): string {
-  return `${shiftMonth(day.slice(0, 7), 12)}-${String(Math.min(Number(day.slice(8)), 28)).padStart(2, '0')}`;
+/** The day `months` after `day` ('YYYY-MM-DD'): the 28th at most, so no month is short of it. */
+export function monthsAhead(day: string, months: number): string {
+  return `${shiftMonth(day.slice(0, 7), months)}-${String(Math.min(Number(day.slice(8)), 28)).padStart(2, '0')}`;
 }
 
 /** The weeks (Monday first) that show `month` ('YYYY-MM'): whole weeks, days of the months

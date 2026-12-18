@@ -50,6 +50,8 @@ describe('Settings › Dates & time (DEF2)', () => {
       weekStart: 'monday',
       seconds: 'everywhere',
       relative: true,
+      icsEventMin: 30,
+      icsMonths: 12,
     });
     expect(cell('Date preview', 'Day')).toEqual(['20 Nov 2026']);
     expect(cell('Date preview', 'Month')).toEqual(['Nov 2026']);
@@ -58,6 +60,10 @@ describe('Settings › Dates & time (DEF2)', () => {
     choose('Time zone', 'Asia/Jerusalem');
     expect(useSettingsStore.getState().timeZone).toBe('Asia/Jerusalem');
     expect(cell('Date preview', 'Clock')).toEqual(['4:30:05 PM UTC+2']);
+    const ics = screen.getByLabelText('Calendar export: a timed event lasts (minutes)');
+    fireEvent.change(ics, { target: { value: '45' } });
+    fireEvent.blur(ics);
+    expect(useSettingsStore.getState().dates.icsEventMin).toBe(45);
   });
 
   it('Reset section puts the dates and the time zone back', () => {

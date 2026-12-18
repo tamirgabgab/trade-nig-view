@@ -2,6 +2,7 @@ import type { StoreApi } from 'zustand';
 
 import { isBareKeyOutsideField } from '../components/keyTarget.ts';
 import type { DrawingState } from '../store/drawingStore.ts';
+import { useSettingsStore } from '../store/settingsStore.ts';
 import {
   TRADE_PLAN_DEFAULTS,
   useMyDefaults,
@@ -117,6 +118,10 @@ function defaultProps(type: DrawingType): Drawing['props'] {
       return { ...(useMyDefaults.getState().trade_plan ?? TRADE_PLAN_DEFAULTS) };
     case 'icon':
       return { icon: 'arrow-up', icon_size: 28 };
+    case 'volume_profile': {
+      const { rows, valueAreaPct } = useSettingsStore.getState().chart.profile;
+      return { rows, value_area_pct: valueAreaPct };
+    }
     default:
       return {};
   }

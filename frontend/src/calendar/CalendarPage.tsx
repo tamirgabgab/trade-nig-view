@@ -20,9 +20,18 @@ import { useRowFocus } from '../components/useRowFocus.ts';
 import planner from '../planner/Planner.module.css';
 import { useChartDataStore } from '../store/chartDataStore.ts';
 import { useChartStore } from '../store/chartStore.ts';
+import { useSettingsStore } from '../store/settingsStore.ts';
+import { ICS_MONTHS } from '../components/dateSettings.ts';
 import { useUiStore } from '../store/uiStore.ts';
 import styles from './Calendar.module.css';
-import { eventText, KIND_NAMES, monthWeeks, shiftMonth, sourceText, yearAhead } from './events.ts';
+import {
+  eventText,
+  KIND_NAMES,
+  monthsAhead,
+  monthWeeks,
+  shiftMonth,
+  sourceText,
+} from './events.ts';
 
 type Mode = 'month' | 'agenda';
 const ALL = '';
@@ -73,6 +82,8 @@ export function CalendarPage({ className }: { className: string | undefined }) {
   const zone = useDisplayTimeZone();
   const today = localDate(Math.floor(useNow(60_000).getTime() / 1000), zone);
   const [month, setMonth] = useState(today.slice(0, 7));
+  const dates = useSettingsStore((s) => s.dates);
+  const setSettings = useSettingsStore((s) => s.set);
   const [mode, setMode] = useState<Mode>('month');
   // An event marker's click on the chart (LP2): its month.
   useRowFocus<string>((go) => (go.place === 'calendar' ? go.id : null), { onTake: setMonth });
@@ -134,6 +145,23 @@ export function CalendarPage({ className }: { className: string | undefined }) {
       >
         This month
       </button>
+      <select
+        className={styles.today}
+        aria-label="Export ahead"
+        value={dates.icsMonths}
+        onChange={(event) => {
+          const icsMonths = ICS_MONTHS.find((m) => String(m) === event.target.value);
+          if (icsMonths !== undefined) setSettings({ dates: { ...dates, icsMonths } });
+        }}
+      >
+        {ICS_MONTHS.map((m) => (
+          <option key={m} value={m}>
+            {m % 12 === 0
+              ? `${format(m / 12, 'count')} year${m === 12 ? '' : 's'}`
+              : `${format(m, 'count')} months`}
+          </option>
+        ))}
+      </select>
       {kinds.size === 0 ? (
         // No kind ticked: the request would read "every kind", the opposite of the empty page.
         <button type="button" className={styles.today} disabled>
@@ -143,10 +171,10 @@ export function CalendarPage({ className }: { className: string | undefined }) {
         <a
           className={styles.today}
           download="chartlab-calendar.ics"
-          title="The events the filters show, from today to a year ahead, for Google Calendar or Outlook"
+          title="The events the filters show, from today to the months ahead chosen beside, for Google Calendar or Outlook"
           href={calendarIcsUrl({
             start: today,
-            end: yearAhead(today),
+            end: monthsAhead(today, dates.icsMonths),
             symbols: chosen === undefined ? null : chosen.sections.flatMap((s) => s.symbols),
             kinds: EVENT_KINDS.filter((k) => kinds.has(k)),
           })}

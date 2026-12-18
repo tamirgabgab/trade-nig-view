@@ -66,8 +66,14 @@ describe('Agents and Claude say what the backend says', () => {
       'chat_research_a_day',
       'chat_kept',
     ]);
-    const numbers = ['max_tokens', 'chat_tool_calls', 'chat_proposals', 'chat_research_a_day'];
-    for (const field of [...numbers, 'chat_kept'] as const) {
+    const numbers = [
+      'max_tokens',
+      'chat_tool_calls',
+      'chat_proposals',
+      'chat_research_a_day',
+      'chat_kept',
+    ] as const;
+    for (const field of numbers) {
       expect(property('Claude', field).default, field).toBe(CLAUDE_DEFAULTS[field]);
     }
     expect(property('Claude', 'budget_usd').default ?? null).toBe(CLAUDE_DEFAULTS.budget_usd);

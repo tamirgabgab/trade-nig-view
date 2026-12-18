@@ -94,6 +94,7 @@ def test_the_month_as_an_ics_file_to_download(client: TestClient) -> None:
     assert "SUMMARY:AAA dividend" in lines
     assert "DESCRIPTION:$0.26 a share\\, paid 2026-11-13\\, source: alpaca" in lines
     assert "DTSTART:20261127T180000Z" in lines  # the early close at 13:00 New York
+    assert "DTEND:20261127T183000Z" in lines  # 30 minutes, Settings > Dates & time's (DEF12)
     june = client.get("/api/calendar.ics", params={"start": "2026-06-01", "end": "2026-06-30",
                                                    "kinds": "split"})  # fmt: skip
     assert any(line.startswith("DESCRIPTION:") and "-for-" in line
@@ -103,3 +104,9 @@ def test_the_month_as_an_ics_file_to_download(client: TestClient) -> None:
         params={"start": "2026-11-01", "end": "2026-11-30", "kinds": "boi_rate"},
     )
     assert only.text.count("BEGIN:VEVENT") == 1
+    got = client.get("/api/settings").json()
+    got["settings"]["dates"]["ics_event_min"] = 60
+    put = {"revision": got["revision"], "settings": got["settings"]}
+    assert client.put("/api/settings", json=put).status_code == 200
+    longer = client.get("/api/calendar.ics", params={"start": "2026-11-01", "end": "2026-11-30"})
+    assert "DTEND:20261127T190000Z" in longer.text.split("\r\n")

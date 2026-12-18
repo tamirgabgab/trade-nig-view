@@ -82,7 +82,12 @@ beforeEach(() => {
   useSettingsStore.setState(useSettingsStore.getInitialState());
   useThemeStore.setState(useThemeStore.getInitialState());
   useMyDefaults.setState(useMyDefaults.getInitialState());
-  useIndicatorPicks.setState({ favourites: [], recent: [], recentSymbols: [] });
+  useIndicatorPicks.setState({
+    favourites: [],
+    recent: [],
+    recentSymbols: [],
+    recentSymbolsKept: 10,
+  });
   useDrawingStore.setState({
     magnet: 'off',
     stayInDrawing: false,
@@ -395,6 +400,7 @@ describe('settings sync (DEF0)', () => {
       favourites: ['rsi', 'macd'],
       recent: ['ema'],
       recent_symbols: [],
+      recent_symbols_kept: 10,
       magnet: 'strong',
       stay_in_drawing: true,
       last_tool: { lines: 'ray' },

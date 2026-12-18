@@ -7,6 +7,7 @@ import { newDrawing } from '../drawings/manager.ts';
 import { useChartDataStore } from '../store/chartDataStore.ts';
 import { useDrawingStore } from '../store/drawingStore.ts';
 import { useMyDefaults } from '../store/myDefaultsStore.ts';
+import { useSettingsStore } from '../store/settingsStore.ts';
 import { useUiStore } from '../store/uiStore.ts';
 import { DrawingSettingsPanel } from './DrawingSettingsPanel.tsx';
 
@@ -39,6 +40,36 @@ describe('DrawingSettingsPanel', () => {
       }));
     });
     expect(price).toHaveValue(20);
+  });
+
+  it('a new volume profile takes Settings › Chart’s rows, then keeps its own (DEF12)', async () => {
+    const user = userEvent.setup();
+    const s = useSettingsStore.getState();
+    s.set({ chart: { ...s.chart, profile: { rows: 40, valueAreaPct: 80, widthPct: 25 } } });
+    const profile = newDrawing(
+      'volume_profile',
+      [
+        { time: 1, price: 10 },
+        { time: 2, price: 11 },
+      ],
+      'v',
+    );
+    expect(profile.props).toEqual({ rows: 40, value_area_pct: 80 });
+    useDrawingStore.getState().load('AAPL', 1, [profile]);
+    useUiStore.getState().openDrawingSettings('v');
+    renderWithQuery(<DrawingSettingsPanel />);
+    const rows = screen.getByRole('spinbutton', { name: 'Rows' });
+    expect(rows).toHaveValue(40);
+    await user.clear(rows);
+    await user.type(rows, '60');
+    await user.tab();
+    expect(useDrawingStore.getState().drawings[0]?.props.rows).toBe(60);
+    // Settings never moves a drawing already made.
+    act(() => {
+      s.set({ chart: { ...s.chart, profile: { rows: 12, valueAreaPct: 70, widthPct: 25 } } });
+    });
+    expect(useDrawingStore.getState().drawings[0]?.props).toEqual({ rows: 60, value_area_pct: 80 });
+    useSettingsStore.setState(useSettingsStore.getInitialState());
   });
 
   it("shows a dragged price rounded to the symbol's tick, keeping the stored one (F-3)", () => {
