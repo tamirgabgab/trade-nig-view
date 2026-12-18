@@ -450,7 +450,8 @@ background: see [Settings](learn:guide-settings#chart).
 - **Remove objects** (**Nothing to remove** on an empty chart): remove the drawings, the indicators, or both, after
   a confirmation and with Undo. When drawings have [alerts](#alerts), the question names them: **Remove … and N
   alerts**, or **Remove …, keep the alerts** (paused until the drawings are back); it is asked whatever Settings ›
-  General › Confirm says.
+  General › Confirm says. **Remove N Claude drawings…** (when the chart has some) removes only the drawings
+  applied from [the chat's proposals](learn:guide-skills#proposals), on this symbol, as one undo step.
 - While drawing, `Shift` keeps a line at 45° and `Esc` cancels. `Del` deletes the selected drawing.
 - **A selected drawing** shows a small toolbar: its colour, line width and style (not for text), its settings
   (also a double-click on the drawing), **Add alert** (a horizontal line or ray, a trend line, a ray, an extended

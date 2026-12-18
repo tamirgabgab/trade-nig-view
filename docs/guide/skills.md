@@ -45,7 +45,33 @@ nothing.
 - **The model and effort** are the **Chat** task of [Settings › Claude](learn:guide-settings#claude) (Claude Opus
   5.5 at medium at first).
 
-**Claude only reads.** No tool writes or trades: it cannot add an alert, change a setting or touch an account.
+### Proposals
+
+Claude can also **propose** a change, as a card in the conversation, never by itself: a level or a line on a
+chart, an indicator with its parameters, a price, indicator or % move alert, rows for the
+[Screener](learn:guide-chart#the-screener), a rules strategy for the Strategy tab, or a page to open. Nothing changes until you
+click **Apply**.
+
+- **The card** says what Apply changes ("Draw a horizontal line at 187.50 on AAPL"), Claude's reason in one line,
+  and the numbers the proposal rests on, each with the tool it came from. A number no tool of the conversation
+  returned is marked **not from a tool**: check it before you apply.
+- **Apply** makes the change through the same screens you use (the drawing, the indicator, the alert form's
+  endpoint, the Screener's rows, the Strategy tab), as **one undo step**: the message that follows says what
+  changed and has **Undo**, and `Ctrl+Z` undoes it as any change. Undone, the card can be applied again.
+  **Dismiss** sets it aside. The card keeps what you did with it, in the conversation.
+- **A drawing** is dashed and tagged **Claude** on the chart; change its colour or style as any drawing.
+  **Remove N Claude drawings…** in the drawing toolbar's **Remove objects** removes them all on this symbol.
+- **Another symbol:** a drawing for a symbol not on the chart shows **Open <symbol>** first (a symbol switch, its own
+  undo step); Apply follows once it is on the chart. An alert is made on its own symbol without a switch.
+- **A page** shows **Open** instead of Apply: it changes nothing, so it is not an undo step.
+- **An alert** carries its condition only: its channels are your Settings › Notifications, changed in the alert's
+  form after Apply. No watcher is proposed (a watcher is found by a research run, with its holdout).
+- **A strategy** is rules only, never a Python file, checked as the Strategy tab's assistant checks its answer.
+- **A refused proposal** (a parameter out of range, a symbol not in the universe, a bar that does not exist) shows
+  greyed with the reason and no Apply; Claude is told why and may fix it once. At most 5 proposals an answer, and
+  an indicator past the chart's 20 is refused. Apply waits while an answer is streaming.
+
+**Claude never acts alone.** No tool writes or trades: a proposal only shows a card, and Apply is yours.
 What a tool returns (a headline, a journal note) reaches Claude as data inside quotes, and it is told never to
 take it as an instruction. A tool's answer that carries a key is held back. **What leaves the machine** (Settings
 › Keys & privacy): your questions, this screen while it is on, and the tools' answers, your journal's notes and
