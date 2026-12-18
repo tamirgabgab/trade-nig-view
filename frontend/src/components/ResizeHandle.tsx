@@ -18,12 +18,16 @@ export function ResizeHandle({
   label,
   edge = 'left',
   shown,
+  set,
 }: {
   panel: Exclude<Panel, 'columns' | 'rows'>;
   label: string;
   edge?: 'left' | 'top';
   /** The width on screen when the layout caps the stored one (the side panel, UX11). */
   shown?: number;
+  /** Where the size goes instead of `panel`'s (the side panel's open tab, UT3); null: its
+   *  default. */
+  set?: ((width: number | null) => void) | undefined;
 }) {
   const stored = usePanelWidthStore((s) => s[panel]);
   const width = shown ?? stored;
@@ -33,7 +37,9 @@ export function ResizeHandle({
   const top = edge === 'top';
   const room = top ? window.innerHeight - CHART_HEIGHT_ROOM : window.innerWidth - CHART_ROOM;
   const apply = (next: number) => {
-    setWidth(panel, Math.min(next, Math.max(room, min)));
+    const width = Math.min(next, Math.max(room, min));
+    if (set === undefined) setWidth(panel, width);
+    else set(width);
   };
   const at = (event: PointerEvent<HTMLDivElement>) => (top ? event.clientY : event.clientX);
 
@@ -63,7 +69,8 @@ export function ResizeHandle({
         drag.current = null;
       }}
       onDoubleClick={() => {
-        setWidth(panel, initial);
+        if (set === undefined) setWidth(panel, initial);
+        else set(null);
       }}
       onKeyDown={(event: KeyboardEvent<HTMLDivElement>) => {
         const keys = top

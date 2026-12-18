@@ -65,3 +65,55 @@ describe('intents', () => {
     expect(useUiStore.getState().agentsGo?.seq).toBeGreaterThan(first);
   });
 });
+
+describe('the split side panel (UT3)', () => {
+  const ui = () => useUiStore.getState();
+
+  it('Shift puts a tab under the open one, and takes it away again', () => {
+    ui().showSidebar('desk', false, true);
+    expect(ui()).toMatchObject({ sidebarTab: 'watchlist', sidebarBelow: 'desk' });
+    // Shift on the open tab does nothing; on another, it replaces the lower one.
+    ui().showSidebar('watchlist', false, true);
+    ui().showSidebar('risk', false, true);
+    expect(ui()).toMatchObject({ sidebarTab: 'watchlist', sidebarBelow: 'risk' });
+    ui().showSidebar('risk', false, true);
+    expect(ui().sidebarBelow).toBeNull();
+  });
+
+  it("a plain click on the lower tab's button takes it away, on another tab changes the top", () => {
+    ui().setSidebarBelow('desk');
+    ui().showSidebar('desk', false);
+    expect(ui()).toMatchObject({ sidebarTab: 'watchlist', sidebarBelow: null });
+    ui().setSidebarBelow('desk');
+    ui().showSidebar('alerts', false);
+    expect(ui()).toMatchObject({ sidebarTab: 'alerts', sidebarBelow: 'desk' });
+  });
+
+  it('never shows one tab twice, and opening the lower one leaves it where it is', () => {
+    ui().setSidebarBelow('watchlist');
+    expect(ui().sidebarBelow).toBeNull();
+    ui().setSidebarBelow('news');
+    ui().openSidebar('news');
+    expect(ui()).toMatchObject({ sidebarTab: 'watchlist', sidebarBelow: 'news' });
+    // With the panel closed, the lower tab opens as the top one.
+    useUiStore.setState({ watchlist: { docked: false, floating: false } });
+    ui().openSidebar('news');
+    expect(ui()).toMatchObject({ sidebarTab: 'news', sidebarBelow: null });
+  });
+
+  it('floating (narrow), Shift is a plain click and the lower tab stays', () => {
+    ui().setSidebarBelow('desk');
+    ui().showSidebar('risk', true, true);
+    expect(ui()).toMatchObject({ sidebarTab: 'risk', sidebarBelow: 'desk' });
+    expect(ui().watchlist.floating).toBe(true);
+  });
+
+  it('a stored lower tab survives a reload only when it is known and not the top', () => {
+    const merge = useUiStore.persist.getOptions().merge;
+    if (merge === undefined) throw new Error('no merge');
+    const read = (p: unknown) => merge(p, useUiStore.getInitialState());
+    expect(read({ sidebarTab: 'risk', sidebarBelow: 'desk' }).sidebarBelow).toBe('desk');
+    expect(read({ sidebarTab: 'risk', sidebarBelow: 'risk' }).sidebarBelow).toBeNull();
+    expect(read({ sidebarTab: 'risk', sidebarBelow: 'nope' }).sidebarBelow).toBeNull();
+  });
+});

@@ -4,6 +4,10 @@ import { useCallback, useSyncExternalStore } from 'react';
  *  up keep it docked, UX11). */
 export const NARROW_QUERY = '(max-width: 1023px)';
 
+/** Below this width the side panel neither widens nor splits (UT3): it floats, or (1024–1099 px)
+ *  stays at most 280 px. */
+export const NO_SPLIT_QUERY = '(max-width: 1099px)';
+
 /** Whether a CSS media query matches, kept live. False where matchMedia is missing (jsdom). */
 export function useMediaQuery(query: string): boolean {
   const subscribe = useCallback(

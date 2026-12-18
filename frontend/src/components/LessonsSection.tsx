@@ -8,6 +8,7 @@ import {
 } from '../api/journal.ts';
 import styles from './ForecastPanel.module.css';
 import own from './LessonsSection.module.css';
+import cols from './PanelColumns.module.css';
 import { format } from './formatNumber.ts';
 import { LearnLink } from './LearnLink.tsx';
 import { LessonsCalendar } from './LessonsCalendar.tsx';
@@ -47,7 +48,7 @@ export function LessonsSection({
   const byId = new Map(tags.map((t) => [t.id, t]));
   const pct = (x: number | null) => format(x, 'fraction');
   return (
-    <section className={styles.section} aria-label="Lessons">
+    <section className={`${styles.section} ${cols.span}`} aria-label="Lessons">
       <h3 className={styles.heading}>
         Lessons
         <span className={styles.how}>
@@ -59,23 +60,26 @@ export function LessonsSection({
         skipped ones are left out. A tag is called worse or better only when it survives the family
         test across every tag (the false discovery rate of Settings, Quant).
       </p>
-      {TAG_GROUPS.map(([group, name]) => {
-        const rows = lessons.tags.flatMap((c) => {
-          const t = byId.get(c.tag);
-          if (t?.group !== group) return [];
-          const pick = () => {
-            pickTag(tagged === t.id ? null : t.id);
-          };
-          return [{ key: String(t.id), name: t.name, c, picked: tagged === t.id, pick }];
-        });
-        return (
-          rows.length > 0 && (
-            <div key={group} role="group" aria-label={name}>
-              <LessonsTable label={`${name} tags`} head={name} kind="ratio" rows={rows} />
-            </div>
-          )
-        );
-      })}
+      {/* The tag tables two by two when the panel is wide (UT3). */}
+      <div className={cols.columns}>
+        {TAG_GROUPS.map(([group, name]) => {
+          const rows = lessons.tags.flatMap((c) => {
+            const t = byId.get(c.tag);
+            if (t?.group !== group) return [];
+            const pick = () => {
+              pickTag(tagged === t.id ? null : t.id);
+            };
+            return [{ key: String(t.id), name: t.name, c, picked: tagged === t.id, pick }];
+          });
+          return (
+            rows.length > 0 && (
+              <div key={group} role="group" aria-label={name}>
+                <LessonsTable label={`${name} tags`} head={name} kind="ratio" rows={rows} />
+              </div>
+            )
+          );
+        })}
+      </div>
       <h4 className={own.part}>Skipped, as if taken</h4>
       <p className={styles.note}>
         {format(skipped.decisions, 'count')} skipped decisions, apart from the rest

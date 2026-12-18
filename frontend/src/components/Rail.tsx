@@ -3,6 +3,7 @@ import { useRef, useState, type MouseEvent } from 'react';
 
 import { useSettingsStore } from '../store/settingsStore.ts';
 import { useUiStore } from '../store/uiStore.ts';
+import { NO_SPLIT_QUERY, useMediaQuery } from './useMediaQuery.ts';
 import { ActionMenu, type MenuItem } from './ActionMenu.tsx';
 import menuStyles from './ActionMenu.module.css';
 import { IconButton } from './IconButton.tsx';
@@ -25,6 +26,9 @@ interface RailProps {
  */
 export function Rail({ open, narrow }: RailProps) {
   const tab = useUiStore((s) => s.sidebarTab);
+  // The lower tab of a split panel (UT3) counts as open too.
+  const below = useUiStore((s) => s.sidebarBelow);
+  const split = !useMediaQuery(NO_SPLIT_QUERY);
   const general = useSettingsStore((s) => s.general);
   const setAll = useSettingsStore((s) => s.set);
   const { rail } = general;
@@ -47,12 +51,13 @@ export function Rail({ open, narrow }: RailProps) {
   const [pinning, setPinning] = useState(false);
   const pinMenu = usePresence(pinning ? true : null);
 
-  const shownTab = (e: RailEntry) => open && tab === e.id;
-  const activate = (e: RailEntry) => {
+  const shownTab = (e: RailEntry) => open && (tab === e.id || (split && below === e.id));
+  /** `toBelow` (Shift+click): under the open tab (UT3). */
+  const activate = (e: RailEntry, toBelow = false) => {
     const ui = useUiStore.getState();
     if (e.id === 'learn') ui.openModal('learnIndex');
     else if (e.group === 'Pages') ui.setView(e.id as 'calendar' | 'screener' | 'board');
-    else ui.showSidebar(e.id as typeof tab, narrow);
+    else ui.showSidebar(e.id as typeof tab, narrow, toBelow);
   };
   const label = (e: RailEntry) =>
     e.id === 'learn'
@@ -124,8 +129,8 @@ export function Rail({ open, narrow }: RailProps) {
                   pressed={e.group === 'Pages' || e.id === 'learn' ? undefined : shownTab(e)}
                   tooltipSide="left"
                   aria-haspopup={e.id === 'learn' ? 'dialog' : undefined}
-                  onClick={() => {
-                    activate(e);
+                  onClick={(event) => {
+                    activate(e, event.shiftKey);
                   }}
                 />
               ))}

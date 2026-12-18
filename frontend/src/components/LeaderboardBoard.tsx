@@ -32,6 +32,7 @@ import { nextVersion, ratio, same, sameWalk } from './leaderboardText.ts';
 import { LearnLink } from './LearnLink.tsx';
 import { NumberField } from './NumberField.tsx';
 import styles from './StrategyPanel.module.css';
+import cols from './PanelColumns.module.css';
 import { Button } from './Button.tsx';
 import { heldBy } from './useHeldSubmit.ts';
 
@@ -131,324 +132,331 @@ export function LeaderboardBoard({ profile }: { profile: ProfileId }) {
   const version = nextVersion(data.saved);
 
   return (
-    <>
-      <p className={f.note}>
-        {data.families
-          .filter((fam) => !fam.claude)
-          .map((fam) => `${fam.name} (${String(fam.points)} points)`)
-          .join(', ')}
-        : each long only, and long and short{config.short_only && ', and short only'}.
-        {(profile === 'day' || profile === 'swing') && (
-          <>
-            {' '}
-            Day and Swing read 5-minute and hourly bars:{' '}
-            <LearnLink target="guide-data#the-backfill">backfill them first</LearnLink>.
-          </>
-        )}
-      </p>
-      <LeaderboardClaude profile={profile} families={data.families} running={running} />
-      <label className={styles.stack}>
-        Symbols
-        <input
-          className={styles.wideInput}
-          defaultValue={config.symbols.join(', ')}
-          key={config.symbols.join()}
-          aria-label="Symbols"
-          onBlur={(event) => {
-            const symbols = event.target.value
-              .split(/[\s,]+/)
-              .map((s) => s.trim().toUpperCase())
-              .filter((s) => s !== '');
-            if (symbols.length > 0) edit({ symbols: symbols.slice(0, MAX_SYMBOLS) });
-          }}
-        />
-      </label>
-      <label className={f.field}>
-        Fill with a sector&apos;s stocks
-        <select
-          value=""
-          onChange={(event) => {
-            const stocks = data.sectors.find((s) => s.sector === event.target.value)?.stocks;
-            if (stocks !== undefined) edit({ symbols: stocks.slice(0, MAX_SYMBOLS) });
-          }}
-        >
-          <option value="">Choose a sector…</option>
-          {data.sectors
-            .filter((s) => s.stocks.length > 0)
-            .map((s) => (
-              <option key={s.sector} value={s.sector}>
-                {s.sector} ({Math.min(s.stocks.length, MAX_SYMBOLS)})
-              </option>
-            ))}
-        </select>
-      </label>
-      {run !== null && !sameWalk(run.config, asked) && (
+    // The choices beside the board when the panel is wide (UT3).
+    <div className={cols.columns}>
+      <div>
         <p className={f.note}>
-          Run with these choices replaces this profile&apos;s last run, and its configurations are
-          added to the count each symbol&apos;s Deflated Sharpe is deflated by.
+          {data.families
+            .filter((fam) => !fam.claude)
+            .map((fam) => `${fam.name} (${String(fam.points)} points)`)
+            .join(', ')}
+          : each long only, and long and short{config.short_only && ', and short only'}.
+          {(profile === 'day' || profile === 'swing') && (
+            <>
+              {' '}
+              Day and Swing read 5-minute and hourly bars:{' '}
+              <LearnLink target="guide-data#the-backfill">backfill them first</LearnLink>.
+            </>
+          )}
         </p>
-      )}
-      {run !== null && sameWalk(run.config, asked) && !same(run.config, asked) && (
-        <p className={f.note} role="note">
-          Its tests on a family used other settings than Settings › Quant&apos;s now: Run tests the
-          same rows again from their kept returns, walking nothing.
-        </p>
-      )}
-      <div className={styles.actions}>
-        <NumberField
-          label="Commission %"
-          text="Commission"
-          unit="%"
-          value={config.settings.cost_pct}
-          min={0}
-          max={5}
-          step={0.01}
-          onCommit={(v) => {
-            cost({ cost_pct: v });
-          }}
-        />
-        <NumberField
-          label="Slippage, bps"
-          text="Slippage"
-          unit="bps"
-          value={config.settings.slippage_bps}
-          min={0}
-          max={1000}
-          step={0.5}
-          onCommit={(v) => {
-            cost({ slippage_bps: v });
-          }}
-        />
-        <NumberField
-          label="Borrow %, a year"
-          text="Borrow, a year"
-          unit="%"
-          value={config.settings.borrow_pct}
-          min={0}
-          max={100}
-          step={0.5}
-          onCommit={(v) => {
-            cost({ borrow_pct: v });
-          }}
-        />
-        <NumberField
-          label="In sample, years"
-          value={config.in_sample_years}
-          min={0.25}
-          max={50}
-          step={0.25}
-          onCommit={(v) => {
-            edit({ in_sample_years: v });
-          }}
-        />
-        <NumberField
-          label="Out of sample, years"
-          value={config.out_of_sample_years}
-          min={0.05}
-          max={20}
-          step={0.25}
-          onCommit={(v) => {
-            edit({ out_of_sample_years: v });
-          }}
-        />
-        <label
-          className={f.check}
-          title="Each family short only too: more trials, so every row is held to a higher bar"
-        >
+        <LeaderboardClaude profile={profile} families={data.families} running={running} />
+        <label className={styles.stack}>
+          Symbols
           <input
-            type="checkbox"
-            checked={config.short_only}
-            onChange={(event) => {
-              edit({ short_only: event.target.checked });
+            className={styles.wideInput}
+            defaultValue={config.symbols.join(', ')}
+            key={config.symbols.join()}
+            aria-label="Symbols"
+            onBlur={(event) => {
+              const symbols = event.target.value
+                .split(/[\s,]+/)
+                .map((s) => s.trim().toUpperCase())
+                .filter((s) => s !== '');
+              if (symbols.length > 0) edit({ symbols: symbols.slice(0, MAX_SYMBOLS) });
             }}
           />
-          Short only too
         </label>
-      </div>
-      <div className={styles.actions}>
-        <Button
-          size="sm"
-          disabled={running}
-          onClick={(e) => {
-            if (!heldBy(e.currentTarget.closest('section'))) act(startLeaderboard(profile, asked));
-          }}
-        >
-          {resume ? 'Resume' : 'Run'}
-        </Button>
-        {running && (
-          <Button
-            size="sm"
-            onClick={() => {
-              act(stopLeaderboard(profile));
-            }}
-          >
-            Stop
-          </Button>
-        )}
-        <Button
-          size="sm"
-          disabled={running || sameWalk(config, data.defaults)}
-          onClick={() => {
-            setDraft(data.defaults);
-          }}
-        >
-          Defaults
-        </Button>
-      </div>
-      {run !== null && <LeaderboardStatus run={run} />}
-      {data.running && data.running !== profile && (
-        <p className={f.note} role="status">
-          The {data.running.replace('_', '-')} leaderboard is running: one runs at a time.
-        </p>
-      )}
-      {error !== null && (
-        <p className={styles.error} role="alert">
-          {error}
-        </p>
-      )}
-      {savedName !== null && (
-        <SavedModel
-          profile={profile}
-          name={savedName}
-          onOpen={() => {
-            open(savedName);
-          }}
-        />
-      )}
-      {rows.length > 0 && onBoard.length > 1 && (
         <label className={f.field}>
-          Read the rows on
+          Fill with a sector&apos;s stocks
           <select
-            value={sector ?? ''}
+            value=""
             onChange={(event) => {
-              setSector(event.target.value === '' ? null : event.target.value);
+              const stocks = data.sectors.find((s) => s.sector === event.target.value)?.stocks;
+              if (stocks !== undefined) edit({ symbols: stocks.slice(0, MAX_SYMBOLS) });
             }}
           >
-            <option value="">All the run&apos;s symbols</option>
-            {onBoard.map((s) => (
-              <option key={s.sector} value={s.sector}>
-                {s.sector} ({s.on_board} of {symbolCount})
-              </option>
-            ))}
+            <option value="">Choose a sector…</option>
+            {data.sectors
+              .filter((s) => s.stocks.length > 0)
+              .map((s) => (
+                <option key={s.sector} value={s.sector}>
+                  {s.sector} ({Math.min(s.stocks.length, MAX_SYMBOLS)})
+                </option>
+              ))}
           </select>
         </label>
-      )}
-      {sector !== null && !board.isPlaceholderData && (
-        <p className={f.note}>
-          Read on the run&apos;s symbols in {sector} only: the medians, counts and order are theirs.
-          Nothing ran again: each model&apos;s numbers were chosen on all {symbolCount} symbols, a
-          row not ranked on all of them stays unranked, and Save stores the model as it ran on all.
-        </p>
-      )}
-      {rows.length > 0 && (
-        <CsvButton
-          size="sm"
-          name="leaderboard"
-          table={() => leaderboard(rows)}
-          file={() => csvFileName(['leaderboard', profile, sector])}
-        />
-      )}
-      {rows.length > 0 && (
-        <table
-          className={`${f.table} ${t.compact}`}
-          aria-label="Leaderboard rows"
-          aria-busy={board.isPlaceholderData}
-        >
-          <thead>
-            <tr>
-              <th>#</th>
-              <th>Family</th>
-              <th title="The median out-of-sample Deflated Sharpe">DSR</th>
-              <th title="Symbols where it beat buy-and-hold after costs">Beat</th>
-              <th>Trades</th>
-              <th title="Symbols where it survives the run's rows as one family against buy-and-hold (Romano-Wolf StepM)">
-                Survives
-              </th>
-            </tr>
-          </thead>
-          <tbody>
-            {rows.map((row) => {
-              const key = `${row.family}:${row.side}`;
-              const open = key === picked;
-              return (
-                <Fragment key={key}>
-                  <tr aria-current={open}>
-                    <td>{row.rank ?? '—'}</td>
-                    <th scope="row">
-                      <button
-                        type="button"
-                        className={styles.link}
-                        aria-expanded={open}
-                        onClick={() => {
-                          setShown(open ? '' : key);
-                        }}
-                      >
-                        {row.name}
-                      </button>
-                      {row.note !== null && row.note !== undefined && (
-                        <span className={t.why}>{row.note}</span>
-                      )}
-                    </th>
-                    <td>{ratio(row.median_dsr)}</td>
-                    <td>{`${format(row.beat, 'count')}/${format(row.scored, 'count')}`}</td>
-                    <td>{row.trades}</td>
-                    <td>
-                      {row.tested === 0
-                        ? '—'
-                        : `${format(row.survives, 'count')}/${format(row.tested, 'count')}`}
-                    </td>
-                  </tr>
-                  {open && (
-                    <tr>
-                      <td colSpan={6} className={t.detail}>
-                        <LeaderboardDetail
-                          row={row}
-                          version={version}
-                          disabled={running || row.values === null}
-                          onSave={() => {
-                            save(row);
-                          }}
-                        />
-                      </td>
-                    </tr>
-                  )}
-                </Fragment>
-              );
-            })}
-          </tbody>
-        </table>
-      )}
-      {run !== null && Object.keys(run.family ?? {}).length > 0 && (
-        <details>
-          <summary>Tests on each symbol&apos;s family</summary>
-          {Object.entries(run.family ?? {}).map(([symbol, tests]) => (
-            <FamilySummary
-              key={symbol}
-              f={tests}
-              against={`buy-and-hold on ${symbol}`}
-              className={f.note}
+        {run !== null && !sameWalk(run.config, asked) && (
+          <p className={f.note}>
+            Run with these choices replaces this profile&apos;s last run, and its configurations are
+            added to the count each symbol&apos;s Deflated Sharpe is deflated by.
+          </p>
+        )}
+        {run !== null && sameWalk(run.config, asked) && !same(run.config, asked) && (
+          <p className={f.note} role="note">
+            Its tests on a family used other settings than Settings › Quant&apos;s now: Run tests
+            the same rows again from their kept returns, walking nothing.
+          </p>
+        )}
+        <div className={styles.actions}>
+          <NumberField
+            label="Commission %"
+            text="Commission"
+            unit="%"
+            value={config.settings.cost_pct}
+            min={0}
+            max={5}
+            step={0.01}
+            onCommit={(v) => {
+              cost({ cost_pct: v });
+            }}
+          />
+          <NumberField
+            label="Slippage, bps"
+            text="Slippage"
+            unit="bps"
+            value={config.settings.slippage_bps}
+            min={0}
+            max={1000}
+            step={0.5}
+            onCommit={(v) => {
+              cost({ slippage_bps: v });
+            }}
+          />
+          <NumberField
+            label="Borrow %, a year"
+            text="Borrow, a year"
+            unit="%"
+            value={config.settings.borrow_pct}
+            min={0}
+            max={100}
+            step={0.5}
+            onCommit={(v) => {
+              cost({ borrow_pct: v });
+            }}
+          />
+          <NumberField
+            label="In sample, years"
+            value={config.in_sample_years}
+            min={0.25}
+            max={50}
+            step={0.25}
+            onCommit={(v) => {
+              edit({ in_sample_years: v });
+            }}
+          />
+          <NumberField
+            label="Out of sample, years"
+            value={config.out_of_sample_years}
+            min={0.05}
+            max={20}
+            step={0.25}
+            onCommit={(v) => {
+              edit({ out_of_sample_years: v });
+            }}
+          />
+          <label
+            className={f.check}
+            title="Each family short only too: more trials, so every row is held to a higher bar"
+          >
+            <input
+              type="checkbox"
+              checked={config.short_only}
+              onChange={(event) => {
+                edit({ short_only: event.target.checked });
+              }}
             />
-          ))}
-        </details>
-      )}
-      {data.saved.length > 0 && (
-        <p className={f.note}>
-          Saved models:{' '}
-          {data.saved.map((name) => (
-            <button
-              key={name}
-              type="button"
-              className={styles.link}
+            Short only too
+          </label>
+        </div>
+        <div className={styles.actions}>
+          <Button
+            size="sm"
+            disabled={running}
+            onClick={(e) => {
+              if (!heldBy(e.currentTarget.closest('section')))
+                act(startLeaderboard(profile, asked));
+            }}
+          >
+            {resume ? 'Resume' : 'Run'}
+          </Button>
+          {running && (
+            <Button
+              size="sm"
               onClick={() => {
-                open(name);
+                act(stopLeaderboard(profile));
               }}
             >
-              {name}
-            </button>
-          ))}
-        </p>
-      )}
-    </>
+              Stop
+            </Button>
+          )}
+          <Button
+            size="sm"
+            disabled={running || sameWalk(config, data.defaults)}
+            onClick={() => {
+              setDraft(data.defaults);
+            }}
+          >
+            Defaults
+          </Button>
+        </div>
+        {run !== null && <LeaderboardStatus run={run} />}
+        {data.running && data.running !== profile && (
+          <p className={f.note} role="status">
+            The {data.running.replace('_', '-')} leaderboard is running: one runs at a time.
+          </p>
+        )}
+        {error !== null && (
+          <p className={styles.error} role="alert">
+            {error}
+          </p>
+        )}
+        {savedName !== null && (
+          <SavedModel
+            profile={profile}
+            name={savedName}
+            onOpen={() => {
+              open(savedName);
+            }}
+          />
+        )}
+      </div>
+      <div>
+        {rows.length > 0 && onBoard.length > 1 && (
+          <label className={f.field}>
+            Read the rows on
+            <select
+              value={sector ?? ''}
+              onChange={(event) => {
+                setSector(event.target.value === '' ? null : event.target.value);
+              }}
+            >
+              <option value="">All the run&apos;s symbols</option>
+              {onBoard.map((s) => (
+                <option key={s.sector} value={s.sector}>
+                  {s.sector} ({s.on_board} of {symbolCount})
+                </option>
+              ))}
+            </select>
+          </label>
+        )}
+        {sector !== null && !board.isPlaceholderData && (
+          <p className={f.note}>
+            Read on the run&apos;s symbols in {sector} only: the medians, counts and order are
+            theirs. Nothing ran again: each model&apos;s numbers were chosen on all {symbolCount}{' '}
+            symbols, a row not ranked on all of them stays unranked, and Save stores the model as it
+            ran on all.
+          </p>
+        )}
+        {rows.length > 0 && (
+          <CsvButton
+            size="sm"
+            name="leaderboard"
+            table={() => leaderboard(rows)}
+            file={() => csvFileName(['leaderboard', profile, sector])}
+          />
+        )}
+        {rows.length > 0 && (
+          <table
+            className={`${f.table} ${t.compact}`}
+            aria-label="Leaderboard rows"
+            aria-busy={board.isPlaceholderData}
+          >
+            <thead>
+              <tr>
+                <th>#</th>
+                <th>Family</th>
+                <th title="The median out-of-sample Deflated Sharpe">DSR</th>
+                <th title="Symbols where it beat buy-and-hold after costs">Beat</th>
+                <th>Trades</th>
+                <th title="Symbols where it survives the run's rows as one family against buy-and-hold (Romano-Wolf StepM)">
+                  Survives
+                </th>
+              </tr>
+            </thead>
+            <tbody>
+              {rows.map((row) => {
+                const key = `${row.family}:${row.side}`;
+                const open = key === picked;
+                return (
+                  <Fragment key={key}>
+                    <tr aria-current={open}>
+                      <td>{row.rank ?? '—'}</td>
+                      <th scope="row">
+                        <button
+                          type="button"
+                          className={styles.link}
+                          aria-expanded={open}
+                          onClick={() => {
+                            setShown(open ? '' : key);
+                          }}
+                        >
+                          {row.name}
+                        </button>
+                        {row.note !== null && row.note !== undefined && (
+                          <span className={t.why}>{row.note}</span>
+                        )}
+                      </th>
+                      <td>{ratio(row.median_dsr)}</td>
+                      <td>{`${format(row.beat, 'count')}/${format(row.scored, 'count')}`}</td>
+                      <td>{row.trades}</td>
+                      <td>
+                        {row.tested === 0
+                          ? '—'
+                          : `${format(row.survives, 'count')}/${format(row.tested, 'count')}`}
+                      </td>
+                    </tr>
+                    {open && (
+                      <tr>
+                        <td colSpan={6} className={t.detail}>
+                          <LeaderboardDetail
+                            row={row}
+                            version={version}
+                            disabled={running || row.values === null}
+                            onSave={() => {
+                              save(row);
+                            }}
+                          />
+                        </td>
+                      </tr>
+                    )}
+                  </Fragment>
+                );
+              })}
+            </tbody>
+          </table>
+        )}
+        {run !== null && Object.keys(run.family ?? {}).length > 0 && (
+          <details>
+            <summary>Tests on each symbol&apos;s family</summary>
+            {Object.entries(run.family ?? {}).map(([symbol, tests]) => (
+              <FamilySummary
+                key={symbol}
+                f={tests}
+                against={`buy-and-hold on ${symbol}`}
+                className={f.note}
+              />
+            ))}
+          </details>
+        )}
+        {data.saved.length > 0 && (
+          <p className={f.note}>
+            Saved models:{' '}
+            {data.saved.map((name) => (
+              <button
+                key={name}
+                type="button"
+                className={styles.link}
+                onClick={() => {
+                  open(name);
+                }}
+              >
+                {name}
+              </button>
+            ))}
+          </p>
+        )}
+      </div>
+    </div>
   );
 }
 

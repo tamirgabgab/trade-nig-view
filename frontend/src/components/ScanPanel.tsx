@@ -10,6 +10,7 @@ import styles from './AlertsPanel.module.css';
 import { Button } from './Button.tsx';
 import { EventTime } from './EventTime.tsx';
 import panel from './ForecastPanel.module.css';
+import cols from './PanelColumns.module.css';
 import { format } from './formatNumber.ts';
 import { Skeleton } from './Skeleton.tsx';
 import { ageText } from './sizingView.ts';
@@ -72,7 +73,8 @@ export function ScanPanel() {
   };
 
   return (
-    <div className={panel.panel}>
+    // The choices beside the results when the panel is wide (UT3).
+    <div className={`${panel.panel} ${cols.columns}`}>
       <div className={styles.head}>
         <label>
           Side{' '}
