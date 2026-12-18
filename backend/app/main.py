@@ -88,11 +88,13 @@ from app.api import (
     scenario,
     scenarios,
     screens,
+    seasonality,
     sectors,
     setup_history,
     simulate,
     spread,
     strategies,
+    symbol_notes,
     symbols,
     synthetic,
     templates,
@@ -501,6 +503,7 @@ def close_stores(app: FastAPI) -> None:
         "event_studies",
         "agent_runs",
         "conversations",
+        "symbol_notes",
     )
     for name in stores:
         getattr(app.state, name).close()
@@ -856,6 +859,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:  # noqa: PLR0915 - 
         )
     app.state.conversations = Conversations(app_db)  # XY8
     app.state.chat_live = {}  # conversation id -> the task of its answer now streaming
+    app.state.symbol_notes = DocumentStore(app_db, "symbol_notes", ChartLabError)  # SA1
 
     # NT7 (ADR 0170): the research agent's runs, proposals and holdout ledgers.
     app.state.agent_runs = DocumentStore(app_db, "agent_runs", ChartLabError)
@@ -904,6 +908,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:  # noqa: PLR0915 - 
         odds_api.router,
         risk.router,
         regime.router,
+        seasonality.router,
         macro.router,
         planner.router,
         home.router,
@@ -942,6 +947,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:  # noqa: PLR0915 - 
         reviews.router,
         halts.router,
         calendar.router,
+        symbol_notes.router,
         alerts.router,
         board.router,
         expressions.router,

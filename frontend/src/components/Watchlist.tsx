@@ -8,6 +8,7 @@ import {
   type SymbolInfo,
 } from '../api/market.ts';
 import { useFieldValues, type FieldValues } from '../api/screens.ts';
+import { useSymbolNotes } from '../api/symbolNotes.ts';
 import { isSynthetic, SYNTHETIC_PREFIX } from '../api/synthetic.ts';
 import { DEFAULT_VIEW, type WatchSort } from '../api/watchlists.ts';
 import { KINDS } from '../screener/screenValues.ts';
@@ -19,6 +20,7 @@ import { useWatchlistStore } from '../store/watchlistStore.ts';
 import { ActionMenu, type MenuItem } from './ActionMenu.tsx';
 import { EquityBadge } from './EquityBadge.tsx';
 import { HaltBadge } from './HaltBadge.tsx';
+import { SymbolNoteBadge } from './SymbolNoteBadge.tsx';
 import { SyntheticBadge } from './SyntheticBadge.tsx';
 import { usePresence } from './usePresence.ts';
 import { useWatchlistEditor } from './useWatchlistEditor.ts';
@@ -157,6 +159,7 @@ export function Watchlist() {
   const activeSymbol = useChartStore((s) => s.symbol);
   const setSymbol = useChartStore((s) => s.setSymbol);
   const openModal = useUiStore((s) => s.openModal);
+  const notes = useSymbolNotes().data;
   const employer = { espp: useEquityStore((s) => s.espp), rsu: useEquityStore((s) => s.rsu) };
   const setStock = useEquityStore((s) => s.setStock);
   const symbolsQuery = useSymbols();
@@ -313,6 +316,12 @@ export function Watchlist() {
           };
     return [
       ...synthetic,
+      {
+        label: notes?.has(at.symbol) === true ? 'Edit note…' : 'Add note…',
+        onSelect: () => {
+          openModal('symbolNote', at.symbol);
+        },
+      },
       stock('espp', 'ESPP'),
       stock('rsu', 'RSU'),
       {
@@ -451,6 +460,7 @@ export function Watchlist() {
                           </>
                         )}
                         <EquityBadge symbol={symbol} />
+                        <SymbolNoteBadge note={notes?.get(symbol)?.note} />
                       </td>
                       <QuoteCells
                         info={info}

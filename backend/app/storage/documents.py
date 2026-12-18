@@ -17,7 +17,7 @@ from app.errors import ChartLabError, RevisionConflictError
 
 SCHEMA_VERSION = 1
 
-_SCHEMA = """
+SCHEMA = """
 CREATE TABLE IF NOT EXISTS {table} (
     name       TEXT PRIMARY KEY,
     revision   INTEGER NOT NULL,
@@ -75,7 +75,7 @@ class DocumentStore:
         self._conn = connect(path)
         self._lock = threading.Lock()
         with self._lock, self._conn:
-            self._conn.execute(_SCHEMA.format(table=table))
+            self._conn.execute(SCHEMA.format(table=table))
 
     def get(self, name: str) -> tuple[int, Document, str] | None:
         """``(revision, document, updated_at)``, or ``None`` when ``name`` is not stored."""

@@ -84,3 +84,26 @@
 :root[data-tone='bold'] .down {
   font-weight: 600;
 }
+
+/* The symbol's note (SA1): one line under the about line, a button over the canvas. */
+.note {
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
+  max-width: min(640px, 70vw);
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--color-text);
+  font: inherit;
+  font-size: var(--text-small);
+  text-align: start;
+  cursor: pointer;
+  pointer-events: auto;
+}
+
+.note > span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
