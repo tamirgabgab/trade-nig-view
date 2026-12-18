@@ -218,7 +218,6 @@ describe('Removing an added symbol (XY11b)', () => {
             detail: 'ESLT.TA is used by the watchlist “Mine”: remove it from them first',
             status: 409,
             code: 'symbol_in_use',
-            uses: ['the watchlist “Mine”'],
           },
           409,
         ),

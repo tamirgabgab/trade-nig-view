@@ -193,9 +193,7 @@ function Card({ picked, onDone }: { picked: TaseFound; onDone: () => void }) {
             </dd>
             <dt>Days with no price</dt>
             <dd>
-              {p.openDays === null
-                ? 'Not counted (no calendar)'
-                : `${format(p.unpricedDays, 'count')} of ${format(p.openDays, 'count')} open days`}
+              {format(p.unpricedDays, 'count')} of {format(p.openDays, 'count')} open days
             </dd>
             <dt>Bars dropped</dt>
             <dd>

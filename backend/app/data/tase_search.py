@@ -73,10 +73,6 @@ def decimals_of(close: np.ndarray) -> int:
     return 2 if np.all(np.abs(agorot - np.round(agorot)) < 1e-4) else 4  # noqa: PLR2004
 
 
-def _utc_today() -> date:
-    return datetime.now(UTC).date()
-
-
 class TaseFinder:
     """Yahoo's search (or the recorded answers, ``OFFLINE=1``) and the daily bars' provider."""
 
@@ -85,10 +81,8 @@ class TaseFinder:
         search: SearchFn,
         details: DetailsFn,
         daily: DailyFn,
-        *,
-        today: Callable[[], date] = _utc_today,
     ) -> None:
-        self._search, self._details, self._daily, self._today = search, details, daily, today
+        self._search, self._details, self._daily = search, details, daily
 
     def search(self, query: str, known: Callable[[str], bool]) -> list[TaseFound]:
         """The Tel Aviv shares and ETFs of Yahoo's answer to ``query``, in its order."""
@@ -135,22 +129,23 @@ class TaseFinder:
             cash_hours="09:59-17:14",
             friday_hours="10:00-14:00",
         )
-        raw = _asked(lambda: self._daily(info, FIRST_DAY, self._today()))
+        raw = _asked(lambda: self._daily(info, FIRST_DAY, datetime.now(UTC).date()))
         kept, _ = validate_bars(raw, symbol=key)
         if len(kept) == 0:
             raise NotAddableError(f"Yahoo has no daily bars of {key}")
         info = info.model_copy(update={"decimals": decimals_of(kept.close)})
         days = kept.time // SECONDS_PER_DAY
         open_ = open_days(info)
-        counted = None if open_ is None else unpriced_days(open_, days)
+        assert open_ is not None  # noqa: S101 - a TASE symbol's calendar is XTAE's, always known
+        counted = unpriced_days(open_, days)
         return TasePreview(
             info=info,
             first=_day(int(days[0])),
             last=_day(int(days[-1])),
             bars=len(kept),
             dropped=len(raw) - len(kept),
-            open_days=None if counted is None else counted[0],
-            unpriced_days=None if counted is None else counted[1],
+            open_days=counted[0],
+            unpriced_days=counted[1],
         )
 
 

@@ -278,8 +278,9 @@ def test_removing_a_used_symbol_is_refused_with_where_it_is_used(tase: TestClien
     assert drew.status_code == 200, drew.text
     r = tase.delete("/api/symbols/added/ESLT.TA")
     assert r.status_code == 409
-    assert r.json()["uses"] == ["the watchlist “Holdings”", "its drawings"]
-    assert "remove it from them first" in r.json()["detail"]
+    assert r.json()["detail"] == (
+        "ESLT.TA is used by the watchlist “Holdings”, its drawings: remove it from them first"
+    )
     assert tase.get("/api/symbols", params={"query": "ESLT"}).json() != []
 
 
@@ -298,7 +299,7 @@ def test_a_pair_on_an_added_symbol_blocks_its_removal(tase: TestClient) -> None:
     assert pair.status_code in (200, 201), pair.text
     r = tase.delete("/api/symbols/added/ESLT.TA")
     assert r.status_code == 409
-    assert r.json()["uses"] == [f"the pair {pair.json()['symbol']}"]
+    assert r.json()["detail"].startswith(f"ESLT.TA is used by the pair {pair.json()['symbol']}:")
 
 
 # ---------------------------------------------------------------- the store and the universe

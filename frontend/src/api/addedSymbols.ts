@@ -17,8 +17,8 @@ export interface TasePreview {
   last: string;
   bars: number;
   dropped: number;
-  openDays: number | null;
-  unpricedDays: number | null;
+  openDays: number;
+  unpricedDays: number;
 }
 
 /** The universe's section of the added securities (the backend's ``ADDED_GROUP``). */
@@ -28,7 +28,7 @@ const text = (value: unknown, name: string): string => {
   if (typeof value !== 'string') throw new Error(`Unexpected ${name}`);
   return value;
 };
-const count = (value: unknown): number | null => (typeof value === 'number' ? value : null);
+const count = (value: unknown): number => (typeof value === 'number' ? value : 0);
 
 function parseFound(body: unknown): TaseFound[] {
   if (!Array.isArray(body)) throw new Error('Unexpected search answer');
@@ -53,8 +53,8 @@ function parsePreview(body: unknown): TasePreview {
     info,
     first: text(field('first'), 'first'),
     last: text(field('last'), 'last'),
-    bars: count(field('bars')) ?? 0,
-    dropped: count(field('dropped')) ?? 0,
+    bars: count(field('bars')),
+    dropped: count(field('dropped')),
     openDays: count(field('open_days')),
     unpricedDays: count(field('unpriced_days')),
   };

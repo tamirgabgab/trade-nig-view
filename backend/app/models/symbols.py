@@ -157,7 +157,5 @@ class TasePreview(BaseModel):
         description="Daily bars dropped by the checks (an open outside its high-low range, a "
         "bond fund's base price)"
     )
-    open_days: int | None = Field(
-        description="Tel Aviv's open days from the first bar to the last; null without a calendar"
-    )
-    unpriced_days: int | None = Field(description="Of those, the days with no bar")
+    open_days: int = Field(description="Tel Aviv's open days from the first bar to the last")
+    unpriced_days: int = Field(description="Of those, the days with no bar")

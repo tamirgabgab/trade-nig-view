@@ -119,8 +119,8 @@ export interface paths {
         post?: never;
         /**
          * Remove Symbol
-         * @description Remove an added symbol (its bars stay in the cache); 409 with ``uses`` while a watchlist,
-         *     an alert, its drawings, a paper agent or a pair uses it.
+         * @description Remove an added symbol (its bars stay in the cache); 409 while a watchlist,
+         *     an alert, its drawings, a paper agent or a pair uses it (the detail names them).
          */
         delete: operations["remove_symbol_api_symbols_added__symbol__delete"];
         options?: never;
@@ -25908,14 +25908,14 @@ export interface components {
             dropped: number;
             /**
              * Open Days
-             * @description Tel Aviv's open days from the first bar to the last; null without a calendar
+             * @description Tel Aviv's open days from the first bar to the last
              */
-            open_days: number | null;
+            open_days: number;
             /**
              * Unpriced Days
              * @description Of those, the days with no bar
              */
-            unpriced_days: number | null;
+            unpriced_days: number;
         };
         /**
          * TaxBase

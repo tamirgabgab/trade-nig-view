@@ -47,13 +47,6 @@ class InUseError(ChartLabError):
     status = HTTPStatus.CONFLICT
     code = "symbol_in_use"
 
-    def __init__(self, symbol: str, uses: list[str]) -> None:
-        super().__init__(f"{symbol} is used by {', '.join(uses)}: remove it from them first")
-        self.uses = uses
-
-    def extra(self) -> dict[str, object]:
-        return {"uses": self.uses}
-
 
 class AddIn(BaseModel):
     symbol: str = Field(
@@ -123,8 +116,8 @@ def remove_symbol(
     agents: Annotated[DocumentStore, Depends(get_agents)],
     synthetic: Annotated[SyntheticSymbols, Depends(get_synthetic)],
 ) -> None:
-    """Remove an added symbol (its bars stay in the cache); 409 with ``uses`` while a watchlist,
-    an alert, its drawings, a paper agent or a pair uses it."""
+    """Remove an added symbol (its bars stay in the cache); 409 while a watchlist,
+    an alert, its drawings, a paper agent or a pair uses it (the detail names them)."""
 
     def refuse_if_used(key: str) -> None:
         uses = [
@@ -151,6 +144,6 @@ def remove_symbol(
             if isinstance(d, PairDefinition) and key in (d.a.upper(), d.b.upper())
         ]
         if uses:
-            raise InUseError(key, uses)
+            raise InUseError(f"{key} is used by {', '.join(uses)}: remove it from them first")
 
     added.remove(symbol, refuse_if_used)
