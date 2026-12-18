@@ -1,0 +1,237 @@
+{
+ "costs": {
+  "claude-haiku-5-5": 0.000635,
+  "claude-opus-5-5": 0.023618,
+  "claude-sonnet-5-5": 0.011809
+ },
+ "tasks": {
+  "ideas": {
+   "beta": "server-side-fallback-2026-07-01",
+   "effort": "medium",
+   "max_tokens": 16000,
+   "model": "claude-opus-5-5",
+   "path": "/v1/messages",
+   "request": {
+    "cache_control": {
+     "type": "ephemeral"
+    },
+    "fallbacks": "default",
+    "max_tokens": 16000,
+    "messages": [
+     {
+      "content": "A ideas prompt",
+      "role": "user"
+     }
+    ],
+    "model": "claude-opus-5-5",
+    "output_config": {
+     "effort": "medium",
+     "format": {
+      "schema": {
+       "type": "object"
+      },
+      "type": "json_schema"
+     }
+    },
+    "system": [
+     {
+      "text": "The ideas system prompt",
+      "type": "text"
+     }
+    ],
+    "thinking": {
+     "type": "adaptive"
+    }
+   }
+  },
+  "leaderboard": {
+   "beta": "server-side-fallback-2026-07-01",
+   "effort": "medium",
+   "max_tokens": 16000,
+   "model": "claude-opus-5-5",
+   "path": "/v1/messages",
+   "request": {
+    "cache_control": {
+     "type": "ephemeral"
+    },
+    "fallbacks": "default",
+    "max_tokens": 16000,
+    "messages": [
+     {
+      "content": "A leaderboard prompt",
+      "role": "user"
+     }
+    ],
+    "model": "claude-opus-5-5",
+    "output_config": {
+     "effort": "medium",
+     "format": {
+      "schema": {
+       "type": "object"
+      },
+      "type": "json_schema"
+     }
+    },
+    "system": [
+     {
+      "text": "The leaderboard system prompt",
+      "type": "text"
+     }
+    ],
+    "thinking": {
+     "type": "adaptive"
+    }
+   }
+  },
+  "research": {
+   "beta": "server-side-fallback-2026-07-01",
+   "effort": "medium",
+   "max_tokens": 16000,
+   "model": "claude-opus-5-5",
+   "path": "/v1/messages",
+   "request": {
+    "cache_control": {
+     "type": "ephemeral"
+    },
+    "fallbacks": "default",
+    "max_tokens": 16000,
+    "messages": [
+     {
+      "content": "A research prompt",
+      "role": "user"
+     }
+    ],
+    "model": "claude-opus-5-5",
+    "output_config": {
+     "effort": "medium",
+     "format": {
+      "schema": {
+       "type": "object"
+      },
+      "type": "json_schema"
+     }
+    },
+    "system": [
+     {
+      "text": "The research system prompt",
+      "type": "text"
+     }
+    ],
+    "thinking": {
+     "type": "adaptive"
+    }
+   }
+  },
+  "reviews": {
+   "beta": "server-side-fallback-2026-07-01",
+   "effort": "medium",
+   "max_tokens": 16000,
+   "model": "claude-opus-5-5",
+   "path": "/v1/messages",
+   "request": {
+    "cache_control": {
+     "type": "ephemeral"
+    },
+    "fallbacks": "default",
+    "max_tokens": 16000,
+    "messages": [
+     {
+      "content": "A reviews prompt",
+      "role": "user"
+     }
+    ],
+    "model": "claude-opus-5-5",
+    "output_config": {
+     "effort": "medium",
+     "format": {
+      "schema": {
+       "type": "object"
+      },
+      "type": "json_schema"
+     }
+    },
+    "system": [
+     {
+      "text": "The reviews system prompt",
+      "type": "text"
+     }
+    ],
+    "thinking": {
+     "type": "adaptive"
+    }
+   }
+  },
+  "translate": {
+   "beta": "server-side-fallback-2026-07-01",
+   "effort": "medium",
+   "max_tokens": 16000,
+   "model": "claude-opus-5-5",
+   "path": "/v1/messages",
+   "request": {
+    "cache_control": {
+     "type": "ephemeral"
+    },
+    "fallbacks": "default",
+    "max_tokens": 16000,
+    "messages": [
+     {
+      "content": "A translate prompt",
+      "role": "user"
+     }
+    ],
+    "model": "claude-opus-5-5",
+    "output_config": {
+     "effort": "medium",
+     "format": {
+      "schema": {
+       "type": "object"
+      },
+      "type": "json_schema"
+     }
+    },
+    "system": [
+     {
+      "text": "The translate system prompt",
+      "type": "text"
+     }
+    ],
+    "thinking": {
+     "type": "adaptive"
+    }
+   }
+  },
+  "why": {
+   "beta": "server-side-fallback-2026-07-01",
+   "effort": "medium",
+   "max_tokens": 16000,
+   "model": "claude-opus-5-5",
+   "path": "/v1/messages",
+   "request": {
+    "cache_control": {
+     "type": "ephemeral"
+    },
+    "fallbacks": "default",
+    "max_tokens": 16000,
+    "messages": [
+     {
+      "content": "A why prompt",
+      "role": "user"
+     }
+    ],
+    "model": "claude-opus-5-5",
+    "output_config": {
+     "effort": "medium"
+    },
+    "system": [
+     {
+      "text": "The why system prompt",
+      "type": "text"
+     }
+    ],
+    "thinking": {
+     "type": "adaptive"
+    }
+   }
+  }
+ }
+}
