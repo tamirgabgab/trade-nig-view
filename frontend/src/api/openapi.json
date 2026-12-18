@@ -7225,7 +7225,7 @@
           "research"
         ],
         "summary": "Decide Proposal",
-        "description": "Approve (a watcher with a follow-up plan) or Dismiss (kept in the log, and counted).",
+        "description": "Approve (a watcher with a follow-up plan), Dismiss (kept in the log, and counted), or an\napproved one back to proposed, its watcher deleted (the chat's Undo, XY11).",
         "operationId": "decide_proposal_api_research_agent_proposals__proposal_id__put",
         "parameters": [
           {
@@ -9404,7 +9404,7 @@
           "agents"
         ],
         "summary": "Create Agent",
-        "description": "A draft agent: edited freely until its first run.",
+        "description": "A draft agent: edited freely until its first run. A variant the chat proposed (``origin``,\nXY11) is one more trial of the agent it changes; its first run names it in the journal.",
         "operationId": "create_agent_api_agents_post",
         "requestBody": {
           "content": {
@@ -14294,6 +14294,17 @@
           },
           "definition": {
             "$ref": "#/components/schemas/AgentDefinition"
+          },
+          "origin": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/AgentOrigin"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "A variant Claude proposed in the chat (XY11)"
           }
         },
         "type": "object",
@@ -14326,6 +14337,38 @@
           "proposals"
         ],
         "title": "AgentLog"
+      },
+      "AgentOrigin": {
+        "properties": {
+          "agent": {
+            "type": "string",
+            "maxLength": 60,
+            "minLength": 1,
+            "title": "Agent",
+            "description": "The agent it is a variant of"
+          },
+          "proposal": {
+            "type": "string",
+            "maxLength": 80,
+            "minLength": 1,
+            "title": "Proposal",
+            "description": "The chat card it came from"
+          },
+          "sharpe": {
+            "type": "number",
+            "title": "Sharpe",
+            "description": "Its records' annual Sharpe"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "agent",
+          "proposal",
+          "sharpe"
+        ],
+        "title": "AgentOrigin",
+        "description": "A variant the chat proposed (XY11, ADR 0185): the agent it changes, the card, and the\nvariant's annual Sharpe on its models' records (out of sample and holdout), its trial."
       },
       "AgentOut": {
         "properties": {
@@ -14370,6 +14413,17 @@
             ],
             "title": "Frozen",
             "description": "Its strategies as its first run copied them"
+          },
+          "origin": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/AgentOrigin"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "A variant Claude proposed in the chat (XY11)"
           }
         },
         "type": "object",
@@ -14482,6 +14536,12 @@
           "nightly": {
             "type": "boolean",
             "title": "Nightly",
+            "default": false
+          },
+          "chat": {
+            "type": "boolean",
+            "title": "Chat",
+            "description": "Started from the chat (XY11): counted toward its daily limit",
             "default": false
           },
           "request": {
@@ -19655,7 +19715,10 @@
               "alert",
               "screen",
               "strategy",
-              "page"
+              "page",
+              "research",
+              "watcher",
+              "agent"
             ],
             "title": "Kind"
           },
@@ -44730,9 +44793,11 @@
             "type": "string",
             "enum": [
               "approved",
-              "dismissed"
+              "dismissed",
+              "proposed"
             ],
-            "title": "State"
+            "title": "State",
+            "description": "proposed: an approved proposal back (its watcher deleted): Undo (XY11)"
           }
         },
         "additionalProperties": false,

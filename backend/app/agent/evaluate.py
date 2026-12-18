@@ -241,11 +241,9 @@ def rolling(r: FloatArray, window: int = ROLLING) -> FloatArray:
     return rolling_sharpe(r, window)
 
 
-def combined_record(states: Sequence[tuple[RecordState, float]]) -> FloatArray | BandOut:
-    """The models' records at their weights (module docstring); a BandOut when one is missing."""
-    for s, _ in states:
-        if s.status != "ready":
-            return BandOut(status=s.status, note=s.note)
+def combined_days(states: Sequence[tuple[RecordState, float]]) -> tuple[list[int], FloatArray]:
+    """The ready records at their weights: each day that has a return, and the weighted mean of
+    the returns that day (module docstring)."""
     by_day: dict[int, list[tuple[float, float]]] = {}
     for s, w in states:
         assert s.record is not None  # noqa: S101 - ready
@@ -253,7 +251,27 @@ def combined_record(states: Sequence[tuple[RecordState, float]]) -> FloatArray |
             by_day.setdefault(d, []).append((r, w))
     days = sorted(by_day)
     out = [sum(r * w for r, w in by_day[d]) / sum(w for _, w in by_day[d]) for d in days]
-    return np.asarray(out, dtype=np.float64)
+    return days, np.asarray(out, dtype=np.float64)
+
+
+def combined_record(states: Sequence[tuple[RecordState, float]]) -> FloatArray | BandOut:
+    """The models' records at their weights (module docstring); a BandOut when one is missing."""
+    for s, _ in states:
+        if s.status != "ready":
+            return BandOut(status=s.status, note=s.note)
+    return combined_days(states)[1]
+
+
+def model_weights(definition: AgentDefinition) -> dict[str, float]:
+    """Each model's weight in the account's record: its fixed weight, else its share of the
+    symbols (risk parity and the others banded as equal, module docstring)."""
+    weights: dict[str, float] = {}
+    total = sum(len(s.symbols) for s in definition.strategies)
+    for s in definition.strategies:
+        fixed = definition.weighting == "fixed"
+        w = s.weight if fixed and s.weight else 100 * len(s.symbols) / total
+        weights[s.strategy] = weights.get(s.strategy, 0.0) + w
+    return weights
 
 
 def band_out(
@@ -381,13 +399,7 @@ def band_of(
     times = ran.account.times.astype(np.int64)
     _, equity, base = record(ran, ran.account.equity, int(now.timestamp()) - FINAL_S)
     t = len(equity)
-    weights: dict[str, float] = {}
-    total = sum(len(s.symbols) for s in definition.strategies)
-    for s in definition.strategies:
-        fixed = definition.weighting == "fixed"
-        w = s.weight if fixed and s.weight else 100 * len(s.symbols) / total
-        weights[s.strategy] = weights.get(s.strategy, 0.0) + w
-    states = [(records(name), w) for name, w in weights.items()]
+    states = [(records(name), w) for name, w in model_weights(definition).items()]
     source = combined_record(states)
     if isinstance(source, BandOut):
         return source, None

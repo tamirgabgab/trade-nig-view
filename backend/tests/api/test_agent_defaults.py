@@ -27,8 +27,9 @@ FIXTURES = Path(__file__).parents[1] / "fixtures"
 #: Set by the wall clock (an id holds a uuid), not by the defaults.
 WALL = {"cursor", "created_at", "updated_at", "made_at", "id"}
 #: Fields added since, checked at their default instead (DEF7: the board's count of tickets;
-#: QB5: a ticket's correlation with its sector, none on a past board or with no run).
-NEW: dict[str, Any] = {"count": 5, "relation": None}
+#: QB5: a ticket's correlation with its sector, none on a past board or with no run; XY11: an
+#: agent's origin, none unless the chat proposed it).
+NEW: dict[str, Any] = {"count": 5, "relation": None, "origin": None}
 
 
 def _close(got: Any, want: Any, at: str = "") -> None:

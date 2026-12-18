@@ -339,17 +339,25 @@ class ResearchAgent:
 
     def decide(self, proposal_id: str, body: ProposalDecision, alerts: AlertService) -> Proposal:
         """Approve (a watcher with a follow-up plan, linked to the holdout) or Dismiss (kept in
-        the log, and counted)."""
+        the log, and counted); an approved one back to proposed, its watcher deleted (the chat's
+        Undo, XY11: it stays counted)."""
         name = PROPOSAL + proposal_id
         with self._deciding:
             found = self._store.get(name)
             if found is None:
                 raise ProposalNotFoundError(f"No proposal {proposal_id!r}")
             p = Proposal.model_validate(found[1]["proposal"])
-            if p.state != "proposed":
-                raise AgentError(f"This proposal is already {p.state}")
             update: dict[str, object] = {"state": body.state, "decided": _now()}
-            if body.state == "approved":
+            if body.state == "proposed":  # Undo (XY11): back from approved, its watcher gone
+                if p.state != "approved":
+                    raise AgentError(f"Only an approved proposal goes back, not a {p.state} one")
+                if p.watcher is not None:
+                    with contextlib.suppress(ChartLabError):  # deleted by hand meanwhile
+                        alerts.delete(p.watcher)
+                update |= {"decided": None, "watcher": None}
+            elif p.state != "proposed":
+                raise AgentError(f"This proposal is already {p.state}")
+            elif body.state == "approved":
                 update["watcher"] = self._watch(p, alerts)
             p = p.model_copy(update=update)
             self._store.put(
@@ -398,7 +406,30 @@ class ResearchAgent:
         job = self._jobs.last.get(JOB_KIND)
         return job is not None and job.ended is None
 
-    def start(self, req: AgentRequest, *, nightly: bool = False) -> JobOut:
+    def chat_runs_today(self) -> int:
+        """Runs started from the chat on this UTC day (XY11's daily limit)."""
+        today = _now()[:10]
+        runs = [
+            cast("dict[str, Any]", doc["run"])
+            for name, _, _, doc in self._store.list()
+            if name.startswith(RUN)
+        ]
+        return sum(1 for r in runs if r.get("chat") and str(r["started"]).startswith(today))
+
+    @staticmethod
+    def new_id() -> str:
+        """A run's id (``start`` takes one, so the chat's card knows it before the run)."""
+        stamp = datetime.now(UTC).strftime("%Y%m%d%H%M%S")
+        return f"{stamp}-{random_secrets.token_hex(3)}"
+
+    def start(
+        self,
+        req: AgentRequest,
+        *,
+        nightly: bool = False,
+        run_id: str | None = None,
+        chat: bool = False,
+    ) -> JobOut:
         if req.goal.strip() and self._claude() is None:
             raise ClaudeNotConfiguredError(
                 "Claude is off: put ANTHROPIC_API_KEY=<your key> in the .env file at the repo "
@@ -407,18 +438,30 @@ class ResearchAgent:
         with self._lock:
             if self.running():
                 raise AgentError("The agent is already running: wait for it, or stop it")
-            job = self._jobs.start(JOB_KIND, lambda tick: self.run(req, tick, nightly=nightly))
+            run_id = run_id or self.new_id()
+            job = self._jobs.start(
+                JOB_KIND,
+                lambda tick: self.run(req, tick, nightly=nightly, run_id=run_id, chat=chat),
+            )
         return job_out(job)
 
-    def run(self, req: AgentRequest, tick: Tick, *, nightly: bool = False) -> AgentRun:
+    def run(
+        self,
+        req: AgentRequest,
+        tick: Tick,
+        *,
+        nightly: bool = False,
+        run_id: str,
+        chat: bool = False,
+    ) -> AgentRun:
         s = self._settings()
         q = s.quant
         horizon = req.horizon or q.agent_horizon
-        stamp = datetime.now(UTC).strftime("%Y%m%d%H%M%S")
         run = AgentRun(
-            id=f"{stamp}-{random_secrets.token_hex(3)}",
+            id=run_id,
             started=_now(),
             nightly=nightly,
+            chat=chat,
             request=req,
             horizon=horizon,
             holdout_pct=q.agent_holdout_pct,
@@ -867,5 +910,6 @@ def agent_log(agent: Agent, request: Request) -> AgentLog:
 def decide_proposal(
     proposal_id: str, body: ProposalDecision, agent: Agent, request: Request
 ) -> Proposal:
-    """Approve (a watcher with a follow-up plan) or Dismiss (kept in the log, and counted)."""
+    """Approve (a watcher with a follow-up plan), Dismiss (kept in the log, and counted), or an
+    approved one back to proposed, its watcher deleted (the chat's Undo, XY11)."""
     return agent.decide(proposal_id, body, cast("AlertService", request.app.state.alerts))

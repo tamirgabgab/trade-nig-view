@@ -2530,7 +2530,8 @@ export interface paths {
         get?: never;
         /**
          * Decide Proposal
-         * @description Approve (a watcher with a follow-up plan) or Dismiss (kept in the log, and counted).
+         * @description Approve (a watcher with a follow-up plan), Dismiss (kept in the log, and counted), or an
+         *     approved one back to proposed, its watcher deleted (the chat's Undo, XY11).
          */
         put: operations["decide_proposal_api_research_agent_proposals__proposal_id__put"];
         post?: never;
@@ -3355,7 +3356,8 @@ export interface paths {
         put?: never;
         /**
          * Create Agent
-         * @description A draft agent: edited freely until its first run.
+         * @description A draft agent: edited freely until its first run. A variant the chat proposed (``origin``,
+         *     XY11) is one more trial of the agent it changes; its first run names it in the journal.
          */
         post: operations["create_agent_api_agents_post"];
         delete?: never;
@@ -5202,6 +5204,8 @@ export interface components {
             /** Name */
             name: string;
             definition: components["schemas"]["AgentDefinition"];
+            /** @description A variant Claude proposed in the chat (XY11) */
+            origin?: components["schemas"]["AgentOrigin"] | null;
         };
         /** AgentLog */
         AgentLog: {
@@ -5209,6 +5213,28 @@ export interface components {
             runs: components["schemas"]["AgentRun"][];
             /** Proposals */
             proposals: components["schemas"]["Proposal"][];
+        };
+        /**
+         * AgentOrigin
+         * @description A variant the chat proposed (XY11, ADR 0185): the agent it changes, the card, and the
+         *     variant's annual Sharpe on its models' records (out of sample and holdout), its trial.
+         */
+        AgentOrigin: {
+            /**
+             * Agent
+             * @description The agent it is a variant of
+             */
+            agent: string;
+            /**
+             * Proposal
+             * @description The chat card it came from
+             */
+            proposal: string;
+            /**
+             * Sharpe
+             * @description Its records' annual Sharpe
+             */
+            sharpe: number;
         };
         /** AgentOut */
         AgentOut: {
@@ -5229,6 +5255,8 @@ export interface components {
              * @description Its strategies as its first run copied them
              */
             frozen?: components["schemas"]["Frozen"][] | null;
+            /** @description A variant Claude proposed in the chat (XY11) */
+            origin?: components["schemas"]["AgentOrigin"] | null;
         };
         /**
          * AgentRequest
@@ -5277,6 +5305,12 @@ export interface components {
              * @default false
              */
             nightly: boolean;
+            /**
+             * Chat
+             * @description Started from the chat (XY11): counted toward its daily limit
+             * @default false
+             */
+            chat: boolean;
             request: components["schemas"]["AgentRequest"];
             /** Horizon */
             horizon: number;
@@ -7614,7 +7648,7 @@ export interface components {
              * Kind
              * @enum {string}
              */
-            kind: "drawing" | "indicator" | "alert" | "screen" | "strategy" | "page";
+            kind: "drawing" | "indicator" | "alert" | "screen" | "strategy" | "page" | "research" | "watcher" | "agent";
             /**
              * State
              * @enum {string}
@@ -18851,9 +18885,10 @@ export interface components {
         ProposalDecision: {
             /**
              * State
+             * @description proposed: an approved proposal back (its watcher deleted): Undo (XY11)
              * @enum {string}
              */
-            state: "approved" | "dismissed";
+            state: "approved" | "dismissed" | "proposed";
         };
         /** ProposalEvidence */
         ProposalEvidence: {

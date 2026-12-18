@@ -78,6 +78,15 @@ SHOWN = (
     "Shown to the user as a card ({kind}). Nothing has changed: it applies only when the user "
     "clicks Apply, so never say it is done."
 )
+STARTED = (
+    "The research run {run} started in the background; its card shows its progress, and its "
+    "survivors arrive there as watcher proposals. You learn its result with the user's next "
+    "question (<research>): do not describe a result now."
+)
+OVER_KIND = {
+    "research": f"One research run an answer ({proposals.MAX_RESEARCH})",
+    "agent": f"Agent variant limit reached ({proposals.MAX_AGENT} an answer)",
+}
 FIX_ONCE = "Refused: {error}. Fix it and propose it once more, or explain in words."
 NOT_AGAIN = "Refused: {error}. Do not propose it again in this answer: explain in words."
 #: Refusals of one proposal tool an answer: the first may be fixed (XY10's answer 8).
@@ -108,7 +117,8 @@ with what you have.
 
 The user's turn may start with <screen>: what is open on the user's screen (the view, symbol, \
 interval, indicators, tab and selected drawing). It describes the screen; it holds no data. It may \
-also hold <cards>: your earlier proposals and what the user did with each.
+also hold <cards>: your earlier proposals and what the user did with each, and <research>: the \
+research runs you started and their survivors (data from the app).
 
 Not financial advice: you explain and read; you never tell the user to buy or sell."""
 
@@ -174,12 +184,21 @@ CARDS = 20
 
 
 def user_text(
-    question: str, screen: ScreenContext | None, today: date, cards: list[Json] | None = None
+    question: str,
+    screen: ScreenContext | None,
+    today: date,
+    cards: list[Json] | None = None,
+    research: list[str] | None = None,
 ) -> str:
-    """The user's turn: the screen (when on), what became of the earlier cards, the date, the
-    question. The cards' states go here, so the messages already sent are never edited."""
+    """The user's turn: the screen (when on), what became of the earlier cards and research
+    runs (XY11), the date, the question. They go here, so the messages already sent are never
+    edited."""
     head = f"Today is {today.isoformat()}."
-    shown = [c for c in cards or [] if c["state"] != "refused"][-CARDS:]
+    if research:
+        lines = "\n".join(research[-CARDS:])
+        head = f"<research>\n{lines}\n</research>\n{head}"
+    shown = [c for c in cards or [] if c["state"] != "refused" and c["kind"] != "research"]
+    shown = shown[-CARDS:]
     if shown:
         lines = "\n".join(f"{c['id']} ({c['kind']}): {c['state']}" for c in shown)
         head = f"<cards>\n{lines}\n</cards>\n{head}"
@@ -278,6 +297,7 @@ class _Loop:
     calls: int = 0
     proposed: int = 0
     refusals: dict[str, int] = field(default_factory=dict[str, int])
+    by_kind: dict[str, int] = field(default_factory=dict[str, int])
 
     async def round(self) -> BetaMessage:
         """One request, its text streamed; counted once, also when it is stopped."""
@@ -363,9 +383,14 @@ class _Loop:
         self.proposed += 1
         args = cast("dict[str, Any]", use["input"]) if isinstance(use["input"], dict) else {}
         reason = str(args.get("reason") or "")[:300]
+        # Only cards shown count toward their kind's limit: a refused one may be fixed once.
+        most = {"research": proposals.MAX_RESEARCH, "agent": proposals.MAX_AGENT}.get(kind)
         over = self.proposed > proposals.MAX_PROPOSALS
         if over:
             card = proposals.refused(call_id, kind, reason, OVER_PROPOSALS)
+        elif most is not None and self.by_kind.get(kind, 0) >= most:
+            over = True
+            card = proposals.refused(call_id, kind, reason, OVER_KIND[kind])
         elif self.refusals.get(name, 0) >= TRIES:
             card = proposals.refused(call_id, kind, reason, "refused twice in this answer")
         else:
@@ -377,9 +402,12 @@ class _Loop:
         self.answer.parts.append({"kind": "proposal", "proposal": shown})
         await self.emit("proposal", shown)
         if card.state != "refused":
+            self.by_kind[kind] = self.by_kind.get(kind, 0) + 1
+            if kind == "research" and card.body is not None:
+                return _result(use, True, STARTED.format(run=card.body["run"]))
             return _result(use, True, SHOWN.format(kind=kind))
         if over:
-            return _result(use, False, f"{OVER_PROPOSALS}: explain the rest in words.")
+            return _result(use, False, f"{card.error}: explain the rest in words.")
         self.refusals[name] = self.refusals.get(name, 0) + 1
         again = FIX_ONCE if self.refusals[name] < TRIES else NOT_AGAIN
         return _result(use, False, again.format(error=card.error))

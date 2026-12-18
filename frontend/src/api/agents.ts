@@ -120,13 +120,26 @@ export const runAgent = (id: string) =>
     (b) => need(b, 'equity', 'run') as unknown as AgentRun,
   );
 
-/** The backend fills in the settings the panel does not set (`decide_after`, ...). */
+export type AgentOrigin = Schemas['AgentOrigin'];
+
+/** The backend fills in the settings the panel does not set (`decide_after`, ...). A variant the
+ *  chat proposed (XY11) carries its origin: one more trial of the agent it changes. */
 export const createAgent = (
   name: string,
-  definition: Omit<AgentDefinition, 'settings'> & { settings: CostSettings },
-) => apiPost('/agents', { name, definition }, (b) => need(b, 'id', 'agent') as unknown as Agent);
+  definition: AgentDefinition | (Omit<AgentDefinition, 'settings'> & { settings: CostSettings }),
+  origin: AgentOrigin | null = null,
+) =>
+  apiPost(
+    '/agents',
+    { name, definition, origin },
+    (b) => need(b, 'id', 'agent') as unknown as Agent,
+  );
 
 export const deleteAgent = (agent: Agent) => apiDelete(agentPath(agent.id), agent.revision);
+
+/** Delete an agent by its id at its revision now (a run since its creation moved it). */
+export const deleteAgentById = async (id: string) =>
+  deleteAgent(await apiGet(agentPath(id), (b) => need(b, 'id', 'agent') as unknown as Agent));
 
 /** A saved model's data: the symbols it was validated on (empty for a strategy of the user's). */
 export const fetchModel = (name: string) =>

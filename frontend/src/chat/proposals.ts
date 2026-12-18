@@ -1,10 +1,18 @@
 import type { QueryClient } from '@tanstack/react-query';
 
+import {
+  createAgent,
+  deleteAgentById,
+  runAgent,
+  type AgentDefinition,
+  type AgentOrigin,
+} from '../api/agents.ts';
 import { alertActions, type AlertBody } from '../api/alerts.ts';
 import type { ChatProposal } from '../api/chat.ts';
 import { errorText } from '../api/client.ts';
 import { INDICATOR_LIST, type IndicatorInfo, type Params } from '../api/indicators.ts';
 import type { ScreenFilters, ScreenSource } from '../api/screens.ts';
+import type { AgentRequest } from '../api/researchAgent.ts';
 import type { Strategy } from '../api/strategies.ts';
 import { addIndicator } from '../components/indicatorActions.ts';
 import { format, plural } from '../components/formatNumber.ts';
@@ -61,12 +69,63 @@ interface PageBody {
   view?: View;
   learn?: string;
 }
+/** XY11: a research run the card follows (NT7's job and run). */
+export interface ResearchBody {
+  run: string;
+  job: string;
+  request: AgentRequest;
+}
+/** One part of a record (fractions; null: not enough returns). */
+export interface RecordPart {
+  days: number;
+  total_return: number | null;
+  sharpe: number | null;
+  max_drawdown: number | null;
+}
+interface RecordSide {
+  out_of_sample: RecordPart;
+  holdout: RecordPart;
+}
+/** XY11: a paper agent's variant against the agent, on its models' records. */
+export interface AgentBody {
+  agent_name: string;
+  live: boolean;
+  name: string;
+  definition: AgentDefinition;
+  origin: AgentOrigin;
+  compared: {
+    current: RecordSide;
+    proposed: RecordSide;
+    holdout_from: string;
+    days: number[];
+    current_curve: number[];
+    proposed_curve: number[];
+    exact: boolean;
+    sharpe: number;
+    variants: number;
+    dsr: number | null;
+  };
+}
 
 // eslint-disable-next-line @typescript-eslint/no-unnecessary-type-parameters -- the kind's body, checked by the backend
-const bodyOf = <T>(p: ChatProposal): T => p.body as T;
+export const bodyOf = <T>(p: ChatProposal): T => p.body as T;
 
 function sourceText(source: ScreenSource): string {
   return source.watchlist ? `the watchlist ${source.watchlist}` : 'the trading universe';
+}
+
+/** A research run's set in words. */
+export function setText(set: AgentRequest['set']): string {
+  switch (set.kind) {
+    case 'research':
+      return 'the research universe';
+    case 'universe':
+      return 'the trading universe';
+    case 'watchlist':
+      return `the watchlist ${set.watchlist ?? ''}`;
+    case 'symbols':
+      return (set.symbols ?? []).join(', ');
+  }
 }
 
 /** What Apply changes, in one line (every number through `format`). */
@@ -91,9 +150,16 @@ export function proposalTitle(p: ChatProposal, indicators?: readonly IndicatorIn
       );
       return `Add ${name}${values.length > 0 ? ` (${values.join(', ')})` : ''} to the chart`;
     }
-    case 'alert': {
+    case 'alert':
+    case 'watcher': {
       const body = bodyOf<AlertBody>(p);
-      return `Add the alert “${body.title}” on ${body.symbol}`;
+      return `Add the ${p.kind} “${body.title}” on ${body.symbol}`;
+    }
+    case 'research':
+      return `Find a condition on ${setText(bodyOf<ResearchBody>(p).request.set)}`;
+    case 'agent': {
+      const body = bodyOf<AgentBody>(p);
+      return `Create “${body.name}”, a variant of ${body.agent_name}`;
     }
     case 'screen': {
       const { filters, source } = bodyOf<ScreenBody>(p);
@@ -118,7 +184,8 @@ function undoStep(entry: HistoryEntry): void {
   else useUiStore.getState().showToast('Undo the later changes first (Ctrl+Z)');
 }
 
-function step(entry: HistoryEntry, title: string): void {
+/** One undo step of an Apply, and its toast with Undo. */
+export function step(entry: HistoryEntry, title: string): void {
   pushStep(entry);
   useUiStore.getState().showToast(`Applied: ${title}`, () => {
     undoStep(entry);
@@ -191,7 +258,8 @@ export async function applyProposal(
       );
       return true;
     }
-    case 'alert': {
+    case 'alert':
+    case 'watcher': {
       const body = bodyOf<AlertBody>(p);
       const actions = alertActions(client);
       const failed = (e: unknown) => {
@@ -284,5 +352,61 @@ export async function applyProposal(
       else if (learn !== undefined) ui.openLearn(`${PAGE_PREFIX}${learn}`);
       return false; // it changes nothing: no step, the card stays open
     }
+    case 'agent':
+      return applyAgent(bodyOf<AgentBody>(p), client, hooks, title);
+    case 'research':
+      return false; // its survivors are applied on its card (`ResearchRunCard`)
   }
+}
+
+/**
+ * A variant (XY11): the form's own endpoints, on paper. Create it with its origin (one more trial
+ * of its agent) and run it once (its journal's `start` row names the agent and the card); Undo
+ * deletes it with its journal, Redo creates it again.
+ */
+async function applyAgent(
+  body: AgentBody,
+  client: QueryClient,
+  hooks: StepHooks,
+  title: string,
+): Promise<boolean> {
+  const ui = useUiStore.getState();
+  const failed = (e: unknown) => {
+    ui.showToast(`The paper agent could not be changed (${errorText(e)})`);
+  };
+  const refresh = () => client.invalidateQueries({ queryKey: ['agents'] });
+  const make = async () => {
+    const agent = await createAgent(body.name, body.definition, body.origin);
+    try {
+      await runAgent(agent.id);
+    } catch (e) {
+      await deleteAgentById(agent.id).catch(() => undefined); // no draft left behind
+      throw e;
+    }
+    void refresh();
+    return agent.id;
+  };
+  let id: string;
+  try {
+    id = await make();
+  } catch (e) {
+    failed(e);
+    return false;
+  }
+  step(
+    {
+      kind: 'action',
+      undo: () => {
+        deleteAgentById(id).then(refresh, failed);
+      },
+      redo: () => {
+        make().then((made) => {
+          id = made;
+        }, failed);
+      },
+      hooks,
+    },
+    title,
+  );
+  return true;
 }

@@ -201,3 +201,35 @@
   gap: var(--space-1);
   align-items: center;
 }
+
+/* XY11: an untested watcher, and an agent variant's evidence. */
+.untested {
+  margin: 0;
+  font-size: var(--text-small);
+  color: var(--color-warning-text, var(--color-text-muted));
+}
+
+.compare {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  min-width: 0;
+}
+
+.compareTable {
+  border-collapse: collapse;
+  font-size: var(--text-small);
+  font-variant-numeric: tabular-nums;
+}
+
+.compareTable th,
+.compareTable td {
+  padding: 1px var(--space-1);
+  text-align: end;
+}
+
+.compareTable th[scope='row'] {
+  font-weight: 400;
+  text-align: start;
+  color: var(--color-text-muted);
+}

@@ -18,6 +18,7 @@ data (``app.agent.reconcile``) and keeps the report beside it.
 from __future__ import annotations
 
 import hashlib
+import json
 import uuid
 from dataclasses import dataclass
 from datetime import UTC, date, datetime
@@ -26,7 +27,7 @@ from typing import Annotated, Literal, cast
 
 import numpy as np
 from fastapi import APIRouter, Depends, Query, Response
-from pydantic import BaseModel, Field, TypeAdapter
+from pydantic import BaseModel, ConfigDict, Field, TypeAdapter
 
 from app.agent.accounts import FINAL_S, cursor_now, killed_at, pauses, status_of
 from app.agent.definition import AgentDefinition, Frozen, FrozenSpread, digest
@@ -44,8 +45,10 @@ from app.api.deps import (
     get_spread_profiles,
     get_strategies,
     get_tape,
+    get_trials,
 )
 from app.api.strategies import InvalidStrategyError, StrategyNotFoundError, bar_times, model_of
+from app.api.trials import record
 from app.backtest.measured import TableSpread
 from app.backtest.metrics import Metrics
 from app.backtest.portfolio import Limits, day_start, drawdown
@@ -101,9 +104,29 @@ def clock() -> datetime:
     return datetime.now(UTC)
 
 
+#: The trials of the chat's agent variants (XY11, ADR 0185): one structure, by the agent changed.
+VARIANTS = "agent-change"
+
+
+class AgentOrigin(BaseModel):
+    """A variant the chat proposed (XY11, ADR 0185): the agent it changes, the card, and the
+    variant's annual Sharpe on its models' records (out of sample and holdout), its trial."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    agent: DocumentName = Field(description="The agent it is a variant of")
+    proposal: Annotated[str, Field(min_length=1, max_length=80)] = Field(
+        description="The chat card it came from"
+    )
+    sharpe: float = Field(allow_inf_nan=False, description="Its records' annual Sharpe")
+
+
 class AgentIn(BaseModel):
     name: Annotated[str, Field(min_length=1, max_length=80)]
     definition: AgentDefinition
+    origin: AgentOrigin | None = Field(
+        default=None, description="A variant Claude proposed in the chat (XY11)"
+    )
 
 
 class _Started(BaseModel):
@@ -122,6 +145,9 @@ class AgentOut(BaseModel):
     hash: str | None = Field(default=None, description="Since its first run: frozen")
     frozen: list[Frozen] | None = Field(
         default=None, description="Its strategies as its first run copied them"
+    )
+    origin: AgentOrigin | None = Field(
+        default=None, description="A variant Claude proposed in the chat (XY11)"
     )
 
 
@@ -208,6 +234,13 @@ class AgentRunResponse(BaseModel):
     risk: RiskOut | None = Field(default=None, description="Its limits now (AG4); null: none")
 
 
+def variant_key(definition: AgentDefinition) -> str:
+    """A variant among the trials of the agent it changes: its models, symbols and weights."""
+    parts = [(s.strategy, sorted(s.symbols), s.weight) for s in definition.strategies]
+    text = json.dumps([definition.weighting, sorted(parts, key=str)], separators=(",", ":"))
+    return hashlib.sha256(text.encode()).hexdigest()[:24]
+
+
 def started_of(document: Document) -> _Started | None:
     block = document.get("frozen")
     return None if block is None else _Started.model_validate(block)
@@ -223,6 +256,7 @@ def _out(name: str, revision: int, document: Document) -> AgentOut:
             "definition": document["definition"],
             "hash": None if started is None else started.hash,
             "frozen": None if started is None else started.strategies,
+            "origin": document.get("origin"),
         }
     )
 
@@ -245,7 +279,9 @@ def _shorts_on_residual(strategy: RulesStrategy) -> bool:
     return any(op.indicator in ids for op in ops)
 
 
-def _check(definition: AgentDefinition, strategies: DocumentStore, service: BarService) -> None:
+def check_definition(
+    definition: AgentDefinition, strategies: DocumentStore, service: BarService
+) -> None:
     """Each strategy saved and on an interval of its profile, each symbol known and in the
     account's currency."""
     for s in definition.strategies:
@@ -348,11 +384,15 @@ def _get(store: DocumentStore, agent_id: str) -> tuple[int, Document]:
 def create_agent(
     body: AgentIn,
     store: Annotated[DocumentStore, Depends(get_agents)],
+    trials: Annotated[DocumentStore, Depends(get_trials)],
     strategies: Annotated[DocumentStore, Depends(get_strategies)],
     service: Annotated[BarService, Depends(get_bar_service)],
 ) -> AgentOut:
-    """A draft agent: edited freely until its first run."""
-    _check(body.definition, strategies, service)
+    """A draft agent: edited freely until its first run. A variant the chat proposed (``origin``,
+    XY11) is one more trial of the agent it changes; its first run names it in the journal."""
+    check_definition(body.definition, strategies, service)
+    if body.origin is not None and store.get(body.origin.agent) is None:
+        raise AgentNotFoundError(f"No agent {body.origin.agent!r} to make a variant of")
     agent_id = f"{datetime.now(UTC):%Y%m%d%H%M%S}-{uuid.uuid4().hex[:6]}"
     document: Document = {
         "schema_version": SCHEMA_VERSION,
@@ -360,6 +400,11 @@ def create_agent(
         "definition": body.definition.model_dump(mode="json"),
         "frozen": None,
     }
+    if body.origin is not None:  # left out otherwise: a document as before XY11
+        document["origin"] = body.origin.model_dump(mode="json")
+        record(
+            trials, VARIANTS, body.origin.agent, {variant_key(body.definition): body.origin.sharpe}
+        )
     revision, _ = store.put(agent_id, 0, document)
     return _out(agent_id, revision, document)
 
@@ -397,7 +442,7 @@ def put_agent(
         raise AgentStartedError(
             "This agent has started: its definition is frozen. Create a new one"
         )
-    _check(body.definition, strategies, service)
+    check_definition(body.definition, strategies, service)
     document = stored | {"name": body.name, "definition": body.definition.model_dump(mode="json")}
     new_revision, _ = store.put(agent_id, revision, document)
     return _out(agent_id, new_revision, document)
@@ -474,7 +519,7 @@ class Advanced:
 def start_agent(desk: Desk, name: str, definition: AgentDefinition, now: datetime) -> AgentOut:
     """A new agent frozen at once, its journal started (a live account: its first run may find
     no bar closed yet)."""
-    _check(definition, desk.strategies, desk.service)
+    check_definition(definition, desk.strategies, desk.service)
     frozen = _freeze(definition, desk.strategies, desk.files)
     spreads = _spreads(definition, frozen, desk)
     hashed = digest(definition, frozen, spreads)
@@ -539,7 +584,10 @@ def advance(desk: Desk, agent_id: str, at: date | int | None, now: datetime) -> 
         block = _Started(hash=hashed, strategies=frozen, spreads=spreads).model_dump(mode="json")
         desk.store.put(agent_id, revision, document | {"frozen": block})
     if not rows:  # the journal's first row: the hash (a first run's, or one whose append failed)
-        appended.insert(0, JournalRow(kind="start", detail={"hash": hashed}))
+        start: dict[str, object] = {"hash": hashed}
+        if document.get("origin") is not None:  # the chat's variant (XY11): what it changes
+            start["origin"] = document["origin"]
+        appended.insert(0, JournalRow(kind="start", detail=start))
     wall = now.isoformat(timespec="seconds")
     desk.journal.append(
         agent_id, [r.model_copy(update={"wall": wall}) for r in appended], len(rows), seen

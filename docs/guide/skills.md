@@ -67,11 +67,41 @@ click **Apply**.
   undo step); Apply follows once it is on the chart. An alert is made on its own symbol without a switch.
 - **A page** shows **Open** instead of Apply: it changes nothing, so it is not an undo step.
 - **An alert** carries its condition only: its channels are your Settings › Notifications, changed in the alert's
-  form after Apply. No watcher is proposed (a watcher is found by a research run, with its holdout).
+  form after Apply. A watcher comes from a research run, with its holdout (next section).
 - **A strategy** is rules only, never a Python file, checked as the Strategy tab's assistant checks its answer.
 - **A refused proposal** (a parameter out of range, a symbol not in the universe, a bar that does not exist) shows
   greyed with the reason and no Apply; Claude is told why and may fix it once. At most 5 proposals an answer, and
   an indicator past the chart's 20 is refused. Apply waits while an answer is streaming.
+
+### Watchers and paper agents
+
+Claude proposes watchers and changes to a paper agent through the same gates as the screens: a watcher is
+found by the research agent ([Research › Agent](learn:guide-research#agent)), and an agent's change is shown with
+its walk-forward and holdout before you apply it.
+
+- **"Find me a condition for…"** starts the research agent's run in the background, on the set Claude names
+  (a symbol, a watchlist, a universe), with its closed space, its holdout and its family test. The run's card
+  shows its progress and **Stop**. When it ends, its survivors appear in that card, each with its holdout's mean
+  net, its q and Deflated Sharpe and how many candidates it was chosen from. **Apply** approves it as
+  Research › Agent's **Approve** does (a watcher with its follow-up, linked to the holdout), as one undo step: Undo
+  deletes the watcher and sets the proposal back. **Dismiss** keeps it in the agent's log, still counted. A run
+  that proposes nothing says so: that is the honest answer. Claude learns the run's result with your next
+  question. One run an answer, ten a day from the chat; one run at a time, shared with Research › Agent and the
+  nightly run. Every run is counted as every run is (the trials and the holdout's ledger).
+- **A watcher Claude wrote itself** is marked **Untested: no research run tested this condition**, and its title
+  starts with "Untested:". Apply makes it as the alert form does, with no link to a study.
+- **A paper agent's variant** changes its saved models (on the symbols each was validated on) and their weights,
+  equal or fixed; never its limits, capital or profile, which change no walk-forward or holdout number. The card
+  shows a table of the agent now and the variant, out of sample and on the holdout (return, Sharpe, deepest
+  drawdown, days), one chart of both equities with the holdout's first day, and the variant's Deflated Sharpe
+  among the variants proposed for that agent. A model whose record is not computed yet is refused until it is
+  (its computing starts). **Apply** creates the variant as a new paper agent beside the agent, on paper, and runs
+  it: its journal's first row names the agent and the card. The agent itself never changes, and a live account
+  stays as it is (the variant is a forward paper agent beside it, to compare in its Evaluation tab). Each variant
+  applied is one more trial of its agent. Undo deletes the variant with its journal; Redo creates it again. At
+  most 3 variants an answer.
+
+![An agent variant's card](img/chat-agent-variant.png)
 
 **Claude never acts alone.** No tool writes or trades: a proposal only shows a card, and Apply is yours.
 What a tool returns (a headline, a journal note) reaches Claude as data inside quotes, and it is told never to

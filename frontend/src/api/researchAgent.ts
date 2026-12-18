@@ -30,9 +30,11 @@ function parseRun(body: unknown): AgentRun {
 export const runAgent = (request: AgentRequest, watch: JobWatch) =>
   runJob('/research/agent', request, '/research/agent/jobs', parseRun, watch);
 
-export function useAgentLog() {
+/** The log; `every` ms polls it (XY11: a chat's run card while its run is on). */
+export function useAgentLog(every: number | false = false) {
   return useQuery({
     queryKey: AGENT_LOG_KEY,
+    refetchInterval: every,
     queryFn: ({ signal }) =>
       apiGet(
         '/research/agent/log',
@@ -46,16 +48,17 @@ export function useAgentLog() {
   });
 }
 
+export type Decision = Schemas['ProposalDecision']['state'];
+
+/** Approve (a watcher), Dismiss, or an approved one back to proposed (XY11's Undo). */
+export const decideProposal = (id: string, state: Decision) =>
+  apiPut(`/research/agent/proposals/${encodeURIComponent(id)}`, { state }, (b) => b as Proposal);
+
 /** Approve (a watcher with a follow-up plan) or Dismiss a proposal. */
 export function useDecide() {
   const client = useQueryClient();
   return useMutation({
-    mutationFn: ({ id, state }: { id: string; state: Schemas['ProposalDecision']['state'] }) =>
-      apiPut(
-        `/research/agent/proposals/${encodeURIComponent(id)}`,
-        { state },
-        (b) => b as Proposal,
-      ),
+    mutationFn: ({ id, state }: { id: string; state: Decision }) => decideProposal(id, state),
     onSettled: () => {
       void client.invalidateQueries({ queryKey: AGENT_LOG_KEY });
       void client.invalidateQueries({ queryKey: ALERTS_KEY });

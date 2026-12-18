@@ -126,6 +126,9 @@ class AgentRun(BaseModel):
     started: str
     finished: str | None = None
     nightly: bool = False
+    chat: bool = Field(
+        default=False, description="Started from the chat (XY11): counted toward its daily limit"
+    )
     request: AgentRequest
     horizon: int
     holdout_pct: int
@@ -149,4 +152,6 @@ class AgentLog(BaseModel):
 class ProposalDecision(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
-    state: Literal["approved", "dismissed"]
+    state: Literal["approved", "dismissed", "proposed"] = Field(
+        description="proposed: an approved proposal back (its watcher deleted): Undo (XY11)"
+    )
