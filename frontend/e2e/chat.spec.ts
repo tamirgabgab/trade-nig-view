@@ -1,6 +1,6 @@
-import { expect, test } from '@playwright/test';
+import { expect, test, type Page } from '@playwright/test';
 
-import { claudeOn, freshStart } from './fixtures.ts';
+import { claudeOn, clearDrawings, freshStart } from './fixtures.ts';
 
 /**
  * XY8 and XY9 (ADR 0180): the chat panel opens beside the chart (rail button and Ctrl+/), asks a
@@ -26,6 +26,7 @@ const TEXT = 'The watchlist is on the right. See [The watchlist](learn:guide-cha
 const TOOL = { id: 't1', name: 'learn_page', input: { slug: 'guide-chart' } };
 
 test.beforeEach(async ({ page }) => {
+  await clearDrawings(page); // a proposal's line may be left from a failed run
   await freshStart(page);
   await expect(page.getByLabel('Price legend').locator('[data-field="C"]')).toBeVisible();
 });
@@ -127,4 +128,107 @@ test('on another view the chat opens over the page, takes a question and sends i
   await expect(drawer).toBeHidden();
   await page.getByRole('button', { name: 'Claude chat', exact: true }).click();
   await expect(drawer).toBeVisible();
+});
+
+/** XY10 (ADR 0182): a recorded answer that proposes, in the backend's event format. */
+const proposal = (kind: string, body: unknown, symbol: string | null = null) => ({
+  id: `toolu_${kind}`,
+  kind,
+  state: 'proposed',
+  reason: 'A level the price turned at.',
+  symbol,
+  basis: [{ label: 'Last', value: 187.5, tool: 'quotes' }],
+  body,
+  error: null,
+});
+const LINE = {
+  id: 'claude-e2e',
+  type: 'horizontal_line',
+  points: [{ time: 1_795_000_000, price: 187.5 }],
+  style: { line_color: '#2962FF', line_width: 2, line_style: 'dashed' },
+  props: {},
+  locked: false,
+  hidden: false,
+  z: 0,
+  created_at: '',
+  updated_at: '',
+  author: 'claude',
+};
+
+async function proposing(page: Page, card: ReturnType<typeof proposal>): Promise<void> {
+  await claudeOn(page);
+  await page.route('**/api/assistant/chat', (route) =>
+    route.fulfill({
+      status: 200,
+      headers: { 'Content-Type': 'text/event-stream' },
+      body:
+        sse('start', { conversation_id: 3, title: 'Propose' }) +
+        sse('proposal', card) +
+        sse('done', {
+          message: {
+            role: 'assistant',
+            at: 1,
+            screen: false,
+            parts: [{ kind: 'proposal', proposal: card }],
+            usage: USAGE,
+            stopped: false,
+            error: null,
+          },
+        }),
+    }),
+  );
+  // The card's state is kept with the conversation (not in the e2e backend's store here).
+  await page.route('**/api/assistant/conversations/3/proposals/*', (route) =>
+    route.fulfill({ json: card }),
+  );
+  await page.reload();
+}
+
+async function claudeLines(page: Page): Promise<number> {
+  const response = await page.request.get('/api/drawings/AAPL');
+  const { drawings } = (await response.json()) as { drawings: { author?: string }[] };
+  return drawings.filter((d) => d.author === 'claude').length;
+}
+
+test('a proposed line is applied on the chart as Claude’s and undone', async ({ page }) => {
+  await proposing(page, proposal('drawing', { symbol: 'AAPL', drawing: LINE }, 'AAPL'));
+  await page.getByRole('button', { name: 'Show claude chat' }).click();
+  const panel = page.getByRole('region', { name: 'Claude chat' });
+  const box = panel.getByRole('textbox', { name: 'Ask Claude' });
+  await box.fill('Where is the support?');
+  await box.press('Enter');
+  const card = panel.getByRole('region', { name: /Claude's proposal/ });
+  await expect(card.getByText('Draw a horizontal line at 187.50 on AAPL')).toBeVisible();
+  await expect(card.getByText(/Last: 187\.50 · from quotes/)).toBeVisible();
+  await card.getByRole('button', { name: 'Apply' }).click();
+  await expect(card.getByText('Applied.')).toBeVisible();
+  await expect.poll(() => claudeLines(page)).toBe(1);
+  await page.getByRole('button', { name: 'Undo' }).click();
+  await expect(card.getByRole('button', { name: 'Apply' })).toBeVisible();
+  await expect.poll(() => claudeLines(page)).toBe(0);
+});
+
+test('from the drawer on another view: an indicator applied, then undone on the chart', async ({
+  page,
+}) => {
+  await proposing(page, proposal('indicator', { id: 'rsi', params: { length: 21 } }));
+  await page.getByRole('button', { name: 'Planner' }).click();
+  await page.keyboard.press('Control+Slash');
+  const drawer = page.getByRole('complementary', { name: 'Claude chat' });
+  const box = drawer.getByRole('textbox', { name: 'Ask Claude' });
+  await box.fill('Add an RSI');
+  await box.press('Enter');
+  const card = drawer.getByRole('region', { name: /Claude's proposal/ });
+  await expect(
+    card.getByText('Add Relative Strength Index (length 21) to the chart'),
+  ).toBeVisible();
+  await card.getByRole('button', { name: 'Apply' }).click();
+  await expect(card.getByText('Applied.')).toBeVisible();
+  await page.keyboard.press('Escape');
+  await page.getByRole('button', { name: 'Chart', exact: true }).click();
+  const pane = page.getByRole('list', { name: 'RSI 21 pane' });
+  await expect(pane).toBeVisible();
+  await page.getByTestId('chart-canvas').click();
+  await page.keyboard.press('Control+z');
+  await expect(pane).toBeHidden();
 });
