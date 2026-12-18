@@ -139,7 +139,7 @@ export function sanitizeDrawingDefault(d: unknown): DrawingDefault | null {
   };
 }
 
-function sanitizeDrawings(v: unknown): Partial<Record<DrawingType, DrawingDefault>> {
+export function sanitizeDrawings(v: unknown): Partial<Record<DrawingType, DrawingDefault>> {
   if (!isRecord(v)) return {};
   const out: Partial<Record<DrawingType, DrawingDefault>> = {};
   for (const [type, d] of Object.entries(v)) {

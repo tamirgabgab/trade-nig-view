@@ -648,6 +648,15 @@ class DrawingDefaults(DrawingStyle):
     font_size: int | None = Field(default=None, ge=8, le=48, description="Text: its size (px)")
 
 
+def _props_of_their_tool(looks: dict[DrawingType, DrawingDefaults]) -> None:
+    """A drawing takes `fill` (rectangle) and `font_size` (text) only on its own tool."""
+    for tool, d in looks.items():
+        if d.fill is not None and tool != "rectangle":
+            raise ValueError(f"{tool} has no fill")
+        if d.font_size is not None and tool != "text":
+            raise ValueError(f"{tool} has no font size")
+
+
 #: The indicators dialog's recently added it keeps (ADR 0076).
 RECENT = 6
 #: Symbol search's recently opened symbols it keeps (SA1).
@@ -675,6 +684,15 @@ class Tools(BaseModel):
         default_factory=dict[Annotated[str, Field(max_length=40)], DrawingType]
     )
     icon: IconName = "arrow-up"
+    #: The look last set by hand on each tool's drawings (SA1): a new one starts with it.
+    last_style: dict[DrawingType, DrawingDefaults] = Field(
+        default_factory=dict[DrawingType, DrawingDefaults]
+    )
+
+    @model_validator(mode="after")
+    def _props_of_the_tool(self) -> Tools:
+        _props_of_their_tool(self.last_style)
+        return self
 
 
 class MyDefaults(BaseModel):
@@ -697,12 +715,7 @@ class MyDefaults(BaseModel):
 
     @model_validator(mode="after")
     def _props_of_the_tool(self) -> MyDefaults:
-        # A drawing takes `fill` (rectangle) and `font_size` (text) only on its own tool.
-        for tool, d in self.drawings.items():
-            if d.fill is not None and tool != "rectangle":
-                raise ValueError(f"{tool} has no fill")
-            if d.font_size is not None and tool != "text":
-                raise ValueError(f"{tool} has no font size")
+        _props_of_their_tool(self.drawings)
         return self
 
 

@@ -197,6 +197,7 @@ def test_my_defaults_and_the_tools_default_to_nothing_saved(client: TestClient) 
         "stay_in_drawing": False,
         "last_tool": {},
         "icon": "arrow-up",
+        "last_style": {},
     }
 
 
@@ -220,6 +221,23 @@ def test_my_indicators_drawings_and_tools_round_trip(client: TestClient) -> None
         "stay_in_drawing": True,
         "last_tool": {"lines": "ray"},
         "icon": "flag",
+        "last_style": {
+            # In full: the fields a tool does not take read back as null, as my defaults do.
+            "trend_line": {
+                "line_color": "#AA0000",
+                "line_width": 3,
+                "line_style": "dashed",
+                "fill": None,
+                "font_size": None,
+            },
+            "rectangle": {
+                "line_color": "#00AA00",
+                "line_width": 1,
+                "line_style": "solid",
+                "fill": False,
+                "font_size": None,
+            },
+        },
     }
     assert _put(client, 0, doc).status_code == 200
     got = client.get("/api/settings").json()["settings"]
@@ -280,6 +298,8 @@ _LOOK = {"line_color": "#123456", "line_width": 2, "line_style": "solid"}
         {"tools": {"recent_symbols": [f"S{i}" for i in range(11)]}},
         {"tools": {"last_tool": {"lines": "pencil"}}},
         {"tools": {"icon": "smile"}},
+        {"tools": {"last_style": {"trend_line": {**_LOOK, "fill": True}}}},
+        {"tools": {"last_style": {"pencil": _LOOK}}},
     ],
 )
 def test_bad_drawing_defaults_and_tools_are_refused(

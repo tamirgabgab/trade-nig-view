@@ -25,6 +25,7 @@ function toolsOf(
     magnet: options.magnet,
     stay_in_drawing: options.stayInDrawing,
     last_tool: options.lastTool,
+    last_style: options.lastStyle,
     icon: options.iconName,
   };
 }
@@ -44,6 +45,7 @@ export function setTools(t: Partial<ToolsDoc> | undefined): void {
   useDrawingStore.setState(
     sanitizeToolOptions({
       lastTool: doc.last_tool,
+      lastStyle: doc.last_style,
       magnet: doc.magnet,
       stayInDrawing: doc.stay_in_drawing,
       iconName: doc.icon,

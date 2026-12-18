@@ -26195,6 +26195,10 @@ export interface components {
              * @enum {string}
              */
             icon: "arrow-up" | "arrow-down" | "arrow-left" | "arrow-right" | "trending-up" | "trending-down" | "circle-check" | "circle-x" | "alert" | "info" | "flag" | "star" | "bell" | "zap";
+            /** Last Style */
+            last_style?: {
+                [key: string]: components["schemas"]["DrawingDefaults"];
+            };
         };
         /** TrackIn */
         TrackIn: {

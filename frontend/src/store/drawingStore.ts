@@ -4,7 +4,9 @@ import { createJSONStorage, persist } from 'zustand/middleware';
 import { isRecord } from '../api/client.ts';
 import { ICON_NAMES, type IconName } from '../drawings/iconPaths.ts';
 import type { MagnetMode } from '../drawings/snap.ts';
+import { lookOf } from '../drawings/manager.ts';
 import { POINT_COUNT, type Drawing, type DrawingType } from '../drawings/types.ts';
+import { sanitizeDrawings, type DrawingDefault } from './myDefaultsStore.ts';
 
 /**
  * Drawings of the charted symbol plus the drawing tool state. The drawings come from and go to
@@ -30,6 +32,8 @@ export interface DrawingState {
   setPointerTool: (tool: 'eraser' | 'zoom' | null) => void;
   /** Last tool picked in each toolbar group (the group button repeats it). */
   lastTool: Record<string, DrawingType>;
+  /** The look last set by hand on each tool's drawings: a new one starts with it (SA1). */
+  lastStyle: Partial<Record<DrawingType, DrawingDefault>>;
   magnet: MagnetMode;
   stayInDrawing: boolean;
   lockAll: boolean;
@@ -46,6 +50,10 @@ export interface DrawingState {
   hover: (id: string | null) => void;
   add: (drawing: Drawing) => void;
   update: (id: string, change: (drawing: Drawing) => Drawing) => void;
+  /** `update` for a change of look made by hand: its tool remembers the drawing's new look. */
+  editLook: (id: string, change: (drawing: Drawing) => Drawing) => void;
+  /** Forget the look remembered for `type` (the next drawing: my default, or the app's). */
+  forgetLook: (type: DrawingType) => void;
   /** Remove one drawing; returns it, its position and symbol, so `restore` can undo it. */
   remove: (id: string) => Removed | null;
   /** Put a removed drawing back (only on the symbol it came from). */
@@ -71,7 +79,10 @@ export interface Removed {
   symbol: string | null;
 }
 
-export type Persisted = Pick<DrawingState, 'lastTool' | 'magnet' | 'stayInDrawing' | 'iconName'>;
+export type Persisted = Pick<
+  DrawingState,
+  'lastTool' | 'lastStyle' | 'magnet' | 'stayInDrawing' | 'iconName'
+>;
 
 const MAGNETS: readonly MagnetMode[] = ['off', 'weak', 'strong'];
 
@@ -87,6 +98,7 @@ export function sanitizePersisted(persisted: unknown): Persisted {
       // Only a tool that still exists: the settings document refuses any other (DEF10).
       Object.entries(last).filter((e): e is [string, DrawingType] => isTool(e[1])),
     ),
+    lastStyle: sanitizeDrawings(r['lastStyle']),
     magnet: MAGNETS.find((m) => m === r['magnet']) ?? 'off',
     stayInDrawing: r['stayInDrawing'] === true,
     iconName: ICON_NAMES.find((n) => n === r['iconName']) ?? 'arrow-up',
@@ -109,6 +121,7 @@ export const useDrawingStore = create<DrawingState>()(
         set({ iconName });
       },
       lastTool: {},
+      lastStyle: {},
       magnet: 'off',
       stayInDrawing: false,
       lockAll: false,
@@ -166,6 +179,17 @@ export const useDrawingStore = create<DrawingState>()(
           edits: s.edits + 1,
         }));
       },
+      editLook: (id, change) => {
+        get().update(id, change);
+        const drawing = get().drawings.find((d) => d.id === id);
+        if (drawing === undefined) return;
+        set((s) => ({ lastStyle: { ...s.lastStyle, [drawing.type]: lookOf(drawing) } }));
+      },
+      forgetLook: (type) => {
+        set((s) => ({
+          lastStyle: Object.fromEntries(Object.entries(s.lastStyle).filter(([t]) => t !== type)),
+        }));
+      },
       remove: (id) => {
         const drawings = get().drawings;
         const index = drawings.findIndex((d) => d.id === id);
@@ -217,6 +241,7 @@ export const useDrawingStore = create<DrawingState>()(
       storage: createJSONStorage(() => localStorage),
       partialize: (s): Persisted => ({
         lastTool: s.lastTool,
+        lastStyle: s.lastStyle,
         magnet: s.magnet,
         stayInDrawing: s.stayInDrawing,
         iconName: s.iconName,
