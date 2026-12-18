@@ -67,3 +67,12 @@ on a slow runner, exact comparisons of floats computed through libm, and a race 
 
   Locally, `HYPOTHESIS_PROFILE=nightly pytest -m hypothesis` ran 263 tests in 22 minutes, all passed; the whole
   suite in four local shards passed 11,892 tests.
+
+## Since (AB5, 2026-12-18)
+- On the seven green pushes before AB5, all green on ubuntu after 22.0 to 27.6 min and on Windows after 13.7 to
+  17.5; the static gates after 3.6 to 7.3 (`docs/AB_PLAN.md`, AB5).
+- The nightly search's first red run (2026-12-18) and one more case found by a local nightly run were fixed as
+  this ADR says, each with its line in `FLAKES.md`: two tolerances that follow the numbers' conditioning (a nearly
+  flat CCI window, a trade's pnl as a difference of equities), MFI's bound on positive prices (the user kept Pine's
+  formula for a negative price), and `fmt` on an overflowing fraction. ADR 0176's rollback and ADR 0178's universe
+  check were changed in the same round.

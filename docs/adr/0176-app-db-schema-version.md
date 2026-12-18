@@ -60,3 +60,9 @@ which must keep working on any version to restore one).
   stops the hidden backend before it updates, which covers the usual case.
 - The CI's static job runs rollback under Windows PowerShell 5.1 on a throw-away folder, and the update script's
   pinned case.
+
+## Since (AB5, 2026-12-18)
+- Rollback moves the code first and puts the file back after: a checkout can fail after the checks above (an
+  untracked file where the old commit has a tracked one, a file held open on Windows), and the file put back under
+  the newer code would be upgraded again at start. A restore that fails moves the code back to where it was. Two
+  tests show both, and failed before (`docs/AB_PLAN.md`, AB5; the phase's review, ADR 0174's round for the CI).
