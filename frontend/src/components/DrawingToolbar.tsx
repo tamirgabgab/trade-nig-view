@@ -12,12 +12,14 @@ import {
   Trash2,
   ZoomIn,
 } from 'lucide-react';
+import { useQueryClient } from '@tanstack/react-query';
 import { useCallback, useRef, useState } from 'react';
 
 import { useDrawingStore } from '../store/drawingStore.ts';
 import { useIndicatorStore } from '../store/indicatorStore.ts';
 import { useUiStore, type Modal } from '../store/uiStore.ts';
 import { ActionMenu, type MenuItem } from './ActionMenu.tsx';
+import { removeClaudeDrawings } from './drawingRemoval.ts';
 import { plural } from './formatNumber.ts';
 import { TOOL_GROUPS } from './drawingTools.ts';
 import { IconButton } from './IconButton.tsx';
@@ -49,7 +51,9 @@ export function DrawingToolbar({ className }: { className?: string | undefined }
   const closeTrash = useCallback(() => {
     setTrashMenu(false);
   }, []);
+  const client = useQueryClient();
   const drawingCount = s.drawings.length;
+  const claudeCount = s.drawings.filter((d) => d.author === 'claude').length;
   const indicatorCount = useIndicatorStore((st) => st.instances.length);
   const openModal = useUiStore((st) => st.openModal);
   const anchorPick = useUiStore((st) => st.anchorPick);
@@ -80,6 +84,15 @@ export function DrawingToolbar({ className }: { className?: string | undefined }
         openModal(modal);
       },
     }));
+  if (claudeCount > 0) {
+    // XY10: the drawings of Claude's proposals, on this symbol only (the user's answer 3).
+    trashItems.splice(1, 0, {
+      label: `Remove ${plural(claudeCount, 'Claude drawing')}…`,
+      onSelect: () => {
+        removeClaudeDrawings(client);
+      },
+    });
+  }
 
   return (
     <div

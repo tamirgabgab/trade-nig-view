@@ -6,6 +6,7 @@ import {
   apiGet,
   apiPatch,
   apiPost,
+  apiPut,
   isRecord,
   type Problem,
   type Schemas,
@@ -32,15 +33,21 @@ export type ChatEvent = {
   [K in keyof ChatEvents]: { name: K; data: ChatEvents[K] };
 }[keyof ChatEvents];
 
-const NAMES = new Set<string>([
-  'start',
-  'text',
-  'tool_call',
-  'tool_result',
-  'cost',
-  'error',
-  'done',
-] satisfies (keyof ChatEvents)[]);
+export type ChatProposal = Schemas['ChatProposal'];
+export type ProposalState = Schemas['ProposalState']['state'];
+
+/** Every event's name, once: a name the backend adds and this misses fails the typecheck. */
+const EVENT_NAMES: Record<keyof ChatEvents, true> = {
+  start: true,
+  text: true,
+  tool_call: true,
+  tool_result: true,
+  proposal: true,
+  cost: true,
+  error: true,
+  done: true,
+};
+const NAMES = new Set<string>(Object.keys(EVENT_NAMES));
 
 /**
  * The whole events in `buffer` (each ends with a blank line) and what is left of it. The backend
@@ -136,3 +143,11 @@ export const deleteConversation = (id: number) =>
 
 export const restoreConversation = (id: number) =>
   apiPost(`/assistant/conversations/${String(id)}/restore`, {}, () => undefined);
+
+/** What the user did with a proposal's card (XY10): kept with the conversation. */
+export const setProposalState = (conversation: number, id: string, state: ProposalState) =>
+  apiPut(
+    `/assistant/conversations/${String(conversation)}/proposals/${encodeURIComponent(id)}`,
+    { state },
+    () => undefined,
+  );

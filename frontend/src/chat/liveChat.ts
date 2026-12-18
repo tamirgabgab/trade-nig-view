@@ -4,11 +4,13 @@ import { create } from 'zustand';
 import {
   CONVERSATIONS_KEY,
   fetchConversation,
+  setProposalState,
   stopChat,
   streamChat,
   type ChatEvent,
   type ChatMessage,
   type ChatPart,
+  type ProposalState,
 } from '../api/chat.ts';
 import { ApiError, errorText } from '../api/client.ts';
 import { useChatStore } from '../store/chatStore.ts';
@@ -92,6 +94,11 @@ export function apply(event: ChatEvent, client: QueryClient): void {
         ),
       }));
       return;
+    case 'proposal': {
+      const part: ChatPart = { kind: 'proposal', proposal: event.data };
+      patchAnswer((a) => ({ ...a, parts: [...(a.parts ?? []), part] }));
+      return;
+    }
     case 'cost':
       patchAnswer((a) => ({ ...a, usage: event.data.usage }));
       return;
@@ -102,6 +109,42 @@ export function apply(event: ChatEvent, client: QueryClient): void {
       patchAnswer(() => event.data.message);
       return;
   }
+}
+
+interface CardState {
+  conversation: number;
+  id: string;
+  state: ProposalState;
+}
+/** States refused while their conversation answered (409): sent again once it is done. */
+const pending: CardState[] = [];
+
+async function keep(card: CardState): Promise<void> {
+  try {
+    await setProposalState(card.conversation, card.id, card.state);
+  } catch (e) {
+    if (e instanceof ApiError && e.status === 409) pending.push(card);
+  }
+}
+
+/** A proposal's card applied, dismissed or undone (XY10): shown at once, kept with its
+ *  conversation (after the answer streaming in it, if one is). */
+export function markCard(conversation: number, id: string, state: ProposalState): void {
+  if (useLiveChat.getState().loaded === conversation) {
+    set((s) => ({
+      messages: s.messages.map((m) =>
+        m.parts?.some((p) => p.proposal?.id === id) === true
+          ? {
+              ...m,
+              parts: m.parts.map((p) =>
+                p.proposal?.id === id ? { ...p, proposal: { ...p.proposal, state } } : p,
+              ),
+            }
+          : m,
+      ),
+    }));
+  }
+  void keep({ conversation, id, state });
 }
 
 /** Ask `text` in the open conversation (or a new one). */
@@ -137,6 +180,7 @@ export async function ask(text: string, client: QueryClient): Promise<void> {
     controller = null;
     answering = null;
     set({ streaming: false });
+    for (const card of pending.splice(0)) void keep(card);
     void client.invalidateQueries({ queryKey: CONVERSATIONS_KEY });
     void client.invalidateQueries({ queryKey: ['assistant', 'usage'], exact: true });
   }

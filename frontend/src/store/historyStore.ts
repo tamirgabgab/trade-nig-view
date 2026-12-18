@@ -12,13 +12,23 @@ import { useUiStore } from './uiStore.ts';
  * switches, indicator changes and drawing changes, in the order they happened. Each step keeps
  * the state before and after (snapshots, not commands), so undo and redo just put one of them
  * back. Changes in quick succession of the same kind (a drag, typing a length) merge into one
- * step.
+ * step. A chat proposal's Apply (XY10) is one step of its own (`pushStep`): never merged with
+ * the change before or after it; an `action` step undoes what the stores above do not hold (an
+ * alert, the screener's rows, the strategy), and `hooks` tell its card it was undone or redone.
  */
 
-export type HistoryEntry =
+/** Called after a step is undone or redone (a proposal's card follows it). */
+export interface StepHooks {
+  undone: () => void;
+  redone: () => void;
+}
+
+export type HistoryEntry = (
   | { kind: 'chart'; before: ChartSnap; after: ChartSnap }
   | { kind: 'indicators'; before: IndicatorInstance[]; after: IndicatorInstance[] }
-  | { kind: 'drawings'; symbol: string; before: Drawing[]; after: Drawing[] };
+  | { kind: 'drawings'; symbol: string; before: Drawing[]; after: Drawing[] }
+  | { kind: 'action'; undo: () => void; redo: () => void }
+) & { hooks?: StepHooks };
 
 interface ChartSnap {
   symbol: string;
@@ -66,6 +76,11 @@ export function switchHistory(from: number, to: number): void {
 function apply(entry: HistoryEntry, side: 'before' | 'after'): boolean {
   applying = true;
   try {
+    if (entry.kind === 'action') {
+      if (side === 'before') entry.undo();
+      else entry.redo();
+      return true;
+    }
     if (entry.kind === 'chart') {
       const { symbol, interval } = entry[side];
       const chart = useChartStore.getState();
@@ -100,12 +115,14 @@ export const useHistoryStore = create<HistoryState>()((set, get) => ({
     if (entry === undefined || !apply(entry, 'before')) return;
     set((s) => ({ past: s.past.slice(0, -1), future: [...s.future, entry] }));
     lastAt = 0;
+    entry.hooks?.undone();
   },
   redo: () => {
     const entry = get().future.at(-1);
     if (entry === undefined || !apply(entry, 'after')) return;
     set((s) => ({ future: s.future.slice(0, -1), past: [...s.past, entry] }));
     lastAt = 0;
+    entry.hooks?.redone();
   },
   clear: () => {
     kept.clear();
@@ -113,8 +130,15 @@ export const useHistoryStore = create<HistoryState>()((set, get) => ({
   },
 }));
 
+/** Add `entry` as one step of its own: nothing merges into it, before or after (the change it
+ *  records was made under `withoutRecording`). */
+export function pushStep(entry: HistoryEntry): void {
+  useHistoryStore.setState((s) => ({ past: [...s.past, entry].slice(-MAX_STEPS), future: [] }));
+  lastAt = 0;
+}
+
 /** Add a step, or merge it into the last one when it continues it. */
-function record(entry: HistoryEntry, now: number): void {
+function record(entry: Exclude<HistoryEntry, { kind: 'action' }>, now: number): void {
   if (applying) return;
   useHistoryStore.setState((s) => {
     const last = s.past.at(-1);
@@ -122,6 +146,7 @@ function record(entry: HistoryEntry, now: number): void {
       last !== undefined &&
       last.kind === entry.kind &&
       entry.kind !== 'chart' &&
+      last.hooks === undefined &&
       now - lastAt < MERGE_MS &&
       (entry.kind !== 'drawings' || (last.kind === 'drawings' && last.symbol === entry.symbol));
     lastAt = now;

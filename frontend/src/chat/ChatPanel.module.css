@@ -169,3 +169,35 @@
 .listTitle:hover {
   background: var(--color-hover);
 }
+
+.card {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  padding: var(--space-2);
+  background: var(--color-surface-raised);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+}
+
+.card[data-state='refused'],
+.card[data-state='dismissed'] {
+  color: var(--color-text-muted);
+}
+
+.cardTitle {
+  font-weight: 600;
+}
+
+.basis {
+  padding: 0;
+  margin: 0;
+  font-size: var(--text-small);
+  list-style: none;
+}
+
+.cardActions {
+  display: flex;
+  gap: var(--space-1);
+  align-items: center;
+}

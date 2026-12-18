@@ -26,6 +26,7 @@ import { addSymbol } from '../components/watchlistEdit.ts';
 import planner from '../planner/Planner.module.css';
 import { useChartStore } from '../store/chartStore.ts';
 import { useJobStore } from '../store/jobStore.ts';
+import { useScreenerDraft } from '../store/screenerDraftStore.ts';
 import { useUiStore } from '../store/uiStore.ts';
 import { RuleGroups } from './RuleGroups.tsx';
 import {
@@ -34,7 +35,6 @@ import {
   newGroup,
   toFilters,
   withSavedWrittenOut,
-  type Group,
 } from './screenDraft.ts';
 import { ScreenResults } from './ScreenResults.tsx';
 import styles from './Screener.module.css';
@@ -73,8 +73,7 @@ export function ScreenerPage({ className }: { className: string | undefined }) {
   const saved = useScreens().data ?? [];
   const watchlists = useWatchlists().data ?? [];
   const editor = useWatchlistEditor();
-  const [groups, setGroups] = useState<Group[]>([newGroup()]);
-  const [source, setSource] = useState<ScreenSource>({ universe: 'trading' });
+  const { groups, setGroups, source, setSource, loads } = useScreenerDraft();
   const [loaded, setLoaded] = useState<SavedScreen | null>(null);
   const [name, setName] = useState('');
   const [result, setResult] = useState<ScreenResult | null>(null);
@@ -82,6 +81,16 @@ export function ScreenerPage({ className }: { className: string | undefined }) {
   const [resultOf, setResultOf] = useState<string | null>(null);
   const [pct, setPct] = useState<number | null>(null);
   const [error, setError] = useState<string | null>(null);
+  // A draft loaded from outside (a chat proposal, its Undo): no saved screen, no result.
+  const [seenLoads, setSeenLoads] = useState(loads);
+  if (seenLoads !== loads) {
+    setSeenLoads(loads);
+    setLoaded(null);
+    setName('');
+    setResult(null);
+    setResultOf(null);
+    setError(null);
+  }
   const stop = useRef<AbortController | null>(null);
   const running = pct !== null;
 

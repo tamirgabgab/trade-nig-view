@@ -350,6 +350,13 @@ export function drawDrawing(
     ctx.stroke();
   }
 
+  if (drawing.author === 'claude' && a !== undefined) {
+    // A chat proposal applied (XY10): its tag by the first anchor, kept on screen.
+    ctx.setLineDash([]);
+    const x = Math.min(Math.max(a.x + 28, 28), size.width - 28);
+    tag(ctx, 'Claude', x, a.y - 14, color);
+  }
+
   if (state.selected) {
     ctx.setLineDash([]);
     ctx.lineWidth = 1.5;

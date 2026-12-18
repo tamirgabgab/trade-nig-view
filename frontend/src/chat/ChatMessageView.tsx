@@ -2,10 +2,12 @@ import type { ChatMessage } from '../api/chat.ts';
 import { ChatMarkdown } from './ChatMarkdown.tsx';
 import styles from './ChatPanel.module.css';
 import { costText } from './chatCost.ts';
+import { ProposalCard } from './ProposalCard.tsx';
 import { ToolCallRow } from './ToolCallRow.tsx';
 
 /**
- * One message: the user's question, or Claude's answer (its text, its tool rows, its cost). Each
+ * One message: the user's question, or Claude's answer (its text, its tool rows, its proposals'
+ * cards, its cost). Each
  * is laid out by its own direction (the user's answer 1): Hebrew right to left.
  */
 export function ChatMessageView({ message, live }: { message: ChatMessage; live: boolean }) {
@@ -23,6 +25,8 @@ export function ChatMessageView({ message, live }: { message: ChatMessage; live:
       {parts.map((p, i) =>
         p.kind === 'tool' ? (
           <ToolCallRow key={p.id ?? i} part={p} />
+        ) : p.kind === 'proposal' && p.proposal ? (
+          <ProposalCard key={p.proposal.id} proposal={p.proposal} />
         ) : (
           <div key={i} dir="auto" className={styles.text}>
             <ChatMarkdown text={p.text ?? ''} />

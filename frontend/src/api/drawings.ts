@@ -62,6 +62,7 @@ function parseDrawing(item: unknown): Drawing | null {
     z: typeof field('z') === 'number' ? (field('z') as number) : 0,
     created_at: typeof field('created_at') === 'string' ? (field('created_at') as string) : '',
     updated_at: typeof field('updated_at') === 'string' ? (field('updated_at') as string) : '',
+    ...(field('author') === 'claude' ? { author: 'claude' as const } : {}),
   };
 }
 

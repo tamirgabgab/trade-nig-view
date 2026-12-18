@@ -6,6 +6,7 @@ import { captureDownloads } from '../test/downloads.ts';
 import { INDICATORS, jsonResponse, renderWithQuery, stubApi } from '../test/render.tsx';
 import { useChartStore } from '../store/chartStore.ts';
 import { useJobStore } from '../store/jobStore.ts';
+import { useScreenerDraft } from '../store/screenerDraftStore.ts';
 import { useUiStore } from '../store/uiStore.ts';
 import { ScreenerPage } from './ScreenerPage.tsx';
 import { fromFilters, toFilters, type Group } from './screenDraft.ts';
@@ -119,6 +120,7 @@ beforeEach(() => {
   useUiStore.setState(useUiStore.getInitialState());
   useChartStore.setState(useChartStore.getInitialState());
   useJobStore.setState(useJobStore.getInitialState());
+  useScreenerDraft.setState(useScreenerDraft.getInitialState());
   routes();
 });
 

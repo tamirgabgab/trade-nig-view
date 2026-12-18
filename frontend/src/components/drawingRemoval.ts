@@ -99,3 +99,30 @@ export function removeDrawing(client: QueryClient, id: string, label: string): v
         };
   });
 }
+
+/** Remove every drawing of Claude's (XY10) on the loaded symbol: one undo step, their alerts as
+ *  any drawing's (`removeDrawings`). */
+export function removeClaudeDrawings(client: QueryClient): void {
+  const { drawings, symbol } = useDrawingStore.getState();
+  const ids = drawings.filter((d) => d.author === 'claude').map((d) => d.id);
+  if (ids.length === 0) return;
+  const what = plural(ids.length, 'Claude drawing');
+  removeDrawings(
+    client,
+    what,
+    ids,
+    () => {
+      const store = useDrawingStore.getState();
+      if (store.symbol !== symbol) return null;
+      const before = store.drawings;
+      const gone = new Set(ids);
+      store.replaceAll(before.filter((d) => !gone.has(d.id)));
+      return () => {
+        if (useDrawingStore.getState().symbol === symbol) {
+          useDrawingStore.getState().replaceAll(before);
+        }
+      };
+    },
+    true,
+  );
+}

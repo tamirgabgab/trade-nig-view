@@ -78,6 +78,8 @@ export interface Drawing {
   locked: boolean;
   hidden: boolean;
   z: number;
+  /** 'claude': a chat proposal applied (XY10), drawn with a "Claude" tag; unset: the user's. */
+  author?: 'claude';
   created_at: string;
   updated_at: string;
 }
