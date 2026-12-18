@@ -33,7 +33,8 @@ moves and no stored run goes stale.
     response echoes the values used, so the marks follow the response, never a setting changed since.
   - Relations: a break's fewest rows (126, 63–504, at most the break history; the two fields move together in the
     form), a factor regression's fewest days (60, 30–504) and the significant |t| (2.0, 1–4). The response carries
-    `significant`, so the card reads it. The run key records them, so a change makes the stored run stale.
+    `significant`, so the card reads it. A break's fewest rows enters the run key, so a change makes the stored run
+    stale; the factor exposure is computed per request, so its two fields apply at the card's next load.
   - The research agent: conditions a candidate at most (3, 1–4) and the pairs' share (60%, 0–100%). Sizes up to 3
     are listed and drawn. Fours, too many to list (1.58 M of 80 atoms), are drawn by rejection, up to 50 tries a
     wanted one, and none come from a space with fewer than four groups. At the defaults the candidate list is
@@ -43,6 +44,6 @@ moves and no stored run goes stale.
 - **No `app.db` schema change.** The settings document is one JSON value.
 
 ## Consequences
-- A changed calculation field changes the run's key, so the stored Relations or Ranking run reads as stale until it
+- A changed field that moves a stored run's result (a break's fewest rows, the board's bins) changes the run's key, so the stored Relations or Ranking run reads as stale until it
   runs again. Nothing is migrated.
 - The ADR number is 0188 because XY11b, another session's round, took 0187 the same day.
