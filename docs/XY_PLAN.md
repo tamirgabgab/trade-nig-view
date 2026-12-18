@@ -392,8 +392,24 @@ Ctrl+K is the command palette and Ctrl+/ is free; the right sidebar's rail is on
 | 7 | How a tool call shows | A folded row ("read: AAPL 1D bars") that opens to its input and its answer as JSON; a failed call is marked red with its error line |
 | 8 | Journal notes and paper accounts reaching Anthropic through the tools | No new switch: Keys & privacy's Anthropic row lists what a chat sends (the questions, the screen's context, the tools' answers, the journal and the paper accounts among them); every call shows in the conversation; the real portfolio stays behind its own switch (XY16) |
 
+## Answers (2026-12-18, before XY10)
+Asked in Hebrew before any code of the round (eight questions, then three that the design raised).
+
+| # | Question | Answer |
+|---|---|---|
+| 1 | Which proposal kinds, and a split | All six in this round, no split: a level or a line, an indicator, an alert, a screen's rows, a strategy draft, a page to open |
+| 2 | May a reversible proposal apply without a click | No: nothing applies until Apply is clicked, a drawing neither |
+| 3 | How a drawing of Claude's is marked | A new field on the drawing (`author: "claude"`), drawn dashed with a small "Claude" label by its line (the colour stays the user's to change); "Remove Claude's drawings" works on the symbol on screen only, one undo step |
+| 4 | A proposal for a symbol not on screen | A drawing's card has an "Open <symbol>" button (a plain symbol switch, its own undo step) and Apply opens once the symbol is on screen; an alert applies to its own symbol without a switch; an indicator belongs to the chart, not a symbol |
+| 5 | What the card shows | What will change (one line), the numbers it rests on each with the tool it came from (a number no tool of the conversation returned is marked "not from a tool"), and Claude's reason in one line |
+| 6 | Limits | Five proposals an answer (the sixth gets an error, as the tool limit); an indicator past twenty on the chart is refused with its reason, and Apply checks again |
+| 7 | An alert's channel | The condition only: `telegram` stays null (its kind's default in Settings > Notifications), changed after Apply in the usual form |
+| 8 | An invalid proposal | Both: a grey card with the reason and no Apply, and Claude gets the error and may fix it once; a second refusal tells it not to try again and to explain in words |
+| 9 | A strategy draft | Rules only, written by the chat's Claude and checked as the translate checks its answer (`RulesStrategy` and the run); Apply opens it in the Strategy tab as "Use this strategy" does; no Python, no second call |
+| 10 | Which alerts | Price, indicator and % move; no watcher (XY11's gate), no follow-up, no drawing alert (added from the drawing after Apply, as today) |
+| 11 | Is opening a page an undo step | No: it changes nothing; the button is Open, as a link, and the card stays open |
+
 ## Questions still open (each asked before its round)
-- **XY10:** which proposal kinds come first; whether a reversible proposal may apply without a click (the plan: no).
 - **XY11:** which parts of a paper agent the chat may propose to change.
 - **XY12:** the account kinds (funds and pension with manual balances?), the brokers' files the user has, whether
   history before the first import is entered as an opening balance.
