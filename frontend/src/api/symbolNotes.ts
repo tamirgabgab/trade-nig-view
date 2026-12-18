@@ -32,12 +32,11 @@ export const useSymbolNote = (symbol: string): SymbolNote | undefined =>
 export function useSymbolNoteActions(symbol: string) {
   const client = useQueryClient();
   const path = `/symbol-notes/${encodeURIComponent(symbol)}`;
-  const settle = () => client.invalidateQueries({ queryKey: KEY });
   return useMutation({
     mutationFn: async (note: string) => {
       if (note.trim() === '') await apiDelete(path);
       else await apiPut(path, { note }, (b) => checked(b, 'note', 'symbol note'));
     },
-    onSettled: settle,
+    onSettled: () => client.invalidateQueries({ queryKey: KEY }),
   });
 }

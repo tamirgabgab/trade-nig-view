@@ -82,7 +82,8 @@ export function sanitizePersisted(persisted: unknown): Persisted {
 
 /**
  * Market-structure overlays that are not indicators: the gap zones, the forecast (P3), the
- * volume profiles (SA1) and their settings (previous-period levels and pivots are registry indicators). Remembered between visits.
+ * volume profiles (SA1) and their settings (previous-period levels and pivots are registry
+ * indicators). Remembered between visits.
  */
 export const useStructureStore = create<StructureState>()(
   persist(

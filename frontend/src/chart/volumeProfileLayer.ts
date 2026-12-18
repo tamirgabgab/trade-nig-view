@@ -94,25 +94,18 @@ export class VolumeProfileLayer implements ISeriesPrimitive {
   private readonly renderer: IPrimitivePaneRenderer = {
     draw: (target) => {
       target.useMediaCoordinateSpace(({ context, mediaSize }) => {
-        const range = this.visibleRange();
-        for (const window of profileWindows(this.view, this.times(), range)) {
+        for (const window of profileWindows(this.view, this.times(), this.visibleRange())) {
           const profile = this.profile(window.from, window.to);
           if (profile === null) continue;
-          const atRight = window.anchor === 'right';
-          const xl = atRight ? 0 : this.indexToX(window.from - 0.5);
-          const xr = atRight ? 0 : this.indexToX(window.to + 0.5);
-          if (xl === null || xr === null) continue;
-          const width = atRight ? mediaSize.width * VISIBLE_WIDTH : Math.max(0, xr - xl);
-          const [from, to] = atRight ? [mediaSize.width - width, mediaSize.width] : [xl, xr];
-          this.drawProfile(
-            context,
-            profile,
-            atRight ? to : from,
-            atRight ? -1 : 1,
-            width,
-            from,
-            to,
-          );
+          if (window.anchor === 'right') {
+            const left = mediaSize.width * (1 - VISIBLE_WIDTH);
+            this.drawProfile(context, profile, left, mediaSize.width, true);
+            continue;
+          }
+          const left = this.indexToX(window.from - 0.5);
+          const right = this.indexToX(window.to + 0.5);
+          if (left !== null && right !== null)
+            this.drawProfile(context, profile, left, right, false);
         }
       });
     },
@@ -161,17 +154,17 @@ export class VolumeProfileLayer implements ISeriesPrimitive {
     return this.cache.get(key) ?? null;
   }
 
+  /** The rows between x `left` and `right`, growing from the right edge or the left one. */
   private drawProfile(
     context: CanvasRenderingContext2D,
     profile: Profile,
-    x0: number,
-    sign: 1 | -1,
-    width: number,
-    lineFrom: number,
-    lineTo: number,
+    left: number,
+    right: number,
+    fromRight: boolean,
   ): void {
     const colors = this.colors();
     const most = Math.max(...profile.rows.map((r) => r.up + r.down));
+    const width = right - left;
     if (most <= 0 || width <= 0) return;
     profile.rows.forEach((row, k) => {
       const top = this.priceToY(row.high);
@@ -183,9 +176,9 @@ export class VolumeProfileLayer implements ISeriesPrimitive {
       const up = (row.up / most) * width;
       const down = (row.down / most) * width;
       context.fillStyle = withAlpha(colors.up, alpha);
-      context.fillRect(sign > 0 ? x0 : x0 - up, y, up, h);
+      context.fillRect(fromRight ? right - up : left, y, up, h);
       context.fillStyle = withAlpha(colors.down, alpha);
-      context.fillRect(sign > 0 ? x0 + up : x0 - up - down, y, down, h);
+      context.fillRect(fromRight ? right - up - down : left + up, y, down, h);
     });
     const poc = profile.rows[profile.poc];
     const y = poc === undefined ? null : this.priceToY((poc.low + poc.high) / 2);
@@ -193,8 +186,8 @@ export class VolumeProfileLayer implements ISeriesPrimitive {
     context.strokeStyle = colors.line;
     context.lineWidth = 1;
     context.beginPath();
-    context.moveTo(lineFrom, Math.round(y) + 0.5);
-    context.lineTo(lineTo, Math.round(y) + 0.5);
+    context.moveTo(left, Math.round(y) + 0.5);
+    context.lineTo(right, Math.round(y) + 0.5);
     context.stroke();
   }
 }

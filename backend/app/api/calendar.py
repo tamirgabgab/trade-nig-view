@@ -128,7 +128,7 @@ def _note(e: CalendarEventOut, currency: str) -> str:
     parts = [
         *([] if e.amount is None else [f"{fmt(e.amount, 'money', currency=currency)} a share"]),
         *([] if e.pay_date is None else [f"paid {e.pay_date}"]),
-        *([] if e.when is None or e.when not in _WHEN else [_WHEN[e.when]]),
+        *([] if e.when not in _WHEN else [_WHEN[e.when]]),
         *(["an estimate"] if e.estimated else []),
         f"source: {e.source}",
     ]

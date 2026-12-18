@@ -1326,12 +1326,12 @@ export class ChartEngine {
     this.setMarkers(this.indicatorMarkers);
   }
 
-  /** Show these gap zones (bar indexes of the current bars) under the bars. */
   /** Volume profiles (SA1): the visible range's, each session's and the drawings' spans. */
   setVolumeProfile(view: VolumeProfileView): void {
     this.profileLayer.set(view);
   }
 
+  /** Show these gap zones (bar indexes of the current bars) under the bars. */
   setGaps(zones: readonly GapZone[]): void {
     this.gapLayer.set(zones);
   }
