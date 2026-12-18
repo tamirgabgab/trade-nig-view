@@ -94,7 +94,7 @@
     "^Watchlist and details › Sidebar widgets › More tabs › ": "guide-chart#the-sidebar",
     "^Watchlist and details › Sidebar widgets › Rail buttons › ": "guide-chart#the-sidebar",
     "^Watchlist and details › [^›]+ › (?:Widen the panel|Narrow the panel|Close [^›]+)$": "guide-chart#the-sidebar",
-    "^Watchlist and details › [^›]+ › Open below(?: › [^›]+)?$": "guide-chart#the-sidebar"
+    "^Watchlist and details › [^›]+ › Open below(?: › [^›]+){0,2}$": "guide-chart#the-sidebar"
   },
   "controls": {
     "App toolbar › Alert": "guide-chart#alerts",

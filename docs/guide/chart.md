@@ -572,7 +572,7 @@ background: see [Settings](learn:guide-settings#chart).
 - **Open below** (in a tab's header) lists the other tabs: a pick shows it under the open one, and picking it again
   takes it away. A `Shift`+click on a rail button does the same. The rail marks both tabs, and a click on the lower
   one's button closes it. Drag the line between them (or `↑` `↓` on it) to share the height; **Close** in the lower
-  tab's header, or `Esc` on its header or line, closes it. ChartLab keeps both tabs and the line across a reload.
+  tab's header, or `Esc` on its header or line, closes it. Below, the watchlist shows its rows without the symbol's card. ChartLab keeps both tabs and the line across a reload.
 ![Strategy at half the window, the watchlist below it](img/sidebar-split.png)
 
 - The `?` in a tab's header opens its section of this guide.

@@ -57,12 +57,13 @@ export function RightSidebar({ className }: RightSidebarProps) {
   };
 
   // Keyed by its tab: the content slides in on opening and on each change of tab (UT2).
-  const body = (t: SidebarTab) => (
+  // The watchlist's symbol card only on top: in the shorter lower part it would hide the rows.
+  const body = (t: SidebarTab, card: boolean) => (
     <>
-      <div key={t} className={t === 'watchlist' ? `${styles.scroll} ${styles.hug}` : styles.scroll}>
+      <div key={t} className={card ? `${styles.scroll} ${styles.hug}` : styles.scroll}>
         <PanelBody tab={t} />
       </div>
-      {t === 'watchlist' && <SymbolCard />}
+      {card && <SymbolCard />}
     </>
   );
 
@@ -100,7 +101,6 @@ export function RightSidebar({ className }: RightSidebarProps) {
           style={{
             width: `min(${String(panelWidth)}px, max(260px, calc(100vw - var(--size-widgetbar) - 360px)))`,
           }}
-          aria-labelledby="sidebar-title"
           // From 600 px its tabs lay out in two columns (PanelColumns.module.css, UT3).
           data-wide={split && panelWidth >= 600 ? '' : undefined}
           {...panel.attrs}
@@ -117,30 +117,35 @@ export function RightSidebar({ className }: RightSidebarProps) {
                 : undefined
             }
           />
-          <div className={styles.panelHeader}>
-            <span id="sidebar-title">{shownTab?.title}</span>
-            <span className={styles.headerTools}>
-              {shownTab?.guide !== undefined && <GuideButton section={shownTab.guide} />}
-              {split && (
-                <>
-                  <OpenBelowMenu top={tab} buttonRef={openBelowRef} />
-                  <IconButton
-                    label={wide ? 'Narrow the panel' : 'Widen the panel'}
-                    tooltip={
-                      wide ? `Narrow ${shownTab?.title ?? 'the panel'}` : 'Widen to half the window'
-                    }
-                    icon={wide ? <Minimize2 size={16} /> : <Maximize2 size={16} />}
-                    tooltipSide="bottom-end"
-                    pressed={wide}
-                    onClick={() => {
-                      setTabWidth(tab, wide ? usePanelWidthStore.getState().sidebar : 'wide');
-                    }}
-                  />
-                </>
-              )}
-            </span>
-          </div>
-          {body(panel.shown)}
+          {/* The top tab and the lower one are sibling regions, each named by its title (UT3). */}
+          <section className={styles.top} aria-labelledby="sidebar-title">
+            <div className={styles.panelHeader}>
+              <span id="sidebar-title">{shownTab?.title}</span>
+              <span className={styles.headerTools}>
+                {shownTab?.guide !== undefined && <GuideButton section={shownTab.guide} />}
+                {split && (
+                  <>
+                    <OpenBelowMenu top={tab} buttonRef={openBelowRef} />
+                    <IconButton
+                      label={wide ? 'Narrow the panel' : 'Widen the panel'}
+                      tooltip={
+                        wide
+                          ? `Narrow ${shownTab?.title ?? 'the panel'}`
+                          : 'Widen to half the window'
+                      }
+                      icon={wide ? <Minimize2 size={16} /> : <Maximize2 size={16} />}
+                      tooltipSide="bottom-end"
+                      pressed={wide}
+                      onClick={() => {
+                        setTabWidth(tab, wide ? usePanelWidthStore.getState().sidebar : 'wide');
+                      }}
+                    />
+                  </>
+                )}
+              </span>
+            </div>
+            {body(panel.shown, panel.shown === 'watchlist')}
+          </section>
           {lower.shown !== null && (
             <section
               className={styles.lower}
@@ -165,7 +170,7 @@ export function RightSidebar({ className }: RightSidebarProps) {
                   />
                 </span>
               </div>
-              {body(lower.shown)}
+              {body(lower.shown, false)}
             </section>
           )}
         </section>

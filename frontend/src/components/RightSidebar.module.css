@@ -83,6 +83,13 @@
 
 /* The lower tab of a split panel (UT3): its height is dragged at its top edge, the top tab takes
    the rest. Each scrolls on its own. */
+.top {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-height: 0;
+}
+
 .lower {
   position: relative;
   display: flex;
@@ -103,15 +110,15 @@
 
 /* The docked panel (UT2): its width changes at once, so the chart redraws once; its content slides
    in on opening and on a change of tab, and out on closing. The floating one slides whole. */
-.panel:not(.floating) > .scroll {
+.panel:not(.floating) > .top > .scroll {
   animation: float-in var(--duration-base) var(--ease-out);
 }
 
-.panel[data-closing]:not(.floating) > .scroll {
+.panel[data-closing]:not(.floating) > .top > .scroll {
   animation: float-out var(--duration-exit) var(--ease-in) forwards;
 }
 
-:root[data-reduced] .panel > .scroll {
+:root[data-reduced] .panel > .top > .scroll {
   animation: none;
 }
 
