@@ -6,6 +6,7 @@ module must not create ``data/bars.db`` (tech debt T1), so ``app`` is built lazi
 
 from __future__ import annotations
 
+import asyncio
 import json
 import logging
 from collections.abc import AsyncGenerator, Awaitable, Callable
@@ -509,8 +510,11 @@ def close_stores(app: FastAPI) -> None:
 async def _lifespan(app: FastAPI) -> AsyncGenerator[None]:
     """On shutdown: stop the background jobs and close ``app.db`` and the Claude client."""
     yield
-    for task in list(app.state.chat_live.values()):  # an answer still streaming (XY8)
+    tasks = list(app.state.chat_live.values())  # answers still streaming (XY8)
+    for task in tasks:
         task.cancel()
+    if tasks:  # each saves what it has before app.db closes
+        await asyncio.wait(tasks, timeout=5)
     close_stores(app)
     if app.state.claude is not None:
         app.state.claude.close()

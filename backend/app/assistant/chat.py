@@ -28,6 +28,7 @@ from __future__ import annotations
 import asyncio
 import json
 import logging
+import re
 from collections.abc import Awaitable, Callable, Collection, Mapping
 from dataclasses import dataclass, field
 from datetime import date
@@ -154,7 +155,7 @@ def user_text(question: str, screen: ScreenContext | None, today: date) -> str:
 
 def quoted(name: str, text: str) -> str:
     """A tool's answer as data: inside ``<tool_data>``, whose end tag it cannot write."""
-    safe = text.replace("</tool_data", "<\\/tool_data")
+    safe = re.sub(r"</(tool_data)", r"<\\/\1", text, flags=re.IGNORECASE)
     return f'<tool_data tool="{name}">\n{safe}\n</tool_data>'
 
 
@@ -207,9 +208,13 @@ async def run(
             plan.meter.check()
         message = await loop.round()
         blocks = echoed(message)
-        answer.api.append({"role": "assistant", "content": blocks})
         if message.stop_reason in ("refusal", "max_tokens"):
+            # Its text only: a call with no result, or an empty turn, is refused by the API.
+            said = [b for b in blocks if b["type"] == "text" and b["text"]]
+            if said:
+                answer.api.append({"role": "assistant", "content": said})
             raise _stopped_early(message, plan)
+        answer.api.append({"role": "assistant", "content": blocks})
         uses = [b for b in blocks if b["type"] == "tool_use"]
         if message.stop_reason != "tool_use" or not uses:
             return
@@ -349,7 +354,12 @@ async def call_tool(
         text = catalog.render(result)
         guard(text, secrets)
     except (catalog.ToolError, ClaudeGuardError) as error:
-        return False, str(error)
+        text = str(error)
+        try:
+            guard(text, secrets)  # an error's text is sent too
+        except ClaudeGuardError as held:
+            text = str(held)
+        return False, text
     except Exception:  # a bug in a route: the conversation goes on
         logger.exception("The chat's tool %s failed", name)
         return False, f"The tool {name} failed inside ChartLab (see the backend's log)"
