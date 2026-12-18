@@ -1218,87 +1218,6 @@
    ```
    צפוי: הכול passed (‏TA-Lib נדלג אם Smart App Control חוסם אותו).
 
-**מסלול Phase AB (סבב אחרי סבב; ‏AB0 נכנס ראשון)**
-
-1164. ‏[AB0] על AAPL ב-1D, ‏Alt+H ולחיצה על הגרף: קו אופקי. הקו נשאר נבחר (עם הידיות). מצלמה › **Download PNG**: בתמונה הקו מופיע, בלי הידיות ובלי ה-crosshair.
-1165. ‏[AB0] קו מגמה (Alt+T) שמצוירים רק נקודה אחת שלו, ואז Alt+S (צילום) באמצע הציור: הקו החלקי לא בתמונה. ‏Esc לביטול.
-1166. ‏[AB0] ‏Replay, בזמן בחירת נקודת ההתחלה (ההצללה על הנרות שאחרי), צילום: אין הצללה בתמונה. ‏Copy image מהמצלמה מדביק את אותה תמונה.
-1167. ‏[AB0] הבדיקה של הסבב על Windows:
-   ```powershell
-   cd $HOME\chartlab
-   cd frontend; npm run e2e -- --trace off e2e/drawings.spec.ts e2e/smoke.spec.ts
-   ```
-   צפוי: הכול passed.
-1178. ‏[AB1] ב-GitHub › Actions, הריצה של ה-push האחרון ל-main: ‏`Static gates` (‏ubuntu, ‏windows), ‏`Frontend tests + build` (שניהם), ‏`pytest 1/6` עד `pytest 6/6` (שניהם) ו-E2E. הכול ירוק, ואין ריצה שנייה של אותו commit על ענף `claude/...`.
-1179. ‏[AB1] באותה ריצה: ‏`Static gates (windows-latest)` הסתיים תוך דקות (לפני ה-pytest), והזמן עד שהכול ירוק קצר מ-67 הדקות של לפני (המספרים ב-ADR 0174).
-1180. ‏[AB1, ‏AB2] ‏Actions › CI › **Run workflow** על main: רצים גם `Coverage + indicator scoreboard`, ‏`Hypothesis random search` ו-`Time budgets` (‏ubuntu, ‏windows), ו-artifact בשם `indicator-scoreboard`.
-1181. ‏[AB2] מקומית, ‏shard אחד כמו ב-CI, התקציבים והחיפוש הלילי:
-   ```powershell
-   cd $HOME\chartlab
-   cd backend; uv run python -m pytest --shard 2/6 -q; uv run python -m pytest -m perf --perf -q
-   $env:HYPOTHESIS_PROFILE='nightly'; uv run python -m pytest tests/unit/test_odds.py -q; Remove-Item Env:HYPOTHESIS_PROFILE
-   ```
-   צפוי: הכול passed. ‏`--shard 2/6` מריץ בערך שישית מהטסטים (השאר deselected).
-1182. ‏[AB2] ‏`docs/FLAKES.md` נפתח ב-GitHub: שורה לכל בדיקה לא יציבה, עם הסיבה והמצב.
-1195. ‏[AB3] פתיחת ChartLab מקיצור הדרך אחרי העדכון: עולה כרגיל, בלי הודעה. ‏Settings › About: שורה **Commit** (ממוסכת בצילום של המדריך, אצלך 12 תווים) ושורה **app.db schema** עם 1. ‏**Copy diagnostics**: ב-JSON יש `commit` ו-`app_db_version: 1`.
-1196. ‏[AB3] הקובץ שלך סומן גרסה 1 בלי גיבוי (תשובה 6), ו-rollback אומר שאין למה לחזור (ChartLab סגור):
-   ```powershell
-   cd $HOME\chartlab
-   Get-ChildItem data\backups -Filter 'app-v*'
-   .\scripts\rollback.ps1
-   ```
-   צפוי: ה-`Get-ChildItem` לא מחזיר כלום, ו-rollback מדפיס "No backup was taken before an upgrade: nothing to roll back." בלי לשנות דבר.
-1197. ‏[AB3] שדרוג על תיקייה זמנית (לא נוגע ב-`data` שלך), עם migration שקיים רק כאן, ואחריו rollback. ‏ChartLab סגור ואין שינויים מקומיים בקוד:
-   ```powershell
-   cd $HOME\chartlab
-   $env:CHARTLAB_DATA_DIR = "$env:TEMP\ab3-demo"; New-Item -ItemType Directory -Force $env:CHARTLAB_DATA_DIR | Out-Null
-   cd backend; uv run python -c "import os, sqlite3; from pathlib import Path; from app.storage.schema import ensure; p = Path(os.environ['CHARTLAB_DATA_DIR']) / 'app.db'; c = sqlite3.connect(p); c.execute('CREATE TABLE strategies (name TEXT, document TEXT)'); c.commit(); c.close(); ensure(p); ensure(p, migrations=(lambda conn: conn.execute('CREATE TABLE notes (id INTEGER)'),), commit='next')"; cd ..
-   Get-ChildItem "$env:CHARTLAB_DATA_DIR\backups"
-   .\scripts\rollback.ps1
-   ```
-   צפוי: גיבוי אחד בשם `app-v1-to-v2-<time>.db`. ‏rollback שואל "Put back app.db as it was before the upgrade from version 1 to 2 ... and move the code to <commit>?", ואחרי `y` מדפיס Restored, את הנתיב של `app-replaced-<time>.db` ו-"The code is pinned at <commit>" (כאן ה-commit הנוכחי, אז הקוד לא זז, רק ה-HEAD מנותק).
-1198. ‏[AB3] באותו חלון, rollback שני לא דורס כלום, ו-update מדלג כשהקוד נעוץ:
-   ```powershell
-   cd $HOME\chartlab
-   .\scripts\rollback.ps1
-   .\scripts\update.ps1
-   ```
-   צפוי: rollback מדפיס "app.db is at version 1, not 2 ... rolled back already, or changed since. Nothing changed."; ‏update מדפיס "The code is pinned at ... (rollback): not updating" עם הפקודה `git switch main`.
-1199. ‏[AB3] באותו חלון, חזרה ל-main וקובץ חדש מהקוד שנדחה:
-   ```powershell
-   cd $HOME\chartlab
-   git switch main
-   cd backend; uv run python -c "import os, sqlite3; from pathlib import Path; from app.storage.schema import ensure; p = Path(os.environ['CHARTLAB_DATA_DIR']) / 'app.db'; c = sqlite3.connect(p); c.execute('PRAGMA user_version = 5'); c.commit(); c.close(); ensure(p)"; cd ..
-   Remove-Item -Recurse -Force $env:CHARTLAB_DATA_DIR; Remove-Item Env:CHARTLAB_DATA_DIR
-   ```
-   צפוי: ‏`SchemaError: app.db is at schema version 5, written by an unknown commit; this code (commit ...) reads up to version 1, so it does not open the file. ...`. אחרי זה התיקייה הזמנית נמחקת.
-1200. ‏[AB3] המדריך: ‏Data › **Upgrades and rollback** (הסעיף החדש, עם `rollback.ps1` גם בטבלת הסקריפטים), ‏Settings › About (השורות Commit ו-app.db schema, והצילום החדש), ו-Troubleshooting › "The backend stops at start: app.db is at schema version ...".
-1201. ‏[AB3] הבדיקות של הסבב על Windows:
-   ```powershell
-   cd $HOME\chartlab
-   cd backend; uv run python -m pytest tests/unit/test_schema.py tests/unit/test_appdb_fixture.py tests/unit/test_backup.py tests/api/test_privacy_settings.py -q
-   ```
-   צפוי: הכול passed (כולל שני תהליכים שעולים יחד, ו-rollback על repo זמני).
-1202. ‏[AB3] ב-GitHub › Actions, הריצה של ה-push: ב-`Static gates (windows-latest)` הצעד **Rollback (Windows PowerShell)** ירוק, ובצעד של update מופיע `PASS pinned by rollback stays`.
-
-1216. ‏[AB4] פתיחת ChartLab מקיצור הדרך אחרי העדכון. בתפריט **Watchlist: ...** יש רשימה חדשה **Tel Aviv funds** עם עשר קרנות: ‏KSM-F74.TA, ‏HRL-F2.TA, ‏TCH-F1.TA, ‏TCH-F76.TA, ‏MTF-F23.TA, ‏HRL-F25.TA, ‏IBI-F65.TA, ‏MTF-F52.TA, ‏HRL-F4.TA, ‏MTF-F115.TA. המחירים בשקלים, לא באגורות: ‏KSM-F74.TA סביב 380, ושתי קרנות האג"ח (HRL-F4.TA, ‏MTF-F115.TA) סביב 4, עם 4 ספרות אחרי הנקודה (מאית אגורה). ה-Default (שלא נשמר) לא מקבל את הקבוצה הזו, כמו הסקטורים. מחיקה של הרשימה לא מחזירה אותה בהפעלה הבאה.
-1217. ‏[AB4] לחיצה על HRL-F4.TA: גרף 1D, וב-legend יש "Harel Sal Tel-Bond 60". ההיסטוריה מתחילה ב-2019-08 (‏MTF-F115.TA מ-2023-02). ביום בלי מחיר אין נר: אין נר שטוח שמעתיק את הסגירה של אתמול, ואין קו מחובר באמצע. ב-1W וב-1M כל נר מכיל רק את הימים שיש להם מחיר.
-1218. ‏[AB4] ‏Sidebar › **Data quality** על HRL-F4.TA: בשורת **Daily** של Cached series מופיע "N of M open days have no bar (no price, none carried over)". על AAPL: ‏"0 of ..." או קרוב לזה. על TEVA.TA: בערך חמישית מהימים לפני 2026 בלי bar, כי ל-Yahoo אין ימי ראשון לפני 2026-01-05. בשורות של intraday אין ספירה.
-1219. ‏[AB4] בדיקת ה-universe מול Yahoo ו-Alpaca (רשת; כמה דקות):
-   ```powershell
-   cd $HOME\chartlab
-   cd backend; uv run python ..\scripts\check_universe.py
-   ```
-   צפוי: שורה לכל סמל, ובסוף `135 symbols, N failed`. לכל קרן יש `first` מ-2019-08 (‏MTF-F115.TA מ-2023), ובעמודת note יש `unpriced X of Y open days`. לקרנות האג"ח יש גם `N invalid bars dropped`: פתיחה מחוץ לטווח, שנזרקת כמו היום (תשובה 3). סמל ש-Yahoo לא עונה עליו מסומן FAIL, והריצה ממשיכה. הדוח נשמר ב-`data\universe-check.txt`.
-1220. ‏[AB4] הבדיקות של הסבב על Windows:
-   ```powershell
-   cd $HOME\chartlab
-   cd backend; uv run python -m pytest tests/unit/data/test_tase_funds.py tests/api/test_tase_funds.py tests/api/test_watchlists.py tests/unit/data/test_universe.py -q
-   ```
-   צפוי: הכול passed, כולל המחיר מול Bizportal (‏KSM ETF TA-125, ‏384.40 ₪ ב-2026-10-07) ו-gap שנשאר gap עד ה-backtest.
-1221. ‏[AB4] המדריך: ‏Data › המקורות (קרנות תל אביב מאגורות), השורה החדשה "A day with no price is a day with no bar", ו-Cached series (הספירה בשורת Daily); ‏Chart › תפריט ה-Watchlist (שתי הרשימות שנוצרות פעם אחת: Sectors ו-Tel Aviv funds).
-1222. ‏[AB4] ב-GitHub › Actions, הריצה של ה-push: כל 18 ה-jobs ירוקים, כולל Windows ו-`e2e/tase-funds.spec.ts`.
-
 **‏XY7: ‏Claude Desktop קורא את ChartLab דרך MCP (‏ADR 0179)**
 
 1223. ‏[XY7] רישום השרת ב-Claude Desktop:
@@ -1328,6 +1247,82 @@
    ```
    צפוי: הכול passed.
 1233. ‏[XY7] המדריך: ‏Claude skills › הסעיף החדש **Claude Desktop (MCP)** (החיבור, טבלת 14 הכלים, ומה Claude רואה). בסבב הזה לא נוסף פקד לממשק, ולכן `controls.json` והצילומים לא השתנו. ב-GitHub › Actions, כל ה-jobs של ה-push ירוקים, כולל Windows.
+**מסלול Phase AB המאוחד (‏AB0 עד AB5; נכתב ב-AB5 במקום הצעדים הישנים 1164 עד 1167, ‏1178 עד 1182, ‏1195 עד 1202 ו-1216 עד 1222, שהמספרים שלהם יצאו משימוש)**
+מעבר אחד על כל Phase AB: קודם המסכים, אחר כך הסקריפטים כש-ChartLab סגור, ובסוף הבדיקות וה-CI.
+
+1234. ‏[AB3] פתיחת ChartLab מקיצור הדרך אחרי העדכון: עולה כרגיל, בלי הודעה. ‏Settings › About: שורה **Commit** (‏12 תווים; ממוסכת בצילום של המדריך) ושורה **app.db schema** עם 1. ‏**Copy diagnostics**: ב-JSON יש `commit` ו-`app_db_version: 1`.
+1235. ‏[AB4] בתפריט **Watchlist: ...** יש רשימה **Tel Aviv funds** עם עשר קרנות: ‏KSM-F74.TA, ‏HRL-F2.TA, ‏TCH-F1.TA, ‏TCH-F76.TA, ‏MTF-F23.TA, ‏HRL-F25.TA, ‏IBI-F65.TA, ‏MTF-F52.TA, ‏HRL-F4.TA, ‏MTF-F115.TA. המחירים בשקלים, לא באגורות: ‏KSM-F74.TA סביב 400, ושתי קרנות האג"ח (HRL-F4.TA, ‏MTF-F115.TA) סביב 4, עם 4 ספרות אחרי הנקודה (מאית אגורה). ה-Default (שלא נשמר) לא מקבל את הקבוצה, כמו הסקטורים. רשימה שנמחקה לא חוזרת בהפעלה הבאה.
+1236. ‏[AB4] לחיצה על HRL-F4.TA: גרף 1D, וב-legend מופיע "Harel Sal Tel-Bond 60". ההיסטוריה מתחילה ב-2019-08 (‏MTF-F115.TA מ-2023-02). ביום בלי מחיר אין נר: לא נר שטוח שמעתיק את הסגירה של אתמול, ולא קו שמחבר באמצע. ב-1W וב-1M כל נר בנוי רק מהימים שיש להם מחיר. ל-HRL-F4.TA יש הרבה ימים בלי נר, כי נר שהפתיחה שלו מחוץ לטווח נזרק. ההחלטה הזו תיבדק שוב לפני XY12 (תשובה 1 לפני AB5).
+1237. ‏[AB4] ‏Sidebar › **Data quality** על HRL-F4.TA: בשורת **Daily** של Cached series מופיע "N of M open days have no bar (no price, none carried over)". על AAPL ‏"0 of ..." או קרוב לזה. על TEVA.TA בערך חמישית מהימים לפני 2026 בלי bar, כי ל-Yahoo אין ימי ראשון לפני 2026-01-05. בשורות של intraday אין ספירה.
+1238. ‏[AB0] על AAPL ב-1D, ‏Alt+H ולחיצה על הגרף: קו אופקי, שנשאר נבחר (עם הידיות). מצלמה › **Download PNG**: הקו מופיע בתמונה, בלי הידיות ובלי ה-crosshair. ‏**Copy image** מדביק את אותה תמונה.
+1239. ‏[AB0] קו מגמה (Alt+T) שצוירה רק נקודה אחת שלו, ואז Alt+S (צילום) באמצע הציור: הקו החלקי לא מופיע בתמונה. ‏Esc לביטול. ‏Replay, בזמן בחירת נקודת ההתחלה (ההצללה על הנרות שאחרי), צילום: אין הצללה בתמונה.
+1240. ‏[AB5] ‏CL1! ‏(CL=F) ב-1D עם MFI (‏14), על 2020-04-20, היום שבו הנפט נסגר במינוס: ה-MFI הוא 39.83, בתוך הטווח. מחיר שלילי יכול להוציא את ה-MFI מהטווח, כמו ב-TradingView, אבל כאן ה-flow השלילי נפל בצד היורד. הנוסחה לא השתנתה (החלטה שלך ב-AB5). ‏Learn › MFI › Limits: השורה "A price below zero".
+1241. ‏[AB3, ‏AB4, ‏AB5] המדריך:
+   - Data › **Upgrades and rollback** (עם `rollback.ps1` גם בטבלת הסקריפטים), ו-Troubleshooting › "The backend stops at start: app.db is at schema version ...".
+   - Settings › About: השורות Commit ו-app.db schema, והצילום.
+   - Data › המקורות (קרנות תל אביב מאגורות), "A day with no price is a day with no bar", ו-Cached series (הספירה בשורת Daily).
+   - Chart › תפריט ה-Watchlist: שתי הרשימות שנוצרות פעם אחת, Sectors ו-Tel Aviv funds.
+   - Reference › Universe: ‏135 סימבולים.
+1242. ‏[AB4, ‏AB5] לסגור את ChartLab. בדיקת ה-universe מול Yahoo ו-Alpaca (רשת; כמה דקות):
+   ```powershell
+   cd $HOME\chartlab
+   cd backend; uv run python ..\scripts\check_universe.py
+   ```
+   צפוי: שורה לכל סמל, ובסוף `135 symbols, 0 failed` (כך יצא גם בריצה מה-session ב-2026-12-18, בלי Alpaca). ‏BTC-USD, ‏ETH-USD ו-SOL-USD עם היסטוריה מ-2014, 2017 ו-2020: לפני התיקון של AB5 הם נכשלו עם 30 נרות. לכל קרן יש `first` מ-2019-08 (‏MTF-F115.TA מ-2023-02), ובעמודת note יש `unpriced X of Y open days`. לקרנות יש גם `N invalid bars dropped`: פתיחה מחוץ לטווח (‏849 ב-HRL-F4.TA). בעמודה alpaca יש תשובה לסמלים בארה"ב, ו-`-` לסמלים של תל אביב. הדוח נשמר ב-`data\universe-check.txt`.
+1243. ‏[AB3] הקובץ שלך סומן גרסה 1 בלי גיבוי, ו-rollback אומר שאין לאן לחזור (ChartLab סגור):
+   ```powershell
+   cd $HOME\chartlab
+   Get-ChildItem data\backups -Filter 'app-v*'
+   .\scripts\rollback.ps1
+   ```
+   צפוי: ה-`Get-ChildItem` לא מחזיר כלום, ו-rollback מדפיס "No backup was taken before an upgrade: nothing to roll back." בלי לשנות דבר.
+1244. ‏[AB3, ‏AB5] שדרוג על תיקייה זמנית (לא נוגע ב-`data` שלך), עם migration שקיים רק כאן, ואחריו rollback. ‏ChartLab סגור, ואין שינויים מקומיים בקוד:
+   ```powershell
+   cd $HOME\chartlab
+   $env:CHARTLAB_DATA_DIR = "$env:TEMP\ab3-demo"; New-Item -ItemType Directory -Force $env:CHARTLAB_DATA_DIR | Out-Null
+   cd backend; uv run python -c "import os, sqlite3; from pathlib import Path; from app.storage.schema import ensure; p = Path(os.environ['CHARTLAB_DATA_DIR']) / 'app.db'; c = sqlite3.connect(p); c.execute('CREATE TABLE strategies (name TEXT, document TEXT)'); c.commit(); c.close(); ensure(p); ensure(p, migrations=(lambda conn: conn.execute('CREATE TABLE notes (id INTEGER)'),), commit='next')"; cd ..
+   Get-ChildItem "$env:CHARTLAB_DATA_DIR\backups"
+   .\scripts\rollback.ps1
+   ```
+   צפוי: גיבוי אחד בשם `app-v1-to-v2-<time>.db`. ‏rollback שואל "Put back app.db as it was before the upgrade from version 1 to 2 ... and move the code to <commit>?". אחרי `y` הוא מדפיס Restored, את הנתיב של `app-replaced-<time>.db`, ו-"The code is pinned at <commit>". כאן זה ה-commit הנוכחי, אז הקוד לא זז, רק ה-HEAD מנותק. מ-AB5 הקוד זז קודם והקובץ אחריו, ואם אחד מהם נכשל לא משתנה כלום.
+1245. ‏[AB3] באותו חלון: rollback שני לא דורס כלום, ו-update מדלג כשהקוד נעוץ:
+   ```powershell
+   cd $HOME\chartlab
+   .\scripts\rollback.ps1
+   .\scripts\update.ps1
+   ```
+   צפוי: rollback מדפיס "app.db is at version 1, not 2 ... rolled back already, or changed since. Nothing changed.", ו-update מדפיס "The code is pinned at ... (rollback): not updating" עם הפקודה `git switch main`.
+1246. ‏[AB3] באותו חלון: חזרה ל-main, וקובץ חדש מהקוד נדחה:
+   ```powershell
+   cd $HOME\chartlab
+   git switch main
+   cd backend; uv run python -c "import os, sqlite3; from pathlib import Path; from app.storage.schema import ensure; p = Path(os.environ['CHARTLAB_DATA_DIR']) / 'app.db'; c = sqlite3.connect(p); c.execute('PRAGMA user_version = 5'); c.commit(); c.close(); ensure(p)"; cd ..
+   Remove-Item -Recurse -Force $env:CHARTLAB_DATA_DIR; Remove-Item Env:CHARTLAB_DATA_DIR
+   ```
+   צפוי: ‏`SchemaError: app.db is at schema version 5, written by an unknown commit; this code (commit ...) reads up to version 1, so it does not open the file. ...`. אחר כך התיקייה הזמנית נמחקת.
+1247. ‏[AB0 עד AB5] הבדיקות של ה-phase על Windows:
+   ```powershell
+   cd $HOME\chartlab
+   cd backend; uv run python -m pytest tests/unit/test_schema.py tests/unit/test_appdb_fixture.py tests/unit/test_backup.py tests/api/test_privacy_settings.py tests/unit/data/test_tase_funds.py tests/api/test_tase_funds.py tests/api/test_watchlists.py tests/unit/data/test_universe.py tests/property/test_xy5_properties.py tests/unit/indicators/test_xy5.py tests/skills/test_skills.py tests/golden/test_backtest_golden.py -q
+   ```
+   צפוי: הכול passed. זה כולל שני תהליכים שעולים יחד, ‏rollback על repo זמני (גם כש-checkout נכשל וגם כשההחזרה נכשלת), המחיר מול Bizportal (‏KSM ETF TA-125, ‏384.40 ₪ ב-2026-10-07), ו-gap שנשאר gap עד ה-backtest.
+1248. ‏[AB2, ‏AB5] באותו חלון: ‏shard אחד כמו ב-CI, תקציבי הזמן והחיפוש הלילי על ארבעת המקרים של AB5:
+   ```powershell
+   cd $HOME\chartlab
+   cd backend; uv run python -m pytest --shard 2/6 -q; uv run python -m pytest -m perf --perf -q
+   $env:HYPOTHESIS_PROFILE='nightly'; uv run python -m pytest tests/property/test_xy5_properties.py tests/skills/test_skills.py tests/golden/test_backtest_golden.py tests/unit/test_odds.py -q; Remove-Item Env:HYPOTHESIS_PROFILE
+   ```
+   צפוי: הכול passed. ‏`--shard 2/6` מריץ בערך שישית מהבדיקות (השאר deselected).
+1249. ‏[AB0, ‏AB4] ה-E2E של ה-phase:
+   ```powershell
+   cd $HOME\chartlab
+   cd frontend; npm run e2e -- --trace off e2e/drawings.spec.ts e2e/smoke.spec.ts e2e/tase-funds.spec.ts
+   ```
+   צפוי: הכול passed.
+1250. ‏[AB1, ‏AB3, ‏AB5] ב-GitHub › Actions, הריצה של ה-push של AB5 ל-main: כל 18 ה-jobs ירוקים: ‏`Static gates` (‏ubuntu, ‏windows), ‏`Frontend tests + build` (שניהם), ‏`pytest 1/6` עד `pytest 6/6` (שניהם) ו-E2E (שניהם). אין ריצה שנייה של אותו commit על ענף `claude/...`. ‏`Static gates (windows-latest)` נגמר תוך כמה דקות, והצעד שלו **Rollback (Windows PowerShell)** ירוק. בצעד של update מופיע `PASS pinned by rollback stays`. הכול ירוק תוך בערך 22 עד 28 דקות (לפני AB1: ‏67; הזמנים ב-`docs/AB_PLAN.md` וב-ADR 0174).
+1251. ‏[AB1, ‏AB2, ‏AB5] ‏Actions › CI › **Run workflow** על main: רצים גם `Coverage + indicator scoreboard`, ‏`Hypothesis random search` ו-`Time budgets` (‏ubuntu, ‏windows), ונוצר artifact בשם `indicator-scoreboard`. ‏`Hypothesis random search` ירוק (נכשל ב-2026-12-18, ותוקן ב-AB5), וה-issue `nightly-backend` נסגר בריצה הלילית הירוקה הבאה.
+1252. ‏[AB2, ‏AB5] ‏`docs/FLAKES.md` ב-GitHub: שורה לכל בדיקה לא יציבה, עם הסיבה והמצב, כולל ארבע השורות של AB5. רק `workspace.spec.ts:59` עדיין פתוחה, במעקב, ונסגרת כ-"not reproduced" אם תישאר ירוקה עד 2026-12-31.
+
 ## כללים קבועים
 הכללים עצמם (שפה, ‏Git ומיזוג `origin/main` לפני push, ה-pipeline אחרי מימוש, סוף סבב ובדיקת ה-CI, ‏Smart App Control, נתונים, ‏Alpaca) נמצאים ב-`CLAUDE.md`, ולא חוזרים כאן (‏V8-8). כאן רק מה שאין שם:
 - **‏Review 3:** לכל ממצא חשוב יש בדיקה שנכשלת לפני התיקון. הממצאים נרשמים ב-`docs/REVIEW3.md`.

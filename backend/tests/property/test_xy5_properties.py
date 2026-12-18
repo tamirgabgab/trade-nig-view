@@ -53,8 +53,9 @@ def _falling_below_zero() -> BarFrame:
 @example(frame=_falling_below_zero())
 def test_bounded_oscillators_stay_in_their_range(frame: BarFrame) -> None:
     """MFI is within 0 to 100 where every typical price of its window (and the bar before) is
-    positive: a negative price makes a negative money flow and takes the MFI out of the range, as
-    Pine's ``ta.mfi`` does (CL=F on 2020-04-20; the user's decision 2026-12-18, FLAKES.md)."""
+    positive: a negative price makes a negative money flow, which can take the MFI out of the range,
+    as Pine's ``ta.mfi`` (prices below zero are real: CL=F on 2020-04-20; the user's decision
+    2026-12-18, FLAKES.md)."""
     n = 4
     mfi = CATALOG["mfi"].run(frame, PARAMS["mfi"])["mfi"]
     p = core.source(frame, "hlc3")
