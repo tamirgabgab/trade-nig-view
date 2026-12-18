@@ -82,6 +82,7 @@ test('UT1: the Strategy panel and its results cut no text, the equity axis clips
   page,
 }) => {
   const { tab, panel } = await backtest(page);
+  expect(await wrapped(panel)).toEqual([]);
   // The sections stay in one row, the active one in view.
   const sections = tab.getByRole('navigation', { name: 'Strategy sections' }).getByRole('button');
   const tops = await sections.evaluateAll((buttons) =>
@@ -103,4 +104,37 @@ test('UT1: the Strategy panel and its results cut no text, the equity axis clips
   expect(await cut(panel)).toEqual([]);
   const equity = panel.getByRole('img', { name: /^Equity from/ });
   expect(await clippedTicks(equity)).toEqual([]);
+});
+
+/** The key numbers under `root` that take more than one line (UT1: a value stays on one line). */
+async function wrapped(root: Locator): Promise<string[]> {
+  return root.locator('dl > div > dd:first-of-type').evaluateAll((values) =>
+    values
+      .filter((dd) => {
+        const size = parseFloat(getComputedStyle(dd).fontSize);
+        return (
+          dd.scrollWidth > dd.clientWidth + 1 || dd.getBoundingClientRect().height > 1.8 * size
+        );
+      })
+      .map((dd) => dd.textContent),
+  );
+}
+
+test('UT1: a Planner card’s value on one line, what it counts on its own line', async ({
+  page,
+}) => {
+  await page.getByRole('button', { name: 'Planner', exact: true }).click();
+  const planner = page.getByRole('region', { name: 'Planner' });
+  await planner.getByRole('tab', { name: 'Market' }).click();
+  await planner.getByLabel('Ticker 1').fill('aapl');
+  await planner.getByLabel('Convert dollar assets by the USD/ILS rate').uncheck();
+  await planner.getByRole('tab', { name: 'Withdraw' }).click();
+  const withdraw = planner.getByRole('tabpanel', { name: 'Withdraw' });
+  await withdraw.getByLabel('Starts on', { exact: true }).fill('15/01/2010');
+  await withdraw.getByLabel('Starts on', { exact: true }).blur();
+  await withdraw.getByLabel('Amount ₪ a month, net').fill('6000');
+  await withdraw.getByRole('button', { name: 'Run history' }).click();
+  const lasts = withdraw.locator('dl').getByText('Lasts in', { exact: true }).locator('..');
+  await expect(lasts).toContainText('of the 179 starts');
+  expect(await wrapped(withdraw)).toEqual([]);
 });

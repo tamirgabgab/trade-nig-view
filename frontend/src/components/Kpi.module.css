@@ -16,6 +16,7 @@
   font-size: var(--text-title);
   font-weight: 600;
   line-height: 1.2;
+  white-space: nowrap;
 }
 
 .kpi[data-boxed] {
@@ -26,6 +27,16 @@
 
 .kpi[data-lead] .value {
   font-size: var(--text-display);
+}
+
+/* Too wide for one line (UT1, `useFitLine`): one text size down, and a wrap only past that. */
+.value[data-fit] {
+  font-size: var(--text-subtitle);
+  white-space: normal;
+}
+
+.kpi[data-lead] .value[data-fit] {
+  font-size: var(--text-title);
 }
 
 .sub {

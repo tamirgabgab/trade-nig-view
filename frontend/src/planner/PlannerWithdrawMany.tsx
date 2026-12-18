@@ -93,8 +93,9 @@ export function PlannerWithdrawMany({
       ? ([
           [
             'Lasts in',
-            `${plainPercent(entered.lasts)} of the ${format(count, 'count')} ${noun}`,
+            plainPercent(entered.lasts),
             `${lots ? 'Each from its own lots' : `At the tax bounds: ${plainPercent(floor.lasts)} to ${plainPercent(ceiling.lasts)}`}. One lasts when its last month is paid in full`,
+            `of the ${format(count, 'count')} ${noun}`,
           ],
         ] satisfies PlannerCard[])
       : []),

@@ -278,6 +278,21 @@
   font-variant-numeric: tabular-nums;
   font-family: var(--font-numbers);
   font-weight: 600;
+  white-space: nowrap;
+}
+
+/* Too wide for one line (UT1, `useFitLine`): one text size down, and a wrap only past that. */
+.card dd[data-fit] {
+  font-size: var(--text-title);
+  white-space: normal;
+}
+
+.card .caption {
+  margin: 0;
+  color: var(--color-text-muted);
+  font-size: var(--text-small);
+  font-weight: 400;
+  white-space: normal;
 }
 
 /* A results table: an L1 surface (a 1px frame on the surface colour) with hairlines between rows;

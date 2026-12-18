@@ -199,11 +199,8 @@ export function AccountDetail({
           boxed
           label="Since start"
           tone={account.profit}
-          value={
-            account.profit != null
-              ? `${shekels(account.profit, true, account.rate)} (${percent(account.profit)})`
-              : '—'
-          }
+          value={account.profit != null ? shekels(account.profit, true, account.rate) : '—'}
+          sub={account.profit != null ? percent(account.profit) : undefined}
         />
         <Kpi
           boxed

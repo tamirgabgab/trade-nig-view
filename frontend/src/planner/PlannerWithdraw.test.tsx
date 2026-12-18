@@ -266,7 +266,7 @@ describe('PlannerWithdraw', () => {
     expect(sent[0]).toMatchObject({ months: 120, sustain_pct: 95 });
     // The plan itself is run with it.
     expect(screen.getByRole('heading', { name: /^Withdrawals:/ })).toBeVisible();
-    expect(card('Lasts in')).toHaveTextContent('66.67% of the 3 starts');
+    expect(card('Lasts in')).toHaveTextContent('Lasts in66.67%of the 3 starts'); // the count under it
     expect(card('Lasts in')).toHaveAttribute('title', expect.stringContaining('33.33% to 100.00%'));
     expect(card('Sustainable amount')).toHaveTextContent('₪5,250.00');
     expect(card('Independent terms, about')).toHaveTextContent('1.0');
@@ -485,7 +485,7 @@ describe('PlannerWithdraw', () => {
     });
     // Each from its own lots: no bounds, and the shekels of the switch day.
     expect(screen.queryByRole('table', { name: /^Tax bounds/ })).toBeNull();
-    expect(card('Lasts in')).toHaveTextContent('66.67% of the 3 worlds');
+    expect(card('Lasts in')).toHaveTextContent('Lasts in66.67%of the 3 worlds'); // the count under it
     expect(card('Median taken, real')).toHaveAttribute(
       'title',
       'Net, in shekels of the switch day',
