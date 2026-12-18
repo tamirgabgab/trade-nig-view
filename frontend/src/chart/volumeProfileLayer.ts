@@ -51,11 +51,13 @@ function lowerBound(times: readonly number[], t: number): number {
 }
 
 /** The windows to draw: the visible range's, the sessions in view and the drawings' (bar
- *  indexes, inclusive); `times` are the bars' UTC seconds, `range` the visible logical range. */
+ *  indexes, inclusive); `times` are the bars' UTC seconds, `range` the visible logical range,
+ *  `days` the first bar of each day after the first (the layer keeps them between draws). */
 export function profileWindows(
   view: VolumeProfileView,
   times: readonly number[],
   range: { from: number; to: number } | null,
+  days: readonly number[] = view.sessions === null ? [] : dayStarts(times, view.sessions),
 ): Placed[] {
   const n = times.length;
   if (n === 0 || range === null) return [];
@@ -64,7 +66,7 @@ export function profileWindows(
   const out: Placed[] = [];
   if (view.visible && first <= last) out.push({ from: first, to: last, anchor: 'right' });
   if (view.sessions !== null) {
-    const starts = [0, ...dayStarts(times, view.sessions), n];
+    const starts = [0, ...days, n];
     for (let k = 0; k + 1 < starts.length; k++) {
       const [from, to] = [starts[k] ?? 0, (starts[k + 1] ?? n) - 1];
       if (to >= first && from <= last) out.push({ from, to, anchor: 'span' });
@@ -90,11 +92,14 @@ export class VolumeProfileLayer implements ISeriesPrimitive {
   private requestUpdate: (() => void) | null = null;
   private cache = new Map<string, Profile | null>();
   private cachedFor: readonly Bar[] | null = null;
+  private daysOf: { times: readonly number[]; zone: string; days: readonly number[] } | null = null;
 
   private readonly renderer: IPrimitivePaneRenderer = {
     draw: (target) => {
       target.useMediaCoordinateSpace(({ context, mediaSize }) => {
-        for (const window of profileWindows(this.view, this.times(), this.visibleRange())) {
+        const times = this.times();
+        const windows = profileWindows(this.view, times, this.visibleRange(), this.days(times));
+        for (const window of windows) {
           const profile = this.profile(window.from, window.to);
           if (profile === null) continue;
           if (window.anchor === 'right') {
@@ -140,6 +145,15 @@ export class VolumeProfileLayer implements ISeriesPrimitive {
   set(view: VolumeProfileView): void {
     this.view = view;
     this.requestUpdate?.();
+  }
+
+  /** Each day's first bar, worked out again only with new bars or another zone. */
+  private days(times: readonly number[]): readonly number[] {
+    const zone = this.view.sessions;
+    if (zone === null) return [];
+    if (this.daysOf?.times !== times || this.daysOf.zone !== zone)
+      this.daysOf = { times, zone, days: dayStarts(times, zone) };
+    return this.daysOf.days;
   }
 
   private profile(from: number, to: number): Profile | null {

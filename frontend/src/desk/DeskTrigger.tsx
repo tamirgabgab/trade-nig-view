@@ -87,6 +87,8 @@ export function DeskTrigger({
             { time, price: ex.stop },
           ],
           id,
+          {},
+          drawings.lastStyle,
         ),
       );
       drawings.select(id);

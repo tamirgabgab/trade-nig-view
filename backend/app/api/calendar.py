@@ -5,6 +5,7 @@ Information, not advice."""
 
 from __future__ import annotations
 
+import math
 from datetime import UTC, date, datetime
 from http import HTTPStatus
 from typing import Annotated, cast
@@ -123,11 +124,19 @@ def get_calendar(
 _WHEN = {"before_open": "Before the open", "after_close": "After the close"}
 
 
+def _split(ratio: float) -> str:
+    """A split's ratio as the calendar shows it: ``4-for-1``, a reverse one ``1-for-10``."""
+    n = ratio if ratio >= 1 else 1 / ratio
+    text = fmt(n, "count" if math.isclose(n, round(n)) else "ratio")
+    return f"{text}-for-1" if ratio >= 1 else f"1-for-{text}"
+
+
 def _note(e: CalendarEventOut, currency: str) -> str:
     """The details a calendar app shows under the title."""
     parts = [
         *([] if e.amount is None else [f"{fmt(e.amount, 'money', currency=currency)} a share"]),
         *([] if e.pay_date is None else [f"paid {e.pay_date}"]),
+        *([] if e.ratio is None else [_split(e.ratio)]),
         *([] if e.when not in _WHEN else [_WHEN[e.when]]),
         *(["an estimate"] if e.estimated else []),
         f"source: {e.source}",

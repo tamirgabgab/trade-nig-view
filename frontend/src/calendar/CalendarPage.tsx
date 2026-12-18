@@ -134,19 +134,26 @@ export function CalendarPage({ className }: { className: string | undefined }) {
       >
         This month
       </button>
-      <a
-        className={styles.today}
-        download="chartlab-calendar.ics"
-        title="The events the filters show, from today to a year ahead, for Google Calendar or Outlook"
-        href={calendarIcsUrl({
-          start: today,
-          end: yearAhead(today),
-          symbols: chosen === undefined ? null : chosen.sections.flatMap((s) => s.symbols),
-          kinds: EVENT_KINDS.filter((k) => kinds.has(k)),
-        })}
-      >
-        Export .ics
-      </a>
+      {kinds.size === 0 ? (
+        // No kind ticked: the request would read "every kind", the opposite of the empty page.
+        <button type="button" className={styles.today} disabled>
+          Export .ics
+        </button>
+      ) : (
+        <a
+          className={styles.today}
+          download="chartlab-calendar.ics"
+          title="The events the filters show, from today to a year ahead, for Google Calendar or Outlook"
+          href={calendarIcsUrl({
+            start: today,
+            end: yearAhead(today),
+            symbols: chosen === undefined ? null : chosen.sections.flatMap((s) => s.symbols),
+            kinds: EVENT_KINDS.filter((k) => kinds.has(k)),
+          })}
+        >
+          Export .ics
+        </a>
+      )}
       <SegmentedControl
         label="Calendar view"
         value={mode}

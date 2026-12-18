@@ -24,6 +24,10 @@ describe('profileWindows', () => {
     expect(profileWindows(view, TIMES, { from: 6.2, to: 20 })).toEqual([
       { from: 6, to: 8, anchor: 'span' },
     ]);
+    // The layer passes the day starts it keeps: the same windows.
+    expect(profileWindows(view, TIMES, { from: 6.2, to: 20 }, [3, 6])).toEqual([
+      { from: 6, to: 8, anchor: 'span' },
+    ]);
   });
 
   it("finds a drawing's bars by time, either way round, inclusive", () => {

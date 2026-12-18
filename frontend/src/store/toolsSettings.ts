@@ -62,6 +62,7 @@ export function subscribeTools(listener: () => void): () => void {
         s.magnet !== p.magnet ||
         s.stayInDrawing !== p.stayInDrawing ||
         s.lastTool !== p.lastTool ||
+        s.lastStyle !== p.lastStyle ||
         s.iconName !== p.iconName
       ) {
         listener();

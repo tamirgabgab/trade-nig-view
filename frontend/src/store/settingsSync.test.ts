@@ -21,6 +21,7 @@ import {
 } from './settingsSync.ts';
 import { useSettingsStore } from './settingsStore.ts';
 import { useThemeStore } from './themeStore.ts';
+import { subscribeTools } from './toolsSettings.ts';
 
 interface Server {
   revision: number;
@@ -520,5 +521,17 @@ describe('settings sync (DEF0)', () => {
     });
     expect(useMyDefaults.getState().indicators['bogus']).toBeUndefined();
     expect(server.settings.my_defaults.indicators).toEqual({});
+  });
+
+  it('a look set by hand on a tool is a change to save (SA1)', () => {
+    const listener = vi.fn();
+    const off = subscribeTools(listener);
+    useDrawingStore.setState({
+      lastStyle: {
+        trend_line: { line_color: '#ff0000', line_width: 2, line_style: 'solid' },
+      },
+    });
+    off();
+    expect(listener).toHaveBeenCalledOnce();
   });
 });
