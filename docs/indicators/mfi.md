@@ -61,6 +61,9 @@ In its own pane: the **MFI** (purple), with the levels 80, 50 and 20.
 - **Volume quality.** One venue's volume, or a day with a block trade, moves it; it is only as good as the volume.
 - **Rounding.** Two typical prices equal in cents can differ in the last bit of a float; such a bar counts as a tiny
   rise, as in TradingView.
+- **A price below zero.** The flow is the price times the volume, so a negative typical price (crude oil's front
+  future on 2020-04-20) makes a negative flow, which can take the MFI of the windows that hold it out of 0 to 100,
+  as TradingView's (crude oil's stayed within that day: 39.83).
 - **Conventions.** 14 bars and 80/20 come from practice, not from a test; tuning them on a backtest is in-sample.
 - **Costs.** Judge any rule built on it after costs and slippage, not on gross returns.
 

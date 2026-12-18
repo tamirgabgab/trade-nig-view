@@ -117,6 +117,14 @@ def test_mfi_by_hand() -> None:
     same(out, [NAN, NAN, 100 * 11 / 31, 0, 100])
 
 
+def test_mfi_on_a_negative_price_leaves_the_range_as_pines() -> None:
+    """Length 3, typical prices 4, 3, 2, -1, -0.5 and volume 1 (a price below zero, as CL=F's on
+    2020-04-20). Bar 4: down flow 2 + (-1) = 1, up flow -0.5 (a rise to -0.5) -> 100 - 100 / (1 -
+    0.5) = -100, out of 0 to 100 as Pine's ``ta.mfi`` gives it (the user's decision 2026-12-18)."""
+    out = CATALOG["mfi"].run(closes([4, 3, 2, -1, -0.5], [1.0] * 5), {"length": 3})["mfi"]
+    same(out, [NAN, NAN, NAN, 0, -100])
+
+
 def test_mfi_without_volume_is_nan_never_zero() -> None:
     out = CATALOG["mfi"].run(closes([10, 11, 10, 12, 13], [0, 0, 0, 0, 0]), {"length": 2})
     assert np.isnan(out["mfi"]).all()

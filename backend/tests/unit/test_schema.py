@@ -279,6 +279,68 @@ def test_rollback_with_local_changes_changes_nothing(
     assert "local changes" in capsys.readouterr().out
 
 
+def test_rollback_whose_checkout_fails_changes_nothing(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    """An untracked file where the old commit has a tracked one passes the local-changes check
+    but stops the checkout: the file is not put back under the newer code (the AB5 review)."""
+    repo, first, _ = _repo(tmp_path)
+    _git(repo, "rm", "--quiet", "code.txt")
+    _git(repo, "commit", "--quiet", "-m", "three")
+    third = _git(repo, "rev-parse", "HEAD")
+    (repo / "code.txt").write_text("untracked, in the way")
+    data, _ = _upgraded(tmp_path, first, third)
+    upgraded = _dump(data / "app.db")
+    assert bk.rollback(backups(data / "backups"), True, data, repo) == 1
+    assert _dump(data / "app.db") == upgraded
+    assert not list(data.glob("app-replaced-*.db"))
+    assert _git(repo, "rev-parse", "HEAD") == third
+    assert "Nothing changed" in capsys.readouterr().out
+
+
+def test_rollback_whose_restore_fails_moves_the_code_back(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    repo, first, second = _repo(tmp_path)
+    data, _ = _upgraded(tmp_path, first, second)
+    upgraded = _dump(data / "app.db")
+
+    def fails(*_: object) -> None:
+        raise bk.BackupError("restoring the backup failed, nothing changed: locked")
+
+    monkeypatch.setattr(bk, "restore", fails)
+    assert bk.rollback(backups(data / "backups"), True, data, repo) == 1
+    assert _dump(data / "app.db") == upgraded
+    assert _git(repo, "rev-parse", "--abbrev-ref", "HEAD") == "main"
+    assert _git(repo, "rev-parse", "HEAD") == second
+    assert "on main as before" in capsys.readouterr().out
+
+
+def test_rollback_that_cannot_move_the_code_back_says_how(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    """The restore fails and so does the checkout back: no "Nothing changed", the command instead
+    (the AB5 review)."""
+    repo, first, second = _repo(tmp_path)
+    data, _ = _upgraded(tmp_path, first, second)
+    real = bk._git  # pyright: ignore[reportPrivateUsage]
+
+    def fails(*_: object) -> None:
+        raise bk.BackupError("restoring the backup failed, nothing changed: locked")
+
+    def git(path: Path, *args: str) -> subprocess.CompletedProcess[str]:
+        if args[:3] == ("checkout", "--quiet", "--force"):
+            return subprocess.CompletedProcess(args, 1, "", "a file is held open")
+        return real(path, *args)
+
+    monkeypatch.setattr(bk, "restore", fails)
+    monkeypatch.setattr(bk, "_git", git)
+    assert bk.rollback(backups(data / "backups"), True, data, repo) == 1
+    out = capsys.readouterr().out
+    assert "Nothing changed" not in out
+    assert "checkout --force main" in out
+
+
 @pytest.mark.parametrize("commit", ["unknown", "--orphan=x", "0" * 40])
 def test_rollback_to_an_unusable_commit_changes_nothing(tmp_path: Path, commit: str) -> None:
     """Not recorded, not a sha (never passed to git as an option), or not in the checkout."""

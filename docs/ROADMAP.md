@@ -941,6 +941,7 @@ no broker, no order. The questions before each round are at the end of the plan.
 - [x] XY9 — The chat reads the app: the catalogue's tools and the screen's context (ADR 0180)
 - [ ] XY10 — The chat proposes on the chart: drawings, indicators, alerts, screens, a strategy draft, each confirmed
 - [ ] XY11 — The chat and the bot: watchers and paper agents, through the existing gates
+- [ ] XY11b — Find a Tel Aviv security by Yahoo's search and add it to the universe (the user's answer before AB5)
 - [ ] XY12 — My real portfolio, the ledger: accounts, transactions, CSV import, holdings, cost basis
 - [ ] XY13 — Value and performance: the daily value, TWR and MWR, shekels and dollars
 - [ ] XY14 — Allocation, targets and a rebalancing plan with its tax and fees
@@ -948,7 +949,7 @@ no broker, no order. The questions before each round are at the end of the plan.
 - [ ] XY16 — The portfolio in the rest of the app: the chart, the Planner, net worth, Claude behind its switch
 - [ ] XY17 — The close: a review of the phase, the guide, the learn pages, one combined demo
 
-### Phase AB — A fast and steady CI, a safe app.db, Tel Aviv funds, the snapshot fix (planned 2026-12-17)
+### Phase AB — A fast and steady CI, a safe app.db, Tel Aviv funds, the snapshot fix (done 2026-12-18)
 Asked for by the user on 2026-12-17 ([AB_PLAN.md](AB_PLAN.md)): the critical list of the research for the phase after
 XY ([NEXT_PHASE_RESEARCH.md](NEXT_PHASE_RESEARCH.md)), proposals 1, 2, 8 and 13, and a defect found on the way. AB3
 and AB4 come before XY12. The questions before each round are at the end of the plan.
@@ -957,12 +958,13 @@ and AB4 come before XY12. The questions before each round are at the end of the 
 - [x] AB2 — Determinism: Hypothesis derandomized in CI, budgets on counted work, float snapshots, a flake register
 - [x] AB3 — `app.db`'s schema version, ordered migrations, a backup before a new version, rollback (ADR 0176)
 - [x] AB4 — Tel Aviv ETFs and bond funds as symbols, with their unpriced days (ADR 0178)
-- [ ] AB5 — The close: a review of the phase, the docs, one combined demo
+- [x] AB5 — The close: a review of the phase, the docs, one combined demo (rollback moves the code first; the
+  nightly search's four cases; the universe check)
 
 ### Phase UT — Using the screen: home, notifications, the side panel, page charts (planned 2026-12-18)
 Asked for by the user on 2026-12-18 ([UT_PLAN.md](UT_PLAN.md)): a broad look at how the app looks and works, then nine
 of twelve proposals picked by the user. Presentation only: no number moves, `.ux-profile.md` holds. Its place
-against XY8 to XY17 and AB5 is the user's call. The questions before each round are at the end of the plan.
+against XY10 to XY17 is the user's call. The questions before each round are at the end of the plan.
 - [ ] UT1 — Polish: KPI cards on one line, page charts' clipped axis, the Strategy panel, the Lessons table, the rail
   at 800 px, Settings' cut list, the Watchlist's gap, empty pages
 - [ ] UT2 — The right rail with names and pinned tabs; transitions between views and of the side panel

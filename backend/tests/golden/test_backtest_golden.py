@@ -151,11 +151,16 @@ def test_the_engine_equals_its_golden_model(case: dict[str, object]) -> None:
     assert got.open_at_end == want["open_at_end"]
     np.testing.assert_allclose(got.marked, want["marked"], rtol=RTOL, atol=ATOL)
     assert len(got.trades) == len(want["trades"])
+    # A trade's pnl is the difference of two equities (cash at the exit less the equity before the
+    # entry): its rounding is the equities' ULPs, not its own, so it is held to the equities'
+    # absolute tolerance (the nightly search, 2026-12-18: 0.0047 off by 7.3e-12 on 3e4, FLAKES.md).
+    pnl_atol = max(ATOL, RTOL * float(np.max(np.abs(want["equity"]))))
     for mine, theirs in zip(got.trades, want["trades"], strict=True):
         a = asdict(mine)
         for key, value in theirs.items():
             if isinstance(value, float):
-                np.testing.assert_allclose(a[key], value, rtol=RTOL, atol=ATOL, err_msg=key)
+                atol = pnl_atol if key == "pnl" else ATOL
+                np.testing.assert_allclose(a[key], value, rtol=RTOL, atol=atol, err_msg=key)
             else:
                 assert a[key] == value, key
     d, c = got.decisions, want["counts"]

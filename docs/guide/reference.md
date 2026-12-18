@@ -225,7 +225,7 @@ learn pages' own [Glossary](learn:glossary).
 - **Trial:** one configuration tried on a symbol; the trial count deflates every Sharpe
   ([The trial count and the Deflated Sharpe](learn:guide-strategies#the-trial-count-and-the-deflated-sharpe)). A
   review's hypothesis and the meta-label filter's configurations count as the profile's trials too.
-- **Universe:** the 100 symbols ChartLab knows by name (`backend\config\universe.toml`) and backfills.
+- **Universe:** the 135 symbols ChartLab knows by name (`backend\config\universe.toml`) and backfills.
 - **VaR, ES:** value at risk, a loss exceeded only rarely (at its confidence level), and expected shortfall, the
   mean loss beyond it ([Risk](learn:guide-indicators-and-analysis#risk)).
 - **Walk-forward:** choosing on a window, trading the next span, and moving on ([Walk-forward](learn:guide-strategies#walk-forward)).

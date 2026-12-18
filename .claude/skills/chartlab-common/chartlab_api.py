@@ -277,7 +277,11 @@ class Formatter:
         brackets: bool = False,
     ) -> str:
         """``value`` as the screen shows it; "—" when it is missing or not finite."""
-        if value is None or isinstance(value, bool) or not math.isfinite(value):
+        if (
+            value is None
+            or isinstance(value, bool)
+            or not math.isfinite(value * 100 if kind == "fraction" else value)
+        ):
             return "—"
         if kind == "money" and currency in _SHEKEL and rate is not None and rate > 0:
             shekels = self(value, kind, signed=signed, currency=currency)

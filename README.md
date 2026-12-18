@@ -367,9 +367,10 @@ user's machine.
   shuffled copies of real symbols, and pairs of two real symbols (a ratio or a spread, LP7).
 
 **Data**
-- 97 symbols: the 11 sector ETFs with five leading stocks each, the TA-35 index and twelve of its shares (in
-  shekels), futures and currencies; each with a one-line description (what it is, its industry and sector) in the
-  legend, the search and the watchlist, and a "Sectors" watchlist.
+- 135 symbols: US indices and benchmarks, four broad ETFs, the 11 sector ETFs with five leading stocks each, 25
+  industry, factor and cross-asset ETFs, the TA-35 index and twelve of its shares (in shekels), ten Tel Aviv funds,
+  three futures, three currencies and three coins; each with a one-line description (what it is, its industry and
+  sector) in the legend, the search and the watchlist, and a "Sectors" watchlist.
 - Ten Tel Aviv ETFs and bond funds (AB4, ADR 0178), in shekels, in a "Tel Aviv funds" group and watchlist: TA-125,
   TA-35, the S&P 500 in shekels and hedged, Tel-Bond 60 and Tel-Gov. A day with no price is a day with no bar, never
   a carried or made-up one; the Data quality tab counts a daily series' open days with no bar (NYSE's or Tel Aviv's
