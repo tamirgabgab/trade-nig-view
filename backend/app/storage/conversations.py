@@ -110,6 +110,14 @@ class Conversations:
             return None
         return Conversation(Row(*r[:4]), r[4], _unpack(r[5]), _unpack(r[6]))
 
+    def set_display(self, conversation_id: int, display: list[Json]) -> None:
+        """What the panel shows, alone (a card's state): the list's order stays as it was."""
+        with self._lock, self._conn:
+            self._conn.execute(
+                "UPDATE chat_conversations SET display = ? WHERE id = ? AND deleted IS NULL",
+                (_pack(display), conversation_id),
+            )
+
     def save(self, conversation_id: int, api: list[Json], display: list[Json]) -> None:
         """Both lists as they now are (a deleted conversation stays deleted)."""
         with self._lock, self._conn:

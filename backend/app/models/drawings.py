@@ -175,6 +175,11 @@ class Drawing(BaseModel):
     z: int = 0
     created_at: str = ""
     updated_at: str = ""
+    author: Literal["claude"] | None = Field(
+        default=None,
+        description="Who drew it: 'claude' for a chat proposal applied (XY10); left out: the user",
+        exclude_if=lambda v: v is None,
+    )
 
     @model_validator(mode="after")
     def _check_tool(self) -> Drawing:

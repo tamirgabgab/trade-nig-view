@@ -852,6 +852,11 @@ class AlertService:
     def create(self, body: AlertIn) -> Alert:
         return self._create([self._new(body)])[0]
 
+    def check(self, body: AlertIn) -> None:
+        """``create``'s checks of ``body`` against its symbol and bars, storing nothing (a chat
+        proposal's card, XY10)."""
+        self._new(body)
+
     def create_plan(self, body: PlanAlertsIn) -> PlanAlerts:
         """Alert my plan (module docstring): three dated alerts, all or none."""
         info = self._bars.resolve(body.symbol)

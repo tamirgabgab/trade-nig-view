@@ -169,14 +169,10 @@ class TranslateResponse(BaseModel):
 # --- The call -----------------------------------------------------------------------------------
 
 
-def _accept(text: str, universe: Universe) -> Translation:
-    """Claude's answer, checked as the tab would check it; a ``ValueError`` says what is wrong."""
-    draft = Draft.model_validate_json(text)
-    strategy = draft.rules.strategy() if draft.rules is not None else None
-    source = strategy if strategy is not None else draft.python
-    assert source is not None  # noqa: S101 - Draft._one_kind
-    profile = source.profile
-    run = draft.run
+def check_run(run: DraftRun, profile: ProfileId, universe: Universe) -> DraftRun:
+    """A draft's run checked against the universe and the profile (its symbol as the universe
+    spells it); a ``ValueError`` says what is wrong. The chat's strategy proposal (XY10) checks
+    its run here too."""
     if run.symbol is not None:
         info = universe.resolve(run.symbol)
         if info is None:
@@ -190,6 +186,16 @@ def _accept(text: str, universe: Universe) -> Translation:
         )
     if run.start is not None and run.end is not None and run.start > run.end:
         raise ValueError("run: start is after end")
+    return run
+
+
+def _accept(text: str, universe: Universe) -> Translation:
+    """Claude's answer, checked as the tab would check it; a ``ValueError`` says what is wrong."""
+    draft = Draft.model_validate_json(text)
+    strategy = draft.rules.strategy() if draft.rules is not None else None
+    source = strategy if strategy is not None else draft.python
+    assert source is not None  # noqa: S101 - Draft._one_kind
+    run = check_run(draft.run, source.profile, universe)
     if draft.python is not None:
         try:
             check_syntax(draft.python.module, draft.python.code)
