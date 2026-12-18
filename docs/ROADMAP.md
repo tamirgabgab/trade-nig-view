@@ -959,6 +959,21 @@ and AB4 come before XY12. The questions before each round are at the end of the 
 - [x] AB4 — Tel Aviv ETFs and bond funds as symbols, with their unpriced days (ADR 0178)
 - [ ] AB5 — The close: a review of the phase, the docs, one combined demo
 
+### Phase UT — Using the screen: home, notifications, the side panel, page charts (planned 2026-12-18)
+Asked for by the user on 2026-12-18 ([UT_PLAN.md](UT_PLAN.md)): a broad look at how the app looks and works, then nine
+of twelve proposals picked by the user. Presentation only: no number moves, `.ux-profile.md` holds. Its place
+against XY8 to XY17 and AB5 is the user's call. The questions before each round are at the end of the plan.
+- [ ] UT1 — Polish: KPI cards on one line, page charts' clipped axis, the Strategy panel, the Lessons table, the rail
+  at 800 px, Settings' cut list, the Watchlist's gap, empty pages
+- [ ] UT2 — The right rail with names and pinned tabs; transitions between views and of the side panel
+- [ ] UT3 — The side panel wide (half the window) and split (two tabs at once); two-column layouts when wide
+- [ ] UT4 — The notification centre: a bell with unread messages, every message kept with a link to its place
+- [ ] UT5 — The Today view: what changed in your own things since the last look, pulled, never pushed
+- [ ] UT6 — One kit for the page charts: the axis, a hover readout, a crosshair, zoom, PNG
+- [ ] UT7 — The Planner's results as a story: a sentence, the chart, the numbers; the assumptions folded
+- [ ] UT8 — A navigator under the chart: the whole history, the visible window as a box to drag
+- [ ] UT9 — The close: a review of the phase, the guide, one combined demo
+
 ### Phase ES — Employee equity: ESPP and RSU (planned 2026-12-04, later)
 Asked for by the user on 2026-12-04 ([ES_PLAN.md](ES_PLAN.md)): one employer stock for ESPP and one for RSU, their
 plans' parameters, and the Israeli tax under section 102 (the work-income part at the marginal rate, the rest a 25 %
