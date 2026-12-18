@@ -517,7 +517,9 @@ def test_shutdown_lets_a_streaming_answer_save_before_app_db_closes(
     async def shut_down() -> None:
         task = asyncio.create_task(answering())
         await asyncio.sleep(0)
-        app = SimpleNamespace(state=SimpleNamespace(chat_live={"c": task}, claude=None))
+        app = SimpleNamespace(
+            state=SimpleNamespace(chat_live={"c": task}, claude=None, claude_async=None)
+        )
         async with main._lifespan(app):  # pyright: ignore[reportPrivateUsage, reportArgumentType]
             pass
 

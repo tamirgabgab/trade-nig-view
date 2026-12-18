@@ -1,10 +1,10 @@
-/* Over a page (z-index 50), from the top bar down, as the learn drawer is there. */
+/* Over a page (z-index 50), from the top bar down; under the learn drawer (60) that its links open. */
 .drawer {
   position: fixed;
   top: var(--size-topbar);
   right: 0;
   bottom: 0;
-  z-index: 60;
+  z-index: 55;
   display: flex;
   flex-direction: column;
   width: min(440px, 100vw);

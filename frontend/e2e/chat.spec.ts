@@ -101,7 +101,9 @@ test('on another view the chat opens over the page, takes a question and sends i
     await route.fulfill({
       status: 200,
       headers: { 'Content-Type': 'text/event-stream' },
-      body: sse('start', { conversation_id: 2, title: 'Hi' }) + sse('text', { text: 'Hello.' }),
+      body:
+        sse('start', { conversation_id: 2, title: 'Hi' }) +
+        sse('text', { text: 'Hello. See [Compare](learn:guide-planner#compare).' }),
     });
   });
   await page.reload();
@@ -112,8 +114,15 @@ test('on another view the chat opens over the page, takes a question and sends i
   await expect(box).toBeEnabled();
   await box.fill('Hi');
   await box.press('Enter');
-  await expect(drawer.getByText('Hello.')).toBeVisible();
+  await expect(drawer.getByText(/Hello\./)).toBeVisible();
   expect(sent).toMatchObject({ screen: { view: 'planner' } });
+  // Its guide link opens the learn page over the chat (a click fails on a covered button).
+  await drawer.getByRole('link', { name: 'Compare' }).click();
+  const learn = page.getByRole('complementary', { name: 'Planner', exact: true });
+  await expect(learn.getByRole('heading', { name: 'Compare' })).toBeVisible();
+  await learn.getByRole('button', { name: 'Close learn panel' }).click();
+  await expect(learn).toBeHidden();
+  await expect(drawer).toBeVisible();
   await page.keyboard.press('Escape');
   await expect(drawer).toBeHidden();
   await page.getByRole('button', { name: 'Claude chat', exact: true }).click();

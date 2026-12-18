@@ -182,7 +182,9 @@ export function TopToolbar({ className }: TopToolbarProps) {
           openModal('shortcuts');
         }}
       />
+      {/* On the chart below 1440 px it leaves the bar: the rail has its own button. */}
       <IconButton
+        className={chart ? styles.spaciousOnly : ''}
         label="Claude chat"
         tooltip="Ask Claude about the app and your data"
         shortcut="Ctrl+/"
