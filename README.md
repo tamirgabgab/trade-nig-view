@@ -246,6 +246,12 @@ user's machine.
   and the numbers it rests on with the tool each came from ("not from a tool" otherwise). Each card is checked by the
   same models the screen uses (a refused one shows its reason). **Apply** goes through the existing screens as one
   undo step with Undo in its message; Claude's drawings are dashed, tagged "Claude" and removable at once.
+- **Watchers and paper agents from the chat** (XY11, ADR 0185): "find me a condition for…" starts the research
+  agent's run in the background (its card shows the progress and Stop, and its survivors arrive there as watcher
+  proposals, applied through Research › Agent's Approve, with Undo); a watcher Claude wrote is marked untested; a
+  paper agent's variant (its models and equal or fixed weights) shows its walk-forward and holdout beside the agent
+  (a table and one chart, the Deflated Sharpe among the variants proposed), and Apply creates it as a new paper agent
+  beside it, on paper; a live account is never changed. One run an answer, ten a day; every run and variant counted.
 - **Day trading, reviewed** (ADR 0140): the Phase DT review register (`docs/DT_REVIEW.md`), a learn index page
   ("Day trading: the path, page by page") and the guide's "Day trading: where to start"; its open items closed
   (ADR 0144): "beats the constant" only by a Diebold-Mariano test at Settings' confidence, each odds source beside

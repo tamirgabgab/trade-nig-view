@@ -14172,7 +14172,7 @@
           "sharpe"
         ],
         "title": "AgentOrigin",
-        "description": "A variant the chat proposed (XY11, ADR 0184): the agent it changes, the card, and the\nvariant's annual Sharpe on its models' records (out of sample and holdout), its trial."
+        "description": "A variant the chat proposed (XY11, ADR 0185): the agent it changes, the card, and the\nvariant's annual Sharpe on its models' records (out of sample and holdout), its trial."
       },
       "AgentOut": {
         "properties": {

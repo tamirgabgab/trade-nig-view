@@ -5164,7 +5164,7 @@ export interface components {
         };
         /**
          * AgentOrigin
-         * @description A variant the chat proposed (XY11, ADR 0184): the agent it changes, the card, and the
+         * @description A variant the chat proposed (XY11, ADR 0185): the agent it changes, the card, and the
          *     variant's annual Sharpe on its models' records (out of sample and holdout), its trial.
          */
         AgentOrigin: {
