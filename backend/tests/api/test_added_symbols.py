@@ -8,6 +8,8 @@ Yahoo's answers are recorded in ``tests/fixtures/tase`` from the session on 2026
 
 from __future__ import annotations
 
+import sys
+import types
 from collections.abc import Callable
 from datetime import date
 from pathlib import Path
@@ -18,7 +20,9 @@ import pandas as pd
 import pytest
 from fastapi.testclient import TestClient
 
+from app.data.providers.base import ProviderError
 from app.data.providers.yahoo import YahooProvider
+from app.data.providers.yahoo import _yfinance_meta as yahoo_details  # pyright: ignore[reportPrivateUsage]
 from app.data.ratelimit import TokenBucket
 from app.data.tase_search import RecordedTase, TaseFinder, decimals_of
 from app.data.trading_calendar import open_days
@@ -26,7 +30,9 @@ from app.data.universe import Universe
 from app.main import create_app
 from app.models.bars import SECONDS_PER_DAY
 from app.models.symbols import SymbolInfo
+from app.models.synthetic import ShuffleDefinition
 from app.storage.added_symbols import MAX_ADDED, AddedSymbols
+from app.storage.synthetic import SyntheticSymbols
 from tests.conftest import FIXTURES_DIR, IsolatedSettings
 from tests.unit.data.test_tase_funds import JERUSALEM
 from tests.unit.data.test_tase_funds import recorded as fund_recorded
@@ -355,3 +361,47 @@ def test_the_recorded_days_are_jerusalem_midnights() -> None:
     assert (days.hour == 0).all()
     assert days.is_unique
     assert int(days.tz_localize(None)[0].timestamp()) % SECONDS_PER_DAY == 0
+
+
+def test_a_removed_symbol_asked_of_the_backfill_does_not_stop_it(tase: TestClient) -> None:
+    """A symbol asked for (opened) then removed leaves the queue's order: the next step runs
+    the other jobs instead of failing on a symbol no longer in the universe."""
+    tase.post("/api/symbols/added", json={"symbol": "ESLT.TA"})
+    queue = state(tase).backfill
+    queue.request("ESLT.TA")
+    assert tase.delete("/api/symbols/added/ESLT.TA").status_code == 204
+    queue.step()
+
+
+def test_an_empty_answer_from_yahoo_is_a_failure_not_a_refusal(
+    monkeypatch: pytest.MonkeyPatch, tase: TestClient
+) -> None:
+    """yfinance's ``get_history_metadata`` swallows a failed request (Yahoo down, rate limited)
+    and answers an empty mapping: that is Yahoo failing (503), not a security that may not be
+    added (422)."""
+    fake = types.ModuleType("yfinance")
+    fake.Ticker = lambda _t: types.SimpleNamespace(get_history_metadata=dict)  # type: ignore[attr-defined]
+    monkeypatch.setitem(sys.modules, "yfinance", fake)
+    with pytest.raises(ProviderError, match="no answer"):
+        yahoo_details("ESLT.TA")
+    yahoo = YahooProvider(bucket=TokenBucket(rate=1e9, capacity=1e9))
+    state(tase).tase_finder = TaseFinder(lambda _q: [], yahoo.details, yahoo.fetch_daily)
+    assert tase.get("/api/symbols/tase/ESLT.TA").status_code == 503
+
+
+def test_a_shuffled_copy_of_an_added_symbol_blocks_its_removal(tase: TestClient) -> None:
+    """A shuffled copy is built from its source's bars: removing the source would leave it a
+    flat placeholder, so the source's removal is refused while the copy exists."""
+    tase.post("/api/symbols/added", json={"symbol": "ESLT.TA"})
+    copy = ShuffleDefinition(
+        name="ESLTMIX",
+        full_name="Elbit shuffled",
+        source="ESLT.TA",
+        start=date(2025, 12, 1),
+        end=date(2026, 6, 1),
+        seed=1,
+    )
+    cast("SyntheticSymbols", state(tase).synthetic).put(copy, 0)
+    r = tase.delete("/api/symbols/added/ESLT.TA")
+    assert r.status_code == 409
+    assert r.json()["detail"].startswith(f"ESLT.TA is used by the shuffled copy {copy.symbol}:")

@@ -63,14 +63,25 @@ test('a share found on Yahoo is added to the universe and the watchlist, then un
     .toEqual([]);
 });
 
-test('an added share is removed from the symbol search, refused while a watchlist holds it', async ({
+test('an added share is removed from the symbol search, refused while the chart or a watchlist holds it', async ({
   page,
 }) => {
   await (await findElbit(page)).getByRole('button', { name: `Add ${SYMBOL}` }).click();
   await expect(watchlistRows(page)).toHaveCount(1);
 
+  // Open on the chart (Add opened it): refused until another symbol is open.
   await page.getByRole('button', { name: /^Symbol search/ }).click();
   const search = page.getByRole('dialog', { name: 'Symbol search' });
+  await search.getByRole('combobox').fill('ESLT');
+  await search.getByRole('button', { name: `Remove ${SYMBOL}` }).click();
+  await expect(
+    page.getByText(`${SYMBOL} is open on the chart: open another symbol first`),
+  ).toBeVisible();
+  await search.getByRole('combobox').fill('AAPL');
+  await page.keyboard.press('Enter');
+  await expect(search).toBeHidden();
+
+  await page.getByRole('button', { name: /^Symbol search/ }).click();
   await search.getByRole('combobox').fill('ESLT');
   await search.getByRole('button', { name: `Remove ${SYMBOL}` }).click();
   await expect(page.getByText(`${SYMBOL} is used by the watchlist “Default”`)).toBeVisible();

@@ -21,6 +21,7 @@ from app.data.providers.fixtures import (
 )
 from app.models.bars import BarFrame, Interval
 from app.models.symbols import SymbolInfo
+from app.storage.added_symbols import AddedSymbols
 from app.storage.documents import DocumentStore
 
 TESTS = Path(__file__).parents[2]
@@ -129,3 +130,35 @@ def test_synthetic_symbols_in_a_watchlist_are_skipped(
     out = capsys.readouterr().out
     assert "SYN:WALK" not in out
     assert "IDX" in out
+
+
+def test_a_symbol_added_from_yahoo_in_a_watchlist_is_collected(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    """XY11b: a Tel Aviv security added to the universe (app.db) and to a watchlist is collected
+    as a curated one is: the collector's universe holds the added symbols too."""
+    fixtures = tmp_path / "fixtures"
+    (fixtures / "daily").mkdir(parents=True)
+    shutil.copy(TESTS / "fixtures" / "daily" / "AAA.csv", fixtures / "daily" / "NEW.TA.csv")
+    app_db = tmp_path / "data" / "app.db"
+    added = AddedSymbols(app_db)
+    added.add(
+        SymbolInfo(
+            symbol="NEW.TA", display="NEW.TA", name="New", type="stock", group="Added",
+            exchange="TASE", currency="ILS", timezone="Asia/Jerusalem",
+        )
+    )  # fmt: skip
+    added.close()
+    store = DocumentStore(app_db, "watchlists", WatchlistNotFoundError)
+    store.put(
+        "Mine", 0, {"schema_version": 1, "sections": [{"title": "Mine", "symbols": ["NEW.TA"]}]}
+    )
+    store.close()
+    monkeypatch.setattr(collect, "get_settings", lambda: settings(tmp_path))
+    def providers(_settings: Settings) -> list[DataProvider]:
+        return [FixtureProvider(fixtures)]
+
+    monkeypatch.setattr(collect, "build_providers", providers)
+
+    collect.main()
+    assert "OK   NEW.TA     1D " in capsys.readouterr().out

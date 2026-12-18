@@ -130,7 +130,10 @@ def _yfinance_meta(ticker: str) -> dict[str, str]:
         meta = cast("dict[str, object]", yfinance.Ticker(ticker).get_history_metadata())  # pyright: ignore[reportUnknownMemberType]
     except Exception as exc:  # yfinance raises many ad-hoc exception types
         raise ProviderError(f"Yahoo request for {ticker}'s details failed: {exc}") from exc
-    return {k: v for k in META_KEYS if isinstance(v := meta.get(k), str)}
+    fields = {k: v for k in META_KEYS if isinstance(v := meta.get(k), str)}
+    if not fields:  # yfinance answers {} for a request that failed (down, rate limited)
+        raise ProviderError(f"Yahoo gave no answer for {ticker}'s details: try again later")
+    return fields
 
 
 def frame_from_history(history: pd.DataFrame) -> BarFrame:

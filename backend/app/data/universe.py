@@ -54,7 +54,7 @@ class Universe:
             data = tomllib.load(handle)
         return cls(_UniverseFile.model_validate(data).symbols)
 
-    def with_extra(self, extra: ExtraSymbols, added: ExtraSymbols | None = None) -> Universe:
+    def with_extra(self, extra: ExtraSymbols | None, added: ExtraSymbols | None = None) -> Universe:
         """The same universe, also resolving and searching ``added`` (market symbols, XY11b), then
         ``extra`` (the synthetic ones)."""
         return Universe(list(self._symbols), extra, added)

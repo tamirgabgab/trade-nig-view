@@ -30,7 +30,7 @@ from app.data.tase_search import TaseFinder
 from app.data.universe import Universe
 from app.errors import ChartLabError, DataUnavailableError, RevisionConflictError
 from app.models.symbols import SymbolInfo, TaseFound, TasePreview
-from app.models.synthetic import PairDefinition
+from app.models.synthetic import PairDefinition, ShuffleDefinition
 from app.storage.added_symbols import AddedSymbols
 from app.storage.documents import DocumentStore
 from app.storage.drawings import DrawingsRepository
@@ -116,8 +116,8 @@ def remove_symbol(
     agents: Annotated[DocumentStore, Depends(get_agents)],
     synthetic: Annotated[SyntheticSymbols, Depends(get_synthetic)],
 ) -> None:
-    """Remove an added symbol (its bars stay in the cache); 409 while a watchlist,
-    an alert, its drawings, a paper agent or a pair uses it (the detail names them)."""
+    """Remove an added symbol (its bars stay in the cache); 409 while a watchlist, an alert,
+    its drawings, a paper agent, a pair or a shuffled copy uses it (the detail names them)."""
 
     def refuse_if_used(key: str) -> None:
         uses = [
@@ -138,11 +138,11 @@ def remove_symbol(
             strategies = cast("list[dict[str, object]]", definition.get("strategies", []))
             if any(key in cast("list[str]", s.get("symbols", [])) for s in strategies):
                 uses.append(f"the paper agent “{document.get('name', '')}”")
-        uses += [
-            f"the pair {d.symbol}"
-            for _, d in synthetic.all()
-            if isinstance(d, PairDefinition) and key in (d.a.upper(), d.b.upper())
-        ]
+        for _, d in synthetic.all():
+            if isinstance(d, PairDefinition) and key in (d.a.upper(), d.b.upper()):
+                uses.append(f"the pair {d.symbol}")
+            elif isinstance(d, ShuffleDefinition) and d.source.upper() == key:
+                uses.append(f"the shuffled copy {d.symbol}")
         if uses:
             raise InUseError(f"{key} is used by {', '.join(uses)}: remove it from them first")
 

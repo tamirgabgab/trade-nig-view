@@ -9,6 +9,7 @@ import {
   watchlistsQuery,
   type Watchlist,
 } from '../api/watchlists.ts';
+import { useChartStore } from '../store/chartStore.ts';
 import { useUiStore } from '../store/uiStore.ts';
 import { addSymbol, removeSymbol } from './watchlistEdit.ts';
 
@@ -24,12 +25,24 @@ async function changeList(client: QueryClient, name: string, symbol: string, add
   );
 }
 
-const symbolsChanged = (client: QueryClient) => client.invalidateQueries({ queryKey: ['symbols'] });
+/** The universe changed: its symbols, and what the search's results say of them. */
+const symbolsChanged = (client: QueryClient) =>
+  Promise.all(
+    ['symbols', 'tase-search', 'tase-preview'].map((key) =>
+      client.invalidateQueries({ queryKey: [key] }),
+    ),
+  );
 
-/** Take `symbol` out of `list` (unless null) and the universe; a refusal throws its reason. */
+/** Take `symbol` out of `list` (unless null) and the universe; a refusal throws its reason and
+ *  puts the list back. */
 async function remove(client: QueryClient, symbol: string, list: string | null) {
   if (list !== null) await changeList(client, list, symbol, false);
-  await removeAdded(symbol);
+  try {
+    await removeAdded(symbol);
+  } catch (e: unknown) {
+    if (list !== null) await changeList(client, list, symbol, true);
+    throw e;
+  }
   await symbolsChanged(client);
 }
 
@@ -44,19 +57,36 @@ export async function addToUniverse(
 ): Promise<SymbolInfo> {
   const info = await addTase(symbol);
   await symbolsChanged(client);
-  if (list !== null) await changeList(client, list, info.symbol, true);
-  const where = list === null ? 'the universe' : `the universe and “${list}”`;
-  useUiStore.getState().showToast(`Added ${info.display} to ${where}`, () => {
-    remove(client, info.symbol, list).catch((e: unknown) => {
+  let joined = list;
+  let message = `Added ${info.display} to the universe`;
+  if (list !== null) {
+    try {
+      await changeList(client, list, info.symbol, true);
+      message += ` and “${list}”`;
+    } catch (e: unknown) {
+      // Added all the same: the message says so, and Undo still takes it out.
+      joined = null;
+      message += `; “${list}” was not changed: ${errorText(e)}`;
+    }
+  }
+  useUiStore.getState().showToast(message, () => {
+    remove(client, info.symbol, joined).catch((e: unknown) => {
       useUiStore.getState().showToast(errorText(e));
     });
   });
   return info;
 }
 
-/** Remove an added symbol; refused (the toast says where it is used) while anything uses it.
- *  Undo adds it again (read from Yahoo once more). */
+/** Remove an added symbol; refused (the toast says why) while it is on the chart or anything
+ *  uses it. Undo adds it again (read from Yahoo once more). */
 export async function removeFromUniverse(client: QueryClient, info: SymbolInfo): Promise<void> {
+  const chart = useChartStore.getState();
+  if (chart.symbol === info.symbol || chart.compare.includes(info.symbol)) {
+    useUiStore
+      .getState()
+      .showToast(`${info.display} is open on the chart: open another symbol first`);
+    return;
+  }
   try {
     await remove(client, info.symbol, null);
   } catch (e: unknown) {

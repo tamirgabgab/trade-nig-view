@@ -37,7 +37,8 @@ Checked from the session against Yahoo's search (`query2.finance.yahoo.com/v1/fi
   - the bars dropped (an open outside its range: still dropped, answer 8);
   - Tel Aviv's open days and those with no bar (`unpriced_days`, AB4's count).
 
-  A 422 refuses anything else, including a `.TA` quoted in ILS. `in_agorot` divides every `.TA` that is not an
+  A 422 refuses anything else, including a `.TA` quoted in ILS. An empty answer from yfinance (it swallows a
+  failed request) is Yahoo failing, a 503. `in_agorot` divides every `.TA` that is not an
   index by 100, so such a share would read a hundred times too small.
 - **The decimals:** 2 when every close of the last 250 is whole agorot, else 4.
 - **Adding** (`POST /api/symbols/added`, `{symbol}`): the server runs the preview again. The stored symbol is
@@ -54,9 +55,12 @@ Checked from the session against Yahoo's search (`query2.finance.yahoo.com/v1/fi
   - `Universe.downloaded()` is the curated list plus the added symbols. The backfill reads it at each step, so a
     symbol added after the start is downloaded too.
   - A stored symbol that the universe file came to hold is served from the file, once.
-- **Removing** (`DELETE /api/symbols/added/{symbol}`) is a 409 with `uses` while a watchlist, an alert, its
-  drawings, a paper agent or a pair holds the symbol (answer 7). The check runs under the store's lock. The bars
-  stay in `bars.db`.
+- **Removing** (`DELETE /api/symbols/added/{symbol}`) is a 409 naming the uses while a watchlist, an alert, its
+  drawings, a paper agent, a pair or a shuffled copy holds the symbol (answer 7). The check runs under the
+  store's lock. The interface also refuses while the symbol is open or compared on the chart. The bars stay in
+  `bars.db`, and the backfill skips a removed symbol it was asked for.
+- **The scripts** (the intraday collector, `scripts/backfill`) build their universe with the added symbols too
+  (`script_universe`), so a watchlist's added symbol is collected and backfilled outside the app.
 - **`OFFLINE=1`:** the search and the metadata read recorded answers (`<fixtures>/tase/search.json` and
   `details.json`), and the bars come from the fixtures. A query that was not recorded finds nothing. With Yahoo
   out of the providers, the search is a 503.

@@ -30,6 +30,7 @@ from app.errors import DataUnavailableError
 from app.main import build_providers
 from app.models.bars import Interval, ts_to_date
 from app.settings_live import started
+from app.storage.added_symbols import script_universe
 from app.storage.documents import DocumentStore
 
 COLLECTED = (Interval.MIN1, Interval.MIN5, Interval.H1)
@@ -42,7 +43,7 @@ def main(argv: Sequence[str] | None = None) -> int:
     if settings.offline:
         print("OFFLINE=1 serves fixtures only: nothing to collect.")
         return 1
-    universe = Universe.load(settings.universe_file)
+    universe = script_universe(settings.universe_file, settings.chartlab_data_dir / "app.db")
     service = BarService(
         universe,
         BarCache(settings.chartlab_data_dir / "bars.db"),

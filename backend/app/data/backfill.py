@@ -661,7 +661,8 @@ class BackfillQueue:
         """The jobs still to do, in order (see the module's docstring)."""
         with self._wake:
             asked = list(reversed(self._asked))
-        yield from (Job("daily", symbol) for symbol in asked)
+        known = self._by_symbol  # a symbol removed since it was asked (XY11b) is skipped
+        yield from (Job("daily", symbol) for symbol in asked if symbol in known)
         yield from (
             Job("daily", s.symbol) for s in self._symbols if s.symbol not in self._daily_done
         )
@@ -973,6 +974,7 @@ def main(argv: Sequence[str] | None = None) -> int:  # noqa: PLR0915 - the wirin
     from app.data.cache.flow_cache import FlowCache  # noqa: PLC0415
     from app.main import build_corporate_actions, build_providers  # noqa: PLC0415
     from app.settings_live import started  # noqa: PLC0415
+    from app.storage.added_symbols import script_universe  # noqa: PLC0415
 
     args = list(sys.argv[1:] if argv is None else argv)
     live, settings = started(get_settings())  # Settings > Market data, as the app's (DEF5)
@@ -983,7 +985,7 @@ def main(argv: Sequence[str] | None = None) -> int:  # noqa: PLR0915 - the wirin
     if marks is None:
         print("Usage: backfill [--minute SYMBOL [SYMBOL ...]] [--flow SYMBOL [SYMBOL ...]]")
         return 2
-    universe = Universe.load(settings.universe_file)
+    universe = script_universe(settings.universe_file, settings.chartlab_data_dir / "app.db")
     providers = build_providers(settings)
     alpaca = next((p for p in providers if isinstance(p, AlpacaProvider)), None)
     service = BarService(

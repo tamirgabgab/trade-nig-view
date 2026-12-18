@@ -16,6 +16,7 @@ from pathlib import Path
 
 from pydantic import ValidationError
 
+from app.data.universe import Universe
 from app.errors import ChartLabError, RevisionConflictError
 from app.models.symbols import SymbolInfo
 from app.storage.documents import Document, DocumentStore
@@ -88,3 +89,9 @@ class AddedSymbols:
 
     def close(self) -> None:
         self._store.close()
+
+
+def script_universe(universe_file: Path, app_db: Path) -> Universe:
+    """The universe a script (the collector, the backfill) works on: the curated file and the
+    symbols added from Yahoo, as the app's (the store stays open for the script's life)."""
+    return Universe.load(universe_file).with_extra(None, AddedSymbols(app_db))

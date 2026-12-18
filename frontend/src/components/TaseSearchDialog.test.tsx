@@ -232,6 +232,16 @@ describe('Removing an added symbol (XY11b)', () => {
     expect(useUiStore.getState().toast?.action).toBeNull();
   });
 
+  it('is refused while the symbol is open on the chart', async () => {
+    useChartStore.setState({ symbol: 'ESLT.TA' });
+    const user = userEvent.setup();
+    await user.click(await open());
+    expect(useUiStore.getState().toast?.message).toBe(
+      'ESLT.TA is open on the chart: open another symbol first',
+    );
+    expect(sent).toEqual([]);
+  });
+
   it('is not offered for a curated symbol', async () => {
     useUiStore.setState({ modal: 'symbols', symbolSeed: 'AAPL' });
     renderWithQuery(<SymbolSearchDialog />);

@@ -102,7 +102,8 @@ backfill downloads its history. It does not join the runs over the whole univers
 Relations, Ranking, the benchmark's options, the Default list), so no result you had changes.
 
 It is kept in `app.db`, in the daily backup. **Remove** (in the symbol search's footer, on an added symbol) is
-refused while a watchlist, an alert, its drawings, a paper agent or a pair uses it; the message says which. Undo
+refused while it is open on the chart (or compared there), and while a watchlist, an alert, its drawings, a
+paper agent, a pair or a shuffled copy uses it; the message says which. Undo
 adds it again, read from Yahoo once more. Without a network (`OFFLINE=1`) the search reads recorded answers only.
 
 ![The card of a Tel Aviv share found on Yahoo](img/tase-search.png)
