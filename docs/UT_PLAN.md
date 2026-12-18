@@ -182,9 +182,17 @@ element's position, or a unit test), then fixed. Found in the review (the guide'
 | The Settings list taller than the window | It scrolls as it does; a thin shadow at its bottom edge says more is below. |
 | The rail at 1280×800 | The minimum now: it scrolls inside its height and never covers the bottom bar; names and pins in UT2. |
 
+## Answers (2026-12-18, before UT2)
+| Question | Answer |
+|---|---|
+| The rail at first start | Closed, icons only; a button at its foot opens the names (about 180 px, the chart narrows beside it); the choice is kept. |
+| Pinned by default | Seven tabs: Watchlist, Data window, Alerts, Trade plan, Strategy, News, Claude chat; the rest under More tabs. |
+| Learn and the page buttons | One mechanism for every rail button: Learn and Calendar pinned by default, Screener and Watch board under More (they are also in the view switch and Ctrl+K). |
+| Motion | Views cross-fade at `--duration-fast`. The docked side panel's width changes at once (the chart redraws once) and its content slides in; the floating panel keeps its slide. None under reduced motion. |
+
 ## Questions still open (each asked before its round)
 1. ~~**When**~~: answered above.
-2. **UT2:** the rail open with names by default or closed; which tabs pinned by default.
+2. ~~**UT2**~~: answered above.
 3. **UT3:** wide by default for Strategy; the split's limit of two.
 4. **UT4:** the kinds of messages kept; how many days; the backend (proposed) or the browser.
 5. **UT5:** Today's place in the view switch; Today as the start-up view; which blocks.

@@ -58,6 +58,9 @@ The background picture of **My image** stays in this browser only (it is large).
   recommendations** (on by default) and **Long runs finished** (off), shown only while ChartLab is in a background
   tab. **Allow notifications** asks the browser once; if it was refused, allow them in the site's settings (the
   icon left of the address); the switches keep their state meanwhile.
+- **Side panel tabs** (UT2): **Names beside the rail’s icons** (as the rail's **Show names**), then each group of
+  the rail with a tick per button: the ticked ones are on the rail, the others under its **More tabs**. **Move … up**
+  and **Move … down** order the pinned buttons inside their group. A right-click on the rail pins and unpins too.
 
 ## Appearance
 

@@ -40,6 +40,9 @@ user's machine.
 - **Fits the window** (UT1, ADR 0181): a key number stays on one line, a size smaller when it does not fit; tab
   and section rows scroll sideways instead of wrapping; page headers wrap instead of cutting; the right rail scrolls
   inside its column at 800 px; empty pages say so with the action that fills them.
+- **The right rail** (UT2, ADR 0182): names beside its icons at a click, kept; the buttons you use pinned (a
+  right-click or Settings › General › Side panel tabs), the rest under More tabs at its foot, so it fits 1280×800;
+  views cross-fade and the side panel's content slides in, with no motion under reduced motion.
 
 **Settings and my defaults**
 - One Settings dialog on the gear: its sections in a list (General, Appearance, Chart, Numbers, Dates & time, Currency, Day trading, Market data,
