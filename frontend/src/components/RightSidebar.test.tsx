@@ -326,10 +326,16 @@ describe('the wide and split side panel (UT3)', () => {
     );
     await user.click(screen.getByRole('button', { name: 'Close Data window' }));
     expect(belowTitle()).toBeNull();
-    // Esc inside the lower tab closes it, the focus back on Open below.
+    // Esc in the lower tab's content is the content's; on its header it closes the tab, the
+    // focus back on Open below.
     act(() => {
       useUiStore.getState().setSidebarBelow('data');
     });
+    const lower = screen.getByRole('region', { name: 'Data window' });
+    const content = lower.querySelector('div[class*="scroll"] *');
+    if (content === null) throw new Error('no content');
+    fireEvent.keyDown(content, { key: 'Escape' });
+    expect(belowTitle()).toHaveTextContent('Data window');
     fireEvent.keyDown(screen.getByRole('button', { name: 'Close Data window' }), {
       key: 'Escape',
     });

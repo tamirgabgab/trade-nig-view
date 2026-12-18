@@ -45,9 +45,12 @@ export function RightSidebar({ className }: RightSidebarProps) {
   const wide = useTabWidth(tab) === 'wide';
   const setTabWidth = usePanelWidthStore((s) => s.setTabWidth);
   const openBelowRef = useRef<HTMLDivElement>(null);
-  // Esc in the lower tab closes it, the focus back on Open below (nothing has used the key yet).
+  // Esc on the lower tab's header or line closes it, the focus back on Open below; in its
+  // content the key stays the content's (a rename, a pick on the chart).
   const onLowerKey = (event: ReactKeyboardEvent) => {
     if (event.key !== 'Escape' || event.defaultPrevented) return;
+    if (event.target instanceof Element && event.target.closest(`.${styles.scroll}`) !== null)
+      return;
     event.preventDefault();
     setBelow(null);
     openBelowRef.current?.querySelector('button')?.focus();
@@ -99,7 +102,7 @@ export function RightSidebar({ className }: RightSidebarProps) {
           }}
           aria-labelledby="sidebar-title"
           // From 600 px its tabs lay out in two columns (PanelColumns.module.css, UT3).
-          data-wide={panelWidth >= 600 ? '' : undefined}
+          data-wide={split && panelWidth >= 600 ? '' : undefined}
           {...panel.attrs}
         >
           <ResizeHandle

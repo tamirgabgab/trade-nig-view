@@ -1,4 +1,4 @@
-import { useUiStore } from './uiStore.ts';
+import { showsTab, useUiStore } from './uiStore.ts';
 
 afterEach(() => {
   useUiStore.setState(useUiStore.getInitialState());
@@ -115,5 +115,16 @@ describe('the split side panel (UT3)', () => {
     expect(read({ sidebarTab: 'risk', sidebarBelow: 'desk' }).sidebarBelow).toBe('desk');
     expect(read({ sidebarTab: 'risk', sidebarBelow: 'risk' }).sidebarBelow).toBeNull();
     expect(read({ sidebarTab: 'risk', sidebarBelow: 'nope' }).sidebarBelow).toBeNull();
+  });
+});
+
+describe('showsTab (UT3)', () => {
+  it('counts the lower tab of a docked panel, and nothing while the panel is closed', () => {
+    const s = (over: object) => ({ ...useUiStore.getState(), ...over });
+    expect(showsTab(s({ sidebarTab: 'news' }), 'news')).toBe(true);
+    expect(showsTab(s({ sidebarBelow: 'news' }), 'news')).toBe(true);
+    expect(showsTab(s({ sidebarTab: 'risk' }), 'news')).toBe(false);
+    const closed = { docked: false, floating: false };
+    expect(showsTab(s({ sidebarTab: 'news', watchlist: closed }), 'news')).toBe(false);
   });
 });

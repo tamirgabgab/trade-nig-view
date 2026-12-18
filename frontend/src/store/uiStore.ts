@@ -112,6 +112,16 @@ const matches = (query: string) =>
 /** The docked panel splits from 1100 px wide (UT3). */
 const canSplit = () => !matches(NO_SPLIT_QUERY);
 
+/** The side panel shows `tab` now: open on it, or (docked, from 1100 px) with it below. */
+export function showsTab(
+  s: Pick<UiState, 'watchlist' | 'sidebarTab' | 'sidebarBelow'>,
+  tab: SidebarTab,
+): boolean {
+  const narrow = matches(NARROW_QUERY);
+  if (!(narrow ? s.watchlist.floating : s.watchlist.docked)) return false;
+  return s.sidebarTab === tab || (!narrow && canSplit() && s.sidebarBelow === tab);
+}
+
 /** Transient UI state: which overlay is open. Only the side panel's tabs and whether it is docked
  *  open survive a reload (UX8). */
 export interface UiState {

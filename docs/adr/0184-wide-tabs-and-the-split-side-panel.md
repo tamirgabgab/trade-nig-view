@@ -22,8 +22,8 @@ the news beside the trade plan) meant switching back and forth.
 - **A second tab below** (the user's answer: two at most): `uiStore.sidebarBelow`, persisted, never the top tab.
   It opens from Open below in the header (an `ActionMenu` of the other tabs, the lower one ticked) or a Shift+click
   on a rail button; a third pick replaces it. The rail marks both, and a plain click on the lower tab's button
-  closes it. The lower part is its own region, labelled by its title, with a Close button, `Esc` inside it (the
-  focus goes back to Open below), and a line between the two (`ResizeHandle panel="below"`, height 160–1200 px,
+  closes it. The lower part is its own region, labelled by its title, with a Close button, `Esc` on its header or line
+  (the focus goes back to Open below; in its content `Esc` stays the content's, e.g. a rename), and a line between the two (`ResizeHandle panel="below"`, height 160–1200 px,
   capped at the panel's height − 160 px).
 - **The tab bodies in one map** (`PanelBody.tsx`): both parts render a tab from the same `BODIES` record, the lazy
   Strategy and Claude chat under their boundary.
@@ -36,6 +36,12 @@ the news beside the trade plan) meant switching back and forth.
   rows), Scan and the Journal (the lessons spanning both) use it. A CSS container query was rejected:
   `container-type` adds layout containment, which makes the panel the containing block of the `position: fixed`
   popovers and menus inside it.
+- **One test of "the panel shows this tab"** (`uiStore.showsTab`): the top tab, or the lower one when docked from
+  1100 px. The News tab's bar pick, a finished run's toast, the Equity sweep and the palette's Show/Hide use it; a
+  drawing that feeds a tab calls `openSidebar`, which leaves a lower tab where it is.
+- **Where a tab's width does not apply:** under 1100 px every tab shows the one panel width (so the edge drags what
+  is shown), a wide tab takes the panel width beside a learn page on the chart, and two columns need the split.
+  A top edge (the line, the results) moves from its panel's height on screen.
 - **Tooltips near the right edge** of the panel's header use `tooltipSide="bottom-end"`: a centred hidden tooltip
   widened the page by its overflow.
 

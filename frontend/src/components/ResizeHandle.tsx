@@ -42,6 +42,9 @@ export function ResizeHandle({
     else set(width);
   };
   const at = (event: PointerEvent<HTMLDivElement>) => (top ? event.clientY : event.clientX);
+  // A top edge moves from its panel's height on screen, which the layout may cap.
+  const onScreen = (handle: HTMLElement) =>
+    (top ? handle.parentElement?.offsetHeight : 0) || width;
 
   return (
     <div
@@ -57,7 +60,7 @@ export function ResizeHandle({
         if (event.button !== 0) return;
         event.preventDefault();
         event.currentTarget.setPointerCapture(event.pointerId);
-        drag.current = { at: at(event), width };
+        drag.current = { at: at(event), width: onScreen(event.currentTarget) };
       }}
       onPointerMove={(event: PointerEvent<HTMLDivElement>) => {
         if (drag.current !== null) apply(drag.current.width + drag.current.at - at(event));
@@ -79,7 +82,7 @@ export function ResizeHandle({
         const delta = (keys as Record<string, number | undefined>)[event.key];
         if (delta === undefined) return;
         event.preventDefault();
-        apply(width + delta);
+        apply(onScreen(event.currentTarget) + delta);
       }}
     />
   );

@@ -10,7 +10,7 @@ import { GRIDS, setGrid, setSync, SYNC_KEYS, useWorkspaceStore } from '../store/
 import { GRID_CHOICES, SYNC_LABELS } from './chartGrid.ts';
 import { useIndicatorStore } from '../store/indicatorStore.ts';
 import { isLightTheme, useThemeStore } from '../store/themeStore.ts';
-import { PAGE_PREFIX, useUiStore } from '../store/uiStore.ts';
+import { PAGE_PREFIX, showsTab, useUiStore } from '../store/uiStore.ts';
 import type { Command } from './commands.ts';
 import { downloadChartBars, zonesOf } from './csvTables.ts';
 import { addIndicator, removeIndicator } from './indicatorActions.ts';
@@ -37,6 +37,7 @@ export function usePaletteCommands(): Command[] {
   const sync = useWorkspaceStore((s) => s.sync);
   const watchlist = useUiStore((s) => s.watchlist);
   const sidebarTab = useUiStore((s) => s.sidebarTab);
+  const sidebarBelow = useUiStore((s) => s.sidebarBelow);
   const scaleLock = useUiStore((s) => s.scaleLock);
   const learnPages = useLearnIndex().data;
   const act = useChartStore.getState;
@@ -235,7 +236,7 @@ export function usePaletteCommands(): Command[] {
     ).map(([tab, name, keywords]) => ({
       id: `sidebar-${tab}`,
       group: 'View',
-      label: `${(narrow ? watchlist.floating : watchlist.docked) && sidebarTab === tab ? 'Hide' : 'Show'} ${name}`,
+      label: `${showsTab({ watchlist, sidebarTab, sidebarBelow }, tab) ? 'Hide' : 'Show'} ${name}`,
       keywords,
       run: () => {
         ui().showSidebar(tab, narrow);

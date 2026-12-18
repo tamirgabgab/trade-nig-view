@@ -48,3 +48,34 @@ describe('the side panel width of each tab (UT3)', () => {
     expect(sanitizePersisted(null)).toMatchObject({ tabs: {}, below: 320 });
   });
 });
+
+describe('where a tab width does not apply (UT3 review)', () => {
+  const media = (small: boolean) => {
+    vi.stubGlobal(
+      'matchMedia',
+      vi.fn((query: string) => ({
+        matches: small && query === '(max-width: 1099px)',
+        addEventListener: vi.fn(),
+        removeEventListener: vi.fn(),
+      })),
+    );
+  };
+  afterEach(() => {
+    vi.unstubAllGlobals();
+  });
+
+  it('under 1100 px every tab shows the one panel width, so the edge drags what is shown', () => {
+    media(true);
+    usePanelWidthStore.getState().setWidth('sidebar', 300);
+    usePanelWidthStore.getState().setTabWidth('desk', 700);
+    useUiStore.setState({ sidebarTab: 'desk' });
+    expect(renderHook(() => useSidePanelWidth()).result.current).toBe(300);
+  });
+
+  it('beside a learn page on the chart a wide tab takes the panel width', () => {
+    media(false);
+    usePanelWidthStore.getState().setWidth('sidebar', 330);
+    useUiStore.setState({ sidebarTab: 'strategy', view: 'chart', learnFor: 'rsi' });
+    expect(renderHook(() => useSidePanelWidth()).result.current).toBe(330);
+  });
+});

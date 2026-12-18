@@ -58,7 +58,7 @@ import { useSettingsStore } from '../store/settingsStore.ts';
 import { useStrategyStore } from '../store/strategyStore.ts';
 import { useStructureStore } from '../store/structureStore.ts';
 import { useThemeStore } from '../store/themeStore.ts';
-import { EMPHASIS_MS, useUiStore } from '../store/uiStore.ts';
+import { EMPHASIS_MS, showsTab, useUiStore } from '../store/uiStore.ts';
 import {
   activateChart,
   shownCharts,
@@ -103,7 +103,6 @@ import { useEquityCompareChart } from './useEquityCompareChart.ts';
 import { SyntheticBadge } from './SyntheticBadge.tsx';
 import { legendValues } from './legendValues.ts';
 import { presentLines } from './presentLines.ts';
-import { NARROW_QUERY } from './useMediaQuery.ts';
 import { useSmallChart } from './useSmallChart.ts';
 import { format, plural, priceDigits } from './formatNumber.ts';
 import { usePresence } from './usePresence.ts';
@@ -288,12 +287,8 @@ export const ChartArea = memo(function ChartArea({ slot = 0 }: ChartAreaProps) {
         const bar = barsRef.current[index];
         const ui = useUiStore.getState();
         const { symbol: shown, interval: every } = useChartStore.getState();
-        const narrow =
-          typeof window.matchMedia === 'function' && window.matchMedia(NARROW_QUERY).matches;
-        const reading =
-          ui.sidebarTab === 'news' &&
-          (narrow ? ui.watchlist.floating : ui.watchlist.docked) &&
-          !isSecondInterval(every); // seconds bars have no headlines of their own
+        // Seconds bars have no headlines of their own.
+        const reading = showsTab(ui, 'news') && !isSecondInterval(every);
         const marked = newsMarksRef.current.some((m) => m.index === index);
         if (bar !== undefined && (reading || (marked && at.price < bar.low))) {
           useNewsStore.getState().setPick({ symbol: shown, interval: every, time: bar.time });

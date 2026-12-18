@@ -128,14 +128,21 @@ const onResize = (notify: () => void) => {
 };
 const useWindowWidth = () => useSyncExternalStore(onResize, () => window.innerWidth);
 
-/** The side panel's width as shown, in px: its open tab's (half the window when wide, from
- *  1100 px), capped on a compact window. */
+/** The side panel's width as shown, in px: from 1100 px its open tab's (half the window when
+ *  wide, but the panel's width beside a learn page on the chart); below, the one panel width,
+ *  capped on a compact window. */
 export function useSidePanelWidth(): number {
   const width = useTabWidth(useUiStore((s) => s.sidebarTab));
   const panel = usePanelWidthStore((s) => s.sidebar);
   const windowWidth = useWindowWidth();
   const small = useMediaQuery(NO_SPLIT_QUERY);
-  const px = width !== 'wide' ? width : small ? panel : Math.round(windowWidth / 2);
+  const learning = useUiStore((s) => s.view === 'chart' && s.learnFor !== null);
+  const px =
+    small || (width === 'wide' && learning)
+      ? panel
+      : width === 'wide'
+        ? Math.round(windowWidth / 2)
+        : width;
   return useMediaQuery(COMPACT_PANEL.query) ? Math.min(px, COMPACT_PANEL.width) : px;
 }
 
