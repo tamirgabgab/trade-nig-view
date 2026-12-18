@@ -1,6 +1,6 @@
 import { useQueryClient } from '@tanstack/react-query';
 import { Pencil, Trash2 } from 'lucide-react';
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 
 import {
   CONVERSATIONS_KEY,
@@ -14,21 +14,29 @@ import { IconButton } from '../components/IconButton.tsx';
 import { useChatStore } from '../store/chatStore.ts';
 import { useUiStore } from '../store/uiStore.ts';
 import styles from './ChatPanel.module.css';
-import { show } from './liveChat.ts';
+import { show, useLiveChat } from './liveChat.ts';
 
 /** The kept conversations, the newest answer first: open, rename, delete (with Undo). */
 export function ConversationList({ onPicked }: { onPicked: () => void }) {
   const client = useQueryClient();
   const rows = useConversations();
   const open = useChatStore((s) => s.conversationId);
+  const streaming = useLiveChat((s) => s.streaming);
   const [editing, setEditing] = useState<number | null>(null);
+  // The row being edited, read at once: the blur that follows Enter or Escape must not rename.
+  const edited = useRef<number | null>(null);
+  const edit = (id: number | null) => {
+    edited.current = id;
+    setEditing(id);
+  };
   const [draft, setDraft] = useState('');
   const [error, setError] = useState<string | null>(null);
   const refresh = () => client.invalidateQueries({ queryKey: CONVERSATIONS_KEY });
 
   const rename = async (id: number) => {
+    if (edited.current !== id) return;
     const title = draft.trim();
-    setEditing(null);
+    edit(null);
     if (title === '') return;
     try {
       await renameConversation(id, title);
@@ -77,7 +85,7 @@ export function ConversationList({ onPicked }: { onPicked: () => void }) {
                   if (e.key === 'Enter') void rename(c.id);
                   if (e.key === 'Escape') {
                     e.preventDefault();
-                    setEditing(null);
+                    edit(null);
                   }
                 }}
               />
@@ -86,6 +94,7 @@ export function ConversationList({ onPicked }: { onPicked: () => void }) {
                 type="button"
                 className={styles.listTitle}
                 dir="auto"
+                disabled={streaming}
                 onClick={() => {
                   void show(c.id, client).then(onPicked);
                 }}
@@ -99,7 +108,7 @@ export function ConversationList({ onPicked }: { onPicked: () => void }) {
               tooltipSide="left"
               onClick={() => {
                 setDraft(c.title);
-                setEditing(c.id);
+                edit(c.id);
               }}
             />
             <IconButton

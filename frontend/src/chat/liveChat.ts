@@ -37,6 +37,8 @@ export const useLiveChat = create<LiveChat>()(() => ({
 
 const set = useLiveChat.setState;
 let controller: AbortController | null = null;
+/** The conversation answering now (from its `start` event): Stop stops this one. */
+let answering: number | null = null;
 
 const now = () => Math.floor(Date.now() / 1000);
 
@@ -61,6 +63,7 @@ function withText(answer: ChatMessage, text: string): ChatMessage {
 export function apply(event: ChatEvent, client: QueryClient): void {
   switch (event.name) {
     case 'start':
+      answering = event.data.conversation_id;
       useChatStore.getState().open(event.data.conversation_id);
       set({ loaded: event.data.conversation_id });
       void client.invalidateQueries({ queryKey: CONVERSATIONS_KEY });
@@ -125,6 +128,7 @@ export async function ask(text: string, client: QueryClient): Promise<void> {
     }
   } finally {
     controller = null;
+    answering = null;
     set({ streaming: false });
     void client.invalidateQueries({ queryKey: CONVERSATIONS_KEY });
     void client.invalidateQueries({ queryKey: ['assistant', 'usage'], exact: true });
@@ -133,16 +137,17 @@ export async function ask(text: string, client: QueryClient): Promise<void> {
 
 /** Stop the answer: the backend cancels it (it is kept with what had arrived). */
 export async function stop(): Promise<void> {
-  const id = useChatStore.getState().conversationId;
-  if (id !== null && useLiveChat.getState().loaded === id) {
-    await stopChat(id);
+  if (answering !== null) {
+    await stopChat(answering);
   } else {
     controller?.abort(); // before the stream began: nothing was sent to Claude yet
   }
 }
 
-/** Show conversation `id` (null: a new, empty one). */
+/** Show conversation `id` (null: a new, empty one); not while an answer streams into the panel. */
 export async function show(id: number | null, client: QueryClient): Promise<void> {
+  const busy = () => useLiveChat.getState().streaming;
+  if (busy()) return;
   useChatStore.getState().open(id);
   if (id === null) {
     set({ messages: [], error: null, loaded: null });
@@ -150,8 +155,9 @@ export async function show(id: number | null, client: QueryClient): Promise<void
   }
   try {
     const c = await fetchConversation(client, id);
-    set({ messages: c.messages, error: null, loaded: id });
+    if (!busy()) set({ messages: c.messages, error: null, loaded: id }); // a question asked meanwhile
   } catch {
+    if (busy()) return;
     useChatStore.getState().open(null); // deleted meanwhile
     set({ messages: [], error: null, loaded: null });
   }

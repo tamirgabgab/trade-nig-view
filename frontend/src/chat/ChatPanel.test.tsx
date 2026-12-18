@@ -1,4 +1,5 @@
-import { act, render, screen, waitFor } from '@testing-library/react';
+import { QueryClient } from '@tanstack/react-query';
+import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
@@ -9,7 +10,7 @@ import { useUiStore } from '../store/uiStore.ts';
 import { jsonResponse, renderWithQuery, stubApi } from '../test/render.tsx';
 import { ChatMarkdown } from './ChatMarkdown.tsx';
 import { ChatPanel } from './ChatPanel.tsx';
-import { useLiveChat } from './liveChat.ts';
+import { show, useLiveChat } from './liveChat.ts';
 import { toolLabel } from './toolLabel.ts';
 
 const INFO = { enabled: true, models: [] };
@@ -90,6 +91,15 @@ function stream(chunks: string[], hold = false, signal?: AbortSignal | null): Re
   });
   return new Response(body, { status: 200, headers: { 'Content-Type': 'text/event-stream' } });
 }
+
+const KEPT = (id: number, title: string, text: string) =>
+  jsonResponse({
+    id,
+    title,
+    created: 1,
+    updated: 2,
+    messages: [{ role: 'user', at: 1, text, screen: false, parts: [], stopped: false }],
+  });
 
 beforeEach(() => {
   useLiveChat.setState({ messages: [], streaming: false, error: null, loaded: null });
@@ -312,6 +322,71 @@ describe('ChatPanel', () => {
     });
     await waitFor(() => {
       expect(restored).toHaveBeenCalledTimes(1);
+    });
+  });
+
+  it('while an answer streams, another conversation cannot open and Stop stops the answering one', async () => {
+    const stopped = vi.fn(() => jsonResponse({ stopped: true }));
+    stubApi({
+      '/api/assistant': { body: INFO },
+      '/api/assistant/usage': { body: MONTH },
+      '/api/assistant/conversations': { body: [{ id: 3, title: 'Older', created: 1, updated: 2 }] },
+      '/api/assistant/conversations/3': () => KEPT(3, 'Older', 'An older question'),
+      '/api/assistant/chat': (_url, init) =>
+        Promise.resolve(
+          stream(
+            [sse('start', { conversation_id: 9, title: 'Long' }), sse('text', { text: 'Half' })],
+            true,
+            init?.signal,
+          ),
+        ),
+      '/api/assistant/chat/9/stop': stopped,
+    });
+    renderWithQuery(<ChatPanel />);
+    const box = await screen.findByRole('textbox', { name: 'Ask Claude' });
+    await waitFor(() => {
+      expect(box).toBeEnabled();
+    });
+    await userEvent.type(box, 'Long?{Enter}');
+    expect(await screen.findByText('Half')).toBeInTheDocument();
+    await userEvent.click(screen.getByRole('button', { name: 'Conversations' }));
+    const older = await screen.findByRole('button', { name: 'Older' });
+    expect(older).toBeDisabled();
+    await act(async () => {
+      await show(3, new QueryClient()); // and the store refuses it too
+    });
+    expect(screen.queryByText('An older question')).not.toBeInTheDocument();
+    expect(useChatStore.getState().conversationId).toBe(9);
+    await userEvent.click(screen.getByRole('button', { name: 'Stop' }));
+    expect(stopped).toHaveBeenCalledTimes(1);
+  });
+
+  it('Escape leaves the title as it was, and Enter renames once', async () => {
+    const renamed = vi.fn(() => jsonResponse({}));
+    stubApi({
+      '/api/assistant': { body: INFO },
+      '/api/assistant/usage': { body: MONTH },
+      '/api/assistant/conversations': { body: [{ id: 3, title: 'Older', created: 1, updated: 2 }] },
+      '/api/assistant/conversations/3': (_url, init) =>
+        init?.method === 'PATCH' ? renamed() : KEPT(3, 'Older', 'An older question'),
+    });
+    renderWithQuery(<ChatPanel />);
+    await userEvent.click(await screen.findByRole('button', { name: 'Conversations' }));
+    // Chrome fires blur on the input as the key removes it (jsdom does not): both in one act.
+    const press = async (key: string) => {
+      await userEvent.click(await screen.findByRole('button', { name: 'Rename Older' }));
+      const input = screen.getByRole('textbox', { name: 'New title of Older' });
+      await userEvent.type(input, 'x');
+      act(() => {
+        fireEvent.keyDown(input, { key });
+        fireEvent.blur(input);
+      });
+    };
+    await press('Escape');
+    expect(renamed).not.toHaveBeenCalled();
+    await press('Enter');
+    await waitFor(() => {
+      expect(renamed).toHaveBeenCalledTimes(1);
     });
   });
 });
