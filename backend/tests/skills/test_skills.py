@@ -6,11 +6,12 @@ skill says when the app is not running."""
 from __future__ import annotations
 
 import json
+import math
 import re
 from typing import Any, cast
 
 import pytest
-from hypothesis import given, settings
+from hypothesis import example, given, settings
 from hypothesis import strategies as st
 
 from app.config import REPO_ROOT
@@ -271,6 +272,24 @@ KINDS = [
         }
     ),
 )
+@example(  # a fraction whose percent overflows to inf (the nightly search, 2026-12-18): "—"
+    value=1.797693134862316e306,
+    kind="fraction",
+    signed=False,
+    crypto=False,
+    decimals=None,
+    currency="",
+    numbers={
+        "rounding": "halfExpand",
+        "grouping": "comma",
+        "negative": "minus",
+        "plus": False,
+        "compact": "off",
+        "zero": "digits",
+        "price": "tick",
+        "digits": {"percent": 0, "stat": 0},
+    },
+)
 def test_the_formatter_is_fmt(
     value: float | None,
     kind: str,
@@ -297,6 +316,8 @@ def test_the_formatter_is_fmt(
         value, kind, signed=signed, crypto=crypto, decimals=decimals, currency=currency
     )
     assert got == expected
+    if value is not None and kind == "fraction" and math.isinf(value * 100):
+        assert got == "—"
 
 
 def test_age_is_the_clock_minus_the_apis_time() -> None:
