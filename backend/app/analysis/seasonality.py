@@ -95,10 +95,8 @@ def _cell(label: str, inside: npt.NDArray[np.float64], rest: npt.NDArray[np.floa
         if len(rest) >= MIN_N:
             se = math.sqrt(inside.var(ddof=1) / n + rest.var(ddof=1) / len(rest))
             gap = mean - float(rest.mean())
-            if se > 0:
-                p = math.erfc(abs(gap / se) / math.sqrt(2))
-            else:  # both sides constant: equal, or apart with certainty
-                p = 1.0 if gap == 0 else 0.0
+            # Both sides constant (se == 0): equal, or apart with certainty.
+            p = math.erfc(abs(gap / se) / math.sqrt(2)) if se > 0 else float(gap == 0)
     return Cell(label, n, mean, float((inside > 0).mean()), ci, p)
 
 
