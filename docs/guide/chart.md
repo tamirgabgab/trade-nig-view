@@ -24,19 +24,19 @@ What is saved where, in short:
 From left to right: ChartLab's name and the views; on the chart only, the symbol and **Compare with another
 symbol**, the minute menu and the intervals, the chart type, **Indicators** and **Structure**, **Alert**,
 **Replay**, **Undo** and **Redo**. At the right end: a long run's chip and the API dot (every view); the chart grid
-and the layout (the chart only); then the theme, the keyboard shortcuts, **Settings**, fullscreen, the snapshot
+and the layout (the chart only); then the theme, the keyboard shortcuts, **Notifications**, **Settings**, fullscreen, the snapshot
 (the chart only) and **More** (the chart, on a narrow window). Each group has its section below.
 
 **Narrow windows.** Under 1,440 px the chart's bar moves buttons into its **More** menu (`⋯`, at the right end),
 which holds exactly what the width leaves out:
 
-- below 1,440 px: **Undo**, **Redo**, the theme and the snapshot (**Copy image**, **Download PNG**); **Indicators**
-  and **Replay** show their icons only;
-- below 1,160 px: **Show keyboard shortcuts** too; below 1,120 px: **Create alert** and fullscreen;
-- below 960 px: **Compare with another symbol**, **Bar replay** and the layout (**Save layout**, with its state,
+- below 1,440 px: **Undo**, **Redo**, the theme, **Show keyboard shortcuts** and the snapshot (**Copy image**,
+  **Download PNG**); **Indicators** and **Replay** show their icons only;
+- below 1,120 px: **Create alert** and fullscreen;
+- below 1,000 px: **Compare with another symbol**, **Bar replay** and the layout (**Save layout**, with its state,
   **Rename…**, **Make a copy…**, **Open layout…**).
 
-**Settings** always stays in the bar, and the shortcuts and the command palette still work. The other views keep
+**Notifications** and **Settings** always stay in the bar, and the shortcuts and the command palette still work. The other views keep
 all their buttons in the bar. The app is made for a desktop window of 850 px and wider; a phone is not supported.
 
 ### Views

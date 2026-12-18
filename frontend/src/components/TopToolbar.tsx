@@ -173,7 +173,7 @@ export function TopToolbar({ className }: TopToolbarProps) {
         onClick={toggleTheme}
       />
       <IconButton
-        className={chart ? styles.roomyOnly : ''}
+        className={chart ? styles.spaciousOnly : ''}
         label="Show keyboard shortcuts"
         shortcut="?"
         tooltipSide="bottom-end"

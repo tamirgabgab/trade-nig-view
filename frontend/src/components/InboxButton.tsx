@@ -74,7 +74,7 @@ export function InboxButton() {
       <IconButton
         ref={button}
         label={unread > 0 ? `Notifications, ${format(unread, 'count')} unread` : 'Notifications'}
-        tooltip="What happened: alerts, follow-ups, the paper accounts and failures"
+        tooltip="Alerts, follow-ups, the paper accounts and failures"
         tooltipSide="bottom-end"
         icon={<Bell size={18} />}
         aria-haspopup="dialog"

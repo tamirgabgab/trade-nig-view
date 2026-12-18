@@ -6,14 +6,12 @@ import { defaultChartItems } from './defaultChartActions.ts';
 /** The widths under which the chart's buttons leave the top bar (Toolbar.module.css) for the
  *  More menu (UX11). */
 export const BAR_QUERIES = {
-  /** Undo, Redo, the theme and the snapshot. */
+  /** Undo, Redo, the theme, the keyboard shortcuts and the snapshot. */
   spacious: '(max-width: 1439px)',
-  /** The keyboard shortcuts. */
-  roomy: '(max-width: 1159px)',
   /** Alert and fullscreen. */
   wide: '(max-width: 1119px)',
   /** Compare, Replay and the layout's name. */
-  cramped: '(max-width: 959px)',
+  cramped: '(max-width: 999px)',
 } as const;
 
 /** A layout's save state, as the bar and the More menu show it. */
