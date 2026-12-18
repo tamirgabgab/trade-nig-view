@@ -289,7 +289,10 @@ test('the chart', async ({ page }) => {
   await rail.getByRole('button', { name: 'More tabs' }).click();
   await page.getByRole('menu', { name: 'More tabs' }).waitFor();
   await page.waitForTimeout(300);
-  await page.screenshot({ ...shot('rail-names'), clip: { x: 760, y: 40, width: 520, height: 760 } });
+  await page.screenshot({
+    ...shot('rail-names'),
+    clip: { x: 760, y: 40, width: 520, height: 760 },
+  });
   await page.keyboard.press('Escape');
   await rail.getByRole('button', { name: 'Hide names' }).click();
 
