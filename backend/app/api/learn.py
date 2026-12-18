@@ -284,15 +284,21 @@ def guide_image(name: str, settings: Annotated[Settings, Depends(get_settings)])
 def learn_page(slug: str, settings: Annotated[Settings, Depends(get_settings)]) -> LearnPage:
     """The page of a registered indicator's ``learn_slug``, of a concept or of a guide chapter
     (only those: no path is built from arbitrary input)."""
+    markdown = page_markdown(settings, slug)
+    if markdown is None:
+        raise LearnPageNotFoundError(f"No learn page '{slug}'")
+    return LearnPage(slug=slug, markdown=markdown)
+
+
+def page_markdown(settings: Settings, slug: str) -> str | None:
+    """A learn page's or guide chapter's Markdown; None when there is no such page."""
     if slug in GUIDE_PAGES:
         path = _guide_path(settings, slug)
     elif slug in {spec.learn_slug for spec in CATALOG.values()} | CONCEPT_PAGES.keys():
         path = settings.learn_dir / f"{slug}.md"
     else:
-        raise LearnPageNotFoundError(f"No learn page '{slug}'")
-    if not path.is_file():
-        raise LearnPageNotFoundError(f"Learn page '{slug}' is missing")
-    return LearnPage(slug=slug, markdown=path.read_text(encoding="utf-8"))
+        return None
+    return path.read_text(encoding="utf-8") if path.is_file() else None
 
 
 # --- lab ------------------------------------------------------------------------------------------

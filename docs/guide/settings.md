@@ -571,8 +571,9 @@ in `.env` and never leaves the backend; this section only says whether one is se
 
 - **Each task:** a **Model** (Claude Opus 5.5 at first, Sonnet 5.5 or Haiku 5.5) and an **Effort** (medium at first;
   low, medium, high, xhigh or max) for **Strategy text to rules**, **Ideas**, **Research**, **Leaderboard**,
-  **Agent reviews** and **Why this ticket**. The picker by each Claude button starts at its task's and can change
-  them for one answer; **Why** asks with its task's.
+  **Agent reviews**, **Why this ticket** and **Chat** (the [chat panel](learn:guide-skills#the-chat-panel)). The
+  picker by each Claude button starts at its task's and can change them for one answer; **Why** and the chat ask
+  with their task's.
 - **Longest answer** (16,000 tokens, 4,000 to 21,000): an answer cut at this length is billed, counted and says
   so.
 - **Monthly budget:** **Stop Claude above a monthly budget** (off at first) and **Budget a month** ($20.00 when
@@ -703,7 +704,9 @@ field below applies at once.
   key it uses: Yahoo Finance, Alpaca's market data and stream, Tiingo, the Bank of Israel, Anthropic and Telegram
   (the alert messages you set up, at `api.telegram.org`). Claude is
   sent a task's prompt (symbols, numbers and your own words where the task takes them) only when you ask; a prompt
-  is checked against the keys before it goes. Nothing else leaves the computer.
+  is checked against the keys before it goes. A chat sends your questions, the screen's context while **This
+  screen** is on, and the answers of the tools Claude calls, which include your journal's notes and the paper
+  accounts; each call shows in the conversation. Nothing else leaves the computer.
 - **Log level:** **As .env says** (`LOG_LEVEL`, INFO at first), **DEBUG**, **INFO**, **WARNING** or **ERROR**,
   for the backend's log in the terminal (ChartLab's lines and the server's request lines); it applies at once, with
   no restart. No level logs a key.

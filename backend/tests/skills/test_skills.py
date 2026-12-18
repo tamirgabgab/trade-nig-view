@@ -10,7 +10,7 @@ import re
 from typing import Any, cast
 
 import pytest
-from hypothesis import given, settings
+from hypothesis import example, given, settings
 from hypothesis import strategies as st
 
 from app.config import REPO_ROOT
@@ -270,6 +270,24 @@ KINDS = [
             "digits": DIGITS,
         }
     ),
+)
+@example(  # a fraction whose percent overflows to inf (the nightly search, 2026-12-18): "—"
+    value=1.797693134862316e306,
+    kind="fraction",
+    signed=False,
+    crypto=False,
+    decimals=None,
+    currency="",
+    numbers={
+        "rounding": "halfExpand",
+        "grouping": "comma",
+        "negative": "minus",
+        "plus": False,
+        "compact": "off",
+        "zero": "digits",
+        "price": "tick",
+        "digits": {"percent": 0, "stat": 0},
+    },
 )
 def test_the_formatter_is_fmt(
     value: float | None,

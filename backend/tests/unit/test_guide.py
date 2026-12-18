@@ -16,7 +16,8 @@ import pytest
 
 from app.api.learn import CONCEPT_PAGES, GUIDE_PAGES, GUIDE_PREFIX
 from app.config import REPO_ROOT
-from tests.unit.test_learn_pages import ALL_PAGES, anchor_of, heading_anchors, headings
+from app.learn_links import anchor_of, heading_anchors, headings
+from tests.unit.test_learn_pages import ALL_PAGES
 
 GUIDE_DIR: Path = REPO_ROOT / "docs" / "guide"  # Settings.guide_dir's default
 CONTROLS: Path = GUIDE_DIR / "controls.json"

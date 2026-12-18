@@ -1,7 +1,7 @@
 # Phase AB — A fast and steady CI, a safe app.db, Tel Aviv funds, and the snapshot fix (plan)
 
-- Status: **planned 2026-12-17.** AB0 done the same day; AB1 and AB2 done the same day (ADR 0174, `docs/FLAKES.md`);
-  AB3 done the same day (ADR 0176); AB4 done the same day (ADR 0178).
+- Status: **done 2026-12-18.** Planned 2026-12-17; AB0, AB1 and AB2 (ADR 0174, `docs/FLAKES.md`), AB3 (ADR 0176)
+  and AB4 (ADR 0178) done the same day; AB5, the close, done 2026-12-18.
 - Asked for by the user on 2026-12-17, after the research of [NEXT_PHASE_RESEARCH.md](NEXT_PHASE_RESEARCH.md): the
   critical list of its proposals (1, 2, 8 and 13) and the defect found on the way. The user named the phase
   "Phase AB". The other proposals of the research stay outside the phase, unless the user adds them.
@@ -141,9 +141,27 @@ parallel session (no AB round touches their code).
 - **Tests:** the unit on a recorded bar, a gap kept as a gap, the TASE calendar on these symbols.
 - **Risks:** Yahoo's history starts in 2019-08 for most of them; a fund's name and ticker change.
 
-### AB5 — The close
+### AB5 — The close (done 2026-12-18)
 - One review of the phase at `high` over its commits; the guide and `controls.json` for About's new line and the
   funds' group; the ADRs; the README and ROADMAP; one combined demo.
+- **The review** (`code-review` at `high` over the files AB0 to AB4 touched, `00369e9b..HEAD`): one finding.
+  `rollback` put `app.db` back before it moved the code, and a checkout that then failed (an untracked file in the
+  way, a file held open on Windows) left the old file under the newer code, which upgrades it again at start. The
+  checkout now comes first, and a restore that fails moves the code back (two tests, which failed before). The
+  round's own review (`56ae985b..HEAD`) found that move back unchecked: it is now forced and checked, and when git
+  cannot, the command to finish is printed instead of "Nothing changed" (a third test).
+- **The nightly search of 2026-12-18** (red, three tests outside AB's code) and a fourth case found by the same
+  search run here: MFI on a negative price (kept as Pine's, the bound asserted on positive windows), a nearly flat
+  CCI window and a trade's pnl (tolerances that follow the numbers' conditioning, with their reasons), `fmt` on a
+  fraction whose percent overflows ("—"). Each in `FLAKES.md`; no indicator, backtest or display value changes.
+- **The universe check** (answer 2), run from the session on 2026-12-18 against Yahoo: 135 symbols, 0 failed; the
+  ten funds pass (`MTF-F115.TA` the shortest, 360 bars from 2023-02; `HRL-F4.TA` 638 bars, 849 dropped). The coins
+  first failed with 30 bars: the script asked from 1970-01-01, a UTC symbol's `period1=0`, which yfinance reads as
+  no start; it asks from 1970-01-02 now.
+- **CI times** on the seven green pushes to `main` before AB5 (`6317920e` to `56ae985b`), from the run's creation
+  to each OS's last job: ubuntu 22.0 to 27.6 min (E2E the longest job), Windows 13.7 to 17.5 min; the static gates
+  green after 3.6 to 5.5 min on ubuntu and 4.2 to 7.3 on Windows; the slowest pytest shard 5.8 to 6.8 min on
+  ubuntu, 13.7 to 17.2 on Windows. Before AB1: 57 min on ubuntu and 87 on Windows, 67 to all green on `110a43e8`.
 
 ## Answers (2026-12-17, before AB1 and AB2)
 Asked in Hebrew before any code of the two rounds, which run in one session and one push.
@@ -199,6 +217,19 @@ Asked in Hebrew before any code of the round, after mapping what Yahoo gives for
 | 7 | Fixtures | Recorded from this session: a slice of Yahoo's raw answer (in agorot) per fund, committed under `backend/tests/fixtures` |
 | 8 | The published price for the unit's test | Found on the web by the session, its source written in the test; asked again if none is found |
 
+## Answers (2026-12-18, before AB5)
+Asked in Hebrew before any change of the round, after mapping the phase's commits (AB0's three before `110a43e8`,
+then the labelled AB1 to AB4 commits between XY's) and the nightly run of 2026-12-18, red in the random Hypothesis
+search on three tests outside AB's code.
+
+| # | Question | Answer |
+|---|---|---|
+| 1 | A bond fund's bar whose open is outside its high-low range (dropped, AB4 answer 3: `HRL-F4.TA` keeps 637 bars since 2019-08, under half its days) | Left as it is; decided before XY12, by whether the real portfolio holds a bond fund. A change is a round of its own |
+| 2 | The final list of funds | `scripts/check_universe.py` run from this session now (Yahoo; Alpaca serves no `.TA` symbol), a failing fund dropped in AB5; the demo still runs it on the user's machine |
+| 3 | "Find a Tel Aviv security" by Yahoo's search | A new round of Phase XY, XY11b, before XY12 |
+| 4 | The demo | One new run of AB0 to AB4 after the last step on `main`; the old AB steps are deleted and their numbers not reused |
+| 5 | The nightly failures (MFI below 0 on a window of falling closes, CCI of a flat window scale-dependent, `fmt` on a value that overflows) | All three fixed in AB5 at their cause, each a fixed `@example` and a line in `FLAKES.md`; only the degenerate windows change, and a fix that moves a number on real data stops and asks |
+| 6 | What comes after Phase AB | Left open: XY8 or UT1, by UT_PLAN's question 1, asked at the next round's start |
+
 ## Questions still open
-- "Find a Tel Aviv security" by Yahoo's search, with adding it to the universe (an M of its own: the universe is a
-  fixed file today): out of Phase AB (answer 6 before AB4).
+- A bond fund's open outside its high-low range: decided before XY12 (answer 1 before AB5).

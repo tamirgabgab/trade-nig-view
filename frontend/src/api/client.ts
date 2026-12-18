@@ -110,6 +110,19 @@ export async function apiPut<T>(
   });
 }
 
+/** PATCH `body` as JSON to `/api${path}` and validate the response with `parse`. */
+export async function apiPatch<T>(
+  path: string,
+  body: unknown,
+  parse: (body: unknown) => T,
+): Promise<T> {
+  return apiGet(path, parse, {
+    method: 'PATCH',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(body),
+  });
+}
+
 /**
  * Field reader that only accepts keys of the schema type `T`, so a renamed or removed API field
  * breaks the build instead of silently reading `undefined`. Values stay `unknown` and are checked.

@@ -52,3 +52,10 @@ from 2019-08 (Tel-Gov from 2023-02). Measured from this session before any code:
 - The benchmark param offers every universe symbol, so the funds join its options; the earlier rounds' registry
   snapshots read it without them (`tests/snapshots.without_xy5`), and LP9's watchlist snapshot without the seeded
   list. The E2E universe's twelfth symbol joins the agent's universe run (`test_agent`) and the golden tests' data.
+
+## Since (AB5, 2026-12-18)
+- The final list, checked from the session against Yahoo on 2026-12-18 (answer 2 before AB5): all ten funds pass;
+  `scripts/check_universe.py` asks from 1970-01-02, since a coin's 1970-01-01 is yfinance's "no start".
+- A bond fund's open outside its range stays dropped; it is decided again before XY12, by whether the real
+  portfolio holds a bond fund (answer 1 before AB5). "Find a Tel Aviv security" is a round of Phase XY, XY11b
+  (answer 3). ADR 0176 (AB3) is the other `app.db`-side ADR of the phase.

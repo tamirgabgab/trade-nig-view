@@ -224,6 +224,12 @@ user's machine.
   MCP server on the official `mcp` package. Each answer is the API's at full precision with `display` beside each
   number as the screen writes it; a `limit` per tool; no tool writes (`app.db` checked unchanged after each) and
   none reaches past 127.0.0.1:8000. `scripts/install-mcp` adds the entry to Claude Desktop's config, backed up.
+- **Claude chat** (XY8 and XY9, ADR 0180; read only): a chat beside every view (the top bar's speech bubble or
+  `Ctrl+/`; on the chart a side panel tab, elsewhere a drawer). Answers stream with Stop; questions about the
+  interface are answered from the user guide with links to its sections, and questions about your data through the
+  same fourteen read-only tools as the MCP server, shown as folded rows. **This screen** sends the view, symbol,
+  interval, indicators and selected drawing. Each answer's cost is shown and counted in the month's budget; the
+  newest 200 conversations are kept in `app.db` (rename, delete with Undo). No tool writes or trades.
 - **Day trading, reviewed** (ADR 0140): the Phase DT review register (`docs/DT_REVIEW.md`), a learn index page
   ("Day trading: the path, page by page") and the guide's "Day trading: where to start"; its open items closed
   (ADR 0144): "beats the constant" only by a Diebold-Mariano test at Settings' confidence, each odds source beside
@@ -361,9 +367,10 @@ user's machine.
   shuffled copies of real symbols, and pairs of two real symbols (a ratio or a spread, LP7).
 
 **Data**
-- 97 symbols: the 11 sector ETFs with five leading stocks each, the TA-35 index and twelve of its shares (in
-  shekels), futures and currencies; each with a one-line description (what it is, its industry and sector) in the
-  legend, the search and the watchlist, and a "Sectors" watchlist.
+- 135 symbols: US indices and benchmarks, four broad ETFs, the 11 sector ETFs with five leading stocks each, 25
+  industry, factor and cross-asset ETFs, the TA-35 index and twelve of its shares (in shekels), ten Tel Aviv funds,
+  three futures, three currencies and three coins; each with a one-line description (what it is, its industry and
+  sector) in the legend, the search and the watchlist, and a "Sectors" watchlist.
 - Ten Tel Aviv ETFs and bond funds (AB4, ADR 0178), in shekels, in a "Tel Aviv funds" group and watchlist: TA-125,
   TA-35, the S&P 500 in shekels and hedged, Tel-Bond 60 and Tel-Gov. A day with no price is a day with no bar, never
   a carried or made-up one; the Data quality tab counts a daily series' open days with no bar (NYSE's or Tel Aviv's

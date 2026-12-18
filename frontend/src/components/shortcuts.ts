@@ -14,6 +14,7 @@ export const SHORTCUT_SECTIONS: { title: string; shortcuts: Shortcut[] }[] = [
     title: 'Every view',
     shortcuts: [
       { keys: ['Ctrl+K'], action: 'Open the command palette (symbols, indicators, actions)' },
+      { keys: ['Ctrl+/'], action: 'Open or close the Claude chat' },
       { keys: ['?'], action: 'Show keyboard shortcuts' },
       {
         keys: ['Alt+Shift+1–8'],

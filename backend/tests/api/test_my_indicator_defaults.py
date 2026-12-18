@@ -61,6 +61,7 @@ NEW = {
     "background_always",  # NT1: the background task around the clock
     *XY5_OUTPUT_KEYS,  # XY5: an output a rule may read
     *XY5_RESPONSE_KEYS,  # XY5: the drawing offsets and the no-volume note
+    "chat",  # XY8: Settings > Claude's Chat task
     *NEW_INDICATORS,
 }
 

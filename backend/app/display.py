@@ -137,7 +137,7 @@ def fmt(
     digits (its symbol's tick); ``crypto`` gives a quantity 4 significant digits; ``rate`` is a
     shekel total's day's ₪ per $, and ``brackets`` a KPI card's total (module docstring).
     """
-    if value is None or not math.isfinite(value):
+    if value is None or not math.isfinite(value * 100 if kind == "fraction" else value):
         return "—"
     if kind == "money" and currency in _SHEKEL and rate is not None and rate > 0:
         shekels = fmt(value, kind, signed=signed, currency=currency)

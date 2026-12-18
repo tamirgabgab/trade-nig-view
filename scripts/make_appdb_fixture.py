@@ -17,6 +17,7 @@ import shutil
 import sqlite3
 import sys
 import tempfile
+import zlib
 from contextlib import closing
 from pathlib import Path
 
@@ -59,6 +60,10 @@ TRADE = ShadowTrade(
 CHOICES[("follow_ups", "body")] = TRADE.model_dump_json()
 CHOICES[("follow_ups", "state")] = TRADE.state
 CHOICES[("follow_ups", "closed_at")] = TRADE.closed_at
+#: A conversation the chat can open (XY8): not deleted, its two lists zlib-compressed JSON.
+CHOICES[("chat_conversations", "deleted")] = None
+CHOICES[("chat_conversations", "api")] = zlib.compress(b"[]")
+CHOICES[("chat_conversations", "display")] = zlib.compress(b"[]")
 
 
 def settings(data: Path) -> Settings:

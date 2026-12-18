@@ -7,6 +7,50 @@ written the same way (Settings › Numbers), because it reads them from ChartLab
 Paper only: no skill calls a broker, an order or an account endpoint, and none reads your API keys. A skill that
 writes (an alert, a journal entry) first shows the request and sends it only after you say yes.
 
+## The chat panel
+
+The top bar's **Claude chat** (the speech bubble, on every view; or `Ctrl+/`, even in a text field) opens a chat with
+Claude beside the view: on the chart as a side panel tab (also the rail's **Show claude chat**, in its **Claude**
+group), on another view as a drawer over the page's right edge (**Close the chat** or `Esc` closes it; the
+conversation goes on). It needs `ANTHROPIC_API_KEY` in `.env`; without it the panel says Claude is off and sends
+nothing.
+
+![The chat panel](img/chat.png)
+
+- **Ask Claude**: type a question in Hebrew or English. **Enter** (or **Send**) sends it, **Shift+Enter** starts a
+  new line. Claude answers in the language you wrote, as it writes: Hebrew right to left, numbers and names left
+  to right.
+- **Questions about the screen** are answered from this guide and the learn pages. Claude reads the chapter
+  first, and its answer links the section (a link opens it in the learn drawer). When the guide does not say,
+  Claude answers "I do not know" and names the chapter it read; it never makes up a button. A link to a page or
+  section that does not exist is shown as plain text.
+- **Questions about your data** ("What is AAPL's RSI?") are answered through the same fourteen read-only tools as
+  Claude Desktop (the table below). Each call is a row of the conversation, such as "read: AAPL rsi indicator".
+  Click the row to see what was asked and what came back, as JSON. A call that failed is red with its error, and
+  the answer goes on without it. An answer makes at most 8 calls; past that Claude is told "Tool limit reached
+  (8)" and answers from what it read.
+- **This screen** (on at first, and remembered): the question takes along what is on your screen, so "the RSI
+  here" needs no symbol. It is the open view and its tab, and on the chart the symbol, the interval, the
+  indicators with their parameters and the selected drawing's points. It is a description, not data: no bars and
+  no prices go with it. Clear it to ask without them; a question sent with it says "with this screen".
+- **Stop** ends the answer at once (the request to Anthropic is closed). What had arrived stays in the
+  conversation, marked "Stopped.", and is counted once.
+- **The cost** of each answer is under it: about how many dollars (list prices), the rounds it took, the tokens in
+  and out and those read from the cache. The month's total is under the panel, and the monthly budget of
+  Settings › Claude stops the chat as it stops every task, saying so.
+- **New chat** starts an empty conversation. **Conversations** lists the kept ones, the newest answer first:
+  click one to open it, **Rename** (the pencil) to give it a title, **Delete** (the bin), with **Undo** for an
+  hour. The newest 200 are kept in `app.db`, so they are in its daily backup; a new one past 200 deletes the
+  oldest.
+- **The model and effort** are the **Chat** task of [Settings › Claude](learn:guide-settings#claude) (Claude Opus
+  5.5 at medium at first).
+
+**Claude only reads.** No tool writes or trades: it cannot add an alert, change a setting or touch an account.
+What a tool returns (a headline, a journal note) reaches Claude as data inside quotes, and it is told never to
+take it as an instruction. A tool's answer that carries a key is held back. **What leaves the machine** (Settings
+› Keys & privacy): your questions, this screen while it is on, and the tools' answers, your journal's notes and
+the paper accounts among them; never a key.
+
 ## Installing the skills
 
 - **In the ChartLab folder:** open Claude Code in `$HOME\chartlab` and the skills are there (`.claude\skills`).

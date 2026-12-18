@@ -1,6 +1,6 @@
 # Phase XY — Reports, classic indicators, Claude inside the interface, and my real portfolio (plan)
 
-- Status: **in progress.** Planned 2026-12-14; XY1 done 2026-12-17 (ADR 0172); XY2 and XY3 done 2026-12-17 in one session (ADR 0173); XY4 done 2026-12-17 (ADR 0175); XY5 and XY6 done 2026-12-17 in one session (ADR 0177); XY7 done 2026-12-17 (ADR 0179). XY8 and XY9 are next.
+- Status: **in progress.** Planned 2026-12-14; XY1 done 2026-12-17 (ADR 0172); XY2 and XY3 done 2026-12-17 in one session (ADR 0173); XY4 done 2026-12-17 (ADR 0175); XY5 and XY6 done 2026-12-17 in one session (ADR 0177); XY7 done 2026-12-17 (ADR 0179); XY8 and XY9 done 2026-12-18 in one session (ADR 0180). XY10 is next.
 - Asked for by the user on 2026-12-14: research open-source projects like ChartLab, then build the ideas the user
   picked out of fifteen proposals (1, 2, 3, 4, 6, 7, 9, 13, 14 and 15), with two of them widened: the chat with Claude
   inside the interface (14), which answers questions about the interface and proposes changes to the watchers and
@@ -88,6 +88,7 @@ session, because they touch the same code and together stay within one session's
 | XY9 | C | The chat reads the app: XY7's tools and the screen's context | M | Opus 5.5, high | XY7, XY8 | XY8 |
 | XY10 | C | The chat proposes on the chart: drawings, indicators, alerts, screens, a strategy draft | L | Opus 5.5, high | XY9 | — |
 | XY11 | C | The chat and the bot: watchers and paper agents, through the existing gates | M | Opus 5.5, high | XY10 | — |
+| XY11b | D | Find a Tel Aviv security by Yahoo's search and add it to the universe | M | Opus 5.5, high | — | — |
 | XY12 | D | The ledger: accounts, transactions, CSV import, holdings, cost basis | L | Opus 5.5, high | — | — |
 | XY13 | D | Value and performance: the daily value, TWR and MWR, shekels and dollars, price against the dollar | M | Opus 5.5, high | XY12 | — |
 | XY14 | D | Allocation, targets and a rebalancing plan with its tax and fees | M | Opus 5.5, high | XY13 | XY15 |
@@ -95,7 +96,7 @@ session, because they touch the same code and together stay within one session's
 | XY16 | D | The portfolio in the rest of the app: the chart, the Planner, net worth, Claude behind the switch | M | Opus 5.5, high | XY14, XY15 (XY9 for Claude) | — |
 | XY17 | — | The close: a review of the phase, the guide, the learn pages, one combined demo | M | Opus 5.5, high | all | — |
 
-### Sessions, with the joins (13 instead of 17)
+### Sessions, with the joins (14 instead of 18)
 | Session | Rounds | Why together, or why alone | Size |
 |---|---|---|---|
 | 1 | XY1 | New statistics on the results panel; XY3 prints them | M |
@@ -106,6 +107,7 @@ session, because they touch the same code and together stay within one session's
 | 6 | XY8 + XY9 | The chat's loop is built once, with its tools: streaming and tool calls share one request path | L |
 | 7 | XY10 | Proposals, Apply and Undo on the chart: the largest round of the chat | L |
 | 8 | XY11 | The gates of NT7 and the paper agents: kept apart, so a skipped gate is easy to see | M |
+| 8b | XY11b | The universe stops being only a fixed file: kept apart from the ledger, before it | M |
 | 9 | XY12 | The ledger and the safety amendment: everything in track D stands on it | L |
 | 10 | XY13 | TWR and MWR, each against a scalar model | M |
 | 11 | XY14 + XY15 | Both read the holdings and the Planner's tax; one review covers the tax code once | L |
@@ -225,6 +227,15 @@ The four tracks do not depend on each other (except XY16's Claude part), so they
 - **Risks:** many proposals in one conversation count as trials (the Deflated Sharpe's count grows with them).
 
 ### Track D — my real portfolio
+
+#### XY11b — Find a Tel Aviv security (added 2026-12-18, the user's answer 3 before AB5)
+- **Why here:** XY12 to XY15 value holdings from the bars, and a Tel Aviv security the user holds may not be one of
+  the universe's symbols (AB4 added ten funds by hand). Out of Phase AB as an M of its own (AB4's answer 6).
+- **What:** a search of Tel Aviv securities by Yahoo's search (name, number or ticker), its first and last bar, its
+  unit (agorot read in shekels through `in_agorot`) and its unpriced days, and adding it to the universe, which today
+  is a fixed file (`config/universe.toml`).
+- **Open, asked before the round:** where an added symbol is kept (the universe file or `app.db`, by AB3's rule),
+  its group and watchlist, the bond funds' open outside their range (answer 1 before AB5), and the fixtures.
 
 #### XY12 — The ledger
 - **Accounts and transactions:** accounts (a name, a currency, a kind: brokerage, study fund, provident fund, cash)
@@ -365,9 +376,23 @@ Asked in Hebrew before any code of the round. Checked first: `mcp` 2.3.0 is the 
 | 7 | Numbers | The API's value at full precision, and beside it `display` as the screen writes it (`app.display.fmt` with Settings › Numbers and the symbol's tick, ADR 0105) |
 | 8 | When ChartLab is not running | One line, as the skills: nothing is started |
 
+## Answers (2026-12-18, before XY8 and XY9)
+Asked in Hebrew before any code of the two rounds, which run in one session. Checked first: `anthropic` 2.14.0 is
+installed (`client.beta.messages.stream`, its `close()`, `eager_input_streaming` on a tool, top-level `cache_control`);
+Ctrl+K is the command palette and Ctrl+/ is free; the right sidebar's rail is on every view.
+
+| # | Question | Answer |
+|---|---|---|
+| 1 | The chat's language | The language the user wrote in (Hebrew or English); each message is laid out by its own direction (`dir="auto"`: Hebrew right to left), the panel's controls stay English |
+| 2 | How long conversations are kept | Up to 200; a new one past the cap deletes the oldest without asking; they are a table of `app.db`, so the daily backup holds them |
+| 3 | The chat task's default model and effort | Claude Opus 5.5 at medium (as the other tasks), in Settings › Claude |
+| 4 | Where the panel is, and its shortcut | A drawer on the right: a new tab of the right sidebar's rail, which pushes the view as the Watchlist does (floating on a narrow screen); Ctrl+/ |
+| 5 | The "this screen" context | On at first, and kept: the open view, the symbol, the interval, the indicators with their parameters, the open tab and the selected drawing (its kind and anchors); a description, no data and no prices |
+| 6 | The tool calls of one answer | Eight; the ninth gets an error result that says the limit is reached, Claude answers from what it read, and the conversation shows "Tool limit reached (8)" |
+| 7 | How a tool call shows | A folded row ("read: AAPL 1D bars") that opens to its input and its answer as JSON; a failed call is marked red with its error line |
+| 8 | Journal notes and paper accounts reaching Anthropic through the tools | No new switch: Keys & privacy's Anthropic row lists what a chat sends (the questions, the screen's context, the tools' answers, the journal and the paper accounts among them); every call shows in the conversation; the real portfolio stays behind its own switch (XY16) |
+
 ## Questions still open (each asked before its round)
-- **XY8:** the chat's language (the interface is English, the user writes in Hebrew); how long conversations are
-  kept; the default model and effort.
 - **XY10:** which proposal kinds come first; whether a reversible proposal may apply without a click (the plan: no).
 - **XY11:** which parts of a paper agent the chat may propose to change.
 - **XY12:** the account kinds (funds and pension with manual balances?), the brokers' files the user has, whether

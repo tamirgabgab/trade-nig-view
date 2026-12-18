@@ -26,9 +26,9 @@
 - **‏Phase QB, בוט כמותי: קשרים בין מניות, פונדמנטלי וסיכון תיק (‏`docs/QB_PLAN.md`, סבבים QB1 עד QB9): גמור (2026-12-12), ממתין לדמו המשותף** (מסלול Phase QB בסוף "דמו שממתין לסוף", צעדים 867 עד 915; הרשימות של כל סבב, צעדים 690 עד 856, עברו כמו שהן לסוף `docs/history/handoff-log.md`). ‏QB1 עד QB6 ו-QB8 נבנו (‏ADR 0142, ‏0143, ‏0145, ‏0147, ‏0148, ‏0149, ‏0152, ‏0155). ‏QB7 (פונדמנטלי מ-SEC EDGAR) נדחה (החלטת המשתמש, 2026-12-12). ‏**QB9, הסגירה (‏ADR 0157):** ‏18 דפי Learn בתבנית אחת (נאכפת ב-`test_learn_pages`) עם פנקס ראיות, דף אינדקס ודף חדש `research-universe`; סעיף "Quant: where to start" במדריך; קובץ סקירה `docs/QB_REVIEW.md`: ממצאים QB-1 עד QB-27 (תוקנו, או נדחו עם סיבה), ו-27 החלטות שמשנות מספר (‏QB-D1 עד QB-D27) שממתינות להחלטת המשתמש בסבב QB10; ‏`scripts/qb_real_run.py` לריצה על הנתונים האמיתיים, והפלט ממתין לסעיף "Real data" בסקירה. **‏QB10, ההחלטות של הסקירה (‏ADR 0159), הושלם (2026-12-13), וממתין לדמו** (צעדים 928 עד 945): ‏21 תוקנו ו-6 נשארו (‏D3, ‏D10, ‏D14, ‏D20, ‏D23, ‏D27). ארבע השאלות האחרונות נשאלו ובוצעו ב-QB10c: ‏D17 (‏TA35 יוצא מהסט של המניות שלו ומה-ETF lab), ‏D22 (בדולרים), ‏D26 (בחירה ושיפוט על חצאים נפרדים), ו-D27 (נשאר, עם הערה). ‏QB-26 (‏cache ל-Residuals) לא נשאל ונשאר פתוח. התוצאה של כל פריט מופיעה ב-`docs/QB_REVIEW.md` (‏"QB10's outcome"). **הבא: ‏Phase QB גמור. סבב הבא לפי ההחלטה של המשתמש.** ‏QB2 הורחב ופוצל ל-QB2a ו-QB2b (2026-12-11, לבקשת המשתמש; המחקר: `docs/QB2_RESEARCH.md`). (התכנון: 2026-12-10.) המחקר: `docs/QUANT_RESEARCH.md`. אחרי הסינון של המשתמש: הקריטיים QB1 עד QB3 (‏β ו-residual mean reversion, ‏covariance וסיכון תיק, מבחנים על משפחת השערות), אחריהם QB4 (‏research universe: כל ה-S&P 500 ועוד כ-25 ETF של תעשיות, פקטורים ונכסים אחרים, נרות יומיים בלבד, בנפרד מ-trading universe של היום, נטען בשלבים), ‏QB5 עד QB8 (מעבדת קשרים, אינדיקטורים, פונדמנטלי מ-EDGAR, דירוג בין מניות לסוכן) ו-QB9 הסגירה; השאר ברשימת "Deferred" בתוכנית. כללי ביצועים בכל סבב: חישוב מראש ברקע, תהליך נפרד, תקציב של 200ms למסך, ושני universes. תשע שאלות פתוחות לפני QB1 בסוף התוכנית.
 - **‏Phase LP, תוספות לממשק: לוח שנה, הלקחים מהיומן, הגרף וה-screener (‏`docs/LP_PLAN.md`, סבבים LP1 עד LP11): גמור (2026-12-13), ממתין לדמו המשותף** (מסלול Phase LP בסוף "דמו שממתין לסוף", צעדים 991 עד 1027, לפי סדר המסכים; הרשימות של כל סבב, צעדים 775 עד 990, עברו כמו שהן לסוף `docs/history/handoff-log.md`). ‏LP1 ו-LP2 (לוח השנה והסימונים על הגרף, ‏ADR 0150), ‏LP3 (תגיות, ‏ADR 0151), ‏LP4 (הלקחים מהיומן, ‏ADR 0153), ‏LP5 (התראות על ציורים, ‏ADR 0154), ‏LP6 (תבניות, ‏ADR 0156), ‏LP7 (זוגות, ‏Indexed to 100 ו-Baseline, ‏ADR 0158), ‏LP8 (אינדיקטור מ-interval אחר, ‏ADR 0160), ‏LP9 (ה-screener החופשי, ‏ADR 0161), ‏LP10 (‏CSV, ‏ADR 0163) ו-LP11 (הסגירה: הסקירה המשותפת, דפי Learn, המדריך והדמו המשותף, ‏ADR 0164, ‏`docs/LP_REVIEW.md`). כל ממצא שמשנה מספר תוקן ב-LP11, ואף אחד לא הזיז ערך שמוצמד ב-snapshot או ב-golden, אז אין LP12. המשתמש בחר 10 מתוך 15 הצעות (1, 2, 3, 5, 6, 7, 8, 9, 11, 13): לוח שנה וסימונים על ציר הזמן (LP1, LP2), העסקאות על הגרף (LP2), תגיות ולקחים מהיומן (LP3, LP4), התראות על ציורים (LP5), תבניות (LP6), סימבולים של יחס ו-spread, סולם מאונדקס ו-Baseline (LP7), אינדיקטור מ-interval אחר (LP8), ‏screener חופשי (LP9), ‏CSV (LP10) והסגירה (LP11). התשובות לשאלות 2 עד 4 נרשמו ב-`docs/LP_PLAN.md` ("Answers (2026-12-12, before LP1)"): תאריכי הדוחות של המשתמש ועוד לוח הדוחות של Yahoo; החלטות הריבית של בנק ישראל בלבד, מקובץ שמתעדכן פעם בשנה; העסקאות של היומן דלוקות, של חשבונות הנייר כבויות. שאר השאלות נשאלות לפני הסבב שלהן.
 - **‏Phase NT, התראות, בוטים שעוקבים ומחקר שמציע אותם (‏`docs/NT_PLAN.md`, סבבים NT1 עד NT8): גמור (2026-12-15), ממתין לדמו המשותף** (מסלול Phase NT בסוף "דמו שממתין לסוף", צעדים 1111 עד 1152, לפי סדר הזרימה; הרשימות של כל סבב, צעדים 969 עד 979 ו-1028 עד 1110, עברו כמו שהן לסוף `docs/history/handoff-log.md`). ‏NT1 (טלגרם, ‏ADR 0162), ‏NT2 (watchers, ‏ADR 0165), ‏NT3 (ביטויים ואסטרטגיית Python כ-watcher, ‏ADR 0166), ‏NT4 (עסקת צל לכל ירייה ו-check-ins, ‏ADR 0167), ‏NT5 (event study ו-Watch this, ‏ADR 0168), ‏NT6 (הלוח החי, ‏ADR 0169) ו-NT7 (סוכן המחקר, ‏ADR 0170). ‏**NT8, הסגירה (‏ADR 0171):** ארבעה דפי learn בתבנית של LP (`watchers`, `follow-up`, `event-study`, `research-agent`), `expression.md` באותה תבנית עם כל השפה, ודף אינדקס "Notifications and watchers, page by page"; כל מספר בדוגמאות מחושב ב-`test_nt_learn_examples.py`. פרק חדש במדריך, `notifications.md`, שמקשר לסעיפים הקיימים. הסקירה `docs/NT_REVIEW.md`: ממצאים NT-1 עד NT-7 (ארבעה תוקנו, כל אחד עם בדיקה שנכשלה קודם). שתי שאלות נשאלו במהלך הסקירה: ‏Mute משתיק הכול (גם ה-check-ins והיציאה של ה-follow-up), ו-snapshot של NT5 ב-`rtol=1e-12` אושר. אין ממצא שמזיז מספר שמוצמד, אז אין NT9. **הבא: ‏Phase XY (XY1), לפי `docs/XY_PLAN.md`.**
-- **‏Phase XY, דוחות, אינדיקטורים קלאסיים, ‏Claude בתוך הממשק והתיק האמיתי (‏`docs/XY_PLAN.md`, סבבים XY1 עד XY17): בעבודה. ‏XY1 גמור (2026-12-17, ‏ADR 0172), והדמו שלו בסוף "דמו שממתין לסוף" (צעדים 1153 עד 1163). ‏XY2 ו-XY3 גמורים (2026-12-17, ב-session אחד, ‏ADR 0173), והדמו שלהם בצעדים 1168 עד 1177. ‏XY4 גמור (2026-12-17, ‏ADR 0175), והדמו שלו בצעדים 1183 עד 1194. ‏XY5 ו-XY6 גמורים (2026-12-17, ב-session אחד, ‏ADR 0177), והדמו שלהם בצעדים 1203 עד 1215. ‏XY7 גמור (2026-12-17, ‏ADR 0179), והדמו שלו בצעדים 1223 עד 1233. הבא: XY8 ו-XY9 (ב-session אחד).** ‏XY7: קטלוג אחד של 14 כלים לקריאה בלבד מעל ה-API (`backend/app/tools/catalog.py`), ושרת MCP ב-stdio על החבילה הרשמית `mcp` 2.3.0 שמשתמש בו. ‏`scripts/install-mcp` כותב את הרשומה בקובץ ההגדרות של Claude Desktop. כל מספר חוזר בדיוק מלא, ולידו `display` כמו על המסך. אף כלי לא כותב ל-`app.db` (היומן נקרא עם `settle=false`). ‏XY5 ו-XY6: שבעה אינדיקטורים קלאסיים (‏Ichimoku עם ענן שמצויר 25 נרות קדימה, ‏Parabolic SAR בנקודות, ‏Aroon, ‏CCI עם SMA 5, ‏Williams %R, ‏ROC ו-MFI), הזזת ציור לכל output בלי לגעת בערכים, ה-Lagging span חסום בכללים, והערת "No volume" ב-legend לכל אינדיקטור שקורא volume. ‏XY4: עמודות לבחירה ב-watchlist (ה-quotes ושדות ה-screener, בקשה אחת לכל הרשימה, מיון בתוך כל סקציה), והערה יומית ביומן (מכל יום בלוח וכפתור Day note, ‏CSV משלה). ‏XY2: כל backtest שמסתיים נשמר (50 האחרונות, עד 100MB, וריצות שנשמרו עם Keep נשמרות בלי הגבלה), נפתח שוב בלי ריצה חוזרת, ושתי ריצות מושוות בטאב Compare. ‏XY3: ‏Print report מדפיס דוח של עמוד או שניים בגודל A4. ‏XY1: תקופות ה-drawdown (חמש העמוקות, של האסטרטגיה ושל buy-and-hold, בימי מסחר ובימי לוח) ו-Sharpe, ‏volatility ו-beta מתגלגלים על תשואות של סשן, בטאב חדש Risk over time, עם הצללה ברצועה של Overview, ‏CSV ודף learn. המשתמש בחר 10 מתוך 15 הצעות (1, 2, 3, 4, 6, 7, 9, 13, 14, 15) ממחקר על פרויקטים פתוחים דומים. ארבעה מסלולים שלא תלויים זה בזה: ‏A דוחות ושימוש יומיומי (‏XY1 עד XY4), ‏B אינדיקטורים (‏XY5, ‏XY6), ‏C ‏Claude בממשק (‏XY7 קטלוג כלים ו-MCP, ‏XY8 עד XY11 הצ'אט), ‏D התיק האמיתי (‏XY12 עד XY16), והסגירה ב-XY17. התשובות בזמן התכנון: "הבוט" הוא גם watchers וגם סוכני הנייר; ‏Claude קורא את התיק האמיתי רק עם מתג ב-Keys & privacy, כבוי בהתחלה; שרת ה-MCP על החבילה הרשמית `mcp` (תלות חדשה, אושרה); מתחילים אחרי NT8. התיק האמיתי הוא פנקס בהזנה ידנית או מקובץ, בלי ברוקר ובלי פקודות, ו-XY12 מוסיף תיקון ל-CLAUDE.md §10 עם ADR. השאלות של כל סבב בסוף התוכנית.
-- **‏Phase AB, ‏CI מהיר ויציב, ‏`app.db` בטוח, קרנות תל אביב ותיקון ה-snapshot (‏`docs/AB_PLAN.md`, סבבים AB0 עד AB5): תוכנן 2026-12-17.** ‏AB0 (ה-PNG של הגרף עם השרטוטים, בלי סימני העריכה) הושלם באותו יום, וממתין לדמו. ‏**AB1 ו-AB2 (‏CI מהיר ודטרמיניסטי, ‏ADR 0174) הושלמו 2026-12-17**, וממתינים לדמו. ‏**AB3 (גרסת schema ל-`app.db`, ‏migrations אחרי גיבוי ו-rollback, ‏ADR 0176) הושלם 2026-12-17**, וממתין לדמו (צעדים 1195 עד 1202). ‏**AB4 (עשר קרנות סל ואג"ח של תל אביב כסימבולים, וספירת הימים בלי מחיר בכרטיס הנתונים, ‏ADR 0178) הושלם 2026-12-17**, וממתין לדמו (צעדים 1216 עד 1222). הבא בתור: AB5, הסגירה של Phase AB. המודל לכל סבב בטבלה של התוכנית.
-- **‏Phase UT, שימוש במסך: דף הבית, מרכז הודעות, ה-side panel וגרפי הדפים (‏`docs/UT_PLAN.md`, סבבים UT1 עד UT9): תוכנן 2026-12-18.** המשתמש בחר 9 מתוך 12 הצעות של סקירת UX/UI (1, 2, 3, 4, 6, 7, 8, 10, 11): ליטוש הליקויים (UT1), ‏rail עם שמות והצמדה ומעברים (UT2), ‏side panel רחב ומפוצל (UT3), מרכז הודעות (UT4), תצוגת Today (UT5), ערכה אחת לגרפי הדפים (UT6), תוצאות ה-Planner כסיפור (UT7), ‏navigator מתחת לגרף (UT8) והסגירה (UT9). הצגה בלבד, אף מספר לא זז. **פתוח:** איפה ה-phase נכנס ביחס ל-XY8 עד XY17 ו-AB5 (שאלה 1 בתוכנית).
+- **‏Phase XY, דוחות, אינדיקטורים קלאסיים, ‏Claude בתוך הממשק והתיק האמיתי (‏`docs/XY_PLAN.md`, סבבים XY1 עד XY17): בעבודה. ‏XY1 גמור (2026-12-17, ‏ADR 0172), והדמו שלו בסוף "דמו שממתין לסוף" (צעדים 1153 עד 1163). ‏XY2 ו-XY3 גמורים (2026-12-17, ב-session אחד, ‏ADR 0173), והדמו שלהם בצעדים 1168 עד 1177. ‏XY4 גמור (2026-12-17, ‏ADR 0175), והדמו שלו בצעדים 1183 עד 1194. ‏XY5 ו-XY6 גמורים (2026-12-17, ב-session אחד, ‏ADR 0177), והדמו שלהם בצעדים 1203 עד 1215. ‏XY7 גמור (2026-12-17, ‏ADR 0179), והדמו שלו בצעדים 1223 עד 1233. ‏XY8 ו-XY9 גמורים (2026-12-18, ב-session אחד, ‏ADR 0180), והדמו שלהם בצעדים 1234 עד 1247. הבא: XY10.** ‏XY8 ו-XY9: צ'אט עם Claude ליד כל תצוגה (בגרף טאב ב-side panel, בשאר התצוגות מגירה מעל הדף; כפתור **Claude chat** בסרגל העליון ו-`Ctrl+/`). התשובה זורמת ב-SSE עם Stop שסוגר גם את הבקשה ל-Anthropic, עונה על הממשק מתוך המדריך עם קישורי `learn:` שנבדקים מול העוגנים, וקוראת את הנתונים דרך 14 הכלים של XY7 בתוך התהליך (שורת כלי מקופלת עם JSON). עד 8 קריאות לתשובה. **This screen** שולח את המסך. העלות של כל תשובה מוצגת ונספרת בתקציב, ו-200 השיחות האחרונות נשמרות ב-`app.db` בטבלה `chat_conversations`, שהיא ה-migration הראשון של AB3 (גרסה 2). משימה חדשה **Chat** ב-Settings › Claude (‏Opus 5.5, ‏medium).  ‏XY7: קטלוג אחד של 14 כלים לקריאה בלבד מעל ה-API (`backend/app/tools/catalog.py`), ושרת MCP ב-stdio על החבילה הרשמית `mcp` 2.3.0 שמשתמש בו. ‏`scripts/install-mcp` כותב את הרשומה בקובץ ההגדרות של Claude Desktop. כל מספר חוזר בדיוק מלא, ולידו `display` כמו על המסך. אף כלי לא כותב ל-`app.db` (היומן נקרא עם `settle=false`). ‏XY5 ו-XY6: שבעה אינדיקטורים קלאסיים (‏Ichimoku עם ענן שמצויר 25 נרות קדימה, ‏Parabolic SAR בנקודות, ‏Aroon, ‏CCI עם SMA 5, ‏Williams %R, ‏ROC ו-MFI), הזזת ציור לכל output בלי לגעת בערכים, ה-Lagging span חסום בכללים, והערת "No volume" ב-legend לכל אינדיקטור שקורא volume. ‏XY4: עמודות לבחירה ב-watchlist (ה-quotes ושדות ה-screener, בקשה אחת לכל הרשימה, מיון בתוך כל סקציה), והערה יומית ביומן (מכל יום בלוח וכפתור Day note, ‏CSV משלה). ‏XY2: כל backtest שמסתיים נשמר (50 האחרונות, עד 100MB, וריצות שנשמרו עם Keep נשמרות בלי הגבלה), נפתח שוב בלי ריצה חוזרת, ושתי ריצות מושוות בטאב Compare. ‏XY3: ‏Print report מדפיס דוח של עמוד או שניים בגודל A4. ‏XY1: תקופות ה-drawdown (חמש העמוקות, של האסטרטגיה ושל buy-and-hold, בימי מסחר ובימי לוח) ו-Sharpe, ‏volatility ו-beta מתגלגלים על תשואות של סשן, בטאב חדש Risk over time, עם הצללה ברצועה של Overview, ‏CSV ודף learn. המשתמש בחר 10 מתוך 15 הצעות (1, 2, 3, 4, 6, 7, 9, 13, 14, 15) ממחקר על פרויקטים פתוחים דומים. ארבעה מסלולים שלא תלויים זה בזה: ‏A דוחות ושימוש יומיומי (‏XY1 עד XY4), ‏B אינדיקטורים (‏XY5, ‏XY6), ‏C ‏Claude בממשק (‏XY7 קטלוג כלים ו-MCP, ‏XY8 עד XY11 הצ'אט), ‏D התיק האמיתי (‏XY12 עד XY16), והסגירה ב-XY17. התשובות בזמן התכנון: "הבוט" הוא גם watchers וגם סוכני הנייר; ‏Claude קורא את התיק האמיתי רק עם מתג ב-Keys & privacy, כבוי בהתחלה; שרת ה-MCP על החבילה הרשמית `mcp` (תלות חדשה, אושרה); מתחילים אחרי NT8. התיק האמיתי הוא פנקס בהזנה ידנית או מקובץ, בלי ברוקר ובלי פקודות, ו-XY12 מוסיף תיקון ל-CLAUDE.md §10 עם ADR. השאלות של כל סבב בסוף התוכנית.
+- **‏Phase AB, ‏CI מהיר ויציב, ‏`app.db` בטוח, קרנות תל אביב ותיקון ה-snapshot (‏`docs/AB_PLAN.md`, סבבים AB0 עד AB5): גמור 2026-12-18.** ‏AB0 (ה-PNG עם השרטוטים), ‏AB1 ו-AB2 (‏CI מהיר ודטרמיניסטי, ‏ADR 0174), ‏AB3 (גרסת schema ל-`app.db` ו-rollback, ‏ADR 0176), ‏AB4 (עשר קרנות תל אביב, ‏ADR 0178) ו-AB5 (הסגירה: סקירה של ה-phase, ארבעת המקרים של החיפוש הלילי, בדיקת ה-universe והמסמכים). הדמו המאוחד של כל ה-phase ממתין: צעדים 1248 עד 1266 (הצעדים הישנים של AB יצאו משימוש). **פתוח לפני XY12:** נר של קרן אג"ח שהפתיחה שלו מחוץ לטווח (תשובה 1 לפני AB5), ו-XY11b (חיפוש נייר תל אביבי) נכנס לפני XY12. **הבא:** ‏XY10 או UT1, לפי שאלה 1 ב-`docs/UT_PLAN.md`, שנשאלת בתחילת הסבב הבא.
+- **‏Phase UT, שימוש במסך: דף הבית, מרכז הודעות, ה-side panel וגרפי הדפים (‏`docs/UT_PLAN.md`, סבבים UT1 עד UT9): תוכנן 2026-12-18.** המשתמש בחר 9 מתוך 12 הצעות של סקירת UX/UI (1, 2, 3, 4, 6, 7, 8, 10, 11): ליטוש הליקויים (UT1), ‏rail עם שמות והצמדה ומעברים (UT2), ‏side panel רחב ומפוצל (UT3), מרכז הודעות (UT4), תצוגת Today (UT5), ערכה אחת לגרפי הדפים (UT6), תוצאות ה-Planner כסיפור (UT7), ‏navigator מתחת לגרף (UT8) והסגירה (UT9). הצגה בלבד, אף מספר לא זז. **פתוח:** איפה ה-phase נכנס ביחס ל-XY10 עד XY17 (‏AB5, ‏XY8 ו-XY9 גמורים) (שאלה 1 בתוכנית).
 - **‏Phase PU, מדריך המשתמש (2026-12-02, `docs/GUIDE_PLAN.md`, ‏ADR 0087):** ‏**UG0 (המסגרת) ו-UG1 (פרק הגרף) הושלמו (2026-12-02), וממתינים לדמו.** ‏**UG2 (אינדיקטורים וניתוח) ו-UG3 (נתונים) הושלמו ב-session אחד (2026-12-02), וממתינים לדמו.** ‏**UG4 (אסטרטגיות) ו-UG5 (‏Markets, ‏Research ו-Planner) הושלמו ב-session אחד (2026-12-02), וממתינים לדמו.** ‏**UG6 (הסוכן על נייר) ו-UG7 (תקלות ו-FAQ, ‏Reference, קריאה של כל המדריך) הושלמו ב-session אחד (2026-12-03), וממתינים לדמו. ‏Phase PU גמור:** אחד-עשר פרקים, אין "todo" ב-`controls.json` (בדיקה דוחה), וטבלת הקיצורים נבנית מה-registry. המדריך באנגלית, בתוך האפליקציה (Learn pages → Guide, וכפתורי `?`). מעכשיו כל סבב AG מעדכן את `agents.md` ואת `controls.json` לפי ה-DoD.
 - **‏Phase M, הכסף של ישראל ושמירת הנתונים (`docs/PHASE_M_PLAN.md`, סבבים M0 עד M8):** ‏**M0 (גיבוי ושחזור) ו-M1 (‏E2E על Windows ב-CI) הושלמו (2026-12-03, ‏ADR 0091).** ‏**M2 (ריבית ואינפלציה לאורך זמן ב-Markets) ו-M3 (תרחיש ריבית ואינפלציה ב-Planner) הושלמו ב-session אחד (2026-12-03, ‏ADR 0093), וממתינים לדמו.** ‏**M4 (מס לאורך השנים) ו-M5 (שלושת כלי החיסכון זה מול זה) הושלמו ב-session אחד (2026-12-04, ‏ADR 0096), וממתינים לדמו.** ‏**M6 (פרישה בשני שלבים) הושלם (2026-12-04, ‏ADR 0099), וממתין לדמו.** ‏**M7 (דף לימוד על הריבית הריאלית וסקירה של כל Phase M, `docs/PHASE_M_REVIEW.md`) הושלם (2026-12-04), וממתין לדמו.** ‏**M8 (ההחלטות של המשתמש על הפתוחים של M4 עד M7, ריצות ארוכות ברקע עם אחוזים ו-Cancel, ‏ADR 0102) הושלם (2026-12-04), וממתין לדמו. ‏Phase M גמור.**
 - **פרופיל UX:** `.ux-profile.md` בשורש הריפו מגדיר את ChartLab ככלי צפוף (12–13px, שטח לחיצה של 28px לפחות, תנועה שקטה, הצבעים של TradingView). כל סקיל UX קורא אותו.
@@ -1218,87 +1218,6 @@
    ```
    צפוי: הכול passed (‏TA-Lib נדלג אם Smart App Control חוסם אותו).
 
-**מסלול Phase AB (סבב אחרי סבב; ‏AB0 נכנס ראשון)**
-
-1164. ‏[AB0] על AAPL ב-1D, ‏Alt+H ולחיצה על הגרף: קו אופקי. הקו נשאר נבחר (עם הידיות). מצלמה › **Download PNG**: בתמונה הקו מופיע, בלי הידיות ובלי ה-crosshair.
-1165. ‏[AB0] קו מגמה (Alt+T) שמצוירים רק נקודה אחת שלו, ואז Alt+S (צילום) באמצע הציור: הקו החלקי לא בתמונה. ‏Esc לביטול.
-1166. ‏[AB0] ‏Replay, בזמן בחירת נקודת ההתחלה (ההצללה על הנרות שאחרי), צילום: אין הצללה בתמונה. ‏Copy image מהמצלמה מדביק את אותה תמונה.
-1167. ‏[AB0] הבדיקה של הסבב על Windows:
-   ```powershell
-   cd $HOME\chartlab
-   cd frontend; npm run e2e -- --trace off e2e/drawings.spec.ts e2e/smoke.spec.ts
-   ```
-   צפוי: הכול passed.
-1178. ‏[AB1] ב-GitHub › Actions, הריצה של ה-push האחרון ל-main: ‏`Static gates` (‏ubuntu, ‏windows), ‏`Frontend tests + build` (שניהם), ‏`pytest 1/6` עד `pytest 6/6` (שניהם) ו-E2E. הכול ירוק, ואין ריצה שנייה של אותו commit על ענף `claude/...`.
-1179. ‏[AB1] באותה ריצה: ‏`Static gates (windows-latest)` הסתיים תוך דקות (לפני ה-pytest), והזמן עד שהכול ירוק קצר מ-67 הדקות של לפני (המספרים ב-ADR 0174).
-1180. ‏[AB1, ‏AB2] ‏Actions › CI › **Run workflow** על main: רצים גם `Coverage + indicator scoreboard`, ‏`Hypothesis random search` ו-`Time budgets` (‏ubuntu, ‏windows), ו-artifact בשם `indicator-scoreboard`.
-1181. ‏[AB2] מקומית, ‏shard אחד כמו ב-CI, התקציבים והחיפוש הלילי:
-   ```powershell
-   cd $HOME\chartlab
-   cd backend; uv run python -m pytest --shard 2/6 -q; uv run python -m pytest -m perf --perf -q
-   $env:HYPOTHESIS_PROFILE='nightly'; uv run python -m pytest tests/unit/test_odds.py -q; Remove-Item Env:HYPOTHESIS_PROFILE
-   ```
-   צפוי: הכול passed. ‏`--shard 2/6` מריץ בערך שישית מהטסטים (השאר deselected).
-1182. ‏[AB2] ‏`docs/FLAKES.md` נפתח ב-GitHub: שורה לכל בדיקה לא יציבה, עם הסיבה והמצב.
-1195. ‏[AB3] פתיחת ChartLab מקיצור הדרך אחרי העדכון: עולה כרגיל, בלי הודעה. ‏Settings › About: שורה **Commit** (ממוסכת בצילום של המדריך, אצלך 12 תווים) ושורה **app.db schema** עם 1. ‏**Copy diagnostics**: ב-JSON יש `commit` ו-`app_db_version: 1`.
-1196. ‏[AB3] הקובץ שלך סומן גרסה 1 בלי גיבוי (תשובה 6), ו-rollback אומר שאין למה לחזור (ChartLab סגור):
-   ```powershell
-   cd $HOME\chartlab
-   Get-ChildItem data\backups -Filter 'app-v*'
-   .\scripts\rollback.ps1
-   ```
-   צפוי: ה-`Get-ChildItem` לא מחזיר כלום, ו-rollback מדפיס "No backup was taken before an upgrade: nothing to roll back." בלי לשנות דבר.
-1197. ‏[AB3] שדרוג על תיקייה זמנית (לא נוגע ב-`data` שלך), עם migration שקיים רק כאן, ואחריו rollback. ‏ChartLab סגור ואין שינויים מקומיים בקוד:
-   ```powershell
-   cd $HOME\chartlab
-   $env:CHARTLAB_DATA_DIR = "$env:TEMP\ab3-demo"; New-Item -ItemType Directory -Force $env:CHARTLAB_DATA_DIR | Out-Null
-   cd backend; uv run python -c "import os, sqlite3; from pathlib import Path; from app.storage.schema import ensure; p = Path(os.environ['CHARTLAB_DATA_DIR']) / 'app.db'; c = sqlite3.connect(p); c.execute('CREATE TABLE strategies (name TEXT, document TEXT)'); c.commit(); c.close(); ensure(p); ensure(p, migrations=(lambda conn: conn.execute('CREATE TABLE notes (id INTEGER)'),), commit='next')"; cd ..
-   Get-ChildItem "$env:CHARTLAB_DATA_DIR\backups"
-   .\scripts\rollback.ps1
-   ```
-   צפוי: גיבוי אחד בשם `app-v1-to-v2-<time>.db`. ‏rollback שואל "Put back app.db as it was before the upgrade from version 1 to 2 ... and move the code to <commit>?", ואחרי `y` מדפיס Restored, את הנתיב של `app-replaced-<time>.db` ו-"The code is pinned at <commit>" (כאן ה-commit הנוכחי, אז הקוד לא זז, רק ה-HEAD מנותק).
-1198. ‏[AB3] באותו חלון, rollback שני לא דורס כלום, ו-update מדלג כשהקוד נעוץ:
-   ```powershell
-   cd $HOME\chartlab
-   .\scripts\rollback.ps1
-   .\scripts\update.ps1
-   ```
-   צפוי: rollback מדפיס "app.db is at version 1, not 2 ... rolled back already, or changed since. Nothing changed."; ‏update מדפיס "The code is pinned at ... (rollback): not updating" עם הפקודה `git switch main`.
-1199. ‏[AB3] באותו חלון, חזרה ל-main וקובץ חדש מהקוד שנדחה:
-   ```powershell
-   cd $HOME\chartlab
-   git switch main
-   cd backend; uv run python -c "import os, sqlite3; from pathlib import Path; from app.storage.schema import ensure; p = Path(os.environ['CHARTLAB_DATA_DIR']) / 'app.db'; c = sqlite3.connect(p); c.execute('PRAGMA user_version = 5'); c.commit(); c.close(); ensure(p)"; cd ..
-   Remove-Item -Recurse -Force $env:CHARTLAB_DATA_DIR; Remove-Item Env:CHARTLAB_DATA_DIR
-   ```
-   צפוי: ‏`SchemaError: app.db is at schema version 5, written by an unknown commit; this code (commit ...) reads up to version 1, so it does not open the file. ...`. אחרי זה התיקייה הזמנית נמחקת.
-1200. ‏[AB3] המדריך: ‏Data › **Upgrades and rollback** (הסעיף החדש, עם `rollback.ps1` גם בטבלת הסקריפטים), ‏Settings › About (השורות Commit ו-app.db schema, והצילום החדש), ו-Troubleshooting › "The backend stops at start: app.db is at schema version ...".
-1201. ‏[AB3] הבדיקות של הסבב על Windows:
-   ```powershell
-   cd $HOME\chartlab
-   cd backend; uv run python -m pytest tests/unit/test_schema.py tests/unit/test_appdb_fixture.py tests/unit/test_backup.py tests/api/test_privacy_settings.py -q
-   ```
-   צפוי: הכול passed (כולל שני תהליכים שעולים יחד, ו-rollback על repo זמני).
-1202. ‏[AB3] ב-GitHub › Actions, הריצה של ה-push: ב-`Static gates (windows-latest)` הצעד **Rollback (Windows PowerShell)** ירוק, ובצעד של update מופיע `PASS pinned by rollback stays`.
-
-1216. ‏[AB4] פתיחת ChartLab מקיצור הדרך אחרי העדכון. בתפריט **Watchlist: ...** יש רשימה חדשה **Tel Aviv funds** עם עשר קרנות: ‏KSM-F74.TA, ‏HRL-F2.TA, ‏TCH-F1.TA, ‏TCH-F76.TA, ‏MTF-F23.TA, ‏HRL-F25.TA, ‏IBI-F65.TA, ‏MTF-F52.TA, ‏HRL-F4.TA, ‏MTF-F115.TA. המחירים בשקלים, לא באגורות: ‏KSM-F74.TA סביב 380, ושתי קרנות האג"ח (HRL-F4.TA, ‏MTF-F115.TA) סביב 4, עם 4 ספרות אחרי הנקודה (מאית אגורה). ה-Default (שלא נשמר) לא מקבל את הקבוצה הזו, כמו הסקטורים. מחיקה של הרשימה לא מחזירה אותה בהפעלה הבאה.
-1217. ‏[AB4] לחיצה על HRL-F4.TA: גרף 1D, וב-legend יש "Harel Sal Tel-Bond 60". ההיסטוריה מתחילה ב-2019-08 (‏MTF-F115.TA מ-2023-02). ביום בלי מחיר אין נר: אין נר שטוח שמעתיק את הסגירה של אתמול, ואין קו מחובר באמצע. ב-1W וב-1M כל נר מכיל רק את הימים שיש להם מחיר.
-1218. ‏[AB4] ‏Sidebar › **Data quality** על HRL-F4.TA: בשורת **Daily** של Cached series מופיע "N of M open days have no bar (no price, none carried over)". על AAPL: ‏"0 of ..." או קרוב לזה. על TEVA.TA: בערך חמישית מהימים לפני 2026 בלי bar, כי ל-Yahoo אין ימי ראשון לפני 2026-01-05. בשורות של intraday אין ספירה.
-1219. ‏[AB4] בדיקת ה-universe מול Yahoo ו-Alpaca (רשת; כמה דקות):
-   ```powershell
-   cd $HOME\chartlab
-   cd backend; uv run python ..\scripts\check_universe.py
-   ```
-   צפוי: שורה לכל סמל, ובסוף `135 symbols, N failed`. לכל קרן יש `first` מ-2019-08 (‏MTF-F115.TA מ-2023), ובעמודת note יש `unpriced X of Y open days`. לקרנות האג"ח יש גם `N invalid bars dropped`: פתיחה מחוץ לטווח, שנזרקת כמו היום (תשובה 3). סמל ש-Yahoo לא עונה עליו מסומן FAIL, והריצה ממשיכה. הדוח נשמר ב-`data\universe-check.txt`.
-1220. ‏[AB4] הבדיקות של הסבב על Windows:
-   ```powershell
-   cd $HOME\chartlab
-   cd backend; uv run python -m pytest tests/unit/data/test_tase_funds.py tests/api/test_tase_funds.py tests/api/test_watchlists.py tests/unit/data/test_universe.py -q
-   ```
-   צפוי: הכול passed, כולל המחיר מול Bizportal (‏KSM ETF TA-125, ‏384.40 ₪ ב-2026-10-07) ו-gap שנשאר gap עד ה-backtest.
-1221. ‏[AB4] המדריך: ‏Data › המקורות (קרנות תל אביב מאגורות), השורה החדשה "A day with no price is a day with no bar", ו-Cached series (הספירה בשורת Daily); ‏Chart › תפריט ה-Watchlist (שתי הרשימות שנוצרות פעם אחת: Sectors ו-Tel Aviv funds).
-1222. ‏[AB4] ב-GitHub › Actions, הריצה של ה-push: כל 18 ה-jobs ירוקים, כולל Windows ו-`e2e/tase-funds.spec.ts`.
-
 **‏XY7: ‏Claude Desktop קורא את ChartLab דרך MCP (‏ADR 0179)**
 
 1223. ‏[XY7] רישום השרת ב-Claude Desktop:
@@ -1328,6 +1247,112 @@
    ```
    צפוי: הכול passed.
 1233. ‏[XY7] המדריך: ‏Claude skills › הסעיף החדש **Claude Desktop (MCP)** (החיבור, טבלת 14 הכלים, ומה Claude רואה). בסבב הזה לא נוסף פקד לממשק, ולכן `controls.json` והצילומים לא השתנו. ב-GitHub › Actions, כל ה-jobs של ה-push ירוקים, כולל Windows.
+1234. ‏[XY8] להפעיל עם מפתח Anthropic ב-`.env` (בלעדיו הצעדים 1235 עד 1244 לא יעבדו, רק 1245):
+   ```powershell
+   cd $HOME\chartlab
+   .\scripts\dev.ps1 -Open
+   ```
+   צפוי: הגרף נפתח כרגיל. בסרגל העליון, משמאל ל-Settings, יש כפתור חדש **Claude chat** (בועת דיבור; בגרף רק בחלון ברוחב 1440px ומעלה), וב-rail הימני יש קבוצה חדשה **Claude** עם אותה בועה.
+1235. ‏[XY8] לפתוח את הצ'אט: ללחוץ `Ctrl+/` (גם במקלדת בעברית). צפוי: ה-side panel נפתח על הטאב **Claude chat**, עם **New chat**, ‏**Conversations**, המתג **This screen** (מסומן), תיבת **Ask Claude** ו-**Send**, ומתחתיה ההוצאה של החודש. ‏`Ctrl+/` שוב סוגר אותו.
+1236. ‏[XY8] שאלה על הממשק: לכתוב "Where do I change the chart's time zone?" ולשלוח עם Enter. צפוי: התשובה זורמת מילה אחרי מילה. מעליה שורה מקופלת כמו "read: guide-chart guide page", ובתוך התשובה קישור לסעיף במדריך. ללחוץ על הקישור: מגירת ה-learn נפתחת על הסעיף הנכון. מתחת לתשובה שורת עלות כמו "about $0.0X · 2 rounds · … in · … out · … from cache".
+1237. ‏[XY8] שאלה שהמדריך לא עונה עליה (למשל "Can ChartLab send orders to my broker?"): צפוי שהתשובה תגיד שהמדריך לא אומר את זה, או "I do not know", ולא תמציא מסך.
+1238. ‏[XY9] שאלה על הנתונים: על גרף של AAPL ב-1D לכתוב "What is AAPL's RSI?". צפוי: שורת כלי כמו "read: AAPL rsi indicator". לפתוח אותה (חץ): ‏Input עם ה-symbol וה-id, ו-Answer עם ה-JSON. המספר בתשובה תואם לערך ה-RSI ב-legend של הגרף (אם הוספתם RSI 14).
+1239. ‏[XY9] **This screen**: לבטל את הסימון ולשאול "Which symbol am I looking at?". צפוי: Claude לא יודע (אין לו את המסך) או שואל. לסמן שוב ולשאול שוב: הוא עונה AAPL ו-1D. מעל השאלה הראשונה כתוב "· with this screen" רק כשהמתג היה מסומן.
+1240. ‏[XY8] ‏Stop באמצע: לשאול שאלה ארוכה ("Explain every tab of the Trade plan in detail") וללחוץ **Stop** אחרי שתי שורות. צפוי: הזרימה נעצרת מיד, הטקסט שהגיע נשאר ומתחתיו "Stopped.", ושורת העלות מופיעה פעם אחת. ב-Settings › Claude, ההוצאה של החודש עלתה בשורה אחת של chat, לא בשתיים.
+1241. ‏[XY8] שיחות: ‏**Conversations** מציג את השיחות, החדשה למעלה. ‏Rename (עיפרון) ← שם חדש ← Enter: השם מתחלף. ‏Rename שוב ← Esc: השם נשאר. ‏Delete (פח) ← toast עם Undo ← Undo: השיחה חוזרת. בזמן שתשובה זורמת, השמות ברשימה מושבתים.
+1242. ‏[XY8] בכל תצוגה: לעבור ל-Planner וללחוץ `Ctrl+/` (או על **Claude chat** בסרגל העליון). צפוי: מגירה נפתחת מעל הדף בצד ימין, עם אותה שיחה. לשאול "What does this tab do?": השאלה נשלחת עם ה-view ‏`planner` והטאב. קישור למדריך בתשובה פותח את דף ה-learn מעל המגירה, וסגירתו מחזירה אליה. ‏Esc או **Close the chat** סוגרים את המגירה, והשיחה נשמרת.
+1243. ‏[XY8] ‏Settings › Claude: בטבלת המשימות יש שורה חדשה **Chat** עם Opus 5.5 ו-medium. ‏Settings › Keys & privacy: בשורה של Anthropic כתוב מה צ'אט שולח (השאלה, המסך כשהמתג דלוק, ותשובות הכלים: הערות היומן וחשבונות הנייר).
+1244. ‏[XY8] תקציב: ב-Settings › Claude לקבוע תקציב חודשי קטן מההוצאה של החודש (למשל 0.01$), ולשאול שאלה. צפוי: הודעה אדומה שהתקציב נגמר, ושום דבר לא נשלח. ההוצאה לא עולה. להחזיר את התקציב.
+1245. ‏[XY8] בלי מפתח: לסגור את ChartLab, להוציא את `ANTHROPIC_API_KEY` מ-`.env` (או לשים `#` לפניו), ולהפעיל שוב:
+   ```powershell
+   cd $HOME\chartlab
+   .\scripts\dev.ps1 -Open
+   ```
+   צפוי: בפאנל כתוב "Claude is off", התיבה ו-Send מושבתים, ושום בקשה לא יוצאת. להחזיר את המפתח.
+1246. ‏[XY8] הבדיקות של הסבב על Windows:
+   ```powershell
+   cd $HOME\chartlab
+   cd backend; uv run python -m pytest tests/tools tests/unit/test_schema.py tests/unit/test_appdb_fixture.py tests/unit/test_conversations.py -q
+   ```
+   צפוי: הכול passed. ‏`app.db` עולה לגרסה 2 בהפעלה הראשונה, עם גיבוי לפני השדרוג (Settings › Storage).
+1247. ‏[XY8] המדריך: ‏Claude skills › הסעיף החדש **The chat panel** עם צילום, ‏The chart › The right end of the toolbar עם **Claude chat**, ו-Reference עם `Ctrl+/`. ב-GitHub › Actions, כל ה-jobs של ה-push ירוקים, כולל Windows.
+
+**מסלול Phase AB המאוחד (‏AB0 עד AB5; נכתב ב-AB5 במקום הצעדים הישנים 1164 עד 1167, ‏1178 עד 1182, ‏1195 עד 1202 ו-1216 עד 1222, שהמספרים שלהם יצאו משימוש)**
+מעבר אחד על כל Phase AB: קודם המסכים, אחר כך הסקריפטים כש-ChartLab סגור, ובסוף הבדיקות וה-CI.
+
+1248. ‏[AB3] פתיחת ChartLab מקיצור הדרך אחרי העדכון: עולה כרגיל, בלי הודעה. ‏Settings › About: שורה **Commit** (‏12 תווים; ממוסכת בצילום של המדריך) ושורה **app.db schema** עם 2 (הטבלה של הצ'אט מ-XY8). ‏**Copy diagnostics**: ב-JSON יש `commit` ו-`app_db_version: 2`.
+1249. ‏[AB4] בתפריט **Watchlist: ...** יש רשימה **Tel Aviv funds** עם עשר קרנות: ‏KSM-F74.TA, ‏HRL-F2.TA, ‏TCH-F1.TA, ‏TCH-F76.TA, ‏MTF-F23.TA, ‏HRL-F25.TA, ‏IBI-F65.TA, ‏MTF-F52.TA, ‏HRL-F4.TA, ‏MTF-F115.TA. המחירים בשקלים, לא באגורות: ‏KSM-F74.TA סביב 400, ושתי קרנות האג"ח (HRL-F4.TA, ‏MTF-F115.TA) סביב 4, עם 4 ספרות אחרי הנקודה (מאית אגורה). ה-Default (שלא נשמר) לא מקבל את הקבוצה, כמו הסקטורים. רשימה שנמחקה לא חוזרת בהפעלה הבאה.
+1250. ‏[AB4] לחיצה על HRL-F4.TA: גרף 1D, וב-legend מופיע "Harel Sal Tel-Bond 60". ההיסטוריה מתחילה ב-2019-08 (‏MTF-F115.TA מ-2023-02). ביום בלי מחיר אין נר: לא נר שטוח שמעתיק את הסגירה של אתמול, ולא קו שמחבר באמצע. ב-1W וב-1M כל נר בנוי רק מהימים שיש להם מחיר. ל-HRL-F4.TA יש הרבה ימים בלי נר, כי נר שהפתיחה שלו מחוץ לטווח נזרק. ההחלטה הזו תיבדק שוב לפני XY12 (תשובה 1 לפני AB5).
+1251. ‏[AB4] ‏Sidebar › **Data quality** על HRL-F4.TA: בשורת **Daily** של Cached series מופיע "N of M open days have no bar (no price, none carried over)". על AAPL ‏"0 of ..." או קרוב לזה. על TEVA.TA בערך חמישית מהימים לפני 2026 בלי bar, כי ל-Yahoo אין ימי ראשון לפני 2026-01-05. בשורות של intraday אין ספירה.
+1252. ‏[AB0] על AAPL ב-1D, ‏Alt+H ולחיצה על הגרף: קו אופקי, שנשאר נבחר (עם הידיות). מצלמה › **Download PNG**: הקו מופיע בתמונה, בלי הידיות ובלי ה-crosshair. ‏**Copy image** מדביק את אותה תמונה.
+1253. ‏[AB0] קו מגמה (Alt+T) שצוירה רק נקודה אחת שלו, ואז Alt+S (צילום) באמצע הציור: הקו החלקי לא מופיע בתמונה. ‏Esc לביטול. ‏Replay, בזמן בחירת נקודת ההתחלה (ההצללה על הנרות שאחרי), צילום: אין הצללה בתמונה.
+1254. ‏[AB5] ‏CL1! ‏(CL=F) ב-1D עם MFI (‏14), על 2020-04-20, היום שבו הנפט נסגר במינוס: ה-MFI הוא 39.83, בתוך הטווח. מחיר שלילי יכול להוציא את ה-MFI מהטווח, כמו ב-TradingView, אבל כאן ה-flow השלילי נפל בצד היורד. הנוסחה לא השתנתה (החלטה שלך ב-AB5). ‏Learn › MFI › Limits: השורה "A price below zero".
+1255. ‏[AB3, ‏AB4, ‏AB5] המדריך:
+   - Data › **Upgrades and rollback** (עם `rollback.ps1` גם בטבלת הסקריפטים), ו-Troubleshooting › "The backend stops at start: app.db is at schema version ...".
+   - Settings › About: השורות Commit ו-app.db schema, והצילום.
+   - Data › המקורות (קרנות תל אביב מאגורות), "A day with no price is a day with no bar", ו-Cached series (הספירה בשורת Daily).
+   - Chart › תפריט ה-Watchlist: שתי הרשימות שנוצרות פעם אחת, Sectors ו-Tel Aviv funds.
+   - Reference › Universe: ‏135 סימבולים.
+1256. ‏[AB4, ‏AB5] לסגור את ChartLab. בדיקת ה-universe מול Yahoo ו-Alpaca (רשת; כמה דקות):
+   ```powershell
+   cd $HOME\chartlab
+   cd backend; uv run python ..\scripts\check_universe.py
+   ```
+   צפוי: שורה לכל סמל, ובסוף `135 symbols, 0 failed` (כך יצא גם בריצה מה-session ב-2026-12-18, בלי Alpaca). ‏BTC-USD, ‏ETH-USD ו-SOL-USD עם היסטוריה מ-2014, 2017 ו-2020: לפני התיקון של AB5 הם נכשלו עם 30 נרות. לכל קרן יש `first` מ-2019-08 (‏MTF-F115.TA מ-2023-02), ובעמודת note יש `unpriced X of Y open days`. לקרנות יש גם `N invalid bars dropped`: פתיחה מחוץ לטווח (‏849 ב-HRL-F4.TA). בעמודה alpaca יש תשובה לסמלים בארה"ב, ו-`-` לסמלים של תל אביב. הדוח נשמר ב-`data\universe-check.txt`.
+1257. ‏[AB3] הקובץ שלך סומן גרסה 1 בלי גיבוי, ו-XY8 העלה אותו לגרסה 2 עם גיבוי לפני השדרוג. ‏rollback מציע לחזור, ותשובה של לא לא משנה דבר (ChartLab סגור, ואין שינויים מקומיים בקוד):
+   ```powershell
+   cd $HOME\chartlab
+   Get-ChildItem data\backups -Filter 'app-v*'
+   .\scripts\rollback.ps1
+   ```
+   צפוי: ה-`Get-ChildItem` מחזיר קובץ אחד, `app-v1-to-v2-<time>.db`. ‏rollback שואל "Put back app.db as it was before the upgrade from version 1 to 2 ... and move the code to <commit>?". ללחוץ Enter (לא): הוא מדפיס "Nothing changed.", והקובץ נשאר בגרסה 2.
+1258. ‏[AB3, ‏AB5] שדרוג על תיקייה זמנית (לא נוגע ב-`data` שלך), עם migration שקיים רק כאן, ואחריו rollback. ‏ChartLab סגור, ואין שינויים מקומיים בקוד:
+   ```powershell
+   cd $HOME\chartlab
+   $env:CHARTLAB_DATA_DIR = "$env:TEMP\ab3-demo"; New-Item -ItemType Directory -Force $env:CHARTLAB_DATA_DIR | Out-Null
+   cd backend; uv run python -c "import os, sqlite3; from pathlib import Path; from app.storage.schema import ensure; p = Path(os.environ['CHARTLAB_DATA_DIR']) / 'app.db'; c = sqlite3.connect(p); c.execute('CREATE TABLE strategies (name TEXT, document TEXT)'); c.commit(); c.close(); ensure(p, migrations=()); ensure(p, migrations=(lambda conn: conn.execute('CREATE TABLE notes (id INTEGER)'),), commit='next')"; cd ..
+   Get-ChildItem "$env:CHARTLAB_DATA_DIR\backups"
+   .\scripts\rollback.ps1
+   ```
+   צפוי: גיבוי אחד בשם `app-v1-to-v2-<time>.db`. ‏rollback שואל "Put back app.db as it was before the upgrade from version 1 to 2 ... and move the code to <commit>?". אחרי `y` הוא מדפיס Restored, את הנתיב של `app-replaced-<time>.db`, ו-"The code is pinned at <commit>". כאן זה ה-commit הנוכחי, אז הקוד לא זז, רק ה-HEAD מנותק. מ-AB5 הקוד זז קודם והקובץ אחריו, ואם אחד מהם נכשל לא משתנה כלום.
+1259. ‏[AB3] באותו חלון: rollback שני לא דורס כלום, ו-update מדלג כשהקוד נעוץ:
+   ```powershell
+   cd $HOME\chartlab
+   .\scripts\rollback.ps1
+   .\scripts\update.ps1
+   ```
+   צפוי: rollback מדפיס "app.db is at version 1, not 2 ... rolled back already, or changed since. Nothing changed.", ו-update מדפיס "The code is pinned at ... (rollback): not updating" עם הפקודה `git switch main`.
+1260. ‏[AB3] באותו חלון: חזרה ל-main, וקובץ חדש מהקוד נדחה:
+   ```powershell
+   cd $HOME\chartlab
+   git switch main
+   cd backend; uv run python -c "import os, sqlite3; from pathlib import Path; from app.storage.schema import ensure; p = Path(os.environ['CHARTLAB_DATA_DIR']) / 'app.db'; c = sqlite3.connect(p); c.execute('PRAGMA user_version = 5'); c.commit(); c.close(); ensure(p)"; cd ..
+   Remove-Item -Recurse -Force $env:CHARTLAB_DATA_DIR; Remove-Item Env:CHARTLAB_DATA_DIR
+   ```
+   צפוי: ‏`SchemaError: app.db is at schema version 5, written by an unknown commit; this code (commit ...) reads up to version 2, so it does not open the file. ...`. אחר כך התיקייה הזמנית נמחקת.
+1261. ‏[AB0 עד AB5] הבדיקות של ה-phase על Windows:
+   ```powershell
+   cd $HOME\chartlab
+   cd backend; uv run python -m pytest tests/unit/test_schema.py tests/unit/test_appdb_fixture.py tests/unit/test_backup.py tests/api/test_privacy_settings.py tests/unit/data/test_tase_funds.py tests/api/test_tase_funds.py tests/api/test_watchlists.py tests/unit/data/test_universe.py tests/property/test_xy5_properties.py tests/unit/indicators/test_xy5.py tests/skills/test_skills.py tests/golden/test_backtest_golden.py -q
+   ```
+   צפוי: הכול passed. זה כולל שני תהליכים שעולים יחד, ‏rollback על repo זמני (גם כש-checkout נכשל וגם כשההחזרה נכשלת), המחיר מול Bizportal (‏KSM ETF TA-125, ‏384.40 ₪ ב-2026-10-07), ו-gap שנשאר gap עד ה-backtest.
+1262. ‏[AB2, ‏AB5] באותו חלון: ‏shard אחד כמו ב-CI, תקציבי הזמן והחיפוש הלילי על ארבעת המקרים של AB5:
+   ```powershell
+   cd $HOME\chartlab
+   cd backend; uv run python -m pytest --shard 2/6 -q; uv run python -m pytest -m perf --perf -q
+   $env:HYPOTHESIS_PROFILE='nightly'; uv run python -m pytest tests/property/test_xy5_properties.py tests/skills/test_skills.py tests/golden/test_backtest_golden.py tests/unit/test_odds.py -q; Remove-Item Env:HYPOTHESIS_PROFILE
+   ```
+   צפוי: הכול passed. ‏`--shard 2/6` מריץ בערך שישית מהבדיקות (השאר deselected).
+1263. ‏[AB0, ‏AB4] ה-E2E של ה-phase:
+   ```powershell
+   cd $HOME\chartlab
+   cd frontend; npm run e2e -- --trace off e2e/drawings.spec.ts e2e/smoke.spec.ts e2e/tase-funds.spec.ts
+   ```
+   צפוי: הכול passed.
+1264. ‏[AB1, ‏AB3, ‏AB5] ב-GitHub › Actions, הריצה של ה-push של AB5 ל-main: כל 18 ה-jobs ירוקים: ‏`Static gates` (‏ubuntu, ‏windows), ‏`Frontend tests + build` (שניהם), ‏`pytest 1/6` עד `pytest 6/6` (שניהם) ו-E2E (שניהם). אין ריצה שנייה של אותו commit על ענף `claude/...`. ‏`Static gates (windows-latest)` נגמר תוך כמה דקות, והצעד שלו **Rollback (Windows PowerShell)** ירוק. בצעד של update מופיע `PASS pinned by rollback stays`. הכול ירוק תוך בערך 22 עד 28 דקות (לפני AB1: ‏67; הזמנים ב-`docs/AB_PLAN.md` וב-ADR 0174).
+1265. ‏[AB1, ‏AB2, ‏AB5] ‏Actions › CI › **Run workflow** על main: רצים גם `Coverage + indicator scoreboard`, ‏`Hypothesis random search` ו-`Time budgets` (‏ubuntu, ‏windows), ונוצר artifact בשם `indicator-scoreboard`. ‏`Hypothesis random search` ירוק (נכשל ב-2026-12-18, ותוקן ב-AB5), וה-issue `nightly-backend` נסגר בריצה הלילית הירוקה הבאה.
+1266. ‏[AB2, ‏AB5] ‏`docs/FLAKES.md` ב-GitHub: שורה לכל בדיקה לא יציבה, עם הסיבה והמצב, כולל ארבע השורות של AB5. רק `workspace.spec.ts:59` עדיין פתוחה, במעקב, ונסגרת כ-"not reproduced" אם תישאר ירוקה עד 2026-12-31.
+
 ## כללים קבועים
 הכללים עצמם (שפה, ‏Git ומיזוג `origin/main` לפני push, ה-pipeline אחרי מימוש, סוף סבב ובדיקת ה-CI, ‏Smart App Control, נתונים, ‏Alpaca) נמצאים ב-`CLAUDE.md`, ולא חוזרים כאן (‏V8-8). כאן רק מה שאין שם:
 - **‏Review 3:** לכל ממצא חשוב יש בדיקה שנכשלת לפני התיקון. הממצאים נרשמים ב-`docs/REVIEW3.md`.
@@ -1364,6 +1389,45 @@
 - **גיבויים (‏M0):** בבדיקות ה-thread כבוי (`backup_thread=False` ב-conftest, ‏`BACKUP_THREAD=0` ב-E2E), ולכן אין אזהרה לפני הגיבוי הראשון.
 
 ## יומן sessions
+### 2026-12-18 — ‏Phase AB: ‏AB5, הסגירה של Phase AB
+- **לפני הסבב:** מיפוי ה-commits של AB (שלושת ה-commits של AB0 לפני `110a43e8`, ואחריהם AB1 עד AB4 בין ה-commits של XY), והריצה הלילית של 2026-12-18, שהייתה אדומה ב-Hypothesis random search על שלוש בדיקות מחוץ לקוד של AB. שש שאלות בעברית, ועוד אחת באמצע הסבב. התשובות ב-`docs/AB_PLAN.md` ("Answers (2026-12-18, before AB5)"):
+  - הפתיחה של קרן אג"ח מחוץ לטווח נשארת כמו שהיא, ותוחלט לפני XY12.
+  - בדיקת ה-universe רצה מכאן.
+  - "Find a Tel Aviv security" הוא XY11b, לפני XY12.
+  - הדמו הוא רצף חדש אחד.
+  - שלושת הכשלים הליליים מתוקנים ב-AB5.
+  - "מה הבא" נשאר פתוח.
+  - באמצע הסבב: MFI על מחיר שלילי נשאר כמו ב-Pine, והבדיקה תוקנה.
+- **הסקירה:** ‏code-review ‏high על הקבצים ש-AB0 עד AB4 נגעו בהם (`00369e9b..HEAD`), עם ממצא אחד: ‏rollback החזיר את `app.db` לפני שהזיז את הקוד, ולכן checkout שנכשל אחרי זה השאיר קובץ ישן תחת קוד חדש. תוקן: הקוד זז קודם, וכשההחזרה של הקובץ נכשלת הקוד חוזר למקום. שתי בדיקות חדשות, שנכשלו לפני התיקון.
+- **החיפוש הלילי:** תיקון של שלושת המקרים של הלילה, ושל מקרה רביעי שהחיפוש מצא כשהרצתי אותו כאן:
+  - MFI: הטווח נבדק רק על חלונות עם מחיר חיובי, עם `@example` ובדיקה ידנית ש-MFI יוצא ‎−100‎ על מחיר שלילי.
+  - CCI כמעט שטוח: הסבולת תלויה ב-conditioning של החלון.
+  - ה-pnl של עסקה: הסבולת המוחלטת של ה-equity, כי ה-pnl הוא הפרש בין שני ערכי equity.
+  - `fmt`, וגם ה-formatter של ה-skills: מציגים "—" על שבר שהאחוז שלו גולש ל-inf.
+
+  אף ערך של אינדיקטור, backtest או תצוגה לא השתנה. כל מקרה רשום ב-`docs/FLAKES.md`.
+- **תיקון של טענה שלי:** בשאלה על MFI כתבתי שב-CL=F, ב-2020-04-20, ה-MFI יוצא מהטווח. בדקתי מול Yahoo, והוא 39.83, בתוך הטווח. המחיר השלילי אמיתי, וה-MFI *יכול* לצאת מהטווח, אבל זה לא קרה שם. ה-docstring, דף ה-Learn ו-FLAKES תוקנו.
+- **בדיקת ה-universe** (מכאן, מול Yahoo, בלי Alpaca): ‏135 סימבולים, 0 נכשלו, כולל עשר הקרנות. בריצה הראשונה BTC, ‏ETH ו-SOL נכשלו עם 30 נרות, כי `check_universe.py` ביקש מ-1970-01-01, וזה `period1=0` לסמל ב-UTC, ש-yfinance קורא כ"אין התחלה". תוקן ל-1970-01-02.
+- **המסמכים:**
+  - README: ‏135 סימבולים (היה כתוב 97), וכל ההרכב נספר מה-toml. ‏Reference › Universe: ‏135 (היה כתוב 100).
+  - AB_PLAN: ‏"done", סיכום AB5 וזמני ה-CI.
+  - ROADMAP: ‏AB5 מסומן, ו-XY11b נוסף.
+  - XY_PLAN: הסבב XY11b.
+  - ADRs ‏0174, ‏0176 ו-0178: סעיף "Since (AB5)", והאינדקס שלהם.
+  - ARCHITECTURE (סדר ה-rollback), ו-UT_PLAN (בלי AB5 בשאלה 1).
+  - FLAKES: ל-`workspace.spec.ts:59` נכתבה סיבה ותוכנית.
+- **זמני CI** (שבע ריצות ירוקות לפני AB5): ‏ubuntu 22.0 עד 27.6 דקות (ה-E2E הוא הארוך), ‏Windows 13.7 עד 17.5, ‏static 3.6 עד 7.3. לפני AB1: ‏57 דקות ב-ubuntu ו-87 ב-Windows.
+- **pipeline:** ‏ponytail ‏full הוריד assert מיותר ב-`test_skills`. ‏code-review ‏high על ה-commits של הסבב (`56ae985b..HEAD`) מצא שני ממצאים, באותו מקום: החזרת הקוד אחרי כישלון לא נבדקה, ו-checkout שנכשל יכול לכתוב חלק מהקבצים. תוקן: הקוד מוחזר בכוח (לא היו שינויים מקומיים) וה-HEAD נבדק. כש-git לא מצליח, מודפסת הפקודה שמשלימה, ולא "Nothing changed". נוספה בדיקה שלישית. ‏simplify לא רץ, כי התיקונים קטנים ואין כפילות.
+- **המדריך:** ‏`guide-coverage.spec.ts` עבר, וכך גם `tase-funds` ו-`digits` (‏9 passed). ‏guide-shots רץ: 31 צילומים השתנו רק בתאריך או בגודל של דיאלוג בסביבה כאן, והוחזרו. הצילום של About לא השתנה. אין פקד חדש.
+- **בדיקות שרצו:** החיפוש הלילי המלא (`-m hypothesis`, ‏3 shards; אחרי התיקונים כל הקבצים שנגעתי בהם עברו בשני הפרופילים), ‏ruff, ‏format ו-pyright נקיים. כל ה-backend ב-6 shards עבר: ‏12,376 עברו, ‏978 דולגו (הקלטות Alpaca מקומיות ובדיקות Windows), אפס כשלים; ‏`test_schema.py` רץ שוב אחרי תיקון ה-rollback: ‏21 עברו.
+- **מיזוג עם XY8 ו-XY9:** ה-session המקביל דחף קודם את XY8 ו-XY9, עם צעדים 1234 עד 1247 וגרסת schema 2. לכן הדמו של AB זז לצעדים 1248 עד 1266, וצעדי ה-rollback עודכנו לגרסה 2: ל-`app.db` שלך יש עכשיו גיבוי `app-v1-to-v2`, והקובץ הזמני נחתם בגרסה 1 עם `migrations=()`, כמו בבדיקה של ה-CI.
+### 2026-12-18 — ‏Phase XY: ‏XY8 ו-XY9, הצ'אט: תשובות זורמות, המדריך והכלים (‏ADR 0180)
+- **לפני הסבב:** נבדק `anthropic` 2.14.0 מהקוד המותקן: `beta.messages.stream` כ-async context manager, ‏`current_message_snapshot` (‏AssertionError לפני `message_start`), ‏`thinking.block_binding` עם `drop_block`, בלוק `fallback`, ‏`cache_control` ברמה העליונה. ‏spike הראה ש-SSE עובר בזמן אמת דרך שני ה-`BaseHTTPMiddleware` ודרך ה-proxy של Vite, ושביטול ה-task סוגר את ה-stream. ‏`sse-starlette` לא בשימוש (‏SSE נכתב ידנית על `StreamingResponse`), אז אין תלות חדשה. שמונה שאלות נשאלו בעברית. התשובות ב-`docs/XY_PLAN.md` ("Answers (2026-12-18, before XY8 and XY9)"): ‏Claude עונה בשפת השאלה (`dir="auto"`); עד 200 שיחות, בתוך הגיבוי; ‏Opus 5.5 ב-medium (לא low המומלץ); מגירה מימין עם `Ctrl+/`; ‏This screen דלוק בהתחלה ושולח הכול; 8 קריאות ואז "Tool limit reached (8)"; שורת כלי מקופלת עם JSON; שורת הסבר בלבד ב-Keys & privacy, בלי מתג חדש.
+- **מה נבנה:** ‏`app/assistant/chat.py` (הלולאה: סבב זורם, ‏meter אחד לסבב גם כש-Stop, כלים דרך `catalog.call` ב-worker thread, ‏`<tool_data>` אחרי `guard`), ‏`app/api/chat.py` (‏`POST /assistant/chat` עם בדיקות לפני הבית הראשון, ‏task ותור לאירועים, ‏Stop, ‏CRUD לשיחות), ‏`app/storage/conversations.py` ו-migration ראשון 1←2 עם `app-v2.db`, ‏`app/learn_links.py` (העוגנים עברו מהבדיקות, ‏`fix_links`), ‏`claude.api_error`. ‏Frontend: ‏`src/chat` (הפאנל, הזרם, ‏Stop, רשימת השיחות, שורות כלים, ‏Markdown שפותח רק `learn:`, ‏`ChatDrawer` לתצוגות שאינן הגרף), ‏`src/api/chat.ts`, ‏`chatStore`, טאב ב-rail, כפתור בסרגל העליון, ‏`toggleChat` ו-`Ctrl+/` לפי `event.code`. ‏snapshot של שש המשימות הקיימות (`test_xy8_claude_snapshot.py`) הוקלט לפני כל שינוי בקוד משותף, ולא השתנה.
+- **pipeline:** ‏ponytail ‏full מצא באג אחד: שאלה של רווחים בלבד הפילה את ה-route (500), ועכשיו היא נדחית (422). כמו כן קוצרה טבלת התוויות של הכלים. ‏code-review ‏high על `fca6c3c0..HEAD` מצא שבעה ממצאים. כולם תוקנו, וכל תיקון קיבל בדיקה שנכשלה בלי התיקון (נבדק עם stash, או ב-act אחד שמדמה את Chrome): (1) תשובה שנקטעה ב-max_tokens או סורבה השאירה tool_use בלי תוצאה או תור ריק, וכל שאלה אחריה בשיחה נדחתה ב-400. עכשיו נשמר רק הטקסט. (2) בסגירת האפליקציה תשובה שזרמה לא נשמרה, כי `app.db` נסגר לפני ה-finally שלה. עכשיו ה-lifespan מחכה לה. (3) פתיחת שיחה אחרת באמצע תשובה ערבבה שיחות ושלחה Stop ל-id הלא נכון. (4) ‏Esc בשינוי שם שינה בכל זאת (blur אחרי הסרת השדה). (5) הצ'אט עבד רק בגרף: ה-side panel מתחת לדף ו-inert. נוספו מגירה מעל הדף וכפתור בסרגל העליון. (6) הטקסט של כלי שנכשל לא עבר `guard`. (7) ה-escape של `</tool_data` היה תלוי באותיות גדולות וקטנות. סבב review שני, ‏high על `b4703094..HEAD` (המגירה והתיקונים נכתבו אחרי הסבב הראשון), מצא שלושה ממצאים, ובנוסף נבדקו שני דברים שהיועץ העלה. כולם תוקנו עם בדיקה שנכשלה קודם: (8) מחיקת השיחה שעונה השאירה את הפאנל על id שנמחק, ולכן Delete מושבת בזמן תשובה. (9) שאלה שנשלחה בזמן ששיחה אחרת נטענת יצאה תחת ה-id החדש, כשעל המסך עדיין ההודעות של השיחה הקודמת. עכשיו הפאנל מתרוקן מיד, ושום שאלה לא יוצאת עד שההודעות מגיעות. (10) ה-Esc של המגירה לא סימן שהוא טופל, וסגר גם פאנל של הדף מתחתיה. (11) המגירה כיסתה את דף ה-learn שהקישורים שלה פותחים. עכשיו היא ב-z-index 55, בין הדף לבין ה-learn, וה-E2E לוחץ דרך הקישור. (12) הכפתור החדש בסרגל העליון גרם לגלישה של 31px ב-1280px בגרף, ולכן בגרף הוא יוצא מהסרגל מתחת ל-1440px, כמו כפתור ה-theme (ל-rail יש כפתור משלו). צילומי הגרף חזרו לגרסה בלי הכפתור. (13) ה-E2E ב-CI מצא שקבוצת Claude ב-rail דחפה את התוכן שלו 43px מתחת לחלון של 1280×800. העמוד נגלל כשנפתח דיאלוג, הקו ב-`drawing-alerts` הוחמץ, וההתראה שנשארה הפילה את follow-ups, ‏scan ו-guide-coverage. עכשיו ה-rail נגלל בתוך עצמו, ו-`smoke.spec` בודק שאין גלילה אנכית בעמוד. ‏simplify לא הורץ: אחרי ponytail והתיקונים לא נשארה כפילות ששווה להסיר.
+- **בדיקות שרצו:** ‏`tests/tools/test_chat.py` (‏28), ה-backend המלא ב-6 shards (מצא שתי בעיות שתוקנו: ה-lifespan סגר את `claude_async` רק כש-`claude` הוגדר, ובדיקות שמגדירות רק את `claude` נפלו; ובדיקות ה-snapshot של מסמך ההגדרות (‏LP9, ‏NT2 עד NT7, ‏DEF10) מוציאות עכשיו את משימת Chat, כמו שמוציאות שדות של סבבים קודמים. ‏`test_board_api` נכשל פעם אחת תחת עומס ועבר לבד; הרצה שקטה אחרי התיקונים: ‏13,081 passed, בלי כישלון). ‏vitest המלא: ‏2,472 passed. ‏ruff, ‏format ו-pyright נקיים. ‏vitest של `src/chat`, ‏store, ‏components שהשתנו; ‏lint, ‏typecheck ו-prettier נקיים; ‏E2E של `chat.spec` (3) ו-`guide-coverage`. הצילומים צולמו מחדש. נשמרו רק אלה שהשינוי בהם הוא הכפתור החדש בסרגל העליון או ב-rail (ושינוי התאריך שבא איתם). שאר ההבדלים (סדר בדיקות, נתונים לפי תאריך) הוחזרו. לבדיקת indicators and analysis ב-`guide-shots` נוסף timeout כמו לשכנות שלה.
+- **הערה:** אין התנגשות מספרים: ב-main נדחף רק התכנון של Phase UT, ולכן ‏ADR 0180, צעדים 1234 עד 1247 וגרסת schema 2 נשארו.
+
 ### 2026-12-17 — ‏Phase XY: ‏XY7, קטלוג כלים אחד ושרת MCP לקריאה בלבד (‏ADR 0179)
 - **לפני הסבב:** החבילה `mcp` 2.3.0 נבדקה מהקוד המותקן. ‏FastMCP נקרא עכשיו `MCPServer`, וה-`Server` ברמה הנמוכה מקבל את ה-schema של כל כלי כנתונים. גם `import mcp` טוען את pywin32 ב-Windows. קובץ ההגדרות של Claude Desktop נבדק מול התיעוד הרשמי, מתוך המאגר שלו ב-GitHub. 23 endpoints מועמדים נקראו על נתונים זרועים, וטבלאות `app.db` הושוו לפני כל קריאה ואחריה. ‏POST /backtest, ‏/setup-history ו-/evaluate/luck כותבים trial, ו-GET /calendar עם symbols מתחיל הורדה. שמונה שאלות נשאלו בעברית, ובכולן נבחרה האפשרות המומלצת. התשובות ב-`docs/XY_PLAN.md` ("Answers (2026-12-17, before XY7)"): ‏כ-12 כלים מרכזיים; ה-skills נשארים כמו שהם; קבוצת תלויות `mcp`; רשימת endpoints מותרים ובדיקת `app.db`; המדריך כ-tool; ‏`limit` עם תקרה; ערך מלא ולידו display; שורה אחת כש-ChartLab לא רץ.
 - **מה נבנה:** ‏`app/tools/catalog.py` (‏14 כלים כנתונים, ‏`call` דרך `send` שמוזרק, ‏`display` מ-`fmt` עם ה-tick, ‏`limit` ו-`cut`, ‏`render` עם תקרה של 100,000 תווים), ‏`app/tools/http.py` (‏urllib ל-127.0.0.1:8000 בלי proxy, ‏timeout של 120 שניות), ‏`app/tools/mcp_server.py` (‏`Server` ברמה הנמוכה ב-stdio, המודול היחיד שמייבא `mcp`). ‏`scripts/install_mcp.py` עם `install-mcp.ps1` (‏ASCII, ‏CRLF) ו-`install-mcp.sh`. ‏`mcp==2.3.0` ב-`[dependency-groups]` וב-`default-groups`, ולכן `uv sync` מתקין אותה בלי לשנות את הסקריפטים או את CI. ב-API נוסף `GET /journal?settle=false`, ו-`schema.ts` הופק מחדש. ברירת המחדל לא השתנתה. סעיף במדריך (Claude skills › Claude Desktop (MCP)), ושורות ב-CLAUDE.md, ‏README, ‏ARCHITECTURE ו-ROADMAP.

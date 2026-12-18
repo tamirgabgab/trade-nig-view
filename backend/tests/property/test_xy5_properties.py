@@ -3,9 +3,11 @@
 from __future__ import annotations
 
 import numpy as np
-from hypothesis import given, settings
+from hypothesis import example, given, settings
 from hypothesis import strategies as st
+from numpy.lib.stride_tricks import sliding_window_view
 
+from app.indicators import core
 from app.indicators.catalog import CATALOG
 from app.models.bars import BarFrame
 from tests.golden.harness import check_no_lookahead
@@ -36,11 +38,32 @@ def _valid(x: np.ndarray) -> np.ndarray:
     return x[~np.isnan(x)]
 
 
+def _falling_below_zero() -> BarFrame:
+    """Closes falling by 1 to 0 with a low under zero: the last typical prices are negative
+    (the nightly search's case of 2026-12-18, FLAKES.md)."""
+    close = np.array([6.0, 5.0, 4.0, 3.0, 2.0, 1.0, 0.0])
+    low = np.array([2.0, 1.0, 0.0, -1.0, -2.0, -3.0, -0.5])
+    return BarFrame.from_columns(
+        time=np.arange(7) * 3_600, open=close, high=close, low=low, close=close, volume=np.ones(7)
+    )
+
+
 @settings(max_examples=60, deadline=None)
 @given(frame=bars())
+@example(frame=_falling_below_zero())
 def test_bounded_oscillators_stay_in_their_range(frame: BarFrame) -> None:
-    mfi = _valid(CATALOG["mfi"].run(frame, PARAMS["mfi"])["mfi"])
-    assert ((mfi >= 0) & (mfi <= 100)).all()
+    """MFI is within 0 to 100 where every typical price of its window (and the bar before) is
+    positive: a negative price makes a negative money flow, which can take the MFI out of the range,
+    as Pine's ``ta.mfi`` (prices below zero are real: CL=F on 2020-04-20; the user's decision
+    2026-12-18, FLAKES.md)."""
+    n = 4
+    mfi = CATALOG["mfi"].run(frame, PARAMS["mfi"])["mfi"]
+    p = core.source(frame, "hlc3")
+    if len(p) > n:
+        positive = sliding_window_view(p > 0, n + 1).all(axis=1)
+        positive = np.concatenate([np.zeros(n, bool), positive])
+        mfi = _valid(mfi[positive])
+        assert ((mfi >= 0) & (mfi <= 100)).all()
     r = _valid(CATALOG["willr"].run(frame, PARAMS["willr"])["percent_r"])
     assert ((r >= -100 - 1e-9) & (r <= 1e-9)).all()
     aroon = CATALOG["aroon"].run(frame, PARAMS["aroon"])
@@ -90,13 +113,40 @@ def test_ichimoku_cloud_under_the_bar_is_the_spans_drawn_there(frame: BarFrame) 
     assert (a[ok] <= hi[ok] + 1e-9).all()
 
 
+def _cci_conditioning(frame: BarFrame, n: int) -> np.ndarray:
+    """|mean| / mean absolute deviation of each CCI window of hlc3 (NaN before the first): the
+    factor by which a price's rounding error grows in the CCI."""
+    windows = sliding_window_view(core.source(frame, "hlc3"), n)
+    mean = windows.mean(axis=1)
+    md = np.abs(windows - mean[:, None]).mean(axis=1)
+    with np.errstate(divide="ignore", invalid="ignore"):  # a flat window has no CCI to compare
+        return np.concatenate([np.full(n - 1, np.nan), np.abs(mean) / md])
+
+
+def _nearly_flat() -> BarFrame:
+    """Five equal bars after one whose high is 6e-8 above them (the nightly search's case of
+    2026-12-18, FLAKES.md): the CCI is -40, computed to about 3e-6."""
+    flat = np.full(6, 100.0)
+    high = flat.copy()
+    high[0] = 100.00000005960464
+    return BarFrame.from_columns(
+        time=np.arange(6) * 3_600, open=flat, high=high, low=flat, close=flat, volume=flat * 0
+    )
+
+
 @settings(max_examples=60, deadline=None)
 @given(frame=bars(), shift=st.floats(-50.0, 50.0), scale=st.floats(0.5, 4.0))
+@example(frame=_nearly_flat(), shift=0.0, scale=3.0)
 def test_cci_and_willr_ignore_the_price_level_and_scale(
     frame: BarFrame, shift: float, scale: float
 ) -> None:
     """Both measure the price against its own window: an affine change of every price (a positive
-    scale) leaves them unchanged."""
+    scale) leaves them unchanged.
+
+    The CCI's tolerance follows its window: the rounding of a price (a relative 1.1e-16) reaches
+    the CCI multiplied by the window's |mean| / deviation (``_cci_conditioning``), so a nearly flat
+    window is compared to 100 times that, and a usual one to 1e-6 (the nightly search's case of
+    2026-12-18, FLAKES.md)."""
     moved = BarFrame.from_columns(
         time=frame.time,
         open=frame.open * scale + shift,
@@ -112,4 +162,11 @@ def test_cci_and_willr_ignore_the_price_level_and_scale(
         before = CATALOG[indicator].run(frame, params)[output]
         after = CATALOG[indicator].run(moved, params)[output]
         both = ~np.isnan(before) & ~np.isnan(after)
-        np.testing.assert_allclose(after[both], before[both], rtol=1e-6, atol=1e-6)
+        if not both.any():
+            continue
+        rtol = np.full(len(frame), 1e-6)
+        if indicator == "cci":
+            worst = np.fmax(_cci_conditioning(frame, 6), _cci_conditioning(moved, 6))
+            rtol = np.fmax(rtol, 100 * np.finfo(float).eps * worst)
+        error = np.abs(after[both] - before[both])
+        assert (error <= 1e-6 + rtol[both] * np.abs(before[both])).all()

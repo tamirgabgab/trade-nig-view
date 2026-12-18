@@ -1,6 +1,6 @@
 # Phase UT — Using the screen: home, notifications, the side panel, page charts (plan)
 
-- Status: **planned 2026-12-18.** Not started; its place after or between XY8 to XY17 and AB5 is the user's call.
+- Status: **planned 2026-12-18.** Not started; its place after or between XY10 to XY17 is the user's call (AB5, XY8 and XY9 are done).
 - Asked for by the user on 2026-12-18: a broad look at how ChartLab looks and works, then nine of twelve proposals
   picked by the user (1, 2, 3, 4, 6, 7, 8, 10, 11) as "Phase UT". The proposals left out (5 workspaces, 9 the wide
   screen, 12 a focus mode) stay outside the phase, unless the user adds them.
@@ -176,7 +176,7 @@ element's position, or a unit test), then fixed. Found in the review (the guide'
 ## Answers (2026-12-18, before UT1)
 | Question | Answer |
 |---|---|
-| When | Now: Phase UT goes before XY8 (the user said to start UT1). |
+| When | Now: the user said to start UT1. XY8 and XY9 (the chat panel) landed on `main` the same day from another session, so UT3's side panel takes the chat panel as one more tab. |
 | A KPI value too wide for one line | Steps down one tier and stays on one line: 16px values (boxed or plain) to 14px, the lead's 24px to 16px; the Planner's 24px cards to 16px. A change or a count moves to its own small line under the value. |
 | The Strategy panel's tabs | One row that scrolls sideways, the active tab scrolled into view. |
 | The Settings list taller than the window | It scrolls as it does; a thin shadow at its bottom edge says more is below. |

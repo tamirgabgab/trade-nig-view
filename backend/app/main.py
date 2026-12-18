@@ -6,6 +6,7 @@ module must not create ``data/bars.db`` (tech debt T1), so ``app`` is built lazi
 
 from __future__ import annotations
 
+import asyncio
 import json
 import logging
 from collections.abc import AsyncGenerator, Awaitable, Callable
@@ -39,6 +40,7 @@ from app.api import (
     bars,
     board,
     calendar,
+    chat,
     data_settings,
     drawings,
     equity_compare,
@@ -172,6 +174,7 @@ from app.settings_live import LiveSettings, settings_store
 from app.storage import schema
 from app.storage.backtest_runs import BacktestRuns
 from app.storage.backup import BackupService
+from app.storage.conversations import Conversations
 from app.storage.decisions import Decisions
 from app.storage.documents import DocumentStore
 from app.storage.drawings import DrawingsRepository
@@ -497,6 +500,7 @@ def close_stores(app: FastAPI) -> None:
         "synthetic",
         "event_studies",
         "agent_runs",
+        "conversations",
     )
     for name in stores:
         getattr(app.state, name).close()
@@ -506,9 +510,16 @@ def close_stores(app: FastAPI) -> None:
 async def _lifespan(app: FastAPI) -> AsyncGenerator[None]:
     """On shutdown: stop the background jobs and close ``app.db`` and the Claude client."""
     yield
+    tasks = list(app.state.chat_live.values())  # answers still streaming (XY8)
+    for task in tasks:
+        task.cancel()
+    if tasks:  # each saves what it has before app.db closes
+        await asyncio.wait(tasks, timeout=5)
     close_stores(app)
     if app.state.claude is not None:
         app.state.claude.close()
+    if app.state.claude_async is not None:
+        await app.state.claude_async.close()
 
 
 def create_app(settings: Settings | None = None) -> FastAPI:  # noqa: PLR0915 - a service a line
@@ -832,6 +843,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:  # noqa: PLR0915 - 
         if isinstance(v, SecretStr) and v.get_secret_value()
     )
     app.state.claude = None
+    app.state.claude_async = None  # the chat's (XY8): the same key and host, streamed
     if settings.anthropic_api_key is not None:
         import anthropic  # noqa: PLC0415 - only with a key: the SDK adds ~1 s to the start
 
@@ -839,6 +851,11 @@ def create_app(settings: Settings | None = None) -> FastAPI:  # noqa: PLR0915 - 
             api_key=settings.anthropic_api_key.get_secret_value(),
             base_url=ANTHROPIC_URL,  # Keys & privacy's host, whatever the environment says
         )
+        app.state.claude_async = anthropic.AsyncAnthropic(
+            api_key=settings.anthropic_api_key.get_secret_value(), base_url=ANTHROPIC_URL
+        )
+    app.state.conversations = Conversations(app_db)  # XY8
+    app.state.chat_live = {}  # conversation id -> the task of its answer now streaming
 
     # NT7 (ADR 0170): the research agent's runs, proposals and holdout ledgers.
     app.state.agent_runs = DocumentStore(app_db, "agent_runs", ChartLabError)
@@ -900,6 +917,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:  # noqa: PLR0915 - 
         strategies.router,
         assistant.router,
         backtest_runs.router,
+        chat.router,
         backtest.router,
         research.router,
         event_research.router,

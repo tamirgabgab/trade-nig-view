@@ -40,6 +40,7 @@ from pathlib import Path
 
 from app.config import REPO_ROOT
 from app.storage.backup import Backup, BackupError, Policy, mirror, prune, take
+from app.storage.conversations import SCHEMA as CHAT_SCHEMA
 
 logger = logging.getLogger(__name__)
 
@@ -47,7 +48,13 @@ logger = logging.getLogger(__name__)
 #: transaction's connection (never ``executescript``, which commits).
 Migration = Callable[[sqlite3.Connection], None]
 
-MIGRATIONS: tuple[Migration, ...] = ()
+
+def _v2_chat_conversations(conn: sqlite3.Connection) -> None:
+    """XY8 (ADR 0180): the chat's conversations (``app.storage.conversations``)."""
+    conn.execute(CHAT_SCHEMA)
+
+
+MIGRATIONS: tuple[Migration, ...] = (_v2_chat_conversations,)
 VERSION = 1 + len(MIGRATIONS)
 #: How long a start waits for another process's migration (or write) before it gives up.
 LOCK_S = 600.0

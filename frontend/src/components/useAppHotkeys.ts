@@ -12,8 +12,10 @@ import {
   opensShortcuts,
   redoesChart,
   savesLayout,
+  togglesChat,
   undoesChart,
 } from './keyTarget.ts';
+import { NARROW_QUERY } from './useMediaQuery.ts';
 import { opensSymbolSearch } from './symbolSearch.ts';
 import { useGlobalHotkey } from './useGlobalHotkey.ts';
 import { saveLayoutNow } from '../store/layoutSync.ts';
@@ -58,6 +60,14 @@ export function useAppHotkeys(): void {
     opensPalette,
     () => {
       ui().openModal('palette');
+    },
+    true,
+  );
+  // The chat beside every view (XY8): the side panel's tab on the chart, a drawer on a page.
+  useGlobalHotkey(
+    togglesChat,
+    () => {
+      ui().toggleChat(window.matchMedia(NARROW_QUERY).matches);
     },
     true,
   );

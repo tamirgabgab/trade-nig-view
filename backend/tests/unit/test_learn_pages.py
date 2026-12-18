@@ -13,6 +13,7 @@ import pytest
 from app.api.learn import CONCEPT_PAGES
 from app.config import REPO_ROOT
 from app.indicators.catalog import CATALOG
+from app.learn_links import anchor_of, heading_anchors
 
 LEARN_DIR: Path = REPO_ROOT / "docs" / "indicators"  # Settings.learn_dir's default
 GUIDE_DIR: Path = REPO_ROOT / "docs" / "guide"
@@ -207,32 +208,6 @@ ALL_PAGES = sorted(p.stem for p in LEARN_DIR.glob("*.md") if p.stem != "README")
 
 #: `[text](learn:slug#heading)` and `[term](glossary:term)` (frontend/src/components/learnLinks.ts).
 _LINK = re.compile(r"\]\((learn|glossary):([^)\s]*)\)")
-_MD_LINK = re.compile(r"\[([^\]]*)\]\([^)]*\)")
-
-
-def anchor_of(heading: str) -> str:
-    """A heading's anchor, as the frontend makes it: its plain text (links keep their text, the
-    marks * ` $ go) in lower case, every run of other characters as '-'."""
-    text = re.sub(r"[*`$]", "", _MD_LINK.sub(r"\1", heading)).strip().lower()
-    return re.sub(r"[^a-z0-9]+", "-", text).strip("-")
-
-
-def headings(markdown: str, levels: tuple[str, ...] = ("## ", "### ")) -> list[str]:
-    """The text of the page's headings at ``levels``, outside fenced code blocks."""
-    found: list[str] = []
-    fenced = False
-    for line in markdown.splitlines():
-        if line.startswith("```"):
-            fenced = not fenced
-        elif not fenced and line.startswith(levels):
-            found.append(line.split(" ", 1)[1])
-    return found
-
-
-def heading_anchors(markdown: str, levels: tuple[str, ...] = ("## ", "### ")) -> set[str]:
-    """Anchors of the headings a link can target: those without math (KaTeX renders math into
-    text the anchor rule does not see, so such a heading has no stable anchor)."""
-    return {anchor_of(h) for h in headings(markdown, levels) if "$" not in h}
 
 
 def missing_sections(markdown: str, sections: tuple[str, ...] = V2_SECTIONS) -> list[str]:
