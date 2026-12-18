@@ -255,8 +255,9 @@ Other learn pages explain the ideas behind them: [Bars and sessions](learn:bars-
 
 ## The analysis tabs
 
-They are in the sidebar's **Analysis** group. Each reads the active chart's symbol, interval and ADJ, and stops at
-a replay's cursor, so it answers as of that bar with only the bars before it.
+They are in the sidebar's **Analysis** group, under **More tabs** unless pinned
+([The sidebar](learn:guide-chart#the-sidebar)). Each reads the active chart's symbol, interval and ADJ, and stops at a
+replay's cursor, so it answers as of that bar with only the bars before it.
 
 - **The verdict card** (**Headline**) on top of Forecast, Volatility, Regime, Risk, Trade plan and News gives the
   answer in one number, a line and a badge. **Details** under it unfolds the tables and charts behind it; each tab

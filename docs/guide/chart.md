@@ -658,7 +658,7 @@ page of dated events: what the market does, and what the watchlists' symbols do.
 
 ![The screener](img/screener.png)
 
-The rail's **Open screener** (or `Ctrl+K` › **Open screener**, `Alt+Shift+7`, the address `#/screener`) filters a
+**More tabs** › **Screener** at the rail's foot (or `Ctrl+K` › **Open screener**, `Alt+Shift+7`, the address `#/screener`) filters a
 watchlist or the trading universe on each symbol's **last closed daily bar**, on dividend-adjusted prices: no live
 price, and nothing from a bar still forming (on an ex-dividend day its Change % differs a little from the
 watchlist's, which is on raw prices). Values of the past, not advice.
@@ -696,7 +696,7 @@ watchlist's, which is on raw prices). Values of the past, not advice.
 
 ![The Watch board: a watcher's row with its state, conditions met, distance in % and ATR, last price and its age, the next check and Telegram](img/watch-board.png)
 
-The rail's **Open watch board** (or `Ctrl+K` › **Open watch board**, `Alt+Shift+8`, the address `#/board`, or
+**More tabs** › **Watch board** at the rail's foot (or `Ctrl+K` › **Open watch board**, `Alt+Shift+8`, the address `#/board`, or
 **Open the board** in Alerts › Watchers; it can also be Settings › General's start view) shows every active
 [watcher](#watchers) × symbol as its last check left it, live: a row changes the moment a check or a price changes it,
 with nothing to refresh. Values of closed bars and of trades that already arrived, not advice.
