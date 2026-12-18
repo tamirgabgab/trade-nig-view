@@ -1112,3 +1112,29 @@ test('desk', async ({ page }) => {
   await page.screenshot(shot('news'));
   await clearDrawings(page);
 });
+
+test('the notification centre', async ({ page }) => {
+  // UT4: the centre's kinds, answered here (the offline backend fires nothing).
+  const at = Math.floor(Date.now() / 1000);
+  const message = (id: number, ago: number, kind: string, title: string, extra = {}) => ({
+    id, created: at - ago, kind, title, body: '', link: null, read: id < 3, ...extra }); // prettier-ignore
+  const messages = [
+    message(5, 60, 'watcher', 'Moving averages lined up: SMA 20 231.40 > SMA 50 228.10', {
+      link: { symbol: 'AAPL' },
+    }),
+    message(4, 900, 'follow_up', 'AAPL, Moving averages lined up: day 1', {
+      body: 'entry 121.00; now 121.50, +0.41% gross',
+      link: { symbol: 'AAPL', tab: 'alerts' },
+    }),
+    message(3, 3600, 'account', 'Swing: bought 12 MSFT at the open', { link: { view: 'agents' } }),
+    message(2, 7200, 'app', 'Could not save the layout', { link: { view: 'chart' } }),
+    message(1, 86_400, 'alert', 'SPY crossed 600.00', { link: { symbol: 'SPY' } }),
+  ];
+  await page.route('**/api/inbox', (route) => route.fulfill({ json: { messages, unread: 3 } }));
+  await freshStart(page);
+  await page.getByRole('button', { name: 'Notifications, 3 unread' }).click();
+  await page.getByRole('dialog', { name: 'Notifications' }).getByRole('listitem').first().waitFor();
+  await page.mouse.move(0, 0);
+  await page.waitForTimeout(500);
+  await page.screenshot(shot('notification-centre'));
+});

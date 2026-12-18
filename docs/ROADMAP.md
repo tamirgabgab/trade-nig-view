@@ -973,7 +973,8 @@ against XY10 to XY17 is the user's call. The questions before each round are at 
   at 800 px, Settings' cut list, the Watchlist's gap, empty pages (ADR 0181)
 - [x] UT2 — The right rail with names and pinned tabs; transitions between views and of the side panel (ADR 0182)
 - [x] UT3 — The side panel wide (half the window) and split (two tabs at once); two-column layouts when wide (ADR 0184)
-- [ ] UT4 — The notification centre: a bell with unread messages, every message kept with a link to its place
+- [x] UT4 — The notification centre: a bell with unread messages, every message kept with a link to its place
+  (ADR 0187)
 - [ ] UT5 — The Today view: what changed in your own things since the last look, pulled, never pushed
 - [ ] UT6 — One kit for the page charts: the axis, a hover readout, a crosshair, zoom, PNG
 - [ ] UT7 — The Planner's results as a story: a sentence, the chart, the numbers; the assumptions folded

@@ -422,6 +422,8 @@ code.
 
 ### The notification centre
 
+![The notification centre open from the bell: a watcher, a follow-up, a paper account's note, a failure and an alert](img/notification-centre.png)
+
 The bell keeps what happened, newest first, for **Keep notifications (days)** (30, Settings › Notifications), in
 `app.db`, whatever the channels say and whether or not the app was open: the **alerts** and **watchers** that fired,
 the **follow-ups**' check-ins and exits, the **paper accounts**' notes (fills, the kill switch, a board's change), a
