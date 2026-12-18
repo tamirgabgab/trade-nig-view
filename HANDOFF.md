@@ -1530,7 +1530,11 @@
     - ‏log ישן מה-cache סימן ריצה מהירה כ-"no longer in the log".
     - שגיאה בקריאה נספרה כ"נעלם".
   - ‏simplify לא הורץ: אחרי ponytail ושני הסבבים לא נשארה כפילות.
-- **בדיקות שרצו:** ‏RESULTS_PLACEHOLDER
+- **בדיקות שרצו:**
+  - ‏backend: הכול ב-6 shards, בלי `-n`, אחרי המיזוג עם UT3: ‏13,139 passed. נכשלה בדיקה אחת, `test_agent_defaults`, כי `origin` הוא שדה חדש ב-`AgentOut`. הוא נוסף לרשימת השדות שנוספו מאז, עם הערך null. ‏ruff, ‏format ו-pyright נקיים.
+  - ‏frontend: ‏vitest המלא, ‏2537 passed. ‏`typeRoles` נכשלה על `font-weight: normal`, ותוקנה ל-400. ‏lint, ‏typecheck ו-prettier נקיים.
+  - ‏E2E לפני המיזוג: ‏chat (‏8, שלוש חדשות), ‏guide-coverage, ‏alerts, ‏drawing-alerts, ‏follow-ups, ‏scan, ‏agents, ‏agent, ‏smoke ו-digits, ‏39 passed. אחרי המיזוג: אותם specs בלי digits, ‏32 passed.
+  - צילום חדש אחד: `chat-agent-variant.png`. ‏`chat-proposal.png` לא השתנה.
 - **הערה:** ‏ADR 0185 וצעדי הדמו 1314 עד 1325, כי UT3 לקח את ADR 0184 ואת הצעדים 1302 עד 1313 (נדחף ל-main באותו יום). גרסת ה-schema נשארת 2, כי אין migration.
 ### 2026-12-18 — ‏Phase UT: ‏UT3, ‏side panel רחב ומפוצל (‏ADR 0184)
 - **לפני הסבב:** ארבע שאלות בעברית, ובכולן נבחרה האפשרות המומלצת (ב-`docs/UT_PLAN.md`, "Answers (2026-12-18, before UT3)"): רק Strategy נפתח רחב כברירת מחדל, וכל טאב שומר רוחב משלו; פיצול לשני טאבים לכל היותר, דרך Open below או `Shift`+קליק; הכול נשמר בדפדפן, בלי שינוי ב-backend; הכול בסבב אחד.
