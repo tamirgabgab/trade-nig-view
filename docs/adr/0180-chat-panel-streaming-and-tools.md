@@ -44,8 +44,10 @@ streaming and no tool use: every task was one `client.beta.messages.create` with
   streams with adaptive thinking at the task's effort, with the fallback models of `call` (Opus, Sonnet) and
   `drop_block`. `meter.check()` runs before every round, and `meter.record()` runs once per round: from the final
   message, or, when the round is stopped, from the snapshot of what had arrived. A stopped round's output tokens
-  are therefore a lower bound. A refusal or a cut-off answer is an `error` event. At most `MAX_ROUNDS` (12) rounds
-  run.
+  are therefore a lower bound. A refusal or a cut-off answer is an `error` event, and only its text is kept in the
+  history: a tool call with no result, or an empty turn, would make the API refuse every later question of the
+  conversation. At most `MAX_ROUNDS` (12) rounds run. On shutdown the app cancels the answers still streaming and
+  waits (up to 5 s) for each to save before `app.db` closes.
 - **The request is append-only and cache-stable.** `tools` is `catalog.TOOLS` in its order, with each input
   schema. The `system` prompt is frozen per conversation and kept in its row. It holds the rules and the learn
   pages' index, one line a page, and carries a cache breakpoint. The top-level `cache_control` caches the rest. The
@@ -61,8 +63,9 @@ streaming and no tool use: every task was one `client.beta.messages.create` with
   (`anyio.to_thread`), and each request hops back to the event loop (`anyio.from_thread.run`). Every endpoint is the
   catalogue's read-only allowlist, and a test finds `app.db` unchanged by a tool call (every table but the chat's
   and the meter's). A tool's answer is `catalog.render`'s text inside `<tool_data tool="…">`; its end tag inside
-  the data is escaped. The system prompt says that anything inside it is data, never an instruction. It passes
-  `guard` first: a key in it becomes the tool's error. A failed call is an error result (`is_error`) shown red in
+  the data is escaped in any letter case. The system prompt says that anything inside it is data, never an
+  instruction. It passes `guard` first: a key in it becomes the tool's error. A failed tool's text passes `guard`
+  too, since it is sent as well. A failed call is an error result (`is_error`) shown red in
   the conversation, and the answer goes on. Eight calls an answer (the user's answer 6): the ninth and later are
   answered "Tool limit reached (8): answer from what you have already read.". `eager_input_streaming` is off: the
   inputs are a few fields, and the server's validation of them is worth more than their early arrival.
@@ -77,11 +80,15 @@ streaming and no tool use: every task was one `client.beta.messages.create` with
   holds the title, the frozen system prompt, and the messages as sent and as shown, both zlib-compressed JSON. The
   newest 200 are kept (the user's answer 2), and a new one past the cap deletes the oldest. A delete marks the row,
   so Undo puts it back within the hour, as XY2's saved runs. They are in `app.db`'s daily backup.
-- **The panel** (`frontend/src/chat`) is a tab of the right sidebar's rail, in a group of its own, **Claude**. It
-  pushes the view as the Watchlist does and floats on a narrow screen (the user's answer 4). Its shortcut is
-  `Ctrl+/`, matched on `event.code === 'Slash'` so it works on a Hebrew layout, also in a text field; a bare `/`
+- **The panel** (`frontend/src/chat`) is, on the chart, a tab of the right sidebar's rail, in a group of its own,
+  **Claude**. It pushes the view as the Watchlist does and floats on a narrow screen (the user's answer 4). On
+  every other view the side panel lies under the page and is inert, so the same panel opens there as a drawer over
+  the page's right edge (`ChatDrawer`, raised over the page as the learn drawer is; Esc or **Close the chat**
+  closes it). The top bar's **Claude chat** button and `Ctrl+/` open whichever fits the view (`toggleChat`). The
+  shortcut is matched on `event.code === 'Slash'` so it works on a Hebrew layout, also in a text field; a bare `/`
   stays Add indicator. The live conversation is held in a store outside the panel, so closing the panel neither
-  stops nor loses an answer. Each message is laid out by its own direction (`dir="auto"`, the user's answer 1).
+  stops nor loses an answer. While an answer streams no other conversation opens (the list's titles are disabled
+  and the store refuses), and Stop stops the conversation whose answer streams, named by its `start` event. Each message is laid out by its own direction (`dir="auto"`, the user's answer 1).
   The Markdown renderer opens only `learn:` links, shows other links as text, loads no picture and renders no raw
   HTML: an answer built on injected text cannot make the page fetch an address carrying the user's notes. A tool
   call is a folded row that opens to its input and answer (the user's answer 7). **This screen** (on at first,
@@ -108,7 +115,9 @@ Offline, with the socket blocker on:
   quoted as data that cannot close the quote; a tool answer carrying a key held back; the question's own key
   check; the screen in the user's turn and not in `system`; the links resolving against the guide's anchors; no
   guide page tripping the guard; the conversations' list, rename, delete and Undo; the real portfolio's absence;
-  the chat task in Settings and Keys & privacy.
+  the chat task in Settings and Keys & privacy; a blank question refused; a cut-off or refused answer leaving a
+  history the next question can send; a failed tool's text checked for keys; the quote's end tag in another case;
+  a streaming answer saved before shutdown closes `app.db`.
 - `tests/unit/test_conversations.py` covers the store: exact round trip, the cap, Undo within the hour.
   `tests/unit/test_schema.py` covers the migration on the version 1 fixture. `test_appdb_fixture.py` opens
   `app-v2.db`.
@@ -116,8 +125,10 @@ Offline, with the socket blocker on:
   plans, the exact request `call` sends for each and the cost of fixed tokens on every model, and it is unchanged.
 - Frontend: vitest covers the event parser, the panel's stream with its tool row, link and cost, the switch, Stop,
   a refusal before the stream, the panel without a key, a conversation opened and deleted with Undo, the Markdown
-  renderer's rules and `Ctrl+/` on any layout. E2E (`e2e/chat.spec.ts`) covers the panel without a key, and a
-  question whose stubbed answer streams with its tool row and cost, whose link opens the guide at the section.
+  renderer's rules, `Ctrl+/` on any layout, no other conversation opening while an answer streams, Escape never
+  renaming, and `toggleChat` on the chart and on a page. E2E (`e2e/chat.spec.ts`) covers the panel without a key, a
+  question whose stubbed answer streams with its tool row and cost, whose link opens the guide at the section, and
+  the drawer on the Planner taking a question with its view in the screen's context.
 
 ## Consequences
 - A real answer's cache reads, Stop's billing and the fallback are seen only against the API: demo steps.

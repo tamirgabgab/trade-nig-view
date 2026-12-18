@@ -937,8 +937,8 @@ no broker, no order. The questions before each round are at the end of the plan.
 - [x] XY5 — Ichimoku, Parabolic SAR, Aroon
 - [x] XY6 — CCI, MFI, Williams %R, ROC
 - [x] XY7 — One tool catalogue over the API, and a read-only MCP server on it (the official `mcp` package)
-- [ ] XY8 — The chat panel: streaming answers, questions about the interface from the guide
-- [ ] XY9 — The chat reads the app: the catalogue's tools and the screen's context
+- [x] XY8 — The chat panel: streaming answers, questions about the interface from the guide (ADR 0180)
+- [x] XY9 — The chat reads the app: the catalogue's tools and the screen's context (ADR 0180)
 - [ ] XY10 — The chat proposes on the chart: drawings, indicators, alerts, screens, a strategy draft, each confirmed
 - [ ] XY11 — The chat and the bot: watchers and paper agents, through the existing gates
 - [ ] XY12 — My real portfolio, the ledger: accounts, transactions, CSV import, holdings, cost basis
