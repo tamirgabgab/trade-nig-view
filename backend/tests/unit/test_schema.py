@@ -274,6 +274,43 @@ def test_rollback_with_local_changes_changes_nothing(
     assert "local changes" in capsys.readouterr().out
 
 
+def test_rollback_whose_checkout_fails_changes_nothing(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    """An untracked file where the old commit has a tracked one passes the local-changes check
+    but stops the checkout: the file is not put back under the newer code (the AB5 review)."""
+    repo, first, _ = _repo(tmp_path)
+    _git(repo, "rm", "--quiet", "code.txt")
+    _git(repo, "commit", "--quiet", "-m", "three")
+    third = _git(repo, "rev-parse", "HEAD")
+    (repo / "code.txt").write_text("untracked, in the way")
+    data, _ = _upgraded(tmp_path, first, third)
+    upgraded = _dump(data / "app.db")
+    assert bk.rollback(backups(data / "backups"), True, data, repo) == 1
+    assert _dump(data / "app.db") == upgraded
+    assert not list(data.glob("app-replaced-*.db"))
+    assert _git(repo, "rev-parse", "HEAD") == third
+    assert "Nothing changed" in capsys.readouterr().out
+
+
+def test_rollback_whose_restore_fails_moves_the_code_back(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    repo, first, second = _repo(tmp_path)
+    data, _ = _upgraded(tmp_path, first, second)
+    upgraded = _dump(data / "app.db")
+
+    def fails(*_: object) -> None:
+        raise bk.BackupError("restoring the backup failed, nothing changed: locked")
+
+    monkeypatch.setattr(bk, "restore", fails)
+    assert bk.rollback(backups(data / "backups"), True, data, repo) == 1
+    assert _dump(data / "app.db") == upgraded
+    assert _git(repo, "rev-parse", "--abbrev-ref", "HEAD") == "main"
+    assert _git(repo, "rev-parse", "HEAD") == second
+    assert "back on main" in capsys.readouterr().out
+
+
 @pytest.mark.parametrize("commit", ["unknown", "--orphan=x", "0" * 40])
 def test_rollback_to_an_unusable_commit_changes_nothing(tmp_path: Path, commit: str) -> None:
     """Not recorded, not a sha (never passed to git as an option), or not in the checkout."""
