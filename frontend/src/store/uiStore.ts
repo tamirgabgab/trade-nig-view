@@ -75,6 +75,7 @@ export const SIDEBAR_TABS = [
   'news',
   'strategy',
   'quality',
+  'chat',
 ] as const;
 export type SidebarTab = (typeof SIDEBAR_TABS)[number];
 

@@ -242,12 +242,13 @@ learn pages' own [Glossary](learn:glossary).
 
 **Show keyboard shortcuts** (`?` on every view) lists the same table. The "Every view" keys work on every view; the
 chart's work on the chart only. While a dialog is open the shortcuts wait, except `Ctrl+S`, which saves the layout
-on any view; `Ctrl+K` works even in a text field. On a Mac `Cmd` stands for `Ctrl`, as the
+on any view; `Ctrl+K` and `Ctrl+/` work even in a text field. On a Mac `Cmd` stands for `Ctrl`, as the
 dialog says under the table. `Esc` also cancels a drawing in progress.
 
 | Where | Keys | Action |
 |---|---|---|
 | Every view | `Ctrl+K` | Open the command palette (symbols, indicators, actions) |
+| Every view | `Ctrl+/` | Open or close the Claude chat |
 | Every view | `?` | Show keyboard shortcuts |
 | Every view | `Alt+Shift+1–8` | Go to Chart, Markets, Sectors, Planner, Agents, the Calendar, the Screener or the Watch board |
 | Every view | `Alt+←` | Back: the place before, or close the open dialog |
