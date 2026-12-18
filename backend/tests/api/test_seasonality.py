@@ -2,9 +2,14 @@
 
 from __future__ import annotations
 
-from typing import Any
+from dataclasses import replace
+from typing import Any, cast
 
+import pytest
 from fastapi.testclient import TestClient
+
+from app.data.bar_service import BarService, BarsResult
+from app.models.bars import BarFrame
 
 
 def season(client: TestClient, status: int = 200, **params: str | int) -> Any:
@@ -32,3 +37,21 @@ def test_replay_and_short_history(e2e_client: TestClient) -> None:
     assert replayed["last"] == "2023-12-29"
     assert season(e2e_client)["last"] > replayed["last"]
     assert season(e2e_client, 422, origin=0)["code"] == "not_enough_history"
+
+
+def test_a_spread_through_zero_is_refused(
+    e2e_client: TestClient, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    service = cast("BarService", e2e_client.app.state.bar_service)  # type: ignore[attr-defined]
+    real = service.get_bars
+
+    def crossing(*args: Any, **kwargs: Any) -> BarsResult:
+        result = real(*args, **kwargs)
+        f = result.frame
+        close = f.close - f.close.mean()  # some closes under zero
+        return replace(
+            result, frame=BarFrame(f.time, f.open, f.high, f.low, close, close, f.volume)
+        )
+
+    monkeypatch.setattr(service, "get_bars", crossing)
+    assert season(e2e_client, 422)["code"] == "non_positive_prices"

@@ -49,3 +49,23 @@ def test_no_whole_month_is_none() -> None:
     days = weekdays(date(2026, 1, 5), date(2026, 2, 20))  # January and February only
     assert seasonality([(d - EPOCH).days * 86_400 for d in days], np.ones(len(days))) is None
     assert seasonality([0], [1.0]) is None
+
+
+def test_constant_returns_and_non_positive_closes() -> None:
+    """Every day up 1% except the turn's 2%: no spread on either side, a gap for certain (p 0);
+    a close at zero has no return."""
+    days = weekdays(date(2025, 11, 3), date(2026, 10, 2))
+    keys = [(d.year, d.month) for d in days]
+    turn = {
+        d
+        for k in set(keys)
+        for m in [[d for d, kk in zip(days, keys, strict=True) if kk == k]]
+        for d in (*m[:3], m[-1])
+    }
+    close = np.cumprod([1.0] + [1.02 if d in turn else 1.01 for d in days[1:]])
+    out = seasonality([(d - EPOCH).days * 86_400 for d in days], close, "simple")
+    assert out is not None
+    assert out.turn[0].p == 0.0
+    assert out.turn[0].mean == pytest.approx(0.02)
+    with pytest.raises(ValueError, match="zero"):
+        seasonality([0, 86_400], [1.0, 0.0])

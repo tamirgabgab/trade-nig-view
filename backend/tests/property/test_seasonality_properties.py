@@ -1,5 +1,5 @@
 """Seasonality properties (SA1): the cuts split the same days, Holm only raises a p and keeps
-its order, a price scale changes nothing, and later bars never change a cut of earlier ones."""
+its order, a price scale changes nothing, and the running month's bars change nothing."""
 
 from __future__ import annotations
 
@@ -46,16 +46,15 @@ def test_properties(gaps: list[int], seed: int, scale: float, kind: Kind) -> Non
 @given(
     gaps=st.lists(st.integers(1, 3), min_size=200, max_size=600),
     seed=st.integers(0, 2**32 - 1),
-    cut=st.floats(0.3, 0.9),
 )
-def test_no_lookahead(gaps: list[int], seed: int, cut: float) -> None:
-    """The answer at a bar (the replay cursor) is the same whatever comes after it."""
+def test_no_lookahead(gaps: list[int], seed: int) -> None:
+    """The running (last) month is left out, so the bars of a day not yet closed (a replay cursor
+    inside it, or today) change nothing: any close of the last calendar month may move."""
     days = np.cumsum([START, *gaps])
     rng = np.random.default_rng(seed)
     close = 50 * np.exp(np.cumsum(rng.normal(0, 0.02, len(days))))
-    k = int(len(days) * cut)
+    month = (days * 86_400).astype("datetime64[s]").astype("datetime64[M]")
+    last = month == month[-1]
     other = close.copy()
-    other[k:] *= np.exp(rng.normal(0, 0.1, len(days) - k))
-    a = seasonality(days[:k] * 86_400, close[:k])
-    b = seasonality(days[:k] * 86_400, other[:k])
-    assert a == b
+    other[last] *= np.exp(rng.normal(0, 0.1, int(last.sum())))
+    assert seasonality(days * 86_400, close) == seasonality(days * 86_400, other)

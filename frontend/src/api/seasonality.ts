@@ -1,4 +1,4 @@
-import { useQuery } from '@tanstack/react-query';
+import { keepPreviousData, useQuery } from '@tanstack/react-query';
 
 import { apiGet, checked, type Schemas } from './client.ts';
 
@@ -22,6 +22,7 @@ export const useSeasonality = (query: SeasonalityQuery) =>
   useQuery({
     queryKey: ['seasonality', query],
     staleTime: 5 * 60_000,
+    placeholderData: keepPreviousData, // a replay step keeps the last tables while it loads
     queryFn: ({ signal }) => {
       const params = new URLSearchParams({
         symbol: query.symbol,

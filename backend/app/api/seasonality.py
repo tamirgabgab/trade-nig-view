@@ -26,6 +26,11 @@ class NoWholeMonthError(ChartLabError):
     code = "not_enough_history"
 
 
+class NonPositivePricesError(ChartLabError):
+    status = HTTPStatus.UNPROCESSABLE_ENTITY
+    code = "non_positive_prices"
+
+
 class SeasonCell(BaseModel):
     label: str
     n: int = Field(description="Trading days in the cell")
@@ -77,6 +82,11 @@ def get_seasonality(
     frame = result.frame
     if origin is not None:
         frame = frame.take(frame.time <= origin)
+    if (frame.close <= 0).any():
+        raise NonPositivePricesError(
+            f"{result.symbol.display} has closes at or under zero (a spread), which have no "
+            "return to cut by season."
+        )
     out = sn.seasonality(frame.time, frame.close, returns)
     if out is None:
         raise NoWholeMonthError(

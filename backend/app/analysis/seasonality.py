@@ -95,7 +95,10 @@ def _cell(label: str, inside: npt.NDArray[np.float64], rest: npt.NDArray[np.floa
         if len(rest) >= MIN_N:
             se = math.sqrt(inside.var(ddof=1) / n + rest.var(ddof=1) / len(rest))
             gap = mean - float(rest.mean())
-            p = 1.0 if se == 0 and gap == 0 else math.erfc(abs(gap / se) / math.sqrt(2))
+            if se > 0:
+                p = math.erfc(abs(gap / se) / math.sqrt(2))
+            else:  # both sides constant: equal, or apart with certainty
+                p = 1.0 if gap == 0 else 0.0
     return Cell(label, n, mean, float((inside > 0).mean()), ci, p)
 
 
@@ -108,9 +111,12 @@ def _cut(
 def seasonality(
     time: npt.ArrayLike, close: npt.ArrayLike, kind: Kind = "log"
 ) -> Seasonality | None:
-    """The three cuts of the daily returns (module docstring); None without a whole month."""
+    """The three cuts of the daily returns (module docstring); None without a whole month.
+    The closes must be positive (a spread that crosses zero has no return): ValueError."""
     days = np.asarray(time, dtype=np.int64) // SECONDS_PER_DAY
     c = np.asarray(close, dtype=np.float64)
+    if (c <= 0).any():
+        raise ValueError("a close at or under zero has no return")
     r = np.log(c[1:] / c[:-1]) if kind == "log" else c[1:] / c[:-1] - 1
     days = days[1:]
     dates = days.astype("datetime64[D]")
