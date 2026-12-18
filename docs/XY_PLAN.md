@@ -365,9 +365,23 @@ Asked in Hebrew before any code of the round. Checked first: `mcp` 2.3.0 is the 
 | 7 | Numbers | The API's value at full precision, and beside it `display` as the screen writes it (`app.display.fmt` with Settings › Numbers and the symbol's tick, ADR 0105) |
 | 8 | When ChartLab is not running | One line, as the skills: nothing is started |
 
+## Answers (2026-12-18, before XY8 and XY9)
+Asked in Hebrew before any code of the two rounds, which run in one session. Checked first: `anthropic` 2.14.0 is
+installed (`client.beta.messages.stream`, its `close()`, `eager_input_streaming` on a tool, top-level `cache_control`);
+Ctrl+K is the command palette and Ctrl+/ is free; the right sidebar's rail is on every view.
+
+| # | Question | Answer |
+|---|---|---|
+| 1 | The chat's language | The language the user wrote in (Hebrew or English); each message is laid out by its own direction (`dir="auto"`: Hebrew right to left), the panel's controls stay English |
+| 2 | How long conversations are kept | Up to 200; a new one past the cap deletes the oldest without asking; they are a table of `app.db`, so the daily backup holds them |
+| 3 | The chat task's default model and effort | Claude Opus 5.5 at medium (as the other tasks), in Settings › Claude |
+| 4 | Where the panel is, and its shortcut | A drawer on the right: a new tab of the right sidebar's rail, which pushes the view as the Watchlist does (floating on a narrow screen); Ctrl+/ |
+| 5 | The "this screen" context | On at first, and kept: the open view, the symbol, the interval, the indicators with their parameters, the open tab and the selected drawing (its kind and anchors); a description, no data and no prices |
+| 6 | The tool calls of one answer | Eight; the ninth gets an error result that says the limit is reached, Claude answers from what it read, and the conversation shows "Tool limit reached (8)" |
+| 7 | How a tool call shows | A folded row ("read: AAPL 1D bars") that opens to its input and its answer as JSON; a failed call is marked red with its error line |
+| 8 | Journal notes and paper accounts reaching Anthropic through the tools | No new switch: Keys & privacy's Anthropic row lists what a chat sends (the questions, the screen's context, the tools' answers, the journal and the paper accounts among them); every call shows in the conversation; the real portfolio stays behind its own switch (XY16) |
+
 ## Questions still open (each asked before its round)
-- **XY8:** the chat's language (the interface is English, the user writes in Hebrew); how long conversations are
-  kept; the default model and effort.
 - **XY10:** which proposal kinds come first; whether a reversible proposal may apply without a click (the plan: no).
 - **XY11:** which parts of a paper agent the chat may propose to change.
 - **XY12:** the account kinds (funds and pension with manual balances?), the brokers' files the user has, whether
