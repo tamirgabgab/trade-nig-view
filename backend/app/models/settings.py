@@ -1068,7 +1068,7 @@ class ClaudeTask(BaseModel):
     effort: Effort = DEFAULT_EFFORT
 
 
-ClaudeTaskId = Literal["translate", "ideas", "research", "leaderboard", "reviews", "why"]
+ClaudeTaskId = Literal["translate", "ideas", "research", "leaderboard", "reviews", "why", "chat"]
 
 
 class Claude(BaseModel):
@@ -1083,6 +1083,8 @@ class Claude(BaseModel):
     leaderboard: ClaudeTask = Field(default_factory=ClaudeTask)
     reviews: ClaudeTask = Field(default_factory=ClaudeTask)
     why: ClaudeTask = Field(default_factory=ClaudeTask)
+    #: The chat beside every view (XY8, ADR 0180): Opus 5.5 at medium, the user's answer 3.
+    chat: ClaudeTask = Field(default_factory=ClaudeTask)
     #: Thinking and the answer; above 21,333 the SDK asks for streaming (128,000 x 600 / 3,600).
     max_tokens: int = Field(default=MAX_TOKENS, ge=4_000, le=21_000)
     budget_usd: float | None = Field(default=None, ge=1, le=1_000, description="null: none")

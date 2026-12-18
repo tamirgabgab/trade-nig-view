@@ -55,7 +55,7 @@ def _record(tmp_path: Path) -> dict[str, Any]:
     out: dict[str, Any] = {"tasks": {}, "costs": {}}
     try:
         for task in TASKS:
-            plan = ledger.plan(task)  # pyright: ignore[reportArgumentType] - a ClaudeTaskId
+            plan = ledger.plan(task)
             turns = [Turn(role="user", text=f"A {task} prompt")]
             system: list[Any] = [{"type": "text", "text": f"The {task} system prompt"}]
             schema = None if task == "why" else {"type": "object"}

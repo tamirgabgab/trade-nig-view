@@ -67,9 +67,15 @@ def test_only_the_server_imports_mcp_and_the_app_never_does() -> None:
         if MCP_IMPORT.search(p.read_text("utf-8"))
     }
     assert importing == {"tools/mcp_server.py"}
-    main = (app / "main.py").read_text("utf-8")
-    assert "app.tools" not in main
-    assert not any("app.tools" in p.read_text("utf-8") for p in (app / "api").glob("*.py"))
+    # The chat (XY9, ADR 0180) calls the catalogue in-process; the app never imports the MCP
+    # server or the HTTP transport, which reach the app from outside.
+    outside = re.compile(
+        r"app\.tools(\.| import )(mcp_server|http)\b|from app\.tools import .*\b(mcp_server|http)\b"
+    )
+    for path in [app / "main.py", *(app / "api").glob("*.py"), *(app / "assistant").glob("*.py")]:
+        text = path.read_text("utf-8")
+        assert not outside.search(text), path
+        assert "app.tools" not in text or path.name in {"chat.py"}, path
 
 
 def test_no_tool_reads_a_key_or_the_env() -> None:
