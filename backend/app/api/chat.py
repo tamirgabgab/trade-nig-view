@@ -24,7 +24,7 @@ import anyio
 import httpx2
 from fastapi import APIRouter, Depends, Request
 from fastapi.responses import StreamingResponse
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, StringConstraints
 
 from app.api.deps import get_meter, get_secrets
 from app.api.learn import page_markdown
@@ -65,7 +65,7 @@ class ConversationBusyError(ChartLabError):
 
 class ChatRequest(ClaudeChoice):
     conversation_id: int | None = Field(default=None, description="null: a new conversation")
-    text: Annotated[str, Field(min_length=1, max_length=8_000)]
+    text: Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=8_000)]
     screen: chat.ScreenContext | None = Field(
         default=None, description='What is on the screen while "this screen" is on'
     )
@@ -226,7 +226,7 @@ async def chat_answer(
         index = await anyio.to_thread.run_sync(catalog.call, "learn_pages", None, send)
         system = chat.system_text(index)
         guard(system, keys)
-        title = body.text.strip().splitlines()[0][:TITLE_CHARS]
+        title = body.text.splitlines()[0][:TITLE_CHARS]
         conversation_id = store.create(title, system)
     else:
         conversation_id = body.conversation_id

@@ -248,6 +248,12 @@ def test_a_conversation_answering_is_busy(app_with_claude: TestClient, claude: C
     del live[cid]
 
 
+def test_a_blank_question_is_refused(app_with_claude: TestClient, claude: Claude) -> None:
+    r = app_with_claude.post("/api/assistant/chat", json={"text": "  \n "})
+    assert r.status_code == 422
+    assert claude.bodies == []
+
+
 def test_without_a_key_nothing_is_sent(api: TestClient) -> None:
     r = api.post("/api/assistant/chat", json={"text": "Hi"})
     assert r.status_code == 503

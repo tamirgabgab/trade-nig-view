@@ -1,17 +1,8 @@
-/** The name of each tool as a conversation's row reads it (XY9: "read: AAPL 1D bars"). */
+/** The tools whose name a row reads otherwise (the rest: the name, with spaces). */
 const NAMES: Record<string, string> = {
-  watchlists: 'watchlists',
-  quotes: 'quotes',
-  bars: 'bars',
-  indicator: 'indicator',
   backtest_runs: 'saved backtest runs',
   backtest_run: 'saved backtest run',
-  journal: 'journal',
   alerts: 'alerts and watchers',
-  screen_fields: 'screener fields',
-  calendar: 'calendar',
-  news: 'news',
-  paper_accounts: 'paper accounts',
   learn_pages: 'guide index',
   learn_page: 'guide page',
 };
