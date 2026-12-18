@@ -19,6 +19,7 @@ from hypothesis import strategies as st
 from app.agent import runner
 from app.agent.runner import cursor_of
 from app.api import agents as agents_api
+from app.api.trials import counted
 from app.backtest.market import close_times
 from app.backtest.python_loader import PythonStrategies
 from app.data import bar_service
@@ -584,3 +585,37 @@ def test_a_paper_account_refuses_a_pair(saved: TestClient) -> None:
     r = saved.post("/api/agents", json={"name": "x", "definition": _single(["SYN:AAPL_SPY"])})
     assert (r.status_code, r.json()["code"]) == (422, "invalid_agent")
     assert "pair" in r.json()["detail"]
+
+
+def test_a_variant_the_chat_proposed_is_a_trial_and_its_start_row_names_it(
+    saved: TestClient,
+) -> None:
+    """XY11 (ADR 0184): a variant Claude proposed is created through the form's own endpoint
+    with its origin: one more trial of the agent it changes (the same variant again is not), its
+    first run's ``start`` row names the agent and the card, and its hash is the definition's
+    alone. Undo deletes it as Delete does; its trial stays counted."""
+    base = _agent(saved, _single(["AAPL"]))
+    trials = _state(saved).trials
+    origin = {"agent": base, "proposal": "toolu_1", "sharpe": 0.8}
+    body = {"name": "variant", "definition": _single(["AAPL", "SPY"]), "origin": origin}
+    made = saved.post("/api/agents", json=body)
+    assert made.status_code == 200, made.text
+    assert made.json()["origin"] == origin
+    variant = made.json()["id"]
+    assert counted(trials, agents_api.VARIANTS, base).count == 1
+    _run(saved, variant)
+    start = _journal(saved, variant)[0]
+    assert start["kind"] == "start"
+    assert start["detail"]["origin"] == origin
+    plain = _agent(saved, _single(["AAPL", "SPY"]), "plain")
+    _run(saved, plain)
+    plain_start = _journal(saved, plain)[0]
+    assert plain_start["detail"] == {"hash": start["detail"]["hash"]}  # the same definition
+    again = saved.post("/api/agents", json=body)  # Redo: the same variant, counted once
+    assert again.status_code == 200, again.text
+    assert counted(trials, agents_api.VARIANTS, base).count == 1
+    got = saved.get(f"/api/agents/{variant}").json()
+    assert saved.delete(f"/api/agents/{variant}?revision={got['revision']}").status_code == 204
+    assert counted(trials, agents_api.VARIANTS, base).count == 1
+    gone = {**body, "origin": {**origin, "agent": "nope"}}
+    assert saved.post("/api/agents", json=gone).status_code == 404

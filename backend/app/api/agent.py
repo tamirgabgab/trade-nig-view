@@ -409,13 +409,12 @@ class ResearchAgent:
     def chat_runs_today(self) -> int:
         """Runs started from the chat on this UTC day (XY11's daily limit)."""
         today = _now()[:10]
-        return sum(
-            1
+        runs = [
+            cast("dict[str, Any]", doc["run"])
             for name, _, _, doc in self._store.list()
             if name.startswith(RUN)
-            and doc["run"].get("chat")
-            and str(doc["run"].get("started", "")).startswith(today)
-        )
+        ]
+        return sum(1 for r in runs if r.get("chat") and str(r["started"]).startswith(today))
 
     @staticmethod
     def new_id() -> str:
