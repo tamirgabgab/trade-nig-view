@@ -16,6 +16,18 @@
   color: var(--color-text);
 }
 
+/* Export .ics is a download link drawn as the buttons beside it. */
+a.today {
+  display: inline-flex;
+  align-items: center;
+  padding: 0 var(--space-2);
+  text-decoration: none;
+}
+
+.today:disabled {
+  opacity: 0.5;
+}
+
 .month {
   min-width: 8ch;
   color: var(--color-text-strong);
