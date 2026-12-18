@@ -523,7 +523,8 @@ def test_check_prints_the_fresh_price_beside_its_own_age(skill: Skill, api: Test
 
 def test_orb_ages_carry_the_bars_time(skill: Skill, api: TestClient) -> None:
     """F19: each age beside the time of the bar it is the age of (``last_time``)."""
-    ran = skill(api, "chartlab-orb", now=NOW.timestamp())
+    # Named, as test_scan: "the newest" can be Sectors on a slow runner, with no intraday bars.
+    ran = skill(api, "chartlab-orb", "--watchlist", "Default", now=NOW.timestamp())
     assert ran.code == 0, ran.out
     (r,) = answered(ran, "POST", "/scan/orb")
     timed = [x for x in r["rows"] if x["last_time"] is not None]
