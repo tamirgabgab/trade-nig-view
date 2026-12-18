@@ -611,11 +611,11 @@ def test_undo_sets_an_approved_proposal_back_and_deletes_its_watcher(
         log = e2e_client.get("/api/research/agent/log").json()
         assert {p["id"]: p["state"] for p in log["proposals"]}["u1"] == "proposed"
         again = e2e_client.put(url + "u1", json={"state": "approved"}).json()["watcher"]
-        assert again is not None and again != watcher
-        for pid in ("u2",):  # proposed: nothing to undo
-            refused = e2e_client.put(url + pid, json={"state": "proposed"})
-            assert refused.status_code == 422
-            assert "Only an approved proposal" in refused.json()["detail"]
+        assert again is not None
+        assert again != watcher
+        refused = e2e_client.put(url + "u2", json={"state": "proposed"})  # nothing to undo
+        assert refused.status_code == 422
+        assert "Only an approved proposal" in refused.json()["detail"]
         e2e_client.put(url + "u2", json={"state": "dismissed"})
         assert e2e_client.put(url + "u2", json={"state": "proposed"}).status_code == 422
     finally:
@@ -652,9 +652,11 @@ def test_a_run_started_with_an_id_from_the_chat_is_counted_today(
     _wait(e2e_client, job.id)
     store = cast("DocumentStore", e2e_client.app.state.agent_runs)  # type: ignore[attr-defined]
     found = store.get(agent.RUN + run_id)
-    assert found is not None and found[1]["run"]["chat"] is True
+    assert found is not None
+    assert found[1]["run"]["chat"] is True
     assert research.chat_runs_today() == before + 1
     plain = _run(e2e_client, set={"kind": "symbols", "symbols": ["AAPL"]}, budget=50)
     stored = store.get(agent.RUN + plain["id"])
-    assert stored is not None and "chat" not in stored[1]["run"]
+    assert stored is not None
+    assert "chat" not in stored[1]["run"]
     assert research.chat_runs_today() == before + 1
