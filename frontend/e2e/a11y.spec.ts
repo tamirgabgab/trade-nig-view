@@ -14,15 +14,25 @@ test.beforeEach(async ({ page }) => {
 test('the chart and every sidebar tab', async ({ page }) => {
   test.setTimeout(120_000);
   await expectAccessible(page, 'chart');
-  const names = await page
-    .getByRole('toolbar', { name: 'Sidebar widgets' })
-    .getByRole('button')
+  // Every tab: the rail's pinned ones and those under More tabs (UT2).
+  const rail = page.getByRole('toolbar', { name: 'Sidebar widgets' });
+  const pinned = await rail
+    .getByRole('button', { name: /^Show / })
     .evaluateAll((buttons) =>
-      buttons.map((b) => b.getAttribute('aria-label') ?? '').filter((n) => n.startsWith('Show ')),
+      buttons
+        .map((b) => (b.getAttribute('aria-label') ?? '').replace(/^Show /, ''))
+        .filter((n) => n !== 'names'),
     );
-  expect(names.length).toBeGreaterThan(8);
+  await rail.getByRole('button', { name: 'More tabs' }).click();
+  const more = await page
+    .getByRole('menu', { name: 'More tabs' })
+    .getByRole('menuitemcheckbox')
+    .allTextContents();
+  await page.keyboard.press('Escape');
+  const names = [...pinned, ...more];
+  expect(names.length).toBeGreaterThan(15);
   for (const name of names) {
-    await page.getByRole('button', { name }).click();
+    await openTab(page, name);
     await page.waitForTimeout(500);
     await expectAccessible(page, name);
   }
