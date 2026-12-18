@@ -192,3 +192,13 @@ test('UT1: the Settings list shows a shadow at its bottom edge while more sectio
   });
   await expect(box).not.toHaveAttribute('data-more');
 });
+
+test('UT1: the symbol card follows the watchlist with no gap on a tall window', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1920, height: 1080 });
+  const heatmap = page.getByRole('region', { name: "Day's change heatmap" });
+  const card = page.getByRole('region', { name: 'Symbol details' });
+  const [above, below] = await Promise.all([heatmap.boundingBox(), card.boundingBox()]);
+  expect(above !== null && below !== null && below.y - (above.y + above.height) < 40).toBe(true);
+});

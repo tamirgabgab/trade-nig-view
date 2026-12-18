@@ -232,7 +232,11 @@ export function RightSidebar({ className }: RightSidebarProps) {
             <span id="sidebar-title">{shownTab?.title}</span>
             {shownTab?.guide !== undefined && <GuideButton section={shownTab.guide} />}
           </div>
-          <div className={styles.scroll}>
+          <div
+            className={
+              panel.shown === 'watchlist' ? `${styles.scroll} ${styles.hug}` : styles.scroll
+            }
+          >
             {panel.shown === 'watchlist' && <Watchlist />}
             {panel.shown === 'objects' && <ObjectTree />}
             {panel.shown === 'alerts' && <AlertsPanel />}

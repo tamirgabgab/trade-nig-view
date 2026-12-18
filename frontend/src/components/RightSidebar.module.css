@@ -74,6 +74,12 @@
   min-height: 0;
 }
 
+/* The watchlist above the symbol card (UT1): as tall as its rows, so the card follows them with
+   no gap; a long list still scrolls above the card. */
+.hug {
+  flex: 0 1 auto;
+}
+
 .table th {
   padding: var(--space-1);
   color: var(--color-text-muted);
