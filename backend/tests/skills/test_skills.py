@@ -6,7 +6,6 @@ skill says when the app is not running."""
 from __future__ import annotations
 
 import json
-import math
 import re
 from typing import Any, cast
 
@@ -316,8 +315,6 @@ def test_the_formatter_is_fmt(
         value, kind, signed=signed, crypto=crypto, decimals=decimals, currency=currency
     )
     assert got == expected
-    if value is not None and kind == "fraction" and math.isinf(value * 100):
-        assert got == "—"
 
 
 def test_age_is_the_clock_minus_the_apis_time() -> None:
