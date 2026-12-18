@@ -23,7 +23,8 @@
 
 | # | Question | Answer |
 |---|---|---|
-| 1 | How the next drawing's style (colour, width, line style) is set | Both: the last style edited by hand on a tool's drawing is remembered for that tool, and a **Set as default** button pins a default that does not change by itself. The pinned default wins over the last used; Reset clears both |
+| 1 | How the next drawing's style (colour, width, line style) is set | Both: the last style edited by hand on a tool's drawing is remembered for that tool, and a pinned default that does not change by itself. The pinned default already exists (DEF10's **Save as my default** in a drawing's settings), so SA1 adds the remembered style |
+| 1b | Which wins when a tool has both (asked after finding DEF10's default) | The last used. A new **Use my default** forgets it, and the next drawing is drawn in my default (or the app's) |
 | 2 | Where a symbol's note shows | The chart's legend, the symbol card and an icon on its watchlist row (the note in its tooltip). Claude does not read the notes (not offered to the chat, MCP or "This screen") |
 | 3 | What the `.ics` file holds and how it is delivered | What the calendar shows now (its filters and symbols), downloaded; no subscription address |
 | 4 | Where the volume profile's volume per price comes from | The chart's own bars: each bar's volume spread evenly over its high to low range |
@@ -39,4 +40,4 @@
 - A symbol's note: one per symbol, up to 500 characters, with the date it was last changed.
 - Volume profile: 24 rows, a 70% value area, the POC line, up and down volume by the bar's close against its open.
 - Only a style edited by hand updates the last used style; drawings made by templates or by the chat's proposals do
-  not.
+  not. **Reset to app default** forgets the last used style too.
