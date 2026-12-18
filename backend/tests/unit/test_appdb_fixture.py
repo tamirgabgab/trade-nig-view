@@ -17,6 +17,7 @@ from fastapi.testclient import TestClient
 
 from app.config import Settings
 from app.main import create_app
+from app.storage.backup import backups
 from app.storage.documents import DocumentStore
 from app.storage.schema import VERSION, file_version
 from tests.conftest import FIXTURES_DIR
@@ -102,7 +103,7 @@ def _layout(path: Path) -> dict[str, object]:
     return out
 
 
-@pytest.mark.parametrize("opened", FIXTURES[-1:], indirect=True, ids=lambda p: p.name)
+@pytest.mark.parametrize("opened", FIXTURES[:1], indirect=True, ids=lambda p: p.name)
 def test_the_app_db_of_before_ab3_is_stamped_and_opens(
     opened: tuple[TestClient, Path, Path], settings: Settings, tmp_path: Path
 ) -> None:
@@ -119,4 +120,7 @@ def test_the_app_db_of_before_ab3_is_stamped_and_opens(
         pass
     assert file_version(data / "app.db") == VERSION
     assert {t: rows for t, rows in _rows(data / "app.db").items() if t in before} == before
-    assert not (data / "backups").exists()  # stamped with no backup (the user's choice)
+    # Stamped 1 with no backup (the user's choice); only the upgrade past 1 backs it up first.
+    folder = data / "backups"
+    upgrades = [b.upgrade for b in backups(folder)] if folder.exists() else []
+    assert upgrades == ([(1, VERSION)] if VERSION > 1 else [])
