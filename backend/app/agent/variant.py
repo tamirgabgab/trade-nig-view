@@ -1,4 +1,4 @@
-r"""A variant of a paper agent that the chat proposes, against the agent (XY11, ADR 0184).
+r"""A variant of a paper agent that the chat proposes, against the agent (XY11, ADR 0185).
 
 **The gate.** An agent's only walk-forward and holdout returns are its saved models' records
 (AG5, ``app.agent.record``): each model's family walked forward to its holdout, then the model on

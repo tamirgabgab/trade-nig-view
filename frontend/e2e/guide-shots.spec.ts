@@ -267,6 +267,93 @@ test('a chat proposal', async ({ page }) => {
     .screenshot(shot('chat-proposal'));
 });
 
+test('the chat proposes a paper agent’s variant', async ({ page }) => {
+  await claudeOn(page);
+  const sse = (name: string, data: unknown) => `event: ${name}\ndata: ${JSON.stringify(data)}\n\n`;
+  const part = (total: number, sharpe: number, deep: number, days: number) => ({
+    days,
+    total_return: total,
+    sharpe,
+    max_drawdown: deep,
+  });
+  const days = Array.from({ length: 60 }, (_, k) => 19_500 + k * 7);
+  const curve = (drift: number) => days.map((_, k) => 1 + drift * k + 0.01 * Math.sin(k / 3));
+  const proposal = {
+    id: 'toolu_variant',
+    kind: 'agent',
+    state: 'proposed',
+    reason: 'The v2 model has the better out-of-sample record on the same symbols.',
+    symbol: null,
+    basis: [],
+    body: {
+      agent: 'a1',
+      agent_name: 'Position account',
+      live: true,
+      name: 'Position account · variant',
+      definition: {},
+      origin: { agent: 'a1', proposal: 'toolu_variant', sharpe: 1.02 },
+      current: ['Position — v1'],
+      weighting: ['equal', 'equal'],
+      compared: {
+        current: {
+          out_of_sample: part(0.142, 0.84, -0.093, 640),
+          holdout: part(0.031, 0.41, -0.06, 210),
+        },
+        proposed: {
+          out_of_sample: part(0.188, 1.06, -0.081, 640),
+          holdout: part(0.044, 0.62, -0.05, 210),
+        },
+        holdout_from: '2024-01-02',
+        days,
+        current_curve: curve(0.003),
+        proposed_curve: curve(0.004),
+        exact: true,
+        sharpe: 1.02,
+        variants: 2,
+        dsr: 0.71,
+      },
+    },
+    error: null,
+  };
+  const message = {
+    role: 'assistant',
+    at: 1,
+    screen: false,
+    parts: [
+      {
+        kind: 'text',
+        text: 'Here is a variant of the account on the v2 model, with both records.',
+      },
+      { kind: 'proposal', proposal },
+    ],
+    usage: null,
+    stopped: false,
+    error: null,
+  };
+  await page.route('**/api/assistant/chat', (route) =>
+    route.fulfill({
+      status: 200,
+      headers: { 'Content-Type': 'text/event-stream' },
+      body: [
+        sse('start', { conversation_id: 1, title: 'A better model?' }),
+        sse('done', { message }),
+      ].join(''),
+    }),
+  );
+  await freshStart(page);
+  await page.getByRole('button', { name: 'Show claude chat' }).click();
+  const panel = page.getByRole('region', { name: 'Claude chat' });
+  const box = panel.getByRole('textbox', { name: 'Ask Claude' });
+  await expect(box).toBeEnabled();
+  await box.fill('A better model?');
+  await box.press('Enter');
+  await expect(panel.getByRole('table', { name: 'Walk-forward and holdout' })).toBeVisible();
+  await page.mouse.move(0, 0);
+  await panel
+    .getByRole('region', { name: /Claude's proposal/ })
+    .screenshot(shot('chat-agent-variant'));
+});
+
 test('the chart', async ({ page }) => {
   await chartWithIndicators(page);
   await page.screenshot(shot('overview'));

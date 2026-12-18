@@ -11,6 +11,7 @@ const RIGHT = 12;
 const TOP = 8;
 const BOTTOM = 18;
 const TICKS = 5;
+const NARROW = 420;
 
 // eslint-disable-next-line no-restricted-syntax -- SVG coordinates, not display
 const px = (v: number) => v.toFixed(1);
@@ -52,7 +53,9 @@ export function CompareChart({
       .map((i, k) => `${k === 0 ? 'M' : 'L'}${px(x(c.x[i] ?? 0))},${px(y(c.y[i] ?? 0))}`)
       .join('');
   const day = (t: number) => formatDay(localDate(t, 'UTC'));
-  const dates = Array.from({ length: TICKS }, (_, k) => t0 + ((t1 - t0) * k) / (TICKS - 1));
+  // A narrow chart (the chat's card, XY11) keeps its first and last dates only: they would overlap.
+  const ticks = width < NARROW ? 2 : TICKS;
+  const dates = Array.from({ length: ticks }, (_, k) => t0 + ((t1 - t0) * k) / (ticks - 1));
   const end = (c: Curve) => formatFraction(c.y.at(-1) ?? 0);
   const summary = `Cumulative return from ${day(t0)} to ${day(t1)}: A ${a.label} ended at ${end(a)}, B ${b.label} at ${end(b)}`;
 
@@ -104,7 +107,7 @@ export function CompareChart({
             key={t}
             className={[
               styles.date,
-              k === 0 ? '' : k === TICKS - 1 ? styles.end : styles.middle,
+              k === 0 ? '' : k === ticks - 1 ? styles.end : styles.middle,
             ].join(' ')}
             x={x(t)}
             y={H - 4}

@@ -590,7 +590,7 @@ def test_a_paper_account_refuses_a_pair(saved: TestClient) -> None:
 def test_a_variant_the_chat_proposed_is_a_trial_and_its_start_row_names_it(
     saved: TestClient,
 ) -> None:
-    """XY11 (ADR 0184): a variant Claude proposed is created through the form's own endpoint
+    """XY11 (ADR 0185): a variant Claude proposed is created through the form's own endpoint
     with its origin: one more trial of the agent it changes (the same variant again is not), its
     first run's ``start`` row names the agent and the card, and its hash is the definition's
     alone. Undo deletes it as Delete does; its trial stays counted."""

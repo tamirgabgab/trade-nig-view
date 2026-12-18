@@ -591,7 +591,7 @@ def test_the_luck_lines_count_one_run_in_the_singular() -> None:
 def test_undo_sets_an_approved_proposal_back_and_deletes_its_watcher(
     e2e_client: TestClient,
 ) -> None:
-    """XY11 (ADR 0184): the chat's Undo of an approved proposal sets it back to proposed and
+    """XY11 (ADR 0185): the chat's Undo of an approved proposal sets it back to proposed and
     deletes its watcher; it stays counted (the log keeps it), and a Redo approves it again. Only
     an approved one goes back."""
     _store(

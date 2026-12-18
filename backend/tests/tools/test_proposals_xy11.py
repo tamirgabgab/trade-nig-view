@@ -1,4 +1,4 @@
-"""XY11 (ADR 0184): the chat proposes watchers and paper-agent variants through their gates. A
+"""XY11 (ADR 0185): the chat proposes watchers and paper-agent variants through their gates. A
 watcher Claude wrote is untested; a researched one comes only from NT7's run, which the tool
 starts as a job (the job writes what every run writes, the tool nothing else); an agent variant
 is a card only with both records' walk-forward and holdout, on paper (a live account is never
@@ -275,7 +275,7 @@ def test_a_research_run_starts_as_a_job_and_writes_only_what_a_run_writes(
     assert run.error is None
     after = tables(app_db)
     changed = {k for k in after if after[k] != before.get(k)}
-    assert changed <= {"agent_runs", "trials"}  # the job's, as every run's (ADR 0184)
+    assert changed <= {"agent_runs", "trials"}  # the job's, as every run's (ADR 0185)
     # One job at a time: another run while it runs is refused with NT7's reason.
     research = cast(agent_api.ResearchAgent, cast(FastAPI, api.app).state.research_agent)
     monkeypatch.setattr(research, "running", lambda: True)

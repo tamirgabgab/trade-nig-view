@@ -1,5 +1,6 @@
 import { expect, test, type Page } from '@playwright/test';
 
+import { removeModel, saveModel, SYMBOLS } from './agentModel.ts';
 import { claudeOn, clearDrawings, freshStart } from './fixtures.ts';
 
 /**
@@ -231,4 +232,175 @@ test('from the drawer on another view: an indicator applied, then undone on the 
   await page.getByTestId('chart-canvas').click();
   await page.keyboard.press('Control+z');
   await expect(pane).toBeHidden();
+});
+
+// XY11 (ADR 0185): a watcher Claude wrote (untested), a research run's survivor (the run's log
+// recorded), and a paper agent's variant: each applied through the screen's own endpoints, and
+// undone. The variant and the watcher are created in the e2e backend for real and deleted after.
+
+const WATCHER_BODY = {
+  symbol: 'AAPL',
+  title: 'Untested: AAPL up 2% e2e',
+  trigger: 'every',
+  rule: {
+    kind: 'watcher',
+    filters: {
+      groups: [
+        {
+          rows: [{ left: { field: 'change_pct' }, op: 'gt', right: { value: 2 } }],
+        },
+      ],
+    },
+  },
+};
+
+async function watcherIds(page: Page): Promise<string[]> {
+  const got = (await (await page.request.get('/api/alerts')).json()) as {
+    alerts: { id: string; title: string }[];
+  };
+  return got.alerts.filter((a) => a.title === WATCHER_BODY.title).map((a) => a.id);
+}
+
+async function ask(page: Page, text: string) {
+  await page.getByRole('button', { name: 'Show claude chat' }).click();
+  const panel = page.getByRole('region', { name: 'Claude chat' });
+  const box = panel.getByRole('textbox', { name: 'Ask Claude' });
+  await box.fill(text);
+  await box.press('Enter');
+  return panel;
+}
+
+test('XY11: an untested watcher is applied as an alert and undone', async ({ page }) => {
+  try {
+    await proposing(page, proposal('watcher', WATCHER_BODY, 'AAPL'));
+    const panel = await ask(page, 'Watch AAPL for a 2% day');
+    const card = panel.getByRole('region', { name: /Claude's proposal/ });
+    await expect(card.getByText(/Untested: no research run tested/)).toBeVisible();
+    await card.getByRole('button', { name: 'Apply' }).click();
+    await expect(card.getByText('Applied.')).toBeVisible();
+    await expect.poll(async () => (await watcherIds(page)).length).toBe(1);
+    await page.getByRole('button', { name: 'Undo' }).click();
+    await expect(card.getByRole('button', { name: 'Apply' })).toBeVisible();
+    await expect.poll(async () => (await watcherIds(page)).length).toBe(0);
+  } finally {
+    for (const id of await watcherIds(page)) await page.request.delete(`/api/alerts/${id}`);
+  }
+});
+
+test('XY11: a research run’s survivor is approved from the chat and undone', async ({ page }) => {
+  const evidence = {
+    discovery: { n: 40, dates: 40 },
+    holdout: { n: 30, mean_net: 0.004, mean_ci: { low: 0.001, high: 0.007 }, dates: 30 },
+    q: 0.03,
+    dsr: 0.97,
+  };
+  const survivor = {
+    id: 'e2e-p1', run: 'e2e-r1', created: '', title: 'RSI 14 below 30', expression: 'x',
+    filters: { groups: [] }, set: { kind: 'symbols', symbols: ['AAPL'] }, side: 'long',
+    horizon: 10, holdout_from: 0, evidence, luck: [], state: 'proposed',
+    family: { candidates: 100, finalists: 20, tried: 300, holdout_family: 20, holdout_runs: 1 },
+  }; // prettier-ignore
+  const run = {
+    id: 'e2e-r1', started: '', finished: 'x', error: null, proposals: ['e2e-p1'],
+    family: { candidates: 100 }, studied: 1,
+  }; // prettier-ignore
+  const decided: string[] = [];
+  await page.route('**/api/planner/jobs/e2e-j1', (route) =>
+    route.fulfill({ json: { id: 'e2e-j1', state: 'done', done_pct: 100, left_seconds: null } }),
+  );
+  await page.route('**/api/research/agent/log', (route) =>
+    route.fulfill({ json: { runs: [run], proposals: [survivor] } }),
+  );
+  await page.route('**/api/research/agent/proposals/e2e-p1', async (route) => {
+    const { state } = route.request().postDataJSON() as { state: string };
+    decided.push(state);
+    survivor.state = state;
+    await route.fulfill({ json: survivor });
+  });
+  const request = { set: { kind: 'symbols', symbols: ['AAPL'] } };
+  await proposing(page, proposal('research', { run: 'e2e-r1', job: 'e2e-j1', request }));
+  const panel = await ask(page, 'Find me a condition for AAPL');
+  const card = panel.getByRole('region', { name: /Claude's research run/ });
+  await expect(card.getByText('Find a condition on AAPL')).toBeVisible();
+  const found = card.getByRole('article', { name: 'Survivor: RSI 14 below 30' });
+  await expect(found).toContainText('+0.40%');
+  await found.getByRole('button', { name: 'Apply' }).click();
+  await expect.poll(() => decided).toEqual(['approved']);
+  await page.getByRole('button', { name: 'Undo' }).click();
+  await expect.poll(() => decided).toEqual(['approved', 'proposed']);
+});
+
+test('XY11: a paper agent’s variant is created with its origin, and Undo deletes it', async ({
+  page,
+}) => {
+  test.setTimeout(240_000);
+  let model: string | null = null;
+  try {
+    model = await saveModel(page.request);
+    const definition = {
+      profile: 'long_term',
+      strategies: [{ strategy: model, symbols: SYMBOLS }],
+      start: '2000-01-03',
+      mode: 'replay',
+      end: '2003-12-31',
+    };
+    const base = await page.request.post('/api/agents', { data: { name: 'Base', definition } });
+    expect(base.ok(), await base.text()).toBe(true);
+    const baseId = ((await base.json()) as { id: string }).id;
+    const part = { days: 120, total_return: 0.12, sharpe: 0.9, max_drawdown: -0.08 };
+    const body = {
+      agent: baseId,
+      agent_name: 'Base',
+      live: false,
+      name: 'Base · variant',
+      definition: {
+        ...definition,
+        weighting: 'fixed',
+        strategies: [{ ...definition.strategies[0], weight: 50 }],
+      },
+      origin: { agent: baseId, proposal: 'toolu_agent', sharpe: 0.9 },
+      current: [model],
+      weighting: ['equal', 'fixed'],
+      compared: {
+        current: { out_of_sample: part, holdout: part },
+        proposed: { out_of_sample: part, holdout: part },
+        holdout_from: '2002-01-02',
+        days: [11000, 11500, 12000],
+        current_curve: [1, 1.05, 1.1],
+        proposed_curve: [1, 1.03, 1.06],
+        exact: true,
+        sharpe: 0.9,
+        variants: 1,
+        dsr: 0.6,
+      },
+    };
+    const variants = async () => {
+      const all = (await (await page.request.get('/api/agents')).json()) as {
+        id: string;
+        origin: { agent: string } | null;
+      }[];
+      return all.filter((a) => a.origin?.agent === baseId);
+    };
+    await proposing(page, proposal('agent', body));
+    const panel = await ask(page, 'Would fixed weights do better?');
+    const card = panel.getByRole('region', { name: /Claude's proposal/ });
+    await expect(card.getByRole('table', { name: 'Walk-forward and holdout' })).toContainText(
+      '+12.00%',
+    );
+    await card.getByRole('button', { name: 'Apply' }).click();
+    await expect(card.getByText('Applied.')).toBeVisible({ timeout: 60_000 });
+    await expect.poll(async () => (await variants()).length).toBe(1);
+    const made = (await variants())[0]?.id ?? '';
+    const journal = (await (await page.request.get(`/api/agents/${made}/journal`)).json()) as {
+      kind: string;
+      detail: { origin?: { proposal: string } };
+    }[];
+    expect(journal[0]?.kind).toBe('start');
+    expect(journal[0]?.detail.origin?.proposal).toBe('toolu_agent');
+    await page.getByRole('button', { name: 'Undo' }).click();
+    await expect(card.getByRole('button', { name: 'Apply' })).toBeVisible();
+    await expect.poll(async () => (await variants()).length).toBe(0);
+  } finally {
+    await removeModel(page.request, model);
+  }
 });

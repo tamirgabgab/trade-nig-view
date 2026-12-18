@@ -9,7 +9,7 @@ import { jsonResponse, stubApi } from '../test/render.tsx';
 import { ChatMessageView } from './ChatMessageView.tsx';
 import { useLiveChat } from './liveChat.ts';
 
-// XY11 (ADR 0184): an untested watcher, a paper agent's variant with its records, and a research
+// XY11 (ADR 0185): an untested watcher, a paper agent's variant with its records, and a research
 // run's card: progress and Stop, its survivors applied through NT7's Approve, each one undo step.
 
 const CONVERSATION = 9;

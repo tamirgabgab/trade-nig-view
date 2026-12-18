@@ -104,12 +104,12 @@ def clock() -> datetime:
     return datetime.now(UTC)
 
 
-#: The trials of the chat's agent variants (XY11, ADR 0184): one structure, by the agent changed.
+#: The trials of the chat's agent variants (XY11, ADR 0185): one structure, by the agent changed.
 VARIANTS = "agent-change"
 
 
 class AgentOrigin(BaseModel):
-    """A variant the chat proposed (XY11, ADR 0184): the agent it changes, the card, and the
+    """A variant the chat proposed (XY11, ADR 0185): the agent it changes, the card, and the
     variant's annual Sharpe on its models' records (out of sample and holdout), its trial."""
 
     model_config = ConfigDict(extra="forbid")
