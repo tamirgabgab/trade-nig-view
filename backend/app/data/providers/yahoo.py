@@ -36,6 +36,12 @@ EarningsDatesFn = Callable[[str], pd.DataFrame]
 EarningsCalendarFn = Callable[[str], Mapping[str, Any]]
 """ticker -> ``Ticker.calendar`` (its ``Earnings Date``: one date, or two when Yahoo estimates)."""
 
+SearchFn = Callable[[str], list[dict[str, object]]]
+"""query -> ``yfinance.Search``'s quotes (each a dict: symbol, exchange, quoteType, longname...)."""
+MetaFn = Callable[[str], dict[str, str]]
+"""ticker -> the text fields of ``Ticker.get_history_metadata`` (currency, instrumentType...)."""
+META_KEYS = ("currency", "exchangeName", "instrumentType", "longName", "shortName")
+
 EARNINGS_ROWS = 25
 """Reports asked of Yahoo: the coming ones and about five years back."""
 NEW_YORK = "America/New_York"
@@ -94,6 +100,40 @@ def _yfinance_history(
     except Exception as exc:  # yfinance raises many ad-hoc exception types
         raise ProviderError(f"Yahoo request for {ticker} failed: {exc}") from exc
     return history
+
+
+def _yfinance_search(query: str) -> list[dict[str, object]]:
+    """Yahoo's search of ``query`` (XY11b): its quotes only, no news, lists or research."""
+    import yfinance  # noqa: PLC0415  # pyright: ignore[reportMissingTypeStubs]
+
+    try:
+        found = yfinance.Search(
+            query,
+            max_results=20,
+            news_count=0,
+            lists_count=0,
+            recommended=0,
+            include_cb=False,
+            raise_errors=True,
+        )
+        quotes = cast("list[dict[str, object]]", found.quotes)  # pyright: ignore[reportUnknownMemberType]
+    except Exception as exc:  # yfinance raises many ad-hoc exception types
+        raise ProviderError(f"Yahoo's search for {query!r} failed: {exc}") from exc
+    return [q for q in quotes if isinstance(q, dict)]  # pyright: ignore[reportUnnecessaryIsInstance]
+
+
+def _yfinance_meta(ticker: str) -> dict[str, str]:
+    """The text fields of ``ticker``'s chart metadata (XY11b): the unit is ``currency``."""
+    import yfinance  # noqa: PLC0415  # pyright: ignore[reportMissingTypeStubs]
+
+    try:
+        meta = cast("dict[str, object]", yfinance.Ticker(ticker).get_history_metadata())  # pyright: ignore[reportUnknownMemberType]
+    except Exception as exc:  # yfinance raises many ad-hoc exception types
+        raise ProviderError(f"Yahoo request for {ticker}'s details failed: {exc}") from exc
+    fields = {k: v for k in META_KEYS if isinstance(v := meta.get(k), str)}
+    if not fields:  # yfinance answers {} for a request that failed (down, rate limited)
+        raise ProviderError(f"Yahoo gave no answer for {ticker}'s details: try again later")
+    return fields
 
 
 def frame_from_history(history: pd.DataFrame) -> BarFrame:
@@ -282,6 +322,8 @@ class YahooProvider:
         extended_history: IntradayHistoryFn = _yfinance_extended,
         earnings_dates: EarningsDatesFn = _yfinance_earnings_dates,
         earnings_calendar: EarningsCalendarFn = _yfinance_earnings_calendar,
+        search: SearchFn = _yfinance_search,
+        meta: MetaFn = _yfinance_meta,
         bucket: TokenBucket | None = None,
         today: Callable[[], date] = _utc_today,
     ) -> None:
@@ -290,6 +332,7 @@ class YahooProvider:
         self._intraday_history = intraday_history
         self._extended_history = extended_history
         self._earnings_dates, self._earnings_calendar = earnings_dates, earnings_calendar
+        self._search, self._meta = search, meta
         self._today = today
         # Undocumented limits: stay conservative (2 req/s, bursts of 4).
         self._bucket = bucket or TokenBucket(rate=2.0, capacity=4)
@@ -316,6 +359,16 @@ class YahooProvider:
                 replace(e, value=e.value / 100) if e.kind == "dividend" else e for e in events
             ]
         return events, last
+
+    def search(self, query: str) -> list[dict[str, object]]:
+        """Yahoo's search (XY11b): one request, through the rate limit."""
+        self._bucket.acquire()
+        return self._search(query)
+
+    def details(self, ticker: str) -> dict[str, str]:
+        """``ticker``'s unit, exchange, type and names (XY11b), through the rate limit."""
+        self._bucket.acquire()
+        return self._meta(ticker)
 
     def fetch_earnings(self, symbol: SymbolInfo) -> list[Report]:
         """Yahoo's earnings dates of ``symbol``, past and coming (two requests: the dates with

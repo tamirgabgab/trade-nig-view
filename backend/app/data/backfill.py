@@ -254,8 +254,7 @@ class BackfillQueue:
         on_job: Callable[[Job, str | None], None] | None = None,
     ) -> None:
         self._service = service
-        self._symbols = universe.symbols  # the curated list: synthetic symbols download nothing
-        self._by_symbol = {s.symbol: s for s in self._symbols}
+        self._universe = universe
         self._store = store
         self._file_lock = lock
         self._actions = actions
@@ -299,6 +298,16 @@ class BackfillQueue:
         self._not_before = 0.0  # no job before this time: the wait after a failure
         #: A provider backfills intraday bars (Alpaca among the providers, not OFFLINE).
         self.available = any(self._targets(info, marked=True) for info in self._symbols)
+
+    @property
+    def _symbols(self) -> tuple[SymbolInfo, ...]:
+        """The curated list and the added symbols, as they are now (XY11b: one added since the
+        start is downloaded too); synthetic symbols download nothing."""
+        return self._universe.downloaded()
+
+    @property
+    def _by_symbol(self) -> dict[str, SymbolInfo]:
+        return {s.symbol: s for s in self._symbols}
 
     # ------------------------------------------------------------------ what readers call
 
@@ -604,9 +613,12 @@ class BackfillQueue:
                 due = next_session(now)
                 wake_at = due if wake_at is None else min(wake_at, due)
             return None if wake_at is None else max(wake_at - now, 0.0)
+        info = self._info(job.symbol)
+        if info is None:  # removed since it was planned
+            return 0.0
         self._current = job
         try:
-            error = self._run(job, self._info(job.symbol))
+            error = self._run(job, info)
         except Exception as exc:  # the worker outlives a job (a full disk, a bug)
             logger.exception("Backfill job %s failed", job)
             error = str(exc) or type(exc).__name__
@@ -637,11 +649,15 @@ class BackfillQueue:
         """(the first wanted job that may run now, when the earliest waiting one may). A job
         whose every provider is paused waits, and the jobs of a working provider go on."""
         wake_at: float | None = None
+        known = self._by_symbol  # one snapshot for the whole plan
         for job in self._wanted(state):
             if self._always and self._fails.get(job, 0) >= MAX_FAILS:
                 continue  # scripts/backfill ends; the app keeps trying, an hour apart
+            info = self._info(job.symbol, known)
+            if info is None:
+                continue
             retry_at = self._retry_at.get(job, 0.0)
-            if retry_at <= now and self._service.paused(self._info(job.symbol), job.base):
+            if retry_at <= now and self._service.paused(info, job.base):
                 retry_at = now + PAUSED_WAIT_S
             if retry_at <= now:
                 return job, None
@@ -652,7 +668,8 @@ class BackfillQueue:
         """The jobs still to do, in order (see the module's docstring)."""
         with self._wake:
             asked = list(reversed(self._asked))
-        yield from (Job("daily", symbol) for symbol in asked)
+        known = self._by_symbol  # a symbol removed since it was asked (XY11b) is skipped
+        yield from (Job("daily", symbol) for symbol in asked if symbol in known)
         yield from (
             Job("daily", s.symbol) for s in self._symbols if s.symbol not in self._daily_done
         )
@@ -866,8 +883,12 @@ class BackfillQueue:
             and ts_to_date(coverage.start_ts) > self._back_to(base)
         )
 
-    def _info(self, symbol: str) -> SymbolInfo:
-        return self._by_symbol.get(symbol) or self._research_by[symbol]
+    def _info(self, symbol: str, known: dict[str, SymbolInfo] | None = None) -> SymbolInfo | None:
+        """``symbol``'s info (from ``known``, a snapshot, when given); None for one removed since
+        its job was planned (an added symbol, XY11b)."""
+        return (self._by_symbol if known is None else known).get(symbol) or self._research_by.get(
+            symbol
+        )
 
     def _touch(self) -> None:
         self._dirty = True
@@ -964,6 +985,7 @@ def main(argv: Sequence[str] | None = None) -> int:  # noqa: PLR0915 - the wirin
     from app.data.cache.flow_cache import FlowCache  # noqa: PLC0415
     from app.main import build_corporate_actions, build_providers  # noqa: PLC0415
     from app.settings_live import started  # noqa: PLC0415
+    from app.storage.added_symbols import script_universe  # noqa: PLC0415
 
     args = list(sys.argv[1:] if argv is None else argv)
     live, settings = started(get_settings())  # Settings > Market data, as the app's (DEF5)
@@ -974,7 +996,7 @@ def main(argv: Sequence[str] | None = None) -> int:  # noqa: PLR0915 - the wirin
     if marks is None:
         print("Usage: backfill [--minute SYMBOL [SYMBOL ...]] [--flow SYMBOL [SYMBOL ...]]")
         return 2
-    universe = Universe.load(settings.universe_file)
+    universe = script_universe(settings.universe_file, settings.chartlab_data_dir / "app.db")
     providers = build_providers(settings)
     alpaca = next((p for p in providers if isinstance(p, AlpacaProvider)), None)
     service = BarService(

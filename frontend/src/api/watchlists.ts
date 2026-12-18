@@ -70,12 +70,15 @@ export const activeWatchlist = (lists: readonly Watchlist[], name: string) =>
   lists.find((l) => l.name === name) ?? lists[0];
 
 /** Every watchlist (a built-in Default from the universe until one is saved). */
+export const watchlistsQuery = {
+  queryKey: WATCHLISTS_KEY,
+  queryFn: ({ signal }: { signal: AbortSignal }) =>
+    apiGet('/watchlists', parseWatchlists, { signal }),
+  staleTime: Infinity,
+};
+
 export function useWatchlists() {
-  return useQuery({
-    queryKey: WATCHLISTS_KEY,
-    queryFn: ({ signal }) => apiGet('/watchlists', parseWatchlists, { signal }),
-    staleTime: Infinity,
-  });
+  return useQuery(watchlistsQuery);
 }
 
 export function saveWatchlist(

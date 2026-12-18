@@ -351,6 +351,19 @@ test('the chat proposes a paper agent’s variant', async ({ page }) => {
     .screenshot(shot('chat-agent-variant'));
 });
 
+test('a Tel Aviv security found on Yahoo', async ({ page }) => {
+  await freshStart(page);
+  await page.getByRole('button', { name: /^Symbol search: / }).click();
+  await page.getByRole('button', { name: 'Find a Tel Aviv security…' }).click();
+  const dialog = page.getByRole('dialog', { name: 'Find a Tel Aviv security' });
+  await dialog.getByRole('textbox').fill('Elbit');
+  await dialog.getByRole('button', { name: 'Search Yahoo' }).click();
+  await dialog.getByRole('button', { name: /^ESLT\.TA/ }).click();
+  await dialog.getByRole('button', { name: 'Add ESLT.TA' }).waitFor();
+  await page.mouse.move(0, 0);
+  await dialog.screenshot(shot('tase-search'));
+});
+
 test('the chart', async ({ page }) => {
   await chartWithIndicators(page);
   await page.screenshot(shot('overview'));

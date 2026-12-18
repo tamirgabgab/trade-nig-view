@@ -30,6 +30,7 @@ from app.config import Settings  # noqa: E402
 from app.main import create_app  # noqa: E402
 from app.models.bars import Interval  # noqa: E402
 from app.models.follow_ups import FollowUpPlan, ShadowTrade  # noqa: E402
+from app.models.symbols import SymbolInfo  # noqa: E402
 from app.storage.schema import VERSION  # noqa: E402
 
 FIXTURES = BACKEND / "tests" / "fixtures"
@@ -58,6 +59,21 @@ TRADE = ShadowTrade(
     closed_at=1767571200.0,
 )
 CHOICES[("follow_ups", "body")] = TRADE.model_dump_json()
+#: An added Tel Aviv security (XY11b), as the app stores one it checked.
+CHOICES[("added_symbols", "name")] = "SYN.TA"
+CHOICES[("added_symbols", "document")] = (
+    '{"schema_version": 1, '
+    + SymbolInfo(
+        symbol="SYN.TA",
+        display="SYN.TA",
+        name="Synthetic",
+        type="stock",
+        group="Added",
+        exchange="TASE",
+        currency="ILS",
+        timezone="Asia/Jerusalem",
+    ).model_dump_json()[1:]
+)
 CHOICES[("follow_ups", "state")] = TRADE.state
 CHOICES[("follow_ups", "closed_at")] = TRADE.closed_at
 #: A conversation the chat can open (XY8): not deleted, its two lists zlib-compressed JSON.

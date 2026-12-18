@@ -29,6 +29,7 @@ from app.agent.record import Records
 from app.agent.service import AgentService
 from app.api import (
     accounts,
+    added_symbols,
     agents,
     alerts,
     analysis,
@@ -159,6 +160,7 @@ from app.data.providers.yahoo import YahooProvider
 from app.data.research import ResearchUniverse
 from app.data.spread_profile import SpreadProfiles
 from app.data.spread_service import SpreadService
+from app.data.tase_search import RecordedTase, TaseFinder
 from app.data.universe import Universe
 from app.errors import ChartLabError, problem, register_error_handlers
 from app.macro.boi import BoiSource
@@ -174,6 +176,7 @@ from app.planner.data import usd_ils
 from app.privacy import ANTHROPIC_URL, apply_log_level
 from app.settings_live import LiveSettings, settings_store
 from app.storage import schema
+from app.storage.added_symbols import AddedSymbols
 from app.storage.backtest_runs import BacktestRuns
 from app.storage.backup import BackupService
 from app.storage.conversations import Conversations
@@ -500,6 +503,7 @@ def close_stores(app: FastAPI) -> None:
         "explanations",
         "reviews",
         "synthetic",
+        "added_symbols",
         "event_studies",
         "agent_runs",
         "conversations",
@@ -565,7 +569,8 @@ def create_app(settings: Settings | None = None) -> FastAPI:  # noqa: PLR0915 - 
     )  # as ``app.settings_live.started`` (the scripts' side)
     app.dependency_overrides[get_settings] = lambda: settings
     app.state.synthetic = synthetic_symbols = SyntheticSymbols(app_db)
-    universe = Universe.load(settings.universe_file).with_extra(synthetic_symbols)
+    app.state.added_symbols = added_store = AddedSymbols(app_db)
+    universe = Universe.load(settings.universe_file).with_extra(synthetic_symbols, added_store)
     app.state.universe = universe
     synthetic.fill_pair_calendars(synthetic_symbols, universe)
     app.state.research_universe = ResearchUniverse.load(settings.research_dir, universe)
@@ -587,6 +592,15 @@ def create_app(settings: Settings | None = None) -> FastAPI:  # noqa: PLR0915 - 
     app.state.live_feed = live_feed = build_live_feed(settings, providers, universe)
     bar_cache = BarCache(settings.chartlab_data_dir / "bars.db")
     bar_cache.drop_cleared()  # the last run's Clear the bars cache can no longer be undone
+    yahoo = next((p for p in providers if isinstance(p, YahooProvider)), None)
+    recorded = RecordedTase(settings.fixtures_dir)
+    app.state.tase_finder = (
+        TaseFinder(recorded.search, recorded.details, providers[0].fetch_daily)
+        if settings.offline
+        else None
+        if yahoo is None
+        else TaseFinder(yahoo.search, yahoo.details, yahoo.fetch_daily)
+    )
     app.state.bar_service = BarService(
         universe,
         bar_cache,
@@ -882,6 +896,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:  # noqa: PLR0915 - 
     for router in (
         health.router,
         symbols.router,
+        added_symbols.router,
         synthetic.router,
         bars.router,
         backfill.router,

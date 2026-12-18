@@ -1,0 +1,37 @@
+{
+ "ESLT.TA": {
+  "currency": "ILA",
+  "exchangeName": "TLV",
+  "instrumentType": "EQUITY",
+  "longName": "Elbit Systems Ltd.",
+  "shortName": "ELBIT SYSTEMS LTD"
+ },
+ "HRL-F4.TA": {
+  "currency": "ILA",
+  "exchangeName": "TLV",
+  "instrumentType": "ETF",
+  "longName": "Harel Index Funds Ltd. - Harel Sal Tel-Bond 60 (00A)",
+  "shortName": "HAREL MUTUAL FUNDS"
+ },
+ "KSM-F74.TA": {
+  "currency": "ILA",
+  "exchangeName": "TLV",
+  "instrumentType": "ETF",
+  "longName": "KSM Mutual Funds Ltd. - KSM ETF (4A) TA-125",
+  "shortName": "KSM MUTUAL FUNDS"
+ },
+ "765.TA": {
+  "currency": "ILS",
+  "exchangeName": "TLV",
+  "instrumentType": "INDEX",
+  "longName": "Tel Bond 60 Shekel",
+  "shortName": "Tel Bond 60 Shekel"
+ },
+ "ESLT": {
+  "currency": "USD",
+  "exchangeName": "NMS",
+  "instrumentType": "EQUITY",
+  "longName": "Elbit Systems Ltd.",
+  "shortName": "Elbit Systems Ltd."
+ }
+}

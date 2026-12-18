@@ -2,6 +2,7 @@ import { Search } from 'lucide-react';
 import { useQueryClient } from '@tanstack/react-query';
 import { useCallback, useMemo } from 'react';
 
+import { ADDED_GROUP } from '../api/addedSymbols.ts';
 import { symbolLine, useSymbols, type SymbolInfo } from '../api/market.ts';
 import { isPair, isSynthetic, pairName, parsePair, SYNTHETIC_PREFIX } from '../api/synthetic.ts';
 import { useChartStore } from '../store/chartStore.ts';
@@ -14,6 +15,7 @@ import styles from './SymbolSearchDialog.module.css';
 import { usePresence } from './usePresence.ts';
 import { useWatchlistEditor } from './useWatchlistEditor.ts';
 import { addSymbol } from './watchlistEdit.ts';
+import { removeFromUniverse } from './addedSymbol.ts';
 import { chartPair, openPairSymbol } from './openPairSymbol.ts';
 
 /** A pair the query names that is not saved yet (LP7): picking it saves and opens it. */
@@ -183,9 +185,29 @@ export function SymbolSearchDialog() {
             >
               New synthetic symbol…
             </button>
+            <button
+              type="button"
+              className={styles.footerButton}
+              onClick={() => {
+                openModal('taseSearch', '');
+              }}
+            >
+              Find a Tel Aviv security…
+            </button>
             {recentSymbols.length > 0 && (
               <button type="button" className={styles.footerButton} onClick={clearRecent}>
                 Clear recent
+              </button>
+            )}
+            {active?.group === ADDED_GROUP && (
+              <button
+                type="button"
+                className={styles.footerButton}
+                onClick={() => {
+                  void removeFromUniverse(client, active);
+                }}
+              >
+                Remove {active.display}
               </button>
             )}
             {isSynthetic(active) && active !== undefined && (
@@ -206,7 +228,8 @@ export function SymbolSearchDialog() {
         symbols !== undefined && count === 0 ? (
           <>
             No symbol matches “{query.trim()}”. Symbols come from{' '}
-            <code>backend/config/universe.toml</code>, or make a synthetic one below.
+            <code>backend/config/universe.toml</code>, or make a synthetic one or find a Tel Aviv
+            security below.
           </>
         ) : null
       }
