@@ -11,7 +11,10 @@ import {
   useStockFactors,
   type BreakRow,
 } from '../api/relations.ts';
+import { Network } from 'lucide-react';
+
 import { Button } from '../components/Button.tsx';
+import { EmptyState } from '../components/EmptyState.tsx';
 import { useResearchUniverse } from '../api/researchUniverse.ts';
 import { datesIn } from '../components/calendar.ts';
 import { computedAgo } from '../components/formatClock.ts';
@@ -99,18 +102,18 @@ export function RelationsTab() {
           {errorText(lab.error)}
         </p>
       )}
-      <div className={styles.bar}>
-        <Button variant="primary" onClick={run} disabled={running}>
-          Recompute
-        </Button>
-        <span className={styles.note}>
-          {r === null
-            ? 'Not computed yet: it also runs by itself after each close.'
-            : datesIn(
-                `Computed ${computedAgo(r.computed_at, zone)} on the bars to ${r.as_of}; it runs again by itself after each close.`,
-              )}
-        </span>
-      </div>
+      {r !== null && (
+        <div className={styles.bar}>
+          <Button variant="primary" onClick={run} disabled={running}>
+            Recompute
+          </Button>
+          <span className={styles.note}>
+            {datesIn(
+              `Computed ${computedAgo(r.computed_at, zone)} on the bars to ${r.as_of}; it runs again by itself after each close.`,
+            )}
+          </span>
+        </div>
+      )}
       {running && (
         <PlannerProgress
           label="Relationships"
@@ -129,6 +132,18 @@ export function RelationsTab() {
         <p className={styles.warning} role="note">
           Settings › Quant changed since this run: Recompute to use them.
         </p>
+      )}
+      {r === null && (
+        <EmptyState
+          icon={<Network size={24} />}
+          action={{
+            label: 'Recompute',
+            onClick: run,
+            blocked: running ? 'Computing now: the progress is above.' : null,
+          }}
+        >
+          Not computed yet: it also runs by itself after each close.
+        </EmptyState>
       )}
       {r !== null && (
         <>

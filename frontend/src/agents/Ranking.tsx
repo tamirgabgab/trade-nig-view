@@ -12,7 +12,10 @@ import {
   type RankingSummary,
 } from '../api/ranking.ts';
 import { Badge } from '../components/Badge.tsx';
+import { ListOrdered } from 'lucide-react';
+
 import { Button } from '../components/Button.tsx';
+import { EmptyState } from '../components/EmptyState.tsx';
 import { datesIn } from '../components/calendar.ts';
 import { CsvButton } from '../components/CsvButton.tsx';
 import { csvFileName } from '../components/csv.ts';
@@ -84,18 +87,18 @@ export function Ranking() {
           {errorText(board.error)}
         </p>
       )}
-      <div className={styles.bar}>
-        <Button variant="primary" onClick={run} disabled={running}>
-          Recompute
-        </Button>
-        <span className={styles.note}>
-          {r === null
-            ? 'Not computed yet: it also runs by itself after each close.'
-            : datesIn(
-                `Computed ${computedAgo(r.computed_at, zone)} on the bars to ${r.as_of}; it runs again by itself after each close.`,
-              )}
-        </span>
-      </div>
+      {r !== null && (
+        <div className={styles.bar}>
+          <Button variant="primary" onClick={run} disabled={running}>
+            Recompute
+          </Button>
+          <span className={styles.note}>
+            {datesIn(
+              `Computed ${computedAgo(r.computed_at, zone)} on the bars to ${r.as_of}; it runs again by itself after each close.`,
+            )}
+          </span>
+        </div>
+      )}
       {running && (
         <PlannerProgress
           label="Ranking"
@@ -119,6 +122,18 @@ export function Ranking() {
         <strong>Shown only:</strong> candidates to study on paper, not orders. Nothing here changes
         a ticket or a paper account, and nothing is sent anywhere.
       </p>
+      {r === null && (
+        <EmptyState
+          icon={<ListOrdered size={24} />}
+          action={{
+            label: 'Recompute',
+            onClick: run,
+            blocked: running ? 'Computing now: the progress is above.' : null,
+          }}
+        >
+          Not computed yet: it also runs by itself after each close.
+        </EmptyState>
+      )}
       {r !== null && <Result r={r} open={open} onOpen={setOpen} />}
     </div>
   );

@@ -1,3 +1,4 @@
+import { Bot } from 'lucide-react';
 import { useRef, useState } from 'react';
 
 import { useAgents } from '../api/agents.ts';
@@ -7,6 +8,7 @@ import { AgentDetail } from './AgentDetail.tsx';
 import styles from './Agents.module.css';
 import { NewAgentPanel } from './NewAgentPanel.tsx';
 import { Button } from '../components/Button.tsx';
+import { EmptyState } from '../components/EmptyState.tsx';
 
 /** The Paper agents tab (AG1b; mock 3A): the agents on the left, the chosen one on the right. */
 export function PaperAgents() {
@@ -21,26 +23,22 @@ export function PaperAgents() {
     setCreating(false);
     opener.current?.focus();
   };
+  const open = () => {
+    setCreating(true);
+  };
+  // None yet (UT1): the action takes the page's place, as on Accounts.
+  const none = agents.isSuccess && list.length === 0;
   return (
     <div className={styles.agents}>
       <nav className={styles.agentList} aria-label="Agent list">
-        <Button
-          ref={opener}
-          aria-expanded={creating}
-          onClick={() => {
-            setCreating(true);
-          }}
-        >
-          New paper agent
-        </Button>
+        {!none && (
+          <Button ref={opener} aria-expanded={creating} onClick={open}>
+            New paper agent
+          </Button>
+        )}
         {agents.isError && (
           <p className={research.error} role="alert">
             {errorText(agents.error)}
-          </p>
-        )}
-        {agents.isSuccess && list.length === 0 && (
-          <p className={research.note}>
-            No paper agent yet. Create one from a saved model: it trades on paper only.
           </p>
         )}
         <ul className={styles.tickets}>
@@ -64,6 +62,15 @@ export function PaperAgents() {
         </ul>
       </nav>
       <div className={research.page}>
+        {none && (
+          <EmptyState
+            icon={<Bot size={24} />}
+            action={{ label: 'New paper agent', onClick: open, expanded: creating }}
+            actionRef={opener}
+          >
+            No paper agent yet. Create one from a saved model: it trades on paper only.
+          </EmptyState>
+        )}
         {agent !== null && (
           <AgentDetail
             key={agent.id}
