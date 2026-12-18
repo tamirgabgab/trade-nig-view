@@ -108,7 +108,7 @@ const names = <T extends string>(all: readonly (readonly [T, string])[]) =>
  * Odds tab's sources). QB5 (ADR 0149): the relationships lab's windows, range and map. QB8 (ADR
  * 0155): the ranking's horizons, its test and its board; the board's horizon stays one of the
  * horizons, and moving the board past the candidates with odds moves the other along. DEF13 (ADR
- * 0187): the calculations' own defaults, Seasonality's among them.
+ * 0188): the calculations' own defaults, Seasonality's among them.
  */
 export function QuantSettings() {
   const q = useSettingsStore((s) => s.quant);
