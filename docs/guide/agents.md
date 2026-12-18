@@ -276,7 +276,8 @@ study, not an order.
 - **Recompute:** runs it again now, in the background with its progress, time left and **Cancel**; it also runs by
   itself after each close (once most stocks' bars have the session) and when Settings › [Quant](learn:guide-settings#quant)
   or Day trading changes. "Computed 3 h ago on the bars to …" says how old the stored run is; the tab reads it
-  at once. A run whose panel would pass Settings › Storage's memory limit is refused with the sizes.
+  at once. Before the first run the page says it is not computed yet, with **Recompute** under the line. A run
+  whose panel would pass Settings › Storage's memory limit is refused with the sizes.
 - **Stocks** and **Past members:** the stocks with daily bars, the S&P 500's members on the last day, and how many
   past members are left out (bars not their own, or none yet: load them in Sectors ›
   [Universe](learn:guide-research#universe)). A member counts only on its days in the index (point in time); a
@@ -686,7 +687,8 @@ A **paper agent** runs saved models over a window of the past, or forward from a
 the clock: it runs when you ask. It is how to see what an account (or a portfolio) would have done.
 
 - **Agent list:** the agents (an account is not listed here), each with its run (replay or forward) and whether it
-  has started. **New paper agent** opens the panel:
+  has started. With none yet the page says so, with **New paper agent** under the line, and the list comes with
+  the first agent. **New paper agent** opens the panel:
   - **Name**, **Model** (the list holds every saved strategy, but only one saved from a leaderboard has symbols to
     trade; the panel lists them). Each model chosen is added to **Models** with its symbols; **Remove …** takes it
     out, and **Add a model** adds another;

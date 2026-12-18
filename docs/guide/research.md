@@ -267,7 +267,8 @@ moving with its sector, and a stock's factor exposure. Everything is read from o
 - **Recompute:** runs it again in the background (a worker process), with its progress and **Cancel**. It also runs by
   itself after each session closes and when Settings › Quant's **Relationships** change; opening the tab while that
   run goes shows its progress. The line beside the button says when it was computed and on which day's bars; a note
-  says when Settings › Quant changed since.
+  says when Settings › Quant changed since. Before the first run the page says it is not computed yet, with
+  **Recompute** under the line.
 - **The facts:** the stocks in the matrix (the members of the S&P 500 on its last day, point in time, plus the trading
   universe's US stocks, each with a bar on at least 95% of the window's trading days, and for residuals of the regression's days
   before it too), the matrix (returns, or residuals from Settings ›
