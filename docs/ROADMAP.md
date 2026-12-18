@@ -837,6 +837,10 @@ new runs only and are recorded in each run.
 - [x] DEF10 — My indicators and drawings: Save as my default on the indicator panel and drawing tools, listed in Settings (added 2026-12-06)
 - [x] DEF11 — Keys, privacy, diagnostics and the close: each key set or not, what leaves the machine, the log level,
   About's versions and Copy diagnostics; the guide read whole, every screenshot retaken, one combined demo (ADR 0141)
+- [ ] DEF12 — Knobs added after DEF (added 2026-12-18): the chat's limits, the recent symbols, the volume profile's
+  rows, value area and width, the background checks' interval, the .ics event length and horizon
+- [ ] DEF13 — Calculation defaults added after DEF (added 2026-12-18): seasonality, relations, the research agent's
+  space and the board's calibration bins, each recorded in its run
 
 ### Phase DT — Ideas from the Day Trader skill pack (planned 2026-12-05, after DEF; done 2026-12-10)
 Asked for by the user on 2026-12-05 ([DT_PLAN.md](DT_PLAN.md)): the Day Trader skill pack (MIT) read as inspiration
