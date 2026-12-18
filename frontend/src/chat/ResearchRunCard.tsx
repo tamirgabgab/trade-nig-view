@@ -73,7 +73,7 @@ export function ResearchRunCard({ proposal: p }: { proposal: ChatProposal }) {
     void client.invalidateQueries({ queryKey: ALERTS_KEY });
   };
   const failed = (e: unknown) => {
-    ui.showToast(`The watcher could not be changed (${errorText(e)})`);
+    ui.showError(`The watcher could not be changed (${errorText(e)})`);
   };
   const apply = (x: Proposal) => {
     setBusy(x.id);

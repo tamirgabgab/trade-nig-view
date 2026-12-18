@@ -163,7 +163,7 @@ export function SymbolSearchDialog() {
               pick(saved.symbol);
             })
             .catch((e: unknown) => {
-              useUiStore.getState().showToast(e instanceof Error ? e.message : String(e));
+              useUiStore.getState().showError(e instanceof Error ? e.message : String(e));
             });
         } else {
           pick(info.symbol);

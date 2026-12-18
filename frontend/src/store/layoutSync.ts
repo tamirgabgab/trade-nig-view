@@ -220,9 +220,9 @@ export function saveLayoutNow(): void {
   }
   void saveNow().then(() => {
     const { status, name } = useLayoutStore.getState();
-    useUiStore
-      .getState()
-      .showToast(status === 'error' ? 'Could not save the layout' : `Saved “${name}”`);
+    const ui = useUiStore.getState();
+    if (status === 'error') ui.showError('Could not save the layout');
+    else ui.showToast(`Saved “${name}”`);
   });
 }
 

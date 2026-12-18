@@ -42,6 +42,8 @@ from app.config import REPO_ROOT
 from app.storage.backup import Backup, BackupError, Policy, mirror, prune, take
 from app.storage.conversations import SCHEMA as CHAT_SCHEMA
 from app.storage.documents import SCHEMA as DOCUMENTS_SCHEMA
+from app.storage.inbox import INDEX as INBOX_INDEX
+from app.storage.inbox import SCHEMA as INBOX_SCHEMA
 
 logger = logging.getLogger(__name__)
 
@@ -60,7 +62,13 @@ def _v3_symbol_notes(conn: sqlite3.Connection) -> None:
     conn.execute(DOCUMENTS_SCHEMA.format(table="symbol_notes"))
 
 
-MIGRATIONS: tuple[Migration, ...] = (_v2_chat_conversations, _v3_symbol_notes)
+def _v4_inbox(conn: sqlite3.Connection) -> None:
+    """UT4 (ADR 0185): the notification centre's messages (``app.storage.inbox``)."""
+    conn.execute(INBOX_SCHEMA)
+    conn.execute(INBOX_INDEX)
+
+
+MIGRATIONS: tuple[Migration, ...] = (_v2_chat_conversations, _v3_symbol_notes, _v4_inbox)
 VERSION = 1 + len(MIGRATIONS)
 #: How long a start waits for another process's migration (or write) before it gives up.
 LOCK_S = 600.0

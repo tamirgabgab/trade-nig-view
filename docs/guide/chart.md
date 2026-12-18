@@ -407,6 +407,8 @@ code.
 - **Chart grid** and **Layout** (the chart only): see [Several charts](#several-charts) and [Layouts](#layouts).
 - **Switch to light theme** (or dark): flips between the Light and Dark themes; Settings has the others.
 - **Show keyboard shortcuts** (`?`): the shortcuts dialog (below).
+- **Notifications** (the bell), on every view, with the unread count: the
+  [notification centre](#the-notification-centre) (below).
 - **Claude chat** (`Ctrl+/`), on every view (on the chart from 1440 px wide; the rail's **Show claude chat** below):
   the [chat with Claude](learn:guide-skills#the-chat-panel); on the chart its side panel tab, on another view a drawer
   over the page.
@@ -417,6 +419,20 @@ code.
   name, interval, exchange and the last bar's prices. The file is named `SYMBOL_interval_YYYY-MM-DD.png`.
 - **More** (`⋯`, the chart only, under 1,440 px): what the window's width leaves out of the bar (Narrow windows,
   in [The top toolbar](#the-top-toolbar)).
+
+### The notification centre
+
+The bell keeps what happened, newest first, for **Keep notifications (days)** (30, Settings › Notifications), in
+`app.db`, whatever the channels say and whether or not the app was open: the **alerts** and **watchers** that fired,
+the **follow-ups**' check-ins and exits, the **paper accounts**' notes (fills, the kill switch, a board's change), a
+**failed backup**, and the app's own failures and toasts with **Undo** or **Show** (**App**). Its number is the
+unread messages; every window shows the same, a few seconds apart.
+
+- **Show:** All, or one kind.
+- **Mark all read**; **Clear all** (asks first, and cannot be undone).
+- **A message:** its kind, its symbol, when, its words; a dot while unread. A click marks it read and goes where it
+  happened: the symbol's chart (a follow-up: its Alerts tab), Agents, the Settings section of a failed backup, or the
+  view a toast was shown on. Undo itself stays in the toast.
 
 ## Chart settings
 

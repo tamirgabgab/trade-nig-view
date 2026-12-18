@@ -116,7 +116,7 @@ export function ChartContextMenu({
             showToast(`Copied ${text}`);
           },
           () => {
-            showToast('Could not copy the price (clipboard not available)');
+            useUiStore.getState().showError('Could not copy the price (clipboard not available)');
           },
         );
       },

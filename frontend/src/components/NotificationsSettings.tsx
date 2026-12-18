@@ -319,6 +319,15 @@ export function NotificationsSettings() {
         </p>
       </fieldset>
       <fieldset className={styles.group}>
+        <legend className={panel.label}>Notification centre</legend>
+        <div className={styles.fields}>{number('inbox_days', 'Keep notifications (days)')}</div>
+        <p className={styles.hint}>
+          The top bar’s bell keeps every alert and watcher that fired, the follow-ups, the paper
+          accounts’ notes, a failed backup and the app’s failures, whatever the channels below say.
+          Older ones are deleted.
+        </p>
+      </fieldset>
+      <fieldset className={styles.group}>
         <legend className={panel.label}>Channels</legend>
         <table className={styles.numbers} aria-label="Channels">
           <thead>

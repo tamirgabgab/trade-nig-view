@@ -87,7 +87,7 @@ export function AlertsPanel() {
   const [clearing, setClearing] = useState(false);
   const [permission, setPermission] = useState(permissionNow);
   const failed = (e: unknown) => {
-    showToast(`The alert could not be changed: ${errorText(e)}`);
+    useUiStore.getState().showError(`The alert could not be changed: ${errorText(e)}`);
   };
   const create = () => {
     if (watchers) openWatcher();

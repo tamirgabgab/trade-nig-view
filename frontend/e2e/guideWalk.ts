@@ -208,6 +208,7 @@ export async function walkApp(page: Page): Promise<Map<string, string>> {
     /^Chart grid: /,
     /^Layout: /,
     'Show keyboard shortcuts',
+    /^Notifications/,
     'Take a snapshot',
     'Go to date',
     /^Watchlist: /,

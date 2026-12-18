@@ -62,7 +62,11 @@ export function useChartSnapshot(
         },
         (error: unknown) => {
           const reason = error instanceof Error ? error.message : String(error);
-          showToast(`Could not ${mode === 'copy' ? 'copy' : 'save'} the chart image (${reason})`);
+          useUiStore
+            .getState()
+            .showError(
+              `Could not ${mode === 'copy' ? 'copy' : 'save'} the chart image (${reason})`,
+            );
         },
       );
     },

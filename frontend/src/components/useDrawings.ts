@@ -45,7 +45,7 @@ export function useDrawingsSync(symbol: string): void {
         if (controller.signal.aborted) return;
         useDrawingStore.getState().load(symbol, 0, []);
         const reason = error instanceof Error ? error.message : String(error);
-        useUiStore.getState().showToast(`Could not load the drawings of ${symbol} (${reason})`);
+        useUiStore.getState().showError(`Could not load the drawings of ${symbol} (${reason})`);
       },
     );
     return () => {
@@ -180,7 +180,7 @@ async function saveOnce({ owner, revision, drawings }: Snapshot): Promise<number
       ui.showToast('The drawings were changed in another window; showing that version');
     } else {
       const reason = error instanceof Error ? error.message : String(error);
-      ui.showToast(`Could not save the drawings (${reason})`);
+      ui.showError(`Could not save the drawings (${reason})`);
     }
     return null;
   }

@@ -38,7 +38,7 @@ function failed(client: QueryClient, error: unknown): void {
       : error instanceof Error
         ? error.message
         : String(error);
-  useUiStore.getState().showToast(`Could not save the watchlist: ${reason}`);
+  useUiStore.getState().showError(`Could not save the watchlist: ${reason}`);
   void client.invalidateQueries({ queryKey: WATCHLISTS_KEY });
 }
 

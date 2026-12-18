@@ -263,7 +263,7 @@ export async function applyProposal(
       const body = bodyOf<AlertBody>(p);
       const actions = alertActions(client);
       const failed = (e: unknown) => {
-        ui.showToast(`The alert could not be changed (${errorText(e)})`);
+        ui.showError(`The alert could not be changed (${errorText(e)})`);
       };
       let id: string;
       try {
@@ -372,7 +372,7 @@ async function applyAgent(
 ): Promise<boolean> {
   const ui = useUiStore.getState();
   const failed = (e: unknown) => {
-    ui.showToast(`The paper agent could not be changed (${errorText(e)})`);
+    ui.showError(`The paper agent could not be changed (${errorText(e)})`);
   };
   const refresh = () => client.invalidateQueries({ queryKey: ['agents'] });
   const make = async () => {

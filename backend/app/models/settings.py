@@ -1505,6 +1505,8 @@ class Notifications(BaseModel):
     money: bool = True
     #: The follow-ups (NT4, ADR 0167): the default plan, check-ins, record and spread assumed.
     follow_up: FollowUpSettings = Field(default_factory=FollowUpSettings)
+    #: The notification centre (UT4, ADR 0185): a message is kept this many days.
+    inbox_days: int = Field(default=30, ge=1, le=365)
 
 
 class AppSettings(BaseModel):

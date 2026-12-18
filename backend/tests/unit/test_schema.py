@@ -460,3 +460,32 @@ def test_version_3_adds_the_symbol_notes_to_the_version_2_fixture(tmp_path: Path
         assert store.get("AAPL") is not None
     finally:
         store.close()
+
+
+def test_version_4_adds_the_inbox_to_the_version_3_fixture(tmp_path: Path) -> None:
+    """UT4's migration on the committed version 3 file: backed up, the notification centre's
+    table added with the store's own schema, every row of version 3 kept, and a message after."""
+    from app.storage.inbox import Inbox, NewMessage  # noqa: PLC0415
+    from tests.conftest import FIXTURES_DIR  # noqa: PLC0415
+
+    path = tmp_path / "app.db"
+    path.write_bytes((FIXTURES_DIR / "appdb" / "app-v3.db").read_bytes())
+    assert file_version(path) == 3
+    assert _sql(path, "inbox") is None
+    before = _dump(path)[1]
+    opened = schema.ensure(path, migrations=schema.MIGRATIONS[:3], commit="c0ffee", now=_now)
+    assert opened.version == 4
+    assert opened.backup is not None
+    assert opened.backup.path.name.startswith("app-v3-to-v4-")
+    fresh = tmp_path / "fresh.db"
+    Inbox(fresh).close()
+    assert _sql(path, "inbox") == _sql(fresh, "inbox")
+    rows = {line for line in before if line.startswith("INSERT") and "schema_log" not in line}
+    assert rows
+    assert rows <= set(_dump(path)[1])
+    inbox = Inbox(path)
+    try:
+        inbox.add([NewMessage(kind="app", title="After the upgrade")])
+        assert [m.title for m in inbox.list()[0]] == ["After the upgrade"]
+    finally:
+        inbox.close()

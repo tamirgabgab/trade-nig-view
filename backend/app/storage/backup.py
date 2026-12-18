@@ -311,8 +311,10 @@ class BackupService:
         clock: Callable[[], datetime] = lambda: datetime.now(UTC),
         thread: bool = True,
         policy: Callable[[], Policy] | None = None,
+        failed: Callable[[str], None] = lambda _: None,
     ) -> None:
         self.data_dir, self.folder = data_dir, data_dir / "backups"
+        self._failed = failed  # a failure's words, for the notification centre (UT4)
         self._clock = clock
         # Settings > Storage (DEF5), read before each pass; the mirror folder falls back to
         # ``mirror_dir`` (BACKUP_DIR).
@@ -368,6 +370,7 @@ class BackupService:
                 made = take(self.data_dir / f"{kind}.db", self.folder, kind, now)
             except BackupError as exc:
                 self._errors[kind] = str(exc)
+                self._failed(f"The backup of {kind}.db failed: {exc}")
                 raise
             self._errors[kind] = None
             prune(self.folder, kind, policy)
@@ -377,6 +380,7 @@ class BackupService:
                     self._errors["mirror"] = None
                 except OSError as exc:
                     self._errors["mirror"] = str(exc)
+                    self._failed(f"The second copy, to {policy.mirror}, failed: {exc}")
             return made
 
     def status(self) -> Status:

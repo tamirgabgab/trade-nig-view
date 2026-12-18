@@ -68,7 +68,7 @@ export function ScanPanel() {
         showToast(`Alert set: ${made.title}${made.note === null ? '' : `. ${made.note}`}`);
       })
       .catch((e: unknown) => {
-        showToast(`The alert could not be set: ${errorText(e)}`);
+        useUiStore.getState().showError(`The alert could not be set: ${errorText(e)}`);
       });
   };
 

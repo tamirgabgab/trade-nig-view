@@ -110,6 +110,8 @@ export async function freshStart(page: Page): Promise<void> {
   if (settings.revision > 0) {
     await page.request.delete(`/api/settings?revision=${String(settings.revision)}`);
   }
+  // The notification centre (UT4) is shared too: empty.
+  await page.request.delete('/api/inbox');
   await page.goto('/');
   await page.evaluate(() => {
     localStorage.clear();
