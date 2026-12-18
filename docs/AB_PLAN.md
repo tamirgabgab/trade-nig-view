@@ -147,7 +147,9 @@ parallel session (no AB round touches their code).
 - **The review** (`code-review` at `high` over the files AB0 to AB4 touched, `00369e9b..HEAD`): one finding.
   `rollback` put `app.db` back before it moved the code, and a checkout that then failed (an untracked file in the
   way, a file held open on Windows) left the old file under the newer code, which upgrades it again at start. The
-  checkout now comes first, and a restore that fails moves the code back (two tests, which failed before).
+  checkout now comes first, and a restore that fails moves the code back (two tests, which failed before). The
+  round's own review (`56ae985b..HEAD`) found that move back unchecked: it is now forced and checked, and when git
+  cannot, the command to finish is printed instead of "Nothing changed" (a third test).
 - **The nightly search of 2026-12-18** (red, three tests outside AB's code) and a fourth case found by the same
   search run here: MFI on a negative price (kept as Pine's, the bound asserted on positive windows), a nearly flat
   CCI window and a trade's pnl (tolerances that follow the numbers' conditioning, with their reasons), `fmt` on a

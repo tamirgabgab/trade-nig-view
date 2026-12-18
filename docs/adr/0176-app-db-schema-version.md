@@ -64,5 +64,6 @@ which must keep working on any version to restore one).
 ## Since (AB5, 2026-12-18)
 - Rollback moves the code first and puts the file back after: a checkout can fail after the checks above (an
   untracked file where the old commit has a tracked one, a file held open on Windows), and the file put back under
-  the newer code would be upgraded again at start. A restore that fails moves the code back to where it was. Two
-  tests show both, and failed before (`docs/AB_PLAN.md`, AB5; the phase's review, ADR 0174's round for the CI).
+  the newer code would be upgraded again at start. A restore that fails, or a checkout that fails part way, moves the
+  code back (forced: no local changes were allowed) and checks HEAD; when git cannot, rollback prints the command
+  to finish instead of "Nothing changed". Three tests show it, and failed before (`docs/AB_PLAN.md`, AB5; the phase's review, ADR 0174's round for the CI).
