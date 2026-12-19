@@ -1,4 +1,4 @@
-r"""The real portfolio's risk and its warnings (XY15, ADR 0193).
+r"""The real portfolio's risk and its warnings (XY15, ADR 0194).
 
 **The weights** (the user's answer 15), in shekels: every position of the allocation
 (``app.ledger.allocation``) on the last day. A security's shekel return each day is

@@ -31,7 +31,7 @@ function bounds(key: Numeric) {
 }
 
 /**
- * Settings › Portfolio (XY14 and XY15, ADR 0193): the rebalancing plan's smallest trade and
+ * Settings › Portfolio (XY14 and XY15, ADR 0194): the rebalancing plan's smallest trade and
  * largest fee share, how a sale's gain is taxed (by the law or nominal), the VaR's level, and the
  * Risk tab's warnings. An account's fee and tax exemption are its own (Fees & tax on the page).
  */

@@ -90,7 +90,7 @@ def _v7_ledger_baskets(conn: sqlite3.Connection) -> None:
 
 
 def _v8_ledger_targets(conn: sqlite3.Connection) -> None:
-    """XY14 and XY15 (ADR 0193): each account's fee and tax exemption, the target weights and a
+    """XY14 and XY15 (ADR 0194): each account's fee and tax exemption, the target weights and a
     carried loss (``app.storage.ledger``)."""
     for statement in LEDGER_SCHEMA_V8:
         conn.execute(statement)

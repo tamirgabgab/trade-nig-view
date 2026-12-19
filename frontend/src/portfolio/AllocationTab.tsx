@@ -33,7 +33,7 @@ const DIMENSIONS: readonly (readonly [LedgerDimension, string])[] = [
 const units = (n: number) => format(n, Number.isInteger(n) ? 'count' : 'quantity');
 
 /**
- * The allocation, the targets and the rebalancing plan (XY14, ADR 0193): every real account
+ * The allocation, the targets and the rebalancing plan (XY14, ADR 0194): every real account
  * today by holding, asset type, sector, currency or account, each group's weight against its
  * target; and a plan in whole units with its fees and tax. The plan is a list to read.
  */

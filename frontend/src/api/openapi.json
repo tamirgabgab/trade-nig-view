@@ -48584,7 +48584,7 @@
         "additionalProperties": false,
         "type": "object",
         "title": "PortfolioSettings",
-        "description": "Settings > Portfolio (XY14 and XY15, ADR 0193): the real portfolio's rebalancing plan, its\ntax and its risk warnings. The fee and the tax exemption are each account's own (its dialog);\nthe gains and dividend rates are Settings > Planner's."
+        "description": "Settings > Portfolio (XY14 and XY15, ADR 0194): the real portfolio's rebalancing plan, its\ntax and its risk warnings. The fee and the tax exemption are each account's own (its dialog);\nthe gains and dividend rates are Settings > Planner's."
       },
       "PortfolioTail": {
         "properties": {

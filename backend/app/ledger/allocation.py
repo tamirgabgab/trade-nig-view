@@ -1,4 +1,4 @@
-r"""The real portfolio's allocation, targets and rebalancing plan (XY14, ADR 0193).
+r"""The real portfolio's allocation, targets and rebalancing plan (XY14, ADR 0194).
 
 **Positions** are the real accounts' holdings on the last day, in shekels, as XY13's engine values
 them (``app.ledger.performance``): an account of securities gives each holding at its close (or

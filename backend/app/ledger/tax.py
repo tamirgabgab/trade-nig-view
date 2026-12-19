@@ -1,4 +1,4 @@
-r"""The real portfolio's capital-gains tax (XY14 and XY15, ADR 0193): each sold piece's taxable
+r"""The real portfolio's capital-gains tax (XY14 and XY15, ADR 0194): each sold piece's taxable
 shekels, and the tax years. One path for both rounds: a sale the rebalancing plan proposes goes
 through the same :func:`app.ledger.book.sell` and :func:`taxable` as a sale the ledger recorded.
 

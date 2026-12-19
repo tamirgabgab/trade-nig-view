@@ -20356,7 +20356,7 @@ export interface components {
         };
         /**
          * PortfolioSettings
-         * @description Settings > Portfolio (XY14 and XY15, ADR 0193): the real portfolio's rebalancing plan, its
+         * @description Settings > Portfolio (XY14 and XY15, ADR 0194): the real portfolio's rebalancing plan, its
          *     tax and its risk warnings. The fee and the tax exemption are each account's own (its dialog);
          *     the gains and dividend rates are Settings > Planner's.
          */

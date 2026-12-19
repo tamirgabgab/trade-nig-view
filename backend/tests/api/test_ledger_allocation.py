@@ -1,4 +1,4 @@
-"""XY14 and XY15 (ADR 0193): ``/api/ledger`` allocation, targets, plan, account terms, risk,
+"""XY14 and XY15 (ADR 0194): ``/api/ledger`` allocation, targets, plan, account terms, risk,
 income and the carried loss."""
 
 from __future__ import annotations

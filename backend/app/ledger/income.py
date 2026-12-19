@@ -1,4 +1,4 @@
-"""The real portfolio's dividends (XY15, ADR 0193): received by month, and expected.
+"""The real portfolio's dividends (XY15, ADR 0194): received by month, and expected.
 
 **Received**: every dividend of the real accounts (a Model portfolio is out), gross, the tax
 withheld and the net, in shekels at the day's Bank of Israel rate, summed by month.

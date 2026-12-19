@@ -1,5 +1,5 @@
 """``/api/ledger`` - the real portfolio's allocation, targets and rebalancing plan (XY14), and its
-risk, income and tax by year (XY15), ADR 0193 (``app.ledger.allocation``, ``risk``, ``income`` and
+risk, income and tax by year (XY15), ADR 0194 (``app.ledger.allocation``, ``risk``, ``income`` and
 ``tax``).
 
 The plan is computed and returned, nothing more: no endpoint here writes a trade, and nothing is

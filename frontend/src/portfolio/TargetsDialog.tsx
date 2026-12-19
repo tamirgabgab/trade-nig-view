@@ -27,7 +27,7 @@ function seed(groups: readonly LedgerGroup[], saved: Record<string, number> | un
 }
 
 /**
- * A dimension's target weights (XY14, ADR 0193): a percent for each group held (and any added),
+ * A dimension's target weights (XY14, ADR 0194): a percent for each group held (and any added),
  * saved only when they add up to 100. A held group left at 0 is to be sold or not bought.
  */
 export function TargetsDialog({

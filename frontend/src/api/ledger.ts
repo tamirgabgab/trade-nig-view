@@ -215,7 +215,7 @@ export const useDeletePrice = () =>
     apiDelete(`/ledger/prices/${encodeURIComponent(symbol)}?day=${day}`),
   );
 
-/* XY14 and XY15 (ADR 0193): allocation, targets, the rebalancing plan, each account's fee and
+/* XY14 and XY15 (ADR 0194): allocation, targets, the rebalancing plan, each account's fee and
  * exemption, the risk, the income and the tax by year. The plan is computed, never sent. */
 export type LedgerAllocation = Schemas['LedgerAllocation'];
 export type LedgerGroup = Schemas['LedgerGroup'];

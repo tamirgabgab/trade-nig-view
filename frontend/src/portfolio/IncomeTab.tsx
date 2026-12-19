@@ -34,7 +34,7 @@ function byYear(months: LedgerIncome['months']) {
 }
 
 /**
- * The real portfolio's income and tax by year (XY15, ADR 0193): the dividends received by year
+ * The real portfolio's income and tax by year (XY15, ADR 0194): the dividends received by year
  * and month, the ones the calendar expects on today's units, and the capital-gains tax by year,
  * estimated as the Planner sets losses off (a summary to read, not a filing), with the loss
  * carried from before the ledger.

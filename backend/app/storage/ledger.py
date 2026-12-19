@@ -87,7 +87,7 @@ SCHEMA_V7 = (
     PRIMARY KEY (symbol, day)
 )""",
 )
-#: XY14 and XY15 (ADR 0193), schema version 8: each account's trading fee (the minimum in its
+#: XY14 and XY15 (ADR 0194), schema version 8: each account's trading fee (the minimum in its
 #: currency, the percent) and its tax exemption (NULL: by its kind); a set of target weights per
 #: dimension (percent, JSON), one active; a loss carried from before the ledger and its year.
 SCHEMA_V8 = (

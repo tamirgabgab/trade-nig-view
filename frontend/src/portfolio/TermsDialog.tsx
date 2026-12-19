@@ -18,7 +18,7 @@ const EXEMPT_KINDS = new Set<LedgerAccount['kind']>([
 ]);
 
 /**
- * An account's trading fee and tax exemption (XY14, ADR 0193): the fee is the larger of a minimum
+ * An account's trading fee and tax exemption (XY14, ADR 0194): the fee is the larger of a minimum
  * (in the account's currency) and a percent of the trade; the exemption is by the account's kind
  * unless set here (a self-managed IRA held as a brokerage, say).
  */

@@ -1,4 +1,4 @@
-"""XY15 (ADR 0193): the sold pieces, their taxable shekels, the tax years against the ledger and
+"""XY15 (ADR 0194): the sold pieces, their taxable shekels, the tax years against the ledger and
 ``capital_gains.settle``, the dividends' Israeli rate, and the plan's tax against the years'."""
 
 from __future__ import annotations

@@ -1,4 +1,4 @@
-"""XY15 (ADR 0193): the real portfolio's VaR and ES against ``portfolio_risk`` on the same weights,
+"""XY15 (ADR 0194): the real portfolio's VaR and ES against ``portfolio_risk`` on the same weights,
 what is left out, and the warnings on both sides of their thresholds."""
 
 from __future__ import annotations

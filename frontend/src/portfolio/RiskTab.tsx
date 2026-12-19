@@ -16,7 +16,7 @@ const RULES: Record<LedgerCheck['rule'], string> = {
 };
 
 /**
- * The real portfolio's risk (XY15, ADR 0193): QB2's VaR and ES a day ahead in shekels, Normal
+ * The real portfolio's risk (XY15, ADR 0194): QB2's VaR and ES a day ahead in shekels, Normal
  * and filtered historical simulation, each holding's part, what is left out, and the five
  * warnings, each with its number against its threshold (Settings › Portfolio).
  */

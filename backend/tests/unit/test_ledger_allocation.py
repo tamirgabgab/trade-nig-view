@@ -1,4 +1,4 @@
-"""XY14 (ADR 0193): the real portfolio's positions, groups and rebalancing plan, against hand
+"""XY14 (ADR 0194): the real portfolio's positions, groups and rebalancing plan, against hand
 portfolios, ``capital_gains`` and invariants on random portfolios."""
 
 from __future__ import annotations
