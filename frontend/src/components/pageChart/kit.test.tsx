@@ -22,7 +22,7 @@ function chart(time = DAYS) {
       readout={(i) => `Day ${String(i)}`}
     />,
   );
-  const svg = screen.getByRole('img', { name: 'Relative strength' });
+  const svg = screen.getByRole('img', { name: 'Relative strength' }) as unknown as SVGSVGElement;
   // The SVG drawn at its own size: a client x is its px.
   svg.getBoundingClientRect = () => ({ left: 0, width: WIDTH }) as DOMRect;
   // jsdom's SVG elements have no pointer capture.
