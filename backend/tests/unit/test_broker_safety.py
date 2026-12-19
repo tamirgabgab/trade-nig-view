@@ -194,7 +194,7 @@ def test_with_the_switch_on_the_portfolio_tools_only_read() -> None:
     returned (nothing written), and none reaches an account or an order."""
     on = catalog.listed(True)
     assert set(on) - set(catalog.TOOLS) == set(catalog.PORTFOLIO)
-    assert {n for n in (t["name"] for t in chat.tool_params(True))} >= set(catalog.PORTFOLIO)
+    assert {t["name"] for t in chat.tool_params(True)} >= set(catalog.PORTFOLIO)
     for t in catalog.PORTFOLIO.values():
         method, path = t.endpoint.split(" ", 1)
         assert path.startswith("/ledger/")
