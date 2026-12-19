@@ -7,8 +7,9 @@ lenient where those files are known to differ:
 * **Encoding**: UTF-8 (with or without a BOM), UTF-16 with its BOM, else Windows-1255 (Excel's
   "CSV" in a Hebrew Windows). Hebrew headers and values are read as text.
 * **Delimiter**: a comma, a semicolon, a tab or a bar, whichever the first lines agree on.
-* **The header row**: the first row with as many filled cells as the widest row (a report's title
-  lines above it are skipped), unless the mapping names the line. A blank header is named
+* **The header row**: the first row with the most cells without a digit (headers are words, a data
+  row's dates and numbers are not, a report's title above is one cell), unless the mapping names
+  the line. A blank header is named
   "Column n" and a repeated one "name (2)", so each column can be mapped.
 * **Numbers**: ``1,234.56``, ``1234,56`` (a decimal comma), ``(12.5)`` and ``12.5-`` as negatives,
   the minus sign U+2212, a currency sign or code beside the number (₪, $, ש"ח, NIS, USD).
@@ -141,7 +142,7 @@ def delimiter_of(text: str) -> str:
 def number(text: str) -> float | None:
     """A number as an Israeli export writes it (module docstring); None when empty. Raises
     ValueError when the cell is not a number."""
-    s = _SIGNS.sub("", text.replace("\u00a0", "").replace(" ", "")).strip()
+    s = _SIGNS.sub("", text).replace("\u00a0", "").replace(" ", "").strip()
     if not s or s in {"-", MINUS}:
         return None
     negative = False
@@ -190,9 +191,12 @@ def currency_of(text: str) -> Currency:
 def _header_index(rows: list[list[str]], line: int | None) -> int:
     if line is not None:
         return line - 1
-    filled = [sum(1 for c in r if c.strip()) for r in rows[:100]]
-    widest = max(filled, default=0)
-    return next((i for i, n in enumerate(filled) if n == widest), 0)
+    # Headers are words; a data row's dates and numbers have digits, a title is one cell.
+    words = [
+        sum(1 for c in r if c.strip() and not any(ch.isdigit() for ch in c)) for r in rows[:100]
+    ]
+    most = max(words, default=0)
+    return next((i for i, n in enumerate(words) if n == most), 0)
 
 
 def table(content: bytes, header_line: int | None = None) -> Table:

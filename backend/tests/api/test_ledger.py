@@ -415,3 +415,31 @@ def test_a_universe_symbol_has_bars_and_its_name(client: TestClient) -> None:
     (h,) = client.get("/api/ledger/holdings").json()["holdings"]
     assert (h["symbol"], h["has_bars"], h["name"]) == ("AAA", True, "Alpha Test Corp")
     assert client.get("/api/ledger/holdings").json()["cash"] == []  # an opening lot moves no cash
+
+
+def test_only_the_files_sell_is_skipped_when_a_saved_sell_lacks_units(client: TestClient) -> None:
+    """A file's sell, then a buy, before a saved sell of every unit: the buy only adds units, so
+    the sell is the row skipped and the buy imports."""
+    a = _account(client)
+    for kind, day in (("buy", "2026-01-01"), ("sell", "2026-01-12")):
+        made = client.post(
+            "/api/ledger/transactions",
+            json={
+                "account_id": a,
+                "kind": kind,
+                "currency": "USD",
+                "symbol": "AAPL",
+                "units": 10,
+                "amount": 1000,
+                "day": day,
+            },
+        )
+        assert made.status_code == 201, made.text
+    text = (
+        "תאריך,סוג,נייר,כמות,סכום,עמלה,מטבע\n"
+        "10/01/2026,מכירה,AAPL,5,600,0,$\n"
+        "11/01/2026,קנייה,AAPL,1,100,0,$\n"
+    )
+    rows = client.post("/api/ledger/import/preview", json=_import(a, text)).json()["rows"]
+    assert rows[0]["error"] is not None
+    assert rows[1]["error"] is None

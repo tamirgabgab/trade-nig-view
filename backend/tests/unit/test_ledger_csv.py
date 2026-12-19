@@ -211,3 +211,18 @@ def test_a_bad_value_date_names_the_value_date() -> None:
     )
     (row,) = parse(table(text.encode()), mapping, 1)
     assert row.error == "the value date 'soon' is not a date"
+
+
+def test_a_header_with_a_blank_cell_is_still_the_header() -> None:
+    """A row-number column with no header: the first data row is not taken for the header."""
+    text = "Report title\n,date,kind,amount\n1,05/01/2026,deposit,100\n2,06/01/2026,deposit,50\n"
+    found = table(text.encode())
+    assert found.headers == ["Column 1", "date", "kind", "amount"]
+    assert [line for line, _ in found.body] == [3, 4]
+
+
+@pytest.mark.parametrize(
+    ("text", "value"), [("100 NIS", 100.0), ("USD 1,234.50", 1234.5), ("1,234.56 ILS", 1234.56)]
+)
+def test_a_currency_code_beside_the_number_is_read(text: str, value: float) -> None:
+    assert number(text) == value

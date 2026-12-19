@@ -26,7 +26,7 @@ from app.data.trading_calendar import open_days
 from app.data.universe import Universe
 from app.errors import ChartLabError, DataUnavailableError
 from app.ledger import book
-from app.ledger.book import Currency, Kind, LedgerError, Rate, Txn
+from app.ledger.book import Currency, Kind, LedgerError, OversoldError, Rate, Txn
 from app.ledger.csv_import import ColumnMapping, ParsedRow, parse, table
 from app.macro.service import MacroService
 from app.models.symbols import SymbolInfo
@@ -407,8 +407,7 @@ def _content(body: LedgerImportIn) -> bytes:
 def _settle(existing: Sequence[Txn], rows: list[ParsedRow]) -> list[ParsedRow]:
     """The rows again, each one the ledger cannot hold turned into an error: the first refused is
     dropped and the rest played again. When a saved transaction is the one refused (a row sold what
-    a later saved sell needs), the row dropped is the latest of the file's on that holding before
-    it."""
+    a later saved sell needs), the row dropped is the file's latest before it that can be why."""
     errors: dict[int, str] = {}
     pending = [r.txn for r in rows if r.txn is not None]
     saved = {t.id: t for t in existing}
@@ -419,10 +418,8 @@ def _settle(existing: Sequence[Txn], rows: list[ParsedRow]) -> list[ParsedRow]:
         except LedgerError as exc:
             culprit, detail = exc.txn_id, exc.detail
             if culprit is not None and culprit in saved:
-                culprit, detail = (
-                    _culprit(saved[culprit], pending),
-                    (f"it leaves transaction {culprit} impossible: {exc.detail}"),
-                )
+                detail = f"it leaves transaction {culprit} impossible: {exc.detail}"
+                culprit = _culprit(saved[culprit], pending, exc)
             if culprit is None or culprit >= 0:
                 raise _refused(exc) from exc
             errors[culprit] = detail
@@ -435,12 +432,15 @@ def _settle(existing: Sequence[Txn], rows: list[ParsedRow]) -> list[ParsedRow]:
     ]
 
 
-def _culprit(broken: Txn, pending: list[Txn]) -> int | None:
-    """The id of the file's latest transaction on ``broken``'s holding played before it."""
+def _culprit(broken: Txn, pending: list[Txn], exc: LedgerError) -> int | None:
+    """The id of the file's latest transaction on ``broken``'s holding played before it: a sell
+    when ``broken`` lacks units (a buy only adds them), else any (a currency that differs)."""
     before = [
         t
         for t in book.ordered([*pending, broken])
-        if t.account_id == broken.account_id and t.symbol == broken.symbol
+        if t.account_id == broken.account_id
+        and t.symbol == broken.symbol
+        and (t is broken or t.kind == "sell" or not isinstance(exc, OversoldError))
     ]
     before = before[: before.index(broken)]
     return before[-1].id if before else None
