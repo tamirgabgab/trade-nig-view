@@ -849,9 +849,9 @@ def _run(  # noqa: PLR0912, PLR0915 - one loop over the months, as the docstring
             ]
         value = _sum([v for v, _, _, _ in now])
         fee_due = _sum([f for _, _, _, f in now])
-        if fixed:
-            due[:, k] = plan.amount * (grid.cpi[:, k] / grid.cpi[:, 0] if plan.indexed else 1.0)
         index = grid.cpi[:, k] / grid.cpi[:, 0] if plan.indexed else np.ones(n)
+        if fixed:
+            due[:, k] = plan.amount * index
         if target:
             if plan.monthly or k % 12 == 1:
                 per = 1.0 if plan.monthly else 12.0

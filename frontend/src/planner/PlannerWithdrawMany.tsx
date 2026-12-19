@@ -32,17 +32,17 @@ const ALTERNATIVES: Record<WithdrawVehicle['kind'], string> = {
   provident_fund: 'An investment provident fund',
 };
 
-/**
- * One withdrawal plan over many realizations (the starts of history, or simulated worlds): how
- * often it lasts, what is left as a histogram, the share still paying or the income over the
- * years, and the same at the two bounds of the tax.
- */
 /** A target rule's targets that last, in words. */
 const targetsText = (t: WithdrawTargets) =>
   t.smallest === null
     ? 'None'
     : `${shekels(t.smallest)} to ${t.largest === null ? 'any higher' : shekels(t.largest)}`;
 
+/**
+ * One withdrawal plan over many realizations (the starts of history, or simulated worlds): how
+ * often it lasts, what is left as a histogram, the share still paying or the income over the
+ * years, and the same at the two bounds of the tax.
+ */
 export function PlannerWithdrawMany({
   result,
   rule,
