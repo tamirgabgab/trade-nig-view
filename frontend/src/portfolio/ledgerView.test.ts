@@ -1,5 +1,12 @@
 import type { LedgerPreview } from '../api/ledger.ts';
-import { guessMapping, kindFields, kindValues, rowsText, transactionBody } from './ledgerView.ts';
+import {
+  guessMapping,
+  kindFields,
+  kindValues,
+  netWorth,
+  rowsText,
+  transactionBody,
+} from './ledgerView.ts';
 
 const TEXT = {
   symbol: ' aapl ',
@@ -127,4 +134,16 @@ describe('The ledger view (XY12)', () => {
   it('counts rows through format', () => {
     expect(rowsText(1234, 2000)).toBe('1,234 of 2,000 rows');
   });
+});
+
+test('net worth adds the apartment less its mortgage from its purchase, held after its end (XY16)', () => {
+  const path = [
+    { date: '2025-01-15', value: 1_000_000, balance: 600_000 },
+    { date: '2025-02-15', value: 1_010_000, balance: 598_000 },
+  ];
+  const days = ['2025-01-14', '2025-01-15', '2025-02-14', '2025-02-15', '2025-03-01'];
+  expect(netWorth(days, [10, 20, 30, 40, 50], path)).toEqual([
+    10, 400_020, 400_030, 412_040, 412_050,
+  ]);
+  expect(netWorth(days, [1, 2, 3, 4, 5], [])).toEqual([1, 2, 3, 4, 5]);
 });

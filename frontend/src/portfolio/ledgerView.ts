@@ -175,3 +175,21 @@ export function transactionBody(
     note: note.trim(),
   };
 }
+
+/**
+ * Net worth by day (XY16): the portfolio's value plus the apartment's value less the mortgage's
+ * balance, from the last point of the apartment's path on or before the day (none before its
+ * purchase; after its last point, held at it). `days` and `path` are sorted by date.
+ */
+export function netWorth(
+  days: readonly string[],
+  value: readonly number[],
+  path: readonly { date: string; value: number; balance: number }[],
+): number[] {
+  let at = -1;
+  return days.map((day, i) => {
+    while (at + 1 < path.length && (path[at + 1]?.date ?? '') <= day) at += 1;
+    const home = path[at];
+    return (value[i] ?? 0) + (home === undefined ? 0 : home.value - home.balance);
+  });
+}

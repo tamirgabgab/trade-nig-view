@@ -37,6 +37,7 @@ import { AllocationTab } from './AllocationTab.tsx';
 import { BasketDialog } from './BasketDialog.tsx';
 import { ImportDialog } from './ImportDialog.tsx';
 import { IncomeTab } from './IncomeTab.tsx';
+import { NetWorthTab } from './NetWorthTab.tsx';
 import { ACCOUNT_KINDS, BASKET_KINDS, KIND_LABELS, money } from './ledgerView.ts';
 import { PerformanceTab } from './PerformanceTab.tsx';
 import styles from './Portfolio.module.css';
@@ -52,13 +53,14 @@ type Open =
   | { dialog: 'basket'; account: LedgerAccount }
   | { dialog: 'terms'; account: LedgerAccount }
   | { dialog: 'prices'; symbol: string; currency: LedgerCurrency };
-type Tab = 'holdings' | 'performance' | 'allocation' | 'risk' | 'income';
+type Tab = 'holdings' | 'performance' | 'allocation' | 'risk' | 'income' | 'worth';
 const TABS = [
   ['holdings', 'Holdings'],
   ['performance', 'Performance'],
   ['allocation', 'Allocation'],
   ['risk', 'Risk'],
   ['income', 'Income & tax'],
+  ['worth', 'Net worth'],
 ] as const;
 
 /** The real portfolio's ledger (XY12, ADR 0190): marked "Real", apart from Agents' paper
@@ -260,6 +262,8 @@ export function PortfolioPage({ className }: { className: string | undefined }) 
                 <RiskTab />
               ) : tab === 'income' ? (
                 <IncomeTab />
+              ) : tab === 'worth' ? (
+                <NetWorthTab />
               ) : (
                 <>
                   {checkSplits && (
