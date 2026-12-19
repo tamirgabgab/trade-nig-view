@@ -559,7 +559,8 @@ background: see [Settings](learn:guide-settings#chart).
   its day (on intraday bars the day's first bar; a half day and earnings after the close on its last). Your
   decision journal's fill is an arrow at its fill price and its exit a square, green when the trade won and red
   when it lost (blue while open); the paper accounts' entries and exits too when Settings › Chart says so (off at
-  first). A click on a trade's marker opens its row (Trade plan › Journal, or Agents › Accounts › Journal); a click
+  first); and your real trades from [the ledger](learn:guide-portfolio#the-ledger-elsewhere) (on at first), with a
+  dotted **cost** line per account that holds the symbol. A click on a trade's marker opens its row (Trade plan › Journal, or Agents › Accounts › Journal); a click
   on an event's opens its month in the calendar. A date with no bar (a holiday, a weekend, a gap in the data) has
   no marker: it is never moved to another bar. An event after the last bar is the **chip** by the legend instead,
   e.g. **Earnings in 5 days** (its date and source in its tooltip). Which ones show: Settings › Chart › **Markers
@@ -658,7 +659,9 @@ background: see [Settings](learn:guide-settings#chart).
   list…**, **Add a section…** and **Delete this list…** (after a confirmation; the symbols stay in the app).
   Two lists are made once, at the first start: **Sectors** (a section per US sector and the Tel Aviv 35 shares) and
   **Tel Aviv funds** (ten Tel Aviv ETFs and bond funds: TA-125, TA-35, the S&P 500 in shekels and hedged,
-  Tel-Bond 60, Tel-Gov). Deleted, they do not come back.
+  Tel-Bond 60, Tel-Gov). Deleted, they do not come back. A **Holdings: <account>** list per real account holding
+  symbols with bars follows [the ledger](learn:guide-portfolio#the-ledger-elsewhere): read-only, so its rename,
+  sections, delete and add are off, and **Copy to a new list…** makes an editable copy.
 - **Watchlist columns** (the columns icon): tick the columns the open list shows; the menu stays open for several,
   **Reset columns** goes back to the first four. Each list keeps its own, with its sort (in `app.db`, so the backup
   holds them). Besides **Last 20 days (sparkline)**, **Last price**, **Change** and **Change %** (on at first), the
@@ -692,7 +695,8 @@ background: see [Settings](learn:guide-settings#chart).
 - **Indicators** on the active chart, each with **Hide** (or Show), **Settings of** and **Remove** (with Undo).
 - **Drawings** of the symbol, newest first: a click selects one on the chart, a double-click opens its settings,
   and each has Hide, Lock and Remove.
-- **Markers:** **Calendar events (E, D, S, H)**, **Journal trades** and **Paper account trades**, each with **Hide**
+- **Markers:** **Calendar events (E, D, S, H)**, **Journal trades**, **Paper account trades** and **My real trades
+  and cost**, each with **Hide**
   (or Show) for every chart, until the app is reloaded ([The chart area](#the-chart-area)).
 
 ### Scan
@@ -739,7 +743,7 @@ opens where its item lives. Information, not advice.
   Data quality, a backup Settings › Storage; **Open data quality**).
 - **Movers:** the watchlists' symbols that moved most from the previous close, up to 8 (a row opens its chart).
 - **Portfolio:** the ledger's transactions added since the last look, and the holdings that moved most (**Open
-  portfolio**). Only this page reads the ledger; no Claude tool does.
+  portfolio**). Claude reads the ledger only with Settings › Keys & privacy's switch on.
 
 **Since** says where the look starts. **Mark all as seen** moves it to now: the next look shows only what changes
 after it, in every window (it is kept in the settings). Until the first Mark all as seen, Today looks a day back. A

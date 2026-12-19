@@ -266,6 +266,20 @@ it has none). See [Same money](learn:same-money).
 - More in [Overlapping windows](learn:overlapping-windows), [Simulated worlds](learn:simulated-worlds),
   [Risk metrics](learn:risk-metrics) and [What the answer depends on](learn:what-the-answer-depends-on).
 
+## Start from my portfolio
+
+**Start from my portfolio** (on the Market tab, and on the Withdraw tab for a capital you enter) opens a list of
+your real accounts ([The real portfolio](learn:guide-portfolio)); at first the accounts of securities are ticked,
+not the funds valued by their balances, whose tax differs. **Fill the plan**:
+
+- **Market:** the holdings by today's value become the mix, and today's value one deposit on the plan's first day
+  (the earliest of its deposits); the recurring deposits are dropped.
+- **Withdraw:** today's value becomes the **Starting capital ₪**, and the lots' shekel cost (with the cash) over the
+  value the **Cost share %**, so the tax on the withdrawals reads the real gain; the holdings become the mix too.
+
+A holding with no bars stays in the value and out of the mix, and the toast names it; a fund's value counts as its
+cost (the ledger has no lots for it). Everything stays editable, and the toast's **Undo** puts the form back.
+
 ## Withdraw
 
 A monthly withdrawal from an account, net of tax and fees, until the account or the years run out.

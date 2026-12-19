@@ -5,10 +5,12 @@ The **Portfolio** page (the rail's **Portfolio**, under **More tabs** until you 
 at its first-in-first-out cost. It is marked **Real**, apart from the paper accounts of the Agents view.
 
 You type the ledger or import it from your broker's CSV file. ChartLab never connects to a broker or a bank: no
-login, no key, no order. The ledger is private: no Claude tool (the chat, the MCP server, the skills) reads it, and the
+login, no key, no order. The ledger is private: Claude reads it only after you turn on **Let Claude read my real
+portfolio** ([Settings › Keys & privacy](learn:guide-settings#keys-privacy), off at first), the skills never, and the
 chat's "this screen" names only the page. The **Holdings** tab shows units and cost; the **Performance** tab the
 value by day and the returns; **Allocation** the weights against your targets and a rebalancing plan; **Risk** the
-value at risk and the warnings; **Income & tax** the dividends and the capital-gains tax by year.
+value at risk and the warnings; **Income & tax** the dividends and the capital-gains tax by year; **Net worth** the
+portfolio with an apartment and its mortgage.
 
 ![The Portfolio page](img/portfolio.png)
 
@@ -216,3 +218,32 @@ The **Income & tax** tab:
   report to the Tax Authority.
 - **Loss carried from before the ledger (₪)** and the year it **Enters**: **Save carried loss** adds it to that year;
   **Remove** takes it out.
+
+## Net worth
+
+The **Net worth** tab: every real account's value in shekels by day (a Model portfolio is never in it), and with an
+apartment the apartment's value less the mortgage's balance.
+
+![The Net worth tab](img/portfolio-net-worth.png)
+
+- **Apartment:** **None**, **The Planner's Home tab** as it stands, or a **Scenario:** you saved in the Planner (at
+  first the newest saved one). Its value and the mortgage's balance are the Planner's simulation of that apartment
+  ([Apartment](learn:guide-planner#apartment)): nothing before its purchase, and held at its last month after its
+  sale day.
+- **Net worth today:** the portfolio, the apartment, the mortgage's balance and their sum; the chart draws the net
+  worth beside the portfolio alone.
+
+## The ledger elsewhere
+
+- **The chart:** your trades of the symbol as marks on the bars and a dotted **cost** line per account that holds
+  it (its first-in-first-out cost of the units held today, in the symbol's currency), named by the account. On at
+  first; Settings › Chart › **My real trades and average cost** turns them off, and a box per account under it
+  hides that account's ([The chart area](learn:guide-chart#the-chart-area)).
+- **The watchlist:** a read-only **Holdings: <account>** list per account, kept in step with the ledger
+  ([The watchlist](learn:guide-chart#the-watchlist)).
+- **The Planner:** **Start from my portfolio** fills a Market or a Withdraw plan from the accounts you pick
+  ([Start from my portfolio](learn:guide-planner#start-from-my-portfolio)).
+- **Claude:** with **Let Claude read my real portfolio** on, the chat and the MCP server can read the accounts,
+  holdings, transactions (without their notes), value and returns, allocation, risk, income and tax, and compute
+  the rebalancing plan. They change nothing: no tool writes to the ledger, and the chat proposes no change to it.
+

@@ -420,6 +420,10 @@ test('the portfolio and a CSV import', async ({ page }) => {
     await region.getByRole('form', { name: 'Loss carried from before the ledger' }).waitFor();
     await page.mouse.move(0, 0);
     await page.screenshot(shot('portfolio-income'));
+    await region.getByRole('tab', { name: 'Net worth' }).click();
+    await region.getByRole('table', { name: 'Net worth today' }).waitFor();
+    await page.mouse.move(0, 0);
+    await page.screenshot(shot('portfolio-net-worth'));
   } finally {
     await clearLedger(page);
   }

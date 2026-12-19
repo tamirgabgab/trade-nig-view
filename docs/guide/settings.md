@@ -118,7 +118,9 @@ The background picture of **My image** stays in this browser only (it is large).
   until the bar closes, from 1m to 1D, while the market is open (crypto: always). Off at first.
 - **Markers on the bars** ([The chart area](learn:guide-chart#the-chart-area)): **Earnings (E)**, **Dividends, on
   the ex-date (D)**, **Splits (S)** and **Half days (H)** (on at first), **My journal's fills and exits** (on) and
-  **The paper accounts' entries and exits** (off).
+  **The paper accounts' entries and exits** (off), **My real trades and average cost** (on, [the
+  ledger](learn:guide-portfolio#the-ledger-elsewhere)'s trades and a cost line per account), with a box per real
+  account under it to hide that account's.
 - Every one of these applies at once to every open chart, as the candle colours do.
 
 **Grid of charts** (see [Several charts](learn:guide-chart#several-charts)):
@@ -758,6 +760,11 @@ field below applies at once.
   is checked against the keys before it goes. A chat sends your questions, the screen's context while **This
   screen** is on, and the answers of the tools Claude calls, which include your journal's notes and the paper
   accounts; each call shows in the conversation. Nothing else leaves the computer.
+- **Let Claude read my real portfolio:** off at first. On, the chat and the MCP server (Claude Desktop) get the
+  portfolio's read tools: accounts, holdings, transactions without their notes, value and returns, allocation, risk,
+  income and tax, and the rebalancing plan (computed, nothing written). Off, those tools do not exist in either; the
+  skills never read the ledger. Nothing writes to the ledger either way ([The real
+  portfolio](learn:guide-portfolio#the-ledger-elsewhere)).
 - **Log level:** **As .env says** (`LOG_LEVEL`, INFO at first), **DEBUG**, **INFO**, **WARNING** or **ERROR**,
   for the backend's log in the terminal (ChartLab's lines and the server's request lines); it applies at once, with
   no restart. No level logs a key.
