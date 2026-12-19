@@ -7,6 +7,8 @@ from typing import Any
 import pytest
 from fastapi.testclient import TestClient
 
+from app.models.symbols import SymbolInfo
+
 
 def _account(
     client: TestClient, kind: str = "brokerage", currency: str = "USD", name: str = "A"
@@ -145,3 +147,27 @@ def test_a_model_portfolio_is_out_of_the_real_total(client: TestClient) -> None:
     _add(client, model, kind="balance", currency="ILS", amount=5000, day="2026-01-26")
     assert _performance(client)["value"][0] == 100
     assert _performance(client, account_id=model)["value"][0] == 5000
+
+
+def test_a_benchmark_outside_the_universe_is_read(
+    client: TestClient, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """QQQM is not a symbol of the universe: its bars are still read (here AAA's, stubbed)."""
+    from app.data.bar_service import BarService  # noqa: PLC0415
+
+    daily = BarService.daily
+    asked: list[str] = []
+
+    def stub(self: BarService, info: SymbolInfo) -> object:
+        asked.append(info.symbol)
+        return daily(
+            self, info.model_copy(update={"symbol": "AAA"}) if info.symbol == "QQQM" else info
+        )
+
+    monkeypatch.setattr(BarService, "daily", stub)
+    a = _account(client)
+    _add(client, a, kind="deposit", currency="USD", amount=1010, day="2026-01-26")
+    body = _performance(client, currency="USD", benchmark="QQQM")
+    assert "QQQM" in asked
+    assert body["benchmark"] == "QQQM"
+    assert body["benchmark_growth"][0] == pytest.approx(1.0)

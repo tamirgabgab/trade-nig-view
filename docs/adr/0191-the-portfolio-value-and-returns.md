@@ -27,11 +27,16 @@ basket of securities, so its value moves every day with their prices between the
 - **The engine** (`app/ledger/performance.py`, pure). Every calendar day from the first transaction to today has a
   value per account kept in two parts (shekels and dollars) and the day's external flows. `book.replay` gives the
   ledger at the end of each day (`run` is its last day), so there is one replay.
-  - An account with a trade: each holding's units at the close (carried when the last close is older; flagged after
-    7 days), at its cost before its first bar (flagged), at the user's own prices for a symbol with no bars, plus its
-    cash per currency. A balance there is a check beside the computed value (answer 13).
-  - An account of balances (a fund or a Model portfolio): each balance (end of its day, after the day's deposits)
-    re-anchors the value; between balances a basket moves it, or it steps.
+  - An account of securities and cash (a trade, or no balance and no basket): each holding's units at the close in
+    the holding's currency (a dollar close at the day's rate for a holding recorded in shekels, and back), times
+    the account's later split ratios for bars (a typed price is as it was), carried when the last close is older
+    (flagged after 7 days), at its cost before its first bar (flagged); plus its cash per currency, so dollars held
+    move with the dollar. Cash below 0 (trades with no deposit typed, as a broker's file of trades alone) is money
+    put in from outside: the shortfall is a flow, flagged. A balance there is a check (answer 13).
+  - An account of balances (a fund or a Model portfolio with no trade): each day the deposits and withdrawals at its
+    start (as the time-weighted return takes them), the basket's return on that, the fees, taxes and dividends, and
+    a balance last (the end of its day, whatever its id): it re-anchors the value, its gap measured in its own
+    currency. Without a basket the value steps.
   - Flows: a deposit, a withdrawal, an opening lot at its cost, and the first balance of an account that held
     nothing. Buys, sells, dividends, fees, taxes and conversions are inside.
 - **The basket** (answers 1 to 7, 14). Weights in percent and a cash share that add up to 100, fixed and

@@ -74,13 +74,14 @@ View = Literal["ILS", "USD"]
 
 @dataclass(frozen=True, slots=True)
 class Prices:
-    """A symbol's daily closes: ordinal days (ascending), the split-adjusted close and the close
-    with dividends (the same for prices the user typed)."""
+    """A symbol's daily closes: ordinal days (ascending), the close and the close with dividends;
+    ``split_adjusted`` for bars (False for prices the user typed, which are as they were)."""
 
     days: NDArray[np.int64]
     close: FloatArray
     adj: FloatArray
     currency: Currency
+    split_adjusted: bool = True
 
     def at(self, day: int) -> int:
         """The index of the last close on or before ``day`` (-1: none)."""
@@ -208,10 +209,11 @@ class _Flags:
 
 
 def _holding(
-    h: book.Holding, prices: Prices | None, d: date, factor: float, flags: _Flags
+    h: book.Holding, prices: Prices | None, d: date, factor: float, rate: float, flags: _Flags
 ) -> float:
     """A holding's value on ``d`` in its currency: its units at the close (``factor`` for the
-    account's later splits), or its cost before any close (flagged)."""
+    account's later splits, when the close is split-adjusted; in the holding's currency at
+    ``rate`` when the bars are in the other), or its cost before any close (flagged)."""
     n = d.toordinal()
     at = -1 if prices is None else prices.at(n)
     if prices is None:
@@ -222,7 +224,10 @@ def _holding(
         return h.cost
     if n - int(prices.days[at]) > STALE_DAYS:
         flags.stale.setdefault(h.symbol, date.fromordinal(int(prices.days[at])))
-    return h.units * float(prices.close[at]) * factor
+    close = float(prices.close[at]) * (factor if prices.split_adjusted else 1.0)
+    if prices.currency != h.currency:
+        close = close * rate if prices.currency == "USD" else close / rate
+    return h.units * close
 
 
 def securities(
@@ -249,6 +254,7 @@ def securities(
     cash: dict[tuple[int, Currency], float] = {}
     k = 0
     flags = _Flags()
+    put_in = defaultdict[Currency, float](float)
     for i, d in enumerate(days):
         while k < len(snapshots) and snapshots[k][0] <= d:
             _, held, cash = snapshots[k]
@@ -258,14 +264,24 @@ def securities(
             out.flow(currency, i, amount)
         for h in held:
             factor = _split_factor(splits[h.symbol], d)
-            out.add(h.currency, i, _holding(h, price_of(h.symbol), d, factor, flags))
+            out.add(h.currency, i, _holding(h, price_of(h.symbol), d, factor, x[i], flags))
         for (_, currency), amount in cash.items():
-            out.add(currency, i, amount)
+            # Cash below 0 (trades with no deposit typed): the shortfall came from outside.
+            short = -(amount + put_in[currency])
+            if short > EMPTY:
+                put_in[currency] += short
+                out.flow(currency, i, short)
+            out.add(currency, i, amount + put_in[currency])
         for t in (t for t in today if t.kind == "balance"):
             ils, usd = float(out.ils[i]), float(out.usd[i])
             computed = ils + usd * x[i] if t.currency == "ILS" else ils / x[i] + usd
             out.anchors.append(Anchor(account.id, d, t.amount or 0.0, computed, t.currency, False))
     out.warnings += flags.lines()
+    out.warnings += [
+        f"{c} cash below 0 (no deposit typed): the shortfall counted as money put in"
+        for c in sorted(put_in)
+        if put_in[c] > EMPTY
+    ]
     return out
 
 
@@ -332,33 +348,39 @@ def balances(
             return amount
         return amount * x[i] if t.currency == "USD" else amount / x[i]
 
+    def theirs(t: Txn, value: float, i: int) -> float:
+        """``value`` of the account's currency in ``t``'s."""
+        if t.currency == c:
+            return value
+        return value / x[i] if t.currency == "USD" else value * x[i]
+
     v = 0.0
     for i, d in enumerate(days):
         n = d.toordinal()
+        today = by_day.get(d, [])
+        for t in today:  # the day's flows at its start, as the time-weighted return takes them
+            amount = t.amount or 0.0
+            if t.kind == "deposit":
+                v += own(t, amount, i) * deposit_kept
+                out.flow(t.currency, i, amount)
+            elif t.kind == "withdrawal":
+                v -= own(t, amount, i)
+                out.flow(t.currency, i, -amount)
         if v > EMPTY and basket is not None:
             v *= (1.0 + _basket_return(members, n, c, x, i, basket.hedged, late, d)) * daily_fee
-        for t in by_day.get(d, ()):
+        for t in today:
             amount = t.amount or 0.0
-            match t.kind:
-                case "deposit":
-                    v += own(t, amount, i) * deposit_kept
-                    out.flow(t.currency, i, amount)
-                case "withdrawal":
-                    v -= own(t, amount, i)
-                    out.flow(t.currency, i, -amount)
-                case "fee" | "tax":
-                    v -= own(t, amount, i)
-                case "dividend":
-                    v += own(t, amount - t.tax, i)
-                case "balance":
-                    held = v > EMPTY or out.flow_ils[i] != 0 or out.flow_usd[i] != 0
-                    if held:
-                        out.anchors.append(Anchor(account.id, d, amount, v, t.currency, True))
-                    else:  # the first balance of an empty account: its money comes in
-                        out.flow(t.currency, i, amount)
-                    v = own(t, amount, i)
-                case _:
-                    pass
+            if t.kind in ("fee", "tax"):
+                v -= own(t, amount, i)
+            elif t.kind == "dividend":
+                v += own(t, amount - t.tax, i)
+        for t in (t for t in today if t.kind == "balance"):  # the end of its day
+            amount = t.amount or 0.0
+            if v > EMPTY or out.flow_ils[i] != 0 or out.flow_usd[i] != 0:
+                out.anchors.append(Anchor(account.id, d, amount, theirs(t, v, i), t.currency, True))
+            else:  # the first balance of an empty account: its money comes in
+                out.flow(t.currency, i, amount)
+            v = own(t, amount, i)
         out.add(c, i, v)
     out.warnings += [f"{s}: no price, left out of the basket" for s in sorted(missing)]
     out.warnings += [f"{s}: no bar before {d}, 0 in the basket until then" for s, d in late.items()]
@@ -372,11 +394,13 @@ def values(
     price_of: PriceOf,
     x: FloatArray,
 ) -> Values:
-    """One account's values: by its securities when it has a trade, else by its balances."""
+    """One account's values: by its balances when it has no trade and a balance or a basket (a
+    fund), else by its securities and its cash per currency."""
     mine = [t for t in txns if t.account_id == account.id]
-    if any(t.kind in TRADES for t in mine):
-        return securities(account, mine, days, price_of, x)
-    return balances(account, mine, days, price_of, x)
+    fund = account.basket is not None or any(t.kind == "balance" for t in mine)
+    if fund and not any(t.kind in TRADES for t in mine):
+        return balances(account, mine, days, price_of, x)
+    return securities(account, mine, days, price_of, x)
 
 
 def together(parts: Iterable[Values], n: int) -> Values:

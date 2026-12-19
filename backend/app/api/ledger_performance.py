@@ -27,6 +27,7 @@ from app.errors import DataUnavailableError
 from app.ledger import performance as perf
 from app.ledger.book import Currency
 from app.macro.service import MacroService
+from app.models.symbols import SymbolInfo
 from app.planner.data import official_usd_ils, rate_on
 from app.planner.deposits import EPOCH, day_number
 from app.storage.ledger import BasketRow, LedgerStore
@@ -195,10 +196,7 @@ def delete_price(symbol: Symbol, day: Annotated[date, Query()], store: Store) ->
 # Value and returns
 
 
-def _from_bars(service: BarService, universe: Universe, symbol: str) -> perf.Prices | None:
-    info = universe.resolve(symbol)
-    if info is None:
-        return None
+def _from_bars(service: BarService, info: SymbolInfo) -> perf.Prices | None:
     try:
         cached = service.daily(info)
     except DataUnavailableError:
@@ -220,13 +218,14 @@ def _prices_of(
 
     def price_of(symbol: str) -> perf.Prices | None:
         if symbol not in seen:
-            found = _from_bars(service, universe, symbol)
+            info = universe.resolve(symbol)
+            found = None if info is None else _from_bars(service, info)
             rows = typed.get(symbol)
             if found is None and rows:
                 days = np.array([d.toordinal() for d, _ in rows], dtype=np.int64)
                 closes = np.array([p for _, p in rows])
                 currency = currencies.get(symbol, "ILS")
-                found = perf.Prices(days, closes, closes, currency)
+                found = perf.Prices(days, closes, closes, currency, split_adjusted=False)
             seen[symbol] = found
         return seen[symbol]
 
@@ -300,7 +299,7 @@ def performance(
         return empty
     bench_name, bench = None, None
     info = symbol_info(universe, benchmark) if benchmark else None
-    bench_prices = None if info is None else price_of(info.symbol)
+    bench_prices = None if info is None else _from_bars(service, info)  # any symbol (answer 8)
     if benchmark and bench_prices is None:
         warnings.append(f"No bars of the benchmark {benchmark}")
     elif info is not None and bench_prices is not None:

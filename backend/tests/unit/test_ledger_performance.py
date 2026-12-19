@@ -226,7 +226,8 @@ def test_a_fund_without_a_basket_steps_from_balance_to_balance() -> None:
 
 def test_a_basket_moves_a_fund_between_balances_with_its_fees_and_the_dollar() -> None:
     """A shekel fund on 60% a dollar index (half hedged), 40% cash, 0.5% a year and 1% of each
-    deposit: each day against a scalar model, then the next balance re-anchors it."""
+    deposit (at the day's start): each day against a scalar model, then the next balance
+    re-anchors it."""
     adj = [100.0, 102.0, 101.0, 105.0, 104.0]
     x = [3.5, 3.6, 3.55, 3.7, 3.7]
     basket = perf.Basket((("IDX", 0.6),), cash=0.4, fee_balance=0.005, fee_deposit=0.01, hedged=0.5)
@@ -243,8 +244,8 @@ def test_a_basket_moves_a_fund_between_balances_with_its_fees_and_the_dollar() -
         local = adj[t] / adj[t - 1] - 1
         fx = x[t] / x[t - 1] - 1
         member = (1 + local) * (1 + 0.5 * fx) - 1
-        step = want[-1] * (1 + 0.6 * member) * fee
-        want.append(step + (2_000 * 0.99 if t == 2 else 0))
+        start = want[-1] + (2_000 * 0.99 if t == 2 else 0)  # a deposit at the day's start
+        want.append(start * (1 + 0.6 * member) * fee)
     np.testing.assert_allclose(value[:4], want, rtol=1e-12)
     assert value[4] == 106_000
     (anchor,) = v.anchors
@@ -299,3 +300,85 @@ def test_the_benchmark_is_in_the_views_currency() -> None:
     v = perf.Values(np.array([100.0, 121.0]), np.zeros(2), np.array([100.0, 0]), np.zeros(2))
     (since, *_) = perf.periods(days, v, x, "ILS", growth)
     assert since.benchmark == pytest.approx(423.5 / 350 - 1, rel=1e-12)
+
+
+def test_a_holding_recorded_in_shekels_is_valued_at_its_dollar_close_in_shekels() -> None:
+    """10 AAA (priced in dollars) bought in shekels: worth 10 * $100 * 3.7 on day 1."""
+    txns = [_t(0, "opening_lot", "ILS", symbol="AAA", units=10, amount=3_500)]
+    v, _, _ = _run(txns, {"AAA": _prices([100, 100])}, 2, x=[3.5, 3.7])
+    np.testing.assert_allclose(v.ils, [3_500, 3_700])
+    assert v.usd.tolist() == [0, 0]
+
+
+def test_a_fee_typed_after_a_balance_on_its_day_is_in_the_balance() -> None:
+    """A balance is the end of its day: the day's fee, whatever its id, is already in it."""
+    txns = [
+        _t(0, "balance", "ILS", amount=100_000),
+        _t(5, "balance", "ILS", amount=99_000),
+        _t(5, "fee", "ILS", amount=500),
+    ]
+    v, x, _ = _run(txns, {}, 6, account=_fund(None))
+    value, _ = perf.in_view(v, x, "ILS")
+    assert value[5] == 99_000
+    assert v.anchors[0].estimate == 99_500
+
+
+def test_a_deposit_day_in_a_fund_returns_the_baskets_return() -> None:
+    """A deposit at the day's start grows with the basket that day: the time-weighted return of
+    the day is the basket's 10%."""
+    basket = perf.Basket((("IDX", 1.0),))
+    txns = [_t(0, "balance", "ILS", amount=100), _t(1, "deposit", "ILS", amount=100)]
+    v, x, _ = _run(txns, {"IDX": _prices([10, 11], "ILS")}, 2, account=_fund(basket))
+    value, flow = perf.in_view(v, x, "ILS")
+    assert value[1] == pytest.approx(220)
+    assert perf.daily_returns(value, flow)[1] == pytest.approx(0.10, rel=1e-12)
+
+
+def test_a_balance_in_the_other_currency_is_anchored_in_its_own() -> None:
+    txns = [_t(0, "balance", "ILS", amount=37_000), _t(1, "balance", "USD", amount=10_000)]
+    v, _, _ = _run(txns, {}, 2, x=[3.7, 3.7], account=_fund(None))
+    (anchor,) = v.anchors
+    assert (anchor.balance, anchor.estimate, anchor.currency) == (10_000, 10_000, "USD")
+    assert v.ils[1] == pytest.approx(37_000)
+
+
+def test_typed_prices_are_not_scaled_by_a_later_split() -> None:
+    """100 units at a typed 50 on day 0, a 2:1 split on day 1: worth 5,000 on day 0."""
+    days = np.array([D0.toordinal()])
+    typed = perf.Prices(days, np.array([50.0]), np.array([50.0]), "ILS", split_adjusted=False)
+    txns = [
+        _t(0, "opening_lot", "ILS", symbol="OWN", units=100, amount=4_000),
+        _t(1, "split", "ILS", symbol="OWN", ratio=2),
+    ]
+    v, _, _ = _run(txns, {"OWN": typed}, 1)
+    assert v.ils[0] == 5_000
+
+
+def test_buys_with_no_deposit_count_their_cost_as_money_put_in() -> None:
+    """Trades alone (a broker's file with no deposits): the cash shortfall is a flow, so the
+    time-weighted return is the price's 101 -> 102."""
+    txns = [_t(0, "buy", symbol="AAA", units=10, amount=1010)]
+    v, x, days = _run(txns, {"AAA": _prices([101, 102])}, 2)
+    value, flow = perf.in_view(v, x, "USD")
+    np.testing.assert_allclose(value, [1010, 1020])
+    np.testing.assert_allclose(flow, [1010, 0])
+    (since, *_) = perf.periods(days, v, x, "USD", None)
+    assert since.twr == pytest.approx(102 / 101 - 1, rel=1e-12)
+    assert v.warnings == [
+        "USD cash below 0 (no deposit typed): the shortfall counted as money put in"
+    ]
+
+
+def test_cash_in_dollars_with_no_trade_moves_with_the_dollar() -> None:
+    """A shekel account with $10,000 and no trade: +10% in shekels as the dollar goes 3.5 -> 3.85,
+    all of it the dollar's; a conversion keeps its commission."""
+    acc = perf.Account(1, "cash", "ILS")
+    txns = [_t(0, "deposit", amount=10_000)]
+    v, x, days = _run(txns, {}, 2, x=[3.5, 3.85], account=acc)
+    (since, *_) = perf.periods(days, v, x, "ILS", None)
+    assert since.twr == pytest.approx(0.10, rel=1e-12)
+    assert since.dollar == pytest.approx(3_500)
+    fx = [*txns, _t(1, "fx", amount=1_000, fee=10, to_currency="ILS", to_amount=3_850)]
+    v2, _, _ = _run(fx, {}, 2, x=[3.5, 3.85], account=acc)
+    assert v2.usd[1] == pytest.approx(8_990)
+    assert v2.ils[1] == pytest.approx(3_850)
