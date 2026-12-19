@@ -235,6 +235,7 @@ def test_a_v3_document_without_the_chart_defaults_reads_today(client: TestClient
     assert chart["right_margin"] == 5
     assert chart["session_breaks"] is False
     assert chart["countdown"] is False
+    assert chart["navigator"] is True  # UT8: on by default
     assert (chart["extended"], chart["adjusted"]) == (False, True)
     assert chart["split"] == {"columns": 500, "rows": 500}
     assert chart["small_chart"] == {"width": 600, "height": 420}

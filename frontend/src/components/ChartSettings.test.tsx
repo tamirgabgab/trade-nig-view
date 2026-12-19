@@ -49,6 +49,7 @@ describe('Settings › Chart (DEF4)', () => {
     fireEvent.click(screen.getByRole('checkbox', { name: /Countdown/ }));
     fireEvent.click(screen.getByRole('checkbox', { name: /Extended hours/ }));
     fireEvent.click(screen.getByRole('checkbox', { name: /Small chart/ }));
+    fireEvent.click(screen.getByRole('checkbox', { name: 'Navigator under the chart' }));
     expect(chart()).toMatchObject({
       grid: 'off',
       crosshair: 'ohlc',
@@ -56,6 +57,7 @@ describe('Settings › Chart (DEF4)', () => {
       barsAtOpen: 300,
       split: { columns: 600, rows: 500 },
       countdown: true,
+      navigator: false,
       extended: true,
       smallChart: null,
     });

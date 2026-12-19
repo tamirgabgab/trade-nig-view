@@ -199,6 +199,16 @@ export function ChartSettings() {
         />
         Countdown to the bar’s close
       </label>
+      <label className={panel.check}>
+        <input
+          type="checkbox"
+          checked={chart.navigator}
+          onChange={(event) => {
+            edit({ navigator: event.target.checked });
+          }}
+        />
+        Navigator under the chart
+      </label>
       <fieldset className={styles.group}>
         <legend className={panel.label}>Markers on the bars</legend>
         {MARKS.map(([key, label]) => (

@@ -113,6 +113,7 @@ describe('chart defaults (DEF4)', () => {
       rightMargin: 0,
       sessionBreaks: true,
       countdown: true,
+      navigator: false,
       extended: true,
       adjusted: false,
       split: { columns: 600, rows: 300 },

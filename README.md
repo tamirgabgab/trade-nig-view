@@ -57,6 +57,9 @@ user's machine.
   research lines, Israel over time and the Planner's charts read the point under the pointer on a line above the
   plot, zoom by a drag or Ctrl and the wheel (the value axis fitting the range, Reset zoom beside it) and save a PNG
   with their title and legend in the current theme.
+- **The navigator under the chart** (UT8, ADR 0196): a thin strip with every loaded close and the visible window as a
+  box: drag it to move, drag an edge to zoom, click beside it to jump; it follows the chart's zoom and scroll, loads
+  older bars at its left end and stops at a replay's bar. Off in Settings › Chart.
 - **The Planner's results as a story** (UT7, ADR 0195): each result opens with one sentence that answers the tab
   (the end value in real shekels, the nominal in brackets), then its main chart, then the numbers; the run's own
   notes stay in view and the model's fixed assumptions fold under "Assumptions (N)", open on a tab's first time.

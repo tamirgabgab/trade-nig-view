@@ -8343,6 +8343,11 @@ export interface components {
              */
             countdown: boolean;
             /**
+             * Navigator
+             * @default true
+             */
+            navigator: boolean;
+            /**
              * Extended
              * @default false
              */

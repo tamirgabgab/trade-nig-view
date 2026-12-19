@@ -230,6 +230,14 @@ element's position, or a unit test), then fixed. Found in the review (the guide'
 | The sentence's amount | Real (today's shekels) with the nominal in brackets when the CPI is used; nominal alone when it is not. |
 | Which results | Every result with a lead chart, on all five tabs: the history run, Study and Simulation (Market and Withdraw), Equity's Worlds and Withdraw's Retire. |
 
+## Answers (2026-12-19, before UT8)
+| Question | Answer |
+|---|---|
+| On by default | On, about 40 px under the main chart; Settings › Chart turns it off. |
+| The whole history | The bars loaded: dragging the box to the left edge loads older history through the chart's own loading, and the strip grows. Nothing is fetched up front. |
+| Replay | The strip ends at the cursor, as the chart does: no bar after it is drawn, and it grows as the replay steps. |
+| What it shows | The line of closes, the box with handles at its edges, and a small date beside each edge of the box while it is dragged or hovered. |
+
 ## Questions still open (each asked before its round)
 1. ~~**When**~~: answered above.
 2. ~~**UT2**~~: answered above.
@@ -238,4 +246,4 @@ element's position, or a unit test), then fixed. Found in the review (the guide'
 5. ~~**UT5**~~: answered above.
 6. ~~**UT6**~~: answered above.
 7. ~~**UT7**~~: answered above.
-8. **UT8:** on by default or off.
+8. ~~**UT8**~~: answered above.
