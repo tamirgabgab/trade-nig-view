@@ -41,6 +41,7 @@
   --color-up-flash: rgb(8 153 129 / 32%);
   --color-down-flash: rgb(242 54 69 / 30%);
   --color-warning: #f7a600;
+  --color-warning-text: #f7a600; /* warning words; the light themes darken it for 4.5:1 */
   /* Correlation (UX4): blue for together, orange for against; not the gain/loss colours. */
   --color-corr-pos: #2f6fe4;
   --color-corr-neg: #ef7d1a;
@@ -166,6 +167,7 @@
   --color-text-muted: #5c5f68;
   --color-accent-text: color-mix(in srgb, var(--color-accent) 70%, #000000);
   --color-up-text: #056555;
+  --color-warning-text: #8a5a00;
   --color-down-text: #a92630;
   --color-error-text: #a92630;
 

@@ -56,7 +56,7 @@
 
 .error {
   margin: var(--space-2) 0;
-  color: var(--color-warning);
+  color: var(--color-warning-text);
 }
 
 /* Returns by sector and period (UX5: up to 1600 px, not 1100). */
@@ -697,7 +697,7 @@
 }
 
 .virtual tbody tr[data-state='break'] td:last-child {
-  color: var(--color-warning);
+  color: var(--color-warning-text);
   font-weight: 600;
 }
 

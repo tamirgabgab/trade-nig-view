@@ -24,6 +24,6 @@
 }
 
 .badge[data-tone='warning'] {
-  border-color: var(--color-warning);
+  border-color: var(--color-warning-text);
   color: var(--color-text);
 }

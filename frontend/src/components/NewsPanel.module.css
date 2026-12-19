@@ -34,7 +34,7 @@
 }
 
 .unusual {
-  color: var(--color-warning);
+  color: var(--color-warning-text);
 }
 
 .list {
