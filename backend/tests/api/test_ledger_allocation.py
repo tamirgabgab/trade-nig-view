@@ -109,6 +109,9 @@ def test_an_empty_fund_is_not_an_account_new_money_goes_to(client: TestClient) -
     a = _brokerage(client)
     _account(client, kind="pension", name="P")
     assert _get(client, "allocation")["tradable"] == [a]
+    pension = _account(client, kind="pension", name="With deposits")
+    _add(client, pension, kind="deposit", currency="ILS", amount=1_000, day="2026-01-26")
+    assert _get(client, "allocation")["tradable"] == [a]
     own = _account(client, kind="investment_provident_fund", name="Self-directed")
     _add(client, own, kind="deposit", currency="ILS", amount=50_000, day="2026-01-26")
     assert _get(client, "allocation")["tradable"] == [a, own]

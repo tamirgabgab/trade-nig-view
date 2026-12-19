@@ -434,7 +434,8 @@ def add_account(body: LedgerAccountIn, store: Store) -> LedgerAccount:
 
 @router.delete("/accounts/{account_id}", status_code=HTTPStatus.NO_CONTENT)
 def delete_account(account_id: int, store: Store) -> Response:
-    """The account with every transaction and import of it (the page asks first)."""
+    """The account with every transaction and import of it, and the targets by account when they
+    name it (the page asks first)."""
     if not store.delete_account(account_id):
         raise LedgerNotFoundError(f"No account {account_id}")
     return Response(status_code=HTTPStatus.NO_CONTENT)

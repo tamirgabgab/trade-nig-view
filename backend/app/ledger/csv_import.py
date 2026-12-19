@@ -13,7 +13,8 @@ lenient where those files are known to differ:
   "Column n" and a repeated one "name (2)", so each column can be mapped.
 * **Numbers**: ``1,234.56``, ``1234,56`` and ``1.234,56`` (the last mark is the decimal one),
   ``0,125`` (a leading zero is never thousands), and ``12,345`` is 12.345 in a file whose number
-  columns write decimal commas (``3250,5``, more of them than decimal points); ``(12.5)`` and
+  columns write decimal commas (``3250,5``, more of them than decimal points, or a semicolon file
+  where no mark tells); ``(12.5)`` and
   ``12.5-`` as negatives,
   the minus sign U+2212, a currency sign or code beside the number (₪, $, ש"ח, NIS, USD).
   Amounts and units are read as their size: a buy shown negative is a buy, and a tax refund is a
@@ -267,10 +268,12 @@ def parse(found: Table, mapping: ColumnMapping, account_id: int) -> list[ParsedR
 
 
 def _decimal_comma(found: Table, columns: list[int]) -> bool:
-    """True when the file's number columns write more decimal commas than decimal points."""
+    """True when the file's number columns write more decimal commas than decimal points, or as
+    many (none: every mark has three digits after it) in a semicolon file (Excel where the decimal
+    mark is a comma)."""
     cells = [r[i] for _, r in found.body for i in columns if i < len(r)]
     count = {m: sum(bool(p.search(c)) for c in cells) for m, p in _DECIMAL.items()}
-    return count[","] > count["."]
+    return count[","] > count["."] or (count[","] == count["."] and found.delimiter == ";")
 
 
 def _row(

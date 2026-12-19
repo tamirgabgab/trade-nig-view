@@ -117,7 +117,7 @@ export function PortfolioPage({ className }: { className: string | undefined }) 
   const askDelete = (a: LedgerAccount) => {
     useUiStore.getState().setAsk({
       title: `Delete ${a.name}`,
-      message: `Delete the account ${a.name} with every transaction and import of it? This cannot be undone.`,
+      message: `Delete the account ${a.name} with every transaction and import of it, and the targets by account if they name it? This cannot be undone.`,
       confirmLabel: `Delete ${a.name}`,
       run: () => {
         deleteAccount.mutate(a.id);

@@ -277,13 +277,12 @@ class LedgerIncome(BaseModel):
 
 
 def _trades(account: perf.Account, txns: list[book.Txn]) -> bool:
-    """An account new money may go to: not valued by its balances, and a brokerage or cash
-    account, or a fund with a transaction (a self-directed one with a deposit; an empty pension
-    fund buys nothing)."""
+    """An account new money may go to: not valued by its balances, and a brokerage, cash or
+    investment provident fund account (self-directed), or a fund that has traded (a pension fund
+    with only its deposits typed buys nothing)."""
     mine = [t for t in txns if t.account_id == account.id]
-    return not perf.by_balances(account, mine) and (
-        account.kind in {"brokerage", "cash"} or bool(mine)
-    )
+    own = account.kind in {"brokerage", "cash", "investment_provident_fund"}
+    return not perf.by_balances(account, mine) and (own or any(t.kind in book.TRADES for t in mine))
 
 
 class _Today:

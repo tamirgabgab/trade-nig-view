@@ -22,12 +22,13 @@ finding was fixed with a test that fails without the fix:
 - **The portfolio:** a deposit typed after the shortfall it paid for gave the shortfall back (it was counted as cash
   a second time: the value, the TWR and MWR and the plan's cash were wrong from that day; only a deposit fills it, and
   only what the book's cash lacked before it); a CSV number's decimal mark is its last mark, a leading `0,` is never
-  thousands, and a file whose number columns write more decimal commas than decimal points reads `12,345` as 12.345
-  (the mark is the numbers', not the delimiter's); a holding's exposure in
+  thousands, and a file whose number columns write more decimal commas than decimal points (or a semicolon file where
+  no mark tells) reads `12,345` as 12.345; a holding's exposure in
   the currency dimension is its security's currency, as a fund's member and the risk read it, not the currency the
   trade was typed in; deleting an account deletes the account dimension's targets that name it (kept by name; without
-  its line they no longer sum to 100 and a plan on them would sell the rest); a fund account with nothing typed takes
-  no new money in a plan (a self-directed one with a deposit does).
+  its line they no longer sum to 100 and a plan on them would sell the rest; the delete's confirmation says so); a
+  pension, study or provident fund that has not traded takes no new money in a plan (an investment provident fund,
+  self-directed, does).
 - **Claude and the seams:** `GET /ledger/income` takes `fetch` (default true, the screen), and the
   `portfolio_income` tool always sends `fetch=false`, so a read from the chat or the MCP server no longer asks the
   calendar to download the held symbols; the allocation's weights, targets, drift and drift value are written

@@ -4229,7 +4229,8 @@ export interface paths {
         post?: never;
         /**
          * Delete Account
-         * @description The account with every transaction and import of it (the page asks first).
+         * @description The account with every transaction and import of it, and the targets by account when they
+         *     name it (the page asks first).
          */
         delete: operations["delete_account_api_ledger_accounts__account_id__delete"];
         options?: never;
