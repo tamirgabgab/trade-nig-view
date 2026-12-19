@@ -1,5 +1,8 @@
 import type { CSSProperties } from 'react';
 
+import { formatDay } from '../components/calendar.ts';
+import { format } from '../components/formatNumber.ts';
+import { ChartFrame } from '../components/pageChart/ChartFrame.tsx';
 import { scale } from '../components/plotScale.ts';
 import { useChartWidth } from '../planner/useChartWidth.ts';
 import type { RotationPoint } from '../api/sectors.ts';
@@ -21,7 +24,8 @@ const CORNERS = [
  * wears its sector's colour); the one pointed at (here or in the table) and the followed one are
  * drawn in the accent while the others fade. The heads move by `transform` and the
  * trail's steps appear by `opacity` (G4), only while the player runs; nothing else is animated, and
- * under reduced motion the durations are zero (tokens.css).
+ * under reduced motion the durations are zero (tokens.css). The one pointed at or followed is read
+ * out above the plot (UT6: the readout and the PNG, no zoom).
  */
 export function RotationChart({
   points,
@@ -65,145 +69,156 @@ export function RotationChart({
   const tick = Math.max(Math.round(half / 2), 1);
   const shown = (time: string) => until === null || time <= until;
   const isLit = (symbol: string) => symbol === active || symbol === followed;
+  const lit = placed.find((p) => p.symbol === (active ?? followed));
+  const now = lit?.trail.filter((t) => shown(t.time)).at(-1);
 
   return (
-    <figure ref={ref} className={styles.figure}>
-      <svg
-        width={width}
-        height={bottom + PAD}
-        viewBox={`0 0 ${String(width)} ${String(bottom + PAD)}`}
-        role="img"
-        aria-label={label}
-        className={playing ? styles.playing : undefined}
-      >
-        {/* A faint wash per quadrant (G4); the corner names say the same in words. */}
-        <rect
-          className={styles.improving}
-          x={PAD}
-          y={PAD}
-          width={x(100) - PAD}
-          height={y(100) - PAD}
-        />
-        <rect
-          className={styles.leading}
-          x={x(100)}
-          y={PAD}
-          width={right - x(100)}
-          height={y(100) - PAD}
-        />
-        <rect
-          className={styles.lagging}
-          x={PAD}
-          y={y(100)}
-          width={x(100) - PAD}
-          height={bottom - y(100)}
-        />
-        <rect
-          className={styles.weakening}
-          x={x(100)}
-          y={y(100)}
-          width={right - x(100)}
-          height={bottom - y(100)}
-        />
-        <rect className={styles.frame} x={PAD} y={PAD} width={side} height={side} />
-        <line className={styles.base} x1={x(100)} x2={x(100)} y1={PAD} y2={bottom} />
-        <line className={styles.base} x1={PAD} x2={right} y1={y(100)} y2={y(100)} />
-        {[100 - tick, 100, 100 + tick].map((t) => (
-          <g key={t}>
-            <text className={styles.tick} x={x(t)} y={bottom + 16} textAnchor="middle">
-              {t}
+    <ChartFrame
+      figure={ref}
+      className={[styles.figure, playing ? styles.playing : ''].join(' ')}
+      title="Rotation map"
+      label={label}
+      width={width}
+      height={bottom + PAD}
+      plot={{ left: PAD, right: Math.max(width - right, 0), top: PAD, bottom: PAD }}
+      view={null}
+      readout={
+        lit !== undefined &&
+        now !== undefined &&
+        `${lit.display} on ${formatDay(now.time)} · strength ${format(now.x, 'number')} · momentum ${format(now.y, 'number')}`
+      }
+      // The names reach out of the plot: every mark is drawn unclipped.
+      axes={
+        <>
+          {/* A faint wash per quadrant (G4); the corner names say the same in words. */}
+          <rect
+            className={styles.improving}
+            x={PAD}
+            y={PAD}
+            width={x(100) - PAD}
+            height={y(100) - PAD}
+          />
+          <rect
+            className={styles.leading}
+            x={x(100)}
+            y={PAD}
+            width={right - x(100)}
+            height={y(100) - PAD}
+          />
+          <rect
+            className={styles.lagging}
+            x={PAD}
+            y={y(100)}
+            width={x(100) - PAD}
+            height={bottom - y(100)}
+          />
+          <rect
+            className={styles.weakening}
+            x={x(100)}
+            y={y(100)}
+            width={right - x(100)}
+            height={bottom - y(100)}
+          />
+          <rect className={styles.frame} x={PAD} y={PAD} width={side} height={side} />
+          <line className={styles.base} x1={x(100)} x2={x(100)} y1={PAD} y2={bottom} />
+          <line className={styles.base} x1={PAD} x2={right} y1={y(100)} y2={y(100)} />
+          {[100 - tick, 100, 100 + tick].map((t) => (
+            <g key={t}>
+              <text className={styles.tick} x={x(t)} y={bottom + 16} textAnchor="middle">
+                {t}
+              </text>
+              <text className={`${styles.tick} ${styles.tickEnd}`} x={PAD - 6} y={y(t) + 4}>
+                {t}
+              </text>
+            </g>
+          ))}
+          {CORNERS.map(([name, at, edge]) => (
+            <text
+              key={name}
+              className={styles.corner}
+              x={at === 'start' ? PAD + 6 : right - 6}
+              y={edge === 'top' ? PAD + 16 : bottom - 8}
+              textAnchor={at}
+            >
+              {name}
             </text>
-            <text className={`${styles.tick} ${styles.tickEnd}`} x={PAD - 6} y={y(t) + 4}>
-              {t}
-            </text>
-          </g>
-        ))}
-        {CORNERS.map(([name, at, edge]) => (
-          <text
-            key={name}
-            className={styles.corner}
-            x={at === 'start' ? PAD + 6 : right - 6}
-            y={edge === 'top' ? PAD + 16 : bottom - 8}
-            textAnchor={at}
-          >
-            {name}
+          ))}
+          <text className={styles.tick} x={right} y={bottom + 30} textAnchor="end">
+            relative strength →
           </text>
-        ))}
-        <text className={styles.tick} x={right} y={bottom + 30} textAnchor="end">
-          relative strength →
-        </text>
-        <text className={styles.tick} x={PAD} y={14}>
-          ↑ relative momentum
-        </text>
-        {/* The lit ones last: on top of the others. */}
-        {[...placed]
-          .sort((a, b) => Number(isLit(a.symbol)) - Number(isLit(b.symbol)))
-          .map((p) => {
-            const head = p.trail.filter((t) => shown(t.time)).at(-1);
-            if (head === undefined) return null;
-            const on = isLit(p.symbol);
-            const faded = followed !== null && !on;
-            const hidden = (time: string): CSSProperties | undefined =>
-              shown(time) ? undefined : { opacity: 0, pointerEvents: 'none' };
-            return (
-              <g
-                key={p.symbol}
-                data-symbol={p.symbol}
-                className={[on ? styles.active : styles.rotation, faded ? styles.faded : '']
-                  .filter(Boolean)
-                  .join(' ')}
-                style={on ? undefined : { color: colourOf?.(p.symbol) }}
-                onPointerEnter={() => {
-                  onActive(p.symbol);
-                }}
-                onPointerLeave={() => {
-                  onActive(null);
-                }}
-                onClick={() => {
-                  onFollow(p.symbol);
-                }}
-              >
-                {p.trail.slice(1).map((t, i) => {
-                  const from = p.trail[i] ?? t;
-                  return (
-                    <line
-                      key={t.time}
-                      className={styles.trail}
-                      style={hidden(t.time)}
-                      x1={x(from.x)}
-                      y1={y(from.y)}
-                      x2={x(t.x)}
-                      y2={y(t.y)}
-                    />
-                  );
-                })}
-                {p.trail.map((t) => (
-                  <circle
-                    key={t.time}
-                    className={styles.step}
-                    style={hidden(t.time)}
-                    cx={x(t.x)}
-                    cy={y(t.y)}
-                    r={2}
-                  />
-                ))}
+          <text className={styles.tick} x={PAD} y={14}>
+            ↑ relative momentum
+          </text>
+          {/* The lit ones last: on top of the others. */}
+          {[...placed]
+            .sort((a, b) => Number(isLit(a.symbol)) - Number(isLit(b.symbol)))
+            .map((p) => {
+              const head = p.trail.filter((t) => shown(t.time)).at(-1);
+              if (head === undefined) return null;
+              const on = isLit(p.symbol);
+              const faded = followed !== null && !on;
+              const hidden = (time: string): CSSProperties | undefined =>
+                shown(time) ? undefined : { opacity: 0, pointerEvents: 'none' };
+              return (
                 <g
-                  className={styles.mover}
-                  style={{
-                    transform: `translate(${String(Math.round(x(head.x) * 10) / 10)}px, ${String(Math.round(y(head.y) * 10) / 10)}px)`,
+                  key={p.symbol}
+                  data-symbol={p.symbol}
+                  className={[on ? styles.active : styles.rotation, faded ? styles.faded : '']
+                    .filter(Boolean)
+                    .join(' ')}
+                  style={on ? undefined : { color: colourOf?.(p.symbol) }}
+                  onPointerEnter={() => {
+                    onActive(p.symbol);
+                  }}
+                  onPointerLeave={() => {
+                    onActive(null);
+                  }}
+                  onClick={() => {
+                    onFollow(p.symbol);
                   }}
                 >
-                  {/* A wider target than the mark. */}
-                  <circle className={styles.hit} r={14} />
-                  <circle className={styles.head} r={5} />
-                  <text className={styles.name} x={8} y={4}>
-                    {p.display}
-                  </text>
+                  {p.trail.slice(1).map((t, i) => {
+                    const from = p.trail[i] ?? t;
+                    return (
+                      <line
+                        key={t.time}
+                        className={styles.trail}
+                        style={hidden(t.time)}
+                        x1={x(from.x)}
+                        y1={y(from.y)}
+                        x2={x(t.x)}
+                        y2={y(t.y)}
+                      />
+                    );
+                  })}
+                  {p.trail.map((t) => (
+                    <circle
+                      key={t.time}
+                      className={styles.step}
+                      style={hidden(t.time)}
+                      cx={x(t.x)}
+                      cy={y(t.y)}
+                      r={2}
+                    />
+                  ))}
+                  <g
+                    className={styles.mover}
+                    style={{
+                      transform: `translate(${String(Math.round(x(head.x) * 10) / 10)}px, ${String(Math.round(y(head.y) * 10) / 10)}px)`,
+                    }}
+                  >
+                    {/* A wider target than the mark. */}
+                    <circle className={styles.hit} r={14} />
+                    <circle className={styles.head} r={5} />
+                    <text className={styles.name} x={8} y={4}>
+                      {p.display}
+                    </text>
+                  </g>
                 </g>
-              </g>
-            );
-          })}
-      </svg>
-    </figure>
+              );
+            })}
+        </>
+      }
+    />
   );
 }

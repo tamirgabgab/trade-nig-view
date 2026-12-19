@@ -52,8 +52,8 @@ export function ChartFrame({
   className?: string | undefined;
   /** False: no Download PNG (a printed report). */
   png?: boolean;
-  /** The marks, clipped to the plot. */
-  children: ReactNode;
+  /** The marks, clipped to the plot (none: a chart whose names reach out of it, Rotation). */
+  children?: ReactNode;
 }) {
   const svg = useRef<SVGSVGElement | null>(null);
   const clip = `plot${useId().replace(/[^A-Za-z0-9_-]/g, '')}`;
