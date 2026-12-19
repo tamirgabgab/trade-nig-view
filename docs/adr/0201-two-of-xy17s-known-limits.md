@@ -15,7 +15,9 @@ on 1W or 1M bars its weeks or months: the 1929 drawdown of `^GSPC` on 1W showed 
 - A weekly or monthly run now counts, outside the calendar, the symbol's daily bar days (`BarService.get_bars` on 1D,
   the same read as the week's last day in `row_days`), and before the first daily bar every weekday
   (`np.is_busday`, holidays counted: about 261 a year against 252). `outside_sessions` builds them;
-  `drawdown_periods` takes them as `outside`.
+  `drawdown_periods` takes them as `outside`. They are read only for a run that starts before the calendar, and a
+  read that fails (offline, a breaker open, no daily data) counts weekdays: a drawdown's day count never fails the
+  run.
 - A daily or intraday run is unchanged: its own bar days are its sessions. Inside the calendar nothing changed.
 
 ## A Stop while a research run is proposed
@@ -24,7 +26,8 @@ window a run could start with no card: no progress, no Stop, no `<research>` lin
 
 - The research proposal's check is awaited through `asyncio.shield`. On a cancel the code waits for the check, keeps
   the card in the answer's parts and its tool result (`STARTED`) in the history, then re-raises: the answer is
-  stopped as before, and the next question reports the run.
+  stopped as before, and the next question reports the run. It keeps waiting through every further cancel (a second
+  Stop, or the page closing), so none of them can drop the card.
 - `anyio.CancelScope(shield=True)` was tried first: it does not hold back asyncio's native `Task.cancel()`, which the
   Stop route sends. Only the research proposal is shielded; its check takes milliseconds, so a Stop is not felt as
   slower. The other proposals start nothing and stay cancellable at once.
