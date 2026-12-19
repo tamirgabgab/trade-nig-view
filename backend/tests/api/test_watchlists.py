@@ -177,3 +177,40 @@ def test_the_tel_aviv_funds_watchlist_is_saved_once_and_stays_deleted(tmp_path: 
     empty = DocumentStore(tmp_path / "other.db", "watchlists", ChartLabError)
     seed_funds(empty, DocumentStore(tmp_path / "other.db", "seeds", ChartLabError), Universe([]))
     assert empty.list() == []
+
+
+def _ledger(client: TestClient) -> None:
+    for name, kind in (("Leumi", "brokerage"), ("Model", "model")):
+        made = client.post(
+            "/api/ledger/accounts", json={"name": name, "currency": "USD", "kind": kind}
+        )
+        assert made.status_code == 201, made.text
+        account = made.json()["id"]
+        deposit = {"kind": "deposit", "currency": "USD", "amount": 5000, "day": "2026-01-05"}
+        for body in (
+            deposit,
+            {"kind": "buy", "currency": "USD", "symbol": "AAA", "units": 5, "price": 100,
+             "day": "2026-01-06"},
+            {"kind": "buy", "currency": "USD", "symbol": "BBB", "units": 2, "price": 100,
+             "day": "2026-01-06"},
+            {"kind": "sell", "currency": "USD", "symbol": "BBB", "units": 2, "price": 110,
+             "day": "2026-01-07"},
+        ):  # fmt: skip
+            added = client.post("/api/ledger/transactions", json={"account_id": account, **body})
+            assert added.status_code == 201, added.text
+
+
+def test_each_account_has_a_read_only_holdings_list_of_its_own(client: TestClient) -> None:
+    """XY16: an account's symbols still held (BBB sold out is gone, a Model portfolio has none),
+    on their own read: the watchlists' (Claude's tools and the skills) has none of them."""
+    _ledger(client)
+    assert [w["name"] for w in client.get("/api/watchlists").json()["watchlists"]] == ["Default"]
+    lists = client.get("/api/watchlists/holdings").json()["watchlists"]
+    assert [(w["name"], w["sections"]) for w in lists] == [
+        ("Holdings: Leumi", [{"title": "Leumi", "symbols": ["AAA"]}])
+    ]
+    refused = client.put("/api/watchlists/Holdings: Leumi", json={"revision": 0, "sections": []})
+    assert refused.status_code == 422
+    assert "kept in step with the ledger" in refused.json()["detail"]
+    gone = client.delete("/api/watchlists/Holdings: Leumi", params={"revision": 0})
+    assert gone.status_code == 422
