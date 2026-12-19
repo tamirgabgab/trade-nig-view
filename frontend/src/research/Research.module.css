@@ -146,12 +146,6 @@
   touch-action: none;
 }
 
-.readout {
-  min-height: 20px;
-  color: var(--color-text-muted);
-  font-size: var(--text-small);
-}
-
 .grid {
   stroke: var(--color-border);
   stroke-width: 1;
@@ -184,11 +178,6 @@
   stroke-dasharray: 5 3;
   stroke-linejoin: round;
   stroke-width: 2;
-}
-
-.cursor {
-  stroke: var(--color-text-muted);
-  stroke-width: 1;
 }
 
 .dot {
