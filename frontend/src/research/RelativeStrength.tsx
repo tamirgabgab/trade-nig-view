@@ -158,6 +158,7 @@ export function RelativeStrength({
               time={data.time}
               lines={[{ name: data.symbol, values: data.rs }]}
               level={100}
+              title={`${data.symbol} against ${data.benchmark}`}
               label={
                 data.time.length === 0 || last === null
                   ? `${data.symbol} against ${data.benchmark}: no day both have`

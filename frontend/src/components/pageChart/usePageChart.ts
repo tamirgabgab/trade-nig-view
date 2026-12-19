@@ -20,6 +20,8 @@ export interface Plot {
 }
 
 export interface PageChartView {
+  /** The plot's box for the visible window (its gutter fits the window's tick labels). */
+  plot: Plot;
   /** The visible window of the x domain (the whole domain until zoomed). */
   from: number;
   to: number;
@@ -48,7 +50,8 @@ export interface PageChartView {
  * chart's own unit (an index, a day, a month, a year), `width` and `plot` its box in px. A drag
  * across the plot zooms to that range and the wheel with Ctrl (or ⌘) held zooms around the pointer
  * (a plain wheel still scrolls the page); `reset` shows the whole domain again, as does new data.
- * `zoom: false` keeps the pointer only. The chart draws its own marks with `x`.
+ * `zoom: false` keeps the pointer only. The chart draws its own marks with `x`. `plot` may be a
+ * function of the visible window, for a value axis whose labels (and so its gutter) follow it.
  */
 export function usePageChart({
   domain,
@@ -58,7 +61,7 @@ export function usePageChart({
 }: {
   domain: readonly [number, number];
   width: number;
-  plot: Plot;
+  plot: Plot | ((from: number, to: number) => Plot);
   zoom?: boolean;
 }): PageChartView {
   const [d0, d1] = domain;
@@ -70,11 +73,12 @@ export function usePageChart({
   const [drag, setDrag] = useState<[number, number] | null>(null);
   const [element, setElement] = useState<SVGSVGElement | null>(null);
   const [from, to] = window ?? [d0, d1];
-  const inner = Math.max(width - plot.left - plot.right, 1);
+  const box = typeof plot === 'function' ? plot(from, to) : plot;
+  const inner = Math.max(width - box.left - box.right, 1);
   const span = to - from || 1;
-  const x = (value: number) => plot.left + ((value - from) / span) * inner;
+  const x = (value: number) => box.left + ((value - from) / span) * inner;
   /** A px offset in the SVG to its domain value, clamped to the window. */
-  const valueAt = (px: number) => from + Math.min(Math.max((px - plot.left) / inner, 0), 1) * span;
+  const valueAt = (px: number) => from + Math.min(Math.max((px - box.left) / inner, 0), 1) * span;
   const show = (a: number, b: number) => {
     const lo = Math.max(Math.min(a, b), d0);
     const hi = Math.min(Math.max(a, b), d1);
@@ -101,6 +105,7 @@ export function usePageChart({
   });
 
   return {
+    plot: box,
     from,
     to,
     zoomed: window !== null,
@@ -116,15 +121,14 @@ export function usePageChart({
       onPointerDown: (event) => {
         if (!zoom || event.button !== 0) return;
         const px = pxOf(event.clientX, event.currentTarget, width);
-        if (px < plot.left || px > width - plot.right) return;
+        if (px < box.left || px > width - box.right) return;
         event.currentTarget.setPointerCapture(event.pointerId);
         setDrag([px, px]);
       },
       onPointerMove: (event) => {
         const px = pxOf(event.clientX, event.currentTarget, width);
         setHover(valueAt(px));
-        if (drag !== null)
-          setDrag([drag[0], Math.min(Math.max(px, plot.left), width - plot.right)]);
+        if (drag !== null) setDrag([drag[0], Math.min(Math.max(px, box.left), width - box.right)]);
       },
       onPointerUp: (event) => {
         if (drag === null) return;

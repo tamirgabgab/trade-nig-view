@@ -11,7 +11,7 @@ import type { PageChartView, Plot } from './usePageChart.ts';
  * A page chart's frame (UT6, ADR 0193): the readout on a fixed line above the plot (the pointer's
  * values, never a tooltip over the lines), Reset zoom while zoomed and Download PNG beside it, then
  * the SVG with the axes unclipped and the marks clipped to the plot (a zoomed line never crosses
- * the axis), the crosshair at `cursor` and a zoom being dragged.
+ * the axis), the crosshair at `cursor` under them and a zoom being dragged over them.
  */
 export function ChartFrame({
   title,
@@ -22,7 +22,7 @@ export function ChartFrame({
   view,
   cursor = null,
   readout,
-  actions,
+  controls,
   axes,
   footer,
   figure,
@@ -42,8 +42,8 @@ export function ChartFrame({
   /** The crosshair's x in px; null: none. */
   cursor?: number | null;
   readout?: ReactNode;
-  /** More controls beside the buttons (a scale selector). */
-  actions?: ReactNode;
+  /** A row of its own under the readout's line (Equity's scale selector and its reason). */
+  controls?: ReactNode;
   /** Drawn unclipped, under the marks: the grid, the ticks, names at the lines' ends. */
   axes?: ReactNode;
   /** Under the SVG: a legend, a note. */
@@ -65,7 +65,6 @@ export function ChartFrame({
       <figcaption className={styles.head}>
         <span className={styles.readout}>{readout}</span>
         <span className={styles.tools}>
-          {actions}
           {view?.zoomed === true && (
             <IconButton
               label={`Reset zoom: ${title}`}
@@ -91,6 +90,7 @@ export function ChartFrame({
           )}
         </span>
       </figcaption>
+      {controls}
       <svg
         {...view?.svg}
         ref={(element) => {
@@ -115,7 +115,6 @@ export function ChartFrame({
           </clipPath>
         </defs>
         {axes}
-        <g clipPath={`url(#${clip})`}>{children}</g>
         {cursor !== null && (
           <line
             className={styles.cursor}
@@ -126,6 +125,7 @@ export function ChartFrame({
             y2={bottom}
           />
         )}
+        <g clipPath={`url(#${clip})`}>{children}</g>
         {drag !== null && (
           <rect
             className={styles.drag}

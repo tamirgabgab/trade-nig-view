@@ -1,4 +1,4 @@
-import { useMemo, useState, type PointerEvent } from 'react';
+import { useMemo, useState } from 'react';
 
 import type { DrawdownPeriod } from '../api/backtest.ts';
 import { useChartWidth } from '../planner/useChartWidth.ts';
@@ -9,6 +9,8 @@ import { formatBarTime, localDate } from './formatClock.ts';
 import { format, formatFraction } from './formatNumber.ts';
 import { axisRoom, extent, logTicks, niceTicks, scale } from './plotScale.ts';
 import fieldStyles from './Field.module.css';
+import { ChartFrame } from './pageChart/ChartFrame.tsx';
+import { nearest, usePageChart } from './pageChart/usePageChart.ts';
 
 const RIGHT = 12;
 const TOP = 8;
@@ -42,7 +44,8 @@ export interface EquityBand {
  * Auto (log by `autoLog`'s rule, said beside the selector), Linear or Log. For an idea, a line
  * marks the first out-of-sample bar. The pointer reads the values of the bar under it. A forward
  * record (AG5) draws its models' expectation band beneath: 5 to 95% shaded, the median dotted,
- * the simultaneous lower band a line.
+ * the simultaneous lower band a line. A drag zooms to a range of bars (UT6) and both value axes
+ * fit the bars shown; the scale's choice stays the whole run's.
  */
 export function EquityChart({
   time,
@@ -58,6 +61,7 @@ export function EquityChart({
   periods = [],
   controls = true,
   drawdown: showDd = true,
+  title = 'Equity',
 }: {
   time: readonly (string | number)[];
   equity: readonly number[];
@@ -78,12 +82,14 @@ export function EquityChart({
   controls?: boolean;
   /** The drawdown strip (false for a value with deposits in it, XY13: its fall is not a loss). */
   drawdown?: boolean;
+  /** Its short name: the PNG's title and file, and its buttons' names. */
+  title?: string;
 }) {
   const [ref, width] = useChartWidth();
   const textScale = useSettingsStore((s) => s.textScale);
   const [axis, setAxis] = useState<Scale>('auto');
-  const [hover, setHover] = useState<number | null>(null);
   const n = equity.length;
+  const last = Math.max(n - 1, 0);
   const dd = useMemo(() => drawdown(equity, capital), [equity, capital]);
   const ddHeld = useMemo(() => drawdown(held, capital), [held, capital]);
   const H = Math.max(height, 120);
@@ -91,45 +97,83 @@ export function EquityChart({
   const ddTop = eqBottom + GAP;
   const ddBottom = H - BOTTOM;
   const shown = band !== null && band.p5.length === n ? band : null;
-  const low = Math.min(lowest(equity), lowest(held), shown ? lowest(shown.lower) : Infinity);
-  const high = Math.max(highest(equity), highest(held), shown ? highest(shown.p95) : -Infinity);
   const auto = useMemo(() => autoLog(equity, held), [equity, held]);
-  const logOk = (axis === 'log' || (axis === 'auto' && auto)) && low > 0;
+  // The scale is the whole run's (a zoom never flips it): log only where every value is above 0.
+  const allLow = Math.min(lowest(equity), lowest(held), shown ? lowest(shown.lower) : Infinity);
+  const logOk = (axis === 'log' || (axis === 'auto' && auto)) && allLow > 0;
   // Which scale is drawn and why (Auto states its rule; Log falls back where it cannot draw).
   const why =
     axis === 'linear'
       ? null
-      : !(low > 0)
+      : !(allLow > 0)
         ? 'Linear: an equity reached zero'
         : axis === 'log'
           ? null
           : auto
             ? 'Log: the strategy would fill under ¼ of a linear axis'
             : 'Linear: the strategy fills ¼ or more of the axis';
-  // A log scale pads by a ratio (a linear pad below a 26x rise would cross zero).
-  const [lo, hi] = logOk ? [low / 1.05, high * 1.05] : extent([low, high], 0.04);
+  /** The bars from `from` to `to`, with the bar either side (its segment crosses into them). */
+  const bars = (from: number, to: number) =>
+    [Math.max(Math.floor(from), 0), Math.min(Math.ceil(to), last) + 1] as const;
+  /** Both value axes over the bars shown, and their ticks. */
+  const axesOf = (from: number, to: number) => {
+    const [a, b] = bars(from, to);
+    const cut = (values: readonly number[]) => values.slice(a, b);
+    const low = Math.min(
+      lowest(cut(equity)),
+      lowest(cut(held)),
+      shown ? lowest(cut(shown.lower)) : Infinity,
+    );
+    const high = Math.max(
+      highest(cut(equity)),
+      highest(cut(held)),
+      shown ? highest(cut(shown.p95)) : -Infinity,
+    );
+    // A log scale pads by a ratio (a linear pad below a 26x rise would cross zero).
+    const [lo, hi] = logOk ? [low / 1.05, high * 1.05] : extent([low, high], 0.04);
+    const ddLow = Math.min(lowest(cut(dd)), lowest(cut(ddHeld)), -0.01);
+    const ticks = (logOk ? logTicks(lo, hi, 5) : niceTicks(lo, hi, 4)).map(
+      (t) => [t, format(t, 'money')] as const,
+    );
+    const ddTicks = showDd ? [0, ddLow / 2, ddLow].map((t) => [t, formatFraction(t)] as const) : [];
+    return { lo, hi, ddLow, ticks, ddTicks };
+  };
+  const view = usePageChart({
+    domain: [0, last],
+    width,
+    zoom: controls,
+    // The left axis as wide as its widest label at the tick's text size (UT1: none clipped).
+    plot: (from, to) => {
+      const { ticks, ddTicks } = axesOf(from, to);
+      return {
+        left: axisRoom(
+          [...ticks, ...ddTicks].map(([, text]) => text),
+          TICK_PX * textScale,
+        ),
+        right: RIGHT,
+        top: TOP,
+        bottom: BOTTOM,
+      };
+    },
+  });
+  const { plot, x } = view;
+  const left = plot.left;
+  const { lo, hi, ddLow, ticks, ddTicks } = axesOf(view.from, view.to);
   const y = scale([lo, hi], [eqBottom, TOP], logOk);
-  const ddLow = Math.min(lowest(dd), lowest(ddHeld), -0.01);
   const yDd = scale([ddLow, 0], [ddBottom, ddTop]);
-  const ticks = (logOk ? logTicks(lo, hi, 5) : niceTicks(lo, hi, 4)).map(
-    (t) => [t, format(t, 'money')] as const,
-  );
-  const ddTicks = showDd ? [0, ddLow / 2, ddLow].map((t) => [t, formatFraction(t)] as const) : [];
-  // The left axis as wide as its widest label at the tick's text size (UT1: none clipped).
-  const left = axisRoom(
-    [...ticks, ...ddTicks].map(([, text]) => text),
-    TICK_PX * textScale,
-  );
-  const x = (i: number) => left + ((width - left - RIGHT) * i) / Math.max(n - 1, 1);
   const columns = Math.max(width - left - RIGHT, 1);
+  const [a, b] = bars(view.from, view.to);
+  /** The bars shown, thinned to two a column (the lowest and the highest of each). */
+  const visible = (values: readonly number[]) =>
+    decimate(values.slice(a, b), columns).map((i) => i + a);
   const path = (values: readonly number[], to: (v: number) => number) =>
-    decimate(values, columns)
+    visible(values)
       .map((i, k) => `${k === 0 ? 'M' : 'L'}${px(x(i))},${px(to(values[i] ?? 0))}`)
       .join('');
   const area = (values: readonly number[]) =>
-    `${path(values, yDd)}L${px(x(n - 1))},${px(yDd(0))}L${px(x(0))},${px(yDd(0))}Z`;
+    `${path(values, yDd)}L${px(x(b - 1))},${px(yDd(0))}L${px(x(a))},${px(yDd(0))}Z`;
   const bandArea = (top: readonly number[], bottom: readonly number[]) => {
-    const idx = decimate(top, columns);
+    const idx = visible(top);
     const pt = (i: number, v: number) => `${px(x(i))},${px(y(v))}`;
     const up = idx.map((i, k) => `${k === 0 ? 'M' : 'L'}${pt(i, top[i] ?? 0)}`).join('');
     const down = [...idx]
@@ -139,14 +183,14 @@ export function EquityChart({
     return `${up}${down}Z`;
   };
   const at = split === null ? -1 : time.findIndex((t) => localDate(t, zone) >= split);
-  const last = n - 1;
   const date = (i: number) => formatBarTime(time[i] ?? '', zone);
-  // 4 to 6 day ticks on a wide chart (2 when it is narrow), evenly spread, the ends included.
-  // An intraday curve over a few days names each day once.
+  // 4 to 6 day ticks on a wide chart (2 when it is narrow), evenly spread over the bars shown,
+  // the ends included. An intraday curve over a few days names each day once.
   const dayOf = (i: number) => formatBarTime(localDate(time[i] ?? '', zone), zone);
-  const spread = Math.min(6, Math.max(2, Math.floor(columns / DATE_ROOM) + 1), n);
-  const dateTicks = Array.from({ length: spread }, (_, k) =>
-    Math.round((k * last) / Math.max(spread - 1, 1)),
+  const [first, end] = [Math.ceil(view.from), Math.floor(view.to)];
+  const spread = Math.min(6, Math.max(2, Math.floor(columns / DATE_ROOM) + 1), end - first + 1);
+  const dateTicks = Array.from({ length: Math.max(spread, 0) }, (_, k) =>
+    Math.round(first + (k * (end - first)) / Math.max(spread - 1, 1)),
   ).filter((i, k, all) => k === 0 || dayOf(i) !== dayOf(all[k - 1] ?? 0));
   const dateCount = dateTicks.length;
   const summary =
@@ -157,37 +201,42 @@ export function EquityChart({
         (showDd
           ? `; deepest drawdown ${formatFraction(lowest(dd))} against ${formatFraction(lowest(ddHeld))}`
           : '');
+  const hover = nearest(view.hover, n);
   const read = hover ?? last;
 
-  const onMove = (event: PointerEvent<SVGSVGElement>) => {
-    const box = event.currentTarget.getBoundingClientRect();
-    const fraction = (event.clientX - box.left - left) / Math.max(box.width - left - RIGHT, 1);
-    setHover(Math.min(Math.max(Math.round(fraction * last), 0), last));
-  };
-
   return (
-    <figure ref={ref} className={styles.figure}>
-      <div className={styles.head}>
-        <span className={styles.readout}>
-          {n > 0 && (
-            <>
-              {date(read)} · <span className={styles.strategyKey}>{label}</span>{' '}
-              {format(equity[read] ?? 0, 'money')}
-              {showDd && ` (${formatFraction(dd[read] ?? 0)})`} ·{' '}
-              <span className={styles.heldKey}>{heldLabel}</span> {format(held[read] ?? 0, 'money')}
-              {showDd && ` (${formatFraction(ddHeld[read] ?? 0)})`}
-              {shown && (
-                <>
-                  {' '}
-                  · <span className={styles.bandKey}>Band</span>{' '}
-                  {format(shown.p5[read] ?? 0, 'money')}–{format(shown.p95[read] ?? 0, 'money')}
-                </>
-              )}
-            </>
-          )}
-        </span>
-        {controls && (
-          <span className={styles.scale}>
+    <ChartFrame
+      figure={ref}
+      className={styles.figure}
+      title={title}
+      label={summary}
+      width={width}
+      height={H}
+      plot={plot}
+      view={view}
+      png={controls}
+      cursor={hover === null ? null : x(hover)}
+      readout={
+        n > 0 && (
+          <>
+            {date(read)} · <span className={styles.strategyKey}>{label}</span>{' '}
+            {format(equity[read] ?? 0, 'money')}
+            {showDd && ` (${formatFraction(dd[read] ?? 0)})`} ·{' '}
+            <span className={styles.heldKey}>{heldLabel}</span> {format(held[read] ?? 0, 'money')}
+            {showDd && ` (${formatFraction(ddHeld[read] ?? 0)})`}
+            {shown && (
+              <>
+                {' '}
+                · <span className={styles.bandKey}>Band</span>{' '}
+                {format(shown.p5[read] ?? 0, 'money')}–{format(shown.p95[read] ?? 0, 'money')}
+              </>
+            )}
+          </>
+        )
+      }
+      controls={
+        controls && (
+          <div className={styles.scale}>
             {why !== null && (
               <span className={styles.why} title={why}>
                 {why}
@@ -206,92 +255,82 @@ export function EquityChart({
                 <option value="log">Log</option>
               </select>
             </label>
-          </span>
-        )}
-      </div>
-      <svg
-        width={width}
-        height={H}
-        viewBox={`0 0 ${String(width)} ${String(H)}`}
-        role="img"
-        aria-label={summary}
-        onPointerMove={onMove}
-        onPointerLeave={() => {
-          setHover(null);
-        }}
-      >
-        {ticks.map(([t, text]) => (
-          <g key={`e${String(t)}`}>
-            <line className={styles.grid} x1={left} x2={width - RIGHT} y1={y(t)} y2={y(t)} />
-            <text className={styles.tick} x={left - 4} y={y(t) + 3}>
-              {text}
-            </text>
-          </g>
-        ))}
-        {/* The drawdown's own % scale: 0, the middle and the deepest. */}
-        {ddTicks.map(([t, text]) => (
-          <g key={`d${String(t)}`}>
-            <line className={styles.grid} x1={left} x2={width - RIGHT} y1={yDd(t)} y2={yDd(t)} />
-            <text className={styles.tick} x={left - 4} y={yDd(t) + 3}>
-              {text}
-            </text>
-          </g>
-        ))}
-        {n > 1 && shown && (
-          <g aria-hidden="true">
-            <path className={styles.bandArea} d={bandArea(shown.p95, shown.p5)} />
-            <path className={styles.bandMedian} d={path(shown.p50, y)} />
-            <path className={styles.bandLower} d={path(shown.lower, y)} />
-          </g>
-        )}
-        {n > 1 &&
-          showDd &&
-          periods.map((p) => (
-            <rect
-              key={p.start_index}
-              className={styles.period}
-              x={x(p.start_index)}
-              width={Math.max(x(p.end_index) - x(p.start_index), 1)}
-              y={ddTop}
-              height={ddBottom - ddTop}
-            >
-              <title>{`${formatFraction(p.depth)} from ${date(p.start_index)} to ${p.recovery === null ? 'now' : date(p.end_index)}`}</title>
-            </rect>
+          </div>
+        )
+      }
+      axes={
+        <>
+          {ticks.map(([t, text]) => (
+            <g key={`e${String(t)}`}>
+              <line className={styles.grid} x1={left} x2={width - RIGHT} y1={y(t)} y2={y(t)} />
+              <text className={styles.tick} x={left - 4} y={y(t) + 3}>
+                {text}
+              </text>
+            </g>
           ))}
-        {n > 1 && (
-          <>
-            {showDd && <path className={styles.ddArea} d={area(dd)} />}
-            {showDd && <path className={styles.ddHeld} d={path(ddHeld, yDd)} />}
-            <path className={styles.held} d={path(held, y)} />
-            <path className={styles.strategy} d={path(equity, y)} />
-          </>
-        )}
-        {at > 0 && (
-          <g>
-            <line className={styles.split} x1={x(at)} x2={x(at)} y1={TOP} y2={ddBottom} />
-            <text className={styles.splitLabel} x={x(at) + 4} y={TOP + 10}>
-              Out of sample →
-            </text>
-          </g>
-        )}
-        {hover !== null && (
-          <line className={styles.cursor} x1={x(hover)} x2={x(hover)} y1={TOP} y2={ddBottom} />
-        )}
-        {n > 0 &&
-          dateTicks.map((i, k) => (
-            <text
-              key={i}
-              className={[
-                styles.date,
-                k === dateCount - 1 && dateCount > 1 ? styles.end : k > 0 ? styles.middle : '',
-              ].join(' ')}
-              x={x(i)}
-              y={H - 4}
-            >
-              {dayOf(i)}
-            </text>
+          {/* The drawdown's own % scale: 0, the middle and the deepest. */}
+          {ddTicks.map(([t, text]) => (
+            <g key={`d${String(t)}`}>
+              <line className={styles.grid} x1={left} x2={width - RIGHT} y1={yDd(t)} y2={yDd(t)} />
+              <text className={styles.tick} x={left - 4} y={yDd(t) + 3}>
+                {text}
+              </text>
+            </g>
           ))}
-      </svg>
-    </figure>
+          {n > 0 &&
+            dateTicks.map((i, k) => (
+              <text
+                key={i}
+                className={[
+                  styles.date,
+                  k === dateCount - 1 && dateCount > 1 ? styles.end : k > 0 ? styles.middle : '',
+                ].join(' ')}
+                x={x(i)}
+                y={H - 4}
+              >
+                {dayOf(i)}
+              </text>
+            ))}
+        </>
+      }
+    >
+      {n > 1 && shown && (
+        <g aria-hidden="true">
+          <path className={styles.bandArea} data-series="Band" d={bandArea(shown.p95, shown.p5)} />
+          <path className={styles.bandMedian} d={path(shown.p50, y)} />
+          <path className={styles.bandLower} d={path(shown.lower, y)} />
+        </g>
+      )}
+      {n > 1 &&
+        showDd &&
+        periods.map((p) => (
+          <rect
+            key={p.start_index}
+            className={styles.period}
+            x={x(p.start_index)}
+            width={Math.max(x(p.end_index) - x(p.start_index), 1)}
+            y={ddTop}
+            height={ddBottom - ddTop}
+          >
+            <title>{`${formatFraction(p.depth)} from ${date(p.start_index)} to ${p.recovery === null ? 'now' : date(p.end_index)}`}</title>
+          </rect>
+        ))}
+      {n > 1 && (
+        <>
+          {showDd && <path className={styles.ddArea} d={area(dd)} />}
+          {showDd && <path className={styles.ddHeld} d={path(ddHeld, yDd)} />}
+          <path className={styles.held} data-series={heldLabel} d={path(held, y)} />
+          <path className={styles.strategy} data-series={label} d={path(equity, y)} />
+        </>
+      )}
+      {at > 0 && (
+        <g>
+          <line className={styles.split} x1={x(at)} x2={x(at)} y1={TOP} y2={ddBottom} />
+          <text className={styles.splitLabel} x={x(at) + 4} y={TOP + 10}>
+            Out of sample →
+          </text>
+        </g>
+      )}
+    </ChartFrame>
   );
 }

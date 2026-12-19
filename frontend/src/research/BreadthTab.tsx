@@ -82,6 +82,7 @@ export function BreadthTab({ onEtfs }: { onEtfs: () => void }) {
                   ]}
                   level={50}
                   domain={[0, 100]}
+                  title="Members above their averages"
                   label={`Percent of members above their 50-day and 200-day averages, ${datesIn(data.time[0] ?? '')} to ${datesIn(data.time[last] ?? '')}: ${format(data.above50[last], 'percent')} and ${format(data.above200[last], 'percent')} at the end`}
                   readout={(k) =>
                     `${datesIn(data.time[k] ?? '')} · above the 50-day average ${format(data.above50[k], 'percent')} (solid) · above the 200-day ${format(data.above200[k], 'percent')} (dashed)`
@@ -92,6 +93,7 @@ export function BreadthTab({ onEtfs }: { onEtfs: () => void }) {
                   lines={[{ name: 'A/D', values: data.advanceDecline }]}
                   level={0}
                   height={200}
+                  title="Advance/decline line"
                   label={`Advance/decline line from ${datesIn(data.time[0] ?? '')}: ${String(data.advanceDecline[last] ?? 0)} on ${datesIn(data.time[last] ?? '')}`}
                   readout={(k) =>
                     `${datesIn(data.time[k] ?? '')} · advance/decline line ${String(data.advanceDecline[k] ?? 0)} (members up less members down, summed from ${datesIn(data.time[0] ?? '')})`

@@ -28,7 +28,8 @@ function words(element: ReactElement): string[] {
   const out = [
     `label: ${svg?.getAttribute('aria-label') ?? ''}`,
     `readout: ${(container.querySelector('[class*="readout"]') ?? container.querySelector('[class*="macroRead"]'))?.textContent ?? ''}`,
-    ...[...(svg?.querySelectorAll('text, title') ?? [])].map((t) => t.textContent),
+    // Sorted: the words drawn, not the order they are drawn in (the axes move under the marks).
+    ...[...(svg?.querySelectorAll('text, title') ?? [])].map((t) => t.textContent ?? '').sort(),
   ];
   unmount();
   return out;
@@ -67,6 +68,7 @@ const CHARTS: [string, () => ReactElement][] = [
           { name: 'SPY', values: [100, 101, 101.5, 100.5, 102] },
         ]}
         label="Relative strength"
+        title="Relative strength"
         level={100}
         readout={(i) => `Day ${String(i)}`}
         band={{ low: [99, 99, 99, 99, 99], high: [106, 106, 106, 106, 106] }}
