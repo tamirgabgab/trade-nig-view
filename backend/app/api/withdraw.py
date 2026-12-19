@@ -47,6 +47,7 @@ from app.data.bar_service import BarService
 from app.data.universe import Universe
 from app.macro.service import MacroService
 from app.models.bars import FloatArray
+from app.models.planner import ObjectiveIn, ObjectiveValue
 from app.models.settings import Planner
 from app.planner.data import FxSeries, Macro, cpi_path
 from app.planner.deposits import EPOCH, add_months, day_number
@@ -56,6 +57,7 @@ from app.planner.inflation import CpiPath
 from app.planner.market import AssetData, Fees, Lot, PlanError, TaxBase, Taxes
 from app.planner.mortgage import RateKind, Track
 from app.planner.notes import Assumption, Noted
+from app.planner.objective import monthly
 from app.planner.tax_presets import BETTERMENT
 from app.planner.withdraw import (
     MAX_PERCENT,
@@ -178,6 +180,9 @@ class WithdrawRequest(BaseModel):
     )
     inflation: InflationIn = InflationIn()
     home: HomeIn | None = None
+    objective: ObjectiveIn = Field(
+        default_factory=ObjectiveIn, description="What counts as better (TY0)"
+    )
     plan: MarketRequest | None = Field(
         default=None,
         description=(
@@ -261,6 +266,7 @@ class WithdrawResponse(Noted):
         description="The plan with its market months in reverse order (null on an assumed return)"
     )
     rows: list[WithdrawRow] = Field(description="One per month date, the start included")
+    objective: ObjectiveValue = Field(description="The plan's value under the objective, real")
     used: Used | None = Field(
         default=None, description="The inflation it ran with, from Settings where left out (DEF8)"
     )
@@ -585,6 +591,12 @@ def _run(
             "costs (a forced sale)"
         )
     prices = grid.cpi / grid.cpi[0]
+    worth = (result.balance + result.home) / prices
+    end = result.balance[-1] if home is None else result.liquidation
+    chosen = body.objective.objective()
+    value = monthly(
+        chosen, worth, np.array(end / prices[-1]), result.net[1:] / prices[1:], worth[0]
+    )
     return WithdrawResponse(
         start=dates[0],
         end=dates[-1],
@@ -628,5 +640,6 @@ def _run(
             )
             for k in range(body.months + 1)
         ],
+        objective=ObjectiveValue(kind=chosen.kind.value, value=float(value)),
         warnings=warnings,
     )

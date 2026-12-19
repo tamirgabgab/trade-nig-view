@@ -111,6 +111,8 @@ class PairResult:
     end: date
     x: SideResult
     y: SideResult
+    #: The CPI both options ran on (their real values are in shekels of ``days[0]``).
+    cpi: CpiPath
 
 
 def _own_flows(
@@ -229,4 +231,5 @@ def run_pair(x: Side, y: Side, end: date, cpi: CpiPath) -> PairResult:
         end=end,
         x=side_result(x, y, own_x, flows_x, home_x, proceeds_x),
         y=side_result(y, x, own_y, flows_y, home_y, proceeds_y),
+        cpi=cpi,
     )

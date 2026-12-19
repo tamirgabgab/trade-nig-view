@@ -24,6 +24,10 @@ from __future__ import annotations
 
 from typing import Literal
 
+from pydantic import BaseModel, ConfigDict, Field
+
+from app.planner.objective import Kind, Objective
+
 WORLDS = 1_000
 RETIRE_WORLDS = 500
 WORLDS_MIN = 10
@@ -49,3 +53,55 @@ EARLY_STUDY_TAX_PCT = 47.0
 #: Compare's Simulate and a retirement's two phases run in the background from this many worlds
 #: (0: always, as before DEF8); below it, in the request, with no progress or Cancel.
 BACKGROUND_FROM_WORLDS = 0
+
+
+# The objective (TY0, ADR 0198): what a study counts as better (``app.planner.objective``).
+ObjectiveKind = Literal[
+    "end_value",
+    "average",
+    "withdrawals",
+    "present_value",
+    "consumption",
+    "worst_year",
+    "goal",
+    "drawdown",
+    "slope",
+]
+
+
+class ObjectiveDefaults(BaseModel):
+    """The objective a study ranks by, and its parameters (Settings > Planner keeps a new plan's;
+    the default is the end value, so a study reads as before TY0)."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    kind: ObjectiveKind = "end_value"
+    discount_pct: float = Field(default=2.0, ge=-10, le=20, description="Real, a year")
+    bequest: float = Field(default=0.5, ge=0, le=10, description="The weight of what is left")
+    gamma: float = Field(default=2.0, ge=0, le=20, description="CRRA risk aversion")
+    penalty: float = Field(default=1.0, ge=0, le=10, description="The share a full drawdown takes")
+    years: int = Field(default=5, ge=1, le=50, description="The slope's last years")
+
+
+class ObjectiveIn(ObjectiveDefaults):
+    goal: float | None = Field(
+        default=None,
+        ge=0,
+        description="Real shekels; null: the money put in (Compare), the start (Withdraw)",
+    )
+
+    def objective(self) -> Objective:
+        return Objective(
+            kind=Kind(self.kind),
+            discount=self.discount_pct / 100,
+            bequest=self.bequest,
+            gamma=self.gamma,
+            penalty=self.penalty,
+            years=float(self.years),
+            goal=self.goal,
+        )
+
+
+class ObjectiveValue(BaseModel):
+    kind: ObjectiveKind = Field(description="The objective used")
+    value: float

@@ -20524,6 +20524,22 @@
             ],
             "title": "Rent Scale",
             "description": "A multiple of the rent"
+          },
+          "objective": {
+            "type": "string",
+            "enum": [
+              "end_value",
+              "average",
+              "withdrawals",
+              "present_value",
+              "consumption",
+              "worst_year",
+              "goal",
+              "drawdown",
+              "slope"
+            ],
+            "title": "Objective",
+            "description": "What they equalize: the objective, or the end value when it is not continuous"
           }
         },
         "type": "object",
@@ -20531,7 +20547,8 @@
           "appreciation",
           "market_return",
           "mortgage_shift",
-          "rent_scale"
+          "rent_scale",
+          "objective"
         ],
         "title": "BreakevenOut",
         "description": "The value of one input at which the options end equal (null: none in its range)."
@@ -41945,6 +41962,10 @@
               }
             ]
           },
+          "objective": {
+            "$ref": "#/components/schemas/ObjectiveIn",
+            "description": "What counts as better (TY0)"
+          },
           "plan": {
             "anyOf": [
               {
@@ -42001,13 +42022,18 @@
           "difference": {
             "type": "number",
             "title": "Difference"
+          },
+          "objective_difference": {
+            "type": "number",
+            "title": "Objective Difference"
           }
         },
         "type": "object",
         "required": [
           "x_xirr",
           "y_xirr",
-          "difference"
+          "difference",
+          "objective_difference"
         ],
         "title": "MapCell"
       },
@@ -44918,6 +44944,320 @@
           "strategy"
         ],
         "title": "NumbersRequest"
+      },
+      "ObjectiveDefaults": {
+        "properties": {
+          "kind": {
+            "type": "string",
+            "enum": [
+              "end_value",
+              "average",
+              "withdrawals",
+              "present_value",
+              "consumption",
+              "worst_year",
+              "goal",
+              "drawdown",
+              "slope"
+            ],
+            "title": "Kind",
+            "default": "end_value"
+          },
+          "discount_pct": {
+            "type": "number",
+            "maximum": 20.0,
+            "minimum": -10.0,
+            "title": "Discount Pct",
+            "description": "Real, a year",
+            "default": 2.0
+          },
+          "bequest": {
+            "type": "number",
+            "maximum": 10.0,
+            "minimum": 0.0,
+            "title": "Bequest",
+            "description": "The weight of what is left",
+            "default": 0.5
+          },
+          "gamma": {
+            "type": "number",
+            "maximum": 20.0,
+            "minimum": 0.0,
+            "title": "Gamma",
+            "description": "CRRA risk aversion",
+            "default": 2.0
+          },
+          "penalty": {
+            "type": "number",
+            "maximum": 10.0,
+            "minimum": 0.0,
+            "title": "Penalty",
+            "description": "The share a full drawdown takes",
+            "default": 1.0
+          },
+          "years": {
+            "type": "integer",
+            "maximum": 50.0,
+            "minimum": 1.0,
+            "title": "Years",
+            "description": "The slope's last years",
+            "default": 5
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "title": "ObjectiveDefaults",
+        "description": "The objective a study ranks by, and its parameters (Settings > Planner keeps a new plan's;\nthe default is the end value, so a study reads as before TY0)."
+      },
+      "ObjectiveIn": {
+        "properties": {
+          "kind": {
+            "type": "string",
+            "enum": [
+              "end_value",
+              "average",
+              "withdrawals",
+              "present_value",
+              "consumption",
+              "worst_year",
+              "goal",
+              "drawdown",
+              "slope"
+            ],
+            "title": "Kind",
+            "default": "end_value"
+          },
+          "discount_pct": {
+            "type": "number",
+            "maximum": 20.0,
+            "minimum": -10.0,
+            "title": "Discount Pct",
+            "description": "Real, a year",
+            "default": 2.0
+          },
+          "bequest": {
+            "type": "number",
+            "maximum": 10.0,
+            "minimum": 0.0,
+            "title": "Bequest",
+            "description": "The weight of what is left",
+            "default": 0.5
+          },
+          "gamma": {
+            "type": "number",
+            "maximum": 20.0,
+            "minimum": 0.0,
+            "title": "Gamma",
+            "description": "CRRA risk aversion",
+            "default": 2.0
+          },
+          "penalty": {
+            "type": "number",
+            "maximum": 10.0,
+            "minimum": 0.0,
+            "title": "Penalty",
+            "description": "The share a full drawdown takes",
+            "default": 1.0
+          },
+          "years": {
+            "type": "integer",
+            "maximum": 50.0,
+            "minimum": 1.0,
+            "title": "Years",
+            "description": "The slope's last years",
+            "default": 5
+          },
+          "goal": {
+            "anyOf": [
+              {
+                "type": "number",
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Goal",
+            "description": "Real shekels; null: the money put in (Compare), the start (Withdraw)"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "title": "ObjectiveIn"
+      },
+      "ObjectiveOut": {
+        "properties": {
+          "kind": {
+            "type": "string",
+            "enum": [
+              "end_value",
+              "average",
+              "withdrawals",
+              "present_value",
+              "consumption",
+              "worst_year",
+              "goal",
+              "drawdown",
+              "slope"
+            ],
+            "title": "Kind",
+            "description": "The objective used"
+          },
+          "x": {
+            "type": "number",
+            "title": "X"
+          },
+          "y": {
+            "type": "number",
+            "title": "Y"
+          },
+          "difference": {
+            "type": "number",
+            "title": "Difference"
+          }
+        },
+        "type": "object",
+        "required": [
+          "kind",
+          "x",
+          "y",
+          "difference"
+        ],
+        "title": "ObjectiveOut",
+        "description": "Each option's value under the objective (TY0), real: on its net worth in shekels of the\nfirst day, ending at its net end value."
+      },
+      "ObjectiveRisk": {
+        "properties": {
+          "kind": {
+            "type": "string",
+            "enum": [
+              "end_value",
+              "average",
+              "withdrawals",
+              "present_value",
+              "consumption",
+              "worst_year",
+              "goal",
+              "drawdown",
+              "slope"
+            ],
+            "title": "Kind",
+            "description": "The objective used"
+          },
+          "p_win": {
+            "type": "number",
+            "title": "P Win",
+            "description": "The share of worlds x scores above y (a tie counts half)"
+          },
+          "median_difference": {
+            "type": "number",
+            "title": "Median Difference"
+          },
+          "dominance": {
+            "type": "string",
+            "enum": [
+              "x_first",
+              "x_second",
+              "y_first",
+              "y_second",
+              "equal",
+              "none"
+            ],
+            "title": "Dominance"
+          },
+          "x": {
+            "$ref": "#/components/schemas/Distribution"
+          },
+          "y": {
+            "$ref": "#/components/schemas/Distribution"
+          }
+        },
+        "type": "object",
+        "required": [
+          "kind",
+          "p_win",
+          "median_difference",
+          "dominance",
+          "x",
+          "y"
+        ],
+        "title": "ObjectiveRisk",
+        "description": "Each world's value under the objective (TY0), x against y."
+      },
+      "ObjectiveSummaryOut": {
+        "properties": {
+          "kind": {
+            "type": "string",
+            "enum": [
+              "end_value",
+              "average",
+              "withdrawals",
+              "present_value",
+              "consumption",
+              "worst_year",
+              "goal",
+              "drawdown",
+              "slope"
+            ],
+            "title": "Kind"
+          },
+          "p_win": {
+            "type": "number",
+            "title": "P Win",
+            "description": "The share of windows x scores above y (a tie counts half)"
+          },
+          "median_difference": {
+            "type": "number",
+            "title": "Median Difference"
+          },
+          "x_median": {
+            "type": "number",
+            "title": "X Median"
+          },
+          "y_median": {
+            "type": "number",
+            "title": "Y Median"
+          }
+        },
+        "type": "object",
+        "required": [
+          "kind",
+          "p_win",
+          "median_difference",
+          "x_median",
+          "y_median"
+        ],
+        "title": "ObjectiveSummaryOut"
+      },
+      "ObjectiveValue": {
+        "properties": {
+          "kind": {
+            "type": "string",
+            "enum": [
+              "end_value",
+              "average",
+              "withdrawals",
+              "present_value",
+              "consumption",
+              "worst_year",
+              "goal",
+              "drawdown",
+              "slope"
+            ],
+            "title": "Kind",
+            "description": "The objective used"
+          },
+          "value": {
+            "type": "number",
+            "title": "Value"
+          }
+        },
+        "type": "object",
+        "required": [
+          "kind",
+          "value"
+        ],
+        "title": "ObjectiveValue"
       },
       "Occurrence": {
         "properties": {
@@ -48348,6 +48688,17 @@
             "minimum": 0.0,
             "title": "Early Study Tax Pct",
             "default": 47.0
+          },
+          "objective": {
+            "$ref": "#/components/schemas/ObjectiveDefaults",
+            "default": {
+              "kind": "end_value",
+              "discount_pct": 2.0,
+              "bequest": 0.5,
+              "gamma": 2.0,
+              "penalty": 1.0,
+              "years": 5
+            }
           }
         },
         "additionalProperties": false,
@@ -51824,6 +52175,11 @@
             ],
             "title": "Home Sold Month"
           },
+          "objective": {
+            "type": "number",
+            "title": "Objective",
+            "description": "Its value under the objective, real (TY0)"
+          },
           "first_drawn": {
             "anyOf": [
               {
@@ -51860,7 +52216,8 @@
           "depleted_month",
           "lowest_net_real",
           "drawdown",
-          "home_sold_month"
+          "home_sold_month",
+          "objective"
         ],
         "title": "RealizationOut"
       },
@@ -54007,6 +54364,10 @@
               }
             ]
           },
+          "objective": {
+            "$ref": "#/components/schemas/ObjectiveIn",
+            "description": "What counts as better (TY0)"
+          },
           "plan": {
             "anyOf": [
               {
@@ -55834,6 +56195,9 @@
             "type": "number",
             "title": "Difference Real"
           },
+          "objective": {
+            "$ref": "#/components/schemas/ObjectiveOut"
+          },
           "breakeven": {
             "$ref": "#/components/schemas/BreakevenOut"
           },
@@ -55902,6 +56266,7 @@
           "y",
           "difference",
           "difference_real",
+          "objective",
           "breakeven",
           "average",
           "decomposition",
@@ -56253,6 +56618,20 @@
             },
             "type": "array",
             "title": "Y Xirr Real"
+          },
+          "x_objective": {
+            "items": {
+              "type": "number"
+            },
+            "type": "array",
+            "title": "X Objective"
+          },
+          "y_objective": {
+            "items": {
+              "type": "number"
+            },
+            "type": "array",
+            "title": "Y Objective"
           }
         },
         "type": "object",
@@ -56264,7 +56643,9 @@
           "x_xirr",
           "y_xirr",
           "x_xirr_real",
-          "y_xirr_real"
+          "y_xirr_real",
+          "x_objective",
+          "y_objective"
         ],
         "title": "Samples",
         "description": "The end values of every world, x and y world by world."
@@ -57066,6 +57447,10 @@
             "title": "Forced Discount Pct",
             "description": "Off the apartment's value in a forced sale",
             "default": 10.0
+          },
+          "objective": {
+            "$ref": "#/components/schemas/ObjectiveIn",
+            "description": "What counts as better (TY0); an income objective falls back to the end value"
           }
         },
         "type": "object",
@@ -60833,6 +61218,10 @@
             "description": "Off the apartment's value in a forced sale",
             "default": 10.0
           },
+          "objective": {
+            "$ref": "#/components/schemas/ObjectiveIn",
+            "description": "What counts as better (TY0); an income objective falls back to the end value"
+          },
           "method": {
             "type": "string",
             "enum": [
@@ -61009,6 +61398,9 @@
             "title": "Dominance",
             "description": "Between the real end values"
           },
+          "objective": {
+            "$ref": "#/components/schemas/ObjectiveRisk"
+          },
           "x": {
             "$ref": "#/components/schemas/OptionRisk"
           },
@@ -61039,6 +61431,7 @@
           "median_difference",
           "median_difference_real",
           "dominance",
+          "objective",
           "x",
           "y",
           "split",
@@ -63468,6 +63861,10 @@
             "description": "Off the apartment's value in a forced sale",
             "default": 10.0
           },
+          "objective": {
+            "$ref": "#/components/schemas/ObjectiveIn",
+            "description": "What counts as better (TY0); an income objective falls back to the end value"
+          },
           "first_start": {
             "anyOf": [
               {
@@ -63997,6 +64394,9 @@
               }
             ],
             "title": "Y Xirr Real"
+          },
+          "objective": {
+            "$ref": "#/components/schemas/ObjectiveSummaryOut"
           }
         },
         "type": "object",
@@ -64011,7 +64411,8 @@
           "x_xirr",
           "y_xirr",
           "x_xirr_real",
-          "y_xirr_real"
+          "y_xirr_real",
+          "objective"
         ],
         "title": "SummaryOut"
       },
@@ -71142,6 +71543,22 @@
             "title": "Start Worth",
             "description": "What there was on the first day, as `left` counts it"
           },
+          "objective": {
+            "type": "string",
+            "enum": [
+              "end_value",
+              "average",
+              "withdrawals",
+              "present_value",
+              "consumption",
+              "worst_year",
+              "goal",
+              "drawdown",
+              "slope"
+            ],
+            "title": "Objective",
+            "description": "The objective each realization is scored by"
+          },
           "realizations": {
             "items": {
               "$ref": "#/components/schemas/RealizationOut"
@@ -71270,6 +71687,7 @@
           "months",
           "count",
           "start_worth",
+          "objective",
           "realizations",
           "bounds",
           "survival",
@@ -71335,6 +71753,10 @@
                 "type": "null"
               }
             ]
+          },
+          "objective": {
+            "$ref": "#/components/schemas/ObjectiveIn",
+            "description": "What counts as better (TY0)"
           },
           "plan": {
             "anyOf": [
@@ -71443,6 +71865,10 @@
             "title": "Rows",
             "description": "One per month date, the start included"
           },
+          "objective": {
+            "$ref": "#/components/schemas/ObjectiveValue",
+            "description": "The plan's value under the objective, real"
+          },
           "used": {
             "anyOf": [
               {
@@ -71467,6 +71893,7 @@
           "accumulated",
           "reversed",
           "rows",
+          "objective",
           "assumptions"
         ],
         "title": "WithdrawResponse"
@@ -71670,6 +72097,10 @@
                 "type": "null"
               }
             ]
+          },
+          "objective": {
+            "$ref": "#/components/schemas/ObjectiveIn",
+            "description": "What counts as better (TY0)"
           },
           "plan": {
             "anyOf": [
@@ -72374,6 +72805,14 @@
               }
             ],
             "title": "Y Xirr"
+          },
+          "x_objective": {
+            "type": "number",
+            "title": "X Objective"
+          },
+          "y_objective": {
+            "type": "number",
+            "title": "Y Objective"
           }
         },
         "type": "object",
@@ -72382,7 +72821,9 @@
           "x_wealth",
           "y_wealth",
           "x_xirr",
-          "y_xirr"
+          "y_xirr",
+          "x_objective",
+          "y_objective"
         ],
         "title": "WindowOut"
       },

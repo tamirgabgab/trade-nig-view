@@ -13,11 +13,12 @@ from pydantic import BaseModel, Field
 from app.api.deps import get_bar_service, get_macro_service, get_planner_settings, get_universe
 from app.api.jobs import JobOut, Jobs, Tick, get_planner_jobs, job_out, no_tick
 from app.api.planner import InvalidPlanError, Percent, Used, WorldsIn, filled, used
-from app.api.scenario import ScenarioRequest, scenario_spec
+from app.api.scenario import ScenarioRequest, compare_objective, objective_pair, scenario_spec
 from app.data.bar_service import BarService
 from app.data.universe import Universe
 from app.macro.service import MacroService
 from app.models.bars import FloatArray
+from app.models.planner import ObjectiveKind
 from app.models.settings import Planner
 from app.planner import risk, study
 from app.planner.data import Macro, MacroMemo
@@ -116,6 +117,19 @@ class Samples(BaseModel):
     y_xirr: list[float]
     x_xirr_real: list[float]
     y_xirr_real: list[float]
+    x_objective: list[float]
+    y_objective: list[float]
+
+
+class ObjectiveRisk(BaseModel):
+    """Each world's value under the objective (TY0), x against y."""
+
+    kind: ObjectiveKind = Field(description="The objective used")
+    p_win: float = Field(description="The share of worlds x scores above y (a tie counts half)")
+    median_difference: float
+    dominance: risk.Dominance
+    x: Distribution
+    y: Distribution
 
 
 class SplitOut(BaseModel):
@@ -140,6 +154,7 @@ class SimulateResponse(Noted):
     median_difference: float
     median_difference_real: float
     dominance: risk.Dominance = Field(description="Between the real end values")
+    objective: ObjectiveRisk
     x: OptionRisk
     y: OptionRisk
     split: list[SplitOut] = Field(description="The same money split between x and y")
@@ -296,18 +311,23 @@ def _simulate(
         block=block,
         correlation=body.correlation,
     )
+    chosen = compare_objective(body.objective, warnings)
     notes: dict[str, None] = dict.fromkeys([*warnings, *_warnings(body, spec)])
     outcomes: list[study.Outcome] = []
+    scores: list[tuple[float, float]] = []
     for index in range(runs):
         tick(index / runs)
         change = Change(world=make_world(worlds, index), follow_rates=body.follow_rates)
         x, y, end, cpi, found = build(spec, macro, change)
         notes.update(dict.fromkeys(found))
-        outcomes.append(study.outcome(run_pair(x, y, end, cpi), cpi, body.income))
+        result = run_pair(x, y, end, cpi)
+        outcomes.append(study.outcome(result, cpi, body.income))
+        scores.append(objective_pair(result, chosen))
     spent = np.array([o.spent for o in outcomes])
     xs, ys = [o.x for o in outcomes], [o.y for o in outcomes]
     x_risk, x_sample = _option(xs, ys, spent, body)
     y_risk, y_sample = _option(ys, xs, spent, body)
+    x_sample["objective"], y_sample["objective"] = np.array(scores).T
     panel = worlds.panel
     return SimulateResponse(
         method=body.method,
@@ -326,6 +346,14 @@ def _simulate(
         median_difference=float(np.median(x_sample["wealth"] - y_sample["wealth"])),
         median_difference_real=float(np.median(x_sample["wealth_real"] - y_sample["wealth_real"])),
         dominance=risk.dominance(x_sample["wealth_real"], y_sample["wealth_real"]),
+        objective=ObjectiveRisk(
+            kind=chosen.kind.value,
+            p_win=study.win_probability(x_sample["objective"], y_sample["objective"]),
+            median_difference=float(np.median(x_sample["objective"] - y_sample["objective"])),
+            dominance=risk.dominance(x_sample["objective"], y_sample["objective"]),
+            x=_distribution(x_sample["objective"]),
+            y=_distribution(y_sample["objective"]),
+        ),
         x=x_risk,
         y=y_risk,
         split=[
