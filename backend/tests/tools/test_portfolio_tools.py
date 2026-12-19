@@ -195,4 +195,8 @@ def test_a_port_that_answers_html_still_lists_the_tools() -> None:
     """Something else on the port (an HTML page, a JSON without ``settings``): the catalogue's
     tools are listed, the portfolio's not, as when the app is not running."""
     for body in ("<html></html>", {"other": 1}):
-        assert _list(lambda *_, b=body: (200, b)) == list(catalog.TOOLS)
+
+        def foreign(_m: str, _u: str, _b: object, answer: object = body) -> tuple[int, object]:
+            return 200, answer
+
+        assert _list(foreign) == list(catalog.TOOLS)

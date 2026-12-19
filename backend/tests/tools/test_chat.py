@@ -216,7 +216,7 @@ def test_the_research_lines_pass_the_guard_too(
     claude.answer(events([text("Hi.")]))
     cid = ask(app_with_claude, "Hello")[0][1]["conversation_id"]
     leak = "c1 run 1: ended without a result (sk-ant-api03-abcdefghijkl)"
-    monkeypatch.setattr(chat_api, "research_lines", lambda *_: [leak])
+    monkeypatch.setattr(chat_api, "research_lines", lambda *_: [leak])  # pyright: ignore[reportUnknownLambdaType, reportUnknownArgumentType]
     held = app_with_claude.post(
         "/api/assistant/chat", json={"text": "And now?", "conversation_id": cid}
     )

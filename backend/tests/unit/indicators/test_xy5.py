@@ -285,7 +285,7 @@ def test_ichimoku_warmup_when_the_base_is_longer_than_span_b() -> None:
     B of 20, the warm-up is the base's, where the last output (cloud A) starts."""
     spec = CATALOG["ichimoku"]
     params = {**spec.defaults(), "base_length": 60, "span_b_length": 20}
-    c = list(100 + np.cumsum(np.random.default_rng(3).normal(0, 1, 200)))
+    c = (100 + np.cumsum(np.random.default_rng(3).normal(0, 1, 200))).tolist()
     outputs = spec.run(frame([x + 1 for x in c], [x - 1 for x in c], c), params)
     starts = [int(np.flatnonzero(~np.isnan(v))[0]) for v in outputs.values()]
     assert spec.warmup(params) == 59 + 25 == max(starts)
