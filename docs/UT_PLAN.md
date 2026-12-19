@@ -206,12 +206,20 @@ element's position, or a unit test), then fixed. Found in the review (the guide'
 | Where | On the backend, a new table in `app.db` (a migration from version 3 to 4, AB3), so it holds what happened with the browser closed and is the same in two windows. |
 | The channels | Always kept, no switch: the centre is the history, not a channel that rings, so Settings › Notifications' per-kind channels (app, sound, browser, Telegram) do not gate it. |
 
+## Answers (2026-12-19, before UT5)
+| Question | Answer |
+|---|---|
+| Today's place | A page of the rail (first in its Pages group, beside Calendar, Watch board and Portfolio) and in Ctrl+K; not in the view switch, which keeps its width and Alt+Shift+1–9. |
+| The start-up view | Today joins Settings › General › Start view as a choice; the default stays as it is. |
+| The blocks | The seven of the plan and the real portfolio: what fired and the follow-ups, the paper accounts, the journal's closed decisions, today's and tomorrow's calendar, NT7's waiting proposals, data problems, the watchlist's movers, and the ledger's new transactions and its holdings' day (on the page only: no Claude tool reads it, ADR 0190). |
+| "Since the last look" | Moves only on Mark all as seen; opening, leaving or reloading Today marks nothing. Kept on the backend, in the settings document. |
+
 ## Questions still open (each asked before its round)
 1. ~~**When**~~: answered above.
 2. ~~**UT2**~~: answered above.
 3. ~~**UT3**~~: answered above.
 4. ~~**UT4**~~: answered above.
-5. **UT5:** Today's place in the view switch; Today as the start-up view; which blocks.
+5. ~~**UT5**~~: answered above.
 6. **UT6:** zoom on page charts or not; the final list of charts.
 7. **UT7:** the assumptions open on the first run or always closed.
 8. **UT8:** on by default or off.

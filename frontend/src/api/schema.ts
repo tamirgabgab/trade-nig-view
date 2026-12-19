@@ -4137,6 +4137,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/today": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Today */
+        get: operations["get_today_api_today_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/ledger/accounts": {
         parameters: {
             query?: never;
@@ -5454,6 +5471,57 @@ export interface paths {
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
+        /** AccountDay */
+        AccountDay: {
+            /** Id */
+            id: string;
+            /** Name */
+            name: string;
+            /**
+             * Status
+             * @description live, paused, stopped (the kill switch) or retired
+             */
+            status: string;
+            /**
+             * Equity
+             * @description Shekels at the last run
+             */
+            equity: number | null;
+            /**
+             * Change Pct
+             * @description The equity's change in dollars from the last run before `since`
+             */
+            change_pct: number | null;
+            /**
+             * Fills
+             * @description Written after `since`, newest first
+             */
+            fills: components["schemas"]["AccountFill"][];
+        };
+        /** AccountFill */
+        AccountFill: {
+            /** Seq */
+            seq: number;
+            /**
+             * Time
+             * @description The fill's bar (UTC s)
+             */
+            time: number;
+            /**
+             * Action
+             * @enum {string}
+             */
+            action: "entry" | "exit";
+            /**
+             * Side
+             * @description 1 long, -1 short
+             */
+            side: number;
+            /** Symbol */
+            symbol: string | null;
+            /** Price */
+            price: number;
+        };
         /**
          * AccountIn
          * @description The account's mix, fees and taxes. The mix may be empty: an assumed return does not use
@@ -5621,6 +5689,28 @@ export interface components {
              * @description e.g. 'ESLT.TA'
              */
             symbol: string;
+        };
+        /** AddedTransaction */
+        AddedTransaction: {
+            /** Id */
+            id: number;
+            /** Account Id */
+            account_id: number;
+            /**
+             * Day
+             * Format: date
+             */
+            day: string;
+            /** Kind */
+            kind: string;
+            /** Symbol */
+            symbol: string | null;
+            /** Units */
+            units: number | null;
+            /** Amount */
+            amount: number | null;
+            /** Currency */
+            currency: string;
         };
         /** AgentDefinition */
         AgentDefinition: {
@@ -8326,6 +8416,30 @@ export interface components {
             bars: number;
             /** Can Undo */
             can_undo: boolean;
+        };
+        /** ClosedDecision */
+        ClosedDecision: {
+            /** Id */
+            id: string;
+            /** Symbol */
+            symbol: string;
+            /**
+             * Side
+             * @enum {string}
+             */
+            side: "long" | "short";
+            /**
+             * Code
+             * @description target, stop, neither or not_filled
+             */
+            code: string;
+            /** R */
+            r: number | null;
+            /**
+             * Known At
+             * @description When it closed (UTC s)
+             */
+            known_at: number | null;
         };
         /** ClusterOut */
         ClusterOut: {
@@ -13110,7 +13224,7 @@ export interface components {
              * @default chart
              * @enum {string}
              */
-            start_view: "chart" | "markets" | "research" | "planner" | "agents" | "board" | "last";
+            start_view: "chart" | "markets" | "research" | "planner" | "agents" | "board" | "today" | "last";
             start_tabs?: components["schemas"]["StartTabs"];
             /**
              * Agents Newest
@@ -13122,6 +13236,8 @@ export interface components {
              * @default true
              */
             restore_session: boolean;
+            /** Today Seen */
+            today_seen?: number | null;
             /**
              * Start Symbol
              * @default AAPL
@@ -13409,6 +13525,24 @@ export interface components {
              * @description About how many independent terms it holds
              */
             effective: number;
+        };
+        /** HoldingMove */
+        HoldingMove: {
+            /** Account Id */
+            account_id: number;
+            /** Symbol */
+            symbol: string;
+            /** Currency */
+            currency: string;
+            /** Units */
+            units: number;
+            /** Change Pct */
+            change_pct: number | null;
+            /**
+             * Value Change
+             * @description Units x the day's change, in `currency` (the quote's, else the ledger's)
+             */
+            value_change: number | null;
         };
         /** HoldoutOut */
         HoldoutOut: {
@@ -17210,6 +17344,22 @@ export interface components {
              */
             direction: "up" | "down" | "either";
         };
+        /** Mover */
+        Mover: {
+            /** Symbol */
+            symbol: string;
+            /** Last */
+            last: number | null;
+            /** Change */
+            change: number | null;
+            /** Change Pct */
+            change_pct: number | null;
+            /**
+             * Time
+             * @description The last bar (UTC s)
+             */
+            time: number | null;
+        };
         /**
          * MyDefaults
          * @description The user's own defaults, one entry a form; None = the app's default (nothing saved).
@@ -19395,6 +19545,16 @@ export interface components {
              */
             early_study_tax_pct: number;
         };
+        /** PortfolioDay */
+        PortfolioDay: {
+            /** Added */
+            added: components["schemas"]["AddedTransaction"][];
+            /**
+             * Holdings
+             * @description The largest moves first
+             */
+            holdings: components["schemas"]["HoldingMove"][];
+        };
         /**
          * PortfolioIn
          * @description A portfolio account (AG4): several models on one capital.
@@ -19966,6 +20126,23 @@ export interface components {
              * @default 0.95
              */
             beats_confidence: number;
+        };
+        /** Problem */
+        Problem: {
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "backfill" | "actions" | "backup";
+            /** Symbol */
+            symbol: string | null;
+            /** Text */
+            text: string;
+            /**
+             * Created
+             * @description A backup's failure (UTC s); the others: none
+             */
+            created: number | null;
         };
         /**
          * ProfileDefaults
@@ -20698,7 +20875,7 @@ export interface components {
              */
             names: boolean;
             /** Pinned */
-            pinned?: ("watchlist" | "data" | "objects" | "alerts" | "scan" | "desk" | "stats" | "forecast" | "volatility" | "regime" | "risk" | "tradeplan" | "equity" | "news" | "strategy" | "quality" | "gaps" | "chat" | "learn" | "calendar" | "screener" | "board" | "portfolio")[];
+            pinned?: ("watchlist" | "data" | "objects" | "alerts" | "scan" | "desk" | "stats" | "forecast" | "volatility" | "regime" | "risk" | "tradeplan" | "equity" | "news" | "strategy" | "quality" | "gaps" | "chat" | "learn" | "calendar" | "screener" | "board" | "portfolio" | "today")[];
         };
         /** RankingOut */
         RankingOut: {
@@ -27679,6 +27856,43 @@ export interface components {
             /** Hours */
             hours?: number[];
         };
+        /** TodayResponse */
+        TodayResponse: {
+            /**
+             * Since
+             * @description The boundary used (UTC s): `since`, or a day ago
+             */
+            since: number;
+            /** Now */
+            now: number;
+            /**
+             * Fired
+             * @description Alerts, watchers and follow-ups after `since`
+             */
+            fired: components["schemas"]["Message"][];
+            /** Accounts */
+            accounts: components["schemas"]["AccountDay"][];
+            /**
+             * Journal
+             * @description Outcomes the journal learnt after `since`
+             */
+            journal: components["schemas"]["ClosedDecision"][];
+            /**
+             * Calendar
+             * @description Today's and tomorrow's
+             */
+            calendar: components["schemas"]["CalendarEventOut"][];
+            /**
+             * Proposals
+             * @description Every proposal that waits
+             */
+            proposals: components["schemas"]["WaitingProposal"][];
+            /** Problems */
+            problems: components["schemas"]["Problem"][];
+            /** Movers */
+            movers: components["schemas"]["Mover"][];
+            portfolio: components["schemas"]["PortfolioDay"];
+        };
         /** ToolCallEvent */
         ToolCallEvent: {
             /** Id */
@@ -28640,6 +28854,20 @@ export interface components {
              * @enum {string}
              */
             tercile: "low" | "mid" | "high" | "unknown";
+        };
+        /** WaitingProposal */
+        WaitingProposal: {
+            /** Id */
+            id: string;
+            /** Title */
+            title: string;
+            /** Created */
+            created: string;
+            /**
+             * New
+             * @description Made after `since`
+             */
+            new: boolean;
         };
         /**
          * WalkOf
@@ -37593,6 +37821,38 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_today_api_today_get: {
+        parameters: {
+            query?: {
+                /** @description The last look (UTC s); omitted: a day ago */
+                since?: number | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TodayResponse"];
+                };
             };
             /** @description Validation Error */
             422: {

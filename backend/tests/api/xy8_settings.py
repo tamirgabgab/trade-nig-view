@@ -1,5 +1,6 @@
 """The settings fields added after the snapshots (XY8's Chat task, UT2's rail in General, SA1's
-recent symbols and last styles in Tools, UT4's notification centre days, DEF12 and DEF13's knobs):
+recent symbols and last styles in Tools, UT4's notification centre days, UT5's last look at Today,
+DEF12 and DEF13's knobs):
 the snapshot tests take them out of the document, checked at their defaults, then compare the rest
 as before."""
 
@@ -17,6 +18,7 @@ def without_xy8(settings: dict[str, Any]) -> dict[str, Any]:
     assert settings["tools"].pop("recent_symbols") == []
     assert settings["tools"].pop("last_style") == {}
     assert settings["notifications"].pop("inbox_days") == default.notifications.inbox_days  # UT4
+    assert settings["general"].pop("today_seen") is None  # UT5
     return without_def12(settings)
 
 

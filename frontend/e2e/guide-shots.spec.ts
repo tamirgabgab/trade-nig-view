@@ -91,6 +91,20 @@ test('the calendar', async ({ page }) => {
   await page.screenshot(shot('calendar'));
 });
 
+test('today', async ({ page }) => {
+  // UT5: the watchlists' movers and the ledger's new rows; the rest is quiet offline.
+  await freshStart(page);
+  await seedLedger(page);
+  await page.getByRole('button', { name: 'Open today' }).click();
+  await page
+    .getByRole('group', { name: /^Portfolio · / })
+    .getByText('AAPL')
+    .first()
+    .waitFor();
+  await page.mouse.move(0, 0);
+  await page.screenshot(shot('today'));
+});
+
 test('the watcher dialog', async ({ page }) => {
   await freshStart(page);
   await page

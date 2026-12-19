@@ -250,6 +250,7 @@ RailItem = Literal[
     "screener",
     "board",
     "portfolio",
+    "today",
 ]
 
 
@@ -278,6 +279,7 @@ class Rail(BaseModel):
                 "news",
                 "chat",
                 "learn",
+                "today",
                 "calendar",
             ],
         )
@@ -290,14 +292,16 @@ class General(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
     #: The view at start-up ("last": the one open at closing); an address always wins.
-    start_view: Literal["chart", "markets", "research", "planner", "agents", "board", "last"] = (
-        "chart"
-    )
+    start_view: Literal[
+        "chart", "markets", "research", "planner", "agents", "board", "today", "last"
+    ] = "chart"
     start_tabs: StartTabs = Field(default_factory=StartTabs)
     #: Agents opens on the newest saved model's profile when the current one has none.
     agents_newest: bool = True
     #: Reopen the last charts (grid, indicators, side panel); off: one chart on the start-up symbol.
     restore_session: bool = True
+    #: The last "Mark all as seen" on Today (UT5, ADR 0192; UTC s); null: never, a day back.
+    today_seen: float | None = Field(default=None, ge=0)
     start_symbol: str = Field(default="AAPL", min_length=1, max_length=20)
     start_interval: Interval = Interval.D1
     #: Ask before a reversible action: never, the bulk removals (as before), or always.

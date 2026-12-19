@@ -1,0 +1,129 @@
+"""UT5 (ADR 0192): ``/api/today`` gathers what changed after ``since`` from the other stores."""
+
+from __future__ import annotations
+
+import time
+from typing import cast
+
+from fastapi.testclient import TestClient
+
+from app.storage.decisions import Decisions
+from app.storage.inbox import Inbox, NewMessage
+from app.tools import catalog
+from tests.api.test_agent import _proposal, _store  # pyright: ignore[reportPrivateUsage]
+
+EMPTY_BLOCKS = ("fired", "accounts", "journal", "proposals", "problems")
+
+
+def _state(client: TestClient) -> object:
+    return client.app.state  # type: ignore[attr-defined]
+
+
+def test_nothing_yet_is_a_day_back_and_every_block_empty(client: TestClient) -> None:
+    before = time.time()
+    got = client.get("/api/today").json()
+    assert before - 86_400 - 1 <= got["since"] <= got["now"] - 86_400 + 1
+    for block in EMPTY_BLOCKS:
+        assert got[block] == [], block
+    assert got["portfolio"] == {"added": [], "holdings": []}
+
+
+def test_only_what_came_after_since_is_listed(client: TestClient) -> None:
+    inbox = cast("Inbox", _state(client).inbox)  # type: ignore[attr-defined]
+    now = time.time()
+    inbox.add(
+        [
+            NewMessage(kind="alert", title="Old firing", created=now - 100),
+            NewMessage(kind="alert", title="AAPL crossed 190", created=now - 30),
+            NewMessage(kind="follow_up", title="AAPL follow-up", created=now - 29),
+            NewMessage(kind="backup", title="The backup failed", created=now - 28),
+            NewMessage(kind="app", title="Could not save", created=now - 27),
+        ]
+    )
+    got = client.get("/api/today", params={"since": now - 50}).json()
+    assert [m["title"] for m in got["fired"]] == ["AAPL follow-up", "AAPL crossed 190"]
+    assert [(p["kind"], p["text"]) for p in got["problems"]] == [("backup", "The backup failed")]
+    assert got["since"] == now - 50
+
+
+def test_the_journal_lists_outcomes_learnt_after_since_and_not_a_voided_decision(
+    client: TestClient,
+) -> None:
+    decisions = cast("Decisions", _state(client).decisions)  # type: ignore[attr-defined]
+    for d, side in (("a" * 12, "long"), ("b" * 12, "short"), ("c" * 12, "long")):
+        decisions.append(d, "decision", 50, {"symbol": "AAPL", "side": side})
+    decisions.append("a" * 12, "outcome", 150, {"code": "stop", "r": -1.0, "known_at": 140})
+    decisions.append("b" * 12, "outcome", 250, {"code": "target", "r": 2.0, "known_at": 240})
+    decisions.append("c" * 12, "outcome", 260, {"code": "target", "r": 2.0, "known_at": 255})
+    decisions.append("c" * 12, "void", 270, {})
+    (closed,) = client.get("/api/today", params={"since": 200}).json()["journal"]
+    assert closed == {
+        "id": "b" * 12,
+        "symbol": "AAPL",
+        "side": "short",
+        "code": "target",
+        "r": 2.0,
+        "known_at": 240,
+    }
+
+
+def test_every_waiting_proposal_with_the_new_ones_marked(client: TestClient) -> None:
+    from app.models.agent import StudySet  # noqa: PLC0415
+
+    universe = StudySet(kind="universe")
+    p1, p2, p3 = (_proposal(p, universe) for p in ("p1", "p2", "p3"))
+    _store(client, p1, p2, p3.model_copy(update={"state": "dismissed"}))
+    since = 1_797_242_400 + 1.5  # 2026-12-14T10:00:01.5Z: p2 is after it, p1 before
+    got = client.get("/api/today", params={"since": since}).json()["proposals"]
+    assert [(p["id"], p["new"]) for p in got] == [("p2", True), ("p1", False)]
+
+
+def test_the_ledger_lists_transactions_typed_after_since(client: TestClient) -> None:
+    account = client.post(
+        "/api/ledger/accounts", json={"name": "Bank", "currency": "USD", "kind": "brokerage"}
+    ).json()["id"]
+    since = time.time() - 1
+    client.post(
+        "/api/ledger/transactions",
+        json={"account_id": account, "currency": "USD", "kind": "deposit", "amount": 5000,
+              "day": "2026-01-05"},
+    )  # fmt: skip
+    client.post(
+        "/api/ledger/transactions",
+        json={"account_id": account, "currency": "USD", "kind": "buy", "symbol": "AAPL",
+              "units": 10, "price": 100, "day": "2026-01-06"},
+    )  # fmt: skip
+    portfolio = client.get("/api/today", params={"since": since}).json()["portfolio"]
+    assert [t["kind"] for t in portfolio["added"]] == ["buy", "deposit"]
+    (held,) = portfolio["holdings"]
+    assert (held["symbol"], held["units"], held["currency"]) == ("AAPL", 10, "USD")
+    later = client.get("/api/today", params={"since": time.time() + 1}).json()["portfolio"]
+    assert later["added"] == []
+
+
+def test_the_watchlists_movers_and_the_calendar_on_the_e2e_data(e2e_client: TestClient) -> None:
+    got = e2e_client.get("/api/today").json()
+    assert got["movers"], "the E2E watchlist has daily bars"
+    moves = [abs(m["change_pct"]) for m in got["movers"]]
+    assert moves == sorted(moves, reverse=True)
+    assert len(got["movers"]) <= 8
+    assert isinstance(got["calendar"], list)
+
+
+def test_no_claude_tool_reads_today_it_carries_the_ledger() -> None:
+    """CLAUDE.md §10 (ADR 0190): the ledger reaches no Claude tool, and Today carries it."""
+    assert not any("today" in str(entry) for entry in catalog.ALLOWED)
+
+
+def test_a_failed_download_is_a_problem_while_data_quality_shows_it(client: TestClient) -> None:
+    from app.data.backfill import BackfillQueue  # noqa: PLC0415
+
+    queue = cast("BackfillQueue", _state(client).backfill)  # type: ignore[attr-defined]
+    errors = {"AAA": {"series": "1D", "text": "HTTP 503"}}
+    queue._mutate(lambda d: d.update(errors=errors))  # pyright: ignore[reportPrivateUsage]
+    got = client.get("/api/today").json()["problems"]
+    assert got == [{"kind": "backfill", "symbol": "AAA", "text": "1D: HTTP 503", "created": None}]
+    # A series no longer wanted (1m, unmarked) is left out, as Data quality leaves it out.
+    errors = {"AAA": {"series": "1m", "text": "HTTP 503"}}
+    queue._mutate(lambda d: d.update(errors=errors))  # pyright: ignore[reportPrivateUsage]
+    assert client.get("/api/today").json()["problems"] == []

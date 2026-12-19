@@ -209,6 +209,16 @@ class LedgerStore:
         with self._lock:
             return self._all()
 
+    def added_since(self, since: float) -> list[Txn]:
+        """The transactions typed or imported after ``since`` (UTC s), newest first (UT5)."""
+        with self._lock:
+            rows = self._conn.execute(
+                f"SELECT {_COLUMNS} FROM ledger_transactions WHERE created > ? "  # noqa: S608
+                "ORDER BY created DESC, id DESC",
+                (since,),
+            ).fetchall()
+        return [_txn(r) for r in rows]
+
     def add(
         self,
         txns: Sequence[Txn],

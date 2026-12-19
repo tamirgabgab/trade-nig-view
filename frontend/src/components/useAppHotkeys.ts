@@ -71,7 +71,7 @@ export function useAppHotkeys(): void {
     },
     true,
   );
-  for (const [i, view] of VIEW_ORDER.entries()) {
+  for (const [i, view] of VIEW_ORDER.slice(0, 9).entries()) {
     // eslint-disable-next-line react-hooks/rules-of-hooks -- a constant list: same order every render
     useGlobalHotkey(
       altKey(`Digit${String(i + 1)}`, true),

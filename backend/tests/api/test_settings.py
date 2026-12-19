@@ -330,6 +330,7 @@ def test_the_rail_defaults_round_trips_and_is_checked(client: TestClient) -> Non
             "news",
             "chat",
             "learn",
+            "today",
             "calendar",
         ],
     }
