@@ -12,7 +12,7 @@ import { isRecord, type Schemas } from '../api/client.ts';
  * event studies' horizons in bars, the one shown first (and Watch this's), and the fewest
  * occurrences a horizon's rates need. NT7 (ADR 0170): the research agent's holdout share,
  * budget, finalists, proposals and horizon, its nightly run and set, and its Telegram message.
- * DEF13 (ADR 0187): the calculations' own defaults: seasonality's fewest days, turn days and
+ * DEF13 (ADR 0188): the calculations' own defaults: seasonality's fewest days, turn days and
  * level, a break's fewest rows, a factor regression's fewest days and significant |t|, the
  * agent's most conditions and pairs' share, and the board's calibration bins.
  */

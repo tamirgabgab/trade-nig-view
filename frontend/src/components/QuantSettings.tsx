@@ -108,7 +108,7 @@ const names = <T extends string>(all: readonly (readonly [T, string])[]) =>
  * Odds tab's sources). QB5 (ADR 0149): the relationships lab's windows, range and map. QB8 (ADR
  * 0155): the ranking's horizons, its test and its board; the board's horizon stays one of the
  * horizons, and moving the board past the candidates with odds moves the other along. DEF13 (ADR
- * 0187): the calculations' own defaults, Seasonality's among them.
+ * 0188): the calculations' own defaults, Seasonality's among them.
  */
 export function QuantSettings() {
   const q = useSettingsStore((s) => s.quant);
@@ -279,9 +279,13 @@ export function QuantSettings() {
               max={QUANT_RANGES[f.key][1]}
               step={f.step}
               onCommit={(v) => {
-                // A range never needs more days than its history has (DEF13).
+                // A range never needs more days than its history has (DEF13): the other follows.
                 const next = { ...q, [f.key]: whole(f.key, v) };
-                if (next.break_min_rows <= next.break_history) set({ quant: next });
+                if (f.key === 'break_min_rows')
+                  next.break_history = Math.max(next.break_history, next.break_min_rows);
+                if (f.key === 'break_history')
+                  next.break_min_rows = Math.min(next.break_min_rows, next.break_history);
+                set({ quant: next });
               }}
             />
           ))}

@@ -265,8 +265,10 @@ async def run(
     user's turn), at most ``tool_calls`` tool calls and ``most_proposals`` proposals. A failure is
     raised (the route makes it an ``error`` event); a cancel (Stop) is recorded and kept as the
     module docstring says, then raised."""
-    loop = _Loop(client, plan, system, answer, send, secrets, emit, tool_params(), checks)
-    loop.tool_calls, loop.most_proposals = tool_calls, most_proposals
+    loop = _Loop(
+        client, plan, system, answer, send, secrets, emit, tool_params(), checks, tool_calls,
+        most_proposals,
+    )  # fmt: skip
     rounds = tool_calls + most_proposals + 4
     for _ in range(rounds):
         if plan.meter is not None:
@@ -298,8 +300,8 @@ class _Loop:
     emit: Emit
     tool_list: list[dict[str, Any]]
     checks: proposals.Checks
-    tool_calls: int = CHAT_TOOL_CALLS
-    most_proposals: int = CHAT_PROPOSALS
+    tool_calls: int
+    most_proposals: int
     calls: int = 0
     proposed: int = 0
     refusals: dict[str, int] = field(default_factory=dict[str, int])

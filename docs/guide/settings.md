@@ -479,8 +479,9 @@ covariance, optimum and constraints of Sectors › [Portfolio](learn:guide-resea
   (63 days; 21 to 252), **Range coverage** (0.95; 0.8 to 0.995), **Range history** (756 days; 252 to 2,520),
   **Range needs at least** (126 days; 63 to 504, at most the range history: fewer days and a stock has no range),
   **Factor window** (504 days; 126 to 2,520), **Factor regression needs at least** (60 days; 30 to 504) and
-  **Significant factor from |t|** (2; 1 to 4: the factor exposure's bold rows and its sentence). A change marks the stored run as old and starts a new one within 15
-  minutes. More in [Relationships](learn:relationships).
+  **Significant factor from |t|** (2; 1 to 4: the factor exposure's bold rows and its sentence). A change of the
+  range and factor windows marks the stored run as old and starts a new one within 15 minutes; the two factor
+  regression fields show at the card's next load. More in [Relationships](learn:relationships).
 - **Ranking** (QB8, Agents › [Ranking](learn:guide-agents#ranking)): the horizons tested (**1 d** to **63 d**, 1, 5, 10
   and 21 at first; one to six), **Board horizon** (10 days: one of them), **IC needs at least** (30 stocks a day; 10
   to 500), **Quantiles** (5; 2 to 10), **Cost a side** (10 bps; 0 to 100), **Candidates with odds** (20; 1 to 100),

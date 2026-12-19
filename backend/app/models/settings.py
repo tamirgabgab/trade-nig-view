@@ -1476,7 +1476,7 @@ class Quant(BaseModel):
     agent_nightly: bool = False
     agent_nightly_set: Literal["research", "universe"] = "research"
     agent_telegram: bool = True
-    #: DEF13 (ADR 0187): the calculations' own defaults. Seasonality (``app.analysis.seasonality``):
+    #: DEF13 (ADR 0188): the calculations' own defaults. Seasonality (``app.analysis.seasonality``):
     #: the fewest days a cell needs for its interval and test, the trading days after the turn
     #: of the month, and the Holm level a cell is marked under (its own, not ``family_alpha``).
     seasonality_min_n: int = Field(default=30, ge=10, le=200)

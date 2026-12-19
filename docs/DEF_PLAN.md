@@ -1,6 +1,6 @@
 # Phase DEF — One Settings place for the whole app (plan)
 
-- Status: **planned** (2026-12-04). Asked for by the user on 2026-12-04: "a Settings tab of general settings for the
+- Status: **done** (DEF0 to DEF11 on 2026-12-10; DEF12 and DEF13 added and done on 2026-12-18, ADR 0188). Asked for by the user on 2026-12-04: "a Settings tab of general settings for the
   whole interface, for example the digits after the point (0, 1, 2 up to 4), the rounding method (up, down or to the
   nearest), the interface's general settings, its look, and mathematical and other settings. Research deeply every
   general parameter that can be set, gathered in one place opened by the gear and named Settings; call it Phase DEF

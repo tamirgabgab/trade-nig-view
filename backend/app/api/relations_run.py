@@ -58,6 +58,7 @@ from app.indicators.residual_mr import MARKET, SECTOR_ETFS, benchmark_of
 from app.models.bars import SECONDS_PER_DAY, BarFrame, FloatArray, IntArray
 from app.models.settings import AppSettings
 from app.models.symbols import Sector, SymbolInfo
+from app.settings_live import background_seconds
 from app.storage.documents import SCHEMA_VERSION, DocumentStore
 
 logger = logging.getLogger(__name__)
@@ -506,7 +507,7 @@ class Relations:
                     self.start()
             except Exception:  # the thread outlives anything (a locked app.db)
                 logger.exception("Starting the relationships run failed")
-            self._stop.wait(self._settings().market_data.background_min * 60)
+            self._stop.wait(background_seconds(self._settings))
 
     # ------------------------------------------------------------ the panel
 

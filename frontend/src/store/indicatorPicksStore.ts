@@ -10,7 +10,7 @@ export const RECENT = 6;
 export const RECENT_SYMBOLS = 10;
 export const RECENT_SYMBOLS_MAX = 20;
 
-interface Picks {
+export interface Picks {
   favourites: string[];
   /** Most recent first. */
   recent: string[];

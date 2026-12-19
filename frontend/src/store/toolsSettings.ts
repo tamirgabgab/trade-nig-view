@@ -5,7 +5,7 @@ import {
   useDrawingStore,
   type Persisted,
 } from './drawingStore.ts';
-import { sanitizePicks, useIndicatorPicks } from './indicatorPicksStore.ts';
+import { sanitizePicks, useIndicatorPicks, type Picks } from './indicatorPicksStore.ts';
 
 /**
  * Settings › Indicators & drawings' options (DEF10, ADR 0139): the indicators dialog's favourites
@@ -14,15 +14,7 @@ import { sanitizePicks, useIndicatorPicks } from './indicatorPicksStore.ts';
  */
 export type ToolsDoc = AppSettings['tools'];
 
-function toolsOf(
-  picks: {
-    favourites: string[];
-    recent: string[];
-    recentSymbols: string[];
-    recentSymbolsKept: number;
-  },
-  options: Persisted,
-): ToolsDoc {
+function toolsOf(picks: Picks, options: Persisted): ToolsDoc {
   return {
     favourites: picks.favourites,
     recent: picks.recent,

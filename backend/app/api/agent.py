@@ -93,6 +93,7 @@ from app.models.follow_ups import FollowUpPlan, ResearchLink
 from app.models.screens import FilterGroup, FilterRow, LeftOut, ScreenOperand
 from app.models.settings import AppSettings
 from app.models.symbols import SymbolInfo
+from app.settings_live import background_seconds
 from app.storage.documents import SCHEMA_VERSION, DocumentStore
 
 if TYPE_CHECKING:
@@ -791,7 +792,7 @@ class ResearchAgent:
                 self.nightly()
             except Exception:
                 logger.exception("Starting the research agent's nightly run failed")
-            self._stop.wait(self._settings().market_data.background_min * 60)
+            self._stop.wait(background_seconds(self._settings))
 
 
 def _config(s: AppSettings, req: AgentRequest, horizon: int, cut: int) -> ag.Config:
