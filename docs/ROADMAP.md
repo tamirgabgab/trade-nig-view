@@ -953,9 +953,10 @@ no broker, no order. The questions before each round are at the end of the plan.
 - [x] XY16 — The portfolio in the rest of the app: the chart, the Planner, net worth, Claude behind its switch (ADR 0197)
 - [x] XY17 — The close: a review of the phase (19 findings fixed), the portfolio's learn pages, a real-data run,
   one combined demo (ADR 0198)
-- [ ] Later (XY17's known limits, ADR 0198): PSAR's lookback by its factors (very small ones need ~600 bars); a weekly
-  run's drawdown before 1990 in trading days, not weeks; a research run started while its answer is stopped gets
-  its card
+- [x] XY18 — Two of XY17's known limits fixed: a weekly or monthly run's drawdown before 1990 in trading days (the
+  daily bars, then weekdays), and a Stop while a research run is proposed keeps its card (ADR 0201)
+- [ ] Later (left by the user's answer before XY18, ADR 0198): PSAR's lookback by its factors (very small ones need
+  ~600 bars)
 
 ### Phase AB — A fast and steady CI, a safe app.db, Tel Aviv funds, the snapshot fix (done 2026-12-18)
 Asked for by the user on 2026-12-17 ([AB_PLAN.md](AB_PLAN.md)): the critical list of the research for the phase after

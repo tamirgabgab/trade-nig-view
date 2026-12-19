@@ -49,10 +49,8 @@ finding was fixed with a test that fails without the fix:
 - **PSAR and where the history starts:** the SAR depends on its whole path; a window computed from 250 bars before
   it meets the full history within a few flips at the defaults, but with very small factors (0.002 / 0.02) about 600
   bars are needed (`docs/indicators/parabolic-sar.md`).
-- **A weekly run's drawdown before 1990:** outside the calendar's known range a period counts the run's own bar days,
-  so on 1W or 1M bars those are weeks or months (`docs/indicators/drawdowns-rolling.md`, ADR 0172).
-- **Stop while a research run is proposed:** cancelling the answer does not stop the worker thread that starts the
-  run, so in that short window a run can start with no card (it shows in Sectors › Agent and counts in the day's ten).
+- **A weekly run's drawdown before 1990** and **a Stop while a research run is proposed** were fixed after the
+  close, in XY18 (ADR 0201).
 - Those of the earlier rounds stay as their ADRs say (the cloud ahead only when scrolled right, ADR 0177; the cost
   line not adjusted for dividends, ADR 0197; a split missing from the ledger, ADR 0190; the plan's tax not seeing
   earlier sales, ADR 0194).

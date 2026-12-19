@@ -133,8 +133,8 @@ short window is a magnifying glass, which is why the tab starts at 63.
 - **Overlapping windows** share most of their sessions, so neighbouring values move together; do not count them as
   independent evidence ([overlapping windows](learn:overlapping-windows)).
 - **Before a calendar's known range** (the NYSE's starts in 1990), a period's trading days are the run's own bar
-  days, which a gap in the data would undercount; on weekly or monthly bars those are its weeks or months, so a
-  1929 drawdown on 1W counts about 52 "sessions" a year, not 252.
+  days, which a gap in the data would undercount. A weekly or monthly run counts the symbol's daily bar days
+  instead, and before its first daily bar every weekday, holidays included (about 261 a year against 252).
 - **Sessions with no trade** still count: a strategy out of the market has a flat equity, returns of 0, and a lower
   volatility for it.
 
