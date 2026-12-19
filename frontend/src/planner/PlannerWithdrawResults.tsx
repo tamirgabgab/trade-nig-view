@@ -12,6 +12,7 @@ import { PlannerTable, type PlannerColumn } from './PlannerTable.tsx';
 import { PlannerWithdrawChart } from './PlannerWithdrawChart.tsx';
 import { byYear, type WithdrawYear } from './withdraw.ts';
 import { datesIn } from '../components/calendar.ts';
+import { objectiveLabel, objectiveValue } from './objective.ts';
 
 const SALE = {
   planned: 'On the date set',
@@ -105,6 +106,10 @@ export function PlannerWithdrawResults({
     ['Tax paid', shekels(s.tax), 'On the gains of the sales, as they were made'],
     ['Fees and commissions', shekels(s.fees + s.commissions)],
   ];
+  const o = result.objective;
+  if (o.kind !== 'end_value') {
+    totals.push([objectiveLabel(o.kind), objectiveValue(o.kind, o.value), 'The objective, real']);
+  }
   const got = result.accumulated;
   const account: PlannerCard[] =
     got === null

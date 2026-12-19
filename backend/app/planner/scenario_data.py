@@ -46,7 +46,7 @@ one realization, under a :class:`Change`:
 
 from __future__ import annotations
 
-from collections.abc import Sequence
+from collections.abc import Callable, Sequence
 from dataclasses import dataclass, field, replace
 from datetime import date, timedelta
 
@@ -63,7 +63,7 @@ from app.planner.market import DAYS_PER_YEAR, MAX_STALE_DAYS, AssetData, PlanErr
 from app.planner.mortgage import RateKind
 from app.planner.paths import Panel, World, WorldSpec, estimate, lognormal, monthly
 from app.planner.rates_path import followed, today_rate
-from app.planner.scenario import Account, PairResult, Side, run_pair
+from app.planner.scenario import Account, PairResult, Side, SideResult, run_pair
 
 
 @dataclass(frozen=True, slots=True)
@@ -396,10 +396,17 @@ def run(spec: ScenarioSpec, macro: Macro, change: Change = Change()) -> PairResu
     return run_pair(x, y, end, cpi)
 
 
-def difference(spec: ScenarioSpec, macro: Macro, change: Change) -> float:
-    """The end value of X minus that of Y."""
+def difference(
+    spec: ScenarioSpec,
+    macro: Macro,
+    change: Change,
+    value: Callable[[PairResult, SideResult], float] | None = None,
+) -> float:
+    """The end value of X minus that of Y, or ``value`` of X minus that of Y (an objective)."""
     result = run(spec, macro, change)
-    return result.x.wealth - result.y.wealth
+    if value is None:
+        return result.x.wealth - result.y.wealth
+    return value(result, result.x) - value(result, result.y)
 
 
 def spending_gap(result: PairResult) -> float:

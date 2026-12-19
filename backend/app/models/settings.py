@@ -95,6 +95,7 @@ from app.models.planner import (
     WORLDS_MIN,
     WORLDS_SEED,
     InflationMode,
+    ObjectiveDefaults,
     Provident,
 )
 from app.planner.equity_rules import CAPITAL_RATE, HOLDING_MONTHS, TOP_RATE
@@ -1284,6 +1285,8 @@ class Planner(BaseModel):
     retirement_age: int = Field(default=RETIREMENT_AGE, ge=60, le=75)
     provident: Provident = PROVIDENT
     early_study_tax_pct: float = Field(default=EARLY_STUDY_TAX_PCT, ge=0, lt=100)
+    #: A new scenario's objective (TY0); a saved one keeps its own.
+    objective: ObjectiveDefaults = ObjectiveDefaults()
 
 
 class EsppDefaults(BaseModel):

@@ -27,8 +27,9 @@ from tests.api.ut7_notes import as_recorded
 FIXTURES = Path(__file__).parents[1] / "fixtures"
 #: Set by the wall clock, not by the defaults.
 WALL = {"seconds", "elapsed_s", "took_s"}
-#: Fields DEF8 added to a response (what a run took): ``test_planner_settings`` checks them.
-NEW = {"used"}
+#: Fields DEF8 added to a response (what a run took): ``test_planner_settings`` checks them;
+#: and TY0's objective, which ``test_planner_objective`` checks at its default.
+NEW = {"used", "objective", "x_objective", "y_objective"}
 
 
 @pytest.fixture

@@ -9,6 +9,7 @@ import {
   type PlannerSettings as Planner,
 } from '../store/plannerSettings.ts';
 import { useSettingsStore } from '../store/settingsStore.ts';
+import { OBJECTIVE_RANGES, OBJECTIVES } from '../planner/objective.ts';
 import panel from './IndicatorSettingsPanel.module.css';
 import { NumberField } from './NumberField.tsx';
 import { SettingChoice } from './SettingChoice.tsx';
@@ -80,6 +81,27 @@ export function PlannerSettings() {
     );
   };
 
+  const objective = (
+    key: keyof typeof OBJECTIVE_RANGES,
+    label: string,
+    step: number,
+    unit?: string,
+  ) => (
+    <NumberField
+      label={label}
+      text={unit ? label.replace(` ${unit}`, '') : label}
+      unit={unit}
+      kind={key === 'years' ? 'count' : undefined}
+      value={p.objective[key]}
+      min={OBJECTIVE_RANGES[key][0]}
+      max={OBJECTIVE_RANGES[key][1]}
+      step={step}
+      onCommit={(v) => {
+        set({ objective: { ...p.objective, [key]: key === 'years' ? Math.round(v) : v } });
+      }}
+    />
+  );
+
   return (
     <>
       <fieldset className={styles.group}>
@@ -147,6 +169,30 @@ export function PlannerSettings() {
         <p className={styles.hint}>
           A new plan opens with these; a saved plan keeps its own. Save as my default on a plan’s
           form writes here.
+        </p>
+      </fieldset>
+      <fieldset className={styles.group}>
+        <legend className={panel.label}>What counts as better</legend>
+        <SettingChoice
+          id="settings-planner-objective"
+          label="Objective"
+          long
+          value={p.objective.kind}
+          all={OBJECTIVES.map(([kind]) => kind)}
+          names={Object.fromEntries(OBJECTIVES)}
+          onChange={(kind) => {
+            set({ objective: { ...p.objective, kind } });
+          }}
+        />
+        <div className={styles.fields}>
+          {objective('discount_pct', 'Discount rate %', 0.1, '%')}
+          {objective('bequest', 'Weight of what is left', 0.1)}
+          {objective('gamma', 'Risk aversion γ', 0.5)}
+          {objective('penalty', 'Drawdown penalty λ', 0.1)}
+          {objective('years', 'Slope over last years', 1)}
+        </div>
+        <p className={styles.hint}>
+          A new scenario scores Compare and Withdraw by this; a saved scenario keeps its own.
         </p>
       </fieldset>
     </>

@@ -19,12 +19,14 @@ interface PlannerWithdrawHistogramProps {
   values: readonly number[];
   /** How many ran out: counted apart, not in the first bin. */
   ranOut: number;
-  /** What there was on the first day, in the same unit. */
-  start: number;
+  /** What there was on the first day, in the same unit; none: no mark (an income objective). */
+  start?: number | undefined;
   /** "starts" or "worlds". */
   noun: string;
   /** "as a percent of the start" or "in shekels". */
   unit: string;
+  /** What the bars count, for the chart's name. */
+  what?: string;
   format: (value: number) => string;
 }
 
@@ -38,6 +40,7 @@ export function PlannerWithdrawHistogram({
   start,
   noun,
   unit,
+  what = 'What is left',
   format,
 }: PlannerWithdrawHistogramProps) {
   const [box, W] = useChartWidth();
@@ -47,8 +50,8 @@ export function PlannerWithdrawHistogram({
   // With none that lasted the axis still runs from nothing to the start.
   const none = sorted.length === 0;
   const lo = none ? 0 : Math.min(quantile(sorted, 0.005), 0);
-  const most = none ? Math.abs(start) : quantile(sorted, 0.995);
-  const hi = Math.max(most, lo + Math.max(Math.abs(start), 1) * 0.01);
+  const most = none ? Math.abs(start ?? 0) : quantile(sorted, 0.995);
+  const hi = Math.max(most, lo + Math.max(Math.abs(start ?? most), 1) * 0.01);
   const counts = none ? [] : bins(sorted, lo, hi, BINS);
   const tallest = Math.max(...counts, ranOut, 1);
   const left = SIDE + (ranOut > 0 ? APART : 0);
@@ -62,20 +65,20 @@ export function PlannerWithdrawHistogram({
   // on two rows. Two marks close together put their labels outward on one row instead, the left
   // one leftward, when both fit inside the chart.
   const marks: [value: number, text: string, row: number, left: boolean][] = [];
-  const shown = start > lo && start < hi;
+  const shown = start !== undefined && start > lo && start < hi;
+  const at = start ?? 0;
   const edge = (value: number) => px(value) > W * 0.7;
   const medianText = median === null ? '' : `Median ${format(median)}`;
   // shortcut: a label's width from its length at the 12 px font, not measured; measure if a font
   // much wider than the system one is ever used.
   const wide = (text: string) => 7 * text.length + 4;
-  const [low, high] =
-    median !== null && median < start ? [median, start] : [start, median ?? start];
+  const [low, high] = median !== null && median < at ? [median, at] : [at, median ?? at];
   const [lowText, highText] =
     low === median ? [medianText, 'The start'] : ['The start', medianText];
   const outward =
     median !== null &&
     shown &&
-    Math.abs(px(start) - px(median)) < 120 &&
+    Math.abs(px(at) - px(median)) < 120 &&
     px(low) - wide(lowText) >= left &&
     px(high) + wide(highText) <= W - SIDE;
   if (median !== null) {
@@ -83,10 +86,10 @@ export function PlannerWithdrawHistogram({
   }
   if (shown) {
     marks.push([
-      start,
+      at,
       'The start',
       outward ? 0 : 1,
-      outward ? start === low && start !== median : edge(start),
+      outward ? at === low && at !== median : edge(at),
     ]);
   }
 
@@ -95,7 +98,7 @@ export function PlannerWithdrawHistogram({
       <svg
         viewBox={`0 0 ${String(W)} ${String(H)}`}
         role="img"
-        aria-label={`What is left, ${unit}, over ${formatNumber(total, 'count')} ${noun}`}
+        aria-label={`${what}, ${unit}, over ${formatNumber(total, 'count')} ${noun}`}
       >
         {ranOut > 0 && (
           <g className={styles.ranOut}>

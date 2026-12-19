@@ -32,7 +32,7 @@
 - **‏Phase SA, תוספות קטנות (‏`docs/SA_PLAN.md`, סבב אחד SA1): גמור 2026-12-18 (‏ADR 0186), והדמו שלו בסוף "דמו שממתין לסוף" (צעדים 1326 עד 1341).** חיפוש עם 10 הסמלים האחרונים; ציור חדש במראה האחרון של הכלי (Use my default חוזר ל-default); הערה לכל סמל ב-legend, ב-Symbol details וב-watchlist (‏`app.db` בגרסה 3, ‏Claude לא קורא אותן); ייצוא הלוח ל-`.ics`; עונתיות לפי חודש, יום בשבוע ומפנה החודש בטאב Statistics עם Holm על כל התאים; ‏volume profile של הטווח הנראה, של כל סשן ושל טווח מצויר, מהנרות של הגרף.
 - **‏Phase PU, מדריך המשתמש (2026-12-02, `docs/GUIDE_PLAN.md`, ‏ADR 0087):** ‏**UG0 (המסגרת) ו-UG1 (פרק הגרף) הושלמו (2026-12-02), וממתינים לדמו.** ‏**UG2 (אינדיקטורים וניתוח) ו-UG3 (נתונים) הושלמו ב-session אחד (2026-12-02), וממתינים לדמו.** ‏**UG4 (אסטרטגיות) ו-UG5 (‏Markets, ‏Research ו-Planner) הושלמו ב-session אחד (2026-12-02), וממתינים לדמו.** ‏**UG6 (הסוכן על נייר) ו-UG7 (תקלות ו-FAQ, ‏Reference, קריאה של כל המדריך) הושלמו ב-session אחד (2026-12-03), וממתינים לדמו. ‏Phase PU גמור:** אחד-עשר פרקים, אין "todo" ב-`controls.json` (בדיקה דוחה), וטבלת הקיצורים נבנית מה-registry. המדריך באנגלית, בתוך האפליקציה (Learn pages → Guide, וכפתורי `?`). מעכשיו כל סבב AG מעדכן את `agents.md` ואת `controls.json` לפי ה-DoD.
 - **‏Phase M, הכסף של ישראל ושמירת הנתונים (`docs/PHASE_M_PLAN.md`, סבבים M0 עד M8):** ‏**M0 (גיבוי ושחזור) ו-M1 (‏E2E על Windows ב-CI) הושלמו (2026-12-03, ‏ADR 0091).** ‏**M2 (ריבית ואינפלציה לאורך זמן ב-Markets) ו-M3 (תרחיש ריבית ואינפלציה ב-Planner) הושלמו ב-session אחד (2026-12-03, ‏ADR 0093), וממתינים לדמו.** ‏**M4 (מס לאורך השנים) ו-M5 (שלושת כלי החיסכון זה מול זה) הושלמו ב-session אחד (2026-12-04, ‏ADR 0096), וממתינים לדמו.** ‏**M6 (פרישה בשני שלבים) הושלם (2026-12-04, ‏ADR 0099), וממתין לדמו.** ‏**M7 (דף לימוד על הריבית הריאלית וסקירה של כל Phase M, `docs/PHASE_M_REVIEW.md`) הושלם (2026-12-04), וממתין לדמו.** ‏**M8 (ההחלטות של המשתמש על הפתוחים של M4 עד M7, ריצות ארוכות ברקע עם אחוזים ו-Cancel, ‏ADR 0102) הושלם (2026-12-04), וממתין לדמו. ‏Phase M גמור.**
-- **‏Phase TY, טריניטי ותשואה: כללי משיכה, הפקדות, פילוגים והשוואת דירה מול שוק (‏`docs/TY_PLAN.md`, סבבים TY0 עד TY11): מתוכנן 2026-12-19, לא התחיל.** המשתמש בחר 22 מתוך 34 הצעות. ‏10 sessions (‏TY2+TY3 ו-TY8+TY9 מאוחדים), כולם Opus 5.5: ‏xhigh ל-TY1, ‏TY4, ‏TY6 ו-TY7, ‏high לשאר. אף מספר קיים לא זז. המקום מול XY17 ו-UT9 הוא החלטה של המשתמש.
+- **‏Phase TY, טריניטי ותשואה: כללי משיכה, הפקדות, פילוגים והשוואת דירה מול שוק (‏`docs/TY_PLAN.md`, סבבים TY0 עד TY11): בעבודה. ‏TY0 (מה נחשב טוב יותר, ‏ADR 0199) גמור 2026-12-19, והדמו שלו בסוף "דמו שממתין לסוף" (צעדים 1560 עד 1572); הבא TY1.** המשתמש בחר 22 מתוך 34 הצעות. ‏10 sessions (‏TY2+TY3 ו-TY8+TY9 מאוחדים), כולם Opus 5.5: ‏xhigh ל-TY1, ‏TY4, ‏TY6 ו-TY7, ‏high לשאר. אף מספר קיים לא זז. המקום מול XY17 ו-UT9 הוא החלטה של המשתמש.
 - **פרופיל UX:** `.ux-profile.md` בשורש הריפו מגדיר את ChartLab ככלי צפוף (12–13px, שטח לחיצה של 28px לפחות, תנועה שקטה, הצבעים של TradingView). כל סקיל UX קורא אותו.
 - **החלטות D1–D6** (PLAN §7): המשתמש ביקש לממש S1–S3 בלי לבחור; אומצו ההמלצות: D2 = TA-Lib כתלות בדיקות אופציונלית (מדולג מקומית אם חסום), D4 = כולל KAMA, T3, ZLEMA, D6 = פאנל הגדרות חי.
 - **Branch:** עובדים ישירות על `main` (הוראה קבועה של המשתמש מ-2026-11-22). האייקון מעביר checkout ישן ל-`main` לבד.
@@ -1587,6 +1587,27 @@
    צפוי: הכול passed.
 1487. ‏[UT9] ב-GitHub › Actions כל ה-jobs של ה-push ירוקים, כולל Windows.
 
+**‏TY0, מה נחשב טוב יותר (‏ADR 0199)**
+1560. ‏[TY0] ‏Planner › **Compare**: כרטיס **What counts as better** אחרי The two options. ב-End value (ברירת המחדל) הכרטיסים, נקודות האיזון וה-CSV בדיוק כמו קודם. האפשרויות של המשיכות (Total withdrawals, ‏Present value, ‏Certainty-equivalent income, ‏Worst year's income) אפורות.
+1561. ‏[TY0] לבחור **Net worth averaged over time** ו-**Compare**: שני כרטיסים חדשים עם הערך של כל אופציה לפי היעד, וההפרש. ב-breakeven כתוב "score equal by net worth averaged over time", והאחוזים שונים מאלה של End value.
+1562. ‏[TY0] לבחור **Reaching a goal**, השדה **Goal, real** ריק (0): כל אופציה Met או Missed מול הכסף שהושקע. נקודות האיזון נשארות של End value, ויש שורה שאומרת את זה.
+1563. ‏[TY0] לבחור **End value less a drawdown penalty** עם **Drawdown penalty λ** ‏0: הערך שווה ל-End value הריאלי. ב-λ ‏1 הוא קטן או שווה. אופציה של שוק בלי נפילה לא נענשת על המס ביציאה.
+1564. ‏[TY0] ‏**Run history** עם Average: כרטיסי P(A > B) ו-Median difference "by net worth averaged over time", וב-CSV של החלונות יש x_objective ו-y_objective (ב-End value הם לא שם).
+1565. ‏[TY0] ‏**Simulate** עם Average: ה-**Measure** נפתח על **By the objective: net worth averaged over time**, וההיסטוגרמה והכרטיסים לפי היעד. לחזור ל-End value ולהריץ שוב: ה-Measure חוזר ל-End value, real, ואין אפשרות של objective. ושוב ל-Average: הוא נפתח על היעד.
+1566. ‏[TY0] ‏Planner › **Withdraw**: כרטיס **What counts as better** אחרי הגדרות ההרצה (Worlds, ‏Seed...), עם אותו יעד כמו ב-Compare. כאן גם האפשרויות של המשיכות פתוחות.
+1567. ‏[TY0] ‏**Certainty-equivalent income** עם **Risk aversion γ** ‏0 ו-Run, על תוכנית של סכום קבוע: הכרטיס של היעד שווה לסכום החודשי. ב-γ ‏2 הוא קטן ממנו כשיש שנים רזות.
+1568. ‏[TY0] ‏**Run history** ו-**Simulate** ב-Withdraw עם יעד שאינו End value: סעיף **By the objective** עם היסטוגרמה; ב-Reaching a goal, ‏"x% of the starts met the goal". ‏Two plans side by side: עמודה של היעד.
+1569. ‏[TY0] ‏**Growth over the last years**, ובשדה **Last years** להקליד 2.5: "Enter a whole number." והערך לא נשלח.
+1570. ‏[TY0] ‏Settings › **Planner** › **What counts as better**: לבחור Objective ‏Net worth averaged over time. ב-Planner (בלי שינוי ידני של היעד) Compare ו-Withdraw עוברים אליו. ‏Scenarios › Save ואחר כך Load: התרחיש שומר את היעד שלו.
+1571. ‏[TY0] דף הלמידה **What counts as better** (הקישור מהכרטיס): הנוסחאות, הדוגמה (125 מול 120, ‏117.86 מול 140, ‏5 מול 12.5) והמגבלות.
+1572. ‏[TY0] הבדיקות של הסבב על Windows:
+   ```powershell
+   cd $HOME\chartlab
+   cd backend; uv run python -m pytest tests/unit/planner tests/golden/test_golden_objective.py tests/property/test_objective_properties.py tests/api/test_planner_objective.py tests/api/test_planner_scenario.py tests/unit/test_learn_pages.py -q; cd ..
+   cd frontend; npx vitest run src/planner src/store src/components; npm run e2e -- --trace off e2e/planner.spec.ts e2e/planner-settings.spec.ts e2e/guide-coverage.spec.ts; cd ..
+   ```
+   צפוי: הכול passed. ב-GitHub › Actions כל ה-jobs של ה-push ירוקים, כולל Windows.
+
 ## כללים קבועים
 הכללים עצמם (שפה, ‏Git ומיזוג `origin/main` לפני push, ה-pipeline אחרי מימוש, סוף סבב ובדיקת ה-CI, ‏Smart App Control, נתונים, ‏Alpaca) נמצאים ב-`CLAUDE.md`, ולא חוזרים כאן (‏V8-8). כאן רק מה שאין שם:
 - **‏Review 3:** לכל ממצא חשוב יש בדיקה שנכשלת לפני התיקון. הממצאים נרשמים ב-`docs/REVIEW3.md`.
@@ -1623,6 +1644,13 @@
 - **גיבויים (‏M0):** בבדיקות ה-thread כבוי (`backup_thread=False` ב-conftest, ‏`BACKUP_THREAD=0` ב-E2E), ולכן אין אזהרה לפני הגיבוי הראשון.
 
 ## יומן sessions
+### 2026-12-19 — ‏Phase TY: ‏TY0, מה נחשב טוב יותר (‏ADR 0199)
+- **לפני הסבב:** שמונה שאלות בעברית (ב-`docs/TY_PLAN.md`, ‏"Answers (2026-12-19, before TY0)"), נבחרה האפשרות המומלצת בכולן.
+- **מה נבנה:** ‏`app/planner/objective.py` (תשעה יעדים, ‏`score` ו-`monthly`), שדות תשובה חדשים בלבד ב-Compare (run, ‏study, ‏simulate) וב-Withdraw (run, ‏study, ‏simulate, ‏retire), ‏`ObjectiveIn` בבקשות ו-`planner.objective` בהגדרות (בלי migration). נקודות האיזון עוקבות אחרי יעד רציף; ‏goal נשאר על End value. ב-frontend: ‏`PlannerObjective` בשני הטאבים, ‏Measure חמישי, היסטוגרמה ב-Withdraw, עמודה ב-side by side, ‏CSV רק כשהיעד אינו End value, ‏Settings › Planner, ודף למידה.
+- **pipeline:** ‏ponytail ‏full: לא היה מה לקצץ. ‏code-review ‏high על `ebba06e3..HEAD` מצא שש, וה-advisor הוסיף שביעית, וכולן תוקנו עם בדיקה שנכשלת בלי התיקון: (1) ‏drawdown עם סוף שלילי נתן ציון חיובי (עכשיו E·max(1−λD, 0) רק כש-E>0); (2) המס והעלויות ביציאה נספרו כנפילה ב-drawdown וב-slope (עכשיו הם קוראים את המסלול לפני היציאה, והערך הנקי בנפרד; זה מעדן את תשובה 3 של המשתמש, ונכתב ב-TY_PLAN וב-ADR); (3) ‏Last years קיבל שבר ו-422; (4) ה-Measure לא התחלף אחרי הרצה עם יעד אחר; (5) מצב Planner שנשמר לפני TY0 לא עקב אחרי היעד של Settings; (6) בפרישה, ה-goal של כל עולם היה החציון ולא ההתחלה שלו; (7) ריצה בודדת עם דירה ספרה את ההתחלה ברוטו ולא כמו המחקר. ‏simplify לא רץ: אין כפילות שווה הסרה.
+- **בדיקות שרצו:** ‏pytest מלא, ‏ruff, ‏format ו-pyright; ‏vitest מלא (‏2680), ‏lint, ‏typecheck ו-prettier; ‏E2E של planner, ‏planner-settings, ‏digits ו-guide-coverage; הצילום `planner-compare.png`.
+- **מגבלות ידועות:** ה-tornado וה-sustainable amount נשארים על End value. ‏guide-coverage מקומית נכשל על התבנית של חשבונות "Start from my portfolio" (מ-XY16: ה-walk מנקה את הפנקס לפני ה-Planner, אז הכול תלוי במטמון של react-query); ב-CI זה עבר על main.
+
 ### 2026-12-19 — ‏Phase XY: ‏XY17, הסגירה (‏ADR 0198)
 - **השאלות:** שש שאלות בעברית לפני הסבב. התשובות ב-`docs/XY_PLAN.md` ("Answers (2026-12-19, before XY17)"): סקירה של כל מסלול ועוד סקירה של התפרים, וכל ממצא מתוקן עם בדיקה; שני דפי learn של התיק; דמו משותף לפי סדר המסכים; סקריפט על נתונים אמיתיים שקורא גם את הפנקס; מגבלות ידועות מתועדות ונשארות; צילומים רק למה שהשתנה.
 - **הסקירה:** חמישה סוקרים ברקע: ‏A הדוחות, ‏B האינדיקטורים, ‏C ‏Claude, ‏D התיק, והתפרים (הקטלוג מול הצ'אט וה-MCP, הפנקס מול המס של ה-Planner, וריצות שמורות מול ספירת ה-trials). תוקנו 19 ממצאים, ולכל אחד בדיקה שנכשלה בלעדיו:

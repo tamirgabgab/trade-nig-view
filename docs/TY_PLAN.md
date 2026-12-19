@@ -102,7 +102,7 @@ change a vectorised engine's core (TY1, TY4, TY6) and the one that crosses the w
 
 | Round | Theme | Picks | Size | Model and effort | Needs |
 |---|---|---|---|---|---|
-| TY0 | The objective: one choice for every study | 1 | M | Opus 5.5, high | — |
+| TY0 | The objective: one choice for every study (done 2026-12-19, ADR 0199) | 1 | M | Opus 5.5, high | — |
 | TY1 | The rule engine opened; the target-balance rule with negative withdrawals | 4 | L | Opus 5.5, xhigh | — |
 | TY2 | Guardrails, VPW, a floor and a ceiling | 5, 6, 7 | M | Opus 5.5, high | TY1 |
 | TY3 | Events and needs by age; the reverse solver widened | 9, 10 | M | Opus 5.5, high | TY1 |
@@ -313,3 +313,21 @@ then they are built for two options and widened in TY7.
 1. The order: the sessions table's, or the charts (TY8, TY9) earlier?
 2. Its place against XY17 and UT9 (the closes of those phases).
 3. Each round's own questions are asked in Hebrew at its start, as in the earlier phases.
+
+## Answers (2026-12-19, before TY0)
+The user started with TY0 (the sessions table's order). Every answer is the recommended option.
+
+| Question | Answer |
+|---|---|
+| The objectives | All of them, the area under the net worth and the time-averaged net worth one objective (shown as both: they decide alike on a shared horizon): the end value, the area, the total withdrawals, the PV of income plus a bequest, the CE of consumption (CRRA), the worst year, P(goal), the end value with a drawdown penalty, the slope at the end. |
+| One selector or two | One for the whole Planner. The income objectives are greyed out in Compare (no withdrawals there), and Compare falls back to the end value and says so when one of them is chosen. |
+| The net worth on the way | Compare's path before exit costs and tax (`study.worth_path`, real), its last point replaced by the net end value, so the path ends where the end value does. A sale in every month (`time_average`) is too costly for a thousand worlds. |
+| The breakeven rates | Follow the objective when it is continuous; P(goal) (an indicator) keeps the end value, with a line that says so. |
+| The sustainable amount | Unchanged: the largest monthly amount that lasts in the target share. The objective acts on the histogram, the two plans compared and the summary. |
+| The parameters' defaults | A real discount rate r = 2 %, a bequest weight β = 0.5, γ = 2 (as the existing CE), a drawdown penalty λ = 1, the slope over the last N = 5 years; the goal is the real money put in (Compare) or the real starting worth (Withdraw) unless typed. |
+| The histogram's Measure | The objective is a fifth option of the simulation's Measure, its default when the objective is not the end value; the four existing options stay. |
+| Where it is kept | In the saved scenario (a new field with a default, so older scenarios load as before), and its default for a new scenario in Settings › Planner. |
+
+Refined in the round's review (ADR 0199): the net end value is given apart from the path, and only the average ends
+at it; the drawdown and the slope read the path before the exit, so the exit's tax and costs are not a fall. A
+negative end is not penalised further, and a penalty never takes more than the end value.

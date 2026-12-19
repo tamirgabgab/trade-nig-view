@@ -7977,6 +7977,12 @@ export interface components {
              * @description A multiple of the rent
              */
             rent_scale: number | null;
+            /**
+             * Objective
+             * @description What they equalize: the objective, or the end value when it is not continuous
+             * @enum {string}
+             */
+            objective: "end_value" | "average" | "withdrawals" | "present_value" | "consumption" | "worst_year" | "goal" | "drawdown" | "slope";
         };
         /** BuyerResponse */
         BuyerResponse: {
@@ -17557,6 +17563,8 @@ export interface components {
             /** @default {} */
             inflation: components["schemas"]["InflationIn"];
             home?: components["schemas"]["HomeIn"] | null;
+            /** @description What counts as better (TY0) */
+            objective?: components["schemas"]["ObjectiveIn"];
             /** @description The Market tab's plan whose end is the first day: its deposits are the account's lots, sold first in, first out (the capital, the cost share and `market` are then not read) */
             plan?: components["schemas"]["MarketRequest"] | null;
             /**
@@ -17574,6 +17582,8 @@ export interface components {
             y_xirr: number | null;
             /** Difference */
             difference: number;
+            /** Objective Difference */
+            objective_difference: number;
         };
         /** MapEdge */
         MapEdge: {
@@ -18838,6 +18848,168 @@ export interface components {
         NumbersRequest: {
             /** Strategy */
             strategy: components["schemas"]["RulesStrategy"] | components["schemas"]["PythonStrategy"];
+        };
+        /**
+         * ObjectiveDefaults
+         * @description The objective a study ranks by, and its parameters (Settings > Planner keeps a new plan's;
+         *     the default is the end value, so a study reads as before TY0).
+         */
+        ObjectiveDefaults: {
+            /**
+             * Kind
+             * @default end_value
+             * @enum {string}
+             */
+            kind: "end_value" | "average" | "withdrawals" | "present_value" | "consumption" | "worst_year" | "goal" | "drawdown" | "slope";
+            /**
+             * Discount Pct
+             * @description Real, a year
+             * @default 2
+             */
+            discount_pct: number;
+            /**
+             * Bequest
+             * @description The weight of what is left
+             * @default 0.5
+             */
+            bequest: number;
+            /**
+             * Gamma
+             * @description CRRA risk aversion
+             * @default 2
+             */
+            gamma: number;
+            /**
+             * Penalty
+             * @description The share a full drawdown takes
+             * @default 1
+             */
+            penalty: number;
+            /**
+             * Years
+             * @description The slope's last years
+             * @default 5
+             */
+            years: number;
+        };
+        /** ObjectiveIn */
+        ObjectiveIn: {
+            /**
+             * Kind
+             * @default end_value
+             * @enum {string}
+             */
+            kind: "end_value" | "average" | "withdrawals" | "present_value" | "consumption" | "worst_year" | "goal" | "drawdown" | "slope";
+            /**
+             * Discount Pct
+             * @description Real, a year
+             * @default 2
+             */
+            discount_pct: number;
+            /**
+             * Bequest
+             * @description The weight of what is left
+             * @default 0.5
+             */
+            bequest: number;
+            /**
+             * Gamma
+             * @description CRRA risk aversion
+             * @default 2
+             */
+            gamma: number;
+            /**
+             * Penalty
+             * @description The share a full drawdown takes
+             * @default 1
+             */
+            penalty: number;
+            /**
+             * Years
+             * @description The slope's last years
+             * @default 5
+             */
+            years: number;
+            /**
+             * Goal
+             * @description Real shekels; null: the money put in (Compare), the start (Withdraw)
+             */
+            goal?: number | null;
+        };
+        /**
+         * ObjectiveOut
+         * @description Each option's value under the objective (TY0), real: on its net worth in shekels of the
+         *     first day, ending at its net end value.
+         */
+        ObjectiveOut: {
+            /**
+             * Kind
+             * @description The objective used
+             * @enum {string}
+             */
+            kind: "end_value" | "average" | "withdrawals" | "present_value" | "consumption" | "worst_year" | "goal" | "drawdown" | "slope";
+            /** X */
+            x: number;
+            /** Y */
+            y: number;
+            /** Difference */
+            difference: number;
+        };
+        /**
+         * ObjectiveRisk
+         * @description Each world's value under the objective (TY0), x against y.
+         */
+        ObjectiveRisk: {
+            /**
+             * Kind
+             * @description The objective used
+             * @enum {string}
+             */
+            kind: "end_value" | "average" | "withdrawals" | "present_value" | "consumption" | "worst_year" | "goal" | "drawdown" | "slope";
+            /**
+             * P Win
+             * @description The share of worlds x scores above y (a tie counts half)
+             */
+            p_win: number;
+            /** Median Difference */
+            median_difference: number;
+            /**
+             * Dominance
+             * @enum {string}
+             */
+            dominance: "x_first" | "x_second" | "y_first" | "y_second" | "equal" | "none";
+            x: components["schemas"]["Distribution"];
+            y: components["schemas"]["Distribution"];
+        };
+        /** ObjectiveSummaryOut */
+        ObjectiveSummaryOut: {
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "end_value" | "average" | "withdrawals" | "present_value" | "consumption" | "worst_year" | "goal" | "drawdown" | "slope";
+            /**
+             * P Win
+             * @description The share of windows x scores above y (a tie counts half)
+             */
+            p_win: number;
+            /** Median Difference */
+            median_difference: number;
+            /** X Median */
+            x_median: number;
+            /** Y Median */
+            y_median: number;
+        };
+        /** ObjectiveValue */
+        ObjectiveValue: {
+            /**
+             * Kind
+             * @description The objective used
+             * @enum {string}
+             */
+            kind: "end_value" | "average" | "withdrawals" | "present_value" | "consumption" | "worst_year" | "goal" | "drawdown" | "slope";
+            /** Value */
+            value: number;
         };
         /** Occurrence */
         Occurrence: {
@@ -20424,6 +20596,17 @@ export interface components {
              * @default 47
              */
             early_study_tax_pct: number;
+            /**
+             * @default {
+             *       "kind": "end_value",
+             *       "discount_pct": 2,
+             *       "bequest": 0.5,
+             *       "gamma": 2,
+             *       "penalty": 1,
+             *       "years": 5
+             *     }
+             */
+            objective: components["schemas"]["ObjectiveDefaults"];
         };
         /** PortfolioDay */
         PortfolioDay: {
@@ -22105,6 +22288,11 @@ export interface components {
             /** Home Sold Month */
             home_sold_month: number | null;
             /**
+             * Objective
+             * @description Its value under the objective, real (TY0)
+             */
+            objective: number;
+            /**
              * First Drawn
              * @description Its first month drawn, not history (M6; null: all history)
              */
@@ -23040,6 +23228,8 @@ export interface components {
             /** @default {} */
             inflation: components["schemas"]["InflationIn"];
             home?: components["schemas"]["HomeIn"] | null;
+            /** @description What counts as better (TY0) */
+            objective?: components["schemas"]["ObjectiveIn"];
             /** @description The Market tab's plan whose end is the first day: its deposits are the account's lots, sold first in, first out (the capital, the cost share and `market` are then not read) */
             plan?: components["schemas"]["MarketRequest"] | null;
             /**
@@ -23947,6 +24137,7 @@ export interface components {
             difference: number;
             /** Difference Real */
             difference_real: number;
+            objective: components["schemas"]["ObjectiveOut"];
             breakeven: components["schemas"]["BreakevenOut"];
             /** @description Net worth averaged over the exit months */
             average: components["schemas"]["AverageOut"];
@@ -24102,6 +24293,10 @@ export interface components {
             x_xirr_real: number[];
             /** Y Xirr Real */
             y_xirr_real: number[];
+            /** X Objective */
+            x_objective: number[];
+            /** Y Objective */
+            y_objective: number[];
         };
         /** SaveOut */
         SaveOut: {
@@ -24502,6 +24697,8 @@ export interface components {
              * @default 10
              */
             forced_discount_pct: number;
+            /** @description What counts as better (TY0); an income objective falls back to the end value */
+            objective?: components["schemas"]["ObjectiveIn"];
         };
         /** ScenarioSummary */
         ScenarioSummary: {
@@ -26200,6 +26397,8 @@ export interface components {
              * @default 10
              */
             forced_discount_pct: number;
+            /** @description What counts as better (TY0); an income objective falls back to the end value */
+            objective?: components["schemas"]["ObjectiveIn"];
             /**
              * Method
              * @description The market: resampled from history in blocks, or drawn from a model
@@ -26279,6 +26478,7 @@ export interface components {
              * @enum {string}
              */
             dominance: "x_first" | "x_second" | "y_first" | "y_second" | "equal" | "none";
+            objective: components["schemas"]["ObjectiveRisk"];
             x: components["schemas"]["OptionRisk"];
             y: components["schemas"]["OptionRisk"];
             /**
@@ -27343,6 +27543,8 @@ export interface components {
              * @default 10
              */
             forced_discount_pct: number;
+            /** @description What counts as better (TY0); an income objective falls back to the end value */
+            objective?: components["schemas"]["ObjectiveIn"];
             /**
              * First Start
              * @description The first start to try
@@ -27572,6 +27774,7 @@ export interface components {
             x_xirr_real: number | null;
             /** Y Xirr Real */
             y_xirr_real: number | null;
+            objective: components["schemas"]["ObjectiveSummaryOut"];
         };
         /** SustainableOut */
         SustainableOut: {
@@ -30641,6 +30844,12 @@ export interface components {
              * @description What there was on the first day, as `left` counts it
              */
             start_worth: number;
+            /**
+             * Objective
+             * @description The objective each realization is scored by
+             * @enum {string}
+             */
+            objective: "end_value" | "average" | "withdrawals" | "present_value" | "consumption" | "worst_year" | "goal" | "drawdown" | "slope";
             /** Realizations */
             realizations: components["schemas"]["RealizationOut"][];
             /**
@@ -30714,6 +30923,8 @@ export interface components {
             /** @default {} */
             inflation: components["schemas"]["InflationIn"];
             home?: components["schemas"]["HomeIn"] | null;
+            /** @description What counts as better (TY0) */
+            objective?: components["schemas"]["ObjectiveIn"];
             /** @description The Market tab's plan whose end is the first day: its deposits are the account's lots, sold first in, first out (the capital, the cost share and `market` are then not read) */
             plan?: components["schemas"]["MarketRequest"] | null;
         };
@@ -30754,6 +30965,8 @@ export interface components {
              * @description One per month date, the start included
              */
             rows: components["schemas"]["WithdrawRow"][];
+            /** @description The plan's value under the objective, real */
+            objective: components["schemas"]["ObjectiveValue"];
             /** @description The inflation it ran with, from Settings where left out (DEF8) */
             used?: components["schemas"]["Used"] | null;
         };
@@ -30862,6 +31075,8 @@ export interface components {
             /** @default {} */
             inflation: components["schemas"]["InflationIn"];
             home?: components["schemas"]["HomeIn"] | null;
+            /** @description What counts as better (TY0) */
+            objective?: components["schemas"]["ObjectiveIn"];
             /** @description The Market tab's plan whose end is the first day: its deposits are the account's lots, sold first in, first out (the capital, the cost share and `market` are then not read) */
             plan?: components["schemas"]["MarketRequest"] | null;
             /**
@@ -31188,6 +31403,10 @@ export interface components {
             x_xirr: number | null;
             /** Y Xirr */
             y_xirr: number | null;
+            /** X Objective */
+            x_objective: number;
+            /** Y Objective */
+            y_objective: number;
         };
         /** AccountOut */
         app__api__trade_size__AccountOut: {

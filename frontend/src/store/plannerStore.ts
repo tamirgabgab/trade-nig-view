@@ -3,6 +3,7 @@ import { createJSONStorage, persist } from 'zustand/middleware';
 
 import type { EquityPlanRequest, MarketRequest } from '../api/planner.ts';
 import { plansRequest } from '../planner/equityPlan.ts';
+import { sanitizeObjective, type Objective } from '../planner/objective.ts';
 import { DEFAULT_SIMULATION, type SimulationSettings } from '../planner/simulation.ts';
 import { useEquityStore } from './equityStore.ts';
 import { fxField, fxNow, readFxChoice, type FxChoice } from './fxChoice.ts';
@@ -296,6 +297,8 @@ export interface CompareSettings {
   step: number;
   followRates: boolean;
   simulation: SimulationSettings;
+  /** What counts as better, for the whole Planner: Compare's and Withdraw's (TY0). */
+  objective: Objective;
 }
 
 /** An apartment owned on the first day of a withdrawal plan (percentages in %). */
@@ -468,6 +471,7 @@ const DEFAULT_COMPARE: CompareSettings = {
   step: 1,
   followRates: true,
   simulation: DEFAULT_SIMULATION,
+  objective: { ...P.objective, goal: 0 },
 };
 
 interface PlannerData {
@@ -619,7 +623,15 @@ export function readContents(contents: unknown): Record<Slot, OptionContents> {
   };
 }
 
-export const readCompare = (compare: unknown) => sameKinds(DEFAULT_COMPARE, compare);
+export function readCompare(compare: unknown): CompareSettings {
+  const read = sameKinds(DEFAULT_COMPARE, compare);
+  // Saved before TY0: the end value, the Planner's objective before it.
+  const { goal } = read.objective;
+  return {
+    ...read,
+    objective: { ...sanitizeObjective(read.objective), goal: goal >= 0 ? goal : 0 },
+  };
+}
 
 /** ``read`` with each field that ``ok`` marks false put back to its default. */
 function keepValid<T extends object>(defaults: T, read: T, ok: { [K in keyof T]?: boolean }): T {
@@ -709,10 +721,14 @@ export function sanitizePersisted(persisted: unknown): PlannerData {
     withdraw: slot === 'a' ? plans.a : plans.b,
     withdrawOther: slot === 'a' ? plans.b : plans.a,
   };
-  // Stored before DEF8 (or fresh): the fields at their app default follow Settings.
+  // Stored before DEF8 (or fresh): the fields at their app default follow Settings; so do the
+  // fields a form gained since it was stored (TY0's objective).
   const stored = isRecord(from['follows']) ? from['follows'] : {};
   const follows = Object.fromEntries(
-    TARGETS.map((t) => [t, readFollowing(stored[t], TABLES[t], atDefault(data[t], TABLES[t], P))]),
+    TARGETS.map((t) => [
+      t,
+      readFollowing(stored[t], TABLES[t], atDefault(data[t], TABLES[t], P), from[t]),
+    ]),
   ) as unknown as Follows;
   return { ...data, follows };
 }

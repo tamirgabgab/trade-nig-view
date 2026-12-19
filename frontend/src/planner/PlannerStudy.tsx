@@ -8,6 +8,7 @@ import { inline, percent, shekels } from './plannerFormat.ts';
 import { PlannerWinMap } from './PlannerWinMap.tsx';
 import { datesIn } from '../components/calendar.ts';
 import { format } from '../components/formatNumber.ts';
+import { metShare, objectiveLabel, objectiveValue } from './objective.ts';
 
 /** The same scenario over every start history allows, and the win map. */
 export function PlannerStudy({ result, names }: { result: StudyResult; names: [string, string] }) {
@@ -30,12 +31,33 @@ export function PlannerStudy({ result, names }: { result: StudyResult; names: [s
     [`${x}: median yearly return`, percent(s.x_xirr), `Real: ${percent(s.x_xirr_real)}`],
     [`${y}: median yearly return`, percent(s.y_xirr), `Real: ${percent(s.y_xirr_real)}`],
   ];
+  const o = s.objective;
+  if (o.kind !== 'end_value') {
+    const by = `by ${inline(objectiveLabel(o.kind))}`;
+    cards.push([`P(${inline(x)} > ${inline(y)}), ${by}`, percent(o.p_win), 'A tie counts as half']);
+    cards.push(
+      o.kind === 'goal'
+        ? [
+            `${x}: met the goal`,
+            metShare(result.windows.map((w) => w.x_objective)),
+            `${y}: ${metShare(result.windows.map((w) => w.y_objective))} of the windows`,
+          ]
+        : [`Median difference, ${by}`, objectiveValue(o.kind, o.median_difference)],
+    );
+  }
   return (
     <>
       <PlannerHeading
         csv="history windows"
         rows={result.windows}
-        fields={['start', 'x_wealth', 'y_wealth', 'x_xirr', 'y_xirr']}
+        fields={[
+          'start',
+          'x_wealth',
+          'y_wealth',
+          'x_xirr',
+          'y_xirr',
+          ...(o.kind === 'end_value' ? [] : (['x_objective', 'y_objective'] as const)),
+        ]}
       >
         History: {s.windows} starts, {datesIn(s.first)} to {datesIn(s.last)}
       </PlannerHeading>

@@ -24,6 +24,7 @@ from app.planner.explain import forced_sale, lead, shapley, yearly_correlation
 from app.planner.home import Betterment, HomePlan, HomeSeries, RentMode, rate_stress, run_home
 from app.planner.inflation import assumed_cpi
 from app.planner.mortgage import RateKind, Repayment, Track, amortize
+from app.planner.objective import Kind, Objective, score
 from app.planner.paths import block_index, estimate, lognormal
 from app.planner.risk import (
     certainty_equivalent,
@@ -536,6 +537,58 @@ def test_risk_metrics_page() -> None:
         f"of {pct(y_bar)} and a standard deviation of {pct(spread)}, "
         f"so Sharpe is {y_bar / spread:.2f}",
         f"= {y_bar / downside:.2f}$",
+    )
+
+
+# ---------------------------------------------------------------- what-counts-as-better.md
+
+
+def test_what_counts_as_better_page() -> None:
+    times = np.array([0.0, 1.0, 2.0, 3.0])
+    a, b = np.array([100.0, 140.0, 110.0, 150.0]), np.array([100.0, 115.0, 125.0, 140.0])
+
+    def both(kind: Kind) -> tuple[float, float]:
+        chosen = Objective(kind=kind, years=2.0, goal=145.0)
+        return float(score(chosen, times, a)), float(score(chosen, times, b))
+
+    assert both(Kind.END_VALUE) == (150, 140)
+    assert both(Kind.AVERAGE) == (375 / 3, 360 / 3)
+    drawdown = both(Kind.DRAWDOWN)
+    assert drawdown == pytest.approx((150 * (1 - 30 / 140), 140))
+    assert both(Kind.SLOPE) == ((150 - 140) / 2, (140 - 115) / 2)
+    assert both(Kind.GOAL) == (1, 0)
+    shows(
+        "what-counts-as-better",
+        "$120 + 125 + 130 = 375$ over three years, **125**",
+        "$107.5 + 120 + 132.5$,\n  **120**",
+        f"$150\\,(1 - 30/140) =$ **{drawdown[0]:.2f}**",
+        "$(150 - 140)/2 =$ **5**",
+        "$(140 - 115)/2 =$ **12.5**",
+    )
+    months = np.arange(25) / 12
+    income = np.array([10_000.0] * 12 + [6_000.0] * 12)
+    worth = np.linspace(300_000.0, 100_000.0, 25)
+
+    def withdraw(kind: Kind, gamma: float = 2.0) -> float:
+        return float(score(Objective(kind=kind, gamma=gamma), months, worth, income))
+
+    assert withdraw(Kind.WITHDRAWALS) == 192_000
+    assert withdraw(Kind.CONSUMPTION, 0.0) == 8_000
+    assert withdraw(Kind.CONSUMPTION, 2.0) == pytest.approx(7_500)
+    assert withdraw(Kind.WORST_YEAR) == 6_000
+    paid = sum(10_000 * 1.02 ** (-k / 12) for k in range(1, 13))
+    paid += sum(6_000 * 1.02 ** (-k / 12) for k in range(13, 25))
+    left = 0.5 * 100_000 * 1.02**-2
+    assert withdraw(Kind.PRESENT_VALUE) == pytest.approx(paid + left)
+    shows(
+        "what-counts-as-better",
+        "**192,000**",
+        "is **8,000** a month",
+        f"**{money(withdraw(Kind.CONSUMPTION, 1.0))}**",
+        "=$ **7,500**",
+        "**6,000** a month",
+        f"worth **{money(paid)}** today and half of what is left\n  **{money(left)}**, together "
+        f"**{money(paid + left)}**",
     )
 
 

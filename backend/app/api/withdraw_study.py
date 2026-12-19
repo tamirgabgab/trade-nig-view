@@ -57,7 +57,7 @@ from app.data.universe import Universe
 from app.display import fmt
 from app.macro.service import MacroService
 from app.models.bars import FloatArray, IntArray
-from app.models.planner import STUDY_WORLDS_MAX, WORLDS_MIN
+from app.models.planner import STUDY_WORLDS_MAX, WORLDS_MIN, ObjectiveKind
 from app.models.settings import Planner
 from app.planner import risk
 from app.planner.data import Macro, MacroMemo, cpi_path
@@ -66,6 +66,7 @@ from app.planner.home_data import dwelling_index
 from app.planner.inflation import historical_cpi
 from app.planner.market import PlanError, TaxBase
 from app.planner.notes import Assumption, Noted
+from app.planner.objective import monthly
 from app.planner.paths import Panel, WorldSpec, make_world
 from app.planner.scenario_data import asset_key, asset_series, estimate_mix, panel_of
 from app.planner.study import effective_samples
@@ -130,6 +131,7 @@ class RealizationOut(Drawn):
     lowest_net_real: float
     drawdown: float = Field(description="The deepest fall of the real net worth from its peak")
     home_sold_month: int | None
+    objective: float = Field(description="Its value under the objective, real (TY0)")
     first_drawn: dt.date | None = Field(
         default=None, description="Its first month drawn, not history (M6; null: all history)"
     )
@@ -226,6 +228,7 @@ class WithdrawManyResponse(Noted):
     months: int
     count: int
     start_worth: float = Field(description="What there was on the first day, as `left` counts it")
+    objective: ObjectiveKind = Field(description="The objective each realization is scored by")
     realizations: list[RealizationOut]
     bounds: list[BoundOut] = Field(description="At a cost share of 0, as entered, and of 1")
     survival: list[CurvePoint]
@@ -295,6 +298,7 @@ def described(
     starts: list[dt.date] | None,
     start_worth: float,
     bounds: list[tuple[float, Many]],
+    goal: FloatArray | None = None,
     amount: float | None,
     evidence: EvidenceOut,
     market: MarketOut | None,
@@ -303,7 +307,8 @@ def described(
     after: str | None = None,
 ) -> WithdrawManyResponse:
     """What the realizations of a run show (``bounds``: the runs at a cost share of 0, as
-    entered and of 1; none when the tax is known lot by lot)."""
+    entered and of 1; none when the tax is known lot by lot; ``goal``: each realization's start
+    when they differ, else ``start_worth``)."""
     count = len(prices)
 
     def real(many: Many) -> FloatArray:
@@ -324,11 +329,15 @@ def described(
     income = real(entered)
     worth: FloatArray = (entered.balance + entered.home) / prices
     depleted: IntArray = entered.depleted
+    chosen = body.objective.objective()
+    start = start_worth if goal is None else goal
+    scores = monthly(chosen, worth, what_is_left / prices[:, -1], income, start)
     return WithdrawManyResponse(
         method=method,
         months=body.months,
         count=count,
         start_worth=start_worth,
+        objective=chosen.kind.value,
         realizations=[
             RealizationOut(
                 start=None if starts is None else starts[i],
@@ -340,6 +349,7 @@ def described(
                 lowest_net_real=float(income[i].min()),
                 drawdown=risk.max_drawdown(worth[i]),
                 home_sold_month=int(entered.home_sold[i]) or None,
+                objective=float(scores[i]),
             )
             for i in range(count)
         ],

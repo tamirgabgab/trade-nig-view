@@ -7,7 +7,8 @@ import panel from '../components/IndicatorSettingsPanel.module.css';
 import styles from './Planner.module.css';
 import { PlannerBandChart } from './PlannerBandChart.tsx';
 import { PlannerCards, type PlannerCard } from './PlannerCards.tsx';
-import { plainPercent, shekels, yearsNumber } from './plannerFormat.ts';
+import { inline, plainPercent, shekels, yearsNumber } from './plannerFormat.ts';
+import { metShare, objectiveLabel, objectiveValue, type ObjectiveKind } from './objective.ts';
 import { PlannerHeading } from './PlannerHeading.tsx';
 import { PlannerTable, type PlannerColumn } from './PlannerTable.tsx';
 import { PlannerWithdrawHistogram } from './PlannerWithdrawHistogram.tsx';
@@ -17,6 +18,8 @@ import { datesIn } from '../components/calendar.ts';
 import { format } from '../components/formatNumber.ts';
 import { Button } from '../components/Button.tsx';
 
+/** Objectives on the net worth, which the start is a mark for. */
+const WORTH: readonly ObjectiveKind[] = ['average', 'drawdown'];
 const ALTERNATIVES: Record<WithdrawVehicle['kind'], string> = {
   account: 'The plain account',
   study_fund: 'A study fund',
@@ -89,6 +92,7 @@ export function PlannerWithdrawMany({
     all: home,
   });
   const what = home ? 'net worth (the account and the apartment, sold)' : 'account';
+  const scores = realizations.map((r) => r.objective);
 
   const cards: PlannerCard[] = [
     ...(fixed || entered.lasts < 1
@@ -338,6 +342,30 @@ export function PlannerWithdrawMany({
           ? 'Each from its own lots; a percent is of what its own switch handed over.'
           : `At the cost share entered (${plainPercent(entered.cost_share)}).`}
       </p>
+      {result.objective !== 'end_value' && (
+        <>
+          <h2 className={styles.heading}>
+            By the objective: {inline(objectiveLabel(result.objective))}
+          </h2>
+          {result.objective === 'goal' ? (
+            <p className={styles.note}>
+              {metShare(scores)} of the {noun} met the goal: a real end value at least the goal
+              entered, or what there was on the first day.
+            </p>
+          ) : (
+            <PlannerWithdrawHistogram
+              values={scores}
+              ranOut={0}
+              // A worth's objective is measured against the start; an income's has none.
+              start={WORTH.includes(result.objective) ? start : undefined}
+              noun={noun}
+              what="The objective"
+              unit={`in shekels of ${day}${result.objective === 'slope' ? ' a year' : ''}`}
+              format={(v) => objectiveValue(result.objective, v)}
+            />
+          )}
+        </>
+      )}
       <PlannerHeading
         csv={`withdrawal ${noun}`}
         rows={realizations}

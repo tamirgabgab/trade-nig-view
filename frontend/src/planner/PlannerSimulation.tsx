@@ -13,8 +13,9 @@ import { PlannerTable, type PlannerColumn } from './PlannerTable.tsx';
 import { PlannerLearn } from './PlannerLearn.tsx';
 import { datesIn } from '../components/calendar.ts';
 import { format } from '../components/formatNumber.ts';
+import { metShare, objectiveLabel, objectiveValue } from './objective.ts';
 
-type Measure = 'wealth_real' | 'wealth' | 'xirr_real' | 'xirr';
+type Measure = 'wealth_real' | 'wealth' | 'xirr_real' | 'xirr' | 'objective';
 const MEASURES: readonly (readonly [Measure, string])[] = [
   ['wealth_real', 'End value, real'],
   ['wealth', 'End value'],
@@ -39,6 +40,8 @@ const SAMPLES = [
   'y_xirr',
   'x_xirr_real',
   'y_xirr_real',
+  'x_objective',
+  'y_objective',
 ] as const satisfies readonly (keyof SimulationResult['samples'])[];
 
 type Row = [label: string, cell: (risk: OptionRisk) => string, note?: string];
@@ -78,7 +81,15 @@ export function PlannerSimulation({
   run: number;
 }) {
   const [x, y] = names;
-  const [measure, setMeasure] = useState<Measure>('wealth_real');
+  const o = result.objective;
+  const scored = o.kind !== 'end_value';
+  // The objective is a fifth measure, shown first when it is not the end value (TY0).
+  const measures: readonly (readonly [Measure, string])[] = scored
+    ? [...MEASURES, ['objective', `By the objective: ${inline(objectiveLabel(o.kind))}`]]
+    : MEASURES;
+  const [measure, setMeasure] = useState<Measure>(scored ? 'objective' : 'wealth_real');
+  // At the end value the objective's columns would repeat the real end values: left out.
+  const fields = scored ? SAMPLES : SAMPLES.filter((f) => !f.endsWith('_objective'));
   const model = result.market;
   const history = result.history;
   const cards: PlannerCard[] = [
@@ -91,6 +102,20 @@ export function PlannerSimulation({
       'First order: better for everyone who prefers more. Second order: for every risk-averse investor. On the real end values.',
     ],
   ];
+  if (scored) {
+    const by = `by ${inline(objectiveLabel(o.kind))}`;
+    cards.push(
+      [`P(${inline(x)} > ${inline(y)}), ${by}`, percent(o.p_win), 'A tie counts as half'],
+      o.kind === 'goal'
+        ? [
+            `${x}: met the goal`,
+            metShare(result.samples.x_objective),
+            `${y}: ${metShare(result.samples.y_objective)} of the worlds`,
+          ]
+        : [`Median difference, ${by}`, objectiveValue(o.kind, o.median_difference)],
+      [`Dominance, ${by}`, DOMINANCE[o.dominance](x, y)],
+    );
+  }
   if (model) {
     cards.push([
       'Modelled market',
@@ -138,16 +163,16 @@ export function PlannerSimulation({
         <CsvButton
           name="simulation samples"
           table={() => ({
-            headers: ['world', ...SAMPLES],
+            headers: ['world', ...fields],
             rows: samples.x_wealth.map((_, world) => [
               world + 1,
-              ...SAMPLES.map((field) => samples[field][world] ?? null),
+              ...fields.map((field) => samples[field][world] ?? null),
             ]),
           })}
         />
       </div>
       <div className={styles.grid}>
-        <PlannerSelect label="Measure" value={measure} options={MEASURES} onChange={setMeasure} />
+        <PlannerSelect label="Measure" value={measure} options={measures} onChange={setMeasure} />
       </div>
       <PlannerHistogram
         // New data or another measure: the handles start again at the quartiles.
@@ -155,9 +180,15 @@ export function PlannerSimulation({
         x={shown(samples[`x_${measure}`])}
         y={shown(samples[`y_${measure}`])}
         names={names}
-        measure={(MEASURES.find(([id]) => id === measure)?.[1] ?? '').toLowerCase()}
-        format={returns ? (v) => format(v, 'percent') : shekels}
-        step={returns ? 0.1 : 1000}
+        measure={(measures.find(([id]) => id === measure)?.[1] ?? '').toLowerCase()}
+        format={
+          returns
+            ? (v) => format(v, 'percent')
+            : measure === 'objective'
+              ? (v) => objectiveValue(o.kind, v)
+              : shekels
+        }
+        step={returns || (measure === 'objective' && o.kind === 'goal') ? 0.1 : 1000}
       />
       <p className={styles.note}>
         The interval is the simulation’s own error: it shrinks with more worlds and ignores how

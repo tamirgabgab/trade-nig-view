@@ -83,6 +83,7 @@ PLANNER_PAGES: set[str] = {
     "simulated-worlds",
     "risk-metrics",
     "what-the-answer-depends-on",
+    "what-counts-as-better",
     # Phase J (ADR 0030).
     "withdrawals",
     "cost-basis",

@@ -47,6 +47,7 @@ import {
 import { datesIn } from '../components/calendar.ts';
 import { Button } from '../components/Button.tsx';
 import { Card } from '../components/Card.tsx';
+import { PlannerObjective } from './PlannerObjective.tsx';
 import { inBackground } from '../store/plannerSettings.ts';
 import { useSettingsStore } from '../store/settingsStore.ts';
 
@@ -77,6 +78,7 @@ export function PlannerWithdraw({ hidden }: { hidden: boolean }) {
   const same = usePlannerStore((s) => s.same);
   const slot = usePlannerStore((s) => s.slot);
   const set = usePlannerStore((s) => s.setWithdraw);
+  const objective = usePlannerStore((s) => s.compare.objective);
   const [status, setStatus] = useState<'idle' | 'running' | 'studying' | 'simulating'>('idle');
   // A Simulate below Settings' threshold runs in the request: nothing to show or cancel (DEF8).
   const [watched, setWatched] = useState(false);
@@ -139,11 +141,13 @@ export function PlannerWithdraw({ hidden }: { hidden: boolean }) {
       cause instanceof Error ? cause.message : 'The request failed';
     // The plan's own error is kept whole: it may name its input and a fix (ADR 0081).
     let ownCause: unknown = null;
-    const own = runWithdraw(toWithdraw(planned, form)).catch((cause: unknown) => {
+    const own = runWithdraw(toWithdraw(planned, form, objective)).catch((cause: unknown) => {
       ownCause = cause;
       return reason(cause);
     });
-    const other = same ? null : runWithdraw(toWithdraw(otherSettings, otherForm)).catch(reason);
+    const other = same
+      ? null
+      : runWithdraw(toWithdraw(otherSettings, otherForm, objective)).catch(reason);
     Promise.all([own, many, other])
       .then(([result, more, aside]) => {
         // Nothing ran: the plan failed, there was no study, and the other option has no result.
@@ -193,8 +197,8 @@ export function PlannerWithdraw({ hidden }: { hidden: boolean }) {
     start(
       'studying',
       retire
-        ? runWithdrawRetireStudy(toWithdrawRetire(planned, form, vehicles), job.watch())
-        : runWithdrawStudy(toWithdrawStudy(settings, form)),
+        ? runWithdrawRetireStudy(toWithdrawRetire(planned, form, vehicles, objective), job.watch())
+        : runWithdrawStudy(toWithdrawStudy(settings, form, objective)),
     );
   };
   const simulate = (vehicles = false) => {
@@ -205,11 +209,11 @@ export function PlannerWithdraw({ hidden }: { hidden: boolean }) {
       'simulating',
       retire
         ? runWithdrawRetireSimulate(
-            toWithdrawRetire(planned, form, vehicles),
+            toWithdrawRetire(planned, form, vehicles, objective),
             background ? job.watch() : undefined,
             background,
           )
-        : runWithdrawSimulate(toWithdrawSimulate(settings, form)),
+        : runWithdrawSimulate(toWithdrawSimulate(settings, form, objective)),
     );
   };
   // While the two options are apart, results name the option they were run for.
@@ -437,6 +441,9 @@ export function PlannerWithdraw({ hidden }: { hidden: boolean }) {
           retire={retire ? settings.retire : undefined}
           setRetire={setRetire}
         />
+        <Card title="What counts as better" className={styles.section}>
+          <PlannerObjective compare={false} />
+        </Card>
         <div className={styles.actions}>
           <Button variant="primary" type="submit" disabled={running || !ready}>
             {status === 'running' ? 'Running…' : 'Run'}

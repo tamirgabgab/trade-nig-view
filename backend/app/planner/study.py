@@ -22,6 +22,10 @@ no breakeven in it.
 
 **The win map** runs the plan for every start and every horizon of a grid.
 
+**The objective** (TY0, ``app.planner.objective``) scores an option on its real net worth on
+the way (:func:`real_path`), so the same metrics can rank by more than the end value. A breakeven
+follows a continuous objective; a goal, met or not, has no crossing and keeps the end value.
+
 **Time-averaged net worth** is :math:`\\frac{1}{n} \\sum_k W(t_k)`: the expected end value when
 the exit month is drawn evenly from :math:`t_1 .. t_n`. An apartment loses early, to its
 purchase costs.
@@ -39,6 +43,7 @@ from app.models.bars import FloatArray, IntArray
 from app.planner.deposits import EPOCH, day_number
 from app.planner.inflation import CpiPath
 from app.planner.market import PlanError
+from app.planner.objective import Objective, score
 from app.planner.risk import dietz_returns, max_drawdown
 from app.planner.scenario import PairResult, SideResult
 
@@ -263,6 +268,43 @@ def worth_path(side: SideResult) -> tuple[IntArray, FloatArray]:
     after = days > grid[-1]  # the apartment's money is in the account from its sale
     paid = float(home.value[-1] - home.balance[-1] - home.net_worth[-1])
     return np.append(grid, days[after]), np.append(worth, values[after] + paid)
+
+
+#: Days in a year, for a path's times.
+YEAR_DAYS = 365.25
+
+
+def real_path(result: PairResult, side: SideResult) -> tuple[FloatArray, FloatArray]:
+    """An option's real net worth on the way (TY0): :func:`worth_path` in shekels of the first
+    day, before any exit cost or tax, from the first day (held flat back from its first point: an
+    account's path starts at the month end after its first deposit) to the end day (held flat
+    from its last point). Times in years from the first day."""
+    first, end = int(result.days[0]), day_number(result.end)
+    grid, worth = worth_path(side)
+    keep = grid <= end
+    grid, worth = grid[keep], worth[keep]
+    if len(grid) == 0:
+        grid, real = np.array([first]), np.array([side.wealth_real])
+    else:
+        real = worth * (float(result.cpi.at(first)) / result.cpi.at(grid))
+        if grid[0] > first:
+            grid, real = np.insert(grid, 0, first), np.insert(real, 0, real[0])
+    if grid[-1] < end:
+        grid, real = np.append(grid, end), np.append(real, real[-1])
+    return (grid - first) / YEAR_DAYS, real
+
+
+def put_in_real(result: PairResult) -> float:
+    """The money both options put in, in shekels of the first day: the goal by default."""
+    deflate = float(result.cpi.at(int(result.days[0]))) / result.cpi.at(result.days)
+    return float((result.budget * deflate).sum())
+
+
+def side_objective(result: PairResult, side: SideResult, chosen: Objective) -> float:
+    """An option's value under ``chosen`` (an objective without income: Compare has none)."""
+    times, worth = real_path(result, side)
+    net = np.array(side.wealth_real)
+    return float(score(chosen, times, worth, goal=put_in_real(result), end=net))
 
 
 def _side_outcome(

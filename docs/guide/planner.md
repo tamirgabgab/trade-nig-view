@@ -225,6 +225,8 @@ it has none). See [Same money](learn:same-money).
   (**Input**, **Option A**, **Option B**); the inflation is left out, since a comparison runs on option A's. With no
   apartment and no deposit in either option, the run stops and **Go to the field** leads to this card.
 - **Forced sale discount %:** the price cut in the liquidity table, a sale under pressure.
+- **What counts as better:** the objective the results rank by (see
+  [What counts as better](#what-counts-as-better)); the objectives of withdrawals are greyed here.
 - **Compare:** runs the plan once. Each apartment sells on its own **Sold on**; the comparison ends on the later
   sale (or on option A's market end with no apartment), and an earlier sale's net waits in its option's mix until
   then. The results: each option's end value and yearly return, the net worth over time, the
@@ -248,7 +250,8 @@ it has none). See [Same money](learn:same-money).
   from it in blocks in both methods, and what it assumes is drawn from its mean and spread, whatever its "draw a
   path" box says; the Bank of Israel rate jumps where blocks meet. **Simulate** runs the plan in every world;
   under the buttons a bar shows its share done and the time left, and **Cancel** stops it.
-- After Simulate: **Measure** (the end value or the yearly return, real or nominal) and the range **Lower bound a**
+- After Simulate: **Measure** (the end value or the yearly return, real or nominal, and **By the objective** when
+  the objective is not the end value, then shown first) and the range **Lower bound a**
   to **Upper bound b**, as sliders and as fields: each option's share of worlds in the range, with a 95 % interval
   of the simulation's error only.
 - **With and without the rate path** (when the rate path is on): after **Compare**, **Run history** or
@@ -265,6 +268,25 @@ it has none). See [Same money](learn:same-money).
   B** load that one option of the saved scenario as option B, keeping option A (with **Undo** too).
 - More in [Overlapping windows](learn:overlapping-windows), [Simulated worlds](learn:simulated-worlds),
   [Risk metrics](learn:risk-metrics) and [What the answer depends on](learn:what-the-answer-depends-on).
+
+## What counts as better
+
+One objective for the whole Planner, chosen in Compare's or Withdraw's **What counts as better** card, saved with a
+scenario and taken from Settings › Planner for a new one. Each result is scored on its net worth in shekels of the
+first day, ending at its value after the exit costs and the tax (a sale at the end is not counted as a fall).
+
+- **End value** (the default), **Net worth averaged over time**, **End value less a drawdown penalty** (with
+  **Drawdown penalty λ**), **Growth over the last years** (with **Last years**) and **Reaching a goal** (with
+  **Goal, real**; 0: the money put in, or in Withdraw what there was on the first day).
+- In Withdraw only: **Total withdrawals**, **Present value of the withdrawals** (with **Discount rate %** and
+  **Weight of what is left**), **Certainty-equivalent income** (with **Risk aversion γ**) and **Worst year's
+  income**. Compare has no withdrawals: such an objective is scored there as the end value, and the run says so.
+- The results name the objective: Compare's cards (each option's value and the difference) and its breakevens
+  (they follow every objective but a goal, which keeps the end value), the history's and the simulation's
+  P(A > B), median difference and dominance, the simulation's **Measure**, and in Withdraw a histogram of the
+  objective over the starts or worlds (a goal: the share that met it), a card on a single run and a column in the
+  side-by-side table. At the end value nothing changes. The tornado and the sustainable amount keep their own rules.
+- More in [What counts as better](learn:what-counts-as-better).
 
 ## Start from my portfolio
 
@@ -298,6 +320,8 @@ A monthly withdrawal from an account, net of tax and fees, until the account or 
   and **Early repayment %**, and the **Betterment tax** (a single home, or 25 % of the real gain with the linear
   split), from **Cost ₪ (optional)** and **Bought on** when you know them. Only cash counts: a lived-in apartment
   gives none, and a debt left after a sale bears no interest.
+- **What counts as better:** the Planner's one objective, the same as in Compare; here the objectives of
+  withdrawals can be chosen too (see [What counts as better](#what-counts-as-better)).
 - **The withdrawals:** **Starts on**, **Years**, and **Withdrawal rule**: **A fixed amount** (**Amount ₪ a month,
   net**, in shekels of the first day; **Rises with the CPI** keeps its buying power by the Market tab's inflation)
   or **A percent of the account** (**Sold % a year**, one twelfth sold each month, so the income moves with the

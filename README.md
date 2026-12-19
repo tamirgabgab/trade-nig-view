@@ -421,6 +421,11 @@ user's machine.
   world, from each one's own lots, each vehicle alone (a study fund's lock, 3 years from the retirement age; a
   provident fund as a lump sum or an annuity untaxed from 60); the months past the data drawn and marked as
   assumptions, on screen and in the files. Runs of seconds show their share done, the time left and Cancel.
+- What counts as better (TY0): one objective for Compare and Withdraw (the end value, the net worth averaged over
+  time, a drawdown penalty, the recent growth, a goal, and in Withdraw the withdrawals, their present value, the
+  certainty-equivalent income and the worst year), scored on the real net worth; the cards, breakevens, the
+  history's and the simulation's odds, a Measure and Withdraw's histogram follow it; saved with a scenario, its
+  default in Settings › Planner.
 - Every Planner tab says what it answers before a run; a date the data cannot reach is marked under its field
   with a button that moves it to the first date that works; the results lead with the net value on the sale day,
   three numbers beside it and three groups.

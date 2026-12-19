@@ -8,6 +8,7 @@ import { inline, percent, points, shekels } from './plannerFormat.ts';
 import { PlannerHeading } from './PlannerHeading.tsx';
 import { PlannerWorthChart } from './PlannerWorthChart.tsx';
 import { datesIn } from '../components/calendar.ts';
+import { objectiveLabel, objectiveValue } from './objective.ts';
 
 const NONE = 'None in range';
 
@@ -52,6 +53,20 @@ export function PlannerScenario({ result, names, rents }: ScenarioProps) {
     ],
     [`${y}: net worth averaged over time`, shekels(result.average.y)],
   ];
+  const o = result.objective;
+  if (o.kind !== 'end_value') {
+    const label = objectiveLabel(o.kind);
+    cards.push(
+      [`${x}: ${inline(label)}`, objectiveValue(o.kind, o.x), 'The objective, real'],
+      [`${y}: ${inline(label)}`, objectiveValue(o.kind, o.y)],
+    );
+    if (o.kind !== 'goal') {
+      cards.push([
+        `${x} minus ${inline(y)}, by the objective`,
+        objectiveValue(o.kind, o.difference),
+      ]);
+    }
+  }
   const breakeven: PlannerCard[] = [
     [
       'Apartment appreciation',
@@ -103,8 +118,11 @@ export function PlannerScenario({ result, names, rents }: ScenarioProps) {
       <h2 className={styles.heading}>Breakeven rates</h2>
       <PlannerCards cards={breakeven} />
       <p className={styles.note}>
-        The value of one input at which the two options end equal, everything else as entered.
-        Compare each with what you expect: no forecast is made here.
+        The value of one input at which the two options{' '}
+        {b.objective === 'end_value'
+          ? 'end equal'
+          : `score equal by ${inline(objectiveLabel(b.objective))}`}
+        , everything else as entered. Compare each with what you expect: no forecast is made here.
       </p>
       <PlannerExplain result={result} names={names} />
     </>

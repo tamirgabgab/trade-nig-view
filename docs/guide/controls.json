@@ -575,6 +575,7 @@
     "Planner › Compare › The two options › Option A: its own market deposits": "guide-planner#compare",
     "Planner › Compare › The two options › Option B: apartment": "guide-planner#compare",
     "Planner › Compare › The two options › Option B: its own market deposits": "guide-planner#compare",
+    "Planner › Compare › What counts as better › What counts as better": "guide-planner#compare",
     "Planner › Compare › What this tab answers › Compare these options": "guide-planner#the-planner-s-tabs",
     "Planner › Market › Assets › Add asset": "guide-planner#market",
     "Planner › Market › Assets › Convert dollar assets by the USD/ILS rate": "guide-planner#market",
@@ -625,6 +626,7 @@
     "Planner › Withdraw › The account › Starting capital ₪": "guide-planner#withdraw",
     "Planner › Withdraw › The account › The account grows by": "guide-planner#withdraw",
     "Planner › Withdraw › The account › The account is": "guide-planner#withdraw",
+    "Planner › Withdraw › What counts as better › What counts as better": "guide-planner#withdraw",
     "Planner › Withdraw › The withdrawals › Amount ₪ a month, net": "guide-planner#withdraw",
     "Planner › Withdraw › The withdrawals › Choose Starts on on a calendar": "guide-planner#withdraw",
     "Planner › Withdraw › The withdrawals › Rises with the CPI": "guide-planner#withdraw",
@@ -1477,6 +1479,12 @@
     "Settings › Planner › Provident fund › Provident fund Deposit fee": "guide-settings#planner",
     "Settings › Planner › Retirement › Retirement age": "guide-settings#planner",
     "Settings › Planner › Retirement › Provident fund at retirement": "guide-settings#planner",
+    "Settings › Planner › What counts as better › Objective": "guide-settings#planner",
+    "Settings › Planner › What counts as better › Discount rate %": "guide-settings#planner",
+    "Settings › Planner › What counts as better › Weight of what is left": "guide-settings#planner",
+    "Settings › Planner › What counts as better › Risk aversion γ": "guide-settings#planner",
+    "Settings › Planner › What counts as better › Drawdown penalty λ": "guide-settings#planner",
+    "Settings › Planner › What counts as better › Slope over last years": "guide-settings#planner",
     "Settings › Planner › Reset section": "guide-settings#search-reset-export-and-import",
     "Settings › Equity › A new plan › Salary growth % a year": "guide-settings#equity",
     "Settings › Equity › A new plan › Credit points": "guide-settings#equity",
@@ -2163,6 +2171,7 @@
     "Portfolio › Holdings › Split proposals › Add split": "guide-portfolio#splits",
     "Prices of a symbol › Prices of the symbol › Remove the price of a day (after Add price)": "guide-portfolio#your-own-prices",
     "Settings › Chart › Markers on the bars › <a real account> (with accounts in the ledger)": "guide-settings#chart",
-    "Watchlist and details › Watchlist › Copy to a new list… (a Holdings list open)": "guide-chart#the-watchlist"
+    "Watchlist and details › Watchlist › Copy to a new list… (a Holdings list open)": "guide-chart#the-watchlist",
+    "Planner › Compare / Withdraw › What counts as better › Discount rate % / Weight of what is left / Risk aversion γ / Drawdown penalty λ / Last years / Goal ₪ real (by the objective chosen)": "guide-planner#what-counts-as-better"
   }
 }

@@ -68,6 +68,7 @@ NEW = {
     "planner_seen",  # UT7: the tabs whose assumptions were shown
     "navigator",  # UT8: the strip under the chart
     "portfolio",  # XY14, XY15: Settings > Portfolio
+    "objective",  # TY0: Settings > Planner > What counts as better
     *NEW_INDICATORS,
 }
 

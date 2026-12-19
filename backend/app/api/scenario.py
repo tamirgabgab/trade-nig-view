@@ -34,6 +34,7 @@ from app.data.universe import Universe
 from app.display import fmt
 from app.errors import DataUnavailableError
 from app.macro.service import MacroService
+from app.models.planner import ObjectiveIn, ObjectiveKind
 from app.models.settings import Planner
 from app.planner import explain, study
 from app.planner.data import FxSeries, Macro, MacroMemo
@@ -41,6 +42,7 @@ from app.planner.deposits import add_months, day_number
 from app.planner.home import RentMode
 from app.planner.market import FillSpec, PlanError
 from app.planner.notes import Assumption, Noted
+from app.planner.objective import CONTINUOUS, INCOME, Kind, Objective
 from app.planner.scenario import Account, PairResult, Side, SideResult, run_pair
 from app.planner.scenario_data import (
     Change,
@@ -101,6 +103,10 @@ class ScenarioRequest(BaseModel):
     forced_discount_pct: Percent = Field(
         default=10.0, description="Off the apartment's value in a forced sale"
     )
+    objective: ObjectiveIn = Field(
+        default_factory=ObjectiveIn,
+        description="What counts as better (TY0); an income objective falls back to the end value",
+    )
 
 
 class StudyRequest(ScenarioRequest):
@@ -149,6 +155,19 @@ class BreakevenOut(BaseModel):
     market_return: float | None = Field(description="Yearly return of the market asset")
     mortgage_shift: float | None = Field(description="Added to every track's yearly rate")
     rent_scale: float | None = Field(description="A multiple of the rent")
+    objective: ObjectiveKind = Field(
+        description="What they equalize: the objective, or the end value when it is not continuous"
+    )
+
+
+class ObjectiveOut(BaseModel):
+    """Each option's value under the objective (TY0), real: on its net worth in shekels of the
+    first day, ending at its net end value."""
+
+    kind: ObjectiveKind = Field(description="The objective used")
+    x: float
+    y: float
+    difference: float
 
 
 class AveragePoint(BaseModel):
@@ -238,6 +257,7 @@ class RunResponse(Noted):
     y: OptionOut
     difference: float = Field(description="The end value of x minus that of y")
     difference_real: float
+    objective: ObjectiveOut
     breakeven: BreakevenOut
     average: AverageOut = Field(description="Net worth averaged over the exit months")
     decomposition: DecompositionOut | None = Field(
@@ -255,6 +275,14 @@ class RunResponse(Noted):
     )
 
 
+class ObjectiveSummaryOut(BaseModel):
+    kind: ObjectiveKind
+    p_win: float = Field(description="The share of windows x scores above y (a tie counts half)")
+    median_difference: float
+    x_median: float
+    y_median: float
+
+
 class SummaryOut(BaseModel):
     windows: int
     first: dt.date
@@ -267,6 +295,7 @@ class SummaryOut(BaseModel):
     y_xirr: float | None
     x_xirr_real: float | None
     y_xirr_real: float | None
+    objective: ObjectiveSummaryOut
 
 
 class WindowOut(BaseModel):
@@ -275,12 +304,15 @@ class WindowOut(BaseModel):
     y_wealth: float
     x_xirr: float | None
     y_xirr: float | None
+    x_objective: float
+    y_objective: float
 
 
 class MapCell(BaseModel):
     x_xirr: float | None
     y_xirr: float | None
     difference: float
+    objective_difference: float
 
 
 class MapRow(BaseModel):
@@ -411,10 +443,37 @@ def _option(side: SideResult) -> OptionOut:
     )
 
 
-def _breakevens(spec: ScenarioSpec, macro: Macro) -> BreakevenOut:
+def compare_objective(chosen: ObjectiveIn, warnings: list[str]) -> Objective:
+    """The objective Compare scores with: an income objective needs a plan's withdrawals, which
+    Compare has none of, so it falls back to the end value with a warning."""
+    found = chosen.objective()
+    if found.kind in INCOME:
+        warnings.append(
+            f"The objective {found.kind.value} needs a plan's withdrawals: Compare has none, so it "
+            "scores the end value"
+        )
+        return Objective()
+    return found
+
+
+def objective_pair(result: PairResult, chosen: Objective) -> tuple[float, float]:
+    return (
+        study.side_objective(result, result.x, chosen),
+        study.side_objective(result, result.y, chosen),
+    )
+
+
+def _breakevens(spec: ScenarioSpec, macro: Macro, chosen: Objective) -> BreakevenOut:
     homes = [o.home for o in (spec.x, spec.y) if o.home is not None]
     accounts = any(o.account is not None for o in (spec.x, spec.y))
     rented = any(h.plan.rent_mode is not RentMode.NONE and h.plan.rent > 0 for h in homes)
+    # A goal is 0 or 1: it has no crossing to solve for, so the breakevens keep the end value.
+    follows = chosen.kind in CONTINUOUS and chosen.kind is not Kind.END_VALUE
+
+    def scored(result: PairResult, side: SideResult) -> float:
+        return study.side_objective(result, side, chosen)
+
+    value = scored if follows else None
 
     def solve(
         applies: bool, bounds: tuple[float, float], change: Callable[[float], Change]
@@ -422,7 +481,7 @@ def _breakevens(spec: ScenarioSpec, macro: Macro) -> BreakevenOut:
         if not applies:
             return None
         return study.breakeven(
-            lambda v: difference(spec, macro, change(v)), *bounds, tolerance=TOLERANCE
+            lambda v: difference(spec, macro, change(v), value), *bounds, tolerance=TOLERANCE
         )
 
     return BreakevenOut(
@@ -432,6 +491,7 @@ def _breakevens(spec: ScenarioSpec, macro: Macro) -> BreakevenOut:
             any(h.plan.tracks for h in homes), MORTGAGE_SHIFT, lambda v: Change(rate_shift=v)
         ),
         rent_scale=solve(rented, RENT_SCALE, lambda v: Change(rent_scale=v)),
+        objective=chosen.kind.value if follows else "end_value",
     )
 
 
@@ -486,6 +546,8 @@ def _run(
     x, y, end, cpi, notes = build(spec, macro)
     result = run_pair(x, y, end, cpi)
     warnings.extend(notes)
+    chosen = compare_objective(body.objective, warnings)
+    x_score, y_score = objective_pair(result, chosen)
     spent = float(result.budget.sum())
     gap = spending_gap(result)
     if gap > GAP_SHARE * spent:
@@ -527,7 +589,13 @@ def _run(
         y=_option(result.y),
         difference=result.x.wealth - result.y.wealth,
         difference_real=result.x.wealth_real - result.y.wealth_real,
-        breakeven=_breakevens(spec, macro),
+        objective=ObjectiveOut(
+            kind=chosen.kind.value,
+            x=x_score,
+            y=y_score,
+            difference=x_score - y_score,
+        ),
+        breakeven=_breakevens(spec, macro, chosen),
         average=AverageOut(
             x=average.x,
             y=average.y,
@@ -603,6 +671,8 @@ def _study(
     windows, skipped = study.rolling(window, shifts(body.step_months))
     term = term_months(spec)
     summary = study.summarize(windows, term)
+    chosen = compare_objective(body.objective, warnings)
+    scores = np.array([objective_pair(w.result, chosen) for w in windows])
     homes = [o.home for o in (spec.x, spec.y) if o.home is not None]
     if (
         body.follow_rates
@@ -646,6 +716,9 @@ def _study(
                         x_xirr=cell.result.x.xirr,
                         y_xirr=cell.result.y.xirr,
                         difference=cell.result.x.wealth - cell.result.y.wealth,
+                        objective_difference=float(
+                            np.subtract(*objective_pair(cell.result, chosen))
+                        ),
                     )
                     for cell in row
                 ],
@@ -654,7 +727,18 @@ def _study(
     return StudyResponse(
         months=term,
         summary=SummaryOut(
-            **{name: getattr(summary, name) for name in SummaryOut.model_fields},
+            **{
+                name: getattr(summary, name)
+                for name in SummaryOut.model_fields
+                if name != "objective"
+            },
+            objective=ObjectiveSummaryOut(
+                kind=chosen.kind.value,
+                p_win=study.win_probability(scores[:, 0], scores[:, 1]),
+                median_difference=float(np.median(scores[:, 0] - scores[:, 1])),
+                x_median=float(np.median(scores[:, 0])),
+                y_median=float(np.median(scores[:, 1])),
+            ),
         ),
         before=reasons.get(windows[0].shift - body.step_months),
         after=reasons.get(windows[-1].shift + body.step_months),
@@ -665,8 +749,10 @@ def _study(
                 y_wealth=w.result.y.wealth,
                 x_xirr=w.result.x.xirr,
                 y_xirr=w.result.y.xirr,
+                x_objective=float(score[0]),
+                y_objective=float(score[1]),
             )
-            for w in windows
+            for w, score in zip(windows, scores, strict=True)
         ],
         win_map=WinMap(horizons_years=horizons, rows=rows),
         warnings=list(dict.fromkeys([*warnings, *notes])),
