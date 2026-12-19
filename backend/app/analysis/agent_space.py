@@ -16,9 +16,10 @@ parameters sit on a coarse grid of round values, so the family stays small and e
 convention, not a fit. Each atom has a **group** (its indicator family): a candidate takes at
 most one atom of a group (two RSI levels would contradict or repeat each other).
 
-**Candidates.** One to three atoms joined by AND (an LP9 group, one row each: the watcher's own
-rule, so Approve watches the bars that were tested). :func:`candidates` lists every single atom
-first, then pairs and triples drawn without repetition by a seeded generator until the budget is
+**Candidates.** One to :data:`MAX_ATOMS` atoms (Settings > Quant's, 1 to 4, DEF13) joined by AND
+(an LP9 group, one row each: the watcher's own rule, so Approve watches the bars that were
+tested). :func:`candidates` lists every single atom first, then pairs (:data:`PAIR_SHARE` of the
+budget left), triples and fours drawn without repetition by a seeded generator until the budget is
 spent: the same space, budget and seed give the same list, so a rerun tries the same candidates
 and the trial registry counts each once.
 """
@@ -160,7 +161,34 @@ class Candidate:
         return ScreenFilters(groups=[FilterGroup(rows=rows)])
 
 
-def candidates(space: Sequence[Atom], budget: int, seed: int) -> list[Candidate]:
+def _draw(space: Sequence[Atom], size: int, want: int, rng: random.Random) -> list[tuple[int, ...]]:
+    """``want`` combinations of ``size`` atoms of distinct groups, drawn by ``rng``, sorted."""
+    if size <= 3:  # noqa: PLR2004 - every combination listed, then a sample without repeats
+        pool = [
+            c
+            for c in itertools.combinations(range(len(space)), size)
+            if len({space[i].group for i in c}) == size
+        ]
+        return sorted(rng.sample(pool, min(want, len(pool))))
+    # shortcut: fours are too many to list (1.6M of 80 atoms), so they are drawn one at a time
+    # with up to 50 tries each; a space with fewer distinct fours may end a little short.
+    seen: set[tuple[int, ...]] = set()
+    for _ in range(50 * want):
+        if len(seen) >= want:
+            break
+        c = tuple(sorted(rng.sample(range(len(space)), size)))
+        if len({space[i].group for i in c}) == size:
+            seen.add(c)
+    return sorted(seen)
+
+
+def candidates(
+    space: Sequence[Atom],
+    budget: int,
+    seed: int,
+    max_atoms: int = MAX_ATOMS,
+    pair_share: float = PAIR_SHARE,
+) -> list[Candidate]:
     """At most ``budget`` candidates over ``space`` (module docstring): the singles, then pairs
     and triples of distinct groups drawn by ``seed``. A budget under the space draws its singles
     from every template in turn (each template's own order shuffled by ``seed``)."""
@@ -179,13 +207,15 @@ def candidates(space: Sequence[Atom], budget: int, seed: int) -> list[Candidate]
     if left <= 0:
         return singles
     out = list(singles)
-    for size, share in ((2, PAIR_SHARE), (MAX_ATOMS, 1.0)):
-        want = round(left * share) if size == 2 else budget - len(out)  # noqa: PLR2004
-        pool = [
-            c
-            for c in itertools.combinations(range(len(space)), size)
-            if len({space[i].group for i in c}) == size
-        ]
-        take = min(want, len(pool))
-        out += [Candidate(c) for c in sorted(rng.sample(pool, take))]
+    for size in range(2, max_atoms + 1):
+        # The largest size takes what is left; pairs their share; triples, under fours, half.
+        rest = budget - len(out)
+        want = (
+            rest
+            if size == max_atoms
+            else round(left * pair_share)
+            if size == 2  # noqa: PLR2004
+            else round(rest / (max_atoms - size + 1))
+        )
+        out += [Candidate(c) for c in _draw(space, size, want, rng)]
     return out

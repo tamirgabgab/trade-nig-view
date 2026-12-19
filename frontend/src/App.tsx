@@ -33,6 +33,7 @@ import { ShortcutsDialog } from './components/ShortcutsDialog.tsx';
 import { SkipLinks } from './components/SkipLinks.tsx';
 import { SymbolSearchDialog } from './components/SymbolSearchDialog.tsx';
 import { SymbolNoteDialog } from './components/SymbolNoteDialog.tsx';
+import { TaseSearchDialog } from './components/TaseSearchDialog.tsx';
 import { SyntheticSymbolDialog } from './components/SyntheticSymbolDialog.tsx';
 import { Toast } from './components/Toast.tsx';
 import { TopToolbar } from './components/TopToolbar.tsx';
@@ -265,6 +266,7 @@ export function App() {
       <SymbolSearchDialog />
       <SyntheticSymbolDialog />
       <SymbolNoteDialog />
+      <TaseSearchDialog />
       <IndicatorsDialog />
       <ShortcutsDialog />
       <CommandPalette />

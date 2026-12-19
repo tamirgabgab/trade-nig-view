@@ -1,8 +1,8 @@
-# ADR 0187 — The notification centre
+# ADR 0188 — The notification centre
 
 - Status: Accepted (2026-12-18)
 - Round: UT4 (`docs/UT_PLAN.md`); the user's answers are in "Answers (2026-12-18, before UT4)". No number of a
-  computation moved. `app.db` goes to schema version 4 (AB3, ADR 0176).
+  computation moved. `app.db` goes to schema version 5 (AB3, ADR 0176).
 
 ## Context
 What happened while the user looked elsewhere was spread out: a toast that lasts seconds, the Alerts tab's log, the
@@ -16,7 +16,7 @@ allow. Nothing kept one list of it, and a toast closed meant it was gone.
   "Could not …" toasts now use) and every toast with Undo or Show. Plain toasts ("Copied", "Saved as my default")
   are not kept. Planner jobs the backend runs are not written: their end reaches the page as a Show toast.
 - **Where** (the user's answer): a table `inbox` in `app.db` (`app.storage.inbox`: id, unique `key`, created, kind,
-  title, body, `link` as JSON, read), migration 3 → 4 with the fixture `app-v4.db`. A message with a key is written
+  title, body, `link` as JSON, read), migration 4 → 5 with the fixture `app-v5.db`. A message with a key is written
   once (`ON CONFLICT(key) DO NOTHING`), so a firing replayed after a restart is not doubled.
 - **How long** (the user's answer): Settings › Notifications › Keep notifications (days), `inbox_days`, 30 (1 to
   365); older messages are deleted at every write and every read, so a shorter setting applies at once.
@@ -34,6 +34,8 @@ allow. Nothing kept one list of it, and a toast closed meant it was gone.
   opens its chart, a side panel tab opens that tab, a view switches to it, a Settings section opens the dialog there
   (`uiStore.openSettingsSection`). A kept toast links to the view it was shown on; Undo itself stays in the toast.
 - **Two windows** agree by polling every 10 s and on focus; no push channel.
+- **Room for the bell:** the top bar keeps its width by moving Show keyboard shortcuts into More under 1,440 px
+  (it was 1,280 px), and Compare, Replay and the layout's name under 1,000 px (it was 960 px).
 - **A reload is not a failure:** toasts raised while the page unloads (a fetch the reload cut off) are not kept.
 
 ## Consequences

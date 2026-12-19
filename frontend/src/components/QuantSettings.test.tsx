@@ -83,4 +83,32 @@ describe('Settings › Quant (QB1, QB2a, QB3, QB4)', () => {
       event_minimum: 30,
     });
   });
+
+  it('takes the calculations’ defaults, a range never above its history (DEF13)', () => {
+    render(<QuantSettings />);
+    const commit = (name: RegExp, value: string) => {
+      const field = screen.getByRole('spinbutton', { name });
+      fireEvent.change(field, { target: { value } });
+      fireEvent.keyDown(field, { key: 'Enter' });
+    };
+    commit(/^A cell needs at least/, '60');
+    commit(/^Turn of the month/, '2');
+    commit(/^Marked under Holm p/, '0.01');
+    commit(/^Significant factor from/, '2.5');
+    commit(/^Conditions a candidate at most/, '4');
+    commit(/^Calibration bins/, '20');
+    commit(/^Range needs at least/, '252');
+    expect(useSettingsStore.getState().quant).toMatchObject({
+      seasonality_min_n: 60,
+      seasonality_turn_days: 2,
+      seasonality_alpha: 0.01,
+      factor_t: 2.5,
+      agent_max_atoms: 4,
+      board_bins: 20,
+      break_min_rows: 252,
+    });
+    commit(/^Range history/, '252');
+    commit(/^Range needs at least/, '300'); // above the history: not kept
+    expect(useSettingsStore.getState().quant.break_min_rows).toBe(252);
+  });
 });

@@ -78,8 +78,8 @@ $\lvert t \rvert \ge 2$, it leans to them but they explain less than half; other
 | Factor window (a stock) | 504 days | Settings › Quant › Relationships |
 | A backtest | its whole equity curve, in its own periods | Backtest › Calendar tab |
 | A paper account | its whole history, in dollars (the shekel's rate is not a factor) | the account's detail |
-| Fewest days for a regression | 60 | `app.analysis.factors.MIN_DAYS` |
-| Significant from | $\lvert t \rvert$ = 2 | `app.analysis.factors.SIGNIFICANT` |
+| Fewest days for a regression | 60 | Settings › Quant › Relationships (DEF13) |
+| Significant from | $\lvert t \rvert$ = 2 | Settings › Quant › Relationships (DEF13) |
 | Periods a year | 252 | `app.analysis.factors.BARS_A_YEAR` |
 | Newey-West lag | $\lfloor 4(T/100)^{2/9}\rfloor$ | `app.analysis.factors.lags_for` |
 

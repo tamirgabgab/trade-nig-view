@@ -93,6 +93,7 @@ class Params:
     fdr_q: float
     fdr_method: FdrMethod
     regression: int  # the residuals' regression window (Settings > Quant's, as Residuals reads)
+    min_rows: int  # a break's fewest calibration rows (DEF13)
 
     @classmethod
     def of(cls, s: AppSettings) -> Params:
@@ -106,6 +107,7 @@ class Params:
             q.fdr_q,
             q.fdr_method,
             q.window,
+            q.break_min_rows,
         )
 
     def key(self) -> str:
@@ -228,7 +230,7 @@ def breaks_stage(close: FloatArray, etf_close: FloatArray, p: Params) -> Breaks:
     r, rb = log_returns(close), log_returns(etf_close)
     for i in range(m):
         z = breaks.rolling_z(r[:, i], rb[:, i], p.break_window)
-        w = breaks.walk(z, p.break_window, p.coverage, p.history, rows=rows)
+        w = breaks.walk(z, p.break_window, p.coverage, p.history, p.min_rows, rows)
         out.rho[i], out.lower[i] = np.tanh(z[-1]), np.tanh(w.lower[-1])
         out.p[i], out.n[i] = w.p[-1], w.n[-1]
         out.covered[i], out.measured[i] = breaks.measured(w, rows)

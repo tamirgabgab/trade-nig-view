@@ -12,6 +12,9 @@ import { isRecord, type Schemas } from '../api/client.ts';
  * event studies' horizons in bars, the one shown first (and Watch this's), and the fewest
  * occurrences a horizon's rates need. NT7 (ADR 0170): the research agent's holdout share,
  * budget, finalists, proposals and horizon, its nightly run and set, and its Telegram message.
+ * DEF13 (ADR 0187): the calculations' own defaults: seasonality's fewest days, turn days and
+ * level, a break's fewest rows, a factor regression's fewest days and significant |t|, the
+ * agent's most conditions and pairs' share, and the board's calibration bins.
  */
 export type QuantSettings = Required<Schemas['Quant']>;
 type Numeric =
@@ -50,7 +53,16 @@ type Numeric =
   | 'agent_budget'
   | 'agent_finalists'
   | 'agent_proposals'
-  | 'agent_horizon';
+  | 'agent_horizon'
+  | 'seasonality_min_n'
+  | 'seasonality_turn_days'
+  | 'seasonality_alpha'
+  | 'break_min_rows'
+  | 'factor_min_days'
+  | 'factor_t'
+  | 'agent_max_atoms'
+  | 'agent_pair_share'
+  | 'board_bins';
 export type Estimator = QuantSettings['cov_estimator'];
 export type Mean = QuantSettings['mean'];
 export type FdrMethod = QuantSettings['fdr_method'];
@@ -131,6 +143,15 @@ export const QUANT_DEFAULTS: QuantSettings = {
   agent_nightly: false,
   agent_nightly_set: 'research',
   agent_telegram: true,
+  seasonality_min_n: 30,
+  seasonality_turn_days: 3,
+  seasonality_alpha: 0.05,
+  break_min_rows: 126,
+  factor_min_days: 60,
+  factor_t: 2,
+  agent_max_atoms: 3,
+  agent_pair_share: 60,
+  board_bins: 10,
 };
 
 /** Each field's range, as the backend's `Quant` (entry and the cap are above 0). */
@@ -171,6 +192,15 @@ export const QUANT_RANGES: Record<Numeric, readonly [number, number]> = {
   agent_finalists: [2, 100],
   agent_proposals: [1, 20],
   agent_horizon: [1, 252],
+  seasonality_min_n: [10, 200],
+  seasonality_turn_days: [1, 5],
+  seasonality_alpha: [0.001, 0.2],
+  break_min_rows: [63, 504],
+  factor_min_days: [30, 504],
+  factor_t: [1, 4],
+  agent_max_atoms: [1, 4],
+  agent_pair_share: [0, 100],
+  board_bins: [5, 20],
 };
 
 /** The fields that count days: a typed 100.5 is kept as 101 (the backend takes integers). */
@@ -195,6 +225,13 @@ export const WHOLE: ReadonlySet<Numeric> = new Set([
   'agent_finalists',
   'agent_proposals',
   'agent_horizon',
+  'seasonality_min_n',
+  'seasonality_turn_days',
+  'break_min_rows',
+  'factor_min_days',
+  'agent_max_atoms',
+  'agent_pair_share',
+  'board_bins',
 ]);
 
 /** The fields whose least is excluded. */
@@ -292,6 +329,15 @@ export function sanitizeQuant(raw: unknown): QuantSettings {
     agent_nightly: r['agent_nightly'] === true,
     agent_nightly_set: oneOf(AGENT_SETS, r['agent_nightly_set'], QUANT_DEFAULTS.agent_nightly_set),
     agent_telegram: r['agent_telegram'] !== false,
+    seasonality_min_n: ranged('seasonality_min_n', r['seasonality_min_n']),
+    seasonality_turn_days: ranged('seasonality_turn_days', r['seasonality_turn_days']),
+    seasonality_alpha: ranged('seasonality_alpha', r['seasonality_alpha']),
+    break_min_rows: ranged('break_min_rows', r['break_min_rows']),
+    factor_min_days: ranged('factor_min_days', r['factor_min_days']),
+    factor_t: ranged('factor_t', r['factor_t']),
+    agent_max_atoms: ranged('agent_max_atoms', r['agent_max_atoms']),
+    agent_pair_share: ranged('agent_pair_share', r['agent_pair_share']),
+    board_bins: ranged('board_bins', r['board_bins']),
   };
   if (q.min_half_life > q.max_half_life) {
     q.min_half_life = QUANT_DEFAULTS.min_half_life;
@@ -304,6 +350,10 @@ export function sanitizeQuant(raw: unknown): QuantSettings {
   if (!q.event_horizons.includes(q.event_horizon)) {
     q.event_horizons = [...QUANT_DEFAULTS.event_horizons];
     q.event_horizon = QUANT_DEFAULTS.event_horizon;
+  }
+  if (q.break_min_rows > q.break_history) {
+    q.break_min_rows = QUANT_DEFAULTS.break_min_rows;
+    q.break_history = QUANT_DEFAULTS.break_history;
   }
   if (q.ranking_pool < q.ranking_candidates) {
     q.ranking_pool = QUANT_DEFAULTS.ranking_pool;

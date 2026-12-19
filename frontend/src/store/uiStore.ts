@@ -109,6 +109,7 @@ export type Modal =
   | 'synthetic'
   | 'syntheticDelete'
   | 'symbolNote'
+  | 'taseSearch'
   | 'alert'
   | 'watcher'
   | 'templateSave'

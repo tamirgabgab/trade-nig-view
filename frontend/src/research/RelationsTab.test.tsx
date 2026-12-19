@@ -96,6 +96,7 @@ const factors = {
   sentence: 'MSFT moves 1.12 times the market; no factor tilt is significant.',
   note: 'Long-only factor ETFs less SPY measure tilts, not the academic long-short factors.',
   missing: [],
+  significant: 2,
 };
 
 function stub(computed: boolean, run: Partial<typeof result> = {}) {

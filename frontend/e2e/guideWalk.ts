@@ -410,6 +410,7 @@ export async function walkApp(page: Page): Promise<Map<string, string>> {
 
   await walkStrategy(page, collect);
   await walkSynthetic(page, collect);
+  await walkTase(page, collect);
 
   // The calendar (LP1): the rail's page, a month and its agenda.
   await page.getByRole('button', { name: 'Open calendar' }).click();
@@ -740,6 +741,24 @@ async function walkSynthetic(page: Page, collect: Collect): Promise<void> {
   await dialog.getByLabel('Kind').selectOption('shuffle');
   await collect('synthetic: shuffle');
   await dialog.getByRole('button', { name: 'Cancel' }).click();
+}
+
+/** Find a Tel Aviv security (XY11b): Yahoo's recorded answer and a result's card, closed without
+ *  adding it. */
+async function walkTase(page: Page, collect: Collect): Promise<void> {
+  await page.getByRole('button', { name: /^Symbol search: / }).click();
+  await page
+    .getByRole('dialog', { name: 'Symbol search' })
+    .getByRole('button', { name: 'Find a Tel Aviv security…' })
+    .click();
+  const dialog = page.getByRole('dialog', { name: 'Find a Tel Aviv security' });
+  await dialog.getByRole('textbox').fill('Elbit');
+  await dialog.getByRole('button', { name: 'Search Yahoo' }).click();
+  await dialog.getByRole('button', { name: /^ESLT\.TA/ }).click();
+  await expect(dialog.getByRole('button', { name: 'Add ESLT.TA' })).toBeVisible();
+  await collect('a Tel Aviv security found on Yahoo');
+  await page.keyboard.press('Escape');
+  await expect(dialog).toBeHidden();
 }
 
 /** The Planner's runs on the E2E data (its defaults ask for SPY and later data than it has). */

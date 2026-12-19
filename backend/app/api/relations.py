@@ -134,6 +134,7 @@ class FactorExposure(BaseModel):
     sentence: str
     note: str = TILTS
     missing: list[str] = Field(description="Factor ETFs with no daily bars here yet")
+    significant: float = Field(description="|t| from which a factor reads as significant")
 
 
 class EquityIn(BaseModel):
@@ -328,6 +329,7 @@ def exposure(
     daily: Daily,
     universe: Universe,
     subject: str,
+    q: Quant,
     last: int | None = None,
 ) -> FactorExposure:
     """The factor regression of the series ``values`` on its ``days`` (the last ``last``
@@ -351,7 +353,7 @@ def exposure(
         ret, kept_days = ret[-last:], kept_days[-(last + 1) :]
     y, spy = ret[:, 0], ret[:, 1]
     f = np.column_stack([spy, *(ret[:, k] - spy for k in range(2, ret.shape[1]))])
-    fit = factors.regress(y, f) if not missing else None
+    fit = factors.regress(y, f, min_days=q.factor_min_days) if not missing else None
     years = (int(kept_days[-1]) - int(kept_days[0])) / 365.25 if len(kept_days) > 1 else 0.0
     per_year = len(y) / years if years > 0 else factors.BARS_A_YEAR
     parts = None if fit is None else factors.contributions(fit, y, f, per_year)
@@ -382,7 +384,9 @@ def exposure(
     text = (
         f"No daily bars of {', '.join(missing)} here yet: they are downloading."
         if missing
-        else factors.sentence(fit, parts, names, subject, per_year, len(y))
+        else factors.sentence(
+            fit, parts, names, subject, per_year, len(y), q.factor_min_days, q.factor_t
+        )
     )
     return FactorExposure(
         subject=subject,
@@ -396,6 +400,7 @@ def exposure(
         rows=rows,
         sentence=text,
         missing=missing,
+        significant=q.factor_t,
     )
 
 
@@ -418,7 +423,8 @@ def stock_factors(
 ) -> FactorExposure:
     """A stock's daily returns over Settings > Quant's ``factor_window`` days; a stock of the
     research universe only (the breaks table's) resolves there (QB-D9)."""
-    window = _quant(request).factor_window
+    q = _quant(request)
+    window = q.factor_window
     member = research.member(symbol)
     info = service.resolve(symbol) if member is None else member.info
     daily = Daily(service, queue, window + window // 5 + 10)
@@ -426,12 +432,13 @@ def stock_factors(
     if frame is None:
         raise daily.waiting()
     return exposure(
-        frame.time // SECONDS_PER_DAY, frame.adj_close, daily, universe, info.symbol, window
+        frame.time // SECONDS_PER_DAY, frame.adj_close, daily, universe, info.symbol, q, window
     )
 
 
 @router.post("/factors", response_model=FactorExposure)
 def equity_factors(
+    request: Request,
     body: EquityIn,
     service: Annotated[BarService, Depends(get_bar_service)],
     queue: Annotated[BackfillQueue, Depends(get_backfill)],
@@ -441,7 +448,8 @@ def equity_factors(
     days, values = last_per_day(
         np.asarray(body.days, dtype=np.int64), np.asarray(body.equity, dtype=np.float64)
     )
-    return exposure(days, values, Daily(service, queue, None), universe, body.subject)
+    daily = Daily(service, queue, None)
+    return exposure(days, values, daily, universe, body.subject, _quant(request))
 
 
 def _date(day: int) -> date:

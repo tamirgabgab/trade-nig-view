@@ -496,7 +496,13 @@ class ResearchAgent:
         cut, pct = held
         # Each run on the same holdout draws other pairs and triples (the singles are all of
         # them): rerunning explores, and every draw stays counted.
-        cands = candidates(space, req.budget or q.agent_budget, s.calculations.seed + runs)
+        cands = candidates(
+            space,
+            req.budget or q.agent_budget,
+            s.calculations.seed + runs,
+            q.agent_max_atoms,
+            q.agent_pair_share / 100,
+        )
         cfg = _config(s, req, h, cut)
         exprs = [a.expr for a in space]
         early = ag.discovery_slice(symbols, cut)  # the search never gets a bar of the holdout

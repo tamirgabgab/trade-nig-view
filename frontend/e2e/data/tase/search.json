@@ -1,0 +1,67 @@
+{
+  "elbit": [
+    {
+      "symbol": "ESLT",
+      "exchange": "NMS",
+      "quoteType": "EQUITY",
+      "shortname": "Elbit Systems Ltd.",
+      "longname": "Elbit Systems Ltd.",
+      "exchDisp": "NASDAQ",
+      "typeDisp": "Equity"
+    },
+    {
+      "symbol": "ESLT.TA",
+      "exchange": "TLV",
+      "quoteType": "EQUITY",
+      "shortname": "ELBIT SYSTEMS LTD",
+      "longname": "Elbit Systems Ltd.",
+      "exchDisp": "Tel Aviv",
+      "typeDisp": "Equity"
+    },
+    {
+      "symbol": "EB2.F",
+      "exchange": "FRA",
+      "quoteType": "EQUITY",
+      "shortname": "ELBIT SYSTEMS LTD.            R",
+      "longname": "Elbit Systems Ltd.",
+      "exchDisp": "Frankfurt",
+      "typeDisp": "Equity"
+    },
+    {
+      "symbol": "ELRL.TA",
+      "exchange": "TLV",
+      "quoteType": "EQUITY",
+      "shortname": "ELBIT REAL ESTATE",
+      "longname": "Elbit Real Estate Ltd.",
+      "exchDisp": "Tel Aviv",
+      "typeDisp": "Equity"
+    },
+    {
+      "symbol": "EB2.DU",
+      "exchange": "DUS",
+      "quoteType": "EQUITY",
+      "shortname": "ELBIT SYSTEMS LTD.            R",
+      "longname": "Elbit Systems Ltd",
+      "exchDisp": "Dusseldorf Stock Exchange",
+      "typeDisp": "Equity"
+    },
+    {
+      "symbol": "EB2.HA",
+      "exchange": "HAN",
+      "quoteType": "EQUITY",
+      "shortname": "ELBIT SYSTEMS LTD.            R",
+      "longname": "Elbit Systems Ltd",
+      "exchDisp": "Hanover",
+      "typeDisp": "Equity"
+    },
+    {
+      "symbol": "EB2.HM",
+      "exchange": "HAM",
+      "quoteType": "EQUITY",
+      "shortname": "ELBIT SYSTEMS LTD.            R",
+      "longname": "Elbit Systems Ltd",
+      "exchDisp": "Hamburg",
+      "typeDisp": "Equity"
+    }
+  ]
+}

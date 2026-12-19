@@ -28,7 +28,7 @@ from statistics import NormalDist
 from typing import Annotated, Literal, cast
 
 import numpy as np
-from fastapi import APIRouter, Depends, Query
+from fastapi import APIRouter, Depends, Query, Request
 from pydantic import BaseModel, Field, ValidationError
 
 from app.agent.accounts import (
@@ -106,6 +106,7 @@ from app.models.layouts import DocumentName
 from app.models.lessons import PaperLessons, PaperLessonsQuery, StrategyLesson
 from app.models.settings import Agents
 from app.planner.data import USD_ILS_BOI
+from app.settings_live import LiveSettings
 
 router = APIRouter(tags=["accounts"])
 
@@ -713,6 +714,7 @@ def get_account(
 
 @router.get("/accounts/{agent_id}/factors", response_model=FactorExposure)
 def account_factors(
+    request: Request,
     agent_id: DocumentName,
     desk: Annotated[Desk, Depends(get_desk)],
     macro: Annotated[MacroService, Depends(get_macro_service)],
@@ -743,7 +745,8 @@ def account_factors(
     days, values = last_per_day(
         local_wall_seconds(times, NEW_YORK) // SECONDS_PER_DAY, np.asarray(out.equity, float)
     )
-    return exposure(days, values, Daily(desk.service, queue, None), universe, "this account")
+    q = cast("LiveSettings", request.app.state.live).get().quant
+    return exposure(days, values, Daily(desk.service, queue, None), universe, "this account", q)
 
 
 def _wall(row: JournalRow) -> datetime:

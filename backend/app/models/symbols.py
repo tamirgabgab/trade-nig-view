@@ -131,3 +131,31 @@ class SymbolInfo(BaseModel):
     def session_start_minutes(self) -> int | None:
         """``session_start`` in minutes after local midnight (see ``app.data.sessions``)."""
         return None if self.session_start is None else parse_session_start(self.session_start)
+
+
+#: The watchlist section of the securities added from Yahoo's search (XY11b).
+ADDED_GROUP = "Added"
+
+
+class TaseFound(BaseModel):
+    """One Tel Aviv share or ETF of Yahoo's search (XY11b)."""
+
+    symbol: str = Field(description="Yahoo's symbol, e.g. 'ESLT.TA'")
+    name: str
+    type: Literal["stock", "etf"]
+    known: bool = Field(description="Already in the universe (curated or added): opened, not added")
+
+
+class TasePreview(BaseModel):
+    """What adding a Tel Aviv security would give, read from Yahoo before it is added (XY11b)."""
+
+    info: SymbolInfo = Field(description="The symbol as it would be added (decimals included)")
+    first: str = Field(description="The first daily bar's day, YYYY-MM-DD (kept bars only)")
+    last: str = Field(description="The last daily bar's day, YYYY-MM-DD")
+    bars: int = Field(description="Daily bars kept after the checks")
+    dropped: int = Field(
+        description="Daily bars dropped by the checks (an open outside its high-low range, a "
+        "bond fund's base price)"
+    )
+    open_days: int = Field(description="Tel Aviv's open days from the first bar to the last")
+    unpriced_days: int = Field(description="Of those, the days with no bar")

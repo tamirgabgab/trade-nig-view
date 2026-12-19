@@ -945,7 +945,7 @@ no broker, no order. The questions before each round are at the end of the plan.
 - [x] XY9 — The chat reads the app: the catalogue's tools and the screen's context (ADR 0180)
 - [x] XY10 — The chat proposes on the chart: drawings, indicators, alerts, screens, a strategy draft, each confirmed
 - [x] XY11 — The chat and the bot: watchers and paper agents, through the existing gates (ADR 0185)
-- [ ] XY11b — Find a Tel Aviv security by Yahoo's search and add it to the universe (the user's answer before AB5)
+- [x] XY11b — Find a Tel Aviv security by Yahoo's search and add it to the universe (the user's answer before AB5) (ADR 0187)
 - [ ] XY12 — My real portfolio, the ledger: accounts, transactions, CSV import, holdings, cost basis
 - [ ] XY13 — Value and performance: the daily value, TWR and MWR, shekels and dollars
 - [ ] XY14 — Allocation, targets and a rebalancing plan with its tax and fees
@@ -974,7 +974,7 @@ against XY10 to XY17 is the user's call. The questions before each round are at 
 - [x] UT2 — The right rail with names and pinned tabs; transitions between views and of the side panel (ADR 0182)
 - [x] UT3 — The side panel wide (half the window) and split (two tabs at once); two-column layouts when wide (ADR 0184)
 - [x] UT4 — The notification centre: a bell with unread messages, every message kept with a link to its place
-  (ADR 0187)
+  (ADR 0188)
 - [ ] UT5 — The Today view: what changed in your own things since the last look, pulled, never pushed
 - [ ] UT6 — One kit for the page charts: the axis, a hover readout, a crosshair, zoom, PNG
 - [ ] UT7 — The Planner's results as a story: a sentence, the chart, the numbers; the assumptions folded

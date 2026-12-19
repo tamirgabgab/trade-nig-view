@@ -62,13 +62,24 @@ def _v3_symbol_notes(conn: sqlite3.Connection) -> None:
     conn.execute(DOCUMENTS_SCHEMA.format(table="symbol_notes"))
 
 
-def _v4_inbox(conn: sqlite3.Connection) -> None:
-    """UT4 (ADR 0185): the notification centre's messages (``app.storage.inbox``)."""
+def _v4_added_symbols(conn: sqlite3.Connection) -> None:
+    """XY11b: the Tel Aviv securities added from Yahoo's search (``app.storage.added_symbols``),
+    a document table."""
+    conn.execute(DOCUMENTS_SCHEMA.format(table="added_symbols"))
+
+
+def _v5_inbox(conn: sqlite3.Connection) -> None:
+    """UT4 (ADR 0188): the notification centre's messages (``app.storage.inbox``)."""
     conn.execute(INBOX_SCHEMA)
     conn.execute(INBOX_INDEX)
 
 
-MIGRATIONS: tuple[Migration, ...] = (_v2_chat_conversations, _v3_symbol_notes, _v4_inbox)
+MIGRATIONS: tuple[Migration, ...] = (
+    _v2_chat_conversations,
+    _v3_symbol_notes,
+    _v4_added_symbols,
+    _v5_inbox,
+)
 VERSION = 1 + len(MIGRATIONS)
 #: How long a start waits for another process's migration (or write) before it gives up.
 LOCK_S = 600.0

@@ -46,7 +46,7 @@ user's machine.
 - **A wide and split side panel** (UT3, ADR 0184): each tab keeps its own width, Strategy opens at half the window
   and Widen the panel makes any tab so; Open below (or Shift+click on the rail) shows a second tab under the first,
   with a line between them; from 600 px Strategy, Scan, the Journal and the leaderboard lay out in two columns.
-- **The notification centre** (UT4, ADR 0187): a bell in the top bar with the unread count keeps, for 30 days, the
+- **The notification centre** (UT4, ADR 0188): a bell in the top bar with the unread count keeps, for 30 days, the
   alerts and watchers that fired, the follow-ups, the paper accounts' notes, a failed backup and the app's failures
   and Undo toasts, whatever the channels say; a click goes where it happened, and every window shows the same.
 
@@ -255,6 +255,11 @@ user's machine.
   paper agent's variant (its models and equal or fixed weights) shows its walk-forward and holdout beside the agent
   (a table and one chart, the Deflated Sharpe among the variants proposed), and Apply creates it as a new paper agent
   beside it, on paper; a live account is never changed. One run an answer, ten a day; every run and variant counted.
+- **A Tel Aviv security from Yahoo** (XY11b, ADR 0187): **Find a Tel Aviv security…** in the symbol search asks
+  Yahoo's search for a Tel Aviv share or ETF by its English name or ticker, shows the picked one's daily bars, unit
+  (agorot shown in shekels), decimals, days with no price and bars dropped, and adds it to the universe's Added
+  group (kept in `app.db`) and a watchlist, with Undo. It works wherever a symbol is typed and is backfilled, but
+  joins no whole-universe run, so no existing result moves; Remove is refused while anything uses it.
 - **Day trading, reviewed** (ADR 0140): the Phase DT review register (`docs/DT_REVIEW.md`), a learn index page
   ("Day trading: the path, page by page") and the guide's "Day trading: where to start"; its open items closed
   (ADR 0144): "beats the constant" only by a Diebold-Mariano test at Settings' confidence, each odds source beside

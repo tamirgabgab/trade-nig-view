@@ -18,8 +18,9 @@ costs, after counting every condition this holdout has ever judged?"*
 (`rsi(14) < 30`), one output against another (`close > sma(200)`), a cross (`cross_above(close, sma(50))`), a z-score
 (`zscore(close, 20) < -2`), a trend (`rising(sma(50), 5)`) and a time (`weekday == 1`), plus, when asked, QB8's 12-1
 momentum and 52-week high as conditions. The parameters sit on a coarse grid of round values. A **candidate** is one
-to three atoms joined by AND, at most one atom per indicator family. Every single atom comes first, then pairs and
-triples drawn by a seeded generator until the budget is spent, so a rerun tries the same list.
+to three atoms joined by AND (Settings › Quant › Research agent: one to four), at most one atom per indicator family.
+Every single atom comes first, then pairs (60 % of the budget left, Settings' **Pairs**) and the larger ones drawn by a
+seeded generator until the budget is spent, so a rerun tries the same list.
 
 **The split.** A day $\tau$ splits the history: the bars before it are **discovery**, the bars from it on the
 **holdout**, the last share of the set's bars pooled over its symbols. The first run on a set, side and horizon fixes

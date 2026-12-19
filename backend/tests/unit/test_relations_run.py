@@ -32,7 +32,7 @@ def params(
 ) -> Params:
     base = Params.of(AppSettings())
     return Params(source, window, base.break_window, base.coverage, base.history,
-                  base.fdr_q, base.fdr_method, regression)  # fmt: skip
+                  base.fdr_q, base.fdr_method, regression, base.min_rows)  # fmt: skip
 
 
 def test_isolated_missing_bars_count_once() -> None:

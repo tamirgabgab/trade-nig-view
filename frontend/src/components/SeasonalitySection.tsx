@@ -2,16 +2,16 @@ import { useSeasonality, type SeasonCell } from '../api/seasonality.ts';
 import { barSeconds } from '../chart/visibleRange.ts';
 import { useChartStore } from '../store/chartStore.ts';
 import { useReplayStore } from '../store/replayStore.ts';
+import { useSettingsStore } from '../store/settingsStore.ts';
 import { formatDay } from './calendar.ts';
 import { format } from './formatNumber.ts';
 import { LearnLink } from './LearnLink.tsx';
 import styles from './StatisticsPanel.module.css';
 
-/** Holm-adjusted p under which a cell is marked. */
-const ALPHA = 0.05;
 const pct = (v: number) => format(v, 'fraction');
 
-function cutTable(title: string, cells: SeasonCell[]) {
+/** `alpha`: the Holm-adjusted p under which a cell is marked (the response's, DEF13). */
+function cutTable(title: string, cells: SeasonCell[], alpha: number) {
   return (
     <table className={styles.season} aria-label={title}>
       <thead>
@@ -28,7 +28,7 @@ function cutTable(title: string, cells: SeasonCell[]) {
         {cells.map((c) => (
           <tr
             key={c.label}
-            className={c.p_holm !== null && c.p_holm < ALPHA ? styles.significant : undefined}
+            className={c.p_holm !== null && c.p_holm < alpha ? styles.significant : undefined}
           >
             <th scope="row">{c.label}</th>
             <td>{pct(c.mean)}</td>
@@ -55,7 +55,11 @@ export function SeasonalitySection({ returns }: { returns: 'log' | 'simple' }) {
   const replaying = useReplayStore((s) => s.mode === 'on' && s.symbol === symbol);
   const cursor = useReplayStore((s) => s.cursor);
   const origin = replaying && cursor !== null ? barSeconds(cursor) : null;
-  const result = useSeasonality({ symbol, returns, adjusted, origin });
+  // Settings › Quant's (DEF13), sent so a change is read at once; the response echoes them.
+  const minN = useSettingsStore((s) => s.quant.seasonality_min_n);
+  const turnDays = useSettingsStore((s) => s.quant.seasonality_turn_days);
+  const alpha = useSettingsStore((s) => s.quant.seasonality_alpha);
+  const result = useSeasonality({ symbol, returns, adjusted, origin, minN, turnDays, alpha });
   const data = result.data;
   return (
     <section aria-label="Seasonality">
@@ -72,12 +76,14 @@ export function SeasonalitySection({ returns }: { returns: 'log' | 'simple' }) {
         <>
           <p className={styles.summary}>
             {formatDay(data.first)} → {formatDay(data.last)}, whole months only. Each cell against
-            the rest of its cut; marked where Holm&apos;s p is under {format(ALPHA, 'stat')} over
-            all the cells (<LearnLink target="seasonality">how it is tested</LearnLink>).
+            the rest of its cut, from {format(data.min_n, 'count')} days; marked where Holm&apos;s p
+            is under {format(data.alpha, 'stat')} over all the cells; the turn is the last day and{' '}
+            {format(data.turn_days, 'count')} after (
+            <LearnLink target="seasonality">how it is tested</LearnLink>).
           </p>
-          {cutTable('Month', data.months)}
-          {cutTable('Weekday', data.weekdays)}
-          {cutTable('Turn of month', data.turn)}
+          {cutTable('Month', data.months, data.alpha)}
+          {cutTable('Weekday', data.weekdays, data.alpha)}
+          {cutTable('Turn of month', data.turn, data.alpha)}
         </>
       )}
     </section>

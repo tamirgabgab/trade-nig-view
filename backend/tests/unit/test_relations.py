@@ -157,6 +157,23 @@ def test_the_sentence_follows_its_rules(
     assert want in text
 
 
+def test_the_days_and_the_t_come_from_settings() -> None:
+    """DEF13: a regression's fewest days and the |t| of a significant factor."""
+    assert factors.regress(np.zeros(10), np.zeros((10, 2)), min_days=10) is None  # no spread
+    rng = np.random.default_rng(0)
+    f = rng.normal(0, 0.01, (40, 1))
+    y = 1.2 * f[:, 0] + rng.normal(0, 1e-4, 40)
+    assert factors.regress(y, f) is None  # under 60
+    assert factors.regress(y, f, min_days=30) is not None
+    fit = factors.Fit(np.array([0.0, 1.0, 0.5]), np.array([1.0, 2.5, 3.0]), 0.5, 4, 500, 0.1 / 252)
+    parts = np.array([0.06, 0.02, 0.02])
+    names: list[factors.Factor] = ["market", "momentum"]
+    assert "leans to" in factors.sentence(fit, parts, names, "x")
+    strict = factors.sentence(fit, parts, names, "x", significant=3.5)
+    assert "under 3.50" in strict
+    assert "at least 90" in factors.sentence(None, None, names, "x", rows=80, min_days=90)
+
+
 def test_no_fit_says_why() -> None:
     assert "Too few days" in factors.sentence(None, None, ["market"], "x", rows=59)
     assert "did not move" in factors.sentence(None, None, ["market"], "x", rows=500)

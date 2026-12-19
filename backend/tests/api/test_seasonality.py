@@ -12,7 +12,7 @@ from app.data.bar_service import BarService, BarsResult
 from app.models.bars import BarFrame
 
 
-def season(client: TestClient, status: int = 200, **params: str | int) -> Any:
+def season(client: TestClient, status: int = 200, **params: str | float) -> Any:
     response = client.get("/api/seasonality", params={"symbol": "AAPL", **params})
     assert response.status_code == status, response.text
     return response.json()
@@ -30,6 +30,28 @@ def test_the_three_cuts(e2e_client: TestClient) -> None:
     assert tested
     assert all(c["p"] <= c["p_holm"] <= 1 for c in tested)
     assert season(e2e_client, returns="simple")["returns"] == "simple"
+
+
+def test_settings_and_the_query_set_the_test_and_are_echoed(e2e_client: TestClient) -> None:
+    """DEF13: Settings > Quant's fewest days, turn days and level, unless the query asks."""
+    body = season(e2e_client)
+    assert (body["min_n"], body["turn_days"], body["alpha"]) == (30, 3, 0.05)
+    got = e2e_client.get("/api/settings").json()
+    settings = got["settings"]
+    settings["quant"] |= {"seasonality_min_n": 200, "seasonality_turn_days": 1}
+    settings["quant"]["seasonality_alpha"] = 0.01
+    saved = e2e_client.put(
+        "/api/settings", json={"revision": got["revision"], "settings": settings}
+    )
+    assert saved.status_code == 200, saved.text
+    strict = season(e2e_client)
+    assert (strict["min_n"], strict["turn_days"], strict["alpha"]) == (200, 1, 0.01)
+    # A month under 200 days has no interval or p; one turn day is a smaller turn.
+    assert all(c["ci_low"] is None for c in strict["months"] if c["n"] < 200)
+    assert strict["turn"][0]["n"] < body["turn"][0]["n"]
+    asked = season(e2e_client, min_n=30, turn_days=3, alpha=0.05)
+    assert asked["turn"] == body["turn"]
+    assert season(e2e_client, 422, min_n=5)["status"] == 422
 
 
 def test_replay_and_short_history(e2e_client: TestClient) -> None:

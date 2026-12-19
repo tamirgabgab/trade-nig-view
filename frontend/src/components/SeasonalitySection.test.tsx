@@ -25,6 +25,9 @@ const BODY = {
   months: [cell('Jan', { mean: 0.0021, p: 0.001, p_holm: 0.012 }), cell('Feb')],
   weekdays: [cell('Mon', { n: 25, ci_low: null, ci_high: null, p: null, p_holm: null })],
   turn: [cell('Turn of month'), cell('Rest of month', { p: null, p_holm: null })],
+  min_n: 30,
+  turn_days: 3,
+  alpha: 0.05,
 };
 
 let asked: URL | null = null;
@@ -62,6 +65,21 @@ describe('SeasonalitySection (SA1)', () => {
     expect(asked?.searchParams.get('returns')).toBe('simple');
     expect(asked?.searchParams.get('adjusted')).toBe('true');
     expect(asked?.searchParams.has('origin')).toBe(false);
+    // Settings › Quant's (DEF13), sent and read back from the response.
+    expect(asked?.searchParams.get('min_n')).toBe('30');
+    expect(asked?.searchParams.get('turn_days')).toBe('3');
+    expect(asked?.searchParams.get('alpha')).toBe('0.05');
+    expect(screen.getByText(/from 30 days; marked where Holm/)).toBeInTheDocument();
+  });
+
+  it('marks from the level the response echoes (DEF13)', async () => {
+    stubApi({
+      '/api/seasonality': () =>
+        Promise.resolve(new Response(JSON.stringify({ ...BODY, alpha: 0.01 }), { status: 200 })),
+    });
+    renderWithQuery(<SeasonalitySection returns="log" />);
+    const months = await screen.findByRole('table', { name: 'Month' });
+    expect(within(months).getByRole('row', { name: /Jan/ }).className).not.toMatch(/significant/);
   });
 
   it('stops at the replay cursor', async () => {
