@@ -1732,7 +1732,7 @@
     "Portfolio › Add account": "guide-portfolio#accounts",
     "Portfolio › Add transaction": "guide-portfolio#transactions",
     "Portfolio › Import CSV": "guide-portfolio#importing-a-csv",
-    "Portfolio › Open its guide section": "guide-portfolio",
+    "Portfolio › Open its guide section": "guide-portfolio#accounts",
     "Portfolio › Account": "guide-portfolio#accounts",
     "Portfolio › Delete account": "guide-portfolio#accounts",
     "Portfolio › Check splits": "guide-portfolio#splits",
@@ -1785,7 +1785,7 @@
     "Add transaction › From currency": "guide-portfolio#transactions",
     "Add transaction › Amount converted": "guide-portfolio#transactions",
     "Add transaction › Balance": "guide-portfolio#transactions",
-    "Watchlist and details › Sidebar widgets › Pages › Open portfolio": "guide-portfolio"
+    "Watchlist and details › Sidebar widgets › Pages › Open portfolio": "guide-portfolio#accounts"
   },
   "manual": {
     "Claude chat (the drawer over a page) › Close the chat / Open its guide section / the panel": "guide-skills#the-chat-panel",

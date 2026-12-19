@@ -53,10 +53,10 @@ the plan's rule is that ChartLab never reaches one.
   - The mapping: a header per field; a value of the kind column per kind; day first or month first; the currency of
     rows without one; and whether shekel prices are in agorot.
   - The reader handles UTF-8 (with or without a BOM), UTF-16 with its BOM and Windows-1255. The delimiter is found by
-    `csv.Sniffer`. The header row is the first with the most cells without a digit (headers are words; a data row's dates
-    and numbers are not; a report's title is one cell); a blank
-    header is named "Column n" and a repeated one "name (2)", so each column can be mapped. Numbers read with thousands
-    commas, a decimal comma, `(x)` and `x-`, the minus sign and a currency sign beside them.
+    `csv.Sniffer`. The header row is the first with the most cells without a digit (headers are words; a data row's
+    dates and numbers are not; a report's title is one cell); a blank header is named "Column n" and a repeated one
+    "name (2)", so each column can be mapped. Numbers read with thousands commas, a decimal comma, `(x)` and `x-`, the
+    minus sign and a currency sign or code beside them.
   - Amounts are read as their size (a bank writes a tax paid as negative and a broker as positive), so a tax refund is
     a value of the kind column the mapping sends to `tax_refund`: a tax of the amount below 0. A split and a
     conversion are entered in the form, not imported.
