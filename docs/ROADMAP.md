@@ -988,6 +988,28 @@ existing number changes.
   the calendar as `.ics`; seasonality in Statistics; the volume profile (visible range, fixed range, per session)
   (2026-12-18, ADR 0186: `app.db` schema version 3)
 
+### Phase TY — Trinity and yield: withdrawal rules, deposits, distributions, Home vs Market compared (planned 2026-12-19)
+Asked for by the user on 2026-12-19 ([TY_PLAN.md](TY_PLAN.md)): 22 of 34 proposals for the Withdraw tab (the
+"Trinity" research), the tracking of the user's own sum and the Home vs Market comparison. No existing number moves:
+every rule, deposit kind, world model and metric is new and off by default. Its place against XY12 to XY17 and UT5
+to UT9 is the user's call. The questions before each round are in the plan.
+- [ ] TY0 — The objective: one choice for every study (the end value, the area under the net worth, the total
+  withdrawals, PV of income plus a bequest, CRRA utility, the worst year, P(goal))
+- [ ] TY1 — The rule engine opened; the target-balance rule with negative withdrawals (injections) and its caps
+- [ ] TY2 — Guardrails (Guyton-Klinger), VPW, a floor and a ceiling on the yearly change
+- [ ] TY3 — Events and needs by age (one-off withdrawals and inflows, a pension, a personal inflation); the reverse
+  solver widened (the capital for an income, the largest target)
+- [ ] TY4 — Deposits that follow the path: value averaging, buy the dip, a glide path
+- [ ] TY5 — A distribution from a chosen symbol (range, interval, iid / block / stationary bootstrap, permutation,
+  rescaled); a synthetic twin
+- [ ] TY6 — K2's and K3's generators and TY5's sources in the Planner's worlds, several assets jointly; stress
+  scenarios at the start of the plan
+- [ ] TY7 — Three to four options
+- [ ] TY8 — The options' fan over time with P(A > B) by month; the scatter of the worlds with a click to a path
+- [ ] TY9 — The waterfall of where the money went; the two-dimensional breakeven map
+- [ ] TY10 — The plan against reality: the actual balance on the saved fan, its percentile, P(success) from today
+- [ ] TY11 — Model risk (one plan on several world methods); the close: learn pages, the guide, one combined demo
+
 ### Phase ES — Employee equity: ESPP and RSU (planned 2026-12-04, later)
 Asked for by the user on 2026-12-04 ([ES_PLAN.md](ES_PLAN.md)): one employer stock for ESPP and one for RSU, their
 plans' parameters, and the Israeli tax under section 102 (the work-income part at the marginal rate, the rest a 25 %
