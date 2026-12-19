@@ -16,14 +16,18 @@ against the chat and the MCP server, the ledger against the Planner's tax, saved
 finding was fixed with a test that fails without the fix:
 
 - **Indicators:** MFI on a negative typical price (a spread) now follows its docstring and golden model (any
-  non-zero flow sum counts) instead of NaN; Ichimoku's warm-up is the longest of its three lengths (a base longer
+  non-zero flow sum counts) instead of NaN, and is NaN where the flows cancel (Pine's division by 0), never an
+  infinity; Ichimoku's warm-up is the longest of its three lengths (a base longer
   than span B started later than `warmup` said); the aroon worked example had lows above the highs.
 - **The portfolio:** a deposit typed after the shortfall it paid for gave the shortfall back (it was counted as cash
-  a second time: the value, the TWR and MWR and the plan's cash were wrong from that day); a CSV number's decimal mark
-  is its last mark, a leading `0,` is never thousands, and a semicolon file's comma is decimal; a holding's exposure in
+  a second time: the value, the TWR and MWR and the plan's cash were wrong from that day; only a deposit fills it, and
+  only what the book's cash lacked before it); a CSV number's decimal mark is its last mark, a leading `0,` is never
+  thousands, and a file whose number columns write more decimal commas than decimal points reads `12,345` as 12.345
+  (the mark is the numbers', not the delimiter's); a holding's exposure in
   the currency dimension is its security's currency, as a fund's member and the risk read it, not the currency the
-  trade was typed in; deleting an account drops its line from the account dimension's targets (kept by name); an
-  account of a fund kind that has never traded takes no new money in a plan.
+  trade was typed in; deleting an account deletes the account dimension's targets that name it (kept by name; without
+  its line they no longer sum to 100 and a plan on them would sell the rest); a fund account with nothing typed takes
+  no new money in a plan (a self-directed one with a deposit does).
 - **Claude and the seams:** `GET /ledger/income` takes `fetch` (default true, the screen), and the
   `portfolio_income` tool always sends `fetch=false`, so a read from the chat or the MCP server no longer asks the
   calendar to download the held symbols; the allocation's weights, targets, drift and drift value are written
@@ -31,7 +35,8 @@ finding was fixed with a test that fails without the fix:
   app's 500 problem (`raise_app_exceptions=False`), as over HTTP; the whole prompt, the `<research>` lines with a
   run's error text included, passes the key guard; the MCP server lists the catalogue's tools when another program
   answers on the port; a conversation past Claude's context window says to start a new one instead of Claude's raw
-  400; a card state that could not be kept is retried after the next answer and said in the panel; an Undo right
+  400; a card state that could not be kept (409, a network or server failure) is retried after the next answer, the
+  newest state of each card only, and said in the panel; an Undo right
   after a Redo removes the alert or the paper-agent variant the Redo made (the id is a promise); the tests that check
   no tool writes cover the portfolio's tools, and a skill that reads `GET /journal` (which settles outcomes without
   `settle=false`) must be a writing skill.
