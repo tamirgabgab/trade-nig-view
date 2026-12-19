@@ -435,6 +435,11 @@ def rebalancing_plan(
         today.classify,
         today.quote,
     )
+    dollars = any(p.currency == "USD" for p in today.lines) or any(
+        t.currency == "USD" for t in got.trades
+    )
+    if dollars and not today.market.known:  # a dollar at one shekel would plan nonsense
+        raise LedgerRefusedError("No Bank of Israel dollar rate: a plan with dollars needs it")
     return LedgerPlan(
         trades=[_trade(t) for t in got.trades],
         conversions=[LedgerConversion(**asdict(c)) for c in got.conversions],

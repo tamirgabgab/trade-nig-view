@@ -257,6 +257,8 @@ class Market:
     price_of: Callable[[str], perf.Prices | None]
     fx: FxSeries | None
     warnings: list[str]
+    #: Whether any day has the Bank of Israel's rate (False: every rate is 1).
+    known: bool = True
 
     def rate(self, d: date) -> float | None:
         """The Bank of Israel's rate of ``d`` (the last published on or before it)."""
@@ -286,7 +288,7 @@ def market(
         for t in store.transactions()
         if t.symbol is not None and t.kind in TRADES
     }
-    return Market(x, _prices_of(service, universe, store, currencies), fx, warnings)
+    return Market(x, _prices_of(service, universe, store, currencies), fx, warnings, known)
 
 
 def _gap(a: perf.Anchor) -> float | None:

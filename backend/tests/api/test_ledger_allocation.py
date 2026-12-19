@@ -9,6 +9,7 @@ from typing import Any
 import pytest
 from fastapi.testclient import TestClient
 
+from app.errors import DataUnavailableError
 from app.models.symbols import SymbolInfo
 
 
@@ -287,3 +288,17 @@ def test_a_holding_with_no_price_is_listed_as_not_covered(client: TestClient) ->
         client, a, kind="buy", currency="ILS", symbol="ZZZ", units=10, amount=1000, day="2025-01-02"
     )
     assert "ZZZ" in _get(client, "income")["not_covered"]
+
+
+def test_a_plan_with_dollars_needs_the_dollar_rate(
+    client: TestClient, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    def missing(_: object) -> object:
+        raise DataUnavailableError("no rate")
+
+    a = _brokerage(client)
+    client.put("/api/ledger/targets/holding", json={"weights": {"AAA": 90, "Cash": 10}})
+    monkeypatch.setattr("app.api.ledger_performance.official_usd_ils", missing)
+    got = client.post("/api/ledger/plan", json={"dimension": "holding", "account_id": a})
+    assert got.status_code == 422
+    assert "dollar rate" in got.json()["detail"]
