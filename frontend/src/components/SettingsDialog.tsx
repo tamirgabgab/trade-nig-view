@@ -54,6 +54,7 @@ import { EquitySettings } from './EquitySettings.tsx';
 import styles from './SettingsDialog.module.css';
 import { tabPanel } from './tabPanel.ts';
 import { PrivacySettings } from './PrivacySettings.tsx';
+import { PortfolioSettings } from './PortfolioSettings.tsx';
 import { QuantSettings } from './QuantSettings.tsx';
 import { StorageSettings } from './StorageSettings.tsx';
 import { Tabs } from './Tabs.tsx';
@@ -73,6 +74,7 @@ const SECTIONS = [
   ['quant', 'Quant'],
   ['planner', 'Planner'],
   ['equity', 'Equity'],
+  ['portfolio', 'Portfolio'],
   ['agents', 'Agents'],
   ['claude', 'Claude'],
   ['notifications', 'Notifications'],
@@ -388,6 +390,15 @@ const INDEX: readonly (readonly [string, Section])[] = [
   ['Factor regression days and significant |t|', 'quant'],
   ['Research agent conditions and pairs', 'quant'],
   ['Calibration bins', 'quant'],
+  ['Smallest trade', 'portfolio'],
+  ['Largest fee', 'portfolio'],
+  ['Capital gain', 'portfolio'],
+  ['VaR level', 'portfolio'],
+  ['One holding above', 'portfolio'],
+  ['One currency above', 'portfolio'],
+  ['One sector above', 'portfolio'],
+  ["One holding's share of the VaR above", 'portfolio'],
+  ['The five largest together above', 'portfolio'],
   ['Keys', 'privacy'],
   ['What leaves the machine', 'privacy'],
   ['Log level', 'privacy'],
@@ -414,6 +425,7 @@ const RESETTABLE = [
   'quant',
   'planner',
   'equity',
+  'portfolio',
   'agents',
   'claude',
   'notifications',
@@ -614,6 +626,8 @@ export function SettingsDialog() {
             <NotificationsSettings />
           ) : section === 'quant' ? (
             <QuantSettings />
+          ) : section === 'portfolio' ? (
+            <PortfolioSettings />
           ) : section === 'privacy' ? (
             <PrivacySettings />
           ) : section === 'storage' ? (

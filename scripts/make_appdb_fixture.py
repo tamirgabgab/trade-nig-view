@@ -134,7 +134,8 @@ def through_the_api(client: TestClient) -> None:
 
 def ledger(client: TestClient) -> None:
     """XY12: an account, two typed transactions, a saved mapping and an import of one row, each
-    as the ledger checks it (no row the app would refuse); XY13: a fund with a basket, a price."""
+    as the ledger checks it (no row the app would refuse); XY13: a fund with a basket, a price;
+    XY14 and XY15: an account's fee, a set of targets and a carried loss."""
     made = client.post(
         "/api/ledger/accounts", json={"name": "Synthetic", "currency": "ILS", "kind": "brokerage"}
     )
@@ -205,6 +206,15 @@ def ledger(client: TestClient) -> None:
     for response in (  # XY13: a fund's basket and a typed price
         client.put(f"/api/ledger/baskets/{fund.json()['id']}", json=basket),
         client.put("/api/ledger/prices/SYN.TA", json={"day": "2026-01-05", "price": 12.5}),
+        client.put(
+            f"/api/ledger/accounts/{account}/terms",
+            json={"fee_min": 5, "fee_pct": 0.1, "tax_exempt": None},
+        ),
+        client.put(
+            "/api/ledger/targets/asset_type",
+            json={"weights": {"Stocks": 90, "Cash": 10}, "active": True},
+        ),
+        client.put("/api/ledger/carried-loss", json={"amount": 1000, "year": 2025}),
     ):
         if not response.is_success:
             raise SystemExit(response.text)

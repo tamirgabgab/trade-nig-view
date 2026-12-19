@@ -237,6 +237,8 @@ ALLOWED = {
     ("api/planner.py", "_rates_path"),
     # The Equity tab's worlds (ES5): history's CPI, then each world's own drawn one.
     ("api/equity_worlds.py", "history_of"),
+    # The real portfolio's tax (XY14, XY15): a sale's real gain is indexed by the CPI that was.
+    ("api/ledger_allocation.py", "_indexes"),
 }
 READERS = {"historical_cpi", "historical_anchor"}
 

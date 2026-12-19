@@ -103,3 +103,19 @@
   align-items: end;
   gap: var(--space-2);
 }
+
+/* XY14 and XY15: a short number field, a list of notes, and a total off its 100%. */
+.small {
+  width: 9em;
+}
+
+.list {
+  margin: 0 0 var(--space-2);
+  padding-inline-start: var(--space-4);
+  color: var(--color-text-muted);
+  font-size: var(--text-small);
+}
+
+[data-off='true'] {
+  color: var(--color-error-text);
+}

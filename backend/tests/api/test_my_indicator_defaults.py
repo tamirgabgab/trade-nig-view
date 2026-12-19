@@ -66,6 +66,7 @@ NEW = {
     "rail",  # UT2: Settings > General > Side panel tabs
     "today_seen",  # UT5: the last look at Today
     "planner_seen",  # UT7: the tabs whose assumptions were shown
+    "portfolio",  # XY14, XY15: Settings > Portfolio
     *NEW_INDICATORS,
 }
 

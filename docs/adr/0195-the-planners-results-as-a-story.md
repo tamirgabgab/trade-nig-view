@@ -1,4 +1,4 @@
-# ADR 0194 — The Planner's results as a story
+# ADR 0195 — The Planner's results as a story
 
 - Status: Accepted (2026-12-19)
 - Round: UT7 (`docs/UT_PLAN.md`); the user's answers are in "Answers (2026-12-19, before UT7)". No number of a

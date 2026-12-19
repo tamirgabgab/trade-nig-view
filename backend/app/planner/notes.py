@@ -1,4 +1,4 @@
-"""A Planner run's notes, split for the screen (UT7, ADR 0194).
+"""A Planner run's notes, split for the screen (UT7, ADR 0195).
 
 A note is created as a plain ``str`` when it is about this run (data missing, a rate source
 switched, a value held flat, an input dropped or without effect) and as an :class:`Assumption`

@@ -948,8 +948,8 @@ no broker, no order. The questions before each round are at the end of the plan.
 - [x] XY11b — Find a Tel Aviv security by Yahoo's search and add it to the universe (the user's answer before AB5) (ADR 0187)
 - [x] XY12 — My real portfolio, the ledger: accounts, transactions, CSV import, holdings, cost basis (ADR 0190)
 - [x] XY13 — Value and performance: the daily value, TWR and MWR, shekels and dollars; a fund moved by its basket (ADR 0191)
-- [ ] XY14 — Allocation, targets and a rebalancing plan with its tax and fees
-- [ ] XY15 — Risk, income and tax by year
+- [x] XY14 — Allocation, targets and a rebalancing plan with its tax and fees (ADR 0194)
+- [x] XY15 — Risk, income and tax by year (ADR 0194)
 - [ ] XY16 — The portfolio in the rest of the app: the chart, the Planner, net worth, Claude behind its switch
 - [ ] XY17 — The close: a review of the phase, the guide, the learn pages, one combined demo
 
@@ -980,7 +980,7 @@ against XY10 to XY17 is the user's call. The questions before each round are at 
 - [x] UT6 — One kit for the page charts: the axis, a hover readout, a crosshair, zoom, PNG
   (ADR 0193)
 - [x] UT7 — The Planner's results as a story: a sentence, the chart, the numbers; the assumptions folded
-  (ADR 0194)
+  (ADR 0195)
 - [ ] UT8 — A navigator under the chart: the whole history, the visible window as a box to drag
 - [ ] UT9 — The close: a review of the phase, the guide, one combined demo
 

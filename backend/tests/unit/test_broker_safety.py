@@ -152,7 +152,17 @@ def test_the_ledgers_api_takes_no_credential(client: TestClient) -> None:
         for op in item.values():
             names |= {p["name"] for p in op.get("parameters", [])}
     schemas = spec["components"]["schemas"]
-    for name in ("LedgerAccountIn", "LedgerTransactionIn", "LedgerImportIn", "ColumnMapping"):
+    inputs = (
+        "LedgerAccountIn",
+        "LedgerTransactionIn",
+        "LedgerImportIn",
+        "ColumnMapping",
+        "LedgerTermsIn",  # XY14 and XY15
+        "LedgerTargetsIn",
+        "LedgerPlanIn",
+        "LedgerCarriedLossIn",
+    )
+    for name in inputs:
         names |= set(schemas[name]["properties"])
     assert not [n for n in names if SECRET_FIELD.search(n)]
 

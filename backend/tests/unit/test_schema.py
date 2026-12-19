@@ -594,3 +594,43 @@ def test_version_7_adds_the_baskets_and_prices_to_the_version_6_fixture(tmp_path
         assert store.prices() == {"SYN.TA": [(date(2026, 1, 5), 12.5)]}
     finally:
         store.close()
+
+
+def test_version_8_adds_the_terms_targets_and_carried_loss_to_the_version_7_fixture(
+    tmp_path: Path,
+) -> None:
+    """XY14's and XY15's migration on the committed version 7 file: backed up, the three tables
+    added with the store's own schema, every row of version 7 kept, and each written after."""
+    from app.storage.ledger import LedgerStore, TermsRow  # noqa: PLC0415
+    from tests.conftest import FIXTURES_DIR  # noqa: PLC0415
+
+    path = tmp_path / "app.db"
+    path.write_bytes((FIXTURES_DIR / "appdb" / "app-v7.db").read_bytes())
+    assert file_version(path) == 7
+    names = ("ledger_account_terms", "ledger_targets", "ledger_carried_loss")
+    assert all(_sql(path, n) is None for n in names)
+    before = _dump(path)[1]
+    opened = schema.ensure(path, migrations=schema.MIGRATIONS[:7], commit="c0ffee", now=_now)
+    assert opened.version == 8
+    assert opened.backup is not None
+    assert opened.backup.path.name.startswith("app-v7-to-v8-")
+    fresh = tmp_path / "fresh.db"
+    LedgerStore(fresh).close()
+    for name in names:
+        assert _sql(path, name) == _sql(fresh, name), name
+    rows = {line for line in before if line.startswith("INSERT") and "schema_log" not in line}
+    assert rows
+    assert rows <= set(_dump(path)[1])
+    store = LedgerStore(path)
+    try:
+        store.save_terms(1, TermsRow(5.0, 0.1, None))
+        store.save_targets("asset_type", {"Stocks": 90.0, "Cash": 10.0}, active=True)
+        store.save_targets("holding", {"AAA": 100.0}, active=True)
+        store.set_carried_loss(1000.0, 2025)
+        assert store.terms()[1] == TermsRow(5.0, 0.1, None)
+        targets = store.targets()
+        assert not targets["asset_type"].active
+        assert targets["holding"].active
+        assert store.carried_loss() == (1000.0, 2025)
+    finally:
+        store.close()

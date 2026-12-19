@@ -43,6 +43,11 @@ import {
   sanitizeNotifications,
   type NotificationSettings,
 } from './notificationSettings.ts';
+import {
+  PORTFOLIO_DEFAULTS,
+  sanitizePortfolio,
+  type PortfolioSettings,
+} from './portfolioSettings.ts';
 import { QUANT_DEFAULTS, sanitizeQuant, type QuantSettings } from './quantSettings.ts';
 import { PLANNER_DEFAULTS, sanitizePlanner, type PlannerSettings } from './plannerSettings.ts';
 import { EQUITY_SETTINGS_DEFAULTS, sanitizeEquity, type EquitySettings } from './equitySettings.ts';
@@ -213,6 +218,8 @@ interface Persisted extends InterfaceLook {
   privacy: PrivacySettings;
   /** Settings › Quant (QB1): the residual's window, half-life band and s-score levels. */
   quant: QuantSettings;
+  /** Settings › Portfolio (XY14, XY15): the plan's smallest trade, the tax base, the warnings. */
+  portfolio: PortfolioSettings;
   /** Settings › Notifications (NT1): Telegram, each kind's channels, quiet hours, the cap. */
   notifications: NotificationSettings;
   /** Settings › Day trading (DT11): the ranges' coverages, the calibration, the minimums. */
@@ -282,6 +289,7 @@ const DEFAULTS: Persisted = {
   news: NEWS_DEFAULTS,
   privacy: PRIVACY_DEFAULTS,
   quant: QUANT_DEFAULTS,
+  portfolio: PORTFOLIO_DEFAULTS,
   notifications: NOTIFICATION_DEFAULTS,
   probabilities: ODDS_DEFAULTS,
   why: WHY_DEFAULTS,
@@ -352,6 +360,7 @@ export function sanitizePersisted(persisted: unknown): Persisted {
     news: sanitizeNewsKnobs(r['news']),
     privacy: sanitizePrivacy(r['privacy']),
     quant: sanitizeQuant(r['quant']),
+    portfolio: sanitizePortfolio(r['portfolio']),
     notifications: sanitizeNotifications(r['notifications']),
     probabilities: sanitizeOddsKnobs(r['probabilities']),
     why: sanitizeWhyKnobs(r['why']),

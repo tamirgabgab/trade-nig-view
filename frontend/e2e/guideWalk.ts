@@ -558,6 +558,30 @@ async function walkPortfolio(page: Page, collect: Collect): Promise<void> {
     await region.getByRole('tab', { name: 'Performance' }).click();
     await region.getByRole('table', { name: 'Returns by period' }).waitFor();
     await collect('Portfolio: performance');
+    // XY14 and XY15: an account's fees and tax, the allocation with targets and a plan, the
+    // targets dialog, the risk and the income and tax by year.
+    await region.getByRole('button', { name: 'Fees & tax' }).click();
+    await page.getByRole('dialog', { name: 'Fees & tax: Brokerage' }).waitFor();
+    await collect('Portfolio: fees and tax');
+    await page.keyboard.press('Escape');
+    await page.request.put('/api/ledger/targets/holding', {
+      data: { weights: { AAPL: 50, 'TEVA.TA': 20, 'NOBARS.TA': 10, Cash: 20 } },
+    });
+    await region.getByRole('tab', { name: 'Allocation' }).click();
+    await region.getByRole('table', { name: 'Allocation by holding' }).waitFor();
+    await region.getByRole('button', { name: 'Make plan' }).click();
+    await region.getByLabel('Plan cost').waitFor();
+    await collect('Portfolio: allocation and plan');
+    await region.getByRole('button', { name: 'Edit targets' }).click();
+    await page.getByRole('dialog', { name: 'Targets by holding' }).waitFor();
+    await collect('Portfolio: targets');
+    await page.keyboard.press('Escape');
+    await region.getByRole('tab', { name: 'Risk' }).click();
+    await region.getByRole('table', { name: 'Warning rules' }).waitFor();
+    await collect('Portfolio: risk');
+    await region.getByRole('tab', { name: 'Income & tax' }).click();
+    await region.getByRole('form', { name: 'Loss carried from before the ledger' }).waitFor();
+    await collect('Portfolio: income and tax');
     await region
       .getByRole('combobox', { name: 'Account' })
       .selectOption({ label: 'Pension (Pension, ILS)' });

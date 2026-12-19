@@ -1,5 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 
+import { savedNow } from '../store/settingsSync.ts';
 import { apiDelete, apiGet, apiPost, apiPut, checked, type Schemas } from './client.ts';
 
 /**
@@ -213,3 +214,83 @@ export const useDeletePrice = () =>
   useLedgerMutation(({ symbol, day }: { symbol: string; day: string }) =>
     apiDelete(`/ledger/prices/${encodeURIComponent(symbol)}?day=${day}`),
   );
+
+/* XY14 and XY15 (ADR 0194): allocation, targets, the rebalancing plan, each account's fee and
+ * exemption, the risk, the income and the tax by year. The plan is computed, never sent. */
+export type LedgerAllocation = Schemas['LedgerAllocation'];
+export type LedgerGroup = Schemas['LedgerGroup'];
+export type LedgerDimension = Schemas['LedgerPlanIn']['dimension'];
+export type LedgerPlan = Schemas['LedgerPlan'];
+export type LedgerPlanIn = Schemas['LedgerPlanIn'];
+export type LedgerPlanTrade = Schemas['LedgerPlanTrade'];
+export type LedgerTerms = Schemas['LedgerTerms'];
+export type LedgerTermsIn = Schemas['LedgerTermsIn'];
+export type LedgerRisk = Schemas['LedgerRisk'];
+export type LedgerCheck = Schemas['LedgerCheck'];
+export type LedgerIncome = Schemas['LedgerIncome'];
+export type LedgerCarriedLoss = Schemas['LedgerCarriedLossIn'];
+
+export const useLedgerAllocation = () =>
+  useQuery({
+    queryKey: [...LEDGER_KEY, 'allocation'],
+    queryFn: get('/allocation', (b) => checked(b, 'dimensions', 'allocation') as LedgerAllocation),
+  });
+
+/** `extra` keys a read on what changes its answer besides the ledger (the settings it reads). */
+/** A read of what the backend computes with the saved settings: `settings` (the ones it reads)
+ *  are in the key, and the change waiting to be saved is sent first. */
+const withSettings =
+  <T>(path: string, parse: (b: unknown) => T) =>
+  async () => {
+    await savedNow();
+    return apiGet(`/ledger${path}`, parse);
+  };
+
+export const useLedgerRisk = (settings: unknown) =>
+  useQuery({
+    queryKey: [...LEDGER_KEY, 'risk', settings],
+    queryFn: withSettings('/risk', (b) => checked(b, 'checks', 'risk') as LedgerRisk),
+  });
+
+export const useLedgerIncome = (settings: unknown) =>
+  useQuery({
+    queryKey: [...LEDGER_KEY, 'income', settings],
+    queryFn: withSettings('/income', (b) => checked(b, 'years', 'income') as LedgerIncome),
+  });
+
+export const useLedgerTerms = () =>
+  useQuery({
+    queryKey: [...LEDGER_KEY, 'terms'],
+    queryFn: get('/terms', (b) => b as Record<string, LedgerTerms>),
+  });
+
+export const useSaveTargets = () =>
+  useLedgerMutation(
+    ({ dimension, weights }: { dimension: LedgerDimension; weights: Record<string, number> }) =>
+      apiPut(`/ledger/targets/${dimension}`, { weights, active: true }, () => undefined),
+  );
+
+export const useDeleteTargets = () =>
+  useLedgerMutation((dimension: LedgerDimension) => apiDelete(`/ledger/targets/${dimension}`));
+
+export const useSaveTerms = () =>
+  useLedgerMutation(({ account, terms }: { account: number; terms: LedgerTermsIn }) =>
+    apiPut(`/ledger/accounts/${String(account)}/terms`, terms, () => undefined),
+  );
+
+export const useSaveCarriedLoss = () =>
+  useLedgerMutation((body: LedgerCarriedLoss) =>
+    apiPut('/ledger/carried-loss', body, () => undefined),
+  );
+
+export const useDeleteCarriedLoss = () =>
+  useLedgerMutation(() => apiDelete('/ledger/carried-loss'));
+
+/** The plan on the button's click: it reads, and changes nothing (no ledger read refreshed). */
+export const usePlan = () =>
+  useMutation({
+    mutationFn: async (body: LedgerPlanIn) => {
+      await savedNow(); // it reads the saved Settings › Portfolio and the Planner's tax rate
+      return apiPost('/ledger/plan', body, (b) => checked(b, 'trades', 'plan') as LedgerPlan);
+    },
+  });

@@ -203,6 +203,22 @@ class Holding:
 
 
 @dataclass(frozen=True, slots=True)
+class Piece:
+    """The units of one lot a sell took (XY15): its share of the sale's proceeds after the
+    commission, and of the lot's cost (and shekel cost, None without the buy day's rate)."""
+
+    account_id: int
+    symbol: str
+    currency: Currency
+    day: date
+    buy_day: date
+    units: float
+    proceeds: float
+    cost: float
+    cost_ils: float | None
+
+
+@dataclass(frozen=True, slots=True)
 class Balance:
     day: date
     amount: float
@@ -216,13 +232,17 @@ class Book:
         default_factory=dict[tuple[int, Currency], float]
     )
     balances: dict[int, Balance] = field(default_factory=dict[int, Balance])
+    #: Every lot's piece each sell took, in the order played (XY15's tax by year).
+    sold: list[Piece] = field(default_factory=list[Piece])
 
 
 def ordered(txns: Iterable[Txn]) -> list[Txn]:
     return sorted(txns, key=lambda t: (t.day, _RANK.get(t.kind, 5), t.id))
 
 
-def _sell(holding: Holding, units: float, t: Txn) -> None:
+def sell(holding: Holding, units: float, t: Txn) -> list[Piece]:
+    """Take ``units`` first in, first out; the pieces taken, each with its share of the sale's
+    proceeds (the gross total less the commission, in proportion to the units)."""
     held = np.array([lot.units for lot in holding.lots])
     total = float(held.sum())
     if units > total * (1 + UNITS_RTOL) + 1e-12:
@@ -231,13 +251,31 @@ def _sell(holding: Holding, units: float, t: Txn) -> None:
             t.id,
         )
     taken = first_in(held[None, :], np.array([min(units, total)]))[0]
+    net = (t.amount or 0.0) - t.fee
     kept: list[Lot] = []
+    pieces: list[Piece] = []
     for lot, take in zip(holding.lots, taken.tolist(), strict=True):
-        left = 1.0 - take / lot.units
+        part = take / lot.units
+        if take > 0.0:
+            pieces.append(
+                Piece(
+                    holding.account_id,
+                    holding.symbol,
+                    holding.currency,
+                    t.day,
+                    lot.day,
+                    take,
+                    net * take / units if units > 0 else 0.0,
+                    lot.cost * part,
+                    None if lot.cost_ils is None else lot.cost_ils * part,
+                )
+            )
+        left = 1.0 - part
         if left > UNITS_RTOL:
             cost_ils = None if lot.cost_ils is None else lot.cost_ils * left
             kept.append(Lot(lot.day, lot.units * left, lot.cost * left, cost_ils))
     holding.lots = kept
+    return pieces
 
 
 def cash_moves(t: Txn) -> list[tuple[Currency, float]]:  # noqa: PLR0911 - one kind a case
@@ -282,7 +320,7 @@ def _trade(book: Book, t: Txn, rate: Rate) -> None:
     elif t.kind == "sell":
         if not holding.lots:
             raise OversoldError(f"Selling {symbol} on {t.day} while none is held", t.id)
-        _sell(holding, t.units or 0.0, t)
+        book.sold += sell(holding, t.units or 0.0, t)
     else:
         cost = (t.amount or 0.0) + t.fee
         usd = rate(t.day) if t.currency == "USD" else 1.0

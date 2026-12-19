@@ -562,6 +562,20 @@ already set keeps the values typed in it; the stocks, the salary and the savings
   concentration charts, **Worlds values first** (**Real**) and **Equity opens on** (**ESPP**, or **RSU**,
   **Together**, **Worlds**, or **The last one shown**, remembered in this browser).
 
+## Portfolio
+
+The real portfolio's rebalancing plan, its tax and its risk (XY14 and XY15). An account's fee and tax exemption are
+its own (**Fees & tax** on the Portfolio page); the gains and dividend rates are Settings › Planner's.
+
+![Settings › Portfolio](img/settings-portfolio.png)
+
+- **Rebalancing plan:** **Smallest trade** (₪1,000) and **Largest fee** (1% of the trade): a planned trade below
+  the one, or whose fee is a larger share, is left out. **Capital gain**: **By the law (the CPI or the dollar)** at
+  first, or **Nominal**; the tax by year uses the same.
+- **Risk:** **VaR level** (95%), and the warnings' thresholds: **One holding above** (20%), **One currency above**
+  (70%), **One sector above** (40%), **One holding's share of the VaR above** (30%) and **The five largest together
+  above** (60%).
+
 ## Agents
 
 What a new paper account, a new board and the paper service start with. An account already started keeps its own

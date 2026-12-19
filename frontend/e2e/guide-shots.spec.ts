@@ -401,6 +401,25 @@ test('the portfolio and a CSV import', async ({ page }) => {
     await region.getByRole('table', { name: 'Returns by period' }).waitFor();
     await page.mouse.move(0, 0);
     await page.screenshot(shot('portfolio-performance'));
+    // XY14 and XY15: the allocation with targets and a plan, the risk, the income and tax.
+    await page.request.put('/api/ledger/targets/holding', {
+      data: { weights: { AAPL: 50, 'TEVA.TA': 20, 'NOBARS.TA': 10, Cash: 20 } },
+    });
+    await region.getByRole('tab', { name: 'Allocation' }).click();
+    await region.getByRole('table', { name: 'Allocation by holding' }).waitFor();
+    await region.getByRole('radio', { name: 'With sales' }).click();
+    await region.getByRole('button', { name: 'Make plan' }).click();
+    await region.getByLabel('Plan cost').waitFor();
+    await page.mouse.move(0, 0);
+    await page.screenshot(shot('portfolio-allocation'));
+    await region.getByRole('tab', { name: 'Risk' }).click();
+    await region.getByRole('table', { name: 'Warning rules' }).waitFor();
+    await page.mouse.move(0, 0);
+    await page.screenshot(shot('portfolio-risk'));
+    await region.getByRole('tab', { name: 'Income & tax' }).click();
+    await region.getByRole('form', { name: 'Loss carried from before the ledger' }).waitFor();
+    await page.mouse.move(0, 0);
+    await page.screenshot(shot('portfolio-income'));
   } finally {
     await clearLedger(page);
   }
@@ -502,6 +521,9 @@ test('the chart', async ({ page }) => {
   // Settings › Equity (DEF9).
   await page.getByRole('tab', { name: 'Equity', exact: true }).click();
   await page.getByRole('dialog', { name: 'Settings' }).screenshot(shot('settings-equity'));
+  // Settings › Portfolio (XY14, XY15).
+  await page.getByRole('tab', { name: 'Portfolio', exact: true }).click();
+  await page.getByRole('dialog', { name: 'Settings' }).screenshot(shot('settings-portfolio'));
   // Settings › Day trading: every DT round's defaults (DT16).
   await page.getByRole('tab', { name: 'Day trading', exact: true }).click();
   await page.getByRole('dialog', { name: 'Settings' }).screenshot(shot('settings-day-trading'));

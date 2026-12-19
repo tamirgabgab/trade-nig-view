@@ -1,4 +1,4 @@
-"""UT7 (ADR 0194) split a Planner response's notes into ``warnings`` and ``assumptions``."""
+"""UT7 (ADR 0195) split a Planner response's notes into ``warnings`` and ``assumptions``."""
 
 from typing import Any
 

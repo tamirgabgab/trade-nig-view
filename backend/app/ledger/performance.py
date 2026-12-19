@@ -190,7 +190,7 @@ def _frozen(h: book.Holding) -> book.Holding:
 
 
 @dataclass(slots=True)
-class _Flags:
+class Flags:
     """The holdings valued at cost or at a carried close (each symbol's first such day)."""
 
     unpriced: set[str] = field(default_factory=set[str])
@@ -208,8 +208,8 @@ class _Flags:
         )
 
 
-def _holding(
-    h: book.Holding, prices: Prices | None, d: date, factor: float, rate: float, flags: _Flags
+def holding_value(
+    h: book.Holding, prices: Prices | None, d: date, factor: float, rate: float, flags: Flags
 ) -> float:
     """A holding's value on ``d`` in its currency: its units at the close (``factor`` for the
     account's later splits, when the close is split-adjusted; in the holding's currency at
@@ -253,7 +253,7 @@ def securities(
     held: list[book.Holding] = []
     cash: dict[tuple[int, Currency], float] = {}
     k = 0
-    flags = _Flags()
+    flags = Flags()
     put_in = defaultdict[Currency, float](float)
     for i, d in enumerate(days):
         while k < len(snapshots) and snapshots[k][0] <= d:
@@ -264,7 +264,7 @@ def securities(
             out.flow(currency, i, amount)
         for h in held:
             factor = _split_factor(splits[h.symbol], d)
-            out.add(h.currency, i, _holding(h, price_of(h.symbol), d, factor, x[i], flags))
+            out.add(h.currency, i, holding_value(h, price_of(h.symbol), d, factor, x[i], flags))
         for (_, currency), amount in cash.items():
             # Cash below 0 (trades with no deposit typed): the shortfall came from outside.
             short = -(amount + put_in[currency])
@@ -399,10 +399,15 @@ def values(
     """One account's values: by its balances when it has no trade and a balance or a basket (a
     fund), else by its securities and its cash per currency."""
     mine = [t for t in txns if t.account_id == account.id]
-    fund = account.basket is not None or any(t.kind == "balance" for t in mine)
-    if fund and not any(t.kind in TRADES for t in mine):
+    if by_balances(account, mine):
         return balances(account, mine, days, price_of, x)
     return securities(account, mine, days, price_of, x)
+
+
+def by_balances(account: Account, mine: Sequence[Txn]) -> bool:
+    """True: an account valued by its balances (a fund: no trade, and a balance or a basket)."""
+    fund = account.basket is not None or any(t.kind == "balance" for t in mine)
+    return fund and not any(t.kind in TRADES for t in mine)
 
 
 def together(parts: Iterable[Values], n: int) -> Values:
