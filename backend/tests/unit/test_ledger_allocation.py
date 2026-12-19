@@ -414,7 +414,7 @@ def test_a_fund_named_cash_is_not_cash() -> None:
     txns = [_t(0, "deposit", amount=500), _t(0, "balance", account=3, amount=2000)]
     accounts = [perf.Account(1, "brokerage", "ILS"), perf.Account(3, "pension", "ILS")]
     lines, _ = alloc.positions(
-        accounts, {**NAMES, 3: alloc.CASH}, txns, days, {}.get, np.ones(3), _kind
+        accounts, {**NAMES, 3: alloc.CASH}, txns, days, lambda _: None, np.ones(3), _kind
     )
     assert [p.value for p in lines if p.cash] == [500]
     assert alloc.group_values(lines, "holding")[alloc.CASH] == pytest.approx(500)

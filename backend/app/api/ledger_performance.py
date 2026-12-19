@@ -331,7 +331,9 @@ def performance(
     )
     if not txns:
         return empty
-    days = perf.calendar(min(t.day for t in txns), datetime.now(UTC).date())
+    days = perf.calendar(
+        min(t.day for t in txns), max([datetime.now(UTC).date(), *(t.day for t in txns)])
+    )
     m = market(store, universe, service, macro, days)
     x, price_of, warnings = m.x, m.price_of, list(m.warnings)
     parts = perf.together((perf.values(a, txns, days, price_of, x) for a in chosen), len(days))

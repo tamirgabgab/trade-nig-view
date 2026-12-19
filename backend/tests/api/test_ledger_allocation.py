@@ -3,10 +3,13 @@ income and the carried loss."""
 
 from __future__ import annotations
 
+from datetime import UTC, datetime, timedelta
 from typing import Any
 
 import pytest
 from fastapi.testclient import TestClient
+
+from app.models.symbols import SymbolInfo
 
 
 def _account(
@@ -250,3 +253,37 @@ def test_the_nominal_base_from_settings_taxes_the_nominal_gain(client: TestClien
     body = _get(client, "income")
     assert body["tax_base"] == "nominal"
     assert next(y for y in body["years"] if y["year"] == 2025)["net"] == pytest.approx(500)
+
+
+def test_a_day_after_utcs_today_still_counts(client: TestClient) -> None:
+    """A deposit typed with Israel's date just after midnight is UTC's tomorrow."""
+    tomorrow = (datetime.now(UTC).date() + timedelta(days=1)).isoformat()
+    a = _account(client)
+    _add(client, a, kind="deposit", currency="ILS", amount=1000, day=tomorrow)
+    assert _get(client, "allocation")["total"] == pytest.approx(1000)
+    assert _get(client, "performance?currency=ILS&benchmark=")["value"][-1] == pytest.approx(1000)
+
+
+def test_the_plan_never_buys_a_pair(client: TestClient, monkeypatch: pytest.MonkeyPatch) -> None:
+    def pair(info: SymbolInfo) -> bool:
+        return info.symbol == "BBB"
+
+    monkeypatch.setattr("app.api.ledger_allocation.is_pair", pair)
+    a = _brokerage(client)
+    client.put("/api/ledger/targets/holding", json={"weights": {"AAA": 50, "BBB": 50}})
+    got = client.post(
+        "/api/ledger/plan",
+        json={"dimension": "holding", "new_money": 1000, "account_id": a},
+    )
+    assert got.status_code == 200, got.text
+    assert "BBB" not in {t["symbol"] for t in got.json()["trades"]}
+    assert "BBB" in {u["group"] for u in got.json()["unfilled"]}
+
+
+def test_a_holding_with_no_price_is_listed_as_not_covered(client: TestClient) -> None:
+    a = _account(client)
+    _add(client, a, kind="deposit", currency="ILS", amount=5000, day="2025-01-02")
+    _add(
+        client, a, kind="buy", currency="ILS", symbol="ZZZ", units=10, amount=1000, day="2025-01-02"
+    )
+    assert "ZZZ" in _get(client, "income")["not_covered"]

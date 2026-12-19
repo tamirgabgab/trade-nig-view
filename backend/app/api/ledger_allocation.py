@@ -35,6 +35,7 @@ from app.ledger.allocation import Dimension, Mode
 from app.ledger.book import Currency
 from app.macro.service import MacroService
 from app.models.settings import AppSettings
+from app.models.synthetic import is_pair
 from app.planner.deposits import EPOCH
 from app.planner.inflation import historical_cpi
 from app.settings_live import LiveSettings
@@ -266,7 +267,8 @@ class _Today:
         real = {a.id for a in self.accounts.values() if not a.model}
         self.txns = [t for t in store.transactions() if t.account_id in real]
         self.universe = universe
-        end = datetime.now(UTC).date()
+        # a day typed in Israel can be UTC's tomorrow: the calendar reaches the latest one
+        end = max([datetime.now(UTC).date(), *(t.day for t in self.txns)])
         self.days = perf.calendar(min((t.day for t in self.txns), default=end), end)
         self.market: Market = market(store, universe, service, macro, self.days)
         chosen = perf.accounts_of(self.accounts, None)
@@ -295,6 +297,9 @@ class _Today:
         return float(self.market.x[-1])
 
     def quote(self, symbol: str) -> tuple[float, Currency] | None:
+        info = self.universe.resolve(symbol)
+        if info is not None and is_pair(info):  # a ratio or a spread cannot be held
+            return None
         prices = self.market.price_of(symbol)
         if prices is None or not len(prices.close):
             return None
@@ -569,7 +574,7 @@ def _expected(
     calendar does not cover."""
     units: dict[str, float] = defaultdict(float)
     for p in today.lines:
-        if p.tradable and p.symbol is not None:
+        if p.symbol is not None and p.units > 0:  # a holding with no price today too
             units[p.symbol] += p.units
     infos = {s: i for s in units if (i := symbol_info(today.universe, s)) is not None}
     covered = sorted(s for s, i in infos.items() if serves(i))
