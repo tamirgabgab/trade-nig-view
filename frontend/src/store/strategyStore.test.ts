@@ -128,6 +128,23 @@ describe('the Strategy tab kept across a reload (UX8)', () => {
     expect(costs).toEqual({ ...DEFAULT_COSTS, cost_pct: 0.2 }); // only the well-typed cost
   });
 
+  it('a saved run of the strategy on screen shares its object, as after a reload (XY2)', () => {
+    const { choose, showRun } = useStrategyStore.getState();
+    choose({ source: 'example', name: 'Example: x', revision: 0, strategy: RULES });
+    const query = {
+      symbol: 'AAPL',
+      interval: null,
+      strategy: structuredClone(RULES), // read back from JSON: a new object
+      settings: DEFAULT_COSTS,
+      start: null,
+      until: null,
+    };
+    showRun({ query, split: null, saved: 1 });
+    expect(useStrategyStore.getState().run?.query.strategy).toBe(RULES);
+    showRun({ query: { ...query, strategy: { ...RULES, description: 'other' } }, split: null });
+    expect(useStrategyStore.getState().run?.query.strategy).not.toBe(RULES);
+  });
+
   it('says a draft was restored, and Discard goes back to the saved version', async () => {
     const saved = { ...RULES, description: 'saved' };
     localStorage.setItem(

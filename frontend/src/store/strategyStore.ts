@@ -345,7 +345,13 @@ export const useStrategyStore = create<StrategyState>()(
       },
       showRun: (run) => {
         set((s) => ({
-          run,
+          // A saved run of the strategy on screen shares its object, as a reload leaves it (the
+          // tab and the chart's trade boxes compare by identity).
+          run:
+            s.current !== null &&
+            JSON.stringify(run.query.strategy) === JSON.stringify(s.current.strategy)
+              ? { ...run, query: { ...run.query, strategy: s.current.strategy } }
+              : run,
           agentTrades: null,
           resultsOpen: true,
           resultsTab:
