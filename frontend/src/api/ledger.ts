@@ -161,3 +161,55 @@ export async function fileBase64(file: Blob): Promise<string> {
   }
   return btoa(text);
 }
+
+/* XY13 (ADR 0191): the value and returns, a fund's basket and the user's own prices. */
+export type LedgerPerformance = Schemas['LedgerPerformance'];
+export type LedgerBasket = Schemas['LedgerBasket'];
+export type LedgerPrice = Schemas['LedgerPrice'];
+
+export const useLedgerPerformance = (
+  account: number | null,
+  currency: LedgerCurrency,
+  benchmark: string,
+) =>
+  useQuery({
+    queryKey: [...LEDGER_KEY, 'performance', account, currency, benchmark],
+    queryFn: () => {
+      const query = new URLSearchParams({ currency, benchmark });
+      if (account !== null) query.set('account_id', String(account));
+      return apiGet(
+        `/ledger/performance?${query.toString()}`,
+        (b) => checked(b, 'days', 'performance') as LedgerPerformance,
+      );
+    },
+  });
+
+export const useLedgerBaskets = () =>
+  useQuery({
+    queryKey: [...LEDGER_KEY, 'baskets'],
+    queryFn: get('/baskets', (b) => b as Record<string, LedgerBasket>),
+  });
+
+export const useSaveBasket = () =>
+  useLedgerMutation(({ account, basket }: { account: number; basket: LedgerBasket }) =>
+    apiPut(`/ledger/baskets/${String(account)}`, basket, () => undefined),
+  );
+
+export const useDeleteBasket = () =>
+  useLedgerMutation((account: number) => apiDelete(`/ledger/baskets/${String(account)}`));
+
+export const useLedgerPrices = () =>
+  useQuery({
+    queryKey: [...LEDGER_KEY, 'prices'],
+    queryFn: get('/prices', (b) => b as Record<string, LedgerPrice[]>),
+  });
+
+export const useSetPrice = () =>
+  useLedgerMutation(({ symbol, price }: { symbol: string; price: LedgerPrice }) =>
+    apiPut(`/ledger/prices/${encodeURIComponent(symbol)}`, price, () => undefined),
+  );
+
+export const useDeletePrice = () =>
+  useLedgerMutation(({ symbol, day }: { symbol: string; day: string }) =>
+    apiDelete(`/ledger/prices/${encodeURIComponent(symbol)}?day=${day}`),
+  );

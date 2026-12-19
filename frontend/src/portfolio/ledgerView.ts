@@ -31,9 +31,19 @@ export const ACCOUNT_KINDS: Record<LedgerAccount['kind'], string> = {
   brokerage: 'Brokerage',
   study_fund: 'Study fund',
   provident_fund: 'Provident fund',
+  investment_provident_fund: 'Investment provident fund',
   pension: 'Pension',
   cash: 'Cash',
+  model: 'Model portfolio',
 };
+/** The accounts a basket may describe (XY13): the funds of balances and a Model portfolio. */
+export const BASKET_KINDS = new Set<LedgerAccount['kind']>([
+  'study_fund',
+  'provident_fund',
+  'investment_provident_fund',
+  'pension',
+  'model',
+]);
 
 export const CURRENCIES: LedgerCurrency[] = ['ILS', 'USD'];
 

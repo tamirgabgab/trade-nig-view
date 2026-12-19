@@ -8,12 +8,14 @@ import {
   useDeleteAccount,
   useDeleteTransaction,
   useLedgerAccounts,
+  useLedgerBaskets,
   useLedgerHoldings,
   useLedgerImports,
   useLedgerSplits,
   useLedgerTransactions,
   useUndoImport,
   type LedgerAccount,
+  type LedgerCurrency,
   type LedgerImported,
   type LedgerTransaction,
 } from '../api/ledger.ts';
@@ -24,21 +26,35 @@ import { EmptyState } from '../components/EmptyState.tsx';
 import { format } from '../components/formatNumber.ts';
 import { IconButton } from '../components/IconButton.tsx';
 import { PageHeader } from '../components/PageHeader.tsx';
+import { tabPanel } from '../components/tabPanel.ts';
+import { Tabs } from '../components/Tabs.tsx';
 import shell from '../components/ModalShell.module.css';
 import planner from '../planner/Planner.module.css';
 import { useUiStore } from '../store/uiStore.ts';
 import { AccountDialog } from './AccountDialog.tsx';
+import { BasketDialog } from './BasketDialog.tsx';
 import { ImportDialog } from './ImportDialog.tsx';
-import { ACCOUNT_KINDS, KIND_LABELS, money } from './ledgerView.ts';
+import { ACCOUNT_KINDS, BASKET_KINDS, KIND_LABELS, money } from './ledgerView.ts';
+import { PerformanceTab } from './PerformanceTab.tsx';
 import styles from './Portfolio.module.css';
+import { PricesDialog } from './PricesDialog.tsx';
 import { TransactionDialog, type TransactionSeed } from './TransactionDialog.tsx';
 
 type Open =
-  { dialog: 'account' } | { dialog: 'import' } | { dialog: 'transaction'; seed: TransactionSeed };
+  | { dialog: 'account' }
+  | { dialog: 'import' }
+  | { dialog: 'transaction'; seed: TransactionSeed }
+  | { dialog: 'basket'; account: LedgerAccount }
+  | { dialog: 'prices'; symbol: string; currency: LedgerCurrency };
+type Tab = 'holdings' | 'performance';
+const TABS = [
+  ['holdings', 'Holdings'],
+  ['performance', 'Performance'],
+] as const;
 
 /** The real portfolio's ledger (XY12, ADR 0190): marked "Real", apart from Agents' paper
  *  accounts. Typed or imported from a file; nothing here reaches a broker, and no Claude tool
- *  reads it. Units and cost only: values and returns are XY13's. */
+ *  reads it. The Holdings tab: units and cost; the Performance tab: values and returns (XY13). */
 export function PortfolioPage({ className }: { className: string | undefined }) {
   const accounts = useLedgerAccounts();
   const holdings = useLedgerHoldings();
@@ -48,6 +64,8 @@ export function PortfolioPage({ className }: { className: string | undefined }) 
   const splits = useLedgerSplits(checkSplits);
   const [filter, setFilter] = useState<number | null>(null);
   const [open, setOpen] = useState<Open | null>(null);
+  const [tab, setTab] = useState<Tab>('holdings');
+  const baskets = useLedgerBaskets();
   const addTxn = useAddTransaction();
   const deleteTxn = useDeleteTransaction();
   const deleteAccount = useDeleteAccount();
@@ -186,6 +204,16 @@ export function PortfolioPage({ className }: { className: string | undefined }) 
                   Delete account
                 </Button>
               )}
+              {filter !== null && BASKET_KINDS.has(named.get(filter)?.kind ?? 'cash') && (
+                <Button
+                  onClick={() => {
+                    const a = named.get(filter);
+                    if (a !== undefined) setOpen({ dialog: 'basket', account: a });
+                  }}
+                >
+                  Set basket
+                </Button>
+              )}
               <Button
                 onClick={() => {
                   setCheckSplits(true);
@@ -195,238 +223,274 @@ export function PortfolioPage({ className }: { className: string | undefined }) 
                 Check splits
               </Button>
             </div>
+            <Tabs
+              id="portfolio"
+              label="Portfolio views"
+              tabs={TABS}
+              value={tab}
+              onChange={setTab}
+            />
+            <div {...tabPanel('portfolio', tab)}>
+              {tab === 'performance' ? (
+                <PerformanceTab account={filter} accounts={list} />
+              ) : (
+                <>
+                  {checkSplits && (
+                    <section className={styles.section} aria-label="Split proposals">
+                      <h2 className={styles.heading}>Splits to confirm</h2>
+                      {splits.isFetching && <p className={styles.note}>Reading Yahoo’s splits…</p>}
+                      {(splits.data?.warnings ?? []).map((w) => (
+                        <p key={w} className={styles.warning}>
+                          {w}
+                        </p>
+                      ))}
+                      {splits.data?.proposals.length === 0 && (
+                        <p className={styles.note}>No split since the oldest lot of any holding.</p>
+                      )}
+                      {shown(splits.data?.proposals ?? []).map((p) => (
+                        <p
+                          key={`${String(p.account_id)}-${p.symbol}-${p.day}`}
+                          className={styles.note}
+                        >
+                          {p.symbol} split {format(p.ratio, 'ratio')} for 1 on {p.day} (
+                          {named.get(p.account_id)?.name}){' '}
+                          <Button
+                            size="sm"
+                            onClick={() => {
+                              setOpen({
+                                dialog: 'transaction',
+                                seed: {
+                                  account_id: p.account_id,
+                                  kind: 'split',
+                                  symbol: p.symbol,
+                                  day: p.day,
+                                  ratio: p.ratio,
+                                  currency: p.currency,
+                                },
+                              });
+                            }}
+                          >
+                            Add split
+                          </Button>
+                        </p>
+                      ))}
+                    </section>
+                  )}
 
-            {checkSplits && (
-              <section className={styles.section} aria-label="Split proposals">
-                <h2 className={styles.heading}>Splits to confirm</h2>
-                {splits.isFetching && <p className={styles.note}>Reading Yahoo’s splits…</p>}
-                {(splits.data?.warnings ?? []).map((w) => (
-                  <p key={w} className={styles.warning}>
-                    {w}
-                  </p>
-                ))}
-                {splits.data?.proposals.length === 0 && (
-                  <p className={styles.note}>No split since the oldest lot of any holding.</p>
-                )}
-                {shown(splits.data?.proposals ?? []).map((p) => (
-                  <p key={`${String(p.account_id)}-${p.symbol}-${p.day}`} className={styles.note}>
-                    {p.symbol} split {format(p.ratio, 'ratio')} for 1 on {p.day} (
-                    {named.get(p.account_id)?.name}){' '}
-                    <Button
-                      size="sm"
-                      onClick={() => {
-                        setOpen({
-                          dialog: 'transaction',
-                          seed: {
-                            account_id: p.account_id,
-                            kind: 'split',
-                            symbol: p.symbol,
-                            day: p.day,
-                            ratio: p.ratio,
-                            currency: p.currency,
-                          },
-                        });
-                      }}
-                    >
-                      Add split
-                    </Button>
-                  </p>
-                ))}
-              </section>
-            )}
+                  <section className={styles.section} aria-label="Holdings">
+                    <h2 className={styles.heading}>Holdings</h2>
+                    <p className={styles.note}>
+                      Cost is first in, first out, with the buy commissions; in shekels at each
+                      lot’s buy day’s Bank of Israel rate.
+                    </p>
+                    {(holdings.data?.warnings ?? []).map((w) => (
+                      <p key={w} className={styles.warning}>
+                        {w}
+                      </p>
+                    ))}
+                    <table className={planner.table} aria-label="Holdings">
+                      <thead>
+                        <tr>
+                          <th scope="col">Account</th>
+                          <th scope="col">Symbol</th>
+                          <th scope="col" className={styles.num}>
+                            Units
+                          </th>
+                          <th scope="col" className={styles.num}>
+                            Average cost
+                          </th>
+                          <th scope="col" className={styles.num}>
+                            Cost
+                          </th>
+                          <th scope="col" className={styles.num}>
+                            Average cost (₪)
+                          </th>
+                          <th scope="col" className={styles.num}>
+                            Cost (₪)
+                          </th>
+                          <th scope="col" className={styles.num}>
+                            Lots
+                          </th>
+                        </tr>
+                      </thead>
+                      <tbody>
+                        {shown(holdings.data?.holdings ?? []).map((h) => (
+                          <tr key={`${String(h.account_id)}-${h.symbol}`}>
+                            <td>{named.get(h.account_id)?.name}</td>
+                            <td title={h.name ?? undefined}>
+                              {h.symbol}{' '}
+                              {!h.has_bars && (
+                                <>
+                                  <Badge title="Outside the universe: no bars; its value uses your prices">
+                                    No bars
+                                  </Badge>{' '}
+                                  <Button
+                                    size="sm"
+                                    aria-label={`Prices of ${h.symbol}`}
+                                    onClick={() => {
+                                      setOpen({
+                                        dialog: 'prices',
+                                        symbol: h.symbol,
+                                        currency: h.currency,
+                                      });
+                                    }}
+                                  >
+                                    Prices
+                                  </Button>
+                                </>
+                              )}
+                            </td>
+                            <td className={styles.num}>{format(h.units, 'quantity')}</td>
+                            <td className={styles.num}>{money(h.average_cost, h.currency)}</td>
+                            <td className={styles.num}>{money(h.cost, h.currency)}</td>
+                            <td className={styles.num}>{money(h.average_cost_ils, 'ILS')}</td>
+                            <td className={styles.num}>{money(h.cost_ils, 'ILS')}</td>
+                            <td className={styles.num}>{format(h.lots.length, 'count')}</td>
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
+                  </section>
 
-            <section className={styles.section} aria-label="Holdings">
-              <h2 className={styles.heading}>Holdings</h2>
-              <p className={styles.note}>
-                Cost is first in, first out, with the buy commissions; in shekels at each lot’s buy
-                day’s Bank of Israel rate.
-              </p>
-              {(holdings.data?.warnings ?? []).map((w) => (
-                <p key={w} className={styles.warning}>
-                  {w}
-                </p>
-              ))}
-              <table className={planner.table} aria-label="Holdings">
-                <thead>
-                  <tr>
-                    <th scope="col">Account</th>
-                    <th scope="col">Symbol</th>
-                    <th scope="col" className={styles.num}>
-                      Units
-                    </th>
-                    <th scope="col" className={styles.num}>
-                      Average cost
-                    </th>
-                    <th scope="col" className={styles.num}>
-                      Cost
-                    </th>
-                    <th scope="col" className={styles.num}>
-                      Average cost (₪)
-                    </th>
-                    <th scope="col" className={styles.num}>
-                      Cost (₪)
-                    </th>
-                    <th scope="col" className={styles.num}>
-                      Lots
-                    </th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {shown(holdings.data?.holdings ?? []).map((h) => (
-                    <tr key={`${String(h.account_id)}-${h.symbol}`}>
-                      <td>{named.get(h.account_id)?.name}</td>
-                      <td title={h.name ?? undefined}>
-                        {h.symbol}{' '}
-                        {!h.has_bars && (
-                          <Badge title="Outside the universe: no bars, so no price yet">
-                            No bars
-                          </Badge>
-                        )}
-                      </td>
-                      <td className={styles.num}>{format(h.units, 'quantity')}</td>
-                      <td className={styles.num}>{money(h.average_cost, h.currency)}</td>
-                      <td className={styles.num}>{money(h.cost, h.currency)}</td>
-                      <td className={styles.num}>{money(h.average_cost_ils, 'ILS')}</td>
-                      <td className={styles.num}>{money(h.cost_ils, 'ILS')}</td>
-                      <td className={styles.num}>{format(h.lots.length, 'count')}</td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </section>
+                  <section className={styles.section} aria-label="Cash and balances">
+                    <h2 className={styles.heading}>Cash and balances</h2>
+                    <table className={planner.table} aria-label="Cash and balances">
+                      <thead>
+                        <tr>
+                          <th scope="col">Account</th>
+                          <th scope="col">What</th>
+                          <th scope="col" className={styles.num}>
+                            Amount
+                          </th>
+                        </tr>
+                      </thead>
+                      <tbody>
+                        {shown(holdings.data?.cash ?? []).map((c) => (
+                          <tr key={`${String(c.account_id)}-${c.currency}`}>
+                            <td>{named.get(c.account_id)?.name}</td>
+                            <td>Cash in {c.currency}</td>
+                            <td className={styles.num}>{money(c.amount, c.currency)}</td>
+                          </tr>
+                        ))}
+                        {shown(holdings.data?.balances ?? []).map((b) => (
+                          <tr key={`b-${String(b.account_id)}`}>
+                            <td>{named.get(b.account_id)?.name}</td>
+                            <td>Balance on {b.day}</td>
+                            <td className={styles.num}>{money(b.amount, b.currency)}</td>
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
+                  </section>
 
-            <section className={styles.section} aria-label="Cash and balances">
-              <h2 className={styles.heading}>Cash and balances</h2>
-              <table className={planner.table} aria-label="Cash and balances">
-                <thead>
-                  <tr>
-                    <th scope="col">Account</th>
-                    <th scope="col">What</th>
-                    <th scope="col" className={styles.num}>
-                      Amount
-                    </th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {shown(holdings.data?.cash ?? []).map((c) => (
-                    <tr key={`${String(c.account_id)}-${c.currency}`}>
-                      <td>{named.get(c.account_id)?.name}</td>
-                      <td>Cash in {c.currency}</td>
-                      <td className={styles.num}>{money(c.amount, c.currency)}</td>
-                    </tr>
-                  ))}
-                  {shown(holdings.data?.balances ?? []).map((b) => (
-                    <tr key={`b-${String(b.account_id)}`}>
-                      <td>{named.get(b.account_id)?.name}</td>
-                      <td>Balance on {b.day}</td>
-                      <td className={styles.num}>{money(b.amount, b.currency)}</td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </section>
+                  <section className={styles.section} aria-label="Transactions">
+                    <h2 className={styles.heading}>Transactions</h2>
+                    <table className={planner.table} aria-label="Transactions">
+                      <thead>
+                        <tr>
+                          <th scope="col">Date</th>
+                          <th scope="col">Account</th>
+                          <th scope="col">Kind</th>
+                          <th scope="col">Symbol</th>
+                          <th scope="col" className={styles.num}>
+                            Units
+                          </th>
+                          <th scope="col" className={styles.num}>
+                            Price
+                          </th>
+                          <th scope="col" className={styles.num}>
+                            Amount
+                          </th>
+                          <th scope="col" className={styles.num}>
+                            Commission
+                          </th>
+                          <th scope="col" className={styles.num}>
+                            Tax
+                          </th>
+                          <th scope="col">Note</th>
+                          <th scope="col">
+                            <span className="visually-hidden">Delete</span>
+                          </th>
+                        </tr>
+                      </thead>
+                      <tbody>
+                        {shown(transactions.data ?? []).map((t) => (
+                          <tr key={t.id}>
+                            <td>
+                              {t.day}{' '}
+                              {t.warning !== null && (
+                                <Badge tone="warning" title={t.warning}>
+                                  Closed
+                                </Badge>
+                              )}
+                            </td>
+                            <td>{named.get(t.account_id)?.name}</td>
+                            <td>{KIND_LABELS[t.kind]}</td>
+                            <td>{t.symbol ?? ''}</td>
+                            <td className={styles.num}>
+                              {t.kind === 'split'
+                                ? `×${format(t.ratio, 'ratio')}`
+                                : t.units === null
+                                  ? ''
+                                  : format(t.units, 'quantity')}
+                            </td>
+                            <td className={styles.num}>
+                              {t.price === null ? '' : money(t.price, t.currency)}
+                            </td>
+                            <td className={styles.num}>
+                              {money(t.amount, t.currency)}
+                              {t.kind === 'fx' &&
+                                t.to_currency !== null &&
+                                ` → ${money(t.to_amount, t.to_currency)}`}
+                            </td>
+                            <td className={styles.num}>
+                              {t.fee === 0 ? '' : money(t.fee, t.currency)}
+                            </td>
+                            <td className={styles.num}>
+                              {t.tax === 0 ? '' : money(t.tax, t.currency)}
+                            </td>
+                            <td dir="auto">{t.note}</td>
+                            <td>
+                              <IconButton
+                                label={`Delete the ${KIND_LABELS[t.kind].toLowerCase()} of ${t.day}`}
+                                icon={<Trash2 size={14} />}
+                                onClick={() => {
+                                  removeTxn(t);
+                                }}
+                              />
+                            </td>
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
+                  </section>
 
-            <section className={styles.section} aria-label="Transactions">
-              <h2 className={styles.heading}>Transactions</h2>
-              <table className={planner.table} aria-label="Transactions">
-                <thead>
-                  <tr>
-                    <th scope="col">Date</th>
-                    <th scope="col">Account</th>
-                    <th scope="col">Kind</th>
-                    <th scope="col">Symbol</th>
-                    <th scope="col" className={styles.num}>
-                      Units
-                    </th>
-                    <th scope="col" className={styles.num}>
-                      Price
-                    </th>
-                    <th scope="col" className={styles.num}>
-                      Amount
-                    </th>
-                    <th scope="col" className={styles.num}>
-                      Commission
-                    </th>
-                    <th scope="col" className={styles.num}>
-                      Tax
-                    </th>
-                    <th scope="col">Note</th>
-                    <th scope="col">
-                      <span className="visually-hidden">Delete</span>
-                    </th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {shown(transactions.data ?? []).map((t) => (
-                    <tr key={t.id}>
-                      <td>
-                        {t.day}{' '}
-                        {t.warning !== null && (
-                          <Badge tone="warning" title={t.warning}>
-                            Closed
-                          </Badge>
-                        )}
-                      </td>
-                      <td>{named.get(t.account_id)?.name}</td>
-                      <td>{KIND_LABELS[t.kind]}</td>
-                      <td>{t.symbol ?? ''}</td>
-                      <td className={styles.num}>
-                        {t.kind === 'split'
-                          ? `×${format(t.ratio, 'ratio')}`
-                          : t.units === null
-                            ? ''
-                            : format(t.units, 'quantity')}
-                      </td>
-                      <td className={styles.num}>
-                        {t.price === null ? '' : money(t.price, t.currency)}
-                      </td>
-                      <td className={styles.num}>
-                        {money(t.amount, t.currency)}
-                        {t.kind === 'fx' &&
-                          t.to_currency !== null &&
-                          ` → ${money(t.to_amount, t.to_currency)}`}
-                      </td>
-                      <td className={styles.num}>{t.fee === 0 ? '' : money(t.fee, t.currency)}</td>
-                      <td className={styles.num}>{t.tax === 0 ? '' : money(t.tax, t.currency)}</td>
-                      <td dir="auto">{t.note}</td>
-                      <td>
-                        <IconButton
-                          label={`Delete the ${KIND_LABELS[t.kind].toLowerCase()} of ${t.day}`}
-                          icon={<Trash2 size={14} />}
-                          onClick={() => {
-                            removeTxn(t);
-                          }}
-                        />
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </section>
-
-            {shown(imports.data ?? []).length > 0 && (
-              <section className={styles.section} aria-label="Imports">
-                <h2 className={styles.heading}>Imports</h2>
-                {shown(imports.data ?? []).map((i) => (
-                  <p key={i.id} className={styles.note}>
-                    {i.file_name}: {format(i.rows, 'count')} rows into{' '}
-                    {named.get(i.account_id)?.name}{' '}
-                    <Button
-                      size="sm"
-                      onClick={() => {
-                        undoImport.mutate(i.id, {
-                          onError: (e) => {
-                            showToast(errorText(e));
-                          },
-                        });
-                      }}
-                    >
-                      Undo import
-                    </Button>
-                  </p>
-                ))}
-              </section>
-            )}
+                  {shown(imports.data ?? []).length > 0 && (
+                    <section className={styles.section} aria-label="Imports">
+                      <h2 className={styles.heading}>Imports</h2>
+                      {shown(imports.data ?? []).map((i) => (
+                        <p key={i.id} className={styles.note}>
+                          {i.file_name}: {format(i.rows, 'count')} rows into{' '}
+                          {named.get(i.account_id)?.name}{' '}
+                          <Button
+                            size="sm"
+                            onClick={() => {
+                              undoImport.mutate(i.id, {
+                                onError: (e) => {
+                                  showToast(errorText(e));
+                                },
+                              });
+                            }}
+                          >
+                            Undo import
+                          </Button>
+                        </p>
+                      ))}
+                    </section>
+                  )}
+                </>
+              )}
+            </div>
           </>
         )}
       </div>
@@ -434,6 +498,24 @@ export function PortfolioPage({ className }: { className: string | undefined }) 
       {open !== null &&
         createPortal(
           <>
+            {open.dialog === 'basket' && (
+              <BasketDialog
+                account={open.account}
+                basket={baskets.data?.[String(open.account.id)]}
+                onClose={() => {
+                  setOpen(null);
+                }}
+              />
+            )}
+            {open.dialog === 'prices' && (
+              <PricesDialog
+                symbol={open.symbol}
+                currency={open.currency}
+                onClose={() => {
+                  setOpen(null);
+                }}
+              />
+            )}
             {open.dialog === 'account' && (
               <AccountDialog
                 onClose={(made) => {

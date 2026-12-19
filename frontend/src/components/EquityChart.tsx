@@ -57,6 +57,7 @@ export function EquityChart({
   band = null,
   periods = [],
   controls = true,
+  drawdown: showDd = true,
 }: {
   time: readonly (string | number)[];
   equity: readonly number[];
@@ -75,6 +76,8 @@ export function EquityChart({
   periods?: readonly DrawdownPeriod[];
   /** The Scale selector (false on paper, XY3: Auto's scale is drawn). */
   controls?: boolean;
+  /** The drawdown strip (false for a value with deposits in it, XY13: its fall is not a loss). */
+  drawdown?: boolean;
 }) {
   const [ref, width] = useChartWidth();
   const textScale = useSettingsStore((s) => s.textScale);
@@ -84,7 +87,7 @@ export function EquityChart({
   const dd = useMemo(() => drawdown(equity, capital), [equity, capital]);
   const ddHeld = useMemo(() => drawdown(held, capital), [held, capital]);
   const H = Math.max(height, 120);
-  const eqBottom = TOP + (H - TOP - BOTTOM - GAP) * EQUITY_SHARE;
+  const eqBottom = showDd ? TOP + (H - TOP - BOTTOM - GAP) * EQUITY_SHARE : H - BOTTOM;
   const ddTop = eqBottom + GAP;
   const ddBottom = H - BOTTOM;
   const shown = band !== null && band.p5.length === n ? band : null;
@@ -111,7 +114,7 @@ export function EquityChart({
   const ticks = (logOk ? logTicks(lo, hi, 5) : niceTicks(lo, hi, 4)).map(
     (t) => [t, format(t, 'money')] as const,
   );
-  const ddTicks = [0, ddLow / 2, ddLow].map((t) => [t, formatFraction(t)] as const);
+  const ddTicks = showDd ? [0, ddLow / 2, ddLow].map((t) => [t, formatFraction(t)] as const) : [];
   // The left axis as wide as its widest label at the tick's text size (UT1: none clipped).
   const left = axisRoom(
     [...ticks, ...ddTicks].map(([, text]) => text),
@@ -150,8 +153,10 @@ export function EquityChart({
     n === 0
       ? 'No bars'
       : `Equity from ${date(0)} to ${date(last)}: ${label === 'Strategy' ? 'the strategy' : label} ended at ${format(equity[last] ?? 0, 'money')}, ` +
-        `${heldLabel === 'Buy & hold' ? 'buy-and-hold' : heldLabel} at ${format(held[last] ?? 0, 'money')}; deepest drawdown ` +
-        `${formatFraction(lowest(dd))} against ${formatFraction(lowest(ddHeld))}`;
+        `${heldLabel === 'Buy & hold' ? 'buy-and-hold' : heldLabel} at ${format(held[last] ?? 0, 'money')}` +
+        (showDd
+          ? `; deepest drawdown ${formatFraction(lowest(dd))} against ${formatFraction(lowest(ddHeld))}`
+          : '');
   const read = hover ?? last;
 
   const onMove = (event: PointerEvent<SVGSVGElement>) => {
@@ -167,9 +172,10 @@ export function EquityChart({
           {n > 0 && (
             <>
               {date(read)} · <span className={styles.strategyKey}>{label}</span>{' '}
-              {format(equity[read] ?? 0, 'money')} ({formatFraction(dd[read] ?? 0)}) ·{' '}
-              <span className={styles.heldKey}>{heldLabel}</span> {format(held[read] ?? 0, 'money')}{' '}
-              ({formatFraction(ddHeld[read] ?? 0)})
+              {format(equity[read] ?? 0, 'money')}
+              {showDd && ` (${formatFraction(dd[read] ?? 0)})`} ·{' '}
+              <span className={styles.heldKey}>{heldLabel}</span> {format(held[read] ?? 0, 'money')}
+              {showDd && ` (${formatFraction(ddHeld[read] ?? 0)})`}
               {shown && (
                 <>
                   {' '}
@@ -239,6 +245,7 @@ export function EquityChart({
           </g>
         )}
         {n > 1 &&
+          showDd &&
           periods.map((p) => (
             <rect
               key={p.start_index}
@@ -253,8 +260,8 @@ export function EquityChart({
           ))}
         {n > 1 && (
           <>
-            <path className={styles.ddArea} d={area(dd)} />
-            <path className={styles.ddHeld} d={path(ddHeld, yDd)} />
+            {showDd && <path className={styles.ddArea} d={area(dd)} />}
+            {showDd && <path className={styles.ddHeld} d={path(ddHeld, yDd)} />}
             <path className={styles.held} d={path(held, y)} />
             <path className={styles.strategy} d={path(equity, y)} />
           </>
