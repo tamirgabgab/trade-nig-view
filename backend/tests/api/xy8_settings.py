@@ -22,8 +22,6 @@ def without_xy8(settings: dict[str, Any]) -> dict[str, Any]:
     assert settings["general"].pop("planner_seen") == []  # UT7
     assert settings.pop("portfolio") == default.portfolio.model_dump(mode="json")  # XY14, XY15
     assert settings["privacy"].pop("portfolio_tools") is False  # XY16
-    marks = settings["chart"]["marks"]
-    assert (marks.pop("ledger"), marks.pop("ledger_off")) == (True, [])  # XY16
     return without_def12(settings)
 
 
@@ -56,4 +54,7 @@ def without_def12(settings: dict[str, Any]) -> dict[str, Any]:
         if section in settings:
             for name in names:
                 assert settings[section].pop(name) == default[section][name], (section, name)
+    if "chart" in settings:  # XY16's real trades on the chart, which the chart snapshots hold
+        marks = settings["chart"]["marks"]
+        assert (marks.pop("ledger"), marks.pop("ledger_off")) == (True, [])
     return settings
