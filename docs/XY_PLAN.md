@@ -552,5 +552,19 @@ Asked in Hebrew before any code of the round.
 | 11 | The transactions themselves | Readable too: a tool lists the ledger's transactions, without their notes |
 | 12 | Proposals on the ledger | None: the chat reads and explains, and proposes no change to the ledger, the targets or the portfolio's settings |
 
+## Answers (2026-12-19, before XY17)
+Asked in Hebrew before any work of the round. Checked first: the seven indicators (XY5, XY6) already have learn pages
+with tested worked examples (`test_xy5_learn_examples.py`), and so do the report's statistics
+(`drawdowns-rolling.md`) and the money-weighted return (`xirr.md`); the portfolio's returns, risk and tax have none.
+
+| # | Question | Answer |
+|---|---|---|
+| 1 | The phase's review | One `code-review` at high per track (A reports, B indicators, C Claude, D the portfolio), and one of the seams the plan names (the catalogue against the chat and the MCP server, the ledger against the Planner's tax, saved runs against the trial count); each finding fixed with a test |
+| 2 | The learn pages | Two new, with worked examples tested in pytest: `portfolio-returns` (TWR, MWR, the prices against the dollar, a basket anchored at a balance) and `portfolio-risk-tax` (component VaR, the warnings, the year's set-offs, the first-in-first-out cost); the guide links to them |
+| 3 | The combined demo | One list in the order of the screens that replaces the rounds' steps; the rounds' steps move to `docs/history`; it goes under "דמו שממתין לסוף" (UT9 is still open) |
+| 4 | The script on real data | `scripts/xy_real_run.py`, ChartLab running: every catalogue tool against the API, the seven indicators on real bars against TA-Lib, a saved run reopened, and the user's own ledger (performance, allocation, risk, tax); reads only, writes `data/xy-real-run.txt` (not in git) |
+| 5 | The known limits left by the rounds | Written down and left: in the guide, in the close's ADR, and as later items in the ROADMAP |
+| 6 | The guide's screenshots | Only those that no longer match the screen, after guide-coverage and a read of the XY chapters against the screen |
+
 ## Questions still open (each asked before its round)
-- None for XY16 (answered above).
+- None for XY17 (answered above).
