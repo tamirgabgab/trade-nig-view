@@ -286,9 +286,12 @@ describe('PlannerWithdraw', () => {
     expect(within(bounds).getAllByRole('row')).toHaveLength(4);
     expect(within(bounds).getByText('33.33%')).toBeVisible();
     expect(screen.getByText(/^Earlier starts cannot run: AAPL has no data before/)).toBeVisible();
+    // An assumption: in the fold, open or not by whether the tab was seen (UT7).
     expect(
-      screen.getByText('The CPI is assumed: every window has the same inflation'),
-    ).toBeVisible();
+      screen
+        .getByText('The CPI is assumed: every window has the same inflation')
+        .closest('details'),
+    ).not.toBeNull();
     expect(screen.getByRole('button', { name: 'Download CSV: withdrawal starts' })).toBeVisible();
   });
 
