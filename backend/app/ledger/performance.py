@@ -358,6 +358,7 @@ def balances(
     for i, d in enumerate(days):
         n = d.toordinal()
         today = by_day.get(d, [])
+        held = v > EMPTY  # before the day's flows: an empty account's first balance is money in
         for t in today:  # the day's flows at its start, as the time-weighted return takes them
             amount = t.amount or 0.0
             if t.kind == "deposit":
@@ -376,10 +377,11 @@ def balances(
                 v += own(t, amount - t.tax, i)
         for t in (t for t in today if t.kind == "balance"):  # the end of its day
             amount = t.amount or 0.0
-            if v > EMPTY or out.flow_ils[i] != 0 or out.flow_usd[i] != 0:
+            if held:
                 out.anchors.append(Anchor(account.id, d, amount, theirs(t, v, i), t.currency, True))
-            else:  # the first balance of an empty account: its money comes in
-                out.flow(t.currency, i, amount)
+            else:  # the first balance: what it holds beyond the day's deposits came in
+                out.flow(t.currency, i, amount - theirs(t, v, i))
+            held = True
             v = own(t, amount, i)
         out.add(c, i, v)
     out.warnings += [f"{s}: no price, left out of the basket" for s in sorted(missing)]
@@ -544,7 +546,9 @@ def periods(
         span = (last - days[a]).days + 1
         b = None
         if bench is not None:
-            base = a - 1 if a > 0 and np.isfinite(bench[a - 1]) else a
+            # The day before the period, else the benchmark's first close in it (listed later).
+            known = np.flatnonzero(np.isfinite(bench[max(a - 1, 0) : end + 1]))
+            base = max(a - 1, 0) + int(known[0]) if len(known) else end
             if np.isfinite(bench[base]) and np.isfinite(bench[end]) and bench[base] > 0:
                 b = float(bench[end] / bench[base]) - 1.0
         before = value[a - 1] if a > 0 else 0.0

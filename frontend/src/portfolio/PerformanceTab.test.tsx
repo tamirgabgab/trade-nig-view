@@ -98,6 +98,19 @@ describe('The Performance tab (XY13)', () => {
     expect(asked[0]).toBe('?currency=ILS&benchmark=%5ESP500TR&account_id=3');
   });
 
+  it('draws a benchmark listed after the start from its first close', async () => {
+    const user = userEvent.setup();
+    stubApi({
+      '/api/ledger/performance': { body: { ...PERFORMANCE, benchmark_growth: [null, 1, 1.1] } },
+    });
+    renderWithQuery(<PerformanceTab account={3} accounts={[FUND]} />);
+    await screen.findByRole('table', { name: 'Returns by period' });
+    await user.click(screen.getByRole('radio', { name: 'Growth' }));
+    expect(
+      screen.getByRole('img', { name: /SPXTR \(from 2026-01-02\) at 110\.00/ }),
+    ).toBeInTheDocument();
+  });
+
   it('asks again in dollars, without the split, and for the benchmark typed', async () => {
     const user = userEvent.setup();
     renderWithQuery(<PerformanceTab account={null} accounts={[FUND]} />);
