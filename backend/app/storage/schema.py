@@ -69,7 +69,7 @@ def _v4_added_symbols(conn: sqlite3.Connection) -> None:
 
 
 def _v5_inbox(conn: sqlite3.Connection) -> None:
-    """UT4 (ADR 0188): the notification centre's messages (``app.storage.inbox``)."""
+    """UT4 (ADR 0189): the notification centre's messages (``app.storage.inbox``)."""
     conn.execute(INBOX_SCHEMA)
     conn.execute(INBOX_INDEX)
 

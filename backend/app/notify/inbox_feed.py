@@ -1,4 +1,4 @@
-"""The backend's events as notification centre messages (UT4, ADR 0188): the alerts' and watchers'
+"""The backend's events as notification centre messages (UT4, ADR 0189): the alerts' and watchers'
 firings, the follow-ups' check-ins and exits, the paper accounts' notes and a failed backup, each
 with where it happened. Writing never fails the caller: the centre is a record, not a step."""
 

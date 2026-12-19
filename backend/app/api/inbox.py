@@ -1,4 +1,4 @@
-"""``/api/inbox`` - the notification centre (UT4, ADR 0188): the newest messages with the unread
+"""``/api/inbox`` - the notification centre (UT4, ADR 0189): the newest messages with the unread
 count (the page polls it, so two windows agree), a message from the page (its error toasts and
 toasts with Undo or Show: kind ``app`` only), read, and clear."""
 

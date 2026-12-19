@@ -1,4 +1,4 @@
-# ADR 0188 — The notification centre
+# ADR 0189 — The notification centre
 
 - Status: Accepted (2026-12-18)
 - Round: UT4 (`docs/UT_PLAN.md`); the user's answers are in "Answers (2026-12-18, before UT4)". No number of a
