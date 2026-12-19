@@ -1,0 +1,71 @@
+"""XY17: every number in the worked examples of ``portfolio-returns.md`` and
+``portfolio-risk-tax.md``, computed by the app's own code; a page that quotes a number this file
+does not check can drift."""
+
+from __future__ import annotations
+
+from datetime import date
+
+import numpy as np
+import pytest
+
+from app.analysis import portfolio_risk
+from app.ledger import performance as perf
+from app.planner.capital_gains import settle, taxable
+
+
+def test_portfolio_returns_twr_against_mwr() -> None:
+    days = [date(2024, 1, 1), date(2024, 12, 31), date(2025, 1, 1), date(2026, 1, 1)]
+    value = np.array([1000.0, 1100.0, 2100.0, 1995.0])
+    flow = np.array([1000.0, 0.0, 1000.0, 0.0])
+    r = perf.daily_returns(value, flow)
+    np.testing.assert_allclose(r, [0, 0.10, 0, -0.05], atol=1e-12)
+    twr = float(np.prod(1 + r) - 1)
+    assert round(twr, 4) == 0.045
+    assert round(perf.yearly(twr, (days[-1] - days[0]).days) or 0, 4) == 0.0222
+    assert round(perf.mwr(days, value, flow, 0, 3) or 0, 4) == -0.0017
+    assert round((days[2] - days[0]).days / 365.25, 4) == 1.0021
+    assert round((days[3] - days[0]).days / 365.25, 4) == 2.0014
+
+
+def test_portfolio_returns_prices_against_the_dollar() -> None:
+    v = perf.Values(np.zeros(2), np.array([100.0, 110.0]), np.zeros(2), np.array([100.0, 0.0]))
+    prices, dollar = perf.split(v, np.array([3.5, 3.6]), 0, 1)
+    assert (prices, dollar) == (pytest.approx(36.0), pytest.approx(10.0))
+    assert prices + dollar == pytest.approx(110 * 3.6 - 100 * 3.5)
+
+
+def test_portfolio_returns_a_funds_day() -> None:
+    assert round(10_000 * 1.01 * (1 - 0.0055) ** (1 / 365.25), 2) == 10_099.85
+
+
+def test_portfolio_risk_tax_component_var() -> None:
+    w, s, rho = np.array([0.6, 0.4]), np.array([0.02, 0.01]), 0.5
+    cov = np.array([[s[0] ** 2, rho * s[0] * s[1]], [rho * s[0] * s[1], s[1] ** 2]])
+    assert float(w @ cov @ w) == pytest.approx(0.000208)
+    risk = portfolio_risk.normal(w, np.zeros(2), cov, 0.95)
+    assert round(float(np.sqrt(w @ cov @ w)), 4) == 0.0144
+    assert round(risk.var, 4) == 0.0237
+    np.testing.assert_allclose(np.round(risk.component, 4), [0.0192, 0.0046])
+    assert risk.component.sum() == pytest.approx(risk.var)
+    assert round(float(risk.component[0] / risk.var), 4) == 0.8077
+
+
+def test_portfolio_risk_tax_the_lots() -> None:
+    got = taxable(
+        np.array([12_000.0, 9_500.0, 4_200.0]),
+        np.array([10_000.0, 10_000.0, 3_700.0]),
+        np.array([10_300.0, 10_300.0, 1_000.0 * 3.5]),
+    )
+    np.testing.assert_allclose(got, [1_700.0, -500.0, 500.0])
+    assert 1_700 * 0.25 == 425.0
+
+
+def test_portfolio_risk_tax_a_year_with_a_loss_and_a_dividend() -> None:
+    year = settle(-3_000.0, 0.0, [(4_000.0, 0.25)], 0.25)
+    assert (year.taxable, year.against_dividends, year.refund, year.carried) == (
+        0.0,
+        3_000.0,
+        750.0,
+        0.0,
+    )

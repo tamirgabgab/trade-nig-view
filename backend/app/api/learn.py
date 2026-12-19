@@ -157,6 +157,9 @@ CONCEPT_PAGES: dict[str, str] = {
     "notifications": "Notifications and watchers, page by page",
     # Phase XY's pages: drawdown periods and rolling statistics (XY1, ADR 0172).
     "drawdowns-rolling": "Drawdowns and rolling statistics",
+    # The real portfolio's returns, risk and tax (XY17, the user's answer 2 before XY17).
+    "portfolio-returns": "The real portfolio's returns",
+    "portfolio-risk-tax": "The real portfolio's risk and tax",
 }
 #: The user guide's chapters (``docs/guide/<slug without "guide-">.md``, Phase PU), in reading
 #: order: slug -> title.
