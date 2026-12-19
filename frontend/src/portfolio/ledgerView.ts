@@ -57,18 +57,7 @@ export const money = (value: number | null | undefined, currency: LedgerCurrency
   format(value, 'money', { currency: sign(currency) });
 
 /** The fields the form shows for a kind (the date, currency and note always). */
-export interface KindFields {
-  symbol: boolean;
-  units: boolean;
-  price: boolean;
-  amount: string | null;
-  fee: boolean;
-  tax: boolean;
-  ratio: boolean;
-  conversion: boolean;
-}
-
-export function kindFields(kind: LedgerKind): KindFields {
+export function kindFields(kind: LedgerKind) {
   const trade = kind === 'buy' || kind === 'sell' || kind === 'opening_lot';
   const amounts: Partial<Record<LedgerKind, string>> = {
     buy: 'Total amount (instead of the price)',

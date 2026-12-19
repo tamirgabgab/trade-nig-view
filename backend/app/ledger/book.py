@@ -31,7 +31,7 @@ import math
 from collections.abc import Callable, Iterable, Sequence
 from dataclasses import dataclass, field, replace
 from datetime import date
-from typing import Literal
+from typing import Literal, get_args
 
 import numpy as np
 
@@ -51,20 +51,8 @@ Kind = Literal[
     "balance",
 ]
 Currency = Literal["ILS", "USD"]
-KINDS: tuple[Kind, ...] = (
-    "opening_lot",
-    "buy",
-    "sell",
-    "dividend",
-    "deposit",
-    "withdrawal",
-    "fee",
-    "tax",
-    "split",
-    "fx",
-    "balance",
-)
-CURRENCIES: tuple[Currency, ...] = ("ILS", "USD")
+KINDS: tuple[Kind, ...] = get_args(Kind)
+CURRENCIES: tuple[Currency, ...] = get_args(Currency)
 TRADES = frozenset({"opening_lot", "buy", "sell"})
 WITH_SYMBOL = TRADES | {"dividend", "split"}
 _RANK = {"opening_lot": 0, "split": 1, "deposit": 2, "fx": 2, "buy": 3, "sell": 4}

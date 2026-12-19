@@ -433,7 +433,7 @@ export function PortfolioPage({ className }: { className: string | undefined }) 
       {open !== null &&
         createPortal(
           <>
-            {open?.dialog === 'account' && (
+            {open.dialog === 'account' && (
               <AccountDialog
                 onClose={(made) => {
                   setOpen(null);
@@ -441,7 +441,7 @@ export function PortfolioPage({ className }: { className: string | undefined }) 
                 }}
               />
             )}
-            {open?.dialog === 'transaction' && (
+            {open.dialog === 'transaction' && (
               <TransactionDialog
                 accounts={list}
                 seed={open.seed}
@@ -450,7 +450,7 @@ export function PortfolioPage({ className }: { className: string | undefined }) 
                 }}
               />
             )}
-            {open?.dialog === 'import' && first !== undefined && (
+            {open.dialog === 'import' && first !== undefined && (
               <ImportDialog
                 accounts={list}
                 account={first}

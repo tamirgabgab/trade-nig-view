@@ -12,7 +12,7 @@ from __future__ import annotations
 import base64
 import binascii
 from collections.abc import Callable, Sequence
-from dataclasses import replace
+from dataclasses import asdict, replace
 from datetime import date
 from http import HTTPStatus
 from typing import Annotated, Literal, cast
@@ -239,11 +239,9 @@ def _warning(t: Txn, universe: Universe) -> str | None:
     """A buy or a sell on a day its exchange was closed (kept: the user's answer 7)."""
     if t.kind not in ("buy", "sell") or t.symbol is None:
         return None
-    info = universe.resolve(t.symbol)
-    if info is None:  # a ticker outside the universe: Tel Aviv's by its suffix, else the NYSE's
-        info = _info(universe, t.symbol)
-        if info is not None and info.exchange == "":
-            info = info.model_copy(update={"exchange": "NYSE"})
+    info = _info(universe, t.symbol)
+    if info is not None and info.exchange == "":  # outside the universe and not Tel Aviv's
+        info = info.model_copy(update={"exchange": "NYSE"})
     days = None if info is None else open_days(info)
     if days is None or len(days) == 0:
         return None
@@ -254,26 +252,7 @@ def _warning(t: Txn, universe: Universe) -> str | None:
 
 
 def _out(t: Txn, universe: Universe) -> LedgerTransaction:
-    return LedgerTransaction(
-        id=t.id,
-        account_id=t.account_id,
-        day=t.day,
-        kind=t.kind,
-        currency=t.currency,
-        symbol=t.symbol,
-        units=t.units,
-        price=t.price,
-        amount=t.amount,
-        fee=t.fee,
-        tax=t.tax,
-        ratio=t.ratio,
-        to_currency=t.to_currency,
-        to_amount=t.to_amount,
-        value_date=t.value_date,
-        note=t.note,
-        import_id=t.import_id,
-        warning=_warning(t, universe),
-    )
+    return LedgerTransaction(**asdict(t), price=t.price, warning=_warning(t, universe))
 
 
 def _account(store: LedgerStore, account_id: int) -> None:
@@ -314,10 +293,7 @@ def _rates(macro: MacroService) -> tuple[Rate, list[str]]:
 
 @router.get("/accounts", response_model=list[LedgerAccount])
 def list_accounts(store: Store) -> list[LedgerAccount]:
-    return [
-        LedgerAccount(id=a.id, name=a.name, currency=a.currency, kind=cast("AccountKind", a.kind))
-        for a in store.accounts()
-    ]
+    return [LedgerAccount(**asdict(a)) for a in store.accounts()]
 
 
 @router.post("/accounts", response_model=LedgerAccount, status_code=HTTPStatus.CREATED)
@@ -367,12 +343,12 @@ def add_transaction(
 @router.delete("/transactions/{txn_id}", status_code=HTTPStatus.NO_CONTENT)
 def delete_transaction(txn_id: int, store: Store) -> Response:
     """A 409 when a later sell rests on it."""
-    if store.delete(txn_id, _depends(f"Deleting transaction {txn_id}")) is None:
+    if not store.delete(txn_id, _depends(f"Deleting transaction {txn_id}")):
         raise LedgerNotFoundError(f"No transaction {txn_id}")
     return Response(status_code=HTTPStatus.NO_CONTENT)
 
 
-# LedgerHoldings
+# Holdings
 
 
 @router.get("/holdings", response_model=LedgerHoldings)
@@ -399,10 +375,7 @@ def holdings(
                 average_cost=cost / units,
                 cost_ils=cost_ils,
                 average_cost_ils=None if cost_ils is None else cost_ils / units,
-                lots=[
-                    LedgerLot(day=lot.day, units=lot.units, cost=lot.cost, cost_ils=lot.cost_ils)
-                    for lot in h.lots
-                ],
+                lots=[LedgerLot(**asdict(lot)) for lot in h.lots],
             )
         )
     out.sort(key=lambda h: (h.account_id, h.symbol))
@@ -521,12 +494,7 @@ def commit_import(
 @router.get("/imports", response_model=list[LedgerImport])
 def list_imports(store: Store) -> list[LedgerImport]:
     """Newest first."""
-    return [
-        LedgerImport(
-            id=i.id, account_id=i.account_id, created=i.created, file_name=i.file_name, rows=i.rows
-        )
-        for i in store.imports()
-    ]
+    return [LedgerImport(**asdict(i)) for i in store.imports()]
 
 
 @router.delete("/imports/{import_id}", status_code=HTTPStatus.NO_CONTENT)

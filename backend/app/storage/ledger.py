@@ -227,17 +227,16 @@ class LedgerStore:
         )
         return int(cur.lastrowid or 0)
 
-    def delete(self, txn_id: int, check: Check) -> Txn | None:
-        """Delete a transaction once ``check`` passes without it; the deleted one (None: none)."""
+    def delete(self, txn_id: int, check: Check) -> bool:
+        """Delete a transaction once ``check`` passes without it; False when there is none."""
         with self._lock:
             every = self._all()
-            gone = next((t for t in every if t.id == txn_id), None)
-            if gone is None:
-                return None
+            if all(t.id != txn_id for t in every):
+                return False
             check([t for t in every if t.id != txn_id])
             with self._conn:
                 self._conn.execute("DELETE FROM ledger_transactions WHERE id = ?", (txn_id,))
-        return gone
+        return True
 
     # Imports
 

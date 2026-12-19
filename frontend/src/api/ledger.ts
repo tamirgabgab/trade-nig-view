@@ -11,7 +11,6 @@ export type LedgerAccountIn = Schemas['LedgerAccountIn'];
 export type LedgerTransaction = Schemas['LedgerTransaction'];
 export type LedgerTransactionIn = Schemas['LedgerTransactionIn'];
 export type LedgerHoldings = Schemas['LedgerHoldings'];
-export type LedgerHolding = Schemas['LedgerHolding'];
 export type LedgerImportIn = Schemas['LedgerImportIn'];
 export type LedgerPreview = Schemas['LedgerPreview'];
 export type LedgerImported = Schemas['LedgerImported'];
