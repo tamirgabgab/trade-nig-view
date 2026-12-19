@@ -8,7 +8,8 @@
 
 Both answer with the same report: a row per realization (what is left, what was taken, when the
 money ended), the plan at the two tax bounds, the share still paying by year, the income by year
-as percentiles, and for a fixed rule the sustainable amount.
+as percentiles, for a fixed rule the sustainable amount, and for a target rule the targets that
+last and the injections.
 """
 
 from __future__ import annotations
@@ -80,6 +81,7 @@ from app.planner.withdraw_study import (
     start_worth,
     survival,
     sustainable,
+    targets,
 )
 
 router = APIRouter(tags=["planner"])
@@ -132,6 +134,7 @@ class RealizationOut(Drawn):
     drawdown: float = Field(description="The deepest fall of the real net worth from its peak")
     home_sold_month: int | None
     objective: float = Field(description="Its value under the objective, real (TY0)")
+    injected_real: float = Field(default=0.0, description="Its injections, first-day shekels")
     first_drawn: dt.date | None = Field(
         default=None, description="Its first month drawn, not history (M6; null: all history)"
     )
@@ -169,6 +172,29 @@ class FanYear(Drawn):
 class SustainableOut(BaseModel):
     amount: float = Field(description="The largest monthly amount that lasts in the target share")
     target_pct: float
+
+
+class TargetsOut(BaseModel):
+    """A target rule's targets that last in the share asked (TY1)."""
+
+    smallest: float | None = Field(
+        description="Below it the account empties too often (null: no target lasts)"
+    )
+    largest: float | None = Field(
+        description="Above it the injections asked pass the cap too often (null: none: every "
+        "larger target lasts)"
+    )
+    target_pct: float
+
+
+class InjectionsOut(BaseModel):
+    """A target rule's injections over the realizations (TY1), in shekels of the first day."""
+
+    share: float = Field(description="The realizations that inject at least once")
+    median: float = Field(description="The median total")
+    p95: float = Field(description="The 95th percentile of the total")
+    largest: float = Field(description="The largest month's injection in any realization")
+    months: float = Field(description="The median number of months injecting")
 
 
 class EvidenceOut(BaseModel):
@@ -218,6 +244,7 @@ class VehicleManyOut(BaseModel):
     switch_value: float = Field(description="On the switch day")
     switch_net: float = Field(description="What selling all of it on the switch day would leave")
     sustainable: float | None = Field(description="A fixed rule, when asked for")
+    targets: TargetsOut | None = Field(default=None, description="A target rule, when asked for")
 
 
 class WithdrawManyResponse(Noted):
@@ -234,6 +261,8 @@ class WithdrawManyResponse(Noted):
     survival: list[CurvePoint]
     income: list[FanYear] = Field(description="Each year's mean monthly income, first-day shekels")
     sustainable: SustainableOut | None = Field(description="A fixed rule only")
+    targets: TargetsOut | None = Field(default=None, description="A target rule only")
+    injections: InjectionsOut | None = Field(default=None, description="A target rule only")
     evidence: EvidenceOut
     market: MarketOut | None = Field(description="The modelled market (null when resampled)")
     before: str | None = Field(default=None, description="Why no window starts earlier")
@@ -280,6 +309,9 @@ def _report(
         amount=sustainable(plans[1], grid, home, body.sustain_pct / 100)
         if body.rule.kind is Rule.FIXED
         else None,
+        window=targets(plans[1], lambda tried: run_many(tried, grid, home), body.sustain_pct / 100)
+        if body.rule.kind is Rule.TARGET
+        else None,
         evidence=evidence,
         market=market,
         warnings=warnings,
@@ -300,6 +332,7 @@ def described(
     bounds: list[tuple[float, Many]],
     goal: FloatArray | None = None,
     amount: float | None,
+    window: tuple[float | None, float | None] | None = None,
     evidence: EvidenceOut,
     market: MarketOut | None,
     warnings: list[str],
@@ -332,6 +365,8 @@ def described(
     chosen = body.objective.objective()
     start = start_worth if goal is None else goal
     scores = monthly(chosen, worth, what_is_left / prices[:, -1], income, start)
+    injected = entered.injected / prices
+    total = injected.sum(axis=1)
     return WithdrawManyResponse(
         method=method,
         months=body.months,
@@ -350,6 +385,7 @@ def described(
                 drawdown=risk.max_drawdown(worth[i]),
                 home_sold_month=int(entered.home_sold[i]) or None,
                 objective=float(scores[i]),
+                injected_real=float(total[i]),
             )
             for i in range(count)
         ],
@@ -370,12 +406,26 @@ def described(
         sustainable=None
         if amount is None
         else SustainableOut(amount=amount, target_pct=body.sustain_pct),
+        targets=None if window is None else targets_out(window, body.sustain_pct),
+        injections=None
+        if body.rule.kind is not Rule.TARGET
+        else InjectionsOut(
+            share=float(np.count_nonzero(total > 0) / count),
+            median=float(np.median(total)),
+            p95=float(np.percentile(total, 95)),
+            largest=float(injected.max()),
+            months=float(np.median(np.count_nonzero(injected > 0, axis=1))),
+        ),
         evidence=evidence,
         market=market,
         before=before,
         after=after,
         warnings=list(dict.fromkeys(warnings)),
     )
+
+
+def targets_out(window: tuple[float | None, float | None], share_pct: float) -> TargetsOut:
+    return TargetsOut(smallest=window[0], largest=window[1], target_pct=share_pct)
 
 
 def law_note(account: Account) -> list[str]:

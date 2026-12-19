@@ -13,6 +13,7 @@ left of its mortgage as one track).
 from __future__ import annotations
 
 import datetime as dt
+import math
 from collections.abc import Sequence
 from dataclasses import dataclass, replace
 from typing import Annotated, Literal
@@ -91,17 +92,47 @@ LAW_IN_WITHDRAW = Assumption(
 MONTH_DAYS = 31
 
 
+#: The largest month's amount a target rule's fields take, in shekels.
+MAX_AMOUNT = 1e9
+
+
 class RuleIn(BaseModel):
     kind: Rule = Rule.FIXED
     amount: float = Field(
         default=0.0, ge=0, description="A fixed rule: net a month, in shekels of the first day"
     )
-    indexed: bool = Field(default=True, description="A fixed amount rises with the CPI")
+    indexed: bool = Field(
+        default=True, description="A fixed amount, and a target rule's amounts, rise with the CPI"
+    )
     percent: float = Field(
         default=0.0,
         ge=0,
         le=100 * MAX_PERCENT,
         description="A percent rule: the share of the account sold a year, a twelfth each month",
+    )
+    target: float | None = Field(
+        default=None,
+        ge=0,
+        description="A target rule (TY1): the balance aimed at, in shekels of the first day when "
+        "indexed; null: the account's value on the first day",
+    )
+    least: float = Field(
+        default=0.0,
+        ge=-MAX_AMOUNT,
+        le=MAX_AMOUNT,
+        description="A target rule: the least a month; below zero, an injection may be asked for",
+    )
+    most: float | None = Field(
+        default=None, ge=0, le=MAX_AMOUNT, description="A target rule: the most a month; null: none"
+    )
+    cap: float = Field(
+        default=0.0, ge=0, le=MAX_AMOUNT, description="A target rule: the most injected a month"
+    )
+    floor: float = Field(
+        default=0.0, ge=0, description="A target rule: a balance below it fails the month"
+    )
+    monthly: bool = Field(
+        default=False, description="A target rule decides every month instead of once a year"
     )
 
 
@@ -227,7 +258,17 @@ class WithdrawSummary(BaseModel):
     lowest_net_real: float = Field(description="The lowest month's income, in first-day shekels")
     home_worth: float = Field(description="What the apartment's sale would leave at the end")
     home_cash: float = Field(description="The apartment's cash, all months")
-    invested: float = Field(description="Put into the account: rent surplus, the sale")
+    invested: float = Field(description="Put into the account: rent surplus, the sale, injections")
+    injected: float = Field(default=0.0, description="A target rule's money from outside")
+    injected_real: float = Field(default=0.0, description="In shekels of the first day")
+    injected_pv: float = Field(
+        default=0.0, description="Real, discounted at the objective's rate to the first day"
+    )
+    largest_injection: float = Field(default=0.0, description="The largest month's injection")
+    months_injecting: int = 0
+    flow_real: float = Field(
+        default=0.0, description="Taken less injected, in shekels of the first day"
+    )
     home_sold_month: int | None
     home_sold_on: dt.date | None
     home_sale: Cause | None
@@ -237,7 +278,7 @@ class WithdrawRow(BaseModel):
     month: int
     date: dt.date
     prices: float = Field(description="The CPI's rise since the first day (1 on it)")
-    due: float = Field(description="What a fixed rule owes the month")
+    due: float = Field(description="What a fixed or a target rule owes the month")
     sold: float
     commission: float
     tax: float
@@ -252,6 +293,7 @@ class WithdrawRow(BaseModel):
     home: float = Field(description="The apartment's worth while it is held")
     home_cash: float
     invested: float
+    injected: float = 0.0
 
 
 class WithdrawResponse(Noted):
@@ -273,12 +315,14 @@ class WithdrawResponse(Noted):
 
 
 def summary_of(
-    share: float, result: Result, prices: FloatArray, dates: list[dt.date]
+    share: float, result: Result, prices: FloatArray, dates: list[dt.date], discount: float = 0.0
 ) -> WithdrawSummary:
-    """The totals of one run; ``prices`` is the CPI's rise since the first day."""
+    """The totals of one run; ``prices`` is the CPI's rise since the first day, ``discount`` the
+    real yearly rate the injections are discounted at."""
     months = len(dates) - 1
     depleted = result.depleted
     real = result.net[1:] / prices[1:]
+    injected = result.injected / prices
     return WithdrawSummary(
         cost_share=share,
         taken=float(result.net.sum()),
@@ -300,6 +344,12 @@ def summary_of(
         home_worth=float(result.home[-1]),
         home_cash=float(result.home_cash.sum()),
         invested=float(result.invested.sum()),
+        injected=float(result.injected.sum()),
+        injected_real=float(injected.sum()),
+        injected_pv=float((injected / (1.0 + discount) ** (np.arange(months + 1) / 12.0)).sum()),
+        largest_injection=float(result.injected.max()),
+        months_injecting=int(np.count_nonzero(result.injected > 0)),
+        flow_real=float(real.sum() - injected.sum()),
         home_sold_month=result.home_sold,
         home_sold_on=None if result.home_sold is None else dates[result.home_sold],
         home_sale=result.cause,
@@ -454,6 +504,8 @@ def check(body: WithdrawRequest) -> None:
         raise PlanError("A fixed rule needs an amount above zero")
     if rule.kind is Rule.PERCENT and rule.percent <= 0:
         raise PlanError("A percent rule needs a percent above zero")
+    if rule.kind is Rule.TARGET and rule.most is not None and rule.least > rule.most:
+        raise PlanError("A target rule's least a month cannot be above its most")
     if body.start.year + (body.start.month - 1 + body.months) // 12 > MAX_YEAR:
         raise PlanError(f"Dates after {MAX_YEAR} are not supported")
 
@@ -492,6 +544,12 @@ def plan_of(
         amount=rule.amount,
         indexed=rule.indexed,
         percent=rule.percent / 100,
+        target=rule.target,
+        low=rule.least,
+        high=math.inf if rule.most is None else rule.most,
+        cap=rule.cap,
+        floor=rule.floor,
+        monthly=rule.monthly,
         sell=fees.sell,
         management=fees.management,
         monthly_fee=fees.monthly,
@@ -594,6 +652,7 @@ def _run(
     worth = (result.balance + result.home) / prices
     end = result.balance[-1] if home is None else result.liquidation
     chosen = body.objective.objective()
+    discount = chosen.discount
     # The goal's default is the start counted as the study counts it (net of the sale with a home).
     start = start_worth(plan_of(body, account, weights, min(max(share, 0.0), 1.0)), home, 1)[0]
     value = monthly(chosen, worth, np.array(end / prices[-1]), result.net[1:] / prices[1:], start)
@@ -601,9 +660,9 @@ def _run(
         start=dates[0],
         end=dates[-1],
         months=body.months,
-        summary=summary_of(share, result, prices, dates),
-        floor=summary_of(0.0, floor, prices, dates) if held is None else None,
-        ceiling=summary_of(1.0, ceiling, prices, dates) if held is None else None,
+        summary=summary_of(share, result, prices, dates, discount),
+        floor=summary_of(0.0, floor, prices, dates, discount) if held is None else None,
+        ceiling=summary_of(1.0, ceiling, prices, dates, discount) if held is None else None,
         accumulated=None
         if held is None
         else AccumulatedOut(
@@ -616,7 +675,7 @@ def _run(
         # The market's months in reverse; the CPI and the apartment as they were.
         reversed=None
         if account.mix is None
-        else summary_of(share, at(share, reverse(grid)), prices, dates),
+        else summary_of(share, at(share, reverse(grid)), prices, dates, discount),
         rows=[
             WithdrawRow(
                 month=k,
@@ -637,6 +696,7 @@ def _run(
                 home=float(result.home[k]),
                 home_cash=float(result.home_cash[k]),
                 invested=float(result.invested[k]),
+                injected=float(result.injected[k]),
             )
             for k in range(body.months + 1)
         ],

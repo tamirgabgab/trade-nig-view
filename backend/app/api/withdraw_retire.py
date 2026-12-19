@@ -59,6 +59,7 @@ from app.api.withdraw_study import (
     described,
     law_note,
     model_of,
+    targets_out,
 )
 from app.data.bar_service import BarService
 from app.data.universe import Universe
@@ -85,7 +86,7 @@ from app.planner.scenario_data import asset_key, asset_series, panel_of
 from app.planner.study import effective_samples
 from app.planner.vehicles import CEILING_DAY, Kind, Vehicle, ceilings
 from app.planner.withdraw import Many, Plan, Rule, run_parts
-from app.planner.withdraw_study import largest
+from app.planner.withdraw_study import largest, targets
 
 router = APIRouter(tags=["planner"])
 
@@ -323,8 +324,9 @@ def _notes(body: RetireRequest, vehicles: list[Vehicle]) -> list[str]:
 
 
 def _searched(body: RetireRequest, alternative: int) -> bool:
-    """The sustainable amount is looked for: a fixed rule, and the vehicles' only when asked."""
-    return body.rule.kind is Rule.FIXED and (alternative == 0 or body.vehicles_sustainable)
+    """The sustainable amount (a fixed rule) or the targets that last (a target rule) are looked
+    for: the account's, and the vehicles' only when asked."""
+    return body.rule.kind is not Rule.PERCENT and (alternative == 0 or body.vehicles_sustainable)
 
 
 def _shares(setup: _Setup) -> tuple[float, float, int]:
@@ -609,7 +611,7 @@ def _finish(
     prices: FloatArray = grid.cpi / grid.cpi[:, :1]
     share = body.sustain_pct / 100
 
-    def amount(a: int) -> float | None:
+    def search(a: int) -> float | tuple[float | None, float | None] | None:
         if not _searched(body, a):
             return None
         calls = 0
@@ -621,9 +623,11 @@ def _finish(
             calls += 1
             return run_parts(tried, retired.parts[a])
 
-        return largest(plan, run, share)
+        return largest(plan, run, share) if plan.rule is Rule.FIXED else targets(plan, run, share)
 
-    amounts = [amount(a) for a in range(len(retired.runs))]
+    found = [search(a) for a in range(len(retired.runs))]
+    amounts = [a if isinstance(a, float) else None for a in found]
+    windows = [w if isinstance(w, tuple) else None for w in found]
     seconds = time.perf_counter() - started
     count = len(ran.readings)
     warnings = list(setup.warnings)
@@ -646,6 +650,7 @@ def _finish(
         bounds=[],
         goal=retired.value[0],
         amount=amounts[0],
+        window=windows[0],
         evidence=evidence,
         market=setup.model,
         warnings=warnings,
@@ -685,8 +690,9 @@ def _finish(
             switch_value=float(np.median(retired.value[a])),
             switch_net=float(np.median(retired.net[a])),
             sustainable=amounts[a],
+            targets=None if window is None else targets_out(window, body.sustain_pct),
         )
-        for a, (name, many) in enumerate(zip(names, retired.runs, strict=True))
+        for a, (name, many, window) in enumerate(zip(names, retired.runs, windows, strict=True))
     ]
     report.switch = setup.switch
     report.seconds = time.perf_counter() - started

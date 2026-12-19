@@ -13,6 +13,11 @@ functions on the batches of ``app.planner.withdraw.run_many``.
 * **The sustainable amount** (a fixed rule): the largest monthly amount with which at least a
   share :math:`s` of the realizations last, by bisection to half a shekel. Lasting falls as the
   amount rises (an apartment's sale can move it by a month, not turn it around).
+* **The targets that last** (a target rule, TY1): the smallest and the largest target with which
+  at least a share :math:`s` last, each by bisection to a thousandth of it (half a shekel at
+  least). A target too low empties the account (the excess over it is withdrawn); one too high
+  asks for injections above the cap, which only a least below minus the cap can do; between them
+  lasting is taken to rise, then fall, with the target.
 * **The months in reverse**: the market's monthly growths in reverse order,
   :math:`u'_k = u_0 \\prod_{j \\le k} u_{T+1-j} / u_{T-j}`. A month's reinvested dividends keep
   their share of the value, :math:`\\rho'_k = \\rho_{T+1-k}\\,\\ell_{T+1-k}/u_{T+1-k} \\cdot
@@ -119,6 +124,42 @@ def largest(plan: Plan, run: Callable[[Plan], Many], share: float) -> float:
         middle = (low + high) / 2.0
         low, high = (middle, high) if lasts(middle) else (low, middle)
     return low
+
+
+def targets(
+    plan: Plan, run: Callable[[Plan], Many], share: float
+) -> tuple[float | None, float | None]:
+    """A target rule's smallest and largest target that last in ``share`` of the realizations
+    (see the module docstring). (None, None): none lasts below ``HIGHEST``; a largest of None:
+    every larger target lasts too."""
+    if plan.rule is not Rule.TARGET:
+        raise ValueError("Only a target rule has a target to look for")
+
+    def lasts(aim: float) -> bool:
+        many = run(replace(plan, target=aim))
+        return int(np.count_nonzero(many.depleted == 0)) >= share * len(many.depleted) - 1e-9
+
+    def edge(failing: float, lasting: float) -> float:
+        """The lasting end of a bracket narrowed until it is a thousandth of it wide."""
+        while abs(lasting - failing) > max(NEAREST, 1e-3 * max(lasting, failing)):
+            middle = (failing + lasting) / 2.0
+            failing, lasting = (failing, middle) if lasts(middle) else (middle, lasting)
+        return lasting
+
+    below, found = 0.0, 0.0
+    while not lasts(found):
+        if found >= HIGHEST:
+            return None, None
+        below, found = found, max(found * 2.0, 1_000.0)
+    smallest = edge(below, found) if found > 0 else 0.0
+    if plan.low >= -plan.cap:  # the cap never binds: a higher target only withdraws less
+        return smallest, None
+    above = max(found * 2.0, 1_000.0)
+    while lasts(above):
+        if above >= HIGHEST:
+            return smallest, None
+        found, above = above, above * 2.0
+    return smallest, edge(above, found)
 
 
 def reverse(grid: Grid) -> Grid:

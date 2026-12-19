@@ -14767,6 +14767,37 @@ export interface components {
             /** @description Replaces the index chosen here and every Bank of Israel rate of the plan */
             scenario?: components["schemas"]["RateScenarioIn"] | null;
         };
+        /**
+         * InjectionsOut
+         * @description A target rule's injections over the realizations (TY1), in shekels of the first day.
+         */
+        InjectionsOut: {
+            /**
+             * Share
+             * @description The realizations that inject at least once
+             */
+            share: number;
+            /**
+             * Median
+             * @description The median total
+             */
+            median: number;
+            /**
+             * P95
+             * @description The 95th percentile of the total
+             */
+            p95: number;
+            /**
+             * Largest
+             * @description The largest month's injection in any realization
+             */
+            largest: number;
+            /**
+             * Months
+             * @description The median number of months injecting
+             */
+            months: number;
+        };
         /** Input */
         Input: {
             /** Name */
@@ -22214,6 +22245,12 @@ export interface components {
              */
             objective: number;
             /**
+             * Injected Real
+             * @description Its injections, first-day shekels
+             * @default 0
+             */
+            injected_real: number;
+            /**
              * First Drawn
              * @description Its first month drawn, not history (M6; null: all history)
              */
@@ -23790,7 +23827,7 @@ export interface components {
          * Rule
          * @enum {string}
          */
-        Rule: "fixed" | "percent";
+        Rule: "fixed" | "percent" | "target";
         /** RuleIn */
         RuleIn: {
             /** @default fixed */
@@ -23803,7 +23840,7 @@ export interface components {
             amount: number;
             /**
              * Indexed
-             * @description A fixed amount rises with the CPI
+             * @description A fixed amount, and a target rule's amounts, rise with the CPI
              * @default true
              */
             indexed: boolean;
@@ -23813,6 +23850,40 @@ export interface components {
              * @default 0
              */
             percent: number;
+            /**
+             * Target
+             * @description A target rule (TY1): the balance aimed at, in shekels of the first day when indexed; null: the account's value on the first day
+             */
+            target?: number | null;
+            /**
+             * Least
+             * @description A target rule: the least a month; below zero, an injection may be asked for
+             * @default 0
+             */
+            least: number;
+            /**
+             * Most
+             * @description A target rule: the most a month; null: none
+             */
+            most?: number | null;
+            /**
+             * Cap
+             * @description A target rule: the most injected a month
+             * @default 0
+             */
+            cap: number;
+            /**
+             * Floor
+             * @description A target rule: a balance below it fails the month
+             * @default 0
+             */
+            floor: number;
+            /**
+             * Monthly
+             * @description A target rule decides every month instead of once a year
+             * @default false
+             */
+            monthly: boolean;
         };
         /** RuleOut */
         RuleOut: {
@@ -28316,6 +28387,24 @@ export interface components {
             note?: string | null;
         };
         /**
+         * TargetsOut
+         * @description A target rule's targets that last in the share asked (TY1).
+         */
+        TargetsOut: {
+            /**
+             * Smallest
+             * @description Below it the account empties too often (null: no target lasts)
+             */
+            smallest: number | null;
+            /**
+             * Largest
+             * @description Above it the injections asked pass the cap too often (null: none: every larger target lasts)
+             */
+            largest: number | null;
+            /** Target Pct */
+            target_pct: number;
+        };
+        /**
          * TaseFound
          * @description One Tel Aviv share or ETF of Yahoo's search (XY11b).
          */
@@ -29617,6 +29706,8 @@ export interface components {
              * @description A fixed rule, when asked for
              */
             sustainable: number | null;
+            /** @description A target rule, when asked for */
+            targets?: components["schemas"]["TargetsOut"] | null;
         };
         /**
          * VehicleOut
@@ -30637,6 +30728,10 @@ export interface components {
             income: components["schemas"]["FanYear"][];
             /** @description A fixed rule only */
             sustainable: components["schemas"]["SustainableOut"] | null;
+            /** @description A target rule only */
+            targets?: components["schemas"]["TargetsOut"] | null;
+            /** @description A target rule only */
+            injections?: components["schemas"]["InjectionsOut"] | null;
             evidence: components["schemas"]["EvidenceOut"];
             /** @description The modelled market (null when resampled) */
             market: components["schemas"]["MarketOut"] | null;
@@ -30757,7 +30852,7 @@ export interface components {
             prices: number;
             /**
              * Due
-             * @description What a fixed rule owes the month
+             * @description What a fixed or a target rule owes the month
              */
             due: number;
             /** Sold */
@@ -30797,6 +30892,11 @@ export interface components {
             home_cash: number;
             /** Invested */
             invested: number;
+            /**
+             * Injected
+             * @default 0
+             */
+            injected: number;
         };
         /** WithdrawSimulateRequest */
         WithdrawSimulateRequest: {
@@ -30946,9 +31046,44 @@ export interface components {
             home_cash: number;
             /**
              * Invested
-             * @description Put into the account: rent surplus, the sale
+             * @description Put into the account: rent surplus, the sale, injections
              */
             invested: number;
+            /**
+             * Injected
+             * @description A target rule's money from outside
+             * @default 0
+             */
+            injected: number;
+            /**
+             * Injected Real
+             * @description In shekels of the first day
+             * @default 0
+             */
+            injected_real: number;
+            /**
+             * Injected Pv
+             * @description Real, discounted at the objective's rate to the first day
+             * @default 0
+             */
+            injected_pv: number;
+            /**
+             * Largest Injection
+             * @description The largest month's injection
+             * @default 0
+             */
+            largest_injection: number;
+            /**
+             * Months Injecting
+             * @default 0
+             */
+            months_injecting: number;
+            /**
+             * Flow Real
+             * @description Taken less injected, in shekels of the first day
+             * @default 0
+             */
+            flow_real: number;
             /** Home Sold Month */
             home_sold_month: number | null;
             /** Home Sold On */

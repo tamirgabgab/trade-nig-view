@@ -35436,6 +35436,45 @@
         "type": "object",
         "title": "InflationIn"
       },
+      "InjectionsOut": {
+        "properties": {
+          "share": {
+            "type": "number",
+            "title": "Share",
+            "description": "The realizations that inject at least once"
+          },
+          "median": {
+            "type": "number",
+            "title": "Median",
+            "description": "The median total"
+          },
+          "p95": {
+            "type": "number",
+            "title": "P95",
+            "description": "The 95th percentile of the total"
+          },
+          "largest": {
+            "type": "number",
+            "title": "Largest",
+            "description": "The largest month's injection in any realization"
+          },
+          "months": {
+            "type": "number",
+            "title": "Months",
+            "description": "The median number of months injecting"
+          }
+        },
+        "type": "object",
+        "required": [
+          "share",
+          "median",
+          "p95",
+          "largest",
+          "months"
+        ],
+        "title": "InjectionsOut",
+        "description": "A target rule's injections over the realizations (TY1), in shekels of the first day."
+      },
       "Input": {
         "properties": {
           "name": {
@@ -52204,6 +52243,12 @@
             "title": "Objective",
             "description": "Its value under the objective, real (TY0)"
           },
+          "injected_real": {
+            "type": "number",
+            "title": "Injected Real",
+            "description": "Its injections, first-day shekels",
+            "default": 0.0
+          },
           "first_drawn": {
             "anyOf": [
               {
@@ -55820,7 +55865,8 @@
         "type": "string",
         "enum": [
           "fixed",
-          "percent"
+          "percent",
+          "target"
         ],
         "title": "Rule"
       },
@@ -55840,7 +55886,7 @@
           "indexed": {
             "type": "boolean",
             "title": "Indexed",
-            "description": "A fixed amount rises with the CPI",
+            "description": "A fixed amount, and a target rule's amounts, rise with the CPI",
             "default": true
           },
           "percent": {
@@ -55850,6 +55896,62 @@
             "title": "Percent",
             "description": "A percent rule: the share of the account sold a year, a twelfth each month",
             "default": 0.0
+          },
+          "target": {
+            "anyOf": [
+              {
+                "type": "number",
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Target",
+            "description": "A target rule (TY1): the balance aimed at, in shekels of the first day when indexed; null: the account's value on the first day"
+          },
+          "least": {
+            "type": "number",
+            "maximum": 1000000000.0,
+            "minimum": -1000000000.0,
+            "title": "Least",
+            "description": "A target rule: the least a month; below zero, an injection may be asked for",
+            "default": 0.0
+          },
+          "most": {
+            "anyOf": [
+              {
+                "type": "number",
+                "maximum": 1000000000.0,
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Most",
+            "description": "A target rule: the most a month; null: none"
+          },
+          "cap": {
+            "type": "number",
+            "maximum": 1000000000.0,
+            "minimum": 0.0,
+            "title": "Cap",
+            "description": "A target rule: the most injected a month",
+            "default": 0.0
+          },
+          "floor": {
+            "type": "number",
+            "minimum": 0.0,
+            "title": "Floor",
+            "description": "A target rule: a balance below it fails the month",
+            "default": 0.0
+          },
+          "monthly": {
+            "type": "boolean",
+            "title": "Monthly",
+            "description": "A target rule decides every month instead of once a year",
+            "default": false
           }
         },
         "type": "object",
@@ -66345,6 +66447,46 @@
         "title": "TapeCheck",
         "description": "A limit order against the SIP trades of the bars it waited."
       },
+      "TargetsOut": {
+        "properties": {
+          "smallest": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Smallest",
+            "description": "Below it the account empties too often (null: no target lasts)"
+          },
+          "largest": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Largest",
+            "description": "Above it the injections asked pass the cap too often (null: none: every larger target lasts)"
+          },
+          "target_pct": {
+            "type": "number",
+            "title": "Target Pct"
+          }
+        },
+        "type": "object",
+        "required": [
+          "smallest",
+          "largest",
+          "target_pct"
+        ],
+        "title": "TargetsOut",
+        "description": "A target rule's targets that last in the share asked (TY1)."
+      },
       "TaseFound": {
         "properties": {
           "symbol": {
@@ -69341,6 +69483,17 @@
             ],
             "title": "Sustainable",
             "description": "A fixed rule, when asked for"
+          },
+          "targets": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/TargetsOut"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "A target rule, when asked for"
           }
         },
         "type": "object",
@@ -71624,6 +71777,28 @@
             ],
             "description": "A fixed rule only"
           },
+          "targets": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/TargetsOut"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "A target rule only"
+          },
+          "injections": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/InjectionsOut"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "A target rule only"
+          },
           "evidence": {
             "$ref": "#/components/schemas/EvidenceOut"
           },
@@ -71941,7 +72116,7 @@
           "due": {
             "type": "number",
             "title": "Due",
-            "description": "What a fixed rule owes the month"
+            "description": "What a fixed or a target rule owes the month"
           },
           "sold": {
             "type": "number",
@@ -72001,6 +72176,11 @@
           "invested": {
             "type": "number",
             "title": "Invested"
+          },
+          "injected": {
+            "type": "number",
+            "title": "Injected",
+            "default": 0.0
           }
         },
         "type": "object",
@@ -72314,7 +72494,42 @@
           "invested": {
             "type": "number",
             "title": "Invested",
-            "description": "Put into the account: rent surplus, the sale"
+            "description": "Put into the account: rent surplus, the sale, injections"
+          },
+          "injected": {
+            "type": "number",
+            "title": "Injected",
+            "description": "A target rule's money from outside",
+            "default": 0.0
+          },
+          "injected_real": {
+            "type": "number",
+            "title": "Injected Real",
+            "description": "In shekels of the first day",
+            "default": 0.0
+          },
+          "injected_pv": {
+            "type": "number",
+            "title": "Injected Pv",
+            "description": "Real, discounted at the objective's rate to the first day",
+            "default": 0.0
+          },
+          "largest_injection": {
+            "type": "number",
+            "title": "Largest Injection",
+            "description": "The largest month's injection",
+            "default": 0.0
+          },
+          "months_injecting": {
+            "type": "integer",
+            "title": "Months Injecting",
+            "default": 0
+          },
+          "flow_real": {
+            "type": "number",
+            "title": "Flow Real",
+            "description": "Taken less injected, in shekels of the first day",
+            "default": 0.0
           },
           "home_sold_month": {
             "anyOf": [
