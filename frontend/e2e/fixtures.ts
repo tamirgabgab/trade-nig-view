@@ -97,6 +97,11 @@ export async function clearLedger(page: Page): Promise<void> {
     id: number;
   }[];
   for (const a of accounts) await page.request.delete(`/api/ledger/accounts/${String(a.id)}`);
+  // XY14 and XY15: the targets and the carried loss belong to no account (a 404 when none).
+  for (const d of ['holding', 'asset_type', 'sector', 'currency', 'account']) {
+    await page.request.delete(`/api/ledger/targets/${d}`);
+  }
+  await page.request.delete('/api/ledger/carried-loss');
 }
 
 export async function freshStart(page: Page): Promise<void> {

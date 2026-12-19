@@ -185,3 +185,61 @@ test('a fund’s balances, its basket and a holding’s own price make its value
     fee_balance: 0.55,
   });
 });
+
+test('targets, a rebalancing plan, the risk warnings and the tax by year', async ({ page }) => {
+  // XY14 and XY15: $2,000 in and 10 AAPL at $100; targets of 80% AAPL and 20% cash.
+  const made = await page.request.post('/api/ledger/accounts', {
+    data: { name: 'Broker', currency: 'USD', kind: 'brokerage' },
+  });
+  const id = ((await made.json()) as { id: number }).id;
+  for (const data of [
+    { kind: 'deposit', currency: 'USD', amount: 2000, day: '2026-01-05' },
+    { kind: 'buy', currency: 'USD', symbol: 'AAPL', units: 10, amount: 1000, day: '2026-01-05' },
+  ]) {
+    const added = await page.request.post('/api/ledger/transactions', {
+      data: { account_id: id, ...data },
+    });
+    expect(added.ok()).toBe(true);
+  }
+  const region = await openPortfolio(page);
+  await region.getByRole('tab', { name: 'Allocation' }).click();
+  const table = region.getByRole('table', { name: 'Allocation by holding' });
+  await expect(table).toContainText('AAPL');
+  await expect(table).toContainText('Cash');
+  await expect(region.getByRole('button', { name: 'Make plan' })).toBeDisabled();
+
+  await region.getByRole('button', { name: 'Edit targets' }).click();
+  const dialog = page.getByRole('dialog', { name: 'Targets by holding' });
+  await dialog.getByRole('textbox', { name: 'Target for AAPL' }).fill('80');
+  await dialog.getByRole('textbox', { name: 'Target for Cash' }).fill('10');
+  await expect(dialog.getByRole('button', { name: 'Save targets' })).toBeDisabled();
+  await dialog.getByRole('textbox', { name: 'Target for Cash' }).fill('20');
+  await dialog.getByRole('button', { name: 'Save targets' }).click();
+  await expect(dialog).toBeHidden();
+  await expect(table.getByRole('row', { name: /AAPL/ })).toContainText('80.00%');
+
+  await region.getByRole('textbox', { name: 'New money (₪)' }).fill('1000');
+  await region.getByRole('button', { name: 'Make plan' }).click();
+  const trades = region.getByRole('table', { name: 'Planned trades' });
+  await expect(trades).toContainText('Buy');
+  await expect(trades).toContainText('AAPL');
+  await expect(region).toContainText('A list to read: nothing is sent anywhere.');
+  expect(((await (await page.request.get('/api/ledger/transactions')).json()) as []).length).toBe(
+    2,
+  );
+
+  await region.getByRole('tab', { name: 'Risk' }).click();
+  const rules = region.getByRole('table', { name: 'Warning rules' });
+  await expect(rules.getByRole('row', { name: /Largest holding/ })).toContainText('AAPL');
+  await expect(rules.getByRole('row', { name: /Largest currency/ })).toContainText('Above');
+
+  await region.getByRole('tab', { name: 'Income & tax' }).click();
+  await expect(region.getByText('Estimated', { exact: true })).toBeVisible();
+  await region
+    .getByRole('textbox', { name: 'Loss carried from before the ledger (₪)' })
+    .fill('500');
+  await region.getByRole('textbox', { name: 'Enters the year' }).fill('2025');
+  await region.getByRole('button', { name: 'Save carried loss' }).click();
+  const years = region.getByRole('table', { name: 'Tax years' });
+  await expect(years.getByRole('row', { name: /2025/ })).toContainText('₪500.00');
+});

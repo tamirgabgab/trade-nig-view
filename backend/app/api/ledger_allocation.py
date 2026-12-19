@@ -443,7 +443,7 @@ def rebalancing_plan(
         unfilled=[LedgerUnfilled(group=g, missing=v) for g, v in got.unfilled],
         before=[_group(g) for g in got.before],
         after=[_group(g) for g in got.after],
-        warnings=[*today.warnings, *warnings, *got.warnings],
+        warnings=[*warnings, *got.warnings],  # today's are the allocation's
     )
 
 

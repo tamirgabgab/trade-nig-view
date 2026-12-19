@@ -12,6 +12,7 @@ import {
   useLedgerHoldings,
   useLedgerImports,
   useLedgerSplits,
+  useLedgerTerms,
   useLedgerTransactions,
   useUndoImport,
   type LedgerAccount,
@@ -32,12 +33,16 @@ import shell from '../components/ModalShell.module.css';
 import planner from '../planner/Planner.module.css';
 import { useUiStore } from '../store/uiStore.ts';
 import { AccountDialog } from './AccountDialog.tsx';
+import { AllocationTab } from './AllocationTab.tsx';
 import { BasketDialog } from './BasketDialog.tsx';
 import { ImportDialog } from './ImportDialog.tsx';
+import { IncomeTab } from './IncomeTab.tsx';
 import { ACCOUNT_KINDS, BASKET_KINDS, KIND_LABELS, money } from './ledgerView.ts';
 import { PerformanceTab } from './PerformanceTab.tsx';
 import styles from './Portfolio.module.css';
 import { PricesDialog } from './PricesDialog.tsx';
+import { RiskTab } from './RiskTab.tsx';
+import { TermsDialog } from './TermsDialog.tsx';
 import { TransactionDialog, type TransactionSeed } from './TransactionDialog.tsx';
 
 type Open =
@@ -45,11 +50,15 @@ type Open =
   | { dialog: 'import' }
   | { dialog: 'transaction'; seed: TransactionSeed }
   | { dialog: 'basket'; account: LedgerAccount }
+  | { dialog: 'terms'; account: LedgerAccount }
   | { dialog: 'prices'; symbol: string; currency: LedgerCurrency };
-type Tab = 'holdings' | 'performance';
+type Tab = 'holdings' | 'performance' | 'allocation' | 'risk' | 'income';
 const TABS = [
   ['holdings', 'Holdings'],
   ['performance', 'Performance'],
+  ['allocation', 'Allocation'],
+  ['risk', 'Risk'],
+  ['income', 'Income & tax'],
 ] as const;
 
 /** The real portfolio's ledger (XY12, ADR 0190): marked "Real", apart from Agents' paper
@@ -66,6 +75,7 @@ export function PortfolioPage({ className }: { className: string | undefined }) 
   const [open, setOpen] = useState<Open | null>(null);
   const [tab, setTab] = useState<Tab>('holdings');
   const baskets = useLedgerBaskets();
+  const terms = useLedgerTerms();
   const addTxn = useAddTransaction();
   const deleteTxn = useDeleteTransaction();
   const deleteAccount = useDeleteAccount();
@@ -214,6 +224,16 @@ export function PortfolioPage({ className }: { className: string | undefined }) 
                   Set basket
                 </Button>
               )}
+              {filter !== null && named.get(filter) !== undefined && (
+                <Button
+                  onClick={() => {
+                    const a = named.get(filter);
+                    if (a !== undefined) setOpen({ dialog: 'terms', account: a });
+                  }}
+                >
+                  Fees &amp; tax
+                </Button>
+              )}
               <Button
                 onClick={() => {
                   setCheckSplits(true);
@@ -233,6 +253,12 @@ export function PortfolioPage({ className }: { className: string | undefined }) 
             <div {...tabPanel('portfolio', tab)}>
               {tab === 'performance' ? (
                 <PerformanceTab account={filter} accounts={list} />
+              ) : tab === 'allocation' ? (
+                <AllocationTab accounts={list} />
+              ) : tab === 'risk' ? (
+                <RiskTab />
+              ) : tab === 'income' ? (
+                <IncomeTab />
               ) : (
                 <>
                   {checkSplits && (
@@ -502,6 +528,15 @@ export function PortfolioPage({ className }: { className: string | undefined }) 
               <BasketDialog
                 account={open.account}
                 basket={baskets.data?.[String(open.account.id)]}
+                onClose={() => {
+                  setOpen(null);
+                }}
+              />
+            )}
+            {open.dialog === 'terms' && (
+              <TermsDialog
+                account={open.account}
+                terms={terms.data?.[String(open.account.id)]}
                 onClose={() => {
                   setOpen(null);
                 }}

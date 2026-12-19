@@ -1,0 +1,283 @@
+import { screen, waitFor, within } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+
+import { jsonResponse, renderWithQuery, stubApi } from '../test/render.tsx';
+import { AllocationTab } from './AllocationTab.tsx';
+import { IncomeTab } from './IncomeTab.tsx';
+import { RiskTab } from './RiskTab.tsx';
+import { TermsDialog } from './TermsDialog.tsx';
+
+const BROKER = { id: 1, name: 'Broker', currency: 'ILS', kind: 'brokerage' } as const;
+const group = (name: string, value: number, weight: number, target: number | null) => ({
+  name,
+  value,
+  weight,
+  target,
+  drift: target === null ? null : weight - target,
+  drift_value: target === null ? null : value - target * 10_000,
+});
+const ALLOCATION = {
+  as_of: '2026-06-01',
+  total: 10_000,
+  dimensions: {
+    holding: [group('AAA', 7000, 0.7, 0.6), group('Cash', 3000, 0.3, 0.4)],
+    asset_type: [group('Stocks', 7000, 0.7, null), group('Cash', 3000, 0.3, null)],
+    sector: [],
+    currency: [],
+    account: [],
+  },
+  targets: { holding: { AAA: 60, Cash: 40 } },
+  active: 'holding',
+  tradable: [1],
+  warnings: [],
+};
+const trade = {
+  account_id: 1,
+  symbol: 'AAA',
+  side: 'sell',
+  units: 10,
+  price: 100,
+  currency: 'ILS',
+  group: 'AAA',
+  gross: 1000,
+  fee: 5,
+  gross_ils: 1000,
+  fee_ils: 5,
+  taxable: 400,
+  tax: 100,
+  reason: '',
+};
+const PLAN = {
+  trades: [trade],
+  conversions: [],
+  dropped: [{ ...trade, symbol: 'BBB', units: 1, gross: 50, reason: 'Below the smallest trade' }],
+  tax_by_account: [{ account_id: 1, tax: 100 }],
+  fees: 5,
+  tax: 100,
+  cost: 105,
+  unfilled: [],
+  before: ALLOCATION.dimensions.holding,
+  after: [group('AAA', 6000, 0.6, 0.6), group('Cash', 4000, 0.4, 0.4)],
+  warnings: [],
+};
+
+let sent: { method: string; path: string; body: unknown }[] = [];
+
+function record(url: URL, init: RequestInit | undefined) {
+  sent.push({
+    method: init?.method ?? 'GET',
+    path: url.pathname,
+    body: typeof init?.body === 'string' ? JSON.parse(init.body) : null,
+  });
+}
+
+beforeEach(() => {
+  sent = [];
+  stubApi({
+    '/api/ledger/allocation': { body: ALLOCATION },
+    '/api/ledger/plan': (url, init) => {
+      record(url, init);
+      return jsonResponse(PLAN);
+    },
+    '/api/ledger/targets/holding': (url, init) => {
+      record(url, init);
+      return Promise.resolve(new Response(null, { status: 204 }));
+    },
+    '/api/ledger/accounts/1/terms': (url, init) => {
+      record(url, init);
+      return Promise.resolve(new Response(null, { status: 204 }));
+    },
+  });
+});
+
+test('the allocation shows each group against its target, by the active dimension', async () => {
+  renderWithQuery(<AllocationTab accounts={[BROKER]} />);
+  const table = await screen.findByRole('table', { name: 'Allocation by holding' });
+  const aaa = within(table).getByRole('row', { name: /AAA/ });
+  expect(aaa).toHaveTextContent('70.00%');
+  expect(aaa).toHaveTextContent('60.00%');
+  expect(aaa).toHaveTextContent('10.00%');
+  await userEvent.click(screen.getByRole('radio', { name: 'Asset type' }));
+  expect(await screen.findByRole('table', { name: 'Allocation by asset type' })).toHaveTextContent(
+    'Stocks',
+  );
+});
+
+test('the targets dialog saves only a total of 100%', async () => {
+  renderWithQuery(<AllocationTab accounts={[BROKER]} />);
+  await userEvent.click(await screen.findByRole('button', { name: 'Edit targets' }));
+  const dialog = await screen.findByRole('dialog', { name: 'Targets by holding' });
+  const aaa = within(dialog).getByRole('textbox', { name: 'Target for AAA' });
+  expect(aaa).toHaveValue('60');
+  await userEvent.clear(aaa);
+  await userEvent.type(aaa, '50');
+  expect(within(dialog).getByRole('button', { name: 'Save targets' })).toBeDisabled();
+  await userEvent.clear(aaa);
+  await userEvent.type(aaa, '55');
+  const cash = within(dialog).getByRole('textbox', { name: 'Target for Cash' });
+  await userEvent.clear(cash);
+  await userEvent.type(cash, '45');
+  await userEvent.click(within(dialog).getByRole('button', { name: 'Save targets' }));
+  await waitFor(() => {
+    expect(sent).toContainEqual({
+      method: 'PUT',
+      path: '/api/ledger/targets/holding',
+      body: { weights: { AAA: 55, Cash: 45 }, active: true },
+    });
+  });
+});
+
+test('a plan is asked for and listed with its fees, tax and what was left out', async () => {
+  renderWithQuery(<AllocationTab accounts={[BROKER]} />);
+  await userEvent.click(await screen.findByRole('radio', { name: 'With sales' }));
+  await userEvent.type(screen.getByRole('textbox', { name: 'New money (₪)' }), '500');
+  await userEvent.click(screen.getByRole('button', { name: 'Make plan' }));
+  const trades = await screen.findByRole('table', { name: 'Planned trades' });
+  expect(within(trades).getByRole('row', { name: /AAA/ })).toHaveTextContent('Sell');
+  expect(within(trades).getByRole('row', { name: /AAA/ })).toHaveTextContent('₪100.00');
+  expect(screen.getByLabelText('Plan cost')).toHaveTextContent('total cost ₪105.00');
+  expect(screen.getByRole('table', { name: 'Trades left out' })).toHaveTextContent(
+    'Below the smallest trade',
+  );
+  expect(sent).toContainEqual({
+    method: 'POST',
+    path: '/api/ledger/plan',
+    body: { dimension: 'holding', mode: 'with_sales', new_money: 500, account_id: 1 },
+  });
+});
+
+test('the fees and exemption of an account are saved, the kind by default', async () => {
+  const closed = vi.fn();
+  renderWithQuery(<TermsDialog account={BROKER} terms={undefined} onClose={closed} />);
+  const dialog = screen.getByRole('dialog', { name: 'Fees & tax: Broker' });
+  expect(within(dialog).getByRole('combobox', { name: 'Capital-gains tax' })).toHaveDisplayValue(
+    'By its kind (taxable)',
+  );
+  const min = within(dialog).getByRole('textbox', { name: 'Smallest fee (₪)' });
+  await userEvent.clear(min);
+  await userEvent.type(min, '15');
+  await userEvent.selectOptions(
+    within(dialog).getByRole('combobox', { name: 'Capital-gains tax' }),
+    'yes',
+  );
+  await userEvent.click(within(dialog).getByRole('button', { name: 'Save fees & tax' }));
+  await waitFor(() => {
+    expect(closed).toHaveBeenCalled();
+  });
+  expect(sent).toContainEqual({
+    method: 'PUT',
+    path: '/api/ledger/accounts/1/terms',
+    body: { fee_min: 15, fee_pct: 0, tax_exempt: true },
+  });
+});
+
+const check = (rule: string, name: string, value: number, threshold: number) => ({
+  rule,
+  name,
+  value,
+  threshold,
+  over: value > threshold ? [name] : [],
+  fired: value > threshold,
+});
+
+test('the risk tab shows each warning with its number and the VaR in shekels', async () => {
+  stubApi({
+    '/api/ledger/risk': {
+      body: {
+        level: 0.95,
+        covered: 10_000,
+        riskless: 3000,
+        periods: 252,
+        start: '2025-06-02',
+        end: '2026-06-01',
+        var_normal: 0.02,
+        es_normal: 0.025,
+        var_historical: 0.021,
+        es_historical: 0.03,
+        lines: [{ name: 'AAA', value: 7000, weight: 0.7, normal: 0.02, historical: 0.021 }],
+        excluded: [{ name: 'ZZZ', value: 500, reason: 'No bars' }],
+        checks: [
+          check('holding', 'AAA', 0.7, 0.2),
+          check('currency', 'ILS', 1, 0.7),
+          check('sector', 'Energy', 0.3, 0.4),
+          check('var_share', 'AAA', 1, 0.3),
+          check('top5', 'AAA', 0.7, 0.6),
+        ],
+        note: null,
+        warnings: [],
+      },
+    },
+  });
+  renderWithQuery(<RiskTab />);
+  const rules = await screen.findByRole('table', { name: 'Warning rules' });
+  expect(within(rules).getByRole('row', { name: /Largest holding/ })).toHaveTextContent(
+    'AAA70.00%20.00%Above',
+  );
+  expect(within(rules).getByRole('row', { name: /Largest sector/ })).toHaveTextContent('Within');
+  const tail = screen.getByRole('table', { name: 'VaR and ES' });
+  expect(within(tail).getByRole('row', { name: /Normal/ })).toHaveTextContent('₪200.00');
+  expect(screen.getByLabelText('Left out of the VaR')).toHaveTextContent('ZZZ (₪500.00): No bars');
+});
+
+test('the income tab sums the dividends by year and saves the carried loss', async () => {
+  stubApi({
+    '/api/ledger/income': {
+      body: {
+        months: [
+          { month: '2025-03', gross: 100, withheld: 25, net: 75 },
+          { month: '2025-09', gross: 50, withheld: 0, net: 50 },
+        ],
+        expected: [],
+        not_covered: ['LUMI.TA'],
+        years: [
+          {
+            year: 2025,
+            gains: 1000,
+            losses: -200,
+            net: 800,
+            carried_in: 0,
+            dividends: 150,
+            withheld: 25,
+            against_dividends: 0,
+            refund: 0,
+            taxable: 800,
+            tax: 200,
+            carried_out: 0,
+            tax_paid: 150,
+            unknown: 0,
+          },
+        ],
+        carried_loss: null,
+        tax_base: 'law',
+        not_modelled: ['The surtax'],
+        warnings: [],
+      },
+    },
+    '/api/ledger/carried-loss': (url, init) => {
+      record(url, init);
+      return Promise.resolve(new Response(null, { status: 204 }));
+    },
+  });
+  renderWithQuery(<IncomeTab />);
+  const years = await screen.findByRole('table', { name: 'Dividends by year' });
+  expect(within(years).getByRole('row', { name: /2025/ })).toHaveTextContent('₪150.00');
+  expect(screen.getByText(/Not covered \(no calendar dividends\): LUMI\.TA/)).toBeInTheDocument();
+  const tax = screen.getByRole('table', { name: 'Tax years' });
+  expect(within(tax).getByRole('row', { name: /2025/ })).toHaveTextContent('₪200.00');
+  expect(screen.getByText('Estimated')).toBeInTheDocument();
+  await userEvent.type(
+    screen.getByRole('textbox', { name: 'Loss carried from before the ledger (₪)' }),
+    '300',
+  );
+  const year = screen.getByRole('textbox', { name: 'Enters the year' });
+  await userEvent.clear(year);
+  await userEvent.type(year, '2024');
+  await userEvent.click(screen.getByRole('button', { name: 'Save carried loss' }));
+  await waitFor(() => {
+    expect(sent).toContainEqual({
+      method: 'PUT',
+      path: '/api/ledger/carried-loss',
+      body: { amount: 300, year: 2024 },
+    });
+  });
+});
