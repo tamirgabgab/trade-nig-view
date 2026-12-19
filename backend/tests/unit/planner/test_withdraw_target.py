@@ -516,3 +516,18 @@ def test_an_injection_into_a_shrunk_fund_part_keeps_its_value() -> None:
     paid = 1_000 * (1 - 0.88 ** (1 / 12))
     assert many.injected[0, 1:] == pytest.approx([100, 100])
     assert many.balance[0, 1] == pytest.approx(1_000 - paid + 100)
+
+
+@pytest.mark.parametrize(("cap", "fails"), [(1_500, None), (1_000, 13)])
+def test_the_learn_pages_worked_example(cap: float, fails: int | None) -> None:
+    # docs/indicators/withdrawals.md: 1,000,000 at half cost, a target of 900,000, least -2,000.
+    plan = replace(target(1_000_000, 900_000, low=-2_000, cap=cap), cost_share=0.5)
+    result = run(plan, flat(36))
+    assert result.net[1] == pytest.approx(100_000 / 12)
+    assert result.sold[1] == pytest.approx(100_000 / 12 / 0.875)
+    assert result.balance[12] == pytest.approx(885_714.2857142857)
+    assert result.depleted == fails
+    if fails is None:
+        assert result.injected[13:25] == pytest.approx([14_285.714285714286 / 12] * 12)
+        assert result.balance[24] == pytest.approx(900_000)
+        assert result.net[25:] == pytest.approx([0.0] * 12, abs=1e-6)

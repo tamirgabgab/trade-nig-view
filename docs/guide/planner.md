@@ -325,8 +325,13 @@ A monthly withdrawal from an account, net of tax and fees, until the account or 
 - **The withdrawals:** **Starts on**, **Years**, and **Withdrawal rule**: **A fixed amount** (**Amount ₪ a month,
   net**, in shekels of the first day; **Rises with the CPI** keeps its buying power by the Market tab's inflation)
   or **A percent of the account** (**Sold % a year**, one twelfth sold each month, so the income moves with the
-  market). The first withdrawal is a month after the start. The withdrawals alone never empty the account; a fee
-  larger than what is left can. An error about **Starts on** or **Years** leads to its field with **Go to the
+  market) or **What is above a target balance** (**Target balance ₪**, 0 for the account's value on the first day:
+  once a year, or each month with **Decide every month**, what is above it is taken in twelve instalments, between
+  **Least ₪ a month** and **Most ₪ a month**, 0 for no most; **Rises with the CPI** keeps the target and the amounts
+  in shekels of the first day. A negative least puts money in from outside when the account is below the target, up
+  to **Injection cap ₪ a month**, bought as a new holding sold last; the plan fails in a month that asks for more
+  than the cap, ends below **Floor ₪** or is not paid in full). The first withdrawal is a month after the start. The
+  withdrawals of a percent alone never empty the account; a fee larger than what is left can. An error about **Starts on** or **Years** leads to its field with **Go to the
   field**.
 - Each month: dividends join the cost, the fee is paid, and a share of every holding is sold; the tax is on the
   gain of what is sold, less any loss carried, and nothing is refunded.
@@ -336,7 +341,9 @@ A monthly withdrawal from an account, net of tax and fees, until the account or 
   moved together still does, or a modelled market, **Estimate it from the mix** or its **Mean % a year** and
   **Volatility % a year**; an assumed return has no history, so only the modelled market runs it, with that return as
   its mean; **Worlds**, **Seed**, and **Sustainable: lasts in %**, the share of starts or worlds that must last, for
-  the sustainable amount).
+  the sustainable amount). Under a target balance the search gives **Targets that last** instead: the lowest target
+  that lasts in that share, and the highest when the injection cap can bind (a low target sells too much, a high one
+  asks for more than the cap), and **Injected, median** says how often and how much money came from outside.
 - **Run the deposit years in every realization** (with **What the Market tab's plan accumulated**): Run history and
   Simulate repeat the Market tab's deposits on every start and world, then withdraw from the lots they built; each
   savings vehicle runs alone beside the account. Its fields: **Born on** and **Until age** (it sets **Years**),

@@ -81,9 +81,55 @@ $$
 
 So under this rule what is left does not depend on the cost share: only the income does.
 
+### What is above a target balance
+
+The rule names a target balance $T$ in shekels of the first day (the account's value on the first day by default).
+Once a year, in months $1, 13, 25, \dots$ (or every month with **Decide every month**), what the account holds above
+the target is spread over the instalments until the next decision, and held between a least and a most a month:
+
+$$
+\begin{aligned}
+x_k &= \frac{\mathrm{CPI}_k}{\mathrm{CPI}_0} \quad (\text{or } 1 \text{ with the box unticked}) \\[4pt]
+w &= \operatorname{clip}\!\Big(\frac{V_k / x_k - T}{n},\ W_{\min},\ W_{\max}\Big) \\[4pt]
+R_k &= \max(w, 0)\cdot x_k
+\end{aligned}
+$$
+
+| Symbol | Meaning | Units / typical range |
+|---|---|---|
+| $T$ | the target balance, in shekels of the first day | ₪ |
+| $V_k$ | the account's value in the decision month, before its sale | ₪ |
+| $x_k$ | the CPI since the first day, which keeps $T$ and the amounts real | index, about 1 |
+| $n$ | the instalments until the next decision: 12, or 1 when deciding every month | months |
+| $W_{\min}$, $W_{\max}$ | the least and the most a month; a negative least allows money in | ₪ a month |
+| $w$ | the amount of each month until the next decision, in shekels of the first day | ₪ a month |
+| $R_k$ | what month $k$ owes, net, sold for as under a fixed amount | ₪ |
+
+A negative $w$ asks for money from outside. The month's own cash (rent, dividends) pays first; the rest comes in up
+to the cap $C$ a month, buys the mix at the buy commission, and becomes a new holding with its own cost, sold last:
+
+$$
+\begin{aligned}
+\text{wanted}_k &= \max(-w, 0)\cdot x_k - \max(\text{cash}_k - \text{fee}_k, 0) \\[4pt]
+\text{injected}_k &= \operatorname{clip}(\text{wanted}_k,\ 0,\ C\, x_k)
+\end{aligned}
+$$
+
+| Symbol | Meaning | Units / typical range |
+|---|---|---|
+| $C$ | the injection cap a month, in shekels of the first day | ₪ a month |
+| $\text{cash}_k$ | the month's cash before any sale: an apartment's rent, the account's cash | ₪ |
+| $\text{injected}_k$ | what is put in from outside in month $k$ | ₪ |
+
+The plan **fails** in a month that asks for more than the cap, ends below the floor $F\,x_k$, or does not pay its
+amount in full. With $W_{\min} = W_{\max} = A$ the rule is a fixed amount $A$, and with $W_{\min} \ge -C$ the cap
+never binds. Run history and Simulate search the targets that last in a share $\alpha$ of the realizations: a target
+of 0 sells everything in the first year, so lasting gets easier as the target rises, up to where it asks for more
+than the cap. The lowest target that lasts is found by halving an interval; the highest only when $W_{\min} < -C$.
+
 ### When the money ends
 
-A month is **short** when a fixed amount is not paid in full, or when the account is empty with no apartment left.
+A month is **short** when a fixed amount (or a target's) is not paid in full, or when the account is empty with no apartment left.
 The money ends at the first month of the run of short months that lasts to the end:
 
 $$
@@ -136,7 +182,14 @@ The same with all of the capital cost lasts 100 months: the money ends on 2038-0
 2,000,000 (no costs, no growth, lived in), **sold when the account runs out**, the sale comes on **2038-06-15**, pays
 the last twenty months, and **1,800,000** is left at the end.
 
-Both can be retyped in the Withdraw tab: "An assumed yearly return" at 0 %, the Market tab's fees at 0.
+**A target balance.** The same ₪1,000,000, half of it cost, with a target of ₪900,000, a least of −2,000 a month,
+not indexed, for three years. Month 1 finds 100,000 above the target: **8,333.33** a month for a year, each sold for
+$8{,}333.33 / 0.875 = 9{,}523.81$, so the tax takes **14,285.71** in the year and month 13 finds **885,714.29**.
+That is 14,285.71 below the target, so $w = -1{,}190.48$: with a cap of 1,500 a month that much is put in each month
+of the second year, the account is back at **900,000** in month 25, and nothing more is taken or put in. With a cap
+of 1,000 month 13 asks for more than the cap, and the plan fails on **2031-02-15**.
+
+All three can be retyped in the Withdraw tab: "An assumed yearly return" at 0 %, the Market tab's fees at 0.
 
 ## How to read it
 
@@ -145,6 +198,9 @@ Both can be retyped in the Withdraw tab: "An assumed yearly return" at 0 %, the 
 - **A percent** leads with the income: the first month, the lowest month in shekels of the first day, the last.
   Its balance is the same at every cost share; its income is not.
 - **The chart** shows the balance and the income over time, with a band between the two tax bounds.
+- **A target balance** leads with *The plan fails* or *Lasts*, then what was injected: in all, in shekels of the
+  first day, at the objective's discount rate, and the net cash flow (taken less injected). The chart adds a panel
+  of the injections, and the years a column.
 - **With an apartment** the cards add what became of it and the net worth: what selling the account and the
   apartment would leave.
 
