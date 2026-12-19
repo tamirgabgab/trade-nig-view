@@ -785,3 +785,48 @@ def test_the_preview_draws_by_the_method_and_counts_units(e2e_client: TestClient
     )
     assert too_long.status_code == 422
     assert "120 months" in too_long.text
+
+
+def test_a_twin_is_fitted_to_a_range_and_saves_as_a_parametric_symbol(
+    e2e_client: TestClient,
+) -> None:
+    body = {"source": "AAPL", "start": "2010-01-04", "end": "2019-12-31"}
+    response = e2e_client.post(f"{URL}/fit", json=body)
+    assert response.status_code == 200, response.text
+    twin = response.json()
+    assert (twin["start"], twin["end"]) == ("2010-01-04", "2019-12-31")
+    assert [f["distribution"] for f in twin["families"]] == [
+        "normal",
+        "student_t",
+        "uniform",
+        "laplace",
+        "skew_normal",
+    ]
+    assert set(twin["methods"]) == {
+        "mean_pct",
+        "vol_pct",
+        "memory",
+        "garch",
+        "distribution",
+        "jumps",
+    }
+    assert twin["source"]["days"] == twin["twin"]["days"] > 2000
+    assert twin["shape"]["jumps_per_year"] == 0
+    assert any("Jumps are not fitted" in n for n in twin["notes"])
+    saved = e2e_client.put(
+        f"{URL}/SYN:TWIN",
+        json={
+            "revision": 0,
+            "definition": {
+                **twin["shape"],
+                "kind": "parametric",
+                "name": "TWIN",
+                "full_name": "AAPL twin",
+                "first_date": "2010-01-04",
+                "seed": 1,
+            },
+        },
+    )
+    assert saved.status_code == 200, saved.text
+    bad = e2e_client.post(f"{URL}/fit", json={"source": "SYN:TWIN"})
+    assert bad.status_code == 422

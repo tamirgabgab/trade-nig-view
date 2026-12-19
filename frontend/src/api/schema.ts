@@ -159,9 +159,29 @@ export interface paths {
         put?: never;
         /**
          * Preview Shuffle
-         * @description What a shuffled copy draws: the source against the copy, and their sequences.
+         * @description What a copy draws: the source against the copy, and their sequences.
          */
         post: operations["preview_shuffle_api_synthetic_shuffle_preview_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/synthetic/fit": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Fit Twin
+         * @description K2's parameters fitted to a market symbol's daily returns in a range (the twin).
+         */
+        post: operations["fit_twin_api_synthetic_fit_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -12337,6 +12357,25 @@ export interface components {
              */
             holdout_runs: number;
         };
+        /**
+         * FamilyFitOut
+         * @description One family's fit on the standardised residuals (null: no shape, or it cannot hold them).
+         */
+        FamilyFitOut: {
+            /**
+             * Distribution
+             * @enum {string}
+             */
+            distribution: "normal" | "student_t" | "uniform" | "laplace" | "skew_normal";
+            /** Df */
+            df: number | null;
+            /** Skew */
+            skew: number | null;
+            /** Log Likelihood */
+            log_likelihood: number | null;
+            /** Aic */
+            aic: number | null;
+        };
         /** FamilyOut */
         FamilyOut: {
             /** Id */
@@ -13002,6 +13041,46 @@ export interface components {
              * @description Its alert's kind (``plan``: Alert my plan's), for its channels
              */
             kind?: ("price" | "indicator" | "time" | "bell" | "move" | "orb" | "break" | "plan" | "drawing" | "watcher" | "follow_up") | null;
+        };
+        /**
+         * FitOut
+         * @description A synthetic twin (TY5): K2's parameters fitted to the range, each parameter's method,
+         *     every family's fit, the source's statistics beside the twin's, what was clamped or left out.
+         */
+        FitOut: {
+            /**
+             * Start
+             * Format: date
+             */
+            start: string;
+            /**
+             * End
+             * Format: date
+             */
+            end: string;
+            shape: components["schemas"]["ReturnShape"];
+            /** Methods */
+            methods: {
+                [key: string]: string;
+            };
+            /** Families */
+            families: components["schemas"]["FamilyFitOut"][];
+            source: components["schemas"]["app__api__synthetic__StatsOut"];
+            twin: components["schemas"]["app__api__synthetic__StatsOut"];
+            /** Notes */
+            notes: string[];
+        };
+        /**
+         * FitRequest
+         * @description A twin's source and range (null: the source's whole history before today).
+         */
+        FitRequest: {
+            /** Source */
+            source: string;
+            /** Start */
+            start?: string | null;
+            /** End */
+            end?: string | null;
         };
         /** FlagOut */
         FlagOut: {
@@ -23032,6 +23111,88 @@ export interface components {
             /** Direction */
             direction: ("up" | "down" | "flat") | null;
         };
+        /**
+         * ReturnShape
+         * @description The daily return of a parametric symbol (K2): a family of shocks scaled to the yearly mean
+         *     and volatility, and three layers on top (memory, jumps, volatility clustering).
+         *
+         *     ``mean_pct`` is the expected simple yearly return mu (E[P_1/P_0] = 1 + mu); ``vol_pct`` the
+         *     daily standard deviation annualised, sigma (with memory, the standard deviation of a year's
+         *     summed returns). ``exact`` shifts and scales the drawn returns
+         *     so the path's own mean and standard deviation are the targets.
+         */
+        ReturnShape: {
+            /**
+             * Mean Pct
+             * @description Expected simple yearly return, %
+             * @default 7
+             */
+            mean_pct: number;
+            /**
+             * Vol Pct
+             * @description Yearly volatility, %
+             * @default 18
+             */
+            vol_pct: number;
+            /**
+             * Distribution
+             * @default normal
+             * @enum {string}
+             */
+            distribution: "normal" | "student_t" | "uniform" | "laplace" | "skew_normal";
+            /**
+             * Df
+             * @description Student-t degrees of freedom
+             * @default 5
+             */
+            df: number;
+            /**
+             * Skew
+             * @description Skew-normal shape alpha
+             * @default -4
+             */
+            skew: number;
+            /**
+             * Exact
+             * @default false
+             */
+            exact: boolean;
+            /**
+             * Memory
+             * @description AR(1) coefficient phi
+             * @default 0
+             */
+            memory: number;
+            /**
+             * Jumps Per Year
+             * @default 0
+             */
+            jumps_per_year: number;
+            /**
+             * Jump Mean Pct
+             * @description Mean jump, %
+             * @default -5
+             */
+            jump_mean_pct: number;
+            /**
+             * Jump Sd Pct
+             * @description Jump standard deviation, %
+             * @default 5
+             */
+            jump_sd_pct: number;
+            /**
+             * Garch Alpha
+             * @description GARCH(1,1) alpha
+             * @default 0
+             */
+            garch_alpha: number;
+            /**
+             * Garch Beta
+             * @description GARCH(1,1) beta
+             * @default 0
+             */
+            garch_beta: number;
+        };
         /** Returns */
         Returns: {
             /** Symbol */
@@ -25759,15 +25920,43 @@ export interface components {
         };
         /**
          * ShuffleDefinition
-         * @description A copy of a market symbol's daily bars in ``[start, end]`` with its blocks of
-         *     ``block_days`` bars put in another order (K3, ``app.data.synthetic_shuffle``).
+         * @description A copy of a market symbol's daily bars in ``[start, end]``, its moves reordered or redrawn
+         *     (K3, TY5: ``Resampling``, ``app.data.synthetic_shuffle``).
          *
          *     Each bar after the first is kept as its ratios to the previous close, so the copy has the
-         *     source's dates, first bar, total return and set of daily bars; only their order changes.
-         *     Prices are dividend-adjusted (the source's adjustment sets the level). ``currency``,
-         *     ``has_volume`` and ``decimals`` are the source's, set by the API when it is saved.
+         *     source's dates, bar count and first bar; a permutation also keeps its total return and set of
+         *     daily bars. Prices are dividend-adjusted (the source's adjustment sets the level).
+         *     ``currency``, ``has_volume`` and ``decimals`` are the source's, set by the API when it is saved.
          */
         ShuffleDefinition: {
+            /**
+             * Method
+             * @default permutation
+             * @enum {string}
+             */
+            method: "permutation" | "iid" | "blocks" | "stationary";
+            /**
+             * Interval
+             * @default day
+             * @enum {string}
+             */
+            interval: "day" | "week" | "month";
+            /**
+             * Block Days
+             * @description Units in a block (the mean, for stationary)
+             * @default 21
+             */
+            block_days: number;
+            /**
+             * Rescale Mean Pct
+             * @description The copy's yearly mean return, %
+             */
+            rescale_mean_pct?: number | null;
+            /**
+             * Rescale Vol Pct
+             * @description The copy's yearly volatility, %
+             */
+            rescale_vol_pct?: number | null;
             /**
              * Name
              * @description The part after 'SYN:': 1-12 of A-Z, 0-9, '.', '-', '_', starting with a letter (upper-cased on input)
@@ -25798,12 +25987,6 @@ export interface components {
              * @description The last bar's date (inclusive), before today
              */
             end: string;
-            /**
-             * Block Days
-             * @description Bars in a block
-             * @default 21
-             */
-            block_days: number;
             /** Seed */
             seed: number;
             /**
@@ -25827,8 +26010,9 @@ export interface components {
         };
         /**
          * ShufflePreviewOut
-         * @description The range used, its bars and blocks, the closes of the source and of the copy at up to 400
-         *     dates (the first and the last among them), and both paths' sequence measures.
+         * @description The range used, its bars, units (days, weeks or months) and blocks of them, the days a
+         *     rescale's floor caught, the closes of the source and of the copy at up to 400 dates (the first
+         *     and the last among them), and both paths' sequence measures.
          */
         ShufflePreviewOut: {
             /**
@@ -25843,8 +26027,12 @@ export interface components {
             end: string;
             /** Bars */
             bars: number;
+            /** Units */
+            units: number;
             /** Blocks */
             blocks: number;
+            /** Floored */
+            floored: number;
             /** Dates */
             dates: string[];
             /** Source Close */
@@ -25856,21 +26044,44 @@ export interface components {
         };
         /**
          * ShufflePreviewRequest
-         * @description A shuffled copy's source, range (null: the source's whole history from 1970 to its last bar
-         *     before today), block length and seed.
+         * @description A copy's source, range (null: the source's whole history from 1970 to its last bar before
+         *     today), draw (``Resampling``) and seed.
          */
         ShufflePreviewRequest: {
+            /**
+             * Method
+             * @default permutation
+             * @enum {string}
+             */
+            method: "permutation" | "iid" | "blocks" | "stationary";
+            /**
+             * Interval
+             * @default day
+             * @enum {string}
+             */
+            interval: "day" | "week" | "month";
+            /**
+             * Block Days
+             * @description Units in a block (the mean, for stationary)
+             * @default 21
+             */
+            block_days: number;
+            /**
+             * Rescale Mean Pct
+             * @description The copy's yearly mean return, %
+             */
+            rescale_mean_pct?: number | null;
+            /**
+             * Rescale Vol Pct
+             * @description The copy's yearly volatility, %
+             */
+            rescale_vol_pct?: number | null;
             /** Source */
             source: string;
             /** Start */
             start?: string | null;
             /** End */
             end?: string | null;
-            /**
-             * Block Days
-             * @default 21
-             */
-            block_days: number;
             /** Seed */
             seed: number;
         };
@@ -26782,17 +26993,6 @@ export interface components {
              * @description Share of returns > 0
              */
             hit_rate: number | null;
-        };
-        /** StatsOut */
-        StatsOut: {
-            /** Median */
-            median: number;
-            /** Mean */
-            mean: number;
-            /** P10 */
-            p10: number;
-            /** P90 */
-            p90: number;
         };
         /** StatusOut */
         StatusOut: {
@@ -30280,8 +30480,8 @@ export interface components {
             end: number[];
             /** End Real */
             end_real: number[];
-            stats: components["schemas"]["StatsOut"];
-            stats_real: components["schemas"]["StatsOut"];
+            stats: components["schemas"]["app__api__equity_worlds__StatsOut"];
+            stats_real: components["schemas"]["app__api__equity_worlds__StatsOut"];
         };
         /** WhyOut */
         WhyOut: {
@@ -30843,6 +31043,17 @@ export interface components {
              */
             own: number | null;
         };
+        /** StatsOut */
+        app__api__equity_worlds__StatsOut: {
+            /** Median */
+            median: number;
+            /** Mean */
+            mean: number;
+            /** P10 */
+            p10: number;
+            /** P90 */
+            p90: number;
+        };
         /** AxisOut */
         app__api__evaluate__AxisOut: {
             /** What */
@@ -30959,6 +31170,24 @@ export interface components {
             x_xirr: number | null;
             /** Y Xirr */
             y_xirr: number | null;
+        };
+        /**
+         * StatsOut
+         * @description Daily returns' statistics (``app.data.synthetic_fit.Stats``): yearly on K2's year, %.
+         */
+        app__api__synthetic__StatsOut: {
+            /** Days */
+            days: number;
+            /** Mean Pct */
+            mean_pct: number;
+            /** Vol Pct */
+            vol_pct: number;
+            /** Skewness */
+            skewness: number | null;
+            /** Excess Kurtosis */
+            excess_kurtosis: number | null;
+            /** Autocorrelation */
+            autocorrelation: number;
         };
         /** AccountOut */
         app__api__trade_size__AccountOut: {
@@ -31251,6 +31480,39 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ShufflePreviewOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    fit_twin_api_synthetic_fit_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["FitRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FitOut"];
                 };
             };
             /** @description Validation Error */

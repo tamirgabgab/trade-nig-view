@@ -322,7 +322,7 @@
           "synthetic"
         ],
         "summary": "Preview Shuffle",
-        "description": "What a shuffled copy draws: the source against the copy, and their sequences.",
+        "description": "What a copy draws: the source against the copy, and their sequences.",
         "operationId": "preview_shuffle_api_synthetic_shuffle_preview_post",
         "requestBody": {
           "content": {
@@ -341,6 +341,48 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/ShufflePreviewOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/synthetic/fit": {
+      "post": {
+        "tags": [
+          "synthetic"
+        ],
+        "summary": "Fit Twin",
+        "description": "K2's parameters fitted to a market symbol's daily returns in a range (the twin).",
+        "operationId": "fit_twin_api_synthetic_fit_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/FitRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FitOut"
                 }
               }
             }
@@ -30172,6 +30214,75 @@
         ],
         "title": "Family"
       },
+      "FamilyFitOut": {
+        "properties": {
+          "distribution": {
+            "type": "string",
+            "enum": [
+              "normal",
+              "student_t",
+              "uniform",
+              "laplace",
+              "skew_normal"
+            ],
+            "title": "Distribution"
+          },
+          "df": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Df"
+          },
+          "skew": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Skew"
+          },
+          "log_likelihood": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Log Likelihood"
+          },
+          "aic": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Aic"
+          }
+        },
+        "type": "object",
+        "required": [
+          "distribution",
+          "df",
+          "skew",
+          "log_likelihood",
+          "aic"
+        ],
+        "title": "FamilyFitOut",
+        "description": "One family's fit on the standardised residuals (null: no shape, or it cannot hold them)."
+      },
       "FamilyOut": {
         "properties": {
           "id": {
@@ -31593,6 +31704,103 @@
           "time"
         ],
         "title": "Fired"
+      },
+      "FitOut": {
+        "properties": {
+          "start": {
+            "type": "string",
+            "format": "date",
+            "title": "Start"
+          },
+          "end": {
+            "type": "string",
+            "format": "date",
+            "title": "End"
+          },
+          "shape": {
+            "$ref": "#/components/schemas/ReturnShape"
+          },
+          "methods": {
+            "additionalProperties": {
+              "type": "string"
+            },
+            "type": "object",
+            "title": "Methods"
+          },
+          "families": {
+            "items": {
+              "$ref": "#/components/schemas/FamilyFitOut"
+            },
+            "type": "array",
+            "title": "Families"
+          },
+          "source": {
+            "$ref": "#/components/schemas/app__api__synthetic__StatsOut"
+          },
+          "twin": {
+            "$ref": "#/components/schemas/app__api__synthetic__StatsOut"
+          },
+          "notes": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Notes"
+          }
+        },
+        "type": "object",
+        "required": [
+          "start",
+          "end",
+          "shape",
+          "methods",
+          "families",
+          "source",
+          "twin",
+          "notes"
+        ],
+        "title": "FitOut",
+        "description": "A synthetic twin (TY5): K2's parameters fitted to the range, each parameter's method,\nevery family's fit, the source's statistics beside the twin's, what was clamped or left out."
+      },
+      "FitRequest": {
+        "properties": {
+          "source": {
+            "type": "string",
+            "maxLength": 20,
+            "minLength": 1,
+            "title": "Source"
+          },
+          "start": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Start"
+          },
+          "end": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "End"
+          }
+        },
+        "type": "object",
+        "required": [
+          "source"
+        ],
+        "title": "FitRequest",
+        "description": "A twin's source and range (null: the source's whole history before today)."
       },
       "FlagOut": {
         "properties": {
@@ -54240,6 +54448,109 @@
         ],
         "title": "ReturnRow"
       },
+      "ReturnShape": {
+        "properties": {
+          "mean_pct": {
+            "type": "number",
+            "maximum": 100.0,
+            "minimum": -50.0,
+            "title": "Mean Pct",
+            "description": "Expected simple yearly return, %",
+            "default": 7.0
+          },
+          "vol_pct": {
+            "type": "number",
+            "maximum": 100.0,
+            "minimum": 1.0,
+            "title": "Vol Pct",
+            "description": "Yearly volatility, %",
+            "default": 18.0
+          },
+          "distribution": {
+            "type": "string",
+            "enum": [
+              "normal",
+              "student_t",
+              "uniform",
+              "laplace",
+              "skew_normal"
+            ],
+            "title": "Distribution",
+            "default": "normal"
+          },
+          "df": {
+            "type": "number",
+            "maximum": 100.0,
+            "exclusiveMinimum": 2.0,
+            "title": "Df",
+            "description": "Student-t degrees of freedom",
+            "default": 5.0
+          },
+          "skew": {
+            "type": "number",
+            "maximum": 20.0,
+            "minimum": -20.0,
+            "title": "Skew",
+            "description": "Skew-normal shape alpha",
+            "default": -4.0
+          },
+          "exact": {
+            "type": "boolean",
+            "title": "Exact",
+            "default": false
+          },
+          "memory": {
+            "type": "number",
+            "maximum": 0.9,
+            "minimum": -0.9,
+            "title": "Memory",
+            "description": "AR(1) coefficient phi",
+            "default": 0.0
+          },
+          "jumps_per_year": {
+            "type": "number",
+            "maximum": 50.0,
+            "minimum": 0.0,
+            "title": "Jumps Per Year",
+            "default": 0.0
+          },
+          "jump_mean_pct": {
+            "type": "number",
+            "maximum": 50.0,
+            "minimum": -50.0,
+            "title": "Jump Mean Pct",
+            "description": "Mean jump, %",
+            "default": -5.0
+          },
+          "jump_sd_pct": {
+            "type": "number",
+            "maximum": 50.0,
+            "minimum": 0.0,
+            "title": "Jump Sd Pct",
+            "description": "Jump standard deviation, %",
+            "default": 5.0
+          },
+          "garch_alpha": {
+            "type": "number",
+            "maximum": 0.5,
+            "minimum": 0.0,
+            "title": "Garch Alpha",
+            "description": "GARCH(1,1) alpha",
+            "default": 0.0
+          },
+          "garch_beta": {
+            "type": "number",
+            "maximum": 0.99,
+            "minimum": 0.0,
+            "title": "Garch Beta",
+            "description": "GARCH(1,1) beta",
+            "default": 0.0
+          }
+        },
+        "type": "object",
+        "title": "ReturnShape",
+        "description": "The daily return of a parametric symbol (K2): a family of shocks scaled to the yearly mean\nand volatility, and three layers on top (memory, jumps, volatility clustering).\n\n``mean_pct`` is the expected simple yearly return mu (E[P_1/P_0] = 1 + mu); ``vol_pct`` the\ndaily standard deviation annualised, sigma (with memory, the standard deviation of a year's\nsummed returns). ``exact`` shifts and scales the drawn returns\nso the path's own mean and standard deviation are the targets."
+      },
       "Returns": {
         "properties": {
           "symbol": {
@@ -60323,6 +60634,63 @@
       },
       "ShuffleDefinition": {
         "properties": {
+          "method": {
+            "type": "string",
+            "enum": [
+              "permutation",
+              "iid",
+              "blocks",
+              "stationary"
+            ],
+            "title": "Method",
+            "default": "permutation"
+          },
+          "interval": {
+            "type": "string",
+            "enum": [
+              "day",
+              "week",
+              "month"
+            ],
+            "title": "Interval",
+            "default": "day"
+          },
+          "block_days": {
+            "type": "integer",
+            "maximum": 1000.0,
+            "minimum": 1.0,
+            "title": "Block Days",
+            "description": "Units in a block (the mean, for stationary)",
+            "default": 21
+          },
+          "rescale_mean_pct": {
+            "anyOf": [
+              {
+                "type": "number",
+                "maximum": 100.0,
+                "minimum": -50.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Rescale Mean Pct",
+            "description": "The copy's yearly mean return, %"
+          },
+          "rescale_vol_pct": {
+            "anyOf": [
+              {
+                "type": "number",
+                "maximum": 100.0,
+                "minimum": 1.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Rescale Vol Pct",
+            "description": "The copy's yearly volatility, %"
+          },
           "name": {
             "type": "string",
             "pattern": "^[A-Z][A-Z0-9._\\-]{0,11}$",
@@ -60359,14 +60727,6 @@
             "format": "date",
             "title": "End",
             "description": "The last bar's date (inclusive), before today"
-          },
-          "block_days": {
-            "type": "integer",
-            "maximum": 1000.0,
-            "minimum": 1.0,
-            "title": "Block Days",
-            "description": "Bars in a block",
-            "default": 21
           },
           "seed": {
             "type": "integer",
@@ -60405,7 +60765,7 @@
           "seed"
         ],
         "title": "ShuffleDefinition",
-        "description": "A copy of a market symbol's daily bars in ``[start, end]`` with its blocks of\n``block_days`` bars put in another order (K3, ``app.data.synthetic_shuffle``).\n\nEach bar after the first is kept as its ratios to the previous close, so the copy has the\nsource's dates, first bar, total return and set of daily bars; only their order changes.\nPrices are dividend-adjusted (the source's adjustment sets the level). ``currency``,\n``has_volume`` and ``decimals`` are the source's, set by the API when it is saved."
+        "description": "A copy of a market symbol's daily bars in ``[start, end]``, its moves reordered or redrawn\n(K3, TY5: ``Resampling``, ``app.data.synthetic_shuffle``).\n\nEach bar after the first is kept as its ratios to the previous close, so the copy has the\nsource's dates, bar count and first bar; a permutation also keeps its total return and set of\ndaily bars. Prices are dividend-adjusted (the source's adjustment sets the level).\n``currency``, ``has_volume`` and ``decimals`` are the source's, set by the API when it is saved."
       },
       "ShufflePreviewOut": {
         "properties": {
@@ -60423,9 +60783,17 @@
             "type": "integer",
             "title": "Bars"
           },
+          "units": {
+            "type": "integer",
+            "title": "Units"
+          },
           "blocks": {
             "type": "integer",
             "title": "Blocks"
+          },
+          "floored": {
+            "type": "integer",
+            "title": "Floored"
           },
           "dates": {
             "items": {
@@ -60461,7 +60829,9 @@
           "start",
           "end",
           "bars",
+          "units",
           "blocks",
+          "floored",
           "dates",
           "source_close",
           "copy_close",
@@ -60469,10 +60839,67 @@
           "copy_measures"
         ],
         "title": "ShufflePreviewOut",
-        "description": "The range used, its bars and blocks, the closes of the source and of the copy at up to 400\ndates (the first and the last among them), and both paths' sequence measures."
+        "description": "The range used, its bars, units (days, weeks or months) and blocks of them, the days a\nrescale's floor caught, the closes of the source and of the copy at up to 400 dates (the first\nand the last among them), and both paths' sequence measures."
       },
       "ShufflePreviewRequest": {
         "properties": {
+          "method": {
+            "type": "string",
+            "enum": [
+              "permutation",
+              "iid",
+              "blocks",
+              "stationary"
+            ],
+            "title": "Method",
+            "default": "permutation"
+          },
+          "interval": {
+            "type": "string",
+            "enum": [
+              "day",
+              "week",
+              "month"
+            ],
+            "title": "Interval",
+            "default": "day"
+          },
+          "block_days": {
+            "type": "integer",
+            "maximum": 1000.0,
+            "minimum": 1.0,
+            "title": "Block Days",
+            "description": "Units in a block (the mean, for stationary)",
+            "default": 21
+          },
+          "rescale_mean_pct": {
+            "anyOf": [
+              {
+                "type": "number",
+                "maximum": 100.0,
+                "minimum": -50.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Rescale Mean Pct",
+            "description": "The copy's yearly mean return, %"
+          },
+          "rescale_vol_pct": {
+            "anyOf": [
+              {
+                "type": "number",
+                "maximum": 100.0,
+                "minimum": 1.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Rescale Vol Pct",
+            "description": "The copy's yearly volatility, %"
+          },
           "source": {
             "type": "string",
             "maxLength": 20,
@@ -60503,13 +60930,6 @@
             ],
             "title": "End"
           },
-          "block_days": {
-            "type": "integer",
-            "maximum": 1000.0,
-            "minimum": 1.0,
-            "title": "Block Days",
-            "default": 21
-          },
           "seed": {
             "type": "integer",
             "maximum": 1000000.0,
@@ -60523,7 +60943,7 @@
           "seed"
         ],
         "title": "ShufflePreviewRequest",
-        "description": "A shuffled copy's source, range (null: the source's whole history from 1970 to its last bar\nbefore today), block length and seed."
+        "description": "A copy's source, range (null: the source's whole history from 1970 to its last bar before\ntoday), draw (``Resampling``) and seed."
       },
       "SideRules": {
         "properties": {
@@ -62562,34 +62982,6 @@
           "hit_rate"
         ],
         "title": "StatsBlock"
-      },
-      "StatsOut": {
-        "properties": {
-          "median": {
-            "type": "number",
-            "title": "Median"
-          },
-          "mean": {
-            "type": "number",
-            "title": "Mean"
-          },
-          "p10": {
-            "type": "number",
-            "title": "P10"
-          },
-          "p90": {
-            "type": "number",
-            "title": "P90"
-          }
-        },
-        "type": "object",
-        "required": [
-          "median",
-          "mean",
-          "p10",
-          "p90"
-        ],
-        "title": "StatsOut"
       },
       "StatusOut": {
         "properties": {
@@ -70871,10 +71263,10 @@
             "title": "End Real"
           },
           "stats": {
-            "$ref": "#/components/schemas/StatsOut"
+            "$ref": "#/components/schemas/app__api__equity_worlds__StatsOut"
           },
           "stats_real": {
-            "$ref": "#/components/schemas/StatsOut"
+            "$ref": "#/components/schemas/app__api__equity_worlds__StatsOut"
           }
         },
         "type": "object",
@@ -72136,6 +72528,34 @@
         ],
         "title": "TrackOut"
       },
+      "app__api__equity_worlds__StatsOut": {
+        "properties": {
+          "median": {
+            "type": "number",
+            "title": "Median"
+          },
+          "mean": {
+            "type": "number",
+            "title": "Mean"
+          },
+          "p10": {
+            "type": "number",
+            "title": "P10"
+          },
+          "p90": {
+            "type": "number",
+            "title": "P90"
+          }
+        },
+        "type": "object",
+        "required": [
+          "median",
+          "mean",
+          "p10",
+          "p90"
+        ],
+        "title": "StatsOut"
+      },
       "app__api__evaluate__AxisOut": {
         "properties": {
           "what": {
@@ -72409,6 +72829,59 @@
           "y_xirr"
         ],
         "title": "WindowOut"
+      },
+      "app__api__synthetic__StatsOut": {
+        "properties": {
+          "days": {
+            "type": "integer",
+            "title": "Days"
+          },
+          "mean_pct": {
+            "type": "number",
+            "title": "Mean Pct"
+          },
+          "vol_pct": {
+            "type": "number",
+            "title": "Vol Pct"
+          },
+          "skewness": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Skewness"
+          },
+          "excess_kurtosis": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Excess Kurtosis"
+          },
+          "autocorrelation": {
+            "type": "number",
+            "title": "Autocorrelation"
+          }
+        },
+        "type": "object",
+        "required": [
+          "days",
+          "mean_pct",
+          "vol_pct",
+          "skewness",
+          "excess_kurtosis",
+          "autocorrelation"
+        ],
+        "title": "StatsOut",
+        "description": "Daily returns' statistics (``app.data.synthetic_fit.Stats``): yearly on K2's year, %."
       },
       "app__api__trade_size__AccountOut": {
         "properties": {

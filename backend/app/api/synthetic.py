@@ -28,6 +28,7 @@ from app.api.deps import (
 )
 from app.data.adjust import dividend_adjust
 from app.data.bar_service import BarService
+from app.data.synthetic_fit import fit
 from app.data.synthetic_returns import preview
 from app.data.synthetic_shuffle import chart_points, measures, resampled, source_slice
 from app.data.trading_calendar import calendar_for
@@ -39,6 +40,7 @@ from app.models.symbols import SymbolInfo
 from app.models.synthetic import (
     FIRST_DAY,
     RATIO_DECIMALS,
+    Distribution,
     DwellingDefinition,
     PairDefinition,
     Resampling,
@@ -216,13 +218,11 @@ def _market_daily(source: str, universe: Universe, bars: BarService) -> tuple[Sy
     return info, dividend_adjust(bars.daily(info).frame)
 
 
-@router.post("/synthetic/shuffle/preview", response_model=ShufflePreviewOut)
-def preview_shuffle(
-    body: ShufflePreviewRequest,
-    universe: Annotated[Universe, Depends(get_universe)],
-    bars: Annotated[BarService, Depends(get_bar_service)],
-) -> ShufflePreviewOut:
-    """What a copy draws: the source against the copy, and their sequences."""
+def _source_range(
+    body: ShufflePreviewRequest, universe: Universe, bars: BarService
+) -> tuple[ShuffleDefinition, BarFrame]:
+    """The copy a preview asks for and its source's bars in the range (null dates: the source's
+    whole history from 1970 to its last bar before today), or a 422."""
     _, frame = _market_daily(body.source, universe, bars)
     today = dt.datetime.now(dt.UTC).date()
     if body.end is not None and body.end >= today:
@@ -242,9 +242,19 @@ def preview_shuffle(
             seed=body.seed,
             **body.model_dump(include=set(Resampling.model_fields)),
         )
-        source = source_slice(definition, frame)
+        return definition, source_slice(definition, frame)
     except ValueError as exc:
         raise InvalidSyntheticError(str(exc)) from exc
+
+
+@router.post("/synthetic/shuffle/preview", response_model=ShufflePreviewOut)
+def preview_shuffle(
+    body: ShufflePreviewRequest,
+    universe: Annotated[Universe, Depends(get_universe)],
+    bars: Annotated[BarService, Depends(get_bar_service)],
+) -> ShufflePreviewOut:
+    """What a copy draws: the source against the copy, and their sequences."""
+    definition, source = _source_range(body, universe, bars)
     # Not the bars' memo: every block, seed or date tried in the dialog would take a place in it.
     drawn = resampled(source, definition)
     copy = drawn.frame
@@ -261,6 +271,71 @@ def preview_shuffle(
         copy_close=copy.close[points].tolist(),
         source_measures=SequenceOut.model_validate(asdict(measures(source.time, source.close))),
         copy_measures=SequenceOut.model_validate(asdict(measures(copy.time, copy.close))),
+    )
+
+
+class FitRequest(BaseModel):
+    """A twin's source and range (null: the source's whole history before today)."""
+
+    source: Annotated[str, Field(min_length=1, max_length=20)]
+    start: Annotated[dt.date | None, Field(ge=FIRST_DAY)] = None
+    end: dt.date | None = None
+
+
+class StatsOut(BaseModel):
+    """Daily returns' statistics (``app.data.synthetic_fit.Stats``): yearly on K2's year, %."""
+
+    days: int
+    mean_pct: float
+    vol_pct: float
+    skewness: float | None
+    excess_kurtosis: float | None
+    autocorrelation: float
+
+
+class FamilyFitOut(BaseModel):
+    """One family's fit on the standardised residuals (null: no shape, or it cannot hold them)."""
+
+    distribution: Distribution
+    df: float | None
+    skew: float | None
+    log_likelihood: float | None
+    aic: float | None
+
+
+class FitOut(BaseModel):
+    """A synthetic twin (TY5): K2's parameters fitted to the range, each parameter's method,
+    every family's fit, the source's statistics beside the twin's, what was clamped or left out."""
+
+    start: dt.date
+    end: dt.date
+    shape: ReturnShape
+    methods: dict[str, str]
+    families: list[FamilyFitOut]
+    source: StatsOut
+    twin: StatsOut
+    notes: list[str]
+
+
+@router.post("/synthetic/fit", response_model=FitOut)
+def fit_twin(
+    body: FitRequest,
+    universe: Annotated[Universe, Depends(get_universe)],
+    bars: Annotated[BarService, Depends(get_bar_service)],
+) -> FitOut:
+    """K2's parameters fitted to a market symbol's daily returns in a range (the twin)."""
+    range_ = ShufflePreviewRequest(**body.model_dump(), seed=0, method="iid")
+    _, source = _source_range(range_, universe, bars)
+    twin = fit(source.close[1:] / source.close[:-1] - 1)
+    return FitOut(
+        start=ts_to_date(int(source.time[0])),
+        end=ts_to_date(int(source.time[-1])),
+        shape=twin.shape,
+        methods=twin.methods,
+        families=[FamilyFitOut.model_validate(asdict(f)) for f in twin.families],
+        source=StatsOut.model_validate(asdict(twin.source)),
+        twin=StatsOut.model_validate(asdict(twin.twin)),
+        notes=twin.notes,
     )
 
 
