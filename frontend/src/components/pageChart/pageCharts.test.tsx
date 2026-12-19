@@ -27,9 +27,9 @@ function words(element: ReactElement): string[] {
   const svg = container.querySelector('svg[role="img"]');
   const out = [
     `label: ${svg?.getAttribute('aria-label') ?? ''}`,
-    `readout: ${(container.querySelector('[class*="readout"]') ?? container.querySelector('[class*="macroRead"]'))?.textContent ?? ''}`,
+    `readout: ${(container.querySelector('[class*="macroRead"]') ?? container.querySelector('[class*="readout"]'))?.textContent ?? ''}`,
     // Sorted: the words drawn, not the order they are drawn in (the axes move under the marks).
-    ...[...(svg?.querySelectorAll('text, title') ?? [])].map((t) => t.textContent ?? '').sort(),
+    ...[...(svg?.querySelectorAll('text, title') ?? [])].map((t) => t.textContent).sort(),
   ];
   unmount();
   return out;

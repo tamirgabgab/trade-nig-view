@@ -113,6 +113,7 @@ export function PrintReport({
             ]}
             reference={0}
             tick={ratio}
+            controls={false}
           />
           <RollingChart
             title="Rolling volatility (63 sessions)"
@@ -123,6 +124,7 @@ export function PrintReport({
             ]}
             reference={null}
             tick={formatFraction}
+            controls={false}
           />
         </div>
       )}

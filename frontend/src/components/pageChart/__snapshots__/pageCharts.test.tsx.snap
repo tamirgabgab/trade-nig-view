@@ -177,7 +177,7 @@ exports[`RollingChart keeps every word it wrote (UT6) > on fixed data > RollingC
 exports[`RollingSharpe keeps every word it wrote (UT6) > on fixed data > RollingSharpe 1`] = `
 [
   "label: Rolling Sharpe of 63 sessions: 0.90 at the last, against 1.20 out of sample",
-  "readout: ",
+  "readout: Window 5 of 5: 0.90",
   "0.00",
   "1.00",
 ]
