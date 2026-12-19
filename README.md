@@ -266,6 +266,13 @@ user's machine.
   (agorot shown in shekels), decimals, days with no price and bars dropped, and adds it to the universe's Added
   group (kept in `app.db`) and a watchlist, with Undo. It works wherever a symbol is typed and is backfilled, but
   joins no whole-universe run, so no existing result moves; Remove is refused while anything uses it.
+- **The real portfolio's ledger** (XY12, ADR 0190): the **Portfolio** page (a rail page, marked **Real**) keeps your
+  accounts (brokerage, study and provident funds, pension, cash) and their transactions, typed in a form or imported
+  from your broker's CSV through a column mapping you save (Hebrew, Windows-1255, Israeli numbers and dates), with a
+  preview of every row and an Undo of the whole import. The holdings show their units and their first-in-first-out
+  cost (the Planner's rule) in the transaction's currency and in shekels at each lot's buy day's Bank of Israel rate;
+  a sell of more than held is refused, and splits are proposed from Yahoo's list for you to confirm. No broker, no
+  key, no order; no Claude tool reads it.
 - **Day trading, reviewed** (ADR 0140): the Phase DT review register (`docs/DT_REVIEW.md`), a learn index page
   ("Day trading: the path, page by page") and the guide's "Day trading: where to start"; its open items closed
   (ADR 0144): "beats the constant" only by a Diebold-Mariano test at Settings' confidence, each odds source beside

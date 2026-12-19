@@ -1,5 +1,6 @@
 import { Trash2, WalletCards } from 'lucide-react';
 import { useState } from 'react';
+import { createPortal } from 'react-dom';
 
 import {
   transactionIn,
@@ -426,33 +427,40 @@ export function PortfolioPage({ className }: { className: string | undefined }) 
           </>
         )}
       </div>
-      {open?.dialog === 'account' && (
-        <AccountDialog
-          onClose={(made) => {
-            setOpen(null);
-            if (made !== undefined) setFilter(made.id);
-          }}
-        />
-      )}
-      {open?.dialog === 'transaction' && (
-        <TransactionDialog
-          accounts={list}
-          seed={open.seed}
-          onClose={() => {
-            setOpen(null);
-          }}
-        />
-      )}
-      {open?.dialog === 'import' && first !== undefined && (
-        <ImportDialog
-          accounts={list}
-          account={first}
-          onClose={(done) => {
-            setOpen(null);
-            if (done !== undefined) imported(done);
-          }}
-        />
-      )}
+      {/* Over the page's stacking context (its z-index 50), as the app's other dialogs. */}
+      {open !== null &&
+        createPortal(
+          <>
+            {open?.dialog === 'account' && (
+              <AccountDialog
+                onClose={(made) => {
+                  setOpen(null);
+                  if (made !== undefined) setFilter(made.id);
+                }}
+              />
+            )}
+            {open?.dialog === 'transaction' && (
+              <TransactionDialog
+                accounts={list}
+                seed={open.seed}
+                onClose={() => {
+                  setOpen(null);
+                }}
+              />
+            )}
+            {open?.dialog === 'import' && first !== undefined && (
+              <ImportDialog
+                accounts={list}
+                account={first}
+                onClose={(done) => {
+                  setOpen(null);
+                  if (done !== undefined) imported(done);
+                }}
+              />
+            )}
+          </>,
+          document.body,
+        )}
     </section>
   );
 }

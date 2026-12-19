@@ -4,9 +4,18 @@ import { expect, test, type Page } from '@playwright/test';
 
 import { removeModel, saveEdgeModel, SYMBOLS } from './agentModel.ts';
 import { drawnDesk } from './deskScan.ts';
-import { claudeOn, clearDrawings, freshStart, openDetails, openTab, reload } from './fixtures.ts';
+import {
+  claudeOn,
+  clearDrawings,
+  clearLedger,
+  freshStart,
+  openDetails,
+  openTab,
+  reload,
+} from './fixtures.ts';
 import { TRADE } from './followUpTrade.ts';
 import { measure, undo, WATCHER } from './guideWalk.ts';
+import { LEDGER_CSV, seedLedger } from './ledgerSeed.ts';
 import { stubLessons } from './lessonsStub.ts';
 
 /**
@@ -349,6 +358,31 @@ test('the chat proposes a paper agent’s variant', async ({ page }) => {
   await panel
     .getByRole('region', { name: /Claude's proposal/ })
     .screenshot(shot('chat-agent-variant'));
+});
+
+test('the portfolio and a CSV import', async ({ page }) => {
+  await freshStart(page);
+  await seedLedger(page);
+  try {
+    await openTab(page, 'Portfolio');
+    const region = page.getByRole('region', { name: 'Portfolio', exact: true });
+    await region.getByRole('table', { name: 'Holdings' }).getByText('AAPL').waitFor();
+    await page.mouse.move(0, 0);
+    await page.screenshot(shot('portfolio'));
+    await region.getByRole('button', { name: 'Import CSV' }).click();
+    const dialog = page.getByRole('dialog', { name: 'Import CSV' });
+    await dialog.getByLabel(/CSV file/).setInputFiles({
+      name: 'bank.csv',
+      mimeType: 'text/csv',
+      buffer: Buffer.from(LEDGER_CSV, 'utf8'),
+    });
+    await dialog.getByRole('combobox', { name: 'Kind “קנייה”' }).selectOption('buy');
+    await dialog.getByRole('button', { name: 'Import 2 rows' }).waitFor();
+    await page.mouse.move(0, 0);
+    await dialog.screenshot(shot('portfolio-import'));
+  } finally {
+    await clearLedger(page);
+  }
 });
 
 test('a Tel Aviv security found on Yahoo', async ({ page }) => {

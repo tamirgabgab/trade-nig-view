@@ -1,7 +1,15 @@
 import { expect, type Locator, type Page } from '@playwright/test';
 
 import { removeModel, saveEdgeModel } from './agentModel.ts';
-import { claudeOn, clearDrawings, freshStart, openDetails, openTab } from './fixtures.ts';
+import {
+  claudeOn,
+  clearDrawings,
+  clearLedger,
+  freshStart,
+  openDetails,
+  openTab,
+} from './fixtures.ts';
+import { LEDGER_CSV, seedLedger } from './ledgerSeed.ts';
 
 /** The roles a user acts on: their accessible names are what the guide must explain. */
 const ROLES = new Set([
@@ -457,6 +465,8 @@ export async function walkApp(page: Page): Promise<Map<string, string>> {
     await page.request.delete(`/api/alerts/${made.id}`);
   }
 
+  await walkPortfolio(page, collect);
+
   // Relations computed first, then the other views tab by tab (ending on the Planner), its runs.
   await walkRelations(page, collect);
   const views = page.getByRole('navigation', { name: 'Views' });
@@ -473,6 +483,60 @@ export async function walkApp(page: Page): Promise<Map<string, string>> {
   await walkPlanner(page, collect);
   await walkAgents(page, collect);
   return found;
+}
+
+/** The Portfolio (XY12): empty, then a seeded ledger with its dialogs (an account, a transaction
+ *  of each kind's fields, a CSV's mapping and preview) and the split check. */
+async function walkPortfolio(page: Page, collect: Collect): Promise<void> {
+  // From the chart, as the other rail pages: the watch board covers the rail.
+  await page
+    .getByRole('navigation', { name: 'Views' })
+    .getByRole('button', { name: 'Chart' })
+    .click();
+  await openTab(page, 'Portfolio');
+  const region = page.getByRole('region', { name: 'Portfolio', exact: true });
+  await region.getByText(/add an account, then type its transactions/).waitFor();
+  await collect('Portfolio: empty');
+  await seedLedger(page);
+  try {
+    // An account added in its dialog refreshes the page with the seeded one.
+    await region.getByRole('button', { name: 'Add account' }).first().click();
+    const account = page.getByRole('dialog', { name: 'Add account' });
+    await collect('Portfolio: add account');
+    await account.getByRole('textbox', { name: 'Name' }).fill('Pension');
+    await account.getByRole('combobox', { name: 'Kind' }).selectOption('pension');
+    await account.getByRole('button', { name: 'Add account' }).click();
+    await region.getByRole('table', { name: 'Holdings' }).getByText('AAPL').waitFor();
+    await region
+      .getByRole('combobox', { name: 'Account' })
+      .selectOption({ label: 'Brokerage (Brokerage, ILS)' });
+    await region.getByRole('button', { name: 'Check splits' }).click();
+    await region
+      .getByText(/No split since|DATA_PROVIDERS|Yahoo/)
+      .first()
+      .waitFor();
+    await collect('Portfolio');
+    await region.getByRole('button', { name: 'Add transaction' }).click();
+    const form = page.getByRole('dialog', { name: 'Add transaction' });
+    for (const kind of ['buy', 'dividend', 'split', 'fx', 'balance']) {
+      await form.getByRole('combobox', { name: 'Kind' }).selectOption(kind);
+      await collect(`Portfolio: add transaction (${kind})`);
+    }
+    await page.keyboard.press('Escape');
+    await region.getByRole('button', { name: 'Import CSV' }).click();
+    const dialog = page.getByRole('dialog', { name: 'Import CSV' });
+    await collect('Portfolio: import, no file');
+    await dialog.getByLabel(/CSV file/).setInputFiles({
+      name: 'bank.csv',
+      mimeType: 'text/csv',
+      buffer: Buffer.from(LEDGER_CSV, 'utf8'),
+    });
+    await dialog.getByRole('table', { name: 'Import preview' }).waitFor();
+    await collect('Portfolio: import preview');
+    await page.keyboard.press('Escape');
+  } finally {
+    await clearLedger(page); // the e2e backend is shared
+  }
 }
 
 /** Sectors › Relations once computed (QB5): its group, map, clusters and breaks. Recompute here,

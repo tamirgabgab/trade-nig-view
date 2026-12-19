@@ -77,6 +77,12 @@
 
 .dialog {
   width: min(760px, calc(100vw - 2 * var(--space-4)));
+  max-height: 90vh;
+}
+
+/* The form scrolls inside the dialog; its header stays. */
+.dialog > form {
+  overflow-y: auto;
 }
 
 .preview {

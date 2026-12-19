@@ -91,6 +91,14 @@ export function present<T>(value: T | undefined, what: string): T {
  * A clean start for every test: no saved layouts or watchlists on the (shared) e2e backend and
  * nothing in localStorage, so no test opens on another test's chart.
  */
+/** Delete every account of the ledger (XY12), with its transactions and imports. */
+export async function clearLedger(page: Page): Promise<void> {
+  const accounts = (await (await page.request.get('/api/ledger/accounts')).json()) as {
+    id: number;
+  }[];
+  for (const a of accounts) await page.request.delete(`/api/ledger/accounts/${String(a.id)}`);
+}
+
 export async function freshStart(page: Page): Promise<void> {
   for (const kind of ['layouts', 'watchlists', 'templates', 'screens'] as const) {
     const response = await page.request.get(`/api/${kind}`);
@@ -112,6 +120,8 @@ export async function freshStart(page: Page): Promise<void> {
   }
   // The notification centre (UT4) is shared too: empty.
   await page.request.delete('/api/inbox');
+  // The real portfolio's ledger (XY12) is shared too: no account.
+  await clearLedger(page);
   await page.goto('/');
   await page.evaluate(() => {
     localStorage.clear();
@@ -213,7 +223,7 @@ export async function claudeOn(page: Page): Promise<void> {
   );
 }
 
-const RAIL_PAGES = ['Calendar', 'Screener', 'Watch board'];
+const RAIL_PAGES = ['Calendar', 'Screener', 'Watch board', 'Portfolio'];
 
 /**
  * Opens a side-panel tab or a page by its name ('Risk', 'Screener'): its rail button when it is
