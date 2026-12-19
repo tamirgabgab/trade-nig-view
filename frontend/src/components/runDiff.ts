@@ -39,34 +39,46 @@ export const COMPARE_ROWS: {
 export const difference = (a: number | null, b: number | null): number | null =>
   a === null || b === null ? null : b - a;
 
+interface Fact {
+  raw: unknown;
+  text: string;
+}
+
 /** Every leaf of a JSON value by its dotted path ('settings.capital'); a list is one leaf. */
-function leaves(value: unknown, at = '', out = new Map<string, string>()): Map<string, string> {
+function leaves(value: unknown, at = '', out = new Map<string, Fact>()): Map<string, Fact> {
   if (value !== null && typeof value === 'object' && !Array.isArray(value)) {
     for (const [k, v] of Object.entries(value)) leaves(v, at === '' ? k : `${at}.${k}`, out);
   } else if (at !== '') {
-    out.set(at, typeof value === 'number' ? format(value, 'number') : JSON.stringify(value));
+    const text = typeof value === 'number' ? format(value, 'number') : JSON.stringify(value);
+    out.set(at, { raw: value, text });
   }
   return out;
 }
 
 /** What differs between two runs: every setting of their requests (symbol, interval, dates,
  *  costs, the strategy's rules), a Python file edited between them, and the bars they ran on (the
- *  same request on a cache that grew since). Missing: '—'. */
+ *  same request on a cache that grew since). Compared as sent, written as the screen writes them,
+ *  unless that hides the difference (0.005 and 0.008 are both 0.01): then as typed. Missing: '—'. */
 export function runDiff(a: SavedRun, b: SavedRun): { key: string; a: string; b: string }[] {
   const facts = (r: SavedRun) => {
     const s = r.row.summary;
     const all = leaves(r.request);
-    all.set('bars', format(s.bars, 'count'));
-    all.set('first bar', String(s.first));
-    all.set('last bar', String(s.last));
-    if (s.code !== null) all.set('python file', s.code);
+    const put = (key: string, text: string) => all.set(key, { raw: text, text });
+    put('bars', format(s.bars, 'count'));
+    put('first bar', String(s.first));
+    put('last bar', String(s.last));
+    if (s.code !== null) put('python file', s.code);
     return all;
   };
   const [fa, fb] = [facts(a), facts(b)];
   const keys = [...new Set([...fa.keys(), ...fb.keys()])];
-  return keys
-    .filter((k) => fa.get(k) !== fb.get(k))
-    .map((key) => ({ key, a: fa.get(key) ?? '—', b: fb.get(key) ?? '—' }));
+  return keys.flatMap((key) => {
+    const [x, y] = [fa.get(key), fb.get(key)];
+    if (JSON.stringify(x?.raw) === JSON.stringify(y?.raw)) return [];
+    const typed = x?.text === y?.text;
+    const text = (f: Fact | undefined) => (f === undefined ? '—' : typed ? String(f.raw) : f.text);
+    return [{ key, a: text(x), b: text(y) }];
+  });
 }
 
 /** A saved run's name in a list or a heading: the name it was kept under, else its strategy's,

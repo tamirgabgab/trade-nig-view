@@ -35,6 +35,12 @@ describe('runDiff (XY2)', () => {
     expect(runDiff(a, a)).toEqual([]);
   });
 
+  it('keeps a difference the screen’s rounding would hide, written as typed', () => {
+    const a = run({ symbol: 'AAPL', settings: { per_unit: 0.005, cost_pct: 0.0035 } }, 250);
+    const b = run({ symbol: 'AAPL', settings: { per_unit: 0.008, cost_pct: 0.0035 } }, 250);
+    expect(runDiff(a, b)).toEqual([{ key: 'settings.per_unit', a: '0.005', b: '0.008' }]);
+  });
+
   it('differences only between two numbers', () => {
     expect(difference(0.1, 0.25)).toBeCloseTo(0.15, 12);
     expect(difference(null, 1)).toBeNull();
