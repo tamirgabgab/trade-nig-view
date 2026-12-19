@@ -12,8 +12,9 @@ lenient where those files are known to differ:
   the line. A blank header is named
   "Column n" and a repeated one "name (2)", so each column can be mapped.
 * **Numbers**: ``1,234.56``, ``1234,56`` and ``1.234,56`` (the last mark is the decimal one),
-  ``0,125`` (a leading zero is never thousands), and in a semicolon file (Excel where the decimal
-  mark is a comma) ``12,345`` is 12.345; ``(12.5)`` and ``12.5-`` as negatives,
+  ``0,125`` (a leading zero is never thousands), and ``12,345`` is 12.345 in a file whose number
+  columns write decimal commas (``3250,5``, more of them than decimal points); ``(12.5)`` and
+  ``12.5-`` as negatives,
   the minus sign U+2212, a currency sign or code beside the number (₪, $, ש"ח, NIS, USD).
   Amounts and units are read as their size: a buy shown negative is a buy, and a tax refund is a
   kind value the mapping names ``tax_refund``.
@@ -83,6 +84,9 @@ _CURRENCY_WORDS: dict[str, Currency] = {
 _SIGNS = re.compile(r'₪|\$|ש["״]?ח|\bnis\b|\bils\b|\busd\b', re.IGNORECASE)
 _THOUSANDS = re.compile(r"^[1-9]\d{0,2}(,\d{3})+(\.\d+)?$")
 _DOT_THOUSANDS = re.compile(r"^[1-9]\d{0,2}(\.\d{3})+$")
+#: A mark that can only be decimal: one, two, or four or more digits after it (three are thousands).
+_DECIMAL = {mark: re.compile(rf"\d\{mark}(\d{{1,2}}|\d{{4,}})(?!\d)") for mark in ",."}
+NUMBERS: tuple[Field_, ...] = ("units", "price", "amount", "fee", "tax")
 
 
 class ColumnMapping(BaseModel):
@@ -250,15 +254,23 @@ def parse(found: Table, mapping: ColumnMapping, account_id: int) -> list[ParsedR
         raise LedgerError(f"The file has no column {', '.join(unknown)}")
     index: dict[Field_, int] = {f: found.headers.index(h) for f, h in mapping.columns.items()}
     kinds: dict[str, KindValue] = {k.strip().lower(): v for k, v in mapping.kinds.items()}
+    comma = _decimal_comma(found, [i for f, i in index.items() if f in NUMBERS])
     out: list[ParsedRow] = []
     for n, (line, cells) in enumerate(found.body, start=1):
         try:
-            txn = _row(cells, index, mapping, kinds, account_id, -n, found.delimiter == ";")
+            txn = _row(cells, index, mapping, kinds, account_id, -n, comma)
             out.append(ParsedRow(line, cells, txn, None))
         except (ValueError, LedgerError) as exc:
             reason = exc.detail if isinstance(exc, LedgerError) else str(exc)
             out.append(ParsedRow(line, cells, None, reason))
     return out
+
+
+def _decimal_comma(found: Table, columns: list[int]) -> bool:
+    """True when the file's number columns write more decimal commas than decimal points."""
+    cells = [r[i] for _, r in found.body for i in columns if i < len(r)]
+    count = {m: sum(bool(p.search(c)) for c in cells) for m, p in _DECIMAL.items()}
+    return count[","] > count["."]
 
 
 def _row(

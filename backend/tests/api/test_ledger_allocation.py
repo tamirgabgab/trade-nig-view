@@ -91,21 +91,27 @@ def test_targets_are_kept_per_dimension_one_active(client: TestClient) -> None:
     assert _get(client, "allocation")["active"] is None
 
 
-def test_deleting_an_account_drops_its_line_from_the_account_targets(client: TestClient) -> None:
-    """The account dimension's targets are kept by name: a deleted account's line goes with it,
-    so a new account of the same name does not inherit it."""
+def test_deleting_an_account_drops_the_account_targets_that_name_it(client: TestClient) -> None:
+    """The account dimension's targets are kept by name: without the deleted account's line they
+    no longer sum to 100 (a plan would sell the rest), so they go; others stay."""
     _brokerage(client)
     b = _account(client, name="B")
+    c = _account(client, name="C")
     weights = {"A": 60, "B": 40}
     assert client.put("/api/ledger/targets/account", json={"weights": weights}).status_code == 204
+    assert client.delete(f"/api/ledger/accounts/{c}").status_code == 204
+    assert _get(client, "allocation")["targets"]["account"] == weights
     assert client.delete(f"/api/ledger/accounts/{b}").status_code == 204
-    assert _get(client, "allocation")["targets"]["account"] == {"A": 60}
+    assert "account" not in _get(client, "allocation")["targets"]
 
 
 def test_an_empty_fund_is_not_an_account_new_money_goes_to(client: TestClient) -> None:
     a = _brokerage(client)
     _account(client, kind="pension", name="P")
     assert _get(client, "allocation")["tradable"] == [a]
+    own = _account(client, kind="investment_provident_fund", name="Self-directed")
+    _add(client, own, kind="deposit", currency="ILS", amount=50_000, day="2026-01-26")
+    assert _get(client, "allocation")["tradable"] == [a, own]
 
 
 def test_the_plan_is_a_list_and_writes_nothing(client: TestClient) -> None:

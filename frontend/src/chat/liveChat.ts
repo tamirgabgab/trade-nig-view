@@ -116,19 +116,24 @@ interface CardState {
   id: string;
   state: ProposalState;
 }
-/** States not kept (409 while their conversation answered, or a failure): sent again once
- *  the next answer is done. */
-const pending: CardState[] = [];
+/** The newest state of each card ('conversation/id'), and those not kept (409 while their
+ *  conversation answered, a network or server failure), sent again once the next answer is done. */
+const newest = new Map<string, CardState>();
+const pending = new Map<string, CardState>();
 
 async function keep(card: CardState): Promise<void> {
+  const key = `${String(card.conversation)}/${card.id}`;
+  newest.set(key, card);
+  pending.delete(key);
   try {
     await setProposalState(card.conversation, card.id, card.state);
   } catch (e) {
-    pending.push(card);
-    if (!(e instanceof ApiError && e.status === 409)) {
-      // Else a reload would show the card as before (Apply again): say so.
+    if (newest.get(key) !== card) return; // a newer state was asked for since
+    const status = e instanceof ApiError ? e.status : 0;
+    if (status === 409 || status === 0 || status >= 500) pending.set(key, card);
+    // Else a reload would show the card as before (Apply again): say so.
+    if (status !== 409)
       set({ error: `The card's ${card.state} state was not kept (${errorText(e)})` });
-    }
   }
 }
 
@@ -185,7 +190,9 @@ export async function ask(text: string, client: QueryClient): Promise<void> {
     controller = null;
     answering = null;
     set({ streaming: false });
-    for (const card of pending.splice(0)) void keep(card);
+    const again = [...pending.values()];
+    pending.clear();
+    for (const card of again) void keep(card);
     void client.invalidateQueries({ queryKey: CONVERSATIONS_KEY });
     void client.invalidateQueries({ queryKey: ['assistant', 'usage'], exact: true });
   }

@@ -148,6 +148,26 @@ def test_a_semicolon_files_comma_is_decimal_in_the_rows() -> None:
     assert (row.txn.price, row.txn.amount) == (12.345, 123.45)
 
 
+def test_a_semicolon_file_with_decimal_points_keeps_them() -> None:
+    """The decimal mark is the file's numbers', not its delimiter's: dots after one or two digits
+    are decimal, so ``2.500`` units are 2.5 and a ``1,234`` fee is a thousand and more."""
+    text = "Date;Type;Symbol;Qty;Price;Fee\n05.01.26;buy;AAA;2.500;1.25;1,234\n"
+    mapping = ColumnMapping(
+        columns={
+            "day": "Date",
+            "kind": "Type",
+            "symbol": "Symbol",
+            "units": "Qty",
+            "price": "Price",
+            "fee": "Fee",
+        },
+        currency="ILS",
+    )
+    (row,) = parse(table(text.encode()), mapping, 1)
+    assert row.txn is not None
+    assert (row.txn.units, row.txn.price, row.txn.fee) == (2.5, 1.25, 1234)
+
+
 def test_a_cell_that_is_not_a_number_is_a_row_error() -> None:
     with pytest.raises(ValueError, match="abc"):
         number("abc")

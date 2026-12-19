@@ -43,10 +43,11 @@ def mfi(frame: BarFrame, length: int) -> FloatArray:
     up = sliding_window_view(np.where(change > 0, flow[1:], 0.0), length).sum(axis=1)
     down = sliding_window_view(np.where(change < 0, flow[1:], 0.0), length).sum(axis=1)
     value = np.full_like(up, np.nan)
-    # A negative typical price gives a negative flow: any non-zero sum counts (module docstring).
-    some = down != 0
+    # A negative typical price gives a negative flow: any non-zero sum counts (module docstring);
+    # flows that cancel (up = -down) divide by 0, which is NaN as in Pine, never an infinity.
+    some = (down != 0) & (up + down != 0)
     value[some] = 100.0 - 100.0 / (1.0 + up[some] / down[some])
-    value[(down == 0) & (up != 0)] = 100.0
+    value[(down == 0) & (up != 0) & ~np.isnan(up)] = 100.0
     out[length:] = value
     return out
 

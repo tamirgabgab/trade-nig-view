@@ -3,11 +3,14 @@
 
 from __future__ import annotations
 
+import math
+
 import numpy as np
 import pytest
 
 from app.indicators.catalog import CATALOG
 from app.indicators.ma import MA_TYPES
+from app.indicators.mfi import mfi
 from app.models.bars import BarFrame
 from tests.golden.conftest import Row
 from tests.golden.harness import Comparison, compare, golden_frames
@@ -163,3 +166,31 @@ def test_mfi_matches_golden_model_through_a_negative_typical_price() -> None:
     want = golden_mfi(close, close, close, [1.0] * n, 3)
     np.testing.assert_allclose(ours, want, rtol=1e-9, atol=1e-12, equal_nan=True)
     assert not np.isnan(ours[4:]).any()
+
+
+def test_mfi_is_nan_where_flows_cancel_and_never_made_up() -> None:
+    """Flows of +2 and -2 in one window (a rise to 2, a fall to -2): 1 + up/down is 0, a NaN as
+    Pine's division by 0, never an infinity; a NaN volume is a NaN, not 100."""
+    close = [0.0, 2.0, -2.0, -2.0]
+    n = len(close)
+    frame = BarFrame.from_columns(
+        time=[86_400 * (19_000 + i) for i in range(n)],
+        open=close,
+        high=close,
+        low=close,
+        close=close,
+        volume=[1.0] * n,
+    )
+    out = CATALOG["mfi"].run(frame, {"length": 2})["mfi"]
+    assert np.isnan(out[2])
+    assert not np.isinf(out).any()
+    rising = [1.0, 2.0, 3.0, 4.0]
+    gap = BarFrame.from_columns(
+        time=[86_400 * (19_000 + i) for i in range(4)],
+        open=rising,
+        high=rising,
+        low=rising,
+        close=rising,
+        volume=[1.0, math.nan, 1.0, 1.0],
+    )
+    assert np.isnan(mfi(gap, 2)[2])

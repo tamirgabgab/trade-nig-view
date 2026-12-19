@@ -383,6 +383,21 @@ def test_a_deposit_typed_after_the_buy_it_paid_for_is_not_counted_twice() -> Non
     assert not v.warnings
 
 
+def test_a_deposit_after_a_sale_covered_the_shortfall_and_an_opening_lot_add_their_money() -> None:
+    """Only a deposit fills a shortfall, and only what the book's cash lacked before it: after a
+    sale covered it, a deposit and an opening lot are new money, all of it."""
+    txns = [
+        _t(0, "buy", symbol="AAA", units=1, amount=100),
+        _t(1, "sell", symbol="AAA", units=1, amount=200),
+        _t(2, "deposit", amount=500),
+        _t(3, "opening_lot", symbol="BBB", units=1, amount=50),
+    ]
+    v, x, _ = _run(txns, {"AAA": _prices([100] * 5), "BBB": _prices([50] * 5)}, 5)
+    value, flow = perf.in_view(v, x, "USD")
+    np.testing.assert_allclose(flow, [100, 0, 500, 50, 0])
+    np.testing.assert_allclose(value, [100, 200, 700, 750, 750])
+
+
 def test_cash_in_dollars_with_no_trade_moves_with_the_dollar() -> None:
     """A shekel account with $10,000 and no trade: +10% in shekels as the dollar goes 3.5 -> 3.85,
     all of it the dollar's; a conversion keeps its commission."""

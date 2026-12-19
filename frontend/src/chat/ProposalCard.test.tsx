@@ -16,7 +16,7 @@ import { useStrategyStore } from '../store/strategyStore.ts';
 import { useUiStore } from '../store/uiStore.ts';
 import { INDICATORS, jsonResponse, stubApi } from '../test/render.tsx';
 import { ChatMessageView } from './ChatMessageView.tsx';
-import { useLiveChat } from './liveChat.ts';
+import { markCard, useLiveChat } from './liveChat.ts';
 
 const CONVERSATION = 7;
 const kept: { id: string; state: string }[] = [];
@@ -234,6 +234,30 @@ describe('a proposal card', () => {
     fireEvent.click(await screen.findByRole('button', { name: 'Dismiss' }));
     await waitFor(() => {
       expect(useLiveChat.getState().error).toMatch(/^The card's dismissed state was not kept/);
+    });
+  });
+
+  it('a state that failed is not sent over a newer one that was kept', async () => {
+    const path = `/api/assistant/conversations/${String(CONVERSATION)}/proposals/toolu_drawing`;
+    const sent: string[] = [];
+    let fail = true;
+    stubApi({
+      [path]: (_u: URL, init?: RequestInit) => {
+        sent.push((JSON.parse(init?.body as string) as { state: string }).state);
+        return fail ? jsonResponse({ detail: 'boom' }, 503) : jsonResponse({});
+      },
+    });
+    show(DRAWING);
+    fireEvent.click(await screen.findByRole('button', { name: 'Dismiss' }));
+    await waitFor(() => {
+      expect(useLiveChat.getState().error).toMatch(/not kept/);
+    });
+    fail = false;
+    act(() => {
+      markCard(CONVERSATION, DRAWING.id, 'proposed');
+    });
+    await waitFor(() => {
+      expect(sent).toEqual(['dismissed', 'proposed']);
     });
   });
 
