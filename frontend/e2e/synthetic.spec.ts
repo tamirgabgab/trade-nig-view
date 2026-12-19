@@ -271,7 +271,7 @@ test('a shuffled copy: its range filled in, previewed, then charted next to its 
   await dialog.getByLabel('From', { exact: true }).fill('04/01/2010');
   await dialog.getByLabel('From', { exact: true }).blur();
   const preview = dialog.getByRole('region', { name: 'Preview' });
-  await expect(preview.getByRole('img', { name: /AAPL and its shuffled copy/ })).toBeVisible();
+  await expect(preview.getByRole('img', { name: /AAPL and its copy/ })).toBeVisible();
   // A permutation: the same total return, another path.
   const total = preview.getByRole('row', { name: /Total return/ }).getByRole('cell');
   await expect(total.nth(0)).not.toHaveText('');
@@ -297,4 +297,41 @@ test('a shuffled copy: its range filled in, previewed, then charted next to its 
     .getByRole('button', { name: '1 hour' })
     .click();
   await expect(legend(page)).toContainText('Apple, shuffled · 1h · Synthetic');
+});
+
+test('a twin fitted to a range fills the fields; a bootstrap copy rescaled to a mean and σ', async ({
+  page,
+}) => {
+  await page.keyboard.press('s');
+  await page
+    .getByRole('dialog', { name: 'Symbol search' })
+    .getByRole('button', { name: 'New synthetic symbol…' })
+    .click();
+  const dialog = page.getByRole('dialog', { name: 'New synthetic symbol' });
+  await dialog.getByLabel('Kind').selectOption('parametric');
+  await dialog.getByText('Fit to a symbol').click();
+  await dialog.getByLabel('Fit source').selectOption('AAPL');
+  await expect(dialog.getByLabel('Fit from', { exact: true })).toHaveValue('24/12/2001');
+  await dialog.getByRole('button', { name: 'Fit the fields' }).click();
+  const twin = dialog.getByRole('region', { name: 'Twin' });
+  await expect(twin.getByRole('row', { name: /^Mean a year/ })).toBeVisible();
+  // The twin's yearly mean and σ are the range's, and the fields hold them.
+  const mean = twin.getByRole('row', { name: /^Mean a year/ }).getByRole('cell');
+  expect(await mean.nth(0).textContent()).toBe(await mean.nth(1).textContent());
+  await expect(dialog.getByLabel('Volatility σ (% a year)')).not.toHaveValue('18');
+
+  await dialog.getByLabel('Kind').selectOption('shuffle');
+  await dialog.getByLabel('Source').selectOption('AAPL');
+  await expect(dialog.getByLabel('To', { exact: true })).toHaveValue('20/11/2026');
+  await dialog.getByLabel('Method').selectOption('stationary');
+  await dialog.getByLabel('Unit').selectOption('week');
+  await expect(dialog.getByLabel('Block')).toHaveValue('4');
+  await dialog.getByLabel('Rescale').selectOption('yes');
+  await dialog.getByLabel('Rescaled mean (% a year)').fill('9');
+  await dialog.getByLabel('Rescaled σ (% a year)').fill('22');
+  await dialog.getByLabel('Rescaled σ (% a year)').blur();
+  const preview = dialog.getByRole('region', { name: 'Preview' });
+  await expect(preview).toContainText(/weeks/);
+  await expect(preview.getByRole('img', { name: /AAPL and its copy/ })).toBeVisible();
+  await dialog.getByRole('button', { name: 'Cancel' }).click();
 });

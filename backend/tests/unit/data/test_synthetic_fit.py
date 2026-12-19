@@ -64,10 +64,13 @@ def test_garch_variances_and_likelihood_match_scalar_loops() -> None:
 )
 def test_the_twins_targets_give_back_the_daily_mean_and_variance(shape: dict[str, Any]) -> None:
     r = draws(8_000, **shape)
-    twin = fit(r).shape
-    t = targets(twin)
+    got = fit(r)
+    t = targets(got.shape)
     assert t.m == pytest.approx(float(r.mean()), rel=1e-9, abs=1e-14)
     assert t.gamma0 == pytest.approx(float(r.var()), rel=1e-9)
+    # So the dialog's two columns agree on the mean and sigma, in the same formulas.
+    assert got.twin.mean_pct == pytest.approx(got.source.mean_pct, rel=1e-7)
+    assert got.twin.vol_pct == pytest.approx(got.source.vol_pct, rel=1e-9)
 
 
 def test_k2s_own_draws_are_recovered() -> None:

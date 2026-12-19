@@ -502,7 +502,7 @@ An invented series you can chart, backtest or plan with, as `SYN:<name>`. **Symb
 symbol…**; the watchlist row's menu edits or deletes one.
 
 - **Kind:** **Lab scenario** (one of the lab's scenarios), **Dwelling prices (CBS)**, **Statistics (parametric)**,
-  **Shuffled copy of a symbol** or **Pair of two symbols (ratio or spread)** (below).
+  **Resampled copy of a symbol** or **Pair of two symbols (ratio or spread)** (below).
 - **Name** (after `SYN:`, up to 12 letters, digits, ".", "-" or "_"), **Full name**, **Seed** (the same seed gives
   the same bars).
 - **Bars (days)**, **First date** (a weekday from 1970; the last bar must be before today), **First price** and
@@ -514,8 +514,19 @@ symbol…**; the watchlist row's menu edits or deletes one.
   uniform, Laplace or skew-normal shocks, with **Degrees of freedom ν** or **Skew α**), **Mean and σ** (expected,
   or exact in this path), and under **Layers: memory, jumps, GARCH**: **Memory φ (AR(1))**, **Jumps a year λ**,
   **Jump mean (%)**, **Jump spread (%)**, **GARCH α (shock)** and **GARCH β (persistence)**.
-- Shuffle: **Source**, **From**, **To** and **Block (days)**: the source's adjusted daily returns cut into blocks and
-  put in another order; the same days, another path. A **Preview** shows it.
+- **Fit to a symbol** (a fold under Parametric, TY5): **Fit source** (a market symbol), **Fit from** and **Fit to**
+  (its whole range at first), then **Fit the fields** fills the fields above with the symbol's *twin*: the family
+  with the lowest AIC (each family's AIC is listed), the memory φ by least squares, GARCH by quasi-likelihood (left
+  at 0 when it finds no volatility clustering), the mean and σ matched to the range, jumps left at 0. A table puts
+  the range's yearly mean, σ, skewness, excess kurtosis and lag-1 autocorrelation beside the twin's, with each
+  parameter's method and anything held to a bound. **Create symbol** saves it as a parametric symbol.
+- Resampled copy: **Source**, **From**, **To**, then **Method**: **Permutation** (the moves put in another order:
+  the same total return, another path), or a bootstrap that draws with replacement: **one unit at a time**,
+  **fixed blocks** or **stationary blocks** (random lengths, **Block** is their mean). **Unit** is a day, a week or
+  a month of moves, and **Block** counts units (21 days, 4 weeks or 3 months at first). **Rescale** keeps the
+  source's own returns, or shifts and stretches them to **Rescaled mean (% a year)** and **Rescaled σ (% a year)**,
+  hit exactly on the copy's path. A **Preview** shows it beside the source, and how many days the rescale floored
+  at a 99% fall. A copy saved before keeps its bars.
 - **How it is built** shows the method in the dialog; **Cancel**; **Create symbol**.
 - Each day has seven 1-hour bars from 09:30 to 16:00 New York time. More in
   [Synthetic symbols](learn:synthetic-symbols).

@@ -135,10 +135,11 @@ def fit(r: FloatArray) -> Twin:
     shape = base.model_copy(update={"mean_pct": mean_pct})
     ReturnShape.model_validate(shape.model_dump())  # the bounds and targets(), as a save would
     skew, kurt = family_moments(shape)
+    t = targets(shape)  # the twin's daily returns, in stats()'s formulas
     twin = Stats(
         days=len(r),
-        mean_pct=shape.mean_pct,
-        vol_pct=shape.vol_pct,
+        mean_pct=((1 + t.m) ** YEAR_BARS - 1) * 100,
+        vol_pct=math.sqrt(t.gamma0) * math.sqrt(YEAR_BARS) * 100,
         skewness=skew,
         excess_kurtosis=kurt,
         autocorrelation=memory,
