@@ -21,6 +21,7 @@ import pytest
 from fastapi.testclient import TestClient
 
 from app.models.bars import date_to_ts
+from tests.api.ut7_notes import as_recorded
 
 FIXTURES = Path(__file__).parents[1] / "fixtures"
 #: Set by the wall clock, not by the defaults.
@@ -50,6 +51,7 @@ def client(e2e_client: TestClient) -> TestClient:
 
 def _close(got: Any, want: Any, at: str = "") -> None:
     if isinstance(want, dict):
+        got = as_recorded(got, want)  # pyright: ignore[reportUnknownArgumentType]
         added = set(got) - set(want)  # pyright: ignore[reportUnknownArgumentType]
         assert added <= NEW, f"{at}: {added}"
         assert set(want) <= set(got), at  # pyright: ignore[reportUnknownArgumentType]

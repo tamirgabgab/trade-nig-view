@@ -1,0 +1,317 @@
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+
+import { savedNow } from '../store/settingsSync.ts';
+import { apiDelete, apiGet, apiPost, apiPut, checked, type Schemas } from './client.ts';
+
+/**
+ * The real portfolio's ledger (XY12, ADR 0190): `/api/ledger`. Typed or imported from a file;
+ * nothing here reaches a broker. Claude reads it only with XY16's switch on.
+ */
+export type LedgerAccount = Schemas['LedgerAccount'];
+export type LedgerAccountIn = Schemas['LedgerAccountIn'];
+export type LedgerTransaction = Schemas['LedgerTransaction'];
+export type LedgerTransactionIn = Schemas['LedgerTransactionIn'];
+export type LedgerHoldings = Schemas['LedgerHoldings'];
+export type LedgerImportIn = Schemas['LedgerImportIn'];
+export type LedgerPreview = Schemas['LedgerPreview'];
+export type LedgerImported = Schemas['LedgerImported'];
+export type LedgerImport = Schemas['LedgerImport'];
+export type ColumnMapping = Schemas['ColumnMapping'];
+export type LedgerSplits = Schemas['LedgerSplits'];
+export type LedgerKind = LedgerTransaction['kind'];
+export type LedgerCurrency = LedgerTransaction['currency'];
+/** What a value of a file's kind column maps to: a kind, or `tax_refund` (a tax below 0). */
+export type KindValue = NonNullable<ColumnMapping['kinds']>[string];
+/** A column the mapping names (the API's `Field_`). */
+export type MappedField =
+  | 'day'
+  | 'kind'
+  | 'symbol'
+  | 'units'
+  | 'price'
+  | 'amount'
+  | 'fee'
+  | 'tax'
+  | 'currency'
+  | 'value_date'
+  | 'note';
+
+export const LEDGER_KEY = ['ledger'];
+
+function list<T>(what: string) {
+  return (body: unknown): T[] => {
+    if (!Array.isArray(body)) throw new Error(`The ${what} answer is not a list`);
+    return body as T[];
+  };
+}
+
+const get =
+  <T>(path: string, parse: (b: unknown) => T) =>
+  () =>
+    apiGet(`/ledger${path}`, parse);
+
+export const useLedgerAccounts = () =>
+  useQuery({
+    queryKey: [...LEDGER_KEY, 'accounts'],
+    queryFn: get('/accounts', list<LedgerAccount>('accounts')),
+  });
+
+export const useLedgerTransactions = () =>
+  useQuery({
+    queryKey: [...LEDGER_KEY, 'transactions'],
+    queryFn: get('/transactions', list<LedgerTransaction>('transactions')),
+  });
+
+export const useLedgerHoldings = () =>
+  useQuery({
+    queryKey: [...LEDGER_KEY, 'holdings'],
+    queryFn: get('/holdings', (b) => checked(b, 'holdings', 'holdings') as LedgerHoldings),
+  });
+
+export const useLedgerImports = () =>
+  useQuery({
+    queryKey: [...LEDGER_KEY, 'imports'],
+    queryFn: get('/imports', list<LedgerImport>('imports')),
+  });
+
+export const useLedgerMappings = () =>
+  useQuery({
+    queryKey: [...LEDGER_KEY, 'mappings'],
+    queryFn: get('/mappings', (b) => b as Record<string, ColumnMapping>),
+  });
+
+/** Reads Yahoo once a held symbol: only on the user's click. */
+export const useLedgerSplits = (enabled: boolean) =>
+  useQuery({
+    queryKey: [...LEDGER_KEY, 'splits'],
+    queryFn: get('/splits', (b) => checked(b, 'proposals', 'splits') as LedgerSplits),
+    enabled,
+  });
+
+/** Every ledger mutation refreshes every ledger read (they are small). */
+function useLedgerMutation<A, R>(fn: (arg: A) => Promise<R>) {
+  const client = useQueryClient();
+  return useMutation({
+    mutationFn: fn,
+    onSettled: () => client.invalidateQueries({ queryKey: LEDGER_KEY }),
+  });
+}
+
+export const useAddAccount = () =>
+  useLedgerMutation((body: LedgerAccountIn) =>
+    apiPost('/ledger/accounts', body, (b) => checked(b, 'id', 'account') as LedgerAccount),
+  );
+
+export const useDeleteAccount = () =>
+  useLedgerMutation((id: number) => apiDelete(`/ledger/accounts/${String(id)}`));
+
+export const useAddTransaction = () =>
+  useLedgerMutation((body: LedgerTransactionIn) =>
+    apiPost(
+      '/ledger/transactions',
+      body,
+      (b) => checked(b, 'id', 'transaction') as LedgerTransaction,
+    ),
+  );
+
+export const useDeleteTransaction = () =>
+  useLedgerMutation((id: number) => apiDelete(`/ledger/transactions/${String(id)}`));
+
+export const previewImport = (body: LedgerImportIn) =>
+  apiPost('/ledger/import/preview', body, (b) => checked(b, 'headers', 'preview') as LedgerPreview);
+
+export const useCommitImport = () =>
+  useLedgerMutation((body: LedgerImportIn) =>
+    apiPost('/ledger/import', body, (b) => checked(b, 'import_id', 'import') as LedgerImported),
+  );
+
+export const useUndoImport = () =>
+  useLedgerMutation((id: number) => apiDelete(`/ledger/imports/${String(id)}`));
+
+export const useSaveMapping = () =>
+  useLedgerMutation(({ name, mapping }: { name: string; mapping: ColumnMapping }) =>
+    apiPut(`/ledger/mappings/${encodeURIComponent(name)}`, mapping, () => undefined),
+  );
+
+/** The transaction a deleted one was, to add it again (Undo). */
+export function transactionIn(t: LedgerTransaction): LedgerTransactionIn {
+  return {
+    account_id: t.account_id,
+    day: t.day,
+    kind: t.kind,
+    currency: t.currency,
+    symbol: t.symbol,
+    units: t.units,
+    amount: t.amount,
+    fee: t.fee,
+    tax: t.tax,
+    ratio: t.ratio,
+    to_currency: t.to_currency,
+    to_amount: t.to_amount,
+    value_date: t.value_date,
+    note: t.note,
+  };
+}
+
+/** A file's bytes as base64 (the import sends them in JSON). */
+export async function fileBase64(file: Blob): Promise<string> {
+  const bytes = new Uint8Array(await file.arrayBuffer());
+  let text = '';
+  for (let i = 0; i < bytes.length; i += 0x8000) {
+    text += String.fromCharCode(...bytes.subarray(i, i + 0x8000));
+  }
+  return btoa(text);
+}
+
+/* XY13 (ADR 0191): the value and returns, a fund's basket and the user's own prices. */
+export type LedgerPerformance = Schemas['LedgerPerformance'];
+export type LedgerBasket = Schemas['LedgerBasket'];
+export type LedgerPrice = Schemas['LedgerPrice'];
+
+export const useLedgerPerformance = (
+  account: number | null,
+  currency: LedgerCurrency,
+  benchmark: string,
+) =>
+  useQuery({
+    queryKey: [...LEDGER_KEY, 'performance', account, currency, benchmark],
+    queryFn: () => {
+      const query = new URLSearchParams({ currency, benchmark });
+      if (account !== null) query.set('account_id', String(account));
+      return apiGet(
+        `/ledger/performance?${query.toString()}`,
+        (b) => checked(b, 'days', 'performance') as LedgerPerformance,
+      );
+    },
+  });
+
+export const useLedgerBaskets = () =>
+  useQuery({
+    queryKey: [...LEDGER_KEY, 'baskets'],
+    queryFn: get('/baskets', (b) => b as Record<string, LedgerBasket>),
+  });
+
+export const useSaveBasket = () =>
+  useLedgerMutation(({ account, basket }: { account: number; basket: LedgerBasket }) =>
+    apiPut(`/ledger/baskets/${String(account)}`, basket, () => undefined),
+  );
+
+export const useDeleteBasket = () =>
+  useLedgerMutation((account: number) => apiDelete(`/ledger/baskets/${String(account)}`));
+
+export const useLedgerPrices = () =>
+  useQuery({
+    queryKey: [...LEDGER_KEY, 'prices'],
+    queryFn: get('/prices', (b) => b as Record<string, LedgerPrice[]>),
+  });
+
+export const useSetPrice = () =>
+  useLedgerMutation(({ symbol, price }: { symbol: string; price: LedgerPrice }) =>
+    apiPut(`/ledger/prices/${encodeURIComponent(symbol)}`, price, () => undefined),
+  );
+
+export const useDeletePrice = () =>
+  useLedgerMutation(({ symbol, day }: { symbol: string; day: string }) =>
+    apiDelete(`/ledger/prices/${encodeURIComponent(symbol)}?day=${day}`),
+  );
+
+/* XY14 and XY15 (ADR 0194): allocation, targets, the rebalancing plan, each account's fee and
+ * exemption, the risk, the income and the tax by year. The plan is computed, never sent. */
+export type LedgerAllocation = Schemas['LedgerAllocation'];
+export type LedgerGroup = Schemas['LedgerGroup'];
+export type LedgerDimension = Schemas['LedgerPlanIn']['dimension'];
+export type LedgerPlan = Schemas['LedgerPlan'];
+export type LedgerPlanIn = Schemas['LedgerPlanIn'];
+export type LedgerPlanTrade = Schemas['LedgerPlanTrade'];
+export type LedgerTerms = Schemas['LedgerTerms'];
+export type LedgerTermsIn = Schemas['LedgerTermsIn'];
+export type LedgerRisk = Schemas['LedgerRisk'];
+export type LedgerCheck = Schemas['LedgerCheck'];
+export type LedgerIncome = Schemas['LedgerIncome'];
+export type LedgerCarriedLoss = Schemas['LedgerCarriedLossIn'];
+
+export const useLedgerAllocation = () =>
+  useQuery({
+    queryKey: [...LEDGER_KEY, 'allocation'],
+    queryFn: get('/allocation', (b) => checked(b, 'dimensions', 'allocation') as LedgerAllocation),
+  });
+
+/** `extra` keys a read on what changes its answer besides the ledger (the settings it reads). */
+/** A read of what the backend computes with the saved settings: `settings` (the ones it reads)
+ *  are in the key, and the change waiting to be saved is sent first. */
+const withSettings =
+  <T>(path: string, parse: (b: unknown) => T) =>
+  async () => {
+    await savedNow();
+    return apiGet(`/ledger${path}`, parse);
+  };
+
+export const useLedgerRisk = (settings: unknown) =>
+  useQuery({
+    queryKey: [...LEDGER_KEY, 'risk', settings],
+    queryFn: withSettings('/risk', (b) => checked(b, 'checks', 'risk') as LedgerRisk),
+  });
+
+export const useLedgerIncome = (settings: unknown) =>
+  useQuery({
+    queryKey: [...LEDGER_KEY, 'income', settings],
+    queryFn: withSettings('/income', (b) => checked(b, 'years', 'income') as LedgerIncome),
+  });
+
+export type LedgerStart = Schemas['LedgerStart'];
+export type LedgerChart = Schemas['LedgerChart'];
+
+/** The real accounts' trades of `symbol` and their average cost, for the chart (XY16). */
+export const useLedgerChart = (symbol: string, adjusted: boolean, enabled: boolean) =>
+  useQuery({
+    queryKey: [...LEDGER_KEY, 'chart', symbol, adjusted],
+    queryFn: get(
+      `/chart?symbol=${encodeURIComponent(symbol)}&adjusted=${String(adjusted)}`,
+      (b) => checked(b, 'accounts', 'chart') as LedgerChart,
+    ),
+    enabled,
+  });
+
+/** Where a Planner plan starts from the real portfolio (XY16): none picked is the ones that trade. */
+export const ledgerStart = (accounts?: readonly number[]) =>
+  get(
+    `/start${accounts === undefined ? '' : `?${accounts.map((a) => `accounts=${String(a)}`).join('&')}`}`,
+    (b) => checked(b, 'assets', 'start') as LedgerStart,
+  )();
+
+export const useLedgerTerms = () =>
+  useQuery({
+    queryKey: [...LEDGER_KEY, 'terms'],
+    queryFn: get('/terms', (b) => b as Record<string, LedgerTerms>),
+  });
+
+export const useSaveTargets = () =>
+  useLedgerMutation(
+    ({ dimension, weights }: { dimension: LedgerDimension; weights: Record<string, number> }) =>
+      apiPut(`/ledger/targets/${dimension}`, { weights, active: true }, () => undefined),
+  );
+
+export const useDeleteTargets = () =>
+  useLedgerMutation((dimension: LedgerDimension) => apiDelete(`/ledger/targets/${dimension}`));
+
+export const useSaveTerms = () =>
+  useLedgerMutation(({ account, terms }: { account: number; terms: LedgerTermsIn }) =>
+    apiPut(`/ledger/accounts/${String(account)}/terms`, terms, () => undefined),
+  );
+
+export const useSaveCarriedLoss = () =>
+  useLedgerMutation((body: LedgerCarriedLoss) =>
+    apiPut('/ledger/carried-loss', body, () => undefined),
+  );
+
+export const useDeleteCarriedLoss = () =>
+  useLedgerMutation(() => apiDelete('/ledger/carried-loss'));
+
+/** The plan on the button's click: it reads, and changes nothing (no ledger read refreshed). */
+export const usePlan = () =>
+  useMutation({
+    mutationFn: async (body: LedgerPlanIn) => {
+      await savedNow(); // it reads the saved Settings › Portfolio and the Planner's tax rate
+      return apiPost('/ledger/plan', body, (b) => checked(b, 'trades', 'plan') as LedgerPlan);
+    },
+  });

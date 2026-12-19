@@ -24,6 +24,8 @@ from typing import Any, cast
 import pytest
 from fastapi.testclient import TestClient
 
+from tests.api.ut7_notes import as_recorded
+
 BASELINE = Path(__file__).resolve().parents[1] / "fixtures" / "planner_baseline.json"
 TODAY = dt.date(2026, 12, 3)
 #: The tolerance of a recorded number: an ulp is 2.2e-16 of it.
@@ -139,6 +141,7 @@ def differences(answer: Any, recorded: Any, where: str = "") -> list[str]:
         return [] if close else [f"{where}: {answer!r} != {recorded!r}"]
     if isinstance(answer, dict) and isinstance(recorded, dict):
         a, r = cast(dict[str, Any], answer), cast(dict[str, Any], recorded)
+        a = as_recorded(a, r)
         if missing := r.keys() - a.keys():
             return [f"{where}: no {sorted(missing)}"]
         return [d for k in r for d in differences(a[k], r[k], f"{where}.{k}")]

@@ -1,3 +1,4 @@
+import { useMemo } from 'react';
 import { useQuery } from '@tanstack/react-query';
 
 import { apiDelete, apiGet, apiPut, isRecord, type Schemas } from './client.ts';
@@ -79,6 +80,26 @@ export const watchlistsQuery = {
 
 export function useWatchlists() {
   return useQuery(watchlistsQuery);
+}
+
+/** Each account's holdings as a read-only list (XY16), under the ledger's key so a change to
+ *  the ledger reads them again. */
+export function useHoldingsWatchlists() {
+  return useQuery({
+    queryKey: ['ledger', 'watchlists'],
+    queryFn: ({ signal }) => apiGet('/watchlists/holdings', parseWatchlists, { signal }),
+  });
+}
+
+/** The lists the panel shows: the saved ones, then the accounts' holdings (XY16); undefined
+ *  until the saved ones are in. What reads the active list's symbols reads it from here. */
+export function useShownWatchlists(): Watchlist[] | undefined {
+  const saved = useWatchlists().data;
+  const holdings = useHoldingsWatchlists().data;
+  return useMemo(
+    () => (saved === undefined ? undefined : [...saved, ...(holdings ?? [])]),
+    [saved, holdings],
+  );
 }
 
 export function saveWatchlist(

@@ -77,6 +77,7 @@ export function ResidualsTab({ onEtfs }: { onEtfs: () => void }) {
                 time={series.time}
                 lines={[{ name: 's', values: series.s }]}
                 level={0}
+                title={`${picked.display} s-score`}
                 label={`${picked.display}'s s-score against ${data.market} and ${series.benchmark}, ${datesIn(series.time[0] ?? '')} to ${datesIn(series.time[last] ?? '')}: ${format(series.s[last], 'ratio')} at the end`}
                 readout={(k) =>
                   `${datesIn(series.time[k] ?? '')} · s-score ${format(series.s[k], 'ratio')} (a candidate beyond ±${format(quant.entry, 'ratio')})`
@@ -86,6 +87,7 @@ export function ResidualsTab({ onEtfs }: { onEtfs: () => void }) {
                 time={series.time}
                 lines={[{ name: 'residual', values: series.cumulative }]}
                 level={0}
+                title={`${picked.display} cumulative residual`}
                 height={200}
                 label={`${picked.display}'s cumulative residual return from ${datesIn(series.time[0] ?? '')}: ${format(series.cumulative[last], 'fraction')}`}
                 readout={(k) =>

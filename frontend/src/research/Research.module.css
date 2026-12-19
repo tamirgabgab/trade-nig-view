@@ -143,13 +143,7 @@
 
 .figure svg {
   display: block;
-  touch-action: none;
-}
-
-.readout {
-  min-height: 20px;
-  color: var(--color-text-muted);
-  font-size: var(--text-small);
+  touch-action: pan-y;
 }
 
 .grid {
@@ -184,11 +178,6 @@
   stroke-dasharray: 5 3;
   stroke-linejoin: round;
   stroke-width: 2;
-}
-
-.cursor {
-  stroke: var(--color-text-muted);
-  stroke-width: 1;
 }
 
 .dot {

@@ -286,9 +286,12 @@ describe('PlannerWithdraw', () => {
     expect(within(bounds).getAllByRole('row')).toHaveLength(4);
     expect(within(bounds).getByText('33.33%')).toBeVisible();
     expect(screen.getByText(/^Earlier starts cannot run: AAPL has no data before/)).toBeVisible();
+    // An assumption: in the fold, open or not by whether the tab was seen (UT7).
     expect(
-      screen.getByText('The CPI is assumed: every window has the same inflation'),
-    ).toBeVisible();
+      screen
+        .getByText('The CPI is assumed: every window has the same inflation')
+        .closest('details'),
+    ).not.toBeNull();
     expect(screen.getByRole('button', { name: 'Download CSV: withdrawal starts' })).toBeVisible();
   });
 
@@ -626,12 +629,12 @@ describe('PlannerWithdraw', () => {
     const before = (a: Element, b: Element) =>
       Boolean(a.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING);
     expect(before(history, plan)).toBe(true);
-    // The plan: its answer, then its tables, then the chart, and the file last.
+    // The plan: its answer, then its chart (UT7), then its tables, and the file last.
     const bounds = screen.getByRole('table', { name: 'Tax bounds' });
     const years = screen.getByRole('table', { name: 'Withdrawals by year' });
     const chart = screen.getByRole('img', { name: /^Balance and monthly income/ });
     const file = screen.getByRole('button', { name: 'Download CSV: withdrawals' });
-    expect([before(bounds, years), before(years, chart), before(chart, file)]).toEqual([
+    expect([before(chart, bounds), before(bounds, years), before(years, file)]).toEqual([
       true,
       true,
       true,

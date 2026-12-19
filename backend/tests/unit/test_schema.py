@@ -6,7 +6,7 @@ import multiprocessing
 import sqlite3
 import subprocess
 from contextlib import closing
-from datetime import UTC, datetime
+from datetime import UTC, date, datetime
 from functools import partial
 from pathlib import Path
 
@@ -531,3 +531,106 @@ def test_version_5_adds_the_inbox_to_the_version_4_fixture(tmp_path: Path) -> No
         assert [m.title for m in inbox.list()[0]] == ["After the upgrade"]
     finally:
         inbox.close()
+
+
+def test_version_6_adds_the_ledger_to_the_version_5_fixture(tmp_path: Path) -> None:
+    """XY12's migration on the committed version 5 file: backed up, the ledger's tables and index
+    added with the store's own schema, every row of version 5 kept, and an account after."""
+    from app.storage.ledger import LedgerStore  # noqa: PLC0415
+    from tests.conftest import FIXTURES_DIR  # noqa: PLC0415
+
+    path = tmp_path / "app.db"
+    path.write_bytes((FIXTURES_DIR / "appdb" / "app-v5.db").read_bytes())
+    assert file_version(path) == 5
+    names = ("ledger_accounts", "ledger_transactions", "ledger_imports", "ledger_mappings")
+    assert all(_sql(path, n) is None for n in names)
+    before = _dump(path)[1]
+    opened = schema.ensure(path, migrations=schema.MIGRATIONS[:5], commit="c0ffee", now=_now)
+    assert opened.version == 6
+    assert opened.backup is not None
+    assert opened.backup.path.name.startswith("app-v5-to-v6-")
+    fresh = tmp_path / "fresh.db"
+    LedgerStore(fresh).close()
+    for name in (*names, "ledger_transactions_account"):
+        assert _sql(path, name) == _sql(fresh, name), name
+    rows = {line for line in before if line.startswith("INSERT") and "schema_log" not in line}
+    assert rows
+    assert rows <= set(_dump(path)[1])
+    store = LedgerStore(path)
+    try:
+        assert store.add_account("After the upgrade", "ILS", "cash").id == 1
+    finally:
+        store.close()
+
+
+def test_version_7_adds_the_baskets_and_prices_to_the_version_6_fixture(tmp_path: Path) -> None:
+    """XY13's migration on the committed version 6 file: backed up, the two tables added with the
+    store's own schema, every row of version 6 kept, and a basket and a price after."""
+    from app.storage.ledger import BasketRow, LedgerStore  # noqa: PLC0415
+    from tests.conftest import FIXTURES_DIR  # noqa: PLC0415
+
+    path = tmp_path / "app.db"
+    path.write_bytes((FIXTURES_DIR / "appdb" / "app-v6.db").read_bytes())
+    assert file_version(path) == 6
+    names = ("ledger_baskets", "ledger_prices")
+    assert all(_sql(path, n) is None for n in names)
+    before = _dump(path)[1]
+    opened = schema.ensure(path, migrations=schema.MIGRATIONS[:6], commit="c0ffee", now=_now)
+    assert opened.version == 7
+    assert opened.backup is not None
+    assert opened.backup.path.name.startswith("app-v6-to-v7-")
+    fresh = tmp_path / "fresh.db"
+    LedgerStore(fresh).close()
+    for name in names:
+        assert _sql(path, name) == _sql(fresh, name), name
+    rows = {line for line in before if line.startswith("INSERT") and "schema_log" not in line}
+    assert rows
+    assert rows <= set(_dump(path)[1])
+    store = LedgerStore(path)
+    try:
+        store.save_basket(BasketRow(1, [("AAA", 100.0)], 0.0, 0.5, 0.0, 0.0))
+        store.set_price("SYN.TA", date(2026, 1, 5), 12.5)
+        assert store.baskets()[1].members == [("AAA", 100.0)]
+        assert store.prices() == {"SYN.TA": [(date(2026, 1, 5), 12.5)]}
+    finally:
+        store.close()
+
+
+def test_version_8_adds_the_terms_targets_and_carried_loss_to_the_version_7_fixture(
+    tmp_path: Path,
+) -> None:
+    """XY14's and XY15's migration on the committed version 7 file: backed up, the three tables
+    added with the store's own schema, every row of version 7 kept, and each written after."""
+    from app.storage.ledger import LedgerStore, TermsRow  # noqa: PLC0415
+    from tests.conftest import FIXTURES_DIR  # noqa: PLC0415
+
+    path = tmp_path / "app.db"
+    path.write_bytes((FIXTURES_DIR / "appdb" / "app-v7.db").read_bytes())
+    assert file_version(path) == 7
+    names = ("ledger_account_terms", "ledger_targets", "ledger_carried_loss")
+    assert all(_sql(path, n) is None for n in names)
+    before = _dump(path)[1]
+    opened = schema.ensure(path, migrations=schema.MIGRATIONS[:7], commit="c0ffee", now=_now)
+    assert opened.version == 8
+    assert opened.backup is not None
+    assert opened.backup.path.name.startswith("app-v7-to-v8-")
+    fresh = tmp_path / "fresh.db"
+    LedgerStore(fresh).close()
+    for name in names:
+        assert _sql(path, name) == _sql(fresh, name), name
+    rows = {line for line in before if line.startswith("INSERT") and "schema_log" not in line}
+    assert rows
+    assert rows <= set(_dump(path)[1])
+    store = LedgerStore(path)
+    try:
+        store.save_terms(1, TermsRow(5.0, 0.1, None))
+        store.save_targets("asset_type", {"Stocks": 90.0, "Cash": 10.0}, active=True)
+        store.save_targets("holding", {"AAA": 100.0}, active=True)
+        store.set_carried_loss(1000.0, 2025)
+        assert store.terms()[1] == TermsRow(5.0, 0.1, None)
+        targets = store.targets()
+        assert not targets["asset_type"].active
+        assert targets["holding"].active
+        assert store.carried_loss() == (1000.0, 2025)
+    finally:
+        store.close()

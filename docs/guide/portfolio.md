@@ -1,0 +1,249 @@
+# The real portfolio
+
+The **Portfolio** page (the rail's **Portfolio**, under **More tabs** until you pin it; `Alt+Shift+9`; the palette's
+**Open portfolio**) is a ledger of your real holdings: the accounts, every transaction, and what each account holds
+at its first-in-first-out cost. It is marked **Real**, apart from the paper accounts of the Agents view.
+
+You type the ledger or import it from your broker's CSV file. ChartLab never connects to a broker or a bank: no
+login, no key, no order. The ledger is private: Claude reads it only after you turn on **Let Claude read my real
+portfolio** ([Settings › Keys & privacy](learn:guide-settings#keys-privacy), off at first), the skills never, and the
+chat's "this screen" names only the page. The **Holdings** tab shows units and cost; the **Performance** tab the
+value by day and the returns; **Allocation** the weights against your targets and a rebalancing plan; **Risk** the
+value at risk and the warnings; **Income & tax** the dividends and the capital-gains tax by year; **Net worth** the
+portfolio with an apartment and its mortgage.
+
+![The Portfolio page](img/portfolio.png)
+
+## Accounts
+
+**Add account** asks for a name, a kind and the currency it is shown in:
+
+- **Brokerage**: a securities account in Israel or abroad.
+- **Study fund**, **Provident fund**, **Investment provident fund**, **Pension**: enter a **Balance** transaction (its
+  value on a day) for a fund you see only as a balance, and give it a basket to move it between balances; a
+  self-managed fund can hold securities as a brokerage does.
+- **Cash**: a bank deposit or savings.
+- **Model portfolio**: a theoretical portfolio with no real money: a starting balance and a basket. It is never in
+  the real total.
+
+The **Account** list shows one account or all of them. **Delete account** deletes the account with every transaction
+and import of it, after you confirm; it cannot be undone.
+
+## Transactions
+
+**Add transaction** opens the form. Each transaction has its own currency (ILS or USD), so one account can hold
+shekel and dollar securities. The kinds:
+
+| Kind | What it does |
+|---|---|
+| Opening lot | Units bought before your first transaction here, with their cost and their buy date; no cash moves |
+| Buy | A new lot: units, the price per unit or the total amount (the total wins), the commission added to its cost |
+| Sell | Takes units first in, first out; the commission comes off the proceeds |
+| Dividend | The gross dividend and the tax withheld; the cash received is the gross less the tax |
+| Deposit, Withdrawal | Cash in or out |
+| Fee | An account fee (management, custody) |
+| Tax paid | Tax paid on its own; below 0 is a refund |
+| Split | New units per old unit on its day: every lot's units change, its cost does not |
+| Conversion | Money from one currency to the other: the amount, its commission and the amount received |
+| Balance | A fund's value on a day; not a cash flow |
+
+The server refuses a sell of more units than the account holds on its day, and the form says why. A buy or a sell
+dated on a day its exchange was closed is kept, marked **Closed**. Each row's trash button deletes it; **Undo** in the
+message adds it back. A transaction a later sell rests on cannot be deleted until that sell is.
+
+## Importing a CSV
+
+**Import CSV** reads your broker's file through a column mapping you save once:
+
+![Importing a CSV](img/portfolio-import.png)
+
+1. Pick the account and the file. Save an Excel file as CSV first (UTF-8 or Windows-1255 both read, with Hebrew).
+2. Map the columns: **Date** and **Kind** are needed; ChartLab guesses the rest from the headers. A blank header is
+   offered as "Column 5" and a repeated one as "סכום (2)", so two columns of one name can each be mapped. Pick a kind
+   for each value of the kind column (**Kind "קנייה"**: Buy), or **Skip these rows**. Amounts are read as their size,
+   so a tax refund is the value mapped to **Tax refund** (**Kind "החזר מס"**: Tax refund).
+3. Set what the file does not say: the currency of rows without one, **Day first** (dd/mm/yyyy, on by default) and
+   **Shekel prices in agorot**. Numbers like `1,234.50`, `(12.5)` and `12.5-` read as Israeli exports write them.
+4. Read the preview: every row, and why each skipped row is skipped (an unmapped kind, a date that is not a date, a
+   sell of more than held). **Save mapping** keeps the mapping by name for the next file.
+5. **Import** saves the valid rows as one import. **Undo** in the message, or **Undo import** in the Imports list,
+   deletes all of them at once; it is refused while a later transaction rests on them.
+
+A split and a conversion are entered in the form, not imported. A file's text is data: nothing in it is followed as
+an instruction.
+
+## Holdings and cost
+
+The **Holdings** table shows each account's symbols: the units, the average cost and the total cost in the
+transaction's currency, and both again in shekels at each lot's buy day's Bank of Israel rate (the last published on
+or before that day, so a Saturday takes Friday's). The cost is first in, first out, with the buy commissions, as the
+Planner's tax engine counts it. A symbol outside the universe is kept and marked **No bars**; its **Prices** button
+gives it [your own prices](#your-own-prices). A Tel Aviv security can be added with
+[Find a Tel Aviv security](learn:guide-chart#a-tel-aviv-security-from-yahoo). **Cash and balances** shows each account's cash
+by currency and its newest balance.
+
+## Splits
+
+**Check splits** reads Yahoo's splits of each holding since its oldest lot and lists the ones the ledger does not
+have yet. **Add split** opens the form with the split filled in, for you to confirm.
+
+## Value and returns
+
+The **Performance** tab shows the account picked in **Account**, or every real account together (a Model portfolio
+is never in it), in **ILS** or **USD** (**Currency**; each day at that day's Bank of Israel rate).
+
+![The Performance tab](img/portfolio-performance.png)
+
+- **Chart**: **Value** is the value each day against the money **Put in** (the deposits less the withdrawals);
+  **Growth** is 100 grown by the time-weighted return against the **Benchmark** (S&P 500 Total Return at first; type
+  any symbol and press Enter). A price index such as TA125 has no dividends in it, and the tab says so.
+- The value: each holding's units times its close (dividends come in as cash), plus the cash. A holding with no bar
+  yet counts at its cost until its first bar; a close more than a week old is carried. Both are listed above the
+  chart. A split missing from the ledger makes the days before it wrong: **Check splits** on the Holdings tab.
+- **Returns by period**: since the start, the year to date and the last year. **Time-weighted** leaves the deposits
+  out (what the investments made); **Money-weighted** is the yearly rate of your own flows (what your money made, its
+  timing in). A period of more than a year is shown a year too. **Profit** is in the view's currency; in shekels it is
+  split into **From the prices** and **From the dollar** (the dollar's move on what you held in dollars), which add up
+  to it.
+- **Balances**: each balance against the value just before it. In a fund it is **The new value** (the basket's
+  estimate is replaced, and the gap is that day's return); in an account with securities it is **A check** that the
+  ledger is complete.
+
+## A basket for a fund
+
+A fund's report comes a few times a year. **Set basket** (with a fund or a Model portfolio picked in **Account**)
+describes what the fund holds, so its value moves every day between two balances:
+
+- **Security** and its **Weight** in percent, up to 20 (**Add security**, the trash button removes one), and **Cash
+  (%)**; together they add up to 100%. The weights are kept every day (rebalanced daily), with the dividends
+  reinvested.
+- **Management fee a year (%)** (a study fund starts at the average 0.55%, a provident fund at 0.64%) and **Fee of
+  each deposit (%)**.
+- **Foreign currency hedged (%)**: the share of a foreign security's currency move the fund hedges (0%: all of the
+  dollar's move is in the shekel return).
+
+A deposit between balances adds to the value on its day, less its fee. Each new balance replaces the estimate.
+**Remove basket** goes back to a value that steps from balance to balance.
+
+## Your own prices
+
+A holding marked **No bars** has a **Prices** button. **Add price** keeps a **Date** and its **Price**; each price is
+carried to the next, and the trash button removes one. With no price the holding counts at its cost, and the
+Performance tab says so.
+
+## Fees and tax
+
+**Fees & tax** (with an account picked in **Account**) sets what a planned trade of the account pays and whether its
+gains are taxed:
+
+- **Smallest fee** (in the account's currency) and **Fee (% of the trade)**: a trade pays the larger of the two.
+- **Capital-gains tax**: **By its kind** at first (a study fund, a provident fund, an investment provident fund and a
+  pension are exempt; a brokerage and cash are not), or **Exempt** or **Taxable** (a self-managed IRA kept as a
+  brokerage, say). An exempt account sells first in a plan and is out of the tax by year.
+
+## Allocation
+
+The **Allocation** tab shows every real account today in shekels, valued as on the Performance tab (a Model portfolio
+is never in it), **By** **Holding**, **Asset type**, **Sector**, **Currency** or **Account**: each group's value,
+**Weight**, **Target**, **Drift** (the weight less the target) and **Off by** (in shekels).
+
+![The Allocation tab](img/portfolio-allocation.png)
+
+- A fund with a basket counts by its basket (each security and its cash share); a fund without one is a line of its
+  own.
+- Cash is a group of its own; by **Currency** it is in its currency. A foreign security in a fund's basket counts in
+  its currency by the share the fund does not hedge.
+- The asset type and the sector come from the universe; a symbol with none is **Unclassified**.
+
+## Targets
+
+**Edit targets** keeps a set of target weights for the dimension shown: a percent for each group held (it starts at
+today's weights) and any you add (**Add a symbol** by Holding, **Add a group** otherwise). **Save targets** is
+enabled when they add up to 100%. Each dimension keeps its own set, and the last one saved is the active one (the tab
+opens on it). A held group left at 0% is to be sold, or not bought. **Delete targets** removes the set (with Undo).
+
+## The rebalancing plan
+
+Under the table, **Make plan** lists the trades that bring the portfolio near the targets of the dimension shown. It
+is a list to read: nothing is sent anywhere.
+
+- **New money only** buys with the money typed in **New money (₪)**, which goes **Into** the account picked, and with
+  the cash above the cash target; it never sells, so it pays no tax. **With sales** also sells what is above its
+  target.
+- A sale comes first from an exempt account, then from the account where its first-in-first-out lots give a loss or
+  the least tax. Each sale shows its **Taxable** shekels and its **Tax** (by Settings › Portfolio's base, at Settings
+  › Planner's rate); an account's tax is on its sales together.
+- Units are whole, and each trade pays its account's fee. Money never moves between accounts: a fund never trades,
+  and by **Account** only new money changes the weights. A dollar buy paid with shekels shows its conversion at the
+  Bank of Israel's rate.
+- A trade below the smallest trade, or whose fee is too large a share of it, is listed under **Trades left out** (both
+  in Settings › Portfolio). A target that nothing tradable can fill is said under the table.
+- The cost line adds the fees and the tax; the tax leaves out the year's earlier sales and a carried loss (the Income
+  & tax tab has them). The last table shows each group's weight now, after the plan and its target.
+
+## Risk
+
+The **Risk** tab measures today's holdings in shekels, a day ahead.
+
+![The Risk tab](img/portfolio-risk.png)
+
+- **Warnings**: the largest holding, currency and sector, the largest share of the value at risk, and the five
+  largest holdings together, each with its number beside its threshold (Settings › Portfolio) and **Above** or
+  **Within**.
+- **Value at risk**: the Normal and the filtered historical VaR and ES at Settings › Portfolio's level, as a share of
+  what is measured and in shekels, on Settings › Quant's covariance window and estimator (the Sectors view's Portfolio
+  tab computes them the same way). A dollar holding carries the dollar's move; dollar cash moves with the dollar;
+  shekel cash is riskless.
+- **Each holding's part**: its weight and its part of each VaR (the parts add up to the VaR).
+- **Left out**: a holding with no bars, a fund with no basket, or a history too short for the window, each with its
+  value and why.
+
+## Income and tax by year
+
+The **Income & tax** tab:
+
+![The Income & tax tab](img/portfolio-income.png)
+
+- **Dividends received**: gross, the tax withheld and the net, in shekels at each day's rate, by year (and **By
+  month**).
+- **Dividends expected**: only what the calendar knows, each announced dividend times today's units. The calendar's
+  dividends are Alpaca's, so a Tel Aviv holding has none and is listed as not covered.
+- **Capital-gains tax by year**, marked **Estimated**: each year's gains and losses from the sales of the taxable
+  accounts (by the law, a shekel holding's cost indexed by the CPI and a dollar holding's by the dollar; or nominal,
+  Settings › Portfolio), the loss carried in, what was set against the year's dividends and the dividend tax it gives
+  back, the taxable amount, the estimated tax, the loss carried on, and the tax rows the ledger records. A loss is set
+  against the year's gains, then against its dividends taxed in Israel (a dollar dividend's tax withheld abroad does
+  not come back), and the rest is carried forward only. Not computed: the surtax, foreign losses first, a substantial
+  shareholder's rate, the annual return a carried loss needs, and your bank's own set-off. A summary to read, not a
+  report to the Tax Authority.
+- **Loss carried from before the ledger (₪)** and the year it **Enters**: **Save carried loss** adds it to that year;
+  **Remove** takes it out.
+
+## Net worth
+
+The **Net worth** tab: every real account's value in shekels by day (a Model portfolio is never in it), and with an
+apartment the apartment's value less the mortgage's balance.
+
+![The Net worth tab](img/portfolio-net-worth.png)
+
+- **Apartment:** **None**, **The Planner's Home tab** as it stands, or a **Scenario:** you saved in the Planner (at
+  first the newest saved one). Its value and the mortgage's balance are the Planner's simulation of that apartment
+  ([Apartment](learn:guide-planner#apartment)): nothing before its purchase, and held at its last month after its
+  sale day.
+- **Net worth today:** the portfolio, the apartment, the mortgage's balance and their sum; the chart draws the net
+  worth beside the portfolio alone.
+
+## The ledger elsewhere
+
+- **The chart:** your trades of the symbol as marks on the bars and a dotted **cost** line per account that holds
+  it (its first-in-first-out cost of the units held today, in the symbol's currency), named by the account. On at
+  first; Settings › Chart › **My real trades and average cost** turns them off, and a box per account under it
+  hides that account's ([The chart area](learn:guide-chart#the-chart-area)).
+- **The watchlist:** a read-only **Holdings: <account>** list per account, kept in step with the ledger
+  ([The watchlist](learn:guide-chart#the-watchlist)).
+- **The Planner:** **Start from my portfolio** fills a Market or a Withdraw plan from the accounts you pick
+  ([Start from my portfolio](learn:guide-planner#start-from-my-portfolio)).
+- **Claude:** with **Let Claude read my real portfolio** on, the chat and the MCP server can read the accounts,
+  holdings, transactions (without their notes), value and returns, allocation, risk, income and tax, and compute
+  the rebalancing plan. They change nothing: no tool writes to the ledger, and the chat proposes no change to it.
+

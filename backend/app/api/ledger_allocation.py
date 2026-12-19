@@ -1,0 +1,687 @@
+"""``/api/ledger`` - the real portfolio's allocation, targets and rebalancing plan (XY14), and its
+risk, income and tax by year (XY15), ADR 0194 (``app.ledger.allocation``, ``risk``, ``income`` and
+``tax``).
+
+The plan is computed and returned, nothing more: no endpoint here writes a trade, and nothing is
+sent anywhere (CLAUDE.md §10). Personal, as the ledger: Claude reads them only with XY16's
+switch on.
+"""
+
+from __future__ import annotations
+
+from collections import defaultdict
+from dataclasses import asdict
+from datetime import UTC, date, datetime, timedelta
+from http import HTTPStatus
+from typing import Annotated, Literal, cast
+
+import numpy as np
+from fastapi import APIRouter, Depends, Path, Query, Request, Response
+from pydantic import BaseModel, ConfigDict, Field
+
+from app.api.calendar import get_calendar_refresher, get_calendar_store
+from app.api.deps import get_bar_service, get_macro_service, get_universe
+from app.api.ledger import LedgerNotFoundError, LedgerRefusedError, Store, symbol_info
+from app.api.ledger_performance import Market, engine_accounts, market
+from app.data.bar_service import BarService
+from app.data.calendar_events import CalendarRefresher, CalendarStore
+from app.data.providers.alpaca import serves
+from app.data.universe import Universe
+from app.errors import DataUnavailableError
+from app.ledger import allocation as alloc
+from app.ledger import book, income, tax
+from app.ledger import performance as perf
+from app.ledger import risk as rk
+from app.ledger.allocation import Dimension, Mode
+from app.ledger.book import Currency
+from app.macro.service import MacroService
+from app.models.settings import AppSettings
+from app.models.synthetic import is_pair
+from app.planner.deposits import EPOCH
+from app.planner.inflation import historical_cpi
+from app.settings_live import LiveSettings
+from app.storage.ledger import LedgerStore, TermsRow
+
+router = APIRouter(prefix="/ledger", tags=["ledger"])
+
+#: The kinds exempt from capital-gains tax unless the account's flag says otherwise (answer 10).
+EXEMPT_KINDS = frozenset({"study_fund", "provident_fund", "investment_provident_fund", "pension"})
+#: Target weights that sum to 100 within this are taken as 100.
+WEIGHT_TOLERANCE = 0.01
+EXPECTED_DAYS = 365
+
+
+def get_app_settings(request: Request) -> AppSettings:
+    return cast("LiveSettings", request.app.state.live).get()
+
+
+Settings = Annotated[AppSettings, Depends(get_app_settings)]
+Bars = Annotated[BarService, Depends(get_bar_service)]
+Macro = Annotated[MacroService, Depends(get_macro_service)]
+Symbols = Annotated[Universe, Depends(get_universe)]
+
+
+# Models
+
+
+class LedgerTermsIn(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    fee_min: float = Field(default=0.0, ge=0, description="The smallest fee, in the account's")
+    fee_pct: float = Field(default=0.0, ge=0, le=100, description="Percent of the trade")
+    tax_exempt: bool | None = Field(default=None, description="None: by the account's kind")
+
+
+class LedgerTerms(LedgerTermsIn):
+    exempt: bool = Field(description="Exempt from capital-gains tax, by the flag or the kind")
+
+
+class LedgerGroup(BaseModel):
+    name: str
+    value: float = Field(description="Shekels")
+    weight: float = Field(description="A fraction of the total")
+    target: float | None = Field(description="A fraction; null without targets")
+    drift: float | None = Field(description="The weight less the target (a fraction)")
+    drift_value: float | None = Field(description="Shekels above (+) or below (-) the target")
+
+
+class LedgerAllocation(BaseModel):
+    as_of: date | None
+    total: float = Field(description="Shekels, every real account (a Model portfolio is out)")
+    dimensions: dict[Dimension, list[LedgerGroup]]
+    targets: dict[Dimension, dict[str, float]] = Field(description="Percent, per dimension")
+    active: Dimension | None
+    tradable: list[int] = Field(description="The accounts that trade (new money may go there)")
+    warnings: list[str]
+
+
+class LedgerTargetsIn(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    weights: dict[str, float] = Field(description="Percent per group, summing to 100")
+    active: bool = True
+
+
+class LedgerPlanIn(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    dimension: Dimension
+    mode: Mode = "new_money"
+    new_money: float = Field(default=0.0, ge=0, le=1e10, description="Shekels")
+    account_id: int | None = Field(default=None, description="Where the new money goes")
+
+
+class LedgerPlanTrade(BaseModel):
+    account_id: int
+    symbol: str
+    side: Literal["buy", "sell"]
+    units: float
+    price: float
+    currency: Currency
+    group: str
+    gross: float
+    fee: float
+    gross_ils: float
+    fee_ils: float
+    taxable: float | None = Field(description="A sale's taxable shekels; null: not known")
+    tax: float = Field(description="A sale's tax alone, in shekels")
+    reason: str
+
+
+class LedgerConversion(BaseModel):
+    account_id: int
+    sell: Currency
+    buy: Currency
+    amount: float
+    received: float
+
+
+class LedgerAccountTax(BaseModel):
+    account_id: int
+    tax: float
+
+
+class LedgerUnfilled(BaseModel):
+    group: str
+    missing: float = Field(description="Shekels below the target that nothing can buy")
+
+
+class LedgerPlan(BaseModel):
+    trades: list[LedgerPlanTrade]
+    conversions: list[LedgerConversion]
+    dropped: list[LedgerPlanTrade]
+    tax_by_account: list[LedgerAccountTax]
+    fees: float
+    tax: float
+    cost: float = Field(description="The fees and the tax, in shekels")
+    unfilled: list[LedgerUnfilled]
+    before: list[LedgerGroup]
+    after: list[LedgerGroup]
+    warnings: list[str]
+
+
+class LedgerRiskLine(BaseModel):
+    name: str
+    value: float
+    weight: float
+    normal: float = Field(description="Its part of the Normal VaR (a fraction of the covered)")
+    historical: float = Field(description="Its part of the FHS VaR")
+
+
+class LedgerExcluded(BaseModel):
+    name: str
+    value: float
+    reason: str
+
+
+class LedgerCheck(BaseModel):
+    rule: rk.Rule
+    name: str | None
+    value: float | None
+    threshold: float
+    over: list[str]
+    fired: bool
+
+
+class LedgerRisk(BaseModel):
+    level: float
+    covered: float = Field(description="Shekels measured (riskless cash included)")
+    riskless: float
+    periods: int
+    start: date | None
+    end: date | None
+    var_normal: float | None
+    es_normal: float | None
+    var_historical: float | None
+    es_historical: float | None
+    lines: list[LedgerRiskLine]
+    excluded: list[LedgerExcluded]
+    checks: list[LedgerCheck]
+    note: str | None
+    warnings: list[str]
+
+
+class LedgerMonth(BaseModel):
+    month: str
+    gross: float
+    withheld: float
+    net: float
+
+
+class LedgerExpected(BaseModel):
+    day: date
+    pay_date: date | None
+    symbol: str
+    per_share: float
+    units: float
+    amount: float
+    currency: Currency
+    amount_ils: float
+
+
+class LedgerTaxYear(BaseModel):
+    year: int
+    gains: float
+    losses: float
+    net: float
+    carried_in: float
+    dividends: float
+    withheld: float
+    against_dividends: float
+    refund: float
+    taxable: float
+    tax: float
+    carried_out: float
+    tax_paid: float
+    unknown: int
+
+
+class LedgerStartAsset(BaseModel):
+    symbol: str
+    weight: float = Field(description="Percent of the mix (the holdings' values)")
+    currency: Currency
+
+
+class LedgerStart(BaseModel):
+    """Where a Planner plan starts from the real portfolio (XY16)."""
+
+    accounts: list[int]
+    value: float = Field(description="Today's value of the accounts picked, shekels, cash in")
+    cost_share_pct: float | None = Field(
+        description="The cost of the lots (and the cash) over the value, percent; None: none"
+    )
+    assets: list[LedgerStartAsset]
+    left_out: list[str] = Field(description="Holdings with no bars: in the value, not the mix")
+    warnings: list[str]
+
+
+class LedgerCarriedLossIn(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    amount: float = Field(gt=0, le=1e10, description="Shekels, a loss from before the ledger")
+    year: int = Field(ge=1994, le=2100, description="The tax year it enters")
+
+
+class LedgerIncome(BaseModel):
+    months: list[LedgerMonth]
+    expected: list[LedgerExpected]
+    not_covered: list[str] = Field(description="Held symbols the calendar has no dividends of")
+    years: list[LedgerTaxYear]
+    carried_loss: LedgerCarriedLossIn | None
+    tax_base: Literal["law", "nominal"]
+    not_modelled: list[str]
+    warnings: list[str]
+
+
+# The shared state of today
+
+
+class _Today:
+    """The real accounts' positions on the last day, and what they were built from."""
+
+    def __init__(
+        self, store: LedgerStore, universe: Universe, service: BarService, macro: MacroService
+    ) -> None:
+        self.accounts = engine_accounts(store)
+        self.names = {a.id: a.name for a in store.accounts()}
+        real = {a.id for a in self.accounts.values() if not a.model}
+        self.txns = [t for t in store.transactions() if t.account_id in real]
+        self.universe = universe
+        # a day typed in Israel can be UTC's tomorrow: the calendar reaches the latest one
+        end = max([datetime.now(UTC).date(), *(t.day for t in self.txns)])
+        self.days = perf.calendar(min((t.day for t in self.txns), default=end), end)
+        self.market: Market = market(store, universe, service, macro, self.days)
+        chosen = perf.accounts_of(self.accounts, None)
+        self.lines, warnings = alloc.positions(
+            chosen,
+            self.names,
+            self.txns,
+            self.days,
+            self.market.price_of,
+            self.market.x,
+            self.classify,
+        )
+        self.warnings = [*self.market.warnings, *warnings]
+        self.tradable = sorted(
+            a.id
+            for a in chosen
+            if not perf.by_balances(a, [t for t in self.txns if t.account_id == a.id])
+        )
+
+    def classify(self, symbol: str) -> tuple[str | None, str | None]:
+        info = symbol_info(self.universe, symbol)
+        return (None, None) if info is None else (info.type, info.sector)
+
+    @property
+    def rate(self) -> float:
+        return float(self.market.x[-1])
+
+    def quote(self, symbol: str) -> tuple[float, Currency] | None:
+        info = self.universe.resolve(symbol)
+        if info is not None and is_pair(info):  # a ratio or a spread cannot be held
+            return None
+        prices = self.market.price_of(symbol)
+        if prices is None or not len(prices.close):
+            return None
+        return float(prices.close[-1]), prices.currency
+
+
+def _group(g: alloc.Group) -> LedgerGroup:
+    return LedgerGroup(**asdict(g))
+
+
+def _terms(store: LedgerStore) -> dict[int, alloc.Terms]:
+    saved = store.terms()
+    out: dict[int, alloc.Terms] = {}
+    for a in store.accounts():
+        t = saved.get(a.id, TermsRow())
+        exempt = a.kind in EXEMPT_KINDS if t.tax_exempt is None else t.tax_exempt
+        out[a.id] = alloc.Terms(a.currency, t.fee_min, t.fee_pct / 100, exempt)
+    return out
+
+
+def _indexes(macro: MacroService, m: Market, base: tax.TaxBase) -> tuple[tax.Indexes, list[str]]:
+    try:
+        cpi = historical_cpi(macro.get("cpi").data)
+    except DataUnavailableError as exc:
+        return tax.Indexes(m.rate, None, base), [f"No CPI ({exc.detail}): shekel gains nominal"]
+    return tax.Indexes(m.rate, cpi, base), []
+
+
+# Account terms
+
+
+@router.get("/terms", response_model=dict[int, LedgerTerms])
+def list_terms(store: Store) -> dict[int, LedgerTerms]:
+    """Each account's fee and tax exemption (the kind's when the flag is null)."""
+    saved = store.terms()
+    effective = _terms(store)
+    return {
+        a.id: LedgerTerms(**asdict(saved.get(a.id, TermsRow())), exempt=effective[a.id].exempt)
+        for a in store.accounts()
+    }
+
+
+@router.put("/accounts/{account_id}/terms", status_code=HTTPStatus.NO_CONTENT)
+def save_terms(account_id: int, body: LedgerTermsIn, store: Store) -> Response:
+    if account_id not in {a.id for a in store.accounts()}:
+        raise LedgerNotFoundError(f"No account {account_id}")
+    store.save_terms(account_id, TermsRow(body.fee_min, body.fee_pct, body.tax_exempt))
+    return Response(status_code=HTTPStatus.NO_CONTENT)
+
+
+# Allocation and targets (XY14)
+
+
+@router.get("/allocation", response_model=LedgerAllocation)
+def allocation(store: Store, universe: Symbols, service: Bars, macro: Macro) -> LedgerAllocation:
+    """Today's allocation in every dimension, against each dimension's targets."""
+    today = _Today(store, universe, service, macro)
+    saved = store.targets()
+    targets = {d: {k: v / 100 for k, v in t.weights.items()} for d, t in saved.items()}
+    return LedgerAllocation(
+        as_of=today.days[-1] if today.txns else None,
+        total=sum(p.value for p in today.lines),
+        dimensions={
+            d: [_group(g) for g in alloc.table(today.lines, d, targets.get(d))]
+            for d in alloc.DIMENSIONS
+        },
+        targets={d: t.weights for d, t in saved.items() if d in alloc.DIMENSIONS},
+        active=next((cast("Dimension", d) for d, t in saved.items() if t.active), None),
+        tradable=today.tradable,
+        warnings=today.warnings,
+    )
+
+
+@router.put("/targets/{dimension}", status_code=HTTPStatus.NO_CONTENT)
+def save_targets(dimension: Dimension, body: LedgerTargetsIn, store: Store) -> Response:
+    """A dimension's target weights (percent); refused unless they sum to 100."""
+    weights = {k.strip(): v for k, v in body.weights.items() if k.strip()}
+    if not weights or any(not 0 <= v <= 100 for v in weights.values()):  # noqa: PLR2004
+        raise LedgerRefusedError("Each target is a percent from 0 to 100, at least one given")
+    total = sum(weights.values())
+    if abs(total - 100) > WEIGHT_TOLERANCE:
+        raise LedgerRefusedError(f"The targets add up to {total:g}%, not 100%")
+    store.save_targets(dimension, weights, body.active)
+    return Response(status_code=HTTPStatus.NO_CONTENT)
+
+
+@router.delete("/targets/{dimension}", status_code=HTTPStatus.NO_CONTENT)
+def delete_targets(dimension: Annotated[Dimension, Path()], store: Store) -> Response:
+    if not store.delete_targets(dimension):
+        raise LedgerNotFoundError(f"No targets by {dimension}")
+    return Response(status_code=HTTPStatus.NO_CONTENT)
+
+
+def _trade(t: alloc.Trade) -> LedgerPlanTrade:
+    return LedgerPlanTrade(**asdict(t))
+
+
+@router.post("/plan", response_model=LedgerPlan)
+def rebalancing_plan(
+    body: LedgerPlanIn,
+    store: Store,
+    universe: Symbols,
+    service: Bars,
+    macro: Macro,
+    settings: Settings,
+) -> LedgerPlan:
+    """The rebalancing plan to a dimension's saved targets: a list to read, nothing is sent."""
+    saved = store.targets().get(body.dimension)
+    if saved is None:
+        raise LedgerRefusedError(f"No targets by {body.dimension}: set them first")
+    today = _Today(store, universe, service, macro)
+    if body.new_money > 0 and body.account_id not in today.tradable:
+        raise LedgerRefusedError("New money goes to an account that trades: pick one")
+    s = settings.portfolio
+    ix, warnings = _indexes(macro, today.market, s.tax_base)
+    rules = alloc.Rules(
+        s.min_trade_ils, s.max_fee_pct / 100, settings.planner.gains_tax_pct / 100, ix
+    )
+    lots = book.run(today.txns, today.market.rate).holdings
+    got = alloc.plan(
+        today.lines,
+        body.dimension,
+        {k: v / 100 for k, v in saved.weights.items()},
+        body.mode,
+        body.new_money,
+        body.account_id,
+        _terms(store),
+        lots,
+        rules,
+        today.rate,
+        today.days[-1],
+        today.names,
+        today.classify,
+        today.quote,
+    )
+    dollars = any(p.currency == "USD" for p in today.lines) or any(
+        t.currency == "USD" for t in got.trades
+    )
+    if dollars and not today.market.known:  # a dollar at one shekel would plan nonsense
+        raise LedgerRefusedError("No Bank of Israel dollar rate: a plan with dollars needs it")
+    return LedgerPlan(
+        trades=[_trade(t) for t in got.trades],
+        conversions=[LedgerConversion(**asdict(c)) for c in got.conversions],
+        dropped=[_trade(t) for t in got.dropped],
+        tax_by_account=[
+            LedgerAccountTax(account_id=a, tax=v) for a, v in sorted(got.tax_by_account.items())
+        ],
+        fees=got.fees,
+        tax=got.tax,
+        cost=got.fees + got.tax,
+        unfilled=[LedgerUnfilled(group=g, missing=v) for g, v in got.unfilled],
+        before=[_group(g) for g in got.before],
+        after=[_group(g) for g in got.after],
+        warnings=[*warnings, *got.warnings],  # today's are the allocation's
+    )
+
+
+# Risk (XY15)
+
+
+@router.get("/risk", response_model=LedgerRisk)
+def portfolio_risk(
+    store: Store, universe: Symbols, service: Bars, macro: Macro, settings: Settings
+) -> LedgerRisk:
+    """VaR and ES of today's positions in shekels, each holding's part, and the warnings."""
+    today = _Today(store, universe, service, macro)
+    fx = today.market.fx
+    fx_prices = None
+    if fx is not None and len(fx.days):
+        days = (fx.days + EPOCH.toordinal()).astype(np.int64)
+        fx_prices = perf.Prices(days, fx.values, fx.values, "ILS")
+    s, q = settings.portfolio, settings.quant
+    got = rk.risk(
+        today.lines,
+        today.market.price_of,
+        fx_prices,
+        s.var_level_pct / 100,
+        q.cov_window,
+        q.cov_estimator,
+        q.ewma_lambda,
+    )
+    thresholds: dict[rk.Rule, float] = {
+        "holding": s.warn_holding_pct / 100,
+        "currency": s.warn_currency_pct / 100,
+        "sector": s.warn_sector_pct / 100,
+        "var_share": s.warn_var_share_pct / 100,
+        "top5": s.warn_top5_pct / 100,
+    }
+    return LedgerRisk(
+        level=got.level,
+        covered=got.covered,
+        riskless=got.riskless,
+        periods=got.periods,
+        start=got.start,
+        end=got.end,
+        var_normal=got.var_normal,
+        es_normal=got.es_normal,
+        var_historical=got.var_historical,
+        es_historical=got.es_historical,
+        lines=[LedgerRiskLine(**asdict(x)) for x in got.lines],
+        excluded=[LedgerExcluded(name=n, value=v, reason=r) for n, v, r in got.excluded],
+        checks=[
+            LedgerCheck(**asdict(c), fired=c.fired) for c in rk.checks(today.lines, got, thresholds)
+        ],
+        note=got.note,
+        warnings=today.warnings,
+    )
+
+
+# Income and tax by year (XY15)
+
+
+@router.get("/income", response_model=LedgerIncome)
+def portfolio_income(
+    store: Store,
+    universe: Symbols,
+    service: Bars,
+    macro: Macro,
+    settings: Settings,
+    calendar: Annotated[CalendarStore, Depends(get_calendar_store)],
+    refresher: Annotated[CalendarRefresher | None, Depends(get_calendar_refresher)],
+) -> LedgerIncome:
+    """Dividends received by month, the ones the calendar expects, and the tax years
+    (estimated: a summary to read, not a filing)."""
+    today = _Today(store, universe, service, macro)
+    m = today.market
+    terms = _terms(store)
+    s = settings.portfolio
+    ix, warnings = _indexes(macro, m, s.tax_base)
+    months, missing = income.received(today.txns, m.rate)
+    if missing:
+        warnings.append(f"{missing} dollar dividends with no rate are left out")
+    taxed = [t for t in today.txns if not terms[t.account_id].exempt]
+    sold = book.run(taxed, m.rate).sold
+    dividend_rate = settings.planner.dividend_tax_pct / 100
+    dividends: list[tax.Dividend] = []
+    paid: list[tuple[date, float]] = []
+    for t in taxed:
+        x = 1.0 if t.currency == "ILS" else m.rate(t.day)
+        if x is None:
+            continue
+        if t.kind == "dividend":
+            gross = t.amount or 0.0
+            rate = tax.israeli_rate(t.currency, gross, t.tax, dividend_rate)
+            dividends.append(tax.Dividend(t.day, gross * x, t.tax * x, rate))
+        elif t.kind == "tax":
+            paid.append((t.day, (t.amount or 0.0) * x))
+    carried = store.carried_loss()
+    years = tax.years(
+        ((p.day, tax.taxable_ils(p, ix)) for p in sold),
+        dividends,
+        paid,
+        carried,
+        settings.planner.gains_tax_pct / 100,
+        dividend_rate,
+        today.days[-1].year,
+    )
+    expected, not_covered = _expected(today, calendar, refresher)
+    return LedgerIncome(
+        months=[LedgerMonth(**asdict(x)) for x in months],
+        expected=[LedgerExpected(**asdict(e)) for e in expected],
+        not_covered=not_covered,
+        years=[LedgerTaxYear(**asdict(y)) for y in years],
+        carried_loss=None
+        if carried is None
+        else LedgerCarriedLossIn(amount=carried[0], year=carried[1]),
+        tax_base=s.tax_base,
+        not_modelled=list(tax.NOT_MODELLED),
+        warnings=[*today.warnings, *warnings],
+    )
+
+
+def _expected(
+    today: _Today, calendar: CalendarStore, refresher: CalendarRefresher | None
+) -> tuple[list[income.Expected], list[str]]:
+    """The announced dividends of the symbols held directly today, and the held symbols the
+    calendar does not cover."""
+    units: dict[str, float] = defaultdict(float)
+    for p in today.lines:
+        if p.symbol is not None and p.units > 0:  # a holding with no price today too
+            units[p.symbol] += p.units
+    infos = {s: i for s in units if (i := symbol_info(today.universe, s)) is not None}
+    covered = sorted(s for s, i in infos.items() if serves(i))
+    if refresher is not None:
+        refresher.ask([infos[s] for s in covered])
+    start = today.days[-1]
+    found = calendar.events(start, start + timedelta(days=EXPECTED_DAYS), covered, ["dividend"])
+    announced = [
+        income.Announced(e.symbol, e.day, e.pay_date, e.amount)
+        for e in found
+        if e.symbol is not None and e.amount is not None
+    ]
+    currency: dict[str, Currency] = {
+        s: ("ILS" if i.currency == "ILS" else "USD") for s, i in infos.items()
+    }
+    expected = income.expected(announced, units, currency, today.rate)
+    return expected, sorted(s for s in units if s not in covered)
+
+
+@router.get("/start", response_model=LedgerStart)
+def plan_start(
+    store: Store,
+    universe: Symbols,
+    service: Bars,
+    macro: Macro,
+    accounts: Annotated[
+        list[int] | None, Query(description="The accounts picked; none: every account that trades")
+    ] = None,
+) -> LedgerStart:
+    """A Planner plan's start from the real portfolio (XY16, answers 5 to 7): today's value of the
+    accounts picked (cash in), the mix by the holdings' values (a holding with no bars stays in
+    the value, out of the mix), and the cost share: the lots' shekel cost and the cash over the
+    value, so the plan taxes the real gain. A fund has no lots: its value counts as its cost."""
+    today = _Today(store, universe, service, macro)
+    picked = sorted(set(accounts) if accounts else today.tradable)
+    lines = [p for p in today.lines if p.account_id in picked]
+    lots = book.run(today.txns, today.market.rate).holdings
+    weights: dict[str, float] = defaultdict(float)
+    currencies: dict[str, Currency] = {}
+    left_out: list[str] = []
+    warnings = list(today.warnings)
+    cost: float | None = 0.0
+    fund = "A fund's cost is not in the ledger: its value counts as cost"
+    for p in lines:
+        if p.symbol is not None and universe.resolve(p.symbol) is None:
+            left_out.append(p.symbol)
+        elif p.symbol is not None:
+            weights[p.symbol] += p.value
+            currencies[p.symbol] = p.currency
+        held = None if p.symbol is None else lots.get((p.account_id, p.symbol))
+        if p.cash and p.tradable:  # an account of securities' own cash
+            cost = None if cost is None else cost + p.value
+        elif held is not None:
+            cost = None if cost is None or held.cost_ils is None else cost + held.cost_ils
+        else:  # a fund, by its balances or its basket: no lots
+            cost = None if cost is None else cost + p.value
+            if fund not in warnings:
+                warnings.append(fund)
+    value = sum(p.value for p in lines)
+    mixed = sum(weights.values())
+    return LedgerStart(
+        accounts=picked,
+        value=value,
+        cost_share_pct=None if cost is None or value <= 0 else min(100.0, 100 * cost / value),
+        assets=[
+            LedgerStartAsset(symbol=s, weight=100 * w / mixed, currency=currencies[s])
+            for s, w in sorted(weights.items(), key=lambda kv: -kv[1])
+            if mixed > 0
+        ],
+        left_out=sorted(set(left_out)),
+        warnings=warnings,
+    )
+
+
+@router.put("/carried-loss", status_code=HTTPStatus.NO_CONTENT)
+def save_carried_loss(body: LedgerCarriedLossIn, store: Store) -> Response:
+    store.set_carried_loss(body.amount, body.year)
+    return Response(status_code=HTTPStatus.NO_CONTENT)
+
+
+@router.delete("/carried-loss", status_code=HTTPStatus.NO_CONTENT)
+def delete_carried_loss(store: Store) -> Response:
+    if not store.delete_carried_loss():
+        raise LedgerNotFoundError("No carried loss")
+    return Response(status_code=HTTPStatus.NO_CONTENT)

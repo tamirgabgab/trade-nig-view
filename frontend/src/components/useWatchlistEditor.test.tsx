@@ -97,3 +97,47 @@ it('says a save lost to another window, and shows that version (V0-6)', async ()
   });
   expect(gets).toBe(2);
 });
+
+it("lists each account's holdings read-only: no edit is sent, a copy is a list of your own (XY16)", async () => {
+  const sent: string[] = [];
+  stubApi({
+    '/api/symbols': { body: SYMBOLS },
+    '/api/watchlists': { body: defaultWatchlists() },
+    '/api/watchlists/holdings': {
+      body: {
+        watchlists: [
+          {
+            name: 'Holdings: Leumi',
+            revision: 0,
+            sections: [{ title: 'Leumi', symbols: ['AAPL'] }],
+          },
+        ],
+      },
+    },
+    '/api/watchlists/Mine': (_url, init) => {
+      sent.push(init?.method ?? 'GET');
+      const body = JSON.parse(init?.body as string) as { sections: unknown };
+      return jsonResponse({ name: 'Mine', revision: 1, sections: body.sections });
+    },
+  });
+  const editor = renderEditor();
+  await loaded(editor);
+  await waitFor(() => {
+    expect(editor.result.current.lists.map((l) => l.name)).toContain('Holdings: Leumi');
+  });
+  act(() => {
+    editor.result.current.select('Holdings: Leumi');
+  });
+  expect(editor.result.current.readOnly).toBe(true);
+  act(() => {
+    editor.result.current.edit(() => []);
+  });
+  expect(editor.result.current.active?.sections[0]?.symbols).toEqual(['AAPL']);
+  expect(useUiStore.getState().toast?.message).toMatch(/kept in step with the ledger/);
+  await act(async () => {
+    await editor.result.current.copy('Mine');
+  });
+  expect(sent).toEqual(['PUT']);
+  expect(editor.result.current.active?.name).toBe('Mine');
+  expect(editor.result.current.readOnly).toBe(false);
+});

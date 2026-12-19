@@ -15,6 +15,8 @@ import { PlannerInflation } from './PlannerInflation.tsx';
 import { PlannerLearn } from './PlannerLearn.tsx';
 import { PlannerOptions } from './PlannerOptions.tsx';
 import { PlannerSlot } from './PlannerSlot.tsx';
+import { PlannerStory } from './PlannerStory.tsx';
+import { marketStory } from './plannerSentence.ts';
 import { PlannerSummary } from './PlannerSummary.tsx';
 import { PlannerTaxYearsTable } from './PlannerTaxYearsTable.tsx';
 import { PlannerVehicles } from './PlannerVehicles.tsx';
@@ -27,6 +29,7 @@ import { Button } from '../components/Button.tsx';
 import { resetInputs } from './scenarioState.ts';
 import { GROUPS } from '../store/plannerFollow.ts';
 import { PlannerDefaultButtons } from './PlannerDefaultButtons.tsx';
+import { PlannerPortfolioStart } from './PlannerPortfolioStart.tsx';
 
 type Status = 'idle' | 'running' | 'checking';
 
@@ -130,6 +133,7 @@ export function PlannerMarket({ hidden }: { hidden: boolean }) {
         >
           <h1 className={styles.title}>Planner: market account</h1>
           <PlannerSlot />
+          <PlannerPortfolioStart target="market" />
           <PlannerAssets />
           <PlannerDeposits />
           <PlannerOptions />
@@ -172,6 +176,12 @@ export function PlannerMarket({ hidden }: { hidden: boolean }) {
         )}
         {result !== null && depths === null && (
           <>
+            <PlannerStory
+              tab="market"
+              sentence={marketStory(result)}
+              warnings={result.warnings}
+              assumptions={result.assumptions}
+            />
             <PlannerSummary
               summary={result.summary}
               end={result.path.at(-1)?.date}
@@ -179,11 +189,6 @@ export function PlannerMarket({ hidden }: { hidden: boolean }) {
               fxSource={result.fx_source}
             />
             <PlannerLearn page="xirr">Yearly return (XIRR)</PlannerLearn>
-            {result.warnings.map((warning) => (
-              <p key={warning} className={styles.warning}>
-                {warning}
-              </p>
-            ))}
           </>
         )}
         {assets !== null && (

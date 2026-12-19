@@ -1,0 +1,67 @@
+.figure {
+  min-width: 0;
+  margin: 0;
+}
+
+.figure svg {
+  display: block;
+  /* A vertical swipe still scrolls the page; a sideways drag zooms. */
+  touch-action: pan-y;
+}
+
+/* The readout's own line (UT1, UT6): its length changes from point to point, so it never wraps
+   and moves the plot under the pointer; the buttons keep their place at its end. */
+.head {
+  display: flex;
+  gap: var(--space-2);
+  align-items: center;
+  min-height: 28px;
+  color: var(--color-text-muted);
+  font-size: var(--text-small);
+}
+
+.readout {
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  font-variant-numeric: tabular-nums;
+  font-family: var(--font-numbers);
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.tools {
+  display: flex;
+  flex-shrink: 0;
+  gap: var(--space-1);
+  align-items: center;
+}
+
+.zoomable {
+  cursor: crosshair;
+}
+
+.cursor {
+  stroke: var(--color-text-muted);
+  stroke-width: 1;
+  pointer-events: none;
+}
+
+.drag {
+  fill: var(--color-accent);
+  fill-opacity: 0.15;
+  stroke: var(--color-accent);
+  stroke-width: 1;
+  pointer-events: none;
+}
+
+.bar {
+  display: flex;
+  gap: var(--space-2);
+  align-items: center;
+}
+
+.bar > :first-child {
+  flex: 1 1 auto;
+  min-width: 0;
+}

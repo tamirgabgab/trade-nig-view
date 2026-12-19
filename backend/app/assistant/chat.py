@@ -156,13 +156,13 @@ class ScreenContext(BaseModel):
     drawing: ScreenDrawing | None = None
 
 
-def tool_params() -> list[dict[str, Any]]:
-    """The catalogue as the API's tools (each name, description and input schema, in its order),
-    then the proposals'."""
+def tool_params(portfolio: bool = False) -> list[dict[str, Any]]:
+    """The catalogue as the API's tools (each name, description and input schema, in its order;
+    the real portfolio's only with XY16's switch on), then the proposals'."""
     return [
         *(
             {"name": t.name, "description": t.description, "input_schema": t.schema()}
-            for t in catalog.TOOLS.values()
+            for t in catalog.listed(portfolio).values()
         ),
         *(
             {"name": name, "description": t.description, "input_schema": t.schema()}
@@ -260,14 +260,17 @@ async def run(
     checks: proposals.Checks,
     tool_calls: int = CHAT_TOOL_CALLS,
     most_proposals: int = CHAT_PROPOSALS,
+    portfolio: bool = False,
 ) -> None:
     """Rounds until Claude answers without a tool call (``answer.api`` already ends with the
     user's turn), at most ``tool_calls`` tool calls and ``most_proposals`` proposals. A failure is
     raised (the route makes it an ``error`` event); a cancel (Stop) is recorded and kept as the
     module docstring says, then raised."""
+    if not portfolio:
+        withhold_portfolio(answer.api)
     loop = _Loop(
-        client, plan, system, answer, send, secrets, emit, tool_params(), checks, tool_calls,
-        most_proposals,
+        client, plan, system, answer, send, secrets, emit, tool_params(portfolio), checks,
+        tool_calls, most_proposals,
     )  # fmt: skip
     rounds = tool_calls + most_proposals + 4
     for _ in range(rounds):
@@ -421,6 +424,28 @@ class _Loop:
         self.refusals[name] = self.refusals.get(name, 0) + 1
         again = FIX_ONCE if self.refusals[name] < TRIES else NOT_AGAIN
         return _result(use, False, again.format(error=card.error))
+
+
+WITHHELD = "Withheld: Settings > Keys & privacy no longer lets Claude read the real portfolio."
+
+
+def withhold_portfolio(api: list[Json]) -> None:
+    """With XY16's switch off, the real portfolio tools' answers earlier in the conversation are
+    replaced, so a later turn never sends them again (CLAUDE.md §10). What Claude wrote from them
+    stays: the guide says to start a new conversation."""
+    names: dict[str, str] = {}
+    for message in api:
+        content = message["content"]
+        if not isinstance(content, list):
+            continue
+        for block in cast("list[Json]", content):
+            if block.get("type") == "tool_use":
+                names[block["id"]] = block["name"]
+            elif (
+                block.get("type") == "tool_result"
+                and names.get(block["tool_use_id"]) in catalog.PORTFOLIO
+            ):
+                block["content"] = WITHHELD
 
 
 def _tool_results(api: list[Json]) -> dict[str, list[str]]:

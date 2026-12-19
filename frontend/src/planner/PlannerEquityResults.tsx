@@ -1,9 +1,10 @@
 import type { EquityLot, EquityPlan, EquityRule, EquityYear } from '../api/planner.ts';
+import { PlannerStory } from './PlannerStory.tsx';
+import { equityStory } from './plannerSentence.ts';
 import { formatDay } from '../components/calendar.ts';
 import { format } from '../components/formatNumber.ts';
 import { Notice } from '../components/Notice.tsx';
 import { type EquitySale, SALE_NAMES } from '../store/equityStore.ts';
-import styles from './Planner.module.css';
 import { type PlannerCard, PlannerCards } from './PlannerCards.tsx';
 import { PlannerHeading } from './PlannerHeading.tsx';
 import { PlannerTable } from './PlannerTable.tsx';
@@ -149,6 +150,16 @@ export function PlannerEquityResults({ plan, name }: { plan: EquityPlan; name: s
   const card = (value: number) => cardShekels(value, plan.usd_ils_last);
   return (
     <>
+      <PlannerStory
+        tab="equity"
+        sentence={equityStory(plan, name)}
+        warnings={plan.warnings}
+        assumptions={plan.assumptions}
+      />
+      <PlannerWorthChart
+        paths={{ x: path(plan.curve.plan), y: path(plan.curve.index) }}
+        names={[name, plan.index_symbol]}
+      />
       <PlannerCards
         cards={[
           ...(name === 'RSU'
@@ -199,16 +210,7 @@ export function PlannerEquityResults({ plan, name }: { plan: EquityPlan; name: s
           from their sources, unchecked (ES7).
         </Notice>
       )}
-      {plan.warnings.map((warning) => (
-        <p key={warning} className={styles.note}>
-          {warning.endsWith('.') ? warning : `${warning}.`}
-        </p>
-      ))}
       <PlannerTable label="Sale rules compared" columns={rules} rows={plan.rules} />
-      <PlannerWorthChart
-        paths={{ x: path(plan.curve.plan), y: path(plan.curve.index) }}
-        names={[name, plan.index_symbol]}
-      />
       <PlannerHeading csv={`${name} lots`} rows={csvLots} fields={LOT_FIELDS}>
         Lots
       </PlannerHeading>

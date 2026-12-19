@@ -10,12 +10,13 @@ import { SIDEBAR_TABS, VIEW_ORDER, type View } from './uiStore.ts';
  * their shape, defaults (today's behaviour) and sanitizer.
  */
 
-/** Where the app opens: a view of the switch (not the calendar or the screener, the rail's
- *  pages), or the last. */
-export type StartView = Exclude<View, 'calendar' | 'screener'> | 'last';
+/** Where the app opens: a view of the switch (not the calendar, the screener or the portfolio,
+ *  the rail's pages), or the last. */
+type RailPage = 'calendar' | 'screener' | 'portfolio';
+export type StartView = Exclude<View, RailPage> | 'last';
 export const START_VIEWS: readonly StartView[] = [
   ...VIEW_ORDER.filter(
-    (v): v is Exclude<View, 'calendar' | 'screener'> => v !== 'calendar' && v !== 'screener',
+    (v): v is Exclude<View, RailPage> => v !== 'calendar' && v !== 'screener' && v !== 'portfolio',
   ),
   'last',
 ];
@@ -46,7 +47,15 @@ export interface Notify {
 
 /** Every button the right rail can show (UT2, ADR 0182): the side panel's tabs, Learn and the
  *  pages. */
-export const RAIL_ITEMS = [...SIDEBAR_TABS, 'learn', 'calendar', 'screener', 'board'] as const;
+export const RAIL_ITEMS = [
+  ...SIDEBAR_TABS,
+  'learn',
+  'calendar',
+  'screener',
+  'board',
+  'portfolio',
+  'today',
+] as const;
 export type RailItem = (typeof RAIL_ITEMS)[number];
 
 export interface Rail {
@@ -72,6 +81,10 @@ export interface GeneralSettings {
   sounds: Sounds;
   notify: Notify;
   rail: Rail;
+  /** The last "Mark all as seen" on Today (UT5, UTC s); null: never (Today looks a day back). */
+  todaySeen: number | null;
+  /** The Planner tabs whose run has shown its assumptions open once (UT7); later runs fold them. */
+  plannerSeen: PageTab<'planner'>[];
 }
 
 export const GENERAL_DEFAULTS: GeneralSettings = {
@@ -96,9 +109,12 @@ export const GENERAL_DEFAULTS: GeneralSettings = {
       'news',
       'chat',
       'learn',
+      'today',
       'calendar',
     ],
   },
+  todaySeen: null,
+  plannerSeen: [],
 };
 
 const tabOf = <V extends TabbedView>(view: V, v: unknown): StartTab<V> => {
@@ -136,6 +152,7 @@ export function sanitizeGeneral(raw: unknown): GeneralSettings {
   const volume = sounds['volume'];
   const symbol = r['startSymbol'];
   const toast = r['toastSeconds'];
+  const seen = r['todaySeen'];
   return {
     startView: oneOf<StartView>(START_VIEWS, r['startView'], D.startView),
     startTabs: {
@@ -162,6 +179,12 @@ export function sanitizeGeneral(raw: unknown): GeneralSettings {
     },
     notify: flags(r['notify'], D.notify),
     rail: sanitizeRail(r['rail']),
+    todaySeen: typeof seen === 'number' && seen >= 0 ? seen : null,
+    plannerSeen: Array.isArray(r['plannerSeen'])
+      ? PAGE_TABS.planner
+          .map(([tab]) => tab)
+          .filter((tab) => (r['plannerSeen'] as unknown[]).includes(tab))
+      : [],
   };
 }
 

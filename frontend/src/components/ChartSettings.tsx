@@ -1,3 +1,4 @@
+import { useLedgerAccounts } from '../api/ledger.ts';
 import { INTERVALS } from '../api/bars.ts';
 import { instanceLabel, useIndicatorList } from '../api/indicators.ts';
 import { CHART_TYPES, LINE_SOURCES, SCALE_MODES } from '../chart/chartTypes.ts';
@@ -17,7 +18,7 @@ import {
   PROFILE_WIDTH_RANGE,
   VALUE_AREA_RANGE,
   type DefaultChart,
-  type ChartMarks,
+  type MarkSwitch,
 } from '../store/chartDefaults.ts';
 import { useSettingsStore } from '../store/settingsStore.ts';
 import { Button } from './Button.tsx';
@@ -36,18 +37,21 @@ const names = <T extends string>(list: readonly { id: T; label: string }[]) =>
  * charts, and what a new chart opens with (ETH, ADJ and the default chart, ADR 0125).
  */
 /** LP2's markers: the calendar's events of the symbol, and your trades in it. */
-const MARKS: [keyof ChartMarks, string][] = [
+const MARKS: [MarkSwitch, string][] = [
   ['earnings', 'Earnings (E)'],
   ['dividends', 'Dividends, on the ex-date (D)'],
   ['splits', 'Splits (S)'],
   ['halfDays', 'Half days (H)'],
   ['journal', 'My journal’s fills and exits'],
   ['paper', 'The paper accounts’ entries and exits'],
+  ['ledger', 'My real trades and average cost'],
 ];
 
 export function ChartSettings() {
   const settings = useSettingsStore();
   const chart = settings.chart;
+  // XY16: a switch per real account (a Model portfolio is not on the chart)
+  const realAccounts = (useLedgerAccounts().data ?? []).filter((a) => a.kind !== 'model');
   const small = chart.smallChart;
   const theme = readChartTheme();
   const edit = (change: Partial<ChartDefaults>) => {
@@ -195,6 +199,16 @@ export function ChartSettings() {
         />
         Countdown to the bar’s close
       </label>
+      <label className={panel.check}>
+        <input
+          type="checkbox"
+          checked={chart.navigator}
+          onChange={(event) => {
+            edit({ navigator: event.target.checked });
+          }}
+        />
+        Navigator under the chart
+      </label>
       <fieldset className={styles.group}>
         <legend className={panel.label}>Markers on the bars</legend>
         {MARKS.map(([key, label]) => (
@@ -209,6 +223,21 @@ export function ChartSettings() {
             {label}
           </label>
         ))}
+        {chart.marks.ledger &&
+          realAccounts.map((a) => (
+            <label key={a.id} className={`${panel.check} ${styles.indent}`}>
+              <input
+                type="checkbox"
+                checked={!chart.marks.ledgerOff.includes(a.id)}
+                onChange={(event) => {
+                  const others = chart.marks.ledgerOff.filter((id) => id !== a.id);
+                  const ledgerOff = event.target.checked ? others : [...others, a.id];
+                  edit({ marks: { ...chart.marks, ledgerOff } });
+                }}
+              />
+              {a.name}
+            </label>
+          ))}
       </fieldset>
       <fieldset className={styles.group}>
         <legend className={panel.label}>Grid of charts</legend>

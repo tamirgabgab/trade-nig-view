@@ -264,20 +264,13 @@
 }
 
 /* The name, then the value read: one line each, so the charts of a row line up. */
-.macroHead {
-  display: grid;
-  font-size: var(--text-small);
-}
-
-.macroHead > * {
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
 .macroName {
+  display: block;
+  overflow: hidden;
   color: var(--color-text-muted);
   font-size: var(--text-small);
+  white-space: nowrap;
+  text-overflow: ellipsis;
 }
 
 .macroRead {

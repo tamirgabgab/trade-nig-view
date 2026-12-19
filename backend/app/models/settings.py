@@ -249,6 +249,8 @@ RailItem = Literal[
     "calendar",
     "screener",
     "board",
+    "portfolio",
+    "today",
 ]
 
 
@@ -256,6 +258,11 @@ def _pinned_once(items: list[RailItem]) -> list[RailItem]:
     if len(set(items)) != len(items):
         raise ValueError("a rail button is pinned once")
     return items
+
+
+def _once(tabs: list[PlannerTab]) -> list[PlannerTab]:
+    """Each tab once, in order: a duplicate from a client never refuses the whole document."""
+    return list(dict.fromkeys(tabs))
 
 
 class Rail(BaseModel):
@@ -277,10 +284,14 @@ class Rail(BaseModel):
                 "news",
                 "chat",
                 "learn",
+                "today",
                 "calendar",
             ],
         )
     )
+
+
+PlannerTab = Literal["market", "home", "compare", "withdraw", "equity"]
 
 
 class General(BaseModel):
@@ -289,14 +300,20 @@ class General(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
     #: The view at start-up ("last": the one open at closing); an address always wins.
-    start_view: Literal["chart", "markets", "research", "planner", "agents", "board", "last"] = (
-        "chart"
-    )
+    start_view: Literal[
+        "chart", "markets", "research", "planner", "agents", "board", "today", "last"
+    ] = "chart"
     start_tabs: StartTabs = Field(default_factory=StartTabs)
     #: Agents opens on the newest saved model's profile when the current one has none.
     agents_newest: bool = True
     #: Reopen the last charts (grid, indicators, side panel); off: one chart on the start-up symbol.
     restore_session: bool = True
+    #: The last "Mark all as seen" on Today (UT5, ADR 0192; UTC s); null: never, a day back.
+    today_seen: float | None = Field(default=None, ge=0)
+    #: The Planner tabs whose run has shown its assumptions open once (UT7); later runs fold them.
+    planner_seen: Annotated[list[PlannerTab], AfterValidator(_once)] = Field(
+        default_factory=list[PlannerTab]
+    )
     start_symbol: str = Field(default="AAPL", min_length=1, max_length=20)
     start_interval: Interval = Interval.D1
     #: Ask before a reversible action: never, the bulk removals (as before), or always.
@@ -363,6 +380,10 @@ class ChartMarks(BaseModel):
     half_days: bool = True
     journal: bool = True
     paper: bool = False
+    #: The real portfolio's buys and sells and each account's average cost (XY16), on at first.
+    ledger: bool = True
+    #: The real accounts whose trades and cost line are hidden (a new account shows).
+    ledger_off: list[int] = Field(default_factory=list[int], max_length=500)
 
 
 class ProfileDefaults(BaseModel):
@@ -404,6 +425,8 @@ class ChartPrefs(BaseModel):
     session_breaks: bool = False
     #: The time to the last bar's close under its price label, while the bar is open.
     countdown: bool = False
+    #: The strip under the main chart: the loaded history, the visible window as a box (UT8).
+    navigator: bool = True
     #: A new chart's ETH and ADJ (a chart open keeps its own).
     extended: bool = False
     adjusted: bool = True
@@ -1369,12 +1392,16 @@ LogLevel = Literal["DEBUG", "INFO", "WARNING", "ERROR"]
 
 
 class Privacy(BaseModel):
-    """Settings > Keys & privacy (DEF11, ADR 0141): the log level, applied at once."""
+    """Settings > Keys & privacy (DEF11, ADR 0141): the log level, applied at once; and whether
+    Claude may read the real portfolio (XY16)."""
 
     model_config = ConfigDict(extra="forbid")
 
     #: None: ``LOG_LEVEL`` of ``.env``.
     log_level: LogLevel | None = None
+    #: The real portfolio's read tools exist for the chat and the MCP server only while this is
+    #: on (CLAUDE.md §10, XY16); off at first. No skill reads the ledger.
+    portfolio_tools: bool = False
 
 
 #: The horizons QB8 tests a feature on, in trading days (ADR 0155).
@@ -1572,8 +1599,31 @@ class Notifications(BaseModel):
     money: bool = True
     #: The follow-ups (NT4, ADR 0167): the default plan, check-ins, record and spread assumed.
     follow_up: FollowUpSettings = Field(default_factory=FollowUpSettings)
-    #: The notification centre (UT4, ADR 0188): a message is kept this many days.
+    #: The notification centre (UT4, ADR 0189): a message is kept this many days.
     inbox_days: int = Field(default=30, ge=1, le=365)
+
+
+class PortfolioSettings(BaseModel):
+    """Settings > Portfolio (XY14 and XY15, ADR 0194): the real portfolio's rebalancing plan, its
+    tax and its risk warnings. The fee and the tax exemption are each account's own (its dialog);
+    the gains and dividend rates are Settings > Planner's."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    #: A trade below this many shekels, or whose fee is above this share of it, is not listed.
+    min_trade_ils: float = Field(default=1000.0, ge=0, le=10_000_000)
+    max_fee_pct: float = Field(default=1.0, gt=0, le=100)
+    #: A sale's capital gain by the law (the CPI or the dollar as its index) or nominal.
+    tax_base: Literal["law", "nominal"] = "law"
+    #: The VaR's and ES's level, a day ahead (QB2's methods, Settings > Quant's window).
+    var_level_pct: float = Field(default=95.0, ge=80, le=99.9)
+    #: A warning above these (percent): one holding, one currency, one sector, one holding's
+    #: share of the VaR, and the five largest holdings together.
+    warn_holding_pct: float = Field(default=20.0, gt=0, le=100)
+    warn_currency_pct: float = Field(default=70.0, gt=0, le=100)
+    warn_sector_pct: float = Field(default=40.0, gt=0, le=100)
+    warn_var_share_pct: float = Field(default=30.0, gt=0, le=100)
+    warn_top5_pct: float = Field(default=60.0, gt=0, le=100)
 
 
 class AppSettings(BaseModel):
@@ -1600,6 +1650,7 @@ class AppSettings(BaseModel):
     privacy: Privacy = Field(default_factory=Privacy)
     quant: Quant = Field(default_factory=Quant)
     notifications: Notifications = Field(default_factory=Notifications)
+    portfolio: PortfolioSettings = Field(default_factory=PortfolioSettings)
     my_defaults: MyDefaults = Field(default_factory=MyDefaults)
 
 

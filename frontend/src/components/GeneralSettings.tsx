@@ -29,6 +29,7 @@ const VIEW_NAMES: Record<StartView, string> = {
   planner: 'Planner',
   agents: 'Agents',
   board: 'Watch board',
+  today: 'Today',
   last: 'Last view',
 };
 const TAB_PAGES = [

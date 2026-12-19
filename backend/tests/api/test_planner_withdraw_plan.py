@@ -111,7 +111,7 @@ def test_history_and_worlds_use_the_plan_as_one_capital(client: TestClient) -> N
     got = run(client)["accumulated"]
     assert study["start_worth"] == pytest.approx(got["value"])
     assert [b["cost_share"] for b in study["bounds"]] == pytest.approx([0, got["cost_share"], 1])
-    assert any("overall cost share" in note for note in study["warnings"])
+    assert any("overall cost share" in note for note in study["assumptions"])
     worlds = client.post("/api/planner/withdraw/simulate", json={**PLAN, "runs": 20})
     assert worlds.status_code == 200, worlds.text
     assert worlds.json()["start_worth"] == pytest.approx(got["value"])

@@ -92,7 +92,8 @@ const PLAN: EquityPlan = {
     index: [5_050, 10_100],
   },
   skipped: 0,
-  warnings: ['Dividends are not modelled: the prices are split-adjusted only'],
+  warnings: [],
+  assumptions: ['Dividends are not modelled: the prices are split-adjusted only'],
   verified: false,
 };
 

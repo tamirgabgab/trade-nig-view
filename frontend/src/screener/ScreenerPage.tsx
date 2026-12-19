@@ -368,11 +368,11 @@ export function ScreenerPage({ className }: { className: string | undefined }) {
           <ScreenResults
             result={result}
             screen={resultOf}
-            watchlist={editor.active?.name ?? null}
+            watchlist={editor.readOnly ? null : (editor.active?.name ?? null)}
             onOpen={openOnChart}
             onAdd={(symbols) => {
               const list = editor.active;
-              if (list === undefined) return;
+              if (list === undefined || editor.readOnly) return;
               const had = new Set(list.sections.flatMap((x) => x.symbols));
               const added = symbols.filter((x) => !had.has(x));
               editor.edit((sections) => added.reduce(addSymbol, [...sections]));

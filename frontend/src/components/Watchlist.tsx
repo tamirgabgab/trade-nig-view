@@ -348,6 +348,11 @@ export function Watchlist() {
   return (
     <>
       <WatchlistHeader editor={editor} />
+      {editor.readOnly && (
+        <p className={styles.status}>
+          An account&apos;s holdings, kept in step with the ledger: copy it to change it.
+        </p>
+      )}
       {quotesQuery.isFetching && (
         <p className={styles.status} role="status">
           {quotesQuery.data ? 'Updating prices…' : 'Loading prices (first run downloads history)…'}

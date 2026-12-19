@@ -103,3 +103,9 @@ export function placeMarks(
     return i >= 0 && mark.seconds < (starts[i] ?? 0) + length ? i : null;
   });
 }
+
+/** A real account's average cost of the symbol (XY16): a line on the price axis. */
+export interface CostLine {
+  price: number;
+  title: string;
+}

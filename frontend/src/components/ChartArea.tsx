@@ -40,7 +40,7 @@ import type { GapZone } from '../chart/gapLayer.ts';
 import { NO_PROFILES, type VolumeProfileView } from '../chart/volumeProfileLayer.ts';
 import { PROFILE_ROWS, VALUE_AREA } from '../drawings/volumeProfile.ts';
 import { paneDecimals, type LogicalRange } from '../chart/seriesData.ts';
-import type { EventMark } from '../chart/eventMarks.ts';
+import type { CostLine, EventMark } from '../chart/eventMarks.ts';
 import type { NewsMark, SignalMark } from '../chart/signalMarkers.ts';
 import { barSpan, barStarts, closedBy, intervalSeconds } from '../chart/syncTime.ts';
 import { zoneOffsetSeconds } from '../chart/timeZone.ts';
@@ -71,6 +71,7 @@ import {
 } from '../store/workspaceStore.ts';
 import { NO_DRAWINGS, type DrawingView } from '../drawings/types.ts';
 import styles from './ChartArea.module.css';
+import { ChartNavigator } from './ChartNavigator.tsx';
 import { ChartView, type FocusRequest } from './ChartView.tsx';
 import { IconButton } from './IconButton.tsx';
 import { MINUTE_INTERVALS } from './intervals.ts';
@@ -213,6 +214,8 @@ export const ChartArea = memo(function ChartArea({ slot = 0 }: ChartAreaProps) {
   );
   // The chart engine, for one-shot actions (jump to latest, reset view, snapshot).
   const engineRef = useRef<ChartEngine | null>(null);
+  // The navigator follows the engine's range itself, so a scroll does not render the whole area.
+  const [engine, setEngine] = useState<ChartEngine | null>(null);
   // Drawings are edited on the active chart (a manager on its engine); the others show theirs.
   const attachDrawings = useDrawingManager();
   const activeRef = useRef(active);
@@ -223,6 +226,7 @@ export const ChartArea = memo(function ChartArea({ slot = 0 }: ChartAreaProps) {
   const signalMarksRef = useRef<readonly SignalMark[]>([]);
   const newsMarksRef = useRef<readonly NewsMark[]>([]);
   const eventMarksRef = useRef<readonly EventMark[]>([]);
+  const costLinesRef = useRef<readonly CostLine[]>([]);
   const barsRef = useRef<readonly Bar[]>([]);
   const tradeBoxesRef = useRef<readonly TradeBox[]>([]);
   const equityMarksRef = useRef<EquityMarks | null>(null);
@@ -246,6 +250,7 @@ export const ChartArea = memo(function ChartArea({ slot = 0 }: ChartAreaProps) {
   const onEngine = useCallback(
     (engine: ChartEngine | null) => {
       engineRef.current = engine;
+      setEngine(engine);
       attachDrawings(activeRef.current ? engine : null);
       if (!activeRef.current) engine?.setDrawings(drawingsRef.current);
       engine?.setGaps(gapZonesRef.current);
@@ -254,6 +259,7 @@ export const ChartArea = memo(function ChartArea({ slot = 0 }: ChartAreaProps) {
       engine?.setSignals(signalMarksRef.current);
       engine?.setNews(newsMarksRef.current);
       engine?.setEventMarks(eventMarksRef.current);
+      engine?.setCostLines(costLinesRef.current);
       engine?.setTrades(tradeBoxesRef.current);
       engine?.setEquity(equityMarksRef.current);
       engine?.setVolumeProfile(profileRef.current);
@@ -866,6 +872,7 @@ export const ChartArea = memo(function ChartArea({ slot = 0 }: ChartAreaProps) {
     symbol,
     interval,
     bars,
+    adjusted,
     zone: zone ?? DEFAULT_EXCHANGE_ZONE,
     hidden: hiddenMarks,
     enabled: info !== undefined && !isSynthetic(info),
@@ -874,6 +881,10 @@ export const ChartArea = memo(function ChartArea({ slot = 0 }: ChartAreaProps) {
     eventMarksRef.current = sameSeries && !history.isLoading ? chartMarks.marks : [];
     engineRef.current?.setEventMarks(eventMarksRef.current);
   }, [chartMarks.marks, sameSeries, history.isLoading]);
+  useEffect(() => {
+    costLinesRef.current = sameSeries && !history.isLoading ? chartMarks.costs : [];
+    engineRef.current?.setCostLines(costLinesRef.current);
+  }, [chartMarks.costs, sameSeries, history.isLoading]);
 
   // The last backtest's trades (B2), on its own symbol and bars only; in a replay a trade still
   // open at the cursor shows up to it (B6). While practising, the user's own trades instead.
@@ -1254,7 +1265,11 @@ export const ChartArea = memo(function ChartArea({ slot = 0 }: ChartAreaProps) {
     // crosshair, a wheel or a drag on it the time span (G9).
     <div
       ref={areaRef}
-      className={several && active ? `${styles.area} ${styles.active}` : styles.area}
+      className={[
+        styles.area,
+        several && active ? styles.active : '',
+        look.navigator && !small ? styles.withNavigator : '',
+      ].join(' ')}
       role={several ? 'group' : undefined}
       aria-label={
         several
@@ -1496,6 +1511,9 @@ export const ChartArea = memo(function ChartArea({ slot = 0 }: ChartAreaProps) {
         theme={`${theme}/${accent}/${pnl}/${font}`}
         backdrop={backdrop}
       />
+      {look.navigator && !small && (
+        <ChartNavigator engine={engine} bars={bars} timeZone={timeZone} />
+      )}
       {forecastHover !== null && structure.forecast && forecast.data !== undefined && (
         <ForecastTooltip
           forecast={forecast.data}

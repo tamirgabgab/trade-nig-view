@@ -1,0 +1,245 @@
+import { expect, test, type Locator, type Page } from '@playwright/test';
+
+import { clearLedger, freshStart, openTab } from './fixtures.ts';
+import { LEDGER_CSV } from './ledgerSeed.ts';
+
+/** The real portfolio's ledger (XY12, ADR 0190): an account and its transactions typed in the
+ *  form, the holdings against a hand computation, and a CSV import undone as one. */
+
+test.beforeEach(async ({ page }) => {
+  await freshStart(page);
+  await page.goto('/');
+});
+
+test.afterEach(async ({ page }) => {
+  await clearLedger(page); // the e2e backend is shared by every spec
+});
+
+async function openPortfolio(page: Page): Promise<Locator> {
+  await openTab(page, 'Portfolio');
+  const region = page.getByRole('region', { name: 'Portfolio', exact: true });
+  await region.waitFor();
+  return region;
+}
+
+const SELECTS = new Set(['Account', 'Kind', 'Currency']);
+const TEXTS = new Set(['Symbol', 'Trade date', 'Note']);
+
+/** A form field by its label: a list, a text box or a number box. */
+function field(dialog: Locator, name: string): Locator {
+  const role = SELECTS.has(name) ? 'combobox' : TEXTS.has(name) ? 'textbox' : 'spinbutton';
+  return dialog.getByRole(role, { name, exact: true });
+}
+
+async function addTransaction(page: Page, region: Locator, fields: Record<string, string>) {
+  await region.getByRole('button', { name: 'Add transaction' }).click();
+  const dialog = page.getByRole('dialog', { name: 'Add transaction' });
+  for (const [name, value] of Object.entries(fields)) {
+    if (SELECTS.has(name)) await field(dialog, name).selectOption(value);
+    else await field(dialog, name).fill(value);
+  }
+  await dialog.getByRole('button', { name: 'Add transaction' }).click();
+  await expect(dialog).toBeHidden();
+}
+
+test('an account and its trades make holdings at their first-in-first-out cost', async ({
+  page,
+}) => {
+  const region = await openPortfolio(page);
+  await expect(region).toContainText('add an account, then type its transactions');
+  await expect(region.getByText('Real', { exact: true })).toBeVisible();
+  await region.getByRole('button', { name: 'Add account' }).first().click();
+  const dialog = page.getByRole('dialog', { name: 'Add account' });
+  await dialog.getByRole('textbox', { name: 'Name' }).fill('ברוקר');
+  await dialog.getByRole('button', { name: 'Add account' }).click();
+
+  const buy = { Kind: 'buy', Currency: 'USD', Symbol: 'AAPL' };
+  await addTransaction(page, region, {
+    ...buy,
+    'Trade date': '2026-01-05',
+    Units: '10',
+    'Price per unit': '100',
+    Commission: '5',
+  });
+  await addTransaction(page, region, {
+    ...buy,
+    'Trade date': '2026-01-06',
+    Units: '5',
+    'Total amount (instead of the price)': '600',
+  });
+  await addTransaction(page, region, {
+    ...buy,
+    Kind: 'sell',
+    'Trade date': '2026-01-07',
+    Units: '12',
+    'Price per unit': '130',
+    Commission: '3',
+  });
+
+  // By hand: the sell takes the first lot (10 units, 1,005) and 2 of the second's 5 (240):
+  // 3 units are left at 360, an average of 120.
+  const row = region.getByRole('table', { name: 'Holdings' }).getByRole('row').nth(1);
+  await expect(row).toContainText('AAPL');
+  await expect(row.getByRole('cell').nth(2)).toHaveText('3.00');
+  await expect(row.getByRole('cell').nth(3)).toHaveText('$120.00');
+  await expect(row.getByRole('cell').nth(4)).toHaveText('$360.00');
+  // In shekels at 2026-01-06's Bank of Israel rate of the second lot.
+  const rate = (await (await page.request.get('/api/ledger/holdings')).json()) as {
+    holdings: { cost_ils: number }[];
+  };
+  expect(rate.holdings[0]?.cost_ils).toBeGreaterThan(360);
+  // Cash: −1,005 − 600 + (1,560 − 3).
+  const cash = region.getByRole('table', { name: 'Cash and balances' });
+  await expect(cash).toContainText('−$48.00');
+
+  // A sell of more than held is refused with its reason.
+  await region.getByRole('button', { name: 'Add transaction' }).click();
+  const form = page.getByRole('dialog', { name: 'Add transaction' });
+  await field(form, 'Kind').selectOption('sell');
+  await field(form, 'Currency').selectOption('USD');
+  await field(form, 'Symbol').fill('AAPL');
+  await field(form, 'Units').fill('4');
+  await field(form, 'Price per unit').fill('130');
+  await form.getByRole('button', { name: 'Add transaction' }).click();
+  await expect(form.getByRole('alert')).toContainText('more than the 3 held');
+  await form.getByRole('button', { name: 'Cancel' }).click();
+});
+
+test('a CSV import is previewed, saved as one import and undone as one', async ({ page }) => {
+  await page.request.post('/api/ledger/accounts', {
+    data: { name: 'Bank', currency: 'ILS', kind: 'brokerage' },
+  });
+  const region = await openPortfolio(page);
+  await region.getByRole('button', { name: 'Import CSV' }).click();
+  const dialog = page.getByRole('dialog', { name: 'Import CSV' });
+  await dialog.getByLabel(/CSV file/).setInputFiles({
+    name: 'bank.csv',
+    mimeType: 'text/csv',
+    buffer: Buffer.from(LEDGER_CSV, 'utf8'),
+  });
+  await expect(dialog.getByRole('combobox', { name: 'Date column', exact: true })).toHaveValue(
+    'תאריך',
+  );
+  await dialog.getByRole('combobox', { name: 'Kind “קנייה”' }).selectOption('buy');
+  const preview = dialog.getByRole('table', { name: 'Import preview' });
+  await expect(preview).toContainText("the kind 'העברה פנימית' is not mapped");
+  await expect(preview).toContainText('$1,000.00');
+  await dialog.getByRole('button', { name: 'Import 2 rows' }).click();
+  await expect(dialog).toBeHidden();
+
+  const row = region.getByRole('table', { name: 'Holdings' }).getByRole('row').nth(1);
+  await expect(row.getByRole('cell').nth(2)).toHaveText('15.00');
+  await expect(row.getByRole('cell').nth(4)).toHaveText('$1,605.00'); // 1,000 + 5 + 600
+  await expect(region.getByRole('region', { name: 'Imports' })).toContainText('bank.csv');
+
+  await page.getByRole('button', { name: 'Undo', exact: true }).click();
+  await expect(region.getByRole('table', { name: 'Holdings' }).getByRole('row')).toHaveCount(1);
+  await expect(region.getByRole('region', { name: 'Imports' })).toHaveCount(0);
+  const left = (await (await page.request.get('/api/ledger/transactions')).json()) as unknown[];
+  expect(left).toEqual([]);
+});
+
+test('a fund’s balances, its basket and a holding’s own price make its value and returns', async ({
+  page,
+}) => {
+  // XY13: a study fund of two balances, 10,000 then 11,000: by hand +10.00% time-weighted.
+  const made = await page.request.post('/api/ledger/accounts', {
+    data: { name: 'Study fund', currency: 'ILS', kind: 'study_fund' },
+  });
+  const id = ((await made.json()) as { id: number }).id;
+  for (const [day, amount] of [
+    ['2026-01-05', 10_000],
+    ['2026-02-02', 11_000],
+  ] as const) {
+    await page.request.post('/api/ledger/transactions', {
+      data: { account_id: id, kind: 'balance', currency: 'ILS', amount, day },
+    });
+  }
+  const region = await openPortfolio(page);
+  await region
+    .getByRole('combobox', { name: 'Account' })
+    .selectOption({ label: 'Study fund (Study fund, ILS)' });
+  await region.getByRole('tab', { name: 'Performance' }).click();
+  const returns = region.getByRole('table', { name: 'Returns by period' });
+  const since = returns.getByRole('row', { name: /Since start/ });
+  await expect(since.getByRole('cell').nth(1)).toHaveText('10.00%');
+  const balances = region.getByRole('table', { name: 'Balances against the value' });
+  await expect(balances).toContainText('The new value');
+  await expect(balances).toContainText('₪11,000.00');
+
+  // A basket of all cash: between the balances the value stays, so the returns are the same.
+  await region.getByRole('button', { name: 'Set basket' }).click();
+  const basket = page.getByRole('dialog', { name: 'Basket of Study fund' });
+  await basket.getByRole('textbox', { name: 'Security 1' }).fill('SPY');
+  await basket.getByRole('spinbutton', { name: 'Weight of security 1 (%)' }).fill('60');
+  await expect(basket.getByRole('button', { name: 'Save basket' })).toBeDisabled();
+  await basket.getByRole('spinbutton', { name: 'Cash (%)' }).fill('40');
+  await basket.getByRole('button', { name: 'Save basket' }).click();
+  await expect(basket).toBeHidden();
+  const saved = (await (await page.request.get('/api/ledger/baskets')).json()) as Record<
+    string,
+    { members: { symbol: string; weight: number }[]; fee_balance: number }
+  >;
+  expect(saved[String(id)]).toMatchObject({
+    members: [{ symbol: 'SPY', weight: 60 }],
+    fee_balance: 0.55,
+  });
+});
+
+test('targets, a rebalancing plan, the risk warnings and the tax by year', async ({ page }) => {
+  // XY14 and XY15: $2,000 in and 10 AAPL at $100; targets of 80% AAPL and 20% cash.
+  const made = await page.request.post('/api/ledger/accounts', {
+    data: { name: 'Broker', currency: 'USD', kind: 'brokerage' },
+  });
+  const id = ((await made.json()) as { id: number }).id;
+  for (const data of [
+    { kind: 'deposit', currency: 'USD', amount: 2000, day: '2026-01-05' },
+    { kind: 'buy', currency: 'USD', symbol: 'AAPL', units: 10, amount: 1000, day: '2026-01-05' },
+  ]) {
+    const added = await page.request.post('/api/ledger/transactions', {
+      data: { account_id: id, ...data },
+    });
+    expect(added.ok()).toBe(true);
+  }
+  const region = await openPortfolio(page);
+  await region.getByRole('tab', { name: 'Allocation' }).click();
+  const table = region.getByRole('table', { name: 'Allocation by holding' });
+  await expect(table).toContainText('AAPL');
+  await expect(table).toContainText('Cash');
+  await expect(region.getByRole('button', { name: 'Make plan' })).toBeDisabled();
+
+  await region.getByRole('button', { name: 'Edit targets' }).click();
+  const dialog = page.getByRole('dialog', { name: 'Targets by holding' });
+  await dialog.getByRole('textbox', { name: 'Target for AAPL' }).fill('80');
+  await dialog.getByRole('textbox', { name: 'Target for Cash' }).fill('10');
+  await expect(dialog.getByRole('button', { name: 'Save targets' })).toBeDisabled();
+  await dialog.getByRole('textbox', { name: 'Target for Cash' }).fill('20');
+  await dialog.getByRole('button', { name: 'Save targets' }).click();
+  await expect(dialog).toBeHidden();
+  await expect(table.getByRole('row', { name: /AAPL/ })).toContainText('80.00%');
+
+  await region.getByRole('textbox', { name: 'New money (₪)' }).fill('1000');
+  await region.getByRole('button', { name: 'Make plan' }).click();
+  const trades = region.getByRole('table', { name: 'Planned trades' });
+  await expect(trades).toContainText('Buy');
+  await expect(trades).toContainText('AAPL');
+  await expect(region).toContainText('A list to read: nothing is sent anywhere.');
+  expect(((await (await page.request.get('/api/ledger/transactions')).json()) as []).length).toBe(
+    2,
+  );
+
+  await region.getByRole('tab', { name: 'Risk' }).click();
+  const rules = region.getByRole('table', { name: 'Warning rules' });
+  await expect(rules.getByRole('row', { name: /Largest holding/ })).toContainText('AAPL');
+  await expect(rules.getByRole('row', { name: /Largest currency/ })).toContainText('Above');
+
+  await region.getByRole('tab', { name: 'Income & tax' }).click();
+  await expect(region.getByText('Estimated', { exact: true })).toBeVisible();
+  await region
+    .getByRole('textbox', { name: 'Loss carried from before the ledger (₪)' })
+    .fill('500');
+  await region.getByRole('textbox', { name: 'Enters the year' }).fill('2025');
+  await region.getByRole('button', { name: 'Save carried loss' }).click();
+  const years = region.getByRole('table', { name: 'Tax years' });
+  await expect(years.getByRole('row', { name: /2025/ })).toContainText('₪500.00');
+});

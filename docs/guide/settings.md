@@ -36,7 +36,7 @@ The background picture of **My image** stays in this browser only (it is large).
 ## General
 
 - **Start-up view:** where ChartLab opens: **Chart** (the default), **Markets**, **Sectors**, **Planner**,
-  **Agents**, **Watch board** (NT6), or **Last view** (the one open when you closed it). **Sectors opens on**, **Planner opens on** and
+  **Agents**, **Watch board** (NT6), **Today** (UT5), or **Last view** (the one open when you closed it). **Sectors opens on**, **Planner opens on** and
   **Agents opens on:** the tab each page opens on, its first by default, or **Last tab**. An address or a link
   (`#/planner/withdraw`, say) always opens its own place.
 - **Agents opens on the newest model’s profile:** on (the default), Agents moves to the profile of the model you
@@ -116,9 +116,13 @@ The background picture of **My image** stays in this browser only (it is large).
   Off at first.
 - **Countdown to the bar's close:** a second label under the last price on the price axis, `mm:ss` or `h:mm:ss`
   until the bar closes, from 1m to 1D, while the market is open (crypto: always). Off at first.
+- **Navigator under the chart:** the strip under the main chart with every loaded bar and the visible window as a
+  box ([The chart area](learn:guide-chart#the-chart-area)). On at first; a grid's small charts never show it.
 - **Markers on the bars** ([The chart area](learn:guide-chart#the-chart-area)): **Earnings (E)**, **Dividends, on
   the ex-date (D)**, **Splits (S)** and **Half days (H)** (on at first), **My journal's fills and exits** (on) and
-  **The paper accounts' entries and exits** (off).
+  **The paper accounts' entries and exits** (off), **My real trades and average cost** (on, [the
+  ledger](learn:guide-portfolio#the-ledger-elsewhere)'s trades and a cost line per account), with a box per real
+  account under it to hide that account's.
 - Every one of these applies at once to every open chart, as the candle colours do.
 
 **Grid of charts** (see [Several charts](learn:guide-chart#several-charts)):
@@ -562,6 +566,20 @@ already set keeps the values typed in it; the stocks, the salary and the savings
   concentration charts, **Worlds values first** (**Real**) and **Equity opens on** (**ESPP**, or **RSU**,
   **Together**, **Worlds**, or **The last one shown**, remembered in this browser).
 
+## Portfolio
+
+The real portfolio's rebalancing plan, its tax and its risk (XY14 and XY15). An account's fee and tax exemption are
+its own (**Fees & tax** on the Portfolio page); the gains and dividend rates are Settings › Planner's.
+
+![Settings › Portfolio](img/settings-portfolio.png)
+
+- **Rebalancing plan:** **Smallest trade** (₪1,000) and **Largest fee** (1% of the trade): a planned trade below
+  the one, or whose fee is a larger share, is left out. **Capital gain**: **By the law (the CPI or the dollar)** at
+  first, or **Nominal**; the tax by year uses the same.
+- **Risk:** **VaR level** (95%), and the warnings' thresholds: **One holding above** (20%), **One currency above**
+  (70%), **One sector above** (40%), **One holding's share of the VaR above** (30%) and **The five largest together
+  above** (60%).
+
 ## Agents
 
 What a new paper account, a new board and the paper service start with. An account already started keeps its own
@@ -744,6 +762,13 @@ field below applies at once.
   is checked against the keys before it goes. A chat sends your questions, the screen's context while **This
   screen** is on, and the answers of the tools Claude calls, which include your journal's notes and the paper
   accounts; each call shows in the conversation. Nothing else leaves the computer.
+- **Let Claude read my real portfolio:** off at first. On, the chat and the MCP server (Claude Desktop) get the
+  portfolio's read tools: accounts, holdings, transactions without their notes, value and returns, allocation, risk,
+  income and tax, and the rebalancing plan (computed, nothing written). Off, those tools do not exist in either; the
+  skills never read the ledger. Claude Desktop reads its list of tools when it connects: restart it (with
+  ChartLab running) after turning this on. Off, the portfolio tools' answers earlier in a conversation are withheld
+  from its next turns, but what Claude wrote from them stays in it: start a new conversation to leave that out. Nothing writes to the ledger either way ([The real
+  portfolio](learn:guide-portfolio#the-ledger-elsewhere)).
 - **Log level:** **As .env says** (`LOG_LEVEL`, INFO at first), **DEBUG**, **INFO**, **WARNING** or **ERROR**,
   for the backend's log in the terminal (ChartLab's lines and the server's request lines); it applies at once, with
   no restart. No level logs a key.

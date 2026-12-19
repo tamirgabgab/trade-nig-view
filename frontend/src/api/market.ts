@@ -6,7 +6,7 @@ import { useSettingsStore } from '../store/settingsStore.ts';
 import { useWatchlistStore } from '../store/watchlistStore.ts';
 import { apiGet, fieldsOf, isRecord, type Schemas } from './client.ts';
 import { useLiveStore, withLivePrice } from './live.ts';
-import { activeWatchlist, useWatchlists } from './watchlists.ts';
+import { activeWatchlist, useShownWatchlists } from './watchlists.ts';
 
 /** One symbol of the curated universe (GET /api/symbols). */
 export interface SymbolInfo {
@@ -192,7 +192,7 @@ function useQuotes(symbols: readonly string[]) {
  */
 export function useShownQuotes() {
   const chartSymbol = useChartStore((s) => s.symbol);
-  const lists = useWatchlists().data;
+  const lists = useShownWatchlists();
   const activeName = useWatchlistStore((s) => s.active);
   const symbols = useMemo(() => {
     if (lists === undefined) return []; // one request once the lists are in, not two

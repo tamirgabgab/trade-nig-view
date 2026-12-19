@@ -15,6 +15,8 @@ describe('Settings › General (DEF3)', () => {
       sounds: { alert: true, run: false, board: true, volume: 35 },
       notify: { alerts: false, accounts: true, board: false, runs: true },
       rail: { names: true, pinned: ['board', 'risk', 'watchlist'] },
+      todaySeen: 1_797_000_000,
+      plannerSeen: ['market', 'withdraw'],
     };
     expect(sanitizeGeneral(kept)).toEqual(kept);
     expect(
@@ -28,6 +30,8 @@ describe('Settings › General (DEF3)', () => {
         sounds: { alert: 'yes', volume: 101 },
         notify: { runs: 1 },
         rail: { names: 'yes', pinned: 'risk' },
+        todaySeen: -1,
+        plannerSeen: ['nope', 3],
       }),
     ).toEqual(GENERAL_DEFAULTS);
     // An unknown or repeated button goes; the order stays (UT2).

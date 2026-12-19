@@ -335,6 +335,7 @@ export function RelationsTab() {
                   ]}
                   level={0}
                   domain={[-1, 1]}
+                  title={`${symbol} correlation with ${s.etf}`}
                   label={`${symbol}'s rolling correlation with ${s.etf} and its range's lower bound over the last year`}
                   readout={(i) =>
                     datesIn(

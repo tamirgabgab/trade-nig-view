@@ -63,6 +63,8 @@ def run(args: argparse.Namespace, api: ca.Api) -> list[str]:
         out.append("The tax rules here are the user's choices, not confirmed officially.")
     if r["warnings"]:
         out += ["", "Warnings:", *[f"- {w}" for w in r["warnings"]]]
+    if r.get("assumptions"):
+        out += ["", "Assumptions:", *[f"- {a}" for a in r["assumptions"]]]
     out += [
         "",
         "A plan on past prices and the stated rules: not a forecast, and not tax or investment "

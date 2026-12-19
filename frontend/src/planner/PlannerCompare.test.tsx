@@ -88,7 +88,7 @@ describe('PlannerCompare', () => {
       name: 'Net worth along the plan: Apartment and Market',
     });
     expect(worth.querySelectorAll('polyline')).toHaveLength(2);
-    expect(screen.getByRole('button', { name: /net worth/i })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Download CSV: net worth' })).toBeInTheDocument();
     expect(cells('Liquidity', 'Cash at once')).toEqual(['Cash at once', '₪0.00', '₪2,500,000.00']);
     expect(cells('Liquidity', 'Apartment, forced sale at −10.00%')).toEqual([
       'Apartment, forced sale at −10.00%',

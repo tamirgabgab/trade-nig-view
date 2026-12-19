@@ -44,6 +44,9 @@ from app.storage.conversations import SCHEMA as CHAT_SCHEMA
 from app.storage.documents import SCHEMA as DOCUMENTS_SCHEMA
 from app.storage.inbox import INDEX as INBOX_INDEX
 from app.storage.inbox import SCHEMA as INBOX_SCHEMA
+from app.storage.ledger import SCHEMA as LEDGER_SCHEMA
+from app.storage.ledger import SCHEMA_V7 as LEDGER_SCHEMA_V7
+from app.storage.ledger import SCHEMA_V8 as LEDGER_SCHEMA_V8
 
 logger = logging.getLogger(__name__)
 
@@ -69,9 +72,28 @@ def _v4_added_symbols(conn: sqlite3.Connection) -> None:
 
 
 def _v5_inbox(conn: sqlite3.Connection) -> None:
-    """UT4 (ADR 0188): the notification centre's messages (``app.storage.inbox``)."""
+    """UT4 (ADR 0189): the notification centre's messages (``app.storage.inbox``)."""
     conn.execute(INBOX_SCHEMA)
     conn.execute(INBOX_INDEX)
+
+
+def _v6_ledger(conn: sqlite3.Connection) -> None:
+    """XY12 (ADR 0190): the real portfolio's ledger (``app.storage.ledger``)."""
+    for statement in LEDGER_SCHEMA:
+        conn.execute(statement)
+
+
+def _v7_ledger_baskets(conn: sqlite3.Connection) -> None:
+    """XY13 (ADR 0191): a fund's basket and the user's own prices (``app.storage.ledger``)."""
+    for statement in LEDGER_SCHEMA_V7:
+        conn.execute(statement)
+
+
+def _v8_ledger_targets(conn: sqlite3.Connection) -> None:
+    """XY14 and XY15 (ADR 0194): each account's fee and tax exemption, the target weights and a
+    carried loss (``app.storage.ledger``)."""
+    for statement in LEDGER_SCHEMA_V8:
+        conn.execute(statement)
 
 
 MIGRATIONS: tuple[Migration, ...] = (
@@ -79,6 +101,9 @@ MIGRATIONS: tuple[Migration, ...] = (
     _v3_symbol_notes,
     _v4_added_symbols,
     _v5_inbox,
+    _v6_ledger,
+    _v7_ledger_baskets,
+    _v8_ledger_targets,
 )
 VERSION = 1 + len(MIGRATIONS)
 #: How long a start waits for another process's migration (or write) before it gives up.

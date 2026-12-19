@@ -248,7 +248,8 @@ async def chat_answer(
             "and restart the app"
         )
     keys = [*secrets, client.api_key or ""]
-    claude = cast("LiveSettings", app.state.live).get().claude
+    current = cast("LiveSettings", app.state.live).get()
+    claude = current.claude
     store, live = _store(request), cast("dict[int, asyncio.Task[None]]", app.state.chat_live)
     plan = meter.plan(chat.TASK, body)
     meter.check()
@@ -300,6 +301,7 @@ async def chat_answer(
                 checks,
                 claude.chat_tool_calls,
                 claude.chat_proposals,
+                current.privacy.portfolio_tools,
             ),
             live,
         )

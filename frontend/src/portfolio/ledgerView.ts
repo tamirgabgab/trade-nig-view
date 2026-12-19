@@ -1,0 +1,195 @@
+import type {
+  ColumnMapping,
+  LedgerAccount,
+  LedgerCurrency,
+  LedgerKind,
+  LedgerPreview,
+  LedgerTransactionIn,
+  MappedField,
+} from '../api/ledger.ts';
+import { format } from '../components/formatNumber.ts';
+
+/** The ledger's words on screen (XY12). */
+export const KIND_LABELS: Record<LedgerKind, string> = {
+  opening_lot: 'Opening lot',
+  buy: 'Buy',
+  sell: 'Sell',
+  dividend: 'Dividend',
+  deposit: 'Deposit',
+  withdrawal: 'Withdrawal',
+  fee: 'Fee',
+  tax: 'Tax paid',
+  split: 'Split',
+  fx: 'Conversion',
+  balance: 'Balance',
+};
+export const KINDS = Object.keys(KIND_LABELS) as LedgerKind[];
+/** The kinds a file may hold: a split and a conversion are entered in the form. */
+export const IMPORTED_KINDS = KINDS.filter((k) => k !== 'split' && k !== 'fx');
+
+export const ACCOUNT_KINDS: Record<LedgerAccount['kind'], string> = {
+  brokerage: 'Brokerage',
+  study_fund: 'Study fund',
+  provident_fund: 'Provident fund',
+  investment_provident_fund: 'Investment provident fund',
+  pension: 'Pension',
+  cash: 'Cash',
+  model: 'Model portfolio',
+};
+/** The accounts a basket may describe (XY13): the funds of balances and a Model portfolio. */
+export const BASKET_KINDS = new Set<LedgerAccount['kind']>([
+  'study_fund',
+  'provident_fund',
+  'investment_provident_fund',
+  'pension',
+  'model',
+]);
+
+export const CURRENCIES: LedgerCurrency[] = ['ILS', 'USD'];
+
+export const FIELD_LABELS: Record<MappedField, string> = {
+  day: 'Date',
+  kind: 'Kind',
+  symbol: 'Symbol',
+  units: 'Units',
+  price: 'Price',
+  amount: 'Total amount',
+  fee: 'Commission',
+  tax: 'Tax withheld',
+  currency: 'Currency',
+  value_date: 'Value date',
+  note: 'Note',
+};
+export const FIELDS = Object.keys(FIELD_LABELS) as MappedField[];
+
+export const sign = (currency: LedgerCurrency) => (currency === 'ILS' ? '₪' : '$');
+export const money = (value: number | null | undefined, currency: LedgerCurrency) =>
+  format(value, 'money', { currency: sign(currency) });
+
+/** The fields the form shows for a kind (the date, currency and note always). */
+export function kindFields(kind: LedgerKind) {
+  const trade = kind === 'buy' || kind === 'sell' || kind === 'opening_lot';
+  const amounts: Partial<Record<LedgerKind, string>> = {
+    buy: 'Total amount (instead of the price)',
+    sell: 'Total amount (instead of the price)',
+    opening_lot: 'Total cost (instead of the price)',
+    dividend: 'Gross dividend',
+    deposit: 'Amount',
+    withdrawal: 'Amount',
+    fee: 'Amount',
+    tax: 'Amount (below 0: a refund)',
+    fx: 'Amount converted',
+    balance: 'Balance',
+  };
+  return {
+    symbol: trade || kind === 'dividend' || kind === 'split',
+    units: trade,
+    price: trade,
+    amount: amounts[kind] ?? null,
+    fee: trade || kind === 'fx',
+    tax: kind === 'dividend',
+    ratio: kind === 'split',
+    conversion: kind === 'fx',
+  };
+}
+
+/** Headers named as Israeli banks and brokers often name them, in English or Hebrew. */
+const GUESSES: [MappedField, RegExp][] = [
+  ['value_date', /value date|תאריך ערך/i],
+  ['day', /^(trade )?date$|^תאריך( ביצוע| עסקה)?$/i],
+  ['kind', /^(type|action|kind|activity)$|סוג|פעולה/i],
+  ['symbol', /symbol|ticker|security|נייר|סימול/i],
+  ['units', /quantity|^qty$|units|כמות/i],
+  ['price', /^price$|שער|מחיר/i],
+  ['amount', /amount|total|סכום|תמורה/i],
+  ['fee', /commission|fee|עמלה/i],
+  ['tax', /tax|מס/i],
+  ['currency', /currency|מטבע/i],
+  ['note', /note|description|הערה|תיאור/i],
+];
+
+/** A first mapping from the file's headers (each field its first matching header, once). */
+export function guessMapping(headers: string[]): ColumnMapping['columns'] {
+  const columns: ColumnMapping['columns'] = {};
+  const used = new Set<string>();
+  for (const [field, pattern] of GUESSES) {
+    const header = headers.find((h) => !used.has(h) && pattern.test(h.trim()));
+    if (header !== undefined) {
+      columns[field] = header;
+      used.add(header);
+    }
+  }
+  return columns;
+}
+
+/** The kind column's values that are not a kind's own name: each needs a kind. */
+export function kindValues(preview: LedgerPreview, mapping: ColumnMapping): string[] {
+  const header = mapping.columns.kind;
+  const at = header === undefined ? -1 : preview.headers.indexOf(header);
+  if (at === -1) return [];
+  const own = new Set<string>(KINDS);
+  const values = new Set<string>();
+  for (const row of preview.rows) {
+    const value = (row.cells[at] ?? '').trim();
+    if (value !== '' && !own.has(value.toLowerCase())) values.add(value);
+  }
+  return [...values].sort();
+}
+
+/** "3 of 5 rows" for the import's button and summary. */
+export const rowsText = (valid: number, all: number) =>
+  `${format(valid, 'count')} of ${format(all, 'count')} rows`;
+
+/** The transaction form's text fields, as typed. */
+export type FormText = Record<
+  'symbol' | 'units' | 'price' | 'amount' | 'fee' | 'tax' | 'ratio' | 'to_amount',
+  string
+>;
+
+const typed = (text: string): number | null => (text.trim() === '' ? null : Number(text));
+
+/** The form's values as the API's transaction (the fields its kind does not use left out). */
+export function transactionBody(
+  account: number,
+  kind: LedgerKind,
+  day: string,
+  currency: LedgerCurrency,
+  text: FormText,
+  note: string,
+): LedgerTransactionIn {
+  const show = kindFields(kind);
+  return {
+    account_id: account,
+    kind,
+    day,
+    currency,
+    symbol: show.symbol ? text.symbol.trim() || null : null,
+    units: show.units ? typed(text.units) : null,
+    price: show.price ? typed(text.price) : null,
+    amount: show.amount !== null ? typed(text.amount) : null,
+    fee: show.fee ? (typed(text.fee) ?? 0) : 0,
+    tax: show.tax ? (typed(text.tax) ?? 0) : 0,
+    ratio: show.ratio ? typed(text.ratio) : null,
+    to_currency: show.conversion ? (currency === 'ILS' ? 'USD' : 'ILS') : null,
+    to_amount: show.conversion ? typed(text.to_amount) : null,
+    note: note.trim(),
+  };
+}
+
+/**
+ * Net worth by day (XY16): the portfolio's value plus the apartment's value less the mortgage's
+ * balance, from the last point of the apartment's path on or before the day (none before its
+ * purchase; after its last point, held at it). `days` and `path` are sorted by date.
+ */
+export function netWorth(
+  days: readonly string[],
+  value: readonly number[],
+  path: readonly { date: string; value: number; balance: number }[],
+): number[] {
+  let at = -1;
+  return days.map((day, i) => {
+    while (at + 1 < path.length && (path[at + 1]?.date ?? '') <= day) at += 1;
+    const home = path[at];
+    return (value[i] ?? 0) + (home === undefined ? 0 : home.value - home.balance);
+  });
+}

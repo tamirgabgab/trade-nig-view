@@ -98,4 +98,5 @@ export const HOME_RESULT = {
   ],
   stress: [],
   warnings: ['After the last published CPI it is held flat'],
+  assumptions: [],
 };

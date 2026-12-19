@@ -68,6 +68,7 @@ export const WITHDRAW_RESULT = {
     row(3, '2030-04-15', 7_000, 0),
   ],
   warnings: ['After the last published CPI it is held flat'],
+  assumptions: [],
 };
 
 /**
@@ -188,7 +189,8 @@ export const WITHDRAW_MANY_RESULT = {
   market: null as { mean_pct: number; sd_pct: number; estimated: boolean } | null,
   before: 'AAPL has no data before 2001-12-24: start the plan later' as string | null,
   after: null as string | null,
-  warnings: ['The CPI is assumed: every window has the same inflation'],
+  warnings: [],
+  assumptions: ['The CPI is assumed: every window has the same inflation'],
 };
 
 const vehicle = (kind: string, lasts: number, sustainable: number | null) => ({
@@ -246,6 +248,7 @@ export const WITHDRAW_RETIRE_RESULT = {
   },
   seconds: 12,
   warnings: ['This run took 12 s: 3 worlds x 3 alternatives x both phases'],
+  assumptions: [],
 };
 
 /** The plan from a Market plan's lots: no tax bounds, and what the plan handed over. */

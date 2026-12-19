@@ -3,8 +3,9 @@ with synthetic data in every table (AB3, ADR 0176).
 
 Run from ``backend``: ``uv run python ../scripts/make_appdb_fixture.py``. The file is built by the
 app itself on a throw-away data folder, offline, on the test universe and without ``.env``: a
-watchlist, a layout, drawings and a symbol note through the API, as a user makes them, then one
-synthetic row in every table still empty. Nothing personal and no key is in it.
+watchlist, a layout, drawings, a symbol note and the ledger's rows (XY12) through the API, as a
+user makes them, then one synthetic row in every table still empty. Nothing personal and no key is
+in it.
 
 A round that changes ``app.db``'s schema bumps ``app.storage.schema.VERSION`` with its migration
 and runs this once more: the new fixture sits beside the old ones, which stay committed, so CI
@@ -13,6 +14,7 @@ opens every old schema with the new code (``tests/unit/test_appdb_fixture.py``).
 
 from __future__ import annotations
 
+import base64
 import shutil
 import sqlite3
 import sys
@@ -124,6 +126,95 @@ def through_the_api(client: TestClient) -> None:
         client.put("/api/drawings/AAA", json={"revision": 0, "drawings": [line]}),
         client.put("/api/layouts/Synthetic", json={"revision": 0, **chart}),
         client.put("/api/symbol-notes/AAA", json={"note": "Synthetic note"}),
+    ):
+        if not response.is_success:
+            raise SystemExit(response.text)
+    ledger(client)
+
+
+def ledger(client: TestClient) -> None:
+    """XY12: an account, two typed transactions, a saved mapping and an import of one row, each
+    as the ledger checks it (no row the app would refuse); XY13: a fund with a basket, a price;
+    XY14 and XY15: an account's fee, a set of targets and a carried loss."""
+    made = client.post(
+        "/api/ledger/accounts", json={"name": "Synthetic", "currency": "ILS", "kind": "brokerage"}
+    )
+    if not made.is_success:
+        raise SystemExit(made.text)
+    account = made.json()["id"]
+    mapping = {
+        "columns": {
+            "day": "day",
+            "kind": "kind",
+            "symbol": "symbol",
+            "units": "units",
+            "amount": "amount",
+        },
+        "currency": "USD",
+    }
+    csv = "day,kind,symbol,units,amount\n2026-01-06,buy,AAA,2,20\n"
+    content = base64.b64encode(csv.encode()).decode()
+    for response in (
+        client.post(
+            "/api/ledger/transactions",
+            json={
+                "account_id": account,
+                "kind": "deposit",
+                "currency": "USD",
+                "amount": 100,
+                "day": "2026-01-02",
+            },
+        ),
+        client.post(
+            "/api/ledger/transactions",
+            json={
+                "account_id": account,
+                "kind": "buy",
+                "currency": "USD",
+                "symbol": "AAA",
+                "units": 1,
+                "amount": 10,
+                "fee": 0.5,
+                "day": "2026-01-05",
+            },
+        ),
+        client.put("/api/ledger/mappings/Synthetic", json=mapping),
+        client.post(
+            "/api/ledger/import",
+            json={
+                "account_id": account,
+                "file_name": "synthetic.csv",
+                "content": content,
+                "mapping": mapping,
+            },
+        ),
+    ):
+        if not response.is_success:
+            raise SystemExit(response.text)
+    fund = client.post(
+        "/api/ledger/accounts", json={"name": "Fund", "currency": "ILS", "kind": "study_fund"}
+    )
+    if not fund.is_success:
+        raise SystemExit(fund.text)
+    basket = {
+        "members": [{"symbol": "AAA", "weight": 70}],
+        "cash": 30,
+        "fee_balance": 0.5,
+        "fee_deposit": 1,
+        "hedged": 0,
+    }
+    for response in (  # XY13: a fund's basket and a typed price
+        client.put(f"/api/ledger/baskets/{fund.json()['id']}", json=basket),
+        client.put("/api/ledger/prices/SYN.TA", json={"day": "2026-01-05", "price": 12.5}),
+        client.put(
+            f"/api/ledger/accounts/{account}/terms",
+            json={"fee_min": 5, "fee_pct": 0.1, "tax_exempt": None},
+        ),
+        client.put(
+            "/api/ledger/targets/asset_type",
+            json={"weights": {"Stocks": 90, "Cash": 10}, "active": True},
+        ),
+        client.put("/api/ledger/carried-loss", json={"amount": 1000, "year": 2025}),
     ):
         if not response.is_success:
             raise SystemExit(response.text)

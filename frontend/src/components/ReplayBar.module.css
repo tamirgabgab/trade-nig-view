@@ -1,7 +1,7 @@
 .bar {
   position: absolute;
   right: var(--space-4);
-  bottom: var(--space-4);
+  bottom: calc(var(--space-4) + var(--navigator-height, 0px));
   left: var(--space-4); /* centred by its margins: the whole chart's width before it wraps */
   z-index: 6;
   display: flex;

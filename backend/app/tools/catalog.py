@@ -375,6 +375,128 @@ TOOLS: dict[str, Tool] = {
     )
 }
 ALLOWED = frozenset(t.endpoint for t in TOOLS.values()) | HELPERS
+
+
+# The real portfolio (XY16): personal, so these tools exist only while Settings > Keys & privacy's
+# switch is on (CLAUDE.md §10). Each reads; the plan is computed and returned, nothing is written.
+
+
+class PortfolioPerformanceParams(_Params):
+    account_id: int | None = Field(
+        None, ge=1, description="One account (portfolio_accounts); omitted: every real account"
+    )
+    currency: Literal["ILS", "USD"] = "ILS"
+    benchmark: str = Field("^SP500TR", max_length=32, description="'' for none")
+
+
+class PortfolioPlanParams(_Params):
+    dimension: Literal["holding", "asset_type", "sector", "currency", "account"] = Field(
+        description="The dimension whose saved targets the plan rebalances to"
+    )
+    mode: Literal["new_money", "with_sales"] = "new_money"
+    new_money: float = Field(0.0, ge=0, description="Shekels of new money (0: none)")
+    account_id: int | None = Field(None, ge=1, description="The account the new money goes to")
+
+
+PORTFOLIO_SHARES: Numbers = dict.fromkeys(("weight", "target", "drift"), FRACTION)
+PORTFOLIO: dict[str, Tool] = {
+    t.name: t
+    for t in (
+        Tool(
+            "portfolio_accounts",
+            "The real portfolio's accounts (typed or imported by the user; no broker): each id, "
+            "name, currency and kind.",
+            NoParams,
+            "GET /ledger/accounts",
+        ),
+        Tool(
+            "portfolio_holdings",
+            "The real portfolio's holdings: each account's units and first-in-first-out cost per "
+            "symbol (in its currency and in shekels), its cash per currency and its funds' "
+            "balances.",
+            NoParams,
+            "GET /ledger/holdings",
+            drop=("answer.holdings.*.lots",),
+            numbers={
+                **dict.fromkeys(("cost", "average_cost", "amount"), Num("money")),
+                **dict.fromkeys(("cost_ils", "average_cost_ils"), Num("money", currency="₪")),
+            },
+        ),
+        Tool(
+            "portfolio_transactions",
+            "The real portfolio's transactions, newest first: day, account, kind, symbol, units, "
+            "price, amount, fee and tax (without the user's notes).",
+            NoParams,
+            "GET /ledger/transactions",
+            drop=("answer.*.note", "answer.*.import_id"),
+        ),
+        Tool(
+            "portfolio_performance",
+            "The real portfolio's value by day, the money put in, and the time- and money-weighted "
+            "returns by period against a benchmark.",
+            PortfolioPerformanceParams,
+            "GET /ledger/performance",
+            drop=(
+                "answer.days",
+                "answer.value",
+                "answer.invested",
+                "answer.growth",
+                "answer.benchmark_growth",
+            ),
+        ),
+        Tool(
+            "portfolio_allocation",
+            "The real portfolio today by holding, asset type, sector, currency and account, in "
+            "shekels, each group's weight against its target (fractions).",
+            NoParams,
+            "GET /ledger/allocation",
+            numbers={
+                "value": Num("money", currency="₪"),
+                "total": Num("money", currency="₪"),
+                "drift_value": Num("money", signed=True, currency="₪"),
+                **PORTFOLIO_SHARES,
+            },
+        ),
+        Tool(
+            "portfolio_risk",
+            "The real portfolio's one-day VaR and ES (normal and historical, fractions of the "
+            "covered value), each holding's part, what is left out, and the five warnings with "
+            "their numbers against their thresholds.",
+            NoParams,
+            "GET /ledger/risk",
+        ),
+        Tool(
+            "portfolio_income",
+            "The real portfolio's dividends received by month, the announced ones on today's "
+            "units, and the estimated capital-gains tax by year with the losses set off.",
+            NoParams,
+            "GET /ledger/income",
+        ),
+        Tool(
+            "portfolio_plan",
+            "A rebalancing plan to the dimension's saved targets, in whole units with each "
+            "account's fees and each sale's tax: a list to read, nothing is sent or written.",
+            PortfolioPlanParams,
+            "POST /ledger/plan",
+        ),
+    )
+}
+
+
+def portfolio_on(send: Send) -> bool:
+    """Settings > Keys & privacy's switch (XY16): whether the portfolio's tools exist now."""
+    status, answer = send("GET", "/settings", None)
+    if status >= 400:  # noqa: PLR2004 - HTTP's error range
+        return False
+    privacy = cast("dict[str, Any]", answer)["settings"].get("privacy", {})
+    return privacy.get("portfolio_tools") is True
+
+
+def listed(portfolio: bool) -> dict[str, Tool]:
+    """The tools that exist: the portfolio's only with the switch on."""
+    return {**TOOLS, **PORTFOLIO} if portfolio else dict(TOOLS)
+
+
 _PATH = re.compile(r"\{(\w+)\}")
 
 
@@ -492,7 +614,9 @@ def _get(send: Send, url: str) -> Json:
 def call(name: str, arguments: Mapping[str, Any] | None, send: Send) -> dict[str, Any]:
     """Run tool ``name``: ``{"answer": the API's answer, shaped, "cut": what was left out}``."""
     tool = TOOLS.get(name)
-    if tool is None:
+    if tool is None and name in PORTFOLIO and portfolio_on(send):
+        tool = PORTFOLIO[name]
+    if tool is None:  # a portfolio tool with the switch off is no tool at all
         raise InputError(f"No tool {name!r}: the tools are {', '.join(TOOLS)}")
     try:
         args = tool.params.model_validate(dict(arguments or {}))

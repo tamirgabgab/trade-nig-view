@@ -60,6 +60,8 @@ export interface ChartDefaults {
   rightMargin: number;
   sessionBreaks: boolean;
   countdown: boolean;
+  /** The strip under the main chart with the loaded history and the visible window (UT8). */
+  navigator: boolean;
   /** A new chart's ETH and ADJ. */
   extended: boolean;
   adjusted: boolean;
@@ -88,7 +90,14 @@ export interface ChartMarks {
   halfDays: boolean;
   journal: boolean;
   paper: boolean;
+  /** The real portfolio's trades and each account's average cost (XY16). */
+  ledger: boolean;
+  /** The real accounts hidden from the chart (a new account shows). */
+  ledgerOff: number[];
 }
+
+/** The marks that are a switch each. */
+export type MarkSwitch = Exclude<keyof ChartMarks, 'ledgerOff'>;
 
 export const CHART_MARKS: ChartMarks = {
   earnings: true,
@@ -97,6 +106,8 @@ export const CHART_MARKS: ChartMarks = {
   halfDays: true,
   journal: true,
   paper: false,
+  ledger: true,
+  ledgerOff: [],
 };
 
 /** Under either size a chart of a grid is small (UX11). */
@@ -110,6 +121,7 @@ export const CHART_DEFAULTS: ChartDefaults = {
   rightMargin: 5,
   sessionBreaks: false,
   countdown: false,
+  navigator: true,
   extended: false,
   adjusted: true,
   split: { columns: 500, rows: 500 },
@@ -147,6 +159,7 @@ export function sanitizeChartDefaults(value: unknown): ChartDefaults {
     rightMargin: whole(r['rightMargin'], RIGHT_MARGIN, d.rightMargin),
     sessionBreaks: r['sessionBreaks'] === true,
     countdown: r['countdown'] === true,
+    navigator: r['navigator'] !== false,
     extended: r['extended'] === true,
     adjusted: r['adjusted'] !== false,
     split: {
@@ -180,7 +193,8 @@ function sanitizeProfile(value: unknown): ProfileDefaults {
 
 function sanitizeMarks(value: unknown): ChartMarks {
   const r = isRecord(value) ? value : {};
-  const flag = (key: keyof ChartMarks) => (typeof r[key] === 'boolean' ? r[key] : CHART_MARKS[key]);
+  const flag = (key: MarkSwitch) => (typeof r[key] === 'boolean' ? r[key] : CHART_MARKS[key]);
+  const off = Array.isArray(r['ledgerOff']) ? (r['ledgerOff'] as unknown[]) : [];
   return {
     earnings: flag('earnings'),
     dividends: flag('dividends'),
@@ -188,6 +202,8 @@ function sanitizeMarks(value: unknown): ChartMarks {
     halfDays: flag('halfDays'),
     journal: flag('journal'),
     paper: flag('paper'),
+    ledger: flag('ledger'),
+    ledgerOff: off.filter((id): id is number => Number.isInteger(id) && (id as number) > 0),
   };
 }
 
@@ -204,6 +220,7 @@ export function chartDefaultsDoc(c: ChartDefaults): Omit<ChartDoc, keyof LookDoc
     right_margin: c.rightMargin,
     session_breaks: c.sessionBreaks,
     countdown: c.countdown,
+    navigator: c.navigator,
     extended: c.extended,
     adjusted: c.adjusted,
     split: c.split,
@@ -215,6 +232,8 @@ export function chartDefaultsDoc(c: ChartDefaults): Omit<ChartDoc, keyof LookDoc
       half_days: c.marks.halfDays,
       journal: c.marks.journal,
       paper: c.marks.paper,
+      ledger: c.marks.ledger,
+      ledger_off: c.marks.ledgerOff,
     },
     profile: {
       rows: c.profile.rows,
@@ -257,11 +276,15 @@ export function chartDefaultsOf(doc: ChartDoc): ChartDefaults {
     rightMargin: doc.right_margin,
     sessionBreaks: doc.session_breaks,
     countdown: doc.countdown,
+    navigator: doc.navigator,
     extended: doc.extended,
     adjusted: doc.adjusted,
     split: doc.split,
     smallChart: doc.small_chart,
-    marks: doc.marks === undefined ? undefined : { ...doc.marks, halfDays: doc.marks.half_days },
+    marks:
+      doc.marks === undefined
+        ? undefined
+        : { ...doc.marks, halfDays: doc.marks.half_days, ledgerOff: doc.marks.ledger_off },
     profile:
       doc.profile === undefined
         ? undefined

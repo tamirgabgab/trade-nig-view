@@ -60,7 +60,7 @@ def test_lots_are_priced_off_the_closes(e2e_client: TestClient) -> None:
             assert lot["sale"] >= lot["capital_from"]
             assert lot["sale"] - lot["capital_from"] < 5 * 86_400
     assert out["verified"] is False
-    assert any("Dividends" in w for w in out["warnings"])
+    assert any("Dividends" in w for w in out["assumptions"])
     # The offering's own start date (1 January, 1 July), not the bar before it.
     starts = {datetime.fromtimestamp(lot["start"], UTC).date() for lot in out["lots"]}
     assert {(d.month, d.day) for d in starts} == {(1, 1), (7, 1)}
@@ -106,7 +106,7 @@ def test_a_shekel_stock_has_no_limit_and_no_rate(e2e_client: TestClient) -> None
     out = post(e2e_client, symbol="TEVA.TA")
     assert out["lots"][0]["currency"] == "ILS"
     assert all(lot["rate"] == 1.0 for lot in out["lots"])
-    assert any("$25,000" in w for w in out["warnings"])
+    assert any("$25,000" in w for w in out["assumptions"])
 
 
 def test_switches(e2e_client: TestClient) -> None:

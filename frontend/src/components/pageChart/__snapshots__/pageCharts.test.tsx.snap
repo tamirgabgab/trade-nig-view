@@ -1,0 +1,184 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`EquityChart keeps every word it wrote (UT6) > on fixed data > EquityChart 1`] = `
+[
+  "label: Equity from 02/01/2026 to 08/01/2026: the strategy ended at 11,200.00, buy-and-hold at 10,250.00; deepest drawdown −5.77% against −0.50%",
+  "readout: 08/01/2026 · Strategy 11,200.00 (0.00%) · Buy & hold 10,250.00 (−0.49%)",
+  "0.00%",
+  "02/01/2026",
+  "05/01/2026",
+  "06/01/2026",
+  "07/01/2026",
+  "08/01/2026",
+  "10,000.00",
+  "10,500.00",
+  "11,000.00",
+  "Out of sample →",
+  "−2.88%",
+  "−5.77%",
+  "−5.77% from 05/01/2026 to 07/01/2026",
+]
+`;
+
+exports[`FrontierChart keeps every word it wrote (UT6) > on fixed data > FrontierChart 1`] = `
+[
+  "label: Efficient frontier",
+  "readout: ",
+  "0.00%",
+  "0.00%",
+  "10.00%",
+  "10.00%",
+  "15.00%",
+  "20.00%",
+  "5.00%",
+  "5.00%",
+  "Yours",
+  "Yours: 6.00% a year at 15.00% volatility",
+  "volatility a year →",
+  "↑ return a year",
+]
+`;
+
+exports[`LineChart keeps every word it wrote (UT6) > on fixed data > LineChart 1`] = `
+[
+  "label: Relative strength",
+  "readout: Day 4",
+  "02/01/2026",
+  "08/01/2026",
+  "100",
+  "102",
+  "104",
+  "106",
+  "AAPL",
+  "SPY",
+]
+`;
+
+exports[`MacroChart keeps every word it wrote (UT6) > on fixed data > MacroChart 1`] = `
+[
+  "label: Bank of Israel rate: 4.50% on 01/01/2024",
+  "readout: 4.50% (01/01/2024)",
+  "2023",
+  "2024",
+  "4.00",
+  "4.50",
+]
+`;
+
+exports[`PlannerBandChart keeps every word it wrote (UT6) > on fixed data > PlannerBandChart 1`] = `
+[
+  "label: Income by year",
+  "readout: Year 3: 1300 ₪; 950 ₪ to 1750 ₪",
+  "1000 ₪",
+  "Drawn from here: assumptions only",
+  "Target",
+  "Year 0",
+  "Year 0: 1000 ₪; 800 ₪ to 1300 ₪",
+  "Year 1",
+  "Year 1: 1100 ₪; 850 ₪ to 1450 ₪",
+  "Year 2",
+  "Year 2: 1200 ₪; 900 ₪ to 1600 ₪",
+  "Year 3",
+  "Year 3: 1300 ₪; 950 ₪ to 1750 ₪",
+]
+`;
+
+exports[`PlannerLeadChart keeps every word it wrote (UT6) > on fixed data > PlannerLeadChart 1`] = `
+[
+  "label: End value by exit month: Apartment and Market",
+  "readout: After 120 months (15/01/2025): Apartment ₪2,100,000.00 · Market ₪2,500,000.00 · Apartment, forced sale at −10.00% ₪1,900,000.00",
+  "Apartment",
+  "Apartment after 120 months (15/01/2025): ₪2,100,000.00",
+  "Apartment after 40 months (15/05/2018): ₪900,000.00",
+  "Apartment after 80 months (15/09/2021): ₪1,700,000.00",
+  "Apartment, forced sale at −10.00% after 120 months (15/01/2025): ₪1,900,000.00",
+  "Apartment, forced sale at −10.00% after 40 months (15/05/2018): ₪800,000.00",
+  "Apartment, forced sale at −10.00% after 80 months (15/09/2021): ₪1,500,000.00",
+  "Market",
+  "Market after 120 months (15/01/2025): ₪2,500,000.00",
+  "Market after 40 months (15/05/2018): ₪1,000,000.00",
+  "Market after 80 months (15/09/2021): ₪1,600,000.00",
+  "Market leads from month 120",
+  "Year 0",
+  "Year 10",
+  "Year 2",
+  "Year 4",
+  "Year 6",
+  "Year 8",
+  "₪1,000,000.00",
+  "₪2,000,000.00",
+]
+`;
+
+exports[`PlannerRatesChart keeps every word it wrote (UT6) > on fixed data > PlannerRatesChart 1`] = `
+[
+  "label: CPI, 100 on the first day: the scenario 104.50 on 15/01/2017",
+  "readout: 15/01/2017 · The scenario 104.50",
+  "100.00",
+  "102.00",
+  "104.00",
+  "2016",
+  "2017",
+]
+`;
+
+exports[`PlannerWithdrawChart keeps every word it wrote (UT6) > on fixed data > PlannerWithdrawChart 1`] = `
+[
+  "label: Balance and monthly income over 3 months",
+  "readout: Month 3 (15/04/2030) · Balance ₪0.00 · with the apartment ₪1,900,000.00 · Income ₪7,000.00",
+  "Balance",
+  "Income a month",
+  "Month 0",
+  "Month 0 (15/01/2030): ₪30,000.00; between ₪27,000.00 and ₪31,500.00 at the tax bounds; with the apartment ₪1,930,000.00",
+  "Month 1",
+  "Month 1 (15/02/2030): ₪10,000.00",
+  "Month 1 (15/02/2030): ₪19,500.00; between ₪16,500.00 and ₪21,000.00 at the tax bounds; with the apartment ₪1,919,500.00",
+  "Month 2",
+  "Month 2 (15/03/2030): ₪10,000.00",
+  "Month 2 (15/03/2030): ₪9,000.00; between ₪6,000.00 and ₪10,500.00 at the tax bounds; with the apartment ₪1,909,000.00",
+  "Month 3",
+  "Month 3 (15/04/2030): ₪0.00; between ₪0.00 and ₪1,500.00 at the tax bounds; with the apartment ₪1,900,000.00",
+  "Month 3 (15/04/2030): ₪7,000.00",
+  "₪1,000,000.00",
+  "₪5,000.00",
+]
+`;
+
+exports[`PlannerWorthChart keeps every word it wrote (UT6) > on fixed data > PlannerWorthChart 1`] = `
+[
+  "label: Net worth along the plan: Apartment and Market",
+  "readout: 15/01/2025 · Apartment ₪2,300,000.00 · Market ₪2,900,000.00",
+  "2016",
+  "2018",
+  "2020",
+  "2022",
+  "2024",
+  "Apartment",
+  "Apartment: ₪2,300,000.00 on 15/01/2025",
+  "Market",
+  "Market: ₪2,900,000.00 on 31/12/2024",
+  "₪1,000,000.00",
+  "₪2,000,000.00",
+]
+`;
+
+exports[`RollingChart keeps every word it wrote (UT6) > on fixed data > RollingChart 1`] = `
+[
+  "label: Rolling Sharpe at the last: Strategy 1.1 · Buy & hold 0.25",
+  "readout: Rolling Sharpe at the last: Strategy 1.1 · Buy & hold 0.25",
+  "0",
+  "0.5",
+  "02/01/2026",
+  "08/01/2026",
+  "1",
+]
+`;
+
+exports[`RollingSharpe keeps every word it wrote (UT6) > on fixed data > RollingSharpe 1`] = `
+[
+  "label: Rolling Sharpe of 63 sessions: 0.90 at the last, against 1.20 out of sample",
+  "readout: Window 5 of 5: 0.90",
+  "0.00",
+  "1.00",
+]
+`;

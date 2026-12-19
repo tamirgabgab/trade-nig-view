@@ -21,7 +21,14 @@ const SUMMARY = {
   xirr_net_real: null,
   inflation_yearly: 0.025,
 };
-const BODY = { summary: SUMMARY, deposits: [], assets: [], path: [], warnings: [] };
+const BODY = {
+  summary: SUMMARY,
+  deposits: [],
+  assets: [],
+  path: [],
+  warnings: [],
+  assumptions: [],
+};
 
 describe('parseMarket', () => {
   it('accepts a result and keeps its numbers', () => {

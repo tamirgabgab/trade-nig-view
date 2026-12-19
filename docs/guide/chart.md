@@ -559,7 +559,8 @@ background: see [Settings](learn:guide-settings#chart).
   its day (on intraday bars the day's first bar; a half day and earnings after the close on its last). Your
   decision journal's fill is an arrow at its fill price and its exit a square, green when the trade won and red
   when it lost (blue while open); the paper accounts' entries and exits too when Settings › Chart says so (off at
-  first). A click on a trade's marker opens its row (Trade plan › Journal, or Agents › Accounts › Journal); a click
+  first); and your real trades from [the ledger](learn:guide-portfolio#the-ledger-elsewhere) (on at first), with a
+  dotted **cost** line per account that holds the symbol. A click on a trade's marker opens its row (Trade plan › Journal, or Agents › Accounts › Journal); a click
   on an event's opens its month in the calendar. A date with no bar (a holiday, a weekend, a gap in the data) has
   no marker: it is never moved to another bar. An event after the last bar is the **chip** by the legend instead,
   e.g. **Earnings in 5 days** (its date and source in its tooltip). Which ones show: Settings › Chart › **Markers
@@ -567,6 +568,13 @@ background: see [Settings](learn:guide-settings#chart).
 - **The mouse:** the wheel zooms, a drag scrolls, a drag on the price axis stretches it (and turns **auto** off), a
   double-click on it fits it again. `Alt+R` resets the view. **Scroll to the latest bar** appears when the newest
   bar is off screen, and older bars load as you scroll back.
+- **The navigator**, the strip under the time axis: every loaded bar as a line of closes, and the visible window
+  as a box (**Visible bars**). Drag the box to move the chart, drag one of its edges to zoom, click beside it to
+  jump there; the chart's own zoom and scroll move the box. The box's first and last dates show while the pointer
+  is over the strip. Dragging to the left end loads older bars, and the strip grows with them. In a replay it ends
+  at the replay's bar, so nothing after it shows. With the box focused, `←` and `→` move it a quarter of its width,
+  `Home` goes to the first bar and `End` to the latest. A grid's small charts have none; Settings › Chart ›
+  **Navigator under the chart** turns it off.
 - **Right-click** anywhere on a chart (on a drawing, it selects it first, and the menu starts with **Add alert on**
   the drawing when it can have one): **Reset chart view**, **Add indicator**, **Forecast from this bar** (the
   fan as it would have been drawn on that past bar, to compare with what followed), **Forecast from the last bar**
@@ -621,11 +629,11 @@ background: see [Settings](learn:guide-settings#chart).
     analysis tabs](learn:guide-indicators-and-analysis#the-analysis-tabs));
   - **Strategy** (the Strategies chapter); **Data:** **Data quality** and **Gaps**
     ([Data quality](learn:guide-data#data-quality), [Gaps](learn:guide-data#gaps)); **Claude:** **Claude chat**;
-  - **Learn pages:** the list of this guide's chapters and the learn pages; **Pages:** **Open calendar**
-    ([The calendar](#the-calendar)), **Open screener** and **Open watch board**.
+  - **Learn pages:** the list of this guide's chapters and the learn pages; **Pages:** **Open today**
+    ([Today](#today)), **Open calendar** ([The calendar](#the-calendar)), **Open screener** and **Open watch board**.
 
   At first the rail pins **Watchlist**, **Data window**, **Alerts**, **Trade plan**, **Strategy**, **News**,
-  **Claude chat**, **Learn pages** and **Calendar**, so it fits a 1280×800 window without scrolling.
+  **Claude chat**, **Learn pages**, **Today** and **Calendar**, so it fits a 1280×800 window without scrolling.
 ![The rail with its names, and More tabs open](img/rail-names.png)
 
 - **More tabs** (the `…` at the rail's foot): the buttons that are not pinned, by group; a pick opens the tab or the
@@ -658,7 +666,9 @@ background: see [Settings](learn:guide-settings#chart).
   list…**, **Add a section…** and **Delete this list…** (after a confirmation; the symbols stay in the app).
   Two lists are made once, at the first start: **Sectors** (a section per US sector and the Tel Aviv 35 shares) and
   **Tel Aviv funds** (ten Tel Aviv ETFs and bond funds: TA-125, TA-35, the S&P 500 in shekels and hedged,
-  Tel-Bond 60, Tel-Gov). Deleted, they do not come back.
+  Tel-Bond 60, Tel-Gov). Deleted, they do not come back. A **Holdings: <account>** list per real account holding
+  symbols with bars follows [the ledger](learn:guide-portfolio#the-ledger-elsewhere): read-only, so its rename,
+  sections, delete and add are off, and **Copy to a new list…** makes an editable copy.
 - **Watchlist columns** (the columns icon): tick the columns the open list shows; the menu stays open for several,
   **Reset columns** goes back to the first four. Each list keeps its own, with its sort (in `app.db`, so the backup
   holds them). Besides **Last 20 days (sparkline)**, **Last price**, **Change** and **Change %** (on at first), the
@@ -692,7 +702,8 @@ background: see [Settings](learn:guide-settings#chart).
 - **Indicators** on the active chart, each with **Hide** (or Show), **Settings of** and **Remove** (with Undo).
 - **Drawings** of the symbol, newest first: a click selects one on the chart, a double-click opens its settings,
   and each has Hide, Lock and Remove.
-- **Markers:** **Calendar events (E, D, S, H)**, **Journal trades** and **Paper account trades**, each with **Hide**
+- **Markers:** **Calendar events (E, D, S, H)**, **Journal trades**, **Paper account trades** and **My real trades
+  and cost**, each with **Hide**
   (or Show) for every chart, until the app is reloaded ([The chart area](#the-chart-area)).
 
 ### Scan
@@ -718,6 +729,33 @@ The opening-range (ORB) scan of the open watchlist, or of the universe (DT6, [le
   looks better on it than it was.
 - The range, the volume multiple, the ranking and the liquidity minimum are in
   [Settings › Day trading](learn:guide-settings#day-trading).
+
+## Today
+
+![Today](img/today.png)
+
+The rail's **Open today** (or `Ctrl+K` › **Open today**, the address `#/today`) opens one page of what changed in
+your own things since the last look, each block with its count, its rows and the page that holds the rest. A row
+opens where its item lives. Information, not advice.
+
+- **What fired:** the alerts, watchers and follow-ups that fired (a row opens its chart; **Open alerts**).
+- **Paper accounts:** each account's equity, its change since the last look, and its fills (a fill opens the account
+  at that row; **Open accounts**).
+- **Journal:** the Trade plan decisions that closed, with their outcome and R (a row opens the decision; **Open the
+  journal**).
+- **Calendar:** today's and tomorrow's events of the watchlists and the market (a symbol's opens its chart, a
+  market's the calendar; **Open calendar**).
+- **Proposals:** the agent's proposals waiting for an answer, **New** since the last look (**Open proposals**).
+- **Data problems:** a symbol's failed backfill or corporate actions, and a failed backup (a row opens the chart's
+  Data quality, a backup Settings › Storage; **Open data quality**).
+- **Movers:** the watchlists' symbols that moved most from the previous close, up to 8 (a row opens its chart).
+- **Portfolio:** the ledger's transactions added since the last look, and the holdings that moved most (**Open
+  portfolio**). Claude reads the ledger only with Settings › Keys & privacy's switch on.
+
+**Since** says where the look starts. **Mark all as seen** moves it to now: the next look shows only what changes
+after it, in every window (it is kept in the settings). Until the first Mark all as seen, Today looks a day back. A
+block with nothing new says so; a day with nothing new anywhere says that once. The page reads again every minute.
+Today can be the page the app opens on: [Settings › General](learn:guide-settings#general) › **Start-up view**.
 
 ## The calendar
 
@@ -844,6 +882,24 @@ too, see its chapter).
 - **The file's name** says what and when: `AAPL_1D_bars_2026-12-13.csv`, `AAPL_1D_trades_<strategy>_<day>.csv`,
   `screener_<screen>_<day>.csv` (the day of the download; `heikin-ashi` when the chart's bars are Heikin Ashi's,
   whose **adjusted** and **transform** columns say what the bars are).
+
+## Charts on the pages
+
+The charts outside the main chart (a backtest's equity and its rolling statistics, a portfolio's value and
+performance, the research pages' lines, Israel over time on Markets, the Planner's charts and the forward record's
+rolling Sharpe) share one frame:
+
+- **The readout:** a line of its own above the plot reads the point under the pointer (its date and every series'
+  value, through the same number formats as the tables); without the pointer it reads the last point. A thin line
+  marks the point read.
+- **Zoom:** drag across the plot to show that range; hold **Ctrl** (**⌘** on a Mac) and turn the wheel to zoom
+  around the pointer (a plain wheel still scrolls the page). The value axis fits the range shown. **Reset zoom**
+  beside the readout shows the whole again, and so does new data. The efficient frontier and the rotation map read
+  the pointer but do not zoom; a printed report has neither the zoom nor the buttons.
+- **Download PNG** saves the chart as it is drawn, zoom included, with its title and its legend above it, on the
+  current theme's background, as `<title>_<date>.png`.
+
+The numbers do not change: the frame only draws the same series.
 
 ## Keyboard shortcuts and the command palette
 

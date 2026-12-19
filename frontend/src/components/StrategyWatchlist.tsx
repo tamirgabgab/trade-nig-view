@@ -3,7 +3,7 @@ import { useState } from 'react';
 
 import { postedKey } from '../api/evaluate.ts';
 import type { Strategy } from '../api/strategies.ts';
-import { activeWatchlist, useWatchlists } from '../api/watchlists.ts';
+import { activeWatchlist, useShownWatchlists } from '../api/watchlists.ts';
 import { withCalc } from '../api/calc.ts';
 import { useChartStore } from '../store/chartStore.ts';
 import { useStrategyStore } from '../store/strategyStore.ts';
@@ -22,7 +22,7 @@ import { Button } from './Button.tsx';
  */
 export function StrategyWatchlist({ strategy }: { strategy: Strategy }) {
   const watchlist = activeWatchlist(
-    useWatchlists().data ?? [],
+    useShownWatchlists() ?? [],
     useWatchlistStore((s) => s.active),
   );
   const interval = useChartStore((s) => s.interval);

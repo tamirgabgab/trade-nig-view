@@ -2,10 +2,10 @@
 
 Started by Claude Desktop as ``uv run --directory <backend> python -m app.tools.mcp_server``
 (``scripts/install-mcp``; never a uv-made ``.exe``, Smart App Control). It lists exactly
-:data:`app.tools.catalog.TOOLS` and answers each call with :func:`~app.tools.catalog.call` through
-HTTP to the running app at 127.0.0.1:8000. A refusal, a wrong input or the app not running comes
-back as one line with ``is_error`` set; nothing writes, nothing is started. The only module that
-imports the ``mcp`` package.
+:data:`app.tools.catalog.TOOLS` (and the real portfolio's while XY16's switch is on) and answers
+each call with :func:`~app.tools.catalog.call` through HTTP to the running app at 127.0.0.1:8000.
+A refusal, a wrong input or the app not running comes back as one line with ``is_error`` set;
+nothing writes, nothing is started. The only module that imports the ``mcp`` package.
 """
 
 from __future__ import annotations
@@ -30,7 +30,8 @@ INSTRUCTIONS = (
 )
 
 
-def tools() -> list[types.Tool]:
+def tools(portfolio: bool = False) -> list[types.Tool]:
+    """The catalogue's tools; the real portfolio's only with XY16's switch on."""
     return [
         types.Tool(
             name=t.name,
@@ -43,8 +44,15 @@ def tools() -> list[types.Tool]:
                 open_world_hint=False,
             ),
         )
-        for t in catalog.TOOLS.values()
+        for t in catalog.listed(portfolio).values()
     ]
+
+
+def _portfolio(send: Send) -> bool:
+    try:
+        return catalog.portfolio_on(send)
+    except catalog.ToolError:  # the app not running: its tools are listed, the portfolio's not
+        return False
 
 
 def answer(send: Send, name: str, arguments: dict[str, Any] | None) -> types.CallToolResult:
@@ -70,7 +78,8 @@ def server(send: Send | None = None) -> Server[Any]:
     async def list_tools(
         _ctx: ServerRequestContext[Any], _params: types.PaginatedRequestParams | None
     ) -> types.ListToolsResult:
-        return types.ListToolsResult(tools=tools())
+        on = await anyio.to_thread.run_sync(_portfolio, through)
+        return types.ListToolsResult(tools=tools(on))
 
     async def call_tool(
         _ctx: ServerRequestContext[Any], params: types.CallToolRequestParams

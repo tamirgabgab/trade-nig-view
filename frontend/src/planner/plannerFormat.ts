@@ -51,3 +51,9 @@ export const yearsNumber = (value: number) =>
 
 /** An option's name inside a sentence: `Apartment A` → `apartment A`. */
 export const inline = (name: string) => name.charAt(0).toLowerCase() + name.slice(1);
+
+/** How long a plan of `months` is, in words: `30 years`, `7 months`. */
+export const span = (months: number) => {
+  const [count, unit] = months % 12 === 0 ? [months / 12, 'year'] : [months, 'month'];
+  return `${String(count)} ${unit}${count === 1 ? '' : 's'}`;
+};

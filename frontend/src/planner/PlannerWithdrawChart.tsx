@@ -1,4 +1,6 @@
 import type { WithdrawRow } from '../api/planner.ts';
+import { ChartFrame } from '../components/pageChart/ChartFrame.tsx';
+import { around, closest, usePageChart } from '../components/pageChart/usePageChart.ts';
 import { extent, niceTicks, scale } from '../components/plotScale.ts';
 import styles from './Planner.module.css';
 import { shekels } from './plannerFormat.ts';
@@ -42,12 +44,19 @@ interface PlannerWithdrawChartProps {
  * The plan over time: the account's balance above and the month's income below, on one time
  * axis and each on its own scale. The band around a line is the same plan at the two bounds of
  * the tax (a cost share of 0 and of 100%). With an apartment, a second line above is the account
- * and what the apartment's sale would leave.
+ * and what the apartment's sale would leave. The pointer reads the month nearest it; a drag zooms
+ * to a range of months (UT6) and each panel's scale fits the months shown.
  */
 export function PlannerWithdrawChart({ rows, real, depleted, home }: PlannerWithdrawChartProps) {
   const [box, W] = useChartWidth();
   const last = rows.at(-1)?.month ?? 1;
-  const px = scale([0, last], [SIDE, W - SIDE]);
+  const view = usePageChart({
+    domain: [0, last],
+    data: `${String(rows.at(-1)?.balance)}|${String(rows.at(-1)?.net)}`,
+    width: W,
+    plot: { left: SIDE, right: SIDE, top: TITLE, bottom: AXIS },
+  });
+  const { plot, x: px } = view;
   const deflate = (row: WithdrawRow) => (real ? row.prices : 1);
   const panels: Panel[] = [
     {
@@ -70,41 +79,64 @@ export function PlannerWithdrawChart({ rows, real, depleted, home }: PlannerWith
       fromStart: false,
     },
   ];
-  // Whole years on the axis; a plan too short for a few of them is marked in months.
+  // Whole years on the axis; a span too short for a few of them (a short plan, a zoom) in months.
   const whole = (values: number[]) => values.filter((v) => Number.isInteger(v));
   const ticks: [number, string][] =
-    last >= SHORT_PLAN
-      ? whole(niceTicks(0, last / 12, 6)).map((year) => [year * 12, `Year ${String(year)}`])
-      : whole(niceTicks(0, last, 6)).map((month) => [month, `Month ${String(month)}`]);
+    view.to - view.from >= SHORT_PLAN
+      ? whole(niceTicks(view.from / 12, view.to / 12, 6)).map((year) => [
+          year * 12,
+          `Year ${String(year)}`,
+        ])
+      : whole(niceTicks(view.from, view.to, 6)).map((month) => [month, `Month ${String(month)}`]);
   const slot = (W - 2 * SIDE) / Math.max(last, 1);
+  /** Each panel's rows, scale and whether its tax bounds differ anywhere. */
+  const drawn = panels.map((panel) => {
+    const shown = panel.fromStart ? rows : rows.slice(1);
+    const all = around(shown, (r) => r.month, view.from, view.to).flatMap((r) => [
+      panel.value(r),
+      panel.floor(r),
+      panel.ceiling(r),
+      panel.total?.(r) ?? 0,
+    ]);
+    const [, high] = extent([...all, 0], 0.06);
+    const py = scale([0, high], [panel.top + panel.height, panel.top]);
+    const banded = shown.some((r) => Math.abs(panel.ceiling(r) - panel.floor(r)) > 0.5);
+    return { panel, shown, high, py, banded };
+  });
+  const hover = closest(
+    rows.map((r) => r.month),
+    view.hover,
+  );
+  const read = rows[hover ?? rows.length - 1];
 
   return (
-    <figure className={styles.histogram} ref={box}>
-      <svg
-        viewBox={`0 0 ${String(W)} ${String(H)}`}
-        role="img"
-        aria-label={`Balance and monthly income over ${String(last)} months`}
-      >
-        {panels.map((panel) => {
-          const shown = panel.fromStart ? rows : rows.slice(1);
-          const total = panel.total;
-          const all = shown.flatMap((r) => [
-            panel.value(r),
-            panel.floor(r),
-            panel.ceiling(r),
-            total?.(r) ?? 0,
-          ]);
-          const [, high] = extent([...all, 0], 0.06);
-          const py = scale([0, high], [panel.top + panel.height, panel.top]);
-          const at = (row: WithdrawRow, of: (r: WithdrawRow) => number) =>
-            // eslint-disable-next-line no-restricted-syntax -- SVG coordinates, not displayed (ADR 0105)
-            `${px(row.month).toFixed(1)},${py(of(row)).toFixed(1)}`;
-          const band = [
-            ...shown.map((row) => at(row, panel.ceiling)),
-            ...shown.toReversed().map((row) => at(row, panel.floor)),
-          ].join(' ');
-          const banded = shown.some((r) => Math.abs(panel.ceiling(r) - panel.floor(r)) > 0.5);
-          return (
+    <ChartFrame
+      figure={box}
+      className={styles.histogram}
+      title="Balance and monthly income"
+      label={`Balance and monthly income over ${String(last)} months`}
+      width={W}
+      height={H}
+      plot={plot}
+      view={view}
+      cursor={hover === null || read === undefined ? null : px(read.month)}
+      readout={
+        read !== undefined &&
+        `Month ${String(read.month)} (${datesIn(read.date)})` +
+          drawn
+            .filter(({ panel }) => panel.fromStart || read.month > 0)
+            .map(
+              ({ panel }) =>
+                ` · ${panel.fromStart ? 'Balance' : 'Income'} ${shekels(panel.value(read))}` +
+                (panel.total === undefined
+                  ? ''
+                  : ` · with the apartment ${shekels(panel.total(read))}`),
+            )
+            .join('')
+      }
+      axes={
+        <>
+          {drawn.map(({ panel, high, py }) => (
             <g key={panel.title} className={styles.lineX}>
               <text className={styles.seriesName} x={SIDE} y={panel.top - 5}>
                 {panel.title}
@@ -131,72 +163,97 @@ export function PlannerWithdrawChart({ rows, real, depleted, home }: PlannerWith
                 y1={panel.top + panel.height}
                 y2={panel.top + panel.height}
               />
-              {banded && <polygon className={styles.band} points={band} />}
-              <polyline points={shown.map((row) => at(row, panel.value)).join(' ')} />
-              {total !== undefined && (
-                <g className={styles.lineY}>
-                  <polyline points={shown.map((row) => at(row, total)).join(' ')} />
-                </g>
-              )}
-              {shown.map((row) => (
-                // A column a month to hover: the line itself is too thin a target.
-                <rect
-                  key={row.month}
-                  className={styles.hover}
-                  x={px(row.month) - slot / 2}
-                  width={slot}
-                  y={panel.top}
-                  height={panel.height}
-                >
-                  <title>
-                    {`Month ${String(row.month)} (${datesIn(row.date)}): ${shekels(panel.value(row))}` +
-                      (banded
-                        ? `; between ${shekels(panel.floor(row))} and ${shekels(panel.ceiling(row))} at the tax bounds`
-                        : '') +
-                      (total === undefined ? '' : `; with the apartment ${shekels(total(row))}`)}
-                  </title>
-                </rect>
-              ))}
             </g>
-          );
-        })}
-        {depleted !== null && (
-          <g className={styles.mark}>
-            <line x1={px(depleted)} x2={px(depleted)} y1={TITLE} y2={H - AXIS} />
+          ))}
+          {ticks.map(([months, text]) => (
             <text
-              x={px(depleted)}
-              y={TITLE + 28}
-              dx={depleted > last / 2 ? -6 : 6}
-              textAnchor={depleted > last / 2 ? 'end' : 'start'}
+              key={months}
+              className={styles.axisTick}
+              x={px(months)}
+              y={H - 7}
+              // The first and the last label stay inside the chart.
+              textAnchor={months <= view.from ? 'start' : months >= view.to ? 'end' : 'middle'}
             >
-              {`The money ends in month ${String(depleted)}`}
+              {text}
             </text>
+          ))}
+        </>
+      }
+      footer={
+        <div className={styles.legend}>
+          <span className={styles.keyLineX}>The plan at its cost share</span>
+          {rows.some(
+            (r) => r.balance_floor !== r.balance_ceiling || r.net_floor !== r.net_ceiling,
+          ) && (
+            <span className={styles.keyBand}>Between the tax bounds (cost share 0% to 100%)</span>
+          )}
+          {home && (
+            <span className={styles.keyLineY}>
+              The account and the apartment (what its sale leaves)
+            </span>
+          )}
+        </div>
+      }
+    >
+      {drawn.map(({ panel, shown, py, banded }) => {
+        const total = panel.total;
+        const at = (row: WithdrawRow, of: (r: WithdrawRow) => number) =>
+          // eslint-disable-next-line no-restricted-syntax -- SVG coordinates, not displayed (ADR 0105)
+          `${px(row.month).toFixed(1)},${py(of(row)).toFixed(1)}`;
+        const band = [
+          ...shown.map((row) => at(row, panel.ceiling)),
+          ...shown.toReversed().map((row) => at(row, panel.floor)),
+        ].join(' ');
+        return (
+          <g key={panel.title} className={styles.lineX}>
+            {banded && <polygon className={styles.band} points={band} />}
+            <polyline
+              data-series="The plan at its cost share"
+              points={shown.map((row) => at(row, panel.value)).join(' ')}
+            />
+            {total !== undefined && (
+              <g className={styles.lineY}>
+                <polyline
+                  data-series="The account and the apartment"
+                  points={shown.map((row) => at(row, total)).join(' ')}
+                />
+              </g>
+            )}
+            {shown.map((row) => (
+              // A column a month to hover: the line itself is too thin a target.
+              <rect
+                key={row.month}
+                className={styles.hover}
+                x={px(row.month) - slot / 2}
+                width={slot}
+                y={panel.top}
+                height={panel.height}
+              >
+                <title>
+                  {`Month ${String(row.month)} (${datesIn(row.date)}): ${shekels(panel.value(row))}` +
+                    (banded
+                      ? `; between ${shekels(panel.floor(row))} and ${shekels(panel.ceiling(row))} at the tax bounds`
+                      : '') +
+                    (total === undefined ? '' : `; with the apartment ${shekels(total(row))}`)}
+                </title>
+              </rect>
+            ))}
           </g>
-        )}
-        {ticks.map(([months, text]) => (
+        );
+      })}
+      {depleted !== null && (
+        <g className={styles.mark}>
+          <line x1={px(depleted)} x2={px(depleted)} y1={TITLE} y2={H - AXIS} />
           <text
-            key={months}
-            className={styles.axisTick}
-            x={px(months)}
-            y={H - 7}
-            // The first and the last label stay inside the chart.
-            textAnchor={months === 0 ? 'start' : months === last ? 'end' : 'middle'}
+            x={px(depleted)}
+            y={TITLE + 28}
+            dx={depleted > (view.from + view.to) / 2 ? -6 : 6}
+            textAnchor={depleted > (view.from + view.to) / 2 ? 'end' : 'start'}
           >
-            {text}
+            {`The money ends in month ${String(depleted)}`}
           </text>
-        ))}
-      </svg>
-      <figcaption className={styles.legend}>
-        <span className={styles.keyLineX}>The plan at its cost share</span>
-        {rows.some(
-          (r) => r.balance_floor !== r.balance_ceiling || r.net_floor !== r.net_ceiling,
-        ) && <span className={styles.keyBand}>Between the tax bounds (cost share 0% to 100%)</span>}
-        {home && (
-          <span className={styles.keyLineY}>
-            The account and the apartment (what its sale leaves)
-          </span>
-        )}
-      </figcaption>
-    </figure>
+        </g>
+      )}
+    </ChartFrame>
   );
 }

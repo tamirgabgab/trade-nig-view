@@ -1,6 +1,6 @@
 # Phase TY — Trinity and yield: withdrawal rules, deposits, distributions, Home vs Market compared (plan)
 
-- Status: **planned 2026-12-19.** Not started; its place against XY12 to XY17 and UT5 to UT9 is the user's call.
+- Status: **planned 2026-12-19.** Not started; its place against XY17 and UT9 (the two phases' closes) is the user's call.
 - Asked for by the user on 2026-12-19: a look at the Planner's Withdraw tab (the "Trinity" research of withdrawals
   and what is left), the tracking of the user's own sum, and the Home vs Market comparison (options A and B, their
   charts), then proposals that add real value there. Of 34 proposals the user picked 22 (1, 4, 5, 6, 7, 9, 10, 12,
@@ -63,7 +63,11 @@
   GARCH(1,1) keeping μ and σ, exact in the distribution or the path; K3 a block permutation of a frozen range.
   They are symbols only: the Planner's worlds do not use their generators.
 - **Charts:** `PlannerBandChart` (Withdraw's many runs, the Equity worlds), `PlannerWorthChart`, `PlannerLeadChart`,
-  `PlannerHistogram`, `PlannerWinMap`, `PlannerTornado`; UT6's chart kit when it lands.
+  `PlannerHistogram`, `PlannerWinMap`, `PlannerTornado`; UT6's kit (`components/pageChart`: axis, hover readout,
+  crosshair, zoom, PNG, ADR 0193) and UT7's results as a story (`app/planner/notes.py`: warnings and assumptions,
+  ADR 0195), which every new chart and result uses.
+- **The real portfolio** (XY12 to XY16, ADR 0190 to 0197): the ledger, its daily value, TWR and MWR, and the
+  portfolio in the Planner; TY10 reads the actual balance from it.
 - **Saved scenarios** (`/api/planner/scenarios`): both options' forms, versioned so older ones still load.
 
 ## Rules for every round
@@ -108,7 +112,7 @@ change a vectorised engine's core (TY1, TY4, TY6) and the one that crosses the w
 | TY7 | Three to four options | 27 | L | Opus 5.5, xhigh | TY0 |
 | TY8 | The options' fan over time; the scatter of the worlds | 22, 23 | M | Opus 5.5, high | TY7 (or two options only) |
 | TY9 | The waterfall of the money; the two-dimensional breakeven map | 24, 25 | M | Opus 5.5, high | — |
-| TY10 | The plan against reality | 30 | M–L | Opus 5.5, high | TY1 to TY3 (XY13 optional) |
+| TY10 | The plan against reality | 30 | M–L | Opus 5.5, high | TY1 to TY3 (XY13 and XY16, done) |
 | TY11 | Model risk; the close: learn pages checked, the guide, one combined demo | 33, 34 | M | Opus 5.5, high | all |
 
 ### Sessions, with the joins (10 instead of 12)
@@ -121,7 +125,7 @@ change a vectorised engine's core (TY1, TY4, TY6) and the one that crosses the w
 | 5 | TY5 | A new kind of synthetic source and its dialog | M | Opus 5.5, high |
 | 6 | TY6 | The worlds' generator (`paths.py`): alone | L | Opus 5.5, xhigh |
 | 7 | TY7 | Crosses the Compare tab, the API and the saved scenarios: alone | L | Opus 5.5, xhigh |
-| 8 | TY8 + TY9 | Four charts on the Compare tab over the same results; UT6's kit if it is there | M–L | Opus 5.5, high |
+| 8 | TY8 + TY9 | Four charts on the Compare tab over the same results, on UT6's kit | M–L | Opus 5.5, high |
 | 9 | TY10 | The user's own data in `app.db`: alone | M–L | Opus 5.5, high |
 | 10 | TY11 | Model risk and the close | M | Opus 5.5, high |
 
@@ -286,7 +290,7 @@ then they are built for two options and widened in TY7.
 
 ### TY10 — The plan against reality
 - **What:** a plan saved as a "tracked plan" (its forms, its seed and its fan at the time); each month the user
-  types the actual balance (or, when XY13 is there, it is read from the real portfolio); the screen shows the
+  types the actual balance, or it is read from the real portfolio's daily value (XY13, an account or all); the screen shows the
   actual line on the saved fan, its percentile today, P(success) re-run from today's balance and the months left
   (re-plan from today), and what the plan's rule says now (TY1 and TY2: the amount, a guardrail crossed).
 - **Storage:** a table in `app.db` through AB3's migration, with its fixture and the migration's test; the user's
@@ -307,5 +311,5 @@ then they are built for two options and widened in TY7.
 
 ## Questions for the user before the phase starts
 1. The order: the sessions table's, or the charts (TY8, TY9) earlier?
-2. Its place against XY12 to XY17 and UT5 to UT9.
+2. Its place against XY17 and UT9 (the closes of those phases).
 3. Each round's own questions are asked in Hebrew at its start, as in the earlier phases.

@@ -1,0 +1,517 @@
+"""The real portfolio's ledger in ``app.db`` (XY12, ADR 0190): accounts, transactions, the CSV
+imports that wrote them and the column mappings the user saved.
+
+A change is checked before it is written: ``add`` and the deletes take a ``check`` that sees every
+transaction as the change would leave them (``app.ledger.book.run``) and raises to refuse it, all
+under the store's lock, so two requests never both pass on the same state. An import's rows carry
+its id, and undoing it deletes them and its row in one transaction: the tables are then exactly as
+before it. The tables are created by ``app.storage.schema``'s migration to version 6 and, for a new
+file, here: both run :data:`SCHEMA`; version 7 adds :data:`SCHEMA_V7` (XY13's baskets and prices)
+and version 8 :data:`SCHEMA_V8` (XY14's and XY15's account terms, targets and carried loss).
+"""
+
+from __future__ import annotations
+
+import json
+import sqlite3
+import threading
+import time
+from collections.abc import Callable, Sequence
+from dataclasses import dataclass
+from datetime import date
+from pathlib import Path
+from typing import Any, cast
+
+from app.ledger.book import Currency, Kind, Txn
+from app.storage.documents import connect
+
+SCHEMA = (
+    """CREATE TABLE IF NOT EXISTS ledger_accounts (
+    id       INTEGER PRIMARY KEY AUTOINCREMENT,
+    name     TEXT NOT NULL UNIQUE,
+    currency TEXT NOT NULL,
+    kind     TEXT NOT NULL,
+    created  REAL NOT NULL
+)""",
+    """CREATE TABLE IF NOT EXISTS ledger_imports (
+    id         INTEGER PRIMARY KEY AUTOINCREMENT,
+    account_id INTEGER NOT NULL,
+    created    REAL NOT NULL,
+    file_name  TEXT NOT NULL,
+    mapping    TEXT NOT NULL,
+    rows       INTEGER NOT NULL
+)""",
+    """CREATE TABLE IF NOT EXISTS ledger_transactions (
+    id          INTEGER PRIMARY KEY AUTOINCREMENT,
+    account_id  INTEGER NOT NULL,
+    day         TEXT NOT NULL,
+    kind        TEXT NOT NULL,
+    currency    TEXT NOT NULL,
+    symbol      TEXT,
+    units       REAL,
+    amount      REAL,
+    fee         REAL NOT NULL DEFAULT 0,
+    tax         REAL NOT NULL DEFAULT 0,
+    ratio       REAL,
+    to_currency TEXT,
+    to_amount   REAL,
+    value_date  TEXT,
+    note        TEXT NOT NULL DEFAULT '',
+    import_id   INTEGER,
+    created     REAL NOT NULL
+)""",
+    "CREATE INDEX IF NOT EXISTS ledger_transactions_account "
+    "ON ledger_transactions (account_id, day)",
+    """CREATE TABLE IF NOT EXISTS ledger_mappings (
+    name    TEXT PRIMARY KEY,
+    mapping TEXT NOT NULL,
+    updated REAL NOT NULL
+)""",
+)
+#: XY13 (ADR 0191), schema version 7: the basket a fund's (or a Model portfolio's) value follows
+#: between its balances, in percent, and the prices the user types for a symbol with no bars.
+SCHEMA_V7 = (
+    """CREATE TABLE IF NOT EXISTS ledger_baskets (
+    account_id  INTEGER PRIMARY KEY,
+    members     TEXT NOT NULL,
+    cash        REAL NOT NULL DEFAULT 0,
+    fee_balance REAL NOT NULL DEFAULT 0,
+    fee_deposit REAL NOT NULL DEFAULT 0,
+    hedged      REAL NOT NULL DEFAULT 0,
+    updated     REAL NOT NULL
+)""",
+    """CREATE TABLE IF NOT EXISTS ledger_prices (
+    symbol TEXT NOT NULL,
+    day    TEXT NOT NULL,
+    price  REAL NOT NULL,
+    PRIMARY KEY (symbol, day)
+)""",
+)
+#: XY14 and XY15 (ADR 0194), schema version 8: each account's trading fee (the minimum in its
+#: currency, the percent) and its tax exemption (NULL: by its kind); a set of target weights per
+#: dimension (percent, JSON), one active; a loss carried from before the ledger and its year.
+SCHEMA_V8 = (
+    """CREATE TABLE IF NOT EXISTS ledger_account_terms (
+    account_id INTEGER PRIMARY KEY,
+    fee_min    REAL NOT NULL DEFAULT 0,
+    fee_pct    REAL NOT NULL DEFAULT 0,
+    tax_exempt INTEGER
+)""",
+    """CREATE TABLE IF NOT EXISTS ledger_targets (
+    dimension TEXT PRIMARY KEY,
+    weights   TEXT NOT NULL,
+    active    INTEGER NOT NULL DEFAULT 0,
+    updated   REAL NOT NULL
+)""",
+    """CREATE TABLE IF NOT EXISTS ledger_carried_loss (
+    id     INTEGER PRIMARY KEY CHECK (id = 1),
+    amount REAL NOT NULL,
+    year   INTEGER NOT NULL
+)""",
+)
+_COLUMNS = (
+    "id, account_id, day, kind, currency, symbol, units, amount, fee, tax, ratio, to_currency, "
+    "to_amount, value_date, note, import_id"
+)
+#: Sees every transaction as a change would leave them; raises to refuse the change.
+Check = Callable[[list[Txn]], None]
+
+
+@dataclass(frozen=True, slots=True)
+class AccountRow:
+    id: int
+    name: str
+    currency: Currency
+    kind: str
+
+
+@dataclass(frozen=True, slots=True)
+class BasketRow:
+    """A basket in percent: each member's weight, the cash's, the fees a year and of a deposit, and
+    the hedged share of a foreign member's currency."""
+
+    account_id: int
+    members: list[tuple[str, float]]
+    cash: float
+    fee_balance: float
+    fee_deposit: float
+    hedged: float
+
+
+@dataclass(frozen=True, slots=True)
+class TermsRow:
+    """An account's fee (the minimum in its currency, the percent) and exemption (None: by its
+    kind)."""
+
+    fee_min: float = 0.0
+    fee_pct: float = 0.0
+    tax_exempt: bool | None = None
+
+
+@dataclass(frozen=True, slots=True)
+class TargetsRow:
+    weights: dict[str, float]
+    active: bool
+
+
+@dataclass(frozen=True, slots=True)
+class ImportRow:
+    id: int
+    account_id: int
+    created: float
+    file_name: str
+    rows: int
+
+
+class DuplicateNameError(Exception):
+    """An account of that name exists."""
+
+
+def _day(text: str | None) -> date | None:
+    return None if text is None else date.fromisoformat(text)
+
+
+def _txn(row: tuple[Any, ...]) -> Txn:
+    return Txn(
+        id=row[0],
+        account_id=row[1],
+        day=date.fromisoformat(row[2]),
+        kind=cast("Kind", row[3]),
+        currency=cast("Currency", row[4]),
+        symbol=row[5],
+        units=row[6],
+        amount=row[7],
+        fee=row[8],
+        tax=row[9],
+        ratio=row[10],
+        to_currency=row[11],
+        to_amount=row[12],
+        value_date=_day(row[13]),
+        note=row[14],
+        import_id=row[15],
+    )
+
+
+class LedgerStore:
+    """Thread-safe (one lock) access to the ledger's tables."""
+
+    def __init__(self, path: Path, clock: Callable[[], float] = time.time) -> None:
+        self._conn = connect(path)
+        self._lock = threading.Lock()
+        self._clock = clock
+        with self._lock, self._conn:
+            for statement in (*SCHEMA, *SCHEMA_V7, *SCHEMA_V8):
+                self._conn.execute(statement)
+
+    def close(self) -> None:
+        self._conn.close()
+
+    # Accounts
+
+    def accounts(self) -> list[AccountRow]:
+        with self._lock:
+            rows = self._conn.execute(
+                "SELECT id, name, currency, kind FROM ledger_accounts ORDER BY name COLLATE NOCASE"
+            ).fetchall()
+        return [AccountRow(*r) for r in rows]
+
+    def add_account(self, name: str, currency: Currency, kind: str) -> AccountRow:
+        try:
+            with self._lock, self._conn:
+                cur = self._conn.execute(
+                    "INSERT INTO ledger_accounts (name, currency, kind, created) "
+                    "VALUES (?, ?, ?, ?)",
+                    (name, currency, kind, self._clock()),
+                )
+        except sqlite3.IntegrityError as exc:
+            raise DuplicateNameError(name) from exc
+        return AccountRow(int(cur.lastrowid or 0), name, currency, kind)
+
+    def delete_account(self, account_id: int) -> bool:
+        """The account with its transactions and imports; False when there is none."""
+        with self._lock, self._conn:
+            gone = self._conn.execute("DELETE FROM ledger_accounts WHERE id = ?", (account_id,))
+            for table in (
+                "ledger_transactions",
+                "ledger_imports",
+                "ledger_baskets",
+                "ledger_account_terms",
+            ):
+                self._conn.execute(
+                    f"DELETE FROM {table} WHERE account_id = ?",  # noqa: S608 - fixed names
+                    (account_id,),
+                )
+        return gone.rowcount > 0
+
+    # Transactions
+
+    def _all(self) -> list[Txn]:
+        rows = self._conn.execute(f"SELECT {_COLUMNS} FROM ledger_transactions").fetchall()  # noqa: S608
+        return [_txn(r) for r in rows]
+
+    def transactions(self) -> list[Txn]:
+        with self._lock:
+            return self._all()
+
+    def added_since(self, since: float) -> list[Txn]:
+        """The transactions typed or imported after ``since`` (UTC s), newest first (UT5)."""
+        with self._lock:
+            rows = self._conn.execute(
+                f"SELECT {_COLUMNS} FROM ledger_transactions WHERE created > ? "  # noqa: S608
+                "ORDER BY created DESC, id DESC",
+                (since,),
+            ).fetchall()
+        return [_txn(r) for r in rows]
+
+    def add(
+        self,
+        txns: Sequence[Txn],
+        check: Check,
+        imported: tuple[int, str, dict[str, object]] | None = None,
+    ) -> tuple[list[int], int | None]:
+        """Write ``txns`` (their ids ignored) once ``check`` passes on every transaction with them;
+        ``imported`` (account, file name, mapping) records them as one import. The new ids, and the
+        import's."""
+        with self._lock:
+            check([*self._all(), *txns])
+            with self._conn:
+                import_id: int | None = None
+                if imported is not None:
+                    account, file_name, mapping = imported
+                    cur = self._conn.execute(
+                        "INSERT INTO ledger_imports (account_id, created, file_name, mapping, rows)"
+                        " VALUES (?, ?, ?, ?, ?)",
+                        (account, self._clock(), file_name, json.dumps(mapping), len(txns)),
+                    )
+                    import_id = int(cur.lastrowid or 0)
+                ids = [self._insert(t, import_id) for t in txns]
+        return ids, import_id
+
+    def _insert(self, t: Txn, import_id: int | None) -> int:
+        cur = self._conn.execute(
+            "INSERT INTO ledger_transactions (account_id, day, kind, currency, symbol, units, "
+            "amount, fee, tax, ratio, to_currency, to_amount, value_date, note, import_id, created)"
+            " VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+            (
+                t.account_id,
+                t.day.isoformat(),
+                t.kind,
+                t.currency,
+                t.symbol,
+                t.units,
+                t.amount,
+                t.fee,
+                t.tax,
+                t.ratio,
+                t.to_currency,
+                t.to_amount,
+                None if t.value_date is None else t.value_date.isoformat(),
+                t.note,
+                import_id,
+                self._clock(),
+            ),
+        )
+        return int(cur.lastrowid or 0)
+
+    def delete(self, txn_id: int, check: Check) -> bool:
+        """Delete a transaction once ``check`` passes without it; False when there is none."""
+        with self._lock:
+            every = self._all()
+            if all(t.id != txn_id for t in every):
+                return False
+            check([t for t in every if t.id != txn_id])
+            with self._conn:
+                self._conn.execute("DELETE FROM ledger_transactions WHERE id = ?", (txn_id,))
+        return True
+
+    # Imports
+
+    def imports(self) -> list[ImportRow]:
+        with self._lock:
+            rows = self._conn.execute(
+                "SELECT id, account_id, created, file_name, rows FROM ledger_imports "
+                "ORDER BY id DESC"
+            ).fetchall()
+        return [ImportRow(*r) for r in rows]
+
+    def undo_import(self, import_id: int, check: Check) -> bool:
+        """Delete an import's rows and its record once ``check`` passes without them."""
+        with self._lock:
+            found = self._conn.execute(
+                "SELECT 1 FROM ledger_imports WHERE id = ?", (import_id,)
+            ).fetchone()
+            if found is None:
+                return False
+            check([t for t in self._all() if t.import_id != import_id])
+            with self._conn:
+                self._conn.execute(
+                    "DELETE FROM ledger_transactions WHERE import_id = ?", (import_id,)
+                )
+                self._conn.execute("DELETE FROM ledger_imports WHERE id = ?", (import_id,))
+        return True
+
+    # Column mappings
+
+    def mappings(self) -> dict[str, dict[str, object]]:
+        with self._lock:
+            rows = self._conn.execute(
+                "SELECT name, mapping FROM ledger_mappings ORDER BY name COLLATE NOCASE"
+            ).fetchall()
+        return {str(n): json.loads(m) for n, m in rows}
+
+    def save_mapping(self, name: str, mapping: dict[str, object]) -> None:
+        with self._lock, self._conn:
+            self._conn.execute(
+                "INSERT INTO ledger_mappings (name, mapping, updated) VALUES (?, ?, ?) "
+                "ON CONFLICT (name) DO UPDATE SET mapping = excluded.mapping, "
+                "updated = excluded.updated",
+                (name, json.dumps(mapping), self._clock()),
+            )
+
+    def delete_mapping(self, name: str) -> bool:
+        with self._lock, self._conn:
+            gone = self._conn.execute("DELETE FROM ledger_mappings WHERE name = ?", (name,))
+        return gone.rowcount > 0
+
+    # Baskets (XY13)
+
+    def baskets(self) -> dict[int, BasketRow]:
+        with self._lock:
+            rows = self._conn.execute(
+                "SELECT account_id, members, cash, fee_balance, fee_deposit, hedged "
+                "FROM ledger_baskets"
+            ).fetchall()
+        return {
+            int(r[0]): BasketRow(
+                int(r[0]), [(str(m), float(w)) for m, w in json.loads(r[1])], *map(float, r[2:])
+            )
+            for r in rows
+        }
+
+    def save_basket(self, b: BasketRow) -> None:
+        with self._lock, self._conn:
+            self._conn.execute(
+                "INSERT INTO ledger_baskets (account_id, members, cash, fee_balance, fee_deposit, "
+                "hedged, updated) VALUES (?, ?, ?, ?, ?, ?, ?) ON CONFLICT (account_id) DO UPDATE "
+                "SET members = excluded.members, cash = excluded.cash, "
+                "fee_balance = excluded.fee_balance, fee_deposit = excluded.fee_deposit, "
+                "hedged = excluded.hedged, updated = excluded.updated",
+                (
+                    b.account_id,
+                    json.dumps(b.members),
+                    b.cash,
+                    b.fee_balance,
+                    b.fee_deposit,
+                    b.hedged,
+                    self._clock(),
+                ),
+            )
+
+    def delete_basket(self, account_id: int) -> bool:
+        with self._lock, self._conn:
+            gone = self._conn.execute(
+                "DELETE FROM ledger_baskets WHERE account_id = ?", (account_id,)
+            )
+        return gone.rowcount > 0
+
+    # The user's own prices (XY13)
+
+    def prices(self) -> dict[str, list[tuple[date, float]]]:
+        """Each symbol's typed prices, oldest first."""
+        with self._lock:
+            rows = self._conn.execute(
+                "SELECT symbol, day, price FROM ledger_prices ORDER BY symbol, day"
+            ).fetchall()
+        out: dict[str, list[tuple[date, float]]] = {}
+        for symbol, day, price in rows:
+            out.setdefault(str(symbol), []).append((date.fromisoformat(day), float(price)))
+        return out
+
+    def set_price(self, symbol: str, day: date, price: float) -> None:
+        with self._lock, self._conn:
+            self._conn.execute(
+                "INSERT INTO ledger_prices (symbol, day, price) VALUES (?, ?, ?) "
+                "ON CONFLICT (symbol, day) DO UPDATE SET price = excluded.price",
+                (symbol, day.isoformat(), price),
+            )
+
+    def delete_price(self, symbol: str, day: date) -> bool:
+        with self._lock, self._conn:
+            gone = self._conn.execute(
+                "DELETE FROM ledger_prices WHERE symbol = ? AND day = ?", (symbol, day.isoformat())
+            )
+        return gone.rowcount > 0
+
+    # Account terms, targets and the carried loss (XY14, XY15)
+
+    def terms(self) -> dict[int, TermsRow]:
+        with self._lock:
+            rows = self._conn.execute(
+                "SELECT account_id, fee_min, fee_pct, tax_exempt FROM ledger_account_terms"
+            ).fetchall()
+        return {
+            int(r[0]): TermsRow(float(r[1]), float(r[2]), None if r[3] is None else bool(r[3]))
+            for r in rows
+        }
+
+    def save_terms(self, account_id: int, t: TermsRow) -> None:
+        exempt = None if t.tax_exempt is None else int(t.tax_exempt)
+        with self._lock, self._conn:
+            self._conn.execute(
+                "INSERT INTO ledger_account_terms (account_id, fee_min, fee_pct, tax_exempt) "
+                "VALUES (?, ?, ?, ?) ON CONFLICT (account_id) DO UPDATE SET "
+                "fee_min = excluded.fee_min, fee_pct = excluded.fee_pct, "
+                "tax_exempt = excluded.tax_exempt",
+                (account_id, t.fee_min, t.fee_pct, exempt),
+            )
+
+    def targets(self) -> dict[str, TargetsRow]:
+        with self._lock:
+            rows = self._conn.execute(
+                "SELECT dimension, weights, active FROM ledger_targets"
+            ).fetchall()
+        return {
+            str(r[0]): TargetsRow(
+                {str(k): float(v) for k, v in json.loads(r[1]).items()}, bool(r[2])
+            )
+            for r in rows
+        }
+
+    def save_targets(self, dimension: str, weights: dict[str, float], active: bool) -> None:
+        """One dimension's set; an active set makes every other inactive."""
+        with self._lock, self._conn:
+            if active:
+                self._conn.execute("UPDATE ledger_targets SET active = 0")
+            self._conn.execute(
+                "INSERT INTO ledger_targets (dimension, weights, active, updated) "
+                "VALUES (?, ?, ?, ?) ON CONFLICT (dimension) DO UPDATE SET "
+                "weights = excluded.weights, active = excluded.active, updated = excluded.updated",
+                (dimension, json.dumps(weights), int(active), self._clock()),
+            )
+
+    def delete_targets(self, dimension: str) -> bool:
+        with self._lock, self._conn:
+            gone = self._conn.execute(
+                "DELETE FROM ledger_targets WHERE dimension = ?", (dimension,)
+            )
+        return gone.rowcount > 0
+
+    def carried_loss(self) -> tuple[float, int] | None:
+        with self._lock:
+            row = self._conn.execute(
+                "SELECT amount, year FROM ledger_carried_loss WHERE id = 1"
+            ).fetchone()
+        return None if row is None else (float(row[0]), int(row[1]))
+
+    def set_carried_loss(self, amount: float, year: int) -> None:
+        with self._lock, self._conn:
+            self._conn.execute(
+                "INSERT INTO ledger_carried_loss (id, amount, year) VALUES (1, ?, ?) "
+                "ON CONFLICT (id) DO UPDATE SET amount = excluded.amount, year = excluded.year",
+                (amount, year),
+            )
+
+    def delete_carried_loss(self) -> bool:
+        with self._lock, self._conn:
+            gone = self._conn.execute("DELETE FROM ledger_carried_loss WHERE id = 1")
+        return gone.rowcount > 0

@@ -50,7 +50,7 @@ def _set(body: Any, inflation: dict[str, Any], rates: dict[str, Any] | None) -> 
 
 #: Not the numbers: the warnings, and what the run was sent (DEF8's ``used`` echoes each request's
 #: inflation, which these tests vary on purpose).
-_NOT_NUMBERS = {"warnings", "used"}
+_NOT_NUMBERS = {"warnings", "assumptions", "used"}
 
 
 def _without_warnings(answer: Any) -> Any:
@@ -237,6 +237,8 @@ ALLOWED = {
     ("api/planner.py", "_rates_path"),
     # The Equity tab's worlds (ES5): history's CPI, then each world's own drawn one.
     ("api/equity_worlds.py", "history_of"),
+    # The real portfolio's tax (XY14, XY15): a sale's real gain is indexed by the CPI that was.
+    ("api/ledger_allocation.py", "_indexes"),
 }
 READERS = {"historical_cpi", "historical_anchor"}
 

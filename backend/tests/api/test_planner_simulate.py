@@ -103,7 +103,8 @@ def test_a_monte_carlo_models_the_market(client: TestClient) -> None:
     assert 0.05 < market["mean"] < 0.6
     assert 0.2 < market["sd"] < 0.5
     assert body["history"] is None  # the apartment and inflation are assumed too
-    notes = " ".join(body["warnings"])
+    notes = " ".join(body["warnings"] + body["assumptions"])
+    assert any("rates do not follow" in w for w in body["warnings"])  # data, not the model
     for text in (
         "rates do not follow",
         "value has no volatility",
@@ -149,7 +150,7 @@ def test_simulations_that_cannot_run_say_why(client: TestClient) -> None:
         method="monte_carlo", market_mean_pct=6
     )
     dollars = {**MARKET, "taxes": {"base": "currency"}}
-    notes = simulate(client, method="monte_carlo", y={"market": dollars}, runs=10)["warnings"]
+    notes = simulate(client, method="monte_carlo", y={"market": dollars}, runs=10)["assumptions"]
     assert any("taxes the nominal gain" in note for note in notes)
     assert "correlation" in refused(correlation=2)
     notes = simulate(client, correlation=0.5)["warnings"]
@@ -167,12 +168,12 @@ def test_different_mixes_are_one_market_in_a_monte_carlo(client: TestClient) -> 
     other = {"market": {**MARKET, "assets": [{"symbol": "NVDA"}]}}
     apartment = {"home": {**HOME, "start": "2016-01-15"}, "market": MARKET}
     late = {"x": apartment, "y": other, "end": "2021-01-15", "runs": 10}
-    notes = simulate(client, method="monte_carlo", **late)["warnings"]
+    notes = simulate(client, method="monte_carlo", **late)["assumptions"]
     assert any("hold different mixes" in note for note in notes)
     # A bootstrap resamples each mix as it is: nothing to warn about.
-    assert not any("different mixes" in note for note in simulate(client, **late)["warnings"])
+    assert not any("different mixes" in note for note in simulate(client, **late)["assumptions"])
     same = simulate(client, method="monte_carlo", runs=10, x={"home": HOME, "market": MARKET})
-    assert not any("different mixes" in note for note in same["warnings"])
+    assert not any("different mixes" in note for note in same["assumptions"])
 
 
 def test_an_apartments_own_volatility_reaches_the_worlds(client: TestClient) -> None:

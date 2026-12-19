@@ -63,7 +63,7 @@ describe('RightSidebar', () => {
     ]);
     expect(names(groups[1] as HTMLElement)).toEqual(['Show trade plan', 'Show news']);
     expect(names(groups[3] as HTMLElement)).toEqual(['Show claude chat']); // XY8
-    expect(names(groups[5] as HTMLElement)).toEqual(['Open calendar']);
+    expect(names(groups[5] as HTMLElement)).toEqual(['Open today', 'Open calendar']);
     // The tooltip names the group; the button's name stays the action.
     const plan = screen.getByRole('button', { name: 'Show trade plan' });
     expect(within(plan).getByTestId('tooltip')).toHaveTextContent('Analysis · Show trade plan');
@@ -95,6 +95,7 @@ describe('RightSidebar', () => {
       'Gaps',
       'Screener',
       'Watch board',
+      'Portfolio',
     ]);
     await user.click(within(menu).getByRole('menuitemcheckbox', { name: 'Desk' }));
     expect(useUiStore.getState().sidebarTab).toBe('desk');

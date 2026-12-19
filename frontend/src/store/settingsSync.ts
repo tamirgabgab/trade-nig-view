@@ -26,6 +26,7 @@ import {
 import { takeOldMarks } from './newsStore.ts';
 import { sanitizePrivacy } from './privacySettings.ts';
 import { sanitizeNotifications } from './notificationSettings.ts';
+import { sanitizePortfolio } from './portfolioSettings.ts';
 import { sanitizeQuant } from './quantSettings.ts';
 import { sanitizePersisted, useSettingsStore, type SettingsState } from './settingsStore.ts';
 import { sanitizePersisted as sanitizeTheme, useThemeStore, type Theme } from './themeStore.ts';
@@ -70,6 +71,8 @@ export function documentOf(
       sounds: g.sounds,
       notify: g.notify,
       rail: g.rail,
+      today_seen: g.todaySeen,
+      planner_seen: g.plannerSeen,
     },
     appearance: {
       theme,
@@ -137,6 +140,7 @@ export function documentOf(
     privacy: s.privacy,
     quant: s.quant,
     notifications: s.notifications,
+    portfolio: s.portfolio,
     my_defaults: {
       risk: mine.risk,
       setup_history: mine.setup_history,
@@ -221,6 +225,8 @@ export function setDocument(doc: AppSettings): void {
         sounds: g.sounds,
         notify: g.notify,
         rail: g.rail,
+        todaySeen: g.today_seen ?? null,
+        plannerSeen: g.planner_seen ?? [],
       },
       numbers: {
         ...n,
@@ -258,6 +264,7 @@ export function setDocument(doc: AppSettings): void {
       privacy: sanitizePrivacy(doc.privacy),
       quant: sanitizeQuant(doc.quant),
       notifications: sanitizeNotifications(doc.notifications),
+      portfolio: sanitizePortfolio(doc.portfolio),
     }),
   );
   useThemeStore.setState(sanitizeTheme({ theme: a.theme }));

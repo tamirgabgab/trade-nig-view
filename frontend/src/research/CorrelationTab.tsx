@@ -177,6 +177,7 @@ export function CorrelationTab({ basis, onEtfs }: { basis: Basis; onEtfs: () => 
                     level={0}
                     domain={[-1, 1]}
                     height={300}
+                    title={`Correlation of ${display(shown.a)} and ${display(shown.b)}`}
                     label={`The correlation of ${display(shown.a)} and ${display(shown.b)} over ${String(data.window)} sessions, from ${datesIn(shown.time[0] ?? '')} to ${datesIn(shown.time.at(-1) ?? '')}: ${format(shown.rho.at(-1), 'ratio')} at the end`}
                     readout={(k) =>
                       `${display(shown.a)} and ${display(shown.b)} · ${datesIn(shown.time[k] ?? '')} · ${format(shown.rho[k], 'ratio')}`

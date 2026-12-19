@@ -4,9 +4,18 @@ import { expect, test, type Page } from '@playwright/test';
 
 import { removeModel, saveEdgeModel, SYMBOLS } from './agentModel.ts';
 import { drawnDesk } from './deskScan.ts';
-import { claudeOn, clearDrawings, freshStart, openDetails, openTab, reload } from './fixtures.ts';
+import {
+  claudeOn,
+  clearDrawings,
+  clearLedger,
+  freshStart,
+  openDetails,
+  openTab,
+  reload,
+} from './fixtures.ts';
 import { TRADE } from './followUpTrade.ts';
 import { measure, undo, WATCHER } from './guideWalk.ts';
+import { LEDGER_CSV, seedLedger } from './ledgerSeed.ts';
 import { stubLessons } from './lessonsStub.ts';
 
 /**
@@ -80,6 +89,20 @@ test('the calendar', async ({ page }) => {
   await expect(page.getByText('Nov 2026')).toBeVisible();
   await page.mouse.move(0, 0);
   await page.screenshot(shot('calendar'));
+});
+
+test('today', async ({ page }) => {
+  // UT5: the watchlists' movers and the ledger's new rows; the rest is quiet offline.
+  await freshStart(page);
+  await seedLedger(page);
+  await page.getByRole('button', { name: 'Open today' }).click();
+  await page
+    .getByRole('group', { name: /^Portfolio · / })
+    .getByText('AAPL')
+    .first()
+    .waitFor();
+  await page.mouse.move(0, 0);
+  await page.screenshot(shot('today'));
 });
 
 test('the watcher dialog', async ({ page }) => {
@@ -351,6 +374,61 @@ test('the chat proposes a paper agent’s variant', async ({ page }) => {
     .screenshot(shot('chat-agent-variant'));
 });
 
+test('the portfolio and a CSV import', async ({ page }) => {
+  await freshStart(page);
+  await seedLedger(page);
+  try {
+    await openTab(page, 'Portfolio');
+    const region = page.getByRole('region', { name: 'Portfolio', exact: true });
+    await region.getByRole('table', { name: 'Holdings' }).getByText('AAPL').waitFor();
+    await page.mouse.move(0, 0);
+    await page.screenshot(shot('portfolio'));
+    await region.getByRole('button', { name: 'Import CSV' }).click();
+    const dialog = page.getByRole('dialog', { name: 'Import CSV' });
+    await dialog.getByLabel(/CSV file/).setInputFiles({
+      name: 'bank.csv',
+      mimeType: 'text/csv',
+      buffer: Buffer.from(LEDGER_CSV, 'utf8'),
+    });
+    await dialog.getByRole('combobox', { name: 'Kind “קנייה”' }).selectOption('buy');
+    await dialog.getByRole('button', { name: 'Import 2 rows' }).waitFor();
+    await dialog.getByRole('table', { name: 'Import preview' }).scrollIntoViewIfNeeded();
+    await page.mouse.move(0, 0);
+    await dialog.screenshot(shot('portfolio-import'));
+    await page.keyboard.press('Escape');
+    // XY13: the Performance tab of the seeded account.
+    await region.getByRole('tab', { name: 'Performance' }).click();
+    await region.getByRole('table', { name: 'Returns by period' }).waitFor();
+    await page.mouse.move(0, 0);
+    await page.screenshot(shot('portfolio-performance'));
+    // XY14 and XY15: the allocation with targets and a plan, the risk, the income and tax.
+    await page.request.put('/api/ledger/targets/holding', {
+      data: { weights: { AAPL: 50, 'TEVA.TA': 20, 'NOBARS.TA': 10, Cash: 20 } },
+    });
+    await region.getByRole('tab', { name: 'Allocation' }).click();
+    await region.getByRole('table', { name: 'Allocation by holding' }).waitFor();
+    await region.getByRole('radio', { name: 'With sales' }).click();
+    await region.getByRole('button', { name: 'Make plan' }).click();
+    await region.getByLabel('Plan cost').waitFor();
+    await page.mouse.move(0, 0);
+    await page.screenshot(shot('portfolio-allocation'));
+    await region.getByRole('tab', { name: 'Risk' }).click();
+    await region.getByRole('table', { name: 'Warning rules' }).waitFor();
+    await page.mouse.move(0, 0);
+    await page.screenshot(shot('portfolio-risk'));
+    await region.getByRole('tab', { name: 'Income & tax' }).click();
+    await region.getByRole('form', { name: 'Loss carried from before the ledger' }).waitFor();
+    await page.mouse.move(0, 0);
+    await page.screenshot(shot('portfolio-income'));
+    await region.getByRole('tab', { name: 'Net worth' }).click();
+    await region.getByRole('table', { name: 'Net worth today' }).waitFor();
+    await page.mouse.move(0, 0);
+    await page.screenshot(shot('portfolio-net-worth'));
+  } finally {
+    await clearLedger(page);
+  }
+});
+
 test('a Tel Aviv security found on Yahoo', async ({ page }) => {
   await freshStart(page);
   await page.getByRole('button', { name: /^Symbol search: / }).click();
@@ -447,6 +525,9 @@ test('the chart', async ({ page }) => {
   // Settings › Equity (DEF9).
   await page.getByRole('tab', { name: 'Equity', exact: true }).click();
   await page.getByRole('dialog', { name: 'Settings' }).screenshot(shot('settings-equity'));
+  // Settings › Portfolio (XY14, XY15).
+  await page.getByRole('tab', { name: 'Portfolio', exact: true }).click();
+  await page.getByRole('dialog', { name: 'Settings' }).screenshot(shot('settings-portfolio'));
   // Settings › Day trading: every DT round's defaults (DT16).
   await page.getByRole('tab', { name: 'Day trading', exact: true }).click();
   await page.getByRole('dialog', { name: 'Settings' }).screenshot(shot('settings-day-trading'));

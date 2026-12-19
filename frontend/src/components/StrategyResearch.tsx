@@ -4,7 +4,7 @@ import { useState } from 'react';
 import type { BacktestQuery } from '../api/backtest.ts';
 import { errorText } from '../api/client.ts';
 import { runResearch, saveResearch, useResearchList, type SavedResearch } from '../api/research.ts';
-import { activeWatchlist, useWatchlists } from '../api/watchlists.ts';
+import { activeWatchlist, useShownWatchlists } from '../api/watchlists.ts';
 import { useStrategyStore } from '../store/strategyStore.ts';
 import { useWatchlistStore } from '../store/watchlistStore.ts';
 import { LearnLink } from './LearnLink.tsx';
@@ -20,7 +20,7 @@ import { Button } from './Button.tsx';
  */
 export function StrategyResearch({ query }: { query: BacktestQuery }) {
   const watchlist = activeWatchlist(
-    useWatchlists().data ?? [],
+    useShownWatchlists() ?? [],
     useWatchlistStore((s) => s.active),
   );
   const taken = useResearchList().data ?? [];

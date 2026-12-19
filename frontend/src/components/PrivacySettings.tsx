@@ -10,11 +10,12 @@ const LEVELS = ['env', ...LOG_LEVELS] as const;
 /**
  * Settings › Keys & privacy (DEF11, ADR 0141): each key set or not with the command that sets it
  * (a key lives only in `.env` and never reaches this screen), where the backend sends what, and
- * the log level (at once).
+ * the log level (at once), and the switch that lets Claude read the real portfolio (XY16).
  */
 export function PrivacySettings() {
   const privacy = usePrivacy();
-  const level = useSettingsStore((s) => s.privacy.log_level);
+  const privacySettings = useSettingsStore((s) => s.privacy);
+  const level = privacySettings.log_level;
   const set = useSettingsStore((s) => s.set);
   const p = privacy.data;
   if (p === undefined) {
@@ -66,6 +67,28 @@ export function PrivacySettings() {
         </ul>
       </fieldset>
       <fieldset className={styles.group}>
+        <legend className={panel.label}>Claude and the real portfolio</legend>
+        <label className={panel.check}>
+          <input
+            type="checkbox"
+            checked={privacySettings.portfolio_tools}
+            onChange={(event) => {
+              set({ privacy: { ...privacySettings, portfolio_tools: event.target.checked } });
+            }}
+          />
+          Let Claude read my real portfolio
+        </label>
+        <p className={styles.hint}>
+          Off: the chat and the MCP server have no tool of the portfolio, and its tools&apos;
+          answers earlier in a conversation are withheld from its next turns (what Claude wrote from
+          them stays: start a new conversation); the skills never read it. On: they can read the
+          accounts, holdings, transactions (without your notes), value, allocation, risk, income and
+          tax, and compute a rebalancing plan; they change nothing and trade nothing. What they read
+          goes to Anthropic with your question. Claude Desktop reads its tools when it connects:
+          restart it after turning this on.
+        </p>
+      </fieldset>
+      <fieldset className={styles.group}>
         <legend className={panel.label}>Log</legend>
         <SettingChoice
           id="log-level"
@@ -74,7 +97,7 @@ export function PrivacySettings() {
           all={LEVELS}
           names={{ env: `As .env says (${p.env_log_level})` }}
           onChange={(next) => {
-            set({ privacy: { log_level: next === 'env' ? null : next } });
+            set({ privacy: { ...privacySettings, log_level: next === 'env' ? null : next } });
           }}
         />
         <p className={styles.hint}>Applies at once. The log never holds a key, at any level.</p>

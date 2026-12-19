@@ -46,9 +46,23 @@ user's machine.
 - **A wide and split side panel** (UT3, ADR 0184): each tab keeps its own width, Strategy opens at half the window
   and Widen the panel makes any tab so; Open below (or Shift+click on the rail) shows a second tab under the first,
   with a line between them; from 600 px Strategy, Scan, the Journal and the leaderboard lay out in two columns.
-- **The notification centre** (UT4, ADR 0188): a bell in the top bar with the unread count keeps, for 30 days, the
+- **The notification centre** (UT4, ADR 0189): a bell in the top bar with the unread count keeps, for 30 days, the
   alerts and watchers that fired, the follow-ups, the paper accounts' notes, a failed backup and the app's failures
   and Undo toasts, whatever the channels say; a click goes where it happened, and every window shows the same.
+- **Today** (UT5, ADR 0192): a rail page of what changed in your own things since the last look: what fired, the
+  paper accounts and their fills, the journal's closed decisions, today's and tomorrow's calendar, the agent's
+  proposals, data problems, the watchlists' movers and the portfolio's new rows and moves; each row opens where it
+  lives, and Mark all as seen moves the boundary in every window. It can be the start-up view.
+- **Charts on the pages** (UT6, ADR 0193): a backtest's equity and rolling statistics, the portfolio's value, the
+  research lines, Israel over time and the Planner's charts read the point under the pointer on a line above the
+  plot, zoom by a drag or Ctrl and the wheel (the value axis fitting the range, Reset zoom beside it) and save a PNG
+  with their title and legend in the current theme.
+- **The navigator under the chart** (UT8, ADR 0196): a thin strip with every loaded close and the visible window as a
+  box: drag it to move, drag an edge to zoom, click beside it to jump; it follows the chart's zoom and scroll, loads
+  older bars at its left end and stops at a replay's bar. Off in Settings › Chart.
+- **The Planner's results as a story** (UT7, ADR 0195): each result opens with one sentence that answers the tab
+  (the end value in real shekels, the nominal in brackets), then its main chart, then the numbers; the run's own
+  notes stay in view and the model's fixed assumptions fold under "Assumptions (N)", open on a tab's first time.
 
 **Settings and my defaults**
 - One Settings dialog on the gear: its sections in a list (General, Appearance, Chart, Numbers, Dates & time, Currency, Day trading, Market data,
@@ -266,6 +280,35 @@ user's machine.
   (agorot shown in shekels), decimals, days with no price and bars dropped, and adds it to the universe's Added
   group (kept in `app.db`) and a watchlist, with Undo. It works wherever a symbol is typed and is backfilled, but
   joins no whole-universe run, so no existing result moves; Remove is refused while anything uses it.
+- **The real portfolio's ledger** (XY12, ADR 0190): the **Portfolio** page (a rail page, marked **Real**) keeps your
+  accounts (brokerage, study and provident funds, pension, cash) and their transactions, typed in a form or imported
+  from your broker's CSV through a column mapping you save (Hebrew, Windows-1255, Israeli numbers and dates), with a
+  preview of every row and an Undo of the whole import. The holdings show their units and their first-in-first-out
+  cost (the Planner's rule) in the transaction's currency and in shekels at each lot's buy day's Bank of Israel rate;
+  a sell of more than held is refused, and splits are proposed from Yahoo's list for you to confirm. No broker, no
+  key, no order; Claude reads it only with the switch in Settings › Keys & privacy on (XY16).
+- **The real portfolio's value and returns** (XY13, ADR 0191): the Portfolio page's **Performance** tab shows the
+  value each day of an account or of every real one, in shekels or dollars, against the money put in or as growth
+  against a benchmark (S&P 500 Total Return by default); the time-weighted and money-weighted returns since the
+  start, this year and the last year; and in shekels what the prices and the dollar's move made. A study or
+  provident fund (or a theoretical Model portfolio) can have a **basket** of securities with weights, fees and a
+  hedged share that moves its value every day between the balances its reports give; a holding with no bars takes
+  the prices you type.
+- **The real portfolio's allocation, plan, risk and tax** (XY14 and XY15, ADR 0194): the **Allocation** tab shows
+  the portfolio by holding, asset type, sector, currency or account against the targets you set, and a
+  **rebalancing plan** in whole units (new money only, or with sales) with each account's fees and each sale's
+  capital-gains tax from its first-in-first-out lots; exempt accounts sell first. It is a list to read: nothing is
+  sent. The **Risk** tab gives the one-day VaR and ES (normal and historical), each holding's part and five warnings
+  with their numbers; **Income & tax** the dividends received and announced and an estimated capital-gains tax by
+  year with the losses set off, and a loss carried from before the ledger. Fees, exemption and thresholds are in
+  the account's Fees & tax dialog and Settings › Portfolio.
+- **The real portfolio across the app** (XY16, ADR 0197): your real trades as marks on the chart and a dotted
+  average-cost line per account that holds the symbol (Settings › Chart, a box per account); a read-only
+  **Holdings: <account>** watchlist per account, with **Copy to a new list…**; **Start from my portfolio** in the
+  Planner's Market and Withdraw tabs (the accounts you pick give the mix, today's value and the cost share); a **Net
+  worth** tab with the Planner's apartment less its mortgage; and **Let Claude read my real portfolio** in Settings ›
+  Keys & privacy (off at first): only then do the chat and the MCP server get eight read tools of the portfolio,
+  which change nothing.
 - **Day trading, reviewed** (ADR 0140): the Phase DT review register (`docs/DT_REVIEW.md`), a learn index page
   ("Day trading: the path, page by page") and the guide's "Day trading: where to start"; its open items closed
   (ADR 0144): "beats the constant" only by a Diebold-Mariano test at Settings' confidence, each odds source beside

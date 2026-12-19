@@ -60,7 +60,8 @@ const RESULT: EquityWorlds = {
   last_start: null,
   index_symbol: 'SPY',
   seconds: 1,
-  warnings: ['Dividends are not modelled: the prices are split-adjusted only'],
+  warnings: [],
+  assumptions: ['Dividends are not modelled: the prices are split-adjusted only'],
   verified: false,
 };
 
@@ -168,6 +169,7 @@ describe('PlannerEquityWorlds', () => {
           assets: [],
           path: [],
           warnings: [],
+          assumptions: [],
         },
       },
     });

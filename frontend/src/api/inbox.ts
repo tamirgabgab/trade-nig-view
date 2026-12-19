@@ -3,7 +3,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { apiDelete, apiGet, apiPost, checked, type Schemas } from './client.ts';
 
 /**
- * The notification centre (UT4, ADR 0188), `/api/inbox`: the backend's events (alerts and
+ * The notification centre (UT4, ADR 0189), `/api/inbox`: the backend's events (alerts and
  * watchers that fired, follow-ups, the paper accounts' notes, a failed backup) and the page's
  * kept toasts, newest first, with the unread count. Polled, so two windows agree.
  */

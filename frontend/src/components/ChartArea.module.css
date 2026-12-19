@@ -7,6 +7,12 @@
   min-height: 0;
 }
 
+/* The navigator's strip (UT8) takes the area's bottom: the overlays placed from the bottom
+   (the replay bar, the older-bars pill, the latest button) rise by its height. */
+.withNavigator {
+  --navigator-height: 40px;
+}
+
 /* The active chart of several (G9): a 1px accent frame over its edges. */
 .active::after {
   content: '';
@@ -119,7 +125,7 @@
 
 .olderPill {
   position: absolute;
-  bottom: var(--space-3);
+  bottom: calc(var(--space-3) + var(--navigator-height, 0px));
   left: var(--space-3);
   z-index: 3;
   margin: 0;
@@ -169,7 +175,7 @@
 .latest {
   position: absolute;
   right: 72px;
-  bottom: 40px;
+  bottom: calc(40px + var(--navigator-height, 0px));
   z-index: 3;
   border: 1px solid var(--color-border-strong);
   background: var(--color-surface-raised);

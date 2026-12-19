@@ -946,11 +946,11 @@ no broker, no order. The questions before each round are at the end of the plan.
 - [x] XY10 — The chat proposes on the chart: drawings, indicators, alerts, screens, a strategy draft, each confirmed
 - [x] XY11 — The chat and the bot: watchers and paper agents, through the existing gates (ADR 0185)
 - [x] XY11b — Find a Tel Aviv security by Yahoo's search and add it to the universe (the user's answer before AB5) (ADR 0187)
-- [ ] XY12 — My real portfolio, the ledger: accounts, transactions, CSV import, holdings, cost basis
-- [ ] XY13 — Value and performance: the daily value, TWR and MWR, shekels and dollars
-- [ ] XY14 — Allocation, targets and a rebalancing plan with its tax and fees
-- [ ] XY15 — Risk, income and tax by year
-- [ ] XY16 — The portfolio in the rest of the app: the chart, the Planner, net worth, Claude behind its switch
+- [x] XY12 — My real portfolio, the ledger: accounts, transactions, CSV import, holdings, cost basis (ADR 0190)
+- [x] XY13 — Value and performance: the daily value, TWR and MWR, shekels and dollars; a fund moved by its basket (ADR 0191)
+- [x] XY14 — Allocation, targets and a rebalancing plan with its tax and fees (ADR 0194)
+- [x] XY15 — Risk, income and tax by year (ADR 0194)
+- [x] XY16 — The portfolio in the rest of the app: the chart, the Planner, net worth, Claude behind its switch (ADR 0197)
 - [ ] XY17 — The close: a review of the phase, the guide, the learn pages, one combined demo
 
 ### Phase AB — A fast and steady CI, a safe app.db, Tel Aviv funds, the snapshot fix (done 2026-12-18)
@@ -974,11 +974,15 @@ against XY10 to XY17 is the user's call. The questions before each round are at 
 - [x] UT2 — The right rail with names and pinned tabs; transitions between views and of the side panel (ADR 0182)
 - [x] UT3 — The side panel wide (half the window) and split (two tabs at once); two-column layouts when wide (ADR 0184)
 - [x] UT4 — The notification centre: a bell with unread messages, every message kept with a link to its place
-  (ADR 0188)
-- [ ] UT5 — The Today view: what changed in your own things since the last look, pulled, never pushed
-- [ ] UT6 — One kit for the page charts: the axis, a hover readout, a crosshair, zoom, PNG
-- [ ] UT7 — The Planner's results as a story: a sentence, the chart, the numbers; the assumptions folded
-- [ ] UT8 — A navigator under the chart: the whole history, the visible window as a box to drag
+  (ADR 0189)
+- [x] UT5 — The Today view: what changed in your own things since the last look, pulled, never pushed
+  (ADR 0192)
+- [x] UT6 — One kit for the page charts: the axis, a hover readout, a crosshair, zoom, PNG
+  (ADR 0193)
+- [x] UT7 — The Planner's results as a story: a sentence, the chart, the numbers; the assumptions folded
+  (ADR 0195)
+- [x] UT8 — A navigator under the chart: the whole history, the visible window as a box to drag
+  (ADR 0196)
 - [ ] UT9 — The close: a review of the phase, the guide, one combined demo
 
 ### Phase SA — Small additions (planned 2026-12-18)
@@ -991,8 +995,8 @@ existing number changes.
 ### Phase TY — Trinity and yield: withdrawal rules, deposits, distributions, Home vs Market compared (planned 2026-12-19)
 Asked for by the user on 2026-12-19 ([TY_PLAN.md](TY_PLAN.md)): 22 of 34 proposals for the Withdraw tab (the
 "Trinity" research), the tracking of the user's own sum and the Home vs Market comparison. No existing number moves:
-every rule, deposit kind, world model and metric is new and off by default. Its place against XY12 to XY17 and UT5
-to UT9 is the user's call. The questions before each round are in the plan.
+every rule, deposit kind, world model and metric is new and off by default. Its place against XY17 and UT9 is the
+user's call. The questions before each round are in the plan.
 - [ ] TY0 — The objective: one choice for every study (the end value, the area under the net worth, the total
   withdrawals, PV of income plus a bequest, CRRA utility, the worst year, P(goal))
 - [ ] TY1 — The rule engine opened; the target-balance rule with negative withdrawals (injections) and its caps

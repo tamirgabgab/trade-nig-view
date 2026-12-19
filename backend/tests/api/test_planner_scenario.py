@@ -208,9 +208,9 @@ def test_what_the_answer_depends_on(client: TestClient) -> None:
 def test_a_breakeven_market_return_says_when_the_mixes_differ(client: TestClient) -> None:
     other = {"market": {**MARKET, "assets": [{"symbol": "NVDA"}]}}
     apartment = {"home": {**HOME, "start": "2016-01-15"}, "market": MARKET}
-    notes = post(client, "run", x=apartment, y=other, end="2021-01-15")["warnings"]
+    notes = post(client, "run", x=apartment, y=other, end="2021-01-15")["assumptions"]
     assert any("hold different mixes" in note for note in notes)
-    assert not any("different mixes" in note for note in post(client, "run")["warnings"])
+    assert not any("different mixes" in note for note in post(client, "run")["assumptions"])
 
 
 def test_two_market_options_have_no_apartment_to_explain(client: TestClient) -> None:
@@ -274,9 +274,9 @@ def test_a_study_says_when_history_does_not_reach_the_apartment(client: TestClie
         "The schedule after the sale holds the Bank of Israel rate flat past its last "
         "published value"
     ]
-    notes = post(client, "study", horizons_years=[5])["warnings"]
-    assert any("rates do not follow the Bank of Israel rate" in note for note in notes)
-    assert any("differ only by the market" in note for note in notes)
+    body = post(client, "study", horizons_years=[5])
+    assert any("rates do not follow the Bank of Israel rate" in note for note in body["warnings"])
+    assert any("differ only by the market" in note for note in body["assumptions"])
     quiet = post(client, "study", horizons_years=[5], follow_rates=False)["warnings"]
     assert not any("do not follow" in note for note in quiet)
 
@@ -346,9 +346,10 @@ def test_two_mixes_that_differ_only_by_the_shekel_rate_are_different_mixes(
     in_shekels = {"market": {**MARKET, "use_fx": True}}
     late = {"x": {"home": {**HOME, "start": "2016-01-15"}, "market": MARKET}, "end": "2021-01-15"}
     assert any(
-        "different mixes" in note for note in post(client, "run", y=in_shekels, **late)["warnings"]
+        "different mixes" in note
+        for note in post(client, "run", y=in_shekels, **late)["assumptions"]
     )
-    assert not any("different mixes" in note for note in post(client, "run", **late)["warnings"])
+    assert not any("different mixes" in note for note in post(client, "run", **late)["assumptions"])
 
 
 def test_two_apartments_bought_in_different_months(client: TestClient) -> None:

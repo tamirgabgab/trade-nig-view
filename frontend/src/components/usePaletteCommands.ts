@@ -317,6 +317,24 @@ export function usePaletteCommands(): Command[] {
       },
     },
     {
+      id: 'go-today',
+      group: 'View',
+      label: 'Open Today',
+      keywords: 'today home since last look what changed fired fills calendar movers news',
+      run: () => {
+        ui().setView('today');
+      },
+    },
+    {
+      id: 'go-portfolio',
+      group: 'View',
+      label: 'Open portfolio',
+      keywords: 'real portfolio ledger holdings transactions cost basis fifo import csv broker',
+      run: () => {
+        ui().setView('portfolio');
+      },
+    },
+    {
       id: 'go-markets',
       group: 'View',
       label: 'Go to markets',

@@ -13,6 +13,8 @@ import {
   ListTree,
   MessageSquare,
   MonitorDot,
+  Sunrise,
+  WalletCards,
   Newspaper,
   Radar,
   Route,
@@ -156,6 +158,13 @@ export const RAIL_ENTRIES: readonly RailEntry[] = [
   },
   { id: 'learn', title: 'Learn pages', icon: BookOpen, group: 'Learn' },
   {
+    id: 'today',
+    title: 'Today',
+    icon: Sunrise,
+    group: 'Pages',
+    tooltip: 'Open Today: what changed in your own things since the last look',
+  },
+  {
     id: 'calendar',
     title: 'Calendar',
     icon: CalendarRange,
@@ -175,6 +184,13 @@ export const RAIL_ENTRIES: readonly RailEntry[] = [
     icon: MonitorDot,
     group: 'Pages',
     tooltip: 'Open the watch board: every watcher × symbol, its state and distance to firing',
+  },
+  {
+    id: 'portfolio',
+    title: 'Portfolio',
+    icon: WalletCards,
+    group: 'Pages',
+    tooltip: 'Open your real portfolio: accounts, transactions, holdings at their cost',
   },
 ];
 

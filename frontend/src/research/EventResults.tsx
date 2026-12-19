@@ -283,6 +283,7 @@ export function EventResults({ result }: { result: StudyResult }) {
             }}
             level={0}
             label="The average net path after an occurrence, with its 10 to 90 % band and the baseline"
+            title="Average path after the event"
             readout={(i) => {
               const p = v.path[i];
               return p === undefined

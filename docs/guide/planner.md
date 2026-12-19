@@ -31,6 +31,11 @@ advice.
     −50 %.
   - **Draw a path:** draws one path (seed 1); without it the path is the mean.
   - **Use a rate path:** replaces all of the above and every Bank of Israel rate, see [A rate path](#a-rate-path).
+- After a run, the results open with one sentence that answers the tab's question (the end value in real shekels,
+  today's money, with the nominal value in brackets), then the tab's main chart, then the cards and tables. The
+  notes about this run (data, rates, values held flat, inputs that had no effect) stand under the sentence. The
+  model's fixed simplifications (taxed every year, no dividend tax, one path, …) are folded under **Assumptions
+  (N)**: open the first time a tab shows them, folded from then on (remembered in Settings).
 - After a run, **Download CSV: …** beside a table downloads it.
 - When an input stops a run (in Market, Apartment, Compare or Withdraw), the message names it, and **Go to the field**
   switches to the input's tab and option, scrolls to it and focuses it; it reads **Go to the field (option B)** when
@@ -260,6 +265,20 @@ it has none). See [Same money](learn:same-money).
   B** load that one option of the saved scenario as option B, keeping option A (with **Undo** too).
 - More in [Overlapping windows](learn:overlapping-windows), [Simulated worlds](learn:simulated-worlds),
   [Risk metrics](learn:risk-metrics) and [What the answer depends on](learn:what-the-answer-depends-on).
+
+## Start from my portfolio
+
+**Start from my portfolio** (on the Market tab, and on the Withdraw tab for a capital you enter) opens a list of
+your real accounts ([The real portfolio](learn:guide-portfolio)); at first the accounts of securities are ticked,
+not the funds valued by their balances, whose tax differs. **Fill the plan**:
+
+- **Market:** the holdings by today's value become the mix, and today's value one deposit on the plan's first day
+  (the earliest of its deposits); the recurring deposits are dropped.
+- **Withdraw:** today's value becomes the **Starting capital ₪**, and the lots' shekel cost (with the cash) over the
+  value the **Cost share %**, so the tax on the withdrawals reads the real gain; the holdings become the mix too.
+
+A holding with no bars stays in the value and out of the mix, and the toast names it; a fund's value counts as its
+cost (the ledger has no lots for it). Everything stays editable, and the toast's **Undo** puts the form back.
 
 ## Withdraw
 

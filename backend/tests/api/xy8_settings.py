@@ -1,5 +1,6 @@
 """The settings fields added after the snapshots (XY8's Chat task, UT2's rail in General, SA1's
-recent symbols and last styles in Tools, UT4's notification centre days, DEF12 and DEF13's knobs):
+recent symbols and last styles in Tools, UT4's notification centre days, UT5's last look at Today,
+DEF12 and DEF13's knobs):
 the snapshot tests take them out of the document, checked at their defaults, then compare the rest
 as before."""
 
@@ -17,12 +18,16 @@ def without_xy8(settings: dict[str, Any]) -> dict[str, Any]:
     assert settings["tools"].pop("recent_symbols") == []
     assert settings["tools"].pop("last_style") == {}
     assert settings["notifications"].pop("inbox_days") == default.notifications.inbox_days  # UT4
+    assert settings["general"].pop("today_seen") is None  # UT5
+    assert settings["general"].pop("planner_seen") == []  # UT7
+    assert settings.pop("portfolio") == default.portfolio.model_dump(mode="json")  # XY14, XY15
+    assert settings["privacy"].pop("portfolio_tools") is False  # XY16
     return without_def12(settings)
 
 
-#: DEF12 and DEF13's fields (ADR 0188), by section; each at today's value.
+#: DEF12 and DEF13's fields (ADR 0188), and UT8's navigator, by section; each at today's value.
 DEF12_FIELDS = {
-    "chart": ["profile"],
+    "chart": ["profile", "navigator"],  # and UT8's navigator, which the chart snapshots hold
     "dates": ["ics_event_min", "ics_months"],
     "market_data": ["background_min"],
     "claude": ["chat_kept", "chat_proposals", "chat_research_a_day", "chat_tool_calls"],
@@ -49,4 +54,7 @@ def without_def12(settings: dict[str, Any]) -> dict[str, Any]:
         if section in settings:
             for name in names:
                 assert settings[section].pop(name) == default[section][name], (section, name)
+    if "chart" in settings:  # XY16's real trades on the chart, which the chart snapshots hold
+        marks = settings["chart"]["marks"]
+        assert (marks.pop("ledger"), marks.pop("ledger_off")) == (True, [])
     return settings

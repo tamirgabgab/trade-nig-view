@@ -509,6 +509,24 @@ describe('ChartEngine', () => {
     expect(lwc.state.unsubscribe).toHaveBeenCalled();
     expect(lwc.state.remove).toHaveBeenCalled();
   });
+  it("keeps each real account's cost line across a change of chart type, and [] removes them (XY16)", () => {
+    const { engine: chart, candles } = engine();
+    chart.setBars(BARS, { decimals: 2, hasVolume: true, resetView: true });
+    chart.setCostLines([
+      { price: 101.5, title: 'Leumi cost' },
+      { price: 99, title: 'IBI cost' },
+    ]);
+    expect(candles.priceLines).toEqual([
+      expect.objectContaining({ price: 101.5, title: 'Leumi cost', axisLabelVisible: true }),
+      expect.objectContaining({ price: 99, title: 'IBI cost' }),
+    ]);
+    chart.setChartType('line');
+    const line = lwc.state.series.at(-1);
+    expect(line?.priceLines.map((l) => l.price)).toEqual([101.5, 99]);
+    chart.setCostLines([]);
+    expect(line?.priceLines).toEqual([]);
+  });
+
   it('swaps the main series for another chart type and re-renders the same bars', () => {
     const { engine: chart, candles } = engine();
     chart.setBars(BARS, { decimals: 2, hasVolume: true, resetView: true });

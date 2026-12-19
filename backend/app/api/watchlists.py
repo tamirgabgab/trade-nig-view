@@ -8,8 +8,11 @@ from typing import Annotated, Any, get_args
 from fastapi import APIRouter, Depends, Query, Response
 
 from app.api.deps import get_universe, get_watchlists
+from app.api.ledger import Store as Ledger
 from app.data.universe import Universe
 from app.errors import ChartLabError
+from app.ledger import book
+from app.ledger.performance import EMPTY
 from app.models.layouts import DocumentName
 from app.models.symbols import Sector
 from app.models.watchlists import (
@@ -22,6 +25,7 @@ from app.models.watchlists import (
     WatchlistUpdate,
 )
 from app.storage.documents import Document, DocumentStore
+from app.storage.ledger import LedgerStore
 
 router = APIRouter(tags=["watchlists"])
 
@@ -153,6 +157,36 @@ def _canonical(universe: Universe, sections: list[WatchlistSection]) -> list[Wat
     return result
 
 
+#: The start of an account's holdings list's name (XY16).
+HOLDINGS = "Holdings: "
+
+
+def holdings_lists(ledger: LedgerStore, universe: Universe) -> list[WatchlistDocument]:
+    """One read-only list per real account that holds something with bars (XY16, answer 4): its
+    symbols in step with the ledger, by account name; a Model portfolio is out."""
+    names = {a.id: a.name for a in ledger.accounts() if a.kind != "model"}
+    held: dict[int, set[str]] = {}
+    for h in book.run(ledger.transactions(), lambda _: None).holdings.values():
+        info = universe.resolve(h.symbol)
+        if h.units > EMPTY and h.account_id in names and info is not None:
+            held.setdefault(h.account_id, set()).add(info.symbol)
+    out: list[WatchlistDocument] = []
+    for account, symbols in sorted(held.items(), key=lambda kv: names[kv[0]]):
+        # The section's title has 40 characters at most, an account's name 60.
+        section = WatchlistSection(title=names[account][:40], symbols=sorted(symbols)[:MAX_SYMBOLS])
+        name = f"{HOLDINGS}{names[account]}"
+        out.append(WatchlistDocument(name=name, revision=0, updated_at="", sections=[section]))
+    return out
+
+
+def _not_holdings(name: str) -> None:
+    if name.startswith(HOLDINGS):
+        raise InvalidWatchlistError(
+            f"{name!r} is an account's holdings, kept in step with the ledger: copy its symbols "
+            "into a list of your own to change them"
+        )
+
+
 @router.get("/watchlists", response_model=WatchlistList)
 def list_watchlists(
     universe: Annotated[Universe, Depends(get_universe)],
@@ -164,7 +198,17 @@ def list_watchlists(
         # Without a symbol deleted since (a save that raced the delete's clean-up): the list
         # reads, and saves back, as it can be saved.
         section.symbols = [s for s in section.symbols if universe.resolve(s) is not None]
-    return WatchlistList(watchlists=saved or [default_watchlist(universe)])
+    mine = [w for w in saved if not w.name.startswith(HOLDINGS)]
+    return WatchlistList(watchlists=mine or [default_watchlist(universe)])
+
+
+@router.get("/watchlists/holdings", response_model=WatchlistList)
+def holdings_watchlists(
+    universe: Annotated[Universe, Depends(get_universe)], ledger: Ledger
+) -> WatchlistList:
+    """Each real account's holdings as a read-only list (XY16): the screen's read. Personal, so
+    no Claude tool and no skill reads it (CLAUDE.md §10)."""
+    return WatchlistList(watchlists=holdings_lists(ledger, universe))
 
 
 @router.put("/watchlists/{name}", response_model=WatchlistDocument, responses=_CONFLICT)
@@ -175,6 +219,7 @@ def put_watchlist(
     store: Annotated[DocumentStore, Depends(get_watchlists)],
 ) -> WatchlistDocument:
     """Create (``revision`` 0) or replace a watchlist; a stale ``revision`` is a 409."""
+    _not_holdings(name)
     sections = _canonical(universe, body.sections)
     document: Document = {
         "schema_version": SCHEMA_VERSION,
@@ -200,4 +245,5 @@ def delete_watchlist(
     store: Annotated[DocumentStore, Depends(get_watchlists)],
 ) -> None:
     """Delete a watchlist; a stale ``revision`` is a 409."""
+    _not_holdings(name)
     store.delete(name, revision)

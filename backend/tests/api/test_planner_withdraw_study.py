@@ -110,7 +110,7 @@ def test_the_published_cpi_ends_the_windows(client: TestClient) -> None:
     assert body["realizations"][-1]["start"] == "2016-08-15"
     assert "CPI" in body["after"]
     # On an assumed CPI the page says every window has the same inflation.
-    assert any("same inflation" in note for note in study(client)["warnings"])
+    assert any("same inflation" in note for note in study(client)["assumptions"])
 
 
 def test_a_percent_rule_has_an_income_and_no_amount_to_look_for(client: TestClient) -> None:
@@ -150,7 +150,7 @@ def test_an_apartment_in_every_window(client: TestClient) -> None:
     assert runs[0]["start"] == "2002-01-15"
     # An assumed growth is the same in every window, and the page says so.
     assumed = study(client, home={**HOME, "growth": "assumed"})
-    assert any("same in every window" in note for note in assumed["warnings"])
+    assert any("same in every window" in note for note in assumed["assumptions"])
 
 
 def test_the_linear_rule_is_off_in_the_windows(client: TestClient) -> None:
@@ -177,7 +177,7 @@ def test_the_linear_rule_is_off_in_the_windows(client: TestClient) -> None:
     lefts = {round(r["left"]) for r in body["realizations"]}
     assert lefts == {round(body["start_worth"])}
     assert body["start_worth"] < 2_000_000
-    assert any("linear rule is off" in note for note in body["warnings"])
+    assert any("linear rule is off" in note for note in body["assumptions"])
 
 
 def test_windows_that_cannot_run(client: TestClient) -> None:

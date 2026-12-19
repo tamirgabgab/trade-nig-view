@@ -1,0 +1,349 @@
+"""XY14 and XY15 (ADR 0194): ``/api/ledger`` allocation, targets, plan, account terms, risk,
+income and the carried loss."""
+
+from __future__ import annotations
+
+from datetime import UTC, datetime, timedelta
+from typing import Any
+
+import pytest
+from fastapi.testclient import TestClient
+
+from app.errors import DataUnavailableError
+from app.models.symbols import SymbolInfo
+
+
+def _account(
+    client: TestClient, kind: str = "brokerage", currency: str = "ILS", name: str = "A"
+) -> int:
+    made = client.post(
+        "/api/ledger/accounts", json={"name": name, "currency": currency, "kind": kind}
+    )
+    assert made.status_code == 201, made.text
+    return int(made.json()["id"])
+
+
+def _add(client: TestClient, account: int, **body: object) -> None:
+    made = client.post("/api/ledger/transactions", json={"account_id": account, **body})
+    assert made.status_code == 201, made.text
+
+
+def _get(client: TestClient, path: str) -> Any:
+    got = client.get(f"/api/ledger/{path}")
+    assert got.status_code == 200, got.text
+    return got.json()
+
+
+def _brokerage(client: TestClient) -> int:
+    """5,000 shekels in, 10 AAA bought for $1,010 at the day's rate (a dollar deposit first)."""
+    a = _account(client)
+    _add(client, a, kind="deposit", currency="ILS", amount=5000, day="2026-01-26")
+    _add(client, a, kind="deposit", currency="USD", amount=1010, day="2026-01-26")
+    _add(client, a, kind="buy", currency="USD", symbol="AAA", units=10, price=101, day="2026-01-26")
+    return a
+
+
+def test_an_empty_ledger_has_an_empty_allocation(client: TestClient) -> None:
+    body = _get(client, "allocation")
+    assert body["total"] == 0
+    assert set(body["dimensions"]) == {"holding", "asset_type", "sector", "currency", "account"}
+    assert all(rows == [] for rows in body["dimensions"].values())
+    assert body["active"] is None
+
+
+def test_the_allocation_adds_up_to_performances_last_value(client: TestClient) -> None:
+    _brokerage(client)
+    body = _get(client, "allocation")
+    last = _get(client, "performance?currency=ILS&benchmark=")["value"][-1]
+    assert body["total"] == pytest.approx(last)
+    holding = {g["name"]: g for g in body["dimensions"]["holding"]}
+    assert set(holding) == {"AAA", "Cash"}
+    assert sum(g["weight"] for g in holding.values()) == pytest.approx(1)
+    assert {g["name"] for g in body["dimensions"]["asset_type"]} == {"Stocks", "Cash"}
+    assert {g["name"] for g in body["dimensions"]["currency"]} == {"USD", "ILS"}
+    assert len(body["tradable"]) == 1
+
+
+def test_targets_that_do_not_sum_to_100_are_refused(client: TestClient) -> None:
+    bad = client.put("/api/ledger/targets/holding", json={"weights": {"AAA": 60, "Cash": 30}})
+    assert bad.status_code == 422
+    assert "90" in bad.json()["detail"]
+    assert client.put("/api/ledger/targets/holding", json={"weights": {}}).status_code == 422
+    neg = client.put("/api/ledger/targets/holding", json={"weights": {"AAA": 110, "Cash": -10}})
+    assert neg.status_code == 422
+    assert client.put("/api/ledger/targets/nope", json={"weights": {"A": 100}}).status_code == 422
+
+
+def test_targets_are_kept_per_dimension_one_active(client: TestClient) -> None:
+    _brokerage(client)
+    ok = client.put("/api/ledger/targets/holding", json={"weights": {"AAA": 80, "Cash": 20}})
+    assert ok.status_code == 204
+    put = client.put("/api/ledger/targets/currency", json={"weights": {"USD": 50, "ILS": 50}})
+    assert put.status_code == 204
+    body = _get(client, "allocation")
+    assert body["active"] == "currency"
+    assert body["targets"]["holding"] == {"AAA": 80, "Cash": 20}
+    aaa = next(g for g in body["dimensions"]["holding"] if g["name"] == "AAA")
+    assert aaa["target"] == pytest.approx(0.8)
+    assert aaa["drift"] == pytest.approx(aaa["weight"] - 0.8)
+    assert client.delete("/api/ledger/targets/currency").status_code == 204
+    assert client.delete("/api/ledger/targets/currency").status_code == 404
+    assert _get(client, "allocation")["active"] is None
+
+
+def test_the_plan_is_a_list_and_writes_nothing(client: TestClient) -> None:
+    a = _brokerage(client)
+    nothing = client.post("/api/ledger/plan", json={"dimension": "holding"})
+    assert nothing.status_code == 422
+    client.put("/api/ledger/targets/holding", json={"weights": {"AAA": 90, "Cash": 10}})
+    before = _get(client, "transactions")
+    got = client.post(
+        "/api/ledger/plan",
+        json={"dimension": "holding", "mode": "with_sales", "new_money": 1000, "account_id": a},
+    )
+    assert got.status_code == 200, got.text
+    plan = got.json()
+    assert plan["trades"]
+    assert {t["side"] for t in plan["trades"]} == {"buy"}
+    assert all(float(t["units"]).is_integer() for t in plan["trades"])
+    assert plan["cost"] == pytest.approx(plan["fees"] + plan["tax"])
+    assert {g["name"] for g in plan["after"]} == {"AAA", "Cash"}
+    assert _get(client, "transactions") == before
+
+
+def test_new_money_must_go_to_an_account_that_trades(client: TestClient) -> None:
+    _brokerage(client)
+    fund = _account(client, "study_fund", name="Fund")
+    _add(client, fund, kind="balance", currency="ILS", amount=10_000, day="2026-01-26")
+    client.put("/api/ledger/targets/holding", json={"weights": {"AAA": 100}})
+    refused = client.post(
+        "/api/ledger/plan", json={"dimension": "holding", "new_money": 100, "account_id": fund}
+    )
+    assert refused.status_code == 422
+
+
+def test_an_accounts_fee_and_exemption(client: TestClient) -> None:
+    a = _account(client)
+    fund = _account(client, "study_fund", name="Fund")
+    terms = _get(client, "terms")
+    assert (terms[str(a)]["exempt"], terms[str(fund)]["exempt"]) == (False, True)
+    body = {"fee_min": 15, "fee_pct": 0.1, "tax_exempt": True}
+    assert client.put(f"/api/ledger/accounts/{a}/terms", json=body).status_code == 204
+    assert client.put("/api/ledger/accounts/99/terms", json=body).status_code == 404
+    got = _get(client, "terms")[str(a)]
+    assert (got["fee_min"], got["fee_pct"], got["tax_exempt"], got["exempt"]) == (
+        15,
+        0.1,
+        True,
+        True,
+    )
+    assert client.delete(f"/api/ledger/accounts/{a}").status_code == 204
+    assert str(a) not in _get(client, "terms")
+
+
+def test_the_risk_lists_its_five_warnings(client: TestClient) -> None:
+    _brokerage(client)
+    body = _get(client, "risk")
+    assert [c["rule"] for c in body["checks"]] == [
+        "holding",
+        "currency",
+        "sector",
+        "var_share",
+        "top5",
+    ]
+    holding = body["checks"][0]
+    assert holding["name"] == "AAA"
+    assert holding["threshold"] == pytest.approx(0.20)
+    assert body["level"] == pytest.approx(0.95)
+    assert body["riskless"] > 0
+    # The test bars are short: AAA is left out with its reason, never valued as riskless.
+    assert body["var_normal"] is None or body["periods"] >= 60
+    if body["var_normal"] is None:
+        assert any(e["name"] == "AAA" for e in body["excluded"])
+
+
+def test_income_and_the_tax_years(client: TestClient) -> None:
+    a = _account(client)
+    _add(client, a, kind="deposit", currency="ILS", amount=5000, day="2025-01-02")
+    _add(
+        client, a, kind="buy", currency="ILS", symbol="AAA", units=10, amount=1000, day="2025-01-02"
+    )
+    _add(
+        client,
+        a,
+        kind="sell",
+        currency="ILS",
+        symbol="AAA",
+        units=10,
+        amount=1500,
+        day="2025-06-02",
+    )
+    _add(
+        client,
+        a,
+        kind="dividend",
+        currency="ILS",
+        symbol="AAA",
+        amount=100,
+        tax=25,
+        day="2025-03-02",
+    )
+    body = _get(client, "income")
+    assert [(m["month"], m["net"]) for m in body["months"]] == [("2025-03", 75)]
+    y2025 = next(y for y in body["years"] if y["year"] == 2025)
+    assert y2025["net"] > 0  # by the law, the CPI's rise comes off the 500
+    assert y2025["tax"] == pytest.approx(0.25 * y2025["taxable"])
+    assert y2025["dividends"] == 100
+    assert body["tax_base"] == "law"
+    assert body["not_modelled"]
+    assert (
+        client.put("/api/ledger/carried-loss", json={"amount": 200, "year": 2025}).status_code
+        == 204
+    )
+    again = next(y for y in _get(client, "income")["years"] if y["year"] == 2025)
+    assert again["carried_in"] == 200
+    assert again["taxable"] == pytest.approx(max(y2025["taxable"] - 200, 0))
+    assert client.delete("/api/ledger/carried-loss").status_code == 204
+    assert client.delete("/api/ledger/carried-loss").status_code == 404
+    assert (
+        client.put("/api/ledger/carried-loss", json={"amount": -1, "year": 2025}).status_code == 422
+    )
+
+
+def test_an_exempt_account_is_out_of_the_tax_years(client: TestClient) -> None:
+    a = _account(client, "study_fund")
+    _add(client, a, kind="deposit", currency="ILS", amount=5000, day="2025-01-02")
+    _add(
+        client, a, kind="buy", currency="ILS", symbol="AAA", units=10, amount=1000, day="2025-01-02"
+    )
+    _add(
+        client,
+        a,
+        kind="sell",
+        currency="ILS",
+        symbol="AAA",
+        units=10,
+        amount=1500,
+        day="2025-06-02",
+    )
+    assert all(y["net"] == 0 for y in _get(client, "income")["years"])
+
+
+def test_the_nominal_base_from_settings_taxes_the_nominal_gain(client: TestClient) -> None:
+    a = _account(client)
+    _add(client, a, kind="deposit", currency="ILS", amount=5000, day="2025-01-02")
+    _add(
+        client, a, kind="buy", currency="ILS", symbol="AAA", units=10, amount=1000, day="2025-01-02"
+    )
+    _add(
+        client,
+        a,
+        kind="sell",
+        currency="ILS",
+        symbol="AAA",
+        units=10,
+        amount=1500,
+        day="2025-06-02",
+    )
+    doc = client.get("/api/settings").json()
+    doc["settings"]["portfolio"]["tax_base"] = "nominal"
+    saved = client.put(
+        "/api/settings", json={"revision": doc["revision"], "settings": doc["settings"]}
+    )
+    assert saved.status_code == 200, saved.text
+    body = _get(client, "income")
+    assert body["tax_base"] == "nominal"
+    assert next(y for y in body["years"] if y["year"] == 2025)["net"] == pytest.approx(500)
+
+
+def test_a_day_after_utcs_today_still_counts(client: TestClient) -> None:
+    """A deposit typed with Israel's date just after midnight is UTC's tomorrow."""
+    tomorrow = (datetime.now(UTC).date() + timedelta(days=1)).isoformat()
+    a = _account(client)
+    _add(client, a, kind="deposit", currency="ILS", amount=1000, day=tomorrow)
+    assert _get(client, "allocation")["total"] == pytest.approx(1000)
+    assert _get(client, "performance?currency=ILS&benchmark=")["value"][-1] == pytest.approx(1000)
+
+
+def test_the_plan_never_buys_a_pair(client: TestClient, monkeypatch: pytest.MonkeyPatch) -> None:
+    def pair(info: SymbolInfo) -> bool:
+        return info.symbol == "BBB"
+
+    monkeypatch.setattr("app.api.ledger_allocation.is_pair", pair)
+    a = _brokerage(client)
+    client.put("/api/ledger/targets/holding", json={"weights": {"AAA": 50, "BBB": 50}})
+    got = client.post(
+        "/api/ledger/plan",
+        json={"dimension": "holding", "new_money": 1000, "account_id": a},
+    )
+    assert got.status_code == 200, got.text
+    assert "BBB" not in {t["symbol"] for t in got.json()["trades"]}
+    assert "BBB" in {u["group"] for u in got.json()["unfilled"]}
+
+
+def test_a_holding_with_no_price_is_listed_as_not_covered(client: TestClient) -> None:
+    a = _account(client)
+    _add(client, a, kind="deposit", currency="ILS", amount=5000, day="2025-01-02")
+    _add(
+        client, a, kind="buy", currency="ILS", symbol="ZZZ", units=10, amount=1000, day="2025-01-02"
+    )
+    assert "ZZZ" in _get(client, "income")["not_covered"]
+
+
+def test_a_plan_with_dollars_needs_the_dollar_rate(
+    client: TestClient, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    def missing(_: object) -> object:
+        raise DataUnavailableError("no rate")
+
+    a = _brokerage(client)
+    client.put("/api/ledger/targets/holding", json={"weights": {"AAA": 90, "Cash": 10}})
+    monkeypatch.setattr("app.api.ledger_performance.official_usd_ils", missing)
+    got = client.post("/api/ledger/plan", json={"dimension": "holding", "account_id": a})
+    assert got.status_code == 422
+    assert "dollar rate" in got.json()["detail"]
+
+
+def test_a_planner_start_is_the_value_the_mix_and_the_cost_share(client: TestClient) -> None:
+    """XY16: the accounts that trade by default; the value (cash in) is the allocation's total,
+    the mix the holdings by value, the cost share the lots' shekel cost and the cash over it."""
+    _brokerage(client)
+    fund = _account(client, "study_fund", name="Fund")
+    basket = {"members": [{"symbol": "AAA", "weight": 100}], "hedged": 100}
+    assert client.put(f"/api/ledger/baskets/{fund}", json=basket).status_code == 204
+    _add(client, fund, kind="balance", currency="ILS", amount=3000, day="2026-01-26")
+    start = _get(client, "start")
+    allocation = _get(client, "allocation")
+    held = {g["name"]: g["value"] for g in allocation["dimensions"]["holding"]}
+    assert start["accounts"] == [1]
+    assert start["assets"] == [{"symbol": "AAA", "weight": pytest.approx(100), "currency": "USD"}]
+    assert start["left_out"] == []
+    [aaa] = _get(client, "holdings")["holdings"]
+    cost = aaa["cost_ils"] + held["Cash"]
+    assert start["cost_share_pct"] == pytest.approx(100 * cost / start["value"])
+    assert not any("fund's cost" in w for w in start["warnings"])
+    both = client.get("/api/ledger/start", params={"accounts": [1, fund]}).json()
+    assert both["accounts"] == [1, fund]
+    assert both["value"] == pytest.approx(allocation["total"])
+    assert both["value"] > start["value"]
+    assert any("fund's cost" in w for w in both["warnings"])
+
+
+def test_a_planner_start_leaves_a_symbol_without_bars_out_and_warns_on_a_fund(
+    client: TestClient,
+) -> None:
+    """XY16: a holding with no bars stays in the value, out of the mix; a fund by its balances
+    has no lots, so its value counts as cost, with the warning."""
+    a = _brokerage(client)
+    _add(client, a, kind="buy", currency="USD", symbol="ZZZQ", units=1, amount=50, day="2026-01-05")
+    fund = _account(client, "study_fund", name="Fund")
+    _add(client, fund, kind="balance", currency="ILS", amount=3000, day="2026-01-26")
+    start = _get(client, "start")
+    assert start["left_out"] == ["ZZZQ"]
+    assert [x["symbol"] for x in start["assets"]] == ["AAA"]
+    assert not any("fund's cost" in w for w in start["warnings"])
+    both = client.get("/api/ledger/start", params={"accounts": [a, fund]}).json()
+    assert both["value"] == pytest.approx(start["value"] + 3000)
+    assert any("fund's cost" in w for w in both["warnings"])
+    fund_only = client.get("/api/ledger/start", params={"accounts": [fund]}).json()
+    assert (fund_only["assets"], fund_only["cost_share_pct"]) == ([], 100)

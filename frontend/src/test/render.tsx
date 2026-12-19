@@ -84,6 +84,7 @@ const DEFAULTS: Record<string, () => Route> = {
   '/api/reviews': () => ({ body: [] }),
   // An empty notification centre (UT4) unless a test stubs its own.
   '/api/inbox': () => ({ body: { messages: [], unread: 0 } }),
+  '/api/today': () => ({ body: emptyToday() }),
   ...Object.fromEntries(
     ['day', 'swing', 'position', 'long_term'].map((p) => [
       `/api/recommendations/${p}/why`,
@@ -100,6 +101,20 @@ const DEFAULTS: Record<string, () => Route> = {
     ]),
   ),
 };
+
+/** Today (UT5) with nothing in any block. */
+export const emptyToday = () => ({
+  since: 1_797_000_000,
+  now: 1_797_086_400,
+  fired: [],
+  accounts: [],
+  journal: [],
+  calendar: [],
+  proposals: [],
+  problems: [],
+  movers: [],
+  portfolio: { added: [], holdings: [] },
+});
 
 type Route =
   | { status?: number; body: unknown }

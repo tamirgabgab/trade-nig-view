@@ -59,6 +59,7 @@ from app.planner.market import (
     TaxTiming,
     run_market,
 )
+from app.planner.notes import Assumption, Noted
 from app.planner.rates_path import RateScenario, Step
 from app.planner.vehicles import CEILING_DAY, PRESETS, Kind, Vehicle, run_vehicles
 
@@ -449,7 +450,7 @@ class VehicleOut(BaseModel):
     locked_until: dt.date | None = Field(description="A study fund not yet 6 years old")
 
 
-class MarketResponse(BaseModel):
+class MarketResponse(Noted):
     assets: list[AssetDepth]
     earliest_start: dt.date = Field(description="The first day every asset of the mix has data")
     fx_market_from: dt.date | None = Field(
@@ -468,7 +469,6 @@ class MarketResponse(BaseModel):
     years: list[TaxYearOut] = Field(default=[], description="Taxed every year: a row a year")
     vehicles: list[VehicleOut] = Field(default=[], description="Asked for: the two funds")
     path: list[PathPoint]
-    warnings: list[str]
     equity_deposits: list[EquityDepositOut] = Field(
         default=[], description="The deposits the Equity tab's plans added (`equity`)"
     )
@@ -591,7 +591,7 @@ def tax_notes(body: MarketOptionIn) -> list[str]:
         )
     if any(a.withheld_abroad_pct > 0 for a in body.assets):
         notes.append("Tax withheld abroad on dividends is credited against Israel's, up to it")
-    return notes
+    return [Assumption(n) for n in notes]
 
 
 VEHICLE_NOTES = (
@@ -751,7 +751,7 @@ def accumulate(
     return Accumulated(result, assets, fx, warnings, cpi, first, last)
 
 
-EQUITY_UNVERIFIED = (
+EQUITY_UNVERIFIED = Assumption(
     "Not verified: the Equity tab's deposits are taxed by section 102 rules copied from "
     "secondary sources, unchecked (ES7)"
 )
@@ -787,7 +787,7 @@ def _run(
     warnings = [*ran.warnings, *(n for n in notes if n not in ran.warnings)]
     vehicles = [] if body.vehicles is None else vehicles_of(body, ran, macro)
     if vehicles:
-        warnings.extend(VEHICLE_NOTES)
+        warnings.extend(map(Assumption, VEHICLE_NOTES))
     first, last = ran.first, ran.last
     lots: dict[int, list[LotOut]] = {}
     for lot in result.lots:

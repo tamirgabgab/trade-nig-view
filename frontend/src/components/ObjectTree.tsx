@@ -41,6 +41,7 @@ const MARK_GROUPS: [MarkGroup, string][] = [
   ['events', 'Calendar events (E, D, S, H)'],
   ['journal', 'Journal trades'],
   ['paper', 'Paper account trades'],
+  ['real', 'My real trades and cost'],
 ];
 
 /**

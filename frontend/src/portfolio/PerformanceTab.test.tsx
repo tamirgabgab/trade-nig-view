@@ -1,0 +1,189 @@
+import { screen, waitFor, within } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+
+import { jsonResponse, renderWithQuery, stubApi } from '../test/render.tsx';
+import { BasketDialog } from './BasketDialog.tsx';
+import { PerformanceTab } from './PerformanceTab.tsx';
+import { PricesDialog } from './PricesDialog.tsx';
+
+const FUND = { id: 3, name: 'Study fund', currency: 'ILS', kind: 'study_fund' } as const;
+const PERFORMANCE = {
+  currency: 'ILS',
+  benchmark: 'SPXTR',
+  days: ['2026-01-01', '2026-01-02', '2026-01-03'],
+  value: [1000, 1100, 1210],
+  invested: [1000, 1000, 1000],
+  growth: [1, 1.1, 1.21],
+  benchmark_growth: [1, 1.05, 1.1],
+  periods: [
+    {
+      name: 'Since start',
+      start: '2026-01-01',
+      end: '2026-01-03',
+      twr: 0.21,
+      twr_yearly: null,
+      mwr: 1.5,
+      benchmark: 0.1,
+      benchmark_yearly: null,
+      profit: 210,
+      prices: 150,
+      dollar: 60,
+    },
+  ],
+  anchors: [
+    {
+      account_id: 3,
+      day: '2026-01-03',
+      balance: 1210,
+      estimate: 1100,
+      currency: 'ILS',
+      gap: 0.1,
+      anchored: true,
+    },
+  ],
+  warnings: ['ZZZ: no price, counted at its cost'],
+};
+
+let sent: { method: string; path: string; body: unknown }[] = [];
+let asked: string[] = [];
+
+beforeEach(() => {
+  sent = [];
+  asked = [];
+  stubApi({
+    '/api/ledger/performance': (url) => {
+      asked.push(url.search);
+      return jsonResponse(PERFORMANCE);
+    },
+    '/api/ledger/baskets/3': (url, init) => {
+      sent.push({
+        method: init?.method ?? 'GET',
+        path: url.pathname,
+        body: typeof init?.body === 'string' ? JSON.parse(init.body) : null,
+      });
+      return Promise.resolve(new Response(null, { status: 204 }));
+    },
+    '/api/ledger/prices': { body: { 'XYZ.TA': [{ day: '2026-03-02', price: 12.5 }] } },
+    '/api/ledger/prices/XYZ.TA': (url, init) => {
+      sent.push({
+        method: init?.method ?? 'GET',
+        path: `${url.pathname}${url.search}`,
+        body: typeof init?.body === 'string' ? JSON.parse(init.body) : null,
+      });
+      return Promise.resolve(new Response(null, { status: 204 }));
+    },
+  });
+});
+
+afterEach(() => {
+  vi.unstubAllGlobals();
+});
+
+describe('The Performance tab (XY13)', () => {
+  it('shows the returns, the split in shekels, the balances and the warnings through format', async () => {
+    renderWithQuery(<PerformanceTab account={3} accounts={[FUND]} />);
+    const table = await screen.findByRole('table', { name: 'Returns by period' });
+    const row = within(table).getAllByRole('row')[1];
+    expect(row).toHaveTextContent('Since start');
+    expect(row).toHaveTextContent('21.00%');
+    expect(row).toHaveTextContent('150.00%');
+    expect(row).toHaveTextContent('10.00%');
+    expect(row).toHaveTextContent('₪210.00');
+    expect(row).toHaveTextContent('₪150.00');
+    expect(row).toHaveTextContent('₪60.00');
+    const balances = screen.getByRole('table', { name: 'Balances against the value' });
+    expect(balances).toHaveTextContent('Study fund');
+    expect(balances).toHaveTextContent('The new value');
+    expect(screen.getByText('ZZZ: no price, counted at its cost')).toBeInTheDocument();
+    expect(asked[0]).toBe('?currency=ILS&benchmark=%5ESP500TR&account_id=3');
+  });
+
+  it('draws a benchmark listed after the start from its first close', async () => {
+    const user = userEvent.setup();
+    stubApi({
+      '/api/ledger/performance': { body: { ...PERFORMANCE, benchmark_growth: [null, 1, 1.1] } },
+    });
+    renderWithQuery(<PerformanceTab account={3} accounts={[FUND]} />);
+    await screen.findByRole('table', { name: 'Returns by period' });
+    await user.click(screen.getByRole('radio', { name: 'Growth' }));
+    expect(
+      screen.getByRole('img', { name: /SPXTR \(from 2026-01-02\) at 110\.00/ }),
+    ).toBeInTheDocument();
+  });
+
+  it('asks again in dollars, without the split, and for the benchmark typed', async () => {
+    const user = userEvent.setup();
+    renderWithQuery(<PerformanceTab account={null} accounts={[FUND]} />);
+    await screen.findByRole('table', { name: 'Returns by period' });
+    expect(screen.getByText(/Every real account together/)).toBeInTheDocument();
+    await user.click(screen.getByRole('radio', { name: 'USD' }));
+    await waitFor(() => {
+      expect(asked.at(-1)).toBe('?currency=USD&benchmark=%5ESP500TR');
+    });
+    const field = screen.getByRole('textbox', { name: 'Benchmark' });
+    await user.clear(field);
+    await user.type(field, '^ta125.ta{Enter}');
+    await waitFor(() => {
+      expect(asked.at(-1)).toBe('?currency=USD&benchmark=%5ETA125.TA');
+    });
+    expect(screen.getByText(/is a price index/)).toBeInTheDocument();
+  });
+});
+
+describe('The basket and the prices (XY13)', () => {
+  it('saves a basket that adds up to 100 with the fund’s fee to start from', async () => {
+    const user = userEvent.setup();
+    const onClose = vi.fn();
+    renderWithQuery(<BasketDialog account={FUND} basket={undefined} onClose={onClose} />);
+    const dialog = screen.getByRole('dialog', { name: 'Basket of Study fund' });
+    expect(
+      within(dialog).getByRole('spinbutton', { name: 'Management fee a year (%)' }),
+    ).toHaveValue(0.55);
+    await user.type(within(dialog).getByRole('textbox', { name: 'Security 1' }), 'SPY');
+    const weight = within(dialog).getByRole('spinbutton', { name: 'Weight of security 1 (%)' });
+    await user.clear(weight);
+    await user.type(weight, '70');
+    const save = within(dialog).getByRole('button', { name: 'Save basket' });
+    expect(save).toBeDisabled();
+    expect(dialog).toHaveTextContent('must add up to 100%');
+    const cash = within(dialog).getByRole('spinbutton', { name: 'Cash (%)' });
+    await user.clear(cash);
+    await user.type(cash, '30');
+    await user.click(save);
+    await waitFor(() => {
+      expect(onClose).toHaveBeenCalled();
+    });
+    expect(sent[0]).toEqual({
+      method: 'PUT',
+      path: '/api/ledger/baskets/3',
+      body: {
+        members: [{ symbol: 'SPY', weight: 70 }],
+        cash: 30,
+        fee_balance: 0.55,
+        fee_deposit: 0,
+        hedged: 0,
+      },
+    });
+  });
+
+  it('adds and removes a typed price', async () => {
+    const user = userEvent.setup();
+    renderWithQuery(<PricesDialog symbol="XYZ.TA" currency="ILS" onClose={vi.fn()} />);
+    const dialog = screen.getByRole('dialog', { name: 'Prices of XYZ.TA' });
+    expect(await within(dialog).findByText('₪12.50')).toBeInTheDocument();
+    await user.type(within(dialog).getByRole('spinbutton', { name: 'Price (ILS)' }), '13');
+    await user.click(within(dialog).getByRole('button', { name: 'Add price' }));
+    await user.click(
+      within(dialog).getByRole('button', { name: 'Remove the price of 2026-03-02' }),
+    );
+    await waitFor(() => {
+      expect(sent).toHaveLength(2);
+    });
+    expect(sent[0]).toMatchObject({ method: 'PUT', body: { price: 13 } });
+    expect(sent[1]).toEqual({
+      method: 'DELETE',
+      path: '/api/ledger/prices/XYZ.TA?day=2026-03-02',
+      body: null,
+    });
+  });
+});
