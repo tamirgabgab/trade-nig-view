@@ -421,6 +421,8 @@ class ChartPrefs(BaseModel):
     session_breaks: bool = False
     #: The time to the last bar's close under its price label, while the bar is open.
     countdown: bool = False
+    #: The strip under the main chart: the loaded history, the visible window as a box (UT8).
+    navigator: bool = True
     #: A new chart's ETH and ADJ (a chart open keeps its own).
     extended: bool = False
     adjusted: bool = True

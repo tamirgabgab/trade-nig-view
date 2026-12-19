@@ -37,7 +37,8 @@ export class FakeChartEngine {
   readonly lineCalls: (readonly IndicatorLine[])[] = [];
   disposed = false;
   private listener: CrosshairListener | null = null;
-  private rangeListener: VisibleRangeListener | null = null;
+  // A set, as the engine's: the chart area and its navigator (UT8) both listen.
+  private readonly rangeListeners = new Set<VisibleRangeListener>();
   private paneListener: PaneLayoutListener | null = null;
 
   constructor() {
@@ -119,9 +120,9 @@ export class FakeChartEngine {
   }
 
   onVisibleRangeChange(listener: VisibleRangeListener): () => void {
-    this.rangeListener = listener;
+    this.rangeListeners.add(listener);
     return () => {
-      this.rangeListener = null;
+      this.rangeListeners.delete(listener);
     };
   }
 
@@ -316,7 +317,7 @@ export class FakeChartEngine {
 
   /** Simulate the user scrolling or zooming to `range`. */
   scrollTo(range: LogicalRange | null): void {
-    this.rangeListener?.(range);
+    for (const listener of this.rangeListeners) listener(range);
   }
 }
 

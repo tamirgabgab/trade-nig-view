@@ -71,6 +71,7 @@ import {
 } from '../store/workspaceStore.ts';
 import { NO_DRAWINGS, type DrawingView } from '../drawings/types.ts';
 import styles from './ChartArea.module.css';
+import { ChartNavigator } from './ChartNavigator.tsx';
 import { ChartView, type FocusRequest } from './ChartView.tsx';
 import { IconButton } from './IconButton.tsx';
 import { MINUTE_INTERVALS } from './intervals.ts';
@@ -213,6 +214,8 @@ export const ChartArea = memo(function ChartArea({ slot = 0 }: ChartAreaProps) {
   );
   // The chart engine, for one-shot actions (jump to latest, reset view, snapshot).
   const engineRef = useRef<ChartEngine | null>(null);
+  // The navigator follows the engine's range itself, so a scroll does not render the whole area.
+  const [engine, setEngine] = useState<ChartEngine | null>(null);
   // Drawings are edited on the active chart (a manager on its engine); the others show theirs.
   const attachDrawings = useDrawingManager();
   const activeRef = useRef(active);
@@ -246,6 +249,7 @@ export const ChartArea = memo(function ChartArea({ slot = 0 }: ChartAreaProps) {
   const onEngine = useCallback(
     (engine: ChartEngine | null) => {
       engineRef.current = engine;
+      setEngine(engine);
       attachDrawings(activeRef.current ? engine : null);
       if (!activeRef.current) engine?.setDrawings(drawingsRef.current);
       engine?.setGaps(gapZonesRef.current);
@@ -1496,6 +1500,9 @@ export const ChartArea = memo(function ChartArea({ slot = 0 }: ChartAreaProps) {
         theme={`${theme}/${accent}/${pnl}/${font}`}
         backdrop={backdrop}
       />
+      {look.navigator && !small && (
+        <ChartNavigator engine={engine} bars={bars} timeZone={timeZone} />
+      )}
       {forecastHover !== null && structure.forecast && forecast.data !== undefined && (
         <ForecastTooltip
           forecast={forecast.data}

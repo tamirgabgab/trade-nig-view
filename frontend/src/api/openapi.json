@@ -21174,6 +21174,11 @@
             "title": "Countdown",
             "default": false
           },
+          "navigator": {
+            "type": "boolean",
+            "title": "Navigator",
+            "default": true
+          },
           "extended": {
             "type": "boolean",
             "title": "Extended",

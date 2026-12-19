@@ -1,0 +1,95 @@
+/* The navigator under the main chart (UT8): the loaded bars' closes and the visible window. */
+.strip {
+  position: relative;
+  flex: none;
+  height: 40px;
+  border-top: 1px solid var(--color-border);
+  background: var(--color-bg);
+  cursor: pointer;
+  touch-action: none;
+  user-select: none;
+}
+
+.line {
+  position: absolute;
+  inset: 6px 0;
+  width: 100%;
+  height: calc(100% - 12px);
+  overflow: visible;
+}
+
+.line polyline {
+  fill: none;
+  stroke: var(--color-text-muted);
+  stroke-width: 1;
+  vector-effect: non-scaling-stroke;
+}
+
+.box {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  min-width: 6px;
+  background: var(--color-accent-soft);
+  border-inline: 1px solid var(--color-accent);
+  cursor: grab;
+}
+
+.dragging .box {
+  cursor: grabbing;
+}
+
+.box:focus-visible {
+  outline: 2px solid var(--color-focus);
+  outline-offset: -2px;
+}
+
+.handle {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 8px;
+  cursor: ew-resize;
+}
+
+.handle[data-edge='from'] {
+  left: -4px;
+}
+
+.handle[data-edge='to'] {
+  right: -4px;
+}
+
+.dates {
+  position: absolute;
+  top: 50%;
+  translate: 0 -50%;
+  padding: 0 var(--space-1);
+  border-radius: var(--radius-sm);
+  background: var(--color-surface-raised);
+  color: var(--color-text);
+  font-size: var(--text-caption);
+  white-space: nowrap;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity var(--duration-fast) ease;
+}
+
+.strip:hover .dates,
+.dragging .dates,
+.box:focus-visible .dates {
+  opacity: 1;
+}
+
+.before {
+  right: calc(100% + 4px);
+}
+
+.after {
+  left: calc(100% + 4px);
+}
+
+.inside {
+  left: 50%;
+  translate: -50% -50%;
+}

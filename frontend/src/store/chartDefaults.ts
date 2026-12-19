@@ -60,6 +60,8 @@ export interface ChartDefaults {
   rightMargin: number;
   sessionBreaks: boolean;
   countdown: boolean;
+  /** The strip under the main chart with the loaded history and the visible window (UT8). */
+  navigator: boolean;
   /** A new chart's ETH and ADJ. */
   extended: boolean;
   adjusted: boolean;
@@ -110,6 +112,7 @@ export const CHART_DEFAULTS: ChartDefaults = {
   rightMargin: 5,
   sessionBreaks: false,
   countdown: false,
+  navigator: true,
   extended: false,
   adjusted: true,
   split: { columns: 500, rows: 500 },
@@ -147,6 +150,7 @@ export function sanitizeChartDefaults(value: unknown): ChartDefaults {
     rightMargin: whole(r['rightMargin'], RIGHT_MARGIN, d.rightMargin),
     sessionBreaks: r['sessionBreaks'] === true,
     countdown: r['countdown'] === true,
+    navigator: r['navigator'] !== false,
     extended: r['extended'] === true,
     adjusted: r['adjusted'] !== false,
     split: {
@@ -204,6 +208,7 @@ export function chartDefaultsDoc(c: ChartDefaults): Omit<ChartDoc, keyof LookDoc
     right_margin: c.rightMargin,
     session_breaks: c.sessionBreaks,
     countdown: c.countdown,
+    navigator: c.navigator,
     extended: c.extended,
     adjusted: c.adjusted,
     split: c.split,
@@ -257,6 +262,7 @@ export function chartDefaultsOf(doc: ChartDoc): ChartDefaults {
     rightMargin: doc.right_margin,
     sessionBreaks: doc.session_breaks,
     countdown: doc.countdown,
+    navigator: doc.navigator,
     extended: doc.extended,
     adjusted: doc.adjusted,
     split: doc.split,
