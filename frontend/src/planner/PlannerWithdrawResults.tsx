@@ -13,6 +13,7 @@ import { PlannerWithdrawChart } from './PlannerWithdrawChart.tsx';
 import { byYear, type WithdrawYear } from './withdraw.ts';
 import { datesIn } from '../components/calendar.ts';
 import { objectiveLabel, objectiveValue } from './objective.ts';
+import type { WithdrawSettings } from '../store/plannerStore.ts';
 
 const SALE = {
   planned: 'On the date set',
@@ -41,6 +42,7 @@ const HOME_YEARS: PlannerColumn<WithdrawYear>[] = [
   ['Apartment, cash', (y) => shekels(y.homeCash)],
   ['Apartment at its end', (y) => shekels(y.home)],
 ];
+const TARGET_YEARS: PlannerColumn<WithdrawYear>[] = [['Injected', (y) => shekels(y.injected)]];
 
 /**
  * A withdrawal plan: the headline its rule calls for (a fixed amount: how long it lasts; a
@@ -48,18 +50,22 @@ const HOME_YEARS: PlannerColumn<WithdrawYear>[] = [
  */
 export function PlannerWithdrawResults({
   result,
-  fixed,
+  rule,
   home,
   option,
 }: {
   result: WithdrawResult;
-  /** The rule the plan was run with: a fixed amount (true) or a percent. */
-  fixed: boolean;
+  /** The rule the plan was run with. */
+  rule: WithdrawSettings['rule'];
   /** It was run with an apartment. */
   home: boolean;
   /** "Option A" when the two options are shown side by side. */
   option?: string | undefined;
 }) {
+  const fixed = rule === 'fixed';
+  const target = rule === 'target';
+  // A rule that owes a month can fail: a fixed amount, a target's (TY1).
+  const ends = rule !== 'percent';
   const [real, setReal] = useState(true);
   const { summary: s, rows } = result;
   const first = rows[1]?.net ?? 0;
@@ -96,11 +102,31 @@ export function PlannerWithdrawResults({
             ? 'Every month was paid in full'
             : `${span(s.short_months)} not paid in full, the first on ${datesIn(s.first_short_on ?? '')}; the others were`,
         ]
-      : [
-          'The money ends',
-          datesIn(s.depleted_on ?? ''),
-          `From month ${String(s.depleted_month)} no month is paid in full again: ${span(s.months_paid)} were`,
-        ];
+      : target
+        ? [
+            'The plan fails',
+            datesIn(s.depleted_on ?? ''),
+            `Month ${String(s.depleted_month)} asked more than the cap, ended below the floor or was not paid in full: ${span(s.short_months)} failed in all`,
+          ]
+        : [
+            'The money ends',
+            datesIn(s.depleted_on ?? ''),
+            `From month ${String(s.depleted_month)} no month is paid in full again: ${span(s.months_paid)} were`,
+          ];
+  const injected: PlannerCard[] = target
+    ? [
+        [
+          'Injected',
+          shekels(s.injected),
+          `Money from outside in ${span(s.months_injecting)}, the largest month ${shekels(s.largest_injection)}; in shekels of the first day ${shekels(s.injected_real)}, ${shekels(s.injected_pv)} at the objective’s discount rate`,
+        ],
+        [
+          'Net cash flow, real',
+          shekels(s.flow_real),
+          'Taken less injected, in shekels of the first day',
+        ],
+      ]
+    : [];
   const totals: PlannerCard[] = [
     ['Taken, net', shekels(s.taken), `In shekels of the first day: ${shekels(s.taken_real)}`],
     ['Tax paid', shekels(s.tax), 'On the gains of the sales, as they were made'],
@@ -125,7 +151,8 @@ export function PlannerWithdrawResults({
     ? [lasts, left, ...account, ...apartment, ...totals]
     : [
         // A percent ends only when the fees take what is left: then that comes first.
-        ...(s.depleted_month === null ? [] : [lasts]),
+        ...(target || s.depleted_month !== null ? [lasts] : []),
+        ...injected,
         ['Income, first month', shekels(first), 'What is left of the sale after tax and costs'],
         [
           'Lowest month, real',
@@ -142,7 +169,7 @@ export function PlannerWithdrawResults({
     b.depleted_on === null ? 'All of it' : `Until ${datesIn(b.depleted_on)}`;
   const bounds: PlannerColumn<[string, WithdrawSummary]>[] = [
     ['Cost share', ([label]) => label],
-    ...(fixed
+    ...(ends
       ? ([
           ['Lasts', ([, b]) => lasting(b)],
           ['Left at the end', ([, b]) => shekels(b.balance)],
@@ -181,7 +208,13 @@ export function PlannerWithdrawResults({
         />
         In shekels of the first day
       </label>
-      <PlannerWithdrawChart rows={rows} real={real} depleted={s.depleted_month} home={home} />
+      <PlannerWithdrawChart
+        rows={rows}
+        real={real}
+        depleted={s.depleted_month}
+        home={home}
+        ends={target ? 'The plan fails' : 'The money ends'}
+      />
       <PlannerCards cards={cards} />
       {result.floor !== null && result.ceiling !== null ? (
         <>
@@ -201,7 +234,9 @@ export function PlannerWithdrawResults({
             so only the growth since is taxed: the most.{' '}
             {fixed
               ? 'A fixed net amount sells more the more is taxed, so the bounds differ in how long the money lasts.'
-              : 'A percent sells the same at any cost share: one balance, and bounds that differ only in the income.'}
+              : target
+                ? 'A target’s amount is net of the tax, so the bounds differ in what is sold, and so in the balance, the income and when the plan fails.'
+                : 'A percent sells the same at any cost share: one balance, and bounds that differ only in the income.'}
             {home &&
               ' With an apartment, the bounds may also differ in when it is sold; a percent that must sell more than its twelfth to pay costs has a balance that depends on the cost share too.'}
           </p>
@@ -221,7 +256,7 @@ export function PlannerWithdrawResults({
             label="The months in reverse order"
             columns={[
               ['Order', ([label]) => label],
-              ...(fixed
+              ...(ends
                 ? ([['Lasts', ([, b]) => lasting(b)]] satisfies PlannerColumn<
                     [string, WithdrawSummary]
                   >[])
@@ -240,16 +275,18 @@ export function PlannerWithdrawResults({
             The market’s months, last first; the CPI{home ? ' and the apartment' : ''} as they were.{' '}
             {fixed
               ? 'A fixed amount sells more units after a fall, so bad years first cost more than the same years last: the order matters.'
-              : home
-                ? 'A percent of the account alone ends with the same balance either way; the apartment’s sale or costs change what is sold, so here the two can differ.'
-                : 'A percent ends with the same balance either way; what it paid on the way differs.'}
+              : target
+                ? 'A target withdraws less after a fall and asks for injections below it, so the order changes both.'
+                : home
+                  ? 'A percent of the account alone ends with the same balance either way; the apartment’s sale or costs change what is sold, so here the two can differ.'
+                  : 'A percent ends with the same balance either way; what it paid on the way differs.'}
           </p>
         </>
       )}
       <h2 className={styles.heading}>By year</h2>
       <PlannerTable
         label="Withdrawals by year"
-        columns={home ? [...YEARS, ...HOME_YEARS] : YEARS}
+        columns={[...YEARS, ...(home ? HOME_YEARS : []), ...(target ? TARGET_YEARS : [])]}
         rows={byYear(rows)}
         scroll
       />
@@ -273,6 +310,7 @@ export function PlannerWithdrawResults({
           'net_floor',
           'net_ceiling',
           ...(home ? (['home', 'home_cash', 'invested'] as const) : []),
+          ...(target ? (['injected'] as const) : []),
         ]}
       >
         Every month, as a file

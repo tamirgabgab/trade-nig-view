@@ -2,7 +2,13 @@ import { useState } from 'react';
 
 import { PlannerStory } from './PlannerStory.tsx';
 import { withdrawManyStory } from './plannerSentence.ts';
-import type { WithdrawBound, WithdrawManyResult, WithdrawVehicle } from '../api/planner.ts';
+import type {
+  WithdrawBound,
+  WithdrawManyResult,
+  WithdrawTargets,
+  WithdrawVehicle,
+} from '../api/planner.ts';
+import type { WithdrawSettings } from '../store/plannerStore.ts';
 import panel from '../components/IndicatorSettingsPanel.module.css';
 import styles from './Planner.module.css';
 import { PlannerBandChart } from './PlannerBandChart.tsx';
@@ -31,16 +37,22 @@ const ALTERNATIVES: Record<WithdrawVehicle['kind'], string> = {
  * often it lasts, what is left as a histogram, the share still paying or the income over the
  * years, and the same at the two bounds of the tax.
  */
+/** A target rule's targets that last, in words. */
+const targetsText = (t: WithdrawTargets) =>
+  t.smallest === null
+    ? 'None'
+    : `${shekels(t.smallest)} to ${t.largest === null ? 'any higher' : shekels(t.largest)}`;
+
 export function PlannerWithdrawMany({
   result,
-  fixed,
+  rule,
   home,
   option,
   findSustainable,
 }: {
   result: WithdrawManyResult;
-  /** The rule the plan was run with: a fixed amount (true) or a percent. */
-  fixed: boolean;
+  /** The rule the plan was run with. */
+  rule: WithdrawSettings['rule'];
   /** It was run with an apartment. */
   home: boolean;
   /** "Option A" while the two options are apart. */
@@ -48,6 +60,10 @@ export function PlannerWithdrawMany({
   /** Both phases: run again with each vehicle's sustainable amount (absent while running). */
   findSustainable?: (() => void) | undefined;
 }) {
+  const fixed = rule === 'fixed';
+  const target = rule === 'target';
+  // A rule that owes a month can fail: a fixed amount, a target's (TY1).
+  const ends = rule !== 'percent';
   const [asPercent, setAsPercent] = useState(true);
   const [real, setReal] = useState(true);
   const { realizations, bounds, count, start_worth: start, evidence, market, drawn } = result;
@@ -95,16 +111,34 @@ export function PlannerWithdrawMany({
   const scores = realizations.map((r) => r.objective);
 
   const cards: PlannerCard[] = [
-    ...(fixed || entered.lasts < 1
+    ...(ends || entered.lasts < 1
       ? ([
           [
             'Lasts in',
             plainPercent(entered.lasts),
-            `${lots ? 'Each from its own lots' : `At the tax bounds: ${plainPercent(floor.lasts)} to ${plainPercent(ceiling.lasts)}`}. One lasts when its last month is paid in full`,
+            `${lots ? 'Each from its own lots' : `At the tax bounds: ${plainPercent(floor.lasts)} to ${plainPercent(ceiling.lasts)}`}. ${target ? 'One lasts when no month fails: none asks more than the cap, ends below the floor or goes unpaid' : 'One lasts when its last month is paid in full'}`,
             `of the ${format(count, 'count')} ${noun}`,
           ],
         ] satisfies PlannerCard[])
       : []),
+    ...(result.targets == null
+      ? []
+      : ([
+          [
+            'Targets that last',
+            targetsText(result.targets),
+            `Each lasts in at least ${format(result.targets.target_pct, 'percent')} of the ${noun}, at the cost share entered: a lower target withdraws more and empties the account, a higher one asks for more injections than the cap`,
+          ],
+        ] satisfies PlannerCard[])),
+    ...(result.injections == null
+      ? []
+      : ([
+          [
+            'Injected, median',
+            shekels(result.injections.median),
+            `In shekels of ${day}. ${plainPercent(result.injections.share)} of the ${noun} inject at least once; the 95th percentile is ${shekels(result.injections.p95)}, the largest month ${shekels(result.injections.largest)}, the median ${format(result.injections.months, 'number')} months injecting`,
+          ],
+        ] satisfies PlannerCard[])),
     ...(result.sustainable === null
       ? []
       : ([
@@ -153,7 +187,7 @@ export function PlannerWithdrawMany({
   ];
   const vehicleColumns: PlannerColumn<WithdrawVehicle>[] = [
     ['Money in', (v) => ALTERNATIVES[v.kind]],
-    ...(fixed || vehicles.some((v) => v.lasts < 1)
+    ...(ends || vehicles.some((v) => v.lasts < 1)
       ? ([['Lasts in', (v) => plainPercent(v.lasts)]] satisfies PlannerColumn<WithdrawVehicle>[])
       : []),
     ['Median left, real', (v) => shekels(v.left_real)],
@@ -163,6 +197,11 @@ export function PlannerWithdrawMany({
     ...(fixed
       ? ([
           ['Sustainable amount', (v) => shekels(v.sustainable)],
+        ] satisfies PlannerColumn<WithdrawVehicle>[])
+      : []),
+    ...(target
+      ? ([
+          ['Targets that last', (v) => (v.targets == null ? '' : targetsText(v.targets))],
         ] satisfies PlannerColumn<WithdrawVehicle>[])
       : []),
   ];
@@ -184,7 +223,7 @@ export function PlannerWithdrawMany({
         warnings={result.warnings}
         assumptions={result.assumptions}
       />
-      {fixed ? (
+      {ends ? (
         <>
           <h2 className={styles.heading}>Still paying, by year</h2>
           <PlannerBandChart
@@ -295,9 +334,16 @@ export function PlannerWithdrawMany({
             Medians over the {noun}. On the switch day: what each holds, and what selling it all
             that day would leave after tax and costs.
           </p>
-          {fixed && findSustainable !== undefined && vehicles[1]?.sustainable == null && (
-            <Button onClick={findSustainable}>Find each vehicle’s sustainable amount</Button>
-          )}
+          {ends &&
+            findSustainable !== undefined &&
+            vehicles[1]?.sustainable == null &&
+            vehicles[1]?.targets == null && (
+              <Button onClick={findSustainable}>
+                {fixed
+                  ? 'Find each vehicle’s sustainable amount'
+                  : 'Find each vehicle’s targets that last'}
+              </Button>
+            )}
         </>
       )}
       <h2 className={styles.heading}>What is left at the end</h2>
@@ -379,13 +425,14 @@ export function PlannerWithdrawMany({
           'lowest_net_real',
           'drawdown',
           'home_sold_month',
+          ...(target ? (['injected_real'] as const) : []),
           ...(lots ? (['switch_value', 'first_drawn', 'drawn_share', 'source'] as const) : []),
         ]}
       >
         {`Each of the ${format(count, 'count')} ${noun}, as a file`}
       </PlannerHeading>
       {drawn != null &&
-        (fixed ? (
+        (ends ? (
           <PlannerHeading
             csv={`withdrawal still paying over the ${noun}`}
             rows={result.survival}

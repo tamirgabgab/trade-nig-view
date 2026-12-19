@@ -65,6 +65,13 @@ export function toWithdraw(
       amount: settings.amount,
       indexed: settings.indexed,
       percent: settings.percent,
+      // A target of 0 is the account's value on the first day; a most of 0, none.
+      target: settings.target > 0 ? settings.target : null,
+      least: settings.least,
+      most: settings.most > 0 ? settings.most : null,
+      cap: settings.cap,
+      floor: settings.floor,
+      monthly: settings.monthly,
     },
     returns: { mode: plan ? 'mix' : settings.returns, yearly_pct: settings.yearly },
     market: {
@@ -176,11 +183,20 @@ export function leftValues(
   };
 }
 
-/** A plan's rule in words: `₪4,000.00 a month, net` or `5% of the account a year`. */
-export const ruleLabel = (settings: WithdrawSettings) =>
-  settings.rule === 'fixed'
+/**
+ * A plan's rule in words: `₪4,000.00 a month, net`, `5% of the account a year` or `Above a
+ * target of ₪800,000.00`.
+ */
+export function ruleLabel(settings: WithdrawSettings): string {
+  if (settings.rule === 'target') {
+    return settings.target > 0
+      ? `Above a target of ${format(settings.target, 'money', { currency: '₪' })}`
+      : 'Above the first day’s value';
+  }
+  return settings.rule === 'fixed'
     ? `${format(settings.amount, 'money', { currency: '₪' })} a month, net`
     : `${String(settings.percent)}% of the account a year`;
+}
 
 /** A form's mix in words: `SPY 60%, QQQ 40%`, the shares as the request will carry them. */
 export function mixLabel(form: PlannerForm): string {
@@ -204,6 +220,8 @@ export interface WithdrawYear {
   /** The apartment's cash in the year, and its worth at the year's end (0 once sold). */
   homeCash: number;
   home: number;
+  /** A target rule's money from outside in the year. */
+  injected: number;
 }
 
 /** The monthly rows by year of the plan (the start row has no month of its own). */
@@ -222,6 +240,7 @@ export function byYear(rows: readonly WithdrawRow[]): WithdrawYear[] {
       balance: 0,
       homeCash: 0,
       home: 0,
+      injected: 0,
     });
     year.months += 1;
     year.net += row.net;
@@ -231,6 +250,7 @@ export function byYear(rows: readonly WithdrawRow[]): WithdrawYear[] {
     year.balance = row.balance;
     year.homeCash += row.home_cash;
     year.home = row.home;
+    year.injected += row.injected;
   }
   return years;
 }

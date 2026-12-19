@@ -4,6 +4,7 @@ import {
   byYear,
   leftValues,
   mixLabel,
+  ruleLabel,
   toWithdraw,
   toWithdrawRetire,
   toWithdrawSimulate,
@@ -70,6 +71,30 @@ describe('toWithdraw', () => {
     expect(assumed.market?.assets).toEqual([]);
     // No apartment unless it is included.
     expect(request.home ?? null).toBeNull();
+  });
+
+  it('sends a target rule, the first day’s value and no most as nothing', () => {
+    const settings = { ...DEFAULT_WITHDRAW, rule: 'target' as const };
+    expect(toWithdraw(settings, DEFAULT_FORM).rule).toMatchObject({
+      kind: 'target',
+      target: null,
+      least: 0,
+      most: null,
+      cap: 0,
+      floor: 0,
+      monthly: false,
+    });
+    const set = { ...settings, target: 900_000, least: -2_000, most: 8_000, cap: 1_500 };
+    expect(toWithdraw({ ...set, floor: 500_000, monthly: true }, DEFAULT_FORM).rule).toMatchObject({
+      target: 900_000,
+      least: -2_000,
+      most: 8_000,
+      cap: 1_500,
+      floor: 500_000,
+      monthly: true,
+    });
+    expect(ruleLabel(settings)).toBe('Above the first day’s value');
+    expect(ruleLabel(set)).toBe('Above a target of ₪900,000.00');
   });
 
   it('sends an included apartment in the API’s units', () => {
@@ -210,6 +235,7 @@ describe('byYear', () => {
         balance: 0,
         homeCash: 0,
         home: 0,
+        injected: 0,
       },
     ]);
     const long = Array.from({ length: 15 }, (_, month) => ({
@@ -226,7 +252,7 @@ describe('byYear', () => {
       [
         { year: 1, months: 12, net: 1_200, netReal: 600, tax: 12, costs: 60, balance: 988 },
         { year: 2, months: 2, net: 200, netReal: 100, tax: 2, costs: 10, balance: 986 },
-      ].map((year) => ({ ...year, homeCash: 0, home: 0 })),
+      ].map((year) => ({ ...year, homeCash: 0, home: 0, injected: 0 })),
     );
   });
 });

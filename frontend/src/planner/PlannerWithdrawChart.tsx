@@ -14,11 +14,15 @@ const INCOME = 90;
 const GAP = 12;
 const AXIS = 24;
 const H = 2 * TITLE + BALANCE + GAP + INCOME + AXIS;
+/** The panel a target rule's injections add below the income (TY1). */
+const INJECTED = TITLE + GAP + INCOME;
 /** Plans shorter than this many months get their axis in months. */
 const SHORT_PLAN = 48;
 
 interface Panel {
   title: string;
+  /** Its value's name in the readout. */
+  name: string;
   top: number;
   height: number;
   value: (row: WithdrawRow) => number;
@@ -34,10 +38,12 @@ interface PlannerWithdrawChartProps {
   rows: readonly WithdrawRow[];
   /** In shekels of the first day, not in the shekels of each month. */
   real: boolean;
-  /** The first month a fixed amount was not paid in full. */
+  /** The first month a fixed amount was not paid in full (a target rule: the first failed). */
   depleted: number | null;
   /** The plan has an apartment: the balance panel adds the account with it. */
   home: boolean;
+  /** What the mark at ``depleted`` says. */
+  ends?: string;
 }
 
 /**
@@ -47,7 +53,13 @@ interface PlannerWithdrawChartProps {
  * and what the apartment's sale would leave. The pointer reads the month nearest it; a drag zooms
  * to a range of months (UT6) and each panel's scale fits the months shown.
  */
-export function PlannerWithdrawChart({ rows, real, depleted, home }: PlannerWithdrawChartProps) {
+export function PlannerWithdrawChart({
+  rows,
+  real,
+  depleted,
+  home,
+  ends = 'The money ends',
+}: PlannerWithdrawChartProps) {
   const [box, W] = useChartWidth();
   const last = rows.at(-1)?.month ?? 1;
   const view = usePageChart({
@@ -58,9 +70,14 @@ export function PlannerWithdrawChart({ rows, real, depleted, home }: PlannerWith
   });
   const { plot, x: px } = view;
   const deflate = (row: WithdrawRow) => (real ? row.prices : 1);
+  // A third panel only when money came from outside (a target rule's injections).
+  const injecting = rows.some((r) => r.injected > 0);
+  const height = H + (injecting ? INJECTED : 0);
+  const injected = (row: WithdrawRow) => row.injected / deflate(row);
   const panels: Panel[] = [
     {
       title: real ? 'Balance, in shekels of the first day' : 'Balance',
+      name: 'Balance',
       top: TITLE,
       height: BALANCE,
       value: (row) => row.balance / deflate(row),
@@ -71,6 +88,7 @@ export function PlannerWithdrawChart({ rows, real, depleted, home }: PlannerWith
     },
     {
       title: real ? 'Income a month, in shekels of the first day' : 'Income a month',
+      name: 'Income',
       top: 2 * TITLE + BALANCE + GAP,
       height: INCOME,
       value: (row) => row.net / deflate(row),
@@ -78,6 +96,20 @@ export function PlannerWithdrawChart({ rows, real, depleted, home }: PlannerWith
       ceiling: (row) => row.net_ceiling / deflate(row),
       fromStart: false,
     },
+    ...(injecting
+      ? [
+          {
+            title: real ? 'Injected a month, in shekels of the first day' : 'Injected a month',
+            name: 'Injected',
+            top: 3 * TITLE + BALANCE + 2 * GAP + INCOME,
+            height: INCOME,
+            value: injected,
+            floor: injected,
+            ceiling: injected,
+            fromStart: false,
+          },
+        ]
+      : []),
   ];
   // Whole years on the axis; a span too short for a few of them (a short plan, a zoom) in months.
   const whole = (values: number[]) => values.filter((v) => Number.isInteger(v));
@@ -116,7 +148,7 @@ export function PlannerWithdrawChart({ rows, real, depleted, home }: PlannerWith
       title="Balance and monthly income"
       label={`Balance and monthly income over ${String(last)} months`}
       width={W}
-      height={H}
+      height={height}
       plot={plot}
       view={view}
       cursor={hover === null || read === undefined ? null : px(read.month)}
@@ -127,7 +159,7 @@ export function PlannerWithdrawChart({ rows, real, depleted, home }: PlannerWith
             .filter(({ panel }) => panel.fromStart || read.month > 0)
             .map(
               ({ panel }) =>
-                ` · ${panel.fromStart ? 'Balance' : 'Income'} ${shekels(panel.value(read))}` +
+                ` · ${panel.name} ${shekels(panel.value(read))}` +
                 (panel.total === undefined
                   ? ''
                   : ` · with the apartment ${shekels(panel.total(read))}`),
@@ -170,7 +202,7 @@ export function PlannerWithdrawChart({ rows, real, depleted, home }: PlannerWith
               key={months}
               className={styles.axisTick}
               x={px(months)}
-              y={H - 7}
+              y={height - 7}
               // The first and the last label stay inside the chart.
               textAnchor={months <= view.from ? 'start' : months >= view.to ? 'end' : 'middle'}
             >
@@ -243,14 +275,14 @@ export function PlannerWithdrawChart({ rows, real, depleted, home }: PlannerWith
       })}
       {depleted !== null && (
         <g className={styles.mark}>
-          <line x1={px(depleted)} x2={px(depleted)} y1={TITLE} y2={H - AXIS} />
+          <line x1={px(depleted)} x2={px(depleted)} y1={TITLE} y2={height - AXIS} />
           <text
             x={px(depleted)}
             y={TITLE + 28}
             dx={depleted > (view.from + view.to) / 2 ? -6 : 6}
             textAnchor={depleted > (view.from + view.to) / 2 ? 'end' : 'start'}
           >
-            {`The money ends in month ${String(depleted)}`}
+            {`${ends} in month ${String(depleted)}`}
           </text>
         </g>
       )}

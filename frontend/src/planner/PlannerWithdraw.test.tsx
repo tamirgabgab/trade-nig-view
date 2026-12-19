@@ -132,6 +132,48 @@ describe('PlannerWithdraw', () => {
     expect(usePlannerStore.getState().withdraw).toMatchObject({ rule: 'percent', percent: 6 });
   });
 
+  it('runs a target balance and shows what was put in from outside', async () => {
+    const user = userEvent.setup();
+    const injecting = {
+      ...WITHDRAW_RESULT,
+      summary: {
+        ...WITHDRAW_RESULT.summary,
+        injected: 3_000,
+        injected_real: 2_950,
+        injected_pv: 2_900,
+        largest_injection: 2_000,
+        months_injecting: 2,
+        flow_real: 23_450,
+      },
+      rows: WITHDRAW_RESULT.rows.map((r) => ({ ...r, injected: r.month < 2 ? 0 : 1_500 })),
+    };
+    const sent = stub(injecting);
+    renderWithQuery(<PlannerWithdraw hidden={false} />);
+    await user.selectOptions(screen.getByRole('combobox', { name: 'Withdrawal rule' }), ['target']);
+    expect(screen.queryByRole('spinbutton', { name: 'Amount ₪ a month, net' })).toBeNull();
+    const fill = async (name: string, value: string) => {
+      const field = screen.getByRole('spinbutton', { name });
+      await user.clear(field);
+      await user.type(field, value);
+      await user.tab();
+    };
+    await fill('Target balance ₪', '900000');
+    await fill('Least ₪ a month', '-2000');
+    await fill('Injection cap ₪ a month', '1500');
+    await user.click(screen.getByRole('button', { name: 'Run' }));
+
+    await screen.findByRole('heading', { name: /^Withdrawals:/ });
+    expect(sent[0]).toMatchObject({
+      rule: { kind: 'target', target: 900_000, least: -2_000, most: null, cap: 1_500 },
+    });
+    expect(card('The plan fails')).toHaveTextContent('15/04/2030');
+    expect(card('Injected')).toHaveTextContent('₪3,000.00');
+    expect(card('Injected')).toHaveAttribute('title', expect.stringContaining('₪2,900.00'));
+    expect(card('Net cash flow, real')).toHaveTextContent('₪23,450.00');
+    expect(screen.getByText(/^Injected a month/)).toBeInTheDocument();
+    expect(screen.getByRole('columnheader', { name: 'Injected' })).toBeInTheDocument();
+  });
+
   it('shows when a percent was emptied by the fees, and counts one year as one', async () => {
     const user = userEvent.setup();
     stub({ ...WITHDRAW_RESULT, months: 12 });
