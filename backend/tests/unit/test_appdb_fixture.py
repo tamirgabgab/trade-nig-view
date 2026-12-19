@@ -70,7 +70,8 @@ def test_an_old_fixture_opens_and_every_table_reads(opened: tuple[TestClient, Pa
     stores = [s for s in state.values() if isinstance(s, DocumentStore)]
     for store in stores:  # every document, through its store's own upgrade steps
         assert store.list() is not None
-    for url in ("/api/watchlists", "/api/layouts/Synthetic", "/api/drawings/AAA", "/api/settings"):
+    urls = ("/api/watchlists", "/api/layouts/Synthetic", "/api/drawings/AAA", "/api/settings")
+    for url in (*urls, "/api/ledger/holdings", "/api/ledger/transactions"):
         assert client.get(url).status_code == 200, url
 
 

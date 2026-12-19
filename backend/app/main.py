@@ -113,6 +113,7 @@ from app.api import (
 from app.api import agent as agent_research
 from app.api import follow_ups as follow_ups_api
 from app.api import inbox as inbox_api
+from app.api import ledger as ledger_api
 from app.api import (
     odds as odds_api,
 )
@@ -187,6 +188,7 @@ from app.storage.drawings import DrawingsRepository
 from app.storage.follow_ups import FollowUps
 from app.storage.inbox import Inbox
 from app.storage.journal_tags import JournalTags
+from app.storage.ledger import LedgerStore
 from app.storage.synthetic import SyntheticSymbols
 
 API_PREFIX = "/api"
@@ -467,6 +469,7 @@ def close_stores(app: FastAPI) -> None:
     app.state.filters.stop()  # and this one to its store and the trials
     app.state.backups.stop()  # and this one reads both databases
     app.state.inbox.close()  # after every thread that writes it
+    app.state.ledger.close()
     feeds = (app.state.live_feed, app.state.halt_feed, app.state.news_poll)
     for feed in (*feeds, app.state.calendar_refresher):
         if feed is not None:
@@ -757,6 +760,8 @@ def create_app(settings: Settings | None = None) -> FastAPI:  # noqa: PLR0915 - 
     app.state.inbox = inbox = Inbox(
         app_db, days=lambda: live_settings.get().notifications.inbox_days
     )
+    # XY12 (ADR 0190): the real portfolio's ledger, typed or imported; no Claude tool reads it.
+    app.state.ledger = LedgerStore(app_db)
 
     def rang(firings: Sequence[tuple[Fired, Alert]]) -> None:
         notifier.enqueue(firings)
@@ -981,6 +986,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:  # noqa: PLR0915 - 
         calendar.router,
         symbol_notes.router,
         inbox_api.router,
+        ledger_api.router,
         alerts.router,
         board.router,
         expressions.router,

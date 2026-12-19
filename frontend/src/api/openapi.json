@@ -11780,6 +11780,503 @@
         }
       }
     },
+    "/api/ledger/accounts": {
+      "get": {
+        "tags": [
+          "ledger"
+        ],
+        "summary": "List Accounts",
+        "operationId": "list_accounts_api_ledger_accounts_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/Account"
+                  },
+                  "type": "array",
+                  "title": "Response List Accounts Api Ledger Accounts Get"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "ledger"
+        ],
+        "summary": "Add Account",
+        "operationId": "add_account_api_ledger_accounts_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/app__api__ledger__AccountIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Account"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/ledger/accounts/{account_id}": {
+      "delete": {
+        "tags": [
+          "ledger"
+        ],
+        "summary": "Delete Account",
+        "description": "The account with every transaction and import of it (the page asks first).",
+        "operationId": "delete_account_api_ledger_accounts__account_id__delete",
+        "parameters": [
+          {
+            "name": "account_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "title": "Account Id"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/ledger/transactions": {
+      "get": {
+        "tags": [
+          "ledger"
+        ],
+        "summary": "List Transactions",
+        "description": "Every transaction, newest first.",
+        "operationId": "list_transactions_api_ledger_transactions_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/Transaction"
+                  },
+                  "type": "array",
+                  "title": "Response List Transactions Api Ledger Transactions Get"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "ledger"
+        ],
+        "summary": "Add Transaction",
+        "description": "A 422 names what the ledger cannot hold (a sell of more than held, a missing field).",
+        "operationId": "add_transaction_api_ledger_transactions_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/TransactionIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Transaction"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/ledger/transactions/{txn_id}": {
+      "delete": {
+        "tags": [
+          "ledger"
+        ],
+        "summary": "Delete Transaction",
+        "description": "A 409 when a later sell rests on it.",
+        "operationId": "delete_transaction_api_ledger_transactions__txn_id__delete",
+        "parameters": [
+          {
+            "name": "txn_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "title": "Txn Id"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/ledger/holdings": {
+      "get": {
+        "tags": [
+          "ledger"
+        ],
+        "summary": "Holdings",
+        "operationId": "holdings_api_ledger_holdings_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Holdings"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/ledger/import/preview": {
+      "post": {
+        "tags": [
+          "ledger"
+        ],
+        "summary": "Preview Import",
+        "description": "What an import would save, row by row, and why each skipped row is skipped; the headers\neven before the mapping fits (``problem``). Nothing is written.",
+        "operationId": "preview_import_api_ledger_import_preview_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ImportIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Preview"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/ledger/import": {
+      "post": {
+        "tags": [
+          "ledger"
+        ],
+        "summary": "Commit Import",
+        "description": "Save the rows the preview shows as valid, as one import (undone as one).",
+        "operationId": "commit_import_api_ledger_import_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ImportIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Imported"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/ledger/imports": {
+      "get": {
+        "tags": [
+          "ledger"
+        ],
+        "summary": "List Imports",
+        "description": "Newest first.",
+        "operationId": "list_imports_api_ledger_imports_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/ImportOut"
+                  },
+                  "type": "array",
+                  "title": "Response List Imports Api Ledger Imports Get"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/ledger/imports/{import_id}": {
+      "delete": {
+        "tags": [
+          "ledger"
+        ],
+        "summary": "Undo Import",
+        "description": "Delete every row of an import; a 409 when a later transaction rests on them.",
+        "operationId": "undo_import_api_ledger_imports__import_id__delete",
+        "parameters": [
+          {
+            "name": "import_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "title": "Import Id"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/ledger/mappings": {
+      "get": {
+        "tags": [
+          "ledger"
+        ],
+        "summary": "List Mappings",
+        "description": "The saved column mappings by name.",
+        "operationId": "list_mappings_api_ledger_mappings_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": {
+                    "$ref": "#/components/schemas/ColumnMapping"
+                  },
+                  "type": "object",
+                  "title": "Response List Mappings Api Ledger Mappings Get"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/ledger/mappings/{name}": {
+      "put": {
+        "tags": [
+          "ledger"
+        ],
+        "summary": "Save Mapping",
+        "operationId": "save_mapping_api_ledger_mappings__name__put",
+        "parameters": [
+          {
+            "name": "name",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 60,
+              "title": "Name"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ColumnMapping"
+              }
+            }
+          }
+        },
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "ledger"
+        ],
+        "summary": "Delete Mapping",
+        "operationId": "delete_mapping_api_ledger_mappings__name__delete",
+        "parameters": [
+          {
+            "name": "name",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Name"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/ledger/splits": {
+      "get": {
+        "tags": [
+          "ledger"
+        ],
+        "summary": "Split Proposals",
+        "description": "Yahoo's splits of each holding after its oldest lot and not yet in the ledger, for the user\nto confirm (as a ``split`` transaction). Reads Yahoo once a symbol; nothing is written.",
+        "operationId": "split_proposals_api_ledger_splits_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SplitProposals"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/alerts": {
       "get": {
         "tags": [
@@ -14185,63 +14682,48 @@
   },
   "components": {
     "schemas": {
-      "AccountIn": {
+      "Account": {
         "properties": {
-          "assets": {
-            "items": {
-              "$ref": "#/components/schemas/AssetIn"
-            },
-            "type": "array",
-            "maxItems": 60,
-            "title": "Assets"
+          "name": {
+            "type": "string",
+            "maxLength": 60,
+            "minLength": 1,
+            "title": "Name"
           },
-          "use_fx": {
-            "type": "boolean",
-            "title": "Use Fx",
-            "description": "Convert dollar assets by the USD/ILS rate",
-            "default": true
-          },
-          "fx_source": {
-            "anyOf": [
-              {
-                "type": "string",
-                "enum": [
-                  "boi",
-                  "yahoo"
-                ]
-              },
-              {
-                "type": "null"
-              }
+          "currency": {
+            "type": "string",
+            "enum": [
+              "ILS",
+              "USD"
             ],
-            "title": "Fx Source",
-            "description": "The dollar rate's source (DEF5): the Bank of Israel's (Yahoo after its last day) or Yahoo's; null: before DEF5 (Yahoo's), so a saved plan does not move"
+            "title": "Currency",
+            "description": "For display: each transaction has its own"
           },
-          "fees": {
-            "$ref": "#/components/schemas/FeesIn",
-            "default": {
-              "deposit_pct": 0.0,
-              "buy_pct": 0.0,
-              "sell_pct": 0.0,
-              "management_pct": 0.0,
-              "monthly_fee": 0.0
-            }
+          "kind": {
+            "type": "string",
+            "enum": [
+              "brokerage",
+              "study_fund",
+              "provident_fund",
+              "pension",
+              "cash"
+            ],
+            "title": "Kind"
           },
-          "taxes": {
-            "$ref": "#/components/schemas/TaxesIn",
-            "default": {
-              "gains_pct": 25.0,
-              "dividend_pct": 25.0,
-              "base": "nominal",
-              "timing": "end",
-              "rebalance": false,
-              "shield": false
-            }
+          "id": {
+            "type": "integer",
+            "title": "Id"
           }
         },
+        "additionalProperties": false,
         "type": "object",
-        "title": "AccountIn",
-        "description": "The account's mix, fees and taxes. The mix may be empty: an assumed return does not use\nit."
+        "required": [
+          "name",
+          "currency",
+          "kind",
+          "id"
+        ],
+        "title": "Account"
       },
       "AccumulatedOut": {
         "properties": {
@@ -17503,6 +17985,39 @@
         ],
         "title": "BackupsOut"
       },
+      "BalanceOut": {
+        "properties": {
+          "account_id": {
+            "type": "integer",
+            "title": "Account Id"
+          },
+          "day": {
+            "type": "string",
+            "format": "date",
+            "title": "Day"
+          },
+          "amount": {
+            "type": "number",
+            "title": "Amount"
+          },
+          "currency": {
+            "type": "string",
+            "enum": [
+              "ILS",
+              "USD"
+            ],
+            "title": "Currency"
+          }
+        },
+        "type": "object",
+        "required": [
+          "account_id",
+          "day",
+          "amount",
+          "currency"
+        ],
+        "title": "BalanceOut"
+      },
       "Band": {
         "properties": {
           "lo": {
@@ -19605,6 +20120,33 @@
         ],
         "title": "Candidate"
       },
+      "CashOut": {
+        "properties": {
+          "account_id": {
+            "type": "integer",
+            "title": "Account Id"
+          },
+          "currency": {
+            "type": "string",
+            "enum": [
+              "ILS",
+              "USD"
+            ],
+            "title": "Currency"
+          },
+          "amount": {
+            "type": "number",
+            "title": "Amount"
+          }
+        },
+        "type": "object",
+        "required": [
+          "account_id",
+          "currency",
+          "amount"
+        ],
+        "title": "CashOut"
+      },
       "Cause": {
         "type": "string",
         "enum": [
@@ -20668,6 +21210,96 @@
           "kind"
         ],
         "title": "Column"
+      },
+      "ColumnMapping": {
+        "properties": {
+          "columns": {
+            "additionalProperties": {
+              "type": "string"
+            },
+            "propertyNames": {
+              "enum": [
+                "day",
+                "kind",
+                "symbol",
+                "units",
+                "price",
+                "amount",
+                "fee",
+                "tax",
+                "currency",
+                "value_date",
+                "note"
+              ]
+            },
+            "type": "object",
+            "title": "Columns",
+            "description": "A field to its header in the file"
+          },
+          "kinds": {
+            "additionalProperties": {
+              "type": "string",
+              "enum": [
+                "opening_lot",
+                "buy",
+                "sell",
+                "dividend",
+                "deposit",
+                "withdrawal",
+                "fee",
+                "tax",
+                "split",
+                "fx",
+                "balance"
+              ]
+            },
+            "type": "object",
+            "title": "Kinds",
+            "description": "A value of the kind column to a transaction kind (case and spaces ignored); a value that is a kind's own name needs no entry"
+          },
+          "day_first": {
+            "type": "boolean",
+            "title": "Day First",
+            "description": "False: month first (mm/dd/yyyy)",
+            "default": true
+          },
+          "currency": {
+            "type": "string",
+            "enum": [
+              "ILS",
+              "USD"
+            ],
+            "title": "Currency",
+            "description": "Every row's, without a currency column",
+            "default": "ILS"
+          },
+          "agorot": {
+            "type": "boolean",
+            "title": "Agorot",
+            "description": "The price column of a shekel row is in agorot (÷100)",
+            "default": false
+          },
+          "header_line": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "maximum": 100.0,
+                "minimum": 1.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Header Line",
+            "description": "The header's line in the file; None: found"
+          }
+        },
+        "type": "object",
+        "required": [
+          "columns"
+        ],
+        "title": "ColumnMapping",
+        "description": "Which header holds each field, and how the file writes its kinds and dates."
       },
       "CompareDefaults": {
         "properties": {
@@ -22981,7 +23613,7 @@
           },
           "lots": {
             "items": {
-              "$ref": "#/components/schemas/LotOut"
+              "$ref": "#/components/schemas/app__api__planner__LotOut"
             },
             "type": "array",
             "title": "Lots"
@@ -31548,6 +32180,143 @@
         ],
         "title": "HistoryUsed"
       },
+      "HoldingOut": {
+        "properties": {
+          "account_id": {
+            "type": "integer",
+            "title": "Account Id"
+          },
+          "symbol": {
+            "type": "string",
+            "title": "Symbol"
+          },
+          "name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Name",
+            "description": "The universe's name; None: not a known symbol"
+          },
+          "has_bars": {
+            "type": "boolean",
+            "title": "Has Bars",
+            "description": "False: no bars (outside the universe)"
+          },
+          "currency": {
+            "type": "string",
+            "enum": [
+              "ILS",
+              "USD"
+            ],
+            "title": "Currency"
+          },
+          "units": {
+            "type": "number",
+            "title": "Units"
+          },
+          "cost": {
+            "type": "number",
+            "title": "Cost",
+            "description": "First in, first out, commissions included"
+          },
+          "average_cost": {
+            "type": "number",
+            "title": "Average Cost"
+          },
+          "cost_ils": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Cost Ils",
+            "description": "Each lot at its buy day's rate; None: a rate missing"
+          },
+          "average_cost_ils": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Average Cost Ils"
+          },
+          "lots": {
+            "items": {
+              "$ref": "#/components/schemas/app__api__ledger__LotOut"
+            },
+            "type": "array",
+            "title": "Lots",
+            "description": "Oldest first"
+          }
+        },
+        "type": "object",
+        "required": [
+          "account_id",
+          "symbol",
+          "name",
+          "has_bars",
+          "currency",
+          "units",
+          "cost",
+          "average_cost",
+          "cost_ils",
+          "average_cost_ils",
+          "lots"
+        ],
+        "title": "HoldingOut"
+      },
+      "Holdings": {
+        "properties": {
+          "holdings": {
+            "items": {
+              "$ref": "#/components/schemas/HoldingOut"
+            },
+            "type": "array",
+            "title": "Holdings"
+          },
+          "cash": {
+            "items": {
+              "$ref": "#/components/schemas/CashOut"
+            },
+            "type": "array",
+            "title": "Cash"
+          },
+          "balances": {
+            "items": {
+              "$ref": "#/components/schemas/BalanceOut"
+            },
+            "type": "array",
+            "title": "Balances",
+            "description": "Each account's newest manual balance"
+          },
+          "warnings": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Warnings"
+          }
+        },
+        "type": "object",
+        "required": [
+          "holdings",
+          "cash",
+          "balances",
+          "warnings"
+        ],
+        "title": "Holdings"
+      },
       "HoldoutOut": {
         "properties": {
           "first": {
@@ -33078,6 +33847,95 @@
           "usage"
         ],
         "title": "IdeasResponse"
+      },
+      "ImportIn": {
+        "properties": {
+          "account_id": {
+            "type": "integer",
+            "title": "Account Id"
+          },
+          "file_name": {
+            "type": "string",
+            "maxLength": 200,
+            "minLength": 1,
+            "title": "File Name"
+          },
+          "content": {
+            "type": "string",
+            "maxLength": 3000000,
+            "title": "Content",
+            "description": "The file's bytes, base64"
+          },
+          "mapping": {
+            "$ref": "#/components/schemas/ColumnMapping"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "account_id",
+          "file_name",
+          "content",
+          "mapping"
+        ],
+        "title": "ImportIn"
+      },
+      "ImportOut": {
+        "properties": {
+          "id": {
+            "type": "integer",
+            "title": "Id"
+          },
+          "account_id": {
+            "type": "integer",
+            "title": "Account Id"
+          },
+          "created": {
+            "type": "number",
+            "title": "Created",
+            "description": "UTC epoch seconds"
+          },
+          "file_name": {
+            "type": "string",
+            "title": "File Name"
+          },
+          "rows": {
+            "type": "integer",
+            "title": "Rows"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "account_id",
+          "created",
+          "file_name",
+          "rows"
+        ],
+        "title": "ImportOut"
+      },
+      "Imported": {
+        "properties": {
+          "import_id": {
+            "type": "integer",
+            "title": "Import Id"
+          },
+          "saved": {
+            "type": "integer",
+            "title": "Saved"
+          },
+          "skipped": {
+            "type": "integer",
+            "title": "Skipped"
+          }
+        },
+        "type": "object",
+        "required": [
+          "import_id",
+          "saved",
+          "skipped"
+        ],
+        "title": "Imported"
       },
       "InboxList": {
         "properties": {
@@ -36924,50 +37782,6 @@
         ],
         "title": "LivePosition"
       },
-      "LotOut": {
-        "properties": {
-          "symbol": {
-            "type": "string",
-            "title": "Symbol"
-          },
-          "date": {
-            "type": "string",
-            "format": "date",
-            "title": "Date"
-          },
-          "price": {
-            "type": "number",
-            "title": "Price"
-          },
-          "fx": {
-            "type": "number",
-            "title": "Fx"
-          },
-          "units": {
-            "type": "number",
-            "title": "Units"
-          },
-          "cost": {
-            "type": "number",
-            "title": "Cost"
-          },
-          "value": {
-            "type": "number",
-            "title": "Value"
-          }
-        },
-        "type": "object",
-        "required": [
-          "symbol",
-          "date",
-          "price",
-          "fx",
-          "units",
-          "cost",
-          "value"
-        ],
-        "title": "LotOut"
-      },
       "Luck": {
         "properties": {
           "copies": {
@@ -37541,7 +38355,7 @@
             }
           },
           "market": {
-            "$ref": "#/components/schemas/AccountIn",
+            "$ref": "#/components/schemas/app__api__withdraw__AccountIn",
             "description": "The mix (unused on an assumed return), the fees and the taxes"
           },
           "inflation": {
@@ -44860,6 +45674,58 @@
         ],
         "title": "PracticeResult"
       },
+      "Preview": {
+        "properties": {
+          "encoding": {
+            "type": "string",
+            "title": "Encoding"
+          },
+          "delimiter": {
+            "type": "string",
+            "title": "Delimiter"
+          },
+          "headers": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Headers"
+          },
+          "problem": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Problem",
+            "description": "Why the mapping does not fit the file yet"
+          },
+          "rows": {
+            "items": {
+              "$ref": "#/components/schemas/PreviewRow"
+            },
+            "type": "array",
+            "title": "Rows"
+          },
+          "valid": {
+            "type": "integer",
+            "title": "Valid"
+          }
+        },
+        "type": "object",
+        "required": [
+          "encoding",
+          "delimiter",
+          "headers",
+          "problem",
+          "rows",
+          "valid"
+        ],
+        "title": "Preview"
+      },
       "PreviewOut": {
         "properties": {
           "edges": {
@@ -45068,6 +45934,52 @@
         ],
         "title": "PreviewRequest",
         "description": "A parametric symbol's statistics, its seed and its length (no name needed)."
+      },
+      "PreviewRow": {
+        "properties": {
+          "line": {
+            "type": "integer",
+            "title": "Line",
+            "description": "The row's line in the file"
+          },
+          "cells": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Cells"
+          },
+          "transaction": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Transaction"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "error": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Error",
+            "description": "Why the row is skipped"
+          }
+        },
+        "type": "object",
+        "required": [
+          "line",
+          "cells",
+          "transaction",
+          "error"
+        ],
+        "title": "PreviewRow"
       },
       "PriceRule": {
         "properties": {
@@ -49378,7 +50290,7 @@
             }
           },
           "market": {
-            "$ref": "#/components/schemas/AccountIn",
+            "$ref": "#/components/schemas/app__api__withdraw__AccountIn",
             "description": "The mix (unused on an assumed return), the fees and the taxes"
           },
           "inflation": {
@@ -57382,6 +58294,61 @@
         "title": "SplitOut",
         "description": "The real end value with the share ``weight`` of the money in x and the rest in y."
       },
+      "SplitProposal": {
+        "properties": {
+          "account_id": {
+            "type": "integer",
+            "title": "Account Id"
+          },
+          "symbol": {
+            "type": "string",
+            "title": "Symbol"
+          },
+          "day": {
+            "type": "string",
+            "format": "date",
+            "title": "Day",
+            "description": "The ex date"
+          },
+          "ratio": {
+            "type": "number",
+            "title": "Ratio",
+            "description": "New units per old unit"
+          }
+        },
+        "type": "object",
+        "required": [
+          "account_id",
+          "symbol",
+          "day",
+          "ratio"
+        ],
+        "title": "SplitProposal"
+      },
+      "SplitProposals": {
+        "properties": {
+          "proposals": {
+            "items": {
+              "$ref": "#/components/schemas/SplitProposal"
+            },
+            "type": "array",
+            "title": "Proposals"
+          },
+          "warnings": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Warnings"
+          }
+        },
+        "type": "object",
+        "required": [
+          "proposals",
+          "warnings"
+        ],
+        "title": "SplitProposals"
+      },
       "Spread": {
         "properties": {
           "p5": {
@@ -63461,6 +64428,367 @@
         ],
         "title": "TrailPoint"
       },
+      "Transaction": {
+        "properties": {
+          "id": {
+            "type": "integer",
+            "title": "Id"
+          },
+          "account_id": {
+            "type": "integer",
+            "title": "Account Id"
+          },
+          "day": {
+            "type": "string",
+            "format": "date",
+            "title": "Day"
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "opening_lot",
+              "buy",
+              "sell",
+              "dividend",
+              "deposit",
+              "withdrawal",
+              "fee",
+              "tax",
+              "split",
+              "fx",
+              "balance"
+            ],
+            "title": "Kind"
+          },
+          "currency": {
+            "type": "string",
+            "enum": [
+              "ILS",
+              "USD"
+            ],
+            "title": "Currency"
+          },
+          "symbol": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Symbol"
+          },
+          "units": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Units"
+          },
+          "price": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Price",
+            "description": "A trade's gross over its units"
+          },
+          "amount": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Amount"
+          },
+          "fee": {
+            "type": "number",
+            "title": "Fee"
+          },
+          "tax": {
+            "type": "number",
+            "title": "Tax"
+          },
+          "ratio": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Ratio"
+          },
+          "to_currency": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "ILS",
+                  "USD"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "To Currency"
+          },
+          "to_amount": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "To Amount"
+          },
+          "value_date": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Value Date"
+          },
+          "note": {
+            "type": "string",
+            "title": "Note"
+          },
+          "import_id": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Import Id"
+          },
+          "warning": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Warning",
+            "description": "A trade on a day its exchange was closed"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "account_id",
+          "day",
+          "kind",
+          "currency",
+          "symbol",
+          "units",
+          "price",
+          "amount",
+          "fee",
+          "tax",
+          "ratio",
+          "to_currency",
+          "to_amount",
+          "value_date",
+          "note",
+          "import_id",
+          "warning"
+        ],
+        "title": "Transaction"
+      },
+      "TransactionIn": {
+        "properties": {
+          "account_id": {
+            "type": "integer",
+            "title": "Account Id"
+          },
+          "day": {
+            "type": "string",
+            "format": "date",
+            "title": "Day",
+            "description": "The trade day (the rate's day)"
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "opening_lot",
+              "buy",
+              "sell",
+              "dividend",
+              "deposit",
+              "withdrawal",
+              "fee",
+              "tax",
+              "split",
+              "fx",
+              "balance"
+            ],
+            "title": "Kind"
+          },
+          "currency": {
+            "type": "string",
+            "enum": [
+              "ILS",
+              "USD"
+            ],
+            "title": "Currency"
+          },
+          "symbol": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 32
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Symbol"
+          },
+          "units": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Units",
+            "description": "A trade's units"
+          },
+          "price": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Price",
+            "description": "A trade's price per unit"
+          },
+          "amount": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Amount",
+            "description": "A trade's gross total, a dividend's gross, a balance, or the cash moved (a tax below 0 is a refund)"
+          },
+          "fee": {
+            "type": "number",
+            "title": "Fee",
+            "description": "A trade's or a conversion's commission",
+            "default": 0.0
+          },
+          "tax": {
+            "type": "number",
+            "title": "Tax",
+            "description": "A dividend's tax withheld",
+            "default": 0.0
+          },
+          "ratio": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Ratio",
+            "description": "A split's new units per old unit"
+          },
+          "to_currency": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "ILS",
+                  "USD"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "To Currency",
+            "description": "A conversion's other currency"
+          },
+          "to_amount": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "To Amount",
+            "description": "A conversion's amount received"
+          },
+          "value_date": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Value Date",
+            "description": "Kept; not computed with"
+          },
+          "note": {
+            "type": "string",
+            "maxLength": 500,
+            "title": "Note",
+            "default": ""
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "account_id",
+          "day",
+          "kind",
+          "currency"
+        ],
+        "title": "TransactionIn",
+        "description": "A transaction typed in the form. A trade takes ``units`` and ``price`` or ``amount`` (its\ngross total, which wins when both are given)."
+      },
       "Transform": {
         "type": "string",
         "enum": [
@@ -66555,7 +67883,7 @@
             }
           },
           "market": {
-            "$ref": "#/components/schemas/AccountIn",
+            "$ref": "#/components/schemas/app__api__withdraw__AccountIn",
             "description": "The mix (unused on an assumed return), the fees and the taxes"
           },
           "inflation": {
@@ -66880,7 +68208,7 @@
             }
           },
           "market": {
-            "$ref": "#/components/schemas/AccountIn",
+            "$ref": "#/components/schemas/app__api__withdraw__AccountIn",
             "description": "The mix (unused on an assumed return), the fees and the taxes"
           },
           "inflation": {
@@ -67485,6 +68813,124 @@
         ],
         "title": "WindowOut"
       },
+      "app__api__ledger__AccountIn": {
+        "properties": {
+          "name": {
+            "type": "string",
+            "maxLength": 60,
+            "minLength": 1,
+            "title": "Name"
+          },
+          "currency": {
+            "type": "string",
+            "enum": [
+              "ILS",
+              "USD"
+            ],
+            "title": "Currency",
+            "description": "For display: each transaction has its own"
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "brokerage",
+              "study_fund",
+              "provident_fund",
+              "pension",
+              "cash"
+            ],
+            "title": "Kind"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "name",
+          "currency",
+          "kind"
+        ],
+        "title": "AccountIn"
+      },
+      "app__api__ledger__LotOut": {
+        "properties": {
+          "day": {
+            "type": "string",
+            "format": "date",
+            "title": "Day"
+          },
+          "units": {
+            "type": "number",
+            "title": "Units"
+          },
+          "cost": {
+            "type": "number",
+            "title": "Cost"
+          },
+          "cost_ils": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Cost Ils"
+          }
+        },
+        "type": "object",
+        "required": [
+          "day",
+          "units",
+          "cost",
+          "cost_ils"
+        ],
+        "title": "LotOut"
+      },
+      "app__api__planner__LotOut": {
+        "properties": {
+          "symbol": {
+            "type": "string",
+            "title": "Symbol"
+          },
+          "date": {
+            "type": "string",
+            "format": "date",
+            "title": "Date"
+          },
+          "price": {
+            "type": "number",
+            "title": "Price"
+          },
+          "fx": {
+            "type": "number",
+            "title": "Fx"
+          },
+          "units": {
+            "type": "number",
+            "title": "Units"
+          },
+          "cost": {
+            "type": "number",
+            "title": "Cost"
+          },
+          "value": {
+            "type": "number",
+            "title": "Value"
+          }
+        },
+        "type": "object",
+        "required": [
+          "symbol",
+          "date",
+          "price",
+          "fx",
+          "units",
+          "cost",
+          "value"
+        ],
+        "title": "LotOut"
+      },
       "app__api__ranking_run__LeftOut": {
         "properties": {
           "reason": {
@@ -67650,6 +69096,64 @@
           "cash"
         ],
         "title": "AccountOut"
+      },
+      "app__api__withdraw__AccountIn": {
+        "properties": {
+          "assets": {
+            "items": {
+              "$ref": "#/components/schemas/AssetIn"
+            },
+            "type": "array",
+            "maxItems": 60,
+            "title": "Assets"
+          },
+          "use_fx": {
+            "type": "boolean",
+            "title": "Use Fx",
+            "description": "Convert dollar assets by the USD/ILS rate",
+            "default": true
+          },
+          "fx_source": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "boi",
+                  "yahoo"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Fx Source",
+            "description": "The dollar rate's source (DEF5): the Bank of Israel's (Yahoo after its last day) or Yahoo's; null: before DEF5 (Yahoo's), so a saved plan does not move"
+          },
+          "fees": {
+            "$ref": "#/components/schemas/FeesIn",
+            "default": {
+              "deposit_pct": 0.0,
+              "buy_pct": 0.0,
+              "sell_pct": 0.0,
+              "management_pct": 0.0,
+              "monthly_fee": 0.0
+            }
+          },
+          "taxes": {
+            "$ref": "#/components/schemas/TaxesIn",
+            "default": {
+              "gains_pct": 25.0,
+              "dividend_pct": 25.0,
+              "base": "nominal",
+              "timing": "end",
+              "rebalance": false,
+              "shield": false
+            }
+          }
+        },
+        "type": "object",
+        "title": "AccountIn",
+        "description": "The account's mix, fees and taxes. The mix may be empty: an assumed return does not use\nit."
       },
       "app__assistant__chat__ScreenIndicator": {
         "properties": {

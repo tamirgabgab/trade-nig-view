@@ -531,3 +531,33 @@ def test_version_5_adds_the_inbox_to_the_version_4_fixture(tmp_path: Path) -> No
         assert [m.title for m in inbox.list()[0]] == ["After the upgrade"]
     finally:
         inbox.close()
+
+
+def test_version_6_adds_the_ledger_to_the_version_5_fixture(tmp_path: Path) -> None:
+    """XY12's migration on the committed version 5 file: backed up, the ledger's tables and index
+    added with the store's own schema, every row of version 5 kept, and an account after."""
+    from app.storage.ledger import LedgerStore  # noqa: PLC0415
+    from tests.conftest import FIXTURES_DIR  # noqa: PLC0415
+
+    path = tmp_path / "app.db"
+    path.write_bytes((FIXTURES_DIR / "appdb" / "app-v5.db").read_bytes())
+    assert file_version(path) == 5
+    names = ("ledger_accounts", "ledger_transactions", "ledger_imports", "ledger_mappings")
+    assert all(_sql(path, n) is None for n in names)
+    before = _dump(path)[1]
+    opened = schema.ensure(path, migrations=schema.MIGRATIONS[:5], commit="c0ffee", now=_now)
+    assert opened.version == 6
+    assert opened.backup is not None
+    assert opened.backup.path.name.startswith("app-v5-to-v6-")
+    fresh = tmp_path / "fresh.db"
+    LedgerStore(fresh).close()
+    for name in (*names, "ledger_transactions_account"):
+        assert _sql(path, name) == _sql(fresh, name), name
+    rows = {line for line in before if line.startswith("INSERT") and "schema_log" not in line}
+    assert rows
+    assert rows <= set(_dump(path)[1])
+    store = LedgerStore(path)
+    try:
+        assert store.add_account("After the upgrade", "ILS", "cash").id == 1
+    finally:
+        store.close()

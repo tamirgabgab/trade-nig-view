@@ -1,0 +1,595 @@
+"""``/api/ledger`` - the real portfolio's ledger (XY12, ADR 0190): accounts, transactions, holdings
+at their first-in-first-out cost, CSV imports with a preview and an undo, saved column mappings,
+and splits proposed from Yahoo's corporate actions for the user to confirm.
+
+A ledger the user types or imports from a file (CLAUDE.md §10): no broker, no credential, no
+account or order endpoint anywhere. It is personal: no Claude tool (the chat's catalogue, the MCP
+server, the skills) reads these endpoints, and the chat's screen context names only the view.
+"""
+
+from __future__ import annotations
+
+import base64
+import binascii
+from collections.abc import Callable, Sequence
+from dataclasses import replace
+from datetime import date
+from http import HTTPStatus
+from typing import Annotated, Literal, cast
+
+from fastapi import APIRouter, Depends, Path, Request, Response
+from pydantic import BaseModel, ConfigDict, Field
+
+from app.api.deps import get_bar_service, get_macro_service, get_universe
+from app.data.bar_service import BarService
+from app.data.trading_calendar import open_days
+from app.data.universe import Universe
+from app.errors import ChartLabError, DataUnavailableError
+from app.ledger import book
+from app.ledger.book import Currency, Kind, LedgerError, Rate, Txn
+from app.ledger.csv_import import ColumnMapping, ParsedRow, parse, table
+from app.macro.service import MacroService
+from app.models.symbols import SymbolInfo
+from app.planner.data import AssetRequest, asset_info, official_usd_ils, rate_on
+from app.planner.deposits import day_number
+from app.planner.market import PlanError
+from app.storage.ledger import DuplicateNameError, LedgerStore
+
+router = APIRouter(prefix="/ledger", tags=["ledger"])
+
+AccountKind = Literal["brokerage", "study_fund", "provident_fund", "pension", "cash"]
+
+
+class LedgerRefusedError(ChartLabError):
+    status = HTTPStatus.UNPROCESSABLE_ENTITY
+    code = "ledger_refused"
+
+
+class LedgerConflictError(ChartLabError):
+    status = HTTPStatus.CONFLICT
+    code = "ledger_conflict"
+
+
+class LedgerNotFoundError(ChartLabError):
+    status = HTTPStatus.NOT_FOUND
+    code = "ledger_not_found"
+
+
+def get_ledger(request: Request) -> LedgerStore:
+    return cast("LedgerStore", request.app.state.ledger)
+
+
+Store = Annotated[LedgerStore, Depends(get_ledger)]
+
+
+class AccountIn(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    name: str = Field(min_length=1, max_length=60)
+    currency: Currency = Field(description="For display: each transaction has its own")
+    kind: AccountKind
+
+
+class Account(AccountIn):
+    id: int
+
+
+class TransactionIn(BaseModel):
+    """A transaction typed in the form. A trade takes ``units`` and ``price`` or ``amount`` (its
+    gross total, which wins when both are given)."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    account_id: int
+    day: date = Field(description="The trade day (the rate's day)")
+    kind: Kind
+    currency: Currency
+    symbol: str | None = Field(default=None, max_length=32)
+    units: float | None = Field(default=None, description="A trade's units")
+    price: float | None = Field(default=None, description="A trade's price per unit")
+    amount: float | None = Field(
+        default=None,
+        description="A trade's gross total, a dividend's gross, a balance, or the cash moved "
+        "(a tax below 0 is a refund)",
+    )
+    fee: float = Field(default=0.0, description="A trade's or a conversion's commission")
+    tax: float = Field(default=0.0, description="A dividend's tax withheld")
+    ratio: float | None = Field(default=None, description="A split's new units per old unit")
+    to_currency: Currency | None = Field(default=None, description="A conversion's other currency")
+    to_amount: float | None = Field(default=None, description="A conversion's amount received")
+    value_date: date | None = Field(default=None, description="Kept; not computed with")
+    note: str = Field(default="", max_length=500)
+
+
+class Transaction(BaseModel):
+    id: int
+    account_id: int
+    day: date
+    kind: Kind
+    currency: Currency
+    symbol: str | None
+    units: float | None
+    price: float | None = Field(description="A trade's gross over its units")
+    amount: float | None
+    fee: float
+    tax: float
+    ratio: float | None
+    to_currency: Currency | None
+    to_amount: float | None
+    value_date: date | None
+    note: str
+    import_id: int | None
+    warning: str | None = Field(description="A trade on a day its exchange was closed")
+
+
+class LotOut(BaseModel):
+    day: date
+    units: float
+    cost: float
+    cost_ils: float | None
+
+
+class HoldingOut(BaseModel):
+    account_id: int
+    symbol: str
+    name: str | None = Field(description="The universe's name; None: not a known symbol")
+    has_bars: bool = Field(description="False: no bars (outside the universe)")
+    currency: Currency
+    units: float
+    cost: float = Field(description="First in, first out, commissions included")
+    average_cost: float
+    cost_ils: float | None = Field(
+        description="Each lot at its buy day's rate; None: a rate missing"
+    )
+    average_cost_ils: float | None
+    lots: list[LotOut] = Field(description="Oldest first")
+
+
+class CashOut(BaseModel):
+    account_id: int
+    currency: Currency
+    amount: float
+
+
+class BalanceOut(BaseModel):
+    account_id: int
+    day: date
+    amount: float
+    currency: Currency
+
+
+class Holdings(BaseModel):
+    holdings: list[HoldingOut]
+    cash: list[CashOut]
+    balances: list[BalanceOut] = Field(description="Each account's newest manual balance")
+    warnings: list[str]
+
+
+class ImportIn(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    account_id: int
+    file_name: str = Field(min_length=1, max_length=200)
+    content: str = Field(description="The file's bytes, base64", max_length=3_000_000)
+    mapping: ColumnMapping
+
+
+class PreviewRow(BaseModel):
+    line: int = Field(description="The row's line in the file")
+    cells: list[str]
+    transaction: Transaction | None
+    error: str | None = Field(description="Why the row is skipped")
+
+
+class Preview(BaseModel):
+    encoding: str
+    delimiter: str
+    headers: list[str]
+    problem: str | None = Field(description="Why the mapping does not fit the file yet")
+    rows: list[PreviewRow]
+    valid: int
+
+
+class Imported(BaseModel):
+    import_id: int
+    saved: int
+    skipped: int
+
+
+class ImportOut(BaseModel):
+    id: int
+    account_id: int
+    created: float = Field(description="UTC epoch seconds")
+    file_name: str
+    rows: int
+
+
+class SplitProposal(BaseModel):
+    account_id: int
+    symbol: str
+    day: date = Field(description="The ex date")
+    ratio: float = Field(description="New units per old unit")
+
+
+class SplitProposals(BaseModel):
+    proposals: list[SplitProposal]
+    warnings: list[str]
+
+
+def _no_rate(_: date) -> float | None:
+    return None
+
+
+def _check(txns: list[Txn]) -> None:
+    """The ledger can hold ``txns`` (rates do not change that)."""
+    book.run(txns, _no_rate)
+
+
+def _info(universe: Universe, symbol: str) -> SymbolInfo | None:
+    known = universe.resolve(symbol)
+    if known is not None:
+        return known
+    try:
+        return asset_info(universe, AssetRequest(symbol, currency="USD"))
+    except PlanError:
+        return None
+
+
+def _warning(t: Txn, universe: Universe) -> str | None:
+    """A buy or a sell on a day its exchange was closed (kept: the user's answer 7)."""
+    if t.kind not in ("buy", "sell") or t.symbol is None:
+        return None
+    info = universe.resolve(t.symbol)
+    if info is None:  # a ticker outside the universe: Tel Aviv's by its suffix, else the NYSE's
+        info = _info(universe, t.symbol)
+        if info is not None and info.exchange == "":
+            info = info.model_copy(update={"exchange": "NYSE"})
+    days = None if info is None else open_days(info)
+    if days is None or len(days) == 0:
+        return None
+    n = day_number(t.day)
+    if days[0] <= n <= days[-1] and not (days == n).any():
+        return f"{t.symbol}'s exchange was closed on {t.day}"
+    return None
+
+
+def _out(t: Txn, universe: Universe) -> Transaction:
+    return Transaction(
+        id=t.id,
+        account_id=t.account_id,
+        day=t.day,
+        kind=t.kind,
+        currency=t.currency,
+        symbol=t.symbol,
+        units=t.units,
+        price=t.price,
+        amount=t.amount,
+        fee=t.fee,
+        tax=t.tax,
+        ratio=t.ratio,
+        to_currency=t.to_currency,
+        to_amount=t.to_amount,
+        value_date=t.value_date,
+        note=t.note,
+        import_id=t.import_id,
+        warning=_warning(t, universe),
+    )
+
+
+def _account(store: LedgerStore, account_id: int) -> None:
+    if all(a.id != account_id for a in store.accounts()):
+        raise LedgerNotFoundError(f"No account {account_id}")
+
+
+def _refused(exc: LedgerError) -> LedgerRefusedError:
+    return LedgerRefusedError(exc.detail)
+
+
+def _depends(action: str) -> Callable[[list[Txn]], None]:
+    """A check that refuses (409) a removal that leaves a later transaction impossible."""
+
+    def check(txns: list[Txn]) -> None:
+        try:
+            _check(txns)
+        except LedgerError as exc:
+            raise LedgerConflictError(
+                f"{action} would break transaction {exc.txn_id}: {exc.detail}. Delete it first."
+            ) from exc
+
+    return check
+
+
+def _rates(macro: MacroService) -> tuple[Rate, list[str]]:
+    try:
+        fx = official_usd_ils(macro)
+    except DataUnavailableError as exc:
+        return _no_rate, [
+            f"No Bank of Israel dollar rate, no shekel cost of a dollar lot: {exc.detail}"
+        ]
+    return (lambda d: rate_on(fx, day_number(d))), []
+
+
+# Accounts
+
+
+@router.get("/accounts", response_model=list[Account])
+def list_accounts(store: Store) -> list[Account]:
+    return [
+        Account(id=a.id, name=a.name, currency=a.currency, kind=cast("AccountKind", a.kind))
+        for a in store.accounts()
+    ]
+
+
+@router.post("/accounts", response_model=Account, status_code=HTTPStatus.CREATED)
+def add_account(body: AccountIn, store: Store) -> Account:
+    try:
+        row = store.add_account(body.name.strip(), body.currency, body.kind)
+    except DuplicateNameError as exc:
+        raise LedgerConflictError(f"An account named {body.name} exists") from exc
+    return Account(id=row.id, name=row.name, currency=body.currency, kind=body.kind)
+
+
+@router.delete("/accounts/{account_id}", status_code=HTTPStatus.NO_CONTENT)
+def delete_account(account_id: int, store: Store) -> Response:
+    """The account with every transaction and import of it (the page asks first)."""
+    if not store.delete_account(account_id):
+        raise LedgerNotFoundError(f"No account {account_id}")
+    return Response(status_code=HTTPStatus.NO_CONTENT)
+
+
+# Transactions
+
+
+@router.get("/transactions", response_model=list[Transaction])
+def list_transactions(
+    store: Store, universe: Annotated[Universe, Depends(get_universe)]
+) -> list[Transaction]:
+    """Every transaction, newest first."""
+    txns = book.ordered(store.transactions())
+    return [_out(t, universe) for t in reversed(txns)]
+
+
+@router.post("/transactions", response_model=Transaction, status_code=HTTPStatus.CREATED)
+def add_transaction(
+    body: TransactionIn, store: Store, universe: Annotated[Universe, Depends(get_universe)]
+) -> Transaction:
+    """A 422 names what the ledger cannot hold (a sell of more than held, a missing field)."""
+    _account(store, body.account_id)
+    fields = body.model_dump(exclude={"price"})
+    try:
+        txn = book.normalize(Txn(id=0, **fields), body.price)
+        ids, _ = store.add([txn], _check)
+    except LedgerError as exc:
+        raise _refused(exc) from exc
+    return _out(replace(txn, id=ids[0]), universe)
+
+
+@router.delete("/transactions/{txn_id}", status_code=HTTPStatus.NO_CONTENT)
+def delete_transaction(txn_id: int, store: Store) -> Response:
+    """A 409 when a later sell rests on it."""
+    if store.delete(txn_id, _depends(f"Deleting transaction {txn_id}")) is None:
+        raise LedgerNotFoundError(f"No transaction {txn_id}")
+    return Response(status_code=HTTPStatus.NO_CONTENT)
+
+
+# Holdings
+
+
+@router.get("/holdings", response_model=Holdings)
+def holdings(
+    store: Store,
+    universe: Annotated[Universe, Depends(get_universe)],
+    macro: Annotated[MacroService, Depends(get_macro_service)],
+) -> Holdings:
+    rate, warnings = _rates(macro)
+    played = book.run(store.transactions(), rate)
+    out: list[HoldingOut] = []
+    for h in played.holdings.values():
+        known = universe.resolve(h.symbol)
+        units, cost, cost_ils = h.units, h.cost, h.cost_ils
+        out.append(
+            HoldingOut(
+                account_id=h.account_id,
+                symbol=h.symbol,
+                name=None if known is None else known.name,
+                has_bars=known is not None,
+                currency=h.currency,
+                units=units,
+                cost=cost,
+                average_cost=cost / units,
+                cost_ils=cost_ils,
+                average_cost_ils=None if cost_ils is None else cost_ils / units,
+                lots=[
+                    LotOut(day=lot.day, units=lot.units, cost=lot.cost, cost_ils=lot.cost_ils)
+                    for lot in h.lots
+                ],
+            )
+        )
+    out.sort(key=lambda h: (h.account_id, h.symbol))
+    return Holdings(
+        holdings=out,
+        cash=[
+            CashOut(account_id=a, currency=c, amount=v) for (a, c), v in sorted(played.cash.items())
+        ],
+        balances=[
+            BalanceOut(account_id=a, day=b.day, amount=b.amount, currency=b.currency)
+            for a, b in sorted(played.balances.items())
+        ],
+        warnings=warnings,
+    )
+
+
+# Imports
+
+
+def _content(body: ImportIn) -> bytes:
+    try:
+        return base64.b64decode(body.content, validate=True)
+    except (binascii.Error, ValueError) as exc:
+        raise LedgerRefusedError("The file's content is not base64") from exc
+
+
+def _settle(existing: Sequence[Txn], rows: list[ParsedRow]) -> list[ParsedRow]:
+    """The rows again, each one the ledger cannot hold (an oversell) turned into an error: the
+    first refused is dropped and the rest played again."""
+    errors: dict[int, str] = {}
+    pending = [r.txn for r in rows if r.txn is not None]
+    for _ in range(len(pending) + 1):
+        try:
+            _check([*existing, *pending])
+            break
+        except LedgerError as exc:
+            if exc.txn_id is None or exc.txn_id >= 0:
+                raise _refused(exc) from exc
+            errors[exc.txn_id] = exc.detail
+            pending = [t for t in pending if t.id != exc.txn_id]
+    return [
+        ParsedRow(r.line, r.cells, None, errors[r.txn.id])
+        if r.txn is not None and r.txn.id in errors
+        else r
+        for r in rows
+    ]
+
+
+def _read(body: ImportIn, store: LedgerStore, universe: Universe) -> tuple[Preview, list[Txn]]:
+    """The preview of an import, and the transactions it would save."""
+    _account(store, body.account_id)
+    try:
+        found = table(_content(body), body.mapping.header_line)
+    except LedgerError as exc:
+        raise _refused(exc) from exc
+    problem = None
+    try:
+        rows = _settle(store.transactions(), parse(found, body.mapping, body.account_id))
+    except LedgerError as exc:
+        rows, problem = [], exc.detail
+    valid = [r.txn for r in rows if r.txn is not None]
+    preview = Preview(
+        encoding=found.encoding,
+        delimiter=found.delimiter,
+        headers=found.headers,
+        problem=problem,
+        rows=[
+            PreviewRow(
+                line=r.line,
+                cells=r.cells,
+                transaction=None if r.txn is None else _out(r.txn, universe),
+                error=r.error,
+            )
+            for r in rows
+        ],
+        valid=len(valid),
+    )
+    return preview, valid
+
+
+@router.post("/import/preview", response_model=Preview)
+def preview_import(
+    body: ImportIn, store: Store, universe: Annotated[Universe, Depends(get_universe)]
+) -> Preview:
+    """What an import would save, row by row, and why each skipped row is skipped; the headers
+    even before the mapping fits (``problem``). Nothing is written."""
+    return _read(body, store, universe)[0]
+
+
+@router.post("/import", response_model=Imported, status_code=HTTPStatus.CREATED)
+def commit_import(
+    body: ImportIn, store: Store, universe: Annotated[Universe, Depends(get_universe)]
+) -> Imported:
+    """Save the rows the preview shows as valid, as one import (undone as one)."""
+    preview, valid = _read(body, store, universe)
+    if preview.problem is not None:
+        raise LedgerRefusedError(preview.problem)
+    if not valid:
+        raise LedgerRefusedError("No row of the file can be saved")
+    try:
+        _, import_id = store.add(
+            valid,
+            _check,
+            imported=(body.account_id, body.file_name, body.mapping.model_dump(mode="json")),
+        )
+    except LedgerError as exc:
+        raise _refused(exc) from exc
+    return Imported(
+        import_id=import_id or 0, saved=len(valid), skipped=len(preview.rows) - len(valid)
+    )
+
+
+@router.get("/imports", response_model=list[ImportOut])
+def list_imports(store: Store) -> list[ImportOut]:
+    """Newest first."""
+    return [
+        ImportOut(
+            id=i.id, account_id=i.account_id, created=i.created, file_name=i.file_name, rows=i.rows
+        )
+        for i in store.imports()
+    ]
+
+
+@router.delete("/imports/{import_id}", status_code=HTTPStatus.NO_CONTENT)
+def undo_import(import_id: int, store: Store) -> Response:
+    """Delete every row of an import; a 409 when a later transaction rests on them."""
+    if not store.undo_import(import_id, _depends(f"Undoing import {import_id}")):
+        raise LedgerNotFoundError(f"No import {import_id}")
+    return Response(status_code=HTTPStatus.NO_CONTENT)
+
+
+# Column mappings
+
+
+@router.get("/mappings", response_model=dict[str, ColumnMapping])
+def list_mappings(store: Store) -> dict[str, ColumnMapping]:
+    """The saved column mappings by name."""
+    return {n: ColumnMapping.model_validate(m) for n, m in store.mappings().items()}
+
+
+@router.put("/mappings/{name}", status_code=HTTPStatus.NO_CONTENT)
+def save_mapping(
+    name: Annotated[str, Path(min_length=1, max_length=60)], body: ColumnMapping, store: Store
+) -> Response:
+    store.save_mapping(name, body.model_dump(mode="json"))
+    return Response(status_code=HTTPStatus.NO_CONTENT)
+
+
+@router.delete("/mappings/{name}", status_code=HTTPStatus.NO_CONTENT)
+def delete_mapping(name: str, store: Store) -> Response:
+    if not store.delete_mapping(name):
+        raise LedgerNotFoundError(f"No mapping {name}")
+    return Response(status_code=HTTPStatus.NO_CONTENT)
+
+
+# Splits
+
+
+@router.get("/splits", response_model=SplitProposals)
+def split_proposals(
+    store: Store,
+    universe: Annotated[Universe, Depends(get_universe)],
+    service: Annotated[BarService, Depends(get_bar_service)],
+) -> SplitProposals:
+    """Yahoo's splits of each holding after its oldest lot and not yet in the ledger, for the user
+    to confirm (as a ``split`` transaction). Reads Yahoo once a symbol; nothing is written."""
+    txns = store.transactions()
+    recorded = {(t.account_id, t.symbol, t.day) for t in txns if t.kind == "split"}
+    played = book.run(txns, _no_rate)
+    proposals: list[SplitProposal] = []
+    warnings: list[str] = []
+    today = date.today()
+    for h in played.holdings.values():
+        info = _info(universe, h.symbol)
+        if info is None:
+            continue
+        first = min(lot.day for lot in h.lots)
+        try:
+            events, _ = service.yahoo_actions(info, first, today)
+        except DataUnavailableError as exc:
+            warnings.append(f"{h.symbol}: {exc.detail}")
+            continue
+        proposals += [
+            SplitProposal(account_id=h.account_id, symbol=h.symbol, day=e.ex_date, ratio=e.value)
+            for e in events
+            if e.kind == "split"
+            and first < e.ex_date <= today
+            and (h.account_id, h.symbol, e.ex_date) not in recorded
+        ]
+    return SplitProposals(proposals=proposals, warnings=warnings)

@@ -4137,6 +4137,245 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/ledger/accounts": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Accounts */
+        get: operations["list_accounts_api_ledger_accounts_get"];
+        put?: never;
+        /** Add Account */
+        post: operations["add_account_api_ledger_accounts_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/ledger/accounts/{account_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /**
+         * Delete Account
+         * @description The account with every transaction and import of it (the page asks first).
+         */
+        delete: operations["delete_account_api_ledger_accounts__account_id__delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/ledger/transactions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List Transactions
+         * @description Every transaction, newest first.
+         */
+        get: operations["list_transactions_api_ledger_transactions_get"];
+        put?: never;
+        /**
+         * Add Transaction
+         * @description A 422 names what the ledger cannot hold (a sell of more than held, a missing field).
+         */
+        post: operations["add_transaction_api_ledger_transactions_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/ledger/transactions/{txn_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /**
+         * Delete Transaction
+         * @description A 409 when a later sell rests on it.
+         */
+        delete: operations["delete_transaction_api_ledger_transactions__txn_id__delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/ledger/holdings": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Holdings */
+        get: operations["holdings_api_ledger_holdings_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/ledger/import/preview": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Preview Import
+         * @description What an import would save, row by row, and why each skipped row is skipped; the headers
+         *     even before the mapping fits (``problem``). Nothing is written.
+         */
+        post: operations["preview_import_api_ledger_import_preview_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/ledger/import": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Commit Import
+         * @description Save the rows the preview shows as valid, as one import (undone as one).
+         */
+        post: operations["commit_import_api_ledger_import_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/ledger/imports": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List Imports
+         * @description Newest first.
+         */
+        get: operations["list_imports_api_ledger_imports_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/ledger/imports/{import_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /**
+         * Undo Import
+         * @description Delete every row of an import; a 409 when a later transaction rests on them.
+         */
+        delete: operations["undo_import_api_ledger_imports__import_id__delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/ledger/mappings": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List Mappings
+         * @description The saved column mappings by name.
+         */
+        get: operations["list_mappings_api_ledger_mappings_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/ledger/mappings/{name}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Save Mapping */
+        put: operations["save_mapping_api_ledger_mappings__name__put"];
+        post?: never;
+        /** Delete Mapping */
+        delete: operations["delete_mapping_api_ledger_mappings__name__delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/ledger/splits": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Split Proposals
+         * @description Yahoo's splits of each holding after its oldest lot and not yet in the ledger, for the user
+         *     to confirm (as a ``split`` transaction). Reads Yahoo once a symbol; nothing is written.
+         */
+        get: operations["split_proposals_api_ledger_splits_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/alerts": {
         parameters: {
             query?: never;
@@ -5109,46 +5348,23 @@ export interface paths {
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
-        /**
-         * AccountIn
-         * @description The account's mix, fees and taxes. The mix may be empty: an assumed return does not use
-         *     it.
-         */
-        AccountIn: {
-            /** Assets */
-            assets?: components["schemas"]["AssetIn"][];
+        /** Account */
+        Account: {
+            /** Name */
+            name: string;
             /**
-             * Use Fx
-             * @description Convert dollar assets by the USD/ILS rate
-             * @default true
+             * Currency
+             * @description For display: each transaction has its own
+             * @enum {string}
              */
-            use_fx: boolean;
+            currency: "ILS" | "USD";
             /**
-             * Fx Source
-             * @description The dollar rate's source (DEF5): the Bank of Israel's (Yahoo after its last day) or Yahoo's; null: before DEF5 (Yahoo's), so a saved plan does not move
+             * Kind
+             * @enum {string}
              */
-            fx_source?: ("boi" | "yahoo") | null;
-            /**
-             * @default {
-             *       "deposit_pct": 0,
-             *       "buy_pct": 0,
-             *       "sell_pct": 0,
-             *       "management_pct": 0,
-             *       "monthly_fee": 0
-             *     }
-             */
-            fees: components["schemas"]["FeesIn"];
-            /**
-             * @default {
-             *       "gains_pct": 25,
-             *       "dividend_pct": 25,
-             *       "base": "nominal",
-             *       "timing": "end",
-             *       "rebalance": false,
-             *       "shield": false
-             *     }
-             */
-            taxes: components["schemas"]["TaxesIn"];
+            kind: "brokerage" | "study_fund" | "provident_fund" | "pension" | "cash";
+            /** Id */
+            id: number;
         };
         /**
          * AccumulatedOut
@@ -6651,6 +6867,23 @@ export interface components {
             /** Warning */
             warning: string | null;
         };
+        /** BalanceOut */
+        BalanceOut: {
+            /** Account Id */
+            account_id: number;
+            /**
+             * Day
+             * Format: date
+             */
+            day: string;
+            /** Amount */
+            amount: number;
+            /**
+             * Currency
+             * @enum {string}
+             */
+            currency: "ILS" | "USD";
+        };
         /**
          * Band
          * @description Where the decision flips: at ``lo`` (equal to ``hi``), or anywhere on a flat step; null:
@@ -7529,6 +7762,18 @@ export interface components {
             /** Name */
             name: string;
         };
+        /** CashOut */
+        CashOut: {
+            /** Account Id */
+            account_id: number;
+            /**
+             * Currency
+             * @enum {string}
+             */
+            currency: "ILS" | "USD";
+            /** Amount */
+            amount: number;
+        };
         /**
          * Cause
          * @description Why it was sold.
@@ -8025,6 +8270,50 @@ export interface components {
              * @enum {string}
              */
             kind: "price" | "pct" | "ratio" | "count" | "volume" | "days" | "label";
+        };
+        /**
+         * ColumnMapping
+         * @description Which header holds each field, and how the file writes its kinds and dates.
+         */
+        ColumnMapping: {
+            /**
+             * Columns
+             * @description A field to its header in the file
+             */
+            columns: {
+                [key: string]: string;
+            };
+            /**
+             * Kinds
+             * @description A value of the kind column to a transaction kind (case and spaces ignored); a value that is a kind's own name needs no entry
+             */
+            kinds?: {
+                [key: string]: "opening_lot" | "buy" | "sell" | "dividend" | "deposit" | "withdrawal" | "fee" | "tax" | "split" | "fx" | "balance";
+            };
+            /**
+             * Day First
+             * @description False: month first (mm/dd/yyyy)
+             * @default true
+             */
+            day_first: boolean;
+            /**
+             * Currency
+             * @description Every row's, without a currency column
+             * @default ILS
+             * @enum {string}
+             */
+            currency: "ILS" | "USD";
+            /**
+             * Agorot
+             * @description The price column of a shekel row is in agorot (÷100)
+             * @default false
+             */
+            agorot: boolean;
+            /**
+             * Header Line
+             * @description The header's line in the file; None: found
+             */
+            header_line?: number | null;
         };
         /**
          * CompareDefaults
@@ -9048,7 +9337,7 @@ export interface components {
             /** Net Gain */
             net_gain: number;
             /** Lots */
-            lots: components["schemas"]["LotOut"][];
+            lots: components["schemas"]["app__api__planner__LotOut"][];
         };
         /** DepthOut */
         DepthOut: {
@@ -13021,6 +13310,63 @@ export interface components {
              */
             effective: number;
         };
+        /** HoldingOut */
+        HoldingOut: {
+            /** Account Id */
+            account_id: number;
+            /** Symbol */
+            symbol: string;
+            /**
+             * Name
+             * @description The universe's name; None: not a known symbol
+             */
+            name: string | null;
+            /**
+             * Has Bars
+             * @description False: no bars (outside the universe)
+             */
+            has_bars: boolean;
+            /**
+             * Currency
+             * @enum {string}
+             */
+            currency: "ILS" | "USD";
+            /** Units */
+            units: number;
+            /**
+             * Cost
+             * @description First in, first out, commissions included
+             */
+            cost: number;
+            /** Average Cost */
+            average_cost: number;
+            /**
+             * Cost Ils
+             * @description Each lot at its buy day's rate; None: a rate missing
+             */
+            cost_ils: number | null;
+            /** Average Cost Ils */
+            average_cost_ils: number | null;
+            /**
+             * Lots
+             * @description Oldest first
+             */
+            lots: components["schemas"]["app__api__ledger__LotOut"][];
+        };
+        /** Holdings */
+        Holdings: {
+            /** Holdings */
+            holdings: components["schemas"]["HoldingOut"][];
+            /** Cash */
+            cash: components["schemas"]["CashOut"][];
+            /**
+             * Balances
+             * @description Each account's newest manual balance
+             */
+            balances: components["schemas"]["BalanceOut"][];
+            /** Warnings */
+            warnings: string[];
+        };
         /** HoldoutOut */
         HoldoutOut: {
             /**
@@ -13739,6 +14085,44 @@ export interface components {
             /** Ideas */
             ideas: components["schemas"]["IdeaOut"][];
             usage: components["schemas"]["Usage"];
+        };
+        /** ImportIn */
+        ImportIn: {
+            /** Account Id */
+            account_id: number;
+            /** File Name */
+            file_name: string;
+            /**
+             * Content
+             * @description The file's bytes, base64
+             */
+            content: string;
+            mapping: components["schemas"]["ColumnMapping"];
+        };
+        /** ImportOut */
+        ImportOut: {
+            /** Id */
+            id: number;
+            /** Account Id */
+            account_id: number;
+            /**
+             * Created
+             * @description UTC epoch seconds
+             */
+            created: number;
+            /** File Name */
+            file_name: string;
+            /** Rows */
+            rows: number;
+        };
+        /** Imported */
+        Imported: {
+            /** Import Id */
+            import_id: number;
+            /** Saved */
+            saved: number;
+            /** Skipped */
+            skipped: number;
         };
         /** InboxList */
         InboxList: {
@@ -15342,26 +15726,6 @@ export interface components {
              */
             profit: number;
         };
-        /** LotOut */
-        LotOut: {
-            /** Symbol */
-            symbol: string;
-            /**
-             * Date
-             * Format: date
-             */
-            date: string;
-            /** Price */
-            price: number;
-            /** Fx */
-            fx: number;
-            /** Units */
-            units: number;
-            /** Cost */
-            cost: number;
-            /** Value */
-            value: number;
-        };
         /** Luck */
         Luck: {
             /** Copies */
@@ -15608,7 +15972,7 @@ export interface components {
              */
             returns: components["schemas"]["ReturnsIn"];
             /** @description The mix (unused on an assumed return), the fees and the taxes */
-            market?: components["schemas"]["AccountIn"];
+            market?: components["schemas"]["app__api__withdraw__AccountIn"];
             /** @default {} */
             inflation: components["schemas"]["InflationIn"];
             home?: components["schemas"]["HomeIn"] | null;
@@ -18833,6 +19197,24 @@ export interface components {
             /** Strategy Equity */
             strategy_equity?: number[] | null;
         };
+        /** Preview */
+        Preview: {
+            /** Encoding */
+            encoding: string;
+            /** Delimiter */
+            delimiter: string;
+            /** Headers */
+            headers: string[];
+            /**
+             * Problem
+             * @description Why the mapping does not fit the file yet
+             */
+            problem: string | null;
+            /** Rows */
+            rows: components["schemas"]["PreviewRow"][];
+            /** Valid */
+            valid: number;
+        };
         /**
          * PreviewOut
          * @description What a parametric symbol draws: its daily returns as a histogram (``edges``, ``counts``),
@@ -18946,6 +19328,22 @@ export interface components {
              * @default 2500
              */
             bars: number;
+        };
+        /** PreviewRow */
+        PreviewRow: {
+            /**
+             * Line
+             * @description The row's line in the file
+             */
+            line: number;
+            /** Cells */
+            cells: string[];
+            transaction: components["schemas"]["Transaction"] | null;
+            /**
+             * Error
+             * @description Why the row is skipped
+             */
+            error: string | null;
         };
         /** PriceRule */
         PriceRule: {
@@ -20980,7 +21378,7 @@ export interface components {
              */
             returns: components["schemas"]["ReturnsIn"];
             /** @description The mix (unused on an assumed return), the fees and the taxes */
-            market?: components["schemas"]["AccountIn"];
+            market?: components["schemas"]["app__api__withdraw__AccountIn"];
             /** @default {} */
             inflation: components["schemas"]["InflationIn"];
             home?: components["schemas"]["HomeIn"] | null;
@@ -24545,6 +24943,31 @@ export interface components {
             /** Cvar5 */
             cvar5: number;
         };
+        /** SplitProposal */
+        SplitProposal: {
+            /** Account Id */
+            account_id: number;
+            /** Symbol */
+            symbol: string;
+            /**
+             * Day
+             * Format: date
+             * @description The ex date
+             */
+            day: string;
+            /**
+             * Ratio
+             * @description New units per old unit
+             */
+            ratio: number;
+        };
+        /** SplitProposals */
+        SplitProposals: {
+            /** Proposals */
+            proposals: components["schemas"]["SplitProposal"][];
+            /** Warnings */
+            warnings: string[];
+        };
         /** Spread */
         Spread: {
             /** P5 */
@@ -27063,6 +27486,139 @@ export interface components {
             /** Y */
             y: number;
         };
+        /** Transaction */
+        Transaction: {
+            /** Id */
+            id: number;
+            /** Account Id */
+            account_id: number;
+            /**
+             * Day
+             * Format: date
+             */
+            day: string;
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "opening_lot" | "buy" | "sell" | "dividend" | "deposit" | "withdrawal" | "fee" | "tax" | "split" | "fx" | "balance";
+            /**
+             * Currency
+             * @enum {string}
+             */
+            currency: "ILS" | "USD";
+            /** Symbol */
+            symbol: string | null;
+            /** Units */
+            units: number | null;
+            /**
+             * Price
+             * @description A trade's gross over its units
+             */
+            price: number | null;
+            /** Amount */
+            amount: number | null;
+            /** Fee */
+            fee: number;
+            /** Tax */
+            tax: number;
+            /** Ratio */
+            ratio: number | null;
+            /** To Currency */
+            to_currency: ("ILS" | "USD") | null;
+            /** To Amount */
+            to_amount: number | null;
+            /** Value Date */
+            value_date: string | null;
+            /** Note */
+            note: string;
+            /** Import Id */
+            import_id: number | null;
+            /**
+             * Warning
+             * @description A trade on a day its exchange was closed
+             */
+            warning: string | null;
+        };
+        /**
+         * TransactionIn
+         * @description A transaction typed in the form. A trade takes ``units`` and ``price`` or ``amount`` (its
+         *     gross total, which wins when both are given).
+         */
+        TransactionIn: {
+            /** Account Id */
+            account_id: number;
+            /**
+             * Day
+             * Format: date
+             * @description The trade day (the rate's day)
+             */
+            day: string;
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "opening_lot" | "buy" | "sell" | "dividend" | "deposit" | "withdrawal" | "fee" | "tax" | "split" | "fx" | "balance";
+            /**
+             * Currency
+             * @enum {string}
+             */
+            currency: "ILS" | "USD";
+            /** Symbol */
+            symbol?: string | null;
+            /**
+             * Units
+             * @description A trade's units
+             */
+            units?: number | null;
+            /**
+             * Price
+             * @description A trade's price per unit
+             */
+            price?: number | null;
+            /**
+             * Amount
+             * @description A trade's gross total, a dividend's gross, a balance, or the cash moved (a tax below 0 is a refund)
+             */
+            amount?: number | null;
+            /**
+             * Fee
+             * @description A trade's or a conversion's commission
+             * @default 0
+             */
+            fee: number;
+            /**
+             * Tax
+             * @description A dividend's tax withheld
+             * @default 0
+             */
+            tax: number;
+            /**
+             * Ratio
+             * @description A split's new units per old unit
+             */
+            ratio?: number | null;
+            /**
+             * To Currency
+             * @description A conversion's other currency
+             */
+            to_currency?: ("ILS" | "USD") | null;
+            /**
+             * To Amount
+             * @description A conversion's amount received
+             */
+            to_amount?: number | null;
+            /**
+             * Value Date
+             * @description Kept; not computed with
+             */
+            value_date?: string | null;
+            /**
+             * Note
+             * @default
+             */
+            note: string;
+        };
         /**
          * Transform
          * @description Bar transforms selectable with ``/api/bars?transform=``.
@@ -28421,7 +28977,7 @@ export interface components {
              */
             returns: components["schemas"]["ReturnsIn"];
             /** @description The mix (unused on an assumed return), the fees and the taxes */
-            market?: components["schemas"]["AccountIn"];
+            market?: components["schemas"]["app__api__withdraw__AccountIn"];
             /** @default {} */
             inflation: components["schemas"]["InflationIn"];
             home?: components["schemas"]["HomeIn"] | null;
@@ -28561,7 +29117,7 @@ export interface components {
              */
             returns: components["schemas"]["ReturnsIn"];
             /** @description The mix (unused on an assumed return), the fees and the taxes */
-            market?: components["schemas"]["AccountIn"];
+            market?: components["schemas"]["app__api__withdraw__AccountIn"];
             /** @default {} */
             inflation: components["schemas"]["InflationIn"];
             home?: components["schemas"]["HomeIn"] | null;
@@ -28841,6 +29397,56 @@ export interface components {
              */
             symbols: number;
         };
+        /** AccountIn */
+        app__api__ledger__AccountIn: {
+            /** Name */
+            name: string;
+            /**
+             * Currency
+             * @description For display: each transaction has its own
+             * @enum {string}
+             */
+            currency: "ILS" | "USD";
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "brokerage" | "study_fund" | "provident_fund" | "pension" | "cash";
+        };
+        /** LotOut */
+        app__api__ledger__LotOut: {
+            /**
+             * Day
+             * Format: date
+             */
+            day: string;
+            /** Units */
+            units: number;
+            /** Cost */
+            cost: number;
+            /** Cost Ils */
+            cost_ils: number | null;
+        };
+        /** LotOut */
+        app__api__planner__LotOut: {
+            /** Symbol */
+            symbol: string;
+            /**
+             * Date
+             * Format: date
+             */
+            date: string;
+            /** Price */
+            price: number;
+            /** Fx */
+            fx: number;
+            /** Units */
+            units: number;
+            /** Cost */
+            cost: number;
+            /** Value */
+            value: number;
+        };
         /** LeftOut */
         app__api__ranking_run__LeftOut: {
             /** Reason */
@@ -28905,6 +29511,47 @@ export interface components {
             equity: number;
             /** Cash */
             cash: number;
+        };
+        /**
+         * AccountIn
+         * @description The account's mix, fees and taxes. The mix may be empty: an assumed return does not use
+         *     it.
+         */
+        app__api__withdraw__AccountIn: {
+            /** Assets */
+            assets?: components["schemas"]["AssetIn"][];
+            /**
+             * Use Fx
+             * @description Convert dollar assets by the USD/ILS rate
+             * @default true
+             */
+            use_fx: boolean;
+            /**
+             * Fx Source
+             * @description The dollar rate's source (DEF5): the Bank of Israel's (Yahoo after its last day) or Yahoo's; null: before DEF5 (Yahoo's), so a saved plan does not move
+             */
+            fx_source?: ("boi" | "yahoo") | null;
+            /**
+             * @default {
+             *       "deposit_pct": 0,
+             *       "buy_pct": 0,
+             *       "sell_pct": 0,
+             *       "management_pct": 0,
+             *       "monthly_fee": 0
+             *     }
+             */
+            fees: components["schemas"]["FeesIn"];
+            /**
+             * @default {
+             *       "gains_pct": 25,
+             *       "dividend_pct": 25,
+             *       "base": "nominal",
+             *       "timing": "end",
+             *       "rebalance": false,
+             *       "shield": false
+             *     }
+             */
+            taxes: components["schemas"]["TaxesIn"];
         };
         /** ScreenIndicator */
         app__assistant__chat__ScreenIndicator: {
@@ -36662,6 +37309,409 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_accounts_api_ledger_accounts_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Account"][];
+                };
+            };
+        };
+    };
+    add_account_api_ledger_accounts_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["app__api__ledger__AccountIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Account"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    delete_account_api_ledger_accounts__account_id__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                account_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_transactions_api_ledger_transactions_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Transaction"][];
+                };
+            };
+        };
+    };
+    add_transaction_api_ledger_transactions_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TransactionIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Transaction"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    delete_transaction_api_ledger_transactions__txn_id__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                txn_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    holdings_api_ledger_holdings_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Holdings"];
+                };
+            };
+        };
+    };
+    preview_import_api_ledger_import_preview_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ImportIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Preview"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    commit_import_api_ledger_import_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ImportIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Imported"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_imports_api_ledger_imports_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ImportOut"][];
+                };
+            };
+        };
+    };
+    undo_import_api_ledger_imports__import_id__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                import_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_mappings_api_ledger_mappings_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: components["schemas"]["ColumnMapping"];
+                    };
+                };
+            };
+        };
+    };
+    save_mapping_api_ledger_mappings__name__put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                name: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ColumnMapping"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    delete_mapping_api_ledger_mappings__name__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                name: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    split_proposals_api_ledger_splits_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SplitProposals"];
                 };
             };
         };

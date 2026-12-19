@@ -1,0 +1,289 @@
+"""The real portfolio's ledger in ``app.db`` (XY12, ADR 0190): accounts, transactions, the CSV
+imports that wrote them and the column mappings the user saved.
+
+A change is checked before it is written: ``add`` and the deletes take a ``check`` that sees every
+transaction as the change would leave them (``app.ledger.book.run``) and raises to refuse it, all
+under the store's lock, so two requests never both pass on the same state. An import's rows carry
+its id, and undoing it deletes them and its row in one transaction: the tables are then exactly as
+before it. The tables are created by ``app.storage.schema``'s migration to version 6 and, for a new
+file, here: both run :data:`SCHEMA`.
+"""
+
+from __future__ import annotations
+
+import json
+import sqlite3
+import threading
+import time
+from collections.abc import Callable, Sequence
+from dataclasses import dataclass
+from datetime import date
+from pathlib import Path
+from typing import Any, cast
+
+from app.ledger.book import Currency, Kind, Txn
+from app.storage.documents import connect
+
+SCHEMA = (
+    """CREATE TABLE IF NOT EXISTS ledger_accounts (
+    id       INTEGER PRIMARY KEY AUTOINCREMENT,
+    name     TEXT NOT NULL UNIQUE,
+    currency TEXT NOT NULL,
+    kind     TEXT NOT NULL,
+    created  REAL NOT NULL
+)""",
+    """CREATE TABLE IF NOT EXISTS ledger_imports (
+    id         INTEGER PRIMARY KEY AUTOINCREMENT,
+    account_id INTEGER NOT NULL,
+    created    REAL NOT NULL,
+    file_name  TEXT NOT NULL,
+    mapping    TEXT NOT NULL,
+    rows       INTEGER NOT NULL
+)""",
+    """CREATE TABLE IF NOT EXISTS ledger_transactions (
+    id          INTEGER PRIMARY KEY AUTOINCREMENT,
+    account_id  INTEGER NOT NULL,
+    day         TEXT NOT NULL,
+    kind        TEXT NOT NULL,
+    currency    TEXT NOT NULL,
+    symbol      TEXT,
+    units       REAL,
+    amount      REAL,
+    fee         REAL NOT NULL DEFAULT 0,
+    tax         REAL NOT NULL DEFAULT 0,
+    ratio       REAL,
+    to_currency TEXT,
+    to_amount   REAL,
+    value_date  TEXT,
+    note        TEXT NOT NULL DEFAULT '',
+    import_id   INTEGER,
+    created     REAL NOT NULL
+)""",
+    "CREATE INDEX IF NOT EXISTS ledger_transactions_account "
+    "ON ledger_transactions (account_id, day)",
+    """CREATE TABLE IF NOT EXISTS ledger_mappings (
+    name    TEXT PRIMARY KEY,
+    mapping TEXT NOT NULL,
+    updated REAL NOT NULL
+)""",
+)
+_COLUMNS = (
+    "id, account_id, day, kind, currency, symbol, units, amount, fee, tax, ratio, to_currency, "
+    "to_amount, value_date, note, import_id"
+)
+#: Sees every transaction as a change would leave them; raises to refuse the change.
+Check = Callable[[list[Txn]], None]
+
+
+@dataclass(frozen=True, slots=True)
+class AccountRow:
+    id: int
+    name: str
+    currency: Currency
+    kind: str
+
+
+@dataclass(frozen=True, slots=True)
+class ImportRow:
+    id: int
+    account_id: int
+    created: float
+    file_name: str
+    rows: int
+
+
+class DuplicateNameError(Exception):
+    """An account of that name exists."""
+
+
+def _day(text: str | None) -> date | None:
+    return None if text is None else date.fromisoformat(text)
+
+
+def _txn(row: tuple[Any, ...]) -> Txn:
+    return Txn(
+        id=row[0],
+        account_id=row[1],
+        day=date.fromisoformat(row[2]),
+        kind=cast("Kind", row[3]),
+        currency=cast("Currency", row[4]),
+        symbol=row[5],
+        units=row[6],
+        amount=row[7],
+        fee=row[8],
+        tax=row[9],
+        ratio=row[10],
+        to_currency=row[11],
+        to_amount=row[12],
+        value_date=_day(row[13]),
+        note=row[14],
+        import_id=row[15],
+    )
+
+
+class LedgerStore:
+    """Thread-safe (one lock) access to the ledger's tables."""
+
+    def __init__(self, path: Path, clock: Callable[[], float] = time.time) -> None:
+        self._conn = connect(path)
+        self._lock = threading.Lock()
+        self._clock = clock
+        with self._lock, self._conn:
+            for statement in SCHEMA:
+                self._conn.execute(statement)
+
+    def close(self) -> None:
+        self._conn.close()
+
+    # Accounts
+
+    def accounts(self) -> list[AccountRow]:
+        with self._lock:
+            rows = self._conn.execute(
+                "SELECT id, name, currency, kind FROM ledger_accounts ORDER BY name COLLATE NOCASE"
+            ).fetchall()
+        return [AccountRow(*r) for r in rows]
+
+    def add_account(self, name: str, currency: Currency, kind: str) -> AccountRow:
+        try:
+            with self._lock, self._conn:
+                cur = self._conn.execute(
+                    "INSERT INTO ledger_accounts (name, currency, kind, created) "
+                    "VALUES (?, ?, ?, ?)",
+                    (name, currency, kind, self._clock()),
+                )
+        except sqlite3.IntegrityError as exc:
+            raise DuplicateNameError(name) from exc
+        return AccountRow(int(cur.lastrowid or 0), name, currency, kind)
+
+    def delete_account(self, account_id: int) -> bool:
+        """The account with its transactions and imports; False when there is none."""
+        with self._lock, self._conn:
+            gone = self._conn.execute("DELETE FROM ledger_accounts WHERE id = ?", (account_id,))
+            for table in ("ledger_transactions", "ledger_imports"):
+                self._conn.execute(
+                    f"DELETE FROM {table} WHERE account_id = ?",  # noqa: S608 - fixed names
+                    (account_id,),
+                )
+        return gone.rowcount > 0
+
+    # Transactions
+
+    def _all(self) -> list[Txn]:
+        rows = self._conn.execute(f"SELECT {_COLUMNS} FROM ledger_transactions").fetchall()  # noqa: S608
+        return [_txn(r) for r in rows]
+
+    def transactions(self) -> list[Txn]:
+        with self._lock:
+            return self._all()
+
+    def add(
+        self,
+        txns: Sequence[Txn],
+        check: Check,
+        imported: tuple[int, str, dict[str, object]] | None = None,
+    ) -> tuple[list[int], int | None]:
+        """Write ``txns`` (their ids ignored) once ``check`` passes on every transaction with them;
+        ``imported`` (account, file name, mapping) records them as one import. The new ids, and the
+        import's."""
+        with self._lock:
+            check([*self._all(), *txns])
+            with self._conn:
+                import_id: int | None = None
+                if imported is not None:
+                    account, file_name, mapping = imported
+                    cur = self._conn.execute(
+                        "INSERT INTO ledger_imports (account_id, created, file_name, mapping, rows)"
+                        " VALUES (?, ?, ?, ?, ?)",
+                        (account, self._clock(), file_name, json.dumps(mapping), len(txns)),
+                    )
+                    import_id = int(cur.lastrowid or 0)
+                ids = [self._insert(t, import_id) for t in txns]
+        return ids, import_id
+
+    def _insert(self, t: Txn, import_id: int | None) -> int:
+        cur = self._conn.execute(
+            "INSERT INTO ledger_transactions (account_id, day, kind, currency, symbol, units, "
+            "amount, fee, tax, ratio, to_currency, to_amount, value_date, note, import_id, created)"
+            " VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+            (
+                t.account_id,
+                t.day.isoformat(),
+                t.kind,
+                t.currency,
+                t.symbol,
+                t.units,
+                t.amount,
+                t.fee,
+                t.tax,
+                t.ratio,
+                t.to_currency,
+                t.to_amount,
+                None if t.value_date is None else t.value_date.isoformat(),
+                t.note,
+                import_id,
+                self._clock(),
+            ),
+        )
+        return int(cur.lastrowid or 0)
+
+    def delete(self, txn_id: int, check: Check) -> Txn | None:
+        """Delete a transaction once ``check`` passes without it; the deleted one (None: none)."""
+        with self._lock:
+            every = self._all()
+            gone = next((t for t in every if t.id == txn_id), None)
+            if gone is None:
+                return None
+            check([t for t in every if t.id != txn_id])
+            with self._conn:
+                self._conn.execute("DELETE FROM ledger_transactions WHERE id = ?", (txn_id,))
+        return gone
+
+    # Imports
+
+    def imports(self) -> list[ImportRow]:
+        with self._lock:
+            rows = self._conn.execute(
+                "SELECT id, account_id, created, file_name, rows FROM ledger_imports "
+                "ORDER BY id DESC"
+            ).fetchall()
+        return [ImportRow(*r) for r in rows]
+
+    def undo_import(self, import_id: int, check: Check) -> bool:
+        """Delete an import's rows and its record once ``check`` passes without them."""
+        with self._lock:
+            found = self._conn.execute(
+                "SELECT 1 FROM ledger_imports WHERE id = ?", (import_id,)
+            ).fetchone()
+            if found is None:
+                return False
+            check([t for t in self._all() if t.import_id != import_id])
+            with self._conn:
+                self._conn.execute(
+                    "DELETE FROM ledger_transactions WHERE import_id = ?", (import_id,)
+                )
+                self._conn.execute("DELETE FROM ledger_imports WHERE id = ?", (import_id,))
+        return True
+
+    # Column mappings
+
+    def mappings(self) -> dict[str, dict[str, object]]:
+        with self._lock:
+            rows = self._conn.execute(
+                "SELECT name, mapping FROM ledger_mappings ORDER BY name COLLATE NOCASE"
+            ).fetchall()
+        return {str(n): json.loads(m) for n, m in rows}
+
+    def save_mapping(self, name: str, mapping: dict[str, object]) -> None:
+        with self._lock, self._conn:
+            self._conn.execute(
+                "INSERT INTO ledger_mappings (name, mapping, updated) VALUES (?, ?, ?) "
+                "ON CONFLICT (name) DO UPDATE SET mapping = excluded.mapping, "
+                "updated = excluded.updated",
+                (name, json.dumps(mapping), self._clock()),
+            )
+
+    def delete_mapping(self, name: str) -> bool:
+        with self._lock, self._conn:
+            gone = self._conn.execute("DELETE FROM ledger_mappings WHERE name = ?", (name,))
+        return gone.rowcount > 0
