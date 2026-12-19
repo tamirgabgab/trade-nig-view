@@ -372,7 +372,9 @@ export function PortfolioPage({ className }: { className: string | undefined }) 
                       <td className={styles.num}>
                         {t.kind === 'split'
                           ? `×${format(t.ratio, 'ratio')}`
-                          : format(t.units, 'quantity')}
+                          : t.units === null
+                            ? ''
+                            : format(t.units, 'quantity')}
                       </td>
                       <td className={styles.num}>
                         {t.price === null ? '' : money(t.price, t.currency)}

@@ -231,8 +231,8 @@ export function ImportDialog({
                 ))}
               </select>
             </label>
-            <label className={styles.field}>
-              <span>
+            <div className={styles.field}>
+              <label>
                 <input
                   type="checkbox"
                   checked={mapping.day_first}
@@ -241,8 +241,8 @@ export function ImportDialog({
                   }}
                 />{' '}
                 Day first (dd/mm/yyyy)
-              </span>
-              <span>
+              </label>
+              <label>
                 <input
                   type="checkbox"
                   checked={mapping.agorot}
@@ -251,8 +251,8 @@ export function ImportDialog({
                   }}
                 />{' '}
                 Shekel prices in agorot
-              </span>
-            </label>
+              </label>
+            </div>
             <div className={`${styles.bar} ${styles.wide}`}>
               <label className={styles.field}>
                 Save this mapping as

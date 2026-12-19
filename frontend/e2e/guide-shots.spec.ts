@@ -378,6 +378,7 @@ test('the portfolio and a CSV import', async ({ page }) => {
     });
     await dialog.getByRole('combobox', { name: 'Kind “קנייה”' }).selectOption('buy');
     await dialog.getByRole('button', { name: 'Import 2 rows' }).waitFor();
+    await dialog.getByRole('table', { name: 'Import preview' }).scrollIntoViewIfNeeded();
     await page.mouse.move(0, 0);
     await dialog.screenshot(shot('portfolio-import'));
   } finally {

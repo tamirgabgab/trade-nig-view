@@ -506,10 +506,11 @@ async function walkPortfolio(page: Page, collect: Collect): Promise<void> {
     await account.getByRole('textbox', { name: 'Name' }).fill('Pension');
     await account.getByRole('combobox', { name: 'Kind' }).selectOption('pension');
     await account.getByRole('button', { name: 'Add account' }).click();
-    await region.getByRole('table', { name: 'Holdings' }).getByText('AAPL').waitFor();
+    // A new account is the one shown: back to the seeded one.
     await region
       .getByRole('combobox', { name: 'Account' })
       .selectOption({ label: 'Brokerage (Brokerage, ILS)' });
+    await region.getByRole('table', { name: 'Holdings' }).getByText('AAPL').waitFor();
     await region.getByRole('button', { name: 'Check splits' }).click();
     await region
       .getByText(/No split since|DATA_PROVIDERS|Yahoo/)
