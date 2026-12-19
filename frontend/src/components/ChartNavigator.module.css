@@ -2,7 +2,7 @@
 .strip {
   position: relative;
   flex: none;
-  height: 40px;
+  height: var(--navigator-height, 40px);
   border-top: 1px solid var(--color-border);
   background: var(--color-bg);
   cursor: pointer;
@@ -45,19 +45,20 @@
 }
 
 .handle {
+  --grip: min(8px, 30%); /* a narrow box keeps its middle for moving */
   position: absolute;
   top: 0;
   bottom: 0;
-  width: 8px;
+  width: var(--grip);
   cursor: ew-resize;
 }
 
 .handle[data-edge='from'] {
-  left: -4px;
+  left: calc(var(--grip) / -2);
 }
 
 .handle[data-edge='to'] {
-  right: -4px;
+  right: calc(var(--grip) / -2);
 }
 
 .dates {

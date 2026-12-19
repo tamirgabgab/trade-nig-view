@@ -1258,7 +1258,11 @@ export const ChartArea = memo(function ChartArea({ slot = 0 }: ChartAreaProps) {
     // crosshair, a wheel or a drag on it the time span (G9).
     <div
       ref={areaRef}
-      className={several && active ? `${styles.area} ${styles.active}` : styles.area}
+      className={[
+        styles.area,
+        several && active ? styles.active : '',
+        look.navigator && !small ? styles.withNavigator : '',
+      ].join(' ')}
       role={several ? 'group' : undefined}
       aria-label={
         several

@@ -72,6 +72,28 @@ describe('the navigator under the chart (UT8)', () => {
     expect(engine.setVisibleRange).toHaveBeenLastCalledWith({ from: 60, to: 130 });
   });
 
+  it('carries a drag on from the shifted window when older bars load under it', () => {
+    const engine = fakeEngine({ from: 10, to: 60 });
+    const { rerender } = render(<ChartNavigator engine={engine} bars={DAYS} timeZone="UTC" />);
+    const el = strip();
+    fireEvent.pointerDown(el, { button: 0, clientX: 300, pointerId: 1 });
+    // 100 older bars arrive: the chart keeps its view, now at indexes 100 later.
+    const older: Bar[] = DAYS.slice(0, 100).map((b) => ({
+      ...b,
+      time: `2025-${String(b.time).slice(5)}`,
+    }));
+    act(() => {
+      engine.setVisibleRange({ from: 110, to: 160 });
+    });
+    rerender(<ChartNavigator engine={engine} bars={[...older, ...DAYS]} timeZone="UTC" />);
+    engine.setVisibleRange.mockClear();
+    // The first move re-anchors (a bar is now 5 px); the next moves from the shifted window.
+    fireEvent.pointerMove(el, { clientX: 400, pointerId: 1 });
+    expect(engine.setVisibleRange).not.toHaveBeenCalled();
+    fireEvent.pointerMove(el, { clientX: 350, pointerId: 1 });
+    expect(engine.setVisibleRange).toHaveBeenLastCalledWith({ from: 100, to: 150 });
+  });
+
   it('moves by the keys, Home to the first bar and End to the latest', () => {
     const engine = fakeEngine({ from: 40, to: 80 });
     render(<ChartNavigator engine={engine} bars={DAYS} timeZone="UTC" />);

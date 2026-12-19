@@ -82,6 +82,10 @@ test("a replay's strip ends at its cursor: no bar after it", async ({ page }) =>
   await calendar.getByRole('combobox', { name: 'Month' }).selectOption('Jan');
   await calendar.getByRole('button', { name: '02/01/2024' }).click();
   await expect(box(page)).toHaveAttribute('aria-valuetext', / to 02\/01\/2024$/);
+  // The replay bar rises above the strip instead of covering it.
+  const barBox = await bar.boundingBox();
+  const stripBox = await strip(page).boundingBox();
+  expect(barBox !== null && stripBox !== null && barBox.y + barBox.height <= stripBox.y).toBe(true);
   await page.getByTestId('chart-canvas').click({ position: { x: 20, y: 20 } });
   await page.keyboard.press('Shift+ArrowRight');
   await expect(box(page)).toHaveAttribute('aria-valuetext', / to 03\/01\/2024$/);

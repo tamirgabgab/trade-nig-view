@@ -18,6 +18,8 @@ interface Drag {
   start: LogicalRange;
   /** The bar under the pointer when the drag began. */
   at: number;
+  /** The bars loaded then: older bars loaded mid-drag shift every index. */
+  count: number;
 }
 
 const clamp01 = (v: number) => Math.min(Math.max(v, 0), 1);
@@ -70,13 +72,13 @@ export function ChartNavigator({
     const edge = (event.target as HTMLElement).dataset['edge'];
     let start = range;
     if (edge === 'from' || edge === 'to') {
-      drag.current = { mode: edge, start, at };
+      drag.current = { mode: edge, start, at, count };
     } else {
       if (at < range.from || at > range.to) {
         start = centreOn(range, at, count);
         engine.setVisibleRange(start);
       }
-      drag.current = { mode: 'move', start, at };
+      drag.current = { mode: 'move', start, at, count };
     }
     event.currentTarget.setPointerCapture(event.pointerId);
     setDragging(true);
@@ -85,6 +87,11 @@ export function ChartNavigator({
     const d = drag.current;
     if (d === null) return;
     const at = indexOf(event);
+    if (d.count !== count) {
+      // The bars changed under the drag: carry on from where the chart and the pointer are now.
+      drag.current = { ...d, start: range, at, count };
+      return;
+    }
     engine.setVisibleRange(
       d.mode === 'move'
         ? moveWindow(d.start, at - d.at, count)
