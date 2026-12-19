@@ -420,12 +420,16 @@ class _Loop:
             else:
                 # A Stop does not end the worker thread: the run it starts gets its card (XY18).
                 checking = asyncio.ensure_future(check)
-                try:
-                    card = await asyncio.shield(checking)
-                except asyncio.CancelledError:
-                    card = await checking
+                stopped = False
+                while not checking.done():  # a second Stop (or the page closing) waits too
+                    try:
+                        await asyncio.shield(checking)
+                    except asyncio.CancelledError:
+                        stopped = True
+                card = checking.result()
+                if stopped:
                     self.late = await self._shown(use, kind, card)
-                    raise
+                    raise asyncio.CancelledError
         return await self._shown(use, kind, card, over)
 
     async def _shown(

@@ -6,6 +6,7 @@ from __future__ import annotations
 import math
 from datetime import date, timedelta
 from itertools import pairwise
+from typing import cast
 
 import numpy as np
 import pytest
@@ -13,7 +14,7 @@ from hypothesis import given, settings
 from hypothesis import strategies as st
 
 from app.agent.evaluate import rolling
-from app.api.backtest import drawdown_periods, outside_sessions
+from app.api.backtest import daily_days, drawdown_periods, outside_sessions
 from app.backtest import drawdowns as dd
 from app.backtest.metrics import _longest_run, compute  # pyright: ignore[reportPrivateUsage]
 from app.backtest.rolling import (
@@ -22,6 +23,8 @@ from app.backtest.rolling import (
     rolling_volatility,
     session_closes,
 )
+from app.data.bar_service import BarService
+from app.errors import NoDataError
 from app.models.bars import FloatArray
 from app.models.symbols import SymbolInfo
 
@@ -260,3 +263,22 @@ def test_a_weekly_run_before_the_calendar_counts_the_daily_bars_then_weekdays() 
     assert later.trading_days_down == 5
     weekly = drawdown_periods(equity, 100.0, weeks, days, aapl)[0]
     assert weekly.trading_days_down == 2  # the old count: the weeks themselves
+
+
+def test_daily_bars_that_cannot_be_read_count_weekdays_and_never_fail_the_run() -> None:
+    """A monthly run of 1927 with no daily bars to read (offline, a breaker open): the days are
+    weekdays, and the backtest goes on."""
+
+    class NoDaily:
+        def get_bars(self, *_: object, **__: object) -> object:
+            raise NoDataError("no daily bars")
+
+    aapl = SymbolInfo(symbol="AAPL", display="AAPL", name="Apple", type="stock", group="US",
+                      exchange="NASDAQ", timezone="America/New_York")  # fmt: skip
+    got = daily_days(cast(BarService, NoDaily()), aapl, None)
+    assert got.size == 0
+    first = date(1927, 1, 3).toordinal() - EPOCH  # a Monday
+    days = np.array([first, first + 14])
+    assert outside_sessions(days, got).tolist() == [
+        first + k for k in (0, 1, 2, 3, 4, 7, 8, 9, 10, 11, 14)
+    ]

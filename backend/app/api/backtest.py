@@ -60,6 +60,7 @@ from app.backtest.strategy import Strategy
 from app.data.bar_service import BarService
 from app.data.spread_profile import SpreadCurve, SpreadProfiles
 from app.data.trading_calendar import calendar_for, sessions
+from app.errors import ChartLabError
 from app.indicators.benchmark import rolling_beta
 from app.models.bars import SECONDS_PER_DAY, BarFrame, FloatArray, IntArray, Interval
 from app.models.calc import CAPITAL, COST_PCT, DEFAULT_CALC, Calc, SpreadMode
@@ -319,6 +320,16 @@ def outside_sessions(days: IntArray, daily: IntArray) -> IntArray:
     before = np.arange(first, cut).astype("datetime64[D]")
     weekdays = before[np.is_busday(before)].astype(np.int64)
     return np.concatenate([weekdays, np.unique(daily)])
+
+
+def daily_days(service: BarService, info: SymbolInfo, until: date | None) -> IntArray:
+    """The symbol's daily bar days; none when they cannot be read (``outside_sessions`` then counts
+    weekdays): a drawdown's day count never fails the run."""
+    try:
+        daily = service.get_bars(info.symbol, Interval.D1, until=until, limit=HISTORY_LIMIT)
+    except ChartLabError:
+        return np.empty(0, dtype=np.int64)
+    return daily.frame.time // SECONDS_PER_DAY
 
 
 def drawdown_periods(
@@ -589,8 +600,7 @@ def backtest(
     outside = None  # a weekly or monthly bar is not a session: count the daily bars' (XY18)
     before_calendar = len(days) and int(days.min()) < sessions(calendar_for(info))[1]
     if ev.interval in (Interval.W1, Interval.M1) and before_calendar:
-        daily = service.get_bars(info.symbol, Interval.D1, until=body.until, limit=HISTORY_LIMIT)
-        outside = outside_sessions(days, daily.frame.time // SECONDS_PER_DAY)
+        outside = outside_sessions(days, daily_days(service, info, body.until))
     d = result.decisions
     response = BacktestResponse(
         symbol=ev.bars.symbol.symbol,

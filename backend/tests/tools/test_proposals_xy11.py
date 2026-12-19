@@ -340,7 +340,8 @@ def test_a_stop_while_the_research_is_proposed_keeps_its_card(
     app_with_claude: TestClient, claude: Claude, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     """A Stop does not end the worker thread that starts the run (XY18): the check finishes,
-    its card and its result are kept, then the answer stops; the next question reports it."""
+    its card and its result are kept, then the answer stops, also on a second Stop; the next
+    question reports it."""
     monkeypatch.setattr(agent_api, "ProcessPoolExecutor", _Inline)
     started, real = threading.Event(), proposals.check
 
@@ -359,8 +360,9 @@ def test_a_stop_while_the_research_is_proposed_keeps_its_card(
             buffer += next(chunks)
         cid = json.loads(re.search(r"data: (.*)", buffer).group(1))["conversation_id"]  # type: ignore[union-attr]
 
-        def stop() -> None:
+        def stop() -> None:  # twice: a double click, or Stop then the panel closed
             started.wait(10)
+            app_with_claude.post(f"/api/assistant/chat/{cid}/stop")
             app_with_claude.post(f"/api/assistant/chat/{cid}/stop")
 
         stopper = threading.Thread(target=stop)
