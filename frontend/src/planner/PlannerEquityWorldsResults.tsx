@@ -1,5 +1,7 @@
 import { useState } from 'react';
 
+import { PlannerStory } from './PlannerStory.tsx';
+import { equityWorldsStory } from './plannerStory.ts';
 import type { EquityWay, EquityWorlds } from '../api/planner.ts';
 import { datesIn } from '../components/calendar.ts';
 import { format } from '../components/formatNumber.ts';
@@ -80,12 +82,12 @@ export function PlannerEquityWorldsResults({
           ? `Every start of history: ${format(result.count, 'count')} starts`
           : `Simulation: ${format(result.count, 'count')} worlds, ${result.method === 'bootstrap' ? 'block bootstrap' : 'a model'}`}
       </h2>
-      <PlannerCards cards={cards} />
-      {result.warnings.map((warning) => (
-        <p key={warning} className={styles.warning}>
-          {warning}
-        </p>
-      ))}
+      <PlannerStory
+        tab="equity"
+        sentence={equityWorldsStory(result, real)}
+        warnings={result.warnings}
+        assumptions={result.assumptions}
+      />
       {!result.verified && (
         <Notice>Not verified: the tax rules are copied from their sources, unchecked (ES7).</Notice>
       )}
@@ -105,6 +107,7 @@ export function PlannerEquityWorldsResults({
           />
         ))}
       </div>
+      <PlannerCards cards={cards} />
       <h2 className={styles.heading}>Concentration in the employer’s stock</h2>
       <div className={styles.grid}>
         {WAYS.map(([key, name]) => (

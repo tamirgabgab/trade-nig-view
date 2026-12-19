@@ -1,21 +1,17 @@
 import { useState } from 'react';
 
+import { PlannerStory } from './PlannerStory.tsx';
+import { withdrawStory } from './plannerStory.ts';
 import type { WithdrawResult, WithdrawSummary } from '../api/planner.ts';
 import panel from '../components/IndicatorSettingsPanel.module.css';
 import styles from './Planner.module.css';
 import { PlannerCards, type PlannerCard } from './PlannerCards.tsx';
-import { plainPercent, shekels } from './plannerFormat.ts';
+import { plainPercent, shekels, span } from './plannerFormat.ts';
 import { PlannerHeading } from './PlannerHeading.tsx';
 import { PlannerTable, type PlannerColumn } from './PlannerTable.tsx';
 import { PlannerWithdrawChart } from './PlannerWithdrawChart.tsx';
 import { byYear, type WithdrawYear } from './withdraw.ts';
 import { datesIn } from '../components/calendar.ts';
-
-/** How long a plan of `months` is, in words. */
-const span = (months: number) => {
-  const [count, unit] = months % 12 === 0 ? [months / 12, 'year'] : [months, 'month'];
-  return `${String(count)} ${unit}${count === 1 ? '' : 's'}`;
-};
 
 const SALE = {
   planned: 'On the date set',
@@ -163,12 +159,25 @@ export function PlannerWithdrawResults({
         {option === undefined ? 'Withdrawals:' : `${option}: withdrawals`} {datesIn(result.start)}{' '}
         to {datesIn(result.end)}
       </h2>
+      <PlannerStory
+        tab="withdraw"
+        sentence={withdrawStory(result, fixed)}
+        warnings={result.warnings}
+        assumptions={result.assumptions}
+      />
+      <h2 className={styles.heading}>Over time</h2>
+      <label className={panel.check}>
+        <input
+          type="checkbox"
+          checked={real}
+          onChange={(event) => {
+            setReal(event.target.checked);
+          }}
+        />
+        In shekels of the first day
+      </label>
+      <PlannerWithdrawChart rows={rows} real={real} depleted={s.depleted_month} home={home} />
       <PlannerCards cards={cards} />
-      {result.warnings.map((warning) => (
-        <p key={warning} className={styles.warning}>
-          {warning}
-        </p>
-      ))}
       {result.floor !== null && result.ceiling !== null ? (
         <>
           <h2 className={styles.heading}>The tax, between its two bounds</h2>
@@ -239,18 +248,6 @@ export function PlannerWithdrawResults({
         rows={byYear(rows)}
         scroll
       />
-      <h2 className={styles.heading}>Over time</h2>
-      <label className={panel.check}>
-        <input
-          type="checkbox"
-          checked={real}
-          onChange={(event) => {
-            setReal(event.target.checked);
-          }}
-        />
-        In shekels of the first day
-      </label>
-      <PlannerWithdrawChart rows={rows} real={real} depleted={s.depleted_month} home={home} />
       <PlannerHeading
         csv="withdrawals"
         rows={rows}

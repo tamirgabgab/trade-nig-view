@@ -83,6 +83,8 @@ export interface GeneralSettings {
   rail: Rail;
   /** The last "Mark all as seen" on Today (UT5, UTC s); null: never (Today looks a day back). */
   todaySeen: number | null;
+  /** The Planner tabs whose run has shown its assumptions open once (UT7); later runs fold them. */
+  plannerSeen: PageTab<'planner'>[];
 }
 
 export const GENERAL_DEFAULTS: GeneralSettings = {
@@ -112,6 +114,7 @@ export const GENERAL_DEFAULTS: GeneralSettings = {
     ],
   },
   todaySeen: null,
+  plannerSeen: [],
 };
 
 const tabOf = <V extends TabbedView>(view: V, v: unknown): StartTab<V> => {
@@ -177,6 +180,11 @@ export function sanitizeGeneral(raw: unknown): GeneralSettings {
     notify: flags(r['notify'], D.notify),
     rail: sanitizeRail(r['rail']),
     todaySeen: typeof seen === 'number' && seen >= 0 ? seen : null,
+    plannerSeen: Array.isArray(r['plannerSeen'])
+      ? PAGE_TABS.planner
+          .map(([tab]) => tab)
+          .filter((tab) => (r['plannerSeen'] as unknown[]).includes(tab))
+      : [],
   };
 }
 

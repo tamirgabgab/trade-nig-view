@@ -15,6 +15,8 @@ import { PlannerInflation } from './PlannerInflation.tsx';
 import { PlannerLearn } from './PlannerLearn.tsx';
 import { PlannerOptions } from './PlannerOptions.tsx';
 import { PlannerSlot } from './PlannerSlot.tsx';
+import { PlannerStory } from './PlannerStory.tsx';
+import { marketStory } from './plannerStory.ts';
 import { PlannerSummary } from './PlannerSummary.tsx';
 import { PlannerTaxYearsTable } from './PlannerTaxYearsTable.tsx';
 import { PlannerVehicles } from './PlannerVehicles.tsx';
@@ -172,6 +174,12 @@ export function PlannerMarket({ hidden }: { hidden: boolean }) {
         )}
         {result !== null && depths === null && (
           <>
+            <PlannerStory
+              tab="market"
+              sentence={marketStory(result)}
+              warnings={result.warnings}
+              assumptions={result.assumptions}
+            />
             <PlannerSummary
               summary={result.summary}
               end={result.path.at(-1)?.date}
@@ -179,11 +187,6 @@ export function PlannerMarket({ hidden }: { hidden: boolean }) {
               fxSource={result.fx_source}
             />
             <PlannerLearn page="xirr">Yearly return (XIRR)</PlannerLearn>
-            {result.warnings.map((warning) => (
-              <p key={warning} className={styles.warning}>
-                {warning}
-              </p>
-            ))}
           </>
         )}
         {assets !== null && (

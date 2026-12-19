@@ -71,6 +71,7 @@ export function documentOf(
       notify: g.notify,
       rail: g.rail,
       today_seen: g.todaySeen,
+      planner_seen: g.plannerSeen,
     },
     appearance: {
       theme,
@@ -223,6 +224,7 @@ export function setDocument(doc: AppSettings): void {
         notify: g.notify,
         rail: g.rail,
         todaySeen: g.today_seen ?? null,
+        plannerSeen: g.planner_seen ?? [],
       },
       numbers: {
         ...n,

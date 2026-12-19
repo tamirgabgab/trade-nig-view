@@ -34,9 +34,11 @@ describe('PlannerSimulation', () => {
     expect(card('History resampled')).toHaveTextContent('295 months');
     expect(card('Independent terms in it, about')).toHaveTextContent('2.46');
     expect(screen.queryByText('Modelled market')).not.toBeInTheDocument();
+    // A fixed simplification of the model: folded under the assumptions (UT7).
+    expect(screen.getByText('Assumptions (1)')).toBeVisible();
     expect(
       screen.getByText('Inflation has no spread: it is the same in every world'),
-    ).toBeVisible();
+    ).toBeInTheDocument();
     const risk = screen.getByRole('table', { name: 'Risk' });
     const cells = (label: string) =>
       within(within(risk).getByText(label).closest('tr') ?? risk)

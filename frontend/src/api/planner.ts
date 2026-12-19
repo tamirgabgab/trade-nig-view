@@ -30,13 +30,14 @@ const SUMMARY_NUMBERS = [
 /** Checks the shape the page relies on (the lists and every summary number). */
 export function parseMarket(body: unknown): MarketResult {
   if (!isRecord(body)) throw new Error('Unexpected /api/planner/market response');
-  const { summary, deposits, assets, path, warnings } = body;
+  const { summary, deposits, assets, path, warnings, assumptions } = body;
   if (
     !isRecord(summary) ||
     !Array.isArray(deposits) ||
     !Array.isArray(assets) ||
     !Array.isArray(path) ||
-    !Array.isArray(warnings)
+    !Array.isArray(warnings) ||
+    !Array.isArray(assumptions)
   ) {
     throw new Error('Unexpected /api/planner/market response');
   }
@@ -74,14 +75,15 @@ export type BettermentSpec = Schemas['BettermentIn'];
 /** Checks the shape the page relies on (the lists and the summary's numbers). */
 export function parseHome(body: unknown): HomeResult {
   if (!isRecord(body)) throw new Error('Unexpected /api/planner/home response');
-  const { summary, tracks, schedule, path, stress, warnings } = body;
+  const { summary, tracks, schedule, path, stress, warnings, assumptions } = body;
   if (
     !isRecord(summary) ||
     !Array.isArray(tracks) ||
     !Array.isArray(stress) ||
     !Array.isArray(schedule) ||
     !Array.isArray(path) ||
-    !Array.isArray(warnings)
+    !Array.isArray(warnings) ||
+    !Array.isArray(assumptions)
   ) {
     throw new Error('Unexpected /api/planner/home response');
   }
@@ -129,6 +131,7 @@ export function parseScenario(body: unknown): ScenarioResult {
     !Array.isArray(body['paths']['x']) ||
     !Array.isArray(body['paths']['y']) ||
     !Array.isArray(body['warnings']) ||
+    !Array.isArray(body['assumptions']) ||
     typeof body['difference'] !== 'number'
   ) {
     throw new Error('Unexpected /api/planner/run response');
@@ -143,7 +146,8 @@ export function parseStudy(body: unknown): StudyResult {
     !isRecord(body['win_map']) ||
     !Array.isArray(body['win_map']['rows']) ||
     !Array.isArray(body['windows']) ||
-    !Array.isArray(body['warnings'])
+    !Array.isArray(body['warnings']) ||
+    !Array.isArray(body['assumptions'])
   ) {
     throw new Error('Unexpected /api/planner/study response');
   }
@@ -191,7 +195,8 @@ export function parseSimulation(body: unknown): SimulationResult {
     !isRecord(samples) ||
     !Object.values(samples).every(Array.isArray) ||
     !Array.isArray(body['split']) ||
-    !Array.isArray(body['warnings'])
+    !Array.isArray(body['warnings']) ||
+    !Array.isArray(body['assumptions'])
   ) {
     throw new Error('Unexpected /api/planner/simulate response');
   }
@@ -213,7 +218,12 @@ export type WithdrawRow = Schemas['WithdrawRow'];
 
 /** Checks the shape the tab relies on (the rows, and every number of the three summaries). */
 export function parseWithdraw(body: unknown): WithdrawResult {
-  if (!isRecord(body) || !Array.isArray(body['rows']) || !Array.isArray(body['warnings'])) {
+  if (
+    !isRecord(body) ||
+    !Array.isArray(body['rows']) ||
+    !Array.isArray(body['warnings']) ||
+    !Array.isArray(body['assumptions'])
+  ) {
     throw new Error('Unexpected /api/planner/withdraw response');
   }
   for (const part of ['summary', 'floor', 'ceiling']) {
@@ -242,7 +252,7 @@ export type WithdrawDrawn = Schemas['DrawnOut'];
 
 /** Checks the shape the report relies on: its lists, and the three bounds. */
 function parseWithdrawMany(body: unknown): WithdrawManyResult {
-  const lists = ['realizations', 'bounds', 'survival', 'income', 'warnings'];
+  const lists = ['realizations', 'bounds', 'survival', 'income', 'warnings', 'assumptions'];
   if (!isRecord(body) || lists.some((key) => !Array.isArray(body[key]))) {
     throw new Error('Unexpected /api/planner/withdraw study response');
   }
@@ -351,7 +361,9 @@ export function parseEquityPlan(body: unknown): EquityPlan {
     !isRecord(summary) ||
     !isRecord(curve) ||
     typeof body['verified'] !== 'boolean' ||
-    !['lots', 'years', 'rules', 'warnings'].every((key) => Array.isArray(body[key])) ||
+    !['lots', 'years', 'rules', 'warnings', 'assumptions'].every((key) =>
+      Array.isArray(body[key]),
+    ) ||
     !['time', 'contributed', 'plan', 'index'].every((key) => Array.isArray(curve[key]))
   ) {
     throw new Error('Unexpected /api/planner/equity-plan response');
@@ -377,6 +389,7 @@ export function parseEquityWorlds(body: unknown): EquityWorlds {
   if (
     !isRecord(body) ||
     !Array.isArray(body['years']) ||
+    !Array.isArray(body['assumptions']) ||
     !isRecord(body['hold']) ||
     !isRecord(body['diversify'])
   ) {

@@ -1,5 +1,7 @@
 import { useState } from 'react';
 
+import { PlannerStory } from './PlannerStory.tsx';
+import { simulationStory } from './plannerStory.ts';
 import type { OptionRisk, SimulationResult } from '../api/planner.ts';
 import styles from './Planner.module.css';
 import { CsvButton } from '../components/CsvButton.tsx';
@@ -125,12 +127,12 @@ export function PlannerSimulation({
         {/* The seed the worlds were drawn with, so a run can be drawn again (DEF8). */}
         {result.used?.seed != null && `, seed ${format(result.used.seed, 'count')}`}
       </h2>
-      <PlannerCards cards={cards} />
-      {result.warnings.map((warning) => (
-        <p key={warning} className={styles.warning}>
-          {warning}
-        </p>
-      ))}
+      <PlannerStory
+        tab="compare"
+        sentence={simulationStory(result, names)}
+        warnings={result.warnings}
+        assumptions={result.assumptions}
+      />
       <div className={styles.headingRow}>
         <h2 className={styles.heading}>Distribution</h2>
         <CsvButton
@@ -162,6 +164,7 @@ export function PlannerSimulation({
         little history they are drawn from. Values outside the middle 99% are in the first and the
         last bar.
       </p>
+      <PlannerCards cards={cards} />
       <h2 className={styles.heading}>The same money in both</h2>
       <PlannerTable
         label="Split"

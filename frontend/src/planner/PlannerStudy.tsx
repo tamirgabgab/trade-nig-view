@@ -1,4 +1,6 @@
 import type { StudyResult } from '../api/planner.ts';
+import { PlannerStory } from './PlannerStory.tsx';
+import { studyStory } from './plannerStory.ts';
 import styles from './Planner.module.css';
 import { PlannerCards, type PlannerCard } from './PlannerCards.tsx';
 import { PlannerHeading } from './PlannerHeading.tsx';
@@ -37,6 +39,14 @@ export function PlannerStudy({ result, names }: { result: StudyResult; names: [s
       >
         History: {s.windows} starts, {datesIn(s.first)} to {datesIn(s.last)}
       </PlannerHeading>
+      <PlannerStory
+        tab="compare"
+        sentence={studyStory(result, names)}
+        warnings={result.warnings}
+        assumptions={result.assumptions}
+      />
+      <h2 className={styles.heading}>Win map</h2>
+      <PlannerWinMap map={result.win_map} names={names} />
       <PlannerCards cards={cards} />
       <p className={styles.note}>
         The {format(s.windows, 'count')} windows overlap: only about {format(s.effective, 'number')}{' '}
@@ -49,13 +59,6 @@ export function PlannerStudy({ result, names }: { result: StudyResult; names: [s
       {result.after !== null && (
         <p className={styles.note}>Later starts cannot run: {datesIn(result.after)}.</p>
       )}
-      {result.warnings.map((warning) => (
-        <p key={warning} className={styles.warning}>
-          {warning}
-        </p>
-      ))}
-      <h2 className={styles.heading}>Win map</h2>
-      <PlannerWinMap map={result.win_map} names={names} />
     </>
   );
 }

@@ -91,6 +91,7 @@ export const SCENARIO_RESULT = {
     ],
   },
   warnings: ['After the last published CPI it is held flat'],
+  assumptions: [],
 };
 
 /** POST /api/planner/study: three windows and a win map of two start years by two horizons. */
@@ -126,6 +127,7 @@ export const STUDY_RESULT = {
     ],
   },
   warnings: [],
+  assumptions: [],
 };
 
 const SPREAD = { p5: 1_000_000, p25: 1_500_000, p50: 2_000_000, p75: 2_500_000, p95: 3_200_000 };
@@ -187,5 +189,6 @@ export const SIMULATION_RESULT = {
     { weight: 0.5, p50: 2_150_000, p5: 1_200_000, cvar5: 1_000_000 },
     { weight: 1, p50: 2_000_000, p5: 1_000_000, cvar5: 800_000 },
   ],
-  warnings: ['Inflation has no spread: it is the same in every world'],
+  warnings: [],
+  assumptions: ['Inflation has no spread: it is the same in every world'],
 };

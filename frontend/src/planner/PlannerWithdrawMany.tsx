@@ -1,5 +1,7 @@
 import { useState } from 'react';
 
+import { PlannerStory } from './PlannerStory.tsx';
+import { withdrawManyStory } from './plannerStory.ts';
 import type { WithdrawBound, WithdrawManyResult, WithdrawVehicle } from '../api/planner.ts';
 import panel from '../components/IndicatorSettingsPanel.module.css';
 import styles from './Planner.module.css';
@@ -172,6 +174,58 @@ export function PlannerWithdrawMany({
           : `Simulation: ${format(count, 'count')} worlds, ${result.method === 'bootstrap' ? 'cut from history' : 'a modelled market'}`}
         {lots ? ', both phases' : ''}
       </h2>
+      <PlannerStory
+        tab="withdraw"
+        sentence={withdrawManyStory(result, entered.lasts, entered.left_real)}
+        warnings={result.warnings}
+        assumptions={result.assumptions}
+      />
+      {fixed ? (
+        <>
+          <h2 className={styles.heading}>Still paying, by year</h2>
+          <PlannerBandChart
+            label={`The share of the ${noun} still paying, over ${years} years`}
+            points={result.survival.map((p) => ({
+              year: p.month / 12,
+              value: p.share,
+              bands: lots ? [] : [[p.floor, p.ceiling]],
+            }))}
+            top={1.06}
+            format={plainPercent}
+            legend={[
+              `The share of the ${noun} still paying in full`,
+              ...(lots ? [] : ['Between the tax bounds (cost share 0% to 100%)']),
+            ]}
+            drawn={drawn == null ? undefined : result.survival.map((p) => p.drawn_share)}
+            {...fade}
+          />
+        </>
+      ) : (
+        // A plan of one year has one point: no line to draw.
+        result.income.length > 1 && (
+          <>
+            <h2 className={styles.heading}>The income, by year</h2>
+            <PlannerBandChart
+              label={`The monthly income by year, over ${format(count, 'count')} ${noun}`}
+              points={result.income.map((y) => ({
+                year: y.year,
+                value: y.p50,
+                bands: [
+                  [y.p5, y.p95],
+                  [y.p25, y.p75],
+                ],
+              }))}
+              format={shekels}
+              legend={[
+                `The median monthly income of the year, in shekels of ${day}`,
+                `Nine in ten of the ${noun}, and the middle half`,
+              ]}
+              drawn={drawn == null ? undefined : result.income.map((y) => y.drawn_share)}
+              {...fade}
+            />
+          </>
+        )
+      )}
       <PlannerCards cards={cards} />
       {evidence.independent !== null && (
         <p className={styles.note}>
@@ -197,11 +251,6 @@ export function PlannerWithdrawMany({
       {result.after !== null && result.after !== undefined && (
         <p className={styles.note}>Later starts cannot run: {datesIn(result.after)}.</p>
       )}
-      {result.warnings.map((warning) => (
-        <p key={warning} className={styles.warning}>
-          {warning}
-        </p>
-      ))}
       {!lots && (
         <>
           <h2 className={styles.heading}>The tax, between its two bounds</h2>
@@ -289,52 +338,6 @@ export function PlannerWithdrawMany({
           ? 'Each from its own lots; a percent is of what its own switch handed over.'
           : `At the cost share entered (${plainPercent(entered.cost_share)}).`}
       </p>
-      {fixed ? (
-        <>
-          <h2 className={styles.heading}>Still paying, by year</h2>
-          <PlannerBandChart
-            label={`The share of the ${noun} still paying, over ${years} years`}
-            points={result.survival.map((p) => ({
-              year: p.month / 12,
-              value: p.share,
-              bands: lots ? [] : [[p.floor, p.ceiling]],
-            }))}
-            top={1.06}
-            format={plainPercent}
-            legend={[
-              `The share of the ${noun} still paying in full`,
-              ...(lots ? [] : ['Between the tax bounds (cost share 0% to 100%)']),
-            ]}
-            drawn={drawn == null ? undefined : result.survival.map((p) => p.drawn_share)}
-            {...fade}
-          />
-        </>
-      ) : (
-        // A plan of one year has one point: no line to draw.
-        result.income.length > 1 && (
-          <>
-            <h2 className={styles.heading}>The income, by year</h2>
-            <PlannerBandChart
-              label={`The monthly income by year, over ${format(count, 'count')} ${noun}`}
-              points={result.income.map((y) => ({
-                year: y.year,
-                value: y.p50,
-                bands: [
-                  [y.p5, y.p95],
-                  [y.p25, y.p75],
-                ],
-              }))}
-              format={shekels}
-              legend={[
-                `The median monthly income of the year, in shekels of ${day}`,
-                `Nine in ten of the ${noun}, and the middle half`,
-              ]}
-              drawn={drawn == null ? undefined : result.income.map((y) => y.drawn_share)}
-              {...fade}
-            />
-          </>
-        )
-      )}
       <PlannerHeading
         csv={`withdrawal ${noun}`}
         rows={realizations}

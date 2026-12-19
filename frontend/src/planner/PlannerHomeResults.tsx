@@ -1,4 +1,6 @@
 import type { HomeResult } from '../api/planner.ts';
+import { PlannerStory } from './PlannerStory.tsx';
+import { homeStory } from './plannerStory.ts';
 import { datesIn, formatDay } from '../components/calendar.ts';
 import { format } from '../components/formatNumber.ts';
 import styles from './Planner.module.css';
@@ -56,6 +58,12 @@ export function PlannerHomeResults({ result }: { result: HomeResult }) {
   const sold = result.path.at(-1)?.date;
   return (
     <>
+      <PlannerStory
+        tab="home"
+        sentence={homeStory(result)}
+        warnings={result.warnings}
+        assumptions={result.assumptions}
+      />
       <PlannerHeadline
         lead={[
           sold === undefined
@@ -115,11 +123,6 @@ export function PlannerHomeResults({ result }: { result: HomeResult }) {
           ],
         ]}
       />
-      {result.warnings.map((warning) => (
-        <p key={warning} className={styles.warning}>
-          {warning}
-        </p>
-      ))}
       {result.tracks.length > 0 && (
         <>
           <h2 className={styles.heading}>Mortgage tracks</h2>

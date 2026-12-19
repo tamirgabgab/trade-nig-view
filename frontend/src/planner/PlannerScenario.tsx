@@ -1,4 +1,6 @@
 import type { ScenarioResult } from '../api/planner.ts';
+import { PlannerStory } from './PlannerStory.tsx';
+import { scenarioStory } from './plannerStory.ts';
 import styles from './Planner.module.css';
 import { PlannerCards, type PlannerCard } from './PlannerCards.tsx';
 import { PlannerExplain } from './PlannerExplain.tsx';
@@ -75,12 +77,12 @@ export function PlannerScenario({ result, names, rents }: ScenarioProps) {
       <h2 className={styles.heading}>
         {x} against {inline(y)}: {datesIn(result.start)} to {datesIn(result.end)}
       </h2>
-      <PlannerCards cards={cards} />
-      {result.warnings.map((warning) => (
-        <p key={warning} className={styles.warning}>
-          {warning}
-        </p>
-      ))}
+      <PlannerStory
+        tab="compare"
+        sentence={scenarioStory(result, names)}
+        warnings={result.warnings}
+        assumptions={result.assumptions}
+      />
       <PlannerHeading
         csv="net worth"
         rows={[
@@ -95,8 +97,9 @@ export function PlannerScenario({ result, names, rents }: ScenarioProps) {
       <p className={styles.note}>
         What each option is worth month by month as the plan runs: the apartment’s value less its
         loan, plus the account at its market value. It is before selling costs and taxes, so it ends
-        above the values at the end (the cards), which are after them.
+        above the values at the end (the cards below), which are after them.
       </p>
+      <PlannerCards cards={cards} />
       <h2 className={styles.heading}>Breakeven rates</h2>
       <PlannerCards cards={breakeven} />
       <p className={styles.note}>
