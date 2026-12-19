@@ -24,19 +24,19 @@ What is saved where, in short:
 From left to right: ChartLab's name and the views; on the chart only, the symbol and **Compare with another
 symbol**, the minute menu and the intervals, the chart type, **Indicators** and **Structure**, **Alert**,
 **Replay**, **Undo** and **Redo**. At the right end: a long run's chip and the API dot (every view); the chart grid
-and the layout (the chart only); then the theme, the keyboard shortcuts, **Settings**, fullscreen, the snapshot
+and the layout (the chart only); then the theme, the keyboard shortcuts, **Notifications**, **Settings**, fullscreen, the snapshot
 (the chart only) and **More** (the chart, on a narrow window). Each group has its section below.
 
 **Narrow windows.** Under 1,440 px the chart's bar moves buttons into its **More** menu (`⋯`, at the right end),
 which holds exactly what the width leaves out:
 
-- below 1,440 px: **Undo**, **Redo**, the theme and the snapshot (**Copy image**, **Download PNG**); **Indicators**
-  and **Replay** show their icons only;
-- below 1,160 px: **Show keyboard shortcuts** too; below 1,120 px: **Create alert** and fullscreen;
-- below 960 px: **Compare with another symbol**, **Bar replay** and the layout (**Save layout**, with its state,
+- below 1,440 px: **Undo**, **Redo**, the theme, **Show keyboard shortcuts** and the snapshot (**Copy image**,
+  **Download PNG**); **Indicators** and **Replay** show their icons only;
+- below 1,120 px: **Create alert** and fullscreen;
+- below 1,000 px: **Compare with another symbol**, **Bar replay** and the layout (**Save layout**, with its state,
   **Rename…**, **Make a copy…**, **Open layout…**).
 
-**Settings** always stays in the bar, and the shortcuts and the command palette still work. The other views keep
+**Notifications** and **Settings** always stay in the bar, and the shortcuts and the command palette still work. The other views keep
 all their buttons in the bar. The app is made for a desktop window of 850 px and wider; a phone is not supported.
 
 ### Views
@@ -445,6 +445,8 @@ code.
 - **Chart grid** and **Layout** (the chart only): see [Several charts](#several-charts) and [Layouts](#layouts).
 - **Switch to light theme** (or dark): flips between the Light and Dark themes; Settings has the others.
 - **Show keyboard shortcuts** (`?`): the shortcuts dialog (below).
+- **Notifications** (the bell), on every view, with the unread count: the
+  [notification centre](#the-notification-centre) (below).
 - **Claude chat** (`Ctrl+/`), on every view (on the chart from 1440 px wide; the rail's **Show claude chat** below):
   the [chat with Claude](learn:guide-skills#the-chat-panel); on the chart its side panel tab, on another view a drawer
   over the page.
@@ -455,6 +457,22 @@ code.
   name, interval, exchange and the last bar's prices. The file is named `SYMBOL_interval_YYYY-MM-DD.png`.
 - **More** (`⋯`, the chart only, under 1,440 px): what the window's width leaves out of the bar (Narrow windows,
   in [The top toolbar](#the-top-toolbar)).
+
+### The notification centre
+
+![The notification centre open from the bell: a watcher, a follow-up, a paper account's note, a failure and an alert](img/notification-centre.png)
+
+The bell keeps what happened, newest first, for **Keep notifications (days)** (30, Settings › Notifications), in
+`app.db`, whatever the channels say and whether or not the app was open: the **alerts** and **watchers** that fired,
+the **follow-ups**' check-ins and exits, the **paper accounts**' notes (fills, the kill switch, a board's change), a
+**failed backup**, and the app's own failures and toasts with **Undo** or **Show** (**App**). Its number is the
+unread messages; every window shows the same, a few seconds apart.
+
+- **Show:** All, or one kind.
+- **Mark all read**; **Clear all** (asks first, and cannot be undone).
+- **A message:** its kind, its symbol, when, its words; a dot while unread. A click marks it read and goes where it
+  happened: the symbol's chart (a follow-up: its Alerts tab), Agents, the Settings section of a failed backup, or the
+  view a toast was shown on. Undo itself stays in the toast.
 
 ## Chart settings
 

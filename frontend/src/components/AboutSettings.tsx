@@ -20,7 +20,7 @@ export function AboutSettings() {
     await savedNow(); // the last change too
     const read = await diagnostics.refetch();
     if (read.isError || read.data === undefined) {
-      showToast('Could not read the diagnostics: is the backend running?');
+      useUiStore.getState().showError('Could not read the diagnostics: is the backend running?');
       return;
     }
     const text = JSON.stringify({ ...read.data, lightweight_charts: chartLibraryVersion }, null, 2);
@@ -29,7 +29,7 @@ export function AboutSettings() {
       await navigator.clipboard.writeText(text);
       showToast('Copied the diagnostics (no key is in them)');
     } catch {
-      showToast('Could not copy the diagnostics (clipboard not available)');
+      useUiStore.getState().showError('Could not copy the diagnostics (clipboard not available)');
     }
   };
 

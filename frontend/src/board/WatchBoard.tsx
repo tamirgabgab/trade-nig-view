@@ -128,7 +128,7 @@ export function WatchBoard({ className }: { className: string | undefined }) {
   };
   const change = (r: WatchRow, body: { paused?: boolean; muted?: boolean }) => {
     setBoardRow(r.alert_id, r.symbol, body).catch((e: unknown) => {
-      ui().showToast(`The row could not be changed: ${errorText(e)}`);
+      ui().showError(`The row could not be changed: ${errorText(e)}`);
     });
   };
   const sortBy = (key: SortKey) => {

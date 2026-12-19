@@ -198,11 +198,19 @@ element's position, or a unit test), then fixed. Found in the review (the guide'
 | Where it is kept | In the browser, as the width is today (a size belongs to the screen); nothing in the settings document. |
 | Scope | Everything in one round (wide, the split, the two-column layouts); split into UT3a and UT3b only if it runs past one session. |
 
+## Answers (2026-12-18, before UT4)
+| Question | Answer |
+|---|---|
+| The kinds kept | Every event the backend reports (alerts and watchers that fired, NT4's follow-ups, a paper account's notes and kill switch, a failed backup, background jobs), plus every error toast and every toast with Undo or Show. Trivial toasts ("Copied", "Saved as my default") stay out. |
+| How long | 30 days by default, a setting in Settings › Notifications; older messages are deleted in the background. |
+| Where | On the backend, a new table in `app.db` (a migration from version 3 to 4, AB3), so it holds what happened with the browser closed and is the same in two windows. |
+| The channels | Always kept, no switch: the centre is the history, not a channel that rings, so Settings › Notifications' per-kind channels (app, sound, browser, Telegram) do not gate it. |
+
 ## Questions still open (each asked before its round)
 1. ~~**When**~~: answered above.
 2. ~~**UT2**~~: answered above.
 3. ~~**UT3**~~: answered above.
-4. **UT4:** the kinds of messages kept; how many days; the backend (proposed) or the browser.
+4. ~~**UT4**~~: answered above.
 5. **UT5:** Today's place in the view switch; Today as the start-up view; which blocks.
 6. **UT6:** zoom on page charts or not; the final list of charts.
 7. **UT7:** the assumptions open on the first run or always closed.

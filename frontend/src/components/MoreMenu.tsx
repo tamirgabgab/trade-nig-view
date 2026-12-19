@@ -27,7 +27,6 @@ function joinGroups(groups: MenuItem[][]): MenuItem[] {
  */
 export function MoreMenu() {
   const spacious = useMediaQuery(BAR_QUERIES.spacious);
-  const roomy = useMediaQuery(BAR_QUERIES.roomy);
   const wide = useMediaQuery(BAR_QUERIES.wide);
   const cramped = useMediaQuery(BAR_QUERIES.cramped);
   const canUndo = useHistoryStore((s) => s.past.length > 0);
@@ -82,17 +81,13 @@ export function MoreMenu() {
         label: isLightTheme(theme) ? 'Switch to dark theme' : 'Switch to light theme',
         onSelect: useThemeStore.getState().toggleTheme,
       },
-      ...(roomy
-        ? [
-            {
-              label: 'Show keyboard shortcuts',
-              shortcut: '?',
-              onSelect: () => {
-                openModal('shortcuts');
-              },
-            },
-          ]
-        : []),
+      {
+        label: 'Show keyboard shortcuts',
+        shortcut: '?',
+        onSelect: () => {
+          openModal('shortcuts');
+        },
+      },
       ...(wide
         ? [
             {

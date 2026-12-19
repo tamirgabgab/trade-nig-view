@@ -25,6 +25,7 @@ import { Brand } from './Brand.tsx';
 import { ChartLayoutMenu } from './ChartLayoutMenu.tsx';
 import { ChartTypeMenu } from './ChartTypeMenu.tsx';
 import { IconButton } from './IconButton.tsx';
+import { InboxButton } from './InboxButton.tsx';
 import { NARROW_QUERY } from './useMediaQuery.ts';
 import { IntervalSwitcher } from './IntervalSwitcher.tsx';
 import { MinuteIntervalMenu } from './MinuteIntervalMenu.tsx';
@@ -172,7 +173,7 @@ export function TopToolbar({ className }: TopToolbarProps) {
         onClick={toggleTheme}
       />
       <IconButton
-        className={chart ? styles.roomyOnly : ''}
+        className={chart ? styles.spaciousOnly : ''}
         label="Show keyboard shortcuts"
         shortcut="?"
         tooltipSide="bottom-end"
@@ -182,6 +183,7 @@ export function TopToolbar({ className }: TopToolbarProps) {
           openModal('shortcuts');
         }}
       />
+      <InboxButton />
       {/* On the chart below 1440 px it leaves the bar: the rail has its own button. */}
       <IconButton
         className={chart ? styles.spaciousOnly : ''}

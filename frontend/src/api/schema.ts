@@ -4101,6 +4101,42 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/inbox": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Inbox */
+        get: operations["list_inbox_api_inbox_get"];
+        put?: never;
+        /** Add Message */
+        post: operations["add_message_api_inbox_post"];
+        /** Clear Inbox */
+        delete: operations["clear_inbox_api_inbox_delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/inbox/read": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Mark Read */
+        post: operations["mark_read_api_inbox_read_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/alerts": {
         parameters: {
             query?: never;
@@ -5924,6 +5960,15 @@ export interface components {
              * @description The limit that cut it
              */
             cut: ("daily_loss" | "max_positions" | "max_symbol" | "max_exposure") | null;
+        };
+        /**
+         * AppMessage
+         * @description A toast the page keeps (kind ``app``: a backend kind is refused).
+         */
+        AppMessage: {
+            /** Title */
+            title: string;
+            link?: components["schemas"]["Link"] | null;
         };
         /**
          * AppSettings
@@ -13695,6 +13740,19 @@ export interface components {
             ideas: components["schemas"]["IdeaOut"][];
             usage: components["schemas"]["Usage"];
         };
+        /** InboxList */
+        InboxList: {
+            /**
+             * Messages
+             * @description Newest first
+             */
+            messages: components["schemas"]["Message"][];
+            /**
+             * Unread
+             * @description Unread messages of every kind
+             */
+            unread: number;
+        };
         /** IncomeTaxRequest */
         IncomeTaxRequest: {
             /**
@@ -15105,6 +15163,27 @@ export interface components {
              */
             kill_drawdown_pct?: number | null;
         };
+        /**
+         * Link
+         * @description Where a message happened: a view, a symbol, a side panel tab, a Settings section; each
+         *     optional, read by the page.
+         */
+        Link: {
+            /** View */
+            view?: string | null;
+            /** Symbol */
+            symbol?: string | null;
+            /**
+             * Tab
+             * @description A side panel tab
+             */
+            tab?: string | null;
+            /**
+             * Settings
+             * @description A Settings section id
+             */
+            settings?: string | null;
+        };
         /** LiquidityOut */
         LiquidityOut: {
             /** Discount */
@@ -15931,6 +16010,34 @@ export interface components {
              */
             failed: string[];
         };
+        /** Message */
+        Message: {
+            /** Id */
+            id: number;
+            /**
+             * Created
+             * @description UTC epoch seconds
+             */
+            created: number;
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "alert" | "watcher" | "follow_up" | "account" | "backup" | "app";
+            /** Title */
+            title: string;
+            /**
+             * Body
+             * @default
+             */
+            body: string;
+            link?: components["schemas"]["Link"] | null;
+            /**
+             * Read
+             * @default false
+             */
+            read: boolean;
+        };
         /** MetaFilter */
         MetaFilter: {
             /**
@@ -16600,6 +16707,11 @@ export interface components {
              */
             money: boolean;
             follow_up?: components["schemas"]["FollowUpSettings"];
+            /**
+             * Inbox Days
+             * @default 30
+             */
+            inbox_days: number;
         };
         /**
          * Notify
@@ -19882,6 +19994,14 @@ export interface components {
              * @description 100 on the first day; null: not published
              */
             history_cpi: number | null;
+        };
+        /** ReadIn */
+        ReadIn: {
+            /**
+             * Ids
+             * @description Null: every one
+             */
+            ids?: number[] | null;
         };
         /** RealizationOut */
         RealizationOut: {
@@ -36427,6 +36547,106 @@ export interface operations {
             cookie?: never;
         };
         requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_inbox_api_inbox_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["InboxList"];
+                };
+            };
+        };
+    };
+    add_message_api_inbox_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AppMessage"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    clear_inbox_api_inbox_delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    mark_read_api_inbox_read_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ReadIn"];
+            };
+        };
         responses: {
             /** @description Successful Response */
             204: {

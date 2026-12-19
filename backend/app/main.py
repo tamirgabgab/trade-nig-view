@@ -9,7 +9,7 @@ from __future__ import annotations
 import asyncio
 import json
 import logging
-from collections.abc import AsyncGenerator, Awaitable, Callable
+from collections.abc import AsyncGenerator, Awaitable, Callable, Sequence
 from contextlib import asynccontextmanager, nullcontext
 from datetime import date
 from functools import partial
@@ -112,6 +112,7 @@ from app.api import (
 )
 from app.api import agent as agent_research
 from app.api import follow_ups as follow_ups_api
+from app.api import inbox as inbox_api
 from app.api import (
     odds as odds_api,
 )
@@ -125,7 +126,7 @@ from app.assistant.meter import Ledger
 from app.backtest.family_returns import FamilyReturns
 from app.backtest.python_loader import PythonStrategies
 from app.config import Settings, get_settings
-from app.data.alerts import AlertNotFoundError, AlertService, ResearchFeed
+from app.data.alerts import Alert, AlertNotFoundError, AlertService, Fired, ResearchFeed
 from app.data.auction_service import AuctionService
 from app.data.backfill import BackfillQueue, FileLock
 from app.data.bar_service import BarService
@@ -170,7 +171,7 @@ from app.models.bars import BarFrame, Interval
 from app.models.layouts import layout_v1_to_v2
 from app.models.symbols import SymbolInfo
 from app.models.synthetic import is_synthetic
-from app.notify import telegram
+from app.notify import inbox_feed, telegram
 from app.notify.service import Notifier, Outbox, zone_of
 from app.planner.data import usd_ils
 from app.privacy import ANTHROPIC_URL, apply_log_level
@@ -184,6 +185,7 @@ from app.storage.decisions import Decisions
 from app.storage.documents import DocumentStore
 from app.storage.drawings import DrawingsRepository
 from app.storage.follow_ups import FollowUps
+from app.storage.inbox import Inbox
 from app.storage.journal_tags import JournalTags
 from app.storage.synthetic import SyntheticSymbols
 
@@ -464,6 +466,7 @@ def close_stores(app: FastAPI) -> None:
     app.state.records.stop()  # and this one to its store, which it closes
     app.state.filters.stop()  # and this one to its store and the trials
     app.state.backups.stop()  # and this one reads both databases
+    app.state.inbox.close()  # after every thread that writes it
     feeds = (app.state.live_feed, app.state.halt_feed, app.state.news_poll)
     for feed in (*feeds, app.state.calendar_refresher):
         if feed is not None:
@@ -750,6 +753,15 @@ def create_app(settings: Settings | None = None) -> FastAPI:  # noqa: PLR0915 - 
         live_settings.get,
         live_settings.memory,
     )
+    # UT4 (ADR 0188): the notification centre, written beside the outbox, never instead of it.
+    app.state.inbox = inbox = Inbox(
+        app_db, days=lambda: live_settings.get().notifications.inbox_days
+    )
+
+    def rang(firings: Sequence[tuple[Fired, Alert]]) -> None:
+        notifier.enqueue(firings)
+        inbox_feed.keep(inbox, inbox_feed.firings(firings))
+
     # NT1 (ADR 0162): the Telegram outbox, handed each check's firings by the alerts.
     app.state.notifier = notifier = Notifier(
         Outbox(app_db),
@@ -770,6 +782,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:  # noqa: PLR0915 - 
         spreads=app.state.spread_profiles,
         research=feed,
         send=notifier.enqueue_follow_ups,
+        kept=lambda lines: inbox_feed.keep(inbox, inbox_feed.follow_ups(lines)),
     )
 
     # NT6 (ADR 0169): the live board, written by the alerts' thread at the end of each check.
@@ -794,7 +807,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:  # noqa: PLR0915 - 
             app.state.relations, app.state.watchlists, name
         ),
         drawings=lambda symbol: app.state.drawings.get(symbol).drawings,  # LP5
-        notify=notifier.enqueue,
+        notify=rang,
         notifications=lambda: live_settings.get().notifications,  # NT2's watchers
         scope=lambda scope: screens.scope_symbols(scope, universe, app.state.watchlists),
         sector=screens.sector_index(universe),
@@ -847,12 +860,16 @@ def create_app(settings: Settings | None = None) -> FastAPI:  # noqa: PLR0915 - 
         app.state.agent_boards,
         agents=lambda: live_settings.get().agents,
         thread=settings.agent_thread,
+        noted=lambda made: inbox_feed.keep(inbox, inbox_feed.notes(made)),
     )
     app.state.backups = BackupService(
         settings.chartlab_data_dir,
         settings.backup_dir,
         thread=settings.backup_thread,
         policy=live_settings.backup_policy,
+        failed=lambda text: inbox_feed.keep(
+            inbox, inbox_feed.backup(text, date.today().isoformat())
+        ),
     )
     app.state.secrets = tuple(
         v.get_secret_value()
@@ -963,6 +980,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:  # noqa: PLR0915 - 
         halts.router,
         calendar.router,
         symbol_notes.router,
+        inbox_api.router,
         alerts.router,
         board.router,
         expressions.router,

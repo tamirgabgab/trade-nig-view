@@ -149,7 +149,7 @@ export function applyTemplate(
     .map((i) => `${i.id}: not in the indicator list`);
   const problems = template.problems.length > 0 ? template.problems : unknown;
   if (problems.length > 0) {
-    ui.showToast(`Can't apply ${quoted(template.name)}: ${problems.join('; ')}.`);
+    ui.showError(`Can't apply ${quoted(template.name)}: ${problems.join('; ')}.`);
     return;
   }
   const before = useIndicatorStore.getState();
@@ -199,7 +199,7 @@ function failed(client: QueryClient, error: unknown): void {
       : error instanceof Error
         ? error.message
         : String(error);
-  useUiStore.getState().showToast(`Could not change the template: ${reason}`);
+  useUiStore.getState().showError(`Could not change the template: ${reason}`);
   void refresh(client);
 }
 

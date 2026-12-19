@@ -46,6 +46,9 @@ user's machine.
 - **A wide and split side panel** (UT3, ADR 0184): each tab keeps its own width, Strategy opens at half the window
   and Widen the panel makes any tab so; Open below (or Shift+click on the rail) shows a second tab under the first,
   with a line between them; from 600 px Strategy, Scan, the Journal and the leaderboard lay out in two columns.
+- **The notification centre** (UT4, ADR 0188): a bell in the top bar with the unread count keeps, for 30 days, the
+  alerts and watchers that fired, the follow-ups, the paper accounts' notes, a failed backup and the app's failures
+  and Undo toasts, whatever the channels say; a click goes where it happened, and every window shows the same.
 
 **Settings and my defaults**
 - One Settings dialog on the gear: its sections in a list (General, Appearance, Chart, Numbers, Dates & time, Currency, Day trading, Market data,

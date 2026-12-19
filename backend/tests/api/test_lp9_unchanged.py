@@ -69,7 +69,8 @@ def test_the_settings_document_reads_as_before(api: TestClient) -> None:
     got = without_nt7(without_nt5(api.get("/api/settings").json()["settings"]))
     without_xy8(got)  # XY8 (ADR 0180) adds the Chat task: the rest reads as before
     # NT1 (ADR 0162) added two fields with defaults, after LP9's record; the rest reads as before.
-    assert got.pop("notifications") == AppSettings().notifications.model_dump(mode="json")
+    notifications = AppSettings().notifications.model_dump(mode="json", exclude={"inbox_days"})
+    assert got.pop("notifications") == notifications
     assert got["agents"].pop("background_always") is True
     assert got == _before("settings", got)
 
