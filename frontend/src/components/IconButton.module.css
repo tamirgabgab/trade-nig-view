@@ -86,6 +86,11 @@
   transition-delay: 300ms;
 }
 
+/* The menu or popover it opened says the same, and the tooltip would cover it (UT9). */
+.button[aria-expanded='true'][aria-haspopup] > .tooltip {
+  opacity: 0;
+}
+
 .kbd {
   border-color: currentColor;
   line-height: 16px;

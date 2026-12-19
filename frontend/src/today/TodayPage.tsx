@@ -6,6 +6,7 @@ import { Button } from '../components/Button.tsx';
 import { formatDay } from '../components/calendar.ts';
 import { Card } from '../components/Card.tsx';
 import { EmptyState } from '../components/EmptyState.tsx';
+import { Skeleton } from '../components/Skeleton.tsx';
 import { EventTime } from '../components/EventTime.tsx';
 import { format } from '../components/formatNumber.ts';
 import { goToLink } from '../components/goToLink.ts';
@@ -325,6 +326,7 @@ export function TodayPage({ className }: { className: string | undefined }) {
       <PageHeader title="Today" actions={actions} guide="guide-chart#today" />
       <div className={styles.body}>
         {query.isError && <p role="alert">Today could not be read. It retries every minute.</p>}
+        {day === undefined && !query.isError && <Skeleton label="Reading what changed…" />}
         {day !== undefined &&
           (empty(day) ? (
             <EmptyState icon={<Sunrise size={32} />}>

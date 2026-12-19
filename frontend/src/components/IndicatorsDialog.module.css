@@ -83,7 +83,7 @@ li.option {
 }
 
 .starOn {
-  color: var(--color-warning);
+  color: var(--color-warning-text);
   fill: var(--color-warning);
 }
 
@@ -232,7 +232,7 @@ li.option {
 
 .notice {
   margin: 0 var(--space-4) var(--space-2);
-  color: var(--color-warning);
+  color: var(--color-warning-text);
   font-size: var(--text-small);
 }
 

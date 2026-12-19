@@ -43,7 +43,7 @@
 }
 
 .stale {
-  color: var(--color-warning);
+  color: var(--color-warning-text);
 }
 
 .compare {
@@ -114,7 +114,7 @@
 }
 
 .off {
-  color: var(--color-warning);
+  color: var(--color-warning-text);
 }
 
 /* A symbol in a table of every symbol (E1): a click charts it. */

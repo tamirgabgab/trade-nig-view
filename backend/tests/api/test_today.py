@@ -46,6 +46,19 @@ def test_only_what_came_after_since_is_listed(client: TestClient) -> None:
     assert got["since"] == now - 50
 
 
+def test_a_firing_stays_behind_many_newer_messages(client: TestClient) -> None:
+    """The bell lists its 200 newest; Today reads every message after the boundary (UT9)."""
+    inbox = cast("Inbox", _state(client).inbox)  # type: ignore[attr-defined]
+    now = time.time()
+    notes = [
+        NewMessage(kind="account", title=f"Note {i}", created=now - 50 + i * 0.1)
+        for i in range(250)
+    ]
+    inbox.add([NewMessage(kind="alert", title="AAPL crossed 190", created=now - 60), *notes])
+    got = client.get("/api/today", params={"since": now - 100}).json()
+    assert [m["title"] for m in got["fired"]] == ["AAPL crossed 190"]
+
+
 def test_the_journal_lists_outcomes_learnt_after_since_and_not_a_voided_decision(
     client: TestClient,
 ) -> None:

@@ -66,5 +66,5 @@
 
 .error {
   margin: var(--space-2) 0;
-  color: var(--color-warning);
+  color: var(--color-warning-text);
 }

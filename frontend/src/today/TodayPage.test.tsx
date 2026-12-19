@@ -111,3 +111,9 @@ test('an empty day says so', async () => {
   renderWithQuery(<TodayPage className={undefined} />);
   expect(await screen.findByText(/Nothing changed in your alerts/)).toBeInTheDocument();
 });
+
+test('a slow read shows the skeleton, not a blank page', async () => {
+  stubApi({ '/api/today': () => new Promise<Response>(() => undefined) });
+  renderWithQuery(<TodayPage className={undefined} />);
+  expect(await screen.findByRole('status')).toHaveTextContent('Reading what changed…');
+});
