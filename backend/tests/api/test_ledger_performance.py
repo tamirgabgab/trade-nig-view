@@ -1,0 +1,147 @@
+"""XY13 (ADR 0191): ``/api/ledger/performance``, the baskets and the prices the user types."""
+
+from __future__ import annotations
+
+from typing import Any
+
+import pytest
+from fastapi.testclient import TestClient
+
+
+def _account(
+    client: TestClient, kind: str = "brokerage", currency: str = "USD", name: str = "A"
+) -> int:
+    made = client.post(
+        "/api/ledger/accounts", json={"name": name, "currency": currency, "kind": kind}
+    )
+    assert made.status_code == 201, made.text
+    return int(made.json()["id"])
+
+
+def _add(client: TestClient, account: int, **body: object) -> None:
+    made = client.post("/api/ledger/transactions", json={"account_id": account, **body})
+    assert made.status_code == 201, made.text
+
+
+def _performance(client: TestClient, **query: str | int) -> Any:
+    got = client.get("/api/ledger/performance", params=query)
+    assert got.status_code == 200, got.text
+    return got.json()
+
+
+def test_an_empty_ledger_has_no_days(client: TestClient) -> None:
+    body = _performance(client)
+    assert body["days"] == []
+    assert body["periods"] == []
+    assert client.get("/api/ledger/performance", params={"account_id": 9}).status_code == 404
+
+
+def test_a_brokerage_account_by_its_bars_against_a_benchmark(client: TestClient) -> None:
+    """1,010 in and 10 AAA at 101 on 2026-01-26; AAA closes at 119 on 2026-02-20, its last bar."""
+    a = _account(client)
+    _add(client, a, kind="deposit", currency="USD", amount=1010, day="2026-01-26")
+    _add(client, a, kind="buy", currency="USD", symbol="AAA", units=10, price=101, day="2026-01-26")
+    body = _performance(client, currency="USD", benchmark="^IDX")
+    days = body["days"]
+    assert isinstance(days, list)
+    assert days[0] == "2026-01-26"
+    value = body["value"]
+    assert isinstance(value, list)
+    assert value[0] == pytest.approx(1010)
+    assert value[-1] == pytest.approx(1190)
+    assert body["invested"][-1] == pytest.approx(1010)
+    assert body["benchmark"] == "IDX"
+    assert body["benchmark_growth"][0] == pytest.approx(1.0)
+    since = body["periods"][0]
+    assert since["name"] == "Since start"
+    assert since["twr"] == pytest.approx(1190 / 1010 - 1)
+    assert since["prices"] is None  # the split is in shekels only
+    assert "AAA: price carried from 2026-02-20" in body["warnings"]
+    shekels = _performance(client, currency="ILS", benchmark="")
+    assert shekels["benchmark"] is None
+    period = shekels["periods"][0]
+    assert period["prices"] + period["dollar"] == pytest.approx(period["profit"])
+
+
+def test_a_fund_follows_its_basket_between_balances(client: TestClient) -> None:
+    """A shekel study fund on AAA (fully hedged, no fee): its value moves with AAA's adjusted
+    close."""
+    a = _account(client, "study_fund", "ILS")
+    basket = {"members": [{"symbol": "aaa", "weight": 100}], "hedged": 100}
+    assert client.put(f"/api/ledger/baskets/{a}", json=basket).status_code == 204
+    assert client.get("/api/ledger/baskets").json()[str(a)]["members"][0]["symbol"] == "AAA"
+    _add(client, a, kind="balance", currency="ILS", amount=10_000, day="2026-01-26")
+    _add(client, a, kind="balance", currency="ILS", amount=10_500, day="2026-01-28")
+    body = _performance(client, account_id=a)
+    value = body["value"]
+    assert isinstance(value, list)
+    assert value[1] == pytest.approx(10_000 * 99.96 / 98.98, rel=1e-9)
+    assert value[2] == 10_500
+    (anchor,) = body["anchors"]
+    assert anchor["anchored"] is True
+    assert anchor["gap"] == pytest.approx(10_500 / anchor["estimate"] - 1)
+    assert client.delete(f"/api/ledger/baskets/{a}").status_code == 204
+    assert client.delete(f"/api/ledger/baskets/{a}").status_code == 404
+
+
+def test_a_basket_is_refused_off_a_fund_off_100_percent_or_without_bars(client: TestClient) -> None:
+    broker = _account(client)
+    fund = _account(client, "provident_fund", "ILS", "Fund")
+    good = {"members": [{"symbol": "AAA", "weight": 60}], "cash": 40}
+    assert client.put(f"/api/ledger/baskets/{broker}", json=good).status_code == 422
+    assert client.put(f"/api/ledger/baskets/{fund}", json=good).status_code == 204
+    short = {"members": [{"symbol": "AAA", "weight": 60}]}
+    refused = client.put(f"/api/ledger/baskets/{fund}", json=short)
+    assert refused.status_code == 422
+    assert "60%, not 100%" in refused.json()["detail"]
+    nobars = {"members": [{"symbol": "ZZZQ", "weight": 100}]}
+    assert (
+        "ZZZQ: not a symbol"
+        in client.put(f"/api/ledger/baskets/{fund}", json=nobars).json()["detail"]
+    )
+    twice = {"members": [{"symbol": "AAA", "weight": 50}, {"symbol": "aaa", "weight": 50}]}
+    assert client.put(f"/api/ledger/baskets/{fund}", json=twice).status_code == 422
+    assert client.put("/api/ledger/baskets/99", json=good).status_code == 404
+    assert client.delete(f"/api/ledger/accounts/{fund}").status_code == 204
+    assert client.get("/api/ledger/baskets").json() == {}
+
+
+def test_the_users_own_prices_value_a_symbol_with_no_bars(client: TestClient) -> None:
+    a = _account(client, currency="ILS")
+    _add(
+        client,
+        a,
+        kind="opening_lot",
+        currency="ILS",
+        symbol="XYZ.TA",
+        units=10,
+        amount=1000,
+        day="2026-03-01",
+    )
+    assert (
+        client.put(
+            "/api/ledger/prices/xyz.ta", json={"day": "2026-03-02", "price": 120}
+        ).status_code
+        == 204
+    )
+    assert client.get("/api/ledger/prices").json() == {
+        "XYZ.TA": [{"day": "2026-03-02", "price": 120.0}]
+    }
+    value = _performance(client)["value"]
+    assert isinstance(value, list)
+    assert (value[0], value[1]) == (1000, 1200)
+    gone = client.delete("/api/ledger/prices/XYZ.TA", params={"day": "2026-03-02"})
+    assert gone.status_code == 204
+    assert (
+        client.delete("/api/ledger/prices/XYZ.TA", params={"day": "2026-03-02"}).status_code == 404
+    )
+    assert "XYZ.TA: no price, counted at its cost" in _performance(client)["warnings"]
+
+
+def test_a_model_portfolio_is_out_of_the_real_total(client: TestClient) -> None:
+    real = _account(client, "cash", "ILS", "Cash")
+    model = _account(client, "model", "ILS", "Model")
+    _add(client, real, kind="deposit", currency="ILS", amount=100, day="2026-01-26")
+    _add(client, model, kind="balance", currency="ILS", amount=5000, day="2026-01-26")
+    assert _performance(client)["value"][0] == 100
+    assert _performance(client, account_id=model)["value"][0] == 5000

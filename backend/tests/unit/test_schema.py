@@ -6,7 +6,7 @@ import multiprocessing
 import sqlite3
 import subprocess
 from contextlib import closing
-from datetime import UTC, datetime
+from datetime import UTC, date, datetime
 from functools import partial
 from pathlib import Path
 
@@ -559,5 +559,38 @@ def test_version_6_adds_the_ledger_to_the_version_5_fixture(tmp_path: Path) -> N
     store = LedgerStore(path)
     try:
         assert store.add_account("After the upgrade", "ILS", "cash").id == 1
+    finally:
+        store.close()
+
+
+def test_version_7_adds_the_baskets_and_prices_to_the_version_6_fixture(tmp_path: Path) -> None:
+    """XY13's migration on the committed version 6 file: backed up, the two tables added with the
+    store's own schema, every row of version 6 kept, and a basket and a price after."""
+    from app.storage.ledger import BasketRow, LedgerStore  # noqa: PLC0415
+    from tests.conftest import FIXTURES_DIR  # noqa: PLC0415
+
+    path = tmp_path / "app.db"
+    path.write_bytes((FIXTURES_DIR / "appdb" / "app-v6.db").read_bytes())
+    assert file_version(path) == 6
+    names = ("ledger_baskets", "ledger_prices")
+    assert all(_sql(path, n) is None for n in names)
+    before = _dump(path)[1]
+    opened = schema.ensure(path, migrations=schema.MIGRATIONS[:6], commit="c0ffee", now=_now)
+    assert opened.version == 7
+    assert opened.backup is not None
+    assert opened.backup.path.name.startswith("app-v6-to-v7-")
+    fresh = tmp_path / "fresh.db"
+    LedgerStore(fresh).close()
+    for name in names:
+        assert _sql(path, name) == _sql(fresh, name), name
+    rows = {line for line in before if line.startswith("INSERT") and "schema_log" not in line}
+    assert rows
+    assert rows <= set(_dump(path)[1])
+    store = LedgerStore(path)
+    try:
+        store.save_basket(BasketRow(1, [("AAA", 100.0)], 0.0, 0.5, 0.0, 0.0))
+        store.set_price("SYN.TA", date(2026, 1, 5), 12.5)
+        assert store.baskets()[1].members == [("AAA", 100.0)]
+        assert store.prices() == {"SYN.TA": [(date(2026, 1, 5), 12.5)]}
     finally:
         store.close()
