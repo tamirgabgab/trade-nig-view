@@ -32,7 +32,7 @@
 - **‏Phase SA, תוספות קטנות (‏`docs/SA_PLAN.md`, סבב אחד SA1): גמור 2026-12-18 (‏ADR 0186), והדמו שלו בסוף "דמו שממתין לסוף" (צעדים 1326 עד 1341).** חיפוש עם 10 הסמלים האחרונים; ציור חדש במראה האחרון של הכלי (Use my default חוזר ל-default); הערה לכל סמל ב-legend, ב-Symbol details וב-watchlist (‏`app.db` בגרסה 3, ‏Claude לא קורא אותן); ייצוא הלוח ל-`.ics`; עונתיות לפי חודש, יום בשבוע ומפנה החודש בטאב Statistics עם Holm על כל התאים; ‏volume profile של הטווח הנראה, של כל סשן ושל טווח מצויר, מהנרות של הגרף.
 - **‏Phase PU, מדריך המשתמש (2026-12-02, `docs/GUIDE_PLAN.md`, ‏ADR 0087):** ‏**UG0 (המסגרת) ו-UG1 (פרק הגרף) הושלמו (2026-12-02), וממתינים לדמו.** ‏**UG2 (אינדיקטורים וניתוח) ו-UG3 (נתונים) הושלמו ב-session אחד (2026-12-02), וממתינים לדמו.** ‏**UG4 (אסטרטגיות) ו-UG5 (‏Markets, ‏Research ו-Planner) הושלמו ב-session אחד (2026-12-02), וממתינים לדמו.** ‏**UG6 (הסוכן על נייר) ו-UG7 (תקלות ו-FAQ, ‏Reference, קריאה של כל המדריך) הושלמו ב-session אחד (2026-12-03), וממתינים לדמו. ‏Phase PU גמור:** אחד-עשר פרקים, אין "todo" ב-`controls.json` (בדיקה דוחה), וטבלת הקיצורים נבנית מה-registry. המדריך באנגלית, בתוך האפליקציה (Learn pages → Guide, וכפתורי `?`). מעכשיו כל סבב AG מעדכן את `agents.md` ואת `controls.json` לפי ה-DoD.
 - **‏Phase M, הכסף של ישראל ושמירת הנתונים (`docs/PHASE_M_PLAN.md`, סבבים M0 עד M8):** ‏**M0 (גיבוי ושחזור) ו-M1 (‏E2E על Windows ב-CI) הושלמו (2026-12-03, ‏ADR 0091).** ‏**M2 (ריבית ואינפלציה לאורך זמן ב-Markets) ו-M3 (תרחיש ריבית ואינפלציה ב-Planner) הושלמו ב-session אחד (2026-12-03, ‏ADR 0093), וממתינים לדמו.** ‏**M4 (מס לאורך השנים) ו-M5 (שלושת כלי החיסכון זה מול זה) הושלמו ב-session אחד (2026-12-04, ‏ADR 0096), וממתינים לדמו.** ‏**M6 (פרישה בשני שלבים) הושלם (2026-12-04, ‏ADR 0099), וממתין לדמו.** ‏**M7 (דף לימוד על הריבית הריאלית וסקירה של כל Phase M, `docs/PHASE_M_REVIEW.md`) הושלם (2026-12-04), וממתין לדמו.** ‏**M8 (ההחלטות של המשתמש על הפתוחים של M4 עד M7, ריצות ארוכות ברקע עם אחוזים ו-Cancel, ‏ADR 0102) הושלם (2026-12-04), וממתין לדמו. ‏Phase M גמור.**
-- **‏Phase TY, טריניטי ותשואה: כללי משיכה, הפקדות, פילוגים והשוואת דירה מול שוק (‏`docs/TY_PLAN.md`, סבבים TY0 עד TY11): בעבודה. ‏TY0 (מה נחשב טוב יותר, ‏ADR 0199) גמור 2026-12-19, והדמו שלו בסוף "דמו שממתין לסוף" (צעדים 1560 עד 1572); הבא TY1.** המשתמש בחר 22 מתוך 34 הצעות. ‏10 sessions (‏TY2+TY3 ו-TY8+TY9 מאוחדים), כולם Opus 5.5: ‏xhigh ל-TY1, ‏TY4, ‏TY6 ו-TY7, ‏high לשאר. אף מספר קיים לא זז. המקום מול XY17 ו-UT9 הוא החלטה של המשתמש.
+- **‏Phase TY, טריניטי ותשואה: כללי משיכה, הפקדות, פילוגים והשוואת דירה מול שוק (‏`docs/TY_PLAN.md`, סבבים TY0 עד TY11): בעבודה. ‏TY0 (מה נחשב טוב יותר, ‏ADR 0199) גמור 2026-12-19, והדמו שלו בסוף "דמו שממתין לסוף" (צעדים 1560 עד 1572); ‏TY5 (עותק שנדגם מחדש ו-twin, ‏ADR 0200) גמור 2026-12-19 ב-session מקביל (צעדים 1573 עד 1584); הבא TY1.** המשתמש בחר 22 מתוך 34 הצעות. ‏10 sessions (‏TY2+TY3 ו-TY8+TY9 מאוחדים), כולם Opus 5.5: ‏xhigh ל-TY1, ‏TY4, ‏TY6 ו-TY7, ‏high לשאר. אף מספר קיים לא זז. המקום מול XY17 ו-UT9 הוא החלטה של המשתמש.
 - **פרופיל UX:** `.ux-profile.md` בשורש הריפו מגדיר את ChartLab ככלי צפוף (12–13px, שטח לחיצה של 28px לפחות, תנועה שקטה, הצבעים של TradingView). כל סקיל UX קורא אותו.
 - **החלטות D1–D6** (PLAN §7): המשתמש ביקש לממש S1–S3 בלי לבחור; אומצו ההמלצות: D2 = TA-Lib כתלות בדיקות אופציונלית (מדולג מקומית אם חסום), D4 = כולל KAMA, T3, ZLEMA, D6 = פאנל הגדרות חי.
 - **Branch:** עובדים ישירות על `main` (הוראה קבועה של המשתמש מ-2026-11-22). האייקון מעביר checkout ישן ל-`main` לבד.
@@ -1608,6 +1608,26 @@
    ```
    צפוי: הכול passed. ב-GitHub › Actions כל ה-jobs של ה-push ירוקים, כולל Windows.
 
+**‏TY5, עותק שנדגם מחדש ו-twin (‏ADR 0200)**
+1573. ‏[TY5] ‏Symbol search › **New synthetic symbol…**: ה-Kind נקרא עכשיו **Resampled copy of a symbol**. לפתוח עותק ישן (אם יש) מהרשימה: הנרות שלו בדיוק כמו קודם, ‏Method ‏Permutation, ‏Unit ‏Day.
+1574. ‏[TY5] ‏Resampled copy, ‏Source ‏AAPL: ‏**Method** עם ארבע אפשרויות והסבר מתחת לכל אחת. ‏Permutation: בתצוגה המקדימה Total return זהה במקור ובעותק.
+1575. ‏[TY5] ‏**Unit** ‏Week: ה-**Block** קופץ ל-4, ובתצוגה "N weeks". ‏Month: ל-3. ‏Day: ל-21.
+1576. ‏[TY5] ‏Method **Bootstrap: one unit at a time**: שדה ה-Block נעלם; ה-Total return של העותק שונה מהמקור, ומשתנה עם ה-Seed.
+1577. ‏[TY5] ‏Method **Bootstrap: stationary blocks**: ההסבר אומר "on average". ‏Block 1000 עם Unit ‏Month: "No preview" עם ההסבר ביחידות.
+1578. ‏[TY5] ‏**Rescale** › **To a mean and σ**: מופיעים **Rescaled mean (% a year)** ‏(7) ו-**Rescaled σ (% a year)** ‏(18). ‏Create symbol, ובחלון התשואות/סטטיסטיקה של הגרף התשואה השנתית קרובה ל-7% וה-σ ל-18%.
+1579. ‏[TY5] ‏Rescaled σ ‏100 על טווח קצר: הודעה "The rescale took N days past a fall of 99%…" אם יש ימים כאלה.
+1580. ‏[TY5] עותק עם Rescaled mean ‏−50 לאורך כל הטווח: נשמר, והמחיר על הציר מוצג עם יותר ספרות (לא 0.00).
+1581. ‏[TY5] ‏Kind **Statistics (parametric)** › **Fit to a symbol**: ‏Fit source ‏SPY, ‏Fit from ו-Fit to מתמלאים בכל הטווח. ‏**Fit the fields**: השדות למעלה מתמלאים (Distribution, ‏ν, ‏σ, ‏Layers נפתח אם יש memory או GARCH), טבלה של SPY מול Twin (Mean ו-σ שווים), טבלת AIC לכל משפחה, השיטה של כל פרמטר וההערות (Jumps are not fitted).
+1582. ‏[TY5] להחליף Fit source מהר בין שני סמלים: התאריכים של הסמל האחרון בלבד. ‏Create symbol שומר אותו כסמל parametric.
+1583. ‏[TY5] דף הלמידה **Synthetic symbols**: הסעיפים Other draws, ‏The rescale ו-A synthetic twin, והדוגמאות (100, 98.60, 99.88, 100.88, 100.07; ‏19.39% ו-13.93%).
+1584. ‏[TY5] הבדיקות של הסבב על Windows:
+   ```powershell
+   cd $HOME\chartlab
+   cd backend; uv run python -m pytest tests/unit/data/test_synthetic_resample.py tests/unit/data/test_synthetic_fit.py tests/unit/data/test_synthetic_shuffle.py tests/api/test_synthetic.py tests/unit/test_learn_pages.py -q; cd ..
+   cd frontend; npx vitest run src/components; npm run e2e -- --trace off e2e/synthetic.spec.ts e2e/guide-coverage.spec.ts; cd ..
+   ```
+   צפוי: הכול passed. ב-GitHub › Actions כל ה-jobs של ה-push ירוקים, כולל Windows.
+
 ## כללים קבועים
 הכללים עצמם (שפה, ‏Git ומיזוג `origin/main` לפני push, ה-pipeline אחרי מימוש, סוף סבב ובדיקת ה-CI, ‏Smart App Control, נתונים, ‏Alpaca) נמצאים ב-`CLAUDE.md`, ולא חוזרים כאן (‏V8-8). כאן רק מה שאין שם:
 - **‏Review 3:** לכל ממצא חשוב יש בדיקה שנכשלת לפני התיקון. הממצאים נרשמים ב-`docs/REVIEW3.md`.
@@ -1644,6 +1664,14 @@
 - **גיבויים (‏M0):** בבדיקות ה-thread כבוי (`backup_thread=False` ב-conftest, ‏`BACKUP_THREAD=0` ב-E2E), ולכן אין אזהרה לפני הגיבוי הראשון.
 
 ## יומן sessions
+### 2026-12-19 — ‏Phase TY: ‏TY5, עותק שנדגם מחדש ו-twin (‏ADR 0200), ב-session מקביל ל-TY0
+- **לפני הסבב:** שמונה שאלות בעברית (ב-`docs/TY_PLAN.md`, ‏"Answers (2026-12-19, before TY5)"), נבחרה האפשרות המומלצת בכולן.
+- **מה נבנה:** ‏K3 הורחב: ‏`method` (‏permutation כברירת מחדל, ‏iid, ‏blocks, ‏stationary), ‏`interval` (יום, שבוע, חודש), ‏`block_days` ביחידות, ו-rescale מדויק על המסלול ל-μ ו-σ. עותק שנשמר קודם נותן אותם נרות bit-for-bit (בדיקה מול `shuffled`). ‏`pick` טהור, ה-hook של TY6 (לא נגעתי ב-`app/planner`). ‏twin: ‏`app/data/synthetic_fit.py` ו-`POST /api/synthetic/fit` (‏OLS ל-φ, ‏GARCH ב-QMLE עם שער רווח, משפחה לפי AIC, ‏σ ו-μ במומנטים, בלי קפיצות). ב-frontend: השדות החדשים ב-`ShuffleFields`, ‏`TwinFit` בתוך Statistics. ‏decimals של עותק גדלים כשהוא יורד בסדרי גודל מתחת למקור.
+- **ממצא בתוכנית:** ‏TY_PLAN הניח ש-scipy מותקן; הוא לא, אז האופטימיזציות ב-numpy (grid מתעדן, ‏golden-section, ‏bisection), בלי תלות חדשה.
+- **pipeline:** ‏ponytail ‏full: שלושה קיצוצים קטנים. ‏code-review ‏high על הקבצים של TY5 בטווח `d1f5a5f8..HEAD` מצא חמישה, וכולם תוקנו עם בדיקה: (1) ‏race ו-catch בבחירת Fit source; (2) ‏Block לא תקין שהוסתר ב-iid נשלח ל-422; (3) טווח בלי תנועה נתן 500 (עכשיו 422); (4) העמודה של ה-twin הראתה את המומנטים של המשפחה בלי הזנבות של GARCH (עכשיו מסלול twin אחד באורך הטווח); (5) עותק שיורד לשברי סנט הוצג 0.00 (decimals). לפני כן תיקנתי בעצמי שה-μ וה-σ של ה-twin היו הפרמטרים של K2 ולא סטטיסטיקה בנוסחאות של המקור. ‏simplify לא רץ: אין כפילות שווה הסרה.
+- **בדיקות שרצו:** ‏pytest מלא (6 shards), ‏ruff, ‏format ו-pyright; ‏vitest מלא (‏2697), ‏lint, ‏typecheck ו-prettier; ‏E2E של synthetic, ‏guide-coverage ו-digits.
+- **מגבלות ידועות:** קפיצות לא מותאמות ב-twin; ה-twin הוא טווח אחד עם שגיאת הדגימה שלו. אין צילומי מדריך לדיאלוג, אז לא היה מה לצלם מחדש.
+
 ### 2026-12-19 — ‏Phase TY: ‏TY0, מה נחשב טוב יותר (‏ADR 0199)
 - **לפני הסבב:** שמונה שאלות בעברית (ב-`docs/TY_PLAN.md`, ‏"Answers (2026-12-19, before TY0)"), נבחרה האפשרות המומלצת בכולן.
 - **מה נבנה:** ‏`app/planner/objective.py` (תשעה יעדים, ‏`score` ו-`monthly`), שדות תשובה חדשים בלבד ב-Compare (run, ‏study, ‏simulate) וב-Withdraw (run, ‏study, ‏simulate, ‏retire), ‏`ObjectiveIn` בבקשות ו-`planner.objective` בהגדרות (בלי migration). נקודות האיזון עוקבות אחרי יעד רציף; ‏goal נשאר על End value. ב-frontend: ‏`PlannerObjective` בשני הטאבים, ‏Measure חמישי, היסטוגרמה ב-Withdraw, עמודה ב-side by side, ‏CSV רק כשהיעד אינו End value, ‏Settings › Planner, ודף למידה.
