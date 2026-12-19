@@ -61,7 +61,7 @@ from app.data.bar_service import BarService
 from app.data.spread_profile import SpreadCurve, SpreadProfiles
 from app.data.trading_calendar import calendar_for, sessions
 from app.indicators.benchmark import rolling_beta
-from app.models.bars import BarFrame, FloatArray, IntArray, Interval
+from app.models.bars import SECONDS_PER_DAY, BarFrame, FloatArray, IntArray, Interval
 from app.models.calc import CAPITAL, COST_PCT, DEFAULT_CALC, Calc, SpreadMode
 from app.models.symbols import SymbolInfo
 from app.storage.backtest_runs import BacktestRuns
@@ -311,14 +311,30 @@ class BacktestResponse(BaseModel):
 ROLLING_WINDOWS = (63, 126, 252)
 
 
+def outside_sessions(days: IntArray, daily: IntArray) -> IntArray:
+    """The sessions a weekly or monthly run counts outside the calendar's known range (XY18): the
+    symbol's daily bar days (``daily``), and before the first of them every weekday (Monday to
+    Friday, holidays counted: about 261 a year against 252)."""
+    first, cut = int(days.min()), int(daily[0]) if daily.size else int(days.max()) + 1
+    before = np.arange(first, cut).astype("datetime64[D]")
+    weekdays = before[np.is_busday(before)].astype(np.int64)
+    return np.concatenate([weekdays, np.unique(daily)])
+
+
 def drawdown_periods(
-    equity: FloatArray, capital: float, times: Times, days: IntArray, info: SymbolInfo
+    equity: FloatArray,
+    capital: float,
+    times: Times,
+    days: IntArray,
+    info: SymbolInfo,
+    outside: IntArray | None = None,
 ) -> list[DrawdownPeriod]:
     """The deepest periods of ``equity`` (``days``: each bar's session day, as the months').
-    A day outside the calendar's known range (the NYSE's starts in 1990) counts the run's own
-    bar days instead."""
+    A day outside the calendar's known range (the NYSE's starts in 1990) counts ``outside``'s
+    sessions instead: the run's own bar days by default, a weekly or monthly run's from
+    ``outside_sessions``."""
     calendar, known_from, known_to = sessions(calendar_for(info))
-    own = np.unique(days)
+    own = np.unique(days) if outside is None else outside
 
     def between(a: int, b: int) -> int:
         inside = known_from <= a and b <= known_to
@@ -570,6 +586,10 @@ def backtest(
     run_times = times[start:]
     days = row_days(ev, body.until, service)[start : len(frame)]
     info = ev.bars.symbol
+    outside = None  # a weekly or monthly bar is not a session: count the daily bars' (XY18)
+    if ev.interval in (Interval.W1, Interval.M1) and len(days):
+        daily = service.get_bars(info.symbol, Interval.D1, until=body.until, limit=HISTORY_LIMIT)
+        outside = outside_sessions(days, daily.frame.time // SECONDS_PER_DAY)
     d = result.decisions
     response = BacktestResponse(
         symbol=ev.bars.symbol.symbol,
@@ -617,8 +637,12 @@ def backtest(
         auction_note=auction_note(d.fell_back, ev.bars.symbol),
         halt_note=halt_note(d.halted),
         drawdowns=Drawdowns(
-            strategy=drawdown_periods(result.equity, settings.capital, run_times, days, info),
-            buy_and_hold=drawdown_periods(hold_equity, settings.capital, run_times, days, info),
+            strategy=drawdown_periods(
+                result.equity, settings.capital, run_times, days, info, outside
+            ),
+            buy_and_hold=drawdown_periods(
+                hold_equity, settings.capital, run_times, days, info, outside
+            ),
         ),
         rolling=rolling_stats(
             result.equity, hold_equity, settings.capital, days, settings.calc, info, ev.interval

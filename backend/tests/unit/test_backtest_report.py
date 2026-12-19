@@ -4,7 +4,7 @@ scalar loop, the run's own metrics and Agents' rolling Sharpe."""
 from __future__ import annotations
 
 import math
-from datetime import date
+from datetime import date, timedelta
 from itertools import pairwise
 
 import numpy as np
@@ -13,7 +13,7 @@ from hypothesis import given, settings
 from hypothesis import strategies as st
 
 from app.agent.evaluate import rolling
-from app.api.backtest import drawdown_periods
+from app.api.backtest import drawdown_periods, outside_sessions
 from app.backtest import drawdowns as dd
 from app.backtest.metrics import _longest_run, compute  # pyright: ignore[reportPrivateUsage]
 from app.backtest.rolling import (
@@ -235,3 +235,28 @@ def test_days_before_the_calendar_count_the_runs_own_sessions() -> None:
     first = drawdown_periods(equity, 100.0, days_1987, days, aapl)[0]
     assert (first.trading_days_down, first.trading_days_to_recover, first.trading_days) == (2, 2, 4)
     assert first.calendar_days_to_recover == 2
+
+
+def test_a_weekly_run_before_the_calendar_counts_the_daily_bars_then_weekdays() -> None:
+    """XY18: a week is not a session. Outside the calendar a weekly run counts the symbol's daily
+    bar days, and before the first of them every weekday (holidays counted)."""
+    mondays = [date(1929, 1, 7) + timedelta(weeks=k) for k in range(9)]
+    weeks = [d.isoformat() for d in mondays]
+    days = np.array([d.toordinal() - EPOCH for d in mondays])
+    equity = np.array([110, 99, 88, 104, 121, 115, 121, 126, 113.4])
+    aapl = SymbolInfo(symbol="AAPL", display="AAPL", name="Apple", type="stock", group="US",
+                      exchange="NASDAQ", timezone="America/New_York")  # fmt: skip
+    # Daily bars from the 4th week on, with a holiday (Wednesday of that week) missing.
+    from_day = int(days[3])
+    daily = np.array([d for d in range(from_day, int(days[-1]) + 1) if (d + 3) % 7 < 5])
+    daily = np.delete(daily, 2)
+    outside = outside_sessions(days, daily)
+    first = drawdown_periods(equity, 100.0, weeks, days, aapl, outside)[0]
+    # Down from week 0 to week 2: two weeks of weekdays. Back up by week 4: four weekdays, then
+    # the daily bars of week 3 (its Wednesday a holiday, missing) and week 4's Monday.
+    assert (first.trading_days_down, first.trading_days_to_recover) == (10, 4 + 4 + 1)
+    later = drawdown_periods(equity, 100.0, weeks, days, aapl, outside)[1]
+    # Week 7 to week 8 on the daily bars: no holiday there, five sessions.
+    assert later.trading_days_down == 5
+    weekly = drawdown_periods(equity, 100.0, weeks, days, aapl)[0]
+    assert weekly.trading_days_down == 2  # the old count: the weeks themselves
