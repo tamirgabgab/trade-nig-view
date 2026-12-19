@@ -289,7 +289,7 @@ def test_a_conversation_from_before_goes_on_with_the_new_tools(
     ``drop_block`` for the thinking blocks bound to the old tools (the API's side of it is seen
     only live)."""
     old = [t for t in chat.tool_params() if t["name"] in catalog.TOOLS]
-    monkeypatch.setattr(chat, "tool_params", lambda: old)
+    monkeypatch.setattr(chat, "tool_params", lambda _portfolio=False: old)
     claude.answer(events([sse.thinking("b2xk"), text("Before.")]))
     cid = ask(app_with_claude, "Old?")[0][1]["conversation_id"]
     monkeypatch.undo()

@@ -20750,11 +20750,17 @@ export interface components {
         };
         /**
          * Privacy
-         * @description Settings > Keys & privacy (DEF11, ADR 0141): the log level, applied at once.
+         * @description Settings > Keys & privacy (DEF11, ADR 0141): the log level, applied at once; and whether
+         *     Claude may read the real portfolio (XY16).
          */
         Privacy: {
             /** Log Level */
             log_level?: ("DEBUG" | "INFO" | "WARNING" | "ERROR") | null;
+            /**
+             * Portfolio Tools
+             * @default false
+             */
+            portfolio_tools: boolean;
         };
         /** PrivacyOut */
         PrivacyOut: {

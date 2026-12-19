@@ -1,6 +1,6 @@
 import { fireEvent, screen, within } from '@testing-library/react';
 
-import { PRIVACY_DEFAULTS } from '../store/privacySettings.ts';
+import { PRIVACY_DEFAULTS, sanitizePrivacy } from '../store/privacySettings.ts';
 import { useSettingsStore } from '../store/settingsStore.ts';
 import { renderWithQuery, stubApi } from '../test/render.tsx';
 import { PrivacySettings } from './PrivacySettings.tsx';
@@ -75,6 +75,21 @@ describe('Settings › Keys & privacy (DEF11)', () => {
     expect(useSettingsStore.getState().privacy.log_level).toBe('DEBUG');
     fireEvent.change(level, { target: { value: 'env' } });
     expect(useSettingsStore.getState().privacy.log_level).toBeNull();
+  });
+
+  it('lets Claude read the real portfolio only once the switch is on, and keeps the log level', async () => {
+    renderWithQuery(<PrivacySettings />);
+    const portfolio = await screen.findByRole('checkbox', {
+      name: 'Let Claude read my real portfolio',
+    });
+    expect(portfolio).not.toBeChecked();
+    fireEvent.change(screen.getByLabelText('Log level'), { target: { value: 'ERROR' } });
+    fireEvent.click(portfolio);
+    expect(useSettingsStore.getState().privacy).toEqual({
+      log_level: 'ERROR',
+      portfolio_tools: true,
+    });
+    expect(sanitizePrivacy({ portfolio_tools: 'yes' }).portfolio_tools).toBe(false);
   });
 
   it('says so when the backend cannot be read', async () => {

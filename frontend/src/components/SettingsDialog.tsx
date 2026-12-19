@@ -402,6 +402,7 @@ const INDEX: readonly (readonly [string, Section])[] = [
   ['Keys', 'privacy'],
   ['What leaves the machine', 'privacy'],
   ['Log level', 'privacy'],
+  ['Let Claude read my real portfolio', 'privacy'],
   ['Versions', 'about'],
   ['Data folder', 'about'],
   ['Copy diagnostics', 'about'],

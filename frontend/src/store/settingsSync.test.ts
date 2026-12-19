@@ -442,15 +442,15 @@ describe('settings sync (DEF0)', () => {
   it('a v3 document from before DEF11 reads with .env’s log level, and a level round-trips', async () => {
     const old = { ...(appDefaults() as unknown as Record<string, unknown>) };
     delete old['privacy'];
-    useSettingsStore.setState({ privacy: { log_level: 'ERROR' } });
+    useSettingsStore.setState({ privacy: { log_level: 'ERROR', portfolio_tools: false } });
     const server = backend(2, old as unknown as AppSettings);
     stop = startSettingsSync();
     await waitFor(() => {
       expect(useSettingsStore.getState().privacy.log_level).toBeNull();
     });
-    useSettingsStore.getState().set({ privacy: { log_level: 'DEBUG' } });
+    useSettingsStore.getState().set({ privacy: { log_level: 'DEBUG', portfolio_tools: false } });
     await waitFor(() => {
-      expect(server.settings.privacy).toEqual({ log_level: 'DEBUG' });
+      expect(server.settings.privacy).toEqual({ log_level: 'DEBUG', portfolio_tools: false });
     });
   });
 

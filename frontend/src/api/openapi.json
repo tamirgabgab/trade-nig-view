@@ -49331,12 +49331,17 @@
               }
             ],
             "title": "Log Level"
+          },
+          "portfolio_tools": {
+            "type": "boolean",
+            "title": "Portfolio Tools",
+            "default": false
           }
         },
         "additionalProperties": false,
         "type": "object",
         "title": "Privacy",
-        "description": "Settings > Keys & privacy (DEF11, ADR 0141): the log level, applied at once."
+        "description": "Settings > Keys & privacy (DEF11, ADR 0141): the log level, applied at once; and whether\nClaude may read the real portfolio (XY16)."
       },
       "PrivacyOut": {
         "properties": {

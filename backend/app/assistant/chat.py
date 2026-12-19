@@ -156,13 +156,13 @@ class ScreenContext(BaseModel):
     drawing: ScreenDrawing | None = None
 
 
-def tool_params() -> list[dict[str, Any]]:
-    """The catalogue as the API's tools (each name, description and input schema, in its order),
-    then the proposals'."""
+def tool_params(portfolio: bool = False) -> list[dict[str, Any]]:
+    """The catalogue as the API's tools (each name, description and input schema, in its order;
+    the real portfolio's only with XY16's switch on), then the proposals'."""
     return [
         *(
             {"name": t.name, "description": t.description, "input_schema": t.schema()}
-            for t in catalog.TOOLS.values()
+            for t in catalog.listed(portfolio).values()
         ),
         *(
             {"name": name, "description": t.description, "input_schema": t.schema()}
@@ -260,14 +260,15 @@ async def run(
     checks: proposals.Checks,
     tool_calls: int = CHAT_TOOL_CALLS,
     most_proposals: int = CHAT_PROPOSALS,
+    portfolio: bool = False,
 ) -> None:
     """Rounds until Claude answers without a tool call (``answer.api`` already ends with the
     user's turn), at most ``tool_calls`` tool calls and ``most_proposals`` proposals. A failure is
     raised (the route makes it an ``error`` event); a cancel (Stop) is recorded and kept as the
     module docstring says, then raised."""
     loop = _Loop(
-        client, plan, system, answer, send, secrets, emit, tool_params(), checks, tool_calls,
-        most_proposals,
+        client, plan, system, answer, send, secrets, emit, tool_params(portfolio), checks,
+        tool_calls, most_proposals,
     )  # fmt: skip
     rounds = tool_calls + most_proposals + 4
     for _ in range(rounds):

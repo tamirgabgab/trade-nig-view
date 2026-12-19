@@ -1386,12 +1386,16 @@ LogLevel = Literal["DEBUG", "INFO", "WARNING", "ERROR"]
 
 
 class Privacy(BaseModel):
-    """Settings > Keys & privacy (DEF11, ADR 0141): the log level, applied at once."""
+    """Settings > Keys & privacy (DEF11, ADR 0141): the log level, applied at once; and whether
+    Claude may read the real portfolio (XY16)."""
 
     model_config = ConfigDict(extra="forbid")
 
     #: None: ``LOG_LEVEL`` of ``.env``.
     log_level: LogLevel | None = None
+    #: The real portfolio's read tools exist for the chat, the MCP server and the skills only
+    #: while this is on (CLAUDE.md §10, XY16); off at first.
+    portfolio_tools: bool = False
 
 
 #: The horizons QB8 tests a feature on, in trading days (ADR 0155).

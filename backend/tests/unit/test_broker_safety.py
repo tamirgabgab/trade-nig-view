@@ -16,7 +16,7 @@ from fastapi.testclient import TestClient
 
 from app.assistant import chat, proposals
 from app.config import REPO_ROOT
-from app.tools import catalog
+from app.tools import catalog, mcp_server
 from tests.unit.test_alpaca_safety import SCANNED, SUFFIXES
 
 #: Brokers' and trading venues' hosts, and Israeli banks' and brokers' sites: none is ever named.
@@ -167,19 +167,47 @@ def test_the_ledgers_api_takes_no_credential(client: TestClient) -> None:
     assert not [n for n in names if SECRET_FIELD.search(n)]
 
 
-def test_no_claude_tool_reads_the_ledger() -> None:
-    """The real portfolio is behind XY16's switch (off): no tool of the chat or the MCP server, no
-    proposal and no skill names a ledger endpoint, and the chat's code imports no ledger module."""
+def test_no_claude_tool_reads_the_ledger_while_the_switch_is_off() -> None:
+    """The real portfolio is behind XY16's switch (off at first): no tool of the chat or the MCP
+    server, no proposal and no skill names a ledger endpoint while it is off; only the catalogue
+    names one, in its portfolio tools; and no Claude code imports a ledger module."""
     assert not [e for e in catalog.ALLOWED if "ledger" in e]
     tools = {t["name"]: str(t) for t in chat.tool_params()}
     assert not [n for n, t in tools.items() if "ledger" in t.lower()]
+    assert not [t.name for t in mcp_server.tools() if t.name in catalog.PORTFOLIO]
     assert "ledger" not in " ".join(proposals.TOOLS).lower()
     sources = [
         *(REPO_ROOT / "backend" / "app" / "assistant").glob("*.py"),
         *(REPO_ROOT / "backend" / "app" / "tools").glob("*.py"),
         *(REPO_ROOT / ".claude" / "skills").rglob("*.py"),
     ]
-    reach = re.compile(r"/ledger\b|app\.ledger|app\.storage\.ledger|app\.api\.ledger|ledger_api")
-    bad = [str(f) for f in sources if reach.search(f.read_text(encoding="utf-8"))]
-    assert bad == []
+    imports = re.compile(r"app\.ledger|app\.storage\.ledger|app\.api\.ledger|ledger_api")
+    assert [str(f) for f in sources if imports.search(f.read_text(encoding="utf-8"))] == []
+    endpoint = re.compile(r"/ledger\b")
+    named = [f.name for f in sources if endpoint.search(f.read_text(encoding="utf-8"))]
+    assert named == ["catalog.py"]
     assert len(sources) > 10
+
+
+def test_with_the_switch_on_the_portfolio_tools_only_read() -> None:
+    """On, the portfolio's tools join; each is a ledger GET or the plan, which is computed and
+    returned (nothing written), and none reaches an account or an order."""
+    on = catalog.listed(True)
+    assert set(on) - set(catalog.TOOLS) == set(catalog.PORTFOLIO)
+    assert {n for n in (t["name"] for t in chat.tool_params(True))} >= set(catalog.PORTFOLIO)
+    for t in catalog.PORTFOLIO.values():
+        method, path = t.endpoint.split(" ", 1)
+        assert path.startswith("/ledger/")
+        assert method == "GET" or t.endpoint == "POST /ledger/plan"
+
+
+def test_a_portfolio_tool_with_the_switch_off_is_refused_before_any_ledger_request() -> None:
+    asked: list[str] = []
+
+    def send(method: str, url: str, body: object) -> tuple[int, object]:
+        asked.append(f"{method} {url}")
+        return 200, {"settings": {"privacy": {"portfolio_tools": False}}}
+
+    with pytest.raises(catalog.InputError, match="No tool 'portfolio_holdings'"):
+        catalog.call("portfolio_holdings", None, send)
+    assert asked == ["GET /settings"]
