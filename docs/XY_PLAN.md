@@ -517,12 +517,12 @@ date and amount, and its refresher asks for symbols in no watchlist.
 | 2 | Is cash a target line | Yes: cash is a line that counts in the 100% |
 | 3 | Study, provident and pension funds in the plan | In the allocation and the targets (a fund with a basket by its basket), with no trade in them: the plan moves the brokerage accounts so the whole portfolio nears the targets |
 | 4 | Which account trades | New money goes to the account picked in the plan, and the buys are there; sales from any account in the sale order (6); money never moves between accounts; a shekel-dollar conversion is a line of the plan |
-| 5 | The fee | A minimum plus a percent, `max(min, pct x amount)`, per account (a new column), in the trade's currency |
+| 5 | The fee | A minimum plus a percent, `max(min, pct x amount)`, per account (the side table `ledger_account_terms`, so the accounts table is unchanged), in the trade's currency |
 | 6 | The smallest trade | Both conditions: at least ₪1,000 and a fee of at most 1% of it, both settable; a dropped trade's drift stays on the screen |
 | 7 | The sale order across accounts | The lowest tax first: an exempt account, then the account whose first-in sale gives a loss or the least tax per shekel sold, the reason beside each sale; within an account the lots go first in, first out |
 | 8 | The plan's modes | Both, with a switch: New money only (buys, no sale, no tax) and With sales, each with the amount of new money |
 | 9 | The tax base | Both, picked in Settings: by the law (CPI for a shekel security, the Bank of Israel rate for a dollar one, with `capital_gains.taxable`'s caps) by default, or nominal |
-| 10 | Exempt accounts | By the account's kind (study fund, provident fund, investment provident fund and pension exempt; brokerage and cash not), with a Tax exempt flag per account that overrides it (a new column) |
+| 10 | Exempt accounts | By the account's kind (study fund, provident fund, investment provident fund and pension exempt; brokerage and cash not), with a Tax exempt flag per account that overrides it (in `ledger_account_terms` too) |
 | 11 | A loss carried from before the ledger | One manual field: a shekel amount and the year it enters, carried forward from there as any carried loss |
 | 12 | The tax withheld on a dividend | By its currency: in shekels all Israeli; in dollars the withheld tax is foreign and Israel's part is what is missing up to 25% (usually 0) |
 | 13 | Warnings and thresholds | Five: a holding above 20%, a currency above 70%, a sector above 40%, a holding whose component VaR is above 30% of the VaR, and the five largest holdings above 60% of the portfolio; all thresholds settable |
