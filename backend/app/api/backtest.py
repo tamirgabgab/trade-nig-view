@@ -587,7 +587,8 @@ def backtest(
     days = row_days(ev, body.until, service)[start : len(frame)]
     info = ev.bars.symbol
     outside = None  # a weekly or monthly bar is not a session: count the daily bars' (XY18)
-    if ev.interval in (Interval.W1, Interval.M1) and len(days):
+    before_calendar = len(days) and int(days.min()) < sessions(calendar_for(info))[1]
+    if ev.interval in (Interval.W1, Interval.M1) and before_calendar:
         daily = service.get_bars(info.symbol, Interval.D1, until=body.until, limit=HISTORY_LIMIT)
         outside = outside_sessions(days, daily.frame.time // SECONDS_PER_DAY)
     d = result.decisions
