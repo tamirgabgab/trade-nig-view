@@ -872,6 +872,24 @@ too, see its chapter).
   `screener_<screen>_<day>.csv` (the day of the download; `heikin-ashi` when the chart's bars are Heikin Ashi's,
   whose **adjusted** and **transform** columns say what the bars are).
 
+## Charts on the pages
+
+The charts outside the main chart (a backtest's equity and its rolling statistics, a portfolio's value and
+performance, the research pages' lines, Israel over time on Markets, the Planner's charts and the forward record's
+rolling Sharpe) share one frame:
+
+- **The readout:** a line of its own above the plot reads the point under the pointer (its date and every series'
+  value, through the same number formats as the tables); without the pointer it reads the last point. A thin line
+  marks the point read.
+- **Zoom:** drag across the plot to show that range; hold **Ctrl** (**⌘** on a Mac) and turn the wheel to zoom
+  around the pointer (a plain wheel still scrolls the page). The value axis fits the range shown. **Reset zoom**
+  beside the readout shows the whole again, and so does new data. The efficient frontier and the rotation map read
+  the pointer but do not zoom; a printed report has neither the zoom nor the buttons.
+- **Download PNG** saves the chart as it is drawn, zoom included, with its title and its legend above it, on the
+  current theme's background, as `<title>_<date>.png`.
+
+The numbers do not change: the frame only draws the same series.
+
 ## Keyboard shortcuts and the command palette
 
 - **Show keyboard shortcuts** (`?`) lists every shortcut, as does

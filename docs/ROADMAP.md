@@ -977,7 +977,8 @@ against XY10 to XY17 is the user's call. The questions before each round are at 
   (ADR 0189)
 - [x] UT5 — The Today view: what changed in your own things since the last look, pulled, never pushed
   (ADR 0192)
-- [ ] UT6 — One kit for the page charts: the axis, a hover readout, a crosshair, zoom, PNG
+- [x] UT6 — One kit for the page charts: the axis, a hover readout, a crosshair, zoom, PNG
+  (ADR 0193)
 - [ ] UT7 — The Planner's results as a story: a sentence, the chart, the numbers; the assumptions folded
 - [ ] UT8 — A navigator under the chart: the whole history, the visible window as a box to drag
 - [ ] UT9 — The close: a review of the phase, the guide, one combined demo

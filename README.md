@@ -53,6 +53,10 @@ user's machine.
   paper accounts and their fills, the journal's closed decisions, today's and tomorrow's calendar, the agent's
   proposals, data problems, the watchlists' movers and the portfolio's new rows and moves; each row opens where it
   lives, and Mark all as seen moves the boundary in every window. It can be the start-up view.
+- **Charts on the pages** (UT6, ADR 0193): a backtest's equity and rolling statistics, the portfolio's value, the
+  research lines, Israel over time and the Planner's charts read the point under the pointer on a line above the
+  plot, zoom by a drag or Ctrl and the wheel (the value axis fitting the range, Reset zoom beside it) and save a PNG
+  with their title and legend in the current theme.
 
 **Settings and my defaults**
 - One Settings dialog on the gear: its sections in a list (General, Appearance, Chart, Numbers, Dates & time, Currency, Day trading, Market data,
