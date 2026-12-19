@@ -65,6 +65,7 @@ from app.planner.deposits import EPOCH, add_months, day_number
 from app.planner.home_data import dwelling_index
 from app.planner.inflation import historical_cpi
 from app.planner.market import PlanError, TaxBase
+from app.planner.notes import Assumption, Noted
 from app.planner.paths import Panel, WorldSpec, make_world
 from app.planner.scenario_data import asset_key, asset_series, estimate_mix, panel_of
 from app.planner.study import effective_samples
@@ -217,7 +218,7 @@ class VehicleManyOut(BaseModel):
     sustainable: float | None = Field(description="A fixed rule, when asked for")
 
 
-class WithdrawManyResponse(BaseModel):
+class WithdrawManyResponse(Noted):
     method: Literal["windows", "bootstrap", "monte_carlo"]
     used: Used | None = Field(
         default=None, description="The worlds, seed, block and inflation it ran with (DEF8)"
@@ -234,7 +235,6 @@ class WithdrawManyResponse(BaseModel):
     market: MarketOut | None = Field(description="The modelled market (null when resampled)")
     before: str | None = Field(default=None, description="Why no window starts earlier")
     after: str | None = None
-    warnings: list[str]
     switch: dt.date | None = Field(default=None, description="Two phases: the entered switch")
     vehicles: list[VehicleManyOut] = Field(default_factory=list[VehicleManyOut])
     drawn: DrawnOut | None = None
@@ -392,10 +392,12 @@ def _pooled[R: ManyRequest](
     )
     share = min(max(held.cost_share, 0.0), 1.0)
     changed = {"plan": None, "capital": value, "cost_share_pct": 100 * share}
-    notes = [
-        "Every start and world uses what the plan accumulated "
-        f"({fmt(value, 'money', currency='₪')}) as one capital at its overall cost share "
-        f"({fmt(share, 'fraction')}), not lot by lot"
+    notes: list[str] = [
+        Assumption(
+            "Every start and world uses what the plan accumulated "
+            f"({fmt(value, 'money', currency='₪')}) as one capital at its overall cost share "
+            f"({fmt(share, 'fraction')}), not lot by lot"
+        )
     ]
     if held.carried > 0:
         notes.append(
@@ -467,17 +469,23 @@ def _study(
         raise PlanError(f"No start in history fits the plan: {why}")
     if spec.mode != "historical":
         warnings.append(
-            "The CPI is assumed: every window has the same inflation, not the one its years had"
+            Assumption(
+                "The CPI is assumed: every window has the same inflation, not the one its years had"
+            )
         )
     if body.home is not None and body.home.growth == "assumed":
         warnings.append(
-            "The apartment's value is assumed: it is the same in every window, so the windows "
-            "differ only by the market"
+            Assumption(
+                "The apartment's value is assumed: it is the same in every window, so the windows "
+                "differ only by the market"
+            )
         )
     if cost is not None:
         warnings.append(
-            "The betterment tax's linear rule is off in the windows: it depends on the calendar "
-            "date 2014-01-01, and would tax them unevenly"
+            Assumption(
+                "The betterment tax's linear rule is off in the windows: it depends on the "
+                "calendar date 2014-01-01, and would tax them unevenly"
+            )
         )
     # The earliest window may run before the market's shekel rate, where the entered start did not.
     earliest = day_number(add_months(body.start, ran[0][0]))
@@ -607,7 +615,9 @@ def _simulate(
             homes.append(home)
             warnings.extend(found)
     if body.home is not None and not indexed_home:
-        warnings.append("The apartment's value is assumed: it is the same in every world")
+        warnings.append(
+            Assumption("The apartment's value is assumed: it is the same in every world")
+        )
     if model is not None and account.taxes.base is TaxBase.CURRENCY:
         warnings.append(NO_CURRENCY_BASE.replace("assumed return", "modelled market"))
     history = None if panel is None else len(panel)

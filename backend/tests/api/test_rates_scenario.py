@@ -50,7 +50,7 @@ def _set(body: Any, inflation: dict[str, Any], rates: dict[str, Any] | None) -> 
 
 #: Not the numbers: the warnings, and what the run was sent (DEF8's ``used`` echoes each request's
 #: inflation, which these tests vary on purpose).
-_NOT_NUMBERS = {"warnings", "used"}
+_NOT_NUMBERS = {"warnings", "assumptions", "used"}
 
 
 def _without_warnings(answer: Any) -> Any:

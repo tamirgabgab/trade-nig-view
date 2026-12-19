@@ -40,6 +40,7 @@ from app.planner.data import FxSeries, Macro, MacroMemo
 from app.planner.deposits import add_months, day_number
 from app.planner.home import RentMode
 from app.planner.market import FillSpec, PlanError
+from app.planner.notes import Assumption, Noted
 from app.planner.scenario import Account, PairResult, Side, SideResult, run_pair
 from app.planner.scenario_data import (
     Change,
@@ -228,7 +229,7 @@ class PathsOut(BaseModel):
     y: list[WorthPoint]
 
 
-class RunResponse(BaseModel):
+class RunResponse(Noted):
     start: dt.date
     end: dt.date
     months: int = Field(description="The scenario's term")
@@ -252,7 +253,6 @@ class RunResponse(BaseModel):
     used: Used | None = Field(
         default=None, description="The inflation it ran with, from Settings where left out (DEF8)"
     )
-    warnings: list[str]
 
 
 class SummaryOut(BaseModel):
@@ -293,7 +293,7 @@ class WinMap(BaseModel):
     rows: list[MapRow]
 
 
-class StudyResponse(BaseModel):
+class StudyResponse(Noted):
     months: int
     summary: SummaryOut
     before: str | None = Field(description="Why the start before the first window cannot run")
@@ -303,7 +303,6 @@ class StudyResponse(BaseModel):
     used: Used | None = Field(
         default=None, description="The inflation it ran with, from Settings where left out (DEF8)"
     )
-    warnings: list[str]
 
 
 def compare_error(exc: PlanError) -> InvalidPlanError:
@@ -497,8 +496,10 @@ def _run(
         )
     if mixes_differ(spec):
         warnings.append(
-            "The options hold different mixes: the breakeven market return gives both the same "
-            "return, and the market's move in the sensitivity tilts both"
+            Assumption(
+                "The options hold different mixes: the breakeven market return gives both the same "
+                "return, and the market's move in the sensitivity tilts both"
+            )
         )
     term = term_months(spec)
     step = max(1, -(-term // AVERAGE_POINTS))
@@ -615,8 +616,10 @@ def _study(
         )
     if homes and all(h.value_mode != "historical" for h in homes):
         warnings.append(
-            "The apartment's value is assumed: it is the same in every window, so the windows "
-            "differ only by the market"
+            Assumption(
+                "The apartment's value is assumed: it is the same in every window, so the windows "
+                "differ only by the market"
+            )
         )
     earliest = day_number(windows[0].start)
     for fx in rates:

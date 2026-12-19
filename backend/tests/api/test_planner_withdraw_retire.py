@@ -298,11 +298,11 @@ def test_each_vehicle_alone_beside_the_account(client: TestClient) -> None:
     assert rows[0]["switch_value"] == pytest.approx(market(client, LATE_MARKET)["summary"]["value"])
     assert all(0 <= row["lasts"] <= 1 for row in rows)
     assert body["sustainable"] is None
-    notes = " ".join(body["warnings"])
+    notes = " ".join(body["assumptions"])
     assert "A study fund pays 47% on all it gives in its first 6 years" in notes
     assert "A provident fund is taken as a lump sum" in notes
     annuity = {**LATE, "plan": plan, "retire": {**LATE["retire"], "provident": "annuity"}}
-    notes = " ".join(simulate(client, annuity)["warnings"])
+    notes = " ".join(simulate(client, annuity)["assumptions"])
     assert "until the month of age 60 and nothing after" in notes
     assert "whether the annuity must be a recognized one" in notes
 

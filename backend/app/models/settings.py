@@ -286,6 +286,9 @@ class Rail(BaseModel):
     )
 
 
+PlannerTab = Literal["market", "home", "compare", "withdraw", "equity"]
+
+
 class General(BaseModel):
     """How the app starts and tells the user things (DEF3, ADR 0123)."""
 
@@ -302,6 +305,8 @@ class General(BaseModel):
     restore_session: bool = True
     #: The last "Mark all as seen" on Today (UT5, ADR 0192; UTC s); null: never, a day back.
     today_seen: float | None = Field(default=None, ge=0)
+    #: The Planner tabs whose run has shown its assumptions open once (UT7); later runs fold them.
+    planner_seen: list[PlannerTab] = Field(default_factory=list[PlannerTab], max_length=5)
     start_symbol: str = Field(default="AAPL", min_length=1, max_length=20)
     start_interval: Interval = Interval.D1
     #: Ask before a reversible action: never, the bulk removals (as before), or always.

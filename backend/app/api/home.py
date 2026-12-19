@@ -29,6 +29,7 @@ from app.planner.home import Betterment, Bracket, HomePlan, RentMode, rate_stres
 from app.planner.home_data import HomeSpec, home_series, month_days
 from app.planner.market import PlanError
 from app.planner.mortgage import RateKind, Repayment, Schedule, Track
+from app.planner.notes import Noted
 from app.planner.rates_path import followed
 
 router = APIRouter(tags=["planner"])
@@ -197,7 +198,7 @@ class StressOut(BaseModel):
     paid: float = Field(description="Paid to the bank until the sale")
 
 
-class HomeResponse(BaseModel):
+class HomeResponse(Noted):
     summary: HomeSummary
     tracks: list[TrackOut]
     schedule: list[ScheduleRow] = Field(description="All tracks, the whole term")
@@ -208,7 +209,6 @@ class HomeResponse(BaseModel):
     used: Used | None = Field(
         default=None, description="The inflation it ran with, from Settings where left out (DEF8)"
     )
-    warnings: list[str]
 
 
 class PurchasePresetOut(BaseModel):

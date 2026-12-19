@@ -58,6 +58,7 @@ from app.planner.equity_worlds import (
 )
 from app.planner.inflation import historical_cpi
 from app.planner.market import PlanError
+from app.planner.notes import Assumption, Noted
 
 router = APIRouter(tags=["planner"])
 
@@ -147,7 +148,7 @@ class ModelOut(BaseModel):
     correlation: list[list[float]]
 
 
-class EquityWorldsResponse(BaseModel):
+class EquityWorldsResponse(Noted):
     mode: eq.WorldsMode
     method: eq.WorldsMethod
     #: The anniversaries, years from the start.
@@ -168,7 +169,6 @@ class EquityWorldsResponse(BaseModel):
     last_start: dt.date | None
     index_symbol: str
     seconds: float
-    warnings: list[str]
     verified: bool
     #: Where the dollar came from (DEF5, ADR 0129); null: no dollar.
     fx_source: Literal["boi", "yahoo", "official"] | None = None
@@ -277,7 +277,9 @@ def run_worlds(
     started = time.perf_counter()
     runs, seed, block = body.worlds(equity)
     body = body.with_settings(equity)
-    warnings = ["Dividends are not modelled: the prices are split-adjusted only"]
+    warnings: list[str] = [
+        Assumption("Dividends are not modelled: the prices are split-adjusted only")
+    ]
     history, terms, fx = history_of(body, service, macro, universe, warnings)
     terms = replace(terms, years=body.years, savings=body.savings)
     model_out: ModelOut | None = None

@@ -99,10 +99,10 @@ def test_a_scenario_moves_the_ceilings_of_a_plan_before_2026(client: TestClient)
 def test_the_vehicles_are_asked_for_and_say_what_is_not_confirmed(client: TestClient) -> None:
     plain = market(client)
     assert plain["vehicles"] == []
-    assert not any("Savings vehicles" in w for w in plain["warnings"])
+    assert not any("Savings vehicles" in w for w in plain["assumptions"])
     body = market(client, vehicles={})
     assert [v["kind"] for v in body["vehicles"]] == ["study_fund", "provident_fund"]
-    warnings = " ".join(body["warnings"])
+    warnings = " ".join(body["assumptions"])
     assert "Savings vehicles" in warnings
     assert "Chosen by the user (2026-12-04), not confirmed officially" in warnings
     # The market account's own numbers do not move.

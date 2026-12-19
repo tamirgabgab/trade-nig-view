@@ -23,6 +23,7 @@ from app.planner import risk, study
 from app.planner.data import Macro, MacroMemo
 from app.planner.deposits import EPOCH
 from app.planner.market import PlanError, TaxBase
+from app.planner.notes import Assumption, Noted
 from app.planner.paths import make_world
 from app.planner.scenario import run_pair
 from app.planner.scenario_data import (
@@ -126,7 +127,7 @@ class SplitOut(BaseModel):
     cvar5: float
 
 
-class SimulateResponse(BaseModel):
+class SimulateResponse(Noted):
     method: str
     runs: int
     used: Used | None = Field(
@@ -143,7 +144,6 @@ class SimulateResponse(BaseModel):
     y: OptionRisk
     split: list[SplitOut] = Field(description="The same money split between x and y")
     samples: Samples
-    warnings: list[str]
 
 
 def _distribution(values: FloatArray) -> Distribution:
@@ -224,16 +224,20 @@ def _warnings(body: SimulateRequest, spec: ScenarioSpec) -> list[str]:
         )
     if any(h.value_mode == "assumed" and h.value_sd == 0 for h in homes):
         notes.append(
-            "The apartment's value has no volatility: it is the same in every world. Set a "
-            "standard deviation, or use the dwelling price index"
+            Assumption(
+                "The apartment's value has no volatility: it is the same in every world. Set a "
+                "standard deviation, or use the dwelling price index"
+            )
         )
     if scenario:
         notes.append(
-            "The rate and inflation scenario is one path: the CPI and the Bank of Israel rate "
-            "are the same in every world"
+            Assumption(
+                "The rate and inflation scenario is one path: the CPI and the Bank of Israel rate "
+                "are the same in every world"
+            )
         )
     elif spec.inflation.mode == "assumed" and spec.inflation.sd == 0:
-        notes.append("Inflation has no spread: it is the same in every world")
+        notes.append(Assumption("Inflation has no spread: it is the same in every world"))
     if body.method == "bootstrap" and body.correlation != 0:
         notes.append("The correlation applies only to a modelled market (Monte Carlo)")
     elif body.correlation != 0 and all(h.value_mode != "assumed" for h in homes):
@@ -242,16 +246,24 @@ def _warnings(body: SimulateRequest, spec: ScenarioSpec) -> list[str]:
             "to the market"
         )
     if body.method == "monte_carlo" and any(a.taxes.dividend > 0 for a in accounts):
-        notes.append("A modelled market pays no dividend tax: its growth is the mix's total return")
+        notes.append(
+            Assumption(
+                "A modelled market pays no dividend tax: its growth is the mix's total return"
+            )
+        )
     if body.method == "monte_carlo" and mixes_differ(spec):
         notes.append(
-            "The options hold different mixes, and a modelled market replaces both with one "
-            "asset: they hold the same market here"
+            Assumption(
+                "The options hold different mixes, and a modelled market replaces both with one "
+                "asset: they hold the same market here"
+            )
         )
     if body.method == "monte_carlo" and any(a.taxes.base is TaxBase.CURRENCY for a in accounts):
         notes.append(
-            "A modelled market is priced in shekels: the tax base 'currency' taxes the "
-            "nominal gain there"
+            Assumption(
+                "A modelled market is priced in shekels: the tax base 'currency' taxes the "
+                "nominal gain there"
+            )
         )
     return notes
 

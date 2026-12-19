@@ -19,6 +19,7 @@ def without_xy8(settings: dict[str, Any]) -> dict[str, Any]:
     assert settings["tools"].pop("last_style") == {}
     assert settings["notifications"].pop("inbox_days") == default.notifications.inbox_days  # UT4
     assert settings["general"].pop("today_seen") is None  # UT5
+    assert settings["general"].pop("planner_seen") == []  # UT7
     return without_def12(settings)
 
 

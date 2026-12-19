@@ -55,6 +55,7 @@ from app.planner.home_data import HomeSpec, home_series
 from app.planner.inflation import CpiPath
 from app.planner.market import AssetData, Fees, Lot, PlanError, TaxBase, Taxes
 from app.planner.mortgage import RateKind, Track
+from app.planner.notes import Assumption, Noted
 from app.planner.tax_presets import BETTERMENT
 from app.planner.withdraw import (
     MAX_PERCENT,
@@ -80,7 +81,7 @@ NO_CURRENCY_BASE = (
     "nominal one is used"
 )
 #: The withdrawal's own sales by the law (circular 10/2025's caps need each lot's own index).
-LAW_IN_WITHDRAW = (
+LAW_IN_WITHDRAW = Assumption(
     "By the law, a withdrawal taxes each sale on its gain over the indexed cost: the law's caps "
     "(an index rise larger than the gain, a fall of the index) are not applied lot by lot"
 )
@@ -248,7 +249,7 @@ class WithdrawRow(BaseModel):
     invested: float
 
 
-class WithdrawResponse(BaseModel):
+class WithdrawResponse(Noted):
     start: dt.date
     end: dt.date
     months: int
@@ -263,7 +264,6 @@ class WithdrawResponse(BaseModel):
     used: Used | None = Field(
         default=None, description="The inflation it ran with, from Settings where left out (DEF8)"
     )
-    warnings: list[str]
 
 
 def summary_of(

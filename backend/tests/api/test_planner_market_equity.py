@@ -55,8 +55,8 @@ def test_the_proceeds_are_deposits_on_their_days(e2e_client: TestClient) -> None
     added = sum(d["amount"] for d in got)
     assert on["summary"]["deposited"] == pytest.approx(plain["summary"]["deposited"] + added)
     assert on["summary"]["net_value"] > plain["summary"]["net_value"]
-    assert EQUITY_UNVERIFIED in on["warnings"]
-    assert EQUITY_UNVERIFIED not in plain["warnings"]
+    assert EQUITY_UNVERIFIED in on["assumptions"]
+    assert EQUITY_UNVERIFIED not in plain["assumptions"]
 
 
 def test_a_lot_kept_is_sold_on_the_last_bar_before_the_end(e2e_client: TestClient) -> None:
@@ -81,7 +81,7 @@ def test_withdraw_starts_from_the_plan_with_the_proceeds(e2e_client: TestClient)
 
     with_equity = handed(equity=EQUITY)
     assert with_equity["accumulated"]["value"] > handed()["accumulated"]["value"]
-    assert EQUITY_UNVERIFIED in with_equity["warnings"]
+    assert EQUITY_UNVERIFIED in with_equity["assumptions"]
     assert handed(equity=None)["accumulated"] == handed()["accumulated"]
 
 

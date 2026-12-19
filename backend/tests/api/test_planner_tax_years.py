@@ -42,11 +42,12 @@ def test_a_plan_taxed_every_year_has_a_row_a_year(client: TestClient) -> None:
     assert sum(y["tax"] for y in years) == pytest.approx(body["summary"]["tax"])
     # Rebalancing sells: some year before the last is taxed.
     assert any(y["gains"] > 0 for y in years[:-1])
-    assert any("Taxed every year" in w for w in body["warnings"])
+    assert any("Taxed every year" in w for w in body["assumptions"])
+    assert not any("Taxed every year" in w for w in body["warnings"])  # UT7: split, not copied
     # Taxed at the sale: no rows, and no note.
     once = market(client)
     assert once["years"] == []
-    assert not any("Taxed every year" in w for w in once["warnings"])
+    assert not any("Taxed every year" in w for w in once["assumptions"])
 
 
 def test_without_sales_before_the_end_every_year_is_the_end_tax(client: TestClient) -> None:
@@ -66,7 +67,7 @@ def test_rebalancing_needs_the_tax_by_year(client: TestClient) -> None:
 def test_each_choice_says_what_it_simplifies(client: TestClient) -> None:
     assets = [{"symbol": "AAPL", "withheld_abroad_pct": 25}]
     body = market(client, assets=assets, taxes={"base": "law", "shield": True})
-    warnings = " ".join(body["warnings"])
+    warnings = " ".join(body["assumptions"])
     assert "By the law" in warnings
     assert "not the law" in warnings
     assert "withheld abroad" in warnings
@@ -107,7 +108,7 @@ def test_compare_takes_the_tax_by_year(client: TestClient) -> None:
     run = client.post("/api/planner/run", json=body)
     assert run.status_code == 200, run.text
     got = run.json()
-    assert any("Taxed every year" in w for w in got["warnings"])
+    assert any("Taxed every year" in w for w in got["assumptions"])
     assert got["x"]["wealth"] != pytest.approx(got["y"]["wealth"])
     study = {"step_months": 12, "horizons_years": [1, 3]}
     response = client.post("/api/planner/study", json={**body, **study})

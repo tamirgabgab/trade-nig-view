@@ -65,6 +65,7 @@ NEW = {
     "chat",  # XY8: Settings > Claude's Chat task
     "rail",  # UT2: Settings > General > Side panel tabs
     "today_seen",  # UT5: the last look at Today
+    "planner_seen",  # UT7: the tabs whose assumptions were shown
     *NEW_INDICATORS,
 }
 

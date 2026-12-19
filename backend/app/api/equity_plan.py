@@ -62,6 +62,7 @@ from app.planner.equity_lots import (
 )
 from app.planner.equity_rules import CAPITAL_RATE
 from app.planner.income_tax import DEFAULT_POINTS, assumed
+from app.planner.notes import Assumption, Noted
 
 router = APIRouter(tags=["planner"])
 
@@ -253,7 +254,7 @@ class EquityUsed(BaseModel):
     block_months: int | None = None
 
 
-class EquityPlanResponse(BaseModel):
+class EquityPlanResponse(Noted):
     index_symbol: str
     hold_years: int | None = Field(
         description="The years of the `hold` rule these results are for (None: the plans differ)"
@@ -267,7 +268,6 @@ class EquityPlanResponse(BaseModel):
     skipped: int = Field(
         description="Offerings or grants before their stock's first bars with a shekel rate"
     )
-    warnings: list[str]
     verified: bool
     fx_source: Literal["boi", "yahoo", "official"] | None = Field(
         default=None, description="The dollar rate's source this run used (DEF5)"
@@ -392,7 +392,9 @@ def _espp(e: EsppPlanIn, b: _Bars, salary: Salary, idx: _Bars, warnings: list[st
     plan = espp_plan(e)
     dollars = b.currency == "USD"
     if e.limit and not dollars:
-        warnings.append("The $25,000 limit is a US plan's (section 423): not applied in shekels")
+        warnings.append(
+            Assumption("The $25,000 limit is a US plan's (section 423): not applied in shekels")
+        )
     r = espp_lots(b.time, b.close, b.rate, plan, salary, dollars=dollars)
     if r.skipped:
         warnings.append(
@@ -509,7 +511,9 @@ def equity_plan(
     """The plans' lots, years, summary, every sale rule side by side, and the value curve: the
     ESPP's, the RSU's, or both taxed together."""
     body = body.with_settings(equity)
-    warnings = ["Dividends are not modelled: the prices are split-adjusted only"]
+    warnings: list[str] = [
+        Assumption("Dividends are not modelled: the prices are split-adjusted only")
+    ]
     fx = boi_rate(body, service, macro, universe, warnings)
     salary = salary_of(body)
     idx = load_stock(body.index_symbol, service, universe, fx)

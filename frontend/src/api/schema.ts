@@ -10894,6 +10894,16 @@ export interface components {
         };
         /** EquityPlanResponse */
         EquityPlanResponse: {
+            /**
+             * Warnings
+             * @description About this run: data, rates, inputs, dates
+             */
+            warnings: string[];
+            /**
+             * Assumptions
+             * @description The model's fixed simplifications (UT7)
+             */
+            assumptions: string[];
             /** Index Symbol */
             index_symbol: string;
             /**
@@ -10919,8 +10929,6 @@ export interface components {
              * @description Offerings or grants before their stock's first bars with a shekel rate
              */
             skipped: number;
-            /** Warnings */
-            warnings: string[];
             /** Verified */
             verified: boolean;
             /**
@@ -11295,6 +11303,16 @@ export interface components {
         /** EquityWorldsResponse */
         EquityWorldsResponse: {
             /**
+             * Warnings
+             * @description About this run: data, rates, inputs, dates
+             */
+            warnings: string[];
+            /**
+             * Assumptions
+             * @description The model's fixed simplifications (UT7)
+             */
+            assumptions: string[];
+            /**
              * Mode
              * @enum {string}
              */
@@ -11335,8 +11353,6 @@ export interface components {
             index_symbol: string;
             /** Seconds */
             seconds: number;
-            /** Warnings */
-            warnings: string[];
             /** Verified */
             verified: boolean;
             /** Fx Source */
@@ -13238,6 +13254,8 @@ export interface components {
             restore_session: boolean;
             /** Today Seen */
             today_seen?: number | null;
+            /** Planner Seen */
+            planner_seen?: ("market" | "home" | "compare" | "withdraw" | "equity")[];
             /**
              * Start Symbol
              * @default AAPL
@@ -13875,6 +13893,16 @@ export interface components {
         };
         /** HomeResponse */
         HomeResponse: {
+            /**
+             * Warnings
+             * @description About this run: data, rates, inputs, dates
+             */
+            warnings: string[];
+            /**
+             * Assumptions
+             * @description The model's fixed simplifications (UT7)
+             */
+            assumptions: string[];
             summary: components["schemas"]["HomeSummary"];
             /** Tracks */
             tracks: components["schemas"]["app__api__home__TrackOut"][];
@@ -13892,8 +13920,6 @@ export interface components {
             stress: components["schemas"]["StressOut"][];
             /** @description The inflation it ran with, from Settings where left out (DEF8) */
             used?: components["schemas"]["Used"] | null;
-            /** Warnings */
-            warnings: string[];
         };
         /** HomeSummary */
         HomeSummary: {
@@ -17010,6 +17036,16 @@ export interface components {
         };
         /** MarketResponse */
         MarketResponse: {
+            /**
+             * Warnings
+             * @description About this run: data, rates, inputs, dates
+             */
+            warnings: string[];
+            /**
+             * Assumptions
+             * @description The model's fixed simplifications (UT7)
+             */
+            assumptions: string[];
             /** Assets */
             assets: components["schemas"]["AssetDepth"][];
             /**
@@ -17050,8 +17086,6 @@ export interface components {
             vehicles: components["schemas"]["VehicleOut"][];
             /** Path */
             path: components["schemas"]["PathPoint"][];
-            /** Warnings */
-            warnings: string[];
             /**
              * Equity Deposits
              * @description The deposits the Equity tab's plans added (`equity`)
@@ -22887,6 +22921,16 @@ export interface components {
         /** RunResponse */
         RunResponse: {
             /**
+             * Warnings
+             * @description About this run: data, rates, inputs, dates
+             */
+            warnings: string[];
+            /**
+             * Assumptions
+             * @description The model's fixed simplifications (UT7)
+             */
+            assumptions: string[];
+            /**
              * Start
              * Format: date
              */
@@ -22929,8 +22973,6 @@ export interface components {
             paths: components["schemas"]["PathsOut"];
             /** @description The inflation it ran with, from Settings where left out (DEF8) */
             used?: components["schemas"]["Used"] | null;
-            /** Warnings */
-            warnings: string[];
         };
         /**
          * RunSummary
@@ -25165,6 +25207,16 @@ export interface components {
         };
         /** SimulateResponse */
         SimulateResponse: {
+            /**
+             * Warnings
+             * @description About this run: data, rates, inputs, dates
+             */
+            warnings: string[];
+            /**
+             * Assumptions
+             * @description The model's fixed simplifications (UT7)
+             */
+            assumptions: string[];
             /** Method */
             method: string;
             /** Runs */
@@ -25197,8 +25249,6 @@ export interface components {
              */
             split: components["schemas"]["SplitOut"][];
             samples: components["schemas"]["Samples"];
-            /** Warnings */
-            warnings: string[];
         };
         /** SizeExplain */
         SizeExplain: {
@@ -26288,6 +26338,16 @@ export interface components {
         };
         /** StudyResponse */
         StudyResponse: {
+            /**
+             * Warnings
+             * @description About this run: data, rates, inputs, dates
+             */
+            warnings: string[];
+            /**
+             * Assumptions
+             * @description The model's fixed simplifications (UT7)
+             */
+            assumptions: string[];
             /** Months */
             months: number;
             summary: components["schemas"]["SummaryOut"];
@@ -26303,8 +26363,6 @@ export interface components {
             win_map: components["schemas"]["WinMap"];
             /** @description The inflation it ran with, from Settings where left out (DEF8) */
             used?: components["schemas"]["Used"] | null;
-            /** Warnings */
-            warnings: string[];
         };
         /**
          * StudyResult
@@ -29502,6 +29560,16 @@ export interface components {
         /** WithdrawManyResponse */
         WithdrawManyResponse: {
             /**
+             * Warnings
+             * @description About this run: data, rates, inputs, dates
+             */
+            warnings: string[];
+            /**
+             * Assumptions
+             * @description The model's fixed simplifications (UT7)
+             */
+            assumptions: string[];
+            /**
              * Method
              * @enum {string}
              */
@@ -29543,8 +29611,6 @@ export interface components {
             before?: string | null;
             /** After */
             after?: string | null;
-            /** Warnings */
-            warnings: string[];
             /**
              * Switch
              * @description Two phases: the entered switch
@@ -29598,6 +29664,16 @@ export interface components {
         /** WithdrawResponse */
         WithdrawResponse: {
             /**
+             * Warnings
+             * @description About this run: data, rates, inputs, dates
+             */
+            warnings: string[];
+            /**
+             * Assumptions
+             * @description The model's fixed simplifications (UT7)
+             */
+            assumptions: string[];
+            /**
              * Start
              * Format: date
              */
@@ -29624,8 +29700,6 @@ export interface components {
             rows: components["schemas"]["WithdrawRow"][];
             /** @description The inflation it ran with, from Settings where left out (DEF8) */
             used?: components["schemas"]["Used"] | null;
-            /** Warnings */
-            warnings: string[];
         };
         /** WithdrawRow */
         WithdrawRow: {

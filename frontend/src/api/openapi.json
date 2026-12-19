@@ -26921,6 +26921,22 @@
       },
       "EquityPlanResponse": {
         "properties": {
+          "warnings": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Warnings",
+            "description": "About this run: data, rates, inputs, dates"
+          },
+          "assumptions": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Assumptions",
+            "description": "The model's fixed simplifications (UT7)"
+          },
           "index_symbol": {
             "type": "string",
             "title": "Index Symbol"
@@ -26974,13 +26990,6 @@
             "title": "Skipped",
             "description": "Offerings or grants before their stock's first bars with a shekel rate"
           },
-          "warnings": {
-            "items": {
-              "type": "string"
-            },
-            "type": "array",
-            "title": "Warnings"
-          },
           "verified": {
             "type": "boolean",
             "title": "Verified"
@@ -27027,6 +27036,7 @@
         },
         "type": "object",
         "required": [
+          "warnings",
           "index_symbol",
           "hold_years",
           "last",
@@ -27036,8 +27046,8 @@
           "rules",
           "curve",
           "skipped",
-          "warnings",
-          "verified"
+          "verified",
+          "assumptions"
         ],
         "title": "EquityPlanResponse"
       },
@@ -27828,6 +27838,22 @@
       },
       "EquityWorldsResponse": {
         "properties": {
+          "warnings": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Warnings",
+            "description": "About this run: data, rates, inputs, dates"
+          },
+          "assumptions": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Assumptions",
+            "description": "The model's fixed simplifications (UT7)"
+          },
           "mode": {
             "type": "string",
             "enum": [
@@ -27933,13 +27959,6 @@
             "type": "number",
             "title": "Seconds"
           },
-          "warnings": {
-            "items": {
-              "type": "string"
-            },
-            "type": "array",
-            "title": "Warnings"
-          },
           "verified": {
             "type": "boolean",
             "title": "Verified"
@@ -27973,6 +27992,7 @@
         },
         "type": "object",
         "required": [
+          "warnings",
           "mode",
           "method",
           "years",
@@ -27989,8 +28009,8 @@
           "last_start",
           "index_symbol",
           "seconds",
-          "warnings",
-          "verified"
+          "verified",
+          "assumptions"
         ],
         "title": "EquityWorldsResponse"
       },
@@ -32121,6 +32141,21 @@
             ],
             "title": "Today Seen"
           },
+          "planner_seen": {
+            "items": {
+              "type": "string",
+              "enum": [
+                "market",
+                "home",
+                "compare",
+                "withdraw",
+                "equity"
+              ]
+            },
+            "type": "array",
+            "maxItems": 5,
+            "title": "Planner Seen"
+          },
           "start_symbol": {
             "type": "string",
             "maxLength": 20,
@@ -33307,6 +33342,22 @@
       },
       "HomeResponse": {
         "properties": {
+          "warnings": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Warnings",
+            "description": "About this run: data, rates, inputs, dates"
+          },
+          "assumptions": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Assumptions",
+            "description": "The model's fixed simplifications (UT7)"
+          },
           "summary": {
             "$ref": "#/components/schemas/HomeSummary"
           },
@@ -33350,23 +33401,17 @@
               }
             ],
             "description": "The inflation it ran with, from Settings where left out (DEF8)"
-          },
-          "warnings": {
-            "items": {
-              "type": "string"
-            },
-            "type": "array",
-            "title": "Warnings"
           }
         },
         "type": "object",
         "required": [
+          "warnings",
           "summary",
           "tracks",
           "schedule",
           "path",
           "stress",
-          "warnings"
+          "assumptions"
         ],
         "title": "HomeResponse"
       },
@@ -40892,6 +40937,22 @@
       },
       "MarketResponse": {
         "properties": {
+          "warnings": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Warnings",
+            "description": "About this run: data, rates, inputs, dates"
+          },
+          "assumptions": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Assumptions",
+            "description": "The model's fixed simplifications (UT7)"
+          },
           "assets": {
             "items": {
               "$ref": "#/components/schemas/AssetDepth"
@@ -40982,13 +41043,6 @@
             "type": "array",
             "title": "Path"
           },
-          "warnings": {
-            "items": {
-              "type": "string"
-            },
-            "type": "array",
-            "title": "Warnings"
-          },
           "equity_deposits": {
             "items": {
               "$ref": "#/components/schemas/EquityDepositOut"
@@ -41012,13 +41066,14 @@
         },
         "type": "object",
         "required": [
+          "warnings",
           "assets",
           "earliest_start",
           "fx_market_from",
           "summary",
           "deposits",
           "path",
-          "warnings"
+          "assumptions"
         ],
         "title": "MarketResponse"
       },
@@ -53872,6 +53927,22 @@
       },
       "RunResponse": {
         "properties": {
+          "warnings": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Warnings",
+            "description": "About this run: data, rates, inputs, dates"
+          },
+          "assumptions": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Assumptions",
+            "description": "The model's fixed simplifications (UT7)"
+          },
           "start": {
             "type": "string",
             "format": "date",
@@ -53962,17 +54033,11 @@
               }
             ],
             "description": "The inflation it ran with, from Settings where left out (DEF8)"
-          },
-          "warnings": {
-            "items": {
-              "type": "string"
-            },
-            "type": "array",
-            "title": "Warnings"
           }
         },
         "type": "object",
         "required": [
+          "warnings",
           "start",
           "end",
           "months",
@@ -53989,7 +54054,7 @@
           "liquidity",
           "correlation",
           "paths",
-          "warnings"
+          "assumptions"
         ],
         "title": "RunResponse"
       },
@@ -59002,6 +59067,22 @@
       },
       "SimulateResponse": {
         "properties": {
+          "warnings": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Warnings",
+            "description": "About this run: data, rates, inputs, dates"
+          },
+          "assumptions": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Assumptions",
+            "description": "The model's fixed simplifications (UT7)"
+          },
           "method": {
             "type": "string",
             "title": "Method"
@@ -59088,17 +59169,11 @@
           },
           "samples": {
             "$ref": "#/components/schemas/Samples"
-          },
-          "warnings": {
-            "items": {
-              "type": "string"
-            },
-            "type": "array",
-            "title": "Warnings"
           }
         },
         "type": "object",
         "required": [
+          "warnings",
           "method",
           "runs",
           "months",
@@ -59112,7 +59187,7 @@
           "y",
           "split",
           "samples",
-          "warnings"
+          "assumptions"
         ],
         "title": "SimulateResponse"
       },
@@ -61605,6 +61680,22 @@
       },
       "StudyResponse": {
         "properties": {
+          "warnings": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Warnings",
+            "description": "About this run: data, rates, inputs, dates"
+          },
+          "assumptions": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Assumptions",
+            "description": "The model's fixed simplifications (UT7)"
+          },
           "months": {
             "type": "integer",
             "title": "Months"
@@ -61655,24 +61746,18 @@
               }
             ],
             "description": "The inflation it ran with, from Settings where left out (DEF8)"
-          },
-          "warnings": {
-            "items": {
-              "type": "string"
-            },
-            "type": "array",
-            "title": "Warnings"
           }
         },
         "type": "object",
         "required": [
+          "warnings",
           "months",
           "summary",
           "before",
           "after",
           "windows",
           "win_map",
-          "warnings"
+          "assumptions"
         ],
         "title": "StudyResponse"
       },
@@ -69152,6 +69237,22 @@
       },
       "WithdrawManyResponse": {
         "properties": {
+          "warnings": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Warnings",
+            "description": "About this run: data, rates, inputs, dates"
+          },
+          "assumptions": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Assumptions",
+            "description": "The model's fixed simplifications (UT7)"
+          },
           "method": {
             "type": "string",
             "enum": [
@@ -69263,13 +69364,6 @@
             ],
             "title": "After"
           },
-          "warnings": {
-            "items": {
-              "type": "string"
-            },
-            "type": "array",
-            "title": "Warnings"
-          },
           "switch": {
             "anyOf": [
               {
@@ -69315,6 +69409,7 @@
         },
         "type": "object",
         "required": [
+          "warnings",
           "method",
           "months",
           "count",
@@ -69326,7 +69421,7 @@
           "sustainable",
           "evidence",
           "market",
-          "warnings"
+          "assumptions"
         ],
         "title": "WithdrawManyResponse"
       },
@@ -69408,6 +69503,22 @@
       },
       "WithdrawResponse": {
         "properties": {
+          "warnings": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Warnings",
+            "description": "About this run: data, rates, inputs, dates"
+          },
+          "assumptions": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Assumptions",
+            "description": "The model's fixed simplifications (UT7)"
+          },
           "start": {
             "type": "string",
             "format": "date",
@@ -69486,17 +69597,11 @@
               }
             ],
             "description": "The inflation it ran with, from Settings where left out (DEF8)"
-          },
-          "warnings": {
-            "items": {
-              "type": "string"
-            },
-            "type": "array",
-            "title": "Warnings"
           }
         },
         "type": "object",
         "required": [
+          "warnings",
           "start",
           "end",
           "months",
@@ -69506,7 +69611,7 @@
           "accumulated",
           "reversed",
           "rows",
-          "warnings"
+          "assumptions"
         ],
         "title": "WithdrawResponse"
       },

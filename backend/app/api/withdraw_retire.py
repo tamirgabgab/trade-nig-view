@@ -78,6 +78,7 @@ from app.planner.data import Macro, MacroMemo, cpi_path
 from app.planner.deposits import EPOCH, Deposit, Recurring, add_months, day_number, expand
 from app.planner.inflation import HISTORICAL_FROM, CpiPath, historical_cpi, reaching_back
 from app.planner.market import AssetData, PlanError, TaxBase
+from app.planner.notes import Assumption
 from app.planner.paths import Panel, WorldSpec, make_world
 from app.planner.retire import Realization, Switched, Terms, handed, phase_one
 from app.planner.scenario_data import asset_key, asset_series, panel_of
@@ -318,7 +319,7 @@ def _notes(body: RetireRequest, vehicles: list[Vehicle]) -> list[str]:
                 "pro rata",
             ]
         )
-    return notes
+    return [Assumption(n) for n in notes]
 
 
 def _searched(body: RetireRequest, alternative: int) -> bool:
