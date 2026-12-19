@@ -42,6 +42,7 @@
     "^Watchlist and details › Strategy › Leaderboard › Save as v\\d+$": "guide-strategies#the-leaderboard",
     "^Watchlist and details › Strategy › Leaderboard › (?:Day|Swing|Position|Long-term) — v\\d+ · [^›]+$": "guide-strategies#the-leaderboard",
     "^Agents › Reviews › Review the [^›]+ profile$": "guide-agents#reviews",
+    "^(?:[^›]+ › )*Download PNG: [^›]+$": "guide-chart#charts-on-the-pages",
     "^(?!Planner › ).* › Download CSV: (bars|trades|equity|drawdowns|decisions|alerts log|paper trades|agent journal|screen results|symbols left out|leaderboard|ranking board|forward record)$": "guide-chart#csv-files",
     "^Results panel › (?:Trades|Practice) › Show trade \\d+ on the chart$": "guide-strategies#the-results-panel",
     "^Results panel › Screener › [\\^A-Z0-9.=-]+$": "guide-strategies#the-screener",
@@ -720,7 +721,7 @@
     "Results panel › Symbols › Deflated Sharpe": "guide-strategies#across-the-watchlist",
     "Results panel › All symbols together › Weighting › Equal weight": "guide-strategies#all-symbols-together",
     "Results panel › All symbols together › Weighting › Risk parity": "guide-strategies#all-symbols-together",
-    "Results panel › All symbols together › Weighting › Scale": "guide-strategies#all-symbols-together",
+    "Results panel › All symbols together › Scale": "guide-strategies#all-symbols-together",
     "Results panel › Sectors › Weighting › Equal weight": "guide-strategies#by-sector",
     "Results panel › Sectors › Weighting › Risk parity": "guide-strategies#by-sector",
     "Results panel › Sectors › Scale": "guide-strategies#by-sector",
@@ -1837,6 +1838,7 @@
     "Portfolio › Income & tax › Tax by year › Loss carried from before the ledger › Save carried loss": "guide-portfolio#income-and-tax-by-year"
   },
   "manual": {
+    "(a page chart, while zoomed) › Reset zoom: <its title>": "guide-chart#charts-on-the-pages",
     "Claude chat (the drawer over a page) › Close the chat / Open its guide section / the panel": "guide-skills#the-chat-panel",
     "Watchlist and details › Claude chat › Stop (while Claude answers)": "guide-skills#the-chat-panel",
     "Watchlist and details › Claude chat › Conversations › (a conversation) › Rename / Delete / New title": "guide-skills#the-chat-panel",

@@ -214,12 +214,20 @@ element's position, or a unit test), then fixed. Found in the review (the guide'
 | The blocks | The seven of the plan and the real portfolio: what fired and the follow-ups, the paper accounts, the journal's closed decisions, today's and tomorrow's calendar, NT7's waiting proposals, data problems, the watchlist's movers, and the ledger's new transactions and its holdings' day (on the page only: no Claude tool reads it, ADR 0190). |
 | "Since the last look" | Moves only on Mark all as seen; opening, leaving or reloading Today marks nothing. Kept on the backend, in the settings document. |
 
+## Answers (2026-12-19, before UT6)
+| Question | Answer |
+|---|---|
+| Zoom | Yes, with Reset: a drag across the plot zooms the time axis to that range and the wheel zooms around the pointer, on the time charts only (not Frontier or Rotation). The wheel zooms with Ctrl (or ⌘) held, so a plain wheel still scrolls a page of stacked charts; the value axis fits the visible range. |
+| The charts | The original list and the other time charts: Equity (with its underwater strip, and so XY13's performance), Rolling, the Planner's five, Macro, Line and Rolling Sharpe; Frontier and Rotation take the axis and the readout only. Compare, Distribution, Reliability and the volatility cone stay as they are. |
+| The readout | A fixed line above the plot (the main chart's pattern), never a tooltip over the lines. |
+| The PNG | The chart with its title and its legend, in the current theme. |
+
 ## Questions still open (each asked before its round)
 1. ~~**When**~~: answered above.
 2. ~~**UT2**~~: answered above.
 3. ~~**UT3**~~: answered above.
 4. ~~**UT4**~~: answered above.
 5. ~~**UT5**~~: answered above.
-6. **UT6:** zoom on page charts or not; the final list of charts.
+6. ~~**UT6**~~: answered above.
 7. **UT7:** the assumptions open on the first run or always closed.
 8. **UT8:** on by default or off.

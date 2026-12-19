@@ -1,5 +1,7 @@
 import type { ScenarioResult } from '../api/planner.ts';
 import { format } from '../components/formatNumber.ts';
+import { ChartFrame } from '../components/pageChart/ChartFrame.tsx';
+import { around, closest, usePageChart } from '../components/pageChart/usePageChart.ts';
 import { extent, niceTicks, scale } from '../components/plotScale.ts';
 import styles from './Planner.module.css';
 import { shekels } from './plannerFormat.ts';
@@ -45,11 +47,20 @@ interface PlannerLeadChartProps {
 
 /**
  * What each option would end at if everything were sold in each exit month, the apartment's
- * side also in a forced sale, and the month from which the leader at the end stays ahead.
+ * side also in a forced sale, and the month from which the leader at the end stays ahead. The
+ * pointer reads the exit month nearest it; a drag zooms to a range of months (UT6).
  */
 export function PlannerLeadChart({ points, lead, names, discount }: PlannerLeadChartProps) {
   const [box, W] = useChartWidth();
   const RIGHT = Math.max(Math.min(RIGHT_MAX, W - 130), 0);
+  const last = points.at(-1)?.months ?? 1;
+  const view = usePageChart({
+    domain: [0, last],
+    data: `${String(points.at(-1)?.x)}|${String(points.at(-1)?.y)}|${String(discount)}`,
+    width: W,
+    plot: { left: LEFT, right: RIGHT, top: TOP, bottom: AXIS },
+  });
+  const { plot, x: px } = view;
   const off = `forced sale at ${format(-discount, 'fraction')}`;
   const label: Record<Series, string> = {
     x: names[0],
@@ -62,10 +73,11 @@ export function PlannerLeadChart({ points, lead, names, discount }: PlannerLeadC
     (series) =>
       !series.endsWith('forced') || (discount > 0 && points.some((p) => p[series] !== null)),
   );
-  const values = drawn.flatMap((series) => points.map((p) => p[series]));
-  const last = points.at(-1)?.months ?? 1;
-  const px = scale([0, last], [LEFT, W - RIGHT]);
-  const [low, high] = extent(values, 0.06);
+  const shown = around(points, (p) => p.months, view.from, view.to);
+  const [low, high] = extent(
+    drawn.flatMap((series) => shown.map((p) => p[series])),
+    0.06,
+  );
   const py = scale([low, high], [H - AXIS, TOP]);
   const line = (series: Series) =>
     points
@@ -74,19 +86,25 @@ export function PlannerLeadChart({ points, lead, names, discount }: PlannerLeadC
       .map((p) => `${px(p.months).toFixed(1)},${py(p[series] ?? 0).toFixed(1)}`)
       .join(' ');
   const leader = lead.leader === null ? null : names[lead.leader === 'x' ? 0 : 1];
-  // Whole years on the axis; a plan too short for a few of them is marked in months.
+  // Whole years on the axis; a span too short for a few of them (a short plan, a zoom) in months.
   const whole = (values: number[]) => values.filter((v) => Number.isInteger(v));
   const ticks: [number, string][] =
-    last >= SHORT_PLAN
-      ? whole(niceTicks(0, last / 12, 6)).map((year) => [year * 12, `Year ${String(year)}`])
-      : whole(niceTicks(0, last, 6)).map((month) => [month, `Month ${String(month)}`]);
-  // The names at the lines' ends, pushed apart when the two options end close together.
-  const end = points.at(-1);
+    view.to - view.from >= SHORT_PLAN
+      ? whole(niceTicks(view.from / 12, view.to / 12, 6)).map((year) => [
+          year * 12,
+          `Year ${String(year)}`,
+        ])
+      : whole(niceTicks(view.from, view.to, 6)).map((month) => [month, `Month ${String(month)}`]);
+  // The names at the lines' ends shown, pushed apart when the two options end close together.
+  const end = points.findLast((p) => p.months <= view.to);
   const ends: [Series, number][] =
     end === undefined
       ? []
       : (['x', 'y'] as const)
-          .map((series): [Series, number] => [series, py(end[series])])
+          .map((series): [Series, number] => [
+            series,
+            Math.min(Math.max(py(end[series]), TOP), H - AXIS),
+          ])
           .sort((p, q) => p[1] - q[1]);
   const [upper, lower] = ends;
   if (upper !== undefined && lower !== undefined && lower[1] - upper[1] < LINE_GAP) {
@@ -94,74 +112,107 @@ export function PlannerLeadChart({ points, lead, names, discount }: PlannerLeadC
     upper[1] = middle - LINE_GAP / 2;
     lower[1] = middle + LINE_GAP / 2;
   }
+  const hover = closest(
+    points.map((p) => p.months),
+    view.hover,
+  );
+  const read = points[hover ?? points.length - 1];
+  const since = leader === null ? null : lead.since_months;
 
   return (
-    <figure className={styles.histogram} ref={box}>
-      <svg
-        viewBox={`0 0 ${String(W)} ${String(H)}`}
-        role="img"
-        aria-label={`End value by exit month: ${names[0]} and ${names[1]}`}
-      >
-        <line className={styles.baseline} x1={LEFT} x2={W - RIGHT} y1={H - AXIS} y2={H - AXIS} />
-        {niceTicks(low, high, 3)
-          .filter((value) => py(value) > TOP + 8 && py(value) < H - AXIS - 8)
-          .map((value) => (
-            <g key={value} className={styles.grid}>
-              <line x1={LEFT} x2={W - RIGHT} y1={py(value)} y2={py(value)} />
-              <text className={styles.axisTick} x={LEFT} y={py(value) - 4}>
-                {shekels(value)}
+    <ChartFrame
+      figure={box}
+      className={styles.histogram}
+      title="End value by exit month"
+      label={`End value by exit month: ${names[0]} and ${names[1]}`}
+      width={W}
+      height={H}
+      plot={plot}
+      view={view}
+      cursor={hover === null || read === undefined ? null : px(read.months)}
+      readout={
+        read !== undefined &&
+        `After ${String(read.months)} months (${datesIn(read.date)}): ${(
+          ['x', 'y', 'x_forced', 'y_forced'] as const
+        )
+          .filter((series) => drawn.includes(series))
+          .flatMap((series) => {
+            const value = read[series];
+            return value === null ? [] : [`${label[series]} ${shekels(value)}`];
+          })
+          .join(' · ')}`
+      }
+      axes={
+        <>
+          <line className={styles.baseline} x1={LEFT} x2={W - RIGHT} y1={H - AXIS} y2={H - AXIS} />
+          {niceTicks(low, high, 3)
+            .filter((value) => py(value) > TOP + 8 && py(value) < H - AXIS - 8)
+            .map((value) => (
+              <g key={value} className={styles.grid}>
+                <line x1={LEFT} x2={W - RIGHT} y1={py(value)} y2={py(value)} />
+                <text className={styles.axisTick} x={LEFT} y={py(value) - 4}>
+                  {shekels(value)}
+                </text>
+              </g>
+            ))}
+          {ticks.map(([months, text]) => (
+            <text
+              key={months}
+              className={styles.axisTick}
+              x={px(months)}
+              y={H - 7}
+              textAnchor="middle"
+            >
+              {text}
+            </text>
+          ))}
+          {/* Above the plot, so unclipped: shown while its month is. */}
+          {since !== null && since >= view.from && since <= view.to && (
+            <g className={styles.mark}>
+              <text
+                x={px(since)}
+                y={TOP - 5}
+                textAnchor={since > (view.from + view.to) / 2 ? 'end' : 'start'}
+              >
+                {`${leader ?? ''} leads from month ${String(since)}`}
               </text>
             </g>
-          ))}
-        {ticks.map(([months, text]) => (
-          <text
-            key={months}
-            className={styles.axisTick}
-            x={px(months)}
-            y={H - 7}
-            textAnchor="middle"
-          >
-            {text}
-          </text>
-        ))}
-        {leader !== null && lead.since_months !== null && (
-          <g className={styles.mark}>
-            <line x1={px(lead.since_months)} x2={px(lead.since_months)} y1={TOP} y2={H - AXIS} />
-            <text
-              x={px(lead.since_months)}
-              y={TOP - 5}
-              textAnchor={lead.since_months > last / 2 ? 'end' : 'start'}
-            >
-              {`${leader} leads from month ${String(lead.since_months)}`}
+          )}
+          {ends.map(([series, y]) => (
+            <text key={series} className={styles.seriesName} x={W - RIGHT + 8} y={y + 4}>
+              {label[series]}
             </text>
-          </g>
-        )}
-        {drawn.map((series) => (
-          <g key={series} className={LINE[series]}>
-            <polyline data-series={series} points={line(series)} />
-            {points.map((p) => {
-              const value = p[series];
-              return value === null ? null : (
-                <circle key={p.months} cx={px(p.months)} cy={py(value)} r={5}>
-                  <title>{`${label[series]} after ${String(p.months)} months (${datesIn(p.date)}): ${shekels(value)}`}</title>
-                </circle>
-              );
-            })}
-          </g>
-        ))}
-        {ends.map(([series, y]) => (
-          <text key={series} className={styles.seriesName} x={px(last) + 8} y={y + 4}>
-            {label[series]}
-          </text>
-        ))}
-      </svg>
-      <figcaption className={styles.legend}>
-        {drawn.map((series) => (
-          <span key={series} className={KEY[series]}>
-            {label[series]}
-          </span>
-        ))}
-      </figcaption>
-    </figure>
+          ))}
+        </>
+      }
+      footer={
+        <div className={styles.legend}>
+          {drawn.map((series) => (
+            <span key={series} className={KEY[series]}>
+              {label[series]}
+            </span>
+          ))}
+        </div>
+      }
+    >
+      {since !== null && (
+        <g className={styles.mark}>
+          <line x1={px(since)} x2={px(since)} y1={TOP} y2={H - AXIS} />
+        </g>
+      )}
+      {drawn.map((series) => (
+        <g key={series} className={LINE[series]}>
+          <polyline data-series={label[series]} points={line(series)} />
+          {points.map((p) => {
+            const value = p[series];
+            return value === null ? null : (
+              <circle key={p.months} cx={px(p.months)} cy={py(value)} r={5}>
+                <title>{`${label[series]} after ${String(p.months)} months (${datesIn(p.date)}): ${shekels(value)}`}</title>
+              </circle>
+            );
+          })}
+        </g>
+      ))}
+    </ChartFrame>
   );
 }

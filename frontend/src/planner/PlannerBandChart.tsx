@@ -1,3 +1,5 @@
+import { ChartFrame } from '../components/pageChart/ChartFrame.tsx';
+import { around, closest, usePageChart } from '../components/pageChart/usePageChart.ts';
 import { niceTicks, scale } from '../components/plotScale.ts';
 import styles from './Planner.module.css';
 import { yearsNumber } from './plannerFormat.ts';
@@ -36,7 +38,8 @@ interface PlannerBandChartProps {
   reference?: { value: number; label: string } | undefined;
 }
 
-/** A line over the years with bands around it: a share still paying, an income fan. */
+/** A line over the years with bands around it: a share still paying, an income fan. The pointer
+ *  reads the year nearest it; a drag zooms to a range of years (UT6). */
 export function PlannerBandChart({
   label,
   points,
@@ -51,17 +54,46 @@ export function PlannerBandChart({
   const [box, W] = useChartWidth();
   const last = points.at(-1)?.year ?? 1;
   const first = points[0]?.year ?? 0;
-  const highest = top ?? Math.max(...points.flatMap((p) => [p.value, ...p.bands.flat()]), 1) * 1.06;
-  const px = scale([first, Math.max(last, first + 1e-9)], [SIDE, W - SIDE]);
+  const view = usePageChart({
+    domain: [first, Math.max(last, first + 1e-9)],
+    data: String(points.at(-1)?.value),
+    width: W,
+    plot: { left: SIDE, right: SIDE, top: TOP, bottom: AXIS },
+  });
+  const { plot, x: px } = view;
+  const shown = around(points, (p) => p.year, view.from, view.to);
+  const highest = top ?? Math.max(...shown.flatMap((p) => [p.value, ...p.bands.flat()]), 1) * 1.06;
   const py = scale([0, highest], [TOP + PLOT, TOP]);
   // eslint-disable-next-line no-restricted-syntax -- SVG coordinates, not displayed (ADR 0105)
   const at = (year: number, value: number) => `${px(year).toFixed(1)},${py(value).toFixed(1)}`;
   const slot = (W - 2 * SIDE) / Math.max(points.length - 1, 1);
   const depth = points[0]?.bands.length ?? 0;
+  /** A point in words: its year, its value and each band. */
+  const said = (p: BandPoint) =>
+    `Year ${yearsNumber(p.year)}: ${format(p.value)}` +
+    p.bands.map(([low, high]) => `; ${format(low)} to ${format(high)}`).join('');
+  const hover = closest(
+    points.map((p) => p.year),
+    view.hover,
+  );
+  const read = points[hover ?? points.length - 1];
+  // Whole years; zoomed inside one, the window's ends instead.
+  const whole = niceTicks(view.from, view.to, 6).filter((year) => Number.isInteger(year));
+  const yearTicks = view.zoomed && whole.length < 2 ? [view.from, view.to] : whole;
 
   return (
-    <figure className={styles.histogram} ref={box}>
-      <svg viewBox={`0 0 ${String(W)} ${String(H)}`} role="img" aria-label={label}>
+    <ChartFrame
+      figure={box}
+      className={styles.histogram}
+      title={label}
+      label={label}
+      width={W}
+      height={H}
+      plot={plot}
+      view={view}
+      cursor={hover === null || read === undefined ? null : px(read.year)}
+      readout={read !== undefined && said(read)}
+      axes={
         <g className={styles.lineX}>
           {niceTicks(0, highest, 3)
             .filter((value) => value > 0 && py(value) > TOP + 8)
@@ -80,86 +112,91 @@ export function PlannerBandChart({
             y1={TOP + PLOT}
             y2={TOP + PLOT}
           />
-          {Array.from({ length: depth }, (_, band) => (
-            <polygon
-              key={band}
-              className={styles.band}
-              points={[
-                ...points.map((p) => at(p.year, p.bands[band]?.[1] ?? p.value)),
-                ...points.toReversed().map((p) => at(p.year, p.bands[band]?.[0] ?? p.value)),
-              ].join(' ')}
-            />
-          ))}
-          {reference !== undefined && reference.value < highest && (
-            <g className={styles.marker}>
-              <line x1={SIDE} x2={W - SIDE} y1={py(reference.value)} y2={py(reference.value)} />
-              <text x={SIDE + 4} y={py(reference.value) - 4}>
-                {reference.label}
-              </text>
-            </g>
-          )}
-          {drawn === undefined ? (
-            <polyline points={points.map((p) => at(p.year, p.value)).join(' ')} />
-          ) : (
-            // A segment a step, lighter the more of its realizations are drawn.
-            points.slice(1).map((p, index) => {
-              const before = points[index] ?? p;
-              return (
-                <polyline
-                  key={p.year}
-                  points={`${at(before.year, before.value)} ${at(p.year, p.value)}`}
-                  opacity={1 - 0.65 * (drawn[index + 1] ?? 0)}
-                />
-              );
-            })
-          )}
-          {marker !== undefined && marker > first && marker < last && (
-            <g className={styles.marker}>
-              <line x1={px(marker)} x2={px(marker)} y1={TOP} y2={TOP + PLOT} />
-              <text x={px(marker) + 4} y={TOP + 10}>
-                Drawn from here: assumptions only
-              </text>
-            </g>
-          )}
-          {points.map((p) => (
-            // A column a point to hover: the line itself is too thin a target.
-            <rect
-              key={p.year}
-              className={styles.hover}
-              x={px(p.year) - slot / 2}
-              width={slot}
-              y={TOP}
-              height={PLOT}
-            >
-              <title>
-                {`Year ${yearsNumber(p.year)}: ${format(p.value)}` +
-                  p.bands.map(([low, high]) => `; ${format(low)} to ${format(high)}`).join('')}
-              </title>
-            </rect>
-          ))}
-        </g>
-        {niceTicks(first, last, 6)
-          .filter((year) => Number.isInteger(year))
-          .map((year) => (
+          {yearTicks.map((year) => (
             <text
               key={year}
               className={styles.axisTick}
               x={px(year)}
               y={H - 7}
-              textAnchor={year === first ? 'start' : year === last ? 'end' : 'middle'}
+              textAnchor={year <= view.from ? 'start' : year >= view.to ? 'end' : 'middle'}
             >
-              {`Year ${String(year)}`}
+              {`Year ${yearsNumber(year)}`}
             </text>
           ))}
-      </svg>
-      <figcaption className={styles.legend}>
-        {legend.map((text, index) => (
-          <span key={text} className={index === 0 ? styles.keyLineX : styles.keyBand}>
-            {text}
-          </span>
+        </g>
+      }
+      footer={
+        <div className={styles.legend}>
+          {legend.map((text, index) => (
+            <span key={text} className={index === 0 ? styles.keyLineX : styles.keyBand}>
+              {text}
+            </span>
+          ))}
+          {drawnLegend !== undefined && <span className={styles.keyXForced}>{drawnLegend}</span>}
+        </div>
+      }
+    >
+      <g className={styles.lineX}>
+        {Array.from({ length: depth }, (_, band) => (
+          <polygon
+            key={band}
+            className={styles.band}
+            data-series={legend[band + 1]}
+            points={[
+              ...points.map((p) => at(p.year, p.bands[band]?.[1] ?? p.value)),
+              ...points.toReversed().map((p) => at(p.year, p.bands[band]?.[0] ?? p.value)),
+            ].join(' ')}
+          />
         ))}
-        {drawnLegend !== undefined && <span className={styles.keyXForced}>{drawnLegend}</span>}
-      </figcaption>
-    </figure>
+        {reference !== undefined && reference.value < highest && (
+          <g className={styles.marker}>
+            <line x1={SIDE} x2={W - SIDE} y1={py(reference.value)} y2={py(reference.value)} />
+            <text x={SIDE + 4} y={py(reference.value) - 4}>
+              {reference.label}
+            </text>
+          </g>
+        )}
+        {drawn === undefined ? (
+          <polyline
+            data-series={legend[0]}
+            points={points.map((p) => at(p.year, p.value)).join(' ')}
+          />
+        ) : (
+          // A segment a step, lighter the more of its realizations are drawn.
+          points.slice(1).map((p, index) => {
+            const before = points[index] ?? p;
+            return (
+              <polyline
+                key={p.year}
+                data-series={legend[0]}
+                points={`${at(before.year, before.value)} ${at(p.year, p.value)}`}
+                opacity={1 - 0.65 * (drawn[index + 1] ?? 0)}
+              />
+            );
+          })
+        )}
+        {marker !== undefined && marker > first && marker < last && (
+          <g className={styles.marker}>
+            <line x1={px(marker)} x2={px(marker)} y1={TOP} y2={TOP + PLOT} />
+            <text x={px(marker) + 4} y={TOP + 10}>
+              Drawn from here: assumptions only
+            </text>
+          </g>
+        )}
+        {points.map((p) => (
+          // A column a point to hover: the line itself is too thin a target.
+          <rect
+            key={p.year}
+            className={styles.hover}
+            x={px(p.year) - slot / 2}
+            width={slot}
+            y={TOP}
+            height={PLOT}
+          >
+            <title>{said(p)}</title>
+          </rect>
+        ))}
+      </g>
+    </ChartFrame>
   );
 }

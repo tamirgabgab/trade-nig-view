@@ -5,18 +5,7 @@
 
 .figure svg {
   display: block;
-  touch-action: none;
-}
-
-.head {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0 var(--space-3);
-  align-items: center;
-  justify-content: space-between;
-  min-height: 22px;
-  color: var(--color-text-muted);
-  font-size: var(--text-small);
+  touch-action: pan-y;
 }
 
 .scale {
@@ -33,17 +22,6 @@
 
 .scale label {
   flex-shrink: 0;
-}
-
-/* The hover readout on a row of its own, one line (UT1): its length changes from bar to bar, so
-   wrapping would move the chart under the pointer; only a very narrow panel cuts its end. */
-.readout {
-  flex: 1 1 100%;
-  overflow: hidden;
-  font-variant-numeric: tabular-nums;
-  font-family: var(--font-numbers);
-  white-space: nowrap;
-  text-overflow: ellipsis;
 }
 
 .strategyKey {
@@ -113,11 +91,6 @@
 .split {
   stroke: var(--color-warning);
   stroke-dasharray: 3 3;
-  stroke-width: 1;
-}
-
-.cursor {
-  stroke: var(--color-text-muted);
   stroke-width: 1;
 }
 
