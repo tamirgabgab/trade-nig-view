@@ -431,9 +431,6 @@ export function PlannerWithdraw({ hidden }: { hidden: boolean }) {
             Withdrawals: what is left, and for how long
           </PlannerLearn>
         </Card>
-        <Card title="What counts as better" className={styles.section}>
-          <PlannerObjective compare={false} />
-        </Card>
         <PlannerWithdrawManyForm
           many={settings.many}
           set={(changes) => {
@@ -444,6 +441,9 @@ export function PlannerWithdraw({ hidden }: { hidden: boolean }) {
           retire={retire ? settings.retire : undefined}
           setRetire={setRetire}
         />
+        <Card title="What counts as better" className={styles.section}>
+          <PlannerObjective compare={false} />
+        </Card>
         <div className={styles.actions}>
           <Button variant="primary" type="submit" disabled={running || !ready}>
             {status === 'running' ? 'Running…' : 'Run'}
