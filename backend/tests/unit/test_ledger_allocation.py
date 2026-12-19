@@ -313,6 +313,18 @@ def test_the_positions_add_up_to_performances_last_day() -> None:
     assert groups["USD"] == pytest.approx((500 + 5 * closes[-1] * 10) * 4)  # cash and the share
 
 
+def test_a_dollar_share_bought_in_shekels_is_dollars_in_the_currency_dimension() -> None:
+    """An Israeli bank records the buy in shekels; the exposure is the share's own currency, as
+    a fund's member and the risk read it."""
+    days = [date(2026, 1, 1) + timedelta(days=k) for k in range(3)]
+    ords = np.array([d.toordinal() for d in days])
+    us = perf.Prices(ords, np.full(3, 100.0), np.full(3, 100.0), "USD")
+    txns = [_t(0, "deposit", amount=4000), _t(0, "buy", symbol="US", units=10, amount=4000)]
+    accounts = [perf.Account(1, "brokerage", "ILS")]
+    lines, _ = alloc.positions(accounts, NAMES, txns, days, {"US": us}.get, np.full(3, 4.0), _kind)
+    assert alloc.group_values(lines, "currency") == {"USD": pytest.approx(4000)}
+
+
 def test_a_held_group_with_no_target_line_has_a_target_of_zero() -> None:
     held = [_pos(1, "A", 10, 10), _pos(1, "B", 10, 10)]
     rows = {g.name: g for g in alloc.table(held, "holding", {"A": 1.0})}

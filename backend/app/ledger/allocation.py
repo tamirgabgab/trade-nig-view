@@ -163,13 +163,16 @@ def positions(
             value = performance.holding_value(h, prices, last, 1.0, rate, flags)
             left[h.currency] -= value
             priced = prices is not None and prices.at(last.toordinal()) >= 0 and h.units > 0
+            # The exposure is the security's own currency, as a fund's member and the risk read it
+            # (a dollar share bought in shekels is dollars).
+            exposure: Currency = h.currency if prices is None else prices.currency
             out.append(
                 Position(
                     a.id,
                     h.symbol,
                     h.currency,
                     _ils(value, h.currency, rate),
-                    groups_of(h.symbol, classify(h.symbol), ((h.currency, 1.0),), name),
+                    groups_of(h.symbol, classify(h.symbol), ((exposure, 1.0),), name),
                     h.units,
                     value / h.units if priced else None,
                     tradable=priced,
