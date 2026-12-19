@@ -282,7 +282,7 @@ class FitRequest(BaseModel):
     end: dt.date | None = None
 
 
-class StatsOut(BaseModel):
+class TwinStatsOut(BaseModel):
     """Daily returns' statistics (``app.data.synthetic_fit.Stats``): yearly on K2's year, %."""
 
     days: int
@@ -312,8 +312,8 @@ class FitOut(BaseModel):
     shape: ReturnShape
     methods: dict[str, str]
     families: list[FamilyFitOut]
-    source: StatsOut
-    twin: StatsOut
+    source: TwinStatsOut
+    twin: TwinStatsOut
     notes: list[str]
 
 
@@ -333,8 +333,8 @@ def fit_twin(
         shape=twin.shape,
         methods=twin.methods,
         families=[FamilyFitOut.model_validate(asdict(f)) for f in twin.families],
-        source=StatsOut.model_validate(asdict(twin.source)),
-        twin=StatsOut.model_validate(asdict(twin.twin)),
+        source=TwinStatsOut.model_validate(asdict(twin.source)),
+        twin=TwinStatsOut.model_validate(asdict(twin.twin)),
         notes=twin.notes,
     )
 
