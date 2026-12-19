@@ -965,7 +965,7 @@ and AB4 come before XY12. The questions before each round are at the end of the 
 - [x] AB5 — The close: a review of the phase, the docs, one combined demo (rollback moves the code first; the
   nightly search's four cases; the universe check)
 
-### Phase UT — Using the screen: home, notifications, the side panel, page charts (planned 2026-12-18)
+### Phase UT — Using the screen: home, notifications, the side panel, page charts (done 2026-12-19)
 Asked for by the user on 2026-12-18 ([UT_PLAN.md](UT_PLAN.md)): a broad look at how the app looks and works, then nine
 of twelve proposals picked by the user. Presentation only: no number moves, `.ux-profile.md` holds. Its place
 against XY10 to XY17 is the user's call. The questions before each round are at the end of the plan.
@@ -983,7 +983,7 @@ against XY10 to XY17 is the user's call. The questions before each round are at 
   (ADR 0195)
 - [x] UT8 — A navigator under the chart: the whole history, the visible window as a box to drag
   (ADR 0196)
-- [ ] UT9 — The close: a review of the phase, the guide, one combined demo
+- [x] UT9 — The close: a review of the phase, the guide, one combined demo (2026-12-19: the audit's four fixes and the review's two; no ADR, ADR 0192 amended)
 
 ### Phase SA — Small additions (planned 2026-12-18)
 Asked for by the user on 2026-12-18 ([SA_PLAN.md](SA_PLAN.md)): six of eight small proposals, in one round. No
