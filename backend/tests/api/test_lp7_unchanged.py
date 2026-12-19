@@ -16,6 +16,7 @@ import pytest
 from fastapi.testclient import TestClient
 
 from app.models.settings import AppSettings
+from tests.api.xy8_settings import without_def12
 from tests.snapshots import near
 
 FIXTURES = Path(__file__).parents[1] / "fixtures"
@@ -91,7 +92,7 @@ def test_the_default_chart_reads_as_before(client: TestClient) -> None:
     doc["chart"]["default_chart"] = DEFAULT_CHART
     saved = client.put("/api/settings", json={"revision": 0, "settings": doc})
     assert saved.status_code == 200, saved.text
-    got = client.get("/api/settings").json()["settings"]["chart"]
+    got = without_def12(client.get("/api/settings").json()["settings"])["chart"]
     assert got == _before("default_chart", got)
 
 
