@@ -1008,7 +1008,7 @@ user's call. The questions before each round are in the plan.
 - [ ] TY3 — Events and needs by age (one-off withdrawals and inflows, a pension, a personal inflation); the reverse
   solver widened (the capital for an income, the largest target)
 - [ ] TY4 — Deposits that follow the path: value averaging, buy the dip, a glide path
-- [ ] TY5 — A distribution from a chosen symbol (range, interval, iid / block / stationary bootstrap, permutation,
+- [x] TY5 — A distribution from a chosen symbol (range, interval, iid / block / stationary bootstrap, permutation,
   rescaled); a synthetic twin
 - [ ] TY6 — K2's and K3's generators and TY5's sources in the Planner's worlds, several assets jointly; stress
   scenarios at the start of the plan

@@ -147,3 +147,14 @@ def test_the_statistics_use_the_previews_year() -> None:
     assert got.vol_pct == pytest.approx(sd * math.sqrt(YEAR_BARS) * 100)
     assert got.skewness == pytest.approx(float(np.mean(((r - mean) / sd) ** 3)))
     assert got.days == 5
+
+
+@pytest.mark.parametrize(("memory", "vol", "mean"), [(0.0, 19.39, 13.93), (0.1, 21.42, 14.40)])
+def test_the_learn_pages_twin_example(memory: float, vol: float, mean: float) -> None:
+    # docs/indicators/synthetic-symbols.md: a daily mean of 0.05% and sd of 1.2%, normal. The
+    # page's sigma and mu (to two decimals) are those whose K2 targets give them back.
+    t = targets(ReturnShape(mean_pct=mean, vol_pct=vol, memory=memory))
+    # Tolerances: the page's two decimals (0.005 of a percent) move sigma by 2.6e-4 relative and
+    # the daily mean by under 2e-7.
+    assert t.m == pytest.approx(0.0005, abs=2e-7)
+    assert math.sqrt(t.gamma0) == pytest.approx(0.012, rel=3e-4)

@@ -331,3 +331,20 @@ The user started with TY0 (the sessions table's order). Every answer is the reco
 Refined in the round's review (ADR 0199): the net end value is given apart from the path, and only the average ends
 at it; the drawdown and the slope read the path before the exit, so the exit's tax and costs are not a fall. A
 negative end is not penalised further, and a penalty never takes more than the end value.
+
+## Answers (2026-12-19, before TY5)
+TY5 ran in a parallel session with TY0 (it needs no earlier TY round). Every answer is the recommended option.
+
+| Question | Answer |
+|---|---|
+| Where the source lives | K3 extended: a Method field in the copy (permutation by default, so a stored copy is unchanged), the kind renamed "Resampled copy of a symbol". |
+| The bar intervals | Day, week (Monday to Sunday) and month. |
+| The stationary bootstrap's mean length | 21 trading days by default, an editable field (the block field is the mean for stationary). |
+| The copy's length | The range's: the same bars and dates as the source. |
+| Where the twin lives | Inside Statistics (parametric), a "Fit to a symbol" section that fills the fields. |
+| The twin's fit method | Maximum likelihood without jumps: the five families by MLE and the lowest AIC, AR(1) by OLS, GARCH(1,1) by QMLE, jumps left at 0, each parameter's method shown. |
+| The rescale | Exact on the path, like K2's exact mode. |
+| The block's unit | The interval's: 21 days, 4 weeks, 3 months by default. |
+
+Found in the round (ADR 0200): scipy is not a dependency, so the fit's optimisers are numpy; the twin's column shows
+its daily returns' statistics in the source's formulas (K2's μ and σ are defined otherwise).

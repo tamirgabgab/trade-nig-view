@@ -453,7 +453,9 @@ user's machine.
 - Learn pages for the employee's equity (ES6): ESPP, RSU, Section 102 and Income tax, each with its formulas and a
   worked example, linked from the Equity tab's cards (the tax rules not yet verified against the law).
 - Synthetic `SYN:` symbols: scenarios, the CBS dwelling index, parametric draws (Student-t, jumps, GARCH) and
-  shuffled copies of real symbols, and pairs of two real symbols (a ratio or a spread, LP7).
+  resampled copies of real symbols (permuted, or bootstrapped by day, week or month in iid, fixed or stationary
+  blocks, optionally rescaled to a chosen mean and σ, TY5), twins whose parametric fields are fitted to a symbol's
+  range (TY5), and pairs of two real symbols (a ratio or a spread, LP7).
 
 **Data**
 - 135 symbols: US indices and benchmarks, four broad ETFs, the 11 sector ETFs with five leading stocks each, 25

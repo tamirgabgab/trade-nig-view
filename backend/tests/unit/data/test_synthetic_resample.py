@@ -35,7 +35,7 @@ from app.data.synthetic_shuffle import (
 from app.data.validate import validate_bars
 from app.models.bars import SECONDS_PER_DAY, BarFrame, FloatArray, IntArray
 from app.models.synthetic import Interval, Method, ShuffleDefinition
-from tests.unit.data.test_synthetic_shuffle import definition, source
+from tests.unit.data.test_synthetic_shuffle import days, definition, source
 
 METHODS: tuple[Method, ...] = get_args(Method)
 INTERVALS: tuple[Interval, ...] = get_args(Interval)
@@ -304,3 +304,20 @@ def test_iid_takes_any_block_and_the_rescale_comes_in_pairs() -> None:
     assert len(source_slice(definition(method="iid", block_days=1000), source())) == 600
     with pytest.raises(ValueError, match="come together"):
         definition(rescale_mean_pct=5.0)
+
+
+def test_the_learn_pages_rescaled_example() -> None:
+    # docs/indicators/synthetic-symbols.md: the copy 100, 80, 100, 120, 108 rescaled to 9% and 22%.
+    close = np.array([100.0, 120.0, 108.0, 86.4, 108.0])
+    src = BarFrame.from_columns(
+        time=days("2024-01-01", "2024-01-02", "2024-01-03", "2024-01-04", "2024-01-05"),
+        open=close,
+        high=close,
+        low=close,
+        close=close,
+    )
+    rescaled = definition(block_days=2, seed=0, rescale_mean_pct=9.0, rescale_vol_pct=22.0)
+    got = resampled(src, rescaled)
+    np.testing.assert_allclose(
+        got.frame.close, [100.0, 98.5968, 99.8788, 100.8773, 100.0679], atol=1e-4
+    )
