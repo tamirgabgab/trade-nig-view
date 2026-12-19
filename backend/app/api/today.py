@@ -176,17 +176,7 @@ def _account(
         status=summary.status,
         equity=summary.equity,
         change_pct=change,
-        fills=[
-            AccountFill(
-                seq=f.seq,
-                time=f.time,
-                action=f.action,
-                side=f.side,
-                symbol=f.symbol,
-                price=f.price,
-            )
-            for f in reversed(fills)
-        ],
+        fills=[AccountFill.model_validate(f, from_attributes=True) for f in reversed(fills)],
     )
 
 
@@ -253,30 +243,19 @@ def _portfolio(
     ledger: LedgerStore, played: book.Book, quotes: dict[str, Quote], since: float
 ) -> PortfolioDay:
     added = [
-        AddedTransaction(
-            id=t.id,
-            account_id=t.account_id,
-            day=t.day,
-            kind=t.kind,
-            symbol=t.symbol,
-            units=t.units,
-            amount=t.amount,
-            currency=t.currency,
-        )
-        for t in ledger.added_since(since)
+        AddedTransaction.model_validate(t, from_attributes=True) for t in ledger.added_since(since)
     ]
     moves: list[HoldingMove] = []
     for h in played.holdings.values():
         q = quotes.get(h.symbol)
-        units = h.units
         moves.append(
             HoldingMove(
                 account_id=h.account_id,
                 symbol=h.symbol,
                 currency=h.currency,
-                units=units,
+                units=h.units,
                 change_pct=None if q is None else q.change_pct,
-                value_change=None if q is None or q.change is None else q.change * units,
+                value_change=None if q is None or q.change is None else q.change * h.units,
             )
         )
     moves.sort(key=lambda m: _by_move(m.change_pct))
