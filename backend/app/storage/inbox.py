@@ -14,7 +14,7 @@ import threading
 import time
 from collections.abc import Callable, Sequence
 from pathlib import Path
-from typing import Literal
+from typing import Any, Literal
 
 from pydantic import BaseModel, Field
 
@@ -122,18 +122,18 @@ class Inbox:
                 (limit,),
             ).fetchall()
             unread = self._conn.execute("SELECT COUNT(*) FROM inbox WHERE read = 0").fetchone()[0]
-        return [
-            Message(
-                id=r[0],
-                created=r[1],
-                kind=r[2],
-                title=r[3],
-                body=r[4],
-                link=None if r[5] is None else Link.model_validate(json.loads(r[5])),
-                read=bool(r[6]),
-            )
-            for r in rows
-        ], int(unread)
+        return _messages(rows), int(unread)
+
+    def since(self, boundary: float) -> list[Message]:
+        """Every message created after ``boundary``, newest first: no cap (Today, UT5)."""
+        with self._lock, self._conn:
+            self._purge(self._clock())
+            rows = self._conn.execute(
+                "SELECT id, created, kind, title, body, link, read FROM inbox "
+                "WHERE created > ? ORDER BY created DESC, id DESC",
+                (boundary,),
+            ).fetchall()
+        return _messages(rows)
 
     def mark_read(self, ids: Sequence[int] | None) -> None:
         """Mark ``ids`` read (None: every message)."""
@@ -147,3 +147,18 @@ class Inbox:
     def clear(self) -> None:
         with self._lock, self._conn:
             self._conn.execute("DELETE FROM inbox")
+
+
+def _messages(rows: Sequence[tuple[Any, ...]]) -> list[Message]:
+    return [
+        Message(
+            id=r[0],
+            created=r[1],
+            kind=r[2],
+            title=r[3],
+            body=r[4],
+            link=None if r[5] is None else Link.model_validate(json.loads(r[5])),
+            read=bool(r[6]),
+        )
+        for r in rows
+    ]

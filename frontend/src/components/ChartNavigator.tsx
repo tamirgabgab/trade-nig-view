@@ -113,6 +113,8 @@ export function ChartNavigator({
     setDragging(false);
   };
   const onKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {
+    // A held modifier is another shortcut's (Shift+→ steps a replay): the plain keys only.
+    if (event.shiftKey || event.ctrlKey || event.altKey || event.metaKey) return;
     const step = Math.max(1, (range.to - range.from) / 4);
     const moves: Record<string, () => void> = {
       ArrowLeft: () => {

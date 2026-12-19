@@ -104,6 +104,14 @@ describe('the navigator under the chart (UT8)', () => {
     expect(engine.scrollToLatest).toHaveBeenCalled();
   });
 
+  it('leaves a key with a modifier to its own shortcut (Shift+→ steps a replay)', () => {
+    const engine = fakeEngine({ from: 40, to: 80 });
+    render(<ChartNavigator engine={engine} bars={DAYS} timeZone="UTC" />);
+    const box = screen.getByRole('slider', { name: 'Visible bars' });
+    expect(fireEvent.keyDown(box, { key: 'ArrowRight', shiftKey: true })).toBe(true);
+    expect(engine.setVisibleRange).not.toHaveBeenCalled();
+  });
+
   it("ends with the bars it is given: a replay's stop at its cursor", () => {
     const engine = fakeEngine({ from: 0, to: 20 });
     const { rerender } = render(
