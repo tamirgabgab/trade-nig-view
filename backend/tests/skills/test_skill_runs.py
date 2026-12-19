@@ -187,7 +187,8 @@ def test_scan(skill: Skill, api: TestClient) -> None:
 
 
 def test_brief(skill: Skill, api: TestClient) -> None:
-    ran = skill(api, "chartlab-brief", now=NOW.timestamp())
+    # Named, as test_scan: "the newest" can be Sectors (8 symbols) when the two share a stamp.
+    ran = skill(api, "chartlab-brief", "--watchlist", "Default", now=NOW.timestamp())
     assert ran.code == 0, ran.out
     (quotes,) = answered(ran, "GET", "/quotes")
     for q in quotes:
