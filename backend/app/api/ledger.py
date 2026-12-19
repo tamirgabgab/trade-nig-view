@@ -62,7 +62,7 @@ def get_ledger(request: Request) -> LedgerStore:
 Store = Annotated[LedgerStore, Depends(get_ledger)]
 
 
-class AccountIn(BaseModel):
+class LedgerAccountIn(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
     name: str = Field(min_length=1, max_length=60)
@@ -70,11 +70,11 @@ class AccountIn(BaseModel):
     kind: AccountKind
 
 
-class Account(AccountIn):
+class LedgerAccount(LedgerAccountIn):
     id: int
 
 
-class TransactionIn(BaseModel):
+class LedgerTransactionIn(BaseModel):
     """A transaction typed in the form. A trade takes ``units`` and ``price`` or ``amount`` (its
     gross total, which wins when both are given)."""
 
@@ -101,7 +101,7 @@ class TransactionIn(BaseModel):
     note: str = Field(default="", max_length=500)
 
 
-class Transaction(BaseModel):
+class LedgerTransaction(BaseModel):
     id: int
     account_id: int
     day: date
@@ -122,14 +122,14 @@ class Transaction(BaseModel):
     warning: str | None = Field(description="A trade on a day its exchange was closed")
 
 
-class LotOut(BaseModel):
+class LedgerLot(BaseModel):
     day: date
     units: float
     cost: float
     cost_ils: float | None
 
 
-class HoldingOut(BaseModel):
+class LedgerHolding(BaseModel):
     account_id: int
     symbol: str
     name: str | None = Field(description="The universe's name; None: not a known symbol")
@@ -142,30 +142,30 @@ class HoldingOut(BaseModel):
         description="Each lot at its buy day's rate; None: a rate missing"
     )
     average_cost_ils: float | None
-    lots: list[LotOut] = Field(description="Oldest first")
+    lots: list[LedgerLot] = Field(description="Oldest first")
 
 
-class CashOut(BaseModel):
+class LedgerCash(BaseModel):
     account_id: int
     currency: Currency
     amount: float
 
 
-class BalanceOut(BaseModel):
+class LedgerBalance(BaseModel):
     account_id: int
     day: date
     amount: float
     currency: Currency
 
 
-class Holdings(BaseModel):
-    holdings: list[HoldingOut]
-    cash: list[CashOut]
-    balances: list[BalanceOut] = Field(description="Each account's newest manual balance")
+class LedgerHoldings(BaseModel):
+    holdings: list[LedgerHolding]
+    cash: list[LedgerCash]
+    balances: list[LedgerBalance] = Field(description="Each account's newest manual balance")
     warnings: list[str]
 
 
-class ImportIn(BaseModel):
+class LedgerImportIn(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
     account_id: int
@@ -174,29 +174,29 @@ class ImportIn(BaseModel):
     mapping: ColumnMapping
 
 
-class PreviewRow(BaseModel):
+class LedgerPreviewRow(BaseModel):
     line: int = Field(description="The row's line in the file")
     cells: list[str]
-    transaction: Transaction | None
+    transaction: LedgerTransaction | None
     error: str | None = Field(description="Why the row is skipped")
 
 
-class Preview(BaseModel):
+class LedgerPreview(BaseModel):
     encoding: str
     delimiter: str
     headers: list[str]
     problem: str | None = Field(description="Why the mapping does not fit the file yet")
-    rows: list[PreviewRow]
+    rows: list[LedgerPreviewRow]
     valid: int
 
 
-class Imported(BaseModel):
+class LedgerImported(BaseModel):
     import_id: int
     saved: int
     skipped: int
 
 
-class ImportOut(BaseModel):
+class LedgerImport(BaseModel):
     id: int
     account_id: int
     created: float = Field(description="UTC epoch seconds")
@@ -204,15 +204,15 @@ class ImportOut(BaseModel):
     rows: int
 
 
-class SplitProposal(BaseModel):
+class LedgerSplit(BaseModel):
     account_id: int
     symbol: str
     day: date = Field(description="The ex date")
     ratio: float = Field(description="New units per old unit")
 
 
-class SplitProposals(BaseModel):
-    proposals: list[SplitProposal]
+class LedgerSplits(BaseModel):
+    proposals: list[LedgerSplit]
     warnings: list[str]
 
 
@@ -253,8 +253,8 @@ def _warning(t: Txn, universe: Universe) -> str | None:
     return None
 
 
-def _out(t: Txn, universe: Universe) -> Transaction:
-    return Transaction(
+def _out(t: Txn, universe: Universe) -> LedgerTransaction:
+    return LedgerTransaction(
         id=t.id,
         account_id=t.account_id,
         day=t.day,
@@ -312,21 +312,21 @@ def _rates(macro: MacroService) -> tuple[Rate, list[str]]:
 # Accounts
 
 
-@router.get("/accounts", response_model=list[Account])
-def list_accounts(store: Store) -> list[Account]:
+@router.get("/accounts", response_model=list[LedgerAccount])
+def list_accounts(store: Store) -> list[LedgerAccount]:
     return [
-        Account(id=a.id, name=a.name, currency=a.currency, kind=cast("AccountKind", a.kind))
+        LedgerAccount(id=a.id, name=a.name, currency=a.currency, kind=cast("AccountKind", a.kind))
         for a in store.accounts()
     ]
 
 
-@router.post("/accounts", response_model=Account, status_code=HTTPStatus.CREATED)
-def add_account(body: AccountIn, store: Store) -> Account:
+@router.post("/accounts", response_model=LedgerAccount, status_code=HTTPStatus.CREATED)
+def add_account(body: LedgerAccountIn, store: Store) -> LedgerAccount:
     try:
         row = store.add_account(body.name.strip(), body.currency, body.kind)
     except DuplicateNameError as exc:
         raise LedgerConflictError(f"An account named {body.name} exists") from exc
-    return Account(id=row.id, name=row.name, currency=body.currency, kind=body.kind)
+    return LedgerAccount(id=row.id, name=row.name, currency=body.currency, kind=body.kind)
 
 
 @router.delete("/accounts/{account_id}", status_code=HTTPStatus.NO_CONTENT)
@@ -340,19 +340,19 @@ def delete_account(account_id: int, store: Store) -> Response:
 # Transactions
 
 
-@router.get("/transactions", response_model=list[Transaction])
+@router.get("/transactions", response_model=list[LedgerTransaction])
 def list_transactions(
     store: Store, universe: Annotated[Universe, Depends(get_universe)]
-) -> list[Transaction]:
+) -> list[LedgerTransaction]:
     """Every transaction, newest first."""
     txns = book.ordered(store.transactions())
     return [_out(t, universe) for t in reversed(txns)]
 
 
-@router.post("/transactions", response_model=Transaction, status_code=HTTPStatus.CREATED)
+@router.post("/transactions", response_model=LedgerTransaction, status_code=HTTPStatus.CREATED)
 def add_transaction(
-    body: TransactionIn, store: Store, universe: Annotated[Universe, Depends(get_universe)]
-) -> Transaction:
+    body: LedgerTransactionIn, store: Store, universe: Annotated[Universe, Depends(get_universe)]
+) -> LedgerTransaction:
     """A 422 names what the ledger cannot hold (a sell of more than held, a missing field)."""
     _account(store, body.account_id)
     fields = body.model_dump(exclude={"price"})
@@ -372,23 +372,23 @@ def delete_transaction(txn_id: int, store: Store) -> Response:
     return Response(status_code=HTTPStatus.NO_CONTENT)
 
 
-# Holdings
+# LedgerHoldings
 
 
-@router.get("/holdings", response_model=Holdings)
+@router.get("/holdings", response_model=LedgerHoldings)
 def holdings(
     store: Store,
     universe: Annotated[Universe, Depends(get_universe)],
     macro: Annotated[MacroService, Depends(get_macro_service)],
-) -> Holdings:
+) -> LedgerHoldings:
     rate, warnings = _rates(macro)
     played = book.run(store.transactions(), rate)
-    out: list[HoldingOut] = []
+    out: list[LedgerHolding] = []
     for h in played.holdings.values():
         known = universe.resolve(h.symbol)
         units, cost, cost_ils = h.units, h.cost, h.cost_ils
         out.append(
-            HoldingOut(
+            LedgerHolding(
                 account_id=h.account_id,
                 symbol=h.symbol,
                 name=None if known is None else known.name,
@@ -400,19 +400,20 @@ def holdings(
                 cost_ils=cost_ils,
                 average_cost_ils=None if cost_ils is None else cost_ils / units,
                 lots=[
-                    LotOut(day=lot.day, units=lot.units, cost=lot.cost, cost_ils=lot.cost_ils)
+                    LedgerLot(day=lot.day, units=lot.units, cost=lot.cost, cost_ils=lot.cost_ils)
                     for lot in h.lots
                 ],
             )
         )
     out.sort(key=lambda h: (h.account_id, h.symbol))
-    return Holdings(
+    return LedgerHoldings(
         holdings=out,
         cash=[
-            CashOut(account_id=a, currency=c, amount=v) for (a, c), v in sorted(played.cash.items())
+            LedgerCash(account_id=a, currency=c, amount=v)
+            for (a, c), v in sorted(played.cash.items())
         ],
         balances=[
-            BalanceOut(account_id=a, day=b.day, amount=b.amount, currency=b.currency)
+            LedgerBalance(account_id=a, day=b.day, amount=b.amount, currency=b.currency)
             for a, b in sorted(played.balances.items())
         ],
         warnings=warnings,
@@ -422,7 +423,7 @@ def holdings(
 # Imports
 
 
-def _content(body: ImportIn) -> bytes:
+def _content(body: LedgerImportIn) -> bytes:
     try:
         return base64.b64decode(body.content, validate=True)
     except (binascii.Error, ValueError) as exc:
@@ -451,7 +452,9 @@ def _settle(existing: Sequence[Txn], rows: list[ParsedRow]) -> list[ParsedRow]:
     ]
 
 
-def _read(body: ImportIn, store: LedgerStore, universe: Universe) -> tuple[Preview, list[Txn]]:
+def _read(
+    body: LedgerImportIn, store: LedgerStore, universe: Universe
+) -> tuple[LedgerPreview, list[Txn]]:
     """The preview of an import, and the transactions it would save."""
     _account(store, body.account_id)
     try:
@@ -464,13 +467,13 @@ def _read(body: ImportIn, store: LedgerStore, universe: Universe) -> tuple[Previ
     except LedgerError as exc:
         rows, problem = [], exc.detail
     valid = [r.txn for r in rows if r.txn is not None]
-    preview = Preview(
+    preview = LedgerPreview(
         encoding=found.encoding,
         delimiter=found.delimiter,
         headers=found.headers,
         problem=problem,
         rows=[
-            PreviewRow(
+            LedgerPreviewRow(
                 line=r.line,
                 cells=r.cells,
                 transaction=None if r.txn is None else _out(r.txn, universe),
@@ -483,19 +486,19 @@ def _read(body: ImportIn, store: LedgerStore, universe: Universe) -> tuple[Previ
     return preview, valid
 
 
-@router.post("/import/preview", response_model=Preview)
+@router.post("/import/preview", response_model=LedgerPreview)
 def preview_import(
-    body: ImportIn, store: Store, universe: Annotated[Universe, Depends(get_universe)]
-) -> Preview:
+    body: LedgerImportIn, store: Store, universe: Annotated[Universe, Depends(get_universe)]
+) -> LedgerPreview:
     """What an import would save, row by row, and why each skipped row is skipped; the headers
     even before the mapping fits (``problem``). Nothing is written."""
     return _read(body, store, universe)[0]
 
 
-@router.post("/import", response_model=Imported, status_code=HTTPStatus.CREATED)
+@router.post("/import", response_model=LedgerImported, status_code=HTTPStatus.CREATED)
 def commit_import(
-    body: ImportIn, store: Store, universe: Annotated[Universe, Depends(get_universe)]
-) -> Imported:
+    body: LedgerImportIn, store: Store, universe: Annotated[Universe, Depends(get_universe)]
+) -> LedgerImported:
     """Save the rows the preview shows as valid, as one import (undone as one)."""
     preview, valid = _read(body, store, universe)
     if preview.problem is not None:
@@ -510,16 +513,16 @@ def commit_import(
         )
     except LedgerError as exc:
         raise _refused(exc) from exc
-    return Imported(
+    return LedgerImported(
         import_id=import_id or 0, saved=len(valid), skipped=len(preview.rows) - len(valid)
     )
 
 
-@router.get("/imports", response_model=list[ImportOut])
-def list_imports(store: Store) -> list[ImportOut]:
+@router.get("/imports", response_model=list[LedgerImport])
+def list_imports(store: Store) -> list[LedgerImport]:
     """Newest first."""
     return [
-        ImportOut(
+        LedgerImport(
             id=i.id, account_id=i.account_id, created=i.created, file_name=i.file_name, rows=i.rows
         )
         for i in store.imports()
@@ -561,18 +564,18 @@ def delete_mapping(name: str, store: Store) -> Response:
 # Splits
 
 
-@router.get("/splits", response_model=SplitProposals)
+@router.get("/splits", response_model=LedgerSplits)
 def split_proposals(
     store: Store,
     universe: Annotated[Universe, Depends(get_universe)],
     service: Annotated[BarService, Depends(get_bar_service)],
-) -> SplitProposals:
+) -> LedgerSplits:
     """Yahoo's splits of each holding after its oldest lot and not yet in the ledger, for the user
     to confirm (as a ``split`` transaction). Reads Yahoo once a symbol; nothing is written."""
     txns = store.transactions()
     recorded = {(t.account_id, t.symbol, t.day) for t in txns if t.kind == "split"}
     played = book.run(txns, _no_rate)
-    proposals: list[SplitProposal] = []
+    proposals: list[LedgerSplit] = []
     warnings: list[str] = []
     today = date.today()
     for h in played.holdings.values():
@@ -586,10 +589,10 @@ def split_proposals(
             warnings.append(f"{h.symbol}: {exc.detail}")
             continue
         proposals += [
-            SplitProposal(account_id=h.account_id, symbol=h.symbol, day=e.ex_date, ratio=e.value)
+            LedgerSplit(account_id=h.account_id, symbol=h.symbol, day=e.ex_date, ratio=e.value)
             for e in events
             if e.kind == "split"
             and first < e.ex_date <= today
             and (h.account_id, h.symbol, e.ex_date) not in recorded
         ]
-    return SplitProposals(proposals=proposals, warnings=warnings)
+    return LedgerSplits(proposals=proposals, warnings=warnings)

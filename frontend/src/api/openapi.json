@@ -11794,7 +11794,7 @@
               "application/json": {
                 "schema": {
                   "items": {
-                    "$ref": "#/components/schemas/Account"
+                    "$ref": "#/components/schemas/LedgerAccount"
                   },
                   "type": "array",
                   "title": "Response List Accounts Api Ledger Accounts Get"
@@ -11814,7 +11814,7 @@
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/app__api__ledger__AccountIn"
+                "$ref": "#/components/schemas/LedgerAccountIn"
               }
             }
           },
@@ -11826,7 +11826,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/Account"
+                  "$ref": "#/components/schemas/LedgerAccount"
                 }
               }
             }
@@ -11895,7 +11895,7 @@
               "application/json": {
                 "schema": {
                   "items": {
-                    "$ref": "#/components/schemas/Transaction"
+                    "$ref": "#/components/schemas/LedgerTransaction"
                   },
                   "type": "array",
                   "title": "Response List Transactions Api Ledger Transactions Get"
@@ -11916,7 +11916,7 @@
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/TransactionIn"
+                "$ref": "#/components/schemas/LedgerTransactionIn"
               }
             }
           },
@@ -11928,7 +11928,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/Transaction"
+                  "$ref": "#/components/schemas/LedgerTransaction"
                 }
               }
             }
@@ -11995,7 +11995,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/Holdings"
+                  "$ref": "#/components/schemas/LedgerHoldings"
                 }
               }
             }
@@ -12015,7 +12015,7 @@
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/ImportIn"
+                "$ref": "#/components/schemas/LedgerImportIn"
               }
             }
           },
@@ -12027,7 +12027,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/Preview"
+                  "$ref": "#/components/schemas/LedgerPreview"
                 }
               }
             }
@@ -12057,7 +12057,7 @@
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/ImportIn"
+                "$ref": "#/components/schemas/LedgerImportIn"
               }
             }
           },
@@ -12069,7 +12069,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/Imported"
+                  "$ref": "#/components/schemas/LedgerImported"
                 }
               }
             }
@@ -12102,7 +12102,7 @@
               "application/json": {
                 "schema": {
                   "items": {
-                    "$ref": "#/components/schemas/ImportOut"
+                    "$ref": "#/components/schemas/LedgerImport"
                   },
                   "type": "array",
                   "title": "Response List Imports Api Ledger Imports Get"
@@ -12269,7 +12269,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/SplitProposals"
+                  "$ref": "#/components/schemas/LedgerSplits"
                 }
               }
             }
@@ -14682,48 +14682,63 @@
   },
   "components": {
     "schemas": {
-      "Account": {
+      "AccountIn": {
         "properties": {
-          "name": {
-            "type": "string",
-            "maxLength": 60,
-            "minLength": 1,
-            "title": "Name"
+          "assets": {
+            "items": {
+              "$ref": "#/components/schemas/AssetIn"
+            },
+            "type": "array",
+            "maxItems": 60,
+            "title": "Assets"
           },
-          "currency": {
-            "type": "string",
-            "enum": [
-              "ILS",
-              "USD"
+          "use_fx": {
+            "type": "boolean",
+            "title": "Use Fx",
+            "description": "Convert dollar assets by the USD/ILS rate",
+            "default": true
+          },
+          "fx_source": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "boi",
+                  "yahoo"
+                ]
+              },
+              {
+                "type": "null"
+              }
             ],
-            "title": "Currency",
-            "description": "For display: each transaction has its own"
+            "title": "Fx Source",
+            "description": "The dollar rate's source (DEF5): the Bank of Israel's (Yahoo after its last day) or Yahoo's; null: before DEF5 (Yahoo's), so a saved plan does not move"
           },
-          "kind": {
-            "type": "string",
-            "enum": [
-              "brokerage",
-              "study_fund",
-              "provident_fund",
-              "pension",
-              "cash"
-            ],
-            "title": "Kind"
+          "fees": {
+            "$ref": "#/components/schemas/FeesIn",
+            "default": {
+              "deposit_pct": 0.0,
+              "buy_pct": 0.0,
+              "sell_pct": 0.0,
+              "management_pct": 0.0,
+              "monthly_fee": 0.0
+            }
           },
-          "id": {
-            "type": "integer",
-            "title": "Id"
+          "taxes": {
+            "$ref": "#/components/schemas/TaxesIn",
+            "default": {
+              "gains_pct": 25.0,
+              "dividend_pct": 25.0,
+              "base": "nominal",
+              "timing": "end",
+              "rebalance": false,
+              "shield": false
+            }
           }
         },
-        "additionalProperties": false,
         "type": "object",
-        "required": [
-          "name",
-          "currency",
-          "kind",
-          "id"
-        ],
-        "title": "Account"
+        "title": "AccountIn",
+        "description": "The account's mix, fees and taxes. The mix may be empty: an assumed return does not use\nit."
       },
       "AccumulatedOut": {
         "properties": {
@@ -17985,39 +18000,6 @@
         ],
         "title": "BackupsOut"
       },
-      "BalanceOut": {
-        "properties": {
-          "account_id": {
-            "type": "integer",
-            "title": "Account Id"
-          },
-          "day": {
-            "type": "string",
-            "format": "date",
-            "title": "Day"
-          },
-          "amount": {
-            "type": "number",
-            "title": "Amount"
-          },
-          "currency": {
-            "type": "string",
-            "enum": [
-              "ILS",
-              "USD"
-            ],
-            "title": "Currency"
-          }
-        },
-        "type": "object",
-        "required": [
-          "account_id",
-          "day",
-          "amount",
-          "currency"
-        ],
-        "title": "BalanceOut"
-      },
       "Band": {
         "properties": {
           "lo": {
@@ -20119,33 +20101,6 @@
           "name"
         ],
         "title": "Candidate"
-      },
-      "CashOut": {
-        "properties": {
-          "account_id": {
-            "type": "integer",
-            "title": "Account Id"
-          },
-          "currency": {
-            "type": "string",
-            "enum": [
-              "ILS",
-              "USD"
-            ],
-            "title": "Currency"
-          },
-          "amount": {
-            "type": "number",
-            "title": "Amount"
-          }
-        },
-        "type": "object",
-        "required": [
-          "account_id",
-          "currency",
-          "amount"
-        ],
-        "title": "CashOut"
       },
       "Cause": {
         "type": "string",
@@ -23613,7 +23568,7 @@
           },
           "lots": {
             "items": {
-              "$ref": "#/components/schemas/app__api__planner__LotOut"
+              "$ref": "#/components/schemas/LotOut"
             },
             "type": "array",
             "title": "Lots"
@@ -32180,143 +32135,6 @@
         ],
         "title": "HistoryUsed"
       },
-      "HoldingOut": {
-        "properties": {
-          "account_id": {
-            "type": "integer",
-            "title": "Account Id"
-          },
-          "symbol": {
-            "type": "string",
-            "title": "Symbol"
-          },
-          "name": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Name",
-            "description": "The universe's name; None: not a known symbol"
-          },
-          "has_bars": {
-            "type": "boolean",
-            "title": "Has Bars",
-            "description": "False: no bars (outside the universe)"
-          },
-          "currency": {
-            "type": "string",
-            "enum": [
-              "ILS",
-              "USD"
-            ],
-            "title": "Currency"
-          },
-          "units": {
-            "type": "number",
-            "title": "Units"
-          },
-          "cost": {
-            "type": "number",
-            "title": "Cost",
-            "description": "First in, first out, commissions included"
-          },
-          "average_cost": {
-            "type": "number",
-            "title": "Average Cost"
-          },
-          "cost_ils": {
-            "anyOf": [
-              {
-                "type": "number"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Cost Ils",
-            "description": "Each lot at its buy day's rate; None: a rate missing"
-          },
-          "average_cost_ils": {
-            "anyOf": [
-              {
-                "type": "number"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Average Cost Ils"
-          },
-          "lots": {
-            "items": {
-              "$ref": "#/components/schemas/app__api__ledger__LotOut"
-            },
-            "type": "array",
-            "title": "Lots",
-            "description": "Oldest first"
-          }
-        },
-        "type": "object",
-        "required": [
-          "account_id",
-          "symbol",
-          "name",
-          "has_bars",
-          "currency",
-          "units",
-          "cost",
-          "average_cost",
-          "cost_ils",
-          "average_cost_ils",
-          "lots"
-        ],
-        "title": "HoldingOut"
-      },
-      "Holdings": {
-        "properties": {
-          "holdings": {
-            "items": {
-              "$ref": "#/components/schemas/HoldingOut"
-            },
-            "type": "array",
-            "title": "Holdings"
-          },
-          "cash": {
-            "items": {
-              "$ref": "#/components/schemas/CashOut"
-            },
-            "type": "array",
-            "title": "Cash"
-          },
-          "balances": {
-            "items": {
-              "$ref": "#/components/schemas/BalanceOut"
-            },
-            "type": "array",
-            "title": "Balances",
-            "description": "Each account's newest manual balance"
-          },
-          "warnings": {
-            "items": {
-              "type": "string"
-            },
-            "type": "array",
-            "title": "Warnings"
-          }
-        },
-        "type": "object",
-        "required": [
-          "holdings",
-          "cash",
-          "balances",
-          "warnings"
-        ],
-        "title": "Holdings"
-      },
       "HoldoutOut": {
         "properties": {
           "first": {
@@ -33847,95 +33665,6 @@
           "usage"
         ],
         "title": "IdeasResponse"
-      },
-      "ImportIn": {
-        "properties": {
-          "account_id": {
-            "type": "integer",
-            "title": "Account Id"
-          },
-          "file_name": {
-            "type": "string",
-            "maxLength": 200,
-            "minLength": 1,
-            "title": "File Name"
-          },
-          "content": {
-            "type": "string",
-            "maxLength": 3000000,
-            "title": "Content",
-            "description": "The file's bytes, base64"
-          },
-          "mapping": {
-            "$ref": "#/components/schemas/ColumnMapping"
-          }
-        },
-        "additionalProperties": false,
-        "type": "object",
-        "required": [
-          "account_id",
-          "file_name",
-          "content",
-          "mapping"
-        ],
-        "title": "ImportIn"
-      },
-      "ImportOut": {
-        "properties": {
-          "id": {
-            "type": "integer",
-            "title": "Id"
-          },
-          "account_id": {
-            "type": "integer",
-            "title": "Account Id"
-          },
-          "created": {
-            "type": "number",
-            "title": "Created",
-            "description": "UTC epoch seconds"
-          },
-          "file_name": {
-            "type": "string",
-            "title": "File Name"
-          },
-          "rows": {
-            "type": "integer",
-            "title": "Rows"
-          }
-        },
-        "type": "object",
-        "required": [
-          "id",
-          "account_id",
-          "created",
-          "file_name",
-          "rows"
-        ],
-        "title": "ImportOut"
-      },
-      "Imported": {
-        "properties": {
-          "import_id": {
-            "type": "integer",
-            "title": "Import Id"
-          },
-          "saved": {
-            "type": "integer",
-            "title": "Saved"
-          },
-          "skipped": {
-            "type": "integer",
-            "title": "Skipped"
-          }
-        },
-        "type": "object",
-        "required": [
-          "import_id",
-          "saved",
-          "skipped"
-        ],
-        "title": "Imported"
       },
       "InboxList": {
         "properties": {
@@ -36956,6 +36685,923 @@
         ],
         "title": "LearnPage"
       },
+      "LedgerAccount": {
+        "properties": {
+          "name": {
+            "type": "string",
+            "maxLength": 60,
+            "minLength": 1,
+            "title": "Name"
+          },
+          "currency": {
+            "type": "string",
+            "enum": [
+              "ILS",
+              "USD"
+            ],
+            "title": "Currency",
+            "description": "For display: each transaction has its own"
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "brokerage",
+              "study_fund",
+              "provident_fund",
+              "pension",
+              "cash"
+            ],
+            "title": "Kind"
+          },
+          "id": {
+            "type": "integer",
+            "title": "Id"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "name",
+          "currency",
+          "kind",
+          "id"
+        ],
+        "title": "LedgerAccount"
+      },
+      "LedgerAccountIn": {
+        "properties": {
+          "name": {
+            "type": "string",
+            "maxLength": 60,
+            "minLength": 1,
+            "title": "Name"
+          },
+          "currency": {
+            "type": "string",
+            "enum": [
+              "ILS",
+              "USD"
+            ],
+            "title": "Currency",
+            "description": "For display: each transaction has its own"
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "brokerage",
+              "study_fund",
+              "provident_fund",
+              "pension",
+              "cash"
+            ],
+            "title": "Kind"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "name",
+          "currency",
+          "kind"
+        ],
+        "title": "LedgerAccountIn"
+      },
+      "LedgerBalance": {
+        "properties": {
+          "account_id": {
+            "type": "integer",
+            "title": "Account Id"
+          },
+          "day": {
+            "type": "string",
+            "format": "date",
+            "title": "Day"
+          },
+          "amount": {
+            "type": "number",
+            "title": "Amount"
+          },
+          "currency": {
+            "type": "string",
+            "enum": [
+              "ILS",
+              "USD"
+            ],
+            "title": "Currency"
+          }
+        },
+        "type": "object",
+        "required": [
+          "account_id",
+          "day",
+          "amount",
+          "currency"
+        ],
+        "title": "LedgerBalance"
+      },
+      "LedgerCash": {
+        "properties": {
+          "account_id": {
+            "type": "integer",
+            "title": "Account Id"
+          },
+          "currency": {
+            "type": "string",
+            "enum": [
+              "ILS",
+              "USD"
+            ],
+            "title": "Currency"
+          },
+          "amount": {
+            "type": "number",
+            "title": "Amount"
+          }
+        },
+        "type": "object",
+        "required": [
+          "account_id",
+          "currency",
+          "amount"
+        ],
+        "title": "LedgerCash"
+      },
+      "LedgerHolding": {
+        "properties": {
+          "account_id": {
+            "type": "integer",
+            "title": "Account Id"
+          },
+          "symbol": {
+            "type": "string",
+            "title": "Symbol"
+          },
+          "name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Name",
+            "description": "The universe's name; None: not a known symbol"
+          },
+          "has_bars": {
+            "type": "boolean",
+            "title": "Has Bars",
+            "description": "False: no bars (outside the universe)"
+          },
+          "currency": {
+            "type": "string",
+            "enum": [
+              "ILS",
+              "USD"
+            ],
+            "title": "Currency"
+          },
+          "units": {
+            "type": "number",
+            "title": "Units"
+          },
+          "cost": {
+            "type": "number",
+            "title": "Cost",
+            "description": "First in, first out, commissions included"
+          },
+          "average_cost": {
+            "type": "number",
+            "title": "Average Cost"
+          },
+          "cost_ils": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Cost Ils",
+            "description": "Each lot at its buy day's rate; None: a rate missing"
+          },
+          "average_cost_ils": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Average Cost Ils"
+          },
+          "lots": {
+            "items": {
+              "$ref": "#/components/schemas/LedgerLot"
+            },
+            "type": "array",
+            "title": "Lots",
+            "description": "Oldest first"
+          }
+        },
+        "type": "object",
+        "required": [
+          "account_id",
+          "symbol",
+          "name",
+          "has_bars",
+          "currency",
+          "units",
+          "cost",
+          "average_cost",
+          "cost_ils",
+          "average_cost_ils",
+          "lots"
+        ],
+        "title": "LedgerHolding"
+      },
+      "LedgerHoldings": {
+        "properties": {
+          "holdings": {
+            "items": {
+              "$ref": "#/components/schemas/LedgerHolding"
+            },
+            "type": "array",
+            "title": "Holdings"
+          },
+          "cash": {
+            "items": {
+              "$ref": "#/components/schemas/LedgerCash"
+            },
+            "type": "array",
+            "title": "Cash"
+          },
+          "balances": {
+            "items": {
+              "$ref": "#/components/schemas/LedgerBalance"
+            },
+            "type": "array",
+            "title": "Balances",
+            "description": "Each account's newest manual balance"
+          },
+          "warnings": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Warnings"
+          }
+        },
+        "type": "object",
+        "required": [
+          "holdings",
+          "cash",
+          "balances",
+          "warnings"
+        ],
+        "title": "LedgerHoldings"
+      },
+      "LedgerImport": {
+        "properties": {
+          "id": {
+            "type": "integer",
+            "title": "Id"
+          },
+          "account_id": {
+            "type": "integer",
+            "title": "Account Id"
+          },
+          "created": {
+            "type": "number",
+            "title": "Created",
+            "description": "UTC epoch seconds"
+          },
+          "file_name": {
+            "type": "string",
+            "title": "File Name"
+          },
+          "rows": {
+            "type": "integer",
+            "title": "Rows"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "account_id",
+          "created",
+          "file_name",
+          "rows"
+        ],
+        "title": "LedgerImport"
+      },
+      "LedgerImportIn": {
+        "properties": {
+          "account_id": {
+            "type": "integer",
+            "title": "Account Id"
+          },
+          "file_name": {
+            "type": "string",
+            "maxLength": 200,
+            "minLength": 1,
+            "title": "File Name"
+          },
+          "content": {
+            "type": "string",
+            "maxLength": 3000000,
+            "title": "Content",
+            "description": "The file's bytes, base64"
+          },
+          "mapping": {
+            "$ref": "#/components/schemas/ColumnMapping"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "account_id",
+          "file_name",
+          "content",
+          "mapping"
+        ],
+        "title": "LedgerImportIn"
+      },
+      "LedgerImported": {
+        "properties": {
+          "import_id": {
+            "type": "integer",
+            "title": "Import Id"
+          },
+          "saved": {
+            "type": "integer",
+            "title": "Saved"
+          },
+          "skipped": {
+            "type": "integer",
+            "title": "Skipped"
+          }
+        },
+        "type": "object",
+        "required": [
+          "import_id",
+          "saved",
+          "skipped"
+        ],
+        "title": "LedgerImported"
+      },
+      "LedgerLot": {
+        "properties": {
+          "day": {
+            "type": "string",
+            "format": "date",
+            "title": "Day"
+          },
+          "units": {
+            "type": "number",
+            "title": "Units"
+          },
+          "cost": {
+            "type": "number",
+            "title": "Cost"
+          },
+          "cost_ils": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Cost Ils"
+          }
+        },
+        "type": "object",
+        "required": [
+          "day",
+          "units",
+          "cost",
+          "cost_ils"
+        ],
+        "title": "LedgerLot"
+      },
+      "LedgerPreview": {
+        "properties": {
+          "encoding": {
+            "type": "string",
+            "title": "Encoding"
+          },
+          "delimiter": {
+            "type": "string",
+            "title": "Delimiter"
+          },
+          "headers": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Headers"
+          },
+          "problem": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Problem",
+            "description": "Why the mapping does not fit the file yet"
+          },
+          "rows": {
+            "items": {
+              "$ref": "#/components/schemas/LedgerPreviewRow"
+            },
+            "type": "array",
+            "title": "Rows"
+          },
+          "valid": {
+            "type": "integer",
+            "title": "Valid"
+          }
+        },
+        "type": "object",
+        "required": [
+          "encoding",
+          "delimiter",
+          "headers",
+          "problem",
+          "rows",
+          "valid"
+        ],
+        "title": "LedgerPreview"
+      },
+      "LedgerPreviewRow": {
+        "properties": {
+          "line": {
+            "type": "integer",
+            "title": "Line",
+            "description": "The row's line in the file"
+          },
+          "cells": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Cells"
+          },
+          "transaction": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/LedgerTransaction"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "error": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Error",
+            "description": "Why the row is skipped"
+          }
+        },
+        "type": "object",
+        "required": [
+          "line",
+          "cells",
+          "transaction",
+          "error"
+        ],
+        "title": "LedgerPreviewRow"
+      },
+      "LedgerSplit": {
+        "properties": {
+          "account_id": {
+            "type": "integer",
+            "title": "Account Id"
+          },
+          "symbol": {
+            "type": "string",
+            "title": "Symbol"
+          },
+          "day": {
+            "type": "string",
+            "format": "date",
+            "title": "Day",
+            "description": "The ex date"
+          },
+          "ratio": {
+            "type": "number",
+            "title": "Ratio",
+            "description": "New units per old unit"
+          }
+        },
+        "type": "object",
+        "required": [
+          "account_id",
+          "symbol",
+          "day",
+          "ratio"
+        ],
+        "title": "LedgerSplit"
+      },
+      "LedgerSplits": {
+        "properties": {
+          "proposals": {
+            "items": {
+              "$ref": "#/components/schemas/LedgerSplit"
+            },
+            "type": "array",
+            "title": "Proposals"
+          },
+          "warnings": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Warnings"
+          }
+        },
+        "type": "object",
+        "required": [
+          "proposals",
+          "warnings"
+        ],
+        "title": "LedgerSplits"
+      },
+      "LedgerTransaction": {
+        "properties": {
+          "id": {
+            "type": "integer",
+            "title": "Id"
+          },
+          "account_id": {
+            "type": "integer",
+            "title": "Account Id"
+          },
+          "day": {
+            "type": "string",
+            "format": "date",
+            "title": "Day"
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "opening_lot",
+              "buy",
+              "sell",
+              "dividend",
+              "deposit",
+              "withdrawal",
+              "fee",
+              "tax",
+              "split",
+              "fx",
+              "balance"
+            ],
+            "title": "Kind"
+          },
+          "currency": {
+            "type": "string",
+            "enum": [
+              "ILS",
+              "USD"
+            ],
+            "title": "Currency"
+          },
+          "symbol": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Symbol"
+          },
+          "units": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Units"
+          },
+          "price": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Price",
+            "description": "A trade's gross over its units"
+          },
+          "amount": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Amount"
+          },
+          "fee": {
+            "type": "number",
+            "title": "Fee"
+          },
+          "tax": {
+            "type": "number",
+            "title": "Tax"
+          },
+          "ratio": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Ratio"
+          },
+          "to_currency": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "ILS",
+                  "USD"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "To Currency"
+          },
+          "to_amount": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "To Amount"
+          },
+          "value_date": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Value Date"
+          },
+          "note": {
+            "type": "string",
+            "title": "Note"
+          },
+          "import_id": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Import Id"
+          },
+          "warning": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Warning",
+            "description": "A trade on a day its exchange was closed"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "account_id",
+          "day",
+          "kind",
+          "currency",
+          "symbol",
+          "units",
+          "price",
+          "amount",
+          "fee",
+          "tax",
+          "ratio",
+          "to_currency",
+          "to_amount",
+          "value_date",
+          "note",
+          "import_id",
+          "warning"
+        ],
+        "title": "LedgerTransaction"
+      },
+      "LedgerTransactionIn": {
+        "properties": {
+          "account_id": {
+            "type": "integer",
+            "title": "Account Id"
+          },
+          "day": {
+            "type": "string",
+            "format": "date",
+            "title": "Day",
+            "description": "The trade day (the rate's day)"
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "opening_lot",
+              "buy",
+              "sell",
+              "dividend",
+              "deposit",
+              "withdrawal",
+              "fee",
+              "tax",
+              "split",
+              "fx",
+              "balance"
+            ],
+            "title": "Kind"
+          },
+          "currency": {
+            "type": "string",
+            "enum": [
+              "ILS",
+              "USD"
+            ],
+            "title": "Currency"
+          },
+          "symbol": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 32
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Symbol"
+          },
+          "units": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Units",
+            "description": "A trade's units"
+          },
+          "price": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Price",
+            "description": "A trade's price per unit"
+          },
+          "amount": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Amount",
+            "description": "A trade's gross total, a dividend's gross, a balance, or the cash moved (a tax below 0 is a refund)"
+          },
+          "fee": {
+            "type": "number",
+            "title": "Fee",
+            "description": "A trade's or a conversion's commission",
+            "default": 0.0
+          },
+          "tax": {
+            "type": "number",
+            "title": "Tax",
+            "description": "A dividend's tax withheld",
+            "default": 0.0
+          },
+          "ratio": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Ratio",
+            "description": "A split's new units per old unit"
+          },
+          "to_currency": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "ILS",
+                  "USD"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "To Currency",
+            "description": "A conversion's other currency"
+          },
+          "to_amount": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "To Amount",
+            "description": "A conversion's amount received"
+          },
+          "value_date": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Value Date",
+            "description": "Kept; not computed with"
+          },
+          "note": {
+            "type": "string",
+            "maxLength": 500,
+            "title": "Note",
+            "default": ""
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "account_id",
+          "day",
+          "kind",
+          "currency"
+        ],
+        "title": "LedgerTransactionIn",
+        "description": "A transaction typed in the form. A trade takes ``units`` and ``price`` or ``amount`` (its\ngross total, which wins when both are given)."
+      },
       "LessonCell": {
         "properties": {
           "weekday": {
@@ -37782,6 +38428,50 @@
         ],
         "title": "LivePosition"
       },
+      "LotOut": {
+        "properties": {
+          "symbol": {
+            "type": "string",
+            "title": "Symbol"
+          },
+          "date": {
+            "type": "string",
+            "format": "date",
+            "title": "Date"
+          },
+          "price": {
+            "type": "number",
+            "title": "Price"
+          },
+          "fx": {
+            "type": "number",
+            "title": "Fx"
+          },
+          "units": {
+            "type": "number",
+            "title": "Units"
+          },
+          "cost": {
+            "type": "number",
+            "title": "Cost"
+          },
+          "value": {
+            "type": "number",
+            "title": "Value"
+          }
+        },
+        "type": "object",
+        "required": [
+          "symbol",
+          "date",
+          "price",
+          "fx",
+          "units",
+          "cost",
+          "value"
+        ],
+        "title": "LotOut"
+      },
       "Luck": {
         "properties": {
           "copies": {
@@ -38355,7 +39045,7 @@
             }
           },
           "market": {
-            "$ref": "#/components/schemas/app__api__withdraw__AccountIn",
+            "$ref": "#/components/schemas/AccountIn",
             "description": "The mix (unused on an assumed return), the fees and the taxes"
           },
           "inflation": {
@@ -45674,58 +46364,6 @@
         ],
         "title": "PracticeResult"
       },
-      "Preview": {
-        "properties": {
-          "encoding": {
-            "type": "string",
-            "title": "Encoding"
-          },
-          "delimiter": {
-            "type": "string",
-            "title": "Delimiter"
-          },
-          "headers": {
-            "items": {
-              "type": "string"
-            },
-            "type": "array",
-            "title": "Headers"
-          },
-          "problem": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Problem",
-            "description": "Why the mapping does not fit the file yet"
-          },
-          "rows": {
-            "items": {
-              "$ref": "#/components/schemas/PreviewRow"
-            },
-            "type": "array",
-            "title": "Rows"
-          },
-          "valid": {
-            "type": "integer",
-            "title": "Valid"
-          }
-        },
-        "type": "object",
-        "required": [
-          "encoding",
-          "delimiter",
-          "headers",
-          "problem",
-          "rows",
-          "valid"
-        ],
-        "title": "Preview"
-      },
       "PreviewOut": {
         "properties": {
           "edges": {
@@ -45934,52 +46572,6 @@
         ],
         "title": "PreviewRequest",
         "description": "A parametric symbol's statistics, its seed and its length (no name needed)."
-      },
-      "PreviewRow": {
-        "properties": {
-          "line": {
-            "type": "integer",
-            "title": "Line",
-            "description": "The row's line in the file"
-          },
-          "cells": {
-            "items": {
-              "type": "string"
-            },
-            "type": "array",
-            "title": "Cells"
-          },
-          "transaction": {
-            "anyOf": [
-              {
-                "$ref": "#/components/schemas/Transaction"
-              },
-              {
-                "type": "null"
-              }
-            ]
-          },
-          "error": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Error",
-            "description": "Why the row is skipped"
-          }
-        },
-        "type": "object",
-        "required": [
-          "line",
-          "cells",
-          "transaction",
-          "error"
-        ],
-        "title": "PreviewRow"
       },
       "PriceRule": {
         "properties": {
@@ -50290,7 +50882,7 @@
             }
           },
           "market": {
-            "$ref": "#/components/schemas/app__api__withdraw__AccountIn",
+            "$ref": "#/components/schemas/AccountIn",
             "description": "The mix (unused on an assumed return), the fees and the taxes"
           },
           "inflation": {
@@ -58294,61 +58886,6 @@
         "title": "SplitOut",
         "description": "The real end value with the share ``weight`` of the money in x and the rest in y."
       },
-      "SplitProposal": {
-        "properties": {
-          "account_id": {
-            "type": "integer",
-            "title": "Account Id"
-          },
-          "symbol": {
-            "type": "string",
-            "title": "Symbol"
-          },
-          "day": {
-            "type": "string",
-            "format": "date",
-            "title": "Day",
-            "description": "The ex date"
-          },
-          "ratio": {
-            "type": "number",
-            "title": "Ratio",
-            "description": "New units per old unit"
-          }
-        },
-        "type": "object",
-        "required": [
-          "account_id",
-          "symbol",
-          "day",
-          "ratio"
-        ],
-        "title": "SplitProposal"
-      },
-      "SplitProposals": {
-        "properties": {
-          "proposals": {
-            "items": {
-              "$ref": "#/components/schemas/SplitProposal"
-            },
-            "type": "array",
-            "title": "Proposals"
-          },
-          "warnings": {
-            "items": {
-              "type": "string"
-            },
-            "type": "array",
-            "title": "Warnings"
-          }
-        },
-        "type": "object",
-        "required": [
-          "proposals",
-          "warnings"
-        ],
-        "title": "SplitProposals"
-      },
       "Spread": {
         "properties": {
           "p5": {
@@ -64428,367 +64965,6 @@
         ],
         "title": "TrailPoint"
       },
-      "Transaction": {
-        "properties": {
-          "id": {
-            "type": "integer",
-            "title": "Id"
-          },
-          "account_id": {
-            "type": "integer",
-            "title": "Account Id"
-          },
-          "day": {
-            "type": "string",
-            "format": "date",
-            "title": "Day"
-          },
-          "kind": {
-            "type": "string",
-            "enum": [
-              "opening_lot",
-              "buy",
-              "sell",
-              "dividend",
-              "deposit",
-              "withdrawal",
-              "fee",
-              "tax",
-              "split",
-              "fx",
-              "balance"
-            ],
-            "title": "Kind"
-          },
-          "currency": {
-            "type": "string",
-            "enum": [
-              "ILS",
-              "USD"
-            ],
-            "title": "Currency"
-          },
-          "symbol": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Symbol"
-          },
-          "units": {
-            "anyOf": [
-              {
-                "type": "number"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Units"
-          },
-          "price": {
-            "anyOf": [
-              {
-                "type": "number"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Price",
-            "description": "A trade's gross over its units"
-          },
-          "amount": {
-            "anyOf": [
-              {
-                "type": "number"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Amount"
-          },
-          "fee": {
-            "type": "number",
-            "title": "Fee"
-          },
-          "tax": {
-            "type": "number",
-            "title": "Tax"
-          },
-          "ratio": {
-            "anyOf": [
-              {
-                "type": "number"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Ratio"
-          },
-          "to_currency": {
-            "anyOf": [
-              {
-                "type": "string",
-                "enum": [
-                  "ILS",
-                  "USD"
-                ]
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "To Currency"
-          },
-          "to_amount": {
-            "anyOf": [
-              {
-                "type": "number"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "To Amount"
-          },
-          "value_date": {
-            "anyOf": [
-              {
-                "type": "string",
-                "format": "date"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Value Date"
-          },
-          "note": {
-            "type": "string",
-            "title": "Note"
-          },
-          "import_id": {
-            "anyOf": [
-              {
-                "type": "integer"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Import Id"
-          },
-          "warning": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Warning",
-            "description": "A trade on a day its exchange was closed"
-          }
-        },
-        "type": "object",
-        "required": [
-          "id",
-          "account_id",
-          "day",
-          "kind",
-          "currency",
-          "symbol",
-          "units",
-          "price",
-          "amount",
-          "fee",
-          "tax",
-          "ratio",
-          "to_currency",
-          "to_amount",
-          "value_date",
-          "note",
-          "import_id",
-          "warning"
-        ],
-        "title": "Transaction"
-      },
-      "TransactionIn": {
-        "properties": {
-          "account_id": {
-            "type": "integer",
-            "title": "Account Id"
-          },
-          "day": {
-            "type": "string",
-            "format": "date",
-            "title": "Day",
-            "description": "The trade day (the rate's day)"
-          },
-          "kind": {
-            "type": "string",
-            "enum": [
-              "opening_lot",
-              "buy",
-              "sell",
-              "dividend",
-              "deposit",
-              "withdrawal",
-              "fee",
-              "tax",
-              "split",
-              "fx",
-              "balance"
-            ],
-            "title": "Kind"
-          },
-          "currency": {
-            "type": "string",
-            "enum": [
-              "ILS",
-              "USD"
-            ],
-            "title": "Currency"
-          },
-          "symbol": {
-            "anyOf": [
-              {
-                "type": "string",
-                "maxLength": 32
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Symbol"
-          },
-          "units": {
-            "anyOf": [
-              {
-                "type": "number"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Units",
-            "description": "A trade's units"
-          },
-          "price": {
-            "anyOf": [
-              {
-                "type": "number"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Price",
-            "description": "A trade's price per unit"
-          },
-          "amount": {
-            "anyOf": [
-              {
-                "type": "number"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Amount",
-            "description": "A trade's gross total, a dividend's gross, a balance, or the cash moved (a tax below 0 is a refund)"
-          },
-          "fee": {
-            "type": "number",
-            "title": "Fee",
-            "description": "A trade's or a conversion's commission",
-            "default": 0.0
-          },
-          "tax": {
-            "type": "number",
-            "title": "Tax",
-            "description": "A dividend's tax withheld",
-            "default": 0.0
-          },
-          "ratio": {
-            "anyOf": [
-              {
-                "type": "number"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Ratio",
-            "description": "A split's new units per old unit"
-          },
-          "to_currency": {
-            "anyOf": [
-              {
-                "type": "string",
-                "enum": [
-                  "ILS",
-                  "USD"
-                ]
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "To Currency",
-            "description": "A conversion's other currency"
-          },
-          "to_amount": {
-            "anyOf": [
-              {
-                "type": "number"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "To Amount",
-            "description": "A conversion's amount received"
-          },
-          "value_date": {
-            "anyOf": [
-              {
-                "type": "string",
-                "format": "date"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Value Date",
-            "description": "Kept; not computed with"
-          },
-          "note": {
-            "type": "string",
-            "maxLength": 500,
-            "title": "Note",
-            "default": ""
-          }
-        },
-        "additionalProperties": false,
-        "type": "object",
-        "required": [
-          "account_id",
-          "day",
-          "kind",
-          "currency"
-        ],
-        "title": "TransactionIn",
-        "description": "A transaction typed in the form. A trade takes ``units`` and ``price`` or ``amount`` (its\ngross total, which wins when both are given)."
-      },
       "Transform": {
         "type": "string",
         "enum": [
@@ -67883,7 +68059,7 @@
             }
           },
           "market": {
-            "$ref": "#/components/schemas/app__api__withdraw__AccountIn",
+            "$ref": "#/components/schemas/AccountIn",
             "description": "The mix (unused on an assumed return), the fees and the taxes"
           },
           "inflation": {
@@ -68208,7 +68384,7 @@
             }
           },
           "market": {
-            "$ref": "#/components/schemas/app__api__withdraw__AccountIn",
+            "$ref": "#/components/schemas/AccountIn",
             "description": "The mix (unused on an assumed return), the fees and the taxes"
           },
           "inflation": {
@@ -68813,124 +68989,6 @@
         ],
         "title": "WindowOut"
       },
-      "app__api__ledger__AccountIn": {
-        "properties": {
-          "name": {
-            "type": "string",
-            "maxLength": 60,
-            "minLength": 1,
-            "title": "Name"
-          },
-          "currency": {
-            "type": "string",
-            "enum": [
-              "ILS",
-              "USD"
-            ],
-            "title": "Currency",
-            "description": "For display: each transaction has its own"
-          },
-          "kind": {
-            "type": "string",
-            "enum": [
-              "brokerage",
-              "study_fund",
-              "provident_fund",
-              "pension",
-              "cash"
-            ],
-            "title": "Kind"
-          }
-        },
-        "additionalProperties": false,
-        "type": "object",
-        "required": [
-          "name",
-          "currency",
-          "kind"
-        ],
-        "title": "AccountIn"
-      },
-      "app__api__ledger__LotOut": {
-        "properties": {
-          "day": {
-            "type": "string",
-            "format": "date",
-            "title": "Day"
-          },
-          "units": {
-            "type": "number",
-            "title": "Units"
-          },
-          "cost": {
-            "type": "number",
-            "title": "Cost"
-          },
-          "cost_ils": {
-            "anyOf": [
-              {
-                "type": "number"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Cost Ils"
-          }
-        },
-        "type": "object",
-        "required": [
-          "day",
-          "units",
-          "cost",
-          "cost_ils"
-        ],
-        "title": "LotOut"
-      },
-      "app__api__planner__LotOut": {
-        "properties": {
-          "symbol": {
-            "type": "string",
-            "title": "Symbol"
-          },
-          "date": {
-            "type": "string",
-            "format": "date",
-            "title": "Date"
-          },
-          "price": {
-            "type": "number",
-            "title": "Price"
-          },
-          "fx": {
-            "type": "number",
-            "title": "Fx"
-          },
-          "units": {
-            "type": "number",
-            "title": "Units"
-          },
-          "cost": {
-            "type": "number",
-            "title": "Cost"
-          },
-          "value": {
-            "type": "number",
-            "title": "Value"
-          }
-        },
-        "type": "object",
-        "required": [
-          "symbol",
-          "date",
-          "price",
-          "fx",
-          "units",
-          "cost",
-          "value"
-        ],
-        "title": "LotOut"
-      },
       "app__api__ranking_run__LeftOut": {
         "properties": {
           "reason": {
@@ -69096,64 +69154,6 @@
           "cash"
         ],
         "title": "AccountOut"
-      },
-      "app__api__withdraw__AccountIn": {
-        "properties": {
-          "assets": {
-            "items": {
-              "$ref": "#/components/schemas/AssetIn"
-            },
-            "type": "array",
-            "maxItems": 60,
-            "title": "Assets"
-          },
-          "use_fx": {
-            "type": "boolean",
-            "title": "Use Fx",
-            "description": "Convert dollar assets by the USD/ILS rate",
-            "default": true
-          },
-          "fx_source": {
-            "anyOf": [
-              {
-                "type": "string",
-                "enum": [
-                  "boi",
-                  "yahoo"
-                ]
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Fx Source",
-            "description": "The dollar rate's source (DEF5): the Bank of Israel's (Yahoo after its last day) or Yahoo's; null: before DEF5 (Yahoo's), so a saved plan does not move"
-          },
-          "fees": {
-            "$ref": "#/components/schemas/FeesIn",
-            "default": {
-              "deposit_pct": 0.0,
-              "buy_pct": 0.0,
-              "sell_pct": 0.0,
-              "management_pct": 0.0,
-              "monthly_fee": 0.0
-            }
-          },
-          "taxes": {
-            "$ref": "#/components/schemas/TaxesIn",
-            "default": {
-              "gains_pct": 25.0,
-              "dividend_pct": 25.0,
-              "base": "nominal",
-              "timing": "end",
-              "rebalance": false,
-              "shield": false
-            }
-          }
-        },
-        "type": "object",
-        "title": "AccountIn",
-        "description": "The account's mix, fees and taxes. The mix may be empty: an assumed return does not use\nit."
       },
       "app__assistant__chat__ScreenIndicator": {
         "properties": {
