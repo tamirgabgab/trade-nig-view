@@ -7,6 +7,9 @@ changed); the limits; what the next question says of a run. No socket opens."""
 from __future__ import annotations
 
 import dataclasses
+import json
+import re
+import threading
 import time
 from datetime import date
 from pathlib import Path
@@ -30,7 +33,7 @@ from app.tools.mcp_server import tools as mcp_tools
 from tests.api.claude_sse import Claude, events, text
 from tests.api.test_agent import _Inline  # pyright: ignore[reportPrivateUsage]
 from tests.tools.conftest import MODEL, tables
-from tests.tools.test_chat import ask
+from tests.tools.test_chat import ask, parse
 from tests.tools.test_proposals import ROW, WHY, app_with_claude, checks, claude, propose
 
 __all__ = ["app_with_claude", "claude"]  # the fixtures
@@ -331,6 +334,52 @@ def test_the_chat_starts_one_run_an_answer_and_reports_it_with_the_next_question
     turn = claude.bodies[2]["messages"][-1]["content"][0]["text"]
     assert f"<research>\n{cards[0]['id']} run {run_id}: finished" in turn
     assert "(research)" not in turn  # not among the cards' states
+
+
+def test_a_stop_while_the_research_is_proposed_keeps_its_card(
+    app_with_claude: TestClient, claude: Claude, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """A Stop does not end the worker thread that starts the run (XY18): the check finishes,
+    its card and its result are kept, then the answer stops; the next question reports it."""
+    monkeypatch.setattr(agent_api, "ProcessPoolExecutor", _Inline)
+    started, real = threading.Event(), proposals.check
+
+    def slow(name: str, *rest: Any) -> proposals.ChatProposal:
+        if name == "propose_research_run":
+            started.set()
+            time.sleep(0.5)  # the Stop comes in here
+        return real(name, *rest)
+
+    monkeypatch.setattr(proposals, "check", slow)
+    claude.answer(events([propose("propose_research_run", {"request": REQUEST}, 1)], "tool_use"))
+    with app_with_claude.stream("POST", "/api/assistant/chat", json={"text": "Find one"}) as r:
+        chunks = r.iter_text()
+        buffer = ""
+        while "event: start" not in buffer:
+            buffer += next(chunks)
+        cid = json.loads(re.search(r"data: (.*)", buffer).group(1))["conversation_id"]  # type: ignore[union-attr]
+
+        def stop() -> None:
+            started.wait(10)
+            app_with_claude.post(f"/api/assistant/chat/{cid}/stop")
+
+        stopper = threading.Thread(target=stop)
+        stopper.start()
+        got = parse([buffer, *chunks])
+        stopper.join()
+    assert got[-1][1]["message"]["stopped"] is True
+    (card,) = [d for n, d in got if n == "proposal"]
+    run_id = card["body"]["run"]
+    kept = app_with_claude.get(f"/api/assistant/conversations/{cid}").json()["messages"][-1]
+    assert [p["proposal"]["id"] for p in kept["parts"] if p["kind"] == "proposal"] == [card["id"]]
+    _wait_run(app_with_claude, run_id)
+    claude.answer(events([text("It found nothing.")]))
+    ask(app_with_claude, "What did it find?", conversation_id=cid)
+    history = claude.bodies[-1]["messages"]
+    results = [b for m in history if m["role"] == "user" for b in m["content"]]
+    told = [b["content"] for b in results if b.get("tool_use_id") == card["id"]]
+    assert told == [chat.STARTED.format(run=run_id)]
+    assert f"{card['id']} run {run_id}: finished" in history[-1]["content"][0]["text"]
 
 
 def test_past_three_agent_variants_each_is_refused(

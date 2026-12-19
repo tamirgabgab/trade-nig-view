@@ -309,6 +309,8 @@ class _Loop:
     proposed: int = 0
     refusals: dict[str, int] = field(default_factory=dict[str, int])
     by_kind: dict[str, int] = field(default_factory=dict[str, int])
+    #: A research card a Stop came in on: kept, with its result, before the stop (XY18).
+    late: Json | None = None
 
     async def round(self) -> BetaMessage:
         """One request, its text streamed; counted once, also when it is stopped."""
@@ -364,6 +366,8 @@ class _Loop:
             for use in uses:
                 results.append(await self._one(use))  # noqa: PERF401 - kept as each one ends
         except asyncio.CancelledError:
+            if self.late is not None:
+                results.append(self.late)
             done = {r["tool_use_id"] for r in results}
             results += [_result(u, False, STOPPED) for u in uses if u["id"] not in done]
             self.answer.api.append({"role": "user", "content": results})
@@ -408,9 +412,27 @@ class _Loop:
             card = proposals.refused(call_id, kind, reason, "refused twice in this answer")
         else:
             results = _tool_results(self.answer.api)
-            card = await anyio.to_thread.run_sync(
+            check = anyio.to_thread.run_sync(
                 proposals.check, name, args, call_id, self.checks, results
             )
+            if kind != "research":
+                card = await check
+            else:
+                # A Stop does not end the worker thread: the run it starts gets its card (XY18).
+                checking = asyncio.ensure_future(check)
+                try:
+                    card = await asyncio.shield(checking)
+                except asyncio.CancelledError:
+                    card = await checking
+                    self.late = await self._shown(use, kind, card)
+                    raise
+        return await self._shown(use, kind, card, over)
+
+    async def _shown(
+        self, use: Json, kind: proposals.Kind, card: proposals.ChatProposal, over: bool = False
+    ) -> Json:
+        """The card shown and kept, and what Claude is told of it."""
+        name = use["name"]
         shown = card.model_dump(mode="json")
         self.answer.parts.append({"kind": "proposal", "proposal": shown})
         await self.emit("proposal", shown)
