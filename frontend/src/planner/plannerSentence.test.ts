@@ -25,7 +25,7 @@ import {
   studyStory,
   withdrawManyStory,
   withdrawStory,
-} from './plannerStory.ts';
+} from './plannerSentence.ts';
 
 const NAMES: [string, string] = ['Apartment', 'Market'];
 

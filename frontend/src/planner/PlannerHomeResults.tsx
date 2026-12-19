@@ -1,6 +1,6 @@
 import type { HomeResult } from '../api/planner.ts';
 import { PlannerStory } from './PlannerStory.tsx';
-import { homeStory } from './plannerStory.ts';
+import { homeStory } from './plannerSentence.ts';
 import { datesIn, formatDay } from '../components/calendar.ts';
 import { format } from '../components/formatNumber.ts';
 import styles from './Planner.module.css';

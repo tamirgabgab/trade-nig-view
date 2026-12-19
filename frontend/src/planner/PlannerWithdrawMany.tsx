@@ -1,7 +1,7 @@
 import { useState } from 'react';
 
 import { PlannerStory } from './PlannerStory.tsx';
-import { withdrawManyStory } from './plannerStory.ts';
+import { withdrawManyStory } from './plannerSentence.ts';
 import type { WithdrawBound, WithdrawManyResult, WithdrawVehicle } from '../api/planner.ts';
 import panel from '../components/IndicatorSettingsPanel.module.css';
 import styles from './Planner.module.css';

@@ -1,7 +1,7 @@
 import { useState } from 'react';
 
 import { PlannerStory } from './PlannerStory.tsx';
-import { simulationStory } from './plannerStory.ts';
+import { simulationStory } from './plannerSentence.ts';
 import type { OptionRisk, SimulationResult } from '../api/planner.ts';
 import styles from './Planner.module.css';
 import { CsvButton } from '../components/CsvButton.tsx';

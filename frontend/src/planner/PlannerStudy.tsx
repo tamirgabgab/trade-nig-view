@@ -1,6 +1,6 @@
 import type { StudyResult } from '../api/planner.ts';
 import { PlannerStory } from './PlannerStory.tsx';
-import { studyStory } from './plannerStory.ts';
+import { studyStory } from './plannerSentence.ts';
 import styles from './Planner.module.css';
 import { PlannerCards, type PlannerCard } from './PlannerCards.tsx';
 import { PlannerHeading } from './PlannerHeading.tsx';
