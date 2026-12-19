@@ -13,8 +13,9 @@ short for the window is left out and listed; the weights are its share of what i
 a day ahead: the Normal one with the window's mean and the covariance of Settings > Quant's
 estimator, and the filtered historical simulation (EWMA with Settings > Quant's :math:`\lambda`).
 The returns are on the days every column has (``covariance.grid``): a symbol whose history would
-leave fewer than :data:`MIN_PERIODS` of them is left out first, the youngest first. A symbol held
-directly and through a basket is two columns; their components are added for the table.
+leave fewer than :data:`MIN_PERIODS` of them is left out, the one cutting the most days first. A
+symbol held directly and through a basket is two columns; their components are added for the
+table.
 
 **Warnings** (answer 13): the largest holding, currency and sector (not Cash, not Unclassified)
 against their thresholds; the largest component VaR (Normal) as a share of the VaR; and the five
@@ -124,9 +125,10 @@ def _returns(
     excluded: list[tuple[str, float, str]],
 ) -> tuple[FloatArray, NDArray[np.int64]]:
     """The columns' shekel returns on their common days (the last ``window``) and those days;
-    a symbol that leaves fewer than :data:`MIN_PERIODS` is dropped from ``keys``, youngest first."""
-    while True:
-        symbols = sorted({s for s, _ in keys if s is not None})
+    while fewer than :data:`MIN_PERIODS` remain, the symbol whose removal leaves the most is
+    dropped from ``keys`` (the youngest on a tie)."""
+
+    def common(symbols: list[str]) -> tuple[FloatArray, NDArray[np.int64], bool] | None:
         series = [p for s in symbols if (p := price_of(s)) is not None]
         days, values = [p.days for p in series], [p.adj for p in series]
         dollar = fx is not None and any(k > 0 for _, k in keys)
@@ -134,19 +136,29 @@ def _returns(
             days.append(fx.days)
             values.append(fx.close)
         if not days:
-            return np.zeros((0, len(keys))), np.zeros(0, dtype=np.int64)
+            return None
         periods, prices = covariance.grid(days, values, "daily")
         r = covariance.simple_returns(prices)
         ok = np.isfinite(r).all(axis=1)
-        r, ends = r[ok][-window:], periods[1:][ok][-window:]
+        return r[ok][-window:], periods[1:][ok][-window:], dollar
+
+    while True:
+        symbols = sorted({s for s, _ in keys if s is not None})
+        got = common(symbols)
+        if got is None:
+            return np.zeros((0, len(keys))), np.zeros(0, dtype=np.int64)
+        r, ends, dollar = got
         if len(r) >= MIN_PERIODS or not symbols:
             at = {s: j for j, s in enumerate(symbols)}
             rx = r[:, -1] if dollar else None
             return np.column_stack([_column(r, at, rx, s, k) for s, k in keys]), ends
-        first = {s: int(p.days[0]) for s, p in zip(symbols, series, strict=True)}
-        youngest = max(symbols, key=lambda s: (first[s], s))
-        for key in [k for k in keys if k[0] == youngest]:
-            excluded.append((youngest, columns[key], "History too short for the window"))
+        first = {s: int(p.days[0]) for s in symbols if (p := price_of(s)) is not None}
+        left = {
+            s: len(g[1]) if (g := common([o for o in symbols if o != s])) else 0 for s in symbols
+        }
+        worst = max(symbols, key=lambda s: (left[s], first.get(s, 0), s))
+        for key in [k for k in keys if k[0] == worst]:
+            excluded.append((worst, columns[key], "History too short for the window"))
             keys.remove(key)
         if not keys:
             return np.zeros((0, 0)), np.zeros(0, dtype=np.int64)

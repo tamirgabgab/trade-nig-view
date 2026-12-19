@@ -133,3 +133,17 @@ def test_the_var_share_warning_reads_the_normal_components() -> None:
     r.lines = [rk.RiskLine("A", 600, 0.6, 0.015, 0.0), rk.RiskLine("B", 400, 0.4, 0.005, 0.0)]
     c = _check(rk.checks([_pos("A", 600), _pos("B", 400)], r, T), "var_share")  # type: ignore[arg-type]
     assert (c.name, c.value, c.fired) == ("A", pytest.approx(0.75), True)
+
+
+def test_a_sparse_series_is_left_out_before_a_younger_long_one() -> None:
+    """T's three typed prices start before B's bars: T, not B, is what cuts the common days."""
+    sparse = np.array([(D0 + timedelta(days=k)).toordinal() for k in (10, 150, 290)])
+    prices = {
+        "A": _series(1),
+        "B": _series(2, start=100),
+        "T": perf.Prices(sparse, np.array([10.0, 11, 12]), np.array([10.0, 11, 12]), "ILS"),
+    }
+    lines = [_pos("A", 1000), _pos("B", 1000), _pos("T", 500)]
+    got = rk.risk(lines, prices.get, None, 0.95, 252, "sample", 0.94)
+    assert [n for n, _, _ in got.excluded] == ["T"]
+    assert got.covered == 2000
