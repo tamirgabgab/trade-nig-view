@@ -64,8 +64,8 @@ const TABS = [
 ] as const;
 
 /** The real portfolio's ledger (XY12, ADR 0190): marked "Real", apart from Agents' paper
- *  accounts. Typed or imported from a file; nothing here reaches a broker, and no Claude tool
- *  reads it. The Holdings tab: units and cost; the Performance tab: values and returns (XY13). */
+ *  accounts. Typed or imported from a file; nothing here reaches a broker, and Claude reads it
+ *  only with XY16's switch on. The Holdings tab: units and cost; the Performance tab: values and returns (XY13). */
 export function PortfolioPage({ className }: { className: string | undefined }) {
   const accounts = useLedgerAccounts();
   const holdings = useLedgerHoldings();

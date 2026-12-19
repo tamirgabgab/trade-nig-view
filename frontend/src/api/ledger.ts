@@ -5,7 +5,7 @@ import { apiDelete, apiGet, apiPost, apiPut, checked, type Schemas } from './cli
 
 /**
  * The real portfolio's ledger (XY12, ADR 0190): `/api/ledger`. Typed or imported from a file;
- * nothing here reaches a broker. No Claude tool reads it (XY16's switch).
+ * nothing here reaches a broker. Claude reads it only with XY16's switch on.
  */
 export type LedgerAccount = Schemas['LedgerAccount'];
 export type LedgerAccountIn = Schemas['LedgerAccountIn'];

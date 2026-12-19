@@ -3,8 +3,9 @@ at their first-in-first-out cost, CSV imports with a preview and an undo, saved 
 and splits proposed from Yahoo's corporate actions for the user to confirm.
 
 A ledger the user types or imports from a file (CLAUDE.md §10): no broker, no credential, no
-account or order endpoint anywhere. It is personal: no Claude tool (the chat's catalogue, the MCP
-server, the skills) reads these endpoints, and the chat's screen context names only the view.
+account or order endpoint anywhere. It is personal: Claude's tools (the chat's catalogue, the MCP
+server) read it only with XY16's switch on, no skill reads it, and the chat's screen context names
+only the view.
 """
 
 from __future__ import annotations

@@ -3,7 +3,8 @@ risk, income and tax by year (XY15), ADR 0194 (``app.ledger.allocation``, ``risk
 ``tax``).
 
 The plan is computed and returned, nothing more: no endpoint here writes a trade, and nothing is
-sent anywhere (CLAUDE.md §10). Personal, as the ledger: no Claude tool reads these endpoints.
+sent anywhere (CLAUDE.md §10). Personal, as the ledger: Claude reads them only with XY16's
+switch on.
 """
 
 from __future__ import annotations
@@ -641,24 +642,22 @@ def plan_start(
     left_out: list[str] = []
     warnings = list(today.warnings)
     cost: float | None = 0.0
+    fund = "A fund's cost is not in the ledger: its value counts as cost"
     for p in lines:
-        if p.cash or p.symbol is None:
-            cost = None if cost is None else cost + p.value
-            continue
-        if universe.resolve(p.symbol) is None:
+        if p.symbol is not None and universe.resolve(p.symbol) is None:
             left_out.append(p.symbol)
-        else:
+        elif p.symbol is not None:
             weights[p.symbol] += p.value
             currencies[p.symbol] = p.currency
-        held = lots.get((p.account_id, p.symbol))
-        if held is None:  # a fund's basket member
+        held = None if p.symbol is None else lots.get((p.account_id, p.symbol))
+        if p.cash and p.tradable:  # an account of securities' own cash
             cost = None if cost is None else cost + p.value
-            if "A fund's cost is not in the ledger: its value counts as cost" not in warnings:
-                warnings.append("A fund's cost is not in the ledger: its value counts as cost")
-        elif held.cost_ils is None:
-            cost = None
-        elif cost is not None:
-            cost += held.cost_ils
+        elif held is not None:
+            cost = None if cost is None or held.cost_ils is None else cost + held.cost_ils
+        else:  # a fund, by its balances or its basket: no lots
+            cost = None if cost is None else cost + p.value
+            if fund not in warnings:
+                warnings.append(fund)
     value = sum(p.value for p in lines)
     mixed = sum(weights.values())
     return LedgerStart(

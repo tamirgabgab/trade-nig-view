@@ -1,4 +1,4 @@
-import { screen, waitFor } from '@testing-library/react';
+import { act, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 
 import { sanitizePersisted, usePlannerStore } from '../store/plannerStore.ts';
@@ -43,7 +43,12 @@ beforeEach(() => {
 test('a Market plan starts from the accounts that trade: the mix and one deposit (XY16)', async () => {
   const user = userEvent.setup();
   const asked = stub();
-  const first = usePlannerStore.getState().form.deposits[0]?.date;
+  // The plan's first day is its earliest, a series' start too.
+  usePlannerStore.getState().update({
+    deposits: [{ date: '2016-03-01', amount: 1, time: '' }],
+    recurring: [{ start: '2014-05-02', amount: 1, everyMonths: 1, count: 3, indexed: false }],
+  });
+  const before = usePlannerStore.getState().form;
   renderWithQuery(<PlannerPortfolioStart target="market" />);
   await user.click(screen.getByRole('button', { name: 'Start from my portfolio' }));
   // The ones that trade are picked at first; a model portfolio is not an account to pick.
@@ -62,10 +67,21 @@ test('a Market plan starts from the accounts that trade: the mix and one deposit
     { symbol: 'SPY', weight: 66.67, currency: 'USD', dividendYield: 0 },
     { symbol: 'TA35.TA', weight: 33.33, currency: 'ILS', dividendYield: 0 },
   ]);
-  expect(form.deposits).toEqual([{ date: first, amount: 123_457, time: '' }]);
+  expect(form.deposits).toEqual([{ date: '2014-05-02', amount: 123_457, time: '' }]);
   expect(form.recurring).toEqual([]);
-  expect(useUiStore.getState().toast?.message).toContain('ZZZQ');
+  const toast = useUiStore.getState().toast;
+  expect(toast?.message).toContain('ZZZQ');
   expect(screen.queryByRole('dialog')).toBeNull();
+  // Undo puts the mix and the deposits back.
+  act(() => {
+    toast?.action?.run();
+  });
+  const back = usePlannerStore.getState().form;
+  expect([back.assets, back.deposits, back.recurring]).toEqual([
+    before.assets,
+    before.deposits,
+    before.recurring,
+  ]);
 });
 
 test('a Withdraw plan takes the value as its capital and the lots’ cost share (XY16)', async () => {
@@ -82,7 +98,7 @@ test('a Withdraw plan takes the value as its capital and the lots’ cost share 
     expect(usePlannerStore.getState().withdraw.capital).toBe(123_457);
   });
   const { withdraw, form } = usePlannerStore.getState();
-  expect([withdraw.source, withdraw.costShare]).toEqual(['capital', 61]);
+  expect([withdraw.source, withdraw.costShare]).toEqual(['capital', 61.4]);
   expect(form.assets.map((a) => a.symbol)).toEqual(['SPY', 'TA35.TA']);
 });
 

@@ -3,7 +3,7 @@ account or of every real one, the time- and money-weighted returns by period aga
 what the prices and the dollar's move made, a fund's basket and the prices the user types for a
 symbol with no bars (``app.ledger.performance``).
 
-Personal, as the ledger (CLAUDE.md §10): no Claude tool reads these endpoints.
+Personal, as the ledger (CLAUDE.md §10): Claude reads them only with XY16's switch on.
 """
 
 from __future__ import annotations

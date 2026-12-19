@@ -327,3 +327,23 @@ def test_a_planner_start_is_the_value_the_mix_and_the_cost_share(client: TestCli
     assert both["value"] == pytest.approx(allocation["total"])
     assert both["value"] > start["value"]
     assert any("fund's cost" in w for w in both["warnings"])
+
+
+def test_a_planner_start_leaves_a_symbol_without_bars_out_and_warns_on_a_fund(
+    client: TestClient,
+) -> None:
+    """XY16: a holding with no bars stays in the value, out of the mix; a fund by its balances
+    has no lots, so its value counts as cost, with the warning."""
+    a = _brokerage(client)
+    _add(client, a, kind="buy", currency="USD", symbol="ZZZQ", units=1, amount=50, day="2026-01-05")
+    fund = _account(client, "study_fund", name="Fund")
+    _add(client, fund, kind="balance", currency="ILS", amount=3000, day="2026-01-26")
+    start = _get(client, "start")
+    assert start["left_out"] == ["ZZZQ"]
+    assert [x["symbol"] for x in start["assets"]] == ["AAA"]
+    assert not any("fund's cost" in w for w in start["warnings"])
+    both = client.get("/api/ledger/start", params={"accounts": [a, fund]}).json()
+    assert both["value"] == pytest.approx(start["value"] + 3000)
+    assert any("fund's cost" in w for w in both["warnings"])
+    fund_only = client.get("/api/ledger/start", params={"accounts": [fund]}).json()
+    assert (fund_only["assets"], fund_only["cost_share_pct"]) == ([], 100)

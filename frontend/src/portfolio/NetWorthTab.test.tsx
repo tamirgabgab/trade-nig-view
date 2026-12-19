@@ -20,7 +20,7 @@ const PERFORMANCE = {
 };
 
 /** The routes, with the home requests sent and the performance queries asked. */
-function stub() {
+function stub(scenarios = [{ name: 'Mine', revision: 1 }]) {
   const homes: unknown[] = [];
   const asked: string[] = [];
   stubApi({
@@ -28,7 +28,7 @@ function stub() {
       asked.push(url.search);
       return Promise.resolve(jsonResponse(PERFORMANCE));
     },
-    '/api/planner/scenarios': { body: { scenarios: [{ name: 'Mine', revision: 1 }] } },
+    '/api/planner/scenarios': { body: { scenarios } },
     '/api/planner/scenarios/Mine': {
       body: { name: 'Mine', revision: 1, state: captureScenario(TAX_PRESETS) },
     },
@@ -43,8 +43,8 @@ function stub() {
 
 const today = () => within(screen.getByRole('table', { name: 'Net worth today' }));
 
-test('net worth is the portfolio alone until an apartment is picked (XY16)', async () => {
-  const { homes, asked } = stub();
+test('net worth is the portfolio alone without a saved scenario (XY16)', async () => {
+  const { homes, asked } = stub([]);
   renderWithQuery(<NetWorthTab />);
   await waitFor(() => {
     expect(today().getByRole('row', { name: /^Net worth/ })).toHaveTextContent('₪1,210.00');
@@ -55,16 +55,21 @@ test('net worth is the portfolio alone until an apartment is picked (XY16)', asy
   expect(homes).toEqual([]);
 });
 
-test('a saved scenario adds its apartment less the mortgage from its purchase (XY16)', async () => {
+test('the newest saved scenario adds its apartment less the mortgage from its purchase (XY16)', async () => {
   const user = userEvent.setup();
-  const { homes } = stub();
+  const { homes } = stub([
+    { name: 'Mine', revision: 1 },
+    { name: 'Older', revision: 3 },
+  ]);
   renderWithQuery(<NetWorthTab />);
   await screen.findByRole('option', { name: 'Scenario: Mine' });
-  await user.selectOptions(screen.getByRole('combobox', { name: 'Apartment' }), 'Mine');
+  expect(screen.getByRole('combobox', { name: 'Apartment' })).toHaveValue('Mine');
   // HOME_RESULT's apartment, bought on 2026-01-15: 1,000,000 less 600,000 from that day.
   await waitFor(() => {
     expect(today().getByRole('row', { name: /^Net worth/ })).toHaveTextContent('₪401,210.00');
   });
   expect(today().getByRole('row', { name: /^Mortgage balance/ })).toHaveTextContent('−₪600,000.00');
   expect(homes).toHaveLength(1);
+  await user.selectOptions(screen.getByRole('combobox', { name: 'Apartment' }), 'None');
+  expect(today().getByRole('row', { name: /^Net worth/ })).toHaveTextContent('₪1,210.00');
 });

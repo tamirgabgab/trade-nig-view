@@ -42,12 +42,24 @@ async function homeRequest(choice: string) {
  * scenario's, or the Home tab's as it stands).
  */
 export function NetWorthTab() {
-  const [choice, setChoice] = useState(NONE);
+  const [picked, setChoice] = useState<string | null>(null);
   const zone = useDisplayTimeZone();
   const portfolio = useLedgerPerformance(null, 'ILS', '');
   const scenarios = useQuery({ queryKey: ['planner', 'scenarios'], queryFn: fetchScenarios });
+  // At first the newest saved scenario's apartment, none without one.
+  const choice = picked ?? scenarios.data?.[0]?.name ?? NONE;
+  const homeForm = usePlannerHomeStore((s) => s.home);
+  const inflation = usePlannerStore((s) => s.form.inflation);
   const home = useQuery({
-    queryKey: ['ledger', 'net-worth', choice],
+    // What the run reads: the Home tab's inputs, or the scenario's revision.
+    queryKey: [
+      'ledger',
+      'net-worth',
+      choice,
+      choice === HOME_TAB
+        ? [homeForm, inflation]
+        : scenarios.data?.find((s) => s.name === choice)?.revision,
+    ],
     queryFn: async () => {
       const request = await homeRequest(choice);
       return request === null ? null : runHome(request);
@@ -85,7 +97,7 @@ export function NetWorthTab() {
       <p className={styles.note}>
         Every real account in shekels (a Model portfolio is never in it).{' '}
         {choice === NONE
-          ? 'Pick a Planner scenario to add its apartment, less the mortgage’s balance.'
+          ? 'Pick a Planner scenario (or save one) to add its apartment, less the mortgage’s balance.'
           : 'The apartment’s value and the mortgage’s balance are the Planner’s simulation of it: none before its purchase, held at its last month after its end.'}
       </p>
       {error !== null && (

@@ -763,7 +763,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:  # noqa: PLR0915 - 
     app.state.inbox = inbox = Inbox(
         app_db, days=lambda: live_settings.get().notifications.inbox_days
     )
-    # XY12 (ADR 0190): the real portfolio's ledger, typed or imported; no Claude tool reads it.
+    # XY12 (ADR 0190): the real portfolio's ledger, typed or imported (Claude: XY16's switch).
     app.state.ledger = LedgerStore(app_db)
 
     def rang(firings: Sequence[tuple[Fired, Alert]]) -> None:

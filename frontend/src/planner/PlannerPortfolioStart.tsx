@@ -1,6 +1,7 @@
 import { useQuery } from '@tanstack/react-query';
 import { useState } from 'react';
 
+import { errorText } from '../api/client.ts';
 import { LEDGER_KEY, ledgerStart, useLedgerAccounts, type LedgerStart } from '../api/ledger.ts';
 import { Button } from '../components/Button.tsx';
 import confirm from '../components/ConfirmDialog.module.css';
@@ -11,9 +12,15 @@ import { useUiStore } from '../store/uiStore.ts';
 import styles from './Planner.module.css';
 import { shekels } from './plannerFormat.ts';
 
-/** The Market or Withdraw form filled from `start`: what the toast then says. */
-function fill(target: 'market' | 'withdraw', start: LedgerStart): string {
-  const { form, update, setWithdraw } = usePlannerStore.getState();
+/** The Market or Withdraw form filled from `start`, with an Undo in the toast. */
+function fill(target: 'market' | 'withdraw', start: LedgerStart) {
+  const { form, withdraw, update, setWithdraw } = usePlannerStore.getState();
+  const undo = () => {
+    const { assets, deposits, recurring } = form;
+    const { source, capital, costShare } = withdraw;
+    update(target === 'market' ? { assets, deposits, recurring } : { assets });
+    if (target === 'withdraw') setWithdraw({ source, capital, costShare });
+  };
   // The mix as the holdings weigh today; the weights are normalised by the plan, 2 decimals do.
   update({
     assets: start.assets.map((a) => ({
@@ -26,13 +33,16 @@ function fill(target: 'market' | 'withdraw', start: LedgerStart): string {
   const value = Math.round(start.value);
   if (target === 'market') {
     // Today's value as one deposit on the plan's first day; the series are dropped.
-    const day = form.deposits.find((d) => d.date !== '')?.date ?? '';
+    const days = [...form.deposits.map((d) => d.date), ...form.recurring.map((r) => r.start)];
+    const day = days.filter((d) => d !== '').sort()[0] ?? '';
     update({ deposits: [{ date: day, amount: value, time: '' }], recurring: [] });
   } else {
     setWithdraw({
       source: 'capital',
       capital: value,
-      ...(start.cost_share_pct === null ? {} : { costShare: Math.round(start.cost_share_pct) }),
+      ...(start.cost_share_pct === null
+        ? {}
+        : { costShare: Math.round(start.cost_share_pct * 100) / 100 }),
     });
   }
   const notes = [
@@ -44,7 +54,8 @@ function fill(target: 'market' | 'withdraw', start: LedgerStart): string {
       ? ['A lot’s cost is unknown: the cost share was kept.']
       : []),
   ];
-  return [`Filled from the portfolio: ${shekels(value)}.`, ...notes].join(' ');
+  const message = [`Filled from the portfolio: ${shekels(value)}.`, ...notes].join(' ');
+  useUiStore.getState().showToast(message, undo);
 }
 
 /**
@@ -85,6 +96,7 @@ function StartDialog({ target, onClose }: { target: 'market' | 'withdraw'; onClo
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const chosen = picked ?? defaults.data?.accounts ?? [];
+  const failed = error ?? (defaults.error === null ? null : errorText(defaults.error));
   const real = (accounts.data ?? []).filter((a) => a.kind !== 'model');
   const go = () => {
     setBusy(true);
@@ -95,11 +107,11 @@ function StartDialog({ target, onClose }: { target: 'market' | 'withdraw'; onClo
           setError('None of these accounts holds a symbol with bars.');
           return;
         }
-        useUiStore.getState().showToast(fill(target, start));
+        fill(target, start);
         onClose();
       })
       .catch((cause: unknown) => {
-        setError(cause instanceof Error ? cause.message : String(cause));
+        setError(errorText(cause));
       })
       .finally(() => {
         setBusy(false);
@@ -130,9 +142,9 @@ function StartDialog({ target, onClose }: { target: 'market' | 'withdraw'; onClo
           </label>
         ))}
       </fieldset>
-      {error !== null && (
+      {failed !== null && (
         <p className={styles.note} role="alert">
-          {error}
+          {failed}
         </p>
       )}
       <div className={confirm.actions}>
