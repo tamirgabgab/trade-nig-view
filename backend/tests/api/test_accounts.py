@@ -635,3 +635,34 @@ def test_the_lessons_by_strategy_are_the_journals_trades(
     assert [s["strategy"] for s in got["strategies"]] == sorted({t.strategy for t in trades})
     assert sum(s["count"] for s in got["strategies"]) == len(trades)
     assert api.get("/api/accounts/lessons", params={"min_tag": 0}).status_code == 422
+
+
+def test_today_shows_each_account_with_its_fills_and_change_after_since(
+    api: TestClient, clock: Clock, model: str
+) -> None:
+    """UT5 (ADR 0191): Today's accounts block reads the journal, never runs the engine."""
+    account = _open(api)["id"]
+    service = _service(api, clock)
+    closes = _closes(date(2026, 11, 2), date(2026, 11, 20))
+    for close in closes:
+        clock.now = _at(close + acc.FINAL_S)
+        service.step()
+    rows = _journal(api, account)
+    fills = [r for r in rows if r["kind"] == "fill" and r["units"]]
+    runs = [r for r in rows if r["kind"] == "run"]
+    middle = runs[len(runs) // 2]["known_at"]
+
+    (day,) = api.get("/api/today", params={"since": 0}).json()["accounts"]
+    assert (day["id"], day["status"]) == (account, "live")
+    (listed,) = api.get("/api/accounts").json()
+    assert day["equity"] == pytest.approx(listed["equity"], rel=RTOL)
+    assert len(day["fills"]) == len(fills)
+    assert day["change_pct"] is None  # no run before the boundary
+
+    (later,) = api.get("/api/today", params={"since": middle}).json()["accounts"]
+    e = [float(r["detail"]["equity"]) for r in runs]
+    before = e[[r["known_at"] for r in runs].index(middle)]
+    assert later["change_pct"] == pytest.approx((e[-1] / before - 1) * 100, rel=RTOL)
+
+    (none,) = api.get("/api/today", params={"since": 4e9}).json()["accounts"]
+    assert none["fills"] == []

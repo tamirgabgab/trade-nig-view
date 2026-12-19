@@ -11780,6 +11780,58 @@
         }
       }
     },
+    "/api/today": {
+      "get": {
+        "tags": [
+          "today"
+        ],
+        "summary": "Get Today",
+        "operationId": "get_today_api_today_get",
+        "parameters": [
+          {
+            "name": "since",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "number",
+                  "minimum": 0
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "The last look (UTC s); omitted: a day ago",
+              "title": "Since"
+            },
+            "description": "The last look (UTC s); omitted: a day ago"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TodayResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/ledger/accounts": {
       "get": {
         "tags": [
@@ -14682,6 +14734,116 @@
   },
   "components": {
     "schemas": {
+      "AccountDay": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "status": {
+            "type": "string",
+            "title": "Status",
+            "description": "live, paused, stopped (the kill switch) or retired"
+          },
+          "equity": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Equity",
+            "description": "Shekels at the last run"
+          },
+          "change_pct": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Change Pct",
+            "description": "The equity's change in dollars from the last run before `since`"
+          },
+          "fills": {
+            "items": {
+              "$ref": "#/components/schemas/AccountFill"
+            },
+            "type": "array",
+            "title": "Fills",
+            "description": "Written after `since`, newest first"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "name",
+          "status",
+          "equity",
+          "change_pct",
+          "fills"
+        ],
+        "title": "AccountDay"
+      },
+      "AccountFill": {
+        "properties": {
+          "seq": {
+            "type": "integer",
+            "title": "Seq"
+          },
+          "time": {
+            "type": "integer",
+            "title": "Time",
+            "description": "The fill's bar (UTC s)"
+          },
+          "action": {
+            "type": "string",
+            "enum": [
+              "entry",
+              "exit"
+            ],
+            "title": "Action"
+          },
+          "side": {
+            "type": "integer",
+            "title": "Side",
+            "description": "1 long, -1 short"
+          },
+          "symbol": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Symbol"
+          },
+          "price": {
+            "type": "number",
+            "title": "Price"
+          }
+        },
+        "type": "object",
+        "required": [
+          "seq",
+          "time",
+          "action",
+          "side",
+          "symbol",
+          "price"
+        ],
+        "title": "AccountFill"
+      },
       "AccountIn": {
         "properties": {
           "assets": {
@@ -15020,6 +15182,76 @@
           "symbol"
         ],
         "title": "AddIn"
+      },
+      "AddedTransaction": {
+        "properties": {
+          "id": {
+            "type": "integer",
+            "title": "Id"
+          },
+          "account_id": {
+            "type": "integer",
+            "title": "Account Id"
+          },
+          "day": {
+            "type": "string",
+            "format": "date",
+            "title": "Day"
+          },
+          "kind": {
+            "type": "string",
+            "title": "Kind"
+          },
+          "symbol": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Symbol"
+          },
+          "units": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Units"
+          },
+          "amount": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Amount"
+          },
+          "currency": {
+            "type": "string",
+            "title": "Currency"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "account_id",
+          "day",
+          "kind",
+          "symbol",
+          "units",
+          "amount",
+          "currency"
+        ],
+        "title": "AddedTransaction"
       },
       "AgentDefinition": {
         "properties": {
@@ -21065,6 +21297,64 @@
           "can_undo"
         ],
         "title": "ClearOut"
+      },
+      "ClosedDecision": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "symbol": {
+            "type": "string",
+            "title": "Symbol"
+          },
+          "side": {
+            "type": "string",
+            "enum": [
+              "long",
+              "short"
+            ],
+            "title": "Side"
+          },
+          "code": {
+            "type": "string",
+            "title": "Code",
+            "description": "target, stop, neither or not_filled"
+          },
+          "r": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "R"
+          },
+          "known_at": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Known At",
+            "description": "When it closed (UTC s)"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "symbol",
+          "side",
+          "code",
+          "r",
+          "known_at"
+        ],
+        "title": "ClosedDecision"
       },
       "ClusterOut": {
         "properties": {
@@ -31494,6 +31784,7 @@
               "planner",
               "agents",
               "board",
+              "today",
               "last"
             ],
             "title": "Start View",
@@ -31511,6 +31802,18 @@
             "type": "boolean",
             "title": "Restore Session",
             "default": true
+          },
+          "today_seen": {
+            "anyOf": [
+              {
+                "type": "number",
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Today Seen"
           },
           "start_symbol": {
             "type": "string",
@@ -32142,6 +32445,59 @@
           "effective"
         ],
         "title": "HistoryUsed"
+      },
+      "HoldingMove": {
+        "properties": {
+          "account_id": {
+            "type": "integer",
+            "title": "Account Id"
+          },
+          "symbol": {
+            "type": "string",
+            "title": "Symbol"
+          },
+          "currency": {
+            "type": "string",
+            "title": "Currency"
+          },
+          "units": {
+            "type": "number",
+            "title": "Units"
+          },
+          "change_pct": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Change Pct"
+          },
+          "value_change": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Value Change",
+            "description": "Units x the day's change, in its currency"
+          }
+        },
+        "type": "object",
+        "required": [
+          "account_id",
+          "symbol",
+          "currency",
+          "units",
+          "change_pct",
+          "value_change"
+        ],
+        "title": "HoldingMove"
       },
       "HoldoutOut": {
         "properties": {
@@ -40689,6 +41045,68 @@
         ],
         "title": "MoveRule"
       },
+      "Mover": {
+        "properties": {
+          "symbol": {
+            "type": "string",
+            "title": "Symbol"
+          },
+          "last": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Last"
+          },
+          "change": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Change"
+          },
+          "change_pct": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Change Pct"
+          },
+          "time": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Time",
+            "description": "The last bar (UTC s)"
+          }
+        },
+        "type": "object",
+        "required": [
+          "symbol",
+          "last",
+          "change",
+          "change_pct",
+          "time"
+        ],
+        "title": "Mover"
+      },
       "MyDefaults": {
         "properties": {
           "risk": {
@@ -45418,6 +45836,31 @@
         "title": "Planner",
         "description": "Settings > Planner (DEF8, ADR 0138): a new plan's and a new run's defaults\n(``app.models.planner``); a run records what it used and a saved plan keeps its own."
       },
+      "PortfolioDay": {
+        "properties": {
+          "added": {
+            "items": {
+              "$ref": "#/components/schemas/AddedTransaction"
+            },
+            "type": "array",
+            "title": "Added"
+          },
+          "holdings": {
+            "items": {
+              "$ref": "#/components/schemas/HoldingMove"
+            },
+            "type": "array",
+            "title": "Holdings",
+            "description": "The largest moves first"
+          }
+        },
+        "type": "object",
+        "required": [
+          "added",
+          "holdings"
+        ],
+        "title": "PortfolioDay"
+      },
       "PortfolioIn": {
         "properties": {
           "name": {
@@ -46742,6 +47185,54 @@
         "type": "object",
         "title": "ProbabilitySettings",
         "description": "One calibrated probability and conformal ranges (DT11, ADR 0130): the ranges' coverages,\nthe calibration and the minimums under which no number is shown."
+      },
+      "Problem": {
+        "properties": {
+          "kind": {
+            "type": "string",
+            "enum": [
+              "backfill",
+              "actions",
+              "backup"
+            ],
+            "title": "Kind"
+          },
+          "symbol": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Symbol"
+          },
+          "text": {
+            "type": "string",
+            "title": "Text"
+          },
+          "created": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Created",
+            "description": "A backup's failure (UTC s); the others: none"
+          }
+        },
+        "type": "object",
+        "required": [
+          "kind",
+          "symbol",
+          "text",
+          "created"
+        ],
+        "title": "Problem"
       },
       "ProfileDefaults": {
         "properties": {
@@ -48177,7 +48668,8 @@
                 "calendar",
                 "screener",
                 "board",
-                "portfolio"
+                "portfolio",
+                "today"
               ]
             },
             "type": "array",
@@ -64143,6 +64635,89 @@
         "title": "TimeWindow",
         "description": "Bars whose start falls on one of these weekdays (ISO, Monday 1), months or hours (the\nexchange's time, intraday only); an empty list allows any."
       },
+      "TodayResponse": {
+        "properties": {
+          "since": {
+            "type": "number",
+            "title": "Since",
+            "description": "The boundary used (UTC s): `since`, or a day ago"
+          },
+          "now": {
+            "type": "number",
+            "title": "Now"
+          },
+          "fired": {
+            "items": {
+              "$ref": "#/components/schemas/Message"
+            },
+            "type": "array",
+            "title": "Fired",
+            "description": "Alerts, watchers and follow-ups after `since`"
+          },
+          "accounts": {
+            "items": {
+              "$ref": "#/components/schemas/AccountDay"
+            },
+            "type": "array",
+            "title": "Accounts"
+          },
+          "journal": {
+            "items": {
+              "$ref": "#/components/schemas/ClosedDecision"
+            },
+            "type": "array",
+            "title": "Journal",
+            "description": "Outcomes the journal learnt after `since`"
+          },
+          "calendar": {
+            "items": {
+              "$ref": "#/components/schemas/CalendarEventOut"
+            },
+            "type": "array",
+            "title": "Calendar",
+            "description": "Today's and tomorrow's"
+          },
+          "proposals": {
+            "items": {
+              "$ref": "#/components/schemas/WaitingProposal"
+            },
+            "type": "array",
+            "title": "Proposals",
+            "description": "Every proposal that waits"
+          },
+          "problems": {
+            "items": {
+              "$ref": "#/components/schemas/Problem"
+            },
+            "type": "array",
+            "title": "Problems"
+          },
+          "movers": {
+            "items": {
+              "$ref": "#/components/schemas/Mover"
+            },
+            "type": "array",
+            "title": "Movers"
+          },
+          "portfolio": {
+            "$ref": "#/components/schemas/PortfolioDay"
+          }
+        },
+        "type": "object",
+        "required": [
+          "since",
+          "now",
+          "fired",
+          "accounts",
+          "journal",
+          "calendar",
+          "proposals",
+          "problems",
+          "movers",
+          "portfolio"
+        ],
+        "title": "TodayResponse"
+      },
       "ToolCallEvent": {
         "properties": {
           "id": {
@@ -66446,6 +67021,35 @@
           "tercile"
         ],
         "title": "VolatilityRow"
+      },
+      "WaitingProposal": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "title": {
+            "type": "string",
+            "title": "Title"
+          },
+          "created": {
+            "type": "string",
+            "title": "Created"
+          },
+          "new": {
+            "type": "boolean",
+            "title": "New",
+            "description": "Made after `since`"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "title",
+          "created",
+          "new"
+        ],
+        "title": "WaitingProposal"
       },
       "WalkOf": {
         "properties": {

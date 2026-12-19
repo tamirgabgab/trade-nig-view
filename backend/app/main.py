@@ -120,6 +120,7 @@ from app.api import (
 from app.api import (
     settings as settings_api,
 )
+from app.api import today as today_api
 from app.api.deps import LARGEST
 from app.api.ranking_run import Ranking
 from app.api.relations_run import Relations
@@ -986,6 +987,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:  # noqa: PLR0915 - 
         calendar.router,
         symbol_notes.router,
         inbox_api.router,
+        today_api.router,
         ledger_api.router,
         alerts.router,
         board.router,

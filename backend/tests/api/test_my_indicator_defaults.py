@@ -64,6 +64,7 @@ NEW = {
     *XY5_RESPONSE_KEYS,  # XY5: the drawing offsets and the no-volume note
     "chat",  # XY8: Settings > Claude's Chat task
     "rail",  # UT2: Settings > General > Side panel tabs
+    "today_seen",  # UT5: the last look at Today
     *NEW_INDICATORS,
 }
 
