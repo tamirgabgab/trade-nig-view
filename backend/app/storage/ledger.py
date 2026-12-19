@@ -6,7 +6,8 @@ transaction as the change would leave them (``app.ledger.book.run``) and raises 
 under the store's lock, so two requests never both pass on the same state. An import's rows carry
 its id, and undoing it deletes them and its row in one transaction: the tables are then exactly as
 before it. The tables are created by ``app.storage.schema``'s migration to version 6 and, for a new
-file, here: both run :data:`SCHEMA`; version 7 adds :data:`SCHEMA_V7` (XY13's baskets and prices).
+file, here: both run :data:`SCHEMA`; version 7 adds :data:`SCHEMA_V7` (XY13's baskets and prices)
+and version 8 :data:`SCHEMA_V8` (XY14's and XY15's account terms, targets and carried loss).
 """
 
 from __future__ import annotations
@@ -86,6 +87,28 @@ SCHEMA_V7 = (
     PRIMARY KEY (symbol, day)
 )""",
 )
+#: XY14 and XY15 (ADR 0193), schema version 8: each account's trading fee (the minimum in its
+#: currency, the percent) and its tax exemption (NULL: by its kind); a set of target weights per
+#: dimension (percent, JSON), one active; a loss carried from before the ledger and its year.
+SCHEMA_V8 = (
+    """CREATE TABLE IF NOT EXISTS ledger_account_terms (
+    account_id INTEGER PRIMARY KEY,
+    fee_min    REAL NOT NULL DEFAULT 0,
+    fee_pct    REAL NOT NULL DEFAULT 0,
+    tax_exempt INTEGER
+)""",
+    """CREATE TABLE IF NOT EXISTS ledger_targets (
+    dimension TEXT PRIMARY KEY,
+    weights   TEXT NOT NULL,
+    active    INTEGER NOT NULL DEFAULT 0,
+    updated   REAL NOT NULL
+)""",
+    """CREATE TABLE IF NOT EXISTS ledger_carried_loss (
+    id     INTEGER PRIMARY KEY CHECK (id = 1),
+    amount REAL NOT NULL,
+    year   INTEGER NOT NULL
+)""",
+)
 _COLUMNS = (
     "id, account_id, day, kind, currency, symbol, units, amount, fee, tax, ratio, to_currency, "
     "to_amount, value_date, note, import_id"
@@ -113,6 +136,22 @@ class BasketRow:
     fee_balance: float
     fee_deposit: float
     hedged: float
+
+
+@dataclass(frozen=True, slots=True)
+class TermsRow:
+    """An account's fee (the minimum in its currency, the percent) and exemption (None: by its
+    kind)."""
+
+    fee_min: float = 0.0
+    fee_pct: float = 0.0
+    tax_exempt: bool | None = None
+
+
+@dataclass(frozen=True, slots=True)
+class TargetsRow:
+    weights: dict[str, float]
+    active: bool
 
 
 @dataclass(frozen=True, slots=True)
@@ -161,7 +200,7 @@ class LedgerStore:
         self._lock = threading.Lock()
         self._clock = clock
         with self._lock, self._conn:
-            for statement in (*SCHEMA, *SCHEMA_V7):
+            for statement in (*SCHEMA, *SCHEMA_V7, *SCHEMA_V8):
                 self._conn.execute(statement)
 
     def close(self) -> None:
@@ -192,7 +231,12 @@ class LedgerStore:
         """The account with its transactions and imports; False when there is none."""
         with self._lock, self._conn:
             gone = self._conn.execute("DELETE FROM ledger_accounts WHERE id = ?", (account_id,))
-            for table in ("ledger_transactions", "ledger_imports", "ledger_baskets"):
+            for table in (
+                "ledger_transactions",
+                "ledger_imports",
+                "ledger_baskets",
+                "ledger_account_terms",
+            ):
                 self._conn.execute(
                     f"DELETE FROM {table} WHERE account_id = ?",  # noqa: S608 - fixed names
                     (account_id,),
@@ -396,4 +440,78 @@ class LedgerStore:
             gone = self._conn.execute(
                 "DELETE FROM ledger_prices WHERE symbol = ? AND day = ?", (symbol, day.isoformat())
             )
+        return gone.rowcount > 0
+
+    # Account terms, targets and the carried loss (XY14, XY15)
+
+    def terms(self) -> dict[int, TermsRow]:
+        with self._lock:
+            rows = self._conn.execute(
+                "SELECT account_id, fee_min, fee_pct, tax_exempt FROM ledger_account_terms"
+            ).fetchall()
+        return {
+            int(r[0]): TermsRow(float(r[1]), float(r[2]), None if r[3] is None else bool(r[3]))
+            for r in rows
+        }
+
+    def save_terms(self, account_id: int, t: TermsRow) -> None:
+        exempt = None if t.tax_exempt is None else int(t.tax_exempt)
+        with self._lock, self._conn:
+            self._conn.execute(
+                "INSERT INTO ledger_account_terms (account_id, fee_min, fee_pct, tax_exempt) "
+                "VALUES (?, ?, ?, ?) ON CONFLICT (account_id) DO UPDATE SET "
+                "fee_min = excluded.fee_min, fee_pct = excluded.fee_pct, "
+                "tax_exempt = excluded.tax_exempt",
+                (account_id, t.fee_min, t.fee_pct, exempt),
+            )
+
+    def targets(self) -> dict[str, TargetsRow]:
+        with self._lock:
+            rows = self._conn.execute(
+                "SELECT dimension, weights, active FROM ledger_targets"
+            ).fetchall()
+        return {
+            str(r[0]): TargetsRow(
+                {str(k): float(v) for k, v in json.loads(r[1]).items()}, bool(r[2])
+            )
+            for r in rows
+        }
+
+    def save_targets(self, dimension: str, weights: dict[str, float], active: bool) -> None:
+        """One dimension's set; an active set makes every other inactive."""
+        with self._lock, self._conn:
+            if active:
+                self._conn.execute("UPDATE ledger_targets SET active = 0")
+            self._conn.execute(
+                "INSERT INTO ledger_targets (dimension, weights, active, updated) "
+                "VALUES (?, ?, ?, ?) ON CONFLICT (dimension) DO UPDATE SET "
+                "weights = excluded.weights, active = excluded.active, updated = excluded.updated",
+                (dimension, json.dumps(weights), int(active), self._clock()),
+            )
+
+    def delete_targets(self, dimension: str) -> bool:
+        with self._lock, self._conn:
+            gone = self._conn.execute(
+                "DELETE FROM ledger_targets WHERE dimension = ?", (dimension,)
+            )
+        return gone.rowcount > 0
+
+    def carried_loss(self) -> tuple[float, int] | None:
+        with self._lock:
+            row = self._conn.execute(
+                "SELECT amount, year FROM ledger_carried_loss WHERE id = 1"
+            ).fetchone()
+        return None if row is None else (float(row[0]), int(row[1]))
+
+    def set_carried_loss(self, amount: float, year: int) -> None:
+        with self._lock, self._conn:
+            self._conn.execute(
+                "INSERT INTO ledger_carried_loss (id, amount, year) VALUES (1, ?, ?) "
+                "ON CONFLICT (id) DO UPDATE SET amount = excluded.amount, year = excluded.year",
+                (amount, year),
+            )
+
+    def delete_carried_loss(self) -> bool:
+        with self._lock, self._conn:
+            gone = self._conn.execute("DELETE FROM ledger_carried_loss WHERE id = 1")
         return gone.rowcount > 0

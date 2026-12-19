@@ -8,8 +8,8 @@ Personal, as the ledger (CLAUDE.md §10): no Claude tool reads these endpoints.
 
 from __future__ import annotations
 
-from collections.abc import Callable
-from dataclasses import asdict
+from collections.abc import Callable, Sequence
+from dataclasses import asdict, dataclass
 from datetime import UTC, date, datetime
 from http import HTTPStatus
 from typing import Annotated, Literal
@@ -29,7 +29,7 @@ from app.ledger.book import TRADES, Currency
 from app.macro.service import MacroService
 from app.models.symbols import SymbolInfo
 from app.models.synthetic import is_pair
-from app.planner.data import official_usd_ils, rate_on
+from app.planner.data import FxSeries, official_usd_ils, rate_on
 from app.planner.deposits import EPOCH, day_number
 from app.storage.ledger import BasketRow, LedgerStore
 
@@ -237,6 +237,58 @@ def _prices_of(
     return price_of
 
 
+def engine_accounts(store: LedgerStore) -> dict[int, perf.Account]:
+    """Every account as the engine takes it, with its basket."""
+    baskets = store.baskets()
+    return {
+        a.id: perf.Account(
+            a.id, a.kind, a.currency, None if a.id not in baskets else _engine(baskets[a.id])
+        )
+        for a in store.accounts()
+    }
+
+
+@dataclass(frozen=True, slots=True)
+class Market:
+    """The days' dollar rates (carried), each symbol's prices, the Bank of Israel's series (None
+    without it) and what is missing."""
+
+    x: np.ndarray
+    price_of: Callable[[str], perf.Prices | None]
+    fx: FxSeries | None
+    warnings: list[str]
+
+    def rate(self, d: date) -> float | None:
+        """The Bank of Israel's rate of ``d`` (the last published on or before it)."""
+        return rate_on(self.fx, day_number(d))
+
+
+def market(
+    store: LedgerStore,
+    universe: Universe,
+    service: BarService,
+    macro: MacroService,
+    days: Sequence[date],
+) -> Market:
+    warnings: list[str] = []
+    fx: FxSeries | None = None
+    try:
+        fx = official_usd_ils(macro)
+        x, known = perf.rates(days, lambda d: rate_on(fx, day_number(d)))
+    except DataUnavailableError as exc:
+        x, known = np.ones(len(days)), False
+        warnings.append(f"No Bank of Israel dollar rate ({exc.detail})")
+    if not known and not warnings:
+        warnings.append("No Bank of Israel dollar rate for these days")
+    # A typed price is in its holding's currency: its trades', across the whole ledger.
+    currencies: dict[str, Currency] = {
+        t.symbol: t.currency
+        for t in store.transactions()
+        if t.symbol is not None and t.kind in TRADES
+    }
+    return Market(x, _prices_of(service, universe, store, currencies), fx, warnings)
+
+
 def _gap(a: perf.Anchor) -> float | None:
     return None if abs(a.estimate) <= perf.EMPTY else a.balance / a.estimate - 1.0
 
@@ -259,13 +311,7 @@ def performance(
     portfolio is never in that total), its returns by period against ``benchmark``, the gap at
     each balance, and the warnings (a holding at cost or at a carried price, a basket member with
     no bar, no dollar rate)."""
-    baskets = store.baskets()
-    items = {
-        a.id: perf.Account(
-            a.id, a.kind, a.currency, None if a.id not in baskets else _engine(baskets[a.id])
-        )
-        for a in store.accounts()
-    }
+    items = engine_accounts(store)
     if account_id is not None and account_id not in items:
         raise LedgerNotFoundError(f"No account {account_id}")
     chosen = perf.accounts_of(items, account_id)
@@ -286,22 +332,8 @@ def performance(
     if not txns:
         return empty
     days = perf.calendar(min(t.day for t in txns), datetime.now(UTC).date())
-    warnings: list[str] = []
-    try:
-        fx = official_usd_ils(macro)
-        x, known = perf.rates(days, lambda d: rate_on(fx, day_number(d)))
-    except DataUnavailableError as exc:
-        x, known = np.ones(len(days)), False
-        warnings.append(f"No Bank of Israel dollar rate ({exc.detail})")
-    if not known and not warnings:
-        warnings.append("No Bank of Israel dollar rate for these days")
-    # A typed price is in its holding's currency: its trades', across the whole ledger.
-    currencies: dict[str, Currency] = {
-        t.symbol: t.currency
-        for t in store.transactions()
-        if t.symbol is not None and t.kind in TRADES
-    }
-    price_of = _prices_of(service, universe, store, currencies)
+    m = market(store, universe, service, macro, days)
+    x, price_of, warnings = m.x, m.price_of, list(m.warnings)
     parts = perf.together((perf.values(a, txns, days, price_of, x) for a in chosen), len(days))
     value, flow = perf.in_view(parts, x, currency)
     first = perf.first_index(value, flow)

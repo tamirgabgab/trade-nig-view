@@ -1581,6 +1581,29 @@ class Notifications(BaseModel):
     inbox_days: int = Field(default=30, ge=1, le=365)
 
 
+class PortfolioSettings(BaseModel):
+    """Settings > Portfolio (XY14 and XY15, ADR 0193): the real portfolio's rebalancing plan, its
+    tax and its risk warnings. The fee and the tax exemption are each account's own (its dialog);
+    the gains and dividend rates are Settings > Planner's."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    #: A trade below this many shekels, or whose fee is above this share of it, is not listed.
+    min_trade_ils: float = Field(default=1000.0, ge=0, le=10_000_000)
+    max_fee_pct: float = Field(default=1.0, gt=0, le=100)
+    #: A sale's capital gain by the law (the CPI or the dollar as its index) or nominal.
+    tax_base: Literal["law", "nominal"] = "law"
+    #: The VaR's and ES's level, a day ahead (QB2's methods, Settings > Quant's window).
+    var_level_pct: float = Field(default=95.0, ge=80, le=99.9)
+    #: A warning above these (percent): one holding, one currency, one sector, one holding's
+    #: share of the VaR, and the five largest holdings together.
+    warn_holding_pct: float = Field(default=20.0, gt=0, le=100)
+    warn_currency_pct: float = Field(default=70.0, gt=0, le=100)
+    warn_sector_pct: float = Field(default=40.0, gt=0, le=100)
+    warn_var_share_pct: float = Field(default=30.0, gt=0, le=100)
+    warn_top5_pct: float = Field(default=60.0, gt=0, le=100)
+
+
 class AppSettings(BaseModel):
     """The whole settings document: display settings and the user's own defaults."""
 
@@ -1605,6 +1628,7 @@ class AppSettings(BaseModel):
     privacy: Privacy = Field(default_factory=Privacy)
     quant: Quant = Field(default_factory=Quant)
     notifications: Notifications = Field(default_factory=Notifications)
+    portfolio: PortfolioSettings = Field(default_factory=PortfolioSettings)
     my_defaults: MyDefaults = Field(default_factory=MyDefaults)
 
 
