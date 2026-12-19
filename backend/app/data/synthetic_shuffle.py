@@ -25,6 +25,35 @@ first bar, last close, total return and set of daily bars; only their order chan
 keeps its own days in order, so a block's trend and its volatility clusters stay). A bar whose open
 or close lies outside its range by the validator's tolerance gets its high and low widened to them.
 
+**Other draws (TY5).** The moves :math:`1 \dots n-1` are grouped into units: one a day, or the
+moves of a calendar week (Monday to Sunday) or month, in order. ``permutation`` on days is the
+above; on weeks or months the blocks are of ``block_days`` units. The three bootstraps draw units
+from ``default_rng([seed, 7])`` with replacement, :math:`m` units in the range:
+
+* ``iid``: each unit uniform on :math:`0 \dots m-1`;
+* ``blocks`` (circular block bootstrap): blocks of :math:`b` = ``block_days`` units, each from a
+  uniform start :math:`s`, units :math:`s, s+1, \dots \pmod m`;
+* ``stationary`` (Politis and Romano, 1994): a uniform start, then each next unit is the one after
+  (mod :math:`m`) with probability :math:`1 - 1/b`, or a new uniform start with :math:`1/b`, so
+  the blocks' lengths are geometric with mean :math:`b`.
+
+Their moves are laid end to end and the last unit is cut where they reach :math:`n-1`, so the copy
+has the source's dates and bar count; a week of four bars may land on five dates. The last close
+is no longer the source's: the draws repeat some moves and leave out others.
+
+**Rescale.** With :math:`r_t = c_{\pi(t)} - 1` the copy's daily returns, :math:`P` the range's bars
+a year (:math:`n - 1` over its years of 365.25 days, about 252 for a stock), the target daily mean
+:math:`m = (1+\mu)^{1/P} - 1` and standard deviation :math:`s = \sigma/\sqrt P` (K2's without
+memory), every ratio :math:`x` of a bar (open, high, low, close) becomes
+
+.. math::
+    x' = 1 + m + (x - 1 - \bar r)\, \frac{s}{\hat s}
+
+(:math:`\bar r, \hat s` the mean and population standard deviation of :math:`r`): one increasing
+map, so each bar keeps its open and close inside its range, and the copy's own mean and standard
+deviation are :math:`m` and :math:`s` exactly. A ratio below 0.01 (a fall of more than 99% a day)
+is raised to it, and the preview counts the days.
+
 The dates are the source's, weekends included for a source that trades on them; the copy's 1h
 bars are stamped 09:30-16:00 New York on each date, as every synthetic symbol's.
 """
@@ -37,17 +66,20 @@ from datetime import date
 import numpy as np
 
 from app.models.bars import SECONDS_PER_DAY, BarFrame, FloatArray, IntArray, date_to_ts
-from app.models.synthetic import ShuffleDefinition
+from app.models.synthetic import Interval, Method, ShuffleDefinition
 
 #: The fewest bars a copy has (as the other kinds).
 MIN_BARS = 100
+#: The least ratio of a rescaled bar: a fall of at most 99% a day (K2's floor).
+FLOOR_RATIO = 0.01
+UNIT_NAMES = {"day": "days", "week": "weeks", "month": "months"}
 #: Points of the dialog's chart (the first and the last are always among them).
 PREVIEW_POINTS = 400
 
 
 def source_slice(definition: ShuffleDefinition, adjusted: BarFrame) -> BarFrame:
     """The source's dividend-adjusted daily bars in ``[start, end]``, or ``ValueError`` (too few,
-    too few for two blocks, a price that is not positive)."""
+    too few units for two blocks, a price that is not positive)."""
     days = adjusted.time // SECONDS_PER_DAY
     keep = (days >= _day(definition.start)) & (days <= _day(definition.end))
     frame = adjusted.take(keep)
@@ -57,14 +89,90 @@ def source_slice(definition: ShuffleDefinition, adjusted: BarFrame) -> BarFrame:
             f"{definition.source} has {n} daily bars from {definition.start} to"
             f" {definition.end}: a copy needs {MIN_BARS} at least"
         )
-    if definition.block_days >= n - 1:
+    m = len(unit_starts(frame.time, definition.interval))
+    if definition.method != "iid" and definition.block_days >= m:
+        unit = UNIT_NAMES[definition.interval]
         raise ValueError(
-            f"Blocks of {definition.block_days} bars leave one block of {n - 1}: nothing to"
-            " shuffle (shorter blocks or a longer range)"
+            f"Blocks of {definition.block_days} {unit} leave one block of {m}: nothing to"
+            f" {'shuffle' if definition.method == 'permutation' else 'draw'} (shorter blocks or a"
+            " longer range)"
         )
     if min(frame.open.min(), frame.low.min(), frame.close.min()) <= 0:
         raise ValueError(f"{definition.source} has a price of 0 or less in the range")
     return frame
+
+
+def unit_starts(time: IntArray, interval: Interval) -> IntArray:
+    """Where each unit starts among the moves :math:`1 \\dots n-1` (indices from 0): every move
+    for days, the first move of each calendar week (from Monday) or month."""
+    days = time[1:] // SECONDS_PER_DAY
+    match interval:
+        case "day":
+            return np.arange(len(days))
+        case "week":
+            key = (days + 3) // 7  # 1970-01-05, day 4, is a Monday
+        case "month":
+            key = days.astype("datetime64[D]").astype("datetime64[M]").astype(np.int64)
+    return np.flatnonzero(np.r_[True, key[1:] != key[:-1]])
+
+
+def pick(starts: IntArray, moves: int, method: Method, block: int, seed: int) -> IntArray:
+    """The source's moves (indices into :math:`0 \\dots` ``moves``-1) in the copy's order, drawn by
+    ``method`` over the units that start at ``starts`` (the module docstring). Pure: TY6's worlds
+    can draw from the same picker."""
+    lengths = np.diff(np.r_[starts, moves])
+    m = len(starts)
+    if method == "permutation":
+        order = block_order(m, block, seed) - 1  # blocks of units; on days, K3's own order
+    else:
+        rng = np.random.default_rng([seed, 7])
+        # Every unit has a move at least, so `moves` units always reach the copy's length.
+        match method:
+            case "iid":
+                order = rng.integers(0, m, moves)
+            case "blocks":
+                first = rng.integers(0, m, -(-moves // block))
+                order = ((first[:, None] + np.arange(block)) % m).ravel()[:moves]
+            case "stationary":
+                first = rng.integers(0, m, moves)
+                new = rng.random(moves) < 1 / block
+                new[0] = True
+                at = np.arange(moves)
+                began = np.maximum.accumulate(np.where(new, at, 0))
+                order = (first[began] + at - began) % m
+        reach = np.cumsum(lengths[order])
+        order = order[: int(np.searchsorted(reach, moves)) + 1]
+    sizes = lengths[order]
+    offsets = np.arange(int(sizes.sum())) - np.repeat(np.cumsum(sizes) - sizes, sizes)
+    return (np.repeat(starts[order], sizes) + offsets)[:moves]
+
+
+@dataclass(frozen=True, slots=True)
+class Resampled:
+    """A copy's daily bars, its units in the range and the days the floor caught (rescaled)."""
+
+    frame: BarFrame
+    units: int
+    floored: int
+
+
+def resampled(source: BarFrame, definition: ShuffleDefinition) -> Resampled:
+    """The copy of ``source`` (its bars in the range, ``source_slice``) by ``definition``'s
+    method, interval and rescale (the module docstring). A permutation of days without rescale is
+    ``shuffled``, bar for bar."""
+    moves = len(source) - 1
+    starts = unit_starts(source.time, definition.interval)
+    order = pick(starts, moves, definition.method, definition.block_days, definition.seed)
+    rescale = None
+    if definition.rescale_mean_pct is not None and definition.rescale_vol_pct is not None:
+        years = (source.time[-1] - source.time[0]) / (365.25 * SECONDS_PER_DAY)
+        per_year = moves / years
+        rescale = (
+            (1 + definition.rescale_mean_pct / 100) ** (1 / per_year) - 1,
+            definition.rescale_vol_pct / 100 / np.sqrt(per_year),
+        )
+    frame, floored = _rebuild(source, order, rescale)
+    return Resampled(frame, len(starts), floored)
 
 
 def block_order(moves: int, block_days: int, seed: int) -> IntArray:
@@ -88,25 +196,42 @@ def shuffled(source: BarFrame, block_days: int, seed: int, first: int = 1) -> Ba
     :math:`n-1` are cut in blocks and shuffled; the bars before ``first`` keep their place (a
     backtest's warm-up, V1a-2), so the copy keeps the close before ``first`` and the total return
     from it."""
-    prev = source.close[:-1]
-    ratios = [col[1:] / prev for col in (source.open, source.high, source.low, source.close)]
     kept = np.arange(1, first)
     moved = first - 1 + block_order(len(source) - first, block_days, seed)
-    pick = np.concatenate((kept, moved)) - 1
-    o, h, low, c = (r[pick] for r in ratios)
+    return _rebuild(source, np.concatenate((kept, moved)) - 1, None)[0]
+
+
+def _rebuild(
+    source: BarFrame, order: IntArray, rescale: tuple[float, float] | None
+) -> tuple[BarFrame, int]:
+    """The bars of the source's moves in ``order`` (indices of moves 1 to n-1, from 0) from its
+    first bar, rescaled to the daily mean and standard deviation ``rescale``; and the days the
+    floor caught."""
+    prev = source.close[:-1]
+    ratios = [col[1:] / prev for col in (source.open, source.high, source.low, source.close)]
+    o, h, low, c = (r[order] for r in ratios)
+    floored = 0
+    if rescale is not None:
+        mean, sd = rescale
+        r = c - 1
+        scale = sd / r.std() if r.std() > 0 else 0.0
+        o, h, low, c = (1 + mean + (x - 1 - r.mean()) * scale for x in (o, h, low, c))
+        floored = int(np.count_nonzero(c < FLOOR_RATIO))
+        o, h, low, c = (np.maximum(x, FLOOR_RATIO) for x in (o, h, low, c))
     close = source.close[0] * np.concatenate(([1.0], np.cumprod(c)))
     before = close[:-1]
     day_open = np.concatenate((source.open[:1], before * o))
     high = np.concatenate((source.high[:1], before * h))
     low_ = np.concatenate((source.low[:1], before * low))
-    return BarFrame.from_columns(
+    frame = BarFrame.from_columns(
         time=source.time.copy(),
         open=day_open,
         high=np.maximum(high, np.maximum(day_open, close)),
         low=np.minimum(low_, np.minimum(day_open, close)),
         close=close,
-        volume=np.concatenate((source.volume[:1], source.volume[1:][pick])),
+        volume=np.concatenate((source.volume[:1], source.volume[1:][order])),
     )
+    return frame, floored
 
 
 @dataclass(frozen=True, slots=True)

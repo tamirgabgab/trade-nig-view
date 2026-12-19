@@ -82,7 +82,7 @@ import pandas as pd
 from app.analysis.synthetic import VOLUME_BASE, VOLUME_PROFILE, log_path, volume_skew
 from app.data.sessions import session_days
 from app.data.synthetic_returns import parametric_returns
-from app.data.synthetic_shuffle import shuffled
+from app.data.synthetic_shuffle import resampled
 from app.macro.series import MacroSeries
 from app.models.bars import SECONDS_PER_DAY, BarFrame, FloatArray, IntArray, date_to_ts
 from app.models.synthetic import (
@@ -134,12 +134,12 @@ def parametric_daily(definition: ParametricDefinition) -> BarFrame:
 
 
 def shuffle_hourly(definition: ShuffleDefinition, source: BarFrame) -> BarFrame:
-    """The 1h bars of a shuffled copy: seven a day, landing on its daily bar exactly."""
+    """The 1h bars of a resampled copy: seven a day, landing on its daily bar exactly."""
     return _shuffle_hourly(definition.model_dump_json(), _Slice(source))
 
 
 def shuffle_daily(definition: ShuffleDefinition, source: BarFrame) -> BarFrame:
-    """The daily bars of a shuffled copy of ``source`` (its dividend-adjusted bars in the
+    """The daily bars of a resampled copy of ``source`` (its dividend-adjusted bars in the
     definition's range, ``app.data.synthetic_shuffle``)."""
     return _shuffle_daily(definition.model_dump_json(), _Slice(source))
 
@@ -236,7 +236,7 @@ def _parametric_hourly(key: str) -> BarFrame:
 @lru_cache(maxsize=MAX_DEFINITIONS)
 def _shuffle_daily(key: str, source: _Slice) -> BarFrame:
     definition = ShuffleDefinition.model_validate_json(key)
-    return _read_only(shuffled(source.frame, definition.block_days, definition.seed))
+    return _read_only(resampled(source.frame, definition).frame)
 
 
 @lru_cache(maxsize=4)
