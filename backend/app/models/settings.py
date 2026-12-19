@@ -249,6 +249,7 @@ RailItem = Literal[
     "calendar",
     "screener",
     "board",
+    "portfolio",
 ]
 
 

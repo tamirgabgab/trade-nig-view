@@ -17,9 +17,9 @@ export const SHORTCUT_SECTIONS: { title: string; shortcuts: Shortcut[] }[] = [
       { keys: ['Ctrl+/'], action: 'Open or close the Claude chat' },
       { keys: ['?'], action: 'Show keyboard shortcuts' },
       {
-        keys: ['Alt+Shift+1–8'],
+        keys: ['Alt+Shift+1–9'],
         action:
-          'Go to Chart, Markets, Sectors, Planner, Agents, the Calendar, the Screener or the Watch board',
+          'Go to Chart, Markets, Sectors, Planner, Agents, the Calendar, the Screener, the Watch board or the Portfolio',
       },
       { keys: ['Alt+←'], action: 'Back: the place before, or close the open dialog' },
       { keys: ['Ctrl+S'], action: 'Save the layout' },

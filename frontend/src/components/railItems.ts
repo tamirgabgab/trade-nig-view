@@ -13,6 +13,7 @@ import {
   ListTree,
   MessageSquare,
   MonitorDot,
+  WalletCards,
   Newspaper,
   Radar,
   Route,
@@ -175,6 +176,13 @@ export const RAIL_ENTRIES: readonly RailEntry[] = [
     icon: MonitorDot,
     group: 'Pages',
     tooltip: 'Open the watch board: every watcher × symbol, its state and distance to firing',
+  },
+  {
+    id: 'portfolio',
+    title: 'Portfolio',
+    icon: WalletCards,
+    group: 'Pages',
+    tooltip: 'Open your real portfolio: accounts, transactions, holdings at their cost',
   },
 ];
 

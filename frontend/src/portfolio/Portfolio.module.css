@@ -1,0 +1,89 @@
+/* The real portfolio's ledger (XY12, ADR 0190): the holdings, the cash and the transactions. */
+.page {
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+  padding: var(--space-3) var(--space-4) var(--space-4);
+}
+
+.bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: var(--space-2) var(--space-3);
+  margin: 0 0 var(--space-3);
+}
+
+.section {
+  margin: 0 0 var(--space-4);
+}
+
+.heading {
+  margin: 0 0 var(--space-2);
+  font-size: var(--text-body);
+  font-weight: 600;
+}
+
+.note {
+  margin: 0 0 var(--space-2);
+  color: var(--color-text-muted);
+  font-size: var(--text-small);
+}
+
+.warning {
+  margin: 0 0 var(--space-2);
+  color: var(--color-warning);
+  font-size: var(--text-small);
+}
+
+.num {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+/* The dialogs' forms: a field a cell, two columns from a tablet's width. */
+.form {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: var(--space-2) var(--space-3);
+  padding: var(--space-3) var(--space-4) var(--space-4);
+}
+
+@media (min-width: 640px) {
+  .form {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+.form > .wide {
+  grid-column: 1 / -1;
+}
+
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  min-width: 0;
+  font-size: var(--text-small);
+  color: var(--color-text-muted);
+}
+
+.error {
+  margin: 0;
+  color: var(--color-error-text);
+  font-size: var(--text-small);
+}
+
+.dialog {
+  width: min(760px, calc(100vw - 2 * var(--space-4)));
+}
+
+.preview {
+  max-height: 40vh;
+  overflow: auto;
+}
+
+.skipped td {
+  color: var(--color-text-muted);
+}

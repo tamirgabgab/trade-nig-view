@@ -317,6 +317,15 @@ export function usePaletteCommands(): Command[] {
       },
     },
     {
+      id: 'go-portfolio',
+      group: 'View',
+      label: 'Open portfolio',
+      keywords: 'real portfolio ledger holdings transactions cost basis fifo import csv broker',
+      run: () => {
+        ui().setView('portfolio');
+      },
+    },
+    {
       id: 'go-markets',
       group: 'View',
       label: 'Go to markets',

@@ -10,12 +10,13 @@ import { SIDEBAR_TABS, VIEW_ORDER, type View } from './uiStore.ts';
  * their shape, defaults (today's behaviour) and sanitizer.
  */
 
-/** Where the app opens: a view of the switch (not the calendar or the screener, the rail's
- *  pages), or the last. */
-export type StartView = Exclude<View, 'calendar' | 'screener'> | 'last';
+/** Where the app opens: a view of the switch (not the calendar, the screener or the portfolio,
+ *  the rail's pages), or the last. */
+type RailPage = 'calendar' | 'screener' | 'portfolio';
+export type StartView = Exclude<View, RailPage> | 'last';
 export const START_VIEWS: readonly StartView[] = [
   ...VIEW_ORDER.filter(
-    (v): v is Exclude<View, 'calendar' | 'screener'> => v !== 'calendar' && v !== 'screener',
+    (v): v is Exclude<View, RailPage> => v !== 'calendar' && v !== 'screener' && v !== 'portfolio',
   ),
   'last',
 ];
@@ -46,7 +47,14 @@ export interface Notify {
 
 /** Every button the right rail can show (UT2, ADR 0182): the side panel's tabs, Learn and the
  *  pages. */
-export const RAIL_ITEMS = [...SIDEBAR_TABS, 'learn', 'calendar', 'screener', 'board'] as const;
+export const RAIL_ITEMS = [
+  ...SIDEBAR_TABS,
+  'learn',
+  'calendar',
+  'screener',
+  'board',
+  'portfolio',
+] as const;
 export type RailItem = (typeof RAIL_ITEMS)[number];
 
 export interface Rail {

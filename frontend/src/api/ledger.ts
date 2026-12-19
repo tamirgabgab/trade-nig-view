@@ -1,0 +1,162 @@
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+
+import { apiDelete, apiGet, apiPost, apiPut, checked, type Schemas } from './client.ts';
+
+/**
+ * The real portfolio's ledger (XY12, ADR 0190): `/api/ledger`. Typed or imported from a file;
+ * nothing here reaches a broker. No Claude tool reads it (XY16's switch).
+ */
+export type LedgerAccount = Schemas['LedgerAccount'];
+export type LedgerAccountIn = Schemas['LedgerAccountIn'];
+export type LedgerTransaction = Schemas['LedgerTransaction'];
+export type LedgerTransactionIn = Schemas['LedgerTransactionIn'];
+export type LedgerHoldings = Schemas['LedgerHoldings'];
+export type LedgerHolding = Schemas['LedgerHolding'];
+export type LedgerImportIn = Schemas['LedgerImportIn'];
+export type LedgerPreview = Schemas['LedgerPreview'];
+export type LedgerImported = Schemas['LedgerImported'];
+export type LedgerImport = Schemas['LedgerImport'];
+export type ColumnMapping = Schemas['ColumnMapping'];
+export type LedgerSplits = Schemas['LedgerSplits'];
+export type LedgerKind = LedgerTransaction['kind'];
+export type LedgerCurrency = LedgerTransaction['currency'];
+/** A column the mapping names (the API's `Field_`). */
+export type MappedField =
+  | 'day'
+  | 'kind'
+  | 'symbol'
+  | 'units'
+  | 'price'
+  | 'amount'
+  | 'fee'
+  | 'tax'
+  | 'currency'
+  | 'value_date'
+  | 'note';
+
+export const LEDGER_KEY = ['ledger'];
+
+function list<T>(what: string) {
+  return (body: unknown): T[] => {
+    if (!Array.isArray(body)) throw new Error(`The ${what} answer is not a list`);
+    return body as T[];
+  };
+}
+
+const get =
+  <T>(path: string, parse: (b: unknown) => T) =>
+  () =>
+    apiGet(`/ledger${path}`, parse);
+
+export const useLedgerAccounts = () =>
+  useQuery({
+    queryKey: [...LEDGER_KEY, 'accounts'],
+    queryFn: get('/accounts', list<LedgerAccount>('accounts')),
+  });
+
+export const useLedgerTransactions = () =>
+  useQuery({
+    queryKey: [...LEDGER_KEY, 'transactions'],
+    queryFn: get('/transactions', list<LedgerTransaction>('transactions')),
+  });
+
+export const useLedgerHoldings = () =>
+  useQuery({
+    queryKey: [...LEDGER_KEY, 'holdings'],
+    queryFn: get('/holdings', (b) => checked(b, 'holdings', 'holdings') as LedgerHoldings),
+  });
+
+export const useLedgerImports = () =>
+  useQuery({
+    queryKey: [...LEDGER_KEY, 'imports'],
+    queryFn: get('/imports', list<LedgerImport>('imports')),
+  });
+
+export const useLedgerMappings = () =>
+  useQuery({
+    queryKey: [...LEDGER_KEY, 'mappings'],
+    queryFn: get('/mappings', (b) => b as Record<string, ColumnMapping>),
+  });
+
+/** Reads Yahoo once a held symbol: only on the user's click. */
+export const useLedgerSplits = (enabled: boolean) =>
+  useQuery({
+    queryKey: [...LEDGER_KEY, 'splits'],
+    queryFn: get('/splits', (b) => checked(b, 'proposals', 'splits') as LedgerSplits),
+    enabled,
+  });
+
+/** Every ledger mutation refreshes every ledger read (they are small). */
+function useLedgerMutation<A, R>(fn: (arg: A) => Promise<R>) {
+  const client = useQueryClient();
+  return useMutation({
+    mutationFn: fn,
+    onSettled: () => client.invalidateQueries({ queryKey: LEDGER_KEY }),
+  });
+}
+
+export const useAddAccount = () =>
+  useLedgerMutation((body: LedgerAccountIn) =>
+    apiPost('/ledger/accounts', body, (b) => checked(b, 'id', 'account') as LedgerAccount),
+  );
+
+export const useDeleteAccount = () =>
+  useLedgerMutation((id: number) => apiDelete(`/ledger/accounts/${String(id)}`));
+
+export const useAddTransaction = () =>
+  useLedgerMutation((body: LedgerTransactionIn) =>
+    apiPost(
+      '/ledger/transactions',
+      body,
+      (b) => checked(b, 'id', 'transaction') as LedgerTransaction,
+    ),
+  );
+
+export const useDeleteTransaction = () =>
+  useLedgerMutation((id: number) => apiDelete(`/ledger/transactions/${String(id)}`));
+
+export const previewImport = (body: LedgerImportIn) =>
+  apiPost('/ledger/import/preview', body, (b) => checked(b, 'headers', 'preview') as LedgerPreview);
+
+export const useCommitImport = () =>
+  useLedgerMutation((body: LedgerImportIn) =>
+    apiPost('/ledger/import', body, (b) => checked(b, 'import_id', 'import') as LedgerImported),
+  );
+
+export const useUndoImport = () =>
+  useLedgerMutation((id: number) => apiDelete(`/ledger/imports/${String(id)}`));
+
+export const useSaveMapping = () =>
+  useLedgerMutation(({ name, mapping }: { name: string; mapping: ColumnMapping }) =>
+    apiPut(`/ledger/mappings/${encodeURIComponent(name)}`, mapping, () => undefined),
+  );
+
+/** The transaction a deleted one was, to add it again (Undo). */
+export function transactionIn(t: LedgerTransaction): LedgerTransactionIn {
+  return {
+    account_id: t.account_id,
+    day: t.day,
+    kind: t.kind,
+    currency: t.currency,
+    symbol: t.symbol,
+    units: t.units,
+    amount: t.amount,
+    fee: t.fee,
+    tax: t.tax,
+    ratio: t.ratio,
+    to_currency: t.to_currency,
+    to_amount: t.to_amount,
+    value_date: t.value_date,
+    note: t.note,
+  };
+}
+
+/** A file's bytes as base64 (the import sends them in JSON). */
+export async function fileBase64(file: Blob): Promise<string> {
+  const bytes = new Uint8Array(await file.arrayBuffer());
+  let text = '';
+  for (let i = 0; i < bytes.length; i += 0x8000) {
+    text += String.fromCharCode(...bytes.subarray(i, i + 0x8000));
+  }
+  return btoa(text);
+}

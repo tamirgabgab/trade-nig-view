@@ -48158,7 +48158,8 @@
                 "learn",
                 "calendar",
                 "screener",
-                "board"
+                "board",
+                "portfolio"
               ]
             },
             "type": "array",

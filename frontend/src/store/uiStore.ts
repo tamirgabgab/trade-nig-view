@@ -48,10 +48,18 @@ export const PAGE_PREFIX = 'page:';
 
 /** What the right side panel shows. */
 export type View =
-  'chart' | 'markets' | 'planner' | 'research' | 'agents' | 'calendar' | 'screener' | 'board';
+  | 'chart'
+  | 'markets'
+  | 'planner'
+  | 'research'
+  | 'agents'
+  | 'calendar'
+  | 'screener'
+  | 'board'
+  | 'portfolio';
 
-/** The views in the switch's order, then the calendar (the rail's, LP1), the screener (LP9) and
- *  the Watch board (NT6): Alt+Shift+1–8 go to them (UX5). */
+/** The views in the switch's order, then the calendar (the rail's, LP1), the screener (LP9), the
+ *  Watch board (NT6) and the real portfolio (XY12): Alt+Shift+1–9 go to them (UX5). */
 export const VIEW_ORDER: readonly View[] = [
   'chart',
   'markets',
@@ -61,6 +69,7 @@ export const VIEW_ORDER: readonly View[] = [
   'calendar',
   'screener',
   'board',
+  'portfolio',
 ];
 
 export const SIDEBAR_TABS = [
