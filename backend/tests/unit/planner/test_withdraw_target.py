@@ -5,7 +5,10 @@ independent scalar model, and as properties (the fixed rule when the bounds meet
 from __future__ import annotations
 
 import math
+from collections.abc import Callable
 from dataclasses import replace
+from types import SimpleNamespace
+from typing import cast
 
 import numpy as np
 import pytest
@@ -17,6 +20,7 @@ from app.planner.withdraw import (
     Grid,
     Home,
     Lots,
+    Many,
     Part,
     Plan,
     Rule,
@@ -25,7 +29,7 @@ from app.planner.withdraw import (
     run_many,
     run_parts,
 )
-from app.planner.withdraw_study import stack
+from app.planner.withdraw_study import stack, targets
 from tests.unit.planner.test_withdraw import grid, world
 from tests.unit.planner.test_withdraw_home import flows, home
 from tests.unit.planner.test_withdraw_lots import some_lots
@@ -531,3 +535,51 @@ def test_the_learn_pages_worked_example(cap: float, fails: int | None) -> None:
         assert result.injected[13:25] == pytest.approx([14_285.714285714286 / 12] * 12)
         assert result.balance[24] == pytest.approx(900_000)
         assert result.net[25:] == pytest.approx([0.0] * 12, abs=1e-6)
+
+
+def window_run(start: float, low: float, high: float | None) -> Callable[[Plan], Many]:
+    """A batch whose plan lasts exactly when its target is in [low, high] (any higher: None)."""
+
+    def go(plan: Plan) -> Many:
+        aim = start if plan.target is None else plan.target
+        ok = aim >= low and (high is None or aim <= high)
+        return cast(
+            Many,
+            SimpleNamespace(depleted=np.array([0 if ok else 1]), balance=np.array([[start]])),
+        )
+
+    return go
+
+
+@pytest.mark.parametrize(
+    ("low", "high"),
+    [(1_050_000, 1_300_000), (1_200_000, 1_350_000), (700_000, 840_000), (3_000_000, 3_500_000)],
+)
+def test_a_window_narrower_than_a_doubling_is_found(
+    # Each a little wider than a step of 2^(1/4) (the search's limit), around 1,100,000.
+    low: float,
+    high: float,
+) -> None:
+    plan = target(1_100_000, None, low=-5_000, cap=2_000)
+    smallest, largest = targets(plan, window_run(1_100_000, low, high), 1.0)
+    assert smallest == pytest.approx(low, rel=1e-3)
+    assert largest == pytest.approx(high, rel=1e-3)
+    assert smallest is not None
+    assert largest is not None
+    assert low <= smallest <= largest <= high
+
+
+def test_a_cap_that_never_binds_gives_the_smallest_alone() -> None:
+    plan = target(1_100_000, None, low=-1_000, cap=2_000)
+    smallest, largest = targets(plan, window_run(1_100_000, 640_000, None), 1.0)
+    assert smallest == pytest.approx(640_000, rel=1e-3)
+    assert largest is None
+
+
+def test_no_target_lasts() -> None:
+    plan = target(1_100_000, None, low=-5_000, cap=2_000)
+    assert targets(plan, window_run(1_100_000, 2.0, 1.0), 1.0) == (None, None)
+    assert targets(replace(plan, low=0.0), window_run(1_100_000, math.inf, None), 1.0) == (
+        None,
+        None,
+    )

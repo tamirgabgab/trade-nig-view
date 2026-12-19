@@ -36,7 +36,10 @@ in from outside (a negative withdrawal), up to a cap.
   first year, so lasting gets easier as the target rises, until it asks for more than the cap; when `low ≥ −cap` the
   cap never binds and every higher target lasts too. So `targets()` returns the lowest target that lasts in the
   share asked (bisection to max(0.5, 0.001·value)) and the highest only when `low < −cap`; (None, None) when none
-  does. Run history, Simulate and both phases show them where the fixed rule shows its sustainable amount.
+  does. Without the cap binding, lasting is monotone and the lowest is found by doubling from 1,000. With it the
+  window can be narrower than a doubling (the review found that doubling stepped over one), so it is looked for
+  outward from the median starting value in steps of 2^(1/4), from an eighth of it to eight times it, then each
+  end by doubling past it; a window narrower than one such step can still be missed. Run history, Simulate and both phases show them where the fixed rule shows its sustainable amount.
 - **UI.** The rule's select gains "What is above a target balance" with Target balance ₪, Least ₪ a month, Most ₪ a
   month (0: none), Injection cap ₪ a month, Floor ₪, Rises with the CPI and Decide every month. The results lead
   with "The plan fails" or "Lasts", then Injected and the net cash flow; the chart adds an "Injected a month" panel

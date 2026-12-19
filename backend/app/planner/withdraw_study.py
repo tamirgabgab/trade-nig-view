@@ -17,7 +17,11 @@ functions on the batches of ``app.planner.withdraw.run_many``.
   at least a share :math:`s` last, each by bisection to a thousandth of it (half a shekel at
   least). A target too low empties the account (the excess over it is withdrawn); one too high
   asks for injections above the cap, which only a least below minus the cap can do; between them
-  lasting is taken to rise, then fall, with the target.
+  lasting is taken to rise, then fall, with the target. Without that least the smallest is found
+  by doubling from 1,000; with it the window can be narrower than a doubling, so it is looked for
+  outward from the median starting value in steps of :math:`2^{1/4}` (an eighth of it to eight
+  times it), then each end by doubling past it: a window narrower than one such step can be
+  missed.
 * **The months in reverse**: the market's monthly growths in reverse order,
   :math:`u'_k = u_0 \\prod_{j \\le k} u_{T+1-j} / u_{T-j}`. A month's reinvested dividends keep
   their share of the value, :math:`\\rho'_k = \\rho_{T+1-k}\\,\\ell_{T+1-k}/u_{T+1-k} \\cdot
@@ -40,6 +44,8 @@ FAN = (5, 25, 50, 75, 95)
 #: The bisection stops within this many shekels, and looks no higher than ``HIGHEST`` a month.
 NEAREST = 0.5
 HIGHEST = 1e12
+#: A target search's first step above 0, in shekels.
+SMALLEST_STEP = 1_000.0
 
 
 def stack(grids: Sequence[Grid]) -> Grid:
@@ -130,8 +136,8 @@ def targets(
     plan: Plan, run: Callable[[Plan], Many], share: float
 ) -> tuple[float | None, float | None]:
     """A target rule's smallest and largest target that last in ``share`` of the realizations
-    (see the module docstring). (None, None): none lasts below ``HIGHEST``; a largest of None:
-    every larger target lasts too."""
+    (see the module docstring). (None, None): none lasts where it is looked for; a largest of
+    None: every larger target lasts too."""
     if plan.rule is not Rule.TARGET:
         raise ValueError("Only a target rule has a target to look for")
 
@@ -146,20 +152,30 @@ def targets(
             failing, lasting = (failing, middle) if lasts(middle) else (middle, lasting)
         return lasting
 
-    below, found = 0.0, 0.0
-    while not lasts(found):
-        if found >= HIGHEST:
-            return None, None
-        below, found = found, max(found * 2.0, 1_000.0)
-    smallest = edge(below, found) if found > 0 else 0.0
     if plan.low >= -plan.cap:  # the cap never binds: a higher target only withdraws less
-        return smallest, None
-    above = max(found * 2.0, 1_000.0)
+        below, found = 0.0, 0.0
+        while not lasts(found):
+            if found >= HIGHEST:
+                return None, None
+            below, found = found, max(found * 2.0, SMALLEST_STEP)
+        return (edge(below, found) if found > 0 else 0.0), None
+    # The window may be narrower than a doubling: look outward from the median starting value.
+    start = max(float(np.median(run(replace(plan, target=None)).balance[:, 0])), SMALLEST_STEP)
+    found = next(
+        (aim for i in sorted(range(-12, 13), key=abs) if lasts(aim := start * 2.0 ** (i / 4))),
+        None,
+    )
+    if found is None:
+        return None, None
+    low_end, below = found, found / 2.0
+    while below > 0.0 and lasts(below):
+        low_end, below = below, below / 2.0 if below > SMALLEST_STEP else 0.0
+    high_end, above = found, found * 2.0
     while lasts(above):
         if above >= HIGHEST:
-            return smallest, None
-        found, above = above, above * 2.0
-    return smallest, edge(above, found)
+            return edge(below, low_end), None
+        high_end, above = above, above * 2.0
+    return edge(below, low_end), edge(above, high_end)
 
 
 def reverse(grid: Grid) -> Grid:
