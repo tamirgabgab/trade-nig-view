@@ -197,6 +197,34 @@ describe('PlannerCompare', () => {
     ).toBeInTheDocument();
   });
 
+  it('opens the Measure on the objective after a run at the end value', async () => {
+    const user = userEvent.setup();
+    let result: unknown = SIMULATION_RESULT;
+    stubApi({
+      '/api/planner/tax-presets': { body: TAX_PRESETS },
+      '/api/planner/run': { body: SCENARIO_RESULT },
+      ...jobRoutes('/api/planner/simulate/job', '/api/planner/simulate/jobs', null),
+      '/api/planner/simulate/jobs/job': () => jsonResponse(result),
+    });
+    renderWithQuery(<PlannerCompare hidden={false} />);
+    const simulate = screen.getByRole('button', { name: 'Simulate' });
+    await vi.waitFor(() => {
+      expect(simulate).toBeEnabled();
+    });
+    await user.click(simulate);
+    await vi.waitFor(() => {
+      expect(screen.getByRole('combobox', { name: 'Measure' })).toHaveValue('wealth_real');
+    });
+    result = {
+      ...SIMULATION_RESULT,
+      objective: { ...SIMULATION_RESULT.objective, kind: 'average' },
+    };
+    await user.click(simulate);
+    await vi.waitFor(() => {
+      expect(screen.getByRole('combobox', { name: 'Measure' })).toHaveValue('objective');
+    });
+  });
+
   it('simulates with the form’s settings and shows the distribution', async () => {
     const user = userEvent.setup();
     const sent: unknown[] = [];

@@ -12,6 +12,8 @@ from fastapi.testclient import TestClient
 
 from tests.api.test_planner_scenario import BASE, HISTORICAL, HOME
 from tests.api.test_planner_withdraw import FLAT
+from tests.api.test_planner_withdraw_home import HOME as HOME_KEPT
+from tests.api.test_planner_withdraw_retire import RETIRE
 from tests.api.test_planner_withdraw_study import MIX
 
 
@@ -132,3 +134,26 @@ def test_every_realization_of_a_study_is_scored(client: TestClient) -> None:
     for one in worst["realizations"]:
         # A year's mean month is at least the year's lowest month.
         assert one["objective"] >= one["lowest_net_real"] - 1e-9
+
+
+def test_the_goal_of_a_plan_with_an_apartment_is_its_start_counted_net(client: TestClient) -> None:
+    """What is left is net of the account's sale (the tax on all of it, at a cost share of 0), so
+    the start the goal names is too: the study's ``start_worth``, not the gross 3,000,000."""
+    body = {
+        **FLAT,
+        "cost_share_pct": 0,
+        "rule": {"kind": "fixed", "amount": 1, "indexed": False},
+        "returns": {"mode": "assumed", "yearly_pct": 1},
+        "home": HOME_KEPT,
+    }
+    run = post(client, "withdraw", body, objective={"kind": "goal"})
+    left = run["summary"]["liquidation_real"]
+    assert 2_750_000 < left < 3_000_000
+    assert run["objective"]["value"] == 1
+
+
+def test_each_world_of_a_retirement_names_its_own_start(client: TestClient) -> None:
+    body = post(client, "withdraw/retire/simulate", RETIRE, runs=20, objective={"kind": "goal"})
+    met = [one["objective"] for one in body["realizations"]]
+    assert met == [float(one["left_real"] >= one["switch_value"]) for one in body["realizations"]]
+    assert 0 < sum(met) < len(met)  # the median start would not tell them apart

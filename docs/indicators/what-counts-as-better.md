@@ -17,30 +17,33 @@ scenario, and a new scenario starts from Settings › Planner.
 ## Formula
 
 Every objective is computed on one realization (a plan as entered, one start of history, or one simulated
-world), on its **real** net worth: shekels of the first day. The path is the net worth on the way, before any exit
-cost or tax, held flat back to the first day, and its last point is the net end value, after the exit costs and the
-tax. Times $t_0 = 0 < t_1 < \dots < t_K = T$ are in years.
+world), on its **real** net worth: shekels of the first day. The path $W$ is the net worth on the way, before any
+exit cost or tax, held flat back to the first day; $E$ is the net end value, after the exit costs and the tax (the
+end value every screen shows). Selling at the end is not a fall: the drawdown and the slope read the path alone, the
+average ends at $E$. Times $t_0 = 0 < t_1 < \dots < t_K = T$ are in years.
 
 ### Objectives on the net worth
 
 $$
 \begin{aligned}
-\text{End value} &= W_T \\[4pt]
-\text{Average} &= \frac{1}{T} \sum_{k=1}^{K} \frac{W_{k-1} + W_k}{2}\,(t_k - t_{k-1}) \\[4pt]
-\text{Drawdown penalty} &= W_T\,(1 - \lambda D), \qquad
+\text{End value} &= E \\[4pt]
+\text{Average} &= \frac{1}{T} \sum_{k=1}^{K} \frac{W_{k-1} + W_k}{2}\,(t_k - t_{k-1}),
+\quad W_K \text{ replaced by } E \\[4pt]
+\text{Drawdown penalty} &= E \max(1 - \lambda D,\ 0) \text{ when } E > 0, \text{ else } E, \qquad
 D = \max_k \frac{\max_{j \le k} W_j^+ - W_k^+}{\max_{j \le k} W_j^+} \\[4pt]
 \text{Slope} &= \frac{\sum_k (t_k - \bar t)\, W_k}{\sum_k (t_k - \bar t)^2} \quad \text{over } t_k \ge T - N \\[4pt]
-\text{Goal} &= \mathbb{1}[\,W_T \ge G\,]
+\text{Goal} &= \mathbb{1}[\,E \ge G\,]
 \end{aligned}
 $$
 
 | Symbol | Meaning | Units / typical range |
 |---|---|---|
-| $W_k$ | the real net worth at $t_k$; $W_K = W_T$ is the net end value | ₪ of the first day |
+| $W_k$ | the real net worth at $t_k$, before any exit cost or tax | ₪ of the first day |
+| $E$ | the real net end value, after the exit costs and the tax | ₪ of the first day |
 | $T$ | the plan's length | years |
 | $W^+$ | the net worth with a value below zero read as zero | ₪ |
 | $D$ | the deepest fall from a running peak, a share of that peak | 0 % to 100 % |
-| $\lambda$ | the drawdown penalty: the share of the end value a full drawdown takes | 1 by default |
+| $\lambda$ | the drawdown penalty: the share of the end value a full drawdown takes (never below nothing; an end in debt is not penalised further) | 1 by default |
 | $N$ | the slope's last years (all points when fewer than two fall inside) | 5 by default |
 | $\bar t$ | the mean of the times inside the slope's window | years |
 | $G$ | the goal; empty: the money put in (Compare) or what there was on the first day (Withdraw) | ₪ |
@@ -50,7 +53,7 @@ $$
 $$
 \begin{aligned}
 \text{Total withdrawals} &= \sum_{m=1}^{M} c_m \\[4pt]
-\text{Present value} &= \sum_{m=1}^{M} c_m\,(1 + r)^{-m/12} + \beta\, W_T\,(1 + r)^{-T} \\[4pt]
+\text{Present value} &= \sum_{m=1}^{M} c_m\,(1 + r)^{-m/12} + \beta\, E\,(1 + r)^{-T} \\[4pt]
 \text{Certainty equivalent} &= \Big(\frac{1}{Y} \sum_{y=1}^{Y} \bar c_y^{\,1-\gamma}\Big)^{1/(1-\gamma)}
 \quad (\gamma = 1:\ \text{the geometric mean}) \\[4pt]
 \text{Worst year} &= \min_y \bar c_y
@@ -63,7 +66,7 @@ $$
 | $M$ | the plan's months | months |
 | $r$ | the real yearly discount rate | 2 % by default |
 | $\beta$ | the weight of what is left at the end against the income | 0.5 by default |
-| $\bar c_y$ | the mean monthly income of year $y$ (a last part of a year counts as its own year) | ₪ a month |
+| $\bar c_y$ | the mean monthly income of whole year $y$ (a last part of a year is left out; under a year, the months there are, as one) | ₪ a month |
 | $Y$ | the number of years | years |
 | $\gamma$ | the risk aversion: 0 is the plain mean, larger cares more about the lean years | 2 by default |
 
@@ -81,7 +84,7 @@ moves the end value.
 
 ## Worked example
 
-Two options over three years, real, in thousands of shekels (the last point is the net end value):
+Two options over three years, real, in thousands of shekels, with no exit cost or tax (so $E$ is the last point):
 
 | Year | 0 | 1 | 2 | 3 |
 |---|---|---|---|---|

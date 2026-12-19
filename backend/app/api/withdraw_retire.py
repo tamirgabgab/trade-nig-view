@@ -644,6 +644,7 @@ def _finish(
         starts=None if shifts is None else [add_months(body.start, s) for s in shifts],
         start_worth=float(np.median(retired.value[0])),
         bounds=[],
+        goal=retired.value[0],
         amount=amounts[0],
         evidence=evidence,
         market=setup.model,

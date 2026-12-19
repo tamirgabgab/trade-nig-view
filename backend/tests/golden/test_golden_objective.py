@@ -1,6 +1,7 @@
 """TY0's objectives against the scalar model (``objective_model``) at rtol=1e-9, atol=1e-12:
 every objective on a batch of random withdrawal-like paths (a shared monthly grid, some running
-out), and on single paths of an irregular grid as Compare's are."""
+out, a net end value apart from the path), and on single paths of an irregular grid as Compare's
+are."""
 
 from __future__ import annotations
 
@@ -32,8 +33,10 @@ def _batch(seed: int, months: int, count: int) -> tuple[np.ndarray, np.ndarray, 
 @pytest.mark.parametrize("months", [7, 12, 30, 361])
 def test_batch_against_the_model(kind: Kind, gamma: float, months: int) -> None:
     times, worth, income = _batch(months, months, 40)
-    params = {**PARAMS, "gamma": gamma}
-    got = score(Objective(kind=kind, **params), times, worth, income, goal=1_200_000)
+    params = {**PARAMS, "gamma": gamma, "penalty": 2.5}
+    # The exit's costs and tax: the net end value below the path's last point, some in debt.
+    end = worth[:, -1] * 0.8 - np.where(np.arange(len(worth)) % 5 == 1, 300_000.0, 0.0)
+    got = score(Objective(kind=kind, **params), times, worth, income, goal=1_200_000, end=end)
     expected = [
         g_score(
             kind.value,
@@ -41,6 +44,7 @@ def test_batch_against_the_model(kind: Kind, gamma: float, months: int) -> None:
             worth[i].tolist(),
             income[i].tolist(),
             goal=1_200_000,
+            end=float(end[i]),
             **params,
         )
         for i in range(len(worth))

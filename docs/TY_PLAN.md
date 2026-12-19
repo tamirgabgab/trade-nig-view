@@ -327,3 +327,7 @@ The user started with TY0 (the sessions table's order). Every answer is the reco
 | The parameters' defaults | A real discount rate r = 2 %, a bequest weight β = 0.5, γ = 2 (as the existing CE), a drawdown penalty λ = 1, the slope over the last N = 5 years; the goal is the real money put in (Compare) or the real starting worth (Withdraw) unless typed. |
 | The histogram's Measure | The objective is a fifth option of the simulation's Measure, its default when the objective is not the end value; the four existing options stay. |
 | Where it is kept | In the saved scenario (a new field with a default, so older scenarios load as before), and its default for a new scenario in Settings › Planner. |
+
+Refined in the round's review (ADR 0198): the net end value is given apart from the path, and only the average ends
+at it; the drawdown and the slope read the path before the exit, so the exit's tax and costs are not a fall. A
+negative end is not penalised further, and a penalty never takes more than the end value.

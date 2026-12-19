@@ -59,12 +59,13 @@ def stack_homes(homes: Sequence[Home]) -> Home:
 
 
 def start_worth(plan: Plan, home: Home | None, count: int) -> FloatArray:
-    """What there was on the first day, on the basis ``left`` uses."""
+    """What there was on the first day, on the basis ``left`` uses (a single run's ``home`` has
+    one path)."""
     if home is None:
         return np.full(count, plan.capital)
     proceeds = plan.capital * (1.0 - plan.sell)
     tax = plan.gains_tax * max(proceeds - plan.cost_share * plan.capital, 0.0)
-    return proceeds - tax + home.worth[:, 0]
+    return np.full(count, proceeds - tax) + home.worth[..., 0]
 
 
 def left(many: Many, home: Home | None) -> FloatArray:

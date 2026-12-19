@@ -92,6 +92,4 @@ def test_end_value_is_the_last_point_of_every_path(
 ) -> None:
     times, worth, _ = p
     batch = np.stack([worth, worth * 2])
-    np.testing.assert_array_equal(
-        score(Objective(), times, batch), [worth[-1], 2 * worth[-1]]
-    )
+    np.testing.assert_array_equal(score(Objective(), times, batch), [worth[-1], 2 * worth[-1]])

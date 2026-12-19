@@ -73,7 +73,7 @@ from app.planner.withdraw import (
     run,
     sample,
 )
-from app.planner.withdraw_study import reverse
+from app.planner.withdraw_study import reverse, start_worth
 
 router = APIRouter(tags=["planner"])
 
@@ -594,9 +594,9 @@ def _run(
     worth = (result.balance + result.home) / prices
     end = result.balance[-1] if home is None else result.liquidation
     chosen = body.objective.objective()
-    value = monthly(
-        chosen, worth, np.array(end / prices[-1]), result.net[1:] / prices[1:], worth[0]
-    )
+    # The goal's default is the start counted as the study counts it (net of the sale with a home).
+    start = start_worth(plan_of(body, account, weights, min(max(share, 0.0), 1.0)), home, 1)[0]
+    value = monthly(chosen, worth, np.array(end / prices[-1]), result.net[1:] / prices[1:], start)
     return WithdrawResponse(
         start=dates[0],
         end=dates[-1],

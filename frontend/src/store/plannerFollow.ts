@@ -123,11 +123,20 @@ export const atDefault = (form: unknown, fields: Fields, defaults: PlannerSettin
     return key !== undefined && Object.is(getPath(form, path), getPath(defaults, key));
   });
 
-/** Stored lists, each only of its form's fields; anything else is `fallback`. */
-export function readFollowing(stored: unknown, fields: Fields, fallback: string[]): string[] {
-  return Array.isArray(stored) && stored.every((p) => typeof p === 'string' && p in fields)
-    ? (stored as string[])
-    : fallback;
+/** Stored lists, each only of its form's fields; anything else is `fallback`. A field the stored
+ *  form (`raw`) does not have yet, added by a later round, follows when it is in `fallback`. */
+export function readFollowing(
+  stored: unknown,
+  fields: Fields,
+  fallback: string[],
+  raw?: unknown,
+): string[] {
+  if (!(Array.isArray(stored) && stored.every((p) => typeof p === 'string' && p in fields))) {
+    return fallback;
+  }
+  const list = stored as string[];
+  const added = fallback.filter((p) => !list.includes(p) && getPath(raw, p) === undefined);
+  return added.length ? [...list, ...added] : list;
 }
 
 /** Settings › Planner with a group of a form's fields saved into it (whole numbers rounded). */

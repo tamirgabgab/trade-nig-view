@@ -298,6 +298,7 @@ def described(
     starts: list[dt.date] | None,
     start_worth: float,
     bounds: list[tuple[float, Many]],
+    goal: FloatArray | None = None,
     amount: float | None,
     evidence: EvidenceOut,
     market: MarketOut | None,
@@ -306,7 +307,8 @@ def described(
     after: str | None = None,
 ) -> WithdrawManyResponse:
     """What the realizations of a run show (``bounds``: the runs at a cost share of 0, as
-    entered and of 1; none when the tax is known lot by lot)."""
+    entered and of 1; none when the tax is known lot by lot; ``goal``: each realization's start
+    when they differ, else ``start_worth``)."""
     count = len(prices)
 
     def real(many: Many) -> FloatArray:
@@ -328,7 +330,8 @@ def described(
     worth: FloatArray = (entered.balance + entered.home) / prices
     depleted: IntArray = entered.depleted
     chosen = body.objective.objective()
-    scores = monthly(chosen, worth, what_is_left / prices[:, -1], income, start_worth)
+    start = start_worth if goal is None else goal
+    scores = monthly(chosen, worth, what_is_left / prices[:, -1], income, start)
     return WithdrawManyResponse(
         method=method,
         months=body.months,

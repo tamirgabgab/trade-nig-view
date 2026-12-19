@@ -416,7 +416,13 @@ export function PlannerCompare({ hidden }: { hidden: boolean }) {
         )}
         {study !== null && <PlannerStudy result={study} names={shown.names} />}
         {simulation !== null && (
-          <PlannerSimulation result={simulation} names={shown.names} run={shown.run} />
+          <PlannerSimulation
+            // Another objective has other measures: the Measure starts again on its default.
+            key={simulation.objective.kind}
+            result={simulation}
+            names={shown.names}
+            run={shown.run}
+          />
         )}
       </div>
     </div>

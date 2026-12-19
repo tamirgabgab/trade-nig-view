@@ -98,3 +98,28 @@ def test_under_a_year_the_months_are_one_year() -> None:
 def test_an_income_objective_needs_the_income() -> None:
     with pytest.raises(ValueError, match="income"):
         score(Objective(kind=Kind.WITHDRAWALS), TIMES, WORTH)
+
+
+def test_the_exit_is_not_a_fall() -> None:
+    """A rising path, sold at the end for less after the tax: no drawdown, the slope of the path."""
+    times, worth, net = np.array([0.0, 1.0, 2.0]), np.array([100.0, 200.0, 400.0]), np.array(325.0)
+    drawdown = score(Objective(kind=Kind.DRAWDOWN), times, worth, end=net)
+    assert float(drawdown) == 325.0
+    assert float(score(Objective(kind=Kind.SLOPE), times, worth, end=net)) == 150.0
+    # The average and the end value end at what one is left with: (150 + 262.5) / 2.
+    assert float(score(Objective(kind=Kind.AVERAGE), times, worth, end=net)) == 206.25
+    assert float(score(Objective(kind=Kind.END_VALUE), times, worth, end=net)) == 325.0
+
+
+def test_a_deeper_fall_never_raises_a_score() -> None:
+    times = np.array([0.0, 1.0, 2.0])
+    worth = np.array([[100.0, 50.0, -10.0], [100.0, 90.0, 80.0], [100.0, 20.0, 60.0]])
+    got = score(Objective(kind=Kind.DRAWDOWN, penalty=2.0), times, worth)
+    # In debt: the end value as it is; λD = 0.4: 80 * 0.6; λD = 1.6 > 1: nothing.
+    np.testing.assert_allclose(got, [-10.0, 48.0, 0.0])
+
+
+def test_a_goal_per_realization() -> None:
+    times, worth = np.array([0.0, 1.0]), np.array([[100.0, 150.0], [300.0, 250.0]])
+    got = score(Objective(kind=Kind.GOAL), times, worth, goal=worth[:, 0])
+    np.testing.assert_array_equal(got, [1.0, 0.0])

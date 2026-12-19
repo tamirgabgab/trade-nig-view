@@ -69,16 +69,21 @@ def g_score(  # noqa: PLR0911 - one branch per objective, as the docstring lists
     penalty: float,
     years: float,
     goal: float,
+    end: float | None = None,
 ) -> float:
-    end = worth[-1]
+    """``worth`` is the path before the exit; ``end`` the net end value (``worth[-1]`` if None)."""
+    if end is None:
+        end = worth[-1]
     if kind == "end_value":
         return end
     if kind == "average":
-        return g_average(times, worth)
+        return g_average(times, [*worth[:-1], end])
     if kind == "goal":
         return 1.0 if end >= goal else 0.0
     if kind == "drawdown":
-        return end * (1 - penalty * g_drawdown(worth))
+        if end <= 0:
+            return end
+        return end * max(1 - penalty * g_drawdown(worth), 0.0)
     if kind == "slope":
         return g_slope(times, worth, years)
     if kind == "withdrawals":

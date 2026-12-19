@@ -24,6 +24,7 @@ export function PlannerObjective({ compare }: { compare: boolean }) {
       min={OBJECTIVE_RANGES[key][0]}
       max={OBJECTIVE_RANGES[key][1]}
       step={key === 'years' ? 1 : 0.1}
+      kind={key === 'years' ? 'count' : undefined}
       onChange={(value) => {
         set({ [key]: value });
       }}
@@ -70,7 +71,7 @@ export function PlannerObjective({ compare }: { compare: boolean }) {
           ? 'Compare has no withdrawals: it scores the end value. The objective applies in Withdraw.'
           : kind === 'goal'
             ? `Each result counts as met when its real end value reaches the goal; 0: ${compare ? 'the money put in' : 'what there was on the first day'}.`
-            : 'Scored on each result’s net worth in shekels of the first day, ending at its value after the exit costs and the tax.'}
+            : 'Scored on each result’s net worth in shekels of the first day, ending at its value after the exit costs and the tax (a sale at the end is not a fall).'}
       </p>
       <PlannerLearn page="what-counts-as-better">What counts as better</PlannerLearn>
     </div>

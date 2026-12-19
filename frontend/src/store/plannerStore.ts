@@ -721,10 +721,14 @@ export function sanitizePersisted(persisted: unknown): PlannerData {
     withdraw: slot === 'a' ? plans.a : plans.b,
     withdrawOther: slot === 'a' ? plans.b : plans.a,
   };
-  // Stored before DEF8 (or fresh): the fields at their app default follow Settings.
+  // Stored before DEF8 (or fresh): the fields at their app default follow Settings; so do the
+  // fields a form gained since it was stored (TY0's objective).
   const stored = isRecord(from['follows']) ? from['follows'] : {};
   const follows = Object.fromEntries(
-    TARGETS.map((t) => [t, readFollowing(stored[t], TABLES[t], atDefault(data[t], TABLES[t], P))]),
+    TARGETS.map((t) => [
+      t,
+      readFollowing(stored[t], TABLES[t], atDefault(data[t], TABLES[t], P), from[t]),
+    ]),
   ) as unknown as Follows;
   return { ...data, follows };
 }

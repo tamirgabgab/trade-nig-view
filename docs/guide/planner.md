@@ -273,7 +273,7 @@ it has none). See [Same money](learn:same-money).
 
 One objective for the whole Planner, chosen in Compare's or Withdraw's **What counts as better** card, saved with a
 scenario and taken from Settings › Planner for a new one. Each result is scored on its net worth in shekels of the
-first day, ending at its value after the exit costs and the tax.
+first day, ending at its value after the exit costs and the tax (a sale at the end is not counted as a fall).
 
 - **End value** (the default), **Net worth averaged over time**, **End value less a drawdown penalty** (with
   **Drawdown penalty λ**), **Growth over the last years** (with **Last years**) and **Reaching a goal** (with

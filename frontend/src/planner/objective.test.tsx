@@ -56,6 +56,20 @@ describe('the objective', () => {
   });
 });
 
+describe('a Planner stored before TY0', () => {
+  it('follows Settings › Planner’s objective, which its forms did not have', () => {
+    const simulation = { runs: 500, seed: 7, blockMonths: 12 };
+    const stored = { compare: { simulation }, follows: { compare: ['simulation.runs'] } };
+    const follows = sanitizePersisted(stored).follows.compare;
+    expect(follows).toContain('simulation.runs');
+    expect(follows).not.toContain('simulation.seed'); // stopped following before: still not
+    expect(follows).toContain('objective.kind');
+    // Stored with an objective, the list is as it was saved.
+    const saved = { ...stored, compare: { simulation, objective: { kind: 'end_value' } } };
+    expect(sanitizePersisted(saved).follows.compare).not.toContain('objective.kind');
+  });
+});
+
 describe('PlannerObjective', () => {
   it('greys the income objectives in Compare and shows each objective’s own fields', async () => {
     const user = userEvent.setup();
@@ -73,6 +87,18 @@ describe('PlannerObjective', () => {
     const there = screen.getByRole('combobox', { name: 'What counts as better' });
     expect(within(there).getByRole('option', { name: 'Total withdrawals' })).toBeEnabled();
     expect(there).toHaveValue('drawdown');
+  });
+
+  it('takes the slope’s years as a whole number only', async () => {
+    const user = userEvent.setup();
+    usePlannerStore.getState().setCompare({ objective: { ...DEFAULT_OBJECTIVE, kind: 'slope' } });
+    render(<PlannerObjective compare />);
+    const years = screen.getByRole('spinbutton', { name: 'Last years' });
+    await user.clear(years);
+    await user.type(years, '2.5');
+    await user.tab();
+    expect(screen.getByText('Enter a whole number.')).toBeVisible();
+    expect(usePlannerStore.getState().compare.objective.years).toBe(5);
   });
 
   it('says Compare scores the end value for an objective of withdrawals', () => {

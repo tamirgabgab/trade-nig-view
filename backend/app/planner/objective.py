@@ -4,17 +4,19 @@ every study can rank, count and draw it.
 A realization is its **real** net worth on the way, :math:`W_0..W_K` at times
 :math:`t_0 = 0 < t_1 < \dots < t_K = T` in years from its start (shekels of the first day), and,
 for a withdrawal plan, the real net income of each month :math:`n_1..n_K` paid at
-:math:`t_1..t_K`. The callers pass the path that ends at the net end value (after the exit
-costs and the tax), so :math:`W_K` is the end value every screen already shows.
+:math:`t_1..t_K`. The path is before any exit cost or tax; the net end value :math:`E` (after
+them, the end value every screen already shows) is given apart, :math:`W_K` when it is not. The
+exit costs and the tax are not a fall: the drawdown and the slope read the path alone.
 
-* **End value**: :math:`W_K`. The default: every study reads as it did before TY0.
+* **End value**: :math:`E`. The default: every study reads as it did before TY0.
 * **Average net worth** (the area under the net worth): the trapezoid area
-  :math:`A = \sum_{k=1}^{K} \tfrac12 (W_{k-1} + W_k)(t_k - t_{k-1})` in shekel-years, given as
-  :math:`A / T`, the time-averaged net worth in shekels. On a shared horizon the area and the
-  average rank alike; with one point the average is :math:`W_0`.
+  :math:`A = \sum_{k=1}^{K} \tfrac12 (W_{k-1} + W_k)(t_k - t_{k-1})` in shekel-years, with
+  :math:`W_K` replaced by :math:`E` (the net worth one ends with), given as :math:`A / T`, the
+  time-averaged net worth in shekels. On a shared horizon the area and the average rank alike;
+  with one point the average is :math:`W_0`.
 * **Total withdrawals**: :math:`\sum_k n_k`.
 * **Present value of the income and a bequest**: at a real yearly discount rate :math:`r` and a
-  bequest weight :math:`\beta`, :math:`\sum_k n_k (1 + r)^{-t_k} + \beta W_K (1 + r)^{-T}`.
+  bequest weight :math:`\beta`, :math:`\sum_k n_k (1 + r)^{-t_k} + \beta E (1 + r)^{-T}`.
 * **Certainty equivalent of consumption**: the year's consumption :math:`c_y` is the mean real
   monthly income of year :math:`y` (whole years only; under a year, the months there are, as
   one); under CRRA utility :math:`u(c) = c^{1-\gamma}/(1-\gamma)` (:math:`\ln c` at
@@ -22,11 +24,12 @@ costs and the tax), so :math:`W_K` is the end value every screen already shows.
   much as the uneven one. A year with nothing has :math:`u = -\infty` once :math:`\gamma \ge 1`,
   so :math:`CE = 0` there (the limit); below 1 it counts as :math:`c = 0`.
 * **Worst year**: :math:`\min_y c_y`, on the same years.
-* **Goal reached**: :math:`\mathbb{1}[W_K \ge G]`; its mean over the realizations is
-  :math:`P(W_K \ge G)`. It is not continuous: the breakeven rates do not follow it.
-* **End value less a drawdown penalty**: :math:`W_K (1 - \lambda D)`, with :math:`D` the deepest
-  fall of the path from its running peak (a net worth below zero counts as zero, so the whole
-  peak is lost, as ``risk.max_drawdown`` reads it).
+* **Goal reached**: :math:`\mathbb{1}[E \ge G]`; its mean over the realizations is
+  :math:`P(E \ge G)`. It is not continuous: the breakeven rates do not follow it.
+* **End value less a drawdown penalty**: :math:`E \max(1 - \lambda D, 0)` when :math:`E > 0`,
+  else :math:`E` (a deeper fall never raises a score), with :math:`D` the deepest fall of the
+  path from its running peak (a net worth below zero counts as zero, so the whole peak is lost,
+  as ``risk.max_drawdown`` reads it).
 * **Slope at the end**: the least-squares slope of :math:`W` on :math:`t` over the points of the
   last :math:`N` years (all of them when fewer than two fall there), in shekels a year: is it
   still growing at the end.
@@ -142,22 +145,25 @@ def score(  # noqa: PLR0911 - one branch per objective, kept together on purpose
     times: FloatArray,
     worth: FloatArray,
     income: FloatArray | None = None,
-    goal: float = 0.0,
+    goal: float | FloatArray = 0.0,
+    end: FloatArray | None = None,
 ) -> FloatArray:
     """Each realization's value under ``objective``: ``times`` ``(K + 1,)`` in years, ``worth``
-    ``(..., K + 1)`` real, ``income`` ``(..., K)`` real (paid at ``times[1:]``; needed by the
-    income objectives); ``goal`` when the objective names none."""
+    ``(..., K + 1)`` real before the exit, ``income`` ``(..., K)`` real (paid at ``times[1:]``;
+    needed by the income objectives); ``goal`` (``(...)`` or one) when the objective names none;
+    ``end`` ``(...)`` the net end value (``worth[..., -1]`` when None)."""
     kind = objective.kind
-    end = worth[..., -1]
+    net = worth[..., -1].copy() if end is None else np.asarray(end, dtype=float)
     if kind is Kind.END_VALUE:
-        return end.copy()
+        return net.copy()
     if kind is Kind.AVERAGE:
-        return average(times, worth)
+        return average(times, np.concatenate([worth[..., :-1], net[..., None]], axis=-1))
     if kind is Kind.GOAL:
         target = goal if objective.goal is None else objective.goal
-        return (end >= target).astype(float)
+        return (net >= target).astype(float)
     if kind is Kind.DRAWDOWN:
-        return end * (1.0 - objective.penalty * drawdown(worth))
+        kept = np.maximum(1.0 - objective.penalty * drawdown(worth), 0.0)
+        return np.where(net > 0, net * kept, net)
     if kind is Kind.SLOPE:
         return slope(times, worth, objective.years)
     if income is None:
@@ -167,18 +173,21 @@ def score(  # noqa: PLR0911 - one branch per objective, kept together on purpose
     if kind is Kind.PRESENT_VALUE:
         grow = 1.0 + objective.discount
         paid = (income * np.power(grow, -times[1:])).sum(axis=-1)
-        return paid + objective.bequest * end * grow ** -float(times[-1])
+        return paid + objective.bequest * net * grow ** -float(times[-1])
     if kind is Kind.CONSUMPTION:
         return consumption_ce(income, objective.gamma)
     return yearly(income).min(axis=-1)
 
 
 def monthly(
-    objective: Objective, worth: FloatArray, end: FloatArray, income: FloatArray, goal: float
+    objective: Objective,
+    worth: FloatArray,
+    end: FloatArray,
+    income: FloatArray,
+    goal: float | FloatArray,
 ) -> FloatArray:
     """A Withdraw plan's value under ``objective``: ``worth`` ``(..., T + 1)`` its real net worth
-    on each month date, the last replaced by ``end`` ``(...)``, what is left net; ``income``
-    ``(..., T)`` the real income of months 1 .. T."""
+    on each month date, ``end`` ``(...)`` what is left net; ``income`` ``(..., T)`` the real
+    income of months 1 .. T."""
     times = np.arange(worth.shape[-1], dtype=float) / MONTHS
-    path = np.concatenate([worth[..., :-1], np.asarray(end, dtype=float)[..., None]], axis=-1)
-    return score(objective, times, path, income, goal)
+    return score(objective, times, worth, income, goal, end)
