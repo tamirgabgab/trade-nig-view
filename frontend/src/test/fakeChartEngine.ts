@@ -1,5 +1,5 @@
 import type { EquityMarks } from '../chart/equityLayer.ts';
-import type { EventMark } from '../chart/eventMarks.ts';
+import type { CostLine, EventMark } from '../chart/eventMarks.ts';
 import type { ForecastView } from '../chart/forecastLayer.ts';
 import { NO_PROFILES, type VolumeProfileView } from '../chart/volumeProfileLayer.ts';
 import type { GapZone } from '../chart/gapLayer.ts';
@@ -240,6 +240,12 @@ export class FakeChartEngine {
 
   setEventMarks(marks: readonly EventMark[]): void {
     this.eventMarks = marks;
+  }
+
+  costLines: readonly CostLine[] = [];
+
+  setCostLines(lines: readonly CostLine[]): void {
+    this.costLines = lines;
   }
 
   readonly markerClicks = new Set<(id: string) => void>();
