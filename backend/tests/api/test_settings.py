@@ -239,9 +239,11 @@ def test_a_v3_document_without_the_chart_defaults_reads_today(client: TestClient
     assert chart["split"] == {"columns": 500, "rows": 500}
     assert chart["small_chart"] == {"width": 600, "height": 420}
     assert chart["default_chart"] is None
-    # LP2's markers: the calendar's and the journal's on, the paper accounts' off.
+    # LP2's markers: the calendar's and the journal's on, the paper accounts' off; XY16's real
+    # trades on, every account shown.
     assert chart["marks"] == {"earnings": True, "dividends": True, "splits": True,
-                              "half_days": True, "journal": True, "paper": False}  # fmt: skip
+                              "half_days": True, "journal": True, "paper": False,
+                              "ledger": True, "ledger_off": []}  # fmt: skip
 
 
 DEFAULT_CHART = {

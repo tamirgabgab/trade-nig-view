@@ -380,6 +380,10 @@ class ChartMarks(BaseModel):
     half_days: bool = True
     journal: bool = True
     paper: bool = False
+    #: The real portfolio's buys and sells and each account's average cost (XY16), on at first.
+    ledger: bool = True
+    #: The real accounts whose trades and cost line are hidden (a new account shows).
+    ledger_off: list[int] = Field(default_factory=list[int], max_length=500)
 
 
 class ProfileDefaults(BaseModel):

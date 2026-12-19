@@ -11,13 +11,14 @@ from __future__ import annotations
 
 import base64
 import binascii
+import math
 from collections.abc import Callable, Sequence
 from dataclasses import asdict, replace
 from datetime import date
 from http import HTTPStatus
 from typing import Annotated, Literal, cast
 
-from fastapi import APIRouter, Depends, Path, Request, Response
+from fastapi import APIRouter, Depends, Path, Query, Request, Response
 from pydantic import BaseModel, ConfigDict, Field
 
 from app.api.deps import get_bar_service, get_macro_service, get_universe
@@ -166,6 +167,29 @@ class LedgerBalance(BaseModel):
     currency: Currency
 
 
+class LedgerMark(BaseModel):
+    day: date
+    side: Literal["buy", "sell"]
+    units: float
+    price: float = Field(description="In the chart's currency and split terms")
+
+
+class LedgerChartAccount(BaseModel):
+    account_id: int
+    name: str
+    trades: list[LedgerMark]
+    average_cost: float | None = Field(
+        description="The first-in-first-out cost of a unit held today, in the chart's terms; "
+        "None when none is held or its currency cannot be put in the chart's"
+    )
+
+
+class LedgerChart(BaseModel):
+    symbol: str
+    currency: Currency
+    accounts: list[LedgerChartAccount]
+
+
 class LedgerHoldings(BaseModel):
     holdings: list[LedgerHolding]
     cash: list[LedgerCash]
@@ -296,6 +320,63 @@ def _rates(macro: MacroService) -> tuple[Rate, list[str]]:
             f"No Bank of Israel dollar rate, no shekel cost of a dollar lot: {exc.detail}"
         ]
     return (lambda d: rate_on(fx, day_number(d))), []
+
+
+def _to(amount: float, frm: Currency, to: Currency, rate: float | None) -> float | None:
+    if frm == to:
+        return amount
+    if rate is None:
+        return None
+    return amount * rate if to == "ILS" else amount / rate
+
+
+@router.get("/chart", response_model=LedgerChart)
+def chart_trades(
+    store: Store,
+    universe: Annotated[Universe, Depends(get_universe)],
+    macro: Annotated[MacroService, Depends(get_macro_service)],
+    symbol: Annotated[str, Query(min_length=1, max_length=40)],
+) -> LedgerChart:
+    """The real accounts' buys and sells of ``symbol`` and the average cost held today (XY16), in
+    the chart's currency (the Bank of Israel's rate of the trade's day) and split terms: bars are
+    split-adjusted, so a price before the account's later splits :math:`r_j` is
+    :math:`p / \\prod r_j`. A Model portfolio is out; the screen's read only (CLAUDE.md §10)."""
+    info = symbol_info(universe, symbol)
+    name = symbol.strip().upper() if info is None else info.symbol
+    mine = [t for t in book.ordered(store.transactions()) if (t.symbol or "").upper() == name]
+    currency: Currency = (
+        ("ILS" if info.currency == "ILS" else "USD")
+        if info is not None
+        else (mine[0].currency if mine else "USD")
+    )
+    rate, _ = _rates(macro)
+    today = rate(date.today())
+    out: list[LedgerChartAccount] = []
+    for a in store.accounts():
+        own = [t for t in mine if t.account_id == a.id]
+        if a.kind == "model" or not own:
+            continue
+        splits = [t for t in own if t.kind == "split"]
+        trades: list[LedgerMark] = []
+        for t in own:
+            if t.kind not in ("buy", "sell") or not t.units or t.amount is None:
+                continue
+            later = math.prod(s.ratio or 1.0 for s in splits if s.day > t.day)
+            price = _to(t.amount / t.units / later, t.currency, currency, rate(t.day))
+            if price is not None:
+                trades.append(LedgerMark(day=t.day, side=t.kind, units=t.units, price=price))
+        held = next(iter(book.run(own, rate).holdings.values()), None)
+        average: float | None = None
+        if held is not None and held.units > 0:
+            if held.currency == currency:
+                average = held.cost / held.units
+            elif currency == "ILS" and held.cost_ils is not None:
+                average = held.cost_ils / held.units
+            else:
+                average = _to(held.cost / held.units, held.currency, currency, today)
+        out.append(LedgerChartAccount(account_id=a.id, name=a.name, trades=trades,
+                                      average_cost=average))  # fmt: skip
+    return LedgerChart(symbol=name, currency=currency, accounts=out)
 
 
 # Accounts

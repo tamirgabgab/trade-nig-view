@@ -1067,6 +1067,27 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/watchlists/holdings": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Holdings Watchlists
+         * @description Each real account's holdings as a read-only list (XY16): the screen's read. Personal, so
+         *     no Claude tool and no skill reads it (CLAUDE.md §10).
+         */
+        get: operations["holdings_watchlists_api_watchlists_holdings_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/watchlists/{name}": {
         parameters: {
             query?: never;
@@ -4146,6 +4167,29 @@ export interface paths {
         };
         /** Get Today */
         get: operations["get_today_api_today_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/ledger/chart": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Chart Trades
+         * @description The real accounts' buys and sells of ``symbol`` and the average cost held today (XY16), in
+         *     the chart's currency (the Bank of Israel's rate of the trade's day) and split terms: bars are
+         *     split-adjusted, so a price before the account's later splits :math:`r_j` is
+         *     :math:`p / \prod r_j`. A Model portfolio is out; the screen's read only (CLAUDE.md §10).
+         */
+        get: operations["chart_trades_api_ledger_chart_get"];
         put?: never;
         post?: never;
         delete?: never;
@@ -8203,6 +8247,13 @@ export interface components {
              * @default false
              */
             paper: boolean;
+            /**
+             * Ledger
+             * @default true
+             */
+            ledger: boolean;
+            /** Ledger Off */
+            ledger_off?: number[];
         };
         /**
          * ChartPrefs
@@ -15894,6 +15945,32 @@ export interface components {
             /** Amount */
             amount: number;
         };
+        /** LedgerChart */
+        LedgerChart: {
+            /** Symbol */
+            symbol: string;
+            /**
+             * Currency
+             * @enum {string}
+             */
+            currency: "ILS" | "USD";
+            /** Accounts */
+            accounts: components["schemas"]["LedgerChartAccount"][];
+        };
+        /** LedgerChartAccount */
+        LedgerChartAccount: {
+            /** Account Id */
+            account_id: number;
+            /** Name */
+            name: string;
+            /** Trades */
+            trades: components["schemas"]["LedgerMark"][];
+            /**
+             * Average Cost
+             * @description The first-in-first-out cost of a unit held today, in the chart's terms; None when none is held or its currency cannot be put in the chart's
+             */
+            average_cost: number | null;
+        };
         /** LedgerCheck */
         LedgerCheck: {
             /**
@@ -16127,6 +16204,26 @@ export interface components {
             cost: number;
             /** Cost Ils */
             cost_ils: number | null;
+        };
+        /** LedgerMark */
+        LedgerMark: {
+            /**
+             * Day
+             * Format: date
+             */
+            day: string;
+            /**
+             * Side
+             * @enum {string}
+             */
+            side: "buy" | "sell";
+            /** Units */
+            units: number;
+            /**
+             * Price
+             * @description In the chart's currency and split terms
+             */
+            price: number;
         };
         /** LedgerMonth */
         LedgerMonth: {
@@ -32723,6 +32820,26 @@ export interface operations {
             };
         };
     };
+    holdings_watchlists_api_watchlists_holdings_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WatchlistList"];
+                };
+            };
+        };
+    };
     put_watchlist_api_watchlists__name__put: {
         parameters: {
             query?: never;
@@ -38584,6 +38701,37 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["TodayResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    chart_trades_api_ledger_chart_get: {
+        parameters: {
+            query: {
+                symbol: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LedgerChart"];
                 };
             };
             /** @description Validation Error */

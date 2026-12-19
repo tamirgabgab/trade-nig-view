@@ -2582,6 +2582,28 @@
         }
       }
     },
+    "/api/watchlists/holdings": {
+      "get": {
+        "tags": [
+          "watchlists"
+        ],
+        "summary": "Holdings Watchlists",
+        "description": "Each real account's holdings as a read-only list (XY16): the screen's read. Personal, so\nno Claude tool and no skill reads it (CLAUDE.md §10).",
+        "operationId": "holdings_watchlists_api_watchlists_holdings_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WatchlistList"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/watchlists/{name}": {
       "put": {
         "tags": [
@@ -11815,6 +11837,51 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/TodayResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/ledger/chart": {
+      "get": {
+        "tags": [
+          "ledger"
+        ],
+        "summary": "Chart Trades",
+        "description": "The real accounts' buys and sells of ``symbol`` and the average cost held today (XY16), in\nthe chart's currency (the Bank of Israel's rate of the trade's day) and split terms: bars are\nsplit-adjusted, so a price before the account's later splits :math:`r_j` is\n:math:`p / \\prod r_j`. A Model portfolio is out; the screen's read only (CLAUDE.md §10).",
+        "operationId": "chart_trades_api_ledger_chart_get",
+        "parameters": [
+          {
+            "name": "symbol",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 40,
+              "title": "Symbol"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LedgerChart"
                 }
               }
             }
@@ -21071,6 +21138,19 @@
             "type": "boolean",
             "title": "Paper",
             "default": false
+          },
+          "ledger": {
+            "type": "boolean",
+            "title": "Ledger",
+            "default": true
+          },
+          "ledger_off": {
+            "items": {
+              "type": "integer"
+            },
+            "type": "array",
+            "maxItems": 500,
+            "title": "Ledger Off"
           }
         },
         "additionalProperties": false,
@@ -38146,6 +38226,75 @@
         ],
         "title": "LedgerCash"
       },
+      "LedgerChart": {
+        "properties": {
+          "symbol": {
+            "type": "string",
+            "title": "Symbol"
+          },
+          "currency": {
+            "type": "string",
+            "enum": [
+              "ILS",
+              "USD"
+            ],
+            "title": "Currency"
+          },
+          "accounts": {
+            "items": {
+              "$ref": "#/components/schemas/LedgerChartAccount"
+            },
+            "type": "array",
+            "title": "Accounts"
+          }
+        },
+        "type": "object",
+        "required": [
+          "symbol",
+          "currency",
+          "accounts"
+        ],
+        "title": "LedgerChart"
+      },
+      "LedgerChartAccount": {
+        "properties": {
+          "account_id": {
+            "type": "integer",
+            "title": "Account Id"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "trades": {
+            "items": {
+              "$ref": "#/components/schemas/LedgerMark"
+            },
+            "type": "array",
+            "title": "Trades"
+          },
+          "average_cost": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Average Cost",
+            "description": "The first-in-first-out cost of a unit held today, in the chart's terms; None when none is held or its currency cannot be put in the chart's"
+          }
+        },
+        "type": "object",
+        "required": [
+          "account_id",
+          "name",
+          "trades",
+          "average_cost"
+        ],
+        "title": "LedgerChartAccount"
+      },
       "LedgerCheck": {
         "properties": {
           "rule": {
@@ -38735,6 +38884,40 @@
           "cost_ils"
         ],
         "title": "LedgerLot"
+      },
+      "LedgerMark": {
+        "properties": {
+          "day": {
+            "type": "string",
+            "format": "date",
+            "title": "Day"
+          },
+          "side": {
+            "type": "string",
+            "enum": [
+              "buy",
+              "sell"
+            ],
+            "title": "Side"
+          },
+          "units": {
+            "type": "number",
+            "title": "Units"
+          },
+          "price": {
+            "type": "number",
+            "title": "Price",
+            "description": "In the chart's currency and split terms"
+          }
+        },
+        "type": "object",
+        "required": [
+          "day",
+          "side",
+          "units",
+          "price"
+        ],
+        "title": "LedgerMark"
       },
       "LedgerMonth": {
         "properties": {

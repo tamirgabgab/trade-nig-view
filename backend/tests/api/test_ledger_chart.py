@@ -1,0 +1,76 @@
+"""XY16 (ADR 0196): ``/api/ledger/chart``, the real trades of a symbol and the average cost held,
+in the chart's split terms and currency, per account; a Model portfolio out."""
+
+from __future__ import annotations
+
+from typing import Any
+
+import pytest
+from fastapi.testclient import TestClient
+
+
+def _account(client: TestClient, name: str, kind: str = "brokerage", currency: str = "USD") -> int:
+    made = client.post(
+        "/api/ledger/accounts", json={"name": name, "currency": currency, "kind": kind}
+    )
+    assert made.status_code == 201, made.text
+    return int(made.json()["id"])
+
+
+def _add(client: TestClient, account: int, **body: object) -> None:
+    added = client.post("/api/ledger/transactions", json={"account_id": account, **body})
+    assert added.status_code == 201, added.text
+
+
+def _chart(client: TestClient, symbol: str = "AAA") -> dict[str, Any]:
+    got = client.get("/api/ledger/chart", params={"symbol": symbol})
+    assert got.status_code == 200, got.text
+    return got.json()
+
+
+def test_the_trades_and_the_cost_are_in_the_charts_split_terms(client: TestClient) -> None:
+    """10 bought at 100 before a 2-for-1 split are at 50 on the split-adjusted bars; after 6 sold
+    first in, first out, 14 of the first lot (50 each) and 4 at 60 are held: 940 / 18."""
+    a = _account(client, "Leumi")
+    _add(client, a, kind="deposit", currency="USD", amount=5000, day="2026-01-02")
+    _add(client, a, kind="buy", currency="USD", symbol="AAA", units=10, price=100, day="2026-01-05")
+    _add(client, a, kind="split", currency="USD", symbol="AAA", ratio=2, day="2026-02-02")
+    _add(client, a, kind="buy", currency="USD", symbol="AAA", units=4, price=60, day="2026-03-02")
+    _add(client, a, kind="sell", currency="USD", symbol="AAA", units=6, price=70, day="2026-04-01")
+    model = _account(client, "Theory", kind="model")
+    _add(client, model, kind="deposit", currency="USD", amount=1000, day="2026-01-02")
+    _add(
+        client, model, kind="buy", currency="USD", symbol="AAA", units=1, price=90, day="2026-01-05"
+    )
+    body = _chart(client, "aaa")
+    assert (body["symbol"], body["currency"]) == ("AAA", "USD")
+    [leumi] = body["accounts"]
+    assert leumi["name"] == "Leumi"
+    marks = [(t["day"], t["side"], t["units"], t["price"]) for t in leumi["trades"]]
+    assert marks == [
+        ("2026-01-05", "buy", 10, pytest.approx(50)),
+        ("2026-03-02", "buy", 4, pytest.approx(60)),
+        ("2026-04-01", "sell", 6, pytest.approx(70)),
+    ]
+    assert leumi["average_cost"] == pytest.approx(940 / 18)
+
+
+def test_a_shekel_trade_of_a_dollar_symbol_is_at_the_days_rate(client: TestClient) -> None:
+    a = _account(client, "Shekels", currency="ILS")
+    _add(client, a, kind="deposit", currency="ILS", amount=5000, day="2026-01-05")
+    _add(client, a, kind="buy", currency="ILS", symbol="AAA", units=1, price=400, day="2026-01-05")
+    [account] = _chart(client)["accounts"]
+    [mark] = account["trades"]
+    assert 400 / 4.5 < mark["price"] < 400 / 3  # 400 shekels at the Bank of Israel's rate
+    assert account["average_cost"] == pytest.approx(mark["price"], rel=0.05)
+
+
+def test_a_symbol_sold_out_has_its_trades_and_no_cost_and_another_none(client: TestClient) -> None:
+    a = _account(client, "Out")
+    _add(client, a, kind="deposit", currency="USD", amount=1000, day="2026-01-02")
+    _add(client, a, kind="buy", currency="USD", symbol="AAA", units=2, price=100, day="2026-01-05")
+    _add(client, a, kind="sell", currency="USD", symbol="AAA", units=2, price=110, day="2026-01-06")
+    [account] = _chart(client)["accounts"]
+    assert len(account["trades"]) == 2
+    assert account["average_cost"] is None
+    assert _chart(client, "BBB")["accounts"] == []
