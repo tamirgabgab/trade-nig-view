@@ -25,9 +25,10 @@ from app.data.synthetic import is_placeholder
 from app.data.universe import Universe
 from app.errors import DataUnavailableError
 from app.ledger import performance as perf
-from app.ledger.book import Currency
+from app.ledger.book import TRADES, Currency
 from app.macro.service import MacroService
 from app.models.symbols import SymbolInfo
+from app.models.synthetic import is_pair
 from app.planner.data import official_usd_ils, rate_on
 from app.planner.deposits import EPOCH, day_number
 from app.storage.ledger import BasketRow, LedgerStore
@@ -152,9 +153,13 @@ def save_basket(
     members = [(m.symbol.strip().upper(), m.weight) for m in body.members]
     if len({s for s, _ in members}) != len(members):
         raise LedgerRefusedError("A symbol is in the basket twice")
-    unknown = [s for s, _ in members if universe.resolve(s) is None]
+    resolved = {s: universe.resolve(s) for s, _ in members}
+    unknown = [s for s, info in resolved.items() if info is None]
     if unknown:  # a basket moves by bars: only the universe's symbols have them
         raise LedgerRefusedError(f"{', '.join(unknown)}: not a symbol with bars in ChartLab")
+    pairs = [s for s, info in resolved.items() if info is not None and is_pair(info)]
+    if pairs:  # a ratio or a spread can cross 0: it cannot be held (the Planner's rule)
+        raise LedgerRefusedError(f"{', '.join(pairs)}: a pair cannot be held in a basket")
     row = BasketRow(account_id, members, body.cash, body.fee_balance, body.fee_deposit, body.hedged)
     store.save_basket(row)
     return Response(status_code=HTTPStatus.NO_CONTENT)
@@ -290,7 +295,12 @@ def performance(
         warnings.append(f"No Bank of Israel dollar rate ({exc.detail})")
     if not known and not warnings:
         warnings.append("No Bank of Israel dollar rate for these days")
-    currencies: dict[str, Currency] = {t.symbol: t.currency for t in txns if t.symbol is not None}
+    # A typed price is in its holding's currency: its trades', across the whole ledger.
+    currencies: dict[str, Currency] = {
+        t.symbol: t.currency
+        for t in store.transactions()
+        if t.symbol is not None and t.kind in TRADES
+    }
     price_of = _prices_of(service, universe, store, currencies)
     parts = perf.together((perf.values(a, txns, days, price_of, x) for a in chosen), len(days))
     value, flow = perf.in_view(parts, x, currency)
@@ -306,7 +316,9 @@ def performance(
         bench_name = info.display or info.symbol
         bench = perf.benchmark_growth(bench_prices, days, x, currency)
     growth = np.cumprod(1.0 + perf.daily_returns(value, flow))
-    base = bench[first] if bench is not None else np.nan
+    # 1 on the benchmark's first close since the start (a benchmark listed later starts there).
+    known = np.array([]) if bench is None else np.flatnonzero(np.isfinite(bench[first:]))
+    base = bench[first + int(known[0])] if bench is not None and len(known) else np.nan
     return LedgerPerformance(
         currency=currency,
         benchmark=bench_name,

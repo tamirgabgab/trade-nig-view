@@ -171,3 +171,44 @@ def test_a_benchmark_outside_the_universe_is_read(
     assert "QQQM" in asked
     assert body["benchmark"] == "QQQM"
     assert body["benchmark_growth"][0] == pytest.approx(1.0)
+
+
+def test_a_typed_price_is_in_the_currency_of_the_holdings_trades(client: TestClient) -> None:
+    """A dollar holding with no bars and a dividend credited in shekels: its typed $12 stays $12."""
+    a = _account(client, currency="ILS")
+    _add(
+        client,
+        a,
+        kind="opening_lot",
+        currency="USD",
+        symbol="NOBARS",
+        units=10,
+        amount=100,
+        day="2026-03-01",
+    )
+    _add(client, a, kind="dividend", currency="ILS", symbol="NOBARS", amount=5, day="2026-03-02")
+    client.put("/api/ledger/prices/NOBARS", json={"day": "2026-03-01", "price": 12})
+    body = _performance(client, currency="USD")
+    assert body["value"][0] == pytest.approx(120)
+
+
+def test_a_benchmark_listed_after_the_start_is_1_on_its_first_close(client: TestClient) -> None:
+    """The ledger starts on 2026-01-20; ^IDX's bars start on 2026-01-26."""
+    a = _account(client)
+    _add(client, a, kind="deposit", currency="USD", amount=100, day="2026-01-20")
+    growth = _performance(client, currency="USD", benchmark="^IDX")["benchmark_growth"]
+    assert growth[:6] == [None] * 6
+    assert growth[6] == pytest.approx(1.0)
+
+
+def test_a_pair_is_refused_in_a_basket(client: TestClient, monkeypatch: pytest.MonkeyPatch) -> None:
+    def pair(info: SymbolInfo) -> bool:
+        return info.symbol == "AAA"
+
+    monkeypatch.setattr("app.api.ledger_performance.is_pair", pair)
+    fund = _account(client, "study_fund", "ILS")
+    refused = client.put(
+        f"/api/ledger/baskets/{fund}", json={"members": [{"symbol": "AAA", "weight": 100}]}
+    )
+    assert refused.status_code == 422
+    assert "a pair cannot be held" in refused.json()["detail"]

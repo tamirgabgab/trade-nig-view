@@ -382,3 +382,22 @@ def test_cash_in_dollars_with_no_trade_moves_with_the_dollar() -> None:
     v2, _, _ = _run(fx, {}, 2, x=[3.5, 3.85], account=acc)
     assert v2.usd[1] == pytest.approx(8_990)
     assert v2.ils[1] == pytest.approx(3_850)
+
+
+def test_a_funds_first_balance_on_a_deposit_day_is_money_put_in() -> None:
+    """An empty fund: 1,000 deposited and its first report of 100,000 on the same day: all of it
+    came in (no return that day), and no balance is an anchor."""
+    txns = [_t(0, "deposit", "ILS", amount=1_000), _t(0, "balance", "ILS", amount=100_000)]
+    v, x, _ = _run(txns, {}, 1, account=_fund(None))
+    value, flow = perf.in_view(v, x, "ILS")
+    assert (value[0], flow[0]) == (100_000, 100_000)
+    assert perf.daily_returns(value, flow)[0] == 0
+    assert v.anchors == []
+
+
+def test_a_benchmark_listed_after_the_start_counts_from_its_first_close() -> None:
+    days = _days(3)
+    bench = np.array([np.nan, 50.0, 55.0])
+    v = perf.Values(np.array([100.0, 100, 100]), np.zeros(3), np.array([100.0, 0, 0]), np.zeros(3))
+    (since, *_) = perf.periods(days, v, np.ones(3), "ILS", bench)
+    assert since.benchmark == pytest.approx(0.10, rel=1e-12)

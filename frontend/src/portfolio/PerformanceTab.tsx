@@ -44,8 +44,13 @@ export function PerformanceTab({
   };
   const growth = data?.growth.map((g) => g * 100) ?? [];
   const bench = data?.benchmark_growth ?? [];
-  const benchLine = bench.filter((b): b is number => b !== null).map((b) => b * 100);
-  const benchShown = bench.length > 0 && benchLine.length === bench.length;
+  // A benchmark listed after the start: flat at 100 until its first close.
+  const benchFrom = bench.findIndex((b) => b !== null);
+  const benchLine = bench.map((b) => (b ?? 1) * 100);
+  const benchName =
+    benchFrom > 0
+      ? `${data?.benchmark ?? 'Benchmark'} (from ${data?.days[benchFrom] ?? ''})`
+      : (data?.benchmark ?? 'Benchmark');
 
   return (
     <div aria-label="Performance">
@@ -126,13 +131,13 @@ export function PerformanceTab({
               <EquityChart
                 time={data.days}
                 equity={growth}
-                held={benchShown ? benchLine : growth}
+                held={benchFrom >= 0 ? benchLine : growth}
                 split={null}
                 capital={100}
                 height={CHART_HEIGHT}
                 zone={zone}
                 label="Portfolio (time-weighted)"
-                heldLabel={benchShown ? (data.benchmark ?? 'Benchmark') : 'No benchmark'}
+                heldLabel={benchFrom >= 0 ? benchName : 'No benchmark'}
               />
             )}
           </section>
