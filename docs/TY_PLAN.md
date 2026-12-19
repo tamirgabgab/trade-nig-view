@@ -331,3 +331,16 @@ The user started with TY0 (the sessions table's order). Every answer is the reco
 Refined in the round's review (ADR 0199): the net end value is given apart from the path, and only the average ends
 at it; the drawdown and the slope read the path before the exit, so the exit's tax and costs are not a fall. A
 negative end is not penalised further, and a penalty never takes more than the end value.
+
+## Answers (2026-12-19, before TY1)
+Every answer is the recommended option.
+
+| Question | Answer |
+|---|---|
+| The decision frequency | Yearly by default, paid in 12 instalments: on each decision month the monthly amount is :math:`\operatorname{clip}((V - T_k)/12,\ W_{min},\ W_{max})`, held for the 12 months after it. A field switches to monthly (:math:`\operatorname{clip}(V - T_k, \dots)` each month). The fields' amounts are a month's, as the fixed rule's. |
+| The target | Real by default (shekels of the first day, rising with the CPI); a field makes it nominal. |
+| An injection | Bought at the buy commission as a new lot (cost basis at its price, as a purchase in law), sold last under first in, first out. With an apartment, the month's rent surplus pays it first; only the rest comes from outside. |
+| Failure | A month that needed more than the injection cap, or a balance below a floor (a field, 0 by default: the account emptied). The "still paying" chart and the share that lasts read it. |
+| The defaults | :math:`T` = the starting capital, :math:`W_{min} = 0`, :math:`W_{max}` none, the cap :math:`C = 0`: no money comes from outside until the cap or a negative minimum is typed. |
+| Where | Everywhere in Withdraw: a single run, history, simulated worlds, two plans side by side and both phases. |
+| The sustainable amount | For the target rule, the largest target that lasts in the share asked, by bisection as `largest` does. |
