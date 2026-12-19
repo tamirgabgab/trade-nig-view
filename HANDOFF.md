@@ -32,7 +32,7 @@
 - **‏Phase SA, תוספות קטנות (‏`docs/SA_PLAN.md`, סבב אחד SA1): גמור 2026-12-18 (‏ADR 0186), והדמו שלו בסוף "דמו שממתין לסוף" (צעדים 1326 עד 1341).** חיפוש עם 10 הסמלים האחרונים; ציור חדש במראה האחרון של הכלי (Use my default חוזר ל-default); הערה לכל סמל ב-legend, ב-Symbol details וב-watchlist (‏`app.db` בגרסה 3, ‏Claude לא קורא אותן); ייצוא הלוח ל-`.ics`; עונתיות לפי חודש, יום בשבוע ומפנה החודש בטאב Statistics עם Holm על כל התאים; ‏volume profile של הטווח הנראה, של כל סשן ושל טווח מצויר, מהנרות של הגרף.
 - **‏Phase PU, מדריך המשתמש (2026-12-02, `docs/GUIDE_PLAN.md`, ‏ADR 0087):** ‏**UG0 (המסגרת) ו-UG1 (פרק הגרף) הושלמו (2026-12-02), וממתינים לדמו.** ‏**UG2 (אינדיקטורים וניתוח) ו-UG3 (נתונים) הושלמו ב-session אחד (2026-12-02), וממתינים לדמו.** ‏**UG4 (אסטרטגיות) ו-UG5 (‏Markets, ‏Research ו-Planner) הושלמו ב-session אחד (2026-12-02), וממתינים לדמו.** ‏**UG6 (הסוכן על נייר) ו-UG7 (תקלות ו-FAQ, ‏Reference, קריאה של כל המדריך) הושלמו ב-session אחד (2026-12-03), וממתינים לדמו. ‏Phase PU גמור:** אחד-עשר פרקים, אין "todo" ב-`controls.json` (בדיקה דוחה), וטבלת הקיצורים נבנית מה-registry. המדריך באנגלית, בתוך האפליקציה (Learn pages → Guide, וכפתורי `?`). מעכשיו כל סבב AG מעדכן את `agents.md` ואת `controls.json` לפי ה-DoD.
 - **‏Phase M, הכסף של ישראל ושמירת הנתונים (`docs/PHASE_M_PLAN.md`, סבבים M0 עד M8):** ‏**M0 (גיבוי ושחזור) ו-M1 (‏E2E על Windows ב-CI) הושלמו (2026-12-03, ‏ADR 0091).** ‏**M2 (ריבית ואינפלציה לאורך זמן ב-Markets) ו-M3 (תרחיש ריבית ואינפלציה ב-Planner) הושלמו ב-session אחד (2026-12-03, ‏ADR 0093), וממתינים לדמו.** ‏**M4 (מס לאורך השנים) ו-M5 (שלושת כלי החיסכון זה מול זה) הושלמו ב-session אחד (2026-12-04, ‏ADR 0096), וממתינים לדמו.** ‏**M6 (פרישה בשני שלבים) הושלם (2026-12-04, ‏ADR 0099), וממתין לדמו.** ‏**M7 (דף לימוד על הריבית הריאלית וסקירה של כל Phase M, `docs/PHASE_M_REVIEW.md`) הושלם (2026-12-04), וממתין לדמו.** ‏**M8 (ההחלטות של המשתמש על הפתוחים של M4 עד M7, ריצות ארוכות ברקע עם אחוזים ו-Cancel, ‏ADR 0102) הושלם (2026-12-04), וממתין לדמו. ‏Phase M גמור.**
-- **‏Phase TY, טריניטי ותשואה: כללי משיכה, הפקדות, פילוגים והשוואת דירה מול שוק (‏`docs/TY_PLAN.md`, סבבים TY0 עד TY11): בעבודה. ‏TY0 (מה נחשב טוב יותר, ‏ADR 0199) גמור 2026-12-19, והדמו שלו בסוף "דמו שממתין לסוף" (צעדים 1560 עד 1572); ‏TY5 (עותק שנדגם מחדש ו-twin, ‏ADR 0200) גמור 2026-12-19 ב-session מקביל (צעדים 1573 עד 1584); הבא TY1.** המשתמש בחר 22 מתוך 34 הצעות. ‏10 sessions (‏TY2+TY3 ו-TY8+TY9 מאוחדים), כולם Opus 5.5: ‏xhigh ל-TY1, ‏TY4, ‏TY6 ו-TY7, ‏high לשאר. אף מספר קיים לא זז. המקום מול XY17 ו-UT9 הוא החלטה של המשתמש.
+- **‏Phase TY, טריניטי ותשואה: כללי משיכה, הפקדות, פילוגים והשוואת דירה מול שוק (‏`docs/TY_PLAN.md`, סבבים TY0 עד TY11): בעבודה. ‏TY0 (מה נחשב טוב יותר, ‏ADR 0199) גמור 2026-12-19, והדמו שלו בסוף "דמו שממתין לסוף" (צעדים 1560 עד 1572); ‏TY5 (עותק שנדגם מחדש ו-twin, ‏ADR 0200) גמור 2026-12-19 ב-session מקביל (צעדים 1573 עד 1584); ‏TY1 (יתרת יעד והזרמות, ‏ADR 0201) גמור 2026-12-19 (צעדים 1585 עד 1596); הבא TY2+TY3.** המשתמש בחר 22 מתוך 34 הצעות. ‏10 sessions (‏TY2+TY3 ו-TY8+TY9 מאוחדים), כולם Opus 5.5: ‏xhigh ל-TY1, ‏TY4, ‏TY6 ו-TY7, ‏high לשאר. אף מספר קיים לא זז. המקום מול XY17 ו-UT9 הוא החלטה של המשתמש.
 - **פרופיל UX:** `.ux-profile.md` בשורש הריפו מגדיר את ChartLab ככלי צפוף (12–13px, שטח לחיצה של 28px לפחות, תנועה שקטה, הצבעים של TradingView). כל סקיל UX קורא אותו.
 - **החלטות D1–D6** (PLAN §7): המשתמש ביקש לממש S1–S3 בלי לבחור; אומצו ההמלצות: D2 = TA-Lib כתלות בדיקות אופציונלית (מדולג מקומית אם חסום), D4 = כולל KAMA, T3, ZLEMA, D6 = פאנל הגדרות חי.
 - **Branch:** עובדים ישירות על `main` (הוראה קבועה של המשתמש מ-2026-11-22). האייקון מעביר checkout ישן ל-`main` לבד.
@@ -1628,6 +1628,26 @@
    ```
    צפוי: הכול passed. ב-GitHub › Actions כל ה-jobs של ה-push ירוקים, כולל Windows.
 
+**‏TY1, יתרת יעד והזרמות (‏ADR 0201)**
+1585. ‏[TY1] ‏Planner › **Withdraw** › The withdrawals › **Withdrawal rule**: אפשרות שלישית **What is above a target balance**. בבחירה בה מופיעים **Target balance ₪**, ‏**Least ₪ a month**, ‏**Most ₪ a month**, ‏**Injection cap ₪ a month**, ‏**Floor ₪**, ‏**Rises with the CPI** ו-**Decide every month**, וההערה מתחת מסבירה את הכלל. שדה הסכום של Fixed ושדה האחוז של Percent לא מופיעים.
+1586. ‏[TY1] בלי לשנות את ברירות המחדל (יעד 0 = שווי היום הראשון) ו-**Run**: ‏Fixed ו-Percent לא השתנו (להריץ אותם לפני ואחרי: אותם מספרים). ב-target הכרטיס הראשון **Lasts** או **The plan fails**, ואין כרטיס הזרמות של ממש (₪0.00).
+1587. ‏[TY1] הון 1,000,000, ‏Cost share ‏50%, ‏The account grows by: תשואה מונחת 0%, עמלות 0, ‏Target balance ‏900,000, ‏Least ‏−2,000, ‏Injection cap ‏1,500, בלי Rises with the CPI, ‏3 שנים, ‏Run: בשנה הראשונה ₪8,333.33 בחודש; בשנה השנייה **Injected** כ-₪14,285.71 בסך הכול, ו-**Net cash flow, real** קטן ממה שנלקח באותו סכום. בגרף פאנל שלישי **Injected a month**, ובטבלת השנים עמודת **Injected**.
+1588. ‏[TY1] אותו דבר עם Injection cap ‏1,000: הכרטיס **The plan fails** בתאריך של חודש 13 (15/02/2031 אם ההתחלה 15/01/2030), והקו בגרף אומר "The plan fails in month 13".
+1589. ‏[TY1] ‏**Floor ₪** גבוה מהיתרה (למשל 2,000,000): הכלל נכשל כבר בחודש הראשון.
+1590. ‏[TY1] ‏**Decide every month**: כל העודף מעל היעד נלקח בחודש הראשון (לא ב-12 תשלומים).
+1591. ‏[TY1] ‏Least גדול מ-Most (למשל Least ‏5,000, ‏Most ‏1,000) ו-Run: הודעה "A target rule's least a month cannot be above its most".
+1592. ‏[TY1] ‏**Run history** ו-**Simulate** על target: הכרטיס **Targets that last** ("₪X to any higher" כשה-Least לא מתחת למינוס ה-cap, טווח של שני מספרים כשכן, None כשאף יעד לא מחזיק), ו-**Injected, median** עם ההסבר (כמה מהעולמות מזרימים, האחוזון ה-95, החודש הגדול). ‏Lasts in מופיע תמיד, וב-CSV של העולמות עמודת `injected_real`.
+1593. ‏[TY1] פרישה בשני שלבים (What the Market tab's plan accumulated › Run the deposit years in every realization) עם target: הכפתור לחיפוש לפי הכלל ובטבלת הכלים עמודת **Targets that last**.
+1594. ‏[TY1] שתי אופציות זו לצד זו, אחת Fixed ואחת target: התווית של ה-target היא "Above a target of ₪X" או "Above the first day’s value".
+1595. ‏[TY1] דף הלמידה **Withdrawals** (הקישור מהטופס): הסעיף What is above a target balance עם הנוסחאות, הכשלון, חיפוש היעדים, והדוגמה (8,333.33, ‏885,714.29, ‏−1,190.48, כשלון ב-2031-02-15).
+1596. ‏[TY1] הבדיקות של הסבב על Windows:
+   ```powershell
+   cd $HOME\chartlab
+   cd backend; uv run python -m pytest tests/unit/planner tests/api/test_planner_withdraw_target.py tests/api/test_planner_defaults.py tests/unit/test_learn_pages.py -q; cd ..
+   cd frontend; npx vitest run src/planner src/store; npm run e2e -- --trace off e2e/planner.spec.ts e2e/planner-settings.spec.ts e2e/guide-coverage.spec.ts; cd ..
+   ```
+   צפוי: הכול passed. ב-GitHub › Actions כל ה-jobs של ה-push ירוקים, כולל Windows.
+
 ## כללים קבועים
 הכללים עצמם (שפה, ‏Git ומיזוג `origin/main` לפני push, ה-pipeline אחרי מימוש, סוף סבב ובדיקת ה-CI, ‏Smart App Control, נתונים, ‏Alpaca) נמצאים ב-`CLAUDE.md`, ולא חוזרים כאן (‏V8-8). כאן רק מה שאין שם:
 - **‏Review 3:** לכל ממצא חשוב יש בדיקה שנכשלת לפני התיקון. הממצאים נרשמים ב-`docs/REVIEW3.md`.
@@ -1664,6 +1684,14 @@
 - **גיבויים (‏M0):** בבדיקות ה-thread כבוי (`backup_thread=False` ב-conftest, ‏`BACKUP_THREAD=0` ב-E2E), ולכן אין אזהרה לפני הגיבוי הראשון.
 
 ## יומן sessions
+### 2026-12-19 — ‏Phase TY: ‏TY1, יתרת יעד והזרמות (‏ADR 0201)
+- **לפני הסבב:** שבע שאלות בעברית (ב-`docs/TY_PLAN.md`, ‏"Answers (2026-12-19, before TY1)"), נבחרה האפשרות המומלצת בכולן.
+- **מה נבנה:** ‏`Rule.TARGET` במנוע (‏`withdraw.py`): בחודשי החלטה (1, 13, 25... או כל חודש) ‏w = clip((V/x − T)/12, least, most), ריאלי; ‏w חיובי נמכר כמו סכום קבוע, ‏w שלילי מבקש הזרמה: השכירות משלמת קודם, והשאר מבחוץ עד ה-cap, נקנה כ-lot חדש שנמכר אחרון. כשלון: מעל ה-cap, מתחת ל-floor או חודש לא משולם, ו-depleted הוא החודש הראשון שנכשל. ‏target תמיד על `_Running`, וה-running totals נשמרים עד ה-slot האחרון בשימוש (‏8.4 → 2.3 שניות ל-1000×600). ‏Fixed ו-Percent זהים bit-for-bit (‏snapshot של 720 מערכים). ‏API: שדות ב-`RuleIn`, ‏`injected` בשורות ובסיכום (כולל PV בשיעור ההיוון של היעד מ-TY0), ‏`targets` ו-`injections` במחקר ובפרישה. ‏frontend: השדות, הכרטיסים, פאנל בגרף, עמודה בשנים, ‏Targets that last ו-Injected, median.
+- **עידון של תשובה 7:** "היעד הגדול ביותר שמחזיק" לא מוגדר היטב, כי ההחזקה עולה עם היעד (יעד 0 מרוקן בשנה הראשונה) עד שה-cap חוסם. לכן מוחזר הטווח: הקטן ביותר שמחזיק, והגדול רק כש-least < −cap. נכתב ב-TY_PLAN וב-ADR.
+- **pipeline:** ‏ponytail ‏full: שני קיצוצים (אינדקס CPI אחד לסכום הקבוע וליעד, ה-docstring של רכיב שזז). ‏code-review ‏high על `6293aac2..HEAD` (בלי ה-merge של TY5) מצא אחד, ותוקן עם בדיקה: חיפוש היעדים בהכפלה יכול היה לדלג על חלון צר מהכפלה ולהחזיר None אחרי 30 ריצות; עכשיו החיפוש יוצא מהשווי החציוני בהתחלה בצעדים של 2^(1/4) ואז מכפיל לשני הצדדים. ‏simplify לא רץ: אין כפילות שווה הסרה.
+- **בדיקות שרצו:** ‏pytest מלא, ‏ruff, ‏format ו-pyright; ‏vitest של planner ו-store (‏411), ‏lint, ‏typecheck ו-prettier; ‏E2E של planner, ‏planner-settings, ‏digits ו-guide-coverage.
+- **מגבלות ידועות:** חלון יעדים צר מצעד אחד של 2^(1/4), או רחוק יותר מפי 8 מהשווי בהתחלה, יכול לא להימצא. ריצת target איטית מריצה של סכום קבוע על lot אחד (תמיד על lots). לא צולמו מחדש צילומי מדריך: ברירת המחדל של הטופס (Fixed) לא השתנתה.
+
 ### 2026-12-19 — ‏Phase TY: ‏TY5, עותק שנדגם מחדש ו-twin (‏ADR 0200), ב-session מקביל ל-TY0
 - **לפני הסבב:** שמונה שאלות בעברית (ב-`docs/TY_PLAN.md`, ‏"Answers (2026-12-19, before TY5)"), נבחרה האפשרות המומלצת בכולן.
 - **מה נבנה:** ‏K3 הורחב: ‏`method` (‏permutation כברירת מחדל, ‏iid, ‏blocks, ‏stationary), ‏`interval` (יום, שבוע, חודש), ‏`block_days` ביחידות, ו-rescale מדויק על המסלול ל-μ ו-σ. עותק שנשמר קודם נותן אותם נרות bit-for-bit (בדיקה מול `shuffled`). ‏`pick` טהור, ה-hook של TY6 (לא נגעתי ב-`app/planner`). ‏twin: ‏`app/data/synthetic_fit.py` ו-`POST /api/synthetic/fit` (‏OLS ל-φ, ‏GARCH ב-QMLE עם שער רווח, משפחה לפי AIC, ‏σ ו-μ במומנטים, בלי קפיצות). ב-frontend: השדות החדשים ב-`ShuffleFields`, ‏`TwinFit` בתוך Statistics. ‏decimals של עותק גדלים כשהוא יורד בסדרי גודל מתחת למקור.
