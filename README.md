@@ -288,6 +288,14 @@ user's machine.
   provident fund (or a theoretical Model portfolio) can have a **basket** of securities with weights, fees and a
   hedged share that moves its value every day between the balances its reports give; a holding with no bars takes
   the prices you type.
+- **The real portfolio's allocation, plan, risk and tax** (XY14 and XY15, ADR 0194): the **Allocation** tab shows
+  the portfolio by holding, asset type, sector, currency or account against the targets you set, and a
+  **rebalancing plan** in whole units (new money only, or with sales) with each account's fees and each sale's
+  capital-gains tax from its first-in-first-out lots; exempt accounts sell first. It is a list to read: nothing is
+  sent. The **Risk** tab gives the one-day VaR and ES (normal and historical), each holding's part and five warnings
+  with their numbers; **Income & tax** the dividends received and announced and an estimated capital-gains tax by
+  year with the losses set off, and a loss carried from before the ledger. Fees, exemption and thresholds are in
+  the account's Fees & tax dialog and Settings › Portfolio.
 - **Day trading, reviewed** (ADR 0140): the Phase DT review register (`docs/DT_REVIEW.md`), a learn index page
   ("Day trading: the path, page by page") and the guide's "Day trading: where to start"; its open items closed
   (ADR 0144): "beats the constant" only by a Diebold-Mariano test at Settings' confidence, each odds source beside
