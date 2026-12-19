@@ -1,0 +1,263 @@
+r"""The real portfolio's risk and its warnings (XY15, ADR 0193).
+
+**The weights** (the user's answer 15), in shekels: every position of the allocation
+(``app.ledger.allocation``) on the last day. A security's shekel return each day is
+:math:`(1 + r_s)(1 + k\,r_X) - 1`, with :math:`r_s` its dividend-adjusted close's return in its own
+currency, :math:`r_X` the dollar's (the Bank of Israel's rate) and :math:`k` the share of the
+dollar's move it carries: 1 for a dollar security, 0 for a shekel one, :math:`1 - h` for a fund's
+foreign member hedged :math:`h`. Dollar cash returns :math:`r_X`; shekel cash is riskless (its
+weight counts, with no column). A holding with no bars, a fund with no basket, or a history too
+short for the window is left out and listed; the weights are its share of what is covered.
+
+**VaR and ES** are QB2's (``app.analysis.portfolio_risk``) at the level of Settings > Portfolio,
+a day ahead: the Normal one with the window's mean and the covariance of Settings > Quant's
+estimator, and the filtered historical simulation (EWMA with Settings > Quant's :math:`\lambda`).
+The returns are on the days every column has (``covariance.grid``): a symbol whose history would
+leave fewer than :data:`MIN_PERIODS` of them is left out first, the youngest first. A symbol held
+directly and through a basket is two columns; their components are added for the table.
+
+**Warnings** (answer 13): the largest holding, currency and sector (not Cash, not Unclassified)
+against their thresholds; the largest component VaR (Normal) as a share of the VaR; and the five
+largest holdings together. Each is shown with its number, crossed or not.
+"""
+
+from __future__ import annotations
+
+from collections import defaultdict
+from collections.abc import Mapping, Sequence
+from dataclasses import dataclass, field
+from datetime import date
+from typing import Literal
+
+import numpy as np
+from numpy.typing import NDArray
+
+from app.analysis import covariance, portfolio_risk
+from app.analysis.covariance import Estimator
+from app.ledger.allocation import CASH, UNCLASSIFIED, Dimension, Position, group_values
+from app.ledger.performance import EMPTY, FloatArray, PriceOf, Prices
+
+#: Fewer common daily returns than this and the youngest symbol is left out.
+MIN_PERIODS = 60
+USD_CASH = "USD cash"
+Rule = Literal["holding", "currency", "sector", "var_share", "top5"]
+TOP = 5
+
+
+@dataclass(frozen=True, slots=True)
+class RiskLine:
+    """A holding's (or the dollar cash's) weight and its part of each VaR (fractions of the
+    covered value)."""
+
+    name: str
+    value: float
+    weight: float
+    normal: float
+    historical: float
+
+
+@dataclass(slots=True)
+class PortfolioRisk:
+    level: float
+    covered: float
+    riskless: float
+    periods: int = 0
+    start: date | None = None
+    end: date | None = None
+    var_normal: float | None = None
+    es_normal: float | None = None
+    var_historical: float | None = None
+    es_historical: float | None = None
+    lines: list[RiskLine] = field(default_factory=list[RiskLine])
+    #: (name, shekels, why) of what is left out.
+    excluded: list[tuple[str, float, str]] = field(default_factory=list[tuple[str, float, str]])
+    note: str | None = None
+
+
+def _k(p: Position, prices: Prices) -> float:
+    """The share of the dollar's move in ``p``'s shekel return (module docstring)."""
+    if p.tradable:  # held directly: its bars' currency
+        return 1.0 if prices.currency == "USD" else 0.0
+    return dict(p.groups["currency"]).get("USD", 0.0)
+
+
+Key = tuple[str | None, float]  # (a symbol, or None for the dollar cash; its k)
+
+
+def _exposures(
+    lines: Sequence[Position], price_of: PriceOf, fx: Prices | None
+) -> tuple[float, dict[Key, float], list[tuple[str, float, str]]]:
+    """(shekel cash, each column's shekels, what is left out)."""
+    riskless = 0.0
+    columns: dict[Key, float] = defaultdict(float)
+    excluded: list[tuple[str, float, str]] = []
+    for p in lines:
+        if abs(p.value) <= EMPTY:
+            continue
+        if p.symbol is None and p.cash:
+            if p.currency == "ILS":
+                riskless += p.value
+            elif fx is None:
+                excluded.append((USD_CASH, p.value, "No dollar rate"))
+            else:
+                columns[(None, 1.0)] += p.value
+            continue
+        prices = None if p.symbol is None else price_of(p.symbol)
+        name = p.symbol or p.groups["holding"][0][0]
+        if prices is None:
+            excluded.append((name, p.value, "No bars"))
+            continue
+        k = _k(p, prices)
+        if k > 0 and fx is None:
+            excluded.append((name, p.value, "No dollar rate"))
+            continue
+        columns[(p.symbol, k)] += p.value
+    return riskless, columns, excluded
+
+
+def _returns(
+    keys: list[Key],
+    columns: Mapping[Key, float],
+    price_of: PriceOf,
+    fx: Prices | None,
+    window: int,
+    excluded: list[tuple[str, float, str]],
+) -> tuple[FloatArray, NDArray[np.int64]]:
+    """The columns' shekel returns on their common days (the last ``window``) and those days;
+    a symbol that leaves fewer than :data:`MIN_PERIODS` is dropped from ``keys``, youngest first."""
+    while True:
+        symbols = sorted({s for s, _ in keys if s is not None})
+        series = [p for s in symbols if (p := price_of(s)) is not None]
+        days, values = [p.days for p in series], [p.adj for p in series]
+        dollar = fx is not None and any(k > 0 for _, k in keys)
+        if fx is not None and dollar:
+            days.append(fx.days)
+            values.append(fx.close)
+        if not days:
+            return np.zeros((0, len(keys))), np.zeros(0, dtype=np.int64)
+        periods, prices = covariance.grid(days, values, "daily")
+        r = covariance.simple_returns(prices)
+        ok = np.isfinite(r).all(axis=1)
+        r, ends = r[ok][-window:], periods[1:][ok][-window:]
+        if len(r) >= MIN_PERIODS or not symbols:
+            at = {s: j for j, s in enumerate(symbols)}
+            rx = r[:, -1] if dollar else None
+            return np.column_stack([_column(r, at, rx, s, k) for s, k in keys]), ends
+        first = {s: int(p.days[0]) for s, p in zip(symbols, series, strict=True)}
+        youngest = max(symbols, key=lambda s: (first[s], s))
+        for key in [k for k in keys if k[0] == youngest]:
+            excluded.append((youngest, columns[key], "History too short for the window"))
+            keys.remove(key)
+        if not keys:
+            return np.zeros((0, 0)), np.zeros(0, dtype=np.int64)
+
+
+def risk(
+    lines: Sequence[Position],
+    price_of: PriceOf,
+    fx: Prices | None,
+    level: float,
+    window: int,
+    estimator: Estimator,
+    lam: float,
+) -> PortfolioRisk:
+    """VaR and ES of today's positions (module docstring); ``fx`` the Bank of Israel's rate as
+    prices (None: none, so dollar exposures are left out)."""
+    riskless, columns, excluded = _exposures(lines, price_of, fx)
+    out = PortfolioRisk(level, riskless, riskless, excluded=excluded)
+    keys = list(columns)
+    matrix, ends = _returns(keys, columns, price_of, fx, window, excluded) if keys else (None, None)
+    out.covered = riskless + sum(columns[k] for k in keys)
+    if matrix is None or ends is None or not keys:
+        out.note = None if riskless > EMPTY else "Nothing with bars to measure"
+        return out
+    if len(matrix) < MIN_PERIODS:
+        out.note = f"Too few common daily returns: {len(matrix)}"
+        return out
+    w = np.array([columns[k] / out.covered for k in keys])
+    out.periods = len(matrix)
+    out.start, out.end = date.fromordinal(int(ends[0])), date.fromordinal(int(ends[-1]))
+    cov = covariance.estimate(matrix, estimator, lam).cov
+    if float(w @ cov @ w) <= 0:
+        out.note = "No move in the window"
+        return out
+    normal = portfolio_risk.normal(w, matrix.mean(axis=0), cov, level)
+    hist = portfolio_risk.historical(w, portfolio_risk.scenarios(matrix, lam), level)
+    out.var_normal, out.es_normal = normal.var, normal.es
+    out.var_historical, out.es_historical = hist.var, hist.es
+    by_name: dict[str, list[float]] = defaultdict(lambda: [0.0, 0.0, 0.0, 0.0])
+    for j, key in enumerate(keys):
+        row = by_name[key[0] or USD_CASH]
+        row[0] += columns[key]
+        row[1] += float(w[j])
+        row[2] += float(normal.component[j])
+        row[3] += float(hist.component[j])
+    out.lines = sorted(
+        (RiskLine(n, v, wt, cn, ch) for n, (v, wt, cn, ch) in by_name.items()),
+        key=lambda r: (-r.normal, r.name),
+    )
+    return out
+
+
+def _column(
+    returns: FloatArray, at: Mapping[str, int], rx: FloatArray | None, symbol: str | None, k: float
+) -> FloatArray:
+    if symbol is None:
+        assert rx is not None  # noqa: S101 - dollar cash is a column only with a rate
+        return rx
+    r = returns[:, at[symbol]]
+    return r if k == 0 or rx is None else (1 + r) * (1 + k * rx) - 1
+
+
+@dataclass(frozen=True, slots=True)
+class Check:
+    """A warning rule: its largest item and number against the threshold (fractions), and every
+    item above it."""
+
+    rule: Rule
+    name: str | None
+    value: float | None
+    threshold: float
+    over: list[str]
+
+    @property
+    def fired(self) -> bool:
+        return self.value is not None and self.value > self.threshold
+
+
+def checks(
+    lines: Sequence[Position], r: PortfolioRisk, thresholds: Mapping[Rule, float]
+) -> list[Check]:
+    """The five warnings (module docstring)."""
+    total = sum(p.value for p in lines)
+
+    def largest(rule: Rule, weights: Mapping[str, float]) -> Check:
+        limit = thresholds[rule]
+        if not weights:
+            return Check(rule, None, None, limit, [])
+        name = max(weights, key=lambda n: (weights[n], n))
+        over = sorted(n for n, v in weights.items() if v > limit)
+        return Check(rule, name, weights[name], limit, over)
+
+    def share(dimension: Dimension, skip: set[str]) -> dict[str, float]:
+        if abs(total) <= EMPTY:
+            return {}
+        values = group_values(lines, dimension)
+        return {n: v / total for n, v in values.items() if n not in skip}
+
+    holdings = share("holding", {CASH})
+    out = [
+        largest("holding", holdings),
+        largest("currency", share("currency", set())),
+        largest("sector", share("sector", {CASH, UNCLASSIFIED})),
+    ]
+    var = r.var_normal
+    parts = {} if var is None or var <= 0 else {x.name: x.normal / var for x in r.lines}
+    out.append(largest("var_share", parts))
+    top = sorted(holdings.values(), reverse=True)[:TOP]
+    names = sorted(holdings, key=lambda n: -holdings[n])[:TOP]
+    value = sum(top) if top else None
+    limit = thresholds["top5"]
+    over = names if value is not None and value > limit else []
+    out.append(Check("top5", None if not names else ", ".join(names), value, limit, over))
+    return out
