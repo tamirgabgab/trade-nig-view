@@ -29,8 +29,6 @@ export interface PageChartView {
   reset: () => void;
   /** A domain value to its x in px, over the visible window. */
   x: (value: number) => number;
-  /** Whether a domain value is inside the visible window (for the value axis' range). */
-  shows: (value: number) => boolean;
   /** The domain value under the pointer; null: none. */
   hover: number | null;
   /** A zoom being dragged, its two ends in px; null: none. */
@@ -113,7 +111,6 @@ export function usePageChart({
       setZoomed(null);
     },
     x,
-    shows: (value) => value >= from && value <= to,
     hover,
     drag,
     svg: {

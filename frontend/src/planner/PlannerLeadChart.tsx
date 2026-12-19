@@ -166,7 +166,7 @@ export function PlannerLeadChart({ points, lead, names, discount }: PlannerLeadC
             </text>
           ))}
           {/* Above the plot, so unclipped: shown while its month is. */}
-          {since !== null && view.shows(since) && (
+          {since !== null && since >= view.from && since <= view.to && (
             <g className={styles.mark}>
               <text
                 x={px(since)}
