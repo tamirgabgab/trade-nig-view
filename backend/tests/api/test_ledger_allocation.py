@@ -302,3 +302,28 @@ def test_a_plan_with_dollars_needs_the_dollar_rate(
     got = client.post("/api/ledger/plan", json={"dimension": "holding", "account_id": a})
     assert got.status_code == 422
     assert "dollar rate" in got.json()["detail"]
+
+
+def test_a_planner_start_is_the_value_the_mix_and_the_cost_share(client: TestClient) -> None:
+    """XY16: the accounts that trade by default; the value (cash in) is the allocation's total,
+    the mix the holdings by value, the cost share the lots' shekel cost and the cash over it."""
+    _brokerage(client)
+    fund = _account(client, "study_fund", name="Fund")
+    basket = {"members": [{"symbol": "AAA", "weight": 100}], "hedged": 100}
+    assert client.put(f"/api/ledger/baskets/{fund}", json=basket).status_code == 204
+    _add(client, fund, kind="balance", currency="ILS", amount=3000, day="2026-01-26")
+    start = _get(client, "start")
+    allocation = _get(client, "allocation")
+    held = {g["name"]: g["value"] for g in allocation["dimensions"]["holding"]}
+    assert start["accounts"] == [1]
+    assert start["assets"] == [{"symbol": "AAA", "weight": pytest.approx(100), "currency": "USD"}]
+    assert start["left_out"] == []
+    [aaa] = _get(client, "holdings")["holdings"]
+    cost = aaa["cost_ils"] + held["Cash"]
+    assert start["cost_share_pct"] == pytest.approx(100 * cost / start["value"])
+    assert not any("fund's cost" in w for w in start["warnings"])
+    both = client.get("/api/ledger/start", params={"accounts": [1, fund]}).json()
+    assert both["accounts"] == [1, fund]
+    assert both["value"] == pytest.approx(allocation["total"])
+    assert both["value"] > start["value"]
+    assert any("fund's cost" in w for w in both["warnings"])

@@ -15,7 +15,7 @@ from http import HTTPStatus
 from typing import Annotated, Literal, cast
 
 import numpy as np
-from fastapi import APIRouter, Depends, Path, Request, Response
+from fastapi import APIRouter, Depends, Path, Query, Request, Response
 from pydantic import BaseModel, ConfigDict, Field
 
 from app.api.calendar import get_calendar_refresher, get_calendar_store
@@ -233,6 +233,25 @@ class LedgerTaxYear(BaseModel):
     carried_out: float
     tax_paid: float
     unknown: int
+
+
+class LedgerStartAsset(BaseModel):
+    symbol: str
+    weight: float = Field(description="Percent of the mix (the holdings' values)")
+    currency: Currency
+
+
+class LedgerStart(BaseModel):
+    """Where a Planner plan starts from the real portfolio (XY16)."""
+
+    accounts: list[int]
+    value: float = Field(description="Today's value of the accounts picked, shekels, cash in")
+    cost_share_pct: float | None = Field(
+        description="The cost of the lots (and the cash) over the value, percent; None: none"
+    )
+    assets: list[LedgerStartAsset]
+    left_out: list[str] = Field(description="Holdings with no bars: in the value, not the mix")
+    warnings: list[str]
 
 
 class LedgerCarriedLossIn(BaseModel):
@@ -597,6 +616,63 @@ def _expected(
     }
     expected = income.expected(announced, units, currency, today.rate)
     return expected, sorted(s for s in units if s not in covered)
+
+
+@router.get("/start", response_model=LedgerStart)
+def plan_start(
+    store: Store,
+    universe: Symbols,
+    service: Bars,
+    macro: Macro,
+    accounts: Annotated[
+        list[int] | None, Query(description="The accounts picked; none: every account that trades")
+    ] = None,
+) -> LedgerStart:
+    """A Planner plan's start from the real portfolio (XY16, answers 5 to 7): today's value of the
+    accounts picked (cash in), the mix by the holdings' values (a holding with no bars stays in
+    the value, out of the mix), and the cost share: the lots' shekel cost and the cash over the
+    value, so the plan taxes the real gain. A fund has no lots: its value counts as its cost."""
+    today = _Today(store, universe, service, macro)
+    picked = sorted(set(accounts) if accounts else today.tradable)
+    lines = [p for p in today.lines if p.account_id in picked]
+    lots = book.run(today.txns, today.market.rate).holdings
+    weights: dict[str, float] = defaultdict(float)
+    currencies: dict[str, Currency] = {}
+    left_out: list[str] = []
+    warnings = list(today.warnings)
+    cost: float | None = 0.0
+    for p in lines:
+        if p.cash or p.symbol is None:
+            cost = None if cost is None else cost + p.value
+            continue
+        if universe.resolve(p.symbol) is None:
+            left_out.append(p.symbol)
+        else:
+            weights[p.symbol] += p.value
+            currencies[p.symbol] = p.currency
+        held = lots.get((p.account_id, p.symbol))
+        if held is None:  # a fund's basket member
+            cost = None if cost is None else cost + p.value
+            if "A fund's cost is not in the ledger: its value counts as cost" not in warnings:
+                warnings.append("A fund's cost is not in the ledger: its value counts as cost")
+        elif held.cost_ils is None:
+            cost = None
+        elif cost is not None:
+            cost += held.cost_ils
+    value = sum(p.value for p in lines)
+    mixed = sum(weights.values())
+    return LedgerStart(
+        accounts=picked,
+        value=value,
+        cost_share_pct=None if cost is None or value <= 0 else min(100.0, 100 * cost / value),
+        assets=[
+            LedgerStartAsset(symbol=s, weight=100 * w / mixed, currency=currencies[s])
+            for s, w in sorted(weights.items(), key=lambda kv: -kv[1])
+            if mixed > 0
+        ],
+        left_out=sorted(set(left_out)),
+        warnings=warnings,
+    )
 
 
 @router.put("/carried-loss", status_code=HTTPStatus.NO_CONTENT)

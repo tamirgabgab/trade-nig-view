@@ -12974,6 +12974,61 @@
         }
       }
     },
+    "/api/ledger/start": {
+      "get": {
+        "tags": [
+          "ledger"
+        ],
+        "summary": "Plan Start",
+        "description": "A Planner plan's start from the real portfolio (XY16, answers 5 to 7): today's value of the\naccounts picked (cash in), the mix by the holdings' values (a holding with no bars stays in\nthe value, out of the mix), and the cost share: the lots' shekel cost and the cash over the\nvalue, so the plan taxes the real gain. A fund has no lots: its value counts as its cost.",
+        "operationId": "plan_start_api_ledger_start_get",
+        "parameters": [
+          {
+            "name": "accounts",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "array",
+                  "items": {
+                    "type": "integer"
+                  }
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "The accounts picked; none: every account that trades",
+              "title": "Accounts"
+            },
+            "description": "The accounts picked; none: every account that trades"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LedgerStart"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/ledger/carried-loss": {
       "put": {
         "tags": [
@@ -39766,6 +39821,95 @@
           "warnings"
         ],
         "title": "LedgerSplits"
+      },
+      "LedgerStart": {
+        "properties": {
+          "accounts": {
+            "items": {
+              "type": "integer"
+            },
+            "type": "array",
+            "title": "Accounts"
+          },
+          "value": {
+            "type": "number",
+            "title": "Value",
+            "description": "Today's value of the accounts picked, shekels, cash in"
+          },
+          "cost_share_pct": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Cost Share Pct",
+            "description": "The cost of the lots (and the cash) over the value, percent; None: none"
+          },
+          "assets": {
+            "items": {
+              "$ref": "#/components/schemas/LedgerStartAsset"
+            },
+            "type": "array",
+            "title": "Assets"
+          },
+          "left_out": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Left Out",
+            "description": "Holdings with no bars: in the value, not the mix"
+          },
+          "warnings": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Warnings"
+          }
+        },
+        "type": "object",
+        "required": [
+          "accounts",
+          "value",
+          "cost_share_pct",
+          "assets",
+          "left_out",
+          "warnings"
+        ],
+        "title": "LedgerStart",
+        "description": "Where a Planner plan starts from the real portfolio (XY16)."
+      },
+      "LedgerStartAsset": {
+        "properties": {
+          "symbol": {
+            "type": "string",
+            "title": "Symbol"
+          },
+          "weight": {
+            "type": "number",
+            "title": "Weight",
+            "description": "Percent of the mix (the holdings' values)"
+          },
+          "currency": {
+            "type": "string",
+            "enum": [
+              "ILS",
+              "USD"
+            ],
+            "title": "Currency"
+          }
+        },
+        "type": "object",
+        "required": [
+          "symbol",
+          "weight",
+          "currency"
+        ],
+        "title": "LedgerStartAsset"
       },
       "LedgerTargetsIn": {
         "properties": {

@@ -4682,6 +4682,29 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/ledger/start": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Plan Start
+         * @description A Planner plan's start from the real portfolio (XY16, answers 5 to 7): today's value of the
+         *     accounts picked (cash in), the mix by the holdings' values (a holding with no bars stays in
+         *     the value, out of the mix), and the cost share: the lots' shekel cost and the cash over the
+         *     value, so the plan taxes the real gain. A fund has no lots: its value counts as its cost.
+         */
+        get: operations["plan_start_api_ledger_start_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/ledger/carried-loss": {
         parameters: {
             query?: never;
@@ -16557,6 +16580,48 @@ export interface components {
             proposals: components["schemas"]["LedgerSplit"][];
             /** Warnings */
             warnings: string[];
+        };
+        /**
+         * LedgerStart
+         * @description Where a Planner plan starts from the real portfolio (XY16).
+         */
+        LedgerStart: {
+            /** Accounts */
+            accounts: number[];
+            /**
+             * Value
+             * @description Today's value of the accounts picked, shekels, cash in
+             */
+            value: number;
+            /**
+             * Cost Share Pct
+             * @description The cost of the lots (and the cash) over the value, percent; None: none
+             */
+            cost_share_pct: number | null;
+            /** Assets */
+            assets: components["schemas"]["LedgerStartAsset"][];
+            /**
+             * Left Out
+             * @description Holdings with no bars: in the value, not the mix
+             */
+            left_out: string[];
+            /** Warnings */
+            warnings: string[];
+        };
+        /** LedgerStartAsset */
+        LedgerStartAsset: {
+            /** Symbol */
+            symbol: string;
+            /**
+             * Weight
+             * @description Percent of the mix (the holdings' values)
+             */
+            weight: number;
+            /**
+             * Currency
+             * @enum {string}
+             */
+            currency: "ILS" | "USD";
         };
         /** LedgerTargetsIn */
         LedgerTargetsIn: {
@@ -39559,6 +39624,38 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["LedgerIncome"];
+                };
+            };
+        };
+    };
+    plan_start_api_ledger_start_get: {
+        parameters: {
+            query?: {
+                /** @description The accounts picked; none: every account that trades */
+                accounts?: number[] | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LedgerStart"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
                 };
             };
         };
