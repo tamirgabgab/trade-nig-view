@@ -756,7 +756,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:  # noqa: PLR0915 - 
         live_settings.get,
         live_settings.memory,
     )
-    # UT4 (ADR 0188): the notification centre, written beside the outbox, never instead of it.
+    # UT4 (ADR 0189): the notification centre, written beside the outbox, never instead of it.
     app.state.inbox = inbox = Inbox(
         app_db, days=lambda: live_settings.get().notifications.inbox_days
     )

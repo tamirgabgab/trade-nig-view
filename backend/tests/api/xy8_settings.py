@@ -1,6 +1,7 @@
 """The settings fields added after the snapshots (XY8's Chat task, UT2's rail in General, SA1's
-recent symbols and last styles in Tools, UT4's notification centre days): the snapshot tests take
-them out of the document, checked at their defaults, then compare the rest as before."""
+recent symbols and last styles in Tools, UT4's notification centre days, DEF12 and DEF13's knobs):
+the snapshot tests take them out of the document, checked at their defaults, then compare the rest
+as before."""
 
 from __future__ import annotations
 
@@ -16,4 +17,36 @@ def without_xy8(settings: dict[str, Any]) -> dict[str, Any]:
     assert settings["tools"].pop("recent_symbols") == []
     assert settings["tools"].pop("last_style") == {}
     assert settings["notifications"].pop("inbox_days") == default.notifications.inbox_days  # UT4
+    return without_def12(settings)
+
+
+#: DEF12 and DEF13's fields (ADR 0188), by section; each at today's value.
+DEF12_FIELDS = {
+    "chart": ["profile"],
+    "dates": ["ics_event_min", "ics_months"],
+    "market_data": ["background_min"],
+    "claude": ["chat_kept", "chat_proposals", "chat_research_a_day", "chat_tool_calls"],
+    "tools": ["recent_symbols_kept"],
+    "quant": [
+        "agent_max_atoms",
+        "agent_pair_share",
+        "board_bins",
+        "break_min_rows",
+        "factor_min_days",
+        "factor_t",
+        "seasonality_alpha",
+        "seasonality_min_n",
+        "seasonality_turn_days",
+    ],
+}
+
+
+def without_def12(settings: dict[str, Any]) -> dict[str, Any]:
+    """Takes DEF12 and DEF13's fields out of the sections the document has, checked at their
+    defaults."""
+    default = AppSettings().model_dump(mode="json")
+    for section, names in DEF12_FIELDS.items():
+        if section in settings:
+            for name in names:
+                assert settings[section].pop(name) == default[section][name], (section, name)
     return settings

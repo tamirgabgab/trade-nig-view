@@ -1,4 +1,4 @@
-"""The notification centre's table in ``app.db`` (UT4, ADR 0188): every message kept, newest first,
+"""The notification centre's table in ``app.db`` (UT4, ADR 0189): every message kept, newest first,
 with its kind, its words, where it happened (``link``) and whether it was read.
 
 The backend writes the events it reports (alerts and watchers that fired, the follow-ups, a paper

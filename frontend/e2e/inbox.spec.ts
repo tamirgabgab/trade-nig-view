@@ -2,7 +2,7 @@ import { expect, test } from '@playwright/test';
 
 import { freshStart } from './fixtures.ts';
 
-// UT4 (ADR 0188): the notification centre. The e2e backend is offline, so no alert fires here
+// UT4 (ADR 0189): the notification centre. The e2e backend is offline, so no alert fires here
 // (the backend's tests keep the firings, follow-ups, notes and a failed backup); a toast with
 // Undo is kept by the page, and a message posted as the page does stands for its failures.
 test('UT4: a toast with Undo is kept; a click marks it read and goes where it happened', async ({

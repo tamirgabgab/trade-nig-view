@@ -25,6 +25,7 @@ from fastapi.testclient import TestClient
 from app.data import alerts as alerts_module
 from app.data.alerts import AlertService
 from app.models.settings import AppSettings
+from tests.api.xy8_settings import without_def12
 from tests.snapshots import XY5_RESPONSE_KEYS, near
 
 FIXTURES = Path(__file__).parents[1] / "fixtures"
@@ -144,7 +145,7 @@ def test_the_default_chart_and_my_defaults_read_as_before(client: TestClient) ->
     doc["my_defaults"]["indicators"] = MY_INDICATORS
     saved = client.put("/api/settings", json={"revision": 0, "settings": doc})
     assert saved.status_code == 200, saved.text
-    settings = client.get("/api/settings").json()["settings"]
+    settings = without_def12(client.get("/api/settings").json()["settings"])
     got = {"chart": settings["chart"], "my_indicators": settings["my_defaults"]["indicators"]}
     _no_interval(got["chart"]["default_chart"]["indicators"])
     _no_interval(list(got["my_indicators"].values()))

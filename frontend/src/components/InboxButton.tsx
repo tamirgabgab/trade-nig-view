@@ -46,7 +46,7 @@ function go(link: InboxLink): void {
 }
 
 /**
- * The notification centre (UT4, ADR 0188): a bell in the top bar with the unread count, and a
+ * The notification centre (UT4, ADR 0189): a bell in the top bar with the unread count, and a
  * popover of every kept message, newest first: the alerts and watchers that fired, the
  * follow-ups, the paper accounts' notes, a failed backup, and the page's failures and toasts with
  * Undo or Show. A click marks one read and goes where it happened.
