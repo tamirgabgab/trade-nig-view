@@ -418,3 +418,13 @@ def test_a_fund_named_cash_is_not_cash() -> None:
     )
     assert [p.value for p in lines if p.cash] == [500]
     assert alloc.group_values(lines, "holding")[alloc.CASH] == pytest.approx(500)
+
+
+def test_the_currency_dimension_pays_a_dollar_buy_from_the_sales_not_the_dollar_cash() -> None:
+    """100k of a shekel share, 20k of a dollar one and $10,000 (40k) of cash, 50/50 by currency:
+    the shekel share sells 20k and the dollar buy is paid from it, converted, so the dollar side
+    reaches 80k instead of staying at 60k."""
+    held = [_pos(1, "IL", 100, 1000), _pos(1, "US", 50, 100, "USD", 4.0), _cash(1, 10000, "USD", 4)]
+    p = _plan(held, {"USD": 0.5, "ILS": 0.5}, dimension="currency", rate=4.0)
+    assert any(c.sell == "ILS" and c.buy == "USD" for c in p.conversions)
+    assert _after(p)["USD"].value == pytest.approx(80_000, abs=1500)

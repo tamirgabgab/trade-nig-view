@@ -36,7 +36,9 @@ target value is :math:`T_g = w_g (P + M)`; a held group with no target line has 
    its amount while that is at least a unit and affordable.
 4. A trade below the smallest amount, or whose fee is above the largest share, is dropped and
    listed (answer 6). A currency an account lacks for its buys is converted from its other cash at
-   the day's Bank of Israel rate (the bank's spread is not counted).
+   the day's Bank of Israel rate (the bank's spread is not counted). In the currency dimension a
+   buy is paid from the money to spend, converted where it is in the other currency, so cash
+   already in the buy's currency does not pay for it.
 
 The plan is a list to read: nothing is sent anywhere. Its tax ignores the year's earlier sales and
 the carried loss (XY15's tax by year has them).
@@ -682,7 +684,27 @@ def plan(  # noqa: PLR0912, PLR0915 - the module docstring's four steps, in orde
         state.units[(a, symbol)] += t.units
         state.cash[(a, t.currency)] -= t.gross + t.fee
 
-    # 4. Conversions where a currency is short.
+    # 4. Conversions. In the currency dimension cash counts in its currency, so a buy is paid from
+    # the money to spend (sales, new money), converted, never from cash already in its currency.
+    if dimension == "currency":
+        for a in sorted({t.account_id for t in out.trades if t.side == "buy"}):
+            for c in ("ILS", "USD"):
+                cost = sum(
+                    t.gross + t.fee
+                    for t in out.trades
+                    if t.side == "buy" and t.account_id == a and t.currency == c
+                )
+                own = proceeds.get((a, c), 0.0)
+                if c == "ILS":
+                    own += (new_money if a == account_id else 0.0) - out.tax_by_account.get(a, 0.0)
+                short = cost - max(own, 0.0)
+                if short > EMPTY:
+                    o: Currency = "USD" if c == "ILS" else "ILS"
+                    paid = _from_ils(_ils(short, c, rate), o, rate)
+                    out.conversions.append(Conversion(a, o, c, paid, short))
+                    state.cash[(a, c)] += short
+                    state.cash[(a, o)] -= paid
+    # Wherever a currency is still short.
     for (a, currency), amount in sorted(state.cash.items()):
         if amount >= -EMPTY:
             continue
