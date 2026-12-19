@@ -258,6 +258,7 @@ export const useLedgerIncome = (settings: unknown) =>
     queryFn: withSettings('/income', (b) => checked(b, 'years', 'income') as LedgerIncome),
   });
 
+export type LedgerStart = Schemas['LedgerStart'];
 export type LedgerChart = Schemas['LedgerChart'];
 
 /** The real accounts' trades of `symbol` and their average cost, for the chart (XY16). */
@@ -270,6 +271,13 @@ export const useLedgerChart = (symbol: string, enabled: boolean) =>
     ),
     enabled,
   });
+
+/** Where a Planner plan starts from the real portfolio (XY16): none picked is the ones that trade. */
+export const ledgerStart = (accounts?: readonly number[]) =>
+  get(
+    `/start${accounts === undefined ? '' : `?${accounts.map((a) => `accounts=${String(a)}`).join('&')}`}`,
+    (b) => checked(b, 'assets', 'start') as LedgerStart,
+  )();
 
 export const useLedgerTerms = () =>
   useQuery({

@@ -29,6 +29,7 @@ import { Button } from '../components/Button.tsx';
 import { resetInputs } from './scenarioState.ts';
 import { GROUPS } from '../store/plannerFollow.ts';
 import { PlannerDefaultButtons } from './PlannerDefaultButtons.tsx';
+import { PlannerPortfolioStart } from './PlannerPortfolioStart.tsx';
 
 type Status = 'idle' | 'running' | 'checking';
 
@@ -132,6 +133,7 @@ export function PlannerMarket({ hidden }: { hidden: boolean }) {
         >
           <h1 className={styles.title}>Planner: market account</h1>
           <PlannerSlot />
+          <PlannerPortfolioStart target="market" />
           <PlannerAssets />
           <PlannerDeposits />
           <PlannerOptions />

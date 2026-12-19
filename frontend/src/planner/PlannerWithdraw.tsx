@@ -1,3 +1,4 @@
+import { PlannerPortfolioStart } from './PlannerPortfolioStart.tsx';
 import { useState } from 'react';
 
 import {
@@ -268,6 +269,7 @@ export function PlannerWithdraw({ hidden }: { hidden: boolean }) {
           )}
           {!fromPlan && (
             <>
+              <PlannerPortfolioStart target="withdraw" />
               <div className={styles.grid}>
                 <PlannerField
                   label="Starting capital ₪"
