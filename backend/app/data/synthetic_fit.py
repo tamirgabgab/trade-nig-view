@@ -33,7 +33,7 @@ from __future__ import annotations
 
 import math
 from collections.abc import Callable
-from dataclasses import dataclass, field
+from dataclasses import dataclass
 
 import numpy as np
 
@@ -86,15 +86,15 @@ class FamilyFit:
 @dataclass(frozen=True, slots=True)
 class Twin:
     """The fitted shape, each parameter's method, every family's fit, the source's statistics and
-    the twin's (the model's own: its family's skewness and kurtosis, its memory), and what was
-    clamped or left out."""
+    the twin's daily returns' (in the same formulas; the skewness and kurtosis its family's), and
+    what was clamped or left out."""
 
     shape: ReturnShape
     methods: dict[str, str]
     families: list[FamilyFit]
     source: Stats
     twin: Stats
-    notes: list[str] = field(default_factory=list[str])
+    notes: list[str]
 
 
 def stats(r: FloatArray) -> Stats:

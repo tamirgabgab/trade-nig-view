@@ -316,6 +316,9 @@ function isDwellingSeries(value: unknown): value is DwellingSeries {
   return DWELLING_SERIES.some((s) => s.id === value);
 }
 
+/** A number field that may be null. */
+const optional = (value: unknown) => (typeof value === 'number' ? value : null);
+
 function parseShape(body: Record<string, unknown>): ReturnShape {
   const def = fieldsOf<Schemas['ReturnShape']>(body);
   const distribution = def('distribution');
@@ -356,7 +359,6 @@ function parseDefinition(body: Record<string, unknown>): SyntheticDefinition {
     const def = fieldsOf<Schemas['ShuffleDefinition']>(body);
     const method = RESAMPLE_METHODS.find((m) => m.id === def('method'))?.id ?? 'permutation';
     const interval = RESAMPLE_INTERVALS.find((i) => i.id === def('interval'))?.id ?? 'day';
-    const optional = (value: unknown) => (typeof value === 'number' ? value : null);
     return {
       ...common,
       kind: 'shuffle',
@@ -628,7 +630,6 @@ export function fetchShuffleRange(
 function parsePreview(body: unknown): ReturnPreview {
   if (!isRecord(body)) throw new Error('Unexpected preview response');
   const field = fieldsOf<Schemas['PreviewOut']>(body);
-  const optional = (value: unknown) => (typeof value === 'number' ? value : null);
   return {
     edges: numbers(field('edges')),
     counts: numbers(field('counts')),
@@ -736,7 +737,6 @@ export interface Twin {
 function parseTwinStats(body: unknown): TwinStats {
   if (!isRecord(body)) throw new Error('Unexpected statistics');
   const field = fieldsOf<Schemas['TwinStatsOut']>(body);
-  const optional = (value: unknown) => (typeof value === 'number' ? value : null);
   return {
     days: num(field('days'), 'days'),
     meanPct: num(field('mean_pct'), 'mean_pct'),
@@ -761,7 +761,6 @@ function parseTwin(body: unknown): Twin {
     ),
     families: families.filter(isRecord).map((f) => {
       const ff = fieldsOf<Schemas['FamilyFitOut']>(f);
-      const optional = (value: unknown) => (typeof value === 'number' ? value : null);
       return {
         distribution: ff('distribution') as Distribution,
         df: optional(ff('df')),
