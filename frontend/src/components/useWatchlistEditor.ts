@@ -7,6 +7,7 @@ import {
   DEFAULT_VIEW,
   deleteWatchlist,
   saveWatchlist,
+  useHoldingsWatchlists,
   useWatchlists,
   WATCHLISTS_KEY,
   type Watchlist,
@@ -52,8 +53,11 @@ export function useWatchlistEditor() {
   const symbols = useSymbols().data;
   const activeName = useWatchlistStore((s) => s.active);
   const setActive = useWatchlistStore((s) => s.setActive);
-  const lists = query.data ?? [];
+  const holdings = useHoldingsWatchlists().data ?? [];
+  const lists = [...(query.data ?? []), ...holdings];
   const active = activeWatchlist(lists, activeName);
+  /** An account's holdings (XY16): kept in step with the ledger, never edited here. */
+  const readOnly = active !== undefined && holdings.some((h) => h.name === active.name);
 
   /** The list's current revision once every queued save is done (for a delete). */
   const settledRevision = async (name: string): Promise<number> => {
@@ -65,6 +69,14 @@ export function useWatchlistEditor() {
    *  from the universe would make every save fail: they leave the list. */
   const change = (next: (list: Watchlist) => Watchlist) => {
     if (active === undefined) return;
+    if (readOnly) {
+      useUiStore
+        .getState()
+        .showError(
+          `“${active.name}” is kept in step with the ledger: copy it to a list of your own`,
+        );
+      return;
+    }
     const { name } = active;
     const known = symbols === undefined ? null : new Set(symbols.map((s) => s.symbol));
     const changed = next(active);
@@ -115,6 +127,7 @@ export function useWatchlistEditor() {
     query,
     lists,
     active,
+    readOnly,
     edit,
     /** The shown list's columns and sort (XY4), saved with it. */
     setView: (view: WatchlistView) => {
@@ -122,8 +135,11 @@ export function useWatchlistEditor() {
     },
     select: setActive,
     create: (name: string) => saveAsNew(name, [], DEFAULT_VIEW),
+    /** The shown list's symbols into a new list of the user's own (an account's holdings). */
+    copy: (name: string) =>
+      active === undefined ? Promise.resolve(null) : saveAsNew(name, active.sections, active.view),
     rename: async (name: string) => {
-      if (active === undefined || name === active.name) return null;
+      if (active === undefined || name === active.name || readOnly) return null;
       const old = active.name;
       await queue;
       const latest = cached(client).find((l) => l.name === old) ?? active;
@@ -137,7 +153,7 @@ export function useWatchlistEditor() {
       return null;
     },
     remove: async () => {
-      if (active === undefined) return;
+      if (active === undefined || readOnly) return;
       const { name } = active;
       try {
         const revision = await settledRevision(name);

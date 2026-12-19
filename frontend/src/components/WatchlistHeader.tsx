@@ -98,7 +98,7 @@ export function WatchlistHeader({ editor }: { editor: Editor }) {
                 },
               })),
               {
-                label: 'Create a new list…',
+                label: editor.readOnly ? 'Copy to a new list…' : 'Create a new list…',
                 divider: true,
                 onSelect: () => {
                   openModal('watchlistNew');
@@ -106,18 +106,21 @@ export function WatchlistHeader({ editor }: { editor: Editor }) {
               },
               {
                 label: 'Rename this list…',
+                disabled: editor.readOnly,
                 onSelect: () => {
                   openModal('watchlistRename');
                 },
               },
               {
                 label: 'Add a section…',
+                disabled: editor.readOnly,
                 onSelect: () => {
                   openModal('sectionAdd');
                 },
               },
               {
                 label: 'Delete this list…',
+                disabled: editor.readOnly,
                 onSelect: () => {
                   openModal('watchlistDelete');
                 },
@@ -133,6 +136,7 @@ export function WatchlistHeader({ editor }: { editor: Editor }) {
         <IconButton
           label="Add symbol to the watchlist"
           icon={<Plus size={18} />}
+          disabled={editor.readOnly}
           tooltipSide="bottom-end"
           aria-haspopup="dialog"
           onClick={() => {
@@ -152,7 +156,10 @@ export function WatchlistHeader({ editor }: { editor: Editor }) {
           onSubmit={async (text) => {
             switch (naming.shown) {
               case 'watchlistNew':
-                return editor.create(text);
+                // from an account's holdings: a list of your own with its symbols
+                return editor.readOnly && active !== undefined
+                  ? editor.copy(text)
+                  : editor.create(text);
               case 'watchlistRename':
                 return editor.rename(text);
               case 'sectionAdd':

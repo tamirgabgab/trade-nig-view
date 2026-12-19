@@ -81,6 +81,15 @@ export function useWatchlists() {
   return useQuery(watchlistsQuery);
 }
 
+/** Each account's holdings as a read-only list (XY16), under the ledger's key so a change to
+ *  the ledger reads them again. */
+export function useHoldingsWatchlists() {
+  return useQuery({
+    queryKey: ['ledger', 'watchlists'],
+    queryFn: ({ signal }) => apiGet('/watchlists/holdings', parseWatchlists, { signal }),
+  });
+}
+
 export function saveWatchlist(
   name: string,
   revision: number,
