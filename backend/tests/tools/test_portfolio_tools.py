@@ -3,6 +3,7 @@ Settings > Keys & privacy's switch is on; each reads, and none changes ``app.db`
 
 from __future__ import annotations
 
+import json
 from pathlib import Path
 from typing import Any, cast
 
@@ -12,10 +13,11 @@ from fastapi import FastAPI
 from fastapi.testclient import TestClient
 from mcp import Client
 
+from app.assistant import chat
 from app.tools import catalog, mcp_server
 from app.tools.catalog import Send
 from tests.api import claude_sse as sse
-from tests.api.claude_sse import Claude, events, text
+from tests.api.claude_sse import Claude, events, text, tool_use
 from tests.tools.conftest import tables
 from tests.tools.test_chat import ask
 
@@ -112,3 +114,46 @@ def test_the_chat_sends_the_portfolio_tools_only_with_the_switch_on(ledger: Test
     off, on = (b["tools"] for b in claude.bodies)
     assert not [t for t in off if t["name"] in catalog.PORTFOLIO]
     assert {t["name"] for t in on} >= set(catalog.PORTFOLIO)
+
+
+def test_with_the_switch_off_the_portfolios_earlier_answers_are_withheld() -> None:
+    """A conversation that read the portfolio while the switch was on never sends those answers
+    again once it is off (CLAUDE.md §10); the other tools' answers stay."""
+    api: list[dict[str, Any]] = [
+        {"role": "user", "content": [{"type": "text", "text": "my holdings?"}]},
+        {
+            "role": "assistant",
+            "content": [
+                {"type": "tool_use", "id": "a", "name": "portfolio_holdings", "input": {}},
+                {"type": "tool_use", "id": "b", "name": "quotes", "input": {}},
+            ],
+        },
+        {
+            "role": "user",
+            "content": [
+                {"type": "tool_result", "tool_use_id": "a", "content": '{"AAPL": 10}'},
+                {"type": "tool_result", "tool_use_id": "b", "content": '{"SPY": 1}'},
+            ],
+        },
+    ]
+    chat.withhold_portfolio(api)
+    results = api[2]["content"]
+    assert [r["content"] for r in results] == [chat.WITHHELD, '{"SPY": 1}']
+
+
+def test_a_conversation_that_read_the_portfolio_withholds_it_once_the_switch_is_off(
+    ledger: TestClient,
+) -> None:
+    claude = Claude()
+    cast(FastAPI, ledger.app).state.claude_async = sse.client(claude)
+    switch(ledger, True)
+    claude.answer(events([tool_use("toolu_1", "portfolio_holdings", {})], "tool_use"))
+    claude.answer(events([text("You hold AAA.")]))
+    cid = ask(ledger, "What do I hold?")[0][1]["conversation_id"]
+    switch(ledger, False)
+    claude.answer(events([text("Noted.")]))
+    ask(ledger, "And now?", conversation_id=cid)
+    read, last = json.dumps(claude.bodies[1]["messages"]), json.dumps(claude.bodies[-1]["messages"])
+    assert "average_cost" in read  # the holdings went with the turn they were read in
+    assert chat.WITHHELD in last
+    assert "average_cost" not in last

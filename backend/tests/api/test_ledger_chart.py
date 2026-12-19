@@ -22,8 +22,9 @@ def _add(client: TestClient, account: int, **body: object) -> None:
     assert added.status_code == 201, added.text
 
 
-def _chart(client: TestClient, symbol: str = "AAA") -> dict[str, Any]:
-    got = client.get("/api/ledger/chart", params={"symbol": symbol})
+def _chart(client: TestClient, symbol: str = "AAA", adjusted: bool = False) -> dict[str, Any]:
+    """Unadjusted bars unless asked: the prices paid, in split terms."""
+    got = client.get("/api/ledger/chart", params={"symbol": symbol, "adjusted": adjusted})
     assert got.status_code == 200, got.text
     return got.json()
 
@@ -74,3 +75,27 @@ def test_a_symbol_sold_out_has_its_trades_and_no_cost_and_another_none(client: T
     assert len(account["trades"]) == 2
     assert account["average_cost"] is None
     assert _chart(client, "BBB")["accounts"] == []
+
+
+def test_a_symbol_typed_by_its_display_name_is_on_its_chart(client: TestClient) -> None:
+    """Bought as IDX (the universe's display name of ^IDX): its chart, as the holdings list opens
+    it by the provider symbol, has the trade and the cost."""
+    a = _account(client, "Leumi")
+    _add(client, a, kind="deposit", currency="USD", amount=5000, day="2026-01-02")
+    _add(client, a, kind="buy", currency="USD", symbol="IDX", units=2, price=100, day="2026-01-05")
+    [account] = _chart(client, "^IDX")["accounts"]
+    assert [t["units"] for t in account["trades"]] == [2]
+    assert account["average_cost"] == pytest.approx(100)
+
+
+def test_on_dividend_adjusted_bars_a_trade_sits_by_the_days_factor(client: TestClient) -> None:
+    """AAA's fixture closes at 101 on 2026-01-26 with an adjusted close of 98.98: a buy at 101
+    that day is drawn at 98.98 on the adjusted chart, the cost line stays the price paid."""
+    a = _account(client, "Leumi")
+    _add(client, a, kind="deposit", currency="USD", amount=5000, day="2026-01-02")
+    _add(client, a, kind="buy", currency="USD", symbol="AAA", units=2, price=101, day="2026-01-26")
+    [raw] = _chart(client)["accounts"]
+    [adjusted] = _chart(client, adjusted=True)["accounts"]
+    assert raw["trades"][0]["price"] == pytest.approx(101)
+    assert adjusted["trades"][0]["price"] == pytest.approx(98.98)
+    assert adjusted["average_cost"] == raw["average_cost"] == pytest.approx(101)

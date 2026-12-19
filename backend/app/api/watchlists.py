@@ -172,7 +172,8 @@ def holdings_lists(ledger: LedgerStore, universe: Universe) -> list[WatchlistDoc
             held.setdefault(h.account_id, set()).add(info.symbol)
     out: list[WatchlistDocument] = []
     for account, symbols in sorted(held.items(), key=lambda kv: names[kv[0]]):
-        section = WatchlistSection(title=names[account], symbols=sorted(symbols)[:MAX_SYMBOLS])
+        # The section's title has 40 characters at most, an account's name 60.
+        section = WatchlistSection(title=names[account][:40], symbols=sorted(symbols)[:MAX_SYMBOLS])
         name = f"{HOLDINGS}{names[account]}"
         out.append(WatchlistDocument(name=name, revision=0, updated_at="", sections=[section]))
     return out

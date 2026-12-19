@@ -79,11 +79,12 @@ export function PrivacySettings() {
           Let Claude read my real portfolio
         </label>
         <p className={styles.hint}>
-          Off: the chat and the MCP server have no tool of the portfolio, and nothing of it is in
-          what they send; the skills never read it. On: they can read the accounts, holdings,
-          transactions (without your notes), value, allocation, risk, income and tax, and compute a
-          rebalancing plan; they change nothing and trade nothing. What they read goes to Anthropic
-          with your question.
+          Off: the chat and the MCP server have no tool of the portfolio, and a conversation&apos;s
+          earlier answers from it are withheld from its next turns; the skills never read it. On:
+          they can read the accounts, holdings, transactions (without your notes), value,
+          allocation, risk, income and tax, and compute a rebalancing plan; they change nothing and
+          trade nothing. What they read goes to Anthropic with your question. Claude Desktop reads
+          its tools when it connects: restart it after turning this on.
         </p>
       </fieldset>
       <fieldset className={styles.group}>

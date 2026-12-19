@@ -266,6 +266,8 @@ async def run(
     user's turn), at most ``tool_calls`` tool calls and ``most_proposals`` proposals. A failure is
     raised (the route makes it an ``error`` event); a cancel (Stop) is recorded and kept as the
     module docstring says, then raised."""
+    if not portfolio:
+        withhold_portfolio(answer.api)
     loop = _Loop(
         client, plan, system, answer, send, secrets, emit, tool_params(portfolio), checks,
         tool_calls, most_proposals,
@@ -422,6 +424,27 @@ class _Loop:
         self.refusals[name] = self.refusals.get(name, 0) + 1
         again = FIX_ONCE if self.refusals[name] < TRIES else NOT_AGAIN
         return _result(use, False, again.format(error=card.error))
+
+
+WITHHELD = "Withheld: Settings > Keys & privacy no longer lets Claude read the real portfolio."
+
+
+def withhold_portfolio(api: list[Json]) -> None:
+    """With XY16's switch off, the real portfolio's answers earlier in the conversation are
+    replaced, so a later turn never sends them again (CLAUDE.md §10)."""
+    names: dict[str, str] = {}
+    for message in api:
+        content = message["content"]
+        if not isinstance(content, list):
+            continue
+        for block in cast("list[Json]", content):
+            if block.get("type") == "tool_use":
+                names[block["id"]] = block["name"]
+            elif (
+                block.get("type") == "tool_result"
+                and names.get(block["tool_use_id"]) in catalog.PORTFOLIO
+            ):
+                block["content"] = WITHHELD
 
 
 def _tool_results(api: list[Json]) -> dict[str, list[str]]:

@@ -3,7 +3,7 @@ import { useShallow } from 'zustand/react/shallow';
 
 import { useLiveFeed } from '../api/live.ts';
 import { useSymbols } from '../api/market.ts';
-import { activeWatchlist, useWatchlists } from '../api/watchlists.ts';
+import { activeWatchlist, useShownWatchlists } from '../api/watchlists.ts';
 import { useChartStore } from '../store/chartStore.ts';
 import { useWatchlistStore } from '../store/watchlistStore.ts';
 import { shownCharts, useWorkspaceStore } from '../store/workspaceStore.ts';
@@ -28,7 +28,7 @@ export function useLivePrices(): void {
     ),
   );
   const universe = useSymbols().data;
-  const lists = useWatchlists().data;
+  const lists = useShownWatchlists();
   const activeName = useWatchlistStore((s) => s.active);
   const symbols = useMemo(() => {
     const served = new Set((universe ?? []).filter((s) => s.hasSeconds).map((s) => s.symbol));

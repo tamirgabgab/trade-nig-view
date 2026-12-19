@@ -115,3 +115,32 @@ test('accounts with no symbol with bars fill nothing and say why (XY16)', async 
   expect(await screen.findByRole('alert')).toHaveTextContent('None of these accounts');
   expect(usePlannerStore.getState().form).toBe(before);
 });
+
+test('a mix the plan would refuse is cut, and a plan with no first day is not filled (XY16)', async () => {
+  const user = userEvent.setup();
+  const assets = [
+    ...Array.from({ length: 61 }, (_, i) => ({
+      symbol: `S${String(i)}`,
+      weight: 100 / 61,
+      currency: 'USD',
+    })),
+    { symbol: 'TINY', weight: 0.001, currency: 'USD' },
+  ];
+  stub({ ...START, assets, left_out: [] });
+  renderWithQuery(<PlannerPortfolioStart target="market" />);
+  await user.click(screen.getByRole('button', { name: 'Start from my portfolio' }));
+  await waitFor(() => {
+    expect(screen.getByRole('checkbox', { name: 'Broker' })).toBeChecked();
+  });
+  // No dated deposit and no series: nothing to put the value on.
+  usePlannerStore.getState().update({ deposits: [], recurring: [] });
+  await user.click(screen.getByRole('button', { name: 'Fill the plan' }));
+  expect(await screen.findByRole('alert')).toHaveTextContent('first deposit day');
+  usePlannerStore.getState().update({ deposits: [{ date: '2016-03-01', amount: 1, time: '' }] });
+  await user.click(screen.getByRole('button', { name: 'Fill the plan' }));
+  await waitFor(() => {
+    expect(usePlannerStore.getState().form.assets).toHaveLength(60);
+  });
+  expect(usePlannerStore.getState().form.assets.every((a) => a.weight > 0)).toBe(true);
+  expect(useUiStore.getState().toast?.message).toContain('2 smallest holdings');
+});

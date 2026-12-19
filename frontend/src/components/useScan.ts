@@ -1,7 +1,7 @@
 import { useMemo } from 'react';
 
 import { useOrbScan } from '../api/scan.ts';
-import { activeWatchlist, useWatchlists } from '../api/watchlists.ts';
+import { activeWatchlist, useShownWatchlists } from '../api/watchlists.ts';
 import { useDeskStore } from '../store/deskStore.ts';
 import { useSettingsStore } from '../store/settingsStore.ts';
 import { useWatchlistStore } from '../store/watchlistStore.ts';
@@ -13,7 +13,7 @@ import { useWatchlistStore } from '../store/watchlistStore.ts';
 export function useScan() {
   const knobs = useSettingsStore((s) => s.scan);
   const check = useSettingsStore((s) => s.check);
-  const lists = useWatchlists().data;
+  const lists = useShownWatchlists();
   const activeName = useWatchlistStore((s) => s.active);
   const side = useDeskStore((s) => s.scanSide) ?? knobs.side;
   const universe = useDeskStore((s) => s.scanUniverse) ?? knobs.universe;

@@ -19,6 +19,7 @@ from datetime import date
 from http import HTTPStatus
 from typing import Annotated, Literal, cast
 
+import numpy as np
 from fastapi import APIRouter, Depends, Path, Query, Request, Response
 from pydantic import BaseModel, ConfigDict, Field
 
@@ -331,20 +332,49 @@ def _to(amount: float, frm: Currency, to: Currency, rate: float | None) -> float
     return amount * rate if to == "ILS" else amount / rate
 
 
+def _dividend_factor(service: BarService, info: SymbolInfo) -> Callable[[date], float] | None:
+    """A day's ``adj_close / close`` (the last bar on or before it), by which the chart's
+    dividend-adjusted bars sit below the prices paid; None without daily bars."""
+    try:
+        frame = service.daily(info).frame
+    except DataUnavailableError:
+        return None
+    if len(frame) == 0:
+        return None
+    days = frame.time // 86_400
+    ratio = frame.adj_close / frame.close
+
+    def on(day: date) -> float:
+        i = int(np.searchsorted(days, day_number(day), side="right")) - 1
+        return float(ratio[max(i, 0)])
+
+    return on
+
+
 @router.get("/chart", response_model=LedgerChart)
 def chart_trades(
     store: Store,
     universe: Annotated[Universe, Depends(get_universe)],
     macro: Annotated[MacroService, Depends(get_macro_service)],
+    service: Annotated[BarService, Depends(get_bar_service)],
     symbol: Annotated[str, Query(min_length=1, max_length=40)],
+    adjusted: Annotated[bool, Query(description="The chart's bars are dividend-adjusted")] = True,
 ) -> LedgerChart:
     """The real accounts' buys and sells of ``symbol`` and the average cost held today (XY16), in
     the chart's currency (the Bank of Israel's rate of the trade's day) and split terms: bars are
     split-adjusted, so a price before the account's later splits :math:`r_j` is
-    :math:`p / \\prod r_j`. A Model portfolio is out; the screen's read only (CLAUDE.md §10)."""
+    :math:`p / \\prod r_j`; on dividend-adjusted bars also times the day's ``adj_close / close``.
+    A Model portfolio is out; the screen's read only (CLAUDE.md §10)."""
     info = symbol_info(universe, symbol)
     name = symbol.strip().upper() if info is None else info.symbol
-    mine = [t for t in book.ordered(store.transactions()) if (t.symbol or "").upper() == name]
+
+    def resolved(typed: str) -> str:  # a symbol typed by its display name is the same one
+        known = universe.resolve(typed)
+        return typed.upper() if known is None else known.symbol
+
+    mine = [
+        t for t in book.ordered(store.transactions()) if t.symbol and resolved(t.symbol) == name
+    ]
     currency: Currency = (
         ("ILS" if info.currency == "ILS" else "USD")
         if info is not None
@@ -352,6 +382,7 @@ def chart_trades(
     )
     rate, _ = _rates(macro)
     today = rate(date.today())
+    factor = _dividend_factor(service, info) if adjusted and info is not None else None
     out: list[LedgerChartAccount] = []
     for a in store.accounts():
         own = [t for t in mine if t.account_id == a.id]
@@ -363,6 +394,7 @@ def chart_trades(
             if t.kind not in ("buy", "sell") or not t.units or t.amount is None:
                 continue
             later = math.prod(s.ratio or 1.0 for s in splits if s.day > t.day)
+            later /= 1.0 if factor is None else factor(t.day)
             price = _to(t.amount / t.units / later, t.currency, currency, rate(t.day))
             if price is not None:
                 trades.append(LedgerMark(day=t.day, side=t.kind, units=t.units, price=price))

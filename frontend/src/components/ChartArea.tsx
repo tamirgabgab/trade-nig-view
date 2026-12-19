@@ -868,6 +868,7 @@ export const ChartArea = memo(function ChartArea({ slot = 0 }: ChartAreaProps) {
     symbol,
     interval,
     bars,
+    adjusted,
     zone: zone ?? DEFAULT_EXCHANGE_ZONE,
     hidden: hiddenMarks,
     enabled: info !== undefined && !isSynthetic(info),

@@ -54,7 +54,7 @@ const JOURNAL = {
   ],
 };
 
-function render(hidden: ReadonlySet<MarkGroup> = new Set()) {
+function render(hidden: ReadonlySet<MarkGroup> = new Set(), adjusted = true) {
   const client = new QueryClient({ defaultOptions: { queries: { retry: false, gcTime: 0 } } });
   const wrapper = ({ children }: { children: ReactNode }) => (
     <QueryClientProvider client={client}>{children}</QueryClientProvider>
@@ -65,6 +65,7 @@ function render(hidden: ReadonlySet<MarkGroup> = new Set()) {
         symbol: 'AAPL',
         interval: '1D',
         bars: BARS,
+        adjusted,
         zone: 'America/New_York',
         hidden,
         enabled: true,
@@ -213,4 +214,19 @@ it('draws no real trade with the switch off or the group hidden (XY16)', async (
   await new Promise((settled) => setTimeout(settled, 50)); // any read had its time
   expect(result.current.marks.some((m) => m.id.startsWith('real:'))).toBe(false);
   expect(result.current.costs).toEqual([]);
+});
+
+it('asks for the real trades in the bars’ own terms, adjusted or not (XY16)', async () => {
+  const asked: (string | null)[] = [];
+  stubApi({
+    '/api/ledger/chart': (url) => {
+      asked.push(url.searchParams.get('adjusted'));
+      return Promise.resolve(Response.json({ symbol: 'AAPL', currency: 'USD', accounts: [] }));
+    },
+  });
+  render(new Set(), false);
+  render();
+  await waitFor(() => {
+    expect(asked.sort()).toEqual(['false', 'true']);
+  });
 });

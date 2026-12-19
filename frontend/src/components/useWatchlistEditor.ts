@@ -8,6 +8,7 @@ import {
   deleteWatchlist,
   saveWatchlist,
   useHoldingsWatchlists,
+  useShownWatchlists,
   useWatchlists,
   WATCHLISTS_KEY,
   type Watchlist,
@@ -54,7 +55,7 @@ export function useWatchlistEditor() {
   const activeName = useWatchlistStore((s) => s.active);
   const setActive = useWatchlistStore((s) => s.setActive);
   const holdings = useHoldingsWatchlists().data ?? [];
-  const lists = [...(query.data ?? []), ...holdings];
+  const lists = useShownWatchlists() ?? [];
   const active = activeWatchlist(lists, activeName);
   /** An account's holdings (XY16): kept in step with the ledger, never edited here. */
   const readOnly = active !== undefined && holdings.some((h) => h.name === active.name);

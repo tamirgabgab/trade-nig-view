@@ -262,11 +262,11 @@ export type LedgerStart = Schemas['LedgerStart'];
 export type LedgerChart = Schemas['LedgerChart'];
 
 /** The real accounts' trades of `symbol` and their average cost, for the chart (XY16). */
-export const useLedgerChart = (symbol: string, enabled: boolean) =>
+export const useLedgerChart = (symbol: string, adjusted: boolean, enabled: boolean) =>
   useQuery({
-    queryKey: [...LEDGER_KEY, 'chart', symbol],
+    queryKey: [...LEDGER_KEY, 'chart', symbol, adjusted],
     queryFn: get(
-      `/chart?symbol=${encodeURIComponent(symbol)}`,
+      `/chart?symbol=${encodeURIComponent(symbol)}&adjusted=${String(adjusted)}`,
       (b) => checked(b, 'accounts', 'chart') as LedgerChart,
     ),
     enabled,

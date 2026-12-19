@@ -6,36 +6,47 @@ import { LEDGER_KEY, ledgerStart, useLedgerAccounts, type LedgerStart } from '..
 import { Button } from '../components/Button.tsx';
 import confirm from '../components/ConfirmDialog.module.css';
 import panel from '../components/IndicatorSettingsPanel.module.css';
+import { format } from '../components/formatNumber.ts';
 import { ModalShell } from '../components/ModalShell.tsx';
 import { usePlannerStore } from '../store/plannerStore.ts';
 import { useUiStore } from '../store/uiStore.ts';
 import styles from './Planner.module.css';
 import { shekels } from './plannerFormat.ts';
 
-/** The Market or Withdraw form filled from `start`, with an Undo in the toast. */
-function fill(target: 'market' | 'withdraw', start: LedgerStart) {
+/** The Planner's most assets in a mix (`MarketRequest.assets`). */
+const MOST_ASSETS = 60;
+
+/** The Market or Withdraw form filled from `start`, with an Undo in the toast; or why not. */
+function fill(target: 'market' | 'withdraw', start: LedgerStart): string | null {
   const { form, withdraw, update, setWithdraw } = usePlannerStore.getState();
+  const value = Math.round(start.value);
+  const days = [...form.deposits.map((d) => d.date), ...form.recurring.map((r) => r.start)];
+  const day = days.filter((d) => d !== '').sort()[0];
+  if (value <= 0) return 'These accounts are worth nothing today.';
+  if (target === 'market' && day === undefined) {
+    return 'Enter the plan’s first deposit day first: the portfolio’s value goes in on it.';
+  }
+  // The mix as the holdings weigh today (the plan normalises the weights, 2 decimals do): a
+  // weight that rounds to 0 is refused by the plan, and so are more than its most assets.
+  const mix = start.assets
+    .map((a) => ({
+      symbol: a.symbol,
+      weight: Math.round(a.weight * 100) / 100,
+      currency: a.currency,
+      dividendYield: 0,
+    }))
+    .filter((a) => a.weight > 0);
+  const dropped = start.assets.length - Math.min(mix.length, MOST_ASSETS);
   const undo = () => {
     const { assets, deposits, recurring } = form;
     const { source, capital, costShare } = withdraw;
     update(target === 'market' ? { assets, deposits, recurring } : { assets });
     if (target === 'withdraw') setWithdraw({ source, capital, costShare });
   };
-  // The mix as the holdings weigh today; the weights are normalised by the plan, 2 decimals do.
-  update({
-    assets: start.assets.map((a) => ({
-      symbol: a.symbol,
-      weight: Math.round(a.weight * 100) / 100,
-      currency: a.currency,
-      dividendYield: 0,
-    })),
-  });
-  const value = Math.round(start.value);
+  update({ assets: mix.slice(0, MOST_ASSETS) }); // the largest first
   if (target === 'market') {
     // Today's value as one deposit on the plan's first day; the series are dropped.
-    const days = [...form.deposits.map((d) => d.date), ...form.recurring.map((r) => r.start)];
-    const day = days.filter((d) => d !== '').sort()[0] ?? '';
-    update({ deposits: [{ date: day, amount: value, time: '' }], recurring: [] });
+    update({ deposits: [{ date: day ?? '', amount: value, time: '' }], recurring: [] });
   } else {
     setWithdraw({
       source: 'capital',
@@ -50,12 +61,18 @@ function fill(target: 'market' | 'withdraw', start: LedgerStart) {
     ...(start.left_out.length > 0
       ? [`No bars, so out of the mix (still in the value): ${start.left_out.join(', ')}.`]
       : []),
+    ...(dropped > 0
+      ? [
+          `The ${format(dropped, 'count')} smallest holdings are left out of the mix (still in the value).`,
+        ]
+      : []),
     ...(target === 'withdraw' && start.cost_share_pct === null
       ? ['A lot’s cost is unknown: the cost share was kept.']
       : []),
   ];
   const message = [`Filled from the portfolio: ${shekels(value)}.`, ...notes].join(' ');
   useUiStore.getState().showToast(message, undo);
+  return null;
 }
 
 /**
@@ -107,8 +124,9 @@ function StartDialog({ target, onClose }: { target: 'market' | 'withdraw'; onClo
           setError('None of these accounts holds a symbol with bars.');
           return;
         }
-        fill(target, start);
-        onClose();
+        const refused = fill(target, start);
+        if (refused === null) onClose();
+        else setError(refused);
       })
       .catch((cause: unknown) => {
         setError(errorText(cause));

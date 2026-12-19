@@ -214,3 +214,23 @@ def test_each_account_has_a_read_only_holdings_list_of_its_own(client: TestClien
     assert "kept in step with the ledger" in refused.json()["detail"]
     gone = client.delete("/api/watchlists/Holdings: Leumi", params={"revision": 0})
     assert gone.status_code == 422
+
+
+def test_a_long_account_name_still_makes_its_holdings_list(client: TestClient) -> None:
+    """An account's name takes 60 characters, a section's title 40: the title is cut."""
+    name = "Interactive Brokers joint account (retirement 2045)"
+    made = client.post(
+        "/api/ledger/accounts", json={"name": name, "currency": "USD", "kind": "brokerage"}
+    )
+    account = made.json()["id"]
+    for body in (
+        {"kind": "deposit", "currency": "USD", "amount": 5000, "day": "2026-01-05"},
+        {"kind": "buy", "currency": "USD", "symbol": "AAA", "units": 5, "price": 100,
+         "day": "2026-01-06"},
+    ):  # fmt: skip
+        added = client.post("/api/ledger/transactions", json={"account_id": account, **body})
+        assert added.status_code == 201, added.text
+    response = client.get("/api/watchlists/holdings")
+    assert response.status_code == 200, response.text
+    [listed] = response.json()["watchlists"]
+    assert (listed["name"], listed["sections"][0]["title"]) == (f"Holdings: {name}", name[:40])

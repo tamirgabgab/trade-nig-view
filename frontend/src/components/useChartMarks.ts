@@ -158,6 +158,7 @@ export function useChartMarks({
   symbol,
   interval,
   bars,
+  adjusted = true,
   zone,
   hidden,
   enabled,
@@ -165,6 +166,8 @@ export function useChartMarks({
   symbol: string;
   interval: Interval;
   bars: readonly Bar[];
+  /** The bars are dividend-adjusted (ADJ): the real trades are drawn on them as such. */
+  adjusted?: boolean;
   /** The symbol's exchange zone: an instant's exchange day on daily bars. */
   zone: string;
   hidden: ReadonlySet<MarkGroup>;
@@ -187,7 +190,7 @@ export function useChartMarks({
   const journal = useJournal(enabled && marks.journal && !hidden.has('journal'));
   const paper = usePaperFills(symbol, enabled && marks.paper && !hidden.has('paper'));
   const realOn = marks.ledger && !hidden.has('real');
-  const real = useLedgerChart(symbol, enabled && realOn);
+  const real = useLedgerChart(symbol, adjusted, enabled && realOn);
 
   return useMemo(() => {
     const events = hidden.has('events') ? [] : (calendar.data?.events ?? []);
