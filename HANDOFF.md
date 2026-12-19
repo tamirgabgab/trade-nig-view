@@ -1555,6 +1555,7 @@
 - **‏pipeline:** ‏ponytail: ‏`_Loop` מקבל את הגבולות בבנאי, ‏`toolsOf` עם `Picks`. ‏code-review ‏high מצא שלושה: קריאה כושלת של ההגדרות עצרה את threads הרקע (תוקן: `background_seconds`, ‏15 דקות בכישלון); רביעיות ממרחב עם פחות מ-4 קבוצות קרסו (תוקן: רשימה ריקה); ‏Range needs at least מעל ה-history נזרק בשקט (תוקן: השדה השני זז). ‏simplify לא רץ, כי אין כפילות.
 - **מיזוג:** ה-session המקביל דחף את XY11b עם ADR 0187, ולכן כאן ADR 0188 והדמו בצעדים 1354 עד 1366.
 - **בדיקות:** ‏backend של settings, ‏relations, ‏agent, ‏ranking, ‏seasonality ו-accounts; ‏vitest של components, ‏store, ‏research, ‏api, ‏agents; ‏e2e של guide-coverage, ‏calendar, ‏chat, ‏data-settings, ‏calculations-settings, ‏agents-settings, ‏chart-defaults, ‏drawings ו-my-tools-defaults. הצילומים: calendar, ‏settings-dates, ‏settings-market-data, ‏settings-tools, ‏statistics.
+- **‏CI אדום ותוקן:** ה-push הראשון נכשל בבדיקות "reads as before" של מסמך ההגדרות (‏lp7, ‏lp8, ‏lp9, ‏nt2 עד nt7, ‏`test_my_indicator_defaults`), כי השדות החדשים לא הוצאו מה-snapshots. תוקן ב-`without_def12` ‏(`tests/api/xy8_settings.py`), שמוציא את השדות של DEF12 ו-DEF13 ובודק שהם בערכי ברירת המחדל, בדיוק כמו SA1. כל ה-backend רץ מקומית ב-6 shards וכולו ירוק.
 
 ### 2026-12-18 — ‏Phase XY: ‏XY11b, נייר תל אביבי מהחיפוש של Yahoo (‏ADR 0187)
 - **לפני הסבב:** נבדק מה-session מול Yahoo:

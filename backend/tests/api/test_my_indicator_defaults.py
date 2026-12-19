@@ -18,6 +18,7 @@ from fastapi.testclient import TestClient
 
 from app.models.settings import AppSettings
 from app.storage.documents import DocumentStore
+from tests.api.xy8_settings import without_def12
 from tests.snapshots import XY5_IDS, XY5_OUTPUT_KEYS, XY5_RESPONSE_KEYS
 
 FIXTURES = Path(__file__).parents[1] / "fixtures"
@@ -181,7 +182,7 @@ def test_a_saved_layout_reads_as_before(client: TestClient) -> None:
 def test_a_v3_document_with_a_default_chart_reads_as_before(client: TestClient) -> None:
     store = cast("DocumentStore", client.app.state.settings_store)  # type: ignore[attr-defined]
     store.put("app", 0, {"schema_version": 3, "chart": {"default_chart": DEFAULT_CHART}})
-    got = client.get("/api/settings").json()["settings"]
+    got = without_def12(client.get("/api/settings").json()["settings"])
     _close(got, _before("settings", got))
 
 
@@ -193,6 +194,7 @@ def test_my_defaults_and_the_tools_default_to_nothing_saved(client: TestClient) 
         "favourites": [],
         "recent": [],
         "recent_symbols": [],
+        "recent_symbols_kept": 10,
         "magnet": "off",
         "stay_in_drawing": False,
         "last_tool": {},
@@ -217,6 +219,7 @@ def test_my_indicators_drawings_and_tools_round_trip(client: TestClient) -> None
         "favourites": ["rsi", "ema"],
         "recent": ["sma"],
         "recent_symbols": ["TSLA", "AAPL"],
+        "recent_symbols_kept": 5,
         "magnet": "strong",
         "stay_in_drawing": True,
         "last_tool": {"lines": "ray"},
@@ -295,7 +298,8 @@ _LOOK = {"line_color": "#123456", "line_width": 2, "line_style": "solid"}
         {"my_defaults": {"indicators": {"rsi": {"styles": {"rsi": _style("red")}}}}},
         {"tools": {"magnet": "glue"}},
         {"tools": {"recent": ["a", "b", "c", "d", "e", "f", "g"]}},
-        {"tools": {"recent_symbols": [f"S{i}" for i in range(11)]}},
+        {"tools": {"recent_symbols": [f"S{i}" for i in range(21)]}},
+        {"tools": {"recent_symbols_kept": 21}},
         {"tools": {"last_tool": {"lines": "pencil"}}},
         {"tools": {"icon": "smile"}},
         {"tools": {"last_style": {"trend_line": {**_LOOK, "fill": True}}}},
