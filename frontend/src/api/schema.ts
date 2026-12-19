@@ -13065,8 +13065,8 @@ export interface components {
             };
             /** Families */
             families: components["schemas"]["FamilyFitOut"][];
-            source: components["schemas"]["app__api__synthetic__StatsOut"];
-            twin: components["schemas"]["app__api__synthetic__StatsOut"];
+            source: components["schemas"]["TwinStatsOut"];
+            twin: components["schemas"]["TwinStatsOut"];
             /** Notes */
             notes: string[];
         };
@@ -26994,6 +26994,17 @@ export interface components {
              */
             hit_rate: number | null;
         };
+        /** StatsOut */
+        StatsOut: {
+            /** Median */
+            median: number;
+            /** Mean */
+            mean: number;
+            /** P10 */
+            p10: number;
+            /** P90 */
+            p90: number;
+        };
         /** StatusOut */
         StatusOut: {
             /** Providers */
@@ -29372,6 +29383,24 @@ export interface components {
             /** Text */
             text: string;
         };
+        /**
+         * TwinStatsOut
+         * @description Daily returns' statistics (``app.data.synthetic_fit.Stats``): yearly on K2's year, %.
+         */
+        TwinStatsOut: {
+            /** Days */
+            days: number;
+            /** Mean Pct */
+            mean_pct: number;
+            /** Vol Pct */
+            vol_pct: number;
+            /** Skewness */
+            skewness: number | null;
+            /** Excess Kurtosis */
+            excess_kurtosis: number | null;
+            /** Autocorrelation */
+            autocorrelation: number;
+        };
         /** Usage */
         Usage: {
             /**
@@ -30480,8 +30509,8 @@ export interface components {
             end: number[];
             /** End Real */
             end_real: number[];
-            stats: components["schemas"]["app__api__equity_worlds__StatsOut"];
-            stats_real: components["schemas"]["app__api__equity_worlds__StatsOut"];
+            stats: components["schemas"]["StatsOut"];
+            stats_real: components["schemas"]["StatsOut"];
         };
         /** WhyOut */
         WhyOut: {
@@ -31043,17 +31072,6 @@ export interface components {
              */
             own: number | null;
         };
-        /** StatsOut */
-        app__api__equity_worlds__StatsOut: {
-            /** Median */
-            median: number;
-            /** Mean */
-            mean: number;
-            /** P10 */
-            p10: number;
-            /** P90 */
-            p90: number;
-        };
         /** AxisOut */
         app__api__evaluate__AxisOut: {
             /** What */
@@ -31170,24 +31188,6 @@ export interface components {
             x_xirr: number | null;
             /** Y Xirr */
             y_xirr: number | null;
-        };
-        /**
-         * StatsOut
-         * @description Daily returns' statistics (``app.data.synthetic_fit.Stats``): yearly on K2's year, %.
-         */
-        app__api__synthetic__StatsOut: {
-            /** Days */
-            days: number;
-            /** Mean Pct */
-            mean_pct: number;
-            /** Vol Pct */
-            vol_pct: number;
-            /** Skewness */
-            skewness: number | null;
-            /** Excess Kurtosis */
-            excess_kurtosis: number | null;
-            /** Autocorrelation */
-            autocorrelation: number;
         };
         /** AccountOut */
         app__api__trade_size__AccountOut: {

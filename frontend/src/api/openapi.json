@@ -31735,10 +31735,10 @@
             "title": "Families"
           },
           "source": {
-            "$ref": "#/components/schemas/app__api__synthetic__StatsOut"
+            "$ref": "#/components/schemas/TwinStatsOut"
           },
           "twin": {
-            "$ref": "#/components/schemas/app__api__synthetic__StatsOut"
+            "$ref": "#/components/schemas/TwinStatsOut"
           },
           "notes": {
             "items": {
@@ -62983,6 +62983,34 @@
         ],
         "title": "StatsBlock"
       },
+      "StatsOut": {
+        "properties": {
+          "median": {
+            "type": "number",
+            "title": "Median"
+          },
+          "mean": {
+            "type": "number",
+            "title": "Mean"
+          },
+          "p10": {
+            "type": "number",
+            "title": "P10"
+          },
+          "p90": {
+            "type": "number",
+            "title": "P90"
+          }
+        },
+        "type": "object",
+        "required": [
+          "median",
+          "mean",
+          "p10",
+          "p90"
+        ],
+        "title": "StatsOut"
+      },
       "StatusOut": {
         "properties": {
           "providers": {
@@ -68831,6 +68859,59 @@
         ],
         "title": "Turn"
       },
+      "TwinStatsOut": {
+        "properties": {
+          "days": {
+            "type": "integer",
+            "title": "Days"
+          },
+          "mean_pct": {
+            "type": "number",
+            "title": "Mean Pct"
+          },
+          "vol_pct": {
+            "type": "number",
+            "title": "Vol Pct"
+          },
+          "skewness": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Skewness"
+          },
+          "excess_kurtosis": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Excess Kurtosis"
+          },
+          "autocorrelation": {
+            "type": "number",
+            "title": "Autocorrelation"
+          }
+        },
+        "type": "object",
+        "required": [
+          "days",
+          "mean_pct",
+          "vol_pct",
+          "skewness",
+          "excess_kurtosis",
+          "autocorrelation"
+        ],
+        "title": "TwinStatsOut",
+        "description": "Daily returns' statistics (``app.data.synthetic_fit.Stats``): yearly on K2's year, %."
+      },
       "Usage": {
         "properties": {
           "model": {
@@ -71263,10 +71344,10 @@
             "title": "End Real"
           },
           "stats": {
-            "$ref": "#/components/schemas/app__api__equity_worlds__StatsOut"
+            "$ref": "#/components/schemas/StatsOut"
           },
           "stats_real": {
-            "$ref": "#/components/schemas/app__api__equity_worlds__StatsOut"
+            "$ref": "#/components/schemas/StatsOut"
           }
         },
         "type": "object",
@@ -72528,34 +72609,6 @@
         ],
         "title": "TrackOut"
       },
-      "app__api__equity_worlds__StatsOut": {
-        "properties": {
-          "median": {
-            "type": "number",
-            "title": "Median"
-          },
-          "mean": {
-            "type": "number",
-            "title": "Mean"
-          },
-          "p10": {
-            "type": "number",
-            "title": "P10"
-          },
-          "p90": {
-            "type": "number",
-            "title": "P90"
-          }
-        },
-        "type": "object",
-        "required": [
-          "median",
-          "mean",
-          "p10",
-          "p90"
-        ],
-        "title": "StatsOut"
-      },
       "app__api__evaluate__AxisOut": {
         "properties": {
           "what": {
@@ -72829,59 +72882,6 @@
           "y_xirr"
         ],
         "title": "WindowOut"
-      },
-      "app__api__synthetic__StatsOut": {
-        "properties": {
-          "days": {
-            "type": "integer",
-            "title": "Days"
-          },
-          "mean_pct": {
-            "type": "number",
-            "title": "Mean Pct"
-          },
-          "vol_pct": {
-            "type": "number",
-            "title": "Vol Pct"
-          },
-          "skewness": {
-            "anyOf": [
-              {
-                "type": "number"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Skewness"
-          },
-          "excess_kurtosis": {
-            "anyOf": [
-              {
-                "type": "number"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Excess Kurtosis"
-          },
-          "autocorrelation": {
-            "type": "number",
-            "title": "Autocorrelation"
-          }
-        },
-        "type": "object",
-        "required": [
-          "days",
-          "mean_pct",
-          "vol_pct",
-          "skewness",
-          "excess_kurtosis",
-          "autocorrelation"
-        ],
-        "title": "StatsOut",
-        "description": "Daily returns' statistics (``app.data.synthetic_fit.Stats``): yearly on K2's year, %."
       },
       "app__api__trade_size__AccountOut": {
         "properties": {

@@ -114,14 +114,56 @@ export interface ParametricDefinition extends Common, Priced, ReturnShape {
   currency: Currency;
 }
 
-/** A market symbol's bars in another order (K3): blocks of `blockDays` permuted, on its dates. */
-export interface ShuffleDefinition extends Common {
+/** How a copy reorders or redraws its source's moves (K3, TY5). */
+export const RESAMPLE_METHODS = [
+  {
+    id: 'permutation',
+    label: 'Permutation (keeps the total return)',
+    hint: 'The blocks are put in another order: the copy has every move once, so it ends where the source ends.',
+  },
+  {
+    id: 'iid',
+    label: 'Bootstrap: one unit at a time',
+    hint: 'Each unit is drawn with replacement: some moves come twice, some never, and any order between them is lost.',
+  },
+  {
+    id: 'blocks',
+    label: 'Bootstrap: fixed blocks',
+    hint: 'Blocks of this many units are drawn with replacement (running past the end back to the start): trends and calm or wild spells inside a block stay.',
+  },
+  {
+    id: 'stationary',
+    label: 'Bootstrap: stationary blocks',
+    hint: 'Blocks of a random length, this many units on average, drawn with replacement (Politis-Romano): no fixed block edge.',
+  },
+] as const;
+export type ResampleMethod = (typeof RESAMPLE_METHODS)[number]['id'];
+
+/** The unit drawn, and the block a new copy starts with when the unit is picked. */
+export const RESAMPLE_INTERVALS = [
+  { id: 'day', label: 'Day', units: 'days', block: 21 },
+  { id: 'week', label: 'Week', units: 'weeks', block: 4 },
+  { id: 'month', label: 'Month', units: 'months', block: 3 },
+] as const;
+export type ResampleInterval = (typeof RESAMPLE_INTERVALS)[number]['id'];
+
+/** A copy's draw: the method, the unit, the block in units (the mean, for stationary) and the
+ *  yearly mean and volatility it is rescaled to (both null: not rescaled). */
+export interface Resampling {
+  method: ResampleMethod;
+  interval: ResampleInterval;
+  blockDays: number;
+  rescaleMeanPct: number | null;
+  rescaleVolPct: number | null;
+}
+
+/** A market symbol's bars reordered or redrawn (K3, TY5), on its dates. */
+export interface ShuffleDefinition extends Common, Resampling {
   kind: 'shuffle';
   source: string;
   /** 'YYYY-MM-DD', or '' until the source's range is known. */
   start: string;
   end: string;
-  blockDays: number;
 }
 
 /** A pair's formula: `a / b` or `a - b` (LP7). */
@@ -193,12 +235,16 @@ export interface Sequence {
   longestLosingStreak: number;
 }
 
-/** What a shuffled copy draws (POST /api/synthetic/shuffle/preview). */
+/** What a copy draws (POST /api/synthetic/shuffle/preview). */
 export interface ShufflePreview {
   start: string;
   end: string;
   bars: number;
+  /** Days, weeks or months in the range. */
+  units: number;
   blocks: number;
+  /** Days a rescale's floor (a fall of 99%) caught. */
+  floored: number;
   dates: string[];
   sourceClose: number[];
   copyClose: number[];
@@ -270,6 +316,28 @@ function isDwellingSeries(value: unknown): value is DwellingSeries {
   return DWELLING_SERIES.some((s) => s.id === value);
 }
 
+function parseShape(body: Record<string, unknown>): ReturnShape {
+  const def = fieldsOf<Schemas['ReturnShape']>(body);
+  const distribution = def('distribution');
+  if (!DISTRIBUTIONS.some((d) => d.id === distribution)) {
+    throw new Error(`Unknown distribution ${String(distribution)}`);
+  }
+  return {
+    meanPct: num(def('mean_pct'), 'mean_pct'),
+    volPct: num(def('vol_pct'), 'vol_pct'),
+    distribution: distribution as Distribution,
+    df: num(def('df'), 'df'),
+    skew: num(def('skew'), 'skew'),
+    exact: def('exact') === true,
+    memory: num(def('memory'), 'memory'),
+    jumpsPerYear: num(def('jumps_per_year'), 'jumps_per_year'),
+    jumpMeanPct: num(def('jump_mean_pct'), 'jump_mean_pct'),
+    jumpSdPct: num(def('jump_sd_pct'), 'jump_sd_pct'),
+    garchAlpha: num(def('garch_alpha'), 'garch_alpha'),
+    garchBeta: num(def('garch_beta'), 'garch_beta'),
+  };
+}
+
 function parseDefinition(body: Record<string, unknown>): SyntheticDefinition {
   if (body['kind'] === 'pair') {
     const def = fieldsOf<Schemas['PairDefinition']>(body);
@@ -286,41 +354,33 @@ function parseDefinition(body: Record<string, unknown>): SyntheticDefinition {
   };
   if (body['kind'] === 'shuffle') {
     const def = fieldsOf<Schemas['ShuffleDefinition']>(body);
+    const method = RESAMPLE_METHODS.find((m) => m.id === def('method'))?.id ?? 'permutation';
+    const interval = RESAMPLE_INTERVALS.find((i) => i.id === def('interval'))?.id ?? 'day';
+    const optional = (value: unknown) => (typeof value === 'number' ? value : null);
     return {
       ...common,
       kind: 'shuffle',
       source: str(def('source'), 'source'),
       start: str(def('start'), 'start'),
       end: str(def('end'), 'end'),
+      method,
+      interval,
       blockDays: num(def('block_days'), 'block_days'),
+      rescaleMeanPct: optional(def('rescale_mean_pct')),
+      rescaleVolPct: optional(def('rescale_vol_pct')),
     };
   }
   const firstPrice = num(body['first_price'], 'first_price');
   if (body['kind'] === 'parametric') {
     const def = fieldsOf<Schemas['ParametricDefinition']>(body);
-    const distribution = def('distribution');
-    if (!DISTRIBUTIONS.some((d) => d.id === distribution)) {
-      throw new Error(`Unknown distribution ${String(distribution)}`);
-    }
     return {
       ...common,
+      ...parseShape(body),
       firstPrice,
       kind: 'parametric',
       firstDate: str(def('first_date'), 'first_date'),
       bars: num(def('bars'), 'bars'),
       currency: def('currency') === 'USD' ? 'USD' : 'ILS',
-      meanPct: num(def('mean_pct'), 'mean_pct'),
-      volPct: num(def('vol_pct'), 'vol_pct'),
-      distribution: distribution as Distribution,
-      df: num(def('df'), 'df'),
-      skew: num(def('skew'), 'skew'),
-      exact: def('exact') === true,
-      memory: num(def('memory'), 'memory'),
-      jumpsPerYear: num(def('jumps_per_year'), 'jumps_per_year'),
-      jumpMeanPct: num(def('jump_mean_pct'), 'jump_mean_pct'),
-      jumpSdPct: num(def('jump_sd_pct'), 'jump_sd_pct'),
-      garchAlpha: num(def('garch_alpha'), 'garch_alpha'),
-      garchBeta: num(def('garch_beta'), 'garch_beta'),
     };
   }
   if (body['kind'] === 'dwelling') {
@@ -447,7 +507,7 @@ function toWire(
         source: def.source,
         start: def.start,
         end: def.end,
-        block_days: def.blockDays,
+        ...resamplingToWire(def),
         // Set by the server from the source when it is saved.
         currency: 'USD',
         has_volume: true,
@@ -472,6 +532,16 @@ function toWire(
   }
 }
 
+function resamplingToWire(r: Resampling) {
+  return {
+    method: r.method,
+    interval: r.interval,
+    block_days: r.blockDays,
+    rescale_mean_pct: r.rescaleMeanPct,
+    rescale_vol_pct: r.rescaleVolPct,
+  };
+}
+
 function parseSequence(body: unknown): Sequence {
   if (!isRecord(body)) throw new Error('Unexpected sequence');
   const field = fieldsOf<Schemas['SequenceOut']>(body);
@@ -491,7 +561,9 @@ function parseShufflePreview(body: unknown): ShufflePreview {
     start: str(field('start'), 'start'),
     end: str(field('end'), 'end'),
     bars: num(field('bars'), 'bars'),
+    units: num(field('units'), 'units'),
     blocks: num(field('blocks'), 'blocks'),
+    floored: num(field('floored'), 'floored'),
     dates: strings(field('dates')),
     sourceClose: numbers(field('source_close')),
     copyClose: numbers(field('copy_close')),
@@ -500,12 +572,11 @@ function parseShufflePreview(body: unknown): ShufflePreview {
   };
 }
 
-/** A shuffled copy's preview request; null dates ask for the source's whole range. */
-export interface ShuffleRequest {
+/** A copy's preview request; null dates ask for the source's whole range. */
+export interface ShuffleRequest extends Resampling {
   source: string;
   start: string | null;
   end: string | null;
-  blockDays: number;
   seed: number;
 }
 
@@ -514,7 +585,7 @@ function shuffleQuery(request: ShuffleRequest) {
     source: request.source,
     start: request.start,
     end: request.end,
-    block_days: request.blockDays,
+    ...resamplingToWire(request),
     seed: request.seed,
   } satisfies Schemas['ShufflePreviewRequest'];
   return {
@@ -537,12 +608,21 @@ export function useShufflePreview(request: ShuffleRequest | null) {
   });
 }
 
+/** Any draw that cannot fail on a range (one day at a time): the range is all it is asked for. */
+const WHOLE_RANGE_DRAW: Resampling = {
+  method: 'iid',
+  interval: 'day',
+  blockDays: 1,
+  rescaleMeanPct: null,
+  rescaleVolPct: null,
+};
+
 /** A source's whole range (from 1970 to its last bar before today), from the same preview. */
 export function fetchShuffleRange(
   client: QueryClient,
-  request: Omit<ShuffleRequest, 'start' | 'end'>,
+  request: { source: string; seed: number },
 ): Promise<ShufflePreview> {
-  return client.query(shuffleQuery({ ...request, start: null, end: null }));
+  return client.query(shuffleQuery({ ...request, ...WHOLE_RANGE_DRAW, start: null, end: null }));
 }
 
 function parsePreview(body: unknown): ReturnPreview {
@@ -617,4 +697,85 @@ export function describeReferences(refs: SyntheticReferences): string {
       : []),
     ...named('Planner scenario', refs.scenarios),
   ].join('; ');
+}
+
+/** Daily returns' statistics (a twin's source or its model), yearly on K2's year, %. */
+export interface TwinStats {
+  days: number;
+  meanPct: number;
+  volPct: number;
+  /** null: none (a Student-t with 3 degrees of freedom or fewer). */
+  skewness: number | null;
+  /** null: infinite (a Student-t with 4 degrees of freedom or fewer). */
+  excessKurtosis: number | null;
+  autocorrelation: number;
+}
+
+/** One family's maximum likelihood on the standardised residuals. */
+export interface FamilyFit {
+  distribution: Distribution;
+  df: number | null;
+  skew: number | null;
+  /** null: the family cannot hold the days (a uniform past its edge). */
+  aic: number | null;
+}
+
+/** A synthetic twin (TY5, POST /api/synthetic/fit): K2's parameters fitted to a range. */
+export interface Twin {
+  start: string;
+  end: string;
+  shape: ReturnShape;
+  /** Each parameter's method, by the backend's field name. */
+  methods: Record<string, string>;
+  families: FamilyFit[];
+  source: TwinStats;
+  twin: TwinStats;
+  notes: string[];
+}
+
+function parseTwinStats(body: unknown): TwinStats {
+  if (!isRecord(body)) throw new Error('Unexpected statistics');
+  const field = fieldsOf<Schemas['TwinStatsOut']>(body);
+  const optional = (value: unknown) => (typeof value === 'number' ? value : null);
+  return {
+    days: num(field('days'), 'days'),
+    meanPct: num(field('mean_pct'), 'mean_pct'),
+    volPct: num(field('vol_pct'), 'vol_pct'),
+    skewness: optional(field('skewness')),
+    excessKurtosis: optional(field('excess_kurtosis')),
+    autocorrelation: num(field('autocorrelation'), 'autocorrelation'),
+  };
+}
+
+function parseTwin(body: unknown): Twin {
+  if (!isRecord(body) || !isRecord(body['shape'])) throw new Error('Unexpected fit response');
+  const field = fieldsOf<Schemas['FitOut']>(body);
+  const methods = isRecord(field('methods')) ? (field('methods') as Record<string, unknown>) : {};
+  const families = Array.isArray(field('families')) ? (field('families') as unknown[]) : [];
+  return {
+    start: str(field('start'), 'start'),
+    end: str(field('end'), 'end'),
+    shape: parseShape(body['shape']),
+    methods: Object.fromEntries(
+      Object.entries(methods).filter((e): e is [string, string] => typeof e[1] === 'string'),
+    ),
+    families: families.filter(isRecord).map((f) => {
+      const ff = fieldsOf<Schemas['FamilyFitOut']>(f);
+      const optional = (value: unknown) => (typeof value === 'number' ? value : null);
+      return {
+        distribution: ff('distribution') as Distribution,
+        df: optional(ff('df')),
+        skew: optional(ff('skew')),
+        aic: optional(ff('aic')),
+      };
+    }),
+    source: parseTwinStats(field('source')),
+    twin: parseTwinStats(field('twin')),
+    notes: strings(field('notes')),
+  };
+}
+
+/** K2's parameters fitted to a market symbol's daily returns in a range (the twin). */
+export function fitTwin(request: { source: string; start: string; end: string }): Promise<Twin> {
+  return apiPost('/synthetic/fit', request, parseTwin);
 }

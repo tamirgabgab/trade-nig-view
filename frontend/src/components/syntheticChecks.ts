@@ -3,6 +3,7 @@ import {
   MIN_BARS,
   NAME_PATTERN,
   type ParametricDefinition,
+  RESAMPLE_INTERVALS,
   type ReturnShape,
   type ShuffleDefinition,
   type SyntheticDefinition,
@@ -128,7 +129,7 @@ export function previewProblem(def: ParametricDefinition): string | null {
 
 export const MAX_BLOCK_DAYS = 1000;
 
-/** What is wrong with a shuffled copy's source, range or block before its preview, or null (the
+/** What is wrong with a copy's source, range, block or rescale before its preview, or null (the
  *  bars in the range are counted by the backend). */
 export function shuffleProblem(def: ShuffleDefinition, now: string): string | null {
   if (def.source === '') return 'Pick the source symbol.';
@@ -137,8 +138,17 @@ export function shuffleProblem(def: ShuffleDefinition, now: string): string | nu
   if (def.start < FIRST_DAY) return 'The first date is 01/01/1970 or later.';
   if (def.end <= def.start) return 'The last date is after the first one.';
   if (def.end >= now) return 'The last date is before today.';
-  if (!Number.isInteger(def.blockDays) || def.blockDays < 1 || def.blockDays > MAX_BLOCK_DAYS) {
-    return `Block: a whole number of days from 1 to ${String(MAX_BLOCK_DAYS)}.`;
+  const units = RESAMPLE_INTERVALS.find((i) => i.id === def.interval)?.units ?? 'days';
+  const wholeBlock =
+    Number.isInteger(def.blockDays) && def.blockDays >= 1 && def.blockDays <= MAX_BLOCK_DAYS;
+  if (def.method !== 'iid' && !wholeBlock) {
+    return `Block: a whole number of ${units} from 1 to ${String(MAX_BLOCK_DAYS)}.`;
+  }
+  if (def.rescaleMeanPct !== null || def.rescaleVolPct !== null) {
+    const mean = def.rescaleMeanPct ?? Number.NaN;
+    const vol = def.rescaleVolPct ?? Number.NaN;
+    if (!(mean >= -50 && mean <= 100)) return 'Rescaled mean: from −50% to 100% a year.';
+    if (!(vol >= 1 && vol <= 100)) return 'Rescaled σ: from 1% to 100% a year.';
   }
   return null;
 }
