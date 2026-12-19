@@ -541,6 +541,9 @@ def portfolio_income(
     settings: Settings,
     calendar: Annotated[CalendarStore, Depends(get_calendar_store)],
     refresher: Annotated[CalendarRefresher | None, Depends(get_calendar_refresher)],
+    fetch: Annotated[
+        bool, Query(description="Ask the calendar to fetch the held symbols (false: read only)")
+    ] = True,
 ) -> LedgerIncome:
     """Dividends received by month, the ones the calendar expects, and the tax years
     (estimated: a summary to read, not a filing)."""
@@ -577,7 +580,7 @@ def portfolio_income(
         dividend_rate,
         today.days[-1].year,
     )
-    expected, not_covered = _expected(today, calendar, refresher)
+    expected, not_covered = _expected(today, calendar, refresher if fetch else None)
     return LedgerIncome(
         months=[LedgerMonth(**asdict(x)) for x in months],
         expected=[LedgerExpected(**asdict(e)) for e in expected],

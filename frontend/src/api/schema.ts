@@ -39618,7 +39618,10 @@ export interface operations {
     };
     portfolio_income_api_ledger_income_get: {
         parameters: {
-            query?: never;
+            query?: {
+                /** @description Ask the calendar to fetch the held symbols (false: read only) */
+                fetch?: boolean;
+            };
             header?: never;
             path?: never;
             cookie?: never;
@@ -39632,6 +39635,15 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["LedgerIncome"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
                 };
             };
         };

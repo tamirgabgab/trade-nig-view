@@ -398,7 +398,8 @@ class PortfolioPlanParams(_Params):
     account_id: int | None = Field(None, ge=1, description="The account the new money goes to")
 
 
-PORTFOLIO_SHARES: Numbers = dict.fromkeys(("weight", "target", "drift"), FRACTION)
+#: Unsigned, as the Allocation tab writes them (formatFraction).
+PORTFOLIO_SHARES: Numbers = dict.fromkeys(("weight", "target", "drift"), Num("fraction"))
 PORTFOLIO: dict[str, Tool] = {
     t.name: t
     for t in (
@@ -453,7 +454,7 @@ PORTFOLIO: dict[str, Tool] = {
             numbers={
                 "value": Num("money", currency="₪"),
                 "total": Num("money", currency="₪"),
-                "drift_value": Num("money", signed=True, currency="₪"),
+                "drift_value": Num("money", currency="₪"),
                 **PORTFOLIO_SHARES,
             },
         ),
@@ -471,6 +472,7 @@ PORTFOLIO: dict[str, Tool] = {
             "units, and the estimated capital-gains tax by year with the losses set off.",
             NoParams,
             "GET /ledger/income",
+            fixed={"fetch": "false"},  # a read starts no download of the held symbols
         ),
         Tool(
             "portfolio_plan",

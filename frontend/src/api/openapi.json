@@ -12972,6 +12972,20 @@
         "summary": "Portfolio Income",
         "description": "Dividends received by month, the ones the calendar expects, and the tax years\n(estimated: a summary to read, not a filing).",
         "operationId": "portfolio_income_api_ledger_income_get",
+        "parameters": [
+          {
+            "name": "fetch",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "boolean",
+              "description": "Ask the calendar to fetch the held symbols (false: read only)",
+              "default": true,
+              "title": "Fetch"
+            },
+            "description": "Ask the calendar to fetch the held symbols (false: read only)"
+          }
+        ],
         "responses": {
           "200": {
             "description": "Successful Response",
@@ -12979,6 +12993,16 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/LedgerIncome"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
                 }
               }
             }

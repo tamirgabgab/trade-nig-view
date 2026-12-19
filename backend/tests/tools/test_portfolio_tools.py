@@ -13,6 +13,7 @@ from fastapi import FastAPI
 from fastapi.testclient import TestClient
 from mcp import Client
 
+from app.api.calendar import get_calendar_refresher
 from app.assistant import chat
 from app.tools import catalog, mcp_server
 from app.tools.catalog import Send
@@ -157,3 +158,34 @@ def test_a_conversation_that_read_the_portfolio_withholds_it_once_the_switch_is_
     assert "average_cost" in read  # the holdings went with the turn they were read in
     assert chat.WITHHELD in last
     assert "average_cost" not in last
+
+
+def test_the_income_tool_starts_no_download_of_the_held_symbols(
+    ledger: TestClient, send: Send
+) -> None:
+    """``GET /ledger/income`` asks the calendar for the held symbols (the screen); the tool reads
+    only, as ``/calendar`` is sent without ``symbols`` (nothing is started, ADR 0179)."""
+    asked: list[list[str]] = []
+
+    class Refresher:
+        def ask(self, infos: list[Any]) -> None:
+            asked.append([i.symbol for i in infos])
+
+    app = cast(FastAPI, ledger.app)
+    app.dependency_overrides[get_calendar_refresher] = Refresher
+    switch(ledger, True)
+    catalog.call("portfolio_income", {}, send)
+    assert asked == []
+    assert ledger.get("/api/ledger/income").status_code == 200
+    assert asked == [["AAPL"]]
+
+
+def test_the_allocation_shares_are_written_as_the_tab_writes_them(
+    ledger: TestClient, send: Send
+) -> None:
+    switch(ledger, True)
+    """Unsigned shares and drift, as ``AllocationTab`` writes them (formatFraction, money)."""
+    rows = catalog.call("portfolio_allocation", {}, send)["answer"]["dimensions"]["holding"]
+    shown = [r["display"] for r in rows]
+    assert sorted(d["drift"].startswith("−") for d in shown) == [False, True]  # Cash over
+    assert "+" not in json.dumps(shown, ensure_ascii=False)
