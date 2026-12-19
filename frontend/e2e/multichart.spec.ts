@@ -112,7 +112,7 @@ test('a small chart: one legend line, its indicators folded; More holds what the
   await page.mouse.move(box.x + box.width * 0.4, 5);
   await expect(first.locator('[data-field="O"]')).toHaveCount(0);
 
-  // Under 1440 px Undo leaves the bar for More; under 960 px Compare and the layout too.
+  // Under 1440 px Undo leaves the bar for More; under 1000 px Compare and the layout too.
   const more = page.getByRole('button', { name: 'More', exact: true });
   await more.click();
   const menu = page.getByRole('menu', { name: 'More' });

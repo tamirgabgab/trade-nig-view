@@ -451,6 +451,14 @@ export function SettingsDialog() {
   const closeModal = useUiStore((s) => s.closeModal);
   const showToast = useUiStore((s) => s.showToast);
   const [section, setSection] = useState<Section>('general');
+  // A notification's link (UT4) opens on its section, once per opening.
+  const at = useUiStore((s) => (s.modal === 'settings' ? s.settingsSection : null));
+  const [taken, setTaken] = useState<string | null>(null);
+  if (at !== taken) {
+    setTaken(at);
+    const found = SECTIONS.find(([id]) => id === at)?.[0];
+    if (found) setSection(found);
+  }
   const [query, setQuery] = useState('');
   const [importError, setImportError] = useState<string | null>(null);
   const client = useQueryClient();

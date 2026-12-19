@@ -80,6 +80,10 @@ CHOICES[("follow_ups", "closed_at")] = TRADE.closed_at
 CHOICES[("chat_conversations", "deleted")] = None
 CHOICES[("chat_conversations", "api")] = zlib.compress(b"[]")
 CHOICES[("chat_conversations", "display")] = zlib.compress(b"[]")
+#: A message the notification centre lists (UT4): a kind it knows, a link it parses.
+CHOICES[("inbox", "kind")] = "app"
+CHOICES[("inbox", "body")] = "Synthetic"
+CHOICES[("inbox", "link")] = '{"view": "chart"}'
 
 
 def settings(data: Path) -> Settings:

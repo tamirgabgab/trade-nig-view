@@ -452,8 +452,30 @@ INDEX, in ILS). The chart's meta gives the unit: `ILA` (agorot) for a share or a
 | 7 | Removing an added symbol still in use | Refused, with the list of where it is used (watchlists, alerts, drawings, paper agents, pairs); unused, it is removed with Undo, and its bars stay in `bars.db` as any cache |
 | 8 | A bond fund's open outside its range | Still dropped (`validate_bars` unchanged); the card shows how many bars are dropped beside the unpriced days; the change itself is still decided before XY12 |
 
+## Answers (2026-12-19, before XY12)
+Asked in Hebrew before any code of the round (twelve questions in three groups). Checked first: the Planner has no
+function that returns each lot's cost; it has `capital_gains.first_in(units, sold)` (the units each lot gives up,
+oldest first) and takes a lot's cost in proportion to the units sold (`tax_years.pieces`), and the ledger uses the
+same two. `first_in` clips a sale larger than the lots without a word, so the oversell check runs before it. The
+dollar rate of a day is the Bank of Israel's (`official_usd_ils`), the last one published on or before the day
+(`FxSeries.on`). Yahoo's own actions (`YahooProvider.fetch_actions`) give a split's date and ratio without Alpaca.
+No official description of an Israeli bank's or broker's export was found; `openpyxl` is not installed.
+
+| # | Question | Answer |
+|---|---|---|
+| 1 | The study fund, provident fund and pension | A manual balance by date at first; any account may also hold securities (a self-managed provident fund, an IRA) as a brokerage does |
+| 2 | The brokers' files | The user gives a masked sample (a header and a few rows, account numbers and amounts changed); it becomes a test fixture |
+| 3 | Excel files | CSV only (saved from Excel as UTF-8 or Windows-1255); no new dependency; the guide says how to save |
+| 4 | History before the first import | Opening lots (a transaction of its own: units, cost and the buy date of each lot, no cash), and a full history may be imported too |
+| 5 | A dividend | Gross, with the tax withheld on the same row (0 by default); the cash received is the net |
+| 6 | A buy's and a sell's commission | A field of the trade's row: added to a buy's cost, taken off a sell's proceeds (as the Planner, form 1325); the `fee` transaction is for the account's own fees |
+| 7 | A sell of more than held, a transaction on a day without trading | The oversell is refused (a 422 in the form, an error row in the import, a deleted buy that would leave a later sell oversold); a day without trading is kept with a warning |
+| 8 | A symbol outside the universe | Allowed, marked "no bars"; a `.TA` symbol not known links to Find a Tel Aviv security (XY11b); XY12 shows units and cost only, the user's own prices come with XY13 |
+| 9 | A bond fund's open outside its range | The portfolio holds no bond fund: the question is closed, `validate_bars` unchanged |
+| 10 | The shekel rate of a dollar transaction | The Bank of Israel's representative rate of the trade day (the last published on or before it); a value date may be kept on the row and does not enter the computation |
+| 11 | The currency | Per transaction (ILS or USD), the account's currency for display; cash is held per currency, and a currency conversion is a transaction kind of its own |
+| 12 | Undo of an import a later hand-entered sell rests on | Refused (a 409 naming the transactions that depend on it); the saved column mapping is not part of the undo |
+
 ## Questions still open (each asked before its round)
-- **XY12:** the account kinds (funds and pension with manual balances?), the brokers' files the user has, whether
-  history before the first import is entered as an opening balance.
 - **XY14:** targets per holding or per group; the smallest trade worth listing.
 - **XY15:** which warnings and their thresholds.

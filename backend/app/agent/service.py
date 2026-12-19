@@ -148,8 +148,10 @@ class AgentService:
         clock: Callable[[], datetime] = lambda: datetime.now(UTC),
         agents: Callable[[], Agents] = Agents,
         thread: bool = True,
+        noted: Callable[[Sequence[Note]], None] = lambda _: None,
     ) -> None:
         self._desk, self._notes, self._boards, self._clock = desk, notes, boards, clock
+        self._noted = noted  # each new note, for the notification centre (UT4)
         self._agents = agents
         self.lock = threading.Lock()  # one step, or one account's start (POST /accounts), at a time
         self._stop = threading.Event()
@@ -418,6 +420,7 @@ class AgentService:
             log.append(n.model_copy(update={"seq": seq, "wall": _wall(now)}))
         stored = Notes(seq=seq, log=log[-KEPT:])
         self._notes.put(DOCUMENT, revision, stored.model_dump(mode="json"))
+        self._noted(log[-len(notes) :])
 
 
 def _wall(now: datetime) -> str:

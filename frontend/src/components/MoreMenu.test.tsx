@@ -45,12 +45,13 @@ describe('MoreMenu', () => {
       'UndoCtrl+Z',
       'RedoCtrl+Y',
       'Switch to light theme',
+      'Show keyboard shortcuts?',
       'Copy imageAlt+S',
       'Download PNG',
     ]);
   });
 
-  it('under 960 px: Compare, Replay, Alert, fullscreen, shortcuts and the layout too', async () => {
+  it('under 1000 px: Compare, Replay, Alert, fullscreen, shortcuts and the layout too', async () => {
     stubWidth(850);
     render(<MoreMenu />);
     await userEvent.click(screen.getByRole('button', { name: 'More' }));

@@ -21,7 +21,7 @@ export function JournalTagsFields() {
   const actions = useTagActions();
   const showToast = useUiStore((s) => s.showToast);
   const failed = (e: unknown) => {
-    showToast(`The tag could not be changed: ${errorText(e)}`);
+    useUiStore.getState().showError(`The tag could not be changed: ${errorText(e)}`);
   };
   return (
     <fieldset className={styles.group}>

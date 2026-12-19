@@ -11681,6 +11681,105 @@
         }
       }
     },
+    "/api/inbox": {
+      "get": {
+        "tags": [
+          "inbox"
+        ],
+        "summary": "List Inbox",
+        "operationId": "list_inbox_api_inbox_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/InboxList"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "inbox"
+        ],
+        "summary": "Add Message",
+        "operationId": "add_message_api_inbox_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AppMessage"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "inbox"
+        ],
+        "summary": "Clear Inbox",
+        "operationId": "clear_inbox_api_inbox_delete",
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          }
+        }
+      }
+    },
+    "/api/inbox/read": {
+      "post": {
+        "tags": [
+          "inbox"
+        ],
+        "summary": "Mark Read",
+        "operationId": "mark_read_api_inbox_read_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ReadIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/alerts": {
       "get": {
         "tags": [
@@ -15908,6 +16007,33 @@
           "cut"
         ],
         "title": "Allocation"
+      },
+      "AppMessage": {
+        "properties": {
+          "title": {
+            "type": "string",
+            "maxLength": 500,
+            "minLength": 1,
+            "title": "Title"
+          },
+          "link": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Link"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "title"
+        ],
+        "title": "AppMessage",
+        "description": "A toast the page keeps (kind ``app``: a backend kind is refused)."
       },
       "AppSettings": {
         "properties": {
@@ -32953,6 +33079,29 @@
         ],
         "title": "IdeasResponse"
       },
+      "InboxList": {
+        "properties": {
+          "messages": {
+            "items": {
+              "$ref": "#/components/schemas/Message"
+            },
+            "type": "array",
+            "title": "Messages",
+            "description": "Newest first"
+          },
+          "unread": {
+            "type": "integer",
+            "title": "Unread",
+            "description": "Unread messages of every kind"
+          }
+        },
+        "type": "object",
+        "required": [
+          "messages",
+          "unread"
+        ],
+        "title": "InboxList"
+      },
       "IncomeTaxRequest": {
         "properties": {
           "salary": {
@@ -36331,6 +36480,63 @@
         "title": "Limits",
         "description": "An account's risk limits (AG4, ADR 0094), each null: off. They hold the money the account\ngives its sleeves (the allocations), not what a position's units are worth."
       },
+      "Link": {
+        "properties": {
+          "view": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 32
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "View"
+          },
+          "symbol": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 64
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Symbol"
+          },
+          "tab": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 32
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Tab",
+            "description": "A side panel tab"
+          },
+          "settings": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 32
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Settings",
+            "description": "A Settings section id"
+          }
+        },
+        "type": "object",
+        "title": "Link",
+        "description": "Where a message happened: a view, a symbol, a side panel tab, a Settings section; each\noptional, read by the page."
+      },
       "LiquidityOut": {
         "properties": {
           "discount": {
@@ -38322,6 +38528,63 @@
         ],
         "title": "MarketsOverview"
       },
+      "Message": {
+        "properties": {
+          "id": {
+            "type": "integer",
+            "title": "Id"
+          },
+          "created": {
+            "type": "number",
+            "title": "Created",
+            "description": "UTC epoch seconds"
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "alert",
+              "watcher",
+              "follow_up",
+              "account",
+              "backup",
+              "app"
+            ],
+            "title": "Kind"
+          },
+          "title": {
+            "type": "string",
+            "title": "Title"
+          },
+          "body": {
+            "type": "string",
+            "title": "Body",
+            "default": ""
+          },
+          "link": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Link"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "read": {
+            "type": "boolean",
+            "title": "Read",
+            "default": false
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "created",
+          "kind",
+          "title"
+        ],
+        "title": "Message"
+      },
       "MetaFilter": {
         "properties": {
           "rule": {
@@ -39894,6 +40157,13 @@
           },
           "follow_up": {
             "$ref": "#/components/schemas/FollowUpSettings"
+          },
+          "inbox_days": {
+            "type": "integer",
+            "maximum": 365.0,
+            "minimum": 1.0,
+            "title": "Inbox Days",
+            "default": 30
           }
         },
         "additionalProperties": false,
@@ -46839,6 +47109,28 @@
         ],
         "title": "RatesPoint",
         "description": "The scenario's Bank of Israel rate and CPI on one of its month dates, and history's."
+      },
+      "ReadIn": {
+        "properties": {
+          "ids": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "integer"
+                },
+                "type": "array",
+                "maxItems": 1000
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Ids",
+            "description": "Null: every one"
+          }
+        },
+        "type": "object",
+        "title": "ReadIn"
       },
       "RealizationOut": {
         "properties": {

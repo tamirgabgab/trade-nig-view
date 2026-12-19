@@ -19,6 +19,12 @@ export interface Toast {
 
 export type SnapshotMode = 'copy' | 'download';
 
+/** Where the notification centre keeps a toast (UT4): set by `main.tsx`, none in unit tests. */
+let keeper: ((title: string, view: View) => void) | null = null;
+export function keepToasts(keep: typeof keeper): void {
+  keeper = keep;
+}
+
 /** A screen to watch (NT2): its groups and its symbols. */
 export interface WatcherSeed {
   title: string;
@@ -189,7 +195,13 @@ export interface UiState {
   ask: Ask | null;
   setAsk: (ask: Ask | null) => void;
   toast: Toast | null;
+  /** A toast; one with Undo is also kept in the notification centre (UT4). */
   showToast: (message: string, undo?: () => void, shown?: () => void) => void;
+  /** A failure's toast, kept in the notification centre (UT4). */
+  showError: (message: string) => void;
+  /** The Settings section the dialog opens on (a notification's link, UT4), or null. */
+  settingsSection: string | null;
+  openSettingsSection: (section: string) => void;
   /** Chart image asked for (toolbar, palette, context menu, Alt+S); `seq` makes each one new. */
   snapshot: { seq: number; mode: SnapshotMode } | null;
   requestSnapshot: (mode: SnapshotMode) => void;
@@ -206,7 +218,7 @@ export interface UiState {
    *  click on a bar anchors a new AVWAP (`uid` null) or that one there; null when not picking. */
   anchorPick: { uid: string | null } | null;
   setAnchorPick: (pick: { uid: string | null } | null) => void;
-  /** A toast with a button of its own name (Show), not Undo. */
+  /** A toast with a button of its own name (Show), not Undo; kept in the notification centre. */
   showAction: (message: string, label: string, run: () => void) => void;
   /** Numbers the intents below: never reused, so one cleared after use cannot look taken. */
   goSeq: number;
@@ -260,7 +272,7 @@ export const useUiStore = create<UiState>()(
       modal: null,
       symbolSeed: '',
       openModal: (modal, symbolSeed = '') => {
-        set({ modal, symbolSeed, alertDrawing: null, watcherSeed: null });
+        set({ modal, symbolSeed, alertDrawing: null, watcherSeed: null, settingsSection: null });
       },
       watcherSeed: null,
       openWatcher: (seed) => {
@@ -370,6 +382,7 @@ export const useUiStore = create<UiState>()(
       },
       toast: null,
       showToast: (message, undo, shown) => {
+        if (undo !== undefined) keeper?.(message, get().view);
         set((s) => ({
           toast: {
             seq: (s.toast?.seq ?? 0) + 1,
@@ -378,6 +391,14 @@ export const useUiStore = create<UiState>()(
             shown: shown ?? null,
           },
         }));
+      },
+      showError: (message) => {
+        get().showToast(message);
+        keeper?.(message, get().view);
+      },
+      settingsSection: null,
+      openSettingsSection: (section) => {
+        set({ modal: 'settings', settingsSection: section, alertDrawing: null, watcherSeed: null });
       },
       snapshot: null,
       requestSnapshot: (mode) => {
@@ -400,6 +421,7 @@ export const useUiStore = create<UiState>()(
         set({ anchorPick: pick });
       },
       showAction: (message, label, run) => {
+        keeper?.(message, get().view);
         set((s) => ({
           toast: { seq: (s.toast?.seq ?? 0) + 1, message, action: { label, run }, shown: null },
         }));

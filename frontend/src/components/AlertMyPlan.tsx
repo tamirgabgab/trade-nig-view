@@ -56,7 +56,7 @@ export function AlertMyPlan({
         showToast(datesIn(`Alerts set for ${made.day}: the stop, the target and flat-by.${notes}`));
       })
       .catch((e: unknown) => {
-        showToast(`The plan's alerts were not set: ${errorText(e)}`);
+        useUiStore.getState().showError(`The plan's alerts were not set: ${errorText(e)}`);
       })
       .finally(() => {
         setBusy(false);

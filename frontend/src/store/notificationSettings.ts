@@ -93,6 +93,7 @@ export const NOTIFICATION_DEFAULTS: NotificationSettings = {
   board_price_s: 2,
   money: true,
   follow_up: FOLLOW_UP_DEFAULTS,
+  inbox_days: 30,
 };
 
 type Ranged =
@@ -101,7 +102,8 @@ type Ranged =
   | 'gap_minutes'
   | 'watcher_cap'
   | 'watcher_rearm_bars'
-  | 'board_price_s';
+  | 'board_price_s'
+  | 'inbox_days';
 type Clock = 'quiet_from' | 'quiet_to' | 'alive_at' | 'research_at';
 type Switch = 'telegram' | 'quiet' | 'quiet_drop' | 'gap_message' | 'alive' | 'money';
 /** Whole numbers, [min, max] as the backend's model says. */
@@ -112,6 +114,7 @@ export const NOTIFICATION_RANGES: Record<Ranged, readonly [number, number]> = {
   watcher_cap: [10, 10_000],
   watcher_rearm_bars: [1, 50],
   board_price_s: [1, 30],
+  inbox_days: [1, 365],
 };
 
 /** The channels a firing of `kind` rings on; an old firing without a kind rings everywhere. */
@@ -162,6 +165,7 @@ export function sanitizeNotifications(raw: unknown): NotificationSettings {
     board_price_s: ranged('board_price_s'),
     money: on('money'),
     follow_up: followUp(r['follow_up']),
+    inbox_days: ranged('inbox_days'),
   };
 }
 

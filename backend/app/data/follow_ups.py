@@ -104,11 +104,12 @@ class FollowUpService:
         spreads: SpreadProfiles | None = None,
         research: ResearchFeed | None = None,
         send: Callable[[Sequence[Line]], None] = lambda _: None,
+        kept: Callable[[Sequence[Line]], None] = lambda _: None,
         clock: Callable[[], float] = time.time,
     ) -> None:
         self._store, self._bars, self._live_feed = store, bars, live
         self._settings, self._spreads, self._research = settings, spreads, research
-        self._send, self._clock = send, clock
+        self._send, self._kept, self._clock = send, kept, clock
         self._lock = threading.Lock()
         self._live = {t.id: t for t in store.all(live=True)}  # waiting and open trades
         self._flags: dict[tuple[str, str], tuple[npt.NDArray[np.int64], Flags]] = {}
@@ -336,7 +337,8 @@ class FollowUpService:
         """The waiting trades' entries, the trades played on their bars (``bars``: the watchers'
         turn) and the check-ins and exits due; within ``deadline`` (monotonic), False when it ran
         out (the next turn goes on). A ``muted`` (alert, symbol) row's lines are marked said but
-        not sent (NT6's Mute silences the row's Telegram, NT8)."""
+        not sent (NT6's Mute silences the row's Telegram, NT8); ``kept`` gets every line (UT4's
+        notification centre is not muted)."""
         s = self._settings()
         with self._lock:
             held = list(self._live.values())
@@ -345,11 +347,13 @@ class FollowUpService:
         if bars and held:
             done = self._play_all(held, now, deadline, s, played)
         lines: list[Line] = []
+        every: list[Line] = []
         for old in held:
             new = played.get(old.id, old)
             if new.state == "waiting" and new.kind == "price" and new.entry is None:
                 new = self._tick_entry(new)
             new, said = self._said(old, new, now, s)
+            every += said
             if (new.alert_id, new.symbol) not in muted:
                 lines += said
             if new != old:
@@ -360,6 +364,8 @@ class FollowUpService:
                 self._send(lines)
             except Exception:
                 logger.exception("Handing the follow-ups' lines to the notifications failed")
+        if every:
+            self._kept(every)  # never raises (inbox_feed.keep)
         self._prune(now, s.notifications.follow_up)
         return done
 

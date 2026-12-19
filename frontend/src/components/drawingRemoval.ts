@@ -28,7 +28,7 @@ export function flushDrawingSave(): Promise<void> {
 export function settleAlerts(client: QueryClient, alerts: Alert[], remove: boolean): () => void {
   if (alerts.length === 0) return () => undefined;
   const failed = (e: unknown) => {
-    useUiStore.getState().showToast(`The alerts could not be changed (${errorText(e)})`);
+    useUiStore.getState().showError(`The alerts could not be changed (${errorText(e)})`);
   };
   const refresh = () => {
     void flushDrawingSave().then(() => client.invalidateQueries({ queryKey: ALERTS_KEY }));
