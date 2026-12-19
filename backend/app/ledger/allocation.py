@@ -198,7 +198,8 @@ def _fund(
     if abs(value) <= EMPTY:
         return []
     if a.basket is None:
-        groups = groups_of(name, (None, None), ((c, 1.0),), name)
+        holding = f"{name} (fund)" if name == CASH else name  # never the cash group
+        groups = groups_of(holding, (None, None), ((c, 1.0),), name)
         return [Position(a.id, None, c, value, groups)]
     out: list[Position] = []
     h = a.basket.hedged
