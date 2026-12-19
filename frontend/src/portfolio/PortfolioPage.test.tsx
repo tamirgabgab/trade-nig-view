@@ -311,7 +311,8 @@ describe('The Portfolio page (XY12)', () => {
       expect(within(dialog).getByLabelText('Trade date')).toHaveValue('2026-12-20');
     } finally {
       vi.useRealTimers();
-      process.env.TZ = zone;
+      if (zone === undefined) delete process.env.TZ;
+      else process.env.TZ = zone;
     }
   });
 

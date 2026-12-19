@@ -1534,27 +1534,27 @@
 
 **‏XY12: הפנקס של התיק האמיתי (‏ADR 0190)**
 
-‏1378. ‏[XY12] אחרי העדכון, הפעלה ראשונה מעלה את `app.db` לגרסה 6: ‏Settings › About מראה schema version 6, וב-`data\backups` יש `app-v5-to-v6-<time>.db`. שום מספר קיים לא זז: ה-Planner, חשבונות הנייר והיומן מראים את מה שהראו קודם.
-‏1379. ‏[XY12] ‏More tabs › **Portfolio** (או ‏Alt+Shift+9, או בפלטה **Open portfolio**). הכותרת Portfolio עם התג **Real**, ובלי חשבון הדף מבקש "add an account, then type its transactions", ו-**Import CSV** כבוי.
-‏1380. ‏[XY12] ‏**Add account**: שם `Brokerage`, סוג Brokerage, מטבע ILS. החשבון נבחר מיד במסנן **Account**. חשבון שני באותו שם נדחה ("An account named Brokerage exists").
-‏1381. ‏[XY12] ‏**Add transaction** ארבע פעמים, הכול ב-USD על AAPL: ‏Buy ב-05/01/2026, ‏Units 10, ‏Price per unit 100, ‏Commission 5; ‏Buy ב-06/01/2026, ‏Units 5, ‏Total amount 600; ‏Sell ב-07/01/2026, ‏Units 12, ‏Price per unit 130, ‏Commission 3. החישוב ביד: המכירה לוקחת את כל ה-lot הראשון (10 ב-1,005) ו-2 מתוך 5 של השני, ונשארים 3 ב-360. בטבלה **Holdings**: ‏3.00 יחידות, ממוצע $120.00, עלות $360.00, ועמודת השקלים לפי השער היציג של 06/01/2026. ב-**Cash and balances**: ‏Cash in USD ‏−$48.00 (‏−1,005 − 600 + 1,557).
-‏1382. ‏[XY12] מכירה של 4 AAPL אחרי זה נדחית בתוך הטופס: "more than the 3 held". מחיקה של הקנייה השנייה (הפח בשורה) נדחית ב-409, עם מספר המכירה שנשענת עליה.
-‏1383. ‏[XY12] קנייה ביום שהבורסה הייתה סגורה (למשל שבת 03/01/2026) נשמרת, וליד התאריך שלה מופיע התג **Closed** (ריחוף: "AAPL's exchange was closed on 2026-01-03"). מחיקה של שורה מראה toast עם **Undo** שמחזיר אותה.
-‏1384. ‏[XY12] סוגים אחרים בטופס: ‏Dividend עם Gross dividend ו-Tax withheld (מס גבוה מהברוטו נדחה); ‏Tax paid עם סכום שלילי הוא החזר; ‏Conversion עם Amount received in ILS; ‏Balance לקרן השתלמות (סוג חשבון Study fund) מופיעה כיתרה ידנית, לא כמזומן. ‏Opening lot של TEVA.TA בשקלים נכנס כ-lot עם העלות שהוקלדה. סמל מחוץ ל-universe מסומן **No bars**.
-‏1385. ‏[XY12] ‏**Import CSV** עם קובץ אמיתי של הברוקר או הבנק שלך (שמור מ-Excel כ-CSV, ‏UTF-8 או Windows-1255): הכותרות בעברית מזוהות, ‏ChartLab מנחש את המיפוי של Date, ‏Kind ושאר העמודות, ולכל ערך של עמודת הסוג יש בורר (**Kind "קנייה"** › Buy, או Skip these rows, או **Tax refund** להחזר מס). שתי עמודות באותו שם מופיעות כ-"סכום" ו-"סכום (2)", ועמודה בלי כותרת כ-"Column 5".
-‏1386. ‏[XY12] בתצוגה המקדימה (**Import preview**) כל שורה עם הסיבה שהיא מדולגת: סוג שלא מופה, תאריך שאינו תאריך, מכירה מעבר למוחזק, או שורה שמשאירה עסקה שמורה בלתי אפשרית (עם המספר שלה). מספרים כמו `1,234.50`, ‏`(12.5)` ו-`100 NIS` נקראים נכון. ‏**Day first** ו-**Shekel prices in agorot** משנים את הקריאה מיד.
-‏1387. ‏[XY12] ‏**Save mapping** בשם (גם עם "/", למשל `Leumi 2024/25`), ובקובץ הבא המיפוי נבחר מהרשימה. ‏**Import N rows** שומר רק את השורות התקינות, וה-toast "Imported N rows, skipped M" עם **Undo**.
-‏1388. ‏[XY12] ‏**Imports** › **Undo import** מוחק את כל שורות היבוא בבת אחת, והטבלאות חוזרות בדיוק למה שהיו. אם מכירה מאוחרת נשענת על היבוא, ה-Undo נדחה עם המספר שלה.
-‏1389. ‏[XY12] ‏**Check splits** (קורא את Yahoo פעם אחת לכל סמל מוחזק): פיצול שקרה אחרי ה-lot הראשון מופיע ב-**Splits to confirm**, ו-**Add split** פותח את הטופס עם היחס, היום והמטבע של ההחזקה. בלי Yahoo מופיעה אזהרה, ושום דבר לא נכתב.
-‏1390. ‏[XY12] פרטיות: בצ'אט של Claude, על עמוד Portfolio, ‏**This screen** שולח רק את שם התצוגה, ושאלה על התיק לא מגיעה לנתונים (אין כלי שקורא אותם עד XY16). ב-`app.db` אין מפתח ואין credential של ברוקר.
-‏1391. ‏[XY12] הבדיקות של הסבב על Windows:
+1378. ‏[XY12] אחרי העדכון, הפעלה ראשונה מעלה את `app.db` לגרסה 6: ‏Settings › About מראה schema version 6, וב-`data\backups` יש `app-v5-to-v6-<time>.db`. שום מספר קיים לא זז: ה-Planner, חשבונות הנייר והיומן מראים את מה שהראו קודם.
+1379. ‏[XY12] ‏More tabs › **Portfolio** (או ‏Alt+Shift+9, או בפלטה **Open portfolio**). הכותרת Portfolio עם התג **Real**, ובלי חשבון הדף מבקש "add an account, then type its transactions", ו-**Import CSV** כבוי.
+1380. ‏[XY12] ‏**Add account**: שם `Brokerage`, סוג Brokerage, מטבע ILS. החשבון נבחר מיד במסנן **Account**. חשבון שני באותו שם נדחה ("An account named Brokerage exists").
+1381. ‏[XY12] ‏**Add transaction** שלוש פעמים, הכול ב-USD על AAPL: ‏Buy ב-05/01/2026, ‏Units 10, ‏Price per unit 100, ‏Commission 5; ‏Buy ב-06/01/2026, ‏Units 5, ‏Total amount 600; ‏Sell ב-07/01/2026, ‏Units 12, ‏Price per unit 130, ‏Commission 3. החישוב ביד: המכירה לוקחת את כל ה-lot הראשון (10 ב-1,005) ו-2 מתוך 5 של השני, ונשארים 3 ב-360. בטבלה **Holdings**: ‏3.00 יחידות, ממוצע $120.00, עלות $360.00, ועמודת השקלים לפי השער היציג של 06/01/2026. ב-**Cash and balances**: ‏Cash in USD ‏−$48.00 (‏−1,005 − 600 + 1,557).
+1382. ‏[XY12] מכירה של 4 AAPL אחרי זה נדחית בתוך הטופס: "more than the 3 held". מחיקה של הקנייה השנייה (הפח בשורה) נדחית ב-409, עם מספר המכירה שנשענת עליה.
+1383. ‏[XY12] קנייה ביום שהבורסה הייתה סגורה (למשל שבת 03/01/2026) נשמרת, וליד התאריך שלה מופיע התג **Closed** (ריחוף: "AAPL's exchange was closed on 2026-01-03"). מחיקה של שורה מראה toast עם **Undo** שמחזיר אותה.
+1384. ‏[XY12] סוגים אחרים בטופס: ‏Dividend עם Gross dividend ו-Tax withheld (מס גבוה מהברוטו נדחה); ‏Tax paid עם סכום שלילי הוא החזר; ‏Conversion עם Amount received in ILS; ‏Balance לקרן השתלמות (סוג חשבון Study fund) מופיעה כיתרה ידנית, לא כמזומן. ‏Opening lot של TEVA.TA בשקלים נכנס כ-lot עם העלות שהוקלדה. סמל מחוץ ל-universe מסומן **No bars**.
+1385. ‏[XY12] ‏**Import CSV** עם קובץ אמיתי של הברוקר או הבנק שלך (שמור מ-Excel כ-CSV, ‏UTF-8 או Windows-1255): הכותרות בעברית מזוהות, ‏ChartLab מנחש את המיפוי של Date, ‏Kind ושאר העמודות, ולכל ערך של עמודת הסוג יש בורר (**Kind "קנייה"** › Buy, או Skip these rows, או **Tax refund** להחזר מס). שתי עמודות באותו שם מופיעות כ-"סכום" ו-"סכום (2)", ועמודה בלי כותרת כ-"Column 5". אם שורת הכותרת זוהתה לא נכון (בדיאלוג אין עדיין שדה לשורת הכותרת, רק ב-API כ-`header_line`), לרשום את זה כאן כדי שנוסיף את השדה.
+1386. ‏[XY12] בתצוגה המקדימה (**Import preview**) כל שורה עם הסיבה שהיא מדולגת: סוג שלא מופה, תאריך שאינו תאריך, מכירה מעבר למוחזק, או שורה שמשאירה עסקה שמורה בלתי אפשרית (עם המספר שלה). מספרים כמו `1,234.50`, ‏`(12.5)` ו-`100 NIS` נקראים נכון. ‏**Day first** ו-**Shekel prices in agorot** משנים את הקריאה מיד.
+1387. ‏[XY12] ‏**Save mapping** בשם (גם עם "/", למשל `Leumi 2024/25`), ובקובץ הבא המיפוי נבחר מהרשימה. ‏**Import N rows** שומר רק את השורות התקינות, וה-toast "Imported N rows, skipped M" עם **Undo**.
+1388. ‏[XY12] ‏**Imports** › **Undo import** מוחק את כל שורות היבוא בבת אחת, והטבלאות חוזרות בדיוק למה שהיו. אם מכירה מאוחרת נשענת על היבוא, ה-Undo נדחה עם המספר שלה.
+1389. ‏[XY12] ‏**Check splits** (קורא את Yahoo פעם אחת לכל סמל מוחזק): פיצול שקרה אחרי ה-lot הראשון מופיע ב-**Splits to confirm**, ו-**Add split** פותח את הטופס עם היחס, היום והמטבע של ההחזקה. בלי Yahoo מופיעה אזהרה, ושום דבר לא נכתב.
+1390. ‏[XY12] פרטיות: בצ'אט של Claude, על עמוד Portfolio, ‏**This screen** שולח רק את שם התצוגה, ושאלה על התיק לא מגיעה לנתונים (אין כלי שקורא אותם עד XY16). ב-`app.db` אין מפתח ואין credential של ברוקר.
+1391. ‏[XY12] הבדיקות של הסבב על Windows:
    ```powershell
    cd $HOME\chartlab
    cd backend; uv run python -m pytest tests/unit/test_ledger_book.py tests/unit/test_ledger_csv.py tests/api/test_ledger.py tests/unit/test_broker_safety.py tests/unit/test_alpaca_safety.py tests/unit/test_schema.py tests/unit/test_appdb_fixture.py -q; cd ..
    cd frontend; npx vitest run src/portfolio src/chat/screenContext.test.ts; npm run e2e -- --trace off e2e/portfolio.spec.ts e2e/guide-coverage.spec.ts
    ```
    צפוי: הכול passed.
-‏1392. ‏[XY12] המדריך: הפרק **The real portfolio** (‏Accounts, ‏Transactions, ‏Importing a CSV, ‏Holdings and cost, ‏Splits) עם שני הצילומים, ו-Reference מזכיר את Alt+Shift+9. ב-GitHub › Actions כל ה-jobs של ה-push ירוקים, כולל Windows.
+1392. ‏[XY12] המדריך: הפרק **The real portfolio** (‏Accounts, ‏Transactions, ‏Importing a CSV, ‏Holdings and cost, ‏Splits) עם שני הצילומים, ו-Reference מזכיר את Alt+Shift+9. ב-GitHub › Actions כל ה-jobs של ה-push ירוקים, כולל Windows.
 
 ## כללים קבועים
 הכללים עצמם (שפה, ‏Git ומיזוג `origin/main` לפני push, ה-pipeline אחרי מימוש, סוף סבב ובדיקת ה-CI, ‏Smart App Control, נתונים, ‏Alpaca) נמצאים ב-`CLAUDE.md`, ולא חוזרים כאן (‏V8-8). כאן רק מה שאין שם:
