@@ -1,4 +1,4 @@
-"""UT5 (ADR 0191): ``/api/today`` gathers what changed after ``since`` from the other stores."""
+"""UT5 (ADR 0192): ``/api/today`` gathers what changed after ``since`` from the other stores."""
 
 from __future__ import annotations
 

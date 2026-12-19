@@ -975,7 +975,8 @@ against XY10 to XY17 is the user's call. The questions before each round are at 
 - [x] UT3 — The side panel wide (half the window) and split (two tabs at once); two-column layouts when wide (ADR 0184)
 - [x] UT4 — The notification centre: a bell with unread messages, every message kept with a link to its place
   (ADR 0189)
-- [ ] UT5 — The Today view: what changed in your own things since the last look, pulled, never pushed
+- [x] UT5 — The Today view: what changed in your own things since the last look, pulled, never pushed
+  (ADR 0192)
 - [ ] UT6 — One kit for the page charts: the axis, a hover readout, a crosshair, zoom, PNG
 - [ ] UT7 — The Planner's results as a story: a sentence, the chart, the numbers; the assumptions folded
 - [ ] UT8 — A navigator under the chart: the whole history, the visible window as a box to drag

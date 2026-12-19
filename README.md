@@ -49,6 +49,10 @@ user's machine.
 - **The notification centre** (UT4, ADR 0189): a bell in the top bar with the unread count keeps, for 30 days, the
   alerts and watchers that fired, the follow-ups, the paper accounts' notes, a failed backup and the app's failures
   and Undo toasts, whatever the channels say; a click goes where it happened, and every window shows the same.
+- **Today** (UT5, ADR 0192): a rail page of what changed in your own things since the last look: what fired, the
+  paper accounts and their fills, the journal's closed decisions, today's and tomorrow's calendar, the agent's
+  proposals, data problems, the watchlists' movers and the portfolio's new rows and moves; each row opens where it
+  lives, and Mark all as seen moves the boundary in every window. It can be the start-up view.
 
 **Settings and my defaults**
 - One Settings dialog on the gear: its sections in a list (General, Appearance, Chart, Numbers, Dates & time, Currency, Day trading, Market data,

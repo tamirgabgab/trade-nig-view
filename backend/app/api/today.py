@@ -1,4 +1,4 @@
-"""``/api/today`` - what changed in the user's own things since the last look (UT5, ADR 0191).
+"""``/api/today`` - what changed in the user's own things since the last look (UT5, ADR 0192).
 
 One read that gathers what other pages already hold: what fired (the notification centre's
 alerts, watchers and follow-ups), the paper accounts, the journal's decisions that closed,

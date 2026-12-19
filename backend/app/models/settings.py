@@ -300,7 +300,7 @@ class General(BaseModel):
     agents_newest: bool = True
     #: Reopen the last charts (grid, indicators, side panel); off: one chart on the start-up symbol.
     restore_session: bool = True
-    #: The last "Mark all as seen" on Today (UT5, ADR 0191; UTC s); null: never, a day back.
+    #: The last "Mark all as seen" on Today (UT5, ADR 0192; UTC s); null: never, a day back.
     today_seen: float | None = Field(default=None, ge=0)
     start_symbol: str = Field(default="AAPL", min_length=1, max_length=20)
     start_interval: Interval = Interval.D1

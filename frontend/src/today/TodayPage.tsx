@@ -291,7 +291,7 @@ const empty = (d: Today) =>
   0;
 
 /**
- * Today (UT5, ADR 0191): what changed in the user's own things since the last look, in one page
+ * Today (UT5, ADR 0192): what changed in the user's own things since the last look, in one page
  * of blocks that each open where the item lives. The boundary moves only on Mark all as seen
  * (Settings' `general.todaySeen`, synced); with none yet, a day back. Information, not advice.
  */

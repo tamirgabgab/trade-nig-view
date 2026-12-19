@@ -3,7 +3,7 @@ import { useQuery } from '@tanstack/react-query';
 import { apiGet, checked, type Schemas } from './client.ts';
 
 /**
- * Today (UT5, ADR 0191), `/api/today`: what changed in the user's own things since `since`
+ * Today (UT5, ADR 0192), `/api/today`: what changed in the user's own things since `since`
  * (Settings' `general.todaySeen`; null: a day back), read from the other pages' stores.
  */
 export type Today = Schemas['TodayResponse'];

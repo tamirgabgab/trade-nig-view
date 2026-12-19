@@ -640,7 +640,7 @@ def test_the_lessons_by_strategy_are_the_journals_trades(
 def test_today_shows_each_account_with_its_fills_and_change_after_since(
     api: TestClient, clock: Clock, model: str
 ) -> None:
-    """UT5 (ADR 0191): Today's accounts block reads the journal, never runs the engine."""
+    """UT5 (ADR 0192): Today's accounts block reads the journal, never runs the engine."""
     account = _open(api)["id"]
     service = _service(api, clock)
     closes = _closes(date(2026, 11, 2), date(2026, 11, 20))

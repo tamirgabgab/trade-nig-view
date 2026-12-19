@@ -3,7 +3,7 @@ import { expect, test } from '@playwright/test';
 import { freshStart } from './fixtures.ts';
 import { seedLedger } from './ledgerSeed.ts';
 
-// UT5 (ADR 0191): Today. The e2e backend is offline, so nothing fires and no paper account runs
+// UT5 (ADR 0192): Today. The e2e backend is offline, so nothing fires and no paper account runs
 // (the backend's tests keep those blocks); the watchlists' movers and the ledger's new rows show,
 // and Mark all as seen moves the boundary past them, kept in the settings document.
 test('UT5: Today shows the movers and the new ledger rows; Mark all as seen moves the boundary', async ({
