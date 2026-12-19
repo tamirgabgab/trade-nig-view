@@ -158,10 +158,15 @@ beforeEach(() => {
       alerts.push({ method: init?.method ?? 'GET', path: '/api/alerts' });
       return jsonResponse({ ...ALERT_BODY, id: `a${String(alerts.length)}`, fired: 0 }, 201);
     },
-    '/api/alerts/a1': (_u, init) => {
-      alerts.push({ method: init?.method ?? 'GET', path: '/api/alerts/a1' });
-      return Promise.resolve(new Response(null, { status: 204 }));
-    },
+    ...Object.fromEntries(
+      ['/api/alerts/a1', '/api/alerts/a2'].map((path) => [
+        path,
+        (_u: URL, init?: RequestInit) => {
+          alerts.push({ method: init?.method ?? 'GET', path });
+          return Promise.resolve(new Response(null, { status: 204 }));
+        },
+      ]),
+    ),
   });
 });
 
@@ -269,6 +274,22 @@ describe('a proposal card', () => {
       expect(alerts.at(-1)).toEqual({ method: 'DELETE', path: '/api/alerts/a1' });
     });
     expect(stateOf(ALERT.id)).toBe('proposed');
+  });
+
+  it('an Undo right after a Redo deletes the alert the Redo made', async () => {
+    show(ALERT);
+    fireEvent.click(await screen.findByRole('button', { name: 'Apply' }));
+    await waitFor(() => {
+      expect(stateOf(ALERT.id)).toBe('applied');
+    });
+    toastUndo();
+    act(() => {
+      useHistoryStore.getState().redo();
+      useHistoryStore.getState().undo();
+    });
+    await waitFor(() => {
+      expect(alerts.at(-1)).toEqual({ method: 'DELETE', path: '/api/alerts/a2' });
+    });
   });
 
   it('loads screener rows and opens the screener; Undo puts the last rows back', async () => {

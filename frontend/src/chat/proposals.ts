@@ -265,9 +265,10 @@ export async function applyProposal(
       const failed = (e: unknown) => {
         ui.showError(`The alert could not be changed (${errorText(e)})`);
       };
-      let id: string;
+      // The id as a promise: an Undo right after a Redo removes the alert the Redo makes.
+      let id: Promise<string>;
       try {
-        id = (await actions.create(body)).id;
+        id = Promise.resolve((await actions.create(body)).id);
       } catch (e) {
         failed(e);
         return false;
@@ -276,12 +277,11 @@ export async function applyProposal(
         {
           kind: 'action',
           undo: () => {
-            actions.remove(id).catch(failed);
+            id.then((made) => actions.remove(made)).catch(failed);
           },
           redo: () => {
-            actions.create(body).then((a) => {
-              id = a.id;
-            }, failed);
+            id = actions.create(body).then((a) => a.id);
+            id.catch(failed);
           },
           hooks,
         },
@@ -386,9 +386,10 @@ async function applyAgent(
     void refresh();
     return agent.id;
   };
-  let id: string;
+  // The id as a promise: an Undo right after a Redo deletes the variant the Redo makes.
+  let id: Promise<string>;
   try {
-    id = await make();
+    id = Promise.resolve(await make());
   } catch (e) {
     failed(e);
     return false;
@@ -397,12 +398,11 @@ async function applyAgent(
     {
       kind: 'action',
       undo: () => {
-        deleteAgentById(id).then(refresh, failed);
+        id.then((made) => deleteAgentById(made)).then(refresh, failed);
       },
       redo: () => {
-        make().then((made) => {
-          id = made;
-        }, failed);
+        id = make();
+        id.catch(failed);
       },
       hooks,
     },
