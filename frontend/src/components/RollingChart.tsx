@@ -62,6 +62,7 @@ export function RollingChart({
   };
   const view = usePageChart({
     domain: [0, last],
+    data: `${days[0] ?? ''}|${lines.map((l) => String(l.values.findLast((v) => v !== null))).join()}`,
     width,
     zoom: controls,
     plot: (from, to) => ({

@@ -56,6 +56,7 @@ export function PlannerLeadChart({ points, lead, names, discount }: PlannerLeadC
   const last = points.at(-1)?.months ?? 1;
   const view = usePageChart({
     domain: [0, last],
+    data: `${String(points.at(-1)?.x)}|${String(points.at(-1)?.y)}|${String(discount)}`,
     width: W,
     plot: { left: LEFT, right: RIGHT, top: TOP, bottom: AXIS },
   });
@@ -85,10 +86,10 @@ export function PlannerLeadChart({ points, lead, names, discount }: PlannerLeadC
       .map((p) => `${px(p.months).toFixed(1)},${py(p[series] ?? 0).toFixed(1)}`)
       .join(' ');
   const leader = lead.leader === null ? null : names[lead.leader === 'x' ? 0 : 1];
-  // Whole years on the axis; a plan too short for a few of them is marked in months.
+  // Whole years on the axis; a span too short for a few of them (a short plan, a zoom) in months.
   const whole = (values: number[]) => values.filter((v) => Number.isInteger(v));
   const ticks: [number, string][] =
-    last >= SHORT_PLAN
+    view.to - view.from >= SHORT_PLAN
       ? whole(niceTicks(view.from / 12, view.to / 12, 6)).map((year) => [
           year * 12,
           `Year ${String(year)}`,

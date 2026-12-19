@@ -56,6 +56,7 @@ export function PlannerBandChart({
   const first = points[0]?.year ?? 0;
   const view = usePageChart({
     domain: [first, Math.max(last, first + 1e-9)],
+    data: String(points.at(-1)?.value),
     width: W,
     plot: { left: SIDE, right: SIDE, top: TOP, bottom: AXIS },
   });
@@ -76,6 +77,9 @@ export function PlannerBandChart({
     view.hover,
   );
   const read = points[hover ?? points.length - 1];
+  // Whole years; zoomed inside one, the window's ends instead.
+  const whole = niceTicks(view.from, view.to, 6).filter((year) => Number.isInteger(year));
+  const yearTicks = view.zoomed && whole.length < 2 ? [view.from, view.to] : whole;
 
   return (
     <ChartFrame
@@ -108,19 +112,17 @@ export function PlannerBandChart({
             y1={TOP + PLOT}
             y2={TOP + PLOT}
           />
-          {niceTicks(view.from, view.to, 6)
-            .filter((year) => Number.isInteger(year))
-            .map((year) => (
-              <text
-                key={year}
-                className={styles.axisTick}
-                x={px(year)}
-                y={H - 7}
-                textAnchor={year <= view.from ? 'start' : year >= view.to ? 'end' : 'middle'}
-              >
-                {`Year ${String(year)}`}
-              </text>
-            ))}
+          {yearTicks.map((year) => (
+            <text
+              key={year}
+              className={styles.axisTick}
+              x={px(year)}
+              y={H - 7}
+              textAnchor={year <= view.from ? 'start' : year >= view.to ? 'end' : 'middle'}
+            >
+              {`Year ${yearsNumber(year)}`}
+            </text>
+          ))}
         </g>
       }
       footer={

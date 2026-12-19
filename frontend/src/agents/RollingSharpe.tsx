@@ -41,6 +41,7 @@ export function RollingSharpe({
   };
   const view = usePageChart({
     domain: [0, last],
+    data: String(values.at(-1)),
     width,
     plot: (from, to) => ({
       left: axisRoom(

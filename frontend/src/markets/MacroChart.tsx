@@ -2,6 +2,7 @@ import type { MacroHistory } from '../api/markets.ts';
 import { formatDay } from '../components/calendar.ts';
 import { format } from '../components/formatNumber.ts';
 import { ChartFrame } from '../components/pageChart/ChartFrame.tsx';
+import { EdgeDates } from '../components/pageChart/EdgeDates.tsx';
 import { usePageChart } from '../components/pageChart/usePageChart.ts';
 import { axisRoom, extent, niceTicks, scale } from '../components/plotScale.ts';
 import { useChartWidth } from '../planner/useChartWidth.ts';
@@ -17,7 +18,6 @@ const TICK_PX = 11;
 const DAY_MS = 86_400_000;
 
 const dayOf = (iso: string) => Date.parse(`${iso}T00:00:00Z`) / DAY_MS;
-const isoOf = (day: number) => new Date(Math.round(day) * DAY_MS).toISOString().slice(0, 10);
 /** An SVG point to a tenth of a unit (not a displayed number). */
 const at = (x: number, y: number) =>
   `${String(Math.round(x * 10) / 10)},${String(Math.round(y * 10) / 10)}`;
@@ -71,6 +71,7 @@ export function MacroChart({
   };
   const view = usePageChart({
     domain: [first, final],
+    data: `${series.id}|${String(points.at(-1)?.value)}`,
     width: W,
     plot: (from, to) => ({
       left: axisRoom(
@@ -170,16 +171,8 @@ export function MacroChart({
                 {year}
               </text>
             ))}
-            {/* Zoomed inside a year: the window's first and last day instead. */}
             {view.zoomed && years.length < 2 && (
-              <>
-                <text className={styles.macroTick} x={plot.left} y={H - 5}>
-                  {formatDay(isoOf(view.from))}
-                </text>
-                <text className={styles.macroTick} x={W - RIGHT} y={H - 5} textAnchor="end">
-                  {formatDay(isoOf(view.to))}
-                </text>
-              </>
+              <EdgeDates view={view} right={W - RIGHT} y={H - 5} className={styles.macroTick} />
             )}
           </>
         }

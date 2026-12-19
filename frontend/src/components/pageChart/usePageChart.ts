@@ -40,6 +40,8 @@ export interface PageChartView {
     onPointerMove: (event: PointerEvent<SVGSVGElement>) => void;
     onPointerUp: (event: PointerEvent<SVGSVGElement>) => void;
     onPointerLeave: () => void;
+    onPointerCancel: () => void;
+    onLostPointerCapture: () => void;
   };
 }
 
@@ -50,22 +52,26 @@ export interface PageChartView {
  * (a plain wheel still scrolls the page); `reset` shows the whole domain again, as does new data.
  * `zoom: false` keeps the pointer only. The chart draws its own marks with `x`. `plot` may be a
  * function of the visible window, for a value axis whose labels (and so its gutter) follow it.
+ * `data` names the series beyond their domain (a re-run over the same bars has new values;
+ * shortcut: the charts pass their last values, so a re-run that changes only the middle keeps its zoom).
  */
 export function usePageChart({
   domain,
   width,
   plot,
   zoom = true,
+  data = '',
 }: {
   domain: readonly [number, number];
   width: number;
   plot: Plot | ((from: number, to: number) => Plot);
   zoom?: boolean;
+  data?: string;
 }): PageChartView {
   const [d0, d1] = domain;
-  // A zoom belongs to the domain it was made on: new data shows its whole domain.
+  // A zoom belongs to the data it was made on: new data shows its whole domain.
   const [zoomed, setZoomed] = useState<{ on: string; window: [number, number] } | null>(null);
-  const key = `${String(d0)}:${String(d1)}`;
+  const key = `${String(d0)}:${String(d1)}:${data}`;
   const window = zoomed?.on === key ? zoomed.window : null;
   const [hover, setHover] = useState<number | null>(null);
   const [drag, setDrag] = useState<[number, number] | null>(null);
@@ -80,9 +86,9 @@ export function usePageChart({
   const show = (a: number, b: number) => {
     const lo = Math.max(Math.min(a, b), d0);
     const hi = Math.min(Math.max(a, b), d1);
-    // The whole domain, or a window too narrow to draw, is no zoom.
-    if (hi - lo >= d1 - d0 || hi - lo <= (d1 - d0) * 1e-3) setZoomed(null);
-    else setZoomed({ on: key, window: [lo, hi] });
+    // The whole domain is no zoom; a window too narrow to draw stays where it was.
+    if (hi - lo >= d1 - d0) setZoomed(null);
+    else if (hi - lo > (d1 - d0) * 1e-3) setZoomed({ on: key, window: [lo, hi] });
   };
 
   // The wheel needs a listener that is not passive to keep the page from zooming or scrolling;
@@ -136,6 +142,13 @@ export function usePageChart({
       },
       onPointerLeave: () => {
         setHover(null);
+      },
+      // A drag the browser took back (another window, the system's gesture) is no zoom.
+      onPointerCancel: () => {
+        setDrag(null);
+      },
+      onLostPointerCapture: () => {
+        setDrag(null);
       },
     },
   };

@@ -79,6 +79,7 @@ export function LineChart({
   };
   const view = usePageChart({
     domain: [0, last],
+    data: `${time[0] ?? ''}|${lines.map((l) => String(l.values.findLast((v) => v !== null))).join()}`,
     width,
     plot: (from, to) => ({
       left: axisRoom(

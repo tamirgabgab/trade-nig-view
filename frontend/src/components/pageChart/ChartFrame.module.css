@@ -5,7 +5,8 @@
 
 .figure svg {
   display: block;
-  touch-action: none;
+  /* A vertical swipe still scrolls the page; a sideways drag zooms. */
+  touch-action: pan-y;
 }
 
 /* The readout's own line (UT1, UT6): its length changes from point to point, so it never wraps

@@ -81,6 +81,38 @@ describe('the page chart kit (UT6)', () => {
     expect(reset()).toBeNull();
   });
 
+  it('stops at the narrowest window instead of jumping back to the whole', () => {
+    const { svg } = chart();
+    for (let i = 0; i < 60; i += 1)
+      fireEvent.wheel(svg, { deltaY: -100, clientX: 400, ctrlKey: true });
+    expect(reset()).not.toBeNull();
+  });
+
+  it('drops a drag the browser cancels', () => {
+    const { svg } = chart();
+    fireEvent.pointerDown(svg, { clientX: 300, pointerId: 1, button: 0 });
+    fireEvent.pointerMove(svg, { clientX: 500, pointerId: 1 });
+    fireEvent.pointerCancel(svg, { pointerId: 1 });
+    expect(svg.querySelector('rect[data-png="skip"]')).toBeNull();
+    fireEvent.pointerUp(svg, { clientX: 500, pointerId: 1 });
+    expect(reset()).toBeNull();
+  });
+
+  it('shows the whole of a re-run over the same days', () => {
+    const { svg, rerender } = chart();
+    fireEvent.wheel(svg, { deltaY: -100, clientX: 400, ctrlKey: true });
+    rerender(
+      <LineChart
+        time={DAYS}
+        lines={[{ name: 'AAPL', values: [100, 99, 98, 97, 96] }]}
+        label="Relative strength"
+        title="Relative strength"
+        readout={(i) => `Day ${String(i)}`}
+      />,
+    );
+    expect(reset()).toBeNull();
+  });
+
   it('shows the whole of new data', () => {
     const { svg, rerender } = chart();
     fireEvent.wheel(svg, { deltaY: -100, clientX: 400, ctrlKey: true });

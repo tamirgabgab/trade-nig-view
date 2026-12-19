@@ -2,6 +2,7 @@ import type { RatesPoint } from '../api/planner.ts';
 import { datesIn } from '../components/calendar.ts';
 import { format } from '../components/formatNumber.ts';
 import { ChartFrame } from '../components/pageChart/ChartFrame.tsx';
+import { EdgeDates } from '../components/pageChart/EdgeDates.tsx';
 import { around, usePageChart } from '../components/pageChart/usePageChart.ts';
 import { extent, niceTicks, scale } from '../components/plotScale.ts';
 import styles from './Planner.module.css';
@@ -52,6 +53,7 @@ export function PlannerRatesChart({
   const end = Math.max(final === undefined ? 0 : dayOf(final.date), start + 1);
   const view = usePageChart({
     domain: [start, end],
+    data: `${series}|${String(final?.rate_pct)}|${String(final?.cpi)}`,
     width: W,
     plot: { left: LEFT, right: RIGHT, top: TOP, bottom: AXIS },
   });
@@ -130,6 +132,9 @@ export function PlannerRatesChart({
                 {year}
               </text>
             ))}
+            {view.zoomed && years.length < 2 && (
+              <EdgeDates view={view} right={W - RIGHT} y={H - 7} className={styles.axisTick} />
+            )}
           </>
         }
         footer={

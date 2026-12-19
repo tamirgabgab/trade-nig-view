@@ -52,6 +52,7 @@ export function PlannerWithdrawChart({ rows, real, depleted, home }: PlannerWith
   const last = rows.at(-1)?.month ?? 1;
   const view = usePageChart({
     domain: [0, last],
+    data: `${String(rows.at(-1)?.balance)}|${String(rows.at(-1)?.net)}`,
     width: W,
     plot: { left: SIDE, right: SIDE, top: TITLE, bottom: AXIS },
   });
@@ -78,10 +79,10 @@ export function PlannerWithdrawChart({ rows, real, depleted, home }: PlannerWith
       fromStart: false,
     },
   ];
-  // Whole years on the axis; a plan too short for a few of them is marked in months.
+  // Whole years on the axis; a span too short for a few of them (a short plan, a zoom) in months.
   const whole = (values: number[]) => values.filter((v) => Number.isInteger(v));
   const ticks: [number, string][] =
-    last >= SHORT_PLAN
+    view.to - view.from >= SHORT_PLAN
       ? whole(niceTicks(view.from / 12, view.to / 12, 6)).map((year) => [
           year * 12,
           `Year ${String(year)}`,

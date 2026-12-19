@@ -1,5 +1,6 @@
 import type { ScenarioResult } from '../api/planner.ts';
 import { ChartFrame } from '../components/pageChart/ChartFrame.tsx';
+import { EdgeDates } from '../components/pageChart/EdgeDates.tsx';
 import { around, usePageChart } from '../components/pageChart/usePageChart.ts';
 import { extent, niceTicks, scale } from '../components/plotScale.ts';
 import styles from './Planner.module.css';
@@ -46,6 +47,7 @@ export function PlannerWorthChart({
   const last = Math.max(...days, first + 1);
   const view = usePageChart({
     domain: [first, last],
+    data: `${String(paths.x.at(-1)?.worth)}|${String(paths.y.at(-1)?.worth)}`,
     width: W,
     plot: { left: LEFT, right: RIGHT, top: TOP, bottom: AXIS },
   });
@@ -118,6 +120,9 @@ export function PlannerWorthChart({
               {year}
             </text>
           ))}
+          {view.zoomed && years.length < 2 && (
+            <EdgeDates view={view} right={W - RIGHT} y={H - 7} className={styles.axisTick} />
+          )}
           {ends.map(([name, y]) => (
             <text key={name} className={styles.seriesName} x={W - RIGHT + 8} y={y + 4}>
               {name}

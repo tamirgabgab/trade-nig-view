@@ -140,6 +140,7 @@ export function EquityChart({
   };
   const view = usePageChart({
     domain: [0, last],
+    data: `${String(time[0])}|${String(equity.at(-1))}|${String(held.at(-1))}`,
     width,
     zoom: controls,
     // The left axis as wide as its widest label at the tick's text size (UT1: none clipped).
