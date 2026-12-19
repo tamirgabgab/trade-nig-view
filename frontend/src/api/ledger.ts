@@ -289,6 +289,8 @@ export const useDeleteCarriedLoss = () =>
 /** The plan on the button's click: it reads, and changes nothing (no ledger read refreshed). */
 export const usePlan = () =>
   useMutation({
-    mutationFn: (body: LedgerPlanIn) =>
-      apiPost('/ledger/plan', body, (b) => checked(b, 'trades', 'plan') as LedgerPlan),
+    mutationFn: async (body: LedgerPlanIn) => {
+      await savedNow(); // it reads the saved Settings › Portfolio and the Planner's tax rate
+      return apiPost('/ledger/plan', body, (b) => checked(b, 'trades', 'plan') as LedgerPlan);
+    },
   });

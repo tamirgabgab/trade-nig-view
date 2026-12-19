@@ -226,6 +226,7 @@ export function PortfolioPage({ className }: { className: string | undefined }) 
               )}
               {filter !== null && named.get(filter) !== undefined && (
                 <Button
+                  disabled={terms.data === undefined} // its fields start from the saved terms
                   onClick={() => {
                     const a = named.get(filter);
                     if (a !== undefined) setOpen({ dialog: 'terms', account: a });
@@ -533,10 +534,10 @@ export function PortfolioPage({ className }: { className: string | undefined }) 
                 }}
               />
             )}
-            {open.dialog === 'terms' && (
+            {open.dialog === 'terms' && terms.data !== undefined && (
               <TermsDialog
                 account={open.account}
-                terms={terms.data?.[String(open.account.id)]}
+                terms={terms.data[String(open.account.id)]}
                 onClose={() => {
                   setOpen(null);
                 }}

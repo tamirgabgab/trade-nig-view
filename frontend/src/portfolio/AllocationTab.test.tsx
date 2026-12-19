@@ -7,6 +7,7 @@ import { jsonResponse, renderWithQuery, stubApi } from '../test/render.tsx';
 import { AllocationTab } from './AllocationTab.tsx';
 import { IncomeTab } from './IncomeTab.tsx';
 import { RiskTab } from './RiskTab.tsx';
+import { TargetsDialog } from './TargetsDialog.tsx';
 import { TermsDialog } from './TermsDialog.tsx';
 
 vi.mock('../store/settingsSync.ts', async (actual) => ({
@@ -135,6 +136,7 @@ test('the targets dialog saves only a total of 100%', async () => {
 });
 
 test('a plan is asked for and listed with its fees, tax and what was left out', async () => {
+  vi.mocked(savedNow).mockClear();
   renderWithQuery(<AllocationTab accounts={[BROKER]} />);
   await userEvent.click(await screen.findByRole('radio', { name: 'With sales' }));
   await userEvent.type(screen.getByRole('textbox', { name: 'New money (₪)' }), '500');
@@ -151,6 +153,22 @@ test('a plan is asked for and listed with its fees, tax and what was left out', 
     path: '/api/ledger/plan',
     body: { dimension: 'holding', mode: 'with_sales', new_money: 500, account_id: 1 },
   });
+  expect(savedNow).toHaveBeenCalled(); // the settings it reads are saved first
+});
+
+test('a Cash target can be added in any case where no cash is held', async () => {
+  renderWithQuery(
+    <TargetsDialog
+      dimension="holding"
+      label="Holding"
+      groups={[group('AAA', 10_000, 1, null)]}
+      saved={undefined}
+      onClose={() => undefined}
+    />,
+  );
+  await userEvent.type(screen.getByRole('textbox', { name: 'Add a symbol' }), 'cash');
+  await userEvent.click(screen.getByRole('button', { name: 'Add' }));
+  expect(screen.getByRole('textbox', { name: 'Target for Cash' })).toBeInTheDocument();
 });
 
 test('the fees and exemption of an account are saved, the kind by default', async () => {

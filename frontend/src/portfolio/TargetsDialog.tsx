@@ -52,7 +52,14 @@ export function TargetsDialog({
   const valid = values.every((v) => Number.isFinite(v) && v >= 0 && v <= 100);
   const ready = valid && Math.abs(sum - 100) <= TOLERANCE;
   const add = () => {
-    const name = dimension === 'holding' ? added.trim().toUpperCase() : added.trim();
+    const typed = added.trim();
+    // a symbol in capitals; Cash (the group of cash, any case) as the backend names it
+    const name =
+      dimension !== 'holding'
+        ? typed
+        : typed.toUpperCase() === 'CASH'
+          ? 'Cash'
+          : typed.toUpperCase();
     if (name !== '' && !(name in text)) setText({ ...text, [name]: '0' });
     setAdded('');
   };
