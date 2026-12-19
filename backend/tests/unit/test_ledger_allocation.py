@@ -378,3 +378,32 @@ def test_a_plan_keeps_its_invariants(
     if mode == "new_money":
         assert p.tax == 0
         assert math.isclose(sum(t.gross for t in p.trades if t.side == "sell"), 0.0)
+
+
+def test_the_account_dimension_buys_only_in_the_account_below_its_target() -> None:
+    """Taxable and Other both hold S and are below 45%; the new money is Taxable's, so Taxable
+    buys its own 790 of S (labelled Taxable) and Other, with no money, buys nothing."""
+    held = [_pos(1, "S", 10, 10), _pos(4, "S", 10, 10), _pos(2, "X", 300, 10)]
+    p = _plan(
+        held,
+        {"Taxable": 0.45, "Other": 0.45, "Exempt": 0.1},
+        mode="new_money",
+        dimension="account",
+        new_money=1000,
+        account=1,
+    )
+    buys = [(t.account_id, t.symbol, t.group, t.units) for t in p.trades]
+    assert buys == [(1, "S", "Taxable", 79)]
+    assert _after(p)["Other"].value == pytest.approx(100)
+
+
+def test_new_money_never_buys_another_accounts_holding_in_the_account_dimension() -> None:
+    held = [_pos(1, "A", 100, 10), _pos(4, "B", 10, 10)]
+    p = _plan(
+        held,
+        {"Taxable": 0.5, "Other": 0.5},
+        mode="new_money",
+        dimension="account",
+        new_money=1000,
+    )
+    assert not [t for t in p.trades if t.symbol == "B"]

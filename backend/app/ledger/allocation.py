@@ -29,7 +29,8 @@ target value is :math:`T_g = w_g (P + M)`; a held group with no target line has 
 3. *Buys*: each group below its target gets its share of that money in proportion to its
    deficit (never more than the deficit), split between its tradable holdings by their values (a
    holding-dimension target for a symbol not held buys that symbol); the picked account buys
-   first, then the others with money of their own. Units are whole: :math:`n = \lfloor \min(A /
+   first, then the others with money of their own. In the account dimension a group is an
+   account, and only its own money fills it. Units are whole: :math:`n = \lfloor \min(A /
    (p(1 + f)), (A - f_{min}) / p) \rfloor` keeps the cost and the fee :math:`\max(f_{min}, f p n)`
    within the amount :math:`A`; the money left buys one more unit of the holding furthest below
    its amount while that is at least a unit and affordable.
@@ -589,9 +590,13 @@ def plan(  # noqa: PLR0912, PLR0915 - the module docstring's four steps, in orde
     money = sum(budget.values())
     need = sum(deficit.values())
     scale = min(1.0, money / need) if need > EMPTY else 0.0
-    amounts: dict[str, tuple[str, float, Currency, float]] = {}  # symbol -> group, price, cur, ils
+    amounts: dict[tuple[str, str], tuple[float, Currency, float]] = {}  # price, currency, ils
     for g in sorted(deficit):
-        give = deficit[g] * scale
+        if dimension == "account":  # an account's money only fills its own group
+            mine_budget = sum(v for a, v in budget.items() if names[a] == g)
+            give = min(deficit[g], mine_budget)
+        else:
+            give = deficit[g] * scale
         if give <= EMPTY:
             continue
         mine = [
@@ -612,16 +617,21 @@ def plan(  # noqa: PLR0912, PLR0915 - the module docstring's four steps, in orde
         whole = sum(worth.values())
         for symbol, w in worth.items():
             price, currency = info[symbol]
-            amounts[symbol] = (g, price, currency, give * w / whole)
+            amounts[(g, symbol)] = (price, currency, give * w / whole)
     order = ([account_id] if account_id in budget else []) + sorted(
         a for a in budget if a != account_id
     )
     bought: dict[tuple[int, str], Trade] = {}
-    got: dict[str, float] = defaultdict(float)
+    got: dict[tuple[str, str], float] = defaultdict(float)
 
-    def buy(a: int, symbol: str, n: int) -> float:
+    def buyers(g: str) -> list[int]:
+        """The accounts that may buy for ``g``: in the account dimension only ``g`` itself."""
+        return [a for a in order if dimension != "account" or names[a] == g]
+
+    def buy(a: int, key: tuple[str, str], n: int) -> float:
         """Add ``n`` units to the account's buy line; the shekels it costs more (with fee)."""
-        g, price, currency, _ = amounts[symbol]
+        g, symbol = key
+        price, currency, _ = amounts[key]
         t = bought.get((a, symbol)) or Trade(a, symbol, "buy", 0.0, price, currency, g)
         before = t.gross_ils + t.fee_ils
         t.units += n
@@ -629,14 +639,14 @@ def plan(  # noqa: PLR0912, PLR0915 - the module docstring's four steps, in orde
         t.fee = terms_of(a).fee(t.gross, currency, rate)
         t.gross_ils, t.fee_ils = _ils(t.gross, currency, rate), _ils(t.fee, currency, rate)
         bought[(a, symbol)] = t
-        got[symbol] += _ils(n * price, currency, rate)
+        got[key] += _ils(n * price, currency, rate)
         return t.gross_ils + t.fee_ils - before
 
-    for symbol in sorted(amounts):
-        g, price, currency, want = amounts[symbol]
+    for key in sorted(amounts):
+        price, currency, want = amounts[key]
         unit = _ils(price, currency, rate)
-        for a in order:
-            left = want - got[symbol]
+        for a in buyers(key[0]):
+            left = want - got[key]
             take = min(left, budget[a])
             if take < unit or unit <= 0:
                 continue
@@ -644,19 +654,21 @@ def plan(  # noqa: PLR0912, PLR0915 - the module docstring's four steps, in orde
             floor = _ils(t.fee_floor(currency, rate), currency, rate)
             n = math.floor(min(take / (unit * (1 + t.fee_pct)), (take - floor) / unit))
             if n > 0:
-                budget[a] -= buy(a, symbol, n)
+                budget[a] -= buy(a, key, n)
     for a in order:  # the money left: one more unit where it is furthest below its amount
         while True:
-            fits: list[tuple[float, str]] = []
-            for symbol, (_, price, currency, want) in amounts.items():
+            fits: list[tuple[float, tuple[str, str]]] = []
+            for key, (price, currency, want) in amounts.items():
+                if a not in buyers(key[0]):
+                    continue
                 unit = _ils(price, currency, rate)
-                held_line = bought.get((a, symbol))
+                held_line = bought.get((a, key[1]))
                 gross = (0.0 if held_line is None else held_line.gross) + price
                 extra = _ils(gross + terms_of(a).fee(gross, currency, rate), currency, rate) - (
                     0.0 if held_line is None else held_line.gross_ils + held_line.fee_ils
                 )
-                if want - got[symbol] >= unit > 0 and extra <= budget[a] + EMPTY:
-                    fits.append((want - got[symbol], symbol))
+                if want - got[key] >= unit > 0 and extra <= budget[a] + EMPTY:
+                    fits.append((want - got[key], key))
             if not fits:
                 break
             budget[a] -= buy(a, max(fits)[1], 1)
