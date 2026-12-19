@@ -302,6 +302,14 @@ m = (1 + \mu)^{1/P} - 1, \qquad s = \frac{\sigma}{\sqrt P}, \qquad
 x' = 1 + m + (x - 1 - \bar r)\,\frac{s}{\hat s}
 $$
 
+| Symbol | Meaning | Units / typical range |
+|---|---|---|
+| $\mu$, $\sigma$ | the yearly mean and volatility asked | −50 % to 100 %; 1 % to 100 % |
+| $P$ | the range's bars a year | about 252 for a stock |
+| $m$, $s$ | the daily mean and standard deviation they give | about 0.03 %; about 1.1 % |
+| $\bar r$, $\hat s$ | the copy's own daily mean and population standard deviation before the rescale | fractions |
+| $x$, $x'$ | a bar's open, high, low or close over the previous close, before and after | about 0.9 to 1.1 |
+
 One increasing map, so each bar keeps its open and close inside its range, and the copy's own daily mean and
 standard deviation are $m$ and $s$ exactly: its compounded mean $(1 + m)^P - 1$ is $\mu$ and its daily σ × √P is
 $\sigma$. The order and the shape (skewness, kurtosis, clusters) are the draw's. The floor of 99 % a day still holds
