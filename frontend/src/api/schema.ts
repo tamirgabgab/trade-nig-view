@@ -8279,10 +8279,10 @@ export interface components {
             };
             /**
              * Kinds
-             * @description A value of the kind column to a transaction kind (case and spaces ignored); a value that is a kind's own name needs no entry
+             * @description A value of the kind column to a transaction kind (case and spaces ignored); a value that is a kind's own name needs no entry; tax_refund: a tax with its amount below 0
              */
             kinds?: {
-                [key: string]: "opening_lot" | "buy" | "sell" | "dividend" | "deposit" | "withdrawal" | "fee" | "tax" | "split" | "fx" | "balance";
+                [key: string]: ("opening_lot" | "buy" | "sell" | "dividend" | "deposit" | "withdrawal" | "fee" | "tax" | "split" | "fx" | "balance") | "tax_refund";
             };
             /**
              * Day First
@@ -15504,6 +15504,12 @@ export interface components {
              * @description New units per old unit
              */
             ratio: number;
+            /**
+             * Currency
+             * @description The holding's: the split is entered in it
+             * @enum {string}
+             */
+            currency: "ILS" | "USD";
         };
         /** LedgerSplits */
         LedgerSplits: {

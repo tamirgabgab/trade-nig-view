@@ -223,6 +223,7 @@ export function PortfolioPage({ className }: { className: string | undefined }) 
                             symbol: p.symbol,
                             day: p.day,
                             ratio: p.ratio,
+                            currency: p.currency,
                           },
                         });
                       }}

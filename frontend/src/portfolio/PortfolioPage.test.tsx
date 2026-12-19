@@ -115,6 +115,14 @@ beforeEach(() => {
       record(url, init);
       return Promise.resolve(new Response(null, { status: 204 }));
     },
+    '/api/ledger/splits': {
+      body: {
+        proposals: [
+          { account_id: 1, symbol: 'AAPL', day: '2026-02-01', ratio: 4, currency: 'USD' },
+        ],
+        warnings: [],
+      },
+    },
     '/api/ledger/import/preview': preview,
     '/api/ledger/import': (url, init) => {
       record(url, init);
@@ -265,6 +273,62 @@ describe('The Portfolio page (XY12)', () => {
     useUiStore.getState().toast?.action?.run();
     await waitFor(() => {
       expect(writes().at(-1)).toMatchObject({ method: 'DELETE', path: '/api/ledger/imports/9' });
+    });
+  });
+
+  it('adds a proposed split in the holding’s currency, not the account’s', async () => {
+    const user = userEvent.setup();
+    renderWithQuery(<PortfolioPage className={undefined} />);
+    await screen.findByRole('table', { name: 'Holdings' });
+    await user.click(screen.getByRole('button', { name: 'Check splits' }));
+    await user.click(await screen.findByRole('button', { name: 'Add split' }));
+    const dialog = screen.getByRole('dialog', { name: 'Add transaction' });
+    expect(within(dialog).getByRole('combobox', { name: 'Currency' })).toHaveValue('USD');
+    await user.click(within(dialog).getByRole('button', { name: 'Add transaction' }));
+    await waitFor(() => {
+      expect(writes()).toHaveLength(1);
+    });
+    expect(writes()[0]?.body).toMatchObject({
+      kind: 'split',
+      symbol: 'AAPL',
+      ratio: 4,
+      day: '2026-02-01',
+      currency: 'USD',
+    });
+  });
+
+  it('starts the form on today’s date in Israel, after midnight too', async () => {
+    const zone = process.env.TZ;
+    process.env.TZ = 'Asia/Jerusalem';
+    vi.useFakeTimers({ toFake: ['Date'] });
+    vi.setSystemTime(new Date('2026-12-19T23:30:00Z')); // 01:30 on the 20th in Israel
+    try {
+      const user = userEvent.setup();
+      renderWithQuery(<PortfolioPage className={undefined} />);
+      await screen.findByRole('table', { name: 'Holdings' });
+      await user.click(screen.getByRole('button', { name: 'Add transaction' }));
+      const dialog = screen.getByRole('dialog', { name: 'Add transaction' });
+      expect(within(dialog).getByLabelText('Trade date')).toHaveValue('2026-12-20');
+    } finally {
+      vi.useRealTimers();
+      process.env.TZ = zone;
+    }
+  });
+
+  it('maps a kind value to a tax refund', async () => {
+    const user = userEvent.setup();
+    renderWithQuery(<PortfolioPage className={undefined} />);
+    await screen.findByRole('table', { name: 'Holdings' });
+    await user.click(screen.getByRole('button', { name: 'Import CSV' }));
+    const dialog = screen.getByRole('dialog', { name: 'Import CSV' });
+    await user.upload(
+      within(dialog).getByLabelText(/CSV file/),
+      new File([CSV], 'bank.csv', { type: 'text/csv' }),
+    );
+    const value = await within(dialog).findByRole('combobox', { name: 'Kind “העברה”' });
+    await user.selectOptions(value, 'tax_refund');
+    await waitFor(() => {
+      expect(sent.at(-1)?.body).toMatchObject({ mapping: { kinds: { העברה: 'tax_refund' } } });
     });
   });
 });

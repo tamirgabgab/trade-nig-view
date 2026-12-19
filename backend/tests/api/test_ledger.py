@@ -281,6 +281,46 @@ def test_mappings_are_saved_listed_and_deleted(client: TestClient) -> None:
     assert client.delete("/api/ledger/mappings/My bank").status_code == 404
 
 
+def test_a_mapping_named_with_a_slash_is_saved_and_deleted(client: TestClient) -> None:
+    assert client.put("/api/ledger/mappings/Leumi%202024%2F25", json=MAPPING).status_code == 204
+    assert "Leumi 2024/25" in client.get("/api/ledger/mappings").json()
+    assert client.delete("/api/ledger/mappings/Leumi%202024%2F25").status_code == 204
+    assert client.get("/api/ledger/mappings").json() == {}
+
+
+def test_a_row_that_breaks_a_saved_sell_is_the_row_skipped(client: TestClient) -> None:
+    """A file's sell before a saved sell that needs every unit: the preview names the file's row,
+    and the rest of the file still imports."""
+    a = _account(client)
+    for kind, day in (("opening_lot", "2026-01-01"), ("sell", "2026-03-01")):
+        made = client.post(
+            "/api/ledger/transactions",
+            json={
+                "account_id": a,
+                "kind": kind,
+                "currency": "USD",
+                "symbol": "AAPL",
+                "units": 10,
+                "amount": 1000,
+                "day": day,
+            },
+        )
+        assert made.status_code == 201, made.text
+    saved_sell = made.json()["id"]
+    text = (
+        "תאריך,סוג,נייר,כמות,סכום,עמלה,מטבע\n"
+        "01/02/2026,מכירה,AAPL,5,600,0,$\n"
+        "02/02/2026,קנייה,MSFT,1,100,0,$\n"
+    )
+    preview = client.post("/api/ledger/import/preview", json=_import(a, text))
+    assert preview.status_code == 200, preview.text
+    rows = preview.json()["rows"]
+    assert rows[0]["error"].startswith(f"it leaves transaction {saved_sell} impossible: Selling 10")
+    assert rows[1]["error"] is None
+    done = client.post("/api/ledger/import", json=_import(a, text))
+    assert done.json()["saved"] == 1
+
+
 def test_splits_after_the_oldest_lot_are_proposed_once(
     client: TestClient, monkeypatch: pytest.MonkeyPatch
 ) -> None:
@@ -310,7 +350,16 @@ def test_splits_after_the_oldest_lot_are_proposed_once(
     monkeypatch.setattr("app.data.bar_service.BarService.yahoo_actions", actions)
     found = client.get("/api/ledger/splits").json()
     assert found == {
-        "proposals": [{"account_id": a, "symbol": "AAPL", "day": "2020-08-31", "ratio": 4.0}],
+        "proposals": [
+            # the holding's currency, not the (shekel) account's: the split is entered in it
+            {
+                "account_id": a,
+                "symbol": "AAPL",
+                "day": "2020-08-31",
+                "ratio": 4.0,
+                "currency": "USD",
+            }
+        ],
         "warnings": [],
     }
     assert seen == [date(2020, 1, 2)]

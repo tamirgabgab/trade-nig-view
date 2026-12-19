@@ -52,8 +52,10 @@ message adds it back. A transaction a later sell rests on cannot be deleted unti
 ![Importing a CSV](img/portfolio-import.png)
 
 1. Pick the account and the file. Save an Excel file as CSV first (UTF-8 or Windows-1255 both read, with Hebrew).
-2. Map the columns: **Date** and **Kind** are needed; ChartLab guesses the rest from the headers. Pick a kind for each
-   value of the kind column (**Kind "קנייה"**: Buy), or **Skip these rows**.
+2. Map the columns: **Date** and **Kind** are needed; ChartLab guesses the rest from the headers. A blank header is
+   offered as "Column 5" and a repeated one as "סכום (2)", so two columns of one name can each be mapped. Pick a kind
+   for each value of the kind column (**Kind "קנייה"**: Buy), or **Skip these rows**. Amounts are read as their size,
+   so a tax refund is the value mapped to **Tax refund** (**Kind "החזר מס"**: Tax refund).
 3. Set what the file does not say: the currency of rows without one, **Day first** (dd/mm/yyyy, on by default) and
    **Shekel prices in agorot**. Numbers like `1,234.50`, `(12.5)` and `12.5-` read as Israeli exports write them.
 4. Read the preview: every row, and why each skipped row is skipped (an unmapped kind, a date that is not a date, a

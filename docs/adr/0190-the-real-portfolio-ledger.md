@@ -53,9 +53,14 @@ the plan's rule is that ChartLab never reaches one.
   - The mapping: a header per field; a value of the kind column per kind; day first or month first; the currency of
     rows without one; and whether shekel prices are in agorot.
   - The reader handles UTF-8 (with or without a BOM), UTF-16 with its BOM and Windows-1255. The delimiter is found by
-    `csv.Sniffer`. The header row is the first as wide as the widest row (a report's title lines are skipped). Numbers
-    read with thousands commas, a decimal comma, `(x)` and `x-`, the minus sign and a currency sign beside them.
-  - Amounts are read as their size. A split and a conversion are entered in the form, not imported.
+    `csv.Sniffer`. The header row is the first as wide as the widest row (a report's title lines are skipped); a blank
+    header is named "Column n" and a repeated one "name (2)", so each column can be mapped. Numbers read with thousands
+    commas, a decimal comma, `(x)` and `x-`, the minus sign and a currency sign beside them.
+  - Amounts are read as their size (a bank writes a tax paid as negative and a broker as positive), so a tax refund is
+    a value of the kind column the mapping sends to `tax_refund`: a tax of the amount below 0. A split and a
+    conversion are entered in the form, not imported.
+  - A file's row that leaves a saved transaction impossible (a sell before a saved sell that needs the units) is the
+    row skipped, with the saved transaction named, and the rest of the file still imports.
   - The preview plays the rows on the ledger: an oversell row becomes a skipped row with its reason, and the rest are
     played again. The import saves the valid rows as one import (`import_id`), and its undo deletes them and its
     record in one transaction, so the tables are exactly as before. The file comes as base64 in JSON (no multipart

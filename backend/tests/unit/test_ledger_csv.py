@@ -174,3 +174,40 @@ def test_the_header_line_can_be_named() -> None:
     (row,) = parse(table(text.encode(), mapping.header_line), mapping, 1)
     assert row.txn is not None
     assert row.txn.amount == 100
+
+
+def test_blank_and_repeated_headers_each_get_a_name_of_their_own() -> None:
+    """Two "סכום" columns (shekels and dollars) and Excel's trailing delimiter: each column can be
+    mapped, the second "סכום" included."""
+    text = "תאריך,סוג,סכום,סכום,\n2026-01-05,deposit,100,30,\n"
+    found = table(text.encode())
+    assert found.headers == ["תאריך", "סוג", "סכום", "סכום (2)", "Column 5"]
+    mapping = ColumnMapping(columns={"day": "תאריך", "kind": "סוג", "amount": "סכום (2)"})
+    (row,) = parse(found, mapping, 1)
+    assert row.txn is not None
+    assert row.txn.amount == 30
+
+
+def test_a_tax_refund_is_a_kind_value_the_mapping_names() -> None:
+    """A file's amounts are sizes: a refund shown -150 or 150 is a tax of -150 by its kind's value,
+    and a tax paid shown -150 stays a tax of 150."""
+    text = "day,kind,amount\n2026-01-05,החזר מס,-150\n2026-01-06,החזר מס,150\n2026-01-07,מס,-150\n"
+    mapping = ColumnMapping(
+        columns={"day": "day", "kind": "kind", "amount": "amount"},
+        kinds={"החזר מס": "tax_refund", "מס": "tax"},
+    )
+    rows = parse(table(text.encode()), mapping, 1)
+    assert [(r.txn.kind, r.txn.amount) for r in rows if r.txn is not None] == [
+        ("tax", -150),
+        ("tax", -150),
+        ("tax", 150),
+    ]
+
+
+def test_a_bad_value_date_names_the_value_date() -> None:
+    text = "day,kind,amount,value\n05/01/2026,deposit,100,soon\n"
+    mapping = ColumnMapping(
+        columns={"day": "day", "kind": "kind", "amount": "amount", "value_date": "value"}
+    )
+    (row,) = parse(table(text.encode()), mapping, 1)
+    assert row.error == "the value date 'soon' is not a date"

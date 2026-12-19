@@ -11,7 +11,7 @@ import {
   type LedgerAccount,
   type LedgerCurrency,
   type LedgerImported,
-  type LedgerKind,
+  type KindValue,
   type LedgerPreview,
   type MappedField,
 } from '../api/ledger.ts';
@@ -94,7 +94,7 @@ export function ImportDialog({
   };
   const kind = (value: string, to: string) => {
     const kinds = Object.entries(mapping.kinds ?? {}).filter(([v]) => v !== value);
-    if (to !== '') kinds.push([value, to as LedgerKind]);
+    if (to !== '') kinds.push([value, to as KindValue]);
     setMapping({ ...mapping, kinds: Object.fromEntries(kinds) });
   };
   const headers = preview?.headers ?? [];
@@ -214,6 +214,7 @@ export function ImportDialog({
                       {KIND_LABELS[k]}
                     </option>
                   ))}
+                  <option value="tax_refund">Tax refund</option>
                 </select>
               </label>
             ))}

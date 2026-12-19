@@ -8,10 +8,12 @@ lenient where those files are known to differ:
   "CSV" in a Hebrew Windows). Hebrew headers and values are read as text.
 * **Delimiter**: a comma, a semicolon, a tab or a bar, whichever the first lines agree on.
 * **The header row**: the first row with as many filled cells as the widest row (a report's title
-  lines above it are skipped), unless the mapping names the line.
+  lines above it are skipped), unless the mapping names the line. A blank header is named
+  "Column n" and a repeated one "name (2)", so each column can be mapped.
 * **Numbers**: ``1,234.56``, ``1234,56`` (a decimal comma), ``(12.5)`` and ``12.5-`` as negatives,
   the minus sign U+2212, a currency sign or code beside the number (₪, $, ש"ח, NIS, USD).
-  Amounts and units are read as their size: a buy shown negative is a buy.
+  Amounts and units are read as their size: a buy shown negative is a buy, and a tax refund is a
+  kind value the mapping names ``tax_refund``.
 * **Dates**: day first (``dd/mm/yyyy``, ``dd.mm.yy``, ``dd-mm-yyyy``) unless the mapping says
   month first; a four-digit first part is year first; a time after the date is ignored.
 * **Kinds**: a split (proposed from the corporate actions) and a conversion (two currencies) are
@@ -50,6 +52,9 @@ Field_ = Literal[
     "note",
 ]
 FIELDS: tuple[Field_, ...] = get_args(Field_)
+#: What a value of the file's kind column maps to: a kind, or a tax refund (a file's amounts are
+#: sizes, so the sign of a refund comes from its kind).
+KindValue = Kind | Literal["tax_refund"]
 REQUIRED: tuple[Field_, ...] = ("day", "kind")
 MAX_BYTES = 2_000_000
 MAX_ROWS = 5000
@@ -80,10 +85,11 @@ class ColumnMapping(BaseModel):
     """Which header holds each field, and how the file writes its kinds and dates."""
 
     columns: dict[Field_, str] = Field(description="A field to its header in the file")
-    kinds: dict[str, Kind] = Field(
-        default_factory=dict[str, Kind],
+    kinds: dict[str, KindValue] = Field(
+        default_factory=dict[str, KindValue],
         description="A value of the kind column to a transaction kind (case and spaces ignored);"
-        " a value that is a kind's own name needs no entry",
+        " a value that is a kind's own name needs no entry; tax_refund: a tax with its amount"
+        " below 0",
     )
     day_first: bool = Field(default=True, description="False: month first (mm/dd/yyyy)")
     currency: Currency = Field(default="ILS", description="Every row's, without a currency column")
@@ -205,7 +211,18 @@ def table(content: bytes, header_line: int | None = None) -> Table:
     body = [(at + 2 + i, r) for i, r in enumerate(rows[at + 1 :]) if any(c.strip() for c in r)]
     if len(body) > MAX_ROWS:
         raise LedgerError(f"The file has more than {MAX_ROWS} rows")
-    return Table(encoding, delimiter, [h.strip() for h in rows[at]], body)
+    return Table(encoding, delimiter, _unique([h.strip() for h in rows[at]]), body)
+
+
+def _unique(headers: list[str]) -> list[str]:
+    """Every header a name of its own: a blank one is "Column n", a repeated one "name (2)"."""
+    out: list[str] = []
+    for n, h in enumerate(headers, start=1):
+        name, k = h or f"Column {n}", 2
+        while name in out:
+            name, k = f"{h or f'Column {n}'} ({k})", k + 1
+        out.append(name)
+    return out
 
 
 def parse(found: Table, mapping: ColumnMapping, account_id: int) -> list[ParsedRow]:
@@ -218,7 +235,7 @@ def parse(found: Table, mapping: ColumnMapping, account_id: int) -> list[ParsedR
     if unknown:
         raise LedgerError(f"The file has no column {', '.join(unknown)}")
     index: dict[Field_, int] = {f: found.headers.index(h) for f, h in mapping.columns.items()}
-    kinds: dict[str, Kind] = {k.strip().lower(): v for k, v in mapping.kinds.items()}
+    kinds: dict[str, KindValue] = {k.strip().lower(): v for k, v in mapping.kinds.items()}
     out: list[ParsedRow] = []
     for n, (line, cells) in enumerate(found.body, start=1):
         try:
@@ -234,7 +251,7 @@ def _row(
     cells: list[str],
     index: dict[Field_, int],
     mapping: ColumnMapping,
-    kinds: dict[str, Kind],
+    kinds: dict[str, KindValue],
     account_id: int,
     txn_id: int,
 ) -> Txn:
@@ -253,19 +270,29 @@ def _row(
     kind = kinds.get(raw_kind.lower()) or (raw_kind.lower() if raw_kind.lower() in KINDS else None)
     if kind is None:
         raise ValueError(f"the kind '{raw_kind}' is not mapped")
+    refund = kind == "tax_refund"
+    if refund:
+        kind = "tax"
     if kind in ("split", "fx"):
         raise ValueError(f"a {'split' if kind == 'split' else 'conversion'} is entered in the form")
-    try:
-        day = day_of(cell("day"), day_first=mapping.day_first)
-        value_day = cell("value_date")
-        value_date = day_of(value_day, day_first=mapping.day_first) if value_day else None
-    except ValueError:
-        raise ValueError(f"the date '{cell('day')}' is not a date") from None
+
+    def when(f: Field_) -> date | None:
+        try:
+            return day_of(cell(f), day_first=mapping.day_first) if cell(f) else None
+        except ValueError:
+            name = "date" if f == "day" else "value date"
+            raise ValueError(f"the {name} '{cell(f)}' is not a date") from None
+
+    day = when("day")
+    if day is None:
+        raise ValueError("the date is empty")
+    value_date = when("value_date")
     currency = currency_of(cell("currency")) if cell("currency") else mapping.currency
     price = amount("price")
     if price is not None and mapping.agorot and currency == "ILS":
         price /= 100
     units = amount("units")
+    total = amount("amount")
     txn = Txn(
         id=txn_id,
         account_id=account_id,
@@ -274,7 +301,7 @@ def _row(
         currency=currency,
         symbol=cell("symbol") or None,
         units=units,
-        amount=amount("amount"),
+        amount=-total if refund and total is not None else total,
         fee=amount("fee") or 0.0,
         tax=amount("tax") or 0.0,
         value_date=value_date,

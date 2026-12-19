@@ -19,6 +19,8 @@ export type ColumnMapping = Schemas['ColumnMapping'];
 export type LedgerSplits = Schemas['LedgerSplits'];
 export type LedgerKind = LedgerTransaction['kind'];
 export type LedgerCurrency = LedgerTransaction['currency'];
+/** What a value of a file's kind column maps to: a kind, or `tax_refund` (a tax below 0). */
+export type KindValue = NonNullable<ColumnMapping['kinds']>[string];
 /** A column the mapping names (the API's `Field_`). */
 export type MappedField =
   | 'day'

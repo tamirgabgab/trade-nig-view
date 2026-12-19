@@ -209,6 +209,7 @@ class LedgerSplit(BaseModel):
     symbol: str
     day: date = Field(description="The ex date")
     ratio: float = Field(description="New units per old unit")
+    currency: Currency = Field(description="The holding's: the split is entered in it")
 
 
 class LedgerSplits(BaseModel):
@@ -404,25 +405,45 @@ def _content(body: LedgerImportIn) -> bytes:
 
 
 def _settle(existing: Sequence[Txn], rows: list[ParsedRow]) -> list[ParsedRow]:
-    """The rows again, each one the ledger cannot hold (an oversell) turned into an error: the
-    first refused is dropped and the rest played again."""
+    """The rows again, each one the ledger cannot hold turned into an error: the first refused is
+    dropped and the rest played again. When a saved transaction is the one refused (a row sold what
+    a later saved sell needs), the row dropped is the latest of the file's on that holding before
+    it."""
     errors: dict[int, str] = {}
     pending = [r.txn for r in rows if r.txn is not None]
+    saved = {t.id: t for t in existing}
     for _ in range(len(pending) + 1):
         try:
             _check([*existing, *pending])
             break
         except LedgerError as exc:
-            if exc.txn_id is None or exc.txn_id >= 0:
+            culprit, detail = exc.txn_id, exc.detail
+            if culprit is not None and culprit in saved:
+                culprit, detail = (
+                    _culprit(saved[culprit], pending),
+                    (f"it leaves transaction {culprit} impossible: {exc.detail}"),
+                )
+            if culprit is None or culprit >= 0:
                 raise _refused(exc) from exc
-            errors[exc.txn_id] = exc.detail
-            pending = [t for t in pending if t.id != exc.txn_id]
+            errors[culprit] = detail
+            pending = [t for t in pending if t.id != culprit]
     return [
         ParsedRow(r.line, r.cells, None, errors[r.txn.id])
         if r.txn is not None and r.txn.id in errors
         else r
         for r in rows
     ]
+
+
+def _culprit(broken: Txn, pending: list[Txn]) -> int | None:
+    """The id of the file's latest transaction on ``broken``'s holding played before it."""
+    before = [
+        t
+        for t in book.ordered([*pending, broken])
+        if t.account_id == broken.account_id and t.symbol == broken.symbol
+    ]
+    before = before[: before.index(broken)]
+    return before[-1].id if before else None
 
 
 def _read(
@@ -514,7 +535,7 @@ def list_mappings(store: Store) -> dict[str, ColumnMapping]:
     return {n: ColumnMapping.model_validate(m) for n, m in store.mappings().items()}
 
 
-@router.put("/mappings/{name}", status_code=HTTPStatus.NO_CONTENT)
+@router.put("/mappings/{name:path}", status_code=HTTPStatus.NO_CONTENT)
 def save_mapping(
     name: Annotated[str, Path(min_length=1, max_length=60)], body: ColumnMapping, store: Store
 ) -> Response:
@@ -522,7 +543,7 @@ def save_mapping(
     return Response(status_code=HTTPStatus.NO_CONTENT)
 
 
-@router.delete("/mappings/{name}", status_code=HTTPStatus.NO_CONTENT)
+@router.delete("/mappings/{name:path}", status_code=HTTPStatus.NO_CONTENT)
 def delete_mapping(name: str, store: Store) -> Response:
     if not store.delete_mapping(name):
         raise LedgerNotFoundError(f"No mapping {name}")
@@ -557,7 +578,13 @@ def split_proposals(
             warnings.append(f"{h.symbol}: {exc.detail}")
             continue
         proposals += [
-            LedgerSplit(account_id=h.account_id, symbol=h.symbol, day=e.ex_date, ratio=e.value)
+            LedgerSplit(
+                account_id=h.account_id,
+                symbol=h.symbol,
+                day=e.ex_date,
+                ratio=e.value,
+                currency=h.currency,
+            )
             for e in events
             if e.kind == "split"
             and first < e.ex_date <= today

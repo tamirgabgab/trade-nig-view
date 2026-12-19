@@ -7,6 +7,7 @@ import {
   type LedgerKind,
 } from '../api/ledger.ts';
 import { Button } from '../components/Button.tsx';
+import { localToday } from '../components/lessonsView.ts';
 import confirm from '../components/ConfirmDialog.module.css';
 import shell from '../components/ModalShell.module.css';
 import { ModalShell } from '../components/ModalShell.tsx';
@@ -42,7 +43,7 @@ export function TransactionDialog({
 }) {
   const [account, setAccount] = useState(seed.account_id);
   const [kind, setKind] = useState<LedgerKind>(seed.kind ?? 'buy');
-  const [day, setDay] = useState(seed.day ?? new Date().toISOString().slice(0, 10));
+  const [day, setDay] = useState(seed.day ?? localToday());
   const [currency, setCurrency] = useState<LedgerCurrency>(
     seed.currency ?? accounts.find((a) => a.id === seed.account_id)?.currency ?? 'ILS',
   );
