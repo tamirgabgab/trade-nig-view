@@ -1,4 +1,9 @@
-import { type Sequence, type ShuffleRequest, useShufflePreview } from '../api/synthetic.ts';
+import {
+  RESAMPLE_INTERVALS,
+  type Sequence,
+  type ShuffleRequest,
+  useShufflePreview,
+} from '../api/synthetic.ts';
 import { useDebounced } from './lab/useDebounced.ts';
 import { format } from './formatNumber.ts';
 import { extent, scale } from './plotScale.ts';
@@ -16,7 +21,7 @@ const ROWS: readonly [string, (m: Sequence) => string][] = [
   ['Longest losing streak', (m) => `${format(m.longestLosingStreak, 'count')} days`],
 ];
 
-/** A shuffled copy against its source (null: nothing to ask): both closes on a log scale, and
+/** A copy against its source (null: nothing to ask): both closes on a log scale, and
  *  their sequences side by side. */
 export function ShufflePreview({
   request,
@@ -27,6 +32,8 @@ export function ShufflePreview({
 }) {
   const preview = useShufflePreview(useDebounced(request, 300));
   if (request === null) return null;
+  const { method } = request;
+  const units = RESAMPLE_INTERVALS.find((i) => i.id === request.interval)?.units ?? 'days';
   if (preview.error !== null) {
     return (
       <p className={styles.error} role="alert">
@@ -35,7 +42,7 @@ export function ShufflePreview({
     );
   }
   const p = preview.data;
-  if (p === undefined) return <p className={styles.hint}>Shuffling the preview…</p>;
+  if (p === undefined) return <p className={styles.hint}>Drawing the preview…</p>;
   const x = scale([0, Math.max(p.dates.length - 1, 1)], [4, W - 4]);
   const y = scale(extent([...p.sourceClose, ...p.copyClose], 0.04), [H - 4, 4], true);
   const line = (closes: number[]) =>
@@ -47,7 +54,7 @@ export function ShufflePreview({
         className={styles.paths}
         viewBox={`0 0 ${String(W)} ${String(H)}`}
         role="img"
-        aria-label={`${sourceName} and its shuffled copy, log scale`}
+        aria-label={`${sourceName} and its copy, log scale`}
       >
         <polyline className={styles.sourceLine} points={line(p.sourceClose)} />
         <polyline className={styles.copyLine} points={line(p.copyClose)} />
@@ -55,8 +62,15 @@ export function ShufflePreview({
       <p className={styles.hint}>
         <span className={styles.sourceKey}>{sourceName}</span> against{' '}
         <span className={styles.copyKey}>the copy</span>: {format(p.bars, 'count')} days from{' '}
-        {datesIn(p.start)} to {datesIn(p.end)}, {format(p.blocks, 'count')} blocks.
+        {datesIn(p.start)} to {datesIn(p.end)}, {format(p.units, 'count')} {units}
+        {method === 'permutation' && <>, {format(p.blocks, 'count')} blocks</>}.
       </p>
+      {p.floored > 0 && (
+        <p className={styles.warning} role="status">
+          The rescale took {format(p.floored, 'count')} days past a fall of 99%: they were held at
+          it, so the copy’s mean and σ are not exactly the ones set.
+        </p>
+      )}
       <table className={styles.stats}>
         <thead>
           <tr>

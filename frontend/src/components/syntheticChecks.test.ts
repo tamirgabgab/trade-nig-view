@@ -171,8 +171,18 @@ describe('shuffled copy checks', () => {
     source: 'AAPL',
     start: '2010-01-04',
     end: '2019-12-31',
+    method: 'permutation',
+    interval: 'day',
     blockDays: 21,
+    rescaleMeanPct: null,
+    rescaleVolPct: null,
   };
+
+  it('takes any block for a bootstrap of single units, and a rescale in its bounds', () => {
+    expect(definitionProblem({ ...copy, method: 'iid', blockDays: 0 }, '2026-11-27')).toBeNull();
+    const rescaled = { ...copy, rescaleMeanPct: 8, rescaleVolPct: 20 };
+    expect(definitionProblem(rescaled, '2026-11-27')).toBeNull();
+  });
 
   it('needs no first price, and accepts a range before today', () => {
     expect(definitionProblem(copy, '2026-11-27')).toBeNull();
@@ -188,6 +198,10 @@ describe('shuffled copy checks', () => {
     [{ blockDays: 0 }, /Block/],
     [{ blockDays: 1.5 }, /Block/],
     [{ blockDays: 1001 }, /Block/],
+    [{ interval: 'week' as const, blockDays: 0 }, /whole number of weeks/],
+    [{ rescaleMeanPct: 8 }, /Rescaled σ/],
+    [{ rescaleMeanPct: 101, rescaleVolPct: 20 }, /Rescaled mean/],
+    [{ rescaleMeanPct: 5, rescaleVolPct: 0.5 }, /Rescaled σ/],
   ])('rejects %o', (change, message) => {
     expect(definitionProblem({ ...copy, ...change }, '2026-11-27')).toMatch(message);
   });

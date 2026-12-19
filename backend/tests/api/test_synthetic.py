@@ -743,3 +743,97 @@ def test_a_watchlist_still_holding_a_deleted_symbol_reads_without_it(client: Tes
     assert read["sections"] == [{"title": "Mine", "symbols": ["AAA"]}]
     again = {"revision": read["revision"], "sections": read["sections"]}
     assert client.put("/api/watchlists/A", json=again).status_code == 200
+
+
+def test_a_resampled_copy_is_stored_with_its_draw_and_rescaled(e2e_client: TestClient) -> None:
+    draw = {
+        "method": "stationary",
+        "interval": "week",
+        "block_days": 4,
+        "rescale_mean_pct": 9.0,
+        "rescale_vol_pct": 22.0,
+    }
+    created = put_copy(e2e_client, **draw)
+    assert created.status_code == 200, created.text
+    stored = created.json()["definition"]
+    assert {k: stored[k] for k in draw} == draw
+    source = bars_of(e2e_client, "AAPL", "1D", start="2010-01-04", end="2019-12-31")
+    copy = bars_of(e2e_client, COPY_SYMBOL, "1D")
+    assert [b["time"] for b in copy] == [b["time"] for b in source]
+    closes = np.array([b["close"] for b in copy])
+    r = closes[1:] / closes[:-1] - 1
+    first, last = (dt.date.fromisoformat(copy[i]["time"]) for i in (0, -1))
+    years = (last - first).days / 365.25
+    per_year = (len(copy) - 1) / years
+    assert (1 + r.mean()) ** per_year == pytest.approx(1.09, rel=1e-9)
+    assert r.std() * np.sqrt(per_year) == pytest.approx(0.22, rel=1e-9)
+
+
+def test_a_copy_rescaled_far_down_gains_price_digits(e2e_client: TestClient) -> None:
+    # AAPL's 2 digits (the test above); at -50% a year the copy ends near 1/1000 of its level.
+    low = put_copy(e2e_client, rescale_mean_pct=-50.0, rescale_vol_pct=20.0)
+    assert low.status_code == 200, low.text
+    assert low.json()["definition"]["decimals"] > 2
+
+
+def test_the_preview_draws_by_the_method_and_counts_units(e2e_client: TestClient) -> None:
+    body = {"source": "AAPL", "seed": 2, "start": "2010-01-04", "end": "2019-12-31"}
+    month = e2e_client.post(
+        f"{URL}/shuffle/preview", json={**body, "method": "iid", "interval": "month"}
+    )
+    assert month.status_code == 200, month.text
+    preview = month.json()
+    assert (preview["units"], preview["floored"]) == (120, 0)
+    source, copy = preview["source_measures"], preview["copy_measures"]
+    assert copy["total_return_pct"] != pytest.approx(source["total_return_pct"], rel=1e-6)
+    too_long = e2e_client.post(
+        f"{URL}/shuffle/preview",
+        json={**body, "method": "blocks", "interval": "month", "block_days": 120},
+    )
+    assert too_long.status_code == 422
+    assert "120 months" in too_long.text
+
+
+def test_a_twin_is_fitted_to_a_range_and_saves_as_a_parametric_symbol(
+    e2e_client: TestClient,
+) -> None:
+    body = {"source": "AAPL", "start": "2010-01-04", "end": "2019-12-31"}
+    response = e2e_client.post(f"{URL}/fit", json=body)
+    assert response.status_code == 200, response.text
+    twin = response.json()
+    assert (twin["start"], twin["end"]) == ("2010-01-04", "2019-12-31")
+    assert [f["distribution"] for f in twin["families"]] == [
+        "normal",
+        "student_t",
+        "uniform",
+        "laplace",
+        "skew_normal",
+    ]
+    assert set(twin["methods"]) == {
+        "mean_pct",
+        "vol_pct",
+        "memory",
+        "garch",
+        "distribution",
+        "jumps",
+    }
+    assert twin["source"]["days"] == twin["twin"]["days"] > 2000
+    assert twin["shape"]["jumps_per_year"] == 0
+    assert any("Jumps are not fitted" in n for n in twin["notes"])
+    saved = e2e_client.put(
+        f"{URL}/SYN:TWIN",
+        json={
+            "revision": 0,
+            "definition": {
+                **twin["shape"],
+                "kind": "parametric",
+                "name": "TWIN",
+                "full_name": "AAPL twin",
+                "first_date": "2010-01-04",
+                "seed": 1,
+            },
+        },
+    )
+    assert saved.status_code == 200, saved.text
+    bad = e2e_client.post(f"{URL}/fit", json={"source": "SYN:TWIN"})
+    assert bad.status_code == 422

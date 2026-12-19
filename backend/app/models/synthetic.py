@@ -233,21 +233,58 @@ class ParametricDefinition(_Definition, _Priced, _Dated, ReturnShape):
         return self._info(self.currency, has_volume=True)
 
 
-class ShuffleDefinition(_Definition):
-    """A copy of a market symbol's daily bars in ``[start, end]`` with its blocks of
-    ``block_days`` bars put in another order (K3, ``app.data.synthetic_shuffle``).
+Method = Literal["permutation", "iid", "blocks", "stationary"]
+Interval = Literal["day", "week", "month"]
+
+
+class Resampling(BaseModel):
+    """How a copy reorders or redraws its source's moves (K3, TY5, ``app.data.synthetic_shuffle``).
+
+    ``interval`` is the unit drawn: a day's bar, or a calendar week's or month's bars kept in
+    their order. ``method``: ``permutation`` puts blocks of ``block_days`` units in another order
+    (K3; the copy keeps the source's total return); ``iid`` draws units with replacement;
+    ``blocks`` draws blocks of ``block_days`` units (circular); ``stationary`` draws blocks of a
+    geometric length with mean ``block_days`` (Politis-Romano). ``block_days`` counts units (days,
+    weeks or months; the name is K3's). ``rescale_mean_pct`` and ``rescale_vol_pct`` (both or
+    neither) shift and scale the copy's daily returns so its own yearly mean and volatility are
+    those, on its source's bars a year.
+    """
+
+    model_config = ConfigDict(frozen=True)
+
+    method: Method = "permutation"
+    interval: Interval = "day"
+    block_days: Annotated[
+        int, Field(ge=1, le=1000, description="Units in a block (the mean, for stationary)")
+    ] = 21
+    rescale_mean_pct: Annotated[
+        float | None, Field(ge=-50, le=100, description="The copy's yearly mean return, %")
+    ] = None
+    rescale_vol_pct: Annotated[
+        float | None, Field(ge=1, le=100, description="The copy's yearly volatility, %")
+    ] = None
+
+    @model_validator(mode="after")
+    def _rescale_pair(self) -> Self:
+        if (self.rescale_mean_pct is None) != (self.rescale_vol_pct is None):
+            raise ValueError("rescale_mean_pct and rescale_vol_pct come together, or neither")
+        return self
+
+
+class ShuffleDefinition(_Definition, Resampling):
+    """A copy of a market symbol's daily bars in ``[start, end]``, its moves reordered or redrawn
+    (K3, TY5: ``Resampling``, ``app.data.synthetic_shuffle``).
 
     Each bar after the first is kept as its ratios to the previous close, so the copy has the
-    source's dates, first bar, total return and set of daily bars; only their order changes.
-    Prices are dividend-adjusted (the source's adjustment sets the level). ``currency``,
-    ``has_volume`` and ``decimals`` are the source's, set by the API when it is saved.
+    source's dates, bar count and first bar; a permutation also keeps its total return and set of
+    daily bars. Prices are dividend-adjusted (the source's adjustment sets the level).
+    ``currency``, ``has_volume`` and ``decimals`` are the source's, set by the API when it is saved.
     """
 
     kind: Literal["shuffle"] = "shuffle"
     source: Annotated[str, Field(min_length=1, max_length=20, description="A market symbol")]
     start: Annotated[date, Field(ge=FIRST_DAY, description="The first bar's date, from 1970")]
     end: Annotated[date, Field(description="The last bar's date (inclusive), before today")]
-    block_days: Annotated[int, Field(ge=1, le=1000, description="Bars in a block")] = 21
     seed: Annotated[int, Field(ge=0, le=1_000_000)]
     currency: Annotated[str, Field(description="The source's, set when saved")] = "USD"
     has_volume: Annotated[bool, Field(description="The source's, set when saved")] = True

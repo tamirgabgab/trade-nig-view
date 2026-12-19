@@ -56,7 +56,7 @@ const KINDS = [
   { id: 'scenario', label: 'Lab scenario' },
   { id: 'dwelling', label: 'Dwelling prices (CBS)' },
   { id: 'parametric', label: 'Statistics (parametric)' },
-  { id: 'shuffle', label: 'Shuffled copy of a symbol' },
+  { id: 'shuffle', label: 'Resampled copy of a symbol' },
   { id: 'pair', label: 'Pair of two symbols (ratio or spread)' },
 ] as const;
 
@@ -113,7 +113,18 @@ function dated(def: ScenarioDefinition | ParametricDefinition): Dated {
 }
 
 function blankShuffle(common: Common): ShuffleDefinition {
-  return { ...common, kind: 'shuffle', source: '', start: '', end: '', blockDays: 21 };
+  return {
+    ...common,
+    kind: 'shuffle',
+    source: '',
+    start: '',
+    end: '',
+    method: 'permutation',
+    interval: 'day',
+    blockDays: 21,
+    rescaleMeanPct: null,
+    rescaleVolPct: null,
+  };
 }
 
 function common(def: SyntheticDefinition): Common {
@@ -261,7 +272,7 @@ export function SyntheticForm({ stored, deleteFirst, onClose }: FormProps) {
     picked.current = source;
     setShuffle({ source, start: '', end: '' });
     if (source === '') return;
-    fetchShuffleRange(client, { source, blockDays: 1, seed: shuffleDraft.seed })
+    fetchShuffleRange(client, { source, seed: shuffleDraft.seed })
       .then((range) => {
         if (picked.current !== source) return;
         setShuffleDraft((d) => (d.start === '' ? { ...d, start: range.start, end: range.end } : d));

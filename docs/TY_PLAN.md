@@ -1,6 +1,6 @@
 # Phase TY — Trinity and yield: withdrawal rules, deposits, distributions, Home vs Market compared (plan)
 
-- Status: **planned 2026-12-19.** Not started; its place against XY17 and UT9 (the two phases' closes) is the user's call.
+- Status: **in progress** (TY0, TY1 and TY5 done 2026-12-19); its place against XY17 and UT9 (the two phases' closes) is the user's call.
 - Asked for by the user on 2026-12-19: a look at the Planner's Withdraw tab (the "Trinity" research of withdrawals
   and what is left), the tracking of the user's own sum, and the Home vs Market comparison (options A and B, their
   charts), then proposals that add real value there. Of 34 proposals the user picked 22 (1, 4, 5, 6, 7, 9, 10, 12,
@@ -103,7 +103,7 @@ change a vectorised engine's core (TY1, TY4, TY6) and the one that crosses the w
 | Round | Theme | Picks | Size | Model and effort | Needs |
 |---|---|---|---|---|---|
 | TY0 | The objective: one choice for every study (done 2026-12-19, ADR 0199) | 1 | M | Opus 5.5, high | — |
-| TY1 | The rule engine opened; the target-balance rule with negative withdrawals | 4 | L | Opus 5.5, xhigh | — |
+| TY1 | The rule engine opened; the target-balance rule with negative withdrawals (done 2026-12-19, ADR 0201) | 4 | L | Opus 5.5, xhigh | — |
 | TY2 | Guardrails, VPW, a floor and a ceiling | 5, 6, 7 | M | Opus 5.5, high | TY1 |
 | TY3 | Events and needs by age; the reverse solver widened | 9, 10 | M | Opus 5.5, high | TY1 |
 | TY4 | Deposits that follow the path: value averaging, buy the dip, a glide path | 12, 13, 14 | L | Opus 5.5, xhigh | — |
@@ -344,3 +344,26 @@ Every answer is the recommended option.
 | The defaults | :math:`T` = the starting capital, :math:`W_{min} = 0`, :math:`W_{max}` none, the cap :math:`C = 0`: no money comes from outside until the cap or a negative minimum is typed. |
 | Where | Everywhere in Withdraw: a single run, history, simulated worlds, two plans side by side and both phases. |
 | The sustainable amount | For the target rule, the largest target that lasts in the share asked, by bisection as `largest` does. |
+
+Found in the round (ADR 0201): lasting gets easier as the target rises (a target of 0 sells everything in the first
+year), until a target so high that it asks for more than the cap; so the search gives the lowest target that lasts,
+and the highest only when the least is below minus the cap (otherwise the cap never binds and any higher target
+lasts too). The fixed and percent rules give the same numbers bit for bit; the lots' running totals are kept lazily
+up to the last slot used, which a target run needed for speed.
+
+## Answers (2026-12-19, before TY5)
+TY5 ran in a parallel session with TY0 (it needs no earlier TY round). Every answer is the recommended option.
+
+| Question | Answer |
+|---|---|
+| Where the source lives | K3 extended: a Method field in the copy (permutation by default, so a stored copy is unchanged), the kind renamed "Resampled copy of a symbol". |
+| The bar intervals | Day, week (Monday to Sunday) and month. |
+| The stationary bootstrap's mean length | 21 trading days by default, an editable field (the block field is the mean for stationary). |
+| The copy's length | The range's: the same bars and dates as the source. |
+| Where the twin lives | Inside Statistics (parametric), a "Fit to a symbol" section that fills the fields. |
+| The twin's fit method | Maximum likelihood without jumps: the five families by MLE and the lowest AIC, AR(1) by OLS, GARCH(1,1) by QMLE, jumps left at 0, each parameter's method shown. |
+| The rescale | Exact on the path, like K2's exact mode. |
+| The block's unit | The interval's: 21 days, 4 weeks, 3 months by default. |
+
+Found in the round (ADR 0200): scipy is not a dependency, so the fit's optimisers are numpy; the twin's column shows
+its daily returns' statistics in the source's formulas (K2's μ and σ are defined otherwise).

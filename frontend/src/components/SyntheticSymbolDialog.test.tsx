@@ -77,7 +77,9 @@ const SHUFFLE_PREVIEW = {
   start: '2001-12-24',
   end: '2026-11-20',
   bars: 6500,
+  units: 6499,
   blocks: 310,
+  floored: 0,
   dates: ['2001-12-24', '2014-06-02', '2026-11-20'],
   source_close: [1.2, 20, 23.5],
   copy_close: [1.2, 6, 23.5],
@@ -390,6 +392,107 @@ describe('SyntheticSymbolDialog', () => {
     });
   });
 
+  it('fits a twin to a symbol’s range, fills the fields and shows both statistics', async () => {
+    api();
+    const fits: unknown[] = [];
+    stubApi({
+      '/api/symbols': { body: SYMBOLS },
+      '/api/synthetic/shuffle/preview': { body: SHUFFLE_PREVIEW },
+      '/api/synthetic/preview': { body: PREVIEW },
+      '/api/synthetic/fit': (_url, init) => {
+        fits.push(JSON.parse(init?.body as string));
+        return jsonResponse({
+          start: '2001-12-24',
+          end: '2026-11-20',
+          shape: {
+            mean_pct: 11.5,
+            vol_pct: 27.25,
+            distribution: 'student_t',
+            df: 4.2,
+            skew: 0,
+            exact: true,
+            memory: -0.04,
+            jumps_per_year: 0,
+            jump_mean_pct: -5,
+            jump_sd_pct: 5,
+            garch_alpha: 0.08,
+            garch_beta: 0.9,
+          },
+          methods: { mean_pct: 'matched', distribution: 'MLE, lowest AIC' },
+          families: [
+            { distribution: 'normal', df: null, skew: null, log_likelihood: 1, aic: 120.5 },
+            { distribution: 'student_t', df: 4.2, skew: null, log_likelihood: 9, aic: 98.25 },
+            { distribution: 'uniform', df: null, skew: null, log_likelihood: null, aic: null },
+          ],
+          source: {
+            days: 6499,
+            mean_pct: 11.5,
+            vol_pct: 27.3,
+            skewness: -0.2,
+            excess_kurtosis: 6.1,
+            autocorrelation: -0.04,
+          },
+          twin: {
+            days: 6499,
+            mean_pct: 11.5,
+            vol_pct: 27.25,
+            skewness: 0,
+            excess_kurtosis: null,
+            autocorrelation: -0.04,
+          },
+          notes: ['Jumps are not fitted (left at 0): their likelihood is unstable on a range'],
+        });
+      },
+    });
+    const user = userEvent.setup();
+    renderWithQuery(<SyntheticSymbolDialog />);
+    useUiStore.getState().openModal('synthetic', '');
+    const dialog = await screen.findByRole('dialog', { name: 'New synthetic symbol' });
+    await user.selectOptions(within(dialog).getByLabelText('Kind'), 'parametric');
+    await user.click(within(dialog).getByText('Fit to a symbol'));
+    const fit = within(dialog).getByRole('button', { name: 'Fit the fields' });
+    expect(fit).toBeDisabled();
+    await user.selectOptions(within(dialog).getByLabelText('Fit source'), 'AAPL');
+    await vi.waitFor(() => {
+      expect(fit).toBeEnabled();
+    });
+    await user.click(fit);
+
+    const twin = await within(dialog).findByRole('region', { name: 'Twin' });
+    expect(fits).toEqual([{ source: 'AAPL', start: '2001-12-24', end: '2026-11-20' }]);
+    expect(within(dialog).getByLabelText('Volatility σ (% a year)')).toHaveValue(27.25);
+    expect(within(dialog).getByLabelText('Degrees of freedom ν')).toHaveValue(4.2);
+    expect(within(twin).getByRole('row', { name: /Excess kurtosis 6.10 ∞/ })).toBeInTheDocument();
+    expect(
+      within(twin).getByRole('row', { name: /Uniform \(no tails\) — cannot hold the days/ }),
+    ).toBeInTheDocument();
+    expect(within(twin).getByText(/Jumps are not fitted/)).toBeInTheDocument();
+    // The layers the fit set are open, so the user sees them.
+    expect(within(dialog).getByLabelText('GARCH α (shock)')).toHaveValue(0.08);
+  });
+
+  it('says why a fit source has no range', async () => {
+    api();
+    stubApi({
+      '/api/symbols': { body: SYMBOLS },
+      '/api/synthetic/preview': { body: PREVIEW },
+      '/api/synthetic/shuffle/preview': () =>
+        jsonResponse(
+          { detail: 'AAPL has 40 daily bars', code: 'invalid_synthetic', title: 'x', status: 422 },
+          422,
+        ),
+    });
+    const user = userEvent.setup();
+    renderWithQuery(<SyntheticSymbolDialog />);
+    useUiStore.getState().openModal('synthetic', '');
+    const dialog = await screen.findByRole('dialog', { name: 'New synthetic symbol' });
+    await user.selectOptions(within(dialog).getByLabelText('Kind'), 'parametric');
+    await user.click(within(dialog).getByText('Fit to a symbol'));
+    await user.selectOptions(within(dialog).getByLabelText('Fit source'), 'AAPL');
+    expect(await within(dialog).findByText(/No range: AAPL has 40 daily bars/)).toBeInTheDocument();
+    expect(within(dialog).getByRole('button', { name: 'Fit the fields' })).toBeDisabled();
+  });
+
   it('keeps the layers open while one is retyped, and a hidden family field valid', async () => {
     api();
     const user = userEvent.setup();
@@ -471,8 +574,8 @@ describe('SyntheticSymbolDialog', () => {
       expect(within(dialog).getByLabelText('From')).toHaveValue('24/12/2001');
     });
     expect(within(dialog).getByLabelText('To')).toHaveValue('20/11/2026');
-    await user.clear(within(dialog).getByLabelText('Block (days)'));
-    await user.type(within(dialog).getByLabelText('Block (days)'), '63');
+    await user.clear(within(dialog).getByLabelText('Block'));
+    await user.type(within(dialog).getByLabelText('Block'), '63');
     const preview = await within(dialog).findByRole('region', { name: 'Preview' });
     expect(within(preview).getByRole('img')).toBeInTheDocument();
     expect(within(preview).getByRole('row', { name: /Deepest drawdown/ })).toHaveTextContent(
@@ -505,6 +608,62 @@ describe('SyntheticSymbolDialog', () => {
       block_days: 63,
     });
     expect(sent.definition).not.toHaveProperty('first_price');
+  });
+
+  it('draws a copy by another method and unit, rescaled, and says what the floor caught', async () => {
+    api();
+    stubApi({
+      '/api/symbols': { body: SYMBOLS },
+      '/api/synthetic/shuffle/preview': async (_url, init) => {
+        const body = JSON.parse(typeof init?.body === 'string' ? init.body : '{}') as {
+          rescale_vol_pct: number | null;
+        };
+        calls.push({ method: 'POST', path: '/api/synthetic/shuffle/preview', body: init?.body });
+        return jsonResponse({
+          ...SHUFFLE_PREVIEW,
+          units: 1300,
+          floored: body.rescale_vol_pct === 90 ? 2 : 0,
+        });
+      },
+    });
+    const user = userEvent.setup();
+    renderWithQuery(<SyntheticSymbolDialog />);
+    useUiStore.getState().openModal('synthetic', '');
+    const dialog = await screen.findByRole('dialog', { name: 'New synthetic symbol' });
+    await user.selectOptions(within(dialog).getByLabelText('Kind'), 'shuffle');
+    await user.selectOptions(within(dialog).getByLabelText('Source'), 'AAPL');
+    await vi.waitFor(() => {
+      expect(within(dialog).getByLabelText('From')).toHaveValue('24/12/2001');
+    });
+    // A block cleared, then hidden by iid: it goes back to the unit's default, not to the server.
+    await user.selectOptions(within(dialog).getByLabelText('Method'), 'blocks');
+    await user.clear(within(dialog).getByLabelText('Block'));
+    await user.selectOptions(within(dialog).getByLabelText('Method'), 'iid');
+    expect(within(dialog).queryByLabelText('Block')).toBeNull();
+    await user.selectOptions(within(dialog).getByLabelText('Method'), 'stationary');
+    expect(within(dialog).getByLabelText('Block')).toHaveValue(21);
+    await user.selectOptions(within(dialog).getByLabelText('Unit'), 'week');
+    // The unit's own block: 21 days is 4 weeks.
+    expect(within(dialog).getByLabelText('Block')).toHaveValue(4);
+    expect(within(dialog).getByText(/counts weeks, on average/)).toBeInTheDocument();
+    expect(within(dialog).queryByLabelText('Rescaled σ (% a year)')).toBeNull();
+    await user.selectOptions(within(dialog).getByLabelText('Rescale'), 'yes');
+    await user.clear(within(dialog).getByLabelText('Rescaled σ (% a year)'));
+    await user.type(within(dialog).getByLabelText('Rescaled σ (% a year)'), '90');
+    const preview = await within(dialog).findByRole('region', { name: 'Preview' });
+    await vi.waitFor(() => {
+      expect(within(dialog).getByRole('status')).toHaveTextContent(/took 2 days past a fall/);
+    });
+    expect(preview).toHaveTextContent('1,300 weeks');
+    expect(preview).not.toHaveTextContent('blocks');
+    const asked = calls.filter((c) => c.path === '/api/synthetic/shuffle/preview');
+    expect(JSON.parse(String(asked.at(-1)?.body))).toMatchObject({
+      method: 'stationary',
+      interval: 'week',
+      block_days: 4,
+      rescale_mean_pct: 7,
+      rescale_vol_pct: 90,
+    });
   });
 
   it('drops the answer for a source picked before the current one', async () => {
@@ -576,7 +735,7 @@ describe('SyntheticSymbolDialog', () => {
     const dialog = await screen.findByRole('dialog', { name: 'Edit SYN:CP' });
     expect(await within(dialog).findByLabelText('Source')).toHaveValue('AAPL');
     expect(within(dialog).getByLabelText('From')).toHaveValue('04/01/2010');
-    expect(within(dialog).getByLabelText('Block (days)')).toHaveValue(21);
+    expect(within(dialog).getByLabelText('Block')).toHaveValue(21);
     await user.clear(within(dialog).getByLabelText('To'));
     // Today as DDMMYYYY: the field adds the slashes.
     const today = new Date().toISOString().slice(0, 10).split('-').reverse().join('');

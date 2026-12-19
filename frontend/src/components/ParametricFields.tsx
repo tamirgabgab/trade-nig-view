@@ -8,6 +8,7 @@ import {
 } from '../api/synthetic.ts';
 import panel from './IndicatorSettingsPanel.module.css';
 import { ReturnPreview } from './ReturnPreview.tsx';
+import { TwinFit } from './TwinFit.tsx';
 import { previewProblem } from './syntheticChecks.ts';
 import styles from './SyntheticSymbolDialog.module.css';
 import { NumberInput } from './NumberInput.tsx';
@@ -79,6 +80,12 @@ export function ParametricFields({
   const family = DISTRIBUTIONS.find((d) => d.id === def.distribution);
   return (
     <>
+      <TwinFit
+        onFit={(shape) => {
+          if (shape.memory !== 0 || shape.garchAlpha !== 0) setLayersOpen(true);
+          onChange(shape);
+        }}
+      />
       {TARGETS.map(row)}
       <div className={styles.field}>
         <label htmlFor="synthetic-distribution">Distribution</label>

@@ -861,8 +861,13 @@ async function walkSynthetic(page: Page, collect: Collect): Promise<void> {
     await dialog.getByLabel('Distribution', { exact: true }).selectOption(shape);
     await collect(`synthetic: parametric, ${shape}`);
   }
+  await dialog.getByText('Fit to a symbol').click();
+  await collect('synthetic: parametric, fit to a symbol');
   await dialog.getByLabel('Kind').selectOption('shuffle');
   await collect('synthetic: shuffle');
+  await dialog.getByLabel('Method').selectOption('stationary');
+  await dialog.getByLabel('Rescale').selectOption('yes');
+  await collect('synthetic: resampled, rescaled');
   await dialog.getByRole('button', { name: 'Cancel' }).click();
 }
 

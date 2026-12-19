@@ -19,11 +19,13 @@ Four kinds exist today:
 - **Statistics (parametric)**: daily returns drawn from what you set: the expected yearly return, the yearly
   volatility, one of five families for the daily shock (normal, Student-t, uniform, Laplace, skew-normal), and three
   optional layers (memory, volatility clusters, jumps).
-- **A shuffled copy** of a market symbol: its real days in a frozen range, cut into blocks and put in another order,
-  on its own dates. The total return and the set of days are the real ones; only the order changes.
+- **A resampled copy** of a market symbol: its real days in a frozen range, cut into blocks and put in another order
+  (the total return and the set of days are the real ones; only the order changes), or drawn with replacement by
+  day, week or month, optionally rescaled to a chosen mean and volatility.
+- **Statistics fitted to a symbol** (a *twin*): the parametric kind's fields fitted to a market symbol's range.
 
 All have 1h, 4h, daily, weekly and monthly bars, seven 1h bars a day from 09:30 to 16:00 New York; the first three
-are Monday to Friday, a shuffled copy has its source's trading days.
+are Monday to Friday, a resampled copy has its source's trading days.
 
 ## Formula
 
@@ -265,6 +267,79 @@ total return, the same days, the same set of gaps, ranges and volumes. What chan
 the order: the drawdowns, the worst year, the streaks, and what a rule sees before each day. Inside a block the days
 keep their order, so a block keeps its own trend and its volatility clusters; across a joint nothing carries over.
 
+### Other draws: bootstraps by day, week or month (TY5)
+
+The kind is now a **resampled copy**; the permutation above is its default method, and a copy saved before keeps its
+bars exactly. The moves $1 \dots n-1$ are grouped into **units**, in order: one a day, or the moves of a calendar
+week (Monday to Sunday) or month. A permutation by weeks or months moves blocks of $B$ units. The three
+**bootstraps** draw units *with replacement* from the seed, $M$ units in the range:
+
+- **One unit at a time** (iid): each unit drawn uniformly from all $M$; $B$ is not used.
+- **Fixed blocks** (the circular block bootstrap): blocks of $B$ units, each from a uniform start $j$: units
+  $j, j+1, \dots \pmod M$, so a block may wrap from the range's end to its start.
+- **Stationary blocks** (Politis and Romano): a uniform start, then each next unit is the one after with
+  probability $1 - 1/B$, or a new uniform start with $1/B$. The blocks' lengths are geometric with mean $B$, so no
+  joint falls at a fixed place.
+
+The drawn units are laid end to end and the last is cut where they reach $n-1$ moves, so the copy keeps the source's
+dates and bar count (a week of four bars may land on five dates). The rebuild is the one above with $\pi(t)$ the
+drawn moves. A bootstrap repeats some days and leaves others out, so its last close is no longer the source's.
+
+| Symbol | Meaning | Units / typical range |
+|---|---|---|
+| $M$ | the units in the range | days, weeks or months; at least two blocks of $B$ for a block method |
+| $B$ | the units in a block (their mean for stationary) | 21 days, 4 weeks or 3 months by default |
+
+### The rescale: a chosen mean and volatility
+
+Optionally the copy's returns are moved to a yearly mean $\mu$ and volatility $\sigma$. With $r_t = c_{\pi(t)} - 1$
+the copy's daily returns, $\bar r$ and $\hat s$ their mean and population standard deviation, and $P$ the range's
+bars a year ($n - 1$ over its years of 365.25 days: about 252 for a stock, 365 for a coin), every ratio $x$ of a bar
+(open, high, low and close) becomes
+
+$$
+m = (1 + \mu)^{1/P} - 1, \qquad s = \frac{\sigma}{\sqrt P}, \qquad
+x' = 1 + m + (x - 1 - \bar r)\,\frac{s}{\hat s}
+$$
+
+| Symbol | Meaning | Units / typical range |
+|---|---|---|
+| $\mu$, $\sigma$ | the yearly mean and volatility asked | −50 % to 100 %; 1 % to 100 % |
+| $P$ | the range's bars a year | about 252 for a stock |
+| $m$, $s$ | the daily mean and standard deviation they give | about 0.03 %; about 1.1 % |
+| $\bar r$, $\hat s$ | the copy's own daily mean and population standard deviation before the rescale | fractions |
+| $x$, $x'$ | a bar's open, high, low or close over the previous close, before and after | about 0.9 to 1.1 |
+
+One increasing map, so each bar keeps its open and close inside its range, and the copy's own daily mean and
+standard deviation are $m$ and $s$ exactly: its compounded mean $(1 + m)^P - 1$ is $\mu$ and its daily σ × √P is
+$\sigma$. The order and the shape (skewness, kurtosis, clusters) are the draw's. The floor of 99 % a day still holds
+and the preview counts the days it caught.
+
+### A synthetic twin: K2's parameters fitted to a range
+
+**Fit to a symbol** fits a parametric symbol's parameters to a market symbol's adjusted daily returns $r_t$ in a
+range, each by a stated method:
+
+- **Memory** $\varphi$: least squares of a day's demeaned return on the day before's,
+  $\hat\varphi = \sum x_t x_{t-1} / \sum x_{t-1}^2$ with $x_t = r_t - \bar r$.
+- **GARCH** $(\alpha, \beta)$ on the innovations $e_t = x_t - \hat\varphi x_{t-1}$: Gaussian quasi maximum
+  likelihood with the long-run variance targeted at the innovations' mean square, a grid refined five times
+  (no optimiser library). It is kept only if it raises the log likelihood by 3 or more over no GARCH (with
+  $\alpha \ge 0.005$); otherwise $\alpha = \beta = 0$ and the twin says so.
+- **The family**: each family's shape by maximum likelihood on the standardised innovations $z_t = e_t / \sqrt{h_t}$
+  (Student-t's $\nu$, the skew-normal's $\alpha$), and the lowest **AIC** $= 2k - 2 \ln L$ names it ($k$ its shape
+  parameters). The uniform is out when a day lies beyond its range.
+- **Volatility** by moments: $\sigma = \sqrt{\hat\gamma_0 K}$ with $\hat\gamma_0$ the returns' variance and $K$ the
+  memory's year above, so K2's daily variance is $\hat\gamma_0$ again.
+- **Mean**: the $\mu$ whose daily $m$ (with the memory's lift) is $\bar r$, solved by bisection.
+- **Jumps** are not fitted and stay at 0: their likelihood on one range is unstable.
+
+A parameter past K2's bounds is held at the bound and said. The table puts the range's statistics beside one twin
+path as long as the range (seed 0, exact), in the same formulas: the mean and σ agree by construction; the skewness,
+the kurtosis (the family's plus GARCH's clusters) and the lag-1 autocorrelation are that path's, so they carry one
+path's sampling noise. A moment the family does not have (a t with $\nu \le 4$) shows as ∞ or none. A range whose
+closes do not move is refused.
+
 ### A pair: two symbols as one (LP7)
 
 A pair is not drawn from anything: it is two market symbols, $A$ and $B$, on the bars both have (a bar missing in one
@@ -347,6 +422,17 @@ copy is 100, 80, 100, 120, 108:
 - **Another path**: the source falls 28 % from its peak (120 to 86.4); the copy only 20 % (100 to 80). The source
   falls two days in a row, the copy never more than one.
 
+The same copy **rescaled** to $\mu = 9\,\%$, $\sigma = 22\,\%$: its four days are consecutive, so
+$P = 4 / (4 / 365.25) = 365.25$; $m = 1.09^{1/365.25} - 1 = 0.0236\,\%$ and $s = 22\,\% / \sqrt{365.25} = 1.151\,\%$.
+Its returns $-20\,\%$, $+25\,\%$, $+20\,\%$, $-10\,\%$ have $\bar r = 3.75\,\%$ and $\hat s = 19.16\,\%$, so the
+first day becomes $0.0236\,\% + (-20\,\% - 3.75\,\%) \cdot 1.151 / 19.16 = -1.40\,\%$, and the copy is 100, 98.60,
+99.88, 100.88, 100.07.
+
+A **twin** of returns whose daily mean is $0.05\,\%$ and standard deviation $1.2\,\%$, normal: with no memory,
+$\sigma = 1.2\,\% \cdot \sqrt{261} = 19.39\,\%$ and $\mu = 1.0005^{260.89} - 1 = 13.93\,\%$. With $\varphi = 0.1$,
+$K = 318.75$, so $\sigma = 1.2\,\% \cdot \sqrt{318.75} = 21.42\,\%$ and the lift raises $\mu$ to $14.40\,\%$: the
+same daily mean, since the memory's share of a year's growth is taken back out.
+
 A pair of two daily legs. Leg $A$ opens at 200, 204 and 206 and closes at 202, 205 and 203 on Monday, Tuesday and
 Wednesday; leg $B$ has no Tuesday bar and opens at 100 and 104, closes at 101 and 102 on Monday and Wednesday:
 
@@ -382,6 +468,14 @@ Wednesday; leg $B$ has no Tuesday bar and opens at 100 and 104, closes at 101 an
   most copies was fitted to that one history: try several seeds.
 - **The block length sets what survives**: one day breaks every trend and cluster (the days become independent);
   21 days keeps a month's trend; 250 keeps whole years.
+- **A bootstrap draws the history's days, not its order or its total.** Each seed is another possible history of
+  the same days, some repeated, some left out: its total return spreads around the source's. Blocks keep what runs
+  inside them (a month's trend, a cluster); a week or a month as the unit keeps the calendar's rhythm inside it.
+- **The rescale keeps the shape and sets the level.** A copy of a 2000s stock rescaled to 7 % and 18 % has its
+  crashes and clusters at today's assumed return and risk.
+- **A twin has the range's mean, σ, memory and clusters, and a family for the days**, but none of its order: draw
+  several seeds. The AIC names the best of five families, not a true one; with jumps left out, a fat-tailed family
+  takes up their weight.
 - **A copy is not causal against its source**: its 2010 can hold the source's 2020. Testing a rule on the copy alone
   is fine; reading the copy and the source against each other date by date means nothing but at the ends.
 - **They line up at 1D and above**: the same dates, the same first bar and the same last close. The copy's hours are
@@ -404,7 +498,10 @@ zero, and has the variance above. The same bridge, at the scale of hours, runs e
 
 A shuffled copy is a permutation test of a history's order, in blocks so that what happens inside a few days stays
 together: the block bootstrap (H. R. Künsch, 1989) draws blocks with replacement, as the Planner's simulated worlds
-do; a copy draws them without, so its days are exactly the real ones.
+do; a permutation draws them without, so its days are exactly the real ones. The bootstraps are the iid bootstrap
+(B. Efron, 1979), the circular block bootstrap (D. N. Politis and J. P. Romano, 1992) and the stationary bootstrap
+(D. N. Politis and J. P. Romano, 1994). The twin's GARCH is fitted by quasi maximum likelihood (T. Bollerslev and
+J. M. Wooldridge, 1992), and its family chosen by Akaike's information criterion (H. Akaike, 1974).
 
 The parametric families and layers are the textbook ones: Student's t (W. S. Gosset, 1908), the skew-normal
 (A. Azzalini, 1985), jumps on a diffusion (R. C. Merton, 1976), GARCH(1,1) volatility clusters (T. Bollerslev,
@@ -422,6 +519,12 @@ $\gamma_0 \varphi^{\lvert i - j \rvert}$ over every pair of days, which is $\gam
   when the length changes.
 - A shuffled copy has no day the source did not have: its worst day is the source's. It tests the order, not the
   distribution; and a joint between blocks breaks whatever ran across it.
+- A bootstrap or a rescale can end far below its source: the copy then gets a price digit more for every power of
+  ten its lowest close falls below the source's (at most 8), so it never charts as a flat 0.00.
+- A bootstrap's days are still only the source's days; a rescale moves them all by one map, so a crash is as many of
+  its σ deep as it was. Days the floor caught are no longer the source's shape.
+- A twin's fit uses one range: its parameters carry that range's sampling error (a year's mean is uncertain by
+  about σ over the square root of its years), and its clamps and left-out jumps are said in the dialog.
 - A copy follows its source's data: a dividend after its range rescales its level, and a corrected old bar changes it.
   Without the source's bars (offline and nothing cached) a stored copy is a flat line at 100, marked on the chart as
   a placeholder, until they can be fetched; creating a copy needs them.
