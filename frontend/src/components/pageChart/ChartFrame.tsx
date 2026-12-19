@@ -42,7 +42,7 @@ export function ChartFrame({
   /** The crosshair's x in px; null: none. */
   cursor?: number | null;
   readout?: ReactNode;
-  /** A row of its own under the readout's line (Equity's scale selector and its reason). */
+  /** A row of its own under the readout's line, with the buttons at its end (Equity's scale). */
   controls?: ReactNode;
   /** Drawn unclipped, under the marks: the grid, the ticks, names at the lines' ends. */
   axes?: ReactNode;
@@ -60,37 +60,48 @@ export function ChartFrame({
   const showError = useUiStore((s) => s.showError);
   const bottom = height - plot.bottom;
   const drag = view?.drag ?? null;
+  const bar = Boolean(controls);
+  const tools = (
+    <span className={styles.tools}>
+      {view?.zoomed === true && (
+        <IconButton
+          label={`Reset zoom: ${title}`}
+          tooltip="Reset zoom"
+          tooltipSide="bottom-end"
+          icon={<ZoomOut size={16} />}
+          onClick={view.reset}
+        />
+      )}
+      {png && (
+        <IconButton
+          label={`Download PNG: ${title}`}
+          tooltip="Download PNG"
+          tooltipSide="bottom-end"
+          icon={<ImageDown size={16} />}
+          onClick={() => {
+            if (svg.current === null) return;
+            downloadChartPng(svg.current, title).catch(() => {
+              showError('Could not save the chart as a PNG');
+            });
+          }}
+        />
+      )}
+    </span>
+  );
   return (
     <figure ref={figure} className={[styles.figure, className].join(' ')}>
       <figcaption className={styles.head}>
         <span className={styles.readout}>{readout}</span>
-        <span className={styles.tools}>
-          {view?.zoomed === true && (
-            <IconButton
-              label={`Reset zoom: ${title}`}
-              tooltip="Reset zoom"
-              tooltipSide="bottom-end"
-              icon={<ZoomOut size={16} />}
-              onClick={view.reset}
-            />
-          )}
-          {png && (
-            <IconButton
-              label={`Download PNG: ${title}`}
-              tooltip="Download PNG"
-              tooltipSide="bottom-end"
-              icon={<ImageDown size={16} />}
-              onClick={() => {
-                if (svg.current === null) return;
-                downloadChartPng(svg.current, title).catch(() => {
-                  showError('Could not save the chart as a PNG');
-                });
-              }}
-            />
-          )}
-        </span>
+        {!bar && tools}
       </figcaption>
-      {controls}
+      {bar && (
+        // A chart with its own controls keeps the readout's whole line (UT1) and puts its buttons
+        // at the end of the controls' row.
+        <div className={styles.bar}>
+          {controls}
+          {tools}
+        </div>
+      )}
       <svg
         {...view?.svg}
         ref={(element) => {
