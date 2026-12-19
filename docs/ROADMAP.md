@@ -950,7 +950,7 @@ no broker, no order. The questions before each round are at the end of the plan.
 - [x] XY13 — Value and performance: the daily value, TWR and MWR, shekels and dollars; a fund moved by its basket (ADR 0191)
 - [x] XY14 — Allocation, targets and a rebalancing plan with its tax and fees (ADR 0194)
 - [x] XY15 — Risk, income and tax by year (ADR 0194)
-- [ ] XY16 — The portfolio in the rest of the app: the chart, the Planner, net worth, Claude behind its switch
+- [x] XY16 — The portfolio in the rest of the app: the chart, the Planner, net worth, Claude behind its switch (ADR 0197)
 - [ ] XY17 — The close: a review of the phase, the guide, the learn pages, one combined demo
 
 ### Phase AB — A fast and steady CI, a safe app.db, Tel Aviv funds, the snapshot fix (done 2026-12-18)

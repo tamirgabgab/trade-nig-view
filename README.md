@@ -286,7 +286,7 @@ user's machine.
   preview of every row and an Undo of the whole import. The holdings show their units and their first-in-first-out
   cost (the Planner's rule) in the transaction's currency and in shekels at each lot's buy day's Bank of Israel rate;
   a sell of more than held is refused, and splits are proposed from Yahoo's list for you to confirm. No broker, no
-  key, no order; no Claude tool reads it.
+  key, no order; Claude reads it only with the switch in Settings › Keys & privacy on (XY16).
 - **The real portfolio's value and returns** (XY13, ADR 0191): the Portfolio page's **Performance** tab shows the
   value each day of an account or of every real one, in shekels or dollars, against the money put in or as growth
   against a benchmark (S&P 500 Total Return by default); the time-weighted and money-weighted returns since the
@@ -302,6 +302,13 @@ user's machine.
   with their numbers; **Income & tax** the dividends received and announced and an estimated capital-gains tax by
   year with the losses set off, and a loss carried from before the ledger. Fees, exemption and thresholds are in
   the account's Fees & tax dialog and Settings › Portfolio.
+- **The real portfolio across the app** (XY16, ADR 0197): your real trades as marks on the chart and a dotted
+  average-cost line per account that holds the symbol (Settings › Chart, a box per account); a read-only
+  **Holdings: <account>** watchlist per account, with **Copy to a new list…**; **Start from my portfolio** in the
+  Planner's Market and Withdraw tabs (the accounts you pick give the mix, today's value and the cost share); a **Net
+  worth** tab with the Planner's apartment less its mortgage; and **Let Claude read my real portfolio** in Settings ›
+  Keys & privacy (off at first): only then do the chat and the MCP server get eight read tools of the portfolio,
+  which change nothing.
 - **Day trading, reviewed** (ADR 0140): the Phase DT review register (`docs/DT_REVIEW.md`), a learn index page
   ("Day trading: the path, page by page") and the guide's "Day trading: where to start"; its open items closed
   (ADR 0144): "beats the constant" only by a Diebold-Mariano test at Settings' confidence, each odds source beside
