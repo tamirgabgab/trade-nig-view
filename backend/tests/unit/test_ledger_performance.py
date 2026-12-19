@@ -1,0 +1,301 @@
+"""XY13 (ADR 0191): the real portfolio's daily value and returns against hand portfolios, a scalar
+model of the time-weighted return, ``xirr`` and the split into the prices and the dollar's move."""
+
+from __future__ import annotations
+
+from datetime import date, timedelta
+
+import numpy as np
+import pytest
+
+from app.ledger import book
+from app.ledger import performance as perf
+from app.ledger.book import Currency, Kind, Txn, normalize
+from app.planner.xirr import xirr
+
+D0 = date(2026, 1, 1)
+
+
+def _days(n: int) -> list[date]:
+    return [D0 + timedelta(days=k) for k in range(n)]
+
+
+def _prices(
+    closes: list[float], currency: Currency = "USD", adj: list[float] | None = None
+) -> perf.Prices:
+    days = np.array([(D0 + timedelta(days=k)).toordinal() for k in range(len(closes))])
+    c = np.array(closes, dtype=float)
+    return perf.Prices(days, c, c if adj is None else np.array(adj, dtype=float), currency)
+
+
+_ids = iter(range(1, 10_000))
+
+
+def _t(day: int, kind: Kind, currency: Currency = "USD", account: int = 1, **kw: object) -> Txn:
+    return normalize(Txn(next(_ids), account, D0 + timedelta(days=day), kind, currency, **kw))  # type: ignore[arg-type]
+
+
+def _scalar_twr(value: list[float], flow: list[float]) -> list[float]:
+    """The golden model: one day at a time, the flow at the day's start."""
+    out: list[float] = []
+    prev = 0.0
+    for v, f in zip(value, flow, strict=True):
+        base = prev + f
+        out.append(v / base - 1.0 if base > perf.EMPTY else 0.0)
+        prev = v
+    return out
+
+
+def test_daily_returns_match_the_scalar_model_on_random_ledgers() -> None:
+    rng = np.random.default_rng(13)
+    for _ in range(200):
+        n = int(rng.integers(1, 60))
+        value = np.where(rng.random(n) < 0.15, 0.0, rng.uniform(1, 1000, n))
+        flow = np.where(rng.random(n) < 0.3, rng.uniform(-500, 500, n), 0.0)
+        got = perf.daily_returns(value, flow)
+        np.testing.assert_allclose(got, _scalar_twr(value.tolist(), flow.tolist()), 1e-12, 1e-12)
+
+
+def _run(
+    txns: list[Txn],
+    prices: dict[str, perf.Prices],
+    n: int,
+    x: list[float] | None = None,
+    account: perf.Account | None = None,
+) -> tuple[perf.Values, np.ndarray, list[date]]:
+    days = _days(n)
+    rate = np.array(x if x is not None else [1.0] * n)
+    acc = account or perf.Account(1, "brokerage", "USD")
+    return perf.values(acc, txns, days, prices.get, rate), rate, days
+
+
+def test_a_deposit_mid_period_leaves_the_twr_alone_and_moves_the_mwr() -> None:
+    """Day 0: 1,000 in, 10 at 100. Day 1: 110. Day 100: 1,100 in, 10 at 110. Day 199: 121.
+    TWR = 1.1 * 1.1 - 1 = 21%; MWR is xirr of the same flows."""
+    txns = [
+        _t(0, "deposit", amount=1000),
+        _t(0, "buy", symbol="AAA", units=10, amount=1000),
+        _t(100, "deposit", amount=1100),
+        _t(100, "buy", symbol="AAA", units=10, amount=1100),
+    ]
+    closes = [100.0] + [110.0] * 198 + [121.0]
+    v, x, days = _run(txns, {"AAA": _prices(closes)}, 200)
+    value, flow = perf.in_view(v, x, "USD")
+    assert (value[0], value[1], value[99], value[100], value[199]) == (1000, 1100, 1100, 2200, 2420)
+    assert flow.sum() == 2100
+    (since, *_) = perf.periods(days, v, x, "USD", None)
+    assert since.twr == pytest.approx(0.21, rel=1e-12)
+    want = xirr([d.toordinal() for d in (days[0], days[100], days[199])], [-1000, -1100, 2420])
+    assert want is not None
+    assert since.mwr == pytest.approx(want, rel=1e-12)
+    assert since.profit == pytest.approx(2420 - 2100)
+
+
+def test_a_dividend_is_cash_and_its_net_is_return() -> None:
+    txns = [
+        _t(0, "deposit", amount=1000),
+        _t(0, "buy", symbol="AAA", units=10, amount=1000),
+        _t(1, "dividend", symbol="AAA", amount=60, tax=10),
+    ]
+    v, x, days = _run(txns, {"AAA": _prices([100, 100])}, 2)
+    (since, *_) = perf.periods(days, v, x, "USD", None)
+    assert since.twr == pytest.approx(0.05, rel=1e-12)
+
+
+def test_a_dollar_move_with_flat_prices_is_all_the_dollars() -> None:
+    """A dollar holding, the price flat, the dollar from 3.5 to 3.85: +10% in shekels, 0 in dollars;
+    the prices made nothing and the dollar made 1,000 * 0.35."""
+    txns = [
+        _t(0, "deposit", amount=1000),
+        _t(0, "buy", symbol="AAA", units=10, amount=1000),
+    ]
+    v, x, days = _run(txns, {"AAA": _prices([100, 100])}, 2, x=[3.5, 3.85])
+    (shekels, *_) = perf.periods(days, v, x, "ILS", None)
+    (dollars, *_) = perf.periods(days, v, x, "USD", None)
+    assert shekels.twr == pytest.approx(0.10, rel=1e-12)
+    assert dollars.twr == pytest.approx(0.0, abs=1e-15)
+    assert shekels.prices == pytest.approx(0.0, abs=1e-9)
+    assert shekels.dollar == pytest.approx(350.0)
+    assert dollars.prices is None
+
+
+def test_the_prices_and_the_dollar_add_up_to_the_profit() -> None:
+    rng = np.random.default_rng(7)
+    n = 40
+    closes = (100 * np.cumprod(1 + rng.normal(0, 0.02, n))).tolist()
+    x = (3.6 * np.cumprod(1 + rng.normal(0, 0.005, n))).tolist()
+    txns = [
+        _t(0, "deposit", amount=5000),
+        _t(0, "deposit", "ILS", amount=2000),
+        _t(1, "buy", symbol="AAA", units=20, amount=20 * closes[1]),
+        _t(9, "deposit", amount=700),
+        _t(15, "sell", symbol="AAA", units=5, amount=5 * closes[15], fee=2),
+        _t(20, "withdrawal", "ILS", amount=300),
+    ]
+    v, rate, days = _run(txns, {"AAA": _prices(closes)}, n, x=x)
+    for p in perf.periods(days, v, rate, "ILS", None):
+        assert p.prices is not None
+        assert p.dollar is not None
+        assert p.prices + p.dollar == pytest.approx(p.profit, rel=1e-9)
+
+
+def test_units_before_a_recorded_split_are_worth_the_split_adjusted_close() -> None:
+    """10 bought at 400 before a 4:1 split on day 2: Yahoo's split-adjusted closes are 100 every
+    day, the value 4,000 throughout."""
+    txns = [
+        _t(0, "opening_lot", symbol="AAA", units=10, amount=4000),
+        _t(2, "split", symbol="AAA", ratio=4),
+    ]
+    v, x, _ = _run(txns, {"AAA": _prices([100, 100, 100, 100])}, 4)
+    value, _ = perf.in_view(v, x, "USD")
+    np.testing.assert_allclose(value, [4000, 4000, 4000, 4000])
+
+
+def test_a_holding_before_its_first_bar_counts_at_its_cost() -> None:
+    """Bought on day 0 at 1,000 (with a fee of 5); its bars start on day 2 at 110."""
+    days = np.array([(D0 + timedelta(days=k)).toordinal() for k in (2, 3)])
+    late = perf.Prices(days, np.array([110.0, 121.0]), np.array([110.0, 121.0]), "USD")
+    txns = [_t(0, "opening_lot", symbol="AAA", units=10, amount=1000, fee=5)]
+    v, x, days_ = _run(txns, {"AAA": late}, 4)
+    value, flow = perf.in_view(v, x, "USD")
+    np.testing.assert_allclose(value, [1005, 1005, 1100, 1210])
+    np.testing.assert_allclose(flow, [1005, 0, 0, 0])
+    assert v.warnings == ["AAA: at its cost before its first bar (2026-01-03)"]
+    (since, *_) = perf.periods(days_, v, x, "USD", None)
+    assert since.twr == pytest.approx(1210 / 1005 - 1, rel=1e-12)
+
+
+def test_a_symbol_with_no_price_counts_at_cost_and_a_stale_close_is_carried() -> None:
+    txns = [
+        _t(0, "opening_lot", symbol="ZZZ", units=1, amount=50),
+        _t(0, "opening_lot", symbol="AAA", units=1, amount=100),
+    ]
+    v, x, _ = _run(txns, {"AAA": _prices([100])}, 10)
+    value, _ = perf.in_view(v, x, "USD")
+    assert value[-1] == 150
+    assert v.warnings == [
+        "ZZZ: no price, counted at its cost",
+        "AAA: price carried from 2026-01-01",
+    ]
+
+
+def test_a_balance_in_an_account_with_securities_is_a_check() -> None:
+    txns = [
+        _t(0, "deposit", amount=1000),
+        _t(0, "buy", symbol="AAA", units=10, amount=1000),
+        _t(1, "balance", amount=1150),
+    ]
+    v, x, _ = _run(txns, {"AAA": _prices([100, 110])}, 2)
+    value, _ = perf.in_view(v, x, "USD")
+    assert value[-1] == 1100
+    assert v.anchors == [perf.Anchor(1, D0 + timedelta(days=1), 1150, 1100, "USD", False)]
+
+
+def test_replay_ends_where_run_does() -> None:
+    txns = [
+        _t(0, "deposit", amount=1000),
+        _t(0, "buy", symbol="AAA", units=10, amount=1000),
+        _t(3, "sell", symbol="AAA", units=4, amount=480),
+        _t(5, "split", symbol="AAA", ratio=2),
+    ]
+    last = None
+    for _, state in book.replay(txns, lambda _: None):
+        last = (state.cash.copy(), {k: h.units for k, h in state.holdings.items() if h.lots})
+    whole = book.run(txns, lambda _: None)
+    assert last == (whole.cash, {k: h.units for k, h in whole.holdings.items()})
+
+
+def _fund(basket: perf.Basket | None, currency: Currency = "ILS") -> perf.Account:
+    return perf.Account(1, "study_fund", currency, basket)
+
+
+def test_a_fund_without_a_basket_steps_from_balance_to_balance() -> None:
+    txns = [
+        _t(0, "balance", "ILS", amount=100_000),
+        _t(2, "deposit", "ILS", amount=1_000),
+        _t(4, "balance", "ILS", amount=103_000),
+    ]
+    v, x, days = _run(txns, {}, 6, account=_fund(None))
+    value, flow = perf.in_view(v, x, "ILS")
+    np.testing.assert_allclose(value, [100_000, 100_000, 101_000, 101_000, 103_000, 103_000])
+    np.testing.assert_allclose(flow, [100_000, 0, 1_000, 0, 0, 0])
+    assert v.anchors == [perf.Anchor(1, days[4], 103_000, 101_000, "ILS", True)]
+    (since, *_) = perf.periods(days, v, x, "ILS", None)
+    assert since.twr == pytest.approx(103_000 / 101_000 - 1, rel=1e-12)
+
+
+def test_a_basket_moves_a_fund_between_balances_with_its_fees_and_the_dollar() -> None:
+    """A shekel fund on 60% a dollar index (half hedged), 40% cash, 0.5% a year and 1% of each
+    deposit: each day against a scalar model, then the next balance re-anchors it."""
+    adj = [100.0, 102.0, 101.0, 105.0, 104.0]
+    x = [3.5, 3.6, 3.55, 3.7, 3.7]
+    basket = perf.Basket((("IDX", 0.6),), cash=0.4, fee_balance=0.005, fee_deposit=0.01, hedged=0.5)
+    txns = [
+        _t(0, "balance", "ILS", amount=100_000),
+        _t(2, "deposit", "ILS", amount=2_000),
+        _t(4, "balance", "ILS", amount=106_000),
+    ]
+    v, rate, _ = _run(txns, {"IDX": _prices(adj, adj=adj)}, 5, x=x, account=_fund(basket))
+    value, _ = perf.in_view(v, rate, "ILS")
+    fee = (1 - 0.005) ** (1 / 365.25)
+    want = [100_000.0]
+    for t in range(1, 4):
+        local = adj[t] / adj[t - 1] - 1
+        fx = x[t] / x[t - 1] - 1
+        member = (1 + local) * (1 + 0.5 * fx) - 1
+        step = want[-1] * (1 + 0.6 * member) * fee
+        want.append(step + (2_000 * 0.99 if t == 2 else 0))
+    np.testing.assert_allclose(value[:4], want, rtol=1e-12)
+    assert value[4] == 106_000
+    (anchor,) = v.anchors
+    assert anchor.anchored
+    local = adj[4] / adj[3] - 1
+    assert anchor.estimate == pytest.approx(want[3] * (1 + 0.6 * local) * fee, rel=1e-12)
+
+
+def test_a_basket_member_with_no_bar_yet_adds_nothing_and_is_flagged() -> None:
+    days = np.array([(D0 + timedelta(days=k)).toordinal() for k in (2, 3)])
+    late = perf.Prices(days, np.array([10.0, 11.0]), np.array([10.0, 11.0]), "ILS")
+    basket = perf.Basket((("NEW", 1.0),))
+    txns = [_t(0, "balance", "ILS", amount=1000)]
+    v, x, _ = _run(txns, {"NEW": late}, 4, account=_fund(basket))
+    value, _ = perf.in_view(v, x, "ILS")
+    np.testing.assert_allclose(value, [1000, 1000, 1000, 1100])
+    assert v.warnings == ["NEW: no bar before 2026-01-02, 0 in the basket until then"]
+
+
+def test_a_model_portfolio_is_never_in_the_real_total() -> None:
+    items = {
+        1: perf.Account(1, "brokerage", "ILS"),
+        2: perf.Account(2, "model", "ILS", perf.Basket((("IDX", 1.0),))),
+    }
+    assert [a.id for a in perf.accounts_of(items, None)] == [1]
+    assert [a.id for a in perf.accounts_of(items, 2)] == [2]
+
+
+def test_periods_start_at_the_later_of_their_own_start_and_the_portfolios() -> None:
+    n = 500
+    first = D0 - timedelta(days=n - 1)
+    days = [first + timedelta(days=k) for k in range(n)]
+    value = np.linspace(100, 200, n)
+    flow = np.zeros(n)
+    flow[0] = 100
+    v = perf.Values(value, np.zeros(n), flow, np.zeros(n))
+    got = {p.name: p for p in perf.periods(days, v, np.ones(n), "ILS", None)}
+    assert got["Since start"].start == first
+    assert got["Year to date"].start == D0
+    assert got["1 year"].start == D0 - timedelta(days=364)
+    assert got["Since start"].twr == pytest.approx(1.0, rel=1e-12)
+    assert got["Since start"].twr_yearly == pytest.approx(2.0 ** (365.25 / n) - 1, rel=1e-12)
+    assert got["Year to date"].twr_yearly is None
+
+
+def test_the_benchmark_is_in_the_views_currency() -> None:
+    bench = _prices([100, 110], "USD")
+    days = _days(2)
+    x = np.array([3.5, 3.85])
+    growth = perf.benchmark_growth(bench, days, x, "ILS")
+    np.testing.assert_allclose(growth, [350, 423.5])
+    v = perf.Values(np.array([100.0, 121.0]), np.zeros(2), np.array([100.0, 0]), np.zeros(2))
+    (since, *_) = perf.periods(days, v, x, "ILS", growth)
+    assert since.benchmark == pytest.approx(423.5 / 350 - 1, rel=1e-12)
