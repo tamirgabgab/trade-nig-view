@@ -187,5 +187,5 @@ def test_the_allocation_shares_are_written_as_the_tab_writes_them(
     """Unsigned shares and drift, as ``AllocationTab`` writes them (formatFraction, money)."""
     rows = catalog.call("portfolio_allocation", {}, send)["answer"]["dimensions"]["holding"]
     shown = [r["display"] for r in rows]
-    assert sorted(d["drift"].startswith("−") for d in shown) == [False, True]  # Cash over
+    assert sorted(d["drift"].startswith("\u2212") for d in shown) == [False, True]  # Cash over
     assert "+" not in json.dumps(shown, ensure_ascii=False)
