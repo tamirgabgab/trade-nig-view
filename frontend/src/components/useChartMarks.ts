@@ -4,7 +4,8 @@ import { usePaperFills, type PaperFill } from '../api/accounts.ts';
 import { isIntraday, type Bar, type Interval } from '../api/bars.ts';
 import { useCalendar, type CalendarEvent, type EventKind } from '../api/calendar.ts';
 import { useJournal, type JournalEntry } from '../api/journal.ts';
-import { placeMarks, type EventMark, type MarkAt } from '../chart/eventMarks.ts';
+import { useLedgerChart, type LedgerChart } from '../api/ledger.ts';
+import { placeMarks, type CostLine, type EventMark, type MarkAt } from '../chart/eventMarks.ts';
 import { localDate } from './formatClock.ts';
 import { useNow } from './useNow.ts';
 import type { ChartMarks } from '../store/chartDefaults.ts';
@@ -22,7 +23,7 @@ const LOOK: Partial<
 };
 
 /** Groups the Object tree can hide (LP2): each one's marks drop from the chart while hidden. */
-export type MarkGroup = 'events' | 'journal' | 'paper';
+export type MarkGroup = 'events' | 'journal' | 'paper' | 'real';
 
 const DAY_S = 86_400;
 /** A symbol without a zone in the universe: the US exchanges'. */
@@ -108,6 +109,23 @@ function paperCandidates(fills: readonly PaperFill[]): Candidate[] {
   }));
 }
 
+/** The real accounts' buys (an arrow up) and sells (down) at their price, on the day's bar
+ *  (XY16). */
+function realCandidates(accounts: LedgerChart['accounts']): Candidate[] {
+  return accounts.flatMap((a) =>
+    a.trades.map((t, i) => ({
+      at: { day: t.day, edge: 'first' as const },
+      mark: {
+        id: `real:${String(a.account_id)}:${String(i)}`,
+        position: 'atPriceMiddle' as const,
+        shape: t.side === 'buy' ? ('arrowUp' as const) : ('arrowDown' as const),
+        tone: t.side === 'buy' ? ('up' as const) : ('down' as const),
+        price: t.price,
+      },
+    })),
+  );
+}
+
 /** Days from `today` to `day` (both 'YYYY-MM-DD'). */
 export function daysUntil(day: string, today: string): number {
   return Math.round(
@@ -130,7 +148,8 @@ export function openMark(id: string): void {
 
 /**
  * The chart's markers (LP2, ADR 0150): the calendar's events of `symbol` (E, D, S, H) and your
- * trades in it (the journal's fills and exits; the paper accounts' with their toggle), each on the
+ * trades in it (the journal's fills and exits; the paper accounts' with their toggle; the real
+ * accounts' buys and sells, and each one's average cost as `costs`, XY16), each on the
  * bar that holds its time (`placeMarks`), as Settings › Chart and the Object tree say. `next` is
  * the first event past the last bar (it has no bar yet): the legend's chip, counted from `today`,
  * the exchange's day (an event's date is one), never the display's.
@@ -150,7 +169,7 @@ export function useChartMarks({
   zone: string;
   hidden: ReadonlySet<MarkGroup>;
   enabled: boolean;
-}): { marks: EventMark[]; next: CalendarEvent | null; today: string } {
+}): { marks: EventMark[]; costs: CostLine[]; next: CalendarEvent | null; today: string } {
   const today = localDate(Math.floor(useNow(60_000).getTime() / 1000), zone);
   const marks = useSettingsStore((s) => s.chart.marks);
   const anyEvent = marks.earnings || marks.dividends || marks.splits || marks.halfDays;
@@ -167,15 +186,24 @@ export function useChartMarks({
   );
   const journal = useJournal(enabled && marks.journal && !hidden.has('journal'));
   const paper = usePaperFills(symbol, enabled && marks.paper && !hidden.has('paper'));
+  const realOn = marks.ledger && !hidden.has('real');
+  const real = useLedgerChart(symbol, enabled && realOn);
 
   return useMemo(() => {
     const events = hidden.has('events') ? [] : (calendar.data?.events ?? []);
+    const shown = realOn
+      ? (real.data?.accounts ?? []).filter((a) => !marks.ledgerOff.includes(a.account_id))
+      : [];
+    const costs = shown.flatMap((a) =>
+      a.average_cost === null ? [] : [{ price: a.average_cost, title: `${a.name} cost` }],
+    );
     const candidates = [
       ...eventCandidates(events, marks),
       ...(marks.journal && !hidden.has('journal')
         ? journalCandidates(journal.data?.entries ?? [], symbol)
         : []),
       ...(marks.paper && !hidden.has('paper') ? paperCandidates(paper.data ?? []) : []),
+      ...realCandidates(shown),
     ];
     const times = bars.map((b) => b.time);
     const placed = placeMarks(
@@ -194,6 +222,19 @@ export function useChartMarks({
       const look = LOOK[e.kind];
       return look !== undefined && marks[look.key] && e.date > lastDay && e.date >= today;
     });
-    return { marks: out, next: next ?? null, today };
-  }, [calendar.data, journal.data, paper.data, marks, hidden, bars, interval, zone, symbol, today]);
+    return { marks: out, costs, next: next ?? null, today };
+  }, [
+    calendar.data,
+    journal.data,
+    paper.data,
+    real.data,
+    realOn,
+    marks,
+    hidden,
+    bars,
+    interval,
+    zone,
+    symbol,
+    today,
+  ]);
 }

@@ -88,7 +88,14 @@ export interface ChartMarks {
   halfDays: boolean;
   journal: boolean;
   paper: boolean;
+  /** The real portfolio's trades and each account's average cost (XY16). */
+  ledger: boolean;
+  /** The real accounts hidden from the chart (a new account shows). */
+  ledgerOff: number[];
 }
+
+/** The marks that are a switch each. */
+export type MarkSwitch = Exclude<keyof ChartMarks, 'ledgerOff'>;
 
 export const CHART_MARKS: ChartMarks = {
   earnings: true,
@@ -97,6 +104,8 @@ export const CHART_MARKS: ChartMarks = {
   halfDays: true,
   journal: true,
   paper: false,
+  ledger: true,
+  ledgerOff: [],
 };
 
 /** Under either size a chart of a grid is small (UX11). */
@@ -180,7 +189,8 @@ function sanitizeProfile(value: unknown): ProfileDefaults {
 
 function sanitizeMarks(value: unknown): ChartMarks {
   const r = isRecord(value) ? value : {};
-  const flag = (key: keyof ChartMarks) => (typeof r[key] === 'boolean' ? r[key] : CHART_MARKS[key]);
+  const flag = (key: MarkSwitch) => (typeof r[key] === 'boolean' ? r[key] : CHART_MARKS[key]);
+  const off = Array.isArray(r['ledgerOff']) ? (r['ledgerOff'] as unknown[]) : [];
   return {
     earnings: flag('earnings'),
     dividends: flag('dividends'),
@@ -188,6 +198,8 @@ function sanitizeMarks(value: unknown): ChartMarks {
     halfDays: flag('halfDays'),
     journal: flag('journal'),
     paper: flag('paper'),
+    ledger: flag('ledger'),
+    ledgerOff: off.filter((id): id is number => Number.isInteger(id) && (id as number) > 0),
   };
 }
 
@@ -215,6 +227,8 @@ export function chartDefaultsDoc(c: ChartDefaults): Omit<ChartDoc, keyof LookDoc
       half_days: c.marks.halfDays,
       journal: c.marks.journal,
       paper: c.marks.paper,
+      ledger: c.marks.ledger,
+      ledger_off: c.marks.ledgerOff,
     },
     profile: {
       rows: c.profile.rows,
@@ -261,7 +275,10 @@ export function chartDefaultsOf(doc: ChartDoc): ChartDefaults {
     adjusted: doc.adjusted,
     split: doc.split,
     smallChart: doc.small_chart,
-    marks: doc.marks === undefined ? undefined : { ...doc.marks, halfDays: doc.marks.half_days },
+    marks:
+      doc.marks === undefined
+        ? undefined
+        : { ...doc.marks, halfDays: doc.marks.half_days, ledgerOff: doc.marks.ledger_off },
     profile:
       doc.profile === undefined
         ? undefined

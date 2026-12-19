@@ -6,7 +6,7 @@ import { useIndicatorStore } from '../store/indicatorStore.ts';
 import { resetSettingsSync } from '../store/settingsSync.ts';
 import { useSettingsStore } from '../store/settingsStore.ts';
 import { useUiStore } from '../store/uiStore.ts';
-import { renderWithQuery } from '../test/render.tsx';
+import { renderWithQuery, stubApi } from '../test/render.tsx';
 import { SettingsDialog } from './SettingsDialog.tsx';
 
 beforeEach(() => {
@@ -130,5 +130,33 @@ describe('Settings › Chart (DEF4)', () => {
     expect(chart().defaultChart).toBeNull();
     useUiStore.getState().toast?.action?.run();
     expect(chart().defaultChart).toEqual(saved);
+  });
+});
+
+describe('Settings › Chart, the real trades (XY16)', () => {
+  afterEach(() => {
+    vi.unstubAllGlobals();
+  });
+
+  it('has a switch per real account under My real trades, a Model portfolio not among them', async () => {
+    stubApi({
+      '/api/ledger/accounts': {
+        body: [
+          { id: 1, name: 'Leumi', currency: 'ILS', kind: 'brokerage' },
+          { id: 2, name: 'Theory', currency: 'ILS', kind: 'model' },
+        ],
+      },
+    });
+    open();
+    expect(screen.getByRole('checkbox', { name: 'My real trades and average cost' })).toBeChecked();
+    const leumi = await screen.findByRole('checkbox', { name: 'Leumi' });
+    expect(screen.queryByRole('checkbox', { name: 'Theory' })).toBeNull();
+    fireEvent.click(leumi);
+    expect(chart().marks.ledgerOff).toEqual([1]);
+    fireEvent.click(leumi);
+    expect(chart().marks.ledgerOff).toEqual([]);
+    fireEvent.click(screen.getByRole('checkbox', { name: 'My real trades and average cost' }));
+    expect(chart().marks.ledger).toBe(false);
+    expect(screen.queryByRole('checkbox', { name: 'Leumi' })).toBeNull();
   });
 });

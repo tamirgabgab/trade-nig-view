@@ -40,7 +40,7 @@ import type { GapZone } from '../chart/gapLayer.ts';
 import { NO_PROFILES, type VolumeProfileView } from '../chart/volumeProfileLayer.ts';
 import { PROFILE_ROWS, VALUE_AREA } from '../drawings/volumeProfile.ts';
 import { paneDecimals, type LogicalRange } from '../chart/seriesData.ts';
-import type { EventMark } from '../chart/eventMarks.ts';
+import type { CostLine, EventMark } from '../chart/eventMarks.ts';
 import type { NewsMark, SignalMark } from '../chart/signalMarkers.ts';
 import { barSpan, barStarts, closedBy, intervalSeconds } from '../chart/syncTime.ts';
 import { zoneOffsetSeconds } from '../chart/timeZone.ts';
@@ -223,6 +223,7 @@ export const ChartArea = memo(function ChartArea({ slot = 0 }: ChartAreaProps) {
   const signalMarksRef = useRef<readonly SignalMark[]>([]);
   const newsMarksRef = useRef<readonly NewsMark[]>([]);
   const eventMarksRef = useRef<readonly EventMark[]>([]);
+  const costLinesRef = useRef<readonly CostLine[]>([]);
   const barsRef = useRef<readonly Bar[]>([]);
   const tradeBoxesRef = useRef<readonly TradeBox[]>([]);
   const equityMarksRef = useRef<EquityMarks | null>(null);
@@ -254,6 +255,7 @@ export const ChartArea = memo(function ChartArea({ slot = 0 }: ChartAreaProps) {
       engine?.setSignals(signalMarksRef.current);
       engine?.setNews(newsMarksRef.current);
       engine?.setEventMarks(eventMarksRef.current);
+      engine?.setCostLines(costLinesRef.current);
       engine?.setTrades(tradeBoxesRef.current);
       engine?.setEquity(equityMarksRef.current);
       engine?.setVolumeProfile(profileRef.current);
@@ -874,6 +876,10 @@ export const ChartArea = memo(function ChartArea({ slot = 0 }: ChartAreaProps) {
     eventMarksRef.current = sameSeries && !history.isLoading ? chartMarks.marks : [];
     engineRef.current?.setEventMarks(eventMarksRef.current);
   }, [chartMarks.marks, sameSeries, history.isLoading]);
+  useEffect(() => {
+    costLinesRef.current = sameSeries && !history.isLoading ? chartMarks.costs : [];
+    engineRef.current?.setCostLines(costLinesRef.current);
+  }, [chartMarks.costs, sameSeries, history.isLoading]);
 
   // The last backtest's trades (B2), on its own symbol and bars only; in a replay a trade still
   // open at the cursor shows up to it (B6). While practising, the user's own trades instead.

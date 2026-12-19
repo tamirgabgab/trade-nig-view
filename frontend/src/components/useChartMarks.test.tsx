@@ -163,3 +163,54 @@ it('counts the days to an event', () => {
   expect(daysUntil('2026-11-25', '2026-11-20')).toBe(5);
   expect(daysUntil('2027-03-15', '2027-03-14')).toBe(1); // across the US clock change
 });
+
+it("draws each real account's buys and sells and its cost line, but not a hidden account's (XY16)", async () => {
+  const account = (id: number, name: string, cost: number | null) => ({
+    account_id: id,
+    name,
+    trades: [
+      { day: '2026-11-17', side: 'buy', units: 5, price: 99.5 },
+      { day: '2026-11-19', side: 'sell', units: 2, price: 101 },
+    ],
+    average_cost: cost,
+  });
+  stubApi({
+    '/api/ledger/chart': {
+      body: {
+        symbol: 'AAPL',
+        currency: 'USD',
+        accounts: [account(1, 'Leumi', 99.5), account(2, 'IBI', 98), account(3, 'Old', null)],
+      },
+    },
+  });
+  useSettingsStore.setState((s) => ({
+    chart: { ...s.chart, marks: { ...s.chart.marks, ledgerOff: [2] } },
+  }));
+  const { result } = render();
+  await waitFor(() => {
+    expect(result.current.marks.filter((m) => m.id.startsWith('real:'))).toHaveLength(4);
+  });
+  const real = result.current.marks.filter((m) => m.id.startsWith('real:'));
+  expect(real.map((m) => [m.id, m.index, m.shape, m.price])).toEqual([
+    ['real:1:0', 1, 'arrowUp', 99.5],
+    ['real:1:1', 3, 'arrowDown', 101],
+    ['real:3:0', 1, 'arrowUp', 99.5],
+    ['real:3:1', 3, 'arrowDown', 101],
+  ]);
+  expect(result.current.costs).toEqual([{ price: 99.5, title: 'Leumi cost' }]);
+});
+
+it('draws no real trade with the switch off or the group hidden (XY16)', async () => {
+  stubApi({
+    '/api/ledger/chart': {
+      body: { symbol: 'AAPL', currency: 'USD', accounts: [
+        { account_id: 1, name: 'A', trades: [{ day: '2026-11-17', side: 'buy', units: 1, price: 1 }],
+          average_cost: 1 },
+      ] }, // prettier-ignore
+    },
+  });
+  const { result } = render(new Set<MarkGroup>(['real']));
+  await new Promise((settled) => setTimeout(settled, 50)); // any read had its time
+  expect(result.current.marks.some((m) => m.id.startsWith('real:'))).toBe(false);
+  expect(result.current.costs).toEqual([]);
+});

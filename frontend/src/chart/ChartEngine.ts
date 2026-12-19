@@ -80,7 +80,7 @@ import { ReplayLayer } from './replayLayer.ts';
 import { readChartTheme, withAlpha, type ChartTheme } from './theme.ts';
 import { newsSources, signalSources, type NewsMark, type SignalMark } from './signalMarkers.ts';
 import { TradeLayer, tradeSources, type TradeBox } from './tradeLayer.ts';
-import type { EventMark } from './eventMarks.ts';
+import type { CostLine, EventMark } from './eventMarks.ts';
 import { barSeconds } from './visibleRange.ts';
 import { DISPLAY_TIME_ZONE } from './timeZone.ts';
 import { dayStarts, SessionBreakLayer } from './sessionBreaks.ts';
@@ -459,6 +459,8 @@ export class ChartEngine {
   private signalMarks: readonly SignalMark[] = [];
   private newsMarks: readonly NewsMark[] = [];
   private eventMarks: readonly EventMark[] = [];
+  private costLines: readonly CostLine[] = [];
+  private costPriceLines: IPriceLine[] = [];
   private readonly markerClickListeners = new Set<(id: string) => void>();
   private timeZone = DISPLAY_TIME_ZONE;
   /** Compare: other symbols' bars, drawn as lines (on the % scale) in this order. */
@@ -927,6 +929,27 @@ export class ChartEngine {
     this.renderMarkers();
   }
 
+  /** Each real account's average cost of the symbol as a dotted line with its name on the price
+   *  axis (XY16); [] removes them. Kept across a change of chart type or theme. */
+  setCostLines(lines: readonly CostLine[]): void {
+    this.costLines = lines;
+    for (const line of this.costPriceLines) this.main.removePriceLine(line);
+    this.renderCostLines();
+  }
+
+  private renderCostLines(): void {
+    this.costPriceLines = this.costLines.map((line) =>
+      this.main.createPriceLine({
+        price: line.price,
+        title: line.title,
+        color: this.theme.compare2,
+        lineWidth: 1,
+        lineStyle: LineStyle.Dotted,
+        axisLabelVisible: true,
+      }),
+    );
+  }
+
   /** The calendar's events and your trades as markers (LP2), by bar index; [] removes them. A
    *  click on one reports its `id` to `onMarkerClick` (and places no drawing). */
   setEventMarks(marks: readonly EventMark[]): void {
@@ -1156,6 +1179,7 @@ export class ChartEngine {
     this.main.attachPrimitive(this.replayLayer);
     this.renderMain();
     this.renderMarkers();
+    this.renderCostLines(); // the old series took its lines with it
   }
 
   /** Price-axis mode (normal, logarithmic, percent) and auto-fit. */

@@ -258,6 +258,19 @@ export const useLedgerIncome = (settings: unknown) =>
     queryFn: withSettings('/income', (b) => checked(b, 'years', 'income') as LedgerIncome),
   });
 
+export type LedgerChart = Schemas['LedgerChart'];
+
+/** The real accounts' trades of `symbol` and their average cost, for the chart (XY16). */
+export const useLedgerChart = (symbol: string, enabled: boolean) =>
+  useQuery({
+    queryKey: [...LEDGER_KEY, 'chart', symbol],
+    queryFn: get(
+      `/chart?symbol=${encodeURIComponent(symbol)}`,
+      (b) => checked(b, 'accounts', 'chart') as LedgerChart,
+    ),
+    enabled,
+  });
+
 export const useLedgerTerms = () =>
   useQuery({
     queryKey: [...LEDGER_KEY, 'terms'],

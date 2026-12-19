@@ -479,3 +479,8 @@ div.dialog {
   margin: 0;
   overflow-wrap: anywhere;
 }
+
+/* A switch under another (Settings › Chart's real accounts, XY16). */
+.indent {
+  padding-inline-start: var(--space-4);
+}
