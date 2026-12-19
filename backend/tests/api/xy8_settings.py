@@ -20,14 +20,13 @@ def without_xy8(settings: dict[str, Any]) -> dict[str, Any]:
     assert settings["notifications"].pop("inbox_days") == default.notifications.inbox_days  # UT4
     assert settings["general"].pop("today_seen") is None  # UT5
     assert settings["general"].pop("planner_seen") == []  # UT7
-    assert settings["chart"].pop("navigator") is True  # UT8
     assert settings.pop("portfolio") == default.portfolio.model_dump(mode="json")  # XY14, XY15
     return without_def12(settings)
 
 
-#: DEF12 and DEF13's fields (ADR 0188), by section; each at today's value.
+#: DEF12 and DEF13's fields (ADR 0188), and UT8's navigator, by section; each at today's value.
 DEF12_FIELDS = {
-    "chart": ["profile"],
+    "chart": ["profile", "navigator"],  # and UT8's navigator, which the chart snapshots hold
     "dates": ["ics_event_min", "ics_months"],
     "market_data": ["background_min"],
     "claude": ["chat_kept", "chat_proposals", "chat_research_a_day", "chat_tool_calls"],
