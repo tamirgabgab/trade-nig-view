@@ -548,7 +548,10 @@ async function walkPortfolio(page: Page, collect: Collect): Promise<void> {
     await collect('Portfolio: import preview');
     await page.keyboard.press('Escape');
     // XY13: a holding's own prices, the Performance tab, and the Pension's basket.
-    await region.getByRole('button', { name: /^Prices of / }).first().click();
+    await region
+      .getByRole('button', { name: /^Prices of / })
+      .first()
+      .click();
     await page.getByRole('dialog', { name: /^Prices of / }).waitFor();
     await collect('Portfolio: prices of a symbol with no bars');
     await page.keyboard.press('Escape');
