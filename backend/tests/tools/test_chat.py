@@ -225,6 +225,20 @@ def test_the_research_lines_pass_the_guard_too(
     assert len(claude.bodies) == 1
 
 
+def test_a_conversation_past_claudes_window_says_to_start_a_new_one(
+    app_with_claude: TestClient, claude: Claude
+) -> None:
+    """Every question sends the whole history (ADR 0180): once it is past the context window,
+    the error says what to do instead of Claude's raw 400."""
+    too_long = {
+        "type": "error",
+        "error": {"type": "invalid_request_error", "message": "prompt is too long: 210000 tokens"},
+    }
+    claude.queue.append(httpx2.Response(400, json=too_long))
+    error = ask(app_with_claude)[-1][1]["message"]["error"]
+    assert "start a new conversation" in error
+
+
 def test_past_eight_calls_each_is_refused_and_claude_answers(
     app_with_claude: TestClient, claude: Claude
 ) -> None:
