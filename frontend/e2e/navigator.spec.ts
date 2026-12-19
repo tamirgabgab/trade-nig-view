@@ -106,3 +106,47 @@ test("a grid's small charts have none, and Settings › Chart turns it off", asy
   await dialog.getByRole('checkbox', { name: 'Navigator under the chart' }).uncheck();
   await expect(strip(page)).toHaveCount(0);
 });
+
+test('a drag held at the left edge loads older bars and carries on without a jump', async ({
+  page,
+}) => {
+  // AAPL has 6,500 daily bars; the first response holds the newest 5,000.
+  const firstDate = async () => {
+    const text = (await box(page).getAttribute('aria-valuetext')) ?? '';
+    const [d, m, y] = text.slice(0, 10).split('/').map(Number);
+    return Date.UTC(y ?? 0, (m ?? 1) - 1, d ?? 1);
+  };
+  const [s, b] = await Promise.all([strip(page).boundingBox(), box(page).boundingBox()]);
+  if (s === null || b === null) throw new Error('no navigator');
+  const y = s.y + s.height / 2;
+  const older = page.waitForResponse((r) => r.url().includes('before='), { timeout: 20_000 });
+  await page.mouse.move(b.x + b.width / 2, y);
+  await page.mouse.down();
+  await page.mouse.move(s.x + 2, y, { steps: 8 });
+  await older;
+  await expect(page.getByRole('status').filter({ hasText: 'Loading older bars' })).toBeHidden();
+  const before = await firstDate();
+  // Still held: the next moves go on from the window as it was, not 1,500 bars back.
+  await page.mouse.move(s.x + 12, y);
+  await page.mouse.move(s.x + 32, y);
+  await page.mouse.up();
+  expect(await firstDate()).toBeGreaterThanOrEqual(before);
+});
+
+test('a narrow box still moves by a drag in its middle', async ({ page }) => {
+  const canvas = await page.getByTestId('chart-canvas').boundingBox();
+  if (canvas === null) throw new Error('chart canvas not visible');
+  await page.mouse.move(canvas.x + canvas.width / 2, canvas.y + canvas.height / 2);
+  for (let i = 0; i < 20; i++) await page.mouse.wheel(0, -600);
+  const [s, b] = await Promise.all([strip(page).boundingBox(), box(page).boundingBox()]);
+  if (s === null || b === null) throw new Error('no navigator');
+  expect(b.width).toBeLessThan(8);
+  const y = s.y + s.height / 2;
+  await page.mouse.move(b.x + b.width / 2, y);
+  await page.mouse.down();
+  await page.mouse.move(b.x + b.width / 2 - 200, y, { steps: 4 });
+  await page.mouse.up();
+  const after = await box(page).boundingBox();
+  expect(after?.x).toBeLessThan(b.x - 150);
+  expect(Math.abs((after?.width ?? 0) - b.width)).toBeLessThan(1);
+});
