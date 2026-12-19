@@ -566,5 +566,16 @@ with tested worked examples (`test_xy5_learn_examples.py`), and so do the report
 | 5 | The known limits left by the rounds | Written down and left: in the guide, in the close's ADR, and as later items in the ROADMAP |
 | 6 | The guide's screenshots | Only those that no longer match the screen, after guide-coverage and a read of the XY chapters against the screen |
 
+## Answers (2026-12-19, before XY18)
+XY18 was added after the close, at the user's request: the three known limits XY17 left (ADR 0198), each with the
+options laid out.
+
+| # | Question | Answer |
+|---|---|---|
+| 1 | A research run started while its answer is stopped | Shield the research proposal's check from the Stop: it finishes, the card and its tool result are kept, then the answer stops |
+| 2 | A weekly or monthly run's drawdown before 1990 | Count the trading days by the same symbol's daily bars from the cache; with none for a period, by weekdays (`np.busday_count`) |
+| 3 | PSAR's lookback by its factors | Left as a documented limit |
+| 4 | How the round is recorded | XY18 in the ROADMAP and this plan with a new ADR; ADR 0198 points to it; new demo steps in HANDOFF |
+
 ## Questions still open (each asked before its round)
-- None for XY17 (answered above).
+- None (XY18 answered above).
