@@ -41,7 +41,9 @@ function byYear(months: LedgerIncome['months']) {
  */
 export function IncomeTab() {
   const base = useSettingsStore((s) => s.portfolio.tax_base);
-  const query = useLedgerIncome(base);
+  const gains = useSettingsStore((s) => s.planner.gains_tax_pct);
+  const dividends = useSettingsStore((s) => s.planner.dividend_tax_pct);
+  const query = useLedgerIncome([base, gains, dividends]);
   const data = query.data;
   return (
     <div aria-label="Income and tax">

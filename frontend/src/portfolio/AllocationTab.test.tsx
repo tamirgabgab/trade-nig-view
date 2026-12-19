@@ -1,11 +1,18 @@
-import { screen, waitFor, within } from '@testing-library/react';
+import { act, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 
+import { savedNow } from '../store/settingsSync.ts';
+import { useSettingsStore } from '../store/settingsStore.ts';
 import { jsonResponse, renderWithQuery, stubApi } from '../test/render.tsx';
 import { AllocationTab } from './AllocationTab.tsx';
 import { IncomeTab } from './IncomeTab.tsx';
 import { RiskTab } from './RiskTab.tsx';
 import { TermsDialog } from './TermsDialog.tsx';
+
+vi.mock('../store/settingsSync.ts', async (actual) => ({
+  ...(await actual<typeof import('../store/settingsSync.ts')>()),
+  savedNow: vi.fn(() => Promise.resolve()),
+}));
 
 const BROKER = { id: 1, name: 'Broker', currency: 'ILS', kind: 'brokerage' } as const;
 const group = (name: string, value: number, weight: number, target: number | null) => ({
@@ -280,4 +287,36 @@ test('the income tab sums the dividends by year and saves the carried loss', asy
       body: { amount: 300, year: 2024 },
     });
   });
+});
+
+test('the income is asked again, after the save, when the Planner tax rates change', async () => {
+  const empty = {
+    months: [],
+    expected: [],
+    not_covered: [],
+    years: [],
+    carried_loss: null,
+    tax_base: 'law',
+    not_modelled: [],
+    warnings: [],
+  };
+  stubApi({
+    '/api/ledger/income': (url, init) => {
+      record(url, init);
+      return jsonResponse(empty);
+    },
+  });
+  vi.mocked(savedNow).mockClear();
+  renderWithQuery(<IncomeTab />);
+  await waitFor(() => {
+    expect(sent).toHaveLength(1);
+  });
+  const { planner, set } = useSettingsStore.getState();
+  act(() => {
+    set({ planner: { ...planner, gains_tax_pct: planner.gains_tax_pct + 3 } });
+  });
+  await waitFor(() => {
+    expect(sent).toHaveLength(2);
+  });
+  expect(savedNow).toHaveBeenCalledTimes(2);
 });

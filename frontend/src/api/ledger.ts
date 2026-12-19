@@ -1,5 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 
+import { savedNow } from '../store/settingsSync.ts';
 import { apiDelete, apiGet, apiPost, apiPut, checked, type Schemas } from './client.ts';
 
 /**
@@ -236,16 +237,25 @@ export const useLedgerAllocation = () =>
   });
 
 /** `extra` keys a read on what changes its answer besides the ledger (the settings it reads). */
-export const useLedgerRisk = (extra: unknown) =>
+/** A read of what the backend computes with the saved settings: `settings` (the ones it reads)
+ *  are in the key, and the change waiting to be saved is sent first. */
+const withSettings =
+  <T>(path: string, parse: (b: unknown) => T) =>
+  async () => {
+    await savedNow();
+    return apiGet(`/ledger${path}`, parse);
+  };
+
+export const useLedgerRisk = (settings: unknown) =>
   useQuery({
-    queryKey: [...LEDGER_KEY, 'risk', extra],
-    queryFn: get('/risk', (b) => checked(b, 'checks', 'risk') as LedgerRisk),
+    queryKey: [...LEDGER_KEY, 'risk', settings],
+    queryFn: withSettings('/risk', (b) => checked(b, 'checks', 'risk') as LedgerRisk),
   });
 
-export const useLedgerIncome = (extra: unknown) =>
+export const useLedgerIncome = (settings: unknown) =>
   useQuery({
-    queryKey: [...LEDGER_KEY, 'income', extra],
-    queryFn: get('/income', (b) => checked(b, 'years', 'income') as LedgerIncome),
+    queryKey: [...LEDGER_KEY, 'income', settings],
+    queryFn: withSettings('/income', (b) => checked(b, 'years', 'income') as LedgerIncome),
   });
 
 export const useLedgerTerms = () =>
