@@ -15,7 +15,7 @@ lagging span :math:`d - 1` bars to the LEFT, where :math:`d` is the displacement
 :math:`t - d + 1`, given as ``cloud_a`` and ``cloud_b`` (not drawn; for rules:
 "close above the cloud"). The lagging span is not readable by a rule: where it is drawn, it shows
 a close the bar under it did not know yet. TradingView defaults: 9 / 26 / 52 / 26. Warm-up: the
-cloud under the bar starts last, at :math:`s - 1 + d - 1`.
+cloud under the bar starts last, at :math:`\max(c, b, s) - 1 + d - 1`.
 """
 
 from __future__ import annotations
@@ -92,7 +92,7 @@ SPEC = IndicatorSpec(
             "cloud_b", "Cloud B (under the bar)", "line", "#EF9A9A", style={"display": "none"}
         ),
     ),
-    warmup=lambda p: int(p["span_b_length"]) - 1 + lead(p),
+    warmup=lambda p: max(int(p[k]) for k in LENGTHS) - 1 + lead(p),
     compute=compute,
     learn_slug="ichimoku",
     description="Tenkan, Kijun and a cloud drawn ahead: trend, support and momentum in one view.",

@@ -276,6 +276,15 @@ class LedgerIncome(BaseModel):
 # The shared state of today
 
 
+def _trades(account: perf.Account, txns: list[book.Txn]) -> bool:
+    """An account new money may go to: not valued by its balances, and a brokerage, cash or
+    investment provident fund account (self-directed), or a fund that has traded (a pension fund
+    with only its deposits typed buys nothing)."""
+    mine = [t for t in txns if t.account_id == account.id]
+    own = account.kind in {"brokerage", "cash", "investment_provident_fund"}
+    return not perf.by_balances(account, mine) and (own or any(t.kind in book.TRADES for t in mine))
+
+
 class _Today:
     """The real accounts' positions on the last day, and what they were built from."""
 
@@ -302,11 +311,7 @@ class _Today:
             self.classify,
         )
         self.warnings = [*self.market.warnings, *warnings]
-        self.tradable = sorted(
-            a.id
-            for a in chosen
-            if not perf.by_balances(a, [t for t in self.txns if t.account_id == a.id])
-        )
+        self.tradable = sorted(a.id for a in chosen if _trades(a, self.txns))
 
     def classify(self, symbol: str) -> tuple[str | None, str | None]:
         info = symbol_info(self.universe, symbol)
@@ -541,6 +546,9 @@ def portfolio_income(
     settings: Settings,
     calendar: Annotated[CalendarStore, Depends(get_calendar_store)],
     refresher: Annotated[CalendarRefresher | None, Depends(get_calendar_refresher)],
+    fetch: Annotated[
+        bool, Query(description="Ask the calendar to fetch the held symbols (false: read only)")
+    ] = True,
 ) -> LedgerIncome:
     """Dividends received by month, the ones the calendar expects, and the tax years
     (estimated: a summary to read, not a filing)."""
@@ -577,7 +585,7 @@ def portfolio_income(
         dividend_rate,
         today.days[-1].year,
     )
-    expected, not_covered = _expected(today, calendar, refresher)
+    expected, not_covered = _expected(today, calendar, refresher if fetch else None)
     return LedgerIncome(
         months=[LedgerMonth(**asdict(x)) for x in months],
         expected=[LedgerExpected(**asdict(e)) for e in expected],

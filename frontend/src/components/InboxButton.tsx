@@ -109,7 +109,8 @@ export function InboxButton() {
                 askFirst(
                   {
                     title: 'Clear every notification?',
-                    message: 'They cannot be put back.',
+                    message:
+                      'They cannot be put back, and Today no longer lists the alerts among them.',
                     confirmLabel: 'Clear notifications',
                     run: () => {
                       clear();

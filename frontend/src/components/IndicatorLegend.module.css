@@ -68,7 +68,7 @@
   align-items: center;
   gap: var(--space-1);
   min-width: 0;
-  color: var(--color-warning);
+  color: var(--color-warning-text);
   font-size: var(--text-small);
 }
 

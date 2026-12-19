@@ -18,8 +18,8 @@ from app.display import Kind, fmt, use_settings
 from app.models.settings import AppSettings
 from tests.skills.conftest import SKILLS, SKILLS_DIR, ca, load, openapi
 
-#: What a skill may read: the screens' own GETs, and the POSTs that compute without keeping
-#: anything of the user's (``ca.READ_POSTS``; a History Run and a backtest count a trial).
+#: What a skill may read: the screens' own GETs, and the POSTs that compute (``ca.READ_POSTS``;
+#: a History Run and a backtest count a trial, and a backtest is kept in Recent runs, ADR 0173).
 READS = (
     frozenset(
         {
@@ -36,7 +36,6 @@ READS = (
             "GET /regime",
             "GET /earnings/{symbol}",
             "GET /alerts",
-            "GET /journal",
             "GET /volatility",
             "GET /risk",
             "GET /accounts",
@@ -45,8 +44,11 @@ READS = (
     )
     | ca.READ_POSTS
 )
+#: Reads that write: ``GET /journal`` joins the closed decisions' outcomes into ``app.db`` unless
+#: sent with ``settle=false`` (the catalogue's journal tool sends it), so only a writing skill.
+SETTLES = frozenset({"GET /journal"})
 #: What a skill may write, after the user's yes (answer 9): the alerts and the decision journal.
-WRITES = frozenset(
+WRITES = SETTLES | frozenset(
     {
         "POST /alerts",
         "PUT /alerts/{alert_id}",
@@ -109,7 +111,8 @@ def test_every_endpoint_is_in_the_schema_and_allowed(name: str) -> None:
         assert method.lower() in paths.get(f"/api{route}", {}), template
         assert template in READS | WRITES, template
         assert not NEVER.search(template), template
-    assert set(module.WRITES) <= WRITES
+        assert template not in SETTLES or module.WRITES, template
+    assert set(module.WRITES) <= WRITES - SETTLES
     assert set(module.WRITES) <= set(module.ENDPOINTS)
     # Every non-GET the script declares is either one of its writes or a computing read.
     for template in module.ENDPOINTS:

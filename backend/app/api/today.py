@@ -292,7 +292,7 @@ def get_today(
 ) -> TodayResponse:
     now = moment.timestamp()
     boundary = now - DAY if since is None else since
-    messages = [m for m in inbox.list()[0] if m.created > boundary]
+    messages = inbox.since(boundary)
     state = request.app.state
     lists = list_watchlists(universe, watchlists).watchlists
     watched = list(dict.fromkeys(s for w in lists for c in w.sections for s in c.symbols))

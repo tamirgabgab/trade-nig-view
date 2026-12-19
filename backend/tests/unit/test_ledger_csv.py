@@ -113,6 +113,81 @@ def test_numbers_as_israeli_exports_write_them(text: str, value: float | None) -
     assert number(text) == value
 
 
+@pytest.mark.parametrize(
+    ("text", "comma", "value"),
+    [
+        ("0,125", False, 0.125),  # a leading zero is never thousands
+        ("1.234,56", False, 1234.56),  # the last mark is the decimal one
+        ("1,234.56", True, 1234.56),
+        ("12,345", True, 12.345),  # a semicolon file's comma is decimal
+        ("1.500", True, 1500.0),
+        ("1,500", False, 1500.0),
+    ],
+)
+def test_the_decimal_mark_is_the_last_one_or_the_files(
+    text: str, comma: bool, value: float
+) -> None:
+    assert number(text, decimal_comma=comma) == value
+
+
+def test_a_semicolon_files_comma_is_decimal_in_the_rows() -> None:
+    text = "Date;Type;Symbol;Qty;Price;Amount\n05.01.26;buy;LUMI.TA;10;12,345;123,45\n"
+    mapping = ColumnMapping(
+        columns={
+            "day": "Date",
+            "kind": "Type",
+            "symbol": "Symbol",
+            "units": "Qty",
+            "price": "Price",
+            "amount": "Amount",
+        },
+        currency="ILS",
+    )
+    (row,) = parse(table(text.encode()), mapping, 1)
+    assert row.txn is not None
+    assert (row.txn.price, row.txn.amount) == (12.345, 123.45)
+
+
+def test_a_semicolon_file_with_decimal_points_keeps_them() -> None:
+    """The decimal mark is the file's numbers', not its delimiter's: dots after one or two digits
+    are decimal, so ``2.500`` units are 2.5 and a ``1,234`` fee is a thousand and more."""
+    text = "Date;Type;Symbol;Qty;Price;Fee\n05.01.26;buy;AAA;2.500;1.25;1,234\n"
+    mapping = ColumnMapping(
+        columns={
+            "day": "Date",
+            "kind": "Type",
+            "symbol": "Symbol",
+            "units": "Qty",
+            "price": "Price",
+            "fee": "Fee",
+        },
+        currency="ILS",
+    )
+    (row,) = parse(table(text.encode()), mapping, 1)
+    assert row.txn is not None
+    assert (row.txn.units, row.txn.price, row.txn.fee) == (2.5, 1.25, 1234)
+
+
+def test_a_semicolon_file_whose_numbers_do_not_tell_reads_decimal_commas() -> None:
+    """Every mark with three digits after it: a semicolon file is Excel's where the comma is
+    decimal, so ``12,345`` is 12.345 and ``1.234`` a thousand."""
+    text = "Date;Type;Symbol;Qty;Price;Fee\n05.01.26;buy;AAA;100;12,345;1.234\n"
+    mapping = ColumnMapping(
+        columns={
+            "day": "Date",
+            "kind": "Type",
+            "symbol": "Symbol",
+            "units": "Qty",
+            "price": "Price",
+            "fee": "Fee",
+        },
+        currency="ILS",
+    )
+    (row,) = parse(table(text.encode()), mapping, 1)
+    assert row.txn is not None
+    assert (row.txn.price, row.txn.fee) == (12.345, 1234)
+
+
 def test_a_cell_that_is_not_a_number_is_a_row_error() -> None:
     with pytest.raises(ValueError, match="abc"):
         number("abc")

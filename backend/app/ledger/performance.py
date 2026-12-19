@@ -266,6 +266,15 @@ def securities(
             factor = _split_factor(splits[h.symbol], d)
             out.add(h.currency, i, holding_value(h, price_of(h.symbol), d, factor, x[i], flags))
         for (_, currency), amount in cash.items():
+            # A deposit typed after the trades it paid for is the money their shortfall already
+            # counted: it fills what the book's cash lacked before it, not twice.
+            deposited = sum(
+                t.amount or 0.0 for t in today if t.kind == "deposit" and t.currency == currency
+            )
+            back = min(put_in[currency], deposited, max(0.0, deposited - amount))
+            if back > EMPTY:
+                put_in[currency] -= back
+                out.flow(currency, i, -back)
             # Cash below 0 (trades with no deposit typed): the shortfall came from outside.
             short = -(amount + put_in[currency])
             if short > EMPTY:

@@ -57,7 +57,8 @@ def test_parabolic_sar_md() -> None:
 
 
 def test_aroon_md() -> None:
-    f = _frame([1, 3, 2, 2, 1], [5, 4, 4, 6, 7], [1, 3, 2, 2, 1])
+    f = _frame([7, 9, 8, 8, 7], [5, 4, 4, 6, 7], [6, 5, 7, 7, 7])
+    assert all(lo <= c <= hi for hi, lo, c in zip(f.high, f.low, f.close, strict=True))
     out = CATALOG["aroon"].run(f, {"length": 2})
     _same(out["up"], [NAN, NAN, 50, 0, 50])
     _same(out["down"], [NAN, NAN, 100, 50, 0])

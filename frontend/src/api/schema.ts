@@ -4229,7 +4229,8 @@ export interface paths {
         post?: never;
         /**
          * Delete Account
-         * @description The account with every transaction and import of it (the page asks first).
+         * @description The account with every transaction and import of it, and the targets by account when they
+         *     name it (the page asks first).
          */
         delete: operations["delete_account_api_ledger_accounts__account_id__delete"];
         options?: never;
@@ -39837,7 +39838,10 @@ export interface operations {
     };
     portfolio_income_api_ledger_income_get: {
         parameters: {
-            query?: never;
+            query?: {
+                /** @description Ask the calendar to fetch the held symbols (false: read only) */
+                fetch?: boolean;
+            };
             header?: never;
             path?: never;
             cookie?: never;
@@ -39851,6 +39855,15 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["LedgerIncome"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
                 };
             };
         };

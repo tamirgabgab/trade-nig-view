@@ -55,7 +55,7 @@ EARLY_STUDY_TAX_PCT = 47.0
 BACKGROUND_FROM_WORLDS = 0
 
 
-# The objective (TY0, ADR 0198): what a study counts as better (``app.planner.objective``).
+# The objective (TY0, ADR 0199): what a study counts as better (``app.planner.objective``).
 ObjectiveKind = Literal[
     "end_value",
     "average",

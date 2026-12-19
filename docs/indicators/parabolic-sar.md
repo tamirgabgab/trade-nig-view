@@ -67,6 +67,10 @@ On the price pane: one blue dot a bar.
 - **TA-Lib differs.** TA-Lib decides the first trend from the first two bars' moves and clamps the SAR before testing
   the cross, where Pine (and ChartLab) tests first. On a bar where only the unclamped value crosses the price, Pine
   flips and TA-Lib does not, until a later flip joins them again. ChartLab follows Pine, as TradingView draws it.
+- **Where the history starts.** The SAR depends on its whole path: a chart window is computed from 250 bars before it,
+  where the two paths meet within a few flips at the defaults. With very small factors (a start of 0.002 and a maximum
+  of 0.02) they can take about 600 bars to meet, so the first bars of a window may differ from the same bars of the full
+  history.
 - **Costs.** Judge any rule built on it after costs and slippage, not on gross returns.
 
 ## Where it comes from

@@ -90,7 +90,8 @@ have yet. **Add split** opens the form with the split filled in, for you to conf
 ## Value and returns
 
 The **Performance** tab shows the account picked in **Account**, or every real account together (a Model portfolio
-is never in it), in **ILS** or **USD** (**Currency**; each day at that day's Bank of Israel rate).
+is never in it), in **ILS** or **USD** (**Currency**; each day at that day's Bank of Israel rate). The formulas, with
+a worked example: [The real portfolio's returns](learn:portfolio-returns).
 
 ![The Performance tab](img/portfolio-performance.png)
 
@@ -183,7 +184,8 @@ is a list to read: nothing is sent anywhere.
 
 ## Risk
 
-The **Risk** tab measures today's holdings in shekels, a day ahead.
+The **Risk** tab measures today's holdings in shekels, a day ahead ([The real portfolio's risk and
+tax](learn:portfolio-risk-tax) has the formulas and a worked example).
 
 ![The Risk tab](img/portfolio-risk.png)
 
@@ -200,7 +202,7 @@ The **Risk** tab measures today's holdings in shekels, a day ahead.
 
 ## Income and tax by year
 
-The **Income & tax** tab:
+The **Income & tax** tab (the tax's arithmetic: [The real portfolio's risk and tax](learn:portfolio-risk-tax)):
 
 ![The Income & tax tab](img/portfolio-income.png)
 

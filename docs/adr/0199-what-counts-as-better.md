@@ -1,4 +1,4 @@
-# ADR 0198 — What counts as better: one objective for Compare and Withdraw
+# ADR 0199 — What counts as better: one objective for Compare and Withdraw
 
 - Status: Accepted (2026-12-19)
 - Round: TY0 (`docs/TY_PLAN.md`); the user's answers are in "Answers (2026-12-19, before TY0)". At the default (the

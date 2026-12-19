@@ -1,6 +1,6 @@
 # Phase XY — Reports, classic indicators, Claude inside the interface, and my real portfolio (plan)
 
-- Status: **in progress.** Planned 2026-12-14; XY1 done 2026-12-17 (ADR 0172); XY2 and XY3 done 2026-12-17 in one session (ADR 0173); XY4 done 2026-12-17 (ADR 0175); XY5 and XY6 done 2026-12-17 in one session (ADR 0177); XY7 done 2026-12-17 (ADR 0179); XY8 and XY9 done 2026-12-18 in one session (ADR 0180); XY10 done 2026-12-18 (ADR 0183); XY11 done 2026-12-18 (ADR 0185); XY11b done 2026-12-18 (ADR 0187); XY12 done 2026-12-19 (ADR 0190); XY13 done 2026-12-19 (ADR 0191); XY14 and XY15 done 2026-12-19 in one session (ADR 0194); XY16 done 2026-12-19 (ADR 0197). XY17 is next.
+- Status: **done 2026-12-19.** Planned 2026-12-14; XY1 done 2026-12-17 (ADR 0172); XY2 and XY3 done 2026-12-17 in one session (ADR 0173); XY4 done 2026-12-17 (ADR 0175); XY5 and XY6 done 2026-12-17 in one session (ADR 0177); XY7 done 2026-12-17 (ADR 0179); XY8 and XY9 done 2026-12-18 in one session (ADR 0180); XY10 done 2026-12-18 (ADR 0183); XY11 done 2026-12-18 (ADR 0185); XY11b done 2026-12-18 (ADR 0187); XY12 done 2026-12-19 (ADR 0190); XY13 done 2026-12-19 (ADR 0191); XY14 and XY15 done 2026-12-19 in one session (ADR 0194); XY16 done 2026-12-19 (ADR 0197); XY17, the close, done 2026-12-19 (ADR 0198).
 - Asked for by the user on 2026-12-14: research open-source projects like ChartLab, then build the ideas the user
   picked out of fifteen proposals (1, 2, 3, 4, 6, 7, 9, 13, 14 and 15), with two of them widened: the chat with Claude
   inside the interface (14), which answers questions about the interface and proposes changes to the watchers and
@@ -552,5 +552,19 @@ Asked in Hebrew before any code of the round.
 | 11 | The transactions themselves | Readable too: a tool lists the ledger's transactions, without their notes |
 | 12 | Proposals on the ledger | None: the chat reads and explains, and proposes no change to the ledger, the targets or the portfolio's settings |
 
+## Answers (2026-12-19, before XY17)
+Asked in Hebrew before any work of the round. Checked first: the seven indicators (XY5, XY6) already have learn pages
+with tested worked examples (`test_xy5_learn_examples.py`), and so do the report's statistics
+(`drawdowns-rolling.md`) and the money-weighted return (`xirr.md`); the portfolio's returns, risk and tax have none.
+
+| # | Question | Answer |
+|---|---|---|
+| 1 | The phase's review | One `code-review` at high per track (A reports, B indicators, C Claude, D the portfolio), and one of the seams the plan names (the catalogue against the chat and the MCP server, the ledger against the Planner's tax, saved runs against the trial count); each finding fixed with a test |
+| 2 | The learn pages | Two new, with worked examples tested in pytest: `portfolio-returns` (TWR, MWR, the prices against the dollar, a basket anchored at a balance) and `portfolio-risk-tax` (component VaR, the warnings, the year's set-offs, the first-in-first-out cost); the guide links to them |
+| 3 | The combined demo | One list in the order of the screens that replaces the rounds' steps; the rounds' steps move to `docs/history`; it goes under "דמו שממתין לסוף" (UT9 is still open) |
+| 4 | The script on real data | `scripts/xy_real_run.py`, ChartLab running: every catalogue tool against the API, the seven indicators on real bars against TA-Lib, a saved run reopened, and the user's own ledger (performance, allocation, risk, tax); reads only, writes `data/xy-real-run.txt` (not in git) |
+| 5 | The known limits left by the rounds | Written down and left: in the guide, in the close's ADR, and as later items in the ROADMAP |
+| 6 | The guide's screenshots | Only those that no longer match the screen, after guide-coverage and a read of the XY chapters against the screen |
+
 ## Questions still open (each asked before its round)
-- None for XY16 (answered above).
+- None for XY17 (answered above).

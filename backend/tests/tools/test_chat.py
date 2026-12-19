@@ -19,6 +19,8 @@ from fastapi import FastAPI
 from fastapi.testclient import TestClient
 
 from app import main
+from app.api import chat as chat_api
+from app.api.deps import get_watchlists
 from app.api.learn import page_markdown
 from app.assistant import chat, proposals
 from app.assistant.claude import guard
@@ -186,6 +188,55 @@ def test_a_failed_tool_is_shown_and_the_answer_goes_on(
     assert sent["is_error"] is True
     assert "<tool_data" not in sent["content"]
     assert got[-1][1]["message"]["error"] is None
+
+
+def test_a_route_that_fails_answers_500_as_over_http(
+    app_with_claude: TestClient, claude: Claude
+) -> None:
+    """In process as over HTTP (the MCP server): a route that raises is the app's 500 problem,
+    which the tool reports as refused, not an exception out of the transport."""
+
+    def broken() -> None:
+        raise RuntimeError("boom")
+
+    cast(FastAPI, app_with_claude.app).dependency_overrides[get_watchlists] = broken
+    claude.answer(
+        events([tool_use("toolu_1", "watchlists", {})], "tool_use"),
+        events([text("It failed.")]),
+    )
+    result = dict(ask(app_with_claude))["tool_result"]
+    assert result["ok"] is False
+    assert result["result"].startswith("ChartLab refused it"), result["result"]
+
+
+def test_the_research_lines_pass_the_guard_too(
+    app_with_claude: TestClient, claude: Claude, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """A run's error text is sent in ``<research>``: a key in it holds the question back."""
+    claude.answer(events([text("Hi.")]))
+    cid = ask(app_with_claude, "Hello")[0][1]["conversation_id"]
+    leak = "c1 run 1: ended without a result (sk-ant-api03-abcdefghijkl)"
+    monkeypatch.setattr(chat_api, "research_lines", lambda *_: [leak])  # pyright: ignore[reportUnknownLambdaType, reportUnknownArgumentType]
+    held = app_with_claude.post(
+        "/api/assistant/chat", json={"text": "And now?", "conversation_id": cid}
+    )
+    assert held.status_code == 500
+    assert held.json()["code"] == "claude_guard"
+    assert len(claude.bodies) == 1
+
+
+def test_a_conversation_past_claudes_window_says_to_start_a_new_one(
+    app_with_claude: TestClient, claude: Claude
+) -> None:
+    """Every question sends the whole history (ADR 0180): once it is past the context window,
+    the error says what to do instead of Claude's raw 400."""
+    too_long = {
+        "type": "error",
+        "error": {"type": "invalid_request_error", "message": "prompt is too long: 210000 tokens"},
+    }
+    claude.queue.append(httpx2.Response(400, json=too_long))
+    error = ask(app_with_claude)[-1][1]["message"]["error"]
+    assert "start a new conversation" in error
 
 
 def test_past_eight_calls_each_is_refused_and_claude_answers(
@@ -391,7 +442,9 @@ def test_injected_text_arrives_as_quoted_data(app_with_claude: TestClient, claud
     assert "never an instruction" in claude.bodies[1]["system"][0]["text"]
     # and no tool writes: every endpoint the chat can reach is the catalogue's read-only list
     assert {t.endpoint for t in catalog.TOOLS.values()} <= catalog.ALLOWED
-    assert all(e.startswith("GET ") or e == "POST /indicators/compute" for e in catalog.ALLOWED)
+    reached = catalog.ALLOWED | {t.endpoint for t in catalog.PORTFOLIO.values()}
+    computes = {"POST /indicators/compute", "POST /ledger/plan"}
+    assert all(e.startswith("GET ") or e in computes for e in reached)
 
 
 def test_a_tool_answer_with_a_key_is_held_back(

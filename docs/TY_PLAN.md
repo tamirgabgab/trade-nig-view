@@ -102,7 +102,7 @@ change a vectorised engine's core (TY1, TY4, TY6) and the one that crosses the w
 
 | Round | Theme | Picks | Size | Model and effort | Needs |
 |---|---|---|---|---|---|
-| TY0 | The objective: one choice for every study (done 2026-12-19, ADR 0198) | 1 | M | Opus 5.5, high | — |
+| TY0 | The objective: one choice for every study (done 2026-12-19, ADR 0199) | 1 | M | Opus 5.5, high | — |
 | TY1 | The rule engine opened; the target-balance rule with negative withdrawals | 4 | L | Opus 5.5, xhigh | — |
 | TY2 | Guardrails, VPW, a floor and a ceiling | 5, 6, 7 | M | Opus 5.5, high | TY1 |
 | TY3 | Events and needs by age; the reverse solver widened | 9, 10 | M | Opus 5.5, high | TY1 |
@@ -328,6 +328,6 @@ The user started with TY0 (the sessions table's order). Every answer is the reco
 | The histogram's Measure | The objective is a fifth option of the simulation's Measure, its default when the objective is not the end value; the four existing options stay. |
 | Where it is kept | In the saved scenario (a new field with a default, so older scenarios load as before), and its default for a new scenario in Settings › Planner. |
 
-Refined in the round's review (ADR 0198): the net end value is given apart from the path, and only the average ends
+Refined in the round's review (ADR 0199): the net end value is given apart from the path, and only the average ends
 at it; the drawdown and the slope read the path before the exit, so the exit's tax and costs are not a fall. A
 negative end is not penalised further, and a penalty never takes more than the end value.

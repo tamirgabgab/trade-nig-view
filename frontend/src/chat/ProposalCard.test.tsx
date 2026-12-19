@@ -16,7 +16,7 @@ import { useStrategyStore } from '../store/strategyStore.ts';
 import { useUiStore } from '../store/uiStore.ts';
 import { INDICATORS, jsonResponse, stubApi } from '../test/render.tsx';
 import { ChatMessageView } from './ChatMessageView.tsx';
-import { useLiveChat } from './liveChat.ts';
+import { markCard, useLiveChat } from './liveChat.ts';
 
 const CONVERSATION = 7;
 const kept: { id: string; state: string }[] = [];
@@ -158,10 +158,15 @@ beforeEach(() => {
       alerts.push({ method: init?.method ?? 'GET', path: '/api/alerts' });
       return jsonResponse({ ...ALERT_BODY, id: `a${String(alerts.length)}`, fired: 0 }, 201);
     },
-    '/api/alerts/a1': (_u, init) => {
-      alerts.push({ method: init?.method ?? 'GET', path: '/api/alerts/a1' });
-      return Promise.resolve(new Response(null, { status: 204 }));
-    },
+    ...Object.fromEntries(
+      ['/api/alerts/a1', '/api/alerts/a2'].map((path) => [
+        path,
+        (_u: URL, init?: RequestInit) => {
+          alerts.push({ method: init?.method ?? 'GET', path });
+          return Promise.resolve(new Response(null, { status: 204 }));
+        },
+      ]),
+    ),
   });
 });
 
@@ -222,6 +227,40 @@ describe('a proposal card', () => {
     });
   });
 
+  it('says when a card’s state was not kept, so a reload showing Apply is no surprise', async () => {
+    const path = `/api/assistant/conversations/${String(CONVERSATION)}/proposals/toolu_drawing`;
+    stubApi({ [path]: () => jsonResponse({ detail: 'boom' }, 500) });
+    show(DRAWING);
+    fireEvent.click(await screen.findByRole('button', { name: 'Dismiss' }));
+    await waitFor(() => {
+      expect(useLiveChat.getState().error).toMatch(/^The card's dismissed state was not kept/);
+    });
+  });
+
+  it('a state that failed is not sent over a newer one that was kept', async () => {
+    const path = `/api/assistant/conversations/${String(CONVERSATION)}/proposals/toolu_drawing`;
+    const sent: string[] = [];
+    let fail = true;
+    stubApi({
+      [path]: (_u: URL, init?: RequestInit) => {
+        sent.push((JSON.parse(init?.body as string) as { state: string }).state);
+        return fail ? jsonResponse({ detail: 'boom' }, 503) : jsonResponse({});
+      },
+    });
+    show(DRAWING);
+    fireEvent.click(await screen.findByRole('button', { name: 'Dismiss' }));
+    await waitFor(() => {
+      expect(useLiveChat.getState().error).toMatch(/not kept/);
+    });
+    fail = false;
+    act(() => {
+      markCard(CONVERSATION, DRAWING.id, 'proposed');
+    });
+    await waitFor(() => {
+      expect(sent).toEqual(['dismissed', 'proposed']);
+    });
+  });
+
   it('draws a dashed line marked as Claude’s, and Undo takes it off', async () => {
     show(DRAWING);
     expect(await screen.findByText('Draw a horizontal line at 187.50 on AAPL')).toBeTruthy();
@@ -259,6 +298,22 @@ describe('a proposal card', () => {
       expect(alerts.at(-1)).toEqual({ method: 'DELETE', path: '/api/alerts/a1' });
     });
     expect(stateOf(ALERT.id)).toBe('proposed');
+  });
+
+  it('an Undo right after a Redo deletes the alert the Redo made', async () => {
+    show(ALERT);
+    fireEvent.click(await screen.findByRole('button', { name: 'Apply' }));
+    await waitFor(() => {
+      expect(stateOf(ALERT.id)).toBe('applied');
+    });
+    toastUndo();
+    act(() => {
+      useHistoryStore.getState().redo();
+      useHistoryStore.getState().undo();
+    });
+    await waitFor(() => {
+      expect(alerts.at(-1)).toEqual({ method: 'DELETE', path: '/api/alerts/a2' });
+    });
   });
 
   it('loads screener rows and opens the screener; Undo puts the last rows back', async () => {

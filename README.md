@@ -309,6 +309,11 @@ user's machine.
   worth** tab with the Planner's apartment less its mortgage; and **Let Claude read my real portfolio** in Settings ›
   Keys & privacy (off at first): only then do the chat and the MCP server get eight read tools of the portfolio,
   which change nothing.
+- **Phase XY, reviewed** (XY17, ADR 0198): one review per track and of the seams, every finding fixed with a test
+  (MFI on a negative price, Ichimoku's warm-up, a late deposit no longer counted twice, CSV decimal commas, a
+  holding's currency exposure, Compare below the screen's rounding); learn pages for the real portfolio's returns and
+  for its risk and tax with tested worked examples; and `scripts/xy_real_run.py`, the phase on your real data, read
+  only (every catalogue tool, the seven indicators against TA-Lib, the newest saved run and your ledger).
 - **Day trading, reviewed** (ADR 0140): the Phase DT review register (`docs/DT_REVIEW.md`), a learn index page
   ("Day trading: the path, page by page") and the guide's "Day trading: where to start"; its open items closed
   (ADR 0144): "beats the constant" only by a Diebold-Mariano test at Settings' confidence, each odds source beside

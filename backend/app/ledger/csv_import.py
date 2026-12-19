@@ -11,7 +11,11 @@ lenient where those files are known to differ:
   row's dates and numbers are not, a report's title above is one cell), unless the mapping names
   the line. A blank header is named
   "Column n" and a repeated one "name (2)", so each column can be mapped.
-* **Numbers**: ``1,234.56``, ``1234,56`` (a decimal comma), ``(12.5)`` and ``12.5-`` as negatives,
+* **Numbers**: ``1,234.56``, ``1234,56`` and ``1.234,56`` (the last mark is the decimal one),
+  ``0,125`` (a leading zero is never thousands), and ``12,345`` is 12.345 in a file whose number
+  columns write decimal commas (``3250,5``, more of them than decimal points, or a semicolon file
+  where no mark tells); ``(12.5)`` and
+  ``12.5-`` as negatives,
   the minus sign U+2212, a currency sign or code beside the number (₪, $, ש"ח, NIS, USD).
   Amounts and units are read as their size: a buy shown negative is a buy, and a tax refund is a
   kind value the mapping names ``tax_refund``.
@@ -79,7 +83,11 @@ _CURRENCY_WORDS: dict[str, Currency] = {
     "usd": "USD",
 }
 _SIGNS = re.compile(r'₪|\$|ש["״]?ח|\bnis\b|\bils\b|\busd\b', re.IGNORECASE)
-_THOUSANDS = re.compile(r"^\d{1,3}(,\d{3})+(\.\d+)?$")
+_THOUSANDS = re.compile(r"^[1-9]\d{0,2}(,\d{3})+(\.\d+)?$")
+_DOT_THOUSANDS = re.compile(r"^[1-9]\d{0,2}(\.\d{3})+$")
+#: A mark that can only be decimal: one, two, or four or more digits after it (three are thousands).
+_DECIMAL = {mark: re.compile(rf"\d\{mark}(\d{{1,2}}|\d{{4,}})(?!\d)") for mark in ",."}
+NUMBERS: tuple[Field_, ...] = ("units", "price", "amount", "fee", "tax")
 
 
 class ColumnMapping(BaseModel):
@@ -139,9 +147,9 @@ def delimiter_of(text: str) -> str:
         return max(counts, key=lambda d: counts[d]) if any(counts.values()) else ","
 
 
-def number(text: str) -> float | None:
+def number(text: str, *, decimal_comma: bool = False) -> float | None:
     """A number as an Israeli export writes it (module docstring); None when empty. Raises
-    ValueError when the cell is not a number."""
+    ValueError when the cell is not a number. ``decimal_comma``: the file's comma is decimal."""
     s = _SIGNS.sub("", text).replace("\u00a0", "").replace(" ", "").strip()
     if not s or s in {"-", MINUS}:
         return None
@@ -153,10 +161,17 @@ def number(text: str) -> float | None:
     if s.startswith(("-", MINUS)):
         negative, s = not negative, s[1:]
     s = s.lstrip("+")
-    if "," in s and "." in s:
-        s = s.replace(",", "")
+    if "," in s and "." in s:  # the last mark is the decimal one
+        s = (
+            s.replace(".", "").replace(",", ".")
+            if s.rfind(",") > s.rfind(".")
+            else s.replace(",", "")
+        )
     elif "," in s:
-        s = s.replace(",", "") if _THOUSANDS.match(s) else s.replace(",", ".")
+        thousands = not decimal_comma and _THOUSANDS.match(s)
+        s = s.replace(",", "") if thousands else s.replace(",", ".")
+    elif decimal_comma and _DOT_THOUSANDS.match(s):
+        s = s.replace(".", "")
     value = float(s)
     if not math.isfinite(value):
         raise ValueError(text)
@@ -240,15 +255,25 @@ def parse(found: Table, mapping: ColumnMapping, account_id: int) -> list[ParsedR
         raise LedgerError(f"The file has no column {', '.join(unknown)}")
     index: dict[Field_, int] = {f: found.headers.index(h) for f, h in mapping.columns.items()}
     kinds: dict[str, KindValue] = {k.strip().lower(): v for k, v in mapping.kinds.items()}
+    comma = _decimal_comma(found, [i for f, i in index.items() if f in NUMBERS])
     out: list[ParsedRow] = []
     for n, (line, cells) in enumerate(found.body, start=1):
         try:
-            txn = _row(cells, index, mapping, kinds, account_id, -n)
+            txn = _row(cells, index, mapping, kinds, account_id, -n, comma)
             out.append(ParsedRow(line, cells, txn, None))
         except (ValueError, LedgerError) as exc:
             reason = exc.detail if isinstance(exc, LedgerError) else str(exc)
             out.append(ParsedRow(line, cells, None, reason))
     return out
+
+
+def _decimal_comma(found: Table, columns: list[int]) -> bool:
+    """True when the file's number columns write more decimal commas than decimal points, or as
+    many (none: every mark has three digits after it) in a semicolon file (Excel where the decimal
+    mark is a comma)."""
+    cells = [r[i] for _, r in found.body for i in columns if i < len(r)]
+    count = {m: sum(bool(p.search(c)) for c in cells) for m, p in _DECIMAL.items()}
+    return count[","] > count["."] or (count[","] == count["."] and found.delimiter == ";")
 
 
 def _row(
@@ -258,6 +283,7 @@ def _row(
     kinds: dict[str, KindValue],
     account_id: int,
     txn_id: int,
+    decimal_comma: bool,
 ) -> Txn:
     def cell(f: Field_) -> str:
         i = index.get(f)
@@ -265,7 +291,7 @@ def _row(
 
     def amount(f: Field_) -> float | None:
         try:
-            value = number(cell(f))
+            value = number(cell(f), decimal_comma=decimal_comma)
         except ValueError:
             raise ValueError(f"the {f.replace('_', ' ')} '{cell(f)}' is not a number") from None
         return None if value is None else abs(value)

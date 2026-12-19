@@ -25,6 +25,8 @@ does not show the accounts, the journal or the portfolio, and it has no "since t
   migration; until the first mark, Today looks a day back. The backend is stateless: the page sends `since`.
 - **One read, nothing new computed:** `GET /api/today?since=` gathers what the other stores hold, from the caches
   (nothing downloads). The fired messages are the inbox's alert, watcher and follow-up kinds after the boundary,
+  every one of them (`Inbox.since`, not the bell's 200 newest; UT9). The inbox is their record: its Clear all
+  (which says so) and its days (Settings › Notifications) drop them from Today too.
   and a failed backup is a data problem. An account's fills and the run it compares its equity with are chosen by
   when the journal wrote them (`wall`), not by their bar, so a late run of an old bar is still news. The journal's
   outcomes are its outcome rows written after the boundary, a voided decision left out. Data problems are the

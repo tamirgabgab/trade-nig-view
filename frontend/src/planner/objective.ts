@@ -3,7 +3,7 @@ import { oneOf } from '../components/formatNumber.ts';
 import { plainPercent, shekels } from './plannerFormat.ts';
 
 /**
- * What counts as better (TY0, ADR 0198): one objective for the whole Planner, scored by the
+ * What counts as better (TY0, ADR 0199): one objective for the whole Planner, scored by the
  * backend on each realization's real net worth (`app.planner.objective`). Settings › Planner
  * holds a new scenario's; a saved scenario keeps its own.
  */

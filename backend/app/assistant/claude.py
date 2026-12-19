@@ -258,6 +258,10 @@ def api_error(error: anthropic.APIError) -> ChartLabError:
         return ClaudeRateLimitedError(
             "Claude's rate limit was reached: wait a minute and try again"
         )
+    if isinstance(error, anthropic.BadRequestError) and "too long" in error.message.lower():
+        return ClaudeUnavailableError(
+            "This conversation is longer than Claude can read: start a new conversation"
+        )
     if isinstance(error, anthropic.APIStatusError):
         return ClaudeUnavailableError(f"Claude answered {error.status_code}: {error.message}")
     return ClaudeUnavailableError("Claude could not be reached (network or timeout)")
