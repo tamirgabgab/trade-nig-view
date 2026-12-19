@@ -27,7 +27,9 @@ window a run could start with no card: no progress, no Stop, no `<research>` lin
 - The research proposal's check is awaited through `asyncio.shield`. On a cancel the code waits for the check, keeps
   the card in the answer's parts and its tool result (`STARTED`) in the history, then re-raises: the answer is
   stopped as before, and the next question reports the run. It keeps waiting through every further cancel (a second
-  Stop, or the page closing), so none of them can drop the card.
+  Stop, or the page closing), so none of them can drop the card, but at most `STOP_WAIT_S` (10 s) from the first:
+  a check that hangs (a provider read stuck in its backoff) ends the answer anyway, without its card, so the
+  conversation is never held open.
 - `anyio.CancelScope(shield=True)` was tried first: it does not hold back asyncio's native `Task.cancel()`, which the
   Stop route sends. Only the research proposal is shielded; its check takes milliseconds, so a Stop is not felt as
   slower. The other proposals start nothing and stay cancellable at once.

@@ -71,6 +71,8 @@ TASK = "chat"
 SHOWN_CHARS = 20_000
 THINKING_BETA = "thinking-binding-controls-2026-08-01"
 STOPPED = "Stopped by the user"
+#: How long a Stop waits for a research proposal's check (it starts the run) before it stops anyway.
+STOP_WAIT_S = 10.0
 OVER_LIMIT = "Tool limit reached ({}): answer from what you have already read."
 OVER_PROPOSALS = "Proposal limit reached ({} an answer)"
 SHOWN = (
@@ -420,14 +422,17 @@ class _Loop:
             else:
                 # A Stop does not end the worker thread: the run it starts gets its card (XY18).
                 checking = asyncio.ensure_future(check)
-                stopped = False
+                loop, until = asyncio.get_running_loop(), None
                 while not checking.done():  # a second Stop (or the page closing) waits too
+                    left = None if until is None else max(0.0, until - loop.time())
                     try:
-                        await asyncio.shield(checking)
+                        await asyncio.wait_for(asyncio.shield(checking), left)
                     except asyncio.CancelledError:
-                        stopped = True
+                        until = until or loop.time() + STOP_WAIT_S
+                    except TimeoutError:  # a check that hangs: stopped without its card
+                        raise asyncio.CancelledError from None
                 card = checking.result()
-                if stopped:
+                if until is not None:
                     self.late = await self._shown(use, kind, card)
                     raise asyncio.CancelledError
         return await self._shown(use, kind, card, over)

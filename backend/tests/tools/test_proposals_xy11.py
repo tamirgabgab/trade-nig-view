@@ -384,6 +384,43 @@ def test_a_stop_while_the_research_is_proposed_keeps_its_card(
     assert f"{card['id']} run {run_id}: finished" in history[-1]["content"][0]["text"]
 
 
+def test_a_research_check_that_hangs_does_not_hold_the_stop_forever(
+    app_with_claude: TestClient, claude: Claude, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """A Stop waits for the research check at most ``STOP_WAIT_S``: a check that hangs past it
+    ends the answer anyway, so the conversation takes questions again."""
+    monkeypatch.setattr(chat, "STOP_WAIT_S", 0.2)
+    started, release = threading.Event(), threading.Event()
+
+    def hang(name: str, *rest: Any) -> proposals.ChatProposal:
+        started.set()
+        release.wait(10)
+        return proposals.refused(rest[1], "research", "", "released")
+
+    monkeypatch.setattr(proposals, "check", hang)
+    claude.answer(events([propose("propose_research_run", {"request": REQUEST}, 1)], "tool_use"))
+    began = time.monotonic()
+    with app_with_claude.stream("POST", "/api/assistant/chat", json={"text": "Find one"}) as r:
+        chunks = r.iter_text()
+        buffer = ""
+        while "event: start" not in buffer:
+            buffer += next(chunks)
+        cid = json.loads(re.search(r"data: (.*)", buffer).group(1))["conversation_id"]  # type: ignore[union-attr]
+
+        def stop() -> None:
+            started.wait(10)
+            app_with_claude.post(f"/api/assistant/chat/{cid}/stop")
+
+        stopper = threading.Thread(target=stop)
+        stopper.start()
+        got = parse([buffer, *chunks])
+        stopper.join()
+    release.set()
+    assert got[-1][1]["message"]["stopped"] is True
+    assert time.monotonic() - began < 5
+    assert not [d for n, d in got if n == "proposal"]
+
+
 def test_past_three_agent_variants_each_is_refused(
     app_with_claude: TestClient, claude: Claude, monkeypatch: pytest.MonkeyPatch
 ) -> None:
