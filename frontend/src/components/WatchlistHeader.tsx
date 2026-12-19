@@ -157,9 +157,7 @@ export function WatchlistHeader({ editor }: { editor: Editor }) {
             switch (naming.shown) {
               case 'watchlistNew':
                 // from an account's holdings: a list of your own with its symbols
-                return editor.readOnly && active !== undefined
-                  ? editor.copy(text)
-                  : editor.create(text);
+                return editor.readOnly ? editor.copy(text) : editor.create(text);
               case 'watchlistRename':
                 return editor.rename(text);
               case 'sectionAdd':

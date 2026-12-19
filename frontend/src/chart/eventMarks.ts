@@ -21,12 +21,6 @@ export type MarkAt = { day: string; edge: 'first' | 'last' } | { seconds: number
 
 /** A marker on bar `index` (of the bars given to `setBars`), its `id` reported by a click; its
  *  colour the chart theme's `tone`. */
-/** A real account's average cost of the symbol (XY16): a line on the price axis. */
-export interface CostLine {
-  price: number;
-  title: string;
-}
-
 export interface EventMark {
   index: number;
   id: string;
@@ -108,4 +102,10 @@ export function placeMarks(
     const i = lastAtOrBefore(starts, mark.seconds);
     return i >= 0 && mark.seconds < (starts[i] ?? 0) + length ? i : null;
   });
+}
+
+/** A real account's average cost of the symbol (XY16): a line on the price axis. */
+export interface CostLine {
+  price: number;
+  title: string;
 }

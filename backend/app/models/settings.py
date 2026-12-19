@@ -1397,8 +1397,8 @@ class Privacy(BaseModel):
 
     #: None: ``LOG_LEVEL`` of ``.env``.
     log_level: LogLevel | None = None
-    #: The real portfolio's read tools exist for the chat, the MCP server and the skills only
-    #: while this is on (CLAUDE.md §10, XY16); off at first.
+    #: The real portfolio's read tools exist for the chat and the MCP server only while this is
+    #: on (CLAUDE.md §10, XY16); off at first. No skill reads the ledger.
     portfolio_tools: bool = False
 
 

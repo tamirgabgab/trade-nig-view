@@ -389,10 +389,6 @@ class PortfolioPerformanceParams(_Params):
     benchmark: str = Field("^SP500TR", max_length=32, description="'' for none")
 
 
-class PortfolioRiskParams(_Params):
-    pass
-
-
 class PortfolioPlanParams(_Params):
     dimension: Literal["holding", "asset_type", "sector", "currency", "account"] = Field(
         description="The dimension whose saved targets the plan rebalances to"
@@ -402,7 +398,6 @@ class PortfolioPlanParams(_Params):
     account_id: int | None = Field(None, ge=1, description="The account the new money goes to")
 
 
-MONEY = Num("money")
 PORTFOLIO_SHARES: Numbers = dict.fromkeys(("weight", "target", "drift"), FRACTION)
 PORTFOLIO: dict[str, Tool] = {
     t.name: t
@@ -423,7 +418,7 @@ PORTFOLIO: dict[str, Tool] = {
             "GET /ledger/holdings",
             drop=("answer.holdings.*.lots",),
             numbers={
-                **dict.fromkeys(("cost", "average_cost", "amount"), MONEY),
+                **dict.fromkeys(("cost", "average_cost", "amount"), Num("money")),
                 **dict.fromkeys(("cost_ils", "average_cost_ils"), Num("money", currency="₪")),
             },
         ),
@@ -467,7 +462,7 @@ PORTFOLIO: dict[str, Tool] = {
             "The real portfolio's one-day VaR and ES (normal and historical, fractions of the "
             "covered value), each holding's part, what is left out, and the five warnings with "
             "their numbers against their thresholds.",
-            PortfolioRiskParams,
+            NoParams,
             "GET /ledger/risk",
         ),
         Tool(
@@ -486,7 +481,6 @@ PORTFOLIO: dict[str, Tool] = {
         ),
     )
 }
-PORTFOLIO_ALLOWED = frozenset(t.endpoint for t in PORTFOLIO.values())
 
 
 def portfolio_on(send: Send) -> bool:

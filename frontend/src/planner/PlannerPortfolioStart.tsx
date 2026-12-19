@@ -118,7 +118,11 @@ function StartDialog({ target, onClose }: { target: 'market' | 'withdraw'; onClo
       });
   };
   return (
-    <ModalShell title="Start from my portfolio" onClose={onClose} guide="guide-planner#portfolio">
+    <ModalShell
+      title="Start from my portfolio"
+      onClose={onClose}
+      guide="guide-planner#start-from-my-portfolio"
+    >
       <p className={styles.note}>
         {target === 'market'
           ? 'Today’s value of the accounts picked becomes one deposit on the plan’s first day, and their holdings the mix.'
