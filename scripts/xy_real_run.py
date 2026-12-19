@@ -121,12 +121,13 @@ def indicators(lines: list[str], symbol: str) -> None:
         np.array([b[k] for b in bars], dtype=float) for k in ("high", "low", "close", "volume")
     )
     lines.append(f"== The seven indicators on {symbol} 1D: {len(bars)} bars, against TA-Lib")
+    down, up = talib.AROON(h, lo, 14)
     checks = [
         ("roc", "roc", talib.ROC(c, 9)),
         ("willr", "percent_r", talib.WILLR(h, lo, c, 14)),
         ("cci", "cci", talib.CCI(h, lo, c, 20)),
-        ("aroon", "up", talib.AROON(h, lo, 14)[1]),
-        ("aroon", "down", talib.AROON(h, lo, 14)[0]),
+        ("aroon", "up", up),
+        ("aroon", "down", down),
     ]
     for indicator, output, theirs in checks:
         n, worst = _diff(_computed(symbol, indicator, output, times), theirs)
@@ -215,7 +216,7 @@ def ledger(lines: list[str]) -> None:
         + (" FIRED" if c["fired"] else "")
         for c in risk["checks"]
     ]
-    income = api("GET", "/ledger/income")
+    income = api("GET", "/ledger/income?fetch=false")  # read only: no download of the holdings
     lines += [
         f"  tax {y['year']}: net {y['net']:,.2f}, taxable {y['taxable']:,.2f}, tax {y['tax']:,.2f}"
         for y in income["years"]
