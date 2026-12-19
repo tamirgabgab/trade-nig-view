@@ -567,6 +567,13 @@ background: see [Settings](learn:guide-settings#chart).
 - **The mouse:** the wheel zooms, a drag scrolls, a drag on the price axis stretches it (and turns **auto** off), a
   double-click on it fits it again. `Alt+R` resets the view. **Scroll to the latest bar** appears when the newest
   bar is off screen, and older bars load as you scroll back.
+- **The navigator**, the strip under the time axis: every loaded bar as a line of closes, and the visible window
+  as a box (**Visible bars**). Drag the box to move the chart, drag one of its edges to zoom, click beside it to
+  jump there; the chart's own zoom and scroll move the box. The box's first and last dates show while the pointer
+  is over the strip. Dragging to the left end loads older bars, and the strip grows with them. In a replay it ends
+  at the replay's bar, so nothing after it shows. With the box focused, `←` and `→` move it a quarter of its width,
+  `Home` goes to the first bar and `End` to the latest. A grid's small charts have none; Settings › Chart ›
+  **Navigator under the chart** turns it off.
 - **Right-click** anywhere on a chart (on a drawing, it selects it first, and the menu starts with **Add alert on**
   the drawing when it can have one): **Reset chart view**, **Add indicator**, **Forecast from this bar** (the
   fan as it would have been drawn on that past bar, to compare with what followed), **Forecast from the last bar**

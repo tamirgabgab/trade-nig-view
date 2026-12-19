@@ -981,7 +981,8 @@ against XY10 to XY17 is the user's call. The questions before each round are at 
   (ADR 0193)
 - [x] UT7 — The Planner's results as a story: a sentence, the chart, the numbers; the assumptions folded
   (ADR 0195)
-- [ ] UT8 — A navigator under the chart: the whole history, the visible window as a box to drag
+- [x] UT8 — A navigator under the chart: the whole history, the visible window as a box to drag
+  (ADR 0196)
 - [ ] UT9 — The close: a review of the phase, the guide, one combined demo
 
 ### Phase SA — Small additions (planned 2026-12-18)
