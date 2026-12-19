@@ -4499,6 +4499,163 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/ledger/terms": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List Terms
+         * @description Each account's fee and tax exemption (the kind's when the flag is null).
+         */
+        get: operations["list_terms_api_ledger_terms_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/ledger/accounts/{account_id}/terms": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Save Terms */
+        put: operations["save_terms_api_ledger_accounts__account_id__terms_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/ledger/allocation": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Allocation
+         * @description Today's allocation in every dimension, against each dimension's targets.
+         */
+        get: operations["allocation_api_ledger_allocation_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/ledger/targets/{dimension}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Save Targets
+         * @description A dimension's target weights (percent); refused unless they sum to 100.
+         */
+        put: operations["save_targets_api_ledger_targets__dimension__put"];
+        post?: never;
+        /** Delete Targets */
+        delete: operations["delete_targets_api_ledger_targets__dimension__delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/ledger/plan": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Rebalancing Plan
+         * @description The rebalancing plan to a dimension's saved targets: a list to read, nothing is sent.
+         */
+        post: operations["rebalancing_plan_api_ledger_plan_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/ledger/risk": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Portfolio Risk
+         * @description VaR and ES of today's positions in shekels, each holding's part, and the warnings.
+         */
+        get: operations["portfolio_risk_api_ledger_risk_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/ledger/income": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Portfolio Income
+         * @description Dividends received by month, the ones the calendar expects, and the tax years
+         *     (estimated: a summary to read, not a filing).
+         */
+        get: operations["portfolio_income_api_ledger_income_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/ledger/carried-loss": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Save Carried Loss */
+        put: operations["save_carried_loss_api_ledger_carried_loss_put"];
+        post?: never;
+        /** Delete Carried Loss */
+        delete: operations["delete_carried_loss_api_ledger_carried_loss_delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/alerts": {
         parameters: {
             query?: never;
@@ -6429,6 +6586,7 @@ export interface components {
             privacy?: components["schemas"]["Privacy"];
             quant?: components["schemas"]["Quant"];
             notifications?: components["schemas"]["Notifications"];
+            portfolio?: components["schemas"]["PortfolioSettings"];
             my_defaults?: components["schemas"]["MyDefaults"];
         };
         /**
@@ -15555,6 +15713,45 @@ export interface components {
              */
             kind: "brokerage" | "study_fund" | "provident_fund" | "investment_provident_fund" | "pension" | "cash" | "model";
         };
+        /** LedgerAccountTax */
+        LedgerAccountTax: {
+            /** Account Id */
+            account_id: number;
+            /** Tax */
+            tax: number;
+        };
+        /** LedgerAllocation */
+        LedgerAllocation: {
+            /** As Of */
+            as_of: string | null;
+            /**
+             * Total
+             * @description Shekels, every real account (a Model portfolio is out)
+             */
+            total: number;
+            /** Dimensions */
+            dimensions: {
+                [key: string]: components["schemas"]["LedgerGroup"][];
+            };
+            /**
+             * Targets
+             * @description Percent, per dimension
+             */
+            targets: {
+                [key: string]: {
+                    [key: string]: number;
+                };
+            };
+            /** Active */
+            active: ("holding" | "asset_type" | "sector" | "currency" | "account") | null;
+            /**
+             * Tradable
+             * @description The accounts that trade (new money may go there)
+             */
+            tradable: number[];
+            /** Warnings */
+            warnings: string[];
+        };
         /** LedgerAnchor */
         LedgerAnchor: {
             /** Account Id */
@@ -15646,6 +15843,19 @@ export interface components {
              */
             weight: number;
         };
+        /** LedgerCarriedLossIn */
+        LedgerCarriedLossIn: {
+            /**
+             * Amount
+             * @description Shekels, a loss from before the ledger
+             */
+            amount: number;
+            /**
+             * Year
+             * @description The tax year it enters
+             */
+            year: number;
+        };
         /** LedgerCash */
         LedgerCash: {
             /** Account Id */
@@ -15657,6 +15867,107 @@ export interface components {
             currency: "ILS" | "USD";
             /** Amount */
             amount: number;
+        };
+        /** LedgerCheck */
+        LedgerCheck: {
+            /**
+             * Rule
+             * @enum {string}
+             */
+            rule: "holding" | "currency" | "sector" | "var_share" | "top5";
+            /** Name */
+            name: string | null;
+            /** Value */
+            value: number | null;
+            /** Threshold */
+            threshold: number;
+            /** Over */
+            over: string[];
+            /** Fired */
+            fired: boolean;
+        };
+        /** LedgerConversion */
+        LedgerConversion: {
+            /** Account Id */
+            account_id: number;
+            /**
+             * Sell
+             * @enum {string}
+             */
+            sell: "ILS" | "USD";
+            /**
+             * Buy
+             * @enum {string}
+             */
+            buy: "ILS" | "USD";
+            /** Amount */
+            amount: number;
+            /** Received */
+            received: number;
+        };
+        /** LedgerExcluded */
+        LedgerExcluded: {
+            /** Name */
+            name: string;
+            /** Value */
+            value: number;
+            /** Reason */
+            reason: string;
+        };
+        /** LedgerExpected */
+        LedgerExpected: {
+            /**
+             * Day
+             * Format: date
+             */
+            day: string;
+            /** Pay Date */
+            pay_date: string | null;
+            /** Symbol */
+            symbol: string;
+            /** Per Share */
+            per_share: number;
+            /** Units */
+            units: number;
+            /** Amount */
+            amount: number;
+            /**
+             * Currency
+             * @enum {string}
+             */
+            currency: "ILS" | "USD";
+            /** Amount Ils */
+            amount_ils: number;
+        };
+        /** LedgerGroup */
+        LedgerGroup: {
+            /** Name */
+            name: string;
+            /**
+             * Value
+             * @description Shekels
+             */
+            value: number;
+            /**
+             * Weight
+             * @description A fraction of the total
+             */
+            weight: number;
+            /**
+             * Target
+             * @description A fraction; null without targets
+             */
+            target: number | null;
+            /**
+             * Drift
+             * @description The weight less the target (a fraction)
+             */
+            drift: number | null;
+            /**
+             * Drift Value
+             * @description Shekels above (+) or below (-) the target
+             */
+            drift_value: number | null;
         };
         /** LedgerHolding */
         LedgerHolding: {
@@ -15753,6 +16064,30 @@ export interface components {
             /** Skipped */
             skipped: number;
         };
+        /** LedgerIncome */
+        LedgerIncome: {
+            /** Months */
+            months: components["schemas"]["LedgerMonth"][];
+            /** Expected */
+            expected: components["schemas"]["LedgerExpected"][];
+            /**
+             * Not Covered
+             * @description Held symbols the calendar has no dividends of
+             */
+            not_covered: string[];
+            /** Years */
+            years: components["schemas"]["LedgerTaxYear"][];
+            carried_loss: components["schemas"]["LedgerCarriedLossIn"] | null;
+            /**
+             * Tax Base
+             * @enum {string}
+             */
+            tax_base: "law" | "nominal";
+            /** Not Modelled */
+            not_modelled: string[];
+            /** Warnings */
+            warnings: string[];
+        };
         /** LedgerLot */
         LedgerLot: {
             /**
@@ -15766,6 +16101,17 @@ export interface components {
             cost: number;
             /** Cost Ils */
             cost_ils: number | null;
+        };
+        /** LedgerMonth */
+        LedgerMonth: {
+            /** Month */
+            month: string;
+            /** Gross */
+            gross: number;
+            /** Withheld */
+            withheld: number;
+            /** Net */
+            net: number;
         };
         /** LedgerPerformance */
         LedgerPerformance: {
@@ -15860,6 +16206,102 @@ export interface components {
              */
             dollar: number | null;
         };
+        /** LedgerPlan */
+        LedgerPlan: {
+            /** Trades */
+            trades: components["schemas"]["LedgerPlanTrade"][];
+            /** Conversions */
+            conversions: components["schemas"]["LedgerConversion"][];
+            /** Dropped */
+            dropped: components["schemas"]["LedgerPlanTrade"][];
+            /** Tax By Account */
+            tax_by_account: components["schemas"]["LedgerAccountTax"][];
+            /** Fees */
+            fees: number;
+            /** Tax */
+            tax: number;
+            /**
+             * Cost
+             * @description The fees and the tax, in shekels
+             */
+            cost: number;
+            /** Unfilled */
+            unfilled: components["schemas"]["LedgerUnfilled"][];
+            /** Before */
+            before: components["schemas"]["LedgerGroup"][];
+            /** After */
+            after: components["schemas"]["LedgerGroup"][];
+            /** Warnings */
+            warnings: string[];
+        };
+        /** LedgerPlanIn */
+        LedgerPlanIn: {
+            /**
+             * Dimension
+             * @enum {string}
+             */
+            dimension: "holding" | "asset_type" | "sector" | "currency" | "account";
+            /**
+             * Mode
+             * @default new_money
+             * @enum {string}
+             */
+            mode: "new_money" | "with_sales";
+            /**
+             * New Money
+             * @description Shekels
+             * @default 0
+             */
+            new_money: number;
+            /**
+             * Account Id
+             * @description Where the new money goes
+             */
+            account_id?: number | null;
+        };
+        /** LedgerPlanTrade */
+        LedgerPlanTrade: {
+            /** Account Id */
+            account_id: number;
+            /** Symbol */
+            symbol: string;
+            /**
+             * Side
+             * @enum {string}
+             */
+            side: "buy" | "sell";
+            /** Units */
+            units: number;
+            /** Price */
+            price: number;
+            /**
+             * Currency
+             * @enum {string}
+             */
+            currency: "ILS" | "USD";
+            /** Group */
+            group: string;
+            /** Gross */
+            gross: number;
+            /** Fee */
+            fee: number;
+            /** Gross Ils */
+            gross_ils: number;
+            /** Fee Ils */
+            fee_ils: number;
+            /**
+             * Taxable
+             * @description A sale's taxable shekels; null: not known
+             */
+            taxable: number | null;
+            /**
+             * Tax
+             * @description A sale's tax alone, in shekels
+             */
+            tax: number;
+            /** Reason */
+            reason: string;
+        };
         /** LedgerPreview */
         LedgerPreview: {
             /** Encoding */
@@ -15907,6 +16349,61 @@ export interface components {
              */
             price: number;
         };
+        /** LedgerRisk */
+        LedgerRisk: {
+            /** Level */
+            level: number;
+            /**
+             * Covered
+             * @description Shekels measured (riskless cash included)
+             */
+            covered: number;
+            /** Riskless */
+            riskless: number;
+            /** Periods */
+            periods: number;
+            /** Start */
+            start: string | null;
+            /** End */
+            end: string | null;
+            /** Var Normal */
+            var_normal: number | null;
+            /** Es Normal */
+            es_normal: number | null;
+            /** Var Historical */
+            var_historical: number | null;
+            /** Es Historical */
+            es_historical: number | null;
+            /** Lines */
+            lines: components["schemas"]["LedgerRiskLine"][];
+            /** Excluded */
+            excluded: components["schemas"]["LedgerExcluded"][];
+            /** Checks */
+            checks: components["schemas"]["LedgerCheck"][];
+            /** Note */
+            note: string | null;
+            /** Warnings */
+            warnings: string[];
+        };
+        /** LedgerRiskLine */
+        LedgerRiskLine: {
+            /** Name */
+            name: string;
+            /** Value */
+            value: number;
+            /** Weight */
+            weight: number;
+            /**
+             * Normal
+             * @description Its part of the Normal VaR (a fraction of the covered)
+             */
+            normal: number;
+            /**
+             * Historical
+             * @description Its part of the FHS VaR
+             */
+            historical: number;
+        };
         /** LedgerSplit */
         LedgerSplit: {
             /** Account Id */
@@ -15937,6 +16434,97 @@ export interface components {
             proposals: components["schemas"]["LedgerSplit"][];
             /** Warnings */
             warnings: string[];
+        };
+        /** LedgerTargetsIn */
+        LedgerTargetsIn: {
+            /**
+             * Weights
+             * @description Percent per group, summing to 100
+             */
+            weights: {
+                [key: string]: number;
+            };
+            /**
+             * Active
+             * @default true
+             */
+            active: boolean;
+        };
+        /** LedgerTaxYear */
+        LedgerTaxYear: {
+            /** Year */
+            year: number;
+            /** Gains */
+            gains: number;
+            /** Losses */
+            losses: number;
+            /** Net */
+            net: number;
+            /** Carried In */
+            carried_in: number;
+            /** Dividends */
+            dividends: number;
+            /** Withheld */
+            withheld: number;
+            /** Against Dividends */
+            against_dividends: number;
+            /** Refund */
+            refund: number;
+            /** Taxable */
+            taxable: number;
+            /** Tax */
+            tax: number;
+            /** Carried Out */
+            carried_out: number;
+            /** Tax Paid */
+            tax_paid: number;
+            /** Unknown */
+            unknown: number;
+        };
+        /** LedgerTerms */
+        LedgerTerms: {
+            /**
+             * Fee Min
+             * @description The smallest fee, in the account's
+             * @default 0
+             */
+            fee_min: number;
+            /**
+             * Fee Pct
+             * @description Percent of the trade
+             * @default 0
+             */
+            fee_pct: number;
+            /**
+             * Tax Exempt
+             * @description None: by the account's kind
+             */
+            tax_exempt?: boolean | null;
+            /**
+             * Exempt
+             * @description Exempt from capital-gains tax, by the flag or the kind
+             */
+            exempt: boolean;
+        };
+        /** LedgerTermsIn */
+        LedgerTermsIn: {
+            /**
+             * Fee Min
+             * @description The smallest fee, in the account's
+             * @default 0
+             */
+            fee_min: number;
+            /**
+             * Fee Pct
+             * @description Percent of the trade
+             * @default 0
+             */
+            fee_pct: number;
+            /**
+             * Tax Exempt
+             * @description None: by the account's kind
+             */
+            tax_exempt?: boolean | null;
         };
         /** LedgerTransaction */
         LedgerTransaction: {
@@ -16070,6 +16658,16 @@ export interface components {
              * @default
              */
             note: string;
+        };
+        /** LedgerUnfilled */
+        LedgerUnfilled: {
+            /** Group */
+            group: string;
+            /**
+             * Missing
+             * @description Shekels below the target that nothing can buy
+             */
+            missing: number;
         };
         /** LessonCell */
         LessonCell: {
@@ -19755,6 +20353,60 @@ export interface components {
             missing: string[];
             /** Failed */
             failed: string[];
+        };
+        /**
+         * PortfolioSettings
+         * @description Settings > Portfolio (XY14 and XY15, ADR 0193): the real portfolio's rebalancing plan, its
+         *     tax and its risk warnings. The fee and the tax exemption are each account's own (its dialog);
+         *     the gains and dividend rates are Settings > Planner's.
+         */
+        PortfolioSettings: {
+            /**
+             * Min Trade Ils
+             * @default 1000
+             */
+            min_trade_ils: number;
+            /**
+             * Max Fee Pct
+             * @default 1
+             */
+            max_fee_pct: number;
+            /**
+             * Tax Base
+             * @default law
+             * @enum {string}
+             */
+            tax_base: "law" | "nominal";
+            /**
+             * Var Level Pct
+             * @default 95
+             */
+            var_level_pct: number;
+            /**
+             * Warn Holding Pct
+             * @default 20
+             */
+            warn_holding_pct: number;
+            /**
+             * Warn Currency Pct
+             * @default 70
+             */
+            warn_currency_pct: number;
+            /**
+             * Warn Sector Pct
+             * @default 40
+             */
+            warn_sector_pct: number;
+            /**
+             * Warn Var Share Pct
+             * @default 30
+             */
+            warn_var_share_pct: number;
+            /**
+             * Warn Top5 Pct
+             * @default 60
+             */
+            warn_top5_pct: number;
         };
         /** PortfolioTail */
         PortfolioTail: {
@@ -38470,6 +39122,265 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["HTTPValidationError"];
                 };
+            };
+        };
+    };
+    list_terms_api_ledger_terms_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: components["schemas"]["LedgerTerms"];
+                    };
+                };
+            };
+        };
+    };
+    save_terms_api_ledger_accounts__account_id__terms_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                account_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["LedgerTermsIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    allocation_api_ledger_allocation_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LedgerAllocation"];
+                };
+            };
+        };
+    };
+    save_targets_api_ledger_targets__dimension__put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                dimension: "holding" | "asset_type" | "sector" | "currency" | "account";
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["LedgerTargetsIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    delete_targets_api_ledger_targets__dimension__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                dimension: "holding" | "asset_type" | "sector" | "currency" | "account";
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    rebalancing_plan_api_ledger_plan_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["LedgerPlanIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LedgerPlan"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    portfolio_risk_api_ledger_risk_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LedgerRisk"];
+                };
+            };
+        };
+    };
+    portfolio_income_api_ledger_income_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LedgerIncome"];
+                };
+            };
+        };
+    };
+    save_carried_loss_api_ledger_carried_loss_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["LedgerCarriedLossIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    delete_carried_loss_api_ledger_carried_loss_delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
         };
     };

@@ -12635,6 +12635,324 @@
         }
       }
     },
+    "/api/ledger/terms": {
+      "get": {
+        "tags": [
+          "ledger"
+        ],
+        "summary": "List Terms",
+        "description": "Each account's fee and tax exemption (the kind's when the flag is null).",
+        "operationId": "list_terms_api_ledger_terms_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": {
+                    "$ref": "#/components/schemas/LedgerTerms"
+                  },
+                  "type": "object",
+                  "title": "Response List Terms Api Ledger Terms Get"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/ledger/accounts/{account_id}/terms": {
+      "put": {
+        "tags": [
+          "ledger"
+        ],
+        "summary": "Save Terms",
+        "operationId": "save_terms_api_ledger_accounts__account_id__terms_put",
+        "parameters": [
+          {
+            "name": "account_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "title": "Account Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/LedgerTermsIn"
+              }
+            }
+          }
+        },
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/ledger/allocation": {
+      "get": {
+        "tags": [
+          "ledger"
+        ],
+        "summary": "Allocation",
+        "description": "Today's allocation in every dimension, against each dimension's targets.",
+        "operationId": "allocation_api_ledger_allocation_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LedgerAllocation"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/ledger/targets/{dimension}": {
+      "put": {
+        "tags": [
+          "ledger"
+        ],
+        "summary": "Save Targets",
+        "description": "A dimension's target weights (percent); refused unless they sum to 100.",
+        "operationId": "save_targets_api_ledger_targets__dimension__put",
+        "parameters": [
+          {
+            "name": "dimension",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "enum": [
+                "holding",
+                "asset_type",
+                "sector",
+                "currency",
+                "account"
+              ],
+              "type": "string",
+              "title": "Dimension"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/LedgerTargetsIn"
+              }
+            }
+          }
+        },
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "ledger"
+        ],
+        "summary": "Delete Targets",
+        "operationId": "delete_targets_api_ledger_targets__dimension__delete",
+        "parameters": [
+          {
+            "name": "dimension",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "enum": [
+                "holding",
+                "asset_type",
+                "sector",
+                "currency",
+                "account"
+              ],
+              "type": "string",
+              "title": "Dimension"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/ledger/plan": {
+      "post": {
+        "tags": [
+          "ledger"
+        ],
+        "summary": "Rebalancing Plan",
+        "description": "The rebalancing plan to a dimension's saved targets: a list to read, nothing is sent.",
+        "operationId": "rebalancing_plan_api_ledger_plan_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/LedgerPlanIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LedgerPlan"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/ledger/risk": {
+      "get": {
+        "tags": [
+          "ledger"
+        ],
+        "summary": "Portfolio Risk",
+        "description": "VaR and ES of today's positions in shekels, each holding's part, and the warnings.",
+        "operationId": "portfolio_risk_api_ledger_risk_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LedgerRisk"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/ledger/income": {
+      "get": {
+        "tags": [
+          "ledger"
+        ],
+        "summary": "Portfolio Income",
+        "description": "Dividends received by month, the ones the calendar expects, and the tax years\n(estimated: a summary to read, not a filing).",
+        "operationId": "portfolio_income_api_ledger_income_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LedgerIncome"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/ledger/carried-loss": {
+      "put": {
+        "tags": [
+          "ledger"
+        ],
+        "summary": "Save Carried Loss",
+        "operationId": "save_carried_loss_api_ledger_carried_loss_put",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/LedgerCarriedLossIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "ledger"
+        ],
+        "summary": "Delete Carried Loss",
+        "operationId": "delete_carried_loss_api_ledger_carried_loss_delete",
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          }
+        }
+      }
+    },
     "/api/alerts": {
       "get": {
         "tags": [
@@ -17128,6 +17446,9 @@
           },
           "notifications": {
             "$ref": "#/components/schemas/Notifications"
+          },
+          "portfolio": {
+            "$ref": "#/components/schemas/PortfolioSettings"
           },
           "my_defaults": {
             "$ref": "#/components/schemas/MyDefaults"
@@ -37440,6 +37761,128 @@
         ],
         "title": "LedgerAccountIn"
       },
+      "LedgerAccountTax": {
+        "properties": {
+          "account_id": {
+            "type": "integer",
+            "title": "Account Id"
+          },
+          "tax": {
+            "type": "number",
+            "title": "Tax"
+          }
+        },
+        "type": "object",
+        "required": [
+          "account_id",
+          "tax"
+        ],
+        "title": "LedgerAccountTax"
+      },
+      "LedgerAllocation": {
+        "properties": {
+          "as_of": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "As Of"
+          },
+          "total": {
+            "type": "number",
+            "title": "Total",
+            "description": "Shekels, every real account (a Model portfolio is out)"
+          },
+          "dimensions": {
+            "additionalProperties": {
+              "items": {
+                "$ref": "#/components/schemas/LedgerGroup"
+              },
+              "type": "array"
+            },
+            "propertyNames": {
+              "enum": [
+                "holding",
+                "asset_type",
+                "sector",
+                "currency",
+                "account"
+              ]
+            },
+            "type": "object",
+            "title": "Dimensions"
+          },
+          "targets": {
+            "additionalProperties": {
+              "additionalProperties": {
+                "type": "number"
+              },
+              "type": "object"
+            },
+            "propertyNames": {
+              "enum": [
+                "holding",
+                "asset_type",
+                "sector",
+                "currency",
+                "account"
+              ]
+            },
+            "type": "object",
+            "title": "Targets",
+            "description": "Percent, per dimension"
+          },
+          "active": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "holding",
+                  "asset_type",
+                  "sector",
+                  "currency",
+                  "account"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Active"
+          },
+          "tradable": {
+            "items": {
+              "type": "integer"
+            },
+            "type": "array",
+            "title": "Tradable",
+            "description": "The accounts that trade (new money may go there)"
+          },
+          "warnings": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Warnings"
+          }
+        },
+        "type": "object",
+        "required": [
+          "as_of",
+          "total",
+          "dimensions",
+          "targets",
+          "active",
+          "tradable",
+          "warnings"
+        ],
+        "title": "LedgerAllocation"
+      },
       "LedgerAnchor": {
         "properties": {
           "account_id": {
@@ -37607,6 +38050,31 @@
         ],
         "title": "LedgerBasketMember"
       },
+      "LedgerCarriedLossIn": {
+        "properties": {
+          "amount": {
+            "type": "number",
+            "maximum": 10000000000.0,
+            "exclusiveMinimum": 0.0,
+            "title": "Amount",
+            "description": "Shekels, a loss from before the ledger"
+          },
+          "year": {
+            "type": "integer",
+            "maximum": 2100.0,
+            "minimum": 1994.0,
+            "title": "Year",
+            "description": "The tax year it enters"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "amount",
+          "year"
+        ],
+        "title": "LedgerCarriedLossIn"
+      },
       "LedgerCash": {
         "properties": {
           "account_id": {
@@ -37633,6 +38101,257 @@
           "amount"
         ],
         "title": "LedgerCash"
+      },
+      "LedgerCheck": {
+        "properties": {
+          "rule": {
+            "type": "string",
+            "enum": [
+              "holding",
+              "currency",
+              "sector",
+              "var_share",
+              "top5"
+            ],
+            "title": "Rule"
+          },
+          "name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Name"
+          },
+          "value": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Value"
+          },
+          "threshold": {
+            "type": "number",
+            "title": "Threshold"
+          },
+          "over": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Over"
+          },
+          "fired": {
+            "type": "boolean",
+            "title": "Fired"
+          }
+        },
+        "type": "object",
+        "required": [
+          "rule",
+          "name",
+          "value",
+          "threshold",
+          "over",
+          "fired"
+        ],
+        "title": "LedgerCheck"
+      },
+      "LedgerConversion": {
+        "properties": {
+          "account_id": {
+            "type": "integer",
+            "title": "Account Id"
+          },
+          "sell": {
+            "type": "string",
+            "enum": [
+              "ILS",
+              "USD"
+            ],
+            "title": "Sell"
+          },
+          "buy": {
+            "type": "string",
+            "enum": [
+              "ILS",
+              "USD"
+            ],
+            "title": "Buy"
+          },
+          "amount": {
+            "type": "number",
+            "title": "Amount"
+          },
+          "received": {
+            "type": "number",
+            "title": "Received"
+          }
+        },
+        "type": "object",
+        "required": [
+          "account_id",
+          "sell",
+          "buy",
+          "amount",
+          "received"
+        ],
+        "title": "LedgerConversion"
+      },
+      "LedgerExcluded": {
+        "properties": {
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "value": {
+            "type": "number",
+            "title": "Value"
+          },
+          "reason": {
+            "type": "string",
+            "title": "Reason"
+          }
+        },
+        "type": "object",
+        "required": [
+          "name",
+          "value",
+          "reason"
+        ],
+        "title": "LedgerExcluded"
+      },
+      "LedgerExpected": {
+        "properties": {
+          "day": {
+            "type": "string",
+            "format": "date",
+            "title": "Day"
+          },
+          "pay_date": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Pay Date"
+          },
+          "symbol": {
+            "type": "string",
+            "title": "Symbol"
+          },
+          "per_share": {
+            "type": "number",
+            "title": "Per Share"
+          },
+          "units": {
+            "type": "number",
+            "title": "Units"
+          },
+          "amount": {
+            "type": "number",
+            "title": "Amount"
+          },
+          "currency": {
+            "type": "string",
+            "enum": [
+              "ILS",
+              "USD"
+            ],
+            "title": "Currency"
+          },
+          "amount_ils": {
+            "type": "number",
+            "title": "Amount Ils"
+          }
+        },
+        "type": "object",
+        "required": [
+          "day",
+          "pay_date",
+          "symbol",
+          "per_share",
+          "units",
+          "amount",
+          "currency",
+          "amount_ils"
+        ],
+        "title": "LedgerExpected"
+      },
+      "LedgerGroup": {
+        "properties": {
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "value": {
+            "type": "number",
+            "title": "Value",
+            "description": "Shekels"
+          },
+          "weight": {
+            "type": "number",
+            "title": "Weight",
+            "description": "A fraction of the total"
+          },
+          "target": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Target",
+            "description": "A fraction; null without targets"
+          },
+          "drift": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Drift",
+            "description": "The weight less the target (a fraction)"
+          },
+          "drift_value": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Drift Value",
+            "description": "Shekels above (+) or below (-) the target"
+          }
+        },
+        "type": "object",
+        "required": [
+          "name",
+          "value",
+          "weight",
+          "target",
+          "drift",
+          "drift_value"
+        ],
+        "title": "LedgerGroup"
       },
       "LedgerHolding": {
         "properties": {
@@ -37860,6 +38579,83 @@
         ],
         "title": "LedgerImported"
       },
+      "LedgerIncome": {
+        "properties": {
+          "months": {
+            "items": {
+              "$ref": "#/components/schemas/LedgerMonth"
+            },
+            "type": "array",
+            "title": "Months"
+          },
+          "expected": {
+            "items": {
+              "$ref": "#/components/schemas/LedgerExpected"
+            },
+            "type": "array",
+            "title": "Expected"
+          },
+          "not_covered": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Not Covered",
+            "description": "Held symbols the calendar has no dividends of"
+          },
+          "years": {
+            "items": {
+              "$ref": "#/components/schemas/LedgerTaxYear"
+            },
+            "type": "array",
+            "title": "Years"
+          },
+          "carried_loss": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/LedgerCarriedLossIn"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "tax_base": {
+            "type": "string",
+            "enum": [
+              "law",
+              "nominal"
+            ],
+            "title": "Tax Base"
+          },
+          "not_modelled": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Not Modelled"
+          },
+          "warnings": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Warnings"
+          }
+        },
+        "type": "object",
+        "required": [
+          "months",
+          "expected",
+          "not_covered",
+          "years",
+          "carried_loss",
+          "tax_base",
+          "not_modelled",
+          "warnings"
+        ],
+        "title": "LedgerIncome"
+      },
       "LedgerLot": {
         "properties": {
           "day": {
@@ -37895,6 +38691,34 @@
           "cost_ils"
         ],
         "title": "LedgerLot"
+      },
+      "LedgerMonth": {
+        "properties": {
+          "month": {
+            "type": "string",
+            "title": "Month"
+          },
+          "gross": {
+            "type": "number",
+            "title": "Gross"
+          },
+          "withheld": {
+            "type": "number",
+            "title": "Withheld"
+          },
+          "net": {
+            "type": "number",
+            "title": "Net"
+          }
+        },
+        "type": "object",
+        "required": [
+          "month",
+          "gross",
+          "withheld",
+          "net"
+        ],
+        "title": "LedgerMonth"
       },
       "LedgerPerformance": {
         "properties": {
@@ -38116,6 +38940,239 @@
         ],
         "title": "LedgerPeriod"
       },
+      "LedgerPlan": {
+        "properties": {
+          "trades": {
+            "items": {
+              "$ref": "#/components/schemas/LedgerPlanTrade"
+            },
+            "type": "array",
+            "title": "Trades"
+          },
+          "conversions": {
+            "items": {
+              "$ref": "#/components/schemas/LedgerConversion"
+            },
+            "type": "array",
+            "title": "Conversions"
+          },
+          "dropped": {
+            "items": {
+              "$ref": "#/components/schemas/LedgerPlanTrade"
+            },
+            "type": "array",
+            "title": "Dropped"
+          },
+          "tax_by_account": {
+            "items": {
+              "$ref": "#/components/schemas/LedgerAccountTax"
+            },
+            "type": "array",
+            "title": "Tax By Account"
+          },
+          "fees": {
+            "type": "number",
+            "title": "Fees"
+          },
+          "tax": {
+            "type": "number",
+            "title": "Tax"
+          },
+          "cost": {
+            "type": "number",
+            "title": "Cost",
+            "description": "The fees and the tax, in shekels"
+          },
+          "unfilled": {
+            "items": {
+              "$ref": "#/components/schemas/LedgerUnfilled"
+            },
+            "type": "array",
+            "title": "Unfilled"
+          },
+          "before": {
+            "items": {
+              "$ref": "#/components/schemas/LedgerGroup"
+            },
+            "type": "array",
+            "title": "Before"
+          },
+          "after": {
+            "items": {
+              "$ref": "#/components/schemas/LedgerGroup"
+            },
+            "type": "array",
+            "title": "After"
+          },
+          "warnings": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Warnings"
+          }
+        },
+        "type": "object",
+        "required": [
+          "trades",
+          "conversions",
+          "dropped",
+          "tax_by_account",
+          "fees",
+          "tax",
+          "cost",
+          "unfilled",
+          "before",
+          "after",
+          "warnings"
+        ],
+        "title": "LedgerPlan"
+      },
+      "LedgerPlanIn": {
+        "properties": {
+          "dimension": {
+            "type": "string",
+            "enum": [
+              "holding",
+              "asset_type",
+              "sector",
+              "currency",
+              "account"
+            ],
+            "title": "Dimension"
+          },
+          "mode": {
+            "type": "string",
+            "enum": [
+              "new_money",
+              "with_sales"
+            ],
+            "title": "Mode",
+            "default": "new_money"
+          },
+          "new_money": {
+            "type": "number",
+            "maximum": 10000000000.0,
+            "minimum": 0.0,
+            "title": "New Money",
+            "description": "Shekels",
+            "default": 0.0
+          },
+          "account_id": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Account Id",
+            "description": "Where the new money goes"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "dimension"
+        ],
+        "title": "LedgerPlanIn"
+      },
+      "LedgerPlanTrade": {
+        "properties": {
+          "account_id": {
+            "type": "integer",
+            "title": "Account Id"
+          },
+          "symbol": {
+            "type": "string",
+            "title": "Symbol"
+          },
+          "side": {
+            "type": "string",
+            "enum": [
+              "buy",
+              "sell"
+            ],
+            "title": "Side"
+          },
+          "units": {
+            "type": "number",
+            "title": "Units"
+          },
+          "price": {
+            "type": "number",
+            "title": "Price"
+          },
+          "currency": {
+            "type": "string",
+            "enum": [
+              "ILS",
+              "USD"
+            ],
+            "title": "Currency"
+          },
+          "group": {
+            "type": "string",
+            "title": "Group"
+          },
+          "gross": {
+            "type": "number",
+            "title": "Gross"
+          },
+          "fee": {
+            "type": "number",
+            "title": "Fee"
+          },
+          "gross_ils": {
+            "type": "number",
+            "title": "Gross Ils"
+          },
+          "fee_ils": {
+            "type": "number",
+            "title": "Fee Ils"
+          },
+          "taxable": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Taxable",
+            "description": "A sale's taxable shekels; null: not known"
+          },
+          "tax": {
+            "type": "number",
+            "title": "Tax",
+            "description": "A sale's tax alone, in shekels"
+          },
+          "reason": {
+            "type": "string",
+            "title": "Reason"
+          }
+        },
+        "type": "object",
+        "required": [
+          "account_id",
+          "symbol",
+          "side",
+          "units",
+          "price",
+          "currency",
+          "group",
+          "gross",
+          "fee",
+          "gross_ils",
+          "fee_ils",
+          "taxable",
+          "tax",
+          "reason"
+        ],
+        "title": "LedgerPlanTrade"
+      },
       "LedgerPreview": {
         "properties": {
           "encoding": {
@@ -38236,6 +39293,188 @@
         ],
         "title": "LedgerPrice"
       },
+      "LedgerRisk": {
+        "properties": {
+          "level": {
+            "type": "number",
+            "title": "Level"
+          },
+          "covered": {
+            "type": "number",
+            "title": "Covered",
+            "description": "Shekels measured (riskless cash included)"
+          },
+          "riskless": {
+            "type": "number",
+            "title": "Riskless"
+          },
+          "periods": {
+            "type": "integer",
+            "title": "Periods"
+          },
+          "start": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Start"
+          },
+          "end": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "End"
+          },
+          "var_normal": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Var Normal"
+          },
+          "es_normal": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Es Normal"
+          },
+          "var_historical": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Var Historical"
+          },
+          "es_historical": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Es Historical"
+          },
+          "lines": {
+            "items": {
+              "$ref": "#/components/schemas/LedgerRiskLine"
+            },
+            "type": "array",
+            "title": "Lines"
+          },
+          "excluded": {
+            "items": {
+              "$ref": "#/components/schemas/LedgerExcluded"
+            },
+            "type": "array",
+            "title": "Excluded"
+          },
+          "checks": {
+            "items": {
+              "$ref": "#/components/schemas/LedgerCheck"
+            },
+            "type": "array",
+            "title": "Checks"
+          },
+          "note": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Note"
+          },
+          "warnings": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Warnings"
+          }
+        },
+        "type": "object",
+        "required": [
+          "level",
+          "covered",
+          "riskless",
+          "periods",
+          "start",
+          "end",
+          "var_normal",
+          "es_normal",
+          "var_historical",
+          "es_historical",
+          "lines",
+          "excluded",
+          "checks",
+          "note",
+          "warnings"
+        ],
+        "title": "LedgerRisk"
+      },
+      "LedgerRiskLine": {
+        "properties": {
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "value": {
+            "type": "number",
+            "title": "Value"
+          },
+          "weight": {
+            "type": "number",
+            "title": "Weight"
+          },
+          "normal": {
+            "type": "number",
+            "title": "Normal",
+            "description": "Its part of the Normal VaR (a fraction of the covered)"
+          },
+          "historical": {
+            "type": "number",
+            "title": "Historical",
+            "description": "Its part of the FHS VaR"
+          }
+        },
+        "type": "object",
+        "required": [
+          "name",
+          "value",
+          "weight",
+          "normal",
+          "historical"
+        ],
+        "title": "LedgerRiskLine"
+      },
       "LedgerSplit": {
         "properties": {
           "account_id": {
@@ -38300,6 +39539,183 @@
           "warnings"
         ],
         "title": "LedgerSplits"
+      },
+      "LedgerTargetsIn": {
+        "properties": {
+          "weights": {
+            "additionalProperties": {
+              "type": "number"
+            },
+            "type": "object",
+            "title": "Weights",
+            "description": "Percent per group, summing to 100"
+          },
+          "active": {
+            "type": "boolean",
+            "title": "Active",
+            "default": true
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "weights"
+        ],
+        "title": "LedgerTargetsIn"
+      },
+      "LedgerTaxYear": {
+        "properties": {
+          "year": {
+            "type": "integer",
+            "title": "Year"
+          },
+          "gains": {
+            "type": "number",
+            "title": "Gains"
+          },
+          "losses": {
+            "type": "number",
+            "title": "Losses"
+          },
+          "net": {
+            "type": "number",
+            "title": "Net"
+          },
+          "carried_in": {
+            "type": "number",
+            "title": "Carried In"
+          },
+          "dividends": {
+            "type": "number",
+            "title": "Dividends"
+          },
+          "withheld": {
+            "type": "number",
+            "title": "Withheld"
+          },
+          "against_dividends": {
+            "type": "number",
+            "title": "Against Dividends"
+          },
+          "refund": {
+            "type": "number",
+            "title": "Refund"
+          },
+          "taxable": {
+            "type": "number",
+            "title": "Taxable"
+          },
+          "tax": {
+            "type": "number",
+            "title": "Tax"
+          },
+          "carried_out": {
+            "type": "number",
+            "title": "Carried Out"
+          },
+          "tax_paid": {
+            "type": "number",
+            "title": "Tax Paid"
+          },
+          "unknown": {
+            "type": "integer",
+            "title": "Unknown"
+          }
+        },
+        "type": "object",
+        "required": [
+          "year",
+          "gains",
+          "losses",
+          "net",
+          "carried_in",
+          "dividends",
+          "withheld",
+          "against_dividends",
+          "refund",
+          "taxable",
+          "tax",
+          "carried_out",
+          "tax_paid",
+          "unknown"
+        ],
+        "title": "LedgerTaxYear"
+      },
+      "LedgerTerms": {
+        "properties": {
+          "fee_min": {
+            "type": "number",
+            "minimum": 0.0,
+            "title": "Fee Min",
+            "description": "The smallest fee, in the account's",
+            "default": 0.0
+          },
+          "fee_pct": {
+            "type": "number",
+            "maximum": 100.0,
+            "minimum": 0.0,
+            "title": "Fee Pct",
+            "description": "Percent of the trade",
+            "default": 0.0
+          },
+          "tax_exempt": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Tax Exempt",
+            "description": "None: by the account's kind"
+          },
+          "exempt": {
+            "type": "boolean",
+            "title": "Exempt",
+            "description": "Exempt from capital-gains tax, by the flag or the kind"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "exempt"
+        ],
+        "title": "LedgerTerms"
+      },
+      "LedgerTermsIn": {
+        "properties": {
+          "fee_min": {
+            "type": "number",
+            "minimum": 0.0,
+            "title": "Fee Min",
+            "description": "The smallest fee, in the account's",
+            "default": 0.0
+          },
+          "fee_pct": {
+            "type": "number",
+            "maximum": 100.0,
+            "minimum": 0.0,
+            "title": "Fee Pct",
+            "description": "Percent of the trade",
+            "default": 0.0
+          },
+          "tax_exempt": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Tax Exempt",
+            "description": "None: by the account's kind"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "title": "LedgerTermsIn"
       },
       "LedgerTransaction": {
         "properties": {
@@ -38661,6 +40077,25 @@
         ],
         "title": "LedgerTransactionIn",
         "description": "A transaction typed in the form. A trade takes ``units`` and ``price`` or ``amount`` (its\ngross total, which wins when both are given)."
+      },
+      "LedgerUnfilled": {
+        "properties": {
+          "group": {
+            "type": "string",
+            "title": "Group"
+          },
+          "missing": {
+            "type": "number",
+            "title": "Missing",
+            "description": "Shekels below the target that nothing can buy"
+          }
+        },
+        "type": "object",
+        "required": [
+          "group",
+          "missing"
+        ],
+        "title": "LedgerUnfilled"
       },
       "LessonCell": {
         "properties": {
@@ -47077,6 +48512,79 @@
           "failed"
         ],
         "title": "PortfolioResponse"
+      },
+      "PortfolioSettings": {
+        "properties": {
+          "min_trade_ils": {
+            "type": "number",
+            "maximum": 10000000.0,
+            "minimum": 0.0,
+            "title": "Min Trade Ils",
+            "default": 1000.0
+          },
+          "max_fee_pct": {
+            "type": "number",
+            "maximum": 100.0,
+            "exclusiveMinimum": 0.0,
+            "title": "Max Fee Pct",
+            "default": 1.0
+          },
+          "tax_base": {
+            "type": "string",
+            "enum": [
+              "law",
+              "nominal"
+            ],
+            "title": "Tax Base",
+            "default": "law"
+          },
+          "var_level_pct": {
+            "type": "number",
+            "maximum": 99.9,
+            "minimum": 80.0,
+            "title": "Var Level Pct",
+            "default": 95.0
+          },
+          "warn_holding_pct": {
+            "type": "number",
+            "maximum": 100.0,
+            "exclusiveMinimum": 0.0,
+            "title": "Warn Holding Pct",
+            "default": 20.0
+          },
+          "warn_currency_pct": {
+            "type": "number",
+            "maximum": 100.0,
+            "exclusiveMinimum": 0.0,
+            "title": "Warn Currency Pct",
+            "default": 70.0
+          },
+          "warn_sector_pct": {
+            "type": "number",
+            "maximum": 100.0,
+            "exclusiveMinimum": 0.0,
+            "title": "Warn Sector Pct",
+            "default": 40.0
+          },
+          "warn_var_share_pct": {
+            "type": "number",
+            "maximum": 100.0,
+            "exclusiveMinimum": 0.0,
+            "title": "Warn Var Share Pct",
+            "default": 30.0
+          },
+          "warn_top5_pct": {
+            "type": "number",
+            "maximum": 100.0,
+            "exclusiveMinimum": 0.0,
+            "title": "Warn Top5 Pct",
+            "default": 60.0
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "title": "PortfolioSettings",
+        "description": "Settings > Portfolio (XY14 and XY15, ADR 0193): the real portfolio's rebalancing plan, its\ntax and its risk warnings. The fee and the tax exemption are each account's own (its dialog);\nthe gains and dividend rates are Settings > Planner's."
       },
       "PortfolioTail": {
         "properties": {
