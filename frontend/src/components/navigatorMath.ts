@@ -30,6 +30,7 @@ export function outline(closes: readonly number[]): string {
   const step = Math.max(1, Math.ceil(n / MAX_POINTS));
   const picks: number[] = [];
   for (let i = step - 1; i < n; i += step) picks.push(i);
+  if (picks[0] !== 0) picks.unshift(0);
   if (picks.at(-1) !== n - 1) picks.push(n - 1);
   let lo = Infinity;
   let hi = -Infinity;
@@ -39,7 +40,6 @@ export function outline(closes: readonly number[]): string {
   }
   const span = hi - lo || 1;
   const xy = (i: number) => `${round(share(i, n))},${round((hi - (closes[i] ?? lo)) / span)}`;
-  if (picks[0] !== 0) picks.unshift(0);
   return picks.map(xy).join(' ');
 }
 
