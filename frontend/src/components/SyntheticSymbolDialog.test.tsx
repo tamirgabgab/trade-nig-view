@@ -471,6 +471,28 @@ describe('SyntheticSymbolDialog', () => {
     expect(within(dialog).getByLabelText('GARCH α (shock)')).toHaveValue(0.08);
   });
 
+  it('says why a fit source has no range', async () => {
+    api();
+    stubApi({
+      '/api/symbols': { body: SYMBOLS },
+      '/api/synthetic/preview': { body: PREVIEW },
+      '/api/synthetic/shuffle/preview': () =>
+        jsonResponse(
+          { detail: 'AAPL has 40 daily bars', code: 'invalid_synthetic', title: 'x', status: 422 },
+          422,
+        ),
+    });
+    const user = userEvent.setup();
+    renderWithQuery(<SyntheticSymbolDialog />);
+    useUiStore.getState().openModal('synthetic', '');
+    const dialog = await screen.findByRole('dialog', { name: 'New synthetic symbol' });
+    await user.selectOptions(within(dialog).getByLabelText('Kind'), 'parametric');
+    await user.click(within(dialog).getByText('Fit to a symbol'));
+    await user.selectOptions(within(dialog).getByLabelText('Fit source'), 'AAPL');
+    expect(await within(dialog).findByText(/No range: AAPL has 40 daily bars/)).toBeInTheDocument();
+    expect(within(dialog).getByRole('button', { name: 'Fit the fields' })).toBeDisabled();
+  });
+
   it('keeps the layers open while one is retyped, and a hidden family field valid', async () => {
     api();
     const user = userEvent.setup();
@@ -613,9 +635,13 @@ describe('SyntheticSymbolDialog', () => {
     await vi.waitFor(() => {
       expect(within(dialog).getByLabelText('From')).toHaveValue('24/12/2001');
     });
+    // A block cleared, then hidden by iid: it goes back to the unit's default, not to the server.
+    await user.selectOptions(within(dialog).getByLabelText('Method'), 'blocks');
+    await user.clear(within(dialog).getByLabelText('Block'));
     await user.selectOptions(within(dialog).getByLabelText('Method'), 'iid');
     expect(within(dialog).queryByLabelText('Block')).toBeNull();
     await user.selectOptions(within(dialog).getByLabelText('Method'), 'stationary');
+    expect(within(dialog).getByLabelText('Block')).toHaveValue(21);
     await user.selectOptions(within(dialog).getByLabelText('Unit'), 'week');
     // The unit's own block: 21 days is 4 weeks.
     expect(within(dialog).getByLabelText('Block')).toHaveValue(4);

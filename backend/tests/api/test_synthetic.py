@@ -769,6 +769,13 @@ def test_a_resampled_copy_is_stored_with_its_draw_and_rescaled(e2e_client: TestC
     assert r.std() * np.sqrt(per_year) == pytest.approx(0.22, rel=1e-9)
 
 
+def test_a_copy_rescaled_far_down_gains_price_digits(e2e_client: TestClient) -> None:
+    # AAPL's 2 digits (the test above); at -50% a year the copy ends near 1/1000 of its level.
+    low = put_copy(e2e_client, rescale_mean_pct=-50.0, rescale_vol_pct=20.0)
+    assert low.status_code == 200, low.text
+    assert low.json()["definition"]["decimals"] > 2
+
+
 def test_the_preview_draws_by_the_method_and_counts_units(e2e_client: TestClient) -> None:
     body = {"source": "AAPL", "seed": 2, "start": "2010-01-04", "end": "2019-12-31"}
     month = e2e_client.post(

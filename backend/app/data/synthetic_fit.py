@@ -33,11 +33,16 @@ from __future__ import annotations
 
 import math
 from collections.abc import Callable
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 
 import numpy as np
 
-from app.data.synthetic_returns import family_density, family_moments, targets
+from app.data.synthetic_returns import (
+    family_density,
+    family_moments,
+    parametric_returns,
+    targets,
+)
 from app.display import fmt
 from app.models.bars import FloatArray
 from app.models.synthetic import YEAR_BARS, Distribution, ReturnShape
@@ -86,8 +91,8 @@ class FamilyFit:
 @dataclass(frozen=True, slots=True)
 class Twin:
     """The fitted shape, each parameter's method, every family's fit, the source's statistics and
-    the twin's daily returns' (in the same formulas; the skewness and kurtosis its family's), and
-    what was clamped or left out."""
+    of one twin path as long as the range (in the same formulas), and what was clamped or left
+    out."""
 
     shape: ReturnShape
     methods: dict[str, str]
@@ -115,6 +120,8 @@ def stats(r: FloatArray) -> Stats:
 
 def fit(r: FloatArray) -> Twin:
     """K2's parameters for daily simple returns ``r`` (the module docstring)."""
+    if not r.std() > 0:
+        raise ValueError("The range's closes do not move: nothing to fit")
     notes: list[str] = []
     x = r - r.mean()
     memory = float(np.sum(x[1:] * x[:-1]) / np.sum(x[:-1] ** 2))
@@ -134,15 +141,15 @@ def fit(r: FloatArray) -> Twin:
     mean_pct = _mean_pct(base, float(r.mean()), notes)
     shape = base.model_copy(update={"mean_pct": mean_pct})
     ReturnShape.model_validate(shape.model_dump())  # the bounds and targets(), as a save would
+    # One twin path as long as the range (seed 0, exact: its mean and sigma are the targets), with
+    # its layers' tails; a moment the family does not have stays None.
+    path = parametric_returns(shape.model_copy(update={"exact": True}), len(r), 0).returns
+    drawn = stats(path)
     skew, kurt = family_moments(shape)
-    t = targets(shape)  # the twin's daily returns, in stats()'s formulas
-    twin = Stats(
-        days=len(r),
-        mean_pct=((1 + t.m) ** YEAR_BARS - 1) * 100,
-        vol_pct=math.sqrt(t.gamma0) * math.sqrt(YEAR_BARS) * 100,
-        skewness=skew,
-        excess_kurtosis=kurt,
-        autocorrelation=memory,
+    twin = replace(
+        drawn,
+        skewness=None if skew is None else drawn.skewness,
+        excess_kurtosis=None if kurt is None else drawn.excess_kurtosis,
     )
     if alpha == 0:
         notes.append("No volatility clustering found: GARCH left at 0")

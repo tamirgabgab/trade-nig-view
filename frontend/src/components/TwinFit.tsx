@@ -1,5 +1,5 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query';
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 
 import { useSymbols } from '../api/market.ts';
 import {
@@ -40,6 +40,8 @@ export function TwinFit({ onFit }: { onFit: (shape: Partial<ReturnShape>) => voi
   const [source, setSource] = useState('');
   const [start, setStart] = useState('');
   const [end, setEnd] = useState('');
+  const [rangeError, setRangeError] = useState<string | null>(null);
+  const picked = useRef('');
   const days = useTradingDays(source === '' ? null : source);
   const fit = useMutation({
     mutationFn: fitTwin,
@@ -51,15 +53,22 @@ export function TwinFit({ onFit }: { onFit: (shape: Partial<ReturnShape>) => voi
     },
   });
   const pick = (symbol: string) => {
+    picked.current = symbol;
     setSource(symbol);
     setStart('');
     setEnd('');
+    setRangeError(null);
     fit.reset();
     if (symbol === '') return;
-    void fetchShuffleRange(client, { source: symbol, seed: 0 }).then((range) => {
-      setStart((s) => (s === '' ? range.start : s));
-      setEnd((e) => (e === '' ? range.end : e));
-    });
+    fetchShuffleRange(client, { source: symbol, seed: 0 })
+      .then((range) => {
+        if (picked.current !== symbol) return; // an older pick's answer
+        setStart((s) => (s === '' ? range.start : s));
+        setEnd((e) => (e === '' ? range.end : e));
+      })
+      .catch((e: unknown) => {
+        if (picked.current === symbol) setRangeError(e instanceof Error ? e.message : String(e));
+      });
   };
   const twin = fit.data;
   const ready = source !== '' && start !== '' && end !== '' && !fit.isPending;
@@ -120,6 +129,11 @@ export function TwinFit({ onFit }: { onFit: (shape: Partial<ReturnShape>) => voi
       >
         {fit.isPending ? 'Fitting…' : 'Fit the fields'}
       </button>
+      {rangeError !== null && (
+        <p className={styles.error} role="alert">
+          No range: {rangeError}
+        </p>
+      )}
       {fit.error !== null && (
         <p className={styles.error} role="alert">
           No fit: {fit.error.message}
@@ -130,8 +144,9 @@ export function TwinFit({ onFit }: { onFit: (shape: Partial<ReturnShape>) => voi
           <p className={styles.hint}>
             The fields now hold the twin of {source} from {datesIn(twin.start)} to{' '}
             {datesIn(twin.end)} ({format(twin.source.days, 'count')} daily returns): its family,{' '}
-            {label(twin.shape.distribution)}, has the lowest AIC. Yearly figures use the synthetic
-            calendar’s year (365.25 × 5 / 7 days), as the preview does.
+            {label(twin.shape.distribution)}, has the lowest AIC. The twin’s column is one path of
+            it as long as the range, with its layers; yearly figures use the synthetic calendar’s
+            year (365.25 × 5 / 7 days), as the preview does.
           </p>
           <table className={styles.stats}>
             <thead>

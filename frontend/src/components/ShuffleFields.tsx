@@ -98,7 +98,13 @@ export function ShuffleFields({
           className={panel.control}
           value={def.method}
           onChange={(event) => {
-            onChange({ method: event.target.value as ResampleMethod });
+            const next = event.target.value as ResampleMethod;
+            // iid hides the block: one that is not valid goes back to the unit's default.
+            const valid =
+              Number.isInteger(def.blockDays) && def.blockDays >= 1 && def.blockDays <= 1000;
+            onChange(
+              valid || next !== 'iid' ? { method: next } : { method: next, blockDays: unit.block },
+            );
           }}
         >
           {RESAMPLE_METHODS.map((m) => (

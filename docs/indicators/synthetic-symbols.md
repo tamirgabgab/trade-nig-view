@@ -326,9 +326,11 @@ range, each by a stated method:
 - **Mean**: the $\mu$ whose daily $m$ (with the memory's lift) is $\bar r$, solved by bisection.
 - **Jumps** are not fitted and stay at 0: their likelihood on one range is unstable.
 
-A parameter past K2's bounds is held at the bound and said. The table puts the range's statistics beside the
-twin's daily returns in the same formulas: the mean and σ agree by construction; the skewness and kurtosis are the
-family's (without GARCH's added tails), the lag-1 autocorrelation is $\varphi$.
+A parameter past K2's bounds is held at the bound and said. The table puts the range's statistics beside one twin
+path as long as the range (seed 0, exact), in the same formulas: the mean and σ agree by construction; the skewness,
+the kurtosis (the family's plus GARCH's clusters) and the lag-1 autocorrelation are that path's, so they carry one
+path's sampling noise. A moment the family does not have (a t with $\nu \le 4$) shows as ∞ or none. A range whose
+closes do not move is refused.
 
 ### A pair: two symbols as one (LP7)
 
@@ -509,6 +511,8 @@ $\gamma_0 \varphi^{\lvert i - j \rvert}$ over every pair of days, which is $\gam
   when the length changes.
 - A shuffled copy has no day the source did not have: its worst day is the source's. It tests the order, not the
   distribution; and a joint between blocks breaks whatever ran across it.
+- A bootstrap or a rescale can end far below its source: the copy then gets a price digit more for every power of
+  ten its lowest close falls below the source's (at most 8), so it never charts as a flat 0.00.
 - A bootstrap's days are still only the source's days; a rescale moves them all by one map, so a crash is as many of
   its σ deep as it was. Days the floor caught are no longer the source's shape.
 - A twin's fit uses one range: its parameters carry that range's sampling error (a year's mean is uncertain by

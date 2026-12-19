@@ -26,6 +26,7 @@ from hypothesis import strategies as st
 from app.data.synthetic import shuffle_daily
 from app.data.synthetic_shuffle import (
     FLOOR_RATIO,
+    copy_decimals,
     pick,
     resampled,
     shuffled,
@@ -321,3 +322,10 @@ def test_the_learn_pages_rescaled_example() -> None:
     np.testing.assert_allclose(
         got.frame.close, [100.0, 98.5968, 99.8788, 100.8773, 100.0679], atol=1e-4
     )
+
+
+def test_a_copy_far_below_its_source_gains_price_digits() -> None:
+    src = np.array([50.0, 120.0])
+    assert copy_decimals(src, np.array([60.0, 300.0]), 2) == 2  # the same decade or above
+    assert copy_decimals(src, np.array([0.004, 9.0]), 2) == 6  # 10 to 0.001: four more
+    assert copy_decimals(src, np.array([1e-12, 1.0]), 2) == 8  # at most 8

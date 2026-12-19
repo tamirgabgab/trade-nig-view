@@ -30,7 +30,13 @@ from app.data.adjust import dividend_adjust
 from app.data.bar_service import BarService
 from app.data.synthetic_fit import fit
 from app.data.synthetic_returns import preview
-from app.data.synthetic_shuffle import chart_points, measures, resampled, source_slice
+from app.data.synthetic_shuffle import (
+    chart_points,
+    copy_decimals,
+    measures,
+    resampled,
+    source_slice,
+)
 from app.data.trading_calendar import calendar_for
 from app.data.universe import Universe
 from app.display import MINUS
@@ -326,7 +332,10 @@ def fit_twin(
     """K2's parameters fitted to a market symbol's daily returns in a range (the twin)."""
     range_ = ShufflePreviewRequest(**body.model_dump(), seed=0, method="iid")
     _, source = _source_range(range_, universe, bars)
-    twin = fit(source.close[1:] / source.close[:-1] - 1)
+    try:
+        twin = fit(source.close[1:] / source.close[:-1] - 1)
+    except ValueError as exc:
+        raise InvalidSyntheticError(str(exc)) from exc
     return FitOut(
         start=ts_to_date(int(source.time[0])),
         end=ts_to_date(int(source.time[-1])),
@@ -436,7 +445,9 @@ def put_synthetic(
                     "end": ts_to_date(int(source.time[-1])),
                     "currency": info.currency,
                     "has_volume": info.has_volume,
-                    "decimals": info.decimals,
+                    "decimals": copy_decimals(
+                        source.close, resampled(source, definition).frame.close, info.decimals
+                    ),
                 }
             )
         case _ if definition.last_date >= today:

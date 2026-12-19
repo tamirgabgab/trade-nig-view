@@ -60,6 +60,7 @@ bars are stamped 09:30-16:00 New York on each date, as every synthetic symbol's.
 
 from __future__ import annotations
 
+import math
 from dataclasses import dataclass
 from datetime import date
 
@@ -173,6 +174,13 @@ def resampled(source: BarFrame, definition: ShuffleDefinition) -> Resampled:
         )
     frame, floored = _rebuild(source, order, rescale)
     return Resampled(frame, len(starts), floored)
+
+
+def copy_decimals(source: FloatArray, copy: FloatArray, decimals: int) -> int:
+    """The source's price digits, plus one for every power of ten the copy's lowest close falls
+    below the source's (a bootstrap or a rescale can end far lower), at most 8."""
+    extra = math.floor(math.log10(source.min())) - math.floor(math.log10(copy.min()))
+    return min(8, decimals + max(0, extra))
 
 
 def block_order(moves: int, block_days: int, seed: int) -> IntArray:

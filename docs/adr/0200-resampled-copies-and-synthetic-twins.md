@@ -34,7 +34,12 @@ a symbol's range. TY6 will put these sources in the Planner's worlds.
   moments with the memory's year (K2's targets give back the daily variance); μ by bisection so that K2's daily mean
   is the range's. Jumps are not fitted (their likelihood on one range is unstable) and stay 0. A value past K2's
   bounds is clamped and said. The response carries the shape, each parameter's method, every family's AIC, the
-  range's statistics and the twin's daily statistics in the same formulas, and notes.
+  range's statistics and one twin path's (as long as the range, seed 0, exact, so the mean and σ agree and the
+  skewness and kurtosis include GARCH's clusters) in the same formulas, and notes. A range whose closes do not move
+  is a 422.
+- **A copy's price digits.** A saved copy takes its source's decimals plus one per power of ten its lowest close
+  falls below the source's (at most 8): a bootstrap or a rescale to a low mean can end orders of magnitude lower.
+  A permutation stays within its source's decades in practice, so stored and new permutations keep their digits.
 - **numpy only.** The TY plan assumed scipy; it is not a dependency, and the optimisers (grid refinement,
   golden-section, bisection) are a few lines of numpy each. No dependency was added.
 - **The dialog.** The copy's fields: Method, Unit, Block (hidden for iid), Rescale (a select) and the rescaled

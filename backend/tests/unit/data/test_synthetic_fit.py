@@ -158,3 +158,17 @@ def test_the_learn_pages_twin_example(memory: float, vol: float, mean: float) ->
     # the daily mean by under 2e-7.
     assert t.m == pytest.approx(0.0005, abs=2e-7)
     assert math.sqrt(t.gamma0) == pytest.approx(0.012, rel=3e-4)
+
+
+def test_a_range_that_does_not_move_is_refused() -> None:
+    with pytest.raises(ValueError, match="do not move"):
+        fit(np.zeros(500))
+
+
+def test_the_twins_column_carries_its_layers_tails() -> None:
+    # A normal family adds no kurtosis; GARCH's clusters do, and one twin path shows them.
+    got = fit(draws(8_000, seed=4, garch_alpha=0.12, garch_beta=0.85))
+    assert got.shape.distribution == "normal"
+    assert got.shape.garch_alpha > 0
+    assert got.twin.excess_kurtosis is not None
+    assert got.twin.excess_kurtosis > 0.5
