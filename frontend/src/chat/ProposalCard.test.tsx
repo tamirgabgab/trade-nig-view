@@ -222,6 +222,16 @@ describe('a proposal card', () => {
     });
   });
 
+  it('says when a card’s state was not kept, so a reload showing Apply is no surprise', async () => {
+    const path = `/api/assistant/conversations/${String(CONVERSATION)}/proposals/toolu_drawing`;
+    stubApi({ [path]: () => jsonResponse({ detail: 'boom' }, 500) });
+    show(DRAWING);
+    fireEvent.click(await screen.findByRole('button', { name: 'Dismiss' }));
+    await waitFor(() => {
+      expect(useLiveChat.getState().error).toMatch(/^The card's dismissed state was not kept/);
+    });
+  });
+
   it('draws a dashed line marked as Claude’s, and Undo takes it off', async () => {
     show(DRAWING);
     expect(await screen.findByText('Draw a horizontal line at 187.50 on AAPL')).toBeTruthy();

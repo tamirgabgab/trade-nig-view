@@ -116,14 +116,19 @@ interface CardState {
   id: string;
   state: ProposalState;
 }
-/** States refused while their conversation answered (409): sent again once it is done. */
+/** States not kept (409 while their conversation answered, or a failure): sent again once
+ *  the next answer is done. */
 const pending: CardState[] = [];
 
 async function keep(card: CardState): Promise<void> {
   try {
     await setProposalState(card.conversation, card.id, card.state);
   } catch (e) {
-    if (e instanceof ApiError && e.status === 409) pending.push(card);
+    pending.push(card);
+    if (!(e instanceof ApiError && e.status === 409)) {
+      // Else a reload would show the card as before (Apply again): say so.
+      set({ error: `The card's ${card.state} state was not kept (${errorText(e)})` });
+    }
   }
 }
 
