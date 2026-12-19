@@ -45,6 +45,7 @@ from app.storage.documents import SCHEMA as DOCUMENTS_SCHEMA
 from app.storage.inbox import INDEX as INBOX_INDEX
 from app.storage.inbox import SCHEMA as INBOX_SCHEMA
 from app.storage.ledger import SCHEMA as LEDGER_SCHEMA
+from app.storage.ledger import SCHEMA_V7 as LEDGER_SCHEMA_V7
 
 logger = logging.getLogger(__name__)
 
@@ -81,12 +82,19 @@ def _v6_ledger(conn: sqlite3.Connection) -> None:
         conn.execute(statement)
 
 
+def _v7_ledger_baskets(conn: sqlite3.Connection) -> None:
+    """XY13 (ADR 0191): a fund's basket and the user's own prices (``app.storage.ledger``)."""
+    for statement in LEDGER_SCHEMA_V7:
+        conn.execute(statement)
+
+
 MIGRATIONS: tuple[Migration, ...] = (
     _v2_chat_conversations,
     _v3_symbol_notes,
     _v4_added_symbols,
     _v5_inbox,
     _v6_ledger,
+    _v7_ledger_baskets,
 )
 VERSION = 1 + len(MIGRATIONS)
 #: How long a start waits for another process's migration (or write) before it gives up.

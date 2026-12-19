@@ -1,6 +1,6 @@
 # Phase XY — Reports, classic indicators, Claude inside the interface, and my real portfolio (plan)
 
-- Status: **in progress.** Planned 2026-12-14; XY1 done 2026-12-17 (ADR 0172); XY2 and XY3 done 2026-12-17 in one session (ADR 0173); XY4 done 2026-12-17 (ADR 0175); XY5 and XY6 done 2026-12-17 in one session (ADR 0177); XY7 done 2026-12-17 (ADR 0179); XY8 and XY9 done 2026-12-18 in one session (ADR 0180); XY10 done 2026-12-18 (ADR 0183); XY11 done 2026-12-18 (ADR 0185); XY11b done 2026-12-18 (ADR 0187); XY12 done 2026-12-19 (ADR 0190). XY13 is next.
+- Status: **in progress.** Planned 2026-12-14; XY1 done 2026-12-17 (ADR 0172); XY2 and XY3 done 2026-12-17 in one session (ADR 0173); XY4 done 2026-12-17 (ADR 0175); XY5 and XY6 done 2026-12-17 in one session (ADR 0177); XY7 done 2026-12-17 (ADR 0179); XY8 and XY9 done 2026-12-18 in one session (ADR 0180); XY10 done 2026-12-18 (ADR 0183); XY11 done 2026-12-18 (ADR 0185); XY11b done 2026-12-18 (ADR 0187); XY12 done 2026-12-19 (ADR 0190); XY13 done 2026-12-19 (ADR 0191). XY14 is next.
 - Asked for by the user on 2026-12-14: research open-source projects like ChartLab, then build the ideas the user
   picked out of fifteen proposals (1, 2, 3, 4, 6, 7, 9, 13, 14 and 15), with two of them widened: the chat with Claude
   inside the interface (14), which answers questions about the interface and proposes changes to the watchers and
@@ -475,6 +475,32 @@ No official description of an Israeli bank's or broker's export was found; `open
 | 10 | The shekel rate of a dollar transaction | The Bank of Israel's representative rate of the trade day (the last published on or before it); a value date may be kept on the row and does not enter the computation |
 | 11 | The currency | Per transaction (ILS or USD), the account's currency for display; cash is held per currency, and a currency conversion is a transaction kind of its own |
 | 12 | Undo of an import a later hand-entered sell rests on | Refused (a 409 naming the transactions that depend on it); the saved column mapping is not part of the undo |
+
+## Answers (2026-12-19, before XY13)
+Asked in Hebrew before any code of the round (fourteen questions in four groups). The user added a request first: a
+study fund, an investment provident fund or a model portfolio may be described by a basket of securities, so its
+value moves every day with their prices between the balances the fund reports. Checked first: the bars' `close` is
+split-adjusted (`auto_adjust=False`; `adj_close` adds the dividends), so a holding's units before a split the ledger
+records are scaled by its later ratios; `planner/xirr.py` is the money-weighted return; the paper accounts split a
+profit into the trading and the dollar's move with `agent.accounts.parts`; the Planner takes a yearly management fee
+`μ` as `1 − (1 − μ)^(1/12)` a month and a deposit fee off each deposit; `^SP500TR` and `^TA125.TA` are in the universe.
+
+| # | Question | Answer |
+|---|---|---|
+| 1 | How a basket is described | Weights in percent per security (and cash), summing to 100; a fund that tracks one index is one security at 100% |
+| 2 | A new real balance | Every balance re-anchors the value; between balances the basket moves it; the gap at each anchor is shown |
+| 3 | The basket's weights over time | Fixed weights, rebalanced daily: the day's return is the weighted mean of the members' returns |
+| 4 | Which accounts may have a basket | The funds with a manual balance, and a model portfolio with no real money, marked Model and out of the real totals |
+| 5 | The management fee | Both: a yearly percent of the balance (taken daily) and a percent of each deposit |
+| 6 | Deposits between balances | A deposit transaction adds to the value on its day and is an external flow |
+| 7 | The gap at an anchor | The return of the anchor's day, shown per anchor in percent (how well the basket tracks the fund) |
+| 8 | The default benchmark | S&P 500 Total Return (`^SP500TR`); any symbol can be picked |
+| 9 | Prices of a symbol outside the universe | Typed by date in a form; carried between rows and flagged; with none, the holding counts at its cost, flagged |
+| 10 | How a period's return is shown | Cumulative, and also yearly for a period longer than a year; the money-weighted return is yearly by nature |
+| 11 | The screen | A Performance tab on the Portfolio page with a chart of the value and the returns |
+| 12 | A holding bought before its first bar | At its cost until the first bar, flagged; that day takes the return since the buy |
+| 13 | An account with securities and a manual balance | The securities decide the value; a balance is a check, shown beside the computed value with the gap |
+| 14 | A dollar member in a shekel fund's basket | A hedged share per basket (0% by default: the member's shekel return with all of the dollar's move) |
 
 ## Questions still open (each asked before its round)
 - **XY14:** targets per holding or per group; the smallest trade worth listing.

@@ -547,6 +547,22 @@ async function walkPortfolio(page: Page, collect: Collect): Promise<void> {
     await dialog.getByRole('table', { name: 'Import preview' }).waitFor();
     await collect('Portfolio: import preview');
     await page.keyboard.press('Escape');
+    // XY13: a holding's own prices, the Performance tab, and the Pension's basket.
+    await region.getByRole('button', { name: /^Prices of / }).first().click();
+    await page.getByRole('dialog', { name: /^Prices of / }).waitFor();
+    await collect('Portfolio: prices of a symbol with no bars');
+    await page.keyboard.press('Escape');
+    await region.getByRole('tab', { name: 'Performance' }).click();
+    await region.getByRole('table', { name: 'Returns by period' }).waitFor();
+    await collect('Portfolio: performance');
+    await region
+      .getByRole('combobox', { name: 'Account' })
+      .selectOption({ label: 'Pension (Pension, ILS)' });
+    await region.getByRole('button', { name: 'Set basket' }).click();
+    await page.getByRole('dialog', { name: 'Basket of Pension' }).waitFor();
+    await collect('Portfolio: basket');
+    await page.keyboard.press('Escape');
+    await region.getByRole('tab', { name: 'Holdings' }).click();
   } finally {
     await clearLedger(page); // the e2e backend is shared
   }

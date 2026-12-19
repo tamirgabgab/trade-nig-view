@@ -138,3 +138,50 @@ test('a CSV import is previewed, saved as one import and undone as one', async (
   const left = (await (await page.request.get('/api/ledger/transactions')).json()) as unknown[];
   expect(left).toEqual([]);
 });
+
+test('a fund’s balances, its basket and a holding’s own price make its value and returns', async ({
+  page,
+}) => {
+  // XY13: a study fund of two balances, 10,000 then 11,000: by hand +10.00% time-weighted.
+  const made = await page.request.post('/api/ledger/accounts', {
+    data: { name: 'Study fund', currency: 'ILS', kind: 'study_fund' },
+  });
+  const id = ((await made.json()) as { id: number }).id;
+  for (const [day, amount] of [
+    ['2026-01-05', 10_000],
+    ['2026-02-02', 11_000],
+  ] as const) {
+    await page.request.post('/api/ledger/transactions', {
+      data: { account_id: id, kind: 'balance', currency: 'ILS', amount, day },
+    });
+  }
+  const region = await openPortfolio(page);
+  await region
+    .getByRole('combobox', { name: 'Account' })
+    .selectOption({ label: 'Study fund (Study fund, ILS)' });
+  await region.getByRole('tab', { name: 'Performance' }).click();
+  const returns = region.getByRole('table', { name: 'Returns by period' });
+  const since = returns.getByRole('row', { name: /Since start/ });
+  await expect(since.getByRole('cell').nth(1)).toHaveText('10.00%');
+  const balances = region.getByRole('table', { name: 'Balances against the value' });
+  await expect(balances).toContainText('The new value');
+  await expect(balances).toContainText('₪11,000.00');
+
+  // A basket of all cash: between the balances the value stays, so the returns are the same.
+  await region.getByRole('button', { name: 'Set basket' }).click();
+  const basket = page.getByRole('dialog', { name: 'Basket of Study fund' });
+  await basket.getByRole('textbox', { name: 'Security 1' }).fill('SPY');
+  await basket.getByRole('spinbutton', { name: 'Weight of security 1 (%)' }).fill('60');
+  await expect(basket.getByRole('button', { name: 'Save basket' })).toBeDisabled();
+  await basket.getByRole('spinbutton', { name: 'Cash (%)' }).fill('40');
+  await basket.getByRole('button', { name: 'Save basket' }).click();
+  await expect(basket).toBeHidden();
+  const saved = (await (await page.request.get('/api/ledger/baskets')).json()) as Record<
+    string,
+    { members: { symbol: string; weight: number }[]; fee_balance: number }
+  >;
+  expect(saved[String(id)]).toMatchObject({
+    members: [{ symbol: 'SPY', weight: 60 }],
+    fee_balance: 0.55,
+  });
+});

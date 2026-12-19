@@ -28,9 +28,10 @@ withheld; a conversion (``fx``) takes its amount and commission in one currency 
 from __future__ import annotations
 
 import math
-from collections.abc import Callable, Iterable, Sequence
+from collections.abc import Callable, Iterable, Iterator, Sequence
 from dataclasses import dataclass, field, replace
 from datetime import date
+from itertools import groupby
 from typing import Literal, get_args
 
 import numpy as np
@@ -288,17 +289,27 @@ def _trade(book: Book, t: Txn, rate: Rate) -> None:
         holding.lots.append(Lot(t.day, t.units or 0.0, cost, None if usd is None else cost * usd))
 
 
-def run(txns: Sequence[Txn], rate: Rate) -> Book:
-    """Play ``txns`` (normalized) in order; raises LedgerError (``OversoldError``) naming the first
-    one the ledger cannot hold."""
+def replay(txns: Sequence[Txn], rate: Rate) -> Iterator[tuple[date, Book]]:
+    """Play ``txns`` (normalized) in order, giving the book at the end of each day that has one
+    (the same book each time, changed in place); raises LedgerError (``OversoldError``) naming the
+    first one the ledger cannot hold. A holding sold out stays with no lots."""
     book = Book()
-    for t in ordered(txns):
-        if t.kind in TRADES or t.kind == "split":
-            _trade(book, t, rate)
-        elif t.kind == "balance":
-            book.balances[t.account_id] = Balance(t.day, t.amount or 0.0, t.currency)
-        for currency, delta in cash_moves(t):
-            key = (t.account_id, currency)
-            book.cash[key] = book.cash.get(key, 0.0) + delta
+    for day, group in groupby(ordered(txns), key=lambda t: t.day):
+        for t in group:
+            if t.kind in TRADES or t.kind == "split":
+                _trade(book, t, rate)
+            elif t.kind == "balance":
+                book.balances[t.account_id] = Balance(t.day, t.amount or 0.0, t.currency)
+            for currency, delta in cash_moves(t):
+                key = (t.account_id, currency)
+                book.cash[key] = book.cash.get(key, 0.0) + delta
+        yield day, book
+
+
+def run(txns: Sequence[Txn], rate: Rate) -> Book:
+    """The book after every transaction (``replay``'s last), without the holdings sold out."""
+    book = Book()
+    for _, book in replay(txns, rate):  # noqa: B007 - the last day's book is the answer
+        pass
     book.holdings = {k: h for k, h in book.holdings.items() if h.lots}
     return book

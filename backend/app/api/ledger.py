@@ -37,7 +37,15 @@ from app.storage.ledger import DuplicateNameError, LedgerStore
 
 router = APIRouter(prefix="/ledger", tags=["ledger"])
 
-AccountKind = Literal["brokerage", "study_fund", "provident_fund", "pension", "cash"]
+AccountKind = Literal[
+    "brokerage",
+    "study_fund",
+    "provident_fund",
+    "investment_provident_fund",
+    "pension",
+    "cash",
+    "model",
+]
 
 
 class LedgerRefusedError(ChartLabError):
@@ -226,7 +234,8 @@ def _check(txns: list[Txn]) -> None:
     book.run(txns, _no_rate)
 
 
-def _info(universe: Universe, symbol: str) -> SymbolInfo | None:
+def symbol_info(universe: Universe, symbol: str) -> SymbolInfo | None:
+    """The universe's symbol, or one ChartLab can read (a Tel Aviv suffix, a US ticker)."""
     known = universe.resolve(symbol)
     if known is not None:
         return known
@@ -240,7 +249,7 @@ def _warning(t: Txn, universe: Universe) -> str | None:
     """A buy or a sell on a day its exchange was closed (kept: the user's answer 7)."""
     if t.kind not in ("buy", "sell") or t.symbol is None:
         return None
-    info = _info(universe, t.symbol)
+    info = symbol_info(universe, t.symbol)
     if info is not None and info.exchange == "":  # outside the universe and not Tel Aviv's
         info = info.model_copy(update={"exchange": "NYSE"})
     days = None if info is None else open_days(info)
@@ -568,7 +577,7 @@ def split_proposals(
     warnings: list[str] = []
     today = date.today()
     for h in played.holdings.values():
-        info = _info(universe, h.symbol)
+        info = symbol_info(universe, h.symbol)
         if info is None:
             continue
         first = min(lot.day for lot in h.lots)

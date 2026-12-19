@@ -6,7 +6,7 @@ transaction as the change would leave them (``app.ledger.book.run``) and raises 
 under the store's lock, so two requests never both pass on the same state. An import's rows carry
 its id, and undoing it deletes them and its row in one transaction: the tables are then exactly as
 before it. The tables are created by ``app.storage.schema``'s migration to version 6 and, for a new
-file, here: both run :data:`SCHEMA`.
+file, here: both run :data:`SCHEMA`; version 7 adds :data:`SCHEMA_V7` (XY13's baskets and prices).
 """
 
 from __future__ import annotations
@@ -67,6 +67,25 @@ SCHEMA = (
     updated REAL NOT NULL
 )""",
 )
+#: XY13 (ADR 0191), schema version 7: the basket a fund's (or a Model portfolio's) value follows
+#: between its balances, in percent, and the prices the user types for a symbol with no bars.
+SCHEMA_V7 = (
+    """CREATE TABLE IF NOT EXISTS ledger_baskets (
+    account_id  INTEGER PRIMARY KEY,
+    members     TEXT NOT NULL,
+    cash        REAL NOT NULL DEFAULT 0,
+    fee_balance REAL NOT NULL DEFAULT 0,
+    fee_deposit REAL NOT NULL DEFAULT 0,
+    hedged      REAL NOT NULL DEFAULT 0,
+    updated     REAL NOT NULL
+)""",
+    """CREATE TABLE IF NOT EXISTS ledger_prices (
+    symbol TEXT NOT NULL,
+    day    TEXT NOT NULL,
+    price  REAL NOT NULL,
+    PRIMARY KEY (symbol, day)
+)""",
+)
 _COLUMNS = (
     "id, account_id, day, kind, currency, symbol, units, amount, fee, tax, ratio, to_currency, "
     "to_amount, value_date, note, import_id"
@@ -81,6 +100,19 @@ class AccountRow:
     name: str
     currency: Currency
     kind: str
+
+
+@dataclass(frozen=True, slots=True)
+class BasketRow:
+    """A basket in percent: each member's weight, the cash's, the fees a year and of a deposit, and
+    the hedged share of a foreign member's currency."""
+
+    account_id: int
+    members: list[tuple[str, float]]
+    cash: float
+    fee_balance: float
+    fee_deposit: float
+    hedged: float
 
 
 @dataclass(frozen=True, slots=True)
@@ -129,7 +161,7 @@ class LedgerStore:
         self._lock = threading.Lock()
         self._clock = clock
         with self._lock, self._conn:
-            for statement in SCHEMA:
+            for statement in (*SCHEMA, *SCHEMA_V7):
                 self._conn.execute(statement)
 
     def close(self) -> None:
@@ -160,7 +192,7 @@ class LedgerStore:
         """The account with its transactions and imports; False when there is none."""
         with self._lock, self._conn:
             gone = self._conn.execute("DELETE FROM ledger_accounts WHERE id = ?", (account_id,))
-            for table in ("ledger_transactions", "ledger_imports"):
+            for table in ("ledger_transactions", "ledger_imports", "ledger_baskets"):
                 self._conn.execute(
                     f"DELETE FROM {table} WHERE account_id = ?",  # noqa: S608 - fixed names
                     (account_id,),
@@ -295,4 +327,73 @@ class LedgerStore:
     def delete_mapping(self, name: str) -> bool:
         with self._lock, self._conn:
             gone = self._conn.execute("DELETE FROM ledger_mappings WHERE name = ?", (name,))
+        return gone.rowcount > 0
+
+    # Baskets (XY13)
+
+    def baskets(self) -> dict[int, BasketRow]:
+        with self._lock:
+            rows = self._conn.execute(
+                "SELECT account_id, members, cash, fee_balance, fee_deposit, hedged "
+                "FROM ledger_baskets"
+            ).fetchall()
+        return {
+            int(r[0]): BasketRow(
+                int(r[0]), [(str(m), float(w)) for m, w in json.loads(r[1])], *map(float, r[2:])
+            )
+            for r in rows
+        }
+
+    def save_basket(self, b: BasketRow) -> None:
+        with self._lock, self._conn:
+            self._conn.execute(
+                "INSERT INTO ledger_baskets (account_id, members, cash, fee_balance, fee_deposit, "
+                "hedged, updated) VALUES (?, ?, ?, ?, ?, ?, ?) ON CONFLICT (account_id) DO UPDATE "
+                "SET members = excluded.members, cash = excluded.cash, "
+                "fee_balance = excluded.fee_balance, fee_deposit = excluded.fee_deposit, "
+                "hedged = excluded.hedged, updated = excluded.updated",
+                (
+                    b.account_id,
+                    json.dumps(b.members),
+                    b.cash,
+                    b.fee_balance,
+                    b.fee_deposit,
+                    b.hedged,
+                    self._clock(),
+                ),
+            )
+
+    def delete_basket(self, account_id: int) -> bool:
+        with self._lock, self._conn:
+            gone = self._conn.execute(
+                "DELETE FROM ledger_baskets WHERE account_id = ?", (account_id,)
+            )
+        return gone.rowcount > 0
+
+    # The user's own prices (XY13)
+
+    def prices(self) -> dict[str, list[tuple[date, float]]]:
+        """Each symbol's typed prices, oldest first."""
+        with self._lock:
+            rows = self._conn.execute(
+                "SELECT symbol, day, price FROM ledger_prices ORDER BY symbol, day"
+            ).fetchall()
+        out: dict[str, list[tuple[date, float]]] = {}
+        for symbol, day, price in rows:
+            out.setdefault(str(symbol), []).append((date.fromisoformat(day), float(price)))
+        return out
+
+    def set_price(self, symbol: str, day: date, price: float) -> None:
+        with self._lock, self._conn:
+            self._conn.execute(
+                "INSERT INTO ledger_prices (symbol, day, price) VALUES (?, ?, ?) "
+                "ON CONFLICT (symbol, day) DO UPDATE SET price = excluded.price",
+                (symbol, day.isoformat(), price),
+            )
+
+    def delete_price(self, symbol: str, day: date) -> bool:
+        with self._lock, self._conn:
+            gone = self._conn.execute(
+                "DELETE FROM ledger_prices WHERE symbol = ? AND day = ?", (symbol, day.isoformat())
+            )
         return gone.rowcount > 0

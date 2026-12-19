@@ -1,0 +1,568 @@
+"""The real portfolio's value by day and its returns (XY13, ADR 0191).
+
+Every calendar day from the ledger's first transaction to ``end`` has a value per account, kept in
+its two currencies (a shekel part and a dollar part), and the external flows of the day.
+
+**An account with securities** (any trade): each holding's units at the end of the day (the ledger
+played by ``book.replay``) times its close, plus its cash per currency. The bars' close is
+split-adjusted (``app.data.providers.yahoo``), so units held before a split the account recorded
+are worth :math:`u \\cdot c_t \\cdot \\prod r_j` over the account's later splits :math:`r_j`. A
+holding with no bar on or before a day counts at its cost (flagged); a close older than
+:data:`STALE_DAYS` is carried (flagged). A manual balance there is a check, not a value: it is
+shown beside the computed value (the user's answer 13).
+
+**An account of balances** (a fund, or a Model portfolio): each balance re-anchors the value (end of
+its day, after the day's deposits); between balances a basket moves it (``Basket``, the answers 1
+to 7) or, without one, it stays (a step). Each day, in this order:
+
+.. math::
+    V_t = V_{t-1}\\,(1 + \\textstyle\\sum_i w_i r_{i,t})\\,(1 - \\mu)^{1/365.25}
+          + D_t (1 - \\phi) - W_t - \\text{fees}_t
+
+with fixed weights :math:`w_i` rebalanced daily, each member's return :math:`r_{i,t}` from its
+dividend-adjusted close (a fund reinvests), in the account's currency with a hedged share :math:`h`
+of a foreign member's currency move removed, the yearly management fee :math:`\\mu` taken by
+calendar day (the Planner takes it as :math:`1 - (1-\\mu)^{1/12}` a month), and the deposit fee
+:math:`\\phi` off each deposit. A balance replaces the estimate; its gap is the return of the
+anchor's day.
+
+**Flows** (external): a deposit, a withdrawal, an opening lot at its cost, and the first balance of
+an account that held nothing. Buys, sells, dividends, fees, taxes and conversions are inside.
+
+**Time-weighted return** with each day's flows at its start:
+
+.. math::
+    r_t = \\frac{V_t}{V_{t-1} + F_t} - 1, \\qquad 1 + R = \\prod_t (1 + r_t)
+
+(0 when :math:`V_{t-1} + F_t \\le 0`: nothing was invested). **Money-weighted**: ``xirr`` of the
+value before the period (in), the flows (deposits in, withdrawals out) and the value at its end.
+
+**What the prices made and what the dollar's move made** (in shekels, as ``agent.accounts.parts``
+on each day's dollar part): with :math:`X_t` shekels per dollar,
+
+.. math::
+    \\text{prices}_t = \\Delta S_t - F^S_t + (U_t - U_{t-1} - F^U_t) X_t, \\qquad
+    \\text{dollar}_t = U_{t-1} (X_t - X_{t-1})
+
+for the shekel part :math:`S` and the dollar part :math:`U`; the two add up to
+:math:`V_t - V_{t-1} - F_t` exactly.
+"""
+
+from __future__ import annotations
+
+import math
+from collections import defaultdict
+from collections.abc import Callable, Iterable, Mapping, Sequence
+from dataclasses import dataclass, field, replace
+from datetime import date, timedelta
+from typing import Literal
+
+import numpy as np
+from numpy.typing import NDArray
+
+from app.ledger import book
+from app.ledger.book import TRADES, Currency, Txn
+from app.planner.xirr import DAYS_PER_YEAR, xirr
+
+FloatArray = NDArray[np.float64]
+#: A close older than this many days is carried and flagged.
+STALE_DAYS = 7
+#: The value below which nothing is invested (a day's return is then 0).
+EMPTY = 1e-9
+View = Literal["ILS", "USD"]
+
+
+@dataclass(frozen=True, slots=True)
+class Prices:
+    """A symbol's daily closes: ordinal days (ascending), the close and the close with dividends;
+    ``split_adjusted`` for bars (False for prices the user typed, which are as they were)."""
+
+    days: NDArray[np.int64]
+    close: FloatArray
+    adj: FloatArray
+    currency: Currency
+    split_adjusted: bool = True
+
+    def at(self, day: int) -> int:
+        """The index of the last close on or before ``day`` (-1: none)."""
+        return int(np.searchsorted(self.days, day, side="right")) - 1
+
+
+PriceOf = Callable[[str], "Prices | None"]
+
+
+@dataclass(frozen=True, slots=True)
+class Basket:
+    """What a fund's (or a Model portfolio's) value follows between its balances (fractions)."""
+
+    members: tuple[tuple[str, float], ...]
+    cash: float = 0.0
+    fee_balance: float = 0.0
+    fee_deposit: float = 0.0
+    hedged: float = 0.0
+
+
+@dataclass(frozen=True, slots=True)
+class Account:
+    id: int
+    kind: str
+    currency: Currency
+    basket: Basket | None = None
+
+    @property
+    def model(self) -> bool:
+        return self.kind == "model"
+
+
+@dataclass(frozen=True, slots=True)
+class Anchor:
+    """A balance against the value just before it (a basket's estimate, or the securities')."""
+
+    account_id: int
+    day: date
+    balance: float
+    estimate: float
+    currency: Currency
+    #: True: the account's value was replaced (a balance account); False: a check only.
+    anchored: bool
+
+
+@dataclass(slots=True)
+class Values:
+    """An account's (or several accounts') value and flows by day, per currency part."""
+
+    ils: FloatArray
+    usd: FloatArray
+    flow_ils: FloatArray
+    flow_usd: FloatArray
+    anchors: list[Anchor] = field(default_factory=list[Anchor])
+    warnings: list[str] = field(default_factory=list[str])
+
+    @classmethod
+    def zeros(cls, n: int) -> Values:
+        return cls(np.zeros(n), np.zeros(n), np.zeros(n), np.zeros(n))
+
+    def add(self, currency: Currency, i: int, value: float) -> None:
+        (self.ils if currency == "ILS" else self.usd)[i] += value
+
+    def flow(self, currency: Currency, i: int, value: float) -> None:
+        (self.flow_ils if currency == "ILS" else self.flow_usd)[i] += value
+
+
+def calendar(first: date, end: date) -> list[date]:
+    return [first + timedelta(days=k) for k in range((end - first).days + 1)]
+
+
+def rates(days: Sequence[date], rate: Callable[[date], float | None]) -> tuple[FloatArray, bool]:
+    """Shekels per dollar each day, carried forward (and back before the first known); False when
+    no day has one (every rate is then 1, and the warning says so)."""
+    known = [rate(d) for d in days]
+    first = next((x for x in known if x is not None), None)
+    if first is None:
+        return np.ones(len(days)), False
+    out = np.empty(len(days))
+    last = first
+    for i, x in enumerate(known):
+        last = x if x is not None else last
+        out[i] = last
+    return out, True
+
+
+def _flows_of(t: Txn) -> list[tuple[Currency, float]]:
+    match t.kind:
+        case "deposit":
+            return [(t.currency, t.amount or 0.0)]
+        case "withdrawal":
+            return [(t.currency, -(t.amount or 0.0))]
+        case "opening_lot":
+            return [(t.currency, (t.amount or 0.0) + t.fee)]
+        case _:
+            return []
+
+
+def _split_factor(splits: Sequence[Txn], day: date) -> float:
+    return math.prod(t.ratio or 1.0 for t in splits if t.day > day)
+
+
+def _frozen(h: book.Holding) -> book.Holding:
+    """A copy of ``h`` whose lots later plays cannot change."""
+    return book.Holding(h.account_id, h.symbol, h.currency, [replace(lot) for lot in h.lots])
+
+
+@dataclass(slots=True)
+class _Flags:
+    """The holdings valued at cost or at a carried close (each symbol's first such day)."""
+
+    unpriced: set[str] = field(default_factory=set[str])
+    before: dict[str, date] = field(default_factory=dict[str, date])
+    stale: dict[str, date] = field(default_factory=dict[str, date])
+
+    def lines(self) -> list[str]:
+        return (
+            [f"{s}: no price, counted at its cost" for s in sorted(self.unpriced)]
+            + [
+                f"{s}: at its cost before its first bar ({d})"
+                for s, d in sorted(self.before.items())
+            ]
+            + [f"{s}: price carried from {d}" for s, d in sorted(self.stale.items())]
+        )
+
+
+def _holding(
+    h: book.Holding, prices: Prices | None, d: date, factor: float, rate: float, flags: _Flags
+) -> float:
+    """A holding's value on ``d`` in its currency: its units at the close (``factor`` for the
+    account's later splits, when the close is split-adjusted; in the holding's currency at
+    ``rate`` when the bars are in the other), or its cost before any close (flagged)."""
+    n = d.toordinal()
+    at = -1 if prices is None else prices.at(n)
+    if prices is None:
+        flags.unpriced.add(h.symbol)
+        return h.cost
+    if at < 0:
+        flags.before.setdefault(h.symbol, date.fromordinal(int(prices.days[0])))
+        return h.cost
+    if n - int(prices.days[at]) > STALE_DAYS:
+        flags.stale.setdefault(h.symbol, date.fromordinal(int(prices.days[at])))
+    close = float(prices.close[at]) * (factor if prices.split_adjusted else 1.0)
+    if prices.currency != h.currency:
+        close = close * rate if prices.currency == "USD" else close / rate
+    return h.units * close
+
+
+def securities(
+    account: Account,
+    txns: Sequence[Txn],
+    days: Sequence[date],
+    price_of: PriceOf,
+    x: FloatArray,
+) -> Values:
+    """An account with trades (module docstring)."""
+    out = Values.zeros(len(days))
+    by_day = defaultdict[date, list[Txn]](list)
+    splits = defaultdict[str, list[Txn]](list)
+    for t in txns:
+        by_day[t.day].append(t)
+        if t.kind == "split" and t.symbol is not None:
+            splits[t.symbol].append(t)
+    # Each day's holdings and cash copied as it is played: the replayed book changes in place.
+    snapshots = [
+        (day, [_frozen(h) for h in state.holdings.values() if h.lots], dict(state.cash))
+        for day, state in book.replay(txns, lambda _: None)
+    ]
+    held: list[book.Holding] = []
+    cash: dict[tuple[int, Currency], float] = {}
+    k = 0
+    flags = _Flags()
+    put_in = defaultdict[Currency, float](float)
+    for i, d in enumerate(days):
+        while k < len(snapshots) and snapshots[k][0] <= d:
+            _, held, cash = snapshots[k]
+            k += 1
+        today = by_day.get(d, [])
+        for currency, amount in (f for t in today for f in _flows_of(t)):
+            out.flow(currency, i, amount)
+        for h in held:
+            factor = _split_factor(splits[h.symbol], d)
+            out.add(h.currency, i, _holding(h, price_of(h.symbol), d, factor, x[i], flags))
+        for (_, currency), amount in cash.items():
+            # Cash below 0 (trades with no deposit typed): the shortfall came from outside.
+            short = -(amount + put_in[currency])
+            if short > EMPTY:
+                put_in[currency] += short
+                out.flow(currency, i, short)
+            out.add(currency, i, amount + put_in[currency])
+        for t in (t for t in today if t.kind == "balance"):
+            ils, usd = float(out.ils[i]), float(out.usd[i])
+            computed = ils + usd * x[i] if t.currency == "ILS" else ils / x[i] + usd
+            out.anchors.append(Anchor(account.id, d, t.amount or 0.0, computed, t.currency, False))
+    out.warnings += flags.lines()
+    out.warnings += [
+        f"{c} cash below 0 (no deposit typed): the shortfall counted as money put in"
+        for c in sorted(put_in)
+        if put_in[c] > EMPTY
+    ]
+    return out
+
+
+def _member_return(
+    prices: Prices, n: int, fund: Currency, x: FloatArray, i: int, hedged: float
+) -> float | None:
+    """A basket member's return on day ``n`` in the fund's currency (None: no bar yet)."""
+    now, then = prices.at(n), prices.at(n - 1)
+    if now < 0:
+        return None
+    local = 0.0 if then < 0 else float(prices.adj[now] / prices.adj[then]) - 1.0
+    if prices.currency == fund or i == 0:
+        return local
+    move = x[i] / x[i - 1] if prices.currency == "USD" else x[i - 1] / x[i]
+    return (1.0 + local) * (1.0 + (1.0 - hedged) * (move - 1.0)) - 1.0
+
+
+def _basket_return(
+    members: Sequence[tuple[str, float, Prices | None]],
+    n: int,
+    fund: Currency,
+    x: FloatArray,
+    i: int,
+    hedged: float,
+    late: dict[str, date],
+    d: date,
+) -> float:
+    """The basket's return on day ``n``: its members' weighted mean (a member with no bar yet
+    adds 0, its first such day kept in ``late``)."""
+    r = 0.0
+    for s, w, p in members:
+        if p is None:
+            continue
+        got = _member_return(p, n, fund, x, i, hedged)
+        if got is None:
+            late.setdefault(s, d)
+        r += w * (got or 0.0)
+    return r
+
+
+def balances(
+    account: Account,
+    txns: Sequence[Txn],
+    days: Sequence[date],
+    price_of: PriceOf,
+    x: FloatArray,
+) -> Values:
+    """An account of balances (module docstring), in its own currency."""
+    out = Values.zeros(len(days))
+    c = account.currency
+    basket = account.basket
+    daily_fee = 1.0 if basket is None else (1.0 - basket.fee_balance) ** (1.0 / DAYS_PER_YEAR)
+    deposit_kept = 1.0 if basket is None else 1.0 - basket.fee_deposit
+    members = [] if basket is None else [(s, w, price_of(s)) for s, w in basket.members]
+    missing = {s for s, _, p in members if p is None}
+    late: dict[str, date] = {}
+    by_day = defaultdict[date, list[Txn]](list)
+    for t in book.ordered(txns):
+        by_day[t.day].append(t)
+
+    def own(t: Txn, amount: float, i: int) -> float:
+        """``amount`` of ``t``'s currency in the account's."""
+        if t.currency == c:
+            return amount
+        return amount * x[i] if t.currency == "USD" else amount / x[i]
+
+    def theirs(t: Txn, value: float, i: int) -> float:
+        """``value`` of the account's currency in ``t``'s."""
+        if t.currency == c:
+            return value
+        return value / x[i] if t.currency == "USD" else value * x[i]
+
+    v = 0.0
+    for i, d in enumerate(days):
+        n = d.toordinal()
+        today = by_day.get(d, [])
+        for t in today:  # the day's flows at its start, as the time-weighted return takes them
+            amount = t.amount or 0.0
+            if t.kind == "deposit":
+                v += own(t, amount, i) * deposit_kept
+                out.flow(t.currency, i, amount)
+            elif t.kind == "withdrawal":
+                v -= own(t, amount, i)
+                out.flow(t.currency, i, -amount)
+        if v > EMPTY and basket is not None:
+            v *= (1.0 + _basket_return(members, n, c, x, i, basket.hedged, late, d)) * daily_fee
+        for t in today:
+            amount = t.amount or 0.0
+            if t.kind in ("fee", "tax"):
+                v -= own(t, amount, i)
+            elif t.kind == "dividend":
+                v += own(t, amount - t.tax, i)
+        for t in (t for t in today if t.kind == "balance"):  # the end of its day
+            amount = t.amount or 0.0
+            if v > EMPTY or out.flow_ils[i] != 0 or out.flow_usd[i] != 0:
+                out.anchors.append(Anchor(account.id, d, amount, theirs(t, v, i), t.currency, True))
+            else:  # the first balance of an empty account: its money comes in
+                out.flow(t.currency, i, amount)
+            v = own(t, amount, i)
+        out.add(c, i, v)
+    out.warnings += [f"{s}: no price, left out of the basket" for s in sorted(missing)]
+    out.warnings += [f"{s}: no bar before {d}, 0 in the basket until then" for s, d in late.items()]
+    return out
+
+
+def values(
+    account: Account,
+    txns: Sequence[Txn],
+    days: Sequence[date],
+    price_of: PriceOf,
+    x: FloatArray,
+) -> Values:
+    """One account's values: by its balances when it has no trade and a balance or a basket (a
+    fund), else by its securities and its cash per currency."""
+    mine = [t for t in txns if t.account_id == account.id]
+    fund = account.basket is not None or any(t.kind == "balance" for t in mine)
+    if fund and not any(t.kind in TRADES for t in mine):
+        return balances(account, mine, days, price_of, x)
+    return securities(account, mine, days, price_of, x)
+
+
+def together(parts: Iterable[Values], n: int) -> Values:
+    out = Values.zeros(n)
+    for p in parts:
+        out.ils += p.ils
+        out.usd += p.usd
+        out.flow_ils += p.flow_ils
+        out.flow_usd += p.flow_usd
+        out.anchors += p.anchors
+        out.warnings += p.warnings
+    return out
+
+
+def in_view(v: Values, x: FloatArray, view: View) -> tuple[FloatArray, FloatArray]:
+    """The value and the flows in one currency (each day at its rate)."""
+    if view == "ILS":
+        return v.ils + v.usd * x, v.flow_ils + v.flow_usd * x
+    return v.ils / x + v.usd, v.flow_ils / x + v.flow_usd
+
+
+def daily_returns(value: FloatArray, flow: FloatArray) -> FloatArray:
+    """Each day's time-weighted return (module docstring)."""
+    before = np.concatenate([[0.0], value[:-1]]) + flow
+    out = np.zeros(len(value))
+    invested = before > EMPTY
+    out[invested] = value[invested] / before[invested] - 1.0
+    return out
+
+
+def mwr(
+    days: Sequence[date], value: FloatArray, flow: FloatArray, start: int, end: int
+) -> float | None:
+    """The money-weighted yearly return of the days ``start`` to ``end`` (indices, inclusive)."""
+    when: list[float] = []
+    cash: list[float] = []
+    if start > 0 and value[start - 1] > EMPTY:
+        when.append(float(days[start - 1].toordinal()))
+        cash.append(-float(value[start - 1]))
+    for k in range(start, end + 1):
+        if flow[k] != 0:
+            when.append(float(days[k].toordinal()))
+            cash.append(-float(flow[k]))
+    when.append(float(days[end].toordinal()))
+    cash.append(float(value[end]))
+    return xirr(when, cash)
+
+
+def yearly(total: float, span_days: int) -> float | None:
+    """A cumulative return as a yearly one, for a span of more than a year (None otherwise)."""
+    if span_days <= DAYS_PER_YEAR or total <= -1.0:
+        return None
+    return (1.0 + total) ** (DAYS_PER_YEAR / span_days) - 1.0
+
+
+def split(v: Values, x: FloatArray, start: int, end: int) -> tuple[float, float]:
+    """(What the prices made, what the dollar's move made) in shekels over ``start``..``end``."""
+    prices = dollar = 0.0
+    for t in range(start, end + 1):
+        s0 = v.ils[t - 1] if t > 0 else 0.0
+        u0 = v.usd[t - 1] if t > 0 else 0.0
+        x0 = x[t - 1] if t > 0 else x[t]
+        prices += v.ils[t] - s0 - v.flow_ils[t] + (v.usd[t] - u0 - v.flow_usd[t]) * x[t]
+        dollar += u0 * (x[t] - x0)
+    return prices, dollar
+
+
+def benchmark_growth(prices: Prices, days: Sequence[date], x: FloatArray, view: View) -> FloatArray:
+    """The benchmark's dividend-adjusted close each day in the view's currency (NaN before its
+    first bar), carried over days without one."""
+    out = np.full(len(days), np.nan)
+    for i, d in enumerate(days):
+        at = prices.at(d.toordinal())
+        if at < 0:
+            continue
+        p = float(prices.adj[at])
+        if prices.currency != view:
+            p = p * x[i] if prices.currency == "USD" else p / x[i]
+        out[i] = p
+    return out
+
+
+def first_index(value: FloatArray, flow: FloatArray) -> int | None:
+    """The first day anything is in the account (or comes in)."""
+    found = np.flatnonzero((np.abs(value) > EMPTY) | (flow != 0))
+    return int(found[0]) if len(found) else None
+
+
+def accounts_of(items: Mapping[int, Account], account_id: int | None) -> list[Account]:
+    """One account, or every real one (a Model portfolio is never in the real total)."""
+    if account_id is not None:
+        return [items[account_id]] if account_id in items else []
+    return [a for a in items.values() if not a.model]
+
+
+@dataclass(frozen=True, slots=True)
+class Period:
+    """A period's returns (fractions) and profit in the view's currency; the profit's split into
+    the prices and the dollar's move only in shekels."""
+
+    name: str
+    start: date
+    end: date
+    twr: float
+    twr_yearly: float | None
+    mwr: float | None
+    benchmark: float | None
+    benchmark_yearly: float | None
+    profit: float
+    prices: float | None
+    dollar: float | None
+
+
+def periods(
+    days: Sequence[date],
+    parts: Values,
+    x: FloatArray,
+    view: View,
+    bench: FloatArray | None,
+) -> list[Period]:
+    """Since the start, the year to date and the last year (each from the later of its own start
+    and the portfolio's), up to the last day."""
+    value, flow = in_view(parts, x, view)
+    first = first_index(value, flow)
+    if first is None:
+        return []
+    r = daily_returns(value, flow)
+    end = len(days) - 1
+    last = days[end]
+    starts = {
+        "Since start": days[first],
+        "Year to date": date(last.year, 1, 1),
+        "1 year": last - timedelta(days=364),
+    }
+    out: list[Period] = []
+    for name, wanted in starts.items():
+        a = max(first, (wanted - days[0]).days)
+        if a > end:
+            continue
+        twr = float(np.prod(1.0 + r[a : end + 1])) - 1.0
+        span = (last - days[a]).days + 1
+        b = None
+        if bench is not None:
+            base = a - 1 if a > 0 and np.isfinite(bench[a - 1]) else a
+            if np.isfinite(bench[base]) and np.isfinite(bench[end]) and bench[base] > 0:
+                b = float(bench[end] / bench[base]) - 1.0
+        before = value[a - 1] if a > 0 else 0.0
+        profit = float(value[end] - before - flow[a : end + 1].sum())
+        prices, dollar = split(parts, x, a, end) if view == "ILS" else (None, None)
+        out.append(
+            Period(
+                name=name,
+                start=days[a],
+                end=last,
+                twr=twr,
+                twr_yearly=yearly(twr, span),
+                mwr=mwr(days, value, flow, a, end),
+                benchmark=b,
+                benchmark_yearly=None if b is None else yearly(b, span),
+                profit=profit,
+                prices=prices,
+                dollar=dollar,
+            )
+        )
+    return out
