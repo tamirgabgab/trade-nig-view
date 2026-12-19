@@ -1,4 +1,4 @@
-"""XY16 (ADR 0196): the real portfolio's read tools exist for the chat and the MCP server only while
+"""XY16 (ADR 0197): the real portfolio's read tools exist for the chat and the MCP server only while
 Settings > Keys & privacy's switch is on; each reads, and none changes ``app.db``."""
 
 from __future__ import annotations

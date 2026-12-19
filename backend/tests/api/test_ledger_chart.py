@@ -1,4 +1,4 @@
-"""XY16 (ADR 0196): ``/api/ledger/chart``, the real trades of a symbol and the average cost held,
+"""XY16 (ADR 0197): ``/api/ledger/chart``, the real trades of a symbol and the average cost held,
 in the chart's split terms and currency, per account; a Model portfolio out."""
 
 from __future__ import annotations
