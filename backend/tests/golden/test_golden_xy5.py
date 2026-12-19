@@ -144,3 +144,22 @@ def test_roc_matches_golden_model(
     ours = CATALOG["roc"].run(frame, {"length": length, "source": source})["roc"]
     stats = compare(ours, golden_roc(golden_source(source, *_ohlc(frame)), length))
     _record(scoreboard, "roc", f"{length},{source}", data, stats)
+
+
+def test_mfi_matches_golden_model_through_a_negative_typical_price() -> None:
+    """A spread below zero (or CL=F on 2020-04-20): a negative flow is counted, as the docstring
+    and Pine say, never a NaN where the golden model has a value."""
+    close = [5.0, 3, 1, -1, -3, -2, -4, -1, 2, 1]
+    n = len(close)
+    frame = BarFrame.from_columns(
+        time=[86_400 * (19_000 + i) for i in range(n)],
+        open=close,
+        high=close,
+        low=close,
+        close=close,
+        volume=[1.0] * n,
+    )
+    ours = CATALOG["mfi"].run(frame, {"length": 3})["mfi"]
+    want = golden_mfi(close, close, close, [1.0] * n, 3)
+    np.testing.assert_allclose(ours, want, rtol=1e-9, atol=1e-12, equal_nan=True)
+    assert not np.isnan(ours[4:]).any()
