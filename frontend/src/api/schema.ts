@@ -4187,7 +4187,8 @@ export interface paths {
          * @description The real accounts' buys and sells of ``symbol`` and the average cost held today (XY16), in
          *     the chart's currency (the Bank of Israel's rate of the trade's day) and split terms: bars are
          *     split-adjusted, so a price before the account's later splits :math:`r_j` is
-         *     :math:`p / \prod r_j`. A Model portfolio is out; the screen's read only (CLAUDE.md §10).
+         *     :math:`p / \prod r_j`; on dividend-adjusted bars also times the day's ``adj_close / close``.
+         *     A Model portfolio is out; the screen's read only (CLAUDE.md §10).
          */
         get: operations["chart_trades_api_ledger_chart_get"];
         put?: never;
@@ -38783,6 +38784,8 @@ export interface operations {
         parameters: {
             query: {
                 symbol: string;
+                /** @description The chart's bars are dividend-adjusted */
+                adjusted?: boolean;
             };
             header?: never;
             path?: never;

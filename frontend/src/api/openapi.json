@@ -11860,7 +11860,7 @@
           "ledger"
         ],
         "summary": "Chart Trades",
-        "description": "The real accounts' buys and sells of ``symbol`` and the average cost held today (XY16), in\nthe chart's currency (the Bank of Israel's rate of the trade's day) and split terms: bars are\nsplit-adjusted, so a price before the account's later splits :math:`r_j` is\n:math:`p / \\prod r_j`. A Model portfolio is out; the screen's read only (CLAUDE.md §10).",
+        "description": "The real accounts' buys and sells of ``symbol`` and the average cost held today (XY16), in\nthe chart's currency (the Bank of Israel's rate of the trade's day) and split terms: bars are\nsplit-adjusted, so a price before the account's later splits :math:`r_j` is\n:math:`p / \\prod r_j`; on dividend-adjusted bars also times the day's ``adj_close / close``.\nA Model portfolio is out; the screen's read only (CLAUDE.md §10).",
         "operationId": "chart_trades_api_ledger_chart_get",
         "parameters": [
           {
@@ -11873,6 +11873,18 @@
               "maxLength": 40,
               "title": "Symbol"
             }
+          },
+          {
+            "name": "adjusted",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "boolean",
+              "description": "The chart's bars are dividend-adjusted",
+              "default": true,
+              "title": "Adjusted"
+            },
+            "description": "The chart's bars are dividend-adjusted"
           }
         ],
         "responses": {

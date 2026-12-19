@@ -430,8 +430,9 @@ WITHHELD = "Withheld: Settings > Keys & privacy no longer lets Claude read the r
 
 
 def withhold_portfolio(api: list[Json]) -> None:
-    """With XY16's switch off, the real portfolio's answers earlier in the conversation are
-    replaced, so a later turn never sends them again (CLAUDE.md §10)."""
+    """With XY16's switch off, the real portfolio tools' answers earlier in the conversation are
+    replaced, so a later turn never sends them again (CLAUDE.md §10). What Claude wrote from them
+    stays: the guide says to start a new conversation."""
     names: dict[str, str] = {}
     for message in api:
         content = message["content"]

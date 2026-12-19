@@ -99,3 +99,14 @@ def test_on_dividend_adjusted_bars_a_trade_sits_by_the_days_factor(client: TestC
     assert raw["trades"][0]["price"] == pytest.approx(101)
     assert adjusted["trades"][0]["price"] == pytest.approx(98.98)
     assert adjusted["average_cost"] == raw["average_cost"] == pytest.approx(101)
+
+
+def test_two_spellings_of_a_symbol_make_one_average_cost(client: TestClient) -> None:
+    """IDX typed by hand and ^IDX from a file are one holding: (2 x 100 + 2 x 200) / 4."""
+    a = _account(client, "Leumi")
+    _add(client, a, kind="deposit", currency="USD", amount=5000, day="2026-01-02")
+    _add(client, a, kind="buy", currency="USD", symbol="IDX", units=2, price=100, day="2026-01-05")
+    _add(client, a, kind="buy", currency="USD", symbol="^IDX", units=2, price=200, day="2026-01-06")
+    [account] = _chart(client, "^IDX")["accounts"]
+    assert len(account["trades"]) == 2
+    assert account["average_cost"] == pytest.approx(150)

@@ -372,8 +372,11 @@ def chart_trades(
         known = universe.resolve(typed)
         return typed.upper() if known is None else known.symbol
 
+    # One spelling, so the book makes one holding of the account's lots.
     mine = [
-        t for t in book.ordered(store.transactions()) if t.symbol and resolved(t.symbol) == name
+        replace(t, symbol=name)
+        for t in book.ordered(store.transactions())
+        if t.symbol and resolved(t.symbol) == name
     ]
     currency: Currency = (
         ("ILS" if info.currency == "ILS" else "USD")

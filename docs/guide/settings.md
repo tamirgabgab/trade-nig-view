@@ -764,8 +764,8 @@ field below applies at once.
   portfolio's read tools: accounts, holdings, transactions without their notes, value and returns, allocation, risk,
   income and tax, and the rebalancing plan (computed, nothing written). Off, those tools do not exist in either; the
   skills never read the ledger. Claude Desktop reads its list of tools when it connects: restart it (with
-  ChartLab running) after turning this on. Off, a conversation's earlier answers from the portfolio are withheld
-  from its next turns. Nothing writes to the ledger either way ([The real
+  ChartLab running) after turning this on. Off, the portfolio tools' answers earlier in a conversation are withheld
+  from its next turns, but what Claude wrote from them stays in it: start a new conversation to leave that out. Nothing writes to the ledger either way ([The real
   portfolio](learn:guide-portfolio#the-ledger-elsewhere)).
 - **Log level:** **As .env says** (`LOG_LEVEL`, INFO at first), **DEBUG**, **INFO**, **WARNING** or **ERROR**,
   for the backend's log in the terminal (ChartLab's lines and the server's request lines); it applies at once, with
