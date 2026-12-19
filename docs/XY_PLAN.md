@@ -534,5 +534,23 @@ date and amount, and its refresher asks for symbols in no watchlist.
 | 19 | One set of targets or one per dimension | One set per dimension, one of them active; within a group a buy or a sale is split by the group's holdings' current weights; cash is a group of its own (in the currency dimension, inside its currency) |
 | 20 | A symbol with no type or sector | The asset type from the universe's `type`, the sector from its `sector`; anything missing goes to "Unclassified", with no editing |
 
+## Answers (2026-12-19, before XY16)
+Asked in Hebrew before any code of the round.
+
+| # | Question | Answer |
+|---|---|---|
+| 1 | Whose trades the chart marks | A toggle per real account (a Model portfolio out), in the chart's settings |
+| 2 | The average cost line | One line per account that holds the symbol, with its name: the first-in-first-out cost of the units held today, in the symbol's currency |
+| 3 | The real trades' marks at first | On; the paper accounts' marks stay off by default |
+| 4 | The "Holdings" watchlist | One list per account, read-only, kept in step with the ledger |
+| 5 | A Market plan from the portfolio | Today's value as a one-off deposit on the first day, the mix the holdings by weight (a symbol with no bars left out, with a warning); everything editable in the form afterwards |
+| 6 | A Withdraw plan from the portfolio | The capital is today's value and the cost share the real cost of the lots over the value, so the tax on the withdrawals reads the real gain; the mix from the holdings as in Market |
+| 7 | Which accounts a plan starts from | The accounts the user picks; at first the accounts of securities are picked, not the exempt funds whose tax differs |
+| 8 | Where net worth shows | On the Portfolio page: the portfolio today and over time with the apartment and the mortgage's balance of the Planner's saved scenario |
+| 9 | The switch | One switch in Settings › Keys & privacy, off at first, for the chat, the MCP server and the skills; while off the portfolio's tools do not exist in any of them |
+| 10 | The tools while it is on | Every read: holdings, value and returns, allocation against the targets, risk, income and tax by year, and the rebalancing plan (computed, nothing written) |
+| 11 | The transactions themselves | Readable too: a tool lists the ledger's transactions |
+| 12 | Proposals on the ledger | None: the chat reads and explains, and proposes no change to the ledger, the targets or the portfolio's settings |
+
 ## Questions still open (each asked before its round)
-- None for XY14 and XY15 (answered above).
+- None for XY16 (answered above).
