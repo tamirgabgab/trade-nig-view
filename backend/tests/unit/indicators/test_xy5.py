@@ -278,3 +278,14 @@ def test_levels_and_defaults() -> None:
     assert CATALOG["psar"].defaults() == {"start": 0.02, "increment": 0.02, "maximum": 0.2}
     lengths = {i: CATALOG[i].defaults()["length"] for i in ("aroon", "cci", "mfi", "willr", "roc")}
     assert lengths == {"aroon": 14, "cci": 20, "mfi": 14, "willr": 14, "roc": 9}
+
+
+def test_ichimoku_warmup_when_the_base_is_longer_than_span_b() -> None:
+    """The cloud's span A waits for the longer of tenkan and kijun: with a base of 60 over a span
+    B of 20, the warm-up is the base's, where the last output (cloud A) starts."""
+    spec = CATALOG["ichimoku"]
+    params = {**spec.defaults(), "base_length": 60, "span_b_length": 20}
+    c = list(100 + np.cumsum(np.random.default_rng(3).normal(0, 1, 200)))
+    outputs = spec.run(frame([x + 1 for x in c], [x - 1 for x in c], c), params)
+    starts = [int(np.flatnonzero(~np.isnan(v))[0]) for v in outputs.values()]
+    assert spec.warmup(params) == 59 + 25 == max(starts)

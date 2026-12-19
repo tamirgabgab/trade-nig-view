@@ -56,7 +56,7 @@ $$
 | Base line length ($b$) | 26 | the indicator's settings |
 | Leading span B length ($s$) | 52 | the indicator's settings |
 | Displacement ($d$) | 26 (drawn 25 bars ahead and back) | the indicator's settings |
-| Warm-up | the cloud under the bar from bar $s - 1 + d - 1$ | the slowest output |
+| Warm-up | the cloud under the bar from bar $\max(c, b, s) - 1 + d - 1$ | the slowest output |
 
 ## Worked example
 Four bars, with $c = 1$, $b = 2$, $s = 3$ and $d = 2$ (drawn one bar ahead and back).
