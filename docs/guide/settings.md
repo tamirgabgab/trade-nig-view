@@ -530,6 +530,9 @@ writes here, and **Reset to app default** puts the app's values back.
 - **Study fund** and **Provident fund:** each one's **Ceiling** (₪18,854 and ₪81,711), **Management fee**
   (0.55 % and 0.64 %) and **Deposit fee** (0).
 - **Retirement:** **Retirement age** (67) and **Provident fund at retirement** (**Lump sum** or **Annuity**).
+- **What counts as better:** a new scenario's **Objective** (**End value**) and its parameters: **Discount rate %**
+  (2), **Weight of what is left** (0.5), **Risk aversion γ** (2), **Drawdown penalty λ** (1) and **Slope over last
+  years** (5). A saved scenario keeps its own (see [What counts as better](guide-planner#what-counts-as-better)).
 
 ## Equity
 

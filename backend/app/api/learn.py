@@ -87,6 +87,8 @@ CONCEPT_PAGES: dict[str, str] = {
     "simulated-worlds": "Simulated worlds",
     "risk-metrics": "Risk metrics",
     "what-the-answer-depends-on": "What the answer depends on",
+    # The objective (Phase TY, TY0, ADR 0198).
+    "what-counts-as-better": "What counts as better",
     # The withdrawals (Phase J, ADR 0030).
     "withdrawals": "Withdrawals: what is left, and for how long",
     "cost-basis": "The cost of what is sold",
