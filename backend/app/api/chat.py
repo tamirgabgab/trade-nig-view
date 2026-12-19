@@ -207,7 +207,7 @@ def in_process(app: FastAPI) -> catalog.Send:
     base = f"http://{app.state.allowed_hosts[0]}/api"
 
     async def request(method: str, url: str, body: Mapping[str, Any] | None) -> tuple[int, Any]:
-        transport = httpx2.ASGITransport(app=app)
+        transport = httpx2.ASGITransport(app=app, raise_app_exceptions=False)  # a 500, as HTTP
         async with httpx2.AsyncClient(transport=transport, base_url=base) as client:
             r = await client.request(method, url, json=body, headers={"Accept": "application/json"})
         return r.status_code, r.json() if r.content else None
@@ -272,6 +272,7 @@ async def chat_answer(
     cards = chat.cards_of(found.display)
     research = research_lines(app, cards)
     prompt = chat.user_text(body.text, body.screen, today, cards, research)
+    guard(prompt, keys)  # the cards' and the runs' lines too (a run's error is its text)
     now = int(time.time())
     found.display.append(
         ChatMessage(

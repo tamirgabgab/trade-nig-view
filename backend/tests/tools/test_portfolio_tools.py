@@ -189,3 +189,10 @@ def test_the_allocation_shares_are_written_as_the_tab_writes_them(
     shown = [r["display"] for r in rows]
     assert sorted(d["drift"].startswith("\u2212") for d in shown) == [False, True]  # Cash over
     assert "+" not in json.dumps(shown, ensure_ascii=False)
+
+
+def test_a_port_that_answers_html_still_lists_the_tools() -> None:
+    """Something else on the port (an HTML page, a JSON without ``settings``): the catalogue's
+    tools are listed, the portfolio's not, as when the app is not running."""
+    for body in ("<html></html>", {"other": 1}):
+        assert _list(lambda *_, b=body: (200, b)) == list(catalog.TOOLS)

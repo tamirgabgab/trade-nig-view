@@ -51,7 +51,7 @@ def tools(portfolio: bool = False) -> list[types.Tool]:
 def _portfolio(send: Send) -> bool:
     try:
         return catalog.portfolio_on(send)
-    except catalog.ToolError:  # the app not running: its tools are listed, the portfolio's not
+    except Exception:  # the app not running, or another answering: the portfolio's not listed
         return False
 
 

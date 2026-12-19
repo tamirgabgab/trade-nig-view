@@ -19,6 +19,8 @@ from fastapi import FastAPI
 from fastapi.testclient import TestClient
 
 from app import main
+from app.api import chat as chat_api
+from app.api.deps import get_watchlists
 from app.api.learn import page_markdown
 from app.assistant import chat, proposals
 from app.assistant.claude import guard
@@ -186,6 +188,41 @@ def test_a_failed_tool_is_shown_and_the_answer_goes_on(
     assert sent["is_error"] is True
     assert "<tool_data" not in sent["content"]
     assert got[-1][1]["message"]["error"] is None
+
+
+def test_a_route_that_fails_answers_500_as_over_http(
+    app_with_claude: TestClient, claude: Claude
+) -> None:
+    """In process as over HTTP (the MCP server): a route that raises is the app's 500 problem,
+    which the tool reports as refused, not an exception out of the transport."""
+
+    def broken() -> None:
+        raise RuntimeError("boom")
+
+    cast(FastAPI, app_with_claude.app).dependency_overrides[get_watchlists] = broken
+    claude.answer(
+        events([tool_use("toolu_1", "watchlists", {})], "tool_use"),
+        events([text("It failed.")]),
+    )
+    result = dict(ask(app_with_claude))["tool_result"]
+    assert result["ok"] is False
+    assert result["result"].startswith("ChartLab refused it"), result["result"]
+
+
+def test_the_research_lines_pass_the_guard_too(
+    app_with_claude: TestClient, claude: Claude, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """A run's error text is sent in ``<research>``: a key in it holds the question back."""
+    claude.answer(events([text("Hi.")]))
+    cid = ask(app_with_claude, "Hello")[0][1]["conversation_id"]
+    leak = "c1 run 1: ended without a result (sk-ant-api03-abcdefghijkl)"
+    monkeypatch.setattr(chat_api, "research_lines", lambda *_: [leak])
+    held = app_with_claude.post(
+        "/api/assistant/chat", json={"text": "And now?", "conversation_id": cid}
+    )
+    assert held.status_code == 500
+    assert held.json()["code"] == "claude_guard"
+    assert len(claude.bodies) == 1
 
 
 def test_past_eight_calls_each_is_refused_and_claude_answers(
