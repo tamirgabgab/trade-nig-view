@@ -42,7 +42,7 @@ from app.ledger.performance import EMPTY, FloatArray, PriceOf, Prices
 MIN_PERIODS = 60
 USD_CASH = "USD cash"
 Rule = Literal["holding", "currency", "sector", "var_share", "top5"]
-TOP = 5
+TOP_N = 5  # the "five largest together" warning
 
 
 @dataclass(frozen=True, slots=True)
@@ -266,8 +266,8 @@ def checks(
     var = r.var_normal
     parts = {} if var is None or var <= 0 else {x.name: x.normal / var for x in r.lines}
     out.append(largest("var_share", parts))
-    top = sorted(holdings.values(), reverse=True)[:TOP]
-    names = sorted(holdings, key=lambda n: -holdings[n])[:TOP]
+    top = sorted(holdings.values(), reverse=True)[:TOP_N]
+    names = sorted(holdings, key=lambda n: -holdings[n])[:TOP_N]
     value = sum(top) if top else None
     limit = thresholds["top5"]
     over = names if value is not None and value > limit else []
