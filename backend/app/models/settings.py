@@ -260,6 +260,11 @@ def _pinned_once(items: list[RailItem]) -> list[RailItem]:
     return items
 
 
+def _once(tabs: list[PlannerTab]) -> list[PlannerTab]:
+    """Each tab once, in order: a duplicate from a client never refuses the whole document."""
+    return list(dict.fromkeys(tabs))
+
+
 class Rail(BaseModel):
     """The right rail (UT2, ADR 0182): names beside the icons, and the buttons it shows in their
     order; the others are under More tabs."""
@@ -306,7 +311,9 @@ class General(BaseModel):
     #: The last "Mark all as seen" on Today (UT5, ADR 0192; UTC s); null: never, a day back.
     today_seen: float | None = Field(default=None, ge=0)
     #: The Planner tabs whose run has shown its assumptions open once (UT7); later runs fold them.
-    planner_seen: list[PlannerTab] = Field(default_factory=list[PlannerTab], max_length=5)
+    planner_seen: Annotated[list[PlannerTab], AfterValidator(_once)] = Field(
+        default_factory=list[PlannerTab]
+    )
     start_symbol: str = Field(default="AAPL", min_length=1, max_length=20)
     start_interval: Interval = Interval.D1
     #: Ask before a reversible action: never, the bulk removals (as before), or always.

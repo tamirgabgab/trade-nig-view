@@ -21,16 +21,17 @@ export function PlannerStory({
   assumptions: string[];
 }) {
   const seen = useSettingsStore((s) => s.general.plannerSeen.includes(tab));
-  // Read once: the run that marks the tab seen keeps them open; the next result folds them.
+  // The run that marks the tab seen keeps them open; a result after it folds them.
   const [open, setOpen] = useState(!seen);
   const [shown, setShown] = useState(assumptions);
   if (shown !== assumptions) {
     setShown(assumptions);
-    setOpen(false);
+    setOpen(!seen);
   }
   useEffect(() => {
     if (seen || assumptions.length === 0) return;
     const { general, set } = useSettingsStore.getState();
+    if (general.plannerSeen.includes(tab)) return; // StrictMode, or Withdraw's two results
     set({ general: { ...general, plannerSeen: [...general.plannerSeen, tab] } });
   }, [seen, tab, assumptions]);
   return (

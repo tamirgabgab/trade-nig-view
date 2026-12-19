@@ -25,3 +25,14 @@ def test_an_assumption_is_still_the_same_text() -> None:
     note = Assumption("Taxed every year")
     assert note == "Taxed every year"
     assert list(dict.fromkeys([note, "Taxed every year"])) == [note]
+
+
+def test_the_seen_tabs_keep_each_tab_once() -> None:
+    from app.models.settings import General  # noqa: PLC0415
+
+    seen = ["market", "market", "home", "home", "compare", "compare"]
+    assert General.model_validate({"planner_seen": seen}).planner_seen == [
+        "market",
+        "home",
+        "compare",
+    ]

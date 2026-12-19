@@ -1,4 +1,5 @@
 import { render, screen } from '@testing-library/react';
+import { StrictMode } from 'react';
 import { beforeEach, describe, expect, it } from 'vitest';
 
 import { useSettingsStore } from '../store/settingsStore.ts';
@@ -45,5 +46,19 @@ describe('the top of a Planner result (UT7)', () => {
     render(story([]));
     expect(screen.queryByText(/^Assumptions/)).not.toBeInTheDocument();
     expect(general().plannerSeen).toEqual([]);
+  });
+
+  it('opens the first result that has assumptions, and marks the tab once', () => {
+    const { container, rerender } = render(story([]));
+    rerender(story(['Taxed every year']));
+    expect(container.querySelector('details')?.open).toBe(true);
+    // StrictMode runs the effect twice, and Withdraw shows two results at once.
+    render(
+      <StrictMode>
+        {story(['Taxed every year'])}
+        {story(['By the law'])}
+      </StrictMode>,
+    );
+    expect(general().plannerSeen).toEqual(['withdraw']);
   });
 });

@@ -32153,7 +32153,6 @@
               ]
             },
             "type": "array",
-            "maxItems": 5,
             "title": "Planner Seen"
           },
           "start_symbol": {
