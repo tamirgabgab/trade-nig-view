@@ -502,6 +502,37 @@ profit into the trading and the dollar's move with `agent.accounts.parts`; the P
 | 13 | An account with securities and a manual balance | The securities decide the value; a balance is a check, shown beside the computed value with the gap |
 | 14 | A dollar member in a shekel fund's basket | A hedged share per basket (0% by default: the member's shekel return with all of the dollar's move) |
 
+## Answers (2026-12-19, before XY14 and XY15)
+Asked in Hebrew before any code of the two rounds, which run in one session (eighteen questions in five groups: the
+twelve of the request and six the code raised). Checked first: `book._sell` takes the lots first in, first out but
+returns no sold pieces, so the tax by year needs it to report them (a shared path: a snapshot first);
+`capital_gains.taxable` and `settle` are the tax, `CpiPath` (the monthly CPI of `app/macro`) indexes a shekel lot and
+the Bank of Israel rate a dollar one, as the Planner's `TaxBase.LAW`; QB2's VaR runs on a daily or a weekly grid
+(`covariance.grid`), so a month would be a second formula and was not offered; the calendar keeps each dividend's ex
+date and amount, and its refresher asks for symbols in no watchlist.
+
+| # | Question | Answer |
+|---|---|---|
+| 1 | Targets per holding or per group | By one dimension the user picks: holding, asset type, sector, currency or account |
+| 2 | Is cash a target line | Yes: cash is a line that counts in the 100% |
+| 3 | Study, provident and pension funds in the plan | In the allocation and the targets (a fund with a basket by its basket), with no trade in them: the plan moves the brokerage accounts so the whole portfolio nears the targets |
+| 4 | Which account trades | New money goes to the account picked in the plan, and the buys are there; sales from any account in the sale order (6); money never moves between accounts; a shekel-dollar conversion is a line of the plan |
+| 5 | The fee | A minimum plus a percent, `max(min, pct x amount)`, per account (a new column), in the trade's currency |
+| 6 | The smallest trade | Both conditions: at least ₪1,000 and a fee of at most 1% of it, both settable; a dropped trade's drift stays on the screen |
+| 7 | The sale order across accounts | The lowest tax first: an exempt account, then the account whose first-in sale gives a loss or the least tax per shekel sold, the reason beside each sale; within an account the lots go first in, first out |
+| 8 | The plan's modes | Both, with a switch: New money only (buys, no sale, no tax) and With sales, each with the amount of new money |
+| 9 | The tax base | Both, picked in Settings: by the law (CPI for a shekel security, the Bank of Israel rate for a dollar one, with `capital_gains.taxable`'s caps) by default, or nominal |
+| 10 | Exempt accounts | By the account's kind (study fund, provident fund, investment provident fund and pension exempt; brokerage and cash not), with a Tax exempt flag per account that overrides it (a new column) |
+| 11 | A loss carried from before the ledger | One manual field: a shekel amount and the year it enters, carried forward from there as any carried loss |
+| 12 | The tax withheld on a dividend | By its currency: in shekels all Israeli; in dollars the withheld tax is foreign and Israel's part is what is missing up to 25% (usually 0) |
+| 13 | Warnings and thresholds | Five: a holding above 20%, a currency above 70%, a sector above 40%, a holding whose component VaR is above 30% of the VaR, and the five largest holdings above 60% of the portfolio; all thresholds settable |
+| 14 | VaR's level, horizon and method | 95% a day, Normal and filtered historical simulation side by side as QB2, on a 252-day window; the level settable |
+| 15 | The risk's weights | In shekels: everything counts (a dollar security with the dollar's move, a fund with a basket by its basket, shekel cash as a riskless asset, dollar cash moving with the dollar); a Model portfolio out |
+| 16 | Expected dividends | Only what the calendar knows (announced: ex date and amount), times the units held; no estimate |
+| 17 | The screen | Three new tabs: Allocation (with the targets and the plan), Risk (with the warnings), Income & tax |
+| 18 | Where the settings live | A new Portfolio section in Settings (thresholds, the smallest trade, the VaR level, the tax base); the fee and the exempt flag in each account's dialog; the carried loss on the Income & tax tab |
+| 19 | One set of targets or one per dimension | One set per dimension, one of them active; within a group a buy or a sale is split by the group's holdings' current weights; cash is a group of its own (in the currency dimension, inside its currency) |
+| 20 | A symbol with no type or sector | The asset type from the universe's `type`, the sector from its `sector`; anything missing goes to "Unclassified", with no editing |
+
 ## Questions still open (each asked before its round)
-- **XY14:** targets per holding or per group; the smallest trade worth listing.
-- **XY15:** which warnings and their thresholds.
+- None for XY14 and XY15 (answered above).
