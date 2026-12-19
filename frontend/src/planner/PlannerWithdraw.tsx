@@ -62,7 +62,16 @@ const SOURCES = [
 const RULES = [
   ['fixed', 'A fixed amount'],
   ['percent', 'A percent of the account'],
+  ['target', 'What is above a target balance'],
 ] as const;
+const NOTES = {
+  fixed:
+    'The amount is net of the tax and the costs, in shekels of the first day; the first is a month after the start.',
+  percent:
+    'A twelfth of the percent is sold every month, the first a month after the start. The withdrawals alone never empty the account; a fee larger than what is left can.',
+  target:
+    'Once a year (or every month) a twelfth of what the account holds above the target becomes the month’s amount, between the least and the most. Below the target a least under 0 asks for money from outside, an injection, up to the cap; a month that asks more, or ends below the floor, fails the plan. A target of 0 is the first day’s value; a most of 0 is none.',
+} as const;
 
 /**
  * The planner's withdrawals: a starting capital, money taken every month by a rule, and what
@@ -92,7 +101,7 @@ export function PlannerWithdraw({ hidden }: { hidden: boolean }) {
     /** The plan from the start entered, or why it cannot run on its own (a study still can). */
     result: WithdrawResult | string;
     many: WithdrawManyResult | null;
-    fixed: boolean;
+    rule: typeof settings.rule;
     home: boolean;
     /** Both options, A first, when each has settings of its own; `option` names the one shown. */
     beside: BesidePlan[] | null;
@@ -123,6 +132,7 @@ export function PlannerWithdraw({ hidden }: { hidden: boolean }) {
   const fromPlan = settings.source === 'plan';
   const assumed = !fromPlan && settings.returns === 'assumed';
   const fixed = settings.rule === 'fixed';
+  const target = settings.rule === 'target';
   // Both phases on every realization: from the Market tab's plan only.
   const retire = fromPlan && settings.retire.on;
   // Two phases hold no apartment: every run leaves it out, so the plan and its study match.
@@ -159,7 +169,7 @@ export function PlannerWithdraw({ hidden }: { hidden: boolean }) {
         setShown({
           result,
           many: more,
-          fixed,
+          rule: settings.rule,
           home: planned.home.include,
           // Option A first, whichever of the two is on screen.
           beside:
@@ -382,7 +392,90 @@ export function PlannerWithdraw({ hidden }: { hidden: boolean }) {
                 set({ rule });
               }}
             />
-            {fixed ? (
+            {target && (
+              <>
+                <PlannerField
+                  label="Target balance ₪"
+                  unit="₪"
+                  text="Target balance"
+                  kind="money"
+                  value={settings.target}
+                  step={10_000}
+                  onChange={(value) => {
+                    set({ target: value });
+                  }}
+                />
+                <PlannerField
+                  label="Least ₪ a month"
+                  unit="₪"
+                  text="Least, a month"
+                  kind="money"
+                  value={settings.least}
+                  min={-1e9}
+                  max={1e9}
+                  step={500}
+                  onChange={(least) => {
+                    set({ least });
+                  }}
+                />
+                <PlannerField
+                  label="Most ₪ a month"
+                  unit="₪"
+                  text="Most, a month"
+                  kind="money"
+                  value={settings.most}
+                  max={1e9}
+                  step={500}
+                  onChange={(most) => {
+                    set({ most });
+                  }}
+                />
+                <PlannerField
+                  label="Injection cap ₪ a month"
+                  unit="₪"
+                  text="Injection cap, a month"
+                  kind="money"
+                  value={settings.cap}
+                  max={1e9}
+                  step={500}
+                  onChange={(cap) => {
+                    set({ cap });
+                  }}
+                />
+                <PlannerField
+                  label="Floor ₪"
+                  unit="₪"
+                  text="Floor"
+                  kind="money"
+                  value={settings.floor}
+                  step={10_000}
+                  onChange={(value) => {
+                    set({ floor: value });
+                  }}
+                />
+                <label>
+                  <input
+                    type="checkbox"
+                    checked={settings.indexed}
+                    onChange={(event) => {
+                      set({ indexed: event.target.checked });
+                    }}
+                  />
+                  Rises with the CPI
+                </label>
+                <label>
+                  <input
+                    type="checkbox"
+                    checked={settings.monthly}
+                    onChange={(event) => {
+                      set({ monthly: event.target.checked });
+                    }}
+                  />
+                  Decide every month
+                </label>
+              </>
+            )}
+            {fixed && (
               <>
                 <PlannerField
                   label="Amount ₪ a month, net"
@@ -407,7 +500,8 @@ export function PlannerWithdraw({ hidden }: { hidden: boolean }) {
                   Rises with the CPI
                 </label>
               </>
-            ) : (
+            )}
+            {settings.rule === 'percent' && (
               <PlannerField
                 label="Sold % a year"
                 unit="%"
@@ -422,11 +516,7 @@ export function PlannerWithdraw({ hidden }: { hidden: boolean }) {
               />
             )}
           </div>
-          <p className={styles.note}>
-            {fixed
-              ? 'The amount is net of the tax and the costs, in shekels of the first day; the first is a month after the start.'
-              : 'A twelfth of the percent is sold every month, the first a month after the start. The withdrawals alone never empty the account; a fee larger than what is left can.'}
-          </p>
+          <p className={styles.note}>{NOTES[settings.rule]}</p>
           <PlannerLearn page="withdrawals">
             Withdrawals: what is left, and for how long
           </PlannerLearn>
@@ -436,7 +526,7 @@ export function PlannerWithdraw({ hidden }: { hidden: boolean }) {
           set={(changes) => {
             set({ many: { ...settings.many, ...changes } });
           }}
-          fixed={fixed}
+          search={settings.rule !== 'percent'}
           assumed={assumed}
           retire={retire ? settings.retire : undefined}
           setRetire={setRetire}
@@ -501,7 +591,7 @@ export function PlannerWithdraw({ hidden }: { hidden: boolean }) {
         {shown !== null && shown.many !== null && (
           <PlannerWithdrawMany
             result={shown.many}
-            fixed={shown.fixed}
+            rule={shown.rule}
             home={shown.home}
             option={option}
             // Only while the inputs are the ones the results ran with.
@@ -526,7 +616,7 @@ export function PlannerWithdraw({ hidden }: { hidden: boolean }) {
           ) : (
             <PlannerWithdrawResults
               result={shown.result}
-              fixed={shown.fixed}
+              rule={shown.rule}
               home={shown.home}
               option={option}
             />

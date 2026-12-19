@@ -957,6 +957,7 @@ async function walkPlanner(page: Page, collect: Collect): Promise<void> {
   await phases.uncheck();
   await source.selectOption('capital');
   await choose('Withdrawal rule', 'percent', 'fixed');
+  await choose('Withdrawal rule', 'target', 'fixed');
   await choose('The worlds’ market', 'monte_carlo', 'bootstrap');
   const include = planner.getByLabel('Include an apartment I own');
   await include.check();

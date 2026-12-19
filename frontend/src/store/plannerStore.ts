@@ -432,12 +432,23 @@ export interface WithdrawSettings {
   capital: number;
   /** The share of the capital that is cost; the rest is gain not yet taxed. */
   costShare: number;
-  rule: 'fixed' | 'percent';
+  rule: 'fixed' | 'percent' | 'target';
   /** A fixed rule: net a month, in shekels of the first day. */
   amount: number;
+  /** A fixed amount, and a target rule's amounts, rise with the CPI. */
   indexed: boolean;
   /** A percent rule: the share of the account sold a year. */
   percent: number;
+  /** A target rule (TY1): the balance aimed at (0: the account's value on the first day). */
+  target: number;
+  /** A target rule: the least a month (below 0 asks for injections) and the most (0: none). */
+  least: number;
+  most: number;
+  /** A target rule: the most injected a month, and the balance below which a month fails. */
+  cap: number;
+  floor: number;
+  /** A target rule decides every month instead of once a year. */
+  monthly: boolean;
   home: WithdrawHome;
   many: WithdrawMany;
   retire: WithdrawRetire;
@@ -455,6 +466,12 @@ export const DEFAULT_WITHDRAW: WithdrawSettings = {
   amount: 4_000,
   indexed: true,
   percent: 4,
+  target: 0,
+  least: 0,
+  most: 0,
+  cap: 0,
+  floor: 0,
+  monthly: false,
   home: DEFAULT_WITHDRAW_HOME,
   many: DEFAULT_WITHDRAW_MANY,
   retire: DEFAULT_WITHDRAW_RETIRE,
@@ -649,13 +666,18 @@ export function readWithdraw(stored: unknown): WithdrawSettings {
     // Stored text, whatever its type says: only the tab's own choices pass.
     source: ['capital', 'plan'].includes(read.source),
     returns: ['mix', 'assumed'].includes(read.returns),
-    rule: ['fixed', 'percent'].includes(read.rule),
+    rule: ['fixed', 'percent', 'target'].includes(read.rule),
     start: DATE.test(read.start),
     years: read.years >= 1 && read.years <= 100,
     capital: read.capital >= 0,
     costShare: read.costShare >= 0 && read.costShare <= 100,
     amount: read.amount > 0,
     percent: read.percent > 0 && read.percent <= 1200,
+    target: read.target >= 0,
+    least: Math.abs(read.least) <= 1e9,
+    most: read.most >= 0 && read.most <= 1e9,
+    cap: read.cap >= 0 && read.cap <= 1e9,
+    floor: read.floor >= 0,
   };
   return {
     ...keepValid(DEFAULT_WITHDRAW, read, ok),

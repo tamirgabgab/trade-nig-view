@@ -17,8 +17,8 @@ const METHODS = [
 interface PlannerWithdrawManyFormProps {
   many: WithdrawMany;
   set: (changes: Partial<WithdrawMany>) => void;
-  /** The plan pays a fixed amount: it has a sustainable amount to look for. */
-  fixed: boolean;
+  /** The plan's rule has something to look for: a sustainable amount, or targets that last. */
+  search: boolean;
   /** The account grows by an assumed return: a modelled market takes its mean from it. */
   assumed: boolean;
   /** Both phases (M6): their own number of worlds, and the uncertainty of the mean. */
@@ -30,7 +30,7 @@ interface PlannerWithdrawManyFormProps {
 export function PlannerWithdrawManyForm({
   many,
   set,
-  fixed,
+  search,
   assumed,
   retire,
   setRetire,
@@ -43,7 +43,7 @@ export function PlannerWithdrawManyForm({
   return (
     <PlannerFold
       title="History and simulated worlds"
-      state={fixed ? `${worlds}; lasts in ${String(many.sustain)}%` : worlds}
+      state={search ? `${worlds}; lasts in ${String(many.sustain)}%` : worlds}
       initiallyOpen={false}
     >
       <div className={styles.grid}>
@@ -138,7 +138,7 @@ export function PlannerWithdrawManyForm({
             Shift each world’s mean by its uncertainty
           </label>
         )}
-        {fixed && (
+        {search && (
           <PlannerField
             label="Sustainable: lasts in %"
             unit="%"

@@ -1,4 +1,4 @@
-# ADR 0201 — Two of XY17's known limits: a weekly run's drawdown days, a research card through a Stop
+# ADR 0202 — Two of XY17's known limits: a weekly run's drawdown days, a research card through a Stop
 
 - Status: Accepted (2026-12-19)
 - Round: XY18 (`docs/XY_PLAN.md`), added after the close at the user's request; the answers are in "Answers

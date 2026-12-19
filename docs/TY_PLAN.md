@@ -1,6 +1,6 @@
 # Phase TY — Trinity and yield: withdrawal rules, deposits, distributions, Home vs Market compared (plan)
 
-- Status: **planned 2026-12-19.** Not started; its place against XY17 and UT9 (the two phases' closes) is the user's call.
+- Status: **in progress** (TY0, TY1 and TY5 done 2026-12-19); its place against XY17 and UT9 (the two phases' closes) is the user's call.
 - Asked for by the user on 2026-12-19: a look at the Planner's Withdraw tab (the "Trinity" research of withdrawals
   and what is left), the tracking of the user's own sum, and the Home vs Market comparison (options A and B, their
   charts), then proposals that add real value there. Of 34 proposals the user picked 22 (1, 4, 5, 6, 7, 9, 10, 12,
@@ -103,7 +103,7 @@ change a vectorised engine's core (TY1, TY4, TY6) and the one that crosses the w
 | Round | Theme | Picks | Size | Model and effort | Needs |
 |---|---|---|---|---|---|
 | TY0 | The objective: one choice for every study (done 2026-12-19, ADR 0199) | 1 | M | Opus 5.5, high | — |
-| TY1 | The rule engine opened; the target-balance rule with negative withdrawals | 4 | L | Opus 5.5, xhigh | — |
+| TY1 | The rule engine opened; the target-balance rule with negative withdrawals (done 2026-12-19, ADR 0201) | 4 | L | Opus 5.5, xhigh | — |
 | TY2 | Guardrails, VPW, a floor and a ceiling | 5, 6, 7 | M | Opus 5.5, high | TY1 |
 | TY3 | Events and needs by age; the reverse solver widened | 9, 10 | M | Opus 5.5, high | TY1 |
 | TY4 | Deposits that follow the path: value averaging, buy the dip, a glide path | 12, 13, 14 | L | Opus 5.5, xhigh | — |
@@ -331,6 +331,25 @@ The user started with TY0 (the sessions table's order). Every answer is the reco
 Refined in the round's review (ADR 0199): the net end value is given apart from the path, and only the average ends
 at it; the drawdown and the slope read the path before the exit, so the exit's tax and costs are not a fall. A
 negative end is not penalised further, and a penalty never takes more than the end value.
+
+## Answers (2026-12-19, before TY1)
+Every answer is the recommended option.
+
+| Question | Answer |
+|---|---|
+| The decision frequency | Yearly by default, paid in 12 instalments: on each decision month the monthly amount is :math:`\operatorname{clip}((V - T_k)/12,\ W_{min},\ W_{max})`, held for the 12 months after it. A field switches to monthly (:math:`\operatorname{clip}(V - T_k, \dots)` each month). The fields' amounts are a month's, as the fixed rule's. |
+| The target | Real by default (shekels of the first day, rising with the CPI); a field makes it nominal. |
+| An injection | Bought at the buy commission as a new lot (cost basis at its price, as a purchase in law), sold last under first in, first out. With an apartment, the month's rent surplus pays it first; only the rest comes from outside. |
+| Failure | A month that needed more than the injection cap, or a balance below a floor (a field, 0 by default: the account emptied). The "still paying" chart and the share that lasts read it. |
+| The defaults | :math:`T` = the starting capital, :math:`W_{min} = 0`, :math:`W_{max}` none, the cap :math:`C = 0`: no money comes from outside until the cap or a negative minimum is typed. |
+| Where | Everywhere in Withdraw: a single run, history, simulated worlds, two plans side by side and both phases. |
+| The sustainable amount | For the target rule, the largest target that lasts in the share asked, by bisection as `largest` does. |
+
+Found in the round (ADR 0201): lasting gets easier as the target rises (a target of 0 sells everything in the first
+year), until a target so high that it asks for more than the cap; so the search gives the lowest target that lasts,
+and the highest only when the least is below minus the cap (otherwise the cap never binds and any higher target
+lasts too). The fixed and percent rules give the same numbers bit for bit; the lots' running totals are kept lazily
+up to the last slot used, which a target run needed for speed.
 
 ## Answers (2026-12-19, before TY5)
 TY5 ran in a parallel session with TY0 (it needs no earlier TY round). Every answer is the recommended option.

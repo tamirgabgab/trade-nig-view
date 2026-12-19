@@ -20,6 +20,7 @@ const row = (month: number, date: string, net: number, balance: number) => ({
   home: 0,
   home_cash: 0,
   invested: 0,
+  injected: 0,
 });
 
 const summary = (cost_share: number, balance: number, depleted: number | null) => ({
@@ -43,6 +44,12 @@ const summary = (cost_share: number, balance: number, depleted: number | null) =
   home_worth: 0,
   home_cash: 0,
   invested: 0,
+  injected: 0,
+  injected_real: 0,
+  injected_pv: 0,
+  largest_injection: 0,
+  months_injecting: 0,
+  flow_real: 26_400,
   home_sold_month: null as number | null,
   home_sold_on: null as string | null,
   home_sale: null as 'planned' | 'empty' | 'forced' | null,
@@ -129,6 +136,7 @@ const realization = (start: string | null, left: number, depleted: number | null
   drawn_share: 0,
   source: 'history' as 'history' | 'drawn',
   objective: left * 0.8,
+  injected_real: 0,
 });
 
 const bound = (cost_share: number, lasts: number) => ({

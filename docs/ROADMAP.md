@@ -954,7 +954,7 @@ no broker, no order. The questions before each round are at the end of the plan.
 - [x] XY17 — The close: a review of the phase (19 findings fixed), the portfolio's learn pages, a real-data run,
   one combined demo (ADR 0198)
 - [x] XY18 — Two of XY17's known limits fixed: a weekly or monthly run's drawdown before 1990 in trading days (the
-  daily bars, then weekdays), and a Stop while a research run is proposed keeps its card (ADR 0201)
+  daily bars, then weekdays), and a Stop while a research run is proposed keeps its card (ADR 0202)
 - [ ] Later (left by the user's answer before XY18, ADR 0198): PSAR's lookback by its factors (very small ones need
   ~600 bars)
 
@@ -1004,7 +1004,7 @@ every rule, deposit kind, world model and metric is new and off by default. Its 
 user's call. The questions before each round are in the plan.
 - [x] TY0 — The objective: one choice for every study (the end value, the area under the net worth, the total
   withdrawals, PV of income plus a bequest, CRRA utility, the worst year, P(goal))
-- [ ] TY1 — The rule engine opened; the target-balance rule with negative withdrawals (injections) and its caps
+- [x] TY1 — The rule engine opened; the target-balance rule with negative withdrawals (injections) and its caps
 - [ ] TY2 — Guardrails (Guyton-Klinger), VPW, a floor and a ceiling on the yearly change
 - [ ] TY3 — Events and needs by age (one-off withdrawals and inflows, a pension, a personal inflation); the reverse
   solver widened (the capital for an income, the largest target)

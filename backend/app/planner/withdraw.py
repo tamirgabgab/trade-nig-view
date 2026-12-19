@@ -43,6 +43,20 @@ lot whose cost is a share :math:`c` of its value: :math:`b_a = c\\,V_0 w_a / \\e
   more). The balance then does not depend on :math:`c`; only the income does. The withdrawals
   alone never empty the account; a fee larger than what is left can, and so can a percent of
   1,200. The depletion month is then the first month that starts with nothing.
+* *A target balance* :math:`T` (TY1, in shekels of the first day when indexed; by default the
+  account's value on the first day). With :math:`x_k = I_k / I_0` when indexed (1 when not), on
+  each decision month (every month, or months 1, 13, 25... by default) the rule sets
+  :math:`w = \\operatorname{clip}((V / x_k - T) / m,\\ w_{min},\\ w_{max})` with :math:`m = 1` or
+  12, and holds it until the next decision. The month owes :math:`N_k = \\max(w, 0)\\,x_k` and is
+  sold for like a fixed amount (:math:`w_{min} = w_{max}` is the fixed rule). Below the target
+  :math:`w < 0` asks for an **injection** :math:`J_k = -w\\,x_k`: money put in from outside. What
+  the apartment leaves after the fee and a debt, :math:`(h_k - F - \\text{debt})^+`, pays it
+  first; the rest comes from outside, at most the cap :math:`C x_k`. The money that comes in
+  joins :math:`h_k` (so it pays the fee before any sale), and what is left of it is invested as
+  a new lot, sold last. A month **fails** when the outside part needed more than the cap, when the
+  balance after it is below the floor :math:`B x_k`, or as a fixed amount's (not paid in full,
+  or an empty account with no apartment); the plan is depleted from its first failed month.
+  :math:`w_{min} \\ge -C` never asks more than the cap.
 
 **Known purchases** (J4). When the account's lots are known (``Lots``: the units and the cost of
 every purchase, oldest first) they replace the one lot of the start, and a sale is **first in,
@@ -110,6 +124,7 @@ value less the selling costs, the loan with its early-repayment fee, and the bet
 
 from __future__ import annotations
 
+import math
 from collections.abc import Sequence
 from dataclasses import dataclass, replace
 from datetime import date, timedelta
@@ -149,6 +164,7 @@ MAX_LOTS = 2000
 class Rule(StrEnum):
     FIXED = "fixed"
     PERCENT = "percent"
+    TARGET = "target"
 
 
 class Sale(StrEnum):
@@ -187,6 +203,7 @@ class Plan:
     rule: Rule = Rule.FIXED
     #: A fixed rule: the net amount a month, in shekels of the first day.
     amount: float = 0.0
+    #: A fixed amount, and a target rule's amounts, rise with the CPI.
     indexed: bool = True
     #: A percent rule: the yearly fraction of the account that is sold.
     percent: float = 0.0
@@ -198,6 +215,16 @@ class Plan:
     buy: float = 0.0
     #: A loss carried from before the first day (a market plan taxed as it goes, M4).
     carried: float = 0.0
+    #: A target rule (TY1): the balance aimed at (None: the account's value on the first day),
+    #: the bounds of a month's amount (``low`` below 0 asks for injections), the most that may
+    #: come from outside a month, the balance below which a month fails, and a decision every
+    #: month instead of once a year.
+    target: float | None = None
+    low: float = 0.0
+    high: float = math.inf
+    cap: float = 0.0
+    floor: float = 0.0
+    monthly: bool = False
 
 
 @dataclass(frozen=True, slots=True)
@@ -255,11 +282,12 @@ class Result:
     fee: FloatArray
     #: What reached the hand.
     net: FloatArray
-    #: What a fixed rule owed the month (zeros under a percent rule).
+    #: What a fixed or a target rule owed the month (zeros under a percent rule).
     due: FloatArray
     #: The month from which the rule is never kept again: a fixed amount not paid in full, or an
     #: account already empty with no apartment (a percent rule gets there only when the fees take
-    #: what is left, or when it sells everything). None: the last month was kept.
+    #: what is left, or when it sells everything); a target rule's first failed month. None: the
+    #: last month was kept.
     depleted: int | None
     #: What selling everything on the last date would leave, after the commission and the tax,
     #: the apartment's worth included while it is held.
@@ -268,8 +296,10 @@ class Result:
     home: FloatArray
     #: The cash it gave each month while held.
     home_cash: FloatArray
-    #: Money put into the account: a surplus of rent, the apartment's sale.
+    #: Money put into the account: a surplus of rent, the apartment's sale, an injection.
     invested: FloatArray
+    #: A target rule's money from outside (its injections).
+    injected: FloatArray
     home_sold: int | None = None
     cause: Cause | None = None
     #: Months not kept, and the first of them: with an apartment, a short month can be followed by
@@ -295,6 +325,7 @@ class Many:
     home: FloatArray
     home_cash: FloatArray
     invested: FloatArray
+    injected: FloatArray
     home_sold: IntArray
     cause: npt.NDArray[np.str_]
     short: IntArray
@@ -450,6 +481,14 @@ def _weights(
         raise PlanError("The sell commission must be below 100%: no sale could pay anything")
     if not 0.0 <= plan.percent <= MAX_PERCENT:
         raise PlanError("The yearly percent sold must be between 0 and 1,200")
+    amounts = (0.0 if plan.target is None else plan.target, plan.cap, plan.floor)
+    if plan.rule is Rule.TARGET and not (
+        all(0.0 <= a < math.inf for a in amounts) and plan.low <= plan.high
+    ):
+        raise PlanError(
+            "A target rule's target, cap and floor must be zero or more, and its least a month "
+            "no more than its most"
+        )
     if len(weights) != assets or np.any(weights < 0) or weights.sum() <= 0:
         raise PlanError("The weights do not match the assets")
     return weights / weights.sum()
@@ -497,10 +536,13 @@ class _Pooled:
 class _Running:
     """Known lots read from their running totals (see *Running totals* in the module docstring):
     ``(N, M, A)`` slots oldest first, the position sold to in each asset, and the dividends' cost
-    a unit since the first day."""
+    a unit since the first day. The slots from ``used`` on are empty room for money invested later,
+    a slot a month in order: the running totals are kept up to the last slot that holds a lot
+    (``top``), not through the empty room after it."""
 
-    def __init__(self, units: FloatArray, basis: FloatArray) -> None:
-        n, _, assets = units.shape
+    def __init__(self, units: FloatArray, basis: FloatArray, used: int | None = None) -> None:
+        n, slots, assets = units.shape
+        self.top = slots if used is None else used
         self.units = np.array(units, dtype=np.float64)
         self.paid = np.where(units > 0, basis, 0.0)
         self.per_unit = np.divide(
@@ -530,7 +572,8 @@ class _Running:
         slot whose running units are at most ``at``. A sale crosses few lots, so the search
         gallops from the lot the position is in (1, 2, 4... slots on), then halves the step."""
         low = self.lot.copy()
-        high = np.full_like(low, self.units.shape[1] - 1)
+        # The slot after the last lot is empty, with the end's totals (as every empty slot).
+        high = np.full_like(low, min(self.top, self.units.shape[1] - 1))
         step = 1
         while True:
             probe = np.minimum(low + step, high)
@@ -549,7 +592,7 @@ class _Running:
 
     def _to(self, fraction: FloatArray) -> FloatArray:
         """The position selling ``fraction`` of every asset moves to."""
-        end = self.sum_units[:, -1]
+        end = self.sum_units[:, self.top]
         return np.where(
             fraction[:, None] >= 1.0, end, self.at + fraction[:, None] * (end - self.at)
         )
@@ -558,11 +601,11 @@ class _Running:
         self.reinvested += reinvested
 
     def value(self, unit: FloatArray) -> FloatArray:
-        return self.scale * ((self.sum_units[:, -1] - self.at) * unit).sum(axis=1)
+        return self.scale * ((self.sum_units[:, self.top] - self.at) * unit).sum(axis=1)
 
     def cost(self, level: FloatArray) -> FloatArray:
-        left = self.sum_units[:, -1] - self.at
-        held = self.sum_cost[:, -1] - self.before + left * self.reinvested
+        left = self.sum_units[:, self.top] - self.at
+        held = self.sum_cost[:, self.top] - self.before + left * self.reinvested
         return (held * level).sum(axis=1)
 
     def realised(
@@ -573,7 +616,7 @@ class _Running:
         to = self._to(fraction)
         after, per_unit, _ = self._running(to)
         sold = (after - self.before + (to - self.at) * self.reinvested) * level
-        left = self.sum_units[:, -1] - self.at
+        left = self.sum_units[:, self.top] - self.at
         slope = proceeds - (left * (per_unit + self.reinvested) * level).sum(axis=1)
         return fraction * proceeds - sold.sum(axis=1), slope
 
@@ -585,6 +628,8 @@ class _Running:
         self.scale *= keep
 
     def invest(self, units: FloatArray, basis: FloatArray, slot: int) -> None:
+        # A unit held is worth ``scale`` of one (a fund's fees shrink them): the money's units.
+        units = units / self.scale[:, None]
         paid = basis - units * self.reinvested
         self.units[:, slot] += units
         self.paid[:, slot] += paid
@@ -594,12 +639,21 @@ class _Running:
             out=np.zeros_like(paid),
             where=self.units[:, slot] > 0,
         )
-        self.sum_units[:, slot + 1 :] += units[:, None]
-        self.sum_cost[:, slot + 1 :] += paid[:, None]
+        self._settle(slot + 1)
+        self.sum_units[:, slot + 1 : self.top + 1] += units[:, None]
+        self.sum_cost[:, slot + 1 : self.top + 1] += paid[:, None]
         # A position past the old end is now at the new lot's start.
         self.lot = np.minimum(self.lot, slot)
 
+    def _settle(self, top: int) -> None:
+        """Carry the end's totals over the empty slots up to ``top``."""
+        if top > self.top:
+            self.sum_units[:, self.top + 1 : top + 1] = self.sum_units[:, self.top, None]
+            self.sum_cost[:, self.top + 1 : top + 1] = self.sum_cost[:, self.top, None]
+            self.top = top
+
     def held(self) -> Lots:
+        self._settle(self.units.shape[1])
         start, end = self.sum_units[:, :-1], self.sum_units[:, 1:]
         left = np.clip(end - np.maximum(self.at[:, None], start), 0.0, None)
         return Lots(
@@ -615,19 +669,24 @@ def run_many(plan: Plan, grid: Grid, home: Home | None = None, lots: Lots | None
     n, months, assets = grid.unit.shape[0], grid.unit.shape[1] - 1, grid.unit.shape[2]
     weights = _weights(plan, assets, home, (n, months + 1), lots is not None)
     book: _Pooled | _Running
-    if lots is None:
+    start = (
+        (plan.capital * weights / grid.unit[:, 0])[:, None],
+        (plan.cost_share * plan.capital * weights / grid.level[:, 0])[:, None],
+    )
+    if lots is None and plan.rule is not Rule.TARGET:
         # One pooled lot: its cost is a share of its value, and new money joins it.
-        book = _Pooled(
-            (plan.capital * weights / grid.unit[:, 0])[:, None],
-            (plan.cost_share * plan.capital * weights / grid.level[:, 0])[:, None],
-        )
+        book = _Pooled(*start)
     else:
+        # A target rule's injections are lots sold last: the capital is the oldest lot.
+        lots = Lots(*start) if lots is None else lots
         if lots.units.shape != lots.basis.shape or lots.units.shape[::2] != (n, assets):
             raise PlanError("The lots do not match the realizations and the assets")
         # A lot a month at most can join them: a rent surplus, an apartment's sale.
         room = np.zeros((n, months, assets))
         book = _Running(
-            np.concatenate([lots.units, room], axis=1), np.concatenate([lots.basis, room], axis=1)
+            np.concatenate([lots.units, room], axis=1),
+            np.concatenate([lots.basis, room], axis=1),
+            lots.units.shape[1],
         )
     terms = Part(
         grid,
@@ -648,16 +707,24 @@ def run_parts(plan: Plan, parts: Sequence[Part]) -> Many:
     plan's capital, cost share, fees and tax are the parts'."""
     grid = parts[0].grid
     n, months = grid.unit.shape[0], grid.unit.shape[1] - 1
-    _weights(replace(plan, capital=0.0), grid.unit.shape[2], None, (n, months + 1), True)
+    weights = _weights(replace(plan, capital=0.0), grid.unit.shape[2], None, (n, months + 1), True)
+    target = plan.rule is Rule.TARGET
     books: list[tuple[_Pooled | _Running, Part]] = []
-    for part in parts:
+    for j, part in enumerate(parts):
         if part.grid.unit.shape[:2] != (n, months + 1) or part.lots.units.shape[0] != n:
             raise PlanError("The parts do not match the realizations and the months")
         if np.any(part.gains_tax + part.whole_tax >= 1.0):
             raise PlanError("A part's tax must leave something of a sale")
         carried = np.zeros(n) if part.carried is None or part.fund else part.carried
-        books.append((_Running(part.lots.units, part.lots.basis), replace(part, carried=carried)))
-    return _run(plan, None, books, None, None)
+        units, basis, used = part.lots.units, part.lots.basis, part.lots.units.shape[1]
+        if target and j == 0:
+            # A target rule's injections join the first part, a lot a month at most.
+            room = np.zeros((n, months, units.shape[2]))
+            units, basis = np.concatenate([units, room], 1), np.concatenate([basis, room], 1)
+        books.append((_Running(units, basis, used), replace(part, carried=carried)))
+    if not target:
+        return _run(plan, None, books, None, None)
+    return _run(plan, weights, books, None, parts[0].lots.units.shape[1] - 1)
 
 
 def _run(  # noqa: PLR0912, PLR0915 - one loop over the months, as the docstring reads
@@ -676,10 +743,15 @@ def _run(  # noqa: PLR0912, PLR0915 - one loop over the months, as the docstring
     carried = [np.zeros(n) if part.carried is None else part.carried for _, part in books]
     pooled = len(books) == 1 and isinstance(books[0][0], _Pooled)
     fixed = plan.rule is Rule.FIXED
+    target = plan.rule is Rule.TARGET
     shape = (n, months + 1)
     balance, sold, commission, tax, fee, net, due = (np.zeros(shape) for _ in range(7))
-    worth, home_cash, invested = (np.zeros(shape) for _ in range(3))
+    worth, home_cash, invested, injected = (np.zeros(shape) for _ in range(4))
     balance[:, 0] = _sum([book.value(part.grid.unit[:, 0]) for book, part in books])
+    #: A target rule's balance aimed at, and its month's amount :math:`w` until the next decision.
+    aim = balance[:, 0] if plan.target is None else np.full(n, plan.target)
+    owes = np.zeros(n)
+    over = np.zeros(n, dtype=np.bool_)
     missed = np.zeros(shape, dtype=np.bool_)
     #: The realizations that still hold the apartment.
     held = np.full(n, home is not None)
@@ -777,8 +849,14 @@ def _run(  # noqa: PLR0912, PLR0915 - one loop over the months, as the docstring
             ]
         value = _sum([v for v, _, _, _ in now])
         fee_due = _sum([f for _, _, _, f in now])
+        index = grid.cpi[:, k] / grid.cpi[:, 0] if plan.indexed else np.ones(n)
         if fixed:
-            due[:, k] = plan.amount * (grid.cpi[:, k] / grid.cpi[:, 0] if plan.indexed else 1.0)
+            due[:, k] = plan.amount * index
+        if target:
+            if plan.monthly or k % 12 == 1:
+                per = 1.0 if plan.monthly else 12.0
+                owes = np.clip((value / index - aim) / per, plan.low, plan.high)
+            due[:, k] = np.maximum(owes, 0.0) * index
         cash = np.where(held, home.cash[:, k], 0.0) if home is not None else np.zeros(n)
         owed = debt
         if home is not None and held.any():
@@ -803,8 +881,15 @@ def _run(  # noqa: PLR0912, PLR0915 - one loop over the months, as the docstring
                 now = account(k)
                 value = _sum([v for v, _, _, _ in now])
                 fee_due = _sum([f for _, _, _, f in now])
-        duty = fee_due - cash + owed
-        if fixed:
+        inflow = cash
+        if target:
+            # The apartment's cash left after the fee and a debt pays an injection first.
+            wanted = np.maximum(-owes, 0.0) * index - np.maximum(cash - fee_due - owed, 0.0)
+            injected[:, k] = np.clip(wanted, 0.0, plan.cap * index)
+            over = wanted - injected[:, k] > PAID
+            inflow = cash + injected[:, k]
+        duty = fee_due - inflow + owed
+        if fixed or target:
             fraction = fraction_for(due[:, k] + duty, now, k)
         else:
             least = fraction_for(duty, now, k)
@@ -828,13 +913,13 @@ def _run(  # noqa: PLR0912, PLR0915 - one loop over the months, as the docstring
             commission[:, k] += fraction * worth_j * part.sell
             book.sell(fraction)
         tax[:, k] = _sum(taxed)
-        available = _sum(brought) - tax[:, k] + cash - owed
+        available = _sum(brought) - tax[:, k] + inflow - owed
         debt = np.where(available < -PAID, -available, 0.0)
         paid = np.minimum(fee_due, np.maximum(available, 0.0))
         fee[:, k] += paid
         rest = available - paid
         sold[:, k] = fraction * value
-        if fixed:
+        if fixed or target:
             net[:, k] = np.minimum(np.maximum(rest, 0.0), due[:, k])
             surplus = rest - due[:, k]
             if (surplus > PAID).any():
@@ -846,6 +931,8 @@ def _run(  # noqa: PLR0912, PLR0915 - one loop over the months, as the docstring
         worth[:, k] = np.where(held, home.worth[:, k], -debt) if home is not None else -debt
         # A fixed amount not paid in full, or nothing left to sell and no apartment.
         missed[:, k] = (due[:, k] - net[:, k] > PAID) | ((value <= 0.0) & ~held)
+        if target:
+            missed[:, k] |= over | (balance[:, k] < plan.floor * index)
     liquidation = worth[:, -1]
     for (_, part), (value, proceeds, gain, _), loss in zip(
         books, account(months), carried, strict=True
@@ -861,6 +948,9 @@ def _run(  # noqa: PLR0912, PLR0915 - one loop over the months, as the docstring
     kept = ~missed[:, 1:]
     last_kept = np.where(kept.any(axis=1), months - np.argmax(kept[:, ::-1], axis=1), 0)
     short = missed.sum(axis=1)
+    first_short = np.where(short > 0, np.argmax(missed, axis=1), 0)
+    # A target rule fails at its first failed month (it may pay again after it).
+    depleted = first_short if target else np.where(last_kept < months, last_kept + 1, 0)
     return Many(
         balance,
         sold,
@@ -869,15 +959,16 @@ def _run(  # noqa: PLR0912, PLR0915 - one loop over the months, as the docstring
         fee,
         net,
         due,
-        np.where(last_kept < months, last_kept + 1, 0),
+        depleted,
         liquidation,
         worth,
         home_cash,
         invested,
+        injected,
         home_sold,
         cause,
         short,
-        np.where(short > 0, np.argmax(missed, axis=1), 0),
+        first_short,
         books[0][0].held(),
         carried[0],
     )
@@ -914,6 +1005,7 @@ def run(plan: Plan, grid: Grid, home: Home | None = None, lots: Lots | None = No
         many.home[0],
         many.home_cash[0],
         many.invested[0],
+        many.injected[0],
         int(many.home_sold[0]) or None,
         Cause(str(many.cause[0])) if many.cause[0] else None,
         int(many.short[0]),

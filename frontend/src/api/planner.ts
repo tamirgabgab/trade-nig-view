@@ -248,6 +248,7 @@ export type WithdrawRealization = Schemas['RealizationOut'];
 export type WithdrawBound = Schemas['BoundOut'];
 export type WithdrawRetireRequest = Schemas['RetireRequest'];
 export type WithdrawVehicle = Schemas['VehicleManyOut'];
+export type WithdrawTargets = Schemas['TargetsOut'];
 export type WithdrawDrawn = Schemas['DrawnOut'];
 
 /** Checks the shape the report relies on: its lists, and the three bounds. */

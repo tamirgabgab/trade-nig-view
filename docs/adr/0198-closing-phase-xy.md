@@ -50,7 +50,7 @@ finding was fixed with a test that fails without the fix:
   it meets the full history within a few flips at the defaults, but with very small factors (0.002 / 0.02) about 600
   bars are needed (`docs/indicators/parabolic-sar.md`).
 - **A weekly run's drawdown before 1990** and **a Stop while a research run is proposed** were fixed after the
-  close, in XY18 (ADR 0201).
+  close, in XY18 (ADR 0202).
 - Those of the earlier rounds stay as their ADRs say (the cloud ahead only when scrolled right, ADR 0177; the cost
   line not adjusted for dividends, ADR 0197; a split missing from the ledger, ADR 0190; the plan's tax not seeing
   earlier sales, ADR 0194).

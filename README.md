@@ -314,7 +314,7 @@ user's machine.
   holding's currency exposure, Compare below the screen's rounding); learn pages for the real portfolio's returns and
   for its risk and tax with tested worked examples; and `scripts/xy_real_run.py`, the phase on your real data, read
   only (every catalogue tool, the seven indicators against TA-Lib, the newest saved run and your ledger).
-  XY18 (ADR 0201) then fixed two of its known limits: a weekly run's drawdown before 1990 counts trading days, and
+  XY18 (ADR 0202) then fixed two of its known limits: a weekly run's drawdown before 1990 counts trading days, and
   a Stop while a research run is proposed keeps its card.
 - **Day trading, reviewed** (ADR 0140): the Phase DT review register (`docs/DT_REVIEW.md`), a learn index page
   ("Day trading: the path, page by page") and the guide's "Day trading: where to start"; its open items closed
@@ -428,6 +428,11 @@ user's machine.
   certainty-equivalent income and the worst year), scored on the real net worth; the cards, breakevens, the
   history's and the simulation's odds, a Measure and Withdraw's histogram follow it; saved with a scenario, its
   default in Settings › Planner.
+- A target balance in Withdraw (TY1): what is above a target (the first day's value by default, real) is taken once a
+  year in twelve instalments or every month, between a least and a most; a negative least puts money in from
+  outside up to a cap, bought as a new holding sold last; the plan fails above the cap or below a floor. The results
+  show the injections (in all, real, at the objective's discount rate, the net cash flow) in cards, a chart panel and
+  the years; Run history and Simulate give the targets that last.
 - Every Planner tab says what it answers before a run; a date the data cannot reach is marked under its field
   with a button that moves it to the first date that works; the results lead with the net value on the sale day,
   three numbers beside it and three groups.

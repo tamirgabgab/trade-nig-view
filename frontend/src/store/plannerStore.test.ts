@@ -336,6 +336,15 @@ describe('the Withdraw tab’s settings', () => {
       ...DEFAULT_WITHDRAW,
       percent: 6,
     });
+    // A target rule's fields (TY1): a negative least is kept, a negative cap is not.
+    const target = { rule: 'target', target: 900_000, least: -2_000, cap: -1, monthly: true };
+    expect(sanitizePersisted({ withdraw: target }).withdraw).toEqual({
+      ...DEFAULT_WITHDRAW,
+      rule: 'target',
+      target: 900_000,
+      least: -2_000,
+      monthly: true,
+    });
   });
 
   it('are each option’s own: they swap, copy and come back with the forms', () => {
