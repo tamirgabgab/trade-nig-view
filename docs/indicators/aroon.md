@@ -35,15 +35,15 @@ Five bars with $n = 2$ (windows of 3 bars).
 
 | Bar | High | Low | Bars since the high | Up | Bars since the low | Down |
 |---|---|---|---|---|---|---|
-| 0 | 1 | 5 | | | | |
-| 1 | 3 | 4 | | | | |
-| 2 | 2 | 4 | 1 | 50 | 0 | 100 |
-| 3 | 2 | 6 | 2 | 0 | 1 | 50 |
-| 4 | 1 | 7 | 1 | 50 | 2 | 0 |
+| 0 | 7 | 5 | | | | |
+| 1 | 9 | 4 | | | | |
+| 2 | 8 | 4 | 1 | 50 | 0 | 100 |
+| 3 | 8 | 6 | 2 | 0 | 1 | 50 |
+| 4 | 7 | 7 | 1 | 50 | 2 | 0 |
 
-- **Bar 2:** the high 3 is one bar old, $100 \times (2 - 1)/2 = 50$; the low 4 is on bars 1 and 2, and the newer
+- **Bar 2:** the high 9 is one bar old, $100 \times (2 - 1)/2 = 50$; the low 4 is on bars 1 and 2, and the newer
   counts, so Down is 100.
-- **Bar 4:** bars 2 and 3 tie at the high 2; the newer, one bar old, gives 50.
+- **Bar 4:** bars 2 and 3 tie at the high 8; the newer, one bar old, gives 50.
 
 ## How to read it
 In its own pane: **Aroon Up** (orange) and **Aroon Down** (blue), from 0 to 100.
