@@ -222,6 +222,14 @@ element's position, or a unit test), then fixed. Found in the review (the guide'
 | The readout | A fixed line above the plot (the main chart's pattern), never a tooltip over the lines. |
 | The PNG | The chart with its title and its legend, in the current theme. |
 
+## Answers (2026-12-19, before UT7)
+| Question | Answer |
+|---|---|
+| The assumptions | Open on a tab's first run, folded from its second; the "seen" is kept in Settings, so after a restart they stay folded. A click opens them any time. |
+| Telling them apart | A separate field from the backend: every Planner response carries `assumptions` beside `warnings`, each source classed once in the backend and tested there; the numbers do not change. |
+| The sentence's amount | Real (today's shekels) with the nominal in brackets when the CPI is used; nominal alone when it is not. |
+| Which results | Every result with a lead chart, on all five tabs: the history run, Study and Simulation (Market and Withdraw), Equity's Worlds and Withdraw's Retire. |
+
 ## Questions still open (each asked before its round)
 1. ~~**When**~~: answered above.
 2. ~~**UT2**~~: answered above.
@@ -229,5 +237,5 @@ element's position, or a unit test), then fixed. Found in the review (the guide'
 4. ~~**UT4**~~: answered above.
 5. ~~**UT5**~~: answered above.
 6. ~~**UT6**~~: answered above.
-7. **UT7:** the assumptions open on the first run or always closed.
+7. ~~**UT7**~~: answered above.
 8. **UT8:** on by default or off.

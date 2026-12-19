@@ -57,6 +57,9 @@ user's machine.
   research lines, Israel over time and the Planner's charts read the point under the pointer on a line above the
   plot, zoom by a drag or Ctrl and the wheel (the value axis fitting the range, Reset zoom beside it) and save a PNG
   with their title and legend in the current theme.
+- **The Planner's results as a story** (UT7, ADR 0194): each result opens with one sentence that answers the tab
+  (the end value in real shekels, the nominal in brackets), then its main chart, then the numbers; the run's own
+  notes stay in view and the model's fixed assumptions fold under "Assumptions (N)", open on a tab's first time.
 
 **Settings and my defaults**
 - One Settings dialog on the gear: its sections in a list (General, Appearance, Chart, Numbers, Dates & time, Currency, Day trading, Market data,

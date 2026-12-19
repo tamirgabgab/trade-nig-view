@@ -31,6 +31,11 @@ advice.
     −50 %.
   - **Draw a path:** draws one path (seed 1); without it the path is the mean.
   - **Use a rate path:** replaces all of the above and every Bank of Israel rate, see [A rate path](#a-rate-path).
+- After a run, the results open with one sentence that answers the tab's question (the end value in real shekels,
+  today's money, with the nominal value in brackets), then the tab's main chart, then the cards and tables. The
+  notes about this run (data, rates, values held flat, inputs that had no effect) stand under the sentence. The
+  model's fixed simplifications (taxed every year, no dividend tax, one path, …) are folded under **Assumptions
+  (N)**: open the first time a tab shows them, folded from then on (remembered in Settings).
 - After a run, **Download CSV: …** beside a table downloads it.
 - When an input stops a run (in Market, Apartment, Compare or Withdraw), the message names it, and **Go to the field**
   switches to the input's tab and option, scrolls to it and focuses it; it reads **Go to the field (option B)** when
