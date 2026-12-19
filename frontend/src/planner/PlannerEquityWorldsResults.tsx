@@ -1,7 +1,7 @@
 import { useState } from 'react';
 
 import { PlannerStory } from './PlannerStory.tsx';
-import { equityWorldsStory } from './plannerStory.ts';
+import { equityWorldsStory } from './plannerSentence.ts';
 import type { EquityWay, EquityWorlds } from '../api/planner.ts';
 import { datesIn } from '../components/calendar.ts';
 import { format } from '../components/formatNumber.ts';

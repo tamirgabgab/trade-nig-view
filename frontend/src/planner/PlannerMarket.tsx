@@ -16,7 +16,7 @@ import { PlannerLearn } from './PlannerLearn.tsx';
 import { PlannerOptions } from './PlannerOptions.tsx';
 import { PlannerSlot } from './PlannerSlot.tsx';
 import { PlannerStory } from './PlannerStory.tsx';
-import { marketStory } from './plannerStory.ts';
+import { marketStory } from './plannerSentence.ts';
 import { PlannerSummary } from './PlannerSummary.tsx';
 import { PlannerTaxYearsTable } from './PlannerTaxYearsTable.tsx';
 import { PlannerVehicles } from './PlannerVehicles.tsx';

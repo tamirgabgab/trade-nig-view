@@ -1,6 +1,6 @@
 import type { ScenarioResult } from '../api/planner.ts';
 import { PlannerStory } from './PlannerStory.tsx';
-import { scenarioStory } from './plannerStory.ts';
+import { scenarioStory } from './plannerSentence.ts';
 import styles from './Planner.module.css';
 import { PlannerCards, type PlannerCard } from './PlannerCards.tsx';
 import { PlannerExplain } from './PlannerExplain.tsx';

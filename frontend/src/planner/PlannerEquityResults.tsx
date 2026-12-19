@@ -1,6 +1,6 @@
 import type { EquityLot, EquityPlan, EquityRule, EquityYear } from '../api/planner.ts';
 import { PlannerStory } from './PlannerStory.tsx';
-import { equityStory } from './plannerStory.ts';
+import { equityStory } from './plannerSentence.ts';
 import { formatDay } from '../components/calendar.ts';
 import { format } from '../components/formatNumber.ts';
 import { Notice } from '../components/Notice.tsx';

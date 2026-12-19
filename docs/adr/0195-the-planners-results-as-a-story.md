@@ -20,7 +20,7 @@ year, no dividend tax, one path, the CPI assumed). The second kind is the same o
   again.
 - **The line between them:** an assumption is a simplification the model always makes for that choice of inputs.
   Data, rates, held-flat values, dropped inputs and inputs that had no effect stay warnings, so they stay in view.
-- **The sentence** (the user's answer): `planner/plannerStory.ts` writes one sentence per result from fields the
+- **The sentence** (the user's answer): `planner/plannerSentence.ts` writes one sentence per result from fields the
   response already has (the end value in real shekels with the nominal in brackets, the winner and its margin, the
   share of worlds, how long the money lasts), formatted with `format()`. Nothing new is computed.
 - **The order:** the sentence, the run's warnings, the **Assumptions (N)** fold, then the tab's lead chart (Market's
