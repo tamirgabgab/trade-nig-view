@@ -147,3 +147,18 @@ export function usePageChart({
 /** The index nearest a domain value of an index axis, inside `[0, n - 1]`; null: none. */
 export const nearest = (value: number | null, n: number): number | null =>
   value === null || n === 0 ? null : Math.min(Math.max(Math.round(value), 0), n - 1);
+
+/** The items drawn in the window `[from, to]` of an x axis, `at` their ascending x: those inside
+ *  and one either side, whose segment crosses the edge (for the value axis' range). */
+export const around = <T>(items: readonly T[], at: (item: T) => number, from: number, to: number) =>
+  items.filter((item, i) => at(items[i + 1] ?? item) >= from && at(items[i - 1] ?? item) <= to);
+
+/** The index of the x nearest `value` (ascending or not); null: none. */
+export function closest(xs: readonly number[], value: number | null): number | null {
+  if (value === null || xs.length === 0) return null;
+  let best = 0;
+  xs.forEach((x, i) => {
+    if (Math.abs(x - value) < Math.abs((xs[best] ?? x) - value)) best = i;
+  });
+  return best;
+}

@@ -18,7 +18,7 @@ describe('PlannerLeadChart', () => {
   it('draws both options and the forced sale of the one with an apartment', () => {
     const svg = chart();
     const series = [...svg.querySelectorAll('polyline')].map((line) => line.dataset['series']);
-    expect(series).toEqual(['x_forced', 'x', 'y']);
+    expect(series).toEqual(['Apartment, forced sale at −10.00%', 'Apartment', 'Market']);
     const titles = [...svg.querySelectorAll('title')].map((t) => t.textContent);
     expect(titles).toContain('Apartment after 80 months (15/09/2021): ₪1,700,000.00');
     expect(titles).toContain('Market after 120 months (15/01/2025): ₪2,500,000.00');
