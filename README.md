@@ -273,6 +273,13 @@ user's machine.
   cost (the Planner's rule) in the transaction's currency and in shekels at each lot's buy day's Bank of Israel rate;
   a sell of more than held is refused, and splits are proposed from Yahoo's list for you to confirm. No broker, no
   key, no order; no Claude tool reads it.
+- **The real portfolio's value and returns** (XY13, ADR 0191): the Portfolio page's **Performance** tab shows the
+  value each day of an account or of every real one, in shekels or dollars, against the money put in or as growth
+  against a benchmark (S&P 500 Total Return by default); the time-weighted and money-weighted returns since the
+  start, this year and the last year; and in shekels what the prices and the dollar's move made. A study or
+  provident fund (or a theoretical Model portfolio) can have a **basket** of securities with weights, fees and a
+  hedged share that moves its value every day between the balances its reports give; a holding with no bars takes
+  the prices you type.
 - **Day trading, reviewed** (ADR 0140): the Phase DT review register (`docs/DT_REVIEW.md`), a learn index page
   ("Day trading: the path, page by page") and the guide's "Day trading: where to start"; its open items closed
   (ADR 0144): "beats the constant" only by a Diebold-Mariano test at Settings' confidence, each odds source beside

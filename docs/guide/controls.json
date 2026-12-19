@@ -99,10 +99,14 @@
     "^Watchlist and details › Sidebar widgets › Rail buttons › ": "guide-chart#the-sidebar",
     "^Watchlist and details › [^›]+ › (?:Widen the panel|Narrow the panel|Close [^›]+)$": "guide-chart#the-sidebar",
     "^Watchlist and details › [^›]+ › Open below(?: › [^›]+){0,2}$": "guide-chart#the-sidebar",
-    "^Portfolio › Transactions › Delete the (?:opening lot|buy|sell|dividend|deposit|withdrawal|fee|tax paid|split|conversion|balance) of \\d{4}-\\d{2}-\\d{2}$": "guide-portfolio#transactions",
     "^Import CSV › Kind “[^”]+”$": "guide-portfolio#importing-a-csv",
     "^Import CSV › Import [\\d,]+ rows$": "guide-portfolio#importing-a-csv",
-    "^Add transaction › Amount received in (?:ILS|USD)$": "guide-portfolio#transactions"
+    "^Add transaction › Amount received in (?:ILS|USD)$": "guide-portfolio#transactions",
+    "^Portfolio › Holdings › Transactions › Delete the (?:opening lot|buy|sell|dividend|deposit|withdrawal|fee|tax paid|split|conversion|balance) of \\d{4}-\\d{2}-\\d{2}$": "guide-portfolio#transactions",
+    "^Portfolio › Holdings › Holdings › Prices of [^›]+$": "guide-portfolio#your-own-prices",
+    "^Prices of [^›]+ › (?:Open its guide section|Close|Date|Price \\((?:ILS|USD)\\)|Add price)$": "guide-portfolio#your-own-prices",
+    "^Basket of [^›]+ › (?:Open its guide section|Close|Add security|Cash \\(%\\)|Management fee a year \\(%\\)|Fee of each deposit \\(%\\)|Foreign currency hedged \\(%\\)|Cancel|Save basket|Remove basket)$": "guide-portfolio#a-basket-for-a-fund",
+    "^Basket of [^›]+ › (?:Security \\d+|Weight of security \\d+ \\(%\\)|Remove security \\d+)$": "guide-portfolio#a-basket-for-a-fund"
   },
   "controls": {
     "App toolbar › Alert": "guide-chart#alerts",
@@ -1736,6 +1740,15 @@
     "Portfolio › Account": "guide-portfolio#accounts",
     "Portfolio › Delete account": "guide-portfolio#accounts",
     "Portfolio › Check splits": "guide-portfolio#splits",
+    "Portfolio › Set basket": "guide-portfolio#a-basket-for-a-fund",
+    "Portfolio › Portfolio views › Holdings": "guide-portfolio#holdings-and-cost",
+    "Portfolio › Portfolio views › Performance": "guide-portfolio#value-and-returns",
+    "Portfolio › Performance › Currency › ILS": "guide-portfolio#value-and-returns",
+    "Portfolio › Performance › Currency › USD": "guide-portfolio#value-and-returns",
+    "Portfolio › Performance › Benchmark": "guide-portfolio#value-and-returns",
+    "Portfolio › Performance › Chart › Value": "guide-portfolio#value-and-returns",
+    "Portfolio › Performance › Chart › Growth": "guide-portfolio#value-and-returns",
+    "Portfolio › Performance › Value chart › Scale": "guide-portfolio#value-and-returns",
     "Add account › Open its guide section": "guide-portfolio#accounts",
     "Add account › Close": "guide-portfolio#accounts",
     "Add account › Name": "guide-portfolio#accounts",
@@ -2083,7 +2096,8 @@
     "Watchlist and details › Trade plan › Journal › (Note of a day's field and Save note: after a day of the calendar or Day note)": "guide-indicators-and-analysis#journal",
     "Watchlist and details › Trade plan › Journal › Decisions › (Download CSV: day notes: once a day has a note)": "guide-indicators-and-analysis#journal",
     "Watchlist and details › Trade plan › Journal › Day note › (Day note: before any decision)": "guide-indicators-and-analysis#journal",
-    "Portfolio › Imports › Undo import": "guide-portfolio#importing-a-csv",
-    "Portfolio › Split proposals › Add split": "guide-portfolio#splits"
+    "Portfolio › Holdings › Imports › Undo import": "guide-portfolio#importing-a-csv",
+    "Portfolio › Holdings › Split proposals › Add split": "guide-portfolio#splits",
+    "Prices of a symbol › Prices of the symbol › Remove the price of a day (after Add price)": "guide-portfolio#your-own-prices"
   }
 }

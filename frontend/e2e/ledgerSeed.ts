@@ -7,7 +7,8 @@ export const LEDGER_CSV =
   '06/01/2026,קנייה,AAPL,5,600,0,$\n' +
   '07/01/2026,העברה פנימית,,1,1,0,$\n';
 
-/** An account with a deposit, two buys and a sell (XY12), through the API: its id. */
+/** An account with a deposit, two buys and a sell (XY12) and a holding with no bars (XY13), through
+ *  the API: its id. */
 export async function seedLedger(page: Page): Promise<number> {
   const made = await page.request.post('/api/ledger/accounts', {
     data: { name: 'Brokerage', currency: 'ILS', kind: 'brokerage' },
@@ -40,6 +41,15 @@ export async function seedLedger(page: Page): Promise<number> {
       symbol: 'TEVA.TA',
       units: 50,
       amount: 3000,
+      day: '2025-03-02',
+    },
+    // XY13: a holding with no bars, valued by the prices typed for it.
+    {
+      kind: 'opening_lot',
+      currency: 'ILS',
+      symbol: 'NOBARS.TA',
+      units: 10,
+      amount: 1000,
       day: '2025-03-02',
     },
   ];

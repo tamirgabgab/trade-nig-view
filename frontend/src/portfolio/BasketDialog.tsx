@@ -84,7 +84,7 @@ export function BasketDialog({
       title={`Basket of ${account.name}`}
       onClose={onClose}
       initialFocus={first}
-      guide="guide-portfolio#a-funds-basket"
+      guide="guide-portfolio#a-basket-for-a-fund"
       className={styles.dialog}
     >
       <form

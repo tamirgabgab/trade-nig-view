@@ -381,6 +381,12 @@ test('the portfolio and a CSV import', async ({ page }) => {
     await dialog.getByRole('table', { name: 'Import preview' }).scrollIntoViewIfNeeded();
     await page.mouse.move(0, 0);
     await dialog.screenshot(shot('portfolio-import'));
+    await page.keyboard.press('Escape');
+    // XY13: the Performance tab of the seeded account.
+    await region.getByRole('tab', { name: 'Performance' }).click();
+    await region.getByRole('table', { name: 'Returns by period' }).waitFor();
+    await page.mouse.move(0, 0);
+    await page.screenshot(shot('portfolio-performance'));
   } finally {
     await clearLedger(page);
   }
