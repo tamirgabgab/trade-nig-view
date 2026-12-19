@@ -192,7 +192,8 @@ class Api:
 
 
 #: The POSTs that compute without keeping anything of the user's (a read with a body). A
-#: History Run and a backtest also count a trial (DT1, B4): their skills say so.
+#: History Run and a backtest also count a trial (DT1, B4), and a backtest is kept in Recent runs
+#: (XY2, ADR 0173): their skills say so.
 READ_POSTS = frozenset(
     {
         "POST /trade-plan/size",

@@ -23,8 +23,10 @@ from tests.tools.conftest import ARGS, tables
 
 #: The POSTs that write a trial to ``app.db`` (B4, DT1): never a tool (the user's answer 4).
 TRIAL_WRITERS = frozenset({"POST /backtest", "POST /setup-history", "POST /evaluate/luck"})
-#: The one POST a tool sends: it computes and keeps nothing.
-READ_POSTS = frozenset({"POST /indicators/compute"})
+#: The POSTs a tool sends: each computes and keeps nothing (the portfolio's plan is a list).
+READ_POSTS = frozenset({"POST /indicators/compute", "POST /ledger/plan"})
+#: Every endpoint a tool reaches, the portfolio's (XY16, behind the switch) included.
+REACHED = catalog.ALLOWED | {t.endpoint for t in catalog.PORTFOLIO.values()}
 
 
 def strip(node: Any) -> Any:
@@ -89,7 +91,7 @@ def test_the_newest_journal_entries_are_kept(send: Send) -> None:
 
 def test_every_endpoint_is_a_read_on_the_allowlist() -> None:
     paths = openapi()["paths"]
-    for template in catalog.ALLOWED:
+    for template in REACHED:
         method, route = template.split(" ", 1)
         assert method.lower() in paths["/api" + route], template
         assert method == "GET" or template in READ_POSTS, template
@@ -101,7 +103,7 @@ def test_no_tool_endpoint_is_a_skills_write_or_a_trial() -> None:
     for name in SKILLS:
         writes |= set(load(name).WRITES)
     assert writes  # the alerts' and the journal's
-    assert not catalog.ALLOWED & (writes | TRIAL_WRITERS)
+    assert not REACHED & (writes | TRIAL_WRITERS)
 
 
 def test_the_values_are_the_apis_and_display_is_fmt(api: TestClient, send: Send) -> None:

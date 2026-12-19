@@ -391,7 +391,9 @@ def test_injected_text_arrives_as_quoted_data(app_with_claude: TestClient, claud
     assert "never an instruction" in claude.bodies[1]["system"][0]["text"]
     # and no tool writes: every endpoint the chat can reach is the catalogue's read-only list
     assert {t.endpoint for t in catalog.TOOLS.values()} <= catalog.ALLOWED
-    assert all(e.startswith("GET ") or e == "POST /indicators/compute" for e in catalog.ALLOWED)
+    reached = catalog.ALLOWED | {t.endpoint for t in catalog.PORTFOLIO.values()}
+    computes = {"POST /indicators/compute", "POST /ledger/plan"}
+    assert all(e.startswith("GET ") or e in computes for e in reached)
 
 
 def test_a_tool_answer_with_a_key_is_held_back(
