@@ -335,7 +335,7 @@ describe('The Portfolio page (XY12)', () => {
 });
 
 test('the fees and tax dialog waits for the saved terms, so it never saves zeros over them', async () => {
-  renderWithQuery(<PortfolioPage />);
+  renderWithQuery(<PortfolioPage className={undefined} />);
   const bank = await screen.findByRole('option', { name: /^Bank/ });
   await userEvent.selectOptions(screen.getByRole('combobox', { name: 'Account' }), bank);
   expect(screen.getByRole('button', { name: 'Fees & tax' })).toBeDisabled();
