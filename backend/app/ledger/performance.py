@@ -75,13 +75,12 @@ View = Literal["ILS", "USD"]
 @dataclass(frozen=True, slots=True)
 class Prices:
     """A symbol's daily closes: ordinal days (ascending), the split-adjusted close and the close
-    with dividends; ``own`` for prices the user typed."""
+    with dividends (the same for prices the user typed)."""
 
     days: NDArray[np.int64]
     close: FloatArray
     adj: FloatArray
     currency: Currency
-    own: bool = False
 
     def at(self, day: int) -> int:
         """The index of the last close on or before ``day`` (-1: none)."""
@@ -184,7 +183,7 @@ def _split_factor(splits: Sequence[Txn], day: date) -> float:
     return math.prod(t.ratio or 1.0 for t in splits if t.day > day)
 
 
-def replace_lots(h: book.Holding) -> book.Holding:
+def _frozen(h: book.Holding) -> book.Holding:
     """A copy of ``h`` whose lots later plays cannot change."""
     return book.Holding(h.account_id, h.symbol, h.currency, [replace(lot) for lot in h.lots])
 
@@ -243,7 +242,7 @@ def securities(
             splits[t.symbol].append(t)
     # Each day's holdings and cash copied as it is played: the replayed book changes in place.
     snapshots = [
-        (day, [replace_lots(h) for h in state.holdings.values() if h.lots], dict(state.cash))
+        (day, [_frozen(h) for h in state.holdings.values() if h.lots], dict(state.cash))
         for day, state in book.replay(txns, lambda _: None)
     ]
     held: list[book.Holding] = []

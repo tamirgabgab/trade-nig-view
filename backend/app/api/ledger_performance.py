@@ -226,7 +226,7 @@ def _prices_of(
                 days = np.array([d.toordinal() for d, _ in rows], dtype=np.int64)
                 closes = np.array([p for _, p in rows])
                 currency = currencies.get(symbol, "ILS")
-                found = perf.Prices(days, closes, closes, currency, own=True)
+                found = perf.Prices(days, closes, closes, currency)
             seen[symbol] = found
         return seen[symbol]
 
