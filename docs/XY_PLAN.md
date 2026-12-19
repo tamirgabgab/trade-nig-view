@@ -549,7 +549,7 @@ Asked in Hebrew before any code of the round.
 | 8 | Where net worth shows | On the Portfolio page: the portfolio today and over time with the apartment and the mortgage's balance of the Planner's saved scenario |
 | 9 | The switch | One switch in Settings › Keys & privacy, off at first, for the chat, the MCP server and the skills; while off the portfolio's tools do not exist in any of them |
 | 10 | The tools while it is on | Every read: holdings, value and returns, allocation against the targets, risk, income and tax by year, and the rebalancing plan (computed, nothing written) |
-| 11 | The transactions themselves | Readable too: a tool lists the ledger's transactions |
+| 11 | The transactions themselves | Readable too: a tool lists the ledger's transactions, without their notes |
 | 12 | Proposals on the ledger | None: the chat reads and explains, and proposes no change to the ledger, the targets or the portfolio's settings |
 
 ## Questions still open (each asked before its round)
