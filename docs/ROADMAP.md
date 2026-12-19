@@ -997,7 +997,7 @@ Asked for by the user on 2026-12-19 ([TY_PLAN.md](TY_PLAN.md)): 22 of 34 proposa
 "Trinity" research), the tracking of the user's own sum and the Home vs Market comparison. No existing number moves:
 every rule, deposit kind, world model and metric is new and off by default. Its place against XY17 and UT9 is the
 user's call. The questions before each round are in the plan.
-- [ ] TY0 — The objective: one choice for every study (the end value, the area under the net worth, the total
+- [x] TY0 — The objective: one choice for every study (the end value, the area under the net worth, the total
   withdrawals, PV of income plus a bequest, CRRA utility, the worst year, P(goal))
 - [ ] TY1 — The rule engine opened; the target-balance rule with negative withdrawals (injections) and its caps
 - [ ] TY2 — Guardrails (Guyton-Klinger), VPW, a floor and a ceiling on the yearly change

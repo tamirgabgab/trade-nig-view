@@ -102,7 +102,7 @@ change a vectorised engine's core (TY1, TY4, TY6) and the one that crosses the w
 
 | Round | Theme | Picks | Size | Model and effort | Needs |
 |---|---|---|---|---|---|
-| TY0 | The objective: one choice for every study | 1 | M | Opus 5.5, high | — |
+| TY0 | The objective: one choice for every study (done 2026-12-19, ADR 0198) | 1 | M | Opus 5.5, high | — |
 | TY1 | The rule engine opened; the target-balance rule with negative withdrawals | 4 | L | Opus 5.5, xhigh | — |
 | TY2 | Guardrails, VPW, a floor and a ceiling | 5, 6, 7 | M | Opus 5.5, high | TY1 |
 | TY3 | Events and needs by age; the reverse solver widened | 9, 10 | M | Opus 5.5, high | TY1 |
