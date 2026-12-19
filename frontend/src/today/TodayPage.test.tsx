@@ -90,6 +90,11 @@ test('shows each block with its rows and goes where an item lives', async () => 
 
   await userEvent.click(screen.getByRole('button', { name: /AAPL crossed 200/ }));
   expect(useChartStore.getState().symbol).toBe('AAPL');
+
+  // A side panel tab opens on the chart, not under Today.
+  useUiStore.getState().setView('today');
+  await userEvent.click(screen.getByRole('button', { name: 'Open alerts' }));
+  expect(useUiStore.getState()).toMatchObject({ view: 'chart', sidebarTab: 'alerts' });
 });
 
 test('Mark all as seen moves the boundary to the response time, and asks from it', async () => {

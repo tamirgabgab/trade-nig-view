@@ -524,13 +524,6 @@ class BackfillQueue:
             rows=rows,
         )
 
-    def errors(self) -> dict[str, tuple[str, str]]:
-        """Each symbol's last failed download that no later one cleared: its series and error."""
-        return {
-            symbol: (str(e.get("series", "")), str(e.get("text", "")))
-            for symbol, e in _records(self._state().get("errors")).items()
-        }
-
     def actions_summary(self) -> list[ActionsSummary]:
         """The stored corporate-actions check of every US stock and ETF (None: not yet)."""
         stored = _records(self._state().get("actions"))

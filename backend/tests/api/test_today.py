@@ -115,11 +115,15 @@ def test_no_claude_tool_reads_today_it_carries_the_ledger() -> None:
     assert not any("today" in str(entry) for entry in catalog.ALLOWED)
 
 
-def test_a_failed_download_is_a_problem_until_a_later_one_clears_it(client: TestClient) -> None:
+def test_a_failed_download_is_a_problem_while_data_quality_shows_it(client: TestClient) -> None:
     from app.data.backfill import BackfillQueue  # noqa: PLC0415
 
     queue = cast("BackfillQueue", _state(client).backfill)  # type: ignore[attr-defined]
-    errors = {"AAA": {"series": "1h", "text": "HTTP 503"}}
+    errors = {"AAA": {"series": "1D", "text": "HTTP 503"}}
     queue._mutate(lambda d: d.update(errors=errors))  # pyright: ignore[reportPrivateUsage]
     got = client.get("/api/today").json()["problems"]
-    assert got == [{"kind": "backfill", "symbol": "AAA", "text": "1h: HTTP 503", "created": None}]
+    assert got == [{"kind": "backfill", "symbol": "AAA", "text": "1D: HTTP 503", "created": None}]
+    # A series no longer wanted (1m, unmarked) is left out, as Data quality leaves it out.
+    errors = {"AAA": {"series": "1m", "text": "HTTP 503"}}
+    queue._mutate(lambda d: d.update(errors=errors))  # pyright: ignore[reportPrivateUsage]
+    assert client.get("/api/today").json()["problems"] == []

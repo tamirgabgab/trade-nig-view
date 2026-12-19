@@ -650,7 +650,9 @@ def test_today_shows_each_account_with_its_fills_and_change_after_since(
     rows = _journal(api, account)
     fills = [r for r in rows if r["kind"] == "fill" and r["units"]]
     runs = [r for r in rows if r["kind"] == "run"]
-    middle = runs[len(runs) // 2]["known_at"]
+    # The boundary is a wall time, as the page's Mark all as seen.
+    walls = [datetime.fromisoformat(r["wall"]).timestamp() for r in runs]
+    middle = walls[len(walls) // 2]
 
     (day,) = api.get("/api/today", params={"since": 0}).json()["accounts"]
     assert (day["id"], day["status"]) == (account, "live")
@@ -661,7 +663,7 @@ def test_today_shows_each_account_with_its_fills_and_change_after_since(
 
     (later,) = api.get("/api/today", params={"since": middle}).json()["accounts"]
     e = [float(r["detail"]["equity"]) for r in runs]
-    before = e[[r["known_at"] for r in runs].index(middle)]
+    before = e[max(i for i, w in enumerate(walls) if w <= middle)]
     assert later["change_pct"] == pytest.approx((e[-1] / before - 1) * 100, rel=RTOL)
 
     (none,) = api.get("/api/today", params={"since": 4e9}).json()["accounts"]

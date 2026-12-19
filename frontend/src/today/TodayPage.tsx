@@ -13,7 +13,7 @@ import { PageHeader } from '../components/PageHeader.tsx';
 import planner from '../planner/Planner.module.css';
 import { useChartStore } from '../store/chartStore.ts';
 import { useSettingsStore } from '../store/settingsStore.ts';
-import { useUiStore, type View } from '../store/uiStore.ts';
+import { useUiStore, type SidebarTab, type View } from '../store/uiStore.ts';
 import styles from './Today.module.css';
 
 const ui = useUiStore.getState;
@@ -74,20 +74,17 @@ const page = (view: View) => () => {
   ui().setView(view);
 };
 
+/** A side panel tab lives on the chart: the chart first, then the tab. */
+const side = (tab: SidebarTab) => () => {
+  ui().setView('chart');
+  ui().openSidebar(tab);
+};
+
 function Blocks({ day }: { day: Today }) {
   const { portfolio } = day;
   return (
     <div className={styles.grid}>
-      <Block
-        title="What fired"
-        count={day.fired.length}
-        open={[
-          'Open alerts',
-          () => {
-            ui().openSidebar('alerts');
-          },
-        ]}
-      >
+      <Block title="What fired" count={day.fired.length} open={['Open alerts', side('alerts')]}>
         {day.fired.map((m) => (
           <Row
             key={m.id}
@@ -144,12 +141,7 @@ function Blocks({ day }: { day: Today }) {
       <Block
         title="Journal"
         count={day.journal.length}
-        open={[
-          'Open the journal',
-          () => {
-            ui().openSidebar('tradeplan');
-          },
-        ]}
+        open={['Open the journal', side('tradeplan')]}
       >
         {day.journal.map((d) => (
           <Row
@@ -217,12 +209,7 @@ function Blocks({ day }: { day: Today }) {
       <Block
         title="Data problems"
         count={day.problems.length}
-        open={[
-          'Open data quality',
-          () => {
-            ui().openSidebar('quality');
-          },
-        ]}
+        open={['Open data quality', side('quality')]}
       >
         {day.problems.map((p, i) => (
           <Row
@@ -234,8 +221,7 @@ function Blocks({ day }: { day: Today }) {
                 return;
               }
               if (p.symbol !== null) useChartStore.getState().setSymbol(p.symbol);
-              ui().setView('chart');
-              ui().openSidebar('quality');
+              side('quality')();
             }}
           >
             <span className={styles.main}>

@@ -127,7 +127,9 @@ class HoldingMove(BaseModel):
     currency: str
     units: float
     change_pct: float | None
-    value_change: float | None = Field(description="Units x the day's change, in its currency")
+    value_change: float | None = Field(
+        description="Units x the day's change, in `currency` (the quote's, else the ledger's)"
+    )
 
 
 class PortfolioDay(BaseModel):
@@ -164,7 +166,8 @@ def _account(
     fresh = {r.seq for r in rows if _epoch(r.wall) > since}
     fills = [f for f in _taken(rows) if f.seq in fresh]
     runs = [r for r in rows if r.kind == "run" and r.detail and "equity" in r.detail]
-    before = [r for r in runs if (r.known_at or 0) <= since]
+    # By when the run was written, as the fills: a late run of an old bar is still news.
+    before = [r for r in runs if _epoch(r.wall) <= since]
     change = None
     if runs and before:
         e1 = float(cast("float", runs[-1].detail["equity"]))  # pyright: ignore[reportOptionalSubscript]
@@ -218,9 +221,16 @@ def _proposals(runs: DocumentStore, since: float) -> list[WaitingProposal]:
 
 def _problems(queue: BackfillQueue, backups: list[Message]) -> list[Problem]:
     out = [Problem(kind="backup", symbol=None, text=m.title, created=m.created) for m in backups]
+    # The rows' errors, as Data quality shows them (a series no longer wanted is left out).
     out += [
-        Problem(kind="backfill", symbol=symbol, text=f"{series}: {text}", created=None)
-        for symbol, (series, text) in sorted(queue.errors().items())
+        Problem(
+            kind="backfill",
+            symbol=r.info.symbol,
+            text=f"{r.error_series}: {r.error}",
+            created=None,
+        )
+        for r in queue.status().rows
+        if r.error is not None
     ]
     out += [
         Problem(kind="actions", symbol=a.info.symbol, text=a.error, created=None)
@@ -232,7 +242,8 @@ def _problems(queue: BackfillQueue, backups: list[Message]) -> list[Problem]:
 
 def _quotes(service: BarService, queue: BackfillQueue, symbols: list[str]) -> dict[str, Quote]:
     found = service.quotes(symbols, queue.daily if queue.live else None)
-    return {q.symbol.symbol: q for q in found if q.error is None}
+    # By the name asked (a ledger's symbol as typed), not the one it resolved to.
+    return {s: q for s, q in zip(symbols, found, strict=True) if q.error is None}
 
 
 def _by_move(change: float | None) -> float:
@@ -252,7 +263,7 @@ def _portfolio(
             HoldingMove(
                 account_id=h.account_id,
                 symbol=h.symbol,
-                currency=h.currency,
+                currency=h.currency if q is None else q.symbol.currency,
                 units=h.units,
                 change_pct=None if q is None else q.change_pct,
                 value_change=None if q is None or q.change is None else q.change * h.units,

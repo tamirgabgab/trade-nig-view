@@ -13434,7 +13434,7 @@ export interface components {
             change_pct: number | null;
             /**
              * Value Change
-             * @description Units x the day's change, in its currency
+             * @description Units x the day's change, in `currency` (the quote's, else the ledger's)
              */
             value_change: number | null;
         };
