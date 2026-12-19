@@ -31,7 +31,12 @@ describe('PlannerWinMap', () => {
   it('leaves a cell without a return untinted', () => {
     const map = {
       horizons_years: [5],
-      rows: [{ start: '2002-01-15', cells: [{ x_xirr: null, y_xirr: 0.02, difference: 0 }] }],
+      rows: [
+        {
+          start: '2002-01-15',
+          cells: [{ x_xirr: null, y_xirr: 0.02, difference: 0, objective_difference: 0 }],
+        },
+      ],
     };
     render(<PlannerWinMap map={map} names={['Apartment', 'Market']} />);
     expect(screen.getByRole('cell')).toHaveTextContent('—');
@@ -40,8 +45,8 @@ describe('PlannerWinMap', () => {
 
   it('shows a gap that rounds to nothing as a tie, without a winner’s tint', () => {
     const cells = [
-      { x_xirr: 0.05, y_xirr: 0.05003, difference: -40 },
-      { x_xirr: 0.05, y_xirr: 0.0499, difference: 90 },
+      { x_xirr: 0.05, y_xirr: 0.05003, difference: -40, objective_difference: -40 },
+      { x_xirr: 0.05, y_xirr: 0.0499, difference: 90, objective_difference: 90 },
     ];
     const map = { horizons_years: [5, 10], rows: [{ start: '2002-01-15', cells }] };
     render(<PlannerWinMap map={map} names={['Apartment', 'Market']} />);

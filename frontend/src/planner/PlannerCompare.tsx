@@ -21,6 +21,7 @@ import {
   type PlannerForm,
 } from '../store/plannerStore.ts';
 import { optionNames, scenarioEffect, toScenario, type ScenarioEffect } from './compare.ts';
+import { PlannerObjective } from './PlannerObjective.tsx';
 import styles from './Planner.module.css';
 import { PlannerProgress } from './PlannerProgress.tsx';
 import { useJob } from './useJob.ts';
@@ -90,6 +91,7 @@ export function PlannerCompare({ hidden }: { hidden: boolean }) {
     step,
     followRates,
     simulation: settings,
+    objective,
   } = usePlannerStore((s) => s.compare);
   const { setContents, setCompare } = usePlannerStore.getState();
   const { both } = useHomeTaxes();
@@ -116,7 +118,9 @@ export function PlannerCompare({ hidden }: { hidden: boolean }) {
 
   const bought = SLOTS.filter((slot) => contents[slot].home).map((slot) => homes[slot]);
   const request =
-    taxes === null ? null : toScenario({ market, home: homes, taxes, contents, discount });
+    taxes === null
+      ? null
+      : toScenario({ market, home: homes, taxes, contents, discount, objective });
   const ready =
     request !== null && request.end !== '' && bought.every((h) => h.start !== '' && h.end !== '');
   const start = (next: Status, work: (request: ScenarioRequest, next: Shown) => Promise<void>) => {
@@ -297,6 +301,9 @@ export function PlannerCompare({ hidden }: { hidden: boolean }) {
             />
           </div>
           <PlannerCompareSummary same={same} contents={contents} market={market} home={homes} />
+        </Card>
+        <Card title="What counts as better" className={styles.section}>
+          <PlannerObjective compare />
         </Card>
         <Card title="History" className={styles.section}>
           <div className={styles.grid}>

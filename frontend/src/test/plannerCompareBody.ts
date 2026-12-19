@@ -26,7 +26,14 @@ export const SCENARIO_RESULT = {
   },
   difference: -400_000,
   difference_real: -300_000,
-  breakeven: { appreciation: 0.0625, market_return: 0.12, mortgage_shift: null, rent_scale: 1.5 },
+  objective: { kind: 'end_value', x: 1_800_000, y: 2_100_000, difference: -300_000 },
+  breakeven: {
+    appreciation: 0.0625,
+    market_return: 0.12,
+    mortgage_shift: null,
+    rent_scale: 1.5,
+    objective: 'end_value',
+  },
   average: {
     x: 1_200_000,
     y: 1_400_000,
@@ -109,6 +116,13 @@ export const STUDY_RESULT = {
     y_xirr: 0.07,
     x_xirr_real: 0.03,
     y_xirr_real: 0.05,
+    objective: {
+      kind: 'end_value',
+      p_win: 1 / 3,
+      median_difference: -90_000,
+      x_median: 1_500_000,
+      y_median: 1_590_000,
+    },
   },
   before: 'AAPL has no data before 2001-12-24',
   after: null,
@@ -119,11 +133,17 @@ export const STUDY_RESULT = {
       {
         start: '2002-01-15',
         cells: [
-          { x_xirr: 0.08, y_xirr: 0.02, difference: 300_000 },
-          { x_xirr: 0.04, y_xirr: 0.045, difference: -20_000 },
+          { x_xirr: 0.08, y_xirr: 0.02, difference: 300_000, objective_difference: 300_000 },
+          { x_xirr: 0.04, y_xirr: 0.045, difference: -20_000, objective_difference: -20_000 },
         ],
       },
-      { start: '2003-01-15', cells: [{ x_xirr: 0.03, y_xirr: 0.06, difference: -90_000 }, null] },
+      {
+        start: '2003-01-15',
+        cells: [
+          { x_xirr: 0.03, y_xirr: 0.06, difference: -90_000, objective_difference: -90_000 },
+          null,
+        ],
+      },
     ],
   },
   warnings: [],
@@ -163,6 +183,14 @@ export const SIMULATION_RESULT = {
   median_difference: -300_000,
   median_difference_real: -250_000,
   dominance: 'y_second',
+  objective: {
+    kind: 'end_value',
+    p_win: 0.25,
+    median_difference: -250_000,
+    dominance: 'y_second',
+    x: OPTION_RISK.wealth_real,
+    y: OPTION_RISK.wealth_real,
+  },
   x: OPTION_RISK,
   y: {
     ...OPTION_RISK,
@@ -183,6 +211,8 @@ export const SIMULATION_RESULT = {
     y_xirr: [0.02, 0.04, 0.06, 0.065],
     x_xirr_real: [-0.01, 0.01, 0.03, 0.05],
     y_xirr_real: [0, 0.02, 0.04, 0.045],
+    x_objective: [900_000, 1_800_000, 2_700_000, 3_600_000],
+    y_objective: [1_300_000, 2_200_000, 3_100_000, 3_500_000],
   },
   split: [
     { weight: 0, p50: 2_300_000, p5: 900_000, cvar5: 700_000 },

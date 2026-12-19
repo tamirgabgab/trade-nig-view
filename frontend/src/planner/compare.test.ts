@@ -1,6 +1,7 @@
 import { DEFAULT_HOME } from '../store/plannerHomeStore.ts';
 import { DEFAULT_FORM, type OptionContents, type Slot } from '../store/plannerStore.ts';
 import { optionNames, toScenario, type ComparedOptions } from './compare.ts';
+import { DEFAULT_OBJECTIVE } from './objective.ts';
 
 const TAXES = {
   purchase: [{ up_to: null, rate_pct: 8 }],
@@ -25,6 +26,7 @@ function options(changes: Partial<ComparedOptions> = {}): ComparedOptions {
     taxes: { a: TAXES, b: TAXES },
     contents: contents({}, {}),
     discount: 10,
+    objective: DEFAULT_OBJECTIVE,
     ...changes,
   };
 }

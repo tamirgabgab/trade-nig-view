@@ -39,11 +39,17 @@ export const WITHDRAW_FIELDS: Fields = {
   'retire.retirementAge': 'retirement_age',
   'retire.early': 'early_study_tax_pct',
 };
-/** Compare's Simulate. */
+/** Compare's Simulate, and the Planner's objective (TY0), which Compare's settings hold. */
 export const COMPARE_FIELDS: Fields = {
   'simulation.runs': 'worlds',
   'simulation.seed': 'seed',
   'simulation.blockMonths': 'block_months',
+  ...Object.fromEntries(
+    ['kind', 'discount_pct', 'bequest', 'gamma', 'penalty', 'years'].map((k) => [
+      `objective.${k}`,
+      `objective.${k}`,
+    ]),
+  ),
 };
 
 /** Each form's fields that still follow Settings. */

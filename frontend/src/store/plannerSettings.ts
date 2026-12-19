@@ -1,5 +1,10 @@
 import { isRecord, type Schemas } from '../api/client.ts';
 import { oneOf } from '../components/formatNumber.ts';
+import {
+  OBJECTIVE_DEFAULTS,
+  sanitizeObjective,
+  type ObjectiveDefaults,
+} from '../planner/objective.ts';
 
 /**
  * Settings › Planner (DEF8, ADR 0138), in the settings document's own names: what a new plan's
@@ -12,10 +17,11 @@ import { oneOf } from '../components/formatNumber.ts';
 export type FundTerms = Required<Schemas['FundTerms']>;
 export type PlannerSettings = Omit<
   Required<Schemas['Planner']>,
-  'study_fund' | 'provident_fund'
+  'study_fund' | 'provident_fund' | 'objective'
 > & {
   study_fund: FundTerms;
   provident_fund: FundTerms;
+  objective: ObjectiveDefaults;
 };
 
 export const INFLATION_MODES = ['assumed', 'historical'] as const;
@@ -39,6 +45,7 @@ export const PLANNER_DEFAULTS: PlannerSettings = {
   retirement_age: 67,
   provident: 'lump_sum',
   early_study_tax_pct: 47,
+  objective: OBJECTIVE_DEFAULTS,
 };
 
 /** [min, max] of each number, as the backend's model says ("below" a max it never reaches). */
@@ -112,6 +119,7 @@ export function sanitizePlanner(raw: unknown): PlannerSettings {
     retirement_age: n('retirement_age'),
     provident: oneOf(PROVIDENTS, r['provident'], D.provident),
     early_study_tax_pct: n('early_study_tax_pct'),
+    objective: sanitizeObjective(r['objective'], D.objective),
   };
 }
 

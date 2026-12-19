@@ -9,6 +9,7 @@ import {
   type PlannerForm,
 } from '../store/plannerStore.ts';
 import { toScenario } from './compare.ts';
+import { DEFAULT_OBJECTIVE } from './objective.ts';
 import { toWithdraw, toWithdrawSimulate, toWithdrawStudy } from './withdraw.ts';
 
 const TAXES = {
@@ -49,6 +50,7 @@ describe('the rate and inflation scenario in the requests', () => {
         taxes: { a: TAXES, b: TAXES },
         contents: { a: { home: true, deposits: false }, b: { home: false, deposits: false } },
         discount: 0,
+        objective: DEFAULT_OBJECTIVE,
       }),
       toWithdraw(DEFAULT_WITHDRAW, form),
       toWithdrawStudy(DEFAULT_WITHDRAW, form),

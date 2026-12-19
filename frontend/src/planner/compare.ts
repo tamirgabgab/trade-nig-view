@@ -10,6 +10,7 @@ import {
 import { formatDay } from '../components/calendar.ts';
 import { format } from '../components/formatNumber.ts';
 import { toHomeRequest, type HomeForm } from '../store/plannerHomeStore.ts';
+import { toObjective, type Objective } from './objective.ts';
 import {
   toRequest,
   type OptionContents,
@@ -30,6 +31,7 @@ export interface ComparedOptions {
   contents: Record<Slot, OptionContents>;
   /** Off an apartment's value in a forced sale, in %. */
   discount: number;
+  objective: Objective;
 }
 
 /**
@@ -40,7 +42,7 @@ export interface ComparedOptions {
  * without an apartment. The inflation is the planner's one.
  */
 export function toScenario(options: ComparedOptions): ScenarioRequest {
-  const { market, home, taxes, contents, discount } = options;
+  const { market, home, taxes, contents, discount, objective } = options;
   const build = (slot: Slot) => {
     const account = toRequest(market[slot]);
     const { end, inflation, ...apartment } = toHomeRequest(
@@ -73,6 +75,7 @@ export function toScenario(options: ComparedOptions): ScenarioRequest {
     end: sales.at(-1) ?? market.a.end,
     inflation: a.inflation,
     forced_discount_pct: discount,
+    objective: toObjective(objective),
   };
 }
 

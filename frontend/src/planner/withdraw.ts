@@ -1,4 +1,5 @@
 import { format } from '../components/formatNumber.ts';
+import { DEFAULT_OBJECTIVE, toObjective, type Objective } from './objective.ts';
 import type {
   WithdrawRealization,
   WithdrawRequest,
@@ -44,7 +45,11 @@ function toHome(home: WithdrawHome): NonNullable<WithdrawRequest['home']> {
 }
 
 /** The request of the Withdraw tab: its settings, and the Market form's mix, fees and taxes. */
-export function toWithdraw(settings: WithdrawSettings, form: PlannerForm): WithdrawRequest {
+export function toWithdraw(
+  settings: WithdrawSettings,
+  form: PlannerForm,
+  objective: Objective = DEFAULT_OBJECTIVE,
+): WithdrawRequest {
   const market = toRequest(form);
   // From the Market tab's plan: its lots are the account, from its last day on, on its own mix.
   const plan = settings.source === 'plan';
@@ -71,6 +76,7 @@ export function toWithdraw(settings: WithdrawSettings, form: PlannerForm): Withd
     },
     inflation: market.inflation,
     home: settings.home.include ? toHome(settings.home) : null,
+    objective: toObjective(objective),
   };
 }
 
@@ -78,8 +84,9 @@ export function toWithdraw(settings: WithdrawSettings, form: PlannerForm): Withd
 export const toWithdrawStudy = (
   settings: WithdrawSettings,
   form: PlannerForm,
+  objective?: Objective,
 ): WithdrawManyRequest => ({
-  ...toWithdraw(settings, form),
+  ...toWithdraw(settings, form, objective),
   sustain_pct: settings.many.sustain,
 });
 
@@ -87,6 +94,7 @@ export const toWithdrawStudy = (
 export function toWithdrawSimulate(
   settings: WithdrawSettings,
   form: PlannerForm,
+  objective?: Objective,
 ): WithdrawSimulateRequest {
   const { many } = settings;
   // From the Market tab's plan the account grows by the mix, whatever the hidden select holds.
@@ -95,7 +103,7 @@ export function toWithdrawSimulate(
   // typed; on the mix both are estimated from it, or both typed.
   const typed = many.method === 'monte_carlo' && (assumed || !many.estimate);
   return {
-    ...toWithdraw(settings, form),
+    ...toWithdraw(settings, form, objective),
     sustain_pct: many.sustain,
     method: many.method,
     // Whole numbers for the API, whatever was typed.
@@ -115,9 +123,10 @@ export function toWithdrawRetire(
   settings: WithdrawSettings,
   form: PlannerForm,
   vehiclesSustainable = false,
+  objective?: Objective,
 ): WithdrawRetireRequest {
   const { retire } = settings;
-  const simulate = toWithdrawSimulate(settings, form);
+  const simulate = toWithdrawSimulate(settings, form, objective);
   return {
     ...simulate,
     // Each savings vehicle the Market tab compares runs beside the plain account.

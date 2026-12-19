@@ -1,3 +1,5 @@
+import type { ObjectiveKind } from '../planner/objective.ts';
+
 /** A POST /api/planner/withdraw body: a fixed 10,000 a month from 30,000, two months paid. */
 const row = (month: number, date: string, net: number, balance: number) => ({
   month,
@@ -67,6 +69,7 @@ export const WITHDRAW_RESULT = {
     row(2, '2030-03-15', 10_000, 9_000),
     row(3, '2030-04-15', 7_000, 0),
   ],
+  objective: { kind: 'end_value' as ObjectiveKind, value: 0 },
   warnings: ['After the last published CPI it is held flat'],
   assumptions: [],
 };
@@ -125,6 +128,7 @@ const realization = (start: string | null, left: number, depleted: number | null
   home_sold_month: null as number | null,
   drawn_share: 0,
   source: 'history' as 'history' | 'drawn',
+  objective: left * 0.8,
 });
 
 const bound = (cost_share: number, lasts: number) => ({
@@ -144,6 +148,7 @@ export const WITHDRAW_MANY_RESULT = {
   months: 120,
   count: 3,
   start_worth: 1_000_000,
+  objective: 'end_value' as ObjectiveKind,
   realizations: [
     realization('2002-01-15', 0, 80),
     realization('2002-02-15', 600_000, null),
