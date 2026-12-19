@@ -929,7 +929,7 @@ Paper only. The questions before NT1 are at the end of the plan.
 - NT9 — Future, not scheduled: an always-on host (a small computer at home or a rented server), so alerts work with
   the computer off; written down for later at the user's request (2026-12-12)
 
-### Phase XY — Reports, classic indicators, Claude inside the interface, my real portfolio (planned 2026-12-14)
+### Phase XY — Reports, classic indicators, Claude inside the interface, my real portfolio (done 2026-12-19)
 Asked for by the user on 2026-12-14 ([XY_PLAN.md](XY_PLAN.md)): ten of fifteen proposals from a look at open-source
 projects like ChartLab, in four tracks that do not depend on each other; the chat with Claude and the real portfolio
 widened into several rounds each. It starts after NT8. The real portfolio is a ledger typed or imported from a file:
@@ -951,7 +951,11 @@ no broker, no order. The questions before each round are at the end of the plan.
 - [x] XY14 — Allocation, targets and a rebalancing plan with its tax and fees (ADR 0194)
 - [x] XY15 — Risk, income and tax by year (ADR 0194)
 - [x] XY16 — The portfolio in the rest of the app: the chart, the Planner, net worth, Claude behind its switch (ADR 0197)
-- [ ] XY17 — The close: a review of the phase, the guide, the learn pages, one combined demo
+- [x] XY17 — The close: a review of the phase (19 findings fixed), the portfolio's learn pages, a real-data run,
+  one combined demo (ADR 0198)
+- [ ] Later (XY17's known limits, ADR 0198): PSAR's lookback by its factors (very small ones need ~600 bars); a weekly
+  run's drawdown before 1990 in trading days, not weeks; a research run started while its answer is stopped gets
+  its card
 
 ### Phase AB — A fast and steady CI, a safe app.db, Tel Aviv funds, the snapshot fix (done 2026-12-18)
 Asked for by the user on 2026-12-17 ([AB_PLAN.md](AB_PLAN.md)): the critical list of the research for the phase after
