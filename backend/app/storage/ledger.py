@@ -228,8 +228,22 @@ class LedgerStore:
         return AccountRow(int(cur.lastrowid or 0), name, currency, kind)
 
     def delete_account(self, account_id: int) -> bool:
-        """The account with its transactions and imports; False when there is none."""
+        """The account with its transactions and imports, and its line in the account
+        dimension's targets (kept by name); False when there is none."""
         with self._lock, self._conn:
+            name = self._conn.execute(
+                "SELECT name FROM ledger_accounts WHERE id = ?", (account_id,)
+            ).fetchone()
+            row = self._conn.execute(
+                "SELECT weights FROM ledger_targets WHERE dimension = 'account'"
+            ).fetchone()
+            if name is not None and row is not None:
+                weights = json.loads(row[0])
+                if weights.pop(name[0], None) is not None:
+                    self._conn.execute(
+                        "UPDATE ledger_targets SET weights = ? WHERE dimension = 'account'",
+                        (json.dumps(weights),),
+                    )
             gone = self._conn.execute("DELETE FROM ledger_accounts WHERE id = ?", (account_id,))
             for table in (
                 "ledger_transactions",

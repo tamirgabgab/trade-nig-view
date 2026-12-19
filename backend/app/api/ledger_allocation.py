@@ -276,6 +276,15 @@ class LedgerIncome(BaseModel):
 # The shared state of today
 
 
+def _trades(account: perf.Account, txns: list[book.Txn]) -> bool:
+    """An account new money may go to: not valued by its balances, and a brokerage or cash
+    account, or a fund that has traded (an empty pension fund buys nothing)."""
+    mine = [t for t in txns if t.account_id == account.id]
+    if perf.by_balances(account, mine):
+        return False
+    return account.kind in {"brokerage", "cash"} or any(t.kind in book.TRADES for t in mine)
+
+
 class _Today:
     """The real accounts' positions on the last day, and what they were built from."""
 
@@ -302,11 +311,7 @@ class _Today:
             self.classify,
         )
         self.warnings = [*self.market.warnings, *warnings]
-        self.tradable = sorted(
-            a.id
-            for a in chosen
-            if not perf.by_balances(a, [t for t in self.txns if t.account_id == a.id])
-        )
+        self.tradable = sorted(a.id for a in chosen if _trades(a, self.txns))
 
     def classify(self, symbol: str) -> tuple[str | None, str | None]:
         info = symbol_info(self.universe, symbol)

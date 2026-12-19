@@ -91,6 +91,23 @@ def test_targets_are_kept_per_dimension_one_active(client: TestClient) -> None:
     assert _get(client, "allocation")["active"] is None
 
 
+def test_deleting_an_account_drops_its_line_from_the_account_targets(client: TestClient) -> None:
+    """The account dimension's targets are kept by name: a deleted account's line goes with it,
+    so a new account of the same name does not inherit it."""
+    _brokerage(client)
+    b = _account(client, name="B")
+    weights = {"A": 60, "B": 40}
+    assert client.put("/api/ledger/targets/account", json={"weights": weights}).status_code == 204
+    assert client.delete(f"/api/ledger/accounts/{b}").status_code == 204
+    assert _get(client, "allocation")["targets"]["account"] == {"A": 60}
+
+
+def test_an_empty_fund_is_not_an_account_new_money_goes_to(client: TestClient) -> None:
+    a = _brokerage(client)
+    _account(client, kind="pension", name="P")
+    assert _get(client, "allocation")["tradable"] == [a]
+
+
 def test_the_plan_is_a_list_and_writes_nothing(client: TestClient) -> None:
     a = _brokerage(client)
     nothing = client.post("/api/ledger/plan", json={"dimension": "holding"})
