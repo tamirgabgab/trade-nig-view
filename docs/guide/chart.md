@@ -621,11 +621,11 @@ background: see [Settings](learn:guide-settings#chart).
     analysis tabs](learn:guide-indicators-and-analysis#the-analysis-tabs));
   - **Strategy** (the Strategies chapter); **Data:** **Data quality** and **Gaps**
     ([Data quality](learn:guide-data#data-quality), [Gaps](learn:guide-data#gaps)); **Claude:** **Claude chat**;
-  - **Learn pages:** the list of this guide's chapters and the learn pages; **Pages:** **Open calendar**
-    ([The calendar](#the-calendar)), **Open screener** and **Open watch board**.
+  - **Learn pages:** the list of this guide's chapters and the learn pages; **Pages:** **Open today**
+    ([Today](#today)), **Open calendar** ([The calendar](#the-calendar)), **Open screener** and **Open watch board**.
 
   At first the rail pins **Watchlist**, **Data window**, **Alerts**, **Trade plan**, **Strategy**, **News**,
-  **Claude chat**, **Learn pages** and **Calendar**, so it fits a 1280×800 window without scrolling.
+  **Claude chat**, **Learn pages**, **Today** and **Calendar**, so it fits a 1280×800 window without scrolling.
 ![The rail with its names, and More tabs open](img/rail-names.png)
 
 - **More tabs** (the `…` at the rail's foot): the buttons that are not pinned, by group; a pick opens the tab or the
@@ -718,6 +718,33 @@ The opening-range (ORB) scan of the open watchlist, or of the universe (DT6, [le
   looks better on it than it was.
 - The range, the volume multiple, the ranking and the liquidity minimum are in
   [Settings › Day trading](learn:guide-settings#day-trading).
+
+## Today
+
+![Today](img/today.png)
+
+The rail's **Open today** (or `Ctrl+K` › **Open today**, the address `#/today`) opens one page of what changed in
+your own things since the last look, each block with its count, its rows and the page that holds the rest. A row
+opens where its item lives. Information, not advice.
+
+- **What fired:** the alerts, watchers and follow-ups that fired (a row opens its chart; **Open alerts**).
+- **Paper accounts:** each account's equity, its change since the last look, and its fills (a fill opens the account
+  at that row; **Open accounts**).
+- **Journal:** the Trade plan decisions that closed, with their outcome and R (a row opens the decision; **Open the
+  journal**).
+- **Calendar:** today's and tomorrow's events of the watchlists and the market (a symbol's opens its chart, a
+  market's the calendar; **Open calendar**).
+- **Proposals:** the agent's proposals waiting for an answer, **New** since the last look (**Open proposals**).
+- **Data problems:** a symbol's failed backfill or corporate actions, and a failed backup (a row opens the chart's
+  Data quality, a backup Settings › Storage; **Open data quality**).
+- **Movers:** the watchlists' symbols that moved most from the previous close, up to 8 (a row opens its chart).
+- **Portfolio:** the ledger's transactions added since the last look, and the holdings that moved most (**Open
+  portfolio**). Only this page reads the ledger; no Claude tool does.
+
+**Since** says where the look starts. **Mark all as seen** moves it to now: the next look shows only what changes
+after it, in every window (it is kept in the settings). Until the first Mark all as seen, Today looks a day back. A
+block with nothing new says so; a day with nothing new anywhere says that once. The page reads again every minute.
+Today can be the page the app opens on: [Settings › General](learn:guide-settings#general) › **Start-up view**.
 
 ## The calendar
 

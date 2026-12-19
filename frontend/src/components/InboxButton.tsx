@@ -1,19 +1,12 @@
 import { Bell } from 'lucide-react';
 import { useId, useRef, useState } from 'react';
 
-import {
-  useInbox,
-  useInboxActions,
-  type InboxKind,
-  type InboxLink,
-  type InboxMessage,
-} from '../api/inbox.ts';
-import { useChartStore } from '../store/chartStore.ts';
-import { SIDEBAR_TABS, VIEW_ORDER, useUiStore } from '../store/uiStore.ts';
+import { useInbox, useInboxActions, type InboxKind, type InboxMessage } from '../api/inbox.ts';
 import { askFirst } from './askFirst.ts';
 import { Button } from './Button.tsx';
 import { EventTime } from './EventTime.tsx';
 import { format } from './formatNumber.ts';
+import { goToLink } from './goToLink.ts';
 import { IconButton } from './IconButton.tsx';
 import styles from './InboxButton.module.css';
 import { usePopoverDismiss } from './usePopoverDismiss.ts';
@@ -26,24 +19,6 @@ const KIND_LABELS: Record<InboxKind, string> = {
   backup: 'Backup',
   app: 'App',
 };
-
-/** Go where a message happened: its symbol's chart (and a side panel tab), a view, a Settings
- *  section. */
-function go(link: InboxLink): void {
-  const ui = useUiStore.getState();
-  if (link.symbol) {
-    useChartStore.getState().setSymbol(link.symbol);
-    ui.setView('chart');
-  }
-  const view = VIEW_ORDER.find((v) => v === link.view);
-  if (view) ui.setView(view);
-  const tab = SIDEBAR_TABS.find((t) => t === link.tab);
-  if (tab) {
-    ui.setView('chart');
-    ui.openSidebar(tab);
-  }
-  if (link.settings) ui.openSettingsSection(link.settings);
-}
 
 /**
  * The notification centre (UT4, ADR 0189): a bell in the top bar with the unread count, and a
@@ -66,7 +41,7 @@ export function InboxButton() {
   const pick = (m: InboxMessage) => {
     if (!m.read) read([m.id]);
     setOpen(false);
-    if (m.link) go(m.link);
+    if (m.link) goToLink(m.link);
   };
 
   return (

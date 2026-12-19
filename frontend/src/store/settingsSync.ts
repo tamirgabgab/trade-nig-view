@@ -70,6 +70,7 @@ export function documentOf(
       sounds: g.sounds,
       notify: g.notify,
       rail: g.rail,
+      today_seen: g.todaySeen,
     },
     appearance: {
       theme,
@@ -221,6 +222,7 @@ export function setDocument(doc: AppSettings): void {
         sounds: g.sounds,
         notify: g.notify,
         rail: g.rail,
+        todaySeen: g.today_seen ?? null,
       },
       numbers: {
         ...n,

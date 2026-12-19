@@ -317,6 +317,15 @@ export function usePaletteCommands(): Command[] {
       },
     },
     {
+      id: 'go-today',
+      group: 'View',
+      label: 'Open Today',
+      keywords: 'today home since last look what changed fired fills calendar movers news',
+      run: () => {
+        ui().setView('today');
+      },
+    },
+    {
       id: 'go-portfolio',
       group: 'View',
       label: 'Open portfolio',

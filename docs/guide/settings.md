@@ -36,7 +36,7 @@ The background picture of **My image** stays in this browser only (it is large).
 ## General
 
 - **Start-up view:** where ChartLab opens: **Chart** (the default), **Markets**, **Sectors**, **Planner**,
-  **Agents**, **Watch board** (NT6), or **Last view** (the one open when you closed it). **Sectors opens on**, **Planner opens on** and
+  **Agents**, **Watch board** (NT6), **Today** (UT5), or **Last view** (the one open when you closed it). **Sectors opens on**, **Planner opens on** and
   **Agents opens on:** the tab each page opens on, its first by default, or **Last tab**. An address or a link
   (`#/planner/withdraw`, say) always opens its own place.
 - **Agents opens on the newest model’s profile:** on (the default), Agents moves to the profile of the model you

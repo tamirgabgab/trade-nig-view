@@ -13,6 +13,7 @@ import {
   ListTree,
   MessageSquare,
   MonitorDot,
+  Sunrise,
   WalletCards,
   Newspaper,
   Radar,
@@ -156,6 +157,13 @@ export const RAIL_ENTRIES: readonly RailEntry[] = [
     guide: 'guide-skills#the-chat-panel',
   },
   { id: 'learn', title: 'Learn pages', icon: BookOpen, group: 'Learn' },
+  {
+    id: 'today',
+    title: 'Today',
+    icon: Sunrise,
+    group: 'Pages',
+    tooltip: 'Open Today: what changed in your own things since the last look',
+  },
   {
     id: 'calendar',
     title: 'Calendar',

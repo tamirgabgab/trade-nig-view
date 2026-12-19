@@ -1,0 +1,354 @@
+import { Sunrise } from 'lucide-react';
+import type { ReactNode } from 'react';
+
+import { useToday, type Today } from '../api/today.ts';
+import { Button } from '../components/Button.tsx';
+import { formatDay } from '../components/calendar.ts';
+import { Card } from '../components/Card.tsx';
+import { EmptyState } from '../components/EmptyState.tsx';
+import { EventTime } from '../components/EventTime.tsx';
+import { format } from '../components/formatNumber.ts';
+import { goToLink } from '../components/goToLink.ts';
+import { PageHeader } from '../components/PageHeader.tsx';
+import planner from '../planner/Planner.module.css';
+import { useChartStore } from '../store/chartStore.ts';
+import { useSettingsStore } from '../store/settingsStore.ts';
+import { useUiStore, type View } from '../store/uiStore.ts';
+import styles from './Today.module.css';
+
+const ui = useUiStore.getState;
+
+function chart(symbol: string): void {
+  useChartStore.getState().setSymbol(symbol);
+  ui().setView('chart');
+}
+
+const SIGN: Record<string, string> = { USD: '$', ILS: '₪' };
+const money = (value: number | null, currency: string, signed = true) =>
+  format(value, 'money', { signed, currency: SIGN[currency] ?? currency });
+const pct = (value: number | null) => format(value, 'percent', { signed: true });
+
+/** One block: its title and count, its rows, and the page that holds the rest. */
+function Block({
+  title,
+  count,
+  open,
+  children,
+}: {
+  title: string;
+  count: number;
+  open: [label: string, go: () => void];
+  children: ReactNode;
+}) {
+  return (
+    <Card
+      title={`${title} · ${format(count, 'count')}`}
+      className={styles.block}
+      actions={
+        <Button variant="ghost" size="sm" onClick={open[1]}>
+          {open[0]}
+        </Button>
+      }
+    >
+      {count === 0 ? (
+        <p className={styles.none}>Nothing new.</p>
+      ) : (
+        <ul className={styles.rows}>{children}</ul>
+      )}
+    </Card>
+  );
+}
+
+/** A row that goes where its item lives. */
+function Row({ go, title, children }: { go: () => void; title: string; children: ReactNode }) {
+  return (
+    <li>
+      <button type="button" className={styles.row} title={title} onClick={go}>
+        {children}
+      </button>
+    </li>
+  );
+}
+
+const page = (view: View) => () => {
+  ui().setView(view);
+};
+
+function Blocks({ day }: { day: Today }) {
+  const { portfolio } = day;
+  return (
+    <div className={styles.grid}>
+      <Block
+        title="What fired"
+        count={day.fired.length}
+        open={[
+          'Open alerts',
+          () => {
+            ui().openSidebar('alerts');
+          },
+        ]}
+      >
+        {day.fired.map((m) => (
+          <Row
+            key={m.id}
+            title={m.body || m.title}
+            go={() => {
+              if (m.link) goToLink(m.link);
+            }}
+          >
+            <span className={styles.main}>{m.title}</span>
+            <EventTime time={m.created} />
+          </Row>
+        ))}
+      </Block>
+
+      <Block
+        title="Paper accounts"
+        count={day.accounts.length}
+        open={[
+          'Open accounts',
+          () => {
+            ui().openPage('agents', 'accounts');
+          },
+        ]}
+      >
+        {day.accounts.map((a) => (
+          <li key={a.id} className={styles.group}>
+            <div className={styles.head}>
+              <span className={styles.main}>{a.name}</span>
+              <span className={styles.muted}>{a.status}</span>
+              <span>{format(a.equity, 'money', { currency: '₪' })}</span>
+              <span className={styles.change}>{pct(a.change_pct)}</span>
+            </div>
+            <ul className={styles.rows}>
+              {a.fills.map((f) => (
+                <Row
+                  key={f.seq}
+                  title={`Open ${a.name} at this fill`}
+                  go={() => {
+                    ui().openRow({ place: 'account', id: a.id, row: f.seq });
+                  }}
+                >
+                  <span className={styles.main}>
+                    {f.action === 'entry' ? 'Entry' : 'Exit'} {f.symbol ?? ''}
+                  </span>
+                  <span>{format(f.price, 'price')}</span>
+                  <EventTime time={f.time} />
+                </Row>
+              ))}
+            </ul>
+          </li>
+        ))}
+      </Block>
+
+      <Block
+        title="Journal"
+        count={day.journal.length}
+        open={[
+          'Open the journal',
+          () => {
+            ui().openSidebar('tradeplan');
+          },
+        ]}
+      >
+        {day.journal.map((d) => (
+          <Row
+            key={d.id}
+            title="Open this decision in the Trade plan"
+            go={() => {
+              ui().openRow({ place: 'journal', id: d.id });
+            }}
+          >
+            <span className={styles.main}>
+              {d.symbol} {d.side}
+            </span>
+            <span className={styles.muted}>{d.code.replace('_', ' ')}</span>
+            <span className={styles.change}>
+              {d.r === null ? '—' : `${format(d.r, 'number', { signed: true })}R`}
+            </span>
+          </Row>
+        ))}
+      </Block>
+
+      <Block
+        title="Calendar"
+        count={day.calendar.length}
+        open={['Open calendar', page('calendar')]}
+      >
+        {day.calendar.map((e) => (
+          <Row
+            key={`${e.date}-${e.kind}-${e.symbol ?? ''}-${e.title}`}
+            title={e.symbol === null ? 'Open this day in the calendar' : `Open ${e.symbol}`}
+            go={() => {
+              if (e.symbol === null) ui().openRow({ place: 'calendar', id: e.date.slice(0, 7) });
+              else chart(e.symbol);
+            }}
+          >
+            <span className={styles.main}>{e.title}</span>
+            <span className={styles.muted}>{formatDay(e.date)}</span>
+          </Row>
+        ))}
+      </Block>
+
+      <Block
+        title="Proposals"
+        count={day.proposals.length}
+        open={[
+          'Open proposals',
+          () => {
+            ui().openPage('research', 'agent');
+          },
+        ]}
+      >
+        {day.proposals.map((p) => (
+          <Row
+            key={p.id}
+            title="Open the agent's proposals"
+            go={() => {
+              ui().openPage('research', 'agent');
+            }}
+          >
+            <span className={styles.main}>{p.title}</span>
+            {p.new && <span className={styles.tag}>New</span>}
+          </Row>
+        ))}
+      </Block>
+
+      <Block
+        title="Data problems"
+        count={day.problems.length}
+        open={[
+          'Open data quality',
+          () => {
+            ui().openSidebar('quality');
+          },
+        ]}
+      >
+        {day.problems.map((p, i) => (
+          <Row
+            key={`${p.kind}-${p.symbol ?? ''}-${String(i)}`}
+            title={p.kind === 'backup' ? 'Open Settings › Storage' : 'Open the data quality panel'}
+            go={() => {
+              if (p.kind === 'backup') {
+                ui().openSettingsSection('storage');
+                return;
+              }
+              if (p.symbol !== null) useChartStore.getState().setSymbol(p.symbol);
+              ui().setView('chart');
+              ui().openSidebar('quality');
+            }}
+          >
+            <span className={styles.main}>
+              {p.symbol === null ? p.text : `${p.symbol}: ${p.text}`}
+            </span>
+            {p.created !== null && <EventTime time={p.created} />}
+          </Row>
+        ))}
+      </Block>
+
+      <Block title="Movers" count={day.movers.length} open={['Open the chart', page('chart')]}>
+        {day.movers.map((m) => (
+          <Row
+            key={m.symbol}
+            title={`Open ${m.symbol} on the chart`}
+            go={() => {
+              chart(m.symbol);
+            }}
+          >
+            <span className={styles.main}>{m.symbol}</span>
+            <span>{format(m.last, 'price')}</span>
+            <span className={styles.change}>{pct(m.change_pct)}</span>
+          </Row>
+        ))}
+      </Block>
+
+      <Block
+        title="Portfolio"
+        count={portfolio.added.length + portfolio.holdings.length}
+        open={['Open portfolio', page('portfolio')]}
+      >
+        {portfolio.added.map((t) => (
+          <Row key={`t${String(t.id)}`} title="Open the portfolio" go={page('portfolio')}>
+            <span className={styles.main}>
+              Added {t.kind.replace('_', ' ')} {t.symbol ?? ''}
+            </span>
+            <span>{money(t.amount, t.currency, false)}</span>
+            <span className={styles.muted}>{formatDay(t.day)}</span>
+          </Row>
+        ))}
+        {portfolio.holdings.map((h) => (
+          <Row
+            key={`h${String(h.account_id)}-${h.symbol}`}
+            title="Open the portfolio"
+            go={page('portfolio')}
+          >
+            <span className={styles.main}>{h.symbol}</span>
+            <span>{money(h.value_change, h.currency)}</span>
+            <span className={styles.change}>{pct(h.change_pct)}</span>
+          </Row>
+        ))}
+      </Block>
+    </div>
+  );
+}
+
+const empty = (d: Today) =>
+  d.fired.length +
+    d.accounts.length +
+    d.journal.length +
+    d.calendar.length +
+    d.proposals.length +
+    d.problems.length +
+    d.movers.length +
+    d.portfolio.added.length +
+    d.portfolio.holdings.length ===
+  0;
+
+/**
+ * Today (UT5, ADR 0191): what changed in the user's own things since the last look, in one page
+ * of blocks that each open where the item lives. The boundary moves only on Mark all as seen
+ * (Settings' `general.todaySeen`, synced); with none yet, a day back. Information, not advice.
+ */
+export function TodayPage({ className }: { className: string | undefined }) {
+  const general = useSettingsStore((s) => s.general);
+  const setSettings = useSettingsStore((s) => s.set);
+  const query = useToday(general.todaySeen);
+  const day = query.data;
+
+  const actions = (
+    <>
+      {day !== undefined && (
+        <span className={styles.since}>
+          Since <EventTime time={day.since} />
+        </span>
+      )}
+      <Button
+        disabled={day === undefined}
+        title="Move the boundary to now: the next look shows only what changes after it"
+        onClick={() => {
+          if (day !== undefined) setSettings({ general: { ...general, todaySeen: day.now } });
+        }}
+      >
+        Mark all as seen
+      </Button>
+    </>
+  );
+
+  return (
+    <section className={[planner.shell, className].join(' ')} aria-label="Today">
+      <PageHeader title="Today" actions={actions} guide="guide-chart#today" />
+      <div className={styles.body}>
+        {query.isError && <p role="alert">Today could not be read. It retries every minute.</p>}
+        {day !== undefined &&
+          (empty(day) ? (
+            <EmptyState icon={<Sunrise size={32} />}>
+              Nothing changed in your alerts, accounts, journal, calendar, data or portfolio since
+              the last look.
+            </EmptyState>
+          ) : (
+            <Blocks day={day} />
+          ))}
+      </div>
+    </section>
+  );
+}

@@ -61,6 +61,7 @@ const VIEW_SLUG: Record<View, string> = {
   screener: 'screener',
   board: 'board',
   portfolio: 'portfolio',
+  today: 'today',
 };
 
 const slug = (name: string) => name.toLowerCase().replaceAll(' ', '-');

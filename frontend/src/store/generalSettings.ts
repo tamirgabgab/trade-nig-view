@@ -54,6 +54,7 @@ export const RAIL_ITEMS = [
   'screener',
   'board',
   'portfolio',
+  'today',
 ] as const;
 export type RailItem = (typeof RAIL_ITEMS)[number];
 
@@ -80,6 +81,8 @@ export interface GeneralSettings {
   sounds: Sounds;
   notify: Notify;
   rail: Rail;
+  /** The last "Mark all as seen" on Today (UT5, UTC s); null: never (Today looks a day back). */
+  todaySeen: number | null;
 }
 
 export const GENERAL_DEFAULTS: GeneralSettings = {
@@ -104,9 +107,11 @@ export const GENERAL_DEFAULTS: GeneralSettings = {
       'news',
       'chat',
       'learn',
+      'today',
       'calendar',
     ],
   },
+  todaySeen: null,
 };
 
 const tabOf = <V extends TabbedView>(view: V, v: unknown): StartTab<V> => {
@@ -144,6 +149,7 @@ export function sanitizeGeneral(raw: unknown): GeneralSettings {
   const volume = sounds['volume'];
   const symbol = r['startSymbol'];
   const toast = r['toastSeconds'];
+  const seen = r['todaySeen'];
   return {
     startView: oneOf<StartView>(START_VIEWS, r['startView'], D.startView),
     startTabs: {
@@ -170,6 +176,7 @@ export function sanitizeGeneral(raw: unknown): GeneralSettings {
     },
     notify: flags(r['notify'], D.notify),
     rail: sanitizeRail(r['rail']),
+    todaySeen: typeof seen === 'number' && seen >= 0 ? seen : null,
   };
 }
 
