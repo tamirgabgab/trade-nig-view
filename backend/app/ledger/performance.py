@@ -262,6 +262,11 @@ def securities(
         today = by_day.get(d, [])
         for currency, amount in (f for t in today for f in _flows_of(t)):
             out.flow(currency, i, amount)
+            # Money in after a shortfall is the money the shortfall already counted: not twice.
+            back = min(put_in[currency], amount) if amount > 0 else 0.0
+            if back > 0:
+                put_in[currency] -= back
+                out.flow(currency, i, -back)
         for h in held:
             factor = _split_factor(splits[h.symbol], d)
             out.add(h.currency, i, holding_value(h, price_of(h.symbol), d, factor, x[i], flags))
