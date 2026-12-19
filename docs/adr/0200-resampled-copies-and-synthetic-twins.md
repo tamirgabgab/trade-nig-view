@@ -39,7 +39,8 @@ a symbol's range. TY6 will put these sources in the Planner's worlds.
   is a 422.
 - **A copy's price digits.** A saved copy takes its source's decimals plus one per power of ten its lowest close
   falls below the source's (at most 8): a bootstrap or a rescale to a low mean can end orders of magnitude lower.
-  A permutation stays within its source's decades in practice, so stored and new permutations keep their digits.
+  A stored copy keeps the digits it was saved with; a new permutation gains one only when its path dips a power of
+  ten below the source's lowest close.
 - **numpy only.** The TY plan assumed scipy; it is not a dependency, and the optimisers (grid refinement,
   golden-section, bisection) are a few lines of numpy each. No dependency was added.
 - **The dialog.** The copy's fields: Method, Unit, Block (hidden for iid), Rescale (a select) and the rescaled
