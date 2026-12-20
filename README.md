@@ -187,7 +187,9 @@ user's machine.
   is reachable from the keyboard with a visible focus ring, and an axe-core scan of every screen runs in the E2E tests.
 - A fast and steady CI (ADR 0174): every push to `main` runs the static gates, the frontend and the backend's
   tests in six shards on ubuntu and Windows, with the same Hypothesis examples each time; coverage, the random
-  search and the time budgets run nightly, and the known flakes are kept in [docs/FLAKES.md](docs/FLAKES.md).
+  search and the time budgets run nightly, and the known flakes are kept in [docs/FLAKES.md](docs/FLAKES.md). A push
+  of documents only runs a one-minute check that every relative link names a file, and leaves the last code push's
+  run alone (ADR 0209).
 
 **Learning**
 - A learn page for every indicator: derived formulas (KaTeX), live widgets on random or real symbols, event studies

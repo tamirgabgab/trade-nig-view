@@ -1025,7 +1025,9 @@ angle. No number moves and no screen changes: how the app starts, how CI runs an
 - [x] OP1 — One process and a smaller bundle: the backend serves the built page on http://localhost:5173 beside the
   API on 8000, rebuilt when its code changed; the desktop shortcut and the background task start it; the first
   download about half (ADR 0207)
-- [ ] OP2 — A CI that skips docs-only commits, never in place of the last code commit's full run
+- [x] OP2 — A CI that skips docs-only commits: a push of documents only (the root's Markdown and `docs/`, not the
+  learn pages or the guide) runs a short check of their links, never in place of the last code push's full run; the
+  link check is a static gate too (ADR 0209)
 - [ ] OP3 — The demo debt: the pending demo steps checked on real data, and a rule for the demos after
 
 ### Phase ES — Employee equity: ESPP and RSU (planned 2026-12-04, later)

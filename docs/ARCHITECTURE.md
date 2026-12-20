@@ -97,7 +97,8 @@ reads its index from `MacroService` (ADR 0032).
 | `frontend/` | React app (`src/`), Playwright E2E (`e2e/`, an axe accessibility scan among them, ADR 0063) |
 | `docs/` | Roadmap, plans, this file, `adr/`, learn pages (`indicators/`; Phase QB's 18 share one template, `tests/unit/test_learn_pages.py`, ADR 0157) and the user guide (`guide/`: chapters, `img/`, `controls.json`), both served by `/api/learn` |
 | `scripts/` | Setup, dev, test, lint, update, gen-api (`.ps1` + `.sh`); fixtures and macro snapshots; the intraday collector and its scheduler; Alpaca keys, probe and recordings (the user's machine only); `check_native.py` (Smart App Control), `check_universe.py` |
-| `.github/workflows/ci.yml` | A push to `main` (ADR 0174): static gates and the script checks, the frontend's tests and build, pytest in 6 shards (`tests/shards.py`, `tests/durations.json`), each on ubuntu and windows; E2E (Playwright, Chromium) on ubuntu and a subset on windows. Nightly and by hand: every E2E spec on windows, coverage with the indicator scoreboard artifact, the random Hypothesis search and the time budgets, each failure an issue |
+| `.github/workflows/ci.yml` | A push to `main` with code (ADR 0174; a push of documents only skips it, ADR 0209): static gates and the script checks, the frontend's tests and build, pytest in 6 shards (`tests/shards.py`, `tests/durations.json`), each on ubuntu and windows; E2E (Playwright, Chromium) on ubuntu and a subset on windows. Nightly and by hand: every E2E spec on windows, coverage with the indicator scoreboard artifact, the random Hypothesis search and the time budgets, each failure an issue |
+| `.github/workflows/docs.yml` | A push to `main` that changes Markdown or `docs/` (ADR 0209): `scripts/check_links.py`, every relative link and picture names a file, on ubuntu with the runner's Python |
 
 ### Backend modules (`backend/app/`)
 
