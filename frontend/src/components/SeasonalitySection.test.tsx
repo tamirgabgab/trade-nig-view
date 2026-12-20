@@ -55,6 +55,9 @@ describe('SeasonalitySection (SA1)', () => {
     const jan = within(months).getByRole('row', { name: /Jan/ });
     expect(jan).toHaveTextContent('Jan0.21%53.00%250−0.10% to 0.18%0.012');
     expect(jan.className).toMatch(/significant/);
+    // A statistic's 3 decimals are the rule's exception, marked for the 2-digit check (ADR 0105).
+    expect(within(jan).getByText('0.012')).toHaveAttribute('data-digits');
+    expect(screen.getByText('0.050')).toHaveAttribute('data-digits');
     expect(within(months).getByRole('row', { name: /Feb/ }).className).not.toMatch(/significant/);
     const mon = within(screen.getByRole('table', { name: 'Weekday' })).getByRole('row', {
       name: /Mon/,

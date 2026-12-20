@@ -44,6 +44,8 @@ test('the chart, its legends and its side panels show at most 2 decimals', async
   test.setTimeout(120_000);
   await expect.poll(() => overlong(page)).toEqual([]);
   await openTab(page, 'Statistics');
+  // The seasonality's p values come a moment later: counted once they are there.
+  await expect(page.getByRole('table', { name: 'Turn of month' })).toBeVisible();
   await expect.poll(() => overlong(page), { message: 'Statistics' }).toEqual([]);
   // The verdict cards and their Details (UX13): a statistic's 3 decimals are marked, the rest not.
   for (const name of ['Regime', 'Forecast', 'Risk', 'Volatility']) {
@@ -261,5 +263,7 @@ test('the 2-digit rule holds whatever the number settings', async ({ page }) => 
   await page.keyboard.press('Escape');
   await expect.poll(() => overlong(page)).toEqual([]);
   await openTab(page, 'Statistics');
+  // The seasonality's p values come a moment later: counted once they are there.
+  await expect(page.getByRole('table', { name: 'Turn of month' })).toBeVisible();
   await expect.poll(() => overlong(page), { message: 'Statistics' }).toEqual([]);
 });

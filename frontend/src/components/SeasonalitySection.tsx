@@ -39,7 +39,7 @@ function cutTable(title: string, cells: SeasonCell[], alpha: number) {
                 ? '—'
                 : `${pct(c.ci_low)} to ${pct(c.ci_high)}`}
             </td>
-            <td>{format(c.p_holm, 'stat')}</td>
+            <td data-digits>{format(c.p_holm, 'stat')}</td>
           </tr>
         ))}
       </tbody>
@@ -77,8 +77,8 @@ export function SeasonalitySection({ returns }: { returns: 'log' | 'simple' }) {
           <p className={styles.summary}>
             {formatDay(data.first)} → {formatDay(data.last)}, whole months only. Each cell against
             the rest of its cut, from {format(data.min_n, 'count')} days; marked where Holm&apos;s p
-            is under {format(data.alpha, 'stat')} over all the cells; the turn is the last day and{' '}
-            {format(data.turn_days, 'count')} after (
+            is under <span data-digits>{format(data.alpha, 'stat')}</span> over all the cells; the
+            turn is the last day and {format(data.turn_days, 'count')} after (
             <LearnLink target="seasonality">how it is tested</LearnLink>).
           </p>
           {cutTable('Month', data.months, data.alpha)}
