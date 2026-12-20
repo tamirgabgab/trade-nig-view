@@ -97,6 +97,50 @@ describe('toWithdraw', () => {
     expect(ruleLabel(set)).toBe('Above a target of ₪900,000.00');
   });
 
+  it('sends the rules of TY2 in the API’s units, and labels them', () => {
+    const settings = { ...DEFAULT_WITHDRAW, rule: 'guardrails' as const, rate: 4.5, protect: 10 };
+    expect(toWithdraw(settings, DEFAULT_FORM).rule).toMatchObject({
+      kind: 'guardrails',
+      rate: 4.5,
+      rail: 20,
+      step: 10,
+      skip: true,
+      protect: 10,
+      real_return: 3,
+      bequest: 0,
+      rise: 5,
+      fall: 5,
+    });
+    expect(ruleLabel(settings)).toBe('Guardrails from 4.50% a year');
+    expect(ruleLabel({ ...settings, rule: 'vpw' })).toBe('VPW at 3.00% real a year');
+    expect(ruleLabel({ ...settings, rule: 'dynamic' })).toBe('4.00% a year, ±5.00% at most');
+  });
+
+  it('sends the needs with the tab’s one date of birth, or none', () => {
+    expect(toWithdraw(DEFAULT_WITHDRAW, DEFAULT_FORM).needs).toBeNull();
+    const event = { kind: 'inflow' as const, amount: 1e5, on: '2031-01-01', every: 2.4, label: '' };
+    const settings = {
+      ...DEFAULT_WITHDRAW,
+      needs: { pension: 3_000, pensionAge: 67, extra: 1, events: [event] },
+      retire: { ...DEFAULT_WITHDRAW.retire, birth: '1960-05-01' },
+    };
+    expect(toWithdraw(settings, DEFAULT_FORM).needs).toEqual({
+      birth: '1960-05-01',
+      pension: 3_000,
+      pension_age: 67,
+      extra_pct: 1,
+      events: [{ kind: 'inflow', amount: 1e5, on: '2031-01-01', every_years: 2, label: '' }],
+    });
+  });
+
+  it('looks for the capital only when asked and from a capital entered', () => {
+    const asked = { ...DEFAULT_WITHDRAW, many: { ...DEFAULT_WITHDRAW.many, solveCapital: true } };
+    expect(toWithdrawStudy(asked, DEFAULT_FORM).solve_capital).toBe(true);
+    expect(toWithdrawSimulate(asked, DEFAULT_FORM).solve_capital).toBe(true);
+    expect(toWithdrawStudy({ ...asked, source: 'plan' }, DEFAULT_FORM).solve_capital).toBe(false);
+    expect(toWithdrawStudy(DEFAULT_WITHDRAW, DEFAULT_FORM).solve_capital).toBe(false);
+  });
+
   it('sends an included apartment in the API’s units', () => {
     const home = {
       ...DEFAULT_WITHDRAW.home,
@@ -236,6 +280,7 @@ describe('byYear', () => {
         homeCash: 0,
         home: 0,
         injected: 0,
+        spent: 0,
       },
     ]);
     const long = Array.from({ length: 15 }, (_, month) => ({
@@ -252,7 +297,7 @@ describe('byYear', () => {
       [
         { year: 1, months: 12, net: 1_200, netReal: 600, tax: 12, costs: 60, balance: 988 },
         { year: 2, months: 2, net: 200, netReal: 100, tax: 2, costs: 10, balance: 986 },
-      ].map((year) => ({ ...year, homeCash: 0, home: 0, injected: 0 })),
+      ].map((year) => ({ ...year, homeCash: 0, home: 0, injected: 0, spent: 0 })),
     );
   });
 });

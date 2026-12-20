@@ -127,6 +127,31 @@ never binds. Run history and Simulate search the targets that last in a share $\
 of 0 sells everything in the first year, so lasting gets easier as the target rises, up to where it asks for more
 than the cap. The lowest target that lasts is found by halving an interval; the highest only when $W_{\min} < -C$.
 
+### Needs, a pension and money in
+
+Beside the rule (TY3), dated needs $S_k$ and money in $I_k$ (once, or every so many years; a date falls on the first
+month date on or after it), a pension $P_k$ from an age, and a personal inflation $e$ above the CPI. All are typed in
+shekels of the first day:
+
+$$
+\begin{aligned}
+c_k &= \mathrm{CPI}_k / \mathrm{CPI}_0, \qquad \pi_k = (1 + e)^{k/12} \\[4pt]
+\text{need}_k &= S_k\, c_k\, \pi_k, \qquad \text{in}_k = I_k\, c_k, \qquad \text{pension}_k = P_k\, c_k
+\end{aligned}
+$$
+
+| Symbol | Meaning | Units / typical range |
+|---|---|---|
+| $S_k$, $I_k$ | a need, and money in, in month $k$ | ₪ |
+| $P_k$ | the pension, net, from the month of its age | ₪ a month |
+| $e$ | the personal inflation above the CPI | % a year, 0 by default |
+| $\pi_k$ | it also raises a fixed amount's and guardrails' amount | index, about 1 |
+
+Money in is bought at the start of its month, before the sale. A need is sold for and paid first, before the
+month's income; a month that cannot pay it is short. The pension joins the month's cash: a rule of an amount (a
+fixed amount, guardrails, a target) sells that much less and its amount stays the whole income; a rule of a share
+(a percent, VPW, a floor and a ceiling) adds it to its income.
+
 ### When the money ends
 
 A month is **short** when a fixed amount (or a target's) is not paid in full, or when the account is empty with no apartment left.
@@ -167,6 +192,11 @@ after.
 
 ## Worked example
 
+A pension equal to a fixed amount of **5,000** a month sells nothing: the account of 1,200,000 is still 1,200,000 a
+year later. A need of **1,000,000** in month 2 of a fixed 1,000 a month from 1,002,000 takes all that is left: months
+1 and 2 pay their 1,000, and the money ends in month 3.
+
+
 A capital of ₪1,000,000 that does not grow (an assumed return of 0 %), half of it cost, a 25 % tax, no fees, and
 ₪10,000 a month net, not indexed, from 2030-01-15 for ten years. A sale is half gain, so each month sells
 
@@ -197,6 +227,7 @@ All three can be retyped in the Withdraw tab: "An assumed yearly return" at 0 %,
   100 %) show how much the unknown purchases could move that date.
 - **A percent** leads with the income: the first month, the lowest month in shekels of the first day, the last.
   Its balance is the same at every cost share; its income is not.
+- **Needs paid** totals the dated needs, and the years add their column.
 - **The chart** shows the balance and the income over time, with a band between the two tax bounds.
 - **A target balance** leads with *The plan fails* or *Lasts*, then what was injected: in all, in shekels of the
   first day, at the objective's discount rate, and the net cash flow (taken less injected). The chart adds a panel

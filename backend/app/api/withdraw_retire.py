@@ -382,7 +382,9 @@ def _notes(body: RetireRequest, vehicles: list[Vehicle]) -> list[str]:
 def _searched(body: RetireRequest, alternative: int) -> bool:
     """The sustainable amount (a fixed rule) or the targets that last (a target rule) are looked
     for: the account's, and the vehicles' only when asked."""
-    return body.rule.kind is not Rule.PERCENT and (alternative == 0 or body.vehicles_sustainable)
+    return body.rule.kind in (Rule.FIXED, Rule.TARGET) and (
+        alternative == 0 or body.vehicles_sustainable
+    )
 
 
 def _shares(setup: _Setup) -> tuple[float, float, int]:

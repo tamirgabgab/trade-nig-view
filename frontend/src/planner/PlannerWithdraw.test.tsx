@@ -174,6 +174,45 @@ describe('PlannerWithdraw', () => {
     expect(screen.getByRole('columnheader', { name: 'Injected' })).toBeInTheDocument();
   });
 
+  it('runs guardrails with a pension and a dated need, and shows the needs paid', async () => {
+    const user = userEvent.setup();
+    const sent = stub({
+      ...WITHDRAW_RESULT,
+      summary: { ...WITHDRAW_RESULT.summary, spent: 50_000, spent_real: 49_000 },
+      rows: WITHDRAW_RESULT.rows.map((r) => ({ ...r, spent: r.month === 2 ? 50_000 : 0 })),
+    });
+    renderWithQuery(<PlannerWithdraw hidden={false} />);
+    await user.selectOptions(screen.getByRole('combobox', { name: 'Withdrawal rule' }), [
+      'guardrails',
+    ]);
+    const fill = async (name: string, value: string) => {
+      const field = screen.getByRole('spinbutton', { name });
+      await user.clear(field);
+      await user.type(field, value);
+      await user.tab();
+    };
+    await fill('Initial rate % a year', '4.5');
+    await fill('Pension ₪ a month, net', '3000');
+    await user.click(screen.getByRole('button', { name: 'Add a need or money in' }));
+    await fill('Amount 1', '50000');
+    await user.click(screen.getByRole('button', { name: 'Run' }));
+
+    await screen.findByRole('heading', { name: /^Withdrawals:/ });
+    expect(sent[0]).toMatchObject({
+      rule: { kind: 'guardrails', rate: 4.5, rail: 20, step: 10, skip: true, protect: 15 },
+      needs: {
+        birth: '1980-01-01',
+        pension: 3_000,
+        pension_age: 67,
+        events: [{ kind: 'spend', amount: 50_000, on: '2016-01-02', every_years: 0 }],
+      },
+    });
+    expect(card('Needs paid')).toHaveTextContent('₪50,000.00');
+    expect(screen.getByRole('columnheader', { name: 'Needs paid' })).toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: 'Remove need 1' }));
+    expect(screen.queryByRole('spinbutton', { name: 'Amount 1' })).toBeNull();
+  });
+
   it('shows when a percent was emptied by the fees, and counts one year as one', async () => {
     const user = userEvent.setup();
     stub({ ...WITHDRAW_RESULT, months: 12 });
@@ -311,6 +350,8 @@ describe('PlannerWithdraw', () => {
     expect(card('Lasts in')).toHaveTextContent('Lasts in66.67%of the 3 starts'); // the count under it
     expect(card('Lasts in')).toHaveAttribute('title', expect.stringContaining('33.33% to 100.00%'));
     expect(card('Sustainable amount')).toHaveTextContent('₪5,250.00');
+    expect(card('Horizon')).toHaveTextContent('6.58 years');
+    expect(screen.queryByText('Capital needed', { selector: 'dt' })).toBeNull();
     expect(card('Independent terms, about')).toHaveTextContent('1.0');
     // What is left: as a percent of the start, in shekels of the first day, the ran-out apart.
     const chart = screen.getByRole('img', { name: /^What is left, as a percent of the start/ });

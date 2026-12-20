@@ -351,6 +351,24 @@ and the highest only when the least is below minus the cap (otherwise the cap ne
 lasts too). The fixed and percent rules give the same numbers bit for bit; the lots' running totals are kept lazily
 up to the last slot used, which a target run needed for speed.
 
+## Answers (2026-12-20, before TY2 and TY3)
+TY2 and TY3 run in one session, as the plan joins them.
+
+| Question | Answer |
+|---|---|
+| Guardrails' defaults | Guyton-Klinger 2006: an initial rate of 5 %, rails 20 % either side of it, a cut or a raise of 10 %, the skip rule on, and no cut in the plan's last 15 years; each a field. |
+| VPW | An assumed real return :math:`r` of 3 % a year, a bequest :math:`B` of 0 in shekels of the first day, and :math:`n` the plan's years left; each a field. |
+| A floor and a ceiling | Symmetric: the real amount may rise or fall by at most 5 % a year (two fields). |
+| What the studies show for TY2's rules | The income and the objective (TY0), as a percent rule does today: no search. |
+| The age | One Born on for the whole tab: the two phases' field moves to the main form and serves the pension and the events too. |
+| A pension | Typed net (indexed); its tax stays outside the model and a note says so. |
+| The pension and the rules | A rule of an amount (fixed, guardrails, target) sells less by the pension, and the amount stays the whole income; under a rule of a share (percent, VPW, floor and ceiling) the pension adds to the income. |
+| The reverse solvers | Both: the starting capital for a fixed amount that lasts in a share :math:`\alpha`, and the longest horizon it lasts in :math:`\alpha`; hidden when the account is what the Market tab's plan accumulated. The largest target was built in TY1. |
+
+Found in the rounds (ADR 0203): a rule of a share with no needs lasts at any capital, so the capital solver refuses
+it; the guardrails' growth is the account's own, measured before an inflow or a home sale, so money coming in does
+not read as a good year. The existing rules give the same numbers bit for bit.
+
 ## Answers (2026-12-19, before TY5)
 TY5 ran in a parallel session with TY0 (it needs no earlier TY round). Every answer is the recommended option.
 

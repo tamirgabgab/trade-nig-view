@@ -958,6 +958,13 @@ async function walkPlanner(page: Page, collect: Collect): Promise<void> {
   await source.selectOption('capital');
   await choose('Withdrawal rule', 'percent', 'fixed');
   await choose('Withdrawal rule', 'target', 'fixed');
+  await choose('Withdrawal rule', 'guardrails', 'fixed');
+  await choose('Withdrawal rule', 'vpw', 'fixed');
+  await choose('Withdrawal rule', 'dynamic', 'fixed');
+  // A dated need's row (TY3), removed after.
+  await planner.getByRole('button', { name: 'Add a need or money in' }).click();
+  await collect('Planner: a dated need');
+  await planner.getByRole('button', { name: 'Remove need 1' }).click();
   await choose('The worlds’ market', 'monte_carlo', 'bootstrap');
   const include = planner.getByLabel('Include an apartment I own');
   await include.check();

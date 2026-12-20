@@ -433,6 +433,12 @@ user's machine.
   outside up to a cap, bought as a new holding sold last; the plan fails above the cap or below a floor. The results
   show the injections (in all, real, at the objective's discount rate, the net cash flow) in cards, a chart panel and
   the years; Run history and Simulate give the targets that last.
+- Rules that move with the market in Withdraw (TY2): guardrails (Guyton-Klinger: cut or raise when the rate leaves
+  its rails, skip the indexing after a losing year), VPW (the amount that empties the account to a bequest over the
+  years left) and a percent whose real amount moves at most ±5 % a year.
+- Needs and income in Withdraw (TY3): one Born on for the tab, a net indexed pension from an age, a personal
+  inflation, dated needs and money in (once or every N years); the horizon an income lasts and the capital it needs
+  at the share asked.
 - Every Planner tab says what it answers before a run; a date the data cannot reach is marked under its field
   with a button that moves it to the first date that works; the results lead with the net value on the sale day,
   three numbers beside it and three groups.

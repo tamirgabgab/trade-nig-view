@@ -1005,8 +1005,8 @@ user's call. The questions before each round are in the plan.
 - [x] TY0 — The objective: one choice for every study (the end value, the area under the net worth, the total
   withdrawals, PV of income plus a bequest, CRRA utility, the worst year, P(goal))
 - [x] TY1 — The rule engine opened; the target-balance rule with negative withdrawals (injections) and its caps
-- [ ] TY2 — Guardrails (Guyton-Klinger), VPW, a floor and a ceiling on the yearly change
-- [ ] TY3 — Events and needs by age (one-off withdrawals and inflows, a pension, a personal inflation); the reverse
+- [x] TY2 — Guardrails (Guyton-Klinger), VPW, a floor and a ceiling on the yearly change
+- [x] TY3 — Events and needs by age (one-off withdrawals and inflows, a pension, a personal inflation); the reverse
   solver widened (the capital for an income, the largest target)
 - [ ] TY4 — Deposits that follow the path: value averaging, buy the dip, a glide path
 - [x] TY5 — A distribution from a chosen symbol (range, interval, iid / block / stationary bootstrap, permutation,

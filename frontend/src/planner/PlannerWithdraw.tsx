@@ -22,6 +22,7 @@ import { PlannerWithdrawBeside, type BesidePlan } from './PlannerWithdrawBeside.
 import { PlannerWithdrawHome } from './PlannerWithdrawHome.tsx';
 import { PlannerWithdrawMany } from './PlannerWithdrawMany.tsx';
 import { PlannerWithdrawManyForm } from './PlannerWithdrawManyForm.tsx';
+import { PlannerWithdrawNeeds } from './PlannerWithdrawNeeds.tsx';
 import { PlannerWithdrawResults } from './PlannerWithdrawResults.tsx';
 import { PlannerWithdrawRetire } from './PlannerWithdrawRetire.tsx';
 import { PlannerProgress } from './PlannerProgress.tsx';
@@ -67,6 +68,9 @@ const RULES = [
   ['fixed', 'A fixed amount'],
   ['percent', 'A percent of the account'],
   ['target', 'What is above a target balance'],
+  ['guardrails', 'Guardrails (Guyton-Klinger)'],
+  ['vpw', 'Variable percentage (VPW)'],
+  ['dynamic', 'A percent with a floor and a ceiling'],
 ] as const;
 const NOTES = {
   fixed:
@@ -75,6 +79,11 @@ const NOTES = {
     'A twelfth of the percent is sold every month, the first a month after the start. The withdrawals alone never empty the account; a fee larger than what is left can.',
   target:
     'Once a year (or every month) a twelfth of what the account holds above the target becomes the month’s amount, between the least and the most. Below the target a least under 0 asks for money from outside, an injection, up to the cap; a month that asks more, or ends below the floor, fails the plan. A target of 0 is the first day’s value; a most of 0 is none.',
+  guardrails:
+    'The first year takes the rate of the first day’s value, a twelfth a month, then rises with the CPI. Once a year, when the amount over the account is above the rate by more than the rail it is cut, and below it by more than the rail it is raised; after a year that lost, an amount above the rate does not rise with the CPI. No cut in the last years protected.',
+  vpw: 'Once a year the account, in shekels of the first day, is shared out over the plan’s years left as an annuity at the assumed real return that leaves the bequest at the end; the amount is held for the year. The rule never empties the account early.',
+  dynamic:
+    'A twelfth of the percent of the account a month, but its amount in shekels of the first day rises or falls by at most the ceiling or the floor a year from the month before.',
 } as const;
 
 /**
@@ -139,6 +148,7 @@ export function PlannerWithdraw({ hidden }: { hidden: boolean }) {
   const assumed = !fromPlan && settings.returns === 'assumed';
   const fixed = settings.rule === 'fixed';
   const target = settings.rule === 'target';
+  const guardrails = settings.rule === 'guardrails';
   // Both phases on every realization: from the Market tab's plan only.
   const retire = fromPlan && settings.retire.on;
   // Two phases hold no apartment: every run leaves it out, so the plan and its study match.
@@ -532,7 +542,128 @@ export function PlannerWithdraw({ hidden }: { hidden: boolean }) {
                 </label>
               </>
             )}
-            {settings.rule === 'percent' && (
+            {guardrails && (
+              <>
+                <PlannerField
+                  label="Initial rate % a year"
+                  unit="%"
+                  text="Initial rate, a year"
+                  value={settings.rate}
+                  min={0.5}
+                  max={100}
+                  step={0.5}
+                  onChange={(rate) => {
+                    set({ rate });
+                  }}
+                />
+                <PlannerField
+                  label="Rails ± %"
+                  unit="%"
+                  text="Rails ±"
+                  value={settings.rail}
+                  max={1000}
+                  step={5}
+                  onChange={(rail) => {
+                    set({ rail });
+                  }}
+                />
+                <PlannerField
+                  label="Cut or raise %"
+                  unit="%"
+                  text="Cut or raise"
+                  value={settings.step}
+                  max={99}
+                  step={1}
+                  onChange={(step) => {
+                    set({ step });
+                  }}
+                />
+                <PlannerField
+                  label="No cut in the last years"
+                  value={settings.protect}
+                  max={100}
+                  step={1}
+                  onChange={(protect) => {
+                    set({ protect });
+                  }}
+                />
+                <label>
+                  <input
+                    type="checkbox"
+                    checked={settings.skip}
+                    onChange={(event) => {
+                      set({ skip: event.target.checked });
+                    }}
+                  />
+                  No CPI rise after a year that lost
+                </label>
+                <label>
+                  <input
+                    type="checkbox"
+                    checked={settings.indexed}
+                    onChange={(event) => {
+                      set({ indexed: event.target.checked });
+                    }}
+                  />
+                  Rises with the CPI
+                </label>
+              </>
+            )}
+            {settings.rule === 'vpw' && (
+              <>
+                <PlannerField
+                  label="Real return % a year"
+                  unit="%"
+                  text="Real return, a year"
+                  value={settings.realReturn}
+                  min={-50}
+                  max={100}
+                  step={0.5}
+                  onChange={(realReturn) => {
+                    set({ realReturn });
+                  }}
+                />
+                <PlannerField
+                  label="Bequest ₪"
+                  unit="₪"
+                  text="Bequest"
+                  kind="money"
+                  value={settings.bequest}
+                  max={1e9}
+                  step={10_000}
+                  onChange={(bequest) => {
+                    set({ bequest });
+                  }}
+                />
+              </>
+            )}
+            {settings.rule === 'dynamic' && (
+              <>
+                <PlannerField
+                  label="Ceiling: rises at most % a year"
+                  unit="%"
+                  text="Ceiling: rises at most, a year"
+                  value={settings.rise}
+                  max={1000}
+                  step={0.5}
+                  onChange={(rise) => {
+                    set({ rise });
+                  }}
+                />
+                <PlannerField
+                  label="Floor: falls at most % a year"
+                  unit="%"
+                  text="Floor: falls at most, a year"
+                  value={settings.fall}
+                  max={100}
+                  step={0.5}
+                  onChange={(fall) => {
+                    set({ fall });
+                  }}
+                />
+              </>
+            )}
+            {(settings.rule === 'percent' || settings.rule === 'dynamic') && (
               <PlannerField
                 label="Sold % a year"
                 unit="%"
@@ -557,11 +688,22 @@ export function PlannerWithdraw({ hidden }: { hidden: boolean }) {
           set={(changes) => {
             set({ many: { ...settings.many, ...changes } });
           }}
-          search={settings.rule !== 'percent'}
+          capital={!fromPlan}
           assumed={assumed}
           retire={retire ? settings.retire : undefined}
           setRetire={setRetire}
           crises={crises}
+        />
+        <PlannerWithdrawNeeds
+          needs={settings.needs}
+          set={(changes) => {
+            set({ needs: { ...settings.needs, ...changes } });
+          }}
+          birth={settings.retire.birth}
+          setBirth={(birth) => {
+            setRetire({ birth });
+          }}
+          start={fromPlan ? form.end : settings.start}
         />
         <Card title="What counts as better" className={styles.section}>
           <PlannerObjective compare={false} />

@@ -48,6 +48,91 @@ $$
 | $\alpha$ | the share of the realizations the amount must last in | 50 to 100 %, 95 % by default |
 | $R^*$ | the sustainable amount, at the cost share entered | ₪ a month |
 
+### Rules that move with the market
+
+Three rules change the amount with the account (TY2). **Guardrails** (J. Guyton and W. Klinger, 2006) start at a
+rate $r_0$ of the first day's value and rise with the CPI. Once a year, in months $13, 25, \dots$, the year's rate is
+the amount over the account, and the amount moves when it leaves the rails:
+
+$$
+\begin{aligned}
+A_1 &= r_0 V_0 / 12, \qquad \text{due}_k = A\, x_k \\[4pt]
+r_k &= 12\, A\, x_k / V_k \\[4pt]
+A &\leftarrow A\,(1 - c) \quad \text{when } r_k > r_0 (1 + \rho) \text{ and more than } P \text{ years are left} \\[4pt]
+A &\leftarrow A\,(1 + c) \quad \text{when } r_k < r_0 (1 - \rho)
+\end{aligned}
+$$
+
+| Symbol | Meaning | Units / typical range |
+|---|---|---|
+| $r_0$ | the initial rate, a year | 5 % by default |
+| $V_0$, $V_k$ | the account on the first day, and in the decision month before its sale | ₪ |
+| $A$ | the amount a month in shekels of the first day | ₪ a month |
+| $x_k$ | the CPI since the first day (1 when the amount does not rise with it) | index, about 1 |
+| $\rho$ | the rails' width either side of $r_0$ | 20 % by default |
+| $c$ | the cut or the raise | 10 % by default |
+| $P$ | the last years with no cut | 15 by default |
+
+The skip rule: after a year in which the account lost, an amount above $r_0$ gives back that year's rise with the
+CPI ($A \leftarrow A\, x_{k-12}/x_k$) before the rails are read. With rails that never bind and no skip rule it is a
+fixed amount of $r_0 V_0 / 12$.
+
+**Variable percentage withdrawal** (VPW, the Bogleheads' rule) shares the account out once a year over the $N$
+months left as an annuity at an assumed real return $g$ that leaves a bequest $B$ at the end, and holds the amount
+for the year:
+
+$$
+m = (1 + g)^{1/12} - 1, \qquad \ddot a_N = \sum_{j=0}^{N-1} (1 + m)^{-j}, \qquad
+A = \max\!\Big(\frac{V_k / x_k - B\,(1 + m)^{-(N-1)}}{\ddot a_N},\ 0\Big)
+$$
+
+| Symbol | Meaning | Units / typical range |
+|---|---|---|
+| $g$ | the assumed real return, a year | 3 % by default |
+| $N$ | the plan's months left, this one included | months |
+| $\ddot a_N$ | an annuity due of $N$ months at $m$ ($N$ when $m = 0$) | months |
+| $B$ | the bequest, in shekels of the first day | ₪, 0 by default |
+
+A market that returns exactly $g$ a year real, with no costs, pays the same real amount every month and ends at $B$.
+The rule sells a share of the account, so it never empties it early.
+
+**A percent with a floor and a ceiling** sells the percent $p$ a year, a twelfth a month, but its real amount moves
+from the month before by at most a twelfth of a year's rise $u$ or fall $d$:
+
+$$
+a_k = \operatorname{clip}\!\Big(\frac{p}{12}\, \frac{V_k}{x_k},\ a_{k-1}(1 - d)^{1/12},\ a_{k-1}(1 + u)^{1/12}\Big)
+$$
+
+| Symbol | Meaning | Units / typical range |
+|---|---|---|
+| $p$ | the percent sold a year | 4 % by default |
+| $a_k$ | the real amount sold in month $k$ (never more than the account) | ₪ a month |
+| $u$, $d$ | the most the real amount rises, and falls, a year | 5 % each by default |
+
+With $d = 100\,\%$ and no ceiling it is the plain percent. Vanguard's "dynamic spending" (C. Jaconetti and others,
+2020) uses a ceiling of 5 % and a floor of 2.5 % a year; the Planner's defaults are the same 5 % both ways, and both
+are fields.
+
+### The horizon and the capital needed
+
+The **horizon** is the longest term the share $\alpha$ pays through. Each realization lasts $L_w$ months (all $T$
+when it lasts, else one less than its end); sorted from the longest, the horizon is the one at $\lceil \alpha N \rceil$:
+
+$$
+H = L_{(\lceil \alpha N \rceil)}, \qquad L_w = \begin{cases} T & \text{it lasts} \\ k_{\text{end},w} - 1 & \text{else} \end{cases}
+$$
+
+| Symbol | Meaning | Units / typical range |
+|---|---|---|
+| $L_w$ | the months realization $w$ pays in full from the start | 0 to $T$ |
+| $H$ | the horizon | months |
+
+The **capital needed** is the smallest starting capital that lasts in the share $\alpha$, found from the capital
+entered by doubling (or halving while it still lasts) and then halving an interval to a ten-thousandth of it. A rule
+of a share sells the same fraction of any capital, and guardrails and a target of the first day's value scale with
+it too, so the search needs an amount in shekels: a fixed amount, a typed target, or a dated need. Otherwise the
+results say it was not looked for.
+
 ### The order of the months
 
 The same months of the market in reverse order, the CPI as it was. With no fees and no tax on the way, a percent
@@ -126,6 +211,17 @@ $$
 100{,}000 \times 1.5 \times 0.9 \times 0.5 \times 0.9 = 60{,}750
 $$
 
+The rules that move, on **1,200,000** all of it cost, no tax and no costs, the CPI flat:
+
+| Rule | What happens | Amount |
+|---|---|---|
+| Guardrails at 5 % | the first year | **5,000** a month |
+| Guardrails, no protected years | the account halves after it: 60,000 / 570,000 = 10.5 % > 6 % | cut to **4,500** |
+| VPW at 0 % real, bequest 400,000 | 1,000,000 over 24 months, flat | **25,000** a month, **400,000** left |
+| 12 % a year, floor 5 % | 1,000,000 halves in month 2 | **9,957** instead of 4,950 |
+
+Three starts of ten years, one ending in month 80: at 95 % the horizon is the third longest, **79** months.
+
 ## How to read it
 
 - **Lasts in** is $\text{paying}(T)$ at the cost share entered; its note gives the two tax bounds.
@@ -136,6 +232,12 @@ $$
   178 months, are about **2.5** separate terms, not 179; worlds cut from 298 months of history hold about the same.
 
 ## Where it comes from
+
+The rules that move: J. Guyton and W. Klinger, "Decision Rules and Maximum Initial Withdrawal Rates", *Journal of
+Financial Planning*, March 2006 (the capital preservation and prosperity rules, the inflation rule, and no cut in the
+last 15 years); the Bogleheads wiki's "Variable percentage withdrawal" (an annuity of what is left, at an assumed
+return); C. Jaconetti, F. Kinniry, M. DiJoseph and others, Vanguard, "A more dynamic approach to spending for
+investors in retirement" (2020).
 
 The question is the one W. Bengen asked of US history in 1994: an inflation-indexed withdrawal of about 4 % of the
 starting capital lasted thirty years from every start he tried. P. Cooley, C. Hubbard and D. Walz (1998, the
@@ -150,4 +252,6 @@ amount sells more of every month, and a realization that runs out at $R$ runs ou
 - A modelled market is lognormal; real markets fall harder than such a model does.
 - From a Market plan the studies use one capital at its overall cost share, not its lots.
 - The sustainable amount is at the cost share entered; at a lower one it is lower.
+- The rules that move decide once a year (a floor and a ceiling every month) on the account alone: they do not see
+  an apartment or the needs.
 - The numbers are a model, not advice.

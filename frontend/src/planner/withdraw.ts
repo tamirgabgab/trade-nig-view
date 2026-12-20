@@ -74,6 +74,15 @@ export function toWithdraw(
       cap: settings.cap,
       floor: settings.floor,
       monthly: settings.monthly,
+      rate: settings.rate,
+      rail: settings.rail,
+      step: settings.step,
+      skip: settings.skip,
+      protect: settings.protect,
+      real_return: settings.realReturn,
+      bequest: settings.bequest,
+      rise: settings.rise,
+      fall: settings.fall,
     },
     returns: { mode: plan ? 'mix' : settings.returns, yearly_pct: settings.yearly },
     market: {
@@ -85,7 +94,29 @@ export function toWithdraw(
     },
     inflation: market.inflation,
     home: settings.home.include ? toHome(settings.home) : null,
+    needs: toNeeds(settings),
     objective: toObjective(objective),
+  };
+}
+
+/** The needs in the API's units (null: none), with the tab's one date of birth. */
+function toNeeds({
+  needs,
+  retire,
+}: WithdrawSettings): NonNullable<WithdrawRequest['needs']> | null {
+  if (needs.pension <= 0 && needs.extra === 0 && needs.events.length === 0) return null;
+  return {
+    birth: retire.birth,
+    pension: needs.pension,
+    pension_age: needs.pensionAge,
+    extra_pct: needs.extra,
+    events: needs.events.map((e) => ({
+      kind: e.kind,
+      amount: e.amount,
+      on: e.on,
+      every_years: Math.round(e.every),
+      label: e.label,
+    })),
   };
 }
 
@@ -97,6 +128,7 @@ export const toWithdrawStudy = (
 ): WithdrawManyRequest => ({
   ...toWithdraw(settings, form, objective),
   sustain_pct: settings.many.sustain,
+  solve_capital: solving(settings),
 });
 
 /** Only a mean measured on history has an uncertainty to draw: not a typed or modelled one. */
@@ -104,6 +136,10 @@ export const measuredMean = (many: WithdrawMany, assumed: boolean) =>
   isHistory(many.method)
     ? !many.rescale
     : many.method === 'monte_carlo' && !assumed && many.estimate;
+
+/** The smallest capital that lasts is looked for: asked, and from a capital entered. */
+const solving = (settings: WithdrawSettings) =>
+  settings.many.solveCapital && settings.source !== 'plan';
 
 /** The plan over simulated worlds. */
 export function toWithdrawSimulate(
@@ -122,6 +158,7 @@ export function toWithdrawSimulate(
     ...toWithdraw(settings, form, objective),
     ...toWorlds(many.method, many),
     sustain_pct: many.sustain,
+    solve_capital: solving(settings),
     method: many.method,
     // Whole numbers for the API, whatever was typed.
     runs: Math.round(many.runs),
@@ -205,9 +242,19 @@ export function ruleLabel(settings: WithdrawSettings): string {
       ? `Above a target of ${format(settings.target, 'money', { currency: '₪' })}`
       : 'Above the first day’s value';
   }
-  return settings.rule === 'fixed'
-    ? `${format(settings.amount, 'money', { currency: '₪' })} a month, net`
-    : `${String(settings.percent)}% of the account a year`;
+  const percent = (value: number) => format(value, 'percent');
+  switch (settings.rule) {
+    case 'fixed':
+      return `${format(settings.amount, 'money', { currency: '₪' })} a month, net`;
+    case 'guardrails':
+      return `Guardrails from ${percent(settings.rate)} a year`;
+    case 'vpw':
+      return `VPW at ${percent(settings.realReturn)} real a year`;
+    case 'dynamic':
+      return `${percent(settings.percent)} a year, ±${percent(settings.rise)} at most`;
+    default:
+      return `${String(settings.percent)}% of the account a year`;
+  }
 }
 
 /** A form's mix in words: `SPY 60%, QQQ 40%`, the shares as the request will carry them. */
@@ -234,6 +281,8 @@ export interface WithdrawYear {
   home: number;
   /** A target rule's money from outside in the year. */
   injected: number;
+  /** The dated needs paid in the year (TY3). */
+  spent: number;
 }
 
 /** The monthly rows by year of the plan (the start row has no month of its own). */
@@ -253,6 +302,7 @@ export function byYear(rows: readonly WithdrawRow[]): WithdrawYear[] {
       homeCash: 0,
       home: 0,
       injected: 0,
+      spent: 0,
     });
     year.months += 1;
     year.net += row.net;
@@ -263,6 +313,7 @@ export function byYear(rows: readonly WithdrawRow[]): WithdrawYear[] {
     year.homeCash += row.home_cash;
     year.home = row.home;
     year.injected += row.injected;
+    year.spent += row.spent;
   }
   return years;
 }

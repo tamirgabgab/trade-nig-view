@@ -63,8 +63,8 @@ export function PlannerWithdrawMany({
 }) {
   const fixed = rule === 'fixed';
   const target = rule === 'target';
-  // A rule that owes a month can fail: a fixed amount, a target's (TY1).
-  const ends = rule !== 'percent';
+  // A rule that owes a month can fail: a fixed amount, a target's (TY1), guardrails' (TY2).
+  const ends = rule === 'fixed' || rule === 'target' || rule === 'guardrails';
   const [asPercent, setAsPercent] = useState(true);
   const [real, setReal] = useState(true);
   const { realizations, bounds, count, start_worth: start, evidence, market, drawn } = result;
@@ -147,6 +147,26 @@ export function PlannerWithdrawMany({
             'Sustainable amount',
             shekels(result.sustainable.amount),
             `The largest monthly amount that lasts in at least ${format(result.sustainable.target_pct, 'percent')} of the ${noun}, at the cost share entered`,
+          ],
+        ] satisfies PlannerCard[])),
+    ...(ends || result.horizon < result.months
+      ? ([
+          [
+            'Horizon',
+            `${yearsNumber(result.horizon / 12)} years`,
+            `The longest term the share set as Sustainable: lasts in of the ${noun} pays through, of the plan’s ${years}`,
+          ],
+        ] satisfies PlannerCard[])
+      : []),
+    ...(result.capital == null
+      ? []
+      : ([
+          [
+            'Capital needed',
+            result.capital.amount === null ? 'None' : shekels(result.capital.amount),
+            result.capital.amount === null
+              ? 'No capital up to ₪1 trillion lasts in the share asked'
+              : `The smallest starting capital that lasts in at least ${format(result.capital.target_pct, 'percent')} of the ${noun}, at the cost share entered`,
           ],
         ] satisfies PlannerCard[])),
     ...(fixed

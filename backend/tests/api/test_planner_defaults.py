@@ -29,8 +29,12 @@ FIXTURES = Path(__file__).parents[1] / "fixtures"
 WALL = {"seconds", "elapsed_s", "took_s"}
 #: Fields DEF8 added to a response (what a run took): ``test_planner_settings`` checks them;
 #: TY0's objective, which ``test_planner_objective`` checks at its default; and TY1's target
-#: rule's outputs (``test_planner_withdraw_target``), empty under the rules recorded here.
-NEW = {"used", "objective", "x_objective", "y_objective", "injected_real", "targets", "injections"}
+#: rule's outputs (``test_planner_withdraw_target``), empty under the rules recorded here, and
+#: TY2/TY3's horizon, capital and needs (``test_planner_withdraw_dynamic``).
+NEW = {
+    *("used", "objective", "x_objective", "y_objective", "injected_real", "targets"),
+    *("injections", "horizon", "capital", "spent"),
+}
 
 
 @pytest.fixture

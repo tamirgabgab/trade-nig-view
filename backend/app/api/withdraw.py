@@ -12,6 +12,7 @@ left of its mortgage as one track).
 
 from __future__ import annotations
 
+import bisect
 import datetime as dt
 import math
 from collections.abc import Sequence
@@ -65,6 +66,7 @@ from app.planner.withdraw import (
     Cause,
     Grid,
     Home,
+    Needs,
     Plan,
     Result,
     Rule,
@@ -134,6 +136,73 @@ class RuleIn(BaseModel):
     monthly: bool = Field(
         default=False, description="A target rule decides every month instead of once a year"
     )
+    rate: float = Field(
+        default=5.0,
+        gt=0,
+        le=100,
+        description="Guardrails (TY2): the initial rate, % a year of the first day's value",
+    )
+    rail: float = Field(
+        default=20.0, ge=0, le=1_000, description="Guardrails: the rails, % either side of the rate"
+    )
+    step: float = Field(
+        default=10.0, ge=0, lt=100, description="Guardrails: the cut or the raise, % of the amount"
+    )
+    skip: bool = Field(
+        default=True,
+        description="Guardrails: no rise with the CPI after a year that lost, above the rate",
+    )
+    protect: float = Field(
+        default=15.0, ge=0, le=100, description="Guardrails: the last years with no cut"
+    )
+    real_return: float = Field(
+        default=3.0, gt=-100, le=100, description="VPW (TY2): the assumed real return, % a year"
+    )
+    bequest: float = Field(
+        default=0.0, ge=0, le=MAX_AMOUNT, description="VPW: left at the end, first-day shekels"
+    )
+    rise: float = Field(
+        default=5.0,
+        ge=0,
+        le=1_000,
+        description="A percent with a floor and a ceiling (TY2): the most its real amount rises, "
+        "% a year",
+    )
+    fall: float = Field(
+        default=5.0, ge=0, le=100, description="... and the most it falls, % a year"
+    )
+
+
+class EventIn(BaseModel):
+    """A dated need, or money that comes in (TY3)."""
+
+    kind: Literal["spend", "inflow"]
+    amount: float = Field(gt=0, le=MAX_AMOUNT, description="In shekels of the first day")
+    on: dt.date
+    every_years: int = Field(default=0, ge=0, le=100, description="Again every so many; 0: once")
+    label: str = Field(default="", max_length=60)
+
+
+class NeedsIn(BaseModel):
+    """Dated needs, money that comes in, a pension and a personal inflation (TY3)."""
+
+    birth: dt.date | None = Field(default=None, description="The date of birth: the pension's age")
+    pension: float = Field(
+        default=0.0,
+        ge=0,
+        le=MAX_AMOUNT,
+        description="Net a month in shekels of the first day, from the pension's age; it rises "
+        "with the CPI",
+    )
+    pension_age: float = Field(default=67.0, ge=0, le=120)
+    extra_pct: float = Field(
+        default=0.0,
+        ge=-5,
+        le=20,
+        description="A personal inflation above the CPI, a year: it raises a rule's amount and "
+        "the needs",
+    )
+    events: list[EventIn] = Field(default_factory=list[EventIn], max_length=100)
 
 
 class ReturnsIn(BaseModel):
@@ -211,6 +280,7 @@ class WithdrawRequest(BaseModel):
     )
     inflation: InflationIn = InflationIn()
     home: HomeIn | None = None
+    needs: NeedsIn | None = None
     objective: ObjectiveIn = Field(
         default_factory=ObjectiveIn, description="What counts as better (TY0)"
     )
@@ -269,6 +339,8 @@ class WithdrawSummary(BaseModel):
     flow_real: float = Field(
         default=0.0, description="Taken less injected, in shekels of the first day"
     )
+    spent: float = Field(default=0.0, description="The dated needs paid (TY3)")
+    spent_real: float = Field(default=0.0, description="In shekels of the first day")
     home_sold_month: int | None
     home_sold_on: dt.date | None
     home_sale: Cause | None
@@ -278,7 +350,7 @@ class WithdrawRow(BaseModel):
     month: int
     date: dt.date
     prices: float = Field(description="The CPI's rise since the first day (1 on it)")
-    due: float = Field(description="What a fixed or a target rule owes the month")
+    due: float = Field(description="What a rule of an amount owes the month")
     sold: float
     commission: float
     tax: float
@@ -294,6 +366,7 @@ class WithdrawRow(BaseModel):
     home_cash: float
     invested: float
     injected: float = 0.0
+    spent: float = 0.0
 
 
 class WithdrawResponse(Noted):
@@ -350,6 +423,8 @@ def summary_of(
         largest_injection=float(result.injected.max()),
         months_injecting=int(np.count_nonzero(result.injected > 0)),
         flow_real=float(real.sum() - injected.sum()),
+        spent=float(result.spent.sum()),
+        spent_real=float((result.spent / prices).sum()),
         home_sold_month=result.home_sold,
         home_sold_on=None if result.home_sold is None else dates[result.home_sold],
         home_sale=result.cause,
@@ -506,6 +581,8 @@ def check(body: WithdrawRequest) -> None:
         raise PlanError("A percent rule needs a percent above zero")
     if rule.kind is Rule.TARGET and rule.most is not None and rule.least > rule.most:
         raise PlanError("A target rule's least a month cannot be above its most")
+    if body.needs is not None and body.needs.pension > 0 and body.needs.birth is None:
+        raise PlanError("A pension needs the date of birth: it starts at an age")
     if body.start.year + (body.start.month - 1 + body.months) // 12 > MAX_YEAR:
         raise PlanError(f"Dates after {MAX_YEAR} are not supported")
 
@@ -531,6 +608,37 @@ def account_of(
     return Account(taxes_of(option), fees_of(option), [a.data for a in assets], notes, fx)
 
 
+def needs_of(body: WithdrawRequest) -> Needs | None:
+    """The request's needs on the plan's months (None: none). A date falls on the first month
+    date on or after it; one before the first day only repeats into the plan."""
+    given = body.needs
+    if given is None or not (given.events or given.pension > 0 or given.extra_pct != 0):
+        return None
+    dates = [add_months(body.start, k) for k in range(body.months + 1)]
+
+    def month(day: dt.date) -> int | None:
+        k = bisect.bisect_left(dates, day, lo=1)
+        return k if k <= body.months else None
+
+    arrays = {"spend": np.zeros(body.months + 1), "inflow": np.zeros(body.months + 1)}
+    for event in given.events:
+        times = range(0, MAX_MONTHS + 1, 12 * event.every_years) if event.every_years else [0]
+        for shift in times:
+            day = add_months(event.on, shift)
+            if day > dates[-1]:
+                break
+            if day >= dates[0]:
+                k = month(day)
+                if k is not None:
+                    arrays[event.kind][k] += event.amount
+    pension = np.zeros(body.months + 1)
+    if given.pension > 0 and given.birth is not None:
+        k = month(add_months(given.birth, round(given.pension_age * 12)))
+        if k is not None:
+            pension[k:] = given.pension
+    return Needs(arrays["spend"], arrays["inflow"], pension, given.extra_pct / 100)
+
+
 def plan_of(
     body: WithdrawRequest, account: Account, weights: Sequence[float], share: float
 ) -> Plan:
@@ -550,6 +658,16 @@ def plan_of(
         cap=rule.cap,
         floor=rule.floor,
         monthly=rule.monthly,
+        rate=rule.rate / 100,
+        rail=rule.rail / 100,
+        step=rule.step / 100,
+        skip=rule.skip,
+        protect=rule.protect,
+        real_return=rule.real_return / 100,
+        bequest=rule.bequest,
+        rise=rule.rise / 100,
+        fall=rule.fall / 100,
+        needs=needs_of(body),
         sell=fees.sell,
         management=fees.management,
         monthly_fee=fees.monthly,
@@ -697,6 +815,7 @@ def _run(
                 home_cash=float(result.home_cash[k]),
                 invested=float(result.invested[k]),
                 injected=float(result.injected[k]),
+                spent=float(result.spent[k]),
             )
             for k in range(body.months + 1)
         ],

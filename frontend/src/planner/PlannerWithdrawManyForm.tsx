@@ -24,8 +24,8 @@ const METHODS = [
 interface PlannerWithdrawManyFormProps {
   many: WithdrawMany;
   set: (changes: Partial<WithdrawMany>) => void;
-  /** The plan's rule has something to look for: a sustainable amount, or targets that last. */
-  search: boolean;
+  /** A capital entered, not a plan's: the smallest capital that lasts can be looked for. */
+  capital: boolean;
   /** The account grows by an assumed return: a modelled market takes its mean from it. */
   assumed: boolean;
   /** Both phases (M6): their own number of worlds, and the uncertainty of the mean. */
@@ -39,7 +39,7 @@ interface PlannerWithdrawManyFormProps {
 export function PlannerWithdrawManyForm({
   many,
   set,
-  search,
+  capital,
   assumed,
   retire,
   setRetire,
@@ -53,7 +53,7 @@ export function PlannerWithdrawManyForm({
   return (
     <PlannerFold
       title="History and simulated worlds"
-      state={search ? `${worlds}; lasts in ${String(many.sustain)}%` : worlds}
+      state={`${worlds}; lasts in ${String(many.sustain)}%`}
       initiallyOpen={false}
     >
       <div className={styles.grid}>
@@ -159,19 +159,29 @@ export function PlannerWithdrawManyForm({
             Shift each world’s mean by its uncertainty
           </label>
         )}
-        {search && (
-          <PlannerField
-            label="Sustainable: lasts in %"
-            unit="%"
-            text="Sustainable: lasts in"
-            value={many.sustain}
-            min={50}
-            max={100}
-            step={1}
-            onChange={(sustain) => {
-              set({ sustain });
-            }}
-          />
+        <PlannerField
+          label="Sustainable: lasts in %"
+          unit="%"
+          text="Sustainable: lasts in"
+          value={many.sustain}
+          min={50}
+          max={100}
+          step={1}
+          onChange={(sustain) => {
+            set({ sustain });
+          }}
+        />
+        {capital && (
+          <label className={panel.check}>
+            <input
+              type="checkbox"
+              checked={many.solveCapital}
+              onChange={(event) => {
+                set({ solveCapital: event.target.checked });
+              }}
+            />
+            Find the capital needed
+          </label>
         )}
       </div>
       <p className={styles.note}>
@@ -181,7 +191,9 @@ export function PlannerWithdrawManyForm({
           !assumed &&
           !many.estimate &&
           ' Unticked, one market at the typed mean and volatility replaces the mix.'}
-        {assumed && ' An assumed return has no history: only a modelled market runs it.'}
+        {assumed && ' An assumed return has no history: only a modelled market runs it.'} The share
+        is what the sustainable amount, the targets, the horizon and the capital needed must last
+        in.
       </p>
       <PlannerDefaultButtons
         target="withdraw"

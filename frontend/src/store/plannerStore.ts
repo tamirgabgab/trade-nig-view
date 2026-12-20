@@ -378,6 +378,8 @@ export interface WithdrawMany extends WorldsChoice {
   sd: number;
   /** The share of the realizations the sustainable amount must last in. */
   sustain: number;
+  /** Look for the smallest capital that lasts in that share (TY3; not from a plan). */
+  solveCapital: boolean;
 }
 
 const DEFAULT_WITHDRAW_MANY: WithdrawMany = {
@@ -390,6 +392,7 @@ const DEFAULT_WITHDRAW_MANY: WithdrawMany = {
   mean: 5,
   sd: 15,
   sustain: 95,
+  solveCapital: false,
 };
 
 /**
@@ -427,6 +430,38 @@ const DEFAULT_WITHDRAW_RETIRE: WithdrawRetire = {
   uncertain: false,
 };
 
+/** A dated need, or money that comes in (TY3), in shekels of the first day. */
+export interface WithdrawEvent {
+  kind: 'spend' | 'inflow';
+  amount: number;
+  on: string;
+  /** Again every so many years; 0: once. */
+  every: number;
+  label: string;
+}
+
+/** The needs (TY3): a pension from an age, a personal inflation, and dated events. The date of
+ * birth is the tab's one, `retire.birth`. */
+export interface WithdrawNeeds {
+  /** Net a month, in shekels of the first day. */
+  pension: number;
+  pensionAge: number;
+  /** A personal inflation above the CPI, % a year. */
+  extra: number;
+  events: WithdrawEvent[];
+}
+
+const DEFAULT_WITHDRAW_NEEDS: WithdrawNeeds = { pension: 0, pensionAge: 67, extra: 0, events: [] };
+
+export const WITHDRAW_RULES = [
+  'fixed',
+  'percent',
+  'target',
+  'guardrails',
+  'vpw',
+  'dynamic',
+] as const;
+
 /** The Withdraw tab's inputs (percentages in %, money in shekels). */
 export interface WithdrawSettings {
   /** A capital that is typed, or what the Market tab's plan accumulated (its lots known). */
@@ -440,7 +475,7 @@ export interface WithdrawSettings {
   capital: number;
   /** The share of the capital that is cost; the rest is gain not yet taxed. */
   costShare: number;
-  rule: 'fixed' | 'percent' | 'target';
+  rule: (typeof WITHDRAW_RULES)[number];
   /** A fixed rule: net a month, in shekels of the first day. */
   amount: number;
   /** A fixed amount, and a target rule's amounts, rise with the CPI. */
@@ -457,6 +492,20 @@ export interface WithdrawSettings {
   floor: number;
   /** A target rule decides every month instead of once a year. */
   monthly: boolean;
+  /** Guardrails (TY2): the initial rate, the rails either side, the cut or raise (all %), the
+   * skip rule, and the last years with no cut. */
+  rate: number;
+  rail: number;
+  step: number;
+  skip: boolean;
+  protect: number;
+  /** VPW (TY2): the assumed real return (%), and the bequest in shekels of the first day. */
+  realReturn: number;
+  bequest: number;
+  /** A percent with a floor and a ceiling (TY2): the most its real amount rises and falls, %. */
+  rise: number;
+  fall: number;
+  needs: WithdrawNeeds;
   home: WithdrawHome;
   many: WithdrawMany;
   retire: WithdrawRetire;
@@ -480,6 +529,16 @@ export const DEFAULT_WITHDRAW: WithdrawSettings = {
   cap: 0,
   floor: 0,
   monthly: false,
+  rate: 5,
+  rail: 20,
+  step: 10,
+  skip: true,
+  protect: 15,
+  realReturn: 3,
+  bequest: 0,
+  rise: 5,
+  fall: 5,
+  needs: DEFAULT_WITHDRAW_NEEDS,
   home: DEFAULT_WITHDRAW_HOME,
   many: DEFAULT_WITHDRAW_MANY,
   retire: DEFAULT_WITHDRAW_RETIRE,
@@ -682,15 +741,40 @@ function readWorlds<T extends WorldsChoice & { method: WorldMethod }>(defaults: 
   };
 }
 
+/** The stored events the tab can show and send (`sameKinds` reads no list). */
+function storedEvents(stored: unknown): WithdrawEvent[] {
+  const needs = isRecord(stored) ? stored['needs'] : undefined;
+  const events = isRecord(needs) ? needs['events'] : undefined;
+  return Array.isArray(events) ? events.filter(isEvent).slice(0, 100) : [];
+}
+
+/** A stored event the tab can show and send. */
+function isEvent(event: unknown): event is WithdrawEvent {
+  return (
+    isRecord(event) &&
+    (event['kind'] === 'spend' || event['kind'] === 'inflow') &&
+    typeof event['amount'] === 'number' &&
+    event['amount'] > 0 &&
+    event['amount'] <= 1e9 &&
+    typeof event['on'] === 'string' &&
+    DATE.test(event['on']) &&
+    typeof event['every'] === 'number' &&
+    Number.isInteger(event['every']) &&
+    event['every'] >= 0 &&
+    event['every'] <= 100 &&
+    typeof event['label'] === 'string'
+  );
+}
+
 /** Stored Withdraw settings; a field the tab could not show or send falls back to its default. */
 export function readWithdraw(stored: unknown): WithdrawSettings {
   const read = sameKinds(DEFAULT_WITHDRAW, stored);
-  const { home, many, retire } = read;
+  const { home, many, retire, needs } = read;
   const ok: { [K in keyof WithdrawSettings]?: boolean } = {
     // Stored text, whatever its type says: only the tab's own choices pass.
     source: ['capital', 'plan'].includes(read.source),
     returns: ['mix', 'assumed'].includes(read.returns),
-    rule: ['fixed', 'percent', 'target'].includes(read.rule),
+    rule: (WITHDRAW_RULES as readonly string[]).includes(read.rule),
     start: DATE.test(read.start),
     years: read.years >= 1 && read.years <= 100,
     capital: read.capital >= 0,
@@ -702,6 +786,14 @@ export function readWithdraw(stored: unknown): WithdrawSettings {
     most: read.most >= 0 && read.most <= 1e9,
     cap: read.cap >= 0 && read.cap <= 1e9,
     floor: read.floor >= 0,
+    rate: read.rate > 0 && read.rate <= 100,
+    rail: read.rail >= 0 && read.rail <= 1000,
+    step: read.step >= 0 && read.step < 100,
+    protect: read.protect >= 0 && read.protect <= 100,
+    realReturn: read.realReturn > -100 && read.realReturn <= 100,
+    bequest: read.bequest >= 0 && read.bequest <= 1e9,
+    rise: read.rise >= 0 && read.rise <= 1000,
+    fall: read.fall >= 0 && read.fall <= 100,
   };
   return {
     ...keepValid(DEFAULT_WITHDRAW, read, ok),
@@ -717,6 +809,14 @@ export function readWithdraw(stored: unknown): WithdrawSettings {
       cost: home.cost >= 0,
       bought: home.bought === '' || DATE.test(home.bought),
     }),
+    needs: {
+      ...keepValid(DEFAULT_WITHDRAW_NEEDS, needs, {
+        pension: needs.pension >= 0 && needs.pension <= 1e9,
+        pensionAge: needs.pensionAge >= 0 && needs.pensionAge <= 120,
+        extra: needs.extra >= -5 && needs.extra <= 20,
+      }),
+      events: storedEvents(stored),
+    },
     many: keepValid(DEFAULT_WITHDRAW_MANY, readWorlds(DEFAULT_WITHDRAW_MANY, many), {
       runs: many.runs >= 10 && many.runs <= 5000,
       seed: many.seed >= 0,

@@ -21,6 +21,7 @@ const row = (month: number, date: string, net: number, balance: number) => ({
   home_cash: 0,
   invested: 0,
   injected: 0,
+  spent: 0,
 });
 
 const summary = (cost_share: number, balance: number, depleted: number | null) => ({
@@ -50,6 +51,8 @@ const summary = (cost_share: number, balance: number, depleted: number | null) =
   largest_injection: 0,
   months_injecting: 0,
   flow_real: 26_400,
+  spent: 0,
+  spent_real: 0,
   home_sold_month: null as number | null,
   home_sold_on: null as string | null,
   home_sale: null as 'planned' | 'empty' | 'forced' | null,
@@ -198,6 +201,8 @@ export const WITHDRAW_MANY_RESULT = {
     },
   ],
   sustainable: { amount: 5_250, target_pct: 95 } as { amount: number; target_pct: number } | null,
+  horizon: 79,
+  capital: null as { amount: number | null; target_pct: number } | null,
   evidence: { independent: 1.02 as number | null, history_months: null as number | null },
   market: null as { mean_pct: number; sd_pct: number; estimated: boolean } | null,
   before: 'AAPL has no data before 2001-12-24: start the plan later' as string | null,

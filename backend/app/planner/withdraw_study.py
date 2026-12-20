@@ -22,6 +22,15 @@ functions on the batches of ``app.planner.withdraw.run_many``.
   outward from the median starting value in steps of :math:`2^{1/4}` (an eighth of it to eight
   times it), then each end by doubling past it: a window narrower than one such step can be
   missed.
+* **The horizon** (TY3): the longest term, in months, that at least a share :math:`s` of the
+  realizations pay through: the realization that lasts :math:`L_i` months (all of them when
+  never depleted, else its depleted month less one), sorted from the longest, read at
+  :math:`\\lceil sN \\rceil`. It comes from one run.
+* **The capital needed** (TY3): the smallest starting capital with which at least a share
+  :math:`s` last, by doubling from the entered capital (or halving it while it still lasts),
+  then bisection to a ten-thousandth of it (half a shekel at least). Lasting is taken to rise
+  with the capital: a rule of a share sells the same fraction of any capital, so only its needs
+  and its fixed fees make the capital matter.
 * **The months in reverse**: the market's monthly growths in reverse order,
   :math:`u'_k = u_0 \\prod_{j \\le k} u_{T+1-j} / u_{T-j}`. A month's reinvested dividends keep
   their share of the value, :math:`\\rho'_k = \\rho_{T+1-k}\\,\\ell_{T+1-k}/u_{T+1-k} \\cdot
@@ -31,6 +40,7 @@ functions on the batches of ``app.planner.withdraw.run_many``.
 
 from __future__ import annotations
 
+import math
 from collections.abc import Callable, Sequence
 from dataclasses import replace
 
@@ -176,6 +186,50 @@ def targets(
             return edge(below, low_end), None
         high_end, above = above, above * 2.0
     return edge(below, low_end), edge(above, high_end)
+
+
+def horizon(depleted: IntArray, months: int, share: float) -> int:
+    """The longest term at least ``share`` of the realizations pay through (see the module
+    docstring)."""
+    lasting = np.sort(np.where(depleted == 0, months, depleted - 1))[::-1]
+    need = math.ceil(share * len(lasting) - 1e-9)
+    return months if need <= 0 else int(lasting[need - 1])
+
+
+def capital_matters(plan: Plan) -> bool:
+    """Whether lasting can turn on the starting capital: an amount owed in shekels (a fixed one,
+    a typed target) or a dated need. A rule of a share, guardrails and a target of the first
+    day's value scale with the capital, so any capital lasts as well as another."""
+    return (
+        plan.rule is Rule.FIXED
+        or (plan.rule is Rule.TARGET and plan.target is not None)
+        or (plan.needs is not None and bool(plan.needs.spend.any()))
+    )
+
+
+def capital_for(plan: Plan, run: Callable[[Plan], Many], share: float) -> float | None:
+    """The smallest capital with which at least ``share`` of the realizations last (see the
+    module docstring); None: none up to ``HIGHEST``."""
+
+    def lasts(capital: float) -> bool:
+        many = run(replace(plan, capital=capital))
+        return int(np.count_nonzero(many.depleted == 0)) >= share * len(many.depleted) - 1e-9
+
+    low, high = 0.0, max(plan.capital, SMALLEST_STEP)
+    if lasts(high):
+        while high > SMALLEST_STEP and lasts(high / 2.0):
+            high /= 2.0
+        low = high / 2.0 if high > SMALLEST_STEP else 0.0
+    else:
+        while not lasts(high * 2.0):
+            if high >= HIGHEST:
+                return None
+            high *= 2.0
+        low, high = high, high * 2.0
+    while high - low > max(NEAREST, 1e-4 * high):
+        middle = (low + high) / 2.0
+        low, high = (low, middle) if lasts(middle) else (middle, high)
+    return high
 
 
 def reverse(grid: Grid) -> Grid:
