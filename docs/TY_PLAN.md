@@ -109,7 +109,7 @@ change a vectorised engine's core (TY1, TY4, TY6) and the one that crosses the w
 | TY4 | Deposits that follow the path: value averaging, buy the dip, a glide path (done 2026-12-20, ADR 0205) | 12, 13, 14 | L | Opus 5.5, xhigh | — |
 | TY5 | A distribution from a chosen symbol; a synthetic twin (done 2026-12-19, ADR 0200) | 16, 20 | M | Opus 5.5, high | — |
 | TY6 | The generators in the worlds; stress scenarios (done 2026-12-20, ADR 0204) | 15, 19 | L | Opus 5.5, xhigh | TY5 |
-| TY7 | Three to four options | 27 | L | Opus 5.5, xhigh | TY0 |
+| TY7 | Three to four options (done 2026-12-20, ADR 0206) | 27 | L | Opus 5.5, xhigh | TY0 |
 | TY8 | The options' fan over time; the scatter of the worlds | 22, 23 | M | Opus 5.5, high | TY7 (or two options only) |
 | TY9 | The waterfall of the money; the two-dimensional breakeven map | 24, 25 | M | Opus 5.5, high | — |
 | TY10 | The plan against reality | 30 | M–L | Opus 5.5, high | TY1 to TY3 (XY13 and XY16, done) |
