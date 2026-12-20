@@ -75,6 +75,7 @@ Treat every indicator like a DUT (golden model, directed + property tests, score
 | Frontend tests | `cd frontend; npm test` | same |
 | Frontend lint/types/format | `npm run lint ; npm run typecheck ; npm run format:check` | same |
 | Frontend build | `npm run build` | same |
+| Every relative link and picture in the Markdown names a file (a static gate, and the Docs workflow of a push of documents only, OP2) | `cd backend; uv run python ..\scripts\check_links.py` | same with `../scripts/` |
 | E2E (from R2) | `npm run e2e -- --trace off` | same |
 
 **Windows Smart App Control rule:** always invoke Python tools as `uv run python -m <tool>` (uvicorn, pytest, pyright,
@@ -87,8 +88,8 @@ ruff), never `uv run <tool>`. The user's Windows blocks the unsigned launcher `.
 - `strategies/` — the user's Python strategies (`SPEC` + `signals(bars, params, ind)`, ADR 0036), in git.
 - `frontend/` — React app (`src/api`, `src/chart`, `src/drawings`, `src/components`, `src/markets`, `src/planner`, `src/research`, `src/store`, `src/styles`, `src/test`), `e2e/`.
 - `docs/` — `ROADMAP.md`, `ARCHITECTURE.md`, `TRADINGVIEW_RESEARCH.md`, `adr/`, `indicators/` (learn pages).
-- `scripts/` — setup, dev, test, lint, update, gen-api in `.ps1` + `.sh`; `backfill`, `guide-shots`, `backup`, `restore`, `rollback`, `install-skills`, `install-mcp` (over `install_mcp.py`), `research-universe` and `telegram-setup` in `.ps1` + `.sh`; `make-fixtures.ps1`, `install-shortcut.ps1`, `install-collector.ps1`, `install-agents.ps1`, `agents-background.ps1`, `alpaca-keys.ps1`, `alpaca-probe.ps1`, `record-alpaca.ps1` (Windows only); `alpaca_stream_probe.py`, `alpaca_crypto_probe.py`, `alpaca_auctions_probe.py`, `alpaca_news_probe.py`, `check_universe.py`, `research_universe.py`, `qb_real_run.py`, `lp_real_run.py`, `xy_real_run.py` (the user's machine); `make_appdb_fixture.py`.
-- `.github/workflows/` — CI (a push to `main`: static gates, frontend tests + build and pytest in 6 shards, each on ubuntu + windows; e2e on ubuntu, and on windows a subset; nightly and by hand: every e2e spec on windows, coverage, the random Hypothesis search and the time budgets, ADR 0174).
+- `scripts/` — setup, dev, test, lint, update, gen-api in `.ps1` + `.sh`; `backfill`, `guide-shots`, `backup`, `restore`, `rollback`, `install-skills`, `install-mcp` (over `install_mcp.py`), `research-universe` and `telegram-setup` in `.ps1` + `.sh`; `make-fixtures.ps1`, `install-shortcut.ps1`, `install-collector.ps1`, `install-agents.ps1`, `agents-background.ps1`, `alpaca-keys.ps1`, `alpaca-probe.ps1`, `record-alpaca.ps1` (Windows only); `alpaca_stream_probe.py`, `alpaca_crypto_probe.py`, `alpaca_auctions_probe.py`, `alpaca_news_probe.py`, `check_universe.py`, `research_universe.py`, `qb_real_run.py`, `lp_real_run.py`, `xy_real_run.py` (the user's machine); `make_appdb_fixture.py`; `check_links.py` (the documents' links, OP2).
+- `.github/workflows/` — CI (a push to `main`: static gates, frontend tests + build and pytest in 6 shards, each on ubuntu + windows; e2e on ubuntu, and on windows a subset; nightly and by hand: every e2e spec on windows, coverage, the random Hypothesis search and the time budgets, ADR 0174). Docs (`docs.yml`): a push that changes Markdown or `docs/` checks its links; a push of documents only (the root's Markdown and `docs/`, not `docs/indicators` or `docs/guide`) runs Docs alone, not CI (OP2, ADR 0209).
 
 ## 5. Conventions
 - **Python 3.13** (`>=3.12`), full type hints, `pyright` strict (not mypy: its native `librt` is blocked by SAC), ruff lint+format (line length 100). snake_case; modules small;
@@ -178,7 +179,10 @@ ruff), never `uv run <tool>`. The user's Windows blocks the unsigned launcher `.
   4. Fetch and merge `origin/main` (another session may push to it), then push (see Git below).
   5. Check the CI run of the pushed commit: every job green, the Windows gates included
      (`gh api repos/tamirgabgab/trade-nig-view/commits/<sha>/check-runs`). A round does not close on a red job:
-     fix it, or tell the user why it is red.
+     fix it, or tell the user why it is red. **When the pushed commit is documents only** (OP2, ADR 0209; user's
+     decision 2026-12-20), it has the Docs run alone: check it, and the newest full CI run on `main`, which holds
+     the round's code (`gh api "repos/tamirgabgab/trade-nig-view/actions/workflows/ci.yml/runs?branch=main&event=push&per_page=1"`).
+     Both must be green.
   6. Give the demo checklist in Hebrew; STOP and wait for approval. **Until the remaining rounds are done (user's
      instruction, 2026-12-03):** a round's demo checklist goes to `HANDOFF.md` ("דמו שממתין לסוף") instead of
      waiting for the user's check; after the last round, give every pending round's demo at once.

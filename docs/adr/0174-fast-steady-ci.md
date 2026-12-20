@@ -1,6 +1,7 @@
 # ADR 0174 — A fast and steady CI: shards, nightly search and budgets, the float snapshot rule
 
-- Status: Accepted (2026-12-17)
+- Status: Accepted (2026-12-17); amended by ADR [0209](0209-a-ci-that-skips-docs-only-pushes.md) (a push of
+  documents only runs `docs.yml`, not this CI)
 - Round: AB1 + AB2 (`docs/AB_PLAN.md`); the user's answers are in "Answers (2026-12-17, before AB1 and AB2)".
   Builds on ADR 0091 (M1: every E2E spec on Windows nightly) and M8 (the nightly issue).
 
