@@ -1,0 +1,26 @@
+name: Docs
+
+# A push that changes documents (OP2, ADR 0209): their links. A push of documents only runs this and
+# not ci.yml, whose run of the last code push goes on; a push with code runs both.
+on:
+  push:
+    branches: [main]
+    paths:
+      - '**.md'
+      - 'docs/**'
+
+concurrency:
+  group: docs-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  links:
+    name: Document links
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v7
+
+      # Standard library only: the runner's Python, nothing installed.
+      - name: Every relative link names a file
+        run: python3 scripts/check_links.py

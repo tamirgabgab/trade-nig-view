@@ -4,6 +4,14 @@ on:
   # Only main on a push: a commit also pushed to a claude/* branch runs once (AB1).
   push:
     branches: [main]
+    # A push of documents only runs docs.yml, and leaves the last code push's run alone (OP2, ADR
+    # 0209). The learn pages and the guide are the app's pages, with tests: a change there runs all.
+    paths:
+      - '**'
+      - '!*.md'
+      - '!docs/**'
+      - 'docs/indicators/**'
+      - 'docs/guide/**'
   pull_request:
   # Nightly, and by hand (Actions > CI > Run workflow): every E2E spec on Windows (M1), coverage,
   # the random Hypothesis search and the time budgets (AB1, AB2).
