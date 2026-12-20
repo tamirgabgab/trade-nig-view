@@ -104,8 +104,8 @@ change a vectorised engine's core (TY1, TY4, TY6) and the one that crosses the w
 |---|---|---|---|---|---|
 | TY0 | The objective: one choice for every study (done 2026-12-19, ADR 0199) | 1 | M | Opus 5.5, high | — |
 | TY1 | The rule engine opened; the target-balance rule with negative withdrawals (done 2026-12-19, ADR 0201) | 4 | L | Opus 5.5, xhigh | — |
-| TY2 | Guardrails, VPW, a floor and a ceiling | 5, 6, 7 | M | Opus 5.5, high | TY1 |
-| TY3 | Events and needs by age; the reverse solver widened | 9, 10 | M | Opus 5.5, high | TY1 |
+| TY2 | Guardrails, VPW, a floor and a ceiling (done 2026-12-20, ADR 0203) | 5, 6, 7 | M | Opus 5.5, high | TY1 |
+| TY3 | Events and needs by age; the reverse solver widened (done 2026-12-20, ADR 0203) | 9, 10 | M | Opus 5.5, high | TY1 |
 | TY4 | Deposits that follow the path: value averaging, buy the dip, a glide path | 12, 13, 14 | L | Opus 5.5, xhigh | — |
 | TY5 | A distribution from a chosen symbol; a synthetic twin | 16, 20 | M | Opus 5.5, high | — |
 | TY6 | The generators in the worlds; stress scenarios | 15, 19 | L | Opus 5.5, xhigh | TY5 |
