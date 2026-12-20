@@ -191,9 +191,10 @@ export function PlannerWithdrawManyForm({
           !assumed &&
           !many.estimate &&
           ' Unticked, one market at the typed mean and volatility replaces the mix.'}
-        {assumed && ' An assumed return has no history: only a modelled market runs it.'} The share
-        is what the sustainable amount, the targets, the horizon and the capital needed must last
-        in.
+        {assumed &&
+          ' An assumed return has no history: a modelled market or K2’s family runs it, with that return as its mean.'}{' '}
+        The share is what the sustainable amount, the targets, the horizon and the capital needed
+        must last in.
       </p>
       <PlannerDefaultButtons
         target="withdraw"

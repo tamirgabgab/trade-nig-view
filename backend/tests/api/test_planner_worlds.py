@@ -209,13 +209,16 @@ def test_withdraws_crisis_list_and_an_assumed_return(client: TestClient) -> None
         **MIX,
         "runs": 20,
         "returns": {"mode": "assumed", "yearly_pct": 5},
-        "method": "regimes",
+        "method": "monte_carlo",
+        "market_sd_pct": 15,
     }
     for crisis in _post(client, "withdraw/simulate/crises", assumed):
         assert crisis["reason"] == "A crisis plays the mix's history: an assumed return has none"
-    assert "bull state" in " ".join(_post(client, "withdraw/simulate", assumed)["assumptions"])
+    # Two regimes would leave the assumed return unused: refused, with what takes it.
+    said = _refused(client, "withdraw/simulate", {**assumed, "method": "regimes"})
+    assert said.startswith("Two regimes type their own means: an assumed return")
     assert "Give both" not in str(
-        _post(client, "withdraw/simulate", {**assumed, "method": "families", "market_sd_pct": 15})
+        _post(client, "withdraw/simulate", {**assumed, "method": "families"})
     )
 
 

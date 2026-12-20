@@ -31,6 +31,8 @@ plan, and what one historical crisis at the plan's start does to it.
   asset. Typed μ and σ draw one market in place of the mix.
 - **Two regimes.** One market, a two-state Markov chain of monthly lognormals; the first state drawn by the chain's
   long-run share. Defaults bull 14 %/14 %, staying 98 % a month; bear −20 %/25 %, staying 92 %. Typed, not measured.
+  Refused on Withdraw's assumed return, whose yearly return the typed states would leave unused (a modelled
+  market and K2's family take it as their mean).
 - **A crisis first.** Ten crises (US 1973-74, 2000-02, 2000-09, 2007-09, 2020, 2022; Israel 2001-03, 2008, 1983-85 and
   the real fall of dwelling prices 1997-2008) or a typed window. Every series the plan uses plays its own history in
   the crisis months; then the same world follows from its own first month, cut to the plan's length. An apartment's

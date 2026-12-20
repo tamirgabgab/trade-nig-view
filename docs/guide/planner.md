@@ -376,7 +376,8 @@ A monthly withdrawal from an account, net of tax and fees, until the account or 
   moved together still does, in blocks of a random length or month by month, or a modelled market, **Estimate it
   from the mix** or its **Mean % a year** and **Volatility % a year**, K2's family on each asset or two regimes, with
   the fields and **Rescale history's months to a typed mean and volatility** as in Compare; an assumed return has no
-  history, so only a modelled market runs it, with that return as its mean; **A crisis first** as in Compare, with
+  history, so only a modelled market or K2's family runs it, with that return as its mean (two regimes type their
+  own means and are refused); **A crisis first** as in Compare, with
   the table **With and without the crisis** (the share that lasts, and the median and 5 % percentile left, real);
   both phases play no crisis first and say so in its place; **Worlds**, **Seed**, and **Sustainable: lasts in %**, the share of starts or worlds that must last, for
   the sustainable amount, the **Horizon** card (the longest term that share pays through) and, with **Find the

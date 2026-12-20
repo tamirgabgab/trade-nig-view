@@ -645,6 +645,11 @@ def _worlds(
             "A bootstrap cuts its worlds from the mix's history: on an assumed return there is "
             "none (use the modelled market)"
         )
+    if account.mix is None and body.method == "regimes":
+        raise PlanError(
+            "Two regimes type their own means: an assumed return would not be used (use the "
+            "modelled market or K2's family, which take it as their mean)"
+        )
     _, seed, block = body.worlds()
     model = model_of(body, account)
     one = body.one_market(assumed=account.mix is None)
