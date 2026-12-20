@@ -958,3 +958,71 @@ test('planner: both plans over every start of history and simulated worlds (ES5)
   await expect(worlds.getByRole('table', { name: 'The model' })).toContainText('AAPL');
   await expect(worlds).not.toContainText('The fields changed since this run');
 });
+
+test('planner: the fan, the scatter and a clicked start, the waterfall and the breakeven map', async ({
+  page,
+}) => {
+  await page.getByRole('button', { name: 'Planner', exact: true }).click();
+  const planner = page.getByRole('region', { name: 'Planner' });
+  await planner.getByLabel('Ticker 1').fill('aapl');
+  await planner.getByLabel('Convert dollar assets by the USD/ILS rate').uncheck();
+  await planner.getByRole('tab', { name: 'Apartment' }).click();
+  const home = planner.getByRole('tabpanel', { name: 'Apartment' });
+  await home.getByLabel('Value path', { exact: true }).selectOption('historical');
+  await home.getByLabel('Bank of Israel rate', { exact: true }).selectOption('historical');
+  await planner.getByRole('tab', { name: 'Compare' }).click();
+  const compare = planner.getByRole('tabpanel', { name: 'Compare' });
+  await compare.getByRole('button', { name: 'Compare', exact: true }).click();
+
+  // The waterfall: every option's steps to its end value, real by default, then nominal.
+  const named = 'From the money put in to the end value: Apartment, Market';
+  const waterfall = compare.getByRole('img', { name: named });
+  await expect(waterfall).toBeVisible();
+  const readout = (name: string | RegExp) =>
+    compare
+      .locator('figure')
+      .filter({ has: page.getByRole('img', { name }) })
+      .locator('figcaption');
+  await expect(readout(named)).toContainText(/^End value: Apartment ₪[\d,.]+ · Market ₪/);
+  await compare.getByLabel('Steps', { exact: true }).selectOption('grouped');
+  await expect(waterfall).toContainText('Taxes');
+  await compare.getByLabel('Values', { exact: true }).selectOption('nominal');
+  await expect(waterfall).not.toContainText('Inflation');
+
+  // The breakeven map, in the background: a cell reads the difference there.
+  await compare.getByRole('button', { name: 'Draw the breakeven map' }).click();
+  const mapName = /^Breakeven map: apartment minus market/i;
+  const map = compare.getByRole('img', { name: mapName });
+  await expect(map).toBeVisible({ timeout: 30_000 });
+  await map.locator('rect').nth(100).hover();
+  await expect(readout(mapName)).toContainText(/^Appreciation [\d.−]+%, market return [\d.−]+%: /);
+  await expect(compare.getByText(/the dot is the plan as typed/)).toBeVisible();
+
+  // Over history: the fan, the odds month by month and the scatter of the starts.
+  await compare.getByRole('button', { name: 'Run history' }).click();
+  await expect(compare.getByRole('img', { name: /^Net worth by month, real: / })).toBeVisible();
+  await expect(
+    compare.getByRole('img', { name: /^P\(apartment > market\) by month: / }),
+  ).toBeVisible();
+  const scatter = compare.getByRole('img', { name: /^End value, real: Apartment across/ });
+  await expect(scatter.locator('circle')).toHaveCount(176);
+  // A start's paths take the worth chart's place, until Back (the points overlap: on the point).
+  await scatter.getByLabel('The start of 15/01/2010').dispatchEvent('click');
+  await expect(
+    compare.getByRole('heading', { name: 'Net worth along the plan: The start of 15/01/2010' }),
+  ).toBeVisible();
+  await compare.getByRole('button', { name: 'Back to the plan as typed' }).click();
+  await expect(
+    compare.getByRole('heading', { name: 'Net worth along the plan', exact: true }),
+  ).toBeVisible();
+
+  // The simulation's scatter: a world's paths.
+  await compare.getByLabel('Worlds').fill('20');
+  await compare.getByRole('button', { name: 'Simulate' }).click();
+  const worlds = compare.getByRole('img', { name: /^End value, real: Apartment across/ });
+  await expect(worlds.locator('circle')).toHaveCount(20);
+  await worlds.getByLabel('World 7', { exact: true }).dispatchEvent('click');
+  await expect(
+    compare.getByRole('heading', { name: 'Net worth along the plan: World 7' }),
+  ).toBeVisible();
+});

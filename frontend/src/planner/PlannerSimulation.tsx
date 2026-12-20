@@ -16,6 +16,8 @@ import { datesIn } from '../components/calendar.ts';
 import { format } from '../components/formatNumber.ts';
 import { metShare, objectiveLabel, objectiveValue } from './objective.ts';
 import { METHOD_WORDS } from './worlds.ts';
+import { PlannerSpread } from './PlannerSpread.tsx';
+import { NO_PICK, type ScatterPick } from './plannerCharts.ts';
 
 type Measure = 'wealth_real' | 'wealth' | 'xirr_real' | 'xirr' | 'objective';
 const MEASURES: readonly (readonly [Measure, string])[] = [
@@ -76,14 +78,20 @@ export function PlannerSimulation({
   result,
   names,
   options = [],
+  pair = [0, 1],
   run,
+  pick = NO_PICK,
 }: {
   result: SimulationResult;
   names: [string, string];
   /** Every option's name, A first: with three or four, each is ranked and drawn (TY7). */
   options?: readonly string[];
+  /** The places of the pair among `options`, A = 0. */
+  pair?: readonly [number, number];
   /** The number of the simulation that gave `result`: a new one restarts the handles. */
   run: number;
+  /** A click on the scatter: that world's paths (TY8). */
+  pick?: ScatterPick;
 }) {
   const [x, y] = names;
   const o = result.objective;
@@ -210,6 +218,23 @@ export function PlannerSimulation({
         last bar.
       </p>
       <PlannerCards cards={cards} />
+      <PlannerSpread
+        fan={result.fan}
+        options={options.length > 0 ? options : names}
+        pair={options.length > 0 ? pair : [0, 1]}
+        kind={o.kind}
+        over="worlds"
+        pick={pick}
+        points={{
+          x: o.kind === 'goal' ? samples.x_wealth_real : samples.x_objective,
+          y: o.kind === 'goal' ? samples.y_wealth_real : samples.y_objective,
+          colours: [
+            ['market_return', 'Market return', samples.market_return, percent],
+            ['inflation', 'Inflation', samples.inflation, percent],
+          ],
+          item: (i) => `World ${format(i + 1, 'count')}`,
+        }}
+      />
       <h2 className={styles.heading}>The same money in both</h2>
       <PlannerTable
         label="Split"

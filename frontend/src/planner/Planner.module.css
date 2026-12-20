@@ -1050,3 +1050,189 @@
 .stock > label {
   justify-self: stretch;
 }
+
+/* TY8 and TY9: an option's colour by its place, A to D (lines, bands, bars) and its legend key. */
+.ink1 {
+  color: var(--color-series-1);
+}
+
+.ink2 {
+  color: var(--color-series-2);
+}
+
+.ink3 {
+  color: var(--color-series-3);
+}
+
+.ink4 {
+  color: var(--color-series-4);
+}
+
+.key1::before {
+  color: var(--color-series-1);
+}
+
+.key2::before {
+  color: var(--color-series-2);
+}
+
+.key3::before {
+  color: var(--color-series-3);
+}
+
+.key4::before {
+  color: var(--color-series-4);
+}
+
+.marks polyline {
+  fill: none;
+  stroke: currentcolor;
+  stroke-width: 2;
+}
+
+.marks polygon,
+.marks rect {
+  fill: currentcolor;
+}
+
+.marks .outer {
+  opacity: 0.16;
+}
+
+.marks .inner {
+  opacity: 0.3;
+}
+
+.marks .dashed {
+  stroke-dasharray: 5 4;
+}
+
+/* The breakeven map's diverging scale and the scatter's colour scale: 25% steps into the grey. */
+.even {
+  color: var(--color-map-zero);
+}
+
+.a1 {
+  color: color-mix(in srgb, var(--color-map-a) 25%, var(--color-map-zero));
+}
+
+.a2 {
+  color: color-mix(in srgb, var(--color-map-a) 50%, var(--color-map-zero));
+}
+
+.a3 {
+  color: color-mix(in srgb, var(--color-map-a) 75%, var(--color-map-zero));
+}
+
+.a4 {
+  color: var(--color-map-a);
+}
+
+.b1 {
+  color: color-mix(in srgb, var(--color-map-b) 25%, var(--color-map-zero));
+}
+
+.b2 {
+  color: color-mix(in srgb, var(--color-map-b) 50%, var(--color-map-zero));
+}
+
+.b3 {
+  color: color-mix(in srgb, var(--color-map-b) 75%, var(--color-map-zero));
+}
+
+.b4 {
+  color: var(--color-map-b);
+}
+
+.unknown {
+  color: var(--color-text-muted);
+}
+
+.cells rect {
+  fill: currentcolor;
+  stroke: var(--color-surface);
+  stroke-width: 1;
+}
+
+.keyA::before,
+.keyB::before,
+.keyEven::before {
+  height: 8px;
+}
+
+.keyA::before {
+  color: var(--color-map-a);
+}
+
+.keyB::before {
+  color: var(--color-map-b);
+}
+
+.keyEven::before {
+  color: var(--color-map-zero);
+}
+
+/* The line where the pair ends equal, and today's point, over every cell: a halo of the page. */
+.evenLine polyline {
+  fill: none;
+  stroke: var(--color-text-strong);
+  stroke-width: 2;
+}
+
+.evenLine .halo {
+  stroke: var(--color-bg);
+  stroke-width: 5;
+}
+
+.histogram .today circle {
+  opacity: 1;
+  fill: var(--color-text-strong);
+  stroke: var(--color-bg);
+  stroke-width: 2;
+}
+
+.diagonal {
+  stroke: var(--color-text-muted);
+  stroke-dasharray: 4 3;
+}
+
+.histogram .points circle {
+  opacity: 1;
+  stroke: var(--color-surface);
+  stroke-width: 1;
+  cursor: pointer;
+}
+
+.histogram .points .picked {
+  stroke: var(--color-text-strong);
+  stroke-width: 2;
+}
+
+.stepName {
+  fill: var(--color-text);
+  font-size: var(--text-small);
+}
+
+.zero {
+  stroke: var(--color-text-muted);
+}
+
+/* A colour scale under a chart: a swatch a step, in the step's colour, its words in the text's. */
+.scale {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1) var(--space-3);
+  margin-top: var(--space-1);
+  color: var(--color-text);
+  font-size: var(--text-small);
+}
+
+.swatch {
+  display: inline-block;
+  width: 10px;
+  height: 10px;
+  margin-right: var(--space-1);
+  border-radius: 2px;
+  background: currentcolor;
+  vertical-align: -1px;
+}

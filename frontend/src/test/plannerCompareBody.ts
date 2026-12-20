@@ -107,9 +107,87 @@ export const SCENARIO_RESULT = {
       { date: '2024-12-31', worth: 2_900_000 },
     ],
   },
+  // TY9: each option's steps from the money put in to its end value (they add up to it).
+  waterfall: {
+    steps: [
+      {
+        key: 'own',
+        label: 'Own money',
+        group: 'Own money',
+        nominal: [900_000, 0],
+        real: [900_000, 0],
+      },
+      {
+        key: 'top_up',
+        label: 'Top-ups',
+        group: 'Top-ups',
+        nominal: [0, 900_000],
+        real: [0, 900_000],
+      },
+      {
+        key: 'interest',
+        label: 'Interest',
+        group: 'Interest and indexation',
+        nominal: [-300_000, 0],
+        real: [-250_000, 0],
+      },
+      {
+        key: 'appreciation',
+        label: 'Appreciation',
+        group: 'Growth',
+        nominal: [1_500_000, 0],
+        real: [1_300_000, 0],
+      },
+      {
+        key: 'gains_tax',
+        label: 'Gains tax',
+        group: 'Taxes',
+        nominal: [0, -500_000],
+        real: [0, -400_000],
+      },
+      {
+        key: 'growth',
+        label: 'Growth with dividends',
+        group: 'Growth',
+        nominal: [0, 2_100_000],
+        real: [0, 1_900_000],
+      },
+      {
+        key: 'inflation',
+        label: 'Inflation',
+        group: 'Inflation',
+        nominal: [0, 0],
+        real: [-150_000, -300_000],
+      },
+    ],
+  },
   warnings: ['After the last published CPI it is held flat'],
   assumptions: [],
 };
+
+/** TY8: each option's real net worth bands month by month, and the odds. */
+const fanOf = (lead: number[]) => ({
+  months: [0, 60, 120],
+  bands: [
+    {
+      p10: [500_000, 900_000, 1_300_000],
+      p25: [550_000, 1_000_000, 1_500_000],
+      p50: [600_000, 1_100_000, 1_700_000],
+      p75: [650_000, 1_200_000, 1_900_000],
+      p90: [700_000, 1_300_000, 2_100_000],
+    },
+    {
+      p10: [600_000, 1_000_000, 1_400_000],
+      p25: [650_000, 1_100_000, 1_700_000],
+      p50: [700_000, 1_250_000, 2_000_000],
+      p75: [750_000, 1_400_000, 2_300_000],
+      p90: [800_000, 1_500_000, 2_600_000],
+    },
+  ],
+  lead,
+  best: [lead, lead.map((p) => 1 - p)],
+  by: 'end_value',
+});
 
 /** POST /api/planner/study: three windows and a win map of two start years by two horizons. */
 export const STUDY_RESULT = {
@@ -136,7 +214,50 @@ export const STUDY_RESULT = {
   },
   before: 'AAPL has no data before 2001-12-24',
   after: null,
-  windows: [],
+  windows: [
+    {
+      start: '2002-01-15',
+      x_wealth: 1_400_000,
+      y_wealth: 1_700_000,
+      x_wealth_real: 1_200_000,
+      y_wealth_real: 1_450_000,
+      x_xirr: 0.04,
+      y_xirr: 0.07,
+      x_objective: 1_200_000,
+      y_objective: 1_450_000,
+      objectives: [1_200_000, 1_450_000],
+      market_return: 0.06,
+      inflation: 0.02,
+    },
+    {
+      start: '2002-02-15',
+      x_wealth: 1_600_000,
+      y_wealth: 1_500_000,
+      x_wealth_real: 1_350_000,
+      y_wealth_real: 1_260_000,
+      x_xirr: 0.05,
+      y_xirr: 0.045,
+      x_objective: 1_350_000,
+      y_objective: 1_260_000,
+      objectives: [1_350_000, 1_260_000],
+      market_return: null,
+      inflation: 0.021,
+    },
+    {
+      start: '2002-03-15',
+      x_wealth: 1_500_000,
+      y_wealth: 1_620_000,
+      x_wealth_real: 1_280_000,
+      y_wealth_real: 1_390_000,
+      x_xirr: 0.045,
+      y_xirr: 0.06,
+      x_objective: 1_280_000,
+      y_objective: 1_390_000,
+      objectives: [1_280_000, 1_390_000],
+      market_return: 0.08,
+      inflation: 0.022,
+    },
+  ],
   win_map: {
     horizons_years: [5, 10],
     rows: [
@@ -182,6 +303,7 @@ export const STUDY_RESULT = {
     ],
     medians: [1_500_000, 1_590_000],
   },
+  fan: fanOf([0.5, 0.4, 1 / 3]),
   warnings: [],
   assumptions: [],
 };
@@ -253,7 +375,10 @@ export const SIMULATION_RESULT = {
       [900_000, 1_800_000, 2_700_000, 3_600_000],
       [1_300_000, 2_200_000, 3_100_000, 3_500_000],
     ],
+    market_return: [0.03, 0.06, 0.09, 0.12],
+    inflation: [0.01, 0.02, 0.025, 0.03],
   },
+  fan: fanOf([0.5, 0.3, 0.25]),
   ranking: {
     best: [0.25, 0.75],
     beats: [

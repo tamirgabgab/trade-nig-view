@@ -712,3 +712,166 @@ describe('PlannerCompare with a rate path', () => {
     ).toBeNull();
   });
 });
+
+describe('PlannerCompare’s charts (TY8, TY9)', () => {
+  const MAP = {
+    appreciations: [0, 0.01],
+    market_returns: [0.05],
+    cells: [
+      [
+        { nominal: -100, real: -80, objective: null },
+        { nominal: 100, real: 80, objective: null },
+      ],
+    ],
+    line: [0.005],
+    objective: 'end_value',
+    today: null,
+    warnings: [],
+    assumptions: ['Each point grows every apartment’s value at constant rates'],
+  };
+  const PATH = {
+    paths: {
+      x: [
+        { date: '2015-01-15', worth: 700_000 },
+        { date: '2025-01-15', worth: 1_500_000 },
+      ],
+      y: [
+        { date: '2015-01-31', worth: 800_000 },
+        { date: '2024-12-31', worth: 3_100_000 },
+      ],
+    },
+    wealth: [1_400_000, 2_800_000],
+  };
+  const ready = async () => {
+    await vi.waitFor(() => {
+      expect(screen.getByRole('button', { name: 'Compare' })).toBeEnabled();
+    });
+  };
+
+  it('draws the map in the background once per plan, and keeps it for the plan shown', async () => {
+    const user = userEvent.setup();
+    const sent: unknown[] = [];
+    stubApi({
+      '/api/planner/tax-presets': { body: TAX_PRESETS },
+      '/api/planner/run': { body: SCENARIO_RESULT },
+      ...jobRoutes('/api/planner/map/job', '/api/planner/map/jobs', MAP, (init) =>
+        sent.push(body(init)),
+      ),
+      '/api/planner/study': { body: STUDY_RESULT },
+    });
+    renderWithQuery(<PlannerCompare hidden={false} />);
+    await ready();
+    await user.click(screen.getByRole('button', { name: 'Compare' }));
+    // The waterfall is there with the run; the map waits for its button.
+    expect(
+      await screen.findByRole('img', {
+        name: 'From the money put in to the end value: Apartment, Market',
+      }),
+    ).toBeVisible();
+    expect(screen.queryByRole('img', { name: /^Breakeven map/ })).not.toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: 'Draw the breakeven map' }));
+    expect(await screen.findByRole('img', { name: /^Breakeven map/ })).toBeVisible();
+    expect(sent[0]).toMatchObject({ x: { home: { start: '2015-01-15' } }, pair: [0, 1] });
+    expect(screen.getByText(/^Each point grows every apartment/)).toBeVisible();
+    // The same plan's map again: from the page, not the server.
+    await user.click(screen.getByRole('button', { name: 'Draw the breakeven map' }));
+    await vi.waitFor(() => {
+      expect(screen.getByRole('button', { name: 'Draw the breakeven map' })).toBeEnabled();
+    });
+    expect(sent).toHaveLength(1);
+    // History runs on the same plan: its map stays on screen.
+    await user.click(screen.getByRole('button', { name: 'Run history' }));
+    expect(await screen.findByRole('img', { name: /^Net worth by month, real/ })).toBeVisible();
+    expect(screen.getByRole('img', { name: /^Breakeven map/ })).toBeVisible();
+  });
+
+  it('keeps the comparison when the map fails, with the reason beside the map', async () => {
+    const user = userEvent.setup();
+    stubApi({
+      '/api/planner/tax-presets': { body: TAX_PRESETS },
+      '/api/planner/run': { body: SCENARIO_RESULT },
+      '/api/planner/map/job': () =>
+        jsonResponse(
+          { title: 'Invalid plan', detail: 'The map needs an apartment in the pair', status: 422 },
+          422,
+        ),
+    });
+    renderWithQuery(<PlannerCompare hidden={false} />);
+    await ready();
+    await user.click(screen.getByRole('button', { name: 'Compare' }));
+    await user.click(await screen.findByRole('button', { name: 'Draw the breakeven map' }));
+    expect(await screen.findByText('The map needs an apartment in the pair')).toBeVisible();
+    expect(card('Put in by each')).toHaveTextContent('₪900,000.00');
+  });
+
+  it('shows a clicked world’s paths, drawn with the seed it ran with, until Back', async () => {
+    const user = userEvent.setup();
+    const asked: unknown[] = [];
+    stubApi({
+      '/api/planner/tax-presets': { body: TAX_PRESETS },
+      '/api/planner/run': { body: SCENARIO_RESULT },
+      ...jobRoutes('/api/planner/simulate/job', '/api/planner/simulate/jobs', {
+        ...SIMULATION_RESULT,
+        used: { runs: 4, seed: 7, block_months: 12, inflation: { mode: 'historical' } },
+      }),
+      '/api/planner/simulate/world': (_url, init) => {
+        asked.push(body(init));
+        return jsonResponse(PATH);
+      },
+    });
+    renderWithQuery(<PlannerCompare hidden={false} />);
+    await ready();
+    await user.click(screen.getByRole('button', { name: 'Simulate' }));
+    await user.click(await screen.findByLabelText('World 3'));
+    expect(
+      await screen.findByRole('heading', { name: 'Net worth along the plan: World 3' }),
+    ).toBeVisible();
+    expect(asked[0]).toMatchObject({ index: 2, seed: 7, runs: 4, block_months: 12 });
+    const worth = screen.getByRole('img', {
+      name: 'Net worth along the plan: Apartment and Market',
+    });
+    expect(worth.querySelector('polyline title')?.textContent).toBe(
+      'Apartment: ₪1,500,000.00 on 15/01/2025',
+    );
+    // The cards are still the plan as typed.
+    expect(card('Put in by each')).toHaveTextContent('₪900,000.00');
+    await user.click(screen.getByRole('button', { name: 'Back to the plan as typed' }));
+    expect(screen.getByRole('heading', { name: 'Net worth along the plan' })).toBeVisible();
+    expect(worth.querySelector('polyline title')?.textContent).toBe(
+      'Apartment: ₪2,300,000.00 on 15/01/2025',
+    );
+  });
+
+  it('shows a clicked start’s paths from the history request that ran, and its failure', async () => {
+    const user = userEvent.setup();
+    const asked: unknown[] = [];
+    let fail = false;
+    stubApi({
+      '/api/planner/tax-presets': { body: TAX_PRESETS },
+      '/api/planner/run': { body: SCENARIO_RESULT },
+      '/api/planner/study': { body: STUDY_RESULT },
+      '/api/planner/study/window': (_url, init) => {
+        asked.push(body(init));
+        return fail
+          ? jsonResponse(
+              { title: 'Invalid plan', detail: 'No window starts there', status: 422 },
+              422,
+            )
+          : jsonResponse(PATH);
+      },
+    });
+    renderWithQuery(<PlannerCompare hidden={false} />);
+    await ready();
+    await user.click(screen.getByRole('button', { name: 'Run history' }));
+    await user.click(await screen.findByLabelText('The start of 15/02/2002'));
+    expect(
+      await screen.findByRole('heading', {
+        name: 'Net worth along the plan: The start of 15/02/2002',
+      }),
+    ).toBeVisible();
+    expect(asked[0]).toMatchObject({ start: '2002-02-15', step_months: 1, follow_rates: true });
+    fail = true;
+    await user.click(screen.getByLabelText('The start of 15/03/2002'));
+    expect(await screen.findByText('No window starts there')).toBeVisible();
+  });
+});

@@ -8,6 +8,7 @@ import { inline, percent, points, shekels } from './plannerFormat.ts';
 import { PlannerHeading } from './PlannerHeading.tsx';
 import { PlannerWorthChart } from './PlannerWorthChart.tsx';
 import { datesIn } from '../components/calendar.ts';
+import { Button } from '../components/Button.tsx';
 import { objectiveLabel, objectiveValue } from './objective.ts';
 
 const NONE = 'None in range';
@@ -20,16 +21,25 @@ function parts(option: ScenarioResult['x']): string {
   return `In cash, after every cost and tax: ${held}, less the bills of the last day. Of the money put in, ${shekels(option.topped_up)} matched the other option.`;
 }
 
+/** A world or a history start clicked on a scatter (TY8): its paths, drawn in place of the plan's. */
+export interface ClickedPaths {
+  label: string;
+  paths: ScenarioResult['paths'];
+  onBack: () => void;
+}
+
 interface ScenarioProps {
   result: ScenarioResult;
   names: [string, string];
   /** The monthly rent of each apartment that has one, for the breakeven rent. */
   rents: number[];
+  clicked?: ClickedPaths | null;
 }
 
 /** One scenario: what each option is worth at the end, and the breakeven rates. */
-export function PlannerScenario({ result, names, rents }: ScenarioProps) {
+export function PlannerScenario({ result, names, rents, clicked = null }: ScenarioProps) {
   const [x, y] = names;
+  const paths = clicked?.paths ?? result.paths;
   const b = result.breakeven;
   // A breakeven input is moved in every apartment (or account) there is.
   const two = Boolean(result.x.home && result.y.home);
@@ -98,17 +108,30 @@ export function PlannerScenario({ result, names, rents }: ScenarioProps) {
         warnings={result.warnings}
         assumptions={result.assumptions}
       />
-      <PlannerHeading
-        csv="net worth"
-        rows={[
-          ...result.paths.x.map((p) => ({ option: 'x', ...p })),
-          ...result.paths.y.map((p) => ({ option: 'y', ...p })),
-        ]}
-        fields={['option', 'date', 'worth']}
-      >
-        Net worth along the plan
-      </PlannerHeading>
-      <PlannerWorthChart paths={result.paths} names={names} />
+      <div id="planner-compare-worth">
+        <PlannerHeading
+          csv="net worth"
+          rows={[
+            ...paths.x.map((p) => ({ option: 'x', ...p })),
+            ...paths.y.map((p) => ({ option: 'y', ...p })),
+          ]}
+          fields={['option', 'date', 'worth']}
+        >
+          {clicked === null
+            ? 'Net worth along the plan'
+            : `Net worth along the plan: ${clicked.label}`}
+        </PlannerHeading>
+      </div>
+      {clicked !== null && (
+        <div className={styles.actions}>
+          <Button onClick={clicked.onBack}>Back to the plan as typed</Button>
+          <p className={styles.note}>
+            {clicked.label} as the scatter’s point ran it; the cards below are still the plan as
+            typed.
+          </p>
+        </div>
+      )}
+      <PlannerWorthChart paths={paths} names={names} />
       <p className={styles.note}>
         What each option is worth month by month as the plan runs: the apartment’s value less its
         loan, plus the account at its market value. It is before selling costs and taxes, so it ends

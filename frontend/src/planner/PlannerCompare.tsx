@@ -3,13 +3,20 @@ import { isStopped } from '../api/jobs.ts';
 import { useShallow } from 'zustand/react/shallow';
 
 import {
+  breakevenMap,
   runScenario,
   simulateCrises,
   simulateScenario,
+  simulateWorld,
   studyScenario,
+  studyWindow,
+  type BreakevenMap,
+  type PathResult,
   type ScenarioRequest,
   type ScenarioResult,
+  type SimulateRequest,
   type SimulationResult,
+  type StudyRequest,
   type StudyResult,
 } from '../api/planner.ts';
 import panel from '../components/IndicatorSettingsPanel.module.css';
@@ -51,6 +58,8 @@ import { PlannerError } from './PlannerError.tsx';
 import { PlannerCompareSummary } from './PlannerCompareSummary.tsx';
 import { problemOf, type PlannerProblem } from './plannerProblem.tsx';
 import { inBackground } from '../store/plannerSettings.ts';
+import { PlannerRunCharts } from './PlannerRunCharts.tsx';
+import { datesIn } from '../components/calendar.ts';
 import { useSettingsStore } from '../store/settingsStore.ts';
 
 type Status = 'idle' | 'comparing' | 'studying' | 'simulating';
@@ -65,7 +74,22 @@ interface Shown {
   without: string;
   /** Counts the requests, so each simulation's chart starts fresh. */
   run: number;
+  /** The requests that gave the results: a clicked point and the map ask for the same plan,
+   *  whatever the forms hold since (TY8, TY9). */
+  bodies: {
+    run: ScenarioRequest | null;
+    study: StudyRequest | null;
+    simulate: SimulateRequest | null;
+  };
 }
+/** A scatter's point whose paths are shown: its place, which scatter, and its name. */
+interface Clicked {
+  index: number;
+  over: 'worlds' | 'starts';
+  label: string;
+  paths: PathResult['paths'];
+}
+const NO_BODIES: Shown['bodies'] = { run: null, study: null, simulate: null };
 const STEPS = [1, 3, 6, 12];
 /** What an option can contain, with the checkbox of each. */
 const CONTENTS = [
@@ -141,7 +165,17 @@ export function PlannerCompare({ hidden }: { hidden: boolean }) {
     rents: [],
     without: '',
     run: 0,
+    bodies: NO_BODIES,
   });
+  // A point clicked on a scatter: its paths in the worth chart, the latest click winning (TY8).
+  const [clicked, setClicked] = useState<Clicked | null>(null);
+  const [pickError, setPickError] = useState<PlannerProblem | null>(null);
+  const latestPick = useRef(0);
+  // The pair's breakeven map (TY9): its own job, beside the comparison's, kept by its request.
+  const mapJob = useJob('planner:compare-map', 'Breakeven map', 'compare');
+  const [map, setMap] = useState<{ key: string; result: BreakevenMap } | null>(null);
+  const [drawing, setDrawing] = useState(false);
+  const [mapError, setMapError] = useState<PlannerProblem | null>(null);
 
   const bought = slots.filter((slot) => contents[slot].home).map((slot) => homes[slot]);
   const request =
@@ -176,6 +210,10 @@ export function PlannerCompare({ hidden }: { hidden: boolean }) {
     if (!ready) return;
     setStatus(next);
     setError(null);
+    setMapError(null);
+    setPickError(null);
+    setClicked(null);
+    latestPick.current += 1;
     work(request, {
       names: optionNames(contents, count),
       pair,
@@ -185,6 +223,7 @@ export function PlannerCompare({ hidden }: { hidden: boolean }) {
         .map((slot) => homes[slot].rent.monthly),
       without: withoutText(market.a.inflation),
       run: shown.run + 1,
+      bodies: { run: request, study: null, simulate: null },
     })
       .then(() => {
         job.finish(true);
@@ -260,7 +299,7 @@ export function PlannerCompare({ hidden }: { hidden: boolean }) {
       setStudy(many);
       setSimulation(null);
       setCrisis(null);
-      setShown(next);
+      setShown({ ...next, bodies: { ...next.bodies, study: body } });
     });
   };
   const simulate = () => {
@@ -297,7 +336,7 @@ export function PlannerCompare({ hidden }: { hidden: boolean }) {
       setStudy(null);
       setSimulation(many);
       setCrisis(plain && { name, rows: compareCrisisRows(plain, many, pairNames(next)) });
-      setShown(next);
+      setShown({ ...next, bodies: { ...next.bodies, simulate: body } });
       // The estimate goes into its fields, so unticking the box starts from it.
       const model = many.market;
       if (model?.estimated) {
@@ -309,6 +348,85 @@ export function PlannerCompare({ hidden }: { hidden: boolean }) {
       }
     });
   };
+  /** A point's paths, asked once per body; a later click wins over an earlier one still asked. */
+  const follow = (
+    index: number,
+    over: Clicked['over'],
+    label: string,
+    ask: Promise<PathResult>,
+  ) => {
+    latestPick.current += 1;
+    const ticket = latestPick.current;
+    setPickError(null);
+    ask
+      .then((found) => {
+        if (ticket === latestPick.current) setClicked({ index, over, label, paths: found.paths });
+      })
+      .catch((cause: unknown) => {
+        if (ticket === latestPick.current) setPickError(problemOf(cause));
+      });
+  };
+  // The world of the seed, worlds and block the simulation ran with, whatever Settings hold now.
+  const pickWorld = (index: number) => {
+    const body = shown.bodies.simulate;
+    if (body === null) return;
+    const used = simulation?.used;
+    const world = {
+      ...body,
+      runs: used?.runs ?? body.runs ?? null,
+      seed: used?.seed ?? body.seed ?? null,
+      block_months: used?.block_months ?? body.block_months ?? null,
+      index,
+    };
+    follow(
+      index,
+      'worlds',
+      `World ${String(index + 1)}`,
+      once('world', world, () => simulateWorld(world)),
+    );
+  };
+  const pickStart = (index: number) => {
+    const body = shown.bodies.study;
+    const start = study?.windows[index]?.start;
+    if (body === null || start === undefined) return;
+    const window = { ...body, start };
+    follow(
+      index,
+      'starts',
+      `The start of ${datesIn(start)}`,
+      once('window', window, () => studyWindow(window)),
+    );
+  };
+  useEffect(() => {
+    if (clicked !== null)
+      document.getElementById('planner-compare-worth')?.scrollIntoView({ block: 'start' });
+  }, [clicked]);
+  const drawMap = () => {
+    const body = shown.bodies.run;
+    if (body === null) return;
+    const key = JSON.stringify(body);
+    setDrawing(true);
+    setMapError(null);
+    // Not through start(): a failed map leaves the comparison on screen.
+    once('map', body, () => breakevenMap(body, mapJob.watch()))
+      .then((result) => {
+        mapJob.finish(true);
+        setMap({ key, result });
+      })
+      .catch((cause: unknown) => {
+        mapJob.finish(false);
+        if (!isStopped(cause)) setMapError(problemOf(cause));
+      })
+      .finally(() => {
+        setDrawing(false);
+      });
+  };
+  // Only the map of the plan on screen: another pair's waits in the cache for its own.
+  const shownMap =
+    map !== null && shown.bodies.run !== null && map.key === JSON.stringify(shown.bodies.run)
+      ? map.result
+      : null;
+  const pairPlaces = shown.pair.map((slot) => SLOTS.indexOf(slot)) as [number, number];
   // Another pair runs what is on screen again for it, once the store holds the pair (TY7).
   const pendingPair = useRef(false);
   const runPair = useEffectEvent(() => {
@@ -542,7 +660,20 @@ export function PlannerCompare({ hidden }: { hidden: boolean }) {
           <PlannerRanking names={shown.names} kind={scenario.objective.kind} run={scenario} />
         )}
         {scenario !== null && (
-          <PlannerScenario result={scenario} names={pairNames(shown)} rents={shown.rents} />
+          <PlannerScenario
+            result={scenario}
+            names={pairNames(shown)}
+            rents={shown.rents}
+            clicked={
+              clicked && {
+                label: clicked.label,
+                paths: clicked.paths,
+                onBack: () => {
+                  setClicked(null);
+                },
+              }
+            }
+          />
         )}
         {scenario !== null && effect !== null && (
           <PlannerScenarioEffect
@@ -552,8 +683,28 @@ export function PlannerCompare({ hidden }: { hidden: boolean }) {
             without={shown.without}
           />
         )}
+        {scenario !== null && (
+          <PlannerRunCharts
+            result={scenario}
+            options={shown.names}
+            names={pairNames(shown)}
+            map={{ result: shownMap, drawing, error: mapError, progress: mapJob.progress }}
+            onDraw={drawMap}
+            onCancel={mapJob.cancel}
+          />
+        )}
         {study !== null && (
-          <PlannerStudy result={study} names={pairNames(shown)} options={shown.names} />
+          <PlannerStudy
+            result={study}
+            names={pairNames(shown)}
+            options={shown.names}
+            pair={pairPlaces}
+            pick={{
+              picked: clicked?.over === 'starts' ? clicked.index : null,
+              error: pickError,
+              onPick: pickStart,
+            }}
+          />
         )}
         {simulation !== null && (
           <PlannerSimulation
@@ -562,7 +713,13 @@ export function PlannerCompare({ hidden }: { hidden: boolean }) {
             result={simulation}
             names={pairNames(shown)}
             options={shown.names}
+            pair={pairPlaces}
             run={shown.run}
+            pick={{
+              picked: clicked?.over === 'worlds' ? clicked.index : null,
+              error: pickError,
+              onPick: pickWorld,
+            }}
           />
         )}
         {simulation !== null && crisis !== null && (

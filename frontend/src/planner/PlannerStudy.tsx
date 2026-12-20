@@ -10,17 +10,25 @@ import { PlannerWinMap } from './PlannerWinMap.tsx';
 import { datesIn } from '../components/calendar.ts';
 import { format } from '../components/formatNumber.ts';
 import { metShare, objectiveLabel, objectiveValue } from './objective.ts';
+import { PlannerSpread } from './PlannerSpread.tsx';
+import { NO_PICK, type ScatterPick } from './plannerCharts.ts';
 
 /** The same scenario over every start history allows, and the win map; with three or four
- *  options (`options`, A first), every option ranked too. */
+ *  options (`options`, A first), every option ranked too; the fan and the scatter (TY8), whose
+ *  point shows that start's paths (`pick`). */
 export function PlannerStudy({
   result,
   names,
   options = [],
+  pair = [0, 1],
+  pick = NO_PICK,
 }: {
   result: StudyResult;
   names: [string, string];
   options?: readonly string[];
+  /** The places of the pair among `options`, A = 0. */
+  pair?: readonly [number, number];
+  pick?: ScatterPick;
 }) {
   const [x, y] = names;
   const s = result.summary;
@@ -80,6 +88,29 @@ export function PlannerStudy({
       {options.length > 2 && (
         <PlannerRanking names={options} kind={o.kind} ranking={result.ranking} over="starts" />
       )}
+      <PlannerSpread
+        fan={result.fan}
+        options={options.length > 0 ? options : names}
+        pair={options.length > 0 ? pair : [0, 1]}
+        kind={o.kind}
+        over="starts"
+        pick={pick}
+        points={{
+          x: result.windows.map((w) => (o.kind === 'goal' ? w.x_wealth_real : w.x_objective)),
+          y: result.windows.map((w) => (o.kind === 'goal' ? w.y_wealth_real : w.y_objective)),
+          colours: [
+            ['market_return', 'Market return', result.windows.map((w) => w.market_return), percent],
+            ['inflation', 'Inflation', result.windows.map((w) => w.inflation), percent],
+            [
+              'start',
+              'Start year',
+              result.windows.map((w) => Number(w.start.slice(0, 4))),
+              (year) => String(Math.round(year)),
+            ],
+          ],
+          item: (i) => `The start of ${datesIn(result.windows[i]?.start ?? '')}`,
+        }}
+      />
       <h2 className={styles.heading}>Win map</h2>
       <PlannerWinMap map={result.win_map} names={names} options={options} />
       <PlannerCards cards={cards} />
