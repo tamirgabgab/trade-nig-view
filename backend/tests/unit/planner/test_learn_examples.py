@@ -41,10 +41,10 @@ from app.planner.scenario_data import Change, build
 from app.planner.study import effective_samples, win_probability
 from app.planner.tax_presets import PURCHASE
 from app.planner.withdraw import Home as WHome
-from app.planner.withdraw import Lots, Part, Rule, Sale, run_parts
+from app.planner.withdraw import Lots, Needs, Part, Rule, Sale, run_parts
 from app.planner.withdraw import Plan as WPlan
 from app.planner.withdraw import run as wrun
-from app.planner.withdraw_study import reverse, stack, sustainable
+from app.planner.withdraw_study import horizon, reverse, stack, sustainable
 from app.planner.xirr import xirr
 from tests.unit.planner.test_scenario import FLAT_CPI, NO_TAX, account, grower, home
 from tests.unit.planner.test_scenario_data import MACRO, scenario
@@ -750,6 +750,33 @@ def test_sustainable_withdrawals_example() -> None:
     shows("sustainable-withdrawals", "60,000", "50,000", money(end))
 
 
+def test_sustainable_withdrawals_moving_rules_example() -> None:
+    """Guardrails, VPW and a floor on 1,200,000 (1,000,000) all of it cost, no tax; the horizon
+    of three starts, one ending in month 80."""
+    plain = WPlan(1_200_000, cost_share=1.0, gains_tax=0.0, indexed=False)
+    guard = replace(plain, rule=Rule.GUARDRAILS, protect=0.0)
+    assert wrun(guard, wgrid([1.0] * 13)).net[1] == pytest.approx(5_000)
+    assert wrun(guard, wgrid([1.0] * 13 + [0.5])).net[13] == pytest.approx(4_500)
+    vpw = replace(plain, capital=1_000_000, rule=Rule.VPW, real_return=0.0, bequest=400_000)
+    ran = wrun(vpw, wgrid([1.0] * 25))
+    assert (ran.net[1], ran.balance[-1]) == pytest.approx((25_000, 400_000))
+    floor = replace(plain, capital=1_000_000, rule=Rule.DYNAMIC, percent=0.12)
+    held = wrun(floor, wgrid([1.0, 1.0, 0.5])).net[2]
+    assert held == pytest.approx(10_000 * 0.95 ** (1 / 12))
+    assert horizon(np.array([80, 0, 0]), 120, 0.95) == 79
+    shows(
+        "sustainable-withdrawals",
+        "**5,000**",
+        "**4,500**",
+        "**25,000**",
+        "**400,000**",
+        f"**{money(held)}**",
+        "4,950",
+        "**79**",
+        "10.5 %",
+    )
+
+
 def test_sustainable_withdrawals_evidence() -> None:
     """Windows count their span and term; a bootstrap the history it is cut from."""
     windows = effective_samples(178, 120)
@@ -779,6 +806,23 @@ def test_retirement_example() -> None:
         assert ran.balance[0, 1] == pytest.approx(20_000 - sold)
         shown.append(f"| {money(sold)} | {money(sold - 1_000)} | {money(20_000 - sold)} |")
     shows("retirement", *shown, "0.55", "1 - 0.25 \\times 0.45", "1 - 0.47")
+
+
+def test_withdrawals_needs_example() -> None:
+    """A pension that pays a fixed amount sells nothing; a need takes all that is left."""
+    months = 12
+    pension = np.r_[0.0, np.full(months, 5_000.0)]
+    zeros = np.zeros(months + 1)
+    plan = WPlan(1_200_000, cost_share=1.0, gains_tax=0.0, amount=5_000, indexed=False)
+    paid = wrun(replace(plan, needs=Needs(zeros, zeros, pension)), wgrid([1.0] * (months + 1)))
+    assert not paid.sold.any()
+    assert paid.balance[-1] == pytest.approx(1_200_000)
+    spend = np.array([0.0, 0.0, 1e6, 0.0])
+    need = replace(plan, capital=1_002_000, amount=1_000, needs=Needs(spend, zeros[:4], zeros[:4]))
+    ran = wrun(need, wgrid([1.0] * 4))
+    assert ran.net[1:3] == pytest.approx([1_000, 1_000])
+    assert ran.depleted == 3
+    shows("withdrawals", "**5,000**", "1,200,000", "**1,000,000**", "1,002,000", "month 3")
 
 
 # ---------------------------------------------------------------- real-rate.md
