@@ -365,6 +365,10 @@ TY2 and TY3 run in one session, as the plan joins them.
 | The pension and the rules | A rule of an amount (fixed, guardrails, target) sells less by the pension, and the amount stays the whole income; under a rule of a share (percent, VPW, floor and ceiling) the pension adds to the income. |
 | The reverse solvers | Both: the starting capital for a fixed amount that lasts in a share :math:`\alpha`, and the longest horizon it lasts in :math:`\alpha`; hidden when the account is what the Market tab's plan accumulated. The largest target was built in TY1. |
 
+Found in the rounds (ADR 0203): a rule of a share with no needs lasts at any capital, so the capital solver refuses
+it; the guardrails' growth is the account's own, measured before an inflow or a home sale, so money coming in does
+not read as a good year. The existing rules give the same numbers bit for bit.
+
 ## Answers (2026-12-19, before TY5)
 TY5 ran in a parallel session with TY0 (it needs no earlier TY round). Every answer is the recommended option.
 
