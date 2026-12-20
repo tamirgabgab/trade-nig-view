@@ -1904,7 +1904,11 @@
     "Planner › Withdraw › The withdrawals › Rescale history’s months to a typed mean and volatility": "guide-planner#withdraw",
     "Planner › Apartment › Add an option": "guide-planner#the-planner-s-tabs",
     "Planner › Market › Add an option": "guide-planner#the-planner-s-tabs",
-    "Planner › Withdraw › Add an option": "guide-planner#the-planner-s-tabs"
+    "Planner › Withdraw › Add an option": "guide-planner#the-planner-s-tabs",
+    "Planner › Compare › Values": "guide-planner#compare",
+    "Planner › Compare › Steps": "guide-planner#compare",
+    "Planner › Compare › Draw the breakeven map": "guide-planner#compare",
+    "Planner › Compare › Colour by": "guide-planner#compare"
   },
   "manual": {
     "(a page chart, while zoomed) › Reset zoom: <its title>": "guide-chart#charts-on-the-pages",
@@ -1921,7 +1925,8 @@
     "Watchlist and details › Claude chat › Conversation › (an untested watcher's card) › Apply / Dismiss": "guide-skills#watchers-and-paper-agents",
     "Symbol search › Remove <symbol> (on a symbol added from Yahoo)": "guide-chart#a-tel-aviv-security-from-yahoo",
     "Find a Tel Aviv security › <symbol> (a result already in the universe) › Open <symbol>": "guide-chart#a-tel-aviv-security-from-yahoo",
-    "Planner › Compare › Cancel (while Simulate runs)": "guide-planner#compare",
+    "Planner › Compare › Cancel (while Simulate runs or the breakeven map draws)": "guide-planner#compare",
+    "Planner › Compare › Back to the plan as typed (after a click on a point of the scatter)": "guide-planner#compare",
     "Sectors › ETF lab › Cancel (while Every setting runs)": "guide-research#etf-lab",
     "Sectors › Relations › Cancel (while a run goes)": "guide-research#relations",
     "Create alert on <symbol> › Watchlist (a correlation break alert)": "guide-chart#alerts",

@@ -312,6 +312,36 @@ it has none). See [Same money](learn:same-money).
   the objective is not the end value, then shown first) and the range **Lower bound a**
   to **Upper bound b**, as sliders and as fields: each option's share of worlds in the range, with a 95 % interval
   of the simulation's error only.
+- **Where the end value comes from** (after **Compare**): a waterfall from each option's own money to its end value,
+  every option on one axis: the top-ups, the purchase tax and costs, the interest, indexation, owner costs and rent,
+  the appreciation, the sale's costs and the betterment tax, the account's fees, commissions and taxes, and its
+  growth with dividends; the principal repaid is no step. **Steps** (**Detailed**, or **Grouped** into own money,
+  top-ups, interest and indexation, rent, costs and fees, taxes and growth) and **Values** (**Real (today's
+  shekels)**, with an Inflation step for what the money put in early lost to prices, or **Nominal**); the steps add
+  up exactly to the end value. Hover a row for every option's amount. See
+  [Where the end value comes from](learn:waterfall).
+
+  ![Where the end value comes from, real and detailed](img/planner-compare-waterfall.png)
+- **Breakeven map:** **Draw the breakeven map** runs the plan at every pair of constant rates, the apartments' yearly
+  appreciation from −2 % to 10 % across and the market's yearly return from −2 % to 14 % up (221 runs, in the
+  background: a bar shows its share done and **Cancel** stops it). Each cell is shaded by A minus B of the pair
+  (grey for a tie, A's colour where A leads, B's where B leads, four steps each way; by the objective when it is not
+  the end value, else by **Values**), with the line where the two end equal and the plan's own point (on the edge
+  when it is off the map). Hover a cell for its rates and the difference. The map stays while the plan is the one
+  it was drawn for. See [The breakeven map](learn:breakeven-map).
+- **Net worth by month** (after **Run history** or **Simulate**): each option's real net worth month by month
+  across the windows or worlds, the pair as its median with the middle half and P10 to P90 bands, another option
+  as its median, dashed; under it the chance that A is ahead of B on each month by the objective (a goal and a
+  slope follow the net worth), and with three or four options each one's P(best) by month. Hover a month to read
+  them. See [The net worth fan](learn:net-worth-fan).
+
+  ![Net worth by month across the history windows, and the odds by month](img/planner-compare-fan.png)
+- **A against B, one point each** (the options' names): every window or world as a point, A's score across and B's up, with the
+  diagonal where they are equal. **Colour by** shades the points by **Market return**, **Inflation** or (in
+  history) **Start year**, in four steps by their quartiles. A click on a point draws that window's or world's net
+  worth in **Net worth along the plan** (its heading then names it), and **Back to the plan as typed** returns to
+  the plan's own run; the cards stay those of the plan as typed. See
+  [One point per world or start](learn:outcome-scatter).
 - **With and without the rate path** (when the rate path is on): after **Compare**, **Run history** or
   **Simulate**, a table of each option's end value and the gap, nominal and real, for the plan with the rate path and
   without it (the index chosen under Inflation and each apartment's own rate), and two charts of the path beside

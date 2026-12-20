@@ -894,6 +894,72 @@ test('planner', async ({ page }) => {
   await effect.screenshot(shot('planner-rate-scenario'));
 });
 
+test('planner: where the end value comes from, the map and the fan', async ({ page }) => {
+  test.setTimeout(180_000);
+  await freshStart(page);
+  await page.getByTestId('chart-canvas').waitFor();
+  await page
+    .getByRole('navigation', { name: 'Views' })
+    .getByRole('button', { name: 'Planner' })
+    .click();
+  const planner = page.getByRole('region', { name: 'Planner', exact: true });
+  await planner.getByLabel('Ticker 1').fill('aapl');
+  await planner.getByRole('tab', { name: 'Apartment' }).click();
+  await planner.getByLabel('Value path', { exact: true }).selectOption('historical');
+  await planner.getByLabel('Bank of Israel rate', { exact: true }).selectOption('historical');
+  await planner.getByRole('tab', { name: 'Compare' }).click();
+  await planner.getByRole('button', { name: 'Compare', exact: true }).click();
+  await planner.getByRole('button', { name: 'Draw the breakeven map' }).click();
+  const map = planner.getByRole('img', { name: /^Breakeven map/ });
+  await map.waitFor({ timeout: 120_000 });
+  // The heading, the selects and the waterfall, on a page tall enough for them.
+  await page.setViewportSize({ width: 1280, height: 1400 });
+  const title = planner.getByRole('heading', { name: 'Where the end value comes from' });
+  await title.evaluate((element) => {
+    element.scrollIntoView({ block: 'start' });
+  });
+  await page.mouse.move(0, 0);
+  await page.waitForTimeout(500);
+  const from = await title.boundingBox();
+  const bars = await planner
+    .getByRole('img', { name: /^From the money put in to the end value/ })
+    .boundingBox();
+  if (from === null || bars === null) throw new Error('no waterfall on screen');
+  await page.screenshot({
+    ...shot('planner-compare-waterfall'),
+    clip: {
+      x: bars.x - 8,
+      y: from.y - 8,
+      width: bars.width + 16,
+      height: bars.y + bars.height - from.y + 40,
+    },
+  });
+
+  await planner.getByRole('button', { name: 'Run history', exact: true }).click();
+  const fan = planner.getByRole('img', { name: /^Net worth by month, real/ });
+  await fan.waitFor({ timeout: 120_000 });
+  // The heading, the fan and the odds under it, on a page tall enough for the three.
+  await page.setViewportSize({ width: 1280, height: 1400 });
+  const heading = planner.getByRole('heading', { name: 'Net worth by month', exact: true });
+  await heading.evaluate((element) => {
+    element.scrollIntoView({ block: 'start' });
+  });
+  await page.mouse.move(0, 0);
+  await page.waitForTimeout(500);
+  const top = await heading.boundingBox();
+  const odds = await planner.getByRole('img', { name: /^P\(.+\) by month/ }).boundingBox();
+  if (top === null || odds === null) throw new Error('no fan on screen');
+  await page.screenshot({
+    ...shot('planner-compare-fan'),
+    clip: {
+      x: odds.x - 8,
+      y: top.y - 8,
+      width: odds.width + 16,
+      height: odds.y + odds.height - top.y + 48,
+    },
+  });
+});
+
 test('planner: equity', async ({ page }) => {
   await freshStart(page);
   await page.getByTestId('chart-canvas').waitFor();
