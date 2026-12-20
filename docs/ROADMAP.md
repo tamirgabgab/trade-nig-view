@@ -1019,6 +1019,15 @@ user's call. The questions before each round are in the plan.
 - [ ] TY10 — The plan against reality: the actual balance on the saved fan, its percentile, P(success) from today
 - [ ] TY11 — Model risk (one plan on several world methods); the close: learn pages, the guide, one combined demo
 
+### Phase OP — Operation: one process, a CI that skips docs, the demo debt (planned 2026-12-20)
+Asked for by the user on 2026-12-20 ([OP_PLAN.md](OP_PLAN.md)): three of the proposals of a research from another
+angle. No number moves and no screen changes: how the app starts, how CI runs and how the demos are checked.
+- [x] OP1 — One process and a smaller bundle: the backend serves the built page on http://localhost:5173 beside the
+  API on 8000, rebuilt when its code changed; the desktop shortcut and the background task start it; the first
+  download about half (ADR 0207)
+- [ ] OP2 — A CI that skips docs-only commits, never in place of the last code commit's full run
+- [ ] OP3 — The demo debt: the pending demo steps checked on real data, and a rule for the demos after
+
 ### Phase ES — Employee equity: ESPP and RSU (planned 2026-12-04, later)
 Asked for by the user on 2026-12-04 ([ES_PLAN.md](ES_PLAN.md)): one employer stock for ESPP and one for RSU, their
 plans' parameters, and the Israeli tax under section 102 (the work-income part at the marginal rate, the rest a 25 %

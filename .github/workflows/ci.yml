@@ -206,6 +206,34 @@ jobs:
           if ("$v".Trim() -ne '1') { throw "app.db is at version $v after the rollback, expected 1" }
           if ("$(git rev-parse HEAD)".Trim() -ne $head) { throw 'the code moved' }
 
+      # The desktop shortcut's one process (OP1) under PowerShell 5.1: it builds the page (none yet
+      # here), then serves it on localhost:5173 beside the API. A .js of any type but JavaScript
+      # (Windows' registry can say text/plain) would be a blank page.
+      - name: One process serves the page (Windows PowerShell)
+        if: runner.os == 'Windows'
+        shell: powershell
+        run: |
+          $d = Join-Path $env:RUNNER_TEMP 'serve-data'
+          New-Item -ItemType Directory $d | Out-Null
+          $env:CHARTLAB_DATA_DIR = $d; $env:OFFLINE = '1'
+          foreach ($thread in 'AGENT', 'BACKUP', 'NOTIFY', 'RELATIONS', 'RANKING', 'RESEARCH_AGENT') { Set-Item "env:${thread}_THREAD" '0' }
+          $p = Start-Process uv -ArgumentList 'run', 'python', '-m', 'app.serve' -WorkingDirectory backend -PassThru -NoNewWindow
+          try {
+            $deadline = (Get-Date).AddSeconds(240)
+            while ((Get-Date) -lt $deadline -and -not $p.HasExited) {
+              try { Invoke-WebRequest http://127.0.0.1:8000/api/health -UseBasicParsing -TimeoutSec 2 | Out-Null; break } catch { Start-Sleep 1 }
+            }
+            $page = Invoke-WebRequest http://localhost:5173/ -UseBasicParsing
+            if ($page.Headers['Cache-Control'] -ne 'no-cache') { throw "index.html is cached: $($page.Headers['Cache-Control'])" }
+            if ($page.Content -notmatch 'src="(/assets/[^"]+\.js)"') { throw 'the page names no script' }
+            $js = Invoke-WebRequest "http://localhost:5173$($Matches[1])" -UseBasicParsing
+            if ($js.Headers['Content-Type'] -ne 'text/javascript') { throw "the script is served as $($js.Headers['Content-Type'])" }
+            if (-not (Test-Path frontend\dist\.chartlab-build)) { throw 'the build has no key' }
+          } finally {
+            taskkill /PID $p.Id /T /F | Out-Null
+            $global:LASTEXITCODE = 0
+          }
+
       - name: Setup + static gates (bash)
         if: runner.os != 'Windows'
         run: |

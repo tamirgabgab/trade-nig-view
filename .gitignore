@@ -21,6 +21,8 @@ build/
 # --- Node / frontend ---
 node_modules/
 frontend/dist/
+frontend/dist-new/
+frontend/dist-old/
 *.tsbuildinfo
 .vite/
 coverage/

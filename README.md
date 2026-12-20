@@ -141,6 +141,10 @@ user's machine.
 - `app.db` carries a schema version: a new version that changes it backs it up first and upgrades it all at once (or
   not at all), an `app.db` newer than the code is refused, and `.\scripts\rollback.ps1` puts back the file from
   before the last upgrade with the code that read it. Settings › About shows the commit and the version.
+- **One process** (OP1, ADR 0207): the desktop icon starts one backend that serves the built page on
+  http://localhost:5173 beside the API on 8000, building the page again first when an update changed it (a failed
+  build shows the last one); the paper accounts' hidden backend serves the page too. The first download is about
+  half of what it was: the side panel's tabs, Settings and the learn pages load when first opened.
 
 **Charting**
 - Candles, hollow, bars, line, area, Heikin Ashi and Baseline (a line, area or baseline of the open, high, low or
@@ -744,13 +748,14 @@ cd $HOME   # never inside C:\Windows\System32
 git clone https://github.com/tamirgabgab/trade-nig-view.git chartlab; cd chartlab
 Copy-Item .env.example .env        # optional API keys
 .\scripts\setup.ps1                # backend + frontend dependencies
-.\scripts\dev.ps1                  # backend :8000 + frontend :5173
+.\scripts\dev.ps1                  # development: backend :8000 + Vite :5173, reloading
 .\scripts\test.ps1                 # all tests, lint, typecheck
 .\scripts\install-shortcut.ps1     # optional: a "ChartLab" icon that updates and opens the app
 ```
 
 The **ChartLab** icon pulls the latest version (`git pull --ff-only`, libraries reinstalled only when they changed, or when the last install failed),
-starts both servers and opens the browser; offline, it starts the version on disk. Other scripts:
+starts ChartLab as one process (the backend serves the built page on :5173 beside the API on :8000, rebuilding the
+page first when the update changed it) and opens the browser; offline, it starts the version on disk. Other scripts:
 `update.ps1`, `gen-api.ps1` (after a backend model change), `make-fixtures.ps1`, `collect-intraday.ps1`,
 `install-collector.ps1` and `backfill.ps1` (see [CLAUDE.md](CLAUDE.md) §3 for the full list).
 
@@ -766,7 +771,8 @@ cp .env.example .env
 ./scripts/setup.sh && ./scripts/dev.sh
 ```
 
-Then open http://localhost:5173 (app) and http://127.0.0.1:8000/api/docs (API docs). `OFFLINE=1` in `.env` serves
+Then open http://localhost:5173 (app) and http://127.0.0.1:8000/api/docs (API docs). To run it as the Windows icon
+does, one process with the built page: `cd backend; uv run python -m app.serve`. `OFFLINE=1` in `.env` serves
 committed fixtures only. The backend answers this machine only: another host name, or a change sent from another
 site's page, is refused (`CHARTLAB_ALLOWED_HOSTS`, [ADR 0056](docs/adr/0056-review3-v4-fixes.md)). End-to-end tests: `cd frontend; npx playwright install chromium; npm run e2e -- --trace off`.
 

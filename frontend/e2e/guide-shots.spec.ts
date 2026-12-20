@@ -8,7 +8,7 @@ import {
   claudeOn,
   clearDrawings,
   clearLedger,
-  freshStart,
+  freshStart as reset,
   openDetails,
   openTab,
   reload,
@@ -27,6 +27,12 @@ import { stubLessons } from './lessonsStub.ts';
 const IMG = join(import.meta.dirname, '..', '..', 'docs', 'guide', 'img');
 
 test.skip(!process.env['GUIDE_SHOTS'], 'run by scripts/guide-shots only');
+
+// The built page is ready before its bars (ADR 0207): a click on the chart waits for them.
+async function freshStart(page: Page) {
+  await reset(page);
+  await expect(page.getByLabel('Price legend').locator('[data-field="C"]')).toBeVisible();
+}
 test.use({ viewport: { width: 1280, height: 800 }, deviceScaleFactor: 2 });
 
 async function chartWithIndicators(page: Page) {

@@ -94,7 +94,7 @@ PLANNER_PAGES: set[str] = {
     "retirement",
     # Phase TY (TY4, ADR 0205).
     "deposit-rules",
-    # Phase TY (TY8 and TY9, ADR 0207).
+    # Phase TY (TY8 and TY9, ADR 0208).
     "net-worth-fan",
     "outcome-scatter",
     "waterfall",

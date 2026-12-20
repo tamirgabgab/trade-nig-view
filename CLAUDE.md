@@ -36,8 +36,9 @@ Treat every indicator like a DUT (golden model, directed + property tests, score
 | Task | PowerShell | bash |
 |---|---|---|
 | Install all | `.\scripts\setup.ps1` | `./scripts/setup.sh` |
-| Dev (backend :8000 + frontend :5173) | `.\scripts\dev.ps1` | `./scripts/dev.sh` |
-| Desktop shortcut (double-click → update + app opens) | `.\scripts\install-shortcut.ps1` (runs `dev.ps1 -Open`, which runs `update.ps1` first) | — |
+| Dev (backend :8000 with reload + Vite :5173) | `.\scripts\dev.ps1` | `./scripts/dev.sh` |
+| Desktop shortcut (double-click → update + app opens) | `.\scripts\install-shortcut.ps1` (runs `dev.ps1 -Open`, which runs `update.ps1` first, then the one process below) | — |
+| The app as one process: the API on :8000 and the built page on :5173, rebuilt first when the frontend's code changed (OP1, ADR 0207) | `cd backend; uv run python -m app.serve` | same |
 | Update checkout (ff-only pull, reinstall libs only if lock files changed) | `.\scripts\update.ps1` | `./scripts/update.sh` |
 | All tests + lint + typecheck | `.\scripts\test.ps1` | `./scripts/test.sh` |
 | Regenerate API types (after a backend model change) | `.\scripts\gen-api.ps1` | `./scripts/gen-api.sh` |
@@ -81,7 +82,7 @@ ruff), never `uv run <tool>`. The user's Windows blocks the unsigned launcher `.
 ("An Application Control policy has blocked this file", os error 4551).
 
 ## 4. Repo map
-- `backend/` — FastAPI app (`app/api`, `app/data/{providers,cache}`, `app/macro`, `app/planner`, `app/indicators`, `app/analysis`, `app/backtest`, `app/models`, `app/storage`, `app/tools` (XY7's read-only tool catalogue and the MCP server on it, ADR 0179), `app/errors.py`, `app/config.py`), `config/universe.toml`, `config/research/` (the research universe, QB4), and `tests/` (`unit`, `api`, `golden`, `property`, `fixtures`).
+- `backend/` — FastAPI app (`app/api`, `app/data/{providers,cache}`, `app/macro`, `app/planner`, `app/indicators`, `app/analysis`, `app/backtest`, `app/models`, `app/storage`, `app/tools` (XY7's read-only tool catalogue and the MCP server on it, ADR 0179), `app/serve.py` + `app/ui.py` (the one process and the built page, OP1, ADR 0207), `app/errors.py`, `app/config.py`), `config/universe.toml`, `config/research/` (the research universe, QB4), and `tests/` (`unit`, `api`, `golden`, `property`, `fixtures`).
 - `.claude/skills/` — the Claude skills over the app's API (`chartlab-*`, DT15, ADR 0136): a `SKILL.md` and a standard-library `run.py` each, and the shared `chartlab-common/chartlab_api.py`.
 - `strategies/` — the user's Python strategies (`SPEC` + `signals(bars, params, ind)`, ADR 0036), in git.
 - `frontend/` — React app (`src/api`, `src/chart`, `src/drawings`, `src/components`, `src/markets`, `src/planner`, `src/research`, `src/store`, `src/styles`, `src/test`), `e2e/`.

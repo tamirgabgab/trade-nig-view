@@ -21,7 +21,7 @@ from fastapi import FastAPI, Request, Response
 from fastapi.middleware.cors import CORSMiddleware
 from pydantic import SecretStr
 
-from app import __version__, display
+from app import __version__, display, ui
 from app.agent.journal import Journal
 from app.agent.meta_filter import Filters
 from app.agent.reconcile import AlpacaTape
@@ -1013,6 +1013,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:  # noqa: PLR0915 - 
         privacy_settings.router,
     ):
         app.include_router(router, prefix=API_PREFIX)
+    ui.mount(app, settings.chartlab_ui_dir)  # last: every API route first
     return app
 
 

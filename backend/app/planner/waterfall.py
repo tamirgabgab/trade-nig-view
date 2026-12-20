@@ -1,4 +1,4 @@
-"""The waterfall (TY9, ADR 0207): from the money an option put in to what it is worth at the end.
+"""The waterfall (TY9, ADR 0208): from the money an option put in to what it is worth at the end.
 
 Nominal, the steps add up to the option's end value :math:`W` exactly:
 

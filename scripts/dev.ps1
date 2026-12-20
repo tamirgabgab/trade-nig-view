@@ -1,11 +1,13 @@
 <#
 .SYNOPSIS
-    Run the backend (http://127.0.0.1:8000) and the frontend (http://localhost:5173) together.
-    Press Ctrl+C (or close the window) to stop both.
+    Development: the backend (http://127.0.0.1:8000, reloading on every change) and Vite's
+    frontend (http://localhost:5173) together. Press Ctrl+C (or close the window) to stop both.
 .PARAMETER Open
-    Open the app in the default browser once it is ready. Used by the desktop shortcut
-    (see install-shortcut.ps1). If ChartLab is already running, only the browser is opened.
-    With -Open the latest version is downloaded first (update.ps1) unless -NoUpdate is given.
+    The app as the desktop shortcut runs it (see install-shortcut.ps1), and the browser opened on
+    it: one process (app.serve, OP1) with the API on 8000 and the built page on
+    http://localhost:5173, rebuilt first when its code changed. If a ChartLab window is already
+    open, only the browser is opened. The latest version is downloaded first (update.ps1) unless
+    -NoUpdate is given.
 .PARAMETER NoUpdate
     With -Open: skip the automatic update and start the version already on disk.
 .EXAMPLE
@@ -23,8 +25,10 @@ $HealthUrl = 'http://127.0.0.1:8000/api/health'
 function Start-ChartLab {
     $Host.UI.RawUI.WindowTitle = 'ChartLab - close this window to stop'
 
-    if ((Test-Url $AppUrl) -and (Test-Url $HealthUrl)) {
-        Write-Host "ChartLab is already running at $AppUrl" -ForegroundColor Green
+    # Another ChartLab window (its PID file): show it. Not by the addresses: the hidden backend
+    # serves them too, and it gives way to this window (below).
+    if (Get-PidFile $ForegroundPid) {
+        Write-Host "ChartLab is already open at $AppUrl" -ForegroundColor Green
         if ($Open) { Start-Process $AppUrl }
         return
     }
@@ -35,6 +39,13 @@ function Start-ChartLab {
     Write-PidFile $ForegroundPid (Get-Process -Id $PID)
     Stop-BackgroundBackend
 
+    # A ChartLab started another way (python -m app.serve in a terminal) answers still: use it.
+    if ((Test-Url $AppUrl) -and (Test-Url $HealthUrl)) {
+        Write-Host "ChartLab is already running at $AppUrl" -ForegroundColor Green
+        if ($Open) { Start-Process $AppUrl }
+        return
+    }
+
     if ($Open -and -not $NoUpdate) {
         # Desktop shortcut: fetch the latest version and reinstall libraries if they changed.
         & "$PSScriptRoot\update.ps1"
@@ -42,27 +53,30 @@ function Start-ChartLab {
     }
 
     Assert-Command 'uv' 'Run .\scripts\setup.ps1 first.'
-    Assert-Command 'npm' 'Run .\scripts\setup.ps1 first.'
-
-    Write-Host '==> Backend on http://127.0.0.1:8000 (API docs: /api/docs)' -ForegroundColor Cyan
-    # 'python -m uvicorn' instead of the uvicorn.exe launcher: Windows Smart App Control /
-    # Application Control blocks the unsigned launcher .exe files that uv generates in .venv.
-    # --timeout-graceful-shutdown: an open page holds the live-price stream (/api/live) forever,
-    # and without a limit the server would wait for it on every stop and reload.
-    $uvicornArgs = @('run', 'python', '-m', 'uvicorn', '--factory', 'app.main:create_app', '--host', '127.0.0.1', '--port', '8000', '--timeout-graceful-shutdown', '3')
-    if (-not $Open) {
-        # Auto-reload only for development from a terminal. On Windows the uvicorn reloader restarts
-        # the server with a console Ctrl+C event, which also reaches this PowerShell window and
-        # closed the desktop-shortcut window without any error message.
-        $uvicornArgs += '--reload'
+    # 'python -m ...' instead of the .exe launchers: Windows Smart App Control / Application
+    # Control blocks the unsigned launcher .exe files that uv generates in .venv.
+    if ($Open) {
+        # One process (OP1): the API and the built page, rebuilt first when its code changed. No
+        # reload: on Windows the uvicorn reloader restarts the server with a console Ctrl+C
+        # event, which also reached this window and closed it without any error message.
+        Write-Host "==> ChartLab on $AppUrl (API on http://127.0.0.1:8000)" -ForegroundColor Cyan
+        $backendArgs = @('run', 'python', '-m', 'app.serve')
+    } else {
+        Assert-Command 'npm' 'Run .\scripts\setup.ps1 first.'
+        Write-Host '==> Backend on http://127.0.0.1:8000 (API docs: /api/docs)' -ForegroundColor Cyan
+        # --timeout-graceful-shutdown: an open page holds the live-price stream (/api/live)
+        # forever, and without a limit the server would wait for it on every stop and reload.
+        $backendArgs = @('run', 'python', '-m', 'uvicorn', '--factory', 'app.main:create_app', '--host', '127.0.0.1', '--port', '8000', '--timeout-graceful-shutdown', '3', '--reload')
     }
     $backend = Start-Process -FilePath 'uv' -NoNewWindow -PassThru -WorkingDirectory $BackendDir `
-        -ArgumentList $uvicornArgs
+        -ArgumentList $backendArgs
+    $null = $backend.Handle  # Windows PowerShell 5.1 gives the exit code only after this
 
     # Wait until the API answers, and stop early with a clear message if the backend dies.
-    # The first start after an update can take a minute: Windows Defender scans pandas/numpy.
+    # The first start after an update can take a minute: Windows Defender scans pandas/numpy, and
+    # with -Open the page is built first when its code changed (longer on a slow machine).
     $started = Get-Date
-    $deadline = $started.AddSeconds(180)
+    $deadline = $started.AddSeconds($(if ($Open) { 600 } else { 180 }))
     $nextNote = $started.AddSeconds(15)
     $ready = $false
     while ((Get-Date) -lt $deadline -and -not $backend.HasExited) {
@@ -79,23 +93,32 @@ function Start-ChartLab {
     }
     if (-not $ready) {
         if (-not $backend.HasExited) { taskkill /PID $backend.Id /T /F | Out-Null }
-        throw 'Backend did not start (see the error above). Frontend was not started.'
+        throw 'Backend did not start (see the error above).'
     }
     Write-Host '==> Backend is up' -ForegroundColor Green
 
     try {
-        Write-Host "==> Frontend on $AppUrl" -ForegroundColor Cyan
-        if ($Open) { Write-Host '==> Opening the browser...' -ForegroundColor Cyan }
-        Push-Location $FrontendDir
-        $viteArgs = @()
-        if ($Open) { $viteArgs += '--open' }
-        npm run dev -- @viteArgs
-        $frontendCode = $LASTEXITCODE
-        if ($frontendCode -ne 0) {
-            throw "Frontend stopped with exit code $frontendCode (see the error above)."
+        if ($Open) {
+            Write-Host '==> Opening the browser... (close this window to stop ChartLab)' -ForegroundColor Cyan
+            Start-Process $AppUrl
+            while (-not $backend.HasExited) { Start-Sleep -Milliseconds 500 }
+            # 0xC000013A: stopped by Ctrl+C or by closing the window.
+            if ($backend.ExitCode -notin @(0, -1073741510)) {
+                throw "ChartLab stopped with exit code $($backend.ExitCode) (see the error above)."
+            }
+        } else {
+            Write-Host "==> Frontend on $AppUrl" -ForegroundColor Cyan
+            Push-Location $FrontendDir
+            try {
+                npm run dev
+                if ($LASTEXITCODE -ne 0) {
+                    throw "Frontend stopped with exit code $LASTEXITCODE (see the error above)."
+                }
+            } finally {
+                Pop-Location
+            }
         }
     } finally {
-        Pop-Location
         if (-not $backend.HasExited) {
             Write-Host '==> Stopping backend' -ForegroundColor Cyan
             if ($IsWindows -or $env:OS -eq 'Windows_NT') {

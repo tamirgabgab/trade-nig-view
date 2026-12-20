@@ -37,6 +37,8 @@ test.beforeEach(async ({ page }) => {
   await clearDrawings(page);
   await freshStart(page);
   await expect(page.getByLabel('Price legend')).toContainText('Apple Inc.');
+  // The bars too, as drawings.spec: a click before them draws nothing.
+  await expect(page.getByLabel('Price legend').locator('[data-field="C"]')).toBeVisible();
 });
 
 test('an indicator: Save as my default, a new one opens with it; a saved layout keeps its own', async ({

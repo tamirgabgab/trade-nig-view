@@ -1,4 +1,4 @@
-"""The breakeven map (TY9, ADR 0207): the pair's difference over a grid of the apartments'
+"""The breakeven map (TY9, ADR 0208): the pair's difference over a grid of the apartments'
 yearly appreciation :math:`a` and the market's yearly return :math:`m`, each a constant rate
 (``Change(appreciation=a, market_return=m)``: every apartment's value grows at :math:`a`, every
 account holds one asset growing at :math:`m`, C's and D's too), and on each row of :math:`m` the

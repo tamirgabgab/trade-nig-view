@@ -239,7 +239,7 @@ it('the default heatmap tile (40%) keeps the text readable in every theme', () =
   }
 });
 
-// TY9 (ADR 0207): the breakeven map's diverging scale, as the dataviz validator checks a ramp.
+// TY9 (ADR 0208): the breakeven map's diverging scale, as the dataviz validator checks a ramp.
 it('each arm of the breakeven map steps away from the grey in lightness, and the poles stay apart', () => {
   for (const t of THEMES) {
     const vars = tokens(t, 'blue');

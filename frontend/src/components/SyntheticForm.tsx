@@ -1,5 +1,5 @@
 import { useQueryClient } from '@tanstack/react-query';
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { lazy, Suspense, useEffect, useMemo, useRef, useState } from 'react';
 
 import { SCENARIOS, type Scenario } from '../api/lab.ts';
 import {
@@ -29,7 +29,7 @@ import confirm from './ConfirmDialog.module.css';
 import { DateField } from './DateField.tsx';
 import { daysBetween } from './dateText.ts';
 import panel from './IndicatorSettingsPanel.module.css';
-import { LearnPage } from './LearnPage.tsx';
+import { LazyBoundary } from './LazyBoundary.tsx';
 import { LearnNavigation } from './learnNavigation.ts';
 import { chartPair, openPairSymbol } from './openPairSymbol.ts';
 import { PairFields } from './PairFields.tsx';
@@ -49,6 +49,9 @@ import styles from './SyntheticSymbolDialog.module.css';
 import { datesIn } from './calendar.ts';
 import { NumberInput } from './NumberInput.tsx';
 import { Button } from './Button.tsx';
+
+// The learn page (KaTeX, markdown) loads with its first opening, not with the app (OP1).
+const LearnPage = lazy(() => import('./LearnPage.tsx').then((m) => ({ default: m.LearnPage })));
 
 const DEFAULT_BARS = 2500;
 
@@ -409,10 +412,14 @@ export function SyntheticForm({ stored, deleteFirst, onClose }: FormProps) {
           </Button>
           {/* A link to another page shows it here too (the drawer is under the dialog). */}
           <LearnNavigation value={setLearning}>
-            <LearnPage
-              slug={learning.split('#')[0] ?? learning}
-              anchor={learning.split('#')[1] ?? null}
-            />
+            <LazyBoundary>
+              <Suspense fallback={<p role="status">Loading…</p>}>
+                <LearnPage
+                  slug={learning.split('#')[0] ?? learning}
+                  anchor={learning.split('#')[1] ?? null}
+                />
+              </Suspense>
+            </LazyBoundary>
           </LearnNavigation>
         </div>
       )}

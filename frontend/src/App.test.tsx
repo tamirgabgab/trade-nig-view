@@ -236,7 +236,7 @@ describe('App shell', () => {
     });
     renderWithQuery(<App />);
     await user.click(screen.getByRole('button', { name: 'Settings' }));
-    const dialog = screen.getByRole('dialog', { name: 'Settings' });
+    const dialog = await screen.findByRole('dialog', { name: 'Settings' }); // loaded on first opening (OP1)
     await user.click(within(dialog).getByRole('tab', { name: 'Dates & time' }));
     await user.selectOptions(within(dialog).getByLabelText('Time zone'), 'UTC');
     expect(screen.getByTitle('Chart time zone: UTC')).toBeInTheDocument();

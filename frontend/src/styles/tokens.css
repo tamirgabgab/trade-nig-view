@@ -47,7 +47,7 @@
   --color-corr-neg: #ef7d1a;
   /* The breakeven map (TY9): blue where the pair's first option ends ahead, orange where the
      second does, grey at zero; each arm 25% steps into the grey (checked with the dataviz
-     validator, ADR 0207). The scatter's colour scale is the blue arm. */
+     validator, ADR 0208). The scatter's colour scale is the blue arm. */
   --color-map-a: #3987e5;
   --color-map-b: #d95926;
   --color-map-zero: #383838;

@@ -1,7 +1,7 @@
 # Getting started
 
-ChartLab is a charting and research platform that runs on your own computer: a Python backend on port 8000 and a
-web page on port 5173. It shows market data, computes indicators, backtests strategies, runs saved models on paper
+ChartLab is a charting and research platform that runs on your own computer: one Python process that serves its API
+on port 8000 and its web page on port 5173. It shows market data, computes indicators, backtests strategies, runs saved models on paper
 and plans a home against the market. It never trades: nothing in it can place an order, and nothing it shows is financial advice.
 
 ![The chart view on the test data](img/overview.png)
@@ -29,10 +29,11 @@ Copy-Item .env.example .env
 
 ## Start the app
 
-- `.\scripts\dev.ps1` starts the backend (http://127.0.0.1:8000) and the page (http://localhost:5173); open the page
-  in a browser. Closing the PowerShell window stops both.
 - `.\scripts\install-shortcut.ps1` puts a **ChartLab** icon on the desktop. A double-click updates the app (below),
-  starts both servers and opens the browser.
+  starts it and opens the browser at http://localhost:5173. It is one process: the backend serves the page beside its
+  API, and builds the page again first when an update changed it (a few seconds). Closing its window stops it.
+- `.\scripts\dev.ps1` is for working on the code: the backend (http://127.0.0.1:8000) and Vite's page
+  (http://localhost:5173), which reloads on every change. Closing the PowerShell window stops both.
 - The backend answers this computer only: another host name, or a change sent from another site's page, is
   refused.
 - The API's own page is http://127.0.0.1:8000/api/docs, for the curious.

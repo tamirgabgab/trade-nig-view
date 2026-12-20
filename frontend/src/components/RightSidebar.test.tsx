@@ -1,4 +1,4 @@
-import { act, fireEvent, screen, within } from '@testing-library/react';
+import { act, fireEvent, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 
 import type { Gap } from '../api/analysis.ts';
@@ -247,7 +247,10 @@ describe('RightSidebar', () => {
 
     await user.click(screen.getByRole('button', { name: 'Show data window' }));
     const data = screen.getByRole('region', { name: 'Data window' });
-    expect(data).toHaveTextContent('Wed 18 Nov 2026');
+    // The tab's code loads with its first opening (OP1).
+    await waitFor(() => {
+      expect(data).toHaveTextContent('Wed 18 Nov 2026');
+    });
     expect(data).toHaveTextContent('Close12.50');
     // The crosshair on the first bar shows that bar.
     act(() => {
@@ -263,7 +266,9 @@ describe('RightSidebar', () => {
     await user.click(screen.getByRole('button', { name: 'More tabs' }));
     await user.click(screen.getByRole('menuitemcheckbox', { name: 'Gaps' }));
     const gaps = screen.getByRole('region', { name: 'Gaps' });
-    expect(gaps).toHaveTextContent('1 gap, 1 open');
+    await waitFor(() => {
+      expect(gaps).toHaveTextContent('1 gap, 1 open');
+    });
     await user.click(within(gaps).getByRole('button', { name: /9\.09%/ }));
     expect(useChartDataStore.getState().focus).toMatchObject({ time: '2026-11-18' });
 

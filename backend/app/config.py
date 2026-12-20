@@ -28,11 +28,15 @@ class Settings(BaseSettings):
         default_factory=lambda: ["http://localhost:5173"]
     )
     # The names this machine answers to: any other Host (DNS rebinding) or a change from a page of
-    # another origin (CSRF) is refused (ADR 0056). Both servers listen on 127.0.0.1 only.
+    # another origin (CSRF) is refused (ADR 0056). Both ports listen on this machine only
+    # (ADR 0207).
     chartlab_allowed_hosts: Annotated[list[str], NoDecode] = Field(
         default_factory=lambda: ["localhost", "127.0.0.1", "::1"]
     )
     log_level: str = "INFO"
+    # The built frontend served at / (OP1, ADR 0207): set by the launcher (app.serve) and the E2E
+    # backend; empty (development, the tests): the API only.
+    chartlab_ui_dir: Path | None = None
 
     # Market data
     data_providers: Annotated[list[str], NoDecode] = Field(
@@ -75,6 +79,7 @@ class Settings(BaseSettings):
         "telegram_bot_token",
         "telegram_chat_id",
         "backup_dir",
+        "chartlab_ui_dir",
         mode="before",
     )
     @classmethod

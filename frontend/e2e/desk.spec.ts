@@ -27,7 +27,11 @@ test('DT14: one trade on the Desk, from the scan to the journal', async ({ page 
   });
   await openTab(page, 'Desk');
   const steps = page.getByRole('list', { name: 'Desk steps' });
-  const step = (name: string) => steps.getByRole('listitem').filter({ hasText: name });
+  // By the step's title: while the scan loads, Trigger's reason says "Scanning" too.
+  const step = (name: string) =>
+    steps
+      .getByRole('listitem')
+      .filter({ has: page.getByRole('heading', { name: new RegExp(`^${name}`) }) });
   const open = async (name: string) => {
     await step(name)
       .getByRole('button', { name: new RegExp(`^${name}`) })
@@ -149,7 +153,11 @@ test('DT14: a Run that is not of this drawing is stale on the Desk, and done aga
     .toEqual(['trade_plan']);
   await openTab(page, 'Desk');
   const steps = page.getByRole('list', { name: 'Desk steps' });
-  const step = (name: string) => steps.getByRole('listitem').filter({ hasText: name });
+  // By the step's title: while the scan loads, Trigger's reason says "Scanning" too.
+  const step = (name: string) =>
+    steps
+      .getByRole('listitem')
+      .filter({ has: page.getByRole('heading', { name: new RegExp(`^${name}`) }) });
   const open = async (name: string) => {
     await step(name)
       .getByRole('button', { name: new RegExp(`^${name}`) })

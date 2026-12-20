@@ -1,4 +1,4 @@
-"""``/api/planner/map``: the pair's breakeven map (TY9, ADR 0207), at once or as a job."""
+"""``/api/planner/map``: the pair's breakeven map (TY9, ADR 0208), at once or as a job."""
 
 from __future__ import annotations
 

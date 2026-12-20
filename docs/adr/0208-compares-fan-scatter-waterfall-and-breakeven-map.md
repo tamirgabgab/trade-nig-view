@@ -1,4 +1,4 @@
-# ADR 0207 — Compare's fan, scatter, waterfall and breakeven map
+# ADR 0208 — Compare's fan, scatter, waterfall and breakeven map
 
 - Status: Accepted (2026-12-20)
 - Rounds: TY8 and TY9 (`docs/TY_PLAN.md`), in one session; the user's answers are under "Answers (2026-12-20, before

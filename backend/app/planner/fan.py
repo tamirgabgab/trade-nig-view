@@ -1,4 +1,4 @@
-"""The fan and the scatter's colours (TY8, ADR 0207).
+"""The fan and the scatter's colours (TY8, ADR 0208).
 
 The fan is each option's real net worth month by month over many realizations: Simulate's worlds,
 or Run history's windows aligned by the month from each one's first day. On month :math:`k` of a

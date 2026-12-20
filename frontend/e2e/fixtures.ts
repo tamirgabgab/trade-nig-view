@@ -243,11 +243,13 @@ export async function openTab(page: Page, title: string): Promise<void> {
   });
   if ((await button.count()) > 0) {
     await button.click();
-    return;
+  } else {
+    await rail.getByRole('button', { name: 'More tabs' }).click();
+    await page
+      .getByRole('menu', { name: 'More tabs' })
+      .getByRole(isPage ? 'menuitem' : 'menuitemcheckbox', { name: title, exact: true })
+      .click();
   }
-  await rail.getByRole('button', { name: 'More tabs' }).click();
-  await page
-    .getByRole('menu', { name: 'More tabs' })
-    .getByRole(isPage ? 'menuitem' : 'menuitemcheckbox', { name: title, exact: true })
-    .click();
+  // A tab's code loads with its first opening (ADR 0207): a spec that counts its controls waits.
+  await expect(page.locator('[data-chunk]')).toHaveCount(0);
 }
