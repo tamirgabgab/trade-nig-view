@@ -121,6 +121,14 @@ gain), and a fund carries no loss; an account's part pays its fee from the sale,
 realization, and each step of the month is taken by all of them together (``run_many``). One
 plan is a batch of one (``run``).
 
+**Stop and resume** (TY10, ``resume_many``). What the loop carries from a month to the next (the
+books, the loss carried, each rule's memory) is a ``State``, taken after a month's sale; a run can
+stop after a month and give it, and another can go on from it, on the same plan's grid of all
+:math:`T + 1` month dates (the decision months, the CPI's base and the months left are read by
+the month's number). A state of one realization spreads over many: the plan against reality runs
+its actual past once and goes on from it in every world. The months up to the state's are not
+run again: nothing is sold on them and none of them is short.
+
 The sale, its tax and the fee are one event on the month date. (The market account of
 ``app.planner.market`` charges fees at calendar month ends and taxes everything at the end.)
 
@@ -152,6 +160,7 @@ value less the selling costs, the loan with its early-repayment fee, and the bet
 
 from __future__ import annotations
 
+import copy
 import math
 from collections.abc import Sequence
 from dataclasses import dataclass, replace
@@ -399,6 +408,51 @@ class Many:
     carried: FloatArray
 
 
+def _repeat[A: np.generic](values: npt.NDArray[A], n: int) -> npt.NDArray[A]:
+    """A copy for ``n`` realizations: one realization's row repeated, or the ``n`` rows."""
+    if values.shape[0] not in (1, n):
+        raise PlanError("A state spreads from one realization or keeps its own")
+    return np.repeat(values, n // values.shape[0], axis=0)
+
+
+@dataclass(slots=True, eq=False)
+class State:
+    """What the loop over the months carries on after month ``month``'s sale (see **Stop and
+    resume** in the module docstring): ``(N,)`` arrays, the books' ``(N, ...)``."""
+
+    month: int
+    balance: FloatArray
+    books: list[_Pooled | _Running]
+    carried: list[FloatArray]
+    #: A target's balance aimed at and its amount; Guardrails' amount and the year's growth;
+    #: VPW's amount; a floor and a ceiling's amount the month before (see ``_run``).
+    aim: FloatArray
+    owes: FloatArray
+    real: FloatArray
+    grew: FloatArray
+    pays: FloatArray
+    last: FloatArray
+    held: npt.NDArray[np.bool_]
+    debt: FloatArray
+    home_sold: IntArray
+    cause: npt.NDArray[np.str_]
+    #: The slot before the first part's new money (None: it joins one pooled lot).
+    newest: int | None
+
+    def spread(self, n: int) -> State:
+        """A copy of its own for ``n`` realizations (a run goes on in place)."""
+        rows = {name: _repeat(getattr(self, name), n) for name in STATE_ROWS}
+        books = [book.spread(n) for book in self.books]
+        return replace(self, books=books, carried=[_repeat(c, n) for c in self.carried], **rows)
+
+
+#: ``State``'s arrays with a row a realization.
+STATE_ROWS = (
+    *("balance", "aim", "owes", "real", "grew", "pays", "last", "held", "debt"),
+    *("home_sold", "cause"),
+)
+
+
 def assumed_grid(months: int, rate: float, cpi: FloatArray, *, real: bool = False) -> Grid:
     """One asset that grows by ``rate`` a year (an effective rate, in nominal shekels),
     compounded monthly. ``real``: the cost is linked to the CPI."""
@@ -627,6 +681,16 @@ class _Pooled:
     def held(self) -> Lots:
         return Lots(self.units.copy(), self.basis.copy())
 
+    def spread(self, n: int) -> _Pooled:
+        return _Pooled(_repeat(self.units, n), _repeat(self.basis, n))
+
+
+#: ``_Running``'s arrays with a row a realization.
+RUNNING = (
+    *("units", "paid", "per_unit", "sum_units", "sum_cost", "at", "lot", "before"),
+    *("reinvested", "scale"),
+)
+
 
 class _Running:
     """Known lots read from their running totals (see *Running totals* in the module docstring):
@@ -755,12 +819,40 @@ class _Running:
             self.scale[:, None, None] * left, left * (self.per_unit + self.reinvested[:, None])
         )
 
+    def spread(self, n: int) -> _Running:
+        new = copy.copy(self)
+        for name in RUNNING:
+            setattr(new, name, _repeat(getattr(self, name), n))
+        new.rows = np.arange(n)[:, None]
+        return new
+
 
 def run_many(plan: Plan, grid: Grid, home: Home | None = None, lots: Lots | None = None) -> Many:
     """Run the plan on many realizations at once (see the module docstring): the grid's arrays
     are ``(N, T + 1, assets)`` and ``(N, T + 1)``, the apartment's ``(N, T + 1)``, known lots
     ``(N, lots, assets)``. Every step of the loop over the months is taken by all the
     realizations together."""
+    return _many(plan, grid, home, lots)[0]
+
+
+def resume_many(
+    plan: Plan, grid: Grid, state: State | None, stop: int | None = None
+) -> tuple[Many, State]:
+    """``run_many`` on one account (no apartment, no known lots) from ``state`` (None: the first
+    day) to month ``stop`` (None: the last), and the state after it (see **Stop and resume** in
+    the module docstring). ``grid`` has the plan's :math:`T + 1` month dates; a state of one
+    realization is spread over its N."""
+    return _many(plan, grid, None, None, state, stop)
+
+
+def _many(
+    plan: Plan,
+    grid: Grid,
+    home: Home | None,
+    lots: Lots | None,
+    begin: State | None = None,
+    stop: int | None = None,
+) -> tuple[Many, State]:
     n, months, assets = grid.unit.shape[0], grid.unit.shape[1] - 1, grid.unit.shape[2]
     weights = _weights(plan, assets, home, (n, months + 1), lots is not None)
     book: _Pooled | _Running
@@ -768,7 +860,11 @@ def run_many(plan: Plan, grid: Grid, home: Home | None = None, lots: Lots | None
         (plan.capital * weights / grid.unit[:, 0])[:, None],
         (plan.cost_share * plan.capital * weights / grid.level[:, 0])[:, None],
     )
-    if lots is None and plan.rule is not Rule.TARGET:
+    newest = None if lots is None else lots.units.shape[1] - 1
+    if begin is not None:
+        begin = begin.spread(n)
+        book, newest = begin.books[0], begin.newest
+    elif lots is None and plan.rule is not Rule.TARGET:
         # One pooled lot: its cost is a share of its value, and new money joins it.
         book = _Pooled(*start)
     else:
@@ -783,6 +879,7 @@ def run_many(plan: Plan, grid: Grid, home: Home | None = None, lots: Lots | None
             np.concatenate([lots.basis, room], axis=1),
             lots.units.shape[1],
         )
+        newest = lots.units.shape[1] - 1
     terms = Part(
         grid,
         Lots(np.empty(0), np.empty(0)),
@@ -793,8 +890,7 @@ def run_many(plan: Plan, grid: Grid, home: Home | None = None, lots: Lots | None
         plan.sell,
         np.full(n, plan.carried),
     )
-    newest = None if lots is None else lots.units.shape[1] - 1
-    return _run(plan, weights, [(book, terms)], home, newest)
+    return _run(plan, weights, [(book, terms)], home, newest, begin, stop)
 
 
 def run_parts(plan: Plan, parts: Sequence[Part]) -> Many:
@@ -820,8 +916,8 @@ def run_parts(plan: Plan, parts: Sequence[Part]) -> Many:
             units, basis = np.concatenate([units, room], 1), np.concatenate([basis, room], 1)
         books.append((_Running(units, basis, used), replace(part, carried=carried)))
     if not new_money:
-        return _run(plan, None, books, None, None)
-    return _run(plan, weights, books, None, parts[0].lots.units.shape[1] - 1)
+        return _run(plan, None, books, None, None)[0]
+    return _run(plan, weights, books, None, parts[0].lots.units.shape[1] - 1)[0]
 
 
 def _run(  # noqa: PLR0912, PLR0915 - one loop over the months, as the docstring reads
@@ -830,9 +926,12 @@ def _run(  # noqa: PLR0912, PLR0915 - one loop over the months, as the docstring
     books: list[tuple[_Pooled | _Running, Part]],
     home: Home | None,
     newest: int | None,
-) -> Many:
+    begin: State | None = None,
+    stop: int | None = None,
+) -> tuple[Many, State]:
     """The months of a plan (``weights``: the first part's, which new money buys; None: none
-    comes)."""
+    comes), from ``begin`` (None: the first day; its books are ``books``') to month ``stop``
+    (None: the last), and the state after it."""
     grid = books[0][1].grid
     n, months = grid.unit.shape[0], grid.unit.shape[1] - 1
     keeps = [1.0 - part.sell for _, part in books]
@@ -867,6 +966,19 @@ def _run(  # noqa: PLR0912, PLR0915 - one loop over the months, as the docstring
     cause = np.full(n, "", dtype="<U7")
     if home is not None:
         worth[:, 0] = home.worth[:, 0]
+    first, end = 0, months if stop is None else stop
+    if begin is not None:
+        first, carried = begin.month, begin.carried
+        balance[:, first] = begin.balance
+        aim, owes, real, grew, pays, last = (
+            begin.aim,
+            begin.owes,
+            begin.real,
+            begin.grew,
+            begin.pays,
+            begin.last,
+        )
+        held, debt, home_sold, cause = begin.held, begin.debt, begin.home_sold, begin.cause
 
     def invest(money: FloatArray, k: int) -> None:
         # The pooled lot, or the month's own new lot.
@@ -939,7 +1051,7 @@ def _run(  # noqa: PLR0912, PLR0915 - one loop over the months, as the docstring
             fraction = np.where(searching, np.where(inside, step, (low + high) / 2.0), fraction)
         return np.where(nothing, 0.0, np.where(everything, 1.0, fraction))
 
-    for k in range(1, months + 1):
+    for k in range(first + 1, end + 1):
         for book, part in books:
             book.dividends(part.grid.reinvested[:, k])
         now = account(k)
@@ -1091,15 +1203,15 @@ def _run(  # noqa: PLR0912, PLR0915 - one loop over the months, as the docstring
         )
         if target:
             missed[:, k] |= over | (balance[:, k] < plan.floor * index)
-    liquidation = worth[:, -1]
+    liquidation = worth[:, end]
     for (_, part), (value, proceeds, gain, _), loss in zip(
-        books, account(months), carried, strict=True
+        books, account(end), carried, strict=True
     ):
         del value
         liquidation = (
             proceeds
-            - part.gains_tax[-1] * np.maximum(gain - loss, 0.0)
-            - part.whole_tax[-1] * proceeds
+            - part.gains_tax[end] * np.maximum(gain - loss, 0.0)
+            - part.whole_tax[end] * proceeds
             + liquidation
         )
     # The last month kept (0: none), and the first short one (0: none).
@@ -1109,7 +1221,7 @@ def _run(  # noqa: PLR0912, PLR0915 - one loop over the months, as the docstring
     first_short = np.where(short > 0, np.argmax(missed, axis=1), 0)
     # A target rule fails at its first failed month (it may pay again after it).
     depleted = first_short if target else np.where(last_kept < months, last_kept + 1, 0)
-    return Many(
+    many = Many(
         balance,
         sold,
         commission,
@@ -1131,6 +1243,11 @@ def _run(  # noqa: PLR0912, PLR0915 - one loop over the months, as the docstring
         books[0][0].held(),
         carried[0],
     )
+    state = State(
+        end, balance[:, end], [book for book, _ in books], carried, aim, owes, real, grew, pays,
+        last, held, debt, home_sold, cause, newest,
+    )  # fmt: skip
+    return many, state
 
 
 def _share(

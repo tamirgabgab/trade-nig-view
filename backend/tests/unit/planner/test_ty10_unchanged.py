@@ -90,7 +90,7 @@ def test_the_engine_reads_as_before() -> None:
     for name, many in cases().items():
         got.update(arrays(name, many))
     if os.environ.get("TY10_RECORD") == "1" and not FIXTURE.exists():
-        np.savez_compressed(FIXTURE, **got)
+        np.savez_compressed(FIXTURE, allow_pickle=False, **got)
     with np.load(FIXTURE) as before:
         assert sorted(before.files) == sorted(got)
         for key, value in got.items():
