@@ -60,7 +60,7 @@ from dataclasses import dataclass
 
 import numpy as np
 
-from app.models.bars import FloatArray
+from app.models.bars import FloatArray, IntArray
 from app.models.synthetic import YEAR_BARS, ReturnShape
 
 FLOOR = -0.99
@@ -149,21 +149,22 @@ class Targets:
 MIN_LIFT = 0.5
 
 
-def targets(shape: ReturnShape) -> Targets:
+def targets(shape: ReturnShape, year: float = YEAR_BARS) -> Targets:
+    """The layers' targets for steps of which ``year`` make a year (days; TY6's worlds: 12)."""
     mu, sigma, phi = shape.mean_pct / 100, shape.vol_pct / 100, shape.memory
-    n = round(YEAR_BARS)
+    n = round(year)
     lags = np.arange(1, n)
     cross = float(np.sum((n - lags) * phi**lags))
     gamma0 = (sigma**2 - shape.jump_variance) / (n + 2 * cross)
-    m0 = (1 + mu) ** (1 / YEAR_BARS) - 1
+    m0 = (1 + mu) ** (1 / year) - 1
     lift = 1 + gamma0 * cross / (1 + m0) ** 2  # the memory's share of a year's growth
     if lift < MIN_LIFT:  # m would be complex (<= 0) or run off (V4-5)
         raise ValueError(
             "A memory this negative cannot carry sigma's variance: a memory nearer 0 or a smaller"
             " sigma"
         )
-    m = ((1 + mu) / lift) ** (1 / YEAR_BARS) - 1
-    jump_rate = shape.jumps_per_year / YEAR_BARS
+    m = ((1 + mu) / lift) ** (1 / year) - 1
+    jump_rate = shape.jumps_per_year / year
     mu_j, sd_j = shape.jump_mean_pct / 100, shape.jump_sd_pct / 100
     s = math.sqrt(gamma0 + jump_rate * (mu_j**2 + sd_j**2))
     return Targets(m, gamma0, gamma0 * (1 - phi**2), jump_rate, s)
@@ -181,11 +182,14 @@ class ParametricPath:
     floored: int
 
 
-def parametric_returns(shape: ReturnShape, n: int, seed: int) -> ParametricPath:
-    """The layered daily returns (module docstring)."""
-    t = targets(shape)
-    z = standard_shocks(shape, n, seed)
+def layered(
+    shape: ReturnShape, t: Targets, z: FloatArray, counts: IntArray, sizes: FloatArray
+) -> tuple[FloatArray, FloatArray, FloatArray]:
+    """The returns :math:`m + D_t + J_t` from standardised shocks ``z``, jump counts and jump
+    sizes (module docstring), before ``exact`` and the floor; each step's diffusion variance
+    :math:`h_t`; and the jumps."""
     a, b, phi = shape.garch_alpha, shape.garch_beta, shape.memory
+    n = len(z)
     h = np.empty(n)
     d = np.empty(n)
     var, prev = t.q, 0.0
@@ -195,11 +199,18 @@ def parametric_returns(shape: ReturnShape, n: int, seed: int) -> ParametricPath:
         prev = e / math.sqrt(1 - phi**2) if i == 0 else phi * prev + e
         d[i] = prev
         var = t.q * (1 - a - b) + a * e * e + b * var
-    counts = np.random.default_rng([seed, 2]).poisson(t.jump_rate, n)
-    sizes = np.random.default_rng([seed, 3]).standard_normal(n)
     mu_j, sd_j = shape.jump_mean_pct / 100, shape.jump_sd_pct / 100
     jumps = counts * mu_j + np.sqrt(counts) * sd_j * sizes
-    returns = t.m + d + jumps - t.jump_rate * mu_j
+    return t.m + d + jumps - t.jump_rate * mu_j, h, jumps
+
+
+def parametric_returns(shape: ReturnShape, n: int, seed: int) -> ParametricPath:
+    """The layered daily returns (module docstring)."""
+    t = targets(shape)
+    z = standard_shocks(shape, n, seed)
+    counts = np.random.default_rng([seed, 2]).poisson(t.jump_rate, n)
+    sizes = np.random.default_rng([seed, 3]).standard_normal(n)
+    returns, h, jumps = layered(shape, t, z, counts, sizes)
     scale = 1.0
     if shape.exact and n > 1:
         scale = t.s / returns.std()
