@@ -101,6 +101,7 @@ SPECS: dict[str, WorldSpec] = {
     "spliced": spliced(),
     "spliced_model": spliced(market=(0.07, 0.15)),
     "spliced_uncertain": spliced(uncertainty=120),
+    "spliced_assumed": spliced(inflation=InflationSpec(mean=0.02, sd=0.01, persistence=0.3)),
 }
 
 
