@@ -82,6 +82,11 @@ def test_each_world_and_window_has_its_colours(client: TestClient) -> None:
     assert all(w["market_return"] is not None for w in windows)
     # The e2e plan assumes a constant inflation: the same rate in every window.
     assert {round(w["inflation"], 3) for w in windows} == {0.025}
+    # A goal's scatter plots each window's real end values: the end value's objective.
+    for w in windows:
+        assert w["x_wealth_real"] == pytest.approx(w["x_objective"], rel=1e-12)
+        assert w["y_wealth_real"] == pytest.approx(w["y_objective"], rel=1e-12)
+        assert w["x_wealth_real"] < w["x_wealth"]  # in the window's first day's shekels
 
 
 def test_a_clicked_world_is_that_world_alone(client: TestClient) -> None:

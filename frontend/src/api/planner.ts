@@ -212,6 +212,51 @@ export const simulateScenario = (request: SimulateRequest, watch?: JobWatch, bac
     ? runJob('/planner/simulate/job', request, '/planner/simulate/jobs', parseSimulation, watch)
     : apiPost('/planner/simulate', request, parseSimulation);
 
+/** POST /api/planner/simulate/world and /api/planner/study/window: one clicked world's or start's
+ *  net worth along the plan (TY8). */
+export type PathResult = Schemas['PathOut'];
+export type FanResult = Schemas['FanOut'];
+export type WaterfallStep = Schemas['WaterfallStep'];
+
+export function parsePath(body: unknown): PathResult {
+  if (
+    !isRecord(body) ||
+    !isRecord(body['paths']) ||
+    !Array.isArray(body['paths']['x']) ||
+    !Array.isArray(body['paths']['y']) ||
+    !Array.isArray(body['wealth'])
+  ) {
+    throw new Error('Unexpected /api/planner world or window response');
+  }
+  return body as unknown as PathResult;
+}
+
+export const simulateWorld = (request: Schemas['WorldRequest']) =>
+  apiPost('/planner/simulate/world', request, parsePath);
+
+export const studyWindow = (request: Schemas['WindowRequest']) =>
+  apiPost('/planner/study/window', request, parsePath);
+
+/** POST /api/planner/map/job: the pair's difference over appreciation × market return (TY9), in
+ *  the background with its progress and Cancel. */
+export type BreakevenMap = Schemas['BreakevenMapOut'];
+
+export function parseBreakevenMap(body: unknown): BreakevenMap {
+  if (
+    !isRecord(body) ||
+    !Array.isArray(body['cells']) ||
+    !Array.isArray(body['line']) ||
+    !Array.isArray(body['appreciations']) ||
+    !Array.isArray(body['market_returns'])
+  ) {
+    throw new Error('Unexpected /api/planner/map response');
+  }
+  return body as unknown as BreakevenMap;
+}
+
+export const breakevenMap = (request: ScenarioRequest, watch?: JobWatch) =>
+  runJob('/planner/map/job', request, '/planner/map/jobs', parseBreakevenMap, watch);
+
 /** POST /api/planner/withdraw: a starting capital, a withdrawal rule, and what is left. */
 export type WithdrawRequest = Schemas['WithdrawRequest'];
 export type WithdrawResult = Schemas['WithdrawResponse'];

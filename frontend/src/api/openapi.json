@@ -19395,6 +19395,95 @@
         "title": "Band",
         "description": "Where the decision flips: at ``lo`` (equal to ``hi``), or anywhere on a flat step; null:\nno end that side (JSON has no infinity)."
       },
+      "BandOut": {
+        "properties": {
+          "status": {
+            "type": "string",
+            "enum": [
+              "ready",
+              "computing",
+              "failed",
+              "none"
+            ],
+            "title": "Status"
+          },
+          "note": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Note",
+            "description": "Why there is none, or why not exact"
+          },
+          "exact": {
+            "type": "boolean",
+            "title": "Exact",
+            "default": false
+          },
+          "returns": {
+            "type": "integer",
+            "title": "Returns",
+            "description": "The daily returns it is drawn from",
+            "default": 0
+          },
+          "p5": {
+            "items": {
+              "type": "number"
+            },
+            "type": "array",
+            "title": "P5",
+            "description": "At each point of the curve, in its money"
+          },
+          "p50": {
+            "items": {
+              "type": "number"
+            },
+            "type": "array",
+            "title": "P50"
+          },
+          "p95": {
+            "items": {
+              "type": "number"
+            },
+            "type": "array",
+            "title": "P95"
+          },
+          "lower": {
+            "items": {
+              "type": "number"
+            },
+            "type": "array",
+            "title": "Lower",
+            "description": "The simultaneous lower band: 95% never cross it"
+          },
+          "state": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "inside",
+                  "below",
+                  "above"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "State",
+            "description": "Its last final session against the band; null: none yet"
+          }
+        },
+        "type": "object",
+        "required": [
+          "status"
+        ],
+        "title": "BandOut"
+      },
       "BandsOut": {
         "properties": {
           "p10": {
@@ -29612,7 +29701,7 @@
             "description": "T: its final sessions' returns"
           },
           "band": {
-            "$ref": "#/components/schemas/app__agent__evaluate__BandOut"
+            "$ref": "#/components/schemas/BandOut"
           },
           "forward": {
             "$ref": "#/components/schemas/SharpeOut"
@@ -31213,6 +31302,54 @@
         ],
         "title": "FamilyTests"
       },
+      "FanBandOut": {
+        "properties": {
+          "p10": {
+            "items": {
+              "type": "number"
+            },
+            "type": "array",
+            "title": "P10"
+          },
+          "p25": {
+            "items": {
+              "type": "number"
+            },
+            "type": "array",
+            "title": "P25"
+          },
+          "p50": {
+            "items": {
+              "type": "number"
+            },
+            "type": "array",
+            "title": "P50"
+          },
+          "p75": {
+            "items": {
+              "type": "number"
+            },
+            "type": "array",
+            "title": "P75"
+          },
+          "p90": {
+            "items": {
+              "type": "number"
+            },
+            "type": "array",
+            "title": "P90"
+          }
+        },
+        "type": "object",
+        "required": [
+          "p10",
+          "p25",
+          "p50",
+          "p75",
+          "p90"
+        ],
+        "title": "FanBandOut"
+      },
       "FanOut": {
         "properties": {
           "months": {
@@ -31225,7 +31362,7 @@
           },
           "bands": {
             "items": {
-              "$ref": "#/components/schemas/app__api__scenario__BandOut"
+              "$ref": "#/components/schemas/FanBandOut"
             },
             "type": "array",
             "title": "Bands",
@@ -75250,95 +75387,6 @@
         ],
         "title": "YearRow"
       },
-      "app__agent__evaluate__BandOut": {
-        "properties": {
-          "status": {
-            "type": "string",
-            "enum": [
-              "ready",
-              "computing",
-              "failed",
-              "none"
-            ],
-            "title": "Status"
-          },
-          "note": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Note",
-            "description": "Why there is none, or why not exact"
-          },
-          "exact": {
-            "type": "boolean",
-            "title": "Exact",
-            "default": false
-          },
-          "returns": {
-            "type": "integer",
-            "title": "Returns",
-            "description": "The daily returns it is drawn from",
-            "default": 0
-          },
-          "p5": {
-            "items": {
-              "type": "number"
-            },
-            "type": "array",
-            "title": "P5",
-            "description": "At each point of the curve, in its money"
-          },
-          "p50": {
-            "items": {
-              "type": "number"
-            },
-            "type": "array",
-            "title": "P50"
-          },
-          "p95": {
-            "items": {
-              "type": "number"
-            },
-            "type": "array",
-            "title": "P95"
-          },
-          "lower": {
-            "items": {
-              "type": "number"
-            },
-            "type": "array",
-            "title": "Lower",
-            "description": "The simultaneous lower band: 95% never cross it"
-          },
-          "state": {
-            "anyOf": [
-              {
-                "type": "string",
-                "enum": [
-                  "inside",
-                  "below",
-                  "above"
-                ]
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "State",
-            "description": "Its last final session against the band; null: none yet"
-          }
-        },
-        "type": "object",
-        "required": [
-          "status"
-        ],
-        "title": "BandOut"
-      },
       "app__agent__evaluate__TrackOut": {
         "properties": {
           "out_of_sample": {
@@ -75625,54 +75673,6 @@
         ],
         "title": "AccountOut"
       },
-      "app__api__scenario__BandOut": {
-        "properties": {
-          "p10": {
-            "items": {
-              "type": "number"
-            },
-            "type": "array",
-            "title": "P10"
-          },
-          "p25": {
-            "items": {
-              "type": "number"
-            },
-            "type": "array",
-            "title": "P25"
-          },
-          "p50": {
-            "items": {
-              "type": "number"
-            },
-            "type": "array",
-            "title": "P50"
-          },
-          "p75": {
-            "items": {
-              "type": "number"
-            },
-            "type": "array",
-            "title": "P75"
-          },
-          "p90": {
-            "items": {
-              "type": "number"
-            },
-            "type": "array",
-            "title": "P90"
-          }
-        },
-        "type": "object",
-        "required": [
-          "p10",
-          "p25",
-          "p50",
-          "p75",
-          "p90"
-        ],
-        "title": "BandOut"
-      },
       "app__api__scenario__WindowOut": {
         "properties": {
           "start": {
@@ -75687,6 +75687,15 @@
           "y_wealth": {
             "type": "number",
             "title": "Y Wealth"
+          },
+          "x_wealth_real": {
+            "type": "number",
+            "title": "X Wealth Real",
+            "description": "In shekels of the window's first day (TY8)"
+          },
+          "y_wealth_real": {
+            "type": "number",
+            "title": "Y Wealth Real"
           },
           "x_xirr": {
             "anyOf": [
@@ -75749,6 +75758,8 @@
           "start",
           "x_wealth",
           "y_wealth",
+          "x_wealth_real",
+          "y_wealth_real",
           "x_xirr",
           "y_xirr",
           "x_objective",

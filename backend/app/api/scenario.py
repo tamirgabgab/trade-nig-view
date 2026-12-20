@@ -416,6 +416,8 @@ class WindowOut(BaseModel):
     start: dt.date
     x_wealth: float
     y_wealth: float
+    x_wealth_real: float = Field(description="In shekels of the window's first day (TY8)")
+    y_wealth_real: float
     x_xirr: float | None
     y_xirr: float | None
     x_objective: float
@@ -428,7 +430,7 @@ class WindowOut(BaseModel):
     inflation: float = Field(description="The CPI's yearly rate over the window (TY8)")
 
 
-class BandOut(BaseModel):
+class FanBandOut(BaseModel):
     p10: list[float]
     p25: list[float]
     p50: list[float]
@@ -443,7 +445,7 @@ class FanOut(BaseModel):
     months: list[int] = Field(
         description="Months from each realization's first day; the last is its end day"
     )
-    bands: list[BandOut] = Field(description="Every option's, A to D")
+    bands: list[FanBandOut] = Field(description="Every option's, A to D")
     lead: list[float] = Field(description="P(x scores above y) on each month, a tie counting half")
     best: list[list[float]] = Field(
         description="Each option's P(it scores highest) on each month, A to D"
@@ -465,7 +467,7 @@ def fan_out(
     return FanOut(
         months=months,
         bands=[
-            BandOut(
+            FanBandOut(
                 **{
                     f"p{p}": _round(band[o], 2)
                     for p, band in zip(fan.BANDS, found.bands, strict=True)
@@ -962,6 +964,8 @@ def _study(
                 start=w.start,
                 x_wealth=w.result.x.wealth,
                 y_wealth=w.result.y.wealth,
+                x_wealth_real=w.result.x.wealth_real,
+                y_wealth_real=w.result.y.wealth_real,
                 x_xirr=w.result.x.xirr,
                 y_xirr=w.result.y.xirr,
                 x_objective=float(score[0]),

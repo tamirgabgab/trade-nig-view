@@ -7485,6 +7485,49 @@ export interface components {
             /** Hi */
             hi: number | null;
         };
+        /** BandOut */
+        BandOut: {
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "ready" | "computing" | "failed" | "none";
+            /**
+             * Note
+             * @description Why there is none, or why not exact
+             */
+            note?: string | null;
+            /**
+             * Exact
+             * @default false
+             */
+            exact: boolean;
+            /**
+             * Returns
+             * @description The daily returns it is drawn from
+             * @default 0
+             */
+            returns: number;
+            /**
+             * P5
+             * @description At each point of the curve, in its money
+             */
+            p5?: number[];
+            /** P50 */
+            p50?: number[];
+            /** P95 */
+            p95?: number[];
+            /**
+             * Lower
+             * @description The simultaneous lower band: 95% never cross it
+             */
+            lower?: number[];
+            /**
+             * State
+             * @description Its last final session against the band; null: none yet
+             */
+            state?: ("inside" | "below" | "above") | null;
+        };
         /**
          * BandsOut
          * @description A value's percentiles at each anniversary.
@@ -12161,7 +12204,7 @@ export interface components {
              * @description T: its final sessions' returns
              */
             sessions: number;
-            band: components["schemas"]["app__agent__evaluate__BandOut"];
+            band: components["schemas"]["BandOut"];
             forward: components["schemas"]["SharpeOut"];
             /** @description On its returns less buy-and-hold's */
             excess: components["schemas"]["SharpeOut"];
@@ -12906,6 +12949,19 @@ export interface components {
              */
             rows: (components["schemas"]["FamilyTestRow"] | null)[];
         };
+        /** FanBandOut */
+        FanBandOut: {
+            /** P10 */
+            p10: number[];
+            /** P25 */
+            p25: number[];
+            /** P50 */
+            p50: number[];
+            /** P75 */
+            p75: number[];
+            /** P90 */
+            p90: number[];
+        };
         /**
          * FanOut
          * @description Each option's real net worth month by month, and the odds month by month (TY8,
@@ -12921,7 +12977,7 @@ export interface components {
              * Bands
              * @description Every option's, A to D
              */
-            bands: components["schemas"]["app__api__scenario__BandOut"][];
+            bands: components["schemas"]["FanBandOut"][];
             /**
              * Lead
              * @description P(x scores above y) on each month, a tie counting half
@@ -32468,49 +32524,6 @@ export interface components {
              */
             trades: number;
         };
-        /** BandOut */
-        app__agent__evaluate__BandOut: {
-            /**
-             * Status
-             * @enum {string}
-             */
-            status: "ready" | "computing" | "failed" | "none";
-            /**
-             * Note
-             * @description Why there is none, or why not exact
-             */
-            note?: string | null;
-            /**
-             * Exact
-             * @default false
-             */
-            exact: boolean;
-            /**
-             * Returns
-             * @description The daily returns it is drawn from
-             * @default 0
-             */
-            returns: number;
-            /**
-             * P5
-             * @description At each point of the curve, in its money
-             */
-            p5?: number[];
-            /** P50 */
-            p50?: number[];
-            /** P95 */
-            p95?: number[];
-            /**
-             * Lower
-             * @description The simultaneous lower band: 95% never cross it
-             */
-            lower?: number[];
-            /**
-             * State
-             * @description Its last final session against the band; null: none yet
-             */
-            state?: ("inside" | "below" | "above") | null;
-        };
         /** TrackOut */
         app__agent__evaluate__TrackOut: {
             /**
@@ -32635,19 +32648,6 @@ export interface components {
             /** Net Value */
             net_value: number;
         };
-        /** BandOut */
-        app__api__scenario__BandOut: {
-            /** P10 */
-            p10: number[];
-            /** P25 */
-            p25: number[];
-            /** P50 */
-            p50: number[];
-            /** P75 */
-            p75: number[];
-            /** P90 */
-            p90: number[];
-        };
         /** WindowOut */
         app__api__scenario__WindowOut: {
             /**
@@ -32659,6 +32659,13 @@ export interface components {
             x_wealth: number;
             /** Y Wealth */
             y_wealth: number;
+            /**
+             * X Wealth Real
+             * @description In shekels of the window's first day (TY8)
+             */
+            x_wealth_real: number;
+            /** Y Wealth Real */
+            y_wealth_real: number;
             /** X Xirr */
             x_xirr: number | null;
             /** Y Xirr */
