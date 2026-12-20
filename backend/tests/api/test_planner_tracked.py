@@ -4,7 +4,7 @@ by month, and the plan again from today, on the synthetic e2e data (AAPL's bars 
 
 from __future__ import annotations
 
-from typing import Any
+from typing import Any, cast
 
 import numpy as np
 import pytest
@@ -16,6 +16,7 @@ from app.api.withdraw_study import WithdrawSimulateRequest, simulated
 from app.planner.data import MacroMemo
 from app.planner.market import TaxBase
 from app.planner.withdraw import Grid
+from app.storage.documents import DocumentStore
 from tests.api.test_planner_withdraw_study import HOME, MIX
 
 URL = "/api/planner/tracked"
@@ -62,6 +63,18 @@ def test_a_tracked_plan_keeps_its_fan_and_its_worlds_share(client: TestClient) -
     listed = client.get(URL).json()["plans"]
     assert [p["name"] for p in listed] == ["Mine"]
     assert client.post(f"{URL}/Mine", json={"plan": PLAN}).status_code == 409
+
+
+def test_the_list_is_by_the_save_not_by_the_last_balance(client: TestClient) -> None:
+    track(client, "Older")
+    store = cast("DocumentStore", client.app.state.tracked_plans)  # type: ignore[attr-defined]
+    found = store.get("Older")
+    assert found is not None
+    early = {**found[1], "saved_at": "2026-01-01T00:00:00+00:00"}
+    revision, _ = store.put("Older", found[0], early)
+    track(client, "Newer")
+    assert put(client, "Older", 12, 1_000_000, revision).status_code == 200
+    assert [p["name"] for p in client.get(URL).json()["plans"]] == ["Newer", "Older"]
 
 
 def test_a_balance_reads_its_percentile_on_the_saved_fan(client: TestClient) -> None:

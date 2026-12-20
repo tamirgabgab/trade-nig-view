@@ -1899,6 +1899,10 @@
     2. השאילתה של today הייתה במפתח לפי השם וה-revision, עם `staleTime: Infinity`. תוכנית שנשמרה מחדש בשם של תוכנית שנמחקה מתחילה ב-revision 1, והראתה את התוצאה הישנה. עכשיו `saved_at` במפתח.
     3. השאלה אילו נכסים צמודים למדד נקבעה לפי צורת המספרים בעולם הראשון. בתוכנית נומינלית עם אינפלציה מונחת של 0%, גם רמה שטוחה עברה את הבדיקה. התיקון הראשון (לפי בסיס המס בלבד, כמו `index_level`) נבדק מול ה-grid האמיתי בכל צירוף של בסיס, מצב תשואות ושיטת עולמות (לפי הצעת ה-advisor), ונמצא שגוי: ‏monte_carlo ו-regimes עם mix בונים grid של נכס אחד (ה-mix כשוק אחד), ו-families עם LAW מצמיד למדד גם את הנכס הזר. לכן `_linked` מודד שוב על ה-grid, בכל העולמות, ורק כשהמדד שטוח בכולם (אינפלציה 0%, וגם ב-bootstrap) רמה שטוחה נחשבת צמודה עם בסיס REAL או LAW בלבד. יש בדיקת יחידה לכל מקרה, ובדיקה על ה-grid האמיתי של stationary, ‏regimes ו-iid.
   - **simplify:** לא רץ. השינויים קטנים, והכפילות היחידה (‏`simulated` ו-`plan_of` ב-track וב-today) היא שתי שורות.
+  - **advisor לפני ה-push:** מלבד הבדיקה של `_linked` מול ה-grid (סעיף 3 למעלה), עוד שלושה:
+    - ל-`planner-track.spec.ts` נוסף `test.setTimeout(120_000)`, כי Simulate ושלוש ריצות מהיום איטיים יותר ב-Windows של ה-CI.
+    - צילומי המדריך המלאים של ה-Planner (`planner-compare.png` ו-`planner-equity.png`, עם צילומי ה-rate scenario של אותה בדיקה) צולמו מחדש, כי שורת הטאבים כוללת עכשיו את Track. ב-`ARCHITECTURE.md` נוספה שורה ל-router ‏`tracked`, ושורת ה-`planner/` מונה את ששת הטאבים.
+    - `DocumentStore.list()` ממיין לפי `updated_at`, ולכן יתרה שנשמרה בתוכנית ישנה העבירה אותה לראש הרשימה, והטאב איפס את החודש. עכשיו `GET /planner/tracked` ממיין לפי `saved_at`, עם בדיקה שנכשלת בלי התיקון.
 - **בדיקות שרצו:**
   - חדשות:
     - backend: ‏`test_tracking.py`, ‏`test_withdraw_resume.py`, ‏`test_ty10_unchanged.py`, ‏`test_planner_tracked.py` (‏17), בדיקת v9 ב-`test_schema.py`, בדיקת הפרטיות, ודוגמת דף הלמידה.

@@ -222,8 +222,10 @@ def _trackable(body: WithdrawSimulateRequest) -> None:
 
 @router.get("/planner/tracked", response_model=TrackedList)
 def list_tracked(store: Store) -> TrackedList:
-    """Every tracked plan, newest first, without its fan."""
-    return TrackedList(plans=[_summary(n, r, d) for n, r, _, d in store.list()])
+    """Every tracked plan, the newest saved first (a balance put down does not move it), without
+    its fan."""
+    plans = [_summary(n, r, d) for n, r, _, d in store.list()]
+    return TrackedList(plans=sorted(plans, key=lambda p: p.saved_at, reverse=True))
 
 
 @router.post(

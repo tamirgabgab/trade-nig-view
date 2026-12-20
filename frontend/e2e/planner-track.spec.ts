@@ -9,6 +9,8 @@ test.beforeEach(async ({ page }) => {
 test('planner: a withdrawal plan tracked against the balances put down (TY10)', async ({
   page,
 }) => {
+  // One Simulate and three runs from today: slower on CI's Windows.
+  test.setTimeout(120_000);
   await page.getByRole('button', { name: 'Planner', exact: true }).click();
   const planner = page.getByRole('region', { name: 'Planner' });
   await planner.getByRole('tab', { name: 'Market' }).click();
