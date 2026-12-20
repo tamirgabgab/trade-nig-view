@@ -23,6 +23,7 @@
 - **Not done here:** a second reading of rounds TY0 to TY10's code. Each of them went through its own code review
   (findings fixed in those rounds, in `HANDOFF.md`'s session logs), and no existing number moved in any round (each
   round's snapshot test, e.g. `test_ty10_unchanged.py`).
+- **Review coverage:** the high code review read `525b4b5a..HEAD`; the fixes after it (`9269e23f`, TY-12's demo-day check and `test_a_crisis_first_leaves_every_start_out_of_the_spread`) were read again by hand, each with a test that fails without it.
 
 ## Findings
 
@@ -39,6 +40,8 @@
 | TY-9 | medium | `withdraw_risk.py` (`run_risk`) | Code review: every start of history plays no crisis first and no rescale, so with either its gap to the simulated rows was the crisis's, not the method's, and could alone trip the "depends" sentence. | fixed in `9269e23f`: that row says so and is left out of the spread |
 | TY-10 | info | `withdraw_risk.py` | Each row's P(success) has its own sampling error (a few points at a thousand worlds), so a spread of a few points at a few hundred worlds is noise. | documented in `simulated-worlds.md` ("Model risk") and ADR 0212 |
 | TY-11 | info | the Withdraw tab | Both phases (M6) have no Model risk: seven two-phase runs would take minutes, and the user asked for one plan's methods. | documented: a note in the method boxes' place, the guide, ADR 0212 |
+| TY-12 | medium | `scripts/demo_day.py` (check 1701) | After TY-9 the check still computed the spread over every row that ran, so on a tracked plan with a crisis first or a rescale it would FAIL a correct answer; at a thousand worlds the seven runs could also pass the client's 120 s. | fixed: the spread leaves every start of history out exactly as the API does, the check runs 200 worlds, `test_demo_day.py` (`_crisis_first`, `_crisis_first_spread`); run against the real API on a rescaled and a crisis-first plan |
+| TY-13 | info | `withdraw_risk.py` | A family typed for K2 that its own form rejects (e.g. a GARCH with α + β ≥ 1) while the form's method is another one fails the whole Model risk request with a 422, not only K2's row: the request's model validates every field it carries. | documented here: the 422 names the field, which is corrected on K2's form |
 
 No finding moved an existing number.
 

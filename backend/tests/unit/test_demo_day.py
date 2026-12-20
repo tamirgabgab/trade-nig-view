@@ -56,8 +56,9 @@ def _model_risk() -> dict[str, Any]:
     """Model risk on the tracked plan: five methods ran, two could not (a fresh copy)."""
     return {
         "rows": [
-            *({"lasts": lasts, "error": None} for lasts in (0.9, 0.75, 0.8, 0.7, 0.6)),
-            *({"lasts": None, "error": "cannot run"} for _ in range(2)),
+            {"method": "windows", "lasts": 0.9, "error": None},
+            *({"method": "x", "lasts": lasts, "error": None} for lasts in (0.75, 0.8, 0.7, 0.6)),
+            *({"method": "x", "lasts": None, "error": "cannot run"} for _ in range(2)),
         ],
         "spread": {"lasts": 0.3},
         "depends": True,
@@ -591,6 +592,15 @@ def test_a_pass_reports_what_it_read(steps: str, reported: str) -> None:
 Change = Callable[[dict[str, Any]], None]
 
 
+def _crisis_first(answers: dict[str, Any]) -> None:
+    answers[TRACKED][1]["plan"]["stress"] = {"start": "2008-01-01", "months": 12}
+
+
+def _crisis_first_spread(answers: dict[str, Any]) -> None:
+    _crisis_first(answers)
+    answers["/planner/withdraw/model-risk"][1]["spread"]["lasts"] = 0.2
+
+
 def _set(key: str, *path: str | int, to: Any) -> Change:
     """Set one field of ``key``'s answer (``path`` into its JSON; none replaces the answer)."""
 
@@ -803,6 +813,9 @@ CASES: list[tuple[str, Change, str, str]] = [
         "less",
     ),
     ("1701 [TY11]", _set("/planner/withdraw/model-risk", "depends", to=False), "FAIL", "verdict"),
+    # A crisis first: every start of history (0.9) is out of the spread, 0.8 less 0.6.
+    ("1701 [TY11]", _crisis_first, "FAIL", "not the largest P(success) less the smallest"),
+    ("1701 [TY11]", _crisis_first_spread, "PASS", "a spread of 20.00 points"),
     (
         "1701 [TY11]",
         _set("/planner/withdraw/model-risk", "rows", 0, "lasts", to=1.5),

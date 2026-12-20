@@ -136,6 +136,18 @@ def test_a_rescale_moves_history_only_and_leaves_every_start_out_of_the_spread(
     assert got["spread"]["lasts"] == pytest.approx(max(ran) - min(ran))
 
 
+def test_a_crisis_first_leaves_every_start_out_of_the_spread(client: TestClient) -> None:
+    crises = client.post("/api/planner/withdraw/simulate/crises", json=PLAN).json()
+    crisis = next(c for c in crises if c["reason"] is None)
+    stress = {"start": crisis["start"], "months": crisis["months"]}
+    got = risk(client, methods=["windows", "bootstrap", "iid"], stress=stress)
+    rows = {r["method"]: r for r in got["rows"]}
+
+    assert rows["windows"]["note"] == "Plays no crisis first and no rescale: left out of the spread"
+    ran = [rows[m]["lasts"] for m in ("bootstrap", "iid")]
+    assert got["spread"]["lasts"] == pytest.approx(max(ran) - min(ran))
+
+
 def test_a_goal_reads_the_share_that_met_it(client: TestClient) -> None:
     goal = {"kind": "goal", "goal": 0}
     got = risk(client, methods=["bootstrap", "monte_carlo"], objective=goal)

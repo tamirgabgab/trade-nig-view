@@ -918,8 +918,10 @@ def _tracked_plans(api: Api) -> str:
 
 
 def _model_risk(api: Api) -> str:
-    """Model risk (TY11) on the newest tracked plan's saved request: every method a row that ran
-    or says why, and the spread the largest less the smallest of those that ran."""
+    """Model risk (TY11) on the newest tracked plan's saved request, at 200 worlds (a check of its
+    shape, inside the client's timeout): every method a row that ran or says why, and the spread
+    the largest less the smallest of those in it (every start of history is not, with a crisis
+    first or a rescale)."""
     plans = private(api, "/planner/tracked", "your tracked plans")["plans"]
     if not plans:
         raise Skip(
@@ -927,20 +929,28 @@ def _model_risk(api: Api) -> str:
             "Model risk runs here), then run this"
         )
     plan = private(api, f"/planner/tracked/{q(plans[0]['name'])}", "a tracked plan")["plan"]
-    status, risk = api.answer("POST", "/planner/withdraw/model-risk", plan)
+    status, risk = api.answer("POST", "/planner/withdraw/model-risk", {**plan, "runs": 200})
     need(
         status < 400,  # noqa: PLR2004 - HTTP's error range
         f"Model risk on a tracked plan: HTTP {status}; run it in Planner > Withdraw to read why",
     )
     rows = risk["rows"]
     need(len(rows) == 7, f"{len(rows)} methods in the table, not 7")  # noqa: PLR2004
+    outside = plan.get("stress") is not None or any(
+        plan.get(f"rescale_{k}_pct") is not None for k in ("mean", "vol")
+    )
     ran = [r["lasts"] for r in rows if r["error"] is None]
+    spread_rows = [
+        r["lasts"]
+        for r in rows
+        if r["error"] is None and not (outside and r["method"] == "windows")
+    ]
     need(
         all(r["error"] is not None or 0 <= r["lasts"] <= 1 for r in rows),
         "a method that ran has no P(success) between 0 and 1",
     )
     spread = risk["spread"]["lasts"]
-    expected = max(ran) - min(ran) if len(ran) > 1 else None
+    expected = max(spread_rows) - min(spread_rows) if len(spread_rows) > 1 else None
     need(
         (spread is None and expected is None)
         or (spread is not None and expected is not None and abs(spread - expected) < 1e-9),  # noqa: PLR2004
