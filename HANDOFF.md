@@ -1816,7 +1816,7 @@
     - backend: ‏`test_scenario_options.py`, ‏`test_planner_scenario_options.py` והקלטה של שבע בקשות לפני הסבב (`test_ty7_unchanged.py`).
     - frontend: מסלול אקראי של החלפות בין ארבע אפשרויות, טעינה של גרסאות ישנות, ‏`PlannerRanking.test.tsx`, ובדיקת PlannerCompare עם שלוש אפשרויות (זוג, ‏cache וכפתור שמריץ מחדש).
     - E2E של שלוש אפשרויות.
-  - ‏pytest מלא בארבעה shards: ראו למטה. ‏planner ו-API של ה-planner אחרי תיקוני ה-review: ‏951 passed.
+  - ‏pytest מלא בארבעה shards על `d838cd74` (הקוד הסופי): ‏14,406 passed, ‏1,014 skipped (fixtures שנוצרים רק במחשב של המשתמש), אף אחת לא נכשלה. ‏planner ו-API של ה-planner אחרי תיקוני ה-review: ‏951 passed.
   - ‏vitest מלא: ‏2,739 passed לפני הבדיקות האחרונות, וכל מה שנוסף עובר.
   - ‏E2E של planner, ‏planner-settings ו-digits: ‏29 passed. ‏guide-coverage: ‏passed.
   - ‏lint, ‏typecheck, ‏prettier, ‏ruff ו-pyright נקיים.
