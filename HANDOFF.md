@@ -32,7 +32,7 @@
 - **‏Phase SA, תוספות קטנות (‏`docs/SA_PLAN.md`, סבב אחד SA1): גמור 2026-12-18 (‏ADR 0186), והדמו שלו בסוף "דמו שממתין לסוף" (צעדים 1326 עד 1341).** חיפוש עם 10 הסמלים האחרונים; ציור חדש במראה האחרון של הכלי (Use my default חוזר ל-default); הערה לכל סמל ב-legend, ב-Symbol details וב-watchlist (‏`app.db` בגרסה 3, ‏Claude לא קורא אותן); ייצוא הלוח ל-`.ics`; עונתיות לפי חודש, יום בשבוע ומפנה החודש בטאב Statistics עם Holm על כל התאים; ‏volume profile של הטווח הנראה, של כל סשן ושל טווח מצויר, מהנרות של הגרף.
 - **‏Phase PU, מדריך המשתמש (2026-12-02, `docs/GUIDE_PLAN.md`, ‏ADR 0087):** ‏**UG0 (המסגרת) ו-UG1 (פרק הגרף) הושלמו (2026-12-02), וממתינים לדמו.** ‏**UG2 (אינדיקטורים וניתוח) ו-UG3 (נתונים) הושלמו ב-session אחד (2026-12-02), וממתינים לדמו.** ‏**UG4 (אסטרטגיות) ו-UG5 (‏Markets, ‏Research ו-Planner) הושלמו ב-session אחד (2026-12-02), וממתינים לדמו.** ‏**UG6 (הסוכן על נייר) ו-UG7 (תקלות ו-FAQ, ‏Reference, קריאה של כל המדריך) הושלמו ב-session אחד (2026-12-03), וממתינים לדמו. ‏Phase PU גמור:** אחד-עשר פרקים, אין "todo" ב-`controls.json` (בדיקה דוחה), וטבלת הקיצורים נבנית מה-registry. המדריך באנגלית, בתוך האפליקציה (Learn pages → Guide, וכפתורי `?`). מעכשיו כל סבב AG מעדכן את `agents.md` ואת `controls.json` לפי ה-DoD.
 - **‏Phase M, הכסף של ישראל ושמירת הנתונים (`docs/PHASE_M_PLAN.md`, סבבים M0 עד M8):** ‏**M0 (גיבוי ושחזור) ו-M1 (‏E2E על Windows ב-CI) הושלמו (2026-12-03, ‏ADR 0091).** ‏**M2 (ריבית ואינפלציה לאורך זמן ב-Markets) ו-M3 (תרחיש ריבית ואינפלציה ב-Planner) הושלמו ב-session אחד (2026-12-03, ‏ADR 0093), וממתינים לדמו.** ‏**M4 (מס לאורך השנים) ו-M5 (שלושת כלי החיסכון זה מול זה) הושלמו ב-session אחד (2026-12-04, ‏ADR 0096), וממתינים לדמו.** ‏**M6 (פרישה בשני שלבים) הושלם (2026-12-04, ‏ADR 0099), וממתין לדמו.** ‏**M7 (דף לימוד על הריבית הריאלית וסקירה של כל Phase M, `docs/PHASE_M_REVIEW.md`) הושלם (2026-12-04), וממתין לדמו.** ‏**M8 (ההחלטות של המשתמש על הפתוחים של M4 עד M7, ריצות ארוכות ברקע עם אחוזים ו-Cancel, ‏ADR 0102) הושלם (2026-12-04), וממתין לדמו. ‏Phase M גמור.**
-- **‏Phase TY, טריניטי ותשואה: כללי משיכה, הפקדות, פילוגים והשוואת דירה מול שוק (‏`docs/TY_PLAN.md`, סבבים TY0 עד TY11): בעבודה. ‏TY0 (מה נחשב טוב יותר, ‏ADR 0199) גמור 2026-12-19, והדמו שלו בסוף "דמו שממתין לסוף" (צעדים 1560 עד 1572); ‏TY5 (עותק שנדגם מחדש ו-twin, ‏ADR 0200) גמור 2026-12-19 ב-session מקביל (צעדים 1573 עד 1584); ‏TY1 (יתרת יעד והזרמות, ‏ADR 0201) גמור 2026-12-19 (צעדים 1585 עד 1596); ‏TY2+TY3 (כללים שזזים עם השוק, צרכים לפי גיל והפותרים, ‏ADR 0203) גמורים 2026-12-20 (צעדים 1597 עד 1611); ‏TY6 (עוד דרכים לצייר את העולמות ומשבר בהתחלה, ‏ADR 0204) גמור 2026-12-20 ב-session מקביל (צעדים 1612 עד 1625); ‏TY4 (הפקדות שעוקבות אחרי המסלול, ‏ADR 0205) גמור 2026-12-20 (צעדים 1626 עד 1638); ‏TY7 (עד ארבע אפשרויות על תקציב אחד, ‏ADR 0206) גמור 2026-12-20 (צעדים 1639 עד 1652); ‏TY8+TY9 (ה-fan, ה-scatter, ה-waterfall ומפת נקודות האיזון ב-Compare, ‏ADR 0208) גמורים 2026-12-20 (צעדים 1663 עד 1678); הבא TY10.** המשתמש בחר 22 מתוך 34 הצעות. ‏10 sessions (‏TY2+TY3 ו-TY8+TY9 מאוחדים), כולם Opus 5.5: ‏xhigh ל-TY1, ‏TY4, ‏TY6 ו-TY7, ‏high לשאר. אף מספר קיים לא זז. המקום מול XY17 ו-UT9 הוא החלטה של המשתמש.
+- **‏Phase TY, טריניטי ותשואה: כללי משיכה, הפקדות, פילוגים והשוואת דירה מול שוק (‏`docs/TY_PLAN.md`, סבבים TY0 עד TY11): בעבודה. ‏TY0 (מה נחשב טוב יותר, ‏ADR 0199) גמור 2026-12-19, והדמו שלו בסוף "דמו שממתין לסוף" (צעדים 1560 עד 1572); ‏TY5 (עותק שנדגם מחדש ו-twin, ‏ADR 0200) גמור 2026-12-19 ב-session מקביל (צעדים 1573 עד 1584); ‏TY1 (יתרת יעד והזרמות, ‏ADR 0201) גמור 2026-12-19 (צעדים 1585 עד 1596); ‏TY2+TY3 (כללים שזזים עם השוק, צרכים לפי גיל והפותרים, ‏ADR 0203) גמורים 2026-12-20 (צעדים 1597 עד 1611); ‏TY6 (עוד דרכים לצייר את העולמות ומשבר בהתחלה, ‏ADR 0204) גמור 2026-12-20 ב-session מקביל (צעדים 1612 עד 1625); ‏TY4 (הפקדות שעוקבות אחרי המסלול, ‏ADR 0205) גמור 2026-12-20 (צעדים 1626 עד 1638); ‏TY7 (עד ארבע אפשרויות על תקציב אחד, ‏ADR 0206) גמור 2026-12-20 (צעדים 1639 עד 1652); ‏TY8+TY9 (ה-fan, ה-scatter, ה-waterfall ומפת נקודות האיזון ב-Compare, ‏ADR 0208) גמורים 2026-12-20 (צעדים 1663 עד 1678); ‏TY10 (התוכנית מול המציאות: טאב Track, ‏ADR 0210) גמור 2026-12-20 (צעדים 1684 עד 1697); הבא TY11.** המשתמש בחר 22 מתוך 34 הצעות. ‏10 sessions (‏TY2+TY3 ו-TY8+TY9 מאוחדים), כולם Opus 5.5: ‏xhigh ל-TY1, ‏TY4, ‏TY6 ו-TY7, ‏high לשאר. אף מספר קיים לא זז. המקום מול XY17 ו-UT9 הוא החלטה של המשתמש.
 - **‏Phase OP, תפעול: תהליך אחד, ‏CI שמדלג על מסמכים וחוב הדמו (‏`docs/OP_PLAN.md`, סבבים OP1 עד OP3): בעבודה. ‏OP1 (תהליך אחד ו-bundle קטן יותר, ‏ADR 0207) גמור 2026-12-20 (צעדים 1653 עד 1662); ‏OP2 (‏CI שמדלג על push של מסמכים בלבד, ‏ADR 0209) גמור 2026-12-20 (צעדים 1679 עד 1683); הבא OP3.** המשתמש בחר 3 מתוך 23 הצעות (4, ‏7 ו-10). שום מספר לא זז ושום מסך לא השתנה: רק הדרך שבה האפליקציה עולה, הדרך שבה ה-CI רץ והדרך שבה הדמו נבדק.
 - **פרופיל UX:** `.ux-profile.md` בשורש הריפו מגדיר את ChartLab ככלי צפוף (12–13px, שטח לחיצה של 28px לפחות, תנועה שקטה, הצבעים של TradingView). כל סקיל UX קורא אותו.
 - **החלטות D1–D6** (PLAN §7): המשתמש ביקש לממש S1–S3 בלי לבחור; אומצו ההמלצות: D2 = TA-Lib כתלות בדיקות אופציונלית (מדולג מקומית אם חסום), D4 = כולל KAMA, T3, ZLEMA, D6 = פאנל הגדרות חי.
@@ -1812,6 +1812,28 @@
    ```
    צפוי: הכול passed, ו-"All 8 gates passed.".
 
+**‏TY10, התוכנית מול המציאות: טאב Track (‏ADR 0210)**
+1684. ‏[TY10] ‏Planner: בשורת הטאבים יש טאב שישי, **Track**. בפעם הראשונה כתוב בו "What this tab answers" עם שלושה צעדים וכפתור **Go to Withdraw**, שפותח את טאב Withdraw.
+1685. ‏[TY10] ‏Withdraw: ליד **Simulate** יש כפתור **Track this plan**. עם **The account is** › תוכנית מטאב Market, עם דירה, או עם יעד שמוחלט כל חודש, הכפתור אפור, וה-tooltip אומר למה (למשל "A plan with an apartment cannot be tracked: one account only.").
+1686. ‏[TY10] תוכנית על הון משלה (למשל ‏₪1,000,000 של AAPL מ-15/01/2010, ‏₪6,000 בחודש) › **Track this plan**: נפתח דיאלוג **Track this plan** עם שם מוצע "Plan from 2010-01-15". ‏**Track plan** עובר לטאב Track (בלי לטעון את הדף מחדש), עם ההודעה "Tracking …: put down its balances month by month.". שם שכבר תפוס: "A tracked plan is already named …: choose another name.", והדיאלוג נשאר פתוח.
+1687. ‏[TY10] בטאב Track: הכרטיס **Tracked plan** עם **Plan**, ומתחתיו "Saved …: 120 months from 15/01/2010. It lasted in …% of its worlds.". בתוצאות: "Nothing put down yet: the plan lasted in …% of its worlds when it was saved.", וגרף **The saved fan and the balances** (חציון, ‏P5 עד P95 ו-P25 עד P75, נומינלי) בלי נקודות.
+1688. ‏[TY10] ‏**Put down a balance**: ‏**Month** מתחיל בחודש האחרון שהתאריך שלו עבר (בתוכנית מ-2010, החודש האחרון, 120). ‏Month 12: מתחתיו "On 15/01/2011: the balance after that month's withdrawal.". ‏**Balance ₪** ו-**Read from** זה ליד זה. ‏**Save balance** אפור עד שמקלידים יתרה.
+1689. ‏[TY10] ‏Balance 1,000,000 › **Save balance**: אחרי כמה שניות המשפט "On 15/01/2011, month 12 of 120, the balance is at percentile … of the saved fan; from today the plan lasts in …% of its worlds, against …% at the save.". בגרף נקודה כתומה בשנה 1, ובמקרא "The balances put down". ריחוף על הנקודה: התאריך, היתרה והאחוזון.
+1690. ‏[TY10] הכרטיסים: **Percentile today**, ‏**Lasted at the save**, ‏**Lasts from today**, ‏**Months left** (108) ו-**Paid that month**. בטבלה **The balances put down**: ‏12, ‏15/01/2011, ‏₪1,000,000.00, ‏Typed והאחוזון. ‏**Download CSV** שומר את הטבלה. ‏**Assumptions (3)** נפתח לשלוש ההנחות (הכלל נשמר, כל הנכסים צמחו יחד בלי דיבידנד, העולמות נוצרו מחדש מאותו seed).
+1691. ‏[TY10] ‏Guardrails: תוכנית עם **Rule** › Guardrails, שנשמרה ויש לה יתרה. מופיעים גם **Withdrawal rate now** (עם "Above the upper rail", ‏"Below the lower rail" או "Inside the rails", והמסילות ב-tooltip) ו-**Next decision** עם התאריך שבו הכלל קובע את הסכום לשנה.
+1692. ‏[TY10] יתרה שהשוק לא יכול להסביר (למשל ‏₪50,000,000 בחודש 1): הודעת שגיאה "…cannot come from the market under the plan's rule: was money added or taken off the plan?", והיתרה נשמרת אבל ההרצה מהיום נכשלת עד שמוחקים אותה.
+1693. ‏[TY10] ‏**Read from my portfolio** (עם תיק אמיתי ב-Portfolio): ‏Balance מתמלא בשווי התיק ביום האחרון שעד תאריך החודש, ומתחתיו "Read from the portfolio's value on …: save it, or type over it.". ‏**Read from** מציע **All my accounts** וכל חשבון אמיתי, בלי תיקי model. חודש לפני היום הראשון של התיק: "The portfolio starts on …, after …". בטבלה, יתרה כזו מסומנת **My portfolio**.
+1694. ‏[TY10] ‏**Delete** בשורה בטבלה מוחק את היתרה של אותו חודש, וההרצה מהיום מתעדכנת. ‏**Delete plan** שואל "Delete the tracked plan … with its saved fan and every balance put down?", ו-**Delete …** מוחק אותה. בלי תוכניות, חוזר "What this tab answers".
+1695. ‏[TY10] תוכנית חדשה בזמן שהקלדת יתרה בתוכנית אחרת: הטאב עובר לתוכנית החדשה, ‏Month מתאפס לחודש שלה, ומה שהוקלד נמחק. תוכנית שנמחקה ונשמרה שוב באותו שם רצה מחדש מהיום, בלי להראות את התוצאה הישנה.
+1696. ‏[TY10] דף הלמידה **The plan against reality** נפתח מהקישור מתחת לטבלה. הדוגמה (‏₪1,000,000, ‏₪4,000 בחודש, אותה יתרה אחרי 12 חודשים: ‏0.40% בחודש, ‏4.91% בשנה; האחוזון 47.33; ‏Guardrails ‏6.80% מעל המסילה העליונה) מחושבת בבדיקה. התוכניות והיתרות לא יוצאות מ-`app.db`: אף כלי של Claude לא קורא אותן.
+1697. ‏[TY10] הבדיקות של הסבב על Windows:
+   ```powershell
+   cd $HOME\chartlab
+   cd backend; uv run python -m pytest tests/unit/planner/test_tracking.py tests/unit/planner/test_withdraw_resume.py tests/unit/planner/test_ty10_unchanged.py tests/unit/planner/test_learn_examples.py tests/api/test_planner_tracked.py tests/unit/test_schema.py tests/unit/test_appdb_fixture.py tests/unit/test_broker_safety.py tests/unit/test_learn_pages.py tests/unit/test_guide.py -q; cd ..
+   cd frontend; npx vitest run src/planner src/components; npm run e2e -- --trace off e2e/planner-track.spec.ts e2e/planner.spec.ts e2e/guide-coverage.spec.ts; cd ..
+   ```
+   צפוי: הכול passed. ב-GitHub › Actions כל ה-jobs של ה-push ירוקים, כולל Windows.
+
 ## כללים קבועים
 הכללים עצמם (שפה, ‏Git ומיזוג `origin/main` לפני push, ה-pipeline אחרי מימוש, סוף סבב ובדיקת ה-CI, ‏Smart App Control, נתונים, ‏Alpaca) נמצאים ב-`CLAUDE.md`, ולא חוזרים כאן (‏V8-8). כאן רק מה שאין שם:
 - **‏Review 3:** לכל ממצא חשוב יש בדיקה שנכשלת לפני התיקון. הממצאים נרשמים ב-`docs/REVIEW3.md`.
@@ -1848,6 +1870,49 @@
 - **גיבויים (‏M0):** בבדיקות ה-thread כבוי (`backup_thread=False` ב-conftest, ‏`BACKUP_THREAD=0` ב-E2E), ולכן אין אזהרה לפני הגיבוי הראשון.
 
 ## יומן sessions
+### 2026-12-20 — ‏Phase TY: ‏TY10, התוכנית מול המציאות (‏ADR 0210)
+- **לפני הסבב:** שש שאלות בעברית (ב-`docs/TY_PLAN.md`, ‏"Answers (2026-12-20, before TY10)"), וכולן נענו לפי ההמלצה: חשבון אחד בלבד, יתרה פעם בחודש, הקלדה וגם קריאה מהתיק, הנחה שהכלל נשמר, טאב שישי Track, ובלי Telegram עכשיו.
+- **מה נבנה:**
+  - **מנוע:** ל-`app/planner/withdraw.py` נוסף `State`, מה שהלולאה נושאת מחודש לחודש: הספרים, ההפסד המועבר והזיכרון של כל כלל. נוסף גם `resume_many(plan, grid, state, stop)`, שעוצר אחרי חודש וממשיך ממנו. מצב של realization אחת מתפשט ל-N עולמות. ‏`run_many` ו-`run_parts` לא זזו: `test_ty10_unchanged.py` משווה אותם להקלטה מלפני הסבב (`ty10_engine_before.npz`), ו-`test_withdraw_resume.py` בודק שעצירה והמשך נותנים בדיוק ריצה אחת.
+  - **`app/planner/tracking.py`:**
+    - `fan` (101 אחוזונים לכל חודש) ו-`percentile`, שמחזיר איפה יתרה נופלת, עם אינטרפולציה. רצף אחוזונים שווים נקרא כאמצע שלו.
+    - `actual`: החודשים בפועל מתוך היתרות. בין שתי יתרות כל הנכסים צומחים באותו פקטור, והוא נמצא בחיפוש של 64 מועמדים כפול 8 סבבים על החלפת סימן. מבין כמה תחומים נבחר הקרוב לאפס צמיחה, ובלי תחום היתרה נדחית.
+    - `splice` ו-`from_today`: העולמות של התוכנית נוצרים מחדש מה-seed שלה ומחוברים לחודשים בפועל.
+    - `now`: הסכום ששולם, מה שהיה חוב, השיעור של Guardrails מול המסילות, וההחלטה הבאה.
+  - **API (`app/api/tracked.py`):** ‏`GET/POST/DELETE /planner/tracked/{name}`, ‏`PUT/DELETE …/balances/{month}` עם revision, ו-`POST …/today`. התוכנית נשמרת כפי שרצה (עם ה-seed, האינפלציה והעולמות ש-Settings מילאו), עם ה-fan בשקלים שלמים (תוכנית של 50 שנה שוקלת כ-400 kB). ‏`simulated()` חולץ מ-`withdraw_study.py` כדי ש-Track ו-today ירוצו בדיוק כמו Simulate.
+  - **`app.db` v9:** הטבלה `tracked_plans` (ב-DocumentStore), המיגרציה `_v9_tracked_plans`, ה-fixture ‏`app-v9.db` ובדיקת המיגרציה.
+  - **פרטיות:** `test_no_claude_tool_reads_a_tracked_plan` ב-`test_broker_safety.py`: אף כלי של Claude לא קורא את התוכניות.
+  - **frontend:**
+    - `PlannerTrack.tsx` (הטאב), ו-`PlannerTrackButton.tsx` (הכפתור ב-Withdraw, עם `NameDialog`).
+    - `untrackable()` ב-`withdraw.ts` מסביר למה תוכנית לא ניתנת למעקב.
+    - `PlannerBandChart` קיבל `dots`, ו-`performanceQuery` חולץ מ-`ledger.ts` לקריאה מהתיק.
+    - ‏"track" נוסף ל-`PlannerTab` ול-`PageTabPlanner` ב-backend, ול-`routes.ts`.
+  - **מסמכים:** דף הלמידה `plan-against-reality` עם דוגמה שבדיקה מחשבת, פרק **Track** במדריך (`planner.md`, ‏`controls.json`, ‏`guideWalk.ts`), צילום חדש `planner-track.png` ו-`planner-retirement.png` מחדש, ‏ADR 0210, ‏README, ‏ROADMAP ו-TY_PLAN.
+- **נמצא תוך כדי:**
+  - יעד שמוחלט כל חודש לא ניתן למעקב: היתרה שלו לא מספרת מה השוק עשה. הוא נדחה בשרת ובכפתור (נרשם ב-TY_PLAN וב-ADR).
+  - ה-E2E נכשל כי ה-`NameDialog` (שאינו portal) ישב בתוך ה-`<form>` של Withdraw. טופס בתוך טופס שלח את הדף ב-GET (‏`/?#/planner/withdraw`) וטען אותו מחדש לפני שהבקשה הגיעה. עכשיו הדיאלוג ב-`createPortal` על ה-body, וה-submit שלו עוצר את הבעבוע (React מבעבע דרך portals). נמצא עם בדיקת דיבאג שהראתה submit בלי `defaultPrevented` ואחריו `beforeunload`.
+  - בצילום: ‏**Balance** ו-**Read from** לא ישבו באותה שורה. עכשיו הם ב-`styles.grid`.
+- **pipeline:**
+  - **ponytail ‏full:** שני קיצוצים: הכינוי `_day` (עטיפה של `add_months`) ובדיקה כפולה בבניית נקודות הגרף.
+  - **code-review ‏high** על `ede61146..HEAD` מצא שלושה, וכולם תוקנו:
+    1. החלפת התוכנית המוצגת (תוכנית חדשה מ-Withdraw, או מחיקה) השאירה את החודש ואת היתרה שהוקלדה מהתוכנית הקודמת. בתוכנית קצרה יותר החודש יצא מהטווח, ויתרה מתוכנית אחרת יכלה להישמר לחדשה. עכשיו `pickPlan(null)` מאפס הכול, ובדיקת vitest חדשה נכשלת בלי התיקון.
+    2. השאילתה של today הייתה במפתח לפי השם וה-revision, עם `staleTime: Infinity`. תוכנית שנשמרה מחדש בשם של תוכנית שנמחקה מתחילה ב-revision 1, והראתה את התוצאה הישנה. עכשיו `saved_at` במפתח.
+    3. השאלה אילו נכסים צמודים למדד נקבעה לפי צורת המספרים בעולם הראשון. בתוכנית נומינלית עם אינפלציה מונחת של 0%, גם רמה שטוחה עברה את הבדיקה. עכשיו `_linked` קובע לפי בסיס המס, כמו `index_level`, עם בדיקה לכל בסיס.
+  - **simplify:** לא רץ. השינויים קטנים, והכפילות היחידה (‏`simulated` ו-`plan_of` ב-track וב-today) היא שתי שורות.
+- **בדיקות שרצו:**
+  - חדשות:
+    - backend: ‏`test_tracking.py`, ‏`test_withdraw_resume.py`, ‏`test_ty10_unchanged.py`, ‏`test_planner_tracked.py` (‏17), בדיקת v9 ב-`test_schema.py`, בדיקת הפרטיות, ודוגמת דף הלמידה.
+    - frontend: ‏`PlannerTrack.test.tsx` (‏10) ו-`untrackable` ב-`withdraw.test.ts`.
+    - E2E: ‏`planner-track.spec.ts`, ו-TY10 ב-`guideWalk.ts`.
+  - ‏E2E: ‏planner-track עבר, ‏guide-coverage עבר (אחרי תיקון המפתח של **Go to Withdraw**, שיושב בתוך "What this tab answers"), וצילומי המדריך של Track ושל both phases.
+  - ‏pytest מלא בארבעה shards: ‏14,595 passed ונכשלה אחת, ‏`test_only_the_seam_reads_the_cpi_and_the_rate` (‏`test_rates_scenario.py`). היא דורשת שרק ה-seam יקרא את המדד והריבית, ו-`from_today` קורא את המדד שפורסם. זו קריאה של העבר (החודשים שעברו לפי המדד שהיה), כמו `home_cost` ו-`ledger_allocation._indexes`, ולכן נוספה ל-`ALLOWED` עם הסיבה. הקובץ עובר (‏21 passed).
+  - ‏vitest מלא: ‏2,773 passed. ‏eslint, ‏prettier, ‏tsc, ‏ruff (check ו-format) ו-pyright נקיים.
+- **מגבלות ידועות:**
+  - הכלל מונח כנשמר: משיכה נוספת או הפקדה נראות כשוק, ויתרה שלא ניתן להסביר נדחית.
+  - בין שתי יתרות כל הנכסים צמחו יחד, בלי דיבידנד. חודש ריק בין שתי יתרות צומח באופן אחיד.
+  - המדד מוחזק אחרי הפרסום האחרון שלו, ועלות צמודה לשער מניחה שער שלא זז.
+  - העולמות נוצרים מחדש עם הנתונים של היום, ולכן הסיכוי מהיום יכול לזוז גם בלי יתרה חדשה. ה-fan השמור לא זז.
+
 ### 2026-12-20 — ‏Phase OP: ‏OP2, ‏CI שמדלג על push של מסמכים בלבד (‏ADR 0209)
 - **לפני הסבב:** שלוש שאלות בעברית, ובכולן המשתמש בחר בהמלצה (נרשמו ב-`docs/OP_PLAN.md`, ‏"Answers (2026-12-20, before OP2)"):
   1. מסמך הוא קובץ Markdown בשורש ו-`docs/`, חוץ מ-`docs/indicators` ו-`docs/guide`. אלה דפים של האפליקציה, ויש להם בדיקות.
