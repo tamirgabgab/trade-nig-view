@@ -15,6 +15,10 @@ advice.
 - **Option A** and **Option B** (under **Option being edited**): each option has its own Market, Apartment and
   Withdraw forms. **Option B is the same as option A** makes B a copy of A; untick it to give B its own forms.
   Ticking it again when the forms differ asks first (**Replace option B with option A** or **Keep both options**).
+- **Add an option** compares up to four options, A to D: the new one is the same as option A (**Option C is the
+  same as option A**, **Option D is the same as option A**) until its box is unticked, and then appears under
+  **Option being edited** as **Option C** or **Option D**. **Remove option C** or **Remove option D** takes the last
+  one away (option A comes on screen if it was shown); its forms come back as a copy of A when it is added again.
 - **Run** (or **Run with these inputs** in "What this tab answers") runs the Market, Apartment or Withdraw tab;
   Compare's are **Compare** (**Compare these options** before its first run), **Run history** and **Simulate**.
   **Reset inputs** (Market and Apartment) restores the tab's defaults for the option on screen, with a toast ("Inputs
@@ -238,7 +242,21 @@ it has none). See [Same money](learn:same-money).
 
 - **The two options:** **Option A: apartment**, **Option A: its own market deposits**, and the same for B. By
   default A holds the apartment and B nothing, so B invests what A spends. Both options come from the Market and
-  Apartment tabs (option B's own forms once **Option B is the same as option A** is unticked).
+  Apartment tabs (option B's own forms once **Option B is the same as option A** is unticked). With **Add an
+  option** the card is **The three options** or **The four options**, with C and D's boxes too (by default C holds
+  an apartment and its own deposits, D its own deposits).
+- **Three or four options:** all of them run on one budget: on each day every option spends the most that any of
+  them spends, and each one tops up the difference into its own mix (or, without one, into the first other option's
+  mix, A to D). So options A and B among three are not A and B alone: the top-up of each is to the most of all, not
+  of the two. **Pair to study** (**Options A and B** by default, any two of them) chooses the two that the cards,
+  the breakeven rates, the lead, the regret, the sensitivity and the history's p(win) compare; another pair runs
+  what is on screen again, and a pair already run comes back at once. Every option is ranked beside them: the
+  **Every option** table (each one's end value, end value real, its score by the objective and its place, a tie
+  sharing it) after **Compare**, and **Every option ranked** (P(best): the share of the starts or worlds where it
+  scores highest, a tie of several sharing it; its median score; and **Beats X**: the share where the row's option
+  scores above the column's, a tie counting half) after **Run history** or **Simulate**. The win map names the best
+  option of each cell by its letter (= for a tie at the top), and the simulation's histogram has a panel per
+  option. Saved scenarios keep the options, their count and the pair; one saved with two options loads as those two.
 - **The card's summary:** a line for each option (its apartment: price, equity, tracks and dates; its own deposits;
   its mix). When option B has its own forms, **N inputs differ** opens a table of only the inputs that differ
   (**Input**, **Option A**, **Option B**); the inflation is left out, since a comparison runs on option A's. With no

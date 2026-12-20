@@ -44,6 +44,17 @@ def test_a_third_option_that_spends_more_tops_the_others_up() -> None:
     assert b.top_up.sum() == pytest.approx(three.budget.sum())
 
 
+def test_the_learn_page_example_a_and_b_among_three_are_not_a_and_b_alone() -> None:
+    # docs/indicators/same-money.md: A spends 400,000 on a day, B nothing, C 500,000.
+    day = START + timedelta(days=31)
+    a = Side(deposits=[Deposit(day, 400_000)], account=account())
+    c = Side(deposits=[Deposit(day, 500_000)], account=account())
+    alone = run_pair(a, Side(account=account()), END, FLAT_CPI)
+    three = run_options([a, Side(account=account()), c], END, FLAT_CPI)
+    assert [o.top_up.sum() for o in three.options] == [100_000, 500_000, 0]
+    assert [alone.x.top_up.sum(), alone.y.top_up.sum()] == [0, 400_000]
+
+
 def test_the_pair_names_x_and_y() -> None:
     three = run_options(
         [home(), Side(account=account()), Side(account=account(0.07))], END, FLAT_CPI, (2, 0)

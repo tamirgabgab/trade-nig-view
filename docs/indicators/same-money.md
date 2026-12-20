@@ -127,6 +127,51 @@ top-up on the other. The page warns when this adds more than 0.5 % to the money 
 - **Two mixes.** Each option invests in its own Market tab's mix. If the mixes differ, part of $\Delta$ is the
   difference between the mixes and not between an apartment and a market; the page warns about it.
 
+## Three or four options
+
+The Compare tab takes up to four options, A to D, on **one** budget: on each day every option spends the most that
+any of them spends,
+
+$$
+F(d) = \max\big(f_A(d),\ f_B(d),\ f_C(d),\ f_D(d),\ 0\big), \qquad u_X(d) = F(d) - f_X(d) \ \ge 0
+$$
+
+| Symbol | Meaning | Units / typical range |
+|---|---|---|
+| $X$ | any of the options compared, A to D | — |
+| $f_X(d)$ | option $X$'s own spending on day $d$, as above | ₪ |
+| $u_X(d)$ | option $X$'s top-up: what it invests in its mix to match the most any option spends | ₪ |
+
+so the ledgers of money put in are identical for all of them, and the end value still ranks them the same way as the
+yearly return. An option with no mix of its own invests its top-up in the first other option's mix, in the order A
+to D. With two options this is the rule above, exactly: the results are the same to the last digit.
+
+**A and B among three are not A and B alone.** Option A buys an apartment with ₪400,000 of equity on day one,
+option B deposits nothing and option C deposits ₪500,000 that day. Then $F = 500{,}000$: A invests a top-up of
+₪100,000 beside its apartment, B invests ₪500,000 and C nothing more. Compared alone, A and B would spend
+$F = 400{,}000$: A no top-up and B ₪400,000. Each pair's numbers depend on every option in the comparison, so the
+page says so beside the pair it studies.
+
+**Every option ranked.** Over the starts of history or the worlds of a simulation $k = 1 \dots n$, with option
+$X$'s score $s_{k,X}$ by the objective ([What counts as better](learn:what-counts-as-better)):
+
+$$
+\begin{aligned}
+P(\text{best}_X) &= \frac{1}{n} \sum_{k} \frac{\mathbb{1}\big[s_{k,X} = \max_Y s_{k,Y}\big]}{\#\{Y : s_{k,Y} = \max_Z s_{k,Z}\}} \\[4pt]
+P(X > Y) &= \frac{1}{n} \sum_{k} \Big(\mathbb{1}\big[s_{k,X} > s_{k,Y}\big] + \tfrac{1}{2}\,\mathbb{1}\big[s_{k,X} = s_{k,Y}\big]\Big)
+\end{aligned}
+$$
+
+| Symbol | Meaning | Units / typical range |
+|---|---|---|
+| $n$ | the starts of history or the worlds | count |
+| $s_{k,X}$ | option $X$'s score in start or world $k$ | the objective's units |
+| $P(\text{best}_X)$ | the share where $X$ scores highest; a tie of several at the top shares it, so the shares add up to 1 | 0 to 1 |
+| $P(X > Y)$ | the share where $X$ scores above $Y$, a tie counting half; $P(X > Y) + P(Y > X) = 1$ | 0 to 1 |
+
+Three options can beat each other in a circle ($P(A > B)$, $P(B > C)$ and $P(C > A)$ all above one half), so
+$P(\text{best})$ is not the same ranking as the pairs: the table shows both.
+
 ## Where it comes from
 
 **Why not just compare the returns?** A return is a rate; it says nothing about how much money earned it. An
@@ -162,3 +207,5 @@ made at time $\tau$ becomes $u(1 + g)^{\tau_{\text{end}} - \tau}$, which is prec
   own money, not new money, so the other option does not match it. A sale that leaves a debt is paid like a bill,
   and the other option matches that.
 - **Deposit times of day are not used** in a comparison: each deposit buys at its day's bar.
+- **With three or four options, a pair's numbers are not the pair's alone**: each option tops up to the most of all
+  of them, so adding an option that spends more changes the others' results.

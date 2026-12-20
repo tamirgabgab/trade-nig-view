@@ -1901,7 +1901,10 @@
     "Planner › Compare › Simulation › A crisis first": "guide-planner#compare",
     "Planner › Compare › Simulation › Rescale history’s months to a typed mean and volatility": "guide-planner#compare",
     "Planner › Withdraw › The withdrawals › A crisis first": "guide-planner#withdraw",
-    "Planner › Withdraw › The withdrawals › Rescale history’s months to a typed mean and volatility": "guide-planner#withdraw"
+    "Planner › Withdraw › The withdrawals › Rescale history’s months to a typed mean and volatility": "guide-planner#withdraw",
+    "Planner › Apartment › Add an option": "guide-planner#the-planner-s-tabs",
+    "Planner › Market › Add an option": "guide-planner#the-planner-s-tabs",
+    "Planner › Withdraw › Add an option": "guide-planner#the-planner-s-tabs"
   },
   "manual": {
     "(a page chart, while zoomed) › Reset zoom: <its title>": "guide-chart#charts-on-the-pages",
@@ -2005,12 +2008,15 @@
     "Planner › Go to the field / Start on <date> / Sell on <date> (an input that stops a run)": "guide-planner#the-planner-s-tabs",
     "Planner › Compare / Apartment › Go to the field (option B) (an input of another tab or option)": "guide-planner#the-planner-s-tabs",
     "Planner › Undo (the toast after Reset inputs or Load scenario)": "guide-planner#the-planner-s-tabs",
-    "Planner › Replace option B with option A / Keep both options": "guide-planner#the-planner-s-tabs",
+    "Planner › Replace option B / C / D with option A / Keep both options": "guide-planner#the-planner-s-tabs",
+    "Planner › Market / Apartment / Withdraw › Option C / D is the same as option A / Option being edited › Option C / D / Remove option C / D (after Add an option)": "guide-planner#the-planner-s-tabs",
     "Planner › Apartment › Purchase tax / Betterment tax › Delete it / Delete table (a saved table)": "guide-planner#apartment",
     "Planner › Apartment › Betterment tax › its brackets (after Add Betterment tax bracket)": "guide-planner#apartment",
     "Planner › Compare › Saved scenarios › Saved scenario / Load scenario / Delete scenario / Keep it": "guide-planner#compare",
     "Planner › Compare › Saved scenarios › Its option to load as B / Load as option B": "guide-planner#compare",
     "Planner › Compare › The two options › <n> inputs differ (option B with its own forms)": "guide-planner#compare",
+    "Planner › Compare › Pair to study (three or four options)": "guide-planner#compare",
+    "Planner › Compare › The three / four options › Option C / D: apartment / its own market deposits (after Add an option)": "guide-planner#compare",
     "Planner › Market › Download CSV: tax years (taxed every year)": "guide-planner#market",
     "Planner › Market › Savings vehicles › Study fund / Provident fund › Ceiling ₪ a year (2026) / Management fee % a year / Deposit fee % / Tax on the gain % (with the vehicles on)": "guide-planner#market",
     "Planner › Market › Download CSV: savings vehicles (with the vehicles on)": "guide-planner#market",
