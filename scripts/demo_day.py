@@ -36,7 +36,7 @@ from urllib.parse import quote
 from app.display import fmt
 from app.models.calc import DEFAULT_CALC
 from app.tools.catalog import NotRunningError, Send
-from app.tools.http import NOT_RUNNING, sender
+from app.tools.http import NOT_RUNNING, TIMED_OUT, sender
 
 REPO = Path(__file__).resolve().parents[1]
 OUT = REPO / "data" / "demo-day.txt"
@@ -78,6 +78,8 @@ SHEKEL_FUND_RANGE, BOND_FUND_RANGE = (100.0, 2000.0), (1.0, 20.0)
 BOND_DECIMALS, SHARE_DECIMALS = 4, 2
 BOND_FUND_NAME = "Harel Sal Tel-Bond 60"
 FIRST_MONTHS = {"HRL-F4.TA": "2019-08", "MTF-F115.TA": "2023-02"}
+#: Flat bars that repeat the close before, above which they are carried, not a quiet NAV.
+CARRIED_SHARE = 0.02
 #: AAPL's open days with no bar (about 0); TEVA.TA's before 2026 (about a fifth: no Sundays).
 AAPL_GAP, TEVA_GAP = 0.005, (0.1, 0.3)
 OIL, MFI_DAY, MFI_VALUE = "CL=F", "2020-04-20", 39.83
@@ -593,6 +595,7 @@ def _funds_watchlist(api: Api) -> str:
 
 def _fund_bars(api: Api) -> str:
     names = {s["symbol"]: s["name"] for s in api.get("/symbols")}
+    flat: list[str] = []
     need(names.get("HRL-F4.TA") == BOND_FUND_NAME, f"HRL-F4.TA is not named {BOND_FUND_NAME}")
     for symbol, month in FIRST_MONTHS.items():
         bars = api.get(f"/bars?symbol={q(symbol)}&interval=1D&limit=50000")["bars"]
@@ -609,11 +612,16 @@ def _fund_bars(api: Api) -> str:
             for a, b in itertools.pairwise(bars)
             if b["volume"] == 0 and b["open"] == b["high"] == b["low"] == b["close"] == a["close"]
         )
-        need(carried == 0, f"{symbol}: {carried} flat bars repeat the close before (carried)")
+        # A fund's NAV may truly stay put for a day; carried bars fill every quiet day.
+        need(
+            carried <= CARRIED_SHARE * len(bars),
+            f"{symbol}: {carried} flat bars of {len(bars)} repeat the close before (carried)",
+        )
+        flat.append(f"{symbol} {carried}")
     return (
         f"HRL-F4.TA ({BOND_FUND_NAME}) from {FIRST_MONTHS['HRL-F4.TA']}, MTF-F115.TA from "
-        f"{FIRST_MONTHS['MTF-F115.TA']}: no flat bar repeats the close before, every open and "
-        "close inside its bar's range"
+        f"{FIRST_MONTHS['MTF-F115.TA']}: every open and close inside its bar's range; flat bars "
+        f"that repeat the close before (a NAV that did not move): {', '.join(flat)}"
     )
 
 
@@ -906,8 +914,10 @@ def run(checks: list[Check], api: Api) -> list[str]:
             verdict, reason = "FAIL", str(fail)
         except Skip as skip:
             verdict, reason = "SKIP", str(skip)
-        except NotRunningError:
-            raise
+        except NotRunningError as error:
+            if str(error) != TIMED_OUT:
+                raise
+            verdict, reason = "FAIL", "ChartLab did not answer in time: it is running but busy"
         except Exception as error:
             verdict, reason = "FAIL", f"the check stopped: {type(error).__name__}"
         took = time.monotonic() - started

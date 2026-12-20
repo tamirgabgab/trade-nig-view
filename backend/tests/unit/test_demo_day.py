@@ -15,6 +15,7 @@ import pytest
 from app.config import REPO_ROOT
 from app.models.calc import DEFAULT_CALC
 from app.tools.catalog import NotRunningError
+from app.tools.http import TIMED_OUT
 
 
 def _module() -> ModuleType:
@@ -119,6 +120,26 @@ def test_a_stopped_app_stops_the_run() -> None:
     check = demo_day.Check("1 [A1]", "health", _health)
     with pytest.raises(NotRunningError):
         demo_day.run([check], demo_day.Api(send))
+
+
+def test_a_slow_answer_fails_its_check_only() -> None:
+    def send(method: str, url: str, body: Any) -> tuple[int, Any]:
+        raise NotRunningError(TIMED_OUT)
+
+    check = demo_day.Check("1 [A1]", "health", _health)
+    [line] = demo_day.run([check], demo_day.Api(send))
+
+    assert line.startswith("FAIL  1 [A1]  health: ChartLab did not answer in time")
+
+
+def test_a_fund_nav_that_stays_put_a_day_is_not_carried() -> None:
+    bars = [_bar(f"2019-08-{d:02d}", 4.0, 4.1, 3.9, 4.0 + d / 1000) for d in range(1, 29)]
+    bars += [_bar(f"2019-09-{d:02d}", 4.0, 4.1, 3.9, 4.0 + d / 1000) for d in range(1, 29)]
+    bars.append(_bar("2019-09-30", 4.028, 4.028, 4.028, 4.028))  # 1 of 57: the NAV did not move
+    line = _line("1250 [AB4]", {**_good(), HRL_BARS: (200, {"bars": bars})})
+
+    assert line.startswith("PASS"), line
+    assert "HRL-F4.TA 1, MTF-F115.TA 0" in line
 
 
 def test_every_check_names_its_steps() -> None:

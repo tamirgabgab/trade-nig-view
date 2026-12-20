@@ -56,8 +56,9 @@ test('a resampled copy of a symbol (TY5)', async ({ page }) => {
         .getByRole('region', { name: 'Preview' })
         .getByRole('row', { name: /Total return/ })
         .getByRole('cell');
-      await expect(total.nth(0)).not.toHaveText('');
-      expect(await total.nth(0).textContent()).toBe(await total.nth(1).textContent());
+      // The source, then the copy: debounced, it shows the last method's until it updates.
+      await expect(total.nth(0)).toHaveText(/\d/);
+      await expect(total.nth(1)).toHaveText((await total.nth(0).textContent()) ?? '');
     },
   );
 
