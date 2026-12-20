@@ -875,3 +875,122 @@ describe('PlannerCompare’s charts (TY8, TY9)', () => {
     expect(await screen.findByText('No window starts there')).toBeVisible();
   });
 });
+
+describe('PlannerCompare’s clicks and map ask for the plan as it ran (TY8, TY9 review)', () => {
+  // Settings filled the inflation the forms left out: the result's `used` says how.
+  const RAN = { mode: 'assumed', mean_pct: 4.2, sd_pct: 0, persistence: 0, seed: null };
+  const USED = { runs: 4, seed: 7, block_months: 12, inflation: RAN };
+  const PATH = {
+    paths: { x: [{ date: '2025-01-15', worth: 1 }], y: [{ date: '2025-01-15', worth: 2 }] },
+    wealth: [1, 2],
+  };
+  const ready = async () => {
+    await vi.waitFor(() => {
+      expect(screen.getByRole('button', { name: 'Compare' })).toBeEnabled();
+    });
+  };
+
+  it('sends the inflation and the worlds the results ran with', async () => {
+    const user = userEvent.setup();
+    const asked: Record<string, unknown> = {};
+    const keep = (name: string, answer: unknown) => (_url: URL, init: RequestInit | undefined) => {
+      asked[name] = body(init);
+      return jsonResponse(answer);
+    };
+    stubApi({
+      '/api/planner/tax-presets': { body: TAX_PRESETS },
+      '/api/planner/run': { body: { ...SCENARIO_RESULT, used: { inflation: RAN } } },
+      '/api/planner/study': { body: { ...STUDY_RESULT, used: { inflation: RAN } } },
+      ...jobRoutes('/api/planner/simulate/job', '/api/planner/simulate/jobs', {
+        ...SIMULATION_RESULT,
+        used: USED,
+      }),
+      '/api/planner/simulate/world': keep('world', PATH),
+      '/api/planner/study/window': keep('window', PATH),
+      '/api/planner/map/job': (_url, init) => {
+        asked.map = body(init);
+        return jsonResponse({ id: 'job', state: 'done', done_pct: 100, left_seconds: null });
+      },
+      '/api/planner/map/jobs/job': {
+        body: {
+          appreciations: [0],
+          market_returns: [0],
+          cells: [[{ nominal: 1, real: 1, objective: null }]],
+          line: [null],
+          objective: 'end_value',
+          today: null,
+          warnings: [],
+          assumptions: [],
+        },
+      },
+    });
+    renderWithQuery(<PlannerCompare hidden={false} />);
+    await ready();
+    await user.click(screen.getByRole('button', { name: 'Simulate' }));
+    await user.click(await screen.findByLabelText('World 3'));
+    await vi.waitFor(() => {
+      expect(asked.world).toMatchObject({ inflation: RAN, runs: 4, seed: 7, block_months: 12 });
+    });
+    await user.click(screen.getByRole('button', { name: 'Draw the breakeven map' }));
+    await vi.waitFor(() => {
+      expect(asked.map).toMatchObject({ inflation: RAN });
+    });
+    await user.click(screen.getByRole('button', { name: 'Run history' }));
+    await user.click(await screen.findByLabelText('The start of 15/02/2002'));
+    await vi.waitFor(() => {
+      expect(asked.window).toMatchObject({ inflation: RAN, start: '2002-02-15' });
+    });
+  });
+
+  it('drops a click still asked when new results come, or after Back', async () => {
+    const user = userEvent.setup();
+    const windows: ((value: Response) => void)[] = [];
+    const studies: ((value: Response) => void)[] = [];
+    let held = false;
+    const answer = (value: unknown) =>
+      new Response(JSON.stringify(value), { headers: { 'Content-Type': 'application/json' } });
+    stubApi({
+      '/api/planner/tax-presets': { body: TAX_PRESETS },
+      '/api/planner/run': { body: SCENARIO_RESULT },
+      '/api/planner/study': () =>
+        held
+          ? new Promise<Response>((resolve) => {
+              studies.push(resolve);
+            })
+          : Promise.resolve(answer(STUDY_RESULT)),
+      '/api/planner/study/window': () =>
+        new Promise<Response>((resolve) => {
+          windows.push(resolve);
+        }),
+    });
+    const plain = () => screen.getByRole('heading', { name: 'Net worth along the plan' });
+    renderWithQuery(<PlannerCompare hidden={false} />);
+    await ready();
+    await user.click(screen.getByRole('button', { name: 'Run history' }));
+    await screen.findByLabelText('The start of 15/02/2002');
+    // Run history again, and while it runs a click on the results still on screen.
+    held = true;
+    await user.click(screen.getByRole('button', { name: 'Run history' }));
+    await user.click(screen.getByLabelText('The start of 15/02/2002'));
+    windows.shift()?.(answer(PATH));
+    expect(
+      await screen.findByRole('heading', {
+        name: 'Net worth along the plan: The start of 15/02/2002',
+      }),
+    ).toBeVisible();
+    studies.shift()?.(answer(STUDY_RESULT));
+    await vi.waitFor(() => {
+      expect(screen.getByRole('button', { name: 'Run history' })).toBeEnabled();
+    });
+    expect(plain()).toBeVisible();
+    // One click shown, a second still asked, then Back before its answer.
+    await user.click(screen.getByLabelText('The start of 15/02/2002'));
+    windows.shift()?.(answer(PATH));
+    await screen.findByRole('button', { name: 'Back to the plan as typed' });
+    await user.click(screen.getByLabelText('The start of 15/03/2002'));
+    await user.click(screen.getByRole('button', { name: 'Back to the plan as typed' }));
+    windows.shift()?.(answer(PATH));
+    await new Promise((resolve) => setTimeout(resolve, 50));
+    expect(plain()).toBeVisible();
+  });
+});

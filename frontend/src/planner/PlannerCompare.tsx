@@ -19,6 +19,7 @@ import {
   type StudyRequest,
   type StudyResult,
 } from '../api/planner.ts';
+import type { Schemas } from '../api/client.ts';
 import panel from '../components/IndicatorSettingsPanel.module.css';
 import { homesOf, usePlannerHomeStore } from '../store/plannerHomeStore.ts';
 import {
@@ -74,8 +75,8 @@ interface Shown {
   without: string;
   /** Counts the requests, so each simulation's chart starts fresh. */
   run: number;
-  /** The requests that gave the results: a clicked point and the map ask for the same plan,
-   *  whatever the forms hold since (TY8, TY9). */
+  /** The requests that gave the results, with what Settings filled in (`asRan`): a clicked point
+   *  and the map ask for the same plan, whatever the forms and Settings hold since (TY8, TY9). */
   bodies: {
     run: ScenarioRequest | null;
     study: StudyRequest | null;
@@ -90,6 +91,13 @@ interface Clicked {
   paths: PathResult['paths'];
 }
 const NO_BODIES: Shown['bodies'] = { run: null, study: null, simulate: null };
+/** `body` as it ran: the inflation and the worlds its result says Settings filled in (DEF8). */
+function asRan<T extends ScenarioRequest>(body: T, used: Schemas['Used'] | null | undefined): T {
+  if (!used) return body;
+  const worlds =
+    'runs' in body ? { runs: used.runs, seed: used.seed, block_months: used.block_months } : {};
+  return { ...body, inflation: used.inflation, ...worlds };
+}
 const STEPS = [1, 3, 6, 12];
 /** What an option can contain, with the checkbox of each. */
 const CONTENTS = [
@@ -206,14 +214,22 @@ export function PlannerCompare({ hidden }: { hidden: boolean }) {
   const worlds = request === null ? null : { ...request, ...toSimulation(settings, followRates) };
   // The crisis is not part of what decides which crises can be played.
   const crises = useCrises(worlds && { ...worlds, stress: null }, simulateCrises, !hidden && ready);
+  /** No point's paths, and none still asked: new results, or Back. */
+  const dropPick = () => {
+    latestPick.current += 1;
+    setClicked(null);
+    setPickError(null);
+  };
+  const show = (next: Shown) => {
+    dropPick();
+    setShown(next);
+  };
   const start = (next: Status, work: (request: ScenarioRequest, next: Shown) => Promise<void>) => {
     if (!ready) return;
     setStatus(next);
     setError(null);
     setMapError(null);
-    setPickError(null);
-    setClicked(null);
-    latestPick.current += 1;
+    dropPick();
     work(request, {
       names: optionNames(contents, count),
       pair,
@@ -223,7 +239,7 @@ export function PlannerCompare({ hidden }: { hidden: boolean }) {
         .map((slot) => homes[slot].rent.monthly),
       without: withoutText(market.a.inflation),
       run: shown.run + 1,
-      bodies: { run: request, study: null, simulate: null },
+      bodies: NO_BODIES,
     })
       .then(() => {
         job.finish(true);
@@ -262,7 +278,7 @@ export function PlannerCompare({ hidden }: { hidden: boolean }) {
       setStudy(null);
       setSimulation(null);
       setCrisis(null);
-      setShown(next);
+      show({ ...next, bodies: { ...NO_BODIES, run: asRan(request, one.used) } });
     });
   };
   // A loaded scenario runs the basic comparison once its forms are on screen and the tax tables
@@ -299,7 +315,10 @@ export function PlannerCompare({ hidden }: { hidden: boolean }) {
       setStudy(many);
       setSimulation(null);
       setCrisis(null);
-      setShown({ ...next, bodies: { ...next.bodies, study: body } });
+      show({
+        ...next,
+        bodies: { ...NO_BODIES, run: asRan(request, one.used), study: asRan(body, many.used) },
+      });
     });
   };
   const simulate = () => {
@@ -336,7 +355,10 @@ export function PlannerCompare({ hidden }: { hidden: boolean }) {
       setStudy(null);
       setSimulation(many);
       setCrisis(plain && { name, rows: compareCrisisRows(plain, many, pairNames(next)) });
-      setShown({ ...next, bodies: { ...next.bodies, simulate: body } });
+      show({
+        ...next,
+        bodies: { ...NO_BODIES, run: asRan(request, one.used), simulate: asRan(body, many.used) },
+      });
       // The estimate goes into its fields, so unticking the box starts from it.
       const model = many.market;
       if (model?.estimated) {
@@ -366,18 +388,10 @@ export function PlannerCompare({ hidden }: { hidden: boolean }) {
         if (ticket === latestPick.current) setPickError(problemOf(cause));
       });
   };
-  // The world of the seed, worlds and block the simulation ran with, whatever Settings hold now.
   const pickWorld = (index: number) => {
     const body = shown.bodies.simulate;
     if (body === null) return;
-    const used = simulation?.used;
-    const world = {
-      ...body,
-      runs: used?.runs ?? body.runs ?? null,
-      seed: used?.seed ?? body.seed ?? null,
-      block_months: used?.block_months ?? body.block_months ?? null,
-      index,
-    };
+    const world = { ...body, index };
     follow(
       index,
       'worlds',
@@ -668,9 +682,7 @@ export function PlannerCompare({ hidden }: { hidden: boolean }) {
               clicked && {
                 label: clicked.label,
                 paths: clicked.paths,
-                onBack: () => {
-                  setClicked(null);
-                },
+                onBack: dropPick,
               }
             }
           />
