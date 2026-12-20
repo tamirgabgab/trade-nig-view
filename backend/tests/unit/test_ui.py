@@ -196,7 +196,7 @@ def test_no_ipv6_serves_the_page_on_127_0_0_1_alone(monkeypatch: pytest.MonkeyPa
         return ipv4
 
     monkeypatch.setattr(serve, "bind", bind)
-    assert serve.page_sockets(5173) == [ipv4]  # type: ignore[comparison-overlap]
+    assert serve.page_sockets(5173) == [ipv4]
     assert not ipv4.closed
 
 
