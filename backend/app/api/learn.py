@@ -89,6 +89,11 @@ CONCEPT_PAGES: dict[str, str] = {
     "what-the-answer-depends-on": "What the answer depends on",
     # The objective (Phase TY, TY0, ADR 0199).
     "what-counts-as-better": "What counts as better",
+    # Compare's charts (Phase TY, TY8 and TY9, ADR 0207).
+    "net-worth-fan": "The net worth fan",
+    "outcome-scatter": "One point per world or start",
+    "waterfall": "Where the end value comes from",
+    "breakeven-map": "The breakeven map",
     # The withdrawals (Phase J, ADR 0030).
     "withdrawals": "Withdrawals: what is left, and for how long",
     "cost-basis": "The cost of what is sold",

@@ -94,6 +94,11 @@ PLANNER_PAGES: set[str] = {
     "retirement",
     # Phase TY (TY4, ADR 0205).
     "deposit-rules",
+    # Phase TY (TY8 and TY9, ADR 0207).
+    "net-worth-fan",
+    "outcome-scatter",
+    "waterfall",
+    "breakeven-map",
     "real-rate",
     # Phase K (ADR 0032): the same sections and symbol tables.
     "synthetic-symbols",

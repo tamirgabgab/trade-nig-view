@@ -19,12 +19,15 @@ from app.config import REPO_ROOT
 from app.macro.derived import real_rate
 from app.macro.series import MacroSeries
 from app.models.bars import FloatArray
+from app.planner import fan
+from app.planner.breakeven_map import APPRECIATIONS, MARKET_RETURNS
+from app.planner.breakeven_map import cell as map_cell
 from app.planner.deposit_rules import Rates, averaging, dip, glide
 from app.planner.deposits import Deposit, Recurring, add_months, day_number, expand
 from app.planner.explain import forced_sale, lead, shapley, yearly_correlation
 from app.planner.home import Betterment, HomePlan, HomeSeries, RentMode, rate_stress, run_home
-from app.planner.inflation import assumed_cpi
-from app.planner.market import Taxes, TaxTiming, run_market
+from app.planner.inflation import CpiPath, assumed_cpi
+from app.planner.market import Fees, Taxes, TaxTiming, run_market
 from app.planner.mortgage import RateKind, Repayment, Track, amortize
 from app.planner.objective import Kind, Objective, score
 from app.planner.paths import block_index, estimate, lognormal
@@ -39,9 +42,11 @@ from app.planner.risk import (
     sortino,
 )
 from app.planner.scenario import Account, Side, run_pair
-from app.planner.scenario_data import Change, build
-from app.planner.study import effective_samples, win_probability
+from app.planner.scenario_data import Change, build, difference, growing_asset
+from app.planner.study import YEAR_DAYS, effective_samples, win_probability
+from app.planner.study import breakeven as study_breakeven
 from app.planner.tax_presets import PURCHASE
+from app.planner.waterfall import option_steps
 from app.planner.withdraw import Home as WHome
 from app.planner.withdraw import Lots, Needs, Part, Rule, Sale, run_parts
 from app.planner.withdraw import Plan as WPlan
@@ -50,7 +55,9 @@ from app.planner.withdraw_study import horizon, reverse, stack, sustainable
 from app.planner.xirr import xirr
 from tests.unit.planner.test_deposit_rules import stepped
 from tests.unit.planner.test_scenario import FLAT_CPI, NO_TAX, account, grower, home
-from tests.unit.planner.test_scenario_data import MACRO, scenario
+from tests.unit.planner.test_scenario_data import MACRO, bought_outright, scenario
+from tests.unit.planner.test_study import FIRST as STUDY_FIRST
+from tests.unit.planner.test_study import grower as study_grower
 from tests.unit.planner.test_withdraw import grid as wgrid
 from tests.unit.planner.test_withdraw import growing
 from tests.unit.planner.test_withdraw_parts import flat, one_lot, rates
@@ -907,4 +914,125 @@ def test_deposit_rules_example() -> None:
         f"{0.15 * interest:.2f}, is tax",
         f"**{halfway * 100:.2f} %**",
         "$731/1461$",
+    )
+
+
+# ------------------------------------------- net-worth-fan.md and outcome-scatter.md (TY8)
+
+
+def test_net_worth_fan_and_outcome_scatter_pages() -> None:
+    a = [1.0e6, 1.2e6, 1.4e6, 1.6e6, 2.0e6]
+    b = [0.9e6, 1.3e6, 1.4e6, 1.5e6, 2.4e6]
+    c = [1.1e6, 1.1e6, 1.5e6, 1.5e6, 2.4e6]
+    worth = np.array([[[x], [y], [z]] for x, y, z in zip(a, b, c, strict=True)])
+    found = fan.fan(worth, worth, (0, 1))
+    # The page's rule: linear between the two nearest of the sorted values.
+    position = 0.1 * (len(a) - 1)
+    low = a[0] + (position - math.floor(position)) * (a[1] - a[0])
+    assert found.bands[0, 0, 0] == pytest.approx(low)
+    assert list(found.bands[:, 0, 0]) == pytest.approx([1.08e6, 1.2e6, 1.4e6, 1.6e6, 1.84e6])
+    assert (found.bands[1, 1, 0], found.bands[3, 1, 0]) == pytest.approx((1.3e6, 1.5e6))
+    # Two wins, one tie, two losses; the scatter's points below, on and above the diagonal.
+    below = sum(x > y for x, y in zip(a, b, strict=True))
+    on = sum(x == y for x, y in zip(a, b, strict=True))
+    assert (below, on) == (2, 1)
+    assert found.lead[0] == pytest.approx((below + on / 2) / len(a)) == pytest.approx(0.5)
+    assert list(found.best[:, 0]) == pytest.approx([0.2, 0.3, 0.5])
+    shows(
+        "net-worth-fan",
+        "$0.1 \\times 4 = 0.4$): **₪1,080,000**",
+        "the median is **₪1,400,000** and the 90th percentile **₪1,840,000**",
+        "**₪1,300,000** to **₪1,500,000**",
+        f"$P(A > B) = (2 + 0.5)/5 =$ **{pct(found.lead[0])}**",
+        f"**{pct(found.best[0, 0])}** for A, **{pct(found.best[1, 0])}** for B and "
+        f"**{pct(found.best[2, 0])}** for C",
+    )
+    shows("outcome-scatter", f"$P(A > B) = (2 + 0.5)/5 =$ **{pct(found.lead[0])}**")
+    # A mix restored every month grows a little less than its weights' average rate.
+    first, end = day_number(date(2001, 3, 7)), day_number(date(2011, 8, 20))
+    mix = [growing_asset(0.07, first, end), replace(growing_asset(0.03, first, end), weight=3.0)]
+    restored = fan.mix_return(mix, first, end)
+    assert restored is not None
+    assert restored < 0.25 * 0.07 + 0.75 * 0.03
+    shows("outcome-scatter", "7 March 2001 to 20 August\n2011", f"**{pct(restored)}** a year")
+
+
+# ---------------------------------------------------------------- waterfall.md (TY9)
+
+
+def test_waterfall_page() -> None:
+    fees = Fees(deposit=0.001, buy=0.002, sell=0.003)
+    rising = np.arange(0, 40_000, 30, dtype=np.int64)
+    cpi = CpiPath(rising, 100 * 1.02 ** (rising / YEAR_DAYS))
+    account = replace(study_grower(0.05), fees=fees, taxes=Taxes(gains=0.25, dividend=0.0))
+    end = add_months(STUDY_FIRST, 120)
+    x = Side(account=account, deposits=[Deposit(STUDY_FIRST, 100_000.0)])
+    result = run_pair(x, Side(account=account), end, cpi)
+    steps = option_steps(result, x, result.x)
+    # The page's sums: nominal to the end value, real to the real end value.
+    assert sum(n for n, _ in steps.values()) == pytest.approx(result.x.wealth, rel=1e-12)
+    assert sum(r for _, r in steps.values()) == pytest.approx(result.x.wealth_real, rel=1e-12)
+    at_end = float(cpi.at(day_number(STUDY_FIRST)) / cpi.at(day_number(end)))
+    assert steps["inflation"][1] == pytest.approx(100_000 * (at_end - 1), rel=1e-12)
+    for key in ("deposit_fees", "commissions", "gains_tax", "growth"):
+        assert steps[key][1] == pytest.approx(steps[key][0] * at_end, rel=1e-12)
+    assert {key for key, (n, r) in steps.items() if n == r == 0} == {
+        "top_up",
+        "account_fees",
+        "dividend_tax",
+    }
+
+    def cell(value: float) -> str:
+        return (MINUS + "₪" if value < 0 else "₪") + money(abs(value))
+
+    rows = [
+        ("Own money", "own"),
+        ("Deposit fees", "deposit_fees"),
+        ("Commissions", "commissions"),
+        ("Gains tax", "gains_tax"),
+        ("Growth with dividends", "growth"),
+    ]
+    shows(
+        "waterfall",
+        "10 January 2000",
+        *(f"| {name} | {cell(steps[k][0])} | {cell(steps[k][1])} |" for name, k in rows),
+        f"| Inflation | | {cell(steps['inflation'][1])} |",
+        f"| **End value** | **{cell(result.x.wealth)}** | **{cell(result.x.wealth_real)}** |",
+        f"{tex(money(result.x.wealth))}$",
+    )
+    nominal = [round(steps[k][0]) for _, k in rows]
+    assert sum(nominal) == round(result.x.wealth)  # the prose's sum adds up as rounded
+
+
+# ---------------------------------------------------------------- breakeven-map.md (TY9)
+
+
+def test_breakeven_map_page() -> None:
+    outright = bought_outright()
+    home_spec = outright.x.home
+    assert home_spec is not None
+    plan = replace(home_spec.plan, selling=0.02)
+    spec = replace(outright, x=replace(outright.x, home=replace(home_spec, plan=plan)))
+    days = day_number(add_months(plan.start, 120)) - day_number(plan.start)
+    assert days == 3_653
+    # The page's closed forms: the apartment by months, the market by calendar days.
+    closed = 1_000_000 * (1.04**10 * 0.98 - 1.05 ** (days / YEAR_DAYS))
+    found = map_cell(spec, MACRO, Change(appreciation=0.04, market_return=0.05), None)
+    assert found is not None
+    assert found.nominal == pytest.approx(closed, abs=1.0)
+    star = (1.05 ** (days / YEAR_DAYS) / 0.98) ** 0.1 - 1
+
+    def gap(g: float) -> float:
+        return difference(spec, MACRO, Change(appreciation=g, market_return=0.05), None)
+
+    searched = study_breakeven(gap, -0.2, 0.5, tolerance=1e-7)
+    assert searched == pytest.approx(star, abs=1e-5)
+    assert len(APPRECIATIONS) * len(MARKET_RETURNS) == 221
+    shows(
+        "breakeven-map",
+        "221 cells",
+        f"**{MINUS}₪{money(-closed)}**: B ahead",
+        f"/ 0.98)^{{1/10}} - 1 =$ **{pct(star)}**",
+        f"{(star - 0.05) * 100:.2f} points a year faster",
+        "3,653 calendar days",
     )
