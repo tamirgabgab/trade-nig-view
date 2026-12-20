@@ -43,8 +43,11 @@ how long it lasts.
     months; always in the response of Run history and Simulate.
   - `capital_for`: the smallest capital with which α of the realizations last, by doubling or halving from the capital
     entered and then bisecting to max(₪0.5, 10⁻⁴ of it); asked with `solve_capital`. Refused when the account is what
-    the Market plan accumulated (the capital is not the user's to choose there) and for a rule of a share with no
-    needs (it lasts at any capital).
+    the Market plan accumulated (the capital is not the user's to choose there). Looked for only under a fixed
+    amount, a typed target or a dated need (`capital_matters`): a share, guardrails and a target of the first day's
+    value scale with the capital, so the review found the search drifting to ₪0.5 or a trillion; there a warning
+    says it was not looked for.
+  - VPW and a floor and a ceiling read the CPI whatever `indexed` says (the tab shows no such box for them).
   - The largest sustainable amount (`_searched`) stays for the fixed and target rules only.
 - **UI.** The rule select gains "Guardrails (Guyton-Klinger)", "VPW" and "A percent with a floor and a ceiling" with
   their fields; a card "Needs and income" (Born on, Pension ₪ a month net, Pension from age, Personal inflation, and a
