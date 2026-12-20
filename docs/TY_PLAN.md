@@ -351,6 +351,18 @@ and the highest only when the least is below minus the cap (otherwise the cap ne
 lasts too). The fixed and percent rules give the same numbers bit for bit; the lots' running totals are kept lazily
 up to the last slot used, which a target run needed for speed.
 
+## Answers (2026-12-20, before TY4)
+Every answer is the recommended option.
+
+| Question | Answer |
+|---|---|
+| Where | The Market tab, the savings vehicles beside it (the same deposits) and both phases of retirement (each realization decides on its own path; Withdraw takes the account over). Compare is unchanged: its budget is the same money every day, computed from both sides' flows before the run. |
+| The target path | What the typed schedule (one-off and recurring deposits) would be worth growing at exactly :math:`r`; on each recurring deposit's date the deposit is :math:`\operatorname{clip}(T_k - V_k, D_{min}, D_{max})`, the one-off deposits bought as typed. :math:`r` = 5 % a year real, :math:`D_{min}` = 0, :math:`D_{max}` = 3 times the month's typed amount. Compared with plain deposits on the same dates and the same total money. |
+| A sale above the path | A box, off by default; it needs the tax by year (as Rebalance does), and the sale is taxed first in, first out in its year. |
+| A glide path | In the deposits (each bought at its date's weights) and in the yearly rebalance (back to that year's weights), linear or by yearly steps from today's weights to the target weights on the sale date; no other sales; Withdraw unchanged. |
+| The cash of buy the dip | The Bank of Israel's rate of the month less 0.5 % a year (a field), its interest taxed 15 % nominal (a field), each year; what is left in cash at the end counts in the final value. |
+| The dip | The mix's total-return index in shekels, from its peak over all the history there is, read on the last close before each saving day; X = 10 % by default, and all the cash goes in (a field for a share of it). |
+
 ## Answers (2026-12-20, before TY6)
 Every answer is the recommended option.
 
