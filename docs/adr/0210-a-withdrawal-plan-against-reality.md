@@ -25,8 +25,8 @@ the plan's rule says to do next.
   where the balance minus the one typed changes sign: not a bisection, which would assume the balance rises with $g$
   (a guardrail's cut breaks that). Of several brackets the one nearest no growth is taken; with none the month is
   refused ("was money added or taken off the plan?"). The CPI is the actual one (`historical_cpi`), held at its last
-  publication after it, with a warning; a cost level that moves with the CPI in the plan's own worlds follows it, any
-  other is held (a currency base assumes the rate unchanged, an assumption on screen).
+  publication after it, with a warning; a cost level the tax base links to the CPI (the real base, the law's
+  for a shekel asset) follows it, any other is held (a currency base assumes the rate unchanged, an assumption on screen).
 - **A target decided every month is refused**: its balances do not tell the market apart from the rule (the rebuilt
   unit was 0.7 % off in a check). A plan from the Market tab (two phases) and a plan with an apartment are refused
   too: one account only, in the API (422) and greyed out on the button.

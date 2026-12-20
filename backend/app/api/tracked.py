@@ -18,6 +18,7 @@ from http import HTTPStatus
 from typing import Annotated, Any, Literal, cast
 
 import numpy as np
+import numpy.typing as npt
 from fastapi import APIRouter, Depends, Path, Query, Request, Response
 from pydantic import BaseModel, Field
 
@@ -140,6 +141,14 @@ class FromToday(Noted):
     survival_now: float = Field(description="The share of the worlds lasting from today")
     months_left: int
     rule: RuleNow | None
+
+
+def _linked(base: TaxBase, foreign: list[bool] | None) -> npt.NDArray[np.bool_]:
+    """Which assets' cost follows the actual CPI, as the plan's grid links it
+    (``app.planner.market.index_level``; ``foreign`` None: one asset at an assumed return)."""
+    if foreign is None:
+        return np.array([base in (TaxBase.REAL, TaxBase.LAW)])
+    return np.array([base is TaxBase.REAL or (base is TaxBase.LAW and not f) for f in foreign])
 
 
 def _lasting(depleted: IntArray) -> float:
@@ -327,11 +336,8 @@ def from_today(
         made = simulated(request, service, memo, universe, memory)
         plan = plan_of(made.body, made.account, made.weights, made.body.cost_share_pct / 100)
         published = historical_cpi(memo.get("cpi").data)
-        # A cost level that moves with the CPI in the plan's own worlds follows the actual CPI.
-        level, cpi = made.grid.level[0], made.grid.cpi[0]
-        linked = np.array(
-            [np.allclose(level[:, a] / level[0, a], cpi / cpi[0]) for a in range(level.shape[1])]
-        )
+        mix = made.account.mix
+        linked = _linked(made.account.taxes.base, None if mix is None else [a.foreign for a in mix])
         actual = tracking.actual(plan, published.at(days), linked, balances)
         again = tracking.from_today(plan, actual, made.grid)
     except PlanError as exc:

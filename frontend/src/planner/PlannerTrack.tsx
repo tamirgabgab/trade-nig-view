@@ -128,11 +128,24 @@ export function PlannerTrack({ hidden }: { hidden: boolean }) {
   const plans = list.data ?? [];
   const newest = plans[0]?.name ?? null;
   const [chosen, setChosen] = useState<string | null>(null);
+  const [month, setMonth] = useState<number | null>(null);
+  // What is about to be saved for the month: typed, or read from the portfolio.
+  const [entry, setEntry] = useState<{ balance: number; source: TrackedEntry['source'] } | null>(
+    null,
+  );
+  const [error, setError] = useState<string | null>(null);
+  /** Another plan on screen: its own month, nothing typed for it yet. */
+  const pickPlan = (next: string | null) => {
+    setChosen(next);
+    setMonth(null);
+    setEntry(null);
+    setError(null);
+  };
   // A plan saved since (Withdraw's Track this plan) is the one shown.
   const [seen, setSeen] = useState(newest);
   if (seen !== newest) {
     setSeen(newest);
-    setChosen(null);
+    pickPlan(null);
   }
   const name = plans.some((p) => p.name === chosen) ? chosen : newest;
   const detail = useQuery({
@@ -142,7 +155,8 @@ export function PlannerTrack({ hidden }: { hidden: boolean }) {
   });
   const plan = detail.data?.name === name ? detail.data : undefined;
   const today = useQuery({
-    queryKey: ['planner', 'tracked-today', name, plan?.revision],
+    // A plan tracked again under a deleted one's name starts at the same revision.
+    queryKey: ['planner', 'tracked-today', name, plan?.saved_at, plan?.revision],
     queryFn: () => trackedToday(name ?? ''),
     enabled: !hidden && plan !== undefined,
     // Seconds for a long plan: again only when a balance changes.
@@ -152,14 +166,8 @@ export function PlannerTrack({ hidden }: { hidden: boolean }) {
   const accounts = useLedgerAccounts();
   const real = (accounts.data ?? []).filter((a) => a.kind !== 'model');
 
-  const [month, setMonth] = useState<number | null>(null);
-  // What is about to be saved for the month: typed, or read from the portfolio.
-  const [entry, setEntry] = useState<{ balance: number; source: TrackedEntry['source'] } | null>(
-    null,
-  );
   const [account, setAccount] = useState('all');
   const [busy, setBusy] = useState(false);
-  const [error, setError] = useState<string | null>(null);
 
   const at =
     plan === undefined ? 1 : (month ?? monthNow(plan, new Date().toISOString().slice(0, 10)));
@@ -167,12 +175,6 @@ export function PlannerTrack({ hidden }: { hidden: boolean }) {
   const saved = plan?.balances.find((b) => b.month === at);
   const pickMonth = (next: number) => {
     setMonth(next);
-    setEntry(null);
-    setError(null);
-  };
-  const pickPlan = (next: string) => {
-    setChosen(next);
-    setMonth(null);
     setEntry(null);
     setError(null);
   };
@@ -226,7 +228,7 @@ export function PlannerTrack({ hidden }: { hidden: boolean }) {
       run: () => {
         void write(async () => {
           await deleteTracked(doomed);
-          setChosen(null);
+          pickPlan(null);
           return undefined;
         });
       },

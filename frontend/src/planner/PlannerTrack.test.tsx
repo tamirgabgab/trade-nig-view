@@ -1,7 +1,8 @@
-import { screen, waitFor, within } from '@testing-library/react';
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { act, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 
-import type { TrackedPlan, TrackedToday } from '../api/planner.ts';
+import { TRACKED_KEY, type TrackedPlan, type TrackedToday } from '../api/planner.ts';
 import { DEFAULT_FORM, DEFAULT_WITHDRAW } from '../store/plannerStore.ts';
 import { useUiStore } from '../store/uiStore.ts';
 import { jsonResponse, renderWithQuery, stubApi } from '../test/render.tsx';
@@ -182,6 +183,35 @@ test('a balance put down is deleted with the revision read', async () => {
       body: null,
     });
   });
+});
+
+test('a plan tracked since comes on screen with its own month and nothing typed', async () => {
+  const user = userEvent.setup();
+  const newer = { ...PLAN, name: 'Newer', months: 12, days: DAYS.slice(0, 13), balances: [] };
+  let plans = [PLAN];
+  stubApi({
+    '/api/planner/tracked': () => jsonResponse({ plans }),
+    '/api/planner/tracked/Plan': { body: PLAN },
+    '/api/planner/tracked/Plan/today': { body: TODAY },
+    '/api/planner/tracked/Newer': { body: newer },
+    '/api/planner/tracked/Newer/today': { body: { ...TODAY, month: 0, percentile: null } },
+  });
+  const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+  render(
+    <QueryClientProvider client={client}>
+      <PlannerTrack hidden={false} />
+    </QueryClientProvider>,
+  );
+  await pickMonth(user, 20);
+  const balance = screen.getByRole('spinbutton', { name: 'Balance ₪' });
+  await user.clear(balance);
+  await user.type(balance, '950000');
+  plans = [newer, PLAN];
+  await act(() => client.invalidateQueries({ queryKey: TRACKED_KEY, exact: true }));
+  expect(await screen.findByText(/Saved 20\/12\/2026: 12 months/)).toBeVisible();
+  // Its last month whose date has passed, not month 20 of the other plan.
+  expect(screen.getByRole('spinbutton', { name: 'Month' })).toHaveValue(12);
+  expect(screen.getByRole('button', { name: 'Save balance' })).toBeDisabled();
 });
 
 describe('Track this plan', () => {

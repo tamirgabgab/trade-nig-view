@@ -9,6 +9,8 @@ from typing import Any
 import pytest
 from fastapi.testclient import TestClient
 
+from app.api.tracked import _linked  # pyright: ignore[reportPrivateUsage]
+from app.planner.market import TaxBase
 from tests.api.test_planner_withdraw_study import HOME, MIX
 
 URL = "/api/planner/tracked"
@@ -113,8 +115,14 @@ def test_guardrails_say_their_rate_against_the_rails(client: TestClient) -> None
 
 
 def test_the_cpi_after_its_last_publication_is_said(client: TestClient) -> None:
-    plan = {"start": "2025-06-15", "months": 60, "returns": {"mode": "assumed", "yearly_pct": 4}}
-    saved = track(client, **plan, method="monte_carlo", market_sd_pct=10)
+    saved = track(
+        client,
+        start="2025-06-15",
+        months=60,
+        returns={"mode": "assumed", "yearly_pct": 4},
+        method="monte_carlo",
+        market_sd_pct=10,
+    )
     put(client, "Mine", 16, saved["bands"]["p50"][16], saved["revision"])  # 2026-10-15
     out = today(client)
     assert any("published to August 2026" in w for w in out["warnings"])
@@ -155,3 +163,21 @@ def test_a_tracked_plan_is_deleted_by_its_revision(client: TestClient) -> None:
     assert client.delete(f"{URL}/Mine", params={"revision": saved["revision"]}).status_code == 204
     assert client.get(f"{URL}/Mine").status_code == 404
     assert client.post(f"{URL}/Mine/today").status_code == 404
+
+
+@pytest.mark.parametrize(
+    ("base", "foreign", "linked"),
+    [
+        (TaxBase.NOMINAL, None, [False]),
+        (TaxBase.REAL, None, [True]),
+        (TaxBase.LAW, None, [True]),
+        (TaxBase.CURRENCY, [True, False], [False, False]),
+        (TaxBase.LAW, [True, False], [False, True]),
+        (TaxBase.REAL, [True], [True]),
+    ],
+)
+def test_the_cost_follows_the_actual_cpi_by_the_tax_base(
+    base: TaxBase, foreign: list[bool] | None, linked: list[bool]
+) -> None:
+    # By the base, not by the numbers: at an assumed 0 % inflation a nominal level is flat too.
+    assert _linked(base, foreign).tolist() == linked
