@@ -1,5 +1,4 @@
 import panel from '../components/IndicatorSettingsPanel.module.css';
-import { DateField } from '../components/DateField.tsx';
 import { format } from '../components/formatNumber.ts';
 import type { WithdrawRetire } from '../store/plannerStore.ts';
 import styles from './Planner.module.css';
@@ -55,17 +54,6 @@ export function PlannerWithdrawRetire({
       {retire.on && (
         <>
           <div className={styles.grid}>
-            <label>
-              Born on
-              <DateField
-                label="Born on"
-                className={panel.control}
-                value={retire.birth}
-                onChange={(birth) => {
-                  set({ birth });
-                }}
-              />
-            </label>
             <PlannerField
               label="Until age"
               value={tenth(atSwitch + years)}

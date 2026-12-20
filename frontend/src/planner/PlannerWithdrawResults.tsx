@@ -43,6 +43,7 @@ const HOME_YEARS: PlannerColumn<WithdrawYear>[] = [
   ['Apartment at its end', (y) => shekels(y.home)],
 ];
 const TARGET_YEARS: PlannerColumn<WithdrawYear>[] = [['Injected', (y) => shekels(y.injected)]];
+const NEEDS_YEARS: PlannerColumn<WithdrawYear>[] = [['Needs paid', (y) => shekels(y.spent)]];
 
 /**
  * A withdrawal plan: the headline its rule calls for (a fixed amount: how long it lasts; a
@@ -64,10 +65,12 @@ export function PlannerWithdrawResults({
 }) {
   const fixed = rule === 'fixed';
   const target = rule === 'target';
-  // A rule that owes a month can fail: a fixed amount, a target's (TY1).
-  const ends = rule !== 'percent';
+  // A rule that owes a month can fail: a fixed amount, a target's (TY1), guardrails' (TY2).
+  const ends = fixed || target || rule === 'guardrails';
   const [real, setReal] = useState(true);
   const { summary: s, rows } = result;
+  // Dated needs (TY3): their column once any was paid.
+  const needs = rows.some((r) => r.spent > 0);
   const first = rows[1]?.net ?? 0;
   const lastNet = rows.at(-1)?.net ?? 0;
   const left: PlannerCard = [
@@ -131,6 +134,15 @@ export function PlannerWithdrawResults({
     ['Taken, net', shekels(s.taken), `In shekels of the first day: ${shekels(s.taken_real)}`],
     ['Tax paid', shekels(s.tax), 'On the gains of the sales, as they were made'],
     ['Fees and commissions', shekels(s.fees + s.commissions)],
+    ...(s.spent > 0
+      ? ([
+          [
+            'Needs paid',
+            shekels(s.spent),
+            `The dated needs, before the month’s income; in shekels of the first day: ${shekels(s.spent_real)}`,
+          ],
+        ] satisfies PlannerCard[])
+      : []),
   ];
   const o = result.objective;
   if (o.kind !== 'end_value') {
@@ -151,7 +163,7 @@ export function PlannerWithdrawResults({
     ? [lasts, left, ...account, ...apartment, ...totals]
     : [
         // A percent ends only when the fees take what is left: then that comes first.
-        ...(target || s.depleted_month !== null ? [lasts] : []),
+        ...(ends || s.depleted_month !== null ? [lasts] : []),
         ...injected,
         ['Income, first month', shekels(first), 'What is left of the sale after tax and costs'],
         [
@@ -286,7 +298,12 @@ export function PlannerWithdrawResults({
       <h2 className={styles.heading}>By year</h2>
       <PlannerTable
         label="Withdrawals by year"
-        columns={[...YEARS, ...(home ? HOME_YEARS : []), ...(target ? TARGET_YEARS : [])]}
+        columns={[
+          ...YEARS,
+          ...(home ? HOME_YEARS : []),
+          ...(target ? TARGET_YEARS : []),
+          ...(needs ? NEEDS_YEARS : []),
+        ]}
         rows={byYear(rows)}
         scroll
       />
@@ -311,6 +328,7 @@ export function PlannerWithdrawResults({
           'net_ceiling',
           ...(home ? (['home', 'home_cash', 'invested'] as const) : []),
           ...(target ? (['injected'] as const) : []),
+          ...(needs ? (['spent'] as const) : []),
         ]}
       >
         Every month, as a file

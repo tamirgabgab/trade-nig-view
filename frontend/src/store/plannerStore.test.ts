@@ -345,6 +345,30 @@ describe('the Withdraw tab’s settings', () => {
       least: -2_000,
       monthly: true,
     });
+    // The rules of TY2 and the needs of TY3: a stored one stays, a damaged field does not.
+    const vpw = { rule: 'vpw', realReturn: 2, bequest: -1, fall: 150, rise: 3 };
+    expect(sanitizePersisted({ withdraw: vpw }).withdraw).toEqual({
+      ...DEFAULT_WITHDRAW,
+      rule: 'vpw',
+      realReturn: 2,
+      rise: 3,
+    });
+    const event = { kind: 'spend', amount: 80_000, on: '2031-05-01', every: 0, label: 'Car' };
+    const needs = {
+      pension: 4_000,
+      pensionAge: 200,
+      extra: 1,
+      events: [event, { ...event, kind: 'gift' }, { ...event, on: 'later' }, 'text'],
+    };
+    expect(sanitizePersisted({ withdraw: { needs } }).withdraw.needs).toEqual({
+      pension: 4_000,
+      pensionAge: 67,
+      extra: 1,
+      events: [event],
+    });
+    expect(
+      sanitizePersisted({ withdraw: { needs: { events: 'x' } } }).withdraw.needs.events,
+    ).toEqual([]);
   });
 
   it('are each option’s own: they swap, copy and come back with the forms', () => {
@@ -379,6 +403,7 @@ describe('the Withdraw tab’s settings', () => {
       mean: 5,
       sd: 15,
       sustain: 95,
+      solveCapital: false,
     });
     // Settings stored before the studies existed.
     const before = { ...DEFAULT_WITHDRAW, many: undefined, years: 20 };
