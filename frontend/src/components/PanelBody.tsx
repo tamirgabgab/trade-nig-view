@@ -41,7 +41,8 @@ export function PanelBody({ tab }: { tab: SidebarTab }) {
     <LazyBoundary>
       <Suspense
         fallback={
-          <p role="status" data-late="">
+          // data-chunk: the E2E helpers wait for the tab's code (e2e/fixtures.ts openTab).
+          <p role="status" data-late="" data-chunk="">
             Loading…
           </p>
         }
