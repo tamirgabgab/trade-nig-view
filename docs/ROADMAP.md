@@ -1024,7 +1024,7 @@ Asked for by the user on 2026-12-20 ([OP_PLAN.md](OP_PLAN.md)): three of the pro
 angle. No number moves and no screen changes: how the app starts, how CI runs and how the demos are checked.
 - [x] OP1 — One process and a smaller bundle: the backend serves the built page on http://localhost:5173 beside the
   API on 8000, rebuilt when its code changed; the desktop shortcut and the background task start it; the first
-  download about half (ADR 0205)
+  download about half (ADR 0207)
 - [ ] OP2 — A CI that skips docs-only commits, never in place of the last code commit's full run
 - [ ] OP3 — The demo debt: the pending demo steps checked on real data, and a rule for the demos after
 

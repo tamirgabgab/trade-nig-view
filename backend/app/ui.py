@@ -1,4 +1,4 @@
-"""The built frontend (OP1, ADR 0205): served at ``/`` when ``CHARTLAB_UI_DIR`` names a build,
+"""The built frontend (OP1, ADR 0207): served at ``/`` when ``CHARTLAB_UI_DIR`` names a build,
 and rebuilt by the launcher (``app.serve``) when the frontend's code changed.
 
 A build is keyed by the frontend's git tree at HEAD (``git rev-parse HEAD:frontend``), written in

@@ -10,7 +10,7 @@
 ## Rounds
 | Round | What | Status |
 |---|---|---|
-| OP1 | One process and a smaller bundle: the backend serves the built page on http://localhost:5173 beside the API on 8000; the desktop shortcut and the background task start it; the page is rebuilt when its code changed; the first download about half | done 2026-12-20, ADR 0205 |
+| OP1 | One process and a smaller bundle: the backend serves the built page on http://localhost:5173 beside the API on 8000; the desktop shortcut and the background task start it; the page is rebuilt when its code changed; the first download about half | done 2026-12-20, ADR 0207 |
 | OP2 | A CI that skips docs-only commits: a commit that changes only documents runs the static gates, never in place of the last code commit's full run | planned |
 | OP3 | The demo debt: the 895 pending demo steps in `HANDOFF.md` checked in a few sittings on real data, and a rule for the demos after | planned |
 

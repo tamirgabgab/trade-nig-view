@@ -34,7 +34,7 @@ class Settings(BaseSettings):
         default_factory=lambda: ["localhost", "127.0.0.1", "::1"]
     )
     log_level: str = "INFO"
-    # The built frontend served at / (OP1, ADR 0205): set by the launcher (app.serve) and the E2E
+    # The built frontend served at / (OP1, ADR 0207): set by the launcher (app.serve) and the E2E
     # backend; empty (development, the tests): the API only.
     chartlab_ui_dir: Path | None = None
 

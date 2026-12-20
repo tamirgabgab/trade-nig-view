@@ -1,4 +1,4 @@
-"""ChartLab as one process (OP1, ADR 0205): the API on 127.0.0.1:8000 for the tools and the built
+"""ChartLab as one process (OP1, ADR 0207): the API on 127.0.0.1:8000 for the tools and the built
 page on http://localhost:5173, the address the browser keeps the app's settings under.
 
 The desktop shortcut (``dev.ps1 -Open``) and the background task (``agents-background.ps1``)

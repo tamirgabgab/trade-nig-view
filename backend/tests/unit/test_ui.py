@@ -1,4 +1,4 @@
-"""The built page served by the backend, its build key and its rebuild (OP1, ADR 0205)."""
+"""The built page served by the backend, its build key and its rebuild (OP1, ADR 0207)."""
 
 from __future__ import annotations
 
