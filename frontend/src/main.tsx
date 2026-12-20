@@ -18,6 +18,21 @@ keepToasts((title, view) => {
   if (!leaving) keepMessage(title, { view });
 });
 
+// An update replaces the build and its chunks (OP1): a tab opened before it reloads, once, on the
+// first panel it cannot load and takes the new build. Another failure within a minute (no server
+// yet) is left to the panel's "Could not load" note, not a loop of reloads.
+window.addEventListener('vite:preloadError', (event) => {
+  try {
+    const last = Number(sessionStorage.getItem('chartlab.reloadedForChunk') ?? 0);
+    if (Date.now() - last < 60_000) return;
+    sessionStorage.setItem('chartlab.reloadedForChunk', String(Date.now()));
+  } catch {
+    return; // no session storage: the note, not a reload that could repeat
+  }
+  event.preventDefault();
+  window.location.reload();
+});
+
 const queryClient = new QueryClient({
   defaultOptions: { queries: { staleTime: 60_000, refetchOnWindowFocus: false } },
 });

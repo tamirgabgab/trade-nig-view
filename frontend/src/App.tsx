@@ -28,13 +28,11 @@ import { LazyBoundary } from './components/LazyBoundary.tsx';
 import { LearnIndexDialog } from './components/LearnIndexDialog.tsx';
 import { PendingAsk } from './components/PendingAsk.tsx';
 import { RightSidebar } from './components/RightSidebar.tsx';
-import { SettingsDialog } from './components/SettingsDialog.tsx';
 import { ShortcutsDialog } from './components/ShortcutsDialog.tsx';
 import { SkipLinks } from './components/SkipLinks.tsx';
 import { SymbolSearchDialog } from './components/SymbolSearchDialog.tsx';
 import { SymbolNoteDialog } from './components/SymbolNoteDialog.tsx';
 import { TaseSearchDialog } from './components/TaseSearchDialog.tsx';
-import { SyntheticSymbolDialog } from './components/SyntheticSymbolDialog.tsx';
 import { Toast } from './components/Toast.tsx';
 import { TopToolbar } from './components/TopToolbar.tsx';
 import { useAppHotkeys } from './components/useAppHotkeys.ts';
@@ -59,7 +57,7 @@ import { useSettingsStore } from './store/settingsStore.ts';
 import { usePracticeStore } from './store/practiceStore.ts';
 import { useStrategyStore } from './store/strategyStore.ts';
 import { useThemeStore } from './store/themeStore.ts';
-import { useUiStore, type View } from './store/uiStore.ts';
+import { useUiStore, type Modal, type View } from './store/uiStore.ts';
 import { startWorkspaceSync } from './store/workspaceStore.ts';
 
 // The planner and the research pages load with their first visit, not with the chart.
@@ -93,6 +91,28 @@ const AgentsPage = lazy(() =>
 const ChatDrawer = lazy(() =>
   import('./chat/ChatDrawer.tsx').then((m) => ({ default: m.ChatDrawer })),
 );
+// Settings and the synthetic symbol's dialog (their forms) too: with their first opening (OP1).
+const SettingsDialog = lazy(() =>
+  import('./components/SettingsDialog.tsx').then((m) => ({ default: m.SettingsDialog })),
+);
+const SyntheticSymbolDialog = lazy(() =>
+  import('./components/SyntheticSymbolDialog.tsx').then((m) => ({
+    default: m.SyntheticSymbolDialog,
+  })),
+);
+
+/** A dialog loaded on its first opening, then kept mounted (its closing animation). */
+function OnceOpened({ modals, children }: { modals: Modal[]; children: ReactNode }) {
+  const open = useUiStore((s) => s.modal !== null && modals.includes(s.modal));
+  const [opened, setOpened] = useState(false);
+  if (open && !opened) setOpened(true);
+  if (!opened) return null;
+  return (
+    <LazyBoundary>
+      <Suspense fallback={null}>{children}</Suspense>
+    </LazyBoundary>
+  );
+}
 
 type PageComponent = (props: { className: string | undefined }) => ReactNode;
 
@@ -272,13 +292,17 @@ export function App() {
       {/* Over every view: a note (an account's fill, a saved layout) shows wherever one is. */}
       <Toast />
       <SymbolSearchDialog />
-      <SyntheticSymbolDialog />
+      <OnceOpened modals={['synthetic', 'syntheticDelete']}>
+        <SyntheticSymbolDialog />
+      </OnceOpened>
       <SymbolNoteDialog />
       <TaseSearchDialog />
       <IndicatorsDialog />
       <ShortcutsDialog />
       <CommandPalette />
-      <SettingsDialog />
+      <OnceOpened modals={['settings']}>
+        <SettingsDialog />
+      </OnceOpened>
       <LayoutDialogs />
       <TemplateDialogs />
       <LearnIndexDialog />
