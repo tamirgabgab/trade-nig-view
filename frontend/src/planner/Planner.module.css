@@ -1211,6 +1211,11 @@
 .stepName {
   fill: var(--color-text);
   font-size: var(--text-small);
+  /* A halo of the background, so the zero line does not cross the name. */
+  paint-order: stroke;
+  stroke: var(--color-bg);
+  stroke-width: 4;
+  stroke-linejoin: round;
 }
 
 .zero {

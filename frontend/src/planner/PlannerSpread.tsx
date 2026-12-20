@@ -49,7 +49,9 @@ export function PlannerSpread({
       <PlannerOddsChart
         title={`P(${inline(names[0])} > ${inline(names[1])}) by month`}
         months={fan.months}
-        lines={[{ name: `P(${names[0]} > ${inline(names[1])})`, values: fan.lead, ink: pair[0] }]}
+        lines={[
+          { name: `P(${inline(names[0])} > ${inline(names[1])})`, values: fan.lead, ink: pair[0] },
+        ]}
       />
       {options.length > 2 && (
         <PlannerOddsChart
