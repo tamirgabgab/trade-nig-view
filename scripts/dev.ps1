@@ -39,6 +39,13 @@ function Start-ChartLab {
     Write-PidFile $ForegroundPid (Get-Process -Id $PID)
     Stop-BackgroundBackend
 
+    # A ChartLab started another way (python -m app.serve in a terminal) answers still: use it.
+    if ((Test-Url $AppUrl) -and (Test-Url $HealthUrl)) {
+        Write-Host "ChartLab is already running at $AppUrl" -ForegroundColor Green
+        if ($Open) { Start-Process $AppUrl }
+        return
+    }
+
     if ($Open -and -not $NoUpdate) {
         # Desktop shortcut: fetch the latest version and reinstall libraries if they changed.
         & "$PSScriptRoot\update.ps1"
@@ -66,9 +73,10 @@ function Start-ChartLab {
     $null = $backend.Handle  # Windows PowerShell 5.1 gives the exit code only after this
 
     # Wait until the API answers, and stop early with a clear message if the backend dies.
-    # The first start after an update can take a minute: Windows Defender scans pandas/numpy.
+    # The first start after an update can take a minute: Windows Defender scans pandas/numpy, and
+    # with -Open the page is built first when its code changed (longer on a slow machine).
     $started = Get-Date
-    $deadline = $started.AddSeconds(180)
+    $deadline = $started.AddSeconds($(if ($Open) { 600 } else { 180 }))
     $nextNote = $started.AddSeconds(15)
     $ready = $false
     while ((Get-Date) -lt $deadline -and -not $backend.HasExited) {

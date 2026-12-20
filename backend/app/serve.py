@@ -11,7 +11,7 @@ one. Both ports listen on this machine only (ADR 0056)::
 
 from __future__ import annotations
 
-import contextlib
+import errno
 import os
 import socket
 import subprocess
@@ -45,19 +45,24 @@ def bind(host: str, port: int) -> socket.socket:
 
 
 def page_sockets(port: int) -> list[socket.socket]:
-    """The page's port on both loopbacks: ``localhost`` may reach either. A taken port is a
-    warning, not a stop: the API and the paper accounts run on, and the page is on 8000 too."""
-    try:
-        sockets = [bind("127.0.0.1", port)]
-    except OSError as error:
-        print(
-            f"WARNING: port {port} is taken ({error}); the app is at "
-            f"http://127.0.0.1:{API[1]} meanwhile, without the settings saved at {port}",
-            file=sys.stderr,
-        )
-        return []
-    with contextlib.suppress(OSError):  # no IPv6 here: 127.0.0.1 serves localhost alone
-        sockets.append(bind("::1", port))
+    """The page's port on both loopbacks: ``localhost`` may reach either, so a server on one of
+    them (Vite binds ::1 alone) takes it. A taken port is a warning, not a stop: the API and the
+    paper accounts run on, and the page is on 8000 too."""
+    sockets: list[socket.socket] = []
+    for host in ("127.0.0.1", "::1"):
+        try:
+            sockets.append(bind(host, port))
+        except OSError as error:
+            if host == "::1" and error.errno in (errno.EAFNOSUPPORT, errno.EADDRNOTAVAIL):
+                break  # no IPv6 here: 127.0.0.1 serves localhost alone
+            for sock in sockets:
+                sock.close()
+            print(
+                f"WARNING: port {port} is taken ({error}); the app is at "
+                f"http://127.0.0.1:{API[1]} meanwhile, without the settings saved at {port}",
+                file=sys.stderr,
+            )
+            return []
     return sockets
 
 

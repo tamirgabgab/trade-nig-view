@@ -37,6 +37,8 @@ of the unsigned launchers uv creates in `backend\.venv\Scripts`.
 ChartLab needs port 8000 (the API) and port 5173 (the page).
 
 - "ChartLab is already open at http://localhost:5173": another ChartLab window is open; the browser opens on it.
+  "ChartLab is already running at http://localhost:5173": a ChartLab started another way (from a terminal) answers;
+  the browser opens on it too.
 - "port 5173 is taken": ChartLab runs on, and its page is at http://127.0.0.1:8000 meanwhile, without the settings
   saved under 5173. The usual cause is a `.\scripts\dev.ps1` window (Vite) left open: close it and start ChartLab
   again.

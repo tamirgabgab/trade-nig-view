@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+import asyncio
+import errno
 import socket
 import subprocess
 from collections.abc import Iterator
@@ -10,6 +12,8 @@ from typing import Any
 
 import pytest
 from fastapi.testclient import TestClient
+from starlette.exceptions import HTTPException
+from starlette.types import Scope
 
 from app import serve, ui
 from app.config import Settings
@@ -61,6 +65,15 @@ def test_the_api_and_its_404_are_unchanged(page: TestClient) -> None:
         assert r.headers["content-type"] == "application/problem+json"
     assert page.post("/api/nope").status_code == 404  # not the page's 405
     assert page.get("/assets/missing.js").status_code == 404
+
+
+def test_the_api_guard_reads_the_url_not_the_systems_path(tmp_path: Path) -> None:
+    # Windows: StaticFiles hands its lookup path with backslashes ("api\\nope").
+    files = ui._Build(directory=_dist(tmp_path), html=True)  # pyright: ignore[reportPrivateUsage]
+    scope: Scope = {"type": "http", "method": "POST", "path": "/api/nope"}
+    with pytest.raises(HTTPException) as caught:
+        asyncio.run(files.get_response("api\\nope", scope))
+    assert caught.value.status_code == 404  # not the page's 405
 
 
 def test_without_a_build_the_backend_is_the_api_only(client: TestClient) -> None:
@@ -147,6 +160,44 @@ def test_a_taken_page_port_leaves_the_api_running(capsys: pytest.CaptureFixture[
         assert f"port {port} is taken" in capsys.readouterr().err
     finally:
         taken.close()
+
+
+class _Socket:
+    def __init__(self) -> None:
+        self.closed = False
+
+    def close(self) -> None:
+        self.closed = True
+
+
+def test_a_server_on_ipv6_alone_takes_the_page_port(
+    monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    # Vite binds ::1 alone: localhost would reach it, so 127.0.0.1 alone is not the page.
+    ipv4 = _Socket()
+
+    def bind(host: str, port: int) -> _Socket:
+        if host == "::1":
+            raise OSError(errno.EADDRINUSE, "in use")
+        return ipv4
+
+    monkeypatch.setattr(serve, "bind", bind)
+    assert serve.page_sockets(5173) == []
+    assert ipv4.closed
+    assert "port 5173 is taken" in capsys.readouterr().err
+
+
+def test_no_ipv6_serves_the_page_on_127_0_0_1_alone(monkeypatch: pytest.MonkeyPatch) -> None:
+    ipv4 = _Socket()
+
+    def bind(host: str, port: int) -> _Socket:
+        if host == "::1":
+            raise OSError(errno.EAFNOSUPPORT, "no IPv6")
+        return ipv4
+
+    monkeypatch.setattr(serve, "bind", bind)
+    assert serve.page_sockets(5173) == [ipv4]  # type: ignore[comparison-overlap]
+    assert not ipv4.closed
 
 
 def test_the_page_listens_on_this_machine_only() -> None:

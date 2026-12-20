@@ -28,7 +28,8 @@ class Settings(BaseSettings):
         default_factory=lambda: ["http://localhost:5173"]
     )
     # The names this machine answers to: any other Host (DNS rebinding) or a change from a page of
-    # another origin (CSRF) is refused (ADR 0056). Both ports listen on this machine only (ADR 0207).
+    # another origin (CSRF) is refused (ADR 0056). Both ports listen on this machine only
+    # (ADR 0207).
     chartlab_allowed_hosts: Annotated[list[str], NoDecode] = Field(
         default_factory=lambda: ["localhost", "127.0.0.1", "::1"]
     )

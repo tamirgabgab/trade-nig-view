@@ -38,7 +38,10 @@ class _Build(StaticFiles):
     """``frontend/dist``: ``index.html`` revalidated on every load, the hashed assets kept."""
 
     async def get_response(self, path: str, scope: Scope) -> Response:
-        if path == "api" or path.startswith("api/"):  # an unknown API path stays the API's 404
+        # An unknown API path stays the API's 404; the URL's path, since ``path`` has the
+        # system's separators (``api\\nope`` on Windows).
+        route = str(scope["path"])
+        if route == "/api" or route.startswith("/api/"):
             raise HTTPException(404)
         return await super().get_response(path, scope)
 
