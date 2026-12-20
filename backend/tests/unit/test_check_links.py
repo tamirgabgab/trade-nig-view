@@ -46,6 +46,8 @@ def test_a_link_to_no_file_is_reported_with_its_line(tmp_path: Path) -> None:
         "```",
         "````",
         "[after](gone-after.md)",  # 18: broken, after the fences
+        "``a`` [two](gone-two.md) ``b``",  # 19: broken, between two code spans of two backticks
+        "a ` stray [hid](hid.md) `x`",  # 20: code from the stray backtick to the next one
     ]
     (tmp_path / "a.md").write_text("\n".join(lines), encoding="utf-8")
     # The app's own pages link by the app's names, checked by test_guide.py.
@@ -53,4 +55,9 @@ def test_a_link_to_no_file_is_reported_with_its_line(tmp_path: Path) -> None:
 
     found = _broken()(tmp_path, ["a.md", "docs/guide/x.md", "b.md"])
 
-    assert found == ["a.md:2: nope.md", "a.md:4: img/q.png", "a.md:18: gone-after.md"]
+    assert found == [
+        "a.md:2: nope.md",
+        "a.md:4: img/q.png",
+        "a.md:18: gone-after.md",
+        "a.md:19: gone-two.md",
+    ]

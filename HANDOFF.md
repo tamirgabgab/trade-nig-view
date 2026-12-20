@@ -1792,8 +1792,8 @@
    צפוי: הכול passed. ב-GitHub › Actions כל ה-jobs של ה-push ירוקים, כולל Windows.
 
 **‏OP2, ‏CI שמדלג על push של מסמכים בלבד (‏ADR 0209)**
-1679. ‏[OP2] ב-GitHub › Actions, ה-push האחרון של הסבב (רק `HANDOFF.md`) מראה רק את ה-workflow **Docs**, עם job אחד, **Document links**, שהיה ירוק תוך כדקה. אין לו ריצה של **CI**.
-1680. ‏[OP2] ריצת ה-**CI** של ה-push שלפניו, עם הקוד, לא בוטלה בגלל ה-push של המסמכים: היא רצה עד הסוף, וכל ה-jobs שלה ירוקים, כולל Windows. גם ה-job ‏**End-to-end (Playwright, Chromium, ubuntu-latest)**, שנכשל ב-`1fac6d65` על `digits.spec.ts`, עובר שוב.
+1679. ‏[OP2] ב-GitHub › Actions, ה-push של `928fddd2` (‏"docs(handoff): OP2's status...", רק `HANDOFF.md`) מראה רק את ה-workflow **Docs**, עם job אחד, **Document links**, שהיה ירוק תוך כדקה. אין לו ריצה של **CI**.
+1680. ‏[OP2] ריצת ה-**CI** של ה-push שלפניו, `75e25559`, עם הקוד, לא בוטלה בגלל ה-push של המסמכים: היא רצה עד הסוף, וכל ה-jobs שלה ירוקים, כולל Windows. גם ה-job ‏**End-to-end (Playwright, Chromium, ubuntu-latest)**, שנכשל ב-`1fac6d65` על `digits.spec.ts`, עובר שוב.
 1681. ‏[OP2] ב-push עם קוד, ה-static gates של **CI** (ב-ubuntu וב-Windows) כוללים את השורה "==> docs: links", ואחריה "Every relative link in the Markdown names a file that exists."
 1682. ‏[OP2] קישור שבור נתפס. מוסיפים זמנית קישור לקובץ שלא קיים, מריצים את הבודק ומחזירים:
    ```powershell
@@ -1867,7 +1867,7 @@
   - ‏ponytail הוריד ארבעה מקרים שאין להם אף מופע ב-repo: reference links, ‏`<angle>`, ‏`?query` וקישור מהשורש `/`. שלושת האחרונים, אם יופיעו, יסומנו כשבורים. על reference links יש הערת `shortcut`.
   - ‏code-review ברמת high על `1fac6d65..HEAD` מצא שני ממצאים:
     1. גדר (fence) מוזחת תחת פריט רשימה, כמו בצעדי הדמו כאן, וגדר של ```` שעוטפת ```, לא זוהו כקוד, ולכן קישור מדומה בתוכן שלהן היה מכשיל את הבדיקה. תוקן: הזחה מותרת, והגדר נסגרת ברצף של אותו תו, באורך שווה או ארוך יותר. נוספה בדיקה שנכשלת על הקוד הקודם.
-    2. ‏backtick בודד "מסתיר" קישור. זה לא תוקן, כי כך בדיוק CommonMark עובד: ה-backtick מתחבר לבא אחריו, והקטע ביניהם הוא code ולא קישור. זה אומת מול `mdast-util-from-markdown`.
+    2. ‏backtick בודד "מסתיר" קישור. הדוגמה שבממצא נכונה לפי CommonMark: ה-backtick מתחבר לבא אחריו, והקטע ביניהם הוא code ולא קישור (אומת מול `mdast-util-from-markdown`). אבל באותו מקום היה באג אמיתי: code span של שני backticks נסגר ב-backtick בודד, ולכן קישור שבור בין שני spans כאלה (`` ``a`` [x](gone.md) ``b`` ``) לא נבדק. תוקן: span נסגר רק ברצף באותו אורך. יש בדיקה לשני המקרים, והיא נכשלת על הקוד הקודם. ב-`docs/PHASE5_PLAN.md` יש שני spans כאלה.
   - ‏simplify לא רץ: ה-diff קטן, ואין בו כפילות ששווה להוריד.
 - **בדיקות:**
   - ‏`test_check_links` passed.
@@ -1876,7 +1876,7 @@
   - ‏ruff, ‏pyright, ‏eslint, ‏prettier ו-tsc נקיים.
 - **מגבלות ידועות:**
   - הבודק לא קורא reference links (`[name]: target`), ואין כאלה היום.
-  - ‏GitHub מריץ את ה-CI תמיד כשה-diff ארוך מ-1,000 commits או כשהחישוב שלו נתקע.
+  - לפילטר של GitHub יש שתי מגבלות: ‏push של יותר מ-1,000 commits מריץ תמיד את ה-CI, ו-diff של יותר מ-3,000 קבצים מריץ אותו רק אם קובץ שמתאים לפילטר נמצא בין 3,000 הראשונים. ‏push של סבב רחוק מאוד משתיהן.
   - הבא בתור: OP3 (חוב הדמו). לפני שמתחילים אותו צריך לשאול את השאלות שלו.
 ### 2026-12-20 — ‏Phase TY: ‏TY8 ו-TY9, ה-fan, ה-scatter, ה-waterfall ומפת נקודות האיזון (‏ADR 0208)
 - **לפני הסבב:** עשר שאלות בעברית (ב-`docs/TY_PLAN.md`, ‏"Answers (2026-12-20, before TY8 and TY9)"). תשע לפי ההמלצה: צבע לפי תשואת השוק, שני scatter-ים (כל אחד בתוצאות שלו), הזוג עם פסים והשאר כקו חציון, ה-fan לפי השווי הנקי, מדרגת Inflation לפי התאריך, רשת 13×17 בצעד של נקודה, צירים קבועים, נקודת היום לפי התוכנית כפי שהוקלדה, ו-select אחד ל-waterfall ולמפה. באחת נבחר לא המומלץ: ה-waterfall **מפורט, עם מתג לקיבוץ**.

@@ -35,6 +35,8 @@ their numbers, anchors and pictures.
 - A round's `docs(handoff)` push costs a minute instead of 25, and no longer cancels the run of the code before it.
 - A documents-only push gets no Windows check and no tests. Nothing in that set is read by the app or its tests.
 - A wrong link in a plan, an ADR or the README now fails a check. Until now nothing read those links.
+- GitHub's filter has two limits: a push of more than 1,000 commits always runs CI, and a diff of more than 3,000
+  files runs it only when a file it matches is among the first 3,000. A round's push is far below both.
 
 ## Alternatives considered
 - **`paths-ignore`:** it cannot exclude `docs/**` while keeping `docs/indicators/**` and `docs/guide/**`. Only

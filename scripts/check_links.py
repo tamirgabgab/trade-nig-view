@@ -23,9 +23,11 @@ from urllib.parse import unquote
 ROOT = Path(__file__).resolve().parent.parent
 APP_PAGES = ("docs/indicators/", "docs/guide/")
 
-# A fence (indented under a list item too) ends at a run of its character at least as long.
+# A fence (indented under a list item too) ends at a run of its character at least as long; a
+# code span at a run of backticks as long as its opening one (CommonMark).
 _CODE = re.compile(
-    r"^[ \t]*((`|~)\2{2,}).*?^[ \t]*\1\2*[ \t]*$|`[^`\n]+`", re.MULTILINE | re.DOTALL
+    r"^[ \t]*((`|~)\2{2,}).*?^[ \t]*\1\2*[ \t]*$|(?<!`)(`+)(?!`)[^\n]+?(?<!`)\3(?!`)",
+    re.MULTILINE | re.DOTALL,
 )
 # shortcut: reference links (`[name]: target`) are not read; none in the repo, add them when one is.
 _LINK = re.compile(r"\]\(\s*([^)\s]+)")
