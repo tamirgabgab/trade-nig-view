@@ -131,7 +131,7 @@ export function PlannerCompare({ hidden }: { hidden: boolean }) {
     request !== null && request.end !== '' && bought.every((h) => h.start !== '' && h.end !== '');
   const worlds = request === null ? null : { ...request, ...toSimulation(settings, followRates) };
   // The crisis is not part of what decides which crises can be played.
-  const crises = useCrises(worlds && { ...worlds, stress: null }, simulateCrises, !hidden);
+  const crises = useCrises(worlds && { ...worlds, stress: null }, simulateCrises, !hidden && ready);
   const start = (next: Status, work: (request: ScenarioRequest, next: Shown) => Promise<void>) => {
     if (!ready) return;
     setStatus(next);

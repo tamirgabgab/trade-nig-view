@@ -159,7 +159,11 @@ export function PlannerWithdraw({ hidden }: { hidden: boolean }) {
   };
   // The crises this plan's worlds can play first (both phases play none).
   const worlds = toWithdrawSimulate(settings, form, objective);
-  const crises = useCrises(retire ? null : { ...worlds, stress: null }, withdrawCrises, !hidden);
+  const crises = useCrises(
+    retire ? null : { ...worlds, stress: null },
+    withdrawCrises,
+    !hidden && ready,
+  );
   const start = (
     next: typeof status,
     many: Promise<WithdrawManyResult | null>,
@@ -264,7 +268,11 @@ export function PlannerWithdraw({ hidden }: { hidden: boolean }) {
                 stressed,
               ),
             }))
-            .catch(() => null);
+            .catch((cause: unknown) => {
+              const reason = cause instanceof Error ? cause.message : 'the request failed';
+              setFailed({ problem: { message: `Without the crisis: ${reason}` }, settings, form });
+              return null;
+            });
     start('simulating', many, crisis);
   };
   // While the two options are apart, results name the option they were run for.

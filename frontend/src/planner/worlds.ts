@@ -91,9 +91,12 @@ const regimeIn = ({ mean, sd, stay }: Regime) => ({ mean_pct: mean, sd_pct: sd, 
 /** The part of a simulation's request TY6's choices stand for. */
 export function toWorlds(method: WorldMethod, choice: WorldsChoice) {
   const rescale = isHistory(method) && choice.rescale;
+  // Each method's own fields only: a hidden family the API refuses must not block another method.
   return {
-    family: choice.family,
-    regimes: { bull: regimeIn(choice.bull), bear: regimeIn(choice.bear) },
+    ...(method === 'families' && { family: choice.family }),
+    ...(method === 'regimes' && {
+      regimes: { bull: regimeIn(choice.bull), bear: regimeIn(choice.bear) },
+    }),
     rescale_mean_pct: rescale ? choice.rescaleMean : null,
     rescale_vol_pct: rescale ? choice.rescaleVol : null,
     stress:

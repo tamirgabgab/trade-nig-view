@@ -40,6 +40,9 @@ describe('TY6 in the requests', () => {
     });
     expect(toWorlds('monte_carlo', choice)).toMatchObject({ rescale_mean_pct: null });
     expect(toWorlds('iid', DEFAULT_WORLDS).stress).toBeNull();
+    // Each method's own fields only: a hidden family the API would refuse blocks nothing.
+    expect(toWorlds('bootstrap', DEFAULT_WORLDS)).not.toHaveProperty('family');
+    expect(toWorlds('families', DEFAULT_WORLDS)).not.toHaveProperty('regimes');
   });
 
   it('types a market for K2’s family only when not estimated, and none for two regimes', () => {
