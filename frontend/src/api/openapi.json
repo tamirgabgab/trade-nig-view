@@ -21178,6 +21178,33 @@
         ],
         "title": "Candidate"
       },
+      "CapitalOut": {
+        "properties": {
+          "amount": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Amount",
+            "description": "Null: none up to a trillion"
+          },
+          "target_pct": {
+            "type": "number",
+            "title": "Target Pct"
+          }
+        },
+        "type": "object",
+        "required": [
+          "amount",
+          "target_pct"
+        ],
+        "title": "CapitalOut",
+        "description": "The smallest starting capital that lasts in the share asked (TY3)."
+      },
       "Cause": {
         "type": "string",
         "enum": [
@@ -29135,6 +29162,52 @@
           "by_symbol"
         ],
         "title": "EvaluationOut"
+      },
+      "EventIn": {
+        "properties": {
+          "kind": {
+            "type": "string",
+            "enum": [
+              "spend",
+              "inflow"
+            ],
+            "title": "Kind"
+          },
+          "amount": {
+            "type": "number",
+            "maximum": 1000000000.0,
+            "exclusiveMinimum": 0.0,
+            "title": "Amount",
+            "description": "In shekels of the first day"
+          },
+          "on": {
+            "type": "string",
+            "format": "date",
+            "title": "On"
+          },
+          "every_years": {
+            "type": "integer",
+            "maximum": 100.0,
+            "minimum": 0.0,
+            "title": "Every Years",
+            "description": "Again every so many; 0: once",
+            "default": 0
+          },
+          "label": {
+            "type": "string",
+            "maxLength": 60,
+            "title": "Label",
+            "default": ""
+          }
+        },
+        "type": "object",
+        "required": [
+          "kind",
+          "amount",
+          "on"
+        ],
+        "title": "EventIn",
+        "description": "A dated need, or money that comes in (TY3)."
       },
       "EventPathPoint": {
         "properties": {
@@ -42233,6 +42306,16 @@
               }
             ]
           },
+          "needs": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/NeedsIn"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
           "objective": {
             "$ref": "#/components/schemas/ObjectiveIn",
             "description": "What counts as better (TY0)"
@@ -42255,6 +42338,12 @@
             "title": "Sustain Pct",
             "description": "The share of realizations an amount must last in",
             "default": 95.0
+          },
+          "solve_capital": {
+            "type": "boolean",
+            "title": "Solve Capital",
+            "description": "Look for the smallest capital that lasts in that share (TY3; not from a Market plan)",
+            "default": false
           }
         },
         "type": "object",
@@ -44083,6 +44172,57 @@
         ],
         "title": "NamedTemplate",
         "description": "A template in an import (Settings' file, or an Undo putting one back)."
+      },
+      "NeedsIn": {
+        "properties": {
+          "birth": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Birth",
+            "description": "The date of birth: the pension's age"
+          },
+          "pension": {
+            "type": "number",
+            "maximum": 1000000000.0,
+            "minimum": 0.0,
+            "title": "Pension",
+            "description": "Net a month in shekels of the first day, from the pension's age; it rises with the CPI",
+            "default": 0.0
+          },
+          "pension_age": {
+            "type": "number",
+            "maximum": 120.0,
+            "minimum": 0.0,
+            "title": "Pension Age",
+            "default": 67.0
+          },
+          "extra_pct": {
+            "type": "number",
+            "maximum": 20.0,
+            "minimum": -5.0,
+            "title": "Extra Pct",
+            "description": "A personal inflation above the CPI, a year: it raises a rule's amount and the needs",
+            "default": 0.0
+          },
+          "events": {
+            "items": {
+              "$ref": "#/components/schemas/EventIn"
+            },
+            "type": "array",
+            "maxItems": 100,
+            "title": "Events"
+          }
+        },
+        "type": "object",
+        "title": "NeedsIn",
+        "description": "Dated needs, money that comes in, a pension and a personal inflation (TY3)."
       },
       "NewsBand": {
         "properties": {
@@ -54641,6 +54781,16 @@
               }
             ]
           },
+          "needs": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/NeedsIn"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
           "objective": {
             "$ref": "#/components/schemas/ObjectiveIn",
             "description": "What counts as better (TY0)"
@@ -54663,6 +54813,12 @@
             "title": "Sustain Pct",
             "description": "The share of realizations an amount must last in",
             "default": 95.0
+          },
+          "solve_capital": {
+            "type": "boolean",
+            "title": "Solve Capital",
+            "description": "Look for the smallest capital that lasts in that share (TY3; not from a Market plan)",
+            "default": false
           },
           "method": {
             "type": "string",
@@ -56177,7 +56333,10 @@
         "enum": [
           "fixed",
           "percent",
-          "target"
+          "target",
+          "guardrails",
+          "vpw",
+          "dynamic"
         ],
         "title": "Rule"
       },
@@ -56263,6 +56422,76 @@
             "title": "Monthly",
             "description": "A target rule decides every month instead of once a year",
             "default": false
+          },
+          "rate": {
+            "type": "number",
+            "maximum": 100.0,
+            "exclusiveMinimum": 0.0,
+            "title": "Rate",
+            "description": "Guardrails (TY2): the initial rate, % a year of the first day's value",
+            "default": 5.0
+          },
+          "rail": {
+            "type": "number",
+            "maximum": 1000.0,
+            "minimum": 0.0,
+            "title": "Rail",
+            "description": "Guardrails: the rails, % either side of the rate",
+            "default": 20.0
+          },
+          "step": {
+            "type": "number",
+            "exclusiveMaximum": 100.0,
+            "minimum": 0.0,
+            "title": "Step",
+            "description": "Guardrails: the cut or the raise, % of the amount",
+            "default": 10.0
+          },
+          "skip": {
+            "type": "boolean",
+            "title": "Skip",
+            "description": "Guardrails: no rise with the CPI after a year that lost, above the rate",
+            "default": true
+          },
+          "protect": {
+            "type": "number",
+            "maximum": 100.0,
+            "minimum": 0.0,
+            "title": "Protect",
+            "description": "Guardrails: the last years with no cut",
+            "default": 15.0
+          },
+          "real_return": {
+            "type": "number",
+            "maximum": 100.0,
+            "exclusiveMinimum": -100.0,
+            "title": "Real Return",
+            "description": "VPW (TY2): the assumed real return, % a year",
+            "default": 3.0
+          },
+          "bequest": {
+            "type": "number",
+            "maximum": 1000000000.0,
+            "minimum": 0.0,
+            "title": "Bequest",
+            "description": "VPW: left at the end, first-day shekels",
+            "default": 0.0
+          },
+          "rise": {
+            "type": "number",
+            "maximum": 1000.0,
+            "minimum": 0.0,
+            "title": "Rise",
+            "description": "A percent with a floor and a ceiling (TY2): the most its real amount rises, % a year",
+            "default": 5.0
+          },
+          "fall": {
+            "type": "number",
+            "maximum": 100.0,
+            "minimum": 0.0,
+            "title": "Fall",
+            "description": "... and the most it falls, % a year",
+            "default": 5.0
           }
         },
         "type": "object",
@@ -72272,6 +72501,23 @@
             ],
             "description": "A target rule only"
           },
+          "horizon": {
+            "type": "integer",
+            "title": "Horizon",
+            "description": "The longest term, in months, the target share pays through (TY3)",
+            "default": 0
+          },
+          "capital": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/CapitalOut"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "When asked for (TY3)"
+          },
           "evidence": {
             "$ref": "#/components/schemas/EvidenceOut"
           },
@@ -72420,6 +72666,16 @@
             "anyOf": [
               {
                 "$ref": "#/components/schemas/HomeIn"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "needs": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/NeedsIn"
               },
               {
                 "type": "null"
@@ -72589,7 +72845,7 @@
           "due": {
             "type": "number",
             "title": "Due",
-            "description": "What a fixed or a target rule owes the month"
+            "description": "What a rule of an amount owes the month"
           },
           "sold": {
             "type": "number",
@@ -72653,6 +72909,11 @@
           "injected": {
             "type": "number",
             "title": "Injected",
+            "default": 0.0
+          },
+          "spent": {
+            "type": "number",
+            "title": "Spent",
             "default": 0.0
           }
         },
@@ -72775,6 +73036,16 @@
               }
             ]
           },
+          "needs": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/NeedsIn"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
           "objective": {
             "$ref": "#/components/schemas/ObjectiveIn",
             "description": "What counts as better (TY0)"
@@ -72797,6 +73068,12 @@
             "title": "Sustain Pct",
             "description": "The share of realizations an amount must last in",
             "default": 95.0
+          },
+          "solve_capital": {
+            "type": "boolean",
+            "title": "Solve Capital",
+            "description": "Look for the smallest capital that lasts in that share (TY3; not from a Market plan)",
+            "default": false
           },
           "method": {
             "type": "string",
@@ -73002,6 +73279,18 @@
             "type": "number",
             "title": "Flow Real",
             "description": "Taken less injected, in shekels of the first day",
+            "default": 0.0
+          },
+          "spent": {
+            "type": "number",
+            "title": "Spent",
+            "description": "The dated needs paid (TY3)",
+            "default": 0.0
+          },
+          "spent_real": {
+            "type": "number",
+            "title": "Spent Real",
+            "description": "In shekels of the first day",
             "default": 0.0
           },
           "home_sold_month": {

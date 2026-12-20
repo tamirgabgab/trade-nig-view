@@ -51,6 +51,7 @@ from app.api.withdraw import (
     check,
     handed_over,
     home_cost,
+    needs_of,
     plan_of,
 )
 from app.data.bar_service import BarService
@@ -71,9 +72,11 @@ from app.planner.objective import monthly
 from app.planner.paths import Panel, WorldSpec, make_world
 from app.planner.scenario_data import asset_key, asset_series, estimate_mix, panel_of
 from app.planner.study import effective_samples
-from app.planner.withdraw import Grid, Home, Many, Rule, run_many, sample
+from app.planner.withdraw import OWING, Grid, Home, Many, Rule, run_many, sample
 from app.planner.withdraw_study import (
+    capital_for,
     checkpoints,
+    horizon,
     income_fan,
     left,
     stack,
@@ -93,6 +96,11 @@ DWELLING = "dwelling"
 class ManyRequest(WithdrawRequest):
     sustain_pct: float = Field(
         default=95.0, ge=50, le=100, description="The share of realizations an amount must last in"
+    )
+    solve_capital: bool = Field(
+        default=False,
+        description="Look for the smallest capital that lasts in that share (TY3; not from a "
+        "Market plan)",
     )
 
 
@@ -187,6 +195,13 @@ class TargetsOut(BaseModel):
     target_pct: float
 
 
+class CapitalOut(BaseModel):
+    """The smallest starting capital that lasts in the share asked (TY3)."""
+
+    amount: float | None = Field(description="Null: none up to a trillion")
+    target_pct: float
+
+
 class InjectionsOut(BaseModel):
     """A target rule's injections over the realizations (TY1), in shekels of the first day."""
 
@@ -263,6 +278,10 @@ class WithdrawManyResponse(Noted):
     sustainable: SustainableOut | None = Field(description="A fixed rule only")
     targets: TargetsOut | None = Field(default=None, description="A target rule only")
     injections: InjectionsOut | None = Field(default=None, description="A target rule only")
+    horizon: int = Field(
+        default=0, description="The longest term, in months, the target share pays through (TY3)"
+    )
+    capital: CapitalOut | None = Field(default=None, description="When asked for (TY3)")
     evidence: EvidenceOut
     market: MarketOut | None = Field(description="The modelled market (null when resampled)")
     before: str | None = Field(default=None, description="Why no window starts earlier")
@@ -312,6 +331,14 @@ def _report(
         window=targets(plans[1], lambda tried: run_many(tried, grid, home), body.sustain_pct / 100)
         if body.rule.kind is Rule.TARGET
         else None,
+        capital=CapitalOut(
+            amount=capital_for(
+                plans[1], lambda tried: run_many(tried, grid, home), body.sustain_pct / 100
+            ),
+            target_pct=body.sustain_pct,
+        )
+        if body.solve_capital
+        else None,
         evidence=evidence,
         market=market,
         warnings=warnings,
@@ -333,6 +360,7 @@ def described(
     goal: FloatArray | None = None,
     amount: float | None,
     window: tuple[float | None, float | None] | None = None,
+    capital: CapitalOut | None = None,
     evidence: EvidenceOut,
     market: MarketOut | None,
     warnings: list[str],
@@ -416,6 +444,8 @@ def described(
             largest=float(injected.max()),
             months=float(np.median(np.count_nonzero(injected > 0, axis=1))),
         ),
+        horizon=horizon(depleted, body.months, body.sustain_pct / 100),
+        capital=capital,
         evidence=evidence,
         market=market,
         before=before,
@@ -439,7 +469,13 @@ def _pooled[R: ManyRequest](
     realizations do not carry lots. Also the plan's first day (None: no plan), where a rate and
     inflation scenario starts, as in the single run."""
     if body.plan is None:
+        if body.solve_capital and body.rule.kind not in OWING and needs_of(body) is None:
+            raise PlanError("A rule of a share lasts at any capital: there is none to look for")
         return body, [], None
+    if body.solve_capital:
+        raise PlanError(
+            "The capital is what the Market plan accumulated: there is none to look for"
+        )
     held = handed_over(body, body.plan, service, macro, universe)
     value = held.value
     plan = body.plan

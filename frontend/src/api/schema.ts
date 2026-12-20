@@ -8218,6 +8218,19 @@ export interface components {
             name: string;
         };
         /**
+         * CapitalOut
+         * @description The smallest starting capital that lasts in the share asked (TY3).
+         */
+        CapitalOut: {
+            /**
+             * Amount
+             * @description Null: none up to a trillion
+             */
+            amount: number | null;
+            /** Target Pct */
+            target_pct: number;
+        };
+        /**
          * Cause
          * @description Why it was sold.
          * @enum {string}
@@ -11894,6 +11907,38 @@ export interface components {
             compare: components["schemas"]["CompareOut"] | null;
             /** By Symbol */
             by_symbol: components["schemas"]["SymbolForward"][];
+        };
+        /**
+         * EventIn
+         * @description A dated need, or money that comes in (TY3).
+         */
+        EventIn: {
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "spend" | "inflow";
+            /**
+             * Amount
+             * @description In shekels of the first day
+             */
+            amount: number;
+            /**
+             * On
+             * Format: date
+             */
+            on: string;
+            /**
+             * Every Years
+             * @description Again every so many; 0: once
+             * @default 0
+             */
+            every_years: number;
+            /**
+             * Label
+             * @default
+             */
+            label: string;
         };
         /** EventPathPoint */
         EventPathPoint: {
@@ -17594,6 +17639,7 @@ export interface components {
             /** @default {} */
             inflation: components["schemas"]["InflationIn"];
             home?: components["schemas"]["HomeIn"] | null;
+            needs?: components["schemas"]["NeedsIn"] | null;
             /** @description What counts as better (TY0) */
             objective?: components["schemas"]["ObjectiveIn"];
             /** @description The Market tab's plan whose end is the first day: its deposits are the account's lots, sold first in, first out (the capital, the cost share and `market` are then not read) */
@@ -17604,6 +17650,12 @@ export interface components {
              * @default 95
              */
             sustain_pct: number;
+            /**
+             * Solve Capital
+             * @description Look for the smallest capital that lasts in that share (TY3; not from a Market plan)
+             * @default false
+             */
+            solve_capital: boolean;
         };
         /** MapCell */
         MapCell: {
@@ -18322,6 +18374,36 @@ export interface components {
             items: components["schemas"]["TemplateItem"][];
             /** Name */
             name: string;
+        };
+        /**
+         * NeedsIn
+         * @description Dated needs, money that comes in, a pension and a personal inflation (TY3).
+         */
+        NeedsIn: {
+            /**
+             * Birth
+             * @description The date of birth: the pension's age
+             */
+            birth?: string | null;
+            /**
+             * Pension
+             * @description Net a month in shekels of the first day, from the pension's age; it rises with the CPI
+             * @default 0
+             */
+            pension: number;
+            /**
+             * Pension Age
+             * @default 67
+             */
+            pension_age: number;
+            /**
+             * Extra Pct
+             * @description A personal inflation above the CPI, a year: it raises a rule's amount and the needs
+             * @default 0
+             */
+            extra_pct: number;
+            /** Events */
+            events?: components["schemas"]["EventIn"][];
         };
         /** NewsBand */
         NewsBand: {
@@ -23265,6 +23347,7 @@ export interface components {
             /** @default {} */
             inflation: components["schemas"]["InflationIn"];
             home?: components["schemas"]["HomeIn"] | null;
+            needs?: components["schemas"]["NeedsIn"] | null;
             /** @description What counts as better (TY0) */
             objective?: components["schemas"]["ObjectiveIn"];
             /** @description The Market tab's plan whose end is the first day: its deposits are the account's lots, sold first in, first out (the capital, the cost share and `market` are then not read) */
@@ -23275,6 +23358,12 @@ export interface components {
              * @default 95
              */
             sustain_pct: number;
+            /**
+             * Solve Capital
+             * @description Look for the smallest capital that lasts in that share (TY3; not from a Market plan)
+             * @default false
+             */
+            solve_capital: boolean;
             /**
              * Method
              * @description The market: resampled from the mix's history in blocks, or drawn from a model
@@ -23988,7 +24077,7 @@ export interface components {
          * Rule
          * @enum {string}
          */
-        Rule: "fixed" | "percent" | "target";
+        Rule: "fixed" | "percent" | "target" | "guardrails" | "vpw" | "dynamic";
         /** RuleIn */
         RuleIn: {
             /** @default fixed */
@@ -24045,6 +24134,60 @@ export interface components {
              * @default false
              */
             monthly: boolean;
+            /**
+             * Rate
+             * @description Guardrails (TY2): the initial rate, % a year of the first day's value
+             * @default 5
+             */
+            rate: number;
+            /**
+             * Rail
+             * @description Guardrails: the rails, % either side of the rate
+             * @default 20
+             */
+            rail: number;
+            /**
+             * Step
+             * @description Guardrails: the cut or the raise, % of the amount
+             * @default 10
+             */
+            step: number;
+            /**
+             * Skip
+             * @description Guardrails: no rise with the CPI after a year that lost, above the rate
+             * @default true
+             */
+            skip: boolean;
+            /**
+             * Protect
+             * @description Guardrails: the last years with no cut
+             * @default 15
+             */
+            protect: number;
+            /**
+             * Real Return
+             * @description VPW (TY2): the assumed real return, % a year
+             * @default 3
+             */
+            real_return: number;
+            /**
+             * Bequest
+             * @description VPW: left at the end, first-day shekels
+             * @default 0
+             */
+            bequest: number;
+            /**
+             * Rise
+             * @description A percent with a floor and a ceiling (TY2): the most its real amount rises, % a year
+             * @default 5
+             */
+            rise: number;
+            /**
+             * Fall
+             * @description ... and the most it falls, % a year
+             * @default 5
+             */
+            fall: number;
         };
         /** RuleOut */
         RuleOut: {
@@ -30961,6 +31104,14 @@ export interface components {
             targets?: components["schemas"]["TargetsOut"] | null;
             /** @description A target rule only */
             injections?: components["schemas"]["InjectionsOut"] | null;
+            /**
+             * Horizon
+             * @description The longest term, in months, the target share pays through (TY3)
+             * @default 0
+             */
+            horizon: number;
+            /** @description When asked for (TY3) */
+            capital?: components["schemas"]["CapitalOut"] | null;
             evidence: components["schemas"]["EvidenceOut"];
             /** @description The modelled market (null when resampled) */
             market: components["schemas"]["MarketOut"] | null;
@@ -31018,6 +31169,7 @@ export interface components {
             /** @default {} */
             inflation: components["schemas"]["InflationIn"];
             home?: components["schemas"]["HomeIn"] | null;
+            needs?: components["schemas"]["NeedsIn"] | null;
             /** @description What counts as better (TY0) */
             objective?: components["schemas"]["ObjectiveIn"];
             /** @description The Market tab's plan whose end is the first day: its deposits are the account's lots, sold first in, first out (the capital, the cost share and `market` are then not read) */
@@ -31081,7 +31233,7 @@ export interface components {
             prices: number;
             /**
              * Due
-             * @description What a fixed or a target rule owes the month
+             * @description What a rule of an amount owes the month
              */
             due: number;
             /** Sold */
@@ -31126,6 +31278,11 @@ export interface components {
              * @default 0
              */
             injected: number;
+            /**
+             * Spent
+             * @default 0
+             */
+            spent: number;
         };
         /** WithdrawSimulateRequest */
         WithdrawSimulateRequest: {
@@ -31175,6 +31332,7 @@ export interface components {
             /** @default {} */
             inflation: components["schemas"]["InflationIn"];
             home?: components["schemas"]["HomeIn"] | null;
+            needs?: components["schemas"]["NeedsIn"] | null;
             /** @description What counts as better (TY0) */
             objective?: components["schemas"]["ObjectiveIn"];
             /** @description The Market tab's plan whose end is the first day: its deposits are the account's lots, sold first in, first out (the capital, the cost share and `market` are then not read) */
@@ -31185,6 +31343,12 @@ export interface components {
              * @default 95
              */
             sustain_pct: number;
+            /**
+             * Solve Capital
+             * @description Look for the smallest capital that lasts in that share (TY3; not from a Market plan)
+             * @default false
+             */
+            solve_capital: boolean;
             /**
              * Method
              * @description The market: resampled from the mix's history in blocks, or drawn from a model
@@ -31313,6 +31477,18 @@ export interface components {
              * @default 0
              */
             flow_real: number;
+            /**
+             * Spent
+             * @description The dated needs paid (TY3)
+             * @default 0
+             */
+            spent: number;
+            /**
+             * Spent Real
+             * @description In shekels of the first day
+             * @default 0
+             */
+            spent_real: number;
             /** Home Sold Month */
             home_sold_month: number | null;
             /** Home Sold On */
