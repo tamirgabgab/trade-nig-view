@@ -833,4 +833,111 @@ describe('PlannerWithdraw errors (ADR 0081)', () => {
     });
     expect(years).not.toHaveAttribute('aria-invalid');
   });
+
+  it('runs the plan on every ticked method and reads their spread (model risk, TY11)', async () => {
+    const user = userEvent.setup();
+    const sent: unknown[] = [];
+    const row = (method: string, lasts: number, extra = {}) => ({
+      method,
+      planned: method === 'bootstrap',
+      count: 40,
+      lasts,
+      p10: 100_000,
+      p50: 400_000,
+      p90: 900_000,
+      met: null,
+      left_real: 350_000,
+      note: null,
+      error: null,
+      ...extra,
+    });
+    const risk = {
+      warnings: [],
+      assumptions: ['Each method draws its worlds with the same seed.'],
+      objective: 'end_value',
+      rows: [
+        row('windows', 0.9),
+        row('bootstrap', 0.75),
+        row('regimes', 0.6, { note: 'Two regimes from the form' }),
+        row('families', 0, {
+          lasts: null,
+          p10: null,
+          p50: null,
+          p90: null,
+          left_real: null,
+          error: 'A modelled market on an assumed return needs its volatility',
+        }),
+      ],
+      spread: { lasts: 0.3, p50: 0, met: null, left_real: 0 },
+      depends: true,
+      sentence: 'The answer depends on the assumption.',
+    };
+    stubApi(
+      jobRoutes(
+        '/api/planner/withdraw/model-risk/job',
+        '/api/planner/withdraw/model-risk/jobs',
+        risk,
+        (init) => sent.push(body(init)),
+      ),
+    );
+    renderWithQuery(<PlannerWithdraw hidden={false} />);
+    await user.click(fold('History and simulated worlds'));
+    await user.click(screen.getByRole('checkbox', { name: 'stationary blocks' }));
+    await user.click(screen.getByRole('button', { name: 'Model risk' }));
+
+    const table = await screen.findByRole('table', {
+      name: 'Model risk: the same plan on every method',
+    });
+    expect(sent[0]).toMatchObject({
+      method: 'bootstrap',
+      methods: ['windows', 'bootstrap', 'iid', 'monte_carlo', 'families', 'regimes'],
+    });
+    const rows = within(table)
+      .getAllByRole('row')
+      .slice(1)
+      .map((r) => within(r).getAllByRole('cell')[0]?.textContent);
+    expect(rows).toEqual([
+      'every start of history',
+      'cut from history (the plan’s)',
+      'two regimes',
+      'K2’s family',
+      'Spread: the largest less the smallest',
+    ]);
+    expect(within(table).getByText('30.00 points')).toBeVisible();
+    expect(within(table).getByText('Two regimes from the form')).toBeVisible();
+    expect(
+      within(table).getByText('A modelled market on an assumed return needs its volatility'),
+    ).toBeVisible();
+    expect(screen.getByText('The answer depends on the assumption.')).toBeVisible();
+    // An edit is another plan: the table goes until it runs again.
+    await user.click(screen.getByRole('checkbox', { name: 'stationary blocks' }));
+    expect(screen.queryByRole('table', { name: /^Model risk/ })).toBeNull();
+    // No method ticked, nothing to run.
+    for (const name of [
+      'every start of history',
+      'cut from history',
+      'stationary blocks',
+      'single months',
+      'a modelled market',
+      'K2’s family',
+      'two regimes',
+    ]) {
+      await user.click(screen.getByRole('checkbox', { name }));
+    }
+    expect(screen.getByRole('button', { name: 'Model risk' })).toBeDisabled();
+  });
+
+  it('runs no model risk on both phases, and says so', async () => {
+    const user = userEvent.setup();
+    stub();
+    renderWithQuery(<PlannerWithdraw hidden={false} />);
+    await user.selectOptions(screen.getByRole('combobox', { name: 'The account is' }), ['plan']);
+    await user.click(
+      screen.getByRole('checkbox', { name: 'Run the deposit years in every realization' }),
+    );
+    expect(screen.queryByRole('button', { name: 'Model risk' })).toBeNull();
+    expect(
+      screen.getByText('Both phases run no model risk: run the withdrawals alone for that.'),
+    ).toBeInTheDocument();
+  });
 });

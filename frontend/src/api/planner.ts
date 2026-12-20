@@ -362,6 +362,28 @@ export const runWithdrawRetireSimulate = (
       )
     : apiPost('/planner/withdraw/retire/simulate', request, parseWithdrawMany);
 
+/** One withdrawal plan on every way of drawing the worlds, side by side (TY11). */
+export type ModelRiskRequest = Schemas['ModelRiskRequest'];
+export type ModelRisk = Schemas['ModelRiskResponse'];
+export type ModelRiskRow = Schemas['ModelRiskRow'];
+
+function parseModelRisk(body: unknown): ModelRisk {
+  if (!isRecord(body) || !Array.isArray(body['rows']) || !isRecord(body['spread'])) {
+    throw new Error('Unexpected /api/planner/withdraw/model-risk response');
+  }
+  return body as unknown as ModelRisk;
+}
+
+/** Model risk in the background: each method a run of its own (seconds each). */
+export const runModelRisk = (request: ModelRiskRequest, watch?: JobWatch) =>
+  runJob(
+    '/planner/withdraw/model-risk/job',
+    request,
+    '/planner/withdraw/model-risk/jobs',
+    parseModelRisk,
+    watch,
+  );
+
 /** A withdrawal plan saved to track against its actual balances (TY10). */
 export type TrackedPlan = Schemas['TrackedPlan'];
 export type TrackedSummary = Schemas['TrackedSummary'];

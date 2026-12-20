@@ -2,12 +2,14 @@ import { PlannerPortfolioStart } from './PlannerPortfolioStart.tsx';
 import { useState } from 'react';
 
 import {
+  runModelRisk,
   runWithdraw,
   runWithdrawRetireSimulate,
   runWithdrawRetireStudy,
   runWithdrawSimulate,
   runWithdrawStudy,
   withdrawCrises,
+  type ModelRisk,
   type WithdrawManyResult,
   type WithdrawResult,
 } from '../api/planner.ts';
@@ -22,6 +24,7 @@ import { PlannerWithdrawBeside, type BesidePlan } from './PlannerWithdrawBeside.
 import { PlannerWithdrawHome } from './PlannerWithdrawHome.tsx';
 import { PlannerWithdrawMany } from './PlannerWithdrawMany.tsx';
 import { PlannerWithdrawManyForm } from './PlannerWithdrawManyForm.tsx';
+import { PlannerWithdrawModelRisk } from './PlannerWithdrawModelRisk.tsx';
 import { PlannerWithdrawNeeds } from './PlannerWithdrawNeeds.tsx';
 import { PlannerWithdrawResults } from './PlannerWithdrawResults.tsx';
 import { PlannerWithdrawRetire } from './PlannerWithdrawRetire.tsx';
@@ -32,6 +35,7 @@ import { isStopped } from '../api/jobs.ts';
 import {
   mixLabel,
   ruleLabel,
+  toModelRisk,
   toWithdraw,
   toWithdrawRetire,
   toWithdrawSimulate,
@@ -166,6 +170,34 @@ export function PlannerWithdraw({ hidden }: { hidden: boolean }) {
     withdrawCrises,
     !hidden && ready,
   );
+  // Model risk (TY11): the plan on each ticked method, in the background; its table and its
+  // error stay only while the inputs are the ones it ran with.
+  const riskJob = useJob('planner:withdraw-risk', 'Model risk', 'withdraw');
+  const riskRequest = toModelRisk(settings, form, objective);
+  const riskKey = JSON.stringify(riskRequest);
+  const [risk, setRisk] = useState<{ key: string; result: ModelRisk } | null>(null);
+  const [riskFailed, setRiskFailed] = useState<{ key: string; problem: PlannerProblem } | null>(
+    null,
+  );
+  const [riskRunning, setRiskRunning] = useState(false);
+  const shownRisk = risk?.key === riskKey ? risk.result : null;
+  const runRisk = () => {
+    const key = riskKey;
+    setRiskRunning(true);
+    setRiskFailed(null);
+    runModelRisk(riskRequest, riskJob.watch())
+      .then((result) => {
+        riskJob.finish(true);
+        setRisk({ key, result });
+      })
+      .catch((cause: unknown) => {
+        riskJob.finish(false);
+        if (!isStopped(cause)) setRiskFailed({ key, problem: problemOf(cause) });
+      })
+      .finally(() => {
+        setRiskRunning(false);
+      });
+  };
   const start = (
     next: typeof status,
     many: Promise<WithdrawManyResult | null>,
@@ -738,12 +770,27 @@ export function PlannerWithdraw({ hidden }: { hidden: boolean }) {
           >
             {status === 'simulating' ? 'Simulating…' : 'Simulate'}
           </Button>
+          {!retire && (
+            <Button
+              disabled={riskRunning || !ready || riskRequest.methods?.length === 0}
+              onClick={runRisk}
+            >
+              {riskRunning ? 'Running model risk…' : 'Model risk'}
+            </Button>
+          )}
           <PlannerTrackButton request={worlds} disabled={running || !ready} />
           {retire && (status === 'studying' || (status === 'simulating' && watched)) && (
             <PlannerProgress
               label={status === 'studying' ? 'Run history' : 'Simulate'}
               progress={job.progress}
               onCancel={job.cancel}
+            />
+          )}
+          {riskRunning && (
+            <PlannerProgress
+              label="Model risk"
+              progress={riskJob.progress}
+              onCancel={riskJob.cancel}
             />
           )}
         </div>
@@ -758,7 +805,9 @@ export function PlannerWithdraw({ hidden }: { hidden: boolean }) {
             shown={['withdraw_start', 'withdraw_years']}
           />
         )}
-        {shown === null && (
+        {riskFailed?.key === riskKey && <PlannerError problem={riskFailed.problem} />}
+        {shownRisk !== null && <PlannerWithdrawModelRisk result={shownRisk} />}
+        {shown === null && shownRisk === null && (
           <PlannerGuide
             answers="How long a fixed monthly amount lasts, or what a percent of the account pays, with the tax between its two bounds."
             steps={[

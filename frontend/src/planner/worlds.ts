@@ -19,6 +19,10 @@ export const WORLD_METHODS: readonly WorldMethod[] = [
   'regimes',
 ];
 
+/** Model risk's methods (TY11): every start of history, then the six ways of drawing worlds. */
+export type RiskMethod = 'windows' | WorldMethod;
+export const RISK_METHODS: readonly RiskMethod[] = ['windows', ...WORLD_METHODS];
+
 /** History's own months, resampled: no market is modelled. */
 export const isHistory = (method: string) =>
   method === 'bootstrap' || method === 'stationary' || method === 'iid';
@@ -38,6 +42,12 @@ export const WITHDRAW_METHOD_WORDS: Record<string, string> = {
   ...METHOD_WORDS,
   bootstrap: 'cut from history',
   monte_carlo: 'a modelled market',
+};
+
+/** Model risk's methods by their short names (TY11). */
+export const RISK_WORDS: Record<string, string> = {
+  ...WITHDRAW_METHOD_WORDS,
+  windows: 'every start of history',
 };
 
 /** One state of the two-regime market (percentages in %, a yearly mean and volatility). */

@@ -1,6 +1,7 @@
 import { format } from '../components/formatNumber.ts';
 import { DEFAULT_OBJECTIVE, toObjective, type Objective } from './objective.ts';
 import type {
+  ModelRiskRequest,
   WithdrawRealization,
   WithdrawRequest,
   WithdrawRow,
@@ -17,7 +18,7 @@ import {
   type WithdrawMany,
   type WithdrawSettings,
 } from '../store/plannerStore.ts';
-import { isHistory, toWorlds } from './worlds.ts';
+import { isHistory, RISK_METHODS, toWorlds } from './worlds.ts';
 
 /** An included apartment in the API's units. */
 function toHome(home: WithdrawHome): NonNullable<WithdrawRequest['home']> {
@@ -166,6 +167,24 @@ export function toWithdrawSimulate(
     block_months: Math.round(many.block),
     market_mean_pct: typed && !assumed ? many.mean : null,
     market_sd_pct: typed ? many.sd : null,
+  };
+}
+
+/**
+ * The plan on each ticked method (TY11). On an assumed return a modelled market needs a
+ * volatility, so it takes the typed one whatever the form's method.
+ */
+export function toModelRisk(
+  settings: WithdrawSettings,
+  form: PlannerForm,
+  objective?: Objective,
+): ModelRiskRequest {
+  const worlds = toWithdrawSimulate(settings, form, objective);
+  const assumed = settings.source !== 'plan' && settings.returns === 'assumed';
+  return {
+    ...worlds,
+    market_sd_pct: assumed ? settings.many.sd : (worlds.market_sd_pct ?? null),
+    methods: RISK_METHODS.filter((m) => settings.many.risk[m]),
   };
 }
 

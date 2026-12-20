@@ -8,6 +8,7 @@ import {
   toWithdraw,
   toWithdrawRetire,
   toWithdrawSimulate,
+  toModelRisk,
   toWithdrawStudy,
   untrackable,
 } from './withdraw.ts';
@@ -396,5 +397,29 @@ describe('untrackable', () => {
     expect(
       untrackable(toWithdrawSimulate({ ...own, rule: 'target', monthly: false }, DEFAULT_FORM)),
     ).toBeNull();
+  });
+});
+
+describe('toModelRisk', () => {
+  it('sends the ticked methods in their order, with the worlds of Simulate', () => {
+    const many = {
+      ...DEFAULT_WITHDRAW.many,
+      risk: { ...DEFAULT_WITHDRAW.many.risk, stationary: false, families: false },
+    };
+    const settings = { ...DEFAULT_WITHDRAW, many };
+    const request = toModelRisk(settings, DEFAULT_FORM);
+    expect(request.methods).toEqual(['windows', 'bootstrap', 'iid', 'monte_carlo', 'regimes']);
+    expect(request).toMatchObject({ method: 'bootstrap', solve_capital: false });
+    expect({ ...request, methods: undefined }).toEqual({
+      ...toWithdrawSimulate(settings, DEFAULT_FORM),
+      methods: undefined,
+    });
+  });
+
+  it('gives a modelled market the typed volatility on an assumed return, whatever the method', () => {
+    const assumed = { ...DEFAULT_WITHDRAW, returns: 'assumed' as const };
+    expect(toWithdrawSimulate(assumed, DEFAULT_FORM).market_sd_pct).toBeNull();
+    expect(toModelRisk(assumed, DEFAULT_FORM).market_sd_pct).toBe(15);
+    expect(toModelRisk(DEFAULT_WITHDRAW, DEFAULT_FORM).market_sd_pct).toBeNull();
   });
 });

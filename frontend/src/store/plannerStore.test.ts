@@ -602,6 +602,15 @@ describe('the Withdraw tab’s settings', () => {
       sd: 15,
       sustain: 95,
       solveCapital: false,
+      risk: {
+        windows: true,
+        bootstrap: true,
+        stationary: true,
+        iid: true,
+        monte_carlo: true,
+        families: true,
+        regimes: true,
+      },
     });
     // Settings stored before the studies existed.
     const before = { ...DEFAULT_WITHDRAW, many: undefined, years: 20 };
@@ -627,6 +636,12 @@ describe('the Withdraw tab’s settings', () => {
       crisis: 'us-2007',
       family: { ...DEFAULT_WORLDS.family, df: 4 },
       bull: { mean: 10, sd: 12, stay: 97 },
+    });
+    // Model risk's methods (TY11): each box read alone, one of another kind its default.
+    const risk = { risk: { windows: false, iid: 'no', guess: false } };
+    expect(sanitizePersisted({ withdraw: { many: risk } }).withdraw.many.risk).toEqual({
+      ...DEFAULT_WITHDRAW.many.risk,
+      windows: false,
     });
     const compare = sanitizePersisted({ compare: { simulation: { method: 'iid', crisis: 'x' } } });
     expect(compare.compare.simulation).toMatchObject({ method: 'iid', crisis: 'x' });

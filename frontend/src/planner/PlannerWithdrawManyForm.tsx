@@ -10,7 +10,13 @@ import { GROUPS } from '../store/plannerFollow.ts';
 import { PlannerDefaultButtons } from './PlannerDefaultButtons.tsx';
 import { PlannerWorldsFields } from './PlannerWorldsFields.tsx';
 import { measuredMean } from './withdraw.ts';
-import { isHistory, WITHDRAW_METHOD_WORDS, type Crisis } from './worlds.ts';
+import {
+  isHistory,
+  RISK_METHODS,
+  RISK_WORDS,
+  WITHDRAW_METHOD_WORDS,
+  type Crisis,
+} from './worlds.ts';
 
 const METHODS = [
   ['bootstrap', 'Cut from the mix’s history'],
@@ -184,6 +190,27 @@ export function PlannerWithdrawManyForm({
           </label>
         )}
       </div>
+      {retire !== undefined ? (
+        <p className={styles.note}>
+          Both phases run no model risk: run the withdrawals alone for that.
+        </p>
+      ) : (
+        <fieldset className={styles.checks}>
+          <legend>Model risk runs</legend>
+          {RISK_METHODS.map((method) => (
+            <label key={method} className={panel.check}>
+              <input
+                type="checkbox"
+                checked={many.risk[method]}
+                onChange={(event) => {
+                  set({ risk: { ...many.risk, [method]: event.target.checked } });
+                }}
+              />
+              {RISK_WORDS[method]}
+            </label>
+          ))}
+        </fieldset>
+      )}
       <p className={styles.note}>
         Run history starts the plan on every month the mix’s history allows; Simulate runs worlds
         cut from that history or drawn from a modelled market.

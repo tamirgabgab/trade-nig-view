@@ -7,7 +7,9 @@ import { sanitizeObjective, type Objective } from '../planner/objective.ts';
 import { DEFAULT_SIMULATION, type SimulationSettings } from '../planner/simulation.ts';
 import {
   DEFAULT_WORLDS,
+  RISK_METHODS,
   WORLD_METHODS,
+  type RiskMethod,
   type WorldMethod,
   type WorldsChoice,
 } from '../planner/worlds.ts';
@@ -475,6 +477,8 @@ export interface WithdrawMany extends WorldsChoice {
   sustain: number;
   /** Look for the smallest capital that lasts in that share (TY3; not from a plan). */
   solveCapital: boolean;
+  /** The methods Model risk runs (TY11; an object: `sameKinds` reads no list). */
+  risk: Record<RiskMethod, boolean>;
 }
 
 const DEFAULT_WITHDRAW_MANY: WithdrawMany = {
@@ -488,6 +492,7 @@ const DEFAULT_WITHDRAW_MANY: WithdrawMany = {
   sd: 15,
   sustain: 95,
   solveCapital: false,
+  risk: Object.fromEntries(RISK_METHODS.map((m) => [m, true])) as Record<RiskMethod, boolean>,
 };
 
 /**
