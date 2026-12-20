@@ -77,16 +77,14 @@ export function PlannerScatter({
   const scaleText = colour === undefined ? [] : [...edges, null];
   return (
     <>
-      {colours.length > 1 && (
-        <div className={styles.grid}>
-          <PlannerSelect
-            label="Colour by"
-            value={colour?.[0] ?? ''}
-            options={colours.map(([id, name]) => [id, name] as const)}
-            onChange={setBy}
-          />
-        </div>
-      )}
+      <div className={styles.grid}>
+        <PlannerSelect
+          label="Colour by"
+          value={colour?.[0] ?? ''}
+          options={colours.map(([id, name]) => [id, name] as const)}
+          onChange={setBy}
+        />
+      </div>
       <ChartFrame
         figure={box}
         className={styles.histogram}

@@ -64,6 +64,5 @@ describe('PlannerScatter', () => {
     );
     expect(chart.querySelectorAll('circle')[3]).toHaveAttribute('aria-label', 'World 1');
     expect(screen.getByLabelText('World 1')).toHaveClass(styles.picked ?? '');
-    expect(screen.queryByRole('combobox', { name: 'Colour by' })).not.toBeInTheDocument();
   });
 });

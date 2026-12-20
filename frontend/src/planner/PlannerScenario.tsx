@@ -22,7 +22,7 @@ function parts(option: ScenarioResult['x']): string {
 }
 
 /** A world or a history start clicked on a scatter (TY8): its paths, drawn in place of the plan's. */
-export interface ClickedPaths {
+interface ClickedPaths {
   label: string;
   paths: ScenarioResult['paths'];
   onBack: () => void;

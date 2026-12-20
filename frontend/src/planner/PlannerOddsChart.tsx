@@ -12,7 +12,7 @@ const AXIS = 24;
 const SIDE = 10;
 const H = TOP + PLOT + AXIS;
 
-export interface OddsLine {
+interface OddsLine {
   name: string;
   /** A probability on each month. */
   values: readonly number[];

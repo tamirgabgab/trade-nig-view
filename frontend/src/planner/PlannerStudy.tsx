@@ -11,7 +11,7 @@ import { datesIn } from '../components/calendar.ts';
 import { format } from '../components/formatNumber.ts';
 import { metShare, objectiveLabel, objectiveValue } from './objective.ts';
 import { PlannerSpread } from './PlannerSpread.tsx';
-import { NO_PICK, type ScatterPick } from './plannerCharts.ts';
+import type { ScatterPick } from './plannerCharts.ts';
 
 /** The same scenario over every start history allows, and the win map; with three or four
  *  options (`options`, A first), every option ranked too; the fan and the scatter (TY8), whose
@@ -20,15 +20,15 @@ export function PlannerStudy({
   result,
   names,
   options = [],
-  pair = [0, 1],
-  pick = NO_PICK,
+  pair,
+  pick,
 }: {
   result: StudyResult;
   names: [string, string];
   options?: readonly string[];
   /** The places of the pair among `options`, A = 0. */
-  pair?: readonly [number, number];
-  pick?: ScatterPick;
+  pair: readonly [number, number];
+  pick: ScatterPick;
 }) {
   const [x, y] = names;
   const s = result.summary;

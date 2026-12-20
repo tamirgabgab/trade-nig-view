@@ -21,7 +21,7 @@ const VALUES: readonly (readonly [Values, string])[] = [
 ];
 
 /** The breakeven map's request as the page holds it: the map of the plan shown, if drawn. */
-export interface MapState {
+interface MapState {
   result: BreakevenMap | null;
   drawing: boolean;
   error: PlannerProblem | null;
