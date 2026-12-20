@@ -110,7 +110,7 @@ from pydantic import ValidationError
 from app.data.synthetic_returns import FLOOR, family_density, layered, targets
 from app.display import fmt
 from app.models.bars import FloatArray, IntArray
-from app.models.synthetic import ReturnShape
+from app.models.synthetic import FamilyShape, ReturnShape
 from app.planner.data import InflationSpec
 from app.planner.deposits import EPOCH, add_months, day_number
 from app.planner.inflation import CpiPath, assumed_cpi
@@ -311,7 +311,7 @@ def rescaled(
     return replace(panel, ratios=ratios)
 
 
-def quantile_map(shape: ReturnShape) -> tuple[FloatArray, FloatArray] | None:
+def quantile_map(shape: FamilyShape) -> tuple[FloatArray, FloatArray] | None:
     """A latent normal's value on a grid, and the family's standardised value at the same
     quantile, :math:`F^{-1}(\\Phi(u))` (None for the normal family). The family's lower tail is
     integrated from the left and its upper tail from the right, so neither is lost to rounding;
@@ -332,7 +332,7 @@ def quantile_map(shape: ReturnShape) -> tuple[FloatArray, FloatArray] | None:
     return u, np.where(u < 0, left, right)
 
 
-def _shaped(shape: ReturnShape, name: str, update: Mapping[str, float]) -> ReturnShape:
+def _shaped(shape: FamilyShape, name: str, update: Mapping[str, float]) -> ReturnShape:
     """``shape`` with ``update``, checked as a symbol's shape and at 12 steps a year."""
     try:
         out = ReturnShape.model_validate({**shape.model_dump(), **update, "exact": False})
@@ -346,15 +346,14 @@ def _shaped(shape: ReturnShape, name: str, update: Mapping[str, float]) -> Retur
     return out
 
 
-def one_market(shape: ReturnShape) -> Model:
-    """K2's family as one modelled market for every mix, at ``shape``'s own mean and
-    volatility."""
-    shaped = _shaped(shape, "The market", {"mean_pct": shape.mean_pct, "vol_pct": shape.vol_pct})
-    return Model({"MARKET": shaped}, np.ones((1, 1)), np.ones(1), quantile_map(shape))
+def one_market(family: FamilyShape, mean_pct: float, vol_pct: float) -> Model:
+    """K2's family as one modelled market for every mix, at a yearly mean and volatility."""
+    shaped = _shaped(family, "The market", {"mean_pct": mean_pct, "vol_pct": vol_pct})
+    return Model({"MARKET": shaped}, np.ones((1, 1)), np.ones(1), quantile_map(family))
 
 
 def asset_model(
-    shape: ReturnShape, growths: Mapping[str, FloatArray], weights: Mapping[str, float]
+    shape: FamilyShape, growths: Mapping[str, FloatArray], weights: Mapping[str, float]
 ) -> Model:
     """K2's family on each asset of ``growths`` (its monthly growths over the history the assets
     share), each at its own yearly mean :math:`(1 + \\bar r)^{12} - 1` and volatility

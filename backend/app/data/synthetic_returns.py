@@ -61,14 +61,14 @@ from dataclasses import dataclass
 import numpy as np
 
 from app.models.bars import FloatArray, IntArray
-from app.models.synthetic import YEAR_BARS, ReturnShape
+from app.models.synthetic import YEAR_BARS, FamilyShape, ReturnShape
 
 FLOOR = -0.99
 #: Bins of the preview's histogram.
 BINS = 40
 
 
-def standard_shocks(shape: ReturnShape, n: int, seed: int) -> FloatArray:
+def standard_shocks(shape: FamilyShape, n: int, seed: int) -> FloatArray:
     """``n`` draws of the family, standardised to mean 0 and variance 1."""
     rng = np.random.default_rng([seed, 1])
     match shape.distribution:
@@ -88,7 +88,7 @@ def standard_shocks(shape: ReturnShape, n: int, seed: int) -> FloatArray:
             return (x - mean) / sd
 
 
-def family_moments(shape: ReturnShape) -> tuple[float | None, float | None]:
+def family_moments(shape: FamilyShape) -> tuple[float | None, float | None]:
     """The standardised family's skewness and excess kurtosis (None: no finite value, a t's
     skewness with nu <= 3 and its kurtosis with nu <= 4)."""
     match shape.distribution:
@@ -107,7 +107,7 @@ def family_moments(shape: ReturnShape) -> tuple[float | None, float | None]:
             return (4 - math.pi) / 2 * b**3 / var**1.5, 2 * (math.pi - 3) * b**4 / var**2
 
 
-def family_density(shape: ReturnShape, z: FloatArray) -> FloatArray:
+def family_density(shape: FamilyShape, z: FloatArray) -> FloatArray:
     """The standardised family's density at ``z``."""
     match shape.distribution:
         case "normal":

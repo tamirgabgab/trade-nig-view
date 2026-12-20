@@ -170,26 +170,16 @@ YEAR_BARS = 365.25 * 5 / 7
 Distribution = Literal["normal", "student_t", "uniform", "laplace", "skew_normal"]
 
 
-class ReturnShape(BaseModel):
-    """The daily return of a parametric symbol (K2): a family of shocks scaled to the yearly mean
-    and volatility, and three layers on top (memory, jumps, volatility clustering).
-
-    ``mean_pct`` is the expected simple yearly return mu (E[P_1/P_0] = 1 + mu); ``vol_pct`` the
-    daily standard deviation annualised, sigma (with memory, the standard deviation of a year's
-    summed returns). ``exact`` shifts and scales the drawn returns
-    so the path's own mean and standard deviation are the targets.
-    """
+class FamilyShape(BaseModel):
+    """A family of standardised shocks and the layers on top (memory, jumps, volatility
+    clustering), without the mean and volatility they are scaled to: K2's shape, or TY6's
+    modelled assets, each at its own."""
 
     model_config = ConfigDict(frozen=True)
 
-    mean_pct: Annotated[
-        float, Field(ge=-50, le=100, description="Expected simple yearly return, %")
-    ] = 7.0
-    vol_pct: Annotated[float, Field(ge=1, le=100, description="Yearly volatility, %")] = 18.0
     distribution: Distribution = "normal"
     df: Annotated[float, Field(gt=2, le=100, description="Student-t degrees of freedom")] = 5.0
     skew: Annotated[float, Field(ge=-20, le=20, description="Skew-normal shape alpha")] = -4.0
-    exact: bool = False
     memory: Annotated[float, Field(ge=-0.9, le=0.9, description="AR(1) coefficient phi")] = 0.0
     jumps_per_year: Annotated[float, Field(ge=0, le=50)] = 0.0
     jump_mean_pct: Annotated[float, Field(ge=-50, le=50, description="Mean jump, %")] = -5.0
@@ -207,11 +197,32 @@ class ReturnShape(BaseModel):
         )
 
     @model_validator(mode="after")
-    def _consistent(self) -> Self:
+    def _finite_garch(self) -> Self:
         if self.garch_alpha + self.garch_beta >= 1:
             raise ValueError(
                 "garch_alpha + garch_beta must be below 1 (a finite long-run variance)"
             )
+        return self
+
+
+class ReturnShape(FamilyShape):
+    """The daily return of a parametric symbol (K2): a family of shocks scaled to the yearly mean
+    and volatility, and three layers on top (memory, jumps, volatility clustering).
+
+    ``mean_pct`` is the expected simple yearly return mu (E[P_1/P_0] = 1 + mu); ``vol_pct`` the
+    daily standard deviation annualised, sigma (with memory, the standard deviation of a year's
+    summed returns). ``exact`` shifts and scales the drawn returns
+    so the path's own mean and standard deviation are the targets.
+    """
+
+    mean_pct: Annotated[
+        float, Field(ge=-50, le=100, description="Expected simple yearly return, %")
+    ] = 7.0
+    vol_pct: Annotated[float, Field(ge=1, le=100, description="Yearly volatility, %")] = 18.0
+    exact: bool = False
+
+    @model_validator(mode="after")
+    def _consistent(self) -> Self:
         if self.jump_variance >= (self.vol_pct / 100) ** 2:
             raise ValueError(
                 "The jumps carry all of sigma's variance or more: fewer or smaller jumps, or a"

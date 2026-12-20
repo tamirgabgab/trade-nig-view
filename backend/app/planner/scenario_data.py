@@ -483,7 +483,7 @@ def history_panel(spec: ScenarioSpec, macro: Macro, *, assets: bool) -> Panel | 
     return Panel(months, ratios, rate)
 
 
-def _mix_growth(mix: Sequence[AssetData], ratios: dict[str, FloatArray]) -> FloatArray:
+def mix_growth(mix: Sequence[AssetData], ratios: dict[str, FloatArray]) -> FloatArray:
     """The monthly growth of a mix in shekels, dividends in, its weights restored monthly."""
     total = sum(a.weight for a in mix)
     growth = sum(
@@ -514,7 +514,7 @@ def estimate_mix(mix: Sequence[AssetData]) -> tuple[float, float]:
     for asset in mix:
         series.update(asset_series(asset))
     _, ratios = panel_of(series)
-    return estimate(_mix_growth(mix, ratios))
+    return estimate(mix_growth(mix, ratios))
 
 
 def world_spec(
@@ -578,7 +578,7 @@ def dwelling_correlation(spec: ScenarioSpec, macro: Macro) -> Correlation | None
         _, ratios = panel_of(series)
     except PlanError:
         return None
-    return yearly_correlation(ratios[name], _mix_growth(mix, ratios))
+    return yearly_correlation(ratios[name], mix_growth(mix, ratios))
 
 
 @dataclass(frozen=True, slots=True)

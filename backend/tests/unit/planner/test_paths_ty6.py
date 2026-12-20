@@ -213,7 +213,7 @@ def returns_of(levels: FloatArray) -> FloatArray:
 
 
 def market_returns(model_shape: ReturnShape, worlds: int, months: int = MAX_MONTHS) -> FloatArray:
-    model = one_market(model_shape)
+    model = one_market(model_shape, model_shape.mean_pct, model_shape.vol_pct)
     return np.concatenate(
         [returns_of(modelled(model, streams(1, i), months)[0]["MARKET"]) for i in range(worlds)]
     )
@@ -246,7 +246,8 @@ def test_the_layers_work_by_the_month() -> None:
 
 
 def test_a_modelled_world_is_drawn_for_the_longest_plan() -> None:
-    model = one_market(shape(memory=0.2, garch_alpha=0.1, garch_beta=0.8, distribution="laplace"))
+    layers = shape(memory=0.2, garch_alpha=0.1, garch_beta=0.8, distribution="laplace")
+    model = one_market(layers, 7, 15)
     short = modelled(model, streams(3, 2), 60)[0]["MARKET"]
     long = modelled(model, streams(3, 2), 600)[0]["MARKET"]
     assert np.array_equal(short, long[:61])
@@ -314,7 +315,7 @@ def test_modelled_assets_replace_the_mix_asset_by_asset() -> None:
     want = modelled(model, streams(), 60)[0]["AAA"]
     assert at_grid(a.close, 60) == pytest.approx(want, rel=1e-12)
     assert world.correlation == 0.4
-    one = make_world(spec(model=one_market(shape()), assets={}), 0)
+    one = make_world(spec(model=one_market(shape(), 7, 15), assets={}), 0)
     assert one.market is not None
     assert one.assets == {}
 
