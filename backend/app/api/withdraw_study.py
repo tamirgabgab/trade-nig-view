@@ -515,7 +515,7 @@ def _pooled[R: ManyRequest](
     return body.model_copy(update={**changed, "market": market}), notes, held.ran.first
 
 
-def _study(
+def study_report(
     body: ManyRequest, service: BarService, macro: Macro, universe: Universe
 ) -> WithdrawManyResponse:
     check(body)
@@ -714,7 +714,7 @@ class Simulated:
     warnings: list[str]
 
 
-def _simulate(
+def simulate_report(
     body: WithdrawSimulateRequest,
     service: BarService,
     macro: Macro,
@@ -821,7 +821,7 @@ def withdraw_study(
     """A withdrawal plan started on every month history allows."""
     body = filled(body, planner)
     try:
-        out = _study(body, service, MacroMemo(macro), universe)
+        out = study_report(body, service, MacroMemo(macro), universe)
         return out.model_copy(update={"used": used(body, body.inflation)})
     except PlanError as exc:
         raise InvalidPlanError(str(exc)) from exc
@@ -839,7 +839,7 @@ def withdraw_simulate(
     """A withdrawal plan on simulated worlds."""
     body = filled(body, planner)
     try:
-        out = _simulate(body, service, MacroMemo(macro), universe, memory)
+        out = simulate_report(body, service, MacroMemo(macro), universe, memory)
         return out.model_copy(update={"used": used(body, body.inflation)})
     except PlanError as exc:
         raise InvalidPlanError(str(exc)) from exc

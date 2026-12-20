@@ -12287,6 +12287,133 @@
         }
       }
     },
+    "/api/planner/withdraw/model-risk": {
+      "post": {
+        "tags": [
+          "planner"
+        ],
+        "summary": "Withdraw Model Risk",
+        "description": "The plan on each method, at once.",
+        "operationId": "withdraw_model_risk_api_planner_withdraw_model_risk_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ModelRiskRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ModelRiskResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/planner/withdraw/model-risk/job": {
+      "post": {
+        "tags": [
+          "planner"
+        ],
+        "summary": "Withdraw Model Risk Job",
+        "description": "The plan on each method in the background (``/planner/jobs``): its progress by method.",
+        "operationId": "withdraw_model_risk_job_api_planner_withdraw_model_risk_job_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ModelRiskRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/JobOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/planner/withdraw/model-risk/jobs/{job_id}": {
+      "get": {
+        "tags": [
+          "planner"
+        ],
+        "summary": "Withdraw Model Risk Result",
+        "description": "A background run's result, or its error as ``/planner/withdraw/model-risk`` would give.",
+        "operationId": "withdraw_model_risk_result_api_planner_withdraw_model_risk_jobs__job_id__get",
+        "parameters": [
+          {
+            "name": "job_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Job Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ModelRiskResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/inbox": {
       "get": {
         "tags": [
@@ -45199,6 +45326,471 @@
         "title": "ModelOut",
         "description": "What the drawn months are made of, yearly: each series' mean growth and volatility, and\ntheir correlations."
       },
+      "ModelRiskRequest": {
+        "properties": {
+          "method": {
+            "type": "string",
+            "enum": [
+              "bootstrap",
+              "stationary",
+              "iid",
+              "monte_carlo",
+              "families",
+              "regimes"
+            ],
+            "title": "Method",
+            "description": "History's months in blocks, stationary blocks or one by one; a lognormal market; K2's family on each asset; two regimes",
+            "default": "bootstrap"
+          },
+          "market_mean_pct": {
+            "anyOf": [
+              {
+                "type": "number",
+                "maximum": 100.0,
+                "minimum": -50.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Market Mean Pct",
+            "description": "A modelled market; null: estimated from the mix"
+          },
+          "market_sd_pct": {
+            "anyOf": [
+              {
+                "type": "number",
+                "maximum": 200.0,
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Market Sd Pct"
+          },
+          "family": {
+            "$ref": "#/components/schemas/FamilyShape",
+            "description": "K2's family (families)"
+          },
+          "regimes": {
+            "$ref": "#/components/schemas/RegimesIn"
+          },
+          "rescale_mean_pct": {
+            "anyOf": [
+              {
+                "type": "number",
+                "maximum": 100.0,
+                "minimum": -50.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Rescale Mean Pct",
+            "description": "History's months moved to this yearly mean"
+          },
+          "rescale_vol_pct": {
+            "anyOf": [
+              {
+                "type": "number",
+                "maximum": 200.0,
+                "exclusiveMinimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Rescale Vol Pct"
+          },
+          "stress": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/StressIn"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "A historical crisis played first"
+          },
+          "runs": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "maximum": 5000.0,
+                "minimum": 10.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Runs",
+            "description": "Simulated worlds; null: Settings'"
+          },
+          "seed": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Seed",
+            "description": "Null: Settings'"
+          },
+          "block_months": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "maximum": 120.0,
+                "minimum": 1.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Block Months",
+            "description": "Null: Settings'"
+          },
+          "start": {
+            "type": "string",
+            "format": "date",
+            "title": "Start"
+          },
+          "months": {
+            "type": "integer",
+            "maximum": 1200.0,
+            "minimum": 1.0,
+            "title": "Months"
+          },
+          "capital": {
+            "type": "number",
+            "minimum": 0.0,
+            "title": "Capital",
+            "description": "The account's value on the first day (zero only with an apartment)"
+          },
+          "cost_share_pct": {
+            "type": "number",
+            "maximum": 100.0,
+            "minimum": 0.0,
+            "title": "Cost Share Pct",
+            "description": "The share of the capital that is cost; the rest is gain",
+            "default": 50.0
+          },
+          "rule": {
+            "$ref": "#/components/schemas/RuleIn"
+          },
+          "returns": {
+            "$ref": "#/components/schemas/ReturnsIn",
+            "default": {
+              "mode": "mix",
+              "yearly_pct": 5.0
+            }
+          },
+          "market": {
+            "$ref": "#/components/schemas/AccountIn",
+            "description": "The mix (unused on an assumed return), the fees and the taxes"
+          },
+          "inflation": {
+            "$ref": "#/components/schemas/InflationIn",
+            "default": {}
+          },
+          "home": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/HomeIn"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "needs": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/NeedsIn"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "objective": {
+            "$ref": "#/components/schemas/ObjectiveIn",
+            "description": "What counts as better (TY0)"
+          },
+          "plan": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/MarketRequest"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The Market tab's plan whose end is the first day: its deposits are the account's lots, sold first in, first out (the capital, the cost share and `market` are then not read)"
+          },
+          "sustain_pct": {
+            "type": "number",
+            "maximum": 100.0,
+            "minimum": 50.0,
+            "title": "Sustain Pct",
+            "description": "The share of realizations an amount must last in",
+            "default": 95.0
+          },
+          "solve_capital": {
+            "type": "boolean",
+            "title": "Solve Capital",
+            "description": "Look for the smallest capital that lasts in that share (TY3; not from a Market plan)",
+            "default": false
+          },
+          "methods": {
+            "items": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "const": "windows"
+                },
+                {
+                  "type": "string",
+                  "enum": [
+                    "bootstrap",
+                    "stationary",
+                    "iid",
+                    "monte_carlo",
+                    "families",
+                    "regimes"
+                  ]
+                }
+              ]
+            },
+            "type": "array",
+            "minItems": 1,
+            "title": "Methods",
+            "description": "The methods in the table (windows: every start of history)"
+          }
+        },
+        "type": "object",
+        "required": [
+          "start",
+          "months",
+          "capital",
+          "rule"
+        ],
+        "title": "ModelRiskRequest"
+      },
+      "ModelRiskResponse": {
+        "properties": {
+          "warnings": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Warnings",
+            "description": "About this run: data, rates, inputs, dates"
+          },
+          "assumptions": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Assumptions",
+            "description": "The model's fixed simplifications (UT7)"
+          },
+          "objective": {
+            "type": "string",
+            "enum": [
+              "end_value",
+              "average",
+              "withdrawals",
+              "present_value",
+              "consumption",
+              "worst_year",
+              "goal",
+              "drawdown",
+              "slope"
+            ],
+            "title": "Objective"
+          },
+          "rows": {
+            "items": {
+              "$ref": "#/components/schemas/ModelRiskRow"
+            },
+            "type": "array",
+            "title": "Rows"
+          },
+          "spread": {
+            "$ref": "#/components/schemas/SpreadOut"
+          },
+          "depends": {
+            "type": "boolean",
+            "title": "Depends",
+            "description": "P(success) spreads by more than 10 percentage points"
+          },
+          "sentence": {
+            "type": "string",
+            "title": "Sentence",
+            "description": "What the screen says under the table, verbatim"
+          }
+        },
+        "type": "object",
+        "required": [
+          "warnings",
+          "objective",
+          "rows",
+          "spread",
+          "depends",
+          "sentence",
+          "assumptions"
+        ],
+        "title": "ModelRiskResponse"
+      },
+      "ModelRiskRow": {
+        "properties": {
+          "method": {
+            "anyOf": [
+              {
+                "type": "string",
+                "const": "windows"
+              },
+              {
+                "type": "string",
+                "enum": [
+                  "bootstrap",
+                  "stationary",
+                  "iid",
+                  "monte_carlo",
+                  "families",
+                  "regimes"
+                ]
+              }
+            ],
+            "title": "Method"
+          },
+          "planned": {
+            "type": "boolean",
+            "title": "Planned",
+            "description": "The method the plan itself runs with"
+          },
+          "count": {
+            "type": "integer",
+            "title": "Count",
+            "description": "The realizations (0: it could not run)"
+          },
+          "lasts": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Lasts",
+            "description": "P(success): the share that lasts, as entered"
+          },
+          "p10": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "P10",
+            "description": "The objective's 10th percentile (null for a goal)"
+          },
+          "p50": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "P50"
+          },
+          "p90": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "P90"
+          },
+          "met": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Met",
+            "description": "P(goal): the share that met the goal; else null"
+          },
+          "left_real": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Left Real",
+            "description": "The median left at the end, first-day shekels"
+          },
+          "note": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Note",
+            "description": "What it ran on, when it differs from the form"
+          },
+          "error": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Error",
+            "description": "Why it could not run (null: it ran)"
+          }
+        },
+        "type": "object",
+        "required": [
+          "method",
+          "planned",
+          "count",
+          "lasts",
+          "p10",
+          "p50",
+          "p90",
+          "met",
+          "left_real",
+          "note",
+          "error"
+        ],
+        "title": "ModelRiskRow"
+      },
       "Moments": {
         "properties": {
           "sharpe": {
@@ -65188,6 +65780,63 @@
           "note"
         ],
         "title": "SpreadCheck"
+      },
+      "SpreadOut": {
+        "properties": {
+          "lasts": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Lasts"
+          },
+          "p50": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "P50"
+          },
+          "met": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Met"
+          },
+          "left_real": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Left Real"
+          }
+        },
+        "type": "object",
+        "required": [
+          "lasts",
+          "p50",
+          "met",
+          "left_real"
+        ],
+        "title": "SpreadOut",
+        "description": "The largest less the smallest over the rows that ran (null: fewer than two ran)."
       },
       "SpreadProfileResponse": {
         "properties": {

@@ -110,6 +110,7 @@ from app.api import (
     why,
     withdraw,
     withdraw_retire,
+    withdraw_risk,
     withdraw_study,
 )
 from app.api import agent as agent_research
@@ -995,6 +996,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:  # noqa: PLR0915 - 
         calendar.router,
         symbol_notes.router,
         tracked.router,
+        withdraw_risk.router,
         inbox_api.router,
         today_api.router,
         ledger_api.router,

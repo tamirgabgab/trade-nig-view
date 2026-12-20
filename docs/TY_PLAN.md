@@ -428,6 +428,16 @@ Every answer is the recommended option, except the pairwise studies (a pair sele
 | The mix of a top-up | An option without a mix invests its top-up in the mix of the first other option, in the order A to D, that has one: with two options today's rule. |
 | Withdraw's two plans side by side | Stay two: each option keeps its own Withdraw settings; the plan on screen is shown beside A's, and beside B's while A is on screen. |
 
+## Answers (2026-12-20, before TY11)
+Every answer is the recommended option.
+
+| Question | Answer |
+|---|---|
+| The methods in the table by default | All seven, each with a checkbox: history starts (Run history), the block bootstrap, the stationary bootstrap, iid, the lognormal model, K2's family and two regimes. A method the plan cannot run on gets its row with the reason. |
+| The family and the regimes in the table | The form's TY6 fields; a family left at normal runs Student-t with 5 degrees of freedom (the row says so), so its row is not the lognormal again. |
+| How it runs | A Model risk button beside Simulate in Withdraw; each method on the plan's worlds and seed, in the background with its progress by method and Cancel; the table below the results. |
+| Each row, and the note | P(success), the objective's P10, P50 and P90 (TY0; the share that met the goal for P(goal)) and the median left in real terms; a Spread row (largest less smallest) and the plan's own method marked; a sentence that the answer depends on the assumption when P(success) spreads by more than 10 percentage points. |
+
 ## Answers (2026-12-20, before TY10)
 Every answer is the recommended option.
 

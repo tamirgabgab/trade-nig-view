@@ -4308,6 +4308,66 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/planner/withdraw/model-risk": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Withdraw Model Risk
+         * @description The plan on each method, at once.
+         */
+        post: operations["withdraw_model_risk_api_planner_withdraw_model_risk_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/planner/withdraw/model-risk/job": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Withdraw Model Risk Job
+         * @description The plan on each method in the background (``/planner/jobs``): its progress by method.
+         */
+        post: operations["withdraw_model_risk_job_api_planner_withdraw_model_risk_job_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/planner/withdraw/model-risk/jobs/{job_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Withdraw Model Risk Result
+         * @description A background run's result, or its error as ``/planner/withdraw/model-risk`` would give.
+         */
+        get: operations["withdraw_model_risk_result_api_planner_withdraw_model_risk_jobs__job_id__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/inbox": {
         parameters: {
             query?: never;
@@ -18863,6 +18923,183 @@ export interface components {
             /** Correlation */
             correlation: number[][];
         };
+        /** ModelRiskRequest */
+        ModelRiskRequest: {
+            /**
+             * Method
+             * @description History's months in blocks, stationary blocks or one by one; a lognormal market; K2's family on each asset; two regimes
+             * @default bootstrap
+             * @enum {string}
+             */
+            method: "bootstrap" | "stationary" | "iid" | "monte_carlo" | "families" | "regimes";
+            /**
+             * Market Mean Pct
+             * @description A modelled market; null: estimated from the mix
+             */
+            market_mean_pct?: number | null;
+            /** Market Sd Pct */
+            market_sd_pct?: number | null;
+            /** @description K2's family (families) */
+            family?: components["schemas"]["FamilyShape"];
+            regimes?: components["schemas"]["RegimesIn"];
+            /**
+             * Rescale Mean Pct
+             * @description History's months moved to this yearly mean
+             */
+            rescale_mean_pct?: number | null;
+            /** Rescale Vol Pct */
+            rescale_vol_pct?: number | null;
+            /** @description A historical crisis played first */
+            stress?: components["schemas"]["StressIn"] | null;
+            /**
+             * Runs
+             * @description Simulated worlds; null: Settings'
+             */
+            runs?: number | null;
+            /**
+             * Seed
+             * @description Null: Settings'
+             */
+            seed?: number | null;
+            /**
+             * Block Months
+             * @description Null: Settings'
+             */
+            block_months?: number | null;
+            /**
+             * Start
+             * Format: date
+             */
+            start: string;
+            /** Months */
+            months: number;
+            /**
+             * Capital
+             * @description The account's value on the first day (zero only with an apartment)
+             */
+            capital: number;
+            /**
+             * Cost Share Pct
+             * @description The share of the capital that is cost; the rest is gain
+             * @default 50
+             */
+            cost_share_pct: number;
+            rule: components["schemas"]["RuleIn"];
+            /**
+             * @default {
+             *       "mode": "mix",
+             *       "yearly_pct": 5
+             *     }
+             */
+            returns: components["schemas"]["ReturnsIn"];
+            /** @description The mix (unused on an assumed return), the fees and the taxes */
+            market?: components["schemas"]["AccountIn"];
+            /** @default {} */
+            inflation: components["schemas"]["InflationIn"];
+            home?: components["schemas"]["HomeIn"] | null;
+            needs?: components["schemas"]["NeedsIn"] | null;
+            /** @description What counts as better (TY0) */
+            objective?: components["schemas"]["ObjectiveIn"];
+            /** @description The Market tab's plan whose end is the first day: its deposits are the account's lots, sold first in, first out (the capital, the cost share and `market` are then not read) */
+            plan?: components["schemas"]["MarketRequest"] | null;
+            /**
+             * Sustain Pct
+             * @description The share of realizations an amount must last in
+             * @default 95
+             */
+            sustain_pct: number;
+            /**
+             * Solve Capital
+             * @description Look for the smallest capital that lasts in that share (TY3; not from a Market plan)
+             * @default false
+             */
+            solve_capital: boolean;
+            /**
+             * Methods
+             * @description The methods in the table (windows: every start of history)
+             */
+            methods?: ("windows" | ("bootstrap" | "stationary" | "iid" | "monte_carlo" | "families" | "regimes"))[];
+        };
+        /** ModelRiskResponse */
+        ModelRiskResponse: {
+            /**
+             * Warnings
+             * @description About this run: data, rates, inputs, dates
+             */
+            warnings: string[];
+            /**
+             * Assumptions
+             * @description The model's fixed simplifications (UT7)
+             */
+            assumptions: string[];
+            /**
+             * Objective
+             * @enum {string}
+             */
+            objective: "end_value" | "average" | "withdrawals" | "present_value" | "consumption" | "worst_year" | "goal" | "drawdown" | "slope";
+            /** Rows */
+            rows: components["schemas"]["ModelRiskRow"][];
+            spread: components["schemas"]["SpreadOut"];
+            /**
+             * Depends
+             * @description P(success) spreads by more than 10 percentage points
+             */
+            depends: boolean;
+            /**
+             * Sentence
+             * @description What the screen says under the table, verbatim
+             */
+            sentence: string;
+        };
+        /** ModelRiskRow */
+        ModelRiskRow: {
+            /** Method */
+            method: "windows" | ("bootstrap" | "stationary" | "iid" | "monte_carlo" | "families" | "regimes");
+            /**
+             * Planned
+             * @description The method the plan itself runs with
+             */
+            planned: boolean;
+            /**
+             * Count
+             * @description The realizations (0: it could not run)
+             */
+            count: number;
+            /**
+             * Lasts
+             * @description P(success): the share that lasts, as entered
+             */
+            lasts: number | null;
+            /**
+             * P10
+             * @description The objective's 10th percentile (null for a goal)
+             */
+            p10: number | null;
+            /** P50 */
+            p50: number | null;
+            /** P90 */
+            p90: number | null;
+            /**
+             * Met
+             * @description P(goal): the share that met the goal; else null
+             */
+            met: number | null;
+            /**
+             * Left Real
+             * @description The median left at the end, first-day shekels
+             */
+            left_real: number | null;
+            /**
+             * Note
+             * @description What it ran on, when it differs from the form
+             */
+            note: string | null;
+            /**
+             * Error
+             * @description Why it could not run (null: it ran)
+             */
+            error: string | null;
+        };
         /** Moments */
         Moments: {
             /** Sharpe */
@@ -28078,6 +28315,20 @@ export interface components {
              * @description Why it is not checked
              */
             note: string | null;
+        };
+        /**
+         * SpreadOut
+         * @description The largest less the smallest over the rows that ran (null: fewer than two ran).
+         */
+        SpreadOut: {
+            /** Lasts */
+            lasts: number | null;
+            /** P50 */
+            p50: number | null;
+            /** Met */
+            met: number | null;
+            /** Left Real */
+            left_real: number | null;
         };
         /** SpreadProfileResponse */
         SpreadProfileResponse: {
@@ -41101,6 +41352,103 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    withdraw_model_risk_api_planner_withdraw_model_risk_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ModelRiskRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ModelRiskResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    withdraw_model_risk_job_api_planner_withdraw_model_risk_job_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ModelRiskRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["JobOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    withdraw_model_risk_result_api_planner_withdraw_model_risk_jobs__job_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                job_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ModelRiskResponse"];
+                };
             };
             /** @description Validation Error */
             422: {
