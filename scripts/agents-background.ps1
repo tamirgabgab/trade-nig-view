@@ -1,7 +1,7 @@
 <#
 .SYNOPSIS
     Keep a hidden backend running, so the live paper accounts (AG2) see every bar and the alerts
-    reach Telegram (NT1).
+    reach Telegram (NT1). It serves the page too, on http://localhost:5173 (app.serve, OP1).
 .DESCRIPTION
     Started by the "ChartLab agents" scheduled task (install-agents.ps1) every 15 minutes in its
     window. It watches every minute until the window ends: when no backend answers and ChartLab is
@@ -42,10 +42,9 @@ New-Item -ItemType Directory -Force -Path $DataDir | Out-Null
 while ((Get-Date) -lt $stop) {
     $open = Get-PidFile $ForegroundPid
     if (-not $open -and -not (Get-PidFile $BackgroundPid) -and -not (Test-Url $HealthUrl)) {
-        # 'python -m uvicorn', not uvicorn.exe: Smart App Control blocks uv's launchers.
-        $uvicornArgs = @('run', 'python', '-m', 'uvicorn', '--factory', 'app.main:create_app',
-            '--host', '127.0.0.1', '--port', '8000', '--timeout-graceful-shutdown', '3')
-        $backend = Start-Process -FilePath 'uv' -ArgumentList $uvicornArgs -PassThru `
+        # 'python -m', not an .exe: Smart App Control blocks uv's launchers.
+        $serveArgs = @('run', 'python', '-m', 'app.serve')
+        $backend = Start-Process -FilePath 'uv' -ArgumentList $serveArgs -PassThru `
             -WorkingDirectory $BackendDir -WindowStyle Hidden `
             -RedirectStandardOutput $log -RedirectStandardError "$log.err"
         Write-PidFile $BackgroundPid $backend
