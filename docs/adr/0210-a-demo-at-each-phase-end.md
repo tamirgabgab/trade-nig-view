@@ -48,9 +48,9 @@ found in the rest.
 ## The triage's numbers (2026-12-20)
 Of 953 steps, 227 were closed: 174 by a test, 38 by CI, 12 as duplicates and 3 as removed (no track's setup steps
 were left without an open step). 726 stay open: 17 shown in the TY and UT walkthroughs, 535 UI steps without a video
-yet, 26 on the demo day, 131 by hand, and 17 setup steps of tracks that still have open steps. A sample of the
+yet, 25 on the demo day, 132 by hand, and 17 setup steps of tracks that still have open steps. A sample of the
 closures was read against their tests; eight that the test did not assert whole (an API count for an on-screen
-text, a helper for a chart, a mock for a tab) were reopened, and four `data` steps that write to the user's data
+text, a helper for a chart, a mock for a tab) were reopened, and five `data` steps that write to the user's data
 moved to `hands`. Steps whose text no longer matches the app carry a Hebrew note under them.
 
 ## Consequences

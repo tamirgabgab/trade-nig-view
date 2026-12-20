@@ -117,7 +117,7 @@
 **סימונים:**
 - **[סרטון]**: מוצג בסרטון ההדגמה של ה-Phase שלו (`.\scripts\demo-videos.ps1 UT`, או `TY`). הסרטון הוא בדיקת E2E שמבצעת את הצעד ומאמתת את התוצאה, אז הוא רץ גם ב-CI.
 - **[ממשק]**: ממשק על נתוני ה-E2E שעוד אין לו סרטון. בודקים אותו באפליקציה עד שה-Phase שלו יקבל סרטון (מ-OP4).
-- **[יום דמו]**: נבדק על הנתונים שלך ב-`.\scripts\demo-day.ps1`, שמדפיס PASS או FAIL לפי מספר הצעד. את הדוח מדביקים ל-Claude.
+- **[יום דמו]**: נבדק על הנתונים שלך ב-`.\scripts\demo-day.ps1`, שמדפיס PASS, ‏FAIL או SKIP (חסרים הנתונים שהצעד צריך) לפי מספר הצעד. את הדוח מדביקים ל-Claude.
 - **[ידני]**: צריך את המחשב או את הידיים שלך.
 - **[המתנה]**: צריך לחכות לסגירה של מסחר ועוד 16 דקות, או ליום מסחר שלם. **[שעות מסחר]**: רק בימי חול בזמן המסחר בארה"ב. כל בלוק PowerShell מתחיל ב-`cd $HOME\chartlab`.
 - צעד בלי סימון הוא הכנה של המסלול שלו.
@@ -532,12 +532,14 @@
 
 537. **[ממשק]** ‏[DT1] על AAPL ‏1D, טאב **History**: ה-ORB מושבת ביומי, ‏Setup = Close crosses a level, ה-Level במחיר הכניסה על ה-tick. ‏**Run**: כרטיס Setup history עם hit rate נטו, ‏break-even, ‏Wilson, מספר ה-configurations ופסק דין (‏Above / Below / Cannot tell yet / Costs); שורות All history, ‏Since…, ‏Random bar ו-Random bar, recent עם **R gross** ו-**R net**, וה-lift מול נר אקראי עם t.
 538. **[ממשק]** ‏[DT1] ‏Commission = 0: ‏"The drawing or the fields changed since this Run"; ‏Run: ה-break-even יורד ו-"configurations tried" עולה ל-2; ‏Run שני על אותו טופס לא מעלה אותו.
-539. **[יום דמו]** ‏[DT1] ב-5m (חודש של נתונים): **Opening-range breakout**, ‏Run. ‏spread נגבה אם הטבלה מוכנה, אחרת "Spread not charged: …". ‏**Details**: טבלת regime × volatility (פחות מ-20: "too few"), ‏MAE/MFE והכניסות האחרונות. בלי חודש של 5m: ההודעה אומרת "no volatility at the entry yet: it needs about a month of bars before the entry (backfill this interval)".
+539. **[ידני]** ‏[DT1] ב-5m (חודש של נתונים): **Opening-range breakout**, ‏Run. ‏spread נגבה אם הטבלה מוכנה, אחרת "Spread not charged: …". ‏**Details**: טבלת regime × volatility (פחות מ-20: "too few"), ‏MAE/MFE והכניסות האחרונות. בלי חודש של 5m: ההודעה אומרת "no volatility at the entry yet: it needs about a month of bars before the entry (backfill this interval)".
+   **הערת OP3:** יום הדמו לא בודק את הצעד: Run ב-History סופר trial ושומר אותו, ויום הדמו רק קורא.
 540. **[ממשק]** ‏[DT1] ‏Setup = A strategy's entries (כולל כלל מובנה של DT6): ‏Run; ה-Random bar זהה לזה של ה-level. מעבר ל-SPY מחזיר את ה-Level למחיר הכניסה של הציור.
 541. **[ממשק]** ‏[DT2/DT1] עם flat-by של 15:30, ‏Run ב-History: הכניסות נסגרות ב-15:30 ו-m עולה ב-1. עם Flat by = The close המספרים כמו קודם.
 542. **[ממשק]** ‏[DT3] ‏Stop rule = **From history (MAE/MFE)** לפני Run: "Run the History tab first". אחרי Run: סטופ מעבר ל-MAE של המנצחים ב-90% ויעד ב-MFE של כל הכניסות ב-50%, מסומנים in-sample. הזזת הכניסה: "The entry moved since the History tab's Run: Run it again".
 543. **[ממשק]** ‏[DT1] ‏**Save as my default** של הטופס (‏Settings → My defaults → Setup history), ‏Reset to app default; ‏**Settings → Day trading → Setup history**: ‏Interval confidence = 99% ו-Run: הרווח רחב יותר; ‏Reset section ו-Undo; ‏Near ≥ Far לא נשמר.
 544. **[יום דמו]** ‏[DT16] על סימבול של ת"א (למשל `LUMI.TA`) ב-1h: ‏Run ב-History וב-Odds מסרב עם "… on intraday bars the history reads the NYSE's sessions or a coin's UTC days, not this exchange's: use daily bars". ב-1D עובד.
+   **הערת OP3:** יום הדמו בודק רק את החצי של Odds. את החצי של History מאמתת הבדיקה `test_setup_history::test_history_refuses_an_intraday_calendar_it_does_not_model`.
 545. **[ממשק]** ‏[DT16] ב-History, ‏"N firings could not enter" כבר לא סופר את הנר של הציור עצמו (בדרך כלל 0).
 
 **הסיכוי המכויל (‏DT11)**
@@ -765,6 +767,7 @@
 **ה-research universe (‏QB4)**
 
 870. **[יום דמו]** ‏[QB4] ‏Sectors › טאב **Universe**. לפני Load: "Nothing loads before Load: 745 members …", העובדות (‏Members ‏745: 503 today, 242 past; ‏Loaded 0; ‏ETFs ‏x of 40; ‏Membership as of 18 Aug 2026), וטבלת "Today's members by sector" עם 11 סקטורים ושורת **Past members, or no sector**. קישור חדש **How it is built** פותח את דף ה-Learn ‏**The research universe** (‏QB9). שום דבר לא יורד לפני הלחיצה.
+   **הערת OP3:** "Loaded" כנראה לא 0 לפני Load: הוא סופר כל חבר שיש לו נרות יומיים שמורים.
 871. **[ידני]** ‏[QB4] ‏**Load**: השורה "Loading in the background: n of 745 loaded, m still queued" מתעדכנת כל 5 שניות; עמודת Loaded מתמלאת בסבב על הסקטורים, ורק אחר כך החברים מהעבר. הגרף וה-watchlists לא מאטים.
 872. **[יום דמו]** ‏[QB4] בסוף (כשעה ויותר): "Loaded: … the backfill reads their bars again once per app run"; ‏**Missing members** היא עכשיו טבלה שנגללת (‏QB9) עם סיבה לכל אחד; האזהרה נותנת "y% of the 242 past members are missing". ‏Failing מופיע רק אם ספק נכשל.
 874. **[ממשק]** ‏[QB4] ‏Settings › Quant › **Research universe** › **Daily bars from** = 2020: מספר החברים קטן; חזרה ל-2016: שום דבר לא יורד שוב. ה-trading universe: בחיפוש הסימולים הקבוצה **Industry, factor and cross-asset ETFs**, אבל חברי ה-S&P 500 שאינם ב-universe הרגיל לא מופיעים בחיפוש, ב-ORB scan או ב-screener.
@@ -1238,6 +1241,7 @@
 1447. **[ממשק]** ‏[UT7] ‏**Equity** › ESPP או RSU: משפט עם שווי המנות אחרי מס מול אותם שקלים ב-SPY, ואז גרף השווי, ו-**Assumptions (1)** ("Dividends are not modelled…"). העולמות: משפט עם אחוז העולמות שבהם הפיזור ניצח, והחציונים.
 1448. **[ממשק]** ‏[UT7] כל המספרים במשפט עם שתי ספרות אחרי הנקודה לכל היותר, וה-"−" הוא מינוס אמיתי.
 1449. **[יום דמו]** ‏[UT7] ‏skill ה-Planner (`chartlab-planner`) מדפיס עכשיו גם "Assumptions:" אחרי "Warnings:".
+   **הערת OP3:** "Warnings:" מודפס רק כשיש לתוכנית אזהרות.
 1451. **[ממשק]** ‏[UT7] המדריך: ‏Planner › "The Planner's tabs" מתאר את המשפט ואת ה-fold, והצילומים של ה-Planner צולמו מחדש. ב-GitHub › Actions כל ה-jobs של ה-push ירוקים, כולל Windows.
 
 **‏UT8, הנווט מתחת לגרף (‏ADR 0196)**
@@ -1457,6 +1461,19 @@
 - **גיבויים (‏M0):** בבדיקות ה-thread כבוי (`backup_thread=False` ב-conftest, ‏`BACKUP_THREAD=0` ב-E2E), ולכן אין אזהרה לפני הגיבוי הראשון.
 
 ## יומן sessions
+### 2026-12-20 — ‏Phase OP: ‏OP3, חוב הדמו (‏ADR 0210), סוף Phase OP
+- **לפני הסבב:** שמונה שאלות בעברית, ובכולן המשתמש בחר בהמלצה (נרשמו ב-`docs/OP_PLAN.md`, ‏"Answers (2026-12-20, before OP3)"): צעד נסגר רק בבדיקה אוטומטית שמאמתת אותו; כפולים לארכיון אחרי בדיקה; יום דמו וסרטונים, בלי רשימה בתוך האפליקציה; דמו אחד בסוף כל Phase; הסרטונים נוצרים בפקודה אצל המשתמש; ‏OP3 בונה את הכלים, ממיין ומוסיף סרטונים ל-TY ול-UT; הדוח מודבק ל-session; ‏HANDOFF שומר רק צעדים פתוחים.
+- **המיון:** 953 צעדים (לא 895: התוכנית ספרה רק מספרים של שלוש וארבע ספרות). כל צעד נקרא מול הקוד והבדיקות, בשבע קבוצות של סוכנים, ועבר דגימה שלי.
+  - נסגרו 227: ‏174 בבדיקה, ‏38 ב-CI, ‏12 כפולים ו-3 שהוסרו. הם עברו כמו שהם ל-`docs/history/demo-archive.md`, ומתחת לכל אחד כתוב מה סגר אותו.
+  - נשארו 726: ‏17 בסרטון, ‏535 בממשק בלי סרטון עדיין, ‏25 ביום הדמו, ‏132 ביד, ו-17 צעדי הכנה. המספרים לא השתנו.
+  - פתחתי מחדש שמונה סגירות שהבדיקה לא אימתה במלואן (למשל ספירה דרך ה-API במקום הטקסט על המסך), והעברתי חמישה צעדי נתונים שכותבים לנתונים שלך ל-**[ידני]**, כי יום הדמו רק קורא.
+  - מתחת לצעדים שהטקסט שלהם כבר לא תואם את האפליקציה נוספה "הערת OP3".
+- **הסרטונים:** ‏`frontend/e2e/demo.ts` (‏`demoStep`, ‏`saveDemo`), ‏`demo-ut.spec.ts` (שתי בדיקות, 10 צעדים) ו-`demo-ty.spec.ts` (שתי בדיקות, 7 צעדים). הן בדיקות E2E רגילות, ולכן ה-CI מריץ אותן. ‏`scripts/demo-videos` מקליט אותן עם `DEMO_VIDEO=1` (‏1280×800, ‏`slowMo`, הכיתוב ב-shadow root סגור) ל-`data/demo-videos`, עם `index.html`. מספר מופיע בסרטון רק כשהסרטון מראה את כל הצעד ומאמת אותו: 1480 ו-1484 לא מוצגים.
+- **יום הדמו:** ‏`scripts/demo_day.py` מאחורי `demo-day.ps1` ו-`.sh`. בדיקות קריאה בלבד דרך ה-API של האפליקציה הרצה, ו-`data/demo-day.txt` עם PASS, ‏FAIL או SKIP לפי מספר הצעד, בלי סכומים, החזקות או מפתחות.
+- **הכלל (CLAUDE.md §9, צעד 6):** צעדי ממשק נכנסים לסרטון של ה-Phase, בדיקות על נתונים אמיתיים נכנסות ליום הדמו, ולכל היותר 5 צעדים לעין נכתבים ב-HANDOFF. בסוף Phase יש דמו אחד, ואז עוצרים לאישור.
+- **ממצאים מהמיון שמחכים להחלטה שלך:** ‏652 (‏Reset inputs מאפס את ה-salary ל-0, והצעד אומר שהוא נשאר); ‏1024 (בדף `synthetic-symbols.md` אין סעיף Defaults); ‏1257 ו-1339 (נשמרים שלושה גיבויי שדרוג, לא שבעה); ‏1639 (הכפתור Add an option מושבת בארבע אפשרויות, לא נעלם).
+- **בדיקות:** שני ה-specs של הדמו ירוקים, בהרצה רגילה ובהקלטה; ‏`check_links.py` ירוק.
+
 ### 2026-12-20 — ‏Phase OP: ‏OP2, ‏CI שמדלג על push של מסמכים בלבד (‏ADR 0209)
 - **לפני הסבב:** שלוש שאלות בעברית, ובכולן המשתמש בחר בהמלצה (נרשמו ב-`docs/OP_PLAN.md`, ‏"Answers (2026-12-20, before OP2)"):
   1. מסמך הוא קובץ Markdown בשורש ו-`docs/`, חוץ מ-`docs/indicators` ו-`docs/guide`. אלה דפים של האפליקציה, ויש להם בדיקות.

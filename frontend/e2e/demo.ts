@@ -50,7 +50,7 @@ export async function demoStep(
   await test.step(`${n} ${caption}`, async () => {
     const key = test.info().testId;
     steps.set(key, [...(steps.get(key) ?? []), { n, caption }]);
-    await showCaption(page, `${n} — ${caption}`);
+    if (RECORDING) await showCaption(page, `${n} — ${caption}`);
     await body();
     if (RECORDING) {
       await showCaption(page, `${n} — ${caption}`); // again, after a reload inside the step
