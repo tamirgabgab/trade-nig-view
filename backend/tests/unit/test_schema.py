@@ -634,3 +634,46 @@ def test_version_8_adds_the_terms_targets_and_carried_loss_to_the_version_7_fixt
         assert store.carried_loss() == (1000.0, 2025)
     finally:
         store.close()
+
+
+def test_version_9_adds_the_tracked_plans_to_the_version_8_fixture(tmp_path: Path) -> None:
+    """TY10's migration on the committed version 8 file: backed up, the tracked plans' table added
+    with the document store's own schema, every row of version 8 kept, and a plan saved after;
+    the version 9 fixture's tracked plan reads as the API's model."""
+    from app.api.tracked import _tracked  # pyright: ignore[reportPrivateUsage]  # noqa: PLC0415
+    from app.errors import ChartLabError  # noqa: PLC0415
+    from app.storage.documents import DocumentStore  # noqa: PLC0415
+    from tests.conftest import FIXTURES_DIR  # noqa: PLC0415
+
+    path = tmp_path / "app.db"
+    path.write_bytes((FIXTURES_DIR / "appdb" / "app-v8.db").read_bytes())
+    assert file_version(path) == 8
+    assert _sql(path, "tracked_plans") is None
+    before = _dump(path)[1]
+    opened = schema.ensure(path, migrations=schema.MIGRATIONS[:8], commit="c0ffee", now=_now)
+    assert opened.version == 9
+    assert opened.backup is not None
+    assert opened.backup.path.name.startswith("app-v8-to-v9-")
+    fresh = tmp_path / "fresh.db"
+    DocumentStore(fresh, "tracked_plans", ChartLabError).close()
+    assert _sql(path, "tracked_plans") == _sql(fresh, "tracked_plans")
+    rows = {line for line in before if line.startswith("INSERT") and "schema_log" not in line}
+    assert rows
+    assert rows <= set(_dump(path)[1])
+    store = DocumentStore(path, "tracked_plans", ChartLabError)
+    try:
+        store.put("After", 0, {"balances": {}})
+        assert store.get("After") is not None
+    finally:
+        store.close()
+    copy = tmp_path / "v9.db"
+    copy.write_bytes((FIXTURES_DIR / "appdb" / "app-v9.db").read_bytes())
+    kept = DocumentStore(copy, "tracked_plans", ChartLabError)
+    try:
+        found = kept.get("Synthetic")
+        assert found is not None
+        plan = _tracked("Synthetic", found[0], found[1])
+        assert [(b.month, b.balance) for b in plan.balances] == [(3, 990_000.0)]
+        assert plan.months == 24
+    finally:
+        kept.close()

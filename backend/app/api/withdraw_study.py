@@ -15,7 +15,7 @@ last and the injections.
 from __future__ import annotations
 
 import datetime as dt
-from dataclasses import replace
+from dataclasses import dataclass, replace
 from typing import Annotated, Literal
 
 import numpy as np
@@ -698,6 +698,22 @@ def _worlds(
     )
 
 
+@dataclass(frozen=True, slots=True, eq=False)
+class Simulated:
+    """A Simulate request's worlds as they run: the request (a Market plan pooled into one
+    capital), its account and weights, the worlds' grids and apartments, the modelled market, the
+    history's months a bootstrap cuts from, and what they assume."""
+
+    body: WithdrawSimulateRequest
+    account: Account
+    weights: list[float]
+    grid: Grid
+    home: Home | None
+    model: MarketOut | None
+    history: int | None
+    warnings: list[str]
+
+
 def _simulate(
     body: WithdrawSimulateRequest,
     service: BarService,
@@ -705,6 +721,33 @@ def _simulate(
     universe: Universe,
     memory: float,
 ) -> WithdrawManyResponse:
+    made = simulated(body, service, macro, universe, memory)
+    history = made.history
+    return _report(
+        made.body,
+        made.account,
+        made.weights,
+        made.grid,
+        made.home,
+        method=made.body.method,
+        starts=None,
+        evidence=EvidenceOut(
+            independent=None if history is None else history / made.body.months,
+            history_months=history,
+        ),
+        market=made.model,
+        warnings=made.warnings,
+    )
+
+
+def simulated(
+    body: WithdrawSimulateRequest,
+    service: BarService,
+    macro: Macro,
+    universe: Universe,
+    memory: float,
+) -> Simulated:
+    """The worlds of a Simulate request (``withdraw_simulate``'s, and a tracked plan's, TY10)."""
     check(body)
     body, pooled, anchor = _pooled(body, service, macro, universe)
     assumed = body.returns.mode == "assumed"
@@ -755,20 +798,15 @@ def _simulate(
     if not resampled and account.taxes.base is TaxBase.CURRENCY:
         warnings.append(NO_CURRENCY_BASE.replace("assumed return", "modelled market"))
     history = None if worlds.panel is None or not resampled else len(worlds.panel)
-    return _report(
+    return Simulated(
         body,
         account,
         [1.0] if one else [a.weight for a in mix],
         stack(grids),
         stack_homes(homes) if homes else None,
-        method=body.method,
-        starts=None,
-        evidence=EvidenceOut(
-            independent=None if history is None else history / body.months,
-            history_months=history,
-        ),
-        market=model,
-        warnings=warnings,
+        model,
+        history,
+        warnings,
     )
 
 

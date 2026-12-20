@@ -96,6 +96,12 @@ def _v8_ledger_targets(conn: sqlite3.Connection) -> None:
         conn.execute(statement)
 
 
+def _v9_tracked_plans(conn: sqlite3.Connection) -> None:
+    """TY10 (ADR 0210): the withdrawal plans tracked against the actual balances
+    (``app.api.tracked``), a document table."""
+    conn.execute(DOCUMENTS_SCHEMA.format(table="tracked_plans"))
+
+
 MIGRATIONS: tuple[Migration, ...] = (
     _v2_chat_conversations,
     _v3_symbol_notes,
@@ -104,6 +110,7 @@ MIGRATIONS: tuple[Migration, ...] = (
     _v6_ledger,
     _v7_ledger_baskets,
     _v8_ledger_targets,
+    _v9_tracked_plans,
 )
 VERSION = 1 + len(MIGRATIONS)
 #: How long a start waits for another process's migration (or write) before it gives up.

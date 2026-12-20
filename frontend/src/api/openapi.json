@@ -11914,6 +11914,379 @@
         }
       }
     },
+    "/api/planner/tracked": {
+      "get": {
+        "tags": [
+          "planner"
+        ],
+        "summary": "List Tracked",
+        "description": "Every tracked plan, newest first, without its fan.",
+        "operationId": "list_tracked_api_planner_tracked_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TrackedList"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/planner/tracked/{name}": {
+      "post": {
+        "tags": [
+          "planner"
+        ],
+        "summary": "Track",
+        "description": "Simulate the plan and save it with its fan; a name taken is a 409.",
+        "operationId": "track_api_planner_tracked__name__post",
+        "parameters": [
+          {
+            "name": "name",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 60,
+              "title": "Name"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/TrackRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TrackedPlan"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Saved meanwhile elsewhere, or the name is taken (problem+json)"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "get": {
+        "tags": [
+          "planner"
+        ],
+        "summary": "Get Tracked Plan",
+        "operationId": "get_tracked_plan_api_planner_tracked__name__get",
+        "parameters": [
+          {
+            "name": "name",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 60,
+              "title": "Name"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TrackedPlan"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "No tracked plan with this name (problem+json)"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "planner"
+        ],
+        "summary": "Delete Tracked",
+        "operationId": "delete_tracked_api_planner_tracked__name__delete",
+        "parameters": [
+          {
+            "name": "name",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 60,
+              "title": "Name"
+            }
+          },
+          {
+            "name": "revision",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "description": "Revision the client last read",
+              "title": "Revision"
+            },
+            "description": "Revision the client last read"
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "404": {
+            "description": "No tracked plan with this name (problem+json)"
+          },
+          "409": {
+            "description": "Saved meanwhile elsewhere, or the name is taken (problem+json)"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/planner/tracked/{name}/balances/{month}": {
+      "put": {
+        "tags": [
+          "planner"
+        ],
+        "summary": "Put Balance",
+        "description": "Put down a month's balance (replacing what it had); a stale ``revision`` is a 409.",
+        "operationId": "put_balance_api_planner_tracked__name__balances__month__put",
+        "parameters": [
+          {
+            "name": "name",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 60,
+              "title": "Name"
+            }
+          },
+          {
+            "name": "month",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "maximum": 1200,
+              "minimum": 1,
+              "description": "The plan's month, 1..T",
+              "title": "Month"
+            },
+            "description": "The plan's month, 1..T"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/BalanceIn"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TrackedPlan"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "No tracked plan with this name (problem+json)"
+          },
+          "409": {
+            "description": "Saved meanwhile elsewhere, or the name is taken (problem+json)"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "planner"
+        ],
+        "summary": "Delete Balance",
+        "operationId": "delete_balance_api_planner_tracked__name__balances__month__delete",
+        "parameters": [
+          {
+            "name": "name",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 60,
+              "title": "Name"
+            }
+          },
+          {
+            "name": "month",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "maximum": 1200,
+              "minimum": 1,
+              "description": "The plan's month, 1..T",
+              "title": "Month"
+            },
+            "description": "The plan's month, 1..T"
+          },
+          {
+            "name": "revision",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "description": "Revision the client last read",
+              "title": "Revision"
+            },
+            "description": "Revision the client last read"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TrackedPlan"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "No tracked plan with this name (problem+json)"
+          },
+          "409": {
+            "description": "Saved meanwhile elsewhere, or the name is taken (problem+json)"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/planner/tracked/{name}/today": {
+      "post": {
+        "tags": [
+          "planner"
+        ],
+        "summary": "From Today",
+        "description": "The plan again from the last month put down: its percentile on the saved fan, the share\nof its worlds lasting from there, and what its rule says now.",
+        "operationId": "from_today_api_planner_tracked__name__today_post",
+        "parameters": [
+          {
+            "name": "name",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 60,
+              "title": "Name"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FromToday"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "No tracked plan with this name (problem+json)"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/inbox": {
       "get": {
         "tags": [
@@ -19361,6 +19734,38 @@
           "warning"
         ],
         "title": "BackupsOut"
+      },
+      "BalanceIn": {
+        "properties": {
+          "revision": {
+            "type": "integer",
+            "minimum": 1.0,
+            "title": "Revision",
+            "description": "Revision the client last read"
+          },
+          "balance": {
+            "type": "number",
+            "maximum": 1000000000000.0,
+            "minimum": 0.0,
+            "title": "Balance",
+            "description": "After the month's withdrawal, ₪"
+          },
+          "source": {
+            "type": "string",
+            "enum": [
+              "typed",
+              "portfolio"
+            ],
+            "title": "Source",
+            "default": "typed"
+          }
+        },
+        "type": "object",
+        "required": [
+          "revision",
+          "balance"
+        ],
+        "title": "BalanceIn"
       },
       "Band": {
         "properties": {
@@ -33505,6 +33910,84 @@
           "fresh"
         ],
         "title": "FreshPrice"
+      },
+      "FromToday": {
+        "properties": {
+          "warnings": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Warnings",
+            "description": "About this run: data, rates, inputs, dates"
+          },
+          "assumptions": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Assumptions",
+            "description": "The model's fixed simplifications (UT7)"
+          },
+          "month": {
+            "type": "integer",
+            "title": "Month",
+            "description": "The last month put down (0: none yet)"
+          },
+          "day": {
+            "type": "string",
+            "format": "date",
+            "title": "Day"
+          },
+          "percentile": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Percentile",
+            "description": "Its balance on the saved fan; null: none"
+          },
+          "survival_then": {
+            "type": "number",
+            "title": "Survival Then"
+          },
+          "survival_now": {
+            "type": "number",
+            "title": "Survival Now",
+            "description": "The share of the worlds lasting from today"
+          },
+          "months_left": {
+            "type": "integer",
+            "title": "Months Left"
+          },
+          "rule": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/RuleNow"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "type": "object",
+        "required": [
+          "warnings",
+          "month",
+          "day",
+          "percentile",
+          "survival_then",
+          "survival_now",
+          "months_left",
+          "rule",
+          "assumptions"
+        ],
+        "title": "FromToday"
       },
       "Frozen": {
         "properties": {
@@ -57585,6 +58068,70 @@
         "type": "object",
         "title": "RuleIn"
       },
+      "RuleNow": {
+        "properties": {
+          "net": {
+            "type": "number",
+            "title": "Net",
+            "description": "What it paid that month, ₪"
+          },
+          "due": {
+            "type": "number",
+            "title": "Due",
+            "description": "What a rule of an amount owed it, ₪ (0 for a share)"
+          },
+          "rate": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Rate",
+            "description": "Guardrails: the yearly rate now (a fraction)"
+          },
+          "rails": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "number"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Rails",
+            "description": "Guardrails: the lower and upper rails"
+          },
+          "decides": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Decides",
+            "description": "The next date it decides; null: none"
+          }
+        },
+        "type": "object",
+        "required": [
+          "net",
+          "due",
+          "rate",
+          "rails",
+          "decides"
+        ],
+        "title": "RuleNow",
+        "description": "What the plan's rule says after the last month put down."
+      },
       "RuleOut": {
         "properties": {
           "code": {
@@ -70221,6 +70768,237 @@
         },
         "type": "object",
         "title": "TrackIn"
+      },
+      "TrackRequest": {
+        "properties": {
+          "plan": {
+            "$ref": "#/components/schemas/WithdrawSimulateRequest",
+            "description": "Simulate's request, as Withdraw sends it"
+          }
+        },
+        "type": "object",
+        "required": [
+          "plan"
+        ],
+        "title": "TrackRequest"
+      },
+      "TrackedBands": {
+        "properties": {
+          "p5": {
+            "items": {
+              "type": "number"
+            },
+            "type": "array",
+            "title": "P5"
+          },
+          "p25": {
+            "items": {
+              "type": "number"
+            },
+            "type": "array",
+            "title": "P25"
+          },
+          "p50": {
+            "items": {
+              "type": "number"
+            },
+            "type": "array",
+            "title": "P50"
+          },
+          "p75": {
+            "items": {
+              "type": "number"
+            },
+            "type": "array",
+            "title": "P75"
+          },
+          "p95": {
+            "items": {
+              "type": "number"
+            },
+            "type": "array",
+            "title": "P95"
+          }
+        },
+        "type": "object",
+        "required": [
+          "p5",
+          "p25",
+          "p50",
+          "p75",
+          "p95"
+        ],
+        "title": "TrackedBands",
+        "description": "The saved fan's percentiles on each month date, nominal ₪."
+      },
+      "TrackedEntry": {
+        "properties": {
+          "month": {
+            "type": "integer",
+            "title": "Month"
+          },
+          "day": {
+            "type": "string",
+            "format": "date",
+            "title": "Day"
+          },
+          "balance": {
+            "type": "number",
+            "title": "Balance"
+          },
+          "source": {
+            "type": "string",
+            "enum": [
+              "typed",
+              "portfolio"
+            ],
+            "title": "Source"
+          },
+          "percentile": {
+            "type": "number",
+            "title": "Percentile",
+            "description": "Where it falls on the saved fan's month, 0 to 100"
+          }
+        },
+        "type": "object",
+        "required": [
+          "month",
+          "day",
+          "balance",
+          "source",
+          "percentile"
+        ],
+        "title": "TrackedEntry"
+      },
+      "TrackedList": {
+        "properties": {
+          "plans": {
+            "items": {
+              "$ref": "#/components/schemas/TrackedSummary"
+            },
+            "type": "array",
+            "title": "Plans",
+            "description": "Newest first"
+          }
+        },
+        "type": "object",
+        "required": [
+          "plans"
+        ],
+        "title": "TrackedList"
+      },
+      "TrackedPlan": {
+        "properties": {
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "revision": {
+            "type": "integer",
+            "title": "Revision"
+          },
+          "saved_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Saved At"
+          },
+          "start": {
+            "type": "string",
+            "format": "date",
+            "title": "Start"
+          },
+          "months": {
+            "type": "integer",
+            "title": "Months"
+          },
+          "entries": {
+            "type": "integer",
+            "title": "Entries"
+          },
+          "plan": {
+            "$ref": "#/components/schemas/WithdrawSimulateRequest",
+            "description": "The request as it ran, filled in"
+          },
+          "survival": {
+            "type": "number",
+            "title": "Survival",
+            "description": "The share of its worlds that lasted, at the save"
+          },
+          "days": {
+            "items": {
+              "type": "string",
+              "format": "date"
+            },
+            "type": "array",
+            "title": "Days",
+            "description": "The month dates 0..T"
+          },
+          "bands": {
+            "$ref": "#/components/schemas/TrackedBands"
+          },
+          "balances": {
+            "items": {
+              "$ref": "#/components/schemas/TrackedEntry"
+            },
+            "type": "array",
+            "title": "Balances"
+          }
+        },
+        "type": "object",
+        "required": [
+          "name",
+          "revision",
+          "saved_at",
+          "start",
+          "months",
+          "entries",
+          "plan",
+          "survival",
+          "days",
+          "bands",
+          "balances"
+        ],
+        "title": "TrackedPlan"
+      },
+      "TrackedSummary": {
+        "properties": {
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "revision": {
+            "type": "integer",
+            "title": "Revision"
+          },
+          "saved_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Saved At"
+          },
+          "start": {
+            "type": "string",
+            "format": "date",
+            "title": "Start"
+          },
+          "months": {
+            "type": "integer",
+            "title": "Months"
+          },
+          "entries": {
+            "type": "integer",
+            "title": "Entries"
+          }
+        },
+        "type": "object",
+        "required": [
+          "name",
+          "revision",
+          "saved_at",
+          "start",
+          "months",
+          "entries"
+        ],
+        "title": "TrackedSummary"
       },
       "TradeOut": {
         "properties": {

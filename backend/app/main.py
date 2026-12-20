@@ -100,6 +100,7 @@ from app.api import (
     symbols,
     synthetic,
     templates,
+    tracked,
     trade_exits,
     trade_plan,
     trade_size,
@@ -127,6 +128,7 @@ from app.api import today as today_api
 from app.api.deps import LARGEST
 from app.api.ranking_run import Ranking
 from app.api.relations_run import Relations
+from app.api.tracked import TrackedNotFoundError
 from app.assistant.meter import Ledger
 from app.backtest.family_returns import FamilyReturns
 from app.backtest.python_loader import PythonStrategies
@@ -518,6 +520,7 @@ def close_stores(app: FastAPI) -> None:
         "agent_runs",
         "conversations",
         "symbol_notes",
+        "tracked_plans",
     )
     for name in stores:
         getattr(app.state, name).close()
@@ -900,6 +903,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:  # noqa: PLR0915 - 
     app.state.conversations = Conversations(app_db)  # XY8
     app.state.chat_live = {}  # conversation id -> the task of its answer now streaming
     app.state.symbol_notes = DocumentStore(app_db, "symbol_notes", ChartLabError)  # SA1
+    app.state.tracked_plans = DocumentStore(app_db, "tracked_plans", TrackedNotFoundError)  # TY10
 
     # NT7 (ADR 0170): the research agent's runs, proposals and holdout ledgers.
     app.state.agent_runs = DocumentStore(app_db, "agent_runs", ChartLabError)
@@ -990,6 +994,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:  # noqa: PLR0915 - 
         halts.router,
         calendar.router,
         symbol_notes.router,
+        tracked.router,
         inbox_api.router,
         today_api.router,
         ledger_api.router,

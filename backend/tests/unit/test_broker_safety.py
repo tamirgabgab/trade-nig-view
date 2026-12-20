@@ -189,6 +189,27 @@ def test_no_claude_tool_reads_the_ledger_while_the_switch_is_off() -> None:
     assert len(sources) > 10
 
 
+def test_no_claude_tool_reads_a_tracked_plan() -> None:
+    """TY10's tracked plans (a plan against the user's actual balances) are personal: no tool of
+    the chat, the MCP server or the catalogue (with the switch off or on), no proposal and no skill
+    names their endpoint or imports their module."""
+    named = re.compile(r"tracked|app\.planner\.tracking")
+    endpoints = {*catalog.ALLOWED, *(t.endpoint for t in catalog.PORTFOLIO.values())}
+    assert not [e for e in endpoints if named.search(e)]
+    tools = [str(t) for t in (*chat.tool_params(), *chat.tool_params(True))]
+    assert not [t for t in tools if named.search(t)]
+    assert not [t.name for t in mcp_server.tools() if named.search(str(t))]
+    assert not named.search(" ".join(proposals.TOOLS))
+    sources = [
+        *(REPO_ROOT / "backend" / "app" / "assistant").glob("*.py"),
+        *(REPO_ROOT / "backend" / "app" / "tools").glob("*.py"),
+        *(REPO_ROOT / ".claude" / "skills").rglob("*.py"),
+        *(REPO_ROOT / ".claude" / "skills").rglob("*.md"),
+    ]
+    assert [f.name for f in sources if named.search(f.read_text(encoding="utf-8"))] == []
+    assert len(sources) > 10
+
+
 def test_with_the_switch_on_the_portfolio_tools_only_read() -> None:
     """On, the portfolio's tools join; each is a ledger GET or the plan, which is computed and
     returned (nothing written), and none reaches an account or an order."""

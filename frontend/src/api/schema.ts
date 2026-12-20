@@ -4223,6 +4223,90 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/planner/tracked": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List Tracked
+         * @description Every tracked plan, newest first, without its fan.
+         */
+        get: operations["list_tracked_api_planner_tracked_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/planner/tracked/{name}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Tracked Plan */
+        get: operations["get_tracked_plan_api_planner_tracked__name__get"];
+        put?: never;
+        /**
+         * Track
+         * @description Simulate the plan and save it with its fan; a name taken is a 409.
+         */
+        post: operations["track_api_planner_tracked__name__post"];
+        /** Delete Tracked */
+        delete: operations["delete_tracked_api_planner_tracked__name__delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/planner/tracked/{name}/balances/{month}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Put Balance
+         * @description Put down a month's balance (replacing what it had); a stale ``revision`` is a 409.
+         */
+        put: operations["put_balance_api_planner_tracked__name__balances__month__put"];
+        post?: never;
+        /** Delete Balance */
+        delete: operations["delete_balance_api_planner_tracked__name__balances__month__delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/planner/tracked/{name}/today": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * From Today
+         * @description The plan again from the last month put down: its percentile on the saved fan, the share
+         *     of its worlds lasting from there, and what its rule says now.
+         */
+        post: operations["from_today_api_planner_tracked__name__today_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/inbox": {
         parameters: {
             query?: never;
@@ -7473,6 +7557,25 @@ export interface components {
             backups: components["schemas"]["BackupOut"][];
             /** Warning */
             warning: string | null;
+        };
+        /** BalanceIn */
+        BalanceIn: {
+            /**
+             * Revision
+             * @description Revision the client last read
+             */
+            revision: number;
+            /**
+             * Balance
+             * @description After the month's withdrawal, ₪
+             */
+            balance: number;
+            /**
+             * Source
+             * @default typed
+             * @enum {string}
+             */
+            source: "typed" | "portfolio";
         };
         /**
          * Band
@@ -13926,6 +14029,44 @@ export interface components {
              * @description Under the maximum age
              */
             fresh: boolean;
+        };
+        /** FromToday */
+        FromToday: {
+            /**
+             * Warnings
+             * @description About this run: data, rates, inputs, dates
+             */
+            warnings: string[];
+            /**
+             * Assumptions
+             * @description The model's fixed simplifications (UT7)
+             */
+            assumptions: string[];
+            /**
+             * Month
+             * @description The last month put down (0: none yet)
+             */
+            month: number;
+            /**
+             * Day
+             * Format: date
+             */
+            day: string;
+            /**
+             * Percentile
+             * @description Its balance on the saved fan; null: none
+             */
+            percentile: number | null;
+            /** Survival Then */
+            survival_then: number;
+            /**
+             * Survival Now
+             * @description The share of the worlds lasting from today
+             */
+            survival_now: number;
+            /** Months Left */
+            months_left: number;
+            rule: components["schemas"]["RuleNow"] | null;
         };
         /**
          * Frozen
@@ -24744,6 +24885,37 @@ export interface components {
              */
             fall: number;
         };
+        /**
+         * RuleNow
+         * @description What the plan's rule says after the last month put down.
+         */
+        RuleNow: {
+            /**
+             * Net
+             * @description What it paid that month, ₪
+             */
+            net: number;
+            /**
+             * Due
+             * @description What a rule of an amount owed it, ₪ (0 for a share)
+             */
+            due: number;
+            /**
+             * Rate
+             * @description Guardrails: the yearly rate now (a fraction)
+             */
+            rate: number | null;
+            /**
+             * Rails
+             * @description Guardrails: the lower and upper rails
+             */
+            rails: number[] | null;
+            /**
+             * Decides
+             * @description The next date it decides; null: none
+             */
+            decides: string | null;
+        };
         /** RuleOut */
         RuleOut: {
             /**
@@ -30247,6 +30419,114 @@ export interface components {
              * @default false
              */
             grace_full: boolean;
+        };
+        /** TrackRequest */
+        TrackRequest: {
+            /** @description Simulate's request, as Withdraw sends it */
+            plan: components["schemas"]["WithdrawSimulateRequest"];
+        };
+        /**
+         * TrackedBands
+         * @description The saved fan's percentiles on each month date, nominal ₪.
+         */
+        TrackedBands: {
+            /** P5 */
+            p5: number[];
+            /** P25 */
+            p25: number[];
+            /** P50 */
+            p50: number[];
+            /** P75 */
+            p75: number[];
+            /** P95 */
+            p95: number[];
+        };
+        /** TrackedEntry */
+        TrackedEntry: {
+            /** Month */
+            month: number;
+            /**
+             * Day
+             * Format: date
+             */
+            day: string;
+            /** Balance */
+            balance: number;
+            /**
+             * Source
+             * @enum {string}
+             */
+            source: "typed" | "portfolio";
+            /**
+             * Percentile
+             * @description Where it falls on the saved fan's month, 0 to 100
+             */
+            percentile: number;
+        };
+        /** TrackedList */
+        TrackedList: {
+            /**
+             * Plans
+             * @description Newest first
+             */
+            plans: components["schemas"]["TrackedSummary"][];
+        };
+        /** TrackedPlan */
+        TrackedPlan: {
+            /** Name */
+            name: string;
+            /** Revision */
+            revision: number;
+            /**
+             * Saved At
+             * Format: date-time
+             */
+            saved_at: string;
+            /**
+             * Start
+             * Format: date
+             */
+            start: string;
+            /** Months */
+            months: number;
+            /** Entries */
+            entries: number;
+            /** @description The request as it ran, filled in */
+            plan: components["schemas"]["WithdrawSimulateRequest"];
+            /**
+             * Survival
+             * @description The share of its worlds that lasted, at the save
+             */
+            survival: number;
+            /**
+             * Days
+             * @description The month dates 0..T
+             */
+            days: string[];
+            bands: components["schemas"]["TrackedBands"];
+            /** Balances */
+            balances: components["schemas"]["TrackedEntry"][];
+        };
+        /** TrackedSummary */
+        TrackedSummary: {
+            /** Name */
+            name: string;
+            /** Revision */
+            revision: number;
+            /**
+             * Saved At
+             * Format: date-time
+             */
+            saved_at: string;
+            /**
+             * Start
+             * Format: date
+             */
+            start: string;
+            /** Months */
+            months: number;
+            /** Entries */
+            entries: number;
         };
         /** TradeOut */
         TradeOut: {
@@ -40531,6 +40811,291 @@ export interface operations {
         responses: {
             /** @description Successful Response */
             204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_tracked_api_planner_tracked_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TrackedList"];
+                };
+            };
+        };
+    };
+    get_tracked_plan_api_planner_tracked__name__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                name: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TrackedPlan"];
+                };
+            };
+            /** @description No tracked plan with this name (problem+json) */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    track_api_planner_tracked__name__post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                name: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TrackRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TrackedPlan"];
+                };
+            };
+            /** @description Saved meanwhile elsewhere, or the name is taken (problem+json) */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    delete_tracked_api_planner_tracked__name__delete: {
+        parameters: {
+            query: {
+                /** @description Revision the client last read */
+                revision: number;
+            };
+            header?: never;
+            path: {
+                name: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description No tracked plan with this name (problem+json) */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Saved meanwhile elsewhere, or the name is taken (problem+json) */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    put_balance_api_planner_tracked__name__balances__month__put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                name: string;
+                /** @description The plan's month, 1..T */
+                month: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["BalanceIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TrackedPlan"];
+                };
+            };
+            /** @description No tracked plan with this name (problem+json) */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Saved meanwhile elsewhere, or the name is taken (problem+json) */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    delete_balance_api_planner_tracked__name__balances__month__delete: {
+        parameters: {
+            query: {
+                /** @description Revision the client last read */
+                revision: number;
+            };
+            header?: never;
+            path: {
+                name: string;
+                /** @description The plan's month, 1..T */
+                month: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TrackedPlan"];
+                };
+            };
+            /** @description No tracked plan with this name (problem+json) */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Saved meanwhile elsewhere, or the name is taken (problem+json) */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    from_today_api_planner_tracked__name__today_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                name: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FromToday"];
+                };
+            };
+            /** @description No tracked plan with this name (problem+json) */
+            404: {
                 headers: {
                     [name: string]: unknown;
                 };

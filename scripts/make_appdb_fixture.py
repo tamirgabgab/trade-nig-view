@@ -3,9 +3,9 @@ with synthetic data in every table (AB3, ADR 0176).
 
 Run from ``backend``: ``uv run python ../scripts/make_appdb_fixture.py``. The file is built by the
 app itself on a throw-away data folder, offline, on the test universe and without ``.env``: a
-watchlist, a layout, drawings, a symbol note and the ledger's rows (XY12) through the API, as a
-user makes them, then one synthetic row in every table still empty. Nothing personal and no key is
-in it.
+watchlist, a layout, drawings, a symbol note, the ledger's rows (XY12) and a tracked plan (TY10)
+through the API, as a user makes them, then one synthetic row in every table still empty. Nothing
+personal and no key is in it.
 
 A round that changes ``app.db``'s schema bumps ``app.storage.schema.VERSION`` with its migration
 and runs this once more: the new fixture sits beside the old ones, which stay committed, so CI
@@ -130,6 +130,32 @@ def through_the_api(client: TestClient) -> None:
         if not response.is_success:
             raise SystemExit(response.text)
     ledger(client)
+    tracked(client)
+
+
+def tracked(client: TestClient) -> None:
+    """TY10: a Withdraw plan saved for tracking (its fan from simulated worlds on an assumed
+    return) and a balance put down, as the Track tab saves them."""
+    plan = {
+        "start": "2026-01-15",
+        "months": 24,
+        "capital": 1_000_000,
+        "cost_share_pct": 50,
+        "rule": {"kind": "guardrails", "rate": 5},
+        "returns": {"mode": "assumed", "yearly_pct": 4},
+        "market": {"assets": [{"symbol": "AAA"}], "use_fx": False},
+        "inflation": {"mode": "assumed", "mean_pct": 2},
+        "method": "monte_carlo",
+        "market_sd_pct": 12,
+        "runs": 50,
+    }
+    made = client.post("/api/planner/tracked/Synthetic", json={"plan": plan})
+    if not made.is_success:
+        raise SystemExit(made.text)
+    typed = {"revision": made.json()["revision"], "balance": 990_000.0}
+    put = client.put("/api/planner/tracked/Synthetic/balances/3", json=typed)
+    if not put.is_success:
+        raise SystemExit(put.text)
 
 
 def ledger(client: TestClient) -> None:
