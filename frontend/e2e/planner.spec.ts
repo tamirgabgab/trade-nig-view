@@ -414,13 +414,13 @@ test('planner: TY6’s ways to draw the worlds, and a crisis played first', asyn
   // without it.
   const crisis = compare.getByLabel('A crisis first');
   await expect(
-    crisis.getByRole('option', { name: /dot-com crash \(AAPL starts 12\/2001/ }),
-  ).toBeDisabled();
+    crisis.getByRole('option', { name: /^US 2000-02: the dot-com crash \(AAPL starts 12\/2001/ }),
+  ).toHaveJSProperty('disabled', true);
   await crisis.selectOption('us-2007');
   await compare.getByRole('button', { name: 'Simulate' }).click();
   const effect = compare.getByRole('table', { name: 'With and without the crisis' });
   await expect(effect).toBeVisible();
-  await expect(effect.getByRole('row', { name: /P\(apartment > market\)/ })).toBeVisible();
+  await expect(effect.getByRole('row', { name: /^P\(apartment > market\)/i })).toBeVisible();
 });
 
 test('planner: two options of their own, a saved scenario and a CSV file', async ({ page }) => {

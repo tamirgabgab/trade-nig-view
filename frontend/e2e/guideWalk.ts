@@ -909,14 +909,21 @@ async function walkPlanner(page: Page, collect: Collect): Promise<void> {
     await collect(`Planner: Equity, ${name}`);
   }
   await side('Market');
-  // XY16: the start from the real portfolio's dialog (the e2e ledger is empty here).
-  await planner
-    .getByRole('button', { name: 'Start from my portfolio' })
-    .filter({ visible: true })
-    .click();
-  await page.getByRole('dialog', { name: 'Start from my portfolio' }).waitFor();
-  await collect('Planner: start from my portfolio');
-  await page.keyboard.press('Escape');
+  // XY16: the start from the real portfolio's dialog, with an account to pick (walkPortfolio
+  // cleared its own).
+  await seedLedger(page);
+  try {
+    await planner
+      .getByRole('button', { name: 'Start from my portfolio' })
+      .filter({ visible: true })
+      .click();
+    const start = page.getByRole('dialog', { name: 'Start from my portfolio' });
+    await start.getByRole('checkbox', { name: 'Brokerage' }).waitFor();
+    await collect('Planner: start from my portfolio');
+    await page.keyboard.press('Escape');
+  } finally {
+    await clearLedger(page); // the e2e backend is shared
+  }
   await planner.getByLabel('Ticker 1').fill('aapl');
   await planner.getByLabel('Convert dollar assets by the USD/ILS rate').uncheck();
   await run('Run', 'deposits');
