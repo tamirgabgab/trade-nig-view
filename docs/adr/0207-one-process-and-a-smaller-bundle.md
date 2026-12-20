@@ -41,6 +41,8 @@ address had to stay.
   (no server yet) is left to the panel's "Could not load" note, not a loop.
 - **E2E and the guide's screenshots on the build:** `e2e/serve-backend.mjs` builds the page into the run's temporary
   folder and the E2E backend serves it on 8010, one server instead of two. A spec never meets a stale `dist`.
+  A lazy tab's fallback carries `data-chunk`: `openTab` waits for it to go, so a spec that counts a tab's controls
+  counts them once its code is in.
 - **Checked on Windows in CI:** the static job starts the launcher under PowerShell 5.1 with no build yet, then reads
   the page through `localhost:5173` and checks its script's type and the build's key.
 
