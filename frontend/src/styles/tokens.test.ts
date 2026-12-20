@@ -238,3 +238,33 @@ it('the default heatmap tile (40%) keeps the text readable in every theme', () =
     }
   }
 });
+
+// TY9 (ADR 0207): the breakeven map's diverging scale, as the dataviz validator checks a ramp.
+it('each arm of the breakeven map steps away from the grey in lightness, and the poles stay apart', () => {
+  for (const t of THEMES) {
+    const vars = tokens(t, 'blue');
+    const zero = color('var(--color-map-zero)', vars);
+    const light = (pole: string) =>
+      [0, 25, 50, 75, 100].map(
+        (pct) =>
+          oklab(
+            color(`color-mix(in srgb, var(${pole}) ${String(pct)}%, var(--color-map-zero))`, vars),
+          )[0] ?? 0,
+      );
+    for (const pole of ['--color-map-a', '--color-map-b']) {
+      const steps = light(pole);
+      const gaps = steps.slice(1).map((l, i) => l - (steps[i] ?? 0));
+      const sign = Math.sign(gaps[0] ?? 0);
+      for (const gap of gaps) expect(gap * sign, `${t} ${pole}`).toBeGreaterThanOrEqual(0.06);
+      expect(deltaE(c0(pole, vars), zero), `${t} ${pole} from grey`).toBeGreaterThanOrEqual(15);
+    }
+    const [a, b] = [c0('--color-map-a', vars), c0('--color-map-b', vars)];
+    expect(deltaE(a, b), `${t} normal`).toBeGreaterThanOrEqual(15);
+    for (const kind of ['protan', 'deutan'] as const)
+      expect(deltaE(a, b, kind), `${t} ${kind}`).toBeGreaterThanOrEqual(8);
+  }
+});
+
+function c0(name: string, vars: Map<string, string>): Rgba {
+  return color(`var(${name})`, vars);
+}

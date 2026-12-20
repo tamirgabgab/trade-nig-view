@@ -45,6 +45,12 @@
   /* Correlation (UX4): blue for together, orange for against; not the gain/loss colours. */
   --color-corr-pos: #2f6fe4;
   --color-corr-neg: #ef7d1a;
+  /* The breakeven map (TY9): blue where the pair's first option ends ahead, orange where the
+     second does, grey at zero; each arm 25% steps into the grey (checked with the dataviz
+     validator, ADR 0207). The scatter's colour scale is the blue arm. */
+  --color-map-a: #3987e5;
+  --color-map-b: #d95926;
+  --color-map-zero: #383838;
   --color-on-danger: #ffffff;
   --color-on-accent: #ffffff;
   /* Forecast vs actual: the band an actual close fell in (and model A in the calibration). */
@@ -181,6 +187,10 @@
   /* Below 3:1 on white: every mark of these two carries its option's name beside it. */
   --color-series-3: #00b894;
   --color-series-4: #f2a600;
+  --color-map-a: #2a78d6;
+  /* Darker than series 2: its last 25% step keeps a visible lightness gap. */
+  --color-map-b: #d9561f;
+  --color-map-zero: #efefef;
 
   --color-band-80: #d9a400;
   --color-sector-1: #257de0;
