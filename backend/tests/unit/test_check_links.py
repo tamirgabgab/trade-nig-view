@@ -36,6 +36,16 @@ def test_a_link_to_no_file_is_reported_with_its_line(tmp_path: Path) -> None:
         "[in a fence](fenced.md)",
         "```",
         "`[inline](inline.md)` [folder](sub/) [spaced](with%20space.md)",  # 8: code, a folder, %20
+        "1. a step",
+        "   ```powershell",
+        "   $r = $data[0](1)",  # 11: in a fence under a list item
+        "   ```",
+        "````md",
+        "```",
+        "[inner](inner.md)",  # 15: in a longer fence that holds a short one
+        "```",
+        "````",
+        "[after](gone-after.md)",  # 18: broken, after the fences
     ]
     (tmp_path / "a.md").write_text("\n".join(lines), encoding="utf-8")
     # The app's own pages link by the app's names, checked by test_guide.py.
@@ -43,4 +53,4 @@ def test_a_link_to_no_file_is_reported_with_its_line(tmp_path: Path) -> None:
 
     found = _broken()(tmp_path, ["a.md", "docs/guide/x.md", "b.md"])
 
-    assert found == ["a.md:2: nope.md", "a.md:4: img/q.png"]
+    assert found == ["a.md:2: nope.md", "a.md:4: img/q.png", "a.md:18: gone-after.md"]
