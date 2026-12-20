@@ -6,11 +6,16 @@ from __future__ import annotations
 
 from typing import Any
 
+import numpy as np
 import pytest
 from fastapi.testclient import TestClient
 
+from app.api.planner import filled
 from app.api.tracked import _linked  # pyright: ignore[reportPrivateUsage]
+from app.api.withdraw_study import WithdrawSimulateRequest, simulated
+from app.planner.data import MacroMemo
 from app.planner.market import TaxBase
+from app.planner.withdraw import Grid
 from tests.api.test_planner_withdraw_study import HOME, MIX
 
 URL = "/api/planner/tracked"
@@ -165,19 +170,62 @@ def test_a_tracked_plan_is_deleted_by_its_revision(client: TestClient) -> None:
     assert client.post(f"{URL}/Mine/today").status_code == 404
 
 
+FLAT_CPI = np.ones((2, 4))
+RISING = np.array([[1.0, 1.01, 1.02, 1.03]] * 2)
+
+
+def grid(cpi: Any, *levels: Any) -> Grid:
+    level = np.stack([np.broadcast_to(np.asarray(v, dtype=float), cpi.shape) for v in levels], -1)
+    return Grid(np.ones_like(level), np.zeros_like(level), level, cpi)
+
+
 @pytest.mark.parametrize(
-    ("base", "foreign", "linked"),
+    ("cpi", "levels", "base", "linked"),
     [
-        (TaxBase.NOMINAL, None, [False]),
-        (TaxBase.REAL, None, [True]),
-        (TaxBase.LAW, None, [True]),
-        (TaxBase.CURRENCY, [True, False], [False, False]),
-        (TaxBase.LAW, [True, False], [False, True]),
-        (TaxBase.REAL, [True], [True]),
+        # The CPI moving: the worlds tell, whatever the base.
+        (RISING, (RISING, 1.0), TaxBase.NOMINAL, [True, False]),
+        (RISING, (1.0,), TaxBase.REAL, [False]),
+        # Flat at an assumed 0 %: a flat level is linked by the real base or the law's only.
+        (FLAT_CPI, (1.0,), TaxBase.NOMINAL, [False]),
+        (FLAT_CPI, (1.0,), TaxBase.CURRENCY, [False]),
+        (FLAT_CPI, (1.0,), TaxBase.REAL, [True]),
+        (FLAT_CPI, (np.array([1.0, 1.1, 0.9, 1.2]), 1.0), TaxBase.LAW, [False, True]),
     ],
 )
-def test_the_cost_follows_the_actual_cpi_by_the_tax_base(
-    base: TaxBase, foreign: list[bool] | None, linked: list[bool]
+def test_the_cost_follows_the_actual_cpi_as_in_the_plans_worlds(
+    cpi: Any, levels: tuple[Any, ...], base: TaxBase, linked: list[bool]
 ) -> None:
-    # By the base, not by the numbers: at an assumed 0 % inflation a nominal level is flat too.
-    assert _linked(base, foreign).tolist() == linked
+    assert _linked(grid(cpi, *levels), base).tolist() == linked
+
+
+@pytest.mark.parametrize(
+    ("method", "base", "linked"),
+    [
+        ("stationary", "law", [False, True]),  # AAPL by the rate, TEVA.TA by the CPI
+        ("regimes", "law", [True]),  # the mix as one modelled market
+        ("iid", "nominal", [False, False]),
+    ],
+)
+def test_the_tracked_worlds_link_each_asset_of_the_grid(
+    client: TestClient, method: str, base: str, linked: list[bool]
+) -> None:
+    body = {
+        **PLAN,
+        "method": method,
+        "market_sd_pct": 10,
+        "market": {
+            "assets": [{"symbol": "AAPL", "weight": 2}, {"symbol": "TEVA.TA", "weight": 1}],
+            "use_fx": True,
+            "taxes": {"base": base},
+        },
+    }
+    app: Any = client.app
+    request = filled(WithdrawSimulateRequest.model_validate(body), app.state.live.get().planner)
+    made = simulated(
+        request,
+        app.state.bar_service,
+        MacroMemo(app.state.macro_service),
+        app.state.universe,
+        app.state.live.memory(),
+    )
+    assert _linked(made.grid, made.account.taxes.base).tolist() == linked

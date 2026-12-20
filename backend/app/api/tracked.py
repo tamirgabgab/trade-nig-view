@@ -45,7 +45,7 @@ from app.planner.deposits import EPOCH, add_months, day_number
 from app.planner.inflation import historical_cpi
 from app.planner.market import PlanError, TaxBase
 from app.planner.notes import Assumption, Noted
-from app.planner.withdraw import Rule, run_many
+from app.planner.withdraw import Grid, Rule, run_many
 from app.storage.documents import Document, DocumentStore
 
 router = APIRouter(tags=["planner"])
@@ -143,12 +143,13 @@ class FromToday(Noted):
     rule: RuleNow | None
 
 
-def _linked(base: TaxBase, foreign: list[bool] | None) -> npt.NDArray[np.bool_]:
-    """Which assets' cost follows the actual CPI, as the plan's grid links it
-    (``app.planner.market.index_level``; ``foreign`` None: one asset at an assumed return)."""
-    if foreign is None:
-        return np.array([base in (TaxBase.REAL, TaxBase.LAW)])
-    return np.array([base is TaxBase.REAL or (base is TaxBase.LAW and not f) for f in foreign])
+def _linked(grid: Grid, base: TaxBase) -> npt.NDArray[np.bool_]:
+    """Which assets' cost level follows the CPI in the plan's own worlds, and so the actual CPI.
+    Where the CPI is flat in every world (an assumed 0 %) a flat level could be either: the tax
+    base says (the real base, or the law's for a shekel asset)."""
+    cpi = (grid.cpi / grid.cpi[:, :1])[:, :, None]
+    follows = np.isclose(grid.level / grid.level[:, :1], cpi).all(axis=(0, 1))
+    return follows & (not np.allclose(cpi, 1.0) or base in (TaxBase.REAL, TaxBase.LAW))
 
 
 def _lasting(depleted: IntArray) -> float:
@@ -336,8 +337,7 @@ def from_today(
         made = simulated(request, service, memo, universe, memory)
         plan = plan_of(made.body, made.account, made.weights, made.body.cost_share_pct / 100)
         published = historical_cpi(memo.get("cpi").data)
-        mix = made.account.mix
-        linked = _linked(made.account.taxes.base, None if mix is None else [a.foreign for a in mix])
+        linked = _linked(made.grid, made.account.taxes.base)
         actual = tracking.actual(plan, published.at(days), linked, balances)
         again = tracking.from_today(plan, actual, made.grid)
     except PlanError as exc:
