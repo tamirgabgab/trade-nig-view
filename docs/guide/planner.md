@@ -330,9 +330,23 @@ A monthly withdrawal from an account, net of tax and fees, until the account or 
   **Least ₪ a month** and **Most ₪ a month**, 0 for no most; **Rises with the CPI** keeps the target and the amounts
   in shekels of the first day. A negative least puts money in from outside when the account is below the target, up
   to **Injection cap ₪ a month**, bought as a new holding sold last; the plan fails in a month that asks for more
-  than the cap, ends below **Floor ₪** or is not paid in full). The first withdrawal is a month after the start. The
-  withdrawals of a percent alone never empty the account; a fee larger than what is left can. An error about **Starts on** or **Years** leads to its field with **Go to the
-  field**.
+  than the cap, ends below **Floor ₪** or is not paid in full). Three rules move with the market (TY2): **Guardrails
+  (Guyton-Klinger)** starts at **Initial rate % a year** of the first day's value and rises with the CPI; once a year
+  an amount above the rate by more than **Rails ± %** is cut by **Cut or raise %** (not in **No cut in the last
+  years**), one below it by more is raised, and **No CPI rise after a year that lost** holds it after a losing year.
+  **Variable percentage (VPW)** shares the account out once a year over the years left as an annuity at **Real return
+  % a year** that leaves **Bequest ₪** at the end. **A percent with a floor and a ceiling** sells **Sold % a year** but
+  lets its real amount rise by at most **Ceiling: rises at most % a year** and fall by at most **Floor: falls at most %
+  a year**. The first withdrawal is a month after the start. The withdrawals of a percent alone never empty the
+  account; a fee larger than what is left can. An error about **Starts on** or **Years** leads to its field with
+  **Go to the field**.
+- **Needs and income** (TY3): **Born on** (the tab's one date of birth; both phases read it too), a **Pension ₪ a
+  month, net** from **Pension from age**, rising with the CPI, and a **Personal inflation % a year** above the CPI that
+  raises the rule's amount and the needs. **Add a need or money in** adds a row: its **Kind** (a need, or money in),
+  **Amount**, **On** (the first month date on or after it), **Every**, years (0: once), **What**, and a button to
+  remove it. A need is paid before the month's income and fails the month when it cannot be; money in is bought at
+  the start of its month. A pension lowers what a fixed amount, guardrails or a target sell, and adds to the income
+  of the share rules. The results add **Needs paid** and its column by year.
 - Each month: dividends join the cost, the fee is paid, and a share of every holding is sold; the tax is on the
   gain of what is sold, less any loss carried, and nothing is refunded.
 - **Run:** the plan, plus the same plan with a cost share of 0 % and of 100 %, the bounds of the tax.
@@ -341,12 +355,14 @@ A monthly withdrawal from an account, net of tax and fees, until the account or 
   moved together still does, or a modelled market, **Estimate it from the mix** or its **Mean % a year** and
   **Volatility % a year**; an assumed return has no history, so only the modelled market runs it, with that return as
   its mean; **Worlds**, **Seed**, and **Sustainable: lasts in %**, the share of starts or worlds that must last, for
-  the sustainable amount). Under a target balance the search gives **Targets that last** instead: the lowest target
+  the sustainable amount, the **Horizon** card (the longest term that share pays through) and, with **Find the
+  capital needed** ticked (a capital entered only), the **Capital needed** card: the smallest starting capital that
+  lasts in that share). Under a target balance the search gives **Targets that last** instead: the lowest target
   that lasts in that share, and the highest when the injection cap can bind (a low target sells too much, a high one
   asks for more than the cap), and **Injected, median** says how often and how much money came from outside.
 - **Run the deposit years in every realization** (with **What the Market tab's plan accumulated**): Run history and
   Simulate repeat the Market tab's deposits on every start and world, then withdraw from the lots they built; each
-  savings vehicle runs alone beside the account. Its fields: **Born on** and **Until age** (it sets **Years**),
+  savings vehicle runs alone beside the account. Its fields: **Until age** (from **Born on**; it sets **Years**),
   **Capital on the first day ₪** with **Its cost share %**, **Study fund before its lock, tax %**, **Retirement age**
   (67; from it a study fund unlocks 3 years after its first deposit, not 6), and **Provident fund taken as**: a **Lump
   sum** (the default: 25 % of the real gain at any age) or an **Annuity** (untaxed from 60). Under History and

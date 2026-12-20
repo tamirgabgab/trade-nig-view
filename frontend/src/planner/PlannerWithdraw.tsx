@@ -652,6 +652,16 @@ export function PlannerWithdraw({ hidden }: { hidden: boolean }) {
             Withdrawals: what is left, and for how long
           </PlannerLearn>
         </Card>
+        <PlannerWithdrawManyForm
+          many={settings.many}
+          set={(changes) => {
+            set({ many: { ...settings.many, ...changes } });
+          }}
+          capital={!fromPlan}
+          assumed={assumed}
+          retire={retire ? settings.retire : undefined}
+          setRetire={setRetire}
+        />
         <PlannerWithdrawNeeds
           needs={settings.needs}
           set={(changes) => {
@@ -662,16 +672,6 @@ export function PlannerWithdraw({ hidden }: { hidden: boolean }) {
             setRetire({ birth });
           }}
           start={fromPlan ? form.end : settings.start}
-        />
-        <PlannerWithdrawManyForm
-          many={settings.many}
-          set={(changes) => {
-            set({ many: { ...settings.many, ...changes } });
-          }}
-          capital={!fromPlan}
-          assumed={assumed}
-          retire={retire ? settings.retire : undefined}
-          setRetire={setRetire}
         />
         <Card title="What counts as better" className={styles.section}>
           <PlannerObjective compare={false} />
