@@ -5,6 +5,13 @@ import type { EquityPlanRequest, MarketRequest } from '../api/planner.ts';
 import { plansRequest } from '../planner/equityPlan.ts';
 import { sanitizeObjective, type Objective } from '../planner/objective.ts';
 import { DEFAULT_SIMULATION, type SimulationSettings } from '../planner/simulation.ts';
+import {
+  DEFAULT_WORLDS,
+  WORLD_METHODS,
+  type WorldMethod,
+  type WorldsChoice,
+} from '../planner/worlds.ts';
+import { DISTRIBUTIONS } from '../api/synthetic.ts';
 import { useEquityStore } from './equityStore.ts';
 import { fxField, fxNow, readFxChoice, type FxChoice } from './fxChoice.ts';
 import {
@@ -358,9 +365,9 @@ const DEFAULT_WITHDRAW_HOME: WithdrawHome = {
 };
 
 /** How a withdrawal plan is run on many realizations (percentages in %). */
-export interface WithdrawMany {
-  /** The worlds' market: cut from the mix's history, or drawn from a model. */
-  method: 'bootstrap' | 'monte_carlo';
+export interface WithdrawMany extends WorldsChoice {
+  /** The worlds' market: cut from the mix's history, or drawn from a model (TY6's methods). */
+  method: WorldMethod;
   runs: number;
   seed: number;
   /** The block length of a bootstrap, in months. */
@@ -374,6 +381,7 @@ export interface WithdrawMany {
 }
 
 const DEFAULT_WITHDRAW_MANY: WithdrawMany = {
+  ...DEFAULT_WORLDS,
   method: 'bootstrap',
   runs: P.worlds,
   seed: P.seed,
@@ -646,6 +654,7 @@ export function readCompare(compare: unknown): CompareSettings {
   const { goal } = read.objective;
   return {
     ...read,
+    simulation: readWorlds(DEFAULT_SIMULATION, read.simulation),
     objective: { ...sanitizeObjective(read.objective), goal: goal >= 0 ? goal : 0 },
   };
 }
@@ -657,6 +666,21 @@ function keepValid<T extends object>(defaults: T, read: T, ok: { [K in keyof T]?
 }
 
 const DATE = /^\d{4}-\d{2}-\d{2}$/;
+
+/** A stored simulation's method and TY6's choices: one the form could not show falls back. */
+function readWorlds<T extends WorldsChoice & { method: WorldMethod }>(defaults: T, read: T): T {
+  const ok: { [K in keyof WorldsChoice | 'method']?: boolean } = {
+    method: WORLD_METHODS.includes(read.method),
+    crisisStart: DATE.test(read.crisisStart),
+    crisisMonths: read.crisisMonths >= 1 && read.crisisMonths <= 240,
+  };
+  return {
+    ...keepValid(defaults, read, ok),
+    family: keepValid(DEFAULT_WORLDS.family, read.family, {
+      distribution: DISTRIBUTIONS.some((d) => d.id === read.family.distribution),
+    }),
+  };
+}
 
 /** Stored Withdraw settings; a field the tab could not show or send falls back to its default. */
 export function readWithdraw(stored: unknown): WithdrawSettings {
@@ -693,8 +717,7 @@ export function readWithdraw(stored: unknown): WithdrawSettings {
       cost: home.cost >= 0,
       bought: home.bought === '' || DATE.test(home.bought),
     }),
-    many: keepValid(DEFAULT_WITHDRAW_MANY, many, {
-      method: ['bootstrap', 'monte_carlo'].includes(many.method),
+    many: keepValid(DEFAULT_WITHDRAW_MANY, readWorlds(DEFAULT_WITHDRAW_MANY, many), {
       runs: many.runs >= 10 && many.runs <= 5000,
       seed: many.seed >= 0,
       block: many.block >= 1 && many.block <= 120,

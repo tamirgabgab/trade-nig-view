@@ -14,6 +14,7 @@ import { PlannerLearn } from './PlannerLearn.tsx';
 import { datesIn } from '../components/calendar.ts';
 import { format } from '../components/formatNumber.ts';
 import { metShare, objectiveLabel, objectiveValue } from './objective.ts';
+import { METHOD_WORDS } from './worlds.ts';
 
 type Measure = 'wealth_real' | 'wealth' | 'xirr_real' | 'xirr' | 'objective';
 const MEASURES: readonly (readonly [Measure, string])[] = [
@@ -148,7 +149,7 @@ export function PlannerSimulation({
     <>
       <h2 className={styles.heading}>
         Simulation: {format(result.runs, 'count')} worlds,{' '}
-        {result.method === 'bootstrap' ? 'block bootstrap' : 'Monte Carlo'}
+        {METHOD_WORDS[result.method] ?? result.method}
         {/* The seed the worlds were drawn with, so a run can be drawn again (DEF8). */}
         {result.used?.seed != null && `, seed ${format(result.used.seed, 'count')}`}
       </h2>

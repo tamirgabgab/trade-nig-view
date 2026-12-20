@@ -4,6 +4,7 @@ import { useShallow } from 'zustand/react/shallow';
 
 import {
   runScenario,
+  simulateCrises,
   simulateScenario,
   studyScenario,
   type ScenarioRequest,
@@ -33,6 +34,9 @@ import { PlannerSimulation } from './PlannerSimulation.tsx';
 import { PlannerSimulationForm } from './PlannerSimulationForm.tsx';
 import { PlannerStudy } from './PlannerStudy.tsx';
 import { toSimulation } from './simulation.ts';
+import { compareCrisisRows, type CrisisRow } from './crisisRows.ts';
+import { PlannerCrisisEffect } from './PlannerCrisisEffect.tsx';
+import { crisisName, useCrises } from './worlds.ts';
 import { useHomeTaxes } from './useHomeTaxes.ts';
 import { PlannerGuide } from './PlannerGuide.tsx';
 import { PlannerLearn } from './PlannerLearn.tsx';
@@ -107,6 +111,8 @@ export function PlannerCompare({ hidden }: { hidden: boolean }) {
   const [effect, setEffect] = useState<ScenarioEffect | null>(null);
   const [study, setStudy] = useState<StudyResult | null>(null);
   const [simulation, setSimulation] = useState<SimulationResult | null>(null);
+  // A crisis first: the same worlds without it beside them, and the crisis's name.
+  const [crisis, setCrisis] = useState<{ name: string; rows: CrisisRow[] } | null>(null);
   const [error, setError] = useState<PlannerProblem | null>(null);
   // What the results were made under: a later edit of the forms must not relabel them.
   const [shown, setShown] = useState<Shown>({
@@ -123,6 +129,9 @@ export function PlannerCompare({ hidden }: { hidden: boolean }) {
       : toScenario({ market, home: homes, taxes, contents, discount, objective });
   const ready =
     request !== null && request.end !== '' && bought.every((h) => h.start !== '' && h.end !== '');
+  const worlds = request === null ? null : { ...request, ...toSimulation(settings, followRates) };
+  // The crisis is not part of what decides which crises can be played.
+  const crises = useCrises(worlds && { ...worlds, stress: null }, simulateCrises, !hidden);
   const start = (next: Status, work: (request: ScenarioRequest, next: Shown) => Promise<void>) => {
     if (!ready) return;
     setStatus(next);
@@ -148,6 +157,7 @@ export function PlannerCompare({ hidden }: { hidden: boolean }) {
         setEffect(null);
         setStudy(null);
         setSimulation(null);
+        setCrisis(null);
       })
       .finally(() => {
         setStatus('idle');
@@ -168,6 +178,7 @@ export function PlannerCompare({ hidden }: { hidden: boolean }) {
       setScenario(one);
       setStudy(null);
       setSimulation(null);
+      setCrisis(null);
       setShown(next);
     });
   };
@@ -212,6 +223,7 @@ export function PlannerCompare({ hidden }: { hidden: boolean }) {
       setScenario(one);
       setStudy(many);
       setSimulation(null);
+      setCrisis(null);
       setShown(next);
     });
   };
@@ -219,19 +231,32 @@ export function PlannerCompare({ hidden }: { hidden: boolean }) {
     // Below Settings › Planner's threshold of worlds: in the request, no progress or Cancel (DEF8).
     const background = inBackground(settings.runs, threshold);
     setWatched(background);
+    const name = crisisName(settings, crises);
     start('simulating', async (request, next) => {
+      const body = { ...request, ...toSimulation(settings, followRates) };
       const [one, many] = await Promise.all([
         runScenario(request),
-        simulateScenario(
-          { ...request, ...toSimulation(settings, followRates) },
-          background ? job.watch() : undefined,
-          background,
-        ),
+        simulateScenario(body, background ? job.watch() : undefined, background),
       ]);
+      // A crisis first: then the same worlds without it, to compare. Its failure keeps the run.
+      const plain =
+        body.stress === null
+          ? null
+          : await simulateScenario(
+              { ...body, stress: null },
+              background ? job.watch() : undefined,
+              background,
+            ).catch((cause: unknown) => {
+              if (isStopped(cause)) throw cause;
+              const reason = cause instanceof Error ? cause.message : 'the request failed';
+              setError({ message: `Without the crisis: ${reason}` });
+              return null;
+            });
       setEffect(await effectOf(request, one));
       setScenario(one);
       setStudy(null);
       setSimulation(many);
+      setCrisis(plain && { name, rows: compareCrisisRows(plain, many, next.names) });
       setShown(next);
       // The estimate goes into its fields, so unticking the box starts from it.
       const model = many.market;
@@ -366,6 +391,7 @@ export function PlannerCompare({ hidden }: { hidden: boolean }) {
         </Card>
         <PlannerSimulationForm
           settings={settings}
+          crises={crises}
           onChange={(simulation) => {
             setCompare({ simulation });
           }}
@@ -423,6 +449,9 @@ export function PlannerCompare({ hidden }: { hidden: boolean }) {
             names={shown.names}
             run={shown.run}
           />
+        )}
+        {simulation !== null && crisis !== null && (
+          <PlannerCrisisEffect crisis={crisis.name} rows={crisis.rows} />
         )}
       </div>
     </div>

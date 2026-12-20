@@ -6,23 +6,45 @@ import { PlannerLearn } from './PlannerLearn.tsx';
 import { Card } from '../components/Card.tsx';
 import { GROUPS } from '../store/plannerFollow.ts';
 import { PlannerDefaultButtons } from './PlannerDefaultButtons.tsx';
+import { PlannerWorldsFields } from './PlannerWorldsFields.tsx';
+import { crisisName, isHistory, type Crisis } from './worlds.ts';
 
 const METHODS: readonly (readonly [SimulationSettings['method'], string])[] = [
   ['bootstrap', 'Block bootstrap (history in blocks)'],
+  ['stationary', 'Stationary bootstrap (blocks of a random length)'],
+  ['iid', 'Single months (history month by month)'],
   ['monte_carlo', 'Monte Carlo (a modelled market)'],
+  ['families', 'K2’s family (each asset modelled)'],
+  ['regimes', 'Two regimes (a bull and a bear market)'],
 ];
+
+/** How the market of each method's worlds is made, after "The market is". */
+const MARKETS: Record<SimulationSettings['method'], string> = {
+  bootstrap: 'the mix’s own history, in blocks',
+  stationary: 'the mix’s own history, in blocks of a random length',
+  iid: 'the mix’s own history, month by month',
+  monte_carlo: 'one modelled asset in shekels, not the mix',
+  families: 'each asset of the mix drawn from K2’s family, tied by their correlation',
+  regimes: 'one market in shekels that switches between a bull and a bear state, not the mix',
+};
 
 interface PlannerSimulationFormProps {
   settings: SimulationSettings;
   onChange: (settings: SimulationSettings) => void;
+  /** The crises the plan can play first (null: not in yet). */
+  crises: readonly Crisis[] | null;
 }
 
 /** Many possible worlds for the same plan: how they are made, and what counts as stress. */
-export function PlannerSimulationForm({ settings, onChange }: PlannerSimulationFormProps) {
+export function PlannerSimulationForm({ settings, onChange, crises }: PlannerSimulationFormProps) {
   const set = (changes: Partial<SimulationSettings>) => {
     onChange({ ...settings, ...changes });
   };
-  const modelled = settings.method === 'monte_carlo';
+  const { method } = settings;
+  const modelled = !isHistory(method);
+  // A market's mean and volatility: Monte Carlo's, or K2's family as one market when typed.
+  const estimated = method === 'monte_carlo' || method === 'families';
+  const oneMarket = method === 'families' && !settings.estimate;
   return (
     <Card title="Simulation" className={styles.section}>
       <div className={styles.grid}>
@@ -55,7 +77,7 @@ export function PlannerSimulationForm({ settings, onChange }: PlannerSimulationF
             set({ seed });
           }}
         />
-        {modelled ? (
+        {estimated && (
           <>
             <label>
               <input
@@ -92,19 +114,22 @@ export function PlannerSimulationForm({ settings, onChange }: PlannerSimulationF
                 set({ sd });
               }}
             />
-            <PlannerField
-              label="Correlation of the apartment with the market"
-              text="Apartment–market correlation"
-              value={settings.correlation}
-              min={-1}
-              max={1}
-              step={0.1}
-              onChange={(correlation) => {
-                set({ correlation });
-              }}
-            />
           </>
-        ) : null}
+        )}
+        {modelled && (
+          <PlannerField
+            label="Correlation of the apartment with the market"
+            text="Apartment–market correlation"
+            value={settings.correlation}
+            min={-1}
+            max={1}
+            step={0.1}
+            onChange={(correlation) => {
+              set({ correlation });
+            }}
+          />
+        )}
+        <PlannerWorldsFields method={method} choice={settings} set={set} crises={crises} />
         <PlannerField
           label="Block length (months)"
           value={settings.blockMonths}
@@ -138,10 +163,13 @@ export function PlannerSimulationForm({ settings, onChange }: PlannerSimulationF
       </div>
       <p className={styles.note}>
         Each world is another history: what a tab marks “historical” is cut from history in blocks,
-        what it marks “assumed” is drawn from its mean and spread.{' '}
-        {modelled
-          ? 'The market is one modelled asset in shekels, not the mix.'
-          : 'The market is the mix’s own history.'}
+        what it marks “assumed” is drawn from its mean and spread. The market is{' '}
+        {oneMarket
+          ? 'one modelled market in shekels at the typed mean and volatility, not the mix'
+          : MARKETS[method]}
+        .
+        {settings.crisis !== '' &&
+          ` Each world starts with the crisis (${crisisName(settings, crises)}); Simulate also runs the worlds without it, to compare.`}
       </p>
       <PlannerDefaultButtons target="compare" group={GROUPS.compare} />
       <PlannerLearn page="simulated-worlds">Simulated worlds</PlannerLearn>

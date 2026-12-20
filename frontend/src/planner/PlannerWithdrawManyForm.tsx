@@ -8,10 +8,17 @@ import { PlannerLearn } from './PlannerLearn.tsx';
 import { PlannerSelect } from './PlannerSelect.tsx';
 import { GROUPS } from '../store/plannerFollow.ts';
 import { PlannerDefaultButtons } from './PlannerDefaultButtons.tsx';
+import { PlannerWorldsFields } from './PlannerWorldsFields.tsx';
+import { measuredMean } from './withdraw.ts';
+import { isHistory, WITHDRAW_METHOD_WORDS, type Crisis } from './worlds.ts';
 
 const METHODS = [
   ['bootstrap', 'Cut from the mix’s history'],
+  ['stationary', 'Cut from the mix’s history in blocks of a random length'],
+  ['iid', 'Drawn from the mix’s history month by month'],
   ['monte_carlo', 'A modelled market'],
+  ['families', 'K2’s family on each asset'],
+  ['regimes', 'Two regimes: a bull and a bear market'],
 ] as const;
 
 interface PlannerWithdrawManyFormProps {
@@ -24,6 +31,8 @@ interface PlannerWithdrawManyFormProps {
   /** Both phases (M6): their own number of worlds, and the uncertainty of the mean. */
   retire?: WithdrawRetire | undefined;
   setRetire?: ((changes: Partial<WithdrawRetire>) => void) | undefined;
+  /** The crises the plan can play first (null: not in yet). */
+  crises: readonly Crisis[] | null;
 }
 
 /** How the plan is run on many realizations: the worlds of a simulation, and the target share. */
@@ -34,12 +43,13 @@ export function PlannerWithdrawManyForm({
   assumed,
   retire,
   setRetire,
+  crises,
 }: PlannerWithdrawManyFormProps) {
-  const modelled = many.method === 'monte_carlo';
+  const history = isHistory(many.method);
+  // A market's mean and volatility: Monte Carlo's, or K2's family as one market when typed.
+  const modelled = many.method === 'monte_carlo' || many.method === 'families';
   const runs = retire?.runs ?? many.runs;
-  // Only a mean measured on history has an uncertainty: not a typed one.
-  const measured = !modelled || (!assumed && many.estimate);
-  const worlds = `${format(runs, 'count')} worlds ${modelled ? 'of a modelled market' : 'cut from the mix’s history'}`;
+  const worlds = `${format(runs, 'count')} worlds, ${WITHDRAW_METHOD_WORDS[many.method] ?? many.method}`;
   return (
     <PlannerFold
       title="History and simulated worlds"
@@ -75,7 +85,7 @@ export function PlannerWithdrawManyForm({
             set({ seed });
           }}
         />
-        {!modelled && (
+        {history && (
           <PlannerField
             label="Block, months"
             value={many.block}
@@ -126,7 +136,18 @@ export function PlannerWithdrawManyForm({
             }}
           />
         )}
-        {retire !== undefined && measured && (
+        <PlannerWorldsFields
+          method={many.method}
+          choice={many}
+          set={set}
+          crises={crises}
+          noCrisis={
+            retire === undefined
+              ? undefined
+              : 'Both phases play no crisis first: run the withdrawals alone for that.'
+          }
+        />
+        {retire !== undefined && measuredMean(many, assumed) && (
           <label className={panel.check}>
             <input
               type="checkbox"
@@ -155,8 +176,12 @@ export function PlannerWithdrawManyForm({
       </div>
       <p className={styles.note}>
         Run history starts the plan on every month the mix’s history allows; Simulate runs worlds
-        cut from that history in blocks or drawn from a modelled market.
-        {assumed && ' An assumed return has no history: only the modelled market runs it.'}
+        cut from that history or drawn from a modelled market.
+        {many.method === 'families' &&
+          !assumed &&
+          !many.estimate &&
+          ' Unticked, one market at the typed mean and volatility replaces the mix.'}
+        {assumed && ' An assumed return has no history: only a modelled market runs it.'}
       </p>
       <PlannerDefaultButtons
         target="withdraw"

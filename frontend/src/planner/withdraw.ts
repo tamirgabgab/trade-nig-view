@@ -14,8 +14,10 @@ import {
   toRequest,
   type PlannerForm,
   type WithdrawHome,
+  type WithdrawMany,
   type WithdrawSettings,
 } from '../store/plannerStore.ts';
+import { isHistory, toWorlds } from './worlds.ts';
 
 /** An included apartment in the API's units. */
 function toHome(home: WithdrawHome): NonNullable<WithdrawRequest['home']> {
@@ -97,6 +99,12 @@ export const toWithdrawStudy = (
   sustain_pct: settings.many.sustain,
 });
 
+/** Only a mean measured on history has an uncertainty to draw: not a typed or modelled one. */
+export const measuredMean = (many: WithdrawMany, assumed: boolean) =>
+  isHistory(many.method)
+    ? !many.rescale
+    : many.method === 'monte_carlo' && !assumed && many.estimate;
+
 /** The plan over simulated worlds. */
 export function toWithdrawSimulate(
   settings: WithdrawSettings,
@@ -106,11 +114,13 @@ export function toWithdrawSimulate(
   const { many } = settings;
   // From the Market tab's plan the account grows by the mix, whatever the hidden select holds.
   const assumed = settings.source !== 'plan' && settings.returns === 'assumed';
-  // A modelled market: on an assumed return the mean is that return and only the volatility is
-  // typed; on the mix both are estimated from it, or both typed.
-  const typed = many.method === 'monte_carlo' && (assumed || !many.estimate);
+  // A modelled market (K2's family as one market too): on an assumed return the mean is that
+  // return and only the volatility is typed; on the mix both are estimated from it, or both typed.
+  const typed =
+    (many.method === 'monte_carlo' || many.method === 'families') && (assumed || !many.estimate);
   return {
     ...toWithdraw(settings, form, objective),
+    ...toWorlds(many.method, many),
     sustain_pct: many.sustain,
     method: many.method,
     // Whole numbers for the API, whatever was typed.
@@ -147,8 +157,10 @@ export function toWithdrawRetire(
       provident: retire.provident,
       retirement_age: Math.round(retire.retirementAge),
     },
+    // Two phases play no crisis first (the box is hidden).
+    stress: null,
     // A typed mean has no uncertainty to draw: the box is hidden then, and ignored.
-    uncertain_mean: retire.uncertain && simulate.market_sd_pct === null,
+    uncertain_mean: retire.uncertain && measuredMean(settings.many, false),
     vehicles_sustainable: vehiclesSustainable,
   };
 }

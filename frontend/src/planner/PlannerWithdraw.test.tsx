@@ -646,7 +646,7 @@ describe('PlannerWithdraw', () => {
     const studies = fold('History and simulated worlds').closest('details');
     expect([apartment?.open, studies?.open]).toEqual([false, false]);
     expect(apartment).toHaveTextContent('Not included');
-    expect(studies).toHaveTextContent('1,000 worlds cut from the mix’s history; lasts in 95%');
+    expect(studies).toHaveTextContent('1,000 worlds, cut from history; lasts in 95%');
     await user.click(fold('The apartment'));
     await user.click(screen.getByRole('checkbox', { name: 'Include an apartment I own' }));
     await user.click(fold('The apartment'));

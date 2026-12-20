@@ -265,6 +265,20 @@ function parseWithdrawMany(body: unknown): WithdrawManyResult {
   return body as unknown as WithdrawManyResult;
 }
 
+/** TY6's crises, each with why a plan cannot play it: a list, or the request failed. */
+function parseCrises(body: unknown): Schemas['CrisisOut'][] {
+  if (!Array.isArray(body) || !body.every((c) => isRecord(c) && typeof c['id'] === 'string')) {
+    throw new Error('Unexpected crises response');
+  }
+  return body as Schemas['CrisisOut'][];
+}
+
+export const simulateCrises = (request: SimulateRequest) =>
+  apiPost('/planner/simulate/crises', request, parseCrises);
+
+export const withdrawCrises = (request: WithdrawSimulateRequest) =>
+  apiPost('/planner/withdraw/simulate/crises', request, parseCrises);
+
 export const runWithdrawStudy = (request: WithdrawManyRequest) =>
   apiPost('/planner/withdraw/study', request, parseWithdrawMany);
 

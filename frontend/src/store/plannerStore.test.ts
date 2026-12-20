@@ -12,6 +12,7 @@ import {
   withdrawsOf,
 } from './plannerStore.ts';
 import { MARKET_DATA_DEFAULTS } from './dataSettings.ts';
+import { DEFAULT_WORLDS } from '../planner/worlds.ts';
 import { useSettingsStore } from './settingsStore.ts';
 
 describe('toRequest', () => {
@@ -371,6 +372,7 @@ describe('the Withdraw tab’s settings', () => {
 
   it('read the simulation settings part by part', () => {
     expect(DEFAULT_WITHDRAW.many).toEqual({
+      ...DEFAULT_WORLDS,
       method: 'bootstrap',
       runs: 1000,
       seed: 1,
@@ -389,6 +391,26 @@ describe('the Withdraw tab’s settings', () => {
       seed: 9,
       sd: 22,
     });
+    // TY6's methods and choices: kept when they are the form's own, else their defaults.
+    const ty6 = {
+      method: 'regimes',
+      crisis: 'us-2007',
+      crisisStart: 'soon',
+      crisisMonths: 999,
+      family: { distribution: 'cauchy', df: 4 },
+      bull: { mean: 10, sd: 12, stay: 97 },
+    };
+    expect(sanitizePersisted({ withdraw: { many: ty6 } }).withdraw.many).toEqual({
+      ...DEFAULT_WITHDRAW.many,
+      method: 'regimes',
+      crisis: 'us-2007',
+      family: { ...DEFAULT_WORLDS.family, df: 4 },
+      bull: { mean: 10, sd: 12, stay: 97 },
+    });
+    const compare = sanitizePersisted({ compare: { simulation: { method: 'iid', crisis: 'x' } } });
+    expect(compare.compare.simulation).toMatchObject({ method: 'iid', crisis: 'x' });
+    const guess = sanitizePersisted({ compare: { simulation: { method: 'guess' } } });
+    expect(guess.compare.simulation.method).toBe('bootstrap');
   });
 
   it('read the apartment part by part, and give one stored before it its defaults', () => {

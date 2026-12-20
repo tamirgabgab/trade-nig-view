@@ -7,6 +7,7 @@ import {
   runWithdrawRetireStudy,
   runWithdrawSimulate,
   runWithdrawStudy,
+  withdrawCrises,
   type WithdrawManyResult,
   type WithdrawResult,
 } from '../api/planner.ts';
@@ -50,6 +51,9 @@ import { Card } from '../components/Card.tsx';
 import { PlannerObjective } from './PlannerObjective.tsx';
 import { inBackground } from '../store/plannerSettings.ts';
 import { useSettingsStore } from '../store/settingsStore.ts';
+import { withdrawCrisisRows, type CrisisRow } from './crisisRows.ts';
+import { PlannerCrisisEffect } from './PlannerCrisisEffect.tsx';
+import { crisisName, useCrises } from './worlds.ts';
 
 const RETURNS = [
   ['mix', 'The Market tab’s mix'],
@@ -113,6 +117,8 @@ export function PlannerWithdraw({ hidden }: { hidden: boolean }) {
       settings: typeof settings;
       form: typeof form;
     } | null;
+    /** A crisis first: the same worlds without it beside them, and the crisis's name. */
+    crisis: { name: string; rows: CrisisRow[] } | null;
   } | null>(null);
   // The error, with the inputs it was for (the Market tab's too, for a plan run from it): an
   // edit or the other option clears it.
@@ -141,7 +147,14 @@ export function PlannerWithdraw({ hidden }: { hidden: boolean }) {
   const setRetire = (changes: Partial<typeof settings.retire>) => {
     set({ retire: { ...settings.retire, ...changes } });
   };
-  const start = (next: typeof status, many: Promise<WithdrawManyResult | null>) => {
+  // The crises this plan's worlds can play first (both phases play none).
+  const worlds = toWithdrawSimulate(settings, form, objective);
+  const crises = useCrises(retire ? null : { ...worlds, stress: null }, withdrawCrises, !hidden);
+  const start = (
+    next: typeof status,
+    many: Promise<WithdrawManyResult | null>,
+    crisis: Promise<{ name: string; rows: CrisisRow[] } | null> = Promise.resolve(null),
+  ) => {
     if (!ready) return;
     setStatus(next);
     setFailed(null);
@@ -158,8 +171,8 @@ export function PlannerWithdraw({ hidden }: { hidden: boolean }) {
     const other = same
       ? null
       : runWithdraw(toWithdraw(otherSettings, otherForm, objective)).catch(reason);
-    Promise.all([own, many, other])
-      .then(([result, more, aside]) => {
+    Promise.all([own, many, other, crisis])
+      .then(([result, more, aside, stressed]) => {
         // Nothing ran: the plan failed, there was no study, and the other option has no result.
         if (typeof result === 'string' && more === null && typeof (aside ?? '') === 'string') {
           throw ownCause instanceof Error ? ownCause : new Error(result);
@@ -184,6 +197,7 @@ export function PlannerWithdraw({ hidden }: { hidden: boolean }) {
             retire && (next === 'studying' || next === 'simulating')
               ? { kind: next, settings, form }
               : null,
+          crisis: stressed,
         });
         job.finish(true);
       })
@@ -215,16 +229,33 @@ export function PlannerWithdraw({ hidden }: { hidden: boolean }) {
     // Below Settings › Planner's threshold of worlds: in the request, no progress or Cancel (DEF8).
     const background = inBackground(planned.retire.runs, threshold);
     setWatched(background);
-    start(
-      'simulating',
-      retire
-        ? runWithdrawRetireSimulate(
-            toWithdrawRetire(planned, form, vehicles, objective),
-            background ? job.watch() : undefined,
-            background,
-          )
-        : runWithdrawSimulate(toWithdrawSimulate(settings, form, objective)),
-    );
+    if (retire) {
+      start(
+        'simulating',
+        runWithdrawRetireSimulate(
+          toWithdrawRetire(planned, form, vehicles, objective),
+          background ? job.watch() : undefined,
+          background,
+        ),
+      );
+      return;
+    }
+    const many = runWithdrawSimulate(worlds);
+    // A crisis first: then the same worlds without it, to compare; its failure keeps the run.
+    const name = crisisName(settings.many, crises);
+    const crisis =
+      worlds.stress === null
+        ? undefined
+        : many
+            .then(async (stressed) => ({
+              name,
+              rows: withdrawCrisisRows(
+                await runWithdrawSimulate({ ...worlds, stress: null }),
+                stressed,
+              ),
+            }))
+            .catch(() => null);
+    start('simulating', many, crisis);
   };
   // While the two options are apart, results name the option they were run for.
   const option = shown === null || same ? undefined : `Option ${shown.slot.toUpperCase()}`;
@@ -530,6 +561,7 @@ export function PlannerWithdraw({ hidden }: { hidden: boolean }) {
           assumed={assumed}
           retire={retire ? settings.retire : undefined}
           setRetire={setRetire}
+          crises={crises}
         />
         <Card title="What counts as better" className={styles.section}>
           <PlannerObjective compare={false} />
@@ -606,6 +638,9 @@ export function PlannerWithdraw({ hidden }: { hidden: boolean }) {
                   }
             }
           />
+        )}
+        {shown?.many != null && shown.crisis !== null && (
+          <PlannerCrisisEffect crisis={shown.crisis.name} rows={shown.crisis.rows} />
         )}
         {shown?.beside != null && <PlannerWithdrawBeside plans={shown.beside} />}
         {shown !== null &&

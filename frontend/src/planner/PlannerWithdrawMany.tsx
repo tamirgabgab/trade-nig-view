@@ -22,6 +22,7 @@ import { quantile } from './sampleStats.ts';
 import { leftValues, yearsBetween } from './withdraw.ts';
 import { datesIn } from '../components/calendar.ts';
 import { format } from '../components/formatNumber.ts';
+import { WITHDRAW_METHOD_WORDS } from './worlds.ts';
 import { Button } from '../components/Button.tsx';
 
 /** Objectives on the net worth, which the start is a mark for. */
@@ -214,7 +215,7 @@ export function PlannerWithdrawMany({
         {option === undefined ? '' : `${option}, `}
         {windows
           ? `History: ${format(count, 'count')} starts, ${datesIn(first)} to ${datesIn(last)}`
-          : `Simulation: ${format(count, 'count')} worlds, ${result.method === 'bootstrap' ? 'cut from history' : 'a modelled market'}`}
+          : `Simulation: ${format(count, 'count')} worlds, ${WITHDRAW_METHOD_WORDS[result.method] ?? result.method}`}
         {lots ? ', both phases' : ''}
       </h2>
       <PlannerStory
