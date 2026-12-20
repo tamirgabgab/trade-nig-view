@@ -415,3 +415,15 @@ TY5 ran in a parallel session with TY0 (it needs no earlier TY round). Every ans
 
 Found in the round (ADR 0200): scipy is not a dependency, so the fit's optimisers are numpy; the twin's column shows
 its daily returns' statistics in the source's formulas (K2's μ and σ are defined otherwise).
+
+## Answers (2026-12-20, before TY7)
+Every answer is the recommended option, except the pairwise studies (a pair selector).
+
+| Question | Answer |
+|---|---|
+| How many | Four at most, A to D; two at least. |
+| The same money | One budget for all: on every day each option spends :math:`b(d) = \max(f_A(d), \dots, f_D(d), 0)` and invests the rest. A and B among three are not A and B alone; the screen says so. |
+| The pairwise studies | A pair selector (A and B by default): the breakeven, the lead, the regret, the dominance, the same money split, the correlation, the tornado, the decomposition and every study's difference are the chosen pair's; the ranking of every option (P(each is best), the pairwise P(X > Y) matrix, the win map by the best option, each option's histogram) is always shown. |
+| Another pair | Runs again: a run computes the chosen pair's pairwise studies only; a pair already run comes back at once from the query cache. The response keeps its pair's fields (`x`, `y`) for the chosen pair. |
+| The mix of a top-up | An option without a mix invests its top-up in the mix of the first other option, in the order A to D, that has one: with two options today's rule. |
+| Withdraw's two plans side by side | Stay two: each option keeps its own Withdraw settings; the plan on screen is shown beside A's, and beside B's while A is on screen. |
