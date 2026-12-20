@@ -1,6 +1,6 @@
 # Phase TY — Trinity and yield: withdrawal rules, deposits, distributions, Home vs Market compared (plan)
 
-- Status: **in progress** (TY0, TY1 and TY5 done 2026-12-19; TY2, TY3, TY4 and TY6 done 2026-12-20); its place against XY17 and UT9 (the two phases' closes) is the user's call.
+- Status: **in progress** (TY0, TY1 and TY5 done 2026-12-19; TY2, TY3, TY4, TY6 and TY7 done 2026-12-20); its place against XY17 and UT9 (the two phases' closes) is the user's call.
 - Asked for by the user on 2026-12-19: a look at the Planner's Withdraw tab (the "Trinity" research of withdrawals
   and what is left), the tracking of the user's own sum, and the Home vs Market comparison (options A and B, their
   charts), then proposals that add real value there. Of 34 proposals the user picked 22 (1, 4, 5, 6, 7, 9, 10, 12,

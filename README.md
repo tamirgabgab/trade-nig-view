@@ -449,6 +449,11 @@ user's machine.
   copula of their correlation) or as one typed market, and two regimes (a bull and a bear market); a crisis of ten
   (US 1973-74 to 2022, Israel 1983-85 to 2008) or a window of your own played first by every series of the plan,
   with a table of the same worlds with and without it.
+- Up to four options in Compare (TY7): Add an option gives options C and D in the Apartment, Market and Withdraw
+  tabs; every option is topped up to the largest spending of all of them on each day, a pair to study takes the
+  cards, the breakeven rates and the sensitivity, and every option is ranked after a run (its end value and score),
+  over history and over the worlds (P(best), P(X > Y), the median); the win map names the best option of each cell
+  and the histogram draws a panel per option.
 - Every Planner tab says what it answers before a run; a date the data cannot reach is marked under its field
   with a button that moves it to the first date that works; the results lead with the net value on the sale day,
   three numbers beside it and three groups.

@@ -18,7 +18,10 @@ own deposits" took two comparisons, each on its own money, so their numbers coul
 - **A pair for the pairwise studies.** The request's `more` holds options C and D and `pair` the places (0 for A) of
   the two that the cards, the breakeven rates, the sensitivity, the lead, the liquidity, the history's p(win) and
   dominance compare; the response's `x` and `y` are that pair, computed with every option in the budget. The
-  default pair is A and B, so a request without `more` and `pair` is today's.
+  default pair is A and B, so a request without `more` and `pair` is today's. What the pair's cards read follows the
+  pair too: the rent breakeven shows the pair's rents, the correlation card the pair's apartment against its own mix
+  (without one, the mix its top-ups go to), and the "different mixes" assumption the mixes the pair's money is held
+  in (`_held` in `scenario_data`), never an option outside the pair.
 - **Every option ranked, always.** `RunResponse.options` and `ObjectiveOut.all` give each option's end value and score;
   `StudyResponse.ranking` and `SimulateResponse.ranking` (`OptionRanking`: P(best), a tie of k options giving each
   1/k; $P(X > Y)$, a tie counting half; each one's median) rank them over the starts or the worlds; each window's
