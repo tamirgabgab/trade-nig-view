@@ -117,7 +117,7 @@ class PairResult:
     #: The CPI the options ran on (their real values are in shekels of ``days[0]``).
     cpi: CpiPath
     #: Every option, in their order (``x`` and ``y`` among them).
-    options: tuple[SideResult, ...] = ()
+    options: tuple[SideResult, ...]
 
 
 def _own_flows(

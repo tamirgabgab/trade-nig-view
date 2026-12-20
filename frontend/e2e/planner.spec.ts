@@ -500,6 +500,37 @@ test('planner: two options of their own, a saved scenario and a CSV file', async
   await expect(compare.getByText('No saved scenario yet.')).toBeVisible();
 });
 
+test('planner: three options on one budget, every one ranked and a pair to study (TY7)', async ({
+  page,
+}) => {
+  await page.getByRole('button', { name: 'Planner', exact: true }).click();
+  const planner = page.getByRole('region', { name: 'Planner' });
+  const market = planner.getByRole('tabpanel', { name: 'Market' });
+  await market.getByLabel('Ticker 1').fill('aapl');
+  await market.getByLabel('Convert dollar assets by the USD/ILS rate').uncheck();
+  // Option C starts as the same as A: by default it holds the apartment and deposits of its own.
+  await market.getByRole('button', { name: 'Add an option' }).click();
+  await expect(market.getByLabel('Option C is the same as option A')).toBeChecked();
+
+  await planner.getByRole('tab', { name: 'Compare' }).click();
+  const compare = planner.getByRole('tabpanel', { name: 'Compare' });
+  await expect(
+    compare.getByRole('heading', { name: 'Planner: compare three options' }),
+  ).toBeVisible();
+  await compare.getByRole('button', { name: 'Compare', exact: true }).click();
+  const ranked = compare.getByRole('table', { name: 'Every option', exact: true });
+  await expect(ranked.getByRole('row')).toHaveCount(4);
+  await expect(ranked).toContainText('C: Apartment and account');
+  await expect(compare.getByRole('heading', { name: /^Apartment against market: / })).toBeVisible();
+
+  // Another pair runs again: its cards compare A with C, on the same budget as all three.
+  await compare.getByLabel('Pair to study').selectOption('Options A and C');
+  await expect(
+    compare.getByRole('heading', { name: /^Apartment against apartment and account: / }),
+  ).toBeVisible();
+  await expect(ranked.getByRole('row')).toHaveCount(4);
+});
+
 test('planner: a learn page opens over the planner, from the section it explains', async ({
   page,
 }) => {

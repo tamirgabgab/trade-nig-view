@@ -118,6 +118,7 @@ export function PlannerCompare({ hidden }: { hidden: boolean }) {
   const { all } = useHomeTaxes();
   const taxes = all && linked(same, all);
   const slots = slotsOf(count);
+  const counted = COUNTS[count - 2] ?? 'two';
   const allSame = slots.slice(1).every((slot) => same[slot]);
   const [status, setStatus] = useState<Status>('idle');
   // A Simulate below Settings' threshold runs in the request: nothing to show or cancel (DEF8).
@@ -343,8 +344,8 @@ export function PlannerCompare({ hidden }: { hidden: boolean }) {
           afresh(compare);
         }}
       >
-        <h1 className={styles.title}>Planner: compare {COUNTS[count - 2]} options</h1>
-        <Card title={`The ${COUNTS[count - 2] ?? 'two'} options`} className={styles.section}>
+        <h1 className={styles.title}>Planner: compare {counted} options</h1>
+        <Card title={`The ${counted} options`} className={styles.section}>
           <p className={styles.note}>
             {allSame
               ? `${count === 2 ? 'Both options come' : 'Every option comes'} from the Market and Apartment tabs as they are.`

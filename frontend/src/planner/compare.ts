@@ -183,13 +183,13 @@ export interface Difference {
 }
 
 /**
- * The inputs option `y`'s tabs hold otherwise than option `x`'s (UX7; A and B unless a pair is
- * chosen). The inflation is left out: a comparison runs on option A's.
+ * The inputs option `y`'s tabs hold otherwise than option `x`'s (UX7). The inflation is left
+ * out: a comparison runs on option A's.
  */
 export function differences(
   market: Record<Slot, PlannerForm>,
   home: Record<Slot, HomeForm>,
-  [x, y]: [Slot, Slot] = ['a', 'b'],
+  [x, y]: [Slot, Slot],
 ): Difference[] {
   const of = (slot: Slot) =>
     leaves({ market: { ...market[slot], inflation: null }, apartment: home[slot] }, [], new Map());
