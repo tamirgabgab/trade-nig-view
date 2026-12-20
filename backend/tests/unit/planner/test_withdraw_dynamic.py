@@ -323,7 +323,8 @@ def test_the_capital_found_lasts_and_a_little_less_does_not() -> None:
     assert found is not None
 
     def share(capital: float) -> float:
-        return float(np.mean(run_many(replace(plan, capital=capital), paths).depleted == 0))
+        depleted = run_many(replace(plan, capital=capital), paths).depleted
+        return np.count_nonzero(depleted == 0) / len(depleted)
 
     assert share(found) >= 0.75
     assert share(found * 0.999) < 0.75
