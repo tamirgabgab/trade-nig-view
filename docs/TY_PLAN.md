@@ -428,6 +428,18 @@ Every answer is the recommended option, except the pairwise studies (a pair sele
 | The mix of a top-up | An option without a mix invests its top-up in the mix of the first other option, in the order A to D, that has one: with two options today's rule. |
 | Withdraw's two plans side by side | Stay two: each option keeps its own Withdraw settings; the plan on screen is shown beside A's, and beside B's while A is on screen. |
 
+## Answers (2026-12-20, before TY10)
+Every answer is the recommended option.
+
+| Question | Answer |
+|---|---|
+| What can be tracked | One account only: a Withdraw plan with a capital of its own, with no apartment, no two phases and no handover from the Market tab (the button and the API both refuse the rest). |
+| How often | Once a month: one balance per plan month, on the plan's monthly date, after that month's withdrawal; a month left empty counts as an even monthly growth between the entries around it. |
+| Where the balance comes from | Typed, or read from the real portfolio's daily value (XY13) on the month's date, one account or all. |
+| A withdrawal off the plan | The rule is assumed to have been kept: what the balance does not explain is put down to the market, and the rule's memory (a guardrail's amount, a target's amount, the loss carried) is rebuilt from the balances month by month. Only a balance is typed; the assumption is on the screen. |
+| Where | A sixth Planner tab, Track; Withdraw gets one button that saves its simulated plan for tracking. |
+| A Telegram alert | Not now. |
+
 ## Answers (2026-12-20, before TY8 and TY9)
 TY8 and TY9 run in one session. Every answer is the recommended option, except the waterfall's detail (detailed, with
 a switch to grouped).
