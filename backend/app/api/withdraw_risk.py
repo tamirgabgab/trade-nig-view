@@ -134,7 +134,7 @@ def _row(
     )
 
 
-def _spread(values: list[float | None]) -> float | None:
+def spread_of(values: list[float | None]) -> float | None:
     ran = [v for v in values if v is not None]
     return max(ran) - min(ran) if len(ran) > 1 else None
 
@@ -181,10 +181,10 @@ def run_risk(
         rows.append(_row(method, method == body.method, out, note))
     tick(1.0)
     spread = SpreadOut(
-        lasts=_spread([r.lasts for r in rows]),
-        p50=_spread([r.p50 for r in rows]),
-        met=_spread([r.met for r in rows]),
-        left_real=_spread([r.left_real for r in rows]),
+        lasts=spread_of([r.lasts for r in rows]),
+        p50=spread_of([r.p50 for r in rows]),
+        met=spread_of([r.met for r in rows]),
+        left_real=spread_of([r.left_real for r in rows]),
     )
     depends = spread.lasts is not None and spread.lasts > DEPENDS
     ran = sum(r.error is None for r in rows)

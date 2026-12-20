@@ -208,6 +208,29 @@ $$
 Without the crisis the same world starts on the plan's first day, so the table "With and without the crisis"
 compares the same draws.
 
+### Model risk: the same plan on every method (TY11)
+
+The Withdraw tab's **Model risk** button runs one plan on each ticked way of drawing the worlds (every start of
+history, then the six methods above) with the same seed and number of worlds, and sets them side by side. Each
+method $m$ that runs gives its share of realizations that last, $P_m$; the spread is over the methods that ran:
+
+$$
+\Delta P = \max_m P_m - \min_m P_m, \qquad \text{the answer depends on the assumption if } \Delta P > 10 \text{ points}
+$$
+
+| Symbol | Meaning | Units / typical range |
+|---|---|---|
+| $P_m$ | P(success) of method $m$: the share of its realizations whose last month is paid | 0 % to 100 % |
+| $\Delta P$ | the largest less the smallest, the table's "Spread" row | percentage points, 0 to 100 |
+
+The same spread is shown for the objective's median, for "Goal met" when the objective is a goal, and for the
+median real money left. A method the plan cannot run (history's months on an assumed return, say) is a row with
+why, and is left out of the spread. K2's family on a form whose family is normal runs Student-t with the form's
+degrees of freedom (5 by default), so the row differs from the lognormal model; its note says so.
+
+The spread is not a confidence interval: each $P_m$ has its own sampling error (a few points at a thousand
+worlds), and the spread says how much the answer moves when only the assumption behind the worlds changes.
+
 ## Worked example
 
 **One step.** A market with $\mu = 7\,\%$ and $\sigma = 16\,\%$:
@@ -230,6 +253,10 @@ $\mu = e^{12(0.008333 + 0.000548)} - 1 = 11.25\,\%$.
 **A tied shock.** With $\rho = 0.5$, a market shock of +1 and an own shock of −0.4 give the apartment
 $0.5 \cdot 1 + 0.866 \cdot (-0.4) = +0.154$: pulled up by the market, held back by its own bad month.
 
+**Model risk.** A plan lasts in 90 % of history's starts, 75 % of the block bootstrap's worlds and 60 % of two
+regimes' worlds. The spread is $90\,\% - 60\,\% = 30$ points, above 10, so the table says the answer depends on
+the assumption: read the plan's own row beside the others before trusting its 75 %.
+
 ## How to read it
 
 - **The histogram** shows, for each option, how many worlds ended in each range. The two handles count the worlds
@@ -242,6 +269,8 @@ $0.5 \cdot 1 + 0.866 \cdot (-0.4) = +0.154$: pulled up by the market, held back 
   the rate that came with each inflation) but cannot show anything history did not contain. The model can, but it
   knows nothing of crashes or of calm years following calm years.
 - **The same seed gives the same worlds**, so two simulations differ only by what you changed.
+- **Model risk's spread** is how far P(success) moves between methods. Under 10 points the methods agree; above
+  it, the plan's answer is as much a choice of method as a fact about the plan.
 
 ## Where it comes from
 

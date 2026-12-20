@@ -15,6 +15,7 @@ from datetime import date, timedelta
 import numpy as np
 import pytest
 
+from app.api.withdraw_risk import DEPENDS, spread_of
 from app.config import REPO_ROOT
 from app.macro.derived import real_rate
 from app.macro.series import MacroSeries
@@ -484,6 +485,15 @@ def test_simulated_worlds_page() -> None:
     # A block is a run of consecutive months of history.
     index = block_index(np.random.default_rng(3), 60, 12)
     assert np.all(np.diff(index.reshape(-1, 12), axis=1) == 1)
+    # Model risk (TY11): the spread is the largest P(success) less the smallest of those that ran.
+    lasts = [0.90, 0.75, 0.60, None]
+    golden_spread = max(v for v in lasts if v is not None) - min(v for v in lasts if v is not None)
+    assert spread_of(lasts) == pytest.approx(golden_spread)
+    assert golden_spread > DEPENDS
+    shows(
+        "simulated-worlds",
+        f"$90\\,\\% - 60\\,\\% = {golden_spread * 100:.0f}$ points, above {DEPENDS * 100:.0f}",
+    )
 
 
 # ---------------------------------------------------------------- risk-metrics.md
