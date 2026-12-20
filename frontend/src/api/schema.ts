@@ -14192,7 +14192,7 @@ export interface components {
             /** Today Seen */
             today_seen?: number | null;
             /** Planner Seen */
-            planner_seen?: ("market" | "home" | "compare" | "withdraw" | "equity")[];
+            planner_seen?: ("market" | "home" | "compare" | "withdraw" | "equity" | "track")[];
             /**
              * Start Symbol
              * @default AAPL
@@ -28224,7 +28224,7 @@ export interface components {
              * @default market
              * @enum {string}
              */
-            planner: "market" | "home" | "compare" | "withdraw" | "equity" | "last";
+            planner: "market" | "home" | "compare" | "withdraw" | "equity" | "track" | "last";
             /**
              * Agents
              * @default recommendations

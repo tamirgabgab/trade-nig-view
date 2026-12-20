@@ -26,6 +26,7 @@ import { PlannerWithdrawNeeds } from './PlannerWithdrawNeeds.tsx';
 import { PlannerWithdrawResults } from './PlannerWithdrawResults.tsx';
 import { PlannerWithdrawRetire } from './PlannerWithdrawRetire.tsx';
 import { PlannerProgress } from './PlannerProgress.tsx';
+import { PlannerTrackButton } from './PlannerTrackButton.tsx';
 import { useJob } from './useJob.ts';
 import { isStopped } from '../api/jobs.ts';
 import {
@@ -737,6 +738,7 @@ export function PlannerWithdraw({ hidden }: { hidden: boolean }) {
           >
             {status === 'simulating' ? 'Simulating…' : 'Simulate'}
           </Button>
+          <PlannerTrackButton request={worlds} disabled={running || !ready} />
           {retire && (status === 'studying' || (status === 'simulating' && watched)) && (
             <PlannerProgress
               label={status === 'studying' ? 'Run history' : 'Simulate'}

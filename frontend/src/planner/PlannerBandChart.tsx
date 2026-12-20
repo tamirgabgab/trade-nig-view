@@ -36,6 +36,10 @@ interface PlannerBandChartProps {
   drawnLegend?: string | undefined;
   /** A level marked across the chart, with its name. */
   reference?: { value: number; label: string } | undefined;
+  /** Single values over the bands (TY10's actual balances), each with its words. */
+  dots?: readonly { year: number; value: number; said: string }[] | undefined;
+  /** The legend of the dots. */
+  dotsLegend?: string | undefined;
 }
 
 /** A line over the years with bands around it: a share still paying, an income fan. The pointer
@@ -50,6 +54,8 @@ export function PlannerBandChart({
   marker,
   drawnLegend,
   reference,
+  dots = [],
+  dotsLegend,
 }: PlannerBandChartProps) {
   const [box, W] = useChartWidth();
   const last = points.at(-1)?.year ?? 1;
@@ -62,7 +68,13 @@ export function PlannerBandChart({
   });
   const { plot, x: px } = view;
   const shown = around(points, (p) => p.year, view.from, view.to);
-  const highest = top ?? Math.max(...shown.flatMap((p) => [p.value, ...p.bands.flat()]), 1) * 1.06;
+  const highest =
+    top ??
+    Math.max(
+      ...shown.flatMap((p) => [p.value, ...p.bands.flat()]),
+      ...dots.filter((d) => d.year >= view.from && d.year <= view.to).map((d) => d.value),
+      1,
+    ) * 1.06;
   const py = scale([0, highest], [TOP + PLOT, TOP]);
   // eslint-disable-next-line no-restricted-syntax -- SVG coordinates, not displayed (ADR 0105)
   const at = (year: number, value: number) => `${px(year).toFixed(1)},${py(value).toFixed(1)}`;
@@ -133,6 +145,7 @@ export function PlannerBandChart({
             </span>
           ))}
           {drawnLegend !== undefined && <span className={styles.keyXForced}>{drawnLegend}</span>}
+          {dotsLegend !== undefined && <span className={styles.keyDot}>{dotsLegend}</span>}
         </div>
       }
     >
@@ -183,6 +196,11 @@ export function PlannerBandChart({
             </text>
           </g>
         )}
+        {dots.map((d) => (
+          <circle key={d.year} className={styles.dot} cx={px(d.year)} cy={py(d.value)} r={4}>
+            <title>{d.said}</title>
+          </circle>
+        ))}
         {points.map((p) => (
           // A column a point to hover: the line itself is too thin a target.
           <rect

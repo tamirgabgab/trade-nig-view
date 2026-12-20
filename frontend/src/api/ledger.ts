@@ -168,22 +168,28 @@ export type LedgerPerformance = Schemas['LedgerPerformance'];
 export type LedgerBasket = Schemas['LedgerBasket'];
 export type LedgerPrice = Schemas['LedgerPrice'];
 
+/** The daily value of an account, or of every real one (null); the Planner's Track tab reads it. */
+export const performanceQuery = (
+  account: number | null,
+  currency: LedgerCurrency,
+  benchmark: string,
+) => ({
+  queryKey: [...LEDGER_KEY, 'performance', account, currency, benchmark],
+  queryFn: () => {
+    const query = new URLSearchParams({ currency, benchmark });
+    if (account !== null) query.set('account_id', String(account));
+    return apiGet(
+      `/ledger/performance?${query.toString()}`,
+      (b) => checked(b, 'days', 'performance') as LedgerPerformance,
+    );
+  },
+});
+
 export const useLedgerPerformance = (
   account: number | null,
   currency: LedgerCurrency,
   benchmark: string,
-) =>
-  useQuery({
-    queryKey: [...LEDGER_KEY, 'performance', account, currency, benchmark],
-    queryFn: () => {
-      const query = new URLSearchParams({ currency, benchmark });
-      if (account !== null) query.set('account_id', String(account));
-      return apiGet(
-        `/ledger/performance?${query.toString()}`,
-        (b) => checked(b, 'days', 'performance') as LedgerPerformance,
-      );
-    },
-  });
+) => useQuery(performanceQuery(account, currency, benchmark));
 
 export const useLedgerBaskets = () =>
   useQuery({

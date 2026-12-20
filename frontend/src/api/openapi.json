@@ -34238,7 +34238,8 @@
                 "home",
                 "compare",
                 "withdraw",
-                "equity"
+                "equity",
+                "track"
               ]
             },
             "type": "array",
@@ -65490,6 +65491,7 @@
               "compare",
               "withdraw",
               "equity",
+              "track",
               "last"
             ],
             "title": "Planner",

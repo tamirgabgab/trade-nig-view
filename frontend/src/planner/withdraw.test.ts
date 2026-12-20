@@ -9,6 +9,7 @@ import {
   toWithdrawRetire,
   toWithdrawSimulate,
   toWithdrawStudy,
+  untrackable,
 } from './withdraw.ts';
 import {
   WITHDRAW_HOME_RESULT,
@@ -372,5 +373,28 @@ describe('leftValues', () => {
     const real = leftValues(realizations, start_worth, { percent: true, real: true }).values;
     expect(real[0]).toBeCloseTo(0.48);
     expect(real[1]).toBeCloseTo(1.2);
+  });
+});
+
+describe('untrackable', () => {
+  it('tracks one account of its own only, and no target decided every month (TY10)', () => {
+    const own = { ...DEFAULT_WITHDRAW, source: 'capital' as const, start: '2026-01-15' };
+    expect(untrackable(toWithdrawSimulate(own, DEFAULT_FORM))).toBeNull();
+    expect(
+      untrackable(
+        toWithdrawSimulate({ ...own, source: 'plan' }, { ...DEFAULT_FORM, end: '2026-01-15' }),
+      ),
+    ).toContain('Market tab');
+    expect(
+      untrackable(
+        toWithdrawSimulate({ ...own, home: { ...own.home, include: true } }, DEFAULT_FORM),
+      ),
+    ).toContain('apartment');
+    expect(
+      untrackable(toWithdrawSimulate({ ...own, rule: 'target', monthly: true }, DEFAULT_FORM)),
+    ).toContain('every month');
+    expect(
+      untrackable(toWithdrawSimulate({ ...own, rule: 'target', monthly: false }, DEFAULT_FORM)),
+    ).toBeNull();
   });
 });

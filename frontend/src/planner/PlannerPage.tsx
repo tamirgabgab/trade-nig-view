@@ -8,6 +8,7 @@ import { PlannerCompare } from './PlannerCompare.tsx';
 import { PlannerEquity } from './PlannerEquity.tsx';
 import { PlannerHome } from './PlannerHome.tsx';
 import { PlannerMarket } from './PlannerMarket.tsx';
+import { PlannerTrack } from './PlannerTrack.tsx';
 import { PlannerWithdraw } from './PlannerWithdraw.tsx';
 
 /** Each tab's section of the user guide, for the `?`. */
@@ -17,11 +18,12 @@ const GUIDE = {
   compare: 'guide-planner#compare',
   withdraw: 'guide-planner#withdraw',
   equity: 'guide-planner#equity',
+  track: 'guide-planner#track',
 } as const;
 
 /**
- * The planner (Phase H): a market account, an apartment, their comparison, withdrawals and the
- * employee's equity (ES2), each on its own tab. All stay mounted, so a tab keeps its results while another one is looked at.
+ * The planner (Phase H): a market account, an apartment, their comparison, withdrawals, the
+ * employee's equity (ES2) and a withdrawal plan against reality (TY10), each on its own tab. All stay mounted, so a tab keeps its results while another one is looked at.
  */
 export function PlannerPage({ className }: { className: string | undefined }) {
   const tab = usePageTab('planner');
@@ -54,6 +56,7 @@ export function PlannerPage({ className }: { className: string | undefined }) {
       <PlannerCompare hidden={tab !== 'compare'} />
       <PlannerWithdraw key={`withdraw:${String(loads)}`} hidden={tab !== 'withdraw'} />
       <PlannerEquity hidden={tab !== 'equity'} />
+      <PlannerTrack hidden={tab !== 'track'} />
     </section>
   );
 }

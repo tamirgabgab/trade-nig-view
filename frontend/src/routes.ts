@@ -36,6 +36,7 @@ export const PAGE_TABS = {
     ['compare', 'Compare'],
     ['withdraw', 'Withdraw'],
     ['equity', 'Equity'],
+    ['track', 'Track'],
   ],
   agents: [
     ['recommendations', 'Recommendations'],

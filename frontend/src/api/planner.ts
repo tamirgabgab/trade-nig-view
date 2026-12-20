@@ -1,5 +1,5 @@
 import { type JobWatch, runJob } from './jobs.ts';
-import { apiGet, apiPost, isRecord, type Schemas } from './client.ts';
+import { apiDelete, apiGet, apiPost, apiPut, isRecord, type Schemas } from './client.ts';
 
 /** POST /api/planner/market: the body (snake_case, as the backend declares it). */
 export type MarketRequest = Schemas['MarketRequest'];
@@ -361,6 +361,70 @@ export const runWithdrawRetireSimulate = (
         watch,
       )
     : apiPost('/planner/withdraw/retire/simulate', request, parseWithdrawMany);
+
+/** A withdrawal plan saved to track against its actual balances (TY10). */
+export type TrackedPlan = Schemas['TrackedPlan'];
+export type TrackedSummary = Schemas['TrackedSummary'];
+export type TrackedEntry = Schemas['TrackedEntry'];
+export type TrackedToday = Schemas['FromToday'];
+
+/** The tracked plans and each one's document; today's run has a key of its own, by revision. */
+export const TRACKED_KEY = ['planner', 'tracked'];
+
+const trackedPath = (name: string) => `/planner/tracked/${encodeURIComponent(name)}`;
+
+function parseTracked(body: unknown): TrackedPlan {
+  if (
+    !isRecord(body) ||
+    !Array.isArray(body['days']) ||
+    !Array.isArray(body['balances']) ||
+    !isRecord(body['bands'])
+  ) {
+    throw new Error('Unexpected tracked plan response');
+  }
+  return body as unknown as TrackedPlan;
+}
+
+export const listTracked = () =>
+  apiGet('/planner/tracked', (body) => {
+    if (!isRecord(body) || !Array.isArray(body['plans'])) {
+      throw new Error('Unexpected tracked plans response');
+    }
+    return body['plans'] as TrackedSummary[];
+  });
+
+export const getTracked = (name: string) => apiGet(trackedPath(name), parseTracked);
+
+/** Simulate the plan and save it with its fan; a name taken is a 409. */
+export const trackPlan = (name: string, plan: WithdrawSimulateRequest) =>
+  apiPost(trackedPath(name), { plan }, parseTracked);
+
+export const deleteTracked = (plan: TrackedPlan) =>
+  apiDelete(trackedPath(plan.name), plan.revision);
+
+export const putTrackedBalance = (
+  plan: TrackedPlan,
+  month: number,
+  balance: number,
+  source: TrackedEntry['source'],
+) =>
+  apiPut(
+    `${trackedPath(plan.name)}/balances/${String(month)}`,
+    { revision: plan.revision, balance, source },
+    parseTracked,
+  );
+
+export const deleteTrackedBalance = (plan: TrackedPlan, month: number) =>
+  apiDelete(`${trackedPath(plan.name)}/balances/${String(month)}`, plan.revision);
+
+/** The plan again from the last month put down: seconds for a long plan. */
+export const trackedToday = (name: string) =>
+  apiPost(`${trackedPath(name)}/today`, {}, (body) => {
+    if (!isRecord(body) || typeof body['survival_now'] !== 'number') {
+      throw new Error('Unexpected tracked plan response');
+    }
+    return body as unknown as TrackedToday;
+  });
 
 /** POST /api/planner/income-tax (ES2): an employee's year through ES1's engine. */
 export type IncomeTaxRequest = Schemas['IncomeTaxRequest'];

@@ -190,7 +190,7 @@ PageTabResearch = Literal[
     "agent",
     "last",
 ]
-PageTabPlanner = Literal["market", "home", "compare", "withdraw", "equity", "last"]
+PageTabPlanner = Literal["market", "home", "compare", "withdraw", "equity", "track", "last"]
 PageTabAgents = Literal["recommendations", "ranking", "accounts", "paper", "reviews", "last"]
 
 
@@ -292,7 +292,7 @@ class Rail(BaseModel):
     )
 
 
-PlannerTab = Literal["market", "home", "compare", "withdraw", "equity"]
+PlannerTab = Literal["market", "home", "compare", "withdraw", "equity", "track"]
 
 
 class General(BaseModel):

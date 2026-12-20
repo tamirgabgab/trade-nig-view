@@ -1241,3 +1241,18 @@
   background: currentcolor;
   vertical-align: -1px;
 }
+
+/* TY10's actual balances over the plan's fan: a dot each, ringed off the bands. */
+.histogram .dot {
+  opacity: 1;
+  fill: var(--color-series-2);
+  stroke: var(--color-bg);
+  stroke-width: 2;
+}
+
+.keyDot::before {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  color: var(--color-series-2);
+}

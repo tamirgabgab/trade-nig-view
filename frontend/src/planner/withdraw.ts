@@ -317,3 +317,15 @@ export function byYear(rows: readonly WithdrawRow[]): WithdrawYear[] {
   }
   return years;
 }
+
+/** Why the plan cannot be tracked (one account only, TY10), as the backend refuses it; null: it can. */
+export function untrackable(request: WithdrawSimulateRequest): string | null {
+  if (request.plan != null) {
+    return 'A plan from the Market tab cannot be tracked: give the account a capital of its own.';
+  }
+  if (request.home != null) return 'A plan with an apartment cannot be tracked: one account only.';
+  if (request.rule.kind === 'target' && request.rule.monthly) {
+    return 'A target decided every month cannot be tracked: decide it once a year.';
+  }
+  return null;
+}
