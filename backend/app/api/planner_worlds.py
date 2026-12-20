@@ -174,11 +174,14 @@ def methods_spec(
     mixes: Sequence[Sequence[AssetData]],
     macro: Macro,
     typed: tuple[float, float] | None = None,
+    *,
+    assumed_home: bool = False,
 ) -> tuple[WorldSpec, list[str]]:
     """``worlds`` with the request's TY6 choices, and what they assume. ``mixes``: each option's
     (the first's is the one a single market or the rescale stands for); ``typed``: K2's family
-    as one market at this yearly mean and volatility (%). Today's methods change nothing and
-    say nothing."""
+    as one market at this yearly mean and volatility (%); ``assumed_home``: an apartment's value
+    grows as assumed, not by an index a crisis plays. Today's methods change nothing and say
+    nothing."""
     notes: list[str] = []
     assets = list({asset_key(a): a for mix in mixes for a in mix}.values())
     first = list(mixes[0]) if mixes else []
@@ -267,6 +270,11 @@ def methods_spec(
                 "every series the plan uses plays what it did then, and the world follows from "
                 "its own first month, cut to the plan's length. After it, the CPI and the shekel "
                 "are drawn as the plan sets them"
+                + (
+                    ". The apartment's value is assumed: it grows at its median through the crisis"
+                    if assumed_home
+                    else ""
+                )
             )
         )
     return spec, notes

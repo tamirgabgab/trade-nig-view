@@ -145,8 +145,12 @@ def test_two_regimes_say_their_typed_values(client: TestClient) -> None:
 
 def test_a_crisis_first_lowers_the_worlds_and_says_so(client: TestClient) -> None:
     named = _post(client, "simulate", {**COMPARE, "stress": CRASH})
-    assert "Every world starts with history's 10/2007–03/2009" in " ".join(  # noqa: RUF001
-        named["assumptions"]
+    said = " ".join(named["assumptions"])
+    assert "Every world starts with history's 10/2007–03/2009" in said  # noqa: RUF001
+    assert "The apartment's value is assumed: it grows at its median through the crisis" in said
+    indexed = {**COMPARE, "x": {"home": {**HOME, "value": {"mode": "historical"}}}}
+    assert "apartment's value is assumed" not in _notes(
+        _post(client, "simulate", {**indexed, "stress": CRASH})
     )
     for method in ("bootstrap", "monte_carlo", "families", "regimes"):
         body = {**COMPARE, "method": method}
@@ -240,4 +244,7 @@ def test_a_retirement_plays_no_crisis_and_no_uncertain_regimes(client: TestClien
         "withdraw/retire/simulate",
         {**LATE, "runs": 20, "method": "regimes", "uncertain_mean": True},
     )
+    assert said.startswith("The mean's uncertainty is that of a mean measured on history")
+    rescaled = {**LATE, "runs": 20, "rescale_mean_pct": 5, "rescale_vol_pct": 15}
+    said = _refused(client, "withdraw/retire/simulate", {**rescaled, "uncertain_mean": True})
     assert said.startswith("The mean's uncertainty is that of a mean measured on history")

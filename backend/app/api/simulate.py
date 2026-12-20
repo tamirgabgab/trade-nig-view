@@ -316,7 +316,12 @@ def _worlds(
         and body.market_sd_pct is not None
         else None
     )
-    return model, *methods_spec(worlds, body, [a.assets for a in accounts], macro, typed)
+    assumed_home = any(
+        o.home is not None and o.home.value_mode == "assumed" for o in (spec.x, spec.y)
+    )
+    return model, *methods_spec(
+        worlds, body, [a.assets for a in accounts], macro, typed, assumed_home=assumed_home
+    )
 
 
 def _simulate(

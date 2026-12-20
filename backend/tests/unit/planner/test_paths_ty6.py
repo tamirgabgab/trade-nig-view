@@ -295,10 +295,17 @@ def test_the_market_shock_is_a_unit_normal_tied_to_the_assets() -> None:
     assert float(np.corrcoef(shocks, returns_of(levels["A"]))[0, 1]) > 0.8
 
 
-def test_a_history_the_family_cannot_carry_is_refused_by_its_asset() -> None:
+def test_a_measured_asset_is_not_held_to_the_typed_bounds() -> None:
     quiet = {"A": np.full(120, 1.004) + 1e-6 * np.random.default_rng(1).standard_normal(120)}
+    assert asset_model(shape(), quiet, {"A": 1.0}).shapes["A"].vol_pct < 0.01
+    coin = {"A": 1.08 + 0.2 * np.random.default_rng(1).standard_normal(120)}
+    assert asset_model(shape(), coin, {"A": 1.0}).shapes["A"].mean_pct > 100
+
+
+def test_a_history_the_family_cannot_carry_is_refused_by_its_asset() -> None:
+    flat = {"A": np.full(120, 1.004)}
     with pytest.raises(PlanError, match=r"^A: a yearly mean of 4\.91% and a volatility of"):
-        asset_model(shape(), quiet, {"A": 1.0})
+        asset_model(shape(), flat, {"A": 1.0})
     jumpy = {"A": 1.004 + 0.01 * np.random.default_rng(1).standard_normal(120)}
     wide = shape(vol_pct=60, jumps_per_year=10, jump_mean_pct=-10, jump_sd_pct=10)
     with pytest.raises(PlanError, match="jumps"):

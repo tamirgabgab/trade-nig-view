@@ -102,10 +102,10 @@ import math
 from collections.abc import Callable, Mapping, Sequence
 from dataclasses import dataclass, field, replace
 from datetime import timedelta
-from typing import Literal
+from typing import Annotated, Literal
 
 import numpy as np
-from pydantic import ValidationError
+from pydantic import Field, ValidationError
 
 from app.data.synthetic_returns import FLOOR, family_density, layered, targets
 from app.display import fmt
@@ -332,10 +332,23 @@ def quantile_map(shape: FamilyShape) -> tuple[FloatArray, FloatArray] | None:
     return u, np.where(u < 0, left, right)
 
 
-def _shaped(shape: FamilyShape, name: str, update: Mapping[str, float]) -> ReturnShape:
-    """``shape`` with ``update``, checked as a symbol's shape and at 12 steps a year."""
+class _Measured(ReturnShape):
+    """An asset's shape at its measured mean and volatility: K2's typed bounds would refuse a
+    money-market fund's volatility or a coin's mean."""
+
+    mean_pct: Annotated[float, Field(gt=-100)] = 0.0
+    vol_pct: Annotated[float, Field(gt=0)] = 1.0
+
+
+def _shaped(
+    shape: FamilyShape,
+    name: str,
+    update: Mapping[str, float],
+    kind: type[ReturnShape] = ReturnShape,
+) -> ReturnShape:
+    """``shape`` with ``update``, checked as ``kind`` and at 12 steps a year."""
     try:
-        out = ReturnShape.model_validate({**shape.model_dump(), **update, "exact": False})
+        out = kind.model_validate({**shape.model_dump(), **update, "exact": False})
         targets(out, 12)
     except ValueError as exc:  # pydantic's ValidationError is one
         reason = exc.errors()[0]["msg"] if isinstance(exc, ValidationError) else str(exc)
@@ -368,6 +381,7 @@ def asset_model(
                 "mean_pct": 100.0 * ((1.0 + float(r.mean())) ** 12 - 1.0),
                 "vol_pct": 100.0 * float(r.std(ddof=1)) * math.sqrt(12.0),
             },
+            _Measured,
         )
         for key, r in returns.items()
     }

@@ -642,7 +642,14 @@ def _worlds(
         path=path,
     )
     typed = None if model is None or market is not None else (model.mean_pct, model.sd_pct)
-    return model, *methods_spec(worlds, body, [mix] if mix else [], macro, typed)
+    return model, *methods_spec(
+        worlds,
+        body,
+        [mix] if mix else [],
+        macro,
+        typed,
+        assumed_home=body.home is not None and not indexed_home,
+    )
 
 
 def _simulate(

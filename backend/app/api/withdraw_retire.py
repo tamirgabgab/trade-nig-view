@@ -294,7 +294,9 @@ def _worlds(
             "Two phases play no crisis first: run the withdrawals alone (Withdraw's simulation)"
         )
     if body.uncertain_mean and (
-        body.method in ("families", "regimes") or (model is not None and not model.estimated)
+        body.method in ("families", "regimes")
+        or body.rescale_mean_pct is not None
+        or (model is not None and not model.estimated)
     ):
         raise PlanError("The mean's uncertainty is that of a mean measured on history: not typed")
     _, seed, block = body.worlds()
