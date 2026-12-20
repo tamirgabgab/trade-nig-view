@@ -6,6 +6,8 @@ import { defineConfig, devices } from '@playwright/test';
  * differs from the app's (8000/5173) so a running app is not hit. Run: `npm run e2e -- --trace off`.
  */
 const PORT = 8010;
+/** `scripts/demo-videos` (OP3): the demo walkthroughs recorded, a little slower to watch. */
+const RECORDING = !!process.env['DEMO_VIDEO'];
 
 export default defineConfig({
   testDir: './e2e',
@@ -20,6 +22,10 @@ export default defineConfig({
     baseURL: `http://127.0.0.1:${String(PORT)}`,
     viewport: { width: 1280, height: 800 },
     trace: 'retain-on-failure',
+    ...(RECORDING && {
+      video: { mode: 'on', size: { width: 1280, height: 800 } },
+      launchOptions: { slowMo: 200 },
+    }),
   },
   projects: [
     {
