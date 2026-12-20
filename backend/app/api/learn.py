@@ -94,6 +94,8 @@ CONCEPT_PAGES: dict[str, str] = {
     "outcome-scatter": "One point per world or start",
     "waterfall": "Where the end value comes from",
     "breakeven-map": "The breakeven map",
+    # The plan against reality (Phase TY, TY10, ADR 0210).
+    "plan-against-reality": "The plan against reality",
     # The withdrawals (Phase J, ADR 0030).
     "withdrawals": "Withdrawals: what is left, and for how long",
     "cost-basis": "The cost of what is sold",

@@ -949,6 +949,20 @@ async function walkPlanner(page: Page, collect: Collect): Promise<void> {
   await run('Run', 'withdrawals');
   await run('Run history', 'withdrawal starts');
   await run('Simulate', 'withdrawal worlds');
+  // TY10: the plan tracked, a balance put down, then deleted (the e2e backend is shared).
+  await planner.getByRole('button', { name: 'Track this plan' }).click();
+  const naming = page.getByRole('dialog', { name: 'Track this plan' });
+  await naming.getByRole('textbox', { name: 'Name' }).fill('Guide walk');
+  await naming.getByRole('button', { name: 'Track plan' }).click();
+  const track = planner.getByRole('tabpanel', { name: 'Track' });
+  await track.getByRole('spinbutton', { name: 'Month' }).fill('12');
+  await track.getByRole('spinbutton', { name: 'Balance ₪' }).fill('1000000');
+  await track.getByRole('button', { name: 'Save balance' }).click();
+  await track.getByText('Lasts from today').waitFor({ timeout: 60_000 });
+  await collect('Planner: a tracked plan');
+  await track.getByRole('button', { name: 'Delete plan' }).click();
+  await page.getByRole('button', { name: 'Delete Guide walk' }).click();
+  await track.getByRole('button', { name: 'Go to Withdraw' }).click();
 
   // The fields other choices show, each choice put back after.
   const choose = async (label: string, value: string, back: string) => {

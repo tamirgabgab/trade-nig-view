@@ -466,6 +466,10 @@ user's machine.
   year, where a click draws that window's or world's paths; after a run, a waterfall from the money put in to the
   end value, detailed or grouped, real or nominal, summing exactly, and on request a breakeven map of the apartment's
   appreciation against the market's return with the line where the two end equal and the plan's own point.
+- A withdrawal plan against reality (TY10): Withdraw's Track this plan saves a simulated plan with its fan; the
+  Planner's Track tab takes the actual balance month by month, typed or read from the portfolio, and shows it on the
+  saved fan with its percentile, the share of the plan's worlds lasting from today against at the save, the months
+  left and what the rule says now (Guardrails' rate against its rails, the next decision).
 - Every Planner tab says what it answers before a run; a date the data cannot reach is marked under its field
   with a button that moves it to the first date that works; the results lead with the net value on the sale day,
   three numbers beside it and three groups.

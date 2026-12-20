@@ -1,6 +1,6 @@
 # Phase TY — Trinity and yield: withdrawal rules, deposits, distributions, Home vs Market compared (plan)
 
-- Status: **in progress** (TY0, TY1 and TY5 done 2026-12-19; TY2, TY3, TY4, TY6, TY7, TY8 and TY9 done 2026-12-20); its place against XY17 and UT9 (the two phases' closes) is the user's call.
+- Status: **in progress** (TY0, TY1 and TY5 done 2026-12-19; TY2, TY3, TY4, TY6, TY7, TY8, TY9 and TY10 done 2026-12-20); its place against XY17 and UT9 (the two phases' closes) is the user's call.
 - Asked for by the user on 2026-12-19: a look at the Planner's Withdraw tab (the "Trinity" research of withdrawals
   and what is left), the tracking of the user's own sum, and the Home vs Market comparison (options A and B, their
   charts), then proposals that add real value there. Of 34 proposals the user picked 22 (1, 4, 5, 6, 7, 9, 10, 12,
@@ -439,6 +439,9 @@ Every answer is the recommended option.
 | A withdrawal off the plan | The rule is assumed to have been kept: what the balance does not explain is put down to the market, and the rule's memory (a guardrail's amount, a target's amount, the loss carried) is rebuilt from the balances month by month. Only a balance is typed; the assumption is on the screen. |
 | Where | A sixth Planner tab, Track; Withdraw gets one button that saves its simulated plan for tracking. |
 | A Telegram alert | Not now. |
+
+Found in the round (ADR 0210): a target decided every month cannot be tracked either, since its balances do not tell
+the market apart from the rule; the button and the API refuse it with that reason.
 
 ## Answers (2026-12-20, before TY8 and TY9)
 TY8 and TY9 run in one session. Every answer is the recommended option, except the waterfall's detail (detailed, with

@@ -111,7 +111,8 @@
     "^Basket of [^›]+ › (?:Security \\d+|Weight of security \\d+ \\(%\\)|Remove security \\d+)$": "guide-portfolio#a-basket-for-a-fund",
     "^Fees & tax: [^›]+ › ": "guide-portfolio#fees-and-tax",
     "^Targets by [^›]+ › ": "guide-portfolio#targets",
-    "^Planner › Market › Start from my portfolio › Accounts › [^›]+$": "guide-planner#start-from-my-portfolio"
+    "^Planner › Market › Start from my portfolio › Accounts › [^›]+$": "guide-planner#start-from-my-portfolio",
+    "^Planner › Track › Delete month \\d+$": "guide-planner#track"
   },
   "controls": {
     "App toolbar › Alert": "guide-chart#alerts",
@@ -1908,7 +1909,18 @@
     "Planner › Compare › Values": "guide-planner#compare",
     "Planner › Compare › Steps": "guide-planner#compare",
     "Planner › Compare › Draw the breakeven map": "guide-planner#compare",
-    "Planner › Compare › Colour by": "guide-planner#compare"
+    "Planner › Compare › Colour by": "guide-planner#compare",
+    "Planner › Planner sides › Track": "guide-planner#the-planner-s-tabs",
+    "Planner › Withdraw › Track this plan": "guide-planner#withdraw",
+    "Planner › Track › What this tab answers › Go to Withdraw": "guide-planner#track",
+    "Planner › Track › Tracked plan › Tracked plan": "guide-planner#track",
+    "Planner › Track › Tracked plan › Delete plan": "guide-planner#track",
+    "Planner › Track › Put down a balance › Month": "guide-planner#track",
+    "Planner › Track › Put down a balance › Balance ₪": "guide-planner#track",
+    "Planner › Track › Put down a balance › Accounts to read": "guide-planner#track",
+    "Planner › Track › Put down a balance › Save balance": "guide-planner#track",
+    "Planner › Track › Put down a balance › Read from my portfolio": "guide-planner#track",
+    "Planner › Track › Download CSV: tracked balances": "guide-planner#track"
   },
   "manual": {
     "(a page chart, while zoomed) › Reset zoom: <its title>": "guide-chart#charts-on-the-pages",
@@ -2227,6 +2239,7 @@
     "Planner › Withdraw › The withdrawals › Family / Degrees of freedom ν / Skew α / Memory φ (AR(1)) / Jumps a year λ / Jump mean % / Jump spread % / GARCH α (shock) / GARCH β (persistence) (K2’s family)": "guide-planner#withdraw",
     "Planner › Withdraw › The withdrawals › Bull / Bear mean % a year, volatility % a year and stays % a month (two regimes)": "guide-planner#withdraw",
     "Planner › Withdraw › The withdrawals › Rescaled mean % a year / Rescaled volatility % a year (the rescale ticked)": "guide-planner#withdraw",
-    "Planner › Withdraw › The withdrawals › Crisis starts / Choose Crisis starts on a calendar / Crisis months (a window of my own)": "guide-planner#withdraw"
+    "Planner › Withdraw › The withdrawals › Crisis starts / Choose Crisis starts on a calendar / Crisis months (a window of my own)": "guide-planner#withdraw",
+    "Planner › Track › Delete <plan> / Cancel (the question after Delete plan)": "guide-planner#track"
   }
 }

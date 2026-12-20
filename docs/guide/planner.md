@@ -1,8 +1,8 @@
 # Planner
 
 A calculator for money over years: a market account with its deposits, fees and taxes; an apartment with its
-mortgage, rent and taxes; the two compared on the same money; withdrawals from an account; and your employer's
-stock plans (ESPP and RSU) against your salary's tax. Every number is a
+mortgage, rent and taxes; the two compared on the same money; withdrawals from an account; your employer's
+stock plans (ESPP and RSU) against your salary's tax; and a withdrawal plan against its actual balances. Every number is a
 model with the parameters you enter. The tax tables are a model too, not tax advice, and nothing here is investment
 advice.
 
@@ -11,7 +11,7 @@ advice.
 ## The Planner's tabs
 
 - **Planner:** the button in the top bar's **Views** group, or "Go to planner" in the command palette.
-- **Planner sides:** the tabs **Market**, **Apartment**, **Compare**, **Withdraw** and **Equity**.
+- **Planner sides:** the tabs **Market**, **Apartment**, **Compare**, **Withdraw**, **Equity** and **Track**.
 - **Option A** and **Option B** (under **Option being edited**): each option has its own Market, Apartment and
   Withdraw forms. **Option B is the same as option A** makes B a copy of A; untick it to give B its own forms.
   Ticking it again when the forms differ asks first (**Replace option B with option A** or **Keep both options**).
@@ -477,6 +477,9 @@ A monthly withdrawal from an account, net of tax and fees, until the account or 
   side-by-side table of both options.
 - The first-in first-out order inside each asset is from Income Tax Circular 22/2002 (written for the 2003 reform)
   and secondary sources; no current official text was found, and the results page says so.
+- **Track this plan** (beside Simulate): names the plan and saves Simulate's request with its fan, then opens the
+  [Track](#track) tab. It is greyed out, its tooltip saying why, for a plan from the Market tab, with an apartment,
+  or with a target decided every month: one account of its own only.
 - More in [Withdrawals](learn:withdrawals) and [Sustainable withdrawals](learn:sustainable-withdrawals).
 
 ## Equity
@@ -635,6 +638,35 @@ tax, plus the plan's cash and the other savings. The result is a spread, not one
   shekels, by each world's CPI) and nominal, real first unless Settings › Equity says otherwise.
 
   ![The Worlds view: hold against diversify over simulated worlds](img/planner-equity-worlds.png)
+
+## Track
+
+A withdrawal plan saved with **Track this plan** on the Withdraw tab, against the balances you put down month by
+month. Nothing is tracked at first: "What this tab answers" says how to start, and **Go to Withdraw** opens it.
+
+- **Tracked plan:** **Plan** picks one (the newest is shown, and a plan just saved comes on screen); the line under it
+  says when it was saved, its months, its first day and the share of its worlds that lasted then. **Delete plan**
+  asks first (**Delete** with its name), then deletes it with its fan and every balance.
+- **Put down a balance:** **Month** (1 to the plan's months; at first the last one whose date has passed), with its
+  date under it, and **Balance ₪**: the account's value after that month's withdrawal. **Read from my portfolio**
+  fills it from your portfolio's value on the last day on or before the month's date, for **Read from** (**All my
+  accounts**, or one account of the Portfolio page); **Save balance** puts it down, replacing what the month had.
+- The results: one sentence (where today's balance falls on the saved fan, and the share of the worlds lasting from
+  today against at the save), this run's warnings, and **Assumptions** (the rule assumed kept, every asset growing
+  alike between two balances with no dividend, the worlds made again with today's data). Then **The saved fan and
+  the balances**: the median balance at the save with nine in ten of its worlds and the middle half around it, nominal,
+  and a dot for each balance put down; the cards **Percentile today**, **Lasted at the save**, **Lasts from today**,
+  **Months left**, **Paid that month** (with what was owed when less was paid), **Withdrawal rate now** against
+  Guardrails' rails (**Above the upper rail**, **Below the lower rail** or **Inside the rails**) and **Next decision**
+  for a rule that decides once a year; and **The balances put down**, each with its percentile, **Delete month** _n_
+  and **Download CSV: tracked balances**.
+
+  ![A plan tracked for two years: the balances on its saved fan, the cards and the table](img/planner-track.png)
+
+- Running the plan from today takes up to a few seconds for a long plan, and runs again after each balance saved or
+  deleted.
+- The tracked plans and their balances stay in this app's database only: no Claude tool reads them.
+- More in [The plan against reality](learn:plan-against-reality).
 
 ## Synthetic symbols
 

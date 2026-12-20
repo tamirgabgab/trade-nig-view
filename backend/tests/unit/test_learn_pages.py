@@ -99,6 +99,8 @@ PLANNER_PAGES: set[str] = {
     "outcome-scatter",
     "waterfall",
     "breakeven-map",
+    # Phase TY (TY10, ADR 0210).
+    "plan-against-reality",
     "real-rate",
     # Phase K (ADR 0032): the same sections and symbol tables.
     "synthetic-symbols",

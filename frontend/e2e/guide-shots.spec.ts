@@ -1120,6 +1120,46 @@ test('planner: both phases', async ({ page }) => {
   await page.screenshot(shot('planner-retirement'));
 });
 
+test('planner: a tracked plan', async ({ page }) => {
+  test.setTimeout(120_000);
+  await freshStart(page);
+  await page.getByTestId('chart-canvas').waitFor();
+  await page
+    .getByRole('navigation', { name: 'Views' })
+    .getByRole('button', { name: 'Planner' })
+    .click();
+  const planner = page.getByRole('region', { name: 'Planner', exact: true });
+  await planner.getByLabel('Ticker 1').fill('aapl');
+  await planner.getByLabel('Convert dollar assets by the USD/ILS rate').uncheck();
+  await planner.getByRole('tab', { name: 'Withdraw' }).click();
+  const withdraw = planner.getByRole('tabpanel', { name: 'Withdraw' });
+  await withdraw.getByLabel('Starts on', { exact: true }).fill('15/01/2010');
+  await withdraw.getByLabel('Starts on', { exact: true }).blur();
+  await withdraw.getByLabel('Amount ₪ a month, net').fill('6000');
+  await withdraw.getByRole('button', { name: 'Track this plan' }).click();
+  const naming = page.getByRole('dialog', { name: 'Track this plan' });
+  await naming.getByRole('textbox', { name: 'Name' }).fill('Retirement');
+  await naming.getByRole('button', { name: 'Track plan' }).click();
+  const track = planner.getByRole('tabpanel', { name: 'Track' });
+  for (const [month, balance] of [
+    ['12', '1040000'],
+    ['24', '1010000'],
+  ] as const) {
+    await track.getByRole('spinbutton', { name: 'Month' }).fill(month);
+    await track.getByRole('spinbutton', { name: 'Balance ₪' }).fill(balance);
+    await track.getByRole('button', { name: 'Save balance' }).click();
+    await expect(track.getByText(new RegExp(`month ${month} of \\d+, the balance`))).toBeVisible({
+      timeout: 60_000,
+    });
+  }
+  await expect(page.getByText(/^Tracking Retirement/)).toBeHidden({ timeout: 15_000 });
+  await page.mouse.move(0, 0);
+  await page.waitForTimeout(1000);
+  await page.screenshot(shot('planner-track'));
+  await track.getByRole('button', { name: 'Delete plan' }).click();
+  await page.getByRole('button', { name: 'Delete Retirement' }).click();
+});
+
 /** A Long-term account as if started on 3 Jan 2005 at that day's Bank of Israel rate, run to the
  *  end of the E2E data, so that it has a curve (a started account begins at the next session). */
 async function pastAccount(page: Page, model: string) {

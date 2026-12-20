@@ -19,7 +19,7 @@ from app.config import REPO_ROOT
 from app.macro.derived import real_rate
 from app.macro.series import MacroSeries
 from app.models.bars import FloatArray
-from app.planner import fan
+from app.planner import fan, tracking
 from app.planner.breakeven_map import APPRECIATIONS, MARKET_RETURNS
 from app.planner.breakeven_map import cell as map_cell
 from app.planner.deposit_rules import Rates, averaging, dip, glide
@@ -1035,4 +1035,29 @@ def test_breakeven_map_page() -> None:
         f"/ 0.98)^{{1/10}} - 1 =$ **{pct(star)}**",
         f"{(star - 0.05) * 100:.2f} points a year faster",
         "3,653 calendar days",
+    )
+
+
+# ---------------------------------------------------------------- plan-against-reality.md (TY10)
+
+
+def test_plan_against_reality_page() -> None:
+    plan = WPlan(1_000_000, (1.0,), 1.0, Rule.FIXED, 4_000, indexed=False, gains_tax=0.0)
+    flat_cpi = np.full(13, 100.0)
+    read = tracking.actual(plan, flat_cpi, np.array([False]), {12: 1_000_000.0})
+    g = 1 + 4_000 / 1_000_000  # the page's closed form
+    assert read.grid.unit[0, 12, 0] / read.grid.unit[0, 0, 0] == pytest.approx(g**12, rel=1e-9)
+    quantiles = np.concatenate([np.linspace(0, 980_000, 47), [990_000, 1_020_000],
+                                np.linspace(1_030_000, 2_000_000, 52)])  # fmt: skip
+    assert len(quantiles) == 101
+    p = tracking.percentile(1_000_000.0, quantiles)
+    assert p == pytest.approx(47 + 10_000 / 30_000)
+    rate = 12 * 5_000 * 1.02 / 900_000
+    assert rate > 0.05 * 1.2
+    shows(
+        "plan-against-reality",
+        f"**{pct(g - 1)}** a month, **{pct(g**12 - 1)}** a year",
+        f"$p = 47 + 10{{,}}000 / 30{{,}}000 =$ **{p:.2f}**, shown as {p:.0f}",
+        f"900{{,}}000 =$ **{pct(rate)}**, above the upper rail",
+        f"of {pct(0.05 * 1.2)}. The next decision cuts",
     )
