@@ -9998,6 +9998,11 @@ export interface components {
              */
             bought: number;
             /**
+             * Account Xirr Net
+             * @description Buy the dip: the invested account's own net XIRR, without the cash (the savings vehicles' row)
+             */
+            account_xirr_net?: number | null;
+            /**
              * Sales
              * @description Value averaging's sales
              * @default []

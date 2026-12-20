@@ -78,7 +78,8 @@ def test_selling_above_the_path_needs_the_tax_by_year(client: TestClient) -> Non
 
 def test_buy_the_dip_beside_every_deposit_as_typed(client: TestClient) -> None:
     typed = market(client)
-    body = market(client, deposit_rule={"kind": "dip", "fall_pct": 30, "spread_pct": 0})
+    rule = {"kind": "dip", "fall_pct": 30, "spread_pct": 0}
+    body = market(client, deposit_rule=rule, vehicles={})
     out = body["deposit_rule"]
     assert out["kind"] == "dip"
     assert 0 < out["bought"] < 120
@@ -99,6 +100,16 @@ def test_buy_the_dip_beside_every_deposit_as_typed(client: TestClient) -> None:
     assert summary["net_value_real"] < summary["net_value"]
     # A fall buys the cash saved before it: a deposit larger than any typed one.
     assert out["rule"]["largest"] > out["plain"]["largest"] == 50_000
+    # The funds get what the account bought; the cash would wait beside them alike.
+    bought = sum(r["amount"] for r in body["deposits"])
+    for vehicle in body["vehicles"]:
+        assert vehicle["deposited"] == pytest.approx(bought)
+    assert (
+        out["account_xirr_net"]
+        == market(client, deposit_rule=rule)["deposit_rule"]["account_xirr_net"]
+    )
+    assert out["account_xirr_net"] != out["rule"]["xirr_net"]
+    assert any("deposits the rule bought" in a for a in body["assumptions"])
 
 
 def test_a_glide_path_to_todays_weights_is_todays_mix(client: TestClient) -> None:

@@ -36,11 +36,13 @@ it, which the market engine's vectorised pass did not allow.
 - **Beside plain deposits.** The response's `deposit_rule` sets the rule against a second run on the same dates:
   value averaging's money spread equally over the deposits it decided, buy the dip's savings as typed, each side
   with what it put in, its largest deposit, what it sold, its net value and net XIRR. The savings vehicles get the
-  amounts the rule decided.
+  amounts the rule decided; their table's account row leaves out the dip's cash (it would wait beside a fund alike,
+  with the account's own net XIRR) and counts the money sold above the path, which the funds never sell.
 - **The totals count what the rule left outside the account** (the user's answer: the cash left counts in the final
   value). Under buy the dip the summary's deposited is the savings, its net value adds the cash left, its net gain,
   net XIRR and real value follow, and its gross gain adds the cash's interest; under value averaging the money sold
-  reaches the net gain. The value at the end, the costs and the gross XIRR stay the invested account's.
+  reaches the net gain. The value at the end, the costs and the gross XIRR stay the invested account's; under buy the
+  dip the gross gain less the capital gains tax exceeds the net gain by the tax on the cash's interest.
 - **Where.** The Market tab and Withdraw's plan (`toMarketRequest`), and both phases' realizations, each on its own
   path (one-market worlds drop the glide); Compare's options keep their deposits as typed (`toRequest`). A form
   stored before TY4 loads buying as typed.

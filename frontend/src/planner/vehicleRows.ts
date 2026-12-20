@@ -15,20 +15,28 @@ export interface VehicleRow {
   locked_until: string | null;
 }
 
-/** The market account, then each vehicle on the same deposits (M5). */
-export function vehicleRows({ summary, vehicles }: MarketResult): VehicleRow[] {
-  const account = summary.net_value;
+/** The market account, then each vehicle on the same deposits (M5). Under a deposit rule (TY4)
+ * the funds get what the account bought: its row leaves out the dip's cash, which would wait
+ * beside a fund alike, and counts the money sold above the path (its net XIRR does already). */
+export function vehicleRows({
+  summary,
+  vehicles,
+  deposits,
+  deposit_rule: rule,
+}: MarketResult): VehicleRow[] {
+  const dip = rule?.kind === 'dip';
+  const account = summary.net_value - (dip ? rule.cash : 0) + (rule?.rule.taken ?? 0);
   const rows: VehicleRow[] = [
     {
       vehicle: 'Market account',
-      deposited: summary.deposited,
+      deposited: dip ? deposits.reduce((sum, d) => sum + d.amount, 0) : summary.deposited,
       above: null,
       value: summary.value,
       // Israel's: the tax withheld abroad is out of every row's value alike.
       tax: summary.tax + summary.dividend_tax - summary.foreign_tax,
       fees: summary.deposit_fees + summary.commissions + summary.account_fees,
       net_value: account,
-      xirr_net: summary.xirr_net,
+      xirr_net: dip ? (rule.account_xirr_net ?? null) : summary.xirr_net,
       difference: 0,
       locked_until: null,
     },

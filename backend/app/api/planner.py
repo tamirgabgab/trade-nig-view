@@ -527,6 +527,11 @@ class DepositRuleOut(BaseModel):
     interest: float = Field(default=0.0, description="Buy the dip: the cash's interest")
     interest_tax: float = 0.0
     bought: int = Field(default=0, description="Buy the dip: the saving days that bought")
+    account_xirr_net: float | None = Field(
+        default=None,
+        description="Buy the dip: the invested account's own net XIRR, without the cash (the "
+        "savings vehicles' row)",
+    )
     sales: list[SaleOut] = Field(default=[], description="Value averaging's sales")
 
 
@@ -742,6 +747,13 @@ VEHICLE_NOTES = (
     "untaxed (only a pension from 60 is); the pension itself is not modelled",
     "Chosen by the user (2026-12-04), not confirmed officially: the study fund's tax on the "
     "nominal gain above its ceiling",
+)
+
+
+VEHICLES_RULED = Assumption(
+    "Savings vehicles under a deposit rule: the funds get the deposits the rule bought; the "
+    "account's row leaves out the dip's cash, which would wait beside a fund alike, and counts "
+    "the money sold above the path"
 )
 
 
@@ -979,6 +991,7 @@ def rule_out(body: MarketRequest, service: BarService, ran: Accumulated) -> Depo
         interest=dipped.interest,
         interest_tax=dipped.interest_tax,
         bought=sum(dipped.bought),
+        account_xirr_net=result.xirr_net,
     )
 
 
@@ -1062,6 +1075,8 @@ def _run(
     years = (last - first) / 365.25
     growth = float(cpi.at(last) / cpi.at(first))
     rule = rule_out(body, service, ran)
+    if vehicles and rule is not None:
+        warnings.append(VEHICLES_RULED)
     return MarketResponse(
         assets=[_depth(a, last) for a in assets],
         earliest_start=max(first_day(a) for a in assets),

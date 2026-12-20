@@ -1710,7 +1710,7 @@
 1627. ‏[TY4] ‏Value averaging: השדות **Path return % a year** ‏(5), ‏**Above the CPI (real)** (מסומן), ‏**At most, times the typed amount** ‏(3) ו-**Sell above the path (with the tax by year)**, שמושבת כל עוד Tax timing הוא Once. ‏Run: מתחת לסיכום יש טבלה **Deposit rule** עם העמודות **Value averaging** ו-**Equal deposits**, ובה השורות Deposited, ‏Largest deposit, ‏Net value ו-Yearly return, net. מתחתיה השורה "The rule set N deposits; the plain side puts the same money in equal deposits on their dates." בטבלת Deposits הסכומים שונים זה מזה, בין 0 לפי 3 מההפקדה המוקלדת. ההפקדות החד-פעמיות נשארות כמו שהוקלדו.
 1628. ‏[TY4] ‏Tax timing **Every year, as the law does** ו-Sell above the path מסומן, ‏Run: בטבלה נוספת השורה **Sold above the path**, ומתחתיה טבלה באותו שם עם התאריכים והסכומים. ה-Net gain בסיכום כולל את מה שנמכר.
 1629. ‏[TY4] ‏Buy the dip: השדות **Fall from the peak %** ‏(10), ‏**Share of the cash that buys %** ‏(100), ‏**Cash earns the BoI rate less % a year** ‏(0.5) ו-**Tax on the cash’s interest %** ‏(15). ‏Run: טבלה עם העמודות **Buy the dip** ו-**As typed**, ובה השורה **Net value, with the cash**. מתחתיה: "N of M saving days bought. Cash left ₪X, after ₪Y of interest and ₪Z of its tax. The totals above count it; …". בסיכום, ‏Deposited הוא סכום ההפקדות כפי שהוקלדו, ו-Net value כולל את המזומן שנשאר.
-1630. ‏[TY4] ‏Buy the dip עם Fall from the peak 99: שגיאה מעל התוצאות, "No fall came that buys: every deposit stayed in cash; lower the fall".
+1630. ‏[TY4] ‏Buy the dip עם Fall from the peak 99: עם הפקדה חד-פעמית התוכנית רצה, ובשורה מתחת לטבלה כתוב "0 of M saving days bought". אחרי מחיקת ההפקדה החד-פעמית: שגיאה מעל התוצאות, "No fall came that buys: every deposit stayed in cash; lower the fall". עם **Savings vehicles** מסומן, שורת Market account בטבלת הקרנות היא החשבון בלי המזומן (‏Deposited הוא מה שנקנה), וב-Assumptions כתוב "Savings vehicles under a deposit rule: the funds get the deposits the rule bought; …".
 1631. ‏[TY4] ‏Glide: לכל טיקר שדה "‏SPY: weight on the sale day", ותיבה **In yearly steps**. עם SPY ‏60 ו-TLT ‏40, ומשקלים ביום המכירה SPY ‏20 ו-TLT ‏80: ‏Run, ובקיפול Assumptions מופיע "A glide path: each deposit buys the weights of its day, …". ‏Glide עם המשקלים של היום (‏60 ו-40) נותן בדיוק את ה-Net value של בלי glide.
 1632. ‏[TY4] ‏Planner › **Withdraw**, כשה-account הוא התוכנית של Market: עם Buy the dip יש warning "Buy the dip: the cash left went in on the last deposit day". עם value averaging, ‏Every year ו-Sell above the path: "Value averaging sold ₪X above its path before the withdrawals: …". עם glide: "The withdrawals keep the mix's weights: the glide path ends on their first day".
 1633. ‏[TY4] ‏Withdraw עם **Run the deposit years in every realization** (שני השלבים) וכלל הפקדה: ‏Simulate רץ, וב-Assumptions מופיעות הערות הכלל, למשל "Buy the dip on every realization: …" ו-"The vehicles get the amounts value averaging decided for the account".
@@ -1794,6 +1794,7 @@
   - **code-review ‏high** על `5dccac78..HEAD` מצא שניים, וכולם תוקנו עם בדיקות:
     1. הסיכום הראשי התעלם מהמזומן של ה-dip ומהמכירות מעל המסלול. עכשיו `with_rule` מכניס את המזומן ל-Net value, את ההפקדות המוקלדות ל-Deposited ואת ה-XIRR על התזרימים שלהן, ואת המכירות ל-Net gain. ‏Value at the end, העלויות וה-gross XIRR נשארים של החשבון, וכך כתוב גם בטבלה.
     2. ‏glide בצעדים שנתיים בתוכנית קצרה משנה לא זז אף פעם. עכשיו הוא מגיע ליעד ביום המכירה.
+  - **בדיקה אחרונה לפני push** מצאה שהתיקון הראשון שבר את טבלת הקרנות: שורת Market account נבנית מהסיכום, אז תחת dip היא כללה את המזומן, והקרנות קיבלו רק את מה שנקנה. עכשיו השורה בלי המזומן, שהיה ממתין גם ליד קרן. ‏Deposited בשורה הוא מה שנקנה, וה-XIRR הוא של החשבון עצמו (‏`account_xirr_net` החדש). תחת value averaging השורה כוללת את מה שנמכר מעל המסלול, כי הקרנות לא מוכרות. נוספה הערה "Savings vehicles under a deposit rule: …", ובדיקות API ו-vitest (‏`vehicleRows.test.ts`). ב-ADR נכתב גם שתחת dip, ‏Gross gain פחות מס רווחי ההון גדול מ-Net gain במס על הריבית.
   - **simplify:** לא רץ. הכפילות היחידה היא משפט הערה אחד שמופיע ב-`withdraw.py` וב-`withdraw_retire.py`, וכל אחד בהקשר אחר.
 - **בדיקות שרצו:**
   - חדשות: ‏`test_deposit_rules.py` עם golden model יומי של value averaging, חישובים ביד ו-properties, ‏`test_planner_deposit_rules.py` ובדיקת הדוגמה של דף הלמידה.
@@ -1803,8 +1804,8 @@
     - שלושת הקבצים רצו שוב: ‏36 passed.
   - ‏vitest של planner ו-store אחרי התיקונים: ‏428 passed.
   - ‏ruff, ‏format ו-pyright.
-  - ‏vitest מלא: ‏1,787 passed. ‏lint, ‏typecheck ו-prettier.
-  - ‏E2E של planner, ‏planner-settings, ‏digits ו-guide-coverage: ‏30 passed.
+  - לפני התיקונים: ‏vitest של planner, ‏store ו-components, ‏1,787 passed; ‏E2E של planner, ‏planner-settings, ‏digits ו-guide-coverage, ‏30 passed.
+  - על הקוד הסופי: בדיקות ה-API של ה-planner, ה-openapi, ‏equity defaults ו-rates scenario, ‏376 passed. ‏vitest מלא, ‏2,719 passed. ‏E2E של planner, ‏digits ו-guide-coverage, ‏27 passed. ‏lint, ‏typecheck, ‏prettier, ‏ruff ו-pyright נקיים.
   - לא צולמו מחדש צילומי מדריך: ברירת המחדל של הטופס היא As typed, ואין צילום של טופס Market כולו.
 - **מגבלות ידועות:**
   - value averaging מניח שהכסף להפקדה גדולה קיים.
