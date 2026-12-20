@@ -32,7 +32,7 @@
 - **‏Phase SA, תוספות קטנות (‏`docs/SA_PLAN.md`, סבב אחד SA1): גמור 2026-12-18 (‏ADR 0186), והדמו שלו בסוף "דמו שממתין לסוף" (צעדים 1326 עד 1341).** חיפוש עם 10 הסמלים האחרונים; ציור חדש במראה האחרון של הכלי (Use my default חוזר ל-default); הערה לכל סמל ב-legend, ב-Symbol details וב-watchlist (‏`app.db` בגרסה 3, ‏Claude לא קורא אותן); ייצוא הלוח ל-`.ics`; עונתיות לפי חודש, יום בשבוע ומפנה החודש בטאב Statistics עם Holm על כל התאים; ‏volume profile של הטווח הנראה, של כל סשן ושל טווח מצויר, מהנרות של הגרף.
 - **‏Phase PU, מדריך המשתמש (2026-12-02, `docs/GUIDE_PLAN.md`, ‏ADR 0087):** ‏**UG0 (המסגרת) ו-UG1 (פרק הגרף) הושלמו (2026-12-02), וממתינים לדמו.** ‏**UG2 (אינדיקטורים וניתוח) ו-UG3 (נתונים) הושלמו ב-session אחד (2026-12-02), וממתינים לדמו.** ‏**UG4 (אסטרטגיות) ו-UG5 (‏Markets, ‏Research ו-Planner) הושלמו ב-session אחד (2026-12-02), וממתינים לדמו.** ‏**UG6 (הסוכן על נייר) ו-UG7 (תקלות ו-FAQ, ‏Reference, קריאה של כל המדריך) הושלמו ב-session אחד (2026-12-03), וממתינים לדמו. ‏Phase PU גמור:** אחד-עשר פרקים, אין "todo" ב-`controls.json` (בדיקה דוחה), וטבלת הקיצורים נבנית מה-registry. המדריך באנגלית, בתוך האפליקציה (Learn pages → Guide, וכפתורי `?`). מעכשיו כל סבב AG מעדכן את `agents.md` ואת `controls.json` לפי ה-DoD.
 - **‏Phase M, הכסף של ישראל ושמירת הנתונים (`docs/PHASE_M_PLAN.md`, סבבים M0 עד M8):** ‏**M0 (גיבוי ושחזור) ו-M1 (‏E2E על Windows ב-CI) הושלמו (2026-12-03, ‏ADR 0091).** ‏**M2 (ריבית ואינפלציה לאורך זמן ב-Markets) ו-M3 (תרחיש ריבית ואינפלציה ב-Planner) הושלמו ב-session אחד (2026-12-03, ‏ADR 0093), וממתינים לדמו.** ‏**M4 (מס לאורך השנים) ו-M5 (שלושת כלי החיסכון זה מול זה) הושלמו ב-session אחד (2026-12-04, ‏ADR 0096), וממתינים לדמו.** ‏**M6 (פרישה בשני שלבים) הושלם (2026-12-04, ‏ADR 0099), וממתין לדמו.** ‏**M7 (דף לימוד על הריבית הריאלית וסקירה של כל Phase M, `docs/PHASE_M_REVIEW.md`) הושלם (2026-12-04), וממתין לדמו.** ‏**M8 (ההחלטות של המשתמש על הפתוחים של M4 עד M7, ריצות ארוכות ברקע עם אחוזים ו-Cancel, ‏ADR 0102) הושלם (2026-12-04), וממתין לדמו. ‏Phase M גמור.**
-- **‏Phase TY, טריניטי ותשואה: כללי משיכה, הפקדות, פילוגים והשוואת דירה מול שוק (‏`docs/TY_PLAN.md`, סבבים TY0 עד TY11): בעבודה. ‏TY0 (מה נחשב טוב יותר, ‏ADR 0199) גמור 2026-12-19, והדמו שלו בסוף "דמו שממתין לסוף" (צעדים 1560 עד 1572); ‏TY5 (עותק שנדגם מחדש ו-twin, ‏ADR 0200) גמור 2026-12-19 ב-session מקביל (צעדים 1573 עד 1584); ‏TY1 (יתרת יעד והזרמות, ‏ADR 0201) גמור 2026-12-19 (צעדים 1585 עד 1596); ‏TY2+TY3 (כללים שזזים עם השוק, צרכים לפי גיל והפותרים, ‏ADR 0203) גמורים 2026-12-20 (צעדים 1597 עד 1611); ‏TY6 (עוד דרכים לצייר את העולמות ומשבר בהתחלה, ‏ADR 0204) גמור 2026-12-20 ב-session מקביל (צעדים 1612 עד 1625); ‏TY4 (הפקדות שעוקבות אחרי המסלול, ‏ADR 0205) גמור 2026-12-20 (צעדים 1626 עד 1638); ‏TY7 (עד ארבע אפשרויות על תקציב אחד, ‏ADR 0206) גמור 2026-12-20 (צעדים 1639 עד 1652); הבא TY8+TY9.** המשתמש בחר 22 מתוך 34 הצעות. ‏10 sessions (‏TY2+TY3 ו-TY8+TY9 מאוחדים), כולם Opus 5.5: ‏xhigh ל-TY1, ‏TY4, ‏TY6 ו-TY7, ‏high לשאר. אף מספר קיים לא זז. המקום מול XY17 ו-UT9 הוא החלטה של המשתמש.
+- **‏Phase TY, טריניטי ותשואה: כללי משיכה, הפקדות, פילוגים והשוואת דירה מול שוק (‏`docs/TY_PLAN.md`, סבבים TY0 עד TY11): בעבודה. ‏TY0 (מה נחשב טוב יותר, ‏ADR 0199) גמור 2026-12-19, והדמו שלו בסוף "דמו שממתין לסוף" (צעדים 1560 עד 1572); ‏TY5 (עותק שנדגם מחדש ו-twin, ‏ADR 0200) גמור 2026-12-19 ב-session מקביל (צעדים 1573 עד 1584); ‏TY1 (יתרת יעד והזרמות, ‏ADR 0201) גמור 2026-12-19 (צעדים 1585 עד 1596); ‏TY2+TY3 (כללים שזזים עם השוק, צרכים לפי גיל והפותרים, ‏ADR 0203) גמורים 2026-12-20 (צעדים 1597 עד 1611); ‏TY6 (עוד דרכים לצייר את העולמות ומשבר בהתחלה, ‏ADR 0204) גמור 2026-12-20 ב-session מקביל (צעדים 1612 עד 1625); ‏TY4 (הפקדות שעוקבות אחרי המסלול, ‏ADR 0205) גמור 2026-12-20 (צעדים 1626 עד 1638); ‏TY7 (עד ארבע אפשרויות על תקציב אחד, ‏ADR 0206) גמור 2026-12-20 (צעדים 1639 עד 1652); ‏TY8+TY9 (ה-fan, ה-scatter, ה-waterfall ומפת נקודות האיזון ב-Compare, ‏ADR 0208) גמורים 2026-12-20 (צעדים 1663 עד 1678); הבא TY10.** המשתמש בחר 22 מתוך 34 הצעות. ‏10 sessions (‏TY2+TY3 ו-TY8+TY9 מאוחדים), כולם Opus 5.5: ‏xhigh ל-TY1, ‏TY4, ‏TY6 ו-TY7, ‏high לשאר. אף מספר קיים לא זז. המקום מול XY17 ו-UT9 הוא החלטה של המשתמש.
 - **‏Phase OP, תפעול: תהליך אחד, ‏CI שמדלג על מסמכים וחוב הדמו (‏`docs/OP_PLAN.md`, סבבים OP1 עד OP3): בעבודה. ‏OP1 (תהליך אחד ו-bundle קטן יותר, ‏ADR 0207) גמור 2026-12-20 (צעדים 1653 עד 1662); הבא OP2.** המשתמש בחר 3 מתוך 23 הצעות (4, ‏7 ו-10). שום מספר לא זז ושום מסך לא השתנה: רק הדרך שבה האפליקציה עולה, הדרך שבה ה-CI רץ והדרך שבה הדמו נבדק.
 - **פרופיל UX:** `.ux-profile.md` בשורש הריפו מגדיר את ChartLab ככלי צפוף (12–13px, שטח לחיצה של 28px לפחות, תנועה שקטה, הצבעים של TradingView). כל סקיל UX קורא אותו.
 - **החלטות D1–D6** (PLAN §7): המשתמש ביקש לממש S1–S3 בלי לבחור; אומצו ההמלצות: D2 = TA-Lib כתלות בדיקות אופציונלית (מדולג מקומית אם חסום), D4 = כולל KAMA, T3, ZLEMA, D6 = פאנל הגדרות חי.
@@ -1767,6 +1767,30 @@
    ```
    צפוי: הכול passed. ב-GitHub › Actions כל ה-jobs של ה-push ירוקים, וגם השלב החדש "One process serves the page (Windows PowerShell)".
 
+**‏TY8+TY9, ה-fan, ה-scatter, ה-waterfall ומפת נקודות האיזון ב-Compare (‏ADR 0208)**
+1663. ‏[TY9] ‏Planner › **Compare** › **Compare**: מתחת לתוצאות מופיעה כותרת חדשה **Where the end value comes from**, עם שני select-ים, **Values** (‏**Real (today's shekels)** כברירת מחדל) ו-**Steps** (‏**Detailed**). בגרף יש שורה לכל מדרגה (**Own money**, ‏**Top-ups**, ‏**Purchase tax**, ‏**Interest**, ‏**Rent**, ‏**Appreciation**, ‏**Gains tax**, ‏**Growth with dividends**, ‏**Inflation** ועוד), ובכל שורה פס לכל אפשרות בצבע שלה. השורה האחרונה היא **End value**.
+1664. ‏[TY9] ה-readout מעל ה-waterfall מראה בהתחלה "End value: Apartment ₪… · Market ₪…", אותם מספרים כמו הערך הריאלי בסוף בכרטיסים. ריחוף על שורה (למשל **Interest**) מראה את הסכום של כל אפשרות עם סימן (‏−₪… לעלות).
+1665. ‏[TY9] ‏**Steps** › **Grouped**: השורות מתקבצות ל-Own money, ‏Top-ups, ‏Interest and indexation, ‏Rent, ‏Costs and fees, ‏Taxes, ‏Growth ו-Inflation, ו-End value לא זז. ‏**Values** › **Nominal**: שורת **Inflation** נעלמת, ו-End value הוא הערך הנומינלי מהכרטיסים.
+1666. ‏[TY9] ‏**Draw the breakeven map**: הכפתור הופך ל-"Drawing the map…" עם פס התקדמות ו-**Cancel**, ואחרי כמה שניות מופיעה מפה: ‏Appreciation לרוחב (‏−2% עד 10%), ‏Market return לגובה (‏−2% עד 14%). תאים אפורים הם תיקו, כחול הוא יתרון לדירה, וכתום יתרון לשוק, בארבע דרגות לכל צד. יש קו בהיר שבו השתיים שוות, ונקודה של התוכנית כפי שהוקלדה. אם היא מחוץ למפה, היא מצוירת על הקצה ומתחת כתוב "Its point is off the map: it is drawn on the edge".
+1667. ‏[TY9] ריחוף על תא: ‏"Appreciation 4.00%, market return 5.00%: Apartment minus market ±₪…". המקרא מתחת למפה נותן את היתרון הגדול ביותר לכל צד. ‏**Values** › **Nominal** משנה גם את המפה. ‏**Cancel** באמצע הציור עוצר אותו, והתוצאות של Compare נשארות.
+1668. ‏[TY9] לחיצה שנייה על **Draw the breakeven map** לאותה תוכנית מחזירה את המפה מיד, בלי פס התקדמות. ‏**Run history** על אותה תוכנית: המפה נשארת על המסך. שינוי בטופס ו-**Compare**: המפה נעלמת עד שמציירים אותה שוב.
+1669. ‏[TY8] ‏**Run history**: אחרי כרטיסי ההיסטוריה יש כותרת **Net worth by month**. לכל אפשרות בזוג יש קו חציון, פס כהה (‏P25 עד P75) ופס בהיר (‏P10 עד P90). מתחתיו גרף **P(apartment > market) by month** עם קו 50% מקווקו. ריחוף על חודש מראה "Year N · Apartment ₪… (₪… to ₪…) · Market …", ובגרף השני את הסיכוי באותו חודש.
+1670. ‏[TY8] ה-P(apartment > market) בשנה האחרונה של הגרף שווה לכרטיס **P(apartment > market)** של ההיסטוריה. עם objective אחר (למשל **Net worth averaged over time**) הקו עוקב אחרי ה-objective, וההערה מתחת אומרת "By net worth averaged over time…". עם **Goal** או **Slope** ההערה אומרת שהסיכויים עוקבים אחרי השווי הנקי.
+1671. ‏[TY8] מתחת: **Apartment against market, one point each**, נקודה לכל חלון, עם אלכסון. ‏**Colour by** (‏**Market return** כברירת מחדל, ‏**Inflation**, ‏**Start year**) צובע את הנקודות בארבע דרגות לפי הרבעונים, ומתחת מקרא עם הטווחים. ריחוף על נקודה: "The start of 15/01/2010: Apartment ₪… · Market ₪… · Market return …%".
+1672. ‏[TY8] לחיצה על נקודה: הדף גולל אל **Net worth along the plan: The start of …**, והגרף מראה את השווי הנקי לאורך החלון הזה. הנקודה שנלחצה גדולה יותר, ויש כפתור **Back to the plan as typed** שמחזיר את הגרף של התוכנית. הכרטיסים לא משתנים.
+1673. ‏[TY8] ‏**Simulate** (‏Worlds 20): אותם שני גרפים על העולמות, וה-scatter עם **Colour by** של **Market return** ו-**Inflation** בלבד. לחיצה על נקודה: **Net worth along the plan: World 7**.
+1674. ‏[TY8] אותו עולם אחרי שינוי ב-Settings: מריצים Simulate, משנים את האינפלציה ב-Settings › Planner ולוחצים על World 3. המסלול הוא של העולם כפי שרץ (אותה אינפלציה, אותו seed ואותו מספר עולמות), לא של ההגדרה החדשה. גם המפה, אם מציירים אותה עכשיו, רצה על התוכנית שעל המסך.
+1675. ‏[TY8] עם שלוש אפשרויות: ב-fan הזוג מצויר עם פסים, והאפשרות השלישית כקו חציון מקווקו. מתחת יש גרף נוסף **P(best) by month** עם קו לכל אפשרות. ה-scatter מראה את הזוג שנבחר ב-**Pair to study**.
+1676. ‏[TY8, TY9] כל גרף חדש: גלגלת לזום, ‏Reset zoom, וכפתור **Download PNG** ששומר את הגרף עם המקרא שלו. בנושא בהיר (Settings › Appearance) המפה, ה-fan וה-waterfall קריאים, והאפור של התיקו בהיר.
+1677. ‏[TY8, TY9] דפי הלמידה: **The net worth fan**, ‏**One point per world or start**, ‏**Where the end value comes from** ו-**The breakeven map** נפתחים מהקישורים מתחת לגרפים. בכל אחד יש דוגמה (למשל ב-waterfall: ‏₪100,000 שהופכים ל-₪146,419 נומינלי ו-₪120,111 ריאלי), שבדיקה מחשבת.
+1678. ‏[TY8, TY9] הבדיקות של הסבב על Windows:
+   ```powershell
+   cd $HOME\chartlab
+   cd backend; uv run python -m pytest tests/unit/planner tests/api/test_planner_fan.py tests/api/test_planner_map.py tests/api/test_planner_waterfall.py tests/api/test_ty8_unchanged.py tests/property/test_fan_properties.py tests/unit/test_learn_pages.py tests/unit/test_guide.py -q; cd ..
+   cd frontend; npx vitest run src/planner src/styles; npm run e2e -- --trace off e2e/planner.spec.ts e2e/planner-settings.spec.ts e2e/digits.spec.ts e2e/guide-coverage.spec.ts; cd ..
+   ```
+   צפוי: הכול passed. ב-GitHub › Actions כל ה-jobs של ה-push ירוקים, כולל Windows.
+
 ## כללים קבועים
 הכללים עצמם (שפה, ‏Git ומיזוג `origin/main` לפני push, ה-pipeline אחרי מימוש, סוף סבב ובדיקת ה-CI, ‏Smart App Control, נתונים, ‏Alpaca) נמצאים ב-`CLAUDE.md`, ולא חוזרים כאן (‏V8-8). כאן רק מה שאין שם:
 - **‏Review 3:** לכל ממצא חשוב יש בדיקה שנכשלת לפני התיקון. הממצאים נרשמים ב-`docs/REVIEW3.md`.
@@ -1803,6 +1827,44 @@
 - **גיבויים (‏M0):** בבדיקות ה-thread כבוי (`backup_thread=False` ב-conftest, ‏`BACKUP_THREAD=0` ב-E2E), ולכן אין אזהרה לפני הגיבוי הראשון.
 
 ## יומן sessions
+### 2026-12-20 — ‏Phase TY: ‏TY8 ו-TY9, ה-fan, ה-scatter, ה-waterfall ומפת נקודות האיזון (‏ADR 0208)
+- **לפני הסבב:** עשר שאלות בעברית (ב-`docs/TY_PLAN.md`, ‏"Answers (2026-12-20, before TY8 and TY9)"). תשע לפי ההמלצה: צבע לפי תשואת השוק, שני scatter-ים (כל אחד בתוצאות שלו), הזוג עם פסים והשאר כקו חציון, ה-fan לפי השווי הנקי, מדרגת Inflation לפי התאריך, רשת 13×17 בצעד של נקודה, צירים קבועים, נקודת היום לפי התוכנית כפי שהוקלדה, ו-select אחד ל-waterfall ולמפה. באחת נבחר לא המומלץ: ה-waterfall **מפורט, עם מתג לקיבוץ**.
+- **מה נבנה:**
+  - **מנוע:**
+    - `app/planner/fan.py`: כל realization נקראת באותו חודש מהיום הראשון שלה, עד 240 חודשים ועוד האחרון. ‏P10 עד P90 של השווי הנקי הריאלי, ‏`lead` (‏P(A>B) לפי ה-objective כאילו התוכנית נגמרה באותו חודש, תיקו חצי) ו-`best` (‏P(best), תיקו של k מקבל 1/k). ‏`mix_return` ו-`inflation_rate` לצבעים של ה-scatter.
+    - `app/planner/waterfall.py`: המדרגות של כל אפשרות, נומינלי וריאלי. הנומינלי מסתכם בדיוק לערך בסוף, והריאלי (כל סכום מנוכה ביום שלו, ועוד מדרגת Inflation) לערך הריאלי. הקרן שנפרעה היא לא מדרגה.
+    - `app/planner/breakeven_map.py`: 221 ריצות בשיעורים קבועים, וקו A=B בכל שורה דרך `study.breakeven`. נקודת היום.
+  - **API:**
+    - `StudyResponse.fan` ו-`SimulateResponse.fan` (‏`FanOut`, עם `FanBandOut`); לכל חלון ועולם `market_return` ו-`inflation`, ולחלון גם `x_wealth_real` ו-`y_wealth_real`.
+    - `RunResponse.waterfall`.
+    - `POST /planner/simulate/world`, ‏`POST /planner/study/window` (‏`PathOut`), ו-`POST /planner/map` עם ה-job שלו.
+  - **frontend:**
+    - חמישה רכיבים על ערכת הגרפים של UT6: ‏`PlannerFanChart`, ‏`PlannerOddsChart`, ‏`PlannerScatter`, ‏`PlannerWaterfall`, ‏`PlannerBreakevenMap`, ועוד `PlannerSpread`, ‏`PlannerRunCharts` ו-`plannerCharts.ts`.
+    - ‏PlannerCompare שומר את הבקשות שנתנו את התוצאות (`shown.bodies`, עם מה ש-Settings מילאו), כדי שלחיצה על נקודה והמפה ישאלו על התוכנית שעל המסך. המפה ב-job משלה, נשמרת לפי הבקשה, וכישלון שלה לא מוחק את ההשוואה.
+    - הפלטה של המפה: ‏`--color-map-a`, ‏`--color-map-b`, ‏`--color-map-zero` בשני הנושאים, עם ארבעה צעדי `color-mix`. נבדקה ב-validator של dataviz. ה-light end נכשל בכוונה (הצעד החלש ליד האפור), ולכן הערך תמיד ב-readout. ‏`#eb6834` הוחלף ב-`#d9561f`, ו-`tokens.test.ts` שומר את הכלל.
+  - **מסמכים:** ארבעה דפי למידה (‏`net-worth-fan`, ‏`outcome-scatter`, ‏`waterfall`, ‏`breakeven-map`) עם דוגמאות שבדיקה מחשבת, המדריך (`planner.md` ו-`controls.json`), שני צילומים חדשים (`planner-compare-waterfall.png`, ‏`planner-compare-fan.png`), ‏ADR 0208, ‏README, ‏ROADMAP ו-TY_PLAN.
+- **pipeline:**
+  - **ponytail ‏full:** שלושה קיצוצים: התנאי שהסתיר את **Colour by** עם צבע אחד (שני הקוראים תמיד נותנים שניים או יותר), ברירות המחדל של `pair` ו-`pick` ב-`PlannerStudy` שאף אחד לא השתמש בהן, ושלושה exports מיותרים. ה-backend לא דרש שינוי.
+  - **code-review ‏high** על `27469225..HEAD` מצא שניים, ושניהם תוקנו עם בדיקות שנכשלו קודם:
+    1. לחיצה על נקודה והמפה שלחו את הבקשה בלי האינפלציה ומספר העולמות ש-Settings מילאו, והשרת מילא אותם שוב לפי Settings של אותו רגע. אחרי שינוי ב-Settings, העולם שנלחץ חושב באינפלציה החדשה ולא התאים לנקודה. עכשיו הבקשות נשמרות עם `used` של התוצאה (`asRan`).
+    2. לחיצה בזמן ש-Run history או Simulate רצים יכלה לחזור אחרי התוצאות החדשות ולהראות עולם ישן מעליהן. ‏Back לא ביטל לחיצה שעוד ממתינה. עכשיו תוצאות חדשות ו-Back מבטלים כל לחיצה ממתינה (`dropPick`).
+  - **simplify:** לא רץ. ה-ponytail כבר קיצץ, והעזרים המשותפים (`yearTicks`, ‏`quartiles`, ‏`lineParts`) כבר במקום אחד.
+- **תוך כדי:** ‏OP1 נדחף ל-`main` במקביל ולקח את ADR 0207 ואת צעדים 1653 עד 1662. לכן ה-ADR של הסבב הזה עבר ל-0208, וצעדי הדמו שלו ל-1663 עד 1678.
+- **עוד תוך כדי:** ה-`BandOut` של ה-fan התנגש בשם עם `BandOut` של הערכת הסוכן. ה-OpenAPI שינה את שם שניהם, וה-typecheck של `evaluation.ts` נשבר. השם עכשיו `FanBandOut`.
+- **בדיקות שרצו:**
+  - חדשות:
+    - backend: ‏`test_fan.py`, ‏`test_waterfall.py`, ‏`test_fan_properties.py`, ‏`test_planner_fan.py`, ‏`test_planner_waterfall.py` ו-`test_planner_map.py`. גם הקלטה של Compare לפני הסבב (`test_ty8_unchanged.py`) ודוגמאות דפי הלמידה.
+    - frontend: בדיקה לכל רכיב, זרימת PlannerCompare (מפה עם cache, כישלון מפה, עולם וחלון שנלחצו, הבקשה כפי שרצה ולחיצה שמאחרת), והפלטה ב-`tokens.test.ts`.
+    - E2E: ‏waterfall, מפה, ‏fan, ‏scatter ולחיצה על חלון ועל עולם.
+  - ‏pytest מלא בארבעה shards: ‏14,477 passed ונכשלה אחת, ‏`test_compares_simulation_reads_as_before` של DEF8. היא נכשלה כי ה-`fan`, וה-`market_return` וה-`inflation` של כל עולם, הם שדות חדשים בתשובה. המספרים עצמם לא זזו. הם נוספו לרשימת השדות החדשים של הבדיקה (כמו השדות של TY7), והקובץ עובר.
+  - ‏vitest מלא: ‏2,761 passed. ‏lint, ‏typecheck, ‏prettier, ‏ruff ו-pyright נקיים.
+  - ‏E2E: ‏planner, ‏planner-settings, ‏digits ו-guide-coverage, ‏32 passed. אחרי ה-merge עם OP1 (עכשיו על ה-build, עם הטאבים שנטענים בפתיחה הראשונה) רצו שוב planner, ‏planner-settings ו-guide-coverage: ‏25 passed.
+  - אחרי ה-merge גם: ‏vitest של `src/planner`, ‏`src/styles`, ‏App ו-RightSidebar (‏567 passed), ‏test_learn_pages, ‏test_guide, דוגמאות דפי הלמידה, ‏test_planner_defaults ו-test_ui (‏496 passed), ו-ruff, ‏pyright, ‏eslint, ‏tsc ו-prettier נקיים.
+- **מגבלות ידועות:**
+  - החלונות של ההיסטוריה חופפים, ולכן הפסים של ה-fan נראים בטוחים יותר ממספר התקופות הבלתי תלויות.
+  - השיעורים במפה קבועים (בלי סדר תשואות ובלי מתאם), וכל חשבון מחזיק נכס אחד.
+  - נקודות שמתלכדות ב-scatter מצוירות זו על זו, והלחיצה תופסת את העליונה.
+
 ### 2026-12-20 — ‏Phase OP: ‏OP1, תהליך אחד ו-bundle קטן יותר (‏ADR 0207)
 - **הבקשה:** מתוך 23 הצעות של המחקר, המשתמש בחר 4, ‏7 ו-10, וקרא להן Phase OP (תפעול). בכל ארבע השאלות לפני המימוש הוא בחר בהמלצה: הכתובת נשארת `http://localhost:5173`, החלון נשאר כמו היום, ה-E2E וצילומי המדריך רצים על ה-build, ושם ה-Phase הוא OP.
 - **מה נבנה:**
