@@ -1,0 +1,911 @@
+# ארכיון הדמו: צעדים שנסגרו
+
+הצעדים של "דמו שממתין לסוף" ב-`HANDOFF.md` שנסגרו, כמו שהם, לפי המסלול שלהם ובאותם מספרים. מתחת לכל צעד כתוב מה סגר אותו. המיון נעשה ב-OP3 (2026-12-20, ‏ADR 0210):
+- **בדיקה:** בדיקה אוטומטית (E2E, ‏vitest או pytest) שמבצעת את הצעד ומאמתת את התוצאה שלו. שם הבדיקה מופיע ליד הצעד.
+- **CI:** בלוק "הבדיקות על Windows", שה-CI מריץ בכל push (ב-ubuntu וב-Windows).
+- **כפול:** צעד אחר ברשימה בודק את אותו הדבר. המספר שלו מופיע ליד הצעד.
+- **הוסר:** סבב מאוחר יותר הסיר או החליף את מה שהצעד מתאר.
+- **הכנה:** צעד הכנה של מסלול שלא נשאר בו צעד פתוח.
+‏1585 עד 1588 משמשים גם את XY18 וגם את TY1: התגית מבדילה ביניהם.
+
+## מסלול Phase UX: להתחיל כאן (‏UX0 עד UX11, ‏UX13 ו-ADR 0117; תשובת המשתמש לפני UX13)
+
+245. ‏[UX0] בפינה של הגרף אין לוגו. בסרגל התחתון, מימין, יש הקישור "Charts by TradingView". ב-Settings › About מופיעים ההודעה, הקישור והרישיון.
+   **נסגר (בדיקה):** frontend/src/chart/ChartEngine.test.ts::draws no attribution logo (attributionLogo false); frontend/src/components/BottomBar.test.tsx::ends with the chart library's attribution link; frontend/src/components/AboutSettings.test.tsx::shows the attribution notice, the link to TradingView and the licence
+247. ‏[UX11, ‏UX13] חלון ברוחב 1440 ומעלה: ‏Undo, ‏Redo, הנושא וה-snapshot נמצאים בסרגל. בחלון צר יותר הם עוברים לתפריט **More** (⋯). ‏Esc סוגר את התפריט, והפוקוס חוזר לכפתור.
+   **נסגר (בדיקה):** frontend/src/components/TopToolbar.test.tsx::shows the chart's controls on the chart only (Undo, Redo, Take a snapshot, Switch to light theme in the bar); frontend/src/components/MoreMenu.test.tsx::is not there when the bar has room for every button (1440); frontend/src/components/MoreMenu.test.tsx::holds what the width leaves out, in order (1280: Undo, Redo, theme, shortcuts, Copy image, Download PNG); frontend/src/components/MoreMenu.test.tsx::Esc closes it and gives the focus back to the button; frontend/e2e/multichart.spec.ts::a small chart: one legend line, its indicators folded; More holds what the bar leaves out (More under 1440 with Undo, Esc gives focus back, no More at 1440)
+253. ‏[UX13] בזמן Backfill שרץ (צעד ה-backfill ברשימה הקיימת), הצ'יפ "Backfill N%" בסרגל העליון פותח את Data quality, ולא את Settings.
+   **נסגר (בדיקה):** frontend/src/components/RunStatus.test.tsx::the Backfill chip opens its table, the Data quality tab (UX13) (click opens the chart view with sidebarTab quality)
+255. ‏[UX8] לבחור את ה-Example ‏MA 20/50 ו-Run backtest: המספרים מופיעים רק בפאנל התוצאות. לשנות פרמטר ולרענן (F5): ה-toast ‏"Draft restored · Discard" והתג "Unsaved changes".
+   **נסגר (בדיקה):** frontend/e2e/strategy.spec.ts::Strategy tab: a profile, an example and a Python file, their signals, save and reload (Hindsight ceiling in the Results panel, no Backtest/Performance table in the tab); frontend/e2e/strategy.spec.ts::C0: a calendar rule built in the editor, filled at its own open and close (Unsaved changes, reload shows the Draft restored status and Unsaved changes); frontend/src/store/strategyStore.test.ts::says a draft was restored, and Discard goes back to the saved version
+257. ‏[UX6] ‏Save על שורה ב-Leaderboard: ‏"Saved as …" ושלושה כפתורים: See its recommendations, ‏Start an account, ‏Open in the tab.
+   **נסגר (בדיקה):** frontend/src/components/Leaderboard.test.tsx::saves a row as the next version and opens it in the tab (Saved as, Open in the tab); frontend/src/components/Leaderboard.test.tsx::after Save: its recommendations, and Start an account only on a model with an edge (UX6); frontend/e2e/strategy.spec.ts::B7a: a leaderboard run in the background, ranked, its top saved and opened
+261. ‏[UX7] ‏Compare: לכל אפשרות יש סיכום, ותרחיש שמור יכול להיות אפשרות B.
+   **נסגר (בדיקה):** frontend/src/planner/PlannerCompare.test.tsx::says what each option holds and lists the inputs that differ (UX7); frontend/src/planner/PlannerScenarios.test.tsx::loads one option of a scenario as option B, option A as it is (UX7)
+264. ‏[UX6] ‏Agents נפתח על הפרופיל של המודל השמור האחרון. בלי מודל שמנצח buy-and-hold, ‏Start an account מושבת, ולידו שורה שמסבירה למה.
+   **נסגר (בדיקה):** frontend/src/agents/AgentsPage.test.tsx::opens on the newest model's profile when the current one has none; frontend/e2e/number-fields.spec.ts::every money field shows 10,000,000 whole at ${width} px (Start an account disabled, with the text beats buy-and-hold: save one)
+270. ‏[UX13] הבדיקות של הסבב על Windows:
+   ```powershell
+   cd $HOME\chartlab
+   cd frontend; npm run e2e -- --trace off e2e/digits.spec.ts e2e/guide-coverage.spec.ts
+   ```
+   צפוי: הכול passed.
+   **נסגר (CI):** CI
+
+## ‏Chart
+
+8. ‏[AG3, UG6–UG7] ‏`?` על הגרף: בשורה Redo מופיעים `Ctrl+Y` וגם `Ctrl+Shift+Z`, ומתחת לטבלה "On a Mac, Cmd stands for Ctrl.". ה-`?` של הדיאלוג פותח את Reference → Keyboard shortcuts, עם אותה טבלה כמו בדיאלוג.
+   **נסגר (בדיקה):** frontend/src/components/ShortcutsDialog.test.tsx::opens with ?, lists the shortcuts, closes with Esc and gives focus back (Ctrl+Shift+Z and 'On a Mac, Cmd stands for Ctrl.'); frontend/src/components/shortcuts.test.ts::lists every shortcut of the registry, in its order, and no other (the guide Reference's Keyboard shortcuts table equals the registry the dialog renders, incl. Redo `Ctrl+Y` `Ctrl+Shift+Z`); frontend/src/components/GuideButton.test.tsx (a dialog's ? opens its guide section) with ShortcutsDialog guide='guide-reference#keyboard-shortcuts' checked by backend/tests/unit/test_guide.py::test_every_section_a_question_mark_opens_is_a_heading; smoke.spec.ts::? lists the keyboard shortcuts (on the chart)
+
+## ‏Chart › Strategy (בסרגל הצד)
+
+9. ‏[AG1a] ‏Strategy → Leaderboard של כל פרופיל: המשפחות "by a limit" ו-"by a stop" מופיעות ומדורגות.
+   **נסגר (בדיקה):** backend/tests/api/test_leaderboard.py::test_families_defaults_and_no_run (the API's families per profile: Position has rsi_pullback_limit and channel_breakout_stop, Day vwap_reversion_limit and opening_range_stop, Long-term 7 families) and ::test_a_planted_edge_is_found_and_saves_as_v1_then_v2 (14 ranked rows: 7 families x 2 sides); backend/tests/unit/test_families.py::test_every_profile_has_a_limit_and_a_stop_family
+11. ‏[AG1a] ‏backtest של אסטרטגיה ישנה (market) נותן בדיוק את המספרים שהיו לפני.
+   **נסגר (בדיקה):** backend/tests/api/test_backtest.py::test_a_priced_entry_order_counts_what_it_missed (a market strategy: 0 expired, 0 cancelled, and the explicit market entry == the default run); backend/tests/golden/test_backtest_golden.py::test_the_engine_equals_its_golden_model (market orders against the scalar golden model)
+
+## ‏Markets
+
+13. ‏[M2–M3] ‏Markets → Israel, החלק "Israel over time": שבעה גרפים קטנים (ריבית בנק ישראל, ריבית ריאלית, אינפלציה ל-12 חודשים, שינוי חודשי במדד, ‏USD/ILS, ומשכנתאות חדשות צמודות ולא צמודות), עם בחירת טווח. מעבר עם העכבר מציג ערך ותאריך.
+   **נסגר (בדיקה):** backend/tests/api/test_markets.py::test_the_macro_history_from_the_offline_snapshots (the seven series in order: boi_rate, real_rate, inflation, cpi_monthly, usd_ils_boi, mortgage_fixed_cpi, mortgage_fixed_unlinked); frontend/src/markets/MacroHistoryCard.test.tsx::charts each series with its last value, and asks for another range; e2e/markets.spec.ts::the market overview (Israel over time: Range 'Since 1994', the hover reads '10.00% (27/01/1994)')
+14. ‏[M2–M3] בגרף Real rate, ריחוף מעל מדרגה: היא נופלת ב-16 בחודש (כשהמדד של החודש הקודם ידוע) או ביום של החלטת ריבית, אף פעם לא קודם.
+   **נסגר (בדיקה):** backend/tests/unit/macro/test_derived.py::test_the_real_rate_takes_the_known_month_and_no_other (moves on the 16th or on a decision's day, never before), ::test_later_prints_never_change_the_value_on_a_day, ::test_a_month_is_known_from_the_16th_of_the_next_one; e2e/markets.spec.ts (Real rate: −2.13% on 16/09/2026)
+
+## ‏Planner › Market
+
+17. ‏[M2–M3] ‏Planner → Market → Inflation: לסמן "Use a rate and inflation scenario". הצעד הראשון מתמלא בריבית ובאינפלציה של היום. להוסיף צעד ("Add a step"), למשל מחודש 24 ריבית 3.25 ואינפלציה 5.
+   **נסגר (בדיקה):** e2e/planner.spec.ts::a rate and inflation scenario in every tab (checks 'Use a rate path', Step 1 fills with today's 0.25 rate and 2.4 inflation, 'Add a step' adds step 2). Label renamed from 'Use a rate and inflation scenario' to 'Use a rate path' (UX6)
+20. ‏[M4–M5] ‏Tax base → "By the law (CPI for ₪ assets, USD/ILS for dollar ones, capped)": נכס שקלי צמוד למדד ונכס דולרי לשער.
+   **נסגר (בדיקה):** backend/tests/unit/planner/test_tax_years.py::test_by_the_law_at_the_end_a_gain_below_inflation_is_not_taxed_nor_a_loss (₪ asset by the CPI, capped; dollar asset by USD/ILS); PlannerMarket.test.tsx::taxes every year on request (selects base 'law', sent base: 'law'); backend/tests/api/test_planner_tax_years.py::test_each_choice_says_what_it_simplifies ('By the law' note). Field now named 'Taxed on'
+21. ‏[M4–M5] לסמן "Rebalance to the weights every year (with the tax by year)". התיבה כבויה כשהמס בסוף.
+   **נסגר (בדיקה):** PlannerMarket.test.tsx::taxes every year on request (Rebalance checkbox disabled until Tax timing is 'yearly', then sent rebalance: true); backend/tests/api/test_planner_tax_years.py::test_a_plan_taxed_every_year_has_a_row_a_year (rebalancing sells before the end) and ::test_rebalancing_needs_the_tax_by_year
+22. ‏[M4–M5] לסמן "Count a loss as a tax shield": מס שלילי על הפסד, עם הערה שזה לא החוק.
+   **נסגר (בדיקה):** backend/tests/unit/planner/test_tax_years.py::test_a_loss_counted_as_a_shield_returns_its_tax (tax −500 on a loss); backend/tests/api/test_planner_tax_years.py::test_each_choice_says_what_it_simplifies (shield: 'not the law' in the notes)
+23. ‏[M4–M5] ב-Assets, העמודה Withheld %, למשל 25 לנכס אמריקאי: המס על הדיבידנד בישראל יורד עד גובה הזיכוי.
+   **נסגר (בדיקה):** backend/tests/unit/planner/test_tax_years.py::test_the_tax_withheld_abroad_is_credited_up_to_israels; PlannerMarket.test.tsx::taxes every year on request (types 25 in 'Withheld abroad 1', sent withheld_abroad_pct 25). Column now 'Withheld'
+25. ‏[M4–M5] לשים 0 בכל עמלה ובכל מס: של החשבון (מס רווחי הון, מס דיבידנד, דמי הפקדה, עמלות קנייה ומכירה ודמי חשבון) ושל שתי הקופות (דמי ניהול, דמי הפקדה ומס). ארבע השורות שוות.
+   **נסגר (בדיקה):** backend/tests/unit/planner/test_vehicles.py::test_without_tax_and_fees_the_three_are_the_same_money (study fund, provident lump sum and provident annuity all equal the account's net value); backend/tests/api/test_planner_vehicles.py::test_without_tax_and_fees_the_three_are_the_same_money
+
+## ‏Planner › Compare
+
+28. ‏[M2–M3] מתחת לתוצאות יש "With and without the rate and inflation scenario": טבלה של עם ובלי, ושני גרפים (הריבית והמדד של התרחיש מול ההיסטוריה).
+   **נסגר (בדיקה):** e2e/planner.spec.ts::a rate and inflation scenario in every tab (region 'With and without the rate path', its table of 5 rows, the two images: Bank of Israel rate % and CPI, the scenario against history). Heading renamed from '... the rate and inflation scenario' (UX6)
+29. ‏[M2–M3] לבחור "A period of history, moved to the plan’s start" ו-Period from 2008-01: ‏Compare רץ. תקופה מאוחרת מדי (למשל 2020-01 לתוכנית ארוכה) נדחית בהודעה "The period from 2020-01 covers … months".
+   **נסגר (בדיקה):** e2e/planner.spec.ts::a rate and inflation scenario in every tab (Path 'period', Period from 2008-01: Compare runs; 2020-01: alert 'The period from 2020-01 covers', no results); backend/tests/api/test_rates_scenario.py::test_a_period_too_short_for_the_plan_is_refused
+
+## ‏Planner › Withdraw
+
+30. ‏[M2–M3] ‏Withdraw (עם תוכנית מ-Market), ‏Study ו-Simulate: רצים עם התרחיש. בלי תרחיש, כל מספר זהה למה שהיה לפני הסבב.
+   **נסגר (בדיקה):** backend/tests/api/test_rates_scenario.py::test_every_reader_takes_the_scenarios_path (withdraw, withdraw/study, withdraw/simulate and withdraw with the Market plan run 200 on the scenario's path) and ::test_withdraw_continues_a_handed_over_plans_scenario...; backend/tests/api/test_planner_baseline.py::test_no_scenario_moves_no_number (every answer equals the recording; its numbers date from M3 1c98040a, before M6 d4f283f8; the UX4 re-record 63e264d5 moved no number, only warning texts)
+31. ‏[M4–M5] ‏Compare ו-Withdraw (עם תוכנית מ-Market) רצים עם Every year. ‏Withdraw מקבל את ה-lots אחרי המס של השנה האחרונה, עם ההפסד שנצבר, בלי מס כפול.
+   **נסגר (בדיקה):** backend/tests/api/test_planner_tax_years.py::test_the_withdrawals_pay_no_tax_twice (Withdraw takes the lots after the last year's tax: taken and tax equal the Market plan's) and ::test_compare_takes_the_tax_by_year (Compare run, study and simulate)
+39. ‏[M6] בלי התיבה "Run the deposit years in every realization": כל מספר של Withdraw (‏Run, ‏Run history, ‏Simulate) זהה למה שהיה לפני.
+   **נסגר (בדיקה):** backend/tests/api/test_planner_baseline.py::test_no_scenario_moves_no_number and backend/tests/api/test_planner_baseline_tax.py::test_no_new_choice_moves_no_number (withdraw, withdraw/study, withdraw/simulate and the Market plan's withdraw equal the recording; its numbers were recorded at M3 1c98040a and M4 e329feb2, before M6 d4f283f8; the UX4 re-record 63e264d5 changed 0 of 36,384 + 11,642 numbers, only 5 warning texts)
+
+## ‏Agents › Recommendations
+
+43. ‏[AG1b] ‏As of יום עבר: הלוח של אותו יום.
+   **נסגר (בדיקה):** e2e/agents.spec.ts::AG1b-AG4 (As of 30/06/2005: 'as of 30/06/2005'); backend/tests/api/test_recommendations.py::test_a_past_days_board_reads_only_the_bars_closed_then
+44. ‏[AG3] כרטיס בלי גודל: הטקסט "No size" מונה את כל הסיבות (אין יחידה, תחזית תנודתיות, ‏VaR, ‏stop).
+   **נסגר (בדיקה):** frontend/src/agents/ticketText.test.ts::an entry with no size names every cause the engine has (NO_SIZE, the text of the card's 'No size:' line: buys no unit, volatility forecast, VaR cap, stop for a size by risk)
+45. ‏[AG4] מתחת לכרטיסים: Portfolio עם Equal ו-Risk parity, וטבלה של Symbol, ‏Weight, ‏Amount, ‏Units ו-Cut by, ו-Cash left.
+   **נסגר (בדיקה):** frontend/src/agents/BoardPortfolio.test.tsx::shows the capital over the tickets, equally or by risk parity, with the limit that cut (rows: symbol, weight, amount, units, 'per-symbol limit'; Cash left; the Risk parity radio); backend test_recommendations.py::test_a_planted_edge_ranks_first (equal and risk_parity portfolios)
+60. ‏[AG7] בלי `ANTHROPIC_API_KEY`: במקום הכפתור כתוב "Claude is off: …", וכל השאר עובד כמו קודם.
+   **נסגר (בדיקה):** frontend/src/agents/TicketWhy.test.tsx::says how to turn Claude on, and nothing breaks without it ('Claude is off, so it cannot explain a recommendation', no Explain button); e2e/agents.spec.ts::AG1b-AG4 runs the rest of the Agents screen with Claude off (Reviews tab 'Claude is off, so it cannot review', paper agent, unconditional; the ticket's own note there is inside `if (edge)`)
+
+## ‏Agents › Accounts
+
+63. ‏[AG4] ב-Start an account, מתחת לסכום מופיעות המגבלות של הפרופיל (Exposure 100, ‏Per symbol 25, ‏Positions 12, ‏Daily loss off, ‏Kill switch 20). אפשר לכבות מגבלה בתיבת הסימון שלה או לשנות את הערך.
+   **נסגר (בדיקה):** frontend/src/agents/StartAccountPanel.test.tsx::starts the chosen model with the shekels and the limits (Positions 12, 'Daily loss: off', a limit turned on/off by its checkbox, sent exposure 100, per symbol 25, positions 12); backend/tests/api/test_agent_settings.py (Position kill switch 20 by default)
+74. ‏[AG3] בלי מפתחות: מופיעה ההערה "No SIP access", וההשוואה עצמה עובדת.
+   **נסגר (בדיקה):** frontend/src/agents/ReconciliationTab.test.tsx::a proposal names the profile and changes nothing; no SIP access is said; backend/tests/api/test_reconcile.py::test_on_the_same_bars_every_decision_is_the_same (no keys: every fill NO_TAPE, tape false, the report made)
+75. ‏[AG3] בטאב Journal של החשבון: מספר השורות לפני ההשוואה ואחריה זהה. ההשוואה לא כותבת ליומן.
+   **נסגר (בדיקה):** backend/tests/api/test_reconcile.py::test_on_the_same_bars_every_decision_is_the_same (the journal read after reconciling equals the rows before)
+
+## ‏Agents › Paper agents
+
+87. ‏[AG8] ‏replay של 2005–2006 על מודל שהנתונים שלו מגיעים מאוחר יותר: בכותרת של ה-agent מופיע הסימון "In-sample" (בריחוף: "Bars up to …: those results are not forward evidence").
+   **נסגר (בדיקה):** e2e/agents.spec.ts::AG1b-AG4 (a replay of 2005-2006 on the model's data: 'In-sample' with title 'Bars up to ...: those results are not forward evidence')
+88. ‏[AG8] ‏agent ‏forward שהתחיל בעבר: ה-Evaluation שלו סופר רק את ה-sessions שאחרי הנתונים של המודל שלו.
+   **נסגר (בדיקה):** backend/tests/api/test_evaluation.py::test_a_forward_agent_started_on_its_model_s_data_counts_from_the_session_after_it
+89. ‏[AG0] דרך ה-API (‏`http://localhost:8000/docs` או PowerShell): לשמור אסטרטגיה, ליצור agent מסוג replay על AAPL ו-SPY ‏(2020–2021), להריץ עד 2020-12-31 ואז עד הסוף. ה-equity שווה להרצת watchlist על אותן מניות.
+   **נסגר (בדיקה):** backend/tests/api/test_agents.py::test_an_agent_on_symbols_is_their_watchlist_portfolio (equity equals the watchlist run) and ::test_a_run_appends_what_became_known_and_a_look_back_nothing (AAPL and SPY to 2020-12-31 then to the end: the same events as one run)
+90. ‏[AG0] ‏`GET /api/agents/{id}/journal`: שורת start, ‏orders ו-fills לפי סדר הסגירה, ושורת run לכל ריצה.
+   **נסגר (בדיקה):** backend/tests/api/test_agents.py::test_a_run_appends_what_became_known_and_a_look_back_nothing (a start row first, a run row ending each run, rows in order by seq)
+91. ‏[AG0] ‏PUT אחרי ההתחלה מחזיר 409. ריצה אחורה (cursor מוקדם) לא כותבת כלום.
+   **נסגר (בדיקה):** backend/tests/api/test_agents.py::test_a_started_agent_refuses_any_change (PUT after the start: 409 agent_started) and ::test_a_run_appends_what_became_known... (a run back to an earlier cursor appends nothing)
+92. ‏[AG0] ‏agent מסוג forward רץ עד הנר האחרון שנסגר.
+   **נסגר (בדיקה):** backend/tests/api/test_agents.py::test_a_forward_agent_runs_to_the_clock (runs to the last closed bar)
+93. ‏[AG1b] מחיקה של agent עם אישור בשם.
+   **נסגר (בדיקה):** e2e/agents.spec.ts::AG1b-AG4 (Delete: the confirmation names 'E2E replay', 'Delete E2E replay' removes it)
+
+## ‏Settings (גלגל השיניים)
+
+100. ‏[M0–M1] ‏Settings → Data: הגיבוי האחרון של app.db ושל bars.db, כמה נשמרים ואיפה, ו-Back up now. לחיצה מוסיפה גיבוי לרשימה.
+   **נסגר (בדיקה):** frontend/src/components/DataSettings.test.tsx::shows none yet, then the backup Back up now made (app.db and bars.db 'none yet', 'N backups in <folder>', Back up now adds one); backend/tests/api/test_backups.py::test_backups_none_then_one_after_back_up_now. Now under Settings › Storage
+
+## ‏Learn pages (סמל הספר, או Ctrl+K)
+
+102. ‏[AG8] חמשת דפי המושגים החדשים נפתחים: "Paper trading and forward testing", ‏"Reading a recommendation", ‏"Backtest vs live: why they differ", ‏"Risk limits and the kill switch" ו-"Meta-labeling".
+   **נסגר (בדיקה):** backend/tests/unit/test_learn_pages.py::test_planner_pages_are_registered (the five AG8 pages are in the app's CONCEPT_PAGES, served by /api/learn) and ::test_planner_page_has_its_sections... (each with every section)
+105. ‏[M6] ‏"Retirement in two phases": הנוסחה, הדוגמה (‏1,127, ‏1,000 ו-1,887), המקורות והמגבלות.
+   **נסגר (בדיקה):** backend/tests/unit/planner/test_learn_examples.py::test_retirement_example (1,127, 1,000 and 1,887 computed and shown on the page); backend/tests/unit/test_learn_pages.py::test_planner_page_has_its_sections... (formula, sources and limits)
+
+## מחוץ לאפליקציה
+
+120. ‏[M7] ‏`docs/PHASE_M_REVIEW.md`: טבלת העקרונות, מה תוקן, ושש ההחלטות הפתוחות (התקרה של קופת הגמל, הצעת ה-₪200,000, המהירות של שני השלבים, התראה על nightly אדום, ושתי הבחירות של הריבית הריאלית).
+   **נסגר (הוסר):** The six open decisions were settled by the user on 2026-12-04 and built in M8 (ADR 0102): docs/PHASE_M_REVIEW.md 'The user's decisions (2026-12-04)' rows 5 (ceiling 81,711 field), 6 (wait for the ₪200,000 law), 11 (speed), 12 (issue on a red nightly), 13 (Fisher ratio, the 16th); nothing left open to read and decide
+
+## ‏Phase UX (‏UX0, ‏UX1), לפי סדר המסכים
+
+127. ‏[UX0] בעמודת ה-watchlist: ה-sparklines בצבע אפור ניטרלי, לא ירוק או אדום.
+   **נסגר (בדיקה):** frontend/src/components/SymbolCard.test.tsx::draws the last closes in a neutral colour (V-8) (renders the Watchlist, the AAPL row sparkline has no up/down class)
+128. ‏[UX0] בפס האייקונים של ה-sidebar: ‏Calendar מעומעם. ‏Tab מדלג עליו, ולחיצה עליו לא עושה כלום.
+   **נסגר (הוסר):** Calendar is a working view since LP1 (ADR 0150), so the placeholder this step checks is gone; frontend/e2e/calendar.spec.ts::the rail opens the month
+130. ‏[UX1] טאב Strategy: לבחור אסטרטגיה, ולהעביר את Position size ל-Fixed money. גם ב-Capital וגם ב-Money, הערך 10,000,000 נראה במלואו.
+   **נסגר (בדיקה):** frontend/e2e/number-fields.spec.ts::every money field shows 10,000,000 whole at ${width} px (1280 and 1440, Strategy with the MA 20/50 example and Fixed money: Capital and Money read 10,000,000 and fit)
+131. ‏[UX1] לצייר Trade plan. בטאב Trade plan, הערך 10,000,000 נראה במלואו ב-Account.
+   **נסגר (בדיקה):** frontend/e2e/number-fields.spec.ts::every money field shows 10,000,000 whole at ${width} px (1280 and 1440, a drawn Trade plan, its Account money field reads 10,000,000 and fits)
+
+## ‏Phase M, ‏M8 (ההחלטות של Phase M וריצות ארוכות ברקע)
+
+142. ‏[M8] ‏Planner → Market → Savings vehicles: לסמן **Compare with a study fund and a provident fund**. ה-**Ceiling ₪ a year (2026)** של קופת הגמל הוא 81,711, ואפשר לשנות אותו. ההרצה מציגה את הטבלה Savings vehicles. ההערה אומרת "chosen by the user (2026-12-04), not confirmed officially" על המס של הרווח הנומינלי מעל התקרה של קרן השתלמות.
+   **נסגר (בדיקה):** frontend/e2e/planner.spec.ts::the same deposits in a study fund and a provident fund (Savings vehicles table, Chosen by the user (2026-12-04), not confirmed officially); frontend/src/planner/PlannerMarket.test.tsx::puts the deposits in a study fund and a provident fund (provident ceiling 81,711 sent from the form default, ceiling field editable)
+147. ‏[M8] ‏Markets → Israel over time: הריבית הריאלית מחושבת לפי Fisher (למשל -2.13% ב-16/09/2026), והדף "Real rate" מסביר את זה.
+   **נסגר (בדיקה):** frontend/e2e/markets.spec.ts::the market overview: index tiles, the map and the movers by the day or a period (G5) (img Real rate: -2.13% on 16/09/2026 in Israel over time, E2E CPI); frontend/src/markets/MacroHistoryCard.test.tsx::charts each series with its last value, and asks for another range (link to #real-rate); backend/tests/unit/planner/test_learn_examples.py::test_real_rate_example (the page's Fisher example)
+
+## ‏UX6 ו-UX7: מילים וזרימות; ה-Planner
+
+184. ‏[UX6] ‏Markets: ללחוץ על קישור של סקטור. ‏Sectors → Returns נפתח כשהשורה של הסקטור פתוחה, גלולה אליה ועם פוקוס.
+   **נסגר (בדיקה):** frontend/src/research/ResearchPage.test.tsx::opens on a sector from Markets: Returns, the sector's row open and focused (UX6); frontend/e2e/markets.spec.ts::the market overview: index tiles, the map and the movers by the day or a period (G5) (the Financials title opens Sectors)
+189. ‏[UX7] ‏Planner → Compare: מתחת לבחירה יש שורה לכל אפשרות, עם מה שהיא מכילה. כשלאפשרות B יש טפסים משלה: "N inputs differ", ובפתיחה טבלה Input, ‏Option A, ‏Option B. בתרחישים השמורים: לבחור תרחיש, ב-"Its option to load as B" לבחור Option A או Option B, וללחוץ **Load as option B**. אפשרות A נשארת כמו שהיא.
+   **נסגר (בדיקה):** frontend/src/planner/PlannerCompare.test.tsx::says what each option holds and lists the inputs that differ (UX7) (a line per option, 2 inputs differ opens the Inputs that differ table with A and B values, the column headers are not asserted by name); frontend/src/planner/PlannerScenarios.test.tsx::loads one option of a scenario as option B, option A as it is (UX7) (Its option to load as B, Load as option B, option A unchanged)
+
+## ‏UX8: הטאב Strategy בחלקים
+
+196. ‏[UX8] לשנות כלל בלי לשמור, להשאיר את פאנל התוצאות על Performance, ולרענן (F5). הסרגל נפתח שוב על Strategy, עם האסטרטגיה והשינוי שלא נשמר (התג Unsaved changes), ה-Capital והעלויות. ה-backtest האחרון מחושב שוב, ופאנל התוצאות פתוח על Performance. מופיעה ההודעה **Draft restored** עם **Discard**, ו-Discard מחזיר את הגרסה השמורה.
+   **נסגר (בדיקה):** frontend/e2e/strategy.spec.ts::C0: a calendar rule built in the editor, filled at its own open and close (reload: Draft restored, the editor, Unsaved changes, Results panel Performance tab selected, trades recomputed); frontend/src/store/strategyStore.test.ts::says a draft was restored, and Discard goes back to the saved version; frontend/src/store/strategyStore.test.ts::keeps what has the right shape, and the run shares the current strategy (capital and costs kept)
+
+## ‏UX9 ו-UX10: כתובות, Back והמקלדת; טקסט, טבלאות וגרפים
+
+201. ‏[UX9] לעבור בין התצוגות והטאבים: שורת הכתובת משתנה, למשל `#/chart`, ‏`#/sectors/relative-strength`, ‏`#/planner/withdraw`. ב-Agents › Accounts הפרופיל נכנס לכתובת (`#/agents/accounts/swing`), ובחירת פרופיל אחר מחליפה אותה בלי להוסיף צעד ל-Back.
+   **נסגר (בדיקה):** frontend/src/routes.test.ts::names the view, the tab and, in Agents, the profile (#/chart, #/sectors/relative-strength, #/agents/accounts/long_term); frontend/src/routes.test.ts::writes the place: a view or a tab pushes, a profile replaces (the real router and store actions: openPage, setProfile gives #/agents/accounts/swing with replace, setPageTab pushes); frontend/src/routes.test.ts::shows the place Back goes to, and makes an unknown address its own (#/planner/withdraw). Unlike 259, this step has no keyboard part
+
+## ‏Phase UX, ‏UX11 (מסכים קטנים וגריד הגרפים)
+
+214. ‏[UX11] להפעיל, לפתוח את AAPL ב-1D, ולהגדיל את החלון למסך מלא (1440 פיקסלים ומעלה):
+     ```powershell
+     cd $HOME\chartlab
+     .\scripts\dev.ps1 -Open
+     ```
+     בסרגל העליון אין כפתור **More** (⋯), וכל הכפתורים במקומם.
+   **נסגר (בדיקה):** frontend/src/components/MoreMenu.test.tsx::is not there when the bar has room for every button (1440); frontend/e2e/multichart.spec.ts::a small chart: one legend line, its indicators folded; More holds what the bar leaves out (More count 0 at 1440); frontend/src/components/TopToolbar.test.tsx::shows the chart's controls on the chart only
+
+## ‏Phase ES, ‏ES0 עד ES6 (הטבות מניות לעובדים): מסלול אחד של עובד אחד, מההתחלה ועד הסוף
+
+223. ‏[ES0, ES1, ES6] הבדיקות של הכללים, של מנוע המס ושל דפי הלימוד:
+   ```powershell
+   cd $HOME\chartlab
+   cd backend; uv run python -m pytest tests/unit/planner/test_equity_rules.py tests/unit/planner/test_income_tax.py tests/unit/test_learn_pages.py -q
+   ```
+   צפוי: הכול passed. ב-`backend/app/planner/equity_rules.py` יש 15 כללים, כולם `verified=False`. בכללים שהמקורות חלוקים בהם יש `choice` עם ההחלטה שלך והתאריך.
+   **נסגר (CI):** CI; test_equity_rules asserts the 15 ids and verified False; the choice texts with dates (2026-12-04/05) are in backend/app/planner/equity_rules.py, a code fact no test checks
+224. ‏[ES2] להפעיל את האפליקציה ולפתוח Planner → Equity:
+   ```powershell
+   cd $HOME\chartlab
+   .\scripts\dev.ps1 -Open
+   ```
+   ב-ESPP stock להקליד `aapl` ו-Enter: מופיע AAPL ו-Clear ESPP stock. ב-RSU stock להקליד `XYZQ` ו-Enter: ההודעה "XYZQ is not a symbol the app has.", ושום דבר לא נשמר.
+   **נסגר (בדיקה):** frontend/src/planner/PlannerEquity.test.tsx::sets the employer's stocks from the symbols the app has, and clears them (zzzz in ESPP stock: alert zzzz is not a symbol the app has., store stays null, aapl gives AAPL, Clear ESPP stock clears it, the RSU stock field is the same PlannerEquityStock component, so XYZQ there is inferred); frontend/e2e/planner.spec.ts::planner: the employer's stock is marked in the watchlist, and the salary's tax is shown (ES2) (both fields take AAPL, Clear RSU stock shown)
+
+## מקור הקו ואינדיקטור Price (בקשה מתוך UX11, ‏ADR 0117)
+
+239. ‏[SRC] ‏AAPL ב-1D, נרות. תפריט **Chart type**: מתחת לסוגי הגרף, אחרי קו מפריד, יש ארבעה פריטים, ‏Source: Open, ‏High, ‏Low ו-Close, ואף אחד מהם לא מסומן (נרות מציגים את כל השדות). ללחוץ על **Source: High**: הגרף עובר ל-Line, והקו עובר דרך ה-high של כל נר.
+   **נסגר (בדיקה):** frontend/src/components/ChartTypeMenu.test.tsx::lists the line sources; one picked on candles turns the chart into a line (4 Source items in their own Line source group, Source: Close unchecked on candles, Source: High gives line + high); frontend/src/chart/ChartEngine.test.ts::draws the line source on a Line chart and its compares, the close beside candles (the line data is each bar's high); frontend/src/components/ChartArea.test.tsx::asks the backend for Heikin Ashi bars and swaps the series type (store lineSource high reaches the engine)
+
+## חדשות (‏DT8)
+
+526. ‏[DT8] בטאב News של AAPL: ליד כל כותרת, התנועה של יום הכותרת מסגירת אתמול ("-1.23% from yesterday’s close", ובזמן המסחר גם הגיל). כותרת אחרי הסגירה או בסוף שבוע שייכת ליום המסחר הבא; לפני הפתיחה "not open yet". יום של 3% ומעלה מסומן **MOVING**. מתחת לכל כותרת התגיות (‏`earnings`, ‏`people` …), בלי "חיובי" או "שלילי".
+   **נסגר (בדיקה):** NewsPanel.test::shows each headline its day’s move, MOVING and only the tags chosen (move text with age, MOVING, tags); newsView.test::the move (not open yet, MOVING at the 3% threshold); test_news_before_trade::test_each_headline_has_its_tags_and_its_trading_day (after Friday's close -> Monday) and ::test_each_days_move_on_a_saturday; test_news_tags::test_no_tag_and_no_sentiment
+527. ‏[DT8] ‏**New since you looked:** לסגור את הטאב, לחכות לכותרת חדשה (או סמל שלא נפתח שבוע) ולפתוח שוב: החדשות מסומנות **New**, ו-**Mark all seen (n new)** מנקה. הסימון נשמר אחרי restart (ב-app.db). ב-replay אין New.
+   **נסגר (בדיקה):** NewsPanel.test::marks what is new since the tab last opened (New marks, Mark all seen (2 new) clears); NewsPanel.test::a replay marks nothing new; newsView.test::isNew (never looked, within the days back); test_news_before_trade::test_new_since_you_looked_keeps_the_newest_and_survives_a_restart (app.db across a restart)
+
+## הבדיקה לפני עסקה (‏DT5)
+
+554. ‏[DT5] ‏**Pre-trade check**: ‏PASS או BLOCK, כל סיבה עם **Blocks:** או **Warning:** ו-**Fix:**. מחוץ ל-09:45–15:30: ‏BLOCK על החלון; מחיר ישן: ‏BLOCK על גיל המחיר.
+   **נסגר (בדיקה):** SizeCheckPanel.test::shows a BLOCK with every reason and its fix (Blocks:, Warning:, Fix:) and ::sizes the drawing (PASS); test_pre_trade::test_the_window_on_a_full_and_an_early_close (BLOCK outside 09:45-15:30); test_pre_trade::test_each_rule_blocks_with_its_fix (price_age BLOCK); test_trade_size::test_a_stale_price_and_a_closed_window_block_with_their_fixes
+558. ‏[DT8/DT5] תאריך earnings שנופל בתוך הציור: בטאב Plan **Earnings** "Earnings inside the trade: <תאריך>, after the close", והתאריך בפורמט של Settings › Dates (‏DD/MM/YYYY). בלי תאריך: **Unknown**. ב-Size & check אותה שורה כ-**Warning** עם Fix, וה-PASS נשאר PASS.
+   **נסגר (בדיקה):** EarningsWarning.test::warns of a report inside the drawn trade (Plan tab, DD/MM/YYYY, after the close) and ::says unknown with no date (Unknown); VerdictReasons.test::writes a reason’s dates in Settings › Dates’ format (DT16) (Warning: and Fix: rendered); test_trade_size::test_an_earnings_date_inside_the_trade_warns_and_never_blocks (PASS stays PASS)
+559. ‏[DT14/DT5] כשה-p של Odds Run (על אותו ציור ואותו נר) נמוך מ-break-even, ‏1/(1+R): אזהרה "The calibrated probability … is under break-even" ב-Size & check, שאף פעם לא חוסמת.
+   **נסגר (בדיקה):** DeskPanel.test::records the very decision the Check tab records (Size & check sends odds_p of the Odds Run on this drawing and bar) and ::feeds nothing from a stale Odds Run (odds_p null); test_trade_size::test_the_odds_under_break_even_warn_and_never_block (text 'The calibrated probability ... is under break-even ...', never blocks); VerdictReasons.test::writes a reason’s dates in Settings › Dates’ format (DT16) renders a reason as Warning:
+561. ‏[DT16] ‏**Account** = חשבון paper שסגר היום עסקה בהפסד: ב-"Counted" היא מופיעה עם "(closed today: in the day’s risk, not the correlated bet)": נספרת בסיכון היום ובמספר העסקאות, אבל לא מקטינה את הגודל דרך ה-correlated. פוזיציה בסימבול חדש (פחות מ-20 ימי מסחר משותפים): ‏"ρ not measured: counted whole".
+   **נסגר (בדיקה):** SizeCheckPanel.test::says a trade closed today is in the day's risk, not the correlated bet and ::says an unmeasured correlation is counted whole; test_trade_size::test_a_trade_closed_today_is_not_in_the_correlated_bet (day risk counts it, no correlated row); test_pre_trade::test_a_trade_closed_today_is_no_duplicate (counts in trades); test_position_size::test_daily_rho (under 20 common returns not measured)
+
+## "למה" ומה היה משנה (‏DT12)
+
+562. ‏[DT12] ב-Odds אחרי Run: **Why this probability**: ‏Intercept, שורה לכל עמודה של מקור Kept (‏Now, ‏Standardised x, ‏Weight β, ‏β · x) ו-**Log-odds, the sum**; השורה "sigmoid(L) = … gives p, against the break-even …" עם אותו p ואותו break-even כמו הכרטיס.
+   **נסגר (בדיקה):** OddsWhy.test::shows each term, the sum, the map and the break-even (Intercept, a row per source with now / x / beta / beta*x, Log-odds the sum, 'sigmoid(...) = ... against the break-even ...'); backend/tests/api/test_why.py::test_the_odds_card_adds_up (card p and threshold equal the Odds response's p and break-even); frontend/e2e/drawings.spec.ts::DT11, DT12: the Odds tab shows a model that does not beat the constant, its ranges and why
+564. ‏[DT12] ב-Size & check: ‏**How each limit is computed** (אותו מספר יחידות כמו DT4), ה-stop שבו גבול אחר קובע, ‏"Reward to risk falls to your minimum with the stop at X" (גרירה מעבר ל-X חוסמת), ו-**Every rule of the check** עם State, ‏Value, ‏Threshold ו-Room, זהה לפסק הדין של DT5.
+   **נסגר (בדיקה):** SizeWhy.test::shows each limit as its arithmetic and the binding one, ::names the stop where the other limit binds and where reward to risk hits the minimum ('with the stop at 96.67: farther, the check blocks') and ::shows every rule, passed ones too, with its value against its threshold; backend/tests/api/test_why.py::test_the_size_card_is_the_rows_arithmetic (same units as DT4); backend/tests/unit/analysis/test_why.py::test_the_rules_agree_with_the_verdict and ::test_the_stop_for_the_minimum_reward_risk; frontend/e2e/drawings.spec.ts::DT11, DT12: the Odds tab shows a model that does not beat the constant, its ranges and why on Check
+
+## התראות (‏DT7)
+
+566. ‏[DT7] בטאב Plan: **Alert my plan**: ‏"Alerts set for <יום>: the stop, the target and flat-by." ובטאב Alerts שלוש התראות "on <יום>" (ב-long הסטופ crossing down, היעד crossing up). תוכנית של יום שעבר מתוארכת להיום או לסשן הבא.
+   **נסגר (בדיקה):** AlertMyPlan.test::sends the drawing’s stop, target and flat-by in one call, its side from the drawing (toast 'Alerts set for 20/11/2026: the stop, the target and flat-by.'); test_alerts_clock::test_alert_my_plan_sets_three_dated_alerts (three alerts dated the day, long stop crossing down, target crossing up); ::test_a_plan_of_a_day_gone_is_dated_today_or_the_next_session; frontend/e2e/scan.spec.ts::DT7: a time-of-day alert from the dialog, dated, shows its day in the Alerts tab (a dated alert shows 'on <day>')
+567. ‏[DT7] ‏**Create alert** ‏(Alt+A): ‏**Time of day** עם Before the close (מסומן לבד אחרי 15:00), ‏**Opening bell**, ‏**% move from yesterday's close**, ‏**ORB trigger**, ו-**Re-arm when the price is back** למחיר בלבד. שעה שעברה היום: "from the next trading day". אין צלצול בסוף שבוע או חג.
+   **נסגר (בדיקה):** AlertDialog.test::offers no indicator alerts on bars under a minute (Time of day, Opening bell, % move from yesterday's close, ORB trigger); AlertForm.test::a time of day: Before the close follows the time (checked after 15:00, Re-arm for price only, 'from the next trading day' toast); test_alerts_clock::test_a_time_rings_on_trading_days_only (no weekend or Thanksgiving ring), ::test_a_time_already_past_is_silent_today, ::test_rearm_is_for_price_alerts
+
+## יומן ההחלטות (‏DT13)
+
+573. ‏[DT16] ‏**Create alert** → ‏% move, כשאין עדיין מחיר (לפני הפתיחה, בלי tick): כשהמחיר הראשון מגיע והתנועה כבר קרתה, ההתראה שקטה עד היום הבא ("Already … today"), ולא מצלצלת על תנועה מלפני שנוצרה.
+   **נסגר (בדיקה):** test_alerts_clock::test_a_move_armed_before_any_price_is_still_silent_if_already_made (no price at creation, the first price after a move already made stays silent, rings the next day); ::test_a_move_already_made_is_silent_today (the 'Already ... today: from the next trading day' note on arming)
+574. ‏[DT16] בטאב News, ‏Next earnings: תאריך בלתי אפשרי (‏30/02) לא נשמר, ואין שגיאת שרת.
+   **נסגר (בדיקה):** DateField.test::says why a date is refused (31/02 refused with a message) and ::is not sent while its date is refused; test_news_before_trade::test_an_impossible_or_far_date_is_refused_or_unknown_not_an_error (422 for 2026-02-30, not a 500)
+
+## מסלול Phase DEF: הדמו המשותף (‏DEF0 עד DEF11, ‏ADR 0119 עד 0141; ‏0140 הוא של DT16), לפי סדר הסעיפים ב-Settings
+
+592. ‏[DEF3] ‏**Messages stay** = 15 seconds: הודעה נשארת 15 שניות. ‏Until closed: הודעה נשארת עם כפתור × עד שסוגרים אותה. הודעה עם Undo או Show נשארת לפחות 5 שניות גם כשנבחר 3.
+   **נסגר (בדיקה):** frontend/src/components/Toast.test.tsx::'stays Settings › General’s time; one with Undo at least 5 s (DEF3)' and ::'Until closed: no timer, a × button closes it (DEF3)'
+595. ‏[DEF0] לבחור Paper, ואחר כך **Reset section**: חוזר ל-Dark, והודעה עם **Undo** מחזירה את Paper.
+   **נסגר (בדיקה):** frontend/src/components/SettingsDialog.test.tsx::'Reset section and Reset all put the app’s defaults back, with Undo…' (Paper, Reset section -> Dark, Undo -> Paper)
+605. ‏[DEF4] להוסיף SMA ו-RSI, לעבור ל-1W ול-Line. קליק ימני על הגרף → **Save as default chart**: הודעה עם Undo. ‏Undo: אין default chart. לשמור שוב.
+   **נסגר (בדיקה):** frontend/e2e/chart-defaults.spec.ts::'a new chart of the grid opens with the default chart…' (context menu Save as default chart + toast); frontend/src/components/ChartContextMenu.test.tsx::'saves the chart as the default chart, and resets it once saved (DEF4)'; frontend/src/components/ChartSettings.test.tsx::'Save as default chart keeps the active chart, editable here…' (Undo -> null)
+606. ‏[DEF4] לחזור ל-1D, ‏Candles, בלי האינדיקטורים. ‏**Chart grid → Four charts**: הגרף הפתוח לא השתנה, ושלושת החדשים על אותו סמל ב-1W, ‏Line, עם SMA ו-RSI. עם **Sync interval** פעיל, החדשים מקבלים את ה-interval של הגרף הפעיל. אינדיקטור שנוסף לגרף הפעיל לא מתנגש עם אלה של החדשים (כל אחד נמחק לבד).
+   **נסגר (בדיקה):** frontend/src/store/chartDefaults.test.ts::'opens every new cell of the grid with it, the uids unique across the charts' and ::'a new chart: the symbol from the active one, the rest from the default chart' (Sync interval: the active chart's interval wins); frontend/e2e/chart-defaults.spec.ts::'a new chart of the grid opens with the default chart…' (chart 2 gets 1W + SMA, chart 1 stays)
+608. ‏[DEF3, ‏DEF4] ‏**General → Restore the last session** כבוי, **Start-up symbol** (אפשר להקליד `spx`, והשדה מראה SPX) ו-**Start-up interval** = 1W, ולרענן: גרף אחד לפי ה-default chart, על הסמל וה-interval שנבחרו. להחזיר את Restore the last session.
+
+*Numbers*
+   **נסגר (בדיקה):** frontend/e2e/interface.spec.ts::'General: the start-up view and the start-up chart; an address still wins' (restore off, 1W); frontend/src/components/SettingsDialog.test.tsx::'the start-up symbol takes a display name in any case and shows it back (DEF3)' (spx -> SPX); frontend/src/components/useSessionStart.test.tsx::'Restore off with a default chart: it opens on the start-up symbol and interval (DEF4)'
+609. ‏[DEF1] בראש הסעיף טבלת **Preview**, שורה לכל סוג (Price, ‏Change, ‏P&L, ‏Ratio וכו') ועמודות 2.345, ‏−2.345, ‏1,234,567.891 ו-0. בלי שינוי, הכול נראה כמו לפני Phase DEF (2.35, ‏+2.35%, ‏0.00).
+   **נסגר (בדיקה):** frontend/src/components/NumbersSettings.test.tsx::'shows today’s look in the preview by default' (2.35, +2.35%, 0.00)
+610. ‏[DEF1] ‏**Rounding** = Half to even: בשורה Number, ‏2.345 הופך ל-2.34. ‏**Digits after the point › Ratio** = 0: השורה Ratio מראה 2 ו-1,234,568. ב-Percent ו-Money יש רק 0 עד 2; ב-Statistic וב-₪/$ rate עד 4.
+   **נסגר (בדיקה):** frontend/src/components/NumbersSettings.test.tsx::'changes each setting in the store and the preview at once' (halfEven 2.345 -> 2.34; Ratio 0 -> 2 and 1,234,568) and ::'offers 0 to 2 digits, and up to 4 for statistics and the rate'
+614. ‏[DEF1] ‏**Large numbers** = Compact from 1M: בשורה Number, ‏1,234,567.891 הופך ל-1.23M; ה-Volume תמיד מקוצר.
+   **נסגר (בדיקה):** frontend/src/components/NumbersSettings.test.tsx::'changes each setting in the store and the preview at once' (compact 1M: 1,234,567.891 -> 1.23M) and ::'shows today’s look in the preview by default' (Volume row 1.23M)
+616. ‏[DEF1] ‏**Reset section**: הכול חוזר לברירת המחדל, ו-Undo מחזיר.
+
+*Dates & time*
+   **נסגר (בדיקה):** frontend/src/components/NumbersSettings.test.tsx::'Reset section puts the app’s number settings back, with Undo'
+617. ‏[DEF2] ‏**Time zone** נמצא כאן (עבר מ-Chart, והערך השמור עבר איתו). בלי שינוי: ‏20/11/2026, שעון 24 שעות, השבוע מתחיל ביום ראשון.
+   **נסגר (בדיקה):** frontend/src/components/DatesSettings.test.tsx::'shows today’s look, and each change in the store and the preview at once' (20/11/2026, 24h); frontend/src/components/dateSettings.test.ts::'starts the week on Sunday or Monday'; frontend/src/store/settingsSync.test.ts::'maps Dates & time and Currency both ways, the time zone into dates (DEF2)'; backend/tests/api/test_settings.py::test_a_saved_v1_document_moves_its_time_zone_to_dates
+620. ‏[DEF2] ‏**Clock** = 12 hours: השעון בשורה התחתונה (‏4:30:05 PM UTC+2), שעות הציר של גרף תוך-יומי וה-crosshair ב-AM/PM. התוויות הקצרות של הציר (שנה, חודש, יום) נשארות.
+   **נסגר (בדיקה):** frontend/e2e/dates.spec.ts::'Dates & time and Currency change the app at once, and app.db keeps them' (clock AM/PM); frontend/src/components/DatesSettings.test.tsx::'shows today’s look, and each change…' (4:30:05 PM UTC+2); frontend/src/components/dateSettings.test.ts::'labels the chart’s crosshair and its time-of-day ticks' (date ticks kept)
+621. ‏[DEF2] ‏**Week starts on** = Monday: ה-DatePicker מתחיל ב-Mo. ב-Backtest על BTC-USD, בטאב Performance, הריבועים היומיים מתחילים ביום שני (ובראשון כשההגדרה היא Sunday). במניה (שני עד שישי) אין שורת ראשון.
+   **נסגר (בדיקה):** frontend/src/components/dateSettings.test.ts::'starts the week on Sunday or Monday'; frontend/src/components/dayReturns.test.ts::'starts a seven-row week on Sunday when told; a five-row week stays Monday first (DEF2)'
+622. ‏[DEF2] ‏**Seconds**: בברירת המחדל, התראה שנורתה ב-14:30:05 מראה את השניות. ‏Clock and every event: כל זמן אירוע עם שניות. ‏Nowhere: השעון בלי שניות, אבל נרות של 1s עד 30s עדיין מראים אותן.
+   **נסגר (בדיקה):** frontend/src/components/dateSettings.test.ts::'drops the clock’s seconds when told, but never a second bar’s' and ::'writes an event’s time with seconds only when told, relative up to a week'
+624. ‏[DEF2] ‏**Reset section** מחזיר גם את ה-Time zone, ו-Undo מחזיר.
+
+*Currency*
+   **נסגר (בדיקה):** frontend/src/components/DatesSettings.test.tsx::'Reset section puts the dates and the time zone back'; Undo is the shared reset() of SettingsDialog (SettingsDialog.test::'Reset section and Reset all put the app’s defaults back, with Undo…')
+629. ‏[DEF5, ‏DEF11] רשימת ה-providers לפי הסדר (Yahoo, ‏Alpaca, ‏Tiingo). ליד כל אחד רק "No key needed", ‏"Key set" או "No key:" עם הפקודה (`.\scripts\alpaca-keys.ps1`), מאותה רשימה כמו ב-Keys & privacy (צעד 665). המפתח עצמו לא מופיע בשום מקום. ‏provider בלי מפתח כבוי, ואי אפשר לסמן אותו.
+   **נסגר (בדיקה):** frontend/src/components/MarketDataSettings.test.tsx::'shows each provider’s key as set or not, and keeps one without a key off'; frontend/e2e/data-settings.spec.ts::'the providers show their keys as set or not, never the key…' ('No key needed', 'No key: …alpaca-keys.ps1'); backend/tests/api/test_privacy_settings.py market data reads the same keys
+632. ‏[DEF5] ‏**Dollar rate source**: מתחת לשדה "USD/ILS 3.xxx on <date> (Bank of Israel)". לבחור **Yahoo**: השורה מתחלפת מיד לשער ולמקור של Yahoo.
+   **נסגר (בדיקה):** frontend/src/components/MarketDataSettings.test.tsx::'shows the dollar now with its day and source, and takes the source' (USD/ILS 3.712 on 04/12/2026 (Bank of Israel)) and ::'reads the rate again from the source chosen, before it is saved'
+637. ‏[DEF6] ‏Annualisation = "252 trading days" ו-Standard deviation = "Population (n)": ריצה חדשה אומרת "computed with years of 252 trading days, a risk-free rate of 4.00% a year, the population standard deviation (n)". ה-Deflated Sharpe ומספר ה-trials לא משתנים בגלל ההגדרה.
+   **נסגר (בדיקה):** frontend/src/components/calcText.test.ts::'names only what differs, each number through format()' (252 days + population sentence); backend/tests/api/test_calc_defaults.py::test_a_run_records_the_calc_it_used and ::test_the_trials_keep_today_s_sharpe; frontend/e2e/calculations-settings.spec.ts::'a calculation setting moves new runs only, and app.db keeps it'
+648. ‏[DEF8] טאב **Market**: ‏Inflation mean 3 ואז **Save as my default** בתחתית הטופס, ואחר כך **Reset to app default**: האינפלציה חוזרת ל-2.5 בשתי האפשרויות (A ו-B), גם אחרי "apply as option B" מתוכנית שמורה.
+   **נסגר (בדיקה):** frontend/src/store/plannerFollow.test.ts::'the Market group’s default buttons move the inflation of both options'
+649. ‏[DEF8] ‏Background from worlds = 5000, ואז Simulate עם 1,000 עולמות: הכפתור כותב "Simulating…", בלי פס התקדמות ובלי Cancel. עם 0 חוזרים פס ההתקדמות ו-Cancel.
+   **נסגר (בדיקה):** frontend/src/planner/PlannerCompare.test.tsx::'runs a Simulate below Settings’ threshold in the request, with no progress or Cancel'; frontend/src/planner/PlannerWithdraw.test.tsx::'runs both phases below Settings’ threshold in the request, with no progress or Cancel' (Simulating…, no Cancel); frontend/e2e/planner.spec.ts::'planner: both phases on every world, each vehicle alone…' (progress bar + Cancel at the default)
+654. ‏[DEF9] ‏Assumed CPI = 3, ובטאב לבחור Tax year של שלוש שנים קדימה ומשכורת: מתחת לטבלה "move by an assumed 3.00% CPI a year". שנה ידועה (2026, 2027) לא משתנה. תוצאת **Worlds** לא משתנה עם ה-CPI ולא הופכת ל-stale.
+   **נסגר (בדיקה):** frontend/e2e/equity-settings.spec.ts::'the year’s tax names the assumed CPI it used'; backend/tests/api/test_equity_settings.py::test_a_known_year_does_not_move_with_the_assumed_cpi and ::test_the_worlds_move_by_their_own_cpi_not_the_assumed_one; frontend/src/planner/PlannerEquityWorlds.test.tsx::'sends the plans whose stock is set, with the settings' (no assumed_cpi_pct: not stale)
+657. ‏[DEF9] ‏Capital rate 100 לא נכנס (השדה עוצר ב-99), ובקשה ל-API עם `assumed_cpi_pct: 11` מחזירה 422. תוכנית שמורה מלפני DEF9 מראה אותם מספרים בדיוק, וההתחלה שלה לא זזה כשמשנים את Start, years back (‏Reset inputs מחזיר אותה לעקוב).
+
+*Agents*
+   **נסגר (בדיקה):** backend/tests/api/test_equity_settings.py::test_out_of_range_equity_settings_are_refused (capital_rate_pct 100) and ::test_out_of_range_request_values_are_refused (assumed_cpi_pct 11 -> 422) and ::test_with_no_settings_a_run_uses_the_values_before_def9; frontend/src/store/equityFollow.test.ts::'a stored plan’s start is its own: it does not move a year every January (review)'
+664. ‏[DEF7] ‏Stop Claude above a monthly budget, ‏Budget a month = 20: ‏"2026-12: $0.00 of $20.00 · 0 calls", ואחרי קריאות טבלאות Task ו-Model. מתחת לכל כפתור של Claude: ‏"This month: $X of $20.00 · N calls". ‏Budget = 1 אחרי קריאה שעברה דולר: ‏"This month’s Claude budget ($1.00) is spent", וכל קריאה נעצרת לפני שהיא נשלחת (402). ‏Longest answer = 4000: תשובה שנחתכה אומרת שהגיעה לגבול ואיפה לשנות אותו. ‏Reset section של Agents ושל Claude מחזיר הכול.
+
+*Keys & privacy* (חדש ב-DEF11)
+   **נסגר (בדיקה):** frontend/e2e/agents-settings.spec.ts::'Settings › Claude keeps each task’s model and effort, the length and the budget' ($0.00 of $20.00 · 0 calls); frontend/src/components/AgentsClaudeSettings.test.tsx::'sets a task’s model and effort, the length and the budget, and shows the month' and ::'says the month, and above the budget that no call goes'; backend/tests/api/test_claude_meter.py::test_above_the_budget_no_call_goes (402, $1.00) and ::test_a_cut_off_answer_is_billed_and_counted (limit + Settings > Claude)
+665. ‏[DEF11] ‏**Settings → Keys & privacy**, הקבוצה **Keys**: ‏Alpaca market data, ‏Anthropic (Claude) ו-Tiingo. ליד כל אחד Set או Not set, למה הוא משמש, ו-"In .env as ALPACA_API_KEY_ID, ALPACA_API_SECRET_KEY" (שמות המשתנים, לא הערכים) או "To set it:" עם הפקודה (`.\scripts\alpaca-keys.ps1`, או "Add ANTHROPIC_API_KEY to .env"). ‏Alpaca מסומן Set רק כששני החלקים ב-`.env`.
+   **נסגר (בדיקה):** frontend/e2e/keys-privacy.spec.ts::'Keys & privacy shows the keys and where what goes…'; frontend/src/components/PrivacySettings.test.tsx::'shows each key as set or not with its command, and where what goes'; backend/tests/api/test_privacy_settings.py::test_each_key_is_set_or_not_with_its_command (Alpaca Set only with both parts); the list now has 4 keys (Telegram added), not 3
+668. ‏[DEF11] הקבוצה **Log**: ‏**Log level** = "As .env says (INFO)". לבחור DEBUG: חלון ה-backend (הקונסול של `dev.ps1`) מתחיל להראות שורות DEBUG מיד, בלי restart. ‏ERROR: השורות של INFO נעלמות. ‏**Reset section** מחזיר ל-"As .env says", ו-Undo מחזיר. רענון: הרמה נשארת (ב-`app.db`), וגם אחרי restart של ChartLab.
+
+*Indicators & drawings*
+   **נסגר (בדיקה):** frontend/src/components/PrivacySettings.test.tsx::'sets the log level at once, and .env’s comes back' (As .env says (INFO)); backend/tests/api/test_privacy_settings.py::test_the_log_level_applies_at_once_and_reset_puts_env_back and ::test_a_saved_log_level_applies_at_start; frontend/e2e/keys-privacy.spec.ts::'Keys & privacy shows the keys and where what goes…' (DEBUG kept after reload, Reset section)
+679. ‏[DEF5] ‏**Limits**: ‏**Memory a request may use** = 0.5: ‏Withdraw → simulate עם הרבה worlds נדחה עם "0.5 GB at most"; להחזיר ל-2. ‏**Bars a strategy run reads** = 100,000: אסטרטגיה שכבר רצה על 1m רצה שוב (לא מה-cache), על 100,000 bars.
+   **נסגר (בדיקה):** backend/tests/api/test_data_settings.py::test_the_memory_limit_is_read_at_once ('0.5 GB at most' on withdraw simulate) and ::test_a_run_records_its_history_limit…; frontend/src/api/historyLimit.test.ts::'keys a run by the limit only when it is not the default: another limit runs again'
+681. ‏[DEF11] ‏**Versions**: ‏ChartLab, ‏Python, ‏Lightweight Charts ו-**Data folder** (הנתיב המלא של תיקיית הנתונים). מתחת, ה-attribution של TradingView והרישיונות, כמו קודם (‏ADR 0101).
+   **נסגר (בדיקה):** frontend/src/components/AboutSettings.test.tsx::'shows the versions and the data folder, and copies the diagnostics (DEF11)' and ::'shows the attribution notice, the link to TradingView and the licence (ADR 0101)'; frontend/e2e/keys-privacy.spec.ts::'About copies the diagnostics…'
+682. ‏[DEF11] ‏**Copy diagnostics**: ההודעה "Copied the diagnostics (no key is in them)". להדביק ב-Notepad: ‏JSON עם הגרסאות, מערכת ההפעלה, תיקיית הנתונים, `keys` (רק true/false לכל מפתח), ‏offline, ה-providers, רמת ה-log, ה-revision וה-schema של ההגדרות, ו-`changed`: רק ההגדרות ששינית מברירת המחדל (למשל `"chart.grid": "off"` אם כיבית את הרשת). לחפש בו את תחילת המפתח של Alpaca מ-`.env`: לא נמצא.
+
+*לרוחב כל הסעיפים*
+   **נסגר (בדיקה):** frontend/src/components/AboutSettings.test.tsx::'shows the versions and the data folder, and copies the diagnostics (DEF11)' (JSON + toast); backend/tests/api/test_privacy_settings.py::test_the_diagnostics_say_which_settings_changed_and_never_a_key (changed chart.grid off) and ::test_no_key_reaches_any_response…; frontend/e2e/keys-privacy.spec.ts::'About copies the diagnostics: versions, data folder, keys as yes or no, changes'
+683. ‏[DEF0] ‏**Reset all**: הכול חוזר לברירת המחדל (כולל ה-default chart), ו-Undo מחזיר.
+   **נסגר (בדיקה):** frontend/src/components/SettingsDialog.test.tsx::'Reset section and Reset all put the app’s defaults back, with Undo…'; frontend/src/components/ChartSettings.test.tsx::'Reset section resets the default chart too, with Undo'
+684. ‏[DEF0, ‏DEF2, ‏DEF3, ‏DEF10] ‏**Export…**: יורד `chartlab-settings.json`, בלי אף מפתח. לשנות theme ו-Log level, ואז **Import…** עם הקובץ: הם חוזרים, וגם ברירות המחדל של האינדיקטורים והציורים, ומופיעה "Settings imported.". קובץ שאינו JSON: הודעה אדומה "not a settings file", ושום דבר לא משתנה. קובץ עם `rsi` ו-`length: 0`, או עם `fill` ל-Trend line, נדחה עם הסיבה. קובץ שיוצא לפני DEF2 (ה-Time zone שלו עובר ל-Dates & time) או לפני DEF3 (ה-heatmap כן/לא הופך ל-Normal/Off) עדיין נטען.
+   **נסגר (בדיקה):** frontend/src/components/SettingsDialog.test.tsx::'exports the document as JSON' (no key) and ::'imports a file, and says why one is refused' ('not a settings file', rsi length 0); frontend/src/store/settingsSync.test.ts::'imports a file saved before DEF2…' and ::'maps General and the DEF3 look both ways; an old file’s on/off heatmap is read (DEF3)'; backend/tests/api/test_my_indicator_defaults.py rsi length 0 and trend_line fill -> 422
+685. ‏[DEF0] לפתוח את האפליקציה בשני חלונות. בחלון אחד לשנות theme, ובשני לכבות Volume. אחרי רענון של שניהם נשמרים גם ה-theme וגם ה-Volume.
+   **נסגר (בדיקה):** frontend/src/store/settingsSync.test.ts::'saves a change, merged with what another window saved meanwhile' and ::'merges by field: the other window keeps its own change'
+689. ‏[DEF0 עד DEF11] הבדיקות של Phase DEF על Windows:
+   ```powershell
+   cd $HOME\chartlab
+   cd backend; uv run python -m pytest tests/api/test_settings.py tests/api/test_data_settings.py tests/api/test_privacy_settings.py tests/api/test_calc_defaults.py tests/api/test_agent_settings.py tests/api/test_claude_meter.py tests/api/test_planner_settings.py tests/api/test_equity_settings.py tests/api/test_my_indicator_defaults.py tests/property/test_default_chart_properties.py tests/property/test_my_defaults_properties.py tests/unit/test_display.py tests/unit/test_settings_live.py tests/unit/test_guide.py tests/unit/test_alpaca_safety.py; cd ..
+   cd frontend; npx vitest run src/store src/components src/planner src/drawings
+   npm run e2e -- --trace off e2e/shell.spec.ts e2e/digits.spec.ts e2e/dates.spec.ts e2e/interface.spec.ts e2e/chart-defaults.spec.ts e2e/data-settings.spec.ts e2e/calculations-settings.spec.ts e2e/agents-settings.spec.ts e2e/planner-settings.spec.ts e2e/equity-settings.spec.ts e2e/my-tools-defaults.spec.ts e2e/keys-privacy.spec.ts e2e/guide-coverage.spec.ts e2e/a11y.spec.ts
+   ```
+   צפוי: הכול passed.
+   **נסגר (CI):** CI
+
+## מסלול DT17: הפתוחים של סקירת DT16 (‏ADR 0144)
+
+715. ‏[DT17] ‏Desk על ציור שהכניסה שלו כמה נרות אחורה, אחרי Odds Run: שלב Odds הוא Missing, "The drawing's entry is not the last closed bar: its odds are of then, not now". ‏Size & check ו-Record decision גם לא משתמשים ב-p שלו.
+   **נסגר (בדיקה):** deskSteps.test::an Odds Run is stale on a moved drawing and on a new bar (not_last -> Missing, 'not the last closed bar'); journalView.test::freezes DT11 only while the origin is the last closed bar (oddsFor -> none, used by useSizeCheck for odds_p); RecordDecision.test::freezes no DT11 of a drawing whose entry is an older bar; frontend/e2e/drawings.spec.ts::DT13: a decision recorded in Check, with the Odds Run, in the Journal
+716. ‏[DT17] ב-History על ‏5m עם ‏Settings › Session clock › Flat by = ‏09:00: ‏Run מסרב "flat-by 09:00 is not after the session's open: set … Flat by later, or to the close" (לפני כן: ‏n = 0 בלי הסבר).
+   **נסגר (בדיקה):** backend/tests/api/test_setup_history.py::test_a_flat_by_before_the_open_is_refused (flat-by 09:00 -> 422 'flat-by 09:00 is not after the session's open', on 1h); SetupHistoryPanel.test::closes at my flat-by on intraday bars and keeps the Run for the exit rules (DT2, DT3) (Settings' flat-by sent on 5m)
+717. ‏[DT17] ב-History, ציור short ו-Run: השורה "A short’s borrow is not charged: its fee and availability are not known here."
+   **נסגר (בדיקה):** SetupHistoryPanel.test::says a short’s borrow is not charged (DT17, A8) on a short Run
+718. ‏[DT17] ‏Plan עם Same time of day ב-5m: שורות **Price at flat-by** מראות מחיר ואחוז מהכניסה ("100.20 (+0.20%)"). כשאין מספרים לחלון האחרון, העמודה אומרת למה: "too few paths (n of 20)" או "no path reached the entry".
+   **נסגר (בדיקה):** TradePlanPanel.test::reads the same time of day: all history beside the recent window, and flat-by ('100.20 (+0.20%)' in Price at flat-by); backend/tests/api/test_session_clock.py::test_the_recent_window_says_why_it_has_no_numbers ('too few paths (5 of 20)', 'no path reached the entry'); ChancesTable.test::says why the recent window has no numbers (DT17, A6)
+719. ‏[DT17] ‏[שעות מסחר, סוף החלון] ‏Scan: בסוף חלון הכניסה שורה ב-Waiting נשארת Waiting עוד נר אחד, עד שהנר האחרון מגיע מהספק, ורק אז Expired (או Matched the rule).
+   **נסגר (בדיקה):** backend/tests/unit/test_orb_scan.py::test_expired_waits_for_the_windows_last_bar (Waiting until the window's last bar lands, then Expired); src/api/scan.test.ts::scans once more while a row waits for the window's late last bar
+720. ‏[DT17] ב-Size & check: גיל של דקה אחת כתוב "1 minute" (לא "1 minutes").
+   **נסגר (בדיקה):** test_pre_trade_age::test_one_of_a_unit_is_singular (_age(60) == '1 minute')
+723. ‏[DT17] הבדיקות של DT17 על Windows:
+   ```powershell
+   cd $HOME\chartlab
+   cd backend; uv run python -m pytest tests/unit/test_odds.py tests/unit/test_setup_history.py tests/unit/test_orb_scan.py tests/unit/test_pre_trade_age.py tests/api/test_odds.py tests/api/test_scan.py tests/api/test_setup_history.py tests/api/test_session_clock.py tests/skills tests/unit/test_alpaca_safety.py; cd ..
+   cd frontend; npx vitest run src/desk src/components/journalView.test.ts src/components/oddsView.test.ts src/components/ChancesTable.test.tsx src/components/ProbabilitySettingsFields.test.tsx src/components/SetupHistoryPanel.test.tsx src/components/TradePlanPanel.test.tsx src/api/scan.test.ts
+   npm run e2e -- --trace off e2e/desk.spec.ts e2e/scan.spec.ts e2e/drawings.spec.ts e2e/guide-coverage.spec.ts
+   ```
+   צפוי: הכול passed.
+   **נסגר (CI):** CI
+
+## מסלול: הסקירה המשותפת של DT16 ו-DT17 (‏ADR 0146)
+
+735. ‏[DT-CR] ‏Desk על ציור שהכניסה שלו היא הנר האחרון שעוד נסחר (לא נסגר), אחרי Odds Run: שלב Odds הוא Missing, ושלב Why מראה את הסיבה "the drawing's entry is not the last closed bar" (לפני כן הסיבה לא הופיעה).
+   **נסגר (בדיקה):** deskSteps.test::an Odds Run is stale on a moved drawing and on a new bar (odds not_last -> Missing, the Why step's reason 'not the last closed bar'); journalView.test::freezes DT11 only while the origin is the last closed bar (a forming origin bar -> NOT_LAST); backend/tests/api/test_odds.py::test_the_origin_says_whether_it_is_the_last_closed_bar
+736. ‏[DT-CR] אחרי עסקת נייר שנסגרה היום על AAPL long, ‏Size & check על כרטיס AAPL long חדש: אין BLOCK של "duplicate"; העסקה הסגורה עדיין נספרת ב-Today's risk וב-Trades.
+   **נסגר (בדיקה):** test_pre_trade::test_a_trade_closed_today_is_no_duplicate (no duplicate, still counts in trades); test_trade_size::test_a_trade_closed_today_is_not_in_the_correlated_bet (paper account's AAPL closed today counted in day risk)
+737. ‏[DT-CR] ב-Risk על AAPL ‏1D, ‏**Volatility by** = Realized (5m bars), a month: הסיגמה בנר האחרון כמו קודם; ‏VaR ו-ES יכולים לזוז מעט (החודש נספר לכל נר מהקצב עד אליו).
+   **נסגר (בדיקה):** backend/tests/api/test_realized.py::test_the_realized_month_is_the_root_of_the_mean_of_the_last_month (last-bar sigma) and ::test_the_realized_month_reads_no_later_bar (the month counted at each bar); property test_volatility_properties::test_unit_volatility_reads_no_later_bar; VaR/ES moving is only allowed, not a check
+739. ‏[DT-CR] הבדיקות על Windows:
+   ```powershell
+   cd $HOME\chartlab
+   cd backend; uv run python -m pytest tests/unit/analysis/test_pre_trade.py tests/unit/analysis/test_why.py tests/api/test_realized.py tests/property/test_volatility_properties.py tests/api/test_odds.py tests/skills; cd ..
+   cd frontend; npx vitest run src/desk src/components/journalView.test.ts src/components/RecordDecision.test.tsx
+   npm run e2e -- --trace off e2e/desk.spec.ts e2e/drawings.spec.ts
+   ```
+   צפוי: הכול passed.
+
+**מסלול Phase QB: הדמו המשותף (‏QB1 עד QB6, ‏QB8 ו-QB9; ‏QB7 נדחה), לפי הסדר של "Quant: where to start": ‏universe, ‏Relations, ‏ETF lab, ‏Ranking** (מחליף את תשעת המסלולים של כל סבב, צעדים 690 עד 856, שעברו כמו שהם לסוף `docs/history/handoff-log.md`)
+   **נסגר (CI):** CI
+
+## ה-research universe (‏QB4)
+
+873. ‏[QB4] סגירה ופתיחה באותו יום: ה-Load נשמר ושום חבר לא יורד שוב. כל חבר נקרא שוב פעם אחת בכל הפעלה של האפליקציה (לא פעם ביום: ‏QB-D8 בסקירה).
+   **נסגר (בדיקה):** test_research_backfill::test_a_restart_does_not_ask_the_missing_again_until_the_file_changes (after a restart Load is kept, the missing are not asked again); ::test_a_day_later_alpaca_series_are_refreshed_by_alpaca_only (a restart the same day downloads nothing: yahoo and alpaca calls both empty). The 'once per app run' clause was replaced by QB-D8 (step 931: re-read after each close), asserted by ::test_the_members_are_read_again_after_the_next_close
+
+## הקשרים (‏QB5)
+
+880. ‏[QB5+QB9] התראה **Correlation break in a watchlist**: צלצול לכל מניה שנשברה מחדש. מניה שהוצאה מה-watchlist נשכחת: כשהיא חוזרת ונשברת שוב, יש צלצול (‏QB-19).
+   **נסגר (בדיקה):** AlertDialog.test::offers no indicator alerts on bars under a minute (its kinds list holds 'Correlation break in a watchlist'); AlertForm.test::a correlation break watches a watchlist, undated (QB5) (Watch 'break' posts rule {kind: 'break', watchlist: 'Default'}); test_relations_api::test_a_break_alert_on_a_watchlist (201, 404 for an unknown list); test_alerts_break::test_a_break_fires_once_per_stock_and_again_after_it_heals (each newly broken stock fires, history never) and ::test_a_stock_taken_off_the_watchlist_is_forgotten (off the list forgotten, back on and broken rings, QB-19)
+
+## ה-residuals (‏QB1)
+
+882. ‏[QB1] ‏Sectors › **Residuals**: שורה לכל מניה אמריקאית עם ETF של סקטור (‏ETF, ‏β market, ‏β sector, ‏R² עם 3 ספרות, ‏Residual vol/yr, ‏Half-life, ‏κ/yr, ‏s-score); |s| > 1.25 מודגש; half-life מחוץ ל-2 עד 30 נותן "—". קליק על JPM: גרף ה-s-score והתשואה המצטברת של ה-residual.
+   **נסגר (בדיקה):** ResidualsTab.test::lists each stock with its betas and s-score, marks the candidates and opens a series (row 'XLK1.100.420.61218.00%6.50d26.87-1.60' with R2 at 3 digits, the candidate row marked, a half-life outside the band shows '--', a click opens the s-score and cumulative residual images); test_residuals::test_every_us_stock_against_spy_and_its_sector_etf (one row per US stock with its sector ETF, values against the fit) and ::test_one_stocks_s_score_and_cumulative_residual
+
+## מעבדת ה-ETF (‏QB2b)
+
+891. ‏[QB2b] ‏**Style analysis and implied returns**: משקלי style שסכומם 100% וה-R².
+   **נסגר (בדיקה):** EtfLabTab.test::sends the set and the limits... (the style weights table row 'XLF58.00%12.00%11.00%' and R2 'explains 0.912 of its variance' marked as a statistic); test_etf_lab_api::test_the_sets_and_every_method_against_the_etf (style weights sum to 1 within 1e-12, none negative)
+894. ‏[QB2b] אם סימול לא זז באחד החלונות (השעיה ארוכה): הערה "A symbol did not move over one of the walk's windows …" במקום שגיאה 500 (‏QB-6). לא קל לשחזר על נתונים אמיתיים; מכוסה בבדיקה.
+   **נסגר (בדיקה):** test_portfolio_lab::test_a_symbol_flat_over_a_walk_window_is_a_note_not_a_500 (a singular walk window: the Portfolio API answers points [] with the note 'A window of the walk has a singular covariance: a symbol did not move over it...', and the ETF lab answers 200 with the same note) and ::test_a_singular_window_in_every_setting_is_a_problem_not_a_500 (the grid job fails with a 422 problem)
+
+## הדירוג (‏QB8)
+
+902. ‏[QB8+QB9] ‏**The gate: the composite**: עמודה **Spread, IC's side** (ברוטו: עלות אחידה מתבטלת, ‏QB-15 ו-QB-D1). אם לא עובר באופק של הלוח: "The composite did not pass the test …", והלוח ריק. זו תוצאה כנה.
+   **נסגר (בדיקה):** The 'Spread, IC's side' column is gone: replaced by 'Spread, gross' and 'Spread, net' in QB10 (step 928). The rest is asserted: frontend/e2e/agents.spec.ts::QB8: the ranking runs as a job and says why its board is empty ('The composite did not pass the test' visible, Ranking board table count 0); Ranking.test::says when the composite does not pass
+903. ‏[QB8+QB9] ‏**Each feature alone**: ‏16 שורות; שורה עם ימים אבל בלי p אומרת **Not tested** (לא Fails), וה-feature line אומרת למה ("too few IC days or no spread") (‏QB-2).
+   **נסגר (בדיקה):** frontend/e2e/agents.spec.ts::QB8: the ranking runs as a job and says why its board is empty (Feature tests table 17 rows: 16 and the header); Ranking.test::says not tested, not fails, for a test with days but no p ('Not tested' shown, no 'Fails') and ::says when the composite does not pass (the feature line renders its why); test_ranking_run::test_a_feature_with_no_p_names_why_it_was_not_tested ('alone: not tested, too few IC days or no spread')
+
+## הסגירה (‏QB9)
+
+914. ‏[QB9] ‏`docs/QB_REVIEW.md`: הממצאים QB-1 עד QB-27, ו-27 ההחלטות QB-D1 עד QB-D27 שממתינות להחלטה שלך ב-QB10 (כל אחת משנה מספר על המסך). ‏ADR 0157.
+   **נסגר (הוסר):** The 27 decisions QB-D1..D27 'pending the user's decision in QB10' were all answered in QB10 and QB10c (step 939; docs/QB_REVIEW.md 'QB10's outcome'; ADR 0159), so this state no longer exists
+915. ‏[QB1 עד QB9] כל הבדיקות של Phase QB על Windows:
+   ```powershell
+   cd $HOME\chartlab
+   cd backend; uv run python -m pytest tests/unit/analysis/test_beta.py tests/unit/analysis/test_optimal.py tests/unit/test_constrained.py tests/unit/test_family.py tests/unit/test_family_returns.py tests/unit/test_relations.py tests/unit/test_ranking.py tests/unit/test_ranking_run.py tests/unit/test_portfolio_weights_pin.py tests/unit/test_learn_pages.py tests/unit/indicators tests/unit/data/test_research.py tests/unit/data/test_research_backfill.py tests/unit/data/test_alerts_break.py tests/golden tests/property tests/api/test_residuals.py tests/api/test_portfolio_lab.py tests/api/test_etf_lab_api.py tests/api/test_relations_api.py tests/api/test_research_universe.py tests/api/test_ranking_api.py tests/api/test_evaluate.py tests/api/test_odds.py tests/api/test_leaderboard.py tests/api/test_agents.py tests/api/test_agent_limits.py tests/api/test_indicators.py tests/api/test_learn.py tests/api/test_settings.py; cd ..
+   cd frontend; npx vitest run src/research src/agents src/components src/store
+   npm run e2e -- --trace off e2e/sectors.spec.ts e2e/agents.spec.ts e2e/strategy.spec.ts e2e/avwap.spec.ts e2e/indicators.spec.ts e2e/digits.spec.ts e2e/guide-coverage.spec.ts
+   ```
+   צפוי: הכול passed.
+
+#### QB10, ההחלטות של הסקירה (‏ADR 0159)
+   **נסגר (CI):** CI
+930. ‏[QB10] ‏Sectors › **Relations**, מצב **Residuals**: שינוי של Regression window ב-Settings › Quant מסמן את הריצה כ-stale, ו-Recompute משתמש בחלון החדש (‏QB-D6). מניה שחסרים לה כמה נרות בודדים נשארת במטריצה, ומניה שנרשמה בתוך חלון הרגרסיה יוצאת ממנה עם סיבה (‏QB-D7).
+   **נסגר (בדיקה):** test_relations_run::test_the_regression_window_is_in_the_key (the window changes the run's key) with test_relations_api::test_a_settings_change_marks_the_run_stale (a Settings > Quant change of the key makes stale true) and RelationsTab.test::shows the run, the map, the clusters, the breaks first and a stock ('Settings › Quant changed since this run'); test_relations_run::test_the_residuals_read_the_regression_window (Recompute uses the new window); test_relations_run::test_isolated_missing_bars_count_once (a few missing bars stay in); test_relations_run::test_a_stock_listed_inside_the_regression_lead_in_is_left_out_of_residuals (left out under its reason key)
+936. ‏[QB10] ‏ETF lab: לפני **Run every setting** עמודת Deflated ריקה, ומתחת לטבלה כתוב "Run Every setting with these settings for the deflated Sharpe…". אחרי הריצה מופיעים המספרים (‏QB-D19).
+   **נסגר (בדיקה):** test_etf_lab_api::test_the_screens_deflated_sharpe_waits_for_a_matching_grid (before Every setting: every deflated None and a deflated_note; after: no note and deflated values); EtfLabTab.test::sends the set and the limits... (the note rendered under the table when nothing matches)
+938. ‏[QB10] ‏Odds tab על AAPL בתוכנית **1h**: מקור ה-residual מחושב מנרות יומיים, ולא כתוב "the 1h bars of SPY or XLK are not here". כל שעה קוראת את היום שנסגר לפני ה-session שלה (‏QB-D13).
+   **נסגר (בדיקה):** test_residuals::test_an_intraday_plan_reads_the_s_score_of_the_last_closed_day (AAPL 1h plan: the residual source is computed, why 'Not enough yet (0 of 50 events)', not the 'not here' refusal) and ::test_closed_days_read_the_day_up_to_or_before_each_row (before=True reads the day closed before each row, QB-D13)
+940. ‏[QB10] הבדיקות של QB10 על Windows:
+   ```powershell
+   cd $HOME\chartlab
+   cd backend; uv run python -m pytest tests/unit/test_ranking_run.py tests/api/test_ranking_api.py tests/unit/test_relations_run.py tests/api/test_relations_api.py tests/unit/data/test_research_backfill.py tests/skills tests/api/test_residuals.py tests/unit/test_families.py tests/unit/test_leaderboard.py tests/api/test_portfolio_lab.py tests/api/test_etf_lab_api.py tests/golden/test_golden_etf_lab.py tests/golden/test_golden_common_bars.py tests/unit/indicators/test_common_bars.py tests/property/test_common_bars_properties.py tests/api/test_odds.py; cd ..
+   cd frontend; npx vitest run src/research src/agents src/components
+   npm run e2e -- --trace off e2e/sectors.spec.ts e2e/agents.spec.ts e2e/strategy.spec.ts e2e/digits.spec.ts e2e/guide-coverage.spec.ts
+   ```
+   צפוי: הכול passed.
+   **נסגר (CI):** CI
+942. ‏[QB10c] ‏Sectors › **ETF lab**: ברשימת ה-Set אין "TA35 against Tel Aviv 35" (‏QB-D17).
+   **נסגר (בדיקה):** test_etf_lab_api::test_no_lab_measures_against_a_price_only_index ('Tel Aviv 35' not among the labs of the real universe.toml) and ::test_the_sets_and_every_method_against_the_etf (the sets are exactly sectors and the sector set); the Set list is that list
+945. ‏[QB10c] מעל טבלת הלוח (רק כשיש לוח): "The plan's odds enter at the as-of close; the IC tests and the forward record at the next close" (‏QB-D27). הבדיקות של QB10c על Windows:
+   ```powershell
+   cd $HOME\chartlab
+   cd backend; uv run python -m pytest tests/api/test_portfolio_lab.py tests/api/test_etf_lab_api.py tests/api/test_ranking_api.py tests/unit/test_ranking_run.py; cd ..
+   cd frontend; npx vitest run src/agents/Ranking.test.tsx
+   ```
+   צפוי: הכול passed.
+   **נסגר (בדיקה):** Ranking.test::shows the tests, the board with its limits and the forward record (the line 'odds enter at the as-of close; the IC tests and the forward record at the next close' above the board) and ::says when the composite does not pass (the line absent without a board); the Windows test run is CI
+
+## ‏Chart
+
+994. ‏[LP11] התג סופר ימים לפי היום של הבורסה: בין חצות ל-07:00 בשעון ישראל, דוח של מחר בניו יורק עדיין כתוב "in 1 day" ולא "today".
+   **נסגר (בדיקה):** frontend/src/components/useChartMarks.test.tsx "counts the chip's days from the exchange's day, not the display's (LP11)" (at 03:00 UTC Saturday today is 2026-11-20, next 2026-11-21) and 'counts the days to an event'; the chip now reads 'tomorrow', not 'in 1 day'
+995. ‏[LP7] ‏Symbol search, להקליד `AAPL/SPY` ו-Enter: קו, ובמקרא "· 1D · Pair" עם התג Synthetic. ה-close הוא של AAPL חלקי זה של SPY, בארבע ספרות. ‏`AAPL-SPY` (‏spread מתחת לאפס): ‏**%**, ‏**100** ו-**log** כבויים בסרגל התחתון, וה-tooltip מסביר למה.
+   **נסגר (בדיקה):** frontend/e2e/pairs.spec.ts 'AAPL/SPY in the symbol search opens the pair as a line, its close the ratio' (line, ' · 1D · Pair', Synthetic, ratio to 4 digits); frontend/src/components/BottomBar.test.tsx scale lock: %, 100 and log disabled with the reason as title; frontend/src/components/CommandPalette.test.tsx spread at or below zero sets the lock
+998. ‏[LP8] ‏AAPL ב-**1h**, ‏**EMA** עם Length 20 ו-**Interval** ‏= **1D**: במקרא **EMA 20 (1D)**, והקו מצויר כמדרגות שמשתנות רק בנר הראשון של כל session. לעבור ל-**1W**: אין קו, ובמקרא **Needs a chart shorter than 1D**. ב-VWAP, ‏Pivots ו-Prev HLC אין שדה Interval.
+   **נסגר (בדיקה):** frontend/e2e/higher-interval.spec.ts 'a daily EMA 20 on a 1h chart' (EMA 20 (1D), steps only at a session's first bar, 1W 'Needs a chart shorter than 1D'); backend/tests/api/test_higher_interval.py::test_the_registry_says_which_indicators_take_another_interval (vwap, pivots, prev_hlc blocked); frontend/src/components/Indicators.test.tsx 'LP8: an indicator that takes no other interval has no Interval field'
+999. ‏[LP11] אינדיקטור עם סמנים (**Moving Average Cross**) ב-Interval ‏1D על גרף 1h: כל סמן מופיע פעם אחת, גם כשהנר הראשון שנטען הוא באמצע יום.
+   **נסגר (בדיקה):** backend/tests/api/test_higher_interval.py::test_markers_are_kept_on_the_first_chart_bar_of_each_higher_bar and ::test_a_window_that_starts_mid_session_does_not_repeat_its_marker
+1000. ‏[LP5] ‏**Trend line** על AAPL שממשיך אחרי הנר האחרון, ואז **Add alert** בסרגל הצף: ‏"The line is at … on the last bar", ואז **Create alert**. לגרור את הקו מעבר למחיר: לא מצלצל. למחוק את הקו: השאלה **Delete Trend line and its alert?** עם **Delete both** ו-**Delete Trend line only**, ו-**Undo** מחזיר.
+   **נסגר (בדיקה):** frontend/e2e/drawing-alerts.spec.ts 'LP5: an alert on a trend line follows the line…' (The line is at, Create alert, Delete Trend line and its alert? with both buttons); backend/tests/unit/data/test_alerts_drawing.py::test_moving_the_drawing_moves_the_level_and_arms_it_afresh (a move is not a crossing); frontend/src/components/drawingAlerts.test.tsx Delete both + Undo posts it again
+1003. ‏[LP6] אחרי EMA 50 אדום ו-RSI: ‏**Indicators** › **Templates** › **Save as template…** בשם `Swing setup`. להסיר את שניהם, ‏`Ctrl+K` › **Apply template: Swing setup (Replace)**: חוזרים באותו צבע, ו-**Undo** מבטל בצעד אחד. ‏**Add** כש-EMA 50 כבר על הגרף: "1 already on the chart, skipped.".
+   **נסגר (בדיקה):** frontend/e2e/templates.spec.ts 'save two indicators as a template, remove them, apply it from the palette' (same colour back) and 'Add skips what is on the chart…' ('1 already on the chart, skipped.'); frontend/src/components/templateActions.test.ts 'Replace is one step: Undo…'
+1004. ‏[LP10] קליק ימני › **Download CSV: bars**: הקובץ `AAPL_1D_bars_<היום>.csv` נפתח ב-Excel, עם עמודה לכל אינדיקטור גלוי, מחירים מלאים (לא מעוגלים), זמנים ב-ISO UTC ו-`exchange_tz`.
+   **נסגר (בדיקה):** frontend/e2e/csv.spec.ts::"the chart's menu downloads every loaded bar and the visible EMA as the fixture has them" (AAPL_1D_bars_<date>.csv, UTF-8 BOM for Excel, EMA column, full-precision prices, exchange_tz); frontend/src/components/csv.test.ts::'keeps a day as it is and writes a moment in ISO 8601 UTC'
+
+## ‏Screener
+
+1009. ‏[LP11] ‏**SMA** עם Length 1000: ‏BTC-USD ו-TEVA.TA ב-Left out עם "too young: SMA 1000 needs 1,000 daily bars, it has …" (מספרים עם פסיק). סימול שהנר האחרון שלו ישן: "stale: its last bar is DD/MM/YYYY, others' DD/MM/YYYY".
+   **נסגר (בדיקה):** backend/tests/api/test_screens.py::test_left_out_and_why ('too young: SMA 1000 needs 1,000 daily bars, it has 800' and 'stale: its last bar is 19/11/2026, others' 20/11/2026')
+1011. ‏[LP11] ‏**Save screen** בשם Movers. בחלון שני של ChartLab לשמור screen בשם Gappers. בחלון הראשון, ‏**Rename** של Movers ל-Gappers: ‏"A screen named “Gappers” already exists." (ולא "changed meanwhile"). ‏**Delete** ואז Undo מחזיר.
+   **נסגר (בדיקה):** frontend/src/screener/ScreenerPage.test.tsx 'says a taken name is taken on Rename, not that it changed meanwhile (LP11)', 'says a name taken in another window is taken, from the server's 409 (LP11)' and 'loads a saved screen…, saves, and deletes with Undo'
+1012. ‏[LP10] ‏**Download CSV** של התוצאות (בסדר שעל המסך, כל כותרת עם ה-key שלה) ושל Left out.
+   **נסגר (בדיקה):** frontend/src/screener/ScreenerPage.test.tsx 'downloads the results in the order shown and the symbols left out, named by the screen' (headers with their keys)
+
+## ‏Trade plan › Journal
+
+1013. ‏[LP3] ‏**Check** › **Record decision** עם Breakout ו-FOMO: ב-Journal השורה "Tags: Breakout FOMO". ‏**Edit tags**, והרשימה **Tag** מסננת.
+   **נסגר (בדיקה):** frontend/src/components/RecordDecision.test.tsx::'records the tags picked with the decision, then clears them (LP3)'; frontend/src/components/JournalPanel.test.tsx::'shows a decision’s tags and filters the list by one (LP3)' (Tags: Breakout FOMO; the Tag filter) and ::'edits a decision’s tags and saves them at once (LP3)'
+1014. ‏[LP4] ‏**Lessons**: טבלה לכל קבוצה (Setup, ‏Mistake, ‏Emotion) עם **too few** כשיש מעט החלטות. ‏Settings › Day trading › **Decisions a tag needs** ‏= 1: מספרים, ו-**Family test** אומר worse או better רק כשהתגית שורדת את ה-FDR. להחזיר ל-5.
+   **נסגר (בדיקה):** frontend/src/components/JournalPanel.test.tsx::'shows the lessons: too few under the minimum, worse only through the family (LP4)' and ::'sends the lessons’ settings only when they are not the default (LP4)' (min_tag); backend/tests/api/test_journal_lessons.py::test_under_the_minimum_a_tag_is_too_few; backend/tests/unit/test_lessons.py::test_the_flag_is_the_familys_bh_not_each_p_alone; frontend/e2e/lessons.spec.ts::'LP4: the lessons by tag, weekday and hour and day, each filtering the decisions'
+1015. ‏[LP4] מפת החום לפי יום ושעה בשעון הבורסה, ‏**Total R by day** עם החצים, ו-**Paper trades by strategy**. ‏[LP10] ‏**Download CSV** של ההחלטות שעל המסך, עם עמודה לכל קבוצת תגיות.
+   **נסגר (בדיקה):** frontend/src/components/JournalPanel.test.tsx::'shows the lessons: too few under the minimum, worse only through the family (LP4)' (heatmap, days, Paper trades by strategy), ::'a tag’s row and a day of the lessons filter the decisions (LP4)' (month arrows) and ::'downloads the decisions as listed, with their tags by group'; backend/tests/unit/test_lessons.py::test_a_thursday_1530_in_new_york_is_thursday_15_in_winter_and_summer
+
+## ‏Strategy
+
+1017. ‏[LP10] ‏**Run backtest**, ‏**Download CSV** ב-Overview (‏equity) וב-Trades. ‏Leaderboard › **Download CSV**.
+   **נסגר (בדיקה):** frontend/src/components/BacktestPanel.test.tsx::'downloads the trades and the equity at full precision, named by symbol, interval and strategy'; frontend/src/components/Leaderboard.test.tsx::"reads the rows on a sector and fills the symbols with a sector's stocks" (Download CSV: leaderboard)
+
+## ‏Settings
+
+1020. ‏[LP3] ‏Day trading › **Journal tags**: שינוי שם (שם תפוס נדחה), ‏**Add**, ו-× עם Undo שמחזיר את התגית עם ההחלטות שלה.
+   **נסגר (בדיקה):** frontend/src/components/JournalTagsFields.test.tsx::'renames on leaving the field, and adds a tag to its group' and ::'deletes a tag and Undo puts it back with its decisions'; backend/tests/unit/test_journal_tags.py::test_a_name_is_taken_in_its_group_ignoring_case and ::test_delete_returns_its_decisions_and_an_undo_puts_them_back
+
+## הבדיקות על Windows
+
+1027. ‏[LP1 עד LP11] כל הבדיקות של Phase LP:
+   ```powershell
+   cd $HOME\chartlab
+   cd backend; uv run python -m pytest tests/unit/data/test_calendar_events.py tests/api/test_calendar.py tests/unit/test_journal_tags.py tests/unit/test_lessons.py tests/unit/test_paper_lessons.py tests/api/test_journal_lessons.py tests/api/test_journal.py tests/unit/test_drawing_line.py tests/unit/data/test_alerts_drawing.py tests/unit/data/test_alerts_clock.py tests/api/test_alerts_drawing.py tests/api/test_alerts_before_lp5.py tests/api/test_templates.py tests/unit/test_pairs.py tests/api/test_pair_symbols.py tests/api/test_higher_interval.py tests/property/test_higher_interval_properties.py tests/api/test_screens.py tests/unit/analysis/test_screen.py tests/api/test_lp6_unchanged.py tests/api/test_lp7_unchanged.py tests/api/test_lp8_unchanged.py tests/api/test_lp9_unchanged.py tests/api/test_lp10_unchanged.py tests/unit/indicators/test_registry.py tests/unit/test_learn_pages.py tests/unit/test_lp_learn_examples.py tests/unit/test_guide.py tests/unit/test_alpaca_safety.py tests/unit/test_telegram_safety.py; cd ..
+   cd frontend; npx vitest run src/api src/calendar src/chart src/components src/screener src/agents src/store
+   npm run e2e -- --trace off e2e/calendar.spec.ts e2e/chart-marks.spec.ts e2e/lessons.spec.ts e2e/drawing-alerts.spec.ts e2e/templates.spec.ts e2e/pairs.spec.ts e2e/higher-interval.spec.ts e2e/screener.spec.ts e2e/csv.spec.ts e2e/alerts.spec.ts e2e/agents.spec.ts e2e/guide-coverage.spec.ts
+   ```
+   **נסגר (CI):** CI
+
+## מסלול Phase NT: הדמו המשותף (‏NT1 עד NT8, ‏ADR 0162 עד 0171), לפי סדר הזרימה: טלגרם, ‏watcher, ביטויים, הלוח, ה-follow-up, המחקר, הסוכן
+
+1118. ‏[NT2] ‏Screener: ‏screen כמו Change % > 3 › ‏**Watch this screen**: נפתח Create watcher עם אותן קבוצות, אותו שם ואותו scope. ‏watcher על AAPL ב-5m מראה את המתג **Extended hours**, וב-1D לא.
+   **נסגר (בדיקה):** frontend/src/screener/ScreenerPage.test.tsx::watches the loaded screen: Create watcher on its groups and symbols (NT2) (seed = same title, filters, scope); frontend/src/components/WatcherForm.test.tsx::starts from the screen it was opened on (Watch this screen) (name, scope and groups posted); WatcherForm.test.tsx::offers extended hours on 1m to 30m bars only (no switch on the default 1D, shown on 5m)
+1120. ‏[NT2] ‏Sectors › Universe › **Load** (אם עוד לא), ו-Create watcher › ‏Watch = **The research universe (nightly)**: ה-Bars ננעל על 1D, והבדיקה רצה פעם בלילה אחרי סשן של NYSE, מ-06:00. בלי Load: "Load the research universe first".
+   **נסגר (בדיקה):** frontend/src/components/WatcherForm.test.tsx::watches the research universe on daily bars only, once a night (Bars set to 1D and disabled); backend/tests/unit/test_watchers_research.py::test_it_runs_once_after_the_close_at_research_at_when_95_percent_are_in (once a night after the session, from research_at 06:00); test_watchers_research.py::test_a_research_watcher_needs_load_and_daily_bars ('Load the research universe first')
+1121. ‏[NT2] ‏Pause ואז Resume: מה שקרה בזמן ההשהיה לא יורה. ‏Delete ואז **Undo**: ה-watcher חוזר. מחיקה של watchlist שיש עליו watcher משאירה ל-watcher הערה, ולא חוסמת שום דבר אחר.
+   **נסגר (בדיקה):** backend/tests/api/test_watchers.py::test_pausing_and_resuming_takes_the_state_afresh (nothing fires for the paused bars); test_watchers.py::test_an_undone_delete_posts_a_watchlist_watcher_back (Undo's re-post restores it) with frontend/src/components/AlertsPanel.test.tsx::lists the alerts and the log; a click shows the symbol, pause and delete with undo; test_watchers.py::test_a_deleted_watchlist_or_a_lowered_cap_refuses_no_other_alert (a note naming the list, other alerts still saved)
+1139. ‏[NT5] ‏**Watch this**: ‏toast "Created watcher: …", ‏watcher של every עם follow-up ב-Horizon. כבוי עם הסיבה בחלון סביב אירוע, ברשימת סימבולים מוקלדת ("save these symbols as a watchlist first") ומתחת למינימום. כשה-watcher צובר עסקאות: ב-Records "Against its study “Mondays”: …", ו-"The edge may have decayed…" כשה-intervals לא נוגעים.
+   **נסגר (בדיקה):** frontend/e2e/events.spec.ts::NT5: Mondays on AAPL, saved, watched, and an occurrence opens the chart (toast 'Created watcher', follow-up horizon 10); backend/tests/api/test_event_research.py::test_watch_this_makes_a_watcher_that_trades_as_the_study (trigger every, follow_up horizon 10); test_event_research.py::test_an_around_window_is_studied_but_not_watched (watch_why names the event, watch refused 422); test_event_research.py::test_a_study_of_mondays_on_two_symbols_and_a_missing_one (typed symbols: watch_why names the watchlist); frontend/src/research/EventsTab.test.tsx::turns Watch this off with the server’s reason (button disabled, 'save these symbols as a watchlist first' shown) and ::watches the study at the chosen horizon, and says why it cannot (too few); frontend/src/components/FollowUpsTab.test.tsx::shows the open and closed trades and each record, too few or with its intervals ('Against its study', 'The edge may have decayed') with backend/tests/api/test_follow_ups.py::test_decayed_is_a_full_record_whose_interval_misses_the_studys
+1142. ‏[NT7] ‏Holdout = 10 ב-Settings וריצה על אותו set: התאריך לא זז (היום הראשון נשמר). ‏Horizon = 5: ‏set, ‏side ו-horizon חדשים, אז 10%. להחזיר ל-30. ‏Candidates = 10,000 ו-**Cancel**: ‏"Stopped". בלי תבניות הכפתור כבוי; רק **QB8's features**: ‏"with QB8's features".
+   **נסגר (בדיקה):** backend/tests/api/test_agent.py::test_the_holdout_keeps_its_first_day_on_a_set_side_and_horizon (Holdout 10 keeps the first day and 30%; horizon 5 a new holdout at 10%); frontend/e2e/agent.spec.ts::NT7: the agent runs on two symbols, shows its run, and a second run stops (10,000 candidates, Cancel, 'Stopped'); frontend/src/research/AgentTab.test.tsx::turns Run off with no template and no QB8; test_agent.py::test_a_run_of_qb8s_features_alone ('QB8's features' in seeded, shown as-is in The run)
+1145. ‏[NT8] ‏**Approve** בשתי הקלקות מהירות על אותה הצעה: נוצר watcher אחד בלבד (לפני NT8 נוצרו שניים). אחר כך למחוק את ה-watcher ב-Alerts › Watchers: ההצעה נשארת Approved ב-log (בלי כפתור Approve), ולא מסומנת.
+   **נסגר (בדיקה):** backend/tests/api/test_agent.py::test_two_approvals_at_once_make_one_watcher (one watcher, the second refused); test_agent.py::test_an_approved_proposal_outlives_its_deleted_watcher_as_history (stays approved, not flagged, Approve refused again); frontend/src/research/AgentTab.test.tsx::hides decided proposals unless asked, and keeps a flagged one in sight (no Approve on an approved card)
+1150. ‏[NT8] המסכים של NT (הלוח, ‏Follow-ups, ‏Events ו-Agent): כל מספר עם לכל היותר 2 ספרות אחרי הנקודה, חוץ מ-p ו-q (3).
+   **נסגר (בדיקה):** frontend/e2e/digits.spec.ts::the watch board, Follow-ups, Events and Agent show at most 2 decimals (NT8) (no visible number of 3+ decimals outside data-digits on the four screens; p and q are data-digits statistics, AgentTab.test.tsx asserts q 0.046)
+1152. ‏[NT1 עד NT8] כל הבדיקות של Phase NT על Windows:
+   ```powershell
+   cd $HOME\chartlab
+   cd backend; uv run python -m pytest tests/unit/test_telegram.py tests/unit/test_telegram_safety.py tests/unit/test_alpaca_safety.py tests/unit/test_notify_service.py tests/api/test_notify.py tests/api/test_nt2_unchanged.py tests/api/test_nt3_unchanged.py tests/api/test_nt4_unchanged.py tests/api/test_nt5_unchanged.py tests/api/test_nt6_unchanged.py tests/api/test_nt7_unchanged.py tests/api/test_watchers.py tests/api/test_expressions.py tests/api/test_strategy_watchers.py tests/api/test_board_api.py tests/api/test_follow_ups.py tests/api/test_event_research.py tests/api/test_agent.py tests/unit/test_follow_up_service.py tests/unit/test_watchers_timing.py tests/unit/test_nt_learn_examples.py tests/unit/test_learn_pages.py tests/unit/test_guide.py; cd ..
+   cd frontend; npx vitest run src/components src/board src/research src/screener src/store src/api
+   npm run e2e -- --trace off e2e/alerts.spec.ts e2e/board.spec.ts e2e/follow-ups.spec.ts e2e/events.spec.ts e2e/agent.spec.ts e2e/screener.spec.ts e2e/digits.spec.ts e2e/guide-coverage.spec.ts
+   ```
+   צפוי: הכול passed.
+   **נסגר (CI):** CI
+
+## ‏הצ'אט עם Claude
+
+1514. ‏[XY8, ‏XY10, ‏XY11] בלי מפתח: לסגור את ChartLab, לשים `#` לפני `ANTHROPIC_API_KEY` ב-`.env`, ולהפעיל:
+   ```powershell
+   cd $HOME\chartlab
+   .\scripts\dev.ps1 -Open
+   ```
+   צפוי: בפאנל "Claude is off", התיבה ו-Send מושבתים, ושום בקשה לא יוצאת. להחזיר את המפתח ולהפעיל שוב.
+   **נסגר (בדיקה):** frontend/e2e/chat.spec.ts::without a key the panel says Claude is off (E2E runs with ANTHROPIC_API_KEY empty: 'Claude is off', the box and Send disabled); frontend/src/chat/ChatPanel.test.tsx::without a key says Claude is off and sends nothing (no request made)
+
+## ‏ה-Planner מהתיק
+
+1545. ‏[XY16] ‏Planner › **Withdraw** עם **A capital I enter**, ‏**Start from my portfolio** › **Fill the plan**: ‏**Starting capital ₪** הוא השווי של היום, ו-**Cost share %** הוא העלות של ה-lots (והמזומן) חלקי השווי.
+   **נסגר (בדיקה):** frontend/src/planner/PlannerPortfolioStart.test.tsx::a Withdraw plan takes the value as its capital and the lots’ cost share (XY16) (Starting capital = the value, Cost share % = the lots' cost over the value); backend/tests/api/test_ledger_allocation.py::test_a_planner_start_is_the_value_the_mix_and_the_cost_share (value and cost share incl. cash)
+
+## ‏תיקוני הסקירה של XY17
+
+1550. ‏[XY17] ב-Portfolio, חשבון חדש `Late` מסוג Brokerage: ‏Buy של AAPL ב-05/01/2026 ב-USD, ו-Deposit בגובה העלות ב-07/01/2026. ב-Performance הערך הוא ההחזקה בלבד, בלי מזומן כפול מה-7 בחודש, ‏Put in הוא העלות פעם אחת, ואין האזהרה "cash below 0". ב-Allocation › **By** › Currency, מניה דולרית שנקנתה בשקלים (חשבון בשקלים שרושם קנייה של AAPL ב-ILS) נספרת ב-USD.
+   **נסגר (בדיקה):** backend/tests/unit/test_ledger_performance.py::test_a_deposit_typed_after_the_buy_it_paid_for_is_not_counted_twice (value stays the holding's, money put in once, no warnings); backend/tests/unit/test_ledger_allocation.py::test_a_dollar_share_bought_in_shekels_is_dollars_in_the_currency_dimension (an ILS account's buy of a USD share counts as USD)
+1552. ‏[XY17] ‏**Import CSV**: הסימן העשרוני נקבע לפי המספרים שבעמודות המספר של הקובץ. בקובץ שכותב `3250,5`, ‏`12,345` נקרא 12.345, ובקובץ עם `;` שכותב `1.25`, ‏`2.500` נקרא 2.5. ‏`1.234,56` נקרא 1,234.56, ובכל קובץ `0,125` נקרא 0.125.
+   **נסגר (בדיקה):** backend/tests/unit/test_ledger_csv.py::test_the_decimal_mark_is_the_last_one_or_the_files ('12,345' in a comma file = 12.345, '1.234,56' = 1234.56, '0,125' = 0.125); test_ledger_csv.py::test_a_semicolon_files_comma_is_decimal_in_the_rows (a file writing 123,45 reads 12,345 as 12.345); test_ledger_csv.py::test_a_semicolon_file_with_decimal_points_keeps_them (';' file with 1.25: '2.500' = 2.5)
+
+## ‏הבדיקות על Windows
+
+1559. ‏[XY1 עד XY17] כל הבדיקות של Phase XY (כולל תהליך אמיתי של שרת ה-MCP ב-stdio, שטוען את pywin32):
+   ```powershell
+   cd $HOME\chartlab
+   cd backend; uv run python -m pytest tests/tools tests/unit/test_backtest_report.py tests/api/test_backtest_report.py tests/api/test_xy1_unchanged.py tests/api/test_lp10_unchanged.py tests/api/test_calc_defaults.py tests/unit/test_learn_pages.py tests/api/test_backtest_runs.py tests/api/test_backtest.py tests/unit/test_guide.py tests/api/test_xy4.py tests/api/test_xy4_unchanged.py tests/api/test_screens.py tests/api/test_watchlists.py tests/unit/indicators/test_xy5.py tests/golden/test_golden_xy5.py tests/golden/test_talib_xy5.py tests/property/test_xy5_properties.py tests/api/test_xy5.py tests/api/test_xy5_unchanged.py tests/unit/test_xy5_learn_examples.py tests/unit/test_xy17_learn_examples.py tests/api/test_journal.py tests/unit/test_schema.py tests/unit/test_appdb_fixture.py tests/unit/test_conversations.py tests/api/test_agent.py tests/api/test_agents.py tests/unit/test_ledger_book.py tests/unit/test_ledger_csv.py tests/api/test_ledger.py tests/unit/test_ledger_performance.py tests/api/test_ledger_performance.py tests/unit/test_ledger_allocation.py tests/unit/test_ledger_tax.py tests/unit/test_ledger_risk.py tests/api/test_ledger_allocation.py tests/api/test_ledger_chart.py tests/api/test_settings.py tests/unit/test_broker_safety.py tests/unit/test_alpaca_safety.py tests/skills -q; cd ..
+   cd frontend; npx vitest run src/components src/chart src/chat src/portfolio src/planner src/screener src/store src/styles src/api; npm run e2e -- --trace off e2e/strategy.spec.ts e2e/saved-runs.spec.ts e2e/watchlist-columns.spec.ts e2e/lessons.spec.ts e2e/classic-indicators.spec.ts e2e/indicators.spec.ts e2e/chat.spec.ts e2e/agent.spec.ts e2e/agents.spec.ts e2e/portfolio.spec.ts e2e/guide-coverage.spec.ts; cd ..
+   ```
+   צפוי: הכול passed (‏TA-Lib נדלג אם Smart App Control חוסם אותו). ב-GitHub › Actions, כל ה-jobs של ה-push האחרון ירוקים, כולל Windows.
+   **נסגר (CI):** CI
+
+## ‏XY18: שתיים מהמגבלות של XY17 (‏ADR 0202)
+
+1588. ‏[XY18] הבדיקות של הסבב על Windows:
+   ```powershell
+   cd $HOME\chartlab
+   cd backend; uv run python -m pytest tests/unit/test_backtest_report.py tests/api/test_backtest_report.py tests/tools/test_proposals_xy11.py tests/tools/test_chat.py; cd ..
+   ```
+   צפוי: הכול passed, ובלי שום שינוי במספרים של ריצה יומית.
+   **נסגר (CI):** CI
+
+## מסלול Phase AB המאוחד (‏AB0 עד AB5; נכתב ב-AB5 במקום הצעדים הישנים 1164 עד 1167, ‏1178 עד 1182, ‏1195 עד 1202 ו-1216 עד 1222, שהמספרים שלהם יצאו משימוש)
+
+1248. ‏[AB3] פתיחת ChartLab מקיצור הדרך אחרי העדכון: עולה כרגיל, בלי הודעה. ‏Settings › About: שורה **Commit** (‏12 תווים; ממוסכת בצילום של המדריך) ושורה **app.db schema** עם 2 (הטבלה של הצ'אט מ-XY8). ‏**Copy diagnostics**: ב-JSON יש `commit` ו-`app_db_version: 2`.
+   **נסגר (כפול):** dup of 1488 [XY8, XY11b, XY12, XY13, XY14], which opens the updated app and checks About's app.db schema row and app_db_version in Copy diagnostics (now 8, not 2); the Commit row of 12 characters and 'commit' in the diagnostics are asserted in frontend/src/components/AboutSettings.test.tsx::shows the versions and the data folder, and copies the diagnostics (DEF11)
+1261. ‏[AB0 עד AB5] הבדיקות של ה-phase על Windows:
+   ```powershell
+   cd $HOME\chartlab
+   cd backend; uv run python -m pytest tests/unit/test_schema.py tests/unit/test_appdb_fixture.py tests/unit/test_backup.py tests/api/test_privacy_settings.py tests/unit/data/test_tase_funds.py tests/api/test_tase_funds.py tests/api/test_watchlists.py tests/unit/data/test_universe.py tests/property/test_xy5_properties.py tests/unit/indicators/test_xy5.py tests/skills/test_skills.py tests/golden/test_backtest_golden.py -q
+   ```
+   צפוי: הכול passed. זה כולל שני תהליכים שעולים יחד, ‏rollback על repo זמני (גם כש-checkout נכשל וגם כשההחזרה נכשלת), המחיר מול Bizportal (‏KSM ETF TA-125, ‏384.40 ₪ ב-2026-10-07), ו-gap שנשאר gap עד ה-backtest.
+   **נסגר (CI):** CI
+1262. ‏[AB2, ‏AB5] באותו חלון: ‏shard אחד כמו ב-CI, תקציבי הזמן והחיפוש הלילי על ארבעת המקרים של AB5:
+   ```powershell
+   cd $HOME\chartlab
+   cd backend; uv run python -m pytest --shard 2/6 -q; uv run python -m pytest -m perf --perf -q
+   $env:HYPOTHESIS_PROFILE='nightly'; uv run python -m pytest tests/property/test_xy5_properties.py tests/skills/test_skills.py tests/golden/test_backtest_golden.py tests/unit/test_odds.py -q; Remove-Item Env:HYPOTHESIS_PROFILE
+   ```
+   צפוי: הכול passed. ‏`--shard 2/6` מריץ בערך שישית מהבדיקות (השאר deselected).
+   **נסגר (CI):** CI (pytest shards on every push; Time budgets and the Hypothesis random search nightly and by hand, ADR 0174)
+1263. ‏[AB0, ‏AB4] ה-E2E של ה-phase:
+   ```powershell
+   cd $HOME\chartlab
+   cd frontend; npm run e2e -- --trace off e2e/drawings.spec.ts e2e/smoke.spec.ts e2e/tase-funds.spec.ts
+   ```
+   צפוי: הכול passed.
+   **נסגר (CI):** CI
+1264. ‏[AB1, ‏AB3, ‏AB5] ב-GitHub › Actions, הריצה של ה-push של AB5 ל-main: כל 18 ה-jobs ירוקים: ‏`Static gates` (‏ubuntu, ‏windows), ‏`Frontend tests + build` (שניהם), ‏`pytest 1/6` עד `pytest 6/6` (שניהם) ו-E2E (שניהם). אין ריצה שנייה של אותו commit על ענף `claude/...`. ‏`Static gates (windows-latest)` נגמר תוך כמה דקות, והצעד שלו **Rollback (Windows PowerShell)** ירוק. בצעד של update מופיע `PASS pinned by rollback stays`. הכול ירוק תוך בערך 22 עד 28 דקות (לפני AB1: ‏67; הזמנים ב-`docs/AB_PLAN.md` וב-ADR 0174).
+   **נסגר (CI):** CI: every push to main runs the 18 jobs, Static gates (windows-latest) includes 'Rollback (Windows PowerShell)' and the update script's 'pinned by rollback stays' case; each round checks the pushed commit's runs green (CLAUDE.md 9.5); the 22-28 minute timing is informational
+
+## ‏UT1: ליטוש, הכול נכנס בחלון (‏ADR 0181)
+
+1268. ‏[UT1] ‏Strategy: להריץ backtest על AAPL. הסעיפים של הפאנל בשורה אחת שנגללת הצידה, והסעיף הפעיל נגלל לתצוגה כשעוברים אליו. אין טקסט חתוך בכפתורים (‏Research, ‏Compare, ‏Keep).
+   **נסגר (בדיקה):** frontend/e2e/polish.spec.ts::UT1: the Strategy panel and its results cut no text, the equity axis clips no label - backtest on the default AAPL; sections on one row, the current last section scrolled into the row, no cut text in any button of the Strategy tab or the results.
+1270. ‏[UT1] ‏Planner › Withdraw עם כמה התחלות: הכרטיס "Lasts in" מראה אחוז בשורה אחת, ומתחתיו שורה קטנה "of the N starts".
+   **נסגר (בדיקה):** frontend/e2e/polish.spec.ts::UT1: a Planner card's value on one line, what it counts on its own line - Withdraw Run history, Lasts in card contains 'of the 179 starts', no card value wraps.
+1271. ‏[UT1] ‏Journal › Lessons עם שם ארוך: כל שורה בשתי שורות טקסט לכל היותר, עמודת השם נשארת במקום כשגוללים את הטבלה הצידה, והטווח מופיע מתחת לשיעור הפגיעה.
+   **נסגר (כפול):** dup of 1483 [UT9], which names Lessons; polish.spec (UT1: the lessons table keeps each row to two lines, its names pinned while it scrolls) asserts two lines and the pinned name, not the range placed under the hit rate.
+1272. ‏[UT1] ‏Settings בחלון נמוך: בתחתית רשימת הסעיפים יש צל דק כשיש עוד סעיפים למטה. הוא נעלם כשגוללים עד הסוף.
+   **נסגר (בדיקה):** frontend/e2e/polish.spec.ts::UT1: the Settings list shows a shadow at its bottom edge while more sections are below - at 1280x800 the list overflows, data-more (the shadow) set, removed when scrolled to the end.
+1273. ‏[UT1] חלון גבוה (1920×1080), טאב Watchlist: כרטיס הסימול צמוד לרשימה, בלי רווח ריק ביניהם.
+   **נסגר (בדיקה):** frontend/e2e/polish.spec.ts::UT1: the symbol card follows the watchlist with no gap on a tall window - at 1920x1080 the Symbol details card starts under 40 px below the list's heatmap.
+1275. ‏[UT1] ‏Agents › Paper agents בלי סוכנים: ‏EmptyState עם New paper agent, בלי עמודת רשימה ריקה לידו. אחרי יצירת הסוכן הראשון, הפוקוס על הכפתור New paper agent של הרשימה.
+   **נסגר (בדיקה):** frontend/src/agents/PaperAgents.test.tsx::with none yet: one action in the empty page, and the new-agent panel from it (EmptyState with New paper agent, no Agent list column); frontend/e2e/agents.spec.ts::AG1b-AG4: a board of order tickets, a paper agent, a live account and a portfolio (after creating the first agent the list's New paper agent is focused).
+1277. ‏[UT1] הבדיקות של הסבב:
+   ```powershell
+   cd $HOME\chartlab
+   cd frontend; npm run e2e -- --trace off e2e/polish.spec.ts e2e/smoke.spec.ts e2e/agents.spec.ts
+   ```
+   צפוי: הכול passed.
+   **נסגר (CI):** CI
+1278. ‏[UT1] ‏GitHub › Actions: כל ה-jobs של ה-push ירוקים, כולל Windows.
+   **נסגר (CI):** CI
+
+## ‏UT2: ה-rail עם שמות והצמדה, ומעברים (‏ADR 0182)
+
+1279. ‏[UT2] לפתוח את ChartLab אחרי העדכון. ב-rail מימין יש תשעה כפתורים מוצמדים לפי קבוצות: Watchlist, ‏Data window, ‏Alerts, ‏Trade plan, ‏Strategy, ‏News, ‏Claude chat, ‏Learn ו-Calendar. בתחתית, בחלק שלא נגלל: ‏More tabs ו-Show names.
+   **נסגר (כפול):** dup of 1477 [UT9], which names the pinned buttons, More tabs and Show names; the step's 'nine buttons' is stale (UT5 pinned Today: RightSidebar.test.tsx groups the pinned buttons ... asserts Pages = Open today, Open calendar).
+1280. ‏[UT2] ‏More tabs: תפריט של כל השאר לפי קבוצות, עם קו בין קבוצה לקבוצה. לבחור Risk: הטאב נפתח, ו-More tabs נראה לחוץ כל עוד טאב לא מוצמד פתוח. לבחור Screener מאותו תפריט: הדף נפתח.
+   **נסגר (כפול):** dup of 1477 [UT9], which names More tabs; rail.spec (More tabs opens an unpinned tab and says it is open) and RightSidebar.test (keeps the other buttons under More tabs, by group) assert Risk, data-active, Screener and the groups, not the line between groups.
+1282. ‏[UT2] קליק ימני על ה-rail: התפריט "Rail buttons" עם וי על כל כפתור מוצמד. להוריד את הווי מ-News ולסמן Risk: התפריט נשאר פתוח, ו-Risk מופיע בקבוצה שלו. ‏Esc סוגר.
+   **נסגר (כפול):** dup of 1477 [UT9], which names the right-click; RightSidebar.test (pins and unpins from a right-click on the rail) and rail.spec assert the menu staying open and the pin landing in its group, not the ticks on every pinned item or Esc closing it.
+1284. ‏[UT2] לסגור את ChartLab ולפתוח שוב: השמות, ההצמדות והסדר נשמרו (הם ב-`app.db`, לא בדפדפן).
+   **נסגר (בדיקה):** frontend/e2e/rail.spec.ts::the names and the pins are kept in app.db across a reload - /api/settings holds general.rail names=true and the ordered pinned list; with localStorage cleared a reload restores the names, Risk pinned and News unpinned.
+1288. ‏[UT2] חלון של 1280×800 ושל 960×700: כל ה-rail נכנס, ‏More tabs בתוך החלון, ואין גלילה של הדף.
+   **נסגר (בדיקה):** frontend/e2e/rail.spec.ts::the default rail fits 1280×800 and 960×700 with More tabs on screen - More tabs fully in the viewport, rail scroll 0 and page scroll 0 at both sizes.
+1289. ‏[UT2] הבדיקות של הסבב:
+   ```powershell
+   cd $HOME\chartlab
+   cd frontend; npm run e2e -- --trace off e2e/rail.spec.ts e2e/interface.spec.ts e2e/polish.spec.ts e2e/a11y.spec.ts
+   ```
+   צפוי: הכול passed.
+   **נסגר (CI):** CI
+1290. ‏[UT2] ‏GitHub › Actions: כל ה-jobs של ה-push ירוקים, כולל Windows.
+   **נסגר (CI):** CI
+
+## ‏UT3: ‏side panel רחב ומפוצל (‏ADR 0184)
+
+1302. ‏[UT3] חלון של 1280×800. לפתוח את Strategy מה-rail: הפאנל נפתח בחצי החלון (בערך 640px), ו-Build ו-Backtest עומדים זה לצד זה בשתי עמודות. ה-Leaderboard וה-Ideas מתחתם, ברוחב מלא.
+   **נסגר (כפול):** dup of 1478 [UT9], which names Strategy at half the window; sidepanel.spec asserts 640 px and Build beside Backtest, not the Leaderboard and Ideas at full width below.
+1303. ‏[UT3] לעבור ל-Watchlist: הפאנל חוזר ל-320px. לחזור ל-Strategy: שוב חצי חלון. לכל טאב יש רוחב משלו.
+   **נסגר (בדיקה):** frontend/e2e/sidepanel.spec.ts::Strategy opens wide, the others at the panel width; each keeps its own across a reload - 320 at start, Strategy 640, Watchlist 320 after a wider tab, Strategy 640 again.
+1306. ‏[UT3] בכותרת יש **Open below**: תפריט של שאר הטאבים לפי קבוצות. לבחור Watchlist: הוא נפתח מתחת לטאב העליון, עם קו ביניהם, כותרת משלו, ‏`?` ו-**Close Watchlist**. ב-rail שני הכפתורים מסומנים.
+   **נסגר (כפול):** dup of 1478 [UT9], which names Open below with the Watchlist below; sidepanel.spec and RightSidebar.test assert the lower tab, its title, Close and both rail buttons marked, not the groups in the menu or the ? button.
+1312. ‏[UT3] הבדיקות של הסבב:
+   ```powershell
+   cd $HOME\chartlab
+   cd frontend; npm run e2e -- --trace off e2e/sidepanel.spec.ts e2e/rail.spec.ts e2e/guide-coverage.spec.ts
+   ```
+   צפוי: הכול passed.
+   **נסגר (CI):** CI
+
+## ‏SA1: תוספות קטנות (‏ADR 0186)
+
+1339. ‏[SA1] ‏`app.db` בגרסה 3: וב-`data\backups` יש `app-v2-to-v3-<time>.db` מההפעלה הראשונה אחרי העדכון. ‏Settings › About מראה schema version 8, כי XY11b העלה אותו לגרסה 4 (צעד 1342), ‏UT4 לגרסה 5 (צעד 1375), ‏XY12 לגרסה 6 (צעד 1378), ‏XY13 לגרסה 7 (צעד 1404) ו-XY14 לגרסה 8 (צעד 1427).
+   **נסגר (כפול):** dup of 1257 [AB3] (Get-ChildItem data\backups lists the upgrade backups) and 1488 [XY8, XY11b, XY12, XY13, XY14] (About shows app.db schema 8); note app-v2-to-v3 is likely pruned already (UPGRADE_KEEP = 3 in backend/app/storage/backup.py), see 1257.
+1340. ‏[SA1] הבדיקות של הסבב על Windows:
+   ```powershell
+   cd $HOME\chartlab
+   cd backend; uv run python -m pytest tests/unit/test_schema.py tests/unit/test_appdb_fixture.py tests/api/test_symbol_notes.py tests/api/test_calendar.py tests/api/test_seasonality.py tests/golden/test_golden_seasonality.py tests/unit/analysis/test_seasonality.py tests/property/test_seasonality_properties.py -q; cd ..
+   cd frontend; npx vitest run src/drawings src/chart src/components/SymbolNoteDialog.test.tsx src/components/SeasonalitySection.test.tsx src/store; npm run e2e -- --trace off e2e/drawings.spec.ts e2e/structure.spec.ts e2e/calendar.spec.ts e2e/guide-coverage.spec.ts
+   ```
+   צפוי: הכול passed.
+   **נסגר (CI):** CI
+
+## ‏DEF12 ו-DEF13: הגדרות שנוספו אחרי DEF (‏ADR 0188)
+
+1355. ‏[DEF12] להוריד את Conversations kept למספר קטן ממספר השיחות שיש (למשל 20, אם יש יותר): מתחת לשדה מופיעה שורה שאומרת כמה שיחות ימחקו בשיחה החדשה הבאה. לפתוח שיחה חדשה בצ'אט: הישנות ביותר נמחקות, ורק 20 נשארות. להחזיר ל-200.
+   **נסגר (בדיקה):** frontend/src/components/AgentsClaudeSettings.test.tsx 'sets the chat's limits and says how many conversations the next one deletes (DEF12)'; backend/tests/tools/test_chat.py::test_settings_move_the_limits (chat_kept 20: after 21 new chats 20 remain)
+1357. ‏[DEF12] ב-Settings › Chart › **Volume profile**: ‏Profile rows ‏24, ‏Value area % ‏70, ‏Visible range profile width % ‏25. לשנות ל-50 שורות ו-40%: ה-profile של הטווח הנראה (Structure) עדין יותר ורחב יותר מיד.
+   **נסגר (בדיקה):** frontend/src/components/ChartSettings.test.tsx::'sets the volume profile’s rows, value area and width (DEF12)'; frontend/src/components/ChartArea.test.tsx::'gives the engine the volume profiles of the Structure menu, sessions intraday only' (24/0.7/0.25 by default, Settings' values at once)
+1359. ‏[DEF12] ב-Settings › Market data יש **Background checks every (minutes)** ‏15 (5 עד 60). בדיקות Relations, ‏Ranking והריצה הלילית של הסוכן מחכות כך בין בדיקה לבדיקה, מהבדיקה הבאה.
+   **נסגר (בדיקה):** frontend/src/components/MarketDataSettings.test.tsx::'applies the freshness at once and shows .env’s values beside the empty ones' (background 15; 3 refused, 30 kept); backend/tests/unit/test_background_interval.py::test_each_look_waits_the_settings_minutes (Relations, Ranking, ResearchAgent, read at each look)
+1361. ‏[DEF13] ב-Settings › Quant יש קבוצה חדשה **Seasonality**: ‏A cell needs at least ‏30, ‏Turn of the month ‏3, ‏Marked under Holm p ‏0.05. ב-Statistics › Seasonality כתוב באילו ערכים השתמשו. לשים 0.2: יותר תאים מסומנים, והשורה מראה 0.20. לשים 200 ב-A cell needs at least: חודשים בלי מספיק ימים נשארים בלי מבחן. להחזיר.
+   **נסגר (בדיקה):** frontend/src/components/SeasonalitySection.test.tsx::'shows the three cuts, marks a cell under Holm 0.05 and dashes what is not there' (sends 30/3/0.05, shows 'from 30 days; marked where Holm') and ::'marks from the level the response echoes (DEF13)'; backend/tests/api/test_seasonality.py::test_settings_and_the_query_set_the_test_and_are_echoed (min_n 200: no test under 200 days); the level shows as 0.200 (stat format), not 0.20
+1362. ‏[DEF13] ב-Quant › Relations יש **Range needs at least** ‏126, ‏**Factor regression needs at least** ‏60 ו-**Significant factor from |t|** ‏2. להוריד את Range history ל-300, ואז לשים ב-Range needs at least ‏400: גם Range history עולה ל-400. להוריד את Range history ל-252: גם Range needs at least יורד ל-252. להחזיר ל-756 ו-126 (שינוי של Range needs at least מסמן את הריצה השמורה של Relations כישנה).
+   **נסגר (בדיקה):** frontend/src/components/QuantSettings.test.tsx::'takes the calculations’ defaults; a range’s days and its history move together (DEF13)' (300 -> 400 both; 252 both); backend/tests/unit/test_def13_settings.py::test_the_defaults_are_the_modules_constants and ::test_a_run_is_stale_when_its_field_changes (break_min_rows)
+
+## ‏UT4: מרכז ההודעות (‏ADR 0189)
+
+1367. ‏[UT4] בסרגל העליון, ליד Claude chat, יש פעמון **Notifications**. בהתחלה אין עליו מספר. קליק פותח חלון "Notifications" עם "Nothing yet…". ‏Esc או קליק מחוץ לחלון סוגרים אותו.
+   **נסגר (כפול):** dup of 1476 [UT9], which names the Notifications bell; inbox.spec asserts no count at first, the dialog, 'Nothing yet' and a click outside closing it; Esc is the shared usePopoverDismiss (InfoPopover.test.tsx::Esc closes it first ...).
+1369. ‏[UT4] להגיע ל-Markets ולפתוח את הפעמון: קליק על השורה מחזיר לגרף (שם הופיע ה-toast), הנקודה נעלמת והמספר יורד ל-0.
+   **נסגר (בדיקה):** frontend/e2e/inbox.spec.ts::UT4: a toast with Undo is kept; a click marks it read and goes where it happened - from Markets, a click on the row closes the box, shows the chart and the bell is back to 'Notifications' (0 unread).
+1374. ‏[UT4] שני חלונות (Ctrl+N או טאב שני): **Mark all read** באחד, ותוך 10 שניות המספר נעלם גם בשני. **Show** › Alert מסנן, **Clear all** שואל לפני ומרוקן.
+   **נסגר (בדיקה):** frontend/e2e/inbox.spec.ts::UT4: two windows agree; Mark all read, the kind filter and Clear all - Mark all read in one window clears the other within its 10 s poll, Show alert shows 'No alert notifications.', Clear all asks (alertdialog) then 'Nothing yet'.
+1376. ‏[UT4] הבדיקות של הסבב על Windows:
+   ```powershell
+   cd $HOME\chartlab
+   cd backend; uv run python -m pytest tests/unit/test_inbox.py tests/api/test_inbox.py tests/unit/test_schema.py tests/unit/test_appdb_fixture.py tests/unit/test_follow_up_service.py -q; cd ..
+   cd frontend; npx vitest run src/components/InboxButton.test.tsx src/store src/components/InfoPopover.test.tsx; npm run e2e -- --trace off e2e/inbox.spec.ts e2e/guide-coverage.spec.ts
+   ```
+   צפוי: הכול passed.
+   **נסגר (CI):** CI
+
+## ‏UT5, ‏Today (‏ADR 0192)
+
+1394. ‏[UT5] בדף יש שמונה בלוקים: **What fired**, ‏**Paper accounts**, ‏**Journal**, ‏**Calendar**, ‏**Proposals**, ‏**Data problems**, ‏**Movers**, ‏**Portfolio**. ליד כל כותרת מופיע מספר, ובצד שלה כפתור **Open …**. בלוק בלי שינוי כותב "Nothing new.". בכותרת הדף מופיע **Since** עם זמן של בערך יום אחורה (עוד לא סימנת).
+   **נסגר (כפול):** dup of 1480 [UT9], which names Today from the rail (the page with its blocks); TodayPage.test asserts some blocks, counts and 'Nothing new.', today.spec 'Since', not all eight blocks or the day-back Since.
+1395. ‏[UT5] ‏**Movers**: עד 8 סימולים מכל ה-watchlists, מסודרים לפי גודל השינוי מהסגירה הקודמת. לחיצה על שורה פותחת את הסימול בגרף.
+   **נסגר (בדיקה):** backend/tests/api/test_today.py::test_the_watchlists_movers_and_the_calendar_on_the_e2e_data (movers from the watchlists, at most 8, sorted by abs change_pct); frontend/src/today/TodayPage.test.tsx::shows each block with its rows and goes where an item lives (a mover's click opens that symbol's chart); frontend/e2e/today.spec.ts::UT5: Today shows the movers and the new ledger rows; Mark all as seen moves the boundary (mover click lands on #/chart).
+1402. ‏[UT5] הבדיקות של הסבב על Windows:
+   ```powershell
+   cd $HOME\chartlab
+   cd backend; uv run python -m pytest tests/api/test_today.py tests/api/test_accounts.py -k today; cd ..
+   cd frontend; npx vitest run src/today src/store/generalSettings.test.ts src/components/RightSidebar.test.tsx; npm run e2e -- --trace off e2e/today.spec.ts e2e/rail.spec.ts; cd ..
+   ```
+   צפוי: הכול passed.
+   **נסגר (CI):** CI
+
+## ‏UT6, ערכה אחת לגרפי הדפים (‏ADR 0193)
+
+1420. ‏[UT6] ‏**Download PNG** בראש הגרף מוריד קובץ `<title>-<date>.png`: הגרף עם הכותרת והמקרא, בצבעי ה-theme הנוכחי (בדוק פעם ב-dark ופעם ב-light ב-Settings › Appearance). הסמן של העכבר לא נכנס לתמונה.
+   **נסגר (בדיקה):** frontend/e2e/page-charts.spec.ts::Download PNG saves the chart with its title and legend, dark / light (file title_date.png, chart width, height > chart + 40 for title and legend, background = the theme's --color-bg in both themes); frontend/src/components/pageChart/kit.test.tsx::builds the PNG's legend from the series, and its SVG without the pointer's marks. File name uses '_' not '-'.
+1425. ‏[UT6] הבדיקות של הסבב על Windows:
+   ```powershell
+   cd $HOME\chartlab
+   cd frontend; npx vitest run src/components/pageChart src/planner src/markets src/research src/agents src/portfolio; npm run e2e -- --trace off e2e/page-charts.spec.ts e2e/markets.spec.ts e2e/planner.spec.ts e2e/guide-coverage.spec.ts; cd ..
+   ```
+   צפוי: הכול passed.
+   **נסגר (CI):** CI
+
+## ‏UT7, תוצאות ה-Planner כסיפור (‏ADR 0195)
+
+1442. ‏[UT7] ‏Planner › **Market** › Run: התוצאה נפתחת במשפט אחד, למשל "Sold on …, the deposits leave ₪X real (₪Y) after fees and tax, from ₪Z put in: N% a year, net." מתחת לו מופיעות אזהרות הריצה הזאת בצבע ענבר (שער ה-USD/ILS, ערך שהוחזק קבוע), ואחריהן ה-lead chart, ורק אז הכרטיסים.
+   **נסגר (כפול):** dup of 1482 [UT9], which names the sentence, the warnings and the chart before the cards; plannerSentence.test asserts the Market sentence, the order and amber colour are not asserted.
+1450. ‏[UT7] הבדיקות של הסבב על Windows:
+   ```powershell
+   cd $HOME\chartlab
+   cd backend; uv run python -m pytest tests/api -k "planner or withdraw or equity or scenario or simulat or settings"; uv run python -m pytest tests/unit/planner; cd ..
+   cd frontend; npx vitest run src/planner src/store src/api; npm run e2e -- --trace off e2e/planner.spec.ts e2e/equity-settings.spec.ts e2e/guide-coverage.spec.ts; cd ..
+   ```
+   צפוי: הכול passed.
+   **נסגר (CI):** CI
+
+## ‏UT8, הנווט מתחת לגרף (‏ADR 0196)
+
+1452. ‏[UT8] מתחת לגרף הראשי, מעל הסרגל התחתון, יש רצועה בגובה 40px עם קו הסגירות של כל הברים שנטענו. המלבן הכחול מסמן את מה שרואים עכשיו. גלגלת או גרירה בגרף: המלבן זז ומשנה רוחב יחד איתם.
+   **נסגר (כפול):** dup of 1479 [UT9], which names the navigator under the chart; ChartNavigator.test and navigator.spec assert the box following the chart's zoom and scroll, not the 40 px height.
+1453. ‏[UT8] גרירת המלבן מזיזה את הגרף. גרירת הקצה השמאלי או הימני שלו עושה zoom, והקצה השני נשאר במקום (לפחות 10 ברים). לחיצה ליד המלבן מקפיצה את החלון לשם, באותו רוחב.
+   **נסגר (בדיקה):** frontend/e2e/navigator.spec.ts::the box is the chart's window: a drag moves the chart, the chart's scroll moves the box; navigator.spec.ts::a click beside the box jumps there, and an edge drag zooms; frontend/src/components/ChartNavigator.test.tsx::moves the chart by a drag of the box, zooms by an edge, jumps by a click beside it (other edge kept, width kept); navigatorMath.test.ts::moves, centres and resizes a window (MIN_BARS = 10).
+1456. ‏[UT8] ‏Tab עד המלבן: ‏← ו-→ מזיזים רבע חלון, ‏Home קופץ לבר הראשון ו-End לבר האחרון.
+   **נסגר (בדיקה):** frontend/src/components/ChartNavigator.test.tsx::moves by the keys, Home to the first bar and End to the latest (→ a quarter window, Home first bar, End latest); navigator.spec.ts::the box is the chart's window ... (focused box, ← moves back, End to the latest).
+1457. ‏[UT8] ‏Replay מתאריך כלשהו: הרצועה נגמרת בסמן ולא מראה מה שבא אחריו, וסרגל ה-Replay מופיע מעל הרצועה. ‏Shift+→ מאריך את הקו בבר אחד.
+   **נסגר (בדיקה):** frontend/e2e/navigator.spec.ts::a replay's strip ends at its cursor: no bar after it (box ends at the cursor date, the replay bar above the strip, Shift+→ extends to the next day); ChartNavigator.test.tsx::ends with the bars it is given: a replay's stop at its cursor.
+1459. ‏[UT8] הבדיקות של הסבב על Windows:
+   ```powershell
+   cd $HOME\chartlab
+   cd backend; uv run python -m pytest tests/api -k "settings or indicator_defaults or appdb or openapi"; cd ..
+   cd frontend; npx vitest run src/components/ChartNavigator.test.tsx src/components/navigatorMath.test.ts src/components/ChartArea.test.tsx src/store; npm run e2e -- --trace off e2e/navigator.spec.ts e2e/replay.spec.ts e2e/guide-coverage.spec.ts; cd ..
+   ```
+   צפוי: הכול passed.
+   **נסגר (CI):** CI
+
+## ‏Phase UT כולו, דמו אחד לפי סדר המסכים (‏UT9)
+
+1486. ‏[UT9] הבדיקות של הסבב על Windows:
+   ```powershell
+   cd $HOME\chartlab
+   cd backend; uv run python -m pytest tests/api/test_today.py tests/api/test_inbox.py; cd ..
+   cd frontend; npx vitest run src/today src/components; npm run e2e -- --trace off e2e/navigator.spec.ts e2e/inbox.spec.ts e2e/today.spec.ts e2e/rail.spec.ts e2e/page-charts.spec.ts e2e/guide-coverage.spec.ts; cd ..
+   ```
+   צפוי: הכול passed.
+   **נסגר (CI):** CI
+1487. ‏[UT9] ב-GitHub › Actions כל ה-jobs של ה-push ירוקים, כולל Windows.
+   **נסגר (CI):** CI
+
+## ‏TY0, מה נחשב טוב יותר (‏ADR 0199)
+
+1569. ‏[TY0] ‏**Growth over the last years**, ובשדה **Last years** להקליד 2.5: "Enter a whole number." והערך לא נשלח.
+   **נסגר (בדיקה):** frontend/src/planner/objective.test.tsx::takes the slope’s years as a whole number only (types 2.5 in Last years: 'Enter a whole number.' visible, the store keeps 5, so nothing is sent)
+1572. ‏[TY0] הבדיקות של הסבב על Windows:
+   ```powershell
+   cd $HOME\chartlab
+   cd backend; uv run python -m pytest tests/unit/planner tests/golden/test_golden_objective.py tests/property/test_objective_properties.py tests/api/test_planner_objective.py tests/api/test_planner_scenario.py tests/unit/test_learn_pages.py -q; cd ..
+   cd frontend; npx vitest run src/planner src/store src/components; npm run e2e -- --trace off e2e/planner.spec.ts e2e/planner-settings.spec.ts e2e/guide-coverage.spec.ts; cd ..
+   ```
+   צפוי: הכול passed. ב-GitHub › Actions כל ה-jobs של ה-push ירוקים, כולל Windows.
+   **נסגר (CI):** CI
+
+## ‏TY5, עותק שנדגם מחדש ו-twin (‏ADR 0200)
+
+1584. ‏[TY5] הבדיקות של הסבב על Windows:
+   ```powershell
+   cd $HOME\chartlab
+   cd backend; uv run python -m pytest tests/unit/data/test_synthetic_resample.py tests/unit/data/test_synthetic_fit.py tests/unit/data/test_synthetic_shuffle.py tests/api/test_synthetic.py tests/unit/test_learn_pages.py -q; cd ..
+   cd frontend; npx vitest run src/components; npm run e2e -- --trace off e2e/synthetic.spec.ts e2e/guide-coverage.spec.ts; cd ..
+   ```
+   צפוי: הכול passed. ב-GitHub › Actions כל ה-jobs של ה-push ירוקים, כולל Windows.
+   **נסגר (CI):** CI
+
+## ‏TY1, יתרת יעד והזרמות (‏ADR 0201)
+
+1591. ‏[TY1] ‏Least גדול מ-Most (למשל Least ‏5,000, ‏Most ‏1,000) ו-Run: הודעה "A target rule's least a month cannot be above its most".
+   **נסגר (בדיקה):** backend/tests/api/test_planner_withdraw_target.py::test_a_target_rule_that_cannot_run (422 with 'least a month cannot be above its most'); frontend/src/planner/PlannerWithdraw.test.tsx::shows why a plan cannot run and drops the earlier results (the backend's detail shown in the alert)
+1594. ‏[TY1] שתי אופציות זו לצד זו, אחת Fixed ואחת target: התווית של ה-target היא "Above a target of ₪X" או "Above the first day’s value".
+   **נסגר (בדיקה):** frontend/src/planner/withdraw.test.ts::sends a target rule, the first day’s value and no most as nothing (ruleLabel 'Above the first day’s value' / 'Above a target of ₪900,000.00'); frontend/src/planner/PlannerWithdraw.test.tsx::runs the two options side by side when each has settings of its own (the side-by-side rows use ruleLabel)
+1596. ‏[TY1] הבדיקות של הסבב על Windows:
+   ```powershell
+   cd $HOME\chartlab
+   cd backend; uv run python -m pytest tests/unit/planner tests/api/test_planner_withdraw_target.py tests/api/test_planner_defaults.py tests/unit/test_learn_pages.py -q; cd ..
+   cd frontend; npx vitest run src/planner src/store; npm run e2e -- --trace off e2e/planner.spec.ts e2e/planner-settings.spec.ts e2e/guide-coverage.spec.ts; cd ..
+   ```
+   צפוי: הכול passed. ב-GitHub › Actions כל ה-jobs של ה-push ירוקים, כולל Windows.
+   **נסגר (CI):** CI
+
+## ‏TY2 ו-TY3, כללים שזזים עם השוק, צרכים לפי גיל והפותרים (‏ADR 0203)
+
+1611. ‏[TY2+TY3] הבדיקות של הסבבים על Windows:
+   ```powershell
+   cd $HOME\chartlab
+   cd backend; uv run python -m pytest tests/unit/planner tests/api/test_planner_withdraw_dynamic.py tests/api/test_planner_defaults.py tests/unit/test_learn_pages.py -q; cd ..
+   cd frontend; npx vitest run src/planner src/store; npm run e2e -- --trace off e2e/planner.spec.ts e2e/planner-settings.spec.ts e2e/guide-coverage.spec.ts; cd ..
+   ```
+   צפוי: הכול passed. ב-GitHub › Actions כל ה-jobs של ה-push ירוקים, כולל Windows.
+   **נסגר (CI):** CI
+
+## ‏TY6, עוד דרכים לצייר את העולמות ומשבר בהתחלה (‏ADR 0204)
+
+1620. ‏[TY6] דירה עם Value path ‏assumed ומשבר: בקיפול Assumptions, בהנחה שמתחילה ב-"Every world starts with history's", כתוב "The apartment's value is assumed: it grows at its median through the crisis". עם Value path ‏historical המשפט לא מופיע.
+   **נסגר (בדיקה):** backend/tests/api/test_planner_worlds.py::test_a_crisis_first_lowers_the_worlds_and_says_so (assumptions say 'Every world starts with history's ...' and 'The apartment's value is assumed: it grows at its median through the crisis'; absent with a historical value path)
+1625. ‏[TY6] הבדיקות של הסבב על Windows:
+   ```powershell
+   cd $HOME\chartlab
+   cd backend; uv run python -m pytest tests/unit/planner tests/api/test_planner_worlds.py tests/api/test_ty6_unchanged.py tests/unit/test_learn_pages.py -q; cd ..
+   cd frontend; npx vitest run src/planner src/store; npm run e2e -- --trace off e2e/planner.spec.ts e2e/planner-settings.spec.ts e2e/guide-coverage.spec.ts; cd ..
+   ```
+   צפוי: הכול passed. ב-GitHub › Actions כל ה-jobs של ה-push ירוקים, כולל Windows.
+   **נסגר (CI):** CI
+
+## ‏TY4, הפקדות שעוקבות אחרי המסלול (‏ADR 0205)
+
+1628. ‏[TY4] ‏Tax timing **Every year, as the law does** ו-Sell above the path מסומן, ‏Run: בטבלה נוספת השורה **Sold above the path**, ומתחתיה טבלה באותו שם עם התאריכים והסכומים. ה-Net gain בסיכום כולל את מה שנמכר.
+   **נסגר (בדיקה):** frontend/src/planner/PlannerMarket.test.tsx::buys the deposits by a rule on request and sets it beside plain deposits (TY4) (row and table 'Sold above the path' with date and amount); backend/tests/api/test_planner_deposit_rules.py::test_selling_above_the_path_needs_the_tax_by_year (the sales; the net gain includes what was sold)
+1634. ‏[TY4] ‏Compare לא מושפע: גם כשמוגדר כלל ב-Market, האפשרויות של Compare קונות כמו שהוקלד.
+   **נסגר (בדיקה):** frontend/src/store/plannerStore.test.ts::sends none as typed, and Compare’s request never has one (Compare's toRequest of a form with a dip rule has no deposit_rule, while the Market request has it)
+1636. ‏[TY4] תוכנית או טופס שנשמרו לפני הסבב נטענים עם As typed ובלי glide.
+   **נסגר (בדיקה):** frontend/src/store/plannerStore.test.ts::loads a form saved before the deposit rules buying as typed, and mends a bad kind (a form without rule loads with DEFAULT_RULE: as_typed, glide false); a saved scenario's market forms go through the same readForm (frontend/src/planner/scenarioState.ts parseScenarioState)
+1638. ‏[TY4] הבדיקות של הסבב על Windows:
+   ```powershell
+   cd $HOME\chartlab
+   cd backend; uv run python -m pytest tests/unit/planner tests/api/test_planner_deposit_rules.py tests/api/test_planner.py tests/unit/test_learn_pages.py tests/unit/test_guide.py -q; cd ..
+   cd frontend; npx vitest run src/planner src/store; npm run e2e -- --trace off e2e/planner.spec.ts e2e/planner-settings.spec.ts e2e/digits.spec.ts e2e/guide-coverage.spec.ts; cd ..
+   ```
+   צפוי: הכול passed. ב-GitHub › Actions כל ה-jobs של ה-push ירוקים, כולל Windows.
+   **נסגר (CI):** CI
+
+## ‏TY7, עד ארבע אפשרויות על תקציב אחד (‏ADR 0206)
+
+1642. ‏[TY7] ‏Compare עם שלוש אפשרויות (‏C בברירת המחדל: דירה וחשבון): ‏**Compare**. מתחת לכרטיסים יש טבלה **Every option** עם שורה לכל אפשרות (למשל "C: Apartment and account"): ערך בסוף, ערך ריאלי, הציון לפי ה-objective והמקום. מתחתיה כתוב שעל אותו כסף, A ו-B בין יותר אפשרויות הם לא A ו-B לבד. הכרטיסים והכותרת הם של הזוג A ו-B ("Apartment against market: …").
+   **נסגר (בדיקה):** frontend/e2e/planner.spec.ts::planner: three options on one budget, every one ranked and a pair to study (TY7) (Every option with a row per option, 'C: Apartment and account', heading 'Apartment against market'); frontend/src/planner/PlannerRanking.test.tsx::ranks the plan as entered by the objective, a tie sharing its place (end value, real, objective, place; the note that A and B among more are not A and B alone)
+1646. ‏[TY7] ‏Win map עם שלוש אפשרויות: בכל תא כתובה האות של האפשרות הטובה ביותר באותו תא (‏= כשיש תיקו בראש).
+   **נסגר (בדיקה):** frontend/src/planner/PlannerWinMap.test.tsx::names the best option of each cell among three or more, = for a tie at the top (TY7); backend/tests/api/test_planner_scenario_options.py::test_a_study_ranks_every_option (each cell's best option)
+1648. ‏[TY7] ‏Saved scenarios: שמירה עם שלוש אפשרויות והזוג A ו-C, אחר כך Remove option C, וטעינה: חוזרות שלוש האפשרויות והזוג A ו-C. תרחיש שנשמר לפני הסבב נטען עם שתי אפשרויות בדיוק.
+   **נסגר (בדיקה):** frontend/src/planner/scenarioState.test.ts::keeps a third and a fourth option, the pair and the count through JSON (TY7) (saved, reset, loaded: count and pair back); frontend/src/planner/scenarioState.test.ts::reads a scenario of version 2 as exactly its two options, C and D as option A (TY7)
+1651. ‏[TY7] שתי אפשרויות בלבד: כל המספרים של Compare, ‏Run history ו-Simulate כמו לפני הסבב (נבדק מול הקלטה של שבע בקשות).
+   **נסגר (בדיקה):** backend/tests/api/test_ty7_unchanged.py::test_two_options_are_unchanged (parametrized over seven recorded requests: runs, history and simulations, equal to before TY7)
+1652. ‏[TY7] הבדיקות של הסבב על Windows:
+   ```powershell
+   cd $HOME\chartlab
+   cd backend; uv run python -m pytest tests/unit/planner tests/api/test_planner_scenario.py tests/api/test_planner_scenario_options.py tests/api/test_ty7_unchanged.py tests/unit/test_learn_pages.py tests/unit/test_guide.py -q; cd ..
+   cd frontend; npx vitest run src/planner src/store; npm run e2e -- --trace off e2e/planner.spec.ts e2e/planner-settings.spec.ts e2e/digits.spec.ts e2e/guide-coverage.spec.ts; cd ..
+   ```
+   צפוי: הכול passed. ב-GitHub › Actions כל ה-jobs של ה-push ירוקים, כולל Windows.
+   **נסגר (CI):** CI
+
+## ‏OP1, תהליך אחד ו-bundle קטן יותר (‏ADR 0207)
+
+1662. ‏[OP1] הבדיקות של הסבב על Windows:
+   ```powershell
+   cd $HOME\chartlab
+   cd backend; uv run python -m pytest tests/unit/test_ui.py tests/unit/test_config.py tests/unit/test_local_only.py tests/unit/test_agent_settings.py -q; cd ..
+   cd frontend; npx vitest run src/App.test.tsx src/components/RightSidebar.test.tsx; npm run e2e -- --trace off e2e/smoke.spec.ts e2e/shell.spec.ts e2e/desk.spec.ts e2e/guide-coverage.spec.ts; cd ..
+   ```
+   צפוי: הכול passed. ב-GitHub › Actions כל ה-jobs של ה-push ירוקים, וגם השלב החדש "One process serves the page (Windows PowerShell)".
+   **נסגר (CI):** CI
+
+## ‏TY8+TY9, ה-fan, ה-scatter, ה-waterfall ומפת נקודות האיזון ב-Compare (‏ADR 0208)
+
+1664. ‏[TY9] ה-readout מעל ה-waterfall מראה בהתחלה "End value: Apartment ₪… · Market ₪…", אותם מספרים כמו הערך הריאלי בסוף בכרטיסים. ריחוף על שורה (למשל **Interest**) מראה את הסכום של כל אפשרות עם סימן (‏−₪… לעלות).
+   **נסגר (בדיקה):** frontend/e2e/planner.spec.ts::planner: the fan, the scatter and a clicked start, the waterfall and the breakeven map (readout 'End value: Apartment ₪… · Market ₪'); frontend/src/planner/PlannerWaterfall.test.tsx::ends every option at its end value, detailed and grouped, real and nominal (readout is the steps' sum); frontend/src/planner/PlannerWaterfall.test.tsx::reads a row under the pointer, each option’s amount signed ('Interest: Apartment −₪250,000.00 · Market ₪0.00'); backend/tests/api/test_planner_waterfall.py::test_the_steps_add_up_to_the_end_value (real steps sum to wealth_real, nominal to wealth)
+1674. ‏[TY8] אותו עולם אחרי שינוי ב-Settings: מריצים Simulate, משנים את האינפלציה ב-Settings › Planner ולוחצים על World 3. המסלול הוא של העולם כפי שרץ (אותה אינפלציה, אותו seed ואותו מספר עולמות), לא של ההגדרה החדשה. גם המפה, אם מציירים אותה עכשיו, רצה על התוכנית שעל המסך.
+   **נסגר (בדיקה):** frontend/src/planner/PlannerCompare.test.tsx::sends the inflation and the worlds the results ran with (World 3 and the map are asked with the run's inflation, seed and worlds, not the forms'); backend/tests/api/test_planner_fan.py::test_a_clicked_world_is_that_world_alone
+1678. ‏[TY8, TY9] הבדיקות של הסבב על Windows:
+   ```powershell
+   cd $HOME\chartlab
+   cd backend; uv run python -m pytest tests/unit/planner tests/api/test_planner_fan.py tests/api/test_planner_map.py tests/api/test_planner_waterfall.py tests/api/test_ty8_unchanged.py tests/property/test_fan_properties.py tests/unit/test_learn_pages.py tests/unit/test_guide.py -q; cd ..
+   cd frontend; npx vitest run src/planner src/styles; npm run e2e -- --trace off e2e/planner.spec.ts e2e/planner-settings.spec.ts e2e/digits.spec.ts e2e/guide-coverage.spec.ts; cd ..
+   ```
+   צפוי: הכול passed. ב-GitHub › Actions כל ה-jobs של ה-push ירוקים, כולל Windows.
+   **נסגר (CI):** CI
+
+## ‏OP2, ‏CI שמדלג על push של מסמכים בלבד (‏ADR 0209)
+
+1683. ‏[OP2] הבדיקות של הסבב על Windows:
+   ```powershell
+   cd $HOME\chartlab
+   cd backend; uv run python -m pytest tests/unit/test_check_links.py -q; cd ..
+   .\scripts\test.ps1 -Static
+   cd frontend; npm run e2e -- --trace off e2e/digits.spec.ts; cd ..
+   ```
+   צפוי: הכול passed, ו-"All 8 gates passed.".
+   **נסגר (CI):** CI

@@ -33,7 +33,7 @@
 - **‏Phase PU, מדריך המשתמש (2026-12-02, `docs/GUIDE_PLAN.md`, ‏ADR 0087):** ‏**UG0 (המסגרת) ו-UG1 (פרק הגרף) הושלמו (2026-12-02), וממתינים לדמו.** ‏**UG2 (אינדיקטורים וניתוח) ו-UG3 (נתונים) הושלמו ב-session אחד (2026-12-02), וממתינים לדמו.** ‏**UG4 (אסטרטגיות) ו-UG5 (‏Markets, ‏Research ו-Planner) הושלמו ב-session אחד (2026-12-02), וממתינים לדמו.** ‏**UG6 (הסוכן על נייר) ו-UG7 (תקלות ו-FAQ, ‏Reference, קריאה של כל המדריך) הושלמו ב-session אחד (2026-12-03), וממתינים לדמו. ‏Phase PU גמור:** אחד-עשר פרקים, אין "todo" ב-`controls.json` (בדיקה דוחה), וטבלת הקיצורים נבנית מה-registry. המדריך באנגלית, בתוך האפליקציה (Learn pages → Guide, וכפתורי `?`). מעכשיו כל סבב AG מעדכן את `agents.md` ואת `controls.json` לפי ה-DoD.
 - **‏Phase M, הכסף של ישראל ושמירת הנתונים (`docs/PHASE_M_PLAN.md`, סבבים M0 עד M8):** ‏**M0 (גיבוי ושחזור) ו-M1 (‏E2E על Windows ב-CI) הושלמו (2026-12-03, ‏ADR 0091).** ‏**M2 (ריבית ואינפלציה לאורך זמן ב-Markets) ו-M3 (תרחיש ריבית ואינפלציה ב-Planner) הושלמו ב-session אחד (2026-12-03, ‏ADR 0093), וממתינים לדמו.** ‏**M4 (מס לאורך השנים) ו-M5 (שלושת כלי החיסכון זה מול זה) הושלמו ב-session אחד (2026-12-04, ‏ADR 0096), וממתינים לדמו.** ‏**M6 (פרישה בשני שלבים) הושלם (2026-12-04, ‏ADR 0099), וממתין לדמו.** ‏**M7 (דף לימוד על הריבית הריאלית וסקירה של כל Phase M, `docs/PHASE_M_REVIEW.md`) הושלם (2026-12-04), וממתין לדמו.** ‏**M8 (ההחלטות של המשתמש על הפתוחים של M4 עד M7, ריצות ארוכות ברקע עם אחוזים ו-Cancel, ‏ADR 0102) הושלם (2026-12-04), וממתין לדמו. ‏Phase M גמור.**
 - **‏Phase TY, טריניטי ותשואה: כללי משיכה, הפקדות, פילוגים והשוואת דירה מול שוק (‏`docs/TY_PLAN.md`, סבבים TY0 עד TY11): בעבודה. ‏TY0 (מה נחשב טוב יותר, ‏ADR 0199) גמור 2026-12-19, והדמו שלו בסוף "דמו שממתין לסוף" (צעדים 1560 עד 1572); ‏TY5 (עותק שנדגם מחדש ו-twin, ‏ADR 0200) גמור 2026-12-19 ב-session מקביל (צעדים 1573 עד 1584); ‏TY1 (יתרת יעד והזרמות, ‏ADR 0201) גמור 2026-12-19 (צעדים 1585 עד 1596); ‏TY2+TY3 (כללים שזזים עם השוק, צרכים לפי גיל והפותרים, ‏ADR 0203) גמורים 2026-12-20 (צעדים 1597 עד 1611); ‏TY6 (עוד דרכים לצייר את העולמות ומשבר בהתחלה, ‏ADR 0204) גמור 2026-12-20 ב-session מקביל (צעדים 1612 עד 1625); ‏TY4 (הפקדות שעוקבות אחרי המסלול, ‏ADR 0205) גמור 2026-12-20 (צעדים 1626 עד 1638); ‏TY7 (עד ארבע אפשרויות על תקציב אחד, ‏ADR 0206) גמור 2026-12-20 (צעדים 1639 עד 1652); ‏TY8+TY9 (ה-fan, ה-scatter, ה-waterfall ומפת נקודות האיזון ב-Compare, ‏ADR 0208) גמורים 2026-12-20 (צעדים 1663 עד 1678); הבא TY10.** המשתמש בחר 22 מתוך 34 הצעות. ‏10 sessions (‏TY2+TY3 ו-TY8+TY9 מאוחדים), כולם Opus 5.5: ‏xhigh ל-TY1, ‏TY4, ‏TY6 ו-TY7, ‏high לשאר. אף מספר קיים לא זז. המקום מול XY17 ו-UT9 הוא החלטה של המשתמש.
-- **‏Phase OP, תפעול: תהליך אחד, ‏CI שמדלג על מסמכים וחוב הדמו (‏`docs/OP_PLAN.md`, סבבים OP1 עד OP3): בעבודה. ‏OP1 (תהליך אחד ו-bundle קטן יותר, ‏ADR 0207) גמור 2026-12-20 (צעדים 1653 עד 1662); ‏OP2 (‏CI שמדלג על push של מסמכים בלבד, ‏ADR 0209) גמור 2026-12-20 (צעדים 1679 עד 1683); הבא OP3.** המשתמש בחר 3 מתוך 23 הצעות (4, ‏7 ו-10). שום מספר לא זז ושום מסך לא השתנה: רק הדרך שבה האפליקציה עולה, הדרך שבה ה-CI רץ והדרך שבה הדמו נבדק.
+- **‏Phase OP, תפעול: תהליך אחד, ‏CI שמדלג על מסמכים וחוב הדמו (‏`docs/OP_PLAN.md`, סבבים OP1 עד OP3): גמור. ‏OP1 (תהליך אחד ו-bundle קטן יותר, ‏ADR 0207) גמור 2026-12-20 (צעדים 1653 עד 1662); ‏OP2 (‏CI שמדלג על push של מסמכים בלבד, ‏ADR 0209) גמור 2026-12-20 (צעדים 1679 עד 1683); ‏OP3 (חוב הדמו, ‏ADR 0210) גמור 2026-12-20 (צעדים 1684 עד 1687). ‏Phase OP גמור, ממתין לדמו ולאישור.** המשתמש בחר 3 מתוך 23 הצעות (4, ‏7 ו-10). שום מספר לא זז ושום מסך לא השתנה: רק הדרך שבה האפליקציה עולה, הדרך שבה ה-CI רץ והדרך שבה הדמו נבדק.
 - **פרופיל UX:** `.ux-profile.md` בשורש הריפו מגדיר את ChartLab ככלי צפוף (12–13px, שטח לחיצה של 28px לפחות, תנועה שקטה, הצבעים של TradingView). כל סקיל UX קורא אותו.
 - **החלטות D1–D6** (PLAN §7): המשתמש ביקש לממש S1–S3 בלי לבחור; אומצו ההמלצות: D2 = TA-Lib כתלות בדיקות אופציונלית (מדולג מקומית אם חסום), D4 = כולל KAMA, T3, ZLEMA, D6 = פאנל הגדרות חי.
 - **Branch:** עובדים ישירות על `main` (הוראה קבועה של המשתמש מ-2026-11-22). האייקון מעביר checkout ישן ל-`main` לבד.
@@ -112,57 +112,51 @@
 - **‏Phase E** (`docs/SECTORS_PLAN.md`): ‏E0 אושר על ידי המשתמש (2026-11-30). ‏E1, ‏E2 ו-E3 הושלמו ב-session אחד (2026-12-01, ‏ADR 0066 עד 0068) ו**אושרו על ידי המשתמש (2026-12-01)**. ‏E4 (‏ADR 0069), ‏E6 (‏ADR 0071), ‏E7 (‏ADR 0077), ‏E8 (‏ADR 0078), ‏E9 (‏ADR 0080) ו-E10 (‏ADR 0072) **אושרו על ידי המשתמש (2026-12-01)**. עדיין פתוח ל-E7 ול-E8: הרצת `scripts/alpaca_auctions_probe.py` אצל המשתמש (בשעות המסחר, בשביל הסטטוסים): כלל המחיר הרשמי של המכרז וקודי הסטטוס של העצירות לא אומתו מול תשובות אמיתיות, והקבועים משתנים לפי הפלט אם הוא לא מסכים. עדיין פתוח ל-E9: הרצת `scripts/alpaca_news_probe.py` אצל המשתמש (בכל שעה): גודל העמוד (`NEWS_PAGE` = 50), העומק מ-2015 ומספר הכותרות ליום לא אומתו מול תשובות אמיתיות. בכל הסבבים האלה: ההרצה על נרות, ‏trades ו-quotes אמיתיים היא אצל המשתמש (בלוק PowerShell לכל סבב בסיכום ה-session). להחלטת המשתמש ב-E10: רק עסקאות שקובעות מחיר מסווגות, ולכן odd lots והדפסות מכרז נשארים "לא מסווג"; החלק הזה יימדד על ההקלטות. ‏E5 (קריפטו, ‏ADR 0070) הושלם וממתין לדמו; התשובות ל-E5 רשומות ב-`docs/SECTORS_PLAN.md`. לבדוק אצל המשתמש: שהאריחים של המטבעות חיים, ושה-Default השמור מקבל section של Crypto רק כשמוסיפים אותו מתפריט ה-section. ההורדה האמיתית רצה רק אצל המשתמש (בלוק PowerShell ברשימת הדמו). להחלטת המשתמש: ההגדרה של breadth על הנרות של כל חבר (ADR 0068). ‏המשתמש אישר את הסבבים E5 עד E11 (2026-11-30), ואחר כך הוציא את E11 (תנודתיות גלומה) מהתוכנית (2026-12-01): לדעתו לא צריך אותו כרגע.
 
 ## דמו שממתין לסוף
-רשימה אחת לכל הסבבים שהדמו שלהם ממתין (‏AG0, ‏AG1a, ‏AG1b, ‏AG2 עד AG8, ‏UG6, ‏UG7, ‏M0 עד M7; ‏UX0 ו-UX1, ואחריהם M8, ואחריהם UX2 ו-UX3, ואחריהם ES0, ואחריהם UX4 ו-UX5, ואחריהם ES1, ואחריהם ES2, ואחריהם UX6 ו-UX7, ואחריהם ES3a, ואחריהם UX8, ואחריהם ES3c, ואחריהם UX9 ו-UX10, ואחריהם ES3, ואחריהם ES4, ואחריהם UX11, ואחריהם ES5 ו-ES6 (כל Phase ES בחלק אחד), ואחריהם מקור הקו ו-Price ‏[SRC], בחלקים משלהם; ובסוף UX13, שפתח את הרשימה במסלול Phase UX, צעדים 244 עד 270; ואחרי כולם Phase DT במסלול משותף אחד, צעדים 518 עד 585, ו-Phase DEF כולו, ‏DEF0 עד DEF11, במסלול משותף אחד, צעדים 586 עד 689), לפי סדר המסכים באפליקציה, וכל צעד מסומן בסבב שלו. אחרי הבדיקה אפשר לכתוב ל-Claude אילו צעדים נכשלו לפי המספר שלהם.
+מה שעוד ממתין לבדיקה שלך, אחרי המיון של OP3 (2026-12-20, ‏ADR 0210). צעד שבדיקה אוטומטית מאמתת, ש-CI מריץ או שמסלול משותף מכסה עבר כמו שהוא ל-`docs/history/demo-archive.md`, עם מה שסגר אותו. המספרים לא השתנו, אז אפשר עדיין לכתוב ל-Claude אילו צעדים נכשלו לפי המספר שלהם. מעכשיו יש דמו אחד בסוף כל Phase (‏CLAUDE.md §9).
 
-**סימונים:** ‏**[המתנה]** = צריך לחכות לסגירה של מסחר ועוד 16 דקות, או ליום מסחר שלם. ‏**[שעות מסחר]** = רק בימי חול בזמן המסחר בארה"ב (המשימה של הרקע רצה 15:00 עד 00:00). כל בלוק PowerShell מתחיל ב-`cd $HOME\chartlab`.
+**סימונים:**
+- **[סרטון]**: מוצג בסרטון ההדגמה של ה-Phase שלו (`.\scripts\demo-videos.ps1 UT`, או `TY`). הסרטון הוא בדיקת E2E שמבצעת את הצעד ומאמתת את התוצאה, אז הוא רץ גם ב-CI.
+- **[ממשק]**: ממשק על נתוני ה-E2E שעוד אין לו סרטון. בודקים אותו באפליקציה עד שה-Phase שלו יקבל סרטון (מ-OP4).
+- **[יום דמו]**: נבדק על הנתונים שלך ב-`.\scripts\demo-day.ps1`, שמדפיס PASS או FAIL לפי מספר הצעד. את הדוח מדביקים ל-Claude.
+- **[ידני]**: צריך את המחשב או את הידיים שלך.
+- **[המתנה]**: צריך לחכות לסגירה של מסחר ועוד 16 דקות, או ליום מסחר שלם. **[שעות מסחר]**: רק בימי חול בזמן המסחר בארה"ב. כל בלוק PowerShell מתחיל ב-`cd $HOME\chartlab`.
+- צעד בלי סימון הוא הכנה של המסלול שלו.
+- ‏1585 עד 1588 משמשים גם את XY18 וגם את TY1: התגית מבדילה ביניהם.
 
 **מסלול Phase UX: להתחיל כאן (‏UX0 עד UX11, ‏UX13 ו-ADR 0117; תשובת המשתמש לפני UX13)**
 מעבר אחד על כל מה ש-Phase UX שינה, לפי סדר המסכים. אחריו, הרשימה הקיימת (צעדים 1 עד 243) נשארת כמו שהיא, לשאר השלבים.
-
 244. ‏[UX13] להפעיל:
    ```powershell
    cd $HOME\chartlab
    .\scripts\dev.ps1 -Open
    ```
-245. ‏[UX0] בפינה של הגרף אין לוגו. בסרגל התחתון, מימין, יש הקישור "Charts by TradingView". ב-Settings › About מופיעים ההודעה, הקישור והרישיון.
-246. ‏[UX5, ‏UX9] בסרגל העליון מופיעות התצוגות Chart, ‏Markets, ‏Sectors, ‏Planner ו-Agents, והכתובת היא `#/chart`. הנקודה הירוקה היא ה-API, וה-tooltip שלה מראה את גרסת ה-backend. ‏`?` פותח את רשימת הקיצורים בכל תצוגה. שם, תחת Every view, מופיעים גם `Ctrl+S` ו-`Esc` ‏[UX13].
-247. ‏[UX11, ‏UX13] חלון ברוחב 1440 ומעלה: ‏Undo, ‏Redo, הנושא וה-snapshot נמצאים בסרגל. בחלון צר יותר הם עוברים לתפריט **More** (⋯). ‏Esc סוגר את התפריט, והפוקוס חוזר לכפתור.
-248. ‏[UX11] ‏Chart grid → Four charts: לכל גרף legend של שורה אחת, בלי watermark. כשמעבירים את העכבר מעל גרף, השורה מראה O H L C של הנר שמתחת לסמן.
-249. ‏[UX1, ‏UX2] בסרגל הצד, Risk: להקליד 10000000 ב-Position. כל המספר נראה, עם `$` בתוך השדה. להקליד 0 ולצאת מהשדה: שגיאה מתחת לשדה.
-250. ‏[UX13] בכרטיס Risk מופיע ES "on $10,000.00: $…", עם המטבע. ‏Rate p, ‏cluster p ו-ES p מוצגים עם 3 ספרות, כמו שהכלל מתיר לסטטיסטיקות. ב-Details יש עמודה בשם "ES on the position ($)".
-251. ‏[UX9] ‏Tab ראשון בדף מראה "Skip to content". בסרגל הציור, החצים ↑/↓ זזים בין הכלים, ו-Home/End קופצים לראשון ולאחרון.
-252. ‏[UX10, ‏UX13] ‏Data quality: טבלת ה-Backfill נגללת בתוך מסגרת משלה, לצדדים ולמטה, והכותרת שלה נשארת למעלה.
-253. ‏[UX13] בזמן Backfill שרץ (צעד ה-backfill ברשימה הקיימת), הצ'יפ "Backfill N%" בסרגל העליון פותח את Data quality, ולא את Settings.
-254. ‏[UX8, ‏UX13] טאב Strategy: תפריט עוגנים (Build · Backtest · Evaluate · Leaderboard · Ideas) נשאר למעלה, והחלקים מתקפלים. ‏"Long-term" נראה שלם בבורר הפרופיל.
-255. ‏[UX8] לבחור את ה-Example ‏MA 20/50 ו-Run backtest: המספרים מופיעים רק בפאנל התוצאות. לשנות פרמטר ולרענן (F5): ה-toast ‏"Draft restored · Discard" והתג "Unsaved changes".
-256. ‏[UX13] לפתוח את Evaluate בלי אסטרטגיה: השורה "Choose a strategy in Build first." מרווחת כמו שאר החלקים. ב-Leaderboard, אחרי Run, לגלול: כותרת הטבלה עוברת מתחת לתפריט העוגנים, לא מעליו.
-257. ‏[UX6] ‏Save על שורה ב-Leaderboard: ‏"Saved as …" ושלושה כפתורים: See its recommendations, ‏Start an account, ‏Open in the tab.
-258. ‏[UX4, ‏UX5] ‏Markets: כותרת דף, כל אחוז עם 2 ספרות ועם "−" אמיתי, ותאריכים בפורמט DD/MM/YYYY.
-259. ‏[UX5, ‏UX9] ‏Sectors: החצים עוברים בין הטאבים, וגם Home/End. הכתובת `#/sectors/map`. הכתובת `#/research` מובילה ל-Sectors. ‏Back חוזר לטאב הקודם.
-260. ‏[UX7] ‏Planner › Market: השדות מסודרים בכרטיסים. שגיאה בהרצה מראה "Go to the field". אחרי ‏Reset inputs מופיע toast עם Undo.
-261. ‏[UX7] ‏Compare: לכל אפשרות יש סיכום, ותרחיש שמור יכול להיות אפשרות B.
-262. ‏[UX13] ‏Planner › Equity: הכרטיסים (המניה, Salary, ‏The year’s tax, ‏Both plans) נמצאים משמאל, והטאבים ESPP, ‏RSU, ‏Together ו-Worlds בעמודה הימנית. העמודה הימנית כבר לא ריקה.
-263. ‏[UX6] ‏Withdraw → Run על כל ההיסטוריה: צ'יפ עם אחוזים בסרגל העליון. לעבור ל-Chart ובסוף לחזור: toast ‏"done" עם Show.
-264. ‏[UX6] ‏Agents נפתח על הפרופיל של המודל השמור האחרון. בלי מודל שמנצח buy-and-hold, ‏Start an account מושבת, ולידו שורה שמסבירה למה.
-265. ‏[UX9] לפתוח `#/agents/accounts/long_term` ישירות. לפתוח side panel וללחוץ Back: הפאנל נסגר והדף נשאר.
-266. ‏[UX13] בתחתית המלצה מופיע ‏"data to DD/MM/YYYY".
-267. ‏[UX5, ‏UX10] ‏Settings › Appearance: תצוגה מקדימה לכל נושא. ‏Text size 120%: כל הטקסטים גדלים יחד.
-268. ‏[UX13] לעבור לנושא Light ולפתוח כל תצוגה: שום דבר לא חתוך ושום דבר לא חופף. אותו דבר ב-Dark.
-269. ‏[UX13] ‏Learn pages → Guide: ‏Strategies מסודר לפי החלקים של הטאב, ובסופו "How the engine works". ‏Chart › The top toolbar מכיל את כל הסרגל, עם פסקה "Narrow windows". ‏Troubleshooting › "A button is missing from the top bar". התמונות צולמו מחדש, ו-`top-toolbar.png` מראה את הסרגל המלא.
-270. ‏[UX13] הבדיקות של הסבב על Windows:
-   ```powershell
-   cd $HOME\chartlab
-   cd frontend; npm run e2e -- --trace off e2e/digits.spec.ts e2e/guide-coverage.spec.ts
-   ```
-   צפוי: הכול passed.
+246. **[ממשק]** ‏[UX5, ‏UX9] בסרגל העליון מופיעות התצוגות Chart, ‏Markets, ‏Sectors, ‏Planner ו-Agents, והכתובת היא `#/chart`. הנקודה הירוקה היא ה-API, וה-tooltip שלה מראה את גרסת ה-backend. ‏`?` פותח את רשימת הקיצורים בכל תצוגה. שם, תחת Every view, מופיעים גם `Ctrl+S` ו-`Esc` ‏[UX13].
+248. **[ממשק]** ‏[UX11] ‏Chart grid → Four charts: לכל גרף legend של שורה אחת, בלי watermark. כשמעבירים את העכבר מעל גרף, השורה מראה O H L C של הנר שמתחת לסמן.
+249. **[ממשק]** ‏[UX1, ‏UX2] בסרגל הצד, Risk: להקליד 10000000 ב-Position. כל המספר נראה, עם `$` בתוך השדה. להקליד 0 ולצאת מהשדה: שגיאה מתחת לשדה.
+250. **[ממשק]** ‏[UX13] בכרטיס Risk מופיע ES "on $10,000.00: $…", עם המטבע. ‏Rate p, ‏cluster p ו-ES p מוצגים עם 3 ספרות, כמו שהכלל מתיר לסטטיסטיקות. ב-Details יש עמודה בשם "ES on the position ($)".
+251. **[ממשק]** ‏[UX9] ‏Tab ראשון בדף מראה "Skip to content". בסרגל הציור, החצים ↑/↓ זזים בין הכלים, ו-Home/End קופצים לראשון ולאחרון.
+252. **[ממשק]** ‏[UX10, ‏UX13] ‏Data quality: טבלת ה-Backfill נגללת בתוך מסגרת משלה, לצדדים ולמטה, והכותרת שלה נשארת למעלה.
+254. **[ממשק]** ‏[UX8, ‏UX13] טאב Strategy: תפריט עוגנים (Build · Backtest · Evaluate · Leaderboard · Ideas) נשאר למעלה, והחלקים מתקפלים. ‏"Long-term" נראה שלם בבורר הפרופיל.
+256. **[ממשק]** ‏[UX13] לפתוח את Evaluate בלי אסטרטגיה: השורה "Choose a strategy in Build first." מרווחת כמו שאר החלקים. ב-Leaderboard, אחרי Run, לגלול: כותרת הטבלה עוברת מתחת לתפריט העוגנים, לא מעליו.
+258. **[ממשק]** ‏[UX4, ‏UX5] ‏Markets: כותרת דף, כל אחוז עם 2 ספרות ועם "−" אמיתי, ותאריכים בפורמט DD/MM/YYYY.
+259. **[ממשק]** ‏[UX5, ‏UX9] ‏Sectors: החצים עוברים בין הטאבים, וגם Home/End. הכתובת `#/sectors/map`. הכתובת `#/research` מובילה ל-Sectors. ‏Back חוזר לטאב הקודם.
+260. **[ממשק]** ‏[UX7] ‏Planner › Market: השדות מסודרים בכרטיסים. שגיאה בהרצה מראה "Go to the field". אחרי ‏Reset inputs מופיע toast עם Undo.
+262. **[ממשק]** ‏[UX13] ‏Planner › Equity: הכרטיסים (המניה, Salary, ‏The year’s tax, ‏Both plans) נמצאים משמאל, והטאבים ESPP, ‏RSU, ‏Together ו-Worlds בעמודה הימנית. העמודה הימנית כבר לא ריקה.
+263. **[ממשק]** ‏[UX6] ‏Withdraw → Run על כל ההיסטוריה: צ'יפ עם אחוזים בסרגל העליון. לעבור ל-Chart ובסוף לחזור: toast ‏"done" עם Show.
+265. **[ממשק]** ‏[UX9] לפתוח `#/agents/accounts/long_term` ישירות. לפתוח side panel וללחוץ Back: הפאנל נסגר והדף נשאר.
+266. **[ממשק]** ‏[UX13] בתחתית המלצה מופיע ‏"data to DD/MM/YYYY".
+267. **[ממשק]** ‏[UX5, ‏UX10] ‏Settings › Appearance: תצוגה מקדימה לכל נושא. ‏Text size 120%: כל הטקסטים גדלים יחד.
+268. **[ממשק]** ‏[UX13] לעבור לנושא Light ולפתוח כל תצוגה: שום דבר לא חתוך ושום דבר לא חופף. אותו דבר ב-Dark.
+269. **[ממשק]** ‏[UX13] ‏Learn pages → Guide: ‏Strategies מסודר לפי החלקים של הטאב, ובסופו "How the engine works". ‏Chart › The top toolbar מכיל את כל הסרגל, עם פסקה "Narrow windows". ‏Troubleshooting › "A button is missing from the top bar". התמונות צולמו מחדש, ו-`top-toolbar.png` מראה את הסרגל המלא.
 
 **הכנה (פעם אחת)**
+
 1. ‏[AG2–AG7, UG6–UG7, M0–M7] להפעיל (או האייקון):
    ```powershell
    cd $HOME\chartlab
    .\scripts\dev.ps1 -Open
    ```
-2. ‏[M0] אחרי דקה מופיעים `data\backups\app-<זמן>Z.db` ו-`bars-<זמן>Z.db`.
+2. **[יום דמו]** ‏[M0] אחרי דקה מופיעים `data\backups\app-<זמן>Z.db` ו-`bars-<זמן>Z.db`.
 3. ‏[AG3] מפתחות Alpaca (בשביל Fill realism בצעד 73; צעד 74 בודק בלי מפתחות):
    ```powershell
    cd $HOME\chartlab
@@ -170,7 +164,7 @@
    ```
 4. ‏[AG7, AG8] ‏`ANTHROPIC_API_KEY` ב-`.env` (בשביל Why ו-Reviews, צעדים 56 עד 59 ו-94 עד 98; צעד 60 בודק בלי המפתח), ואז להפעיל מחדש.
 5. ‏[AG2] לאשר התראות בדפדפן (בשביל ה-toasts).
-6. ‏[AG2] המשימה ברקע:
+6. **[ידני]** ‏[AG2] המשימה ברקע:
    ```powershell
    cd $HOME\chartlab
    .\scripts\install-agents.ps1
@@ -181,466 +175,432 @@
    cd $HOME\chartlab
    Get-Content data\agents-background.log -Tail 20
    ```
-7. ‏[AG2] ‏**[שעות מסחר]** לפתוח את האייקון בזמן שה-backend של הרקע רץ: מופיע "Stopping the background backend". אחרי שסוגרים את החלון, ה-backend של הרקע חוזר תוך 15 דקות. (ההסרה של המשימה בצעד 122.)
-
-**‏Chart**
-8. ‏[AG3, UG6–UG7] ‏`?` על הגרף: בשורה Redo מופיעים `Ctrl+Y` וגם `Ctrl+Shift+Z`, ומתחת לטבלה "On a Mac, Cmd stands for Ctrl.". ה-`?` של הדיאלוג פותח את Reference → Keyboard shortcuts, עם אותה טבלה כמו בדיאלוג.
+7. **[ידני]** ‏[AG2] ‏**[שעות מסחר]** לפתוח את האייקון בזמן שה-backend של הרקע רץ: מופיע "Stopping the background backend". אחרי שסוגרים את החלון, ה-backend של הרקע חוזר תוך 15 דקות. (ההסרה של המשימה בצעד 122.)
 
 **‏Chart › Strategy (בסרגל הצד)**
-9. ‏[AG1a] ‏Strategy → Leaderboard של כל פרופיל: המשפחות "by a limit" ו-"by a stop" מופיעות ומדורגות.
-10. ‏[AG1a] ‏backtest של מודל כזה: בתוצאות נספרות פקודות שפקעו ופקודות שבוטלו, ובטאב Strategy מופיעה השורה "Enters with …".
-11. ‏[AG1a] ‏backtest של אסטרטגיה ישנה (market) נותן בדיוק את המספרים שהיו לפני.
+
+10. **[ממשק]** ‏[AG1a] ‏backtest של מודל כזה: בתוצאות נספרות פקודות שפקעו ופקודות שבוטלו, ובטאב Strategy מופיעה השורה "Enters with …".
 12. ‏[AG2] ‏Strategy → Leaderboard של Position: להריץ ולשמור מודל (החשבונות בהמשך צריכים אותו). השם הוא "Position — vN · long+short" או "long only". כדאי לנסות גם את "Short only too".
 
 **‏Markets**
-13. ‏[M2–M3] ‏Markets → Israel, החלק "Israel over time": שבעה גרפים קטנים (ריבית בנק ישראל, ריבית ריאלית, אינפלציה ל-12 חודשים, שינוי חודשי במדד, ‏USD/ILS, ומשכנתאות חדשות צמודות ולא צמודות), עם בחירת טווח. מעבר עם העכבר מציג ערך ותאריך.
-14. ‏[M2–M3] בגרף Real rate, ריחוף מעל מדרגה: היא נופלת ב-16 בחודש (כשהמדד של החודש הקודם ידוע) או ביום של החלטת ריבית, אף פעם לא קודם.
-15. ‏[M7] מתחת לגרפים של Israel over time יש שורה שאומרת שהריבית הריאלית משתמשת רק במדד שפורסם, ושגרפי המדד מתוארכים לפי החודש. הקישור פותח את "The real rate, and what was known when".
-16. ‏[M7] בדף: הנוסחה, הדוגמה (‏1.50 עד ה-15 בפברואר 2024 ו-1.22 מה-16), המקורות והמגבלות. ‏Glossary → Real rate מופיע.
+
+15. **[ממשק]** ‏[M7] מתחת לגרפים של Israel over time יש שורה שאומרת שהריבית הריאלית משתמשת רק במדד שפורסם, ושגרפי המדד מתוארכים לפי החודש. הקישור פותח את "The real rate, and what was known when".
+16. **[ממשק]** ‏[M7] בדף: הנוסחה, הדוגמה (‏1.50 עד ה-15 בפברואר 2024 ו-1.22 מה-16), המקורות והמגבלות. ‏Glossary → Real rate מופיע.
+   **הערת OP3:** הדוגמה בדף היא עכשיו 1.46 ואז 1.18 (יחס Fisher, ‏M8), לא 1.50 ו-1.22.
 
 **‏Planner › Market**
-17. ‏[M2–M3] ‏Planner → Market → Inflation: לסמן "Use a rate and inflation scenario". הצעד הראשון מתמלא בריבית ובאינפלציה של היום. להוסיף צעד ("Add a step"), למשל מחודש 24 ריבית 3.25 ואינפלציה 5.
-18. ‏[M4–M5] ‏Market → Taxes: ‏Tax timing עם "Once, when everything is sold" (ברירת המחדל) ו-"Every year, as the law does (losses carried)". בברירת המחדל כל מספר זהה למה שהיה לפני הסבב.
-19. ‏[M4–M5] לבחור Every year ולהריץ. מתחת לתוצאות מופיעה טבלת "Tax by year" (‏Year, ‏Gains, ‏Losses, ‏Loss used, ‏Taxable, ‏Tax, ‏Dividends, ‏Dividend tax, ‏Returned, ‏Loss carried on), עם CSV והערות על המסך.
-20. ‏[M4–M5] ‏Tax base → "By the law (CPI for ₪ assets, USD/ILS for dollar ones, capped)": נכס שקלי צמוד למדד ונכס דולרי לשער.
-21. ‏[M4–M5] לסמן "Rebalance to the weights every year (with the tax by year)". התיבה כבויה כשהמס בסוף.
-22. ‏[M4–M5] לסמן "Count a loss as a tax shield": מס שלילי על הפסד, עם הערה שזה לא החוק.
-23. ‏[M4–M5] ב-Assets, העמודה Withheld %, למשל 25 לנכס אמריקאי: המס על הדיבידנד בישראל יורד עד גובה הזיכוי.
-24. ‏[M4–M5] לסמן "Compare with a study fund and a provident fund" (ב-fieldset ‏"Savings vehicles"). מופיעים ערכי 2026: ‏18,854 ו-0.55 % לקרן השתלמות, ‏83,641 ו-0.64 % לקופת גמל. מתחת לתוצאות מופיעה טבלת "Savings vehicles" עם ארבע שורות: ‏Market account, ‏Study fund (עם "locked until" כשעוד לא עברו 6 שנים), ‏Provident fund, as a lump sum ו-Provident fund, as an annuity. העמודות הן Above the ceiling, ‏Tax, ‏Fees, ‏Net value, ‏Yearly return net ו-Against the account.
-25. ‏[M4–M5] לשים 0 בכל עמלה ובכל מס: של החשבון (מס רווחי הון, מס דיבידנד, דמי הפקדה, עמלות קנייה ומכירה ודמי חשבון) ושל שתי הקופות (דמי ניהול, דמי הפקדה ומס). ארבע השורות שוות.
+
+18. **[ממשק]** ‏[M4–M5] ‏Market → Taxes: ‏Tax timing עם "Once, when everything is sold" (ברירת המחדל) ו-"Every year, as the law does (losses carried)". בברירת המחדל כל מספר זהה למה שהיה לפני הסבב.
+19. **[ממשק]** ‏[M4–M5] לבחור Every year ולהריץ. מתחת לתוצאות מופיעה טבלת "Tax by year" (‏Year, ‏Gains, ‏Losses, ‏Loss used, ‏Taxable, ‏Tax, ‏Dividends, ‏Dividend tax, ‏Returned, ‏Loss carried on), עם CSV והערות על המסך.
+24. **[ממשק]** ‏[M4–M5] לסמן "Compare with a study fund and a provident fund" (ב-fieldset ‏"Savings vehicles"). מופיעים ערכי 2026: ‏18,854 ו-0.55 % לקרן השתלמות, ‏83,641 ו-0.64 % לקופת גמל. מתחת לתוצאות מופיעה טבלת "Savings vehicles" עם ארבע שורות: ‏Market account, ‏Study fund (עם "locked until" כשעוד לא עברו 6 שנים), ‏Provident fund, as a lump sum ו-Provident fund, as an annuity. העמודות הן Above the ceiling, ‏Tax, ‏Fees, ‏Net value, ‏Yearly return net ו-Against the account.
+   **הערת OP3:** תקרת קופת הגמל היא עכשיו 81,711 (2026), לא 83,641.
 26. ‏[M6] (אחרי Reset inputs; הכנה ל-Withdraw בצעדים 32 עד 39) תוכנית הפקדות (למשל AAPL, הפקדה חודשית, ‏End לפחות 10 שנים אחרי ה-Start), ולסמן "Compare with a study fund and a provident fund".
 
 **‏Planner › Apartment**
-27. ‏[M2–M3] עם התרחיש של צעד 17: ב-Mortgage, השדה "Bank of Israel rate" מציג "From the scenario" ונעול, והשדות של הריבית המונחת נעולים.
 
-**‏Planner › Compare**
-28. ‏[M2–M3] מתחת לתוצאות יש "With and without the rate and inflation scenario": טבלה של עם ובלי, ושני גרפים (הריבית והמדד של התרחיש מול ההיסטוריה).
-29. ‏[M2–M3] לבחור "A period of history, moved to the plan’s start" ו-Period from 2008-01: ‏Compare רץ. תקופה מאוחרת מדי (למשל 2020-01 לתוכנית ארוכה) נדחית בהודעה "The period from 2020-01 covers … months".
+27. **[ממשק]** ‏[M2–M3] עם התרחיש של צעד 17: ב-Mortgage, השדה "Bank of Israel rate" מציג "From the scenario" ונעול, והשדות של הריבית המונחת נעולים.
+   **הערת OP3:** ה-select מראה עכשיו **From the rate path** (‏UX6).
 
 **‏Planner › Withdraw**
-30. ‏[M2–M3] ‏Withdraw (עם תוכנית מ-Market), ‏Study ו-Simulate: רצים עם התרחיש. בלי תרחיש, כל מספר זהה למה שהיה לפני הסבב.
-31. ‏[M4–M5] ‏Compare ו-Withdraw (עם תוכנית מ-Market) רצים עם Every year. ‏Withdraw מקבל את ה-lots אחרי המס של השנה האחרונה, עם ההפסד שנצבר, בלי מס כפול.
-32. ‏[M6] ‏The account is: "What the Market tab’s plan accumulated". לסמן "Run the deposit years in every realization". מופיעים Born on, ‏Until age (הוא קובע את Years), ‏Capital on the first day ₪, ‏Its cost share % ו-Study fund before its lock, tax % (‏47). ההערה אומרת את הגיל ביום המעבר. החלק של הדירה מוסתר כל עוד התיבה מסומנת.
-33. ‏[M6] ‏Run history: הכותרת מסתיימת ב-", both phases". אין טבלת tax bounds, והכרטיסים אומרים "in shekels of the switch day". כשחלק מהחודשים אחרי הנתונים מופיעה ההערה "From MM/YYYY on, the market is drawn from …".
-34. ‏[M6] ‏Simulate (‏Worlds: ‏500 כברירת מחדל): בגרף יש קו מקווקו עם "Drawn from here: assumptions only", והעקומה בהירה יותר איפה שיותר עולמות מוגרלים. ריצה מעל 10 שניות אומרת כמה זמן לקחה ומה הכפיל אותה.
-35. ‏[M6] הטבלה "Each vehicle alone, from the same deposits": שלוש שורות (The plain account, ‏A study fund, ‏An investment provident fund), עם On the switch day ו-Sold that day, net, ו-CSV.
-36. ‏[M6] עם סכום קבוע: "Find each vehicle’s sustainable amount" ממלא את העמודה Sustainable amount. שינוי של שדה כלשהו מסתיר את הכפתור עד הריצה הבאה.
-37. ‏[M6] "Shift each world’s mean by its uncertainty" (תחת History and simulated worlds) כבוי כברירת מחדל. כשהוא מסומן, העולמות מתפזרים יותר. עם Mean % a year מוקלד, התיבה מוסתרת.
-38. ‏[M6] קובצי ה-CSV (כל התחלה או עולם, "The share still paying, with what is drawn, as a file" או "The income by year, with what is drawn, as a file") כוללים את העמודות drawn_share ו-source.
-39. ‏[M6] בלי התיבה "Run the deposit years in every realization": כל מספר של Withdraw (‏Run, ‏Run history, ‏Simulate) זהה למה שהיה לפני.
+
+32. **[ממשק]** ‏[M6] ‏The account is: "What the Market tab’s plan accumulated". לסמן "Run the deposit years in every realization". מופיעים Born on, ‏Until age (הוא קובע את Years), ‏Capital on the first day ₪, ‏Its cost share % ו-Study fund before its lock, tax % (‏47). ההערה אומרת את הגיל ביום המעבר. החלק של הדירה מוסתר כל עוד התיבה מסומנת.
+33. **[ממשק]** ‏[M6] ‏Run history: הכותרת מסתיימת ב-", both phases". אין טבלת tax bounds, והכרטיסים אומרים "in shekels of the switch day". כשחלק מהחודשים אחרי הנתונים מופיעה ההערה "From MM/YYYY on, the market is drawn from …".
+34. **[ממשק]** ‏[M6] ‏Simulate (‏Worlds: ‏500 כברירת מחדל): בגרף יש קו מקווקו עם "Drawn from here: assumptions only", והעקומה בהירה יותר איפה שיותר עולמות מוגרלים. ריצה מעל 10 שניות אומרת כמה זמן לקחה ומה הכפיל אותה.
+35. **[ממשק]** ‏[M6] הטבלה "Each vehicle alone, from the same deposits": שלוש שורות (The plain account, ‏A study fund, ‏An investment provident fund), עם On the switch day ו-Sold that day, net, ו-CSV.
+36. **[ממשק]** ‏[M6] עם סכום קבוע: "Find each vehicle’s sustainable amount" ממלא את העמודה Sustainable amount. שינוי של שדה כלשהו מסתיר את הכפתור עד הריצה הבאה.
+37. **[ממשק]** ‏[M6] "Shift each world’s mean by its uncertainty" (תחת History and simulated worlds) כבוי כברירת מחדל. כשהוא מסומן, העולמות מתפזרים יותר. עם Mean % a year מוקלד, התיבה מוסתרת.
+38. **[ממשק]** ‏[M6] קובצי ה-CSV (כל התחלה או עולם, "The share still paying, with what is drawn, as a file" או "The income by year, with what is drawn, as a file") כוללים את העמודות drawn_share ו-source.
 
 **‏Agents**
-40. ‏[UG6–UG7] כפתור `?` מימין לטאבים פותח את הסעיף של הטאב הפתוח (Recommendations, ‏Accounts, ‏Paper agents).
+
+40. **[ממשק]** ‏[UG6–UG7] כפתור `?` מימין לטאבים פותח את הסעיף של הטאב הפתוח (Recommendations, ‏Accounts, ‏Paper agents).
 
 **‏Agents › Recommendations**
-41. ‏[AG1b] לבחור פרופיל ומודל. עד חמישה כרטיסים, וכל כרטיס עם הפקודה במשפט, ‏Exits, ‏Size, ‏Forecast, ‏EV אחרי עלויות, ‏Context ו-Evidence (‏DSR ו-MinTRL; מודל שנשמר לפני AG1b צריך להישמר שוב).
-42. ‏[AG1b] מודל שנשמר "does not beat buy-and-hold": מופיע "No edge found: hold the index".
-43. ‏[AG1b] ‏As of יום עבר: הלוח של אותו יום.
-44. ‏[AG3] כרטיס בלי גודל: הטקסט "No size" מונה את כל הסיבות (אין יחידה, תחזית תנודתיות, ‏VaR, ‏stop).
-45. ‏[AG4] מתחת לכרטיסים: Portfolio עם Equal ו-Risk parity, וטבלה של Symbol, ‏Weight, ‏Amount, ‏Units ו-Cut by, ו-Cash left.
-46. ‏[AG2] ‏**[המתנה]** אחרי שהשירות רץ: הלוח השמור עם הזמן שבו נוצר.
-47. ‏[AG5] ‏**[המתנה]** בכרטיס, השורה Forward record מראה את העסקאות הסגורות של הסימול בחשבון החי של הפרופיל על אותו מודל; מתחת ללוח שורת כיול (קדימה מאז שהחשבון החי התחיל, וההיסטוריה לפניו).
-48. ‏[AG6] פרופיל עם מודל שמור: מתחת ללוח (אחרי Portfolio ושורת הכיול) כרטיס "Meta-label filter". בפעם הראשונה של מודל הוא אומר "Its trades are walked once in the background" (דקה-שתיים), ואחר כך הכרטיס מתמלא לבד.
-49. ‏[AG6] שורת ה-verdict: ‏"An edge" או "No edge found" מול 1,000 מסננים אקראיים (עם p), או "Not enough yet (x of 20 trades taken by a fitted filter)". מתחת: טבלה Without מול With the filter (‏Sharpe, ‏Deflated Sharpe over N trials, ‏Hit rate, ממוצע רווח והפסד, עסקאות שנלקחו ושוויתרו עליהן). כל מספר מתחת לסף שלו כתוב "Not enough yet", לא מספר.
-50. ‏[AG6] הגרף: צמיחה של 100 עם המסנן מול בלי, ובורר Scale. מתחת: מתי מתחיל ה-holdout וה-hash של הכלל.
-51. ‏[AG6] טבלת Refits: לכל חלון, המודל ("No filter: Not enough yet (12 of 50 events)", ‏"Linear (EPV …)" או "GAM (EPV …, … effective parameters)"), על כמה עסקאות הוא למד (כמה הרוויחו וכמה לא), ה-features שהושארו בחוץ, וכמה מעסקאות החלון נלקחו. השורה האחרונה, "Now (the tickets’)", היא המודל שהכרטיסים קוראים.
-52. ‏[AG6] כשיש מודל: עקומה לכל feature (התרומה שלו ל-log-odds, עם רצועה של ±2 סטיות תקן), ובמודל ליניארי גם השיפוע. אחר כך כרטיס הכיול של P(earn), ו-"The newest N of its M trades" נפתח לרשימת העסקאות.
-53. ‏[AG6] בכרטיס ההמלצה, בחלק Forecast: השורה "Meta-label filter": ‏"Take" או "Pass on" עם P(earn), המודל וה-EPV, או "No filter: Not enough yet (…)". בזמן החישוב כתוב "Its trades are being walked", והשורה מתעדכנת לבד כשהכרטיס מוכן.
-54. ‏[AG6] ‏As of של יום בעבר: אין שורת filter בכרטיס (המודל שלה למד מעסקאות שנסגרו אחרי היום הזה). גם בלוח השמור של השירות (של חשבון) אין שורה, עד Refresh או שינוי שדה.
-55. ‏[AG6] מודל שנמחק ונשמר מודל אחר באותו שם (למשל "Position — v3" שנמחק ונשמר שוב): הכרטיס מחושב מחדש, ולא מראה את המסנן של המודל הקודם.
-56. ‏[AG7] כרטיס של נר סגור: הסעיף Why מתחת ל-Evidence. ‏**Explain** (‏Claude Opus 5.5, ‏medium): הסבר במילים, וכל מספר בו הוא מספר שמופיע בכרטיס, באותו עיצוב. מתחת: "Claude, from this card as of <יום>", המודל והעלות.
-57. ‏[AG8] כרטיס שכבר הוסבר: ההסבר השמור מוצג ו-Explain לידו. ‏Explain שוב כשהמספרים לא השתנו מחזיר את הטקסט השמור (שורת העלות לא משתנה).
-58. ‏[AG7] לעבור לכרטיס אחר ולחזור: ההסבר מוצג שוב בלי קריאה חדשה (בלי עלות). שגיאה או "Claude is explaining…" של כרטיס אחד לא עוברת לכרטיס אחר.
-59. ‏[AG7] ‏**[שעות מסחר]** כרטיס של נר זמני (Day או Swing): ‏Explain עובד, אבל ההסבר לא נשמר. אחרי שהנר נסגר אפשר להסביר שוב.
-60. ‏[AG7] בלי `ANTHROPIC_API_KEY`: במקום הכפתור כתוב "Claude is off: …", וכל השאר עובד כמו קודם.
+
+41. **[ממשק]** ‏[AG1b] לבחור פרופיל ומודל. עד חמישה כרטיסים, וכל כרטיס עם הפקודה במשפט, ‏Exits, ‏Size, ‏Forecast, ‏EV אחרי עלויות, ‏Context ו-Evidence (‏DSR ו-MinTRL; מודל שנשמר לפני AG1b צריך להישמר שוב).
+42. **[ממשק]** ‏[AG1b] מודל שנשמר "does not beat buy-and-hold": מופיע "No edge found: hold the index".
+46. **[ידני]** ‏[AG2] ‏**[המתנה]** אחרי שהשירות רץ: הלוח השמור עם הזמן שבו נוצר.
+47. **[ידני]** ‏[AG5] ‏**[המתנה]** בכרטיס, השורה Forward record מראה את העסקאות הסגורות של הסימול בחשבון החי של הפרופיל על אותו מודל; מתחת ללוח שורת כיול (קדימה מאז שהחשבון החי התחיל, וההיסטוריה לפניו).
+48. **[ממשק]** ‏[AG6] פרופיל עם מודל שמור: מתחת ללוח (אחרי Portfolio ושורת הכיול) כרטיס "Meta-label filter". בפעם הראשונה של מודל הוא אומר "Its trades are walked once in the background" (דקה-שתיים), ואחר כך הכרטיס מתמלא לבד.
+49. **[ממשק]** ‏[AG6] שורת ה-verdict: ‏"An edge" או "No edge found" מול 1,000 מסננים אקראיים (עם p), או "Not enough yet (x of 20 trades taken by a fitted filter)". מתחת: טבלה Without מול With the filter (‏Sharpe, ‏Deflated Sharpe over N trials, ‏Hit rate, ממוצע רווח והפסד, עסקאות שנלקחו ושוויתרו עליהן). כל מספר מתחת לסף שלו כתוב "Not enough yet", לא מספר.
+50. **[ממשק]** ‏[AG6] הגרף: צמיחה של 100 עם המסנן מול בלי, ובורר Scale. מתחת: מתי מתחיל ה-holdout וה-hash של הכלל.
+51. **[ממשק]** ‏[AG6] טבלת Refits: לכל חלון, המודל ("No filter: Not enough yet (12 of 50 events)", ‏"Linear (EPV …)" או "GAM (EPV …, … effective parameters)"), על כמה עסקאות הוא למד (כמה הרוויחו וכמה לא), ה-features שהושארו בחוץ, וכמה מעסקאות החלון נלקחו. השורה האחרונה, "Now (the tickets’)", היא המודל שהכרטיסים קוראים.
+   **הערת OP3:** השורה האחרונה היא עכשיו **Now (the recommendations’)**.
+52. **[ממשק]** ‏[AG6] כשיש מודל: עקומה לכל feature (התרומה שלו ל-log-odds, עם רצועה של ±2 סטיות תקן), ובמודל ליניארי גם השיפוע. אחר כך כרטיס הכיול של P(earn), ו-"The newest N of its M trades" נפתח לרשימת העסקאות.
+53. **[ממשק]** ‏[AG6] בכרטיס ההמלצה, בחלק Forecast: השורה "Meta-label filter": ‏"Take" או "Pass on" עם P(earn), המודל וה-EPV, או "No filter: Not enough yet (…)". בזמן החישוב כתוב "Its trades are being walked", והשורה מתעדכנת לבד כשהכרטיס מוכן.
+54. **[ממשק]** ‏[AG6] ‏As of של יום בעבר: אין שורת filter בכרטיס (המודל שלה למד מעסקאות שנסגרו אחרי היום הזה). גם בלוח השמור של השירות (של חשבון) אין שורה, עד Refresh או שינוי שדה.
+55. **[ממשק]** ‏[AG6] מודל שנמחק ונשמר מודל אחר באותו שם (למשל "Position — v3" שנמחק ונשמר שוב): הכרטיס מחושב מחדש, ולא מראה את המסנן של המודל הקודם.
+56. **[ידני]** ‏[AG7] כרטיס של נר סגור: הסעיף Why מתחת ל-Evidence. ‏**Explain** (‏Claude Opus 5.5, ‏medium): הסבר במילים, וכל מספר בו הוא מספר שמופיע בכרטיס, באותו עיצוב. מתחת: "Claude, from this card as of <יום>", המודל והעלות.
+57. **[ידני]** ‏[AG8] כרטיס שכבר הוסבר: ההסבר השמור מוצג ו-Explain לידו. ‏Explain שוב כשהמספרים לא השתנו מחזיר את הטקסט השמור (שורת העלות לא משתנה).
+58. **[ידני]** ‏[AG7] לעבור לכרטיס אחר ולחזור: ההסבר מוצג שוב בלי קריאה חדשה (בלי עלות). שגיאה או "Claude is explaining…" של כרטיס אחד לא עוברת לכרטיס אחר.
+59. **[ידני]** ‏[AG7] ‏**[שעות מסחר]** כרטיס של נר זמני (Day או Swing): ‏Explain עובד, אבל ההסבר לא נשמר. אחרי שהנר נסגר אפשר להסביר שוב.
 
 **‏Agents › Accounts**
-61. ‏[AG2] ארבעה כרטיסים עם "No account". לבחור Position → Start an account (צד, מודל, ‏₪100,000). צריך להופיע ₪ per $ עם התאריך שלו, ובכרטיס "Flat until its first session".
-62. ‏[AG3] ב-Start an account: השדה Amount ₪ מציג 100,000 במלואו, וגם 1,000,000.
-63. ‏[AG4] ב-Start an account, מתחת לסכום מופיעות המגבלות של הפרופיל (Exposure 100, ‏Per symbol 25, ‏Positions 12, ‏Daily loss off, ‏Kill switch 20). אפשר לכבות מגבלה בתיבת הסימון שלה או לשנות את הערך.
-64. ‏[AG2] ללחוץ Update now ולראות הודעת סטטוס. ‏**[המתנה]** אחרי הסגירה הבאה ועוד 16 דקות יופיעו הזמנות ביומן ו-toast.
-65. ‏[AG4] בחשבון שרץ מופיע הכרטיס Risk: החשיפה, הסימול הגדול, מספר הפוזיציות, היום, המרחק מהשיא, ומה נחסם או קוצץ לפי מגבלה.
-66. ‏[AG4] הכרטיס החמישי, Portfolio → Start a portfolio: שם, שני מודלים (למשל Day ו-Position), ‏Weights ‏Equal, ‏Fixed (עם Weight of … %) או Risk parity. ברירות המחדל של המגבלות הן המחמירות מבין הפרופילים (עם Day: ‏Positions 8, ‏Daily loss 2, ‏Kill switch 10). ‏Start the portfolio: מופיע "1 running" ובכותרת החשבון שני המודלים עם "+".
-67. ‏[AG4] שני תיקים: מופיע ניווט Portfolios. שם שכבר קיים מחזיר שגיאה. משקלים קבועים שמסתכמים ביותר מ-100 % מחזירים הודעה ולא 500.
-68. ‏[AG4] ביומן של חשבון: שורות `block` (‏blocked או trimmed, עם המגבלה והסכום שהתבקש וזה שניתן), ‏`stop` של daily loss, ושורת `kill`. על kill switch ועל daily loss stop מגיע toast.
-69. ‏[AG4] ‏kill switch: החשבון שטוח, הסטטוס Stopped, אין Pause או Resume, ונשארים רק Reset ו-Retire.
-70. ‏[AG4] חשבון שנפתח לפני AG4 ממשיך בלי מגבלות, עם אותם מספרים ואותו hash.
-71. ‏[AG3] לבחור את החשבון מצעד 61 ואז את הטאב החמישי, Reconciliation. לפני שהחשבון רץ: "Not reconciled yet". ‏Reconcile now מציג "Nothing to reconcile yet: it has not run".
-72. ‏[AG3] ‏**[המתנה]** אחרי סגירה של מסחר ועוד 16 דקות (החשבון רץ): השירות משווה לבד פעם ביום. בטאב מופיעה שורה כמו "To …, made …: N the same, M different (…), U unexplained". ב-Position על נרות סופיים אמורים להיות 0 הבדלים. אם יש הבדל לא מוסבר, התווית של הטאב היא "Reconciliation (U unexplained)".
-73. ‏[AG3] ‏**[המתנה]** עם מפתחות Alpaca (צעד 3): בטבלה Fill realism, לכל fill יש SIP quote, ‏Shortfall ב-bps ומחיר המכרז. בכרטיס Costs: "Slippage at the open: assumed 1.0 bps, measured …". מ-20 fills מופיע "Proposed: slippage … for Position", ובלי לשנות שום הגדרה: ב-Strategy העלות של Position נשארת כמו שהייתה.
-74. ‏[AG3] בלי מפתחות: מופיעה ההערה "No SIP access", וההשוואה עצמה עובדת.
-75. ‏[AG3] בטאב Journal של החשבון: מספר השורות לפני ההשוואה ואחריה זהה. ההשוואה לא כותבת ליומן.
-76. ‏[AG3] ‏**[המתנה]** חשבון Day (נרות זמניים): אחרי יום מסחר יכולים להופיע הבדלים עם "Provisional bar revised", ואחריהם הבדלים עם "(follows #N)".
-77. ‏[AG5] חשבון שרץ: מתחת לעקומה רצועה מוצללת (5 עד 95 % של הרשומות של המודלים), קו חציון, וקו מקווקו של הרצועה הסימולטנית התחתונה. מתחת לגרף כתוב איפה העקומה (Inside, ‏Below או Above).
-78. ‏[AG5] בפעם הראשונה של מודל שנשמר לפני AG5: הטאב Evaluation אומר שהרשומה שלו "being walked again, once" (כמה דקות ברקע), ואחר כך הרצועה מופיעה.
-79. ‏[AG5] הטאב השישי Evaluation: הרצועה, ‏Deflated Sharpe קדימה (גם מול buy-and-hold), ה-Sharpe של המודלים מחוץ למדגם ו-MinTRL עם החודשים שנשארו, ‏Sharpe מתגלגל של 63 יום, עסקאות סגורות, כיול (קדימה, וההיסטוריה לידו), והכרטיס "You and the model" מהתרגול. מתחת לכל סף כתוב "Not enough yet (x of y …)" ולא מספר.
-80. ‏[AG5] ‏Compare with: לבחור חשבון אחר או סוכן נייר קדימה: התשואה וה-Sharpe של כל אחד על ה-sessions המשותפים, ו-PSR של ההפרש (מ-60 sessions).
-81. ‏[AG5] ‏**[המתנה]** חשבון שירד מתחת לרצועה: הטאב נקרא "Evaluation (below the band)", ומגיע toast פעם אחת. חזרה פנימה (או מעל) נותנת toast אחד נוסף. אחרי הפעלה מחדש לא מגיע toast כפול.
-82. ‏[AG2] בסוף הבדיקה של החשבון: ללחוץ Pause ואחר כך Resume: שתי שורות ביומן. ‏Retire עם אישור: מופיע "No Position account yet", והחשבון ב-Earlier accounts בלי פוזיציות.
+
+61. **[ממשק]** ‏[AG2] ארבעה כרטיסים עם "No account". לבחור Position → Start an account (צד, מודל, ‏₪100,000). צריך להופיע ₪ per $ עם התאריך שלו, ובכרטיס "Flat until its first session".
+62. **[ממשק]** ‏[AG3] ב-Start an account: השדה Amount ₪ מציג 100,000 במלואו, וגם 1,000,000.
+64. **[ידני]** ‏[AG2] ללחוץ Update now ולראות הודעת סטטוס. ‏**[המתנה]** אחרי הסגירה הבאה ועוד 16 דקות יופיעו הזמנות ביומן ו-toast.
+65. **[יום דמו]** ‏[AG4] בחשבון שרץ מופיע הכרטיס Risk: החשיפה, הסימול הגדול, מספר הפוזיציות, היום, המרחק מהשיא, ומה נחסם או קוצץ לפי מגבלה.
+66. **[ממשק]** ‏[AG4] הכרטיס החמישי, Portfolio → Start a portfolio: שם, שני מודלים (למשל Day ו-Position), ‏Weights ‏Equal, ‏Fixed (עם Weight of … %) או Risk parity. ברירות המחדל של המגבלות הן המחמירות מבין הפרופילים (עם Day: ‏Positions 8, ‏Daily loss 2, ‏Kill switch 10). ‏Start the portfolio: מופיע "1 running" ובכותרת החשבון שני המודלים עם "+".
+67. **[ממשק]** ‏[AG4] שני תיקים: מופיע ניווט Portfolios. שם שכבר קיים מחזיר שגיאה. משקלים קבועים שמסתכמים ביותר מ-100 % מחזירים הודעה ולא 500.
+68. **[ידני]** ‏[AG4] ביומן של חשבון: שורות `block` (‏blocked או trimmed, עם המגבלה והסכום שהתבקש וזה שניתן), ‏`stop` של daily loss, ושורת `kill`. על kill switch ועל daily loss stop מגיע toast.
+69. **[ידני]** ‏[AG4] ‏kill switch: החשבון שטוח, הסטטוס Stopped, אין Pause או Resume, ונשארים רק Reset ו-Retire.
+70. **[ידני]** ‏[AG4] חשבון שנפתח לפני AG4 ממשיך בלי מגבלות, עם אותם מספרים ואותו hash.
+71. **[ממשק]** ‏[AG3] לבחור את החשבון מצעד 61 ואז את הטאב החמישי, Reconciliation. לפני שהחשבון רץ: "Not reconciled yet". ‏Reconcile now מציג "Nothing to reconcile yet: it has not run".
+72. **[ידני]** ‏[AG3] ‏**[המתנה]** אחרי סגירה של מסחר ועוד 16 דקות (החשבון רץ): השירות משווה לבד פעם ביום. בטאב מופיעה שורה כמו "To …, made …: N the same, M different (…), U unexplained". ב-Position על נרות סופיים אמורים להיות 0 הבדלים. אם יש הבדל לא מוסבר, התווית של הטאב היא "Reconciliation (U unexplained)".
+73. **[ידני]** ‏[AG3] ‏**[המתנה]** עם מפתחות Alpaca (צעד 3): בטבלה Fill realism, לכל fill יש SIP quote, ‏Shortfall ב-bps ומחיר המכרז. בכרטיס Costs: "Slippage at the open: assumed 1.0 bps, measured …". מ-20 fills מופיע "Proposed: slippage … for Position", ובלי לשנות שום הגדרה: ב-Strategy העלות של Position נשארת כמו שהייתה.
+76. **[ידני]** ‏[AG3] ‏**[המתנה]** חשבון Day (נרות זמניים): אחרי יום מסחר יכולים להופיע הבדלים עם "Provisional bar revised", ואחריהם הבדלים עם "(follows #N)".
+77. **[ידני]** ‏[AG5] חשבון שרץ: מתחת לעקומה רצועה מוצללת (5 עד 95 % של הרשומות של המודלים), קו חציון, וקו מקווקו של הרצועה הסימולטנית התחתונה. מתחת לגרף כתוב איפה העקומה (Inside, ‏Below או Above).
+78. **[יום דמו]** ‏[AG5] בפעם הראשונה של מודל שנשמר לפני AG5: הטאב Evaluation אומר שהרשומה שלו "being walked again, once" (כמה דקות ברקע), ואחר כך הרצועה מופיעה.
+   **הערת OP3:** הטאב נקרא עכשיו **Track record** (‏UX6), לא Evaluation.
+79. **[ממשק]** ‏[AG5] הטאב השישי Evaluation: הרצועה, ‏Deflated Sharpe קדימה (גם מול buy-and-hold), ה-Sharpe של המודלים מחוץ למדגם ו-MinTRL עם החודשים שנשארו, ‏Sharpe מתגלגל של 63 יום, עסקאות סגורות, כיול (קדימה, וההיסטוריה לידו), והכרטיס "You and the model" מהתרגול. מתחת לכל סף כתוב "Not enough yet (x of y …)" ולא מספר.
+80. **[יום דמו]** ‏[AG5] ‏Compare with: לבחור חשבון אחר או סוכן נייר קדימה: התשואה וה-Sharpe של כל אחד על ה-sessions המשותפים, ו-PSR של ההפרש (מ-60 sessions).
+81. **[ידני]** ‏[AG5] ‏**[המתנה]** חשבון שירד מתחת לרצועה: הטאב נקרא "Evaluation (below the band)", ומגיע toast פעם אחת. חזרה פנימה (או מעל) נותנת toast אחד נוסף. אחרי הפעלה מחדש לא מגיע toast כפול.
+   **הערת OP3:** הטאב נקרא עכשיו **Track record** (‏UX6), ומתחת לרצועה **Track record (below the band)**.
+82. **[ממשק]** ‏[AG2] בסוף הבדיקה של החשבון: ללחוץ Pause ואחר כך Resume: שתי שורות ביומן. ‏Retire עם אישור: מופיע "No Position account yet", והחשבון ב-Earlier accounts בלי פוזיציות.
 
 **‏Agents › Paper agents**
-83. ‏[AG1b] ‏agent חדש על מודל, "Run to the last closed bar", ‏equity מול buy-and-hold, היומן, והעסקאות על הגרף.
-84. ‏[AG4] ‏New paper agent: אפשר להוסיף כמה מודלים (Remove על כל אחד), ‏Weights משני מודלים ומעלה, ו-Use limits עם המגבלות של הפרופילים.
-85. ‏[AG3, AG8] ל-agent מסוג forward יש טאב Reconciliation, ול-replay אין. בטאב של agent ‏forward כתוב "Not reconciled yet: press Reconcile now." (בטאב של חשבון עדיין כתוב שזה רץ פעם ביום).
-86. ‏[AG5] סוכן forward: אותה רצועה ואותו טאב Evaluation כמו בחשבון, בדולרים. ל-replay אין טאב Evaluation.
-87. ‏[AG8] ‏replay של 2005–2006 על מודל שהנתונים שלו מגיעים מאוחר יותר: בכותרת של ה-agent מופיע הסימון "In-sample" (בריחוף: "Bars up to …: those results are not forward evidence").
-88. ‏[AG8] ‏agent ‏forward שהתחיל בעבר: ה-Evaluation שלו סופר רק את ה-sessions שאחרי הנתונים של המודל שלו.
-89. ‏[AG0] דרך ה-API (‏`http://localhost:8000/docs` או PowerShell): לשמור אסטרטגיה, ליצור agent מסוג replay על AAPL ו-SPY ‏(2020–2021), להריץ עד 2020-12-31 ואז עד הסוף. ה-equity שווה להרצת watchlist על אותן מניות.
-90. ‏[AG0] ‏`GET /api/agents/{id}/journal`: שורת start, ‏orders ו-fills לפי סדר הסגירה, ושורת run לכל ריצה.
-91. ‏[AG0] ‏PUT אחרי ההתחלה מחזיר 409. ריצה אחורה (cursor מוקדם) לא כותבת כלום.
-92. ‏[AG0] ‏agent מסוג forward רץ עד הנר האחרון שנסגר.
-93. ‏[AG1b] מחיקה של agent עם אישור בשם.
+
+83. **[ממשק]** ‏[AG1b] ‏agent חדש על מודל, "Run to the last closed bar", ‏equity מול buy-and-hold, היומן, והעסקאות על הגרף.
+84. **[ממשק]** ‏[AG4] ‏New paper agent: אפשר להוסיף כמה מודלים (Remove על כל אחד), ‏Weights משני מודלים ומעלה, ו-Use limits עם המגבלות של הפרופילים.
+85. **[ממשק]** ‏[AG3, AG8] ל-agent מסוג forward יש טאב Reconciliation, ול-replay אין. בטאב של agent ‏forward כתוב "Not reconciled yet: press Reconcile now." (בטאב של חשבון עדיין כתוב שזה רץ פעם ביום).
+86. **[ממשק]** ‏[AG5] סוכן forward: אותה רצועה ואותו טאב Evaluation כמו בחשבון, בדולרים. ל-replay אין טאב Evaluation.
+   **הערת OP3:** הטאב נקרא עכשיו **Track record** (‏UX6), לא Evaluation.
 
 **‏Agents › Reviews**
-94. ‏[AG7] הטאב הרביעי **Reviews**: לבחור פרופיל, ‏Model ו-Effort, ואז **Review now**. מתקבלים סיכום, עד חמש Observations ואחת עד שלוש Hypotheses. מתחת יש מקרא אותיות ("record A: …", ‏"symbol A: …"), כי Claude קורא אותיות ולא שמות. בראש: "Last review N days ago".
-95. ‏[AG7] כל השערה נשמרת כ-Idea (‏Strategy → Research, עם השורה "A review's hypothesis: …") ומתווספת ל-leaderboard של הפרופיל. אם ה-leaderboard רץ קודם, היא רצה מיד ("Walking forward…"). אם רץ אחר, היא מחכה בתור ("Waiting…"). בסוף מופיע "Walked forward: median Deflated Sharpe …".
-96. ‏[AG7] ‏Strategy → Leaderboard של אותו פרופיל: המשפחה החדשה בין המשפחות של Claude. מספר הניסיונות עלה, וה-Deflated Sharpe של כל שורה ירד מעט. זה מכוון: השערה היא ניסיון.
-97. ‏[AG7] ‏Stop על leaderboard שרץ: גם מה שחיכה בתור יורד ממנו, והסטטוס הופך ל-"Not walked yet: Run … walks it".
-98. ‏[AG7] סקירה שנייה: "since <התאריך של הקודמת>", ‏Claude מקבל את ההשערות הקודמות, והשם של השערה קיימת נדחה ונשלח לתיקון.
-99. ‏[AG5, AG6, AG7] שום מספר קיים לא זז: אותם כרטיסים באותו סדר, אותן עקומות, אותם חשבונות, סוכנים ומודלים, אותו hash ואותו יומן. המסנן מוצג בלבד, ו-Claude לא מקבל סימול, תאריך, holdout או מפתח.
+
+94. **[ידני]** ‏[AG7] הטאב הרביעי **Reviews**: לבחור פרופיל, ‏Model ו-Effort, ואז **Review now**. מתקבלים סיכום, עד חמש Observations ואחת עד שלוש Hypotheses. מתחת יש מקרא אותיות ("record A: …", ‏"symbol A: …"), כי Claude קורא אותיות ולא שמות. בראש: "Last review N days ago".
+95. **[ידני]** ‏[AG7] כל השערה נשמרת כ-Idea (‏Strategy → Research, עם השורה "A review's hypothesis: …") ומתווספת ל-leaderboard של הפרופיל. אם ה-leaderboard רץ קודם, היא רצה מיד ("Walking forward…"). אם רץ אחר, היא מחכה בתור ("Waiting…"). בסוף מופיע "Walked forward: median Deflated Sharpe …".
+96. **[ידני]** ‏[AG7] ‏Strategy → Leaderboard של אותו פרופיל: המשפחה החדשה בין המשפחות של Claude. מספר הניסיונות עלה, וה-Deflated Sharpe של כל שורה ירד מעט. זה מכוון: השערה היא ניסיון.
+97. **[ידני]** ‏[AG7] ‏Stop על leaderboard שרץ: גם מה שחיכה בתור יורד ממנו, והסטטוס הופך ל-"Not walked yet: Run … walks it".
+98. **[ידני]** ‏[AG7] סקירה שנייה: "since <התאריך של הקודמת>", ‏Claude מקבל את ההשערות הקודמות, והשם של השערה קיימת נדחה ונשלח לתיקון.
+99. **[ידני]** ‏[AG5, AG6, AG7] שום מספר קיים לא זז: אותם כרטיסים באותו סדר, אותן עקומות, אותם חשבונות, סוכנים ומודלים, אותו hash ואותו יומן. המסנן מוצג בלבד, ו-Claude לא מקבל סימול, תאריך, holdout או מפתח.
 
 **‏Settings (גלגל השיניים)**
-100. ‏[M0–M1] ‏Settings → Data: הגיבוי האחרון של app.db ושל bars.db, כמה נשמרים ואיפה, ו-Back up now. לחיצה מוסיפה גיבוי לרשימה.
-101. ‏[M0–M1] ‏`BACKUP_DIR` ב-`.env`, למשל `BACKUP_DIR=C:\Users\<שם>\OneDrive\ChartLab-backups`. אחרי הפעלה מחדש ו-Back up now, העותק מופיע גם שם ו-Data מציג את התיקייה.
+
+101. **[ידני]** ‏[M0–M1] ‏`BACKUP_DIR` ב-`.env`, למשל `BACKUP_DIR=C:\Users\<שם>\OneDrive\ChartLab-backups`. אחרי הפעלה מחדש ו-Back up now, העותק מופיע גם שם ו-Data מציג את התיקייה.
 
 **‏Learn pages (סמל הספר, או Ctrl+K)**
-102. ‏[AG8] חמשת דפי המושגים החדשים נפתחים: "Paper trading and forward testing", ‏"Reading a recommendation", ‏"Backtest vs live: why they differ", ‏"Risk limits and the kill switch" ו-"Meta-labeling".
-103. ‏[AG8] ב-Glossary יש את המונחים של Phase 5 (למשל MinTRL, ‏Kill switch, ‏Incubation, ‏Pre-registration).
-104. ‏[M4–M5] ‏"Tax by year" ו-"Savings vehicles", עם המקורות (קישורי gov.il) והמגבלות.
-105. ‏[M6] ‏"Retirement in two phases": הנוסחה, הדוגמה (‏1,127, ‏1,000 ו-1,887), המקורות והמגבלות.
-106. ‏[M7] דפי הלימוד של Phase M (‏cost-basis, ‏savings-vehicles, ‏retirement, ‏tax-years): שמות הכפתורים זהים ל-UI, וכלל FIFO מציין את חוזר 22/2002 כלא מאומת, גם בהערה של תוצאות Withdraw.
+
+103. **[ממשק]** ‏[AG8] ב-Glossary יש את המונחים של Phase 5 (למשל MinTRL, ‏Kill switch, ‏Incubation, ‏Pre-registration).
+104. **[ממשק]** ‏[M4–M5] ‏"Tax by year" ו-"Savings vehicles", עם המקורות (קישורי gov.il) והמגבלות.
+106. **[ממשק]** ‏[M7] דפי הלימוד של Phase M (‏cost-basis, ‏savings-vehicles, ‏retirement, ‏tax-years): שמות הכפתורים זהים ל-UI, וכלל FIFO מציין את חוזר 22/2002 כלא מאומת, גם בהערה של תוצאות Withdraw.
 
 **‏Learn pages › Guide**
-107. ‏[UG6–UG7] שלושה פרקים חדשים, "The paper agent", ‏"Troubleshooting and FAQ" ו-"Reference", וארבע תמונות בפרק הסוכן.
-108. ‏[UG6–UG7] ‏Getting started: "The five views" עם שורת Agents, וקישורים ל-Troubleshooting ול-Glossary.
-109. ‏[UG6–UG7, AG8] לקרוא את Troubleshooting מול מה שקורה אצלך (‏Alpaca, ‏Smart App Control, פורטים, עדכון שנכשל), ואת השאלות החדשות ב-FAQ. כל בלוק PowerShell שם מתחיל ב-`cd $HOME\chartlab`.
-110. ‏[AG6] ‏The paper agent: הסעיף "The meta-label filter" עם תמונה, ושורה על Meta-label filter בסעיף של הכרטיס.
-111. ‏[AG7] ‏The paper agent: הסעיפים Why ו-Reviews, והטאב הרביעי בתמונות.
-112. ‏[AG8] ‏The paper agent: הסעיף של הכרטיס מקשר ל-"Reading a recommendation".
-113. ‏[AG8] ‏The paper agent (‏`docs/guide/agents.md`): הסעיף "Running the live accounts", עם 10 צעדים.
-114. ‏[M2–M3] ‏Planner: הסעיף "A rate and inflation scenario" עם שתי תמונות.
-115. ‏[M4–M5] ‏Planner: הסעיפים החדשים (מס לאורך השנים וכלי חיסכון).
-116. ‏[M6] ‏Planner: הסעיף והתמונה של שני השלבים.
+
+107. **[ממשק]** ‏[UG6–UG7] שלושה פרקים חדשים, "The paper agent", ‏"Troubleshooting and FAQ" ו-"Reference", וארבע תמונות בפרק הסוכן.
+108. **[ממשק]** ‏[UG6–UG7] ‏Getting started: "The five views" עם שורת Agents, וקישורים ל-Troubleshooting ול-Glossary.
+109. **[ידני]** ‏[UG6–UG7, AG8] לקרוא את Troubleshooting מול מה שקורה אצלך (‏Alpaca, ‏Smart App Control, פורטים, עדכון שנכשל), ואת השאלות החדשות ב-FAQ. כל בלוק PowerShell שם מתחיל ב-`cd $HOME\chartlab`.
+110. **[ממשק]** ‏[AG6] ‏The paper agent: הסעיף "The meta-label filter" עם תמונה, ושורה על Meta-label filter בסעיף של הכרטיס.
+111. **[ממשק]** ‏[AG7] ‏The paper agent: הסעיפים Why ו-Reviews, והטאב הרביעי בתמונות.
+112. **[ממשק]** ‏[AG8] ‏The paper agent: הסעיף של הכרטיס מקשר ל-"Reading a recommendation".
+113. **[ממשק]** ‏[AG8] ‏The paper agent (‏`docs/guide/agents.md`): הסעיף "Running the live accounts", עם 10 צעדים.
+114. **[ממשק]** ‏[M2–M3] ‏Planner: הסעיף "A rate and inflation scenario" עם שתי תמונות.
+   **הערת OP3:** הסעיף במדריך נקרא עכשיו **A rate path**.
+115. **[ממשק]** ‏[M4–M5] ‏Planner: הסעיפים החדשים (מס לאורך השנים וכלי חיסכון).
+116. **[ממשק]** ‏[M6] ‏Planner: הסעיף והתמונה של שני השלבים.
 
 **בכל המסכים**
-117. ‏[M6] ההערות הקצרות (בקשת המשתמש): ב-Planner, ‏Research, ‏Agents, ‏Markets, ‏Strategy ו-Data ההערות קצרות יותר, ושום עובדה לא חסרה.
+
+117. **[ממשק]** ‏[M6] ההערות הקצרות (בקשת המשתמש): ב-Planner, ‏Research, ‏Agents, ‏Markets, ‏Strategy ו-Data ההערות קצרות יותר, ושום עובדה לא חסרה.
 
 **מחוץ לאפליקציה**
-118. ‏[M0–M1] כשחלון ChartLab פתוח: מופיע "ChartLab is open: close its window first", ושום דבר לא משתנה.
+
+118. **[ידני]** ‏[M0–M1] כשחלון ChartLab פתוח: מופיע "ChartLab is open: close its window first", ושום דבר לא משתנה.
      ```powershell
      cd $HOME\chartlab
      .\scripts\restore.ps1
      ```
-119. ‏[M0–M1] גיבוי ידני ושחזור, עם ChartLab סגור:
+119. **[ידני]** ‏[M0–M1] גיבוי ידני ושחזור, עם ChartLab סגור:
      ```powershell
      cd $HOME\chartlab
      .\scripts\backup.ps1 -Bars
      .\scripts\restore.ps1
      ```
      רשימה ממוספרת עם התאריך, הגודל, ולגיבוי של app.db גם כמה אסטרטגיות, חשבונות, רשימות ו-layouts יש בו. בוחרים מספר ומאשרים ב-y. הקובץ הקודם נשאר כ-`data\app-replaced-<זמן>.db`.
-120. ‏[M7] ‏`docs/PHASE_M_REVIEW.md`: טבלת העקרונות, מה תוקן, ושש ההחלטות הפתוחות (התקרה של קופת הגמל, הצעת ה-₪200,000, המהירות של שני השלבים, התראה על nightly אדום, ושתי הבחירות של הריבית הריאלית).
-121. ‏[M0–M1] ב-GitHub → Actions → CI: ה-job ‏"End-to-end (Playwright, Chromium, windows-latest)" רץ בכל push, וריצת הלילה (‏schedule) מריצה את כל ה-specs. ‏Run workflow מריץ אותה ביד.
-122. ‏[AG2] להסרת המשימה של הרקע (רק אם לא רוצים אותה):
+121. **[ידני]** ‏[M0–M1] ב-GitHub → Actions → CI: ה-job ‏"End-to-end (Playwright, Chromium, windows-latest)" רץ בכל push, וריצת הלילה (‏schedule) מריצה את כל ה-specs. ‏Run workflow מריץ אותה ביד.
+   **הערת OP3:** מאז OP2, ‏push של מסמכים בלבד מריץ רק את Docs ולא את ה-CI.
+122. **[ידני]** ‏[AG2] להסרת המשימה של הרקע (רק אם לא רוצים אותה):
      ```powershell
      cd $HOME\chartlab
      .\scripts\install-agents.ps1 -Remove
      ```
 
 **‏Phase UX (‏UX0, ‏UX1), לפי סדר המסכים**
+
 123. ‏[UX0] להפעיל (או האייקון), ולפתוח את AAPL ב-1D:
      ```powershell
      cd $HOME\chartlab
      .\scripts\dev.ps1 -Open
      ```
-124. ‏[UX0] על הגרף אין לוגו של TradingView בפינה. בשורה התחתונה, בקצה הימני, יש קישור "Charts by TradingView" שנפתח בלשונית חדשה. בחלון צר (פחות מ-960 פיקסלים לשורה) הקישור נעלם.
-125. ‏[UX0] להוסיף RSI ו-MACD (כל אחד ב-pane משלו), ולהקטין את גובה החלון: ה-legend של כל pane זז יחד עם ה-pane, ואין ✕ שנשאר תקוע מעל pane אחר.
-126. ‏[UX1] לצייר Trend line ולגרור נקודה. ב-double-click נפתחות ההגדרות, וה-Price של כל נקודה מעוגל ל-tick של הסימול (למשל 187.42 ולא 187.4213…). כשמקלידים מחיר, נשמר מה שהוקלד.
-127. ‏[UX0] בעמודת ה-watchlist: ה-sparklines בצבע אפור ניטרלי, לא ירוק או אדום.
-128. ‏[UX0] בפס האייקונים של ה-sidebar: ‏Calendar מעומעם. ‏Tab מדלג עליו, ולחיצה עליו לא עושה כלום.
-129. ‏[UX1] טאב Risk: לרשום 10000000 ב-Position ולצאת מהשדה. מוצג 10,000,000 במלואו, מיושר לימין, בלי חצי ה-spinner.
-130. ‏[UX1] טאב Strategy: לבחור אסטרטגיה, ולהעביר את Position size ל-Fixed money. גם ב-Capital וגם ב-Money, הערך 10,000,000 נראה במלואו.
-131. ‏[UX1] לצייר Trade plan. בטאב Trade plan, הערך 10,000,000 נראה במלואו ב-Account.
-132. ‏[UX0] לפתוח Learn pages (סמל הספר) → פרק מהמדריך עם תמונה: התמונה ברוחב ה-drawer ולא נחתכת.
-133. ‏[UX0] ‏Settings (גלגל השיניים) → טאב **About**: ההודעה "TradingView Lightweight Charts™ — Copyright (c) 2025 TradingView, Inc.", קישור ל-tradingview.com ולרישיון Apache 2.0. ‏`?` פותח את המדריך בסעיף About. בשורש הריפו יש קובץ `NOTICE`.
-134. ‏[UX0] ‏Planner, בחלון צר מ-900 פיקסלים: התוצאות מופיעות מתחת לטופס וגוללים אליהן. הן לא מצוירות מעל הטופס.
-135. ‏[UX1] ‏Planner ברוחב רגיל, בטאבים Market, ‏Apartment, ‏Compare ו-Withdraw: כל שדה כסף (₪) מציג 10,000,000 במלואו. בטבלת ההפקדות, השדה Amount לא נכנס לעמודת Time. בשדות של Apartment, ‏Compare ו-Withdraw, שדה התאריך ממלא את העמודה (בלי שוליים משוננים).
-136. ‏[UX1] ‏Agents → Recommendations: ל-As of יש תווית גלויה, ו-Capital מציג 10,000,000 במלואו.
-137. ‏[UX0] ‏Agents → Reviews: יש ריווח מסביב לתוכן, כמו בשאר הטאבים.
-138. ‏[UX1] ‏Agents → Paper agents → New paper agent: התוויות Start ו-End גלויות מעל התאריכים, ו-Capital מציג 10,000,000 במלואו.
-139. ‏[UX1] ‏Agents → Accounts → Start an account, ו-Portfolio → Start a portfolio: הערך 10,000,000 ₪ נראה במלואו ב-Amount.
-140. ‏[UX0] ‏[שעות מסחר] כשחשבון נייר מקבל fill בזמן שפתוח מסך אחר (Planner או Markets), ה-toast מופיע מעל המסך הזה. אם הלשונית מוסתרת, ה-toast מחכה עד שחוזרים אליה, וההודעה לא נחשבת כנקראה לפני כן.
+124. **[ממשק]** ‏[UX0] על הגרף אין לוגו של TradingView בפינה. בשורה התחתונה, בקצה הימני, יש קישור "Charts by TradingView" שנפתח בלשונית חדשה. בחלון צר (פחות מ-960 פיקסלים לשורה) הקישור נעלם.
+125. **[ממשק]** ‏[UX0] להוסיף RSI ו-MACD (כל אחד ב-pane משלו), ולהקטין את גובה החלון: ה-legend של כל pane זז יחד עם ה-pane, ואין ✕ שנשאר תקוע מעל pane אחר.
+126. **[ממשק]** ‏[UX1] לצייר Trend line ולגרור נקודה. ב-double-click נפתחות ההגדרות, וה-Price של כל נקודה מעוגל ל-tick של הסימול (למשל 187.42 ולא 187.4213…). כשמקלידים מחיר, נשמר מה שהוקלד.
+129. **[ממשק]** ‏[UX1] טאב Risk: לרשום 10000000 ב-Position ולצאת מהשדה. מוצג 10,000,000 במלואו, מיושר לימין, בלי חצי ה-spinner.
+132. **[ממשק]** ‏[UX0] לפתוח Learn pages (סמל הספר) → פרק מהמדריך עם תמונה: התמונה ברוחב ה-drawer ולא נחתכת.
+133. **[ממשק]** ‏[UX0] ‏Settings (גלגל השיניים) → טאב **About**: ההודעה "TradingView Lightweight Charts™ — Copyright (c) 2025 TradingView, Inc.", קישור ל-tradingview.com ולרישיון Apache 2.0. ‏`?` פותח את המדריך בסעיף About. בשורש הריפו יש קובץ `NOTICE`.
+134. **[ממשק]** ‏[UX0] ‏Planner, בחלון צר מ-900 פיקסלים: התוצאות מופיעות מתחת לטופס וגוללים אליהן. הן לא מצוירות מעל הטופס.
+135. **[ממשק]** ‏[UX1] ‏Planner ברוחב רגיל, בטאבים Market, ‏Apartment, ‏Compare ו-Withdraw: כל שדה כסף (₪) מציג 10,000,000 במלואו. בטבלת ההפקדות, השדה Amount לא נכנס לעמודת Time. בשדות של Apartment, ‏Compare ו-Withdraw, שדה התאריך ממלא את העמודה (בלי שוליים משוננים).
+136. **[ממשק]** ‏[UX1] ‏Agents → Recommendations: ל-As of יש תווית גלויה, ו-Capital מציג 10,000,000 במלואו.
+137. **[ממשק]** ‏[UX0] ‏Agents → Reviews: יש ריווח מסביב לתוכן, כמו בשאר הטאבים.
+138. **[ממשק]** ‏[UX1] ‏Agents → Paper agents → New paper agent: התוויות Start ו-End גלויות מעל התאריכים, ו-Capital מציג 10,000,000 במלואו.
+139. **[ממשק]** ‏[UX1] ‏Agents → Accounts → Start an account, ו-Portfolio → Start a portfolio: הערך 10,000,000 ₪ נראה במלואו ב-Amount.
+140. **[ידני]** ‏[UX0] ‏[שעות מסחר] כשחשבון נייר מקבל fill בזמן שפתוח מסך אחר (Planner או Markets), ה-toast מופיע מעל המסך הזה. אם הלשונית מוסתרת, ה-toast מחכה עד שחוזרים אליה, וההודעה לא נחשבת כנקראה לפני כן.
 
 **‏Phase M, ‏M8 (ההחלטות של Phase M וריצות ארוכות ברקע)**
+
 141. ‏[M8] להפעיל (או האייקון):
      ```powershell
      cd $HOME\chartlab
      .\scripts\dev.ps1 -Open
      ```
-142. ‏[M8] ‏Planner → Market → Savings vehicles: לסמן **Compare with a study fund and a provident fund**. ה-**Ceiling ₪ a year (2026)** של קופת הגמל הוא 81,711, ואפשר לשנות אותו. ההרצה מציגה את הטבלה Savings vehicles. ההערה אומרת "chosen by the user (2026-12-04), not confirmed officially" על המס של הרווח הנומינלי מעל התקרה של קרן השתלמות.
-143. ‏[M8] ‏Planner → Withdraw, באזור הפרישה בשני שלבים: יש שדה **Retirement age** (67) ובחירה **Provident fund taken as** (‏Lump sum או Annuity). עם Annuity, השורה של קופת הגמל מגיל 60 בלי מס, וההערה מתחלפת.
-144. ‏[M8] להוריד את Retirement age כך שהפרישה תהיה 3 שנים אחרי ההפקדה הראשונה לקרן ההשתלמות: היא נזילה שם, ולא רק אחרי 6 שנים.
-145. ‏[M8] ‏Withdraw → **Simulate** (שני השלבים): מתחת לכפתורים מופיע פס עם האחוזים, "about N s left" וכפתור **Cancel**. האחוזים עולים בקצב קבוע בערך. ‏Cancel עוצר את הריצה, והתוצאות שכבר היו על המסך נשארות.
-146. ‏[M8] ‏Compare → **Simulate** עם 5000 עולמות: אותו פס התקדמות. ‏Cancel עוצר, ואפשר להריץ שוב מייד.
-147. ‏[M8] ‏Markets → Israel over time: הריבית הריאלית מחושבת לפי Fisher (למשל -2.13% ב-16/09/2026), והדף "Real rate" מסביר את זה.
-148. ‏[M8] ‏Learn pages: ‏"Retirement in two phases" ו-"Savings vehicles" מציגים את הבחירות של 2026-12-04 (‏Lump sum או Annuity, ‏3 שנים, ‏81,711, ‏pro rata, השיעור על כל הסכום).
-149. ‏[M8] ב-GitHub, ריצת לילה של E2E שנכשלת פותחת issue עם התווית `nightly-e2e` (רק כשהיא באמת נכשלת).
+143. **[ממשק]** ‏[M8] ‏Planner → Withdraw, באזור הפרישה בשני שלבים: יש שדה **Retirement age** (67) ובחירה **Provident fund taken as** (‏Lump sum או Annuity). עם Annuity, השורה של קופת הגמל מגיל 60 בלי מס, וההערה מתחלפת.
+144. **[ממשק]** ‏[M8] להוריד את Retirement age כך שהפרישה תהיה 3 שנים אחרי ההפקדה הראשונה לקרן ההשתלמות: היא נזילה שם, ולא רק אחרי 6 שנים.
+145. **[ממשק]** ‏[M8] ‏Withdraw → **Simulate** (שני השלבים): מתחת לכפתורים מופיע פס עם האחוזים, "about N s left" וכפתור **Cancel**. האחוזים עולים בקצב קבוע בערך. ‏Cancel עוצר את הריצה, והתוצאות שכבר היו על המסך נשארות.
+146. **[ממשק]** ‏[M8] ‏Compare → **Simulate** עם 5000 עולמות: אותו פס התקדמות. ‏Cancel עוצר, ואפשר להריץ שוב מייד.
+148. **[ממשק]** ‏[M8] ‏Learn pages: ‏"Retirement in two phases" ו-"Savings vehicles" מציגים את הבחירות של 2026-12-04 (‏Lump sum או Annuity, ‏3 שנים, ‏81,711, ‏pro rata, השיעור על כל הסכום).
+149. **[ידני]** ‏[M8] ב-GitHub, ריצת לילה של E2E שנכשלת פותחת issue עם התווית `nightly-e2e` (רק כשהיא באמת נכשלת).
 
 **‏UX2 ו-UX3: יחידות, ולידציה ורכיבים משותפים**
-150. ‏[UX3] בכל מסך יש לכל היותר כפתור ראשי מלא אחד (בצבע ה-accent), ושאר הכפתורים עם מסגרת. ‏Delete ו-Retire מסומנים במסגרת אדומה, והם מלאים באדום רק בחלון האישור.
-151. ‏[UX2] טאב Risk על AAPL: ב-Position מופיע $ בתוך השדה. על סימול של ת"א (למשל TEVA.TA) מופיע ₪. גם Account בטאב Trade plan וגם Capital ו-Money בטאב Strategy מופיעים במטבע של הסימול.
-152. ‏[UX2] טאב Strategy → Backtest: לרשום 0 ב-Capital ולצאת מהשדה. הטקסט נשאר, השדה מסומן באדום ומתחתיו כתוב "Enter a number above 0…". ‏Run backtest לא רץ, והפוקוס חוזר לשדה. ‏Escape מחזיר את הערך הקודם.
-153. ‏[UX3] טאב Strategy: הפרופיל הוא רצועה אחת, Day → Long-term. החיצים מזיזים את הפוקוס בלי להחליף פרופיל, ו-Enter או רווח בוחרים. לבחור Swing ולפתוח Agents → Recommendations: גם שם נבחר Swing. כך גם ב-Leaderboard וב-Reviews (פרופיל אחד משותף).
-154. ‏[UX3] בלי מפתח Claude: בטאב Strategy ובכל פאנל אחר יש הודעה אחת, "Claude is off, so it cannot …", עם הקישור "How to turn it on" לסעיף המפתחות במדריך. אין יותר הודעה נפרדת לכל אזור.
-155. ‏[UX3] ‏Research → Sectors: ‏Returns, ‏Range של Breadth ו-Range של Relative strength הם רצועות segmented. החיצים מחליפים את הבחירה.
-156. ‏[UX3] ‏Markets → Movers: ‏Up, ‏Down ו-Volume, ‏US ו-Tel Aviv וה-Period הם רצועות segmented.
-157. ‏[UX2] ‏Planner → Market: לכל שדה יש יחידה בתוך השדה (₪, %, ‏bps), והתוויות מעל השדות. לרשום ערך מחוץ לטווח בשדה אחוזים ולצאת ממנו: הטקסט נשאר והשגיאה מתחתיו, וההרצה לא נשלחת עד שמתקנים.
-158. ‏[UX2] ‏Planner → Market, טבלת ההפקדות: את Time רושמים כ-HH:MM, ב-24 שעות (1730 הופך ל-17:30). ‏25:00 נדחה עם הסבר. בתרחיש הריבית, Period נרשם כ-MM/YYYY, וה-"/" מתווסף רק אחרי חודש תקין (01 עד 12).
-159. ‏[UX2] ‏Agents → Recommendations: ‏Capital עם $ בתוך השדה. ‏Paper agents → New paper agent: כל התוויות מעל השדות, ו-Capital ב-$. ‏Accounts → Start an account: ‏Amount ב-₪. לרשום 0 וללחוץ Start the account: החשבון לא נפתח, והפוקוס חוזר לשדה.
-160. ‏[UX3] ‏Agents → Accounts בלי חשבון: מסך ריק עם הכפתור "Start an account" (ובתיק: "Start a portfolio"), שפותח את הטופס. ‏Recommendations בלי מודל שמור: הכפתור "Open the leaderboard" פותח את טאב Strategy. ‏Reviews בלי סקירה, כש-Claude פועל: הכפתור "Review the … profile".
-161. ‏[UX3] ‏Agents: התגים Buy ו-Sell (מסגרת ירוקה או אדומה), ותגי Synthetic ו-Halted, באותו עיצוב בכל מקום. ה-KPI של חשבון ושל agent מופיעים בקופסאות אחידות.
-162. ‏[UX3] ‏Settings → Theme: לעבור בין Light ל-Dark. הכפתורים, הרצועות, התגים וההודעות קריאים בשתי הערכות.
+
+150. **[ממשק]** ‏[UX3] בכל מסך יש לכל היותר כפתור ראשי מלא אחד (בצבע ה-accent), ושאר הכפתורים עם מסגרת. ‏Delete ו-Retire מסומנים במסגרת אדומה, והם מלאים באדום רק בחלון האישור.
+151. **[ממשק]** ‏[UX2] טאב Risk על AAPL: ב-Position מופיע $ בתוך השדה. על סימול של ת"א (למשל TEVA.TA) מופיע ₪. גם Account בטאב Trade plan וגם Capital ו-Money בטאב Strategy מופיעים במטבע של הסימול.
+152. **[ממשק]** ‏[UX2] טאב Strategy → Backtest: לרשום 0 ב-Capital ולצאת מהשדה. הטקסט נשאר, השדה מסומן באדום ומתחתיו כתוב "Enter a number above 0…". ‏Run backtest לא רץ, והפוקוס חוזר לשדה. ‏Escape מחזיר את הערך הקודם.
+153. **[ממשק]** ‏[UX3] טאב Strategy: הפרופיל הוא רצועה אחת, Day → Long-term. החיצים מזיזים את הפוקוס בלי להחליף פרופיל, ו-Enter או רווח בוחרים. לבחור Swing ולפתוח Agents → Recommendations: גם שם נבחר Swing. כך גם ב-Leaderboard וב-Reviews (פרופיל אחד משותף).
+154. **[ממשק]** ‏[UX3] בלי מפתח Claude: בטאב Strategy ובכל פאנל אחר יש הודעה אחת, "Claude is off, so it cannot …", עם הקישור "How to turn it on" לסעיף המפתחות במדריך. אין יותר הודעה נפרדת לכל אזור.
+155. **[ממשק]** ‏[UX3] ‏Research → Sectors: ‏Returns, ‏Range של Breadth ו-Range של Relative strength הם רצועות segmented. החיצים מחליפים את הבחירה.
+156. **[ממשק]** ‏[UX3] ‏Markets → Movers: ‏Up, ‏Down ו-Volume, ‏US ו-Tel Aviv וה-Period הם רצועות segmented.
+157. **[ממשק]** ‏[UX2] ‏Planner → Market: לכל שדה יש יחידה בתוך השדה (₪, %, ‏bps), והתוויות מעל השדות. לרשום ערך מחוץ לטווח בשדה אחוזים ולצאת ממנו: הטקסט נשאר והשגיאה מתחתיו, וההרצה לא נשלחת עד שמתקנים.
+158. **[ממשק]** ‏[UX2] ‏Planner → Market, טבלת ההפקדות: את Time רושמים כ-HH:MM, ב-24 שעות (1730 הופך ל-17:30). ‏25:00 נדחה עם הסבר. בתרחיש הריבית, Period נרשם כ-MM/YYYY, וה-"/" מתווסף רק אחרי חודש תקין (01 עד 12).
+159. **[ממשק]** ‏[UX2] ‏Agents → Recommendations: ‏Capital עם $ בתוך השדה. ‏Paper agents → New paper agent: כל התוויות מעל השדות, ו-Capital ב-$. ‏Accounts → Start an account: ‏Amount ב-₪. לרשום 0 וללחוץ Start the account: החשבון לא נפתח, והפוקוס חוזר לשדה.
+160. **[ממשק]** ‏[UX3] ‏Agents → Accounts בלי חשבון: מסך ריק עם הכפתור "Start an account" (ובתיק: "Start a portfolio"), שפותח את הטופס. ‏Recommendations בלי מודל שמור: הכפתור "Open the leaderboard" פותח את טאב Strategy. ‏Reviews בלי סקירה, כש-Claude פועל: הכפתור "Review the … profile".
+161. **[ממשק]** ‏[UX3] ‏Agents: התגים Buy ו-Sell (מסגרת ירוקה או אדומה), ותגי Synthetic ו-Halted, באותו עיצוב בכל מקום. ה-KPI של חשבון ושל agent מופיעים בקופסאות אחידות.
+162. **[ממשק]** ‏[UX3] ‏Settings → Theme: לעבור בין Light ל-Dark. הכפתורים, הרצועות, התגים וההודעות קריאים בשתי הערכות.
 
 **‏UX4 ו-UX5: מספרים, תאריכים וצבע; דפים ומעטפת**
+
 163. ‏[UX4] להפעיל (או האייקון):
      ```powershell
      cd $HOME\chartlab
      .\scripts\dev.ps1 -Open
      ```
-164. ‏[UX4] על הגרף, ברשימת המעקב, ב-Markets, ב-Sectors, ב-Planner וב-Agents: אף מספר לא מוצג עם יותר מ-2 ספרות אחרי הנקודה. אחוז תמיד עם 2 ספרות ובלי רווח לפני ה-% (למשל ‎+0.77%‎), שינוי תמיד עם סימן, ומינוס כ-"−" (‏U+2212). חריגים: מחיר לפי ה-tick של הסימול (גם על הציר), ‏p, ‏Brier, ‏R² ו-QLIKE ושער ה-₪/$ עם 3 ספרות, וכמות קריפטו עד 4 ספרות משמעותיות.
-165. ‏[UX4] תאריכים בכל מקום כ-DD/MM/YYYY. יום בשבוע מופיע רק ב-Data window, כשה-crosshair על הגרף.
-166. ‏[UX4] ‏Strategy → Backtest → Run backtest: ‏Net profit, ‏Net annual return ו-Total return בצבע ירוק או אדום, לפי הסימן, גם ברצועת ה-KPI וגם בטבלת Performance. ערך אפס בצבע הטקסט הרגיל. ‏Agents → Accounts (בחשבון קיים): ‏Since start ו-Today צבועים, וכך גם עמודת הרווח בטבלת הפוזיציות והעסקאות. ‏Paper agents: ‏Since start, ‏Buy-and-hold ועמודת התשואה של הפוזיציות.
-167. ‏[UX4] ‏Sectors → Correlation: תאים חיוביים בכחול ושליליים בכתום, לא בירוק ובאדום. המקרא אומר "−1 (orange) … +1 (blue)".
-168. ‏[UX4] ב-1280×800, ‏Day's change מתחת לרשימת המעקב: האריחים קטנים, נכנסים במלואם מעל כרטיס הסימול, והצבע שלהם עדין (עד 40%). עמודת Chg% ברשימת המעקב לא נחתכת.
-169. ‏[UX4] להוסיף RSI ו-SMA: המספרים במקרא בצבע הטקסט, וצבע הקו מופיע על פס קטן לידם. ב-pane של RSI הערכים והציר עם 2 ספרות, גם על סימול עם tick עדין יותר.
-170. ‏[UX5] כל תצוגה חוץ מהגרף נפתחת בכותרת: שם התצוגה (Markets, ‏Sectors, ‏Planner, ‏Agents), הטאבים שלה ו-`?` בקצה. ב-View switch רואים את השמות בכל רוחב, ו-Research נקרא עכשיו **Sectors**.
-171. ‏[UX5] ‏Agents → Accounts, ואחר כך לעבור ל-Planner ולחזור: הטאב Accounts והפרופיל שנבחר נשארים. אותו דבר ב-Sectors (הטאב) וב-Planner (תוצאות של Run). נתונים ישנים נטענים מחדש כשחוזרים.
-172. ‏[UX5] בכל תצוגה: ‏Ctrl+K פותח את ה-palette (סמל זכוכית מגדלת, לא ⌘). ‏palette ריק מציג קודם את התצוגות. ‏`?` פותח את קיצורי המקלדת. ‏Alt+Shift+1 עד 5 עוברים ל-Chart, ‏Markets, ‏Sectors, ‏Planner ו-Agents.
-173. ‏[UX5] בסרגל העליון יש נקודה ירוקה של ה-API בכל תצוגה (ה-tooltip אומר API או API offline data). כשה-backend לא עונה, הנקודה אדומה ולצידה "API down". הכפתור עם גלגל השיניים נקרא **Settings**.
-174. ‏[UX5] ‏Settings → Appearance: לכל נושא יש תצוגה מקדימה קטנה (רקע, ‏Aa ונרות), ושם הנושא בשורה אחת (גם "Amber terminal").
-175. ‏[UX5] ב-1280: הסרגל העליון של הגרף לא נחתך. ‏Indicators ו-Replay מוצגים כאייקון בלבד, ו-Undo, ‏Redo וכפתור הנושא יוצאים מהסרגל. ‏Ctrl+Z, ‏Ctrl+Y, ‏Settings וה-palette עדיין עושים את מה שהם עשו. מ-1440 ומעלה הם חוזרים.
-176. ‏[UX5] במסך רחב (1920): בטאב Returns של Sectors, הטבלה מגיעה עד 1600 פיקסלים. מטריצת המתאם גדולה יותר. אריחי המדדים ב-Markets וכרטיסי החשבונות ב-Agents ממלאים את השורה. גרפי Israel over time מציגים 4 עד 6 רמות עם קווי רשת, והתוויות בצד ולא על הקו.
-177. ‏[UX5] מ-Planner: ‏Ctrl+K, להקליד "add ema" ו-Enter. האפליקציה עוברת לגרף ומוסיפה את ה-EMA. בגרף: ‏Chart grid → Two charts side by side, ולהקטין את החלון ל-960: אין גלילה אופקית, ותפריט ה-Chart grid נפתח שמאלה בתוך החלון.
+164. **[ממשק]** ‏[UX4] על הגרף, ברשימת המעקב, ב-Markets, ב-Sectors, ב-Planner וב-Agents: אף מספר לא מוצג עם יותר מ-2 ספרות אחרי הנקודה. אחוז תמיד עם 2 ספרות ובלי רווח לפני ה-% (למשל ‎+0.77%‎), שינוי תמיד עם סימן, ומינוס כ-"−" (‏U+2212). חריגים: מחיר לפי ה-tick של הסימול (גם על הציר), ‏p, ‏Brier, ‏R² ו-QLIKE ושער ה-₪/$ עם 3 ספרות, וכמות קריפטו עד 4 ספרות משמעותיות.
+165. **[ממשק]** ‏[UX4] תאריכים בכל מקום כ-DD/MM/YYYY. יום בשבוע מופיע רק ב-Data window, כשה-crosshair על הגרף.
+166. **[ממשק]** ‏[UX4] ‏Strategy → Backtest → Run backtest: ‏Net profit, ‏Net annual return ו-Total return בצבע ירוק או אדום, לפי הסימן, גם ברצועת ה-KPI וגם בטבלת Performance. ערך אפס בצבע הטקסט הרגיל. ‏Agents → Accounts (בחשבון קיים): ‏Since start ו-Today צבועים, וכך גם עמודת הרווח בטבלת הפוזיציות והעסקאות. ‏Paper agents: ‏Since start, ‏Buy-and-hold ועמודת התשואה של הפוזיציות.
+167. **[ממשק]** ‏[UX4] ‏Sectors → Correlation: תאים חיוביים בכחול ושליליים בכתום, לא בירוק ובאדום. המקרא אומר "−1 (orange) … +1 (blue)".
+168. **[ממשק]** ‏[UX4] ב-1280×800, ‏Day's change מתחת לרשימת המעקב: האריחים קטנים, נכנסים במלואם מעל כרטיס הסימול, והצבע שלהם עדין (עד 40%). עמודת Chg% ברשימת המעקב לא נחתכת.
+169. **[ממשק]** ‏[UX4] להוסיף RSI ו-SMA: המספרים במקרא בצבע הטקסט, וצבע הקו מופיע על פס קטן לידם. ב-pane של RSI הערכים והציר עם 2 ספרות, גם על סימול עם tick עדין יותר.
+170. **[ממשק]** ‏[UX5] כל תצוגה חוץ מהגרף נפתחת בכותרת: שם התצוגה (Markets, ‏Sectors, ‏Planner, ‏Agents), הטאבים שלה ו-`?` בקצה. ב-View switch רואים את השמות בכל רוחב, ו-Research נקרא עכשיו **Sectors**.
+171. **[ממשק]** ‏[UX5] ‏Agents → Accounts, ואחר כך לעבור ל-Planner ולחזור: הטאב Accounts והפרופיל שנבחר נשארים. אותו דבר ב-Sectors (הטאב) וב-Planner (תוצאות של Run). נתונים ישנים נטענים מחדש כשחוזרים.
+172. **[ממשק]** ‏[UX5] בכל תצוגה: ‏Ctrl+K פותח את ה-palette (סמל זכוכית מגדלת, לא ⌘). ‏palette ריק מציג קודם את התצוגות. ‏`?` פותח את קיצורי המקלדת. ‏Alt+Shift+1 עד 5 עוברים ל-Chart, ‏Markets, ‏Sectors, ‏Planner ו-Agents.
+173. **[ממשק]** ‏[UX5] בסרגל העליון יש נקודה ירוקה של ה-API בכל תצוגה (ה-tooltip אומר API או API offline data). כשה-backend לא עונה, הנקודה אדומה ולצידה "API down". הכפתור עם גלגל השיניים נקרא **Settings**.
+174. **[ממשק]** ‏[UX5] ‏Settings → Appearance: לכל נושא יש תצוגה מקדימה קטנה (רקע, ‏Aa ונרות), ושם הנושא בשורה אחת (גם "Amber terminal").
+175. **[ממשק]** ‏[UX5] ב-1280: הסרגל העליון של הגרף לא נחתך. ‏Indicators ו-Replay מוצגים כאייקון בלבד, ו-Undo, ‏Redo וכפתור הנושא יוצאים מהסרגל. ‏Ctrl+Z, ‏Ctrl+Y, ‏Settings וה-palette עדיין עושים את מה שהם עשו. מ-1440 ומעלה הם חוזרים.
+176. **[ממשק]** ‏[UX5] במסך רחב (1920): בטאב Returns של Sectors, הטבלה מגיעה עד 1600 פיקסלים. מטריצת המתאם גדולה יותר. אריחי המדדים ב-Markets וכרטיסי החשבונות ב-Agents ממלאים את השורה. גרפי Israel over time מציגים 4 עד 6 רמות עם קווי רשת, והתוויות בצד ולא על הקו.
+177. **[ממשק]** ‏[UX5] מ-Planner: ‏Ctrl+K, להקליד "add ema" ו-Enter. האפליקציה עוברת לגרף ומוסיפה את ה-EMA. בגרף: ‏Chart grid → Two charts side by side, ולהקטין את החלון ל-960: אין גלילה אופקית, ותפריט ה-Chart grid נפתח שמאלה בתוך החלון.
 
 **‏UX6 ו-UX7: מילים וזרימות; ה-Planner**
+
 178. ‏[UX6] להפעיל (או האייקון):
      ```powershell
      cd $HOME\chartlab
      .\scripts\dev.ps1 -Open
      ```
-179. ‏[UX6] המילים החדשות: ב-Strategy, בבוחר האסטרטגיות יש שתי קבוצות, **Models** (מה שנשמר מה-leaderboard) ו-**My strategies**. ב-Agents הטאב נקרא **Recommendations**, וכרטיס ההון שבו נקרא **Capital split**. בחשבון וב-agent, הטאב של הרשומה נקרא **Track record**. ב-backtest על ה-watchlist, התיק נקרא **All symbols together**. ב-Planner → Market → Inflation, הבחירה נקראת **Use a rate path** (תרחיש שמור נשאר "scenario").
-180. ‏[UX6] ‏Strategy → Leaderboard: להריץ על פרופיל אחד, ובזמן הריצה לעבור ל-Planner. בסרגל העליון מופיע chip בשם Leaderboard, עם אחוזים (ב-tooltip: הזמן שנותר). לחיצה עליו מחזירה למסך של הריצה. כשהריצה נגמרת בזמן שאתה במסך אחר, מופיעה הודעה "… done" עם **Show**.
-181. ‏[UX6] ב-leaderboard: הפירוט של שורה נפתח בשורה שמתחתיה (בהתחלה, של השורה הראשונה). ‏**Save as v…** מציג "Saved as “…”" ושלושה כפתורים:
+179. **[ממשק]** ‏[UX6] המילים החדשות: ב-Strategy, בבוחר האסטרטגיות יש שתי קבוצות, **Models** (מה שנשמר מה-leaderboard) ו-**My strategies**. ב-Agents הטאב נקרא **Recommendations**, וכרטיס ההון שבו נקרא **Capital split**. בחשבון וב-agent, הטאב של הרשומה נקרא **Track record**. ב-backtest על ה-watchlist, התיק נקרא **All symbols together**. ב-Planner → Market → Inflation, הבחירה נקראת **Use a rate path** (תרחיש שמור נשאר "scenario").
+180. **[ממשק]** ‏[UX6] ‏Strategy → Leaderboard: להריץ על פרופיל אחד, ובזמן הריצה לעבור ל-Planner. בסרגל העליון מופיע chip בשם Leaderboard, עם אחוזים (ב-tooltip: הזמן שנותר). לחיצה עליו מחזירה למסך של הריצה. כשהריצה נגמרת בזמן שאתה במסך אחר, מופיעה הודעה "… done" עם **Show**.
+181. **[ממשק]** ‏[UX6] ב-leaderboard: הפירוט של שורה נפתח בשורה שמתחתיה (בהתחלה, של השורה הראשונה). ‏**Save as v…** מציג "Saved as “…”" ושלושה כפתורים:
      - **See its recommendations** פותח את Agents → Recommendations על הפרופיל של המודל.
      - **Start an account** פותח את Accounts עם הטופס. הכפתור מושבת כשהמודל לא מנצח buy-and-hold, או כשלפרופיל כבר יש חשבון חי. הסיבה כתובה מתחת לכפתור וגם ב-tooltip.
      - **Open in the tab** פותח את המודל בטאב.
-182. ‏[UX6] לבחור ב-Agents פרופיל שאין לו מודל, לעבור לתצוגה אחרת ולחזור: ‏Agents נפתח על הפרופיל של המודל החדש ביותר. במסך ריק, הכפתור עושה את הפעולה עצמה (למשל Start an account פותח את הטופס).
-183. ‏[UX6] ‏Agents → Accounts → Start an account (וגם New paper agent ופירוט של המלצה): ‏Esc סוגר את הפאנל, והפוקוס חוזר לכפתור שפתח אותו. ‏Esc בתצוגה אחרת לא סוגר פאנל מוסתר.
-184. ‏[UX6] ‏Markets: ללחוץ על קישור של סקטור. ‏Sectors → Returns נפתח כשהשורה של הסקטור פתוחה, גלולה אליה ועם פוקוס.
-185. ‏[UX6] ‏Planner → Compare → Simulate, ומיד לעבור לגרף: הריצה ממשיכה (chip בסרגל העליון), ובסופה מופיעה ההודעה "Compare done" עם Show. אותו דבר ב-Withdraw.
-186. ‏[UX7] ‏Planner: כל חלק הוא כרטיס עם כותרת, בלי מסגרות של fieldset. ב-Apartment → Mortgage, כל מסלול מתחיל בכותרת "Track 1" עם X להסרה, וקו מעליו.
-187. ‏[UX7] ‏Planner → Apartment: לרשום Equity גדול מה-Price וללחוץ Run. השגיאה מופיעה ליד התוצאות עם **Go to the field**, שמעביר לשדה Equity, גולל אליו ונותן לו פוקוס. ‏Compare עם אפשרות B נפרדת שבה ה-Equity שגוי: הכפתור נקרא **Go to the field (option B)**, והוא עובר ל-Apartment ולאפשרות B.
-188. ‏[UX7] ‏Planner → Market → Reset inputs: מופיעה הודעה "Inputs reset" עם **Undo**, ו-Undo מחזיר את מה שהיה. אותו דבר ב-Apartment, וב-Load scenario ("Loaded “…”" עם Undo, שמחזיר את שני הטאבים ומריץ את התוצאות שוב).
-189. ‏[UX7] ‏Planner → Compare: מתחת לבחירה יש שורה לכל אפשרות, עם מה שהיא מכילה. כשלאפשרות B יש טפסים משלה: "N inputs differ", ובפתיחה טבלה Input, ‏Option A, ‏Option B. בתרחישים השמורים: לבחור תרחיש, ב-"Its option to load as B" לבחור Option A או Option B, וללחוץ **Load as option B**. אפשרות A נשארת כמו שהיא.
-190. ‏[UX7] ההערות ב-Planner (Compare, ‏Apartment, ‏Rate path, ‏Withdraw, ‏Simulation) קצרות, משפט או שניים, והפרטים נמצאים במדריך ובדפי הלימוד.
+182. **[ממשק]** ‏[UX6] לבחור ב-Agents פרופיל שאין לו מודל, לעבור לתצוגה אחרת ולחזור: ‏Agents נפתח על הפרופיל של המודל החדש ביותר. במסך ריק, הכפתור עושה את הפעולה עצמה (למשל Start an account פותח את הטופס).
+183. **[ממשק]** ‏[UX6] ‏Agents → Accounts → Start an account (וגם New paper agent ופירוט של המלצה): ‏Esc סוגר את הפאנל, והפוקוס חוזר לכפתור שפתח אותו. ‏Esc בתצוגה אחרת לא סוגר פאנל מוסתר.
+185. **[ממשק]** ‏[UX6] ‏Planner → Compare → Simulate, ומיד לעבור לגרף: הריצה ממשיכה (chip בסרגל העליון), ובסופה מופיעה ההודעה "Compare done" עם Show. אותו דבר ב-Withdraw.
+186. **[ממשק]** ‏[UX7] ‏Planner: כל חלק הוא כרטיס עם כותרת, בלי מסגרות של fieldset. ב-Apartment → Mortgage, כל מסלול מתחיל בכותרת "Track 1" עם X להסרה, וקו מעליו.
+187. **[ממשק]** ‏[UX7] ‏Planner → Apartment: לרשום Equity גדול מה-Price וללחוץ Run. השגיאה מופיעה ליד התוצאות עם **Go to the field**, שמעביר לשדה Equity, גולל אליו ונותן לו פוקוס. ‏Compare עם אפשרות B נפרדת שבה ה-Equity שגוי: הכפתור נקרא **Go to the field (option B)**, והוא עובר ל-Apartment ולאפשרות B.
+188. **[ממשק]** ‏[UX7] ‏Planner → Market → Reset inputs: מופיעה הודעה "Inputs reset" עם **Undo**, ו-Undo מחזיר את מה שהיה. אותו דבר ב-Apartment, וב-Load scenario ("Loaded “…”" עם Undo, שמחזיר את שני הטאבים ומריץ את התוצאות שוב).
+190. **[ממשק]** ‏[UX7] ההערות ב-Planner (Compare, ‏Apartment, ‏Rate path, ‏Withdraw, ‏Simulation) קצרות, משפט או שניים, והפרטים נמצאים במדריך ובדפי הלימוד.
 
 **‏UX8: הטאב Strategy בחלקים**
+
 191. ‏[UX8] להפעיל (או האייקון):
      ```powershell
      cd $HOME\chartlab
      .\scripts\dev.ps1 -Open
      ```
-192. ‏[UX8] לפתוח את הטאב Strategy בסרגל הצד. למעלה יש תפריט עוגנים שנשאר דבוק בזמן הגלילה: ‏Build · ‏Backtest · ‏Evaluate · ‏Leaderboard · ‏Ideas. בהתחלה רק Build ו-Backtest פתוחים. לחיצה על עוגן פותחת את החלק, גוללת אליו ונותנת פוקוס לכותרת שלו, והעוגן של החלק שנמצא במסך מסומן. לחיצה על כותרת של חלק מקפלת אותו ופותחת אותו.
-193. ‏[UX8] ‏Build: שורה אחת עם תיאור הפרופיל. העובדות (Decides on, ‏Context, ‏Trade cap, ‏Overnight) והקישור לדף הלימוד נמצאים מאחורי ה-"i" שליד בוחר הפרופיל. ‏Esc סוגר את החלון הקטן, והפוקוס חוזר ל-"i". גם קליק מחוץ לחלון סוגר אותו.
-194. ‏[UX8] לבחור אסטרטגיה שמורה או דוגמה, ‏Edit rules, ולשנות כלל: ליד הבוחר מופיע התג **Unsaved changes**. להחזיר את הכלל למה שהיה: התג נעלם. ‏Save strategy: התג נעלם.
-195. ‏[UX8] ‏Backtest → Run backtest: בטאב מופיעה רק השורה "Done: its numbers are in the results under the chart", עם Open the results ו-Show trades. המספרים מופיעים פעם אחת, בפאנל התוצאות שמתחת לגרף. ההערות (hindsight, החלטות, עלויות, מכרזים, עצירות) נמצאות בטאב Performance שלו.
-196. ‏[UX8] לשנות כלל בלי לשמור, להשאיר את פאנל התוצאות על Performance, ולרענן (F5). הסרגל נפתח שוב על Strategy, עם האסטרטגיה והשינוי שלא נשמר (התג Unsaved changes), ה-Capital והעלויות. ה-backtest האחרון מחושב שוב, ופאנל התוצאות פתוח על Performance. מופיעה ההודעה **Draft restored** עם **Discard**, ו-Discard מחזיר את הגרסה השמורה.
-197. ‏[UX8] ‏Leaderboard: ה-"?" שליד הכותרת מסביר איך הדירוג עובד (walk-forward, ‏Deflated Sharpe, ‏holdout), עם הקישור "Why so strict". מתחת לטבלה כבר אין פסקה ארוכה.
-198. ‏[UX8] ‏Ideas: הערה קצרה עם הקישור **How ideas are tested** לפרק Strategies במדריך. הבחירה נקראת **Number of ideas**. כש-Claude כבוי: שורה אחת "Claude is off" מתחת לעוגנים, בלי חזרות בתוך החלקים, ו-"No ideas yet." ב-Ideas. ‏"Paper research only" מופיע פעם אחת, בתחתית הטאב.
-199. ‏[UX8] ‏Learn pages → Guide → Strategies: הסעיף The Strategy tab מתאר את חמשת החלקים, את העוגנים ואת מה שנשמר ברענון. הצילומים עודכנו.
+192. **[ממשק]** ‏[UX8] לפתוח את הטאב Strategy בסרגל הצד. למעלה יש תפריט עוגנים שנשאר דבוק בזמן הגלילה: ‏Build · ‏Backtest · ‏Evaluate · ‏Leaderboard · ‏Ideas. בהתחלה רק Build ו-Backtest פתוחים. לחיצה על עוגן פותחת את החלק, גוללת אליו ונותנת פוקוס לכותרת שלו, והעוגן של החלק שנמצא במסך מסומן. לחיצה על כותרת של חלק מקפלת אותו ופותחת אותו.
+193. **[ממשק]** ‏[UX8] ‏Build: שורה אחת עם תיאור הפרופיל. העובדות (Decides on, ‏Context, ‏Trade cap, ‏Overnight) והקישור לדף הלימוד נמצאים מאחורי ה-"i" שליד בוחר הפרופיל. ‏Esc סוגר את החלון הקטן, והפוקוס חוזר ל-"i". גם קליק מחוץ לחלון סוגר אותו.
+194. **[ממשק]** ‏[UX8] לבחור אסטרטגיה שמורה או דוגמה, ‏Edit rules, ולשנות כלל: ליד הבוחר מופיע התג **Unsaved changes**. להחזיר את הכלל למה שהיה: התג נעלם. ‏Save strategy: התג נעלם.
+195. **[ממשק]** ‏[UX8] ‏Backtest → Run backtest: בטאב מופיעה רק השורה "Done: its numbers are in the results under the chart", עם Open the results ו-Show trades. המספרים מופיעים פעם אחת, בפאנל התוצאות שמתחת לגרף. ההערות (hindsight, החלטות, עלויות, מכרזים, עצירות) נמצאות בטאב Performance שלו.
+197. **[ממשק]** ‏[UX8] ‏Leaderboard: ה-"?" שליד הכותרת מסביר איך הדירוג עובד (walk-forward, ‏Deflated Sharpe, ‏holdout), עם הקישור "Why so strict". מתחת לטבלה כבר אין פסקה ארוכה.
+198. **[ממשק]** ‏[UX8] ‏Ideas: הערה קצרה עם הקישור **How ideas are tested** לפרק Strategies במדריך. הבחירה נקראת **Number of ideas**. כש-Claude כבוי: שורה אחת "Claude is off" מתחת לעוגנים, בלי חזרות בתוך החלקים, ו-"No ideas yet." ב-Ideas. ‏"Paper research only" מופיע פעם אחת, בתחתית הטאב.
+199. **[ממשק]** ‏[UX8] ‏Learn pages → Guide → Strategies: הסעיף The Strategy tab מתאר את חמשת החלקים, את העוגנים ואת מה שנשמר ברענון. הצילומים עודכנו.
 
 **‏UX9 ו-UX10: כתובות, Back והמקלדת; טקסט, טבלאות וגרפים**
+
 200. ‏[UX9] להפעיל (או האייקון):
      ```powershell
      cd $HOME\chartlab
      .\scripts\dev.ps1 -Open
      ```
-201. ‏[UX9] לעבור בין התצוגות והטאבים: שורת הכתובת משתנה, למשל `#/chart`, ‏`#/sectors/relative-strength`, ‏`#/planner/withdraw`. ב-Agents › Accounts הפרופיל נכנס לכתובת (`#/agents/accounts/swing`), ובחירת פרופיל אחר מחליפה אותה בלי להוסיף צעד ל-Back.
-202. ‏[UX9] לרענן (F5) על `#/planner/apartment`: הדף נפתח שוב על Apartment. להדביק בלשונית חדשה `http://localhost:5173/#/agents/reviews/day`: נפתח Agents › Reviews עם הפרופיל day, ולא קופץ לפרופיל של המודל החדש. גם `#/research/map` עובד ונהיה `#/sectors/map`.
-203. ‏[UX9] ‏Back (או Alt+←) חוזר צעד אחד: לטאב הקודם, ואחר כך לתצוגה הקודמת. ‏Forward מחזיר.
-204. ‏[UX9] לפתוח Settings (או Ctrl+K, או Start account ב-Agents › Accounts) וללחוץ Back: החלון נסגר, והדף לא זז. לפתוח שוב ולסגור עם Esc: עוד Back אחד חוזר לדף הקודם, בלי צעד ריק. ב-Ctrl+K → Go to Planner, ואז Settings ו-Back: ‏Settings נסגר בלחיצה אחת.
-205. ‏[UX9] לשוניות: ‏Tab מגיע ללשונית הנבחרת בלבד, ‏←/→ עוברים ביניהן (מהסוף חוזרים להתחלה), ‏Home/End לראשונה ולאחרונה. ככה בכל מקום: ‏Sectors, ‏Planner, ‏Agents, ‏Settings, פרטי חשבון וסוכן, דף הלימוד ופאנל התוצאות.
-206. ‏[UX9] לטעון את הדף וללחוץ Tab: מופיע הקישור **Skip to content**, ואחריו (על הגרף) **Skip to the side panel**. ‏Enter על הראשון שם את הפוקוס בגרף (בדף אחר: על הכותרת), ועל השני בפאנל הצד הפתוח, או ברצועת הכפתורים אם הפאנל סגור.
-207. ‏[UX9] סרגל הציור ורצועת הסרגל הימני: ‏Tab נכנס פעם אחת לכל אחד מהם ויוצא בלחיצה הבאה. ‏↑/↓ עוברים בין הכלים, ‏Home/End לראשון ולאחרון. ‏→ על Trend line פותח את התפריט של הקבוצה, ועל Cross cursor לא פותח כלום. ‏? מציג את המקשים האלה (Tabs, ‏Toolbars, ‏Alt+←).
-208. ‏[UX10] ‏Settings → Appearance → Text size: כל הטקסט באפליקציה גדל וקטן ביחד, כולל כותרות הדפים (20px), המספרים הגדולים בכרטיסים (24px) ותוויות הצירים (11px). כבר אין טקסט מודגש מאוד (700).
-209. ‏[UX10] לגלול טבלה ארוכה (Trades בפאנל התוצאות, ‏Data quality, טבלאות ה-Planner, ‏Agents › Accounts › Journal): שורת הכותרת נשארת למעלה עם הרקע של המשטח.
-210. ‏[UX10] ‏Agents › Paper agents, סוכן עם עקומת הון: ה-drawdown ברצועה משלו בתחתית (בערך רבע מהגובה), עם 0%, האמצע והעמוק ביותר. למטה 2 עד 6 תאריכים בפורמט DD/MM/YYYY, וכל יום מופיע פעם אחת.
-211. ‏[UX10] בטבלאות הפוזיציות, היומן והתיק של הסוכנים: בתא רק המספר (100, ‏0.25), והיחידה בכותרת (Units, ‏Amount ($), ‏Beyond (units)).
-212. ‏[UX10] ‏Indicators → אינדיקטור: בזמן שהתצוגה המקדימה נטענת מופיע שלד של עמודות. ‏Data quality: הכותרות בשורה אחת. ‏Sectors › Relative strength: המשפט מתחת לגרף בלי המספרים (הם רק בקריאה למעלה). כפתור הגריד 1x1 נראה כמלבן, לא כתיבת סימון.
-213. ‏[UX9] ‏Learn pages → Guide: ‏Getting started (Skip links, ‏Links) ו-Chart (‏Views: הכתובת, הרענון ו-Back; המקלדת של סרגל הציור). הצילומים עודכנו.
+202. **[ממשק]** ‏[UX9] לרענן (F5) על `#/planner/apartment`: הדף נפתח שוב על Apartment. להדביק בלשונית חדשה `http://localhost:5173/#/agents/reviews/day`: נפתח Agents › Reviews עם הפרופיל day, ולא קופץ לפרופיל של המודל החדש. גם `#/research/map` עובד ונהיה `#/sectors/map`.
+203. **[ממשק]** ‏[UX9] ‏Back (או Alt+←) חוזר צעד אחד: לטאב הקודם, ואחר כך לתצוגה הקודמת. ‏Forward מחזיר.
+204. **[ממשק]** ‏[UX9] לפתוח Settings (או Ctrl+K, או Start account ב-Agents › Accounts) וללחוץ Back: החלון נסגר, והדף לא זז. לפתוח שוב ולסגור עם Esc: עוד Back אחד חוזר לדף הקודם, בלי צעד ריק. ב-Ctrl+K → Go to Planner, ואז Settings ו-Back: ‏Settings נסגר בלחיצה אחת.
+205. **[ממשק]** ‏[UX9] לשוניות: ‏Tab מגיע ללשונית הנבחרת בלבד, ‏←/→ עוברים ביניהן (מהסוף חוזרים להתחלה), ‏Home/End לראשונה ולאחרונה. ככה בכל מקום: ‏Sectors, ‏Planner, ‏Agents, ‏Settings, פרטי חשבון וסוכן, דף הלימוד ופאנל התוצאות.
+206. **[ממשק]** ‏[UX9] לטעון את הדף וללחוץ Tab: מופיע הקישור **Skip to content**, ואחריו (על הגרף) **Skip to the side panel**. ‏Enter על הראשון שם את הפוקוס בגרף (בדף אחר: על הכותרת), ועל השני בפאנל הצד הפתוח, או ברצועת הכפתורים אם הפאנל סגור.
+207. **[ממשק]** ‏[UX9] סרגל הציור ורצועת הסרגל הימני: ‏Tab נכנס פעם אחת לכל אחד מהם ויוצא בלחיצה הבאה. ‏↑/↓ עוברים בין הכלים, ‏Home/End לראשון ולאחרון. ‏→ על Trend line פותח את התפריט של הקבוצה, ועל Cross cursor לא פותח כלום. ‏? מציג את המקשים האלה (Tabs, ‏Toolbars, ‏Alt+←).
+208. **[ממשק]** ‏[UX10] ‏Settings → Appearance → Text size: כל הטקסט באפליקציה גדל וקטן ביחד, כולל כותרות הדפים (20px), המספרים הגדולים בכרטיסים (24px) ותוויות הצירים (11px). כבר אין טקסט מודגש מאוד (700).
+209. **[ממשק]** ‏[UX10] לגלול טבלה ארוכה (Trades בפאנל התוצאות, ‏Data quality, טבלאות ה-Planner, ‏Agents › Accounts › Journal): שורת הכותרת נשארת למעלה עם הרקע של המשטח.
+210. **[ממשק]** ‏[UX10] ‏Agents › Paper agents, סוכן עם עקומת הון: ה-drawdown ברצועה משלו בתחתית (בערך רבע מהגובה), עם 0%, האמצע והעמוק ביותר. למטה 2 עד 6 תאריכים בפורמט DD/MM/YYYY, וכל יום מופיע פעם אחת.
+211. **[ממשק]** ‏[UX10] בטבלאות הפוזיציות, היומן והתיק של הסוכנים: בתא רק המספר (100, ‏0.25), והיחידה בכותרת (Units, ‏Amount ($), ‏Beyond (units)).
+212. **[ממשק]** ‏[UX10] ‏Indicators → אינדיקטור: בזמן שהתצוגה המקדימה נטענת מופיע שלד של עמודות. ‏Data quality: הכותרות בשורה אחת. ‏Sectors › Relative strength: המשפט מתחת לגרף בלי המספרים (הם רק בקריאה למעלה). כפתור הגריד 1x1 נראה כמלבן, לא כתיבת סימון.
+213. **[ממשק]** ‏[UX9] ‏Learn pages → Guide: ‏Getting started (Skip links, ‏Links) ו-Chart (‏Views: הכתובת, הרענון ו-Back; המקלדת של סרגל הציור). הצילומים עודכנו.
 
 **‏Phase UX, ‏UX11 (מסכים קטנים וגריד הגרפים)**
-214. ‏[UX11] להפעיל, לפתוח את AAPL ב-1D, ולהגדיל את החלון למסך מלא (1440 פיקסלים ומעלה):
-     ```powershell
-     cd $HOME\chartlab
-     .\scripts\dev.ps1 -Open
-     ```
-     בסרגל העליון אין כפתור **More** (⋯), וכל הכפתורים במקומם.
-215. ‏[UX11] לצמצם את החלון לרוחב של כ-1280 פיקסלים: בקצה הימני של הסרגל מופיע **More** (⋯). בתוכו Undo ו-Redo (מעומעמים כשאין מה לבטל), החלפת ה-theme, ‏Copy image ו-Download PNG (המצלמה יצאה מהסרגל). התפריט נפתח שמאלה ולא יוצא מהמסך. ‏Esc סוגר אותו, והפוקוס חוזר לכפתור.
-216. ‏[UX11] לצמצם לכ-1100 פיקסלים: ב-More נוספו Create alert ‏(Alt+A), ‏Show keyboard shortcuts ו-Enter fullscreen. לצמצם לכ-900 פיקסלים: בראש More נוספו Compare with another symbol ו-Bar replay, ובסופו Save layout, ‏Rename…, ‏Make a copy… ו-Open layout…. הסרגל לא גולש בשום רוחב בין 850 ל-1440, ו-Settings תמיד נשאר בסרגל. כשהתפריט פתוח ומשנים את רוחב החלון, הוא נסגר.
-217. ‏[UX11] ברוחב של 1024 עד 1099 פיקסלים: ה-watchlist מעוגן לצד הגרף ולא צף מעליו, ברוחב 280 לכל היותר. לגרור את הקצה שלו: הוא זז מיד, בלי קפיצה. מתחת ל-1024 הוא צף מעל הגרף, כמו קודם.
-218. ‏[UX11] להחזיר את החלון לרוחב מלא. גרף בודד: ה-legend המלא (שם, ‏O H L C, ‏Vol), וה-watermark במקומו, גם כשפאנל התוצאות של backtest פתוח והגרף נמוך (ההחלטה שלך: גרף בודד נשאר רחב וקריא).
-219. ‏[UX11] סמל הגריד → 2x2: בכל גרף שורה אחת, "AAPL · 1D", הנקודה של מצב השוק, ‏C והשינוי. השם המלא בטולטיפ על הסמל. אין watermark (רק "Synthetic" נשאר אם יש). לרחף על גרף: השורה מראה O H L C של הנר שמתחת לסמן, גם בגרפים המסונכרנים.
-220. ‏[UX11] להוסיף לגרף אחד בגריד SMA ו-EMA ולהשוות ל-MSFT: במקום הקווים מופיע כפתור "2 indicators, 1 compared ▸". לחיצה פותחת אותם (לגרף הזה בלבד), ולחיצה נוספת מקפלת. ה-RSI ב-pane משלו נשאר כמו שהוא.
-221. ‏[UX11] לגרור את הקו שבין העמודות בגריד: עמודה אחת מתרחבת (מ-25% עד 75%). אותו דבר עם הקו שבין השורות. דאבל-קליק מחזיר לחצי-חצי. ‏Tab לקו וחיצים מזיזים אותו ב-2.5%. לרענן (F5): הרוחב שנגרר נשמר.
-222. ‏[UX11] ‏Learn pages → Guide → Chart: הסעיף "The top toolbar" (מה נכנס ל-More בכל רוחב, והטלפון לא נתמך) והסעיף "Several charts" (גרירת הקווים וה-legend של גרף קטן).
+
+215. **[ממשק]** ‏[UX11] לצמצם את החלון לרוחב של כ-1280 פיקסלים: בקצה הימני של הסרגל מופיע **More** (⋯). בתוכו Undo ו-Redo (מעומעמים כשאין מה לבטל), החלפת ה-theme, ‏Copy image ו-Download PNG (המצלמה יצאה מהסרגל). התפריט נפתח שמאלה ולא יוצא מהמסך. ‏Esc סוגר אותו, והפוקוס חוזר לכפתור.
+216. **[ממשק]** ‏[UX11] לצמצם לכ-1100 פיקסלים: ב-More נוספו Create alert ‏(Alt+A), ‏Show keyboard shortcuts ו-Enter fullscreen. לצמצם לכ-900 פיקסלים: בראש More נוספו Compare with another symbol ו-Bar replay, ובסופו Save layout, ‏Rename…, ‏Make a copy… ו-Open layout…. הסרגל לא גולש בשום רוחב בין 850 ל-1440, ו-Settings תמיד נשאר בסרגל. כשהתפריט פתוח ומשנים את רוחב החלון, הוא נסגר.
+   **הערת OP3:** **Show keyboard shortcuts** נמצא ב-More כבר ב-1280, לא רק מתחת לבערך 1100.
+217. **[ממשק]** ‏[UX11] ברוחב של 1024 עד 1099 פיקסלים: ה-watchlist מעוגן לצד הגרף ולא צף מעליו, ברוחב 280 לכל היותר. לגרור את הקצה שלו: הוא זז מיד, בלי קפיצה. מתחת ל-1024 הוא צף מעל הגרף, כמו קודם.
+218. **[ממשק]** ‏[UX11] להחזיר את החלון לרוחב מלא. גרף בודד: ה-legend המלא (שם, ‏O H L C, ‏Vol), וה-watermark במקומו, גם כשפאנל התוצאות של backtest פתוח והגרף נמוך (ההחלטה שלך: גרף בודד נשאר רחב וקריא).
+219. **[ממשק]** ‏[UX11] סמל הגריד → 2x2: בכל גרף שורה אחת, "AAPL · 1D", הנקודה של מצב השוק, ‏C והשינוי. השם המלא בטולטיפ על הסמל. אין watermark (רק "Synthetic" נשאר אם יש). לרחף על גרף: השורה מראה O H L C של הנר שמתחת לסמן, גם בגרפים המסונכרנים.
+220. **[ממשק]** ‏[UX11] להוסיף לגרף אחד בגריד SMA ו-EMA ולהשוות ל-MSFT: במקום הקווים מופיע כפתור "2 indicators, 1 compared ▸". לחיצה פותחת אותם (לגרף הזה בלבד), ולחיצה נוספת מקפלת. ה-RSI ב-pane משלו נשאר כמו שהוא.
+221. **[ממשק]** ‏[UX11] לגרור את הקו שבין העמודות בגריד: עמודה אחת מתרחבת (מ-25% עד 75%). אותו דבר עם הקו שבין השורות. דאבל-קליק מחזיר לחצי-חצי. ‏Tab לקו וחיצים מזיזים אותו ב-2.5%. לרענן (F5): הרוחב שנגרר נשמר.
+222. **[ממשק]** ‏[UX11] ‏Learn pages → Guide → Chart: הסעיף "The top toolbar" (מה נכנס ל-More בכל רוחב, והטלפון לא נתמך) והסעיף "Several charts" (גרירת הקווים וה-legend של גרף קטן).
 
 **‏Phase ES, ‏ES0 עד ES6 (הטבות מניות לעובדים): מסלול אחד של עובד אחד, מההתחלה ועד הסוף**
-223. ‏[ES0, ES1, ES6] הבדיקות של הכללים, של מנוע המס ושל דפי הלימוד:
-   ```powershell
-   cd $HOME\chartlab
-   cd backend; uv run python -m pytest tests/unit/planner/test_equity_rules.py tests/unit/planner/test_income_tax.py tests/unit/test_learn_pages.py -q
-   ```
-   צפוי: הכול passed. ב-`backend/app/planner/equity_rules.py` יש 15 כללים, כולם `verified=False`. בכללים שהמקורות חלוקים בהם יש `choice` עם ההחלטה שלך והתאריך.
-224. ‏[ES2] להפעיל את האפליקציה ולפתוח Planner → Equity:
-   ```powershell
-   cd $HOME\chartlab
-   .\scripts\dev.ps1 -Open
-   ```
-   ב-ESPP stock להקליד `aapl` ו-Enter: מופיע AAPL ו-Clear ESPP stock. ב-RSU stock להקליד `XYZQ` ו-Enter: ההודעה "XYZQ is not a symbol the app has.", ושום דבר לא נשמר.
-225. ‏[ES1, ES2, ES6] ב-Salary להקליד ‏25000 ב-Gross salary, ו-Tax year ‏2026: אחרי רגע מופיעים "income tax ₪50,778.00", ביטוח לאומי ובריאות, נטו, והשיעור השולי **43.17%**, עם ההודעה "Not verified". עם Tax year ‏2029 נוספת השורה על מדד מונח של 2%. מתחת לכרטיס יש הקישור "Explained, with the formulas, in Income tax", והוא פותח את הדף במגירה.
-226. ‏[ES2] ברשימת המעקב, בתפריט של שורת AAPL (קליק ימני): ‏Set as the RSU stock. התג "ESPP·RSU" מופיע בשורה, בכרטיס הסימול ובמקרא של הגרף. אחרי רענון (F5) המניות והמשכורת נשארות.
-227. ‏[ES3a] גרף AAPL ב-1D. בדיאלוג האינדיקטורים, תחת Structure, להוסיף ESPP Price: קו מקווקו מתחת למחיר, ורצועה צבועה עד המחיר. ב-legend מופיע ה-effective discount, למשל 15.00%. בהגדרות האינדיקטור להדליק RSU line: נוסף קו מנוקד של ממוצע 30 הימים.
-228. ‏[ES3a] בסרגל הצד, בקבוצת Analysis, ללחוץ Equity compare, אחר כך Pick on chart, ואז קליק על נר באמצע הגרף. על הגרף מופיעים Buy ו-Capital track, חלון ה-lookback, העלות וה-break-even. מתחת לגרף נפתח pane עם שלושה קווים: ‏Regular, ‏ESPP ו-RSU. בטבלה The three buyers, העלות של ESPP היא לכל היותר 85% מזו של Regular. ‏From my salary כותב 43.17% ל-Marginal tax %.
-229. ‏[ES3c] בלשונית Sweep של הפאנל ללחוץ Run sweep: מופיעים הצ'יפ "Equity sweep" וההתקדמות עם Cancel, ובסוף הפאנל **Equity sweep results** עם היסטוגרמה וקו. לחיצה על מקרה מעבירה ל-Compare עם יום הקנייה שלו וקו **Sale** על הגרף.
-230. ‏[ES3, ES6] ‏Planner → Equity, ‏Gross salary ‏40000, הלשונית ESPP. התוצאות מופיעות לבד: כרטיסי הסיכום, ‏**Sale rules compared** עם (chosen), ‏**Lots** (‏Price paid הוא 85% מהנמוך מבין שתי הסגירות; מנה שעוד לא עברו לה 24 חודשים מסומנת Unsold; העמודה Sale rate ₪/$ מציגה את השער של יום המכירה) ו-**Years**. ‏Sell each lot ‏On the purchase day: אין יותר Unsold. ‏Gross salary ‏400000: ה-Refunded גדל בגלל מגבלת ה-$25,000; להחזיר ל-40000. מתחת לכרטיס ESPP plan יש הקישור "ESPP".
-231. ‏[ES4, ES6] הלשונית RSU: ‏**RSU plan** עם ברירות המחדל (‏Grant ‏10,000, ‏5 מענקים, ‏4 שנים, ‏cliff של 12 חודשים, כל רבעון). בטבלה **RSU lots** ההבשלה הראשונה של כל מענק היא ה-cliff, עם ארבעה רבעונים יחד, ו-24 months end הוא שנתיים אחרי המענק. מתחת לכרטיס יש הקישור "RSU".
-232. ‏[ES4, ES6] הלשונית **Together**: בטבלה Together lots יש עמודה Plan (‏ESPP או RSU), והכרטיס Tax, each plan alone קטן מ-Tax. בכרטיס Both plans יש הקישור "Section 102".
-233. ‏[ES5, ES6] הלשונית **Worlds**, ‏Worlds ‏200, ‏Run the worlds: פס התקדמות עם Cancel (מעבר ללשונית ESPP וחזרה באמצע הריצה משאיר את פס ההתקדמות), ואחריו "Simulation: 200 worlds, block bootstrap", ארבעה כרטיסים וארבעה גרפים עם רצועות. בגרפי הריכוז יש קו מקווקו ב-10%, ואחריהם ההיסטוגרמה ו-End values. ‏Values ‏Nominal מגדיל את המספרים. ריצה שנייה עם אותו Seed נותנת אותן תוצאות.
-234. ‏[ES5] ‏Worlds from ‏Every start of history, ‏Years ‏3: הכותרת "Every start of history: N starts". ‏Other savings ₪ today ‏500000: הריכוז יורד. מתחת לכרטיס יש הקישור "Simulated worlds".
-235. ‏[ES5] ‏Planner → Market: ‏Ticker 1 ‏aapl, לסמן "Add the Equity tab’s sales as deposits" ולהריץ. מופיעה הטבלה **Deposits from the Equity tab** (כמו הצילום במדריך), וברשימת האזהרות יש "Not verified: the Equity tab's deposits are taxed by section 102 rules…". ה-Deposited וה-Net value גדלים. ב-Withdraw מתוכנית ה-Market ההון בהתחלה גדול יותר מאשר בלי הסימון, ואותה אזהרה מופיעה גם שם וגם ב-Two phases.
-236. ‏[ES6] ‏Learn pages (‏Ctrl+K): באינדקס יש ESPP, ‏RSU, ‏Section 102 ו-Income tax. בכל אחד מהם יש באנר "Not verified" וסעיף Worked example. ב-ESPP: ‏58 מניות ב-$85, ומכירה מהירה שמשאירה ₪22,711.91. ב-RSU: ‏200 מניות, מנה של 50 ב-cliff, וההפרש של ₪720 בין מכירה ב-vest לבין מכירה אחרי 24 חודשים. ב-Section 102: טבלת הפיצול לעבודה ולהון. הקישורים בין הדפים עובדים.
-237. ‏[ES6] ‏Learn pages → Guide → Planner: בפתיחה של הסעיף Equity יש הרשימה "What each part answers", עם קישורים לארבעת הדפים. בסעיף Market יש הצילום של Deposits from the Equity tab.
-238. ‏[ES0–ES6] בכל מסכי ה-Equity, כל מספר מוצג עם 2 ספרות אחרי הנקודה לכל היותר, ו-Not verified מופיע ליד כל מספר מס.
+
+225. **[ממשק]** ‏[ES1, ES2, ES6] ב-Salary להקליד ‏25000 ב-Gross salary, ו-Tax year ‏2026: אחרי רגע מופיעים "income tax ₪50,778.00", ביטוח לאומי ובריאות, נטו, והשיעור השולי **43.17%**, עם ההודעה "Not verified". עם Tax year ‏2029 נוספת השורה על מדד מונח של 2%. מתחת לכרטיס יש הקישור "Explained, with the formulas, in Income tax", והוא פותח את הדף במגירה.
+226. **[ממשק]** ‏[ES2] ברשימת המעקב, בתפריט של שורת AAPL (קליק ימני): ‏Set as the RSU stock. התג "ESPP·RSU" מופיע בשורה, בכרטיס הסימול ובמקרא של הגרף. אחרי רענון (F5) המניות והמשכורת נשארות.
+227. **[ממשק]** ‏[ES3a] גרף AAPL ב-1D. בדיאלוג האינדיקטורים, תחת Structure, להוסיף ESPP Price: קו מקווקו מתחת למחיר, ורצועה צבועה עד המחיר. ב-legend מופיע ה-effective discount, למשל 15.00%. בהגדרות האינדיקטור להדליק RSU line: נוסף קו מנוקד של ממוצע 30 הימים.
+228. **[ממשק]** ‏[ES3a] בסרגל הצד, בקבוצת Analysis, ללחוץ Equity compare, אחר כך Pick on chart, ואז קליק על נר באמצע הגרף. על הגרף מופיעים Buy ו-Capital track, חלון ה-lookback, העלות וה-break-even. מתחת לגרף נפתח pane עם שלושה קווים: ‏Regular, ‏ESPP ו-RSU. בטבלה The three buyers, העלות של ESPP היא לכל היותר 85% מזו של Regular. ‏From my salary כותב 43.17% ל-Marginal tax %.
+229. **[ממשק]** ‏[ES3c] בלשונית Sweep של הפאנל ללחוץ Run sweep: מופיעים הצ'יפ "Equity sweep" וההתקדמות עם Cancel, ובסוף הפאנל **Equity sweep results** עם היסטוגרמה וקו. לחיצה על מקרה מעבירה ל-Compare עם יום הקנייה שלו וקו **Sale** על הגרף.
+230. **[ממשק]** ‏[ES3, ES6] ‏Planner → Equity, ‏Gross salary ‏40000, הלשונית ESPP. התוצאות מופיעות לבד: כרטיסי הסיכום, ‏**Sale rules compared** עם (chosen), ‏**Lots** (‏Price paid הוא 85% מהנמוך מבין שתי הסגירות; מנה שעוד לא עברו לה 24 חודשים מסומנת Unsold; העמודה Sale rate ₪/$ מציגה את השער של יום המכירה) ו-**Years**. ‏Sell each lot ‏On the purchase day: אין יותר Unsold. ‏Gross salary ‏400000: ה-Refunded גדל בגלל מגבלת ה-$25,000; להחזיר ל-40000. מתחת לכרטיס ESPP plan יש הקישור "ESPP".
+231. **[ממשק]** ‏[ES4, ES6] הלשונית RSU: ‏**RSU plan** עם ברירות המחדל (‏Grant ‏10,000, ‏5 מענקים, ‏4 שנים, ‏cliff של 12 חודשים, כל רבעון). בטבלה **RSU lots** ההבשלה הראשונה של כל מענק היא ה-cliff, עם ארבעה רבעונים יחד, ו-24 months end הוא שנתיים אחרי המענק. מתחת לכרטיס יש הקישור "RSU".
+232. **[ממשק]** ‏[ES4, ES6] הלשונית **Together**: בטבלה Together lots יש עמודה Plan (‏ESPP או RSU), והכרטיס Tax, each plan alone קטן מ-Tax. בכרטיס Both plans יש הקישור "Section 102".
+233. **[ממשק]** ‏[ES5, ES6] הלשונית **Worlds**, ‏Worlds ‏200, ‏Run the worlds: פס התקדמות עם Cancel (מעבר ללשונית ESPP וחזרה באמצע הריצה משאיר את פס ההתקדמות), ואחריו "Simulation: 200 worlds, block bootstrap", ארבעה כרטיסים וארבעה גרפים עם רצועות. בגרפי הריכוז יש קו מקווקו ב-10%, ואחריהם ההיסטוגרמה ו-End values. ‏Values ‏Nominal מגדיל את המספרים. ריצה שנייה עם אותו Seed נותנת אותן תוצאות.
+234. **[ממשק]** ‏[ES5] ‏Worlds from ‏Every start of history, ‏Years ‏3: הכותרת "Every start of history: N starts". ‏Other savings ₪ today ‏500000: הריכוז יורד. מתחת לכרטיס יש הקישור "Simulated worlds".
+235. **[ממשק]** ‏[ES5] ‏Planner → Market: ‏Ticker 1 ‏aapl, לסמן "Add the Equity tab’s sales as deposits" ולהריץ. מופיעה הטבלה **Deposits from the Equity tab** (כמו הצילום במדריך), וברשימת האזהרות יש "Not verified: the Equity tab's deposits are taxed by section 102 rules…". ה-Deposited וה-Net value גדלים. ב-Withdraw מתוכנית ה-Market ההון בהתחלה גדול יותר מאשר בלי הסימון, ואותה אזהרה מופיעה גם שם וגם ב-Two phases.
+236. **[ממשק]** ‏[ES6] ‏Learn pages (‏Ctrl+K): באינדקס יש ESPP, ‏RSU, ‏Section 102 ו-Income tax. בכל אחד מהם יש באנר "Not verified" וסעיף Worked example. ב-ESPP: ‏58 מניות ב-$85, ומכירה מהירה שמשאירה ₪22,711.91. ב-RSU: ‏200 מניות, מנה של 50 ב-cliff, וההפרש של ₪720 בין מכירה ב-vest לבין מכירה אחרי 24 חודשים. ב-Section 102: טבלת הפיצול לעבודה ולהון. הקישורים בין הדפים עובדים.
+237. **[ממשק]** ‏[ES6] ‏Learn pages → Guide → Planner: בפתיחה של הסעיף Equity יש הרשימה "What each part answers", עם קישורים לארבעת הדפים. בסעיף Market יש הצילום של Deposits from the Equity tab.
+238. **[ממשק]** ‏[ES0–ES6] בכל מסכי ה-Equity, כל מספר מוצג עם 2 ספרות אחרי הנקודה לכל היותר, ו-Not verified מופיע ליד כל מספר מס.
 
 **מקור הקו ואינדיקטור Price (בקשה מתוך UX11, ‏ADR 0117)**
-239. ‏[SRC] ‏AAPL ב-1D, נרות. תפריט **Chart type**: מתחת לסוגי הגרף, אחרי קו מפריד, יש ארבעה פריטים, ‏Source: Open, ‏High, ‏Low ו-Close, ואף אחד מהם לא מסומן (נרות מציגים את כל השדות). ללחוץ על **Source: High**: הגרף עובר ל-Line, והקו עובר דרך ה-high של כל נר.
-240. ‏[SRC] ‏Compare (סמל ה-+) → MSFT: גם הקו של MSFT עובר דרך ה-highs שלו. בשורת ה-MSFT מתחת ל-legend, המספר הוא ה-high של הנר שמתחת לסמן, לא ה-close. ‏Chart type → **Area**: אותו מקור, עם מילוי. ‏Chart type → **Candles**: קו ה-MSFT חוזר ל-close.
-241. ‏[SRC] לבחור Line עם Source: Low, ולרענן (F5): הגרף נשאר Line של ה-lows. לשמור layout (Ctrl+S), לעבור ל-Candles, ולפתוח שוב את ה-layout: חוזר Line של ה-lows. בגריד 1x2, לכל גרף מקור משלו.
-242. ‏[SRC] ‏Indicators → לחפש **Price** (בקבוצה Structure): להוסיף אותו פעמיים, פעם עם Source = High ופעם עם Source = Low. שני קווים מעל הנרות, ה-high וה-low של כל נר, מהנר הראשון ובלי warm-up. בהגדרות שלו יש גם hl2, ‏hlc3, ‏ohlc4 ו-hlcc4.
-243. ‏[SRC] ‏Learn pages → **Price**: הנוסחה, הטבלה, ההגדרות, ‏How to read it ו-Exercise. במדריך: ‏Guide → Chart, הסעיף "Chart type" עם פריטי ה-Source, ו-Guide → Indicators and analysis, ‏Price ברשימת Structure.
 
-**מסלול Phase DT: הדמו המשותף (‏DT1 עד DT8, ‏DT11 עד DT16; ‏DT9 ו-DT10 לא נבנו), לפי סדר השולחן**
-‏הרשימות של כל סבב (צעדים 301 עד 472) עברו כמו שהן ל-[`docs/history/handoff-log.md`](docs/history/handoff-log.md). כאן מסלול אחד, בלי כפילויות, בסדר של עסקה אחת: סריקה, חדשות, טריגר, יציאות, היסטוריה ושעון, סיכוי, גודל, בדיקה, "למה", התראות, יומן, ואז השולחן כולו והסקילים. הכול על נייר: שום פקודה לא נשלחת.
+240. **[ממשק]** ‏[SRC] ‏Compare (סמל ה-+) → MSFT: גם הקו של MSFT עובר דרך ה-highs שלו. בשורת ה-MSFT מתחת ל-legend, המספר הוא ה-high של הנר שמתחת לסמן, לא ה-close. ‏Chart type → **Area**: אותו מקור, עם מילוי. ‏Chart type → **Candles**: קו ה-MSFT חוזר ל-close.
+241. **[ממשק]** ‏[SRC] לבחור Line עם Source: Low, ולרענן (F5): הגרף נשאר Line של ה-lows. לשמור layout (Ctrl+S), לעבור ל-Candles, ולפתוח שוב את ה-layout: חוזר Line של ה-lows. בגריד 1x2, לכל גרף מקור משלו.
+242. **[ממשק]** ‏[SRC] ‏Indicators → לחפש **Price** (בקבוצה Structure): להוסיף אותו פעמיים, פעם עם Source = High ופעם עם Source = Low. שני קווים מעל הנרות, ה-high וה-low של כל נר, מהנר הראשון ובלי warm-up. בהגדרות שלו יש גם hl2, ‏hlc3, ‏ohlc4 ו-hlcc4.
+243. **[ממשק]** ‏[SRC] ‏Learn pages → **Price**: הנוסחה, הטבלה, ההגדרות, ‏How to read it ו-Exercise. במדריך: ‏Guide → Chart, הסעיף "Chart type" עם פריטי ה-Source, ו-Guide → Indicators and analysis, ‏Price ברשימת Structure.
 
 **הכנה**
-518. ‏[DT16] נתונים: צעדי 5m צריכים לפחות חודש של נרות 5m של AAPL ב-cache. אם אין:
+
+518. **[ידני]** ‏[DT16] נתונים: צעדי 5m צריכים לפחות חודש של נרות 5m של AAPL ב-cache. אם אין:
    ```powershell
    cd $HOME\chartlab
    .\scripts\backfill.ps1
    ```
    צפוי: ‏AAPL ב-5m עם היסטוריה של יותר מחודש (טאב Data quality). בלי זה, ‏History Run על 5m נעצר עם הסיבה והתיקון (צעד ההיסטוריה למטה).
-519. ‏[DT16] דפי Learn: ‏Learn pages ‏(Ctrl+K) → **Day trading: the path, page by page**: טבלת 11 השלבים, כל אחד עם דף ה-Learn שלו וסעיף המדריך שלו; כל הקישורים נפתחים. בדפים **Setup history** ‏(MAE/MFE עם נוסחה ודוגמה: ‏0.50R ו-1.51R, וההערה in-sample), **Sizing a trade and the pre-trade check** (טבלת Kelly: אותו hit rate של 40% מסכן 0 על 40 כניסות ו-0.50% על 1,000), **The ORB scan** (נוסחת RVOL), **Odds** (‏Brier skill של 5%, ה-91 מתוך 100 של conformal) ובכל דף של DT יש סעיף Limits וקישור למדריך.
-520. ‏[DT16] מדריך: ‏Learn → Guide → **The day-trade desk**: בראש הפרק הסעיף **Day trading: where to start** עם שבעה צעדים וקישורים. צילומים חדשים: ‏Scan, ‏News, ‏Alert my plan ו-Settings › Day trading.
+519. **[ממשק]** ‏[DT16] דפי Learn: ‏Learn pages ‏(Ctrl+K) → **Day trading: the path, page by page**: טבלת 11 השלבים, כל אחד עם דף ה-Learn שלו וסעיף המדריך שלו; כל הקישורים נפתחים. בדפים **Setup history** ‏(MAE/MFE עם נוסחה ודוגמה: ‏0.50R ו-1.51R, וההערה in-sample), **Sizing a trade and the pre-trade check** (טבלת Kelly: אותו hit rate של 40% מסכן 0 על 40 כניסות ו-0.50% על 1,000), **The ORB scan** (נוסחת RVOL), **Odds** (‏Brier skill של 5%, ה-91 מתוך 100 של conformal) ובכל דף של DT יש סעיף Limits וקישור למדריך.
+520. **[ממשק]** ‏[DT16] מדריך: ‏Learn → Guide → **The day-trade desk**: בראש הפרק הסעיף **Day trading: where to start** עם שבעה צעדים וקישורים. צילומים חדשים: ‏Scan, ‏News, ‏Alert my plan ו-Settings › Day trading.
 
 **סריקה (‏DT6)**
-521. ‏[DT6] ב-Strategy, ברשימת הקבצים: הקבוצה **Built-in daily rules (read only)** עם חמשת הכללים (‏`daily_close_high`, ‏`daily_bull_flag`, ‏`daily_reclaim_mean`, ‏`daily_rsi_oversold`, ‏`daily_oversold_bounce`). אחד מהם רץ ב-backtest על AAPL ‏1D כמו קובץ Python. שמירה בשם של כלל מובנה נדחית ("is a built-in strategy").
-522. ‏[DT6] ברצועת הצד, **Scan** (קבוצת Market): טבלה של הרשימה הפתוחה, הכי נסחרים קודם, עם State (‏Not open yet, ‏Range forming, ‏Waiting, ‏Matched the rule, ‏Expired, ‏No data), ‏Level, ‏Last עם הגיל שלו, ‏Distance ו-Rel. volume. בתחתית: הטיית הניצולים ו-"A row matched a rule; it is not a buy and not advice. Paper only."
-523. ‏[DT6] ‏**Side** = Both: שורה ל-long ושורה ל-short לכל סמל. ‏**Universe**: רק מניות ו-ETF של ארה"ב, השאר תחת "Left out" עם הסיבה. ‏**Scan now** סורק שוב. ‏[שעות מסחר] הטאב מתרענן לבד בכל סגירה של נר 5m עד סוף חלון הכניסה.
-524. ‏[DT6] ‏[שעות מסחר] על שורה ב-Waiting: ‏**Alert me** יוצר התראת ORB להיום ("Alert set: … ORB long trigger (15 min)"), והיא בטאב Alerts עם "on <היום>".
-525. ‏[DT6] ‏**Settings → Day trading → Scan**: ‏Opening range, ‏Volume multiple ‏(0: כבוי), ‏Rank by, ‏Relative volume over, ‏Liquidity minimum ו-Scan the universe. שינוי Side ב-Settings משנה את הטאב מיד, כל עוד לא שונה בטאב עצמו.
+
+521. **[ממשק]** ‏[DT6] ב-Strategy, ברשימת הקבצים: הקבוצה **Built-in daily rules (read only)** עם חמשת הכללים (‏`daily_close_high`, ‏`daily_bull_flag`, ‏`daily_reclaim_mean`, ‏`daily_rsi_oversold`, ‏`daily_oversold_bounce`). אחד מהם רץ ב-backtest על AAPL ‏1D כמו קובץ Python. שמירה בשם של כלל מובנה נדחית ("is a built-in strategy").
+522. **[ממשק]** ‏[DT6] ברצועת הצד, **Scan** (קבוצת Market): טבלה של הרשימה הפתוחה, הכי נסחרים קודם, עם State (‏Not open yet, ‏Range forming, ‏Waiting, ‏Matched the rule, ‏Expired, ‏No data), ‏Level, ‏Last עם הגיל שלו, ‏Distance ו-Rel. volume. בתחתית: הטיית הניצולים ו-"A row matched a rule; it is not a buy and not advice. Paper only."
+523. **[ממשק]** ‏[DT6] ‏**Side** = Both: שורה ל-long ושורה ל-short לכל סמל. ‏**Universe**: רק מניות ו-ETF של ארה"ב, השאר תחת "Left out" עם הסיבה. ‏**Scan now** סורק שוב. ‏[שעות מסחר] הטאב מתרענן לבד בכל סגירה של נר 5m עד סוף חלון הכניסה.
+524. **[ידני]** ‏[DT6] ‏[שעות מסחר] על שורה ב-Waiting: ‏**Alert me** יוצר התראת ORB להיום ("Alert set: … ORB long trigger (15 min)"), והיא בטאב Alerts עם "on <היום>".
+525. **[ממשק]** ‏[DT6] ‏**Settings → Day trading → Scan**: ‏Opening range, ‏Volume multiple ‏(0: כבוי), ‏Rank by, ‏Relative volume over, ‏Liquidity minimum ו-Scan the universe. שינוי Side ב-Settings משנה את הטאב מיד, כל עוד לא שונה בטאב עצמו.
 
 **חדשות (‏DT8)**
-526. ‏[DT8] בטאב News של AAPL: ליד כל כותרת, התנועה של יום הכותרת מסגירת אתמול ("-1.23% from yesterday’s close", ובזמן המסחר גם הגיל). כותרת אחרי הסגירה או בסוף שבוע שייכת ליום המסחר הבא; לפני הפתיחה "not open yet". יום של 3% ומעלה מסומן **MOVING**. מתחת לכל כותרת התגיות (‏`earnings`, ‏`people` …), בלי "חיובי" או "שלילי".
-527. ‏[DT8] ‏**New since you looked:** לסגור את הטאב, לחכות לכותרת חדשה (או סמל שלא נפתח שבוע) ולפתוח שוב: החדשות מסומנות **New**, ו-**Mark all seen (n new)** מנקה. הסימון נשמר אחרי restart (ב-app.db). ב-replay אין New.
-528. ‏[DT8] ‏**Next earnings** (מניה, לא ETF): תאריך, ‏When (‏Time unknown, ‏Before the open, ‏After the close) ו-**Save date**; אחרי רענון התאריך שם, ‏**Clear date** מוחק. מתחת: כותרות ה-earnings של הימים האחרונים.
-529. ‏[DT8] ‏**Settings → Day trading → News:** ‏MOVING at %, ‏days back ו-Tags shown. תגית מוסתרת נעלמת מהטאב, והספירה לפי נר, הסימונים בגרף וה-event study לא משתנים.
+
+528. **[ממשק]** ‏[DT8] ‏**Next earnings** (מניה, לא ETF): תאריך, ‏When (‏Time unknown, ‏Before the open, ‏After the close) ו-**Save date**; אחרי רענון התאריך שם, ‏**Clear date** מוחק. מתחת: כותרות ה-earnings של הימים האחרונים.
+529. **[ממשק]** ‏[DT8] ‏**Settings → Day trading → News:** ‏MOVING at %, ‏days back ו-Tags shown. תגית מוסתרת נעלמת מהטאב, והספירה לפי נר, הסימונים בגרף וה-event study לא משתנים.
 
 **טריגר וציור (‏DT14)**
-530. ‏[DT14] ‏[שעות מסחר] ‏**Desk** (קבוצת Market, אחרי Scan): ‏"AAPL: N of 11 steps done." ו-11 שלבים לפי הסדר, כל אחד עם מצב (Done, ‏Waiting, ‏Missing, ‏Blocked, ‏Stale) והסיבה. על סימבול שה-Scan מצא: שלב Scan הוא Done, ושלב Trigger מראה מחיר, שעה וגיל של הסגירה. ‏**Draw the plan** עובר ל-5m ומצייר Trade plan: כניסה בסגירה של הנר הסגור האחרון, ה-stop וה-target לפי כלל ה-opening range וה-R של Settings; ‏toast "Drawn on 5m: …", ושלב Exits הוא Done "The stop and the target stand (a plan, not a guarantee)".
-531. ‏[DT14] כשכללי היציאה מסרבים (למשל stop בצד הלא נכון) שום דבר לא מצויר, והשלב מראה "Why it is not drawn" עם הסיבות. החלפת סימבול מוחקת את הרשימה.
+
+530. **[ידני]** ‏[DT14] ‏[שעות מסחר] ‏**Desk** (קבוצת Market, אחרי Scan): ‏"AAPL: N of 11 steps done." ו-11 שלבים לפי הסדר, כל אחד עם מצב (Done, ‏Waiting, ‏Missing, ‏Blocked, ‏Stale) והסיבה. על סימבול שה-Scan מצא: שלב Scan הוא Done, ושלב Trigger מראה מחיר, שעה וגיל של הסגירה. ‏**Draw the plan** עובר ל-5m ומצייר Trade plan: כניסה בסגירה של הנר הסגור האחרון, ה-stop וה-target לפי כלל ה-opening range וה-R של Settings; ‏toast "Drawn on 5m: …", ושלב Exits הוא Done "The stop and the target stand (a plan, not a guarantee)".
+531. **[ממשק]** ‏[DT14] כשכללי היציאה מסרבים (למשל stop בצד הלא נכון) שום דבר לא מצויר, והשלב מראה "Why it is not drawn" עם הסיבות. החלפת סימבול מוחקת את הרשימה.
 
 **יציאות ושעון הסשן (‏DT3, ‏DT2)**
-532. ‏[DT3] על AAPL ‏1D, ‏Trade plan, טאב Plan, החלק **Exit rules**: ‏Stop rule = Manual ("The stop and target as drawn"), והמספרים של Chances כמו לפני DT. ‏**% from the entry** ‏1% ו-2R: הסטופ והיעד על ה-tick, ובדיקת ה-spread ("… a stop at … or beyond passes" או "Spread floor not checked: …"). ‏**Apply to the drawing** מזיז פעם אחת בלבד.
-533. ‏[DT3] ‏**K × ATR(14)**, ‏K = 2: מופיע ה-ATR. ‏**Opening range: mid** ו-**low / high** רק ב-5m (ב-1D מושבתים, "(intraday bars only)"); כניסה לפני שהטווח נגמר: "The 15-minute opening range is still forming at the entry" (ברירת המחדל 15 דקות בכל מקום, DT16).
-534. ‏[DT3] הסירובים, כל אחד עם תיקון ו-Apply כבוי: סטופ צמוד מדי ל-spread, יעד שה-close כבר עבר, כניסה אחרי flat-by. ‏**Settings → Day trading → Exit rules**: ‏Target with a stop rule (R), אחוזוני MAE ו-MFE ו-**Stop at least × the spread** (ב-1 הסטופ הצמוד עובר). ‏**Save as my default** של הטופס מופיע ב-Settings → My defaults.
-535. ‏[DT2] ב-5m, ציור בבוקר, **Same time of day**: השורה "paths that started within ±2 bars…", שעת flat-by והנרות שנשארו; עמודות All history ו-Since … (60 יום), ‏**Still open at flat-by** ו-**Price at flat-by** (‏5%, ‏median, ‏95%). מעט מסלולים: "fewer than 100 past paths …: widen ± k" (‏Settings → Session clock → ± bars = 5 מעלה את המספר).
-536. ‏[DT2] ‏**Flat by** = My time, ‏15:30: שעת ה-flat-by זזה והאופק מתקצר; ‏25:00 לא נשמר; כניסה אחרי 15:30 נותנת "draw the entry earlier, or turn Same time of day off". ביום מקוצר (2025-11-28) ה-close של 13:00 קובע.
+
+532. **[ממשק]** ‏[DT3] על AAPL ‏1D, ‏Trade plan, טאב Plan, החלק **Exit rules**: ‏Stop rule = Manual ("The stop and target as drawn"), והמספרים של Chances כמו לפני DT. ‏**% from the entry** ‏1% ו-2R: הסטופ והיעד על ה-tick, ובדיקת ה-spread ("… a stop at … or beyond passes" או "Spread floor not checked: …"). ‏**Apply to the drawing** מזיז פעם אחת בלבד.
+533. **[ממשק]** ‏[DT3] ‏**K × ATR(14)**, ‏K = 2: מופיע ה-ATR. ‏**Opening range: mid** ו-**low / high** רק ב-5m (ב-1D מושבתים, "(intraday bars only)"); כניסה לפני שהטווח נגמר: "The 15-minute opening range is still forming at the entry" (ברירת המחדל 15 דקות בכל מקום, DT16).
+534. **[ממשק]** ‏[DT3] הסירובים, כל אחד עם תיקון ו-Apply כבוי: סטופ צמוד מדי ל-spread, יעד שה-close כבר עבר, כניסה אחרי flat-by. ‏**Settings → Day trading → Exit rules**: ‏Target with a stop rule (R), אחוזוני MAE ו-MFE ו-**Stop at least × the spread** (ב-1 הסטופ הצמוד עובר). ‏**Save as my default** של הטופס מופיע ב-Settings → My defaults.
+535. **[ממשק]** ‏[DT2] ב-5m, ציור בבוקר, **Same time of day**: השורה "paths that started within ±2 bars…", שעת flat-by והנרות שנשארו; עמודות All history ו-Since … (60 יום), ‏**Still open at flat-by** ו-**Price at flat-by** (‏5%, ‏median, ‏95%). מעט מסלולים: "fewer than 100 past paths …: widen ± k" (‏Settings → Session clock → ± bars = 5 מעלה את המספר).
+536. **[ממשק]** ‏[DT2] ‏**Flat by** = My time, ‏15:30: שעת ה-flat-by זזה והאופק מתקצר; ‏25:00 לא נשמר; כניסה אחרי 15:30 נותנת "draw the entry earlier, or turn Same time of day off". ביום מקוצר (2025-11-28) ה-close של 13:00 קובע.
 
 **ההיסטוריה של ה-setup (‏DT1)**
-537. ‏[DT1] על AAPL ‏1D, טאב **History**: ה-ORB מושבת ביומי, ‏Setup = Close crosses a level, ה-Level במחיר הכניסה על ה-tick. ‏**Run**: כרטיס Setup history עם hit rate נטו, ‏break-even, ‏Wilson, מספר ה-configurations ופסק דין (‏Above / Below / Cannot tell yet / Costs); שורות All history, ‏Since…, ‏Random bar ו-Random bar, recent עם **R gross** ו-**R net**, וה-lift מול נר אקראי עם t.
-538. ‏[DT1] ‏Commission = 0: ‏"The drawing or the fields changed since this Run"; ‏Run: ה-break-even יורד ו-"configurations tried" עולה ל-2; ‏Run שני על אותו טופס לא מעלה אותו.
-539. ‏[DT1] ב-5m (חודש של נתונים): **Opening-range breakout**, ‏Run. ‏spread נגבה אם הטבלה מוכנה, אחרת "Spread not charged: …". ‏**Details**: טבלת regime × volatility (פחות מ-20: "too few"), ‏MAE/MFE והכניסות האחרונות. בלי חודש של 5m: ההודעה אומרת "no volatility at the entry yet: it needs about a month of bars before the entry (backfill this interval)".
-540. ‏[DT1] ‏Setup = A strategy's entries (כולל כלל מובנה של DT6): ‏Run; ה-Random bar זהה לזה של ה-level. מעבר ל-SPY מחזיר את ה-Level למחיר הכניסה של הציור.
-541. ‏[DT2/DT1] עם flat-by של 15:30, ‏Run ב-History: הכניסות נסגרות ב-15:30 ו-m עולה ב-1. עם Flat by = The close המספרים כמו קודם.
-542. ‏[DT3] ‏Stop rule = **From history (MAE/MFE)** לפני Run: "Run the History tab first". אחרי Run: סטופ מעבר ל-MAE של המנצחים ב-90% ויעד ב-MFE של כל הכניסות ב-50%, מסומנים in-sample. הזזת הכניסה: "The entry moved since the History tab's Run: Run it again".
-543. ‏[DT1] ‏**Save as my default** של הטופס (‏Settings → My defaults → Setup history), ‏Reset to app default; ‏**Settings → Day trading → Setup history**: ‏Interval confidence = 99% ו-Run: הרווח רחב יותר; ‏Reset section ו-Undo; ‏Near ≥ Far לא נשמר.
 
-544. ‏[DT16] על סימבול של ת"א (למשל `LUMI.TA`) ב-1h: ‏Run ב-History וב-Odds מסרב עם "… on intraday bars the history reads the NYSE's sessions or a coin's UTC days, not this exchange's: use daily bars". ב-1D עובד.
-545. ‏[DT16] ב-History, ‏"N firings could not enter" כבר לא סופר את הנר של הציור עצמו (בדרך כלל 0).
+537. **[ממשק]** ‏[DT1] על AAPL ‏1D, טאב **History**: ה-ORB מושבת ביומי, ‏Setup = Close crosses a level, ה-Level במחיר הכניסה על ה-tick. ‏**Run**: כרטיס Setup history עם hit rate נטו, ‏break-even, ‏Wilson, מספר ה-configurations ופסק דין (‏Above / Below / Cannot tell yet / Costs); שורות All history, ‏Since…, ‏Random bar ו-Random bar, recent עם **R gross** ו-**R net**, וה-lift מול נר אקראי עם t.
+538. **[ממשק]** ‏[DT1] ‏Commission = 0: ‏"The drawing or the fields changed since this Run"; ‏Run: ה-break-even יורד ו-"configurations tried" עולה ל-2; ‏Run שני על אותו טופס לא מעלה אותו.
+539. **[יום דמו]** ‏[DT1] ב-5m (חודש של נתונים): **Opening-range breakout**, ‏Run. ‏spread נגבה אם הטבלה מוכנה, אחרת "Spread not charged: …". ‏**Details**: טבלת regime × volatility (פחות מ-20: "too few"), ‏MAE/MFE והכניסות האחרונות. בלי חודש של 5m: ההודעה אומרת "no volatility at the entry yet: it needs about a month of bars before the entry (backfill this interval)".
+540. **[ממשק]** ‏[DT1] ‏Setup = A strategy's entries (כולל כלל מובנה של DT6): ‏Run; ה-Random bar זהה לזה של ה-level. מעבר ל-SPY מחזיר את ה-Level למחיר הכניסה של הציור.
+541. **[ממשק]** ‏[DT2/DT1] עם flat-by של 15:30, ‏Run ב-History: הכניסות נסגרות ב-15:30 ו-m עולה ב-1. עם Flat by = The close המספרים כמו קודם.
+542. **[ממשק]** ‏[DT3] ‏Stop rule = **From history (MAE/MFE)** לפני Run: "Run the History tab first". אחרי Run: סטופ מעבר ל-MAE של המנצחים ב-90% ויעד ב-MFE של כל הכניסות ב-50%, מסומנים in-sample. הזזת הכניסה: "The entry moved since the History tab's Run: Run it again".
+543. **[ממשק]** ‏[DT1] ‏**Save as my default** של הטופס (‏Settings → My defaults → Setup history), ‏Reset to app default; ‏**Settings → Day trading → Setup history**: ‏Interval confidence = 99% ו-Run: הרווח רחב יותר; ‏Reset section ו-Undo; ‏Near ≥ Far לא נשמר.
+544. **[יום דמו]** ‏[DT16] על סימבול של ת"א (למשל `LUMI.TA`) ב-1h: ‏Run ב-History וב-Odds מסרב עם "… on intraday bars the history reads the NYSE's sessions or a coin's UTC days, not this exchange's: use daily bars". ב-1D עובד.
+545. **[ממשק]** ‏[DT16] ב-History, ‏"N firings could not enter" כבר לא סופר את הנר של הציור עצמו (בדרך כלל 0).
 
 **הסיכוי המכויל (‏DT11)**
-546. ‏[DT11] טאב **Odds**, ‏Run: אחוז אחד "P(target before stop), calibrated", ‏Badge "Beats the constant" או "Does not beat the constant" (ואז הכיתוב אומר שזה ה-base rate, לא edge), ‏Brier מול constant ב-3 ספרות, ‏Break-even, before costs.
-547. ‏[DT11] טבלאות **Out of sample** (‏Combined, כל מקור, ‏Constant) ודיאגרמת Reliability; **The sources now**: ‏Kept, ‏"Weight 0: adds nothing" או "Left out" עם הסיבה (ב-1D ‏Session clock "intraday bars only"). ב-5m ה-Session clock נכנס.
-548. ‏[DT11] טבלת הטווחים: שמונה שורות (‏Forecast/Zero × Split/Normalised × 80%/90%) עם Stated ליד Measured. ציור ארוך מ-60 נרות: שורות ה-Forecast נעלמות ("the forecast's horizon is 60 bars at most"). ‏Meta-label model שמור: "not computed yet: open the model's Meta-label filter card", ואחרי פתיחת הכרטיס ו-Run המקור נכנס.
-549. ‏[DT11] ‏**Settings → Day trading → Probabilities**: ‏Least events = 10000 ו-Run: "Not enough yet (x of 10,000 events)" בלי מספר, וגם בטווחים. ‏Reset section מחזיר.
-550. ‏[DT16] ‏**Settings → Day trading → Probabilities → Least points in an isotonic end block** (‏20): ‏Calibration = Isotonic ו-Run: האחוז אף פעם לא 100.00% או 0.00% מכמה נקודות בודדות. ‏1 מחזיר את ההתנהגות הישנה; ‏10,000 מאחד הכול ל-base rate.
+
+546. **[ממשק]** ‏[DT11] טאב **Odds**, ‏Run: אחוז אחד "P(target before stop), calibrated", ‏Badge "Beats the constant" או "Does not beat the constant" (ואז הכיתוב אומר שזה ה-base rate, לא edge), ‏Brier מול constant ב-3 ספרות, ‏Break-even, before costs.
+547. **[ממשק]** ‏[DT11] טבלאות **Out of sample** (‏Combined, כל מקור, ‏Constant) ודיאגרמת Reliability; **The sources now**: ‏Kept, ‏"Weight 0: adds nothing" או "Left out" עם הסיבה (ב-1D ‏Session clock "intraday bars only"). ב-5m ה-Session clock נכנס.
+548. **[ממשק]** ‏[DT11] טבלת הטווחים: שמונה שורות (‏Forecast/Zero × Split/Normalised × 80%/90%) עם Stated ליד Measured. ציור ארוך מ-60 נרות: שורות ה-Forecast נעלמות ("the forecast's horizon is 60 bars at most"). ‏Meta-label model שמור: "not computed yet: open the model's Meta-label filter card", ואחרי פתיחת הכרטיס ו-Run המקור נכנס.
+549. **[ממשק]** ‏[DT11] ‏**Settings → Day trading → Probabilities**: ‏Least events = 10000 ו-Run: "Not enough yet (x of 10,000 events)" בלי מספר, וגם בטווחים. ‏Reset section מחזיר.
+550. **[ממשק]** ‏[DT16] ‏**Settings → Day trading → Probabilities → Least points in an isotonic end block** (‏20): ‏Calibration = Isotonic ו-Run: האחוז אף פעם לא 100.00% או 0.00% מכמה נקודות בודדות. ‏1 מחזיר את ההתנהגות הישנה; ‏10,000 מאחד הכול ל-base rate.
 
 **גודל (‏DT4)**
-551. ‏[DT4] טאב **Size & check**: שורת הגודל ("Long N at …: −$… at the stop (a plan, not a guarantee), bound by …"), ‏"Last price: …, N min old", וטבלת **Sizing limits** עם "(binding)". בלי History Run: ‏Kelly **Not computed** והסולם Thin.
-552. ‏[DT4] אחרי Run ב-History על אותו ציור: שורת Kelly ("at the hit rate's lower bound"), חלק ה-neither וטבלת **Evidence criteria** (‏PBO "Skipped"). הזזת הציור: ‏Kelly חוזר ל-Not computed.
-553. ‏[DT4] ‏**Enter now, at the market** כבוי כשהמחיר כבר עבר את הכניסה: "A resting order at … is already past it". מסומן כשהמחיר הטרי גרוע יותר: "Sized at it, the worse price"; ‏reward to risk מתחת למינימום: גודל 0 עם ההסבר. ב-Replay התיבה כבויה.
+
+551. **[ממשק]** ‏[DT4] טאב **Size & check**: שורת הגודל ("Long N at …: −$… at the stop (a plan, not a guarantee), bound by …"), ‏"Last price: …, N min old", וטבלת **Sizing limits** עם "(binding)". בלי History Run: ‏Kelly **Not computed** והסולם Thin.
+552. **[ממשק]** ‏[DT4] אחרי Run ב-History על אותו ציור: שורת Kelly ("at the hit rate's lower bound"), חלק ה-neither וטבלת **Evidence criteria** (‏PBO "Skipped"). הזזת הציור: ‏Kelly חוזר ל-Not computed.
+553. **[ממשק]** ‏[DT4] ‏**Enter now, at the market** כבוי כשהמחיר כבר עבר את הכניסה: "A resting order at … is already past it". מסומן כשהמחיר הטרי גרוע יותר: "Sized at it, the worse price"; ‏reward to risk מתחת למינימום: גודל 0 עם ההסבר. ב-Replay התיבה כבויה.
 
 **הבדיקה לפני עסקה (‏DT5)**
-554. ‏[DT5] ‏**Pre-trade check**: ‏PASS או BLOCK, כל סיבה עם **Blocks:** או **Warning:** ו-**Fix:**. מחוץ ל-09:45–15:30: ‏BLOCK על החלון; מחיר ישן: ‏BLOCK על גיל המחיר.
-555. ‏[DT5] ‏[שעות מסחר] ‏PASS → **Add to today’s entries** → **Add it**: הרשומה ב-Today’s entries, ו-"Today at the stops with this one" גדל. אותו ציור שוב: ‏BLOCK על duplicate. ‏**Remove** מחזיר.
-556. ‏[DT5] ‏**Account** = חשבון paper: ההון והמזומן שלו, הפוזיציות ב-"Counted" (בלי סטופ: "1-day 99% VaR"), ו-exit רק מזהיר. שום דבר לא נכתב לחשבון. ב-Agents, בכרטיס ticket: ‏**Check against my limits** מראה את אותו גודל ובדיקה, ומספרי הכרטיס לא משתנים.
-557. ‏[DT5] ‏**Check a list**: שלוש שורות, סמל ומשקל אחרים, ‏Budget, ‏**Check the list**: טבלת Checked list עם "capped" או "dropped", היחידות, הגבול הקובע, גיל המחיר ו-PASS/BLOCK; שורה חוזרת היא duplicate; עם מזומן קטן השורה השנייה קטנה.
-558. ‏[DT8/DT5] תאריך earnings שנופל בתוך הציור: בטאב Plan **Earnings** "Earnings inside the trade: <תאריך>, after the close", והתאריך בפורמט של Settings › Dates (‏DD/MM/YYYY). בלי תאריך: **Unknown**. ב-Size & check אותה שורה כ-**Warning** עם Fix, וה-PASS נשאר PASS.
-559. ‏[DT14/DT5] כשה-p של Odds Run (על אותו ציור ואותו נר) נמוך מ-break-even, ‏1/(1+R): אזהרה "The calibrated probability … is under break-even" ב-Size & check, שאף פעם לא חוסמת.
-560. ‏[DT4/DT5] ‏**Settings → Day trading → Sizing** ו-**Pre-trade check** (‏1% ו-3%, ‏cap ‏25%, ‏$25,000, ‏buffer ‏5%, ‏rr ‏1.5, חמש עסקאות, החלון): ‏0 = כבוי, שינוי משנה את הטאב מיד.
-561. ‏[DT16] ‏**Account** = חשבון paper שסגר היום עסקה בהפסד: ב-"Counted" היא מופיעה עם "(closed today: in the day’s risk, not the correlated bet)": נספרת בסיכון היום ובמספר העסקאות, אבל לא מקטינה את הגודל דרך ה-correlated. פוזיציה בסימבול חדש (פחות מ-20 ימי מסחר משותפים): ‏"ρ not measured: counted whole".
+
+555. **[ידני]** ‏[DT5] ‏[שעות מסחר] ‏PASS → **Add to today’s entries** → **Add it**: הרשומה ב-Today’s entries, ו-"Today at the stops with this one" גדל. אותו ציור שוב: ‏BLOCK על duplicate. ‏**Remove** מחזיר.
+556. **[ממשק]** ‏[DT5] ‏**Account** = חשבון paper: ההון והמזומן שלו, הפוזיציות ב-"Counted" (בלי סטופ: "1-day 99% VaR"), ו-exit רק מזהיר. שום דבר לא נכתב לחשבון. ב-Agents, בכרטיס ticket: ‏**Check against my limits** מראה את אותו גודל ובדיקה, ומספרי הכרטיס לא משתנים.
+557. **[ממשק]** ‏[DT5] ‏**Check a list**: שלוש שורות, סמל ומשקל אחרים, ‏Budget, ‏**Check the list**: טבלת Checked list עם "capped" או "dropped", היחידות, הגבול הקובע, גיל המחיר ו-PASS/BLOCK; שורה חוזרת היא duplicate; עם מזומן קטן השורה השנייה קטנה.
+560. **[ממשק]** ‏[DT4/DT5] ‏**Settings → Day trading → Sizing** ו-**Pre-trade check** (‏1% ו-3%, ‏cap ‏25%, ‏$25,000, ‏buffer ‏5%, ‏rr ‏1.5, חמש עסקאות, החלון): ‏0 = כבוי, שינוי משנה את הטאב מיד.
 
 **"למה" ומה היה משנה (‏DT12)**
-562. ‏[DT12] ב-Odds אחרי Run: **Why this probability**: ‏Intercept, שורה לכל עמודה של מקור Kept (‏Now, ‏Standardised x, ‏Weight β, ‏β · x) ו-**Log-odds, the sum**; השורה "sigmoid(L) = … gives p, against the break-even …" עם אותו p ואותו break-even כמו הכרטיס.
-563. ‏[DT12] **What would change the decision**: ה-log-odds שבהם p פוגש את ה-break-even, טבלת **Input, the rest held**, וחיפוש על הנר האחרון: ‏Close בטווח ±4σ√h עד tick ו-Wicks times k מ-0 עד 4 ("between X and Y" או "None in the range"), "Each is searched alone".
-564. ‏[DT12] ב-Size & check: ‏**How each limit is computed** (אותו מספר יחידות כמו DT4), ה-stop שבו גבול אחר קובע, ‏"Reward to risk falls to your minimum with the stop at X" (גרירה מעבר ל-X חוסמת), ו-**Every rule of the check** עם State, ‏Value, ‏Threshold ו-Room, זהה לפסק הדין של DT5.
-565. ‏[DT12] ‏**Settings → Day trading → What would change it**: ארבעה שדות; ‏Close searched = 1 מצמצם את החיפוש, ואף מספר של DT11 או DT4 לא זז.
+
+563. **[ממשק]** ‏[DT12] **What would change the decision**: ה-log-odds שבהם p פוגש את ה-break-even, טבלת **Input, the rest held**, וחיפוש על הנר האחרון: ‏Close בטווח ±4σ√h עד tick ו-Wicks times k מ-0 עד 4 ("between X and Y" או "None in the range"), "Each is searched alone".
+565. **[ממשק]** ‏[DT12] ‏**Settings → Day trading → What would change it**: ארבעה שדות; ‏Close searched = 1 מצמצם את החיפוש, ואף מספר של DT11 או DT4 לא זז.
 
 **התראות (‏DT7)**
-566. ‏[DT7] בטאב Plan: **Alert my plan**: ‏"Alerts set for <יום>: the stop, the target and flat-by." ובטאב Alerts שלוש התראות "on <יום>" (ב-long הסטופ crossing down, היעד crossing up). תוכנית של יום שעבר מתוארכת להיום או לסשן הבא.
-567. ‏[DT7] ‏**Create alert** ‏(Alt+A): ‏**Time of day** עם Before the close (מסומן לבד אחרי 15:00), ‏**Opening bell**, ‏**% move from yesterday's close**, ‏**ORB trigger**, ו-**Re-arm when the price is back** למחיר בלבד. שעה שעברה היום: "from the next trading day". אין צלצול בסוף שבוע או חג.
-568. ‏[DT7] ‏**Only on**: התראה מתוארכת לא מצלצלת לפני היום שלה; יום שעבר: **Expired**, ו-**Delete expired (n)**. צלצול שהוחמץ באותו יום: "late, due <שעה>". מעל 100 התראות: ההודעה אומרת כמה למחוק. התראות מלפני DT מתנהגות כמו קודם.
-569. ‏[DT7] ‏**Settings → Day trading → Alerts**: ‏Re-arm %, ‏% move, ‏Flat-by minutes before, ‏Opening bell minutes after. התראה חדשה מתחילה מהם.
+
+568. **[ממשק]** ‏[DT7] ‏**Only on**: התראה מתוארכת לא מצלצלת לפני היום שלה; יום שעבר: **Expired**, ו-**Delete expired (n)**. צלצול שהוחמץ באותו יום: "late, due <שעה>". מעל 100 התראות: ההודעה אומרת כמה למחוק. התראות מלפני DT מתנהגות כמו קודם.
+569. **[ממשק]** ‏[DT7] ‏**Settings → Day trading → Alerts**: ‏Re-arm %, ‏% move, ‏Flat-by minutes before, ‏Opening bell minutes after. התראה חדשה מתחילה מהם.
 
 **יומן ההחלטות (‏DT13)**
-570. ‏[DT13] ב-Size & check, **Record decision** על ציור שהכניסה שלו בנר הסגור האחרון: ‏"DT11’s probability: …, frozen with the decision" (ציור על נר מוקדם יותר: ‏"none (the drawing’s entry is not the last closed bar)", ‏DT16); הכפתורים כבויים עד אחוז שלם 1–99. ‏65 ו-**Record as entered**: "Recorded as entered, AAPL at your 65.00%: see the Journal tab". הזזת ה-target: ‏DT11 "none (the drawing changed since the Odds Run)". ב-Replay או בגרף שניות: כבוי עם הסבר.
-571. ‏[DT13] טאב **Journal**: ההחלטה עם מה שהוקפא (מחירים לפי tick, יחידות מול DT4, רמת ראיות, ‏PASS/BLOCK, כללים שהופרו; "Entered against a BLOCK" או "Larger than the size"); לא נכנסת ל-Today's entries. שתי דיאגרמות אמינות, טבלת Brier וסלים: מתחת ל-20 ול-5 "Not enough yet".
-572. ‏[DT13] ‏**Add a note**, ‏**Void it** (עם סיבה, נשאר גלוי, יוצא מהציונים), ‏**Only AAPL**. ‏[המתנה] אחרי שהחלון עובר: התוצאה (Target, ‏Stop, ‏Neither, ‏Not filled, עם R) נקבעת פעם אחת. ‏**Your rules**. ‏**Settings → Day trading → Journal** (‏10, ‏5, ‏20).
 
-573. ‏[DT16] ‏**Create alert** → ‏% move, כשאין עדיין מחיר (לפני הפתיחה, בלי tick): כשהמחיר הראשון מגיע והתנועה כבר קרתה, ההתראה שקטה עד היום הבא ("Already … today"), ולא מצלצלת על תנועה מלפני שנוצרה.
-574. ‏[DT16] בטאב News, ‏Next earnings: תאריך בלתי אפשרי (‏30/02) לא נשמר, ואין שגיאת שרת.
+570. **[ממשק]** ‏[DT13] ב-Size & check, **Record decision** על ציור שהכניסה שלו בנר הסגור האחרון: ‏"DT11’s probability: …, frozen with the decision" (ציור על נר מוקדם יותר: ‏"none (the drawing’s entry is not the last closed bar)", ‏DT16); הכפתורים כבויים עד אחוז שלם 1–99. ‏65 ו-**Record as entered**: "Recorded as entered, AAPL at your 65.00%: see the Journal tab". הזזת ה-target: ‏DT11 "none (the drawing changed since the Odds Run)". ב-Replay או בגרף שניות: כבוי עם הסבר.
+571. **[ממשק]** ‏[DT13] טאב **Journal**: ההחלטה עם מה שהוקפא (מחירים לפי tick, יחידות מול DT4, רמת ראיות, ‏PASS/BLOCK, כללים שהופרו; "Entered against a BLOCK" או "Larger than the size"); לא נכנסת ל-Today's entries. שתי דיאגרמות אמינות, טבלת Brier וסלים: מתחת ל-20 ול-5 "Not enough yet".
+572. **[ידני]** ‏[DT13] ‏**Add a note**, ‏**Void it** (עם סיבה, נשאר גלוי, יוצא מהציונים), ‏**Only AAPL**. ‏[המתנה] אחרי שהחלון עובר: התוצאה (Target, ‏Stop, ‏Neither, ‏Not filled, עם R) נקבעת פעם אחת. ‏**Your rules**. ‏**Settings → Day trading → Journal** (‏10, ‏5, ‏20).
 
 **השולחן כולו (‏DT14)**
-575. ‏[DT14] שלב Setup history: ‏Run → Done, אחרי כמה נרות "N bars ago"; הזזת ה-stop → **Stale**; ‏Run חדש → Done. ‏Run שנכשל מראה את הסיבה של ה-endpoint ("The History Run failed: …about a month of bars before the entry…"). שלב Odds: ‏Run → Done "of this drawing and this bar", נר חדש → **Stale**.
-576. ‏[DT14] השלבים Size, ‏Check ו-Why הם החלקים של Size & check. תג **Skipped** רק על שלב שדילגת עליו כשעשית שלב מאוחר יותר. ‏Alerts: ‏**Alert my plan** → Done "armed"; השהיית ה-stop → Waiting; הזזת הציור → Stale "at other prices".
-577. ‏[DT14] שלב Record: בלי History Run הכפתורים כבויים עם הסיבה; על BLOCK רק **Record as skipped**. ב-**Settings → Day trading → Desk** לבטל את שני התנאים: הכפתורים נפתחים, וההחלטה זהה לזו של Size & check. ‏**Desk steps shown**: שלב מוסתר נעלם והמונה קטן. ב-Bar Replay ‏"read only", והפעולות כבויות עם הסיבה.
-578. ‏[DT14] "how the desk works" פותח את דף ה-Learn, וה-? פותח את פרק המדריך עם הצילום.
+
+575. **[ממשק]** ‏[DT14] שלב Setup history: ‏Run → Done, אחרי כמה נרות "N bars ago"; הזזת ה-stop → **Stale**; ‏Run חדש → Done. ‏Run שנכשל מראה את הסיבה של ה-endpoint ("The History Run failed: …about a month of bars before the entry…"). שלב Odds: ‏Run → Done "of this drawing and this bar", נר חדש → **Stale**.
+576. **[ממשק]** ‏[DT14] השלבים Size, ‏Check ו-Why הם החלקים של Size & check. תג **Skipped** רק על שלב שדילגת עליו כשעשית שלב מאוחר יותר. ‏Alerts: ‏**Alert my plan** → Done "armed"; השהיית ה-stop → Waiting; הזזת הציור → Stale "at other prices".
+577. **[ממשק]** ‏[DT14] שלב Record: בלי History Run הכפתורים כבויים עם הסיבה; על BLOCK רק **Record as skipped**. ב-**Settings → Day trading → Desk** לבטל את שני התנאים: הכפתורים נפתחים, וההחלטה זהה לזו של Size & check. ‏**Desk steps shown**: שלב מוסתר נעלם והמונה קטן. ב-Bar Replay ‏"read only", והפעולות כבויות עם הסיבה.
+578. **[ממשק]** ‏[DT14] "how the desk works" פותח את דף ה-Learn, וה-? פותח את פרק המדריך עם הצילום.
 
 **סקילים של Claude (‏DT15)**
-579. ‏[DT15] התקנה:
+
+579. **[ידני]** ‏[DT15] התקנה:
    ```powershell
    cd $HOME\chartlab
    .\scripts\install-skills.ps1
    ```
    צפוי: "Copied 19 folders to …\.claude\skills" (18 סקילים ו-`chartlab-common`). ב-Claude Code, מכל תיקייה, ‏`/chartlab-` מראה 18 סקילים; סקילים אחרים לא נגעו.
-580. ‏[DT15] ‏ChartLab סגור: `/chartlab-plan AAPL --interval 1D --h 10` עונה בשורה אחת "ChartLab is not running at http://127.0.0.1:8000 …". פתוח, עם ציור: ‏`/chartlab-plan`, ‏`/chartlab-odds`, ‏`/chartlab-why`, ‏`/chartlab-size` ו-`/chartlab-check` עם אותם `--interval` ו-`--h`: אותם מספרים ואותן ספרות כמו הטאבים. בלי ציור: "No Trade plan drawing on AAPL: …".
-581. ‏[DT15] ‏`/chartlab-history AAPL --interval 5m --h 12 --setup orb`: ‏Wilson אחרי Šidák, פסק הדין ו-"Counted among the trials …: m = …"; ‏Run שני לא מגדיל את m. ‏`/chartlab-session`, ‏`/chartlab-orb` ו-`/chartlab-news AAPL`: השעון, הסורק עם גיל כל סגירה ושורת ה-survivorship, הכותרות עם התגים; ‏"New since you looked" בטאב לא זז.
-582. ‏[DT15] כתיבה: `/chartlab-alert-plan AAPL`, ‏`/chartlab-alerts` ‏(pause, ‏delete) ו-`/chartlab-journal record … --skipped`: ‏Claude מראה את הבקשה ("Nothing was sent. With --yes …") ושואל לפני כל אחת, ולא מציע הסתברות. הסקילים האלה לא רצים לבד.
-583. ‏[DT15] קריאה בלבד: `/chartlab-brief`, ‏`/chartlab-scan`, ‏`/chartlab-backtest` (עם השורה שהריצות נספרו), ‏`/chartlab-risk`, ‏`/chartlab-agents`, ‏`/chartlab-planner`. ב-Settings › Numbers ‏percent = 1 ספרה ו-Negative = brackets: הפלט עוקב כמו המסך.
-584. ‏[DT16] הסקילים שולחים את Settings כמו המסך: ‏Settings › Day trading › Sizing, ‏Max loss = ‏$50 ו-Min reward:risk = 2, ואז `/chartlab-size AAPL --interval 1D --h 10` ו-Size & check על אותו ציור: אותו מספר יחידות ואותו PASS/BLOCK. ‏Interval confidence = 80% ו-`/chartlab-history`: ‏"confidence 80%". ‏`/chartlab-session AAPL --interval 1D --k 3`: מסרב ("the session clock is for intraday bars only").
+580. **[ידני]** ‏[DT15] ‏ChartLab סגור: `/chartlab-plan AAPL --interval 1D --h 10` עונה בשורה אחת "ChartLab is not running at http://127.0.0.1:8000 …". פתוח, עם ציור: ‏`/chartlab-plan`, ‏`/chartlab-odds`, ‏`/chartlab-why`, ‏`/chartlab-size` ו-`/chartlab-check` עם אותם `--interval` ו-`--h`: אותם מספרים ואותן ספרות כמו הטאבים. בלי ציור: "No Trade plan drawing on AAPL: …".
+581. **[ידני]** ‏[DT15] ‏`/chartlab-history AAPL --interval 5m --h 12 --setup orb`: ‏Wilson אחרי Šidák, פסק הדין ו-"Counted among the trials …: m = …"; ‏Run שני לא מגדיל את m. ‏`/chartlab-session`, ‏`/chartlab-orb` ו-`/chartlab-news AAPL`: השעון, הסורק עם גיל כל סגירה ושורת ה-survivorship, הכותרות עם התגים; ‏"New since you looked" בטאב לא זז.
+582. **[ידני]** ‏[DT15] כתיבה: `/chartlab-alert-plan AAPL`, ‏`/chartlab-alerts` ‏(pause, ‏delete) ו-`/chartlab-journal record … --skipped`: ‏Claude מראה את הבקשה ("Nothing was sent. With --yes …") ושואל לפני כל אחת, ולא מציע הסתברות. הסקילים האלה לא רצים לבד.
+583. **[ידני]** ‏[DT15] קריאה בלבד: `/chartlab-brief`, ‏`/chartlab-scan`, ‏`/chartlab-backtest` (עם השורה שהריצות נספרו), ‏`/chartlab-risk`, ‏`/chartlab-agents`, ‏`/chartlab-planner`. ב-Settings › Numbers ‏percent = 1 ספרה ו-Negative = brackets: הפלט עוקב כמו המסך.
+584. **[ידני]** ‏[DT16] הסקילים שולחים את Settings כמו המסך: ‏Settings › Day trading › Sizing, ‏Max loss = ‏$50 ו-Min reward:risk = 2, ואז `/chartlab-size AAPL --interval 1D --h 10` ו-Size & check על אותו ציור: אותו מספר יחידות ואותו PASS/BLOCK. ‏Interval confidence = 80% ו-`/chartlab-history`: ‏"confidence 80%". ‏`/chartlab-session AAPL --interval 1D --k 3`: מסרב ("the session clock is for intraday bars only").
 
 **הבדיקות על Windows**
-585. ‏[DT16] כל הבדיקות של Phase DT:
+
+585. **[ידני]** ‏[DT16] כל הבדיקות של Phase DT:
    ```powershell
    cd $HOME\chartlab
    cd backend; uv run python -m pytest tests/unit/analysis tests/unit/data tests/golden tests/property tests/api/test_setup_history.py tests/api/test_session_clock.py tests/api/test_trade_plan.py tests/api/test_trade_size.py tests/api/test_scan.py tests/api/test_alerts.py tests/api/test_news_before_trade.py tests/api/test_odds.py tests/api/test_why.py tests/api/test_journal.py tests/api/test_desk.py tests/api/test_learn.py tests/skills tests/unit/test_learn_pages.py tests/unit/test_guide.py tests/unit/test_alpaca_safety.py tests/unit/storage tests/unit/test_odds.py tests/unit/test_setup_history.py; cd ..
@@ -654,109 +614,82 @@
 מעבר אחד על כל Phase DEF, במקום הרשימות של כל סבב (הן עברו כמו שהן ל-`docs/history/handoff-log.md`, בסוף הקובץ). כל צעד מסומן בסבב שלו. לפני שמתחילים: Settings → **Reset all**, ו-Planner → Market plan → **Reset**, כדי שהערכים יהיו של האפליקציה.
 
 *הדיאלוג*
-586. ‏[DEF0] להפעיל את האפליקציה מהאייקון. ה-theme וה-accent שבחרת לפני Phase DEF נשארו (הם עברו מהדפדפן למסמך ב-`app.db` בפתיחה הראשונה).
-587. ‏[DEF0, ‏DEF11] ללחוץ על גלגל השיניים (**Settings**): הדיאלוג גבוה, ובצד שמאל 19 סעיפים: ‏General, ‏Appearance, ‏Chart, ‏Numbers, ‏Dates & time, ‏Currency, ‏Day trading, ‏Market data, ‏Calculations, ‏Backtests, ‏Planner, ‏Equity, ‏Agents, ‏Claude, ‏Indicators & drawings, ‏My defaults, ‏Storage, ‏Keys & privacy ו-About. הדיאלוג נפתח על General. ‏↑ ו-↓ עוברים ביניהם. בחלון נמוך (למשל 800px גובה) הרשימה נגללת ואפשר להגיע ל-About. ה-`?` בכותרת פותח את הסעיף המתאים בפרק **Settings** במדריך.
-588. ‏[DEF0, ‏DEF1, ‏DEF2, ‏DEF11] בשדה **Search settings**: ‏`zone` נותן "Time zone · Dates & time" (לחיצה פותחת את הסעיף), ‏`round` נותן "Rounding · Numbers", ‏`log` נותן "Log level · Keys & privacy", ו-`qwerty` נותן "No setting matches “qwerty”.".
+586. **[ידני]** ‏[DEF0] להפעיל את האפליקציה מהאייקון. ה-theme וה-accent שבחרת לפני Phase DEF נשארו (הם עברו מהדפדפן למסמך ב-`app.db` בפתיחה הראשונה).
+587. **[ממשק]** ‏[DEF0, ‏DEF11] ללחוץ על גלגל השיניים (**Settings**): הדיאלוג גבוה, ובצד שמאל 19 סעיפים: ‏General, ‏Appearance, ‏Chart, ‏Numbers, ‏Dates & time, ‏Currency, ‏Day trading, ‏Market data, ‏Calculations, ‏Backtests, ‏Planner, ‏Equity, ‏Agents, ‏Claude, ‏Indicators & drawings, ‏My defaults, ‏Storage, ‏Keys & privacy ו-About. הדיאלוג נפתח על General. ‏↑ ו-↓ עוברים ביניהם. בחלון נמוך (למשל 800px גובה) הרשימה נגללת ואפשר להגיע ל-About. ה-`?` בכותרת פותח את הסעיף המתאים בפרק **Settings** במדריך.
+   **הערת OP3:** ב-Settings יש עכשיו 22 סעיפים, לא 19.
+588. **[ממשק]** ‏[DEF0, ‏DEF1, ‏DEF2, ‏DEF11] בשדה **Search settings**: ‏`zone` נותן "Time zone · Dates & time" (לחיצה פותחת את הסעיף), ‏`round` נותן "Rounding · Numbers", ‏`log` נותן "Log level · Keys & privacy", ו-`qwerty` נותן "No setting matches “qwerty”.".
 
 *General*
-589. ‏[DEF3] בלי שינוי, הכול מתנהג כמו לפני Phase DEF: הגרף בפתיחה, הסשן האחרון חוזר, הודעות נשארות 5 שניות, אין צלילים.
-590. ‏[DEF3] ‏**Start-up view** = Markets: לסגור את הדפדפן ולפתוח את `http://localhost:5173/` (בלי `#`): נפתח Markets. כתובת עם `#/chart` עדיין פותחת את הגרף (כתובת תמיד מנצחת). שינוי ההגדרה עצמו לא מזיז את המסך שמאחורי הדיאלוג. ‏**Planner opens on** = Last tab: ה-Planner נפתח על הטאב האחרון שהיה פתוח. להחזיר את Start-up view ל-Chart.
-591. ‏[DEF3] ‏**Ask before** = Always: הסרה של אינדיקטור אחד (או שרטוט, או התראה) שואלת קודם; Cancel משאיר אותו, Remove מסיר, ו-Undo בהודעה מחזיר. גם Reset section, ‏Reset all, ‏Reset של ה-Planner וטעינת תרחיש שואלים. ‏Never (Undo only): גם הסרה של כמה פריטים יחד לא שואלת.
-592. ‏[DEF3] ‏**Messages stay** = 15 seconds: הודעה נשארת 15 שניות. ‏Until closed: הודעה נשארת עם כפתור × עד שסוגרים אותה. הודעה עם Undo או Show נשארת לפחות 5 שניות גם כשנבחר 3.
-593. ‏[DEF3] ‏**Sounds**: לסמן Alert fired, להזיז את **Volume** וללחוץ **Test sound**: נשמע צליל. לכל אירוע (התראה, ריצה ארוכה שנגמרה, המלצות חדשות) צליל משלו.
-594. ‏[DEF3] ‏**Browser notifications**: ללחוץ **Allow notifications** ולאשר בדפדפן. כשהלשונית של ChartLab מוסתרת והתראה נורית, מופיעה התראה של Windows. אם הדפדפן חסם, מופיעה שורה שמסבירה איך לאפשר.
+589. **[ממשק]** ‏[DEF3] בלי שינוי, הכול מתנהג כמו לפני Phase DEF: הגרף בפתיחה, הסשן האחרון חוזר, הודעות נשארות 5 שניות, אין צלילים.
+590. **[ממשק]** ‏[DEF3] ‏**Start-up view** = Markets: לסגור את הדפדפן ולפתוח את `http://localhost:5173/` (בלי `#`): נפתח Markets. כתובת עם `#/chart` עדיין פותחת את הגרף (כתובת תמיד מנצחת). שינוי ההגדרה עצמו לא מזיז את המסך שמאחורי הדיאלוג. ‏**Planner opens on** = Last tab: ה-Planner נפתח על הטאב האחרון שהיה פתוח. להחזיר את Start-up view ל-Chart.
+591. **[ממשק]** ‏[DEF3] ‏**Ask before** = Always: הסרה של אינדיקטור אחד (או שרטוט, או התראה) שואלת קודם; Cancel משאיר אותו, Remove מסיר, ו-Undo בהודעה מחזיר. גם Reset section, ‏Reset all, ‏Reset של ה-Planner וטעינת תרחיש שואלים. ‏Never (Undo only): גם הסרה של כמה פריטים יחד לא שואלת.
+593. **[ידני]** ‏[DEF3] ‏**Sounds**: לסמן Alert fired, להזיז את **Volume** וללחוץ **Test sound**: נשמע צליל. לכל אירוע (התראה, ריצה ארוכה שנגמרה, המלצות חדשות) צליל משלו.
+594. **[ידני]** ‏[DEF3] ‏**Browser notifications**: ללחוץ **Allow notifications** ולאשר בדפדפן. כשהלשונית של ChartLab מוסתרת והתראה נורית, מופיעה התראה של Windows. אם הדפדפן חסם, מופיעה שורה שמסבירה איך לאפשר.
 
 *Appearance*
-595. ‏[DEF0] לבחור Paper, ואחר כך **Reset section**: חוזר ל-Dark, והודעה עם **Undo** מחזירה את Paper.
-596. ‏[DEF3] ‏**Density** = Comfortable: הכפתורים והשדות גבוהים יותר (‏32px), הטקסט באותו גודל. ‏**Motion** = Reduced: בלי אנימציות, גם כש-Windows לא מבקש. ‏**Focus ring** = Bold: טבעת המיקוד ב-Tab עבה יותר.
-597. ‏[DEF3] ‏**Gain and loss colors** = Red up, green down: הצבעים מתהפכים ב-watchlist, ב-Markets, בטבלאות, בנרות (אם לא נבחרו צבעי נרות משלך) ובתצוגות המקדימות של ה-Theme. ‏Blue up, orange down: כחול/כתום, וזוג ה-Correlation עובר לסגול/טורקיז. שגיאות נשארות אדומות. ‏**Gain and loss text** = Bold.
-598. ‏[DEF3] ‏**Font**, ‏**Numbers font** ו-**Chart text** (‏10 עד 16 px, או Follow text size): הטקסט של האפליקציה ושל הגרף מתעדכן מיד. גופן שלא מותקן במחשב נופל לגופן של היום. ‏**Watchlist heatmap**: ‏Off, ‏Subtle, ‏Normal (היום) או Strong.
+596. **[ממשק]** ‏[DEF3] ‏**Density** = Comfortable: הכפתורים והשדות גבוהים יותר (‏32px), הטקסט באותו גודל. ‏**Motion** = Reduced: בלי אנימציות, גם כש-Windows לא מבקש. ‏**Focus ring** = Bold: טבעת המיקוד ב-Tab עבה יותר.
+597. **[ממשק]** ‏[DEF3] ‏**Gain and loss colors** = Red up, green down: הצבעים מתהפכים ב-watchlist, ב-Markets, בטבלאות, בנרות (אם לא נבחרו צבעי נרות משלך) ובתצוגות המקדימות של ה-Theme. ‏Blue up, orange down: כחול/כתום, וזוג ה-Correlation עובר לסגול/טורקיז. שגיאות נשארות אדומות. ‏**Gain and loss text** = Bold.
+598. **[ממשק]** ‏[DEF3] ‏**Font**, ‏**Numbers font** ו-**Chart text** (‏10 עד 16 px, או Follow text size): הטקסט של האפליקציה ושל הגרף מתעדכן מיד. גופן שלא מותקן במחשב נופל לגופן של היום. ‏**Watchlist heatmap**: ‏Off, ‏Subtle, ‏Normal (היום) או Strong.
 
 *Chart*
-599. ‏[DEF4] מתחת ל-Candles, ‏Last price line ו-Volume: ‏**Grid lines**, ‏**Crosshair**, ‏**Legend values**, ‏**Bars at opening** (150), ‏**Right margin (bars)** (5), ‏**Session breaks** ו-**Countdown** (שניהם כבויים); אחריהם **Grid of charts**, ‏**New chart** ו-**Default chart** ("No default chart"). בלי שינוי, הגרף נראה כמו לפני Phase DEF.
-600. ‏[DEF4] ‏**Grid lines** = Horizontal: הקווים האנכיים נעלמים מיד בכל הגרפים הפתוחים; ‏Off: אין רשת. ‏**Crosshair** = Magnet to close: הקו האופקי נצמד ל-close; ‏Magnet to OHLC: ל-O/H/L/C הקרוב. ‏**Legend values** = Change only: רק השינוי; ‏Prices only: רק O H L C.
-601. ‏[DEF4] ‏**Bars at opening** = 300: אחרי Reset chart view (‏Alt+R) רואים בערך 300 נרות. ‏**Right margin** = 30: רווח של 30 נרות אחרי הנר האחרון, גם אחרי כפתור טווח (1M). ערך כמו 80 מסומן ולא נשמר.
-602. ‏[DEF4] ‏**Session breaks** ב-5m (או 1h): קו מקווקו דק בצבע הרשת לפני הנר הראשון של כל יום (ביום של הבורסה; ב-BTC לפי UTC). ב-1D אין קווים.
-603. ‏[DEF4] ‏**Countdown** בזמן שהשוק פתוח (או על BTC בכל שעה), ב-5m: מתחת לתווית המחיר האחרון יש תווית שסופרת `mm:ss` עד סגירת הנר. ב-1D היא סופרת עד 16:00 (‏`h:mm:ss`). כשהשוק סגור, ב-1W וב-1M אין תווית. על חוזה (ES) בערב, אחרי פתיחת הסשן, היא סופרת עד 17:00 של מחר.
-604. ‏[DEF4] ‏**Grid of charts**: ‏Split, columns = 60%, ולבחור **Two charts side by side**: הקו בין הגרפים ב-60%. לגרור אותו ואז לחיצה כפולה: חוזר ל-60%. לבטל **Small chart**: גרפים קטנים מקבלים legend מלא. ‏Small chart under width = 900: גם גרף ברוחב 640 נחשב קטן.
-605. ‏[DEF4] להוסיף SMA ו-RSI, לעבור ל-1W ול-Line. קליק ימני על הגרף → **Save as default chart**: הודעה עם Undo. ‏Undo: אין default chart. לשמור שוב.
-606. ‏[DEF4] לחזור ל-1D, ‏Candles, בלי האינדיקטורים. ‏**Chart grid → Four charts**: הגרף הפתוח לא השתנה, ושלושת החדשים על אותו סמל ב-1W, ‏Line, עם SMA ו-RSI. עם **Sync interval** פעיל, החדשים מקבלים את ה-interval של הגרף הפעיל. אינדיקטור שנוסף לגרף הפעיל לא מתנגש עם אלה של החדשים (כל אחד נמחק לבד).
-607. ‏[DEF4] ‏**Default chart** בסעיף: ה-interval, ה-type, ה-source, ה-scale והאינדיקטורים מוצגים וניתנים לשינוי (Remove מסיר אינדיקטור). ‏**Layout** (ובחלון צר גם More) מכיל **Save as default chart** ו-**Reset default chart**; ‏Reset default chart (עם Ask before = Always שואל קודם), ו-Undo בהודעה מחזיר. גם Reset section ו-Reset all מאפסים אותו, עם Undo.
-608. ‏[DEF3, ‏DEF4] ‏**General → Restore the last session** כבוי, **Start-up symbol** (אפשר להקליד `spx`, והשדה מראה SPX) ו-**Start-up interval** = 1W, ולרענן: גרף אחד לפי ה-default chart, על הסמל וה-interval שנבחרו. להחזיר את Restore the last session.
-
-*Numbers*
-609. ‏[DEF1] בראש הסעיף טבלת **Preview**, שורה לכל סוג (Price, ‏Change, ‏P&L, ‏Ratio וכו') ועמודות 2.345, ‏−2.345, ‏1,234,567.891 ו-0. בלי שינוי, הכול נראה כמו לפני Phase DEF (2.35, ‏+2.35%, ‏0.00).
-610. ‏[DEF1] ‏**Rounding** = Half to even: בשורה Number, ‏2.345 הופך ל-2.34. ‏**Digits after the point › Ratio** = 0: השורה Ratio מראה 2 ו-1,234,568. ב-Percent ו-Money יש רק 0 עד 2; ב-Statistic וב-₪/$ rate עד 4.
-611. ‏[DEF1] ‏**Thousands separator** = Narrow space, ‏**Negative numbers** = Brackets, ‏**Zero** = Bare: ‏(2.34), ‏1 234 567.89 ו-0. לסגור את הדיאלוג: ה-watchlist, ה-Data window וה-KPI של Backtest מתעדכנים מיד, בלי רענון.
-612. ‏[DEF1] ‏**Prices** = Fixed digits for every price, ‏**Price digits** = 4: המקרא, ציר המחיר וה-crosshair מראים 4 ספרות. לחזור ל-By the symbol’s tick.
-613. ‏[DEF1] ‏**Negative numbers** = Red only, where coloured: השינוי היומי ב-watchlist וב-legend באדום בלי מינוס; טקסט שאינו צבוע (השורה Number בתצוגה) שומר את המינוס. לכבות **Color gains and losses**: רווח והפסד בצבע הטקסט הרגיל, והמינוס חוזר. לכבות **Plus sign on gains**: ‏+2.35% הופך ל-2.35%.
-614. ‏[DEF1] ‏**Large numbers** = Compact from 1M: בשורה Number, ‏1,234,567.891 הופך ל-1.23M; ה-Volume תמיד מקוצר.
-615. ‏[DEF1] קליק ימני על הגרף → **Copy price** (עם Narrow space): בלוח נשאר מספר נקי בלי רווחים. ב-Agents, הטקסט של הערה חדשה כתוב לפי ההגדרות (למשל סוגריים).
-616. ‏[DEF1] ‏**Reset section**: הכול חוזר לברירת המחדל, ו-Undo מחזיר.
-
-*Dates & time*
-617. ‏[DEF2] ‏**Time zone** נמצא כאן (עבר מ-Chart, והערך השמור עבר איתו). בלי שינוי: ‏20/11/2026, שעון 24 שעות, השבוע מתחיל ביום ראשון.
-618. ‏[DEF2] ‏**Date format** = YYYY-MM-DD: התצוגה, ה-Data window, טבלאות ה-trades, ה-crosshair (‏2026-11-20 16:30) ושדות התאריך (ה-placeholder ‏YYYY-MM-DD) מתעדכנים מיד. בשדה תאריך אפשר להקליד 20261120 והוא הופך ל-2026-11-20. ‏ISO נקרא תמיד, בכל פורמט.
-619. ‏[DEF2] ‏**Date format** = Month’s name: ‏"20 Nov 2026", וחודש לבד ‏"Nov 2026" (ב-Planner, ‏Rate scenario › Period from). ‏MM/DD/YYYY: ‏11/20/2026, ו-11/20/2026 שמוקלד נקרא נכון.
-620. ‏[DEF2] ‏**Clock** = 12 hours: השעון בשורה התחתונה (‏4:30:05 PM UTC+2), שעות הציר של גרף תוך-יומי וה-crosshair ב-AM/PM. התוויות הקצרות של הציר (שנה, חודש, יום) נשארות.
-621. ‏[DEF2] ‏**Week starts on** = Monday: ה-DatePicker מתחיל ב-Mo. ב-Backtest על BTC-USD, בטאב Performance, הריבועים היומיים מתחילים ביום שני (ובראשון כשההגדרה היא Sunday). במניה (שני עד שישי) אין שורת ראשון.
-622. ‏[DEF2] ‏**Seconds**: בברירת המחדל, התראה שנורתה ב-14:30:05 מראה את השניות. ‏Clock and every event: כל זמן אירוע עם שניות. ‏Nowhere: השעון בלי שניות, אבל נרות של 1s עד 30s עדיין מראים אותן.
-623. ‏[DEF2] לסמן **Relative times on events**: בהתראות, בחדשות, ב-Practice (saved), ב-Recommendations ("made by the scheduled run at") ובביקורות של הסוכן מופיע "3 min ago" עד שבוע, ומעבר לשבוע התאריך. מעבר עם העכבר מראה את הזמן המלא. מתעדכן כל דקה.
-624. ‏[DEF2] ‏**Reset section** מחזיר גם את ה-Time zone, ו-Undo מחזיר.
-
-*Currency*
-625. ‏[DEF2] ‏**Shekel sign** = ILS נותן ‏ILS 1,234.00 (עם רווח), ו-**Sign’s place** = After נותן ‏1,234.00 ILS ו-‏−1,234.00 ILS. ב-Planner וב-Agents הסכומים מתעדכנים מיד, וגם היחידה בתוך שדות הכסף (‏₪ הופך ל-ILS). ‏**Dollar sign** = USD: ‏USD 5.00. הערה חדשה של הסוכן נכתבת באותה צורה.
-626. ‏[DEF5] ‏**Home currency** = Dollars, ו-**Totals in both currencies on the summary cards**: בתצוגה המקדימה "A card’s total" = `$… (₪12,345.00)`. בכרטיסים של Market plan, ‏Equity וחשבון הנייר הסכומים בדולר, והשקלים בסוגריים. ‏**Euro sign** ו-**Pound sign** משנים את שורות Euros ו-Pounds, ו-"Pence (London)" נכתב `1,234.50p`. ‏Reset section.
+599. **[ממשק]** ‏[DEF4] מתחת ל-Candles, ‏Last price line ו-Volume: ‏**Grid lines**, ‏**Crosshair**, ‏**Legend values**, ‏**Bars at opening** (150), ‏**Right margin (bars)** (5), ‏**Session breaks** ו-**Countdown** (שניהם כבויים); אחריהם **Grid of charts**, ‏**New chart** ו-**Default chart** ("No default chart"). בלי שינוי, הגרף נראה כמו לפני Phase DEF.
+600. **[ממשק]** ‏[DEF4] ‏**Grid lines** = Horizontal: הקווים האנכיים נעלמים מיד בכל הגרפים הפתוחים; ‏Off: אין רשת. ‏**Crosshair** = Magnet to close: הקו האופקי נצמד ל-close; ‏Magnet to OHLC: ל-O/H/L/C הקרוב. ‏**Legend values** = Change only: רק השינוי; ‏Prices only: רק O H L C.
+601. **[ממשק]** ‏[DEF4] ‏**Bars at opening** = 300: אחרי Reset chart view (‏Alt+R) רואים בערך 300 נרות. ‏**Right margin** = 30: רווח של 30 נרות אחרי הנר האחרון, גם אחרי כפתור טווח (1M). ערך כמו 80 מסומן ולא נשמר.
+602. **[ממשק]** ‏[DEF4] ‏**Session breaks** ב-5m (או 1h): קו מקווקו דק בצבע הרשת לפני הנר הראשון של כל יום (ביום של הבורסה; ב-BTC לפי UTC). ב-1D אין קווים.
+603. **[ידני]** ‏[DEF4] ‏**Countdown** בזמן שהשוק פתוח (או על BTC בכל שעה), ב-5m: מתחת לתווית המחיר האחרון יש תווית שסופרת `mm:ss` עד סגירת הנר. ב-1D היא סופרת עד 16:00 (‏`h:mm:ss`). כשהשוק סגור, ב-1W וב-1M אין תווית. על חוזה (ES) בערב, אחרי פתיחת הסשן, היא סופרת עד 17:00 של מחר.
+604. **[ממשק]** ‏[DEF4] ‏**Grid of charts**: ‏Split, columns = 60%, ולבחור **Two charts side by side**: הקו בין הגרפים ב-60%. לגרור אותו ואז לחיצה כפולה: חוזר ל-60%. לבטל **Small chart**: גרפים קטנים מקבלים legend מלא. ‏Small chart under width = 900: גם גרף ברוחב 640 נחשב קטן.
+607. **[ממשק]** ‏[DEF4] ‏**Default chart** בסעיף: ה-interval, ה-type, ה-source, ה-scale והאינדיקטורים מוצגים וניתנים לשינוי (Remove מסיר אינדיקטור). ‏**Layout** (ובחלון צר גם More) מכיל **Save as default chart** ו-**Reset default chart**; ‏Reset default chart (עם Ask before = Always שואל קודם), ו-Undo בהודעה מחזיר. גם Reset section ו-Reset all מאפסים אותו, עם Undo.
+611. **[ממשק]** ‏[DEF1] ‏**Thousands separator** = Narrow space, ‏**Negative numbers** = Brackets, ‏**Zero** = Bare: ‏(2.34), ‏1 234 567.89 ו-0. לסגור את הדיאלוג: ה-watchlist, ה-Data window וה-KPI של Backtest מתעדכנים מיד, בלי רענון.
+612. **[ממשק]** ‏[DEF1] ‏**Prices** = Fixed digits for every price, ‏**Price digits** = 4: המקרא, ציר המחיר וה-crosshair מראים 4 ספרות. לחזור ל-By the symbol’s tick.
+613. **[ממשק]** ‏[DEF1] ‏**Negative numbers** = Red only, where coloured: השינוי היומי ב-watchlist וב-legend באדום בלי מינוס; טקסט שאינו צבוע (השורה Number בתצוגה) שומר את המינוס. לכבות **Color gains and losses**: רווח והפסד בצבע הטקסט הרגיל, והמינוס חוזר. לכבות **Plus sign on gains**: ‏+2.35% הופך ל-2.35%.
+615. **[ממשק]** ‏[DEF1] קליק ימני על הגרף → **Copy price** (עם Narrow space): בלוח נשאר מספר נקי בלי רווחים. ב-Agents, הטקסט של הערה חדשה כתוב לפי ההגדרות (למשל סוגריים).
+618. **[ממשק]** ‏[DEF2] ‏**Date format** = YYYY-MM-DD: התצוגה, ה-Data window, טבלאות ה-trades, ה-crosshair (‏2026-11-20 16:30) ושדות התאריך (ה-placeholder ‏YYYY-MM-DD) מתעדכנים מיד. בשדה תאריך אפשר להקליד 20261120 והוא הופך ל-2026-11-20. ‏ISO נקרא תמיד, בכל פורמט.
+619. **[ממשק]** ‏[DEF2] ‏**Date format** = Month’s name: ‏"20 Nov 2026", וחודש לבד ‏"Nov 2026" (ב-Planner, ‏Rate scenario › Period from). ‏MM/DD/YYYY: ‏11/20/2026, ו-11/20/2026 שמוקלד נקרא נכון.
+623. **[ממשק]** ‏[DEF2] לסמן **Relative times on events**: בהתראות, בחדשות, ב-Practice (saved), ב-Recommendations ("made by the scheduled run at") ובביקורות של הסוכן מופיע "3 min ago" עד שבוע, ומעבר לשבוע התאריך. מעבר עם העכבר מראה את הזמן המלא. מתעדכן כל דקה.
+625. **[ממשק]** ‏[DEF2] ‏**Shekel sign** = ILS נותן ‏ILS 1,234.00 (עם רווח), ו-**Sign’s place** = After נותן ‏1,234.00 ILS ו-‏−1,234.00 ILS. ב-Planner וב-Agents הסכומים מתעדכנים מיד, וגם היחידה בתוך שדות הכסף (‏₪ הופך ל-ILS). ‏**Dollar sign** = USD: ‏USD 5.00. הערה חדשה של הסוכן נכתבת באותה צורה.
+626. **[ממשק]** ‏[DEF5] ‏**Home currency** = Dollars, ו-**Totals in both currencies on the summary cards**: בתצוגה המקדימה "A card’s total" = `$… (₪12,345.00)`. בכרטיסים של Market plan, ‏Equity וחשבון הנייר הסכומים בדולר, והשקלים בסוגריים. ‏**Euro sign** ו-**Pound sign** משנים את שורות Euros ו-Pounds, ו-"Pence (London)" נכתב `1,234.50p`. ‏Reset section.
 
 *Day trading* (שאר הסעיף נבדק במסלולי DT)
-627. ‏[DEF8] ‏**Alert checks**: ‏Price check, ‏Indicator check, ‏Cooldown, ‏Screen refresh, ‏History size ו-Delete dated alerts after, עם הערכים של לפני Phase DEF (15 ש', 60 ש', 60 ש', 5 ש', 200, 7). ‏Price check = 60: התראת זמן (opening bell) עדיין מצלצלת בזמן.
-628. ‏[DEF8] ‏**News**: ‏Show news marks (כבוי) הוא אותו מתג כמו זה שבמקרא של הגרף; להדליק באחד ולראות שהשני דלוק. ‏Earnings headlines shown = 5: בטאב News מופיעות 5 כותרות earnings.
+627. **[ממשק]** ‏[DEF8] ‏**Alert checks**: ‏Price check, ‏Indicator check, ‏Cooldown, ‏Screen refresh, ‏History size ו-Delete dated alerts after, עם הערכים של לפני Phase DEF (15 ש', 60 ש', 60 ש', 5 ש', 200, 7). ‏Price check = 60: התראת זמן (opening bell) עדיין מצלצלת בזמן.
+628. **[ממשק]** ‏[DEF8] ‏**News**: ‏Show news marks (כבוי) הוא אותו מתג כמו זה שבמקרא של הגרף; להדליק באחד ולראות שהשני דלוק. ‏Earnings headlines shown = 5: בטאב News מופיעות 5 כותרות earnings.
 
 *Market data*
-629. ‏[DEF5, ‏DEF11] רשימת ה-providers לפי הסדר (Yahoo, ‏Alpaca, ‏Tiingo). ליד כל אחד רק "No key needed", ‏"Key set" או "No key:" עם הפקודה (`.\scripts\alpaca-keys.ps1`), מאותה רשימה כמו ב-Keys & privacy (צעד 665). המפתח עצמו לא מופיע בשום מקום. ‏provider בלי מפתח כבוי, ואי אפשר לסמן אותו.
-630. ‏[DEF5] ‏**Move Alpaca up** (או לבטל את Tiingo): ההודעה "The providers and Offline apply after a restart of ChartLab.". לסגור את ChartLab ולפתוח מהקיצור: ההודעה נעלמה והשרשרת החדשה פועלת. ‏**Use .env’s order** מחזיר ל-`DATA_PROVIDERS`. גם **Offline** מחכה ל-restart, ו-`OFFLINE=1` ב-`.env` תמיד גובר.
-631. ‏[DEF5] ‏**Watchlist prices every** = 5 seconds: ה-watchlist מתעדכן כל 5 שניות מיד, בלי restart. ‏**Headlines every** = 15. ‏**Other bars cached** ו-**Bank of Israel series kept** מראים את הערך של `.env` עם **Use .env’s (…)**. ‏**Backfill from**: השנים כתובות בלי פסיק (2016).
-632. ‏[DEF5] ‏**Dollar rate source**: מתחת לשדה "USD/ILS 3.xxx on <date> (Bank of Israel)". לבחור **Yahoo**: השורה מתחלפת מיד לשער ולמקור של Yahoo.
-633. ‏[DEF5] ‏Planner → Market plan (אחרי ה-Reset שבפתיחה), להריץ. בכרטיס Net value, ב-hover: "Dollar rate: the Bank of Israel (Yahoo after its last day)…". לשנות ב-Settings ל-Yahoo: תוכנית שלא נערכה עוברת ל-Yahoo. לערוך שדה אחד (או משיכה ב-Withdraw), ולהחזיר את Settings ל-Bank of Israel: התוכנית נשארת עם Yahoo. תוכנית ששמורה מלפני DEF5 נשארת עם Yahoo, עד Reset. חשבונות הנייר (Agents) ו-Evaluation נשארים על השער הרשמי של בנק ישראל.
+630. **[ידני]** ‏[DEF5] ‏**Move Alpaca up** (או לבטל את Tiingo): ההודעה "The providers and Offline apply after a restart of ChartLab.". לסגור את ChartLab ולפתוח מהקיצור: ההודעה נעלמה והשרשרת החדשה פועלת. ‏**Use .env’s order** מחזיר ל-`DATA_PROVIDERS`. גם **Offline** מחכה ל-restart, ו-`OFFLINE=1` ב-`.env` תמיד גובר.
+631. **[ממשק]** ‏[DEF5] ‏**Watchlist prices every** = 5 seconds: ה-watchlist מתעדכן כל 5 שניות מיד, בלי restart. ‏**Headlines every** = 15. ‏**Other bars cached** ו-**Bank of Israel series kept** מראים את הערך של `.env` עם **Use .env’s (…)**. ‏**Backfill from**: השנים כתובות בלי פסיק (2016).
+633. **[ממשק]** ‏[DEF5] ‏Planner → Market plan (אחרי ה-Reset שבפתיחה), להריץ. בכרטיס Net value, ב-hover: "Dollar rate: the Bank of Israel (Yahoo after its last day)…". לשנות ב-Settings ל-Yahoo: תוכנית שלא נערכה עוברת ל-Yahoo. לערוך שדה אחד (או משיכה ב-Withdraw), ולהחזיר את Settings ל-Bank of Israel: התוכנית נשארת עם Yahoo. תוכנית ששמורה מלפני DEF5 נשארת עם Yahoo, עד Reset. חשבונות הנייר (Agents) ו-Evaluation נשארים על השער הרשמי של בנק ישראל.
 
 *Calculations*
-634. ‏[DEF6] שלוש קבוצות. ‏**Metrics of a run**: ‏Annualisation = "Measured from the bars (365.25 days)", ‏Risk-free rate = 0, ‏Standard deviation = "Sample (n − 1)". ‏**VaR levels**: שש תיבות (80.00% עד 99.50%), ‏90.00%, ‏95.00% ו-99.00% מסומנות; אי אפשר לסמן רביעית או לבטל את האחרונה. ‏**Resampling and holdout**: ‏Luck check draws = 1,000, ‏Seed = 0, ‏Held out = 30, ‏Trades a leaderboard row needs = 30.
-635. ‏[DEF6] בטאב Strategy לבחור את "Example: MA 20/50 cross with the weekly trend" על AAPL ‏1D, ובאזור Backtest ללחוץ **Reset to app default** ("Back to the app’s default."). ‏**Run backtest**: להעתיק את ה-Sharpe מטאב Performance. מתחת לתוצאות אין שורה "computed with".
-636. ‏[DEF6] ‏Risk-free rate = 4 ו-Enter: התוצאה שעל המסך לא זזה. ‏**Run backtest** שוב: ה-Sharpe וה-Sortino נמוכים יותר, ה-CAGR, העסקאות וההון זהים, ומתחת לתוצאות: "The volatility, Sharpe and Sortino computed with a risk-free rate of 4.00% a year (Settings › Calculations)." גם ב-Sweep, ב-Walk-forward וב-Research מופיעה אותה שורה.
-637. ‏[DEF6] ‏Annualisation = "252 trading days" ו-Standard deviation = "Population (n)": ריצה חדשה אומרת "computed with years of 252 trading days, a risk-free rate of 4.00% a year, the population standard deviation (n)". ה-Deflated Sharpe ומספר ה-trials לא משתנים בגלל ההגדרה.
-638. ‏[DEF6] ‏Luck check draws = 500 ו-Seed = 7, ואז Evaluate → Luck: "Redrawn 500 times from seed 7.". שתי ריצות עם אותו seed נותנות בדיוק אותם מספרים.
-639. ‏[DEF6] ‏VaR levels: לבטל 90.00% ולסמן 97.50%. בטאב Risk ה-Confidence מציע רק 95.00%, ‏97.50% ו-99.00%, וכל הטבלאות (כולל ה-backtest של ה-VaR) בשלוש הרמות האלה. ‏My default של Risk עם רמה שלא נבחרה נפתח ברמה הקרובה ביותר.
-640. ‏[DEF6] ‏Held out = 20: ב-Ideas הטקסט אומר "80%" in sample; ב-Leaderboard הפופאפ "How the leaderboard ranks" אומר "the last 20% of the span" ושההגדרות שייכות לריצה חדשה. ריצה שנעצרה עם 30: הכפתור הופך מ-Resume ל-Run, עם ההערה ש-Run מחליף את הריצה האחרונה. ‏Trades a leaderboard row needs = 40: שורה עם פחות עסקאות בריצה חדשה אומרת "(40 needed)". ‏Reset section: הכול חוזר, וריצה חדשה בלי השורה "computed with".
+634. **[ממשק]** ‏[DEF6] שלוש קבוצות. ‏**Metrics of a run**: ‏Annualisation = "Measured from the bars (365.25 days)", ‏Risk-free rate = 0, ‏Standard deviation = "Sample (n − 1)". ‏**VaR levels**: שש תיבות (80.00% עד 99.50%), ‏90.00%, ‏95.00% ו-99.00% מסומנות; אי אפשר לסמן רביעית או לבטל את האחרונה. ‏**Resampling and holdout**: ‏Luck check draws = 1,000, ‏Seed = 0, ‏Held out = 30, ‏Trades a leaderboard row needs = 30.
+635. **[ממשק]** ‏[DEF6] בטאב Strategy לבחור את "Example: MA 20/50 cross with the weekly trend" על AAPL ‏1D, ובאזור Backtest ללחוץ **Reset to app default** ("Back to the app’s default."). ‏**Run backtest**: להעתיק את ה-Sharpe מטאב Performance. מתחת לתוצאות אין שורה "computed with".
+636. **[ממשק]** ‏[DEF6] ‏Risk-free rate = 4 ו-Enter: התוצאה שעל המסך לא זזה. ‏**Run backtest** שוב: ה-Sharpe וה-Sortino נמוכים יותר, ה-CAGR, העסקאות וההון זהים, ומתחת לתוצאות: "The volatility, Sharpe and Sortino computed with a risk-free rate of 4.00% a year (Settings › Calculations)." גם ב-Sweep, ב-Walk-forward וב-Research מופיעה אותה שורה.
+638. **[ממשק]** ‏[DEF6] ‏Luck check draws = 500 ו-Seed = 7, ואז Evaluate → Luck: "Redrawn 500 times from seed 7.". שתי ריצות עם אותו seed נותנות בדיוק אותם מספרים.
+639. **[ממשק]** ‏[DEF6] ‏VaR levels: לבטל 90.00% ולסמן 97.50%. בטאב Risk ה-Confidence מציע רק 95.00%, ‏97.50% ו-99.00%, וכל הטבלאות (כולל ה-backtest של ה-VaR) בשלוש הרמות האלה. ‏My default של Risk עם רמה שלא נבחרה נפתח ברמה הקרובה ביותר.
+640. **[ממשק]** ‏[DEF6] ‏Held out = 20: ב-Ideas הטקסט אומר "80%" in sample; ב-Leaderboard הפופאפ "How the leaderboard ranks" אומר "the last 20% of the span" ושההגדרות שייכות לריצה חדשה. ריצה שנעצרה עם 30: הכפתור הופך מ-Resume ל-Run, עם ההערה ש-Run מחליף את הריצה האחרונה. ‏Trades a leaderboard row needs = 40: שורה עם פחות עסקאות בריצה חדשה אומרת "(40 needed)". ‏Reset section: הכול חוזר, וריצה חדשה בלי השורה "computed with".
 
 *Backtests*
-641. ‏[DEF6] ‏Capital 100,000, ‏Commission 0.05%, ‏A coin’s commission 0.25%, ‏Slippage 0, ‏Commission a unit ו-a fill 0, ‏Measured spread = "Quoted (bid-ask)", ‏Auction fills כבוי; ‏A new strategy: ‏Sizing = "A share of the equity (%)", ‏Sizing value 100, ‏Profile at start-up = Position.
-642. ‏[DEF6] ‏Capital = 50000: בטאב Strategy (אחרי ה-Reset של 567) ה-Capital של הטופס 50000 מיד. לכתוב בטופס 7000 ו-Enter, ואז לשנות ב-Settings ל-60000: הטופס נשאר 7000. ‏**Save as my default** בטופס: ב-Settings ה-Capital הוא 7,000. ‏**Reset to app default**: הטופס וה-Settings חוזרים ל-100,000, כולל ה-More costs (borrow ו-range slippage).
-643. ‏[DEF6] על BTC: עמלת הטופס 0.25%; חזרה ל-AAPL: ‏0.05%. ‏Save as my default על BTC כותב את A coin’s commission, לא את של המניה.
-644. ‏[DEF6] ‏Profile at start-up = Swing, לסגור ולפתוח את ChartLab: ‏Strategy וה-Leaderboard נפתחים על Swing (אם אין אסטרטגיה פתוחה; כתובת תמיד גוברת). ‏"The last one": נפתח על הפרופיל האחרון.
+641. **[ממשק]** ‏[DEF6] ‏Capital 100,000, ‏Commission 0.05%, ‏A coin’s commission 0.25%, ‏Slippage 0, ‏Commission a unit ו-a fill 0, ‏Measured spread = "Quoted (bid-ask)", ‏Auction fills כבוי; ‏A new strategy: ‏Sizing = "A share of the equity (%)", ‏Sizing value 100, ‏Profile at start-up = Position.
+642. **[ממשק]** ‏[DEF6] ‏Capital = 50000: בטאב Strategy (אחרי ה-Reset של 567) ה-Capital של הטופס 50000 מיד. לכתוב בטופס 7000 ו-Enter, ואז לשנות ב-Settings ל-60000: הטופס נשאר 7000. ‏**Save as my default** בטופס: ב-Settings ה-Capital הוא 7,000. ‏**Reset to app default**: הטופס וה-Settings חוזרים ל-100,000, כולל ה-More costs (borrow ו-range slippage).
+643. **[ממשק]** ‏[DEF6] על BTC: עמלת הטופס 0.25%; חזרה ל-AAPL: ‏0.05%. ‏Save as my default על BTC כותב את A coin’s commission, לא את של המניה.
+644. **[ממשק]** ‏[DEF6] ‏Profile at start-up = Swing, לסגור ולפתוח את ChartLab: ‏Strategy וה-Leaderboard נפתחים על Swing (אם אין אסטרטגיה פתוחה; כתובת תמיד גוברת). ‏"The last one": נפתח על הפרופיל האחרון.
 
 *Planner*
-645. ‏[DEF8] הקבוצות Worlds, ‏Inflation, ‏Taxes, ‏Study fund, ‏Provident fund ו-Retirement, עם הערכים של לפני Phase DEF: ‏Worlds 1,000, ‏Retire worlds 500, ‏Seed 1, ‏Block 12, ‏Background from worlds 0, ‏Inflation source ‏Assumed, ‏mean 2.5, ‏σ 0, ‏persistence 0, ‏Gains tax 25, ‏Dividend tax 25, ‏Early study-fund tax 47, ‏Retirement age 67.
-646. ‏[DEF8] טאב **Planner → Compare**: ‏Worlds, ‏Seed ו-Block של Simulate מראים את מה שב-Settings. לשנות ב-Settings את Seed ל-7: השדה הופך ל-7 בלי רענון. להקליד ב-Compare ‏Seed 3: שינוי נוסף ב-Settings כבר לא נוגע בו. ‏**Simulate**: הכותרת "Simulation: 1,000 worlds, block bootstrap, seed 3".
-647. ‏[DEF8] ‏**Save as my default** ליד Simulate: ‏"Saved as my default; also in Settings › Planner.", והערכים ב-Settings. ‏**Reset to app default** מחזיר 1,000, ‏1 ו-12 בשניהם.
-648. ‏[DEF8] טאב **Market**: ‏Inflation mean 3 ואז **Save as my default** בתחתית הטופס, ואחר כך **Reset to app default**: האינפלציה חוזרת ל-2.5 בשתי האפשרויות (A ו-B), גם אחרי "apply as option B" מתוכנית שמורה.
-649. ‏[DEF8] ‏Background from worlds = 5000, ואז Simulate עם 1,000 עולמות: הכפתור כותב "Simulating…", בלי פס התקדמות ובלי Cancel. עם 0 חוזרים פס ההתקדמות ו-Cancel.
-650. ‏[DEF8] טאב **Withdraw**: ‏Save as my default ליד Simulate ו-Retire (‏Worlds, ‏Retirement age, ‏Provident fund taken as, ‏Early study-fund tax) כותבים ל-Settings רק את השדות של הקבוצה שלהם. תוכנית שמורה ב-My plans נפתחת עם הערכים שלה ולא עוקבת אחרי Settings; תוכנית ישנה בלי הגדרות Withdraw נשארת כמו שהייתה.
+645. **[ממשק]** ‏[DEF8] הקבוצות Worlds, ‏Inflation, ‏Taxes, ‏Study fund, ‏Provident fund ו-Retirement, עם הערכים של לפני Phase DEF: ‏Worlds 1,000, ‏Retire worlds 500, ‏Seed 1, ‏Block 12, ‏Background from worlds 0, ‏Inflation source ‏Assumed, ‏mean 2.5, ‏σ 0, ‏persistence 0, ‏Gains tax 25, ‏Dividend tax 25, ‏Early study-fund tax 47, ‏Retirement age 67.
+646. **[ממשק]** ‏[DEF8] טאב **Planner → Compare**: ‏Worlds, ‏Seed ו-Block של Simulate מראים את מה שב-Settings. לשנות ב-Settings את Seed ל-7: השדה הופך ל-7 בלי רענון. להקליד ב-Compare ‏Seed 3: שינוי נוסף ב-Settings כבר לא נוגע בו. ‏**Simulate**: הכותרת "Simulation: 1,000 worlds, block bootstrap, seed 3".
+647. **[ממשק]** ‏[DEF8] ‏**Save as my default** ליד Simulate: ‏"Saved as my default; also in Settings › Planner.", והערכים ב-Settings. ‏**Reset to app default** מחזיר 1,000, ‏1 ו-12 בשניהם.
+650. **[ממשק]** ‏[DEF8] טאב **Withdraw**: ‏Save as my default ליד Simulate ו-Retire (‏Worlds, ‏Retirement age, ‏Provident fund taken as, ‏Early study-fund tax) כותבים ל-Settings רק את השדות של הקבוצה שלהם. תוכנית שמורה ב-My plans נפתחת עם הערכים שלה ולא עוקבת אחרי Settings; תוכנית ישנה בלי הגדרות Withdraw נשארת כמו שהייתה.
 
 *Equity*
-651. ‏[DEF9] שבע קבוצות: ‏A new plan, ‏ESPP, ‏RSU, ‏Worlds, ‏Tax and Market, ‏The chart’s Equity compare ו-Display, עם הערכים של לפני Phase DEF: ‏Credit points 2.25, ‏Start, years back 5, ‏Start month ‏January, ‏Contribution 15%, ‏Discount 15%, ‏Offering 6, ‏Hold 3, ‏Grant 10,000, ‏Grants 5, ‏Vest 4, ‏Cliff 12, ‏Vests ‏Every quarter, ‏Equity worlds 1000, ‏Equity seed 1, ‏Equity block 12, ‏Years 10, ‏Assumed CPI 2, ‏Lookback 6, ‏Capital rate 25, ‏Marginal rate 47, ‏Sweep months back 60.
-652. ‏[DEF9] טאב **Planner → Equity**: השדות מראים את מה שב-Settings. ‏Credit points = 3 ב-Settings: השדה בטאב הופך ל-3 בלי רענון. להקליד בטאב 4: שינוי נוסף ב-Settings כבר לא נוגע בו. ‏**Reset inputs**: כל השדות חוזרים לערכי Settings, המניות, המשכורת והחיסכון נשארים, ו-toast "Inputs reset" עם **Undo**.
-653. ‏[DEF9] ‏**Save as my default** בטאב: ‏"Saved as my default; also in Settings › Equity.". מספר שלם עם שבר (Worlds 250.6) נשמר מעוגל (251). ‏**Reset to app default** מחזיר בשניהם. רק מניית RSU, עם התחלה ינואר לפני 7 שנים: ‏Save as my default שומר Start, years back = 7, וההתחלה של ה-RSU לא זזה.
-654. ‏[DEF9] ‏Assumed CPI = 3, ובטאב לבחור Tax year של שלוש שנים קדימה ומשכורת: מתחת לטבלה "move by an assumed 3.00% CPI a year". שנה ידועה (2026, 2027) לא משתנה. תוצאת **Worlds** לא משתנה עם ה-CPI ולא הופכת ל-stale.
-655. ‏[DEF9] ‏Display: ‏Worlds values first = Nominal: תוצאת Worlds חדשה נפתחת על Nominal. לבטל את Show the concentration line: הקו של 10% נעלם. ‏Equity opens on = RSU: הטאב נפתח על RSU; ‏The last one shown זוכר את האחרון. ‏A new Market plan adds the Equity sales = on, ואז Reset inputs ב-Market: ‏"Add the Equity tab’s sales as deposits" מסומן.
-656. ‏[DEF9] גרף חדש, ‏**Equity compare** בסרגל: הפאנל נפתח עם ה-Discount, ה-Lookback והמסים של Settings. ‏Save as my default ו-Reset to app default (בלשונית Compare ובלשונית Sweep) כותבים ל-Settings › Equity › The chart’s Equity compare. גרף שכבר פתח פאנל ו-layout שמור שומרים את שלהם.
-657. ‏[DEF9] ‏Capital rate 100 לא נכנס (השדה עוצר ב-99), ובקשה ל-API עם `assumed_cpi_pct: 11` מחזירה 422. תוכנית שמורה מלפני DEF9 מראה אותם מספרים בדיוק, וההתחלה שלה לא זזה כשמשנים את Start, years back (‏Reset inputs מחזיר אותה לעקוב).
-
-*Agents*
-658. ‏[DEF7] ארבע קבוצות. ‏**A new account**: ‏Account capital ‏₪100,000.00, ‏Portfolio target volatility % = 10, ‏Limits of = Position, והגבולות שלו (Exposure 100, ‏Per symbol 25, ‏Positions 12, ‏Daily loss כבוי, ‏Kill switch 20). ‏**Recommendations**: ‏Recommendations a board = 5, ‏Board capital ‏$100,000.00, ‏Board target volatility % = 10, ‏Show the meta-label filter מסומן. ‏**The paper service**: ‏Checks every (seconds) = 30, ‏Background from = 15:00, ‏Background hours = 9. ‏**Meta-label filter**: ‏50, ‏10, ‏12, ‏8.
-659. ‏[DEF7] ‏Limits of = Day: הגבולות של Day (‏Positions 8, ‏Daily loss 2, ‏Kill switch 10). לכבות את Daily loss limit: רק Day משתנה. לכתוב 2.5 ב-Recommendations a board: נשמר 3. ‏Events a variable for GAM לא עולה מעל Up to GAM above ולא יורד מתחת ל-Down to linear below.
-660. ‏[DEF7] ‏Recommendations a board = 3 ו-Board capital = 20000: בטאב Recommendations ה-Capital הוא 20000, ‏board חדש מראה 3 כרטיסים, כל כרטיס "Capital (1/3)", ובכרטיס Capital split "over 3 times". ‏board ששמור מלפני נשאר עם המספרים שלו. לכבות את Show the meta-label filter: שורת המסנן וכרטיס Filter נעלמים; להדליק: חוזרים. ‏Events a model needs = 60: המסנן מחושב מחדש ונשמר ליד זה של היום.
-661. ‏[DEF7] טאב Accounts → **Portfolio** → **Start a portfolio**: ‏Amount ₪ ו-Target volatility % מ-Settings, והגבולות המחמירים מבין הפרופילים שנבחרו. ‏70000 ו-**Save as my default**: ב-Settings ה-Account capital הוא 70,000.00. ‏**Reset to app default**: חוזר ל-100,000. אותו דבר ב-**Start an account** וב-**New paper agent**. חשבון שכבר רץ לא משתנה (אותה הגדרה, אותו hash ואותו P&L).
-662. ‏[DEF7] ‏Background from = 16:00 ו-Background hours = 8, ואז:
+651. **[ממשק]** ‏[DEF9] שבע קבוצות: ‏A new plan, ‏ESPP, ‏RSU, ‏Worlds, ‏Tax and Market, ‏The chart’s Equity compare ו-Display, עם הערכים של לפני Phase DEF: ‏Credit points 2.25, ‏Start, years back 5, ‏Start month ‏January, ‏Contribution 15%, ‏Discount 15%, ‏Offering 6, ‏Hold 3, ‏Grant 10,000, ‏Grants 5, ‏Vest 4, ‏Cliff 12, ‏Vests ‏Every quarter, ‏Equity worlds 1000, ‏Equity seed 1, ‏Equity block 12, ‏Years 10, ‏Assumed CPI 2, ‏Lookback 6, ‏Capital rate 25, ‏Marginal rate 47, ‏Sweep months back 60.
+652. **[ממשק]** ‏[DEF9] טאב **Planner → Equity**: השדות מראים את מה שב-Settings. ‏Credit points = 3 ב-Settings: השדה בטאב הופך ל-3 בלי רענון. להקליד בטאב 4: שינוי נוסף ב-Settings כבר לא נוגע בו. ‏**Reset inputs**: כל השדות חוזרים לערכי Settings, המניות, המשכורת והחיסכון נשארים, ו-toast "Inputs reset" עם **Undo**.
+   **הערת OP3:** הבדיקות מאמתות ש-**Reset inputs** מאפס את ה-salary ל-0, ולא משאיר אותו: אחד מהשניים שגוי.
+653. **[ממשק]** ‏[DEF9] ‏**Save as my default** בטאב: ‏"Saved as my default; also in Settings › Equity.". מספר שלם עם שבר (Worlds 250.6) נשמר מעוגל (251). ‏**Reset to app default** מחזיר בשניהם. רק מניית RSU, עם התחלה ינואר לפני 7 שנים: ‏Save as my default שומר Start, years back = 7, וההתחלה של ה-RSU לא זזה.
+655. **[ממשק]** ‏[DEF9] ‏Display: ‏Worlds values first = Nominal: תוצאת Worlds חדשה נפתחת על Nominal. לבטל את Show the concentration line: הקו של 10% נעלם. ‏Equity opens on = RSU: הטאב נפתח על RSU; ‏The last one shown זוכר את האחרון. ‏A new Market plan adds the Equity sales = on, ואז Reset inputs ב-Market: ‏"Add the Equity tab’s sales as deposits" מסומן.
+656. **[ממשק]** ‏[DEF9] גרף חדש, ‏**Equity compare** בסרגל: הפאנל נפתח עם ה-Discount, ה-Lookback והמסים של Settings. ‏Save as my default ו-Reset to app default (בלשונית Compare ובלשונית Sweep) כותבים ל-Settings › Equity › The chart’s Equity compare. גרף שכבר פתח פאנל ו-layout שמור שומרים את שלהם.
+658. **[ממשק]** ‏[DEF7] ארבע קבוצות. ‏**A new account**: ‏Account capital ‏₪100,000.00, ‏Portfolio target volatility % = 10, ‏Limits of = Position, והגבולות שלו (Exposure 100, ‏Per symbol 25, ‏Positions 12, ‏Daily loss כבוי, ‏Kill switch 20). ‏**Recommendations**: ‏Recommendations a board = 5, ‏Board capital ‏$100,000.00, ‏Board target volatility % = 10, ‏Show the meta-label filter מסומן. ‏**The paper service**: ‏Checks every (seconds) = 30, ‏Background from = 15:00, ‏Background hours = 9. ‏**Meta-label filter**: ‏50, ‏10, ‏12, ‏8.
+659. **[ממשק]** ‏[DEF7] ‏Limits of = Day: הגבולות של Day (‏Positions 8, ‏Daily loss 2, ‏Kill switch 10). לכבות את Daily loss limit: רק Day משתנה. לכתוב 2.5 ב-Recommendations a board: נשמר 3. ‏Events a variable for GAM לא עולה מעל Up to GAM above ולא יורד מתחת ל-Down to linear below.
+660. **[ממשק]** ‏[DEF7] ‏Recommendations a board = 3 ו-Board capital = 20000: בטאב Recommendations ה-Capital הוא 20000, ‏board חדש מראה 3 כרטיסים, כל כרטיס "Capital (1/3)", ובכרטיס Capital split "over 3 times". ‏board ששמור מלפני נשאר עם המספרים שלו. לכבות את Show the meta-label filter: שורת המסנן וכרטיס Filter נעלמים; להדליק: חוזרים. ‏Events a model needs = 60: המסנן מחושב מחדש ונשמר ליד זה של היום.
+661. **[ממשק]** ‏[DEF7] טאב Accounts → **Portfolio** → **Start a portfolio**: ‏Amount ₪ ו-Target volatility % מ-Settings, והגבולות המחמירים מבין הפרופילים שנבחרו. ‏70000 ו-**Save as my default**: ב-Settings ה-Account capital הוא 70,000.00. ‏**Reset to app default**: חוזר ל-100,000. אותו דבר ב-**Start an account** וב-**New paper agent**. חשבון שכבר רץ לא משתנה (אותה הגדרה, אותו hash ואותו P&L).
+662. **[ידני]** ‏[DEF7] ‏Background from = 16:00 ו-Background hours = 8, ואז:
    ```powershell
    cd $HOME\chartlab
    .\scripts\install-agents.ps1
@@ -764,228 +697,151 @@
    המשימה המתוזמנת נקבעת לימי חול 16:00 עד 00:00 (‏`-At`/`-Hours` מפורשים גוברים). ‏Checks every = 60: טאב Accounts מתרענן כל דקה.
 
 *Claude*
-663. ‏[DEF7] לכל אחת משש המשימות (Strategy text to rules, ‏Ideas, ‏Research, ‏Leaderboard, ‏Agent reviews, ‏Why this ticket) ‏Model = Claude Opus 5.5 ו-Effort = medium; ‏Longest answer = 16,000 tokens. בלי מפתח ב-`.env`: ‏"No key in .env: Claude is off". ‏Agent reviews = Claude Haiku 5.5 ו-low: הבוחר ליד **Review now** נפתח על Haiku ו-low; שינוי שם ל-Sonnet הוא רק לתשובה הזאת.
-664. ‏[DEF7] ‏Stop Claude above a monthly budget, ‏Budget a month = 20: ‏"2026-12: $0.00 of $20.00 · 0 calls", ואחרי קריאות טבלאות Task ו-Model. מתחת לכל כפתור של Claude: ‏"This month: $X of $20.00 · N calls". ‏Budget = 1 אחרי קריאה שעברה דולר: ‏"This month’s Claude budget ($1.00) is spent", וכל קריאה נעצרת לפני שהיא נשלחת (402). ‏Longest answer = 4000: תשובה שנחתכה אומרת שהגיעה לגבול ואיפה לשנות אותו. ‏Reset section של Agents ושל Claude מחזיר הכול.
-
-*Keys & privacy* (חדש ב-DEF11)
-665. ‏[DEF11] ‏**Settings → Keys & privacy**, הקבוצה **Keys**: ‏Alpaca market data, ‏Anthropic (Claude) ו-Tiingo. ליד כל אחד Set או Not set, למה הוא משמש, ו-"In .env as ALPACA_API_KEY_ID, ALPACA_API_SECRET_KEY" (שמות המשתנים, לא הערכים) או "To set it:" עם הפקודה (`.\scripts\alpaca-keys.ps1`, או "Add ANTHROPIC_API_KEY to .env"). ‏Alpaca מסומן Set רק כששני החלקים ב-`.env`.
-666. ‏[DEF11] להריץ (אם Alpaca עוד לא Set):
+663. **[ממשק]** ‏[DEF7] לכל אחת משש המשימות (Strategy text to rules, ‏Ideas, ‏Research, ‏Leaderboard, ‏Agent reviews, ‏Why this ticket) ‏Model = Claude Opus 5.5 ו-Effort = medium; ‏Longest answer = 16,000 tokens. בלי מפתח ב-`.env`: ‏"No key in .env: Claude is off". ‏Agent reviews = Claude Haiku 5.5 ו-low: הבוחר ליד **Review now** נפתח על Haiku ו-low; שינוי שם ל-Sonnet הוא רק לתשובה הזאת.
+666. **[ידני]** ‏[DEF11] להריץ (אם Alpaca עוד לא Set):
    ```powershell
    cd $HOME\chartlab
    .\scripts\alpaca-keys.ps1
    ```
    לסגור את ChartLab ולפתוח מהקיצור: Alpaca הופך ל-Set גם כאן וגם ב-Market data. שום ערך של מפתח לא מופיע במסך.
-667. ‏[DEF11] הקבוצה **What leaves the machine**: שישה יעדים, לכל אחד ה-host, מה נשלח, מתי ואיזה מפתח: ‏Yahoo Finance (`*.finance.yahoo.com`), ‏Alpaca market data (`data.alpaca.markets`), ‏Alpaca stream (`stream.data.alpaca.markets`), ‏Tiingo (`api.tiingo.com`), ‏Bank of Israel (`edge.boi.gov.il`) ו-Anthropic (`api.anthropic.com`). בשורה של Claude: סמלים ומספרים, אף פעם לא מפתח, ורק כשמבקשים (שש המשימות). אין שום host אחר של Alpaca.
-668. ‏[DEF11] הקבוצה **Log**: ‏**Log level** = "As .env says (INFO)". לבחור DEBUG: חלון ה-backend (הקונסול של `dev.ps1`) מתחיל להראות שורות DEBUG מיד, בלי restart. ‏ERROR: השורות של INFO נעלמות. ‏**Reset section** מחזיר ל-"As .env says", ו-Undo מחזיר. רענון: הרמה נשארת (ב-`app.db`), וגם אחרי restart של ChartLab.
-
-*Indicators & drawings*
-669. ‏[DEF10] ‏Drawing tools (‏Magnet, ‏Stay in drawing mode), ‏Favourite indicators, ‏My indicators ו-My drawing tools. בלי שום דבר שמור, כל רשימה כותבת איפה מתחילים. המועדפים וה-Magnet שהיו בדפדפן לפני DEF10 מופיעים כאן (עברו פעם אחת ל-`app.db`).
-670. ‏[DEF10] להוסיף EMA, ‏Edit settings, ‏Length 20, ‏Line style ‏Dashed, ולבטל Visible של קו אחד אם יש כמה. ‏**Save as my default**: ההודעה מזכירה את Settings › Indicators & drawings, ושם מופיעים רק Length 20 והקו שהשתנה. ‏EMA נוסף (מ-Indicators, מה-command palette או מהתפריט של הגרף) נפתח כ-EMA 20 מקווקו; הראשון, ‏layout שמור וה-default chart לא זזים.
-671. ‏[DEF10] בפאנל של EMA: ‏**Reset to defaults** מחזיר ל-20 (שלי). ‏**Reset to app default** מחזיר ל-9 ומוחק את שלי, ו-**Undo** מחזיר גם את האינדיקטור וגם את השדות ל-20. ב-Settings: ‏Length = 30 (השדה עוצר ב-0 וב-5001), צבע של קו, ואז **Delete** עם Undo.
-672. ‏[DEF10] ‏Trend line, לחיצה כפולה, ‏Line width 3 ו-Line style ‏Dashed, ואז **Save as my default** מתחת ל-Style: ה-Trend line הבא עבה ומקווקו, והראשון לא זז. ‏Rectangle בלי מילוי ו-Text בגודל 24 עובדים אותו דבר. ‏**Reset to app default** בפאנל: הציור חוזר למראה של האפליקציה, ו-Undo מחזיר גם אותו וגם את ברירת המחדל שלי.
-673. ‏[DEF10] ‏Magnet ו-Stay in drawing mode משתנים יחד ב-Settings ובסרגל הציור. ‏**Reset section** מחזיר אותם לכבוי, ומשאיר את המועדפים ואת ברירות המחדל שלי.
+667. **[ממשק]** ‏[DEF11] הקבוצה **What leaves the machine**: שישה יעדים, לכל אחד ה-host, מה נשלח, מתי ואיזה מפתח: ‏Yahoo Finance (`*.finance.yahoo.com`), ‏Alpaca market data (`data.alpaca.markets`), ‏Alpaca stream (`stream.data.alpaca.markets`), ‏Tiingo (`api.tiingo.com`), ‏Bank of Israel (`edge.boi.gov.il`) ו-Anthropic (`api.anthropic.com`). בשורה של Claude: סמלים ומספרים, אף פעם לא מפתח, ורק כשמבקשים (שש המשימות). אין שום host אחר של Alpaca.
+   **הערת OP3:** יש עכשיו 7 יעדים (נוסף `api.telegram.org`), לא 6, ו-4 מפתחות (נוסף Telegram).
+669. **[ממשק]** ‏[DEF10] ‏Drawing tools (‏Magnet, ‏Stay in drawing mode), ‏Favourite indicators, ‏My indicators ו-My drawing tools. בלי שום דבר שמור, כל רשימה כותבת איפה מתחילים. המועדפים וה-Magnet שהיו בדפדפן לפני DEF10 מופיעים כאן (עברו פעם אחת ל-`app.db`).
+670. **[ממשק]** ‏[DEF10] להוסיף EMA, ‏Edit settings, ‏Length 20, ‏Line style ‏Dashed, ולבטל Visible של קו אחד אם יש כמה. ‏**Save as my default**: ההודעה מזכירה את Settings › Indicators & drawings, ושם מופיעים רק Length 20 והקו שהשתנה. ‏EMA נוסף (מ-Indicators, מה-command palette או מהתפריט של הגרף) נפתח כ-EMA 20 מקווקו; הראשון, ‏layout שמור וה-default chart לא זזים.
+671. **[ממשק]** ‏[DEF10] בפאנל של EMA: ‏**Reset to defaults** מחזיר ל-20 (שלי). ‏**Reset to app default** מחזיר ל-9 ומוחק את שלי, ו-**Undo** מחזיר גם את האינדיקטור וגם את השדות ל-20. ב-Settings: ‏Length = 30 (השדה עוצר ב-0 וב-5001), צבע של קו, ואז **Delete** עם Undo.
+672. **[ממשק]** ‏[DEF10] ‏Trend line, לחיצה כפולה, ‏Line width 3 ו-Line style ‏Dashed, ואז **Save as my default** מתחת ל-Style: ה-Trend line הבא עבה ומקווקו, והראשון לא זז. ‏Rectangle בלי מילוי ו-Text בגודל 24 עובדים אותו דבר. ‏**Reset to app default** בפאנל: הציור חוזר למראה של האפליקציה, ו-Undo מחזיר גם אותו וגם את ברירת המחדל שלי.
+673. **[ממשק]** ‏[DEF10] ‏Magnet ו-Stay in drawing mode משתנים יחד ב-Settings ובסרגל הציור. ‏**Reset section** מחזיר אותם לכבוי, ומשאיר את המועדפים ואת ברירות המחדל שלי.
 
 *My defaults*
-674. ‏[DEF0] סרגל הצד → **Risk**: ‏Side = Short ו-Confidence = 95%, ‏**Save as my default**: ‏"Saved as my default; also in Settings › My defaults.". רענון: ‏Risk נפתח על Short ו-95%. ב-**My defaults** מופיע "Risk tab" עם Position, ‏Side ו-Confidence; ‏Position = 20,000 שם, ו-Risk נפתח על 20,000.
-675. ‏[DEF6] ‏Trade plan, בטאב Plan: ‏Account = 25000 ו-Risk % = 0.5, ‏**Save as my default**: ציור Trade plan חדש נפתח עם 25,000 ו-0.5, וב-My defaults קבוצה "Trade plan" עם Delete (שואל, עם Undo).
-676. ‏[DEF0] ב-Risk, ‏**Reset to app default**: חוזר ל-10,000, ‏Long ו-99%, והכפתור מושבת. ב-My defaults רק Trade plan נשאר (‏Delete עובד באותו אופן, עם Undo).
+674. **[ממשק]** ‏[DEF0] סרגל הצד → **Risk**: ‏Side = Short ו-Confidence = 95%, ‏**Save as my default**: ‏"Saved as my default; also in Settings › My defaults.". רענון: ‏Risk נפתח על Short ו-95%. ב-**My defaults** מופיע "Risk tab" עם Position, ‏Side ו-Confidence; ‏Position = 20,000 שם, ו-Risk נפתח על 20,000.
+675. **[ממשק]** ‏[DEF6] ‏Trade plan, בטאב Plan: ‏Account = 25000 ו-Risk % = 0.5, ‏**Save as my default**: ציור Trade plan חדש נפתח עם 25,000 ו-0.5, וב-My defaults קבוצה "Trade plan" עם Delete (שואל, עם Undo).
+676. **[ממשק]** ‏[DEF0] ב-Risk, ‏**Reset to app default**: חוזר ל-10,000, ‏Long ו-99%, והכפתור מושבת. ב-My defaults רק Trade plan נשאר (‏Delete עובד באותו אופן, עם Undo).
 
 *Storage*
-677. ‏[DEF5] ‏**On disk**: הגדלים של `app.db`, ‏`bars.db` והגיבויים. ‏**Clear the bars cache** שואל קודם, ו-Cancel לא עושה כלום. אחרי אישור: ‏"Cleared N bars." עם Undo, ואחרי Undo: ‏"Put N bars back.". לנקות שוב, לסגור ולפתוח: הגרף מוריד מחדש; האסטרטגיות, החשבונות וההגדרות לא נגעו.
-678. ‏[DEF5] ‏**Backup policy**: ‏**Back app.db up** = From 03:00, ‏**Keep daily** = 14. ‏**Second backup folder** = `Z:\nothing` ו-Enter: שגיאה מתחת לשדה, ושאר ההגדרות נשמרות. תיקייה אמיתית (למשל ב-OneDrive): "Backups also go to …", ו-**Back up now** מעתיק גם לשם.
-679. ‏[DEF5] ‏**Limits**: ‏**Memory a request may use** = 0.5: ‏Withdraw → simulate עם הרבה worlds נדחה עם "0.5 GB at most"; להחזיר ל-2. ‏**Bars a strategy run reads** = 100,000: אסטרטגיה שכבר רצה על 1m רצה שוב (לא מה-cache), על 100,000 bars.
-680. ‏[DEF5] ‏**This browser**: רשימת המפתחות `chartlab.*` עם הגודל של כל אחד (הם העותק המקומי של המסמך, ונשארים, ‏ADR 0141). ‏**Forget local layout state** שואל, ואז רוחבי הפאנלים והקיפולים חוזרים לברירת המחדל; ‏Undo מחזיר. ההגדרות וה-layouts לא נגעו. ‏Reset section של Market data ושל Storage מחזיר הכול.
+677. **[ידני]** ‏[DEF5] ‏**On disk**: הגדלים של `app.db`, ‏`bars.db` והגיבויים. ‏**Clear the bars cache** שואל קודם, ו-Cancel לא עושה כלום. אחרי אישור: ‏"Cleared N bars." עם Undo, ואחרי Undo: ‏"Put N bars back.". לנקות שוב, לסגור ולפתוח: הגרף מוריד מחדש; האסטרטגיות, החשבונות וההגדרות לא נגעו.
+678. **[ידני]** ‏[DEF5] ‏**Backup policy**: ‏**Back app.db up** = From 03:00, ‏**Keep daily** = 14. ‏**Second backup folder** = `Z:\nothing` ו-Enter: שגיאה מתחת לשדה, ושאר ההגדרות נשמרות. תיקייה אמיתית (למשל ב-OneDrive): "Backups also go to …", ו-**Back up now** מעתיק גם לשם.
+680. **[ממשק]** ‏[DEF5] ‏**This browser**: רשימת המפתחות `chartlab.*` עם הגודל של כל אחד (הם העותק המקומי של המסמך, ונשארים, ‏ADR 0141). ‏**Forget local layout state** שואל, ואז רוחבי הפאנלים והקיפולים חוזרים לברירת המחדל; ‏Undo מחזיר. ההגדרות וה-layouts לא נגעו. ‏Reset section של Market data ושל Storage מחזיר הכול.
 
 *About* (‏DEF11)
-681. ‏[DEF11] ‏**Versions**: ‏ChartLab, ‏Python, ‏Lightweight Charts ו-**Data folder** (הנתיב המלא של תיקיית הנתונים). מתחת, ה-attribution של TradingView והרישיונות, כמו קודם (‏ADR 0101).
-682. ‏[DEF11] ‏**Copy diagnostics**: ההודעה "Copied the diagnostics (no key is in them)". להדביק ב-Notepad: ‏JSON עם הגרסאות, מערכת ההפעלה, תיקיית הנתונים, `keys` (רק true/false לכל מפתח), ‏offline, ה-providers, רמת ה-log, ה-revision וה-schema של ההגדרות, ו-`changed`: רק ההגדרות ששינית מברירת המחדל (למשל `"chart.grid": "off"` אם כיבית את הרשת). לחפש בו את תחילת המפתח של Alpaca מ-`.env`: לא נמצא.
-
-*לרוחב כל הסעיפים*
-683. ‏[DEF0] ‏**Reset all**: הכול חוזר לברירת המחדל (כולל ה-default chart), ו-Undo מחזיר.
-684. ‏[DEF0, ‏DEF2, ‏DEF3, ‏DEF10] ‏**Export…**: יורד `chartlab-settings.json`, בלי אף מפתח. לשנות theme ו-Log level, ואז **Import…** עם הקובץ: הם חוזרים, וגם ברירות המחדל של האינדיקטורים והציורים, ומופיעה "Settings imported.". קובץ שאינו JSON: הודעה אדומה "not a settings file", ושום דבר לא משתנה. קובץ עם `rsi` ו-`length: 0`, או עם `fill` ל-Trend line, נדחה עם הסיבה. קובץ שיוצא לפני DEF2 (ה-Time zone שלו עובר ל-Dates & time) או לפני DEF3 (ה-heatmap כן/לא הופך ל-Normal/Off) עדיין נטען.
-685. ‏[DEF0] לפתוח את האפליקציה בשני חלונות. בחלון אחד לשנות theme, ובשני לכבות Volume. אחרי רענון של שניהם נשמרים גם ה-theme וגם ה-Volume.
-686. ‏[DEF1 עד DEF11] דפדפן נקי (חלון InPrivate): כל מה ששינית בסעיפים שם, כי זה ב-`app.db`. ריצה ששמורה מלפני DEF6 (‏Research שמור) נפתחת בלי שורת "computed with"; ‏board, חשבון ותוכנית שמורים מראים את המספרים שלהם.
-687. ‏[DEF4, ‏DEF8, ‏DEF9, ‏DEF10, ‏DEF11] ‏375px, ‏Comfortable ו-140% טקסט: כל סעיף ב-Settings (בפרט Chart, ‏Planner, ‏Equity, ‏Indicators & drawings, ‏Keys & privacy ו-About) והטאבים של Planner נכנסים בלי גלילה הצידה, והכפתורים נראים. ‏host ארוך ונתיב ארוך נשברים לשורה הבאה.
-688. ‏[DEF0 עד DEF11] במדריך, הפרק **Settings** (`docs/guide/settings.md`): סעיף לכל אחד מ-19 הסעיפים, באותו סדר, עם צילום לכל אחד (בפרט `settings-privacy.png` ו-`settings-about.png` החדשים). ‏My default מופיע גם בהגדרות האינדיקטור (`indicators-and-analysis.md`) ובסרגל הציור (`chart.md`).
-689. ‏[DEF0 עד DEF11] הבדיקות של Phase DEF על Windows:
-   ```powershell
-   cd $HOME\chartlab
-   cd backend; uv run python -m pytest tests/api/test_settings.py tests/api/test_data_settings.py tests/api/test_privacy_settings.py tests/api/test_calc_defaults.py tests/api/test_agent_settings.py tests/api/test_claude_meter.py tests/api/test_planner_settings.py tests/api/test_equity_settings.py tests/api/test_my_indicator_defaults.py tests/property/test_default_chart_properties.py tests/property/test_my_defaults_properties.py tests/unit/test_display.py tests/unit/test_settings_live.py tests/unit/test_guide.py tests/unit/test_alpaca_safety.py; cd ..
-   cd frontend; npx vitest run src/store src/components src/planner src/drawings
-   npm run e2e -- --trace off e2e/shell.spec.ts e2e/digits.spec.ts e2e/dates.spec.ts e2e/interface.spec.ts e2e/chart-defaults.spec.ts e2e/data-settings.spec.ts e2e/calculations-settings.spec.ts e2e/agents-settings.spec.ts e2e/planner-settings.spec.ts e2e/equity-settings.spec.ts e2e/my-tools-defaults.spec.ts e2e/keys-privacy.spec.ts e2e/guide-coverage.spec.ts e2e/a11y.spec.ts
-   ```
-   צפוי: הכול passed.
+686. **[יום דמו]** ‏[DEF1 עד DEF11] דפדפן נקי (חלון InPrivate): כל מה ששינית בסעיפים שם, כי זה ב-`app.db`. ריצה ששמורה מלפני DEF6 (‏Research שמור) נפתחת בלי שורת "computed with"; ‏board, חשבון ותוכנית שמורים מראים את המספרים שלהם.
+687. **[ממשק]** ‏[DEF4, ‏DEF8, ‏DEF9, ‏DEF10, ‏DEF11] ‏375px, ‏Comfortable ו-140% טקסט: כל סעיף ב-Settings (בפרט Chart, ‏Planner, ‏Equity, ‏Indicators & drawings, ‏Keys & privacy ו-About) והטאבים של Planner נכנסים בלי גלילה הצידה, והכפתורים נראים. ‏host ארוך ונתיב ארוך נשברים לשורה הבאה.
+688. **[ממשק]** ‏[DEF0 עד DEF11] במדריך, הפרק **Settings** (`docs/guide/settings.md`): סעיף לכל אחד מ-19 הסעיפים, באותו סדר, עם צילום לכל אחד (בפרט `settings-privacy.png` ו-`settings-about.png` החדשים). ‏My default מופיע גם בהגדרות האינדיקטור (`indicators-and-analysis.md`) ובסרגל הציור (`chart.md`).
+   **הערת OP3:** ב-Settings יש עכשיו 22 סעיפים, לא 19, ול-My defaults אין צילום במדריך.
 
 **מסלול DT17: הפתוחים של סקירת DT16 (‏ADR 0144)**
-712. ‏[DT17] על AAPL ‏1D, ‏Trade plan › Odds, ‏Run: בכרטיס שורה חדשה **Skill, lower bound**. ‏Badge אחד משלושה: ‏**Beats the constant** (רק כשהגבול התחתון מעל 0), ‏**Cannot tell yet** (טוב יותר על הנרות שנבדקו, אבל לא בטוח; הכיתוב אומר "not surely") או **Does not beat the constant**.
-713. ‏[DT17] באותו טאב, הטבלה **Out of sample**: עמודות **Constant, same bars** ו-**Skill** לכל מקור, כל אחד על הנרות שלו.
-714. ‏[DT17] ‏Settings › Day trading › Probabilities › **Beats the constant with confidence %** (‏95): ‏50 ו-Run: ה-lower bound שווה ל-skill. ‏99.9 נשמר (ולא נדחה). ‏Reset section מחזיר ל-95.
-715. ‏[DT17] ‏Desk על ציור שהכניסה שלו כמה נרות אחורה, אחרי Odds Run: שלב Odds הוא Missing, "The drawing's entry is not the last closed bar: its odds are of then, not now". ‏Size & check ו-Record decision גם לא משתמשים ב-p שלו.
-716. ‏[DT17] ב-History על ‏5m עם ‏Settings › Session clock › Flat by = ‏09:00: ‏Run מסרב "flat-by 09:00 is not after the session's open: set … Flat by later, or to the close" (לפני כן: ‏n = 0 בלי הסבר).
-717. ‏[DT17] ב-History, ציור short ו-Run: השורה "A short’s borrow is not charged: its fee and availability are not known here."
-718. ‏[DT17] ‏Plan עם Same time of day ב-5m: שורות **Price at flat-by** מראות מחיר ואחוז מהכניסה ("100.20 (+0.20%)"). כשאין מספרים לחלון האחרון, העמודה אומרת למה: "too few paths (n of 20)" או "no path reached the entry".
-719. ‏[DT17] ‏[שעות מסחר, סוף החלון] ‏Scan: בסוף חלון הכניסה שורה ב-Waiting נשארת Waiting עוד נר אחד, עד שהנר האחרון מגיע מהספק, ורק אז Expired (או Matched the rule).
-720. ‏[DT17] ב-Size & check: גיל של דקה אחת כתוב "1 minute" (לא "1 minutes").
-721. ‏[DT17] הסקילים (אחרי `.\scripts\install-skills.ps1`): ‏`/chartlab-check AAPL --interval 1D --h 10` עם תאריך earnings בתוך העסקה: האזהרה "Earnings inside the trade"; בלי `--interval --h` השורה "Earnings not checked". ‏`/chartlab-check` מראה את המחיר הטרי ליד הגיל שלו. ‏`/chartlab-orb` מראה ליד הגיל את זמן הנר. ‏`/chartlab-news` מסמן new רק בתוך ה-days back של Settings. ‏`/chartlab-session AAPL --interval 5m --flat-by 9:30` נדחה עם שם השדה (`query.flat_by`).
-722. ‏[DT17] ‏Learn: בדף **Odds** הסעיף "Beating it, or luck" עם הנוסחה; בדף **Setup history** שורת הפער דרך ה-stop; ‏ADR 0144 ו-`docs/DT_REVIEW.md` ("Open after DT16, closed in DT17").
-723. ‏[DT17] הבדיקות של DT17 על Windows:
-   ```powershell
-   cd $HOME\chartlab
-   cd backend; uv run python -m pytest tests/unit/test_odds.py tests/unit/test_setup_history.py tests/unit/test_orb_scan.py tests/unit/test_pre_trade_age.py tests/api/test_odds.py tests/api/test_scan.py tests/api/test_setup_history.py tests/api/test_session_clock.py tests/skills tests/unit/test_alpaca_safety.py; cd ..
-   cd frontend; npx vitest run src/desk src/components/journalView.test.ts src/components/oddsView.test.ts src/components/ChancesTable.test.tsx src/components/ProbabilitySettingsFields.test.tsx src/components/SetupHistoryPanel.test.tsx src/components/TradePlanPanel.test.tsx src/api/scan.test.ts
-   npm run e2e -- --trace off e2e/desk.spec.ts e2e/scan.spec.ts e2e/drawings.spec.ts e2e/guide-coverage.spec.ts
-   ```
-   צפוי: הכול passed.
+
+712. **[ממשק]** ‏[DT17] על AAPL ‏1D, ‏Trade plan › Odds, ‏Run: בכרטיס שורה חדשה **Skill, lower bound**. ‏Badge אחד משלושה: ‏**Beats the constant** (רק כשהגבול התחתון מעל 0), ‏**Cannot tell yet** (טוב יותר על הנרות שנבדקו, אבל לא בטוח; הכיתוב אומר "not surely") או **Does not beat the constant**.
+713. **[ממשק]** ‏[DT17] באותו טאב, הטבלה **Out of sample**: עמודות **Constant, same bars** ו-**Skill** לכל מקור, כל אחד על הנרות שלו.
+714. **[ממשק]** ‏[DT17] ‏Settings › Day trading › Probabilities › **Beats the constant with confidence %** (‏95): ‏50 ו-Run: ה-lower bound שווה ל-skill. ‏99.9 נשמר (ולא נדחה). ‏Reset section מחזיר ל-95.
+721. **[ידני]** ‏[DT17] הסקילים (אחרי `.\scripts\install-skills.ps1`): ‏`/chartlab-check AAPL --interval 1D --h 10` עם תאריך earnings בתוך העסקה: האזהרה "Earnings inside the trade"; בלי `--interval --h` השורה "Earnings not checked". ‏`/chartlab-check` מראה את המחיר הטרי ליד הגיל שלו. ‏`/chartlab-orb` מראה ליד הגיל את זמן הנר. ‏`/chartlab-news` מסמן new רק בתוך ה-days back של Settings. ‏`/chartlab-session AAPL --interval 5m --flat-by 9:30` נדחה עם שם השדה (`query.flat_by`).
+722. **[ממשק]** ‏[DT17] ‏Learn: בדף **Odds** הסעיף "Beating it, or luck" עם הנוסחה; בדף **Setup history** שורת הפער דרך ה-stop; ‏ADR 0144 ו-`docs/DT_REVIEW.md` ("Open after DT16, closed in DT17").
 
 **מסלול: הסקירה המשותפת של DT16 ו-DT17 (‏ADR 0146)**
-735. ‏[DT-CR] ‏Desk על ציור שהכניסה שלו היא הנר האחרון שעוד נסחר (לא נסגר), אחרי Odds Run: שלב Odds הוא Missing, ושלב Why מראה את הסיבה "the drawing's entry is not the last closed bar" (לפני כן הסיבה לא הופיעה).
-736. ‏[DT-CR] אחרי עסקת נייר שנסגרה היום על AAPL long, ‏Size & check על כרטיס AAPL long חדש: אין BLOCK של "duplicate"; העסקה הסגורה עדיין נספרת ב-Today's risk וב-Trades.
-737. ‏[DT-CR] ב-Risk על AAPL ‏1D, ‏**Volatility by** = Realized (5m bars), a month: הסיגמה בנר האחרון כמו קודם; ‏VaR ו-ES יכולים לזוז מעט (החודש נספר לכל נר מהקצב עד אליו).
-738. ‏[DT-CR] הסקילים (אחרי `.\scripts\install-skills.ps1`): ‏`/chartlab-history` עם near = far נשאר כפי שהוזן (רק near > far חוזר לברירת המחדל של הזוג). ‏`/chartlab-why` ו-`/chartlab-journal --with-odds` על ציור שאינו על הנר הסגור האחרון: בלי p של DT11, עם הסיבה.
-739. ‏[DT-CR] הבדיקות על Windows:
-   ```powershell
-   cd $HOME\chartlab
-   cd backend; uv run python -m pytest tests/unit/analysis/test_pre_trade.py tests/unit/analysis/test_why.py tests/api/test_realized.py tests/property/test_volatility_properties.py tests/api/test_odds.py tests/skills; cd ..
-   cd frontend; npx vitest run src/desk src/components/journalView.test.ts src/components/RecordDecision.test.tsx
-   npm run e2e -- --trace off e2e/desk.spec.ts e2e/drawings.spec.ts
-   ```
-   צפוי: הכול passed.
 
-**מסלול Phase QB: הדמו המשותף (‏QB1 עד QB6, ‏QB8 ו-QB9; ‏QB7 נדחה), לפי הסדר של "Quant: where to start": ‏universe, ‏Relations, ‏ETF lab, ‏Ranking** (מחליף את תשעת המסלולים של כל סבב, צעדים 690 עד 856, שעברו כמו שהם לסוף `docs/history/handoff-log.md`)
+738. **[ידני]** ‏[DT-CR] הסקילים (אחרי `.\scripts\install-skills.ps1`): ‏`/chartlab-history` עם near = far נשאר כפי שהוזן (רק near > far חוזר לברירת המחדל של הזוג). ‏`/chartlab-why` ו-`/chartlab-journal --with-odds` על ציור שאינו על הנר הסגור האחרון: בלי p של DT11, עם הסיבה.
 
 **הכנה**
-867. ‏[QB4] עדכון ובדיקת הסימולים החדשים:
+
+867. **[ידני]** ‏[QB4] עדכון ובדיקת הסימולים החדשים:
    ```powershell
    cd $HOME\chartlab
    .\scripts\update.ps1
    cd backend; uv run python ..\scripts\check_universe.py; cd ..
    ```
    צפוי: 25 ה-ETF של QB4 (‏SMH, ‏IGV, ‏XBI, ‏IHI, ‏KRE, ‏KBE, ‏IAI, ‏XOP, ‏OIH, ‏ITB, ‏XRT, ‏XME, ‏JETS, ‏MTUM, ‏QUAL, ‏VLUE, ‏USMV, ‏RSP, ‏TLT, ‏IEF, ‏SHY, ‏HYG, ‏LQD, ‏GLD, ‏UUP) בלי FAIL. סימול שנכשל: לומר לי, והוא יוצא מ-`universe.toml`.
-868. ‏[QB4] רענון ההרכב (צריך מפתחות Alpaca ב-`.env` בשביל שינויי השם; ‏`renames.csv` עדיין ריק, ‏QB-27 בסקירה):
+868. **[ידני]** ‏[QB4] רענון ההרכב (צריך מפתחות Alpaca ב-`.env` בשביל שינויי השם; ‏`renames.csv` עדיין ריק, ‏QB-27 בסקירה):
    ```powershell
    cd $HOME\chartlab
    .\scripts\research-universe.ps1
    git diff --stat backend/config/research
    ```
    צפוי: "503 members today, 242 past members, as of …" ושורות "OLD -> NEW" (למשל FB -> META). אם `renames.csv` השתנה: לשלוח לי את ה-diff (או commit ו-push).
-869. ‏[QB9] להפעיל, ו-Help › Sectors › **Quant: where to start**: ארבעה צעדים (‏Universe, ‏Relations, ‏ETF lab, ‏Ranking) עם קישורים, הרשימה **Reading the verdicts** (‏Passes / Fails / Not tested, ‏Survives the family, ‏Beats 1/N / Not enough data, ‏Beats the constant / Not shown better, ‏Break / Below its range / Inside / No range yet), והפסקה על p ו-q, ‏BH מול BY.
+869. **[ממשק]** ‏[QB9] להפעיל, ו-Help › Sectors › **Quant: where to start**: ארבעה צעדים (‏Universe, ‏Relations, ‏ETF lab, ‏Ranking) עם קישורים, הרשימה **Reading the verdicts** (‏Passes / Fails / Not tested, ‏Survives the family, ‏Beats 1/N / Not enough data, ‏Beats the constant / Not shown better, ‏Break / Below its range / Inside / No range yet), והפסקה על p ו-q, ‏BH מול BY.
    ```powershell
    cd $HOME\chartlab
    .\scripts\dev.ps1 -Open
    ```
 
 **ה-research universe (‏QB4)**
-870. ‏[QB4] ‏Sectors › טאב **Universe**. לפני Load: "Nothing loads before Load: 745 members …", העובדות (‏Members ‏745: 503 today, 242 past; ‏Loaded 0; ‏ETFs ‏x of 40; ‏Membership as of 18 Aug 2026), וטבלת "Today's members by sector" עם 11 סקטורים ושורת **Past members, or no sector**. קישור חדש **How it is built** פותח את דף ה-Learn ‏**The research universe** (‏QB9). שום דבר לא יורד לפני הלחיצה.
-871. ‏[QB4] ‏**Load**: השורה "Loading in the background: n of 745 loaded, m still queued" מתעדכנת כל 5 שניות; עמודת Loaded מתמלאת בסבב על הסקטורים, ורק אחר כך החברים מהעבר. הגרף וה-watchlists לא מאטים.
-872. ‏[QB4] בסוף (כשעה ויותר): "Loaded: … the backfill reads their bars again once per app run"; ‏**Missing members** היא עכשיו טבלה שנגללת (‏QB9) עם סיבה לכל אחד; האזהרה נותנת "y% of the 242 past members are missing". ‏Failing מופיע רק אם ספק נכשל.
-873. ‏[QB4] סגירה ופתיחה באותו יום: ה-Load נשמר ושום חבר לא יורד שוב. כל חבר נקרא שוב פעם אחת בכל הפעלה של האפליקציה (לא פעם ביום: ‏QB-D8 בסקירה).
-874. ‏[QB4] ‏Settings › Quant › **Research universe** › **Daily bars from** = 2020: מספר החברים קטן; חזרה ל-2016: שום דבר לא יורד שוב. ה-trading universe: בחיפוש הסימולים הקבוצה **Industry, factor and cross-asset ETFs**, אבל חברי ה-S&P 500 שאינם ב-universe הרגיל לא מופיעים בחיפוש, ב-ORB scan או ב-screener.
+
+870. **[יום דמו]** ‏[QB4] ‏Sectors › טאב **Universe**. לפני Load: "Nothing loads before Load: 745 members …", העובדות (‏Members ‏745: 503 today, 242 past; ‏Loaded 0; ‏ETFs ‏x of 40; ‏Membership as of 18 Aug 2026), וטבלת "Today's members by sector" עם 11 סקטורים ושורת **Past members, or no sector**. קישור חדש **How it is built** פותח את דף ה-Learn ‏**The research universe** (‏QB9). שום דבר לא יורד לפני הלחיצה.
+871. **[ידני]** ‏[QB4] ‏**Load**: השורה "Loading in the background: n of 745 loaded, m still queued" מתעדכנת כל 5 שניות; עמודת Loaded מתמלאת בסבב על הסקטורים, ורק אחר כך החברים מהעבר. הגרף וה-watchlists לא מאטים.
+872. **[יום דמו]** ‏[QB4] בסוף (כשעה ויותר): "Loaded: … the backfill reads their bars again once per app run"; ‏**Missing members** היא עכשיו טבלה שנגללת (‏QB9) עם סיבה לכל אחד; האזהרה נותנת "y% of the 242 past members are missing". ‏Failing מופיע רק אם ספק נכשל.
+874. **[ממשק]** ‏[QB4] ‏Settings › Quant › **Research universe** › **Daily bars from** = 2020: מספר החברים קטן; חזרה ל-2016: שום דבר לא יורד שוב. ה-trading universe: בחיפוש הסימולים הקבוצה **Industry, factor and cross-asset ETFs**, אבל חברי ה-S&P 500 שאינם ב-universe הרגיל לא מופיעים בחיפוש, ב-ORB scan או ב-screener.
 
 **הקשרים (‏QB5)**
-875. ‏[QB5] ‏Sectors › **Relations** › **Recompute**: שורת התקדמות עם **Cancel** (עוצר, התוצאה הקודמת נשארת). ריצה מלאה של כ-500 מניות בפחות מכמה דקות, והאפליקציה לא מאטה.
-876. ‏[QB5+QB9] אחרי הריצה: "Computed just now on the bars to <date>" (הזמן מאז הריצה, לא תאריך UTC), והעובדות: ‏**Stocks** עם "(by the membership file as of 18/08/2026)", ‏**Matrix** (‏504 ימים, ה-signals מעל λ+), ‏**Breaks** עם השיטה של Settings › Quant ("BH q ≤ 0.100"), ‏**Coverage** קרוב ל-95%, ו-**Left out** עם הסיבה ("missing from the research universe (QB4)" לחבר שאין לו נרות). שורה חדשה **Survivorship** עם החלק של החברים מהעבר שחסרים.
-877. ‏[QB9] ‏Settings › Quant › **FDR method** = Benjamini-Yekutieli, ‏Recompute: השורה Breaks אומרת "BY q ≤ …". חזרה ל-Benjamini-Hochberg.
-878. ‏[QB5] ‏**Group**: עץ MST בצבעי הסקטורים; ‏Watchlist, סקטור ו-**Cluster** נותנים עץ משלהם. טבלת **Clusters** (בנקים יחד, שבבים יחד, עם חריגים). שינוי **Map nodes** ב-Settings › Quant מצייר את המפה מחדש בלי רענון (‏QB9).
-879. ‏[QB5] טבלת **Correlation breaks**: ‏Break, ‏Below its range, ‏Inside, ‏No range yet; ‏p ו-q עם 3 ספרות. קליק על שורה: הקורלציה המתגלגלת מול הגבול, וכרטיס **factor exposure** (‏Newey-West t, מודגש כש-|t| ≥ 2). מניה שהיא רק ב-research universe נותנת כרגע שגיאה בכרטיס (‏QB-D9, ממתין ל-QB10); שגיאה בסדרה מוצגת עכשיו כהודעה, לא שטח ריק.
-880. ‏[QB5+QB9] התראה **Correlation break in a watchlist**: צלצול לכל מניה שנשברה מחדש. מניה שהוצאה מה-watchlist נשכחת: כשהיא חוזרת ונשברת שוב, יש צלצול (‏QB-19).
-881. ‏[QB5] בכרטיס של מניה בלוח ההמלצות: שורה **Correlation with its sector**. ‏backtest › Calendar וחשבון נייר: כרטיס **Factor exposure**.
+
+875. **[ידני]** ‏[QB5] ‏Sectors › **Relations** › **Recompute**: שורת התקדמות עם **Cancel** (עוצר, התוצאה הקודמת נשארת). ריצה מלאה של כ-500 מניות בפחות מכמה דקות, והאפליקציה לא מאטה.
+876. **[יום דמו]** ‏[QB5+QB9] אחרי הריצה: "Computed just now on the bars to <date>" (הזמן מאז הריצה, לא תאריך UTC), והעובדות: ‏**Stocks** עם "(by the membership file as of 18/08/2026)", ‏**Matrix** (‏504 ימים, ה-signals מעל λ+), ‏**Breaks** עם השיטה של Settings › Quant ("BH q ≤ 0.100"), ‏**Coverage** קרוב ל-95%, ו-**Left out** עם הסיבה ("missing from the research universe (QB4)" לחבר שאין לו נרות). שורה חדשה **Survivorship** עם החלק של החברים מהעבר שחסרים.
+877. **[ממשק]** ‏[QB9] ‏Settings › Quant › **FDR method** = Benjamini-Yekutieli, ‏Recompute: השורה Breaks אומרת "BY q ≤ …". חזרה ל-Benjamini-Hochberg.
+878. **[ידני]** ‏[QB5] ‏**Group**: עץ MST בצבעי הסקטורים; ‏Watchlist, סקטור ו-**Cluster** נותנים עץ משלהם. טבלת **Clusters** (בנקים יחד, שבבים יחד, עם חריגים). שינוי **Map nodes** ב-Settings › Quant מצייר את המפה מחדש בלי רענון (‏QB9).
+879. **[ממשק]** ‏[QB5] טבלת **Correlation breaks**: ‏Break, ‏Below its range, ‏Inside, ‏No range yet; ‏p ו-q עם 3 ספרות. קליק על שורה: הקורלציה המתגלגלת מול הגבול, וכרטיס **factor exposure** (‏Newey-West t, מודגש כש-|t| ≥ 2). מניה שהיא רק ב-research universe נותנת כרגע שגיאה בכרטיס (‏QB-D9, ממתין ל-QB10); שגיאה בסדרה מוצגת עכשיו כהודעה, לא שטח ריק.
+881. **[ממשק]** ‏[QB5] בכרטיס של מניה בלוח ההמלצות: שורה **Correlation with its sector**. ‏backtest › Calendar וחשבון נייר: כרטיס **Factor exposure**.
 
 **ה-residuals (‏QB1)**
-882. ‏[QB1] ‏Sectors › **Residuals**: שורה לכל מניה אמריקאית עם ETF של סקטור (‏ETF, ‏β market, ‏β sector, ‏R² עם 3 ספרות, ‏Residual vol/yr, ‏Half-life, ‏κ/yr, ‏s-score); |s| > 1.25 מודגש; half-life מחוץ ל-2 עד 30 נותן "—". קליק על JPM: גרף ה-s-score והתשואה המצטברת של ה-residual.
-883. ‏[QB1] ‏Settings › **Quant**: ‏Regression window = 90 מעדכן את הטבלה. ‏Shortest half-life = 40 כשה-Longest 30: לא נשמר. ‏Reset section מחזיר ל-60, ‏2, ‏30 ו-1.25.
-884. ‏[QB1] בגרף NVDA ‏1D: האינדיקטור **Residual Mean Reversion (s-score)** מול XLK, עם רמות ב-±1.25 ו-±0.5. על SPY או מניה של ת"א: ריק. ‏Trade plan › **Odds** על JPM: המקור **Residual s-score (QB1)**; על SPY "left out".
-885. ‏[QB1+QB9] ‏Strategy › Leaderboard, ‏Position: המשפחה **Residual mean reversion**. שמירה של הגרסה "both" והוספה לחשבון נייר: נדחית ("for backtests only"). אסטרטגיה משלך שה-short שלה תלוי ב-s-score דרך **filter** (או order base) נדחית עכשיו גם היא (‏QB-1); ה-"long" נשמרת ונוספת.
+
+883. **[ממשק]** ‏[QB1] ‏Settings › **Quant**: ‏Regression window = 90 מעדכן את הטבלה. ‏Shortest half-life = 40 כשה-Longest 30: לא נשמר. ‏Reset section מחזיר ל-60, ‏2, ‏30 ו-1.25.
+884. **[ממשק]** ‏[QB1] בגרף NVDA ‏1D: האינדיקטור **Residual Mean Reversion (s-score)** מול XLK, עם רמות ב-±1.25 ו-±0.5. על SPY או מניה של ת"א: ריק. ‏Trade plan › **Odds** על JPM: המקור **Residual s-score (QB1)**; על SPY "left out".
+885. **[ממשק]** ‏[QB1+QB9] ‏Strategy › Leaderboard, ‏Position: המשפחה **Residual mean reversion**. שמירה של הגרסה "both" והוספה לחשבון נייר: נדחית ("for backtests only"). אסטרטגיה משלך שה-short שלה תלוי ב-s-score דרך **filter** (או order base) נדחית עכשיו גם היא (‏QB-1); ה-"long" נשמרת ונוספת.
 
 **התיקים (‏QB2a)**
-886. ‏[QB2a] ‏Sectors › **Portfolio**: אזהרת **In sample**, ה-frontier ושש נקודות (‏1/N, ‏Minimum variance, ‏Mean-variance, ‏Tangency, ‏ERC, ‏HRP). הטבלה **Portfolios against 1/N** עם "Beats 1/N", ‏"Does not beat 1/N" או "Not enough data". הספירות ("1,000 daily returns") עם פסיק אלפים (‏QB9).
-887. ‏[QB2a] קליק על **Equal risk (ERC)**: המשקלות והחלקים ב-VaR וב-ES; הסכום שווה ל-VaR של התיק. ‏**VaR level** = 99%: גדלים.
-888. ‏[QB2a+QB9] ‏**Add the other markets' indexes**: ‏TA35 נכנס, "Weekly returns", וההערה אומרת שעל תשואות שבועיות התנודתיות היא close-to-close, ולכן זה Ledoit-Wolf. המשפט על Kan-Zhou אומר "a guide with a shrunk mean or covariance", ונעלם כשאין tangency.
-889. ‏[QB2a] ‏**Set** = Information Technology: אזהרת Survivorship. ‏Settings › Quant › **Portfolio** (‏EWMA, ‏Sample, ‏Covariance window = 100.5 נשמר כ-101), ‏Reset section. ‏Agents › Accounts › **Start a portfolio**: ‏Weights כולל ERC, ‏HRP ו-Capped minimum variance; ברירת המחדל Equal.
+
+886. **[ממשק]** ‏[QB2a] ‏Sectors › **Portfolio**: אזהרת **In sample**, ה-frontier ושש נקודות (‏1/N, ‏Minimum variance, ‏Mean-variance, ‏Tangency, ‏ERC, ‏HRP). הטבלה **Portfolios against 1/N** עם "Beats 1/N", ‏"Does not beat 1/N" או "Not enough data". הספירות ("1,000 daily returns") עם פסיק אלפים (‏QB9).
+887. **[ממשק]** ‏[QB2a] קליק על **Equal risk (ERC)**: המשקלות והחלקים ב-VaR וב-ES; הסכום שווה ל-VaR של התיק. ‏**VaR level** = 99%: גדלים.
+888. **[ממשק]** ‏[QB2a+QB9] ‏**Add the other markets' indexes**: ‏TA35 נכנס, "Weekly returns", וההערה אומרת שעל תשואות שבועיות התנודתיות היא close-to-close, ולכן זה Ledoit-Wolf. המשפט על Kan-Zhou אומר "a guide with a shrunk mean or covariance", ונעלם כשאין tangency.
+889. **[ממשק]** ‏[QB2a] ‏**Set** = Information Technology: אזהרת Survivorship. ‏Settings › Quant › **Portfolio** (‏EWMA, ‏Sample, ‏Covariance window = 100.5 נשמר כ-101), ‏Reset section. ‏Agents › Accounts › **Start a portfolio**: ‏Weights כולל ERC, ‏HRP ו-Capped minimum variance; ברירת המחדל Equal.
 
 **מעבדת ה-ETF (‏QB2b)**
-890. ‏[QB2b] ‏Sectors › **ETF lab**, ‏Set = SPY against the sector ETFs: אזהרת **Paper only**, ובלי אזהרת Survivorship (‏ETF לא נופלים מהרשימה, ‏QB-14). הטבלה: ‏SPY ("The benchmark"), ‏1/N, ‏Minimum variance, ‏Mean-variance, ‏Long-only, capped, ‏L1 limit, ‏L2 (ridge), ‏Turnover cost, ‏Least MAD, ‏Style replica, עם **Against 1/N** ו-**Against SPY** במילים ("Not enough data" במקום "—").
-891. ‏[QB2b] ‏**Style analysis and implied returns**: משקלי style שסכומם 100% וה-R².
-892. ‏[QB2b+QB3] ‏**Run every setting**: התקדמות עם Cancel (עוצר בלי שגיאה). עד הסוף: ‏**Every setting's walk** עם 67 שורות, ‏Deflated לכל אחת, ‏**Family vs 1/N** ו-**Family vs SPY**. ריצה שנייה באותן הגדרות לא מוסיפה trials. שינוי של **False discovery rate q**: ההערה **Other settings**.
-893. ‏[QB2b] ‏Set = XLK against Information Technology, ‏QQQ against its members, ‏TA35 against Tel Aviv: אזהרת Survivorship, ו-"Not run yet for this set.". ‏Portfolio › **Under constraints, net of costs**; ‏Settings › Quant › **Constraints** (‏Most in one symbol = 0.4: אף משקל של Long-only, capped מעל 40%; ‏0 נדחה).
-894. ‏[QB2b] אם סימול לא זז באחד החלונות (השעיה ארוכה): הערה "A symbol did not move over one of the walk's windows …" במקום שגיאה 500 (‏QB-6). לא קל לשחזר על נתונים אמיתיים; מכוסה בבדיקה.
+
+890. **[ממשק]** ‏[QB2b] ‏Sectors › **ETF lab**, ‏Set = SPY against the sector ETFs: אזהרת **Paper only**, ובלי אזהרת Survivorship (‏ETF לא נופלים מהרשימה, ‏QB-14). הטבלה: ‏SPY ("The benchmark"), ‏1/N, ‏Minimum variance, ‏Mean-variance, ‏Long-only, capped, ‏L1 limit, ‏L2 (ridge), ‏Turnover cost, ‏Least MAD, ‏Style replica, עם **Against 1/N** ו-**Against SPY** במילים ("Not enough data" במקום "—").
+892. **[ממשק]** ‏[QB2b+QB3] ‏**Run every setting**: התקדמות עם Cancel (עוצר בלי שגיאה). עד הסוף: ‏**Every setting's walk** עם 67 שורות, ‏Deflated לכל אחת, ‏**Family vs 1/N** ו-**Family vs SPY**. ריצה שנייה באותן הגדרות לא מוסיפה trials. שינוי של **False discovery rate q**: ההערה **Other settings**.
+893. **[ממשק]** ‏[QB2b] ‏Set = XLK against Information Technology, ‏QQQ against its members, ‏TA35 against Tel Aviv: אזהרת Survivorship, ו-"Not run yet for this set.". ‏Portfolio › **Under constraints, net of costs**; ‏Settings › Quant › **Constraints** (‏Most in one symbol = 0.4: אף משקל של Long-only, capped מעל 40%; ‏0 נדחה).
 
 **מבחנים על משפחה (‏QB3)**
-895. ‏[QB3] ‏Settings › **Quant** › **Family of strategies**: ‏FDR method, ‏q (‏0.10), ‏α (‏0.05), ‏Mean block (‏21). ההסברים אומרים "the family's FDR" (לא BH קבוע).
-896. ‏[QB3+QB9] ‏Strategy › **Evaluate**, ‏Sweep של length על AAPL: "The best point against buy-and-hold: **Survives the family** / **Does not survive the family** (q …, p …)" והפסקה "at a false discovery rate q ≤ 0.100". שינוי של q ב-Settings › Quant: ההערה **Other settings** מתחת לתוצאה (‏QB-4).
-897. ‏[QB3+QB9] ‏**Luck & skill**: השורה "Against buy-and-hold …: Survives / Does not survive the family"; אחרי שינוי ב-Settings › Quant גם כאן **Other settings**.
-898. ‏[QB3] ‏Leaderboard › **Run**: עמודת **Survives**, ‏**Family** בפירוט, ו-**Tests on each symbol's family**. שינוי α אחרי ריצה: "Run tests the same rows again …" ו-**Run** מהיר. ‏ticket ב-Recommendations: שורה **Its family** (סימון בלבד).
-899. ‏[QB3] ‏Trade plan › **Odds** › **Run**: עמודות **p** ו-**Among the sources** ("Beats the constant", ‏"Not shown better", ‏"Not tested").
+
+895. **[ממשק]** ‏[QB3] ‏Settings › **Quant** › **Family of strategies**: ‏FDR method, ‏q (‏0.10), ‏α (‏0.05), ‏Mean block (‏21). ההסברים אומרים "the family's FDR" (לא BH קבוע).
+896. **[ממשק]** ‏[QB3+QB9] ‏Strategy › **Evaluate**, ‏Sweep של length על AAPL: "The best point against buy-and-hold: **Survives the family** / **Does not survive the family** (q …, p …)" והפסקה "at a false discovery rate q ≤ 0.100". שינוי של q ב-Settings › Quant: ההערה **Other settings** מתחת לתוצאה (‏QB-4).
+897. **[ממשק]** ‏[QB3+QB9] ‏**Luck & skill**: השורה "Against buy-and-hold …: Survives / Does not survive the family"; אחרי שינוי ב-Settings › Quant גם כאן **Other settings**.
+898. **[ממשק]** ‏[QB3] ‏Leaderboard › **Run**: עמודת **Survives**, ‏**Family** בפירוט, ו-**Tests on each symbol's family**. שינוי α אחרי ריצה: "Run tests the same rows again …" ו-**Run** מהיר. ‏ticket ב-Recommendations: שורה **Its family** (סימון בלבד).
+899. **[ממשק]** ‏[QB3] ‏Trade plan › **Odds** › **Run**: עמודות **p** ו-**Among the sources** ("Beats the constant", ‏"Not shown better", ‏"Not tested").
 
 **הדירוג (‏QB8)**
-900. ‏[QB8] ‏Agents › **Ranking**: ‏**Shown only**, ‏**Recompute** (עם Cancel), ו-"Computed X ago on the bars to <date>". אין בשום מקום buy.
-901. ‏[QB8] העובדות (‏Stocks, ‏Past members, ‏Test עם השיטה ו-q, ‏Cost a side) ושורת ה-survivorship. ה-share של החברים מהעבר כאן שונה מזה של Universe (‏QB-D3, ממתין ל-QB10).
-902. ‏[QB8+QB9] ‏**The gate: the composite**: עמודה **Spread, IC's side** (ברוטו: עלות אחידה מתבטלת, ‏QB-15 ו-QB-D1). אם לא עובר באופק של הלוח: "The composite did not pass the test …", והלוח ריק. זו תוצאה כנה.
-903. ‏[QB8+QB9] ‏**Each feature alone**: ‏16 שורות; שורה עם ימים אבל בלי p אומרת **Not tested** (לא Fails), וה-feature line אומרת למה ("too few IC days or no spread") (‏QB-2).
-904. ‏[QB8] ‏**The regime as sources**, ואם ה-composite עובר: הלוח עם Entry/Stop/Target, ‏P(target first), ‏E[R], ‏Size ו-PASS/BLOCK, ‏**Details**, ו-"Not on the board: …".
-905. ‏[QB8+QB9] ‏**The forward record**: טבלה שנגללת (‏QB9), עם העמודות נטו ו-**Trading stocks, gross**. לפני האופק הראשון: "No stored board has reached its horizon yet."
-906. ‏[QB8] ‏Settings › Quant › **Ranking**: ‏Board size מעל Candidates with odds מזיז גם אותו; אחרי שינוי: "Settings › Quant or Day trading changed since this run …". ‏paper בלבד: ה-tickets וחשבונות הנייר לא השתנו.
+
+900. **[ממשק]** ‏[QB8] ‏Agents › **Ranking**: ‏**Shown only**, ‏**Recompute** (עם Cancel), ו-"Computed X ago on the bars to <date>". אין בשום מקום buy.
+901. **[ממשק]** ‏[QB8] העובדות (‏Stocks, ‏Past members, ‏Test עם השיטה ו-q, ‏Cost a side) ושורת ה-survivorship. ה-share של החברים מהעבר כאן שונה מזה של Universe (‏QB-D3, ממתין ל-QB10).
+904. **[יום דמו]** ‏[QB8] ‏**The regime as sources**, ואם ה-composite עובר: הלוח עם Entry/Stop/Target, ‏P(target first), ‏E[R], ‏Size ו-PASS/BLOCK, ‏**Details**, ו-"Not on the board: …".
+905. **[ממשק]** ‏[QB8+QB9] ‏**The forward record**: טבלה שנגללת (‏QB9), עם העמודות נטו ו-**Trading stocks, gross**. לפני האופק הראשון: "No stored board has reached its horizon yet."
+906. **[ממשק]** ‏[QB8] ‏Settings › Quant › **Ranking**: ‏Board size מעל Candidates with odds מזיז גם אותו; אחרי שינוי: "Settings › Quant or Day trading changed since this run …". ‏paper בלבד: ה-tickets וחשבונות הנייר לא השתנו.
 
 **האינדיקטורים (‏QB6)**
-907. ‏[QB6] בגרף יומי של AAPL, ‏**Indicators**: המשפחה **Versus a benchmark** (‏Rolling Beta, ‏Rolling Correlation, ‏Relative Strength), ‏ADX, ‏12-1 Momentum, ‏52-Week High Nearness, ‏Keltner Channels, ‏Supertrend, ‏RVOL ו-Anchored VWAP.
-908. ‏[QB6] ‏**ADX and DMI** (רמות 20 ו-25), ‏**Supertrend** (ירוק מתחת, אדום מעל), ‏**Keltner** עם רקע ה-squeeze (‏Mark squeeze מכבה אותו), ‏**12-1 Momentum** ו-**52-Week High Nearness**.
-909. ‏[QB6] ‏**RVOL** בגרף 5m: בר של פתיחה מול הפתיחות של 20 הימים הקודמים. ‏**Anchored VWAP**: הכלי בסרגל הציור, לחיצה על נר, ‏Esc מבטל; ‏**Pick on chart** בהגדרות מזיז את אותו AVWAP.
-910. ‏[QB6] ‏**Rolling Beta / Correlation / Relative Strength** עם Benchmark ‏= Auto: מול XLK; על SPY, ‏TEVA.TA או BTC-USD: אין קו (לא ניחוש). ‏Benchmark = QQQ מחליף.
+
+907. **[ממשק]** ‏[QB6] בגרף יומי של AAPL, ‏**Indicators**: המשפחה **Versus a benchmark** (‏Rolling Beta, ‏Rolling Correlation, ‏Relative Strength), ‏ADX, ‏12-1 Momentum, ‏52-Week High Nearness, ‏Keltner Channels, ‏Supertrend, ‏RVOL ו-Anchored VWAP.
+908. **[ממשק]** ‏[QB6] ‏**ADX and DMI** (רמות 20 ו-25), ‏**Supertrend** (ירוק מתחת, אדום מעל), ‏**Keltner** עם רקע ה-squeeze (‏Mark squeeze מכבה אותו), ‏**12-1 Momentum** ו-**52-Week High Nearness**.
+909. **[ממשק]** ‏[QB6] ‏**RVOL** בגרף 5m: בר של פתיחה מול הפתיחות של 20 הימים הקודמים. ‏**Anchored VWAP**: הכלי בסרגל הציור, לחיצה על נר, ‏Esc מבטל; ‏**Pick on chart** בהגדרות מזיז את אותו AVWAP.
+910. **[יום דמו]** ‏[QB6] ‏**Rolling Beta / Correlation / Relative Strength** עם Benchmark ‏= Auto: מול XLK; על SPY, ‏TEVA.TA או BTC-USD: אין קו (לא ניחוש). ‏Benchmark = QQQ מחליף.
 
 **הסגירה (‏QB9)**
-911. ‏[QB9] דפי Learn: האינדקס **Quant: relationships, portfolio risk and ranking, page by page** (מ-Ctrl+K או מסמל הספר) ו-18 הדפים, כולם באותו סדר: ‏What it answers, ‏Formula, ‏Defaults, ‏Worked example, ‏How to read it, ‏Evidence, ‏Decay, ‏Limits, ‏Where it comes from. בכל מספר מחקר כתוב המקור (למשל Avellaneda-Lee: ‏Sharpe 1.1 על 1997 עד 2007).
-912. ‏[QB9] הספרות: בכל הטאבים של QB, כל מספר עם 2 ספרות לכל היותר, חוץ מ-p, ‏q ו-R² (שלוש).
-913. ‏[QB9] ריצה על הנתונים האמיתיים (אחרי Load של צעד 871, ‏ChartLab פתוח):
+
+911. **[ממשק]** ‏[QB9] דפי Learn: האינדקס **Quant: relationships, portfolio risk and ranking, page by page** (מ-Ctrl+K או מסמל הספר) ו-18 הדפים, כולם באותו סדר: ‏What it answers, ‏Formula, ‏Defaults, ‏Worked example, ‏How to read it, ‏Evidence, ‏Decay, ‏Limits, ‏Where it comes from. בכל מספר מחקר כתוב המקור (למשל Avellaneda-Lee: ‏Sharpe 1.1 על 1997 עד 2007).
+912. **[ממשק]** ‏[QB9] הספרות: בכל הטאבים של QB, כל מספר עם 2 ספרות לכל היותר, חוץ מ-p, ‏q ו-R² (שלוש).
+913. **[ידני]** ‏[QB9] ריצה על הנתונים האמיתיים (אחרי Load של צעד 871, ‏ChartLab פתוח):
    ```powershell
    cd $HOME\chartlab
    cd backend; uv run python ..\scripts\qb_real_run.py; cd ..
    ```
    צפוי: ריצת Relations וריצת Ranking, והפלט נשמר ב-`data/qb-real-run.txt`. לשלוח לי את הקובץ: הוא ייכנס לסעיף "Real data" ב-`docs/QB_REVIEW.md`.
-914. ‏[QB9] ‏`docs/QB_REVIEW.md`: הממצאים QB-1 עד QB-27, ו-27 ההחלטות QB-D1 עד QB-D27 שממתינות להחלטה שלך ב-QB10 (כל אחת משנה מספר על המסך). ‏ADR 0157.
-915. ‏[QB1 עד QB9] כל הבדיקות של Phase QB על Windows:
-   ```powershell
-   cd $HOME\chartlab
-   cd backend; uv run python -m pytest tests/unit/analysis/test_beta.py tests/unit/analysis/test_optimal.py tests/unit/test_constrained.py tests/unit/test_family.py tests/unit/test_family_returns.py tests/unit/test_relations.py tests/unit/test_ranking.py tests/unit/test_ranking_run.py tests/unit/test_portfolio_weights_pin.py tests/unit/test_learn_pages.py tests/unit/indicators tests/unit/data/test_research.py tests/unit/data/test_research_backfill.py tests/unit/data/test_alerts_break.py tests/golden tests/property tests/api/test_residuals.py tests/api/test_portfolio_lab.py tests/api/test_etf_lab_api.py tests/api/test_relations_api.py tests/api/test_research_universe.py tests/api/test_ranking_api.py tests/api/test_evaluate.py tests/api/test_odds.py tests/api/test_leaderboard.py tests/api/test_agents.py tests/api/test_agent_limits.py tests/api/test_indicators.py tests/api/test_learn.py tests/api/test_settings.py; cd ..
-   cd frontend; npx vitest run src/research src/agents src/components src/store
-   npm run e2e -- --trace off e2e/sectors.spec.ts e2e/agents.spec.ts e2e/strategy.spec.ts e2e/avwap.spec.ts e2e/indicators.spec.ts e2e/digits.spec.ts e2e/guide-coverage.spec.ts
-   ```
-   צפוי: הכול passed.
-
-#### QB10, ההחלטות של הסקירה (‏ADR 0159)
-928. ‏[QB10] ‏Agents › **Ranking**: בשתי הטבלאות יש עכשיו **Spread, gross** ו-**Spread, net** במקום "Spread, IC's side". ‏net קטן מ-gross, כי כל מניה משלמת את ה-spread שנמדד לה (‏B3), ומניה בלי מדידה משלמת את Cost a side (‏QB-D1, ‏D2).
-929. ‏[QB10] ‏**The forward record**: לוח שנשמר אחרי QB10 משלם את העלות שנשמרה איתו. שינוי של Cost a side לא משנה את השורות הישנות (‏QB-D5). בשעות מסחר, ה-Recompute לא מתמחר מועמד על נר יומי שעוד לא נסגר (‏QB-D25).
-930. ‏[QB10] ‏Sectors › **Relations**, מצב **Residuals**: שינוי של Regression window ב-Settings › Quant מסמן את הריצה כ-stale, ו-Recompute משתמש בחלון החדש (‏QB-D6). מניה שחסרים לה כמה נרות בודדים נשארת במטריצה, ומניה שנרשמה בתוך חלון הרגרסיה יוצאת ממנה עם סיבה (‏QB-D7).
-931. ‏[QB10] ב-Relations, בטבלת ה-breaks: מניה שנמצאת רק ב-research universe פותחת כרטיס factors ולא 404 (‏QB-D9). כשהאפליקציה פתוחה לאורך סגירה של NYSE, החברים הנוכחיים נקראים שוב אחריה (‏QB-D8).
-932. ‏[QB10] ‏`/chartlab-odds` ו-`/chartlab-why`: עם חלון או band שמורים ב-Settings › Quant, מקור ה-residual זהה ל-Odds tab (‏QB-D4).
-933. ‏[QB10] ‏Sectors › **Residuals**: ביום שבו ל-SPY אין נר, הקו המצטבר של המניה מדלג על היום וממשיך משם, בלי לקפוץ לאפס (‏QB-D12).
-934. ‏[QB10] ‏Strategy › **Leaderboard**, משפחת Residual mean reversion: ‏short only ו-both סורקים את ה-short כמראה של ה-long, והצירים כתובים "Entry: s-score under (short: over minus it)" (‏QB-D15). ‏**Strategy** עם short על ה-s-score: ב-More costs, ‏**Short borrow % a year** מתחיל ב-1 (‏QB-D16).
-935. ‏[QB10] ‏Sectors › **Portfolio** ו-**ETF lab**: בהערה "Paper only" כתובים העמלה וה-slippage מ-Settings › Backtests (‏0.05% כברירת מחדל) וה-borrow של 1% על ה-short. שינוי של Commission ב-Settings › Backtests משנה את Costs/yr (‏QB-D21). ספר ממונף שההון שלו מגיע לאפס מסומן **· Ruined** (‏QB-D18). ‏Sharpe חסר מציג "Not enough data" (‏QB-D24).
-936. ‏[QB10] ‏ETF lab: לפני **Run every setting** עמודת Deflated ריקה, ומתחת לטבלה כתוב "Run Every setting with these settings for the deflated Sharpe…". אחרי הריצה מופיעים המספרים (‏QB-D19).
-937. ‏[QB10] גרף יומי של **BTC-USD** עם **Rolling Beta** ו-Benchmark = SPY: יש קו (קודם לא היה). בסופי שבוע אין ערך. אותו דבר ב-**TA35.TA** מול SPY, ובגרף שבועי, גם בשבוע שמתחיל בחג ביום שני (‏QB-D11).
-938. ‏[QB10] ‏Odds tab על AAPL בתוכנית **1h**: מקור ה-residual מחושב מנרות יומיים, ולא כתוב "the 1h bars of SPY or XLK are not here". כל שעה קוראת את היום שנסגר לפני ה-session שלה (‏QB-D13).
+928. **[יום דמו]** ‏[QB10] ‏Agents › **Ranking**: בשתי הטבלאות יש עכשיו **Spread, gross** ו-**Spread, net** במקום "Spread, IC's side". ‏net קטן מ-gross, כי כל מניה משלמת את ה-spread שנמדד לה (‏B3), ומניה בלי מדידה משלמת את Cost a side (‏QB-D1, ‏D2).
+929. **[ידני]** ‏[QB10] ‏**The forward record**: לוח שנשמר אחרי QB10 משלם את העלות שנשמרה איתו. שינוי של Cost a side לא משנה את השורות הישנות (‏QB-D5). בשעות מסחר, ה-Recompute לא מתמחר מועמד על נר יומי שעוד לא נסגר (‏QB-D25).
+931. **[יום דמו]** ‏[QB10] ב-Relations, בטבלת ה-breaks: מניה שנמצאת רק ב-research universe פותחת כרטיס factors ולא 404 (‏QB-D9). כשהאפליקציה פתוחה לאורך סגירה של NYSE, החברים הנוכחיים נקראים שוב אחריה (‏QB-D8).
+932. **[ידני]** ‏[QB10] ‏`/chartlab-odds` ו-`/chartlab-why`: עם חלון או band שמורים ב-Settings › Quant, מקור ה-residual זהה ל-Odds tab (‏QB-D4).
+933. **[ממשק]** ‏[QB10] ‏Sectors › **Residuals**: ביום שבו ל-SPY אין נר, הקו המצטבר של המניה מדלג על היום וממשיך משם, בלי לקפוץ לאפס (‏QB-D12).
+934. **[ממשק]** ‏[QB10] ‏Strategy › **Leaderboard**, משפחת Residual mean reversion: ‏short only ו-both סורקים את ה-short כמראה של ה-long, והצירים כתובים "Entry: s-score under (short: over minus it)" (‏QB-D15). ‏**Strategy** עם short על ה-s-score: ב-More costs, ‏**Short borrow % a year** מתחיל ב-1 (‏QB-D16).
+935. **[ממשק]** ‏[QB10] ‏Sectors › **Portfolio** ו-**ETF lab**: בהערה "Paper only" כתובים העמלה וה-slippage מ-Settings › Backtests (‏0.05% כברירת מחדל) וה-borrow של 1% על ה-short. שינוי של Commission ב-Settings › Backtests משנה את Costs/yr (‏QB-D21). ספר ממונף שההון שלו מגיע לאפס מסומן **· Ruined** (‏QB-D18). ‏Sharpe חסר מציג "Not enough data" (‏QB-D24).
+937. **[ממשק]** ‏[QB10] גרף יומי של **BTC-USD** עם **Rolling Beta** ו-Benchmark = SPY: יש קו (קודם לא היה). בסופי שבוע אין ערך. אותו דבר ב-**TA35.TA** מול SPY, ובגרף שבועי, גם בשבוע שמתחיל בחג ביום שני (‏QB-D11).
 939. ‏[QB10] ‏`docs/QB_REVIEW.md` ‏("QB10's outcome"), ‏ADR 0159, ותיקון ADR 0142 (‏D13 ו-D14: ‏auto נשאר ה-SPDR של הסקטור). ארבע השאלות האחרונות נענו ובוצעו ב-QB10c (צעדים 941 עד 945). ‏QB-26 פתוח.
-940. ‏[QB10] הבדיקות של QB10 על Windows:
-   ```powershell
-   cd $HOME\chartlab
-   cd backend; uv run python -m pytest tests/unit/test_ranking_run.py tests/api/test_ranking_api.py tests/unit/test_relations_run.py tests/api/test_relations_api.py tests/unit/data/test_research_backfill.py tests/skills tests/api/test_residuals.py tests/unit/test_families.py tests/unit/test_leaderboard.py tests/api/test_portfolio_lab.py tests/api/test_etf_lab_api.py tests/golden/test_golden_etf_lab.py tests/golden/test_golden_common_bars.py tests/unit/indicators/test_common_bars.py tests/property/test_common_bars_properties.py tests/api/test_odds.py; cd ..
-   cd frontend; npx vitest run src/research src/agents src/components
-   npm run e2e -- --trace off e2e/sectors.spec.ts e2e/agents.spec.ts e2e/strategy.spec.ts e2e/digits.spec.ts e2e/guide-coverage.spec.ts
-   ```
-   צפוי: הכול passed.
-941. ‏[QB10c] ‏Sectors › **Portfolio**, ‏Set = קבוצת **Tel Aviv 35**: ‏TA35 לא ברשימת הסימולים, ורק המניות בסט (‏QB-D17). עם פחות משתי מניות שיש להן נרות כתוב "A portfolio needs two symbols with daily bars".
-942. ‏[QB10c] ‏Sectors › **ETF lab**: ברשימת ה-Set אין "TA35 against Tel Aviv 35" (‏QB-D17).
-943. ‏[QB10c] ‏Portfolio עם **Add the other markets' indexes**: ‏TA35 נכנס בדולרים, לפי השער שפורסם לפני כל יום (המקור של Settings › Market data). הסט עדיין weekly. בלי שער ב-cache כתוב "No shekels-per-dollar rate here to put the set in dollars", ושום דבר לא יורד מהרשת (‏QB-D22).
-944. ‏[QB10c] ‏Agents › **Ranking**: ריצה ישנה מסומנת "changed since this run". אחרי Recompute, ה-Details של מועמד כותב "… the base rate out of sample, over the later N past plays", כש-N הוא בערך חצי ממה שהיה קודם. ייתכן שיותר מועמדים יראו "Not yet shown to beat" (‏QB-D26).
-945. ‏[QB10c] מעל טבלת הלוח (רק כשיש לוח): "The plan's odds enter at the as-of close; the IC tests and the forward record at the next close" (‏QB-D27). הבדיקות של QB10c על Windows:
-   ```powershell
-   cd $HOME\chartlab
-   cd backend; uv run python -m pytest tests/api/test_portfolio_lab.py tests/api/test_etf_lab_api.py tests/api/test_ranking_api.py tests/unit/test_ranking_run.py; cd ..
-   cd frontend; npx vitest run src/agents/Ranking.test.tsx
-   ```
-   צפוי: הכול passed.
-
-**מסלול Phase LP: הדמו המשותף (‏LP1 עד LP11, ‏ADR 0150 עד 0164), לפי סדר המסכים**
-
-> המסלולים של כל סבב (‏LP1 עד LP10, צעדים 775 עד 990) עברו כמו שהם לסוף `docs/history/handoff-log.md`. כאן מסלול אחד: הגרף, ‏Calendar, ‏Screener, היומן, ‏Strategy, ‏Agents, ‏Settings, דפי ה-Learn, ואחריהם בלוק בדיקות אחד.
+941. **[ממשק]** ‏[QB10c] ‏Sectors › **Portfolio**, ‏Set = קבוצת **Tel Aviv 35**: ‏TA35 לא ברשימת הסימולים, ורק המניות בסט (‏QB-D17). עם פחות משתי מניות שיש להן נרות כתוב "A portfolio needs two symbols with daily bars".
+943. **[ממשק]** ‏[QB10c] ‏Portfolio עם **Add the other markets' indexes**: ‏TA35 נכנס בדולרים, לפי השער שפורסם לפני כל יום (המקור של Settings › Market data). הסט עדיין weekly. בלי שער ב-cache כתוב "No shekels-per-dollar rate here to put the set in dollars", ושום דבר לא יורד מהרשת (‏QB-D22).
+944. **[יום דמו]** ‏[QB10c] ‏Agents › **Ranking**: ריצה ישנה מסומנת "changed since this run". אחרי Recompute, ה-Details של מועמד כותב "… the base rate out of sample, over the later N past plays", כש-N הוא בערך חצי ממה שהיה קודם. ייתכן שיותר מועמדים יראו "Not yet shown to beat" (‏QB-D26).
 
 **הכנה**
 
@@ -998,154 +854,107 @@
 
 **‏Chart**
 
-992. ‏[LP2] גרף יומי של AAPL: עיגולים עם **D** מעל ה-ex-date, ‏**E** מעל כל דוח, ‏**S** מעל split, ו-**H** מעל יום מסחר מקוצר (27/11). ליד ה-legend תג כמו **Earnings in N days**, והתאריך והמקור ב-tooltip. על מניה מת"א או על מטבע קריפטו אין H.
-993. ‏[LP2] לחיצה על **E**, ‏**D** או **S** פותחת את Calendar על החודש של האירוע. חץ של החלטה מהיומן (ירוק, אדום או כחול כשהיא פתוחה) פותח את Trade plan › **Journal** עם ההחלטה מסומנת. ‏Object tree › **Markers**: ‏**Hide** ו-**Show** לכל קבוצה.
-994. ‏[LP11] התג סופר ימים לפי היום של הבורסה: בין חצות ל-07:00 בשעון ישראל, דוח של מחר בניו יורק עדיין כתוב "in 1 day" ולא "today".
-995. ‏[LP7] ‏Symbol search, להקליד `AAPL/SPY` ו-Enter: קו, ובמקרא "· 1D · Pair" עם התג Synthetic. ה-close הוא של AAPL חלקי זה של SPY, בארבע ספרות. ‏`AAPL-SPY` (‏spread מתחת לאפס): ‏**%**, ‏**100** ו-**log** כבויים בסרגל התחתון, וה-tooltip מסביר למה.
-996. ‏[LP11] ‏`BTC-USD/SPY` בסוף שבוע: ליד הסימול **Market open**, ועל 1D הספירה לאחור נגמרת ב-00:00 UTC, כמו ב-BTC-USD. על 5m קווי ה-session נשברים בחצות UTC. ‏`AAPL/SPY` באותה שעה: **Market closed**. זוג ששמרת לפני העדכון מקבל את לוח השנה של הרגל הראשונה כבר בהפעלה, בלי להקליד אותו שוב.
-997. ‏[LP7] ‏AAPL, ‏**100** בסרגל התחתון: הנר הגלוי הראשון הוא 100. ‏Compare עם SPY: הסולם נשאר 100, ושני הקווים מתחילים ב-100. ‏Chart type › **Baseline**: ירוק מעל ה-close של הנר הגלוי הראשון ואדום מתחתיו. לשמור layout ולרענן: שניהם חוזרים.
-998. ‏[LP8] ‏AAPL ב-**1h**, ‏**EMA** עם Length 20 ו-**Interval** ‏= **1D**: במקרא **EMA 20 (1D)**, והקו מצויר כמדרגות שמשתנות רק בנר הראשון של כל session. לעבור ל-**1W**: אין קו, ובמקרא **Needs a chart shorter than 1D**. ב-VWAP, ‏Pivots ו-Prev HLC אין שדה Interval.
-999. ‏[LP11] אינדיקטור עם סמנים (**Moving Average Cross**) ב-Interval ‏1D על גרף 1h: כל סמן מופיע פעם אחת, גם כשהנר הראשון שנטען הוא באמצע יום.
-1000. ‏[LP5] ‏**Trend line** על AAPL שממשיך אחרי הנר האחרון, ואז **Add alert** בסרגל הצף: ‏"The line is at … on the last bar", ואז **Create alert**. לגרור את הקו מעבר למחיר: לא מצלצל. למחוק את הקו: השאלה **Delete Trend line and its alert?** עם **Delete both** ו-**Delete Trend line only**, ו-**Undo** מחזיר.
-1001. ‏[LP11] ‏Alt+A על `AAPL-SPY`, ‏**Watch** ‏= **% move from yesterday's close**, ‏Create alert: נדחה עם "AAPL-SPY's close of DD/MM/YYYY is at or below zero: a % move from it means nothing". על `SPY-AAPL` (מעל אפס) ההתראה נוצרת.
-1002. ‏[LP11] קו אופקי על `AAPL-SPY` מתחת לאפס, ‏Add alert עם **Re-arm when the price is back**: אחרי שצלצלה כתוב **Waiting for the price back**, והיא לא מצלצלת שוב עד שהמחיר חוזר מעבר לרמה במרחק של 0.2% מהערך המוחלט שלה. ‏[המתנה]
-1003. ‏[LP6] אחרי EMA 50 אדום ו-RSI: ‏**Indicators** › **Templates** › **Save as template…** בשם `Swing setup`. להסיר את שניהם, ‏`Ctrl+K` › **Apply template: Swing setup (Replace)**: חוזרים באותו צבע, ו-**Undo** מבטל בצעד אחד. ‏**Add** כש-EMA 50 כבר על הגרף: "1 already on the chart, skipped.".
-1004. ‏[LP10] קליק ימני › **Download CSV: bars**: הקובץ `AAPL_1D_bars_<היום>.csv` נפתח ב-Excel, עם עמודה לכל אינדיקטור גלוי, מחירים מלאים (לא מעוגלים), זמנים ב-ISO UTC ו-`exchange_tz`.
+992. **[ממשק]** ‏[LP2] גרף יומי של AAPL: עיגולים עם **D** מעל ה-ex-date, ‏**E** מעל כל דוח, ‏**S** מעל split, ו-**H** מעל יום מסחר מקוצר (27/11). ליד ה-legend תג כמו **Earnings in N days**, והתאריך והמקור ב-tooltip. על מניה מת"א או על מטבע קריפטו אין H.
+993. **[ממשק]** ‏[LP2] לחיצה על **E**, ‏**D** או **S** פותחת את Calendar על החודש של האירוע. חץ של החלטה מהיומן (ירוק, אדום או כחול כשהיא פתוחה) פותח את Trade plan › **Journal** עם ההחלטה מסומנת. ‏Object tree › **Markers**: ‏**Hide** ו-**Show** לכל קבוצה.
+996. **[ידני]** ‏[LP11] ‏`BTC-USD/SPY` בסוף שבוע: ליד הסימול **Market open**, ועל 1D הספירה לאחור נגמרת ב-00:00 UTC, כמו ב-BTC-USD. על 5m קווי ה-session נשברים בחצות UTC. ‏`AAPL/SPY` באותה שעה: **Market closed**. זוג ששמרת לפני העדכון מקבל את לוח השנה של הרגל הראשונה כבר בהפעלה, בלי להקליד אותו שוב.
+997. **[ממשק]** ‏[LP7] ‏AAPL, ‏**100** בסרגל התחתון: הנר הגלוי הראשון הוא 100. ‏Compare עם SPY: הסולם נשאר 100, ושני הקווים מתחילים ב-100. ‏Chart type › **Baseline**: ירוק מעל ה-close של הנר הגלוי הראשון ואדום מתחתיו. לשמור layout ולרענן: שניהם חוזרים.
+1001. **[ממשק]** ‏[LP11] ‏Alt+A על `AAPL-SPY`, ‏**Watch** ‏= **% move from yesterday's close**, ‏Create alert: נדחה עם "AAPL-SPY's close of DD/MM/YYYY is at or below zero: a % move from it means nothing". על `SPY-AAPL` (מעל אפס) ההתראה נוצרת.
+1002. **[ידני]** ‏[LP11] קו אופקי על `AAPL-SPY` מתחת לאפס, ‏Add alert עם **Re-arm when the price is back**: אחרי שצלצלה כתוב **Waiting for the price back**, והיא לא מצלצלת שוב עד שהמחיר חוזר מעבר לרמה במרחק של 0.2% מהערך המוחלט שלה. ‏[המתנה]
 
 **‏Calendar**
 
-1005. ‏[LP1] ‏Pages › **Open calendar** (או `Alt+Shift+6`): החודש בטבלה, היום מסומן. בדצמבר: ‏24/12 **Early close**, ‏25/12 **Christmas**. בינואר: ‏1/1 **New Year's Day**, ‏4/1 **Bank of Israel rate decision**. ליד כל אירוע המקור שלו.
-1006. ‏[LP1] דיבידנדים, ‏splits ודוחות של ה-watchlists; ‏**Agenda**; סינון לפי **Watchlist** ולפי סוג. תאריך דוח שהזנת בעצמך (Trade plan › News) מחליף את של Yahoo. לחיצה על אירוע פותחת את הגרף על היום שלו.
+1005. **[ממשק]** ‏[LP1] ‏Pages › **Open calendar** (או `Alt+Shift+6`): החודש בטבלה, היום מסומן. בדצמבר: ‏24/12 **Early close**, ‏25/12 **Christmas**. בינואר: ‏1/1 **New Year's Day**, ‏4/1 **Bank of Israel rate decision**. ליד כל אירוע המקור שלו.
+1006. **[ממשק]** ‏[LP1] דיבידנדים, ‏splits ודוחות של ה-watchlists; ‏**Agenda**; סינון לפי **Watchlist** ולפי סוג. תאריך דוח שהזנת בעצמך (Trade plan › News) מחליף את של Yahoo. לחיצה על אירוע פותחת את הגרף על היום שלו.
 
 **‏Screener**
 
-1007. ‏[LP9] ‏Pages › **Open screener** (או `Alt+Shift+7`), ‏**The trading universe**, השורה **Change % > 0**, ‏**Run screen**: הטבלה, ומעליה "N of M symbols pass; K do not; L left out" עם זמן החישוב. ‏**Add row** ‏**Volume ÷ 20-day mean** ‏> 2: ‏`^GSPC` מופיע ב-Left out עם **no volume**.
-1008. ‏[LP9] ‏**any of these (OR)** ו-**an odd number of these (XOR)**; ‏**Add group**. שורה של **EMA** 20 ב-**1W (closed bars)**: עמודה **EMA 20 (1W)**.
-1009. ‏[LP11] ‏**SMA** עם Length 1000: ‏BTC-USD ו-TEVA.TA ב-Left out עם "too young: SMA 1000 needs 1,000 daily bars, it has …" (מספרים עם פסיק). סימול שהנר האחרון שלו ישן: "stale: its last bar is DD/MM/YYYY, others' DD/MM/YYYY".
-1010. ‏[LP9] מיון לפי כותרת, קליק על סימול פותח את הגרף, ‏**Add to <watchlist>**, ‏Run ומיד **Stop** ("Stopped: only the symbols reached so far").
-1011. ‏[LP11] ‏**Save screen** בשם Movers. בחלון שני של ChartLab לשמור screen בשם Gappers. בחלון הראשון, ‏**Rename** של Movers ל-Gappers: ‏"A screen named “Gappers” already exists." (ולא "changed meanwhile"). ‏**Delete** ואז Undo מחזיר.
-1012. ‏[LP10] ‏**Download CSV** של התוצאות (בסדר שעל המסך, כל כותרת עם ה-key שלה) ושל Left out.
-
-**‏Trade plan › Journal**
-
-1013. ‏[LP3] ‏**Check** › **Record decision** עם Breakout ו-FOMO: ב-Journal השורה "Tags: Breakout FOMO". ‏**Edit tags**, והרשימה **Tag** מסננת.
-1014. ‏[LP4] ‏**Lessons**: טבלה לכל קבוצה (Setup, ‏Mistake, ‏Emotion) עם **too few** כשיש מעט החלטות. ‏Settings › Day trading › **Decisions a tag needs** ‏= 1: מספרים, ו-**Family test** אומר worse או better רק כשהתגית שורדת את ה-FDR. להחזיר ל-5.
-1015. ‏[LP4] מפת החום לפי יום ושעה בשעון הבורסה, ‏**Total R by day** עם החצים, ו-**Paper trades by strategy**. ‏[LP10] ‏**Download CSV** של ההחלטות שעל המסך, עם עמודה לכל קבוצת תגיות.
+1007. **[ממשק]** ‏[LP9] ‏Pages › **Open screener** (או `Alt+Shift+7`), ‏**The trading universe**, השורה **Change % > 0**, ‏**Run screen**: הטבלה, ומעליה "N of M symbols pass; K do not; L left out" עם זמן החישוב. ‏**Add row** ‏**Volume ÷ 20-day mean** ‏> 2: ‏`^GSPC` מופיע ב-Left out עם **no volume**.
+1008. **[ממשק]** ‏[LP9] ‏**any of these (OR)** ו-**an odd number of these (XOR)**; ‏**Add group**. שורה של **EMA** 20 ב-**1W (closed bars)**: עמודה **EMA 20 (1W)**.
+1010. **[ממשק]** ‏[LP9] מיון לפי כותרת, קליק על סימול פותח את הגרף, ‏**Add to <watchlist>**, ‏Run ומיד **Stop** ("Stopped: only the symbols reached so far").
 
 **‏Strategy**
 
-1016. ‏[LP8] פרופיל **Swing**: ב-"About the Swing profile" כתוב Context ‏**4h, 1D, 1W, 1M (once its bar has closed)**, ובעורך יש **4h (closed bars)**. אסטרטגיות שמורות רצות עם אותם מספרים.
-1017. ‏[LP10] ‏**Run backtest**, ‏**Download CSV** ב-Overview (‏equity) וב-Trades. ‏Leaderboard › **Download CSV**.
+1016. **[ממשק]** ‏[LP8] פרופיל **Swing**: ב-"About the Swing profile" כתוב Context ‏**4h, 1D, 1W, 1M (once its bar has closed)**, ובעורך יש **4h (closed bars)**. אסטרטגיות שמורות רצות עם אותם מספרים.
 
 **‏Agents**
 
-1018. ‏[LP2] ‏Settings › Chart › Markers › **The paper accounts’ entries and exits**: חיצים על הגרף של סימול שחשבון נייר סחר בו, ולחיצה פותחת את Agents › Accounts › Journal על השורה.
-1019. ‏[LP3] ‏Accounts › Journal: עמודה **Setup**. ‏[LP10] ‏**Closed trades** › **Download CSV**, ‏Ranking › **Download CSV**, ‏Alerts › Log › **Download CSV**.
+1018. **[ממשק]** ‏[LP2] ‏Settings › Chart › Markers › **The paper accounts’ entries and exits**: חיצים על הגרף של סימול שחשבון נייר סחר בו, ולחיצה פותחת את Agents › Accounts › Journal על השורה.
+1019. **[ממשק]** ‏[LP3] ‏Accounts › Journal: עמודה **Setup**. ‏[LP10] ‏**Closed trades** › **Download CSV**, ‏Ranking › **Download CSV**, ‏Alerts › Log › **Download CSV**.
 
 **‏Settings**
 
-1020. ‏[LP3] ‏Day trading › **Journal tags**: שינוי שם (שם תפוס נדחה), ‏**Add**, ו-× עם Undo שמחזיר את התגית עם ההחלטות שלה.
-1021. ‏[LP2] ‏Chart › **Markers on the bars**: ביטול סוג מוריד את הסימונים שלו מכל הגרפים, ונשמר.
-1022. ‏[LP6, ‏LP9, ‏LP11] ‏**Export…**: בקובץ `templates` ו-`screens` ליד `settings`, ו-**Import…** ממזג לפי שם. כש-backend לא רץ, ‏Export אומר בהודעה אחת מה לא נקרא ("the templates and the saved screens could not be read").
+1021. **[ממשק]** ‏[LP2] ‏Chart › **Markers on the bars**: ביטול סוג מוריד את הסימונים שלו מכל הגרפים, ונשמר.
+1022. **[ממשק]** ‏[LP6, ‏LP9, ‏LP11] ‏**Export…**: בקובץ `templates` ו-`screens` ליד `settings`, ו-**Import…** ממזג לפי שם. כש-backend לא רץ, ‏Export אומר בהודעה אחת מה לא נקרא ("the templates and the saved screens could not be read").
 
 **דפי Learn והמדריך**
 
-1023. ‏[LP11] ‏Help › Guide › **Getting started**: הטבלה **Phase LP: what's new and where**, שורה לכל סבב עם המקום במסך והקישור לפרק.
-1024. ‏[LP11] דפי ה-Learn ‏**The events calendar**, ‏**An indicator from a longer interval**, ‏**The free screener** ו-**Synthetic symbols** ‏(‏"A pair: two symbols as one"): בכל אחד What it answers, ‏Formula, ‏Defaults, ‏Worked example, ‏How to read it, ‏Limits ו-Where it comes from. ב-**The decision journal** › **The lessons** דוגמה של 12 החלטות (Moved the stop: ‏p = 0.0350, ‏q = 0.0699, ‏worse).
-1025. ‏[LP11] המדריך: ‏Re-arm על רמה 0 בדיוק (חוזר כשהמחיר חוצה חזרה את האפס), וה-screener שקורא מחירים מותאמים לדיבידנד.
+1023. **[ממשק]** ‏[LP11] ‏Help › Guide › **Getting started**: הטבלה **Phase LP: what's new and where**, שורה לכל סבב עם המקום במסך והקישור לפרק.
+1024. **[ממשק]** ‏[LP11] דפי ה-Learn ‏**The events calendar**, ‏**An indicator from a longer interval**, ‏**The free screener** ו-**Synthetic symbols** ‏(‏"A pair: two symbols as one"): בכל אחד What it answers, ‏Formula, ‏Defaults, ‏Worked example, ‏How to read it, ‏Limits ו-Where it comes from. ב-**The decision journal** › **The lessons** דוגמה של 12 החלטות (Moved the stop: ‏p = 0.0350, ‏q = 0.0699, ‏worse).
+   **הערת OP3:** בדף `docs/indicators/synthetic-symbols.md` אין סעיף Defaults.
+1025. **[ממשק]** ‏[LP11] המדריך: ‏Re-arm על רמה 0 בדיוק (חוזר כשהמחיר חוצה חזרה את האפס), וה-screener שקורא מחירים מותאמים לדיבידנד.
 
 **נתונים אמיתיים**
 
-1026. ‏[LP11] ריצה אחת על הנתונים שלך, כש-ChartLab פתוח: לוח השנה של ה-watchlists ל-90 יום, ושני screens על ה-trading universe. התוצאה נשמרת ב-`data\lp-real-run.txt`, ואפשר לשלוח לי אותה.
+1026. **[ידני]** ‏[LP11] ריצה אחת על הנתונים שלך, כש-ChartLab פתוח: לוח השנה של ה-watchlists ל-90 יום, ושני screens על ה-trading universe. התוצאה נשמרת ב-`data\lp-real-run.txt`, ואפשר לשלוח לי אותה.
    ```powershell
    cd $HOME\chartlab
    cd backend; uv run python ..\scripts\lp_real_run.py; cd ..
    ```
 
-**הבדיקות על Windows**
-
-1027. ‏[LP1 עד LP11] כל הבדיקות של Phase LP:
-   ```powershell
-   cd $HOME\chartlab
-   cd backend; uv run python -m pytest tests/unit/data/test_calendar_events.py tests/api/test_calendar.py tests/unit/test_journal_tags.py tests/unit/test_lessons.py tests/unit/test_paper_lessons.py tests/api/test_journal_lessons.py tests/api/test_journal.py tests/unit/test_drawing_line.py tests/unit/data/test_alerts_drawing.py tests/unit/data/test_alerts_clock.py tests/api/test_alerts_drawing.py tests/api/test_alerts_before_lp5.py tests/api/test_templates.py tests/unit/test_pairs.py tests/api/test_pair_symbols.py tests/api/test_higher_interval.py tests/property/test_higher_interval_properties.py tests/api/test_screens.py tests/unit/analysis/test_screen.py tests/api/test_lp6_unchanged.py tests/api/test_lp7_unchanged.py tests/api/test_lp8_unchanged.py tests/api/test_lp9_unchanged.py tests/api/test_lp10_unchanged.py tests/unit/indicators/test_registry.py tests/unit/test_learn_pages.py tests/unit/test_lp_learn_examples.py tests/unit/test_guide.py tests/unit/test_alpaca_safety.py tests/unit/test_telegram_safety.py; cd ..
-   cd frontend; npx vitest run src/api src/calendar src/chart src/components src/screener src/agents src/store
-   npm run e2e -- --trace off e2e/calendar.spec.ts e2e/chart-marks.spec.ts e2e/lessons.spec.ts e2e/drawing-alerts.spec.ts e2e/templates.spec.ts e2e/pairs.spec.ts e2e/higher-interval.spec.ts e2e/screener.spec.ts e2e/csv.spec.ts e2e/alerts.spec.ts e2e/agents.spec.ts e2e/guide-coverage.spec.ts
-   ```
 **מסלול Phase NT: הדמו המשותף (‏NT1 עד NT8, ‏ADR 0162 עד 0171), לפי סדר הזרימה: טלגרם, ‏watcher, ביטויים, הלוח, ה-follow-up, המחקר, הסוכן**
-
 מעבר אחד, בלי חזרות (תשובת המשתמש לפני NT8). הרשימות של כל סבב (‏NT1: צעדים 969 עד 979; ‏NT2 עד NT7: צעדים 1028 עד 1110) עברו כמו שהן לסוף `docs/history/handoff-log.md`.
-
 1111. ‏[NT8] עדכון ופתיחה (קיצור הדרך עושה את אותו הדבר):
    ```powershell
    cd $HOME\chartlab
    .\scripts\dev.ps1 -Open
    ```
-1112. ‏[NT1] להתקין את הבוט. ב-Telegram לפתוח את **@BotFather**, לשלוח `/newbot`, לבחור שם ולהעתיק את ה-token. ואז:
+1112. **[ידני]** ‏[NT1] להתקין את הבוט. ב-Telegram לפתוח את **@BotFather**, לשלוח `/newbot`, לבחור שם ולהעתיק את ה-token. ואז:
    ```powershell
    cd $HOME\chartlab
    .\scripts\telegram-setup.ps1
    ```
    ‏Notepad נפתח על `.env`: להדביק את ה-token אחרי `TELEGRAM_BOT_TOKEN=`, לשמור ולסגור. הסקריפט כותב "The token works: the bot is @…" ומבקש לשלוח לבוט הודעה כלשהי (עד 2 דקות). אחרי ההודעה: "Saved TELEGRAM_CHAT_ID in .env", ובטלגרם מגיעה הודעת הבדיקה "ChartLab is connected…". בשום שלב לא מודפסים ה-token או ה-chat id. הרצה שנייה של אותה פקודה רק בודקת (‏`getMe`) ושולחת הודעת בדיקה. הסקריפטים לא נבדקו כאן (אין PowerShell בסביבה), אז זה הצעד שבודק אותם.
-1113. ‏[NT1] להפעיל מחדש את ChartLab. ‏Settings › **Notifications**: כתוב **Set up and sending.**, ו-**Send a test message** שולח הודעה ומראה "Sent: look at your phone.". ‏Settings › Keys & privacy: ‏**Telegram bot** ‏Set, וב-"What leaves the machine" יש Telegram עם `api.telegram.org`.
-1114. ‏[NT1] להתקין מחדש את המשימה של הרקע, כדי שתרוץ מסביב לשעון:
+1113. **[ידני]** ‏[NT1] להפעיל מחדש את ChartLab. ‏Settings › **Notifications**: כתוב **Set up and sending.**, ו-**Send a test message** שולח הודעה ומראה "Sent: look at your phone.". ‏Settings › Keys & privacy: ‏**Telegram bot** ‏Set, וב-"What leaves the machine" יש Telegram עם `api.telegram.org`.
+1114. **[ידני]** ‏[NT1] להתקין מחדש את המשימה של הרקע, כדי שתרוץ מסביב לשעון:
    ```powershell
    cd $HOME\chartlab
    .\scripts\install-agents.ps1
    ```
    צפוי: "Scheduled 'ChartLab agents' around the clock from the Windows sign-in, every 15 minutes.", וב-Settings › Agents מסומן **Background always, from the Windows sign-in**. לסגור את ChartLab: תוך דקה ה-backend הנסתר עולה, והתראות ממשיכות להגיע לטלגרם. אחרי שינה או כיבוי של יותר מ-30 דקות מגיעה "ChartLab is back up after a gap…", וב-08:00 "ChartLab is running: N active alerts".
-1115. ‏[NT1] ‏Alt+A, ‏Watch = **Time of day**, ‏At = הדקה הבאה (ביום מסחר), ‏Create alert. כשהיא יורה מגיעה הודעה "ChartLab alert: AAPL" שמסתיימת ב-"Condition met, not a recommendation; paper only.". בטבלת **Channels** לבטל את **Time of day: Telegram**: בהתראת זמן חדשה המתג **Send to Telegram** כבוי, וסימון ידני שלו גובר על הסוג.
-1116. ‏[NT1] ‏Quiet hours: ‏**Quiet from** = עכשיו, ‏**Quiet to** = עוד 5 דקות, ושתי התראות זמן בתוך החלון. בזמן החלון לא מגיע כלום, והמצב הוא "quiet hours now". בסופו מגיעה הודעה אחת: "ChartLab: 2 alerts while quiet (…)". להחזיר ל-00:00 ו-07:00.
-1117. ‏[NT2] פאנל ה-Watchlist › ‏**Alerts** › ‏**Watchers** › ‏**Create watcher**: ‏Template = **Moving averages lined up (SMA)**, ‏Watch = **A watchlist**, ‏Bars = 1D, ‏Fire = **Re-arm**. מופיעות ארבע שורות. ‏**Create watcher**: ה-watcher מופיע עם "watchlist <השם> · 1D bars", והוא לא יורה מיד, כי ההיסטוריה רק קובעת את המצב. לנסות גם את **Golden cross**, ‏**52-week high + RVOL** ו-**Keltner squeeze release**: כל אחת ממלאת שורות שאפשר לערוך.
-1118. ‏[NT2] ‏Screener: ‏screen כמו Change % > 3 › ‏**Watch this screen**: נפתח Create watcher עם אותן קבוצות, אותו שם ואותו scope. ‏watcher על AAPL ב-5m מראה את המתג **Extended hours**, וב-1D לא.
-1119. ‏[NT2] ‏Settings › **Notifications** › ‏**Watchers**: ‏**Watcher × symbol pairs** ‏(1,000), ‏**Re-arm after (bars)** ‏(3), ‏**Research check at** ‏(06:00). לשים pairs = 10 וליצור watcher על **The trading universe**: נדחה עם "… over the cap of 10". להחזיר ל-1,000.
-1120. ‏[NT2] ‏Sectors › Universe › **Load** (אם עוד לא), ו-Create watcher › ‏Watch = **The research universe (nightly)**: ה-Bars ננעל על 1D, והבדיקה רצה פעם בלילה אחרי סשן של NYSE, מ-06:00. בלי Load: "Load the research universe first".
-1121. ‏[NT2] ‏Pause ואז Resume: מה שקרה בזמן ההשהיה לא יורה. ‏Delete ואז **Undo**: ה-watcher חוזר. מחיקה של watchlist שיש עליו watcher משאירה ל-watcher הערה, ולא חוסמת שום דבר אחר.
-1122. ‏[NT3] בגרף של AAPL ‏(1D) › ‏Indicators › ‏**Expression**: ‏pane חדש עם `close`. לכתוב `rsi(14) - 50` ולצאת מהשדה: הקו מתחלף. ‏`close > hour` נותן שגיאה עם מספר עמודה ("hour" רק לנרות תוך-יומיים), והגרף לא משתנה. ‏**Expression (on price)** עם `(high + low) / 2` מצויר על המחיר.
-1123. ‏[NT3] העיפרון פותח את העורך: ‏`ris` ו-Tab משלים ל-`rising(`. ‏`sma(20) > sma(50)` בשם `trend` › ‏**Save expression**, ו-**Insert $trend** מוסיף אותו. ב-Screener, שורה › ‏**Expression** = `$trend and rsi(14) < 70`: האופרטור הופך ל-**is true**, ואחרי שמירה השורה מראה את הטקסט המלא. ‏`rsi(14)` עם is true נדחה עם "a number is not true or false: compare it (e.g. > 0)".
-1124. ‏[NT3] ‏Create watcher › ‏**Rule** = **A Python strategy** › ‏`breakout_weekly_trend`, ‏**Fires on** = both: ברשימה כתוב "· strategies/breakout_weekly_trend.py, both entry". קובץ `strategies\cheat.py` שקורא את העתיד (`np.roll(bars.close, -1) > bars.close`) נדחה עם הודעת lookahead.
-1125. ‏[NT2, ‏NT3] כש-watcher יורה, ההודעה בטלגרם מראה את השם, את ערכי החוק בנר (למשל `SMA 20 231.40 > SMA 50 228.10 AND …`, או `close > sma(20) true` לביטוי), את המחיר ב-tick של הסימבול, ובסוף "Condition met, not a recommendation; paper only.". אין buy ואין sell. נר שנסגר כש-ChartLab היה סגור יורה פעם אחת, מסומן **late**.
-1126. ‏[NT6] ‏`Alt+Shift+8` (או **Open watch board** ב-rail, ‏`Ctrl+K`, ‏`#/board`, או **Open the board** ב-Watchers): מסך **Watch board**. ‏Settings › Notifications › ‏**Board prices every (s)** = 2, ו-Settings › General › Start-up view כולל **Watch board**.
-1127. ‏[NT6] אחרי יצירת watcher מופיעה שורה תוך כמה שניות: ‏State, ‏Conditions "N of M", ‏Distance ב-% (וב-ATR כששני הצדדים מחירים), ‏Last price עם הגיל, ‏Feed, ‏Last check / Next check ו-Telegram. הסדר הוא **Closest to firing**; הקלקה על כותרת ממיינת, ו-**Filter by watcher** / **Filter by state** מסננים (‏**Clear filters** כשלא נשאר כלום).
-1128. ‏[NT6] הקלקה על ה-State פותחת את **Conditions** (השורה המכריעה מודגשת; ‏Sector ו-Regime בשם). הקלקה על ה-Symbol פותחת את הגרף ב-interval של ה-watcher. ‏**Pause** בשורה: ‏Paused, ו-**Resume** חוזר בלי לירות על מה שפספס.
-1129. ‏[NT6, ‏NT8] ‏**Mute** בשורה: בעמודת Telegram כתוב Muted. הירי עדיין נרשם ב-log ומופיע באפליקציה, אבל לא נשלח לטלגרם. **חדש ב-NT8:** גם ה-check-ins והיציאה של ה-follow-up של השורה הזאת לא נשלחים לטלגרם, והעסקה עדיין מופיעה ב-Follow-ups › Open ומתעדכנת. ‏**Unmute**: ה-check-in הבא מגיע כרגיל, ולא מגיעות הודעות שהצטברו בזמן ההשתקה.
-1130. ‏[NT6] ‏**Columns** ו-**Download CSV** (השורות שעל המסך, בדיוק המלא). בזמן מסחר עם מפתחות Alpaca, ה-Last price זז כל 2 שניות, ו-Feed = Live (או Polled אחרי 30 סימבולים); ‏watcher של ה-research universe עם Feed = Nightly. אחרי סגירה ופתיחה הלוח מופיע מיד עם הערכים האחרונים.
-1131. ‏[NT4] ‏Alerts › ‏**Follow-ups**: שלושה חלקים, **Open**, ‏**Closed** ו-**Records**, עם הטקסטים של "אין עדיין". ‏Settings › Notifications › ‏**Follow-ups**: ‏Long, ‏Horizon 10, ‏Counted in = Bars, בלי Stop ו-Target; ‏**Check-ins after** = `1h, 1d, 1w` (‏`1x` נותן שגיאה, וההגדרה נשארת); ‏**Record's fewest trades** = 20; ה-spread המונח 0.02% / ‏0.10% / ‏0.05%; ‏SPY, ‏`^TA125.TA` ו-BTC-USD; שורה **Follow-up** ב-Channels.
-1132. ‏[NT4] ‏Create watcher › ‏**Follow-up** › ‏**Its own plan**: ‏Side, ‏Horizon, ‏Counted in, ‏Benchmark, ‏Stop ו-Target (‏% of the entry או ATR multiples) ו-**Exit condition** (‏None, ‏When the rule turns false, ‏An expression turns true). ב-Python strategy אין Side ואין Exit condition. בהתראת מחיר ה-Follow-up הוא **None** כברירת מחדל, ובהתראת זמן אין אותו.
-1133. ‏[NT4] כש-watcher יורה: ב-Open "Waiting for the next bar’s open", ואחרי הפתיחה Entry, ‏now, ‏gross ו-net, ה-benchmark, ‏best ו-worst, וה-stop וה-target ב-tick של הסימבול. ירייה נוספת בזמן שהעסקה פתוחה לא פותחת עסקה שנייה ("1 firing while open").
-1134. ‏[NT4] טלגרם: אחרי שעה של מסחר מגיעה שורת check-in ("AAPL, Moving averages lined up, fired …: entry …; now …, +…% gross, +…% net (+$… a unit); SPY … over the same time; …"), וביציאה "closed at the target / at the stop / at the horizon's close / on the exit condition, at the next open" עם ה-R כשיש stop. בלי buy ובלי sell. ביטול "Money amounts in messages" מעלים את הסכום. ‏watcher של ה-research universe שולח רק את היציאה.
-1135. ‏[NT4] ‏Closed: ‏"exit … at the target" ו-"(its bar touched both)" כשנר נגע בשתי הרמות (היציאה ב-stop). ‏Records: מתחת ל-20 "Too few: 3 of the 20 closed trades a record needs"; מעל: ה-mean net עם interval, ‏won עם Wilson, ה-R, ‏target first, ‏buy-and-hold וה-random bar. ‏CSV של **follow-up trades** ו-**follow-up records**. ‏**I took it** רושם החלטה ב-Journal (בלי ברוקר).
-1136. ‏[NT5] ‏Settings › **Quant** › ‏**Event studies**: ‏1, ‏5, ‏10 ו-21 נרות, ‏**Default horizon** = 10, ‏**Occurrences at least** = 20. ‏Sectors › ‏**Events**: ‏Title = `Mondays`, ‏Symbols = AAPL, ‏1D, ‏Long, ‏Weekdays = Mon, ‏**Run the study**: התקדמות עם Cancel, ואז "The study" ו-**Each horizon** (‏mean net, ‏median, ‏hit rate, ‏baseline, ‏edge, ‏p ו-q עם 3 ספרות, ‏Newey-West, ‏random times, ‏MFE / MAE). ריצה חוזרת מגיעה מה-cache.
-1137. ‏[NT5] ‏**Sweep** על `RSI(14) < 30` עם `25, 30, 35`: ‏Variant עם שלושה ערכים, וה-Tests סופר הכול כמשפחה אחת. ‏**Around an event**: ‏Earnings מ-0, ‏Holiday עד −20. ‏1h מוסיף **Hours**; ה-research universe נועל 1D ומוסיף הערת survivorship; סימבול בלי נתונים ב-**Left out**.
-1138. ‏[NT5] ‏**By year and by regime**, ‏**The average path**, ‏**Each symbol** ו-**Occurrences** (הקלקה פותחת את הגרף על הנר). ‏CSV של הסיכום ושל ה-occurrences, ו-**Save the study** / ‏**Delete the saved study**.
-1139. ‏[NT5] ‏**Watch this**: ‏toast "Created watcher: …", ‏watcher של every עם follow-up ב-Horizon. כבוי עם הסיבה בחלון סביב אירוע, ברשימת סימבולים מוקלדת ("save these symbols as a watchlist first") ומתחת למינימום. כשה-watcher צובר עסקאות: ב-Records "Against its study “Mondays”: …", ו-"The edge may have decayed…" כשה-intervals לא נוגעים.
-1140. ‏[NT7] ‏Settings › **Quant** › ‏**Research agent**: ‏Holdout 30, ‏Candidates 1,000, ‏Finalists 20, ‏Proposals 5, ‏Horizon 10, ‏Run every night כבוי, ‏Nightly set = The research universe, ‏Telegram דלוק. ‏Sectors › ‏**Agent**: "No proposal to show: most runs propose nothing...".
-1141. ‏[NT7] ‏Set = The trading universe, ‏Long, ‏Candidates = 300, ‏**Run the agent**: פס התקדמות עם Cancel, ושאר המסכים עובדים. ‏**The last run**: ‏Space, ‏Symbols, ‏Holdout ("…the last 30% of the bars; 1 run looked at it", ביחיד), ‏Candidates, וטבלת **The other finalists** עם Why not. ריצה חוזרת: ‏"2 runs looked at it", אותו תאריך, ו-"ever tried" גדל.
-1142. ‏[NT7] ‏Holdout = 10 ב-Settings וריצה על אותו set: התאריך לא זז (היום הראשון נשמר). ‏Horizon = 5: ‏set, ‏side ו-horizon חדשים, אז 10%. להחזיר ל-30. ‏Candidates = 10,000 ו-**Cancel**: ‏"Stopped". בלי תבניות הכפתור כבוי; רק **QB8's features**: ‏"with QB8's features".
-1143. ‏[NT7] עם מפתח Claude: ‏**Goal for Claude** = "short-term mean reversion after a drop": ‏"Claude narrowed the space toward the goal: ..." עם פחות atoms, רק מהתבניות המסומנות. ל-Claude נשלח רק הטקסט של המטרה, בלי נתוני שוק.
-1144. ‏[NT7] הצעה (אם יש; רוב הריצות לא מציעות כלום, וזו התשובה הכנה): כרטיס עם **Discovery and holdout**, ‏**Holdout tests**, ‏**Double costs**, ‏**Stability**, ‏**The follow-up**, ‏**Chosen from** ו-**Why this may be luck** (‏"1 run has looked at this holdout" ביחיד). ‏**Approve**: ‏toast "Created watcher: Agent: …", ו-**Dismiss** בכרטיס אחר: ‏"Dismissed (still counted)" תחת Show = All. הצעה על שני סימבולים מוקלדים: ‏Approve נדחה.
-1145. ‏[NT8] ‏**Approve** בשתי הקלקות מהירות על אותה הצעה: נוצר watcher אחד בלבד (לפני NT8 נוצרו שניים). אחר כך למחוק את ה-watcher ב-Alerts › Watchers: ההצעה נשארת Approved ב-log (בלי כפתור Approve), ולא מסומנת.
-1146. ‏[NT7] ‏**Run every night** דלוק (עם ה-backend של `install-agents.ps1`): אחרי הסגירה הבאה יש ריצה "Nightly". אם הוצעה הצעה אחת, ההודעה בטלגרם היא "ChartLab research agent: 1 new proposal (long, 10 bars)" (ביחיד, תיקון של NT8), והיא נספרת בתקרה היומית. אחרי Approve, רשומה שיוצאת מה-interval של ה-holdout מסמנת את הכרטיס **Flagged for review** (זה לוקח שבועות).
-1147. ‏[NT8] ‏Learn (אייקון הספר, או `Ctrl+K` › "Open a learn page…"): ‏**Notifications and watchers, page by page** מראה טבלה של שבעה צעדים עם קישורים. לפתוח **Watchers**, ‏**The follow-up**, ‏**The event study** ו-**The research agent**: לכל אחד What it answers, ‏Formula, ‏Defaults, ‏Worked example, ‏How to read it, ‏Limits ו-Where it comes from. ב-Worked example של The follow-up: ‏3.86% net ו-0.77 R; ב-The research agent: ה-q עולה מ-0.04 ל-0.16 כשסופרים את הריצות הקודמות.
-1148. ‏[NT8] ‏Learn › **Expression**: עכשיו באותה תבנית, עם סדר הקדימויות, טבלת הלוגיקה של שלושה ערכים (true / false / undecided), ה-look-back, מה נדחה, ו-Worked example על חמישה closes (‏`zscore(close, 3)` = 1.22).
-1149. ‏[NT8] ברשימת ה-Learn יש פרק מדריך חדש, **Notifications and watchers**: שישה צעדים לפי הסדר, כל אחד עם קישור לסעיף שלו (‏Notifications, ‏Watchers, ‏The watch board, ‏Follow-ups, ‏Events, ‏Agent), וסעיף על מה נספר בתקרה היומית.
-1150. ‏[NT8] המסכים של NT (הלוח, ‏Follow-ups, ‏Events ו-Agent): כל מספר עם לכל היותר 2 ספרות אחרי הנקודה, חוץ מ-p ו-q (3).
-1151. ‏[NT8] הסקירה: ‏`docs/NT_REVIEW.md` (ממצאים NT-1 עד NT-7, כל תיקון עם הבדיקה שנכשלה לפניו), ו-ADR 0171.
-1152. ‏[NT1 עד NT8] כל הבדיקות של Phase NT על Windows:
-   ```powershell
-   cd $HOME\chartlab
-   cd backend; uv run python -m pytest tests/unit/test_telegram.py tests/unit/test_telegram_safety.py tests/unit/test_alpaca_safety.py tests/unit/test_notify_service.py tests/api/test_notify.py tests/api/test_nt2_unchanged.py tests/api/test_nt3_unchanged.py tests/api/test_nt4_unchanged.py tests/api/test_nt5_unchanged.py tests/api/test_nt6_unchanged.py tests/api/test_nt7_unchanged.py tests/api/test_watchers.py tests/api/test_expressions.py tests/api/test_strategy_watchers.py tests/api/test_board_api.py tests/api/test_follow_ups.py tests/api/test_event_research.py tests/api/test_agent.py tests/unit/test_follow_up_service.py tests/unit/test_watchers_timing.py tests/unit/test_nt_learn_examples.py tests/unit/test_learn_pages.py tests/unit/test_guide.py; cd ..
-   cd frontend; npx vitest run src/components src/board src/research src/screener src/store src/api
-   npm run e2e -- --trace off e2e/alerts.spec.ts e2e/board.spec.ts e2e/follow-ups.spec.ts e2e/events.spec.ts e2e/agent.spec.ts e2e/screener.spec.ts e2e/digits.spec.ts e2e/guide-coverage.spec.ts
-   ```
-   צפוי: הכול passed.
-
-**‏Phase XY: דמו משותף, לפי סדר המסכים (‏XY1 עד XY17, ‏ADR 0198)**
-
-מעבר אחד על כל Phase XY, במקום הצעדים הישנים עם התג XY (בין 1153 ל-1474, שהמספרים שלהם יצאו משימוש; הם נשמרו ב-`docs/history/xy-demo-steps.md`). קודם המסכים לפי הסדר, אחר כך הסקריפט על נתונים אמיתיים, ובסוף הבדיקות על Windows. טאב שלא מוצמד (Object tree, ‏Screener, ‏Portfolio ועוד) נפתח מ-**More tabs** בתחתית ה-rail. הצעדים של התיק האמיתי בונים זה על זה (החשבון Brokerage שנפתח שם משמש עד הסוף), ולכן גם החלקים של XY16 בגרף, ב-watchlist, בצ'אט וב-Planner באים אחריו.
+1115. **[ידני]** ‏[NT1] ‏Alt+A, ‏Watch = **Time of day**, ‏At = הדקה הבאה (ביום מסחר), ‏Create alert. כשהיא יורה מגיעה הודעה "ChartLab alert: AAPL" שמסתיימת ב-"Condition met, not a recommendation; paper only.". בטבלת **Channels** לבטל את **Time of day: Telegram**: בהתראת זמן חדשה המתג **Send to Telegram** כבוי, וסימון ידני שלו גובר על הסוג.
+1116. **[ידני]** ‏[NT1] ‏Quiet hours: ‏**Quiet from** = עכשיו, ‏**Quiet to** = עוד 5 דקות, ושתי התראות זמן בתוך החלון. בזמן החלון לא מגיע כלום, והמצב הוא "quiet hours now". בסופו מגיעה הודעה אחת: "ChartLab: 2 alerts while quiet (…)". להחזיר ל-00:00 ו-07:00.
+1117. **[ממשק]** ‏[NT2] פאנל ה-Watchlist › ‏**Alerts** › ‏**Watchers** › ‏**Create watcher**: ‏Template = **Moving averages lined up (SMA)**, ‏Watch = **A watchlist**, ‏Bars = 1D, ‏Fire = **Re-arm**. מופיעות ארבע שורות. ‏**Create watcher**: ה-watcher מופיע עם "watchlist <השם> · 1D bars", והוא לא יורה מיד, כי ההיסטוריה רק קובעת את המצב. לנסות גם את **Golden cross**, ‏**52-week high + RVOL** ו-**Keltner squeeze release**: כל אחת ממלאת שורות שאפשר לערוך.
+1119. **[ממשק]** ‏[NT2] ‏Settings › **Notifications** › ‏**Watchers**: ‏**Watcher × symbol pairs** ‏(1,000), ‏**Re-arm after (bars)** ‏(3), ‏**Research check at** ‏(06:00). לשים pairs = 10 וליצור watcher על **The trading universe**: נדחה עם "… over the cap of 10". להחזיר ל-1,000.
+1122. **[ממשק]** ‏[NT3] בגרף של AAPL ‏(1D) › ‏Indicators › ‏**Expression**: ‏pane חדש עם `close`. לכתוב `rsi(14) - 50` ולצאת מהשדה: הקו מתחלף. ‏`close > hour` נותן שגיאה עם מספר עמודה ("hour" רק לנרות תוך-יומיים), והגרף לא משתנה. ‏**Expression (on price)** עם `(high + low) / 2` מצויר על המחיר.
+1123. **[ממשק]** ‏[NT3] העיפרון פותח את העורך: ‏`ris` ו-Tab משלים ל-`rising(`. ‏`sma(20) > sma(50)` בשם `trend` › ‏**Save expression**, ו-**Insert $trend** מוסיף אותו. ב-Screener, שורה › ‏**Expression** = `$trend and rsi(14) < 70`: האופרטור הופך ל-**is true**, ואחרי שמירה השורה מראה את הטקסט המלא. ‏`rsi(14)` עם is true נדחה עם "a number is not true or false: compare it (e.g. > 0)".
+1124. **[ממשק]** ‏[NT3] ‏Create watcher › ‏**Rule** = **A Python strategy** › ‏`breakout_weekly_trend`, ‏**Fires on** = both: ברשימה כתוב "· strategies/breakout_weekly_trend.py, both entry". קובץ `strategies\cheat.py` שקורא את העתיד (`np.roll(bars.close, -1) > bars.close`) נדחה עם הודעת lookahead.
+1125. **[ידני]** ‏[NT2, ‏NT3] כש-watcher יורה, ההודעה בטלגרם מראה את השם, את ערכי החוק בנר (למשל `SMA 20 231.40 > SMA 50 228.10 AND …`, או `close > sma(20) true` לביטוי), את המחיר ב-tick של הסימבול, ובסוף "Condition met, not a recommendation; paper only.". אין buy ואין sell. נר שנסגר כש-ChartLab היה סגור יורה פעם אחת, מסומן **late**.
+1126. **[ממשק]** ‏[NT6] ‏`Alt+Shift+8` (או **Open watch board** ב-rail, ‏`Ctrl+K`, ‏`#/board`, או **Open the board** ב-Watchers): מסך **Watch board**. ‏Settings › Notifications › ‏**Board prices every (s)** = 2, ו-Settings › General › Start-up view כולל **Watch board**.
+1127. **[ממשק]** ‏[NT6] אחרי יצירת watcher מופיעה שורה תוך כמה שניות: ‏State, ‏Conditions "N of M", ‏Distance ב-% (וב-ATR כששני הצדדים מחירים), ‏Last price עם הגיל, ‏Feed, ‏Last check / Next check ו-Telegram. הסדר הוא **Closest to firing**; הקלקה על כותרת ממיינת, ו-**Filter by watcher** / **Filter by state** מסננים (‏**Clear filters** כשלא נשאר כלום).
+1128. **[ממשק]** ‏[NT6] הקלקה על ה-State פותחת את **Conditions** (השורה המכריעה מודגשת; ‏Sector ו-Regime בשם). הקלקה על ה-Symbol פותחת את הגרף ב-interval של ה-watcher. ‏**Pause** בשורה: ‏Paused, ו-**Resume** חוזר בלי לירות על מה שפספס.
+1129. **[ידני]** ‏[NT6, ‏NT8] ‏**Mute** בשורה: בעמודת Telegram כתוב Muted. הירי עדיין נרשם ב-log ומופיע באפליקציה, אבל לא נשלח לטלגרם. **חדש ב-NT8:** גם ה-check-ins והיציאה של ה-follow-up של השורה הזאת לא נשלחים לטלגרם, והעסקה עדיין מופיעה ב-Follow-ups › Open ומתעדכנת. ‏**Unmute**: ה-check-in הבא מגיע כרגיל, ולא מגיעות הודעות שהצטברו בזמן ההשתקה.
+1130. **[ידני]** ‏[NT6] ‏**Columns** ו-**Download CSV** (השורות שעל המסך, בדיוק המלא). בזמן מסחר עם מפתחות Alpaca, ה-Last price זז כל 2 שניות, ו-Feed = Live (או Polled אחרי 30 סימבולים); ‏watcher של ה-research universe עם Feed = Nightly. אחרי סגירה ופתיחה הלוח מופיע מיד עם הערכים האחרונים.
+1131. **[ממשק]** ‏[NT4] ‏Alerts › ‏**Follow-ups**: שלושה חלקים, **Open**, ‏**Closed** ו-**Records**, עם הטקסטים של "אין עדיין". ‏Settings › Notifications › ‏**Follow-ups**: ‏Long, ‏Horizon 10, ‏Counted in = Bars, בלי Stop ו-Target; ‏**Check-ins after** = `1h, 1d, 1w` (‏`1x` נותן שגיאה, וההגדרה נשארת); ‏**Record's fewest trades** = 20; ה-spread המונח 0.02% / ‏0.10% / ‏0.05%; ‏SPY, ‏`^TA125.TA` ו-BTC-USD; שורה **Follow-up** ב-Channels.
+1132. **[ממשק]** ‏[NT4] ‏Create watcher › ‏**Follow-up** › ‏**Its own plan**: ‏Side, ‏Horizon, ‏Counted in, ‏Benchmark, ‏Stop ו-Target (‏% of the entry או ATR multiples) ו-**Exit condition** (‏None, ‏When the rule turns false, ‏An expression turns true). ב-Python strategy אין Side ואין Exit condition. בהתראת מחיר ה-Follow-up הוא **None** כברירת מחדל, ובהתראת זמן אין אותו.
+1133. **[ממשק]** ‏[NT4] כש-watcher יורה: ב-Open "Waiting for the next bar’s open", ואחרי הפתיחה Entry, ‏now, ‏gross ו-net, ה-benchmark, ‏best ו-worst, וה-stop וה-target ב-tick של הסימבול. ירייה נוספת בזמן שהעסקה פתוחה לא פותחת עסקה שנייה ("1 firing while open").
+1134. **[ידני]** ‏[NT4] טלגרם: אחרי שעה של מסחר מגיעה שורת check-in ("AAPL, Moving averages lined up, fired …: entry …; now …, +…% gross, +…% net (+$… a unit); SPY … over the same time; …"), וביציאה "closed at the target / at the stop / at the horizon's close / on the exit condition, at the next open" עם ה-R כשיש stop. בלי buy ובלי sell. ביטול "Money amounts in messages" מעלים את הסכום. ‏watcher של ה-research universe שולח רק את היציאה.
+1135. **[ממשק]** ‏[NT4] ‏Closed: ‏"exit … at the target" ו-"(its bar touched both)" כשנר נגע בשתי הרמות (היציאה ב-stop). ‏Records: מתחת ל-20 "Too few: 3 of the 20 closed trades a record needs"; מעל: ה-mean net עם interval, ‏won עם Wilson, ה-R, ‏target first, ‏buy-and-hold וה-random bar. ‏CSV של **follow-up trades** ו-**follow-up records**. ‏**I took it** רושם החלטה ב-Journal (בלי ברוקר).
+1136. **[ממשק]** ‏[NT5] ‏Settings › **Quant** › ‏**Event studies**: ‏1, ‏5, ‏10 ו-21 נרות, ‏**Default horizon** = 10, ‏**Occurrences at least** = 20. ‏Sectors › ‏**Events**: ‏Title = `Mondays`, ‏Symbols = AAPL, ‏1D, ‏Long, ‏Weekdays = Mon, ‏**Run the study**: התקדמות עם Cancel, ואז "The study" ו-**Each horizon** (‏mean net, ‏median, ‏hit rate, ‏baseline, ‏edge, ‏p ו-q עם 3 ספרות, ‏Newey-West, ‏random times, ‏MFE / MAE). ריצה חוזרת מגיעה מה-cache.
+1137. **[ממשק]** ‏[NT5] ‏**Sweep** על `RSI(14) < 30` עם `25, 30, 35`: ‏Variant עם שלושה ערכים, וה-Tests סופר הכול כמשפחה אחת. ‏**Around an event**: ‏Earnings מ-0, ‏Holiday עד −20. ‏1h מוסיף **Hours**; ה-research universe נועל 1D ומוסיף הערת survivorship; סימבול בלי נתונים ב-**Left out**.
+1138. **[ממשק]** ‏[NT5] ‏**By year and by regime**, ‏**The average path**, ‏**Each symbol** ו-**Occurrences** (הקלקה פותחת את הגרף על הנר). ‏CSV של הסיכום ושל ה-occurrences, ו-**Save the study** / ‏**Delete the saved study**.
+1140. **[ממשק]** ‏[NT7] ‏Settings › **Quant** › ‏**Research agent**: ‏Holdout 30, ‏Candidates 1,000, ‏Finalists 20, ‏Proposals 5, ‏Horizon 10, ‏Run every night כבוי, ‏Nightly set = The research universe, ‏Telegram דלוק. ‏Sectors › ‏**Agent**: "No proposal to show: most runs propose nothing...".
+1141. **[ממשק]** ‏[NT7] ‏Set = The trading universe, ‏Long, ‏Candidates = 300, ‏**Run the agent**: פס התקדמות עם Cancel, ושאר המסכים עובדים. ‏**The last run**: ‏Space, ‏Symbols, ‏Holdout ("…the last 30% of the bars; 1 run looked at it", ביחיד), ‏Candidates, וטבלת **The other finalists** עם Why not. ריצה חוזרת: ‏"2 runs looked at it", אותו תאריך, ו-"ever tried" גדל.
+1143. **[ידני]** ‏[NT7] עם מפתח Claude: ‏**Goal for Claude** = "short-term mean reversion after a drop": ‏"Claude narrowed the space toward the goal: ..." עם פחות atoms, רק מהתבניות המסומנות. ל-Claude נשלח רק הטקסט של המטרה, בלי נתוני שוק.
+1144. **[ממשק]** ‏[NT7] הצעה (אם יש; רוב הריצות לא מציעות כלום, וזו התשובה הכנה): כרטיס עם **Discovery and holdout**, ‏**Holdout tests**, ‏**Double costs**, ‏**Stability**, ‏**The follow-up**, ‏**Chosen from** ו-**Why this may be luck** (‏"1 run has looked at this holdout" ביחיד). ‏**Approve**: ‏toast "Created watcher: Agent: …", ו-**Dismiss** בכרטיס אחר: ‏"Dismissed (still counted)" תחת Show = All. הצעה על שני סימבולים מוקלדים: ‏Approve נדחה.
+1146. **[ידני]** ‏[NT7] ‏**Run every night** דלוק (עם ה-backend של `install-agents.ps1`): אחרי הסגירה הבאה יש ריצה "Nightly". אם הוצעה הצעה אחת, ההודעה בטלגרם היא "ChartLab research agent: 1 new proposal (long, 10 bars)" (ביחיד, תיקון של NT8), והיא נספרת בתקרה היומית. אחרי Approve, רשומה שיוצאת מה-interval של ה-holdout מסמנת את הכרטיס **Flagged for review** (זה לוקח שבועות).
+1147. **[ממשק]** ‏[NT8] ‏Learn (אייקון הספר, או `Ctrl+K` › "Open a learn page…"): ‏**Notifications and watchers, page by page** מראה טבלה של שבעה צעדים עם קישורים. לפתוח **Watchers**, ‏**The follow-up**, ‏**The event study** ו-**The research agent**: לכל אחד What it answers, ‏Formula, ‏Defaults, ‏Worked example, ‏How to read it, ‏Limits ו-Where it comes from. ב-Worked example של The follow-up: ‏3.86% net ו-0.77 R; ב-The research agent: ה-q עולה מ-0.04 ל-0.16 כשסופרים את הריצות הקודמות.
+1148. **[ממשק]** ‏[NT8] ‏Learn › **Expression**: עכשיו באותה תבנית, עם סדר הקדימויות, טבלת הלוגיקה של שלושה ערכים (true / false / undecided), ה-look-back, מה נדחה, ו-Worked example על חמישה closes (‏`zscore(close, 3)` = 1.22).
+1149. **[ממשק]** ‏[NT8] ברשימת ה-Learn יש פרק מדריך חדש, **Notifications and watchers**: שישה צעדים לפי הסדר, כל אחד עם קישור לסעיף שלו (‏Notifications, ‏Watchers, ‏The watch board, ‏Follow-ups, ‏Events, ‏Agent), וסעיף על מה נספר בתקרה היומית.
+1151. **[ידני]** ‏[NT8] הסקירה: ‏`docs/NT_REVIEW.md` (ממצאים NT-1 עד NT-7, כל תיקון עם הבדיקה שנכשלה לפניו), ו-ADR 0171.
 
 **‏הפעלה ו-app.db**
 
-1488. ‏[XY8, ‏XY11b, ‏XY12, ‏XY13, ‏XY14] לעדכן ולהפעיל:
+1488. **[ידני]** ‏[XY8, ‏XY11b, ‏XY12, ‏XY13, ‏XY14] לעדכן ולהפעיל:
    ```powershell
    cd $HOME\chartlab
    .\scripts\dev.ps1 -Open
@@ -1154,58 +963,52 @@
 
 **‏הגרף והאינדיקטורים**
 
-1489. ‏[XY5] על AAPL ב-1D, ‏`/` ו-**Ichimoku Cloud**: קו Conversion כחול, ‏Base אדום, ‏Lagging span ירוק, וענן ירוק (span A מעל B) או אדום (מתחת). גלילה ימינה אחרי הנר האחרון: הענן ושני ה-spans ממשיכים 25 נרות קדימה (רק כשגוללים ימינה, מגבלה מתועדת), ובמקום שבו הם נחתכים הצבע מתחלף. ב-legend, הערך של Lagging span בנר האחרון הוא "—", ובנר שנמצא 30 נרות אחורה הוא ה-close של הנר שאחריו ב-25. בהגדרות, ‏**Displacement** ‏1: הענן נגמר בנר האחרון וה-Lagging span יושב על ה-close; ‏26 מחזיר את המצב.
-1490. ‏[XY5] ‏`/` ו-**Parabolic SAR**: נקודות כחולות קטנות, מתחת לנרות במגמה עולה ומעליהם במגמה יורדת, עם קפיצה לצד השני כשהמחיר חוצה. ‏`/` ו-**Aroon**: ‏pane עם Aroon Up (כתום) ו-Aroon Down (כחול), בין 0 ל-100, בלי רמות.
-1491. ‏[XY6] ‏`/` ו-**Commodity Channel Index**: ‏CCI כחול וקו CCI-based MA צהוב (‏SMA 5), ורמות +100, ‏0 ו-−100 עם הצללה ביניהן; ‏Smoothing › **None** מעלים את הקו הצהוב. ‏**Williams %R**: בין −100 ל-0 עם רמות −20, ‏−50 ו-−80. ‏**Rate of Change**: קו סביב 0 (אחוזים). ‏**Money Flow Index**: בין 0 ל-100 עם רמות 80, ‏50 ו-20. על SPX, ה-pane של MFI ריק וה-legend כותב "No volume on SPX: MFI reads volume", וגם OBV על SPX מציג את אותה הערה (הקו שלו נשאר ב-0).
-1492. ‏[XY5] כללים, התראות ו-Replay: ב-Strategy (או ב-screener), בבחירת צד של כלל, ל-Ichimoku יש Conversion line, ‏Base line, ‏Leading span A ו-B, ‏Cloud A ו-Cloud B (under the bar), ואין Lagging span. ב-Expression, ‏`close > ichimoku().chikou` מסורב עם "is drawn left of its bar: a rule cannot read it", ו-`close > max(ichimoku().cloud_a, ichimoku().cloud_b)` מתקבל. ב-**Create alert** › ‏Watch מופיעים רק Conversion line, ‏Base line, ‏Cloud A ו-Cloud B. ‏Replay על AAPL עם Ichimoku: ה-Lagging span נגמר 25 נרות לפני הסמן, והענן קדימה מתחיל בסמן וזז איתו צעד אחרי צעד, בלי מחיר שה-replay עוד לא הגיע אליו.
+1489. **[ממשק]** ‏[XY5] על AAPL ב-1D, ‏`/` ו-**Ichimoku Cloud**: קו Conversion כחול, ‏Base אדום, ‏Lagging span ירוק, וענן ירוק (span A מעל B) או אדום (מתחת). גלילה ימינה אחרי הנר האחרון: הענן ושני ה-spans ממשיכים 25 נרות קדימה (רק כשגוללים ימינה, מגבלה מתועדת), ובמקום שבו הם נחתכים הצבע מתחלף. ב-legend, הערך של Lagging span בנר האחרון הוא "—", ובנר שנמצא 30 נרות אחורה הוא ה-close של הנר שאחריו ב-25. בהגדרות, ‏**Displacement** ‏1: הענן נגמר בנר האחרון וה-Lagging span יושב על ה-close; ‏26 מחזיר את המצב.
+1490. **[ממשק]** ‏[XY5] ‏`/` ו-**Parabolic SAR**: נקודות כחולות קטנות, מתחת לנרות במגמה עולה ומעליהם במגמה יורדת, עם קפיצה לצד השני כשהמחיר חוצה. ‏`/` ו-**Aroon**: ‏pane עם Aroon Up (כתום) ו-Aroon Down (כחול), בין 0 ל-100, בלי רמות.
+1491. **[ממשק]** ‏[XY6] ‏`/` ו-**Commodity Channel Index**: ‏CCI כחול וקו CCI-based MA צהוב (‏SMA 5), ורמות +100, ‏0 ו-−100 עם הצללה ביניהן; ‏Smoothing › **None** מעלים את הקו הצהוב. ‏**Williams %R**: בין −100 ל-0 עם רמות −20, ‏−50 ו-−80. ‏**Rate of Change**: קו סביב 0 (אחוזים). ‏**Money Flow Index**: בין 0 ל-100 עם רמות 80, ‏50 ו-20. על SPX, ה-pane של MFI ריק וה-legend כותב "No volume on SPX: MFI reads volume", וגם OBV על SPX מציג את אותה הערה (הקו שלו נשאר ב-0).
+1492. **[ממשק]** ‏[XY5] כללים, התראות ו-Replay: ב-Strategy (או ב-screener), בבחירת צד של כלל, ל-Ichimoku יש Conversion line, ‏Base line, ‏Leading span A ו-B, ‏Cloud A ו-Cloud B (under the bar), ואין Lagging span. ב-Expression, ‏`close > ichimoku().chikou` מסורב עם "is drawn left of its bar: a rule cannot read it", ו-`close > max(ichimoku().cloud_a, ichimoku().cloud_b)` מתקבל. ב-**Create alert** › ‏Watch מופיעים רק Conversion line, ‏Base line, ‏Cloud A ו-Cloud B. ‏Replay על AAPL עם Ichimoku: ה-Lagging span נגמר 25 נרות לפני הסמן, והענן קדימה מתחיל בסמן וזז איתו צעד אחרי צעד, בלי מחיר שה-replay עוד לא הגיע אליו.
 
 **‏ה-watchlist והיומן**
 
-1493. ‏[XY4] ב-watchlist, הכפתור **Watchlist columns** (אייקון של עמודות) ליד `+`. בהתחלה הטבלה כמו קודם: Symbol, הקו הקטן, ‏Last, ‏Chg, ‏Chg%. לסמן **ATR %**, **Regime** ו-**Volume ÷ 20-day mean** (התפריט נשאר פתוח בין הסימונים), ‏Esc: נוספות ATR%, ‏RVol ו-Regime, קודם "…" ואחרי כמה שניות הערכים; ריחוף מעל ערך מראה "Last closed bar DD/MM/YYYY". להוריד את **Last 20 days (sparkline)**: הקו הקטן נעלם, וכשהעמודות רחבות מהפאנל הוא נגלל הצידה.
-1494. ‏[XY4] לחיצה על הכותרת **ATR%** ממיינת מהקטן לגדול בתוך כל סקציה (▲), לחיצה שנייה מהגדול לקטן (▼), סימול בלי ערך תמיד בסוף, ולחיצה שלישית מחזירה את הסדר הידני. בזמן מיון גרירה לא מזיזה שורה, ואחרי ביטול המיון גוררים כרגיל. ‏F5: העמודות והמיון נשמרו. ל-watchlist אחר (‏Sectors) יש עמודות משלו, והבחירה של הראשון נשארת. ‏**Reset columns** מחזיר את ה-4 הרגילות.
-1495. ‏[XY4] ‏Trade plan › Journal › Lessons › Total R by day: לחיצה על יום **בלי** תוצאה פותחת "Note of DD/MM/YYYY" בלי לסנן את ההחלטות. שתי שורות ו-**Save note**: ‏"Saved", ונקודה קטנה בפינת התא (ריחוף: "Note: " והשורה הראשונה). לחיצה על יום **עם** תוצאה מסננת את ההחלטות כמו קודם (‏Clear the day) ופותחת את ההערה שלו; לחיצה נוספת סוגרת.
-1496. ‏[XY4] בכותרת Decisions, ‏**Day note** פותח את ההערה של היום שנבחר בלוח, ואם לא נבחר, של היום לפי השעון שלך (גם אחרי חצות), עם הסמן בשדה (לחיצה אחר כך על יום בלוח לא מעבירה אליו את הסמן). ‏**Download CSV: day notes**: הקובץ `journal_notes_YYYY-MM-DD.csv` עם day, ‏note (במרכאות) ו-updated_at. ריקון ההערה ו-Save note מוחק אותה ("Deleted"), והנקודה נעלמת. ההערות והעמודות ב-`app.db`, ולכן בגיבוי (`.\scripts\backup.ps1`).
+1493. **[ממשק]** ‏[XY4] ב-watchlist, הכפתור **Watchlist columns** (אייקון של עמודות) ליד `+`. בהתחלה הטבלה כמו קודם: Symbol, הקו הקטן, ‏Last, ‏Chg, ‏Chg%. לסמן **ATR %**, **Regime** ו-**Volume ÷ 20-day mean** (התפריט נשאר פתוח בין הסימונים), ‏Esc: נוספות ATR%, ‏RVol ו-Regime, קודם "…" ואחרי כמה שניות הערכים; ריחוף מעל ערך מראה "Last closed bar DD/MM/YYYY". להוריד את **Last 20 days (sparkline)**: הקו הקטן נעלם, וכשהעמודות רחבות מהפאנל הוא נגלל הצידה.
+1494. **[ממשק]** ‏[XY4] לחיצה על הכותרת **ATR%** ממיינת מהקטן לגדול בתוך כל סקציה (▲), לחיצה שנייה מהגדול לקטן (▼), סימול בלי ערך תמיד בסוף, ולחיצה שלישית מחזירה את הסדר הידני. בזמן מיון גרירה לא מזיזה שורה, ואחרי ביטול המיון גוררים כרגיל. ‏F5: העמודות והמיון נשמרו. ל-watchlist אחר (‏Sectors) יש עמודות משלו, והבחירה של הראשון נשארת. ‏**Reset columns** מחזיר את ה-4 הרגילות.
+1495. **[ממשק]** ‏[XY4] ‏Trade plan › Journal › Lessons › Total R by day: לחיצה על יום **בלי** תוצאה פותחת "Note of DD/MM/YYYY" בלי לסנן את ההחלטות. שתי שורות ו-**Save note**: ‏"Saved", ונקודה קטנה בפינת התא (ריחוף: "Note: " והשורה הראשונה). לחיצה על יום **עם** תוצאה מסננת את ההחלטות כמו קודם (‏Clear the day) ופותחת את ההערה שלו; לחיצה נוספת סוגרת.
+1496. **[ממשק]** ‏[XY4] בכותרת Decisions, ‏**Day note** פותח את ההערה של היום שנבחר בלוח, ואם לא נבחר, של היום לפי השעון שלך (גם אחרי חצות), עם הסמן בשדה (לחיצה אחר כך על יום בלוח לא מעבירה אליו את הסמן). ‏**Download CSV: day notes**: הקובץ `journal_notes_YYYY-MM-DD.csv` עם day, ‏note (במרכאות) ו-updated_at. ריקון ההערה ו-Save note מוחק אותה ("Deleted"), והנקודה נעלמת. ההערות והעמודות ב-`app.db`, ולכן בגיבוי (`.\scripts\backup.ps1`).
 
 **‏Backtest: ריצות שמורות, השוואה, דוח, סיכון לאורך זמן**
 
-1497. ‏[XY1] ‏Strategy › Example: MA 20/50 cross with the weekly trend על AAPL ב-1D, ‏Capital ‏40000, ‏**Run backtest**. ב-**Overview**, ברצועת ה-drawdown, חמש התקופות העמוקות מוצללות באדום חלש (ריחוף: "−12.34% from 03/01/2022 to 15/08/2023", או "to now"). בטאב **Risk over time**: טבלאות Strategy ו-Buy & hold, עד 5 שורות, הכי עמוקה ראשונה, עם Start, ‏Trough, ‏Recovery (‏"not yet"), ‏Depth באדום, ‏Down, ‏To recover ו-Total בימי מסחר (ריחוף: "N calendar days"). ה-Depth של השורה הראשונה שווה ל-Max drawdown בטאב Performance.
-1498. ‏[XY2] שוב AAPL ‏1D עם Capital ‏80000 ו-**Run backtest**. ברשימה **Saved runs** שתי הריצות בראש, החדשה למעלה, כל אחת עם שם האסטרטגיה, ‏AAPL 1D, התאריכים, ‏Return מול Buy & hold ותאריך הריצה. ‏F5: הן עדיין שם, ואותה ריצה בדיוק לא נשמרת פעמיים. ‏**Keep** על ריצת ה-40000: שדה עם שם האסטרטגיה, לכתוב "Forty", ‏Enter: היא בראש עם "· kept". ‏**Open**: בכותרת הפאנל "Saved run · AAPL · 1D · ...", בלי ריצה חדשה ברשימה ובלי trial שנספר. ‏Replay על AAPL ב-1D בזמן שהיא פתוחה: הפאנל נשאר על הריצה השמורה.
-1499. ‏[XY2] לסמן ב-Pick את Forty ואת ריצת ה-80000, ‏**Compare**: בטאב **Compare** שני קווים של תשואה מצטברת ב-% (‏A מלא, ‏B מקווקו), עמודת B − A ב-Compared metrics, ובטבלה **Settings that differ** ‏`settings.capital` עם 40,000.00 מול 80,000.00. סימון שורה שלישית מוריד את הראשונה. ‏**Delete** על ריצה: היא נעלמת עם **Undo**, ו-Undo מחזיר אותה. ‏**Unkeep** על Forty מחזיר אותה לאחרונות, בלי השם.
-1500. ‏[XY1] בטאב Risk over time, מתחת לטבלאות, ‏**Rolling window** עם 63 (ברירת מחדל), ‏126 ו-252, ושלושה גרפים: Sharpe (האסטרטגיה בכחול, ‏buy-and-hold מקווקו, קו 0), ‏volatility (שניהם) ו-beta (רק האסטרטגיה, קו 1), עם הערך האחרון בכותרת; ‏252 מחליק את הקווים. ‏Settings › Calculations › Risk-free rate ‏4, ‏Esc, ‏Run backtest שוב: ה-Sharpe המתגלגל יורד מעט וה-beta לא זז. להחזיר ל-0.
-1501. ‏[XY1] פרופיל Swing (‏1h): הגרפים מתגלגלים על ימים (צריך לפחות 63 ימי מסחר). ‏Long-term עם 1W: הטבלאות מופיעות, ובמקום הגרפים "Weekly and monthly bars have no sessions to roll over.". ‏**Download CSV** בטאב Risk over time: ‏`AAPL_1D_drawdowns_..._YYYY-MM-DD.csv` עם עמודה `series` (‏strategy / buy_and_hold), כל העמודות וימי הלוח, וה-depth בדיוק מלא. ב-Agents, ה-Rolling Sharpe של חשבון נייר נראה בדיוק כמו קודם.
-1502. ‏[XY3] על ריצה פתוחה, ‏**Print report**: חלון ההדפסה, ‏A4 לאורך, כתב כהה על לבן גם בערכת נושא כהה. עמוד 1: הכותרת (שם, סימול, תאריכים, ‏capital ועלויות), המספרים המרכזיים, גרף ההון עם רצועת ה-drawdown, ‏Performance ו-Trades by side, חמש תקופות ה-drawdown, ‏Sharpe ו-volatility מתגלגלים; עמוד 2: החודשים ו-10 העסקאות הראשונות. ‏Destination › **Save as PDF**: הגרפים חדים בהגדלה. אחרי הסגירה האפליקציה כמו שהייתה, ו-Ctrl+P רגיל מדפיס את המסך.
+1497. **[ממשק]** ‏[XY1] ‏Strategy › Example: MA 20/50 cross with the weekly trend על AAPL ב-1D, ‏Capital ‏40000, ‏**Run backtest**. ב-**Overview**, ברצועת ה-drawdown, חמש התקופות העמוקות מוצללות באדום חלש (ריחוף: "−12.34% from 03/01/2022 to 15/08/2023", או "to now"). בטאב **Risk over time**: טבלאות Strategy ו-Buy & hold, עד 5 שורות, הכי עמוקה ראשונה, עם Start, ‏Trough, ‏Recovery (‏"not yet"), ‏Depth באדום, ‏Down, ‏To recover ו-Total בימי מסחר (ריחוף: "N calendar days"). ה-Depth של השורה הראשונה שווה ל-Max drawdown בטאב Performance.
+1498. **[ממשק]** ‏[XY2] שוב AAPL ‏1D עם Capital ‏80000 ו-**Run backtest**. ברשימה **Saved runs** שתי הריצות בראש, החדשה למעלה, כל אחת עם שם האסטרטגיה, ‏AAPL 1D, התאריכים, ‏Return מול Buy & hold ותאריך הריצה. ‏F5: הן עדיין שם, ואותה ריצה בדיוק לא נשמרת פעמיים. ‏**Keep** על ריצת ה-40000: שדה עם שם האסטרטגיה, לכתוב "Forty", ‏Enter: היא בראש עם "· kept". ‏**Open**: בכותרת הפאנל "Saved run · AAPL · 1D · ...", בלי ריצה חדשה ברשימה ובלי trial שנספר. ‏Replay על AAPL ב-1D בזמן שהיא פתוחה: הפאנל נשאר על הריצה השמורה.
+1499. **[ממשק]** ‏[XY2] לסמן ב-Pick את Forty ואת ריצת ה-80000, ‏**Compare**: בטאב **Compare** שני קווים של תשואה מצטברת ב-% (‏A מלא, ‏B מקווקו), עמודת B − A ב-Compared metrics, ובטבלה **Settings that differ** ‏`settings.capital` עם 40,000.00 מול 80,000.00. סימון שורה שלישית מוריד את הראשונה. ‏**Delete** על ריצה: היא נעלמת עם **Undo**, ו-Undo מחזיר אותה. ‏**Unkeep** על Forty מחזיר אותה לאחרונות, בלי השם.
+1500. **[ממשק]** ‏[XY1] בטאב Risk over time, מתחת לטבלאות, ‏**Rolling window** עם 63 (ברירת מחדל), ‏126 ו-252, ושלושה גרפים: Sharpe (האסטרטגיה בכחול, ‏buy-and-hold מקווקו, קו 0), ‏volatility (שניהם) ו-beta (רק האסטרטגיה, קו 1), עם הערך האחרון בכותרת; ‏252 מחליק את הקווים. ‏Settings › Calculations › Risk-free rate ‏4, ‏Esc, ‏Run backtest שוב: ה-Sharpe המתגלגל יורד מעט וה-beta לא זז. להחזיר ל-0.
+1501. **[ממשק]** ‏[XY1] פרופיל Swing (‏1h): הגרפים מתגלגלים על ימים (צריך לפחות 63 ימי מסחר). ‏Long-term עם 1W: הטבלאות מופיעות, ובמקום הגרפים "Weekly and monthly bars have no sessions to roll over.". ‏**Download CSV** בטאב Risk over time: ‏`AAPL_1D_drawdowns_..._YYYY-MM-DD.csv` עם עמודה `series` (‏strategy / buy_and_hold), כל העמודות וימי הלוח, וה-depth בדיוק מלא. ב-Agents, ה-Rolling Sharpe של חשבון נייר נראה בדיוק כמו קודם.
+1502. **[ממשק]** ‏[XY3] על ריצה פתוחה, ‏**Print report**: חלון ההדפסה, ‏A4 לאורך, כתב כהה על לבן גם בערכת נושא כהה. עמוד 1: הכותרת (שם, סימול, תאריכים, ‏capital ועלויות), המספרים המרכזיים, גרף ההון עם רצועת ה-drawdown, ‏Performance ו-Trades by side, חמש תקופות ה-drawdown, ‏Sharpe ו-volatility מתגלגלים; עמוד 2: החודשים ו-10 העסקאות הראשונות. ‏Destination › **Save as PDF**: הגרפים חדים בהגדלה. אחרי הסגירה האפליקציה כמו שהייתה, ו-Ctrl+P רגיל מדפיס את המסך.
 
 **‏הצ'אט עם Claude**
 
-1503. ‏[XY8] עם מפתח Anthropic ב-`.env`: בסרגל העליון, משמאל ל-Settings, הכפתור **Claude chat** (בגרף רק בחלון ברוחב 1440px ומעלה), וב-rail קבוצה **Claude**. ‏`Ctrl+/` (גם במקלדת בעברית) פותח את ה-side panel על הטאב **Claude chat**: ‏**New chat**, ‏**Conversations**, המתג **This screen** (מסומן), ‏**Ask Claude**, ‏**Send** וההוצאה של החודש; ‏`Ctrl+/` שוב סוגר. לשאול "Where do I change the chart's time zone?": התשובה זורמת, מעליה שורה מקופלת כמו "read: guide-chart guide page", ובתוכה קישור שפותח את מגירת ה-learn על הסעיף הנכון; מתחת שורת עלות כמו "about $0.0X · 2 rounds · … in · … out · … from cache". על "Can ChartLab send orders to my broker?" התשובה אומרת שהמדריך לא אומר את זה, או "I do not know", ולא ממציאה מסך.
-1504. ‏[XY9] על AAPL ב-1D (עם RSI 14 על הגרף): "What is AAPL's RSI?". שורת כלי כמו "read: AAPL rsi indicator", ובפתיחה שלה (חץ) Input עם ה-symbol וה-id ו-Answer עם ה-JSON; המספר תואם ל-legend. לבטל את **This screen** ולשאול "Which symbol am I looking at?": ‏Claude לא יודע או שואל. לסמן שוב: הוא עונה AAPL ו-1D, ומעל השאלה כתוב "· with this screen" רק כשהמתג היה מסומן.
-1505. ‏[XY8] שאלה ארוכה ("Explain every tab of the Trade plan in detail") ו-**Stop** אחרי שתי שורות: הזרימה נעצרת מיד, הטקסט נשאר עם "Stopped.", ושורת העלות מופיעה פעם אחת (ב-Settings › Claude ההוצאה עלתה בשורה אחת של chat). ‏**Conversations**: החדשה למעלה; ‏Rename (עיפרון) ו-Enter מחליף את השם, ‏Esc משאיר; ‏Delete (פח) עם toast ו-Undo שמחזיר. בזמן שתשובה זורמת, השמות ברשימה מושבתים.
-1506. ‏[XY8] ב-Planner, ‏`Ctrl+/` (או **Claude chat**): מגירה מעל הדף בצד ימין עם אותה שיחה. "What does this tab do?" נשלחת עם ה-view ‏`planner` והטאב. קישור למדריך פותח את דף ה-learn מעל המגירה, וסגירתו מחזירה אליה. ‏Esc או **Close the chat** סוגרים, והשיחה נשמרת.
-1507. ‏[XY10] על AAPL ‏1D: "Mark AAPL's 52-week high as a level". ‏Claude קורא קודם `quotes` או `bars`, ומחזיר כרטיס "Draw a horizontal line at … on AAPL" עם הסיבה והמספר עם הכלי שלו ("· from quotes"); מספר שלא בא מכלי מסומן "not from a tool". ‏**Apply**: קו מקווקו עם התווית **Claude**, והודעה "Applied: Draw a horizontal line…" עם **Undo**. ‏Undo מוריד והכרטיס חוזר ל-Apply; ‏`Ctrl+Y` (או `Ctrl+Shift+Z`) מחזיר ("Applied."). עם שני ציורים של Claude וציור שלך: סרגל הציור › **Remove objects** › **Remove 2 Claude drawings…** משאיר רק את שלך, ו-Undo מחזיר.
-1508. ‏[XY10] ‏"Add a 21-day RSI": הכרטיס "Add Relative Strength Index (length 21) to the chart", ו-Apply פותח RSI 21 גם עם ברירת מחדל אישית אחרת; ‏`Ctrl+Z` מוריד. ‏"Alert me when AAPL crosses above 250": הכרטיס "Add the alert “…” on AAPL", ו-Apply יוצר אותה ב-Alerts עם הערוץ של Settings › Notifications (בלי טלגרם בכרטיס); ‏Undo מוחק. ‏"Add an RSI with length 0": כרטיס אפור "Refused: …" בלי Apply, ו-Claude מתקן פעם אחת או מסביר.
-1509. ‏[XY10] על MSFT: "Mark AAPL's last close as a line": בכרטיס **Open AAPL**, ואחריו **Apply**. ‏"Screen for stocks up more than 2% today": ‏Apply פותח את Screener עם השורה, ו-Undo מחזיר את השורות הקודמות. ‏"Propose an SMA 20 cross strategy": ‏Apply פותח את Strategy עם "From Claude", ו-Undo מחזיר את מה שהיה. ‏"Open the guide on the chat": ‏**Open**, בלי Undo.
-1510. ‏[XY11] ‏"Find me a condition for AAPL and MSFT going up over 10 days": כרטיס **Find a condition on AAPL, MSFT** עם "Running: …% done" ו-**Stop**, ו-Claude לא מתאר תוצאה לפני הסוף. בסוף "Done: N candidates on 2 symbols, K survivors", או (ברוב הריצות) "No condition survived the holdout and the family test: that is the honest answer". הריצה מופיעה ב-log של Sectors › Agent. ‏"What did it find?" באותה שיחה: תשובה מתוך סיכום הריצה.
-1511. ‏[XY11] אם יש שורד: הכרטיס **Watch “…”** עם ה-mean net של ה-holdout והטווח, ‏q, ‏Deflated Sharpe ו-"Chosen from N candidates". ‏**Apply**: ‏"Applied: watch “…”", וב-Alerts watcher בשם "Agent: …" עם follow-up; ‏**Undo** מוחק אותו וב-Sectors › Agent ההצעה חוזרת ל-Proposed; ‏`Ctrl+Y` מאשר שוב. ‏"Just watch AAPL for a day up more than 2%, no research": הכרטיס **Untested: no research run tested this condition**, והכותרת מתחילה ב-"Untested:"; ‏Apply ו-Undo כרגיל. ‏**Stop** בריצה ארוכה ("Find me a condition on the trading universe"): ‏"Ended without a result: Stopped". ריצה אחת לתשובה ועד 10 ביום מהצ'אט, ובזמן שריצה רצה (גם מ-Sectors › Agent) הכרטיס נדחה עם הסיבה.
-1512. ‏[XY11] עם חשבון חי או סוכן forward ושני מודלים שמורים של אותו profile: "Would the account do better on the other model?". הכרטיס **Create “… · variant”, a variant of …**: טבלת Now מול Variant (‏Out of sample ו-Holdout: ‏return, ‏Sharpe, ‏Max drawdown, ‏Days), גרף עם שני הקווים וקו Holdout מקווקו, ו-"Variant N proposed for this agent · Deflated Sharpe …"; בחשבון חי "The live account is not changed". ‏**Apply**: ב-Agents › Paper agents סוכן "… · variant", ובשורה `start` של היומן שלו `origin` עם הסוכן והכרטיס; החשבון החי לא השתנה. ‏**Undo** מוחק אותו עם היומן, ו-Redo יוצר שוב.
-1513. ‏[XY11] מודל בלי רשומה: הכרטיס נדחה עם "Computing the record of …: ask again in a few minutes", ואחרי כמה דקות אותה בקשה מחזירה כרטיס. בקשה לשנות את הגבולות או את ההון: תשובה במילים, בלי כרטיס. ‏"Make the account 70% one model and 70% the other": כרטיס אפור עם "more than 100%", ו-Claude מתקן פעם אחת או מסביר.
-1514. ‏[XY8, ‏XY10, ‏XY11] בלי מפתח: לסגור את ChartLab, לשים `#` לפני `ANTHROPIC_API_KEY` ב-`.env`, ולהפעיל:
-   ```powershell
-   cd $HOME\chartlab
-   .\scripts\dev.ps1 -Open
-   ```
-   צפוי: בפאנל "Claude is off", התיבה ו-Send מושבתים, ושום בקשה לא יוצאת. להחזיר את המפתח ולהפעיל שוב.
+1503. **[ידני]** ‏[XY8] עם מפתח Anthropic ב-`.env`: בסרגל העליון, משמאל ל-Settings, הכפתור **Claude chat** (בגרף רק בחלון ברוחב 1440px ומעלה), וב-rail קבוצה **Claude**. ‏`Ctrl+/` (גם במקלדת בעברית) פותח את ה-side panel על הטאב **Claude chat**: ‏**New chat**, ‏**Conversations**, המתג **This screen** (מסומן), ‏**Ask Claude**, ‏**Send** וההוצאה של החודש; ‏`Ctrl+/` שוב סוגר. לשאול "Where do I change the chart's time zone?": התשובה זורמת, מעליה שורה מקופלת כמו "read: guide-chart guide page", ובתוכה קישור שפותח את מגירת ה-learn על הסעיף הנכון; מתחת שורת עלות כמו "about $0.0X · 2 rounds · … in · … out · … from cache". על "Can ChartLab send orders to my broker?" התשובה אומרת שהמדריך לא אומר את זה, או "I do not know", ולא ממציאה מסך.
+1504. **[ידני]** ‏[XY9] על AAPL ב-1D (עם RSI 14 על הגרף): "What is AAPL's RSI?". שורת כלי כמו "read: AAPL rsi indicator", ובפתיחה שלה (חץ) Input עם ה-symbol וה-id ו-Answer עם ה-JSON; המספר תואם ל-legend. לבטל את **This screen** ולשאול "Which symbol am I looking at?": ‏Claude לא יודע או שואל. לסמן שוב: הוא עונה AAPL ו-1D, ומעל השאלה כתוב "· with this screen" רק כשהמתג היה מסומן.
+1505. **[ידני]** ‏[XY8] שאלה ארוכה ("Explain every tab of the Trade plan in detail") ו-**Stop** אחרי שתי שורות: הזרימה נעצרת מיד, הטקסט נשאר עם "Stopped.", ושורת העלות מופיעה פעם אחת (ב-Settings › Claude ההוצאה עלתה בשורה אחת של chat). ‏**Conversations**: החדשה למעלה; ‏Rename (עיפרון) ו-Enter מחליף את השם, ‏Esc משאיר; ‏Delete (פח) עם toast ו-Undo שמחזיר. בזמן שתשובה זורמת, השמות ברשימה מושבתים.
+1506. **[ידני]** ‏[XY8] ב-Planner, ‏`Ctrl+/` (או **Claude chat**): מגירה מעל הדף בצד ימין עם אותה שיחה. "What does this tab do?" נשלחת עם ה-view ‏`planner` והטאב. קישור למדריך פותח את דף ה-learn מעל המגירה, וסגירתו מחזירה אליה. ‏Esc או **Close the chat** סוגרים, והשיחה נשמרת.
+1507. **[ידני]** ‏[XY10] על AAPL ‏1D: "Mark AAPL's 52-week high as a level". ‏Claude קורא קודם `quotes` או `bars`, ומחזיר כרטיס "Draw a horizontal line at … on AAPL" עם הסיבה והמספר עם הכלי שלו ("· from quotes"); מספר שלא בא מכלי מסומן "not from a tool". ‏**Apply**: קו מקווקו עם התווית **Claude**, והודעה "Applied: Draw a horizontal line…" עם **Undo**. ‏Undo מוריד והכרטיס חוזר ל-Apply; ‏`Ctrl+Y` (או `Ctrl+Shift+Z`) מחזיר ("Applied."). עם שני ציורים של Claude וציור שלך: סרגל הציור › **Remove objects** › **Remove 2 Claude drawings…** משאיר רק את שלך, ו-Undo מחזיר.
+1508. **[ידני]** ‏[XY10] ‏"Add a 21-day RSI": הכרטיס "Add Relative Strength Index (length 21) to the chart", ו-Apply פותח RSI 21 גם עם ברירת מחדל אישית אחרת; ‏`Ctrl+Z` מוריד. ‏"Alert me when AAPL crosses above 250": הכרטיס "Add the alert “…” on AAPL", ו-Apply יוצר אותה ב-Alerts עם הערוץ של Settings › Notifications (בלי טלגרם בכרטיס); ‏Undo מוחק. ‏"Add an RSI with length 0": כרטיס אפור "Refused: …" בלי Apply, ו-Claude מתקן פעם אחת או מסביר.
+1509. **[ידני]** ‏[XY10] על MSFT: "Mark AAPL's last close as a line": בכרטיס **Open AAPL**, ואחריו **Apply**. ‏"Screen for stocks up more than 2% today": ‏Apply פותח את Screener עם השורה, ו-Undo מחזיר את השורות הקודמות. ‏"Propose an SMA 20 cross strategy": ‏Apply פותח את Strategy עם "From Claude", ו-Undo מחזיר את מה שהיה. ‏"Open the guide on the chat": ‏**Open**, בלי Undo.
+1510. **[ידני]** ‏[XY11] ‏"Find me a condition for AAPL and MSFT going up over 10 days": כרטיס **Find a condition on AAPL, MSFT** עם "Running: …% done" ו-**Stop**, ו-Claude לא מתאר תוצאה לפני הסוף. בסוף "Done: N candidates on 2 symbols, K survivors", או (ברוב הריצות) "No condition survived the holdout and the family test: that is the honest answer". הריצה מופיעה ב-log של Sectors › Agent. ‏"What did it find?" באותה שיחה: תשובה מתוך סיכום הריצה.
+1511. **[ידני]** ‏[XY11] אם יש שורד: הכרטיס **Watch “…”** עם ה-mean net של ה-holdout והטווח, ‏q, ‏Deflated Sharpe ו-"Chosen from N candidates". ‏**Apply**: ‏"Applied: watch “…”", וב-Alerts watcher בשם "Agent: …" עם follow-up; ‏**Undo** מוחק אותו וב-Sectors › Agent ההצעה חוזרת ל-Proposed; ‏`Ctrl+Y` מאשר שוב. ‏"Just watch AAPL for a day up more than 2%, no research": הכרטיס **Untested: no research run tested this condition**, והכותרת מתחילה ב-"Untested:"; ‏Apply ו-Undo כרגיל. ‏**Stop** בריצה ארוכה ("Find me a condition on the trading universe"): ‏"Ended without a result: Stopped". ריצה אחת לתשובה ועד 10 ביום מהצ'אט, ובזמן שריצה רצה (גם מ-Sectors › Agent) הכרטיס נדחה עם הסיבה.
+1512. **[ידני]** ‏[XY11] עם חשבון חי או סוכן forward ושני מודלים שמורים של אותו profile: "Would the account do better on the other model?". הכרטיס **Create “… · variant”, a variant of …**: טבלת Now מול Variant (‏Out of sample ו-Holdout: ‏return, ‏Sharpe, ‏Max drawdown, ‏Days), גרף עם שני הקווים וקו Holdout מקווקו, ו-"Variant N proposed for this agent · Deflated Sharpe …"; בחשבון חי "The live account is not changed". ‏**Apply**: ב-Agents › Paper agents סוכן "… · variant", ובשורה `start` של היומן שלו `origin` עם הסוכן והכרטיס; החשבון החי לא השתנה. ‏**Undo** מוחק אותו עם היומן, ו-Redo יוצר שוב.
+1513. **[ידני]** ‏[XY11] מודל בלי רשומה: הכרטיס נדחה עם "Computing the record of …: ask again in a few minutes", ואחרי כמה דקות אותה בקשה מחזירה כרטיס. בקשה לשנות את הגבולות או את ההון: תשובה במילים, בלי כרטיס. ‏"Make the account 70% one model and 70% the other": כרטיס אפור עם "more than 100%", ו-Claude מתקן פעם אחת או מסביר.
 
 **‏Claude Desktop (MCP)**
 
-1515. ‏[XY7] רישום השרת:
+1515. **[ידני]** ‏[XY7] רישום השרת:
    ```powershell
    cd $HOME\chartlab
    .\scripts\install-mcp.ps1
    ```
    צפוי: `ChartLab's MCP server was written to C:\Users\<you>\AppData\Roaming\Claude\claude_desktop_config.json (the old file is claude_desktop_config.json.<stamp>.bak). Quit Claude Desktop fully ...`. הרצה שנייה: `... is already in ...`, בלי גיבוי נוסף. ב-Claude Desktop, ‏Settings › Developer › Edit Config פותח את אותו קובץ: לרשומה `chartlab` יש `command` שמצביע על `uv.exe` ו-`args` עם `run --directory ...\chartlab\backend python -m app.tools.mcp_server`, וכל רשומה אחרת נשארה. אם נפתח קובץ אחר (התקנה מה-Store): ‏`.\scripts\install-mcp.ps1 -Config "<הקובץ הזה>"`.
-1516. ‏[XY7] ‏ChartLab פתוח מקיצור הדרך. לצאת לגמרי מ-Claude Desktop (גם מה-tray) ולהפעיל מחדש: בתפריט **Add files, connectors and more** (ה-`+`) מופיע `chartlab` עם 14 כלים (המתג של XY16 כבוי). אם לא, לבדוק את `%APPDATA%\Claude\logs\mcp-server-chartlab.log`, ואם כתוב שם "An Application Control policy has blocked this file" (‏pywin32), לעצור ולספר לי. ‏"What is AAPL's last price and today's change in ChartLab?": הכלי `quotes`, והמספרים כמו בשורה של AAPL ב-Watchlist, באותה צורה. ‏"Show me MSFT's RSI over the last 5 daily bars": ‏`indicator` עם `id: rsi` ו-`limit: 5`, והערכים כמו ב-legend של RSI על MSFT ב-1D.
-1517. ‏[XY7] ‏"Summarize my most recent saved backtest run": ‏`backtest_runs` ואחריו `backtest_run`, עם התשואה כמו ב-Saved runs, ובלי ריצה או trial חדשים. ‏"What is in my decision journal, and how is my calibration?": ‏`journal`, וטאב Journal לא השתנה (‏`settle=false`). ‏"Using the ChartLab guide, how do I add an alert on a drawing?": ‏`learn_pages` ואחריו `learn_page`, ותשובה לפי המדריך.
-1518. ‏[XY7] לסגור את ChartLab (וגם את המשימה ברקע, אם `install-agents` מפעיל אותה) ולשאול שוב על המחיר של AAPL: שורה אחת, `ChartLab is not running at http://127.0.0.1:8000: start it (desktop shortcut, or .\scripts\dev.ps1) and ask again.`, ושום דבר לא נפתח. הסרה והחזרה:
+1516. **[ידני]** ‏[XY7] ‏ChartLab פתוח מקיצור הדרך. לצאת לגמרי מ-Claude Desktop (גם מה-tray) ולהפעיל מחדש: בתפריט **Add files, connectors and more** (ה-`+`) מופיע `chartlab` עם 14 כלים (המתג של XY16 כבוי). אם לא, לבדוק את `%APPDATA%\Claude\logs\mcp-server-chartlab.log`, ואם כתוב שם "An Application Control policy has blocked this file" (‏pywin32), לעצור ולספר לי. ‏"What is AAPL's last price and today's change in ChartLab?": הכלי `quotes`, והמספרים כמו בשורה של AAPL ב-Watchlist, באותה צורה. ‏"Show me MSFT's RSI over the last 5 daily bars": ‏`indicator` עם `id: rsi` ו-`limit: 5`, והערכים כמו ב-legend של RSI על MSFT ב-1D.
+1517. **[ידני]** ‏[XY7] ‏"Summarize my most recent saved backtest run": ‏`backtest_runs` ואחריו `backtest_run`, עם התשואה כמו ב-Saved runs, ובלי ריצה או trial חדשים. ‏"What is in my decision journal, and how is my calibration?": ‏`journal`, וטאב Journal לא השתנה (‏`settle=false`). ‏"Using the ChartLab guide, how do I add an alert on a drawing?": ‏`learn_pages` ואחריו `learn_page`, ותשובה לפי המדריך.
+1518. **[ידני]** ‏[XY7] לסגור את ChartLab (וגם את המשימה ברקע, אם `install-agents` מפעיל אותה) ולשאול שוב על המחיר של AAPL: שורה אחת, `ChartLab is not running at http://127.0.0.1:8000: start it (desktop shortcut, or .\scripts\dev.ps1) and ask again.`, ושום דבר לא נפתח. הסרה והחזרה:
    ```powershell
    cd $HOME\chartlab
    .\scripts\install-mcp.ps1 -Remove
@@ -1215,125 +1018,105 @@
 
 **‏חיפוש נייר תל אביבי**
 
-1519. ‏[XY11b] ‏Symbol search (הסימול בסרגל העליון) › **Find a Tel Aviv security…** בתחתית: הדיאלוג **Find a Tel Aviv security**. להקליד `Elbit` (שום בקשה לא יוצאת עדיין) ו-**Search Yahoo**: ‏ESLT.TA ‏(Elbit Systems Ltd.) ו-ELRL.TA, שתיהן Share, בלי ESLT של נאסד"ק ובלי פרנקפורט. ‏`1146356` (מספר נייר) ו-Search Yahoo: ‏"No Tel Aviv share or ETF found", וגם בעברית כלום. בחיפוש `TA-125`, ‏KSM-F74.TA מסומנת **In the universe** ומציעה **Open KSM-F74.TA** ולא Add.
-1520. ‏[XY11b] לבחור ESLT.TA: הכרטיס מראה את השם, ‏Daily bars (מ-2002), ‏Unit "Agorot on Yahoo, shown in shekels with 2 decimals", ‏Days with no price "N of M open days" (בעיקר ימי ראשון לפני 2026) ו-Bars dropped 0. ‏`Harel Sal` וקרן אג"ח (למשל HRL-FK42.TA): ‏"shown in shekels with 4 decimals", ו-Bars dropped גדול מ-0 עם "(an open outside the day’s range: a fund’s base price)".
-1521. ‏[XY11b] חזרה ל-ESLT.TA, ‏**Also add it to the watchlist** על הרשימה שמוצגת, ‏**Add ESLT.TA**: הגרף עובר ל-ESLT.TA בשקלים (סביב 1,000 ומעלה, לא פי 100), ה-legend "Elbit Systems Ltd. · 1D · TASE", השורה נוספת ל-watchlist, וההודעה "Added ESLT.TA to the universe and “<הרשימה>”". ‏**Undo**: הגרף חוזר לסימול הקודם, ‏ESLT.TA יוצא מה-watchlist, וחיפוש `ESLT` ב-Symbol search לא מוצא כלום.
-1522. ‏[XY11b] להוסיף שוב. ב-Symbol search, ‏`ESLT` בקבוצה **Added**, ובתחתית **Remove ESLT.TA**: כשהוא פתוח בגרף "ESLT.TA is open on the chart: open another symbol first"; על AAPL ‏"ESLT.TA is used by the watchlist “…”: remove it from them first". ב-Settings › Data › Backfill השורה של ESLT.TA נטענת, וה-Screener על כל ה-universe, ‏Relations והאפשרויות של benchmark לא מכילים אותו. אחר כך קליק ימני › Remove ESLT.TA from the watchlist ו-**Remove ESLT.TA**: ‏"Removed ESLT.TA from the universe", עם Undo שמוסיף אותו שוב (קורא שוב מ-Yahoo).
+1519. **[יום דמו]** ‏[XY11b] ‏Symbol search (הסימול בסרגל העליון) › **Find a Tel Aviv security…** בתחתית: הדיאלוג **Find a Tel Aviv security**. להקליד `Elbit` (שום בקשה לא יוצאת עדיין) ו-**Search Yahoo**: ‏ESLT.TA ‏(Elbit Systems Ltd.) ו-ELRL.TA, שתיהן Share, בלי ESLT של נאסד"ק ובלי פרנקפורט. ‏`1146356` (מספר נייר) ו-Search Yahoo: ‏"No Tel Aviv share or ETF found", וגם בעברית כלום. בחיפוש `TA-125`, ‏KSM-F74.TA מסומנת **In the universe** ומציעה **Open KSM-F74.TA** ולא Add.
+1520. **[יום דמו]** ‏[XY11b] לבחור ESLT.TA: הכרטיס מראה את השם, ‏Daily bars (מ-2002), ‏Unit "Agorot on Yahoo, shown in shekels with 2 decimals", ‏Days with no price "N of M open days" (בעיקר ימי ראשון לפני 2026) ו-Bars dropped 0. ‏`Harel Sal` וקרן אג"ח (למשל HRL-FK42.TA): ‏"shown in shekels with 4 decimals", ו-Bars dropped גדול מ-0 עם "(an open outside the day’s range: a fund’s base price)".
+1521. **[ידני]** ‏[XY11b] חזרה ל-ESLT.TA, ‏**Also add it to the watchlist** על הרשימה שמוצגת, ‏**Add ESLT.TA**: הגרף עובר ל-ESLT.TA בשקלים (סביב 1,000 ומעלה, לא פי 100), ה-legend "Elbit Systems Ltd. · 1D · TASE", השורה נוספת ל-watchlist, וההודעה "Added ESLT.TA to the universe and “<הרשימה>”". ‏**Undo**: הגרף חוזר לסימול הקודם, ‏ESLT.TA יוצא מה-watchlist, וחיפוש `ESLT` ב-Symbol search לא מוצא כלום.
+1522. **[ממשק]** ‏[XY11b] להוסיף שוב. ב-Symbol search, ‏`ESLT` בקבוצה **Added**, ובתחתית **Remove ESLT.TA**: כשהוא פתוח בגרף "ESLT.TA is open on the chart: open another symbol first"; על AAPL ‏"ESLT.TA is used by the watchlist “…”: remove it from them first". ב-Settings › Data › Backfill השורה של ESLT.TA נטענת, וה-Screener על כל ה-universe, ‏Relations והאפשרויות של benchmark לא מכילים אותו. אחר כך קליק ימני › Remove ESLT.TA from the watchlist ו-**Remove ESLT.TA**: ‏"Removed ESLT.TA from the universe", עם Undo שמוסיף אותו שוב (קורא שוב מ-Yahoo).
 
 **‏התיק האמיתי (Portfolio)**
 
-1523. ‏[XY12] ‏More tabs › **Portfolio** (או Alt+Shift+9, או **Open portfolio** בפלטה): הכותרת עם התג **Real**, ובלי חשבון "add an account, then type its transactions" ו-**Import CSV** כבוי. ‏**Add account**: ‏`Brokerage`, סוג Brokerage, מטבע ILS; הוא נבחר מיד במסנן **Account**, וחשבון שני באותו שם נדחה ("An account named Brokerage exists").
-1524. ‏[XY12] ‏**Add transaction**, הכול ב-USD על AAPL: ‏Buy ב-05/01/2026, ‏Units 10, ‏Price per unit 100, ‏Commission 5; ‏Buy ב-06/01/2026, ‏Units 5, ‏Total amount 600; ‏Sell ב-07/01/2026, ‏Units 12, ‏Price per unit 130, ‏Commission 3. ב-**Holdings**: ‏3.00 יחידות, ממוצע $120.00, עלות $360.00 (‏FIFO: כל ה-lot הראשון ו-2 מהשני), ועמודת השקלים לפי השער היציג של 06/01/2026. ב-**Cash and balances**: ‏Cash in USD ‏−$48.00. מכירה של 4 נדחית בטופס ("more than the 3 held"), ומחיקת הקנייה השנייה נדחית ב-409 עם מספר המכירה. קנייה בשבת 03/01/2026 נשמרת עם התג **Closed** (ריחוף: "AAPL's exchange was closed on 2026-01-03"); למחוק אותה (toast עם **Undo** שמחזיר; למחוק שוב).
-1525. ‏[XY12] סוגים אחרים: ‏Dividend עם Gross dividend ו-Tax withheld (מס גבוה מהברוטו נדחה); ‏Tax paid שלילי הוא החזר; ‏Conversion עם Amount received in ILS; ‏Opening lot של TEVA.TA בשקלים נכנס כ-lot עם העלות שהוקלדה. סמל מחוץ ל-universe מסומן **No bars**.
-1526. ‏[XY12] ‏**Import CSV** עם קובץ אמיתי של הברוקר או הבנק (מ-Excel כ-CSV, ‏UTF-8 או Windows-1255): הכותרות בעברית מזוהות, המיפוי של Date, ‏Kind ושאר העמודות מנוחש, ולכל ערך של עמודת הסוג יש בורר (**Kind "קנייה"** › Buy, ‏Skip these rows, או **Tax refund**). שתי עמודות באותו שם הן "סכום" ו-"סכום (2)", ועמודה בלי כותרת "Column 5". ב-**Import preview** לכל שורה מדולגת יש סיבה (סוג שלא מופה, תאריך שאינו תאריך, מכירה מעבר למוחזק, או שורה שמשאירה עסקה שמורה בלתי אפשרית, עם המספר שלה); ‏`1,234.50`, ‏`(12.5)` ו-`100 NIS` נקראים נכון, ו-**Day first** ו-**Shekel prices in agorot** משנים את הקריאה מיד. אם שורת הכותרת זוהתה לא נכון (אין עדיין שדה בדיאלוג, רק `header_line` ב-API), לרשום את זה כאן.
-1527. ‏[XY12] ‏**Save mapping** בשם עם "/" (למשל `Leumi 2024/25`), ובקובץ הבא הוא נבחר מהרשימה. ‏**Import N rows** שומר רק את השורות התקינות, עם toast "Imported N rows, skipped M" ו-**Undo**. ‏**Imports** › **Undo import** מוחק את כל שורות היבוא בבת אחת, והטבלאות חוזרות בדיוק; אם מכירה מאוחרת נשענת על היבוא, הוא נדחה עם המספר שלה.
-1528. ‏[XY12] ‏**Check splits** (קורא את Yahoo פעם אחת לכל סמל מוחזק): פיצול אחרי ה-lot הראשון מופיע ב-**Splits to confirm**, ו-**Add split** פותח את הטופס עם היחס, היום והמטבע. בלי Yahoo מופיעה אזהרה ושום דבר לא נכתב. (מגבלה מתועדת: פיצול שחסר בפנקס מעוות את הימים שלפניו.)
-1529. ‏[XY13] ‏**Portfolio views** › **Performance** (אחרי Holdings), עם Brokerage: הגרף **Value (ILS)** והקו **Put in**; בלי הפקדה, הקנייה הראשונה נספרת ככסף שהוכנס, עם האזהרה "cash below 0 (no deposit typed)". ‏**Currency** › **USD** מעביר לדולרים; ב-**ILS** נוספות **From the prices** ו-**From the dollar**, וסכומן שווה ל-**Profit** של השורה.
-1530. ‏[XY13] ‏**Returns by period**: ‏Since start, ‏Year to date ו-1 year, עם **Time-weighted**, ‏**A year** (רק מעל שנה), ‏**Money-weighted (a year)**, מדד הייחוס ו-**Profit**, כל מספר עם שתי ספרות. ‏**Chart** › **Growth**: ‏**Portfolio (time-weighted)** מול ^SP500TR, שניהם מ-100. ‏**Benchmark** › `QQQ` ו-Enter מחליף, ושדה ריק נותן "No benchmark". מדד שמתחיל אחרי התיק שטוח על 100 עד הנר הראשון שלו, עם "(from <date>)", ו-`^TA125.TA` מקבל הערה שזה מדד מחיר בלי דיבידנדים.
-1531. ‏[XY12, ‏XY13] ‏**Add account**: ‏`Hishtalmut`, סוג **Study fund**, ‏ILS. ‏Deposit של 10,000 ב-01/01/2026 ו-**Balance** של 11,000 ב-31/03/2026 (יתרה ידנית, לא מזומן). ב-Performance, הטבלה **Balances against the value** מראה את היתרה, ‏**Value before it**, ‏**Gap** ו-**Used as** "The new value"; ה-TWR ‏10.00%, והקפיצה כולה ביום היתרה. ‏**Set basket** › **Basket of Hishtalmut**: ‏**Security 1** `SPY` עם **Weight of security 1 (%)** 60, ‏**Cash (%)** 40, ‏**Management fee a year (%)** 0.55 (ברירת המחדל), ‏**Fee of each deposit (%)** 0, ‏**Foreign currency hedged (%)** 0. ‏**Save basket** פעיל רק בסכום 100; סמל כפול, סמל מחוץ ל-universe או זוג (`AAPL/MSFT`) נדחים. אחרי השמירה הערך זז כל יום עם SPY והדולר, והיתרה מ-31/03 מעגנת אותו (ה-Gap נספר כתשואה של אותו יום). ‏**Remove basket** מחזיר את הערך הקבוע בין היתרות.
-1532. ‏[XY13] ‏**Add account** מסוג **Model portfolio** עם סל (למשל QQQ 50, ‏TLT 30, מזומן 20) והפקדה אחת: יש לו ערך ותשואה משלו כשהוא נבחר במסנן, והוא לא נכנס ל-**All accounts**. ב-Holdings, ליד החזקה עם **No bars**: ‏**Prices** › **Prices of <symbol>**, ‏**Date**, ‏**Price (ILS)** ו-**Add price**; מחיר שני באותו יום מחליף, ופח מוחק. ב-Performance ההחזקה נספרת לפי המחיר האחרון, עם אזהרה אחרי 7 ימים בלי מחיר. החזקה שנקנתה לפני הנר הראשון שלה נספרת לפי העלות עד אליו, עם אזהרה; בחשבון עם ניירות ויתרה, הניירות קובעים והיתרה ב-**Used as** "A check".
-1533. ‏[XY14] במסנן **Account** לבחור Brokerage, ‏**Fees & tax**: הדיאלוג "Fees & tax: Brokerage" עם **Smallest fee (₪)**, ‏**Fee (% of the trade)** ו-**Capital-gains tax** (‏By its kind (taxable), ‏Exempt, ‏Taxable). ‏10 ו-0.1, ‏**Save fees & tax**, ובפתיחה חוזרת הם שם.
-1534. ‏[XY14] ‏**Portfolio views** › **Allocation**: ‏**By** (‏Holding, ‏Asset type, ‏Sector, ‏Currency, ‏Account) והטבלה "Allocation by holding" עם Value, ‏Weight, ‏Target, ‏Drift ו-Off by; הסכום שווה לערך האחרון ב-Performance (ב-ILS). ב-Currency מזומן בתוך המטבע שלו, וב-Sector נייר בלי סקטור הוא Unclassified. ‏**Edit targets**: ‏"Targets by holding" עם **Target for** לכל קבוצה, ‏**Add a symbol** ו-**Add** (‏`cash` נכנס כ-Cash); ‏**Save targets** פעיל רק ב-100%. לשמור 60 על הנייר ו-40 על Cash: העמודה Target מתמלאת. ‏**Delete targets** ו-Undo מחזיר (להשאיר אותם שמורים).
-1535. ‏[XY14] ‏**Rebalancing plan**: ‏**Plan** › **New money only**, ‏**New money (₪)** 5000, ‏**Into** Brokerage, ‏**Make plan**. ‏**Planned trades**: רק קניות, ביחידות שלמות, עם העמלה של החשבון; ‏**Plan cost**: עמלות, מס ועלות כוללת; ‏**Weights after the plan** קרוב יותר ליעדים. טבלת העסקאות לא משתנה: שום דבר לא נשלח.
-1536. ‏[XY14] ‏**Plan** › **With sales** ו-**Make plan**: קבוצה מעל היעד מוכרת, עם המס של כל מכירה מה-lots לפי FIFO. חשבון פטור (Study fund, או Exempt ב-Fees & tax) מוכר ראשון ובלי מס, ועסקה קטנה מ-Smallest trade מופיעה ב-**Trades left out** עם הסיבה. (מגבלה מתועדת: המס בתוכנית לא רואה מכירות קודמות מאותה שנה ולא את ההפסד שהועבר.) ‏**By** › **Currency**, ‏**Edit targets** עם USD 50 ו-ILS 50, ‏**Make plan**: כשחסר מטבע לקנייה יש שורת המרה בשער בנק ישראל. ב-**Account** התוכנית לא מוכרת (כסף לא עובר בין חשבונות), והכסף החדש ממלא רק את החשבון שנבחר.
-1537. ‏[XY15] ‏**Portfolio views** › **Risk**: ‏**Warning rules** עם חמש שורות (Largest holding, ‏Largest currency, ‏Largest sector, ‏Largest share of the VaR (Normal), ‏The five largest together), בכל אחת המספר, הסף ו-Above או Within. ‏**VaR and ES**: ‏Normal ו-Historical באחוזים ובשקלים ליום אחד; ‏**Each holding's part**; ו-**Left out of the VaR** עם נייר בלי bars והסיבה.
-1538. ‏[XY15] ‏**Portfolio views** › **Income & tax**: ‏**Dividends received** לפי שנה (ברוטו, מס שנוכה, נטו) ולפי חודש בפרטים; ‏**Dividends expected** מהיומן כפול היחידות של היום, רק לסימולים אמריקאים (השאר, כולל ת"א, ב-"Not covered"); ‏**Tax by year** עם התג Estimated, הקיזוזים (בתוך השנה, מול דיבידנדים עד 25%, וקדימה בלבד) ומה שלא מחושב. בטופס **Loss carried from before the ledger**: ‏**Loss carried from before the ledger (₪)** 1000, ‏**Enters the year** 2025, ‏**Save carried loss**: ב-2025 ההפסד נכנס והחייב במס יורד; ‏**Remove** מוחק.
+1523. **[ממשק]** ‏[XY12] ‏More tabs › **Portfolio** (או Alt+Shift+9, או **Open portfolio** בפלטה): הכותרת עם התג **Real**, ובלי חשבון "add an account, then type its transactions" ו-**Import CSV** כבוי. ‏**Add account**: ‏`Brokerage`, סוג Brokerage, מטבע ILS; הוא נבחר מיד במסנן **Account**, וחשבון שני באותו שם נדחה ("An account named Brokerage exists").
+1524. **[ממשק]** ‏[XY12] ‏**Add transaction**, הכול ב-USD על AAPL: ‏Buy ב-05/01/2026, ‏Units 10, ‏Price per unit 100, ‏Commission 5; ‏Buy ב-06/01/2026, ‏Units 5, ‏Total amount 600; ‏Sell ב-07/01/2026, ‏Units 12, ‏Price per unit 130, ‏Commission 3. ב-**Holdings**: ‏3.00 יחידות, ממוצע $120.00, עלות $360.00 (‏FIFO: כל ה-lot הראשון ו-2 מהשני), ועמודת השקלים לפי השער היציג של 06/01/2026. ב-**Cash and balances**: ‏Cash in USD ‏−$48.00. מכירה של 4 נדחית בטופס ("more than the 3 held"), ומחיקת הקנייה השנייה נדחית ב-409 עם מספר המכירה. קנייה בשבת 03/01/2026 נשמרת עם התג **Closed** (ריחוף: "AAPL's exchange was closed on 2026-01-03"); למחוק אותה (toast עם **Undo** שמחזיר; למחוק שוב).
+1525. **[ממשק]** ‏[XY12] סוגים אחרים: ‏Dividend עם Gross dividend ו-Tax withheld (מס גבוה מהברוטו נדחה); ‏Tax paid שלילי הוא החזר; ‏Conversion עם Amount received in ILS; ‏Opening lot של TEVA.TA בשקלים נכנס כ-lot עם העלות שהוקלדה. סמל מחוץ ל-universe מסומן **No bars**.
+1526. **[ידני]** ‏[XY12] ‏**Import CSV** עם קובץ אמיתי של הברוקר או הבנק (מ-Excel כ-CSV, ‏UTF-8 או Windows-1255): הכותרות בעברית מזוהות, המיפוי של Date, ‏Kind ושאר העמודות מנוחש, ולכל ערך של עמודת הסוג יש בורר (**Kind "קנייה"** › Buy, ‏Skip these rows, או **Tax refund**). שתי עמודות באותו שם הן "סכום" ו-"סכום (2)", ועמודה בלי כותרת "Column 5". ב-**Import preview** לכל שורה מדולגת יש סיבה (סוג שלא מופה, תאריך שאינו תאריך, מכירה מעבר למוחזק, או שורה שמשאירה עסקה שמורה בלתי אפשרית, עם המספר שלה); ‏`1,234.50`, ‏`(12.5)` ו-`100 NIS` נקראים נכון, ו-**Day first** ו-**Shekel prices in agorot** משנים את הקריאה מיד. אם שורת הכותרת זוהתה לא נכון (אין עדיין שדה בדיאלוג, רק `header_line` ב-API), לרשום את זה כאן.
+1527. **[ממשק]** ‏[XY12] ‏**Save mapping** בשם עם "/" (למשל `Leumi 2024/25`), ובקובץ הבא הוא נבחר מהרשימה. ‏**Import N rows** שומר רק את השורות התקינות, עם toast "Imported N rows, skipped M" ו-**Undo**. ‏**Imports** › **Undo import** מוחק את כל שורות היבוא בבת אחת, והטבלאות חוזרות בדיוק; אם מכירה מאוחרת נשענת על היבוא, הוא נדחה עם המספר שלה.
+1528. **[יום דמו]** ‏[XY12] ‏**Check splits** (קורא את Yahoo פעם אחת לכל סמל מוחזק): פיצול אחרי ה-lot הראשון מופיע ב-**Splits to confirm**, ו-**Add split** פותח את הטופס עם היחס, היום והמטבע. בלי Yahoo מופיעה אזהרה ושום דבר לא נכתב. (מגבלה מתועדת: פיצול שחסר בפנקס מעוות את הימים שלפניו.)
+1529. **[ממשק]** ‏[XY13] ‏**Portfolio views** › **Performance** (אחרי Holdings), עם Brokerage: הגרף **Value (ILS)** והקו **Put in**; בלי הפקדה, הקנייה הראשונה נספרת ככסף שהוכנס, עם האזהרה "cash below 0 (no deposit typed)". ‏**Currency** › **USD** מעביר לדולרים; ב-**ILS** נוספות **From the prices** ו-**From the dollar**, וסכומן שווה ל-**Profit** של השורה.
+1530. **[יום דמו]** ‏[XY13] ‏**Returns by period**: ‏Since start, ‏Year to date ו-1 year, עם **Time-weighted**, ‏**A year** (רק מעל שנה), ‏**Money-weighted (a year)**, מדד הייחוס ו-**Profit**, כל מספר עם שתי ספרות. ‏**Chart** › **Growth**: ‏**Portfolio (time-weighted)** מול ^SP500TR, שניהם מ-100. ‏**Benchmark** › `QQQ` ו-Enter מחליף, ושדה ריק נותן "No benchmark". מדד שמתחיל אחרי התיק שטוח על 100 עד הנר הראשון שלו, עם "(from <date>)", ו-`^TA125.TA` מקבל הערה שזה מדד מחיר בלי דיבידנדים.
+1531. **[ממשק]** ‏[XY12, ‏XY13] ‏**Add account**: ‏`Hishtalmut`, סוג **Study fund**, ‏ILS. ‏Deposit של 10,000 ב-01/01/2026 ו-**Balance** של 11,000 ב-31/03/2026 (יתרה ידנית, לא מזומן). ב-Performance, הטבלה **Balances against the value** מראה את היתרה, ‏**Value before it**, ‏**Gap** ו-**Used as** "The new value"; ה-TWR ‏10.00%, והקפיצה כולה ביום היתרה. ‏**Set basket** › **Basket of Hishtalmut**: ‏**Security 1** `SPY` עם **Weight of security 1 (%)** 60, ‏**Cash (%)** 40, ‏**Management fee a year (%)** 0.55 (ברירת המחדל), ‏**Fee of each deposit (%)** 0, ‏**Foreign currency hedged (%)** 0. ‏**Save basket** פעיל רק בסכום 100; סמל כפול, סמל מחוץ ל-universe או זוג (`AAPL/MSFT`) נדחים. אחרי השמירה הערך זז כל יום עם SPY והדולר, והיתרה מ-31/03 מעגנת אותו (ה-Gap נספר כתשואה של אותו יום). ‏**Remove basket** מחזיר את הערך הקבוע בין היתרות.
+1532. **[ממשק]** ‏[XY13] ‏**Add account** מסוג **Model portfolio** עם סל (למשל QQQ 50, ‏TLT 30, מזומן 20) והפקדה אחת: יש לו ערך ותשואה משלו כשהוא נבחר במסנן, והוא לא נכנס ל-**All accounts**. ב-Holdings, ליד החזקה עם **No bars**: ‏**Prices** › **Prices of <symbol>**, ‏**Date**, ‏**Price (ILS)** ו-**Add price**; מחיר שני באותו יום מחליף, ופח מוחק. ב-Performance ההחזקה נספרת לפי המחיר האחרון, עם אזהרה אחרי 7 ימים בלי מחיר. החזקה שנקנתה לפני הנר הראשון שלה נספרת לפי העלות עד אליו, עם אזהרה; בחשבון עם ניירות ויתרה, הניירות קובעים והיתרה ב-**Used as** "A check".
+1533. **[ממשק]** ‏[XY14] במסנן **Account** לבחור Brokerage, ‏**Fees & tax**: הדיאלוג "Fees & tax: Brokerage" עם **Smallest fee (₪)**, ‏**Fee (% of the trade)** ו-**Capital-gains tax** (‏By its kind (taxable), ‏Exempt, ‏Taxable). ‏10 ו-0.1, ‏**Save fees & tax**, ובפתיחה חוזרת הם שם.
+1534. **[ממשק]** ‏[XY14] ‏**Portfolio views** › **Allocation**: ‏**By** (‏Holding, ‏Asset type, ‏Sector, ‏Currency, ‏Account) והטבלה "Allocation by holding" עם Value, ‏Weight, ‏Target, ‏Drift ו-Off by; הסכום שווה לערך האחרון ב-Performance (ב-ILS). ב-Currency מזומן בתוך המטבע שלו, וב-Sector נייר בלי סקטור הוא Unclassified. ‏**Edit targets**: ‏"Targets by holding" עם **Target for** לכל קבוצה, ‏**Add a symbol** ו-**Add** (‏`cash` נכנס כ-Cash); ‏**Save targets** פעיל רק ב-100%. לשמור 60 על הנייר ו-40 על Cash: העמודה Target מתמלאת. ‏**Delete targets** ו-Undo מחזיר (להשאיר אותם שמורים).
+1535. **[ממשק]** ‏[XY14] ‏**Rebalancing plan**: ‏**Plan** › **New money only**, ‏**New money (₪)** 5000, ‏**Into** Brokerage, ‏**Make plan**. ‏**Planned trades**: רק קניות, ביחידות שלמות, עם העמלה של החשבון; ‏**Plan cost**: עמלות, מס ועלות כוללת; ‏**Weights after the plan** קרוב יותר ליעדים. טבלת העסקאות לא משתנה: שום דבר לא נשלח.
+1536. **[ממשק]** ‏[XY14] ‏**Plan** › **With sales** ו-**Make plan**: קבוצה מעל היעד מוכרת, עם המס של כל מכירה מה-lots לפי FIFO. חשבון פטור (Study fund, או Exempt ב-Fees & tax) מוכר ראשון ובלי מס, ועסקה קטנה מ-Smallest trade מופיעה ב-**Trades left out** עם הסיבה. (מגבלה מתועדת: המס בתוכנית לא רואה מכירות קודמות מאותה שנה ולא את ההפסד שהועבר.) ‏**By** › **Currency**, ‏**Edit targets** עם USD 50 ו-ILS 50, ‏**Make plan**: כשחסר מטבע לקנייה יש שורת המרה בשער בנק ישראל. ב-**Account** התוכנית לא מוכרת (כסף לא עובר בין חשבונות), והכסף החדש ממלא רק את החשבון שנבחר.
+1537. **[ממשק]** ‏[XY15] ‏**Portfolio views** › **Risk**: ‏**Warning rules** עם חמש שורות (Largest holding, ‏Largest currency, ‏Largest sector, ‏Largest share of the VaR (Normal), ‏The five largest together), בכל אחת המספר, הסף ו-Above או Within. ‏**VaR and ES**: ‏Normal ו-Historical באחוזים ובשקלים ליום אחד; ‏**Each holding's part**; ו-**Left out of the VaR** עם נייר בלי bars והסיבה.
+1538. **[ממשק]** ‏[XY15] ‏**Portfolio views** › **Income & tax**: ‏**Dividends received** לפי שנה (ברוטו, מס שנוכה, נטו) ולפי חודש בפרטים; ‏**Dividends expected** מהיומן כפול היחידות של היום, רק לסימולים אמריקאים (השאר, כולל ת"א, ב-"Not covered"); ‏**Tax by year** עם התג Estimated, הקיזוזים (בתוך השנה, מול דיבידנדים עד 25%, וקדימה בלבד) ומה שלא מחושב. בטופס **Loss carried from before the ledger**: ‏**Loss carried from before the ledger (₪)** 1000, ‏**Enters the year** 2025, ‏**Save carried loss**: ב-2025 ההפסד נכנס והחייב במס יורד; ‏**Remove** מוחק.
 
 **‏התיק בשאר האפליקציה ו-Claude מאחורי המתג**
 
-1539. ‏[XY16] הגרף של AAPL (נקנה ב-Brokerage): חץ ירוק למעלה בכל קנייה ואדום למטה בכל מכירה, במחיר ששילמת (על ADJ מותאם לדיבידנדים של אותו יום), וקו מנוקד "Brokerage cost" בעלות הממוצעת של מה שמוחזק היום (הקו לא מותאם לדיבידנדים: מגבלה מתועדת). ‏Chart type › Line: הקו נשאר. ‏Settings › Chart › **Markers on the bars** › **My real trades and average cost**: כיבוי מסיר את החצים ואת הקו; דולק, יש תיבה לכל חשבון אמיתי (בלי Model portfolio), וכיבוי של אחת מסיר רק את שלו. ‏Object tree › Markers › **My real trades and cost** › Hide עושה אותו דבר עד הטעינה הבאה.
-1540. ‏[XY16] ב-watchlist, תפריט הרשימות: **Holdings: Brokerage** עם מה שמוחזק היום. ‏Rename, ‏Add a section, ‏Delete ו-`+` חסומים, עם "An account's holdings, kept in step with the ledger"; המחירים והעמודות מתמלאים, וה-Scan עובר עליה. ‏**Copy to a new list…** בשם `My holdings`: רשימה רגילה שאפשר לערוך. מכירה של כל ה-AAPL ב-Portfolio מוציאה אותו מ-Holdings: Brokerage ולא מ-My holdings (למחוק את המכירה אחרי הבדיקה). חשבון עם שם מעל 40 תווים שמחזיק נייר: הרשימה שלו מופיעה, וכותרת הסקציה מקוצרת ל-40.
-1541. ‏[XY12, ‏XY16] ‏Settings › **Keys & privacy** › **Claude and the real portfolio**: ‏**Let Claude read my real portfolio** כבויה. בצ'אט על עמוד Portfolio, ‏**This screen** שולח רק את שם התצוגה, ו-"What do I hold?" לא קורא לשום כלי `portfolio_*`: ‏Claude אומר שאין לו גישה. ב-`app.db` אין מפתח ואין credential של ברוקר.
-1542. ‏[XY16] להדליק את התיבה ולשאול שוב: ‏`portfolio_holdings` עם ההחזקות של Brokerage, בלי ה-lots. ‏"List my transactions": ‏`portfolio_transactions` בלי ההערות שכתבת. ‏"Make a rebalancing plan by holding": ‏`portfolio_plan`, וטבלת העסקאות לא משתנה. לכבות ולשאול באותה שיחה "And now?": התשובה הקודמת של הכלי נשלחת כ-"Withheld…" (מה ש-Claude כבר כתב נשאר; שיחה חדשה בלעדיו), ואין כלי `portfolio_*`.
-1543. ‏[XY7, ‏XY16] ב-Claude Desktop: כשהתיבה כבויה, אין כלי `portfolio_*` ברשימה של `chartlab`. להדליק, ולהפעיל מחדש את Claude Desktop כש-ChartLab רץ: שמונת כלי התיק מופיעים ליד ה-14.
+1539. **[ממשק]** ‏[XY16] הגרף של AAPL (נקנה ב-Brokerage): חץ ירוק למעלה בכל קנייה ואדום למטה בכל מכירה, במחיר ששילמת (על ADJ מותאם לדיבידנדים של אותו יום), וקו מנוקד "Brokerage cost" בעלות הממוצעת של מה שמוחזק היום (הקו לא מותאם לדיבידנדים: מגבלה מתועדת). ‏Chart type › Line: הקו נשאר. ‏Settings › Chart › **Markers on the bars** › **My real trades and average cost**: כיבוי מסיר את החצים ואת הקו; דולק, יש תיבה לכל חשבון אמיתי (בלי Model portfolio), וכיבוי של אחת מסיר רק את שלו. ‏Object tree › Markers › **My real trades and cost** › Hide עושה אותו דבר עד הטעינה הבאה.
+1540. **[ממשק]** ‏[XY16] ב-watchlist, תפריט הרשימות: **Holdings: Brokerage** עם מה שמוחזק היום. ‏Rename, ‏Add a section, ‏Delete ו-`+` חסומים, עם "An account's holdings, kept in step with the ledger"; המחירים והעמודות מתמלאים, וה-Scan עובר עליה. ‏**Copy to a new list…** בשם `My holdings`: רשימה רגילה שאפשר לערוך. מכירה של כל ה-AAPL ב-Portfolio מוציאה אותו מ-Holdings: Brokerage ולא מ-My holdings (למחוק את המכירה אחרי הבדיקה). חשבון עם שם מעל 40 תווים שמחזיק נייר: הרשימה שלו מופיעה, וכותרת הסקציה מקוצרת ל-40.
+1541. **[ידני]** ‏[XY12, ‏XY16] ‏Settings › **Keys & privacy** › **Claude and the real portfolio**: ‏**Let Claude read my real portfolio** כבויה. בצ'אט על עמוד Portfolio, ‏**This screen** שולח רק את שם התצוגה, ו-"What do I hold?" לא קורא לשום כלי `portfolio_*`: ‏Claude אומר שאין לו גישה. ב-`app.db` אין מפתח ואין credential של ברוקר.
+1542. **[ידני]** ‏[XY16] להדליק את התיבה ולשאול שוב: ‏`portfolio_holdings` עם ההחזקות של Brokerage, בלי ה-lots. ‏"List my transactions": ‏`portfolio_transactions` בלי ההערות שכתבת. ‏"Make a rebalancing plan by holding": ‏`portfolio_plan`, וטבלת העסקאות לא משתנה. לכבות ולשאול באותה שיחה "And now?": התשובה הקודמת של הכלי נשלחת כ-"Withheld…" (מה ש-Claude כבר כתב נשאר; שיחה חדשה בלעדיו), ואין כלי `portfolio_*`.
+1543. **[ידני]** ‏[XY7, ‏XY16] ב-Claude Desktop: כשהתיבה כבויה, אין כלי `portfolio_*` ברשימה של `chartlab`. להדליק, ולהפעיל מחדש את Claude Desktop כש-ChartLab רץ: שמונת כלי התיק מופיעים ליד ה-14.
 
 **‏ה-Planner מהתיק**
 
-1544. ‏[XY16] ‏Planner › **Market** › **Start from my portfolio**: הדיאלוג מראה את החשבונות האמיתיים, ‏Brokerage מסומן וקרן ההשתלמות לא. ‏**Fill the plan**: הנכסים הם ההחזקות לפי משקל, והפקדה אחת בשווי של היום ביום הראשון. ההודעה מראה את הסכום ונייר בלי נרות שנשאר בחוץ, ו-**Undo** מחזיר את הטופס. ‏Run עובד.
-1545. ‏[XY16] ‏Planner › **Withdraw** עם **A capital I enter**, ‏**Start from my portfolio** › **Fill the plan**: ‏**Starting capital ₪** הוא השווי של היום, ו-**Cost share %** הוא העלות של ה-lots (והמזומן) חלקי השווי.
-1546. ‏[XY16] ‏Portfolio › **Portfolio views** › **Net worth**: בלי תרחיש שמור, ‏**Apartment** הוא None והשווי הנקי הוא התיק. לשמור תרחיש עם דירה ב-Planner (‏Scenarios › Save) ולחזור: התרחיש נבחר, ‏**Net worth today** מראה Portfolio, ‏Apartment, ‏Mortgage balance ו-Net worth, והגרף מראה את השווי הנקי מול התיק לבד. ‏**The Planner's Home tab** לוקח את הדירה מהטאב כמו שהיא.
+1544. **[ממשק]** ‏[XY16] ‏Planner › **Market** › **Start from my portfolio**: הדיאלוג מראה את החשבונות האמיתיים, ‏Brokerage מסומן וקרן ההשתלמות לא. ‏**Fill the plan**: הנכסים הם ההחזקות לפי משקל, והפקדה אחת בשווי של היום ביום הראשון. ההודעה מראה את הסכום ונייר בלי נרות שנשאר בחוץ, ו-**Undo** מחזיר את הטופס. ‏Run עובד.
+1546. **[ממשק]** ‏[XY16] ‏Portfolio › **Portfolio views** › **Net worth**: בלי תרחיש שמור, ‏**Apartment** הוא None והשווי הנקי הוא התיק. לשמור תרחיש עם דירה ב-Planner (‏Scenarios › Save) ולחזור: התרחיש נבחר, ‏**Net worth today** מראה Portfolio, ‏Apartment, ‏Mortgage balance ו-Net worth, והגרף מראה את השווי הנקי מול התיק לבד. ‏**The Planner's Home tab** לוקח את הדירה מהטאב כמו שהיא.
 
 **‏Settings**
 
-1547. ‏[XY8] ‏Settings › Claude: בטבלת המשימות שורה **Chat** עם Opus 5.5 ו-medium. תקציב חודשי קטן מההוצאה (למשל 0.01$) ושאלה בצ'אט: הודעה אדומה שהתקציב נגמר, שום דבר לא נשלח וההוצאה לא עולה; להחזיר. ‏Settings › Keys & privacy: בשורה של Anthropic כתוב מה צ'אט שולח (השאלה, המסך כשהמתג דלוק, ותשובות הכלים: הערות היומן וחשבונות הנייר).
-1548. ‏[XY14] ‏Settings › **Portfolio** (אחרי Equity): ב-**Rebalancing plan** השדות **Smallest trade** (‏₪1,000), ‏**Largest fee** (‏1%) ו-**Capital gain** (‏By the law (the CPI or the dollar) או Nominal); ב-**Risk** ‏**VaR level** (‏95) והספים **One holding above** 20, ‏**One currency above** 70, ‏**One sector above** 40, ‏**One holding's share of the VaR above** 30 ו-**The five largest together above** 60.
-1549. ‏[XY15] ‏**VaR level** 99: ה-VaR בטאב Risk גדל מיד. ‏**One holding above** 90: ‏Largest holding עובר ל-Within. ‏**Capital gain** › **Nominal**: ב-Income & tax הסכום החייב הוא הרווח הנומינלי (בלי מדד ובלי שער היום). ‏**Reset section** מחזיר את כולם.
+1547. **[ידני]** ‏[XY8] ‏Settings › Claude: בטבלת המשימות שורה **Chat** עם Opus 5.5 ו-medium. תקציב חודשי קטן מההוצאה (למשל 0.01$) ושאלה בצ'אט: הודעה אדומה שהתקציב נגמר, שום דבר לא נשלח וההוצאה לא עולה; להחזיר. ‏Settings › Keys & privacy: בשורה של Anthropic כתוב מה צ'אט שולח (השאלה, המסך כשהמתג דלוק, ותשובות הכלים: הערות היומן וחשבונות הנייר).
+1548. **[ממשק]** ‏[XY14] ‏Settings › **Portfolio** (אחרי Equity): ב-**Rebalancing plan** השדות **Smallest trade** (‏₪1,000), ‏**Largest fee** (‏1%) ו-**Capital gain** (‏By the law (the CPI or the dollar) או Nominal); ב-**Risk** ‏**VaR level** (‏95) והספים **One holding above** 20, ‏**One currency above** 70, ‏**One sector above** 40, ‏**One holding's share of the VaR above** 30 ו-**The five largest together above** 60.
+1549. **[ממשק]** ‏[XY15] ‏**VaR level** 99: ה-VaR בטאב Risk גדל מיד. ‏**One holding above** 90: ‏Largest holding עובר ל-Within. ‏**Capital gain** › **Nominal**: ב-Income & tax הסכום החייב הוא הרווח הנומינלי (בלי מדד ובלי שער היום). ‏**Reset section** מחזיר את כולם.
 
 **‏תיקוני הסקירה של XY17**
 
-1550. ‏[XY17] ב-Portfolio, חשבון חדש `Late` מסוג Brokerage: ‏Buy של AAPL ב-05/01/2026 ב-USD, ו-Deposit בגובה העלות ב-07/01/2026. ב-Performance הערך הוא ההחזקה בלבד, בלי מזומן כפול מה-7 בחודש, ‏Put in הוא העלות פעם אחת, ואין האזהרה "cash below 0". ב-Allocation › **By** › Currency, מניה דולרית שנקנתה בשקלים (חשבון בשקלים שרושם קנייה של AAPL ב-ILS) נספרת ב-USD.
-1551. ‏[XY17] חשבון Pension ריק (בלי תנועות) לא מופיע ב-**Into** של Rebalancing plan. יעדים לפי **By** › Account, ואחר כך מחיקה של חשבון שיש לו שורה בהם: היעדים לפי Account נמחקים (בלי השורה הם כבר לא 100%, ותוכנית עליהם הייתה מוכרת את השאר), ומחיקה של חשבון שאין לו שורה משאירה אותם; חלון האישור של המחיקה אומר את זה. קופת גמל להשקעה עם הפקדה מופיעה ב-**Into**, ופנסיה שיש בה רק הפקדות לא.
-1552. ‏[XY17] ‏**Import CSV**: הסימן העשרוני נקבע לפי המספרים שבעמודות המספר של הקובץ. בקובץ שכותב `3250,5`, ‏`12,345` נקרא 12.345, ובקובץ עם `;` שכותב `1.25`, ‏`2.500` נקרא 2.5. ‏`1.234,56` נקרא 1,234.56, ובכל קובץ `0,125` נקרא 0.125.
-1553. ‏[XY17] ‏Strategy: שתי ריצות שההבדל היחיד ביניהן הוא Per unit ‏0.005 מול 0.008, ו-**Compare**: ב-**Settings that differ** השורה `settings.per_unit` עם 0.005 ו-0.008, כמו שהוקלדו (קודם השורה נעלמה, כי שניהם עוגלו ל-0.01). ‏**Open** על ריצה שמורה של האסטרטגיה שעל המסך ושל הסימול שבגרף: תיבות העסקאות על הגרף והתוצאה בטאב Strategy מופיעות מיד, לא רק אחרי F5.
-1554. ‏[XY17] בצ'אט: כרטיס התראה, ‏**Apply**, ‏Undo, ואז `Ctrl+Y` ומיד `Ctrl+Z`: ההתראה שנוצרה ב-Redo נמחקת, ואין התראה כפולה ב-Alerts. שיחה ארוכה מאוד שעוברת את מה ש-Claude יכול לקרוא עונה "This conversation is longer than Claude can read: start a new conversation". כשהתיבה של XY16 דלוקה, "What dividends do I expect?" קורא ל-`portfolio_income` בלי להתחיל הורדה של סמלי התיק, ו-`portfolio_allocation` כותב את המשקלים בלי "+", כמו הטאב.
+1551. **[ממשק]** ‏[XY17] חשבון Pension ריק (בלי תנועות) לא מופיע ב-**Into** של Rebalancing plan. יעדים לפי **By** › Account, ואחר כך מחיקה של חשבון שיש לו שורה בהם: היעדים לפי Account נמחקים (בלי השורה הם כבר לא 100%, ותוכנית עליהם הייתה מוכרת את השאר), ומחיקה של חשבון שאין לו שורה משאירה אותם; חלון האישור של המחיקה אומר את זה. קופת גמל להשקעה עם הפקדה מופיעה ב-**Into**, ופנסיה שיש בה רק הפקדות לא.
+1553. **[ממשק]** ‏[XY17] ‏Strategy: שתי ריצות שההבדל היחיד ביניהן הוא Per unit ‏0.005 מול 0.008, ו-**Compare**: ב-**Settings that differ** השורה `settings.per_unit` עם 0.005 ו-0.008, כמו שהוקלדו (קודם השורה נעלמה, כי שניהם עוגלו ל-0.01). ‏**Open** על ריצה שמורה של האסטרטגיה שעל המסך ושל הסימול שבגרף: תיבות העסקאות על הגרף והתוצאה בטאב Strategy מופיעות מיד, לא רק אחרי F5.
+1554. **[ידני]** ‏[XY17] בצ'אט: כרטיס התראה, ‏**Apply**, ‏Undo, ואז `Ctrl+Y` ומיד `Ctrl+Z`: ההתראה שנוצרה ב-Redo נמחקת, ואין התראה כפולה ב-Alerts. שיחה ארוכה מאוד שעוברת את מה ש-Claude יכול לקרוא עונה "This conversation is longer than Claude can read: start a new conversation". כשהתיבה של XY16 דלוקה, "What dividends do I expect?" קורא ל-`portfolio_income` בלי להתחיל הורדה של סמלי התיק, ו-`portfolio_allocation` כותב את המשקלים בלי "+", כמו הטאב.
 
 **‏דפי learn והמדריך**
 
-1555. ‏[XY1, ‏XY5, ‏XY6] ‏Learn › **Drawdowns and rolling statistics**: ‏What it answers, ‏Formula, ‏Defaults, ‏Worked example, ‏How to read it, ‏Limits ו-Where it comes from; ב-Worked example ‏−20.00% עם 2 ימי מסחר להתאוששות ו-4 ימי לוח (סוף שבוע באמצע), ו-Sharpe ‏10.51 בחלון של 3. סמל הספר ב-legend של כל אחד משבעת האינדיקטורים פותח את הדף שלו עם דוגמה מחושבת: ichimoku, ‏parabolic-sar, ‏aroon, ‏cci, ‏mfi, ‏williams-r ו-roc.
-1556. ‏[XY17] שני דפי learn חדשים: **The real portfolio's returns** (הערך היומי, הסל של קרן, ‏TWR, ‏MWR והפיצול למחירים ולדולר) ו-**The real portfolio's risk and tax** (‏VaR ו-ES עם החלק של כל החזקה, והמס של כל חתיכה שנמכרה עם הקיזוזים), נפתחים מ-Learn (או מה-Help), כל אחד עם אותם שבעה סעיפים ו-Worked example שנבדק בבדיקה. במדריך, הפרק **The real portfolio** מקשר אליהם: הסעיף **Value and returns** לדף התשואות, והסעיפים **Risk** ו-**Income and tax by year** לדף הסיכון והמס; לחיצה על הקישור פותחת את הדף במגירה.
-1557. ‏[XY7 עד XY16] המדריך מול המסך: ‏Claude skills › **Claude Desktop (MCP)** (טבלת הכלים), ‏**The chat panel**, ‏**Proposals** ו-**Watchers and paper agents** (הצילום `chat-agent-variant.png`); ‏The chart › The right end of the toolbar עם **Claude chat**, ‏The drawing toolbar עם **Remove N Claude drawings…**, ‏**A Tel Aviv security from Yahoo**, ושורת **Find a Tel Aviv security…** ב-Symbol and compare; ‏Chart › The watchlist עם רשימות Holdings. הפרק **The real portfolio**: ‏Accounts, ‏Transactions, ‏Importing a CSV, ‏Holdings and cost, ‏Splits, ‏**Value and returns**, ‏**A basket for a fund**, ‏**Your own prices**, ‏**Fees and tax**, ‏**Allocation**, ‏**Targets**, ‏**The rebalancing plan**, ‏**Risk**, ‏**Income and tax by year**, ‏**Net worth** ו-**The ledger elsewhere**, עם `portfolio-performance.png`, ‏`portfolio-allocation.png`, ‏`portfolio-risk.png`, ‏`portfolio-income.png` ו-`portfolio-net-worth.png`. ‏Planner › **Start from my portfolio**, ‏Settings › **Portfolio** (‏`settings-portfolio.png`), ‏Keys & privacy ו-Chart, ו-Reference עם `Ctrl+/` ו-Alt+Shift+9.
+1555. **[ממשק]** ‏[XY1, ‏XY5, ‏XY6] ‏Learn › **Drawdowns and rolling statistics**: ‏What it answers, ‏Formula, ‏Defaults, ‏Worked example, ‏How to read it, ‏Limits ו-Where it comes from; ב-Worked example ‏−20.00% עם 2 ימי מסחר להתאוששות ו-4 ימי לוח (סוף שבוע באמצע), ו-Sharpe ‏10.51 בחלון של 3. סמל הספר ב-legend של כל אחד משבעת האינדיקטורים פותח את הדף שלו עם דוגמה מחושבת: ichimoku, ‏parabolic-sar, ‏aroon, ‏cci, ‏mfi, ‏williams-r ו-roc.
+1556. **[ממשק]** ‏[XY17] שני דפי learn חדשים: **The real portfolio's returns** (הערך היומי, הסל של קרן, ‏TWR, ‏MWR והפיצול למחירים ולדולר) ו-**The real portfolio's risk and tax** (‏VaR ו-ES עם החלק של כל החזקה, והמס של כל חתיכה שנמכרה עם הקיזוזים), נפתחים מ-Learn (או מה-Help), כל אחד עם אותם שבעה סעיפים ו-Worked example שנבדק בבדיקה. במדריך, הפרק **The real portfolio** מקשר אליהם: הסעיף **Value and returns** לדף התשואות, והסעיפים **Risk** ו-**Income and tax by year** לדף הסיכון והמס; לחיצה על הקישור פותחת את הדף במגירה.
+1557. **[ממשק]** ‏[XY7 עד XY16] המדריך מול המסך: ‏Claude skills › **Claude Desktop (MCP)** (טבלת הכלים), ‏**The chat panel**, ‏**Proposals** ו-**Watchers and paper agents** (הצילום `chat-agent-variant.png`); ‏The chart › The right end of the toolbar עם **Claude chat**, ‏The drawing toolbar עם **Remove N Claude drawings…**, ‏**A Tel Aviv security from Yahoo**, ושורת **Find a Tel Aviv security…** ב-Symbol and compare; ‏Chart › The watchlist עם רשימות Holdings. הפרק **The real portfolio**: ‏Accounts, ‏Transactions, ‏Importing a CSV, ‏Holdings and cost, ‏Splits, ‏**Value and returns**, ‏**A basket for a fund**, ‏**Your own prices**, ‏**Fees and tax**, ‏**Allocation**, ‏**Targets**, ‏**The rebalancing plan**, ‏**Risk**, ‏**Income and tax by year**, ‏**Net worth** ו-**The ledger elsewhere**, עם `portfolio-performance.png`, ‏`portfolio-allocation.png`, ‏`portfolio-risk.png`, ‏`portfolio-income.png` ו-`portfolio-net-worth.png`. ‏Planner › **Start from my portfolio**, ‏Settings › **Portfolio** (‏`settings-portfolio.png`), ‏Keys & privacy ו-Chart, ו-Reference עם `Ctrl+/` ו-Alt+Shift+9.
 
 **‏הסקריפט על נתונים אמיתיים**
 
-1558. ‏[XY17] עם ChartLab פתוח, אחרי שיש ריצה שמורה ופנקס:
+1558. **[ידני]** ‏[XY17] עם ChartLab פתוח, אחרי שיש ריצה שמורה ופנקס:
    ```powershell
    cd $HOME\chartlab
    cd backend; uv run python ..\scripts\xy_real_run.py
    ```
    צפוי: כל כלי בחלק "The tools" הוא `ok` (‏14 כלים כשהמתג של XY16 כבוי, ו-22 כשהוא דלוק; ‏`portfolio_plan` הוא `skipped (no targets saved)` רק אם אין יעדים שמורים לפי holding). בחלק של האינדיקטורים על SPY, ה-largest difference של roc, ‏willr, ‏cci, ‏aroon (up ו-down), ‏mfi ו-ichimoku.tenkan בערך 1e-12 או פחות, ו-psar עם בערך 90% של נרות שמסכימים ו-"(as expected)" (הסקריפט מקבל מ-85%). אם Smart App Control חוסם את TA-Lib, החלק הזה כותב ERROR: לספר לי. הריצה השמורה החדשה נפתחת שוב, ובפנקס "allocation total … (OK)". הקובץ `data\xy-real-run.txt` מכיל את המספרים של התיק שלך: להסתכל עליו קודם, ורק אז לשלוח לי. אחר כך לכבות את **Let Claude read my real portfolio** אם רוצים לחזור לברירת המחדל.
 
-**‏הבדיקות על Windows**
-
-1559. ‏[XY1 עד XY17] כל הבדיקות של Phase XY (כולל תהליך אמיתי של שרת ה-MCP ב-stdio, שטוען את pywin32):
-   ```powershell
-   cd $HOME\chartlab
-   cd backend; uv run python -m pytest tests/tools tests/unit/test_backtest_report.py tests/api/test_backtest_report.py tests/api/test_xy1_unchanged.py tests/api/test_lp10_unchanged.py tests/api/test_calc_defaults.py tests/unit/test_learn_pages.py tests/api/test_backtest_runs.py tests/api/test_backtest.py tests/unit/test_guide.py tests/api/test_xy4.py tests/api/test_xy4_unchanged.py tests/api/test_screens.py tests/api/test_watchlists.py tests/unit/indicators/test_xy5.py tests/golden/test_golden_xy5.py tests/golden/test_talib_xy5.py tests/property/test_xy5_properties.py tests/api/test_xy5.py tests/api/test_xy5_unchanged.py tests/unit/test_xy5_learn_examples.py tests/unit/test_xy17_learn_examples.py tests/api/test_journal.py tests/unit/test_schema.py tests/unit/test_appdb_fixture.py tests/unit/test_conversations.py tests/api/test_agent.py tests/api/test_agents.py tests/unit/test_ledger_book.py tests/unit/test_ledger_csv.py tests/api/test_ledger.py tests/unit/test_ledger_performance.py tests/api/test_ledger_performance.py tests/unit/test_ledger_allocation.py tests/unit/test_ledger_tax.py tests/unit/test_ledger_risk.py tests/api/test_ledger_allocation.py tests/api/test_ledger_chart.py tests/api/test_settings.py tests/unit/test_broker_safety.py tests/unit/test_alpaca_safety.py tests/skills -q; cd ..
-   cd frontend; npx vitest run src/components src/chart src/chat src/portfolio src/planner src/screener src/store src/styles src/api; npm run e2e -- --trace off e2e/strategy.spec.ts e2e/saved-runs.spec.ts e2e/watchlist-columns.spec.ts e2e/lessons.spec.ts e2e/classic-indicators.spec.ts e2e/indicators.spec.ts e2e/chat.spec.ts e2e/agent.spec.ts e2e/agents.spec.ts e2e/portfolio.spec.ts e2e/guide-coverage.spec.ts; cd ..
-   ```
-   צפוי: הכול passed (‏TA-Lib נדלג אם Smart App Control חוסם אותו). ב-GitHub › Actions, כל ה-jobs של ה-push האחרון ירוקים, כולל Windows.
-
 **‏XY18: שתיים מהמגבלות של XY17 (‏ADR 0202)**
 
-1585. ‏[XY18] ‏Strategy על ‎^GSPC עם פרופיל Long-term ו-1W, לכל ההיסטוריה (מ-1927), ו-**Run backtest**. בטאב **Risk over time**, השורה של 1929 עד 1954: ‏Down, ‏To recover ו-Total הם בערך 252 ימי מסחר לשנה (לפי הברים היומיים של ‎^GSPC), ולא כ-52 כמו קודם. ריחוף מראה את ימי הלוח כמו קודם.
-1586. ‏[XY18] אותה ריצה ב-1D: המספרים של 1929 לא השתנו (ריצה יומית תמיד ספרה את ימי הנרות שלה).
-1587. ‏[XY18] בצ'אט: "Find me a condition for AAPL and MSFT going up over 10 days", ו-**Stop** מיד אחרי שליחה. אם ה-Stop הגיע לפני הכרטיס, התשובה מסומנת "Stopped." ואין ריצה חדשה ב-Sectors › Agent. אם הריצה התחילה, הכרטיס **Find a condition on AAPL, MSFT** מופיע עם ההתקדמות ועם Stop משלו, ו-"What did it find?" באותה שיחה עונה מתוך הריצה. אין ריצה בלי כרטיס. (את הרגע שבין התחלת הריצה לכרטיס, אלפיות שנייה, קשה לתפוס ביד; הבדיקה האוטומטית מכסה אותו.)
-1588. ‏[XY18] הבדיקות של הסבב על Windows:
-   ```powershell
-   cd $HOME\chartlab
-   cd backend; uv run python -m pytest tests/unit/test_backtest_report.py tests/api/test_backtest_report.py tests/tools/test_proposals_xy11.py tests/tools/test_chat.py; cd ..
-   ```
-   צפוי: הכול passed, ובלי שום שינוי במספרים של ריצה יומית.
+1585. **[ידני]** ‏[XY18] ‏Strategy על ‎^GSPC עם פרופיל Long-term ו-1W, לכל ההיסטוריה (מ-1927), ו-**Run backtest**. בטאב **Risk over time**, השורה של 1929 עד 1954: ‏Down, ‏To recover ו-Total הם בערך 252 ימי מסחר לשנה (לפי הברים היומיים של ‎^GSPC), ולא כ-52 כמו קודם. ריחוף מראה את ימי הלוח כמו קודם.
+1586. **[ידני]** ‏[XY18] אותה ריצה ב-1D: המספרים של 1929 לא השתנו (ריצה יומית תמיד ספרה את ימי הנרות שלה).
+1587. **[ידני]** ‏[XY18] בצ'אט: "Find me a condition for AAPL and MSFT going up over 10 days", ו-**Stop** מיד אחרי שליחה. אם ה-Stop הגיע לפני הכרטיס, התשובה מסומנת "Stopped." ואין ריצה חדשה ב-Sectors › Agent. אם הריצה התחילה, הכרטיס **Find a condition on AAPL, MSFT** מופיע עם ההתקדמות ועם Stop משלו, ו-"What did it find?" באותה שיחה עונה מתוך הריצה. אין ריצה בלי כרטיס. (את הרגע שבין התחלת הריצה לכרטיס, אלפיות שנייה, קשה לתפוס ביד; הבדיקה האוטומטית מכסה אותו.)
 
 **מסלול Phase AB המאוחד (‏AB0 עד AB5; נכתב ב-AB5 במקום הצעדים הישנים 1164 עד 1167, ‏1178 עד 1182, ‏1195 עד 1202 ו-1216 עד 1222, שהמספרים שלהם יצאו משימוש)**
 מעבר אחד על כל Phase AB: קודם המסכים, אחר כך הסקריפטים כש-ChartLab סגור, ובסוף הבדיקות וה-CI.
-
-1248. ‏[AB3] פתיחת ChartLab מקיצור הדרך אחרי העדכון: עולה כרגיל, בלי הודעה. ‏Settings › About: שורה **Commit** (‏12 תווים; ממוסכת בצילום של המדריך) ושורה **app.db schema** עם 2 (הטבלה של הצ'אט מ-XY8). ‏**Copy diagnostics**: ב-JSON יש `commit` ו-`app_db_version: 2`.
-1249. ‏[AB4] בתפריט **Watchlist: ...** יש רשימה **Tel Aviv funds** עם עשר קרנות: ‏KSM-F74.TA, ‏HRL-F2.TA, ‏TCH-F1.TA, ‏TCH-F76.TA, ‏MTF-F23.TA, ‏HRL-F25.TA, ‏IBI-F65.TA, ‏MTF-F52.TA, ‏HRL-F4.TA, ‏MTF-F115.TA. המחירים בשקלים, לא באגורות: ‏KSM-F74.TA סביב 400, ושתי קרנות האג"ח (HRL-F4.TA, ‏MTF-F115.TA) סביב 4, עם 4 ספרות אחרי הנקודה (מאית אגורה). ה-Default (שלא נשמר) לא מקבל את הקבוצה, כמו הסקטורים. רשימה שנמחקה לא חוזרת בהפעלה הבאה.
-1250. ‏[AB4] לחיצה על HRL-F4.TA: גרף 1D, וב-legend מופיע "Harel Sal Tel-Bond 60". ההיסטוריה מתחילה ב-2019-08 (‏MTF-F115.TA מ-2023-02). ביום בלי מחיר אין נר: לא נר שטוח שמעתיק את הסגירה של אתמול, ולא קו שמחבר באמצע. ב-1W וב-1M כל נר בנוי רק מהימים שיש להם מחיר. ל-HRL-F4.TA יש הרבה ימים בלי נר, כי נר שהפתיחה שלו מחוץ לטווח נזרק. ההחלטה הזו תיבדק שוב לפני XY12 (תשובה 1 לפני AB5).
-1251. ‏[AB4] ‏Sidebar › **Data quality** על HRL-F4.TA: בשורת **Daily** של Cached series מופיע "N of M open days have no bar (no price, none carried over)". על AAPL ‏"0 of ..." או קרוב לזה. על TEVA.TA בערך חמישית מהימים לפני 2026 בלי bar, כי ל-Yahoo אין ימי ראשון לפני 2026-01-05. בשורות של intraday אין ספירה.
-1252. ‏[AB0] על AAPL ב-1D, ‏Alt+H ולחיצה על הגרף: קו אופקי, שנשאר נבחר (עם הידיות). מצלמה › **Download PNG**: הקו מופיע בתמונה, בלי הידיות ובלי ה-crosshair. ‏**Copy image** מדביק את אותה תמונה.
-1253. ‏[AB0] קו מגמה (Alt+T) שצוירה רק נקודה אחת שלו, ואז Alt+S (צילום) באמצע הציור: הקו החלקי לא מופיע בתמונה. ‏Esc לביטול. ‏Replay, בזמן בחירת נקודת ההתחלה (ההצללה על הנרות שאחרי), צילום: אין הצללה בתמונה.
-1254. ‏[AB5] ‏CL1! ‏(CL=F) ב-1D עם MFI (‏14), על 2020-04-20, היום שבו הנפט נסגר במינוס: ה-MFI הוא 39.83, בתוך הטווח. מחיר שלילי יכול להוציא את ה-MFI מהטווח, כמו ב-TradingView, אבל כאן ה-flow השלילי נפל בצד היורד. הנוסחה לא השתנתה (החלטה שלך ב-AB5). ‏Learn › MFI › Limits: השורה "A price below zero".
-1255. ‏[AB3, ‏AB4, ‏AB5] המדריך:
+1249. **[יום דמו]** ‏[AB4] בתפריט **Watchlist: ...** יש רשימה **Tel Aviv funds** עם עשר קרנות: ‏KSM-F74.TA, ‏HRL-F2.TA, ‏TCH-F1.TA, ‏TCH-F76.TA, ‏MTF-F23.TA, ‏HRL-F25.TA, ‏IBI-F65.TA, ‏MTF-F52.TA, ‏HRL-F4.TA, ‏MTF-F115.TA. המחירים בשקלים, לא באגורות: ‏KSM-F74.TA סביב 400, ושתי קרנות האג"ח (HRL-F4.TA, ‏MTF-F115.TA) סביב 4, עם 4 ספרות אחרי הנקודה (מאית אגורה). ה-Default (שלא נשמר) לא מקבל את הקבוצה, כמו הסקטורים. רשימה שנמחקה לא חוזרת בהפעלה הבאה.
+1250. **[יום דמו]** ‏[AB4] לחיצה על HRL-F4.TA: גרף 1D, וב-legend מופיע "Harel Sal Tel-Bond 60". ההיסטוריה מתחילה ב-2019-08 (‏MTF-F115.TA מ-2023-02). ביום בלי מחיר אין נר: לא נר שטוח שמעתיק את הסגירה של אתמול, ולא קו שמחבר באמצע. ב-1W וב-1M כל נר בנוי רק מהימים שיש להם מחיר. ל-HRL-F4.TA יש הרבה ימים בלי נר, כי נר שהפתיחה שלו מחוץ לטווח נזרק. ההחלטה הזו תיבדק שוב לפני XY12 (תשובה 1 לפני AB5).
+1251. **[יום דמו]** ‏[AB4] ‏Sidebar › **Data quality** על HRL-F4.TA: בשורת **Daily** של Cached series מופיע "N of M open days have no bar (no price, none carried over)". על AAPL ‏"0 of ..." או קרוב לזה. על TEVA.TA בערך חמישית מהימים לפני 2026 בלי bar, כי ל-Yahoo אין ימי ראשון לפני 2026-01-05. בשורות של intraday אין ספירה.
+1252. **[ממשק]** ‏[AB0] על AAPL ב-1D, ‏Alt+H ולחיצה על הגרף: קו אופקי, שנשאר נבחר (עם הידיות). מצלמה › **Download PNG**: הקו מופיע בתמונה, בלי הידיות ובלי ה-crosshair. ‏**Copy image** מדביק את אותה תמונה.
+1253. **[ממשק]** ‏[AB0] קו מגמה (Alt+T) שצוירה רק נקודה אחת שלו, ואז Alt+S (צילום) באמצע הציור: הקו החלקי לא מופיע בתמונה. ‏Esc לביטול. ‏Replay, בזמן בחירת נקודת ההתחלה (ההצללה על הנרות שאחרי), צילום: אין הצללה בתמונה.
+1254. **[יום דמו]** ‏[AB5] ‏CL1! ‏(CL=F) ב-1D עם MFI (‏14), על 2020-04-20, היום שבו הנפט נסגר במינוס: ה-MFI הוא 39.83, בתוך הטווח. מחיר שלילי יכול להוציא את ה-MFI מהטווח, כמו ב-TradingView, אבל כאן ה-flow השלילי נפל בצד היורד. הנוסחה לא השתנתה (החלטה שלך ב-AB5). ‏Learn › MFI › Limits: השורה "A price below zero".
+1255. **[ממשק]** ‏[AB3, ‏AB4, ‏AB5] המדריך:
    - Data › **Upgrades and rollback** (עם `rollback.ps1` גם בטבלת הסקריפטים), ו-Troubleshooting › "The backend stops at start: app.db is at schema version ...".
    - Settings › About: השורות Commit ו-app.db schema, והצילום.
    - Data › המקורות (קרנות תל אביב מאגורות), "A day with no price is a day with no bar", ו-Cached series (הספירה בשורת Daily).
    - Chart › תפריט ה-Watchlist: שתי הרשימות שנוצרות פעם אחת, Sectors ו-Tel Aviv funds.
    - Reference › Universe: ‏135 סימבולים.
-1256. ‏[AB4, ‏AB5] לסגור את ChartLab. בדיקת ה-universe מול Yahoo ו-Alpaca (רשת; כמה דקות):
+1256. **[ידני]** ‏[AB4, ‏AB5] לסגור את ChartLab. בדיקת ה-universe מול Yahoo ו-Alpaca (רשת; כמה דקות):
    ```powershell
    cd $HOME\chartlab
    cd backend; uv run python ..\scripts\check_universe.py
    ```
    צפוי: שורה לכל סמל, ובסוף `135 symbols, 0 failed` (כך יצא גם בריצה מה-session ב-2026-12-18, בלי Alpaca). ‏BTC-USD, ‏ETH-USD ו-SOL-USD עם היסטוריה מ-2014, 2017 ו-2020: לפני התיקון של AB5 הם נכשלו עם 30 נרות. לכל קרן יש `first` מ-2019-08 (‏MTF-F115.TA מ-2023-02), ובעמודת note יש `unpriced X of Y open days`. לקרנות יש גם `N invalid bars dropped`: פתיחה מחוץ לטווח (‏849 ב-HRL-F4.TA). בעמודה alpaca יש תשובה לסמלים בארה"ב, ו-`-` לסמלים של תל אביב. הדוח נשמר ב-`data\universe-check.txt`.
-1257. ‏[AB3] הקובץ שלך סומן גרסה 1 בלי גיבוי. ‏XY8 העלה אותו לגרסה 2, ‏SA1 לגרסה 3, ‏XY11b לגרסה 4, ‏UT4 לגרסה 5, ‏XY12 לגרסה 6, ‏XY13 לגרסה 7 ו-XY14 לגרסה 8, כל פעם עם גיבוי לפני השדרוג. ‏rollback מציע לחזור צעד אחד, ותשובה של לא לא משנה דבר (ChartLab סגור, ואין שינויים מקומיים בקוד):
+1257. **[ידני]** ‏[AB3] הקובץ שלך סומן גרסה 1 בלי גיבוי. ‏XY8 העלה אותו לגרסה 2, ‏SA1 לגרסה 3, ‏XY11b לגרסה 4, ‏UT4 לגרסה 5, ‏XY12 לגרסה 6, ‏XY13 לגרסה 7 ו-XY14 לגרסה 8, כל פעם עם גיבוי לפני השדרוג. ‏rollback מציע לחזור צעד אחד, ותשובה של לא לא משנה דבר (ChartLab סגור, ואין שינויים מקומיים בקוד):
    ```powershell
    cd $HOME\chartlab
    Get-ChildItem data\backups -Filter 'app-v*'
    .\scripts\rollback.ps1
    ```
    צפוי: ה-`Get-ChildItem` מחזיר שבעה קבצים, `app-v1-to-v2-<time>.db`, ‏`app-v2-to-v3-<time>.db`, ‏`app-v3-to-v4-<time>.db`, ‏`app-v4-to-v5-<time>.db`, ‏`app-v5-to-v6-<time>.db`, ‏`app-v6-to-v7-<time>.db` ו-`app-v7-to-v8-<time>.db`. ‏rollback שואל "Put back app.db as it was before the upgrade from version 7 to 8 ... and move the code to <commit>?". ללחוץ Enter (לא): הוא מדפיס "Nothing changed.", והקובץ נשאר בגרסה 8.
-1258. ‏[AB3, ‏AB5] שדרוג על תיקייה זמנית (לא נוגע ב-`data` שלך), עם migration שקיים רק כאן, ואחריו rollback. ‏ChartLab סגור, ואין שינויים מקומיים בקוד:
+   **הערת OP3:** מאז AB3 נשמרים רק שלושת גיבויי השדרוג האחרונים (‏`UPGRADE_KEEP = 3`), לא שבעה.
+1258. **[ידני]** ‏[AB3, ‏AB5] שדרוג על תיקייה זמנית (לא נוגע ב-`data` שלך), עם migration שקיים רק כאן, ואחריו rollback. ‏ChartLab סגור, ואין שינויים מקומיים בקוד:
    ```powershell
    cd $HOME\chartlab
    $env:CHARTLAB_DATA_DIR = "$env:TEMP\ab3-demo"; New-Item -ItemType Directory -Force $env:CHARTLAB_DATA_DIR | Out-Null
@@ -1342,14 +1125,14 @@
    .\scripts\rollback.ps1
    ```
    צפוי: גיבוי אחד בשם `app-v1-to-v2-<time>.db`. ‏rollback שואל "Put back app.db as it was before the upgrade from version 1 to 2 ... and move the code to <commit>?". אחרי `y` הוא מדפיס Restored, את הנתיב של `app-replaced-<time>.db`, ו-"The code is pinned at <commit>". כאן זה ה-commit הנוכחי, אז הקוד לא זז, רק ה-HEAD מנותק. מ-AB5 הקוד זז קודם והקובץ אחריו, ואם אחד מהם נכשל לא משתנה כלום.
-1259. ‏[AB3] באותו חלון: rollback שני לא דורס כלום, ו-update מדלג כשהקוד נעוץ:
+1259. **[ידני]** ‏[AB3] באותו חלון: rollback שני לא דורס כלום, ו-update מדלג כשהקוד נעוץ:
    ```powershell
    cd $HOME\chartlab
    .\scripts\rollback.ps1
    .\scripts\update.ps1
    ```
    צפוי: rollback מדפיס "app.db is at version 1, not 2 ... rolled back already, or changed since. Nothing changed.", ו-update מדפיס "The code is pinned at ... (rollback): not updating" עם הפקודה `git switch main`.
-1260. ‏[AB3] באותו חלון: חזרה ל-main, וקובץ חדש מהקוד נדחה:
+1260. **[ידני]** ‏[AB3] באותו חלון: חזרה ל-main, וקובץ חדש מהקוד נדחה:
    ```powershell
    cd $HOME\chartlab
    git switch main
@@ -1357,445 +1140,262 @@
    Remove-Item -Recurse -Force $env:CHARTLAB_DATA_DIR; Remove-Item Env:CHARTLAB_DATA_DIR
    ```
    צפוי: ‏`SchemaError: app.db is at schema version 9, written by an unknown commit; this code (commit ...) reads up to version 8, so it does not open the file. ...`. אחר כך התיקייה הזמנית נמחקת.
-1261. ‏[AB0 עד AB5] הבדיקות של ה-phase על Windows:
-   ```powershell
-   cd $HOME\chartlab
-   cd backend; uv run python -m pytest tests/unit/test_schema.py tests/unit/test_appdb_fixture.py tests/unit/test_backup.py tests/api/test_privacy_settings.py tests/unit/data/test_tase_funds.py tests/api/test_tase_funds.py tests/api/test_watchlists.py tests/unit/data/test_universe.py tests/property/test_xy5_properties.py tests/unit/indicators/test_xy5.py tests/skills/test_skills.py tests/golden/test_backtest_golden.py -q
-   ```
-   צפוי: הכול passed. זה כולל שני תהליכים שעולים יחד, ‏rollback על repo זמני (גם כש-checkout נכשל וגם כשההחזרה נכשלת), המחיר מול Bizportal (‏KSM ETF TA-125, ‏384.40 ₪ ב-2026-10-07), ו-gap שנשאר gap עד ה-backtest.
-1262. ‏[AB2, ‏AB5] באותו חלון: ‏shard אחד כמו ב-CI, תקציבי הזמן והחיפוש הלילי על ארבעת המקרים של AB5:
-   ```powershell
-   cd $HOME\chartlab
-   cd backend; uv run python -m pytest --shard 2/6 -q; uv run python -m pytest -m perf --perf -q
-   $env:HYPOTHESIS_PROFILE='nightly'; uv run python -m pytest tests/property/test_xy5_properties.py tests/skills/test_skills.py tests/golden/test_backtest_golden.py tests/unit/test_odds.py -q; Remove-Item Env:HYPOTHESIS_PROFILE
-   ```
-   צפוי: הכול passed. ‏`--shard 2/6` מריץ בערך שישית מהבדיקות (השאר deselected).
-1263. ‏[AB0, ‏AB4] ה-E2E של ה-phase:
-   ```powershell
-   cd $HOME\chartlab
-   cd frontend; npm run e2e -- --trace off e2e/drawings.spec.ts e2e/smoke.spec.ts e2e/tase-funds.spec.ts
-   ```
-   צפוי: הכול passed.
-1264. ‏[AB1, ‏AB3, ‏AB5] ב-GitHub › Actions, הריצה של ה-push של AB5 ל-main: כל 18 ה-jobs ירוקים: ‏`Static gates` (‏ubuntu, ‏windows), ‏`Frontend tests + build` (שניהם), ‏`pytest 1/6` עד `pytest 6/6` (שניהם) ו-E2E (שניהם). אין ריצה שנייה של אותו commit על ענף `claude/...`. ‏`Static gates (windows-latest)` נגמר תוך כמה דקות, והצעד שלו **Rollback (Windows PowerShell)** ירוק. בצעד של update מופיע `PASS pinned by rollback stays`. הכול ירוק תוך בערך 22 עד 28 דקות (לפני AB1: ‏67; הזמנים ב-`docs/AB_PLAN.md` וב-ADR 0174).
-1265. ‏[AB1, ‏AB2, ‏AB5] ‏Actions › CI › **Run workflow** על main: רצים גם `Coverage + indicator scoreboard`, ‏`Hypothesis random search` ו-`Time budgets` (‏ubuntu, ‏windows), ונוצר artifact בשם `indicator-scoreboard`. ‏`Hypothesis random search` ירוק (נכשל ב-2026-12-18, ותוקן ב-AB5), וה-issue `nightly-backend` נסגר בריצה הלילית הירוקה הבאה.
-1266. ‏[AB2, ‏AB5] ‏`docs/FLAKES.md` ב-GitHub: שורה לכל בדיקה לא יציבה, עם הסיבה והמצב, כולל ארבע השורות של AB5. רק `workspace.spec.ts:59` עדיין פתוחה, במעקב, ונסגרת כ-"not reproduced" אם תישאר ירוקה עד 2026-12-31.
+1265. **[ידני]** ‏[AB1, ‏AB2, ‏AB5] ‏Actions › CI › **Run workflow** על main: רצים גם `Coverage + indicator scoreboard`, ‏`Hypothesis random search` ו-`Time budgets` (‏ubuntu, ‏windows), ונוצר artifact בשם `indicator-scoreboard`. ‏`Hypothesis random search` ירוק (נכשל ב-2026-12-18, ותוקן ב-AB5), וה-issue `nightly-backend` נסגר בריצה הלילית הירוקה הבאה.
+1266. **[ידני]** ‏[AB2, ‏AB5] ‏`docs/FLAKES.md` ב-GitHub: שורה לכל בדיקה לא יציבה, עם הסיבה והמצב, כולל ארבע השורות של AB5. רק `workspace.spec.ts:59` עדיין פתוחה, במעקב, ונסגרת כ-"not reproduced" אם תישאר ירוקה עד 2026-12-31.
 
 **‏UT1: ליטוש, הכול נכנס בחלון (‏ADR 0181)**
 
-1267. ‏[UT1] לפתוח את ChartLab בחלון של 1280×800 (או להקטין את החלון לגובה כזה). ה-rail מימין נגלל בגלגלת בתוך העמודה שלו, הכפתור האחרון מגיע לתצוגה, והוא לא מכסה את הקישור "Charts by TradingView" בפס התחתון. ה-tooltip של כל כפתור עדיין מוצג במלואו משמאל.
-1268. ‏[UT1] ‏Strategy: להריץ backtest על AAPL. הסעיפים של הפאנל בשורה אחת שנגללת הצידה, והסעיף הפעיל נגלל לתצוגה כשעוברים אליו. אין טקסט חתוך בכפתורים (‏Research, ‏Compare, ‏Keep).
-1269. ‏[UT1] באותה תוצאה: כל ערך של KPI בשורה אחת. ערך שלא נכנס יורד בגודל אחד ולא נשבר לשתי שורות. בגרף ה-equity, התוויות של הציר השמאלי שלמות, גם עם סכומים גדולים. כשמרחפים על הגרף, שורת הקריאה לא מזיזה אותו.
-1270. ‏[UT1] ‏Planner › Withdraw עם כמה התחלות: הכרטיס "Lasts in" מראה אחוז בשורה אחת, ומתחתיו שורה קטנה "of the N starts".
-1271. ‏[UT1] ‏Journal › Lessons עם שם ארוך: כל שורה בשתי שורות טקסט לכל היותר, עמודת השם נשארת במקום כשגוללים את הטבלה הצידה, והטווח מופיע מתחת לשיעור הפגיעה.
-1272. ‏[UT1] ‏Settings בחלון נמוך: בתחתית רשימת הסעיפים יש צל דק כשיש עוד סעיפים למטה. הוא נעלם כשגוללים עד הסוף.
-1273. ‏[UT1] חלון גבוה (1920×1080), טאב Watchlist: כרטיס הסימול צמוד לרשימה, בלי רווח ריק ביניהם.
-1274. ‏[UT1] ‏Agents › Ranking ו-Research › Relations לפני חישוב ראשון: ‏EmptyState עם "Not computed yet" וכפתור Recompute. בזמן חישוב הכפתור חסום עם הסבר.
-1275. ‏[UT1] ‏Agents › Paper agents בלי סוכנים: ‏EmptyState עם New paper agent, בלי עמודת רשימה ריקה לידו. אחרי יצירת הסוכן הראשון, הפוקוס על הכפתור New paper agent של הרשימה.
-1276. ‏[UT1] חלון ברוחב 960: ‏Markets, ‏Sectors, ‏Planner, ‏Agents ו-Screener לא רחבים מהחלון (אין גלילה אופקית של הדף). הכותרת של כל דף נשברת לשורה שנייה במקום לחתוך כפתורים, ושמות הטאבים בשורה אחת שנגללת.
-1277. ‏[UT1] הבדיקות של הסבב:
-   ```powershell
-   cd $HOME\chartlab
-   cd frontend; npm run e2e -- --trace off e2e/polish.spec.ts e2e/smoke.spec.ts e2e/agents.spec.ts
-   ```
-   צפוי: הכול passed.
-1278. ‏[UT1] ‏GitHub › Actions: כל ה-jobs של ה-push ירוקים, כולל Windows.
+1267. **[ממשק]** ‏[UT1] לפתוח את ChartLab בחלון של 1280×800 (או להקטין את החלון לגובה כזה). ה-rail מימין נגלל בגלגלת בתוך העמודה שלו, הכפתור האחרון מגיע לתצוגה, והוא לא מכסה את הקישור "Charts by TradingView" בפס התחתון. ה-tooltip של כל כפתור עדיין מוצג במלואו משמאל.
+1269. **[ממשק]** ‏[UT1] באותה תוצאה: כל ערך של KPI בשורה אחת. ערך שלא נכנס יורד בגודל אחד ולא נשבר לשתי שורות. בגרף ה-equity, התוויות של הציר השמאלי שלמות, גם עם סכומים גדולים. כשמרחפים על הגרף, שורת הקריאה לא מזיזה אותו.
+1274. **[ממשק]** ‏[UT1] ‏Agents › Ranking ו-Research › Relations לפני חישוב ראשון: ‏EmptyState עם "Not computed yet" וכפתור Recompute. בזמן חישוב הכפתור חסום עם הסבר.
+1276. **[ממשק]** ‏[UT1] חלון ברוחב 960: ‏Markets, ‏Sectors, ‏Planner, ‏Agents ו-Screener לא רחבים מהחלון (אין גלילה אופקית של הדף). הכותרת של כל דף נשברת לשורה שנייה במקום לחתוך כפתורים, ושמות הטאבים בשורה אחת שנגללת.
 
 **‏UT2: ה-rail עם שמות והצמדה, ומעברים (‏ADR 0182)**
-
 **שימו לב לצעדים הקודמים:** מ-UT2 ואילך, טאב שלא מוצמד (Object tree, ‏Scan, ‏Desk, ‏Statistics, ‏Forecast, ‏Volatility, ‏Regime, ‏Risk, ‏Equity compare, ‏Data quality, ‏Gaps) ודף כמו Screener או Watch board נפתחים מ-**More tabs** בתחתית ה-rail, או שמצמידים אותם בקליק ימני. צעד ישן שאומר "ללחוץ על האייקון ב-rail" עובר דרך More tabs.
+1281. **[ממשק]** ‏[UT2] ‏Show names: ה-rail מתרחב, כותרות הקבוצות והשמות מופיעים, והגרף מצטמצם בהתאם. ‏Hide names מחזיר לאייקונים. בחלון צר מ-1024 הכפתור לא מופיע וה-rail נשאר אייקונים בלבד.
+1283. **[ממשק]** ‏[UT2] ‏Settings › General › Side panel tabs: אותם כפתורים לפי קבוצות, עם Move up / Move down לסידור בתוך קבוצה (מושבתים בקצוות), והתיבה "Names beside the rail’s icons". לשנות סדר ולראות שה-rail מתעדכן.
+1285. **[ממשק]** ‏[UT2] מעבר בין views (Chart, ‏Markets, ‏Planner): דהייה קצרה בין המסכים. ‏Back ו-Forward של הדפדפן מחזירים ל-view הקודם, וכתובת ה-URL נכונה.
+1286. **[ממשק]** ‏[UT2] ‏Settings › Appearance › Motion על Reduced: המעבר מיידי, בלי דהייה, וגם הפאנל לא מחליק.
+1287. **[ממשק]** ‏[UT2] פתיחת טאב ב-side panel ומעבר בין טאבים: הרוחב משתנה מיד, והתוכן מחליק פנימה. ה-floating panel מחליק כמו קודם.
 
-1279. ‏[UT2] לפתוח את ChartLab אחרי העדכון. ב-rail מימין יש תשעה כפתורים מוצמדים לפי קבוצות: Watchlist, ‏Data window, ‏Alerts, ‏Trade plan, ‏Strategy, ‏News, ‏Claude chat, ‏Learn ו-Calendar. בתחתית, בחלק שלא נגלל: ‏More tabs ו-Show names.
-1280. ‏[UT2] ‏More tabs: תפריט של כל השאר לפי קבוצות, עם קו בין קבוצה לקבוצה. לבחור Risk: הטאב נפתח, ו-More tabs נראה לחוץ כל עוד טאב לא מוצמד פתוח. לבחור Screener מאותו תפריט: הדף נפתח.
-1281. ‏[UT2] ‏Show names: ה-rail מתרחב, כותרות הקבוצות והשמות מופיעים, והגרף מצטמצם בהתאם. ‏Hide names מחזיר לאייקונים. בחלון צר מ-1024 הכפתור לא מופיע וה-rail נשאר אייקונים בלבד.
-1282. ‏[UT2] קליק ימני על ה-rail: התפריט "Rail buttons" עם וי על כל כפתור מוצמד. להוריד את הווי מ-News ולסמן Risk: התפריט נשאר פתוח, ו-Risk מופיע בקבוצה שלו. ‏Esc סוגר.
-1283. ‏[UT2] ‏Settings › General › Side panel tabs: אותם כפתורים לפי קבוצות, עם Move up / Move down לסידור בתוך קבוצה (מושבתים בקצוות), והתיבה "Names beside the rail’s icons". לשנות סדר ולראות שה-rail מתעדכן.
-1284. ‏[UT2] לסגור את ChartLab ולפתוח שוב: השמות, ההצמדות והסדר נשמרו (הם ב-`app.db`, לא בדפדפן).
-1285. ‏[UT2] מעבר בין views (Chart, ‏Markets, ‏Planner): דהייה קצרה בין המסכים. ‏Back ו-Forward של הדפדפן מחזירים ל-view הקודם, וכתובת ה-URL נכונה.
-1286. ‏[UT2] ‏Settings › Appearance › Motion על Reduced: המעבר מיידי, בלי דהייה, וגם הפאנל לא מחליק.
-1287. ‏[UT2] פתיחת טאב ב-side panel ומעבר בין טאבים: הרוחב משתנה מיד, והתוכן מחליק פנימה. ה-floating panel מחליק כמו קודם.
-1288. ‏[UT2] חלון של 1280×800 ושל 960×700: כל ה-rail נכנס, ‏More tabs בתוך החלון, ואין גלילה של הדף.
-1289. ‏[UT2] הבדיקות של הסבב:
-   ```powershell
-   cd $HOME\chartlab
-   cd frontend; npm run e2e -- --trace off e2e/rail.spec.ts e2e/interface.spec.ts e2e/polish.spec.ts e2e/a11y.spec.ts
-   ```
-   צפוי: הכול passed.
-1290. ‏[UT2] ‏GitHub › Actions: כל ה-jobs של ה-push ירוקים, כולל Windows.
 **‏UT3: ‏side panel רחב ומפוצל (‏ADR 0184)**
 
-1302. ‏[UT3] חלון של 1280×800. לפתוח את Strategy מה-rail: הפאנל נפתח בחצי החלון (בערך 640px), ו-Build ו-Backtest עומדים זה לצד זה בשתי עמודות. ה-Leaderboard וה-Ideas מתחתם, ברוחב מלא.
-1303. ‏[UT3] לעבור ל-Watchlist: הפאנל חוזר ל-320px. לחזור ל-Strategy: שוב חצי חלון. לכל טאב יש רוחב משלו.
-1304. ‏[UT3] לפתוח את Desk מ-More tabs ולגרור את הקצה השמאלי של הפאנל לבערך 500px. לעבור ל-Watchlist ובחזרה ל-Desk: ה-Desk נשאר על 500, וה-Watchlist על 320. לחיצה כפולה על הקצה מחזירה את Desk לרוחב ההתחלתי.
-1305. ‏[UT3] בכותרת של טאב יש **Widen the panel** (חצים באלכסון): הטאב מתרחב לחצי החלון, והכפתור נראה לחוץ ונקרא **Narrow the panel**. לחיצה נוספת מחזירה אותו לרוחב הפאנל. ב-Scan וב-Journal (‏Trade plan › Journal) רחבים יש שתי עמודות, וה-Lessons ביומן ברוחב מלא.
-1306. ‏[UT3] בכותרת יש **Open below**: תפריט של שאר הטאבים לפי קבוצות. לבחור Watchlist: הוא נפתח מתחת לטאב העליון, עם קו ביניהם, כותרת משלו, ‏`?` ו-**Close Watchlist**. ב-rail שני הכפתורים מסומנים.
-1307. ‏[UT3] לגרור את הקו בין שני הטאבים למעלה ולמטה, או להקיש `↑` `↓` כשהפוקוס על הקו: הגובה מתחלק מחדש. לרענן את הדפדפן (`F5`): שני הטאבים, הרוחב והקו נשמרו.
-1308. ‏[UT3] ‏Tab עד ה-Close של הטאב התחתון (או הקו) ולהקיש `Esc`: הוא נסגר, והפוקוס חוזר ל-Open below. `Esc` בתוך התוכן (למשל Rename של ריצה שמורה ב-Strategy למטה) מבטל רק את הפעולה, והטאב נשאר.
-1309. ‏[UT3] ‏`Shift`+קליק על Alerts ב-rail: ‏Alerts נפתח למטה. ‏`Shift`+קליק על News מחליף אותו (שניים לכל היותר). קליק רגיל על News ב-rail סוגר את התחתון.
-1310. ‏[UT3] ‏Chart grid › Four charts, עם Strategy רחב ו-Watchlist למטה: ארבעת הגרפים נשארים קריאים, ואין גלילה של הדף לצדדים.
-1311. ‏[UT3] להקטין את החלון לרוחב של בערך 1050px: אין Widen ואין Open below, הטאב התחתון נעלם, והפאנל ברוחב 280 לכל היותר. בחזרה לחלון רחב, הטאב התחתון חוזר. מתחת ל-1024px הפאנל צף כמו קודם.
-1312. ‏[UT3] הבדיקות של הסבב:
-   ```powershell
-   cd $HOME\chartlab
-   cd frontend; npm run e2e -- --trace off e2e/sidepanel.spec.ts e2e/rail.spec.ts e2e/guide-coverage.spec.ts
-   ```
-   צפוי: הכול passed.
-1313. ‏[UT3] המדריך: ‏The chart › The sidebar עם Widen the panel, ‏Open below, הקו, ‏`Shift`+קליק ו-`Esc`, והצילום החדש `sidebar-split.png`. ב-GitHub › Actions כל ה-jobs של ה-push ירוקים, כולל Windows.
-
+1304. **[ממשק]** ‏[UT3] לפתוח את Desk מ-More tabs ולגרור את הקצה השמאלי של הפאנל לבערך 500px. לעבור ל-Watchlist ובחזרה ל-Desk: ה-Desk נשאר על 500, וה-Watchlist על 320. לחיצה כפולה על הקצה מחזירה את Desk לרוחב ההתחלתי.
+1305. **[ממשק]** ‏[UT3] בכותרת של טאב יש **Widen the panel** (חצים באלכסון): הטאב מתרחב לחצי החלון, והכפתור נראה לחוץ ונקרא **Narrow the panel**. לחיצה נוספת מחזירה אותו לרוחב הפאנל. ב-Scan וב-Journal (‏Trade plan › Journal) רחבים יש שתי עמודות, וה-Lessons ביומן ברוחב מלא.
+1307. **[ממשק]** ‏[UT3] לגרור את הקו בין שני הטאבים למעלה ולמטה, או להקיש `↑` `↓` כשהפוקוס על הקו: הגובה מתחלק מחדש. לרענן את הדפדפן (`F5`): שני הטאבים, הרוחב והקו נשמרו.
+1308. **[ממשק]** ‏[UT3] ‏Tab עד ה-Close של הטאב התחתון (או הקו) ולהקיש `Esc`: הוא נסגר, והפוקוס חוזר ל-Open below. `Esc` בתוך התוכן (למשל Rename של ריצה שמורה ב-Strategy למטה) מבטל רק את הפעולה, והטאב נשאר.
+1309. **[ממשק]** ‏[UT3] ‏`Shift`+קליק על Alerts ב-rail: ‏Alerts נפתח למטה. ‏`Shift`+קליק על News מחליף אותו (שניים לכל היותר). קליק רגיל על News ב-rail סוגר את התחתון.
+1310. **[ממשק]** ‏[UT3] ‏Chart grid › Four charts, עם Strategy רחב ו-Watchlist למטה: ארבעת הגרפים נשארים קריאים, ואין גלילה של הדף לצדדים.
+1311. **[ממשק]** ‏[UT3] להקטין את החלון לרוחב של בערך 1050px: אין Widen ואין Open below, הטאב התחתון נעלם, והפאנל ברוחב 280 לכל היותר. בחזרה לחלון רחב, הטאב התחתון חוזר. מתחת ל-1024px הפאנל צף כמו קודם.
+1313. **[ממשק]** ‏[UT3] המדריך: ‏The chart › The sidebar עם Widen the panel, ‏Open below, הקו, ‏`Shift`+קליק ו-`Esc`, והצילום החדש `sidebar-split.png`. ב-GitHub › Actions כל ה-jobs של ה-push ירוקים, כולל Windows.
 
 **‏SA1: תוספות קטנות (‏ADR 0186)**
 
-1326. ‏[SA1] לפתוח כמה סימבולים (AAPL, ‏MSFT, ‏SPY, ‏BTC) מהחיפוש, מה-watchlist ומהלוח. לפתוח שוב את החיפוש (התיבה ריקה): הקבוצה הראשונה היא **Recent**, עם האחרון למעלה, וכל סמל מופיע בה פעם אחת (לא שוב בקבוצה שלו). אחרי הקלדה Recent נעלם והחיפוש רגיל. אחרי reload הרשימה נשארת (היא ב-`app.db`).
-1327. ‏[SA1] בתחתית החיפוש **Clear recent**: הקבוצה נעלמת, וגם הכפתור. עד 10 סמלים נשמרים.
-1328. ‏[SA1] לצייר Horizontal line, לשנות לו צבע לאדום ועובי ל-3 בסרגל הצף. הקו הבא שמצוירים מתחיל אדום ועבה. אחרי reload זה עדיין כך. כלי אחר (Trend line) לא מושפע.
-1329. ‏[SA1] בהגדרות של הקו (דאבל-קליק) › Style: ‏**Save as my default** בצבע כחול, ואז לשנות צבע לירוק: הקו הבא ירוק (האחרון גובר). ‏**Use my default**: הקו הנוכחי חוזר לכחול, והבא כחול. ‏Undo בהודעה מחזיר את הירוק. ‏**Reset to app default** שוכח את שניהם.
-1330. ‏[SA1] ב-Symbol details (מתחת ל-watchlist) **Add note**: לכתוב הערה בעברית ושורה באנגלית, ו-**Save note**. ההערה מופיעה מתחת ל-legend בשורה אחת (חתוכה ב-…, כל הטקסט ב-tooltip), ב-Symbol details עם "Updated" והתאריך, וכאייקון ליד AAPL ב-watchlist עם tooltip. העברית מיושרת לימין.
-1331. ‏[SA1] קליק על ההערה ב-legend פותח אותה לעריכה. קליק ימני על שורה ב-watchlist › **Edit note…** פותח אותה גם כן. ‏**Delete note**: היא נעלמת משלושת המקומות. יותר מ-500 תווים אי אפשר להקליד.
-1332. ‏[SA1] בצ'אט (עם מפתח): "What is my note on AAPL?". ‏Claude לא יודע: ההערות לא נשלחות לו, גם לא עם **This screen**.
-1333. ‏[SA1] בלוח (rail › Open calendar) **Export .ics**: יורד `chartlab-calendar.ics` עם מה שמסומן, מהיום עד שנה קדימה. לייבא אותו ל-Google Calendar (Settings › Import): האירועים מופיעים כאירועי יום שלם, ה-half day וה-BoI בשעה שלהם, ו-split עם היחס (למשל `4-for-1`) בתיאור. ייבוא שני של קובץ חדש מעדכן ולא מכפיל. כשמורידים את הסימון מכל הסוגים, הכפתור מושבת.
-1334. ‏[SA1] ‏AAPL ‏1D › טאב Statistics, בלי טווח: מתחת מופיע **Seasonality: log return per day** עם שלוש טבלאות, Month, ‏Weekday ו-Turn of month, ובכל שורה Mean, ‏Up, ‏N, ‏95% interval ו-p (Holm). שורה עם p מתחת ל-0.05 מודגשת (ברוב הסמלים אין אף אחת, וזו התשובה הכנה). הקישור "how it is tested" פותח את דף ה-learn.
-1335. ‏[SA1] על 5m התוצאה זהה (תמיד נרות יומיים). ‏Returns › Simple בטווח Statistics מחליף את הכותרת ל-simple. ‏ADJ כבוי משנה מעט. ב-Bar replay הטבלאות נעצרות בסמן ולא מהבהבות בכל צעד. סמל spread (‏`AAPL-SPY`) מציג "No seasonality: … closes at or under zero".
-1336. ‏[SA1] ‏Structure › **Volume profile: visible range**: היסטוגרמה מימין, רבע מרוחב הגרף, ירוק ואדום, עם קו POC ואזור ה-70% כהה יותר. גלילה וזום מחשבים אותה מחדש מיד. סמל בלי volume (‏`^GSPC`) לא מציג כלום.
-1337. ‏[SA1] על 5m: ‏Structure › **Volume profile: each session (intraday)**: פרופיל לכל יום מסחר בתוך היום שלו. על 1D זה לא מציג כלום. גלילה מהירה על 1m עם הרבה היסטוריה נשארת חלקה.
-1338. ‏[SA1] בכלי המדידה **Volume profile**: שני קליקים (או גרירה) על טווח נרות: הפרופיל מצויר בתוך הטווח ונשמר עם הציור (גם אחרי reload ועל אינטרוול אחר). ‏Hide all drawings מסתיר אותו. הזזת נקודה מחשבת מחדש. דף ה-learn: ‏Learn › Volume profile.
-1339. ‏[SA1] ‏`app.db` בגרסה 3: וב-`data\backups` יש `app-v2-to-v3-<time>.db` מההפעלה הראשונה אחרי העדכון. ‏Settings › About מראה schema version 8, כי XY11b העלה אותו לגרסה 4 (צעד 1342), ‏UT4 לגרסה 5 (צעד 1375), ‏XY12 לגרסה 6 (צעד 1378), ‏XY13 לגרסה 7 (צעד 1404) ו-XY14 לגרסה 8 (צעד 1427).
-1340. ‏[SA1] הבדיקות של הסבב על Windows:
-   ```powershell
-   cd $HOME\chartlab
-   cd backend; uv run python -m pytest tests/unit/test_schema.py tests/unit/test_appdb_fixture.py tests/api/test_symbol_notes.py tests/api/test_calendar.py tests/api/test_seasonality.py tests/golden/test_golden_seasonality.py tests/unit/analysis/test_seasonality.py tests/property/test_seasonality_properties.py -q; cd ..
-   cd frontend; npx vitest run src/drawings src/chart src/components/SymbolNoteDialog.test.tsx src/components/SeasonalitySection.test.tsx src/store; npm run e2e -- --trace off e2e/drawings.spec.ts e2e/structure.spec.ts e2e/calendar.spec.ts e2e/guide-coverage.spec.ts
-   ```
-   צפוי: הכול passed.
-1341. ‏[SA1] המדריך: ‏The chart › Symbol and compare (Recent), ‏Indicators and market structure (שני ה-volume profiles), ‏The drawing toolbar (הכלי ו-Use my default), ‏The chart area (ההערה), ‏The watchlist, ‏The calendar (Export .ics), ו-Indicators and analysis › Statistics (Seasonality). ב-GitHub › Actions כל ה-jobs של ה-push ירוקים, כולל Windows.
+1326. **[ממשק]** ‏[SA1] לפתוח כמה סימבולים (AAPL, ‏MSFT, ‏SPY, ‏BTC) מהחיפוש, מה-watchlist ומהלוח. לפתוח שוב את החיפוש (התיבה ריקה): הקבוצה הראשונה היא **Recent**, עם האחרון למעלה, וכל סמל מופיע בה פעם אחת (לא שוב בקבוצה שלו). אחרי הקלדה Recent נעלם והחיפוש רגיל. אחרי reload הרשימה נשארת (היא ב-`app.db`).
+1327. **[ממשק]** ‏[SA1] בתחתית החיפוש **Clear recent**: הקבוצה נעלמת, וגם הכפתור. עד 10 סמלים נשמרים.
+1328. **[ממשק]** ‏[SA1] לצייר Horizontal line, לשנות לו צבע לאדום ועובי ל-3 בסרגל הצף. הקו הבא שמצוירים מתחיל אדום ועבה. אחרי reload זה עדיין כך. כלי אחר (Trend line) לא מושפע.
+1329. **[ממשק]** ‏[SA1] בהגדרות של הקו (דאבל-קליק) › Style: ‏**Save as my default** בצבע כחול, ואז לשנות צבע לירוק: הקו הבא ירוק (האחרון גובר). ‏**Use my default**: הקו הנוכחי חוזר לכחול, והבא כחול. ‏Undo בהודעה מחזיר את הירוק. ‏**Reset to app default** שוכח את שניהם.
+1330. **[ממשק]** ‏[SA1] ב-Symbol details (מתחת ל-watchlist) **Add note**: לכתוב הערה בעברית ושורה באנגלית, ו-**Save note**. ההערה מופיעה מתחת ל-legend בשורה אחת (חתוכה ב-…, כל הטקסט ב-tooltip), ב-Symbol details עם "Updated" והתאריך, וכאייקון ליד AAPL ב-watchlist עם tooltip. העברית מיושרת לימין.
+1331. **[ממשק]** ‏[SA1] קליק על ההערה ב-legend פותח אותה לעריכה. קליק ימני על שורה ב-watchlist › **Edit note…** פותח אותה גם כן. ‏**Delete note**: היא נעלמת משלושת המקומות. יותר מ-500 תווים אי אפשר להקליד.
+1332. **[ידני]** ‏[SA1] בצ'אט (עם מפתח): "What is my note on AAPL?". ‏Claude לא יודע: ההערות לא נשלחות לו, גם לא עם **This screen**.
+1333. **[ידני]** ‏[SA1] בלוח (rail › Open calendar) **Export .ics**: יורד `chartlab-calendar.ics` עם מה שמסומן, מהיום עד שנה קדימה. לייבא אותו ל-Google Calendar (Settings › Import): האירועים מופיעים כאירועי יום שלם, ה-half day וה-BoI בשעה שלהם, ו-split עם היחס (למשל `4-for-1`) בתיאור. ייבוא שני של קובץ חדש מעדכן ולא מכפיל. כשמורידים את הסימון מכל הסוגים, הכפתור מושבת.
+1334. **[ממשק]** ‏[SA1] ‏AAPL ‏1D › טאב Statistics, בלי טווח: מתחת מופיע **Seasonality: log return per day** עם שלוש טבלאות, Month, ‏Weekday ו-Turn of month, ובכל שורה Mean, ‏Up, ‏N, ‏95% interval ו-p (Holm). שורה עם p מתחת ל-0.05 מודגשת (ברוב הסמלים אין אף אחת, וזו התשובה הכנה). הקישור "how it is tested" פותח את דף ה-learn.
+1335. **[ממשק]** ‏[SA1] על 5m התוצאה זהה (תמיד נרות יומיים). ‏Returns › Simple בטווח Statistics מחליף את הכותרת ל-simple. ‏ADJ כבוי משנה מעט. ב-Bar replay הטבלאות נעצרות בסמן ולא מהבהבות בכל צעד. סמל spread (‏`AAPL-SPY`) מציג "No seasonality: … closes at or under zero".
+1336. **[ממשק]** ‏[SA1] ‏Structure › **Volume profile: visible range**: היסטוגרמה מימין, רבע מרוחב הגרף, ירוק ואדום, עם קו POC ואזור ה-70% כהה יותר. גלילה וזום מחשבים אותה מחדש מיד. סמל בלי volume (‏`^GSPC`) לא מציג כלום.
+1337. **[ממשק]** ‏[SA1] על 5m: ‏Structure › **Volume profile: each session (intraday)**: פרופיל לכל יום מסחר בתוך היום שלו. על 1D זה לא מציג כלום. גלילה מהירה על 1m עם הרבה היסטוריה נשארת חלקה.
+1338. **[ממשק]** ‏[SA1] בכלי המדידה **Volume profile**: שני קליקים (או גרירה) על טווח נרות: הפרופיל מצויר בתוך הטווח ונשמר עם הציור (גם אחרי reload ועל אינטרוול אחר). ‏Hide all drawings מסתיר אותו. הזזת נקודה מחשבת מחדש. דף ה-learn: ‏Learn › Volume profile.
+1341. **[ממשק]** ‏[SA1] המדריך: ‏The chart › Symbol and compare (Recent), ‏Indicators and market structure (שני ה-volume profiles), ‏The drawing toolbar (הכלי ו-Use my default), ‏The chart area (ההערה), ‏The watchlist, ‏The calendar (Export .ics), ו-Indicators and analysis › Statistics (Seasonality). ב-GitHub › Actions כל ה-jobs של ה-push ירוקים, כולל Windows.
 
 **‏DEF12 ו-DEF13: הגדרות שנוספו אחרי DEF (‏ADR 0188)**
 
-1354. ‏[DEF12] לעדכן ולהפעיל את ChartLab (קיצור הדרך). ב-Settings › Claude יש קבוצה **Chat**: ‏Tool calls an answer ‏8, ‏Proposals an answer ‏5, ‏Research runs a day ‏10, ‏Conversations kept ‏200. מספר מחוץ לטווח (למשל 0 או 30 ב-Tool calls) חוזר לטווח.
-1355. ‏[DEF12] להוריד את Conversations kept למספר קטן ממספר השיחות שיש (למשל 20, אם יש יותר): מתחת לשדה מופיעה שורה שאומרת כמה שיחות ימחקו בשיחה החדשה הבאה. לפתוח שיחה חדשה בצ'אט: הישנות ביותר נמחקות, ורק 20 נשארות. להחזיר ל-200.
-1356. ‏[DEF12] ב-Settings › Indicators & drawings לשים **Recent symbols in search** על 3: ב-Symbol search עם תיבה ריקה רק 3 סמלים תחת Recent. לשים 0: הרשימה נעלמת, ופתיחת סמל לא נרשמת. להחזיר ל-10.
-1357. ‏[DEF12] ב-Settings › Chart › **Volume profile**: ‏Profile rows ‏24, ‏Value area % ‏70, ‏Visible range profile width % ‏25. לשנות ל-50 שורות ו-40%: ה-profile של הטווח הנראה (Structure) עדין יותר ורחב יותר מיד.
-1358. ‏[DEF12] לצייר Volume profile חדש (שתי נקודות): הוא נפתח עם 50 השורות מהצעד הקודם. בהגדרות שלו (קליק כפול) יש קבוצה **Volume profile** עם Rows ו-Value area: לשנות ל-12, והציור משתנה לבד. להחזיר את Settings ל-24: הציור נשאר עם 12, וציור ישן מלפני הסבב נשאר כמו שהיה.
-1359. ‏[DEF12] ב-Settings › Market data יש **Background checks every (minutes)** ‏15 (5 עד 60). בדיקות Relations, ‏Ranking והריצה הלילית של הסוכן מחכות כך בין בדיקה לבדיקה, מהבדיקה הבאה.
-1360. ‏[DEF12] ב-Settings › Dates & time יש **Calendar export: a timed event lasts (minutes)** ‏30. בלוח (Calendar), ליד **Export .ics** יש בחירה **Export ahead** ‏(3, 6, 12, 24 חודשים). לבחור 12 ולייצא: בקובץ יש אירועים עד שנה קדימה, ואירוע עם שעה (סגירה מוקדמת, החלטת ריבית) נמשך 30 דקות. אחרי רענון הדף הבחירה נשארת 12.
-1361. ‏[DEF13] ב-Settings › Quant יש קבוצה חדשה **Seasonality**: ‏A cell needs at least ‏30, ‏Turn of the month ‏3, ‏Marked under Holm p ‏0.05. ב-Statistics › Seasonality כתוב באילו ערכים השתמשו. לשים 0.2: יותר תאים מסומנים, והשורה מראה 0.20. לשים 200 ב-A cell needs at least: חודשים בלי מספיק ימים נשארים בלי מבחן. להחזיר.
-1362. ‏[DEF13] ב-Quant › Relations יש **Range needs at least** ‏126, ‏**Factor regression needs at least** ‏60 ו-**Significant factor from |t|** ‏2. להוריד את Range history ל-300, ואז לשים ב-Range needs at least ‏400: גם Range history עולה ל-400. להוריד את Range history ל-252: גם Range needs at least יורד ל-252. להחזיר ל-756 ו-126 (שינוי של Range needs at least מסמן את הריצה השמורה של Relations כישנה).
-1363. ‏[DEF13] לשים Significant factor from |t| על 3 ולפתוח מניה ב-Relations: בכרטיס Factor exposure פחות שורות מודגשות, והמשפט מתחת מזכיר רק את הגורמים שעוברים 3 (הכרטיס מחושב בכל בקשה, כך שהריצה השמורה לא מסומנת כישנה). להחזיר ל-2.
-1364. ‏[DEF13] ב-Quant › Research agent יש **Conditions a candidate at most** ‏3 ו-**Pairs** ‏60%. ריצה עם 4 מוסיפה גם רביעיות, ועם Pairs ‏100% אין שלשות. בערכי ברירת המחדל רשימת המועמדים זהה לזו שלפני הסבב.
-1365. ‏[DEF13] ב-Quant › Ranking יש **Calibration bins** ‏10 (5 עד 20). שינוי מסמן את הריצה של Ranking כישנה, והריצה החדשה סופרת לפי מספר ה-bins החדש.
-1366. ‏[DEF12, DEF13] המדריך: ‏Settings › Claude, ‏Indicators & drawings, ‏Chart, ‏Market data, ‏Dates & time ו-Quant מתארים כל שדה חדש, והחיפוש ב-Settings מוצא אותם (למשל "Holm", ‏"Background checks", ‏"Recent symbols"). ב-GitHub › Actions כל ה-jobs של ה-push ירוקים, כולל Windows.
+1354. **[ממשק]** ‏[DEF12] לעדכן ולהפעיל את ChartLab (קיצור הדרך). ב-Settings › Claude יש קבוצה **Chat**: ‏Tool calls an answer ‏8, ‏Proposals an answer ‏5, ‏Research runs a day ‏10, ‏Conversations kept ‏200. מספר מחוץ לטווח (למשל 0 או 30 ב-Tool calls) חוזר לטווח.
+1356. **[ממשק]** ‏[DEF12] ב-Settings › Indicators & drawings לשים **Recent symbols in search** על 3: ב-Symbol search עם תיבה ריקה רק 3 סמלים תחת Recent. לשים 0: הרשימה נעלמת, ופתיחת סמל לא נרשמת. להחזיר ל-10.
+1358. **[יום דמו]** ‏[DEF12] לצייר Volume profile חדש (שתי נקודות): הוא נפתח עם 50 השורות מהצעד הקודם. בהגדרות שלו (קליק כפול) יש קבוצה **Volume profile** עם Rows ו-Value area: לשנות ל-12, והציור משתנה לבד. להחזיר את Settings ל-24: הציור נשאר עם 12, וציור ישן מלפני הסבב נשאר כמו שהיה.
+1360. **[ממשק]** ‏[DEF12] ב-Settings › Dates & time יש **Calendar export: a timed event lasts (minutes)** ‏30. בלוח (Calendar), ליד **Export .ics** יש בחירה **Export ahead** ‏(3, 6, 12, 24 חודשים). לבחור 12 ולייצא: בקובץ יש אירועים עד שנה קדימה, ואירוע עם שעה (סגירה מוקדמת, החלטת ריבית) נמשך 30 דקות. אחרי רענון הדף הבחירה נשארת 12.
+1363. **[יום דמו]** ‏[DEF13] לשים Significant factor from |t| על 3 ולפתוח מניה ב-Relations: בכרטיס Factor exposure פחות שורות מודגשות, והמשפט מתחת מזכיר רק את הגורמים שעוברים 3 (הכרטיס מחושב בכל בקשה, כך שהריצה השמורה לא מסומנת כישנה). להחזיר ל-2.
+1364. **[ממשק]** ‏[DEF13] ב-Quant › Research agent יש **Conditions a candidate at most** ‏3 ו-**Pairs** ‏60%. ריצה עם 4 מוסיפה גם רביעיות, ועם Pairs ‏100% אין שלשות. בערכי ברירת המחדל רשימת המועמדים זהה לזו שלפני הסבב.
+1365. **[ממשק]** ‏[DEF13] ב-Quant › Ranking יש **Calibration bins** ‏10 (5 עד 20). שינוי מסמן את הריצה של Ranking כישנה, והריצה החדשה סופרת לפי מספר ה-bins החדש.
+1366. **[ממשק]** ‏[DEF12, DEF13] המדריך: ‏Settings › Claude, ‏Indicators & drawings, ‏Chart, ‏Market data, ‏Dates & time ו-Quant מתארים כל שדה חדש, והחיפוש ב-Settings מוצא אותם (למשל "Holm", ‏"Background checks", ‏"Recent symbols"). ב-GitHub › Actions כל ה-jobs של ה-push ירוקים, כולל Windows.
 
 **‏UT4: מרכז ההודעות (‏ADR 0189)**
 
-1367. ‏[UT4] בסרגל העליון, ליד Claude chat, יש פעמון **Notifications**. בהתחלה אין עליו מספר. קליק פותח חלון "Notifications" עם "Nothing yet…". ‏Esc או קליק מחוץ לחלון סוגרים אותו.
-1368. ‏[UT4] ליצור התראה (Alt+A › Create alert) ולמחוק אותה ב-Alerts: ה-toast "Deleted alert…" עם Undo. על הפעמון מופיע 1, ובחלון השורה **App** עם נקודה כחולה, השעה וה-title. "Copied" או "Saved as my default" לא נשמרים.
-1369. ‏[UT4] להגיע ל-Markets ולפתוח את הפעמון: קליק על השורה מחזיר לגרף (שם הופיע ה-toast), הנקודה נעלמת והמספר יורד ל-0.
-1370. ‏[UT4] כשה-backend רץ (AAPL ב-watchlist), התראת מחיר קרובה למחיר שיורה: בפעמון מופיעה **Alert · AAPL** גם כשערוץ App של Price כבוי ב-Settings › Notifications › Channels. קליק פותח את הגרף של AAPL.
-1371. ‏[UT4] ‏watcher שיורה עם follow-up: אחרי ה-check-in מופיעה **Follow-up · AAPL** עם הטקסט שלו, וקליק פותח את הטאב Alerts. גם שורה מושתקת ב-Watch board (Mute) נשמרת בפעמון, אבל לא נשלחת בטלגרם.
-1372. ‏[UT4] ‏Agents עם חשבון נייר חי: כל note חדש (fill, ‏kill switch) מופיע כ-**Paper account**, וקליק פותח את Agents.
-1373. ‏[UT4] שגיאה עם backend חי: קליק ימני על הגרף › Copy price כשה-clipboard חסום (או כל "Could not …" אחר) מופיע בפעמון כ-**App**. שגיאה שקרתה כשה-backend כבוי לא נשמרת, כי אין לאן לכתוב אותה.
-1374. ‏[UT4] שני חלונות (Ctrl+N או טאב שני): **Mark all read** באחד, ותוך 10 שניות המספר נעלם גם בשני. **Show** › Alert מסנן, **Clear all** שואל לפני ומרוקן.
-1375. ‏[UT4] ‏Settings › Notifications › **Notification centre** › **Keep notifications (days)** (30, ‏1 עד 365). הודעה ישנה יותר נמחקת בפתיחה הבאה של הפעמון. ‏Settings › About מראה schema version 8 (‏XY14 העלה אותו, צעד 1427), וב-`data\backups` יש `app-v4-to-v5-<time>.db`.
-1376. ‏[UT4] הבדיקות של הסבב על Windows:
-   ```powershell
-   cd $HOME\chartlab
-   cd backend; uv run python -m pytest tests/unit/test_inbox.py tests/api/test_inbox.py tests/unit/test_schema.py tests/unit/test_appdb_fixture.py tests/unit/test_follow_up_service.py -q; cd ..
-   cd frontend; npx vitest run src/components/InboxButton.test.tsx src/store src/components/InfoPopover.test.tsx; npm run e2e -- --trace off e2e/inbox.spec.ts e2e/guide-coverage.spec.ts
-   ```
-   צפוי: הכול passed.
-1377. ‏[UT4] המדריך: ‏The chart › The right end of the toolbar (Notifications) ו-**The notification centre** עם הצילום, ו-Settings › Notifications (Notification centre). ב-GitHub › Actions כל ה-jobs של ה-push ירוקים, כולל Windows.
+1368. **[ממשק]** ‏[UT4] ליצור התראה (Alt+A › Create alert) ולמחוק אותה ב-Alerts: ה-toast "Deleted alert…" עם Undo. על הפעמון מופיע 1, ובחלון השורה **App** עם נקודה כחולה, השעה וה-title. "Copied" או "Saved as my default" לא נשמרים.
+1370. **[ידני]** ‏[UT4] כשה-backend רץ (AAPL ב-watchlist), התראת מחיר קרובה למחיר שיורה: בפעמון מופיעה **Alert · AAPL** גם כשערוץ App של Price כבוי ב-Settings › Notifications › Channels. קליק פותח את הגרף של AAPL.
+1371. **[ידני]** ‏[UT4] ‏watcher שיורה עם follow-up: אחרי ה-check-in מופיעה **Follow-up · AAPL** עם הטקסט שלו, וקליק פותח את הטאב Alerts. גם שורה מושתקת ב-Watch board (Mute) נשמרת בפעמון, אבל לא נשלחת בטלגרם.
+1372. **[ידני]** ‏[UT4] ‏Agents עם חשבון נייר חי: כל note חדש (fill, ‏kill switch) מופיע כ-**Paper account**, וקליק פותח את Agents.
+1373. **[ממשק]** ‏[UT4] שגיאה עם backend חי: קליק ימני על הגרף › Copy price כשה-clipboard חסום (או כל "Could not …" אחר) מופיע בפעמון כ-**App**. שגיאה שקרתה כשה-backend כבוי לא נשמרת, כי אין לאן לכתוב אותה.
+1375. **[ידני]** ‏[UT4] ‏Settings › Notifications › **Notification centre** › **Keep notifications (days)** (30, ‏1 עד 365). הודעה ישנה יותר נמחקת בפתיחה הבאה של הפעמון. ‏Settings › About מראה schema version 8 (‏XY14 העלה אותו, צעד 1427), וב-`data\backups` יש `app-v4-to-v5-<time>.db`.
+1377. **[ממשק]** ‏[UT4] המדריך: ‏The chart › The right end of the toolbar (Notifications) ו-**The notification centre** עם הצילום, ו-Settings › Notifications (Notification centre). ב-GitHub › Actions כל ה-jobs של ה-push ירוקים, כולל Windows.
 
 **‏UT5, ‏Today (‏ADR 0192)**
-1393. ‏[UT5] ב-rail, בקבוצה Pages, הכפתור הראשון הוא **Today** (מוצמד כברירת מחדל לפני Calendar). לחיצה פותחת את הדף Today, והכתובת היא `#/today`. גם `Ctrl+K` › **Open today** פותח אותו.
-1394. ‏[UT5] בדף יש שמונה בלוקים: **What fired**, ‏**Paper accounts**, ‏**Journal**, ‏**Calendar**, ‏**Proposals**, ‏**Data problems**, ‏**Movers**, ‏**Portfolio**. ליד כל כותרת מופיע מספר, ובצד שלה כפתור **Open …**. בלוק בלי שינוי כותב "Nothing new.". בכותרת הדף מופיע **Since** עם זמן של בערך יום אחורה (עוד לא סימנת).
-1395. ‏[UT5] ‏**Movers**: עד 8 סימולים מכל ה-watchlists, מסודרים לפי גודל השינוי מהסגירה הקודמת. לחיצה על שורה פותחת את הסימול בגרף.
-1396. ‏[UT5] ‏**Portfolio**: עסקה שהוספת בעמוד Portfolio ביממה האחרונה מופיעה כ-"Added buy …", ומתחתיה ההחזקות שזזו הכי הרבה, עם השינוי במטבע של הנייר וב-%. ‏**Open portfolio** פותח את העמוד.
-1397. ‏[UT5] ‏**Open alerts**, ‏**Open the journal** ו-**Open data quality** עוברים לגרף ופותחים את הלשונית שלהם ב-side panel. ‏**Open accounts** פותח את Agents › Accounts, ו-**Open proposals** פותח את Sectors › Agent.
-1398. ‏[UT5] ‏[המתנה] אחרי ריצה של חשבון נייר: ב-**Paper accounts** מופיעים החשבון, ה-equity בשקלים, השינוי ב-% מאז הגבול, וה-fills החדשים. לחיצה על fill פותחת את החשבון בשורה שלו.
-1399. ‏[UT5] התראה שירתה או follow-up מופיעים ב-**What fired**, ולחיצה פותחת את הגרף שלהם. החלטה ב-Trade plan שנסגרה (אחרי שה-Journal נפתח) מופיעה ב-**Journal** עם התוצאה וה-R, ולחיצה פותחת אותה. גיבוי שנכשל, או backfill שנכשל, מופיעים ב-**Data problems**.
-1400. ‏[UT5] ‏**Mark all as seen**: הגבול עובר לעכשיו, ה-**Since** מתעדכן, והעסקאות שנוספו נעלמות מ-**Portfolio**. אחרי F5, ובחלון שני, הגבול נשאר (הוא נשמר בהגדרות, `general.today_seen`).
-1401. ‏[UT5] ‏Settings › General › **Start-up view** › **Today**: בפתיחה הבאה האפליקציה נפתחת על Today. ברירת המחדל לא השתנתה (Chart).
-1402. ‏[UT5] הבדיקות של הסבב על Windows:
-   ```powershell
-   cd $HOME\chartlab
-   cd backend; uv run python -m pytest tests/api/test_today.py tests/api/test_accounts.py -k today; cd ..
-   cd frontend; npx vitest run src/today src/store/generalSettings.test.ts src/components/RightSidebar.test.tsx; npm run e2e -- --trace off e2e/today.spec.ts e2e/rail.spec.ts; cd ..
-   ```
-   צפוי: הכול passed.
-1403. ‏[UT5] המדריך: ‏The chart › **Today** עם הצילום `today.png`, ה-rail (Open today) ו-Settings › General (Start-up view). ב-GitHub › Actions כל ה-jobs של ה-push ירוקים, כולל Windows.
+
+1393. **[סרטון]** ‏[UT5] ב-rail, בקבוצה Pages, הכפתור הראשון הוא **Today** (מוצמד כברירת מחדל לפני Calendar). לחיצה פותחת את הדף Today, והכתובת היא `#/today`. גם `Ctrl+K` › **Open today** פותח אותו.
+1396. **[ממשק]** ‏[UT5] ‏**Portfolio**: עסקה שהוספת בעמוד Portfolio ביממה האחרונה מופיעה כ-"Added buy …", ומתחתיה ההחזקות שזזו הכי הרבה, עם השינוי במטבע של הנייר וב-%. ‏**Open portfolio** פותח את העמוד.
+1397. **[ממשק]** ‏[UT5] ‏**Open alerts**, ‏**Open the journal** ו-**Open data quality** עוברים לגרף ופותחים את הלשונית שלהם ב-side panel. ‏**Open accounts** פותח את Agents › Accounts, ו-**Open proposals** פותח את Sectors › Agent.
+1398. **[ידני]** ‏[UT5] ‏[המתנה] אחרי ריצה של חשבון נייר: ב-**Paper accounts** מופיעים החשבון, ה-equity בשקלים, השינוי ב-% מאז הגבול, וה-fills החדשים. לחיצה על fill פותחת את החשבון בשורה שלו.
+1399. **[ידני]** ‏[UT5] התראה שירתה או follow-up מופיעים ב-**What fired**, ולחיצה פותחת את הגרף שלהם. החלטה ב-Trade plan שנסגרה (אחרי שה-Journal נפתח) מופיעה ב-**Journal** עם התוצאה וה-R, ולחיצה פותחת אותה. גיבוי שנכשל, או backfill שנכשל, מופיעים ב-**Data problems**.
+1400. **[סרטון]** ‏[UT5] ‏**Mark all as seen**: הגבול עובר לעכשיו, ה-**Since** מתעדכן, והעסקאות שנוספו נעלמות מ-**Portfolio**. אחרי F5, ובחלון שני, הגבול נשאר (הוא נשמר בהגדרות, `general.today_seen`).
+1401. **[ממשק]** ‏[UT5] ‏Settings › General › **Start-up view** › **Today**: בפתיחה הבאה האפליקציה נפתחת על Today. ברירת המחדל לא השתנתה (Chart).
+1403. **[ממשק]** ‏[UT5] המדריך: ‏The chart › **Today** עם הצילום `today.png`, ה-rail (Open today) ו-Settings › General (Start-up view). ב-GitHub › Actions כל ה-jobs של ה-push ירוקים, כולל Windows.
 
 **‏UT6, ערכה אחת לגרפי הדפים (‏ADR 0193)**
-1417. ‏[UT6] ‏Markets › **Israel** › **Over time**: מעל כל גרף מאקרו יש שורה קבועה. כשהעכבר זז על הגרף מופיעים קו אנכי, נקודה על הקו, והשורה מראה את התאריך ואת הערך (למשל "19/12/2016: 0.10%"). כשהעכבר יוצא, השורה חוזרת לערך האחרון.
-1418. ‏[UT6] גרירה לרוחב על אותו גרף מסמנת טווח וזומה אליו: ציר הזמן וציר הערכים מתאימים את עצמם לטווח, ובראש הגרף מופיע הכפתור **Reset zoom**, שמחזיר את כל התקופה. גרירה קצרה מאוד לא עושה כלום. כשהזום הוא בתוך שנה, הציר מראה את התאריך הראשון והאחרון של החלון.
-1419. ‏[UT6] גלגלת בלי מקש גוללת את הדף כרגיל. ‏Ctrl+גלגלת (‏⌘ ב-Mac) מעל הגרף מזום פנימה והחוצה סביב העכבר.
-1420. ‏[UT6] ‏**Download PNG** בראש הגרף מוריד קובץ `<title>-<date>.png`: הגרף עם הכותרת והמקרא, בצבעי ה-theme הנוכחי (בדוק פעם ב-dark ופעם ב-light ב-Settings › Appearance). הסמן של העכבר לא נכנס לתמונה.
-1421. ‏[UT6] ‏Planner: חמשת הגרפים (Lead, ‏Net worth, ‏Band, ‏Withdraw, ‏Rates) מקבלים את אותה שורה, זום, ‏Reset ו-PNG. ב-Withdraw השורה מראה Balance ו-Income. בזום על כמה חודשים הציר עובר לחודשים.
-1422. ‏[UT6] ‏Portfolio › **Performance**, ה-Equity של Backtest, ה-Rolling ו-Rolling Sharpe של Agents, והגרפים של Research (Correlation, ‏Residuals, ‏Relations, ‏Breadth, ‏Relative strength, ‏Event results): אותה ערכה. ב-Equity הבורר **Scale** עבר לשורה מתחת לכותרת.
-1423. ‏[UT6] ‏Research › **Frontier** ו-**Rotation**: רק השורה וה-PNG, בלי זום (אלה לא גרפי זמן). ב-Frontier השורה מראה את הנקודה הקרובה לעכבר לפי התנודתיות.
-1424. ‏[UT6] ‏Compare, ‏Distribution, ‏Reliability וה-volatility cone נשארו כמו שהיו.
-1425. ‏[UT6] הבדיקות של הסבב על Windows:
-   ```powershell
-   cd $HOME\chartlab
-   cd frontend; npx vitest run src/components/pageChart src/planner src/markets src/research src/agents src/portfolio; npm run e2e -- --trace off e2e/page-charts.spec.ts e2e/markets.spec.ts e2e/planner.spec.ts e2e/guide-coverage.spec.ts; cd ..
-   ```
-   צפוי: הכול passed.
-1426. ‏[UT6] המדריך: ‏The chart › **Charts on the pages**, והצילומים של Markets, ‏Planner ו-Portfolio צולמו מחדש. ב-GitHub › Actions כל ה-jobs של ה-push ירוקים, כולל Windows.
+
+1417. **[ממשק]** ‏[UT6] ‏Markets › **Israel** › **Over time**: מעל כל גרף מאקרו יש שורה קבועה. כשהעכבר זז על הגרף מופיעים קו אנכי, נקודה על הקו, והשורה מראה את התאריך ואת הערך (למשל "19/12/2016: 0.10%"). כשהעכבר יוצא, השורה חוזרת לערך האחרון.
+1418. **[ממשק]** ‏[UT6] גרירה לרוחב על אותו גרף מסמנת טווח וזומה אליו: ציר הזמן וציר הערכים מתאימים את עצמם לטווח, ובראש הגרף מופיע הכפתור **Reset zoom**, שמחזיר את כל התקופה. גרירה קצרה מאוד לא עושה כלום. כשהזום הוא בתוך שנה, הציר מראה את התאריך הראשון והאחרון של החלון.
+1419. **[ממשק]** ‏[UT6] גלגלת בלי מקש גוללת את הדף כרגיל. ‏Ctrl+גלגלת (‏⌘ ב-Mac) מעל הגרף מזום פנימה והחוצה סביב העכבר.
+1421. **[ממשק]** ‏[UT6] ‏Planner: חמשת הגרפים (Lead, ‏Net worth, ‏Band, ‏Withdraw, ‏Rates) מקבלים את אותה שורה, זום, ‏Reset ו-PNG. ב-Withdraw השורה מראה Balance ו-Income. בזום על כמה חודשים הציר עובר לחודשים.
+1422. **[ממשק]** ‏[UT6] ‏Portfolio › **Performance**, ה-Equity של Backtest, ה-Rolling ו-Rolling Sharpe של Agents, והגרפים של Research (Correlation, ‏Residuals, ‏Relations, ‏Breadth, ‏Relative strength, ‏Event results): אותה ערכה. ב-Equity הבורר **Scale** עבר לשורה מתחת לכותרת.
+1423. **[ממשק]** ‏[UT6] ‏Research › **Frontier** ו-**Rotation**: רק השורה וה-PNG, בלי זום (אלה לא גרפי זמן). ב-Frontier השורה מראה את הנקודה הקרובה לעכבר לפי התנודתיות.
+1424. **[ממשק]** ‏[UT6] ‏Compare, ‏Distribution, ‏Reliability וה-volatility cone נשארו כמו שהיו.
+1426. **[ממשק]** ‏[UT6] המדריך: ‏The chart › **Charts on the pages**, והצילומים של Markets, ‏Planner ו-Portfolio צולמו מחדש. ב-GitHub › Actions כל ה-jobs של ה-push ירוקים, כולל Windows.
 
 **‏UT7, תוצאות ה-Planner כסיפור (‏ADR 0195)**
-1442. ‏[UT7] ‏Planner › **Market** › Run: התוצאה נפתחת במשפט אחד, למשל "Sold on …, the deposits leave ₪X real (₪Y) after fees and tax, from ₪Z put in: N% a year, net." מתחת לו מופיעות אזהרות הריצה הזאת בצבע ענבר (שער ה-USD/ILS, ערך שהוחזק קבוע), ואחריהן ה-lead chart, ורק אז הכרטיסים.
-1443. ‏[UT7] עם **Taxed every year** (או vehicles): מתחת לאזהרות מופיעה **Assumptions (N)**, פתוחה בריצה הראשונה של הטאב, ובתוכה ההנחות הקבועות של המודל ("Taxed every year…", ‏"Savings vehicles…"). ‏Run נוסף: היא מקופלת. לרענן את הדפדפן (`F5`) ולהריץ שוב: עדיין מקופלת (נשמר ב-Settings).
-1444. ‏[UT7] ‏**Apartment** › Run: משפט עם מה שהמכירה משאירה, ריאלי והנומינלי בסוגריים, והתשואה השנתית על המזומן שהוכנס.
-1445. ‏[UT7] ‏**Compare** › Compare: משפט עם האפשרות שמסיימת לפני ובכמה, ואז הגרף **Net worth along the plan**, ואז הכרטיסים. ‏**Run history**: משפט עם אחוז החלונות שבהם A ניצחה והחציון, ואז ה-Win map. ‏**Simulate**: משפט על העולמות, ואז ההתפלגות, ו-**Assumptions (1)** או יותר ("Inflation has no spread…").
-1446. ‏[UT7] ‏**Withdraw** › Run: משפט "₪X a month, net, lasted all N years, and ₪Y real (₪Z) is left" (או "ran out on …"), ואז הגרף **Over time**, ואז הכרטיסים והטבלאות. ‏Run over history / worlds: משפט עם אחוז החלונות שבהם הכסף החזיק והחציון שנשאר.
-1447. ‏[UT7] ‏**Equity** › ESPP או RSU: משפט עם שווי המנות אחרי מס מול אותם שקלים ב-SPY, ואז גרף השווי, ו-**Assumptions (1)** ("Dividends are not modelled…"). העולמות: משפט עם אחוז העולמות שבהם הפיזור ניצח, והחציונים.
-1448. ‏[UT7] כל המספרים במשפט עם שתי ספרות אחרי הנקודה לכל היותר, וה-"−" הוא מינוס אמיתי.
-1449. ‏[UT7] ‏skill ה-Planner (`chartlab-planner`) מדפיס עכשיו גם "Assumptions:" אחרי "Warnings:".
-1450. ‏[UT7] הבדיקות של הסבב על Windows:
-   ```powershell
-   cd $HOME\chartlab
-   cd backend; uv run python -m pytest tests/api -k "planner or withdraw or equity or scenario or simulat or settings"; uv run python -m pytest tests/unit/planner; cd ..
-   cd frontend; npx vitest run src/planner src/store src/api; npm run e2e -- --trace off e2e/planner.spec.ts e2e/equity-settings.spec.ts e2e/guide-coverage.spec.ts; cd ..
-   ```
-   צפוי: הכול passed.
-1451. ‏[UT7] המדריך: ‏Planner › "The Planner's tabs" מתאר את המשפט ואת ה-fold, והצילומים של ה-Planner צולמו מחדש. ב-GitHub › Actions כל ה-jobs של ה-push ירוקים, כולל Windows.
+
+1443. **[ממשק]** ‏[UT7] עם **Taxed every year** (או vehicles): מתחת לאזהרות מופיעה **Assumptions (N)**, פתוחה בריצה הראשונה של הטאב, ובתוכה ההנחות הקבועות של המודל ("Taxed every year…", ‏"Savings vehicles…"). ‏Run נוסף: היא מקופלת. לרענן את הדפדפן (`F5`) ולהריץ שוב: עדיין מקופלת (נשמר ב-Settings).
+1444. **[ממשק]** ‏[UT7] ‏**Apartment** › Run: משפט עם מה שהמכירה משאירה, ריאלי והנומינלי בסוגריים, והתשואה השנתית על המזומן שהוכנס.
+1445. **[ממשק]** ‏[UT7] ‏**Compare** › Compare: משפט עם האפשרות שמסיימת לפני ובכמה, ואז הגרף **Net worth along the plan**, ואז הכרטיסים. ‏**Run history**: משפט עם אחוז החלונות שבהם A ניצחה והחציון, ואז ה-Win map. ‏**Simulate**: משפט על העולמות, ואז ההתפלגות, ו-**Assumptions (1)** או יותר ("Inflation has no spread…").
+1446. **[ממשק]** ‏[UT7] ‏**Withdraw** › Run: משפט "₪X a month, net, lasted all N years, and ₪Y real (₪Z) is left" (או "ran out on …"), ואז הגרף **Over time**, ואז הכרטיסים והטבלאות. ‏Run over history / worlds: משפט עם אחוז החלונות שבהם הכסף החזיק והחציון שנשאר.
+1447. **[ממשק]** ‏[UT7] ‏**Equity** › ESPP או RSU: משפט עם שווי המנות אחרי מס מול אותם שקלים ב-SPY, ואז גרף השווי, ו-**Assumptions (1)** ("Dividends are not modelled…"). העולמות: משפט עם אחוז העולמות שבהם הפיזור ניצח, והחציונים.
+1448. **[ממשק]** ‏[UT7] כל המספרים במשפט עם שתי ספרות אחרי הנקודה לכל היותר, וה-"−" הוא מינוס אמיתי.
+1449. **[יום דמו]** ‏[UT7] ‏skill ה-Planner (`chartlab-planner`) מדפיס עכשיו גם "Assumptions:" אחרי "Warnings:".
+1451. **[ממשק]** ‏[UT7] המדריך: ‏Planner › "The Planner's tabs" מתאר את המשפט ואת ה-fold, והצילומים של ה-Planner צולמו מחדש. ב-GitHub › Actions כל ה-jobs של ה-push ירוקים, כולל Windows.
 
 **‏UT8, הנווט מתחת לגרף (‏ADR 0196)**
-1452. ‏[UT8] מתחת לגרף הראשי, מעל הסרגל התחתון, יש רצועה בגובה 40px עם קו הסגירות של כל הברים שנטענו. המלבן הכחול מסמן את מה שרואים עכשיו. גלגלת או גרירה בגרף: המלבן זז ומשנה רוחב יחד איתם.
-1453. ‏[UT8] גרירת המלבן מזיזה את הגרף. גרירת הקצה השמאלי או הימני שלו עושה zoom, והקצה השני נשאר במקום (לפחות 10 ברים). לחיצה ליד המלבן מקפיצה את החלון לשם, באותו רוחב.
-1454. ‏[UT8] כשהעכבר מעל הרצועה, או בזמן גרירה, מופיעים תאריכי שני הקצוות ("dd/mm/yyyy – dd/mm/yyyy"): בצד שיש בו מקום, או בתוך מלבן רחב.
-1455. ‏[UT8] גרירת המלבן עד הקצה השמאלי טוענת ברים ישנים יותר (התגית "Loading older bars…" מופיעה מעל הרצועה ולא עליה). הקו מתארך, המלבן נעשה צר יותר, והגרירה ממשיכה בלי קפיצה.
-1456. ‏[UT8] ‏Tab עד המלבן: ‏← ו-→ מזיזים רבע חלון, ‏Home קופץ לבר הראשון ו-End לבר האחרון.
-1457. ‏[UT8] ‏Replay מתאריך כלשהו: הרצועה נגמרת בסמן ולא מראה מה שבא אחריו, וסרגל ה-Replay מופיע מעל הרצועה. ‏Shift+→ מאריך את הקו בבר אחד.
-1458. ‏[UT8] ‏Chart grid › Four charts: בגרפים הקטנים אין נווט. ‏Settings › Chart › **Navigator under the chart** כבוי: הרצועה נעלמת, ודולק: היא חוזרת.
-1459. ‏[UT8] הבדיקות של הסבב על Windows:
-   ```powershell
-   cd $HOME\chartlab
-   cd backend; uv run python -m pytest tests/api -k "settings or indicator_defaults or appdb or openapi"; cd ..
-   cd frontend; npx vitest run src/components/ChartNavigator.test.tsx src/components/navigatorMath.test.ts src/components/ChartArea.test.tsx src/store; npm run e2e -- --trace off e2e/navigator.spec.ts e2e/replay.spec.ts e2e/guide-coverage.spec.ts; cd ..
-   ```
-   צפוי: הכול passed.
-1460. ‏[UT8] המדריך: ‏Chart › "The chart area" מתאר את הנווט, ו-Settings › Chart את **Navigator under the chart**. הצילומים צולמו מחדש. ב-GitHub › Actions כל ה-jobs של ה-push ירוקים, כולל Windows.
+
+1454. **[ממשק]** ‏[UT8] כשהעכבר מעל הרצועה, או בזמן גרירה, מופיעים תאריכי שני הקצוות ("dd/mm/yyyy – dd/mm/yyyy"): בצד שיש בו מקום, או בתוך מלבן רחב.
+1455. **[ממשק]** ‏[UT8] גרירת המלבן עד הקצה השמאלי טוענת ברים ישנים יותר (התגית "Loading older bars…" מופיעה מעל הרצועה ולא עליה). הקו מתארך, המלבן נעשה צר יותר, והגרירה ממשיכה בלי קפיצה.
+1458. **[ממשק]** ‏[UT8] ‏Chart grid › Four charts: בגרפים הקטנים אין נווט. ‏Settings › Chart › **Navigator under the chart** כבוי: הרצועה נעלמת, ודולק: היא חוזרת.
+1460. **[ממשק]** ‏[UT8] המדריך: ‏Chart › "The chart area" מתאר את הנווט, ו-Settings › Chart את **Navigator under the chart**. הצילומים צולמו מחדש. ב-GitHub › Actions כל ה-jobs של ה-push ירוקים, כולל Windows.
 
 **‏Phase UT כולו, דמו אחד לפי סדר המסכים (‏UT9)**
+
 1475. ‏[UT9] לעדכן ולפתוח את ChartLab בחלון של 1280×800 (‏Settings › Appearance › Dark):
    ```powershell
    cd $HOME\chartlab
    .\scripts\update.ps1
    .\scripts\dev.ps1 -Open
    ```
-1476. ‏[UT9] הסרגל העליון: הפעמון **Notifications** (‏UT4, צעדים 1367 עד 1375). ‏**Clear all** שואל קודם, ואומר עכשיו שגם Today לא יציג יותר את ההתראות שנמחקו.
-1477. ‏[UT9] ה-rail מימין: הכפתורים המוצמדים, ‏**More tabs**, ‏**Show names** והקליק הימני (‏UT2, צעדים 1279 עד 1288). כש-More tabs פתוח, ה-tooltip הארוך שלו לא מופיע מעל התפריט.
-1478. ‏[UT9] ה-side panel: ‏Strategy בחצי החלון, **Widen the panel**, ‏**Open below** וה-Watchlist למטה (‏UT3, צעדים 1302 עד 1311). כשהפאנל רחב והגרף צר, ה-legend (‏O, ‏H, ‏L, ‏C) נשבר לשורה שנייה לפני ציר המחיר ולא נכנס מתחתיו.
-1479. ‏[UT9] הגרף: הנווט מתחתיו (‏UT8, צעדים 1452 עד 1458). ב-Replay, לגרור את המלבן ואז `Shift+→`: ה-Replay מתקדם בבר אחד, והחלון לא זז.
-1480. ‏[UT9] ‏**Today** מה-rail (‏UT5, צעדים 1393 עד 1401). בזמן שהדף נטען מופיע Skeleton ולא דף ריק. התראה שירתה אחרי הגבול מופיעה ב-What fired גם אחרי הרבה הודעות חדשות יותר בפעמון.
-1481. ‏[UT9] גרפי הדפים: ‏Markets › Israel › Over time, ‏Portfolio › Performance, ה-Equity של Backtest ו-Research (‏UT6, צעדים 1417 עד 1424).
-1482. ‏[UT9] ‏Planner: המשפט, האזהרות, ‏Assumptions והגרף לפני הכרטיסים (‏UT7, צעדים 1442 עד 1448).
-1483. ‏[UT9] הליטוש של UT1 (צעדים 1267 עד 1276): ערכי KPI בשורה אחת, הציר של גרף ה-equity, ‏Lessons, ‏EmptyState.
-1484. ‏[UT9] ‏Settings › Appearance › **Light**, ואותם מסכים: האזהרות (בצבע ענבר ב-Planner, ב-Data quality, ב-News וב-Portfolio) כהות וקריאות על הרקע הלבן. קודם הן היו בהירות מדי.
-1485. ‏[UT9] חלון ברוחב 960, בכהה ובבהיר: אין Show names, ה-side panel צף מעל הגרף, ואין גלילה רוחבית בשום מסך.
-1486. ‏[UT9] הבדיקות של הסבב על Windows:
-   ```powershell
-   cd $HOME\chartlab
-   cd backend; uv run python -m pytest tests/api/test_today.py tests/api/test_inbox.py; cd ..
-   cd frontend; npx vitest run src/today src/components; npm run e2e -- --trace off e2e/navigator.spec.ts e2e/inbox.spec.ts e2e/today.spec.ts e2e/rail.spec.ts e2e/page-charts.spec.ts e2e/guide-coverage.spec.ts; cd ..
-   ```
-   צפוי: הכול passed.
-1487. ‏[UT9] ב-GitHub › Actions כל ה-jobs של ה-push ירוקים, כולל Windows.
+1476. **[סרטון]** ‏[UT9] הסרגל העליון: הפעמון **Notifications** (‏UT4, צעדים 1367 עד 1375). ‏**Clear all** שואל קודם, ואומר עכשיו שגם Today לא יציג יותר את ההתראות שנמחקו.
+1477. **[סרטון]** ‏[UT9] ה-rail מימין: הכפתורים המוצמדים, ‏**More tabs**, ‏**Show names** והקליק הימני (‏UT2, צעדים 1279 עד 1288). כש-More tabs פתוח, ה-tooltip הארוך שלו לא מופיע מעל התפריט.
+1478. **[סרטון]** ‏[UT9] ה-side panel: ‏Strategy בחצי החלון, **Widen the panel**, ‏**Open below** וה-Watchlist למטה (‏UT3, צעדים 1302 עד 1311). כשהפאנל רחב והגרף צר, ה-legend (‏O, ‏H, ‏L, ‏C) נשבר לשורה שנייה לפני ציר המחיר ולא נכנס מתחתיו.
+1479. **[סרטון]** ‏[UT9] הגרף: הנווט מתחתיו (‏UT8, צעדים 1452 עד 1458). ב-Replay, לגרור את המלבן ואז `Shift+→`: ה-Replay מתקדם בבר אחד, והחלון לא זז.
+1480. **[ממשק]** ‏[UT9] ‏**Today** מה-rail (‏UT5, צעדים 1393 עד 1401). בזמן שהדף נטען מופיע Skeleton ולא דף ריק. התראה שירתה אחרי הגבול מופיעה ב-What fired גם אחרי הרבה הודעות חדשות יותר בפעמון.
+1481. **[סרטון]** ‏[UT9] גרפי הדפים: ‏Markets › Israel › Over time, ‏Portfolio › Performance, ה-Equity של Backtest ו-Research (‏UT6, צעדים 1417 עד 1424).
+1482. **[סרטון]** ‏[UT9] ‏Planner: המשפט, האזהרות, ‏Assumptions והגרף לפני הכרטיסים (‏UT7, צעדים 1442 עד 1448).
+1483. **[סרטון]** ‏[UT9] הליטוש של UT1 (צעדים 1267 עד 1276): ערכי KPI בשורה אחת, הציר של גרף ה-equity, ‏Lessons, ‏EmptyState.
+1484. **[ממשק]** ‏[UT9] ‏Settings › Appearance › **Light**, ואותם מסכים: האזהרות (בצבע ענבר ב-Planner, ב-Data quality, ב-News וב-Portfolio) כהות וקריאות על הרקע הלבן. קודם הן היו בהירות מדי.
+1485. **[סרטון]** ‏[UT9] חלון ברוחב 960, בכהה ובבהיר: אין Show names, ה-side panel צף מעל הגרף, ואין גלילה רוחבית בשום מסך.
 
 **‏TY0, מה נחשב טוב יותר (‏ADR 0199)**
-1560. ‏[TY0] ‏Planner › **Compare**: כרטיס **What counts as better** אחרי The two options. ב-End value (ברירת המחדל) הכרטיסים, נקודות האיזון וה-CSV בדיוק כמו קודם. האפשרויות של המשיכות (Total withdrawals, ‏Present value, ‏Certainty-equivalent income, ‏Worst year's income) אפורות.
-1561. ‏[TY0] לבחור **Net worth averaged over time** ו-**Compare**: שני כרטיסים חדשים עם הערך של כל אופציה לפי היעד, וההפרש. ב-breakeven כתוב "score equal by net worth averaged over time", והאחוזים שונים מאלה של End value.
-1562. ‏[TY0] לבחור **Reaching a goal**, השדה **Goal, real** ריק (0): כל אופציה Met או Missed מול הכסף שהושקע. נקודות האיזון נשארות של End value, ויש שורה שאומרת את זה.
-1563. ‏[TY0] לבחור **End value less a drawdown penalty** עם **Drawdown penalty λ** ‏0: הערך שווה ל-End value הריאלי. ב-λ ‏1 הוא קטן או שווה. אופציה של שוק בלי נפילה לא נענשת על המס ביציאה.
-1564. ‏[TY0] ‏**Run history** עם Average: כרטיסי P(A > B) ו-Median difference "by net worth averaged over time", וב-CSV של החלונות יש x_objective ו-y_objective (ב-End value הם לא שם).
-1565. ‏[TY0] ‏**Simulate** עם Average: ה-**Measure** נפתח על **By the objective: net worth averaged over time**, וההיסטוגרמה והכרטיסים לפי היעד. לחזור ל-End value ולהריץ שוב: ה-Measure חוזר ל-End value, real, ואין אפשרות של objective. ושוב ל-Average: הוא נפתח על היעד.
-1566. ‏[TY0] ‏Planner › **Withdraw**: כרטיס **What counts as better** אחרי הגדרות ההרצה (Worlds, ‏Seed...), עם אותו יעד כמו ב-Compare. כאן גם האפשרויות של המשיכות פתוחות.
-1567. ‏[TY0] ‏**Certainty-equivalent income** עם **Risk aversion γ** ‏0 ו-Run, על תוכנית של סכום קבוע: הכרטיס של היעד שווה לסכום החודשי. ב-γ ‏2 הוא קטן ממנו כשיש שנים רזות.
-1568. ‏[TY0] ‏**Run history** ו-**Simulate** ב-Withdraw עם יעד שאינו End value: סעיף **By the objective** עם היסטוגרמה; ב-Reaching a goal, ‏"x% of the starts met the goal". ‏Two plans side by side: עמודה של היעד.
-1569. ‏[TY0] ‏**Growth over the last years**, ובשדה **Last years** להקליד 2.5: "Enter a whole number." והערך לא נשלח.
-1570. ‏[TY0] ‏Settings › **Planner** › **What counts as better**: לבחור Objective ‏Net worth averaged over time. ב-Planner (בלי שינוי ידני של היעד) Compare ו-Withdraw עוברים אליו. ‏Scenarios › Save ואחר כך Load: התרחיש שומר את היעד שלו.
-1571. ‏[TY0] דף הלמידה **What counts as better** (הקישור מהכרטיס): הנוסחאות, הדוגמה (125 מול 120, ‏117.86 מול 140, ‏5 מול 12.5) והמגבלות.
-1572. ‏[TY0] הבדיקות של הסבב על Windows:
-   ```powershell
-   cd $HOME\chartlab
-   cd backend; uv run python -m pytest tests/unit/planner tests/golden/test_golden_objective.py tests/property/test_objective_properties.py tests/api/test_planner_objective.py tests/api/test_planner_scenario.py tests/unit/test_learn_pages.py -q; cd ..
-   cd frontend; npx vitest run src/planner src/store src/components; npm run e2e -- --trace off e2e/planner.spec.ts e2e/planner-settings.spec.ts e2e/guide-coverage.spec.ts; cd ..
-   ```
-   צפוי: הכול passed. ב-GitHub › Actions כל ה-jobs של ה-push ירוקים, כולל Windows.
+
+1560. **[ממשק]** ‏[TY0] ‏Planner › **Compare**: כרטיס **What counts as better** אחרי The two options. ב-End value (ברירת המחדל) הכרטיסים, נקודות האיזון וה-CSV בדיוק כמו קודם. האפשרויות של המשיכות (Total withdrawals, ‏Present value, ‏Certainty-equivalent income, ‏Worst year's income) אפורות.
+1561. **[ממשק]** ‏[TY0] לבחור **Net worth averaged over time** ו-**Compare**: שני כרטיסים חדשים עם הערך של כל אופציה לפי היעד, וההפרש. ב-breakeven כתוב "score equal by net worth averaged over time", והאחוזים שונים מאלה של End value.
+1562. **[ממשק]** ‏[TY0] לבחור **Reaching a goal**, השדה **Goal, real** ריק (0): כל אופציה Met או Missed מול הכסף שהושקע. נקודות האיזון נשארות של End value, ויש שורה שאומרת את זה.
+1563. **[ממשק]** ‏[TY0] לבחור **End value less a drawdown penalty** עם **Drawdown penalty λ** ‏0: הערך שווה ל-End value הריאלי. ב-λ ‏1 הוא קטן או שווה. אופציה של שוק בלי נפילה לא נענשת על המס ביציאה.
+1564. **[ממשק]** ‏[TY0] ‏**Run history** עם Average: כרטיסי P(A > B) ו-Median difference "by net worth averaged over time", וב-CSV של החלונות יש x_objective ו-y_objective (ב-End value הם לא שם).
+1565. **[ממשק]** ‏[TY0] ‏**Simulate** עם Average: ה-**Measure** נפתח על **By the objective: net worth averaged over time**, וההיסטוגרמה והכרטיסים לפי היעד. לחזור ל-End value ולהריץ שוב: ה-Measure חוזר ל-End value, real, ואין אפשרות של objective. ושוב ל-Average: הוא נפתח על היעד.
+1566. **[ממשק]** ‏[TY0] ‏Planner › **Withdraw**: כרטיס **What counts as better** אחרי הגדרות ההרצה (Worlds, ‏Seed...), עם אותו יעד כמו ב-Compare. כאן גם האפשרויות של המשיכות פתוחות.
+1567. **[ממשק]** ‏[TY0] ‏**Certainty-equivalent income** עם **Risk aversion γ** ‏0 ו-Run, על תוכנית של סכום קבוע: הכרטיס של היעד שווה לסכום החודשי. ב-γ ‏2 הוא קטן ממנו כשיש שנים רזות.
+1568. **[ממשק]** ‏[TY0] ‏**Run history** ו-**Simulate** ב-Withdraw עם יעד שאינו End value: סעיף **By the objective** עם היסטוגרמה; ב-Reaching a goal, ‏"x% of the starts met the goal". ‏Two plans side by side: עמודה של היעד.
+1570. **[ממשק]** ‏[TY0] ‏Settings › **Planner** › **What counts as better**: לבחור Objective ‏Net worth averaged over time. ב-Planner (בלי שינוי ידני של היעד) Compare ו-Withdraw עוברים אליו. ‏Scenarios › Save ואחר כך Load: התרחיש שומר את היעד שלו.
+1571. **[ממשק]** ‏[TY0] דף הלמידה **What counts as better** (הקישור מהכרטיס): הנוסחאות, הדוגמה (125 מול 120, ‏117.86 מול 140, ‏5 מול 12.5) והמגבלות.
 
 **‏TY5, עותק שנדגם מחדש ו-twin (‏ADR 0200)**
-1573. ‏[TY5] ‏Symbol search › **New synthetic symbol…**: ה-Kind נקרא עכשיו **Resampled copy of a symbol**. לפתוח עותק ישן (אם יש) מהרשימה: הנרות שלו בדיוק כמו קודם, ‏Method ‏Permutation, ‏Unit ‏Day.
-1574. ‏[TY5] ‏Resampled copy, ‏Source ‏AAPL: ‏**Method** עם ארבע אפשרויות והסבר מתחת לכל אחת. ‏Permutation: בתצוגה המקדימה Total return זהה במקור ובעותק.
-1575. ‏[TY5] ‏**Unit** ‏Week: ה-**Block** קופץ ל-4, ובתצוגה "N weeks". ‏Month: ל-3. ‏Day: ל-21.
-1576. ‏[TY5] ‏Method **Bootstrap: one unit at a time**: שדה ה-Block נעלם; ה-Total return של העותק שונה מהמקור, ומשתנה עם ה-Seed.
-1577. ‏[TY5] ‏Method **Bootstrap: stationary blocks**: ההסבר אומר "on average". ‏Block 1000 עם Unit ‏Month: "No preview" עם ההסבר ביחידות.
-1578. ‏[TY5] ‏**Rescale** › **To a mean and σ**: מופיעים **Rescaled mean (% a year)** ‏(7) ו-**Rescaled σ (% a year)** ‏(18). ‏Create symbol, ובחלון התשואות/סטטיסטיקה של הגרף התשואה השנתית קרובה ל-7% וה-σ ל-18%.
-1579. ‏[TY5] ‏Rescaled σ ‏100 על טווח קצר: הודעה "The rescale took N days past a fall of 99%…" אם יש ימים כאלה.
-1580. ‏[TY5] עותק עם Rescaled mean ‏−50 לאורך כל הטווח: נשמר, והמחיר על הציר מוצג עם יותר ספרות (לא 0.00).
-1581. ‏[TY5] ‏Kind **Statistics (parametric)** › **Fit to a symbol**: ‏Fit source ‏SPY, ‏Fit from ו-Fit to מתמלאים בכל הטווח. ‏**Fit the fields**: השדות למעלה מתמלאים (Distribution, ‏ν, ‏σ, ‏Layers נפתח אם יש memory או GARCH), טבלה של SPY מול Twin (Mean ו-σ שווים), טבלת AIC לכל משפחה, השיטה של כל פרמטר וההערות (Jumps are not fitted).
-1582. ‏[TY5] להחליף Fit source מהר בין שני סמלים: התאריכים של הסמל האחרון בלבד. ‏Create symbol שומר אותו כסמל parametric.
-1583. ‏[TY5] דף הלמידה **Synthetic symbols**: הסעיפים Other draws, ‏The rescale ו-A synthetic twin, והדוגמאות (100, 98.60, 99.88, 100.88, 100.07; ‏19.39% ו-13.93%).
-1584. ‏[TY5] הבדיקות של הסבב על Windows:
-   ```powershell
-   cd $HOME\chartlab
-   cd backend; uv run python -m pytest tests/unit/data/test_synthetic_resample.py tests/unit/data/test_synthetic_fit.py tests/unit/data/test_synthetic_shuffle.py tests/api/test_synthetic.py tests/unit/test_learn_pages.py -q; cd ..
-   cd frontend; npx vitest run src/components; npm run e2e -- --trace off e2e/synthetic.spec.ts e2e/guide-coverage.spec.ts; cd ..
-   ```
-   צפוי: הכול passed. ב-GitHub › Actions כל ה-jobs של ה-push ירוקים, כולל Windows.
+
+1573. **[ממשק]** ‏[TY5] ‏Symbol search › **New synthetic symbol…**: ה-Kind נקרא עכשיו **Resampled copy of a symbol**. לפתוח עותק ישן (אם יש) מהרשימה: הנרות שלו בדיוק כמו קודם, ‏Method ‏Permutation, ‏Unit ‏Day.
+1574. **[סרטון]** ‏[TY5] ‏Resampled copy, ‏Source ‏AAPL: ‏**Method** עם ארבע אפשרויות והסבר מתחת לכל אחת. ‏Permutation: בתצוגה המקדימה Total return זהה במקור ובעותק.
+1575. **[סרטון]** ‏[TY5] ‏**Unit** ‏Week: ה-**Block** קופץ ל-4, ובתצוגה "N weeks". ‏Month: ל-3. ‏Day: ל-21.
+1576. **[ממשק]** ‏[TY5] ‏Method **Bootstrap: one unit at a time**: שדה ה-Block נעלם; ה-Total return של העותק שונה מהמקור, ומשתנה עם ה-Seed.
+1577. **[ממשק]** ‏[TY5] ‏Method **Bootstrap: stationary blocks**: ההסבר אומר "on average". ‏Block 1000 עם Unit ‏Month: "No preview" עם ההסבר ביחידות.
+1578. **[ממשק]** ‏[TY5] ‏**Rescale** › **To a mean and σ**: מופיעים **Rescaled mean (% a year)** ‏(7) ו-**Rescaled σ (% a year)** ‏(18). ‏Create symbol, ובחלון התשואות/סטטיסטיקה של הגרף התשואה השנתית קרובה ל-7% וה-σ ל-18%.
+1579. **[ממשק]** ‏[TY5] ‏Rescaled σ ‏100 על טווח קצר: הודעה "The rescale took N days past a fall of 99%…" אם יש ימים כאלה.
+1580. **[ממשק]** ‏[TY5] עותק עם Rescaled mean ‏−50 לאורך כל הטווח: נשמר, והמחיר על הציר מוצג עם יותר ספרות (לא 0.00).
+1581. **[ממשק]** ‏[TY5] ‏Kind **Statistics (parametric)** › **Fit to a symbol**: ‏Fit source ‏SPY, ‏Fit from ו-Fit to מתמלאים בכל הטווח. ‏**Fit the fields**: השדות למעלה מתמלאים (Distribution, ‏ν, ‏σ, ‏Layers נפתח אם יש memory או GARCH), טבלה של SPY מול Twin (Mean ו-σ שווים), טבלת AIC לכל משפחה, השיטה של כל פרמטר וההערות (Jumps are not fitted).
+1582. **[ממשק]** ‏[TY5] להחליף Fit source מהר בין שני סמלים: התאריכים של הסמל האחרון בלבד. ‏Create symbol שומר אותו כסמל parametric.
+1583. **[ממשק]** ‏[TY5] דף הלמידה **Synthetic symbols**: הסעיפים Other draws, ‏The rescale ו-A synthetic twin, והדוגמאות (100, 98.60, 99.88, 100.88, 100.07; ‏19.39% ו-13.93%).
 
 **‏TY1, יתרת יעד והזרמות (‏ADR 0201)**
-1585. ‏[TY1] ‏Planner › **Withdraw** › The withdrawals › **Withdrawal rule**: אפשרות שלישית **What is above a target balance**. בבחירה בה מופיעים **Target balance ₪**, ‏**Least ₪ a month**, ‏**Most ₪ a month**, ‏**Injection cap ₪ a month**, ‏**Floor ₪**, ‏**Rises with the CPI** ו-**Decide every month**, וההערה מתחת מסבירה את הכלל. שדה הסכום של Fixed ושדה האחוז של Percent לא מופיעים.
-1586. ‏[TY1] בלי לשנות את ברירות המחדל (יעד 0 = שווי היום הראשון) ו-**Run**: ‏Fixed ו-Percent לא השתנו (להריץ אותם לפני ואחרי: אותם מספרים). ב-target הכרטיס הראשון **Lasts** או **The plan fails**, ואין כרטיס הזרמות של ממש (₪0.00).
-1587. ‏[TY1] הון 1,000,000, ‏Cost share ‏50%, ‏The account grows by: תשואה מונחת 0%, עמלות 0, ‏Target balance ‏900,000, ‏Least ‏−2,000, ‏Injection cap ‏1,500, בלי Rises with the CPI, ‏3 שנים, ‏Run: בשנה הראשונה ₪8,333.33 בחודש; בשנה השנייה **Injected** כ-₪14,285.71 בסך הכול, ו-**Net cash flow, real** קטן ממה שנלקח באותו סכום. בגרף פאנל שלישי **Injected a month**, ובטבלת השנים עמודת **Injected**.
-1588. ‏[TY1] אותו דבר עם Injection cap ‏1,000: הכרטיס **The plan fails** בתאריך של חודש 13 (15/02/2031 אם ההתחלה 15/01/2030), והקו בגרף אומר "The plan fails in month 13".
-1589. ‏[TY1] ‏**Floor ₪** גבוה מהיתרה (למשל 2,000,000): הכלל נכשל כבר בחודש הראשון.
-1590. ‏[TY1] ‏**Decide every month**: כל העודף מעל היעד נלקח בחודש הראשון (לא ב-12 תשלומים).
-1591. ‏[TY1] ‏Least גדול מ-Most (למשל Least ‏5,000, ‏Most ‏1,000) ו-Run: הודעה "A target rule's least a month cannot be above its most".
-1592. ‏[TY1] ‏**Run history** ו-**Simulate** על target: הכרטיס **Targets that last** ("₪X to any higher" כשה-Least לא מתחת למינוס ה-cap, טווח של שני מספרים כשכן, None כשאף יעד לא מחזיק), ו-**Injected, median** עם ההסבר (כמה מהעולמות מזרימים, האחוזון ה-95, החודש הגדול). ‏Lasts in מופיע תמיד, וב-CSV של העולמות עמודת `injected_real`.
-1593. ‏[TY1] פרישה בשני שלבים (What the Market tab's plan accumulated › Run the deposit years in every realization) עם target: הכפתור לחיפוש לפי הכלל ובטבלת הכלים עמודת **Targets that last**.
-1594. ‏[TY1] שתי אופציות זו לצד זו, אחת Fixed ואחת target: התווית של ה-target היא "Above a target of ₪X" או "Above the first day’s value".
-1595. ‏[TY1] דף הלמידה **Withdrawals** (הקישור מהטופס): הסעיף What is above a target balance עם הנוסחאות, הכשלון, חיפוש היעדים, והדוגמה (8,333.33, ‏885,714.29, ‏−1,190.48, כשלון ב-2031-02-15).
-1596. ‏[TY1] הבדיקות של הסבב על Windows:
-   ```powershell
-   cd $HOME\chartlab
-   cd backend; uv run python -m pytest tests/unit/planner tests/api/test_planner_withdraw_target.py tests/api/test_planner_defaults.py tests/unit/test_learn_pages.py -q; cd ..
-   cd frontend; npx vitest run src/planner src/store; npm run e2e -- --trace off e2e/planner.spec.ts e2e/planner-settings.spec.ts e2e/guide-coverage.spec.ts; cd ..
-   ```
-   צפוי: הכול passed. ב-GitHub › Actions כל ה-jobs של ה-push ירוקים, כולל Windows.
+
+1585. **[סרטון]** ‏[TY1] ‏Planner › **Withdraw** › The withdrawals › **Withdrawal rule**: אפשרות שלישית **What is above a target balance**. בבחירה בה מופיעים **Target balance ₪**, ‏**Least ₪ a month**, ‏**Most ₪ a month**, ‏**Injection cap ₪ a month**, ‏**Floor ₪**, ‏**Rises with the CPI** ו-**Decide every month**, וההערה מתחת מסבירה את הכלל. שדה הסכום של Fixed ושדה האחוז של Percent לא מופיעים.
+1586. **[ממשק]** ‏[TY1] בלי לשנות את ברירות המחדל (יעד 0 = שווי היום הראשון) ו-**Run**: ‏Fixed ו-Percent לא השתנו (להריץ אותם לפני ואחרי: אותם מספרים). ב-target הכרטיס הראשון **Lasts** או **The plan fails**, ואין כרטיס הזרמות של ממש (₪0.00).
+1587. **[ממשק]** ‏[TY1] הון 1,000,000, ‏Cost share ‏50%, ‏The account grows by: תשואה מונחת 0%, עמלות 0, ‏Target balance ‏900,000, ‏Least ‏−2,000, ‏Injection cap ‏1,500, בלי Rises with the CPI, ‏3 שנים, ‏Run: בשנה הראשונה ₪8,333.33 בחודש; בשנה השנייה **Injected** כ-₪14,285.71 בסך הכול, ו-**Net cash flow, real** קטן ממה שנלקח באותו סכום. בגרף פאנל שלישי **Injected a month**, ובטבלת השנים עמודת **Injected**.
+1588. **[ממשק]** ‏[TY1] אותו דבר עם Injection cap ‏1,000: הכרטיס **The plan fails** בתאריך של חודש 13 (15/02/2031 אם ההתחלה 15/01/2030), והקו בגרף אומר "The plan fails in month 13".
+1589. **[ממשק]** ‏[TY1] ‏**Floor ₪** גבוה מהיתרה (למשל 2,000,000): הכלל נכשל כבר בחודש הראשון.
+1590. **[ממשק]** ‏[TY1] ‏**Decide every month**: כל העודף מעל היעד נלקח בחודש הראשון (לא ב-12 תשלומים).
+1592. **[ממשק]** ‏[TY1] ‏**Run history** ו-**Simulate** על target: הכרטיס **Targets that last** ("₪X to any higher" כשה-Least לא מתחת למינוס ה-cap, טווח של שני מספרים כשכן, None כשאף יעד לא מחזיק), ו-**Injected, median** עם ההסבר (כמה מהעולמות מזרימים, האחוזון ה-95, החודש הגדול). ‏Lasts in מופיע תמיד, וב-CSV של העולמות עמודת `injected_real`.
+1593. **[ממשק]** ‏[TY1] פרישה בשני שלבים (What the Market tab's plan accumulated › Run the deposit years in every realization) עם target: הכפתור לחיפוש לפי הכלל ובטבלת הכלים עמודת **Targets that last**.
+1595. **[ממשק]** ‏[TY1] דף הלמידה **Withdrawals** (הקישור מהטופס): הסעיף What is above a target balance עם הנוסחאות, הכשלון, חיפוש היעדים, והדוגמה (8,333.33, ‏885,714.29, ‏−1,190.48, כשלון ב-2031-02-15).
 
 **‏TY2 ו-TY3, כללים שזזים עם השוק, צרכים לפי גיל והפותרים (‏ADR 0203)**
-1597. ‏[TY2] ‏Planner › **Withdraw** › **Withdrawal rule**: שלוש אפשרויות חדשות: **Guardrails (Guyton-Klinger)**, ‏**Variable percentage (VPW)** ו-**A percent with a floor and a ceiling**. ‏Fixed, ‏Percent ו-target נותנים אותם מספרים כמו לפני הסבב.
-1598. ‏[TY2] ‏Guardrails: השדות **Initial rate % a year** ‏(5), ‏**Rails ± %** ‏(20), ‏**Cut or raise %** ‏(10), ‏**No cut in the last years** ‏(15), והתיבות **No CPI rise after a year that lost** (מסומנת) ו-**Rises with the CPI**. ‏Run: ‏Withdrawn a month בחודש הראשון הוא 5% מההון חלקי 12 (הון 1,200,000 → ‏₪5,000), ובגרף הסכום קופץ ב-10% למעלה או למטה בשנים שבהן השיעור יצא מהמסילות.
-1599. ‏[TY2] ‏Rails ± % גדול מאוד (1000) ובלי התיבה של השנה שהפסידה: המשיכה זהה ל-Fixed של אותו סכום התחלתי עם Rises with the CPI.
-1600. ‏[TY2] ‏VPW: ‏**Real return % a year** ‏(3) ו-**Bequest ₪** ‏(0). עם The account grows by תשואה מונחת 3% ועמלות 0, היתרה מגיעה בסוף התוכנית לירושה (0, או הירושה שהוקלדה, בשקלים של היום הראשון).
-1601. ‏[TY2] ‏A percent with a floor and a ceiling: ‏**Sold % a year** ‏(4), ‏**Ceiling: rises at most % a year** ו-**Floor: falls at most % a year** ‏(5 ו-5). בגרף הסכום הריאלי לא זז יותר מ-5% בשנה, גם בשנה של נפילה חדה (2008 ב-Run history). התווית: "4.00% a year, ±5.00% at most".
-1602. ‏[TY3] כרטיס חדש **Needs and income**, מתחת לטופס של Run history ו-Simulate: ‏**Born on** (עבר מהחלק של שני השלבים, ומשמש גם אותם), ‏**Pension ₪ a month, net**, ‏**Pension from age** ‏(67) ו-**Personal inflation % a year**.
-1603. ‏[TY3] ‏Fixed ‏₪8,000, ‏Born on ‏1963-01-01, ‏Pension ‏₪3,000 מגיל 67, התחלה 2030-01-15: מ-2030 ‏Sold יורד בערך ב-₪3,000 (צמוד למדד), ו-Withdrawn a month נשאר ‏₪8,000. בלי Born on ההודעה היא "A pension needs the date of birth".
-1604. ‏[TY3] אותה פנסיה תחת Percent: ‏Sold לא משתנה, וה-Withdrawn a month גדל בפנסיה.
-1605. ‏[TY3] ‏**Add a need or money in**: שורה עם **Kind** ‏(A need / Money in), ‏**Amount**, ‏**On**, ‏**Every** ‏(0 = פעם אחת) ו-**What**. צורך של ‏₪120,000 כל 7 שנים ("a car"): בתאריכים שלו ‏Sold קופץ, הכרטיס **Needs paid** מופיע, ובטבלת השנים עמודה **Needs paid**. ‏Money in של ‏₪500,000: היתרה קופצת באותו חודש.
-1606. ‏[TY3] ‏Personal inflation ‏2%: הסכום של Fixed והצרכים עולים מעבר למדד (אחרי 10 שנים בערך פי 1.22 מהסכום הצמוד).
-1607. ‏[TY3] ‏Run history: הכרטיס **Horizon** ("N years": התקופה הארוכה ביותר שהשיעור ב-Sustainable: lasts in מחזיק). עם **Find the capital needed** מסומן (הון מוקלד בלבד), הכרטיס **Capital needed**. ריצה רגילה עם ההון שהוא נותן מחזיקה בשיעור הזה.
-1608. ‏[TY3] ‏Find the capital needed תחת Percent או Guardrails בלי צורך מתוארך: אין כרטיס Capital needed, ויש הערה "The capital needed is not looked for: ..." (ההון לא משנה שם). תחת What the Market tab's plan accumulated התיבה לא מופיעה.
-1609. ‏[TY3] פרישה בשני שלבים: ‏Until age נקרא מה-Born on של הכרטיס Needs and income.
-1610. ‏[TY2+TY3] דפי הלמידה: ‏**Sustainable withdrawals** (הסעיפים Rules that move with the market ו-The horizon and the capital needed) ו-**Withdrawals** (הסעיף Needs, a pension and money in), עם דוגמה מחושבת בכל אחד.
-1611. ‏[TY2+TY3] הבדיקות של הסבבים על Windows:
-   ```powershell
-   cd $HOME\chartlab
-   cd backend; uv run python -m pytest tests/unit/planner tests/api/test_planner_withdraw_dynamic.py tests/api/test_planner_defaults.py tests/unit/test_learn_pages.py -q; cd ..
-   cd frontend; npx vitest run src/planner src/store; npm run e2e -- --trace off e2e/planner.spec.ts e2e/planner-settings.spec.ts e2e/guide-coverage.spec.ts; cd ..
-   ```
-   צפוי: הכול passed. ב-GitHub › Actions כל ה-jobs של ה-push ירוקים, כולל Windows.
+
+1597. **[ממשק]** ‏[TY2] ‏Planner › **Withdraw** › **Withdrawal rule**: שלוש אפשרויות חדשות: **Guardrails (Guyton-Klinger)**, ‏**Variable percentage (VPW)** ו-**A percent with a floor and a ceiling**. ‏Fixed, ‏Percent ו-target נותנים אותם מספרים כמו לפני הסבב.
+1598. **[ממשק]** ‏[TY2] ‏Guardrails: השדות **Initial rate % a year** ‏(5), ‏**Rails ± %** ‏(20), ‏**Cut or raise %** ‏(10), ‏**No cut in the last years** ‏(15), והתיבות **No CPI rise after a year that lost** (מסומנת) ו-**Rises with the CPI**. ‏Run: ‏Withdrawn a month בחודש הראשון הוא 5% מההון חלקי 12 (הון 1,200,000 → ‏₪5,000), ובגרף הסכום קופץ ב-10% למעלה או למטה בשנים שבהן השיעור יצא מהמסילות.
+1599. **[ממשק]** ‏[TY2] ‏Rails ± % גדול מאוד (1000) ובלי התיבה של השנה שהפסידה: המשיכה זהה ל-Fixed של אותו סכום התחלתי עם Rises with the CPI.
+1600. **[ממשק]** ‏[TY2] ‏VPW: ‏**Real return % a year** ‏(3) ו-**Bequest ₪** ‏(0). עם The account grows by תשואה מונחת 3% ועמלות 0, היתרה מגיעה בסוף התוכנית לירושה (0, או הירושה שהוקלדה, בשקלים של היום הראשון).
+1601. **[ממשק]** ‏[TY2] ‏A percent with a floor and a ceiling: ‏**Sold % a year** ‏(4), ‏**Ceiling: rises at most % a year** ו-**Floor: falls at most % a year** ‏(5 ו-5). בגרף הסכום הריאלי לא זז יותר מ-5% בשנה, גם בשנה של נפילה חדה (2008 ב-Run history). התווית: "4.00% a year, ±5.00% at most".
+1602. **[ממשק]** ‏[TY3] כרטיס חדש **Needs and income**, מתחת לטופס של Run history ו-Simulate: ‏**Born on** (עבר מהחלק של שני השלבים, ומשמש גם אותם), ‏**Pension ₪ a month, net**, ‏**Pension from age** ‏(67) ו-**Personal inflation % a year**.
+1603. **[ממשק]** ‏[TY3] ‏Fixed ‏₪8,000, ‏Born on ‏1963-01-01, ‏Pension ‏₪3,000 מגיל 67, התחלה 2030-01-15: מ-2030 ‏Sold יורד בערך ב-₪3,000 (צמוד למדד), ו-Withdrawn a month נשאר ‏₪8,000. בלי Born on ההודעה היא "A pension needs the date of birth".
+1604. **[ממשק]** ‏[TY3] אותה פנסיה תחת Percent: ‏Sold לא משתנה, וה-Withdrawn a month גדל בפנסיה.
+1605. **[ממשק]** ‏[TY3] ‏**Add a need or money in**: שורה עם **Kind** ‏(A need / Money in), ‏**Amount**, ‏**On**, ‏**Every** ‏(0 = פעם אחת) ו-**What**. צורך של ‏₪120,000 כל 7 שנים ("a car"): בתאריכים שלו ‏Sold קופץ, הכרטיס **Needs paid** מופיע, ובטבלת השנים עמודה **Needs paid**. ‏Money in של ‏₪500,000: היתרה קופצת באותו חודש.
+1606. **[ממשק]** ‏[TY3] ‏Personal inflation ‏2%: הסכום של Fixed והצרכים עולים מעבר למדד (אחרי 10 שנים בערך פי 1.22 מהסכום הצמוד).
+1607. **[ממשק]** ‏[TY3] ‏Run history: הכרטיס **Horizon** ("N years": התקופה הארוכה ביותר שהשיעור ב-Sustainable: lasts in מחזיק). עם **Find the capital needed** מסומן (הון מוקלד בלבד), הכרטיס **Capital needed**. ריצה רגילה עם ההון שהוא נותן מחזיקה בשיעור הזה.
+1608. **[ממשק]** ‏[TY3] ‏Find the capital needed תחת Percent או Guardrails בלי צורך מתוארך: אין כרטיס Capital needed, ויש הערה "The capital needed is not looked for: ..." (ההון לא משנה שם). תחת What the Market tab's plan accumulated התיבה לא מופיעה.
+1609. **[ממשק]** ‏[TY3] פרישה בשני שלבים: ‏Until age נקרא מה-Born on של הכרטיס Needs and income.
+1610. **[ממשק]** ‏[TY2+TY3] דפי הלמידה: ‏**Sustainable withdrawals** (הסעיפים Rules that move with the market ו-The horizon and the capital needed) ו-**Withdrawals** (הסעיף Needs, a pension and money in), עם דוגמה מחושבת בכל אחד.
 
 **‏TY6, עוד דרכים לצייר את העולמות ומשבר בהתחלה (‏ADR 0204)**
-1612. ‏[TY6] ‏Planner › **Compare** › Simulation › **Simulation method**: שש אפשרויות: **Block bootstrap (history in blocks)** (כמו קודם), ‏**Stationary bootstrap (blocks of a random length)**, ‏**Single months (history month by month)**, ‏**Monte Carlo (a modelled market)** (כמו קודם), ‏**K2’s family (each asset modelled)** ו-**Two regimes (a bull and a bear market)**. ‏Block bootstrap ו-Monte Carlo עם אותו seed נותנים בדיוק את המספרים של לפני הסבב.
-1613. ‏[TY6] ‏Stationary bootstrap ו-Single months: ‏Simulate, והכותרת "Simulation: N worlds, …" נותנת את שם השיטה. ‏Block length (months) של Stationary הוא האורך הממוצע של בלוק.
-1614. ‏[TY6] תחת שלוש שיטות ההיסטוריה יש התיבה **Rescale history’s months to a typed mean and volatility**, ואחריה **Rescaled mean % a year** ‏(7) ו-**Rescaled volatility % a year** ‏(16). ‏Rescaled mean ‏20: החציון של השוק בסוף גבוה בבירור מבלי ה-rescale. ‏0: נמוך ממנו.
-1615. ‏[TY6] ‏K2’s family: ‏AAPL ו-NVDA בתמהיל, ‏Simulate. כל נכס מוגרל לפי ה-μ וה-σ שלו מההיסטוריה (‏Estimate from history), והנכסים קשורים ב-correlation. השדות: **Family** ‏(normal, ‏Student-t, ‏skew-normal, ‏Laplace, ‏uniform), ‏**Degrees of freedom ν** רק ל-Student-t, ‏**Skew α** רק ל-skew-normal, ‏**Memory φ (AR(1))**, ‏**Jumps a year λ** (מעל 0 מופיעים **Jump mean %** ו-**Jump spread %**), ‏**GARCH α (shock)** ו-**GARCH β (persistence)**. ‏Student-t עם ν=3: האחוזון ה-5% של השוק נמוך יותר מאשר ב-normal.
-1616. ‏[TY6] ‏Two regimes: **Bull mean % a year** ‏(14), ‏**Bull volatility % a year** ‏(14), ‏**Bull stays % a month** ‏(98), ו-Bear ‏(−20, ‏25, ‏92). ‏Bear stays ‏99: האחוזון ה-5% של השוק יורד מאוד.
-1617. ‏[TY6] ‏**A crisis first**: ‏None, משברי ארה"ב (‏1973-74, ‏2000-02, ‏2000-09, ‏2007-09, ‏2020, ‏2022) וישראל (‏2001-03, ‏2008, ‏1983-85, ירידת מחירי הדירות הריאלית ‏1997-2008), ובסוף **A window of my own**. משבר שמתחיל לפני החודש הראשון של אחת הסדרות של התוכנית (נכס, המדד, הדירות, הריבית או השקל כש-Convert dollar assets מסומן) אפור, ולידו הסדרה והחודש הראשון שלה, למשל "(AAPL starts 12/1980: the crisis needs it from 01/1973)" ל-US 1973-74. איזה משברים זמינים תלוי בנתונים שלך; ב-E2E, ‏AAPL מתחיל ב-12/2001, ולכן רק ‏2007-09, ‏2020, ‏2022 ו-Israel 2008 זמינים.
-1618. ‏[TY6] ‏US 2007-09 ו-Simulate: ההערה מעל Simulate אומרת "Each world starts with the crisis …". מתחת לתוצאות יש טבלה **With and without the crisis**: החציון והאחוזון ה-5% הריאליים של כל אפשרות ו-P(Apartment > market), עם העמודות **Without the crisis** ו-**With it first**. השוק נמוך יותר עם המשבר. אחרי הריצה עם המשבר ה-progress מתחיל שוב לריצה בלעדיו.
-1619. ‏[TY6] ‏A window of my own: ‏**Crisis starts** (עם לוח שנה) ו-**Crisis months**, למשל 2020-02-01 ו-3. התוצאה היא אותה טבלה.
-1620. ‏[TY6] דירה עם Value path ‏assumed ומשבר: בקיפול Assumptions, בהנחה שמתחילה ב-"Every world starts with history's", כתוב "The apartment's value is assumed: it grows at its median through the crisis". עם Value path ‏historical המשפט לא מופיע.
-1621. ‏[TY6] ‏Planner › **Withdraw** › History and simulated worlds › **The worlds’ market**: אותן שש אפשרויות (‏Cut from the mix’s history, ‏… in blocks of a random length, ‏Drawn from the mix’s history month by month, ‏A modelled market, ‏K2’s family on each asset, ‏Two regimes: a bull and a bear market), ו-A crisis first ל-Simulate. עם משבר, הטבלה With and without the crisis מראה Lasts the whole plan, ‏Median left, real ו-5% percentile left, real.
-1622. ‏[TY6] ‏Withdraw עם The account is "plan" ו-**Run the deposit years in every realization** מסומן (שני השלבים): במקום הבורר כתוב "Both phases play no crisis first: run the withdrawals alone for that." ‏**Retire אינו מריץ משבר**.
-1623. ‏[TY6] ‏Withdraw עם **The account grows by** תשואה מונחת: ‏Two regimes נדחה עם "Two regimes type their own means: an assumed return would not be used …". ‏K2’s family ו-A modelled market רצים עם התשואה המונחת כממוצע.
-1624. ‏[TY6] דף הלמידה **Simulated worlds**: הסעיף **More ways to draw a world (TY6)**, עם הנוסחאות וטבלאות הסימנים.
-1625. ‏[TY6] הבדיקות של הסבב על Windows:
-   ```powershell
-   cd $HOME\chartlab
-   cd backend; uv run python -m pytest tests/unit/planner tests/api/test_planner_worlds.py tests/api/test_ty6_unchanged.py tests/unit/test_learn_pages.py -q; cd ..
-   cd frontend; npx vitest run src/planner src/store; npm run e2e -- --trace off e2e/planner.spec.ts e2e/planner-settings.spec.ts e2e/guide-coverage.spec.ts; cd ..
-   ```
-   צפוי: הכול passed. ב-GitHub › Actions כל ה-jobs של ה-push ירוקים, כולל Windows.
+
+1612. **[ממשק]** ‏[TY6] ‏Planner › **Compare** › Simulation › **Simulation method**: שש אפשרויות: **Block bootstrap (history in blocks)** (כמו קודם), ‏**Stationary bootstrap (blocks of a random length)**, ‏**Single months (history month by month)**, ‏**Monte Carlo (a modelled market)** (כמו קודם), ‏**K2’s family (each asset modelled)** ו-**Two regimes (a bull and a bear market)**. ‏Block bootstrap ו-Monte Carlo עם אותו seed נותנים בדיוק את המספרים של לפני הסבב.
+1613. **[ממשק]** ‏[TY6] ‏Stationary bootstrap ו-Single months: ‏Simulate, והכותרת "Simulation: N worlds, …" נותנת את שם השיטה. ‏Block length (months) של Stationary הוא האורך הממוצע של בלוק.
+1614. **[ממשק]** ‏[TY6] תחת שלוש שיטות ההיסטוריה יש התיבה **Rescale history’s months to a typed mean and volatility**, ואחריה **Rescaled mean % a year** ‏(7) ו-**Rescaled volatility % a year** ‏(16). ‏Rescaled mean ‏20: החציון של השוק בסוף גבוה בבירור מבלי ה-rescale. ‏0: נמוך ממנו.
+1615. **[ממשק]** ‏[TY6] ‏K2’s family: ‏AAPL ו-NVDA בתמהיל, ‏Simulate. כל נכס מוגרל לפי ה-μ וה-σ שלו מההיסטוריה (‏Estimate from history), והנכסים קשורים ב-correlation. השדות: **Family** ‏(normal, ‏Student-t, ‏skew-normal, ‏Laplace, ‏uniform), ‏**Degrees of freedom ν** רק ל-Student-t, ‏**Skew α** רק ל-skew-normal, ‏**Memory φ (AR(1))**, ‏**Jumps a year λ** (מעל 0 מופיעים **Jump mean %** ו-**Jump spread %**), ‏**GARCH α (shock)** ו-**GARCH β (persistence)**. ‏Student-t עם ν=3: האחוזון ה-5% של השוק נמוך יותר מאשר ב-normal.
+1616. **[ממשק]** ‏[TY6] ‏Two regimes: **Bull mean % a year** ‏(14), ‏**Bull volatility % a year** ‏(14), ‏**Bull stays % a month** ‏(98), ו-Bear ‏(−20, ‏25, ‏92). ‏Bear stays ‏99: האחוזון ה-5% של השוק יורד מאוד.
+1617. **[סרטון]** ‏[TY6] ‏**A crisis first**: ‏None, משברי ארה"ב (‏1973-74, ‏2000-02, ‏2000-09, ‏2007-09, ‏2020, ‏2022) וישראל (‏2001-03, ‏2008, ‏1983-85, ירידת מחירי הדירות הריאלית ‏1997-2008), ובסוף **A window of my own**. משבר שמתחיל לפני החודש הראשון של אחת הסדרות של התוכנית (נכס, המדד, הדירות, הריבית או השקל כש-Convert dollar assets מסומן) אפור, ולידו הסדרה והחודש הראשון שלה, למשל "(AAPL starts 12/1980: the crisis needs it from 01/1973)" ל-US 1973-74. איזה משברים זמינים תלוי בנתונים שלך; ב-E2E, ‏AAPL מתחיל ב-12/2001, ולכן רק ‏2007-09, ‏2020, ‏2022 ו-Israel 2008 זמינים.
+1618. **[ממשק]** ‏[TY6] ‏US 2007-09 ו-Simulate: ההערה מעל Simulate אומרת "Each world starts with the crisis …". מתחת לתוצאות יש טבלה **With and without the crisis**: החציון והאחוזון ה-5% הריאליים של כל אפשרות ו-P(Apartment > market), עם העמודות **Without the crisis** ו-**With it first**. השוק נמוך יותר עם המשבר. אחרי הריצה עם המשבר ה-progress מתחיל שוב לריצה בלעדיו.
+1619. **[ממשק]** ‏[TY6] ‏A window of my own: ‏**Crisis starts** (עם לוח שנה) ו-**Crisis months**, למשל 2020-02-01 ו-3. התוצאה היא אותה טבלה.
+1621. **[ממשק]** ‏[TY6] ‏Planner › **Withdraw** › History and simulated worlds › **The worlds’ market**: אותן שש אפשרויות (‏Cut from the mix’s history, ‏… in blocks of a random length, ‏Drawn from the mix’s history month by month, ‏A modelled market, ‏K2’s family on each asset, ‏Two regimes: a bull and a bear market), ו-A crisis first ל-Simulate. עם משבר, הטבלה With and without the crisis מראה Lasts the whole plan, ‏Median left, real ו-5% percentile left, real.
+1622. **[ממשק]** ‏[TY6] ‏Withdraw עם The account is "plan" ו-**Run the deposit years in every realization** מסומן (שני השלבים): במקום הבורר כתוב "Both phases play no crisis first: run the withdrawals alone for that." ‏**Retire אינו מריץ משבר**.
+1623. **[ממשק]** ‏[TY6] ‏Withdraw עם **The account grows by** תשואה מונחת: ‏Two regimes נדחה עם "Two regimes type their own means: an assumed return would not be used …". ‏K2’s family ו-A modelled market רצים עם התשואה המונחת כממוצע.
+1624. **[ממשק]** ‏[TY6] דף הלמידה **Simulated worlds**: הסעיף **More ways to draw a world (TY6)**, עם הנוסחאות וטבלאות הסימנים.
 
 **‏TY4, הפקדות שעוקבות אחרי המסלול (‏ADR 0205)**
-1626. ‏[TY4] ‏Planner › **Market**: אחרי Deposits יש כרטיס חדש **Deposit rule**. בו הבורר **Each deposit is bought** (‏**As typed** כברירת מחדל, ‏**Value averaging: each deposit fills the gap to a path**, ‏**Buy the dip: the savings wait in cash for a fall**) והתיבה **Glide to other weights by the sale day**. ב-As typed ובלי glide, כל המספרים כמו לפני הסבב.
-1627. ‏[TY4] ‏Value averaging: השדות **Path return % a year** ‏(5), ‏**Above the CPI (real)** (מסומן), ‏**At most, times the typed amount** ‏(3) ו-**Sell above the path (with the tax by year)**, שמושבת כל עוד Tax timing הוא Once. ‏Run: מתחת לסיכום יש טבלה **Deposit rule** עם העמודות **Value averaging** ו-**Equal deposits**, ובה השורות Deposited, ‏Largest deposit, ‏Net value ו-Yearly return, net. מתחתיה השורה "The rule set N deposits; the plain side puts the same money in equal deposits on their dates." בטבלת Deposits הסכומים שונים זה מזה, בין 0 לפי 3 מההפקדה המוקלדת. ההפקדות החד-פעמיות נשארות כמו שהוקלדו.
-1628. ‏[TY4] ‏Tax timing **Every year, as the law does** ו-Sell above the path מסומן, ‏Run: בטבלה נוספת השורה **Sold above the path**, ומתחתיה טבלה באותו שם עם התאריכים והסכומים. ה-Net gain בסיכום כולל את מה שנמכר.
-1629. ‏[TY4] ‏Buy the dip: השדות **Fall from the peak %** ‏(10), ‏**Share of the cash that buys %** ‏(100), ‏**Cash earns the BoI rate less % a year** ‏(0.5) ו-**Tax on the cash’s interest %** ‏(15). ‏Run: טבלה עם העמודות **Buy the dip** ו-**As typed**, ובה השורה **Net value, with the cash**. מתחתיה: "N of M saving days bought. Cash left ₪X, after ₪Y of interest and ₪Z of its tax. The totals above count it; …". בסיכום, ‏Deposited הוא סכום ההפקדות כפי שהוקלדו, ו-Net value כולל את המזומן שנשאר.
-1630. ‏[TY4] ‏Buy the dip עם Fall from the peak 99: עם הפקדה חד-פעמית התוכנית רצה, ובשורה מתחת לטבלה כתוב "0 of M saving days bought". אחרי מחיקת ההפקדה החד-פעמית: שגיאה מעל התוצאות, "No fall came that buys: every deposit stayed in cash; lower the fall". עם **Savings vehicles** מסומן, שורת Market account בטבלת הקרנות היא החשבון בלי המזומן (‏Deposited הוא מה שנקנה), וב-Assumptions כתוב "Savings vehicles under a deposit rule: the funds get the deposits the rule bought; …".
-1631. ‏[TY4] ‏Glide: לכל טיקר שדה "‏SPY: weight on the sale day", ותיבה **In yearly steps**. עם SPY ‏60 ו-TLT ‏40, ומשקלים ביום המכירה SPY ‏20 ו-TLT ‏80: ‏Run, ובקיפול Assumptions מופיע "A glide path: each deposit buys the weights of its day, …". ‏Glide עם המשקלים של היום (‏60 ו-40) נותן בדיוק את ה-Net value של בלי glide.
-1632. ‏[TY4] ‏Planner › **Withdraw**, כשה-account הוא התוכנית של Market: עם Buy the dip יש warning "Buy the dip: the cash left went in on the last deposit day". עם value averaging, ‏Every year ו-Sell above the path: "Value averaging sold ₪X above its path before the withdrawals: …". עם glide: "The withdrawals keep the mix's weights: the glide path ends on their first day".
-1633. ‏[TY4] ‏Withdraw עם **Run the deposit years in every realization** (שני השלבים) וכלל הפקדה: ‏Simulate רץ, וב-Assumptions מופיעות הערות הכלל, למשל "Buy the dip on every realization: …" ו-"The vehicles get the amounts value averaging decided for the account".
-1634. ‏[TY4] ‏Compare לא מושפע: גם כשמוגדר כלל ב-Market, האפשרויות של Compare קונות כמו שהוקלד.
-1635. ‏[TY4] הקישור **Deposit rules** מתחת לטבלה פותח את דף הלמידה: הנוסחאות, וטבלת הדוגמה (‏2,000 שהופקדו שווים 4,000, ו-3,000 בהפקדות שוות).
-1636. ‏[TY4] תוכנית או טופס שנשמרו לפני הסבב נטענים עם As typed ובלי glide.
-1637. ‏[TY4] ה-glide בצעדים שנתיים, בתוכנית קצרה משנה: המשקלים מגיעים ליעד רק ביום המכירה, ולפני כן כל ההפקדות קונות לפי משקלי היום.
-1638. ‏[TY4] הבדיקות של הסבב על Windows:
-   ```powershell
-   cd $HOME\chartlab
-   cd backend; uv run python -m pytest tests/unit/planner tests/api/test_planner_deposit_rules.py tests/api/test_planner.py tests/unit/test_learn_pages.py tests/unit/test_guide.py -q; cd ..
-   cd frontend; npx vitest run src/planner src/store; npm run e2e -- --trace off e2e/planner.spec.ts e2e/planner-settings.spec.ts e2e/digits.spec.ts e2e/guide-coverage.spec.ts; cd ..
-   ```
-   צפוי: הכול passed. ב-GitHub › Actions כל ה-jobs של ה-push ירוקים, כולל Windows.
+
+1626. **[ממשק]** ‏[TY4] ‏Planner › **Market**: אחרי Deposits יש כרטיס חדש **Deposit rule**. בו הבורר **Each deposit is bought** (‏**As typed** כברירת מחדל, ‏**Value averaging: each deposit fills the gap to a path**, ‏**Buy the dip: the savings wait in cash for a fall**) והתיבה **Glide to other weights by the sale day**. ב-As typed ובלי glide, כל המספרים כמו לפני הסבב.
+1627. **[ממשק]** ‏[TY4] ‏Value averaging: השדות **Path return % a year** ‏(5), ‏**Above the CPI (real)** (מסומן), ‏**At most, times the typed amount** ‏(3) ו-**Sell above the path (with the tax by year)**, שמושבת כל עוד Tax timing הוא Once. ‏Run: מתחת לסיכום יש טבלה **Deposit rule** עם העמודות **Value averaging** ו-**Equal deposits**, ובה השורות Deposited, ‏Largest deposit, ‏Net value ו-Yearly return, net. מתחתיה השורה "The rule set N deposits; the plain side puts the same money in equal deposits on their dates." בטבלת Deposits הסכומים שונים זה מזה, בין 0 לפי 3 מההפקדה המוקלדת. ההפקדות החד-פעמיות נשארות כמו שהוקלדו.
+1629. **[ממשק]** ‏[TY4] ‏Buy the dip: השדות **Fall from the peak %** ‏(10), ‏**Share of the cash that buys %** ‏(100), ‏**Cash earns the BoI rate less % a year** ‏(0.5) ו-**Tax on the cash’s interest %** ‏(15). ‏Run: טבלה עם העמודות **Buy the dip** ו-**As typed**, ובה השורה **Net value, with the cash**. מתחתיה: "N of M saving days bought. Cash left ₪X, after ₪Y of interest and ₪Z of its tax. The totals above count it; …". בסיכום, ‏Deposited הוא סכום ההפקדות כפי שהוקלדו, ו-Net value כולל את המזומן שנשאר.
+1630. **[ממשק]** ‏[TY4] ‏Buy the dip עם Fall from the peak 99: עם הפקדה חד-פעמית התוכנית רצה, ובשורה מתחת לטבלה כתוב "0 of M saving days bought". אחרי מחיקת ההפקדה החד-פעמית: שגיאה מעל התוצאות, "No fall came that buys: every deposit stayed in cash; lower the fall". עם **Savings vehicles** מסומן, שורת Market account בטבלת הקרנות היא החשבון בלי המזומן (‏Deposited הוא מה שנקנה), וב-Assumptions כתוב "Savings vehicles under a deposit rule: the funds get the deposits the rule bought; …".
+1631. **[ממשק]** ‏[TY4] ‏Glide: לכל טיקר שדה "‏SPY: weight on the sale day", ותיבה **In yearly steps**. עם SPY ‏60 ו-TLT ‏40, ומשקלים ביום המכירה SPY ‏20 ו-TLT ‏80: ‏Run, ובקיפול Assumptions מופיע "A glide path: each deposit buys the weights of its day, …". ‏Glide עם המשקלים של היום (‏60 ו-40) נותן בדיוק את ה-Net value של בלי glide.
+1632. **[ממשק]** ‏[TY4] ‏Planner › **Withdraw**, כשה-account הוא התוכנית של Market: עם Buy the dip יש warning "Buy the dip: the cash left went in on the last deposit day". עם value averaging, ‏Every year ו-Sell above the path: "Value averaging sold ₪X above its path before the withdrawals: …". עם glide: "The withdrawals keep the mix's weights: the glide path ends on their first day".
+1633. **[ממשק]** ‏[TY4] ‏Withdraw עם **Run the deposit years in every realization** (שני השלבים) וכלל הפקדה: ‏Simulate רץ, וב-Assumptions מופיעות הערות הכלל, למשל "Buy the dip on every realization: …" ו-"The vehicles get the amounts value averaging decided for the account".
+1635. **[ממשק]** ‏[TY4] הקישור **Deposit rules** מתחת לטבלה פותח את דף הלמידה: הנוסחאות, וטבלת הדוגמה (‏2,000 שהופקדו שווים 4,000, ו-3,000 בהפקדות שוות).
+1637. **[ממשק]** ‏[TY4] ה-glide בצעדים שנתיים, בתוכנית קצרה משנה: המשקלים מגיעים ליעד רק ביום המכירה, ולפני כן כל ההפקדות קונות לפי משקלי היום.
 
 **‏TY7, עד ארבע אפשרויות על תקציב אחד (‏ADR 0206)**
-1639. ‏[TY7] ‏Planner › **Market**: מתחת לבורר האפשרויות יש כפתור חדש **Add an option**. לחיצה מוסיפה את אפשרות C, ומופיעה התיבה **Option C is the same as option A**, מסומנת. ב-Compare הכותרת היא "Planner: compare three options". לחיצה שנייה מוסיפה את D ("compare four options"), ואחרי ארבע הכפתור נעלם. אותו כפתור נמצא גם ב-**Apartment** וב-**Withdraw**.
-1640. ‏[TY7] ביטול הסימון של **Option C is the same as option A**: מתחת ל-**Option being edited** מופיע הרדיו **Option C**, והטפסים שלו מתחילים כהעתק של A. שינוי מחיר הדירה כש-C מוצגת ומעבר חזרה ל-A: ‏A לא השתנתה. אותו דבר ב-**Market** (הפקדות ותמהיל משלה).
-1641. ‏[TY7] ‏**Remove option D** ואחריו **Remove option C** מורידים את האחרונה. אם היא הוצגה, אפשרות A חוזרת למסך. כשמוסיפים אותה שוב, היא חוזרת כהעתק של A.
-1642. ‏[TY7] ‏Compare עם שלוש אפשרויות (‏C בברירת המחדל: דירה וחשבון): ‏**Compare**. מתחת לכרטיסים יש טבלה **Every option** עם שורה לכל אפשרות (למשל "C: Apartment and account"): ערך בסוף, ערך ריאלי, הציון לפי ה-objective והמקום. מתחתיה כתוב שעל אותו כסף, A ו-B בין יותר אפשרויות הם לא A ו-B לבד. הכרטיסים והכותרת הם של הזוג A ו-B ("Apartment against market: …").
-1643. ‏[TY7] ‏**Pair to study** (מופיע רק עם שלוש או ארבע אפשרויות, ‏**Options A and B** כברירת מחדל): בחירה ב-**Options A and C** מריצה שוב. הכותרת היא "Apartment against apartment and account: …", והכרטיסים, נקודות האיזון וה-tornado הם של A ו-C. בטבלה **Every option** הערכים לא זזים, כי התקציב אותו תקציב. חזרה ל-**Options A and B**: התוצאה חוזרת מיד, בלי המתנה. לחיצה על **Compare** שואלת את השרת מחדש.
-1644. ‏[TY7] ‏A ו-B בין שלוש לא שווים ל-A ו-B לבד: מורידים את C ומריצים Compare. אם יש יום שבו C הוציאה יותר משתיהן, הערכים של A ו-B משתנים, כי כל אחת השלימה עד הכי הרבה של כל האפשרויות. דף הלמידה (**The same money**, הסעיף "Three or four options") מראה דוגמה עם השלמות 100,000 ו-500,000 מול 0 ו-400,000.
-1645. ‏[TY7] ‏**Run history** עם שלוש אפשרויות: טבלה **Every option ranked** עם **P(best)**, ‏**Median** לפי ה-objective ועמודה **Beats A**, ‏**Beats B**, ‏**Beats C** (על האלכסון "—"). ‏P(best) של כל האפשרויות יחד הוא 100%, ו-Beats X של שורה מול עמודה ועוד ההפוך הוא 100%.
-1646. ‏[TY7] ‏Win map עם שלוש אפשרויות: בכל תא כתובה האות של האפשרות הטובה ביותר באותו תא (‏= כשיש תיקו בראש).
-1647. ‏[TY7] ‏**Simulate** עם שלוש אפשרויות: גם כאן טבלה **Every option ranked**, על העולמות, וההיסטוגרמה מציירת panel לכל אפשרות, בצבעים שלישי ורביעי (ירוק-טורקיז וכתום-חרדל), שונים מהכחול והכתום של A ו-B, בשני הנושאים.
-1648. ‏[TY7] ‏Saved scenarios: שמירה עם שלוש אפשרויות והזוג A ו-C, אחר כך Remove option C, וטעינה: חוזרות שלוש האפשרויות והזוג A ו-C. תרחיש שנשמר לפני הסבב נטען עם שתי אפשרויות בדיוק.
-1649. ‏[TY7] טפסים שנשמרו לפני הסבב (רענון של הדפדפן אחרי העדכון): ה-Planner נפתח עם שתי אפשרויות, ו-A ו-B כמו קודם. ההגדרות ב-Settings › Planner ממשיכות לחול גם על C ו-D כשהן לא "same as A".
-1650. ‏[TY7] כרטיס **Rent** של נקודות האיזון, עם שלוש אפשרויות שבשתיים מהן יש דירה, והזוג A ו-B כש-B בלי דירה: הכרטיס מראה שכר דירה אחד בלבד, של A. בזוג A ו-C (שתיהן עם דירה): שני שכרי דירה, וב-tooltip של הכרטיס כתוב "Both rents multiplied alike".
-1651. ‏[TY7] שתי אפשרויות בלבד: כל המספרים של Compare, ‏Run history ו-Simulate כמו לפני הסבב (נבדק מול הקלטה של שבע בקשות).
-1652. ‏[TY7] הבדיקות של הסבב על Windows:
-   ```powershell
-   cd $HOME\chartlab
-   cd backend; uv run python -m pytest tests/unit/planner tests/api/test_planner_scenario.py tests/api/test_planner_scenario_options.py tests/api/test_ty7_unchanged.py tests/unit/test_learn_pages.py tests/unit/test_guide.py -q; cd ..
-   cd frontend; npx vitest run src/planner src/store; npm run e2e -- --trace off e2e/planner.spec.ts e2e/planner-settings.spec.ts e2e/digits.spec.ts e2e/guide-coverage.spec.ts; cd ..
-   ```
-   צפוי: הכול passed. ב-GitHub › Actions כל ה-jobs של ה-push ירוקים, כולל Windows.
+
+1639. **[סרטון]** ‏[TY7] ‏Planner › **Market**: מתחת לבורר האפשרויות יש כפתור חדש **Add an option**. לחיצה מוסיפה את אפשרות C, ומופיעה התיבה **Option C is the same as option A**, מסומנת. ב-Compare הכותרת היא "Planner: compare three options". לחיצה שנייה מוסיפה את D ("compare four options"), ואחרי ארבע הכפתור נעלם. אותו כפתור נמצא גם ב-**Apartment** וב-**Withdraw**.
+1640. **[ממשק]** ‏[TY7] ביטול הסימון של **Option C is the same as option A**: מתחת ל-**Option being edited** מופיע הרדיו **Option C**, והטפסים שלו מתחילים כהעתק של A. שינוי מחיר הדירה כש-C מוצגת ומעבר חזרה ל-A: ‏A לא השתנתה. אותו דבר ב-**Market** (הפקדות ותמהיל משלה).
+1641. **[סרטון]** ‏[TY7] ‏**Remove option D** ואחריו **Remove option C** מורידים את האחרונה. אם היא הוצגה, אפשרות A חוזרת למסך. כשמוסיפים אותה שוב, היא חוזרת כהעתק של A.
+1643. **[ממשק]** ‏[TY7] ‏**Pair to study** (מופיע רק עם שלוש או ארבע אפשרויות, ‏**Options A and B** כברירת מחדל): בחירה ב-**Options A and C** מריצה שוב. הכותרת היא "Apartment against apartment and account: …", והכרטיסים, נקודות האיזון וה-tornado הם של A ו-C. בטבלה **Every option** הערכים לא זזים, כי התקציב אותו תקציב. חזרה ל-**Options A and B**: התוצאה חוזרת מיד, בלי המתנה. לחיצה על **Compare** שואלת את השרת מחדש.
+1644. **[ממשק]** ‏[TY7] ‏A ו-B בין שלוש לא שווים ל-A ו-B לבד: מורידים את C ומריצים Compare. אם יש יום שבו C הוציאה יותר משתיהן, הערכים של A ו-B משתנים, כי כל אחת השלימה עד הכי הרבה של כל האפשרויות. דף הלמידה (**The same money**, הסעיף "Three or four options") מראה דוגמה עם השלמות 100,000 ו-500,000 מול 0 ו-400,000.
+1645. **[ממשק]** ‏[TY7] ‏**Run history** עם שלוש אפשרויות: טבלה **Every option ranked** עם **P(best)**, ‏**Median** לפי ה-objective ועמודה **Beats A**, ‏**Beats B**, ‏**Beats C** (על האלכסון "—"). ‏P(best) של כל האפשרויות יחד הוא 100%, ו-Beats X של שורה מול עמודה ועוד ההפוך הוא 100%.
+1647. **[ממשק]** ‏[TY7] ‏**Simulate** עם שלוש אפשרויות: גם כאן טבלה **Every option ranked**, על העולמות, וההיסטוגרמה מציירת panel לכל אפשרות, בצבעים שלישי ורביעי (ירוק-טורקיז וכתום-חרדל), שונים מהכחול והכתום של A ו-B, בשני הנושאים.
+1649. **[ממשק]** ‏[TY7] טפסים שנשמרו לפני הסבב (רענון של הדפדפן אחרי העדכון): ה-Planner נפתח עם שתי אפשרויות, ו-A ו-B כמו קודם. ההגדרות ב-Settings › Planner ממשיכות לחול גם על C ו-D כשהן לא "same as A".
+1650. **[ממשק]** ‏[TY7] כרטיס **Rent** של נקודות האיזון, עם שלוש אפשרויות שבשתיים מהן יש דירה, והזוג A ו-B כש-B בלי דירה: הכרטיס מראה שכר דירה אחד בלבד, של A. בזוג A ו-C (שתיהן עם דירה): שני שכרי דירה, וב-tooltip של הכרטיס כתוב "Both rents multiplied alike".
 
 **‏OP1, תהליך אחד ו-bundle קטן יותר (‏ADR 0207)**
-1653. ‏[OP1] הלחיצה הכפולה הראשונה אחרי העדכון עדיין עולה בדרך הישנה, כי החלון קרא את `dev.ps1` לפני שהעדכון משך את החדש: קודם העדכון, ואחריו האפליקציה כמו קודם. סוגרים את החלון. בלחיצה הכפולה הבאה מופיעה בחלון פעם אחת השורה "==> The page's code changed: building it (a few seconds)", ואחריה הדפדפן נפתח על http://localhost:5173. רשימות המעקב, השרטוטים וההגדרות נשארים כמו שהיו, כי זו אותה כתובת.
-1654. ‏[OP1] מאותה הפעלה והלאה: ב-Task Manager רצים python אחד (uvicorn) ואף node, ואין שרת Vite.
-1655. ‏[OP1] סגירת החלון של האייקון עוצרת את האפליקציה. אם `install-agents.ps1` מותקן, תוך דקה ה-backend הנסתר מגיש שוב את http://localhost:5173: רענון בדפדפן מחזיר את האפליקציה, וההתראות וחשבונות הנייר ממשיכים לרוץ.
-1656. ‏[OP1] לחיצה כפולה כשה-backend הנסתר רץ: האייקון עוצר אותו ולוקח את המקום, והדף נפתח. לחיצה כפולה נוספת כשהחלון פתוח כותבת "ChartLab is already open at http://localhost:5173" ופותחת רק את הדפדפן.
-1657. ‏[OP1] הפעלה שנייה בלי שינוי בקוד: אין שורת build, והדף נפתח תוך כמה שניות.
-1658. ‏[OP1] ‏DevTools › Network עם Disable cache ורענון: ה-`index-*.js` הראשי שוקל כ-970 kB, לעומת כ-1,860 kB לפני הסבב. ‏`index.html` מגיע עם `Cache-Control: no-cache`, והקבצים ב-`/assets/` עם `immutable`.
-1659. ‏[OP1] בפתיחה ראשונה של טאב ב-side panel (חוץ מ-Watchlist) מופיע לרגע "Loading…" ואחריו התוכן. גם Settings נפתח בפעם הראשונה אחרי רגע קצר, וה-"?" בחלון ה-synthetic symbol מציג את דף הלימוד עם הנוסחאות (KaTeX).
-1660. ‏[OP1] פיתוח: `.\scripts\dev.ps1` עדיין מפעיל את Vite עם hot reload על 5173 ואת uvicorn עם `--reload` על 8000.
-1661. ‏[OP1] שרת ה-MCP והסקילים עדיין עונים על 8000. בדיקה לדוגמה: כלי של ChartLab ב-Claude Desktop, או הסקיל `chartlab-brief`.
-1662. ‏[OP1] הבדיקות של הסבב על Windows:
-   ```powershell
-   cd $HOME\chartlab
-   cd backend; uv run python -m pytest tests/unit/test_ui.py tests/unit/test_config.py tests/unit/test_local_only.py tests/unit/test_agent_settings.py -q; cd ..
-   cd frontend; npx vitest run src/App.test.tsx src/components/RightSidebar.test.tsx; npm run e2e -- --trace off e2e/smoke.spec.ts e2e/shell.spec.ts e2e/desk.spec.ts e2e/guide-coverage.spec.ts; cd ..
-   ```
-   צפוי: הכול passed. ב-GitHub › Actions כל ה-jobs של ה-push ירוקים, וגם השלב החדש "One process serves the page (Windows PowerShell)".
+
+1653. **[ידני]** ‏[OP1] הלחיצה הכפולה הראשונה אחרי העדכון עדיין עולה בדרך הישנה, כי החלון קרא את `dev.ps1` לפני שהעדכון משך את החדש: קודם העדכון, ואחריו האפליקציה כמו קודם. סוגרים את החלון. בלחיצה הכפולה הבאה מופיעה בחלון פעם אחת השורה "==> The page's code changed: building it (a few seconds)", ואחריה הדפדפן נפתח על http://localhost:5173. רשימות המעקב, השרטוטים וההגדרות נשארים כמו שהיו, כי זו אותה כתובת.
+1654. **[ידני]** ‏[OP1] מאותה הפעלה והלאה: ב-Task Manager רצים python אחד (uvicorn) ואף node, ואין שרת Vite.
+1655. **[ידני]** ‏[OP1] סגירת החלון של האייקון עוצרת את האפליקציה. אם `install-agents.ps1` מותקן, תוך דקה ה-backend הנסתר מגיש שוב את http://localhost:5173: רענון בדפדפן מחזיר את האפליקציה, וההתראות וחשבונות הנייר ממשיכים לרוץ.
+1656. **[ידני]** ‏[OP1] לחיצה כפולה כשה-backend הנסתר רץ: האייקון עוצר אותו ולוקח את המקום, והדף נפתח. לחיצה כפולה נוספת כשהחלון פתוח כותבת "ChartLab is already open at http://localhost:5173" ופותחת רק את הדפדפן.
+1657. **[ידני]** ‏[OP1] הפעלה שנייה בלי שינוי בקוד: אין שורת build, והדף נפתח תוך כמה שניות.
+1658. **[ידני]** ‏[OP1] ‏DevTools › Network עם Disable cache ורענון: ה-`index-*.js` הראשי שוקל כ-970 kB, לעומת כ-1,860 kB לפני הסבב. ‏`index.html` מגיע עם `Cache-Control: no-cache`, והקבצים ב-`/assets/` עם `immutable`.
+1659. **[ממשק]** ‏[OP1] בפתיחה ראשונה של טאב ב-side panel (חוץ מ-Watchlist) מופיע לרגע "Loading…" ואחריו התוכן. גם Settings נפתח בפעם הראשונה אחרי רגע קצר, וה-"?" בחלון ה-synthetic symbol מציג את דף הלימוד עם הנוסחאות (KaTeX).
+1660. **[ידני]** ‏[OP1] פיתוח: `.\scripts\dev.ps1` עדיין מפעיל את Vite עם hot reload על 5173 ואת uvicorn עם `--reload` על 8000.
+1661. **[ידני]** ‏[OP1] שרת ה-MCP והסקילים עדיין עונים על 8000. בדיקה לדוגמה: כלי של ChartLab ב-Claude Desktop, או הסקיל `chartlab-brief`.
 
 **‏TY8+TY9, ה-fan, ה-scatter, ה-waterfall ומפת נקודות האיזון ב-Compare (‏ADR 0208)**
-1663. ‏[TY9] ‏Planner › **Compare** › **Compare**: מתחת לתוצאות מופיעה כותרת חדשה **Where the end value comes from**, עם שני select-ים, **Values** (‏**Real (today's shekels)** כברירת מחדל) ו-**Steps** (‏**Detailed**). בגרף יש שורה לכל מדרגה (**Own money**, ‏**Top-ups**, ‏**Purchase tax**, ‏**Interest**, ‏**Rent**, ‏**Appreciation**, ‏**Gains tax**, ‏**Growth with dividends**, ‏**Inflation** ועוד), ובכל שורה פס לכל אפשרות בצבע שלה. השורה האחרונה היא **End value**.
-1664. ‏[TY9] ה-readout מעל ה-waterfall מראה בהתחלה "End value: Apartment ₪… · Market ₪…", אותם מספרים כמו הערך הריאלי בסוף בכרטיסים. ריחוף על שורה (למשל **Interest**) מראה את הסכום של כל אפשרות עם סימן (‏−₪… לעלות).
-1665. ‏[TY9] ‏**Steps** › **Grouped**: השורות מתקבצות ל-Own money, ‏Top-ups, ‏Interest and indexation, ‏Rent, ‏Costs and fees, ‏Taxes, ‏Growth ו-Inflation, ו-End value לא זז. ‏**Values** › **Nominal**: שורת **Inflation** נעלמת, ו-End value הוא הערך הנומינלי מהכרטיסים.
-1666. ‏[TY9] ‏**Draw the breakeven map**: הכפתור הופך ל-"Drawing the map…" עם פס התקדמות ו-**Cancel**, ואחרי כמה שניות מופיעה מפה: ‏Appreciation לרוחב (‏−2% עד 10%), ‏Market return לגובה (‏−2% עד 14%). תאים אפורים הם תיקו, כחול הוא יתרון לדירה, וכתום יתרון לשוק, בארבע דרגות לכל צד. יש קו בהיר שבו השתיים שוות, ונקודה של התוכנית כפי שהוקלדה. אם היא מחוץ למפה, היא מצוירת על הקצה ומתחת כתוב "Its point is off the map: it is drawn on the edge".
-1667. ‏[TY9] ריחוף על תא: ‏"Appreciation 4.00%, market return 5.00%: Apartment minus market ±₪…". המקרא מתחת למפה נותן את היתרון הגדול ביותר לכל צד. ‏**Values** › **Nominal** משנה גם את המפה. ‏**Cancel** באמצע הציור עוצר אותו, והתוצאות של Compare נשארות.
-1668. ‏[TY9] לחיצה שנייה על **Draw the breakeven map** לאותה תוכנית מחזירה את המפה מיד, בלי פס התקדמות. ‏**Run history** על אותה תוכנית: המפה נשארת על המסך. שינוי בטופס ו-**Compare**: המפה נעלמת עד שמציירים אותה שוב.
-1669. ‏[TY8] ‏**Run history**: אחרי כרטיסי ההיסטוריה יש כותרת **Net worth by month**. לכל אפשרות בזוג יש קו חציון, פס כהה (‏P25 עד P75) ופס בהיר (‏P10 עד P90). מתחתיו גרף **P(apartment > market) by month** עם קו 50% מקווקו. ריחוף על חודש מראה "Year N · Apartment ₪… (₪… to ₪…) · Market …", ובגרף השני את הסיכוי באותו חודש.
-1670. ‏[TY8] ה-P(apartment > market) בשנה האחרונה של הגרף שווה לכרטיס **P(apartment > market)** של ההיסטוריה. עם objective אחר (למשל **Net worth averaged over time**) הקו עוקב אחרי ה-objective, וההערה מתחת אומרת "By net worth averaged over time…". עם **Goal** או **Slope** ההערה אומרת שהסיכויים עוקבים אחרי השווי הנקי.
-1671. ‏[TY8] מתחת: **Apartment against market, one point each**, נקודה לכל חלון, עם אלכסון. ‏**Colour by** (‏**Market return** כברירת מחדל, ‏**Inflation**, ‏**Start year**) צובע את הנקודות בארבע דרגות לפי הרבעונים, ומתחת מקרא עם הטווחים. ריחוף על נקודה: "The start of 15/01/2010: Apartment ₪… · Market ₪… · Market return …%".
-1672. ‏[TY8] לחיצה על נקודה: הדף גולל אל **Net worth along the plan: The start of …**, והגרף מראה את השווי הנקי לאורך החלון הזה. הנקודה שנלחצה גדולה יותר, ויש כפתור **Back to the plan as typed** שמחזיר את הגרף של התוכנית. הכרטיסים לא משתנים.
-1673. ‏[TY8] ‏**Simulate** (‏Worlds 20): אותם שני גרפים על העולמות, וה-scatter עם **Colour by** של **Market return** ו-**Inflation** בלבד. לחיצה על נקודה: **Net worth along the plan: World 7**.
-1674. ‏[TY8] אותו עולם אחרי שינוי ב-Settings: מריצים Simulate, משנים את האינפלציה ב-Settings › Planner ולוחצים על World 3. המסלול הוא של העולם כפי שרץ (אותה אינפלציה, אותו seed ואותו מספר עולמות), לא של ההגדרה החדשה. גם המפה, אם מציירים אותה עכשיו, רצה על התוכנית שעל המסך.
-1675. ‏[TY8] עם שלוש אפשרויות: ב-fan הזוג מצויר עם פסים, והאפשרות השלישית כקו חציון מקווקו. מתחת יש גרף נוסף **P(best) by month** עם קו לכל אפשרות. ה-scatter מראה את הזוג שנבחר ב-**Pair to study**.
-1676. ‏[TY8, TY9] כל גרף חדש: גלגלת לזום, ‏Reset zoom, וכפתור **Download PNG** ששומר את הגרף עם המקרא שלו. בנושא בהיר (Settings › Appearance) המפה, ה-fan וה-waterfall קריאים, והאפור של התיקו בהיר.
-1677. ‏[TY8, TY9] דפי הלמידה: **The net worth fan**, ‏**One point per world or start**, ‏**Where the end value comes from** ו-**The breakeven map** נפתחים מהקישורים מתחת לגרפים. בכל אחד יש דוגמה (למשל ב-waterfall: ‏₪100,000 שהופכים ל-₪146,419 נומינלי ו-₪120,111 ריאלי), שבדיקה מחשבת.
-1678. ‏[TY8, TY9] הבדיקות של הסבב על Windows:
-   ```powershell
-   cd $HOME\chartlab
-   cd backend; uv run python -m pytest tests/unit/planner tests/api/test_planner_fan.py tests/api/test_planner_map.py tests/api/test_planner_waterfall.py tests/api/test_ty8_unchanged.py tests/property/test_fan_properties.py tests/unit/test_learn_pages.py tests/unit/test_guide.py -q; cd ..
-   cd frontend; npx vitest run src/planner src/styles; npm run e2e -- --trace off e2e/planner.spec.ts e2e/planner-settings.spec.ts e2e/digits.spec.ts e2e/guide-coverage.spec.ts; cd ..
-   ```
-   צפוי: הכול passed. ב-GitHub › Actions כל ה-jobs של ה-push ירוקים, כולל Windows.
+
+1663. **[סרטון]** ‏[TY9] ‏Planner › **Compare** › **Compare**: מתחת לתוצאות מופיעה כותרת חדשה **Where the end value comes from**, עם שני select-ים, **Values** (‏**Real (today's shekels)** כברירת מחדל) ו-**Steps** (‏**Detailed**). בגרף יש שורה לכל מדרגה (**Own money**, ‏**Top-ups**, ‏**Purchase tax**, ‏**Interest**, ‏**Rent**, ‏**Appreciation**, ‏**Gains tax**, ‏**Growth with dividends**, ‏**Inflation** ועוד), ובכל שורה פס לכל אפשרות בצבע שלה. השורה האחרונה היא **End value**.
+1665. **[ממשק]** ‏[TY9] ‏**Steps** › **Grouped**: השורות מתקבצות ל-Own money, ‏Top-ups, ‏Interest and indexation, ‏Rent, ‏Costs and fees, ‏Taxes, ‏Growth ו-Inflation, ו-End value לא זז. ‏**Values** › **Nominal**: שורת **Inflation** נעלמת, ו-End value הוא הערך הנומינלי מהכרטיסים.
+1666. **[ממשק]** ‏[TY9] ‏**Draw the breakeven map**: הכפתור הופך ל-"Drawing the map…" עם פס התקדמות ו-**Cancel**, ואחרי כמה שניות מופיעה מפה: ‏Appreciation לרוחב (‏−2% עד 10%), ‏Market return לגובה (‏−2% עד 14%). תאים אפורים הם תיקו, כחול הוא יתרון לדירה, וכתום יתרון לשוק, בארבע דרגות לכל צד. יש קו בהיר שבו השתיים שוות, ונקודה של התוכנית כפי שהוקלדה. אם היא מחוץ למפה, היא מצוירת על הקצה ומתחת כתוב "Its point is off the map: it is drawn on the edge".
+1667. **[ממשק]** ‏[TY9] ריחוף על תא: ‏"Appreciation 4.00%, market return 5.00%: Apartment minus market ±₪…". המקרא מתחת למפה נותן את היתרון הגדול ביותר לכל צד. ‏**Values** › **Nominal** משנה גם את המפה. ‏**Cancel** באמצע הציור עוצר אותו, והתוצאות של Compare נשארות.
+1668. **[ממשק]** ‏[TY9] לחיצה שנייה על **Draw the breakeven map** לאותה תוכנית מחזירה את המפה מיד, בלי פס התקדמות. ‏**Run history** על אותה תוכנית: המפה נשארת על המסך. שינוי בטופס ו-**Compare**: המפה נעלמת עד שמציירים אותה שוב.
+1669. **[ממשק]** ‏[TY8] ‏**Run history**: אחרי כרטיסי ההיסטוריה יש כותרת **Net worth by month**. לכל אפשרות בזוג יש קו חציון, פס כהה (‏P25 עד P75) ופס בהיר (‏P10 עד P90). מתחתיו גרף **P(apartment > market) by month** עם קו 50% מקווקו. ריחוף על חודש מראה "Year N · Apartment ₪… (₪… to ₪…) · Market …", ובגרף השני את הסיכוי באותו חודש.
+1670. **[ממשק]** ‏[TY8] ה-P(apartment > market) בשנה האחרונה של הגרף שווה לכרטיס **P(apartment > market)** של ההיסטוריה. עם objective אחר (למשל **Net worth averaged over time**) הקו עוקב אחרי ה-objective, וההערה מתחת אומרת "By net worth averaged over time…". עם **Goal** או **Slope** ההערה אומרת שהסיכויים עוקבים אחרי השווי הנקי.
+1671. **[ממשק]** ‏[TY8] מתחת: **Apartment against market, one point each**, נקודה לכל חלון, עם אלכסון. ‏**Colour by** (‏**Market return** כברירת מחדל, ‏**Inflation**, ‏**Start year**) צובע את הנקודות בארבע דרגות לפי הרבעונים, ומתחת מקרא עם הטווחים. ריחוף על נקודה: "The start of 15/01/2010: Apartment ₪… · Market ₪… · Market return …%".
+1672. **[ממשק]** ‏[TY8] לחיצה על נקודה: הדף גולל אל **Net worth along the plan: The start of …**, והגרף מראה את השווי הנקי לאורך החלון הזה. הנקודה שנלחצה גדולה יותר, ויש כפתור **Back to the plan as typed** שמחזיר את הגרף של התוכנית. הכרטיסים לא משתנים.
+1673. **[ממשק]** ‏[TY8] ‏**Simulate** (‏Worlds 20): אותם שני גרפים על העולמות, וה-scatter עם **Colour by** של **Market return** ו-**Inflation** בלבד. לחיצה על נקודה: **Net worth along the plan: World 7**.
+1675. **[ממשק]** ‏[TY8] עם שלוש אפשרויות: ב-fan הזוג מצויר עם פסים, והאפשרות השלישית כקו חציון מקווקו. מתחת יש גרף נוסף **P(best) by month** עם קו לכל אפשרות. ה-scatter מראה את הזוג שנבחר ב-**Pair to study**.
+1676. **[ממשק]** ‏[TY8, TY9] כל גרף חדש: גלגלת לזום, ‏Reset zoom, וכפתור **Download PNG** ששומר את הגרף עם המקרא שלו. בנושא בהיר (Settings › Appearance) המפה, ה-fan וה-waterfall קריאים, והאפור של התיקו בהיר.
+1677. **[ממשק]** ‏[TY8, TY9] דפי הלמידה: **The net worth fan**, ‏**One point per world or start**, ‏**Where the end value comes from** ו-**The breakeven map** נפתחים מהקישורים מתחת לגרפים. בכל אחד יש דוגמה (למשל ב-waterfall: ‏₪100,000 שהופכים ל-₪146,419 נומינלי ו-₪120,111 ריאלי), שבדיקה מחשבת.
 
 **‏OP2, ‏CI שמדלג על push של מסמכים בלבד (‏ADR 0209)**
-1679. ‏[OP2] ב-GitHub › Actions, ה-push של `928fddd2` (‏"docs(handoff): OP2's status...", רק `HANDOFF.md`) מראה רק את ה-workflow **Docs**, עם job אחד, **Document links**, שהיה ירוק תוך כדקה. אין לו ריצה של **CI**.
-1680. ‏[OP2] ריצת ה-**CI** של ה-push שלפניו, `75e25559`, עם הקוד, לא בוטלה בגלל ה-push של המסמכים: היא רצה עד הסוף, וכל ה-jobs שלה ירוקים, כולל Windows. גם ה-job ‏**End-to-end (Playwright, Chromium, ubuntu-latest)**, שנכשל ב-`1fac6d65` על `digits.spec.ts`, עובר שוב.
-1681. ‏[OP2] ב-push עם קוד, ה-static gates של **CI** (ב-ubuntu וב-Windows) כוללים את השורה "==> docs: links", ואחריה "Every relative link in the Markdown names a file that exists."
-1682. ‏[OP2] קישור שבור נתפס. מוסיפים זמנית קישור לקובץ שלא קיים, מריצים את הבודק ומחזירים:
+
+1679. **[ידני]** ‏[OP2] ב-GitHub › Actions, ה-push של `928fddd2` (‏"docs(handoff): OP2's status...", רק `HANDOFF.md`) מראה רק את ה-workflow **Docs**, עם job אחד, **Document links**, שהיה ירוק תוך כדקה. אין לו ריצה של **CI**.
+1680. **[ידני]** ‏[OP2] ריצת ה-**CI** של ה-push שלפניו, `75e25559`, עם הקוד, לא בוטלה בגלל ה-push של המסמכים: היא רצה עד הסוף, וכל ה-jobs שלה ירוקים, כולל Windows. גם ה-job ‏**End-to-end (Playwright, Chromium, ubuntu-latest)**, שנכשל ב-`1fac6d65` על `digits.spec.ts`, עובר שוב.
+1681. **[ידני]** ‏[OP2] ב-push עם קוד, ה-static gates של **CI** (ב-ubuntu וב-Windows) כוללים את השורה "==> docs: links", ואחריה "Every relative link in the Markdown names a file that exists."
+1682. **[ידני]** ‏[OP2] קישור שבור נתפס. מוסיפים זמנית קישור לקובץ שלא קיים, מריצים את הבודק ומחזירים:
    ```powershell
    cd $HOME\chartlab
    Add-Content README.md "`n[x](nope.md)"
@@ -1803,14 +1403,23 @@
    git checkout README.md
    ```
    צפוי: שורה `README.md:<מספר>: nope.md`, ואחריה "1 broken link(s): each names a file that does not exist.". אחרי `git checkout` הקובץ חוזר כמו שהיה.
-1683. ‏[OP2] הבדיקות של הסבב על Windows:
+
+**‏OP3, חוב הדמו: המיון, הסרטונים ויום הדמו (‏ADR 0210)**
+
+1684. **[ידני]** ‏[OP3] הסרטונים של Phase UT:
    ```powershell
    cd $HOME\chartlab
-   cd backend; uv run python -m pytest tests/unit/test_check_links.py -q; cd ..
-   .\scripts\test.ps1 -Static
-   cd frontend; npm run e2e -- --trace off e2e/digits.spec.ts; cd ..
+   .\scripts\demo-videos.ps1 UT
    ```
-   צפוי: הכול passed, ו-"All 8 gates passed.".
+   הבדיקות רצות על נתוני ה-E2E, בלי רשת, ואחר כך נפתח `data\demo-videos\index.html` עם שני סרטונים: "Phase UT in the order of the screens, dark" ו-"a window 960 wide, dark and light". בכל סרטון מופיעים בתחתית המסך המספר והשורה של הצעד (למשל "1477 — ..."), ומה שעל המסך תואם את השורה. ליד כל סרטון רשימת הצעדים שלו.
+1685. **[ידני]** ‏[OP3] אותו דבר ל-TY: `.\scripts\demo-videos.ps1 TY`. בדף שני סרטונים, "a resampled copy of a symbol (TY5)" ו-"the Planner: a target balance, a crisis first, four options, the waterfall", עם הצעדים 1574, ‏1575, ‏1585, ‏1617, ‏1639, ‏1641 ו-1663. הסרטונים של UT נשארים בדף.
+1686. **[ידני]** ‏[OP3] יום הדמו, כש-ChartLab רץ (האייקון):
+   ```powershell
+   cd $HOME\chartlab
+   .\scripts\demo-day.ps1
+   ```
+   מודפסת שורה לכל צעד של **[יום דמו]**: המספרים, ‏PASS, ‏FAIL או SKIP, וסיבה קצרה. אותו דבר נשמר ב-`data\demo-day.txt`. לפתוח את הקובץ ולוודא שאין בו סכום, שם של חשבון, החזקה או מפתח. אחר כך להדביק אותו ל-Claude.
+1687. **[ידני]** ‏[OP3] לעבור על "דמו שממתין לסוף": לכל צעד יש סימון (**[סרטון]**, ‏**[ממשק]**, ‏**[יום דמו]** או **[ידני]**), חוץ מצעדי ההכנה. ב-`docs/history/demo-archive.md` מתחת לכל צעד כתוב מה סגר אותו. לבחור שלושה צעדים סגורים ולבדוק שהסיבה נשמעת נכונה. אם סיבה לא נכונה, לכתוב ל-Claude את המספר, והצעד יחזור לרשימה.
 
 ## כללים קבועים
 הכללים עצמם (שפה, ‏Git ומיזוג `origin/main` לפני push, ה-pipeline אחרי מימוש, סוף סבב ובדיקת ה-CI, ‏Smart App Control, נתונים, ‏Alpaca) נמצאים ב-`CLAUDE.md`, ולא חוזרים כאן (‏V8-8). כאן רק מה שאין שם:

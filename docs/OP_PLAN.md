@@ -12,7 +12,7 @@
 |---|---|---|
 | OP1 | One process and a smaller bundle: the backend serves the built page on http://localhost:5173 beside the API on 8000; the desktop shortcut and the background task start it; the page is rebuilt when its code changed; the first download about half | done 2026-12-20, ADR 0207 |
 | OP2 | A CI that skips docs-only commits: a push of documents only runs a short check of their links, never in place of the last code push's full run | done 2026-12-20, ADR 0209 |
-| OP3 | The demo debt: the 895 pending demo steps in `HANDOFF.md` checked in a few sittings on real data, and a rule for the demos after | planned |
+| OP3 | The demo debt: the 953 pending demo steps in `HANDOFF.md` sorted (closed by a test, or left for the eye), the demo day on real data and the videos on the E2E data, and a rule for the demos after | done 2026-12-20, ADR 0210 |
 
 ## OP1 — one process and a smaller bundle
 - **The app:** `uv run python -m app.serve` (from `backend/`) binds 127.0.0.1:8000 and the page's port 5173 on both
@@ -61,5 +61,37 @@
 2. **What a docs-only push runs:** a short link check (one ubuntu job), which the full CI's static gates run too.
 3. **The end of a round:** two checks: the Docs run of the pushed commit and the newest full CI run.
 
-## Questions before OP3
-Asked at the start of the round.
+## Answers (2026-12-20, before OP3)
+953 demo steps were pending in `HANDOFF.md` (the plan's 895 counted only three- and four-digit step numbers).
+1. **What closes an old step:** an automated test (E2E, vitest or pytest) that asserts its result, named beside it;
+   every other step waits for the user's eye: in a video, on the demo day or by hand.
+2. **Steps already covered:** the per-round lists that a combined track covers (UX 123 to 222 by 244 to 270, UT
+   1267 to 1460 by 1475 to 1487) and the "tests on Windows" steps that CI runs go to the archive, each checked
+   first.
+3. **The tools:** the demo day (one command on the user's data, a PASS/FAIL report and a short list for the eye)
+   and the videos (Playwright walks a phase's steps on the E2E data and records it, with each step's number and
+   text on the screen). The in-app checklist is left out: it changes screens and `app.db`.
+4. **The rule from now on (CLAUDE.md §9):** a round adds its steps to its phase's video test (an E2E test, so a
+   broken step fails CI) and its real-data checks to the demo day, and writes at most 5 steps for the eye in
+   `HANDOFF.md`; one demo at the end of each phase, and the session stops for the user's approval.
+5. **The videos:** made by a command on the user's machine (`scripts/demo-videos`) into `data/demo-videos`, with
+   a page that lists them; CI runs the same tests without recording.
+6. **The scope:** OP3 builds the demo day, the videos' runner, the triage of every step and the rule, with videos of
+   Phase TY and Phase UT as a pilot; the other phases' videos in OP4 and after, two or three a session.
+7. **The demo day's report:** `data/demo-day.txt`, not in git: step numbers, PASS or FAIL and a short reason, no
+   holdings, amounts or keys; the user pastes it into the session.
+8. **Where the list lives:** `HANDOFF.md` keeps only the open steps, in Hebrew, with their numbers; the closed ones
+   move as they are to `docs/history/demo-archive.md` (Hebrew, like the handoff log), each with what closed it.
+
+## OP3 — the demo debt
+- **The triage:** each of the 953 steps read against the code and the tests and given one class (ADR 0210 has the
+  classes and the numbers): 227 closed and moved as they are, each with what closed it, to
+  `docs/history/demo-archive.md` (Hebrew); 726 left in `HANDOFF.md` with their numbers, each marked **[סרטון]**,
+  **[ממשק]**, **[יום דמו]** or **[ידני]**, and a Hebrew note under the steps whose text no longer matches the app.
+- **The walkthroughs:** `frontend/e2e/demo.ts` (`demoStep`, `saveDemo`), `demo-ut.spec.ts` (Phase UT in the order of
+  the screens, and a window 960 wide) and `demo-ty.spec.ts` (TY5's resampled copy, TY6's Planner); ordinary E2E
+  tests. `scripts/demo-videos [PHASE]` records them with `DEMO_VIDEO=1` into `data/demo-videos`.
+- **The demo day:** `scripts/demo_day.py` behind `scripts/demo-day.ps1` / `.sh`: read-only checks of the real-data
+  steps through the running app's API, `data/demo-day.txt` with PASS, FAIL or SKIP by step number and no amounts,
+  holdings or keys.
+- **The rule:** `CLAUDE.md` §9 step 6; the cleanup pipeline now runs before the demo.

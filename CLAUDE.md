@@ -20,8 +20,9 @@
   (e.g. "נוסיף את ה-EMA ל-registry"). Math as LaTeX/plain notation, not translated.
 - Code blocks and command output stay in English. Never translate code.
 - **Everything committed to the repo is English** (code, comments, docstrings, UI text, commit messages, README, docs,
-  this file). **Exception: `HANDOFF.md` is written in Hebrew** (technical terms, paths, commands in English), and so is
-  `docs/history/handoff-log.md` (its older logs, moved there as they were on 2026-11-30).
+  this file). **Exception: `HANDOFF.md` is written in Hebrew** (technical terms, paths, commands in English), and so are
+  `docs/history/handoff-log.md` (its older logs, moved there as they were on 2026-11-30) and
+  `docs/history/demo-archive.md` (the demo steps that are closed, moved there as they were, OP3).
 - The app UI is English only.
 
 ## 2. Project
@@ -68,6 +69,8 @@ Treat every indicator like a DUT (golden model, directed + property tests, score
 | Put `app.db` back as before the last schema upgrade and pin the code to the commit that read it (ChartLab closed; the replaced file is kept; back to the newest: `git switch main`, AB3) | `.\scripts\rollback.ps1` | `./scripts/rollback.sh` |
 | Write the `app.db` fixture of the current schema version (`backend/tests/fixtures/appdb/app-v<N>.db`, synthetic, AB3) | `cd backend; uv run python ..\scripts\make_appdb_fixture.py` | same with `../scripts/` |
 | Retake the user guide's screenshots (`docs/guide/img`, on the E2E data) | `.\scripts\guide-shots.ps1` | `./scripts/guide-shots.sh` |
+| Record the demo walkthroughs on the E2E data (`frontend/e2e/demo-<phase>.spec.ts`), one video each, into `data/demo-videos` with a page that lists them (no network; one phase: `TY`, OP3) | `.\scripts\demo-videos.ps1 [Phase]` | `./scripts/demo-videos.sh [PHASE]` |
+| The demo day, ChartLab running: every demo step that needs your real data checked through the app's API, PASS or FAIL by step number (saves `data/demo-day.txt`: no amounts, holdings or keys; paste it into the session, OP3) | `.\scripts\demo-day.ps1` | `./scripts/demo-day.sh` |
 | Backend tests | `cd backend; uv run python -m pytest` | same |
 | Backend tests: one shard as CI runs it / the time budgets / the nightly random search (ADR 0174) | `uv run python -m pytest --shard 2/6` / `uv run python -m pytest -m perf --perf` / `$env:HYPOTHESIS_PROFILE='nightly'; uv run python -m pytest -m hypothesis` | same / same / `HYPOTHESIS_PROFILE=nightly uv run python -m pytest -m hypothesis` |
 | Rebuild the shards' file times from JUnit reports (CI's `junit-*` artifacts) | `cd backend; uv run python ..\scripts\test_durations.py <junit.xml>...` | same with `../scripts/` |
@@ -88,7 +91,7 @@ ruff), never `uv run <tool>`. The user's Windows blocks the unsigned launcher `.
 - `strategies/` — the user's Python strategies (`SPEC` + `signals(bars, params, ind)`, ADR 0036), in git.
 - `frontend/` — React app (`src/api`, `src/chart`, `src/drawings`, `src/components`, `src/markets`, `src/planner`, `src/research`, `src/store`, `src/styles`, `src/test`), `e2e/`.
 - `docs/` — `ROADMAP.md`, `ARCHITECTURE.md`, `TRADINGVIEW_RESEARCH.md`, `adr/`, `indicators/` (learn pages).
-- `scripts/` — setup, dev, test, lint, update, gen-api in `.ps1` + `.sh`; `backfill`, `guide-shots`, `backup`, `restore`, `rollback`, `install-skills`, `install-mcp` (over `install_mcp.py`), `research-universe` and `telegram-setup` in `.ps1` + `.sh`; `make-fixtures.ps1`, `install-shortcut.ps1`, `install-collector.ps1`, `install-agents.ps1`, `agents-background.ps1`, `alpaca-keys.ps1`, `alpaca-probe.ps1`, `record-alpaca.ps1` (Windows only); `alpaca_stream_probe.py`, `alpaca_crypto_probe.py`, `alpaca_auctions_probe.py`, `alpaca_news_probe.py`, `check_universe.py`, `research_universe.py`, `qb_real_run.py`, `lp_real_run.py`, `xy_real_run.py` (the user's machine); `make_appdb_fixture.py`; `check_links.py` (the documents' links, OP2).
+- `scripts/` — setup, dev, test, lint, update, gen-api in `.ps1` + `.sh`; `backfill`, `guide-shots`, `backup`, `restore`, `rollback`, `install-skills`, `install-mcp` (over `install_mcp.py`), `research-universe`, `telegram-setup`, `demo-videos` and `demo-day` (over `demo_day.py`) in `.ps1` + `.sh`; `make-fixtures.ps1`, `install-shortcut.ps1`, `install-collector.ps1`, `install-agents.ps1`, `agents-background.ps1`, `alpaca-keys.ps1`, `alpaca-probe.ps1`, `record-alpaca.ps1` (Windows only); `alpaca_stream_probe.py`, `alpaca_crypto_probe.py`, `alpaca_auctions_probe.py`, `alpaca_news_probe.py`, `check_universe.py`, `research_universe.py`, `qb_real_run.py`, `lp_real_run.py`, `xy_real_run.py` (the user's machine); `make_appdb_fixture.py`; `check_links.py` (the documents' links, OP2).
 - `.github/workflows/` — CI (a push to `main`: static gates, frontend tests + build and pytest in 6 shards, each on ubuntu + windows; e2e on ubuntu, and on windows a subset; nightly and by hand: every e2e spec on windows, coverage, the random Hypothesis search and the time budgets, ADR 0174). Docs (`docs.yml`): a push that changes Markdown or `docs/` checks its links; a push of documents only (the root's Markdown and `docs/`, not `docs/indicators` or `docs/guide`) runs Docs alone, not CI (OP2, ADR 0209).
 
 ## 5. Conventions
@@ -152,7 +155,7 @@ ruff), never `uv run <tool>`. The user's Windows blocks the unsigned launcher `.
   current docs before relying on them; record changes in an ADR.
 - **Post-implementation cleanup pipeline (HARD RULE, user's standing instruction 2026-11-23).** After every round or
   task that **implements** something (new features, indicators, UI, fixes that add code), once the round's work is
-  committed and before the demo checklist, run these skills in this order, unless the user says otherwise:
+  committed and before the demo, run these skills in this order, unless the user says otherwise:
   1. `ponytail` (default level `full`) over the round's changes: cut over-engineering, dead code, needless
      abstraction and bloat; keep the smallest code that fully solves the round.
   2. `code-review` at `high` on the round's commits, as an explicit range (e.g. `<commit before the round>..HEAD`;
@@ -183,9 +186,19 @@ ruff), never `uv run <tool>`. The user's Windows blocks the unsigned launcher `.
      decision 2026-12-20), it has the Docs run alone: check it, and the newest full CI run on `main`, which holds
      the round's code (`gh api "repos/tamirgabgab/trade-nig-view/actions/workflows/ci.yml/runs?branch=main&event=push&per_page=1"`).
      Both must be green.
-  6. Give the demo checklist in Hebrew; STOP and wait for approval. **Until the remaining rounds are done (user's
-     instruction, 2026-12-03):** a round's demo checklist goes to `HANDOFF.md` ("דמו שממתין לסוף") instead of
-     waiting for the user's check; after the last round, give every pending round's demo at once.
+  6. **The demo (OP3, ADR 0210; user's decision 2026-12-20).** A round's demo goes where it is checked, not into a
+     long list:
+     - each step the user would watch in the app becomes a `demoStep(page, '<number>', '<line>', ...)` of its phase's
+       walkthrough, `frontend/e2e/demo-<phase>.spec.ts`, which does the step and asserts its result on the E2E
+       data. It is an E2E test, so a step that breaks fails CI; `scripts/demo-videos` records it;
+     - each check on the user's real data becomes a check of `scripts/demo_day.py`, with its step numbers (PASS or
+       FAIL and a short reason, never an amount, a holding or a key);
+     - only what needs the user's eye or hands (Windows, Telegram, Claude Desktop, market hours, a judgement on
+       real data) is written in `HANDOFF.md` ("דמו שממתין לסוף"), in Hebrew: **at most 5 steps a round**, numbered
+       after the last.
+     At the end of a **phase**: one demo, in Hebrew: its videos (`scripts/demo-videos <phase>`), the demo day and
+     those steps; STOP and wait for the user's approval. A step that is closed (by a test that asserts it, or by
+     the user) moves as it is to `docs/history/demo-archive.md`, with what closed it.
 - **Every PowerShell block given to the user** (a demo checklist, a command to run) starts with `cd $HOME\chartlab`,
   so it runs from the app's folder wherever the terminal opened (user's instruction, 2026-12-02).
 - Git: **all work goes to `main`** (user's standing instruction, 2026-11-22). Commit on `main` and push to
@@ -218,4 +231,4 @@ instructions. No key is written, logged or sent to the frontend.
 - [ ] Docs updated (ROADMAP checkboxes, README features, ARCHITECTURE/ADR if design changed)
 - [ ] User guide updated for every control added or changed (`docs/guide`, `controls.json`, screenshots)
 - [ ] `HANDOFF.md` updated (Hebrew) incl. session log
-- [ ] Demo checklist written (Hebrew) and committed work pushed
+- [ ] Demo steps in the phase's walkthrough and the demo day; at most 5 for the eye in `HANDOFF.md` (Hebrew); committed work pushed
