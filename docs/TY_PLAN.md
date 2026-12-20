@@ -437,8 +437,8 @@ a switch to grouped).
 | The scatter's colour | A select of start year, inflation and market return; market return by default. |
 | History and worlds | Two scatters, each in its own results (Run history's windows, Simulate's worlds). |
 | The fan with three or four options | The chosen pair as bands, the other options as a median line each. |
-| P(A > B) by month for a goal or a slope | By the real net worth: a goal and a slope have no value before the end, so their months use the net worth and their last month the objective. |
-| The waterfall's detail | Detailed by default (each cost on its own step), with a select that groups the steps (costs of the home, costs of the account, growth). |
+| P(A > B) by month for a goal or a slope | By the real net worth, the last month by the net end value (End value's p_win): a goal and a slope have no value on the way. A line under the chart says it is not the chosen objective. End value, average and drawdown follow their objective as if the plan ended that month, before the exit costs. |
+| The waterfall's detail | Detailed by default (own money, top-ups, purchase tax, purchase costs, interest, loan indexation, owner costs, rent, appreciation, selling costs, early repayment fee, betterment tax, deposit fees, commissions, account fees, dividend tax, gains tax, growth with dividends; a step zero in every option is left out), with a select that groups them: own money, top-ups, interest and indexation, costs and fees, taxes, rent, growth (appreciation and the market). |
 | Inflation in the real view | Each step in shekels of its own date's prices, and an Inflation step for what the time between that date and the end took. |
 | The map's grid | 13 × 17: the apartment's appreciation from −2 % to 10 % a year and the market's return from −2 % to 14 % a year, a step of one point. |
 | The map's axes | Fixed: appreciation × market return. |
