@@ -38,6 +38,7 @@ from collections.abc import Sequence
 from dataclasses import dataclass, replace
 from datetime import date
 from enum import StrEnum
+from typing import TYPE_CHECKING
 
 import numpy as np
 
@@ -56,6 +57,9 @@ from app.planner.market import (
     run_market,
 )
 from app.planner.xirr import xirr
+
+if TYPE_CHECKING:
+    from app.planner.deposit_rules import Glide
 
 AS_OF = "2026-12-03"
 #: The presets are 2026's: a ceiling moves with the CPI from this day.
@@ -355,11 +359,13 @@ def vehicle_parts(
     ceiling_cpi: CpiPath,
     ceiling_day: date = CEILING_DAY,
     moved: int = 0,
+    glide: Glide | None = None,
 ) -> list[VehicleParts]:
     """Each vehicle's parts on ``deposits`` (the rows ``account`` was run on, with the market
     account's ``fees`` and ``taxes``), until ``end``. ``cpi`` is the plan's index;
     ``ceiling_cpi`` the same index reaching ``ceiling_day``, the day the ceilings are given on,
-    and 1 January of the first year; ``moved``: ``ceilings``'."""
+    and 1 January of the first year; ``moved``: ``ceilings``'; ``glide``: the account's glide
+    path (TY4)."""
     n, k = len(deposits), len(assets)
     # The account's own fills, row by row: every part buys at its prices on its days.
     price = np.array([lot.price for lot in account.lots]).reshape(k, n).T
@@ -389,6 +395,7 @@ def vehicle_parts(
             cpi=cpi,
             fill_override=price[index],
             buy_days=bought[index],
+            glide=glide,
         )
 
     years = sorted({d.day.year for d in deposits})
@@ -436,6 +443,7 @@ def run_vehicles(
     taxes: Taxes,
     cpi: CpiPath,
     ceiling_cpi: CpiPath,
+    glide: Glide | None = None,
 ) -> list[VehicleResult]:
     """Each vehicle on ``deposits`` (the rows ``account`` was run on, with the market account's
     ``fees`` and ``taxes``), withdrawn as one sum on ``end``. ``cpi`` is the plan's index;
@@ -459,6 +467,7 @@ def run_vehicles(
         taxes=taxes,
         cpi=cpi,
         ceiling_cpi=ceiling_cpi,
+        glide=glide,
     ):
         vehicle, within, above = got.vehicle, got.within_rows, got.above_rows
         rate = vehicle.gains_tax

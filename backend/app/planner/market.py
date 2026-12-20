@@ -473,11 +473,17 @@ def decide(
     decided: list[tuple[int, float]] = []
     for j in np.flatnonzero((joins == m) & rule.decided).tolist():
         worth = 0.0
-        for a in range(len(p.used)):
-            # The earlier deposits not in the account yet are bought by now too.
-            waiting = float(p.per_g[a][:j][p.first_event[a][:j] >= m].sum())
-            bar = max(int(p.buy_index[a][j]) - 1, 0)  # the last close before the purchase
-            worth += (active[a] + waiting) * float(p.g_all[a][bar] * p.shekel[a][bar])
+        for a, asset in enumerate(p.used):
+            # The earlier deposits not in the account yet are bought by now too: those of an
+            # earlier bar at the last close before the purchase, those of its bar at their fill.
+            i = p.buy_index[a]
+            waiting = np.flatnonzero(p.first_event[a][:j] >= m)
+            same = waiting[i[waiting] >= i[j]]
+            bar = max(int(i[j]) - 1, 0)
+            held = active[a] + float(p.per_g[a][waiting[i[waiting] < i[j]]].sum())
+            worth += held * float(p.g_all[a][bar] * p.shekel[a][bar])
+            worth += float((p.units0[a][same] * p.prices[a][same] * asset.fx[i[same]]).sum())
+        worth *= kept  # after the sales already decided at this event
         amount = min(max(float(rule.target[j]) - worth, float(rule.least[j])), float(rule.most[j]))
         if amount < 0.0:
             kept *= 1.0 - min(-amount / worth, 1.0)

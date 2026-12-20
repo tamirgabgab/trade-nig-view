@@ -38,10 +38,13 @@ from app.api.deps import (
 from app.api.jobs import JobOut, Jobs, Tick, get_planner_jobs, job_out, no_tick
 from app.api.planner import (
     InvalidPlanError,
+    boi_rates,
     fees_of,
     filled,
     inflation_spec,
     load_mix,
+    rule_notes,
+    rule_of,
     schedule,
     tax_notes,
     taxes_of,
@@ -78,7 +81,8 @@ from app.models.planner import (
 )
 from app.models.settings import Planner
 from app.planner.data import Macro, MacroMemo, cpi_path
-from app.planner.deposits import EPOCH, Deposit, Recurring, add_months, day_number, expand
+from app.planner.deposit_rules import DepositRule, ruled
+from app.planner.deposits import EPOCH, Deposit, Recurring, add_months, day_number
 from app.planner.inflation import HISTORICAL_FROM, CpiPath, historical_cpi, reaching_back
 from app.planner.market import AssetData, PlanError, TaxBase
 from app.planner.notes import Assumption
@@ -157,6 +161,8 @@ class _Setup:
     plan: Plan
     one_off: list[Deposit]
     recurring: list[Recurring]
+    #: The Market tab's deposit rule and glide path (TY4).
+    rule: DepositRule
     first: dt.date
     switch: dt.date
     #: Months from the first day to the plan's end, rounded up.
@@ -228,7 +234,9 @@ def _setup(body: RetireRequest, service: BarService, macro: Macro, universe: Uni
         series["cpi"] = (cpi_history.days, cpi_history.values)
     panel = Panel(*panel_of(series))
     vehicles = _vehicles(body, first, macro)
-    notes = [*found, *equity_notes, *tax_notes(market), *law_note(account), *_notes(body, vehicles)]
+    rule = rule_of(market)
+    notes = [*found, *equity_notes, *tax_notes(market), *rule_notes(rule), *law_note(account),
+             *_notes(body, vehicles), *_rule_notes(rule)]  # fmt: skip
     if market.inflation != body.inflation:
         notes.append("Both phases follow this tab's inflation, not the Market tab's")
     if body.method not in HISTORY and taxes.base is TaxBase.CURRENCY:
@@ -268,6 +276,7 @@ def _setup(body: RetireRequest, service: BarService, macro: Macro, universe: Uni
         plan=plan_of(body, account, weights, 1.0),
         one_off=one_off,
         recurring=recurring,
+        rule=rule,
         first=first,
         switch=market.end,
         total=_months(first, add_months(market.end, body.months)),
@@ -379,6 +388,25 @@ def _notes(body: RetireRequest, vehicles: list[Vehicle]) -> list[str]:
     return [Assumption(n) for n in notes]
 
 
+def _rule_notes(rule: DepositRule) -> list[str]:
+    """What the Market tab's deposit rule and glide path do across both phases (TY4)."""
+    notes: list[str] = []
+    if rule.kind == "dip":
+        notes.append(
+            "Buy the dip on every realization: the cash left goes in on the last deposit day; it "
+            "earns history's Bank of Israel rate on the same dates (its last one after them), or "
+            "the rate and inflation scenario's"
+        )
+    if rule.kind == "value_averaging":
+        notes.append("The vehicles get the amounts value averaging decided for the account")
+    if rule.glide is not None:
+        notes.append(
+            "The withdrawals keep the mix's weights: the glide path ends on their first day (a "
+            "world of one modelled market holds no glide path)"
+        )
+    return [Assumption(n) for n in notes]
+
+
 def _searched(body: RetireRequest, alternative: int) -> bool:
     """The sustainable amount (a fixed rule) or the targets that last (a target rule) are looked
     for: the account's, and the vehicles' only when asked."""
@@ -440,13 +468,20 @@ def _realization(setup: _Setup, shift: int, number: int, reading: Reading) -> Re
         )
     one_off = [replace(d, day=add_months(d.day, shift)) for d in setup.one_off]
     recurring = [replace(r, start=add_months(r.start, shift)) for r in setup.recurring]
-    deposits = [d for d in expand(one_off, recurring, cpi) if d.day < switch]
+    # A world of one modelled market has no weights to glide.
+    rule = setup.rule if len(assets) == len(setup.mix) else replace(setup.rule, glide=None)
+    plan = ruled(
+        rule, one_off, recurring, cpi, switch, assets, lambda: boi_rates(cpi, macro), last_in=True
+    )
     # Every realization holds the plan's first-year ceilings in its own first year.
     moved = first.year - setup.first.year
     # Each path's own index (a world keeps its draws), back to 1 January of its first year.
     january = day_number(dt.date(first.year, 1, 1))
     ceiling_cpi = reaching_back(cpi, cpi_path(spec, january, start, macro, anchor=start))
-    return Realization(assets, deposits, first, switch, cpi, ceiling_cpi, first, moved)
+    return Realization(
+        assets, plan.deposits, first, switch, cpi, ceiling_cpi, first, moved, plan.averaging,
+        plan.glide,
+    )  # fmt: skip
 
 
 def _run(

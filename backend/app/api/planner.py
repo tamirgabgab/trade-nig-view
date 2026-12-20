@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import datetime as dt
 import zoneinfo
-from dataclasses import asdict, dataclass
+from dataclasses import asdict, dataclass, replace
 from http import HTTPStatus
 from typing import Annotated, Literal, Self
 
@@ -45,6 +45,7 @@ from app.planner.data import (
     timed_fills,
     usd_ils,
 )
+from app.planner.deposit_rules import DepositRule, Rates, Ruled, ruled
 from app.planner.deposits import Deposit, Recurring, day_number, expand
 from app.planner.fills import FillMode, Granularity
 from app.planner.home_data import MONTH_DAYS
@@ -62,6 +63,7 @@ from app.planner.market import (
 from app.planner.notes import Assumption, Noted
 from app.planner.rates_path import RateScenario, Step
 from app.planner.vehicles import CEILING_DAY, PRESETS, Kind, Vehicle, run_vehicles
+from app.planner.xirr import xirr
 
 router = APIRouter(tags=["planner"])
 
@@ -331,8 +333,56 @@ class VehiclesIn(BaseModel):
     provident_fund: VehicleIn = _preset(Kind.PROVIDENT_FUND)
 
 
+class DepositRuleIn(BaseModel):
+    """How the recurring deposits are decided (TY4, ADR 0205); the one-off ones are bought as
+    typed (``app.planner.deposit_rules``)."""
+
+    kind: Literal["as_typed", "value_averaging", "dip"] = "as_typed"
+    return_pct: float = Field(
+        default=5.0, gt=-50, le=50, description="Value averaging: the path's yearly return"
+    )
+    real: bool = Field(default=True, description="Value averaging: the return is above the CPI")
+    most_times: float = Field(
+        default=3.0, ge=0, le=100, description="Value averaging: at most this many times the "
+        "typed amount (0: no ceiling)"
+    )  # fmt: skip
+    sell: bool = Field(
+        default=False, description="Value averaging: sell above the path (needs the tax by year)"
+    )
+    fall_pct: float = Field(
+        default=10.0, ge=0, lt=100, description="Buy the dip: the fall from the peak that buys"
+    )
+    share_pct: float = Field(
+        default=100.0, gt=0, le=100, description="Buy the dip: the share of the cash it buys with"
+    )
+    spread_pct: float = Field(
+        default=0.5, ge=0, le=20, description="Buy the dip: the cash earns the Bank of Israel's "
+        "rate less this"
+    )  # fmt: skip
+    interest_tax_pct: Percent = Field(
+        default=15.0, description="Buy the dip: the tax on the cash's interest, each year"
+    )
+
+
+class GlideIn(BaseModel):
+    """The mix's weights moving to a target by the end (TY4): each deposit buys its day's
+    weights, a yearly rebalance its year end's."""
+
+    weights: list[Annotated[float, Field(ge=0)]] = Field(
+        min_length=1, max_length=60, description="The target weight of each asset, in the "
+        "mix's order, on the end day"
+    )  # fmt: skip
+    steps: bool = Field(default=False, description="By yearly steps instead of linearly")
+
+
 class MarketRequest(MarketOptionIn):
     end: dt.date
+    deposit_rule: DepositRuleIn | None = Field(
+        default=None, description="How the recurring deposits are decided (TY4); null: as typed"
+    )
+    glide: GlideIn | None = Field(
+        default=None, description="The weights move to a target by the end (TY4); null: none"
+    )
     equity: EquityPlanRequest | None = Field(
         default=None,
         description=(
@@ -412,6 +462,8 @@ class PathPoint(BaseModel):
     date: dt.date
     value: float
     deposited: float
+    cash: float = Field(default=0.0, description="Buy the dip: its cash, not in the value")
+    target: float | None = Field(default=None, description="Value averaging: the path")
 
 
 class Summary(BaseModel):
@@ -450,6 +502,35 @@ class VehicleOut(BaseModel):
     locked_until: dt.date | None = Field(description="A study fund not yet 6 years old")
 
 
+class RuleSideOut(BaseModel):
+    deposited: float = Field(description="The money put in (buy the dip: its cash's too)")
+    taken: float = Field(default=0.0, description="Sold above the path: what reached the hand")
+    net_value: float = Field(description="After the tax and the sale, with the dip's cash left")
+    xirr_net: float | None
+
+
+class SaleOut(BaseModel):
+    date: dt.date
+    amount: float = Field(description="What reached the hand, after the sell commission")
+
+
+class DepositRuleOut(BaseModel):
+    """A deposit rule beside plain deposits (TY4, ADR 0205)."""
+
+    kind: Literal["value_averaging", "dip"]
+    rule: RuleSideOut
+    plain: RuleSideOut = Field(
+        description="Value averaging: the same money in equal deposits on its dates; buy the "
+        "dip: every deposit as typed"
+    )
+    decided: int = Field(description="The deposits the rule decided")
+    cash: float = Field(default=0.0, description="Buy the dip: the cash left, after its tax")
+    interest: float = Field(default=0.0, description="Buy the dip: the cash's interest")
+    interest_tax: float = 0.0
+    bought: int = Field(default=0, description="Buy the dip: the saving days that bought")
+    sales: list[SaleOut] = Field(default=[], description="Value averaging's sales")
+
+
 class MarketResponse(Noted):
     assets: list[AssetDepth]
     earliest_start: dt.date = Field(description="The first day every asset of the mix has data")
@@ -471,6 +552,9 @@ class MarketResponse(Noted):
     path: list[PathPoint]
     equity_deposits: list[EquityDepositOut] = Field(
         default=[], description="The deposits the Equity tab's plans added (`equity`)"
+    )
+    deposit_rule: DepositRuleOut | None = Field(
+        default=None, description="Asked for: the deposit rule beside plain deposits (TY4)"
     )
     used: Used | None = Field(
         default=None, description="The worlds, seed, block and inflation it ran with (DEF8)"
@@ -570,6 +654,65 @@ def taxes_of(body: MarketOptionIn) -> Taxes:
     return Taxes(t.gains_pct / 100, t.dividend_pct / 100, t.base, t.timing, t.rebalance, t.shield)
 
 
+def rule_of(body: MarketRequest) -> DepositRule:
+    """A request's deposit rule and glide path, in fractions (TY4)."""
+    r, g = body.deposit_rule or DepositRuleIn(), body.glide
+    return DepositRule(
+        r.kind,
+        r.return_pct / 100,
+        r.real,
+        r.most_times,
+        r.sell,
+        r.fall_pct / 100,
+        r.share_pct / 100,
+        r.spread_pct / 100,
+        r.interest_tax_pct / 100,
+        None if g is None else tuple(g.weights),
+        g is not None and g.steps,
+    )
+
+
+def boi_rates(cpi: CpiPath, macro: Macro) -> Rates:
+    """The Bank of Israel's rate a dip's cash earns: a rate and inflation scenario's, else
+    history's (its last one after it)."""
+    if cpi.rate is not None:
+        return Rates(cpi.days, cpi.rate)
+    series = macro.get("boi_rate").data
+    return Rates(series.days, series.values / 100.0)
+
+
+def rule_notes(rule: DepositRule) -> list[str]:
+    """What a deposit rule and a glide path do, said on screen (TY4)."""
+    notes: list[str] = []
+    if rule.kind == "value_averaging":
+        real = " above the CPI" if rule.real else ""
+        most = f", at most {fmt(rule.most_times, 'count')} times it" if rule.most_times > 0 else ""
+        notes.append(
+            "Value averaging: each recurring deposit pays what brings the account, at the last "
+            f"close before it, to a path growing {fmt(rule.rate, 'fraction')} a year{real} "
+            f"from the typed deposits{most}; one-off deposits are bought as typed"
+        )
+        if rule.sell:
+            notes.append(
+                "Selling above the path: that share of the account is sold at the month end "
+                "the deposit would have joined, taxed in its year; the money leaves the plan"
+            )
+    elif rule.kind == "dip":
+        notes.append(
+            "Buy the dip: the recurring deposits wait in cash, earning the Bank of Israel's rate "
+            f"less {fmt(rule.spread, 'fraction')} (its interest taxed "
+            f"{fmt(rule.interest_tax, 'fraction')} each year), until the mix is "
+            f"{fmt(rule.fall, 'fraction')} below its peak; the totals above are the account's, "
+            "the cash left is in the rule's card"
+        )
+    if rule.glide is not None:
+        notes.append(
+            "A glide path: each deposit buys the weights of its day, moving from the mix's to "
+            "the target's on the end day; a yearly rebalance returns to its year end's"
+        )
+    return [Assumption(n) for n in notes]
+
+
 def tax_notes(body: MarketOptionIn) -> list[str]:
     """What a plan's tax choices simplify, said on screen (M4, ADR 0096)."""
     t, notes = body.taxes, list[str]()
@@ -637,6 +780,7 @@ def vehicles_of(body: MarketRequest, ran: Accumulated, macro: Macro) -> list[Veh
         taxes=taxes_of(body),
         cpi=ran.cpi,
         ceiling_cpi=ceiling_cpi,
+        glide=ran.ruled.glide,
     )
     return [VehicleOut(**asdict(v)) for v in got]
 
@@ -712,12 +856,20 @@ class Accumulated:
     cpi: CpiPath
     first: int
     last: int
+    #: The deposits under the request's rule (TY4).
+    ruled: Ruled
 
 
 def accumulate(
-    body: MarketRequest, service: BarService, macro: Macro, universe: Universe
+    body: MarketRequest,
+    service: BarService,
+    macro: Macro,
+    universe: Universe,
+    *,
+    last_in: bool = False,
 ) -> Accumulated:
-    """Run the deposits of a request into its mix until its end date."""
+    """Run the deposits of a request into its mix until its end date; ``last_in``: a dip's cash
+    left goes in on the last deposit day (the account is handed on)."""
     one_off, recurring = schedule(body)
     if not one_off and not recurring:
         raise PlanError("A plan needs at least one deposit")
@@ -727,16 +879,35 @@ def accumulate(
     first, last = day_number(min(starts)), day_number(body.end)
     cpi = cpi_path(inflation_spec(body.inflation), first, last, macro)
     every = expand(one_off, recurring, cpi)
-    deposits = [d for d in every if d.day < body.end]
 
     assets, fx, warnings = load_mix(body, service, macro, universe, first)
-    warnings.extend(tax_notes(body))
-    if len(deposits) < len(every):
+    rule = rule_of(body)
+    warnings.extend([*tax_notes(body), *rule_notes(rule)])
+    mix = [a.data for a in assets]
+    plan = ruled(
+        rule, one_off, recurring, cpi, body.end, mix, lambda: boi_rates(cpi, macro),
+        last_in=last_in,
+    )  # fmt: skip
+    if len(plan.typed) < len(every):
         warnings.append("Deposits on or after the end date are left out")
+    result = run_plan(body, service, assets, plan, plan.deposits, cpi)
+    return Accumulated(result, assets, fx, warnings, cpi, first, last, plan)
+
+
+def run_plan(
+    body: MarketRequest,
+    service: BarService,
+    assets: list[LoadedAsset],
+    plan: Ruled,
+    deposits: list[Deposit],
+    cpi: CpiPath,
+) -> MarketResult:
+    """The account of ``deposits`` with the request's costs and fills, ``plan``'s value averaging
+    when they are its own and its glide path."""
     rng = None if body.fill.seed is None else np.random.default_rng(body.fill.seed)
     fill = FillSpec(body.fill.mode, body.fill.granularity, rng)
     session_t, override, buy_days = timed_fills(service, assets, deposits, body.timezone, fill)
-    result = run_market(
+    return run_market(
         [a.data for a in assets],
         deposits,
         body.end,
@@ -747,8 +918,64 @@ def accumulate(
         session_t=session_t,
         fill_override=override,
         buy_days=buy_days,
+        averaging=plan.averaging if deposits is plan.deposits else None,
+        glide=plan.glide,
     )
-    return Accumulated(result, assets, fx, warnings, cpi, first, last)
+
+
+def rule_out(body: MarketRequest, service: BarService, ran: Accumulated) -> DepositRuleOut | None:
+    """The deposit rule beside plain deposits: value averaging's money in equal deposits on its
+    dates, or buy the dip's every deposit as typed (None: no rule)."""
+    plan, result = ran.ruled, ran.result
+    if plan.averaging is None and plan.dipped is None:
+        return None
+    decided = sum(plan.decided)
+    if plan.dipped is None:
+        spent = sum(row.amount for row, k in zip(result.deposits, plan.decided, strict=True) if k)
+        each = spent / decided if decided else 0.0
+        plain = [
+            replace(d, amount=each) if k else d
+            for d, k in zip(plan.typed, plan.decided, strict=True)
+        ]
+        plain = [d for d in plain if d.amount > 0]
+    else:
+        plain = plan.typed
+    other = run_plan(body, service, ran.assets, plan, plain, ran.cpi)
+    side = RuleSideOut(
+        deposited=other.deposited, net_value=other.net_value, xirr_net=other.xirr_net
+    )
+    if plan.dipped is None:
+        taken = sum(v for _, v in result.sales)
+        return DepositRuleOut(
+            kind="value_averaging",
+            rule=RuleSideOut(
+                deposited=result.deposited,
+                taken=taken,
+                net_value=result.net_value,
+                xirr_net=result.xirr_net,
+            ),
+            plain=side,
+            decided=decided,
+            sales=[SaleOut(date=_to_date(d), amount=v) for d, v in result.sales],
+        )
+    dipped = plan.dipped
+    worth = result.net_value + dipped.cash
+    days = [day_number(d.day) for d in plan.typed] + [ran.last]
+    flows = [-d.amount for d in plan.typed] + [worth]
+    return DepositRuleOut(
+        kind="dip",
+        rule=RuleSideOut(
+            deposited=sum(d.amount for d in plan.typed),
+            net_value=worth,
+            xirr_net=xirr(days, flows),
+        ),
+        plain=side,
+        decided=decided,
+        cash=dipped.cash,
+        interest=dipped.interest,
+        interest_tax=dipped.interest_tax,
+        bought=sum(dipped.bought),
+    )
 
 
 EQUITY_UNVERIFIED = Assumption(
@@ -804,6 +1031,14 @@ def _run(
         )
     years = (last - first) / 365.25
     growth = float(cpi.at(last) / cpi.at(first))
+    plan, path_days = ran.ruled, result.path_days
+    target = [None] * len(path_days) if plan.averaging is None else plan.averaging.on(path_days)
+    cash = [0.0] * len(path_days) if plan.dipped is None else plan.dipped.on(path_days, last)
+    deposited = (
+        result.path_deposited
+        if plan.dipped is None  # the dip's savings once saved, its cash's too
+        else [sum(d.amount for d in plan.typed if day_number(d.day) <= day) for day in path_days]
+    )
     return MarketResponse(
         assets=[_depth(a, last) for a in assets],
         earliest_start=max(first_day(a) for a in assets),
@@ -846,13 +1081,14 @@ def _run(
         years=[TaxYearOut(**asdict(y)) for y in result.years],
         vehicles=vehicles,
         path=[
-            PathPoint(date=_to_date(d), value=v, deposited=p)
-            for d, v, p in zip(
-                result.path_days, result.path_value, result.path_deposited, strict=True
+            PathPoint(date=_to_date(d), value=v, deposited=p, cash=c, target=t)
+            for d, v, p, c, t in zip(
+                path_days, result.path_value, deposited, cash, target, strict=True
             )
         ],
         warnings=warnings,
         equity_deposits=equity,
+        deposit_rule=rule_out(body, service, ran),
     )
 
 

@@ -9895,6 +9895,115 @@ export interface components {
             /** Lots */
             lots: components["schemas"]["LotOut"][];
         };
+        /**
+         * DepositRuleIn
+         * @description How the recurring deposits are decided (TY4, ADR 0205); the one-off ones are bought as
+         *     typed (``app.planner.deposit_rules``).
+         */
+        DepositRuleIn: {
+            /**
+             * Kind
+             * @default as_typed
+             * @enum {string}
+             */
+            kind: "as_typed" | "value_averaging" | "dip";
+            /**
+             * Return Pct
+             * @description Value averaging: the path's yearly return
+             * @default 5
+             */
+            return_pct: number;
+            /**
+             * Real
+             * @description Value averaging: the return is above the CPI
+             * @default true
+             */
+            real: boolean;
+            /**
+             * Most Times
+             * @description Value averaging: at most this many times the typed amount (0: no ceiling)
+             * @default 3
+             */
+            most_times: number;
+            /**
+             * Sell
+             * @description Value averaging: sell above the path (needs the tax by year)
+             * @default false
+             */
+            sell: boolean;
+            /**
+             * Fall Pct
+             * @description Buy the dip: the fall from the peak that buys
+             * @default 10
+             */
+            fall_pct: number;
+            /**
+             * Share Pct
+             * @description Buy the dip: the share of the cash it buys with
+             * @default 100
+             */
+            share_pct: number;
+            /**
+             * Spread Pct
+             * @description Buy the dip: the cash earns the Bank of Israel's rate less this
+             * @default 0.5
+             */
+            spread_pct: number;
+            /**
+             * Interest Tax Pct
+             * @description Buy the dip: the tax on the cash's interest, each year
+             * @default 15
+             */
+            interest_tax_pct: number;
+        };
+        /**
+         * DepositRuleOut
+         * @description A deposit rule beside plain deposits (TY4, ADR 0205).
+         */
+        DepositRuleOut: {
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "value_averaging" | "dip";
+            rule: components["schemas"]["RuleSideOut"];
+            /** @description Value averaging: the same money in equal deposits on its dates; buy the dip: every deposit as typed */
+            plain: components["schemas"]["RuleSideOut"];
+            /**
+             * Decided
+             * @description The deposits the rule decided
+             */
+            decided: number;
+            /**
+             * Cash
+             * @description Buy the dip: the cash left, after its tax
+             * @default 0
+             */
+            cash: number;
+            /**
+             * Interest
+             * @description Buy the dip: the cash's interest
+             * @default 0
+             */
+            interest: number;
+            /**
+             * Interest Tax
+             * @default 0
+             */
+            interest_tax: number;
+            /**
+             * Bought
+             * @description Buy the dip: the saving days that bought
+             * @default 0
+             */
+            bought: number;
+            /**
+             * Sales
+             * @description Value averaging's sales
+             * @default []
+             */
+            sales: components["schemas"]["SaleOut"][];
+        };
         /** DepthOut */
         DepthOut: {
             /**
@@ -13771,6 +13880,24 @@ export interface components {
             sounds?: components["schemas"]["Sounds"];
             notify?: components["schemas"]["Notify"];
             rail?: components["schemas"]["Rail"];
+        };
+        /**
+         * GlideIn
+         * @description The mix's weights moving to a target by the end (TY4): each deposit buys its day's
+         *     weights, a yearly rebalance its year end's.
+         */
+        GlideIn: {
+            /**
+             * Weights
+             * @description The target weight of each asset, in the mix's order, on the end day
+             */
+            weights: number[];
+            /**
+             * Steps
+             * @description By yearly steps instead of linearly
+             * @default false
+             */
+            steps: boolean;
         };
         /**
          * Granularity
@@ -18085,6 +18212,10 @@ export interface components {
              * Format: date
              */
             end: string;
+            /** @description How the recurring deposits are decided (TY4); null: as typed */
+            deposit_rule?: components["schemas"]["DepositRuleIn"] | null;
+            /** @description The weights move to a target by the end (TY4); null: none */
+            glide?: components["schemas"]["GlideIn"] | null;
             /** @description The Equity tab's plans (ES5): each lot's net on its sale day, the lots still held sold on the last bar before `end`, and the ESPP's refunds, added as deposits */
             equity?: components["schemas"]["EquityPlanRequest"] | null;
             /** @default {} */
@@ -18156,6 +18287,8 @@ export interface components {
              * @default []
              */
             equity_deposits: components["schemas"]["EquityDepositOut"][];
+            /** @description Asked for: the deposit rule beside plain deposits (TY4) */
+            deposit_rule?: components["schemas"]["DepositRuleOut"] | null;
             /** @description The worlds, seed, block and inflation it ran with (DEF8) */
             used?: components["schemas"]["Used"] | null;
         };
@@ -20551,6 +20684,17 @@ export interface components {
             value: number;
             /** Deposited */
             deposited: number;
+            /**
+             * Cash
+             * @description Buy the dip: its cash, not in the value
+             * @default 0
+             */
+            cash: number;
+            /**
+             * Target
+             * @description Value averaging: the path
+             */
+            target?: number | null;
         };
         /**
          * PathsOut
@@ -24397,6 +24541,27 @@ export interface components {
             /** Note */
             note: string | null;
         };
+        /** RuleSideOut */
+        RuleSideOut: {
+            /**
+             * Deposited
+             * @description The money put in (buy the dip: its cash's too)
+             */
+            deposited: number;
+            /**
+             * Taken
+             * @description Sold above the path: what reached the hand
+             * @default 0
+             */
+            taken: number;
+            /**
+             * Net Value
+             * @description After the tax and the sale, with the dip's cash left
+             */
+            net_value: number;
+            /** Xirr Net */
+            xirr_net: number | null;
+        };
         /** RulesStrategy */
         RulesStrategy: {
             /**
@@ -24604,6 +24769,19 @@ export interface components {
              *     }
              */
             betterment: components["schemas"]["BettermentIn"];
+        };
+        /** SaleOut */
+        SaleOut: {
+            /**
+             * Date
+             * Format: date
+             */
+            date: string;
+            /**
+             * Amount
+             * @description What reached the hand, after the sell commission
+             */
+            amount: number;
         };
         /**
          * Sample

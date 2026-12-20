@@ -40,7 +40,7 @@ history moves the plan, its lock and the birth date alike):
 from __future__ import annotations
 
 from collections.abc import Sequence
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from datetime import date
 
 import numpy as np
@@ -48,6 +48,7 @@ import numpy.typing as npt
 
 from app.models.bars import FloatArray
 from app.models.planner import EARLY_STUDY_TAX_PCT, RETIREMENT_AGE
+from app.planner.deposit_rules import Averaging, Glide
 from app.planner.deposits import Deposit, add_months, day_number
 from app.planner.fills import FillMode
 from app.planner.inflation import CpiPath
@@ -122,6 +123,9 @@ class Realization:
     ceiling_day: date
     #: Years the path is moved from the plan (a window of history): the frozen ceilings move too.
     moved: int = 0
+    #: The Market tab's deposit rule and glide path on this path (TY4).
+    averaging: Averaging | None = None
+    glide: Glide | None = None
 
 
 #: One part of one realization: its grid, its lots and the loss it carries.
@@ -169,11 +173,18 @@ def phase_one(terms: Terms, path: Realization, months: int) -> Switched:
             taxes=terms.taxes,
             fill=FillSpec(FillMode.CLOSE),
             cpi=path.cpi,
+            averaging=path.averaging,
+            glide=path.glide,
         )
+        # The vehicles get the amounts value averaging decided (zero ones are left out).
+        rows = [
+            replace(d, amount=row.amount)
+            for d, row in zip(path.deposits, market.deposits, strict=True)
+        ]
         vehicles = list(
             vehicle_parts(
                 path.assets,
-                path.deposits,
+                rows,
                 path.switch,
                 market,
                 vehicles=terms.vehicles,
@@ -183,6 +194,7 @@ def phase_one(terms: Terms, path: Realization, months: int) -> Switched:
                 ceiling_cpi=path.ceiling_cpi,
                 ceiling_day=path.ceiling_day,
                 moved=path.moved,
+                glide=path.glide,
             )
         )
     account = sample(path.assets, path.switch, months, terms.taxes, path.cpi, handed=True)

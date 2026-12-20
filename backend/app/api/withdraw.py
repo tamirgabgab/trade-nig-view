@@ -47,6 +47,7 @@ from app.api.planner import (
 )
 from app.data.bar_service import BarService
 from app.data.universe import Universe
+from app.display import fmt
 from app.macro.service import MacroService
 from app.models.bars import FloatArray
 from app.models.planner import ObjectiveIn, ObjectiveValue
@@ -559,8 +560,9 @@ def handed_over(
         raise PlanError("The withdrawals start on the day the Market tab's plan ends")
     notes: list[str] = []
     plan, _ = with_equity(plan, service, macro, universe, notes)
-    ran = accumulate(plan, service, macro, universe)
+    ran = accumulate(plan, service, macro, universe, last_in=True)
     ran.warnings.extend(n for n in notes if n not in ran.warnings)
+    ran.warnings.extend(handover_notes(ran))
     fees, result = fees_of(plan), ran.result
     account = Account(taxes_of(plan), fees, [a.data for a in ran.assets], ran.warnings, ran.fx)
     given = result.handover
@@ -570,6 +572,24 @@ def handed_over(
     cost = (1.0 - fees.sell) * value - sum(lot.gain for lot in lots)
     share = cost / value if value > 0 else 1.0
     return HandedOver(ran, account, lots, value, share, 0.0 if given is None else given.carried)
+
+
+def handover_notes(ran: Accumulated) -> list[str]:
+    """What a Market plan's deposit rule and glide path leave to the withdrawals (TY4)."""
+    notes: list[str] = []
+    if ran.result.sales:
+        taken = sum(v for _, v in ran.result.sales)
+        notes.append(
+            f"Value averaging sold {fmt(taken, 'money', currency='₪')} above its path before "
+            "the withdrawals: that money is not in the account handed over"
+        )
+    if ran.ruled.dipped is not None:
+        notes.append("Buy the dip: the cash left went in on the last deposit day")
+    if ran.ruled.glide is not None:
+        notes.append(
+            "The withdrawals keep the mix's weights: the glide path ends on their first day"
+        )
+    return notes
 
 
 def check(body: WithdrawRequest) -> None:

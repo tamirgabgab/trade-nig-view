@@ -24917,6 +24917,148 @@
         ],
         "title": "DepositOut"
       },
+      "DepositRuleIn": {
+        "properties": {
+          "kind": {
+            "type": "string",
+            "enum": [
+              "as_typed",
+              "value_averaging",
+              "dip"
+            ],
+            "title": "Kind",
+            "default": "as_typed"
+          },
+          "return_pct": {
+            "type": "number",
+            "maximum": 50.0,
+            "exclusiveMinimum": -50.0,
+            "title": "Return Pct",
+            "description": "Value averaging: the path's yearly return",
+            "default": 5.0
+          },
+          "real": {
+            "type": "boolean",
+            "title": "Real",
+            "description": "Value averaging: the return is above the CPI",
+            "default": true
+          },
+          "most_times": {
+            "type": "number",
+            "maximum": 100.0,
+            "minimum": 0.0,
+            "title": "Most Times",
+            "description": "Value averaging: at most this many times the typed amount (0: no ceiling)",
+            "default": 3.0
+          },
+          "sell": {
+            "type": "boolean",
+            "title": "Sell",
+            "description": "Value averaging: sell above the path (needs the tax by year)",
+            "default": false
+          },
+          "fall_pct": {
+            "type": "number",
+            "exclusiveMaximum": 100.0,
+            "minimum": 0.0,
+            "title": "Fall Pct",
+            "description": "Buy the dip: the fall from the peak that buys",
+            "default": 10.0
+          },
+          "share_pct": {
+            "type": "number",
+            "maximum": 100.0,
+            "exclusiveMinimum": 0.0,
+            "title": "Share Pct",
+            "description": "Buy the dip: the share of the cash it buys with",
+            "default": 100.0
+          },
+          "spread_pct": {
+            "type": "number",
+            "maximum": 20.0,
+            "minimum": 0.0,
+            "title": "Spread Pct",
+            "description": "Buy the dip: the cash earns the Bank of Israel's rate less this",
+            "default": 0.5
+          },
+          "interest_tax_pct": {
+            "type": "number",
+            "maximum": 100.0,
+            "minimum": 0.0,
+            "title": "Interest Tax Pct",
+            "description": "Buy the dip: the tax on the cash's interest, each year",
+            "default": 15.0
+          }
+        },
+        "type": "object",
+        "title": "DepositRuleIn",
+        "description": "How the recurring deposits are decided (TY4, ADR 0205); the one-off ones are bought as\ntyped (``app.planner.deposit_rules``)."
+      },
+      "DepositRuleOut": {
+        "properties": {
+          "kind": {
+            "type": "string",
+            "enum": [
+              "value_averaging",
+              "dip"
+            ],
+            "title": "Kind"
+          },
+          "rule": {
+            "$ref": "#/components/schemas/RuleSideOut"
+          },
+          "plain": {
+            "$ref": "#/components/schemas/RuleSideOut",
+            "description": "Value averaging: the same money in equal deposits on its dates; buy the dip: every deposit as typed"
+          },
+          "decided": {
+            "type": "integer",
+            "title": "Decided",
+            "description": "The deposits the rule decided"
+          },
+          "cash": {
+            "type": "number",
+            "title": "Cash",
+            "description": "Buy the dip: the cash left, after its tax",
+            "default": 0.0
+          },
+          "interest": {
+            "type": "number",
+            "title": "Interest",
+            "description": "Buy the dip: the cash's interest",
+            "default": 0.0
+          },
+          "interest_tax": {
+            "type": "number",
+            "title": "Interest Tax",
+            "default": 0.0
+          },
+          "bought": {
+            "type": "integer",
+            "title": "Bought",
+            "description": "Buy the dip: the saving days that bought",
+            "default": 0
+          },
+          "sales": {
+            "items": {
+              "$ref": "#/components/schemas/SaleOut"
+            },
+            "type": "array",
+            "title": "Sales",
+            "description": "Value averaging's sales",
+            "default": []
+          }
+        },
+        "type": "object",
+        "required": [
+          "kind",
+          "rule",
+          "plain",
+          "decided"
+        ],
+        "title": "DepositRuleOut",
+        "description": "A deposit rule beside plain deposits (TY4, ADR 0205)."
+      },
       "DepthOut": {
         "properties": {
           "covered_from": {
@@ -33229,6 +33371,33 @@
         "type": "object",
         "title": "General",
         "description": "How the app starts and tells the user things (DEF3, ADR 0123)."
+      },
+      "GlideIn": {
+        "properties": {
+          "weights": {
+            "items": {
+              "type": "number",
+              "minimum": 0.0
+            },
+            "type": "array",
+            "maxItems": 60,
+            "minItems": 1,
+            "title": "Weights",
+            "description": "The target weight of each asset, in the mix's order, on the end day"
+          },
+          "steps": {
+            "type": "boolean",
+            "title": "Steps",
+            "description": "By yearly steps instead of linearly",
+            "default": false
+          }
+        },
+        "type": "object",
+        "required": [
+          "weights"
+        ],
+        "title": "GlideIn",
+        "description": "The mix's weights moving to a target by the end (TY4): each deposit buys its day's\nweights, a yearly rebalance its year end's."
       },
       "Granularity": {
         "type": "string",
@@ -43284,6 +43453,28 @@
             "format": "date",
             "title": "End"
           },
+          "deposit_rule": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/DepositRuleIn"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "How the recurring deposits are decided (TY4); null: as typed"
+          },
+          "glide": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/GlideIn"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The weights move to a target by the end (TY4); null: none"
+          },
           "equity": {
             "anyOf": [
               {
@@ -43440,6 +43631,17 @@
             "title": "Equity Deposits",
             "description": "The deposits the Equity tab's plans added (`equity`)",
             "default": []
+          },
+          "deposit_rule": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/DepositRuleOut"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Asked for: the deposit rule beside plain deposits (TY4)"
           },
           "used": {
             "anyOf": [
@@ -48864,6 +49066,24 @@
           "deposited": {
             "type": "number",
             "title": "Deposited"
+          },
+          "cash": {
+            "type": "number",
+            "title": "Cash",
+            "description": "Buy the dip: its cash, not in the value",
+            "default": 0.0
+          },
+          "target": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Target",
+            "description": "Value averaging: the path"
           }
         },
         "type": "object",
@@ -56945,6 +57165,44 @@
         ],
         "title": "RuleOut"
       },
+      "RuleSideOut": {
+        "properties": {
+          "deposited": {
+            "type": "number",
+            "title": "Deposited",
+            "description": "The money put in (buy the dip: its cash's too)"
+          },
+          "taken": {
+            "type": "number",
+            "title": "Taken",
+            "description": "Sold above the path: what reached the hand",
+            "default": 0.0
+          },
+          "net_value": {
+            "type": "number",
+            "title": "Net Value",
+            "description": "After the tax and the sale, with the dip's cash left"
+          },
+          "xirr_net": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Xirr Net"
+          }
+        },
+        "type": "object",
+        "required": [
+          "deposited",
+          "net_value",
+          "xirr_net"
+        ],
+        "title": "RuleSideOut"
+      },
       "RulesStrategy": {
         "properties": {
           "description": {
@@ -57395,6 +57653,26 @@
         },
         "type": "object",
         "title": "SaleIn"
+      },
+      "SaleOut": {
+        "properties": {
+          "date": {
+            "type": "string",
+            "format": "date",
+            "title": "Date"
+          },
+          "amount": {
+            "type": "number",
+            "title": "Amount",
+            "description": "What reached the hand, after the sell commission"
+          }
+        },
+        "type": "object",
+        "required": [
+          "date",
+          "amount"
+        ],
+        "title": "SaleOut"
       },
       "Sample": {
         "properties": {

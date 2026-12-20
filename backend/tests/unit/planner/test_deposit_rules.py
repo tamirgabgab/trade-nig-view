@@ -24,7 +24,7 @@ from app.planner.market import (
     TaxTiming,
     run_market,
 )
-from tests.unit.planner.test_market import END, FLAT_CPI, NO_TAX, START, asset, business_days
+from tests.unit.planner.test_market import END, FLAT_CPI, START, asset, business_days
 
 CLOSE = FillSpec(FillMode.CLOSE)
 YEARLY_NO_TAX = Taxes(gains=0.0, dividend=0.0, timing=TaxTiming.YEARLY)
@@ -41,9 +41,9 @@ def _steps(prices: list[tuple[date, float]], symbol: str = "STP", weight: float 
 
 
 def _plan() -> list[Deposit]:
-    """A one-off deposit and a monthly saving, no two bought on the same bar."""
+    """Two one-off deposits, the second on a monthly saving's day (index 20, after it)."""
     return expand(
-        [Deposit(START, 10_000.0), Deposit(date(2021, 7, 15), 5_000.0)],
+        [Deposit(START, 10_000.0), Deposit(date(2021, 7, 31), 5_000.0)],
         [Recurring(date(2020, 1, 31), 1_500.0, count=34)],
     )
 
@@ -87,7 +87,8 @@ def golden_averaging(
 ) -> tuple[list[float], float]:
     """Value averaging as a calendar-day loop over lots, independent of ``averaging`` and the
     engines: the target as a double sum, each decided amount on its purchase day from the lots'
-    value on the bar before; returns the amounts and the account's value on the end day."""
+    value on the bar before and what that day's earlier deposits bought; returns the amounts
+    and the account's value on the end day."""
 
     def index(d: date) -> float:
         return 1.0 if cpi is None else float(cpi.at(day_number(d)))
@@ -112,15 +113,17 @@ def golden_averaging(
         d = day_number(day)
         s = int(np.searchsorted(assets[0].days, d, side="right")) - 1
         if assets[0].days[s] == d:  # one calendar for every asset
+            today = 0.0  # what today's earlier deposits buy, net of their fees
             for j in [j for j in pending if day_number(deposits[j].day) <= d]:
                 if decided[j]:  # before today's dividends: every lot's units on the bar before
-                    worth = sum(
+                    worth = today + sum(
                         lot["units"] * assets[int(lot["asset"])].close[s - 1]
                         * assets[int(lot["asset"])].fx[s - 1]
                         for lot in lots
                     )  # fmt: skip
                     most = most_times * amounts[j] if most_times > 0 else np.inf
                     amounts[j] = min(max(target[j] - worth, 0.0), most)
+                today += amounts[j] * (1 - fees.deposit) / (1 + fees.buy)
             for a, data in enumerate(assets):
                 gross = data.factor[s] / data.factor[s - 1]
                 gross *= (1 + data.dividend_yield) ** ((data.days[s] - data.days[s - 1]) / 365.25)
@@ -192,13 +195,22 @@ def test_the_decided_amounts_run_as_typed_give_the_same_account() -> None:
             assert getattr(ruled, name) == pytest.approx(getattr(typed, name), rel=1e-9), name
 
 
-def test_both_engines_decide_the_same_amounts_without_tax() -> None:
-    assets, deposits = _assets(4), _plan()
+@pytest.mark.parametrize("dividend", [0.0, 0.25])
+def test_both_engines_decide_the_same_amounts_without_a_gains_tax(dividend: float) -> None:
+    assets = _assets(4)
+    assets[0] = replace(assets[0], withheld=0.3)  # above the dividend tax: the larger is lost
+    deposits = _plan()
     fees = Fees(deposit=0.005, buy=0.001, management=0.01, monthly=5.0)
     rule = averaging(deposits, _recurring(deposits), 0.06, None, 3.0, sell=False)
-    end = run_market(assets, deposits, END, fees=fees, taxes=NO_TAX, cpi=FLAT_CPI, averaging=rule)
+    taxes = Taxes(gains=0.0, dividend=dividend)
+    kw = {"fees": fees, "cpi": FLAT_CPI, "averaging": rule}
+    end = run_market(assets, deposits, END, taxes=taxes, **kw)  # type: ignore[arg-type]
     yearly = run_market(
-        assets, deposits, END, fees=fees, taxes=YEARLY_NO_TAX, cpi=FLAT_CPI, averaging=rule
+        assets,
+        deposits,
+        END,
+        taxes=replace(taxes, timing=TaxTiming.YEARLY),
+        **kw,  # type: ignore[arg-type]
     )
     got = [row.amount for row in yearly.deposits]
     assert got == pytest.approx([row.amount for row in end.deposits], rel=1e-9, abs=1e-6)
@@ -215,7 +227,8 @@ def test_on_the_path_every_amount_is_the_typed_one() -> None:
 
 
 def test_an_amount_never_reads_a_later_bar() -> None:
-    # Changing every bar from a deposit's purchase on leaves its amount and the earlier ones.
+    # Changing every bar from a deposit's purchase on leaves its amount and the earlier ones,
+    # the one-off bought on its bar (index 19) included.
     assets, deposits = _assets(5), _plan()
     rule = averaging(deposits, _recurring(deposits), 0.05, None, 3.0, sell=False)
     base = run_market(assets, deposits, END, cpi=FLAT_CPI, averaging=rule)
@@ -373,6 +386,23 @@ def test_the_cash_earns_the_rate_less_the_spread_taxed_each_year_by_hand() -> No
     assert none.deposits == [Deposit(date(2022, 1, 3), 2_000.0)]
 
 
+def test_the_cash_keeps_the_tax_due_on_its_interest() -> None:
+    # 4 % a year on the cash, then a fall that buys everything: the year's tax due stays, and
+    # is paid from it; the last day pays it before all the rest goes in.
+    falling = _steps([(START, 10.0), (date(2021, 6, 15), 8.0)])
+    saving = _savings(date(2021, 2, 1), 6)
+    kw = {"rates": _rates(0.04), "spread": 0.0, "tax": 0.25, "fall": 0.1, "share": 1.0}
+    got = dip([falling], saving, [], END, **kw)  # type: ignore[arg-type]
+    assert got.bought == [False] * 5 + [True]
+    assert got.cash >= 0.0
+    assert got.interest_tax == pytest.approx(0.25 * got.interest, rel=1e-12)
+    handed = dip([falling], saving[:5], [], END, last_in=True, **kw)  # type: ignore[arg-type]
+    assert handed.cash == 0.0
+    assert sum(d.amount for d in handed.deposits) == pytest.approx(
+        5_000.0 + 0.75 * handed.interest, rel=1e-12
+    )
+
+
 def test_the_dip_buys_the_cash_when_the_mix_is_down_from_its_peak() -> None:
     falling = _steps([(START, 10.0), (date(2021, 3, 15), 8.5), (date(2021, 4, 15), 10.0)])
     saving = _savings(date(2021, 2, 1), 6)
@@ -420,3 +450,18 @@ def test_a_fall_never_reads_a_later_bar() -> None:
     assert after.falls != base.falls
     with pytest.raises(PlanError):
         dip(assets, saving, [], END, fall=1.0, rates=_rates(0.0), spread=0.0, tax=0.0, share=1.0)
+
+
+def test_the_dip_starts_where_every_asset_has_a_shekel_price() -> None:
+    # A plan on the mix's first bar has no close before it: no fall there (the index starts at
+    # 1), and none while a dollar asset has no rate yet.
+    kw = {"rates": _rates(0.0), "spread": 0.0, "tax": 0.0, "fall": 0.05, "share": 1.0}
+    falling = _steps([(START, 10.0), (date(2020, 3, 10), 9.0)])
+    saving = _savings(START, 4)
+    got = dip([falling], saving, [], END, **kw)  # type: ignore[arg-type]
+    assert got.falls == pytest.approx([0.0, 0.0, 0.0, 0.1])
+    late = falling.fx.copy()
+    late[falling.days < day_number(date(2020, 3, 20))] = np.nan
+    dollar = replace(_steps([(START, 20.0)], "USD"), fx=late)
+    mixed = dip([falling, dollar], saving, [], END, **kw)  # type: ignore[arg-type]
+    assert mixed.falls == pytest.approx([0.0, 0.0, 0.0, 0.0])
