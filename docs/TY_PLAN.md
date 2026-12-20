@@ -1,6 +1,6 @@
 # Phase TY — Trinity and yield: withdrawal rules, deposits, distributions, Home vs Market compared (plan)
 
-- Status: **in progress** (TY0, TY1 and TY5 done 2026-12-19; TY2, TY3, TY4, TY6 and TY7 done 2026-12-20); its place against XY17 and UT9 (the two phases' closes) is the user's call.
+- Status: **in progress** (TY0, TY1 and TY5 done 2026-12-19; TY2, TY3, TY4, TY6, TY7, TY8 and TY9 done 2026-12-20); its place against XY17 and UT9 (the two phases' closes) is the user's call.
 - Asked for by the user on 2026-12-19: a look at the Planner's Withdraw tab (the "Trinity" research of withdrawals
   and what is left), the tracking of the user's own sum, and the Home vs Market comparison (options A and B, their
   charts), then proposals that add real value there. Of 34 proposals the user picked 22 (1, 4, 5, 6, 7, 9, 10, 12,
@@ -110,8 +110,8 @@ change a vectorised engine's core (TY1, TY4, TY6) and the one that crosses the w
 | TY5 | A distribution from a chosen symbol; a synthetic twin (done 2026-12-19, ADR 0200) | 16, 20 | M | Opus 5.5, high | — |
 | TY6 | The generators in the worlds; stress scenarios (done 2026-12-20, ADR 0204) | 15, 19 | L | Opus 5.5, xhigh | TY5 |
 | TY7 | Three to four options (done 2026-12-20, ADR 0206) | 27 | L | Opus 5.5, xhigh | TY0 |
-| TY8 | The options' fan over time; the scatter of the worlds | 22, 23 | M | Opus 5.5, high | TY7 (or two options only) |
-| TY9 | The waterfall of the money; the two-dimensional breakeven map | 24, 25 | M | Opus 5.5, high | — |
+| TY8 | The options' fan over time; the scatter of the worlds (done 2026-12-20, ADR 0207) | 22, 23 | M | Opus 5.5, high | TY7 (or two options only) |
+| TY9 | The waterfall of the money; the two-dimensional breakeven map (done 2026-12-20, ADR 0207) | 24, 25 | M | Opus 5.5, high | — |
 | TY10 | The plan against reality | 30 | M–L | Opus 5.5, high | TY1 to TY3 (XY13 and XY16, done) |
 | TY11 | Model risk; the close: learn pages checked, the guide, one combined demo | 33, 34 | M | Opus 5.5, high | all |
 

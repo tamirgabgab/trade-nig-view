@@ -1014,8 +1014,8 @@ user's call. The questions before each round are in the plan.
 - [x] TY6 — K2's and K3's generators and TY5's sources in the Planner's worlds, several assets jointly; stress
   scenarios at the start of the plan
 - [x] TY7 — Three to four options
-- [ ] TY8 — The options' fan over time with P(A > B) by month; the scatter of the worlds with a click to a path
-- [ ] TY9 — The waterfall of where the money went; the two-dimensional breakeven map
+- [x] TY8 — The options' fan over time with P(A > B) by month; the scatter of the worlds with a click to a path
+- [x] TY9 — The waterfall of where the money went; the two-dimensional breakeven map
 - [ ] TY10 — The plan against reality: the actual balance on the saved fan, its percentile, P(success) from today
 - [ ] TY11 — Model risk (one plan on several world methods); the close: learn pages, the guide, one combined demo
 

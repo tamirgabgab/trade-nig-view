@@ -454,6 +454,12 @@ user's machine.
   cards, the breakeven rates and the sensitivity, and every option is ranked after a run (its end value and score),
   over history and over the worlds (P(best), P(X > Y), the median); the win map names the best option of each cell
   and the histogram draws a panel per option.
+- Compare's charts (TY8, TY9): after Run history or Simulate, each option's real net worth by month as P10 to P90
+  bands around its median with the chance that A is ahead of B (or each option is best) on each month, and a scatter
+  of A's result against B's, one point per window or world, coloured by the market's return, inflation or start
+  year, where a click draws that window's or world's paths; after a run, a waterfall from the money put in to the
+  end value, detailed or grouped, real or nominal, summing exactly, and on request a breakeven map of the apartment's
+  appreciation against the market's return with the line where the two end equal and the plan's own point.
 - Every Planner tab says what it answers before a run; a date the data cannot reach is marked under its field
   with a button that moves it to the first date that works; the results lead with the net value on the sale day,
   three numbers beside it and three groups.
