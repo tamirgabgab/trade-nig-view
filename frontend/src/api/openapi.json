@@ -11920,7 +11920,7 @@
           "planner"
         ],
         "summary": "List Tracked",
-        "description": "Every tracked plan, newest first, without its fan.",
+        "description": "Every tracked plan, the newest saved first (a balance put down does not move it), without\nits fan.",
         "operationId": "list_tracked_api_planner_tracked_get",
         "responses": {
           "200": {
