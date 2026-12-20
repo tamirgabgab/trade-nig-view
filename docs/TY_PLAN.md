@@ -427,3 +427,20 @@ Every answer is the recommended option, except the pairwise studies (a pair sele
 | Another pair | Runs again: a run computes the chosen pair's pairwise studies only; a pair already run comes back at once from the query cache. The response keeps its pair's fields (`x`, `y`) for the chosen pair. |
 | The mix of a top-up | An option without a mix invests its top-up in the mix of the first other option, in the order A to D, that has one: with two options today's rule. |
 | Withdraw's two plans side by side | Stay two: each option keeps its own Withdraw settings; the plan on screen is shown beside A's, and beside B's while A is on screen. |
+
+## Answers (2026-12-20, before TY8 and TY9)
+TY8 and TY9 run in one session. Every answer is the recommended option, except the waterfall's detail (detailed, with
+a switch to grouped).
+
+| Question | Answer |
+|---|---|
+| The scatter's colour | A select of start year, inflation and market return; market return by default. |
+| History and worlds | Two scatters, each in its own results (Run history's windows, Simulate's worlds). |
+| The fan with three or four options | The chosen pair as bands, the other options as a median line each. |
+| P(A > B) by month for a goal or a slope | By the real net worth: a goal and a slope have no value before the end, so their months use the net worth and their last month the objective. |
+| The waterfall's detail | Detailed by default (each cost on its own step), with a select that groups the steps (costs of the home, costs of the account, growth). |
+| Inflation in the real view | Each step in shekels of its own date's prices, and an Inflation step for what the time between that date and the end took. |
+| The map's grid | 13 × 17: the apartment's appreciation from −2 % to 10 % a year and the market's return from −2 % to 14 % a year, a step of one point. |
+| The map's axes | Fixed: appreciation × market return. |
+| Today's point on the map | The plan as typed: the yearly growth of the pair's first apartment's value until it is sold, and the yearly return in shekels of the pair's first account's mix over the same span (dividends in, before fees and tax). Its cell is not the run's difference, since the plan's paths are not constant rates; a line under the map says so. |
+| Real or nominal | One Values select (Real (today's shekels) by default, or Nominal) for the waterfall and the map; with an objective other than the end value the map is always real, and says why. |
