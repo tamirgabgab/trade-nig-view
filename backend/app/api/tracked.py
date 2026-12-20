@@ -142,10 +142,6 @@ class FromToday(Noted):
     rule: RuleNow | None
 
 
-def _day(start: dt.date, month: int) -> dt.date:
-    return add_months(start, month)
-
-
 def _lasting(depleted: IntArray) -> float:
     """The share of the worlds with no short month to the end."""
     return np.count_nonzero(depleted == 0) / len(depleted)
@@ -183,7 +179,7 @@ def _tracked(name: str, revision: int, document: Document) -> TrackedPlan:
     entries = [
         TrackedEntry(
             month=month,
-            day=_day(summary.start, month),
+            day=add_months(summary.start, month),
             balance=float(entry["balance"]),
             source=entry["source"],
             percentile=tracking.percentile(float(entry["balance"]), fan[month]),
@@ -194,7 +190,7 @@ def _tracked(name: str, revision: int, document: Document) -> TrackedPlan:
         **summary.model_dump(),
         plan=WithdrawSimulateRequest.model_validate(document["plan"]),
         survival=cast("float", document["survival"]),
-        days=[_day(summary.start, k) for k in range(summary.months + 1)],
+        days=[add_months(summary.start, k) for k in range(summary.months + 1)],
         bands=TrackedBands(**{f"p{b}": fan[:, b].tolist() for b in BANDS}),
         balances=entries,
     )
@@ -326,7 +322,7 @@ def from_today(
     _, document, request = _load(store, name)
     memo = MacroMemo(macro)
     balances = {int(m): float(e["balance"]) for m, e in _balances(document).items()}
-    days = np.array([day_number(_day(request.start, k)) for k in range(request.months + 1)])
+    days = np.array([day_number(add_months(request.start, k)) for k in range(request.months + 1)])
     try:
         made = simulated(request, service, memo, universe, memory)
         plan = plan_of(made.body, made.account, made.weights, made.body.cost_share_pct / 100)
@@ -359,7 +355,7 @@ def from_today(
             "fitted market may have moved since the save; the saved fan has not"
         ),
     ]
-    if m > 0 and _day(request.start, m) > last:
+    if m > 0 and add_months(request.start, m) > last:
         warnings.append(f"The CPI is published to {last:%B %Y}: the months after it hold it there")
     if not linked.all() and made.account.taxes.base in (TaxBase.CURRENCY, TaxBase.LAW):
         warnings.append(
@@ -367,7 +363,7 @@ def from_today(
         )
     return FromToday(
         month=m,
-        day=_day(request.start, m),
+        day=add_months(request.start, m),
         percentile=tracking.percentile(balances[m], fan[m]) if m > 0 else None,
         survival_then=cast("float", document["survival"]),
         survival_now=_lasting(again.depleted),
@@ -379,7 +375,7 @@ def from_today(
             due=said.due,
             rate=said.rate,
             rails=None if said.rails is None else list(said.rails),
-            decides=None if said.decides is None else _day(request.start, said.decides),
+            decides=None if said.decides is None else add_months(request.start, said.decides),
         ),
         warnings=warnings,
     )

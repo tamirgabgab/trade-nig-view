@@ -235,9 +235,9 @@ export function PlannerTrack({ hidden }: { hidden: boolean }) {
 
   const bands = plan?.bands;
   const points =
-    plan === undefined || bands === undefined
+    bands === undefined
       ? []
-      : plan.days.map((_, k) => ({
+      : bands.p50.map((_, k) => ({
           year: k / 12,
           value: bands.p50[k] ?? 0,
           bands: [
