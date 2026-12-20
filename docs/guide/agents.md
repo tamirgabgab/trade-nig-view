@@ -627,7 +627,8 @@ cd $HOME\chartlab
 
 **4. What runs.** Each start of the task watches every minute until the window ends. When no backend answers on port
 8000 and ChartLab is not open, it starts a hidden one; at the window's end it stops the one it started. A start
-while the last one still watches does nothing.
+while the last one still watches does nothing. The hidden backend serves the page too: http://localhost:5173 opens
+ChartLab while it runs, with no window.
 
 **5. While ChartLab is open.** Opening ChartLab (the desktop shortcut, or `.\scripts\dev.ps1`) stops the hidden
 backend and starts its own: the accounts go on deciding in it, in the task's hours or not. Once you close its window,

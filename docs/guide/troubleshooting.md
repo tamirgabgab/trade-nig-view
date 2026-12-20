@@ -34,9 +34,12 @@ of the unsigned launchers uv creates in `backend\.venv\Scripts`.
 
 ### A port is taken
 
-`dev.ps1` needs port 8000 (the backend) and port 5173 (the page).
+ChartLab needs port 8000 (the API) and port 5173 (the page).
 
-- "ChartLab is already running at http://localhost:5173": both answer already; open that address.
+- "ChartLab is already open at http://localhost:5173": another ChartLab window is open; the browser opens on it.
+- "port 5173 is taken": ChartLab runs on, and its page is at http://127.0.0.1:8000 meanwhile, without the settings
+  saved under 5173. The usual cause is a `.\scripts\dev.ps1` window (Vite) left open: close it and start ChartLab
+  again.
 - "Backend did not start", or Vite's "Port 5173 is already in use": another program holds the port, often a
   ChartLab window left open. Close it, or find and stop the program:
 
@@ -47,7 +50,14 @@ Stop-Process -Id <the OwningProcess number>
 ```
 
 - The accounts' hidden backend ([Running the live accounts](learn:guide-agents#running-the-live-accounts)) also uses
-  port 8000; `dev.ps1` stops it by itself.
+  ports 8000 and 5173; the icon and `dev.ps1` stop it by themselves.
+
+### The page did not build
+
+After an update that changed the page, ChartLab builds it again before it starts. "WARNING: building the page
+failed" means it could not: it shows the previous page (which may not match the new version), or none on a first
+start. Run `.\scripts\setup.ps1` (it reinstalls the page's libraries), then start ChartLab again; the build is tried
+on every start until it succeeds.
 
 ### The chart is empty
 

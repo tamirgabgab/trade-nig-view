@@ -1,6 +1,7 @@
 # ADR 0056 — Review 3, V4 fixes: this machine only, numbers within ±1e15, 2 GB of memory at most, one step for a check and its write
 
-- Status: Accepted (2026-11-30)
+- Status: Accepted (2026-11-30); amended by ADR [0207](0207-one-process-and-a-smaller-bundle.md): the app is one
+  process, its API on 127.0.0.1:8000 and its page on 5173 of 127.0.0.1 and ::1, both on this machine only.
 
 ## Context
 Review 3's V4 round (`docs/REVIEW3.md`) read the API, the storage and the app's security, and fuzzed every route
