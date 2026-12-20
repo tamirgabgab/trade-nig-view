@@ -229,8 +229,11 @@ ALLOWED = {
     # A window or a world without a scenario: history's rate and CPI, behind its check.
     ("planner/scenario_data.py", "_rate_move"),
     ("planner/scenario_data.py", "history_panel"),
-    ("api/withdraw_study.py", "_simulate"),
+    ("api/withdraw_study.py", "_worlds"),
     ("api/withdraw_retire.py", "_setup"),
+    # A crisis played first (TY6): history's CPI and rate over its months, refused with a
+    # scenario (``app.planner.paths.stress_refusal``).
+    ("planner/crises.py", "series_of"),
     # The past: an apartment bought before the plan is indexed by what happened.
     ("api/withdraw.py", "home_cost"),
     # History drawn beside the scenario, to see one against the other.

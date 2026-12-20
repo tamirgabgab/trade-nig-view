@@ -49,6 +49,7 @@ from __future__ import annotations
 from collections.abc import Callable, Sequence
 from dataclasses import dataclass, field, replace
 from datetime import date, timedelta
+from typing import Literal
 
 import numpy as np
 
@@ -498,6 +499,13 @@ def mix_growth(mix: Sequence[AssetData], ratios: dict[str, FloatArray]) -> Float
     return np.asarray(growth)
 
 
+def asset_growth(asset: AssetData, ratios: dict[str, FloatArray]) -> FloatArray:
+    """An asset's monthly growth in shekels with the dividends in its prices; an assumed yield is
+    left to the account, which pays and taxes it (``app.planner.market.growth``)."""
+    key = asset_key(asset)
+    return ratios[f"{key}/close"] * ratios[f"{key}/factor"] * ratios[f"{key}/fx"]
+
+
 def estimate_market(spec: ScenarioSpec) -> tuple[float, float]:
     """The yearly mean growth and volatility, in shekels and with dividends (those in the
     prices, and a price-only asset's assumed yield), of the first account's mix over its
@@ -525,9 +533,14 @@ def world_spec(
     seed: int = 1,
     block: int = 12,
     correlation: float = 0.0,
+    draw: Literal["history", "assets", "market"] = "history",
 ) -> WorldSpec:
     """What the worlds of a simulation of ``spec`` are made of. ``market``: a modelled market
-    (yearly mean growth, volatility) instead of the accounts' resampled assets."""
+    (yearly mean growth, volatility) instead of the accounts' resampled assets. ``draw``: the
+    accounts' assets resampled from history, modelled each (TY6), or one market stands for them
+    (``market`` given, or TY6's)."""
+    if market is not None:
+        draw = "market"
     homes = _homes(spec)
     first = first_day(spec)
     end = max(add_months(h.plan.start, h.plan.months) for h in homes) if homes else spec.end
@@ -548,9 +561,9 @@ def world_spec(
         months=max(months, 1),
         seed=seed,
         block=block,
-        panel=history_panel(spec, macro, assets=market is None),
+        panel=history_panel(spec, macro, assets=draw == "history"),
         assets={}
-        if market is not None
+        if draw == "market"
         else {asset_key(a): a for account in _accounts(spec) for a in account.assets},
         market=market,
         inflation=spec.inflation,

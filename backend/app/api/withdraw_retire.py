@@ -8,8 +8,9 @@ the withdrawal years on every realization (M6, ADR 0099; ``app.planner.retire``)
   runs past it reads history until the splice and drawn months after it; any other plan is drawn
   from its first day, as Withdraw's worlds are.
 
-The drawn months (``app.planner.paths``) are a block bootstrap of the months every series covers,
-or a model with the mean and the volatility estimated from them or typed; each world, and each
+The drawn months (``app.planner.paths``) are drawn by the request's method (TY6's included, but
+no crisis first) from the months every series covers, or by a model with the mean and the
+volatility estimated from them or typed; each world, and each
 start past the data, draws its own from the seed. Both answer with Withdraw's report on the plain
 account, a row per alternative (the account, and each vehicle alone), and what is drawn.
 """
@@ -47,6 +48,7 @@ from app.api.planner import (
     used,
     with_equity,
 )
+from app.api.planner_worlds import HISTORY, WorldMethod, methods_spec
 from app.api.scenario import EARLIEST_START, month_shifts
 from app.api.withdraw import NO_CURRENCY_BASE, Account, check, plan_of
 from app.api.withdraw_study import (
@@ -164,6 +166,8 @@ class _Setup:
     splice: int
     model: MarketOut | None
     cpi_history: CpiPath | None
+    #: What every world is made of, its first day, length, assets and splice set by each.
+    worlds: WorldSpec
     warnings: list[str]
 
 
@@ -214,8 +218,6 @@ def _setup(body: RetireRequest, service: BarService, macro: Macro, universe: Uni
     fees, taxes = fees_of(market), taxes_of(market)
     account = Account(taxes, fees, mix, [])
     model = model_of(body, account)
-    if body.uncertain_mean and model is not None and not model.estimated:
-        raise PlanError("The mean's uncertainty is that of a mean measured on history: not typed")
     spec = inflation_spec(body.inflation)
     series: dict[str, tuple[IntArray, FloatArray]] = {}
     for asset in mix:
@@ -229,8 +231,22 @@ def _setup(body: RetireRequest, service: BarService, macro: Macro, universe: Uni
     notes = [*found, *equity_notes, *tax_notes(market), *law_note(account), *_notes(body, vehicles)]
     if market.inflation != body.inflation:
         notes.append("Both phases follow this tab's inflation, not the Market tab's")
-    if model is not None and taxes.base is TaxBase.CURRENCY:
+    if body.method not in HISTORY and taxes.base is TaxBase.CURRENCY:
         notes.append(NO_CURRENCY_BASE.replace("assumed return", "modelled market"))
+    worlds, found_methods = _worlds(
+        body,
+        model,
+        WorldSpec(
+            first=day_number(first),
+            months=0,
+            panel=panel,
+            inflation=spec,
+            cpi_history=cpi_history,
+        ),
+        mix,
+        macro,
+    )
+    notes.extend(found_methods)
     weights = [a.weight for a in mix]
     retire = body.retire
     return _Setup(
@@ -259,7 +275,45 @@ def _setup(body: RetireRequest, service: BarService, macro: Macro, universe: Uni
         splice=int(panel.months[-1]),
         model=model,
         cpi_history=cpi_history,
+        worlds=worlds,
         warnings=notes,
+    )
+
+
+def _worlds(
+    body: RetireRequest,
+    model: MarketOut | None,
+    base: WorldSpec,
+    mix: list[AssetData],
+    macro: Macro,
+) -> tuple[WorldSpec, list[str]]:
+    """What every world is made of (``base`` with the request's method), and what TY6's choices
+    assume."""
+    if body.stress is not None:
+        raise PlanError(
+            "Two phases play no crisis first: run the withdrawals alone (Withdraw's simulation)"
+        )
+    if body.uncertain_mean and (
+        body.method in ("families", "regimes") or (model is not None and not model.estimated)
+    ):
+        raise PlanError("The mean's uncertainty is that of a mean measured on history: not typed")
+    _, seed, block = body.worlds()
+    lognormal = None
+    if model is not None and body.method == "monte_carlo":
+        lognormal = (model.mean_pct / 100, model.sd_pct / 100)
+    assert base.panel is not None  # noqa: S101 - every series of the plan is in it
+    return methods_spec(
+        replace(
+            base,
+            seed=seed,
+            block=block,
+            market=lognormal,
+            uncertainty=len(base.panel) if body.uncertain_mean else None,
+        ),
+        body,
+        [mix],
+        macro,
+        None if model is None or lognormal is not None else (model.mean_pct, model.sd_pct),
     )
 
 
@@ -362,23 +416,15 @@ def _realization(setup: _Setup, shift: int, number: int, reading: Reading) -> Re
     else:
         if setup.cpi_history is not None and start < HISTORICAL_FROM:
             raise PlanError("The historical CPI is used from 1994 on: start later or assume one")
-        model = setup.model
-        modelled = model is not None and reading == "drawn"
-        _, seed, block = body.worlds()
+        one = body.one_market() and reading == "drawn"
         world = make_world(
-            WorldSpec(
+            replace(
+                setup.worlds,
                 first=start,
                 months=setup.total,
-                seed=seed,
-                block=block,
-                panel=setup.panel,
-                assets={} if modelled else {asset_key(a): a for a in setup.mix},
-                market=None if model is None else (model.mean_pct / 100, model.sd_pct / 100),
-                inflation=spec,
+                assets={} if one else {asset_key(a): a for a in setup.mix},
                 path=None if spec.scenario is None else cpi_path(spec, start, end, macro),
                 splice=setup.splice if reading == "spliced" else None,
-                cpi_history=setup.cpi_history,
-                uncertainty=len(setup.panel) if body.uncertain_mean else None,
             ),
             number,
         )
@@ -408,7 +454,7 @@ def _run(
     readings: list[Reading] = [_reading(setup, shift, history=history) for shift in shifts]
     terms, plan = setup.terms, setup.plan
     # A world drawn whole from a modelled market holds one asset, not the mix.
-    if setup.model is not None and "drawn" in readings:
+    if setup.body.one_market() and "drawn" in readings:
         terms, plan = replace(terms, weights=[1.0]), replace(plan, weights=(1.0,))
     ran = _Ran([], [], terms, plan)
     shifted: list[int] = []
@@ -489,7 +535,7 @@ def _simulate(
     ran, _, reasons = _run(setup, [0] * runs, history=False, tick=tick)
     if reasons:
         raise PlanError(next(iter(reasons.values())))
-    history = None if setup.model is not None else len(setup.panel)
+    history = len(setup.panel) if body.method in HISTORY else None
     return _finish(
         setup,
         ran,
@@ -528,14 +574,23 @@ def _drawn(
         return drawn, None
     model = setup.model
     method: Literal["bootstrap", "estimated", "typed"] = (
-        "bootstrap" if model is None else "estimated" if model.estimated else "typed"
+        "bootstrap"
+        if body.method in HISTORY
+        else "typed"
+        if body.method == "regimes" or (model is not None and not model.estimated)
+        else "estimated"
     )
     since, until = _date(int(setup.panel.months[0])), add_months(_date(splice), -1)
     span = f"{since:%m/%Y}–{until:%m/%Y}"  # noqa: RUF001 - the dash of a range
     how = {
-        "bootstrap": f"from {span} by block bootstrap",
+        "bootstrap": f"from {span} by "
+        + {"stationary": "stationary blocks", "iid": "single months"}.get(
+            body.method, "block bootstrap"
+        ),
         "estimated": f"by a model estimated from {span}",
-        "typed": "by a model with the typed mean and volatility",
+        "typed": "by two regimes with the typed values"
+        if body.method == "regimes"
+        else "by a model with the typed mean and volatility",
     }[method]
     alone: BoolArray = ~past
     history_lasts = None
@@ -592,7 +647,7 @@ def _finish(
     setup: _Setup,
     ran: _Ran,
     *,
-    method: Literal["windows", "bootstrap", "monte_carlo"],
+    method: Literal["windows"] | WorldMethod,
     shifts: list[int] | None,
     evidence: EvidenceOut,
     started: float,

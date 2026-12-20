@@ -14918,6 +14918,52 @@
         }
       }
     },
+    "/api/planner/simulate/crises": {
+      "post": {
+        "tags": [
+          "planner"
+        ],
+        "summary": "Simulate Crises",
+        "description": "The crises this plan's worlds can play first (TY6), each with why not.",
+        "operationId": "simulate_crises_api_planner_simulate_crises_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SimulateRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/CrisisOut"
+                  },
+                  "type": "array",
+                  "title": "Response Simulate Crises Api Planner Simulate Crises Post"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/planner/simulate/job": {
       "post": {
         "tags": [
@@ -15112,6 +15158,52 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/WithdrawManyResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/planner/withdraw/simulate/crises": {
+      "post": {
+        "tags": [
+          "planner"
+        ],
+        "summary": "Withdraw Crises",
+        "description": "The crises this plan's worlds can play first (TY6), each with why not.",
+        "operationId": "withdraw_crises_api_planner_withdraw_simulate_crises_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/WithdrawSimulateRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/CrisisOut"
+                  },
+                  "type": "array",
+                  "title": "Response Withdraw Crises Api Planner Withdraw Simulate Crises Post"
                 }
               }
             }
@@ -23334,6 +23426,57 @@
         "title": "Counted",
         "description": "An entry the check counted: today's list, or a paper account's position."
       },
+      "CrisisOut": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "region": {
+            "type": "string",
+            "enum": [
+              "US",
+              "Israel"
+            ],
+            "title": "Region"
+          },
+          "start": {
+            "type": "string",
+            "format": "date",
+            "title": "Start"
+          },
+          "months": {
+            "type": "integer",
+            "title": "Months"
+          },
+          "reason": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reason",
+            "description": "Why this plan cannot play it (null: it can)"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "name",
+          "region",
+          "start",
+          "months",
+          "reason"
+        ],
+        "title": "CrisisOut"
+      },
       "CriterionOut": {
         "properties": {
           "name": {
@@ -30395,6 +30538,88 @@
         "type": "object",
         "title": "FamilyParams",
         "description": "Settings > Quant's family fields and Settings > Calculations' draws and seed."
+      },
+      "FamilyShape": {
+        "properties": {
+          "distribution": {
+            "type": "string",
+            "enum": [
+              "normal",
+              "student_t",
+              "uniform",
+              "laplace",
+              "skew_normal"
+            ],
+            "title": "Distribution",
+            "default": "normal"
+          },
+          "df": {
+            "type": "number",
+            "maximum": 100.0,
+            "exclusiveMinimum": 2.0,
+            "title": "Df",
+            "description": "Student-t degrees of freedom",
+            "default": 5.0
+          },
+          "skew": {
+            "type": "number",
+            "maximum": 20.0,
+            "minimum": -20.0,
+            "title": "Skew",
+            "description": "Skew-normal shape alpha",
+            "default": -4.0
+          },
+          "memory": {
+            "type": "number",
+            "maximum": 0.9,
+            "minimum": -0.9,
+            "title": "Memory",
+            "description": "AR(1) coefficient phi",
+            "default": 0.0
+          },
+          "jumps_per_year": {
+            "type": "number",
+            "maximum": 50.0,
+            "minimum": 0.0,
+            "title": "Jumps Per Year",
+            "default": 0.0
+          },
+          "jump_mean_pct": {
+            "type": "number",
+            "maximum": 50.0,
+            "minimum": -50.0,
+            "title": "Jump Mean Pct",
+            "description": "Mean jump, %",
+            "default": -5.0
+          },
+          "jump_sd_pct": {
+            "type": "number",
+            "maximum": 50.0,
+            "minimum": 0.0,
+            "title": "Jump Sd Pct",
+            "description": "Jump standard deviation, %",
+            "default": 5.0
+          },
+          "garch_alpha": {
+            "type": "number",
+            "maximum": 0.5,
+            "minimum": 0.0,
+            "title": "Garch Alpha",
+            "description": "GARCH(1,1) alpha",
+            "default": 0.0
+          },
+          "garch_beta": {
+            "type": "number",
+            "maximum": 0.99,
+            "minimum": 0.0,
+            "title": "Garch Beta",
+            "description": "GARCH(1,1) beta",
+            "default": 0.0
+          }
+        },
+        "type": "object",
+        "title": "FamilyShape",
+        "description": "A family of standardised shocks and the layers on top (memory, jumps, volatility\nclustering), without the mean and volatility they are scaled to: K2's shape, or TY6's\nmodelled assets, each at its own."
       },
       "FamilyTestRow": {
         "properties": {
@@ -48325,22 +48550,6 @@
       },
       "ParametricDefinition": {
         "properties": {
-          "mean_pct": {
-            "type": "number",
-            "maximum": 100.0,
-            "minimum": -50.0,
-            "title": "Mean Pct",
-            "description": "Expected simple yearly return, %",
-            "default": 7.0
-          },
-          "vol_pct": {
-            "type": "number",
-            "maximum": 100.0,
-            "minimum": 1.0,
-            "title": "Vol Pct",
-            "description": "Yearly volatility, %",
-            "default": 18.0
-          },
           "distribution": {
             "type": "string",
             "enum": [
@@ -48368,11 +48577,6 @@
             "title": "Skew",
             "description": "Skew-normal shape alpha",
             "default": -4.0
-          },
-          "exact": {
-            "type": "boolean",
-            "title": "Exact",
-            "default": false
           },
           "memory": {
             "type": "number",
@@ -48420,6 +48624,27 @@
             "title": "Garch Beta",
             "description": "GARCH(1,1) beta",
             "default": 0.0
+          },
+          "mean_pct": {
+            "type": "number",
+            "maximum": 100.0,
+            "minimum": -50.0,
+            "title": "Mean Pct",
+            "description": "Expected simple yearly return, %",
+            "default": 7.0
+          },
+          "vol_pct": {
+            "type": "number",
+            "maximum": 100.0,
+            "minimum": 1.0,
+            "title": "Vol Pct",
+            "description": "Yearly volatility, %",
+            "default": 18.0
+          },
+          "exact": {
+            "type": "boolean",
+            "title": "Exact",
+            "default": false
           },
           "first_date": {
             "type": "string",
@@ -50131,22 +50356,6 @@
       },
       "PreviewRequest": {
         "properties": {
-          "mean_pct": {
-            "type": "number",
-            "maximum": 100.0,
-            "minimum": -50.0,
-            "title": "Mean Pct",
-            "description": "Expected simple yearly return, %",
-            "default": 7.0
-          },
-          "vol_pct": {
-            "type": "number",
-            "maximum": 100.0,
-            "minimum": 1.0,
-            "title": "Vol Pct",
-            "description": "Yearly volatility, %",
-            "default": 18.0
-          },
           "distribution": {
             "type": "string",
             "enum": [
@@ -50174,11 +50383,6 @@
             "title": "Skew",
             "description": "Skew-normal shape alpha",
             "default": -4.0
-          },
-          "exact": {
-            "type": "boolean",
-            "title": "Exact",
-            "default": false
           },
           "memory": {
             "type": "number",
@@ -50226,6 +50430,27 @@
             "title": "Garch Beta",
             "description": "GARCH(1,1) beta",
             "default": 0.0
+          },
+          "mean_pct": {
+            "type": "number",
+            "maximum": 100.0,
+            "minimum": -50.0,
+            "title": "Mean Pct",
+            "description": "Expected simple yearly return, %",
+            "default": 7.0
+          },
+          "vol_pct": {
+            "type": "number",
+            "maximum": 100.0,
+            "minimum": 1.0,
+            "title": "Vol Pct",
+            "description": "Yearly volatility, %",
+            "default": 18.0
+          },
+          "exact": {
+            "type": "boolean",
+            "title": "Exact",
+            "default": false
           },
           "seed": {
             "type": "integer",
@@ -52628,6 +52853,38 @@
         ],
         "title": "RegimeCell"
       },
+      "RegimeIn": {
+        "properties": {
+          "mean_pct": {
+            "type": "number",
+            "maximum": 200.0,
+            "minimum": -90.0,
+            "title": "Mean Pct",
+            "description": "Yearly mean growth"
+          },
+          "sd_pct": {
+            "type": "number",
+            "maximum": 200.0,
+            "minimum": 0.0,
+            "title": "Sd Pct",
+            "description": "Yearly volatility"
+          },
+          "stay_pct": {
+            "type": "number",
+            "maximum": 99.9,
+            "minimum": 0.0,
+            "title": "Stay Pct",
+            "description": "The chance of staying another month"
+          }
+        },
+        "type": "object",
+        "required": [
+          "mean_pct",
+          "sd_pct",
+          "stay_pct"
+        ],
+        "title": "RegimeIn"
+      },
       "RegimeOut": {
         "properties": {
           "id": {
@@ -53070,6 +53327,28 @@
           "width"
         ],
         "title": "RegimeSpectrum"
+      },
+      "RegimesIn": {
+        "properties": {
+          "bull": {
+            "$ref": "#/components/schemas/RegimeIn",
+            "default": {
+              "mean_pct": 14.0,
+              "sd_pct": 14.0,
+              "stay_pct": 98.0
+            }
+          },
+          "bear": {
+            "$ref": "#/components/schemas/RegimeIn",
+            "default": {
+              "mean_pct": -20.0,
+              "sd_pct": 25.0,
+              "stay_pct": 92.0
+            }
+          }
+        },
+        "type": "object",
+        "title": "RegimesIn"
       },
       "RelationsLeftOut": {
         "properties": {
@@ -54547,6 +54826,92 @@
       },
       "RetireRequest": {
         "properties": {
+          "method": {
+            "type": "string",
+            "enum": [
+              "bootstrap",
+              "stationary",
+              "iid",
+              "monte_carlo",
+              "families",
+              "regimes"
+            ],
+            "title": "Method",
+            "description": "History's months in blocks, stationary blocks or one by one; a lognormal market; K2's family on each asset; two regimes",
+            "default": "bootstrap"
+          },
+          "market_mean_pct": {
+            "anyOf": [
+              {
+                "type": "number",
+                "maximum": 100.0,
+                "minimum": -50.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Market Mean Pct",
+            "description": "A modelled market; null: estimated from the mix"
+          },
+          "market_sd_pct": {
+            "anyOf": [
+              {
+                "type": "number",
+                "maximum": 200.0,
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Market Sd Pct"
+          },
+          "family": {
+            "$ref": "#/components/schemas/FamilyShape",
+            "description": "K2's family (families)"
+          },
+          "regimes": {
+            "$ref": "#/components/schemas/RegimesIn"
+          },
+          "rescale_mean_pct": {
+            "anyOf": [
+              {
+                "type": "number",
+                "maximum": 100.0,
+                "minimum": -50.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Rescale Mean Pct",
+            "description": "History's months moved to this yearly mean"
+          },
+          "rescale_vol_pct": {
+            "anyOf": [
+              {
+                "type": "number",
+                "maximum": 200.0,
+                "exclusiveMinimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Rescale Vol Pct"
+          },
+          "stress": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/StressIn"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "A historical crisis played first"
+          },
           "runs": {
             "anyOf": [
               {
@@ -54663,43 +55028,6 @@
             "title": "Sustain Pct",
             "description": "The share of realizations an amount must last in",
             "default": 95.0
-          },
-          "method": {
-            "type": "string",
-            "enum": [
-              "bootstrap",
-              "monte_carlo"
-            ],
-            "title": "Method",
-            "description": "The market: resampled from the mix's history in blocks, or drawn from a model",
-            "default": "bootstrap"
-          },
-          "market_mean_pct": {
-            "anyOf": [
-              {
-                "type": "number",
-                "maximum": 100.0,
-                "minimum": -50.0
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Market Mean Pct",
-            "description": "A modelled market; null: estimated from the mix"
-          },
-          "market_sd_pct": {
-            "anyOf": [
-              {
-                "type": "number",
-                "maximum": 200.0,
-                "minimum": 0.0
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Market Sd Pct"
           },
           "retire": {
             "$ref": "#/components/schemas/RetireIn"
@@ -54856,22 +55184,6 @@
       },
       "ReturnShape": {
         "properties": {
-          "mean_pct": {
-            "type": "number",
-            "maximum": 100.0,
-            "minimum": -50.0,
-            "title": "Mean Pct",
-            "description": "Expected simple yearly return, %",
-            "default": 7.0
-          },
-          "vol_pct": {
-            "type": "number",
-            "maximum": 100.0,
-            "minimum": 1.0,
-            "title": "Vol Pct",
-            "description": "Yearly volatility, %",
-            "default": 18.0
-          },
           "distribution": {
             "type": "string",
             "enum": [
@@ -54899,11 +55211,6 @@
             "title": "Skew",
             "description": "Skew-normal shape alpha",
             "default": -4.0
-          },
-          "exact": {
-            "type": "boolean",
-            "title": "Exact",
-            "default": false
           },
           "memory": {
             "type": "number",
@@ -54951,6 +55258,27 @@
             "title": "Garch Beta",
             "description": "GARCH(1,1) beta",
             "default": 0.0
+          },
+          "mean_pct": {
+            "type": "number",
+            "maximum": 100.0,
+            "minimum": -50.0,
+            "title": "Mean Pct",
+            "description": "Expected simple yearly return, %",
+            "default": 7.0
+          },
+          "vol_pct": {
+            "type": "number",
+            "maximum": 100.0,
+            "minimum": 1.0,
+            "title": "Vol Pct",
+            "description": "Yearly volatility, %",
+            "default": 18.0
+          },
+          "exact": {
+            "type": "boolean",
+            "title": "Exact",
+            "default": false
           }
         },
         "type": "object",
@@ -61699,6 +62027,92 @@
       },
       "SimulateRequest": {
         "properties": {
+          "method": {
+            "type": "string",
+            "enum": [
+              "bootstrap",
+              "stationary",
+              "iid",
+              "monte_carlo",
+              "families",
+              "regimes"
+            ],
+            "title": "Method",
+            "description": "History's months in blocks, stationary blocks or one by one; a lognormal market; K2's family on each asset; two regimes",
+            "default": "bootstrap"
+          },
+          "market_mean_pct": {
+            "anyOf": [
+              {
+                "type": "number",
+                "maximum": 100.0,
+                "minimum": -50.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Market Mean Pct",
+            "description": "A modelled market; null: estimated from the mix"
+          },
+          "market_sd_pct": {
+            "anyOf": [
+              {
+                "type": "number",
+                "maximum": 200.0,
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Market Sd Pct"
+          },
+          "family": {
+            "$ref": "#/components/schemas/FamilyShape",
+            "description": "K2's family (families)"
+          },
+          "regimes": {
+            "$ref": "#/components/schemas/RegimesIn"
+          },
+          "rescale_mean_pct": {
+            "anyOf": [
+              {
+                "type": "number",
+                "maximum": 100.0,
+                "minimum": -50.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Rescale Mean Pct",
+            "description": "History's months moved to this yearly mean"
+          },
+          "rescale_vol_pct": {
+            "anyOf": [
+              {
+                "type": "number",
+                "maximum": 200.0,
+                "exclusiveMinimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Rescale Vol Pct"
+          },
+          "stress": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/StressIn"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "A historical crisis played first"
+          },
           "runs": {
             "anyOf": [
               {
@@ -61767,43 +62181,6 @@
           "objective": {
             "$ref": "#/components/schemas/ObjectiveIn",
             "description": "What counts as better (TY0); an income objective falls back to the end value"
-          },
-          "method": {
-            "type": "string",
-            "enum": [
-              "bootstrap",
-              "monte_carlo"
-            ],
-            "title": "Method",
-            "description": "The market: resampled from history in blocks, or drawn from a model",
-            "default": "bootstrap"
-          },
-          "market_mean_pct": {
-            "anyOf": [
-              {
-                "type": "number",
-                "maximum": 100.0,
-                "minimum": -50.0
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Market Mean Pct",
-            "description": "Monte Carlo; null: estimated from the mix"
-          },
-          "market_sd_pct": {
-            "anyOf": [
-              {
-                "type": "number",
-                "maximum": 200.0,
-                "minimum": 0.0
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Market Sd Pct"
           },
           "correlation": {
             "type": "number",
@@ -64354,6 +64731,28 @@
           "direction"
         ],
         "title": "StrengthResponse"
+      },
+      "StressIn": {
+        "properties": {
+          "start": {
+            "type": "string",
+            "format": "date",
+            "title": "Start"
+          },
+          "months": {
+            "type": "integer",
+            "maximum": 240.0,
+            "minimum": 1.0,
+            "title": "Months"
+          }
+        },
+        "type": "object",
+        "required": [
+          "start",
+          "months"
+        ],
+        "title": "StressIn",
+        "description": "A historical crisis played first: its first month (any day of it) and its length."
       },
       "StressOut": {
         "properties": {
@@ -72161,11 +72560,22 @@
             "description": "The model's fixed simplifications (UT7)"
           },
           "method": {
-            "type": "string",
-            "enum": [
-              "windows",
-              "bootstrap",
-              "monte_carlo"
+            "anyOf": [
+              {
+                "type": "string",
+                "const": "windows"
+              },
+              {
+                "type": "string",
+                "enum": [
+                  "bootstrap",
+                  "stationary",
+                  "iid",
+                  "monte_carlo",
+                  "families",
+                  "regimes"
+                ]
+              }
             ],
             "title": "Method"
           },
@@ -72681,6 +73091,92 @@
       },
       "WithdrawSimulateRequest": {
         "properties": {
+          "method": {
+            "type": "string",
+            "enum": [
+              "bootstrap",
+              "stationary",
+              "iid",
+              "monte_carlo",
+              "families",
+              "regimes"
+            ],
+            "title": "Method",
+            "description": "History's months in blocks, stationary blocks or one by one; a lognormal market; K2's family on each asset; two regimes",
+            "default": "bootstrap"
+          },
+          "market_mean_pct": {
+            "anyOf": [
+              {
+                "type": "number",
+                "maximum": 100.0,
+                "minimum": -50.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Market Mean Pct",
+            "description": "A modelled market; null: estimated from the mix"
+          },
+          "market_sd_pct": {
+            "anyOf": [
+              {
+                "type": "number",
+                "maximum": 200.0,
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Market Sd Pct"
+          },
+          "family": {
+            "$ref": "#/components/schemas/FamilyShape",
+            "description": "K2's family (families)"
+          },
+          "regimes": {
+            "$ref": "#/components/schemas/RegimesIn"
+          },
+          "rescale_mean_pct": {
+            "anyOf": [
+              {
+                "type": "number",
+                "maximum": 100.0,
+                "minimum": -50.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Rescale Mean Pct",
+            "description": "History's months moved to this yearly mean"
+          },
+          "rescale_vol_pct": {
+            "anyOf": [
+              {
+                "type": "number",
+                "maximum": 200.0,
+                "exclusiveMinimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Rescale Vol Pct"
+          },
+          "stress": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/StressIn"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "A historical crisis played first"
+          },
           "runs": {
             "anyOf": [
               {
@@ -72797,43 +73293,6 @@
             "title": "Sustain Pct",
             "description": "The share of realizations an amount must last in",
             "default": 95.0
-          },
-          "method": {
-            "type": "string",
-            "enum": [
-              "bootstrap",
-              "monte_carlo"
-            ],
-            "title": "Method",
-            "description": "The market: resampled from the mix's history in blocks, or drawn from a model",
-            "default": "bootstrap"
-          },
-          "market_mean_pct": {
-            "anyOf": [
-              {
-                "type": "number",
-                "maximum": 100.0,
-                "minimum": -50.0
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Market Mean Pct",
-            "description": "A modelled market; null: estimated from the mix"
-          },
-          "market_sd_pct": {
-            "anyOf": [
-              {
-                "type": "number",
-                "maximum": 200.0,
-                "minimum": 0.0
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Market Sd Pct"
           }
         },
         "type": "object",

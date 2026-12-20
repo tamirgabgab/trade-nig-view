@@ -2,11 +2,11 @@
 
 A crisis is a window of whole months, :math:`t_0 .. t_S` (month starts). It plays every series
 the plan uses over those months: each asset's price, dividend factor and shekel rate (and its
-growth in shekels with its dividends, for a modelled asset), the first option's mix (for one
-modelled market), the CPI (its whole history, from 1951, not only the actual index from 1994),
-the dwelling indices an apartment follows and the Bank of Israel rate when the plan resamples
-it. A series that does not cover the window makes the crisis unavailable for that plan, and the
-reason names the series and the month it starts or ends.
+growth in shekels with the dividends in its prices, for a modelled asset), the first option's
+mix (for one modelled market), the CPI (its whole history, from 1951, not only the actual index
+from 1994), the dwelling indices an apartment follows and the Bank of Israel rate when the plan
+resamples it. A series that does not cover the window makes the crisis unavailable for that
+plan, and the reason names the series and the month it starts or ends.
 
 The windows run from a market's peak month to its trough (the S&P 500's for the US, the Tel Aviv
 indices' for Israel), the lost decade over the 2000s, the inflation of 1983-85 to the
@@ -29,7 +29,7 @@ from app.planner.deposits import EPOCH, add_months, day_number
 from app.planner.home_data import dwelling_index
 from app.planner.market import AssetData, PlanError
 from app.planner.paths import Stress, monthly
-from app.planner.scenario_data import asset_key, asset_series, mix_growth
+from app.planner.scenario_data import asset_growth, asset_key, asset_series, mix_growth
 
 Series = dict[str, tuple[IntArray, FloatArray]]
 
@@ -116,7 +116,8 @@ def series_of(
 def stress(
     start: date, months: int, series: Series, assets: Sequence[AssetData], mix: Sequence[AssetData]
 ) -> Stress:
-    """The crisis's growths of every series, each asset's in shekels (``<key>/total``) and the
+    """The crisis's growths of every series, each asset's in shekels (``<key>/total``, its assumed
+    dividend yield left to the account) and the
     first option's mix's (``MARKET``, when it has one), and the rate's levels."""
     spans = {name: (int(days[0]), int(days[-1])) for name, (days, _) in series.items()}
     reason = missing(start, months, spans)
@@ -127,7 +128,7 @@ def stress(
     rate = levels.pop("rate", None)
     ratios = {name: v[1:] / v[:-1] for name, v in levels.items()}
     for asset in assets:
-        ratios[f"{asset_key(asset)}/total"] = mix_growth([asset], ratios)
+        ratios[f"{asset_key(asset)}/total"] = asset_growth(asset, ratios)
     if mix:
         ratios["MARKET"] = mix_growth(mix, ratios)
     return Stress(ratios, None if rate is None else rate[:-1])

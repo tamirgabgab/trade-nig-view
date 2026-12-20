@@ -81,10 +81,10 @@ N(0, \\sigma^2 / 12 / T)`.
   vector a month, :math:`u = R^{1/2} w` with :math:`w` independent normals and :math:`R` the
   correlation of the assets' monthly returns over their shared history (its square root by
   ``eigh``), each :math:`u_i` mapped to the family through its quantile,
-  :math:`x_i = F^{-1}(\\Phi(u_i))`. Each asset is priced in shekels with its dividends in, as the
-  modelled market is. The market's shock for an apartment's correlation is the latent normals'
-  combination :math:`v \\cdot u / \\sqrt{v^\\top R v}`, :math:`v_i` an asset's weight times its
-  volatility.
+  :math:`x_i = F^{-1}(\\Phi(u_i))`. Each asset is priced in shekels with the dividends in its
+  prices (an assumed yield is paid by the account, as for a resampled asset). The market's
+  shock for an apartment's correlation is the latent normals' combination
+  :math:`v \\cdot u / \\sqrt{v^\\top R v}`, :math:`v_i` an asset's weight times its volatility.
 * *Two regimes* (``regimes``): one modelled market whose month is in a bull or a bear state, each
   with its own lognormal :math:`(\\mu, \\sigma)` and probability of staying a month; a world
   starts in a state drawn by the chain's long-run shares :math:`\\pi_{bull} = (1 - p_{bear}) /
@@ -163,8 +163,8 @@ class Regime:
 @dataclass(frozen=True, slots=True)
 class Stress:
     """A crisis's months: each series' growth over every month of it (by its name in the panel;
-    ``<key>/total`` an asset's in shekels with its dividends, ``MARKET`` the first mix's), and the
-    Bank of Israel rate's level in each (None: not played)."""
+    ``<key>/total`` an asset's in shekels with the dividends in its prices, ``MARKET`` the first
+    mix's), and the Bank of Israel rate's level in each (None: not played)."""
 
     ratios: Mapping[str, FloatArray]
     rate: FloatArray | None = None
@@ -522,20 +522,26 @@ def _resampled_assets(
     return assets
 
 
-def _check_stress(spec: WorldSpec) -> None:
-    """Refuse a crisis where it cannot be played."""
-    if spec.stress is None:
-        return
+def stress_refusal(spec: WorldSpec) -> str | None:
+    """Why a crisis cannot be played in ``spec``'s worlds (None: it can)."""
     if spec.splice is not None:
-        raise PlanError(
+        return (
             "A crisis is played at the start of the plan: a plan that starts in its history "
             "already reads what happened"
         )
     if spec.path is not None:
-        raise PlanError(
+        return (
             "A crisis plays history's CPI and Bank of Israel rate: not with a rate and inflation "
             "scenario"
         )
+    return None
+
+
+def _check_stress(spec: WorldSpec) -> None:
+    """Refuse a crisis where it cannot be played."""
+    reason = None if spec.stress is None else stress_refusal(spec)
+    if reason is not None:
+        raise PlanError(reason)
 
 
 def _assumed(
@@ -562,8 +568,9 @@ def _quiet(crisis: Stress, shocks: FloatArray) -> FloatArray:
 def _modelled_assets(
     spec: WorldSpec, levels: Mapping[str, FloatArray], grid: IntArray, days: IntArray
 ) -> tuple[dict[str, AssetData], AssetData | None]:
-    """The modelled assets on ``days`` (priced in shekels, their dividends in), and the modelled
-    market when one stands for every mix; each after the crisis's months when there is one."""
+    """The modelled assets on ``days`` (priced in shekels, the dividends in their prices), and the
+    modelled market when one stands for every mix; each after the crisis's months when there is
+    one."""
     ones = np.ones(len(days))
     assets: dict[str, AssetData] = {}
     market = None
@@ -578,9 +585,12 @@ def _modelled_assets(
         if source is None:
             market = AssetData("MARKET", 1.0, days, close, close, close, close, ones, ones)
         else:
+            # Priced in shekels with the dividends in its prices: an assumed yield is paid by
+            # the account, as for a resampled asset.
             assets[key] = AssetData(
-                source.symbol, source.weight, days, close, close, close, close, ones, ones
-            )
+                source.symbol, source.weight, days, close, close, close, close, ones, ones,
+                source.dividend_yield, source.withheld,
+            )  # fmt: skip
     return assets, market
 
 

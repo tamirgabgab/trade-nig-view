@@ -5401,6 +5401,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/planner/simulate/crises": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Simulate Crises
+         * @description The crises this plan's worlds can play first (TY6), each with why not.
+         */
+        post: operations["simulate_crises_api_planner_simulate_crises_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/planner/simulate/job": {
         parameters: {
             query?: never;
@@ -5495,6 +5515,26 @@ export interface paths {
          * @description A withdrawal plan on simulated worlds.
          */
         post: operations["withdraw_simulate_api_planner_withdraw_simulate_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/planner/withdraw/simulate/crises": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Withdraw Crises
+         * @description The crises this plan's worlds can play first (TY6), each with why not.
+         */
+        post: operations["withdraw_crises_api_planner_withdraw_simulate_crises_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -9206,6 +9246,30 @@ export interface components {
              */
             closed: boolean;
         };
+        /** CrisisOut */
+        CrisisOut: {
+            /** Id */
+            id: string;
+            /** Name */
+            name: string;
+            /**
+             * Region
+             * @enum {string}
+             */
+            region: "US" | "Israel";
+            /**
+             * Start
+             * Format: date
+             */
+            start: string;
+            /** Months */
+            months: number;
+            /**
+             * Reason
+             * @description Why this plan cannot play it (null: it can)
+             */
+            reason: string | null;
+        };
         /** CriterionOut */
         CriterionOut: {
             /**
@@ -12441,6 +12505,67 @@ export interface components {
              * @default 0
              */
             seed: number;
+        };
+        /**
+         * FamilyShape
+         * @description A family of standardised shocks and the layers on top (memory, jumps, volatility
+         *     clustering), without the mean and volatility they are scaled to: K2's shape, or TY6's
+         *     modelled assets, each at its own.
+         */
+        FamilyShape: {
+            /**
+             * Distribution
+             * @default normal
+             * @enum {string}
+             */
+            distribution: "normal" | "student_t" | "uniform" | "laplace" | "skew_normal";
+            /**
+             * Df
+             * @description Student-t degrees of freedom
+             * @default 5
+             */
+            df: number;
+            /**
+             * Skew
+             * @description Skew-normal shape alpha
+             * @default -4
+             */
+            skew: number;
+            /**
+             * Memory
+             * @description AR(1) coefficient phi
+             * @default 0
+             */
+            memory: number;
+            /**
+             * Jumps Per Year
+             * @default 0
+             */
+            jumps_per_year: number;
+            /**
+             * Jump Mean Pct
+             * @description Mean jump, %
+             * @default -5
+             */
+            jump_mean_pct: number;
+            /**
+             * Jump Sd Pct
+             * @description Jump standard deviation, %
+             * @default 5
+             */
+            jump_sd_pct: number;
+            /**
+             * Garch Alpha
+             * @description GARCH(1,1) alpha
+             * @default 0
+             */
+            garch_alpha: number;
+            /**
+             * Garch Beta
+             * @description GARCH(1,1) beta
+             * @default 0
+             */
+            garch_beta: number;
         };
         /** FamilyTestRow */
         FamilyTestRow: {
@@ -20226,18 +20351,6 @@ export interface components {
          */
         ParametricDefinition: {
             /**
-             * Mean Pct
-             * @description Expected simple yearly return, %
-             * @default 7
-             */
-            mean_pct: number;
-            /**
-             * Vol Pct
-             * @description Yearly volatility, %
-             * @default 18
-             */
-            vol_pct: number;
-            /**
              * Distribution
              * @default normal
              * @enum {string}
@@ -20255,11 +20368,6 @@ export interface components {
              * @default -4
              */
             skew: number;
-            /**
-             * Exact
-             * @default false
-             */
-            exact: boolean;
             /**
              * Memory
              * @description AR(1) coefficient phi
@@ -20295,6 +20403,23 @@ export interface components {
              * @default 0
              */
             garch_beta: number;
+            /**
+             * Mean Pct
+             * @description Expected simple yearly return, %
+             * @default 7
+             */
+            mean_pct: number;
+            /**
+             * Vol Pct
+             * @description Yearly volatility, %
+             * @default 18
+             */
+            vol_pct: number;
+            /**
+             * Exact
+             * @default false
+             */
+            exact: boolean;
             /**
              * First Date
              * Format: date
@@ -21117,18 +21242,6 @@ export interface components {
          */
         PreviewRequest: {
             /**
-             * Mean Pct
-             * @description Expected simple yearly return, %
-             * @default 7
-             */
-            mean_pct: number;
-            /**
-             * Vol Pct
-             * @description Yearly volatility, %
-             * @default 18
-             */
-            vol_pct: number;
-            /**
              * Distribution
              * @default normal
              * @enum {string}
@@ -21146,11 +21259,6 @@ export interface components {
              * @default -4
              */
             skew: number;
-            /**
-             * Exact
-             * @default false
-             */
-            exact: boolean;
             /**
              * Memory
              * @description AR(1) coefficient phi
@@ -21186,6 +21294,23 @@ export interface components {
              * @default 0
              */
             garch_beta: number;
+            /**
+             * Mean Pct
+             * @description Expected simple yearly return, %
+             * @default 7
+             */
+            mean_pct: number;
+            /**
+             * Vol Pct
+             * @description Yearly volatility, %
+             * @default 18
+             */
+            vol_pct: number;
+            /**
+             * Exact
+             * @default false
+             */
+            exact: boolean;
             /** Seed */
             seed: number;
             /**
@@ -22400,6 +22525,24 @@ export interface components {
              */
             share: number;
         };
+        /** RegimeIn */
+        RegimeIn: {
+            /**
+             * Mean Pct
+             * @description Yearly mean growth
+             */
+            mean_pct: number;
+            /**
+             * Sd Pct
+             * @description Yearly volatility
+             */
+            sd_pct: number;
+            /**
+             * Stay Pct
+             * @description The chance of staying another month
+             */
+            stay_pct: number;
+        };
         /** RegimeOut */
         RegimeOut: {
             /** Id */
@@ -22570,6 +22713,25 @@ export interface components {
              * @description H(-2) - H(4): the multifractal width
              */
             width: number | null;
+        };
+        /** RegimesIn */
+        RegimesIn: {
+            /**
+             * @default {
+             *       "mean_pct": 14,
+             *       "sd_pct": 14,
+             *       "stay_pct": 98
+             *     }
+             */
+            bull: components["schemas"]["RegimeIn"];
+            /**
+             * @default {
+             *       "mean_pct": -20,
+             *       "sd_pct": 25,
+             *       "stay_pct": 92
+             *     }
+             */
+            bear: components["schemas"]["RegimeIn"];
         };
         /** RelationsLeftOut */
         RelationsLeftOut: {
@@ -23220,6 +23382,32 @@ export interface components {
          */
         RetireRequest: {
             /**
+             * Method
+             * @description History's months in blocks, stationary blocks or one by one; a lognormal market; K2's family on each asset; two regimes
+             * @default bootstrap
+             * @enum {string}
+             */
+            method: "bootstrap" | "stationary" | "iid" | "monte_carlo" | "families" | "regimes";
+            /**
+             * Market Mean Pct
+             * @description A modelled market; null: estimated from the mix
+             */
+            market_mean_pct?: number | null;
+            /** Market Sd Pct */
+            market_sd_pct?: number | null;
+            /** @description K2's family (families) */
+            family?: components["schemas"]["FamilyShape"];
+            regimes?: components["schemas"]["RegimesIn"];
+            /**
+             * Rescale Mean Pct
+             * @description History's months moved to this yearly mean
+             */
+            rescale_mean_pct?: number | null;
+            /** Rescale Vol Pct */
+            rescale_vol_pct?: number | null;
+            /** @description A historical crisis played first */
+            stress?: components["schemas"]["StressIn"] | null;
+            /**
              * Runs
              * @description Simulated worlds; null: Settings > Planner's (Retire's own)
              */
@@ -23275,20 +23463,6 @@ export interface components {
              * @default 95
              */
             sustain_pct: number;
-            /**
-             * Method
-             * @description The market: resampled from the mix's history in blocks, or drawn from a model
-             * @default bootstrap
-             * @enum {string}
-             */
-            method: "bootstrap" | "monte_carlo";
-            /**
-             * Market Mean Pct
-             * @description A modelled market; null: estimated from the mix
-             */
-            market_mean_pct?: number | null;
-            /** Market Sd Pct */
-            market_sd_pct?: number | null;
             retire: components["schemas"]["RetireIn"];
             /**
              * Uncertain Mean
@@ -23350,18 +23524,6 @@ export interface components {
          */
         ReturnShape: {
             /**
-             * Mean Pct
-             * @description Expected simple yearly return, %
-             * @default 7
-             */
-            mean_pct: number;
-            /**
-             * Vol Pct
-             * @description Yearly volatility, %
-             * @default 18
-             */
-            vol_pct: number;
-            /**
              * Distribution
              * @default normal
              * @enum {string}
@@ -23379,11 +23541,6 @@ export interface components {
              * @default -4
              */
             skew: number;
-            /**
-             * Exact
-             * @default false
-             */
-            exact: boolean;
             /**
              * Memory
              * @description AR(1) coefficient phi
@@ -23419,6 +23576,23 @@ export interface components {
              * @default 0
              */
             garch_beta: number;
+            /**
+             * Mean Pct
+             * @description Expected simple yearly return, %
+             * @default 7
+             */
+            mean_pct: number;
+            /**
+             * Vol Pct
+             * @description Yearly volatility, %
+             * @default 18
+             */
+            vol_pct: number;
+            /**
+             * Exact
+             * @default false
+             */
+            exact: boolean;
         };
         /** Returns */
         Returns: {
@@ -26438,6 +26612,32 @@ export interface components {
         /** SimulateRequest */
         SimulateRequest: {
             /**
+             * Method
+             * @description History's months in blocks, stationary blocks or one by one; a lognormal market; K2's family on each asset; two regimes
+             * @default bootstrap
+             * @enum {string}
+             */
+            method: "bootstrap" | "stationary" | "iid" | "monte_carlo" | "families" | "regimes";
+            /**
+             * Market Mean Pct
+             * @description A modelled market; null: estimated from the mix
+             */
+            market_mean_pct?: number | null;
+            /** Market Sd Pct */
+            market_sd_pct?: number | null;
+            /** @description K2's family (families) */
+            family?: components["schemas"]["FamilyShape"];
+            regimes?: components["schemas"]["RegimesIn"];
+            /**
+             * Rescale Mean Pct
+             * @description History's months moved to this yearly mean
+             */
+            rescale_mean_pct?: number | null;
+            /** Rescale Vol Pct */
+            rescale_vol_pct?: number | null;
+            /** @description A historical crisis played first */
+            stress?: components["schemas"]["StressIn"] | null;
+            /**
              * Runs
              * @description Simulated worlds; null: Settings'
              */
@@ -26470,20 +26670,6 @@ export interface components {
             forced_discount_pct: number;
             /** @description What counts as better (TY0); an income objective falls back to the end value */
             objective?: components["schemas"]["ObjectiveIn"];
-            /**
-             * Method
-             * @description The market: resampled from history in blocks, or drawn from a model
-             * @default bootstrap
-             * @enum {string}
-             */
-            method: "bootstrap" | "monte_carlo";
-            /**
-             * Market Mean Pct
-             * @description Monte Carlo; null: estimated from the mix
-             */
-            market_mean_pct?: number | null;
-            /** Market Sd Pct */
-            market_sd_pct?: number | null;
             /**
              * Correlation
              * @description A modelled apartment value with a modelled market
@@ -27577,6 +27763,19 @@ export interface components {
              * @description Of the last bar's trend
              */
             direction: ("up" | "down" | "flat") | null;
+        };
+        /**
+         * StressIn
+         * @description A historical crisis played first: its first month (any day of it) and its length.
+         */
+        StressIn: {
+            /**
+             * Start
+             * Format: date
+             */
+            start: string;
+            /** Months */
+            months: number;
         };
         /** StressOut */
         StressOut: {
@@ -30919,11 +31118,8 @@ export interface components {
              * @description The model's fixed simplifications (UT7)
              */
             assumptions: string[];
-            /**
-             * Method
-             * @enum {string}
-             */
-            method: "windows" | "bootstrap" | "monte_carlo";
+            /** Method */
+            method: "windows" | ("bootstrap" | "stationary" | "iid" | "monte_carlo" | "families" | "regimes");
             /** @description The worlds, seed, block and inflation it ran with (DEF8) */
             used?: components["schemas"]["Used"] | null;
             /** Months */
@@ -31130,6 +31326,32 @@ export interface components {
         /** WithdrawSimulateRequest */
         WithdrawSimulateRequest: {
             /**
+             * Method
+             * @description History's months in blocks, stationary blocks or one by one; a lognormal market; K2's family on each asset; two regimes
+             * @default bootstrap
+             * @enum {string}
+             */
+            method: "bootstrap" | "stationary" | "iid" | "monte_carlo" | "families" | "regimes";
+            /**
+             * Market Mean Pct
+             * @description A modelled market; null: estimated from the mix
+             */
+            market_mean_pct?: number | null;
+            /** Market Sd Pct */
+            market_sd_pct?: number | null;
+            /** @description K2's family (families) */
+            family?: components["schemas"]["FamilyShape"];
+            regimes?: components["schemas"]["RegimesIn"];
+            /**
+             * Rescale Mean Pct
+             * @description History's months moved to this yearly mean
+             */
+            rescale_mean_pct?: number | null;
+            /** Rescale Vol Pct */
+            rescale_vol_pct?: number | null;
+            /** @description A historical crisis played first */
+            stress?: components["schemas"]["StressIn"] | null;
+            /**
              * Runs
              * @description Simulated worlds; null: Settings'
              */
@@ -31185,20 +31407,6 @@ export interface components {
              * @default 95
              */
             sustain_pct: number;
-            /**
-             * Method
-             * @description The market: resampled from the mix's history in blocks, or drawn from a model
-             * @default bootstrap
-             * @enum {string}
-             */
-            method: "bootstrap" | "monte_carlo";
-            /**
-             * Market Mean Pct
-             * @description A modelled market; null: estimated from the mix
-             */
-            market_mean_pct?: number | null;
-            /** Market Sd Pct */
-            market_sd_pct?: number | null;
         };
         /** WithdrawSummary */
         WithdrawSummary: {
@@ -41633,6 +41841,39 @@ export interface operations {
             };
         };
     };
+    simulate_crises_api_planner_simulate_crises_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SimulateRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CrisisOut"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     simulate_job_api_planner_simulate_job_post: {
         parameters: {
             query?: never;
@@ -41783,6 +42024,39 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["WithdrawManyResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    withdraw_crises_api_planner_withdraw_simulate_crises_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["WithdrawSimulateRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CrisisOut"][];
                 };
             };
             /** @description Validation Error */

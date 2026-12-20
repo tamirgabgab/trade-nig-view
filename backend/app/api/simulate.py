@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import datetime as dt
 from collections.abc import Sequence
-from typing import Annotated, Literal
+from typing import Annotated
 
 import numpy as np
 from fastapi import APIRouter, Depends
@@ -13,6 +13,7 @@ from pydantic import BaseModel, Field
 from app.api.deps import get_bar_service, get_macro_service, get_planner_settings, get_universe
 from app.api.jobs import JobOut, Jobs, Tick, get_planner_jobs, job_out, no_tick
 from app.api.planner import InvalidPlanError, Percent, Used, WorldsIn, filled, used
+from app.api.planner_worlds import HISTORY, CrisisOut, MethodsIn, crisis_options, methods_spec
 from app.api.scenario import ScenarioRequest, compare_objective, objective_pair, scenario_spec
 from app.data.bar_service import BarService
 from app.data.universe import Universe
@@ -25,7 +26,7 @@ from app.planner.data import Macro, MacroMemo
 from app.planner.deposits import EPOCH
 from app.planner.market import PlanError, TaxBase
 from app.planner.notes import Assumption, Noted
-from app.planner.paths import make_world
+from app.planner.paths import WorldSpec, make_world
 from app.planner.scenario import run_pair
 from app.planner.scenario_data import (
     Change,
@@ -43,15 +44,7 @@ router = APIRouter(tags=["planner"])
 SPLITS = (0.0, 0.25, 0.5, 0.75, 1.0)
 
 
-class SimulateRequest(ScenarioRequest, WorldsIn):
-    method: Literal["bootstrap", "monte_carlo"] = Field(
-        default="bootstrap",
-        description="The market: resampled from history in blocks, or drawn from a model",
-    )
-    market_mean_pct: float | None = Field(
-        default=None, ge=-50, le=100, description="Monte Carlo; null: estimated from the mix"
-    )
-    market_sd_pct: float | None = Field(default=None, ge=0, le=200)
+class SimulateRequest(ScenarioRequest, WorldsIn, MethodsIn):
     correlation: float = Field(
         default=0.0, ge=-1, le=1, description="A modelled apartment value with a modelled market"
     )
@@ -253,27 +246,31 @@ def _warnings(body: SimulateRequest, spec: ScenarioSpec) -> list[str]:
         )
     elif spec.inflation.mode == "assumed" and spec.inflation.sd == 0:
         notes.append(Assumption("Inflation has no spread: it is the same in every world"))
-    if body.method == "bootstrap" and body.correlation != 0:
+    if body.method in HISTORY and body.correlation != 0:
         notes.append("The correlation applies only to a modelled market (Monte Carlo)")
     elif body.correlation != 0 and all(h.value_mode != "assumed" for h in homes):
         notes.append(
             "The correlation has no effect: no apartment has an assumed value for it to tie "
             "to the market"
         )
-    if body.method == "monte_carlo" and any(a.taxes.dividend > 0 for a in accounts):
+    modelled, one = body.method not in HISTORY, body.one_market()
+    if modelled and any(a.taxes.dividend > 0 for a in accounts):
         notes.append(
             Assumption(
                 "A modelled market pays no dividend tax: its growth is the mix's total return"
+                if one
+                else "Modelled assets pay no dividend tax on the dividends in their prices: "
+                "those are in their growth"
             )
         )
-    if body.method == "monte_carlo" and mixes_differ(spec):
+    if one and mixes_differ(spec):
         notes.append(
             Assumption(
                 "The options hold different mixes, and a modelled market replaces both with one "
                 "asset: they hold the same market here"
             )
         )
-    if body.method == "monte_carlo" and any(a.taxes.base is TaxBase.CURRENCY for a in accounts):
+    if modelled and any(a.taxes.base is TaxBase.CURRENCY for a in accounts):
         notes.append(
             Assumption(
                 "A modelled market is priced in shekels: the tax base 'currency' taxes the "
@@ -283,18 +280,15 @@ def _warnings(body: SimulateRequest, spec: ScenarioSpec) -> list[str]:
     return notes
 
 
-def _simulate(
-    body: SimulateRequest,
-    service: BarService,
-    macro: Macro,
-    universe: Universe,
-    tick: Tick = no_tick,
-) -> SimulateResponse:
-    spec, warnings, _ = scenario_spec(body, service, macro, universe)
-    term = term_months(spec)
-    runs, seed, block = body.worlds()
+def _worlds(
+    body: SimulateRequest, spec: ScenarioSpec, macro: Macro
+) -> tuple[MarketModel | None, WorldSpec, list[str]]:
+    """The modelled market (Monte Carlo, or K2's family at a typed mean and volatility), what the
+    worlds are made of, and what TY6's choices assume."""
+    _, seed, block = body.worlds()
     model = None
-    if body.method == "monte_carlo":
+    one = body.one_market()
+    if body.method == "monte_carlo" or (body.method == "families" and one):
         mean, sd = body.market_mean_pct, body.market_sd_pct
         if mean is None and sd is None:
             mean, sd = estimate_market(spec)
@@ -306,13 +300,38 @@ def _simulate(
     worlds = world_spec(
         spec,
         macro,
-        market=None if model is None else (model.mean, model.sd),
+        market=(model.mean, model.sd)
+        if model is not None and body.method == "monte_carlo"
+        else None,
         seed=seed,
         block=block,
         correlation=body.correlation,
+        draw="history" if body.method in HISTORY else "market" if one else "assets",
     )
+    accounts = [o.account for o in (spec.x, spec.y) if o.account is not None]
+    typed = (
+        (body.market_mean_pct, body.market_sd_pct)
+        if body.method == "families"
+        and body.market_mean_pct is not None
+        and body.market_sd_pct is not None
+        else None
+    )
+    return model, *methods_spec(worlds, body, [a.assets for a in accounts], macro, typed)
+
+
+def _simulate(
+    body: SimulateRequest,
+    service: BarService,
+    macro: Macro,
+    universe: Universe,
+    tick: Tick = no_tick,
+) -> SimulateResponse:
+    spec, warnings, _ = scenario_spec(body, service, macro, universe)
+    term = term_months(spec)
+    runs = body.worlds()[0]
+    model, worlds, found = _worlds(body, spec, macro)
     chosen = compare_objective(body.objective, warnings)
-    notes: dict[str, None] = dict.fromkeys([*warnings, *_warnings(body, spec)])
+    notes: dict[str, None] = dict.fromkeys([*warnings, *_warnings(body, spec), *found])
     outcomes: list[study.Outcome] = []
     scores: list[tuple[float, float]] = []
     for index in range(runs):
@@ -398,6 +417,26 @@ def _checked(
         return out.model_copy(update={"used": used(body, body.inflation)})
     except PlanError as exc:
         raise InvalidPlanError(str(exc)) from exc
+
+
+@router.post("/planner/simulate/crises", response_model=list[CrisisOut])
+def simulate_crises(
+    body: SimulateRequest,
+    service: Annotated[BarService, Depends(get_bar_service)],
+    macro: Annotated[MacroService, Depends(get_macro_service)],
+    universe: Annotated[Universe, Depends(get_universe)],
+    planner: Annotated[Planner, Depends(get_planner_settings)],
+) -> list[CrisisOut]:
+    """The crises this plan's worlds can play first (TY6), each with why not."""
+    body = filled(body, planner).model_copy(update={"stress": None})
+    memo = MacroMemo(macro)
+    try:
+        spec, _, _ = scenario_spec(body, service, memo, universe)
+        _, worlds, _ = _worlds(body, spec, memo)
+    except PlanError as exc:
+        raise InvalidPlanError(str(exc)) from exc
+    accounts = [o.account for o in (spec.x, spec.y) if o.account is not None]
+    return crisis_options(worlds, [a.assets for a in accounts], memo)
 
 
 @router.post("/planner/simulate/job", response_model=JobOut)

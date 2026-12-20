@@ -38,6 +38,14 @@ from app.api.planner import (
     official_rate_note,
     used,
 )
+from app.api.planner_worlds import (
+    HISTORY,
+    CrisisOut,
+    MethodsIn,
+    WorldMethod,
+    crisis_options,
+    methods_spec,
+)
 from app.api.scenario import EARLIEST_START, month_shifts
 from app.api.withdraw import (
     LAW_IN_WITHDRAW,
@@ -96,21 +104,13 @@ class ManyRequest(WithdrawRequest):
     )
 
 
-class WithdrawSimulateRequest(ManyRequest, WorldsIn):
-    method: Literal["bootstrap", "monte_carlo"] = Field(
-        default="bootstrap",
-        description="The market: resampled from the mix's history in blocks, or drawn from a model",
-    )
+class WithdrawSimulateRequest(ManyRequest, WorldsIn, MethodsIn):
     runs: int | None = Field(
         default=None,
         ge=WORLDS_MIN,
         le=STUDY_WORLDS_MAX,
         description="Simulated worlds; null: Settings'",
     )
-    market_mean_pct: float | None = Field(
-        default=None, ge=-50, le=100, description="A modelled market; null: estimated from the mix"
-    )
-    market_sd_pct: float | None = Field(default=None, ge=0, le=200)
 
 
 class Drawn(BaseModel):
@@ -248,7 +248,7 @@ class VehicleManyOut(BaseModel):
 
 
 class WithdrawManyResponse(Noted):
-    method: Literal["windows", "bootstrap", "monte_carlo"]
+    method: Literal["windows"] | WorldMethod
     used: Used | None = Field(
         default=None, description="The worlds, seed, block and inflation it ran with (DEF8)"
     )
@@ -284,7 +284,7 @@ def _report(
     grid: Grid,
     home: Home | None,
     *,
-    method: Literal["windows", "bootstrap", "monte_carlo"],
+    method: Literal["windows"] | WorldMethod,
     starts: list[dt.date] | None,
     evidence: EvidenceOut,
     market: MarketOut | None,
@@ -326,7 +326,7 @@ def described(
     prices: FloatArray,
     home: Home | None,
     *,
-    method: Literal["windows", "bootstrap", "monte_carlo"],
+    method: Literal["windows"] | WorldMethod,
     starts: list[dt.date] | None,
     start_worth: float,
     bounds: list[tuple[float, Many]],
@@ -569,9 +569,10 @@ def _study(
 
 
 def model_of(body: WithdrawSimulateRequest, account: Account) -> MarketOut | None:
-    """The modelled market of a request (None: the mix's history is resampled)."""
+    """The modelled market of a request: a lognormal, or K2's family as one market (None: the
+    mix's history is resampled, two regimes, or K2's family on each asset)."""
     assumed = account.mix is None
-    if body.method == "bootstrap":
+    if body.method == "regimes" or not body.one_market(assumed=assumed):
         return None
     mean, sd = body.market_mean_pct, body.market_sd_pct
     if assumed:
@@ -582,6 +583,8 @@ def model_of(body: WithdrawSimulateRequest, account: Account) -> MarketOut | Non
         )
     if mean is not None and sd is not None:
         return MarketOut(mean_pct=mean, sd_pct=sd, estimated=False)
+    if body.method == "families":
+        raise PlanError("Give both the market's mean and its volatility, or neither")
     found_mean, found_sd = estimate_mix(account.mix or [])
     return MarketOut(
         mean_pct=100 * found_mean if mean is None else mean,
@@ -590,39 +593,24 @@ def model_of(body: WithdrawSimulateRequest, account: Account) -> MarketOut | Non
     )
 
 
-def _simulate(
-    body: WithdrawSimulateRequest,
-    service: BarService,
-    macro: Macro,
-    universe: Universe,
-    memory: float,
-) -> WithdrawManyResponse:
-    check(body)
-    body, pooled, anchor = _pooled(body, service, macro, universe)
-    assumed = body.returns.mode == "assumed"
-    if assumed and body.method == "bootstrap":
+def _worlds(
+    body: WithdrawSimulateRequest, account: Account, macro: Macro, anchor: int | None
+) -> tuple[MarketOut | None, WorldSpec, list[str]]:
+    """The modelled market (a lognormal, or K2's family as one market), what the worlds are made
+    of, and what TY6's choices assume."""
+    mix = account.mix or []
+    if account.mix is None and body.method in HISTORY:
         raise PlanError(
             "A bootstrap cuts its worlds from the mix's history: on an assumed return there is "
             "none (use the modelled market)"
         )
-    account = account_of(body, service, macro, universe, mix=not assumed)
-    mix = account.mix or []
-    runs, seed, block = body.worlds()
-    # The worlds' arrays: about 400 bytes a world-month and 50 more an asset (tracemalloc, V4-2).
-    need = runs * (body.months + 1) * (400 + 50 * max(len(mix), 1))
-    if need > memory:
-        raise PlanError(
-            f"{runs:,} worlds of {body.months} months on {max(len(mix), 1)} asset(s) need "
-            f"about {need / 1e9:.2g} GB of memory, {memory / 1e9:g} GB at most: fewer worlds, "
-            "years or assets"
-        )
+    _, seed, block = body.worlds()
     model = model_of(body, account)
+    one = body.one_market(assumed=account.mix is None)
     spec = inflation_spec(body.inflation)
     indexed_home = body.home is not None and body.home.growth == "index"
-    cost, notes = (None, []) if body.home is None else home_cost(body.start, body.home, macro)
-    warnings = [*pooled, *account.warnings, *notes, *law_note(account)]
     series: dict[str, tuple[IntArray, FloatArray]] = {}
-    if model is None:
+    if body.method in HISTORY:
         for asset in mix:
             series.update(asset_series(asset))
     # A rate and inflation scenario is one path in every world: the CPI is not resampled then.
@@ -638,19 +626,51 @@ def _simulate(
     if indexed_home:
         index = dwelling_index(macro, DWELLING)
         series[DWELLING] = (index.days, index.values)
-    panel = Panel(*panel_of(series)) if series else None
+    market = None
+    if model is not None and body.method == "monte_carlo":
+        market = (model.mean_pct / 100, model.sd_pct / 100)
     worlds = WorldSpec(
         first=day_number(body.start),
         months=body.months,
         seed=seed,
         block=block,
-        panel=panel,
-        assets={} if model is not None else {asset_key(a): a for a in mix},
-        market=None if model is None else (model.mean_pct / 100, model.sd_pct / 100),
+        panel=Panel(*panel_of(series)) if series else None,
+        assets={} if one else {asset_key(a): a for a in mix},
+        market=market,
         inflation=spec,
         dwellings=(DWELLING,) if indexed_home else (),
         path=path,
     )
+    typed = None if model is None or market is not None else (model.mean_pct, model.sd_pct)
+    return model, *methods_spec(worlds, body, [mix] if mix else [], macro, typed)
+
+
+def _simulate(
+    body: WithdrawSimulateRequest,
+    service: BarService,
+    macro: Macro,
+    universe: Universe,
+    memory: float,
+) -> WithdrawManyResponse:
+    check(body)
+    body, pooled, anchor = _pooled(body, service, macro, universe)
+    assumed = body.returns.mode == "assumed"
+    account = account_of(body, service, macro, universe, mix=not assumed)
+    mix = account.mix or []
+    runs = body.worlds()[0]
+    # The worlds' arrays: about 400 bytes a world-month and 50 more an asset (tracemalloc, V4-2).
+    need = runs * (body.months + 1) * (400 + 50 * max(len(mix), 1))
+    if need > memory:
+        raise PlanError(
+            f"{runs:,} worlds of {body.months} months on {max(len(mix), 1)} asset(s) need "
+            f"about {need / 1e9:.2g} GB of memory, {memory / 1e9:g} GB at most: fewer worlds, "
+            "years or assets"
+        )
+    model, worlds, found = _worlds(body, account, macro, anchor)
+    indexed_home = body.home is not None and body.home.growth == "index"
+    cost, notes = (None, []) if body.home is None else home_cost(body.start, body.home, macro)
+    warnings = [*pooled, *account.warnings, *notes, *law_note(account), *found]
+    one = body.one_market(assumed=assumed)
     grids: list[Grid] = []
     homes: list[Home] = []
     for number in range(runs):
@@ -678,20 +698,21 @@ def _simulate(
         warnings.append(
             Assumption("The apartment's value is assumed: it is the same in every world")
         )
-    if model is not None and account.taxes.base is TaxBase.CURRENCY:
+    resampled = body.method in HISTORY
+    if not resampled and account.taxes.base is TaxBase.CURRENCY:
         warnings.append(NO_CURRENCY_BASE.replace("assumed return", "modelled market"))
-    history = None if panel is None else len(panel)
+    history = None if worlds.panel is None or not resampled else len(worlds.panel)
     return _report(
         body,
         account,
-        [a.weight for a in mix] if model is None else [1.0],
+        [1.0] if one else [a.weight for a in mix],
         stack(grids),
         stack_homes(homes) if homes else None,
         method=body.method,
         starts=None,
         evidence=EvidenceOut(
-            independent=None if history is None or model is not None else history / body.months,
-            history_months=history if model is None else None,
+            independent=None if history is None else history / body.months,
+            history_months=history,
         ),
         market=model,
         warnings=warnings,
@@ -731,3 +752,25 @@ def withdraw_simulate(
         return out.model_copy(update={"used": used(body, body.inflation)})
     except PlanError as exc:
         raise InvalidPlanError(str(exc)) from exc
+
+
+@router.post("/planner/withdraw/simulate/crises", response_model=list[CrisisOut])
+def withdraw_crises(
+    body: WithdrawSimulateRequest,
+    service: Annotated[BarService, Depends(get_bar_service)],
+    macro: Annotated[MacroService, Depends(get_macro_service)],
+    universe: Annotated[Universe, Depends(get_universe)],
+    planner: Annotated[Planner, Depends(get_planner_settings)],
+) -> list[CrisisOut]:
+    """The crises this plan's worlds can play first (TY6), each with why not."""
+    body = filled(body, planner).model_copy(update={"stress": None})
+    memo = MacroMemo(macro)
+    try:
+        check(body)
+        body, _, anchor = _pooled(body, service, memo, universe)
+        assumed = body.returns.mode == "assumed"
+        account = account_of(body, service, memo, universe, mix=not assumed)
+        _, worlds, _ = _worlds(body, account, memo, anchor)
+    except PlanError as exc:
+        raise InvalidPlanError(str(exc)) from exc
+    return crisis_options(worlds, [account.mix] if account.mix else [], memo)
