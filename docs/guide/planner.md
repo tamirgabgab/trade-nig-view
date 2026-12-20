@@ -113,6 +113,22 @@ every year.
 
     ![Deposits from the Equity tab: the lots' net on their days, a refund, and the lots sold before the end](img/planner-market-equity.png)
   - **Sell everything on:** the end day. Deposits on or after it are dropped, with a warning.
+- **Deposit rule:** **Each deposit is bought** **As typed** (the default), by **Value averaging** or by **Buy the
+  dip**. Value averaging draws a path, the typed deposits grown at **Path return % a year** (**Above the CPI
+  (real)** by default, 5%), and each recurring deposit buys the gap between the path and the account on its day,
+  from 0 up to **At most, times the typed amount** (3; 0 is no ceiling); one-off deposits are bought as typed.
+  **Sell above the path (with the tax by year)** also sells the share above it, taxed in its year; off and disabled
+  while the tax is paid once. Buy the dip keeps each saving in cash until the mix's total return in shekels is
+  **Fall from the peak %** (10) below its peak since its data begin, on the last close before the saving day; then
+  **Share of the cash that buys %** (100) of the cash goes in. The cash earns the Bank of Israel's rate less **Cash
+  earns the BoI rate less % a year** (0.5), taxed each year at **Tax on the cash's interest %** (15); what is left
+  on the sale day counts in the value. A **Deposit rule** table sets the rule beside plain deposits (value
+  averaging's money in equal deposits on its dates; buy the dip's every deposit as typed): deposited, sold above
+  the path, net value and yearly return, with the cash, its interest and tax, and the days that bought.
+  **Glide to other weights by the sale day** takes each ticker's **weight on the sale day**: every deposit buys
+  its day's weights, moving in a straight line (or **In yearly steps**) from the mix's weights to these, and the
+  yearly rebalance goes to its year's. Withdraw's plan and a retirement's first phase follow the same rule; Compare
+  buys as typed. The formulas: [Deposit rules](learn:deposit-rules).
 - **Fees:** **Deposit fee %** (from each deposit), **Buy commission %**, **Sell commission %** (on the final sale and
   on the sales that pay fees), **Management fee % a year** (charged monthly as $1 - (1 - \mu)^{1/12}$ of the value)
   and **Account fee ₪ a month**. Fees are paid at each month's end by selling the same share of every lot.

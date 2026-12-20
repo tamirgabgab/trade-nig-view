@@ -1,6 +1,6 @@
 # Phase TY — Trinity and yield: withdrawal rules, deposits, distributions, Home vs Market compared (plan)
 
-- Status: **in progress** (TY0, TY1 and TY5 done 2026-12-19); its place against XY17 and UT9 (the two phases' closes) is the user's call.
+- Status: **in progress** (TY0, TY1 and TY5 done 2026-12-19; TY2, TY3, TY4 and TY6 done 2026-12-20); its place against XY17 and UT9 (the two phases' closes) is the user's call.
 - Asked for by the user on 2026-12-19: a look at the Planner's Withdraw tab (the "Trinity" research of withdrawals
   and what is left), the tracking of the user's own sum, and the Home vs Market comparison (options A and B, their
   charts), then proposals that add real value there. Of 34 proposals the user picked 22 (1, 4, 5, 6, 7, 9, 10, 12,
@@ -106,7 +106,7 @@ change a vectorised engine's core (TY1, TY4, TY6) and the one that crosses the w
 | TY1 | The rule engine opened; the target-balance rule with negative withdrawals (done 2026-12-19, ADR 0201) | 4 | L | Opus 5.5, xhigh | — |
 | TY2 | Guardrails, VPW, a floor and a ceiling (done 2026-12-20, ADR 0203) | 5, 6, 7 | M | Opus 5.5, high | TY1 |
 | TY3 | Events and needs by age; the reverse solver widened (done 2026-12-20, ADR 0203) | 9, 10 | M | Opus 5.5, high | TY1 |
-| TY4 | Deposits that follow the path: value averaging, buy the dip, a glide path | 12, 13, 14 | L | Opus 5.5, xhigh | — |
+| TY4 | Deposits that follow the path: value averaging, buy the dip, a glide path (done 2026-12-20, ADR 0205) | 12, 13, 14 | L | Opus 5.5, xhigh | — |
 | TY5 | A distribution from a chosen symbol; a synthetic twin (done 2026-12-19, ADR 0200) | 16, 20 | M | Opus 5.5, high | — |
 | TY6 | The generators in the worlds; stress scenarios (done 2026-12-20, ADR 0204) | 15, 19 | L | Opus 5.5, xhigh | TY5 |
 | TY7 | Three to four options | 27 | L | Opus 5.5, xhigh | TY0 |

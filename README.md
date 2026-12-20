@@ -439,6 +439,11 @@ user's machine.
 - Needs and income in Withdraw (TY3): one Born on for the tab, a net indexed pension from an age, a personal
   inflation, dated needs and money in (once or every N years); the horizon an income lasts and the capital it needs
   at the share asked.
+- Deposits that follow the path in the Market tab (TY4): value averaging (each recurring deposit fills the gap to
+  the typed deposits grown at a real 5 %, from 0 up to 3 times the typed amount, optionally selling above the path
+  with the tax by year), buy the dip (the savings wait in cash at the Bank of Israel's rate less 0.5 %, taxed 15 %,
+  until the mix is 10 % below its peak) and a glide path from the mix's weights to the sale day's, in a straight line
+  or yearly steps; a table beside plain deposits on the same dates; Withdraw's plan and both phases follow the rule.
 - More ways to draw the simulated worlds in Compare, Withdraw and both phases (TY6): stationary blocks, single
   months, history rescaled to a typed mean and σ, K2's family on each asset (its own measured mean and σ, a Gaussian
   copula of their correlation) or as one typed market, and two regimes (a bull and a bear market); a crisis of ten

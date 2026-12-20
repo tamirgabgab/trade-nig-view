@@ -19,10 +19,12 @@ from app.config import REPO_ROOT
 from app.macro.derived import real_rate
 from app.macro.series import MacroSeries
 from app.models.bars import FloatArray
-from app.planner.deposits import Deposit, add_months, day_number
+from app.planner.deposit_rules import Rates, averaging, dip, glide
+from app.planner.deposits import Deposit, Recurring, add_months, day_number, expand
 from app.planner.explain import forced_sale, lead, shapley, yearly_correlation
 from app.planner.home import Betterment, HomePlan, HomeSeries, RentMode, rate_stress, run_home
 from app.planner.inflation import assumed_cpi
+from app.planner.market import Taxes, TaxTiming, run_market
 from app.planner.mortgage import RateKind, Repayment, Track, amortize
 from app.planner.objective import Kind, Objective, score
 from app.planner.paths import block_index, estimate, lognormal
@@ -46,6 +48,7 @@ from app.planner.withdraw import Plan as WPlan
 from app.planner.withdraw import run as wrun
 from app.planner.withdraw_study import horizon, reverse, stack, sustainable
 from app.planner.xirr import xirr
+from tests.unit.planner.test_deposit_rules import stepped
 from tests.unit.planner.test_scenario import FLAT_CPI, NO_TAX, account, grower, home
 from tests.unit.planner.test_scenario_data import MACRO, scenario
 from tests.unit.planner.test_withdraw import grid as wgrid
@@ -854,3 +857,54 @@ def test_real_rate_example() -> None:
         f"1.045 / 1.03 - 1) = {december_real:.2f}",
     )
     shows("real-rate", "2024-01-16 to 2024-02-15", "from 2024-02-16", f"{january:.2f}$ %")
+
+
+def test_deposit_rules_example() -> None:
+    """Value averaging on a price that doubles, beside equal deposits and selling above the
+    path; buy the dip on a 15 % fall and its cash's interest; a glide path's weights."""
+    doubling = stepped([(date(2021, 1, 1), 10.0), (date(2022, 2, 15), 20.0)])
+    end = date(2022, 12, 30)
+    typed = expand([], [Recurring(date(2022, 1, 3), 1_000.0, count=4)])
+    rule = averaging(typed, [True] * 4, 0.0, None, 0.0, sell=False)
+    ran = run_market([doubling], typed, end, cpi=FLAT_CPI, averaging=rule)
+    assert [row.amount for row in ran.deposits] == pytest.approx([1_000.0, 1_000.0, 0, 0])
+    equal = expand([], [Recurring(date(2022, 1, 3), 500.0, count=4)])
+    plain = run_market([doubling], equal, end, cpi=FLAT_CPI)
+    selling = replace(rule, least=np.full(4, -np.inf))
+    yearly = Taxes(gains=0.0, dividend=0.0, timing=TaxTiming.YEARLY)
+    sold = run_market([doubling], typed, end, taxes=yearly, cpi=FLAT_CPI, averaging=selling)
+    assert (ran.deposited, ran.value, plain.value) == pytest.approx((2_000, 4_000, 3_000))
+    assert [row.amount for row in sold.deposits] == pytest.approx([1_000, 1_000, 0, 1_000])
+    assert sold.sales[0][1] == pytest.approx(1_000)
+    assert sold.value == pytest.approx(4_000)
+
+    falling = stepped(
+        [(date(2021, 1, 1), 10.0), (date(2021, 3, 15), 8.5), (date(2021, 4, 15), 10.0)]
+    )
+    saving = expand([], [Recurring(date(2021, 2, 1), 1_000.0, count=6)])
+    none = Rates(np.array([0], dtype=np.int64), np.array([0.0]))
+    got = dip([falling], saving, [], end, rates=none, spread=0.0, tax=0.15, fall=0.1, share=1.0)
+    assert got.falls[3 - 1] == pytest.approx(0.15)
+    assert got.deposits == [Deposit(date(2021, 4, 1), 3_000.0)]
+    assert got.cash == pytest.approx(3_000.0)
+    interest = 1_000 * (1.035 ** (33 / 365.25) - 1)
+
+    path = glide([0.0, 3.0], date(2020, 1, 1), date(2024, 1, 1), steps=False)
+    first = np.array([1.0, 0.0])
+    halfway = path.at(first, np.array([day_number(date(2022, 1, 1))]))[0, 1]
+    assert halfway == pytest.approx(731 / 1461)
+    stepped_path = replace(path, steps=True)
+    days = np.array([day_number(date(2021, 1, 2)), day_number(date(2023, 6, 1))])
+    assert stepped_path.at(first, days)[:, 1] == pytest.approx([0.25, 0.75])
+    shows(
+        "deposit-rules",
+        "**2,000**",
+        "**4,000**",
+        "**3,000**",
+        "**1,000**",
+        "**15 %**",
+        f"= {interest:.2f}$",
+        f"{0.15 * interest:.2f}, is tax",
+        f"**{halfway * 100:.2f} %**",
+        "$731/1461$",
+    )

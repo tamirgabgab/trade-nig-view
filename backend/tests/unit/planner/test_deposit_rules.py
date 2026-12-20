@@ -30,7 +30,9 @@ CLOSE = FillSpec(FillMode.CLOSE)
 YEARLY_NO_TAX = Taxes(gains=0.0, dividend=0.0, timing=TaxTiming.YEARLY)
 
 
-def _steps(prices: list[tuple[date, float]], symbol: str = "STP", weight: float = 1.0) -> AssetData:
+def stepped(
+    prices: list[tuple[date, float]], symbol: str = "STP", weight: float = 1.0
+) -> AssetData:
     """A price that holds each level from its date on, every calendar day a bar."""
     days = np.arange(day_number(prices[0][0]), day_number(END + timedelta(days=5)) + 1)
     close = np.empty(len(days))
@@ -248,8 +250,8 @@ def test_an_amount_never_reads_a_later_bar() -> None:
 
 def _jump() -> tuple[AssetData, list[Deposit]]:
     """A price of 10 that doubles mid-February 2022, and four monthly savings of 1,000."""
-    stepped = _steps([(START, 10.0), (date(2022, 2, 15), 20.0)])
-    return stepped, expand([], [Recurring(date(2022, 1, 3), 1_000.0, count=4)])
+    doubling = stepped([(START, 10.0), (date(2022, 2, 15), 20.0)])
+    return doubling, expand([], [Recurring(date(2022, 1, 3), 1_000.0, count=4)])
 
 
 def test_selling_above_the_path_by_hand() -> None:
@@ -327,8 +329,8 @@ def test_a_glide_path_to_todays_mix_is_todays_mix(taxes: Taxes) -> None:
 
 
 def test_each_deposit_buys_its_days_weights_and_a_rebalance_its_years() -> None:
-    a = _steps([(START, 10.0)], "AAA")
-    b = _steps([(START, 20.0)], "BBB", 0.0)
+    a = stepped([(START, 10.0)], "AAA")
+    b = stepped([(START, 20.0)], "BBB", 0.0)
     path = glide([0.0, 1.0], START, END, steps=False)
     middle = START + (END - START) / 2
     deposits = [Deposit(START, 1_000.0), Deposit(middle, 1_000.0)]
@@ -338,7 +340,7 @@ def test_each_deposit_buys_its_days_weights_and_a_rebalance_its_years() -> None:
     assert lots[(1, "AAA")] == pytest.approx(1_000.0 * (1 - (middle - START).days / 1097))
     # A yearly rebalance returns to the weights of its year's end: the last one (December 31,
     # 2022) holds its share in BBB when BBB doubles the next day.
-    doubles = _steps([(START, 20.0), (date(2023, 1, 1), 40.0)], "BBB", 0.0)
+    doubles = stepped([(START, 20.0), (date(2023, 1, 1), 40.0)], "BBB", 0.0)
     taxes = Taxes(timing=TaxTiming.YEARLY, rebalance=True)
     yearly = run_market([a, doubles], deposits, END, taxes=taxes, cpi=FLAT_CPI, glide=path)
     done = (date(2022, 12, 31) - START).days / 1097
@@ -367,7 +369,7 @@ def test_a_fall_of_0_buying_everything_is_the_typed_schedule() -> None:
 
 
 def test_the_cash_earns_the_rate_less_the_spread_taxed_each_year_by_hand() -> None:
-    flat = _steps([(START, 10.0)])
+    flat = stepped([(START, 10.0)])
     saving = [Deposit(date(2021, 12, 1), 1_000.0), Deposit(date(2022, 1, 3), 1_000.0)]
     got = dip([flat], saving, [], date(2022, 2, 1), rates=_rates(0.04), spread=0.005, tax=0.15,
               fall=0.1, share=1.0)  # fmt: skip
@@ -389,7 +391,7 @@ def test_the_cash_earns_the_rate_less_the_spread_taxed_each_year_by_hand() -> No
 def test_the_cash_keeps_the_tax_due_on_its_interest() -> None:
     # 4 % a year on the cash, then a fall that buys everything: the year's tax due stays, and
     # is paid from it; the last day pays it before all the rest goes in.
-    falling = _steps([(START, 10.0), (date(2021, 6, 15), 8.0)])
+    falling = stepped([(START, 10.0), (date(2021, 6, 15), 8.0)])
     saving = _savings(date(2021, 2, 1), 6)
     kw = {"rates": _rates(0.04), "spread": 0.0, "tax": 0.25, "fall": 0.1, "share": 1.0}
     got = dip([falling], saving, [], END, **kw)  # type: ignore[arg-type]
@@ -404,7 +406,7 @@ def test_the_cash_keeps_the_tax_due_on_its_interest() -> None:
 
 
 def test_the_dip_buys_the_cash_when_the_mix_is_down_from_its_peak() -> None:
-    falling = _steps([(START, 10.0), (date(2021, 3, 15), 8.5), (date(2021, 4, 15), 10.0)])
+    falling = stepped([(START, 10.0), (date(2021, 3, 15), 8.5), (date(2021, 4, 15), 10.0)])
     saving = _savings(date(2021, 2, 1), 6)
     one_off = [Deposit(date(2021, 2, 1), 500.0)]
     kw = {"rates": _rates(0.0), "spread": 0.0, "tax": 0.15, "fall": 0.1}
@@ -420,14 +422,14 @@ def test_the_dip_buys_the_cash_when_the_mix_is_down_from_its_peak() -> None:
 
 def test_the_peak_comes_from_all_the_history_and_the_mix() -> None:
     # 12 through 2020, then 10: the first saving day is already 1/6 down.
-    high = _steps([(START, 12.0), (date(2021, 1, 1), 10.0)])
+    high = stepped([(START, 12.0), (date(2021, 1, 1), 10.0)])
     saving = _savings(date(2021, 2, 1), 3)
     kw = {"rates": _rates(0.0), "spread": 0.0, "tax": 0.0, "share": 1.0}
     got = dip([high], saving, [], END, fall=0.1, **kw)  # type: ignore[arg-type]
     assert got.falls == pytest.approx([1 / 6] * 3)
     assert got.deposits == saving
     # Half the mix in a flat asset: the mix is 1/12 down, short of 10 %.
-    flat = _steps([(START, 50.0)], "FLT")
+    flat = stepped([(START, 50.0)], "FLT")
     mixed = dip([high, flat], saving, [], END, fall=0.1, **kw)  # type: ignore[arg-type]
     assert mixed.falls == pytest.approx([1 / 12] * 3)
     assert mixed.deposits == []
@@ -456,12 +458,12 @@ def test_the_dip_starts_where_every_asset_has_a_shekel_price() -> None:
     # A plan on the mix's first bar has no close before it: no fall there (the index starts at
     # 1), and none while a dollar asset has no rate yet.
     kw = {"rates": _rates(0.0), "spread": 0.0, "tax": 0.0, "fall": 0.05, "share": 1.0}
-    falling = _steps([(START, 10.0), (date(2020, 3, 10), 9.0)])
+    falling = stepped([(START, 10.0), (date(2020, 3, 10), 9.0)])
     saving = _savings(START, 4)
     got = dip([falling], saving, [], END, **kw)  # type: ignore[arg-type]
     assert got.falls == pytest.approx([0.0, 0.0, 0.0, 0.1])
     late = falling.fx.copy()
     late[falling.days < day_number(date(2020, 3, 20))] = np.nan
-    dollar = replace(_steps([(START, 20.0)], "USD"), fx=late)
+    dollar = replace(stepped([(START, 20.0)], "USD"), fx=late)
     mixed = dip([falling, dollar], saving, [], END, **kw)  # type: ignore[arg-type]
     assert mixed.falls == pytest.approx([0.0, 0.0, 0.0, 0.0])

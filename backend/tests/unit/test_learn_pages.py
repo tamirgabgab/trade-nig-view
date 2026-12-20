@@ -92,6 +92,8 @@ PLANNER_PAGES: set[str] = {
     "tax-years",
     "savings-vehicles",
     "retirement",
+    # Phase TY (TY4, ADR 0205).
+    "deposit-rules",
     "real-rate",
     # Phase K (ADR 0032): the same sections and symbol tables.
     "synthetic-symbols",

@@ -97,6 +97,8 @@ CONCEPT_PAGES: dict[str, str] = {
     "tax-years": "Tax by year",
     # The savings vehicles (M5, ADR 0096).
     "savings-vehicles": "Savings vehicles",
+    # The deposit rules and the glide path (Phase TY, TY4, ADR 0205).
+    "deposit-rules": "Deposit rules",
     # Retirement in two phases (M6, ADR 0099).
     "retirement": "Retirement in two phases",
     # The real rate and what was known when (M2's charts, M7).
