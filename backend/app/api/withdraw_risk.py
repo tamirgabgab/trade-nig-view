@@ -25,7 +25,7 @@ from app.api.deps import (
 )
 from app.api.jobs import JobOut, Jobs, Tick, get_planner_jobs, job_out, no_tick
 from app.api.planner import filled
-from app.api.planner_worlds import WorldMethod
+from app.api.planner_worlds import HISTORY, WorldMethod
 from app.api.withdraw_study import (
     WithdrawManyResponse,
     WithdrawSimulateRequest,
@@ -97,20 +97,35 @@ class ModelRiskResponse(Noted):
     sentence: str = Field(description="What the screen says under the table, verbatim")
 
 
-def _body(body: ModelRiskRequest, method: RiskMethod) -> tuple[WithdrawSimulateRequest, str | None]:
-    """The plan as it runs on ``method``, and what the row says it ran on."""
+def _body(
+    body: ModelRiskRequest, method: RiskMethod
+) -> tuple[WithdrawSimulateRequest, str | None, bool]:
+    """The plan as it runs on ``method``, what the row says it ran on, and whether the row is in
+    the spread."""
     update: dict[str, object] = {"solve_capital": False}
-    note = None
-    if method != "windows":
+    notes: list[str] = []
+    rescaled = body.rescale_mean_pct is not None or body.rescale_vol_pct is not None
+    counted = True
+    if method == "windows":
+        # Every start of history plays neither: its gap to the rest would be theirs, not the method's.
+        if body.stress is not None or rescaled:
+            notes.append("Plays no crisis first and no rescale: left out of the spread")
+            counted = False
+    else:
         update["method"] = method
+        if rescaled and method not in HISTORY:
+            update |= {"rescale_mean_pct": None, "rescale_vol_pct": None}
+            notes.append("Not rescaled: the rescale moves history's months, which it does not draw")
     if method == "families" and body.family.distribution == "normal":
         # A normal family is the lognormal again: the table shows a fat tail instead.
         update["family"] = body.family.model_copy(update={"distribution": "student_t"})
-        note = f"Student-t with {body.family.df:g} degrees of freedom: the form's family is normal"
+        notes.append(
+            f"Student-t with {body.family.df:g} degrees of freedom: the form's family is normal"
+        )
     plan = WithdrawSimulateRequest.model_validate(
         body.model_copy(update=update).model_dump(exclude={"methods"})
     )
-    return plan, note
+    return plan, "; ".join(notes) or None, counted
 
 
 def _row(
@@ -151,10 +166,11 @@ def run_risk(
     memo = MacroMemo(macro)
     methods = list(dict.fromkeys(body.methods))
     rows: list[ModelRiskRow] = []
+    counted: list[ModelRiskRow] = []
     objective: ObjectiveKind = body.objective.objective().kind.value
     for done, method in enumerate(methods):
         tick(done / len(methods))
-        plan, note = _body(body, method)
+        plan, note, in_spread = _body(body, method)
         try:
             out = (
                 study_report(plan, service, memo, universe)
@@ -179,17 +195,18 @@ def run_risk(
             )
             continue
         rows.append(_row(method, method == body.method, out, note))
+        if in_spread:
+            counted.append(rows[-1])
     tick(1.0)
     spread = SpreadOut(
-        lasts=spread_of([r.lasts for r in rows]),
-        p50=spread_of([r.p50 for r in rows]),
-        met=spread_of([r.met for r in rows]),
-        left_real=spread_of([r.left_real for r in rows]),
+        lasts=spread_of([r.lasts for r in counted]),
+        p50=spread_of([r.p50 for r in counted]),
+        met=spread_of([r.met for r in counted]),
+        left_real=spread_of([r.left_real for r in counted]),
     )
     depends = spread.lasts is not None and spread.lasts > DEPENDS
-    ran = sum(r.error is None for r in rows)
-    if ran < 2:  # noqa: PLR2004 - a spread needs two rows
-        sentence = "Fewer than two methods ran: there is no spread to read."
+    if len(counted) < 2:  # noqa: PLR2004 - a spread needs two rows
+        sentence = "Fewer than two methods ran in the spread: there is none to read."
     elif depends:
         sentence = (
             "The answer depends on the assumption: P(success) moves by more than 10 percentage "

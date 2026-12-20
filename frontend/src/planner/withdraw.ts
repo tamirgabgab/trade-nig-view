@@ -18,7 +18,7 @@ import {
   type WithdrawMany,
   type WithdrawSettings,
 } from '../store/plannerStore.ts';
-import { isHistory, RISK_METHODS, toWorlds } from './worlds.ts';
+import { isHistory, regimeIn, RISK_METHODS, toWorlds } from './worlds.ts';
 
 /** An included apartment in the API's units. */
 function toHome(home: WithdrawHome): NonNullable<WithdrawRequest['home']> {
@@ -171,8 +171,8 @@ export function toWithdrawSimulate(
 }
 
 /**
- * The plan on each ticked method (TY11). On an assumed return a modelled market needs a
- * volatility, so it takes the typed one whatever the form's method.
+ * The plan on each ticked method (TY11): K2's family and the two regimes as typed, whatever the
+ * form's method, and on an assumed return the typed volatility a modelled market needs.
  */
 export function toModelRisk(
   settings: WithdrawSettings,
@@ -183,6 +183,8 @@ export function toModelRisk(
   const assumed = settings.source !== 'plan' && settings.returns === 'assumed';
   return {
     ...worlds,
+    family: settings.many.family,
+    regimes: { bull: regimeIn(settings.many.bull), bear: regimeIn(settings.many.bear) },
     market_sd_pct: assumed ? settings.many.sd : (worlds.market_sd_pct ?? null),
     methods: RISK_METHODS.filter((m) => settings.many.risk[m]),
   };

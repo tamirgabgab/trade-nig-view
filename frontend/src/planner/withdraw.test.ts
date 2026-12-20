@@ -410,10 +410,18 @@ describe('toModelRisk', () => {
     const request = toModelRisk(settings, DEFAULT_FORM);
     expect(request.methods).toEqual(['windows', 'bootstrap', 'iid', 'monte_carlo', 'regimes']);
     expect(request).toMatchObject({ method: 'bootstrap', solve_capital: false });
-    expect({ ...request, methods: undefined }).toEqual({
-      ...toWithdrawSimulate(settings, DEFAULT_FORM),
-      methods: undefined,
-    });
+    expect(request).toMatchObject(toWithdrawSimulate(settings, DEFAULT_FORM));
+  });
+
+  it('sends K2’s family and the regimes as typed, whatever the form’s method', () => {
+    const many = {
+      ...DEFAULT_WITHDRAW.many,
+      family: { ...DEFAULT_WITHDRAW.many.family, distribution: 'laplace' as const },
+      bull: { mean: 10, sd: 12, stay: 97 },
+    };
+    const request = toModelRisk({ ...DEFAULT_WITHDRAW, many }, DEFAULT_FORM);
+    expect(request.family?.distribution).toBe('laplace');
+    expect(request.regimes?.bull).toEqual({ mean_pct: 10, sd_pct: 12, stay_pct: 97 });
   });
 
   it('gives a modelled market the typed volatility on an assumed return, whatever the method', () => {

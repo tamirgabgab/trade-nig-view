@@ -18,6 +18,10 @@ How much the answer moves when only that assumption changes was not on screen.
   and form. Searches (`solve_capital`) are off: the table compares the plan as entered.
 - **K2's family on a normal family runs Student-t** with the form's degrees of freedom (5 by default): normal shocks
   on one market are the lognormal model again, a row that would add nothing. The row's note says so.
+- **What each row plays, so the spread is the method's** (found by the round's code review): K2's family and the
+  two regimes run on the form's typed fields whatever the form's method; a rescale of history moves history's months
+  only, so the modelled methods run unrescaled (their note says so); every start of history plays no crisis first
+  and no rescale, so with either it is shown with that note and left out of the spread.
 - **A method that cannot run is a row with why** (history's months on an assumed return, two regimes on an assumed
   return, a modelled market with no volatility): the `PlanError`'s message, and it is left out of the spread.
 - **The row**: P(success) (`bounds[1].lasts`, the cost share entered), the objective's P10, P50 and P90 over the

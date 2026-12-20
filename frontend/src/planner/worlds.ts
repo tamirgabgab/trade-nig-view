@@ -96,7 +96,11 @@ export const DEFAULT_WORLDS: WorldsChoice = {
   crisisMonths: 17,
 };
 
-const regimeIn = ({ mean, sd, stay }: Regime) => ({ mean_pct: mean, sd_pct: sd, stay_pct: stay });
+export const regimeIn = ({ mean, sd, stay }: Regime) => ({
+  mean_pct: mean,
+  sd_pct: sd,
+  stay_pct: stay,
+});
 
 /** The part of a simulation's request TY6's choices stand for. */
 export function toWorlds(method: WorldMethod, choice: WorldsChoice) {

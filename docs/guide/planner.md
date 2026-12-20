@@ -459,7 +459,9 @@ A monthly withdrawal from an account, net of tax and fees, until the account or 
   table **Model risk: the same plan on every method** gives each method's P(success), the objective's P10, P50 and
   P90 (**Goal met** for a goal) and the median left, real; the plan's own method is marked, a method the plan cannot
   run says why, and the **Spread** row is the largest less the smallest. Above 10 points of P(success) the sentence
-  says the answer depends on the assumption. K2's family on a normal family runs Student-t and says so. With both
+  says the answer depends on the assumption. K2's family on a normal family runs Student-t and says so; K2's family
+  and the regimes run on their typed fields; with a rescale or a crisis first, the modelled methods run unrescaled and
+  every start of history is left out of the spread, each row's **Note** saying so. With both
   phases there is no Model risk (a note says so). An edit clears the table.
 - **Run the deposit years in every realization** (with **What the Market tab's plan accumulated**): Run history and
   Simulate repeat the Market tab's deposits on every start and world, then withdraw from the lots they built; each

@@ -113,8 +113,27 @@ def test_a_spread_needs_two_rows(client: TestClient) -> None:
     assert got["spread"] == {"lasts": None, "p50": None, "met": None, "left_real": None}
     assert (got["depends"], got["sentence"]) == (
         False,
-        "Fewer than two methods ran: there is no spread to read.",
+        "Fewer than two methods ran in the spread: there is none to read.",
     )
+
+
+def test_a_rescale_moves_history_only_and_leaves_every_start_out_of_the_spread(
+    client: TestClient,
+) -> None:
+    rescale = {"rescale_mean_pct": 6, "rescale_vol_pct": 15}
+    got = risk(client, methods=["windows", "bootstrap", "monte_carlo", "regimes"], **rescale)
+    rows = {r["method"]: r for r in got["rows"]}
+
+    # A modelled market draws no history: it runs unrescaled, and says so.
+    assert rows["monte_carlo"]["error"] is None
+    assert rows["monte_carlo"]["note"].startswith("Not rescaled")
+    plain = own(client, "simulate", method="monte_carlo")
+    assert rows["monte_carlo"]["lasts"] == pytest.approx(summary(plain)[0], rel=1e-12)
+    assert rows["bootstrap"]["note"] is None
+    # Every start of history plays no rescale: its gap would be the rescale's, not the method's.
+    assert rows["windows"]["note"] == "Plays no crisis first and no rescale: left out of the spread"
+    ran = [rows[m]["lasts"] for m in ("bootstrap", "monte_carlo", "regimes")]
+    assert got["spread"]["lasts"] == pytest.approx(max(ran) - min(ran))
 
 
 def test_a_goal_reads_the_share_that_met_it(client: TestClient) -> None:
