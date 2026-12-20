@@ -1689,12 +1689,12 @@
 1614. ‏[TY6] תחת שלוש שיטות ההיסטוריה יש התיבה **Rescale history’s months to a typed mean and volatility**, ואחריה **Rescaled mean % a year** ‏(7) ו-**Rescaled volatility % a year** ‏(16). ‏Rescaled mean ‏20: החציון של השוק בסוף גבוה בבירור מבלי ה-rescale. ‏0: נמוך ממנו.
 1615. ‏[TY6] ‏K2’s family: ‏AAPL ו-NVDA בתמהיל, ‏Simulate. כל נכס מוגרל לפי ה-μ וה-σ שלו מההיסטוריה (‏Estimate from history), והנכסים קשורים ב-correlation. השדות: **Family** ‏(normal, ‏Student-t, ‏skew-normal, ‏Laplace, ‏uniform), ‏**Degrees of freedom ν** רק ל-Student-t, ‏**Skew α** רק ל-skew-normal, ‏**Memory φ (AR(1))**, ‏**Jumps a year λ** (מעל 0 מופיעים **Jump mean %** ו-**Jump spread %**), ‏**GARCH α (shock)** ו-**GARCH β (persistence)**. ‏Student-t עם ν=3: האחוזון ה-5% של השוק נמוך יותר מאשר ב-normal.
 1616. ‏[TY6] ‏Two regimes: **Bull mean % a year** ‏(14), ‏**Bull volatility % a year** ‏(14), ‏**Bull stays % a month** ‏(98), ו-Bear ‏(−20, ‏25, ‏92). ‏Bear stays ‏99: האחוזון ה-5% של השוק יורד מאוד.
-1617. ‏[TY6] ‏**A crisis first**: ‏None, משברי ארה"ב (‏1973-74, ‏2000-02, ‏2000-09, ‏2007-09, ‏2020, ‏2022) וישראל (‏2001-03, ‏2008, ‏1983-85, ירידת מחירי הדירות הריאלית ‏1997-2008), ובסוף **A window of my own**. עם AAPL לבד (מ-12/2001) משבר שהנתונים לא מכסים אפור, עם הסיבה, למשל "(AAPL starts 12/2001: the crisis needs it from 04/2000)". ‏2007-09, ‏2020, ‏2022 ו-Israel 2008 זמינים.
+1617. ‏[TY6] ‏**A crisis first**: ‏None, משברי ארה"ב (‏1973-74, ‏2000-02, ‏2000-09, ‏2007-09, ‏2020, ‏2022) וישראל (‏2001-03, ‏2008, ‏1983-85, ירידת מחירי הדירות הריאלית ‏1997-2008), ובסוף **A window of my own**. משבר שמתחיל לפני החודש הראשון של אחת הסדרות של התוכנית (נכס, המדד, הדירות, הריבית או השקל כש-Convert dollar assets מסומן) אפור, ולידו הסדרה והחודש הראשון שלה, למשל "(AAPL starts 12/1980: the crisis needs it from 01/1973)" ל-US 1973-74. איזה משברים זמינים תלוי בנתונים שלך; ב-E2E, ‏AAPL מתחיל ב-12/2001, ולכן רק ‏2007-09, ‏2020, ‏2022 ו-Israel 2008 זמינים.
 1618. ‏[TY6] ‏US 2007-09 ו-Simulate: ההערה מעל Simulate אומרת "Each world starts with the crisis …". מתחת לתוצאות יש טבלה **With and without the crisis**: החציון והאחוזון ה-5% הריאליים של כל אפשרות ו-P(Apartment > market), עם העמודות **Without the crisis** ו-**With it first**. השוק נמוך יותר עם המשבר. אחרי הריצה עם המשבר ה-progress מתחיל שוב לריצה בלעדיו.
 1619. ‏[TY6] ‏A window of my own: ‏**Crisis starts** (עם לוח שנה) ו-**Crisis months**, למשל 2020-02-01 ו-3. התוצאה היא אותה טבלה.
 1620. ‏[TY6] דירה עם Value path ‏assumed ומשבר: בקיפול Assumptions, בהנחה שמתחילה ב-"Every world starts with history's", כתוב "The apartment's value is assumed: it grows at its median through the crisis". עם Value path ‏historical המשפט לא מופיע.
 1621. ‏[TY6] ‏Planner › **Withdraw** › History and simulated worlds › **The worlds’ market**: אותן שש אפשרויות (‏Cut from the mix’s history, ‏… in blocks of a random length, ‏Drawn from the mix’s history month by month, ‏A modelled market, ‏K2’s family on each asset, ‏Two regimes: a bull and a bear market), ו-A crisis first ל-Simulate. עם משבר, הטבלה With and without the crisis מראה Lasts the whole plan, ‏Median left, real ו-5% percentile left, real.
-1622. ‏[TY6] ‏Withdraw עם The account is "plan" (שני השלבים): במקום הבורר כתוב "Both phases play no crisis first: run the withdrawals alone for that." ‏**Retire אינו מריץ משבר**.
+1622. ‏[TY6] ‏Withdraw עם The account is "plan" ו-**Run the deposit years in every realization** מסומן (שני השלבים): במקום הבורר כתוב "Both phases play no crisis first: run the withdrawals alone for that." ‏**Retire אינו מריץ משבר**.
 1623. ‏[TY6] ‏Withdraw עם **The account grows by** תשואה מונחת: ‏Two regimes נדחה עם "Two regimes type their own means: an assumed return would not be used …". ‏K2’s family ו-A modelled market רצים עם התשואה המונחת כממוצע.
 1624. ‏[TY6] דף הלמידה **Simulated worlds**: הסעיף **More ways to draw a world (TY6)**, עם הנוסחאות וטבלאות הסימנים.
 1625. ‏[TY6] הבדיקות של הסבב על Windows:
@@ -1761,12 +1761,15 @@
   - **ponytail ‏full:** אין מה לקצץ.
   - **advisor:** מצא שלושה, וכולם תוקנו: (1) ‏family ו-regimes נשלחו גם כשהשיטה אחרת, ונתנו 422 על שדה מוסתר; (2) רשימת המשברים נטענה לתוכנית שלא מוכנה; (3) כשלון של הריצה בלי המשבר ב-Withdraw היה שקט.
   - **code-review ‏high:** מצא אחד, ותוקן עם בדיקה: שני משטרים על תשואה מונחת ב-Withdraw התעלמו ממנה בשקט, ועכשיו הם נדחים.
-  - **תיקון בדיקה:** ‏`guideWalk.ts` לא זרע חשבון לפני הדיאלוג Start from my portfolio (מ-XY16). התבנית `Accounts › …` נמצאה רק כשספק אחר השאיר חשבון, ועכשיו הסיור זורע חשבון ומנקה אחריו.
+  - **תיקון בדיקה מחוץ ל-TY6:**
+    - **מה נצפה:** ‏guide-coverage נכשל פעמיים אצלי, גם כשרץ לבד, על התבנית `Accounts › …` של XY16 ("match no control"), אף שב-CI של main הוא ירוק.
+    - **הסיבה:** ‏`walkPortfolio` מנקה את ה-ledger בסוף, ולכן הדיאלוג Start from my portfolio של ה-Planner נפתח בסיור בלי חשבון. למה זה עבר ב-CI לא נבדק עד הסוף.
+    - **התיקון:** ‏`guideWalk.ts` זורע עכשיו חשבון לפני הדיאלוג, מחכה ל-checkbox שלו ומנקה אחריו. הבדיקה עברה.
   - **simplify:** לא רץ. אין כפילות שווה הסרה: הטפסים של Compare ושל Withdraw כבר חולקים את `PlannerWorldsFields` ואת `toWorlds`.
 - **בדיקות שרצו:**
-  - ‏pytest מלא בשישה shards: ‏14,343 passed.
+  - ‏pytest מלא בשישה shards על `fa203a02`: ‏14,343 passed. אחרי הדחייה של שני משטרים (`b18cbfba`) רצו שוב `tests/unit/planner`, ‏`test_planner_worlds`, ‏`test_ty6_unchanged`, ‏`test_learn_pages` ו-`test_guide` (‏1,340 passed).
   - ‏ruff, ‏format ו-pyright.
-  - ‏vitest של planner ו-store: ‏422 passed. ‏lint, ‏typecheck ו-prettier.
+  - ‏vitest של planner ו-store: ‏422 passed. ‏lint, ‏typecheck ו-prettier על כל ה-frontend, ו-gen-api בלי שינוי.
   - ‏E2E של planner (כולל בדיקה חדשה ל-TY6), ‏planner-settings, ‏digits ו-guide-coverage.
   - צולמו מחדש `planner-compare` ו-`planner-retirement`.
 - **מגבלות ידועות:**
