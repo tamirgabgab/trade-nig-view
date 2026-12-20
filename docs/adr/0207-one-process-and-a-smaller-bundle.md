@@ -20,7 +20,7 @@ address had to stay.
   machine only.
 - **The page at `/`** (`app.ui`): `CHARTLAB_UI_DIR` names a build, mounted after every API route. `index.html` is
   `no-cache` (it names the current assets), `/assets/*` (named by their hash) a year and `immutable`. The types of
-  `.js`, `.css`, `.svg`, `.json` and the fonts are set by the server, not by `mimetypes`, which on Windows reads the
+  `.js`, `.css`, `.svg` and the fonts are set by the server, not by `mimetypes`, which on Windows reads the
   registry, where `.js` can be `text/plain` (a blank page). A path under `/api` is never the page's: an unknown one
   stays the API's 404 in problem+json. Without the setting (development, the tests), the backend is the API only.
 - **The build is keyed by the code:** `git rev-parse HEAD:frontend`, the frontend's tree at HEAD, is written in the

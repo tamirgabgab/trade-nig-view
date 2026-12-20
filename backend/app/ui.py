@@ -26,10 +26,8 @@ STAMP = ".chartlab-build"
 # the browser refuses a module script of that type (a blank page).
 _TYPES = {
     ".js": "text/javascript",
-    ".mjs": "text/javascript",
     ".css": "text/css",
     ".svg": "image/svg+xml",
-    ".json": "application/json",
     ".woff2": "font/woff2",
     ".woff": "font/woff",
     ".ttf": "font/ttf",

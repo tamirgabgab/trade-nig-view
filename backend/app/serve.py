@@ -76,8 +76,7 @@ def refresh_page() -> None:
 
 def main() -> None:
     refresh_page()
-    if (DIST / "index.html").is_file():
-        os.environ["CHARTLAB_UI_DIR"] = str(DIST)  # read by create_app's Settings
+    os.environ["CHARTLAB_UI_DIR"] = str(DIST)  # read by create_app; no build there: the API only
     sockets = [bind(*API), *page_sockets(UI_PORT)]
     # timeout_graceful_shutdown: an open page holds the live-price stream (/api/live) forever.
     config = uvicorn.Config("app.main:create_app", factory=True, timeout_graceful_shutdown=3)
