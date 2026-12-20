@@ -49066,24 +49066,6 @@
           "deposited": {
             "type": "number",
             "title": "Deposited"
-          },
-          "cash": {
-            "type": "number",
-            "title": "Cash",
-            "description": "Buy the dip: its cash, not in the value",
-            "default": 0.0
-          },
-          "target": {
-            "anyOf": [
-              {
-                "type": "number"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Target",
-            "description": "Value averaging: the path"
           }
         },
         "type": "object",
@@ -57178,6 +57160,11 @@
             "description": "Sold above the path: what reached the hand",
             "default": 0.0
           },
+          "largest": {
+            "type": "number",
+            "title": "Largest",
+            "description": "The largest deposit the account got"
+          },
           "net_value": {
             "type": "number",
             "title": "Net Value",
@@ -57198,6 +57185,7 @@
         "type": "object",
         "required": [
           "deposited",
+          "largest",
           "net_value",
           "xirr_net"
         ],

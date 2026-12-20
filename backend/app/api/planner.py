@@ -462,8 +462,6 @@ class PathPoint(BaseModel):
     date: dt.date
     value: float
     deposited: float
-    cash: float = Field(default=0.0, description="Buy the dip: its cash, not in the value")
-    target: float | None = Field(default=None, description="Value averaging: the path")
 
 
 class Summary(BaseModel):
@@ -505,6 +503,7 @@ class VehicleOut(BaseModel):
 class RuleSideOut(BaseModel):
     deposited: float = Field(description="The money put in (buy the dip: its cash's too)")
     taken: float = Field(default=0.0, description="Sold above the path: what reached the hand")
+    largest: float = Field(description="The largest deposit the account got")
     net_value: float = Field(description="After the tax and the sale, with the dip's cash left")
     xirr_net: float | None
 
@@ -702,8 +701,7 @@ def rule_notes(rule: DepositRule) -> list[str]:
             "Buy the dip: the recurring deposits wait in cash, earning the Bank of Israel's rate "
             f"less {fmt(rule.spread, 'fraction')} (its interest taxed "
             f"{fmt(rule.interest_tax, 'fraction')} each year), until the mix is "
-            f"{fmt(rule.fall, 'fraction')} below its peak; the totals above are the account's, "
-            "the cash left is in the rule's card"
+            f"{fmt(rule.fall, 'fraction')} below its peak"
         )
     if rule.glide is not None:
         notes.append(
@@ -942,8 +940,12 @@ def rule_out(body: MarketRequest, service: BarService, ran: Accumulated) -> Depo
         plain = plan.typed
     other = run_plan(body, service, ran.assets, plan, plain, ran.cpi)
     side = RuleSideOut(
-        deposited=other.deposited, net_value=other.net_value, xirr_net=other.xirr_net
+        deposited=other.deposited,
+        largest=max(row.amount for row in other.deposits),
+        net_value=other.net_value,
+        xirr_net=other.xirr_net,
     )
+    largest = max(row.amount for row in result.deposits)
     if plan.dipped is None:
         taken = sum(v for _, v in result.sales)
         return DepositRuleOut(
@@ -951,6 +953,7 @@ def rule_out(body: MarketRequest, service: BarService, ran: Accumulated) -> Depo
             rule=RuleSideOut(
                 deposited=result.deposited,
                 taken=taken,
+                largest=largest,
                 net_value=result.net_value,
                 xirr_net=result.xirr_net,
             ),
@@ -966,6 +969,7 @@ def rule_out(body: MarketRequest, service: BarService, ran: Accumulated) -> Depo
         kind="dip",
         rule=RuleSideOut(
             deposited=sum(d.amount for d in plan.typed),
+            largest=largest,
             net_value=worth,
             xirr_net=xirr(days, flows),
         ),
@@ -1031,14 +1035,6 @@ def _run(
         )
     years = (last - first) / 365.25
     growth = float(cpi.at(last) / cpi.at(first))
-    plan, path_days = ran.ruled, result.path_days
-    target = [None] * len(path_days) if plan.averaging is None else plan.averaging.on(path_days)
-    cash = [0.0] * len(path_days) if plan.dipped is None else plan.dipped.on(path_days, last)
-    deposited = (
-        result.path_deposited
-        if plan.dipped is None  # the dip's savings once saved, its cash's too
-        else [sum(d.amount for d in plan.typed if day_number(d.day) <= day) for day in path_days]
-    )
     return MarketResponse(
         assets=[_depth(a, last) for a in assets],
         earliest_start=max(first_day(a) for a in assets),
@@ -1081,9 +1077,9 @@ def _run(
         years=[TaxYearOut(**asdict(y)) for y in result.years],
         vehicles=vehicles,
         path=[
-            PathPoint(date=_to_date(d), value=v, deposited=p, cash=c, target=t)
-            for d, v, p, c, t in zip(
-                path_days, result.path_value, deposited, cash, target, strict=True
+            PathPoint(date=_to_date(d), value=v, deposited=p)
+            for d, v, p in zip(
+                result.path_days, result.path_value, result.path_deposited, strict=True
             )
         ],
         warnings=warnings,

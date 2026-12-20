@@ -241,10 +241,16 @@ describe('PlannerMarket', () => {
   it('buys the deposits by a rule on request and sets it beside plain deposits (TY4)', async () => {
     const user = userEvent.setup();
     let sent: Record<string, unknown> = {};
-    const side = { deposited: 188_500, taken: 0, net_value: 380_000, xirr_net: 0.126 };
+    const side = {
+      deposited: 188_500,
+      taken: 0,
+      largest: 1500,
+      net_value: 380_000,
+      xirr_net: 0.126,
+    };
     const rule = {
       kind: 'value_averaging',
-      rule: { ...side, taken: 12_000, net_value: 390_000 },
+      rule: { ...side, taken: 12_000, largest: 4500, net_value: 390_000 },
       plain: side,
       decided: 119,
       cash: 0,
@@ -287,6 +293,7 @@ describe('PlannerMarket', () => {
     expect(rows.map((row) => row.textContent)).toEqual([
       'Value averagingEqual deposits',
       'Deposited₪188,500.00₪188,500.00',
+      'Largest deposit₪4,500.00₪1,500.00',
       'Sold above the path₪12,000.00₪0.00',
       'Net value₪390,000.00₪380,000.00',
       'Yearly return, net12.60%12.60%',

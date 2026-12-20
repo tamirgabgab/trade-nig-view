@@ -20684,17 +20684,6 @@ export interface components {
             value: number;
             /** Deposited */
             deposited: number;
-            /**
-             * Cash
-             * @description Buy the dip: its cash, not in the value
-             * @default 0
-             */
-            cash: number;
-            /**
-             * Target
-             * @description Value averaging: the path
-             */
-            target?: number | null;
         };
         /**
          * PathsOut
@@ -24554,6 +24543,11 @@ export interface components {
              * @default 0
              */
             taken: number;
+            /**
+             * Largest
+             * @description The largest deposit the account got
+             */
+            largest: number;
             /**
              * Net Value
              * @description After the tax and the sale, with the dip's cash left

@@ -43,9 +43,8 @@ the weights of its year's end. :math:`w_1 = w_0` is today's mix.
 
 from __future__ import annotations
 
-import bisect
 from collections.abc import Callable, Sequence
-from dataclasses import dataclass, field, replace
+from dataclasses import dataclass, replace
 from datetime import date, timedelta
 from typing import Literal
 
@@ -81,15 +80,6 @@ class Averaging:
     def growth(self, days: IntArray) -> FloatArray:
         index = 1.0 if self.cpi is None else self.cpi.at(days)
         return (1.0 + self.rate) ** ((days - self.days[0]) / DAYS_PER_YEAR) * index
-
-    def on(self, days: Sequence[int]) -> list[float]:
-        """The target path on ``days``: the last deposit's target grown on (0 before the
-        first)."""
-        at = np.asarray(days, dtype=np.int64)
-        k = np.searchsorted(self.days, at, side="right") - 1
-        last = np.maximum(k, 0)
-        grown = self.target[last] * self.growth(at) / self.growth(self.days[last])
-        return np.where(k >= 0, grown, 0.0).tolist()
 
 
 def averaging(
@@ -169,24 +159,6 @@ class Dipped:
     #: The fall from the peak on each of the rule's days, and whether the cash went in.
     falls: list[float]
     bought: list[bool]
-    #: On each of the rule's days: its day number, the cash after its buy, and the yearly rate
-    #: the cash earns until the next.
-    balance: list[tuple[int, float, float]] = field(default_factory=list[tuple[int, float, float]])
-
-    def on(self, days: Sequence[int], end: int) -> list[float]:
-        """The cash on ``days``, with its interest before the year's tax (0 before the first
-        saving day; on ``end``, what is left after the tax)."""
-        out: list[float] = []
-        for day in days:
-            k = bisect.bisect_right([b[0] for b in self.balance], day) - 1
-            if day >= end:
-                out.append(self.cash)
-            elif k < 0:
-                out.append(0.0)
-            else:
-                start, cash, yearly = self.balance[k]
-                out.append(cash * (1.0 + yearly) ** ((day - start) / DAYS_PER_YEAR))
-        return out
 
 
 def _total_returns(assets: Sequence[AssetData], days: IntArray) -> FloatArray:
@@ -244,7 +216,6 @@ def dip(  # noqa: PLR0915 - one pass over the saving days, as the module docstri
     level, peak, prices = 1.0, 1.0, None
     falls: list[float] = []
     bought: list[bool] = []
-    balance: list[tuple[int, float, float]] = []
     out = list(one_off)
     cash = interest = paid = year_interest = 0.0
     previous: int | None = None
@@ -285,7 +256,6 @@ def dip(  # noqa: PLR0915 - one pass over the saving days, as the module docstri
             if spend > 0:
                 out.append(Deposit(saving[j].day, spend, saving[j].at))
                 cash -= spend
-        balance.append((day, cash, max(rates.on(day) - spread, 0.0)))
     if previous is not None and cash > 0:
         yearly = max(rates.on(previous) - spread, 0.0)
         earned = cash * ((1.0 + yearly) ** ((day_number(end) - previous) / DAYS_PER_YEAR) - 1.0)
@@ -294,7 +264,7 @@ def dip(  # noqa: PLR0915 - one pass over the saving days, as the module docstri
         year_interest += earned
     cash -= tax * year_interest
     paid += tax * year_interest
-    return Dipped(sorted(out, key=lambda d: d.day), cash, interest, paid, falls, bought, balance)
+    return Dipped(sorted(out, key=lambda d: d.day), cash, interest, paid, falls, bought)
 
 
 @dataclass(frozen=True, slots=True)

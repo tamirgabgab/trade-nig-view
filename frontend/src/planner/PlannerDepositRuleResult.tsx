@@ -15,6 +15,7 @@ export function PlannerDepositRuleResult({ result }: { result: DepositRuleResult
   const taken: Row[] = sold ? [['Sold above the path', (side) => shekels(side.taken)]] : [];
   const rows: Row[] = [
     ['Deposited', (side) => shekels(side.deposited)],
+    ['Largest deposit', (side) => shekels(side.largest)],
     ...taken,
     [averaging ? 'Net value' : 'Net value, with the cash', (side) => shekels(side.net_value)],
     ['Yearly return, net', (side) => percent(side.xirr_net)],

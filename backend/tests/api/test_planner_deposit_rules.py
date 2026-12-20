@@ -50,9 +50,9 @@ def test_value_averaging_beside_the_same_money_in_equal_deposits(client: TestCli
     assert rule["plain"]["deposited"] == pytest.approx(rule["rule"]["deposited"])
     assert rule["rule"]["net_value"] == pytest.approx(body["summary"]["net_value"])
     assert rule["plain"]["net_value"] != pytest.approx(rule["rule"]["net_value"])
-    # The path is on the chart, from the first deposit's 50,000 plus its first saving.
-    assert body["path"][0]["target"] == pytest.approx(52_000, rel=0.01)
-    assert all(p["target"] is not None for p in body["path"])
+    largest = max(r["amount"] for r in rows)
+    assert rule["rule"]["largest"] == pytest.approx(largest) == 50_000
+    assert rule["plain"]["largest"] == 50_000
     # The funds get the same amounts.
     for vehicle in body["vehicles"]:
         assert vehicle["deposited"] == pytest.approx(rule["rule"]["deposited"])
@@ -87,10 +87,8 @@ def test_buy_the_dip_beside_every_deposit_as_typed(client: TestClient) -> None:
     kept = 290_000 + out["interest"] - out["interest_tax"]
     assert body["summary"]["deposited"] + out["cash"] == pytest.approx(kept)
     assert out["rule"]["net_value"] == pytest.approx(body["summary"]["net_value"] + out["cash"])
-    # On the chart: the cash beside the account, and every saving once saved.
-    assert any(p["cash"] > 0 for p in body["path"])
-    assert body["path"][-1]["cash"] == pytest.approx(out["cash"])
-    assert body["path"][-1]["deposited"] == pytest.approx(290_000)
+    # A fall buys the cash saved before it: a deposit larger than any typed one.
+    assert out["rule"]["largest"] > out["plain"]["largest"] == 50_000
 
 
 def test_a_glide_path_to_todays_weights_is_todays_mix(client: TestClient) -> None:
