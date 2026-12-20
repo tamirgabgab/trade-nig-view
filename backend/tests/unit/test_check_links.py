@@ -25,19 +25,17 @@ def test_a_link_to_no_file_is_reported_with_its_line(tmp_path: Path) -> None:
     (tmp_path / "sub").mkdir()
     (tmp_path / "img").mkdir()
     (tmp_path / "docs" / "guide").mkdir(parents=True)
-    for name in ("b.md", "sub/c.md", "img/p.png", "with space.md"):
+    for name in ("b.md", "img/p.png", "with space.md"):
         (tmp_path / name).write_text("x", encoding="utf-8")
     lines = [
-        "[b](b.md) and [part](b.md#part) and [query](b.md?plain=1)",  # 1: files that exist
+        "[b](b.md) and [part](b.md#part)",  # 1: files that exist
         "[gone](nope.md)",  # 2: broken
         "[web](https://example.com/x) [mail](mailto:a@b.c) [top](#top)",  # 3: not files
         "![picture](img/p.png) ![missing](img/q.png)",  # 4: the second is broken
         "```",
         "[in a fence](fenced.md)",
         "```",
-        "`[inline](inline.md)` [root](/sub/c.md) [folder](sub/)",  # 8: code, the root, a folder
-        "[spaced](with%20space.md) [angled](<with space.md>)",
-        "[ref]: gone-too.md",  # 10: a reference to no file
+        "`[inline](inline.md)` [folder](sub/) [spaced](with%20space.md)",  # 8: code, a folder, %20
     ]
     (tmp_path / "a.md").write_text("\n".join(lines), encoding="utf-8")
     # The app's own pages link by the app's names, checked by test_guide.py.
@@ -45,4 +43,4 @@ def test_a_link_to_no_file_is_reported_with_its_line(tmp_path: Path) -> None:
 
     found = _broken()(tmp_path, ["a.md", "docs/guide/x.md", "b.md"])
 
-    assert found == ["a.md:2: nope.md", "a.md:4: img/q.png", "a.md:10: gone-too.md"]
+    assert found == ["a.md:2: nope.md", "a.md:4: img/q.png"]

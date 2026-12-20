@@ -12,7 +12,7 @@ tests() { [ "$static" = 1 ] || run "$@"; }
 run "backend: ruff check"          "$BACKEND_DIR"  uv run python -m ruff check . ../.claude/skills --config pyproject.toml
 run "backend: ruff format --check" "$BACKEND_DIR"  uv run python -m ruff format --check . ../.claude/skills --config pyproject.toml
 run "backend: pyright"             "$BACKEND_DIR"  uv run python -m pyright
-run "docs: links"                 "$BACKEND_DIR"  uv run python ../scripts/check_links.py
+run "docs: links"                  "$BACKEND_DIR"  uv run python ../scripts/check_links.py
 tests "backend: pytest"            "$BACKEND_DIR"  uv run python -m pytest --cov --cov-report=term-missing:skip-covered
 run "frontend: eslint"             "$FRONTEND_DIR" npm run --silent lint
 run "frontend: prettier"           "$FRONTEND_DIR" npm run --silent format:check
