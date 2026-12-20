@@ -453,6 +453,14 @@ A monthly withdrawal from an account, net of tax and fees, until the account or 
   and a note says so). Under a target balance the search gives **Targets that last** instead: the lowest target
   that lasts in that share, and the highest when the injection cap can bind (a low target sells too much, a high one
   asks for more than the cap), and **Injected, median** says how often and how much money came from outside.
+- **Model risk**: the plan on every method ticked under **Model risk runs** (in History and simulated worlds:
+  every start of history, cut from history, stationary blocks, single months, a modelled market, K2's family and two
+  regimes; all ticked at first), with the same worlds and seed, in the background with its bar and **Cancel**. The
+  table **Model risk: the same plan on every method** gives each method's P(success), the objective's P10, P50 and
+  P90 (**Goal met** for a goal) and the median left, real; the plan's own method is marked, a method the plan cannot
+  run says why, and the **Spread** row is the largest less the smallest. Above 10 points of P(success) the sentence
+  says the answer depends on the assumption. K2's family on a normal family runs Student-t and says so. With both
+  phases there is no Model risk (a note says so). An edit clears the table.
 - **Run the deposit years in every realization** (with **What the Market tab's plan accumulated**): Run history and
   Simulate repeat the Market tab's deposits on every start and world, then withdraw from the lots they built; each
   savings vehicle runs alone beside the account. Its fields: **Until age** (from **Born on**; it sets **Years**),

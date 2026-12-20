@@ -475,6 +475,9 @@ user's machine.
   Planner's Track tab takes the actual balance month by month, typed or read from the portfolio, and shows it on the
   saved fan with its percentile, the share of the plan's worlds lasting from today against at the save, the months
   left and what the rule says now (Guardrails' rate against its rails, the next decision).
+- Model risk (TY11): Withdraw's Model risk runs one plan on every start of history and the six ways of drawing
+  worlds side by side (methods ticked under Model risk runs): each one's P(success), the objective's P10/P50/P90 and
+  the median left, the spread between them, and a sentence when P(success) moves more than 10 points.
 - Every Planner tab says what it answers before a run; a date the data cannot reach is marked under its field
   with a button that moves it to the first date that works; the results lead with the net value on the sale day,
   three numbers beside it and three groups.

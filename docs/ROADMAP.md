@@ -1017,7 +1017,7 @@ user's call. The questions before each round are in the plan.
 - [x] TY8 — The options' fan over time with P(A > B) by month; the scatter of the worlds with a click to a path
 - [x] TY9 — The waterfall of where the money went; the two-dimensional breakeven map
 - [x] TY10 — The plan against reality: the actual balance on the saved fan, its percentile, P(success) from today
-- [ ] TY11 — Model risk (one plan on several world methods); the close: learn pages, the guide, one combined demo
+- [x] TY11 — Model risk (one plan on several world methods); the close: learn pages, the guide, one combined demo
 
 ### Phase OP — Operation: one process, a CI that skips docs, the demo debt (planned 2026-12-20)
 Asked for by the user on 2026-12-20 ([OP_PLAN.md](OP_PLAN.md)): three of the proposals of a research from another

@@ -319,3 +319,67 @@ test('the Planner: a withdrawal plan tracked against its balances (TY10)', async
     },
   );
 });
+
+test('the Planner: model risk, one plan on every method (TY11)', async ({ page }) => {
+  test.setTimeout(RECORDING ? 900_000 : 180_000);
+  await freshStart(page);
+  const planner = await plannerOnAapl(page);
+  await planner.getByRole('tab', { name: 'Withdraw' }).click();
+  const withdraw = planner.getByRole('tabpanel', { name: 'Withdraw' });
+  const runs = withdraw.getByRole('group', { name: 'Model risk runs' });
+  const button = withdraw.getByRole('button', { name: 'Model risk' });
+
+  await demoStep(
+    page,
+    '1698',
+    'Model risk runs: the seven methods, all ticked at first',
+    async () => {
+      await withdraw.getByLabel('Starts on', { exact: true }).fill('15/01/2010');
+      await withdraw.getByLabel('Starts on', { exact: true }).blur();
+      await withdraw.locator('summary', { hasText: 'History and simulated worlds' }).click();
+      await withdraw.getByLabel('Worlds', { exact: true }).fill('100');
+      await expect(runs.getByRole('checkbox')).toHaveCount(7);
+      for (const box of await runs.getByRole('checkbox').all()) await expect(box).toBeChecked();
+      await runs.getByRole('checkbox', { name: 'stationary blocks' }).uncheck();
+      await expect(button).toBeEnabled();
+    },
+  );
+
+  await demoStep(
+    page,
+    '1699',
+    'Model risk: each method’s P(success) side by side, the spread and its sentence',
+    async () => {
+      await button.click();
+      const table = withdraw.getByRole('table', {
+        name: 'Model risk: the same plan on every method',
+      });
+      await expect(table).toBeVisible({ timeout: 120_000 });
+      // Six methods ticked, then the spread.
+      await expect(table.getByRole('row')).toHaveCount(8);
+      await expect(table.getByRole('row').nth(2)).toContainText('cut from history (the plan’s)');
+      await expect(table.getByRole('row').last()).toContainText(
+        /Spread: the largest less the smallest[\d.]+ points/,
+      );
+      await expect(
+        withdraw.getByText(/^(The answer depends on the assumption|The methods agree)/),
+      ).toBeVisible();
+    },
+  );
+
+  await demoStep(
+    page,
+    '1700',
+    'An edit clears the table; both phases run no model risk and say so',
+    async () => {
+      await withdraw.getByLabel('Amount ₪ a month, net').fill('5000');
+      await expect(withdraw.getByRole('table', { name: /^Model risk/ })).toHaveCount(0);
+      await withdraw.getByLabel('The account is', { exact: true }).selectOption('plan');
+      await withdraw.getByLabel('Run the deposit years in every realization').check();
+      await expect(button).toHaveCount(0);
+      await expect(
+        withdraw.getByText('Both phases run no model risk: run the withdrawals alone for that.'),
+      ).toBeVisible();
+    },
+  );
+});
