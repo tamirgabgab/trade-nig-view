@@ -27,7 +27,8 @@ FIXTURES = Path(__file__).parents[1] / "fixtures"
 #: Set by the wall clock, not by the defaults.
 WALL = {"seconds", "elapsed_s", "took_s"}
 #: Fields DEF9 added to a response (what a run took): ``test_equity_settings`` checks them.
-NEW = {"used", "assumed_cpi_pct"}
+#: TY4 added ``deposit_rule`` to the Market response: null without a rule.
+NEW = {"used", "assumed_cpi_pct", "deposit_rule"}
 
 PLANS: dict[str, Any] = {
     "salary": 40_000,

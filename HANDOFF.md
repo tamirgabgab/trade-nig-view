@@ -32,7 +32,7 @@
 - **‏Phase SA, תוספות קטנות (‏`docs/SA_PLAN.md`, סבב אחד SA1): גמור 2026-12-18 (‏ADR 0186), והדמו שלו בסוף "דמו שממתין לסוף" (צעדים 1326 עד 1341).** חיפוש עם 10 הסמלים האחרונים; ציור חדש במראה האחרון של הכלי (Use my default חוזר ל-default); הערה לכל סמל ב-legend, ב-Symbol details וב-watchlist (‏`app.db` בגרסה 3, ‏Claude לא קורא אותן); ייצוא הלוח ל-`.ics`; עונתיות לפי חודש, יום בשבוע ומפנה החודש בטאב Statistics עם Holm על כל התאים; ‏volume profile של הטווח הנראה, של כל סשן ושל טווח מצויר, מהנרות של הגרף.
 - **‏Phase PU, מדריך המשתמש (2026-12-02, `docs/GUIDE_PLAN.md`, ‏ADR 0087):** ‏**UG0 (המסגרת) ו-UG1 (פרק הגרף) הושלמו (2026-12-02), וממתינים לדמו.** ‏**UG2 (אינדיקטורים וניתוח) ו-UG3 (נתונים) הושלמו ב-session אחד (2026-12-02), וממתינים לדמו.** ‏**UG4 (אסטרטגיות) ו-UG5 (‏Markets, ‏Research ו-Planner) הושלמו ב-session אחד (2026-12-02), וממתינים לדמו.** ‏**UG6 (הסוכן על נייר) ו-UG7 (תקלות ו-FAQ, ‏Reference, קריאה של כל המדריך) הושלמו ב-session אחד (2026-12-03), וממתינים לדמו. ‏Phase PU גמור:** אחד-עשר פרקים, אין "todo" ב-`controls.json` (בדיקה דוחה), וטבלת הקיצורים נבנית מה-registry. המדריך באנגלית, בתוך האפליקציה (Learn pages → Guide, וכפתורי `?`). מעכשיו כל סבב AG מעדכן את `agents.md` ואת `controls.json` לפי ה-DoD.
 - **‏Phase M, הכסף של ישראל ושמירת הנתונים (`docs/PHASE_M_PLAN.md`, סבבים M0 עד M8):** ‏**M0 (גיבוי ושחזור) ו-M1 (‏E2E על Windows ב-CI) הושלמו (2026-12-03, ‏ADR 0091).** ‏**M2 (ריבית ואינפלציה לאורך זמן ב-Markets) ו-M3 (תרחיש ריבית ואינפלציה ב-Planner) הושלמו ב-session אחד (2026-12-03, ‏ADR 0093), וממתינים לדמו.** ‏**M4 (מס לאורך השנים) ו-M5 (שלושת כלי החיסכון זה מול זה) הושלמו ב-session אחד (2026-12-04, ‏ADR 0096), וממתינים לדמו.** ‏**M6 (פרישה בשני שלבים) הושלם (2026-12-04, ‏ADR 0099), וממתין לדמו.** ‏**M7 (דף לימוד על הריבית הריאלית וסקירה של כל Phase M, `docs/PHASE_M_REVIEW.md`) הושלם (2026-12-04), וממתין לדמו.** ‏**M8 (ההחלטות של המשתמש על הפתוחים של M4 עד M7, ריצות ארוכות ברקע עם אחוזים ו-Cancel, ‏ADR 0102) הושלם (2026-12-04), וממתין לדמו. ‏Phase M גמור.**
-- **‏Phase TY, טריניטי ותשואה: כללי משיכה, הפקדות, פילוגים והשוואת דירה מול שוק (‏`docs/TY_PLAN.md`, סבבים TY0 עד TY11): בעבודה. ‏TY0 (מה נחשב טוב יותר, ‏ADR 0199) גמור 2026-12-19, והדמו שלו בסוף "דמו שממתין לסוף" (צעדים 1560 עד 1572); ‏TY5 (עותק שנדגם מחדש ו-twin, ‏ADR 0200) גמור 2026-12-19 ב-session מקביל (צעדים 1573 עד 1584); ‏TY1 (יתרת יעד והזרמות, ‏ADR 0201) גמור 2026-12-19 (צעדים 1585 עד 1596); ‏TY2+TY3 (כללים שזזים עם השוק, צרכים לפי גיל והפותרים, ‏ADR 0203) גמורים 2026-12-20 (צעדים 1597 עד 1611); ‏TY6 (עוד דרכים לצייר את העולמות ומשבר בהתחלה, ‏ADR 0204) גמור 2026-12-20 ב-session מקביל (צעדים 1612 עד 1625); הבא TY4 (או TY8+TY9 במקביל).** המשתמש בחר 22 מתוך 34 הצעות. ‏10 sessions (‏TY2+TY3 ו-TY8+TY9 מאוחדים), כולם Opus 5.5: ‏xhigh ל-TY1, ‏TY4, ‏TY6 ו-TY7, ‏high לשאר. אף מספר קיים לא זז. המקום מול XY17 ו-UT9 הוא החלטה של המשתמש.
+- **‏Phase TY, טריניטי ותשואה: כללי משיכה, הפקדות, פילוגים והשוואת דירה מול שוק (‏`docs/TY_PLAN.md`, סבבים TY0 עד TY11): בעבודה. ‏TY0 (מה נחשב טוב יותר, ‏ADR 0199) גמור 2026-12-19, והדמו שלו בסוף "דמו שממתין לסוף" (צעדים 1560 עד 1572); ‏TY5 (עותק שנדגם מחדש ו-twin, ‏ADR 0200) גמור 2026-12-19 ב-session מקביל (צעדים 1573 עד 1584); ‏TY1 (יתרת יעד והזרמות, ‏ADR 0201) גמור 2026-12-19 (צעדים 1585 עד 1596); ‏TY2+TY3 (כללים שזזים עם השוק, צרכים לפי גיל והפותרים, ‏ADR 0203) גמורים 2026-12-20 (צעדים 1597 עד 1611); ‏TY6 (עוד דרכים לצייר את העולמות ומשבר בהתחלה, ‏ADR 0204) גמור 2026-12-20 ב-session מקביל (צעדים 1612 עד 1625); ‏TY4 (הפקדות שעוקבות אחרי המסלול, ‏ADR 0205) גמור 2026-12-20 (צעדים 1626 עד 1638); הבא TY7 (או TY8+TY9 במקביל).** המשתמש בחר 22 מתוך 34 הצעות. ‏10 sessions (‏TY2+TY3 ו-TY8+TY9 מאוחדים), כולם Opus 5.5: ‏xhigh ל-TY1, ‏TY4, ‏TY6 ו-TY7, ‏high לשאר. אף מספר קיים לא זז. המקום מול XY17 ו-UT9 הוא החלטה של המשתמש.
 - **פרופיל UX:** `.ux-profile.md` בשורש הריפו מגדיר את ChartLab ככלי צפוף (12–13px, שטח לחיצה של 28px לפחות, תנועה שקטה, הצבעים של TradingView). כל סקיל UX קורא אותו.
 - **החלטות D1–D6** (PLAN §7): המשתמש ביקש לממש S1–S3 בלי לבחור; אומצו ההמלצות: D2 = TA-Lib כתלות בדיקות אופציונלית (מדולג מקומית אם חסום), D4 = כולל KAMA, T3, ZLEMA, D6 = פאנל הגדרות חי.
 - **Branch:** עובדים ישירות על `main` (הוראה קבועה של המשתמש מ-2026-11-22). האייקון מעביר checkout ישן ל-`main` לבד.
@@ -1705,6 +1705,27 @@
    ```
    צפוי: הכול passed. ב-GitHub › Actions כל ה-jobs של ה-push ירוקים, כולל Windows.
 
+**‏TY4, הפקדות שעוקבות אחרי המסלול (‏ADR 0205)**
+1626. ‏[TY4] ‏Planner › **Market**: אחרי Deposits יש כרטיס חדש **Deposit rule**. בו הבורר **Each deposit is bought** (‏**As typed** כברירת מחדל, ‏**Value averaging: each deposit fills the gap to a path**, ‏**Buy the dip: the savings wait in cash for a fall**) והתיבה **Glide to other weights by the sale day**. ב-As typed ובלי glide, כל המספרים כמו לפני הסבב.
+1627. ‏[TY4] ‏Value averaging: השדות **Path return % a year** ‏(5), ‏**Above the CPI (real)** (מסומן), ‏**At most, times the typed amount** ‏(3) ו-**Sell above the path (with the tax by year)**, שמושבת כל עוד Tax timing הוא Once. ‏Run: מתחת לסיכום יש טבלה **Deposit rule** עם העמודות **Value averaging** ו-**Equal deposits**, ובה השורות Deposited, ‏Largest deposit, ‏Net value ו-Yearly return, net. מתחתיה השורה "The rule set N deposits; the plain side puts the same money in equal deposits on their dates." בטבלת Deposits הסכומים שונים זה מזה, בין 0 לפי 3 מההפקדה המוקלדת. ההפקדות החד-פעמיות נשארות כמו שהוקלדו.
+1628. ‏[TY4] ‏Tax timing **Every year, as the law does** ו-Sell above the path מסומן, ‏Run: בטבלה נוספת השורה **Sold above the path**, ומתחתיה טבלה באותו שם עם התאריכים והסכומים. ה-Net gain בסיכום כולל את מה שנמכר.
+1629. ‏[TY4] ‏Buy the dip: השדות **Fall from the peak %** ‏(10), ‏**Share of the cash that buys %** ‏(100), ‏**Cash earns the BoI rate less % a year** ‏(0.5) ו-**Tax on the cash’s interest %** ‏(15). ‏Run: טבלה עם העמודות **Buy the dip** ו-**As typed**, ובה השורה **Net value, with the cash**. מתחתיה: "N of M saving days bought. Cash left ₪X, after ₪Y of interest and ₪Z of its tax. The totals above count it; …". בסיכום, ‏Deposited הוא סכום ההפקדות כפי שהוקלדו, ו-Net value כולל את המזומן שנשאר.
+1630. ‏[TY4] ‏Buy the dip עם Fall from the peak 99: שגיאה מעל התוצאות, "No fall came that buys: every deposit stayed in cash; lower the fall".
+1631. ‏[TY4] ‏Glide: לכל טיקר שדה "‏SPY: weight on the sale day", ותיבה **In yearly steps**. עם SPY ‏60 ו-TLT ‏40, ומשקלים ביום המכירה SPY ‏20 ו-TLT ‏80: ‏Run, ובקיפול Assumptions מופיע "A glide path: each deposit buys the weights of its day, …". ‏Glide עם המשקלים של היום (‏60 ו-40) נותן בדיוק את ה-Net value של בלי glide.
+1632. ‏[TY4] ‏Planner › **Withdraw**, כשה-account הוא התוכנית של Market: עם Buy the dip יש warning "Buy the dip: the cash left went in on the last deposit day". עם value averaging, ‏Every year ו-Sell above the path: "Value averaging sold ₪X above its path before the withdrawals: …". עם glide: "The withdrawals keep the mix's weights: the glide path ends on their first day".
+1633. ‏[TY4] ‏Withdraw עם **Run the deposit years in every realization** (שני השלבים) וכלל הפקדה: ‏Simulate רץ, וב-Assumptions מופיעות הערות הכלל, למשל "Buy the dip on every realization: …" ו-"The vehicles get the amounts value averaging decided for the account".
+1634. ‏[TY4] ‏Compare לא מושפע: גם כשמוגדר כלל ב-Market, האפשרויות של Compare קונות כמו שהוקלד.
+1635. ‏[TY4] הקישור **Deposit rules** מתחת לטבלה פותח את דף הלמידה: הנוסחאות, וטבלת הדוגמה (‏2,000 שהופקדו שווים 4,000, ו-3,000 בהפקדות שוות).
+1636. ‏[TY4] תוכנית או טופס שנשמרו לפני הסבב נטענים עם As typed ובלי glide.
+1637. ‏[TY4] ה-glide בצעדים שנתיים, בתוכנית קצרה משנה: המשקלים מגיעים ליעד רק ביום המכירה, ולפני כן כל ההפקדות קונות לפי משקלי היום.
+1638. ‏[TY4] הבדיקות של הסבב על Windows:
+   ```powershell
+   cd $HOME\chartlab
+   cd backend; uv run python -m pytest tests/unit/planner tests/api/test_planner_deposit_rules.py tests/api/test_planner.py tests/unit/test_learn_pages.py tests/unit/test_guide.py -q; cd ..
+   cd frontend; npx vitest run src/planner src/store; npm run e2e -- --trace off e2e/planner.spec.ts e2e/planner-settings.spec.ts e2e/digits.spec.ts e2e/guide-coverage.spec.ts; cd ..
+   ```
+   צפוי: הכול passed. ב-GitHub › Actions כל ה-jobs של ה-push ירוקים, כולל Windows.
+
 ## כללים קבועים
 הכללים עצמם (שפה, ‏Git ומיזוג `origin/main` לפני push, ה-pipeline אחרי מימוש, סוף סבב ובדיקת ה-CI, ‏Smart App Control, נתונים, ‏Alpaca) נמצאים ב-`CLAUDE.md`, ולא חוזרים כאן (‏V8-8). כאן רק מה שאין שם:
 - **‏Review 3:** לכל ממצא חשוב יש בדיקה שנכשלת לפני התיקון. הממצאים נרשמים ב-`docs/REVIEW3.md`.
@@ -1741,6 +1762,56 @@
 - **גיבויים (‏M0):** בבדיקות ה-thread כבוי (`backup_thread=False` ב-conftest, ‏`BACKUP_THREAD=0` ב-E2E), ולכן אין אזהרה לפני הגיבוי הראשון.
 
 ## יומן sessions
+### 2026-12-20 — ‏Phase TY: ‏TY4, הפקדות שעוקבות אחרי המסלול (‏ADR 0205)
+- **לפני הסבב:** שש שאלות בעברית (ב-`docs/TY_PLAN.md`, ‏"Answers (2026-12-20, before TY4)"), ובכולן נבחרה המומלצת.
+- **מה נבנה:**
+  - **מודול חדש** `app/planner/deposit_rules.py`:
+    - `averaging`: המסלול $T_j$ של ההפקדות המוקלדות בתשואה $r$, ‏5% ריאלי כברירת מחדל, ולכל הפקדה חוזרת גבולות בין 0 לפי 3 מהסכום המוקלד.
+    - `dip`: מעבר מקדים על ימי החיסכון. מדד ה-total return של התמהיל בשקלים מול השיא שלו בכל ההיסטוריה. המזומן מרוויח את ריבית בנק ישראל פחות 0.5%, וריבית השנה ממוסה 15%. המזומן שומר בצד את המס שעוד לא שולם, ולכן לא יורד מתחת לאפס.
+    - `glide`: משקלים לפי יום, בקו ישר או בצעדים שנתיים.
+    - `ruled`: מחיל את הכלל על לוח ההפקדות המוקלד.
+  - **מנועים:**
+    - `market.decide` מחליט על הסכום באירוע סוף החודש שבו ההפקדה נכנסת לחשבון, לפי סגירת היום שלפני הקנייה, ובשני המנועים: ‏END ו-`tax_years`.
+    - מכירה מעל המסלול רק עם מס שנתי, וממוסה FIFO בשנה שלה.
+    - ה-glide חל על משקלי הקנייה ועל האיזון השנתי.
+    - בקשה בלי כלל לא זזה: snapshot של 436,761 ערכים זהה.
+  - **API:**
+    - `deposit_rule` ו-`glide` ב-MarketRequest.
+    - `deposit_rule` בתשובה: הכלל מול הפקדות רגילות באותם תאריכים, עם Deposited, ‏Largest deposit, ‏Taken, ‏Net value ו-XIRR.
+    - הקרנות מקבלות את הסכומים שהכלל החליט.
+    - Withdraw מקבל את החשבון (המזומן של ה-dip נכנס ביום ההפקדה האחרון).
+    - שני השלבים: כל realization עם הכלל שלו; עולם של שוק אחד בלי glide.
+  - **frontend:**
+    - `PlannerDepositRule` (הכרטיס בטופס) ו-`PlannerDepositRuleResult` (הטבלה).
+    - `rule` ב-`PlannerForm`; משקל glide לכל נכס ב-`PlannerAsset.glide`.
+    - `toMarketRequest` בלבד שולח את הכלל, כי Compare משתמש ב-`toRequest`.
+    - `readForm` טוען טופס ישן עם As typed.
+- **pipeline:**
+  - **ponytail ‏full:**
+    - נמחקו `PathPoint.cash` ו-`PathPoint.target`, ‏`Averaging.on`, ‏`Dipped.on` ו-`Dipped.balance`, שלא היה להם קורא.
+    - נוספה Largest deposit, ש-TY_PLAN ביקש להשוות.
+    - ההערה של ה-dip כבר לא מפנה לכרטיס שאין לו מקבילה בשני השלבים.
+  - **code-review ‏high** על `5dccac78..HEAD` מצא שניים, וכולם תוקנו עם בדיקות:
+    1. הסיכום הראשי התעלם מהמזומן של ה-dip ומהמכירות מעל המסלול. עכשיו `with_rule` מכניס את המזומן ל-Net value, את ההפקדות המוקלדות ל-Deposited ואת ה-XIRR על התזרימים שלהן, ואת המכירות ל-Net gain. ‏Value at the end, העלויות וה-gross XIRR נשארים של החשבון, וכך כתוב גם בטבלה.
+    2. ‏glide בצעדים שנתיים בתוכנית קצרה משנה לא זז אף פעם. עכשיו הוא מגיע ליעד ביום המכירה.
+  - **simplify:** לא רץ. הכפילות היחידה היא משפט הערה אחד שמופיע ב-`withdraw.py` וב-`withdraw_retire.py`, וכל אחד בהקשר אחר.
+- **בדיקות שרצו:**
+  - חדשות: ‏`test_deposit_rules.py` עם golden model יומי של value averaging, חישובים ביד ו-properties, ‏`test_planner_deposit_rules.py` ובדיקת הדוגמה של דף הלמידה.
+  - ‏pytest מלא בארבעה shards על `b3cda429`: ‏14,377 passed ו-4 נכשלו.
+    - שלוש בדיקות "reads as before" (`test_equity_defaults` ‏×2, ‏`test_planner_defaults`) לא הכירו את המפתח החדש `deposit_rule`, ששווה null בלי כלל. הוא נוסף ל-`NEW` שלהן.
+    - ‏`test_only_the_seam_reads_the_cpi_and_the_rate` לא הכיר את `boi_rates`, שקוראת את ריבית ההיסטוריה רק כשאין scenario. היא נוספה ל-`ALLOWED`.
+    - שלושת הקבצים רצו שוב: ‏36 passed.
+  - ‏vitest של planner ו-store אחרי התיקונים: ‏428 passed.
+  - ‏ruff, ‏format ו-pyright.
+  - ‏vitest מלא: ‏1,787 passed. ‏lint, ‏typecheck ו-prettier.
+  - ‏E2E של planner, ‏planner-settings, ‏digits ו-guide-coverage: ‏30 passed.
+  - לא צולמו מחדש צילומי מדריך: ברירת המחדל של הטופס היא As typed, ואין צילום של טופס Market כולו.
+- **מגבלות ידועות:**
+  - value averaging מניח שהכסף להפקדה גדולה קיים.
+  - המזומן של ה-dip הוא פיקדון בריבית אחת, בלי סיכון.
+  - הירידה נמדדת רק על סגירות.
+  - Compare לא מקבל כלל.
+
 ### 2026-12-20 — ‏Phase TY: ‏TY6, עוד דרכים לצייר את העולמות ומשבר בהתחלה (‏ADR 0204), ב-session מקביל ל-TY2+TY3
 - **לפני הסבב:** שמונה שאלות בעברית (ב-`docs/TY_PLAN.md`, ‏"Answers (2026-12-20, before TY6)"), ובכולן נבחרה המומלצת.
 - **מה נבנה:**

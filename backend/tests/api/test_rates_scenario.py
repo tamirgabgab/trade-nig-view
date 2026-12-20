@@ -238,6 +238,8 @@ ALLOWED = {
     ("api/withdraw.py", "home_cost"),
     # History drawn beside the scenario, to see one against the other.
     ("api/planner.py", "_rates_path"),
+    # Buy the dip's cash (TY4): the scenario's rate when one is on, else history's.
+    ("api/planner.py", "boi_rates"),
     # The Equity tab's worlds (ES5): history's CPI, then each world's own drawn one.
     ("api/equity_worlds.py", "history_of"),
     # The real portfolio's tax (XY14, XY15): a sale's real gain is indexed by the CPI that was.
