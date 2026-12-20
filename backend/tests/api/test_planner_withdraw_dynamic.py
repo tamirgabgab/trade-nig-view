@@ -4,7 +4,6 @@ and ``test_withdraw_needs.py``'s."""
 
 from __future__ import annotations
 
-
 import pytest
 from fastapi.testclient import TestClient
 
