@@ -72,6 +72,8 @@ export function toScenario(options: ComparedOptions): ScenarioRequest {
   return {
     x: a.option,
     y: b.option,
+    more: [],
+    pair: [0, 1],
     end: sales.at(-1) ?? market.a.end,
     inflation: a.inflation,
     forced_discount_pct: discount,

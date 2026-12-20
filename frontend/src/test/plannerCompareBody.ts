@@ -133,14 +133,32 @@ export const STUDY_RESULT = {
       {
         start: '2002-01-15',
         cells: [
-          { x_xirr: 0.08, y_xirr: 0.02, difference: 300_000, objective_difference: 300_000 },
-          { x_xirr: 0.04, y_xirr: 0.045, difference: -20_000, objective_difference: -20_000 },
+          {
+            x_xirr: 0.08,
+            y_xirr: 0.02,
+            difference: 300_000,
+            objective_difference: 300_000,
+            best: null,
+          },
+          {
+            x_xirr: 0.04,
+            y_xirr: 0.045,
+            difference: -20_000,
+            objective_difference: -20_000,
+            best: null,
+          },
         ],
       },
       {
         start: '2003-01-15',
         cells: [
-          { x_xirr: 0.03, y_xirr: 0.06, difference: -90_000, objective_difference: -90_000 },
+          {
+            x_xirr: 0.03,
+            y_xirr: 0.06,
+            difference: -90_000,
+            objective_difference: -90_000,
+            best: null,
+          },
           null,
         ],
       },
