@@ -70,6 +70,10 @@ def test_selling_above_the_path_needs_the_tax_by_year(client: TestClient) -> Non
     assert out["rule"]["taken"] == pytest.approx(sum(s["amount"] for s in out["sales"]))
     assert out["plain"]["taken"] == 0.0
     assert body["summary"]["xirr_net"] == out["rule"]["xirr_net"]
+    # The money sold reached the hand: it is in the net gain.
+    summary = body["summary"]
+    gain = summary["net_value"] + out["rule"]["taken"] - summary["deposited"]
+    assert summary["net_gain"] == pytest.approx(gain)
 
 
 def test_buy_the_dip_beside_every_deposit_as_typed(client: TestClient) -> None:
@@ -85,8 +89,14 @@ def test_buy_the_dip_beside_every_deposit_as_typed(client: TestClient) -> None:
     assert out["interest"] > 0
     assert out["interest_tax"] == pytest.approx(0.15 * out["interest"])
     kept = 290_000 + out["interest"] - out["interest_tax"]
-    assert body["summary"]["deposited"] + out["cash"] == pytest.approx(kept)
-    assert out["rule"]["net_value"] == pytest.approx(body["summary"]["net_value"] + out["cash"])
+    assert sum(r["amount"] for r in body["deposits"]) + out["cash"] == pytest.approx(kept)
+    # The totals count the cash left, on the savings' own flows.
+    summary = body["summary"]
+    assert summary["net_value"] == pytest.approx(out["rule"]["net_value"])
+    assert summary["deposited"] == pytest.approx(290_000)
+    assert summary["net_gain"] == pytest.approx(summary["net_value"] - 290_000)
+    assert summary["xirr_net"] == out["rule"]["xirr_net"]
+    assert summary["net_value_real"] < summary["net_value"]
     # A fall buys the cash saved before it: a deposit larger than any typed one.
     assert out["rule"]["largest"] > out["plain"]["largest"] == 50_000
 

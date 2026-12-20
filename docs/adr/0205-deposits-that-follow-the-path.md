@@ -31,11 +31,16 @@ it, which the market engine's vectorised pass did not allow.
   end counts in the value; where the plan is handed over (Withdraw's plan, a retirement's first phase) it goes in
   on the last saving day. A plan where no fall bought is refused with the reason.
 - **A glide path in the purchase weights.** Each deposit buys the weights of its day, linear or in yearly steps from
-  the mix's weights to the target weights on the sale day; a yearly rebalance and its refund go to the weights of
+  the mix's weights to the target weights on the sale day (reached on that day, a plan under a year included); a yearly rebalance and its refund go to the weights of
   their year's end. A glide to today's weights is bit-identical to no glide. Withdrawals keep the mix's weights.
 - **Beside plain deposits.** The response's `deposit_rule` sets the rule against a second run on the same dates:
-  value averaging's money spread equally over the deposits it decided, buy the dip's savings as typed. The savings
-  vehicles get the amounts the rule decided.
+  value averaging's money spread equally over the deposits it decided, buy the dip's savings as typed, each side
+  with what it put in, its largest deposit, what it sold, its net value and net XIRR. The savings vehicles get the
+  amounts the rule decided.
+- **The totals count what the rule left outside the account** (the user's answer: the cash left counts in the final
+  value). Under buy the dip the summary's deposited is the savings, its net value adds the cash left, its net gain,
+  net XIRR and real value follow, and its gross gain adds the cash's interest; under value averaging the money sold
+  reaches the net gain. The value at the end, the costs and the gross XIRR stay the invested account's.
 - **Where.** The Market tab and Withdraw's plan (`toMarketRequest`), and both phases' realizations, each on its own
   path (one-market worlds drop the glide); Compare's options keep their deposits as typed (`toRequest`). A form
   stored before TY4 loads buying as typed.

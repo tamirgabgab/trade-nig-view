@@ -92,7 +92,7 @@ $$
 | $w_0$ | the mix's weights (the Assets card) | sum to 1 |
 | $w_1$ | the weights on the sale day (each ticker's **weight on the sale day**, scaled to sum to 1) | sum to 1 |
 | $t_0$, $t_1$ | the first deposit's day and the sale day | days |
-| $y(t)$ | the years since $t_0$, capped at the last | years |
+| $y(t)$ | the years since $t_0$, capped at the last; $f(t_1) = 1$, so a plan under a year reaches $w_1$ on the sale day | years |
 
 Each deposit buys its day's weights; a yearly rebalance returns to the weights of its year's last day. Withdrawals
 keep the mix's weights: the path ends on their first day.
@@ -130,7 +130,8 @@ and 75 % on 1 June 2023.
   plain side has the same money on the same dates: the difference is the timing alone. Its cost is money you must
   be able to put in after a fall, up to $k$ times the typed amount, while the plain deposits stay the same.
 - **Buy the dip waits.** It wins when a fall comes soon after the savings and loses the market's rise while the cash
-  waits; in long rising stretches the cash earns less than the market. The table counts the cash left at the end.
+  waits; in long rising stretches the cash earns less than the market. The totals and the table count the cash left
+  at the end; value averaging's sales count in the net gain.
 - **The days that bought** say how often a fall of $X$ came. With few of them, the plan is mostly cash.
 - **A glide path lowers the risk near the sale.** It changes what each deposit buys and where the yearly rebalance
   returns; with the tax paid once it only steers the new deposits.

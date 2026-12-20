@@ -122,11 +122,14 @@ every year.
   **Fall from the peak %** (10) below its peak since its data begin, on the last close before the saving day; then
   **Share of the cash that buys %** (100) of the cash goes in. The cash earns the Bank of Israel's rate less **Cash
   earns the BoI rate less % a year** (0.5), taxed each year at **Tax on the cash's interest %** (15); what is left
-  on the sale day counts in the value. A **Deposit rule** table sets the rule beside plain deposits (value
+  on the sale day counts in the totals (the net value and gain, the net returns, the savings as deposited; the value
+  at the end, the costs and the gross return stay the invested account's), and value averaging's sales count in the
+  net gain. A **Deposit rule** table sets the rule beside plain deposits (value
   averaging's money in equal deposits on its dates; buy the dip's every deposit as typed): deposited, sold above
   the path, net value and yearly return, with the cash, its interest and tax, and the days that bought.
   **Glide to other weights by the sale day** takes each ticker's **weight on the sale day**: every deposit buys
-  its day's weights, moving in a straight line (or **In yearly steps**) from the mix's weights to these, and the
+  its day's weights, moving in a straight line (or **In yearly steps**, the target on the sale day for a plan under
+  a year) from the mix's weights to these, and the
   yearly rebalance goes to its year's. Withdraw's plan and a retirement's first phase follow the same rule; Compare
   buys as typed. The formulas: [Deposit rules](learn:deposit-rules).
 - **Fees:** **Deposit fee %** (from each deposit), **Buy commission %**, **Sell commission %** (on the final sale and

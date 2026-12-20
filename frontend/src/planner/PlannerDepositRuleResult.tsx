@@ -36,7 +36,7 @@ export function PlannerDepositRuleResult({ result }: { result: DepositRuleResult
       <p className={styles.note}>
         {averaging
           ? `The rule set ${format(result.decided, 'count')} deposits; the plain side puts the same money in equal deposits on their dates.`
-          : `${format(result.bought, 'count')} of ${format(result.decided, 'count')} saving days bought. Cash left ${shekels(result.cash)}, after ${shekels(result.interest)} of interest and ${shekels(result.interest_tax)} of its tax.`}
+          : `${format(result.bought, 'count')} of ${format(result.decided, 'count')} saving days bought. Cash left ${shekels(result.cash)}, after ${shekels(result.interest)} of interest and ${shekels(result.interest_tax)} of its tax. The totals above count it; their value at the end, costs and gross return are the invested account’s.`}
       </p>
       {sold && (
         <PlannerTable

@@ -982,6 +982,32 @@ def rule_out(body: MarketRequest, service: BarService, ran: Accumulated) -> Depo
     )
 
 
+def with_rule(summary: Summary, rule: DepositRuleOut | None, ran: Accumulated) -> Summary:
+    """The totals with what a deposit rule left outside the account: the money sold above the
+    path in the net gain; the dip's cash left in the net value, its savings as deposited and
+    the net returns on their flows, its interest in the gross gain. The value at the end, the
+    costs and the gross return stay the invested account's."""
+    if rule is None:
+        return summary
+    side = rule.rule
+    if rule.kind == "value_averaging":
+        return summary.model_copy(update={"net_gain": summary.net_gain + side.taken})
+    days = np.array([*(day_number(d.day) for d in ran.ruled.typed), ran.last], dtype=np.int64)
+    deflate = float(ran.cpi.at(int(days[0]))) / ran.cpi.at(days)
+    flows = np.array([*(-d.amount for d in ran.ruled.typed), side.net_value])
+    return summary.model_copy(
+        update={
+            "deposited": side.deposited,
+            "gross_gain": summary.gross_gain + rule.interest,
+            "net_value": side.net_value,
+            "net_gain": side.net_value - side.deposited,
+            "xirr_net": side.xirr_net,
+            "net_value_real": side.net_value * float(deflate[-1]),
+            "xirr_net_real": xirr(days, flows * deflate),
+        }
+    )
+
+
 EQUITY_UNVERIFIED = Assumption(
     "Not verified: the Equity tab's deposits are taxed by section 102 rules copied from "
     "secondary sources, unchecked (ES7)"
@@ -1035,31 +1061,36 @@ def _run(
         )
     years = (last - first) / 365.25
     growth = float(cpi.at(last) / cpi.at(first))
+    rule = rule_out(body, service, ran)
     return MarketResponse(
         assets=[_depth(a, last) for a in assets],
         earliest_start=max(first_day(a) for a in assets),
         fx_market_from=None if fx is None or fx.market_from is None else _to_date(fx.market_from),
         fx_source=None if fx is None else fx.source,
         usd_ils_last=rate_on(fx, last),
-        summary=Summary(
-            deposited=result.deposited,
-            value=result.value,
-            proceeds=result.proceeds,
-            gross_gain=result.proceeds - result.deposited,
-            taxable_gain=result.taxable_gain,
-            tax=result.tax,
-            net_value=result.net_value,
-            net_gain=result.net_value - result.deposited,
-            deposit_fees=result.deposit_fees,
-            commissions=result.commissions,
-            account_fees=result.account_fees,
-            dividend_tax=result.dividend_tax,
-            foreign_tax=result.foreign_tax,
-            xirr_gross=result.xirr_gross,
-            xirr_net=result.xirr_net,
-            net_value_real=result.net_value_real,
-            xirr_net_real=result.xirr_net_real,
-            inflation_yearly=growth ** (1 / years) - 1 if years > 0 else 0.0,
+        summary=with_rule(
+            Summary(
+                deposited=result.deposited,
+                value=result.value,
+                proceeds=result.proceeds,
+                gross_gain=result.proceeds - result.deposited,
+                taxable_gain=result.taxable_gain,
+                tax=result.tax,
+                net_value=result.net_value,
+                net_gain=result.net_value - result.deposited,
+                deposit_fees=result.deposit_fees,
+                commissions=result.commissions,
+                account_fees=result.account_fees,
+                dividend_tax=result.dividend_tax,
+                foreign_tax=result.foreign_tax,
+                xirr_gross=result.xirr_gross,
+                xirr_net=result.xirr_net,
+                net_value_real=result.net_value_real,
+                xirr_net_real=result.xirr_net_real,
+                inflation_yearly=growth ** (1 / years) - 1 if years > 0 else 0.0,
+            ),
+            rule,
+            ran,
         ),
         deposits=[
             DepositOut(
@@ -1084,7 +1115,7 @@ def _run(
         ],
         warnings=warnings,
         equity_deposits=equity,
-        deposit_rule=rule_out(body, service, ran),
+        deposit_rule=rule,
     )
 
 

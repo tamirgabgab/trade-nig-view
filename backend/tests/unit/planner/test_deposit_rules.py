@@ -314,6 +314,10 @@ def test_the_glide_weights_by_hand() -> None:
     assert stepped.at(first, days)[:, 1] == pytest.approx([0.0, 0.25, 0.75])
     with pytest.raises(PlanError):
         glide([0.0, 0.0], date(2020, 1, 1), date(2024, 1, 1), steps=False)
+    # Under a year, the steps reach the target on the end day only.
+    short = glide([0.0, 1.0], date(2024, 3, 1), date(2024, 12, 31), steps=True)
+    days = np.array([day_number(d) for d in (date(2024, 11, 1), date(2024, 12, 31))])
+    assert short.at(first, days)[:, 1].tolist() == [0.0, 1.0]
 
 
 @pytest.mark.parametrize("taxes", [Taxes(), Taxes(timing=TaxTiming.YEARLY, rebalance=True)])

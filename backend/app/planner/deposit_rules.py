@@ -37,8 +37,9 @@ end day. :math:`X = 0` and :math:`s = 1` buy every saving on its day: the typed 
 
 from the first deposit's day :math:`t_0` to the end :math:`t_1`, or by yearly steps,
 :math:`f(t) = \\lfloor y(t) \\rfloor / \\lfloor y(t_1) \\rfloor` with :math:`y` the years since
-:math:`t_0` (capped at 1). Each deposit buys at its day's weights; a yearly rebalance returns to
-the weights of its year's end. :math:`w_1 = w_0` is today's mix.
+:math:`t_0` (capped at 1; 1 on the end day, a plan under a year included). Each deposit
+buys at its day's weights; a yearly rebalance returns to the weights of its year's end.
+:math:`w_1 = w_0` is today's mix.
 """
 
 from __future__ import annotations
@@ -123,7 +124,9 @@ class Glide:
         done = np.clip((np.asarray(days) - self.start) / span, 0.0, 1.0)
         if self.steps:
             whole = max(int(span / DAYS_PER_YEAR), 1)
-            done = np.minimum(np.floor(done * span / DAYS_PER_YEAR) / whole, 1.0)
+            stepped = np.minimum(np.floor(done * span / DAYS_PER_YEAR) / whole, 1.0)
+            # The target on the end day, a plan under a year included.
+            done = np.where(done >= 1.0, 1.0, stepped)
         return first[None, :] + (self.last - first)[None, :] * done[:, None]
 
 
