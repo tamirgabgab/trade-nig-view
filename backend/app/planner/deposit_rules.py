@@ -1,0 +1,245 @@
+"""Deposits that follow the path (TY4): value averaging, buy the dip and a glide path.
+
+The typed schedule (``app.planner.deposits``) keeps its dates; a rule decides only the amounts of
+its recurring deposits (the *rule's deposits*), and the one-off deposits are bought as typed.
+
+**Value averaging** (Edleson 1991). The target path is what the typed schedule would be worth
+growing at exactly :math:`r` a year: on the day :math:`d_j` of deposit :math:`j`,
+
+.. math::
+    T_j = \\sum_{i \\le j} A_i\\,(1 + r)^{(d_j - d_i)/365.25}\\,\\frac{I(d_j)}{I(d_i)}
+
+over the typed amounts :math:`A_i` of every deposit on or before it, with :math:`I` the CPI
+when :math:`r` is real (else :math:`I \\equiv 1`). The engine (``app.planner.market``) pays on
+each of the rule's deposits :math:`\\operatorname{clip}(T_j - V_j, D_{min}, D_{max})`, where
+:math:`V_j` is the account on the last close before the purchase (no look-ahead), and
+:math:`D_{max}` is a multiple of the typed amount (none when 0). With selling,
+:math:`D_{min} = -\\infty`: an account above the path sells the share
+:math:`(V_j - T_j) / V_j` of itself at the month end it would have joined, taxed as it goes.
+
+**Buy the dip.** The rule's deposits go to cash instead. On each of their days :math:`d_j` the
+mix's total-return index in shekels, :math:`M_j = M_{j-1} \\sum_a w_a(d_j) R_a(d_j) /
+R_a(d_{j-1})` with :math:`R_a` the adjusted close times the shekel rate on the last bar before the
+day, is read beside its peak :math:`P_j` over all the history there is (monthly before the
+plan's first saving day, from the day every asset has data); when the fall
+:math:`1 - M_j / P_j` is at least :math:`X`, the share :math:`s` of the cash (this day's saving
+included) buys the mix that day. The cash earns the Bank of Israel's rate less a spread, never
+below 0, compounded over the days between two savings at the rate of the first; the year's
+interest is taxed at :math:`\\tau_c` on the first saving day of the next year, and what is left
+at the end on the end day. :math:`X = 0` and :math:`s = 1` buy every saving on its day: the
+typed schedule.
+
+**A glide path.** The mix's weights move from today's :math:`w_0` to the target :math:`w_1`:
+
+.. math::
+    w(t) = w_0 + (w_1 - w_0)\\,f(t), \\qquad
+    f(t) = \\operatorname{clip}\\Big(\\frac{t - t_0}{t_1 - t_0}, 0, 1\\Big)
+
+from the first deposit's day :math:`t_0` to the end :math:`t_1`, or by yearly steps,
+:math:`f(t) = \\lfloor y(t) \\rfloor / \\lfloor y(t_1) \\rfloor` with :math:`y` the years since
+:math:`t_0` (capped at 1). Each deposit buys at its day's weights; a yearly rebalance returns to
+the weights of its year's end. :math:`w_1 = w_0` is today's mix.
+"""
+
+from __future__ import annotations
+
+from collections.abc import Sequence
+from dataclasses import dataclass
+from datetime import date, timedelta
+
+import numpy as np
+import numpy.typing as npt
+
+from app.models.bars import FloatArray, IntArray
+from app.planner.deposits import EPOCH, Deposit, add_months, day_number
+from app.planner.inflation import CpiPath
+from app.planner.market import AssetData, PlanError
+
+DAYS_PER_YEAR = 365.25
+
+
+@dataclass(frozen=True, slots=True)
+class Averaging:
+    """Value averaging's terms on the plan's deposits (see the module docstring): the target
+    :math:`T_j` on each deposit's day, which deposits the rule decides, and their bounds."""
+
+    target: FloatArray
+    decided: npt.NDArray[np.bool_]
+    least: FloatArray
+    most: FloatArray
+
+    @property
+    def sells(self) -> bool:
+        return bool(np.any(self.least[self.decided] < 0))
+
+
+def averaging(
+    deposits: Sequence[Deposit],
+    decided: Sequence[bool],
+    rate: float,
+    cpi: CpiPath | None,
+    most_times: float,
+    sell: bool,
+) -> Averaging:
+    """The target path of ``deposits`` growing at ``rate`` a year (real when ``cpi`` is given)
+    and the bounds of the ``decided`` ones: 0 (or no floor with ``sell``) and ``most_times``
+    their typed amount (no ceiling when 0)."""
+    if rate <= -1.0 or most_times < 0:
+        raise PlanError("Value averaging needs a return above -100% and a most of 0 or more")
+    days = np.array([day_number(d.day) for d in deposits], dtype=np.int64)
+    amounts = np.array([d.amount for d in deposits])
+    index = np.ones(len(days)) if cpi is None else np.asarray(cpi.at(days), dtype=np.float64)
+    # Each deposit's typed amount carried to every later day: T_j = sum_i<=j A_i g(d_j)/g(d_i).
+    growth = (1.0 + rate) ** ((days - days[0]) / DAYS_PER_YEAR) * index
+    target = np.cumsum(amounts / growth) * growth
+    mask = np.asarray(decided, dtype=np.bool_)
+    least = np.full(len(days), -np.inf if sell else 0.0)
+    most = np.where(mask & (most_times > 0), most_times * amounts, np.inf)
+    return Averaging(target, mask, least, most)
+
+
+@dataclass(frozen=True, slots=True)
+class Glide:
+    """A glide path's target weights (normalized), its span in day numbers and its shape."""
+
+    last: FloatArray
+    start: int
+    end: int
+    steps: bool = False
+
+    def at(self, first: FloatArray, days: IntArray) -> FloatArray:
+        """The weights on ``days`` (rows), from ``first`` (normalized)."""
+        span = max(self.end - self.start, 1)
+        done = np.clip((np.asarray(days) - self.start) / span, 0.0, 1.0)
+        if self.steps:
+            whole = max(int(span / DAYS_PER_YEAR), 1)
+            done = np.minimum(np.floor(done * span / DAYS_PER_YEAR) / whole, 1.0)
+        return first[None, :] + (self.last - first)[None, :] * done[:, None]
+
+
+def glide(target: Sequence[float], start: date, end: date, *, steps: bool) -> Glide:
+    """A glide path to the ``target`` weights (relative, any scale) between two days."""
+    last = np.asarray(target, dtype=np.float64)
+    if len(last) == 0 or np.any(last < 0) or last.sum() <= 0:
+        raise PlanError("A glide path needs target weights of 0 or more, not all 0")
+    return Glide(last / last.sum(), day_number(start), day_number(end), steps)
+
+
+@dataclass(frozen=True, slots=True)
+class Rates:
+    """The Bank of Israel's rate (fractions) as steps: each value from its day on."""
+
+    days: IntArray
+    values: FloatArray
+
+    def on(self, day: int) -> float:
+        k = int(np.searchsorted(self.days, day, side="right")) - 1
+        return float(self.values[max(k, 0)])
+
+
+@dataclass(frozen=True, slots=True)
+class Dipped:
+    """Buy the dip on one path: the deposits the account gets (the one-off ones and each buy),
+    the cash left at the end after its tax, and the cash's interest and tax in all."""
+
+    deposits: list[Deposit]
+    cash: float
+    interest: float
+    interest_tax: float
+    #: The fall from the peak on each of the rule's days, and whether the cash went in.
+    falls: list[float]
+    bought: list[bool]
+
+
+def _total_return(asset: AssetData, day: int) -> float:
+    """The adjusted close in shekels on the last bar before ``day``."""
+    k = int(np.searchsorted(asset.days, day, side="left")) - 1
+    if k < 0:
+        raise PlanError(f"{asset.symbol} has no data before {_date(day)}")
+    return float(asset.close[k] * asset.factor[k] * asset.fx[k])
+
+
+def _date(day: int) -> date:
+    return EPOCH + timedelta(days=int(day))
+
+
+def dip(  # noqa: PLR0915 - one pass over the saving days, as the module docstring reads
+    assets: Sequence[AssetData],
+    saving: Sequence[Deposit],
+    one_off: Sequence[Deposit],
+    end: date,
+    *,
+    rates: Rates,
+    spread: float,
+    tax: float,
+    fall: float,
+    share: float,
+    glide_path: Glide | None = None,
+    last_in: bool = False,
+) -> Dipped:
+    """Buy the dip (see the module docstring) with the ``saving`` deposits; ``last_in`` puts
+    the cash left into the account on the last saving day (both phases hand the account on)."""
+    if not 0.0 <= fall < 1.0 or not 0.0 < share <= 1.0 or not 0.0 <= tax <= 1.0:
+        raise PlanError("Buy the dip needs a fall of 0 to 100% and a share above 0, up to 100%")
+    first = np.array([a.weight for a in assets], dtype=np.float64)
+    first /= first.sum()
+    days = [day_number(d.day) for d in saving]
+    # The months before the first saving day, from the day every asset has data, then the
+    # saving days themselves: the index chained over them, and its running peak.
+    opened = max(int(a.days[0]) for a in assets)
+    history: list[int] = []
+    back = 1
+    while saving and day_number(add_months(saving[0].day, -back)) > opened:
+        history.append(day_number(add_months(saving[0].day, -back)))
+        back += 1
+    checks = [*reversed(history), *days]
+    weights = (
+        np.broadcast_to(first, (len(checks), len(first)))
+        if glide_path is None
+        else glide_path.at(first, np.array(checks, dtype=np.int64))
+    )
+    level, peak, prices = 1.0, 1.0, None
+    falls: list[float] = []
+    bought: list[bool] = []
+    out = list(one_off)
+    cash = interest = paid = year_interest = 0.0
+    previous: int | None = None
+    for k, day in enumerate(checks):
+        now = np.array([_total_return(a, day) for a in assets])
+        if prices is not None:
+            level *= float((weights[k] * now / prices).sum())
+        prices = now
+        peak = max(peak, level)
+        if k < len(history):
+            continue
+        j = k - len(history)
+        if previous is not None:
+            yearly = max(rates.on(previous) - spread, 0.0)
+            earned = cash * ((1.0 + yearly) ** ((day - previous) / DAYS_PER_YEAR) - 1.0)
+            cash += earned
+            interest += earned
+            year_interest += earned
+            if _date(day).year != _date(previous).year:
+                cash -= tax * year_interest
+                paid += tax * year_interest
+                year_interest = 0.0
+        previous = day
+        cash += saving[j].amount
+        down = 1.0 - level / peak
+        falls.append(down)
+        going = down >= fall - 1e-12 or (last_in and j == len(saving) - 1)
+        bought.append(going)
+        if going:
+            spend = cash if last_in and j == len(saving) - 1 else share * cash
+            if spend > 0:
+                out.append(Deposit(saving[j].day, spend, saving[j].at))
+                cash -= spend
+    if previous is not None and cash > 0:
+        yearly = max(rates.on(previous) - spread, 0.0)
+        earned = cash * ((1.0 + yearly) ** ((day_number(end) - previous) / DAYS_PER_YEAR) - 1.0)
+        cash += earned
+        interest += earned
+        year_interest += earned
+    cash -= tax * year_interest
+    paid += tax * year_interest
+    return Dipped(sorted(out, key=lambda d: d.day), cash, interest, paid, falls, bought)

@@ -51,6 +51,7 @@ from collections.abc import Sequence
 from dataclasses import dataclass, field, replace
 from datetime import date, timedelta
 from enum import StrEnum
+from typing import TYPE_CHECKING
 
 import numpy as np
 
@@ -61,6 +62,9 @@ from app.planner.deposits import Deposit, day_number
 from app.planner.fills import FillMode, Granularity, fill_prices
 from app.planner.inflation import CpiPath
 from app.planner.xirr import xirr
+
+if TYPE_CHECKING:
+    from app.planner.deposit_rules import Averaging, Glide
 
 DAYS_PER_YEAR = 365.25
 MAX_FEE_FRACTION = 1.0 - 1e-9  # keeps the logarithm of the fee factor finite
@@ -223,6 +227,8 @@ class MarketResult:
     years: list[TaxYear] = field(default_factory=list["TaxYear"])
     #: Taxed as it goes: the account handed on unsold (to Withdraw) on the end day.
     handover: Handover | None = None
+    #: Value averaging's sales above its path (TY4): the day number and what reached the hand.
+    sales: list[tuple[int, float]] = field(default_factory=list[tuple[int, float]])
 
 
 class PlanError(ValueError):
@@ -305,7 +311,7 @@ class Prepared:
     invested_day: IntArray
 
 
-def prepare(  # noqa: PLR0915 - the checks and the purchases of every asset
+def prepare(  # noqa: PLR0912, PLR0915 - the checks and the purchases of every asset
     assets: Sequence[AssetData],
     deposits: Sequence[Deposit],
     end: date,
@@ -316,8 +322,10 @@ def prepare(  # noqa: PLR0915 - the checks and the purchases of every asset
     session_t: FloatArray | None,
     fill_override: FloatArray | None,
     buy_days: IntArray | None,
+    glide: Glide | None = None,
 ) -> Prepared:
-    """Check the plan and buy its lots (see ``run_market``)."""
+    """Check the plan and buy its lots (see ``run_market``); a ``glide`` path (TY4) sets each
+    deposit's weights by its day."""
     if not assets or not deposits:
         raise PlanError("A plan needs at least one asset and one deposit")
     total_weight = sum(a.weight for a in assets)
@@ -328,6 +336,11 @@ def prepare(  # noqa: PLR0915 - the checks and the purchases of every asset
     if np.any(amounts <= 0):
         raise PlanError("Every deposit must be positive")
     end_day = day_number(end)
+    shares = (
+        None
+        if glide is None
+        else glide.at(np.array([a.weight for a in assets]) / total_weight, dep_days)
+    )
     if end_day <= dep_days.max():
         raise PlanError("The end date must be after the last deposit", "sell")
     # A timed deposit may reach its exchange on the day before its own (Tokyo's morning).
@@ -405,7 +418,10 @@ def prepare(  # noqa: PLR0915 - the checks and the purchases of every asset
             price = np.where(np.isnan(known), price, timed)
         if fill_override is not None:
             price = np.where(np.isnan(fill_override[:, a]), price, fill_override[:, a])
-        money = amounts * (1.0 - fees.deposit) * (asset.weight / total_weight)
+        if shares is None:
+            money = amounts * (1.0 - fees.deposit) * (asset.weight / total_weight)
+        else:
+            money = amounts * (1.0 - fees.deposit) * shares[:, a]
         g, gross = growth(asset, taxes.dividend)
         gross_all.append(gross)
         q0 = money / ((1.0 + fees.buy) * price * asset.fx[i])
@@ -444,6 +460,38 @@ def prepare(  # noqa: PLR0915 - the checks and the purchases of every asset
     )
 
 
+def decide(
+    p: Prepared, rule: Averaging, joins: IntArray, m: int, active: Sequence[float]
+) -> tuple[list[tuple[int, float]], float]:
+    """Value averaging on the rule's deposits that join the account at event ``m`` (see
+    ``app.planner.deposit_rules``), with ``active[a]`` asset ``a``'s units (bar 0 units) after
+    the events before it: each amount is written into ``p``'s purchases in place. Returns the
+    deposits decided with the factor each typed amount was scaled by, and the share of the
+    account to sell at the event (selling above the path).
+    """
+    kept = 1.0
+    decided: list[tuple[int, float]] = []
+    for j in np.flatnonzero((joins == m) & rule.decided).tolist():
+        worth = 0.0
+        for a in range(len(p.used)):
+            # The earlier deposits not in the account yet are bought by now too.
+            waiting = float(p.per_g[a][:j][p.first_event[a][:j] >= m].sum())
+            bar = max(int(p.buy_index[a][j]) - 1, 0)  # the last close before the purchase
+            worth += (active[a] + waiting) * float(p.g_all[a][bar] * p.shekel[a][bar])
+        amount = min(max(float(rule.target[j]) - worth, float(rule.least[j])), float(rule.most[j]))
+        if amount < 0.0:
+            kept *= 1.0 - min(-amount / worth, 1.0)
+            amount = 0.0
+        ratio = amount / float(p.amounts[j])
+        for a in range(len(p.used)):
+            p.per_g[a][j] *= ratio
+            p.units0[a][j] *= ratio
+            p.cost[a][j] *= ratio
+        p.amounts[j] = amount
+        decided.append((j, ratio))
+    return decided, 1.0 - kept
+
+
 def run_market(  # noqa: PLR0915 - one account, one pass; the docstring is the map
     assets: Sequence[AssetData],
     deposits: Sequence[Deposit],
@@ -456,8 +504,13 @@ def run_market(  # noqa: PLR0915 - one account, one pass; the docstring is the m
     session_t: FloatArray | None = None,
     fill_override: FloatArray | None = None,
     buy_days: IntArray | None = None,
+    averaging: Averaging | None = None,
+    glide: Glide | None = None,
 ) -> MarketResult:
     """Run the account (see the module docstring).
+
+    ``averaging`` decides the amounts of its deposits on the path, and ``glide`` moves the
+    weights with time (TY4, ``app.planner.deposit_rules``).
 
     ``session_t[j, a]`` is the known time of deposit ``j`` inside asset ``a``'s daily bar (NaN:
     unknown); ``fill_override[j, a]`` a fill price already taken from a finer bar (NaN: none);
@@ -473,7 +526,10 @@ def run_market(  # noqa: PLR0915 - one account, one pass; the docstring is the m
         session_t=session_t,
         fill_override=fill_override,
         buy_days=buy_days,
+        glide=glide,
     )
+    if averaging is not None and averaging.sells and taxes.timing is not TaxTiming.YEARLY:
+        raise PlanError("Selling above the path needs the tax by year", "deposits")
     used, dep_days, amounts, end_day = p.used, p.dep_days, p.amounts, p.end_day
     fee_days, monthly_rate, invested_day = p.fee_days, p.monthly_rate, p.invested_day
     buy_index, first_event, per_g, units0 = p.buy_index, p.first_event, p.per_g, p.units0
@@ -484,7 +540,9 @@ def run_market(  # noqa: PLR0915 - one account, one pass; the docstring is the m
         # Imported here: the yearly engine builds on this module's types.
         from app.planner.tax_years import run_yearly  # noqa: PLC0415
 
-        return run_yearly(p, deposits, fees=fees, taxes=taxes, cpi=cpi)
+        return run_yearly(
+            p, deposits, fees=fees, taxes=taxes, cpi=cpi, averaging=averaging, glide=glide
+        )
     if taxes.rebalance:
         raise PlanError("Rebalancing every year needs the tax by year")
 
@@ -493,7 +551,10 @@ def run_market(  # noqa: PLR0915 - one account, one pass; the docstring is the m
     paid = np.zeros(events)
     path_value = np.zeros(events)
     held = [0.0] * len(assets)  # per asset: the active lots, summed in "bar 0 units"
+    joins = np.min(np.stack(first_event), axis=0)
     for m in range(events):
+        if averaging is not None:
+            decide(p, averaging, joins, m, held)
         value = 0.0
         for a in range(len(assets)):
             held[a] += float(per_g[a][first_event[a] == m].sum())
@@ -504,6 +565,8 @@ def run_market(  # noqa: PLR0915 - one account, one pass; the docstring is the m
         paid[m] = phi[m] * value
         path_value[m] = value - paid[m]
         held = [x * (1.0 - phi[m]) for x in held]
+    if averaging is not None:
+        decide(p, averaging, joins, events, held)
     # log of the units factor before event m (index events = after all of them).
     log_factor = np.concatenate(([0.0], np.cumsum(np.log1p(-phi))))
 

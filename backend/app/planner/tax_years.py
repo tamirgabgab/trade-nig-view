@@ -49,6 +49,7 @@ import copy
 from collections.abc import Sequence
 from dataclasses import dataclass
 from datetime import date, timedelta
+from typing import TYPE_CHECKING
 
 import numpy as np
 
@@ -67,10 +68,14 @@ from app.planner.market import (
     TaxBase,
     Taxes,
     TaxYear,
+    decide,
     dividend_rate,
     index_level,
 )
 from app.planner.xirr import xirr
+
+if TYPE_CHECKING:
+    from app.planner.deposit_rules import Averaging, Glide
 
 #: At most this many steps find the fraction a year's tax sells (a handful on a linear piece).
 ROOT_STEPS = 60
@@ -128,23 +133,34 @@ class _Bars:
     level: FloatArray
 
 
-def run_yearly(  # noqa: PLR0915 - the account's months, in order; the docstring is the map
+def run_yearly(  # noqa: PLR0912, PLR0915 - the account's months, in order; the docstring is the map
     p: Prepared,
     deposits: Sequence[Deposit],
     *,
     fees: Fees,
     taxes: Taxes,
     cpi: CpiPath,
+    averaging: Averaging | None = None,
+    glide: Glide | None = None,
 ) -> MarketResult:
-    """The account of ``prepare``'s purchases, taxed as it goes (see the module docstring)."""
+    """The account of ``prepare``'s purchases, taxed as it goes (see the module docstring);
+    ``averaging`` and ``glide`` as in ``run_market`` (TY4): a rebalance and a refund buy the
+    glide path's weights of their year's end, and a sale above the path is made at the month
+    end its deposit would have joined."""
     assets, n, events = len(p.used), len(deposits), len(p.fee_days)
     # A year's last month end: the next day is in another year.
     closes = [m for m, day in enumerate(p.fee_days.tolist()) if _year(day + 1) != _year(day)]
     slot_at = {m: c for c, m in enumerate(closes)}
     slots = len(closes) + 1  # a purchase at every year's end, and one when the end day closes
     lots = n + slots
-    weights = np.array([a.weight for a in p.used])
-    weights = weights / weights.sum()
+    target = np.array([a.weight for a in p.used])
+    target = target / target.sum()
+    # The weights a year's end returns to (a glide path's of that day; the last is the end's).
+    yearly = (
+        None
+        if glide is None
+        else glide.at(target, np.array([*p.fee_days[closes].tolist(), p.end_day], dtype=np.int64))
+    )
     keep = 1.0 - fees.sell
     law = taxes.base is TaxBase.LAW
 
@@ -207,7 +223,6 @@ def run_yearly(  # noqa: PLR0915 - the account's months, in order; the docstring
 
     account = _Account(assets, lots, lost)
     years: list[TaxYear] = []
-    commissions = float(p.amounts.sum()) * (1.0 - fees.deposit) / (1.0 + fees.buy) * fees.buy
 
     def activate(acc: _Account, m: int) -> None:
         new = starts == m
@@ -261,6 +276,7 @@ def run_yearly(  # noqa: PLR0915 - the account's months, in order; the docstring
         acc.year.commissions += float(money.sum()) * fees.buy / (1.0 + fees.buy)
 
     def rebalance(acc: _Account, m: int, slot: int) -> None:
+        weights = target if yearly is None else yearly[slot]
         value = acc.u.sum(axis=1) * bars.price[:, m]
         total = float(value.sum())
         if total <= 0 or keep <= 0:
@@ -327,7 +343,7 @@ def run_yearly(  # noqa: PLR0915 - the account's months, in order; the docstring
         # A refund, or what the sale brought above the tax, is put back in the account.
         back = fraction * brings - (taxes.gains * settled.taxable - settled.refund)
         if back > 0 and not sold_out:
-            buy(acc, back * weights, m, slot)
+            buy(acc, back * (target if yearly is None else yearly[slot]), m, slot)
         if m < events:  # the year's tax left the account (a refund came in)
             paid_out[m] = fraction * brings - max(back, 0.0)
         gross = float(acc.dividends.sum())
@@ -366,13 +382,33 @@ def run_yearly(  # noqa: PLR0915 - the account's months, in order; the docstring
         shares = float(pool.sum())
         pool[:] += brought / (before / shares if shares > 0 else 1.0)
 
+    def averaged(m: int) -> float:
+        """Value averaging's deposits joining at ``m`` (their lots scaled), and the share of
+        the account it sells there."""
+        if averaging is None:
+            return 0.0
+        got, share = decide(p, averaging, joins, m, account.u.sum(axis=1).tolist())
+        for j, ratio in got:
+            rows_, cols = np.arange(assets), column_of[:, j]
+            start_u[rows_, cols] *= ratio
+            start_a[rows_, cols] *= ratio
+            start_b[rows_, cols] *= ratio
+        return share
+
+    joins = np.min(np.stack(p.first_event), axis=0)
+    sales: list[tuple[int, float]] = []
     phi = np.zeros(events)
     paid = np.zeros(events)
     paid_out = np.zeros(events)
     path_value = np.zeros(events)
     for m in range(events):
+        share = averaged(m)
         join(account, m)
         count_dividends(account, m)
+        if share > 0:
+            worth = float((account.u.sum(axis=1) * bars.price[:, m]).sum())
+            account.year.commissions += share * worth * fees.sell
+            sales.append((int(p.fee_days[m]), sell(account, take(account, share), m, keep)))
         value = float((account.u.sum(axis=1) * bars.price[:, m]).sum())
         fee = min(value, value * p.monthly_rate + fees.monthly) if value > 0 else 0.0
         phi[m] = min(fee / value, MAX_FEE_FRACTION) if value > 0 else 0.0
@@ -385,6 +421,7 @@ def run_yearly(  # noqa: PLR0915 - the account's months, in order; the docstring
         path_value[m] = float((account.u.sum(axis=1) * bars.price[:, m]).sum())
 
     end = events
+    averaged(end)  # nothing is sold on the end day: the account is sold whole
     join(account, end)
     count_dividends(account, end)
     unit_value = bars.price[:, end][:, None]
@@ -425,6 +462,7 @@ def run_yearly(  # noqa: PLR0915 - the account's months, in order; the docstring
     # The Market tab's answer: everything sold on the end day.
     value_total = float(held.sum())
     proceeds = keep * value_total
+    commissions = float(p.amounts.sum()) * (1.0 - fees.deposit) / (1.0 + fees.buy) * fees.buy
     commissions += account.year.commissions + value_total * fees.sell
     sell(account, account.u.copy(), end, keep)
     final = close(account, end, slots - 1, _year(p.end_day), sold_out=True)
@@ -472,8 +510,11 @@ def run_yearly(  # noqa: PLR0915 - the account's months, in order; the docstring
     ]
     dep_days: IntArray = p.dep_days
     flow_days = np.concatenate((dep_days, [p.end_day]))
-    deflate = float(cpi.at(int(dep_days.min()))) / cpi.at(flow_days)
     net_flows = np.concatenate((-amounts, [net_value]))
+    if sales:  # what value averaging sold above its path reached the hand on its day
+        flow_days = np.concatenate((dep_days, [d for d, _ in sales], [p.end_day]))
+        net_flows = np.concatenate((-amounts, [v for _, v in sales], [net_value]))
+    deflate = float(cpi.at(int(dep_days.min()))) / cpi.at(flow_days)
     path_days = [*p.fee_days.tolist(), p.end_day]
     deposited = float(amounts.sum())
     return MarketResult(
@@ -492,7 +533,7 @@ def run_yearly(  # noqa: PLR0915 - the account's months, in order; the docstring
         # Before tax: the years' tax counts as money taken out of the account.
         xirr_gross=xirr(
             np.concatenate((flow_days, p.fee_days)),
-            np.concatenate((-amounts, [proceeds], paid_out)),
+            np.concatenate((net_flows[:-1], [proceeds], paid_out)),
         ),
         xirr_net=xirr(flow_days, net_flows),
         net_value_real=net_value * float(deflate[-1]),
@@ -503,4 +544,5 @@ def run_yearly(  # noqa: PLR0915 - the account's months, in order; the docstring
         foreign_tax=sum(y.foreign_tax for y in years),
         years=years,
         handover=handover,
+        sales=sales,
     )
