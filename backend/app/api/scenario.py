@@ -190,7 +190,7 @@ class ObjectiveOut(BaseModel):
     all: list[float] = Field(description="Every option's, A to D (TY7)")
 
 
-class RankingOut(BaseModel):
+class OptionRanking(BaseModel):
     """Every option ranked by the objective over the windows or the worlds, A to D (TY7)."""
 
     best: list[float] = Field(
@@ -202,9 +202,9 @@ class RankingOut(BaseModel):
     medians: list[float]
 
 
-def ranking_out(scores: np.ndarray) -> RankingOut:
+def ranking_out(scores: np.ndarray) -> OptionRanking:
     found = study.ranking(scores)
-    return RankingOut(best=found.best, beats=found.beats, medians=found.medians)
+    return OptionRanking(best=found.best, beats=found.beats, medians=found.medians)
 
 
 class AveragePoint(BaseModel):
@@ -372,7 +372,7 @@ class StudyResponse(Noted):
     after: str | None
     windows: list[WindowOut]
     win_map: WinMap
-    ranking: RankingOut
+    ranking: OptionRanking
     used: Used | None = Field(
         default=None, description="The inflation it ran with, from Settings where left out (DEF8)"
     )

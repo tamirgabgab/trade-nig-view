@@ -7886,7 +7886,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/app__api__ranking__RankingOut"
+                  "$ref": "#/components/schemas/RankingOut"
                 }
               }
             }
@@ -47352,6 +47352,44 @@
         ],
         "title": "OptionOut"
       },
+      "OptionRanking": {
+        "properties": {
+          "best": {
+            "items": {
+              "type": "number"
+            },
+            "type": "array",
+            "title": "Best",
+            "description": "The share each scores highest (a tie of k options gives each 1/k)"
+          },
+          "beats": {
+            "items": {
+              "items": {
+                "type": "number"
+              },
+              "type": "array"
+            },
+            "type": "array",
+            "title": "Beats",
+            "description": "Row i, column j: the share option i scores above option j (a tie: half)"
+          },
+          "medians": {
+            "items": {
+              "type": "number"
+            },
+            "type": "array",
+            "title": "Medians"
+          }
+        },
+        "type": "object",
+        "required": [
+          "best",
+          "beats",
+          "medians"
+        ],
+        "title": "OptionRanking",
+        "description": "Every option ranked by the objective over the windows or the worlds, A to D (TY7)."
+      },
       "OptionRisk": {
         "properties": {
           "wealth": {
@@ -52500,6 +52538,41 @@
         "type": "object",
         "title": "Rail",
         "description": "The right rail (UT2, ADR 0182): names beside the icons, and the buttons it shows in their\norder; the others are under More tabs."
+      },
+      "RankingOut": {
+        "properties": {
+          "result": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/RankingSummary"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "stale": {
+            "type": "boolean",
+            "title": "Stale"
+          },
+          "job": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/JobOut"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "type": "object",
+        "required": [
+          "result",
+          "stale",
+          "job"
+        ],
+        "title": "RankingOut"
       },
       "RankingSummary": {
         "properties": {
@@ -62921,7 +62994,7 @@
             "$ref": "#/components/schemas/Samples"
           },
           "ranking": {
-            "$ref": "#/components/schemas/app__api__scenario__RankingOut"
+            "$ref": "#/components/schemas/OptionRanking"
           }
         },
         "type": "object",
@@ -65549,7 +65622,7 @@
             "$ref": "#/components/schemas/WinMap"
           },
           "ranking": {
-            "$ref": "#/components/schemas/app__api__scenario__RankingOut"
+            "$ref": "#/components/schemas/OptionRanking"
           },
           "used": {
             "anyOf": [
@@ -74539,41 +74612,6 @@
         ],
         "title": "WindowOut"
       },
-      "app__api__ranking__RankingOut": {
-        "properties": {
-          "result": {
-            "anyOf": [
-              {
-                "$ref": "#/components/schemas/RankingSummary"
-              },
-              {
-                "type": "null"
-              }
-            ]
-          },
-          "stale": {
-            "type": "boolean",
-            "title": "Stale"
-          },
-          "job": {
-            "anyOf": [
-              {
-                "$ref": "#/components/schemas/JobOut"
-              },
-              {
-                "type": "null"
-              }
-            ]
-          }
-        },
-        "type": "object",
-        "required": [
-          "result",
-          "stale",
-          "job"
-        ],
-        "title": "RankingOut"
-      },
       "app__api__ranking_run__LeftOut": {
         "properties": {
           "reason": {
@@ -74652,44 +74690,6 @@
           "net_value"
         ],
         "title": "AccountOut"
-      },
-      "app__api__scenario__RankingOut": {
-        "properties": {
-          "best": {
-            "items": {
-              "type": "number"
-            },
-            "type": "array",
-            "title": "Best",
-            "description": "The share each scores highest (a tie of k options gives each 1/k)"
-          },
-          "beats": {
-            "items": {
-              "items": {
-                "type": "number"
-              },
-              "type": "array"
-            },
-            "type": "array",
-            "title": "Beats",
-            "description": "Row i, column j: the share option i scores above option j (a tie: half)"
-          },
-          "medians": {
-            "items": {
-              "type": "number"
-            },
-            "type": "array",
-            "title": "Medians"
-          }
-        },
-        "type": "object",
-        "required": [
-          "best",
-          "beats",
-          "medians"
-        ],
-        "title": "RankingOut",
-        "description": "Every option ranked by the objective over the windows or the worlds, A to D (TY7)."
       },
       "app__api__scenario__WindowOut": {
         "properties": {

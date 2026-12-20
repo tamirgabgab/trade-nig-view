@@ -15,7 +15,7 @@ from app.api.jobs import JobOut, Jobs, Tick, get_planner_jobs, job_out, no_tick
 from app.api.planner import InvalidPlanError, Percent, Used, WorldsIn, filled, used
 from app.api.planner_worlds import HISTORY, CrisisOut, MethodsIn, crisis_options, methods_spec
 from app.api.scenario import (
-    RankingOut,
+    OptionRanking,
     ScenarioRequest,
     compare_objective,
     objective_all,
@@ -160,7 +160,7 @@ class SimulateResponse(Noted):
     y: OptionRisk
     split: list[SplitOut] = Field(description="The same money split between x and y")
     samples: Samples
-    ranking: RankingOut
+    ranking: OptionRanking
 
 
 def _distribution(values: FloatArray) -> Distribution:

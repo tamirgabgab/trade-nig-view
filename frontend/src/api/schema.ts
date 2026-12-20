@@ -19881,6 +19881,24 @@ export interface components {
             home: components["schemas"]["HomeOut"] | null;
             account: components["schemas"]["app__api__scenario__AccountOut"] | null;
         };
+        /**
+         * OptionRanking
+         * @description Every option ranked by the objective over the windows or the worlds, A to D (TY7).
+         */
+        OptionRanking: {
+            /**
+             * Best
+             * @description The share each scores highest (a tie of k options gives each 1/k)
+             */
+            best: number[];
+            /**
+             * Beats
+             * @description Row i, column j: the share option i scores above option j (a tie: half)
+             */
+            beats: number[][];
+            /** Medians */
+            medians: number[];
+        };
         /** OptionRisk */
         OptionRisk: {
             wealth: components["schemas"]["Distribution"];
@@ -22385,6 +22403,13 @@ export interface components {
             names: boolean;
             /** Pinned */
             pinned?: ("watchlist" | "data" | "objects" | "alerts" | "scan" | "desk" | "stats" | "forecast" | "volatility" | "regime" | "risk" | "tradeplan" | "equity" | "news" | "strategy" | "quality" | "gaps" | "chat" | "learn" | "calendar" | "screener" | "board" | "portfolio" | "today")[];
+        };
+        /** RankingOut */
+        RankingOut: {
+            result: components["schemas"]["RankingSummary"] | null;
+            /** Stale */
+            stale: boolean;
+            job: components["schemas"]["JobOut"] | null;
         };
         /** RankingSummary */
         RankingSummary: {
@@ -27119,7 +27144,7 @@ export interface components {
              */
             split: components["schemas"]["SplitOut"][];
             samples: components["schemas"]["Samples"];
-            ranking: components["schemas"]["app__api__scenario__RankingOut"];
+            ranking: components["schemas"]["OptionRanking"];
         };
         /** SizeExplain */
         SizeExplain: {
@@ -28267,7 +28292,7 @@ export interface components {
             /** Windows */
             windows: components["schemas"]["app__api__scenario__WindowOut"][];
             win_map: components["schemas"]["WinMap"];
-            ranking: components["schemas"]["app__api__scenario__RankingOut"];
+            ranking: components["schemas"]["OptionRanking"];
             /** @description The inflation it ran with, from Settings where left out (DEF8) */
             used?: components["schemas"]["Used"] | null;
         };
@@ -32126,13 +32151,6 @@ export interface components {
              */
             symbols: number;
         };
-        /** RankingOut */
-        app__api__ranking__RankingOut: {
-            result: components["schemas"]["RankingSummary"] | null;
-            /** Stale */
-            stale: boolean;
-            job: components["schemas"]["JobOut"] | null;
-        };
         /** LeftOut */
         app__api__ranking_run__LeftOut: {
             /** Reason */
@@ -32167,24 +32185,6 @@ export interface components {
             tax: number;
             /** Net Value */
             net_value: number;
-        };
-        /**
-         * RankingOut
-         * @description Every option ranked by the objective over the windows or the worlds, A to D (TY7).
-         */
-        app__api__scenario__RankingOut: {
-            /**
-             * Best
-             * @description The share each scores highest (a tie of k options gives each 1/k)
-             */
-            best: number[];
-            /**
-             * Beats
-             * @description Row i, column j: the share option i scores above option j (a tie: half)
-             */
-            beats: number[][];
-            /** Medians */
-            medians: number[];
         };
         /** WindowOut */
         app__api__scenario__WindowOut: {
@@ -37631,7 +37631,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["app__api__ranking__RankingOut"];
+                    "application/json": components["schemas"]["RankingOut"];
                 };
             };
         };
