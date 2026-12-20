@@ -107,7 +107,7 @@ def _body(
     rescaled = body.rescale_mean_pct is not None or body.rescale_vol_pct is not None
     counted = True
     if method == "windows":
-        # Every start of history plays neither: its gap to the rest would be theirs, not the method's.
+        # Every start of history plays neither: its gap would be theirs, not the method's.
         if body.stress is not None or rescaled:
             notes.append("Plays no crisis first and no rescale: left out of the spread")
             counted = False
