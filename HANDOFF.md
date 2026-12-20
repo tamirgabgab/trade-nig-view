@@ -32,7 +32,7 @@
 - **‏Phase SA, תוספות קטנות (‏`docs/SA_PLAN.md`, סבב אחד SA1): גמור 2026-12-18 (‏ADR 0186), והדמו שלו בסוף "דמו שממתין לסוף" (צעדים 1326 עד 1341).** חיפוש עם 10 הסמלים האחרונים; ציור חדש במראה האחרון של הכלי (Use my default חוזר ל-default); הערה לכל סמל ב-legend, ב-Symbol details וב-watchlist (‏`app.db` בגרסה 3, ‏Claude לא קורא אותן); ייצוא הלוח ל-`.ics`; עונתיות לפי חודש, יום בשבוע ומפנה החודש בטאב Statistics עם Holm על כל התאים; ‏volume profile של הטווח הנראה, של כל סשן ושל טווח מצויר, מהנרות של הגרף.
 - **‏Phase PU, מדריך המשתמש (2026-12-02, `docs/GUIDE_PLAN.md`, ‏ADR 0087):** ‏**UG0 (המסגרת) ו-UG1 (פרק הגרף) הושלמו (2026-12-02), וממתינים לדמו.** ‏**UG2 (אינדיקטורים וניתוח) ו-UG3 (נתונים) הושלמו ב-session אחד (2026-12-02), וממתינים לדמו.** ‏**UG4 (אסטרטגיות) ו-UG5 (‏Markets, ‏Research ו-Planner) הושלמו ב-session אחד (2026-12-02), וממתינים לדמו.** ‏**UG6 (הסוכן על נייר) ו-UG7 (תקלות ו-FAQ, ‏Reference, קריאה של כל המדריך) הושלמו ב-session אחד (2026-12-03), וממתינים לדמו. ‏Phase PU גמור:** אחד-עשר פרקים, אין "todo" ב-`controls.json` (בדיקה דוחה), וטבלת הקיצורים נבנית מה-registry. המדריך באנגלית, בתוך האפליקציה (Learn pages → Guide, וכפתורי `?`). מעכשיו כל סבב AG מעדכן את `agents.md` ואת `controls.json` לפי ה-DoD.
 - **‏Phase M, הכסף של ישראל ושמירת הנתונים (`docs/PHASE_M_PLAN.md`, סבבים M0 עד M8):** ‏**M0 (גיבוי ושחזור) ו-M1 (‏E2E על Windows ב-CI) הושלמו (2026-12-03, ‏ADR 0091).** ‏**M2 (ריבית ואינפלציה לאורך זמן ב-Markets) ו-M3 (תרחיש ריבית ואינפלציה ב-Planner) הושלמו ב-session אחד (2026-12-03, ‏ADR 0093), וממתינים לדמו.** ‏**M4 (מס לאורך השנים) ו-M5 (שלושת כלי החיסכון זה מול זה) הושלמו ב-session אחד (2026-12-04, ‏ADR 0096), וממתינים לדמו.** ‏**M6 (פרישה בשני שלבים) הושלם (2026-12-04, ‏ADR 0099), וממתין לדמו.** ‏**M7 (דף לימוד על הריבית הריאלית וסקירה של כל Phase M, `docs/PHASE_M_REVIEW.md`) הושלם (2026-12-04), וממתין לדמו.** ‏**M8 (ההחלטות של המשתמש על הפתוחים של M4 עד M7, ריצות ארוכות ברקע עם אחוזים ו-Cancel, ‏ADR 0102) הושלם (2026-12-04), וממתין לדמו. ‏Phase M גמור.**
-- **‏Phase TY, טריניטי ותשואה: כללי משיכה, הפקדות, פילוגים והשוואת דירה מול שוק (‏`docs/TY_PLAN.md`, סבבים TY0 עד TY11): בעבודה. ‏TY0 (מה נחשב טוב יותר, ‏ADR 0199) גמור 2026-12-19, והדמו שלו בסוף "דמו שממתין לסוף" (צעדים 1560 עד 1572); ‏TY5 (עותק שנדגם מחדש ו-twin, ‏ADR 0200) גמור 2026-12-19 ב-session מקביל (צעדים 1573 עד 1584); ‏TY1 (יתרת יעד והזרמות, ‏ADR 0201) גמור 2026-12-19 (צעדים 1585 עד 1596); ‏TY2+TY3 (כללים שזזים עם השוק, צרכים לפי גיל והפותרים, ‏ADR 0203) גמורים 2026-12-20 (צעדים 1597 עד 1611); הבא TY4 (או TY6, ‏TY8+TY9 במקביל).** המשתמש בחר 22 מתוך 34 הצעות. ‏10 sessions (‏TY2+TY3 ו-TY8+TY9 מאוחדים), כולם Opus 5.5: ‏xhigh ל-TY1, ‏TY4, ‏TY6 ו-TY7, ‏high לשאר. אף מספר קיים לא זז. המקום מול XY17 ו-UT9 הוא החלטה של המשתמש.
+- **‏Phase TY, טריניטי ותשואה: כללי משיכה, הפקדות, פילוגים והשוואת דירה מול שוק (‏`docs/TY_PLAN.md`, סבבים TY0 עד TY11): בעבודה. ‏TY0 (מה נחשב טוב יותר, ‏ADR 0199) גמור 2026-12-19, והדמו שלו בסוף "דמו שממתין לסוף" (צעדים 1560 עד 1572); ‏TY5 (עותק שנדגם מחדש ו-twin, ‏ADR 0200) גמור 2026-12-19 ב-session מקביל (צעדים 1573 עד 1584); ‏TY1 (יתרת יעד והזרמות, ‏ADR 0201) גמור 2026-12-19 (צעדים 1585 עד 1596); ‏TY2+TY3 (כללים שזזים עם השוק, צרכים לפי גיל והפותרים, ‏ADR 0203) גמורים 2026-12-20 (צעדים 1597 עד 1611); ‏TY6 (עוד דרכים לצייר את העולמות ומשבר בהתחלה, ‏ADR 0204) גמור 2026-12-20 ב-session מקביל (צעדים 1612 עד 1625); הבא TY4 (או TY8+TY9 במקביל).** המשתמש בחר 22 מתוך 34 הצעות. ‏10 sessions (‏TY2+TY3 ו-TY8+TY9 מאוחדים), כולם Opus 5.5: ‏xhigh ל-TY1, ‏TY4, ‏TY6 ו-TY7, ‏high לשאר. אף מספר קיים לא זז. המקום מול XY17 ו-UT9 הוא החלטה של המשתמש.
 - **פרופיל UX:** `.ux-profile.md` בשורש הריפו מגדיר את ChartLab ככלי צפוף (12–13px, שטח לחיצה של 28px לפחות, תנועה שקטה, הצבעים של TradingView). כל סקיל UX קורא אותו.
 - **החלטות D1–D6** (PLAN §7): המשתמש ביקש לממש S1–S3 בלי לבחור; אומצו ההמלצות: D2 = TA-Lib כתלות בדיקות אופציונלית (מדולג מקומית אם חסום), D4 = כולל KAMA, T3, ZLEMA, D6 = פאנל הגדרות חי.
 - **Branch:** עובדים ישירות על `main` (הוראה קבועה של המשתמש מ-2026-11-22). האייקון מעביר checkout ישן ל-`main` לבד.
@@ -1683,6 +1683,28 @@
    ```
    צפוי: הכול passed. ב-GitHub › Actions כל ה-jobs של ה-push ירוקים, כולל Windows.
 
+**‏TY6, עוד דרכים לצייר את העולמות ומשבר בהתחלה (‏ADR 0204)**
+1612. ‏[TY6] ‏Planner › **Compare** › Simulation › **Simulation method**: שש אפשרויות: **Block bootstrap (history in blocks)** (כמו קודם), ‏**Stationary bootstrap (blocks of a random length)**, ‏**Single months (history month by month)**, ‏**Monte Carlo (a modelled market)** (כמו קודם), ‏**K2’s family (each asset modelled)** ו-**Two regimes (a bull and a bear market)**. ‏Block bootstrap ו-Monte Carlo עם אותו seed נותנים בדיוק את המספרים של לפני הסבב.
+1613. ‏[TY6] ‏Stationary bootstrap ו-Single months: ‏Simulate, והכותרת "Simulation: N worlds, …" נותנת את שם השיטה. ‏Block length (months) של Stationary הוא האורך הממוצע של בלוק.
+1614. ‏[TY6] תחת שלוש שיטות ההיסטוריה יש התיבה **Rescale history’s months to a typed mean and volatility**, ואחריה **Rescaled mean % a year** ‏(7) ו-**Rescaled volatility % a year** ‏(16). ‏Rescaled mean ‏20: החציון של השוק בסוף גבוה בבירור מבלי ה-rescale. ‏0: נמוך ממנו.
+1615. ‏[TY6] ‏K2’s family: ‏AAPL ו-NVDA בתמהיל, ‏Simulate. כל נכס מוגרל לפי ה-μ וה-σ שלו מההיסטוריה (‏Estimate from history), והנכסים קשורים ב-correlation. השדות: **Family** ‏(normal, ‏Student-t, ‏skew-normal, ‏Laplace, ‏uniform), ‏**Degrees of freedom ν** רק ל-Student-t, ‏**Skew α** רק ל-skew-normal, ‏**Memory φ (AR(1))**, ‏**Jumps a year λ** (מעל 0 מופיעים **Jump mean %** ו-**Jump spread %**), ‏**GARCH α (shock)** ו-**GARCH β (persistence)**. ‏Student-t עם ν=3: האחוזון ה-5% של השוק נמוך יותר מאשר ב-normal.
+1616. ‏[TY6] ‏Two regimes: **Bull mean % a year** ‏(14), ‏**Bull volatility % a year** ‏(14), ‏**Bull stays % a month** ‏(98), ו-Bear ‏(−20, ‏25, ‏92). ‏Bear stays ‏99: האחוזון ה-5% של השוק יורד מאוד.
+1617. ‏[TY6] ‏**A crisis first**: ‏None, משברי ארה"ב (‏1973-74, ‏2000-02, ‏2000-09, ‏2007-09, ‏2020, ‏2022) וישראל (‏2001-03, ‏2008, ‏1983-85, ירידת מחירי הדירות הריאלית ‏1997-2008), ובסוף **A window of my own**. עם AAPL לבד (מ-12/2001) משבר שהנתונים לא מכסים אפור, עם הסיבה, למשל "(AAPL starts 12/2001: the crisis needs it from 04/2000)". ‏2007-09, ‏2020, ‏2022 ו-Israel 2008 זמינים.
+1618. ‏[TY6] ‏US 2007-09 ו-Simulate: ההערה מעל Simulate אומרת "Each world starts with the crisis …". מתחת לתוצאות יש טבלה **With and without the crisis**: החציון והאחוזון ה-5% הריאליים של כל אפשרות ו-P(Apartment > market), עם העמודות **Without the crisis** ו-**With it first**. השוק נמוך יותר עם המשבר. אחרי הריצה עם המשבר ה-progress מתחיל שוב לריצה בלעדיו.
+1619. ‏[TY6] ‏A window of my own: ‏**Crisis starts** (עם לוח שנה) ו-**Crisis months**, למשל 2020-02-01 ו-3. התוצאה היא אותה טבלה.
+1620. ‏[TY6] דירה עם Value path ‏assumed ומשבר: בקיפול Assumptions, בהנחה שמתחילה ב-"Every world starts with history's", כתוב "The apartment's value is assumed: it grows at its median through the crisis". עם Value path ‏historical המשפט לא מופיע.
+1621. ‏[TY6] ‏Planner › **Withdraw** › History and simulated worlds › **The worlds’ market**: אותן שש אפשרויות (‏Cut from the mix’s history, ‏… in blocks of a random length, ‏Drawn from the mix’s history month by month, ‏A modelled market, ‏K2’s family on each asset, ‏Two regimes: a bull and a bear market), ו-A crisis first ל-Simulate. עם משבר, הטבלה With and without the crisis מראה Lasts the whole plan, ‏Median left, real ו-5% percentile left, real.
+1622. ‏[TY6] ‏Withdraw עם The account is "plan" (שני השלבים): במקום הבורר כתוב "Both phases play no crisis first: run the withdrawals alone for that." ‏**Retire אינו מריץ משבר**.
+1623. ‏[TY6] ‏Withdraw עם **The account grows by** תשואה מונחת: ‏Two regimes נדחה עם "Two regimes type their own means: an assumed return would not be used …". ‏K2’s family ו-A modelled market רצים עם התשואה המונחת כממוצע.
+1624. ‏[TY6] דף הלמידה **Simulated worlds**: הסעיף **More ways to draw a world (TY6)**, עם הנוסחאות וטבלאות הסימנים.
+1625. ‏[TY6] הבדיקות של הסבב על Windows:
+   ```powershell
+   cd $HOME\chartlab
+   cd backend; uv run python -m pytest tests/unit/planner tests/api/test_planner_worlds.py tests/api/test_ty6_unchanged.py tests/unit/test_learn_pages.py -q; cd ..
+   cd frontend; npx vitest run src/planner src/store; npm run e2e -- --trace off e2e/planner.spec.ts e2e/planner-settings.spec.ts e2e/guide-coverage.spec.ts; cd ..
+   ```
+   צפוי: הכול passed. ב-GitHub › Actions כל ה-jobs של ה-push ירוקים, כולל Windows.
+
 ## כללים קבועים
 הכללים עצמם (שפה, ‏Git ומיזוג `origin/main` לפני push, ה-pipeline אחרי מימוש, סוף סבב ובדיקת ה-CI, ‏Smart App Control, נתונים, ‏Alpaca) נמצאים ב-`CLAUDE.md`, ולא חוזרים כאן (‏V8-8). כאן רק מה שאין שם:
 - **‏Review 3:** לכל ממצא חשוב יש בדיקה שנכשלת לפני התיקון. הממצאים נרשמים ב-`docs/REVIEW3.md`.
@@ -1719,6 +1741,40 @@
 - **גיבויים (‏M0):** בבדיקות ה-thread כבוי (`backup_thread=False` ב-conftest, ‏`BACKUP_THREAD=0` ב-E2E), ולכן אין אזהרה לפני הגיבוי הראשון.
 
 ## יומן sessions
+### 2026-12-20 — ‏Phase TY: ‏TY6, עוד דרכים לצייר את העולמות ומשבר בהתחלה (‏ADR 0204), ב-session מקביל ל-TY2+TY3
+- **לפני הסבב:** שמונה שאלות בעברית (ב-`docs/TY_PLAN.md`, ‏"Answers (2026-12-20, before TY6)"), ובכולן נבחרה המומלצת.
+- **מה נבנה:**
+  - **מנוע** (‏`paths.py`):
+    - שיטות דגימה: ‏stationary bootstrap ו-iid ליד ה-block bootstrap.
+    - ‏rescale של חודשי ההיסטוריה ל-μ ו-σ מוקלדים.
+    - משפחות K2 על כל נכס: ‏normal, ‏Student-t, ‏skew-normal, ‏Laplace, ‏uniform, ‏AR(1), ‏GARCH(1,1) וקפיצות Merton. כל נכס לפי ה-μ וה-σ שלו, וה-Gaussian copula קושר את הנכסים.
+    - שני משטרים (שוק אחד לכל התמהיל).
+    - משבר היסטורי בתחילת כל עולם (‏`crises.py`, עשרה משברים וחלון מוקלד). כל הסדרות של התוכנית מנגנות את ההיסטוריה שלהן, ואחריו העולם מתחיל מהחודש הראשון שלו, חתוך לאורך התוכנית.
+    - ‏streams חדשים, כך שהעולמות של היום זהים bit-for-bit (‏fingerprints ב-`test_ty6_unchanged.py` וב-`test_paths_ty6.py`).
+  - **API:** ‏`sampling`, ‏`model`, ‏`regimes` ו-`stress` ב-Compare וב-Withdraw. ‏`/planner/simulate/crises` ו-`/planner/withdraw/simulate/crises` מחזירים לכל משבר אם הוא זמין, ואם לא, איזו סדרה חסרה ומאיזה חודש.
+  - **frontend:**
+    - `worlds.ts`, ‏`PlannerWorldsFields`, ‏`PlannerCrisisEffect` ו-`crisisRows.ts`.
+    - ‏Simulate עם משבר מריץ גם את אותה בקשה בלי משבר. אם הריצה השנייה נכשלת, הראשונה נשארת עם "Without the crisis: …".
+    - ‏Retire (שני השלבים) לא מריץ משבר.
+  - **מיזוג:** ‏TY2/TY3 מה-session המקביל (‏ADR 0203) מוזגו פנימה, ולכן ה-ADR של TY6 הוא 0204.
+- **pipeline:**
+  - **ponytail ‏full:** אין מה לקצץ.
+  - **advisor:** מצא שלושה, וכולם תוקנו: (1) ‏family ו-regimes נשלחו גם כשהשיטה אחרת, ונתנו 422 על שדה מוסתר; (2) רשימת המשברים נטענה לתוכנית שלא מוכנה; (3) כשלון של הריצה בלי המשבר ב-Withdraw היה שקט.
+  - **code-review ‏high:** מצא אחד, ותוקן עם בדיקה: שני משטרים על תשואה מונחת ב-Withdraw התעלמו ממנה בשקט, ועכשיו הם נדחים.
+  - **תיקון בדיקה:** ‏`guideWalk.ts` לא זרע חשבון לפני הדיאלוג Start from my portfolio (מ-XY16). התבנית `Accounts › …` נמצאה רק כשספק אחר השאיר חשבון, ועכשיו הסיור זורע חשבון ומנקה אחריו.
+  - **simplify:** לא רץ. אין כפילות שווה הסרה: הטפסים של Compare ושל Withdraw כבר חולקים את `PlannerWorldsFields` ואת `toWorlds`.
+- **בדיקות שרצו:**
+  - ‏pytest מלא בשישה shards: ‏14,343 passed.
+  - ‏ruff, ‏format ו-pyright.
+  - ‏vitest של planner ו-store: ‏422 passed. ‏lint, ‏typecheck ו-prettier.
+  - ‏E2E של planner (כולל בדיקה חדשה ל-TY6), ‏planner-settings, ‏digits ו-guide-coverage.
+  - צולמו מחדש `planner-compare` ו-`planner-retirement`.
+- **מגבלות ידועות:**
+  - המדד והשקל בעולם שאחרי המשבר נשארים כמו היום (הנחה כתובה).
+  - דירה ב-assumed גדלה בחציון שלה בזמן המשבר.
+  - משבר שהסדרות לא מכסות אפור ולא רץ.
+  - ‏Retire לא מריץ משבר.
+
 ### 2026-12-20 — ‏Phase TY: ‏TY2 ו-TY3, כללים שזזים עם השוק, צרכים לפי גיל והפותרים (‏ADR 0203)
 - **לפני הסבב:** שמונה שאלות בעברית (ב-`docs/TY_PLAN.md`, ‏"Answers (2026-12-20, before TY2 and TY3)"). בכולן נבחרה המומלצת, חוץ מ-floor/ceiling: סימטרי ±5%.
 - **מה נבנה:** במנוע (‏`withdraw.py`) ‏`Rule.GUARDRAILS` (‏Guyton-Klinger 2006: שיעור התחלתי, מסילות, חיתוך/העלאה, ‏skip rule, אין חיתוך ב-15 השנים האחרונות), ‏`Rule.VPW` (‏annuity due עד הירושה, לפי החודשים שנשארו, ריאלי תמיד) ו-`Rule.DYNAMIC` (‏percent עם תקרה ורצפה על השינוי הריאלי, ריאלי תמיד). ‏`OWING` מפריד כללי סכום מכללי שיעור. ‏`Needs` (צרכים מתוארכים, כסף נכנס כ-lot חדש, פנסיה נטו צמודה, אינפלציה אישית): צורך משולם ראשון, פנסיה מקטינה את המכירה של כלל סכום ומוסיפה להכנסה של כלל שיעור, ופלט חדש `spent`. ב-`withdraw_study.py`: ‏`horizon`, ‏`capital_for` ו-`capital_matters`. ‏API: שדות ב-`RuleIn`, ‏`NeedsIn`/`EventIn` (תאריך → חודש ראשון אחריו), ‏`solve_capital`, ‏`horizon` ו-`capital` בתשובה. ‏frontend: שדות הכללים, הכרטיס Needs and income (‏Born on עבר אליו), ‏Find the capital needed, הכרטיסים Horizon, ‏Capital needed ו-Needs paid, ועמודה בשנים. ‏Fixed, ‏Percent ו-target זהים bit-for-bit (‏snapshot של 1,260 מערכים).
