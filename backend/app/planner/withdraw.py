@@ -57,6 +57,33 @@ lot whose cost is a share :math:`c` of its value: :math:`b_a = c\\,V_0 w_a / \\e
   balance after it is below the floor :math:`B x_k`, or as a fixed amount's (not paid in full,
   or an empty account with no apartment); the plan is depleted from its first failed month.
   :math:`w_{min} \\ge -C` never asks more than the cap.
+* *Guardrails* (TY2, Guyton and Klinger 2006): an initial yearly rate :math:`g` gives the first
+  month's amount :math:`R = g V_0 / 12`, held in shekels of the first day and owed as
+  :math:`R\\,x_k` (as a fixed amount). Each decision month after the first year (13, 25...):
+  when the last twelve months lost (the product of :math:`V_k / V_{k-1}^{\\text{after}}`, before any
+  money comes in, below 1) and the rate :math:`12 R x_k / V` is above :math:`g`, the year's
+  inflation is forgone (:math:`R \\leftarrow R\\,x_{k-12}/x_k`, the skip rule); then a rate above
+  :math:`g (1 + u)` cuts :math:`R` by :math:`s` (not in the last :math:`P` years), and one below
+  :math:`g (1 - u)` raises it by :math:`s`. Rails at infinity and no skip are the fixed rule of
+  :math:`g V_0 / 12`. It fails as a fixed amount does.
+* *VPW* (TY2): each decision month (1, 13, 25...) sets the gross real amount sold a month,
+  :math:`A = (V / x_k - B (1 + m)^{-(n - 1)}) / \\ddot a_n` with :math:`m = (1 + r)^{1/12} - 1`,
+  :math:`n` the months left (this one included) and
+  :math:`\\ddot a_n = \\sum_{j<n} (1 + m)^{-j}`; month :math:`k` sells
+  :math:`\\varphi = A x_k / V` (more only when the fee needs it). On a world that grows by
+  :math:`r` a year with no costs the account ends at :math:`B x_T`.
+* *A percent with a floor and a ceiling* (TY2): :math:`\\varphi = p / 12` clipped so that the gross
+  real amount sold, :math:`\\varphi V / x_k`, is within :math:`(1 - f)^{1/12}` and
+  :math:`(1 + c)^{1/12}` of the month before's (so at most :math:`-f` and :math:`+c` a year);
+  :math:`f = 1` and :math:`c = \\infty` are the percent rule.
+
+**Needs** (TY3, ``Needs``), in shekels of the first day on the month dates: a one-off spending
+:math:`E_k`, raised by the CPI and a personal inflation :math:`e` (:math:`E_k I_k / I_0 (1 +
+e)^{k/12}`; a fixed amount and guardrails owe their amount raised by :math:`(1 + e)^{k/12}` too); a
+one-off sum that comes in, raised by the CPI and invested as a new lot at the month's start; and a
+pension, net and raised by the CPI, which joins the month's cash :math:`h_k` (so a rule of an
+amount sells less, and a rule of a share adds it to the income). The month's sale also pays
+:math:`E_k`, before the income; what it cannot pay of it makes the month short.
 
 **Known purchases** (J4). When the account's lots are known (``Lots``: the units and the cost of
 every purchase, oldest first) they replace the one lot of the start, and a sale is **first in,
@@ -165,6 +192,13 @@ class Rule(StrEnum):
     FIXED = "fixed"
     PERCENT = "percent"
     TARGET = "target"
+    GUARDRAILS = "guardrails"
+    VPW = "vpw"
+    DYNAMIC = "dynamic"
+
+
+#: The rules that owe the month an amount (the rest sell a share of the account).
+OWING = frozenset({Rule.FIXED, Rule.TARGET, Rule.GUARDRAILS})
 
 
 class Sale(StrEnum):
@@ -192,6 +226,17 @@ class Grid:
     reinvested: FloatArray
     level: FloatArray
     cpi: FloatArray
+
+
+@dataclass(frozen=True, slots=True, eq=False)
+class Needs:
+    """Dated needs and money (TY3, see **Needs** in the module docstring): ``(T + 1,)`` arrays in
+    shekels of the first day, and the personal inflation above the CPI, a year."""
+
+    spend: FloatArray
+    inflow: FloatArray
+    pension: FloatArray
+    extra: float = 0.0
 
 
 @dataclass(frozen=True, slots=True)
@@ -225,6 +270,21 @@ class Plan:
     cap: float = 0.0
     floor: float = 0.0
     monthly: bool = False
+    #: Guardrails (TY2): the initial yearly rate, the rails' width either side of it, the cut or
+    #: the raise, the skip rule, and the last years with no cut.
+    rate: float = 0.05
+    rail: float = 0.2
+    step: float = 0.1
+    skip: bool = True
+    protect: float = 15.0
+    #: VPW (TY2): the assumed real return a year, and the bequest in shekels of the first day.
+    real_return: float = 0.03
+    bequest: float = 0.0
+    #: A percent with a floor and a ceiling (TY2): the most its real amount rises and falls a year.
+    rise: float = 0.05
+    fall: float = 0.05
+    #: Dated needs, a pension and a personal inflation (TY3).
+    needs: Needs | None = None
 
 
 @dataclass(frozen=True, slots=True)
@@ -282,7 +342,7 @@ class Result:
     fee: FloatArray
     #: What reached the hand.
     net: FloatArray
-    #: What a fixed or a target rule owed the month (zeros under a percent rule).
+    #: What a rule of an amount owed the month (zeros under a rule of a share).
     due: FloatArray
     #: The month from which the rule is never kept again: a fixed amount not paid in full, or an
     #: account already empty with no apartment (a percent rule gets there only when the fees take
@@ -300,6 +360,8 @@ class Result:
     invested: FloatArray
     #: A target rule's money from outside (its injections).
     injected: FloatArray
+    #: The dated needs paid (TY3).
+    spent: FloatArray
     home_sold: int | None = None
     cause: Cause | None = None
     #: Months not kept, and the first of them: with an apartment, a short month can be followed by
@@ -326,6 +388,7 @@ class Many:
     home_cash: FloatArray
     invested: FloatArray
     injected: FloatArray
+    spent: FloatArray
     home_sold: IntArray
     cause: npt.NDArray[np.str_]
     short: IntArray
@@ -489,9 +552,40 @@ def _weights(
             "A target rule's target, cap and floor must be zero or more, and its least a month "
             "no more than its most"
         )
+    _check_dynamic(plan, shape[1])
     if len(weights) != assets or np.any(weights < 0) or weights.sum() <= 0:
         raise PlanError("The weights do not match the assets")
     return weights / weights.sum()
+
+
+def _check_dynamic(plan: Plan, dates: int) -> None:
+    """TY2's rules and TY3's needs can run: ``dates`` is the month dates' count, T + 1."""
+    if plan.rule is Rule.GUARDRAILS and not (
+        0.0 < plan.rate <= MAX_PERCENT
+        and plan.rail >= 0.0
+        and 0.0 <= plan.step < 1.0
+        and plan.protect >= 0.0
+    ):
+        raise PlanError(
+            "Guardrails need an initial rate above 0, rails of 0 or more, a step below 100% and "
+            "the years with no cut of 0 or more"
+        )
+    if plan.rule is Rule.VPW and not (plan.real_return > -1.0 and 0.0 <= plan.bequest < math.inf):
+        raise PlanError("VPW needs a return above -100% and a bequest of 0 or more")
+    if plan.rule is Rule.DYNAMIC and not (plan.rise >= 0.0 and 0.0 <= plan.fall <= 1.0):
+        raise PlanError("A floor and a ceiling need a rise of 0 or more and a fall of 0 to 100%")
+    needs = plan.needs
+    if needs is not None and not (
+        all(
+            a.shape == (dates,) and bool(np.all(np.isfinite(a) & (a >= 0.0)))
+            for a in (needs.spend, needs.inflow, needs.pension)
+        )
+        and needs.extra > -1.0
+    ):
+        raise PlanError(
+            "The needs must be amounts of 0 or more on the plan's months, and the personal "
+            "inflation above -100%"
+        )
 
 
 class _Pooled:
@@ -708,7 +802,9 @@ def run_parts(plan: Plan, parts: Sequence[Part]) -> Many:
     grid = parts[0].grid
     n, months = grid.unit.shape[0], grid.unit.shape[1] - 1
     weights = _weights(replace(plan, capital=0.0), grid.unit.shape[2], None, (n, months + 1), True)
-    target = plan.rule is Rule.TARGET
+    # A target's injections and the needs' money (an inflow, a pension above the amount) join
+    # the first part.
+    new_money = plan.rule is Rule.TARGET or plan.needs is not None
     books: list[tuple[_Pooled | _Running, Part]] = []
     for j, part in enumerate(parts):
         if part.grid.unit.shape[:2] != (n, months + 1) or part.lots.units.shape[0] != n:
@@ -717,12 +813,12 @@ def run_parts(plan: Plan, parts: Sequence[Part]) -> Many:
             raise PlanError("A part's tax must leave something of a sale")
         carried = np.zeros(n) if part.carried is None or part.fund else part.carried
         units, basis, used = part.lots.units, part.lots.basis, part.lots.units.shape[1]
-        if target and j == 0:
-            # A target rule's injections join the first part, a lot a month at most.
+        if new_money and j == 0:
+            # A lot a month at most.
             room = np.zeros((n, months, units.shape[2]))
             units, basis = np.concatenate([units, room], 1), np.concatenate([basis, room], 1)
         books.append((_Running(units, basis, used), replace(part, carried=carried)))
-    if not target:
+    if not new_money:
         return _run(plan, None, books, None, None)
     return _run(plan, weights, books, None, parts[0].lots.units.shape[1] - 1)
 
@@ -744,14 +840,23 @@ def _run(  # noqa: PLR0912, PLR0915 - one loop over the months, as the docstring
     pooled = len(books) == 1 and isinstance(books[0][0], _Pooled)
     fixed = plan.rule is Rule.FIXED
     target = plan.rule is Rule.TARGET
+    guard = plan.rule is Rule.GUARDRAILS
+    owing = plan.rule in OWING
+    needs = plan.needs
     shape = (n, months + 1)
     balance, sold, commission, tax, fee, net, due = (np.zeros(shape) for _ in range(7))
-    worth, home_cash, invested, injected = (np.zeros(shape) for _ in range(4))
+    worth, home_cash, invested, injected, spent = (np.zeros(shape) for _ in range(5))
     balance[:, 0] = _sum([book.value(part.grid.unit[:, 0]) for book, part in books])
     #: A target rule's balance aimed at, and its month's amount :math:`w` until the next decision.
     aim = balance[:, 0] if plan.target is None else np.full(n, plan.target)
     owes = np.zeros(n)
     over = np.zeros(n, dtype=np.bool_)
+    #: Guardrails' amount (shekels of the first day) and the year's growth so far; VPW's real
+    #: amount sold a month; a floor and a ceiling's real amount sold the month before (TY2).
+    real = np.full(n, plan.rate / 12.0) * balance[:, 0]
+    grew = np.ones(n)
+    pays = np.zeros(n)
+    last = np.zeros(n)
     missed = np.zeros(shape, dtype=np.bool_)
     #: The realizations that still hold the apartment.
     held = np.full(n, home is not None)
@@ -850,21 +955,59 @@ def _run(  # noqa: PLR0912, PLR0915 - one loop over the months, as the docstring
         value = _sum([v for v, _, _, _ in now])
         fee_due = _sum([f for _, _, _, f in now])
         index = grid.cpi[:, k] / grid.cpi[:, 0] if plan.indexed else np.ones(n)
+        # Before any money comes in: what the market did to the account this month.
+        before = balance[:, k - 1]
+        grew *= np.divide(value, before, out=np.ones(n), where=before > 0.0)
+        cpi = grid.cpi[:, k] / grid.cpi[:, 0]
+        # A rule's amount and a dated need rise by the personal inflation too (TY3).
+        need = index if needs is None else index * (1.0 + needs.extra) ** (k / 12.0)
+        spend = (
+            np.zeros(n)
+            if needs is None
+            else needs.spend[k] * cpi * (1.0 + needs.extra) ** (k / 12.0)
+        )
+        if needs is not None and needs.inflow[k] > 0.0:
+            invest(needs.inflow[k] * cpi, k)
+            now = account(k)
+            value = _sum([v for v, _, _, _ in now])
+            fee_due = _sum([f for _, _, _, f in now])
         if fixed:
-            due[:, k] = plan.amount * index
+            due[:, k] = plan.amount * need
+        if guard:
+            if k % 12 == 1 and k > 1:
+                year = index / (grid.cpi[:, k - 12] / grid.cpi[:, 0] if plan.indexed else 1.0)
+                rate = np.divide(12.0 * real * need, value, out=np.full(n, np.inf), where=value > 0)
+                if plan.skip:
+                    real = np.where((grew < 1.0) & (rate > plan.rate), real / year, real)
+                    rate = np.divide(
+                        12.0 * real * need, value, out=np.full(n, np.inf), where=value > 0
+                    )
+                cutting = months - k + 1 > 12.0 * plan.protect
+                real = np.where(
+                    cutting & (rate > plan.rate * (1.0 + plan.rail)), real * (1.0 - plan.step), real
+                )
+                real = np.where(
+                    rate < plan.rate * (1.0 - plan.rail), real * (1.0 + plan.step), real
+                )
+            due[:, k] = real * need
+        if k % 12 == 1:
+            grew = np.ones(n)
         if target:
             if plan.monthly or k % 12 == 1:
                 per = 1.0 if plan.monthly else 12.0
                 owes = np.clip((value / index - aim) / per, plan.low, plan.high)
             due[:, k] = np.maximum(owes, 0.0) * index
-        cash = np.where(held, home.cash[:, k], 0.0) if home is not None else np.zeros(n)
+        rent = np.where(held, home.cash[:, k], 0.0) if home is not None else np.zeros(n)
+        # A pension joins the month's cash (TY3): a rule of an amount sells less, one of a share
+        # adds it to the income.
+        cash = rent if needs is None else rent + needs.pension[k] * cpi
         owed = debt
         if home is not None and held.any():
             duty = fee_due - cash
             everything = leaves(np.ones(n), now, k)[0]
             planned = held & (home.role is Sale.ON_DATE and k == home.sell_on)
             forced = held & ~planned & (duty > 0.0) & (everything < duty - PAID)
-            empty = held & ~planned & ~forced & (everything < due[:, k] + duty - PAID)
+            empty = held & ~planned & ~forced & (everything < due[:, k] + spend + duty - PAID)
             empty &= home.role is Sale.WHEN_EMPTY
             selling = planned | forced | empty
             if selling.any():
@@ -889,11 +1032,21 @@ def _run(  # noqa: PLR0912, PLR0915 - one loop over the months, as the docstring
             over = wanted - injected[:, k] > PAID
             inflow = cash + injected[:, k]
         duty = fee_due - inflow + owed
-        if fixed or target:
-            fraction = fraction_for(due[:, k] + duty, now, k)
+        if owing:
+            fraction = fraction_for(due[:, k] + spend + duty, now, k)
         else:
+            if plan.rule is Rule.VPW and k % 12 == 1:
+                pays = _vpw(plan, months - k + 1, value / index)
+            share = _share(plan, value, index, pays, last)
             least = fraction_for(duty, now, k)
-            fraction = np.where(value > 0, np.maximum(min(plan.percent / 12.0, 1.0), least), 0.0)
+            fraction = np.where(value > 0, np.maximum(share, least), 0.0)
+            if plan.rule is Rule.DYNAMIC:
+                last = np.where(value > 0, share * value / index, 0.0)
+            if (spend > 0.0).any():
+                # The need is sold for on top of the share (TY3).
+                fraction = np.where(
+                    spend > 0.0, fraction_for(leaves(fraction, now, k)[0] + spend, now, k), fraction
+                )
         fraction = np.where(
             (1.0 - fraction) * value < PAID, np.where(value > 0, 1.0, 0.0), fraction
         )
@@ -919,7 +1072,11 @@ def _run(  # noqa: PLR0912, PLR0915 - one loop over the months, as the docstring
         fee[:, k] += paid
         rest = available - paid
         sold[:, k] = fraction * value
-        if fixed or target:
+        if needs is not None:
+            # A dated need is paid before the month's income.
+            spent[:, k] = np.minimum(np.maximum(rest, 0.0), spend)
+            rest = rest - spent[:, k]
+        if owing:
             net[:, k] = np.minimum(np.maximum(rest, 0.0), due[:, k])
             surplus = rest - due[:, k]
             if (surplus > PAID).any():
@@ -927,10 +1084,12 @@ def _run(  # noqa: PLR0912, PLR0915 - one loop over the months, as the docstring
         else:
             net[:, k] = np.maximum(rest, 0.0)
         balance[:, k] = _sum([book.value(part.grid.unit[:, k]) for book, part in books])
-        home_cash[:, k] = cash
+        home_cash[:, k] = rent
         worth[:, k] = np.where(held, home.worth[:, k], -debt) if home is not None else -debt
         # A fixed amount not paid in full, or nothing left to sell and no apartment.
-        missed[:, k] = (due[:, k] - net[:, k] > PAID) | ((value <= 0.0) & ~held)
+        missed[:, k] = (
+            (due[:, k] - net[:, k] > PAID) | ((value <= 0.0) & ~held) | (spend - spent[:, k] > PAID)
+        )
         if target:
             missed[:, k] |= over | (balance[:, k] < plan.floor * index)
     liquidation = worth[:, -1]
@@ -965,6 +1124,7 @@ def _run(  # noqa: PLR0912, PLR0915 - one loop over the months, as the docstring
         home_cash,
         invested,
         injected,
+        spent,
         home_sold,
         cause,
         short,
@@ -972,6 +1132,37 @@ def _run(  # noqa: PLR0912, PLR0915 - one loop over the months, as the docstring
         books[0][0].held(),
         carried[0],
     )
+
+
+def _share(
+    plan: Plan, value: FloatArray, index: FloatArray, pays: FloatArray, last: FloatArray
+) -> FloatArray | float:
+    """The fraction a rule of a share sells this month (see the module docstring): VPW's
+    ``pays``, or the percent held between the month before's real amount ``last`` moved by a
+    twelfth of a year's fall and rise."""
+    if plan.rule is Rule.VPW:
+        return np.minimum(
+            np.divide(pays * index, value, out=np.zeros_like(value), where=value > 0), 1.0
+        )
+    percent = min(plan.percent / 12.0, 1.0)
+    if plan.rule is not Rule.DYNAMIC:
+        return percent
+    # The month before's real amount, moved by at most a twelfth of the year's rise or fall.
+    low = last * (1.0 - plan.fall) ** (1.0 / 12.0)
+    up = (1.0 + plan.rise) ** (1.0 / 12.0)
+    high = last * up if math.isfinite(up) else np.inf
+    safe = np.where(value > 0.0, value, 1.0)
+    held = np.clip(percent, low * index / safe, high * index / safe)
+    return np.where(last > 0.0, np.minimum(held, 1.0), percent)
+
+
+def _vpw(plan: Plan, left: int, worth: FloatArray) -> FloatArray:
+    """VPW's real amount sold a month for the ``left`` months, this one included, from a real
+    ``worth``: the annuity due that ends at the bequest."""
+    m = (1.0 + plan.real_return) ** (1.0 / 12.0) - 1.0
+    v = 1.0 / (1.0 + m)
+    due = float(left) if m == 0.0 else (1.0 - v**left) / (1.0 - v)
+    return np.maximum((worth - plan.bequest * v ** (left - 1)) / due, 0.0)
 
 
 def _sum(values: Sequence[FloatArray]) -> FloatArray:
@@ -1006,6 +1197,7 @@ def run(plan: Plan, grid: Grid, home: Home | None = None, lots: Lots | None = No
         many.home_cash[0],
         many.invested[0],
         many.injected[0],
+        many.spent[0],
         int(many.home_sold[0]) or None,
         Cause(str(many.cause[0])) if many.cause[0] else None,
         int(many.short[0]),
