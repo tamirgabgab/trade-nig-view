@@ -98,3 +98,16 @@ def test_a_simulation_ranks_every_option(client: TestClient) -> None:
     assert [len(v) for v in samples["objectives"]] == [20, 20, 20]
     assert samples["objectives"][0] == samples["x_objective"]
     assert body["objective"]["p_win"] == pytest.approx(ranking["beats"][0][1])
+
+
+def test_a_mix_outside_the_pair_is_noted_where_every_option_is_ranked(client: TestClient) -> None:
+    # A and B hold AAPL; C, outside the pair, holds NVDA.
+    apartment = {"home": {**HOME, "start": "2016-01-15"}, "market": MARKET}
+    other = {"market": {**MARKET, "assets": [{"symbol": "NVDA"}]}}
+    three = {"x": apartment, "more": [other], "end": "2021-01-15"}
+    # The run's breakeven market return and sensitivity are the pair's: one mix, no note.
+    run = post(client, "run", **three)["assumptions"]
+    assert not any("different mixes" in note for note in run)
+    # The worlds rank every option: one modelled market replaces C's mix too.
+    worlds = post(client, "simulate", **three, method="monte_carlo", runs=10)["assumptions"]
+    assert any("hold different mixes" in note for note in worlds)

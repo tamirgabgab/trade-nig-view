@@ -272,7 +272,7 @@ def _warnings(body: SimulateRequest, spec: ScenarioSpec) -> list[str]:
                 "those are in their growth"
             )
         )
-    if one and mixes_differ(spec):
+    if one and mixes_differ(spec, every=True):
         notes.append(
             Assumption(
                 "The options hold different mixes, and a modelled market replaces both with one "

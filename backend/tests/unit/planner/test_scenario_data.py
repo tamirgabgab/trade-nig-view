@@ -465,8 +465,10 @@ def test_the_mixes_that_differ_are_those_the_pairs_money_is_held_in() -> None:
         add_months(START, 120),
         more=(OptionSpec(account=account("BBB")),),
     )
-    # A's top-ups go to B's mix: A and B hold one mix, though C holds another.
+    # A's top-ups go to B's mix: A and B hold one mix, though C holds another, which the worlds
+    # that rank every option see.
     assert not mixes_differ(spec)
+    assert mixes_differ(spec, every=True)
     assert mixes_differ(replace(spec, pair=(0, 2)))
     assert mixes_differ(replace(spec, pair=(1, 2)))
     # Two options as before TY7: an apartment and one mix, or two mixes.

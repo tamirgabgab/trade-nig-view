@@ -19,9 +19,11 @@ own deposits" took two comparisons, each on its own money, so their numbers coul
   the two that the cards, the breakeven rates, the sensitivity, the lead, the liquidity, the history's p(win) and
   dominance compare; the response's `x` and `y` are that pair, computed with every option in the budget. The
   default pair is A and B, so a request without `more` and `pair` is today's. What the pair's cards read follows the
-  pair too: the rent breakeven shows the pair's rents, the correlation card the pair's apartment against its own mix
-  (without one, the mix its top-ups go to), and the "different mixes" assumption the mixes the pair's money is held
-  in (`_held` in `scenario_data`), never an option outside the pair.
+  pair too: the rent breakeven exists when the pair rents and shows the pair's rents, the correlation card reads the
+  pair's apartment against its own mix (without one, the mix its top-ups go to), and the run's "different mixes"
+  assumption reads the mixes the pair's money is held in (`_held` in `scenario_data`). A breakeven input still moves
+  every option alike, as one world does (the rent multiple scales option C's rent too, which can move the budget).
+  The simulation's "one modelled market" assumption reads every option's mix, since the worlds rank them all.
 - **Every option ranked, always.** `RunResponse.options` and `ObjectiveOut.all` give each option's end value and score;
   `StudyResponse.ranking` and `SimulateResponse.ranking` (`OptionRanking`: P(best), a tie of k options giving each
   1/k; $P(X > Y)$, a tie counting half; each one's median) rank them over the starts or the worlds; each window's
