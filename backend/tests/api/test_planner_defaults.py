@@ -35,6 +35,7 @@ WALL = {"seconds", "elapsed_s", "took_s"}
 NEW = {
     *("used", "objective", "x_objective", "y_objective", "injected_real", "targets"),
     *("injections", "horizon", "capital", "spent", "deposit_rule"),
+    *("options", "ranking", "objectives", "all", "best"),  # TY7
 }
 
 

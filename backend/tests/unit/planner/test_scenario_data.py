@@ -111,7 +111,7 @@ def test_a_shift_moves_every_date_by_whole_months() -> None:
         add_months(START, 120),
     )
     assert (first_day(spec), term_months(spec)) == (START, 120)
-    x, y, end, _, _ = build(spec, MACRO, Change(shift=-13))
+    (x, y), end, _, _ = build(spec, MACRO, Change(shift=-13))
     assert x.home is not None
     assert (x.home.start, x.home.months, end) == (date(2009, 2, 15), 120, date(2019, 2, 15))
     assert [d.day for d in y.deposits] == [
@@ -125,19 +125,19 @@ def test_another_horizon_moves_the_sale_and_drops_the_deposits_after_it() -> Non
         OptionSpec(account=MARKET, recurring=[Recurring(START, 100.0, count=120)]),
         add_months(START, 120),
     )
-    x, y, end, _, _ = build(spec, MACRO, Change(months=36))
+    (x, y), end, _, _ = build(spec, MACRO, Change(months=36))
     assert x.home is not None
     assert (x.home.months, end) == (36, date(2013, 3, 15))
     assert len(y.deposits) == 36
     left_out = "Deposits on or after the day everything is sold are left out"
-    assert build(spec, MACRO, Change(months=36))[4] == [left_out]
-    assert build(spec, MACRO)[4] == []
+    assert build(spec, MACRO, Change(months=36))[3] == [left_out]
+    assert build(spec, MACRO)[3] == []
     with pytest.raises(PlanError, match="at least a month"):
         build(spec, MACRO, Change(months=0))
     # Without an apartment the term runs from the first deposit to the end.
     alone = ScenarioSpec(spec.y, OptionSpec(), date(2015, 3, 15))
     assert term_months(alone) == 60
-    assert build(alone, MACRO, Change(shift=2, months=24))[2] == date(2012, 5, 15)
+    assert build(alone, MACRO, Change(shift=2, months=24))[1] == date(2012, 5, 15)
     # The term is whole months from the first deposit, the day of the month counted: from the
     # 20th to the 10th, 12 months and not 13; a horizon of N months ends N months after it, and
     # the whole term on the end itself.
@@ -147,8 +147,8 @@ def test_another_horizon_moves_the_sale_and_drops_the_deposits_after_it() -> Non
         date(2012, 2, 10),
     )
     assert term_months(uneven) == 12
-    assert build(uneven, MACRO, Change(months=6))[2] == date(2011, 7, 20)
-    assert build(uneven, MACRO, Change(months=12))[2] == date(2012, 2, 10)
+    assert build(uneven, MACRO, Change(months=6))[1] == date(2011, 7, 20)
+    assert build(uneven, MACRO, Change(months=12))[1] == date(2012, 2, 10)
 
 
 # ---------------------------------------------------------------- a window of history
@@ -158,7 +158,7 @@ def test_a_window_moves_the_unlinked_rates_with_the_bank_of_israel() -> None:
     spec = scenario(**HISTORICAL)
 
     def rates(change: Change) -> list[float]:
-        side = build(spec, MACRO, change)[0]
+        side = build(spec, MACRO, change)[0][0]
         assert side.home is not None
         return [t.rate for t in side.home.tracks]
 
@@ -174,15 +174,15 @@ def test_a_window_moves_the_unlinked_rates_with_the_bank_of_israel() -> None:
     assert rates(Change(shift=72, historical=True)) == pytest.approx([0.05, 0.03, -0.005])
     # An assumed rate path has no history to follow.
     assumed = scenario(value_mode="historical")
-    side = build(assumed, MACRO, early)[0]
+    side = build(assumed, MACRO, early)[0][0]
     assert side.home is not None
     assert side.home.tracks[0].rate == 0.05
 
 
 def test_a_window_drops_the_linear_rule_of_the_betterment_tax() -> None:
     spec = scenario(**HISTORICAL)
-    plain = build(spec, MACRO, Change())[0].home
-    window = build(spec, MACRO, Change(historical=True))[0].home
+    plain = build(spec, MACRO, Change())[0][0].home
+    window = build(spec, MACRO, Change(historical=True))[0][0].home
     assert plain is not None
     assert window is not None
     assert (plain.betterment.linear, window.betterment.linear) == (True, False)
@@ -216,7 +216,7 @@ def test_a_window_refuses_data_that_is_not_there() -> None:
         run(real, MACRO, Change(shift=77, historical=True))
     flat = scenario(rates_mode="historical")
     late = ScenarioSpec(flat.x, flat.y, flat.end, InflationSpec("historical"))
-    assert "After the last published CPI it is held flat" in build(late, MACRO, Change(shift=90))[4]
+    assert "After the last published CPI it is held flat" in build(late, MACRO, Change(shift=90))[3]
 
 
 # ---------------------------------------------------------------- one input changed

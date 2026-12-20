@@ -106,6 +106,34 @@ def win_probability(x: FloatArray, y: FloatArray) -> float:
     return float(np.mean(np.where(x > y, 1.0, np.where(x == y, 0.5, 0.0))))
 
 
+@dataclass(frozen=True, slots=True)
+class Ranking:
+    best: list[float]
+    beats: list[list[float]]
+    medians: list[float]
+
+
+def ranking(scores: FloatArray) -> Ranking:
+    """Every option ranked over the rows of ``scores`` (a window or a world each, a column per
+    option, TY7): the share of rows each scores highest, a tie of :math:`k` options giving each
+    :math:`1/k`, so the shares sum to 1; :math:`P(s_i > s_j)` for every pair, a tie counting half
+    (:func:`win_probability`); and each option's median."""
+    top = scores == scores.max(axis=1, keepdims=True)
+    best = (top / top.sum(axis=1, keepdims=True)).mean(axis=0)
+    n = scores.shape[1]
+    return Ranking(
+        best=[float(b) for b in best],
+        beats=[[win_probability(scores[:, i], scores[:, j]) for j in range(n)] for i in range(n)],
+        medians=[float(m) for m in np.median(scores, axis=0)],
+    )
+
+
+def best_of(scores: FloatArray) -> int | None:
+    """The option that scores highest in one window, None on a tie at the top."""
+    top = np.flatnonzero(scores == scores.max())
+    return int(top[0]) if len(top) == 1 else None
+
+
 def effective_samples(span_months: float, term_months: float) -> float:
     """About how many independent terms fit in starts spread over ``span_months``."""
     return (span_months + term_months) / term_months

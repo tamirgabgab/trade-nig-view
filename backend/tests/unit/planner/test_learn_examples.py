@@ -424,15 +424,15 @@ def test_overlapping_windows_page() -> None:
     # The rate of a window, through the engine: bought at a Bank of Israel rate of 10 %, against
     # 0.25 % at the last one published; the fixed track was typed in at 5 %.
     spec = scenario(value_mode="historical", rates_mode="historical")
-    early = build(spec, MACRO, Change(shift=-96, historical=True))[0]
+    early = build(spec, MACRO, Change(shift=-96, historical=True))[0][0]
     assert early.home is not None
     golden_rate = 0.05 + 0.10 - 0.0025
     assert early.home.tracks[0].rate == pytest.approx(golden_rate)
     shows("overlapping-windows", f"$5 + 10 - 0.25 =$ {pct(golden_rate)}")
     # With an assumed rate there is no history to follow, as the page says.
     assumed = build(scenario(value_mode="historical"), MACRO, Change(shift=-96, historical=True))
-    assert assumed[0].home is not None
-    assert assumed[0].home.tracks[0].rate == 0.05
+    assert assumed[0][0].home is not None
+    assert assumed[0][0].home.tracks[0].rate == 0.05
 
 
 # ---------------------------------------------------------------- simulated-worlds.md
@@ -636,8 +636,8 @@ def test_what_the_answer_depends_on_page() -> None:
     )
     # The tilt of the sensitivity, through the engine's own move of the value.
     spec = scenario()
-    entered = build(spec, MACRO, Change())[0].series
-    moved = build(spec, MACRO, Change(value_drift=0.01))[0].series
+    entered = build(spec, MACRO, Change())[0][0].series
+    moved = build(spec, MACRO, Change(value_drift=0.01))[0][0].series
     assert entered is not None
     assert moved is not None
     assert moved.value[120] / entered.value[120] == pytest.approx(1.01**10)

@@ -44,7 +44,9 @@ def test_a_bootstrap_resamples_the_history_the_series_share(client: TestClient) 
         "effective": pytest.approx(295 / 120),
     }
     samples = body["samples"]
-    assert {len(values) for values in samples.values()} == {40}
+    every = samples.pop("objectives")  # one list per option (TY7)
+    assert {len(values) for values in [*samples.values(), *every]} == {40}
+    assert every == [samples["x_objective"], samples["y_objective"]]
     x, y = np.array(samples["x_wealth"]), np.array(samples["y_wealth"])
     assert body["p_win"] == pytest.approx(float(np.mean(x > y)))
     assert body["median_difference"] == pytest.approx(float(np.median(x - y)), abs=0.01)

@@ -149,7 +149,7 @@ def test_a_window_starts_the_scenario_again_and_its_quotes_follow() -> None:
         option, OptionSpec(), add_months(START, 60), InflationSpec(scenario=scenario)
     )
     for shift in (0, 12):
-        x, _, _, cpi, _ = build(spec, MACRO, Change(shift=shift, historical=True))
+        (x, _), _, cpi, _ = build(spec, MACRO, Change(shift=shift, historical=True))
         assert cpi.days[0] == day_number(add_months(START, shift))
         assert cpi.rate is not None
         assert cpi.rate[23] == 0.03
@@ -157,11 +157,11 @@ def test_a_window_starts_the_scenario_again_and_its_quotes_follow() -> None:
         assert x.home is not None
         assert x.home.tracks[0].rate == pytest.approx(0.04 + 0.03 - 0.0025, abs=1e-15)
     # Without following, the quotes are as entered.
-    x, *_ = build(spec, MACRO, Change(historical=True, follow_rates=False))
+    x = build(spec, MACRO, Change(historical=True, follow_rates=False))[0][0]
     assert x.home is not None
     assert x.home.tracks[0].rate == 0.04
     # Without the scenario a window follows history's rate on its day instead (10 % in 2004).
     history = replace(spec, inflation=InflationSpec())
-    x, *_ = build(history, MACRO, Change(shift=-72, historical=True))
+    x = build(history, MACRO, Change(shift=-72, historical=True))[0][0]
     assert x.home is not None
     assert x.home.tracks[0].rate == pytest.approx(0.04 + 0.10 - 0.0025, abs=1e-15)

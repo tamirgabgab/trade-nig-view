@@ -14,7 +14,14 @@ from app.api.deps import get_bar_service, get_macro_service, get_planner_setting
 from app.api.jobs import JobOut, Jobs, Tick, get_planner_jobs, job_out, no_tick
 from app.api.planner import InvalidPlanError, Percent, Used, WorldsIn, filled, used
 from app.api.planner_worlds import HISTORY, CrisisOut, MethodsIn, crisis_options, methods_spec
-from app.api.scenario import ScenarioRequest, compare_objective, objective_pair, scenario_spec
+from app.api.scenario import (
+    RankingOut,
+    ScenarioRequest,
+    compare_objective,
+    objective_all,
+    ranking_out,
+    scenario_spec,
+)
 from app.data.bar_service import BarService
 from app.data.universe import Universe
 from app.macro.service import MacroService
@@ -27,7 +34,7 @@ from app.planner.deposits import EPOCH
 from app.planner.market import PlanError, TaxBase
 from app.planner.notes import Assumption, Noted
 from app.planner.paths import WorldSpec, make_world
-from app.planner.scenario import run_pair
+from app.planner.scenario import run_options
 from app.planner.scenario_data import (
     Change,
     ScenarioSpec,
@@ -112,6 +119,7 @@ class Samples(BaseModel):
     y_xirr_real: list[float]
     x_objective: list[float]
     y_objective: list[float]
+    objectives: list[list[float]] = Field(description="Every option's, A to D (TY7)")
 
 
 class ObjectiveRisk(BaseModel):
@@ -152,6 +160,7 @@ class SimulateResponse(Noted):
     y: OptionRisk
     split: list[SplitOut] = Field(description="The same money split between x and y")
     samples: Samples
+    ranking: RankingOut
 
 
 def _distribution(values: FloatArray) -> Distribution:
@@ -216,8 +225,8 @@ def _option(
 
 
 def _warnings(body: SimulateRequest, spec: ScenarioSpec) -> list[str]:
-    homes = [o.home for o in (spec.x, spec.y) if o.home is not None]
-    accounts = [o.account for o in (spec.x, spec.y) if o.account is not None]
+    homes = [o.home for o in spec.options if o.home is not None]
+    accounts = [o.account for o in spec.options if o.account is not None]
     notes: list[str] = []
     scenario = spec.inflation.scenario is not None
     if (
@@ -308,7 +317,7 @@ def _worlds(
         correlation=body.correlation,
         draw="history" if body.method in HISTORY else "market" if one else "assets",
     )
-    accounts = [o.account for o in (spec.x, spec.y) if o.account is not None]
+    accounts = [o.account for o in spec.options if o.account is not None]
     typed = (
         (body.market_mean_pct, body.market_sd_pct)
         if body.method == "families"
@@ -316,9 +325,7 @@ def _worlds(
         and body.market_sd_pct is not None
         else None
     )
-    assumed_home = any(
-        o.home is not None and o.home.value_mode == "assumed" for o in (spec.x, spec.y)
-    )
+    assumed_home = any(o.home is not None and o.home.value_mode == "assumed" for o in spec.options)
     return model, *methods_spec(
         worlds, body, [a.assets for a in accounts], macro, typed, assumed_home=assumed_home
     )
@@ -338,20 +345,21 @@ def _simulate(
     chosen = compare_objective(body.objective, warnings)
     notes: dict[str, None] = dict.fromkeys([*warnings, *_warnings(body, spec), *found])
     outcomes: list[study.Outcome] = []
-    scores: list[tuple[float, float]] = []
+    scores: list[list[float]] = []
     for index in range(runs):
         tick(index / runs)
         change = Change(world=make_world(worlds, index), follow_rates=body.follow_rates)
-        x, y, end, cpi, found = build(spec, macro, change)
+        sides, end, cpi, found = build(spec, macro, change)
         notes.update(dict.fromkeys(found))
-        result = run_pair(x, y, end, cpi)
+        result = run_options(sides, end, cpi, spec.pair)
         outcomes.append(study.outcome(result, cpi, body.income))
-        scores.append(objective_pair(result, chosen))
+        scores.append(objective_all(result, chosen))
     spent = np.array([o.spent for o in outcomes])
     xs, ys = [o.x for o in outcomes], [o.y for o in outcomes]
     x_risk, x_sample = _option(xs, ys, spent, body)
     y_risk, y_sample = _option(ys, xs, spent, body)
-    x_sample["objective"], y_sample["objective"] = np.array(scores).T
+    every = np.array(scores)
+    x_sample["objective"], y_sample["objective"] = every[:, list(spec.pair)].T
     panel = worlds.panel
     return SimulateResponse(
         method=body.method,
@@ -387,7 +395,9 @@ def _simulate(
         samples=Samples(
             **{f"x_{name}": _rounded(name, values) for name, values in x_sample.items()},
             **{f"y_{name}": _rounded(name, values) for name, values in y_sample.items()},
+            objectives=[_rounded("objective", values) for values in every.T],
         ),
+        ranking=ranking_out(every),
         warnings=list(notes),
     )
 
@@ -440,7 +450,7 @@ def simulate_crises(
         _, worlds, _ = _worlds(body, spec, memo)
     except PlanError as exc:
         raise InvalidPlanError(str(exc)) from exc
-    accounts = [o.account for o in (spec.x, spec.y) if o.account is not None]
+    accounts = [o.account for o in spec.options if o.account is not None]
     return crisis_options(worlds, [a.assets for a in accounts], memo)
 
 

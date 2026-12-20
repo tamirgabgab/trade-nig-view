@@ -15,6 +15,7 @@ from app.planner.home import assumed_values
 from app.planner.inflation import CpiPath
 from app.planner.market import AssetData, PlanError, Taxes
 from app.planner.paths import (
+    HOME_ROWS,
     MAX_MONTHS,
     MEAN,
     Panel,
@@ -192,8 +193,8 @@ def test_a_modelled_market_replaces_the_mix_and_inflation_can_be_modelled_too() 
     assert not np.array_equal(one.market.close, two.market.close)
     assert not np.array_equal(one.cpi.values, two.cpi.values)
     # The shocks the apartments' modelled values use: unit normals, different per apartment.
-    assert world.home_shocks.shape == (2, MAX_MONTHS)
-    assert not np.array_equal(world.home_shocks[0], world.home_shocks[1])
+    assert world.home_shocks.shape == (HOME_ROWS, MAX_MONTHS)
+    assert len({row.tobytes() for row in world.home_shocks}) == HOME_ROWS
     many = np.concatenate([make_world(noisy, i).market_shocks for i in range(20)])
     assert (many.mean(), many.std()) == pytest.approx((0.0, 1.0), abs=0.03)
 

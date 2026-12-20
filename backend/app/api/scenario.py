@@ -1,4 +1,5 @@
-"""``/api/planner/run`` and ``/api/planner/study``: two options on the same money (H3a)."""
+"""``/api/planner/run`` and ``/api/planner/study``: two to four options on the same money (H3a,
+TY7)."""
 
 from __future__ import annotations
 
@@ -9,7 +10,7 @@ from typing import Annotated, Literal
 
 import numpy as np
 from fastapi import APIRouter, Depends
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, model_validator
 
 from app.api.deps import get_bar_service, get_macro_service, get_planner_settings, get_universe
 from app.api.home import MAX_YEAR, HomeOptionIn, home_spec
@@ -43,7 +44,7 @@ from app.planner.home import RentMode
 from app.planner.market import FillSpec, PlanError
 from app.planner.notes import Assumption, Noted
 from app.planner.objective import CONTINUOUS, INCOME, Kind, Objective
-from app.planner.scenario import Account, PairResult, Side, SideResult, run_pair
+from app.planner.scenario import Account, PairResult, Side, SideResult, run_options
 from app.planner.scenario_data import (
     Change,
     OptionSpec,
@@ -92,8 +93,16 @@ class OptionIn(BaseModel):
 
 
 class ScenarioRequest(BaseModel):
-    x: OptionIn
-    y: OptionIn
+    x: OptionIn = Field(description="Option A")
+    y: OptionIn = Field(description="Option B")
+    more: list[OptionIn] = Field(
+        default=[], max_length=2, description="Options C and D (TY7): every option, one budget"
+    )
+    pair: tuple[int, int] = Field(
+        default=(0, 1),
+        description="The places (0 for A) of the two options the pairwise studies compare: the "
+        "response's x and y",
+    )
     end: dt.date = Field(
         description="Without an apartment, everything is sold on it. With one, it is the latest "
         "any apartment may be sold (by its own sold_on, or by this day) and the comparison "
@@ -107,6 +116,16 @@ class ScenarioRequest(BaseModel):
         default_factory=ObjectiveIn,
         description="What counts as better (TY0); an income objective falls back to the end value",
     )
+
+    @model_validator(mode="after")
+    def _pair(self) -> ScenarioRequest:
+        count = 2 + len(self.more)
+        if len(set(self.pair)) != 2 or not all(0 <= k < count for k in self.pair):  # noqa: PLR2004
+            raise ValueError(f"pair names two different options of the {count}")
+        return self
+
+    def options(self) -> list[OptionIn]:
+        return [self.x, self.y, *self.more]
 
 
 class StudyRequest(ScenarioRequest):
@@ -168,6 +187,24 @@ class ObjectiveOut(BaseModel):
     x: float
     y: float
     difference: float
+    all: list[float] = Field(description="Every option's, A to D (TY7)")
+
+
+class RankingOut(BaseModel):
+    """Every option ranked by the objective over the windows or the worlds, A to D (TY7)."""
+
+    best: list[float] = Field(
+        description="The share each scores highest (a tie of k options gives each 1/k)"
+    )
+    beats: list[list[float]] = Field(
+        description="Row i, column j: the share option i scores above option j (a tie: half)"
+    )
+    medians: list[float]
+
+
+def ranking_out(scores: np.ndarray) -> RankingOut:
+    found = study.ranking(scores)
+    return RankingOut(best=found.best, beats=found.beats, medians=found.medians)
 
 
 class AveragePoint(BaseModel):
@@ -253,8 +290,9 @@ class RunResponse(Noted):
     end: dt.date
     months: int = Field(description="The scenario's term")
     spent: float = Field(description="What each option puts in before the end")
-    x: OptionOut
-    y: OptionOut
+    x: OptionOut = Field(description="The pair's first option")
+    y: OptionOut = Field(description="The pair's second option")
+    options: list[OptionOut] = Field(description="Every option, A to D (TY7)")
     difference: float = Field(description="The end value of x minus that of y")
     difference_real: float
     objective: ObjectiveOut
@@ -306,6 +344,7 @@ class WindowOut(BaseModel):
     y_xirr: float | None
     x_objective: float
     y_objective: float
+    objectives: list[float] = Field(description="Every option's, A to D (TY7)")
 
 
 class MapCell(BaseModel):
@@ -313,6 +352,7 @@ class MapCell(BaseModel):
     y_xirr: float | None
     difference: float
     objective_difference: float
+    best: int | None = Field(description="The option scoring highest (0 for A); null: a tie")
 
 
 class MapRow(BaseModel):
@@ -332,6 +372,7 @@ class StudyResponse(Noted):
     after: str | None
     windows: list[WindowOut]
     win_map: WinMap
+    ranking: RankingOut
     used: Used | None = Field(
         default=None, description="The inflation it ran with, from Settings where left out (DEF8)"
     )
@@ -356,7 +397,7 @@ def scenario_spec(
     rates: list[FxSeries | None] = []
     starts = [
         date
-        for option in (body.x, body.y)
+        for option in body.options()
         for date in (
             ([] if option.home is None else [option.home.start])
             + ([] if option.market is None else [d.date for d in option.market.deposits])
@@ -365,9 +406,9 @@ def scenario_spec(
     ]
     if not starts:
         raise PlanError(
-            "There is nothing to compare: neither option has an apartment or a deposit", "contents"
+            "There is nothing to compare: no option has an apartment or a deposit", "contents"
         )
-    for letter, option in zip("ab", (body.x, body.y), strict=True):
+    for letter, option in zip("abcd", body.options(), strict=False):
         if option.sold_on is not None and (option.home is None or option.sold_on > body.end):
             raise PlanError("An option's sold_on needs its apartment, and comes by the end date")
         sale = option.sold_on or body.end
@@ -402,7 +443,14 @@ def scenario_spec(
                 fill_seed=market.fill.seed,
             )
         )
-    spec = ScenarioSpec(options[0], options[1], body.end, inflation_spec(body.inflation))
+    spec = ScenarioSpec(
+        options[0],
+        options[1],
+        body.end,
+        inflation_spec(body.inflation),
+        more=tuple(options[2:]),
+        pair=body.pair,
+    )
     return spec, warnings, rates
 
 
@@ -463,9 +511,14 @@ def objective_pair(result: PairResult, chosen: Objective) -> tuple[float, float]
     )
 
 
+def objective_all(result: PairResult, chosen: Objective) -> list[float]:
+    """Every option's value under the objective, A to D."""
+    return [study.side_objective(result, side, chosen) for side in result.options]
+
+
 def _breakevens(spec: ScenarioSpec, macro: Macro, chosen: Objective) -> BreakevenOut:
-    homes = [o.home for o in (spec.x, spec.y) if o.home is not None]
-    accounts = any(o.account is not None for o in (spec.x, spec.y))
+    homes = [o.home for o in spec.chosen if o.home is not None]
+    accounts = any(o.account is not None for o in spec.options)
     rented = any(h.plan.rent_mode is not RentMode.NONE and h.plan.rent > 0 for h in homes)
     # A goal is 0 or 1: it has no crossing to solve for, so the breakevens keep the end value.
     follows = chosen.kind in CONTINUOUS and chosen.kind is not Kind.END_VALUE
@@ -543,8 +596,9 @@ def _run(
     body: ScenarioRequest, service: BarService, macro: Macro, universe: Universe
 ) -> RunResponse:
     spec, warnings, _ = scenario_spec(body, service, macro, universe)
-    x, y, end, cpi, notes = build(spec, macro)
-    result = run_pair(x, y, end, cpi)
+    sides, end, cpi, notes = build(spec, macro)
+    result = run_options(sides, end, cpi, spec.pair)
+    x, y = sides[spec.pair[0]], sides[spec.pair[1]]
     warnings.extend(notes)
     chosen = compare_objective(body.objective, warnings)
     x_score, y_score = objective_pair(result, chosen)
@@ -567,12 +621,12 @@ def _run(
     step = max(1, -(-term // AVERAGE_POINTS))
     exits = sorted({*range(step, term + 1, step), term})
     discount = body.forced_discount_pct / 100
-    sides: dict[date, tuple[Side, Side]] = {end: (x, y)}
+    pairs: dict[date, tuple[Side, Side]] = {end: (x, y)}
 
     def exit_after(months: int) -> PairResult:
-        early_x, early_y, sold, path, _ = build(spec, macro, Change(months=months))
-        sides[sold] = (early_x, early_y)
-        return run_pair(early_x, early_y, sold, path)
+        early, sold, path, _ = build(spec, macro, Change(months=months))
+        pairs[sold] = (early[spec.pair[0]], early[spec.pair[1]])
+        return run_options(early, sold, path, spec.pair)
 
     average = study.time_average(exit_after, exits)
     if average.skipped:
@@ -587,6 +641,7 @@ def _run(
         spent=spent,
         x=_option(result.x),
         y=_option(result.y),
+        options=[_option(side) for side in result.options],
         difference=result.x.wealth - result.y.wealth,
         difference_real=result.x.wealth_real - result.y.wealth_real,
         objective=ObjectiveOut(
@@ -594,6 +649,7 @@ def _run(
             x=x_score,
             y=y_score,
             difference=x_score - y_score,
+            all=objective_all(result, chosen),
         ),
         breakeven=_breakevens(spec, macro, chosen),
         average=AverageOut(
@@ -605,10 +661,10 @@ def _run(
                     date=p.end,
                     x=p.x,
                     y=p.y,
-                    x_forced=_forced(sides[p.end][0], p.result.x, discount).wealth_forced
+                    x_forced=_forced(pairs[p.end][0], p.result.x, discount).wealth_forced
                     if p.result.x.home_held
                     else None,
-                    y_forced=_forced(sides[p.end][1], p.result.y, discount).wealth_forced
+                    y_forced=_forced(pairs[p.end][1], p.result.y, discount).wealth_forced
                     if p.result.y.home_held
                     else None,
                 )
@@ -664,16 +720,17 @@ def _study(
 
     def window(shift: int, months: int | None = None) -> PairResult:
         change = Change(shift=shift, months=months, historical=True, follow_rates=body.follow_rates)
-        x, y, end, cpi, found = build(spec, macro, change)
+        sides, end, cpi, found = build(spec, macro, change)
         notes.update(dict.fromkeys(found))
-        return run_pair(x, y, end, cpi)
+        return run_options(sides, end, cpi, spec.pair)
 
     windows, skipped = study.rolling(window, shifts(body.step_months))
     term = term_months(spec)
     summary = study.summarize(windows, term)
     chosen = compare_objective(body.objective, warnings)
-    scores = np.array([objective_pair(w.result, chosen) for w in windows])
-    homes = [o.home for o in (spec.x, spec.y) if o.home is not None]
+    every = np.array([objective_all(w.result, chosen) for w in windows])
+    scores = every[:, list(spec.pair)]
+    homes = [o.home for o in spec.options if o.home is not None]
     if (
         body.follow_rates
         and homes
@@ -719,6 +776,7 @@ def _study(
                         objective_difference=float(
                             np.subtract(*objective_pair(cell.result, chosen))
                         ),
+                        best=study.best_of(np.array(objective_all(cell.result, chosen))),
                     )
                     for cell in row
                 ],
@@ -751,10 +809,12 @@ def _study(
                 y_xirr=w.result.y.xirr,
                 x_objective=float(score[0]),
                 y_objective=float(score[1]),
+                objectives=[float(v) for v in all_scores],
             )
-            for w, score in zip(windows, scores, strict=True)
+            for w, score, all_scores in zip(windows, scores, every, strict=True)
         ],
         win_map=WinMap(horizons_years=horizons, rows=rows),
+        ranking=ranking_out(every),
         warnings=list(dict.fromkeys([*warnings, *notes])),
     )
 

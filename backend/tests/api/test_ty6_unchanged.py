@@ -75,7 +75,8 @@ def _world(world: World) -> dict[str, list[float]]:
         "cpi_days": _print(world.cpi.days),
         "cpi": _print(world.cpi.values),
         "market_shocks": _print(world.market_shocks),
-        "home_shocks": _print(world.home_shocks),
+        # Rows 0 and 1 (options A and B): TY7 added a row per option after them.
+        "home_shocks": _print(world.home_shocks[:2]),
     }
     every = dict(world.assets) | ({} if world.market is None else {"MARKET": world.market})
     for key, a in every.items():

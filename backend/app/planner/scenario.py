@@ -1,4 +1,4 @@
-"""Two options on the same money: an apartment, a market account, or both, on each side.
+"""Two to four options on the same money: an apartment, a market account, or both, in each.
 
 **An option** spends its own money on dated flows:
 
@@ -7,22 +7,24 @@
   rent (saved or received), which may be negative: a surplus;
 * its own deposits into a market account (``app.planner.market``).
 
-Let :math:`f_X(d)` and :math:`f_Y(d)` be what options X and Y spend on day :math:`d` (zero on a
-day without a flow).
+Let :math:`f_i(d)` be what option :math:`i` spends on day :math:`d` (zero on a day without a
+flow).
 
-**The same money.** On every day before the end both options spend the budget
+**The same money.** On every day before the end every option spends the budget
 
 .. math::
-    b(d) = \\max(f_X(d),\\, f_Y(d),\\, 0)
+    b(d) = \\max(f_1(d),\\, \\dots,\\, f_n(d),\\, 0)
 
-and each invests the rest, :math:`b(d) - f(d) \\ge 0`, in its market account (in the other
-option's asset mix when it names none). So an option that spends less never keeps idle cash, a
-month of surplus is invested, and the two ledgers of money put in are equal day by day. The
-classic case: X is an apartment and Y an empty account, the apartment's *mirror*, which invests
-everything the apartment costs, when it costs it.
+and each invests the rest, :math:`b(d) - f_i(d) \\ge 0`, in its market account (in the mix of
+the first other option, in their order, that has one when it names none: with two options, the
+other's). So an option that spends less never keeps idle cash, a month of surplus is invested,
+and the ledgers of money put in are equal day by day. The classic case: X is an apartment and Y
+an empty account, the apartment's *mirror*, which invests everything the apartment costs, when
+it costs it. One budget serves every option (TY7): a third option that spends more on a day
+tops the other two up that day, so X and Y among three are not X and Y alone.
 
 Flows on different days do not offset each other: a deposit of X on the 5th and one of Y on the
-20th make both options spend both.
+20th make every option spend both.
 
 **The end** (day :math:`T`): every account is sold on it, and every apartment sold on it. The
 flows of that day are settled in cash, not invested:
@@ -105,14 +107,17 @@ class SideResult:
 
 @dataclass(frozen=True, slots=True)
 class PairResult:
-    #: The days before the end with a flow, and what both options spend on each.
+    #: The days before the end with a flow, and what every option spends on each.
     days: IntArray
     budget: FloatArray
     end: date
+    #: The two options the pairwise studies compare (TY7: the chosen pair).
     x: SideResult
     y: SideResult
-    #: The CPI both options ran on (their real values are in shekels of ``days[0]``).
+    #: The CPI the options ran on (their real values are in shekels of ``days[0]``).
     cpi: CpiPath
+    #: Every option, in their order (``x`` and ``y`` among them).
+    options: tuple[SideResult, ...] = ()
 
 
 def _own_flows(
@@ -154,32 +159,35 @@ def _return(days: IntArray, flows: FloatArray) -> float | None:
 
 
 def run_pair(x: Side, y: Side, end: date, cpi: CpiPath) -> PairResult:
-    """Run both options on the same money (see the module docstring)."""
+    """Run two options on the same money (see the module docstring)."""
+    return run_options([x, y], end, cpi)
+
+
+def run_options(
+    sides: Sequence[Side], end: date, cpi: CpiPath, pair: tuple[int, int] = (0, 1)
+) -> PairResult:
+    """Run every option on one budget (see the module docstring); ``pair`` names the result's
+    ``x`` and ``y``."""
     end_day = day_number(end)
-    flows_x, home_x, proceeds_x = _own_flows(x, end_day)
-    flows_y, home_y, proceeds_y = _own_flows(y, end_day)
-    days = np.array(sorted(d for d in flows_x.keys() | flows_y.keys() if d < end_day), np.int64)
+    owned = [_own_flows(side, end_day) for side in sides]
+    days = np.array(sorted({d for flows, _, _ in owned for d in flows if d < end_day}), np.int64)
     if len(days) == 0:
-        raise PlanError("There is nothing to compare: neither option spends before the end date")
-    own_x = np.array([flows_x.get(int(d), 0.0) for d in days])
-    own_y = np.array([flows_y.get(int(d), 0.0) for d in days])
-    budget = np.maximum(np.maximum(own_x, own_y), 0.0)
+        raise PlanError("There is nothing to compare: no option spends before the end date")
+    owns = [np.array([flows.get(int(d), 0.0) for d in days]) for flows, _, _ in owned]
+    budget = np.maximum(np.max(owns, axis=0), 0.0)
     deflate = float(cpi.at(int(days[0]))) / cpi.at(np.append(days, end_day))
 
-    def side_result(
-        side: Side,
-        other: Side,
-        own: FloatArray,
-        flows: dict[int, float],
-        home: HomeResult | None,
-        proceeds: list[Deposit],
-    ) -> SideResult:
+    def side_result(k: int) -> SideResult:
+        side, own = sides[k], owns[k]
+        flows, home, proceeds = owned[k]
         top_up = budget - own
         top_up[top_up < DUST] = 0.0
-        if proceeds and side.account is None and other.account is None:
+        others = [o.account for j, o in enumerate(sides) if j != k and o.account is not None]
+        account = side.account or (others[0] if others else None)
+        if proceeds and account is None:
             raise PlanError(
                 "An apartment sold before the end needs an asset mix to hold its money until "
-                "then: give its option, or the other, one"
+                "then: give its option, or another, one"
             )
         deposits = [*side.deposits, *proceeds]
         deposits += [
@@ -189,7 +197,6 @@ def run_pair(x: Side, y: Side, end: date, cpi: CpiPath) -> PairResult:
         ]
         market = None
         if deposits:
-            account = side.account or other.account
             if account is None:
                 raise PlanError(
                     "The options spend different amounts: give one of them an asset mix, "
@@ -225,11 +232,13 @@ def run_pair(x: Side, y: Side, end: date, cpi: CpiPath) -> PairResult:
             xirr_real=_return(ledger_days, ledger * deflate),
         )
 
+    results = tuple(side_result(k) for k in range(len(sides)))
     return PairResult(
         days=days,
         budget=budget,
         end=end,
-        x=side_result(x, y, own_x, flows_x, home_x, proceeds_x),
-        y=side_result(y, x, own_y, flows_y, home_y, proceeds_y),
+        x=results[pair[0]],
+        y=results[pair[1]],
         cpi=cpi,
+        options=results,
     )

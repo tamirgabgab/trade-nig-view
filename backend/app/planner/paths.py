@@ -118,6 +118,8 @@ from app.planner.market import AssetData, PlanError
 
 #: The longest plan a world is drawn for (months).
 MAX_MONTHS = 1200
+#: An apartment's own shocks, one row per option (TY7: four at most; rows 0 and 1 as before).
+HOME_ROWS = 4
 #: The streams of a world's generator.
 BLOCKS, MARKET, HOMES, INFLATION, MEAN, FAMILY, JUMPS, REGIME = range(8)
 
@@ -496,7 +498,7 @@ def make_world(spec: WorldSpec, index: int) -> World:
         rate = panel.rate[came_from]
         if crisis is not None and crisis.rate is not None:
             rate = np.concatenate((crisis.rate, rate))[: spec.months]
-    home_shocks = stream(HOMES).standard_normal((2, MAX_MONTHS))
+    home_shocks = stream(HOMES).standard_normal((HOME_ROWS, MAX_MONTHS))
     if crisis is not None:  # no shock in the crisis's months: a modelled value at its median
         market_shocks, home_shocks = _quiet(crisis, market_shocks), _quiet(crisis, home_shocks)
     return World(
@@ -733,5 +735,5 @@ def _spliced(
         rate=None,
         rate_now=None,
         market_shocks=market_shocks,
-        home_shocks=stream(HOMES).standard_normal((2, MAX_MONTHS)),
+        home_shocks=stream(HOMES).standard_normal((HOME_ROWS, MAX_MONTHS)),
     )

@@ -17924,6 +17924,11 @@ export interface components {
             difference: number;
             /** Objective Difference */
             objective_difference: number;
+            /**
+             * Best
+             * @description The option scoring highest (0 for A); null: a tie
+             */
+            best: number | null;
         };
         /** MapEdge */
         MapEdge: {
@@ -19330,6 +19335,11 @@ export interface components {
             y: number;
             /** Difference */
             difference: number;
+            /**
+             * All
+             * @description Every option's, A to D (TY7)
+             */
+            all: number[];
         };
         /**
          * ObjectiveRisk
@@ -22376,13 +22386,6 @@ export interface components {
             /** Pinned */
             pinned?: ("watchlist" | "data" | "objects" | "alerts" | "scan" | "desk" | "stats" | "forecast" | "volatility" | "regime" | "risk" | "tradeplan" | "equity" | "news" | "strategy" | "quality" | "gaps" | "chat" | "learn" | "calendar" | "screener" | "board" | "portfolio" | "today")[];
         };
-        /** RankingOut */
-        RankingOut: {
-            result: components["schemas"]["RankingSummary"] | null;
-            /** Stale */
-            stale: boolean;
-            job: components["schemas"]["JobOut"] | null;
-        };
         /** RankingSummary */
         RankingSummary: {
             /**
@@ -24680,8 +24683,15 @@ export interface components {
              * @description What each option puts in before the end
              */
             spent: number;
+            /** @description The pair's first option */
             x: components["schemas"]["OptionOut"];
+            /** @description The pair's second option */
             y: components["schemas"]["OptionOut"];
+            /**
+             * Options
+             * @description Every option, A to D (TY7)
+             */
+            options: components["schemas"]["OptionOut"][];
             /**
              * Difference
              * @description The end value of x minus that of y
@@ -24862,6 +24872,11 @@ export interface components {
             x_objective: number[];
             /** Y Objective */
             y_objective: number[];
+            /**
+             * Objectives
+             * @description Every option's, A to D (TY7)
+             */
+            objectives: number[][];
         };
         /** SaveOut */
         SaveOut: {
@@ -25246,8 +25261,28 @@ export interface components {
         };
         /** ScenarioRequest */
         ScenarioRequest: {
+            /** @description Option A */
             x: components["schemas"]["OptionIn"];
+            /** @description Option B */
             y: components["schemas"]["OptionIn"];
+            /**
+             * More
+             * @description Options C and D (TY7): every option, one budget
+             * @default []
+             */
+            more: components["schemas"]["OptionIn"][];
+            /**
+             * Pair
+             * @description The places (0 for A) of the two options the pairwise studies compare: the response's x and y
+             * @default [
+             *       0,
+             *       1
+             *     ]
+             */
+            pair: [
+                number,
+                number
+            ];
             /**
              * End
              * Format: date
@@ -26972,8 +27007,28 @@ export interface components {
              * @description Null: Settings'
              */
             block_months?: number | null;
+            /** @description Option A */
             x: components["schemas"]["OptionIn"];
+            /** @description Option B */
             y: components["schemas"]["OptionIn"];
+            /**
+             * More
+             * @description Options C and D (TY7): every option, one budget
+             * @default []
+             */
+            more: components["schemas"]["OptionIn"][];
+            /**
+             * Pair
+             * @description The places (0 for A) of the two options the pairwise studies compare: the response's x and y
+             * @default [
+             *       0,
+             *       1
+             *     ]
+             */
+            pair: [
+                number,
+                number
+            ];
             /**
              * End
              * Format: date
@@ -27064,6 +27119,7 @@ export interface components {
              */
             split: components["schemas"]["SplitOut"][];
             samples: components["schemas"]["Samples"];
+            ranking: components["schemas"]["app__api__scenario__RankingOut"];
         };
         /** SizeExplain */
         SizeExplain: {
@@ -28117,8 +28173,28 @@ export interface components {
         };
         /** StudyRequest */
         StudyRequest: {
+            /** @description Option A */
             x: components["schemas"]["OptionIn"];
+            /** @description Option B */
             y: components["schemas"]["OptionIn"];
+            /**
+             * More
+             * @description Options C and D (TY7): every option, one budget
+             * @default []
+             */
+            more: components["schemas"]["OptionIn"][];
+            /**
+             * Pair
+             * @description The places (0 for A) of the two options the pairwise studies compare: the response's x and y
+             * @default [
+             *       0,
+             *       1
+             *     ]
+             */
+            pair: [
+                number,
+                number
+            ];
             /**
              * End
              * Format: date
@@ -28191,6 +28267,7 @@ export interface components {
             /** Windows */
             windows: components["schemas"]["app__api__scenario__WindowOut"][];
             win_map: components["schemas"]["WinMap"];
+            ranking: components["schemas"]["app__api__scenario__RankingOut"];
             /** @description The inflation it ran with, from Settings where left out (DEF8) */
             used?: components["schemas"]["Used"] | null;
         };
@@ -32049,6 +32126,13 @@ export interface components {
              */
             symbols: number;
         };
+        /** RankingOut */
+        app__api__ranking__RankingOut: {
+            result: components["schemas"]["RankingSummary"] | null;
+            /** Stale */
+            stale: boolean;
+            job: components["schemas"]["JobOut"] | null;
+        };
         /** LeftOut */
         app__api__ranking_run__LeftOut: {
             /** Reason */
@@ -32084,6 +32168,24 @@ export interface components {
             /** Net Value */
             net_value: number;
         };
+        /**
+         * RankingOut
+         * @description Every option ranked by the objective over the windows or the worlds, A to D (TY7).
+         */
+        app__api__scenario__RankingOut: {
+            /**
+             * Best
+             * @description The share each scores highest (a tie of k options gives each 1/k)
+             */
+            best: number[];
+            /**
+             * Beats
+             * @description Row i, column j: the share option i scores above option j (a tie: half)
+             */
+            beats: number[][];
+            /** Medians */
+            medians: number[];
+        };
         /** WindowOut */
         app__api__scenario__WindowOut: {
             /**
@@ -32103,6 +32205,11 @@ export interface components {
             x_objective: number;
             /** Y Objective */
             y_objective: number;
+            /**
+             * Objectives
+             * @description Every option's, A to D (TY7)
+             */
+            objectives: number[];
         };
         /** AccountOut */
         app__api__trade_size__AccountOut: {
@@ -37524,7 +37631,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["RankingOut"];
+                    "application/json": components["schemas"]["app__api__ranking__RankingOut"];
                 };
             };
         };

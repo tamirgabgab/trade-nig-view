@@ -64,7 +64,7 @@ from app.planner.market import DAYS_PER_YEAR, MAX_STALE_DAYS, AssetData, PlanErr
 from app.planner.mortgage import RateKind
 from app.planner.paths import Panel, World, WorldSpec, estimate, lognormal, monthly
 from app.planner.rates_path import followed, today_rate
-from app.planner.scenario import Account, PairResult, Side, SideResult, run_pair
+from app.planner.scenario import Account, PairResult, Side, SideResult, run_options
 
 
 @dataclass(frozen=True, slots=True)
@@ -79,10 +79,23 @@ class OptionSpec:
 
 @dataclass(frozen=True, slots=True)
 class ScenarioSpec:
+    """Options A and B (``x``, ``y``), C and D (``more``, TY7), and the ``pair`` of them the
+    pairwise studies compare."""
+
     x: OptionSpec
     y: OptionSpec
     end: date
     inflation: InflationSpec = field(default_factory=InflationSpec)
+    more: Sequence[OptionSpec] = ()
+    pair: tuple[int, int] = (0, 1)
+
+    @property
+    def options(self) -> tuple[OptionSpec, ...]:
+        return (self.x, self.y, *self.more)
+
+    @property
+    def chosen(self) -> tuple[OptionSpec, OptionSpec]:
+        return self.options[self.pair[0]], self.options[self.pair[1]]
 
 
 @dataclass(frozen=True, slots=True)
@@ -112,14 +125,14 @@ def _first_day(option: OptionSpec) -> list[date]:
 
 def first_day(spec: ScenarioSpec) -> date:
     """The day the scenario's first money is spent."""
-    days = _first_day(spec.x) + _first_day(spec.y)
+    days = [d for o in spec.options for d in _first_day(o)]
     if not days:
-        raise PlanError("There is nothing to compare: neither option has an apartment or a deposit")
+        raise PlanError("There is nothing to compare: no option has an apartment or a deposit")
     return min(days)
 
 
 def _homes(spec: ScenarioSpec) -> list[HomeSpec]:
-    return [o.home for o in (spec.x, spec.y) if o.home is not None]
+    return [o.home for o in spec.options if o.home is not None]
 
 
 def term_months(spec: ScenarioSpec) -> int:
@@ -259,7 +272,10 @@ def _world_account(account: Account, world: World) -> Account:
 def _world_series(
     home: HomeSpec, world: World, number: int
 ) -> tuple[FloatArray, FloatArray | None]:
-    """An apartment's value index and anchor rate in a world (``number``: 0 for x, 1 for y)."""
+    """An apartment's value index and anchor rate in a world.
+
+    ``number`` is the option's place, 0 for A.
+    """
     plan = home.plan
     held = plan.months
     days = month_days(plan.start, max([held, *(t.months for t in plan.tracks)]))
@@ -287,7 +303,7 @@ def _changed_accounts(
 ) -> list[Account | None]:
     """Each option's account under a change: a world's assets, one asset of a constant return,
     or its own (checked to cover a window of history), then tilted and re-taxed."""
-    accounts = [o.account for o in (spec.x, spec.y)]
+    accounts = [o.account for o in spec.options]
     if change.world is not None:
         accounts = [None if a is None else _world_account(a, change.world) for a in accounts]
     elif change.market_return is not None:
@@ -318,14 +334,14 @@ def _series(
 
 def build(
     spec: ScenarioSpec, macro: Macro, change: Change = Change()
-) -> tuple[Side, Side, date, CpiPath, list[str]]:
-    """The two options of one realization, its end date, its CPI and warnings."""
+) -> tuple[list[Side], date, CpiPath, list[str]]:
+    """Every option of one realization, its end date, its CPI and warnings."""
     term = term_months(spec)
     delta = 0 if change.months is None else change.months - term
     scenario = spec.inflation.scenario is not None
     homes = [
         None if o.home is None else _moved_home(o.home, change, delta, macro, scenario=scenario)
-        for o in (spec.x, spec.y)
+        for o in spec.options
     ]
     sold = [add_months(h.plan.start, h.plan.months) for h in homes if h is not None]
     if sold:
@@ -364,7 +380,7 @@ def build(
     warnings: list[str] = []
     sides: list[Side] = []
     for number, (option, home, account) in enumerate(
-        zip((spec.x, spec.y), homes, accounts, strict=True)
+        zip(spec.options, homes, accounts, strict=True)
     ):
         series = None
         if home is not None:
@@ -389,12 +405,12 @@ def build(
                 deposits=kept,
             )
         )
-    return sides[0], sides[1], end, cpi, list(dict.fromkeys(warnings))
+    return sides, end, cpi, list(dict.fromkeys(warnings))
 
 
 def run(spec: ScenarioSpec, macro: Macro, change: Change = Change()) -> PairResult:
-    x, y, end, cpi, _ = build(spec, macro, change)
-    return run_pair(x, y, end, cpi)
+    sides, end, cpi, _ = build(spec, macro, change)
+    return run_options(sides, end, cpi, spec.pair)
 
 
 def difference(
@@ -411,9 +427,9 @@ def difference(
 
 
 def spending_gap(result: PairResult) -> float:
-    """How much more both options spend than the larger of the two plans alone: zero when one
-    option's spending covers the other's on every day."""
-    planned = max(float(np.maximum(side.own, 0.0).sum()) for side in (result.x, result.y))
+    """How much more every option spends than the largest plan alone: zero when one option's
+    spending covers the others' on every day."""
+    planned = max(float(np.maximum(side.own, 0.0).sum()) for side in result.options)
     return float(result.budget.sum()) - planned
 
 
@@ -422,7 +438,7 @@ MIN_HISTORY = 24
 
 
 def _accounts(spec: ScenarioSpec) -> list[Account]:
-    return [o.account for o in (spec.x, spec.y) if o.account is not None]
+    return [o.account for o in spec.options if o.account is not None]
 
 
 def panel_of(
@@ -626,8 +642,8 @@ def _moved(name: str, step: float) -> Change:
 
 
 def sensitivity(spec: ScenarioSpec, macro: Macro) -> list[Move]:
-    """Each input the scenario has, moved down and up by its step, everything else as entered."""
-    homes = [h.plan for h in _homes(spec)]
+    """Each input the pair has, moved down and up by its step, everything else as entered."""
+    homes = [o.home.plan for o in spec.chosen if o.home is not None]
     has = {
         "appreciation": bool(homes),
         "mortgage_rates": any(h.tracks for h in homes),
@@ -651,7 +667,7 @@ def sensitivity(spec: ScenarioSpec, macro: Macro) -> list[Move]:
 
 
 def mixes_differ(spec: ScenarioSpec) -> bool:
-    """Whether the two options name accounts that hold different assets: another ticker, another
+    """Whether the options name accounts that hold different assets: another ticker, another
     weight, another assumed dividend yield, or the same ticker with and without USD/ILS."""
     mixes = [
         sorted(
@@ -660,4 +676,4 @@ def mixes_differ(spec: ScenarioSpec) -> bool:
         )
         for account in _accounts(spec)
     ]
-    return len(mixes) == 2 and mixes[0] != mixes[1]  # noqa: PLR2004 - the two options
+    return len({tuple(m) for m in mixes}) > 1

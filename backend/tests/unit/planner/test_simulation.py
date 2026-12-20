@@ -275,7 +275,7 @@ def test_an_assumed_dividend_yield_is_part_of_the_estimated_market() -> None:
 def test_a_world_does_not_warn_about_a_cpi_that_ends_with_the_plan() -> None:
     spec = scenario()  # a linked track of 240 months, held for 120
     world = make_world(world_spec(spec, MACRO, market=(0.06, 0.1)), 0)
-    assert build(spec, MACRO, Change(world=world))[4] == []
+    assert build(spec, MACRO, Change(world=world))[3] == []
 
 
 def test_an_apartment_can_have_its_own_volatility_on_top_of_the_index() -> None:
