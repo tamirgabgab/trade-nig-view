@@ -3,14 +3,17 @@
 from __future__ import annotations
 
 import importlib.util
+import subprocess
 import sys
-from collections.abc import Mapping
+from collections.abc import Callable, Iterator, Mapping
+from pathlib import Path
 from types import ModuleType
 from typing import Any
 
 import pytest
 
 from app.config import REPO_ROOT
+from app.models.calc import DEFAULT_CALC
 from app.tools.catalog import NotRunningError
 
 
@@ -25,11 +28,37 @@ def _module() -> ModuleType:
 
 
 demo_day: Any = _module()
+q: Callable[[str], str] = demo_day.q
+
+#: Values of the user's planted in the answers: no line of the report may show one.
+SECRET_NAME, SECRET_SYMBOL, SECRET_AMOUNT = "My Secret Account", "ZZPRIV", 987_654.32
+SECRETS = (SECRET_NAME, SECRET_SYMBOL, "987654", "987,654")
+#: A running paper account (its id may hold anything: it is never printed) and a retired one.
+RUNNING, RETIRED = f"20261201120000-{SECRET_SYMBOL}", "20261101120000-abcdef"
+EVALUATION = f"/agents/{RUNNING}/evaluation"
+COMPARE = f"{EVALUATION}?compare={RETIRED}"
+SYMBOLS = ("AAPL", "MSFT", "JPM", "SPY", "TEVA.TA", "LUMI.TA", "ESLT.TA", "CL=F", *demo_day.FUNDS)
+QUOTES = f"/quotes?symbols={q('KSM-F74.TA,HRL-F4.TA,MTF-F115.TA')}"
+HRL_BARS = "/bars?symbol=HRL-F4.TA&interval=1D&limit=50000"
+MTF_BARS = "/bars?symbol=MTF-F115.TA&interval=1D&limit=50000"
+HEBREW = f"/symbols/tase?query={q(demo_day.ELBIT_HEBREW)}"
+#: A research's name is yours too (it may name a holding): never printed.
+OLD_NAME = f"{SECRET_SYMBOL} before DEF6"
+OLD_RESEARCH = f"/research/{q(OLD_NAME)}"
+RANKING, UNIVERSE, RELATIONS = "/ranking", "/research-universe", "/relations"
+ASSUMED = "\nWarnings:\n- a warning\n\nAssumptions:\n- Taxed every year\n"
 
 
-def _send(answers: Mapping[str, tuple[int, Any]]) -> Any:
+def _send(answers: Mapping[str, Any]) -> Any:
+    """A fake API: the answer of the full URL, else of its path, as ``(status, json)`` or a
+    function of the body giving it; anything else is a 404."""
+
     def send(method: str, url: str, body: Any) -> tuple[int, Any]:
-        return answers.get(url.split("?", maxsplit=1)[0], (404, {"title": "Not Found"}))
+        for key in (url, url.split("?", maxsplit=1)[0]):
+            if key in answers:
+                answer: Callable[[Any], tuple[int, Any]] | tuple[int, Any] = answers[key]
+                return answer(body) if callable(answer) else answer
+        return 404, {"title": "Not Found"}
 
     return send
 
@@ -49,6 +78,10 @@ def _error(api: Any) -> str:
 
 def _bug(api: Any) -> str:
     return {"a": "b"}["key 123456.78"]
+
+
+def _nothing_yet(api: Any) -> str:
+    raise demo_day.Skip("nothing to check yet")
 
 
 def test_each_check_is_one_line_with_its_verdict() -> None:
@@ -71,6 +104,14 @@ def test_each_check_is_one_line_with_its_verdict() -> None:
     ]
 
 
+def test_a_skip_is_a_verdict_of_its_own() -> None:
+    check = demo_day.Check("5 [A5]", "a skip", _nothing_yet)
+
+    [line] = demo_day.run([check], demo_day.Api(_send({})))
+
+    assert line.split(" (")[0] == "SKIP  5 [A5]  a skip: nothing to check yet"
+
+
 def test_a_stopped_app_stops_the_run() -> None:
     def send(method: str, url: str, body: Any) -> tuple[int, Any]:
         raise NotRunningError("not running")
@@ -86,3 +127,694 @@ def test_every_check_names_its_steps() -> None:
         assert number.replace(",", "").replace("-", "").isdigit(), check.steps
         assert tag.startswith("["), check.steps
         assert tag.endswith("]"), check.steps
+
+
+def test_the_checks_go_in_step_order_each_step_numbered_and_tagged() -> None:
+    for check in demo_day.CHECKS:
+        for step in check.steps.split(", "):
+            number, _, tag = step.partition(" ")
+            assert number.isdigit(), check.steps
+            assert tag.startswith("["), check.steps
+            assert tag.endswith("]"), check.steps
+    numbers = [int(check.steps.split(" ", 1)[0]) for check in demo_day.CHECKS]
+    assert numbers == sorted(numbers)
+
+
+def test_the_summary_counts_a_skip_apart_and_it_fails_nothing(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+) -> None:
+    answers = {"/health": (200, {"status": "ok"})}
+    checks = [
+        demo_day.Check("1 [A1]", "health", _health),
+        demo_day.Check("2 [A2]", "a skip", _nothing_yet),
+    ]
+    monkeypatch.setattr(demo_day, "CHECKS", checks)
+    monkeypatch.setattr(demo_day, "sender", lambda: _send(answers))
+    monkeypatch.setattr(demo_day, "OUT", tmp_path / "demo-day.txt")
+
+    assert demo_day.main() == 0
+    assert "1 PASS, 0 FAIL, 1 SKIP of 2 checks." in (tmp_path / "demo-day.txt").read_text("utf-8")
+
+    monkeypatch.setattr(demo_day, "CHECKS", [*checks, demo_day.Check("3 [A3]", "x", _short)])
+    assert demo_day.main() == 1
+    assert "1 PASS, 1 FAIL, 1 SKIP of 3 checks." in (tmp_path / "demo-day.txt").read_text("utf-8")
+
+
+# --------------------------------------------------------------------------- the real checks
+
+
+def _odds(body: Any) -> tuple[int, Any]:
+    if body["interval"] == "1h":
+        detail = "Tel Aviv's sessions are UTC days, not this exchange's: use daily bars"
+        return 422, {"title": "Unprocessable Entity", "detail": detail}
+    return 200, {"p": 0.5}
+
+
+def _odds_always(body: Any) -> tuple[int, Any]:
+    return 200, {"p": 0.5}
+
+
+def _compute(qqq: tuple[float | None, ...] = (None, 0.9, 1.0), mfi: float = 39.83) -> Any:
+    """``POST /indicators/compute``: AAPL's benchmark lines, none on the others; MFI on oil."""
+
+    def compute(body: Any) -> tuple[int, Any]:
+        if body["id"] == "mfi":
+            return 200, {"time": ["2020-04-17", "2020-04-20"], "outputs": {"mfi": [45.0, mfi]}}
+        lines = {"auto": [None, 1.1, 1.2], "XLK": [None, 1.1, 1.2], "QQQ": list(qqq)}
+        values = lines[body["params"]["benchmark"]] if body["symbol"] == "AAPL" else [None] * 3
+        return 200, {"time": [1, 2, 3], "outputs": {body["id"]: values}}
+
+    return compute
+
+
+def _planned(stdout: str = ASSUMED, code: int = 0) -> Any:
+    def planned(*args: Any, **kwargs: Any) -> subprocess.CompletedProcess[str]:
+        return subprocess.CompletedProcess(args, code, stdout=stdout, stderr="")
+
+    return planned
+
+
+def _bar(day: str, o: float, h: float, low: float, c: float) -> dict[str, Any]:
+    return {"time": day, "open": o, "high": h, "low": low, "close": c, "volume": 0}
+
+
+def _quality(unpriced: int, open_days: int) -> tuple[int, Any]:
+    series = [
+        {"series": "1D", "unpriced_days": unpriced, "open_days": open_days},
+        {"series": "1h", "unpriced_days": None, "open_days": None},
+    ]
+    return 200, {"series": series}
+
+
+def _factors(symbol: str, sentence: str, t: float = 3.1) -> tuple[int, Any]:
+    """A factor card, its labels and sentence worded as ``app.analysis.factors``'s."""
+    rows = [
+        {"factor": "alpha", "label": "Alpha", "t": 4.0},
+        {"factor": "market", "label": "The market", "t": t},
+        {"factor": "size", "label": "Size (small caps)", "t": 0.5},
+    ]
+    return 200, {"subject": symbol, "significant": 2.0, "sentence": sentence, "rows": rows}
+
+
+def _test(feature: str, gross: list[float], net: list[float]) -> dict[str, Any]:
+    return {"feature": feature, "h": 20, "gross": gross, "net": net}
+
+
+def _candidate(symbol: str, levels: tuple[float, float, float], passed: bool) -> dict[str, Any]:
+    stop, entry, target = levels
+    odds = {"p": 0.55, "e_r": 0.2, "e_r_low": 0.1, "e_r_high": 0.3} if passed else {}
+    return {
+        "symbol": symbol,
+        "stop": stop,
+        "entry": entry,
+        "target": target,
+        "p": None,
+        "e_r": None,
+        "e_r_low": None,
+        "e_r_high": None,
+        **odds,
+        "units": 10 if passed else 0,
+        "check": {"passed": passed, "loss": SECRET_AMOUNT},
+        "labelled": 120 if passed else 80,
+        "beats_constant": True if passed else None,
+    }
+
+
+def _good() -> dict[str, Any]:
+    """Every path the checks read, answered so that each check passes, the user's values planted."""
+    quant = {
+        "relations_window": 250,
+        "fdr_method": "bh",
+        "fdr_q": 0.1,
+        "break_coverage": 0.95,
+        "factor_t": 2.0,
+    }
+    backups = [
+        {"name": "app-20261219T120000Z.db", "kind": "app", "time": 1_797_681_600},
+        {"name": "app-20261218T120000Z.db", "kind": "app", "time": 1_797_595_200},
+        {"name": "bars-20261214T120000Z.db", "kind": "bars", "time": 1_797_249_600},
+        {"name": "app-v1-to-v2-20261101T120000Z.db", "kind": "app", "time": 1_900_000_000},
+    ]
+    risk = {
+        "exposure_pct": 0.4,
+        "drawdown_pct": -0.02,
+        "largest_pct": 0.2,
+        "largest_symbol": SECRET_SYMBOL,
+        "positions": 3,
+        "blocked": {SECRET_SYMBOL: SECRET_AMOUNT},
+        "trimmed": {},
+    }
+    compare = {
+        "note": None,
+        "enough": {"ok": True},
+        "mine": SECRET_AMOUNT,
+        "theirs": 0.05,
+        "mine_sharpe": 1.2,
+        "theirs_sharpe": 0.8,
+        "psr": 0.9,
+    }
+    universe = {
+        "members": 745,
+        "current": 503,
+        "past": 242,
+        "sectors": [{"name": f"S{i}", "members": 45} for i in range(11)],
+        "unknown_sector": 250,
+        "as_of": "2026-08-18",
+        "since": "2016-01-01",
+        "etfs": 11,
+        "etfs_loaded": 11,
+        "loading": True,
+        "queued": 0,
+        "loaded": 744,
+        "from_alpaca": 12,
+        "missing": 1,
+        "missing_members": [{"symbol": "ABC", "reason": "Yahoo has no bars"}],
+        "past_missing_share": 0.05,
+        "failing": 0,
+    }
+    relations = {
+        "as_of": "2026-12-18",
+        "stocks": 500,
+        "members": 503,
+        "window": 250,
+        "fdr_method": "bh",
+        "fdr_q": 0.1,
+        "coverage": 0.95,
+        "measured": 400,
+        "covered": 378,
+        "signals": 3,
+        "edge": 2.1,
+        "left_out": [{"count": 5, "reason": "too few days"}],
+        "breaks": [{"symbol": "AAPL"}, {"symbol": "ZTS"}],
+    }
+    ranking = {
+        "gate": True,
+        "horizon": 20,
+        "board_note": "",
+        "board": [
+            _candidate("AAPL", (190.0, 200.0, 220.0), passed=True),
+            _candidate("MSFT", (400.0, 410.0, 430.0), passed=False),
+        ],
+        "skipped": [{"symbol": "JPM", "why": "no odds"}],
+        "regime": [{"name": "trend", "kept": 300, "scored": 400}],
+        "features": [{"id": "momentum", "sign": 1}, {"id": "vol", "sign": -1}],
+        "composite": [_test("composite", [-0.01, 0.0, 0.02], [-0.012, -0.001, 0.017])],
+        "tests": [_test("vol", [0.02, 0.0, -0.01], [0.018, -0.001, -0.012])],
+        "cost_bps": 10,
+    }
+    symbols = [
+        {
+            "symbol": s,
+            "name": demo_day.BOND_FUND_NAME if s == "HRL-F4.TA" else f"{s} Ltd",
+            "decimals": 4 if s in demo_day.BOND_FUNDS else 2,
+        }
+        for s in SYMBOLS
+    ]
+    funds = demo_day.FUNDS
+    watchlists = [
+        {"name": "Mine", "sections": [{"symbols": [SECRET_SYMBOL]}]},
+        {
+            "name": demo_day.FUNDS_LIST,
+            "sections": [{"symbols": list(funds[:5])}, {"symbols": list(funds[5:])}],
+        },
+    ]
+    eslt = {
+        "info": {"name": "Elbit Systems", "decimals": 2},
+        "first": "2002-01-02",
+        "dropped": 0,
+        "unpriced_days": 300,
+        "open_days": 6000,
+    }
+    bond = {
+        "info": {"name": demo_day.BOND_FUND_NAME, "decimals": 4},
+        "first": "2019-08-01",
+        "dropped": 3,
+        "unpriced_days": 40,
+        "open_days": 1800,
+    }
+    held = {"account_id": SECRET_NAME, "symbol": SECRET_SYMBOL, "amount": SECRET_AMOUNT}
+    split = {"account_id": SECRET_NAME, "symbol": SECRET_SYMBOL, "day": "2024-06-10"}
+    performance = {
+        "days": ["2024-01-02", "2024-01-03"],
+        "periods": [
+            {"name": "Since start", "twr": 0.1, "twr_yearly": 0.08},
+            {"name": "Year to date", "twr": SECRET_AMOUNT, "twr_yearly": None},
+        ],
+        "growth": [None, 1.0, 1.1],
+        "benchmark": "SPXTR",
+        "benchmark_growth": [1.0, 1.02],
+    }
+    answers: dict[str, Any] = {
+        "/backups": (200, {"backups": backups, "warning": None}),
+        "/accounts": (
+            200,
+            [
+                {"id": RUNNING, "name": SECRET_NAME, "cursor": 1, "status": "running"},
+                {"id": RETIRED, "name": SECRET_NAME, "cursor": 1, "status": "retired"},
+            ],
+        ),
+        f"/accounts/{RUNNING}": (200, {"name": SECRET_NAME, "risk": risk}),
+        EVALUATION: (
+            200,
+            {
+                "band": {"status": "ready", "p50": [SECRET_AMOUNT]},
+                "candidates": [{"id": RETIRED, "name": SECRET_NAME}],
+                "compare": None,
+            },
+        ),
+        COMPARE: (200, {"compare": compare}),
+        "/bars?symbol=LUMI.TA&interval=1h&limit=1": (
+            200,
+            {"bars": [{"time": 1_797_584_400, "close": 3500.0}]},
+        ),
+        "/bars?symbol=LUMI.TA&interval=1D&limit=1": (
+            200,
+            {"bars": [{"time": "2026-12-18", "close": 3500.0}]},
+        ),
+        "/odds": _odds,
+        "/settings": (200, {"revision": 7, "settings": {"quant": quant}}),
+        "/research": (
+            200,
+            [
+                {"name": OLD_NAME, "updated_at": "2026-12-01T00:00:00Z"},
+                {"name": "after DEF6", "updated_at": "2026-12-10T00:00:00Z"},
+            ],
+        ),
+        OLD_RESEARCH: (
+            200,
+            {"research": {"result": {"calc": DEFAULT_CALC.model_dump(mode="json")}}},
+        ),
+        UNIVERSE: (200, universe),
+        RELATIONS: (200, {"result": relations, "stale": False}),
+        RANKING: (200, {"result": ranking, "stale": False}),
+        "/indicators/compute": _compute(),
+        "/symbols": (200, symbols),
+        "/relations/factors?symbol=ZTS": _factors(
+            "ZTS", "ZTS's return is mostly the market: 60% of it."
+        ),
+        "/relations/factors?symbol=AAPL": _factors(
+            "AAPL", "AAPL's return is mostly the market: 70% of it."
+        ),
+        "/relations/factors?symbol=MSFT": _factors(
+            "MSFT", "MSFT leans to the market, but they explain less than half of its return."
+        ),
+        "/relations/factors?symbol=JPM": _factors(
+            "JPM",
+            "No factor is significant for JPM (|t| under 2.00): the regression cannot tell where "
+            "its return comes from.",
+            t=1.0,
+        ),
+        "/watchlists": (200, {"watchlists": watchlists}),
+        QUOTES: (
+            200,
+            [
+                {"symbol": "KSM-F74.TA", "last": 412.3},
+                {"symbol": "HRL-F4.TA", "last": 4.1234},
+                {"symbol": "MTF-F115.TA", "last": 3.9876},
+            ],
+        ),
+        HRL_BARS: (
+            200,
+            {
+                "bars": [
+                    _bar("2019-08-01", 4.0, 4.1, 3.9, 4.05),
+                    _bar("2019-08-02", 4.05, 4.06, 4.0, 4.02),
+                ]
+            },
+        ),
+        MTF_BARS: (200, {"bars": [_bar("2023-02-01", 3.0, 3.1, 2.9, 3.05)]}),
+        "/data-quality?symbol=HRL-F4.TA": _quality(40, 1800),
+        "/data-quality?symbol=AAPL": _quality(1, 2500),
+        "/data-quality?symbol=TEVA.TA": _quality(500, 2500),
+        "/learn/mfi": (200, {"markdown": "## Limits\n\nA price below zero, as oil's in 2020."}),
+        "/symbols/tase?query=Elbit": (
+            200,
+            [
+                {"symbol": "ESLT.TA", "name": "Elbit Systems", "type": "stock", "known": True},
+                {"symbol": "ELRL.TA", "name": "Elbit Imaging", "type": "stock", "known": False},
+            ],
+        ),
+        "/symbols/tase?query=1146356": (200, []),
+        HEBREW: (200, []),
+        "/symbols/tase?query=TA-125": (
+            200,
+            [{"symbol": "KSM-F74.TA", "name": "KSM TA-125", "type": "fund", "known": True}],
+        ),
+        "/symbols/tase/ESLT.TA": (200, eslt),
+        "/symbols/tase/HRL-F4.TA": (200, bond),
+        "/ledger/transactions": (200, [{**held, "day": "2024-01-02", "kind": "buy"}]),
+        "/ledger/splits": (
+            200,
+            {"proposals": [{**split, "ratio": 10.0, "currency": "USD"}], "warnings": []},
+        ),
+        "/ledger/performance": (200, performance),
+        "/ledger/performance?benchmark=": (
+            200,
+            {"days": ["2024-01-02"], "benchmark": None, "benchmark_growth": []},
+        ),
+        "/ledger/performance?benchmark=QQQ": (
+            200,
+            {"days": ["2024-01-02"], "benchmark": "QQQ", "benchmark_growth": [1.0, 1.03]},
+        ),
+    }
+    for s in SYMBOLS:
+        answers[f"/drawings/{q(s)}"] = (200, {"drawings": []})
+    profiles: list[dict[str, Any]] = [
+        {"type": "volume_profile", "props": {"note": SECRET_NAME}},  # drawn before DEF12
+        {"type": "volume_profile", "props": {"rows": 48}},
+        {"type": "trend_line", "props": {}},
+    ]
+    answers["/drawings/AAPL"] = (200, {"drawings": profiles})
+    return answers
+
+
+BY_STEPS: dict[str, Any] = {check.steps: check for check in demo_day.CHECKS}
+
+
+def _line(steps: str, answers: Mapping[str, Any]) -> str:
+    [line] = demo_day.run([BY_STEPS[steps]], demo_day.Api(_send(answers)))
+    return line
+
+
+@pytest.fixture(autouse=True)
+def _planner(monkeypatch: pytest.MonkeyPatch) -> None:
+    """The Planner skill's run, never a real process."""
+    monkeypatch.setattr(demo_day.subprocess, "run", _planned())
+
+
+def test_every_check_passes_on_good_answers() -> None:
+    answers = _good()
+    for steps in BY_STEPS:
+        line = _line(steps, answers)
+        assert line.startswith(f"PASS  {steps}  "), line
+
+
+@pytest.mark.parametrize(
+    ("steps", "reported"),
+    [
+        ("2 [M0]", "2 app.db and 1 bars.db backups; the newest of app.db 2026-12-19 12:00 UTC"),
+        ("870 [QB4]", "745 members (503 today, 242 past) since 2016-01-01"),
+        ("876 [QB5+QB9]", "coverage 94.50% aimed at 95.00%"),
+        ("904 [QB8]", "2 on the board (1 PASS, 1 BLOCK), 1 not on it"),
+        ("928 [QB10]", "2 tests, Spread, net below gross in each"),
+        ("931 [QB10]", "ZTS, in the research universe only"),
+        ("944 [QB10c]", "over the later 80 to 120 past plays, 1 not yet"),
+        ("1249 [AB4]", "HRL-F4.TA 4.1234"),
+        ("1251 [AB4]", "TEVA.TA 500 of 2,500 (20.00%)"),
+        ("1358 [DEF12]", "1 volume profiles drawn before DEF12"),
+        ("1363 [DEF13]", "the sentences of AAPL, MSFT, JPM"),
+    ],
+)
+def test_a_pass_reports_what_it_read(steps: str, reported: str) -> None:
+    assert reported in _line(steps, _good())
+
+
+Change = Callable[[dict[str, Any]], None]
+
+
+def _set(key: str, *path: str | int, to: Any) -> Change:
+    """Set one field of ``key``'s answer (``path`` into its JSON; none replaces the answer)."""
+
+    def change(answers: dict[str, Any]) -> None:
+        if not path:
+            answers[key] = to
+            return
+        node = answers[key][1]
+        for step in path[:-1]:
+            node = node[step]
+        node[path[-1]] = to
+
+    return change
+
+
+def _drop(key: str) -> Change:
+    def change(answers: dict[str, Any]) -> None:
+        del answers[key]
+
+    return change
+
+
+def _added_and_failing(answers: dict[str, Any]) -> None:
+    """A symbol you added (it may be one you hold) whose drawings do not answer."""
+    answers["/symbols"][1].append({"symbol": SECRET_SYMBOL, "name": SECRET_NAME, "decimals": 2})
+    answers[f"/drawings/{SECRET_SYMBOL}"] = (500, {"title": SECRET_NAME, "detail": SECRET_NAME})
+
+
+CASES: list[tuple[str, Change, str, str]] = [
+    (
+        "2 [M0]",
+        _set("/backups", "warning", to=f"C:/Users/{SECRET_NAME}: no room"),
+        "FAIL",
+        "backup warning",
+    ),
+    (
+        "2 [M0]",
+        _set("/backups", "backups", to=[{"name": "app-20261219T120000Z.db", "kind": "app"}]),
+        "FAIL",
+        "no bars-",
+    ),
+    ("65 [AG4]", _set("/accounts", to=(200, [])), "SKIP", "no paper account"),
+    ("65 [AG4]", _set(f"/accounts/{RUNNING}", "risk", to=None), "FAIL", "before AG4"),
+    ("65 [AG4]", _set(f"/accounts/{RUNNING}", "risk", "largest_pct", to=0.9), "FAIL", "agree"),
+    ("78 [AG5]", _set(EVALUATION, "band", "status", to="computing"), "SKIP", "walked again"),
+    ("78 [AG5]", _set(EVALUATION, "band", "status", to="none"), "SKIP", "fewer than two"),
+    ("78 [AG5]", _set(EVALUATION, "band", "status", to="failed"), "FAIL", "has no band"),
+    ("80 [AG5]", _set(COMPARE, "compare", "enough", "ok", to=False), "SKIP", "(60)"),
+    ("80 [AG5]", _set(COMPARE, "compare", "psr", to=None), "FAIL", "no PSR"),
+    ("544 [DT16]", _set("/odds", to=_odds_always), "FAIL", "HTTP 200, expected 422"),
+    (
+        "544 [DT16]",
+        _set("/bars?symbol=LUMI.TA&interval=1h&limit=1", "bars", to=[]),
+        "SKIP",
+        "no 1h bars",
+    ),
+    (
+        "544 [DT16]",
+        _set("/bars?symbol=LUMI.TA&interval=1h&limit=1", to=(503, {"title": "Unavailable"})),
+        "SKIP",
+        "(HTTP 503)",
+    ),
+    ("686 [DEF1-DEF11]", _set("/settings", "revision", to=0), "FAIL", "never saved"),
+    (
+        "686 [DEF1-DEF11]",
+        _set(
+            OLD_RESEARCH,
+            "research",
+            "result",
+            "calc",
+            to={**DEFAULT_CALC.model_dump(mode="json"), "risk_free_pct": 4.0},
+        ),
+        "FAIL",
+        "computed with",
+    ),
+    (
+        "686 [DEF1-DEF11]",
+        _set(OLD_RESEARCH, to=(500, {"title": SECRET_NAME, "detail": SECRET_NAME})),
+        "FAIL",
+        "a research saved before DEF6: HTTP 500",
+    ),
+    ("870 [QB4]", _set(UNIVERSE, "current", to=502), "FAIL", "502 today"),
+    ("870 [QB4]", _set(UNIVERSE, "sectors", to=[]), "FAIL", "do not add up"),
+    ("872 [QB4]", _set(UNIVERSE, "loading", to=False), "SKIP", "Load was not pressed"),
+    ("872 [QB4]", _set(UNIVERSE, "queued", to=30), "SKIP", "30 members queued"),
+    ("872 [QB4]", _set(UNIVERSE, "missing", to=2), "FAIL", "2 missing, but 1"),
+    ("876 [QB5+QB9]", _set(RELATIONS, "result", to=None), "SKIP", "no Relations run"),
+    ("876 [QB5+QB9]", _set(RELATIONS, "stale", to=True), "SKIP", "marked changed"),
+    ("876 [QB5+QB9]", _set(RELATIONS, "result", "covered", to=300), "FAIL", "Coverage 75.00%"),
+    ("876 [QB5+QB9]", _set(RELATIONS, "result", "window", to=60), "FAIL", "over 60 days"),
+    ("904 [QB8]", _set(RANKING, "result", "gate", to=False), "SKIP", "did not pass"),
+    ("904 [QB8]", _set(RANKING, "stale", to=True), "SKIP", "Recompute"),
+    ("904 [QB8]", _set(RANKING, "result", "board", 0, "stop", to=205.0), "FAIL", "unordered"),
+    ("910 [QB6]", _set("/indicators/compute", to=_compute(qqq=(None, 1.1, 1.2))), "FAIL", "QQQ"),
+    (
+        "910 [QB6]",
+        _set("/indicators/compute", to=_compute(qqq=(None, None, None))),
+        "FAIL",
+        "with QQQ: no line",
+    ),
+    (
+        "928 [QB10]",
+        _set(RANKING, "result", "tests", 0, "net", to=[0.03, 0.0, 0.0]),
+        "FAIL",
+        "is not below",
+    ),
+    ("928 [QB10]", _drop(RANKING), "FAIL", "GET /ranking: HTTP 404"),
+    (
+        "931 [QB10]",
+        _set("/relations/factors?symbol=ZTS", to=(404, {"title": "Not Found"})),
+        "FAIL",
+        "404",
+    ),
+    ("931 [QB10]", _set(RELATIONS, "result", "breaks", to=[{"symbol": "AAPL"}]), "SKIP", "only"),
+    ("944 [QB10c]", _set(RANKING, "result", "board", 1, "labelled", to=0), "FAIL", "no past"),
+    ("944 [QB10c]", _set(RANKING, "result", "board", to=[]), "SKIP", "no board"),
+    ("1249 [AB4]", _set("/watchlists", "watchlists", to=[]), "SKIP", "no watchlist"),
+    (
+        "1249 [AB4]",
+        _set("/watchlists", "watchlists", 1, "sections", 0, "symbols", to=[SECRET_SYMBOL]),
+        "FAIL",
+        "has no HRL-F2.TA, KSM-F74.TA, MTF-F23.TA, TCH-F1.TA, TCH-F76.TA (",
+    ),
+    (
+        "1249 [AB4]",
+        _set(
+            "/watchlists",
+            "watchlists",
+            1,
+            "sections",
+            0,
+            "symbols",
+            to=[*demo_day.FUNDS[:5], SECRET_SYMBOL],
+        ),
+        "PASS",
+        "the ten funds and 1 you added",
+    ),
+    ("1249 [AB4]", _set(QUOTES, 0, "last", to=41_230.0), "FAIL", "41,230.00: not in shekels"),
+    (
+        "1250 [AB4]",
+        _set(
+            HRL_BARS,
+            "bars",
+            to=[
+                _bar("2019-08-01", 4.0, 4.1, 3.9, 4.05),
+                _bar("2019-08-02", 4.05, 4.06, 4.0, 4.02),
+                _bar("2019-08-05", 4.02, 4.02, 4.02, 4.02),
+            ],
+        ),
+        "FAIL",
+        "1 flat bars",
+    ),
+    ("1250 [AB4]", _set(MTF_BARS, "bars", 0, "time", to="2024-01-02"), "FAIL", "expected 2023-02"),
+    ("1251 [AB4]", _set("/data-quality?symbol=TEVA.TA", to=_quality(1250, 2500)), "FAIL", "fifth"),
+    (
+        "1251 [AB4]",
+        _set("/data-quality?symbol=AAPL", "series", to=[]),
+        "SKIP",
+        "no daily bars of AAPL kept here",
+    ),
+    ("1254 [AB5]", _set("/indicators/compute", to=_compute(mfi=40.5)), "FAIL", "expected 39.83"),
+    ("1254 [AB5]", _set("/learn/mfi", "markdown", to="## Limits"), "FAIL", "A price below zero"),
+    (
+        "1358 [DEF12]",
+        _set("/drawings/AAPL", "drawings", 0, "props", to={"rows": 24}),
+        "SKIP",
+        "old",
+    ),
+    ("1358 [DEF12]", _added_and_failing, "FAIL", "a symbol's drawings: HTTP 500"),
+    (
+        "1363 [DEF13]",
+        _set("/relations/factors?symbol=MSFT", "rows", 2, "t", to=2.5),
+        "FAIL",
+        "MSFT's sentence",
+    ),
+    ("1363 [DEF13]", _set("/relations/factors?symbol=AAPL", "significant", to=3.0), "FAIL", "|t|"),
+    (
+        "1363 [DEF13]",
+        _set("/relations/factors?symbol=JPM", "sentence", to="Too few days"),
+        "PASS",
+        "AAPL, MSFT name",
+    ),
+    ("1519 [XY11b]", _set(HEBREW, to=(200, [{"symbol": "ESLT.TA"}])), "FAIL", "Hebrew finds"),
+    ("1520 [XY11b]", _set("/symbols/tase/ESLT.TA", "dropped", to=3), "FAIL", "3 bars dropped"),
+    ("1528 [XY12]", _set("/ledger/transactions", to=(200, [])), "SKIP", "the ledger is empty"),
+    ("1528 [XY12]", _set("/ledger/splits", "proposals", 0, "ratio", to=0), "FAIL", "no ratio"),
+    ("1530 [XY13]", _set("/ledger/performance", "days", to=[]), "SKIP", "no transactions"),
+    ("1530 [XY13]", _set("/ledger/performance", "growth", to=[1.5, 1.6]), "FAIL", "start at 100"),
+    ("1530 [XY13]", _set("/ledger/performance", "benchmark", to=None), "FAIL", "not SPXTR"),
+]
+
+
+def test_every_check_has_a_case_that_does_not_pass() -> None:
+    # The Planner skill's: test_the_planner_skill_prints_its_assumptions_after_its_warnings.
+    assert set(BY_STEPS) - {"1449 [UT7]"} <= {steps for steps, *_ in CASES}
+
+
+@pytest.mark.parametrize(("steps", "change", "verdict", "reason"), CASES)
+def test_a_check_on_changed_answers(steps: str, change: Change, verdict: str, reason: str) -> None:
+    answers = _good()
+    change(answers)
+
+    line = _line(steps, answers)
+
+    assert line.startswith(f"{verdict}  {steps}  "), line
+    assert reason in line, line
+    for secret in SECRETS:
+        assert secret not in line, line
+
+
+def test_check_splits_reads_the_ledger_and_changes_nothing() -> None:
+    answers = _good()
+    empty: tuple[int, Any] = (200, [])
+    reads: Iterator[tuple[int, Any]] = iter([answers["/ledger/transactions"], empty])
+
+    def transactions(body: Any) -> tuple[int, Any]:
+        return next(reads)
+
+    answers["/ledger/transactions"] = transactions
+
+    line = _line("1528 [XY12]", answers)
+
+    assert line.startswith("FAIL  1528 [XY12]  Check splits: the ledger changed"), line
+
+
+def test_the_planner_skill_prints_its_assumptions_after_its_warnings(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    answers = _good()
+    commands: list[Any] = []
+
+    def planned(*args: Any, **kwargs: Any) -> subprocess.CompletedProcess[str]:
+        commands.append(args[0])
+        return _planned()(*args, **kwargs)
+
+    monkeypatch.setattr(demo_day.subprocess, "run", planned)
+    assert _line("1449 [UT7]", answers).startswith("PASS  1449 [UT7]  ")
+    [command] = commands
+    assert command[1:3] == [str(demo_day.PLANNER), "market"]
+
+    monkeypatch.setattr(demo_day.subprocess, "run", _planned("Totals\n"))
+    assert "no 'Assumptions:' line" in _line("1449 [UT7]", answers)
+    monkeypatch.setattr(demo_day.subprocess, "run", _planned("\nAssumptions:\n\nWarnings:\n"))
+    assert "before 'Warnings:'" in _line("1449 [UT7]", answers)
+    # A failure is its exit code only: the skill's output is not copied into the report.
+    monkeypatch.setattr(demo_day.subprocess, "run", _planned(f"{SECRET_NAME}\n", code=1))
+    line = _line("1449 [UT7]", answers)
+    assert "FAIL  1449 [UT7]" in line
+    assert "the skill exited 1" in line
+    assert SECRET_NAME not in line
+    monkeypatch.setattr(demo_day.subprocess, "run", _planned(code=3))
+    with pytest.raises(NotRunningError):
+        _line("1449 [UT7]", answers)
+
+
+def _broken(method: str, url: str, body: Any) -> tuple[int, Any]:
+    """Every path an error whose problem holds the user's values (a private path's title too)."""
+    personal = url.startswith(("/accounts", "/agents", "/ledger"))
+    detail = f"{SECRET_NAME} holds {SECRET_SYMBOL} worth {SECRET_AMOUNT}"
+    return 500, {"title": detail if personal else "Internal Server Error", "detail": detail}
+
+
+def _shapeless(method: str, url: str, body: Any) -> tuple[int, Any]:
+    """Every path a JSON of an unexpected shape, made of the user's values."""
+    return 200, {SECRET_SYMBOL: SECRET_AMOUNT, SECRET_NAME: [SECRET_AMOUNT]}
+
+
+@pytest.mark.parametrize("answers", ["good", "broken", "shapeless"])
+def test_no_line_shows_a_value_of_yours(answers: str) -> None:
+    sends = {"good": _send(_good()), "broken": _broken, "shapeless": _shapeless}
+
+    lines = demo_day.run(demo_day.CHECKS, demo_day.Api(sends[answers]))
+
+    assert len(lines) == len(demo_day.CHECKS)
+    for line in lines:
+        for secret in SECRETS:
+            assert secret not in line, line
+
+
+def test_a_private_read_says_what_failed_and_its_status_only() -> None:
+    lines = demo_day.run(demo_day.CHECKS, demo_day.Api(_broken))
+    reasons = {line.split("  ")[1]: line.split(": ", 1)[1] for line in lines}
+
+    assert reasons["65 [AG4]"].startswith("the paper accounts: HTTP 500 (")
+    assert reasons["1528 [XY12]"].startswith("the ledger: HTTP 500 (")
+    assert reasons["2 [M0]"].startswith("GET /backups: HTTP 500 Internal Server Error (")

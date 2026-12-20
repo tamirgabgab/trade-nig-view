@@ -6,30 +6,104 @@ Run on your machine while ChartLab runs (the desktop shortcut or ``scripts/dev``
     uv run python ../scripts/demo_day.py
 
 Each check names its steps of ``HANDOFF.md`` and asks the app's own API at
-``http://127.0.0.1:8000/api`` (no other host); it prints PASS or FAIL with a short reason. The
-report is saved to ``data/demo-day.txt`` (not in git), to paste into a Claude session: a reason
-holds counts, dates, the universe's symbols and ratios, never an amount of yours, a holding or a
-key. Nothing is written in the app.
+``http://127.0.0.1:8000/api`` (no other host); it prints PASS, FAIL or SKIP (nothing of yours to
+check yet, and how to make it checkable) with a short reason. The report is saved to
+``data/demo-day.txt`` (not in git), to paste into a Claude session: a reason holds counts, dates,
+the universe's symbols, market prices and ratios, never an amount of yours, a holding or a key;
+the checks of the ledger and the paper accounts say only a fixed phrase. Nothing of yours is
+written: GETs, and POSTs that compute and keep nothing (the Odds, an indicator, the Planner
+skill's plan); as in the app, a read may download bars into ``bars.db``, and Track record may
+start its models' record walk, kept as when you open the tab. ``POST /setup-history`` is never
+sent: a Run counts a trial.
 """
 
 from __future__ import annotations
 
+import itertools
+import json
+import math
+import re
+import subprocess
 import sys
 import time
 from collections.abc import Callable
 from dataclasses import dataclass
+from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any, cast
 from urllib.parse import quote
 
+from app.display import fmt
+from app.models.calc import DEFAULT_CALC
 from app.tools.catalog import NotRunningError, Send
 from app.tools.http import NOT_RUNNING, sender
 
-OUT = Path(__file__).resolve().parents[1] / "data" / "demo-day.txt"
+REPO = Path(__file__).resolve().parents[1]
+OUT = REPO / "data" / "demo-day.txt"
+
+DAY_S = 86_400
+#: A daily backup's name (not one taken before an upgrade, ``app-v1-to-v2-...``).
+BACKUP_NAME = re.compile(r"^(app|bars)-\d{8}T\d{6}Z\.db$")
+#: The committed research universe (QB4): its file's date, Settings > Quant's default first
+#: year, and its members then (all, today's, past).
+MEMBERSHIP_AS_OF, RESEARCH_SINCE, MEMBERS = "2026-08-18", "2016-01-01", (745, 503, 242)
+SECTORS = 11
+#: How far the breaks' measured coverage may sit from the one aimed at ("close to 95%").
+COVERAGE_SLACK = 0.05
+TOLERANCE = 1e-9
+#: DEF6's commit (ADR 0131): a research saved before it has no "computed with" line.
+DEF6 = "2026-12-07T10:13:05Z"
+TASE_STOCK = "LUMI.TA"
+PLAN_MOVE, PLAN_BARS = 0.05, 10
+BENCHMARKED = ("beta_vs", "corr_vs", "rel_strength")
+NO_BENCHMARK = ("SPY", "TEVA.TA", "BTC-USD")
+#: The days of values an indicator check asks for (its start; the values are the full history's).
+BENCHMARK_DAYS = 400
+FUNDS_LIST = "Tel Aviv funds"
+FUNDS = (
+    "KSM-F74.TA",
+    "HRL-F2.TA",
+    "TCH-F1.TA",
+    "TCH-F76.TA",
+    "MTF-F23.TA",
+    "HRL-F25.TA",
+    "IBI-F65.TA",
+    "MTF-F52.TA",
+    "HRL-F4.TA",
+    "MTF-F115.TA",
+)
+SHEKEL_FUND, BOND_FUNDS = "KSM-F74.TA", ("HRL-F4.TA", "MTF-F115.TA")
+#: Shekels, wide enough for years of moves, a hundred times off either way (agorot) is outside.
+SHEKEL_FUND_RANGE, BOND_FUND_RANGE = (100.0, 2000.0), (1.0, 20.0)
+BOND_DECIMALS, SHARE_DECIMALS = 4, 2
+BOND_FUND_NAME = "Harel Sal Tel-Bond 60"
+FIRST_MONTHS = {"HRL-F4.TA": "2019-08", "MTF-F115.TA": "2023-02"}
+#: AAPL's open days with no bar (about 0); TEVA.TA's before 2026 (about a fifth: no Sundays).
+AAPL_GAP, TEVA_GAP = 0.005, (0.1, 0.3)
+OIL, MFI_DAY, MFI_VALUE = "CL=F", "2020-04-20", 39.83
+MFI_SPAN = (1_585_699_200, 1_588_204_800)  # 2020-04-01 and 2020-04-30, UTC
+FACTOR_STOCKS = ("AAPL", "MSFT", "JPM")
+PLANNER = REPO / ".claude" / "skills" / "chartlab-planner" / "run.py"
+#: A Market plan taxed every year, whose answer carries the model's assumptions (UT7).
+PLAN = {
+    "assets": [{"symbol": "SPY"}],
+    "deposits": [{"date": "2020-01-02", "amount": 10_000}],
+    "end": "2024-12-31",
+    "taxes": {"timing": "yearly"},
+}
+SKILL_TIMEOUT_S, SKILL_DOWN = 300, 3
+#: ^SP500TR's display name, Returns by period's benchmark when none is asked for.
+DEFAULT_BENCHMARK = "SPXTR"
+ELBIT_HEBREW = "\u05d0\u05dc\u05d1\u05d9\u05d8"  # "Elbit" in Hebrew letters
+ESLT_FROM = "2002"
 
 
 class Fail(Exception):  # noqa: N818 - a check's verdict, not an error of the script
     """A check's FAIL, with its reason."""
+
+
+class Skip(Exception):  # noqa: N818 - a check's verdict, not an error of the script
+    """Nothing of yours to check yet: what is missing and how to make it checkable."""
 
 
 class Api:
@@ -44,8 +118,12 @@ class Api:
     def post(self, path: str, body: dict[str, Any]) -> Any:  # noqa: ANN401 - JSON
         return self._call("POST", path, body)
 
+    def answer(self, method: str, path: str, body: dict[str, Any] | None = None) -> tuple[int, Any]:
+        """The status and the answer, an HTTP error included (a check that expects a refusal)."""
+        return self._send(method, path, body)
+
     def _call(self, method: str, path: str, body: dict[str, Any] | None) -> Any:  # noqa: ANN401
-        status, answer = self._send(method, path, body)
+        status, answer = self.answer(method, path, body)
         if status >= 400:  # noqa: PLR2004 - HTTP's error range
             title = (
                 cast("dict[str, Any]", answer).get("title", "") if isinstance(answer, dict) else ""
@@ -57,7 +135,7 @@ class Api:
 @dataclass(frozen=True)
 class Check:
     """One check: ``steps`` as HANDOFF numbers them (``"1558 [XY17]"``); ``run`` returns the reason
-    of a PASS or raises :class:`Fail`."""
+    of a PASS or raises :class:`Fail` or :class:`Skip`."""
 
     steps: str
     title: str
@@ -75,11 +153,750 @@ def q(value: str) -> str:
     return quote(value, safe="")
 
 
-CHECKS: list[Check] = []
+def private(api: Api, path: str, what: str) -> Any:  # noqa: ANN401 - JSON
+    """A read whose path or answer may hold something of yours (the ledger, the paper accounts, a
+    research's name, a symbol you added): a failure is ``what`` and its status only."""
+    status, answer = api.answer("GET", path)
+    need(status < 400, f"{what}: HTTP {status}")  # noqa: PLR2004 - HTTP's error range
+    return answer
+
+
+def _running(api: Api) -> list[Any]:
+    """The paper accounts that have run a session and are not retired."""
+    accounts = private(api, "/accounts", "the paper accounts")
+    ran = [a for a in accounts if a["cursor"] is not None and a["status"] != "retired"]
+    if not ran:
+        raise Skip(
+            "no paper account has run a session yet: start one in Agents > Accounts, then run "
+            "this after its first session"
+        )
+    return ran
+
+
+def _quant(api: Api) -> Any:  # noqa: ANN401 - JSON
+    return api.get("/settings")["settings"]["quant"]
+
+
+def _relations(api: Api) -> tuple[Any, bool]:
+    """The stored Relations run and whether Settings > Quant changed since."""
+    lab = api.get("/relations")
+    if lab["result"] is None:
+        raise Skip(
+            "no Relations run yet: Sectors > Relations > Recompute, or wait for its run after "
+            "the next close"
+        )
+    return lab["result"], lab["stale"]
+
+
+def _ranking(api: Api) -> Any:  # noqa: ANN401 - JSON
+    """The newest Ranking run, not marked changed since."""
+    board = api.get("/ranking")
+    if board["result"] is None:
+        raise Skip(
+            "no Ranking run yet: Agents > Ranking > Recompute, or wait for its run after the "
+            "next close"
+        )
+    if board["stale"]:
+        raise Skip(
+            "the stored Ranking run is marked changed since this run: Recompute in Agents > "
+            "Ranking, then run this again"
+        )
+    return board["result"]
+
+
+# --------------------------------------------------------------------------- the checks
+
+
+def _backups(api: Api) -> str:
+    found = api.get("/backups")
+    daily = [b for b in found["backups"] if BACKUP_NAME.match(b["name"])]
+    apps = [b for b in daily if b["kind"] == "app"]
+    bars = [b for b in daily if b["kind"] == "bars"]
+    need(bool(apps), "no app-<time>Z.db in data/backups (the first is made a minute after start)")
+    need(
+        bool(bars),
+        "no bars-<time>Z.db in data/backups (bars.db is backed up weekly, or as Settings > "
+        "Storage sets)",
+    )
+    # Not the warning's text: it may name a folder of yours.
+    need(found["warning"] is None, "Settings > Data shows a backup warning: read it there")
+    newest = datetime.fromtimestamp(max(b["time"] for b in apps), UTC)
+    return (
+        f"{len(apps)} app.db and {len(bars)} bars.db backups; the newest of app.db "
+        f"{newest:%Y-%m-%d %H:%M} UTC"
+    )
+
+
+def _risk_card(api: Api) -> str:
+    for account in _running(api):
+        risk = private(api, f"/accounts/{q(account['id'])}", "a paper account")["risk"]
+        if risk is None:
+            continue
+        need(
+            risk["exposure_pct"] >= 0
+            and risk["drawdown_pct"] <= 0
+            and risk["largest_pct"] <= risk["exposure_pct"] + TOLERANCE
+            and (risk["largest_symbol"] is None) == (risk["positions"] == 0)
+            and isinstance(risk["blocked"], dict)
+            and isinstance(risk["trimmed"], dict),
+            "the Risk card's measures do not agree (exposure, largest symbol or drawdown)",
+        )
+        return (
+            "a running account shows its Risk card: the exposure, the largest symbol, the "
+            "positions, the day, the drawdown and what a limit blocked or trimmed"
+        )
+    raise Fail("no running account has its limits (its risk is null): one started before AG4?")
+
+
+def _band(api: Api) -> str:
+    for account in _running(api):
+        band = private(api, f"/agents/{q(account['id'])}/evaluation", "Track record")["band"]
+        if band["status"] == "computing":
+            raise Skip(
+                "a model's record is being walked again (the band follows in a minute or two): "
+                "run this again"
+            )
+        if band["status"] == "none":
+            raise Skip("a running account's record has fewer than two returns yet: run this later")
+        need(band["status"] == "ready", "a running account's Track record has no band")
+        need(bool(band["p50"]), "a running account's band has no points")
+    return "every running account's Track record has its band: its models' records were walked"
+
+
+def _compare(api: Api) -> str:
+    for account in _running(api):
+        base = f"/agents/{q(account['id'])}/evaluation"
+        for other in private(api, base, "Track record")["candidates"]:
+            c = private(api, f"{base}?compare={q(other['id'])}", "Compare with")["compare"]
+            if c is None or c["note"] is not None or not c["enough"]["ok"]:
+                continue
+            need(
+                all(c[k] is not None for k in ("mine", "theirs", "mine_sharpe", "theirs_sharpe")),
+                "Compare with: a return or a Sharpe is missing over enough common sessions",
+            )
+            need(c["psr"] is not None, "Compare with: no PSR of the difference")
+            return (
+                "two forward records compared over the sessions both have: each one's return "
+                "and Sharpe, and the PSR of the difference"
+            )
+    raise Skip(
+        "no two forward records share the sessions a comparison needs yet (60): run this again "
+        "later"
+    )
+
+
+def _tase_intraday_odds(api: Api) -> str:
+    def plan(interval: str, at: int, close: float) -> dict[str, Any]:
+        return {
+            "symbol": TASE_STOCK,
+            "interval": interval,
+            "time": at,
+            "entry": close,
+            "target": close * (1 + PLAN_MOVE),
+            "stop": close * (1 - PLAN_MOVE),
+            "h": PLAN_BARS,
+        }
+
+    status, bars = api.answer("GET", f"/bars?symbol={q(TASE_STOCK)}&interval=1h&limit=1")
+    hour: list[Any] = bars["bars"] if status == 200 else []  # noqa: PLR2004 - HTTP OK
+    if not hour:
+        raise Skip(
+            f"no 1h bars of {TASE_STOCK} here (HTTP {status}): open its 1h chart once, then run "
+            "this again"
+        )
+    status, refused = api.answer(
+        "POST", "/odds", plan("1h", int(hour[-1]["time"]), hour[-1]["close"])
+    )
+    detail = (
+        str(cast("dict[str, Any]", refused).get("detail", "")) if isinstance(refused, dict) else ""
+    )
+    need(
+        status == 422 and "use daily bars" in detail,  # noqa: PLR2004 - the refusal's status
+        f"Odds on {TASE_STOCK} 1h: HTTP {status}, expected 422 '... use daily bars'",
+    )
+    days = api.get(f"/bars?symbol={q(TASE_STOCK)}&interval=1D&limit=1")["bars"]
+    need(bool(days), f"no daily bars of {TASE_STOCK}")
+    day = days[-1]
+    end = int(datetime.fromisoformat(day["time"]).replace(tzinfo=UTC).timestamp()) + DAY_S - 1
+    api.post("/odds", plan("1D", end, day["close"]))
+    return (
+        f"Odds on {TASE_STOCK} refuses 1h ('... use daily bars') and runs on 1D (History's Run "
+        "is not sent: it counts a trial)"
+    )
+
+
+def _saved_settings(api: Api) -> str:
+    revision = api.get("/settings")["revision"]
+    need(revision > 0, "Settings were never saved: nothing you changed is in app.db yet")
+    old = [r["name"] for r in api.get("/research") if r["updated_at"] < DEF6]
+    default = DEFAULT_CALC.model_dump(mode="json")
+    for name in old:
+        saved = private(api, f"/research/{q(name)}", "a research saved before DEF6")
+        calc = saved["research"]["result"].get("calc")
+        need(
+            calc is None or calc == default,
+            "a research saved before DEF6 opens with a 'computed with' line",
+        )
+    return (
+        f"Settings saved in app.db (revision {revision}); {len(old)} research runs saved before "
+        "DEF6 open with no 'computed with' line"
+    )
+
+
+def _universe_facts(api: Api) -> str:
+    u = api.get("/research-universe")
+    members, current, past = u["members"], u["current"], u["past"]
+    need(current + past == members, f"{members} members, but {current} today and {past} past")
+    need(
+        sum(s["members"] for s in u["sectors"]) + u["unknown_sector"] == members,
+        "the sectors' rows and 'Past members, or no sector' do not add up to the members",
+    )
+    need(len(u["sectors"]) == SECTORS, f"{len(u['sectors'])} sectors, expected {SECTORS}")
+    if (u["as_of"], u["since"]) == (MEMBERSHIP_AS_OF, RESEARCH_SINCE):
+        need(
+            (members, current, past) == MEMBERS,
+            f"{members} members ({current} today, {past} past), expected 745 (503, 242) for the "
+            "file as of 2026-08-18 since 2016",
+        )
+    load = "Load pressed (its bars are kept current)" if u["loading"] else "Load not pressed yet"
+    return (
+        f"{members} members ({current} today, {past} past) since {u['since']}, the membership "
+        f"file as of {u['as_of']}; {len(u['sectors'])} sectors and {u['unknown_sector']} past or "
+        f"no sector; ETFs {u['etfs_loaded']} of {u['etfs']}; {load}, {u['loaded']} members with "
+        "daily bars"
+    )
+
+
+def _universe_loaded(api: Api) -> str:
+    u = api.get("/research-universe")
+    if not u["loading"]:
+        raise Skip(
+            "Load was not pressed: Sectors > Universe > Load (an hour or more), then run this again"
+        )
+    if u["queued"]:
+        raise Skip(f"the load is running ({u['queued']} members queued): run this when it ends")
+    rows = u["missing_members"]
+    need(len(rows) == u["missing"], f"{u['missing']} missing, but {len(rows)} rows listed")
+    need(all(str(m["reason"]).strip() for m in rows), "a missing member has no reason")
+    share = u["past_missing_share"]
+    need(share is not None, "no share of past members missing, though nothing is queued")
+    return (
+        f"loaded {u['loaded']} of {u['members']} ({u['from_alpaca']} from Alpaca); {u['missing']} "
+        f"missing, each with its reason; {fmt(share, 'fraction')} of the {u['past']} past members "
+        f"missing; {u['failing']} failing"
+    )
+
+
+def _relations_run(api: Api) -> str:
+    r, stale = _relations(api)
+    if stale:
+        raise Skip(
+            "the stored Relations run is marked changed since (Settings > Quant): it runs again "
+            "by itself, or Recompute"
+        )
+    quant = _quant(api)
+    need(
+        r["window"] == quant["relations_window"],
+        f"the matrix over {r['window']} days, Settings > Quant has {quant['relations_window']}",
+    )
+    need(
+        r["fdr_method"] == quant["fdr_method"] and math.isclose(r["fdr_q"], quant["fdr_q"]),
+        f"Breaks with {r['fdr_method'].upper()} q ≤ {fmt(r['fdr_q'], 'stat')}, Settings > Quant "
+        f"has {quant['fdr_method'].upper()} q ≤ {fmt(quant['fdr_q'], 'stat')}",
+    )
+    need(math.isclose(r["coverage"], quant["break_coverage"]), "Breaks' range is not Settings'")
+    need(r["measured"] > 0, "no stock has a measured range yet (Coverage —)")
+    measured = r["covered"] / r["measured"]
+    need(
+        abs(measured - r["coverage"]) <= COVERAGE_SLACK,
+        f"Coverage {fmt(measured, 'fraction')}, aimed at {fmt(r['coverage'], 'fraction')}",
+    )
+    need(r["signals"] >= 1 and r["edge"] is not None, "no eigenvalue above λ+")
+    need(all(x["reason"] for x in r["left_out"]), "a left-out row has no reason")
+    u = api.get("/research-universe")
+    share = u["past_missing_share"]
+    survivorship = (
+        "waits for the load"
+        if share is None
+        else f"{fmt(share, 'fraction')} of the {u['past']} past members missing"
+    )
+    left = "; ".join(f"{x['count']} {x['reason']}" for x in r["left_out"]) or "none"
+    return (
+        f"on the bars to {r['as_of']}: {r['stocks']} stocks, {r['members']} members (the file as "
+        f"of {u['as_of']}); {r['window']} days, {r['signals']} eigenvalues above λ+; "
+        f"{r['fdr_method'].upper()} q ≤ {fmt(r['fdr_q'], 'stat')}; coverage "
+        f"{fmt(measured, 'fraction')} aimed at {fmt(r['coverage'], 'fraction')}; left out: "
+        f"{left}; survivorship: {survivorship}"
+    )
+
+
+def _board(api: Api) -> str:
+    r = _ranking(api)
+    if not r["gate"]:
+        raise Skip(
+            f"the composite did not pass at {r['horizon']} days on the newest run, so there is "
+            "no board (the step's 'if')"
+        )
+    rows = r["board"]
+    if not rows:
+        raise Skip(f"the composite passed, but the board is empty: {r['board_note']}")
+    need(bool(r["regime"]), "no regime source is listed")
+    # Never the size or the check's losses: they follow your account in Settings.
+    for b in rows:
+        need(b["stop"] < b["entry"] < b["target"], f"{b['symbol']}: stop, entry, target unordered")
+        p = b["p"]
+        need(p is None or 0 <= p <= 1, f"{b['symbol']}: P(target first) outside 0 to 1")
+        e, low, high = b["e_r"], b["e_r_low"], b["e_r_high"]
+        need(None in (e, low, high) or low <= e <= high, f"{b['symbol']}: E[R] outside its range")
+        need(
+            b["units"] >= 0 and isinstance(b["check"]["passed"], bool),
+            f"{b['symbol']}: no size or no PASS/BLOCK",
+        )
+    need(all(s["why"] for s in r["skipped"]), "a candidate not on the board has no reason")
+    passed = sum(1 for b in rows if b["check"]["passed"])
+    regime = ", ".join(f"{x['name']} kept on {x['kept']} of {x['scored']}" for x in r["regime"])
+    return (
+        f"{len(rows)} on the board ({passed} PASS, {len(rows) - passed} BLOCK), "
+        f"{len(r['skipped'])} not on it, each with a reason; the regime as sources: {regime}"
+    )
+
+
+def _benchmarks(api: Api) -> str:
+    start = int(time.time()) - BENCHMARK_DAYS * DAY_S
+
+    def values(symbol: str, indicator: str, benchmark: str) -> list[float | None]:
+        params = {"benchmark": benchmark}
+        body = {"symbol": symbol, "id": indicator, "params": params, "start": start}
+        outputs = api.post("/indicators/compute", body)["outputs"]
+        return [v for series in outputs.values() for v in series]
+
+    def same(a: list[float | None], b: list[float | None]) -> bool:
+        return len(a) == len(b) and all(
+            x == y if x is None or y is None else math.isclose(x, y, rel_tol=TOLERANCE)
+            for x, y in zip(a, b, strict=True)
+        )
+
+    for indicator in BENCHMARKED:
+        auto = values("AAPL", indicator, "auto")
+        need(any(v is not None for v in auto), f"{indicator} on AAPL with Auto: no line")
+        need(same(auto, values("AAPL", indicator, "XLK")), f"{indicator} on AAPL: Auto is not XLK")
+        qqq = values("AAPL", indicator, "QQQ")
+        need(any(v is not None for v in qqq), f"{indicator} on AAPL with QQQ: no line")
+        need(not same(auto, qqq), f"{indicator} on AAPL: Benchmark QQQ changes nothing")
+        for symbol in NO_BENCHMARK:
+            need(
+                all(v is None for v in values(symbol, indicator, "auto")),
+                f"{indicator} on {symbol} with Auto: a line, expected none",
+            )
+    return (
+        "Rolling Beta, Correlation and Relative Strength on AAPL: Auto is XLK, and QQQ changes "
+        f"them; no line on {', '.join(NO_BENCHMARK)} with Auto"
+    )
+
+
+def _spreads(api: Api) -> str:
+    r = _ranking(api)
+    signs = {f["id"]: f["sign"] for f in r["features"]}
+
+    def spread(test: Any, sign: int) -> tuple[float, float] | None:  # noqa: ANN401 - JSON
+        """The top quantile over the bottom in the direction set before (``rankingSpread.ts``):
+        gross, and net of each group's cost."""
+        g, n = test["gross"], test["net"]
+        if not g or not n or None in (g[0], g[-1], n[0], n[-1]):
+            return None
+        glo, ghi, nlo, nhi = g[0], g[-1], n[0], n[-1]
+        gross = glo - ghi if sign < 0 else ghi - glo
+        return gross, gross - (ghi - nhi) - (glo - nlo)
+
+    tests = [(t, 1) for t in r["composite"]] + [(t, signs.get(t["feature"], 1)) for t in r["tests"]]
+    measured = [(t, s) for t, sign in tests if (s := spread(t, sign)) is not None]
+    if not measured:
+        raise Skip("no test has its quantiles on the newest run (days 0): the spreads are empty")
+    for t, (gross, net) in measured:
+        need(
+            net < gross if r["cost_bps"] > 0 else net <= gross,
+            f"{t['feature']} at {t['h']} days: Spread, net {fmt(net, 'fraction')} is not below "
+            f"gross {fmt(gross, 'fraction')}",
+        )
+    t, (gross, net) = measured[0]
+    return (
+        f"{len(measured)} tests, Spread, net below gross in each (e.g. {t['feature']} at "
+        f"{t['h']} days: gross {fmt(gross, 'fraction')}, net {fmt(net, 'fraction')})"
+    )
+
+
+def _research_only_factors(api: Api) -> str:
+    r, _ = _relations(api)
+    trading = {s["symbol"] for s in api.get("/symbols")}
+    only = [b["symbol"] for b in r["breaks"] if b["symbol"] not in trading]
+    if not only:
+        raise Skip("the breaks table has no stock of the research universe only")
+    symbol = only[0]
+    status, card = api.answer("GET", f"/relations/factors?symbol={q(symbol)}")
+    need(status != 404, f"{symbol}'s factors card: 404 (its research member is not resolved)")  # noqa: PLR2004
+    need(status == 200, f"{symbol}'s factors card: HTTP {status}")  # noqa: PLR2004
+    need(card["subject"] == symbol, f"{symbol}'s factors card is {card['subject']}'s")
+    return (
+        f"{symbol}, in the research universe only, opens its factors card ({len(card['rows'])} "
+        "rows); the re-read after a close is the unit tests'"
+    )
+
+
+def _later_half(api: Api) -> str:
+    r = _ranking(api)
+    rows = r["board"]
+    if not rows:
+        raise Skip("no board on the newest run (no composite pass, or no odds): nothing to read")
+    plays = [b["labelled"] for b in rows]
+    need(min(plays) > 0, "a candidate is judged on no past plays")
+    not_yet = sum(1 for b in rows if b["beats_constant"] is None)
+    return (
+        f"the newest run is not marked changed: {len(rows)} candidates judged over the later "
+        f"{min(plays)} to {max(plays)} past plays, {not_yet} not yet shown to beat (the half "
+        "before is not in the API)"
+    )
+
+
+def _funds_watchlist(api: Api) -> str:
+    lists = api.get("/watchlists")["watchlists"]
+    funds = next((w for w in lists if w["name"] == FUNDS_LIST), None)
+    if funds is None:
+        raise Skip(f"no watchlist '{FUNDS_LIST}': it is saved once at start, and one deleted stays")
+    held = {s for section in funds["sections"] for s in section["symbols"]}
+    missing = sorted(set(FUNDS) - held)
+    need(not missing, f"{FUNDS_LIST} has no {', '.join(missing)}")
+    # Not the symbols you added: a count only.
+    added = f" and {len(held) - len(FUNDS)} you added" if len(held) > len(FUNDS) else ""
+    decimals = {s["symbol"]: s["decimals"] for s in api.get("/symbols")}
+    need(
+        all(decimals.get(s) == BOND_DECIMALS for s in BOND_FUNDS),
+        f"the bond funds do not show {BOND_DECIMALS} decimals",
+    )
+    asked = ",".join((SHEKEL_FUND, *BOND_FUNDS))
+    last = {x["symbol"]: x["last"] for x in api.get(f"/quotes?symbols={q(asked)}")}
+    need(
+        all(last.get(s) is not None for s in asked.split(",")),
+        "a fund has no quote yet (its bars are downloading): run this again in a minute",
+    )
+    price = last[SHEKEL_FUND]
+    low, high = SHEKEL_FUND_RANGE
+    need(low <= price <= high, f"{SHEKEL_FUND} at {fmt(price, 'number')}: not in shekels?")
+    low, high = BOND_FUND_RANGE
+    need(all(low <= last[s] <= high for s in BOND_FUNDS), "a bond fund is not around 4 shekels")
+    bonds = ", ".join(f"{s} {fmt(last[s], 'price', decimals=BOND_DECIMALS)}" for s in BOND_FUNDS)
+    return (
+        f"{FUNDS_LIST}: the ten funds{added}; {SHEKEL_FUND} "
+        f"{fmt(price, 'price', decimals=SHARE_DECIMALS)} and {bonds} shekels, the bond funds with "
+        f"{BOND_DECIMALS} decimals"
+    )
+
+
+def _fund_bars(api: Api) -> str:
+    names = {s["symbol"]: s["name"] for s in api.get("/symbols")}
+    need(names.get("HRL-F4.TA") == BOND_FUND_NAME, f"HRL-F4.TA is not named {BOND_FUND_NAME}")
+    for symbol, month in FIRST_MONTHS.items():
+        bars = api.get(f"/bars?symbol={q(symbol)}&interval=1D&limit=50000")["bars"]
+        need(bool(bars), f"{symbol}: no daily bars")
+        first = str(bars[0]["time"])
+        need(first.startswith(month), f"{symbol} starts {first}, expected {month}")
+        need(
+            all(b["low"] <= b["open"] <= b["high"] and b["low"] <= b["close"] <= b["high"]
+                for b in bars),
+            f"{symbol}: a bar's open or close outside its high-low",
+        )  # fmt: skip
+        carried = sum(
+            1
+            for a, b in itertools.pairwise(bars)
+            if b["volume"] == 0 and b["open"] == b["high"] == b["low"] == b["close"] == a["close"]
+        )
+        need(carried == 0, f"{symbol}: {carried} flat bars repeat the close before (carried)")
+    return (
+        f"HRL-F4.TA ({BOND_FUND_NAME}) from {FIRST_MONTHS['HRL-F4.TA']}, MTF-F115.TA from "
+        f"{FIRST_MONTHS['MTF-F115.TA']}: no flat bar repeats the close before, every open and "
+        "close inside its bar's range"
+    )
+
+
+def _unpriced_days(api: Api) -> str:
+    def daily(symbol: str) -> tuple[int, int]:
+        series = api.get(f"/data-quality?symbol={q(symbol)}")["series"]
+        need(
+            all(s["unpriced_days"] is None for s in series if s["series"] != "1D"),
+            f"{symbol}: an intraday series has a count of days with no bar",
+        )
+        d = next((s for s in series if s["series"] == "1D"), None)
+        if d is None or not d["open_days"]:  # Data quality counts the bars kept here only
+            raise Skip(f"no daily bars of {symbol} kept here: open its daily chart, then run this")
+        return d["unpriced_days"], d["open_days"]
+
+    def text(symbol: str, days: tuple[int, int]) -> str:
+        return f"{symbol} {fmt(days[0], 'count')} of {fmt(days[1], 'count')}"
+
+    hrl, aapl, teva = daily("HRL-F4.TA"), daily("AAPL"), daily("TEVA.TA")
+    need(hrl[0] > 0, "HRL-F4.TA: no open day without a bar")
+    need(aapl[0] <= AAPL_GAP * aapl[1], f"{text('AAPL', aapl)} open days have no bar, expected 0")
+    share = teva[0] / teva[1]
+    need(
+        TEVA_GAP[0] <= share <= TEVA_GAP[1],
+        f"{text('TEVA.TA', teva)} open days have no bar ({fmt(share, 'fraction')}), expected about "
+        "a fifth",
+    )
+    return (
+        f"open days with no bar: {text('HRL-F4.TA', hrl)}, {text('AAPL', aapl)}, "
+        f"{text('TEVA.TA', teva)} ({fmt(share, 'fraction')}); no count on the intraday series"
+    )
+
+
+def _mfi_negative_oil(api: Api) -> str:
+    start, end = MFI_SPAN
+    body = {"symbol": OIL, "id": "mfi", "params": {"length": 14}, "start": start, "end": end}
+    out = api.post("/indicators/compute", body)
+    need(MFI_DAY in out["time"], f"{OIL} has no bar on {MFI_DAY}")
+    value = out["outputs"]["mfi"][out["time"].index(MFI_DAY)]
+    need(
+        value is not None and abs(value - MFI_VALUE) < 0.005,  # noqa: PLR2004 - two decimals
+        f"MFI (14) on {OIL} {MFI_DAY}: {fmt(value, 'number')}, expected {MFI_VALUE}",
+    )
+    page = api.get("/learn/mfi")["markdown"]
+    need("A price below zero" in page, "Learn > MFI has no 'A price below zero' line")
+    return (
+        f"MFI (14) on {OIL} {MFI_DAY}: {fmt(value, 'number')}, inside 0 to 100; Learn > MFI > "
+        "Limits has 'A price below zero'"
+    )
+
+
+def _old_volume_profiles(api: Api) -> str:
+    old = new = 0
+    for info in api.get("/symbols"):
+        # A symbol you added may be one you hold: a failure does not name it.
+        drawn = private(api, f"/drawings/{q(info['symbol'])}", "a symbol's drawings")
+        for drawing in drawn["drawings"]:
+            if drawing["type"] == "volume_profile":
+                if drawing["props"].get("rows") is None:
+                    old += 1
+                else:
+                    new += 1
+    if not old:
+        raise Skip("no volume profile drawn before DEF12 in your drawings: nothing old to check")
+    return (
+        f"{old} volume profiles drawn before DEF12 keep no rows of their own (they draw as they "
+        f"did, with 24); {new} newer ones keep their own"
+    )
+
+
+def _factor_threshold(api: Api) -> str:
+    t = _quant(api)["factor_t"]
+    checked: list[str] = []
+    for symbol in FACTOR_STOCKS:
+        card = api.get(f"/relations/factors?symbol={q(symbol)}")
+        need(
+            math.isclose(card["significant"], t),
+            f"{symbol}'s card reads |t| from {fmt(card['significant'], 'number')}, Settings > "
+            f"Quant has {fmt(t, 'number')}",
+        )
+        past = {
+            row["label"].lower()
+            for row in card["rows"]
+            if row["factor"] != "alpha" and row["t"] is not None and abs(row["t"]) >= t
+        }
+        text: str = card["sentence"]
+        if " is mostly " in text:
+            named = {text.split(" is mostly ", 1)[1].split(":", 1)[0]}
+            consistent = named <= past
+        elif " leans to " in text:
+            named = set(
+                text.split(" leans to ", 1)[1].split(", but they explain", 1)[0].split(", ")
+            )
+            consistent = named == past
+        elif text.startswith("No factor is significant"):
+            consistent = not past
+        else:  # too few days, no gain, or alpha: no factor named
+            continue
+        need(consistent, f"{symbol}'s sentence does not name exactly the factors past |t| {t}")
+        checked.append(symbol)
+    if not checked:
+        raise Skip("no stock's factor sentence names a factor (too few days, or no gain)")
+    return (
+        f"Significant factor from |t| {fmt(t, 'number')}: the sentences of {', '.join(checked)} "
+        "name only the factors past it (the threshold is left as it is)"
+    )
+
+
+def _planner_assumptions(api: Api) -> str:
+    done = subprocess.run(  # noqa: S603 - this interpreter and the repo's own skill
+        [sys.executable, str(PLANNER), "market", "--body", json.dumps(PLAN)],
+        capture_output=True,
+        encoding="utf-8",
+        errors="replace",
+        timeout=SKILL_TIMEOUT_S,
+        check=False,
+    )
+    if done.returncode == SKILL_DOWN:
+        raise NotRunningError(NOT_RUNNING)
+    # Not its output: a failure is the exit code only, and the command to see why.
+    need(
+        done.returncode == 0,
+        f"the skill exited {done.returncode}: run it by hand (chartlab-planner market) to see why",
+    )
+    lines = done.stdout.splitlines()
+    need("Assumptions:" in lines, "the skill printed no 'Assumptions:' line")
+    need(
+        "Warnings:" not in lines or lines.index("Warnings:") < lines.index("Assumptions:"),
+        "the skill printed 'Assumptions:' before 'Warnings:'",
+    )
+    return "chartlab-planner's Market plan, taxed every year, prints 'Assumptions:' after Warnings"
+
+
+def _tase_search(api: Api) -> str:
+    def found(query: str) -> list[Any]:
+        return api.get(f"/symbols/tase?query={q(query)}")
+
+    elbit = {f["symbol"]: f for f in found("Elbit")}
+    need(
+        {"ESLT.TA", "ELRL.TA"} <= set(elbit),
+        f"Elbit finds {', '.join(elbit) or 'nothing'}, expected ESLT.TA and ELRL.TA",
+    )
+    need(
+        all(elbit[s]["type"] == "stock" for s in ("ESLT.TA", "ELRL.TA")),
+        "ESLT.TA or ELRL.TA is not a Share",
+    )
+    need("Elbit" in elbit["ESLT.TA"]["name"], "ESLT.TA is not Elbit Systems")
+    for query, what in (("1146356", "a security number"), (ELBIT_HEBREW, "Elbit in Hebrew")):
+        hits = [f["symbol"] for f in found(query)]
+        need(not hits, f"{what} finds {', '.join(hits)}, expected nothing")
+    ta125 = {f["symbol"]: f for f in found("TA-125")}
+    need(
+        "KSM-F74.TA" in ta125 and ta125["KSM-F74.TA"]["known"] is True,
+        "TA-125 does not show KSM-F74.TA as In the universe",
+    )
+    return (
+        f"Elbit finds {', '.join(elbit)} (Shares, Tel Aviv only); a security number and Hebrew "
+        "find nothing; TA-125 shows KSM-F74.TA In the universe"
+    )
+
+
+def _tase_preview(api: Api) -> str:
+    eslt = api.get("/symbols/tase/ESLT.TA")
+    need("Elbit" in eslt["info"]["name"], "ESLT.TA's card is not Elbit Systems")
+    need(eslt["first"].startswith(ESLT_FROM), f"ESLT.TA's daily bars from {eslt['first']}")
+    need(eslt["info"]["decimals"] == SHARE_DECIMALS, "ESLT.TA is not shown with 2 decimals")
+    need(eslt["dropped"] == 0, f"ESLT.TA: {eslt['dropped']} bars dropped, expected 0")
+    need(0 < eslt["unpriced_days"] < eslt["open_days"], "ESLT.TA: no open day without a price")
+    bond = api.get(f"/symbols/tase/{BOND_FUNDS[0]}")
+    need(
+        bond["info"]["decimals"] == BOND_DECIMALS,
+        f"{BOND_FUNDS[0]} is not shown with {BOND_DECIMALS} decimals",
+    )
+    need(bond["dropped"] > 0, f"{BOND_FUNDS[0]}: no bar dropped (a fund's base price)")
+    return (
+        f"ESLT.TA ({eslt['info']['name']}): daily from {eslt['first']}, 2 decimals, "
+        f"{fmt(eslt['unpriced_days'], 'count')} of {fmt(eslt['open_days'], 'count')} open days "
+        f"with no price, 0 dropped; {BOND_FUNDS[0]}: {BOND_DECIMALS} decimals, "
+        f"{fmt(bond['dropped'], 'count')} bars dropped"
+    )
+
+
+def _splits(api: Api) -> str:
+    before = private(api, "/ledger/transactions", "the ledger")
+    if not before:
+        raise Skip("the ledger is empty: no holding to check splits for")
+    splits = private(api, "/ledger/splits", "Check splits")
+    recorded = {(t["account_id"], t["symbol"], t["day"]) for t in before if t["kind"] == "split"}
+    need(
+        all(
+            p["ratio"] > 0
+            and p["currency"]
+            and (p["account_id"], p["symbol"], p["day"]) not in recorded
+            for p in splits["proposals"]
+        ),
+        "a split to confirm has no ratio or currency, or is in the ledger already",
+    )
+    need(private(api, "/ledger/transactions", "the ledger") == before, "the ledger changed")
+    warned = (
+        "; Yahoo did not answer for a holding (its warning shown)" if splits["warnings"] else ""
+    )
+    return (
+        "Check splits answers: each split to confirm has its ratio, day and currency and is not in "
+        f"the ledger yet; nothing was written{warned}"
+    )
+
+
+def _ledger_returns(api: Api) -> str:
+    def first(values: list[float | None]) -> float | None:
+        return next((v for v in values if v is not None), None)
+
+    def starts_at_one(values: list[float | None]) -> bool:
+        v = first(values)
+        return v is not None and math.isclose(v, 1.0, rel_tol=TOLERANCE)
+
+    view = private(api, "/ledger/performance", "Returns by period")
+    if not view["days"]:
+        raise Skip("the ledger has no transactions: nothing to measure")
+    names = [p["name"] for p in view["periods"]]
+    need(
+        "Since start" in names and set(names) <= {"Since start", "Year to date", "1 year"},
+        "the periods are not Since start, Year to date and 1 year",
+    )
+    need(
+        all(p["twr_yearly"] is None for p in view["periods"] if p["name"] != "Since start"),
+        "a period of a year or less shows a yearly return",
+    )
+    need(starts_at_one(view["growth"]), "the portfolio's growth does not start at 100")
+    need(
+        view["benchmark"] == DEFAULT_BENCHMARK and starts_at_one(view["benchmark_growth"]),
+        f"the default benchmark is not {DEFAULT_BENCHMARK} from 100",
+    )
+    none = private(api, "/ledger/performance?benchmark=", "Returns by period")
+    need(
+        none["benchmark"] is None and not none["benchmark_growth"],
+        "an empty Benchmark still gives one",
+    )
+    qqq = private(api, "/ledger/performance?benchmark=QQQ", "Returns by period")
+    need(
+        qqq["benchmark"] == "QQQ" and starts_at_one(qqq["benchmark_growth"]),
+        "Benchmark QQQ does not replace it",
+    )
+    return (
+        "Returns by period: Since start, Year to date and 1 year (a yearly return only over a "
+        f"year); the portfolio and {DEFAULT_BENCHMARK} both from 100; QQQ replaces it, an empty "
+        "field gives none"
+    )
+
+
+CHECKS: list[Check] = [
+    Check("2 [M0]", "the backups of app.db and bars.db", _backups),
+    Check("65 [AG4]", "a running account's Risk card", _risk_card),
+    Check("78 [AG5]", "the Track record's band", _band),
+    Check("80 [AG5]", "Compare with another forward record", _compare),
+    Check("544 [DT16]", "Odds on a Tel Aviv symbol's intraday bars", _tase_intraday_odds),
+    Check(
+        "686 [DEF1-DEF11]", "the settings in app.db, a research saved before DEF6", _saved_settings
+    ),
+    Check("870 [QB4]", "the research universe's facts", _universe_facts),
+    Check("872 [QB4]", "the research universe loaded", _universe_loaded),
+    Check("876 [QB5+QB9]", "the Relations run's facts", _relations_run),
+    Check("904 [QB8]", "the Ranking board", _board),
+    Check("910 [QB6]", "Beta, Correlation, Relative Strength's benchmark", _benchmarks),
+    Check("928 [QB10]", "Ranking's Spread, gross and net", _spreads),
+    Check("931 [QB10]", "a research-only stock's factors card", _research_only_factors),
+    Check("944 [QB10c]", "Ranking judged on the later plays", _later_half),
+    Check("1249 [AB4]", "the Tel Aviv funds' watchlist in shekels", _funds_watchlist),
+    Check("1250 [AB4]", "the funds' daily bars, nothing carried", _fund_bars),
+    Check("1251 [AB4]", "Data quality's open days with no bar", _unpriced_days),
+    Check("1254 [AB5]", "MFI on crude oil's negative close", _mfi_negative_oil),
+    Check("1358 [DEF12]", "a volume profile drawn before DEF12", _old_volume_profiles),
+    Check("1363 [DEF13]", "the factor card against Significant factor from |t|", _factor_threshold),
+    Check("1449 [UT7]", "the Planner skill's Assumptions", _planner_assumptions),
+    Check("1519 [XY11b]", "Find a Tel Aviv security", _tase_search),
+    Check("1520 [XY11b]", "a Tel Aviv security's card", _tase_preview),
+    Check("1528 [XY12]", "Check splits", _splits),
+    Check("1530 [XY13]", "Returns by period and Growth", _ledger_returns),
+]
 
 
 def run(checks: list[Check], api: Api) -> list[str]:
-    """One line per check, in order: ``PASS``/``FAIL``, its steps, its title and the reason."""
+    """One line per check, in order: ``PASS``/``FAIL``/``SKIP``, its steps, its title and the
+    reason."""
     lines: list[str] = []
     for check in checks:
         started = time.monotonic()
@@ -87,6 +904,8 @@ def run(checks: list[Check], api: Api) -> list[str]:
             verdict, reason = "PASS", check.run(api)
         except Fail as fail:
             verdict, reason = "FAIL", str(fail)
+        except Skip as skip:
+            verdict, reason = "SKIP", str(skip)
         except NotRunningError:
             raise
         except Exception as error:
@@ -97,6 +916,9 @@ def run(checks: list[Check], api: Api) -> list[str]:
 
 
 def main() -> int:
+    reconfigure = getattr(sys.stdout, "reconfigure", None)  # a console's TextIOWrapper
+    if reconfigure is not None:
+        reconfigure(encoding="utf-8")  # the minus and λ, on Windows too
     api = Api(sender())
     try:
         lines = run(CHECKS, api)
@@ -104,7 +926,11 @@ def main() -> int:
         print(NOT_RUNNING)
         return 2
     failed = sum(line.startswith("FAIL") for line in lines)
-    lines.append(f"\n{len(lines) - failed} PASS, {failed} FAIL of {len(lines)} checks.")
+    skipped = sum(line.startswith("SKIP") for line in lines)
+    total = len(lines)
+    lines.append(
+        f"\n{total - failed - skipped} PASS, {failed} FAIL, {skipped} SKIP of {total} checks."
+    )
     lines.append(
         "Paste this report into the Claude session. The steps for your eye are in HANDOFF.md's "
         "pending demo."
