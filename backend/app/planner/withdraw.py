@@ -960,12 +960,9 @@ def _run(  # noqa: PLR0912, PLR0915 - one loop over the months, as the docstring
         grew *= np.divide(value, before, out=np.ones(n), where=before > 0.0)
         cpi = grid.cpi[:, k] / grid.cpi[:, 0]
         # A rule's amount and a dated need rise by the personal inflation too (TY3).
-        need = index if needs is None else index * (1.0 + needs.extra) ** (k / 12.0)
-        spend = (
-            np.zeros(n)
-            if needs is None
-            else needs.spend[k] * cpi * (1.0 + needs.extra) ** (k / 12.0)
-        )
+        lift = 1.0 if needs is None else (1.0 + needs.extra) ** (k / 12.0)
+        need = index * lift
+        spend = np.zeros(n) if needs is None else needs.spend[k] * cpi * lift
         if needs is not None and needs.inflow[k] > 0.0:
             invest(needs.inflow[k] * cpi, k)
             now = account(k)
