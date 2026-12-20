@@ -227,6 +227,9 @@ The same spread is shown for the objective's median, for "Goal met" when the obj
 median real money left. A method the plan cannot run (history's months on an assumed return, say) is a row with
 why, and is left out of the spread. K2's family on a form whose family is normal runs Student-t with the form's
 degrees of freedom (5 by default), so the row differs from the lognormal model; its note says so.
+K2's family and the two regimes run on their typed fields whatever the form's method. A rescale moves only
+history's months, so the modelled methods run without it; every start of history plays neither a crisis first nor
+a rescale, so with either it is left out of the spread. Each row's note says so.
 
 The spread is not a confidence interval: each $P_m$ has its own sampling error (a few points at a thousand
 worlds), and the spread says how much the answer moves when only the assumption behind the worlds changes.
@@ -252,6 +255,32 @@ $\mu = e^{12(0.008333 + 0.000548)} - 1 = 11.25\,\%$.
 
 **A tied shock.** With $\rho = 0.5$, a market shock of +1 and an own shock of −0.4 give the apartment
 $0.5 \cdot 1 + 0.866 \cdot (-0.4) = +0.154$: pulled up by the market, held back by its own bad month.
+
+**Stationary blocks.** With $\lambda = 12$ a block starts afresh in any month with probability
+$1/12 = 8.33\,\%$, and blocks last 12 months on average. With $n = 5$ months of history (0 to 4), a block that starts
+at month 3 and does not end reads months 3, 4, 0, 1, 2, 3: past history's last month into its first. With
+$\lambda = 1$ every month starts a block of its own: single months.
+
+**Rescaled history.** The six months of the estimate above, moved to $\mu^* = 7\,\%$ and $\sigma^* = 16\,\%$:
+$s_L = 11.472\,\%$, so $\sigma^*/s_L = 16 / 11.472 = 1.3947$, and the first month, +3 %, becomes
+$L'_1 = 0.4572\,\% + 1.3947 \cdot (3\,\% - 0.833\,\%) = 3.48\,\%$; the fifth, −4 %, becomes $L'_5 = -6.28\,\%$. The
+estimate of the six moved months is 7 % and 16 % exactly, and they keep their order of size.
+
+**Two assets by the copula.** Monthly returns of 1.5 %, −0.5 %, 1.5 %, −0.5 % for one asset and
+1.9 %, 0.7 %, 0.3 %, −0.9 % for the other have a correlation of exactly 0.6, and each has
+$\mu_i = 1.005^{12} - 1 = 6.17\,\%$ and $\sigma_i = 4.00\,\%$. The square root of their $R$ is
+$R^{1/2} = \begin{pmatrix} 0.949 & 0.316 \\ 0.316 & 0.949 \end{pmatrix}$, so a month with $w = (1, 0)$, a shock
+to the first asset alone, gives $u = (0.949,\ 0.316)$: the second asset is pulled up by the first. With the normal
+family $x_i = u_i$; another family maps each through its quantile.
+
+**Two regimes.** With the defaults a bull month stays with probability 98 % and a bear one with 92 %: a bull market
+lasts $1/(1 - 0.98) = 50$ months on average and a bear one $1/(1 - 0.92) = 12.5$, and
+$\pi_{\text{bull}} = 0.08 / (0.02 + 0.08) = 80\,\%$ of the months are bull, the first month's state drawn the same
+way.
+
+**A crisis first.** A crisis of $C = 2$ months, −10 % then −20 %, before a world that grows 10 % a month, on a plan
+of three months: the levels are 1, 0.90, 0.72, 0.792. The world's own first month follows the crisis, and its last
+two are cut.
 
 **Model risk.** A plan lasts in 90 % of history's starts, 75 % of the block bootstrap's worlds and 60 % of two
 regimes' worlds. The spread is $90\,\% - 60\,\% = 30$ points, above 10, so the table says the answer depends on

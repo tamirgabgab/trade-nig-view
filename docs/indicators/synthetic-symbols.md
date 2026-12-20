@@ -428,6 +428,20 @@ Its returns $-20\,\%$, $+25\,\%$, $+20\,\%$, $-10\,\%$ have $\bar r = 3.75\,\%$ 
 first day becomes $0.0236\,\% + (-20\,\% - 3.75\,\%) \cdot 1.151 / 19.16 = -1.40\,\%$, and the copy is 100, 98.60,
 99.88, 100.88, 100.07.
 
+The same five closes **resampled** (TY5): their four days are the units, $M = 4$.
+
+- **One day at a time**, drawing days 1, 1, 4 and 3: ×1.2, ×1.2, ×1.25, ×0.8, so the copy is
+  100, 120, 144, 180, 144. Day 1 comes twice and day 2 never, and the last close is 144, not 108. Stationary
+  blocks with $B = 1$ start afresh every day, so they are this draw.
+- **Fixed blocks** of $B = 2$ from days 4 and 3: days 4, 1, 3 and 4 (the first block wraps from the range's end to
+  its start), so the copy is 100, 125, 150, 120, 150.
+- **What is left out.** Each of the $M$ draws misses a given day with probability $1 - 1/M$, so a day is missing
+  from the whole copy with probability $(1 - 1/M)^M$: $(1 - 1/10)^{10} = 34.87\,\%$ for ten days, and about
+  $e^{-1} = 36.79\,\%$ for a long range. A bootstrap one day at a time uses about two thirds of the source's days.
+- **By weeks.** Eight bars from Friday 2026-01-02 to Tuesday 2026-01-13 have seven moves: five in the week of
+  Monday 5 January and two in the next, so $M = 2$. A draw of week 2, week 2 and week 1 lays the moves
+  6, 7, 6, 7, 1, 2, 3 and cuts week 1 after its third, so the copy keeps the source's eight dates.
+
 A **twin** of returns whose daily mean is $0.05\,\%$ and standard deviation $1.2\,\%$, normal: with no memory,
 $\sigma = 1.2\,\% \cdot \sqrt{261} = 19.39\,\%$ and $\mu = 1.0005^{260.89} - 1 = 13.93\,\%$. With $\varphi = 0.1$,
 $K = 318.75$, so $\sigma = 1.2\,\% \cdot \sqrt{318.75} = 21.42\,\%$ and the lift raises $\mu$ to $14.40\,\%$: the

@@ -20,6 +20,7 @@ from app.data.synthetic_fit import fit, garch, nll_grid, stats, variances
 from app.data.synthetic_returns import parametric_returns, targets
 from app.models.bars import FloatArray
 from app.models.synthetic import YEAR_BARS, ReturnShape
+from tests.unit.planner.test_learn_examples import shows
 
 
 def draws(n: int = 20_000, seed: int = 1, **shape: Any) -> FloatArray:
@@ -158,6 +159,7 @@ def test_the_learn_pages_twin_example(memory: float, vol: float, mean: float) ->
     # the daily mean by under 2e-7.
     assert t.m == pytest.approx(0.0005, abs=2e-7)
     assert math.sqrt(t.gamma0) == pytest.approx(0.012, rel=3e-4)
+    shows("synthetic-symbols", f"= {vol:.2f}\\,\\%$", f"{mean:.2f}\\,\\%$")
 
 
 def test_a_range_that_does_not_move_is_refused() -> None:

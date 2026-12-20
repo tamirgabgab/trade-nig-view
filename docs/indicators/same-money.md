@@ -115,6 +115,13 @@ rent, puts in nothing more.
 on day 30. Then $F = 10{,}000$ on both days, and each option puts in ₪20,000: its own deposit on one day and a
 top-up on the other. The page warns when this adds more than 0.5 % to the money put in.
 
+**Every option ranked** (TY7, the formulas under "Three or four options" below). Options A, B and C score
+(3, 2, 1), (1, 3, 2) and (2, 1, 3) in three worlds. Each is best in one world, so $P(\text{best})$ is
+**33.33 %** each, and $P(A > B)$, $P(B > C)$ and $P(C > A)$ are all **66.67 %**: a circle. A fourth world of
+(3, 3, 1), A and B tied at the top, gives each of them half of it:
+$P(\text{best}_A) = P(\text{best}_B) = (1 + 0.5)/4 = 37.50\,\%$ and 25.00 % for C;
+$P(A > B) = (2 + 0.5)/4 = 62.50\,\%$, while $P(B > C)$ is 75.00 % and $P(C > A)$ 50.00 %.
+
 ## How to read it
 
 - **"Put in by each"** is $\sum F(d)$: one number, because it is the same for both options.

@@ -37,6 +37,7 @@ from app.data.validate import validate_bars
 from app.models.bars import SECONDS_PER_DAY, BarFrame, FloatArray, IntArray
 from app.models.synthetic import Interval, Method, ShuffleDefinition
 from tests.unit.data.test_synthetic_shuffle import days, definition, source
+from tests.unit.planner.test_learn_examples import shows
 
 METHODS: tuple[Method, ...] = get_args(Method)
 INTERVALS: tuple[Interval, ...] = get_args(Interval)
@@ -322,6 +323,8 @@ def test_the_learn_pages_rescaled_example() -> None:
     np.testing.assert_allclose(
         got.frame.close, [100.0, 98.5968, 99.8788, 100.8773, 100.0679], atol=1e-4
     )
+    shown = [f"{c:.2f}" for c in got.frame.close]
+    shows("synthetic-symbols", f"100, {shown[1]},", ", ".join(shown[2:]))
 
 
 def test_a_copy_far_below_its_source_gains_price_digits() -> None:

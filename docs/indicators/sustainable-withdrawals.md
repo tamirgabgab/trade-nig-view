@@ -199,6 +199,15 @@ only 600,000; ₪5,000 lasts in both. So:
 | 100 % (both) | **5,000** |
 | 50 % (one of two) | **10,000** |
 
+The **capital needed** for ₪5,000 a month in the same two worlds: the one that never moves needs
+$120 \times 5{,}000 = 600{,}000$, and the one that halves needs twice that, since only half of it is left after the
+first month.
+
+| Target share $\alpha$ | Capital needed |
+|---|---|
+| 100 % (both) | **1,200,000** |
+| 50 % (one of two) | **600,000** |
+
 The order of the months, taxes aside: 100,000 in a market that rises 50 % and then falls 50 %, and the same two
 months the other way round.
 

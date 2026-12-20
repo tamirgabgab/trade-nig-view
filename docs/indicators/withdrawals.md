@@ -219,7 +219,21 @@ That is 14,285.71 below the target, so $w = -1{,}190.48$: with a cap of 1,500 a 
 of the second year, the account is back at **900,000** in month 25, and nothing more is taken or put in. With a cap
 of 1,000 month 13 asks for more than the cap, and the plan fails on **2031-02-15**.
 
-All three can be retyped in the Withdraw tab: "An assumed yearly return" at 0 %, the Market tab's fees at 0.
+**The targets that last** (TY1). ₪1,000,000, all of it cost, on a world that does not move, decided once a year,
+with a least of −2,000, a cap of 1,000 a month and a floor of ₪800,000. A target below the floor fails: the
+year's withdrawals take the account down to the target by month 12. A target above the account lasts while the
+year's injections, at most 1,000 a month, can bring the account up to it:
+$1{,}000{,}000 + 12 \times 1{,}000 = 1{,}012{,}000$. So the targets that last run from **800,000** to **1,012,000**,
+each found to a thousandth of it.
+
+**Money in, repeats and a personal inflation** (TY3). From 1,200,000 at a fixed 5,000 a month, flat, no tax,
+**100,000** in month 6 is bought at the start of its month, and the year ends at **1,240,000** instead of
+1,140,000. A need dated 2030-06-01 and again every two years, in a plan from 2030-01-15, falls on the first month
+date on or after it, **2030-06-15**: months **5**, **29** and **53** of a five-year plan. A personal inflation of
+2 % a year above a flat CPI raises a fixed 10,000 to $10{,}000 \times 1.02^{6/12} = 10{,}099.50$ in month 6 and
+to **10,200** in month 12, and a need of 100,000 in month 24 to $100{,}000 \times 1.02^2 = 104{,}040$.
+
+All of them can be retyped in the Withdraw tab: "An assumed yearly return" at 0 %, the Market tab's fees at 0.
 
 ## How to read it
 

@@ -30,6 +30,7 @@ from app.planner.withdraw import (
     run_parts,
 )
 from app.planner.withdraw_study import stack, targets
+from tests.unit.planner.test_learn_examples import shows
 from tests.unit.planner.test_withdraw import grid, world
 from tests.unit.planner.test_withdraw_home import flows, home
 from tests.unit.planner.test_withdraw_lots import some_lots
@@ -531,10 +532,21 @@ def test_the_learn_pages_worked_example(cap: float, fails: int | None) -> None:
     assert result.sold[1] == pytest.approx(100_000 / 12 / 0.875)
     assert result.balance[12] == pytest.approx(885_714.2857142857)
     assert result.depleted == fails
+    tax = float(result.tax[1:13].sum())
+    shows(
+        "withdrawals",
+        f"**{result.net[1]:,.2f}**",
+        f"= {result.sold[1]:,.2f}$".replace(",", "{,}"),
+        f"**{tax:,.2f}**",
+        f"**{result.balance[12]:,.2f}**",
+        f"$w = -{(900_000 - result.balance[12]) / 12:,.2f}$".replace(",", "{,}"),
+    )
     if fails is None:
         assert result.injected[13:25] == pytest.approx([14_285.714285714286 / 12] * 12)
         assert result.balance[24] == pytest.approx(900_000)
         assert result.net[25:] == pytest.approx([0.0] * 12, abs=1e-6)
+    else:
+        shows("withdrawals", f"of {cap:,.0f} month {fails} asks for more than the cap")
 
 
 def window_run(start: float, low: float, high: float | None) -> Callable[[Plan], Many]:

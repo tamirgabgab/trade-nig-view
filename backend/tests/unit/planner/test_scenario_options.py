@@ -14,6 +14,7 @@ from hypothesis.extra.numpy import arrays
 from app.planner.deposits import Deposit
 from app.planner.scenario import Side, run_options, run_pair
 from app.planner.study import best_of, ranking, win_probability
+from tests.unit.planner.test_learn_examples import shows
 from tests.unit.planner.test_scenario import END, FLAT_CPI, START, account, home
 
 
@@ -53,6 +54,12 @@ def test_the_learn_page_example_a_and_b_among_three_are_not_a_and_b_alone() -> N
     three = run_options([a, Side(account=account()), c], END, FLAT_CPI)
     assert [o.top_up.sum() for o in three.options] == [100_000, 500_000, 0]
     assert [alone.x.top_up.sum(), alone.y.top_up.sum()] == [0, 400_000]
+    shows(
+        "same-money",
+        "$F = 500{,}000$: A invests a top-up of",
+        "₪100,000 beside its apartment, B invests ₪500,000 and C nothing more.",
+        "$F = 400{,}000$: A no top-up and B ₪400,000.",
+    )
 
 
 def test_the_pair_names_x_and_y() -> None:
