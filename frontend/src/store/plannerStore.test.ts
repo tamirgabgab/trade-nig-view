@@ -104,6 +104,68 @@ describe('toRequest', () => {
   });
 });
 
+describe('toMarketRequest’s deposit rule (TY4)', () => {
+  const yearly = { ...DEFAULT_FORM.taxes, timing: 'yearly' as const };
+
+  it('sends none as typed, and Compare’s request never has one', () => {
+    expect(toMarketRequest(DEFAULT_FORM)).toMatchObject({ deposit_rule: null, glide: null });
+    const dip: PlannerForm = { ...DEFAULT_FORM, rule: { ...DEFAULT_FORM.rule, kind: 'dip' } };
+    expect(toRequest(dip)).not.toHaveProperty('deposit_rule');
+    expect(toMarketRequest(dip).deposit_rule).toEqual({
+      kind: 'dip',
+      return_pct: 5,
+      real: true,
+      most_times: 3,
+      sell: false,
+      fall_pct: 10,
+      share_pct: 100,
+      spread_pct: 0.5,
+      interest_tax_pct: 15,
+    });
+  });
+
+  it('sells above the path only with the tax by year', () => {
+    const rule = { ...DEFAULT_FORM.rule, kind: 'value_averaging' as const, sell: true };
+    expect(toMarketRequest({ ...DEFAULT_FORM, rule }).deposit_rule?.sell).toBe(false);
+    expect(toMarketRequest({ ...DEFAULT_FORM, rule, taxes: yearly }).deposit_rule?.sell).toBe(true);
+  });
+
+  it('glides to each named asset’s sale-day weight, its weight now when it has none', () => {
+    const form: PlannerForm = {
+      ...DEFAULT_FORM,
+      assets: [
+        { symbol: 'SPY', weight: 60, currency: 'USD', dividendYield: 0, glide: 20 },
+        { symbol: ' ', weight: 5, currency: 'USD', dividendYield: 0, glide: 99 },
+        { symbol: 'TLT', weight: 40, currency: 'USD', dividendYield: 0 },
+      ],
+      rule: { ...DEFAULT_FORM.rule, glide: true, steps: true },
+    };
+    expect(toMarketRequest(form)).toMatchObject({
+      deposit_rule: null,
+      glide: { weights: [20, 40], steps: true },
+    });
+  });
+
+  it('has the backend’s defaults', () => {
+    const spec = JSON.parse(openapi) as {
+      components: {
+        schemas: { DepositRuleIn: { properties: Record<string, { default: unknown }> } };
+      };
+    };
+    const defaults = Object.fromEntries(
+      Object.entries(spec.components.schemas.DepositRuleIn.properties).map(([k, v]) => [
+        k,
+        v.default,
+      ]),
+    );
+    const rule = { ...DEFAULT_FORM.rule, kind: 'value_averaging' as const };
+    expect(toMarketRequest({ ...DEFAULT_FORM, rule }).deposit_rule).toEqual({
+      ...defaults,
+      kind: 'value_averaging',
+    });
+  });
+});
+
 describe('sanitizePersisted', () => {
   it('keeps a saved form and drops anything else', () => {
     const saved = { form: { ...DEFAULT_FORM, end: '2030-01-01' } };
@@ -132,6 +194,22 @@ describe('sanitizePersisted', () => {
     const form = sanitizePersisted({ form: older }).form;
     expect(form.end).toBe('2030-01-01');
     expect(form.vehicles).toEqual(DEFAULT_FORM.vehicles);
+  });
+
+  it('loads a form saved before the deposit rules buying as typed, and mends a bad kind', () => {
+    const older: Record<string, unknown> = { ...DEFAULT_FORM, end: '2030-01-01' };
+    delete older['rule'];
+    const form = sanitizePersisted({ form: older }).form;
+    expect(form.end).toBe('2030-01-01');
+    expect(form.rule).toEqual(DEFAULT_FORM.rule);
+    const bad = {
+      ...DEFAULT_FORM,
+      rule: { ...DEFAULT_FORM.rule, kind: 'martingale', fallPct: 20 },
+    };
+    expect(sanitizePersisted({ form: bad }).form.rule).toEqual({
+      ...DEFAULT_FORM.rule,
+      fallPct: 20,
+    });
   });
 
   it('loads a form saved before DEF5 whole, with no dollar source of its own', () => {

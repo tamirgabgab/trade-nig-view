@@ -8,6 +8,8 @@ import { PlannerTable } from './PlannerTable.tsx';
 import { PlannerAssets } from './PlannerAssets.tsx';
 import { PlannerAssetsTable } from './PlannerAssetsTable.tsx';
 import { PlannerDeposits } from './PlannerDeposits.tsx';
+import { PlannerDepositRule } from './PlannerDepositRule.tsx';
+import { PlannerDepositRuleResult } from './PlannerDepositRuleResult.tsx';
 import { PlannerDepositsTable } from './PlannerDepositsTable.tsx';
 import { PlannerHeading } from './PlannerHeading.tsx';
 import { datesIn } from '../components/calendar.ts';
@@ -136,6 +138,7 @@ export function PlannerMarket({ hidden }: { hidden: boolean }) {
           <PlannerPortfolioStart target="market" />
           <PlannerAssets />
           <PlannerDeposits />
+          <PlannerDepositRule />
           <PlannerOptions />
           <PlannerVehicles />
           <PlannerInflation />
@@ -189,6 +192,12 @@ export function PlannerMarket({ hidden }: { hidden: boolean }) {
               fxSource={result.fx_source}
             />
             <PlannerLearn page="xirr">Yearly return (XIRR)</PlannerLearn>
+            {result.deposit_rule != null && (
+              <>
+                <PlannerDepositRuleResult result={result.deposit_rule} />
+                <PlannerLearn page="deposit-rules">Deposit rules</PlannerLearn>
+              </>
+            )}
           </>
         )}
         {assets !== null && (

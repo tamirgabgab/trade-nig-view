@@ -1,7 +1,7 @@
 import { create } from 'zustand';
 import { createJSONStorage, persist } from 'zustand/middleware';
 
-import type { EquityPlanRequest, MarketRequest } from '../api/planner.ts';
+import type { DepositRuleIn, EquityPlanRequest, MarketRequest } from '../api/planner.ts';
 import { plansRequest } from '../planner/equityPlan.ts';
 import { sanitizeObjective, type Objective } from '../planner/objective.ts';
 import { DEFAULT_SIMULATION, type SimulationSettings } from '../planner/simulation.ts';
@@ -39,6 +39,8 @@ export interface PlannerAsset {
   dividendYield: number;
   /** Tax withheld abroad on its dividends in %; absent in forms saved before M4. */
   withheld?: number;
+  /** Its weight on the sale day when the glide path is on (TY4); absent: its weight now. */
+  glide?: number;
 }
 
 export interface PlannerDeposit {
@@ -90,6 +92,36 @@ export interface VehicleTerms {
   gains: number;
 }
 
+/** How the deposits are bought (TY4, ADR 0205): as typed, along a value path, or kept in cash
+ *  for a fall; and the glide path from today's weights to the assets' `glide` ones. */
+export interface DepositRuleForm {
+  kind: DepositRuleIn['kind'];
+  returnPct: number;
+  real: boolean;
+  mostTimes: number;
+  sell: boolean;
+  fallPct: number;
+  sharePct: number;
+  spreadPct: number;
+  interestTaxPct: number;
+  glide: boolean;
+  steps: boolean;
+}
+
+export const DEFAULT_RULE: DepositRuleForm = {
+  kind: 'as_typed',
+  returnPct: 5,
+  real: true,
+  mostTimes: 3,
+  sell: false,
+  fallPct: 10,
+  sharePct: 100,
+  spreadPct: 0.5,
+  interestTaxPct: 15,
+  glide: false,
+  steps: false,
+};
+
 /** The market side's inputs (percentages in %, money in shekels). */
 export interface PlannerForm {
   assets: PlannerAsset[];
@@ -125,6 +157,7 @@ export interface PlannerForm {
   vehicles: { on: boolean; study: VehicleTerms; provident: VehicleTerms };
   /** The Equity tab's sales and refunds added as deposits (ES5). */
   equity: boolean;
+  rule: DepositRuleForm;
 }
 
 export const DEFAULT_FORM: PlannerForm = {
@@ -169,6 +202,7 @@ export const DEFAULT_FORM: PlannerForm = {
     },
   },
   equity: false,
+  rule: DEFAULT_RULE,
 };
 
 /** The seed of "draw at random": fixed, so a run can be repeated. */
@@ -253,6 +287,37 @@ export function toMarketRequest(form: PlannerForm): MarketRequest {
     ...toRequest(form),
     vehicles: on ? { study_fund: terms(study), provident_fund: terms(provident) } : null,
     equity: equityOf(form),
+    ...ruleOf(form),
+  };
+}
+
+/** The deposit rule and the glide path of the Market tab and Withdraw's plan (TY4); Compare's
+ *  options keep their deposits as typed. Selling above the path is a choice of the tax by year. */
+function ruleOf(form: PlannerForm): Pick<MarketRequest, 'deposit_rule' | 'glide'> {
+  const r = form.rule;
+  return {
+    deposit_rule:
+      r.kind === 'as_typed'
+        ? null
+        : {
+            kind: r.kind,
+            return_pct: r.returnPct,
+            real: r.real,
+            most_times: r.mostTimes,
+            sell: r.sell && form.taxes.timing === 'yearly',
+            fall_pct: r.fallPct,
+            share_pct: r.sharePct,
+            spread_pct: r.spreadPct,
+            interest_tax_pct: r.interestTaxPct,
+          },
+    glide: r.glide
+      ? {
+          weights: form.assets
+            .filter((a) => a.symbol.trim() !== '')
+            .map((a) => a.glide ?? a.weight),
+          steps: r.steps,
+        }
+      : null,
   };
 }
 
@@ -641,7 +706,13 @@ export function readForm(form: unknown): PlannerForm | null {
     (Object.keys(DEFAULT_FORM) as (keyof PlannerForm)[]).every(
       // A form saved before the savings vehicles (M5) or the Equity tab's sales (ES5) has
       // none: it loads with them off. One saved before DEF5 has no dollar source: null.
-      (key) => key in form || key === 'vehicles' || key === 'equity' || key === 'fxSource',
+      // One saved before the deposit rules (TY4) buys its deposits as typed.
+      (key) =>
+        key in form ||
+        key === 'vehicles' ||
+        key === 'equity' ||
+        key === 'fxSource' ||
+        key === 'rule',
     );
   if (!ok) return null;
   const read = form as unknown as PlannerForm;
@@ -660,7 +731,15 @@ export function readForm(form: unknown): PlannerForm | null {
     vehicles: readVehicles(form['vehicles']),
     equity: form['equity'] === true,
     fxSource: readFxChoice(form['fxSource']),
+    rule: readRule(form['rule']),
   };
+}
+
+const RULE_KINDS: readonly DepositRuleForm['kind'][] = ['as_typed', 'value_averaging', 'dip'];
+
+function readRule(stored: unknown): DepositRuleForm {
+  const read = sameKinds(DEFAULT_RULE, stored);
+  return RULE_KINDS.includes(read.kind) ? read : { ...read, kind: 'as_typed' };
 }
 
 /** The old default ceiling (M5, secondary sources): a form saved with it takes the official one. */

@@ -238,6 +238,68 @@ describe('PlannerMarket', () => {
     });
   });
 
+  it('buys the deposits by a rule on request and sets it beside plain deposits (TY4)', async () => {
+    const user = userEvent.setup();
+    let sent: Record<string, unknown> = {};
+    const side = { deposited: 188_500, taken: 0, net_value: 380_000, xirr_net: 0.126 };
+    const rule = {
+      kind: 'value_averaging',
+      rule: { ...side, taken: 12_000, net_value: 390_000 },
+      plain: side,
+      decided: 119,
+      cash: 0,
+      interest: 0,
+      interest_tax: 0,
+      bought: 0,
+      sales: [{ date: '2022-03-31', amount: 12_000 }],
+    };
+    stubApi({
+      '/api/planner/market': (_url, init) => {
+        sent = JSON.parse(init?.body as string) as Record<string, unknown>;
+        return jsonResponse({
+          ...RESULT,
+          deposit_rule: sent['deposit_rule'] === null ? null : rule,
+        });
+      },
+    });
+    renderWithQuery(<PlannerMarket hidden={false} />);
+    await user.click(screen.getByRole('button', { name: 'Run' }));
+    await screen.findByText('Net value on 02/01/2025');
+    expect(sent).toMatchObject({ deposit_rule: null, glide: null });
+    expect(screen.queryByRole('table', { name: 'Deposit rule' })).not.toBeInTheDocument();
+
+    await user.selectOptions(
+      screen.getByRole('combobox', { name: 'Each deposit is bought' }),
+      'value_averaging',
+    );
+    // Selling above the path waits for the tax by year.
+    expect(screen.getByRole('checkbox', { name: /Sell above the path/ })).toBeDisabled();
+    await user.click(
+      screen.getByRole('checkbox', { name: 'Glide to other weights by the sale day' }),
+    );
+    const weight = screen.getByRole('spinbutton', { name: 'SPY weight on the sale day' });
+    await user.clear(weight);
+    await user.type(weight, '40');
+    await user.click(screen.getByRole('button', { name: 'Run' }));
+
+    const table = await screen.findByRole('table', { name: 'Deposit rule' });
+    const rows = within(table).getAllByRole('row');
+    expect(rows.map((row) => row.textContent)).toEqual([
+      'Value averagingEqual deposits',
+      'Deposited₪188,500.00₪188,500.00',
+      'Sold above the path₪12,000.00₪0.00',
+      'Net value₪390,000.00₪380,000.00',
+      'Yearly return, net12.60%12.60%',
+    ]);
+    expect(screen.getByRole('table', { name: 'Sold above the path' })).toHaveTextContent(
+      '31/03/2022₪12,000.00',
+    );
+    expect(sent).toMatchObject({
+      deposit_rule: { kind: 'value_averaging', sell: false },
+      glide: { weights: [40], steps: false },
+    });
+  });
+
   it('shows a date error under its field, and the fix moves the dates without running', async () => {
     const user = userEvent.setup();
     let runs = 0;

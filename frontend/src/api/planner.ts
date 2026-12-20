@@ -5,6 +5,8 @@ import { apiGet, apiPost, isRecord, type Schemas } from './client.ts';
 export type MarketRequest = Schemas['MarketRequest'];
 /** The market account's result: summary, a row per deposit, the value path. */
 export type MarketResult = Schemas['MarketResponse'];
+export type DepositRuleIn = Schemas['DepositRuleIn'];
+export type DepositRuleResult = Schemas['DepositRuleOut'];
 export type AssetDepth = Schemas['AssetDepth'];
 export type DepositRow = Schemas['DepositOut'];
 export type MarketSummary = Schemas['Summary'];
