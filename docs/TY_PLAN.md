@@ -351,6 +351,24 @@ and the highest only when the least is below minus the cap (otherwise the cap ne
 lasts too). The fixed and percent rules give the same numbers bit for bit; the lots' running totals are kept lazily
 up to the last slot used, which a target run needed for speed.
 
+## Answers (2026-12-20, before TY6)
+Every answer is the recommended option.
+
+| Question | Answer |
+|---|---|
+| The families | All of K2's (Student-t, skew-normal, Laplace, uniform, AR(1), GARCH(1,1), Merton jumps) at monthly steps, and a separate two-state regime switch: bull 14 %/14 % staying 98 % a month, bear −20 %/25 % staying 92 %. |
+| The parameters | μ and σ measured on history; the family's other fields typed with K2's defaults; each value shown with its source. |
+| Several assets | Each asset at its own μ and σ, one family for all, tied by a Gaussian copula of their monthly returns' correlation, in shekels; the regimes are one market for the whole mix. |
+| History's sources | Stationary blocks (Block is the mean length) and single months beside today's bootstrap, and an optional rescale to a typed yearly μ and σ by one affine map computed on history; no permutation. |
+| The crises | The full list (US 1973-74, 2000-02, the lost decade 2000-09, 2007-09, 2020, 2022; Israel 2001-03, 2008, 1983-85 and the real fall of dwelling prices 1997-2008) and a typed window. |
+| What a crisis plays | Every series of the plan; a series missing in the window greys the crisis, naming the series and its first month. |
+| Where it goes | First, then the same world from its own first month, cut to the plan's length. |
+| The CPI and the shekel after it | As the plan sets them today; stated as an assumption. In the crisis they play their own history. |
+
+Found in the round (ADR 0204): a measured μ and σ are not held to K2's typed bounds (a money-market fund, a coin);
+an apartment of an assumed value grows at its median through a crisis; both phases play no crisis and refuse the
+mean's uncertainty with a typed or modelled mean. Today's methods give the same worlds bit for bit.
+
 ## Answers (2026-12-20, before TY2 and TY3)
 TY2 and TY3 run in one session, as the plan joins them.
 

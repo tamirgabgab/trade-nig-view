@@ -124,6 +124,90 @@ $$
 
 It is a modelled series with $\mu = 0$: on average the apartment still follows its index, but it wanders around it.
 
+### More ways to draw a world (TY6)
+
+The method select has four more ways, each beside the two above.
+
+**Stationary blocks.** A block starts afresh each month with probability $1/\lambda$, at a month drawn evenly, and
+runs on past history's last month into its first:
+
+$$
+j(k) = \begin{cases} h_{\text{new}} & \text{with probability } 1/\lambda \\ \big(j(k-1) + 1\big) \bmod n & \text{otherwise} \end{cases}
+$$
+
+Block lengths are geometric with mean $\lambda$, so no month is more likely than another to start or end one.
+**Single months** is the same with $\lambda = 1$: every month drawn on its own, so nothing lasts longer than chance
+makes it.
+
+**History rescaled to a typed mean and volatility.** With the mix's monthly log growth $L_j$, mean $\bar L$ and
+yearly volatility $s_L = \operatorname{sd}(L)\sqrt{12}$, every month of history is moved by one map:
+
+$$
+L'_j = \frac{\ln(1 + \mu^*)}{12} - \frac{\sigma^{*2}}{24} + \frac{\sigma^*}{s_L}\,\big(L_j - \bar L\big)
+$$
+
+| Symbol | Meaning | Units / typical range |
+|---|---|---|
+| $\mu^*$ | the field "Rescaled mean % a year" | per year, 0 % to 10 % |
+| $\sigma^*$ | the field "Rescaled volatility % a year" | per year, 10 % to 25 % |
+
+The estimate of the section above, applied to $L'$, gives exactly $(\mu^*, \sigma^*)$. The months keep their order
+of size and the companions they had (the CPI, the shekel), only the mix's growth is moved; one world, a few
+dozen months, does not hit the targets exactly.
+
+**K2's family on each asset.** Each asset $i$ of the mix is drawn at its own yearly mean $\mu_i$ and volatility
+$\sigma_i$, measured on the months the assets share ($\mu_i = (1 + \bar r_i)^{12} - 1$ and
+$\sigma_i = \operatorname{sd}(r_i)\sqrt{12}$ of its monthly simple returns $r_i$), from K2's family of shocks and its
+layers (memory, volatility clustering, jumps). The assets move together through a Gaussian copula:
+
+$$
+u = R^{1/2} w, \qquad x_i = F^{-1}\big(\Phi(u_i)\big)
+$$
+
+| Symbol | Meaning | Units / typical range |
+|---|---|---|
+| $w$ | independent standard normals, one per asset a month | — |
+| $R$ | the correlation of the assets' monthly returns over their shared history | −1 to 1 |
+| $\Phi$ | the standard normal's distribution function | — |
+| $F^{-1}$ | the family's standardised quantile (normal, Student-t, uniform, Laplace, skew-normal) | — |
+| $x_i$ | asset $i$'s shock that month, before memory, GARCH and jumps scale it | — |
+
+So each asset keeps its family's tails, and two assets that rose together in history still tend to. Unticking
+"Estimate the market from the mix's history" draws one market at the typed mean and volatility instead.
+
+**Two regimes.** One market in shekels whose month is in a bull or a bear state $s_k$, each a lognormal of its own
+(the formula of "A modelled series" with that state's $\mu_s$ and $\sigma_s$). A month stays in its state with
+probability $p_s$, and the first month's state is drawn by the chain's long-run share:
+
+$$
+\pi_{\text{bull}} = \frac{1 - p_{\text{bear}}}{(1 - p_{\text{bull}}) + (1 - p_{\text{bear}})}
+$$
+
+| Symbol | Meaning | Units / typical range |
+|---|---|---|
+| $\mu_s, \sigma_s$ | "Bull mean / volatility % a year", "Bear …" | 14 % / 14 % and −20 % / 25 % by default |
+| $p_s$ | "Bull stays % a month", "Bear stays % a month" | 98 % and 92 % by default |
+
+A state that stays with probability $p$ lasts $1/(1 - p)$ months on average: 50 months of bull and 12.5 of bear by
+default, a bull market 80 % of the time.
+
+**A crisis first.** The months of a historical crisis are every world's first months for each series the plan uses
+(each asset in shekels, the CPI, the shekel, the dwelling index, the Bank of Israel rate), then the same world from
+its own first month, its end cut to the plan's length:
+
+$$
+\text{world}^{\text{crisis}}_k = \begin{cases} \text{history}_{c_0 + k} & k < C \\ \text{world}_{k - C} & k \ge C \end{cases}
+$$
+
+| Symbol | Meaning | Units / typical range |
+|---|---|---|
+| $c_0$ | the crisis's first month in history (or "Crisis starts") | a month, 1973 to today |
+| $C$ | its length (or "Crisis months") | months, 2 to 132 in the list |
+| $\text{world}_k$ | month $k$ of the same world drawn without the crisis | — |
+
+Without the crisis the same world starts on the plan's first day, so the table "With and without the crisis"
+compares the same draws.
+
 ## Worked example
 
 **One step.** A market with $\mu = 7\,\%$ and $\sigma = 16\,\%$:
@@ -199,8 +283,14 @@ than a block survives. The price is a jump where two blocks meet, most visible i
 
 ## Limits
 
-- **The model has no crashes and no memory.** Real markets have fat tails and volatility that comes in bursts; a
-  lognormal with independent months has neither. It also pays no dividend tax: its growth is the total return.
+- **The lognormal model has no crashes and no memory.** Real markets have fat tails and volatility that comes in
+  bursts; a lognormal with independent months has neither (K2's family can have both, at the price of parameters
+  typed by you). A modelled market pays no dividend tax: its growth is the total return.
+- **K2's family measures each asset on the months the assets share.** A mix with a young asset is measured on its
+  short history only, and the copula ties the assets only by their correlation, not by their joint crashes.
+- **The regimes are typed, not measured.** The defaults are a plausible market, not an estimate.
+- **A crisis is one history.** It shows what that path did to this plan; it is not the worst that can happen, and
+  the next crisis will not repeat it.
 - **The bootstrap cannot leave history.** Its worst world is made of the worst blocks that really happened.
 - **The rate jumps between blocks.** A world can step from a 10 % rate to a 0.25 % rate in one month.
 - **The correlation ties only two modelled series.** With a resampled market the months are history's own, and

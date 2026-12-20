@@ -439,6 +439,11 @@ user's machine.
 - Needs and income in Withdraw (TY3): one Born on for the tab, a net indexed pension from an age, a personal
   inflation, dated needs and money in (once or every N years); the horizon an income lasts and the capital it needs
   at the share asked.
+- More ways to draw the simulated worlds in Compare, Withdraw and both phases (TY6): stationary blocks, single
+  months, history rescaled to a typed mean and σ, K2's family on each asset (its own measured mean and σ, a Gaussian
+  copula of their correlation) or as one typed market, and two regimes (a bull and a bear market); a crisis of ten
+  (US 1973-74 to 2022, Israel 1983-85 to 2008) or a window of your own played first by every series of the plan,
+  with a table of the same worlds with and without it.
 - Every Planner tab says what it answers before a run; a date the data cannot reach is marked under its field
   with a button that moves it to the first date that works; the results lead with the net value on the sale day,
   three numbers beside it and three groups.

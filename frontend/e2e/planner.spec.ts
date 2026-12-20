@@ -393,6 +393,36 @@ test('planner: a simulation of the comparison, its distribution and the handles 
   await expect(card('Modelled market')).toContainText('6.00% a year, σ 15.00%');
 });
 
+test('planner: TY6’s ways to draw the worlds, and a crisis played first', async ({ page }) => {
+  await page.getByRole('button', { name: 'Planner', exact: true }).click();
+  const planner = page.getByRole('region', { name: 'Planner' });
+  await planner.getByLabel('Ticker 1').fill('aapl');
+  await planner.getByLabel('Convert dollar assets by the USD/ILS rate').uncheck();
+  await planner.getByRole('tab', { name: 'Compare' }).click();
+  const compare = planner.getByRole('tabpanel', { name: 'Compare' });
+  await compare.getByLabel('Worlds').fill('40');
+
+  // K2's family on each asset: its own fields, and its name in the heading.
+  await compare.getByLabel('Simulation method').selectOption('families');
+  await expect(compare.getByLabel('Family', { exact: true })).toHaveValue('normal');
+  await compare.getByRole('button', { name: 'Simulate' }).click();
+  await expect(
+    compare.getByRole('heading', { name: 'Simulation: 40 worlds, K2’s family, seed 1' }),
+  ).toBeVisible();
+
+  // A crisis the data cannot play is greyed, with why; one it can runs beside the same worlds
+  // without it.
+  const crisis = compare.getByLabel('A crisis first');
+  await expect(
+    crisis.getByRole('option', { name: /dot-com crash \(AAPL starts 12\/2001/ }),
+  ).toBeDisabled();
+  await crisis.selectOption('us-2007');
+  await compare.getByRole('button', { name: 'Simulate' }).click();
+  const effect = compare.getByRole('table', { name: 'With and without the crisis' });
+  await expect(effect).toBeVisible();
+  await expect(effect.getByRole('row', { name: /P\(apartment > market\)/ })).toBeVisible();
+});
+
 test('planner: two options of their own, a saved scenario and a CSV file', async ({ page }) => {
   await page.getByRole('button', { name: 'Planner', exact: true }).click();
   const planner = page.getByRole('region', { name: 'Planner' });

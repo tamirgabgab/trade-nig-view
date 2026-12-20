@@ -1,4 +1,4 @@
-"""TY6's ways to draw a Planner simulation's worlds (ADR 0203): the request fields Compare,
+"""TY6's ways to draw a Planner simulation's worlds (ADR 0204): the request fields Compare,
 Withdraw and the retirement share, the ``WorldSpec`` they make, and the crises a plan can play.
 
 The methods: history's months in fixed blocks (``bootstrap``, as before), in blocks of a random

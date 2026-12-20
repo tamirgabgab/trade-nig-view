@@ -250,6 +250,27 @@ it has none). See [Same money](learn:same-money).
   from it in blocks in both methods, and what it assumes is drawn from its mean and spread, whatever its "draw a
   path" box says; the Bank of Israel rate jumps where blocks meet. **Simulate** runs the plan in every world;
   under the buttons a bar shows its share done and the time left, and **Cancel** stops it.
+- More ways to draw the worlds (TY6), in the same **Simulation method** select: **Stationary bootstrap** (blocks of
+  a random length, **Block length (months)** on average) and **Single months** (history month by month, so no slump
+  lasts longer than chance makes it), both still the mix's own history; **K2's family** (each asset of the mix drawn
+  from a **Family**, normal, Student-t with its **Degrees of freedom ν**, uniform, Laplace or skew-normal with its
+  **Skew α**, and the layers **Memory φ (AR(1))**, **Jumps a year λ** with **Jump mean %** and **Jump spread %**,
+  **GARCH α (shock)** and **GARCH β (persistence)**, each at its own mean and volatility measured on the history the
+  assets share, tied by their correlation; with **Estimate the market from the mix's history** unticked, one market
+  at the typed mean and volatility replaces the mix); **Two regimes** (one market that switches between a bull and
+  a bear state: **Bull mean % a year**, **Bull volatility % a year**, **Bull stays % a month** and the same for the
+  bear, typed, not measured). With history's methods, **Rescale history's months to a typed mean and volatility**
+  moves every month by one map, so the drawn months keep their order of good and bad but reach **Rescaled mean % a
+  year** and **Rescaled volatility % a year**.
+- **A crisis first:** a crisis of the list (the US: 1973-74, 2000-02, the lost decade 2000-09, 2007-09, 2020, 2022;
+  Israel: 2001-03, 2008, 1983-85 and the real fall of dwelling prices 1997-2008) or **A window of my own** (**Crisis
+  starts** and **Crisis months**). Every world starts with what each series of the plan did then (the mix, the CPI,
+  the shekel, the dwelling index, the Bank of Israel rate), and the world follows from its own first month, cut to
+  the plan's length; an apartment of an assumed value grows at its median through it. A crisis the plan's data does
+  not reach is greyed, with the series and its first month; one is refused with a rate and inflation scenario, and
+  with an assumed return. **Simulate** then also runs the same worlds without it, and **With and without the
+  crisis** shows both: each option's median and 5 % percentile of the real end value, and the chance the first
+  wins. A crisis that cannot be played fails the run, with why.
 - After Simulate: **Measure** (the end value or the yearly return, real or nominal, and **By the objective** when
   the objective is not the end value, then shown first) and the range **Lower bound a**
   to **Upper bound b**, as sliders and as fields: each option's share of worlds in the range, with a 95 % interval
@@ -352,9 +373,12 @@ A monthly withdrawal from an account, net of tax and fees, until the account or 
 - **Run:** the plan, plus the same plan with a cost share of 0 % and of 100 %, the bounds of the tax.
 - **Run history** and **Simulate**: every start (month) the mix's history allows, or simulated worlds, under **History
   and simulated worlds** (**The worlds' market**: cut from the mix's history in blocks of **Block, months**, so what
-  moved together still does, or a modelled market, **Estimate it from the mix** or its **Mean % a year** and
-  **Volatility % a year**; an assumed return has no history, so only the modelled market runs it, with that return as
-  its mean; **Worlds**, **Seed**, and **Sustainable: lasts in %**, the share of starts or worlds that must last, for
+  moved together still does, in blocks of a random length or month by month, or a modelled market, **Estimate it
+  from the mix** or its **Mean % a year** and **Volatility % a year**, K2's family on each asset or two regimes, with
+  the fields and **Rescale history's months to a typed mean and volatility** as in Compare; an assumed return has no
+  history, so only a modelled market runs it, with that return as its mean; **A crisis first** as in Compare, with
+  the table **With and without the crisis** (the share that lasts, and the median and 5 % percentile left, real);
+  both phases play no crisis first and say so in its place; **Worlds**, **Seed**, and **Sustainable: lasts in %**, the share of starts or worlds that must last, for
   the sustainable amount, the **Horizon** card (the longest term that share pays through) and, with **Find the
   capital needed** ticked (a capital entered only), the **Capital needed** card: the smallest starting capital that
   lasts in that share, under a fixed amount, a typed target or a dated need; any other rule scales with the capital

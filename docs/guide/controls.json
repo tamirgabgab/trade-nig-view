@@ -1895,7 +1895,11 @@
     "Planner › Market › Start from my portfolio › Open its guide section": "guide-planner#start-from-my-portfolio",
     "Planner › Market › Start from my portfolio › Close": "guide-planner#start-from-my-portfolio",
     "Planner › Market › Start from my portfolio › Cancel": "guide-planner#start-from-my-portfolio",
-    "Planner › Market › Start from my portfolio › Fill the plan": "guide-planner#start-from-my-portfolio"
+    "Planner › Market › Start from my portfolio › Fill the plan": "guide-planner#start-from-my-portfolio",
+    "Planner › Compare › Simulation › A crisis first": "guide-planner#compare",
+    "Planner › Compare › Simulation › Rescale history’s months to a typed mean and volatility": "guide-planner#compare",
+    "Planner › Withdraw › The withdrawals › A crisis first": "guide-planner#withdraw",
+    "Planner › Withdraw › The withdrawals › Rescale history’s months to a typed mean and volatility": "guide-planner#withdraw"
   },
   "manual": {
     "(a page chart, while zoomed) › Reset zoom: <its title>": "guide-chart#charts-on-the-pages",
@@ -2199,6 +2203,14 @@
     "Prices of a symbol › Prices of the symbol › Remove the price of a day (after Add price)": "guide-portfolio#your-own-prices",
     "Settings › Chart › Markers on the bars › <a real account> (with accounts in the ledger)": "guide-settings#chart",
     "Watchlist and details › Watchlist › Copy to a new list… (a Holdings list open)": "guide-chart#the-watchlist",
-    "Planner › Compare / Withdraw › What counts as better › Discount rate % / Weight of what is left / Risk aversion γ / Drawdown penalty λ / Last years / Goal ₪ real (by the objective chosen)": "guide-planner#what-counts-as-better"
+    "Planner › Compare / Withdraw › What counts as better › Discount rate % / Weight of what is left / Risk aversion γ / Drawdown penalty λ / Last years / Goal ₪ real (by the objective chosen)": "guide-planner#what-counts-as-better",
+    "Planner › Compare › Simulation › Family / Degrees of freedom ν / Skew α / Memory φ (AR(1)) / Jumps a year λ / Jump mean % / Jump spread % / GARCH α (shock) / GARCH β (persistence) (K2’s family)": "guide-planner#compare",
+    "Planner › Compare › Simulation › Bull / Bear mean % a year, volatility % a year and stays % a month (two regimes)": "guide-planner#compare",
+    "Planner › Compare › Simulation › Rescaled mean % a year / Rescaled volatility % a year (the rescale ticked)": "guide-planner#compare",
+    "Planner › Compare › Simulation › Crisis starts / Choose Crisis starts on a calendar / Crisis months (a window of my own)": "guide-planner#compare",
+    "Planner › Withdraw › The withdrawals › Family / Degrees of freedom ν / Skew α / Memory φ (AR(1)) / Jumps a year λ / Jump mean % / Jump spread % / GARCH α (shock) / GARCH β (persistence) (K2’s family)": "guide-planner#withdraw",
+    "Planner › Withdraw › The withdrawals › Bull / Bear mean % a year, volatility % a year and stays % a month (two regimes)": "guide-planner#withdraw",
+    "Planner › Withdraw › The withdrawals › Rescaled mean % a year / Rescaled volatility % a year (the rescale ticked)": "guide-planner#withdraw",
+    "Planner › Withdraw › The withdrawals › Crisis starts / Choose Crisis starts on a calendar / Crisis months (a window of my own)": "guide-planner#withdraw"
   }
 }

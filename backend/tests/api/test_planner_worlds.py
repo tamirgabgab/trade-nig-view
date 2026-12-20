@@ -1,4 +1,4 @@
-"""TY6's ways to draw the Planner's worlds over the API (ADR 0203): Compare's, Withdraw's and the
+"""TY6's ways to draw the Planner's worlds over the API (ADR 0204): Compare's, Withdraw's and the
 retirement's methods, what each says it assumes, the crises a plan can play, and the refusals.
 The engine's arithmetic is ``tests/unit/planner/test_paths_ty6.py``'s; today's methods read as
 before (``test_ty6_unchanged.py``)."""

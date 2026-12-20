@@ -1011,7 +1011,7 @@ user's call. The questions before each round are in the plan.
 - [ ] TY4 — Deposits that follow the path: value averaging, buy the dip, a glide path
 - [x] TY5 — A distribution from a chosen symbol (range, interval, iid / block / stationary bootstrap, permutation,
   rescaled); a synthetic twin
-- [ ] TY6 — K2's and K3's generators and TY5's sources in the Planner's worlds, several assets jointly; stress
+- [x] TY6 — K2's and K3's generators and TY5's sources in the Planner's worlds, several assets jointly; stress
   scenarios at the start of the plan
 - [ ] TY7 — Three to four options
 - [ ] TY8 — The options' fan over time with P(A > B) by month; the scatter of the worlds with a click to a path

@@ -62,7 +62,7 @@ log growth of every drawn month of the assets' prices (the CPI and the shekel ra
 own). A modelled market shifts its monthly log step by :math:`\\delta \\sim
 N(0, \\sigma^2 / 12 / T)`.
 
-**More ways to draw (TY6, ADR 0203).** Each is a choice; left out, the worlds are the ones above.
+**More ways to draw (TY6, ADR 0204).** Each is a choice; left out, the worlds are the ones above.
 
 * *Sampling history* (``sampling``): beside fixed blocks, the **stationary bootstrap** (Politis
   and Romano): a block starts afresh each month with probability :math:`1/b` (lengths geometric

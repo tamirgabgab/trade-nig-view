@@ -1,4 +1,4 @@
-"""Historical crises played as the first months of every world (TY6, ADR 0203).
+"""Historical crises played as the first months of every world (TY6, ADR 0204).
 
 A crisis is a window of whole months, :math:`t_0 .. t_S` (month starts). It plays every series
 the plan uses over those months: each asset's price, dividend factor and shekel rate (and its

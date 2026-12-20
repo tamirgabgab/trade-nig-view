@@ -1,4 +1,4 @@
-"""TY6 (ADR 0203): the worlds that were there before TY6 are the same worlds after it.
+"""TY6 (ADR 0204): the worlds that were there before TY6 are the same worlds after it.
 
 Each ``fixtures/ty6_<name>_before.json`` was recorded on the code before TY6 (``TY6_RECORD=1``,
 commit ``75910d7a``): a fingerprint of the engine's worlds (``make_world``) for every kind of
