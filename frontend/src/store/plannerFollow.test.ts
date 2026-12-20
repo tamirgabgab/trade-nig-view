@@ -182,6 +182,17 @@ describe('the forms follow Settings › Planner until a value is typed', () => {
     expect(state().other.inflation).toEqual(state().form.inflation);
   });
 
+  it('moves the options aside, C and D, too (TY7)', () => {
+    state().setCount(4);
+    state().swap('c');
+    state().update({ taxes: { ...DEFAULT_FORM.taxes, gains: 28 } });
+    state().swap('a');
+    settle(MINE);
+    const [c, d] = state().parked;
+    expect([c.form.taxes.gains, d.form.taxes.gains]).toEqual([28, 30]);
+    expect([c.withdraw.many.runs, d.withdraw.many.runs]).toEqual([20, 20]);
+  });
+
   it('a loaded scenario opens with its own values and follows nothing', () => {
     const saved = captureScenario(undefined);
     settle(MINE);

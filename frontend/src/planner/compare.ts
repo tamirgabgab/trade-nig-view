@@ -12,6 +12,8 @@ import { format } from '../components/formatNumber.ts';
 import { toHomeRequest, type HomeForm } from '../store/plannerHomeStore.ts';
 import { toObjective, type Objective } from './objective.ts';
 import {
+  slotsOf,
+  SLOTS,
   toRequest,
   type OptionContents,
   type PlannerForm,
@@ -23,26 +25,30 @@ export interface HomeTaxes {
   betterment: BettermentSpec;
 }
 
-/** The two options as their tabs hold them, and what each one contains. */
+/** The options as their tabs hold them, and what each one contains. */
 export interface ComparedOptions {
   market: Record<Slot, PlannerForm>;
   home: Record<Slot, HomeForm>;
   taxes: Record<Slot, HomeTaxes>;
   contents: Record<Slot, OptionContents>;
+  /** How many options are compared, A to D (TY7). */
+  count: number;
+  /** The two options whose pairwise studies run: the response's x and y. */
+  pair: [Slot, Slot];
   /** Off an apartment's value in a forced sale, in %. */
   discount: number;
   objective: Objective;
 }
 
 /**
- * The comparison of option A (x) with option B (y). An option always holds its own Market tab's
- * mix, where the money it has to match is invested; its apartment and its own deposits only
- * when it contains them. Each apartment is sold on its own "Sold on"; the comparison ends on the
- * later sale (an earlier one's money waits in its option's mix), or on option A's market end
- * without an apartment. The inflation is the planner's one.
+ * The comparison of options A (x), B (y) and C and D (more), with the pair whose studies run. An
+ * option always holds its own Market tab's mix, where the money it has to match is invested; its
+ * apartment and its own deposits only when it contains them. Each apartment is sold on its own
+ * "Sold on"; the comparison ends on the latest sale (an earlier one's money waits in its option's
+ * mix), or on option A's market end without an apartment. The inflation is the planner's one.
  */
 export function toScenario(options: ComparedOptions): ScenarioRequest {
-  const { market, home, taxes, contents, discount, objective } = options;
+  const { market, home, taxes, contents, count, pair, discount, objective } = options;
   const build = (slot: Slot) => {
     const account = toRequest(market[slot]);
     const { end, inflation, ...apartment } = toHomeRequest(
@@ -67,13 +73,17 @@ export function toScenario(options: ComparedOptions): ScenarioRequest {
     return { option, end: contents[slot].home ? end : null, inflation };
   };
   const [a, b] = [build('a'), build('b')];
+  const more = slotsOf(count).slice(2).map(build);
   // 'YYYY-MM-DD' strings sort as dates.
-  const sales = [a.end, b.end].filter((end): end is string => end !== null).sort();
+  const sales = [a, b, ...more]
+    .map((o) => o.end)
+    .filter((end): end is string => end !== null)
+    .sort();
   return {
     x: a.option,
     y: b.option,
-    more: [],
-    pair: [0, 1],
+    more: more.map((o) => o.option),
+    pair: [SLOTS.indexOf(pair[0]), SLOTS.indexOf(pair[1])],
     end: sales.at(-1) ?? market.a.end,
     inflation: a.inflation,
     forced_discount_pct: discount,
@@ -81,12 +91,17 @@ export function toScenario(options: ComparedOptions): ScenarioRequest {
   };
 }
 
-/** What the results call the two options: by what each contains, lettered when both are alike. */
-export function optionNames(contents: Record<Slot, OptionContents>): [string, string] {
+/** What the results call the options: by what each contains, lettered when two are alike. */
+export function optionNames(contents: Record<Slot, OptionContents>, count = 2): string[] {
   const name = ({ home, deposits }: OptionContents) =>
     home ? (deposits ? 'Apartment and account' : 'Apartment') : 'Market';
-  const [a, b] = [name(contents.a), name(contents.b)];
-  return a === b ? [`${a} A`, `${b} B`] : [a, b];
+  const slots = slotsOf(count);
+  const names = slots.map((slot) => name(contents[slot]));
+  return names.map((each, i) =>
+    names.filter((n) => n === each).length > 1
+      ? `${each} ${(slots[i] ?? 'a').toUpperCase()}`
+      : each,
+  );
 }
 
 /** The comparison without its rate and inflation scenario, and the scenario's path. */
@@ -160,7 +175,7 @@ function leaves(value: unknown, path: string[], out: Map<string, unknown>): Map<
   return out;
 }
 
-/** An input whose value differs between the two options: its name and each option's value. */
+/** An input whose value differs between two options: its name and each option's value. */
 export interface Difference {
   input: string;
   a: string;
@@ -168,16 +183,17 @@ export interface Difference {
 }
 
 /**
- * The inputs option B's tabs hold otherwise than option A's (UX7). The inflation is left out:
- * a comparison runs on option A's.
+ * The inputs option `y`'s tabs hold otherwise than option `x`'s (UX7; A and B unless a pair is
+ * chosen). The inflation is left out: a comparison runs on option A's.
  */
 export function differences(
   market: Record<Slot, PlannerForm>,
   home: Record<Slot, HomeForm>,
+  [x, y]: [Slot, Slot] = ['a', 'b'],
 ): Difference[] {
   const of = (slot: Slot) =>
     leaves({ market: { ...market[slot], inflation: null }, apartment: home[slot] }, [], new Map());
-  const [a, b] = [of('a'), of('b')];
+  const [a, b] = [of(x), of(y)];
   const inputs = [...new Set([...a.keys(), ...b.keys()])];
   return inputs
     .filter((input) => JSON.stringify(a.get(input)) !== JSON.stringify(b.get(input)))

@@ -1,6 +1,7 @@
 import type { TaxPresets } from '../api/planner.ts';
 import {
   homesOf,
+  placedHomes,
   readHome,
   resolveTaxes,
   savedName,
@@ -8,14 +9,18 @@ import {
   type HomeForm,
 } from '../store/plannerHomeStore.ts';
 import {
-  bySlot,
   followed,
   formsOf,
   isRecord,
   linked,
+  optionsOf,
+  perSlot,
+  placed,
   readCompare,
   readContents,
+  readCount,
   readForm,
+  readSame,
   readWithdraw,
   usePlannerStore,
   withdrawsOf,
@@ -29,14 +34,19 @@ import { askFirst } from '../components/askFirst.ts';
 import { useSettingsStore } from '../store/settingsStore.ts';
 import { useUiStore } from '../store/uiStore.ts';
 
-/** 2 (K4): option B's apartment is sold on its own "Sold on"; version 1 sold it on A's. */
-const VERSION = 2;
+/**
+ * 2 (K4): option B's apartment is sold on its own "Sold on"; version 1 sold it on A's.
+ * 3 (TY7): options C and D, and how many options are compared.
+ */
+const VERSION = 3;
 
 /** Everything a comparison is made of, as it is saved under a name. */
 export interface ScenarioState {
   version: typeof VERSION;
-  /** Option B is option A (then `b` holds the same as `a`). */
-  same: boolean;
+  /** How many options are compared, A to D (two before version 3). */
+  count: number;
+  /** Each option that is option A (its entries then hold the same as `a`). */
+  same: Record<Slot, boolean>;
   market: Record<Slot, PlannerForm>;
   home: Record<Slot, HomeForm>;
   contents: Record<Slot, OptionContents>;
@@ -64,12 +74,13 @@ export function captureScenario(presets: TaxPresets | undefined): ScenarioState 
       betterment: own(home.betterment, taxes.betterment) as HomeForm['betterment'],
     };
   };
-  const { a, b } = linked(market.same, homesOf(homes));
+  const all = linked(market.same, homesOf(homes));
   return {
     version: VERSION,
+    count: market.count,
     same: market.same,
     market: linked(market.same, formsOf(market)),
-    home: { a: withTables(a), b: withTables(b) },
+    home: perSlot((slot) => withTables(all[slot])),
     contents: market.contents,
     compare: market.compare,
     withdraw: linked(market.same, withdrawsOf(market)),
@@ -83,28 +94,33 @@ export function parseScenarioState(value: unknown): ScenarioState {
   if (typeof version === 'number' && version > VERSION) {
     throw new Error('This scenario was saved by a newer version of ChartLab.');
   }
+  // Options A and B must be there; C and D, saved since version 3, start as A without them.
   const pair = <T>(of: unknown, read: (form: unknown) => T | null): Record<Slot, T> | null => {
-    const [a, b] = isRecord(of) ? [read(of['a']), read(of['b'])] : [null, null];
-    return a === null || b === null ? null : { a, b };
+    if (!isRecord(of)) return null;
+    const [a, b] = [read(of['a']), read(of['b'])];
+    if (a === null || b === null) return null;
+    return { a, b, c: read(of['c']) ?? a, d: read(of['d']) ?? a };
   };
   const market = pair(state['market'], readForm);
   const home = pair(state['home'], readHome);
   // Read field by field; a scenario saved before the tab had settings has none.
   // Both options' entries must be there: anything else is a scenario without these settings.
   const withdraw = pair(state['withdraw'], (v) => (isRecord(v) ? readWithdraw(v) : null));
-  if ((version !== VERSION && version !== 1) || market === null || home === null) {
+  if (![1, 2, VERSION].includes(version as number) || market === null || home === null) {
     throw new Error('This is not a planner scenario.');
   }
   const contents = readContents(state['contents']);
   // Saved before K4, two apartments were both sold on A's "Sold on": the result stays as saved.
   const both = version === 1 && contents.a.home && contents.b.home;
+  const count = version === VERSION ? readCount(state['count']) : 2;
   return {
     version: VERSION,
-    same: state['same'] !== false,
+    count,
+    same: readSame(state['same']),
     market,
-    home: both ? { a: home.a, b: { ...home.b, end: home.a.end } } : home,
+    home: both ? { ...home, b: { ...home.b, end: home.a.end } } : home,
     contents,
-    compare: readCompare(state['compare']),
+    compare: readCompare(state['compare'], count),
     ...(withdraw === null ? {} : { withdraw }),
   };
 }
@@ -115,31 +131,23 @@ export function applyScenario(state: ScenarioState): void {
   usePlannerStore.setState((s) => {
     // A scenario saved before the Withdraw tab had settings: each option keeps its own, and
     // what of it follows Settings › Planner.
-    const follows =
-      state.withdraw === undefined
-        ? bySlot(s.slot, s.follows.withdraw, s.follows.withdrawOther)
-        : null;
+    const now = optionsOf(s);
+    const options = perSlot((slot) => ({
+      form: state.market[slot],
+      withdraw: state.withdraw?.[slot] ?? now[slot].withdraw,
+      // A saved scenario opens with its own values: none follows Settings › Planner (DEF8).
+      follows: { form: [], withdraw: state.withdraw ? [] : now[slot].follows.withdraw },
+    }));
     return {
       loads: s.loads + 1,
+      count: state.count,
       same: state.same,
-      slot: 'a',
-      withdraw: (state.withdraw ?? withdrawsOf(s)).a,
-      withdrawOther: (state.withdraw ?? withdrawsOf(s)).b,
-      form: state.market.a,
-      other: state.market.b,
       contents: state.contents,
       compare: state.compare,
-      // A saved scenario opens with its own values: none follows Settings › Planner (DEF8).
-      follows: {
-        form: [],
-        other: [],
-        compare: [],
-        withdraw: follows?.a ?? [],
-        withdrawOther: follows?.b ?? [],
-      },
+      ...placed(options, 'a', []),
     };
   });
-  usePlannerHomeStore.setState({ slot: 'a', home: state.home.a, other: state.home.b });
+  usePlannerHomeStore.setState(placedHomes(state.home, 'a'));
 }
 
 /**
@@ -147,29 +155,22 @@ export function applyScenario(state: ScenarioState): void {
  * forms of its own apart from B, and B takes the chosen option's forms and what it holds.
  */
 export function applyAsOptionB(state: ScenarioState, from: Slot): void {
-  const market = usePlannerStore.getState();
-  const forms = linked(market.same, formsOf(market));
-  const plans = linked(market.same, withdrawsOf(market));
-  const homes = linked(market.same, homesOf(usePlannerHomeStore.getState()));
-  usePlannerStore.setState((s) => ({
-    loads: s.loads + 1,
-    same: false,
-    slot: 'a',
-    form: forms.a,
-    other: state.market[from],
-    withdraw: plans.a,
-    withdrawOther: state.withdraw?.[from] ?? plans.b,
-    contents: { ...s.contents, b: state.contents[from] },
+  usePlannerStore.setState((s) => {
+    const all = optionsOf(s);
     // Option A keeps what follows Settings; B, from a saved scenario, follows nothing (DEF8).
-    follows: {
-      ...s.follows,
-      form: linked(s.same, bySlot(s.slot, s.follows.form, s.follows.other)).a,
-      other: [],
-      withdraw: linked(s.same, bySlot(s.slot, s.follows.withdraw, s.follows.withdrawOther)).a,
-      withdrawOther: [],
-    },
-  }));
-  usePlannerHomeStore.setState({ slot: 'a', home: homes.a, other: state.home[from] });
+    const b = {
+      form: state.market[from],
+      withdraw: state.withdraw?.[from] ?? linked(s.same, withdrawsOf(s)).b,
+      follows: { form: [], withdraw: [] },
+    };
+    return {
+      loads: s.loads + 1,
+      same: { ...s.same, b: false },
+      contents: { ...s.contents, b: state.contents[from] },
+      ...placed({ ...all, b }, 'a', s.follows.compare),
+    };
+  });
+  usePlannerHomeStore.setState((s) => placedHomes({ ...homesOf(s), b: state.home[from] }, 'a'));
 }
 
 /**
@@ -177,17 +178,19 @@ export function applyAsOptionB(state: ScenarioState, from: Slot): void {
  * scenario). `fresh` starts the tabs' results again, as a load does: they were of other inputs.
  */
 export function plannerSnapshot(): (fresh?: boolean) => void {
-  const { same, slot, form, other, withdraw, withdrawOther, contents, compare, follows } =
-    usePlannerStore.getState();
+  const s = usePlannerStore.getState();
+  const { count, same, slot, form, other, parked, withdraw, withdrawOther, contents, compare } = s;
+  const { follows } = s;
   const homes = usePlannerHomeStore.getState();
-  const home = { slot: homes.slot, home: homes.home, other: homes.other };
+  const home = { slot: homes.slot, home: homes.home, other: homes.other, parked: homes.parked };
   return (fresh = false) => {
     // What follows Settings › Planner takes its value now, not the one of then (DEF8).
     usePlannerStore.setState((s) =>
       followed(
         {
           ...s,
-          ...{ same, slot, form, other, withdraw, withdrawOther, contents, compare, follows },
+          ...{ count, same, slot, form, other, parked, withdraw, withdrawOther },
+          ...{ contents, compare, follows },
           loads: s.loads + (fresh ? 1 : 0),
         },
         useSettingsStore.getState().planner,

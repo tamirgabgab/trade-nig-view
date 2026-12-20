@@ -3,10 +3,11 @@ import { createJSONStorage, persist } from 'zustand/middleware';
 
 import type { BettermentSpec, HomeRequest, TaxBracket, TaxPresets } from '../api/planner.ts';
 import {
-  bySlot,
+  collect,
   inflationRequest,
   isRecord,
   readSlot,
+  spread,
   usePlannerStore,
   type PlannerForm,
   type Slot,
@@ -249,9 +250,11 @@ interface HomeData {
   slot: Slot;
   /** The apartment of the option on screen. */
   home: HomeForm;
-  /** The apartment of the other option. */
+  /** The apartment of the option beside it (`partnerOf`). */
   other: HomeForm;
-  /** One list of saved tables for both options. */
+  /** The apartments of the two other options, in the order A to D (`collect`, TY7). */
+  parked: [HomeForm, HomeForm];
+  /** One list of saved tables for every option. */
   saved: SavedTaxes;
 }
 
@@ -260,8 +263,8 @@ interface HomeState extends HomeData {
   update: (changes: Partial<HomeForm>) => void;
   /** Show another option's apartment. */
   swap: (slot: Slot) => void;
-  /** Overwrite the other option's apartment with the one on screen. */
-  copyToOther: () => void;
+  /** Overwrite an option's apartment with option A's. */
+  copyFromA: (slot: Slot) => void;
   /** The defaults, for the apartment on screen only. */
   reset: () => void;
   /** Keep the form's current purchase-tax table under a name and select it. */
@@ -271,8 +274,13 @@ interface HomeState extends HomeData {
   deleteSaved: (kind: keyof SavedTaxes, name: string) => void;
 }
 
-export const homesOf = (s: Pick<HomeData, 'slot' | 'home' | 'other'>) =>
-  bySlot(s.slot, s.home, s.other);
+export const homesOf = (s: Pick<HomeData, 'slot' | 'home' | 'other' | 'parked'>) =>
+  collect(s.slot, s.home, s.other, s.parked);
+/** `homesOf`'s inverse: the registers that show `slot`. */
+export function placedHomes(all: Record<Slot, HomeForm>, slot: Slot) {
+  const { shown, other, parked } = spread(all, slot);
+  return { slot, home: shown, other, parked };
+}
 
 const NO_SAVED: SavedTaxes = { purchase: {}, betterment: {} };
 
@@ -293,17 +301,23 @@ export function readHome(home: unknown): HomeForm | null {
 
 /**
  * A stored state, each damaged part replaced by its default. One of before there were two
- * options (version 1: one apartment) becomes option A, and option B starts as a copy of it.
+ * options (version 1: one apartment) becomes option A, and option B starts as a copy of it;
+ * options C and D (TY7) start as option A's.
  */
 export function sanitizeHome(persisted: unknown): HomeData {
   const from = isRecord(persisted) ? persisted : {};
   const saved = from['saved'];
+  const slot = readSlot(from['slot']);
   const home = readHome(from['home']) ?? DEFAULT_HOME;
+  const other = 'other' in from ? (readHome(from['other']) ?? DEFAULT_HOME) : home;
+  const a = slot === 'a' ? home : other;
+  const parked = Array.isArray(from['parked']) ? (from['parked'] as unknown[]) : [];
   const savedOk = isRecord(saved) && isRecord(saved['purchase']) && isRecord(saved['betterment']);
   return {
-    slot: readSlot(from['slot']),
+    slot,
     home,
-    other: 'other' in from ? (readHome(from['other']) ?? DEFAULT_HOME) : home,
+    other,
+    parked: [readHome(parked[0]) ?? a, readHome(parked[1]) ?? a],
     saved: savedOk ? (saved as unknown as SavedTaxes) : NO_SAVED,
   };
 }
@@ -316,10 +330,13 @@ export const usePlannerHomeStore = create<HomeState>()(
         set((s) => ({ home: { ...s.home, ...changes } }));
       },
       swap: (slot) => {
-        set((s) => (s.slot === slot ? s : { slot, home: s.other, other: s.home }));
+        set((s) => (s.slot === slot ? s : placedHomes(homesOf(s), slot)));
       },
-      copyToOther: () => {
-        set((s) => ({ other: s.home }));
+      copyFromA: (slot) => {
+        set((s) => {
+          const all = homesOf(s);
+          return placedHomes({ ...all, [slot]: all.a }, s.slot);
+        });
       },
       reset: () => {
         set({ home: DEFAULT_HOME });
@@ -350,28 +367,23 @@ export const usePlannerHomeStore = create<HomeState>()(
             saved: { ...s.saved, [kind]: rest },
             home: without(s.home),
             other: without(s.other),
+            parked: s.parked.map(without) as [HomeForm, HomeForm],
           };
         });
       },
     }),
     {
       name: 'chartlab.planner.home',
-      version: 2,
+      // 3 (TY7): options C and D.
+      version: 3,
       storage: createJSONStorage(() => localStorage),
-      partialize: ({ slot, home, other, saved }) => ({ slot, home, other, saved }),
+      partialize: ({ slot, home, other, parked, saved }) => ({ slot, home, other, parked, saved }),
       migrate: (persisted) => sanitizeHome(persisted),
       merge: (persisted, current) => {
         const state = sanitizeHome(persisted);
         // The two tabs show one option: the Market tab's store says which, whatever was kept here.
         const { slot } = usePlannerStore.getState();
-        const { a, b } = homesOf(state);
-        return {
-          ...current,
-          ...state,
-          slot,
-          home: slot === 'a' ? a : b,
-          other: slot === 'a' ? b : a,
-        };
+        return { ...current, ...state, ...placedHomes(homesOf(state), slot) };
       },
     },
   ),

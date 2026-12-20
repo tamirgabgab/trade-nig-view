@@ -1,32 +1,42 @@
+const RUN_X = {
+  wealth: 2_100_000,
+  wealth_real: 1_800_000,
+  xirr: 0.0991,
+  xirr_real: 0.07,
+  own: 900_000,
+  topped_up: 0,
+  home: { value: 2_700_000, balance: 600_000, betterment_tax: 0, net_worth: 2_100_000 },
+  account: null,
+};
+const RUN_Y = {
+  wealth: 2_500_000,
+  wealth_real: 2_100_000,
+  xirr: 0.1207,
+  xirr_real: 0.09,
+  own: 0,
+  topped_up: 900_000,
+  home: null,
+  account: { deposited: 900_000, value: 3_000_000, tax: 500_000, net_value: 2_500_000 },
+};
+
 /** POST /api/planner/run, as the backend sends it. */
 export const SCENARIO_RESULT = {
   start: '2015-01-15',
   end: '2025-01-15',
   months: 120,
   spent: 900_000,
-  x: {
-    wealth: 2_100_000,
-    wealth_real: 1_800_000,
-    xirr: 0.0991,
-    xirr_real: 0.07,
-    own: 900_000,
-    topped_up: 0,
-    home: { value: 2_700_000, balance: 600_000, betterment_tax: 0, net_worth: 2_100_000 },
-    account: null,
-  },
-  y: {
-    wealth: 2_500_000,
-    wealth_real: 2_100_000,
-    xirr: 0.1207,
-    xirr_real: 0.09,
-    own: 0,
-    topped_up: 900_000,
-    home: null,
-    account: { deposited: 900_000, value: 3_000_000, tax: 500_000, net_value: 2_500_000 },
-  },
+  x: RUN_X,
+  y: RUN_Y,
+  options: [RUN_X, RUN_Y],
   difference: -400_000,
   difference_real: -300_000,
-  objective: { kind: 'end_value', x: 1_800_000, y: 2_100_000, difference: -300_000 },
+  objective: {
+    kind: 'end_value',
+    x: 1_800_000,
+    y: 2_100_000,
+    difference: -300_000,
+    all: [1_800_000, 2_100_000],
+  },
   breakeven: {
     appreciation: 0.0625,
     market_return: 0.12,
@@ -164,6 +174,14 @@ export const STUDY_RESULT = {
       },
     ],
   },
+  ranking: {
+    best: [1 / 3, 2 / 3],
+    beats: [
+      [0.5, 1 / 3],
+      [2 / 3, 0.5],
+    ],
+    medians: [1_500_000, 1_590_000],
+  },
   warnings: [],
   assumptions: [],
 };
@@ -231,6 +249,18 @@ export const SIMULATION_RESULT = {
     y_xirr_real: [0, 0.02, 0.04, 0.045],
     x_objective: [900_000, 1_800_000, 2_700_000, 3_600_000],
     y_objective: [1_300_000, 2_200_000, 3_100_000, 3_500_000],
+    objectives: [
+      [900_000, 1_800_000, 2_700_000, 3_600_000],
+      [1_300_000, 2_200_000, 3_100_000, 3_500_000],
+    ],
+  },
+  ranking: {
+    best: [0.25, 0.75],
+    beats: [
+      [0.5, 0.25],
+      [0.75, 0.5],
+    ],
+    medians: [2_250_000, 2_650_000],
   },
   split: [
     { weight: 0, p50: 2_300_000, p5: 900_000, cvar5: 700_000 },

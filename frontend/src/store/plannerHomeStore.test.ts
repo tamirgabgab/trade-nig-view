@@ -152,8 +152,11 @@ describe('sanitizeHome', () => {
       slot: 'a',
       home: DEFAULT_HOME,
       other: DEFAULT_HOME,
+      parked: [DEFAULT_HOME, DEFAULT_HOME],
       saved: NO_SAVED,
     });
+    // Stored before options C and D (TY7): they start as option A's apartment.
+    expect(sanitizeHome({ home: kept.home }).parked).toEqual([kept.home, kept.home]);
     // A form saved before a section existed keeps the saved tables.
     const older: Record<string, unknown> = { ...DEFAULT_HOME };
     delete older['rent'];
@@ -197,8 +200,29 @@ describe('two apartments', () => {
 
   it('copies the active apartment over the other', () => {
     usePlannerHomeStore.setState({ home: B });
-    usePlannerHomeStore.getState().copyToOther();
-    expect(homesOf(usePlannerHomeStore.getState())).toEqual({ a: B, b: B });
+    usePlannerHomeStore.getState().copyFromA('b');
+    expect(homesOf(usePlannerHomeStore.getState())).toMatchObject({ a: B, b: B });
+  });
+
+  it('holds four apartments that switch in any order, and copies A into any (TY7)', () => {
+    const { update, swap, copyFromA } = usePlannerHomeStore.getState();
+    const prices = { a: 1_000_000, b: 2_000_000, c: 3_000_000, d: 4_000_000 };
+    for (const slot of ['a', 'b', 'c', 'd'] as const) {
+      swap(slot);
+      update({ price: prices[slot] });
+    }
+    for (const slot of ['c', 'a', 'd', 'b', 'c'] as const) {
+      swap(slot);
+      expect(usePlannerHomeStore.getState().home.price).toBe(prices[slot]);
+      expect(homesOf(usePlannerHomeStore.getState())).toMatchObject({
+        a: { price: prices.a },
+        b: { price: prices.b },
+        c: { price: prices.c },
+        d: { price: prices.d },
+      });
+    }
+    copyFromA('d');
+    expect(homesOf(usePlannerHomeStore.getState()).d.price).toBe(prices.a);
   });
 
   it('reads a state saved before there were two as option A, with its tables', () => {

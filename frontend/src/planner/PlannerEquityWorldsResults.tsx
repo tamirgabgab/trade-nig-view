@@ -133,8 +133,11 @@ export function PlannerEquityWorldsResults({
       <h2 className={styles.heading}>The end values</h2>
       <PlannerHistogram
         key={`${values}:${String(run)}`}
-        x={real ? result.hold.end_real : result.hold.end}
-        y={real ? result.diversify.end_real : result.diversify.end}
+        samples={
+          real
+            ? [result.hold.end_real, result.diversify.end_real]
+            : [result.hold.end, result.diversify.end]
+        }
         names={['Hold', 'Diversify']}
         measure={real ? 'end value, real' : 'end value'}
         format={shekels}

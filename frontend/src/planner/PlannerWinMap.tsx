@@ -1,4 +1,5 @@
 import type { StudyResult } from '../api/planner.ts';
+import { SLOTS } from '../store/plannerStore.ts';
 import styles from './Planner.module.css';
 import { inline, percent, points, shekels } from './plannerFormat.ts';
 
@@ -9,6 +10,8 @@ type Cell = NonNullable<WinMap['rows'][number]['cells'][number]>;
 const STEPS = [0.01, 0.025, 0.05];
 const WIN = [styles.win1, styles.win2, styles.win3, styles.win4];
 const LOSE = [styles.lose1, styles.lose2, styles.lose3, styles.lose4];
+/** The tint of each option's cells when every option is ranked (TY7). */
+const BEST = [styles.best1, styles.best2, styles.best3, styles.best4];
 
 /** The gap a cell shows: x's yearly return minus y's (null when either has none). */
 function gap(cell: Cell): number | null {
@@ -27,14 +30,19 @@ interface PlannerWinMapProps {
   map: WinMap;
   /** The names of the two options, x first. */
   names: [string, string];
+  /** Every option's name, A first: with three or four, each cell names the best (TY7). */
+  options?: readonly string[];
 }
 
 /**
  * Who wins by start year and horizon: each cell is x's yearly return minus y's in percentage
  * points, tinted by the winner. The sign carries the winner too, so the colour is not needed.
+ * With three or four options, each cell is the letter of the option that scores highest by the
+ * objective (= for a tie at the top), tinted by it.
  */
-export function PlannerWinMap({ map, names }: PlannerWinMapProps) {
+export function PlannerWinMap({ map, names, options = [] }: PlannerWinMapProps) {
   const [x, y] = names;
+  const ranked = options.length > 2;
   return (
     <>
       <table className={styles.map} aria-label="Win map">
@@ -54,6 +62,18 @@ export function PlannerWinMap({ map, names }: PlannerWinMapProps) {
               <th scope="row">{row.start.slice(0, 4)}</th>
               {row.cells.map((cell, index) => {
                 const value = cell === null ? null : gap(cell);
+                if (ranked && cell !== null) {
+                  const best = cell.best;
+                  return (
+                    <td
+                      key={index}
+                      className={best === null ? undefined : BEST[best]}
+                      title={best === null ? 'A tie at the top' : `Best: ${options[best] ?? ''}`}
+                    >
+                      {best === null ? '=' : (SLOTS[best] ?? 'a').toUpperCase()}
+                    </td>
+                  );
+                }
                 return cell === null || value === null ? (
                   <td
                     key={index}
@@ -76,11 +96,19 @@ export function PlannerWinMap({ map, names }: PlannerWinMapProps) {
           ))}
         </tbody>
       </table>
-      <p className={styles.note}>
-        Each cell: the yearly return of {inline(x)} minus that of {inline(y)}, in percentage points,
-        for a plan that starts in that year and runs that long. Green and a plus sign: {inline(x)}{' '}
-        wins. Hover a cell for both returns.
-      </p>
+      {ranked ? (
+        <p className={styles.note}>
+          Each cell: the letter of the option that scores highest by the objective, for a plan that
+          starts in that year and runs that long; = where two or more tie at the top. Hover a cell
+          for its name.
+        </p>
+      ) : (
+        <p className={styles.note}>
+          Each cell: the yearly return of {inline(x)} minus that of {inline(y)}, in percentage
+          points, for a plan that starts in that year and runs that long. Green and a plus sign:{' '}
+          {inline(x)} wins. Hover a cell for both returns.
+        </p>
+      )}
     </>
   );
 }

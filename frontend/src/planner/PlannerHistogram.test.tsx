@@ -9,8 +9,7 @@ const Y = X.map((v) => v + 50);
 function chart() {
   render(
     <PlannerHistogram
-      x={X}
-      y={Y}
+      samples={[X, Y]}
       names={['Apartment', 'Market']}
       measure="end value"
       format={(v) => v.toFixed(0)}
@@ -95,5 +94,24 @@ describe('PlannerHistogram', () => {
     expect(titles[0]).toMatch(/^Apartment: \d+ worlds at \d+ or below$/);
     expect(titles[39]).toMatch(/^Apartment: \d+ worlds at \d+ or above$/);
     expect(titles[1]).toMatch(/^Apartment: \d+ worlds from \d+ to \d+$/);
+  });
+
+  it('stacks a panel for each of three options, each counted on its own (TY7)', () => {
+    const Z = X.map((v) => v + 100);
+    render(
+      <PlannerHistogram
+        samples={[X, Y, Z]}
+        names={['Apartment', 'Market B', 'Market C']}
+        measure="end value"
+        format={(v) => v.toFixed(0)}
+        step={1}
+      />,
+    );
+    const titles = [...document.querySelectorAll('title')].map((t) => t.textContent);
+    expect(titles).toHaveLength(120);
+    expect(titles.filter((t) => t.startsWith('Market C:'))).toHaveLength(40);
+    expect(screen.getByRole('group', { name: /^Distribution of the end value/ })).toBeVisible();
+    // The handles start at the quartiles of all three pooled: each option has its own chance.
+    expect(screen.getByText(/^Market C:/, { selector: 'p' })).toHaveTextContent(/of the worlds/);
   });
 });

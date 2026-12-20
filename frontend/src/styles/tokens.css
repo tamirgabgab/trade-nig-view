@@ -63,6 +63,9 @@
   /* Categorical plot series (learn drawer), validated for CVD separation on each surface. */
   --color-series-1: #3987e5;
   --color-series-2: #d95926;
+  /* Options C and D (TY7): validated with the two above (adjacent CVD ΔE 11.1, contrast 3:1). */
+  --color-series-3: #00a888;
+  --color-series-4: #d28e05;
 
   /* Sectors (G0): one fixed colour per sector across the app, in the universe's order (1 Information
      Technology … 11 Real Estate, 12 Tel Aviv); the market is --color-text-muted. Adjacent pairs keep
@@ -175,6 +178,9 @@
   --color-chart-crosshair: #9598a1;
   --color-series-1: #2a78d6;
   --color-series-2: #eb6834;
+  /* Below 3:1 on white: every mark of these two carries its option's name beside it. */
+  --color-series-3: #00b894;
+  --color-series-4: #f2a600;
 
   --color-band-80: #d9a400;
   --color-sector-1: #257de0;

@@ -1,7 +1,7 @@
 import { act, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 
-import { sanitizePersisted, usePlannerStore } from '../store/plannerStore.ts';
+import { readSame, sanitizePersisted, usePlannerStore } from '../store/plannerStore.ts';
 import { useSettingsStore } from '../store/settingsStore.ts';
 import {
   WITHDRAW_HOME_RESULT,
@@ -253,7 +253,7 @@ describe('PlannerWithdraw', () => {
 
   it('says whose mix it runs when the two options have forms of their own', () => {
     stub();
-    usePlannerStore.setState({ same: false });
+    usePlannerStore.setState({ same: readSame(false) });
     usePlannerStore.getState().swap('b');
     usePlannerStore.getState().update({
       assets: [{ symbol: 'QQQ', weight: 1, currency: 'USD', dividendYield: 0 }],
@@ -613,8 +613,8 @@ describe('PlannerWithdraw', () => {
     const user = userEvent.setup();
     const sent = stub();
     const store = usePlannerStore.getState();
-    store.copyToOther();
-    store.setSame(false);
+    store.copyFromA('b');
+    store.setSame('b', false);
     store.swap('b');
     store.setWithdraw({ rule: 'percent', percent: 5 });
     store.swap('a');
@@ -639,8 +639,8 @@ describe('PlannerWithdraw', () => {
       '/api/planner/withdraw': () =>
         jsonResponse({ detail: 'SPY has no data after 2026-11-20', status: 422 }, 422),
     });
-    usePlannerStore.getState().copyToOther();
-    usePlannerStore.getState().setSame(false);
+    usePlannerStore.getState().copyFromA('b');
+    usePlannerStore.getState().setSame('b', false);
     renderWithQuery(<PlannerWithdraw hidden={false} />);
     await user.click(screen.getByRole('button', { name: 'Run' }));
     expect(await screen.findByRole('alert')).toHaveTextContent('SPY has no data after');
@@ -732,8 +732,8 @@ describe('PlannerWithdraw', () => {
     const user = userEvent.setup();
     stub();
     const store = usePlannerStore.getState();
-    store.copyToOther();
-    store.setSame(false);
+    store.copyFromA('b');
+    store.setSame('b', false);
     renderWithQuery(<PlannerPage className={undefined} />);
     await user.click(screen.getByRole('tab', { name: 'Withdraw' }));
     const panel = screen.getByRole('tabpanel', { name: 'Withdraw' });
@@ -763,8 +763,8 @@ describe('PlannerWithdraw', () => {
     const user = userEvent.setup();
     stub();
     const store = usePlannerStore.getState();
-    store.copyToOther();
-    store.setSame(false);
+    store.copyFromA('b');
+    store.setSame('b', false);
     store.swap('b');
     store.setWithdraw({ home: { ...store.withdraw.home, include: true } });
     store.swap('a');

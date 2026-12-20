@@ -8,6 +8,8 @@ import {
 import {
   DEFAULT_FORM,
   DEFAULT_WITHDRAW,
+  formsOf,
+  readSame,
   sanitizePersisted,
   usePlannerStore,
 } from '../store/plannerStore.ts';
@@ -18,7 +20,7 @@ const PRESETS = TAX_PRESETS as TaxPresets;
 const MINE = [{ up_to: null, rate_pct: 6 }];
 
 beforeEach(() => {
-  usePlannerStore.setState({ ...sanitizePersisted(null), same: false });
+  usePlannerStore.setState({ ...sanitizePersisted(null), same: readSame(false) });
   usePlannerHomeStore.setState({ ...sanitizeHome(null) });
 });
 
@@ -30,7 +32,7 @@ describe('a saved scenario', () => {
     usePlannerHomeStore.getState().swap('b');
     usePlannerHomeStore.getState().update({ price: 3_000_000 });
     const state = captureScenario(PRESETS);
-    expect([state.version, state.same]).toEqual([2, false]);
+    expect([state.version, state.same.b]).toEqual([3, false]);
     expect([state.market.a.end, state.market.b.end]).toEqual(['2030-01-01', DEFAULT_FORM.end]);
     expect([state.home.a.price, state.home.b.price]).toEqual([DEFAULT_HOME.price, 3_000_000]);
     expect(state.contents.b).toEqual({ home: true, deposits: false });
@@ -62,7 +64,7 @@ describe('a saved scenario', () => {
     applyScenario(parseScenarioState(saved));
     const market = usePlannerStore.getState();
     const home = usePlannerHomeStore.getState();
-    expect([market.same, market.slot, home.slot]).toEqual([false, 'a', 'a']);
+    expect([market.same.b, market.slot, home.slot]).toEqual([false, 'a', 'a']);
     expect([market.form.useFx, market.other.useFx]).toEqual([true, false]);
     expect([home.home.price, home.other.price]).toEqual([DEFAULT_HOME.price, 3_000_000]);
   });
@@ -70,15 +72,15 @@ describe('a saved scenario', () => {
   it('holds both options’ Withdraw settings, and brings them back with option A in front', () => {
     const store = usePlannerStore.getState();
     store.setWithdraw({ amount: 7_000 });
-    store.copyToOther();
-    store.setSame(false);
+    store.copyFromA('b');
+    store.setSame('b', false);
     store.swap('b');
     store.setWithdraw({ rule: 'percent', percent: 5 });
     const saved: unknown = JSON.parse(JSON.stringify(captureScenario(PRESETS)));
     usePlannerStore.setState({ ...sanitizePersisted(null) });
     // Loaded with option B on screen: the slot goes to A, and each option gets its own.
-    usePlannerStore.getState().copyToOther();
-    usePlannerStore.getState().setSame(false);
+    usePlannerStore.getState().copyFromA('b');
+    usePlannerStore.getState().setSame('b', false);
     usePlannerStore.getState().swap('b');
     applyScenario(parseScenarioState(saved));
     const state = usePlannerStore.getState();
@@ -106,8 +108,8 @@ describe('a saved scenario', () => {
     const before: Partial<ReturnType<typeof captureScenario>> = captureScenario(PRESETS);
     delete before.withdraw;
     const store = usePlannerStore.getState();
-    store.copyToOther();
-    store.setSame(false);
+    store.copyFromA('b');
+    store.setSame('b', false);
     store.setWithdraw({ amount: 4_500 });
     store.swap('b');
     store.setWithdraw({ amount: 8_000 });
@@ -122,18 +124,18 @@ describe('a saved scenario', () => {
   });
 
   it('holds option A twice while option B is the same as it', () => {
-    usePlannerStore.setState({ same: true, other: { ...DEFAULT_FORM, useFx: false } });
+    usePlannerStore.setState({ same: readSame(true), other: { ...DEFAULT_FORM, useFx: false } });
     usePlannerHomeStore.setState({ other: { ...DEFAULT_HOME, price: 3_000_000 } });
     const state = captureScenario(PRESETS);
-    expect([state.same, state.market.b.useFx, state.home.b.price]).toEqual([
+    expect([state.same.b, state.market.b.useFx, state.home.b.price]).toEqual([
       true,
       true,
       DEFAULT_HOME.price,
     ]);
     expect(state.withdraw?.b).toEqual(state.withdraw?.a);
-    usePlannerStore.setState({ same: false });
+    usePlannerStore.setState({ same: readSame(false) });
     applyScenario(parseScenarioState(JSON.parse(JSON.stringify(state))));
-    expect(usePlannerStore.getState().same).toBe(true);
+    expect(usePlannerStore.getState().same.b).toBe(true);
   });
 
   it("reads a scenario of version 1 with two apartments as it computed then: B sold on A's day", () => {
@@ -149,17 +151,58 @@ describe('a saved scenario', () => {
       },
     };
     const read = parseScenarioState(JSON.parse(JSON.stringify(old)));
-    expect(read.version).toBe(2);
+    expect(read.version).toBe(3);
     expect(read.home.b.end).toBe('2035-03-01');
     // One apartment: its own date was always used.
     const one = { ...old, contents: { a: { home: false, deposits: true }, b: old.contents.b } };
     expect(parseScenarioState(JSON.parse(JSON.stringify(one))).home.b.end).toBe('2025-01-15');
   });
 
+  it('reads a scenario of version 2 as exactly its two options, C and D as option A (TY7)', () => {
+    const state = captureScenario(PRESETS);
+    const old = {
+      version: 2,
+      same: false,
+      market: { a: state.market.a, b: { ...state.market.b, useFx: false } },
+      home: { a: state.home.a, b: { ...state.home.b, price: 3_000_000 } },
+      contents: { a: state.contents.a, b: state.contents.b },
+      compare: { ...state.compare, pair: undefined },
+    };
+    const read = parseScenarioState(JSON.parse(JSON.stringify(old)));
+    expect([read.version, read.count, read.compare.pair]).toEqual([3, 2, ['a', 'b']]);
+    expect(read.same).toEqual({ a: false, b: false, c: true, d: true });
+    expect([read.market.b.useFx, read.home.b.price]).toEqual([false, 3_000_000]);
+    expect([read.market.c, read.market.d, read.home.c]).toEqual([
+      state.market.a,
+      state.market.a,
+      state.home.a,
+    ]);
+    applyScenario(read);
+    const market = usePlannerStore.getState();
+    expect([market.count, market.same.b, market.other.useFx]).toEqual([2, false, false]);
+  });
+
+  it('keeps a third and a fourth option, the pair and the count through JSON (TY7)', () => {
+    const { setCount, swap, update, setSame, setCompare } = usePlannerStore.getState();
+    setCount(4);
+    setSame('c', false);
+    swap('c');
+    update({ useFx: false });
+    setCompare({ pair: ['b', 'c'] });
+    const saved: unknown = JSON.parse(JSON.stringify(captureScenario(PRESETS)));
+    usePlannerStore.setState({ ...sanitizePersisted(null) });
+    applyScenario(parseScenarioState(saved));
+    const market = usePlannerStore.getState();
+    expect([market.count, market.slot, market.compare.pair]).toEqual([4, 'a', ['b', 'c']]);
+    expect([market.same.c, market.same.d]).toEqual([false, true]);
+    expect(formsOf(market).c.useFx).toBe(false);
+    expect(formsOf(market).d.useFx).toBe(DEFAULT_FORM.useFx);
+  });
+
   it('refuses what is not a scenario of this version', () => {
     const state = captureScenario(PRESETS);
-    expect(() => parseScenarioState({ ...state, version: 3 })).toThrow(/newer version/);
-    expect(() => parseScenarioState({ version: 2 })).toThrow(/not a planner scenario/);
+    expect(() => parseScenarioState({ ...state, version: 4 })).toThrow(/newer version/);
+    expect(() => parseScenarioState({ version: 3 })).toThrow(/not a planner scenario/);
     expect(() => parseScenarioState({ ...state, market: { a: state.market.a } })).toThrow(
       /not a planner scenario/,
     );

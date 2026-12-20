@@ -2,7 +2,7 @@ import { act, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 
 import { sanitizeHome, usePlannerHomeStore } from '../store/plannerHomeStore.ts';
-import { sanitizePersisted, usePlannerStore } from '../store/plannerStore.ts';
+import { readSame, sanitizePersisted, usePlannerStore } from '../store/plannerStore.ts';
 import { HOME_RESULT, TAX_PRESETS } from '../test/plannerHomeBody.ts';
 import { jsonResponse, renderWithQuery, stubApi } from '../test/render.tsx';
 import { useUiStore } from '../store/uiStore.ts';
@@ -19,7 +19,7 @@ describe('PlannerPage', () => {
   it('asks once, for both tabs, before option B is replaced', async () => {
     const user = userEvent.setup();
     stubApi({ '/api/planner/tax-presets': { body: TAX_PRESETS } });
-    usePlannerStore.setState({ same: false });
+    usePlannerStore.setState({ same: readSame(false) });
     usePlannerHomeStore.setState({ other: { ...sanitizeHome(null).home, price: 3_000_000 } });
     renderWithQuery(<PlannerPage className={undefined} />);
     const box = (tab: string) =>
@@ -92,7 +92,7 @@ describe('PlannerPage', () => {
           422,
         ),
     });
-    usePlannerStore.setState({ same: false });
+    usePlannerStore.setState({ same: readSame(false) });
     renderWithQuery(<PlannerPage className={undefined} />);
     await user.click(screen.getByRole('tab', { name: 'Compare' }));
     const compare = within(screen.getByRole('tabpanel', { name: 'Compare' })).getByRole('button', {

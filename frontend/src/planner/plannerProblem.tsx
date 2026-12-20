@@ -51,9 +51,11 @@ export function fieldTarget(
 export function goToField(target: NonNullable<ReturnType<typeof fieldTarget>>) {
   useUiStore.getState().openPage('planner', target.tab);
   const planner = usePlannerStore.getState();
-  if (target.slot !== null && !planner.same && planner.slot !== target.slot) {
-    planner.swap(target.slot);
-    usePlannerHomeStore.getState().swap(target.slot);
+  // An option that is the same as A is built from A's forms: those are the ones to show.
+  const slot = target.slot !== null && planner.same[target.slot] ? 'a' : target.slot;
+  if (slot !== null && planner.slot !== slot) {
+    planner.swap(slot);
+    usePlannerHomeStore.getState().swap(slot);
   }
   // After the tab and the option are on screen.
   window.setTimeout(() => {

@@ -17,14 +17,23 @@ const contents = (
 ): Record<Slot, OptionContents> => ({
   a: { home: true, deposits: false, ...a },
   b: { home: false, deposits: false, ...b },
+  c: { home: true, deposits: true },
+  d: { home: false, deposits: true },
 });
 
 function options(changes: Partial<ComparedOptions> = {}): ComparedOptions {
   return {
-    market: { a: DEFAULT_FORM, b: QQQ },
-    home: { a: DEFAULT_HOME, b: { ...DEFAULT_HOME, price: 3_000_000 } },
-    taxes: { a: TAXES, b: TAXES },
+    market: { a: DEFAULT_FORM, b: QQQ, c: DEFAULT_FORM, d: DEFAULT_FORM },
+    home: {
+      a: DEFAULT_HOME,
+      b: { ...DEFAULT_HOME, price: 3_000_000 },
+      c: DEFAULT_HOME,
+      d: DEFAULT_HOME,
+    },
+    taxes: { a: TAXES, b: TAXES, c: TAXES, d: TAXES },
     contents: contents({}, {}),
+    count: 2,
+    pair: ['a', 'b'],
     discount: 10,
     objective: DEFAULT_OBJECTIVE,
     ...changes,
@@ -90,18 +99,46 @@ describe('toScenario', () => {
   it('sells each apartment on its own day and ends on the later sale, or on the market’s end', () => {
     const late = { ...DEFAULT_HOME, end: '2030-06-15' };
     const only = options({
-      home: { a: DEFAULT_HOME, b: late },
+      home: { a: DEFAULT_HOME, b: late, c: DEFAULT_HOME, d: DEFAULT_HOME },
       contents: contents({ home: false, deposits: true }, { home: true }),
     });
     expect(toScenario(only).end).toBe('2030-06-15');
     const both = toScenario(
-      options({ home: { a: late, b: DEFAULT_HOME }, contents: contents({}, { home: true }) }),
+      options({
+        home: { a: late, b: DEFAULT_HOME, c: late, d: late },
+        contents: contents({}, { home: true }),
+      }),
     );
     expect(both.end).toBe('2030-06-15');
     expect(both.x.sold_on).toBe('2030-06-15');
     expect(both.y.sold_on).toBe(DEFAULT_HOME.end);
     const none = options({ contents: contents({ home: false, deposits: true }, {}) });
     expect(toScenario(none).end).toBe(DEFAULT_FORM.end);
+  });
+});
+
+describe('toScenario with more options (TY7)', () => {
+  it('sends options C and D only when they are compared, and the pair by its places', () => {
+    const two = toScenario(options());
+    expect([two.more, two.pair]).toEqual([[], [0, 1]]);
+    const late = { ...DEFAULT_HOME, end: '2031-03-01' };
+    const four = toScenario(
+      options({
+        count: 4,
+        pair: ['b', 'd'],
+        market: { a: DEFAULT_FORM, b: QQQ, c: QQQ, d: DEFAULT_FORM },
+        home: { a: DEFAULT_HOME, b: DEFAULT_HOME, c: late, d: DEFAULT_HOME },
+      }),
+    );
+    expect(four.pair).toEqual([1, 3]);
+    expect(four.more).toHaveLength(2);
+    // C holds an apartment sold last: the comparison ends on its sale.
+    const [c, d] = four.more;
+    expect(c).toMatchObject({ sold_on: '2031-03-01', market: { assets: [{ symbol: 'QQQ' }] } });
+    expect(d?.home).toBeUndefined();
+    expect(four.end).toBe('2031-03-01');
+    // Options A and B are the same request as with two.
+    expect([four.x, four.y]).toEqual([two.x, two.y]);
   });
 });
 
@@ -120,5 +157,20 @@ describe('optionNames', () => {
     expect(
       optionNames(contents({ home: false, deposits: true }, { home: true, deposits: true })),
     ).toEqual(['Market', 'Apartment and account']);
+  });
+
+  it('letters every alike name among three or four options (TY7)', () => {
+    // C holds an apartment and deposits, D deposits alone.
+    expect(optionNames(contents({}, {}), 4)).toEqual([
+      'Apartment',
+      'Market B',
+      'Apartment and account',
+      'Market D',
+    ]);
+    expect(optionNames(contents({}, {}), 3)).toEqual([
+      'Apartment',
+      'Market',
+      'Apartment and account',
+    ]);
   });
 });

@@ -4,7 +4,11 @@ import {
   DEFAULT_WITHDRAW,
   formsOf,
   linked,
+  perSlot,
+  readSame,
   sanitizePersisted,
+  SLOTS,
+  type Slot,
   toMarketRequest,
   toRequest,
   usePlannerStore,
@@ -290,7 +294,7 @@ describe('two options', () => {
 
   it('copies the active option over the other, and resets only the active one', () => {
     usePlannerStore.setState({ form: B });
-    usePlannerStore.getState().copyToOther();
+    usePlannerStore.getState().copyFromA('b');
     expect(formsOf(usePlannerStore.getState()).b).toEqual(B);
     // The inflation is shared: a reset takes it back to its default in both options.
     usePlannerStore.getState().update({ inflation: { ...DEFAULT_FORM.inflation, mean: 6 } });
@@ -304,6 +308,8 @@ describe('two options', () => {
     expect(usePlannerStore.getState().contents).toEqual({
       a: { home: true, deposits: false },
       b: { home: false, deposits: false },
+      c: { home: true, deposits: true },
+      d: { home: false, deposits: true },
     });
     setContents('b', { deposits: true });
     setCompare({ discount: 15 });
@@ -319,18 +325,18 @@ describe('two options', () => {
 
   it('starts with option B the same as option A, a comparison reading A twice', () => {
     const state = usePlannerStore.getState();
-    expect(state.same).toBe(true);
+    expect(state.same.b).toBe(true);
     usePlannerStore.setState({ other: B });
     const forms = formsOf(usePlannerStore.getState());
-    expect(linked(true, forms)).toEqual({ a: DEFAULT_FORM, b: DEFAULT_FORM });
-    expect(linked(false, forms)).toEqual({ a: DEFAULT_FORM, b: B });
-    state.setSame(false);
-    expect(usePlannerStore.getState().same).toBe(false);
+    expect(linked(readSame(true), forms)).toMatchObject({ a: DEFAULT_FORM, b: DEFAULT_FORM });
+    expect(linked(readSame(false), forms)).toMatchObject({ a: DEFAULT_FORM, b: B });
+    state.setSame('b', false);
+    expect(usePlannerStore.getState().same.b).toBe(false);
   });
 
   it('reads a form saved before there were two options as option A, with B the same', () => {
     const old = sanitizePersisted({ form: B });
-    expect([old.same, old.slot, old.form, old.other]).toEqual([true, 'a', B, B]);
+    expect([old.same.b, old.slot, old.form, old.other]).toEqual([true, 'a', B, B]);
     expect(old.contents.a).toEqual({ home: true, deposits: false });
     expect(old.compare.discount).toBe(10);
   });
@@ -345,7 +351,7 @@ describe('two options', () => {
       compare: { discount: 25, step: 'x' },
     });
     expect([kept.slot, kept.form, kept.other]).toEqual(['b', B, DEFAULT_FORM]);
-    expect(kept.contents).toEqual({
+    expect(kept.contents).toMatchObject({
       a: { home: false, deposits: true },
       b: { home: false, deposits: false },
     });
@@ -353,7 +359,101 @@ describe('two options', () => {
     expect(sanitizePersisted({ slot: 'c', form: B }).slot).toBe('a');
     // While the two are the same, option A is the one on screen: B's form goes aside.
     const same = sanitizePersisted({ slot: 'b', form: B, other: DEFAULT_FORM });
-    expect([same.same, same.slot, same.form, same.other]).toEqual([true, 'a', DEFAULT_FORM, B]);
+    expect([same.same.b, same.slot, same.form, same.other]).toEqual([true, 'a', DEFAULT_FORM, B]);
+  });
+});
+
+describe('up to four options (TY7)', () => {
+  const B: PlannerForm = { ...DEFAULT_FORM, end: '2031-01-02', useFx: false };
+
+  beforeEach(() => {
+    usePlannerStore.setState({ ...sanitizePersisted(null) });
+  });
+
+  it('switches between them in any order without moving a form', () => {
+    const { setCount, update, swap } = usePlannerStore.getState();
+    setCount(4);
+    // Each option its own end date, typed while it is on screen.
+    const ends: Record<Slot, string> = {
+      a: '2030-01-01',
+      b: '2031-01-01',
+      c: '2032-01-01',
+      d: '2033-01-01',
+    };
+    for (const slot of SLOTS) {
+      swap(slot);
+      update({ end: ends[slot] });
+    }
+    const walk: Slot[] = ['b', 'd', 'a', 'c', 'c', 'b', 'a', 'd', 'b', 'c', 'a'];
+    for (const slot of walk) {
+      swap(slot);
+      const state = usePlannerStore.getState();
+      expect(state.slot).toBe(slot);
+      expect(state.form.end).toBe(ends[slot]);
+      expect(perSlot((each) => formsOf(state)[each].end)).toEqual(ends);
+    }
+    // An edit reaches the option on screen alone.
+    swap('c');
+    update({ useFx: false });
+    const forms = formsOf(usePlannerStore.getState());
+    expect(SLOTS.map((slot) => forms[slot].useFx)).toEqual([true, true, false, true]);
+  });
+
+  it('adds an option as the same as A, with its own contents, and removes the last', () => {
+    const { setCount, setCompare } = usePlannerStore.getState();
+    setCount(3);
+    let state = usePlannerStore.getState();
+    expect([state.count, state.same.c, state.contents.c]).toEqual([
+      3,
+      true,
+      { home: true, deposits: true },
+    ]);
+    setCompare({ pair: ['a', 'c'] });
+    setCount(2);
+    state = usePlannerStore.getState();
+    // The pair cannot name an option no longer compared: back to A and B.
+    expect([state.count, state.compare.pair]).toEqual([2, ['a', 'b']]);
+  });
+
+  it('copies option A into any option, and each one is the same as A on its own', () => {
+    usePlannerStore.setState({ form: B });
+    const { setCount, copyFromA, setSame } = usePlannerStore.getState();
+    setCount(4);
+    copyFromA('d');
+    setSame('d', false);
+    const state = usePlannerStore.getState();
+    expect(formsOf(state).d).toEqual(B);
+    expect(formsOf(state).c).toEqual(DEFAULT_FORM);
+    expect(state.same).toEqual({ a: false, b: true, c: true, d: false });
+    // Option A is never "the same as A".
+    setSame('a', true);
+    expect(usePlannerStore.getState().same.a).toBe(false);
+  });
+
+  it('keeps one inflation for every option, parked ones too', () => {
+    usePlannerStore.getState().setCount(4);
+    usePlannerStore.getState().update({ inflation: { ...DEFAULT_FORM.inflation, mean: 4 } });
+    const forms = formsOf(usePlannerStore.getState());
+    expect(SLOTS.map((slot) => forms[slot].inflation.mean)).toEqual([4, 4, 4, 4]);
+  });
+
+  it('reads what it stores, and mends a count, a pair or a shown option it cannot hold', () => {
+    const { setCount, swap, setSame, setCompare } = usePlannerStore.getState();
+    setCount(3);
+    setSame('c', false);
+    swap('c');
+    setCompare({ pair: ['b', 'c'] });
+    const state = usePlannerStore.getState();
+    const read = sanitizePersisted(JSON.parse(JSON.stringify(state)));
+    expect([read.count, read.slot, read.compare.pair, read.same.c]).toEqual([
+      3,
+      'c',
+      ['b', 'c'],
+      false,
+    ]);
+    expect(formsOf(read)).toEqual(formsOf(state));
+    const odd = sanitizePersisted({ ...state, count: 7, slot: 'd', compare: { pair: ['c', 'c'] } });
+    expect([odd.count, odd.slot, odd.compare.pair]).toEqual([2, 'a', ['a', 'b']]);
   });
 });
 
@@ -363,18 +463,36 @@ describe('the one-time upgrade of a stored planner', () => {
     localStorage.setItem('chartlab.planner', JSON.stringify({ state: { form: old }, version: 1 }));
     await usePlannerStore.persist.rehydrate();
     const state = usePlannerStore.getState();
-    expect([state.same, state.slot, state.form, state.other]).toEqual([true, 'a', old, old]);
+    expect([state.same.b, state.slot, state.form, state.other]).toEqual([true, 'a', old, old]);
     expect(state.contents.a).toEqual({ home: true, deposits: false });
     // What is written back is the new shape: the next load needs no upgrade.
     const stored = JSON.parse(localStorage.getItem('chartlab.planner') ?? '{}') as {
       version: number;
-      state: { same: boolean; other: PlannerForm };
+      state: { same: Record<string, boolean>; other: PlannerForm };
     };
-    expect([stored.version, stored.state.same, stored.state.other.end]).toEqual([
-      3,
+    expect([stored.version, stored.state.same.b, stored.state.other.end]).toEqual([
+      4,
       true,
       '2031-01-02',
     ]);
+  });
+});
+
+describe('a planner stored before TY7', () => {
+  it('loads a version-3 entry as exactly its two options, C and D as option A', async () => {
+    const B: PlannerForm = { ...DEFAULT_FORM, end: '2031-01-02', useFx: false };
+    const before = sanitizePersisted(null);
+    // Option B on screen: its form is the one shown, A's the other.
+    const stored: Record<string, unknown> = { ...before, slot: 'b', same: false, form: B };
+    delete stored['count'];
+    delete stored['parked'];
+    localStorage.setItem('chartlab.planner', JSON.stringify({ state: stored, version: 3 }));
+    await usePlannerStore.persist.rehydrate();
+    const state = usePlannerStore.getState();
+    expect([state.count, state.slot, state.compare.pair]).toEqual([2, 'b', ['a', 'b']]);
+    expect(state.same).toEqual({ a: false, b: false, c: true, d: true });
+    const forms = formsOf(state);
+    expect([forms.b, forms.c, forms.d]).toEqual([B, DEFAULT_FORM, DEFAULT_FORM]);
   });
 });
 
@@ -403,7 +521,7 @@ describe('the Withdraw tab’s settings', () => {
     await usePlannerStore.persist.rehydrate();
     const state = usePlannerStore.getState();
     expect(state.withdraw).toEqual(DEFAULT_WITHDRAW);
-    expect([state.same, state.compare.discount]).toEqual([false, 25]);
+    expect([state.same.b, state.compare.discount]).toEqual([false, 25]);
     // A damaged part falls back alone.
     expect(sanitizePersisted({ withdraw: { capital: 'x', years: 30 } }).withdraw).toEqual({
       ...DEFAULT_WITHDRAW,
@@ -456,8 +574,8 @@ describe('the Withdraw tab’s settings', () => {
     expect(DEFAULT_WITHDRAW.source).toBe('capital');
     // Option B starts as a copy of option A, as its forms do.
     store.setWithdraw({ amount: 7_000 });
-    store.copyToOther();
-    store.setSame(false);
+    store.copyFromA('b');
+    store.setSame('b', false);
     store.swap('b');
     store.setWithdraw({ rule: 'percent' });
     let state = usePlannerStore.getState();

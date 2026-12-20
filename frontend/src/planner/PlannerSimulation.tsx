@@ -8,6 +8,7 @@ import { CsvButton } from '../components/CsvButton.tsx';
 import { PlannerCards, type PlannerCard } from './PlannerCards.tsx';
 import { inline, percent, shekels } from './plannerFormat.ts';
 import { PlannerHistogram } from './PlannerHistogram.tsx';
+import { PlannerRanking } from './PlannerRanking.tsx';
 import { PlannerSelect } from './PlannerSelect.tsx';
 import { PlannerTable, type PlannerColumn } from './PlannerTable.tsx';
 import { PlannerLearn } from './PlannerLearn.tsx';
@@ -74,10 +75,13 @@ const ROWS: Row[] = [
 export function PlannerSimulation({
   result,
   names,
+  options = [],
   run,
 }: {
   result: SimulationResult;
   names: [string, string];
+  /** Every option's name, A first: with three or four, each is ranked and drawn (TY7). */
+  options?: readonly string[];
   /** The number of the simulation that gave `result`: a new one restarts the handles. */
   run: number;
 }) {
@@ -143,6 +147,9 @@ export function PlannerSimulation({
   ];
   const returns = measure.startsWith('xirr');
   const samples = result.samples;
+  // Every option's scores are the objective's (the real end value when that is the objective).
+  const every =
+    options.length > 2 && (measure === 'objective' || (!scored && measure === 'wealth_real'));
   // Returns are shown in percent, so the handles and their fields are in percent too.
   const shown = (values: number[]) => (returns ? values.map((v) => v * 100) : values);
   return (
@@ -172,15 +179,21 @@ export function PlannerSimulation({
           })}
         />
       </div>
+      {options.length > 2 && (
+        <PlannerRanking names={options} kind={o.kind} ranking={result.ranking} over="worlds" />
+      )}
       <div className={styles.grid}>
         <PlannerSelect label="Measure" value={measure} options={measures} onChange={setMeasure} />
       </div>
       <PlannerHistogram
         // New data or another measure: the handles start again at the quartiles.
         key={`${measure}:${String(run)}`}
-        x={shown(samples[`x_${measure}`])}
-        y={shown(samples[`y_${measure}`])}
-        names={names}
+        samples={
+          every
+            ? samples.objectives
+            : [shown(samples[`x_${measure}`]), shown(samples[`y_${measure}`])]
+        }
+        names={every ? options : names}
         measure={(measures.find(([id]) => id === measure)?.[1] ?? '').toLowerCase()}
         format={
           returns

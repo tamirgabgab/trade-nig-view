@@ -40,7 +40,7 @@ describe('PlannerSlot', () => {
     usePlannerStore.getState().update({ end: '2030-01-01' });
     usePlannerHomeStore.getState().update({ price: 1_000_000 });
     await user.click(same());
-    expect(usePlannerStore.getState().same).toBe(false);
+    expect(usePlannerStore.getState().same.b).toBe(false);
     expect(formsOf(usePlannerStore.getState()).b.end).toBe('2030-01-01');
     expect(homesOf(usePlannerHomeStore.getState()).b.price).toBe(1_000_000);
 
@@ -63,7 +63,7 @@ describe('PlannerSlot', () => {
     usePlannerHomeStore.getState().update({ price: 3_000_000 });
     // Option B's forms differ from A's: they are not replaced without a yes.
     await user.click(same());
-    expect(usePlannerStore.getState().same).toBe(false);
+    expect(usePlannerStore.getState().same.b).toBe(false);
     // The question takes the focus on its safe answer, and gives it back to the box.
     expect(screen.getByRole('alertdialog')).toHaveAccessibleName(
       /Replace option B with option A\?$/,
@@ -73,10 +73,10 @@ describe('PlannerSlot', () => {
     expect(homesOf(usePlannerHomeStore.getState()).b.price).toBe(3_000_000);
     expect(same()).not.toBeChecked();
     expect(same()).toHaveFocus();
-    expect(usePlannerStore.getState().joining).toBe(false);
+    expect(usePlannerStore.getState().joining).toBe(null);
     await user.click(same());
     await user.click(screen.getByRole('button', { name: 'Replace option B with option A' }));
-    expect(usePlannerStore.getState()).toMatchObject({ same: true, slot: 'a' });
+    expect(usePlannerStore.getState()).toMatchObject({ same: { b: true }, slot: 'a' });
     expect(usePlannerHomeStore.getState()).toMatchObject({
       slot: 'a',
       home: DEFAULT_HOME,
@@ -89,7 +89,7 @@ describe('PlannerSlot', () => {
     // Two options that are alike are joined without a question.
     await user.click(same());
     expect(screen.queryByRole('button', { name: 'Keep both options' })).not.toBeInTheDocument();
-    expect(usePlannerStore.getState().same).toBe(true);
+    expect(usePlannerStore.getState().same.b).toBe(true);
   });
 
   it('moves between the two with the arrow keys, like any radio group', async () => {
@@ -102,5 +102,33 @@ describe('PlannerSlot', () => {
     expect(option('B')).toHaveFocus();
     await user.keyboard('{ArrowLeft}');
     expect(usePlannerStore.getState().slot).toBe('a');
+  });
+
+  it('adds options up to D, each the same as A until unticked, and removes the last (TY7)', async () => {
+    const user = userEvent.setup();
+    render(<PlannerSlot />);
+    const add = screen.getByRole('button', { name: 'Add an option' });
+    expect(screen.queryByRole('button', { name: /^Remove option/ })).not.toBeInTheDocument();
+    await user.click(add);
+    await user.click(add);
+    expect(add).toBeDisabled();
+    expect(usePlannerStore.getState().count).toBe(4);
+    const box = (letter: string) =>
+      screen.getByRole('checkbox', { name: `Option ${letter} is the same as option A` });
+    expect([box('C'), box('D')].every((each) => (each as HTMLInputElement).checked)).toBe(true);
+    await user.click(box('C'));
+    await user.click(option('C'));
+    expect([usePlannerStore.getState().slot, usePlannerHomeStore.getState().slot]).toEqual([
+      'c',
+      'c',
+    ]);
+    expect(option('D')).toBeDisabled();
+    // Removing D leaves C on screen; removing C, shown, goes back to A.
+    await user.click(screen.getByRole('button', { name: 'Remove option D' }));
+    expect(usePlannerStore.getState().slot).toBe('c');
+    await user.click(screen.getByRole('button', { name: 'Remove option C' }));
+    expect(usePlannerStore.getState()).toMatchObject({ count: 2, slot: 'a' });
+    expect(usePlannerHomeStore.getState().slot).toBe('a');
+    expect(screen.queryByRole('radio', { name: 'Option C' })).not.toBeInTheDocument();
   });
 });

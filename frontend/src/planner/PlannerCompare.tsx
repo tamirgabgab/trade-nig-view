@@ -17,9 +17,12 @@ import { homesOf, usePlannerHomeStore } from '../store/plannerHomeStore.ts';
 import {
   formsOf,
   linked,
+  readPair,
+  slotsOf,
   SLOTS,
   usePlannerStore,
   type PlannerForm,
+  type Slot,
 } from '../store/plannerStore.ts';
 import { optionNames, scenarioEffect, toScenario, type ScenarioEffect } from './compare.ts';
 import { PlannerObjective } from './PlannerObjective.tsx';
@@ -30,6 +33,7 @@ import { PlannerField } from './PlannerField.tsx';
 import { PlannerScenario } from './PlannerScenario.tsx';
 import { PlannerScenarioEffect } from './PlannerScenarioEffect.tsx';
 import { PlannerScenarios } from './PlannerScenarios.tsx';
+import { PlannerRanking } from './PlannerRanking.tsx';
 import { PlannerSimulation } from './PlannerSimulation.tsx';
 import { PlannerSimulationForm } from './PlannerSimulationForm.tsx';
 import { PlannerStudy } from './PlannerStudy.tsx';
@@ -50,9 +54,12 @@ import { inBackground } from '../store/plannerSettings.ts';
 import { useSettingsStore } from '../store/settingsStore.ts';
 
 type Status = 'idle' | 'comparing' | 'studying' | 'simulating';
-/** The names of the two options and the rents of their apartments, as a comparison ran. */
+/** The names of the options and the rents of their apartments, as a comparison ran. */
 interface Shown {
-  names: [string, string];
+  /** Every option's, A first. */
+  names: string[];
+  /** The pair whose pairwise studies ran (TY7). */
+  pair: [Slot, Slot];
   rents: number[];
   /** What a rate and inflation scenario is compared with: the index chosen without it. */
   without: string;
@@ -69,6 +76,14 @@ const CONTENTS = [
 const percentOf = (fraction: number) => Math.round(fraction * 10_000) / 100;
 /** The win map's columns, in years. */
 const HORIZONS = [5, 10, 15, 20, 25, 30];
+const COUNTS = ['two', 'three', 'four'];
+/** The names of the pair a comparison ran, x first. */
+const pairNames = ({ names, pair }: Shown): [string, string] => [
+  names[SLOTS.indexOf(pair[0])] ?? '',
+  names[SLOTS.indexOf(pair[1])] ?? '',
+];
+/** Requests kept for a pair run again (TY7): the last ones, enough for a session's pairs. */
+const KEPT = 30;
 
 /**
  * The planner's comparison of its two options, each made of its own tabs: for the plan as
@@ -83,8 +98,9 @@ function withoutText({ mode, mean, sd, random }: PlannerForm['inflation']): stri
 }
 
 export function PlannerCompare({ hidden }: { hidden: boolean }) {
-  // While option B is the same as option A, both are read from A's forms.
+  // An option that is the same as option A is read from A's forms.
   const same = usePlannerStore((s) => s.same);
+  const count = usePlannerStore((s) => s.count);
   const market = linked(same, usePlannerStore(useShallow(formsOf)));
   const homes = linked(same, usePlannerHomeStore(useShallow(homesOf)));
   const contents = usePlannerStore((s) => s.contents);
@@ -96,10 +112,13 @@ export function PlannerCompare({ hidden }: { hidden: boolean }) {
     followRates,
     simulation: settings,
     objective,
+    pair,
   } = usePlannerStore((s) => s.compare);
   const { setContents, setCompare } = usePlannerStore.getState();
-  const { both } = useHomeTaxes();
-  const taxes = both && linked(same, both);
+  const { all } = useHomeTaxes();
+  const taxes = all && linked(same, all);
+  const slots = slotsOf(count);
+  const allSame = slots.slice(1).every((slot) => same[slot]);
   const [status, setStatus] = useState<Status>('idle');
   // A Simulate below Settings' threshold runs in the request: nothing to show or cancel (DEF8).
   const [watched, setWatched] = useState(false);
@@ -117,16 +136,36 @@ export function PlannerCompare({ hidden }: { hidden: boolean }) {
   // What the results were made under: a later edit of the forms must not relabel them.
   const [shown, setShown] = useState<Shown>({
     names: ['Apartment', 'Market'],
+    pair: ['a', 'b'],
     rents: [],
     without: '',
     run: 0,
   });
 
-  const bought = SLOTS.filter((slot) => contents[slot].home).map((slot) => homes[slot]);
+  const bought = slots.filter((slot) => contents[slot].home).map((slot) => homes[slot]);
   const request =
     taxes === null
       ? null
-      : toScenario({ market, home: homes, taxes, contents, discount, objective });
+      : toScenario({ market, home: homes, taxes, contents, count, pair, discount, objective });
+  // A pair already run comes back at once: each request's promise, by its body (TY7). A button
+  // asks afresh (the data may have moved); only another pair reads what is kept.
+  const cache = useRef(new Map<string, Promise<unknown>>());
+  const once = <T,>(kind: string, body: unknown, run: () => Promise<T>): Promise<T> => {
+    const key = `${kind}:${JSON.stringify(body)}`;
+    const kept = cache.current.get(key) as Promise<T> | undefined;
+    if (kept !== undefined) return kept;
+    const made = run();
+    cache.current.set(key, made);
+    // A failed or cancelled request is asked again next time.
+    made.catch(() => cache.current.delete(key));
+    const oldest = cache.current.keys().next();
+    if (cache.current.size > KEPT && !oldest.done) cache.current.delete(oldest.value);
+    return made;
+  };
+  const afresh = (run: () => void) => {
+    cache.current.clear();
+    run();
+  };
   const ready =
     request !== null && request.end !== '' && bought.every((h) => h.start !== '' && h.end !== '');
   const worlds = request === null ? null : { ...request, ...toSimulation(settings, followRates) };
@@ -137,7 +176,8 @@ export function PlannerCompare({ hidden }: { hidden: boolean }) {
     setStatus(next);
     setError(null);
     work(request, {
-      names: optionNames(contents),
+      names: optionNames(contents, count),
+      pair,
       rents: bought.filter((h) => h.rent.mode !== 'none').map((h) => h.rent.monthly),
       without: withoutText(market.a.inflation),
       run: shown.run + 1,
@@ -166,14 +206,14 @@ export function PlannerCompare({ hidden }: { hidden: boolean }) {
   // The run without the scenario can fail where the one with it did not (e.g. history before
   // 1994): the comparison stays, with the reason above it.
   const effectOf = (request: ScenarioRequest, one: ScenarioResult) =>
-    scenarioEffect(request, one).catch((cause: unknown) => {
+    once('effect', request, () => scenarioEffect(request, one)).catch((cause: unknown) => {
       const reason = cause instanceof Error ? cause.message : 'the request failed';
       setError({ message: `Without the rate path: ${reason}` });
       return null;
     });
   const compare = () => {
     start('comparing', async (request, next) => {
-      const one = await runScenario(request);
+      const one = await once('run', request, () => runScenario(request));
       setEffect(await effectOf(request, one));
       setScenario(one);
       setStudy(null);
@@ -197,27 +237,19 @@ export function PlannerCompare({ hidden }: { hidden: boolean }) {
     pendingRun.current = false;
     if (ready) compare();
   });
-  useEffect(() => {
-    // After the render: the run sets the status, so not within the effect itself.
-    const timer = window.setTimeout(() => {
-      runLoaded();
-    }, 0);
-    return () => {
-      window.clearTimeout(timer);
-    };
-  });
   const runStudy = () => {
     start('studying', async (request, next) => {
+      const body = {
+        ...request,
+        first_start: firstStart === '' ? null : firstStart,
+        last_start: lastStart === '' ? null : lastStart,
+        step_months: step,
+        follow_rates: followRates,
+        horizons_years: HORIZONS,
+      };
       const [one, many] = await Promise.all([
-        runScenario(request),
-        studyScenario({
-          ...request,
-          first_start: firstStart === '' ? null : firstStart,
-          last_start: lastStart === '' ? null : lastStart,
-          step_months: step,
-          follow_rates: followRates,
-          horizons_years: HORIZONS,
-        }),
+        once('run', request, () => runScenario(request)),
+        once('study', body, () => studyScenario(body)),
       ]);
       setEffect(await effectOf(request, one));
       setScenario(one);
@@ -235,17 +267,21 @@ export function PlannerCompare({ hidden }: { hidden: boolean }) {
     start('simulating', async (request, next) => {
       const body = { ...request, ...toSimulation(settings, followRates) };
       const [one, many] = await Promise.all([
-        runScenario(request),
-        simulateScenario(body, background ? job.watch() : undefined, background),
+        once('run', request, () => runScenario(request)),
+        once('simulate', body, () =>
+          simulateScenario(body, background ? job.watch() : undefined, background),
+        ),
       ]);
       // A crisis first: then the same worlds without it, to compare. Its failure keeps the run.
       const plain =
         body.stress === null
           ? null
-          : await simulateScenario(
-              { ...body, stress: null },
-              background ? job.watch() : undefined,
-              background,
+          : await once('simulate', { ...body, stress: null }, () =>
+              simulateScenario(
+                { ...body, stress: null },
+                background ? job.watch() : undefined,
+                background,
+              ),
             ).catch((cause: unknown) => {
               if (isStopped(cause)) throw cause;
               const reason = cause instanceof Error ? cause.message : 'the request failed';
@@ -256,7 +292,7 @@ export function PlannerCompare({ hidden }: { hidden: boolean }) {
       setScenario(one);
       setStudy(null);
       setSimulation(many);
-      setCrisis(plain && { name, rows: compareCrisisRows(plain, many, next.names) });
+      setCrisis(plain && { name, rows: compareCrisisRows(plain, many, pairNames(next)) });
       setShown(next);
       // The estimate goes into its fields, so unticking the box starts from it.
       const model = many.market;
@@ -269,6 +305,26 @@ export function PlannerCompare({ hidden }: { hidden: boolean }) {
       }
     });
   };
+  // Another pair runs what is on screen again for it, once the store holds the pair (TY7).
+  const pendingPair = useRef(false);
+  const runPair = useEffectEvent(() => {
+    if (!pendingPair.current || taxes === null || status !== 'idle') return;
+    pendingPair.current = false;
+    if (!ready) return;
+    if (simulation !== null) simulate();
+    else if (study !== null) runStudy();
+    else if (scenario !== null) compare();
+  });
+  useEffect(() => {
+    // After the render: the run sets the status, so not within the effect itself.
+    const timer = window.setTimeout(() => {
+      runLoaded();
+      runPair();
+    }, 0);
+    return () => {
+      window.clearTimeout(timer);
+    };
+  });
 
   return (
     <div
@@ -284,21 +340,22 @@ export function PlannerCompare({ hidden }: { hidden: boolean }) {
         noValidate
         onSubmit={(event) => {
           event.preventDefault();
-          compare();
+          afresh(compare);
         }}
       >
-        <h1 className={styles.title}>Planner: compare two options</h1>
-        <Card title="The two options" className={styles.section}>
+        <h1 className={styles.title}>Planner: compare {COUNTS[count - 2]} options</h1>
+        <Card title={`The ${COUNTS[count - 2] ?? 'two'} options`} className={styles.section}>
           <p className={styles.note}>
-            {same
-              ? 'Both options come from the Market and Apartment tabs as they are.'
+            {allSame
+              ? `${count === 2 ? 'Both options come' : 'Every option comes'} from the Market and Apartment tabs as they are.`
               : 'Each option comes from its own Market and Apartment tabs.'}{' '}
-            Both spend the same money on the same days: what one pays beyond the other, the other
-            invests in its mix.
+            {count === 2
+              ? 'Both spend the same money on the same days: what one pays beyond the other, the other invests in its mix.'
+              : 'All spend the same money on the same days: what one pays below the one that pays most, it invests in its mix.'}
           </p>
           <PlannerLearn page="same-money">The same money rule</PlannerLearn>
           <div className={styles.grid}>
-            {SLOTS.map((slot) =>
+            {slots.map((slot) =>
               CONTENTS.map(([part, name]) => (
                 <label key={`${slot}:${part}`} className={styles.wide}>
                   <input
@@ -325,7 +382,45 @@ export function PlannerCompare({ hidden }: { hidden: boolean }) {
               }}
             />
           </div>
-          <PlannerCompareSummary same={same} contents={contents} market={market} home={homes} />
+          {count > 2 && (
+            <>
+              <label>
+                Pair to study
+                <select
+                  className={panel.control}
+                  value={pair.join('-')}
+                  disabled={status !== 'idle'}
+                  onChange={(event) => {
+                    setCompare({ pair: readPair(event.target.value.split('-'), count) });
+                    // What is on screen runs again for the new pair.
+                    pendingPair.current =
+                      scenario !== null || study !== null || simulation !== null;
+                  }}
+                >
+                  {slots.flatMap((p, i) =>
+                    slots.slice(i + 1).map((q) => (
+                      <option key={p + q} value={`${p}-${q}`}>
+                        Options {p.toUpperCase()} and {q.toUpperCase()}
+                      </option>
+                    )),
+                  )}
+                </select>
+              </label>
+              <p className={styles.note}>
+                Every option is ranked; the pair’s results (the cards, the breakeven, the lead, the
+                regret, the tornado) compare these two. On the same money as every option: A and B
+                among more options are not A and B alone.
+              </p>
+            </>
+          )}
+          <PlannerCompareSummary
+            same={same}
+            count={count}
+            pair={pair}
+            contents={contents}
+            market={market}
+            home={homes}
+          />
         </Card>
         <Card title="What counts as better" className={styles.section}>
           <PlannerObjective compare />
@@ -401,10 +496,20 @@ export function PlannerCompare({ hidden }: { hidden: boolean }) {
           <Button variant="primary" type="submit" disabled={status !== 'idle' || !ready}>
             {status === 'comparing' ? 'Comparing…' : 'Compare'}
           </Button>
-          <Button disabled={status !== 'idle' || !ready} onClick={runStudy}>
+          <Button
+            disabled={status !== 'idle' || !ready}
+            onClick={() => {
+              afresh(runStudy);
+            }}
+          >
             {status === 'studying' ? 'Running history…' : 'Run history'}
           </Button>
-          <Button disabled={status !== 'idle' || !ready} onClick={simulate}>
+          <Button
+            disabled={status !== 'idle' || !ready}
+            onClick={() => {
+              afresh(simulate);
+            }}
+          >
             {status === 'simulating' ? 'Simulating…' : 'Simulate'}
           </Button>
           {status === 'simulating' && watched && (
@@ -429,24 +534,30 @@ export function PlannerCompare({ hidden }: { hidden: boolean }) {
             </Button>
           </PlannerGuide>
         )}
+        {scenario !== null && shown.names.length > 2 && (
+          <PlannerRanking names={shown.names} kind={scenario.objective.kind} run={scenario} />
+        )}
         {scenario !== null && (
-          <PlannerScenario result={scenario} names={shown.names} rents={shown.rents} />
+          <PlannerScenario result={scenario} names={pairNames(shown)} rents={shown.rents} />
         )}
         {scenario !== null && effect !== null && (
           <PlannerScenarioEffect
             result={scenario}
             effect={effect}
-            names={shown.names}
+            names={pairNames(shown)}
             without={shown.without}
           />
         )}
-        {study !== null && <PlannerStudy result={study} names={shown.names} />}
+        {study !== null && (
+          <PlannerStudy result={study} names={pairNames(shown)} options={shown.names} />
+        )}
         {simulation !== null && (
           <PlannerSimulation
             // Another objective has other measures: the Measure starts again on its default.
             key={simulation.objective.kind}
             result={simulation}
-            names={shown.names}
+            names={pairNames(shown)}
+            options={shown.names}
             run={shown.run}
           />
         )}

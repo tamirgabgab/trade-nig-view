@@ -448,6 +448,23 @@
   background: color-mix(in srgb, var(--color-down) 54%, transparent);
 }
 
+/* The win map of three or four options: each cell tinted by its best option (TY7). */
+.best1 {
+  background: color-mix(in srgb, var(--color-series-1) 30%, transparent);
+}
+
+.best2 {
+  background: color-mix(in srgb, var(--color-series-2) 30%, transparent);
+}
+
+.best3 {
+  background: color-mix(in srgb, var(--color-series-3) 30%, transparent);
+}
+
+.best4 {
+  background: color-mix(in srgb, var(--color-series-4) 30%, transparent);
+}
+
 /* The simulation's histogram: two panels on one axis, and the handles a and b over both. */
 .histogram {
   max-width: 760px;
@@ -471,6 +488,14 @@
 
 .seriesY rect {
   fill: var(--color-series-2);
+}
+
+.seriesC rect {
+  fill: var(--color-series-3);
+}
+
+.seriesD rect {
+  fill: var(--color-series-4);
 }
 
 .histogram .baseline {
@@ -691,7 +716,7 @@
   color: var(--color-on-accent);
 }
 
-.segments:has(input:disabled) {
+.segments label:has(input:disabled) {
   opacity: 0.5;
 }
 

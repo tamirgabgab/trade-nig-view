@@ -3,7 +3,12 @@ import userEvent from '@testing-library/user-event';
 
 import type { TaxPresets } from '../api/planner.ts';
 import { DEFAULT_HOME, sanitizeHome, usePlannerHomeStore } from '../store/plannerHomeStore.ts';
-import { DEFAULT_FORM, sanitizePersisted, usePlannerStore } from '../store/plannerStore.ts';
+import {
+  DEFAULT_FORM,
+  readSame,
+  sanitizePersisted,
+  usePlannerStore,
+} from '../store/plannerStore.ts';
 import { useSettingsStore } from '../store/settingsStore.ts';
 import { SCENARIO_RESULT, SIMULATION_RESULT, STUDY_RESULT } from '../test/plannerCompareBody.ts';
 import { TAX_PRESETS } from '../test/plannerHomeBody.ts';
@@ -338,7 +343,7 @@ describe('PlannerCompare', () => {
   it('compares two apartments when both options contain one, each from its own form', async () => {
     const user = userEvent.setup();
     const sent: unknown[] = [];
-    usePlannerStore.setState({ same: false });
+    usePlannerStore.setState({ same: readSame(false) });
     usePlannerHomeStore.setState({ other: { ...DEFAULT_HOME, price: 3_000_000 } });
     stubApi({
       '/api/planner/tax-presets': { body: TAX_PRESETS },
@@ -524,7 +529,10 @@ describe('PlannerCompare', () => {
   it('says what each option holds and lists the inputs that differ (UX7)', async () => {
     const user = userEvent.setup();
     stubApi({ '/api/planner/tax-presets': { body: TAX_PRESETS } });
-    usePlannerStore.setState({ same: false, other: { ...DEFAULT_FORM, end: '2030-01-02' } });
+    usePlannerStore.setState({
+      same: readSame(false),
+      other: { ...DEFAULT_FORM, end: '2030-01-02' },
+    });
     usePlannerHomeStore.setState({ other: { ...DEFAULT_HOME, price: 3_000_000 } });
     renderWithQuery(<PlannerCompare hidden={false} />);
     const line = (option: string) => screen.getByText(option, { selector: 'dt' }).nextSibling;
@@ -561,6 +569,60 @@ describe('PlannerCompare', () => {
     await user.click(compare);
     expect(await screen.findByRole('alert')).toHaveTextContent('SPY has no data before');
     expect(screen.queryByRole('heading', { name: 'Breakeven rates' })).not.toBeInTheDocument();
+  });
+});
+
+describe('PlannerCompare with three options (TY7)', () => {
+  const RUN_Z = { ...SCENARIO_RESULT.x, wealth: 2_300_000 };
+  const THREE = {
+    ...SCENARIO_RESULT,
+    options: [...SCENARIO_RESULT.options, RUN_Z],
+    objective: { ...SCENARIO_RESULT.objective, all: [1_800_000, 2_100_000, 2_000_000] },
+  };
+
+  it('ranks every option, runs another pair once and brings a pair already run back', async () => {
+    const user = userEvent.setup();
+    const sent: { more: unknown[]; pair: number[] }[] = [];
+    usePlannerStore.getState().setCount(3);
+    stubApi({
+      '/api/planner/tax-presets': { body: TAX_PRESETS },
+      '/api/planner/run': (_url, init) => {
+        sent.push(body(init) as { more: unknown[]; pair: number[] });
+        return jsonResponse(THREE);
+      },
+    });
+    renderWithQuery(<PlannerCompare hidden={false} />);
+    expect(screen.getByRole('heading', { name: 'Planner: compare three options' })).toBeVisible();
+    const compare = screen.getByRole('button', { name: 'Compare' });
+    await vi.waitFor(() => {
+      expect(compare).toBeEnabled();
+    });
+    await user.click(compare);
+    const ranked = await screen.findByRole('table', { name: 'Every option' });
+    expect(within(ranked).getAllByRole('row')).toHaveLength(4);
+    expect([sent[0]?.more.length, sent[0]?.pair]).toEqual([1, [0, 1]]);
+
+    const pair = screen.getByRole('combobox', { name: 'Pair to study' });
+    await user.selectOptions(pair, 'Options A and C');
+    await vi.waitFor(() => {
+      expect(sent).toHaveLength(2);
+    });
+    expect(sent[1]?.pair).toEqual([0, 2]);
+    expect(usePlannerStore.getState().compare.pair).toEqual(['a', 'c']);
+    await vi.waitFor(() => {
+      expect(pair).toBeEnabled();
+    });
+    // A and B were run: they come back without asking the server again.
+    await user.selectOptions(pair, 'Options A and B');
+    await vi.waitFor(() => {
+      expect(screen.getByRole('button', { name: 'Compare' })).toBeEnabled();
+    });
+    expect(sent).toHaveLength(2);
+    // The button always asks afresh: the data may have moved.
+    await user.click(compare);
+    await vi.waitFor(() => {
+      expect(sent).toHaveLength(3);
+    });
   });
 });
 

@@ -15,8 +15,10 @@ import { DISTRIBUTIONS } from '../api/synthetic.ts';
 import { useEquityStore } from './equityStore.ts';
 import { fxField, fxNow, readFxChoice, type FxChoice } from './fxChoice.ts';
 import {
+  FORM_FIELDS,
   TABLES,
   TARGETS,
+  WITHDRAW_FIELDS,
   atDefault,
   readFollowing,
   stillFollowing,
@@ -347,9 +349,35 @@ export function inflationRequest(inflation: PlannerForm['inflation']): Inflation
   };
 }
 
-/** The planner compares two options; each has a market form and an apartment form of its own. */
-export type Slot = 'a' | 'b';
-export const SLOTS: readonly Slot[] = ['a', 'b'];
+/**
+ * The planner compares two to four options (TY7); each has a market form and an apartment form
+ * of its own. The options compared are always the first ones, A to D (`slotsOf`).
+ */
+export type Slot = 'a' | 'b' | 'c' | 'd';
+export const SLOTS: readonly Slot[] = ['a', 'b', 'c', 'd'];
+export const slotsOf = (count: number) => SLOTS.slice(0, count);
+/** The option shown beside the one on screen (`other`, Withdraw's second plan): A, or B for A. */
+export const partnerOf = (slot: Slot): Slot => (slot === 'a' ? 'b' : 'a');
+const parkedOf = (slot: Slot) => SLOTS.filter((x) => x !== slot && x !== partnerOf(slot));
+
+/** Every option of a store that keeps one on screen, its partner beside it and two parked. */
+export function collect<T>(slot: Slot, shown: T, other: T, parked: readonly T[]): Record<Slot, T> {
+  const [c = 'c', d = 'd'] = parkedOf(slot);
+  return { [c]: parked[0], [d]: parked[1], [partnerOf(slot)]: other, [slot]: shown } as Record<
+    Slot,
+    T
+  >;
+}
+
+/** `collect`'s inverse: the registers that show `slot`. */
+export function spread<T>(all: Record<Slot, T>, slot: Slot) {
+  const [c = 'c', d = 'd'] = parkedOf(slot);
+  return { shown: all[slot], other: all[partnerOf(slot)], parked: [all[c], all[d]] as [T, T] };
+}
+
+/** One value per option, A to D. */
+export const perSlot = <T>(of: (slot: Slot) => T) =>
+  Object.fromEntries(SLOTS.map((slot) => [slot, of(slot)])) as Record<Slot, T>;
 
 /** What an option is made of in the comparison (its mix is always its own Market tab's). */
 export interface OptionContents {
@@ -371,6 +399,8 @@ export interface CompareSettings {
   simulation: SimulationSettings;
   /** What counts as better, for the whole Planner: Compare's and Withdraw's (TY0). */
   objective: Objective;
+  /** The two options whose pairwise studies Compare shows (TY7), x then y. */
+  pair: [Slot, Slot];
 }
 
 /** An apartment owned on the first day of a withdrawal plan (percentages in %). */
@@ -612,7 +642,11 @@ export const DEFAULT_WITHDRAW: WithdrawSettings = {
 const DEFAULT_CONTENTS: Record<Slot, OptionContents> = {
   a: { home: true, deposits: false },
   b: { home: false, deposits: false },
+  c: { home: true, deposits: true },
+  d: { home: false, deposits: true },
 };
+/** No option is A but A: a new option C or D starts as A's forms (TY7). */
+const DEFAULT_SAME: Record<Slot, boolean> = { a: false, b: true, c: true, d: true };
 const DEFAULT_COMPARE: CompareSettings = {
   discount: 10,
   firstStart: '',
@@ -621,23 +655,35 @@ const DEFAULT_COMPARE: CompareSettings = {
   followRates: true,
   simulation: DEFAULT_SIMULATION,
   objective: { ...P.objective, goal: 0 },
+  pair: ['a', 'b'],
 };
 
+/** An option's own forms, and the fields of each that follow Settings › Planner. */
+export interface OptionForms {
+  form: PlannerForm;
+  withdraw: WithdrawSettings;
+  follows: Pick<Follows, 'form' | 'withdraw'>;
+}
+
 interface PlannerData {
+  /** How many options are compared: the first ones, A to D (two to four, TY7). */
+  count: number;
   /**
-   * Option B is option A: one set of forms serves both, and `other` (and the other apartment)
-   * is not read. Unticked, option B has forms of its own.
+   * Each option that is option A: it is built from A's forms, and its own are not read
+   * (unticked, it has forms of its own). A never is.
    */
-  same: boolean;
-  /** The option the Market tab shows (always A while the two are the same). */
+  same: Record<Slot, boolean>;
+  /** The option the Market tab shows (never one that is the same as A). */
   slot: Slot;
   /** The form of the option on screen. */
   form: PlannerForm;
-  /** The form of the other option. */
+  /** The form of the option beside it (`partnerOf`): A, or B while A is on screen. */
   other: PlannerForm;
+  /** The two other options, in the order A to D (`collect`). */
+  parked: [OptionForms, OptionForms];
   contents: Record<Slot, OptionContents>;
   compare: CompareSettings;
-  /** The Withdraw tab's settings of the option on screen, and of the other one. */
+  /** The Withdraw tab's settings of the option on screen, and of the one beside it. */
   withdraw: WithdrawSettings;
   withdrawOther: WithdrawSettings;
   /** Each form's fields that still follow Settings › Planner (DEF8, `plannerFollow.ts`). */
@@ -647,15 +693,17 @@ interface PlannerData {
 interface PlannerState extends PlannerData {
   /** Counts the scenarios loaded: the tabs drop the results of the forms that were replaced. */
   loads: number;
-  /** The question "replace option B with option A?" is open (in both tabs: it is one). */
-  joining: boolean;
-  /** Replace part of the form on screen (the inflation is one for both options). */
+  /** The option of the open question "replace it with option A?" (in both tabs: it is one). */
+  joining: Slot | null;
+  /** Replace part of the form on screen (the inflation is one for every option). */
   update: (changes: Partial<PlannerForm>) => void;
-  /** Show another option's form. */
+  /** Show another option's form (the apartment store swaps with it). */
   swap: (slot: Slot) => void;
-  /** Overwrite the other option with the one on screen. */
-  copyToOther: () => void;
-  setSame: (same: boolean) => void;
+  /** Overwrite an option's forms with option A's. */
+  copyFromA: (slot: Slot) => void;
+  setSame: (slot: Slot, same: boolean) => void;
+  /** Compare two to four options; one more starts as option A (the option on screen stays). */
+  setCount: (count: number) => void;
   /** The defaults, for the option on screen only. */
   reset: () => void;
   setContents: (slot: Slot, changes: Partial<OptionContents>) => void;
@@ -665,17 +713,64 @@ interface PlannerState extends PlannerData {
   refollow: (target: FollowTarget, group: readonly string[]) => void;
 }
 
-/** The two options of a store that keeps one on screen and the other aside. */
-export function bySlot<T>(slot: Slot, shown: T, other: T): Record<Slot, T> {
-  return slot === 'a' ? { a: shown, b: other } : { a: other, b: shown };
+type Registers = Pick<
+  PlannerData,
+  'slot' | 'form' | 'other' | 'withdraw' | 'withdrawOther' | 'parked' | 'follows'
+>;
+export const formsOf = (s: Pick<PlannerData, 'slot' | 'form' | 'other' | 'parked'>) =>
+  collect(
+    s.slot,
+    s.form,
+    s.other,
+    s.parked.map((o) => o.form),
+  );
+export const withdrawsOf = (
+  s: Pick<PlannerData, 'slot' | 'withdraw' | 'withdrawOther' | 'parked'>,
+) =>
+  collect(
+    s.slot,
+    s.withdraw,
+    s.withdrawOther,
+    s.parked.map((o) => o.withdraw),
+  );
+/** Every option's forms and follows. */
+export const optionsOf = (s: Registers): Record<Slot, OptionForms> =>
+  collect(
+    s.slot,
+    {
+      form: s.form,
+      withdraw: s.withdraw,
+      follows: { form: s.follows.form, withdraw: s.follows.withdraw },
+    },
+    {
+      form: s.other,
+      withdraw: s.withdrawOther,
+      follows: { form: s.follows.other, withdraw: s.follows.withdrawOther },
+    },
+    s.parked,
+  );
+/** `optionsOf`'s inverse: the registers that show `slot`. */
+export function placed(all: Record<Slot, OptionForms>, slot: Slot, compare: string[]): Registers {
+  const { shown, other, parked } = spread(all, slot);
+  return {
+    slot,
+    form: shown.form,
+    other: other.form,
+    withdraw: shown.withdraw,
+    withdrawOther: other.withdraw,
+    parked,
+    follows: {
+      form: shown.follows.form,
+      other: other.follows.form,
+      compare,
+      withdraw: shown.follows.withdraw,
+      withdrawOther: other.follows.withdraw,
+    },
+  };
 }
-export const formsOf = (s: Pick<PlannerData, 'slot' | 'form' | 'other'>) =>
-  bySlot(s.slot, s.form, s.other);
-export const withdrawsOf = (s: Pick<PlannerData, 'slot' | 'withdraw' | 'withdrawOther'>) =>
-  bySlot(s.slot, s.withdraw, s.withdrawOther);
-/** The two options as a comparison reads them: option A twice while the two are the same. */
-export const linked = <T>(same: boolean, pair: Record<Slot, T>): Record<Slot, T> =>
-  same ? { a: pair.a, b: pair.a } : pair;
+/** The options as a comparison reads them: one that is the same as A is A's. */
+export const linked = <T>(same: Record<Slot, boolean>, all: Record<Slot, T>): Record<Slot, T> =>
+  perSlot((slot) => (same[slot] ? all.a : all[slot]));
 
 export function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === 'object' && value !== null;
@@ -776,17 +871,35 @@ function readRateScenario(stored: unknown): RateScenarioForm {
   };
 }
 
-export const readSlot = (slot: unknown): Slot => (slot === 'b' ? 'b' : 'a');
+export const readSlot = (slot: unknown): Slot =>
+  SLOTS.includes(slot as Slot) ? (slot as Slot) : 'a';
+
+/** A stored count of options; two before TY7. */
+export const readCount = (count: unknown): number =>
+  typeof count === 'number' && Number.isInteger(count) && count >= 2 && count <= 4 ? count : 2;
 
 export function readContents(contents: unknown): Record<Slot, OptionContents> {
   const from = isRecord(contents) ? contents : {};
-  return {
-    a: sameKinds(DEFAULT_CONTENTS.a, from['a']),
-    b: sameKinds(DEFAULT_CONTENTS.b, from['b']),
-  };
+  return perSlot((slot) => sameKinds(DEFAULT_CONTENTS[slot], from[slot]));
 }
 
-export function readCompare(compare: unknown): CompareSettings {
+/** Which options are A; stored before TY7: one switch, option B's. */
+export function readSame(same: unknown): Record<Slot, boolean> {
+  if (!isRecord(same)) return { ...DEFAULT_SAME, b: same !== false };
+  return perSlot((slot) => slot !== 'a' && (typeof same[slot] === 'boolean' ? same[slot] : true));
+}
+
+/** A pair of two different options among the first `count`; A and B otherwise. */
+export function readPair(pair: unknown, count: number): [Slot, Slot] {
+  const ok =
+    Array.isArray(pair) &&
+    pair.length === 2 &&
+    pair[0] !== pair[1] &&
+    pair.every((slot) => slotsOf(count).includes(slot as Slot));
+  return ok ? (pair as [Slot, Slot]) : ['a', 'b'];
+}
+
+export function readCompare(compare: unknown, count = 2): CompareSettings {
   const read = sameKinds(DEFAULT_COMPARE, compare);
   // Saved before TY0: the end value, the Planner's objective before it.
   const { goal } = read.objective;
@@ -794,6 +907,8 @@ export function readCompare(compare: unknown): CompareSettings {
     ...read,
     simulation: readWorlds(DEFAULT_SIMULATION, read.simulation),
     objective: { ...sanitizeObjective(read.objective), goal: goal >= 0 ? goal : 0 },
+    // `sameKinds` reads no list.
+    pair: readPair(isRecord(compare) ? compare['pair'] : undefined, count),
   };
 }
 
@@ -916,50 +1031,93 @@ export function readWithdraw(stored: unknown): WithdrawSettings {
   };
 }
 
+/** A stored option of the two parked (TY7); absent before TY7: a copy of option A. */
+function readParked(stored: unknown, a: OptionForms): OptionForms {
+  const from = isRecord(stored) ? stored : {};
+  const form = readForm(from['form']);
+  if (form === null) return a;
+  const withdraw = readWithdraw(from['withdraw']);
+  const follows = isRecord(from['follows']) ? from['follows'] : {};
+  return {
+    form,
+    withdraw,
+    follows: {
+      form: readFollowing(
+        follows['form'],
+        FORM_FIELDS,
+        atDefault(form, FORM_FIELDS, P),
+        from['form'],
+      ),
+      withdraw: readFollowing(
+        follows['withdraw'],
+        WITHDRAW_FIELDS,
+        atDefault(withdraw, WITHDRAW_FIELDS, P),
+        from['withdraw'],
+      ),
+    },
+  };
+}
+
 /**
  * A stored state, each damaged part replaced by its default. One of before there were two
- * options (version 1: a form alone) becomes option A, with option B the same as it.
+ * options (version 1: a form alone) becomes option A, with option B the same as it; one of
+ * before TY7 compares its two options, C and D starting as A.
  */
 export function sanitizePersisted(persisted: unknown): PlannerData {
   const from = isRecord(persisted) ? persisted : {};
-  const same = from['same'] !== false;
+  const count = readCount(from['count']);
+  const same = readSame(from['same']);
+  const stored = readSlot(from['slot']);
   const shown = readForm(from['form']) ?? DEFAULT_FORM;
-  const aside = 'other' in from ? (readForm(from['other']) ?? DEFAULT_FORM) : shown;
-  // While the two are the same it is option A that is on screen, whatever was stored.
-  const { a, b } = bySlot(readSlot(from['slot']), shown, aside);
-  const slot = same ? 'a' : readSlot(from['slot']);
   const typed = readWithdraw(from['withdraw']);
-  const plans = bySlot(
-    readSlot(from['slot']),
-    typed,
-    'withdrawOther' in from ? readWithdraw(from['withdrawOther']) : typed,
-  );
-  const data = {
-    same,
-    slot,
-    form: slot === 'a' ? a : b,
-    other: slot === 'a' ? b : a,
-    contents: readContents(from['contents']),
-    compare: readCompare(from['compare']),
+  const registers = {
+    form: shown,
+    other: 'other' in from ? (readForm(from['other']) ?? DEFAULT_FORM) : shown,
+    withdraw: typed,
     // Stored before the two options had settings of their own: both get the one stored.
-    withdraw: slot === 'a' ? plans.a : plans.b,
-    withdrawOther: slot === 'a' ? plans.b : plans.a,
+    withdrawOther: 'withdrawOther' in from ? readWithdraw(from['withdrawOther']) : typed,
   };
   // Stored before DEF8 (or fresh): the fields at their app default follow Settings; so do the
   // fields a form gained since it was stored (TY0's objective).
-  const stored = isRecord(from['follows']) ? from['follows'] : {};
+  const storedFollows = isRecord(from['follows']) ? from['follows'] : {};
+  const compare = readCompare(from['compare'], count);
+  const data = { ...registers, compare };
   const follows = Object.fromEntries(
     TARGETS.map((t) => [
       t,
-      readFollowing(stored[t], TABLES[t], atDefault(data[t], TABLES[t], P), from[t]),
+      readFollowing(storedFollows[t], TABLES[t], atDefault(data[t], TABLES[t], P), from[t]),
     ]),
   ) as unknown as Follows;
-  return { ...data, follows };
+  const parked = Array.isArray(from['parked']) ? (from['parked'] as unknown[]) : [];
+  const shownOption = {
+    form: registers.form,
+    withdraw: registers.withdraw,
+    follows: { form: follows.form, withdraw: follows.withdraw },
+  };
+  const beside = {
+    form: registers.other,
+    withdraw: registers.withdrawOther,
+    follows: { form: follows.other, withdraw: follows.withdrawOther },
+  };
+  const a = stored === 'a' ? shownOption : beside;
+  const options = collect(stored, shownOption, beside, [
+    readParked(parked[0], a),
+    readParked(parked[1], a),
+  ]);
+  // The option on screen is one of its own among those compared: option A otherwise.
+  const slot = !same[stored] && slotsOf(count).includes(stored) ? stored : 'a';
+  return {
+    count,
+    same,
+    contents: readContents(from['contents']),
+    compare,
+    ...placed(options, slot, follows.compare),
+  };
 }
 
 /** `s`'s forms with the fields that follow Settings at `p`'s values (the same objects when no
- *  value moves). */
-export function followed<S extends Pick<PlannerData, FollowTarget | 'follows'>>(
+ *  value moves); the parked options' too. */
+export function followed<S extends Pick<PlannerData, FollowTarget | 'follows' | 'parked'>>(
   s: S,
   p: PlannerSettings,
 ): S {
@@ -968,7 +1126,26 @@ export function followed<S extends Pick<PlannerData, FollowTarget | 'follows'>>(
     const next = withSettings(s[t], s.follows[t], TABLES[t], p);
     if (next !== s[t]) out = { ...out, [t]: next };
   }
+  const parked = s.parked.map((o) => {
+    const form = withSettings(o.form, o.follows.form, FORM_FIELDS, p);
+    const withdraw = withSettings(o.withdraw, o.follows.withdraw, WITHDRAW_FIELDS, p);
+    return form === o.form && withdraw === o.withdraw ? o : { ...o, form, withdraw };
+  });
+  if (parked.some((o, i) => o !== s.parked[i])) out = { ...out, parked };
   return out;
+}
+
+/** Every option with the planner's one inflation; the fields it changed stop following. */
+function withInflation(all: Record<Slot, OptionForms>, inflation: PlannerForm['inflation']) {
+  return perSlot((slot) => {
+    const o = all[slot];
+    const form = { ...o.form, inflation };
+    return {
+      ...o,
+      form,
+      follows: { ...o.follows, form: stillFollowing(o.form, form, o.follows.form) },
+    };
+  });
 }
 
 /** The fields of `target` an edit from `before` to `after` changed stop following. */
@@ -987,68 +1164,64 @@ export const usePlannerStore = create<PlannerState>()(
     (set) => ({
       ...sanitizePersisted(null),
       loads: 0,
-      joining: false,
+      joining: null,
       update: (changes) => {
         set((s) => {
           // A form's first edit takes Settings' dollar source as its own.
           const form = { ...s.form, ...changes, fxSource: fxNow(s.form.fxSource) };
-          const other = changes.inflation ? { ...s.other, inflation: changes.inflation } : s.other;
-          return {
-            form,
-            other,
-            follows: { ...s.follows, form: kept(s, 'form', form), other: kept(s, 'other', other) },
-          };
+          const mine = { ...s.follows, form: kept(s, 'form', form) };
+          const next = { ...s, form, follows: mine };
+          if (!changes.inflation) return next;
+          return placed(
+            withInflation(optionsOf(next), changes.inflation),
+            s.slot,
+            s.follows.compare,
+          );
         });
       },
       swap: (slot) => {
-        set((s) =>
-          s.slot === slot
-            ? s
-            : {
-                slot,
-                form: s.other,
-                other: s.form,
-                withdraw: s.withdrawOther,
-                withdrawOther: s.withdraw,
-                follows: {
-                  ...s.follows,
-                  form: s.follows.other,
-                  other: s.follows.form,
-                  withdraw: s.follows.withdrawOther,
-                  withdrawOther: s.follows.withdraw,
-                },
-              },
-        );
+        set((s) => (s.slot === slot ? s : placed(optionsOf(s), slot, s.follows.compare)));
       },
-      copyToOther: () => {
-        set((s) => ({
-          other: s.form,
-          withdrawOther: s.withdraw,
-          follows: { ...s.follows, other: s.follows.form, withdrawOther: s.follows.withdraw },
-        }));
+      copyFromA: (slot) => {
+        set((s) => {
+          const all = optionsOf(s);
+          return placed({ ...all, [slot]: all.a }, s.slot, s.follows.compare);
+        });
       },
-      setSame: (same) => {
-        set({ same });
+      setSame: (slot, same) => {
+        set((s) => ({ same: { ...s.same, [slot]: slot !== 'a' && same } }));
+      },
+      setCount: (count) => {
+        set((s) => {
+          const added = slotsOf(count).filter((slot) => !slotsOf(s.count).includes(slot));
+          return {
+            count,
+            same: { ...s.same, ...Object.fromEntries(added.map((slot) => [slot, true])) },
+            contents: {
+              ...s.contents,
+              ...Object.fromEntries(added.map((slot) => [slot, DEFAULT_CONTENTS[slot]])),
+            },
+            compare: { ...s.compare, pair: readPair(s.compare.pair, count) },
+          };
+        });
       },
       reset: () => {
-        // The inflation is one for both options, so it goes back to its default in both; the
+        // The inflation is one for every option, so it goes back to its default in all; the
         // reset fields follow Settings again.
         set((s) => {
           const inflation = Object.keys(TABLES.form).filter((p) => p.startsWith('inflation.'));
-          const follows = {
-            ...s.follows,
-            form: Object.keys(TABLES.form),
-            other: [...new Set([...s.follows.other, ...inflation])],
-          };
-          return followed(
-            {
-              ...s,
-              form: newForm(),
-              other: { ...s.other, inflation: DEFAULT_FORM.inflation },
-              follows,
-            },
-            settingsNow(),
-          );
+          const all = optionsOf(s);
+          const options = perSlot((slot) => {
+            const o = all[slot];
+            return slot === s.slot
+              ? { ...o, form: newForm(), follows: { ...o.follows, form: Object.keys(TABLES.form) } }
+              : {
+                  ...o,
+                  form: { ...o.form, inflation: DEFAULT_FORM.inflation },
+                  follows: { ...o.follows, form: [...new Set([...o.follows.form, ...inflation])] },
+                };
+          });
+          return followed({ ...s, ...placed(options, s.slot, s.follows.compare) }, settingsNow());
         });
       },
       setContents: (slot, changes) => {
@@ -1073,28 +1246,35 @@ export const usePlannerStore = create<PlannerState>()(
       },
       refollow: (target, group) => {
         set((s) => {
-          // The inflation is one for both options: the option aside follows it too.
-          const inflation =
-            target === 'form' ? group.filter((p) => p.startsWith('inflation.')) : [];
           const follows = {
             ...s.follows,
-            other: [...new Set([...s.follows.other, ...inflation])],
             [target]: [...new Set([...s.follows[target], ...group])],
           };
-          return followed({ ...s, follows }, settingsNow());
+          // The inflation is one for every option: the others follow it too.
+          const inflation =
+            target === 'form' ? group.filter((p) => p.startsWith('inflation.')) : [];
+          const all = optionsOf({ ...s, follows });
+          const options = perSlot((slot) => {
+            const o = all[slot];
+            const form = [...new Set([...o.follows.form, ...inflation])];
+            return { ...o, follows: { ...o.follows, form } };
+          });
+          return followed({ ...s, ...placed(options, s.slot, follows.compare) }, settingsNow());
         });
       },
     }),
     {
       name: 'chartlab.planner',
-      // 3 (DEF8): the fields that follow Settings › Planner.
-      version: 3,
+      // 3 (DEF8): the fields that follow Settings › Planner. 4 (TY7): options C and D.
+      version: 4,
       storage: createJSONStorage(() => localStorage),
       partialize: (s) => ({
+        count: s.count,
         same: s.same,
         slot: s.slot,
         form: s.form,
         other: s.other,
+        parked: s.parked,
         contents: s.contents,
         compare: s.compare,
         withdraw: s.withdraw,
@@ -1108,7 +1288,14 @@ export const usePlannerStore = create<PlannerState>()(
             ...current,
             ...sanitizePersisted(persisted),
             // Nothing stored: a new plan.
-            ...(!isRecord(persisted) && { form: newForm(), other: newForm() }),
+            ...(!isRecord(persisted) && {
+              form: newForm(),
+              other: newForm(),
+              parked: current.parked.map((o) => ({ ...o, form: newForm() })) as [
+                OptionForms,
+                OptionForms,
+              ],
+            }),
           },
           settingsNow(),
         ),

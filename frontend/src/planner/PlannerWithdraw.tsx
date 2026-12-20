@@ -12,7 +12,7 @@ import {
   type WithdrawResult,
 } from '../api/planner.ts';
 import panel from '../components/IndicatorSettingsPanel.module.css';
-import { usePlannerStore, type Slot } from '../store/plannerStore.ts';
+import { partnerOf, usePlannerStore, type Slot } from '../store/plannerStore.ts';
 import styles from './Planner.module.css';
 import { PlannerField } from './PlannerField.tsx';
 import { PlannerLearn } from './PlannerLearn.tsx';
@@ -97,7 +97,8 @@ export function PlannerWithdraw({ hidden }: { hidden: boolean }) {
   // The other option's settings and mix, for the two plans side by side.
   const otherSettings = usePlannerStore((s) => s.withdrawOther);
   const otherForm = usePlannerStore((s) => s.other);
-  const same = usePlannerStore((s) => s.same);
+  // While the option beside the one on screen (A, or B beside A) is built from its forms, one plan.
+  const same = usePlannerStore((s) => s.same[partnerOf(s.slot)]);
   const slot = usePlannerStore((s) => s.slot);
   const set = usePlannerStore((s) => s.setWithdraw);
   const objective = usePlannerStore((s) => s.compare.objective);
@@ -204,7 +205,7 @@ export function PlannerWithdraw({ hidden }: { hidden: boolean }) {
               ? null
               : (slot === 'a' ? [mine, theirs] : [theirs, mine]).map((plan, index) => ({
                   ...plan,
-                  label: `${index === 0 ? 'A' : 'B'}: ${plan.label}`,
+                  label: `${index === 0 ? 'A' : (slot === 'a' ? 'b' : slot).toUpperCase()}: ${plan.label}`,
                 })),
           slot,
           retired:

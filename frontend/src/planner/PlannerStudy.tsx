@@ -5,13 +5,23 @@ import styles from './Planner.module.css';
 import { PlannerCards, type PlannerCard } from './PlannerCards.tsx';
 import { PlannerHeading } from './PlannerHeading.tsx';
 import { inline, percent, shekels } from './plannerFormat.ts';
+import { PlannerRanking } from './PlannerRanking.tsx';
 import { PlannerWinMap } from './PlannerWinMap.tsx';
 import { datesIn } from '../components/calendar.ts';
 import { format } from '../components/formatNumber.ts';
 import { metShare, objectiveLabel, objectiveValue } from './objective.ts';
 
-/** The same scenario over every start history allows, and the win map. */
-export function PlannerStudy({ result, names }: { result: StudyResult; names: [string, string] }) {
+/** The same scenario over every start history allows, and the win map; with three or four
+ *  options (`options`, A first), every option ranked too. */
+export function PlannerStudy({
+  result,
+  names,
+  options = [],
+}: {
+  result: StudyResult;
+  names: [string, string];
+  options?: readonly string[];
+}) {
   const [x, y] = names;
   const s = result.summary;
   const cards: PlannerCard[] = [
@@ -67,8 +77,11 @@ export function PlannerStudy({ result, names }: { result: StudyResult; names: [s
         warnings={result.warnings}
         assumptions={result.assumptions}
       />
+      {options.length > 2 && (
+        <PlannerRanking names={options} kind={o.kind} ranking={result.ranking} over="starts" />
+      )}
       <h2 className={styles.heading}>Win map</h2>
-      <PlannerWinMap map={result.win_map} names={names} />
+      <PlannerWinMap map={result.win_map} names={names} options={options} />
       <PlannerCards cards={cards} />
       <p className={styles.note}>
         The {format(s.windows, 'count')} windows overlap: only about {format(s.effective, 'number')}{' '}

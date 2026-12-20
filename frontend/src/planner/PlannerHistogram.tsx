@@ -14,16 +14,16 @@ const GAP = 16;
 const TOP = 18;
 const AXIS = 24;
 const SIDE = 10;
-const H = TOP + 2 * PANEL + GAP + AXIS;
 const BINS = 40;
+/** Each option's colour, A to D (two options: x and y). */
+const SERIES = [styles.seriesX, styles.seriesY, styles.seriesC, styles.seriesD];
 const STEPS = 100;
 
 interface PlannerHistogramProps {
-  /** The two samples, world by world, in the units shown. */
-  x: readonly number[];
-  y: readonly number[];
-  /** The names of the two options, x first. */
-  names: [string, string];
+  /** The options' samples (two to four), world by world, in the units shown. */
+  samples: readonly (readonly number[])[];
+  /** The names of the options, in the same order. */
+  names: readonly string[];
   /** What is measured, for the labels: "end value, real". */
   measure: string;
   format: (value: number) => string;
@@ -32,14 +32,15 @@ interface PlannerHistogramProps {
 }
 
 /**
- * The distributions of the two options, one above the other on one axis, with two handles
- * a and b: for each option, the share of the simulated worlds that end between them (a handle
- * on an end of the axis counts the tail beyond it too). The handles are sliders (drag, or the
- * arrow keys); the fields under the chart set them exactly.
+ * The distributions of the options, one above the other on one axis, with two handles a and b:
+ * for each option, the share of the simulated worlds that end between them (a handle on an end
+ * of the axis counts the tail beyond it too). The handles are sliders (drag, or the arrow keys);
+ * the fields under the chart set them exactly.
  */
-export function PlannerHistogram({ x, y, names, measure, format, step }: PlannerHistogramProps) {
+export function PlannerHistogram({ samples, names, measure, format, step }: PlannerHistogramProps) {
   const [box, W] = useChartWidth();
-  const pooled = useMemo(() => [...x, ...y].sort((p, q) => p - q), [x, y]);
+  const H = TOP + samples.length * PANEL + (samples.length - 1) * GAP + AXIS;
+  const pooled = useMemo(() => samples.flat().sort((p, q) => p - q), [samples]);
   // The outer half percent on each side would flatten everything else: it joins the end bins.
   const lo = quantile(pooled, 0.005);
   const hi = Math.max(quantile(pooled, 0.995), lo + step);
@@ -51,8 +52,8 @@ export function PlannerHistogram({ x, y, names, measure, format, step }: Planner
   /** The handle the current drag moves (null until its first move decides). */
   const dragged = useRef<0 | 1 | null>(null);
   const px = scale([lo, hi], [SIDE, W - SIDE]);
-  const counts = [bins(x, lo, hi, BINS), bins(y, lo, hi, BINS)] as const;
-  const tallest = Math.max(...counts[0], ...counts[1], 1);
+  const counts = samples.map((sample) => bins(sample, lo, hi, BINS));
+  const tallest = Math.max(...counts.flat(), 1);
   const width = (hi - lo) / BINS;
   const clamp = (value: number) => Math.min(Math.max(value, lo), hi);
   const move = (which: 0 | 1, value: number) => {
@@ -125,7 +126,7 @@ export function PlannerHistogram({ x, y, names, measure, format, step }: Planner
   const open = [a <= lo, b >= hi] as const;
   const from = open[0] ? -Infinity : a;
   const to = open[1] ? Infinity : b;
-  const chances = [intervalProbability(x, from, to), intervalProbability(y, from, to)] as const;
+  const chances = samples.map((sample) => intervalProbability(sample, from, to));
   const where = open[0]
     ? open[1]
       ? 'anywhere'
@@ -143,7 +144,11 @@ export function PlannerHistogram({ x, y, names, measure, format, step }: Planner
         ref={svg}
         viewBox={`0 0 ${String(W)} ${String(H)}`}
         role="group"
-        aria-label={`Distribution of the ${measure}: ${names[0]} above, ${names[1]} below`}
+        aria-label={`Distribution of the ${measure}: ${
+          names.length === 2
+            ? `${names[0] ?? ''} above, ${names[1] ?? ''} below`
+            : `${names.join(', ')}, top to bottom`
+        }`}
       >
         <rect
           className={styles.between}
@@ -156,7 +161,7 @@ export function PlannerHistogram({ x, y, names, measure, format, step }: Planner
           const base = TOP + PANEL + row * (PANEL + GAP);
           const bar = scale([0, tallest], [0, PANEL - 16]);
           return (
-            <g key={row} className={row === 0 ? styles.seriesX : styles.seriesY}>
+            <g key={row} className={SERIES[row]}>
               <line className={styles.baseline} x1={SIDE} x2={W - SIDE} y1={base} y2={base} />
               {series.map((count, index) => {
                 const from = lo + index * width;

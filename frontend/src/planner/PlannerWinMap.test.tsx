@@ -59,4 +59,32 @@ describe('PlannerWinMap', () => {
     expect(win).toHaveTextContent('+0.01');
     expect(win).toHaveClass(styles.win1 ?? '');
   });
+
+  it('names the best option of each cell among three or more, = for a tie at the top (TY7)', () => {
+    const cell = { x_xirr: 0.05, y_xirr: 0.04, difference: 0, objective_difference: 0 };
+    const map = {
+      horizons_years: [5, 10, 15],
+      rows: [
+        {
+          start: '2002-01-15',
+          cells: [{ ...cell, best: 2 }, { ...cell, best: null }, null],
+        },
+      ],
+    };
+    render(
+      <PlannerWinMap
+        map={map}
+        names={['Apartment', 'Market B']}
+        options={['Apartment', 'Market B', 'Market C']}
+      />,
+    );
+    const [best, tie, none] = screen.getAllByRole('cell');
+    expect(best).toHaveTextContent('C');
+    expect(best).toHaveAttribute('title', 'Best: Market C');
+    expect(best).toHaveClass(styles.best3 ?? '');
+    expect(tie).toHaveTextContent('=');
+    expect(tie).toHaveAttribute('title', 'A tie at the top');
+    expect(none).toHaveTextContent('—');
+    expect(screen.getByText(/the letter of the option that scores highest/)).toBeInTheDocument();
+  });
 });

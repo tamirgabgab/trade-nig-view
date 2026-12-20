@@ -3,7 +3,12 @@ import userEvent from '@testing-library/user-event';
 
 import type { TaxPresets } from '../api/planner.ts';
 import { DEFAULT_HOME, sanitizeHome, usePlannerHomeStore } from '../store/plannerHomeStore.ts';
-import { DEFAULT_FORM, sanitizePersisted, usePlannerStore } from '../store/plannerStore.ts';
+import {
+  DEFAULT_FORM,
+  readSame,
+  sanitizePersisted,
+  usePlannerStore,
+} from '../store/plannerStore.ts';
 import { useUiStore } from '../store/uiStore.ts';
 import { TAX_PRESETS } from '../test/plannerHomeBody.ts';
 import { jsonResponse, renderWithQuery, stubApi } from '../test/render.tsx';
@@ -78,7 +83,7 @@ describe('PlannerScenarios', () => {
     expect([method, name]).toEqual(['PUT', 'New one']);
     expect(sent).toMatchObject({
       revision: 0,
-      state: { version: 2, market: { a: { end: '2030-01-01' } } },
+      state: { version: 3, market: { a: { end: '2030-01-01' } } },
     });
     expect(screen.getByRole('status')).toHaveTextContent('Saved “New one”');
     // Enter in the name field saves too (it would submit the Compare form around it).
@@ -133,7 +138,10 @@ describe('PlannerScenarios', () => {
   it('loads one option of a scenario as option B, option A as it is (UX7)', async () => {
     const user = userEvent.setup();
     // Saved apart: option B of "Haifa" holds an apartment of 3,333,333 and its own end.
-    usePlannerStore.setState({ same: false, other: { ...DEFAULT_FORM, end: '2030-03-03' } });
+    usePlannerStore.setState({
+      same: readSame(false),
+      other: { ...DEFAULT_FORM, end: '2030-03-03' },
+    });
     usePlannerHomeStore.setState({ other: { ...DEFAULT_HOME, price: 3_333_333 } });
     usePlannerStore.getState().setContents('b', { home: true });
     const state = captureScenario(PRESETS);
@@ -154,7 +162,7 @@ describe('PlannerScenarios', () => {
     await screen.findByText('Loaded “Haifa” option B as option B');
     const market = usePlannerStore.getState();
     const homes = usePlannerHomeStore.getState();
-    expect([market.same, market.slot, market.other.end, market.contents.b.home]).toEqual([
+    expect([market.same.b, market.slot, market.other.end, market.contents.b.home]).toEqual([
       false,
       'a',
       '2030-03-03',
