@@ -1,5 +1,6 @@
 // Starts the backend for the Playwright tests: offline, on the synthetic e2e fixtures, with a
-// throw-away data directory. Cross-platform (Windows + Linux), so it is plain Node, not a shell.
+// throw-away data directory, serving a build of the page made now (OP1: the app as the shortcut
+// runs it, never a stale dist). Cross-platform (Windows + Linux), so it is plain Node, not a shell.
 import { spawn, spawnSync } from 'node:child_process';
 import { mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -11,6 +12,23 @@ const data = resolve(here, 'data');
 const backend = resolve(here, '..', '..', 'backend');
 const port = process.env.E2E_BACKEND_PORT ?? '8010';
 const dataDir = mkdtempSync(join(tmpdir(), 'chartlab-e2e-'));
+const uiDir = join(dataDir, 'ui');
+
+// Vite run by node itself: no npx.cmd on Windows, no typecheck (CI's frontend job has it).
+const built = spawnSync(
+  process.execPath,
+  [
+    resolve(here, '..', 'node_modules', 'vite', 'bin', 'vite.js'),
+    'build',
+    '--outDir',
+    uiDir,
+    '--emptyOutDir',
+    '--logLevel',
+    'warn',
+  ],
+  { cwd: resolve(here, '..'), stdio: 'inherit' },
+);
+if (built.status !== 0) process.exit(built.status ?? 1);
 
 // The order flow of AAPL's last sessions (E10) and its news (E9): offline no provider has them, so
 // the run's cache is seeded as the backfill queue would fill it (e2e/data/seed_flow.py and
@@ -54,7 +72,7 @@ const child = spawn(
       UNIVERSE_FILE: join(data, 'universe.toml'),
       RESEARCH_DIR: join(data, 'research'),
       CHARTLAB_DATA_DIR: dataDir,
-      CHARTLAB_CORS_ORIGINS: 'http://127.0.0.1:5183',
+      CHARTLAB_UI_DIR: uiDir,
       TIINGO_API_KEY: '',
       ANTHROPIC_API_KEY: '', // Claude is off in e2e: its answers are stubbed in the browser
       AGENT_THREAD: '0', // the live accounts (AG2) step on Update now only: no board read meanwhile

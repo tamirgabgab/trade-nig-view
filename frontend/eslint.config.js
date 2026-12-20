@@ -8,6 +8,8 @@ export default tseslint.config(
   {
     ignores: [
       'dist',
+      'dist-new',
+      'dist-old',
       'coverage',
       'node_modules',
       'playwright-report',

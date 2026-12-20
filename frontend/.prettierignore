@@ -1,4 +1,6 @@
 dist
+dist-new
+dist-old
 coverage
 node_modules
 package-lock.json
