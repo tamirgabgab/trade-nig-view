@@ -313,27 +313,29 @@ export function PlannerTrack({ hidden }: { hidden: boolean }) {
               {datesIn(`On ${day}: the balance after that month’s withdrawal.`)}
               {saved === undefined ? '' : ` Put down: ${shekels(saved.balance)}.`}
             </p>
-            <PlannerField
-              label="Balance ₪"
-              text="Balance"
-              unit="₪"
-              kind="money"
-              max={1e12}
-              value={entry?.balance ?? saved?.balance ?? 0}
-              onChange={(balance) => {
-                setEntry({ balance, source: 'typed' });
-              }}
-            />
-            <PlannerSelect
-              label="Accounts to read"
-              text="Read from"
-              value={account}
-              options={[
-                ['all', 'All my accounts'] as const,
-                ...real.map((a) => [String(a.id), a.name] as const),
-              ]}
-              onChange={setAccount}
-            />
+            <div className={styles.grid}>
+              <PlannerField
+                label="Balance ₪"
+                text="Balance"
+                unit="₪"
+                kind="money"
+                max={1e12}
+                value={entry?.balance ?? saved?.balance ?? 0}
+                onChange={(balance) => {
+                  setEntry({ balance, source: 'typed' });
+                }}
+              />
+              <PlannerSelect
+                label="Accounts to read"
+                text="Read from"
+                value={account}
+                options={[
+                  ['all', 'All my accounts'] as const,
+                  ...real.map((a) => [String(a.id), a.name] as const),
+                ]}
+                onChange={setAccount}
+              />
+            </div>
             <div className={styles.actions}>
               <Button variant="primary" type="submit" disabled={busy || entry === null}>
                 Save balance

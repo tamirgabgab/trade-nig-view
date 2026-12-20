@@ -65,6 +65,8 @@ export function NameDialog({
         className={styles.form}
         onSubmit={(event) => {
           event.preventDefault();
+          // React bubbles through portals: keep the submit from an enclosing form's handler.
+          event.stopPropagation();
           void submit();
         }}
       >

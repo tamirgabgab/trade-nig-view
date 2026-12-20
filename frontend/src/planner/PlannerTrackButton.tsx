@@ -1,5 +1,6 @@
 import { useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
+import { createPortal } from 'react-dom';
 
 import { ApiError, errorText } from '../api/client.ts';
 import { TRACKED_KEY, trackPlan, type WithdrawSimulateRequest } from '../api/planner.ts';
@@ -34,33 +35,36 @@ export function PlannerTrackButton({
       >
         Track this plan
       </Button>
-      {naming && (
-        <NameDialog
-          title="Track this plan"
-          label="Name"
-          initial={`Plan from ${request.start}`}
-          submitLabel="Track plan"
-          onClose={() => {
-            setNaming(false);
-          }}
-          onSubmit={async (name) => {
-            try {
-              const plan = await trackPlan(name, request);
-              client.setQueryData([...TRACKED_KEY, plan.name], plan);
-              await client.invalidateQueries({ queryKey: TRACKED_KEY, exact: true });
-              const ui = useUiStore.getState();
-              ui.openPage('planner', 'track');
-              ui.showToast(`Tracking ${plan.name}: put down its balances month by month.`);
-              return null;
-            } catch (cause) {
-              if (cause instanceof ApiError && cause.status === 409) {
-                return `A tracked plan is already named ${name}: choose another name.`;
+      {naming &&
+        // On body: the button sits in Withdraw's form, and a form inside a form submits the page.
+        createPortal(
+          <NameDialog
+            title="Track this plan"
+            label="Name"
+            initial={`Plan from ${request.start}`}
+            submitLabel="Track plan"
+            onClose={() => {
+              setNaming(false);
+            }}
+            onSubmit={async (name) => {
+              try {
+                const plan = await trackPlan(name, request);
+                client.setQueryData([...TRACKED_KEY, plan.name], plan);
+                await client.invalidateQueries({ queryKey: TRACKED_KEY, exact: true });
+                const ui = useUiStore.getState();
+                ui.openPage('planner', 'track');
+                ui.showToast(`Tracking ${plan.name}: put down its balances month by month.`);
+                return null;
+              } catch (cause) {
+                if (cause instanceof ApiError && cause.status === 409) {
+                  return `A tracked plan is already named ${name}: choose another name.`;
+                }
+                return errorText(cause);
               }
-              return errorText(cause);
-            }
-          }}
-        />
-      )}
+            }}
+          />,
+          document.body,
+        )}
     </>
   );
 }
