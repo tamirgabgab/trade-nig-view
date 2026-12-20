@@ -51,7 +51,6 @@ from app.api.withdraw import (
     check,
     handed_over,
     home_cost,
-    needs_of,
     plan_of,
 )
 from app.data.bar_service import BarService
@@ -72,9 +71,10 @@ from app.planner.objective import monthly
 from app.planner.paths import Panel, WorldSpec, make_world
 from app.planner.scenario_data import asset_key, asset_series, estimate_mix, panel_of
 from app.planner.study import effective_samples
-from app.planner.withdraw import OWING, Grid, Home, Many, Rule, run_many, sample
+from app.planner.withdraw import Grid, Home, Many, Rule, run_many, sample
 from app.planner.withdraw_study import (
     capital_for,
+    capital_matters,
     checkpoints,
     horizon,
     income_fan,
@@ -316,6 +316,13 @@ def _report(
     plans = [plan_of(body, account, weights, share) for share in shares]
     floor, entered, ceiling = (run_many(plan, grid, home) for plan in plans)
     count = len(grid.cpi)
+    solve = body.solve_capital and capital_matters(plans[1])
+    if body.solve_capital and not solve:
+        warnings = [
+            *warnings,
+            "The capital needed is not looked for: under this rule, with no dated need, the "
+            "amounts scale with the capital, so one lasts as well as another",
+        ]
     return described(
         body,
         entered,
@@ -337,7 +344,7 @@ def _report(
             ),
             target_pct=body.sustain_pct,
         )
-        if body.solve_capital
+        if solve
         else None,
         evidence=evidence,
         market=market,
@@ -469,8 +476,6 @@ def _pooled[R: ManyRequest](
     realizations do not carry lots. Also the plan's first day (None: no plan), where a rate and
     inflation scenario starts, as in the single run."""
     if body.plan is None:
-        if body.solve_capital and body.rule.kind not in OWING and needs_of(body) is None:
-            raise PlanError("A rule of a share lasts at any capital: there is none to look for")
         return body, [], None
     if body.solve_capital:
         raise PlanError(

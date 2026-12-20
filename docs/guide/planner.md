@@ -357,7 +357,8 @@ A monthly withdrawal from an account, net of tax and fees, until the account or 
   its mean; **Worlds**, **Seed**, and **Sustainable: lasts in %**, the share of starts or worlds that must last, for
   the sustainable amount, the **Horizon** card (the longest term that share pays through) and, with **Find the
   capital needed** ticked (a capital entered only), the **Capital needed** card: the smallest starting capital that
-  lasts in that share). Under a target balance the search gives **Targets that last** instead: the lowest target
+  lasts in that share, under a fixed amount, a typed target or a dated need; any other rule scales with the capital
+  and a note says so). Under a target balance the search gives **Targets that last** instead: the lowest target
   that lasts in that share, and the highest when the injection cap can bind (a low target sells too much, a high one
   asks for more than the cap), and **Injected, median** says how often and how much money came from outside.
 - **Run the deposit years in every realization** (with **What the Market tab's plan accumulated**): Run history and

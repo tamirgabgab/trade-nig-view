@@ -14,7 +14,7 @@ from hypothesis import strategies as st
 
 from app.planner.market import PlanError
 from app.planner.withdraw import OWING, Grid, Home, Needs, Plan, Rule, Sale, run, run_many
-from app.planner.withdraw_study import stack
+from app.planner.withdraw_study import capital_for, capital_matters, horizon, stack
 from tests.unit.planner.test_withdraw import grid, growing, world
 from tests.unit.planner.test_withdraw_home import flows
 from tests.unit.planner.test_withdraw_target import one_lot
@@ -168,17 +168,17 @@ def golden(  # noqa: PLR0912, PLR0915 - one plain loop, as the engine's docstrin
                     left = months - k + 1
                     m = (1 + plan.real_return) ** (1 / 12) - 1
                     annuity = sum((1 + m) ** -j for j in range(left))
-                    pays = max((value / index - plan.bequest * (1 + m) ** -(left - 1)) / annuity, 0)
-                share = min(pays * index / value, 1.0) if value > 0 else 0.0
+                    pays = max((value / price - plan.bequest * (1 + m) ** -(left - 1)) / annuity, 0)
+                share = min(pays * price / value, 1.0) if value > 0 else 0.0
             elif plan.rule is Rule.DYNAMIC and last > 0 and value > 0:
-                low = last * (1 - plan.fall) ** (1 / 12) * index / value
-                high = last * (1 + plan.rise) ** (1 / 12) * index / value
+                low = last * (1 - plan.fall) ** (1 / 12) * price / value
+                high = last * (1 + plan.rise) ** (1 / 12) * price / value
                 share = min(max(percent, low), high, 1.0)
             else:
                 share = percent
             sell = share * value if value > 0 else 0.0
             if plan.rule is Rule.DYNAMIC:
-                last = sell / index
+                last = sell / price
             if spend > 0:
                 sell = min(sell + spend, value)
         if value - sell < PAID:
@@ -219,6 +219,7 @@ RULES = [
     plain(Rule.VPW, real_return=0.05, bequest=300_000.0, indexed=False),
     plain(Rule.DYNAMIC, percent=0.06),
     plain(Rule.DYNAMIC, percent=0.05, rise=0.0, fall=0.1),
+    plain(Rule.DYNAMIC, percent=0.05, indexed=False),
 ]
 
 
@@ -287,3 +288,42 @@ def test_nothing_is_sold_beyond_the_account(seed: int, rule: Rule, spend: float)
     assert np.all(result.balance >= -1e-9)
     assert np.all(result.net >= -1e-9)
     assert np.all(result.spent <= events * one.cpi / one.cpi[0] + 1e-6)
+
+
+@pytest.mark.parametrize("rule", [Rule.VPW, Rule.DYNAMIC])
+def test_vpw_and_a_floor_and_a_ceiling_are_real_whatever_indexed_says(rule: Rule) -> None:
+    one = path(*walk(3, 40))
+    a, b = run(plain(rule, indexed=True), one), run(plain(rule, indexed=False), one)
+    assert np.array_equal(a.net, b.net)
+
+
+def test_the_horizon_is_the_lasting_months_order_statistic() -> None:
+    depleted = np.array([0, 50, 80, 0])
+    assert horizon(depleted, 120, 0.5) == 120
+    assert horizon(depleted, 120, 0.75) == 79
+    assert horizon(depleted, 120, 1.0) == 49
+
+
+def test_the_capital_is_looked_for_only_where_it_matters() -> None:
+    spend = np.zeros(13)
+    spend[5] = 1.0
+    needs = Needs(spend, np.zeros(13), np.zeros(13))
+    assert capital_matters(plain(Rule.FIXED, amount=1.0))
+    assert capital_matters(plain(Rule.TARGET, target=1.0))
+    assert capital_matters(plain(Rule.VPW, needs=needs))
+    assert not capital_matters(plain(Rule.TARGET))
+    assert not capital_matters(plain(Rule.GUARDRAILS))
+    assert not capital_matters(plain(Rule.PERCENT, needs=replace(needs, spend=np.zeros(13))))
+
+
+def test_the_capital_found_lasts_and_a_little_less_does_not() -> None:
+    paths = stack([path(*walk(seed, 120)) for seed in range(1, 9)])
+    plan = plain(Rule.FIXED, capital=100_000.0, amount=4_000.0)
+    found = capital_for(plan, lambda tried: run_many(tried, paths), 0.75)
+    assert found is not None
+
+    def share(capital: float) -> float:
+        return float(np.mean(run_many(replace(plan, capital=capital), paths).depleted == 0))
+
+    assert share(found) >= 0.75
+    assert share(found * 0.999) < 0.75

@@ -129,8 +129,9 @@ $$
 
 The **capital needed** is the smallest starting capital that lasts in the share $\alpha$, found from the capital
 entered by doubling (or halving while it still lasts) and then halving an interval to a ten-thousandth of it. A rule
-of a share sells the same fraction of any capital, so the search needs an amount owed: a fixed amount, guardrails, a
-target, or dated needs.
+of a share sells the same fraction of any capital, and guardrails and a target of the first day's value scale with
+it too, so the search needs an amount in shekels: a fixed amount, a typed target, or a dated need. Otherwise the
+results say it was not looked for.
 
 ### The order of the months
 

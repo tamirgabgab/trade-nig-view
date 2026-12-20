@@ -71,7 +71,8 @@ lot whose cost is a share :math:`c` of its value: :math:`b_a = c\\,V_0 w_a / \\e
   :math:`n` the months left (this one included) and
   :math:`\\ddot a_n = \\sum_{j<n} (1 + m)^{-j}`; month :math:`k` sells
   :math:`\\varphi = A x_k / V` (more only when the fee needs it). On a world that grows by
-  :math:`r` a year with no costs the account ends at :math:`B x_T`.
+  :math:`r` a year with no costs the account ends at :math:`B x_T`. Here and in the next rule
+  :math:`x_k` is the CPI's rise whatever ``indexed`` says.
 * *A percent with a floor and a ceiling* (TY2): :math:`\\varphi = p / 12` clipped so that the gross
   real amount sold, :math:`\\varphi V / x_k`, is within :math:`(1 - f)^{1/12}` and
   :math:`(1 + c)^{1/12}` of the month before's (so at most :math:`-f` and :math:`+c` a year);
@@ -1032,13 +1033,14 @@ def _run(  # noqa: PLR0912, PLR0915 - one loop over the months, as the docstring
         if owing:
             fraction = fraction_for(due[:, k] + spend + duty, now, k)
         else:
+            # VPW and a floor and a ceiling are real whatever ``indexed`` says.
             if plan.rule is Rule.VPW and k % 12 == 1:
-                pays = _vpw(plan, months - k + 1, value / index)
-            share = _share(plan, value, index, pays, last)
+                pays = _vpw(plan, months - k + 1, value / cpi)
+            share = _share(plan, value, cpi, pays, last)
             least = fraction_for(duty, now, k)
             fraction = np.where(value > 0, np.maximum(share, least), 0.0)
             if plan.rule is Rule.DYNAMIC:
-                last = np.where(value > 0, share * value / index, 0.0)
+                last = np.where(value > 0, share * value / cpi, 0.0)
             if (spend > 0.0).any():
                 # The need is sold for on top of the share (TY3).
                 fraction = np.where(

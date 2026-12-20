@@ -196,6 +196,17 @@ def horizon(depleted: IntArray, months: int, share: float) -> int:
     return months if need <= 0 else int(lasting[need - 1])
 
 
+def capital_matters(plan: Plan) -> bool:
+    """Whether lasting can turn on the starting capital: an amount owed in shekels (a fixed one,
+    a typed target) or a dated need. A rule of a share, guardrails and a target of the first
+    day's value scale with the capital, so any capital lasts as well as another."""
+    return (
+        plan.rule is Rule.FIXED
+        or (plan.rule is Rule.TARGET and plan.target is not None)
+        or (plan.needs is not None and bool(plan.needs.spend.any()))
+    )
+
+
 def capital_for(plan: Plan, run: Callable[[Plan], Many], share: float) -> float | None:
     """The smallest capital with which at least ``share`` of the realizations last (see the
     module docstring); None: none up to ``HIGHEST``."""

@@ -94,5 +94,6 @@ def test_no_capital_to_look_for_under_a_share(client: TestClient) -> None:
             "solve_capital": True,
         },
     )
-    assert response.status_code == 422
-    assert "any capital" in response.text
+    assert response.status_code == 200
+    assert response.json()["capital"] is None
+    assert any("not looked for" in w for w in response.json()["warnings"])
