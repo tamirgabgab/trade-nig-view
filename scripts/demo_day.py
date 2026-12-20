@@ -917,6 +917,43 @@ def _tracked_plans(api: Api) -> str:
     )
 
 
+def _model_risk(api: Api) -> str:
+    """Model risk (TY11) on the newest tracked plan's saved request: every method a row that ran
+    or says why, and the spread the largest less the smallest of those that ran."""
+    plans = private(api, "/planner/tracked", "your tracked plans")["plans"]
+    if not plans:
+        raise Skip(
+            "no plan is tracked: Track this plan in Planner > Withdraw (its saved plan is what "
+            "Model risk runs here), then run this"
+        )
+    plan = private(api, f"/planner/tracked/{q(plans[0]['name'])}", "a tracked plan")["plan"]
+    status, risk = api.answer("POST", "/planner/withdraw/model-risk", plan)
+    need(
+        status < 400,  # noqa: PLR2004 - HTTP's error range
+        f"Model risk on a tracked plan: HTTP {status}; run it in Planner > Withdraw to read why",
+    )
+    rows = risk["rows"]
+    need(len(rows) == 7, f"{len(rows)} methods in the table, not 7")  # noqa: PLR2004
+    ran = [r["lasts"] for r in rows if r["error"] is None]
+    need(
+        all(r["error"] is not None or 0 <= r["lasts"] <= 1 for r in rows),
+        "a method that ran has no P(success) between 0 and 1",
+    )
+    spread = risk["spread"]["lasts"]
+    expected = max(ran) - min(ran) if len(ran) > 1 else None
+    need(
+        (spread is None and expected is None)
+        or (spread is not None and expected is not None and abs(spread - expected) < 1e-9),  # noqa: PLR2004
+        "the spread is not the largest P(success) less the smallest",
+    )
+    need(
+        risk["depends"] == (spread is not None and spread > 0.10),  # noqa: PLR2004 - 10 points
+        "the sentence's verdict does not follow the spread",
+    )
+    width = "no spread" if spread is None else f"a spread of {spread * 100:.2f} points"
+    return f"{len(ran)} of 7 methods ran, {width}"
+
+
 CHECKS: list[Check] = [
     Check("2 [M0]", "the backups of app.db and bars.db", _backups),
     Check("65 [AG4]", "a running account's Risk card", _risk_card),
@@ -946,6 +983,7 @@ CHECKS: list[Check] = [
     Check("1528 [XY12]", "Check splits", _splits),
     Check("1530 [XY13]", "Returns by period and Growth", _ledger_returns),
     Check("1697 [TY10]", "your tracked plans from today", _tracked_plans),
+    Check("1701 [TY11]", "Model risk on your newest tracked plan", _model_risk),
 ]
 
 

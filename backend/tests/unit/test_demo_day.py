@@ -50,6 +50,20 @@ RANKING, UNIVERSE, RELATIONS = "/ranking", "/research-universe", "/relations"
 #: A tracked plan's name is yours: never printed.
 TRACKED = f"/planner/tracked/{q(SECRET_NAME)}"
 TODAY = f"{TRACKED}/today"
+
+
+def _model_risk() -> dict[str, Any]:
+    """Model risk on the tracked plan: five methods ran, two could not (a fresh copy)."""
+    return {
+        "rows": [
+            *({"lasts": lasts, "error": None} for lasts in (0.9, 0.75, 0.8, 0.7, 0.6)),
+            *({"lasts": None, "error": "cannot run"} for _ in range(2)),
+        ],
+        "spread": {"lasts": 0.3},
+        "depends": True,
+    }
+
+
 ASSUMED = "\nWarnings:\n- a warning\n\nAssumptions:\n- Taxed every year\n"
 
 
@@ -497,6 +511,7 @@ def _good() -> dict[str, Any]:
             200,
             {
                 "months": 120,
+                "plan": {"capital": SECRET_AMOUNT},
                 "bands": {
                     "p5": [SECRET_AMOUNT, 0.0],
                     "p50": [SECRET_AMOUNT, 10.0],
@@ -509,6 +524,7 @@ def _good() -> dict[str, Any]:
             },
         ),
         TODAY: (200, {"month": 12, "percentile": 55.5, "months_left": 108, "survival_now": 0.9}),
+        "/planner/withdraw/model-risk": (200, _model_risk()),
         "/ledger/performance?benchmark=": (
             200,
             {"days": ["2024-01-02"], "benchmark": None, "benchmark_growth": []},
@@ -565,6 +581,7 @@ def test_every_check_passes_on_good_answers() -> None:
         ("1358 [DEF12]", "1 volume profiles drawn before DEF12"),
         ("1363 [DEF13]", "the sentences of AAPL, MSFT, JPM"),
         ("1697 [TY10]", "1 tracked plans, 2 balances"),
+        ("1701 [TY11]", "5 of 7 methods ran, a spread of 30.00 points"),
     ],
 )
 def test_a_pass_reports_what_it_read(steps: str, reported: str) -> None:
@@ -772,6 +789,26 @@ CASES: list[tuple[str, Change, str, str]] = [
     ("1697 [TY10]", _set(TODAY, "percentile", to=None), "FAIL", "the last balance put down"),
     ("1697 [TY10]", _set(TODAY, "months_left", to=120), "FAIL", "months left"),
     ("1697 [TY10]", _set(TODAY, "survival_now", to=1.5), "FAIL", "share lasting"),
+    ("1701 [TY11]", _set("/planner/tracked", "plans", to=[]), "SKIP", "no plan is tracked"),
+    (
+        "1701 [TY11]",
+        _set("/planner/withdraw/model-risk", to=(422, {"title": SECRET_NAME})),
+        "FAIL",
+        "HTTP 422",
+    ),
+    (
+        "1701 [TY11]",
+        _set("/planner/withdraw/model-risk", "spread", "lasts", to=0.2),
+        "FAIL",
+        "less",
+    ),
+    ("1701 [TY11]", _set("/planner/withdraw/model-risk", "depends", to=False), "FAIL", "verdict"),
+    (
+        "1701 [TY11]",
+        _set("/planner/withdraw/model-risk", "rows", 0, "lasts", to=1.5),
+        "FAIL",
+        "0 and 1",
+    ),
 ]
 
 
