@@ -29,6 +29,7 @@ from app.planner.scenario_data import (
     dwelling_correlation,
     first_day,
     growing_asset,
+    mixes_differ,
     run,
     sensitivity,
     spending_gap,
@@ -438,3 +439,36 @@ def test_the_correlation_of_dwelling_prices_with_the_mix_by_hand() -> None:
     assert dwelling_correlation(replace(spec, y=OptionSpec()), macro) is None
     # The test series of the other tests never leaves its trend: no correlation.
     assert dwelling_correlation(spec, MACRO) is None
+    # Three options (TY7): the pair's apartment and the pair's mix. Option C's mix is outside the
+    # pair A and B; a pair of two accounts has no apartment, though option A has one.
+    three = replace(spec, more=(OptionSpec(account=Account([dollars])),))
+    assert (
+        found
+        == dwelling_correlation(three, macro)
+        != dwelling_correlation(replace(three, pair=(0, 2)), macro)
+    )
+    assert dwelling_correlation(replace(three, pair=(1, 2)), macro) is None
+    # Two apartments: their top-ups go to the first other option's mix, option B's here.
+    homes = replace(three, more=(OptionSpec(home=home()),), pair=(0, 2))
+    assert dwelling_correlation(homes, macro) == found
+
+
+def test_the_mixes_that_differ_are_those_the_pairs_money_is_held_in() -> None:
+    def account(ticker: str) -> Account:
+        days = np.array([day_number(START)])
+        ones = np.ones(1)
+        return Account([AssetData(ticker, 1.0, days, ones, ones, ones, ones, ones, ones)])
+
+    spec = ScenarioSpec(
+        OptionSpec(home=home()),
+        OptionSpec(account=account("AAA")),
+        add_months(START, 120),
+        more=(OptionSpec(account=account("BBB")),),
+    )
+    # A's top-ups go to B's mix: A and B hold one mix, though C holds another.
+    assert not mixes_differ(spec)
+    assert mixes_differ(replace(spec, pair=(0, 2)))
+    assert mixes_differ(replace(spec, pair=(1, 2)))
+    # Two options as before TY7: an apartment and one mix, or two mixes.
+    assert not mixes_differ(replace(spec, more=()))
+    assert mixes_differ(replace(spec, x=OptionSpec(account=account("BBB")), more=()))

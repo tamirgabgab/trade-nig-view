@@ -601,6 +601,8 @@ describe('PlannerCompare with three options (TY7)', () => {
     const ranked = await screen.findByRole('table', { name: 'Every option' });
     expect(within(ranked).getAllByRole('row')).toHaveLength(4);
     expect([sent[0]?.more.length, sent[0]?.pair]).toEqual([1, [0, 1]]);
+    // The rent breakeven is the pair's: option C's apartment, outside the pair, adds no rent.
+    expect(card('Rent')).toHaveTextContent(/^Rent₪8,250\.00 a month$/);
 
     const pair = screen.getByRole('combobox', { name: 'Pair to study' });
     await user.selectOptions(pair, 'Options A and C');

@@ -179,7 +179,10 @@ export function PlannerCompare({ hidden }: { hidden: boolean }) {
     work(request, {
       names: optionNames(contents, count),
       pair,
-      rents: bought.filter((h) => h.rent.mode !== 'none').map((h) => h.rent.monthly),
+      // The pair's rents only: the breakeven is the pair's (an option outside it is no rent of theirs).
+      rents: pair
+        .filter((slot) => contents[slot].home && homes[slot].rent.mode !== 'none')
+        .map((slot) => homes[slot].rent.monthly),
       without: withoutText(market.a.inflation),
       run: shown.run + 1,
     })

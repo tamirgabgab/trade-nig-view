@@ -441,6 +441,17 @@ def _accounts(spec: ScenarioSpec) -> list[Account]:
     return [o.account for o in spec.options if o.account is not None]
 
 
+def _held(spec: ScenarioSpec) -> list[Account]:
+    """The mixes the pair's money is held in: each option's own, or else the first other
+    option's in order A to D, where ``run_options`` puts its top-ups (TY7)."""
+    accounts = [o.account for o in spec.options]
+    held = [
+        accounts[k] or next((a for j, a in enumerate(accounts) if j != k and a is not None), None)
+        for k in spec.pair
+    ]
+    return [a for a in held if a is not None]
+
+
 def panel_of(
     series: dict[str, tuple[IntArray, FloatArray]],
 ) -> tuple[IntArray, dict[str, FloatArray]]:
@@ -591,10 +602,12 @@ def world_spec(
 
 
 def dwelling_correlation(spec: ScenarioSpec, macro: Macro) -> Correlation | None:
-    """The correlation of the yearly returns of the dwelling price index (the first apartment's
-    own when it follows one, the national one otherwise) and the first account's mix in
-    shekels, over the history they share. None without both, or without enough of it."""
-    homes, accounts = _homes(spec), _accounts(spec)
+    """The correlation of the yearly returns of the dwelling price index (the pair's first
+    apartment's own when it follows one, the national one otherwise) and the pair's first mix
+    (without one, the mix its top-ups go to) in shekels, over the history they share. None
+    without both, or without enough of it."""
+    homes = [o.home for o in spec.chosen if o.home is not None]
+    accounts = [o.account for o in spec.chosen if o.account is not None] or _held(spec)
     if not homes or not accounts:
         return None
     name = homes[0].value_series if homes[0].value_mode == "historical" else "dwelling"
@@ -667,13 +680,13 @@ def sensitivity(spec: ScenarioSpec, macro: Macro) -> list[Move]:
 
 
 def mixes_differ(spec: ScenarioSpec) -> bool:
-    """Whether the options name accounts that hold different assets: another ticker, another
+    """Whether the pair's money is held in mixes of different assets: another ticker, another
     weight, another assumed dividend yield, or the same ticker with and without USD/ILS."""
     mixes = [
         sorted(
             (asset_key(a), a.dividend_yield, a.weight / sum(b.weight for b in account.assets))
             for a in account.assets
         )
-        for account in _accounts(spec)
+        for account in _held(spec)
     ]
     return len({tuple(m) for m in mixes}) > 1
