@@ -5634,6 +5634,48 @@
         }
       }
     },
+    "/api/planner/study/window": {
+      "post": {
+        "tags": [
+          "planner"
+        ],
+        "summary": "Study Window",
+        "description": "The study's window that starts on ``start``: each option's net worth along it (TY8).",
+        "operationId": "study_window_api_planner_study_window_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/WindowRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PathOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/planner/study": {
       "post": {
         "tags": [
@@ -5659,6 +5701,133 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/StudyResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/planner/map": {
+      "post": {
+        "tags": [
+          "planner"
+        ],
+        "summary": "Breakeven Map Now",
+        "description": "The pair's difference over the apartment's appreciation and the market's return, and the\nline where they end equal.",
+        "operationId": "breakeven_map_now_api_planner_map_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ScenarioRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BreakevenMapOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/planner/map/job": {
+      "post": {
+        "tags": [
+          "planner"
+        ],
+        "summary": "Breakeven Map Job",
+        "description": "The map in the background (``/planner/jobs``): its own kind, beside Compare's runs.",
+        "operationId": "breakeven_map_job_api_planner_map_job_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ScenarioRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/JobOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/planner/map/jobs/{job_id}": {
+      "get": {
+        "tags": [
+          "planner"
+        ],
+        "summary": "Breakeven Map Result",
+        "description": "A background map's result, or its error as ``/planner/map`` would give it.",
+        "operationId": "breakeven_map_result_api_planner_map_jobs__job_id__get",
+        "parameters": [
+          {
+            "name": "job_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Job Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BreakevenMapOut"
                 }
               }
             }
@@ -14918,6 +15087,48 @@
         }
       }
     },
+    "/api/planner/simulate/world": {
+      "post": {
+        "tags": [
+          "planner"
+        ],
+        "summary": "Simulate World",
+        "description": "World ``index`` of the simulation: each option's net worth along it (TY8).",
+        "operationId": "simulate_world_api_planner_simulate_world_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/WorldRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PathOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/planner/simulate/crises": {
       "post": {
         "tags": [
@@ -19184,95 +19395,6 @@
         "title": "Band",
         "description": "Where the decision flips: at ``lo`` (equal to ``hi``), or anywhere on a flat step; null:\nno end that side (JSON has no infinity)."
       },
-      "BandOut": {
-        "properties": {
-          "status": {
-            "type": "string",
-            "enum": [
-              "ready",
-              "computing",
-              "failed",
-              "none"
-            ],
-            "title": "Status"
-          },
-          "note": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Note",
-            "description": "Why there is none, or why not exact"
-          },
-          "exact": {
-            "type": "boolean",
-            "title": "Exact",
-            "default": false
-          },
-          "returns": {
-            "type": "integer",
-            "title": "Returns",
-            "description": "The daily returns it is drawn from",
-            "default": 0
-          },
-          "p5": {
-            "items": {
-              "type": "number"
-            },
-            "type": "array",
-            "title": "P5",
-            "description": "At each point of the curve, in its money"
-          },
-          "p50": {
-            "items": {
-              "type": "number"
-            },
-            "type": "array",
-            "title": "P50"
-          },
-          "p95": {
-            "items": {
-              "type": "number"
-            },
-            "type": "array",
-            "title": "P95"
-          },
-          "lower": {
-            "items": {
-              "type": "number"
-            },
-            "type": "array",
-            "title": "Lower",
-            "description": "The simultaneous lower band: 95% never cross it"
-          },
-          "state": {
-            "anyOf": [
-              {
-                "type": "string",
-                "enum": [
-                  "inside",
-                  "below",
-                  "above"
-                ]
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "State",
-            "description": "Its last final session against the band; null: none yet"
-          }
-        },
-        "type": "object",
-        "required": [
-          "status"
-        ],
-        "title": "BandOut"
-      },
       "BandsOut": {
         "properties": {
           "p10": {
@@ -20632,6 +20754,114 @@
           "watchlist"
         ],
         "title": "BreakRule"
+      },
+      "BreakevenMapOut": {
+        "properties": {
+          "warnings": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Warnings",
+            "description": "About this run: data, rates, inputs, dates"
+          },
+          "assumptions": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Assumptions",
+            "description": "The model's fixed simplifications (UT7)"
+          },
+          "appreciations": {
+            "items": {
+              "type": "number"
+            },
+            "type": "array",
+            "title": "Appreciations",
+            "description": "The columns: yearly, as fractions"
+          },
+          "market_returns": {
+            "items": {
+              "type": "number"
+            },
+            "type": "array",
+            "title": "Market Returns",
+            "description": "The rows: yearly, as fractions"
+          },
+          "cells": {
+            "items": {
+              "items": {
+                "anyOf": [
+                  {
+                    "$ref": "#/components/schemas/MapCellOut"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "type": "array"
+            },
+            "type": "array",
+            "title": "Cells",
+            "description": "Null: the plan cannot run there"
+          },
+          "line": {
+            "items": {
+              "anyOf": [
+                {
+                  "type": "number"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "type": "array",
+            "title": "Line",
+            "description": "Per row, the appreciation at which x and y end equal (null: none in -20% to 50%)"
+          },
+          "objective": {
+            "type": "string",
+            "enum": [
+              "end_value",
+              "average",
+              "withdrawals",
+              "present_value",
+              "consumption",
+              "worst_year",
+              "goal",
+              "drawdown",
+              "slope"
+            ],
+            "title": "Objective",
+            "description": "What the cells' objective and the line compare: the objective, or the end value when it is not continuous"
+          },
+          "today": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/TodayOut"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The plan as typed (null: no mix on its span)"
+          }
+        },
+        "type": "object",
+        "required": [
+          "warnings",
+          "appreciations",
+          "market_returns",
+          "cells",
+          "line",
+          "objective",
+          "today",
+          "assumptions"
+        ],
+        "title": "BreakevenMapOut"
       },
       "BreakevenOut": {
         "properties": {
@@ -29382,7 +29612,7 @@
             "description": "T: its final sessions' returns"
           },
           "band": {
-            "$ref": "#/components/schemas/BandOut"
+            "$ref": "#/components/schemas/app__agent__evaluate__BandOut"
           },
           "forward": {
             "$ref": "#/components/schemas/SharpeOut"
@@ -30982,6 +31212,71 @@
           "rows"
         ],
         "title": "FamilyTests"
+      },
+      "FanOut": {
+        "properties": {
+          "months": {
+            "items": {
+              "type": "integer"
+            },
+            "type": "array",
+            "title": "Months",
+            "description": "Months from each realization's first day; the last is its end day"
+          },
+          "bands": {
+            "items": {
+              "$ref": "#/components/schemas/app__api__scenario__BandOut"
+            },
+            "type": "array",
+            "title": "Bands",
+            "description": "Every option's, A to D"
+          },
+          "lead": {
+            "items": {
+              "type": "number"
+            },
+            "type": "array",
+            "title": "Lead",
+            "description": "P(x scores above y) on each month, a tie counting half"
+          },
+          "best": {
+            "items": {
+              "items": {
+                "type": "number"
+              },
+              "type": "array"
+            },
+            "type": "array",
+            "title": "Best",
+            "description": "Each option's P(it scores highest) on each month, A to D"
+          },
+          "by": {
+            "type": "string",
+            "enum": [
+              "end_value",
+              "average",
+              "withdrawals",
+              "present_value",
+              "consumption",
+              "worst_year",
+              "goal",
+              "drawdown",
+              "slope"
+            ],
+            "title": "By",
+            "description": "The objective the odds follow: the end value for a goal or a slope"
+          }
+        },
+        "type": "object",
+        "required": [
+          "months",
+          "bands",
+          "lead",
+          "best",
+          "by"
+        ],
+        "title": "FanOut",
+        "description": "Each option's real net worth month by month, and the odds month by month (TY8,\n``app.planner.fan``)."
       },
       "FanYear": {
         "properties": {
@@ -42816,6 +43111,38 @@
         ],
         "title": "MapCell"
       },
+      "MapCellOut": {
+        "properties": {
+          "nominal": {
+            "type": "number",
+            "title": "Nominal"
+          },
+          "real": {
+            "type": "number",
+            "title": "Real"
+          },
+          "objective": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Objective",
+            "description": "Null: the map compares the end value"
+          }
+        },
+        "type": "object",
+        "required": [
+          "nominal",
+          "real",
+          "objective"
+        ],
+        "title": "MapCellOut",
+        "description": "x minus y at one point of the grid."
+      },
       "MapEdge": {
         "properties": {
           "a": {
@@ -49123,6 +49450,28 @@
         ],
         "title": "ParametricDefinition",
         "description": "A synthetic symbol whose daily returns are drawn from the user's statistics (K2)."
+      },
+      "PathOut": {
+        "properties": {
+          "paths": {
+            "$ref": "#/components/schemas/PathsOut"
+          },
+          "wealth": {
+            "items": {
+              "type": "number"
+            },
+            "type": "array",
+            "title": "Wealth",
+            "description": "Every option's end value, A to D"
+          }
+        },
+        "type": "object",
+        "required": [
+          "paths",
+          "wealth"
+        ],
+        "title": "PathOut",
+        "description": "One realization along the plan (TY8): a world of Simulate or a window of Run history."
       },
       "PathPoint": {
         "properties": {
@@ -57565,6 +57914,9 @@
           "paths": {
             "$ref": "#/components/schemas/PathsOut"
           },
+          "waterfall": {
+            "$ref": "#/components/schemas/WaterfallOut"
+          },
           "used": {
             "anyOf": [
               {
@@ -57598,6 +57950,7 @@
           "liquidity",
           "correlation",
           "paths",
+          "waterfall",
           "assumptions"
         ],
         "title": "RunResponse"
@@ -57986,6 +58339,29 @@
             "type": "array",
             "title": "Objectives",
             "description": "Every option's, A to D (TY7)"
+          },
+          "market_return": {
+            "items": {
+              "anyOf": [
+                {
+                  "type": "number"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "type": "array",
+            "title": "Market Return",
+            "description": "The first mix's yearly return in shekels, before fees and tax (TY8); null: no option has a mix"
+          },
+          "inflation": {
+            "items": {
+              "type": "number"
+            },
+            "type": "array",
+            "title": "Inflation",
+            "description": "The CPI's yearly rate over the world (TY8)"
           }
         },
         "type": "object",
@@ -58000,7 +58376,9 @@
           "y_xirr_real",
           "x_objective",
           "y_objective",
-          "objectives"
+          "objectives",
+          "market_return",
+          "inflation"
         ],
         "title": "Samples",
         "description": "The end values of every world, x and y world by world."
@@ -62995,6 +63373,9 @@
           },
           "ranking": {
             "$ref": "#/components/schemas/OptionRanking"
+          },
+          "fan": {
+            "$ref": "#/components/schemas/FanOut"
           }
         },
         "type": "object",
@@ -63015,6 +63396,7 @@
           "split",
           "samples",
           "ranking",
+          "fan",
           "assumptions"
         ],
         "title": "SimulateResponse"
@@ -65624,6 +66006,10 @@
           "ranking": {
             "$ref": "#/components/schemas/OptionRanking"
           },
+          "fan": {
+            "$ref": "#/components/schemas/FanOut",
+            "description": "The windows aligned by the month from each start"
+          },
           "used": {
             "anyOf": [
               {
@@ -65646,6 +66032,7 @@
           "windows",
           "win_map",
           "ranking",
+          "fan",
           "assumptions"
         ],
         "title": "StudyResponse"
@@ -69339,6 +69726,24 @@
         "title": "TimeWindow",
         "description": "Bars whose start falls on one of these weekdays (ISO, Monday 1), months or hours (the\nexchange's time, intraday only); an empty list allows any."
       },
+      "TodayOut": {
+        "properties": {
+          "appreciation": {
+            "type": "number",
+            "title": "Appreciation"
+          },
+          "market_return": {
+            "type": "number",
+            "title": "Market Return"
+          }
+        },
+        "type": "object",
+        "required": [
+          "appreciation",
+          "market_return"
+        ],
+        "title": "TodayOut"
+      },
       "TodayResponse": {
         "properties": {
           "since": {
@@ -72962,6 +73367,66 @@
         "title": "WatchlistView",
         "description": "How a watchlist shows (XY4): its columns in order and its sort, within each section (None:\nthe list's own order)."
       },
+      "WaterfallOut": {
+        "properties": {
+          "steps": {
+            "items": {
+              "$ref": "#/components/schemas/WaterfallStep"
+            },
+            "type": "array",
+            "title": "Steps",
+            "description": "A step zero in every option is left out"
+          }
+        },
+        "type": "object",
+        "required": [
+          "steps"
+        ],
+        "title": "WaterfallOut",
+        "description": "From the money each option put in to its end value (TY9, ``app.planner.waterfall``): the\nsteps add up to each option's ``wealth``, their real values to its ``wealth_real``."
+      },
+      "WaterfallStep": {
+        "properties": {
+          "key": {
+            "type": "string",
+            "title": "Key"
+          },
+          "label": {
+            "type": "string",
+            "title": "Label"
+          },
+          "group": {
+            "type": "string",
+            "title": "Group",
+            "description": "The step it joins in the grouped view"
+          },
+          "nominal": {
+            "items": {
+              "type": "number"
+            },
+            "type": "array",
+            "title": "Nominal",
+            "description": "Every option's, A to D"
+          },
+          "real": {
+            "items": {
+              "type": "number"
+            },
+            "type": "array",
+            "title": "Real",
+            "description": "In shekels of the first day at the step's date"
+          }
+        },
+        "type": "object",
+        "required": [
+          "key",
+          "label",
+          "group",
+          "nominal",
+          "real"
+        ],
+        "title": "WaterfallStep"
+      },
       "WayOut": {
         "properties": {
           "wealth": {
@@ -73231,6 +73696,140 @@
           "buy_and_hold"
         ],
         "title": "Window"
+      },
+      "WindowRequest": {
+        "properties": {
+          "x": {
+            "$ref": "#/components/schemas/OptionIn",
+            "description": "Option A"
+          },
+          "y": {
+            "$ref": "#/components/schemas/OptionIn",
+            "description": "Option B"
+          },
+          "more": {
+            "items": {
+              "$ref": "#/components/schemas/OptionIn"
+            },
+            "type": "array",
+            "maxItems": 2,
+            "title": "More",
+            "description": "Options C and D (TY7): every option, one budget",
+            "default": []
+          },
+          "pair": {
+            "prefixItems": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "integer"
+              }
+            ],
+            "type": "array",
+            "maxItems": 2,
+            "minItems": 2,
+            "title": "Pair",
+            "description": "The places (0 for A) of the two options the pairwise studies compare: the response's x and y",
+            "default": [
+              0,
+              1
+            ]
+          },
+          "end": {
+            "type": "string",
+            "format": "date",
+            "title": "End",
+            "description": "Without an apartment, everything is sold on it. With one, it is the latest any apartment may be sold (by its own sold_on, or by this day) and the comparison ends on the last sale"
+          },
+          "inflation": {
+            "$ref": "#/components/schemas/InflationIn",
+            "default": {}
+          },
+          "forced_discount_pct": {
+            "type": "number",
+            "maximum": 100.0,
+            "minimum": 0.0,
+            "title": "Forced Discount Pct",
+            "description": "Off the apartment's value in a forced sale",
+            "default": 10.0
+          },
+          "objective": {
+            "$ref": "#/components/schemas/ObjectiveIn",
+            "description": "What counts as better (TY0); an income objective falls back to the end value"
+          },
+          "first_start": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "First Start",
+            "description": "The first start to try"
+          },
+          "last_start": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Last Start"
+          },
+          "step_months": {
+            "type": "integer",
+            "maximum": 12.0,
+            "minimum": 1.0,
+            "title": "Step Months",
+            "default": 1
+          },
+          "follow_rates": {
+            "type": "boolean",
+            "title": "Follow Rates",
+            "description": "Move the tracks' rates with the Bank of Israel rate at each window's start",
+            "default": true
+          },
+          "horizons_years": {
+            "items": {
+              "type": "integer",
+              "maximum": 50.0,
+              "minimum": 1.0
+            },
+            "type": "array",
+            "maxItems": 12,
+            "minItems": 1,
+            "title": "Horizons Years",
+            "default": [
+              5,
+              10,
+              15,
+              20,
+              25,
+              30
+            ]
+          },
+          "start": {
+            "type": "string",
+            "format": "date",
+            "title": "Start",
+            "description": "The window's first day, as the study gave it (TY8)"
+          }
+        },
+        "type": "object",
+        "required": [
+          "x",
+          "y",
+          "end",
+          "start"
+        ],
+        "title": "WindowRequest"
       },
       "WithdrawManyResponse": {
         "properties": {
@@ -74276,6 +74875,252 @@
         ],
         "title": "WithdrawSummary"
       },
+      "WorldRequest": {
+        "properties": {
+          "method": {
+            "type": "string",
+            "enum": [
+              "bootstrap",
+              "stationary",
+              "iid",
+              "monte_carlo",
+              "families",
+              "regimes"
+            ],
+            "title": "Method",
+            "description": "History's months in blocks, stationary blocks or one by one; a lognormal market; K2's family on each asset; two regimes",
+            "default": "bootstrap"
+          },
+          "market_mean_pct": {
+            "anyOf": [
+              {
+                "type": "number",
+                "maximum": 100.0,
+                "minimum": -50.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Market Mean Pct",
+            "description": "A modelled market; null: estimated from the mix"
+          },
+          "market_sd_pct": {
+            "anyOf": [
+              {
+                "type": "number",
+                "maximum": 200.0,
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Market Sd Pct"
+          },
+          "family": {
+            "$ref": "#/components/schemas/FamilyShape",
+            "description": "K2's family (families)"
+          },
+          "regimes": {
+            "$ref": "#/components/schemas/RegimesIn"
+          },
+          "rescale_mean_pct": {
+            "anyOf": [
+              {
+                "type": "number",
+                "maximum": 100.0,
+                "minimum": -50.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Rescale Mean Pct",
+            "description": "History's months moved to this yearly mean"
+          },
+          "rescale_vol_pct": {
+            "anyOf": [
+              {
+                "type": "number",
+                "maximum": 200.0,
+                "exclusiveMinimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Rescale Vol Pct"
+          },
+          "stress": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/StressIn"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "A historical crisis played first"
+          },
+          "runs": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "maximum": 10000.0,
+                "minimum": 10.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Runs",
+            "description": "Simulated worlds; null: Settings'"
+          },
+          "seed": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Seed",
+            "description": "Null: Settings'"
+          },
+          "block_months": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "maximum": 120.0,
+                "minimum": 1.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Block Months",
+            "description": "Null: Settings'"
+          },
+          "x": {
+            "$ref": "#/components/schemas/OptionIn",
+            "description": "Option A"
+          },
+          "y": {
+            "$ref": "#/components/schemas/OptionIn",
+            "description": "Option B"
+          },
+          "more": {
+            "items": {
+              "$ref": "#/components/schemas/OptionIn"
+            },
+            "type": "array",
+            "maxItems": 2,
+            "title": "More",
+            "description": "Options C and D (TY7): every option, one budget",
+            "default": []
+          },
+          "pair": {
+            "prefixItems": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "integer"
+              }
+            ],
+            "type": "array",
+            "maxItems": 2,
+            "minItems": 2,
+            "title": "Pair",
+            "description": "The places (0 for A) of the two options the pairwise studies compare: the response's x and y",
+            "default": [
+              0,
+              1
+            ]
+          },
+          "end": {
+            "type": "string",
+            "format": "date",
+            "title": "End",
+            "description": "Without an apartment, everything is sold on it. With one, it is the latest any apartment may be sold (by its own sold_on, or by this day) and the comparison ends on the last sale"
+          },
+          "inflation": {
+            "$ref": "#/components/schemas/InflationIn",
+            "default": {}
+          },
+          "forced_discount_pct": {
+            "type": "number",
+            "maximum": 100.0,
+            "minimum": 0.0,
+            "title": "Forced Discount Pct",
+            "description": "Off the apartment's value in a forced sale",
+            "default": 10.0
+          },
+          "objective": {
+            "$ref": "#/components/schemas/ObjectiveIn",
+            "description": "What counts as better (TY0); an income objective falls back to the end value"
+          },
+          "correlation": {
+            "type": "number",
+            "maximum": 1.0,
+            "minimum": -1.0,
+            "title": "Correlation",
+            "description": "A modelled apartment value with a modelled market",
+            "default": 0.0
+          },
+          "follow_rates": {
+            "type": "boolean",
+            "title": "Follow Rates",
+            "default": true
+          },
+          "income": {
+            "anyOf": [
+              {
+                "type": "number",
+                "exclusiveMinimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Income",
+            "description": "Monthly net income on the first day; rises with the CPI"
+          },
+          "stress_share_pct": {
+            "type": "number",
+            "maximum": 100.0,
+            "minimum": 0.0,
+            "title": "Stress Share Pct",
+            "description": "Of the income, for a payment",
+            "default": 40.0
+          },
+          "risk_aversion": {
+            "type": "number",
+            "maximum": 20.0,
+            "minimum": 0.0,
+            "title": "Risk Aversion",
+            "description": "CRRA gamma",
+            "default": 2.0
+          },
+          "index": {
+            "type": "integer",
+            "minimum": 0.0,
+            "title": "Index",
+            "description": "The world's index: the same world in every run of this seed (TY8)"
+          }
+        },
+        "type": "object",
+        "required": [
+          "x",
+          "y",
+          "end",
+          "index"
+        ],
+        "title": "WorldRequest"
+      },
       "WorldsDefaults": {
         "properties": {
           "mode": {
@@ -74404,6 +75249,95 @@
           "trades"
         ],
         "title": "YearRow"
+      },
+      "app__agent__evaluate__BandOut": {
+        "properties": {
+          "status": {
+            "type": "string",
+            "enum": [
+              "ready",
+              "computing",
+              "failed",
+              "none"
+            ],
+            "title": "Status"
+          },
+          "note": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Note",
+            "description": "Why there is none, or why not exact"
+          },
+          "exact": {
+            "type": "boolean",
+            "title": "Exact",
+            "default": false
+          },
+          "returns": {
+            "type": "integer",
+            "title": "Returns",
+            "description": "The daily returns it is drawn from",
+            "default": 0
+          },
+          "p5": {
+            "items": {
+              "type": "number"
+            },
+            "type": "array",
+            "title": "P5",
+            "description": "At each point of the curve, in its money"
+          },
+          "p50": {
+            "items": {
+              "type": "number"
+            },
+            "type": "array",
+            "title": "P50"
+          },
+          "p95": {
+            "items": {
+              "type": "number"
+            },
+            "type": "array",
+            "title": "P95"
+          },
+          "lower": {
+            "items": {
+              "type": "number"
+            },
+            "type": "array",
+            "title": "Lower",
+            "description": "The simultaneous lower band: 95% never cross it"
+          },
+          "state": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "inside",
+                  "below",
+                  "above"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "State",
+            "description": "Its last final session against the band; null: none yet"
+          }
+        },
+        "type": "object",
+        "required": [
+          "status"
+        ],
+        "title": "BandOut"
       },
       "app__agent__evaluate__TrackOut": {
         "properties": {
@@ -74691,6 +75625,54 @@
         ],
         "title": "AccountOut"
       },
+      "app__api__scenario__BandOut": {
+        "properties": {
+          "p10": {
+            "items": {
+              "type": "number"
+            },
+            "type": "array",
+            "title": "P10"
+          },
+          "p25": {
+            "items": {
+              "type": "number"
+            },
+            "type": "array",
+            "title": "P25"
+          },
+          "p50": {
+            "items": {
+              "type": "number"
+            },
+            "type": "array",
+            "title": "P50"
+          },
+          "p75": {
+            "items": {
+              "type": "number"
+            },
+            "type": "array",
+            "title": "P75"
+          },
+          "p90": {
+            "items": {
+              "type": "number"
+            },
+            "type": "array",
+            "title": "P90"
+          }
+        },
+        "type": "object",
+        "required": [
+          "p10",
+          "p25",
+          "p50",
+          "p75",
+          "p90"
+        ],
+        "title": "BandOut"
+      },
       "app__api__scenario__WindowOut": {
         "properties": {
           "start": {
@@ -74743,6 +75725,23 @@
             "type": "array",
             "title": "Objectives",
             "description": "Every option's, A to D (TY7)"
+          },
+          "market_return": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Market Return",
+            "description": "The first mix's yearly return in shekels, before fees and tax (TY8); null: no option has a mix"
+          },
+          "inflation": {
+            "type": "number",
+            "title": "Inflation",
+            "description": "The CPI's yearly rate over the window (TY8)"
           }
         },
         "type": "object",
@@ -74754,7 +75753,9 @@
           "y_xirr",
           "x_objective",
           "y_objective",
-          "objectives"
+          "objectives",
+          "market_return",
+          "inflation"
         ],
         "title": "WindowOut"
       },

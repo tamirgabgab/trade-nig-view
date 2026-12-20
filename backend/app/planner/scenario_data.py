@@ -441,7 +441,7 @@ def _accounts(spec: ScenarioSpec) -> list[Account]:
     return [o.account for o in spec.options if o.account is not None]
 
 
-def _held(spec: ScenarioSpec, places: Sequence[int]) -> list[Account]:
+def held_mixes(spec: ScenarioSpec, places: Sequence[int]) -> list[Account]:
     """The mixes the money of the options at ``places`` is held in: each one's own, or else the
     first other option's in order A to D, where ``run_options`` puts its top-ups (TY7)."""
     accounts = [o.account for o in spec.options]
@@ -607,7 +607,9 @@ def dwelling_correlation(spec: ScenarioSpec, macro: Macro) -> Correlation | None
     (without one, the mix its top-ups go to) in shekels, over the history they share. None
     without both, or without enough of it."""
     homes = [o.home for o in spec.chosen if o.home is not None]
-    accounts = [o.account for o in spec.chosen if o.account is not None] or _held(spec, spec.pair)
+    accounts = [o.account for o in spec.chosen if o.account is not None] or held_mixes(
+        spec, spec.pair
+    )
     if not homes or not accounts:
         return None
     name = homes[0].value_series if homes[0].value_mode == "historical" else "dwelling"
@@ -688,6 +690,6 @@ def mixes_differ(spec: ScenarioSpec, *, every: bool = False) -> bool:
             (asset_key(a), a.dividend_yield, a.weight / sum(b.weight for b in account.assets))
             for a in account.assets
         )
-        for account in _held(spec, range(len(spec.options)) if every else spec.pair)
+        for account in held_mixes(spec, range(len(spec.options)) if every else spec.pair)
     ]
     return len({tuple(m) for m in mixes}) > 1

@@ -37,7 +37,7 @@ from app.errors import DataUnavailableError
 from app.macro.service import MacroService
 from app.models.planner import ObjectiveIn, ObjectiveKind
 from app.models.settings import Planner
-from app.planner import explain, fan, study
+from app.planner import explain, fan, study, waterfall
 from app.planner.data import FxSeries, Macro, MacroMemo
 from app.planner.deposits import add_months, day_number
 from app.planner.home import RentMode
@@ -304,6 +304,62 @@ def path_out(result: PairResult) -> PathOut:
     )
 
 
+#: Each waterfall step's label and the group it joins when grouped (TY9).
+STEP_NAMES = {
+    "own": ("Own money", "Own money"),
+    "top_up": ("Top-ups", "Top-ups"),
+    "purchase_tax": ("Purchase tax", "Taxes"),
+    "purchase_costs": ("Purchase costs", "Costs and fees"),
+    "interest": ("Interest", "Interest and indexation"),
+    "indexation": ("Loan indexation", "Interest and indexation"),
+    "owner_costs": ("Owner costs", "Costs and fees"),
+    "rent": ("Rent", "Rent"),
+    "appreciation": ("Appreciation", "Growth"),
+    "selling": ("Selling costs", "Costs and fees"),
+    "early_fee": ("Early repayment fee", "Costs and fees"),
+    "betterment": ("Betterment tax", "Taxes"),
+    "deposit_fees": ("Deposit fees", "Costs and fees"),
+    "commissions": ("Commissions", "Costs and fees"),
+    "account_fees": ("Account fees", "Costs and fees"),
+    "dividend_tax": ("Dividend tax", "Taxes"),
+    "gains_tax": ("Gains tax", "Taxes"),
+    "growth": ("Growth with dividends", "Growth"),
+    "inflation": ("Inflation", "Inflation"),
+}
+
+
+class WaterfallStep(BaseModel):
+    key: str
+    label: str
+    group: str = Field(description="The step it joins in the grouped view")
+    nominal: list[float] = Field(description="Every option's, A to D")
+    real: list[float] = Field(description="In shekels of the first day at the step's date")
+
+
+class WaterfallOut(BaseModel):
+    """From the money each option put in to its end value (TY9, ``app.planner.waterfall``): the
+    steps add up to each option's ``wealth``, their real values to its ``wealth_real``."""
+
+    steps: list[WaterfallStep] = Field(description="A step zero in every option is left out")
+
+
+def _waterfall(result: PairResult, sides: Sequence[Side]) -> WaterfallOut:
+    found = [
+        waterfall.option_steps(result, side, out)
+        for side, out in zip(sides, result.options, strict=True)
+    ]
+    rows: list[WaterfallStep] = []
+    for key in waterfall.STEPS:
+        nominal = [steps.get(key, (0.0, 0.0))[0] for steps in found]
+        real = [steps.get(key, (0.0, 0.0))[1] for steps in found]
+        if any(nominal) or any(real):
+            label, group = STEP_NAMES[key]
+            rows.append(
+                WaterfallStep(key=key, label=label, group=group, nominal=nominal, real=real)
+            )
+    return WaterfallOut(steps=rows)
+
+
 class RunResponse(Noted):
     start: dt.date
     end: dt.date
@@ -327,6 +383,7 @@ class RunResponse(Noted):
         description="Null: no apartment or account, or no history (reads the dwelling index)"
     )
     paths: PathsOut
+    waterfall: WaterfallOut
     used: Used | None = Field(
         default=None, description="The inflation it ran with, from Settings where left out (DEF8)"
     )
@@ -602,17 +659,24 @@ def objective_all(result: PairResult, chosen: Objective) -> list[float]:
     return [study.side_objective(result, side, chosen) for side in result.options]
 
 
-def _breakevens(spec: ScenarioSpec, macro: Macro, chosen: Objective) -> BreakevenOut:
-    homes = [o.home for o in spec.chosen if o.home is not None]
-    accounts = any(o.account is not None for o in spec.options)
-    rented = any(h.plan.rent_mode is not RentMode.NONE and h.plan.rent > 0 for h in homes)
-    # A goal is 0 or 1: it has no crossing to solve for, so the breakevens keep the end value.
-    follows = chosen.kind in CONTINUOUS and chosen.kind is not Kind.END_VALUE
+def breakeven_value(chosen: Objective) -> Callable[[PairResult, SideResult], float] | None:
+    """What a breakeven equalizes: the objective, or None for the end value (that one, and a
+    goal, 0 or 1 with no crossing to solve for)."""
+    if chosen.kind not in CONTINUOUS or chosen.kind is Kind.END_VALUE:
+        return None
 
     def scored(result: PairResult, side: SideResult) -> float:
         return study.side_objective(result, side, chosen)
 
-    value = scored if follows else None
+    return scored
+
+
+def _breakevens(spec: ScenarioSpec, macro: Macro, chosen: Objective) -> BreakevenOut:
+    homes = [o.home for o in spec.chosen if o.home is not None]
+    accounts = any(o.account is not None for o in spec.options)
+    rented = any(h.plan.rent_mode is not RentMode.NONE and h.plan.rent > 0 for h in homes)
+    value = breakeven_value(chosen)
+    follows = value is not None
 
     def solve(
         applies: bool, bounds: tuple[float, float], change: Callable[[float], Change]
@@ -770,6 +834,7 @@ def _run(
         ),
         correlation=_correlation(spec, macro),
         paths=PathsOut(x=_worth(result.x), y=_worth(result.y)),
+        waterfall=_waterfall(result, sides),
         warnings=list(dict.fromkeys(warnings)),
     )
 

@@ -1961,6 +1961,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/planner/study/window": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Study Window
+         * @description The study's window that starts on ``start``: each option's net worth along it (TY8).
+         */
+        post: operations["study_window_api_planner_study_window_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/planner/study": {
         parameters: {
             query?: never;
@@ -1976,6 +1996,67 @@ export interface paths {
          *     start year and horizon.
          */
         post: operations["study_scenario_api_planner_study_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/planner/map": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Breakeven Map Now
+         * @description The pair's difference over the apartment's appreciation and the market's return, and the
+         *     line where they end equal.
+         */
+        post: operations["breakeven_map_now_api_planner_map_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/planner/map/job": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Breakeven Map Job
+         * @description The map in the background (``/planner/jobs``): its own kind, beside Compare's runs.
+         */
+        post: operations["breakeven_map_job_api_planner_map_job_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/planner/map/jobs/{job_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Breakeven Map Result
+         * @description A background map's result, or its error as ``/planner/map`` would give it.
+         */
+        get: operations["breakeven_map_result_api_planner_map_jobs__job_id__get"];
+        put?: never;
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -5401,6 +5482,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/planner/simulate/world": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Simulate World
+         * @description World ``index`` of the simulation: each option's net worth along it (TY8).
+         */
+        post: operations["simulate_world_api_planner_simulate_world_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/planner/simulate/crises": {
         parameters: {
             query?: never;
@@ -7384,49 +7485,6 @@ export interface components {
             /** Hi */
             hi: number | null;
         };
-        /** BandOut */
-        BandOut: {
-            /**
-             * Status
-             * @enum {string}
-             */
-            status: "ready" | "computing" | "failed" | "none";
-            /**
-             * Note
-             * @description Why there is none, or why not exact
-             */
-            note?: string | null;
-            /**
-             * Exact
-             * @default false
-             */
-            exact: boolean;
-            /**
-             * Returns
-             * @description The daily returns it is drawn from
-             * @default 0
-             */
-            returns: number;
-            /**
-             * P5
-             * @description At each point of the curve, in its money
-             */
-            p5?: number[];
-            /** P50 */
-            p50?: number[];
-            /** P95 */
-            p95?: number[];
-            /**
-             * Lower
-             * @description The simultaneous lower band: 95% never cross it
-             */
-            lower?: number[];
-            /**
-             * State
-             * @description Its last final session against the band; null: none yet
-             */
-            state?: ("inside" | "below" | "above") | null;
-        };
         /**
          * BandsOut
          * @description A value's percentiles at each anniversary.
@@ -7991,6 +8049,47 @@ export interface components {
             kind: "break";
             /** Watchlist */
             watchlist: string;
+        };
+        /** BreakevenMapOut */
+        BreakevenMapOut: {
+            /**
+             * Warnings
+             * @description About this run: data, rates, inputs, dates
+             */
+            warnings: string[];
+            /**
+             * Assumptions
+             * @description The model's fixed simplifications (UT7)
+             */
+            assumptions: string[];
+            /**
+             * Appreciations
+             * @description The columns: yearly, as fractions
+             */
+            appreciations: number[];
+            /**
+             * Market Returns
+             * @description The rows: yearly, as fractions
+             */
+            market_returns: number[];
+            /**
+             * Cells
+             * @description Null: the plan cannot run there
+             */
+            cells: (components["schemas"]["MapCellOut"] | null)[][];
+            /**
+             * Line
+             * @description Per row, the appreciation at which x and y end equal (null: none in -20% to 50%)
+             */
+            line: (number | null)[];
+            /**
+             * Objective
+             * @description What the cells' objective and the line compare: the objective, or the end value when it is not continuous
+             * @enum {string}
+             */
+            objective: "end_value" | "average" | "withdrawals" | "present_value" | "consumption" | "worst_year" | "goal" | "drawdown" | "slope";
+            /** @description The plan as typed (null: no mix on its span) */
+            today: components["schemas"]["TodayOut"] | null;
         };
         /**
          * BreakevenOut
@@ -12062,7 +12161,7 @@ export interface components {
              * @description T: its final sessions' returns
              */
             sessions: number;
-            band: components["schemas"]["BandOut"];
+            band: components["schemas"]["app__agent__evaluate__BandOut"];
             forward: components["schemas"]["SharpeOut"];
             /** @description On its returns less buy-and-hold's */
             excess: components["schemas"]["SharpeOut"];
@@ -12806,6 +12905,39 @@ export interface components {
              * @description One a member, in order; null: not tested
              */
             rows: (components["schemas"]["FamilyTestRow"] | null)[];
+        };
+        /**
+         * FanOut
+         * @description Each option's real net worth month by month, and the odds month by month (TY8,
+         *     ``app.planner.fan``).
+         */
+        FanOut: {
+            /**
+             * Months
+             * @description Months from each realization's first day; the last is its end day
+             */
+            months: number[];
+            /**
+             * Bands
+             * @description Every option's, A to D
+             */
+            bands: components["schemas"]["app__api__scenario__BandOut"][];
+            /**
+             * Lead
+             * @description P(x scores above y) on each month, a tie counting half
+             */
+            lead: number[];
+            /**
+             * Best
+             * @description Each option's P(it scores highest) on each month, A to D
+             */
+            best: number[][];
+            /**
+             * By
+             * @description The objective the odds follow: the end value for a goal or a slope
+             * @enum {string}
+             */
+            by: "end_value" | "average" | "withdrawals" | "present_value" | "consumption" | "worst_year" | "goal" | "drawdown" | "slope";
         };
         /** FanYear */
         FanYear: {
@@ -17930,6 +18062,21 @@ export interface components {
              */
             best: number | null;
         };
+        /**
+         * MapCellOut
+         * @description x minus y at one point of the grid.
+         */
+        MapCellOut: {
+            /** Nominal */
+            nominal: number;
+            /** Real */
+            real: number;
+            /**
+             * Objective
+             * @description Null: the map compares the end value
+             */
+            objective: number | null;
+        };
         /** MapEdge */
         MapEdge: {
             /**
@@ -20705,6 +20852,18 @@ export interface components {
             kind: "parametric";
             /** Seed */
             seed: number;
+        };
+        /**
+         * PathOut
+         * @description One realization along the plan (TY8): a world of Simulate or a window of Run history.
+         */
+        PathOut: {
+            paths: components["schemas"]["PathsOut"];
+            /**
+             * Wealth
+             * @description Every option's end value, A to D
+             */
+            wealth: number[];
         };
         /** PathPoint */
         PathPoint: {
@@ -24737,6 +24896,7 @@ export interface components {
             /** @description Null: no apartment or account, or no history (reads the dwelling index) */
             correlation: components["schemas"]["CorrelationOut"] | null;
             paths: components["schemas"]["PathsOut"];
+            waterfall: components["schemas"]["WaterfallOut"];
             /** @description The inflation it ran with, from Settings where left out (DEF8) */
             used?: components["schemas"]["Used"] | null;
         };
@@ -24902,6 +25062,16 @@ export interface components {
              * @description Every option's, A to D (TY7)
              */
             objectives: number[][];
+            /**
+             * Market Return
+             * @description The first mix's yearly return in shekels, before fees and tax (TY8); null: no option has a mix
+             */
+            market_return: (number | null)[];
+            /**
+             * Inflation
+             * @description The CPI's yearly rate over the world (TY8)
+             */
+            inflation: number[];
         };
         /** SaveOut */
         SaveOut: {
@@ -27145,6 +27315,7 @@ export interface components {
             split: components["schemas"]["SplitOut"][];
             samples: components["schemas"]["Samples"];
             ranking: components["schemas"]["OptionRanking"];
+            fan: components["schemas"]["FanOut"];
         };
         /** SizeExplain */
         SizeExplain: {
@@ -28293,6 +28464,8 @@ export interface components {
             windows: components["schemas"]["app__api__scenario__WindowOut"][];
             win_map: components["schemas"]["WinMap"];
             ranking: components["schemas"]["OptionRanking"];
+            /** @description The windows aligned by the month from each start */
+            fan: components["schemas"]["FanOut"];
             /** @description The inflation it ran with, from Settings where left out (DEF8) */
             used?: components["schemas"]["Used"] | null;
         };
@@ -29865,6 +30038,13 @@ export interface components {
             /** Hours */
             hours?: number[];
         };
+        /** TodayOut */
+        TodayOut: {
+            /** Appreciation */
+            appreciation: number;
+            /** Market Return */
+            market_return: number;
+        };
         /** TodayResponse */
         TodayResponse: {
             /**
@@ -31413,6 +31593,40 @@ export interface components {
             sort?: components["schemas"]["WatchSort"] | null;
         };
         /**
+         * WaterfallOut
+         * @description From the money each option put in to its end value (TY9, ``app.planner.waterfall``): the
+         *     steps add up to each option's ``wealth``, their real values to its ``wealth_real``.
+         */
+        WaterfallOut: {
+            /**
+             * Steps
+             * @description A step zero in every option is left out
+             */
+            steps: components["schemas"]["WaterfallStep"][];
+        };
+        /** WaterfallStep */
+        WaterfallStep: {
+            /** Key */
+            key: string;
+            /** Label */
+            label: string;
+            /**
+             * Group
+             * @description The step it joins in the grouped view
+             */
+            group: string;
+            /**
+             * Nominal
+             * @description Every option's, A to D
+             */
+            nominal: number[];
+            /**
+             * Real
+             * @description In shekels of the first day at the step's date
+             */
+            real: number[];
+        };
+        /**
          * WayOut
          * @description Hold's or diversify's over every realization.
          */
@@ -31527,6 +31741,83 @@ export interface components {
             out_of_sample: components["schemas"]["Metrics"] | null;
             /** @description Over its out-of-sample bars, from the capital */
             buy_and_hold: components["schemas"]["Metrics"];
+        };
+        /** WindowRequest */
+        WindowRequest: {
+            /** @description Option A */
+            x: components["schemas"]["OptionIn"];
+            /** @description Option B */
+            y: components["schemas"]["OptionIn"];
+            /**
+             * More
+             * @description Options C and D (TY7): every option, one budget
+             * @default []
+             */
+            more: components["schemas"]["OptionIn"][];
+            /**
+             * Pair
+             * @description The places (0 for A) of the two options the pairwise studies compare: the response's x and y
+             * @default [
+             *       0,
+             *       1
+             *     ]
+             */
+            pair: [
+                number,
+                number
+            ];
+            /**
+             * End
+             * Format: date
+             * @description Without an apartment, everything is sold on it. With one, it is the latest any apartment may be sold (by its own sold_on, or by this day) and the comparison ends on the last sale
+             */
+            end: string;
+            /** @default {} */
+            inflation: components["schemas"]["InflationIn"];
+            /**
+             * Forced Discount Pct
+             * @description Off the apartment's value in a forced sale
+             * @default 10
+             */
+            forced_discount_pct: number;
+            /** @description What counts as better (TY0); an income objective falls back to the end value */
+            objective?: components["schemas"]["ObjectiveIn"];
+            /**
+             * First Start
+             * @description The first start to try
+             */
+            first_start?: string | null;
+            /** Last Start */
+            last_start?: string | null;
+            /**
+             * Step Months
+             * @default 1
+             */
+            step_months: number;
+            /**
+             * Follow Rates
+             * @description Move the tracks' rates with the Bank of Israel rate at each window's start
+             * @default true
+             */
+            follow_rates: boolean;
+            /**
+             * Horizons Years
+             * @default [
+             *       5,
+             *       10,
+             *       15,
+             *       20,
+             *       25,
+             *       30
+             *     ]
+             */
+            horizons_years: number[];
+            /**
+             * Start
+             * Format: date
+             * @description The window's first day, as the study gave it (TY8)
+             */
+            start: string;
         };
         /** WithdrawManyResponse */
         WithdrawManyResponse: {
@@ -31982,6 +32273,121 @@ export interface components {
             home_sold_on: string | null;
             home_sale: components["schemas"]["Cause"] | null;
         };
+        /** WorldRequest */
+        WorldRequest: {
+            /**
+             * Method
+             * @description History's months in blocks, stationary blocks or one by one; a lognormal market; K2's family on each asset; two regimes
+             * @default bootstrap
+             * @enum {string}
+             */
+            method: "bootstrap" | "stationary" | "iid" | "monte_carlo" | "families" | "regimes";
+            /**
+             * Market Mean Pct
+             * @description A modelled market; null: estimated from the mix
+             */
+            market_mean_pct?: number | null;
+            /** Market Sd Pct */
+            market_sd_pct?: number | null;
+            /** @description K2's family (families) */
+            family?: components["schemas"]["FamilyShape"];
+            regimes?: components["schemas"]["RegimesIn"];
+            /**
+             * Rescale Mean Pct
+             * @description History's months moved to this yearly mean
+             */
+            rescale_mean_pct?: number | null;
+            /** Rescale Vol Pct */
+            rescale_vol_pct?: number | null;
+            /** @description A historical crisis played first */
+            stress?: components["schemas"]["StressIn"] | null;
+            /**
+             * Runs
+             * @description Simulated worlds; null: Settings'
+             */
+            runs?: number | null;
+            /**
+             * Seed
+             * @description Null: Settings'
+             */
+            seed?: number | null;
+            /**
+             * Block Months
+             * @description Null: Settings'
+             */
+            block_months?: number | null;
+            /** @description Option A */
+            x: components["schemas"]["OptionIn"];
+            /** @description Option B */
+            y: components["schemas"]["OptionIn"];
+            /**
+             * More
+             * @description Options C and D (TY7): every option, one budget
+             * @default []
+             */
+            more: components["schemas"]["OptionIn"][];
+            /**
+             * Pair
+             * @description The places (0 for A) of the two options the pairwise studies compare: the response's x and y
+             * @default [
+             *       0,
+             *       1
+             *     ]
+             */
+            pair: [
+                number,
+                number
+            ];
+            /**
+             * End
+             * Format: date
+             * @description Without an apartment, everything is sold on it. With one, it is the latest any apartment may be sold (by its own sold_on, or by this day) and the comparison ends on the last sale
+             */
+            end: string;
+            /** @default {} */
+            inflation: components["schemas"]["InflationIn"];
+            /**
+             * Forced Discount Pct
+             * @description Off the apartment's value in a forced sale
+             * @default 10
+             */
+            forced_discount_pct: number;
+            /** @description What counts as better (TY0); an income objective falls back to the end value */
+            objective?: components["schemas"]["ObjectiveIn"];
+            /**
+             * Correlation
+             * @description A modelled apartment value with a modelled market
+             * @default 0
+             */
+            correlation: number;
+            /**
+             * Follow Rates
+             * @default true
+             */
+            follow_rates: boolean;
+            /**
+             * Income
+             * @description Monthly net income on the first day; rises with the CPI
+             */
+            income?: number | null;
+            /**
+             * Stress Share Pct
+             * @description Of the income, for a payment
+             * @default 40
+             */
+            stress_share_pct: number;
+            /**
+             * Risk Aversion
+             * @description CRRA gamma
+             * @default 2
+             */
+            risk_aversion: number;
+            /**
+             * Index
+             * @description The world's index: the same world in every run of this seed (TY8)
+             */
+            index: number;
+        };
         /**
          * WorldsDefaults
          * @description A new plan's Worlds (ES5, ADR 0116): the Equity endpoint's ranges.
@@ -32061,6 +32467,49 @@ export interface components {
              * @description Entered in the year
              */
             trades: number;
+        };
+        /** BandOut */
+        app__agent__evaluate__BandOut: {
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "ready" | "computing" | "failed" | "none";
+            /**
+             * Note
+             * @description Why there is none, or why not exact
+             */
+            note?: string | null;
+            /**
+             * Exact
+             * @default false
+             */
+            exact: boolean;
+            /**
+             * Returns
+             * @description The daily returns it is drawn from
+             * @default 0
+             */
+            returns: number;
+            /**
+             * P5
+             * @description At each point of the curve, in its money
+             */
+            p5?: number[];
+            /** P50 */
+            p50?: number[];
+            /** P95 */
+            p95?: number[];
+            /**
+             * Lower
+             * @description The simultaneous lower band: 95% never cross it
+             */
+            lower?: number[];
+            /**
+             * State
+             * @description Its last final session against the band; null: none yet
+             */
+            state?: ("inside" | "below" | "above") | null;
         };
         /** TrackOut */
         app__agent__evaluate__TrackOut: {
@@ -32186,6 +32635,19 @@ export interface components {
             /** Net Value */
             net_value: number;
         };
+        /** BandOut */
+        app__api__scenario__BandOut: {
+            /** P10 */
+            p10: number[];
+            /** P25 */
+            p25: number[];
+            /** P50 */
+            p50: number[];
+            /** P75 */
+            p75: number[];
+            /** P90 */
+            p90: number[];
+        };
         /** WindowOut */
         app__api__scenario__WindowOut: {
             /**
@@ -32210,6 +32672,16 @@ export interface components {
              * @description Every option's, A to D (TY7)
              */
             objectives: number[];
+            /**
+             * Market Return
+             * @description The first mix's yearly return in shekels, before fees and tax (TY8); null: no option has a mix
+             */
+            market_return: number | null;
+            /**
+             * Inflation
+             * @description The CPI's yearly rate over the window (TY8)
+             */
+            inflation: number;
         };
         /** AccountOut */
         app__api__trade_size__AccountOut: {
@@ -35754,6 +36226,39 @@ export interface operations {
             };
         };
     };
+    study_window_api_planner_study_window_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["WindowRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PathOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     study_scenario_api_planner_study_post: {
         parameters: {
             query?: never;
@@ -35774,6 +36279,103 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["StudyResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    breakeven_map_now_api_planner_map_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ScenarioRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BreakevenMapOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    breakeven_map_job_api_planner_map_job_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ScenarioRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["JobOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    breakeven_map_result_api_planner_map_jobs__job_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                job_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BreakevenMapOut"];
                 };
             };
             /** @description Validation Error */
@@ -42288,6 +42890,39 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["SimulateResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    simulate_world_api_planner_simulate_world_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["WorldRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PathOut"];
                 };
             };
             /** @description Validation Error */
