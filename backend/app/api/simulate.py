@@ -15,10 +15,15 @@ from app.api.jobs import JobOut, Jobs, Tick, get_planner_jobs, job_out, no_tick
 from app.api.planner import InvalidPlanError, Percent, Used, WorldsIn, filled, used
 from app.api.planner_worlds import HISTORY, CrisisOut, MethodsIn, crisis_options, methods_spec
 from app.api.scenario import (
+    FanOut,
     OptionRanking,
+    PathOut,
     ScenarioRequest,
     compare_objective,
+    fan_out,
+    first_mix_return,
     objective_all,
+    path_out,
     ranking_out,
     scenario_spec,
 )
@@ -28,13 +33,13 @@ from app.macro.service import MacroService
 from app.models.bars import FloatArray
 from app.models.planner import ObjectiveKind
 from app.models.settings import Planner
-from app.planner import risk, study
+from app.planner import fan, risk, study
 from app.planner.data import Macro, MacroMemo
-from app.planner.deposits import EPOCH
+from app.planner.deposits import EPOCH, day_number
 from app.planner.market import PlanError, TaxBase
 from app.planner.notes import Assumption, Noted
 from app.planner.paths import WorldSpec, make_world
-from app.planner.scenario import run_options
+from app.planner.scenario import PairResult, Side, run_options
 from app.planner.scenario_data import (
     Change,
     ScenarioSpec,
@@ -61,6 +66,12 @@ class SimulateRequest(ScenarioRequest, WorldsIn, MethodsIn):
     )
     stress_share_pct: Percent = Field(default=40.0, description="Of the income, for a payment")
     risk_aversion: float = Field(default=2.0, ge=0, le=20, description="CRRA gamma")
+
+
+class WorldRequest(SimulateRequest):
+    index: int = Field(
+        ge=0, description="The world's index: the same world in every run of this seed (TY8)"
+    )
 
 
 class Distribution(BaseModel):
@@ -120,6 +131,11 @@ class Samples(BaseModel):
     x_objective: list[float]
     y_objective: list[float]
     objectives: list[list[float]] = Field(description="Every option's, A to D (TY7)")
+    market_return: list[float | None] = Field(
+        description="The first mix's yearly return in shekels, before fees and tax (TY8); null: "
+        "no option has a mix"
+    )
+    inflation: list[float] = Field(description="The CPI's yearly rate over the world (TY8)")
 
 
 class ObjectiveRisk(BaseModel):
@@ -161,6 +177,7 @@ class SimulateResponse(Noted):
     split: list[SplitOut] = Field(description="The same money split between x and y")
     samples: Samples
     ranking: OptionRanking
+    fan: FanOut
 
 
 def _distribution(values: FloatArray) -> Distribution:
@@ -346,14 +363,20 @@ def _simulate(
     notes: dict[str, None] = dict.fromkeys([*warnings, *_warnings(body, spec), *found])
     outcomes: list[study.Outcome] = []
     scores: list[list[float]] = []
+    drawn: list[tuple[FloatArray, FloatArray]] = []
+    mixes: list[float | None] = []
+    rates: list[float] = []
+    months: list[int] = []
     for index in range(runs):
         tick(index / runs)
-        change = Change(world=make_world(worlds, index), follow_rates=body.follow_rates)
-        sides, end, cpi, found = build(spec, macro, change)
+        sides, result, found = _world(body, spec, worlds, macro, index)
         notes.update(dict.fromkeys(found))
-        result = run_options(sides, end, cpi, spec.pair)
-        outcomes.append(study.outcome(result, cpi, body.income))
+        outcomes.append(study.outcome(result, result.cpi, body.income))
         scores.append(objective_all(result, chosen))
+        months = months or fan.drawn_months(int(result.days[0]), day_number(result.end))
+        drawn.append(fan.realization(result, months, chosen))
+        mixes.append(first_mix_return(sides, result))
+        rates.append(fan.inflation_rate(result))
     spent = np.array([o.spent for o in outcomes])
     xs, ys = [o.x for o in outcomes], [o.y for o in outcomes]
     x_risk, x_sample = _option(xs, ys, spent, body)
@@ -396,10 +419,22 @@ def _simulate(
             **{f"x_{name}": _rounded(name, values) for name, values in x_sample.items()},
             **{f"y_{name}": _rounded(name, values) for name, values in y_sample.items()},
             objectives=[_rounded("objective", values) for values in every.T],
+            market_return=mixes,
+            inflation=rates,
         ),
         ranking=ranking_out(every),
+        fan=fan_out(months, [d[0] for d in drawn], [d[1] for d in drawn], spec.pair, chosen),
         warnings=list(notes),
     )
+
+
+def _world(
+    body: SimulateRequest, spec: ScenarioSpec, worlds: WorldSpec, macro: Macro, index: int
+) -> tuple[list[Side], PairResult, list[str]]:
+    """World ``index``'s options, its result and its warnings."""
+    change = Change(world=make_world(worlds, index), follow_rates=body.follow_rates)
+    sides, end, cpi, found = build(spec, macro, change)
+    return sides, run_options(sides, end, cpi, spec.pair), found
 
 
 def _rounded(measure: str, values: FloatArray) -> list[float]:
@@ -430,6 +465,28 @@ def _checked(
     try:
         out = _simulate(body, service, MacroMemo(macro), universe, tick)
         return out.model_copy(update={"used": used(body, body.inflation)})
+    except PlanError as exc:
+        raise InvalidPlanError(str(exc)) from exc
+
+
+@router.post("/planner/simulate/world", response_model=PathOut)
+def simulate_world(
+    body: WorldRequest,
+    service: Annotated[BarService, Depends(get_bar_service)],
+    macro: Annotated[MacroService, Depends(get_macro_service)],
+    universe: Annotated[Universe, Depends(get_universe)],
+    planner: Annotated[Planner, Depends(get_planner_settings)],
+) -> PathOut:
+    """World ``index`` of the simulation: each option's net worth along it (TY8)."""
+    body = filled(body, planner)
+    runs = body.worlds()[0]
+    if body.index >= runs:
+        raise InvalidPlanError(f"The simulation has {runs} worlds: there is no world {body.index}")
+    memo = MacroMemo(macro)
+    try:
+        spec, _, _ = scenario_spec(body, service, memo, universe)
+        _, worlds, _ = _worlds(body, spec, memo)
+        return path_out(_world(body, spec, worlds, memo, body.index)[1])
     except PlanError as exc:
         raise InvalidPlanError(str(exc)) from exc
 

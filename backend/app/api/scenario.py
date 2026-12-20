@@ -4,7 +4,7 @@ TY7)."""
 from __future__ import annotations
 
 import datetime as dt
-from collections.abc import Callable
+from collections.abc import Callable, Sequence
 from datetime import date
 from typing import Annotated, Literal
 
@@ -37,7 +37,7 @@ from app.errors import DataUnavailableError
 from app.macro.service import MacroService
 from app.models.planner import ObjectiveIn, ObjectiveKind
 from app.models.settings import Planner
-from app.planner import explain, study
+from app.planner import explain, fan, study
 from app.planner.data import FxSeries, Macro, MacroMemo
 from app.planner.deposits import add_months, day_number
 from app.planner.home import RentMode
@@ -54,6 +54,7 @@ from app.planner.scenario_data import (
     dwelling_correlation,
     first_day,
     mixes_differ,
+    run,
     sensitivity,
     spending_gap,
     term_months,
@@ -139,6 +140,10 @@ class StudyRequest(ScenarioRequest):
     horizons_years: list[Annotated[int, Field(ge=1, le=50)]] = Field(
         default=[5, 10, 15, 20, 25, 30], min_length=1, max_length=12
     )
+
+
+class WindowRequest(StudyRequest):
+    start: dt.date = Field(description="The window's first day, as the study gave it (TY8)")
 
 
 class HomeOut(BaseModel):
@@ -285,6 +290,20 @@ class PathsOut(BaseModel):
     y: list[WorthPoint]
 
 
+class PathOut(BaseModel):
+    """One realization along the plan (TY8): a world of Simulate or a window of Run history."""
+
+    paths: PathsOut
+    wealth: list[float] = Field(description="Every option's end value, A to D")
+
+
+def path_out(result: PairResult) -> PathOut:
+    return PathOut(
+        paths=PathsOut(x=_worth(result.x), y=_worth(result.y)),
+        wealth=[side.wealth for side in result.options],
+    )
+
+
 class RunResponse(Noted):
     start: dt.date
     end: dt.date
@@ -345,6 +364,66 @@ class WindowOut(BaseModel):
     x_objective: float
     y_objective: float
     objectives: list[float] = Field(description="Every option's, A to D (TY7)")
+    market_return: float | None = Field(
+        description="The first mix's yearly return in shekels, before fees and tax (TY8); null: "
+        "no option has a mix"
+    )
+    inflation: float = Field(description="The CPI's yearly rate over the window (TY8)")
+
+
+class BandOut(BaseModel):
+    p10: list[float]
+    p25: list[float]
+    p50: list[float]
+    p75: list[float]
+    p90: list[float]
+
+
+class FanOut(BaseModel):
+    """Each option's real net worth month by month, and the odds month by month (TY8,
+    ``app.planner.fan``)."""
+
+    months: list[int] = Field(
+        description="Months from each realization's first day; the last is its end day"
+    )
+    bands: list[BandOut] = Field(description="Every option's, A to D")
+    lead: list[float] = Field(description="P(x scores above y) on each month, a tie counting half")
+    best: list[list[float]] = Field(
+        description="Each option's P(it scores highest) on each month, A to D"
+    )
+    by: ObjectiveKind = Field(
+        description="The objective the odds follow: the end value for a goal or a slope"
+    )
+
+
+def fan_out(
+    months: list[int],
+    worth: list[np.ndarray],
+    scores: list[np.ndarray],
+    pair: tuple[int, int],
+    chosen: Objective,
+) -> FanOut:
+    """The fan of the realizations' ``fan.realization`` arrays."""
+    found = fan.fan(np.array(worth), np.array(scores), pair)
+    return FanOut(
+        months=months,
+        bands=[
+            BandOut(
+                **{
+                    f"p{p}": _round(band[o], 2)
+                    for p, band in zip(fan.BANDS, found.bands, strict=True)
+                }
+            )
+            for o in range(found.best.shape[0])
+        ],
+        lead=_round(found.lead, 6),
+        best=[_round(row, 6) for row in found.best],
+        by=fan.by(chosen).value,
+    )
+
+
+def _round(values: np.ndarray, digits: int) -> list[float]:
+    return [float(v) for v in np.round(values, digits)]
 
 
 class MapCell(BaseModel):
@@ -373,6 +452,7 @@ class StudyResponse(Noted):
     windows: list[WindowOut]
     win_map: WinMap
     ranking: OptionRanking
+    fan: FanOut = Field(description="The windows aligned by the month from each start")
     used: Used | None = Field(
         default=None, description="The inflation it ran with, from Settings where left out (DEF8)"
     )
@@ -509,6 +589,12 @@ def objective_pair(result: PairResult, chosen: Objective) -> tuple[float, float]
         study.side_objective(result, result.x, chosen),
         study.side_objective(result, result.y, chosen),
     )
+
+
+def first_mix_return(sides: Sequence[Side], result: PairResult) -> float | None:
+    """The scatter's market return (TY8): of the first option's mix that has one, A to D."""
+    mix = next((s.account.assets for s in sides if s.account is not None), None)
+    return None if mix is None else fan.mix_return(mix, int(result.days[0]), day_number(result.end))
 
 
 def objective_all(result: PairResult, chosen: Objective) -> list[float]:
@@ -717,12 +803,16 @@ def _study(
     if len(shifts(body.step_months)) > MAX_WINDOWS:
         raise PlanError(f"At most {MAX_WINDOWS} starts in a study: narrow the range")
     notes: dict[str, None] = {}
+    mixes: dict[int, float | None] = {}
 
     def window(shift: int, months: int | None = None) -> PairResult:
         change = Change(shift=shift, months=months, historical=True, follow_rates=body.follow_rates)
         sides, end, cpi, found = build(spec, macro, change)
         notes.update(dict.fromkeys(found))
-        return run_options(sides, end, cpi, spec.pair)
+        result = run_options(sides, end, cpi, spec.pair)
+        if months is None:
+            mixes[shift] = first_mix_return(sides, result)
+        return result
 
     windows, skipped = study.rolling(window, shifts(body.step_months))
     term = term_months(spec)
@@ -752,6 +842,8 @@ def _study(
     for fx in rates:
         warnings.extend(official_rate_note(fx, earliest))
     reasons = dict(skipped)
+    months = fan.drawn_months(int(windows[0].result.days[0]), day_number(windows[0].result.end))
+    drawn = [fan.realization(w.result, months, chosen) for w in windows]
     horizons = sorted(set(body.horizons_years))
     cells = study.win_map(
         window,
@@ -810,11 +902,14 @@ def _study(
                 x_objective=float(score[0]),
                 y_objective=float(score[1]),
                 objectives=[float(v) for v in all_scores],
+                market_return=mixes[w.shift],
+                inflation=fan.inflation_rate(w.result),
             )
             for w, score, all_scores in zip(windows, scores, every, strict=True)
         ],
         win_map=WinMap(horizons_years=horizons, rows=rows),
         ranking=ranking_out(every),
+        fan=fan_out(months, [d[0] for d in drawn], [d[1] for d in drawn], spec.pair, chosen),
         warnings=list(dict.fromkeys([*warnings, *notes])),
     )
 
@@ -833,6 +928,30 @@ def run_scenario(
     try:
         out = _run(body, service, MacroMemo(macro), universe)
         return out.model_copy(update={"used": used(body, body.inflation)})
+    except PlanError as exc:
+        raise compare_error(exc) from exc
+
+
+@router.post("/planner/study/window", response_model=PathOut)
+def study_window(
+    body: WindowRequest,
+    service: Annotated[BarService, Depends(get_bar_service)],
+    macro: Annotated[MacroService, Depends(get_macro_service)],
+    universe: Annotated[Universe, Depends(get_universe)],
+    planner: Annotated[Planner, Depends(get_planner_settings)],
+) -> PathOut:
+    """The study's window that starts on ``start``: each option's net worth along it (TY8)."""
+    body = filled(body, planner)
+    memo = MacroMemo(macro)
+    try:
+        spec, _, _ = scenario_spec(body, service, memo, universe)
+        base = first_day(spec)
+        shift = (body.start.year - base.year) * 12 + body.start.month - base.month
+        change = Change(shift=shift, historical=True, follow_rates=body.follow_rates)
+        result = run(spec, memo, change)
+        if day_number(body.start) != int(result.days[0]):
+            raise PlanError(f"No window of this plan starts on {body.start.isoformat()}")
+        return path_out(result)
     except PlanError as exc:
         raise compare_error(exc) from exc
 
