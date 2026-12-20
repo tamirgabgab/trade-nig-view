@@ -1416,7 +1416,7 @@
    .\scripts\demo-videos.ps1 UT
    ```
    הבדיקות רצות על נתוני ה-E2E, בלי רשת, ואחר כך נפתח `data\demo-videos\index.html` עם שני סרטונים: "Phase UT in the order of the screens, dark" ו-"a window 960 wide, dark and light". בכל סרטון מופיעים בתחתית המסך המספר והשורה של הצעד (למשל "1477 — ..."), ומה שעל המסך תואם את השורה. ליד כל סרטון רשימת הצעדים שלו.
-1685. **[ידני]** ‏[OP3] אותו דבר ל-TY: `.\scripts\demo-videos.ps1 TY`. בדף שני סרטונים, "a resampled copy of a symbol (TY5)" ו-"the Planner: a target balance, a crisis first, four options, the waterfall", עם הצעדים 1574, ‏1575, ‏1585, ‏1617, ‏1639, ‏1641 ו-1663. הסרטונים של UT נשארים בדף.
+1685. **[ידני]** ‏[OP3] אותו דבר ל-TY: `.\scripts\demo-videos.ps1 TY`. בדף שלושה סרטונים: "a resampled copy of a symbol (TY5)", ‏"the Planner: a target balance, a crisis first, four options, the waterfall" (הצעדים 1574, ‏1575, ‏1585, ‏1617, ‏1639, ‏1641 ו-1663), ו-"the Planner: a withdrawal plan tracked against its balances (TY10)" (הצעדים של TY10). הסרטונים של UT נשארים בדף.
 1686. **[ידני]** ‏[OP3] יום הדמו, כש-ChartLab רץ (האייקון):
    ```powershell
    cd $HOME\chartlab
