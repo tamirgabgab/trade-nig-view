@@ -4232,7 +4232,8 @@ export interface paths {
         };
         /**
          * List Tracked
-         * @description Every tracked plan, newest first, without its fan.
+         * @description Every tracked plan, the newest saved first (a balance put down does not move it), without
+         *     its fan.
          */
         get: operations["list_tracked_api_planner_tracked_get"];
         put?: never;
