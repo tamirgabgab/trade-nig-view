@@ -1028,7 +1028,10 @@ angle. No number moves and no screen changes: how the app starts, how CI runs an
 - [x] OP2 — A CI that skips docs-only commits: a push of documents only (the root's Markdown and `docs/`, not the
   learn pages or the guide) runs a short check of their links, never in place of the last code push's full run; the
   link check is a static gate too (ADR 0209)
-- [ ] OP3 — The demo debt: the pending demo steps checked on real data, and a rule for the demos after
+- [x] OP3 — The demo debt: the 953 pending demo steps sorted (227 closed by a test, CI, a duplicate or a removal,
+  moved to `docs/history/demo-archive.md`; 726 left, each marked with how it is checked), the phases' walkthroughs
+  on the E2E data recorded by `scripts/demo-videos` (TY and UT first), the demo day on real data
+  (`scripts/demo-day`), and one demo at each phase's end (ADR 0210)
 
 ### Phase ES — Employee equity: ESPP and RSU (planned 2026-12-04, later)
 Asked for by the user on 2026-12-04 ([ES_PLAN.md](ES_PLAN.md)): one employer stock for ESPP and one for RSU, their

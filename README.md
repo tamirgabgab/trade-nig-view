@@ -145,6 +145,11 @@ user's machine.
   http://localhost:5173 beside the API on 8000, building the page again first when an update changed it (a failed
   build shows the last one); the paper accounts' hidden backend serves the page too. The first download is about
   half of what it was: the side panel's tabs, Settings and the learn pages load when first opened.
+- **Demos** (OP3, ADR 0210): `.\scripts\demo-videos.ps1 UT` records a phase's walkthrough on the test data (each
+  step's number and line on the screen, one video per test, into `data/demo-videos` with a page that lists them);
+  the walkthroughs are E2E tests, so CI runs them too. `.\scripts\demo-day.ps1` checks, with ChartLab running, the
+  demo steps that need your own data through the app's API, read only, and saves `data/demo-day.txt`: PASS, FAIL
+  or SKIP by step number, never an amount, a holding or a key.
 
 **Charting**
 - Candles, hollow, bars, line, area, Heikin Ashi and Baseline (a line, area or baseline of the open, high, low or

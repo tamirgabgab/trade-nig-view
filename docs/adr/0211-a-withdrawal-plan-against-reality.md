@@ -1,4 +1,4 @@
-# ADR 0210 — A withdrawal plan against reality
+# ADR 0211 — A withdrawal plan against reality
 
 - Status: Accepted (2026-12-20)
 - Round: TY10 (`docs/TY_PLAN.md`); the user's answers are under "Answers (2026-12-20, before TY10)". No existing

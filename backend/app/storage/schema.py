@@ -97,7 +97,7 @@ def _v8_ledger_targets(conn: sqlite3.Connection) -> None:
 
 
 def _v9_tracked_plans(conn: sqlite3.Connection) -> None:
-    """TY10 (ADR 0210): the withdrawal plans tracked against the actual balances
+    """TY10 (ADR 0211): the withdrawal plans tracked against the actual balances
     (``app.api.tracked``), a document table."""
     conn.execute(DOCUMENTS_SCHEMA.format(table="tracked_plans"))
 

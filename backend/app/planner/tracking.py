@@ -1,4 +1,4 @@
-"""The plan against reality (TY10, ADR 0210): a withdrawal plan saved with its fan, the actual
+"""The plan against reality (TY10, ADR 0211): a withdrawal plan saved with its fan, the actual
 balance month by month, and the plan again from today.
 
 **The fan.** The percentiles :math:`0, 1, \\dots, 100` of the balance after each month's sale over

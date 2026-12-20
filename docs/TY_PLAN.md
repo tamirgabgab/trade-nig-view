@@ -440,7 +440,7 @@ Every answer is the recommended option.
 | Where | A sixth Planner tab, Track; Withdraw gets one button that saves its simulated plan for tracking. |
 | A Telegram alert | Not now. |
 
-Found in the round (ADR 0210): a target decided every month cannot be tracked either, since its balances do not tell
+Found in the round (ADR 0211): a target decided every month cannot be tracked either, since its balances do not tell
 the market apart from the rule; the button and the API refuse it with that reason.
 
 ## Answers (2026-12-20, before TY8 and TY9)
