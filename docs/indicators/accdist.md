@@ -59,6 +59,8 @@ In its own pane: the **A/D** line (olive).
 ## Limits
 - **Gaps are invisible.** A bar that gaps up 5 % and closes on its low counts as selling.
 - **Volume quality.** One venue's volume, or a block trade, moves it.
+- **Not in alerts.** A watcher, an expression and the event study read a tail of the history, where a running sum
+  has another level, so they refuse A/D (as OBV); compare it on the chart, or use CMF or the Chaikin Oscillator.
 - **No volume** (an index, a currency pair): every flow is 0, the line stays at 0 and the legend says why.
 - **Costs.** Judge any rule built on it after costs and slippage, not on gross returns.
 

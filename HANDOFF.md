@@ -1497,6 +1497,10 @@
   - ‏hypothesis (7): ‏`check_no_lookahead`, ‏CMF בין −1 ל-+1, ‏CMF בלי נפח הוא NaN, ‏A/D זז לכל היותר ב-V, ‏EFI על close קבוע הוא 0, ו-Klinger עם אורכים שווים הוא 0.
   - ה-snapshots של הסבבים הקודמים מסננים את חמשת ה-id (`LK1_IDS` ב-`tests/snapshots.py`).
 - **מסמכים:** חמישה learn pages (‏`accdist`, ‏`cmf`, ‏`chaikin-oscillator`, ‏`efi`, ‏`klinger`), פרק Volume במדריך, ‏README, ‏ROADMAP, ו-§5 של `TRADINGVIEW_RESEARCH.md`. דמו: `frontend/e2e/demo-lk.spec.ts` (‏1704, ‏1705) ושני צעדים ידניים (‏1706, ‏1707). לא נוספה בדיקה ליום הדמו, כי אין מה לבדוק על הנתונים שלך שה-E2E לא בודק. ההשוואה ל-TradingView היא ידנית.
+- **ה-pipeline:**
+  - ‏ponytail ‏full: פונקציית העזר של ה-warmup של Klinger נכנסה לתוך ה-`warmup` (‏`7afede9a`). ‏`addIndicator` ב-spec נשאר, כי זו המוסכמה בכל קבצי ה-E2E.
+  - ‏code-review ברמת high על `be5f29e7..HEAD` מצא ממצא אחד, והוא תוקן ב-`3a5acbd0`: ‏A/D הוא סכום מצטבר כמו OBV, ולכן על זנב של 500 נרות הוא שונה מהגרף. הוא נוסף ל-`UNBOUNDED` (ב-`watch.py` וב-`expr_eval.py`), ל-`UNWATCHABLE` ב-frontend ולבדיקה של ה-tail. עכשיו watcher, ביטוי ו-event study מסרבים לו, וזה כתוב ב-Learn › A/D › Limits.
+  - ‏simplify לא רץ: אין כפילות חדשה. שתי הרשימות של `UNBOUNDED` כבר היו כפולות לפני הסבב.
 
 ### 2026-12-21 — תכנון Phase LK (בלי מימוש)
 - **מחקר:** 19 הצעות לאינדיקטורים חדשים, לשערים לוגיים ומתמטיים על אינדיקטורים ולתצוגה של התנאים. כל ההצעות בנויות על מה שכבר קיים: 70 אינדיקטורים, שפת הביטויים (NT3), ה-watchers, הלוח וה-event study.
