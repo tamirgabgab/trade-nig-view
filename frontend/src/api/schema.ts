@@ -24804,6 +24804,11 @@ export interface components {
              * @description Oldest first, ending at the last bar
              */
             trail: components["schemas"]["TrailPoint"][];
+            /**
+             * Stopped
+             * @description Its last day, when that is long before the benchmark's: no place on the map
+             */
+            stopped?: string | null;
         };
         /** RotationResponse */
         RotationResponse: {

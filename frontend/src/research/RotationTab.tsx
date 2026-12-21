@@ -46,7 +46,7 @@ function at(p: RotationPoint, until: string | null) {
  * the same numbers as a table.
  */
 export function RotationTab({ basis, onEtfs }: { basis: Basis; onEtfs: () => void }) {
-  const [group, setGroup] = useState('');
+  const [chosen, setGroup] = useState('');
   const [strength, setStrength] = useState(63);
   const [momentum, setMomentum] = useState(21);
   const [active, setActive] = useState<string | null>(null);
@@ -57,10 +57,12 @@ export function RotationTab({ basis, onEtfs }: { basis: Basis; onEtfs: () => voi
   const [playing, setPlaying] = useState(false);
   const [normalized, setNormalized] = useState(false);
   const watchlists = useWatchlists().data ?? [];
-  const list = watchlists.find((w) => group === WATCHLIST + w.name);
+  const list = watchlists.find((w) => chosen === WATCHLIST + w.name);
+  // A list renamed or deleted since it was chosen: the default set again.
+  const group = chosen.startsWith(WATCHLIST) && list === undefined ? '' : chosen;
   const query = useRotation({
     group,
-    watchlist: list && { name: list.name, revision: list.revision },
+    watchlist: list && { name: list.name, symbols: list.sections.flatMap((s) => s.symbols) },
     strength,
     momentum,
     basis,
@@ -271,7 +273,9 @@ export function RotationTab({ basis, onEtfs }: { basis: Basis; onEtfs: () => voi
                           {now === null
                             ? 'not there yet'
                             : now.quadrant === null
-                              ? 'not enough bars'
+                              ? p.stopped === null
+                                ? 'not enough bars'
+                                : `no bars since ${formatDay(p.stopped)}`
                               : QUADRANT_WORD[now.quadrant]}
                         </td>
                       </tr>

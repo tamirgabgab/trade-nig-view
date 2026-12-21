@@ -254,6 +254,25 @@ def test_without_the_rate_a_share_in_shekels_has_no_place(e2e_client: TestClient
     assert point(body, "AAPL")["x"] is not None
 
 
+def test_a_symbol_that_stopped_trading_has_no_place_today(tmp_path: Path) -> None:
+    with app_with(tmp_path, "", rate=False) as client:
+        for stem, bars in (("AAPL", 60), ("MSFT", 5)):  # MSFT is a holiday week behind
+            path = tmp_path / "fixtures" / "daily" / f"{stem}.csv"
+            path.write_text(
+                "\n".join(path.read_text(encoding="utf-8").splitlines()[:-bars]) + "\n",
+                encoding="utf-8",
+            )
+        last = max(closes("AAPL")).isoformat()
+        save_list(client, "Mine", ["AAPL", "MSFT"])
+        body = client.get("/api/sectors/rotation", params={"watchlist": "Mine"}).json()
+        apple = point(body, "AAPL")
+        assert (apple["x"], apple["quadrant"], apple["trail"]) == (None, None, [])
+        assert apple["stopped"] is not None
+        assert apple["stopped"] < last
+        assert point(body, "MSFT")["stopped"] is None
+        assert point(body, "MSFT")["x"] is not None
+
+
 @pytest.mark.parametrize("adjusted", [True, False])
 @pytest.mark.parametrize("normalized", [True, False])
 def test_the_indicator_is_the_maps_point_on_the_charts_prices(

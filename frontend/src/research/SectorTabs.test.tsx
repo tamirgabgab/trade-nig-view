@@ -1,6 +1,15 @@
-import { fireEvent, screen, waitFor, within } from '@testing-library/react';
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import {
+  act,
+  fireEvent,
+  render as renderPlain,
+  screen,
+  waitFor,
+  within,
+} from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 
+import { WATCHLISTS_KEY } from '../api/watchlists.ts';
 import { useUiStore } from '../store/uiStore.ts';
 import { jsonResponse, renderWithQuery as render, stubApi } from '../test/render.tsx';
 import { ResearchPage } from './ResearchPage.tsx';
@@ -317,6 +326,49 @@ describe('the Rotation tab', () => {
     await user.click(screen.getByRole('checkbox', { name: "In each symbol's own moves" }));
     expect(await screen.findByText(/typical one-day moves/)).toBeInTheDocument();
     expect(asked.at(-1)?.get('normalized')).toBe('true');
+  });
+
+  it('goes back to the sector ETFs when the chosen watchlist is gone, and dates a stopped symbol', async () => {
+    const asked: URLSearchParams[] = [];
+    let lists = [
+      { name: 'Mine', revision: 1, updated_at: '', sections: [{ title: 'A', symbols: ['XLK'] }] },
+    ];
+    stubApi({
+      '/api/watchlists': () => jsonResponse({ watchlists: lists }),
+      '/api/sectors/returns': { body: SECTORS },
+      '/api/sectors/rotation': (url: URL) => {
+        asked.push(url.searchParams);
+        const body = rotation(url);
+        const gone = { ...named('OLD'), x: null, y: null, quadrant: null, trail: [] };
+        return jsonResponse({
+          ...body,
+          points: [...body.points, { ...gone, stopped: '2026-09-11' }],
+        });
+      },
+    });
+    const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+    const user = userEvent.setup();
+    renderPlain(
+      <QueryClientProvider client={queryClient}>
+        <ResearchPage className={undefined} />
+      </QueryClientProvider>,
+    );
+    await user.click(await screen.findByRole('tab', { name: 'Rotation' }));
+    const set = screen.getByRole('combobox', { name: 'Set' });
+    await within(set).findByRole('option', { name: 'Mine' });
+    await user.selectOptions(set, 'Mine');
+    expect(await screen.findByText('no bars since 11/09/2026')).toBeInTheDocument();
+    await waitFor(() => {
+      expect(asked.at(-1)?.get('watchlist')).toBe('Mine');
+    });
+
+    lists = [];
+    await act(() => queryClient.invalidateQueries({ queryKey: WATCHLISTS_KEY }));
+    await waitFor(() => {
+      expect(set).toHaveValue('');
+    });
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+    expect(asked.some((q) => q.has('group'))).toBe(false);
   });
 
   it('shows the trail of the followed symbol alone on a crowded map (LK5)', async () => {

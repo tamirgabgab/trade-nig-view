@@ -10,6 +10,7 @@ import pytest
 from app.analysis.sectors import quadrant, rotation
 from app.indicators.catalog import CATALOG
 from app.indicators.rotation import quadrants
+from app.models.bars import Interval
 from tests.unit.indicators.test_qb6 import closes
 
 NAN = float("nan")
@@ -53,6 +54,22 @@ def test_the_quadrant_is_the_maps_as_a_number_clockwise() -> None:
     want = [NUMBER[quadrant(float(a), float(b))] for a, b in zip(x, y, strict=True)]
     np.testing.assert_array_equal(quadrants(x, y), want)
     assert set(want) >= {1.0, 2.0, 3.0, 4.0}
+
+
+def test_bars_the_benchmark_lacks_are_passed_over() -> None:
+    """A coin's hourly chart against SPY: the averages run over the bars both have, and the bars
+    between them have no value (63 unbroken bars in a row never come)."""
+    rng = np.random.default_rng(9)
+    coin = closes((100 * np.exp(np.cumsum(rng.normal(0, 0.01, 600)))).tolist())
+    kept = np.arange(600) % 5 == 0
+    spy = closes((50 * np.exp(np.cumsum(rng.normal(0, 0.01, 600)))).tolist()).take(kept)
+    spec, params = CATALOG["rotation"], {"benchmark": "SPY", "normalized": True}
+    sparse = spec.run(coin, params, peers={"SPY": spy}, interval=Interval.H1)
+    shared = spec.run(coin.take(kept), params, peers={"SPY": spy}, interval=Interval.H1)
+    for name, values in sparse.items():
+        np.testing.assert_array_equal(values[kept], shared[name])
+        assert np.isnan(values[~kept]).all()
+    assert not np.isnan(shared["quadrant"][-5:]).any()
 
 
 def test_no_benchmark_no_value() -> None:

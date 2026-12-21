@@ -85,6 +85,9 @@ RATES = {"ILS": "ILS=X"}
 TAIL = 1200
 """Bars read of each symbol for the heatmap, from its own last one: the longest period (3Y) is
 about 760 sessions, and about 1,100 days of a market that never closes."""
+STALE_DAYS = 10
+"""A symbol whose last day shared with the benchmark is further behind the benchmark's than this
+(calendar days, more than any holiday week) stopped trading or updating: it has no place today."""
 
 Basis = Literal["total", "price"]
 
@@ -213,16 +216,16 @@ class Daily:
     def _read(self, info: SymbolInfo) -> BarFrame | None:
         try:
             if self._queue.live:
-                cached = self._queue.daily(info, self._tail)
+                cached = self._service.read_daily(info, lambda i: self._queue.daily(i, self._tail))
                 if cached is None:
                     self.missing.append(info.symbol)
                     return None
                 frame = cached.frame
             else:
                 frame = self._service.daily(info).frame
-                if self._tail is not None:
-                    frame = frame.take(slice(-self._tail, None))
-        except DataUnavailableError:
+            if self._tail is not None:
+                frame = frame.take(slice(-self._tail, None))
+        except ChartLabError:  # also a pair's leg gone from the universe
             frame = BarFrame.empty()
         if len(frame) == 0:
             self.failed.append(info.symbol)
@@ -477,6 +480,10 @@ class RotationPoint(BaseModel):
     y: float | None = Field(description="Relative momentum, around 100")
     quadrant: Quadrant | None
     trail: list[TrailPoint] = Field(description="Oldest first, ending at the last bar")
+    stopped: str | None = Field(
+        default=None,
+        description="Its last day, when that is long before the benchmark's: no place on the map",
+    )
 
 
 class RotationResponse(BaseModel):
@@ -683,6 +690,9 @@ def get_rotation(
             converted.append(info.display)
         ia, ib = common_days(days, _days(reference))
         if len(ia) == 0:
+            continue
+        if _days(reference)[-1] - days[ia[-1]] > STALE_DAYS:
+            point.stopped = _iso(days[ia[-1:]])[0]
             continue
         x, y = rotation(prices[ia], _prices(reference, against)[ib], strength, momentum, normalized)
         shared = _iso(days[ia])

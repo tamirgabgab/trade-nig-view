@@ -120,6 +120,8 @@ ratios to two moving averages, both on the same EMA as the chart, so every numbe
 - **A watchlist is against SPY,** whatever its symbols are; a stock against its own sector's ETF is on that sector's
   map, or on its chart with the [Rotation](learn:relative-rotation) indicator. The list is of what you follow today, so
   its past carries your own choice of winners.
+- **A symbol that stopped.** One whose last day is more than 10 days before the benchmark's (delisted, renamed or
+  halted) has no point: the table gives its last day instead.
 - **Another currency.** A price in shekels is taken to dollars at the day's rate before it is set against SPY: the point
   moves when the rate does, even if neither price did. A crypto is read on SPY's trading days.
 - **Against an index it is by price.** The Tel Aviv shares rotate around the TA-35 index, which pays no dividends.

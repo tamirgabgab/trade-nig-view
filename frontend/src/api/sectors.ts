@@ -294,6 +294,8 @@ export interface RotationPoint extends Named {
   quadrant: Quadrant | null;
   /** Oldest first, ending at the last bar. */
   trail: { time: string; x: number; y: number }[];
+  /** Its last day, when that is long before the benchmark's: no place on the map. */
+  stopped: string | null;
 }
 
 export interface Rotation {
@@ -343,6 +345,7 @@ export function parseRotation(body: unknown): Rotation {
               y: numOrNull(p['y']) ?? Number.NaN,
             }))
           : [],
+        stopped: textOrNull(point('stopped')),
       };
     }),
     normalized: field('normalized') === true,
@@ -357,7 +360,7 @@ export interface RotationQuery {
   /** '' for the sector ETFs against the market; else a group's members against its benchmark. */
   group: string;
   /** One of the user's lists against the market, instead of a group (LK5). */
-  watchlist: { name: string; revision: number } | undefined;
+  watchlist: { name: string; symbols: readonly string[] } | undefined;
   normalized: boolean;
   strength: number;
   momentum: number;
@@ -367,7 +370,7 @@ export interface RotationQuery {
 export function useRotation(query: RotationQuery) {
   const { group, watchlist, strength, momentum, basis, normalized } = query;
   return useQuery({
-    queryKey: ['sectors', 'rotation', query],
+    queryKey: ['sectors', 'rotation', query], // a list's symbols are in it: an edit asks again
     queryFn: ({ signal }) => {
       const params = new URLSearchParams({
         strength: String(strength),

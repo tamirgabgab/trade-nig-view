@@ -26,7 +26,9 @@ numbered clockwise, the usual order. ``normalized`` divides both distances from 
 compare; it never changes the quadrant.
 
 Warm-up: :math:`X` from bar :math:`n - 1` (:math:`n` normalised), :math:`Y` and :math:`Q` from bar
-:math:`n + m - 2` (:math:`m \ge 2`, so never before :math:`n`). NaN without the benchmark's bar.
+:math:`n + m - 2` (:math:`m \ge 2`, so never before :math:`n`), counted in the bars both have.
+A bar the benchmark lacks is NaN and is passed over, not a gap the averages start again after: on
+an intraday chart a coin has 24 bars a day and SPY 7.
 """
 
 from __future__ import annotations
@@ -64,9 +66,11 @@ def run(frame: BarFrame, params: Params, frames: PeerFrames | None) -> dict[str,
     other = benchmark.aligned(frame, frames, params)
     if other is None:
         return {name: nan_like(frame.close) for name in ("strength", "momentum", "quadrant")}
-    x, y = rotation(
-        as_float(frame.close),
-        other,
+    x, y = nan_like(other), nan_like(other)
+    both = ~np.isnan(other)
+    x[both], y[both] = rotation(
+        as_float(frame.close)[both],
+        other[both],
         int(params["strength"]),
         int(params["momentum"]),
         bool(params["normalized"]),
@@ -110,8 +114,9 @@ SPEC = IndicatorSpec(
     description="How strong the symbol is against a benchmark and whether that strength grows, "
     "both around 100, and the quadrant they make.",
     levels=(100.0,),
+    # Five times: a coin's hours hold about one of SPY's in five.
     lookback=lambda p: (
-        ma_lookback("ema", int(p["strength"])) + ma_lookback("ema", int(p["momentum"]))
+        5 * (ma_lookback("ema", int(p["strength"])) + ma_lookback("ema", int(p["momentum"])))
     ),
     for_symbol=benchmark.for_symbol,
     peers=benchmark.peers,

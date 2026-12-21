@@ -58074,6 +58074,18 @@
             "type": "array",
             "title": "Trail",
             "description": "Oldest first, ending at the last bar"
+          },
+          "stopped": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Stopped",
+            "description": "Its last day, when that is long before the benchmark's: no place on the map"
           }
         },
         "type": "object",

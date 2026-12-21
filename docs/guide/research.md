@@ -138,7 +138,8 @@ ChartLab's own formula, not the published Relative Rotation Graph's, and its num
 
 - **Set:** **The sector ETFs** against SPY (the default), a group's members against its ETF or index, or one of your
   watchlists, always against SPY (SPY itself is the centre). A symbol in another currency is taken to dollars first, so
-  its move holds the exchange rate's too; the line under the map names it.
+  its move holds the exchange rate's too; the line under the map names it. One with no bars for more than 10 days has
+  no point, and the table gives its last day.
 - **Strength over:** $n$ = 21, 63 (the default) or 126 sessions. **Momentum over:** $m$ = 10, 21 (the default) or
   42 sessions.
 - **In each symbol's own moves:** counts the distance from 100 in the symbol's own typical one-day moves against the

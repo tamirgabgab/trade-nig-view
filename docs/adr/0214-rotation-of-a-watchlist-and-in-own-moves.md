@@ -22,11 +22,16 @@ raises a problem that sector ETFs do not: a wild stock stands far from the centr
 - **Another currency** is taken to dollars at the day's rate, as `/sectors/strength` does, so a share in shekels
   carries the rate's move, and the page names those symbols. An exchange rate is itself a price and is not converted.
   An index in the list is set against SPY by price on both sides (it pays no dividends).
+- **What a list can hold and a sector cannot:** a synthetic symbol or a pair is computed (a pair from its legs' cached
+  bars, `BarService.read_daily`, as its quote is), because the backfill queue never holds it. A symbol whose last shared
+  day is more than 10 calendar days behind the benchmark's has no point, only its last day in the table: it is not
+  there today.
 - **Above 25 symbols** only the one pointed at or followed draws its trail. A list holds up to 200, and all the trails
   at once hide the heads.
 - **The quadrant is a number in the legend** (1 leading, 2 weakening, 3 lagging, 4 improving, clockwise), so that an
   alert and a strategy can read it with one condition. The indicator reads the chart's prices and defaults to the
-  benchmark **Auto**, as every benchmark indicator does (ADR 0152).
+  benchmark **Auto**, as every benchmark indicator does (ADR 0152). A bar the benchmark lacks is passed over: an EMA
+  starts again after a gap, and on an intraday chart a coin against SPY would never warm up.
 
 ## Alternatives
 - **A z-score of each axis** (its own mean and deviation, as some public scripts do): it moves the centre, so the
