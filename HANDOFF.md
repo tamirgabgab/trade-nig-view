@@ -1517,6 +1517,7 @@
   - ‏code-review ‏high על `54c97af3..HEAD`: אין ממצאים חשובים.
   - ‏simplify לא רץ, כי אין כפילות או סיבוכיות שכדאי להסיר.
 - **הרצה מלאה של ה-backend** (‏6 shards): נכשלו 3 בדיקות של `test_warmup_matches_the_nan_prefix` על squeeze. כל נקודה של מצב מוצגת רק איפה שהמצב מתקיים, ולכן יש בה חורים. הוספתי לבדיקה `SPARSE_LINES`, שמדלג על שלוש הנקודות, והן נבדקות מול ה-state בבדיקות ה-hypothesis. כל השאר עבר.
+- **‏CI:** ‏`e2e/chart-defaults.spec.ts` נפל על race שהיה בבדיקה עוד קודם. ה-poll קרא את `default_chart` לפני שהשמירה הגיעה ל-app.db, ונזרק TypeError על null במקום לחכות. עכשיו הוא מחזיר null עד שהשמירה מגיעה, ועבר 10 מתוך 10.
 
 ### 2026-12-21 — ‏Phase LK: ‏LK1, ‏Money flow
 - **לפני הסבב:** ארבע שאלות בעברית, וכולן נענו לפי ההמלצה: ‏Klinger כמו TradingView (לא הנוסחה המקורית מ-1997), ברירות מחדל כמו TradingView (‏CMF ‏20, ‏Force ‏13, ‏Klinger ‏34/55/13), ‏Chaikin Oscillator כאינדיקטור נפרד, ו-Klinger עם קו ו-signal, בלי היסטוגרמה.

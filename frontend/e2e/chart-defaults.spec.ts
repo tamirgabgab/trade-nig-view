@@ -65,10 +65,13 @@ test('a new chart of the grid opens with the default chart; an open chart stays;
   await expect
     .poll(async () => {
       const doc = (await (await page.request.get('/api/settings')).json()) as {
-        settings: { chart: { default_chart: { interval: string; indicators: { id: string }[] } } };
+        settings: {
+          chart: { default_chart: { interval: string; indicators: { id: string }[] } | null };
+        };
       };
+      // The save reaches app.db a moment after its message: null until then (keep polling).
       const dc = doc.settings.chart.default_chart;
-      return [dc.interval, dc.indicators.map((i) => i.id)];
+      return dc === null ? null : [dc.interval, dc.indicators.map((i) => i.id)];
     })
     .toEqual(['1W', ['sma']]);
   // A browser with nothing stored still has it.
