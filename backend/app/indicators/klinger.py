@@ -37,10 +37,6 @@ def compute(frame: BarFrame, params: Params) -> dict[str, FloatArray]:
     return {"kvo": kvo, "signal": core.ema(kvo, int(params["signal_length"]))}
 
 
-def _line_warmup(params: Params) -> int:
-    return max(int(params["fast_length"]), int(params["slow_length"]))
-
-
 SPEC = IndicatorSpec(
     id="klinger",
     version=1,
@@ -58,7 +54,9 @@ SPEC = IndicatorSpec(
         OutputSpec("kvo", "KVO", "line", "#2962FF", style={"format": "volume"}),
         OutputSpec("signal", "Signal", "line", "#43A047", style={"format": "volume"}),
     ),
-    warmup=lambda p: _line_warmup(p) + int(p["signal_length"]) - 1,
+    warmup=lambda p: (
+        max(int(p["fast_length"]), int(p["slow_length"])) + int(p["signal_length"]) - 1
+    ),
     compute=compute,
     learn_slug="klinger",
     description="Volume signed by the typical price's direction: a fast average minus a slow one.",
