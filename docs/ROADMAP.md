@@ -1033,6 +1033,24 @@ angle. No number moves and no screen changes: how the app starts, how CI runs an
   on the E2E data recorded by `scripts/demo-videos` (TY and UT first), the demo day on real data
   (`scripts/demo-day`), and one demo at each phase's end (ADR 0210)
 
+### Phase LK — Looking differently: new indicators, gates and the conditions seen (planned 2026-12-21)
+Asked for by the user on 2026-12-21 ([LK_PLAN.md](LK_PLAN.md)): 13 of 19 proposals. New indicators to look at a
+stock another way, logic gates and mathematics over indicators in the expression language and the watchers, and the
+conditions seen as lanes, a phase plane and a gate editor. Every existing number stays as it is.
+- [ ] LK1 — Money flow: Chaikin Money Flow, A/D line, Force Index, Klinger
+- [ ] LK2 — Squeeze, Choppiness Index, Vortex, Efficiency Ratio
+- [ ] LK3 — Classic momentum: Stochastic RSI, TRIX, KST, Coppock, CMO, Ultimate Oscillator, Chandelier Exit
+- [ ] LK4 — Rolling statistics: skew, kurtosis, autocorrelation, volatility of volatility, rolling Sharpe, drawdown
+- [ ] LK5 — Relative rotation: RS-Ratio and RS-Momentum, and a quadrant view of a watchlist with trails
+- [ ] LK6 — Time and sequence in the expression language: bars_since, count, within, then, if, percentile_rank,
+  sign, clip
+- [ ] LK7 — Gates and hysteresis: at_least (k of n), a weighted score, a Schmitt trigger and "held for k bars"
+- [ ] LK8 — What is missing to fire: each condition's margin on the Watch board, the blocking one marked
+- [ ] LK9 — A logic analyzer under the chart: a 0/1 lane per sub-condition and its gate
+- [ ] LK10 — A phase plane: indicator A against B, the true region shaded, today's point and its trail
+- [ ] LK11 — A visual gate editor kept 1:1 with the expression's text
+- [ ] LK12 — The close: learn pages, the guide, the review, one combined demo
+
 ### Phase ES — Employee equity: ESPP and RSU (planned 2026-12-04, later)
 Asked for by the user on 2026-12-04 ([ES_PLAN.md](ES_PLAN.md)): one employer stock for ESPP and one for RSU, their
 plans' parameters, and the Israeli tax under section 102 (the work-income part at the marginal rate, the rest a 25 %
