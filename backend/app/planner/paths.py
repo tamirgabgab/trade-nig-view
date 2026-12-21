@@ -533,7 +533,7 @@ def _resampled_assets(
         fx = daily(grid, resampled(f"{key}/fx", float(source.fx[-1])), days)
         assets[key] = AssetData(
             source.symbol, source.weight, days, close, close, close, close, factor, fx,
-            source.dividend_yield, source.withheld, source.foreign,
+            source.dividend_yield, source.withheld, source.foreign, source.abroad, source.fund,
         )  # fmt: skip
     return assets
 
@@ -605,7 +605,7 @@ def _modelled_assets(
             # the account, as for a resampled asset.
             assets[key] = AssetData(
                 source.symbol, source.weight, days, close, close, close, close, ones, ones,
-                source.dividend_yield, source.withheld,
+                source.dividend_yield, source.withheld, abroad=source.abroad, fund=source.fund,
             )  # fmt: skip
     return assets, market
 

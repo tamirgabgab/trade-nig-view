@@ -6,8 +6,9 @@ transaction as the change would leave them (``app.ledger.book.run``) and raises 
 under the store's lock, so two requests never both pass on the same state. An import's rows carry
 its id, and undoing it deletes them and its row in one transaction: the tables are then exactly as
 before it. The tables are created by ``app.storage.schema``'s migration to version 6 and, for a new
-file, here: both run :data:`SCHEMA`; version 7 adds :data:`SCHEMA_V7` (XY13's baskets and prices)
-and version 8 :data:`SCHEMA_V8` (XY14's and XY15's account terms, targets and carried loss).
+file, here: both run :data:`SCHEMA`; version 7 adds :data:`SCHEMA_V7` (XY13's baskets and prices),
+version 8 :data:`SCHEMA_V8` (XY14's and XY15's account terms, targets and carried loss) and
+version 10 :data:`SCHEMA_V10` (RM0's securities).
 """
 
 from __future__ import annotations
@@ -16,12 +17,13 @@ import json
 import sqlite3
 import threading
 import time
-from collections.abc import Callable, Sequence
+from collections.abc import Callable, Mapping, Sequence
 from dataclasses import dataclass
 from datetime import date
 from pathlib import Path
 from typing import Any, cast
 
+from app.data.issuers import Country, Issuer, IssuerKind
 from app.ledger.book import Currency, Kind, Txn
 from app.storage.documents import connect
 
@@ -107,6 +109,16 @@ SCHEMA_V8 = (
     id     INTEGER PRIMARY KEY CHECK (id = 1),
     amount REAL NOT NULL,
     year   INTEGER NOT NULL
+)""",
+)
+#: RM0 (ADR 0215), schema version 10: the user's own word on what a security is to the tax: a share
+#: or a fund, and its issuer's country. A symbol with no row takes the universe's suggestion.
+SCHEMA_V10 = (
+    """CREATE TABLE IF NOT EXISTS ledger_securities (
+    symbol  TEXT PRIMARY KEY,
+    kind    TEXT NOT NULL,
+    country TEXT NOT NULL,
+    updated REAL NOT NULL
 )""",
 )
 _COLUMNS = (
@@ -200,7 +212,7 @@ class LedgerStore:
         self._lock = threading.Lock()
         self._clock = clock
         with self._lock, self._conn:
-            for statement in (*SCHEMA, *SCHEMA_V7, *SCHEMA_V8):
+            for statement in (*SCHEMA, *SCHEMA_V7, *SCHEMA_V8, *SCHEMA_V10):
                 self._conn.execute(statement)
 
     def close(self) -> None:
@@ -525,3 +537,23 @@ class LedgerStore:
         with self._lock, self._conn:
             gone = self._conn.execute("DELETE FROM ledger_carried_loss WHERE id = 1")
         return gone.rowcount > 0
+
+    # What each security is to the tax (RM0)
+
+    def issuers(self) -> dict[str, Issuer]:
+        """The symbols the user confirmed or set."""
+        with self._lock:
+            rows = self._conn.execute(
+                "SELECT symbol, kind, country FROM ledger_securities"
+            ).fetchall()
+        return {str(r[0]): Issuer(cast("IssuerKind", r[1]), cast("Country", r[2])) for r in rows}
+
+    def save_issuers(self, issuers: Mapping[str, Issuer]) -> None:
+        """Those given; the others stay."""
+        with self._lock, self._conn:
+            self._conn.executemany(
+                "INSERT INTO ledger_securities (symbol, kind, country, updated) "
+                "VALUES (?, ?, ?, ?) ON CONFLICT (symbol) DO UPDATE SET kind = excluded.kind, "
+                "country = excluded.country, updated = excluded.updated",
+                [(s, i.kind, i.country, self._clock()) for s, i in issuers.items()],
+            )

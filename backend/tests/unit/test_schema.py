@@ -677,3 +677,35 @@ def test_version_9_adds_the_tracked_plans_to_the_version_8_fixture(tmp_path: Pat
         assert plan.months == 24
     finally:
         kept.close()
+
+
+def test_rm0s_migration_on_the_version_9_fixture(tmp_path: Path) -> None:
+    """RM0's migration on the committed version 9 file: backed up, the securities' table added as
+    the ledger makes it for a new file, every row of version 9 kept, and a security saved after."""
+    from app.data.issuers import Issuer  # noqa: PLC0415
+    from app.storage.ledger import LedgerStore  # noqa: PLC0415
+    from tests.conftest import FIXTURES_DIR  # noqa: PLC0415
+
+    path = tmp_path / "app.db"
+    path.write_bytes((FIXTURES_DIR / "appdb" / "app-v9.db").read_bytes())
+    assert file_version(path) == 9
+    assert _sql(path, "ledger_securities") is None
+    before = _dump(path)[1]
+    opened = schema.ensure(path, migrations=schema.MIGRATIONS[:9], commit="c0ffee", now=_now)
+    assert opened.version == 10
+    assert opened.backup is not None
+    assert opened.backup.path.name.startswith("app-v9-to-v10-")
+    fresh = tmp_path / "fresh.db"
+    LedgerStore(fresh).close()
+    assert _sql(path, "ledger_securities") == _sql(fresh, "ledger_securities")
+    rows = {line for line in before if line.startswith("INSERT") and "schema_log" not in line}
+    assert rows
+    assert rows <= set(_dump(path)[1])
+    store = LedgerStore(path)
+    try:
+        assert store.issuers() == {}
+        store.save_issuers({"CHKP": Issuer("share", "US")})
+        store.save_issuers({"CHKP": Issuer("share", "IL")})
+        assert store.issuers() == {"CHKP": Issuer("share", "IL")}
+    finally:
+        store.close()

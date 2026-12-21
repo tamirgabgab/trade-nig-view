@@ -47,6 +47,7 @@ from app.storage.inbox import SCHEMA as INBOX_SCHEMA
 from app.storage.ledger import SCHEMA as LEDGER_SCHEMA
 from app.storage.ledger import SCHEMA_V7 as LEDGER_SCHEMA_V7
 from app.storage.ledger import SCHEMA_V8 as LEDGER_SCHEMA_V8
+from app.storage.ledger import SCHEMA_V10 as LEDGER_SCHEMA_V10
 
 logger = logging.getLogger(__name__)
 
@@ -102,6 +103,12 @@ def _v9_tracked_plans(conn: sqlite3.Connection) -> None:
     conn.execute(DOCUMENTS_SCHEMA.format(table="tracked_plans"))
 
 
+def _v10_ledger_securities(conn: sqlite3.Connection) -> None:
+    """RM0 (ADR 0215): the ledger's securities as the user classed them (``app.storage.ledger``)."""
+    for statement in LEDGER_SCHEMA_V10:
+        conn.execute(statement)
+
+
 MIGRATIONS: tuple[Migration, ...] = (
     _v2_chat_conversations,
     _v3_symbol_notes,
@@ -111,6 +118,7 @@ MIGRATIONS: tuple[Migration, ...] = (
     _v7_ledger_baskets,
     _v8_ledger_targets,
     _v9_tracked_plans,
+    _v10_ledger_securities,
 )
 VERSION = 1 + len(MIGRATIONS)
 #: How long a start waits for another process's migration (or write) before it gives up.

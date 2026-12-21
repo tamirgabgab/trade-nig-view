@@ -25,6 +25,7 @@ from app.api.ledger import LedgerNotFoundError, LedgerRefusedError, Store, symbo
 from app.api.ledger_performance import Market, engine_accounts, market
 from app.data.bar_service import BarService
 from app.data.calendar_events import CalendarRefresher, CalendarStore
+from app.data.issuers import Country, Issuer, IssuerKind
 from app.data.providers.alpaca import serves
 from app.data.universe import Universe
 from app.errors import DataUnavailableError
@@ -32,9 +33,11 @@ from app.ledger import allocation as alloc
 from app.ledger import book, income, tax
 from app.ledger import performance as perf
 from app.ledger import risk as rk
+from app.ledger import securities as secs
 from app.ledger.allocation import Dimension, Mode
 from app.ledger.book import Currency
 from app.macro.service import MacroService
+from app.models.planner import LossSettings
 from app.models.settings import AppSettings
 from app.models.synthetic import is_pair
 from app.planner.deposits import EPOCH
@@ -262,6 +265,21 @@ class LedgerCarriedLossIn(BaseModel):
     year: int = Field(ge=1994, le=2100, description="The tax year it enters")
 
 
+class LedgerIssuer(BaseModel):
+    """What a security is to the tax (RM0)."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    kind: IssuerKind = Field(description="A share, or a fund (an ETF is one)")
+    country: Country = Field(description="Where its issuer is, not where it trades")
+
+
+class LedgerSecurity(LedgerIssuer):
+    symbol: str
+    name: str | None
+    checked: bool = Field(description="False: the app's suggestion, not confirmed")
+
+
 class LedgerIncome(BaseModel):
     months: list[LedgerMonth]
     expected: list[LedgerExpected]
@@ -269,6 +287,10 @@ class LedgerIncome(BaseModel):
     years: list[LedgerTaxYear]
     carried_loss: LedgerCarriedLossIn | None
     tax_base: Literal["law", "nominal"]
+    losses: LossSettings = Field(description="What the years did with their losses (Settings)")
+    securities: list[LedgerSecurity] = Field(
+        description="What each security ever traded is to the tax, by symbol"
+    )
     not_modelled: list[str]
     warnings: list[str]
 
@@ -441,7 +463,11 @@ def rebalancing_plan(
     s = settings.portfolio
     ix, warnings = _indexes(macro, today.market, s.tax_base)
     rules = alloc.Rules(
-        s.min_trade_ils, s.max_fee_pct / 100, settings.planner.gains_tax_pct / 100, ix
+        s.min_trade_ils,
+        s.max_fee_pct / 100,
+        settings.planner.gains_tax_pct / 100,
+        ix,
+        settings.planner.losses.set_off,
     )
     lots = book.run(today.txns, today.market.rate).holdings
     got = alloc.plan(
@@ -563,6 +589,7 @@ def portfolio_income(
     taxed = [t for t in today.txns if not terms[t.account_id].exempt]
     sold = book.run(taxed, m.rate).sold
     dividend_rate = settings.planner.dividend_tax_pct / 100
+    known = secs.securities(today.txns, store.issuers(), universe.resolve)
     dividends: list[tax.Dividend] = []
     paid: list[tuple[date, float]] = []
     for t in taxed:
@@ -571,19 +598,21 @@ def portfolio_income(
             continue
         if t.kind == "dividend":
             gross = t.amount or 0.0
-            rate = tax.israeli_rate(t.currency, gross, t.tax, dividend_rate)
-            dividends.append(tax.Dividend(t.day, gross * x, t.tax * x, rate))
+            issuer = known[t.symbol or ""].issuer  # a dividend always has its symbol
+            rate = tax.israeli_rate(t.currency, gross, t.tax, dividend_rate, issuer)
+            dividends.append(tax.Dividend(t.day, gross * x, t.tax * x, rate, issuer))
         elif t.kind == "tax":
             paid.append((t.day, (t.amount or 0.0) * x))
     carried = store.carried_loss()
     years = tax.years(
-        ((p.day, tax.taxable_ils(p, ix)) for p in sold),
+        ((p.day, tax.taxable_ils(p, ix), known[p.symbol].issuer.abroad) for p in sold),
         dividends,
         paid,
         carried,
         settings.planner.gains_tax_pct / 100,
         dividend_rate,
         today.days[-1].year,
+        settings.planner.losses.rules(),
     )
     expected, not_covered = _expected(today, calendar, refresher if fetch else None)
     return LedgerIncome(
@@ -595,6 +624,17 @@ def portfolio_income(
         if carried is None
         else LedgerCarriedLossIn(amount=carried[0], year=carried[1]),
         tax_base=s.tax_base,
+        losses=settings.planner.losses,
+        securities=[
+            LedgerSecurity(
+                symbol=x.symbol,
+                name=x.name,
+                kind=x.issuer.kind,
+                country=x.issuer.country,
+                checked=x.checked,
+            )
+            for x in known.values()
+        ],
         not_modelled=list(tax.NOT_MODELLED),
         warnings=[*today.warnings, *warnings],
     )
@@ -680,6 +720,12 @@ def plan_start(
         left_out=sorted(set(left_out)),
         warnings=warnings,
     )
+
+
+@router.put("/securities", status_code=HTTPStatus.NO_CONTENT)
+def save_securities(body: dict[str, LedgerIssuer], store: Store) -> None:
+    """What the user says each symbol is to the tax; the symbols not sent stay as they are."""
+    store.save_issuers({s: Issuer(x.kind, x.country) for s, x in body.items()})
 
 
 @router.put("/carried-loss", status_code=HTTPStatus.NO_CONTENT)

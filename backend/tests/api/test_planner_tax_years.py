@@ -73,6 +73,26 @@ def test_each_choice_says_what_it_simplifies(client: TestClient) -> None:
     assert "withheld abroad" in warnings
 
 
+def test_a_plan_takes_the_loss_rules_of_settings_and_says_them(client: TestClient) -> None:
+    """RM0: a plan taxed every year reads Settings > Tax; a request may carry its own."""
+
+    def said(**taxes: object) -> str:
+        body = market(client, taxes={**YEARLY, **taxes})
+        return next(w for w in body["assumptions"] if "Taxed every year" in w)
+
+    assert "one from abroad first" in said()
+    doc = client.get("/api/settings").json()
+    none = {"set_off": False, "foreign_first": True, "dividends": False, "funds": False}
+    doc["settings"]["planner"]["losses"] = {**none, "carry": False}
+    body = {"revision": doc["revision"], "settings": doc["settings"]}
+    assert client.put("/api/settings", json=body).status_code == 200
+    assert "no loss is counted" in said()
+    pool = {"set_off": True, "foreign_first": False, "dividends": True, "funds": True}
+    own = said(losses={**pool, "carry": True})
+    assert "from abroad" not in own
+    assert "an Israeli fund's payouts" in own
+
+
 def test_the_withdrawals_pay_no_tax_twice(client: TestClient) -> None:
     # The plan is handed over after the year's tax is paid; selling everything a month later
     # pays what the Market tab's plan ending that day leaves for its last year.

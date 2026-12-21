@@ -11,7 +11,7 @@ import pytest
 
 from app.analysis import portfolio_risk
 from app.ledger import performance as perf
-from app.planner.capital_gains import settle, taxable
+from app.planner.capital_gains import Paid, YearResults, settle, taxable
 
 
 def test_portfolio_returns_twr_against_mwr() -> None:
@@ -62,7 +62,7 @@ def test_portfolio_risk_tax_the_lots() -> None:
 
 
 def test_portfolio_risk_tax_a_year_with_a_loss_and_a_dividend() -> None:
-    year = settle(-3_000.0, 0.0, [(4_000.0, 0.25)], 0.25)
+    year = settle(YearResults(losses=-3_000.0), 0.0, [Paid(4_000.0, 0.25)], 0.25)
     assert (year.taxable, year.against_dividends, year.refund, year.carried) == (
         0.0,
         3_000.0,

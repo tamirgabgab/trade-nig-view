@@ -11,15 +11,19 @@ user's base ``nominal`` (Settings > Portfolio), :math:`\hat C = C`. The taxable 
 ``capital_gains.taxable`` (a real gain, a nominal loss, the Moses ruling). A piece whose shekel
 cost or sale rate is unknown is left out and counted, never taxed as 0.
 
-**A tax year** closes as ``capital_gains.settle`` does: the year's pieces net; a carried loss
-against a positive net; a negative net against the year's dividends taxed at no more than 25%,
-returning their Israeli tax; the rest carried forward only. A dividend's Israeli rate is by its
-currency (the user's answer 12): in shekels the tax withheld is Israel's (``tax / gross``); in
-dollars it was withheld abroad, and Israel's part is what is missing up to the dividend rate,
-:math:`\max(0, d - \text{tax}/\text{gross})`. The year's estimated tax is the gains rate times
-the taxable amount. A manual carried loss (from before the ledger, answer 11) enters its year.
+**A tax year** closes as ``capital_gains.settle`` does, by the loss rules of Settings > Tax: by the
+law, a loss from an asset abroad goes first against the year's gains and dividends from abroad;
+the rest against its Israeli gains, then its dividends taxed at no more than 25% (not what an
+Israeli fund paid out), returning their Israeli tax; the rest carried forward only. Where an asset
+is, and whether it is a fund, is its **issuer**'s (:mod:`app.ledger.securities`), not its
+currency's: a share of an Israeli company bought in New York is an Israeli asset. A dividend's
+Israeli rate: from an Israeli issuer, or in shekels, the tax withheld is Israel's
+(``tax / gross``); from abroad in dollars it was withheld there, and Israel's part is what is
+missing up to the dividend rate, :math:`\max(0, d - \text{tax}/\text{gross})`. The year's estimated
+tax is the gains rate times the taxable amount. A manual carried loss (from before the ledger)
+enters its year.
 
-Not modelled (said on screen): the surtax, the foreign-losses-first rule, a substantial
+Not modelled (said on screen): the surtax, a foreign tax credit above Israel's tax, a substantial
 shareholder's rate, the annual return a carried loss needs, and a bank's own set-off.
 """
 
@@ -32,8 +36,9 @@ from typing import Literal
 
 import numpy as np
 
+from app.data.issuers import Issuer
 from app.ledger.book import Piece
-from app.planner.capital_gains import settle, taxable
+from app.planner.capital_gains import LAW, LossRules, Paid, YearResults, settle, taxable
 from app.planner.deposits import day_number
 from app.planner.inflation import CpiPath
 
@@ -43,10 +48,11 @@ Rate = Callable[[date], float | None]
 #: What the estimate leaves out, as the screen lists it.
 NOT_MODELLED = (
     "The surtax (3% above the yearly threshold, 2% more on capital income)",
-    "Foreign losses set against foreign gains first",
+    "A foreign tax credit above Israel's tax (kept five years, section 205A)",
     "A substantial shareholder's 30%",
     "The annual return a carried loss needs",
     "Your bank's own set-off during the year",
+    "Lots are taken first in, first out: no current official text was found for it",
 )
 
 
@@ -88,12 +94,17 @@ class Dividend:
     gross: float
     withheld: float
     israeli_rate: float
+    issuer: Issuer
 
 
-def israeli_rate(currency: str, gross: float, tax: float, dividend_rate: float) -> float:
-    """A dividend's Israeli rate by its currency (module docstring)."""
+def israeli_rate(
+    currency: str, gross: float, tax: float, dividend_rate: float, issuer: Issuer
+) -> float:
+    """The rate of a dividend that Israel kept (module docstring)."""
     withheld = tax / gross if gross > 0 else 0.0
-    return withheld if currency == "ILS" else max(0.0, dividend_rate - withheld)
+    if currency == "ILS" or not issuer.abroad:
+        return withheld
+    return max(0.0, dividend_rate - withheld)
 
 
 @dataclass(frozen=True, slots=True)
@@ -119,24 +130,25 @@ class TaxYear:
 
 
 def years(
-    pieces: Iterable[tuple[date, float | None]],
+    pieces: Iterable[tuple[date, float | None, bool]],
     dividends: Sequence[Dividend],
     paid: Iterable[tuple[date, float]],
     carried: tuple[float, int] | None,
     gains_rate: float,
     dividend_rate: float,
     last_year: int,
+    rules: LossRules = LAW,
 ) -> list[TaxYear]:
     """Every tax year from the first with an event (or the carried loss's) to ``last_year``:
-    ``pieces`` as (sale day, taxable shekels or None), ``paid`` the ledger's tax rows (day,
-    shekels), ``carried`` a loss from before the ledger and the year it enters."""
-    taxed: dict[int, list[float]] = {}
+    ``pieces`` as (sale day, taxable shekels or None, of an issuer abroad), ``paid`` the ledger's
+    tax rows (day, shekels), ``carried`` a loss from before the ledger and the year it enters."""
+    taxed: dict[int, YearResults] = {}
     unknown: dict[int, int] = {}
-    for day, value in pieces:
+    for day, value, abroad in pieces:
         if value is None:
             unknown[day.year] = unknown.get(day.year, 0) + 1
-        else:
-            taxed.setdefault(day.year, []).append(value)
+            continue
+        taxed.setdefault(day.year, YearResults()).add(value, abroad)
     paid_by: dict[int, float] = {}
     for day, amount in paid:
         paid_by[day.year] = paid_by.get(day.year, 0.0) + amount
@@ -148,18 +160,24 @@ def years(
     out: list[TaxYear] = []
     loss = 0.0
     for year in range(min(seen), max(*seen, last_year) + 1):
-        if carried is not None and carried[1] == year:
+        if carried is not None and carried[1] == year and rules.set_off and rules.carry:
             loss += max(carried[0], 0.0)
-        values = taxed.get(year, [])
-        net = sum(values)
+        got = taxed.get(year, YearResults())
+        gains, losses = got.gains + got.gains_abroad, got.losses + got.losses_abroad
         mine = [d for d in dividends if d.day.year == year]
-        closed = settle(net, loss, [(d.gross, d.israeli_rate) for d in mine], dividend_rate)
+        closed = settle(
+            got,
+            loss,
+            [Paid(d.gross, d.israeli_rate, d.issuer.abroad, d.issuer.israeli_fund) for d in mine],
+            dividend_rate,
+            rules,
+        )
         out.append(
             TaxYear(
                 year=year,
-                gains=sum(v for v in values if v > 0),
-                losses=sum(v for v in values if v < 0),
-                net=net,
+                gains=gains,
+                losses=losses,
+                net=gains + losses,
                 carried_in=loss,
                 dividends=sum(d.gross for d in mine),
                 withheld=sum(d.withheld for d in mine),

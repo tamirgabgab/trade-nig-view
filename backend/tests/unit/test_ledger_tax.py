@@ -8,15 +8,17 @@ from datetime import date
 import numpy as np
 import pytest
 
+from app.data.issuers import Issuer
 from app.ledger import allocation as alloc
 from app.ledger import book, income, tax
 from app.ledger.book import Currency, Kind, Txn, normalize
-from app.planner.capital_gains import settle
+from app.planner.capital_gains import LossRules, Paid, YearResults, settle
 from app.planner.deposits import day_number
 from app.planner.inflation import CpiPath
 
 _ids = iter(range(1, 10_000))
 NOMINAL = tax.Indexes(lambda _: 4.0, None, "nominal")
+IL, US = Issuer("share", "IL"), Issuer("share", "US")
 
 
 def _t(day: date, kind: Kind, currency: Currency = "ILS", account: int = 1, **kw: object) -> Txn:
@@ -58,7 +60,7 @@ def test_a_piece_without_its_shekel_cost_is_left_out_not_taxed_as_zero() -> None
     ]
     (piece,) = book.run(txns, lambda _: None).sold
     assert tax.taxable_ils(piece, NOMINAL) is None
-    (year,) = tax.years([(piece.day, None)], [], [], None, 0.25, 0.25, 2025)
+    (year,) = tax.years([(piece.day, None, False)], [], [], None, 0.25, 0.25, 2025)
     assert year.unknown == 1
     assert year.net == 0
 
@@ -76,7 +78,7 @@ def test_the_years_sums_are_the_ledgers_and_a_loss_carries_forward_only() -> Non
     ]
     sold = book.run(txns, lambda _: 1.0).sold
     got = tax.years(
-        ((p.day, tax.taxable_ils(p, NOMINAL)) for p in sold), [], [], None, 0.25, 0.25, 2025
+        ((p.day, tax.taxable_ils(p, NOMINAL), False) for p in sold), [], [], None, 0.25, 0.25, 2025
     )
     y24, y25 = got
     assert (y24.gains, y24.losses, y24.net, y24.taxable, y24.carried_out) == (
@@ -97,39 +99,83 @@ def test_the_years_sums_are_the_ledgers_and_a_loss_carries_forward_only() -> Non
 
 def test_a_loss_within_a_year_sets_off_that_years_gain() -> None:
     got = tax.years(
-        [(date(2025, 2, 1), 400.0), (date(2025, 9, 1), -150.0)], [], [], None, 0.25, 0.25, 2025
+        [(date(2025, 2, 1), 400.0, False), (date(2025, 9, 1), -150.0, False)],
+        [],
+        [],
+        None,
+        0.25,
+        0.25,
+        2025,
     )
     (y,) = got
     assert (y.net, y.taxable, y.tax) == (250, 250, pytest.approx(62.5))
 
 
 def test_a_carried_loss_from_before_the_ledger_enters_its_year() -> None:
-    got = tax.years([(date(2025, 3, 1), 1000.0)], [], [], (300.0, 2024), 0.25, 0.25, 2025)
+    got = tax.years([(date(2025, 3, 1), 1000.0, False)], [], [], (300.0, 2024), 0.25, 0.25, 2025)
     assert [y.year for y in got] == [2024, 2025]
     assert got[0].carried_out == 300
     assert (got[1].carried_in, got[1].taxable) == (300, 700)
 
 
+def _paid(
+    day: date, currency: Currency, gross: float, withheld: float, issuer: Issuer
+) -> tax.Dividend:
+    rate = tax.israeli_rate(currency, gross, withheld, 0.25, issuer)
+    return tax.Dividend(day, gross, withheld, rate, issuer)
+
+
 def test_a_years_loss_returns_the_israeli_tax_of_its_dividends_as_settle_does() -> None:
-    """A loss of 1,000 and a shekel dividend of 400 taxed 25% in Israel: 400 set off, 100 back,
-    600 carried; a dollar dividend withheld 25% abroad returns nothing."""
-    il = tax.Dividend(date(2025, 4, 1), 400, 100, tax.israeli_rate("ILS", 400, 100, 0.25))
-    us = tax.Dividend(date(2025, 5, 1), 400, 100, tax.israeli_rate("USD", 400, 100, 0.25))
-    (y,) = tax.years([(date(2025, 6, 1), -1000.0)], [il, us], [], None, 0.25, 0.25, 2025)
-    expected = settle(-1000, 0, [(400, 0.25), (400, 0.0)], 0.25)
+    """A loss of 1,000 on an Israeli share and a dividend of 400 taxed 25% in Israel: 400 set off,
+    100 back; the American dividend's 400, withheld 25% there, take 400 more and return nothing;
+    200 go on."""
+    il = _paid(date(2025, 4, 1), "ILS", 400, 100, IL)
+    us = _paid(date(2025, 5, 1), "USD", 400, 100, US)
+    (y,) = tax.years([(date(2025, 6, 1), -1000.0, False)], [il, us], [], None, 0.25, 0.25, 2025)
+    paid = [Paid(400, 0.25), Paid(400, 0.0, abroad=True)]
+    expected = settle(YearResults(losses=-1000), 0, paid, 0.25)
     assert (y.against_dividends, y.refund, y.carried_out) == (
         expected.against_dividends,
         expected.refund,
         expected.carried,
     )
-    assert (y.against_dividends, y.refund, y.carried_out) == (400, 100, 600)
+    assert (y.against_dividends, y.refund, y.carried_out) == (800, 100, 200)
     assert (y.dividends, y.withheld) == (800, 200)
 
 
-def test_a_dividends_israeli_rate_is_by_its_currency() -> None:
-    assert tax.israeli_rate("ILS", 100, 25, 0.25) == pytest.approx(0.25)
-    assert tax.israeli_rate("USD", 100, 25, 0.25) == 0
-    assert tax.israeli_rate("USD", 100, 15, 0.25) == pytest.approx(0.10)
+def test_a_loss_abroad_is_spent_on_the_dividends_abroad_before_an_israeli_gain() -> None:
+    """RM0's first example: 10,000 lost on an American share, 10,000 gained on an Israeli one, an
+    American dividend of 4,000: 1,000 of tax by the law, none by the lenient rules."""
+    day = date(2025, 6, 1)
+    pieces = [(day, -10_000.0, True), (day, 10_000.0, False)]
+    us = _paid(day, "USD", 4_000, 1_000, US)
+    (law,) = tax.years(pieces, [us], [], None, 0.25, 0.25, 2025)
+    assert (law.net, law.against_dividends, law.taxable, law.tax) == (0, 4_000, 4_000, 1_000)
+    pool = LossRules(foreign_first=False, funds=True)
+    (lenient,) = tax.years(pieces, [us], [], None, 0.25, 0.25, 2025, pool)
+    assert (lenient.against_dividends, lenient.tax) == (0, 0)
+
+
+def test_an_israeli_funds_payout_returns_no_tax() -> None:
+    fund = _paid(date(2025, 4, 1), "ILS", 5_000, 1_250, Issuer("fund", "IL"))
+    (y,) = tax.years([(date(2025, 6, 1), -5_000.0, False)], [fund], [], None, 0.25, 0.25, 2025)
+    assert (y.refund, y.carried_out) == (0, 5_000)
+
+
+def test_without_a_carry_no_earlier_loss_enters_a_year() -> None:
+    pieces = [(date(2024, 3, 1), -500.0, False), (date(2025, 3, 1), 1000.0, False)]
+    got = tax.years(pieces, [], [], (300.0, 2024), 0.25, 0.25, 2025, LossRules(carry=False))
+    assert [(y.carried_in, y.taxable, y.carried_out) for y in got] == [(0, 0, 0), (0, 1000, 0)]
+
+
+def test_a_dividends_israeli_rate_is_by_its_issuer() -> None:
+    """In dollars from an Israeli company the tax withheld is Israel's; from abroad it is not."""
+    assert tax.israeli_rate("ILS", 100, 25, 0.25, IL) == pytest.approx(0.25)
+    assert tax.israeli_rate("USD", 100, 25, 0.25, IL) == pytest.approx(0.25)
+    assert tax.israeli_rate("USD", 100, 25, 0.25, US) == 0
+    assert tax.israeli_rate("USD", 100, 15, 0.25, US) == pytest.approx(0.10)
+    # A foreign fund paid in shekels: a bank in Israel withheld it.
+    assert tax.israeli_rate("ILS", 100, 25, 0.25, Issuer("fund", "other")) == pytest.approx(0.25)
 
 
 def test_the_tax_paid_rows_are_summed_by_year() -> None:
@@ -188,7 +234,7 @@ def test_the_plans_sale_tax_equals_the_years_engine_on_the_same_sale_appended() 
     ]
     sold = book.run(appended, lambda _: 1.0).sold
     (year,) = tax.years(
-        ((s.day, tax.taxable_ils(s, ix)) for s in sold), [], [], None, 0.25, 0.25, 2026
+        ((s.day, tax.taxable_ils(s, ix), False) for s in sold), [], [], None, 0.25, 0.25, 2026
     )
     assert sale.taxable == pytest.approx(year.net)
     assert p.tax == pytest.approx(year.tax)
@@ -216,3 +262,30 @@ def test_an_expected_dividend_is_its_amount_a_share_times_the_units_held() -> No
     (e,) = income.expected(announced, {"US": 40}, {"US": "USD"}, 3.7)
     assert (e.symbol, e.units, e.amount, e.amount_ils) == ("US", 40, 20, pytest.approx(74))
     assert e.day == date(2026, 7, 1)
+
+
+def test_the_plan_taxes_every_gain_whole_when_losses_do_not_count() -> None:
+    """Two lots, one at a gain and one at a loss, sold together: 50 x (10 - 5) - 50 x (15 - 10)."""
+    today = date(2026, 6, 1)
+    txns = [
+        _t(date(2024, 1, 2), "buy", symbol="A", units=50, amount=250),
+        _t(date(2025, 1, 2), "buy", symbol="A", units=50, amount=750),
+    ]
+    lots = book.run(txns, lambda _: 1.0).holdings
+    groups = alloc.groups_of("A", ("stock", None), (("ILS", 1.0),), "T")
+    cash = alloc.groups_of(alloc.CASH, None, (("ILS", 1.0),), "T")
+    held = [
+        alloc.Position(1, "A", "ILS", 1000.0, groups, 100, 10.0, tradable=True),
+        alloc.Position(1, None, "ILS", 0.0, cash, tradable=True),
+    ]
+
+    def taxed(set_off: bool) -> float:
+        rules = alloc.Rules(0, 1, 0.25, NOMINAL, set_off)
+        got = alloc.plan(
+            held, "holding", {alloc.CASH: 1.0}, "with_sales", 0.0, 1, {1: alloc.Terms()}, lots,
+            rules, 1.0, today, {1: "T"}, lambda _: ("stock", None), lambda _: None,
+        )  # fmt: skip
+        return got.tax
+
+    assert taxed(True) == 0
+    assert taxed(False) == pytest.approx(0.25 * 250)

@@ -95,6 +95,7 @@ from app.models.planner import (
     WORLDS_MIN,
     WORLDS_SEED,
     InflationMode,
+    LossSettings,
     ObjectiveDefaults,
     Provident,
 )
@@ -1280,6 +1281,8 @@ class Planner(BaseModel):
     inflation_persistence: float = Field(default=0.0, ge=0, lt=1)
     gains_tax_pct: float = Field(default=GAINS_TAX_PCT, ge=0, le=100)
     dividend_tax_pct: float = Field(default=DIVIDEND_TAX_PCT, ge=0, le=100)
+    #: What a tax year does with its losses, here and in the real portfolio (Settings > Tax, RM0).
+    losses: LossSettings = LossSettings()
     study_fund: FundTerms = _fund(Kind.STUDY_FUND)
     provident_fund: FundTerms = _fund(Kind.PROVIDENT_FUND)
     retirement_age: int = Field(default=RETIREMENT_AGE, ge=60, le=75)

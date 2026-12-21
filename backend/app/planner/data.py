@@ -36,6 +36,7 @@ from zoneinfo import ZoneInfo
 import numpy as np
 
 from app.data.bar_service import BarService
+from app.data.issuers import issuer_of
 from app.data.synthetic import is_placeholder
 from app.data.universe import Universe
 from app.errors import DataUnavailableError, IntervalUnavailableError
@@ -268,6 +269,7 @@ def load_asset(
         raise PlanError(
             f"{info.symbol} is priced in {info.currency}: only USD and ILS are supported"
         )
+    issuer = issuer_of(info)
     data = AssetData(
         info.symbol,
         request.weight,
@@ -282,6 +284,8 @@ def load_asset(
         withheld=request.withheld,
         # In dollars as they are (no rate), the rate's index leaves the dollar gain: the same.
         foreign=info.currency == "USD",
+        abroad=issuer.abroad,
+        fund=issuer.israeli_fund,
     )
     return LoadedAsset(info, data, bool(np.ptp(factor) > DIVIDEND_TOLERANCE))
 

@@ -27,6 +27,7 @@ from app.models.planner import (
     WORLDS_MAX,
     WORLDS_MIN,
     InflationMode,
+    LossSettings,
 )
 from app.models.settings import Planner
 from app.models.synthetic import LAST_DAY
@@ -137,21 +138,6 @@ class FeesIn(BaseModel):
     monthly_fee: float = Field(default=0.0, ge=0, description="Shekels a month, from the account")
 
 
-class TaxesIn(BaseModel):
-    gains_pct: Percent = GAINS_TAX_PCT
-    dividend_pct: Percent = DIVIDEND_TAX_PCT
-    base: TaxBase = TaxBase.NOMINAL
-    timing: TaxTiming = Field(
-        default=TaxTiming.END, description="Taxed once at the sale, or every year (M4)"
-    )
-    rebalance: bool = Field(
-        default=False, description="Back to the weights at every year's end (needs yearly)"
-    )
-    shield: bool = Field(
-        default=False, description="A loss left at the end counts as worth its tax (simplified)"
-    )
-
-
 class FillIn(BaseModel):
     mode: FillMode = FillMode.CLOSE
     granularity: Granularity = Granularity.MEDIUM
@@ -207,6 +193,27 @@ def filled[T: BaseModel](body: T, p: Planner) -> T:
     }
     out = body.model_copy(update=update) if update else body
     return out.with_settings(p) if isinstance(out, FromSettings) else out
+
+
+class TaxesIn(FromSettings):
+    gains_pct: Percent = GAINS_TAX_PCT
+    dividend_pct: Percent = DIVIDEND_TAX_PCT
+    base: TaxBase = TaxBase.NOMINAL
+    timing: TaxTiming = Field(
+        default=TaxTiming.END, description="Taxed once at the sale, or every year (M4)"
+    )
+    rebalance: bool = Field(
+        default=False, description="Back to the weights at every year's end (needs yearly)"
+    )
+    shield: bool = Field(
+        default=False, description="A loss left at the end counts as worth its tax (simplified)"
+    )
+    losses: LossSettings | None = Field(
+        default=None, description="What a tax year does with its losses; null: Settings > Tax's"
+    )
+
+    def with_settings(self, p: Planner) -> Self:
+        return self if self.losses else self.model_copy(update={"losses": p.losses})
 
 
 class InflationIn(FromSettings):
@@ -655,7 +662,10 @@ def fees_of(body: MarketOptionIn) -> Fees:
 
 def taxes_of(body: MarketOptionIn) -> Taxes:
     t = body.taxes
-    return Taxes(t.gains_pct / 100, t.dividend_pct / 100, t.base, t.timing, t.rebalance, t.shield)
+    losses = _pick(t.losses, PLANNER.losses).rules()
+    return Taxes(
+        t.gains_pct / 100, t.dividend_pct / 100, t.base, t.timing, t.rebalance, t.shield, losses
+    )
 
 
 def rule_of(body: MarketRequest) -> DepositRule:
@@ -716,14 +726,26 @@ def rule_notes(rule: DepositRule) -> list[str]:
     return [Assumption(n) for n in notes]
 
 
+def losses_note(x: LossSettings) -> str:
+    """What a tax year does with its losses, in words (Settings > Tax)."""
+    if not x.set_off:
+        return "every gain is taxed whole and no loss is counted (Settings > Tax)"
+    said = "its loss is set against its gains"
+    if x.foreign_first:
+        said += ", one from abroad first against gains and dividends from abroad"
+    if x.dividends:
+        said += ", then its dividends" + (" and an Israeli fund's payouts" if x.funds else "")
+    return said + (", then carried on" if x.carry else ", never carried on") + " (Settings > Tax)"
+
+
 def tax_notes(body: MarketOptionIn) -> list[str]:
     """What a plan's tax choices simplify, said on screen (M4, ADR 0096)."""
     t, notes = body.taxes, list[str]()
     if t.timing is TaxTiming.YEARLY:
         notes.append(
-            "Taxed every year: a year's tax is sold from the account on its last month end; its "
-            "loss is set against its gains, then its dividends, then carried on. Not modelled: "
-            "the surtax, foreign losses first, the annual return a carried loss needs"
+            "Taxed every year: a year's tax is sold from the account on its last month end; "
+            f"{losses_note(_pick(t.losses, PLANNER.losses))}. Not modelled: the surtax, a foreign "
+            "tax credit above Israel's tax, the annual return a carried loss needs"
         )
     if t.base is TaxBase.LAW:
         notes.append(

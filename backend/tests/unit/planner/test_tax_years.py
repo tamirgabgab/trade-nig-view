@@ -13,6 +13,7 @@ import pytest
 from hypothesis import given, settings
 from hypothesis import strategies as st
 
+from app.planner.capital_gains import LAW, LENIENT, STRICT, LossRules
 from app.planner.deposits import Deposit, Recurring, day_number, expand
 from app.planner.fills import FillMode
 from app.planner.inflation import CpiPath, assumed_cpi
@@ -33,6 +34,10 @@ YEARLY = Taxes(timing=TaxTiming.YEARLY)
 # ---------------------------------------------------------------- the golden model
 
 
+#: A year's or a sale's results: [gains, losses] in Israel, then abroad.
+type Results = list[list[float]]
+
+
 def _piece(proceeds: float, cost: float, indexed: float, law: bool) -> float:
     """A sold piece's result, written out again (by the law: circular 10/2025's rule)."""
     if not law:
@@ -41,6 +46,47 @@ def _piece(proceeds: float, cost: float, indexed: float, law: bool) -> float:
     if gain >= 0:
         return gain - min(max(inflation, 0.0), gain)
     return min(gain - min(inflation, 0.0), 0.0)
+
+
+def _by_source(
+    year: Results, carried: float, paid: list[tuple[float, float, AssetData]], taxes: Taxes
+) -> tuple[float, float, float]:
+    """(taxable, refund, carried) by where each loss came from (RM0), one loss at a time through
+    the pockets it may fill, in order; written apart from ``capital_gains.settle``."""
+    rules = taxes.losses
+    (up, down), (up_abroad, down_abroad) = year
+    if not rules.set_off:
+        return up + up_abroad, 0.0, 0.0
+    gains = {"home": up, "abroad": up_abroad}
+    slips = [
+        {"left": amount, "rate": rate, "abroad": a.abroad}
+        for amount, rate, a in sorted(paid, key=lambda row: -row[1])
+        if taxes.dividend <= 0.25 and not (a.fund and not rules.funds) and (rate > 0 or a.abroad)
+    ]
+    back = 0.0
+
+    def fill(loss: float, route: list[str]) -> float:
+        nonlocal back
+        for pocket in route:
+            if pocket in gains:
+                take = min(gains[pocket], loss)
+                gains[pocket] -= take
+                loss -= take
+                continue
+            for slip in slips:
+                if pocket == "slips" or slip["abroad"]:
+                    take = min(slip["left"], loss)
+                    slip["left"] -= take
+                    loss -= take
+                    back += take * slip["rate"] * rules.dividends
+        return loss
+
+    last = ["slips"] if rules.dividends else []
+    rest = fill(-down_abroad, ["abroad", "slips abroad", "home", *last])
+    rest += fill(-down, ["home", "abroad", *last])
+    taxed = gains["home"] + gains["abroad"]
+    used = min(carried, taxed)
+    return taxed - used, back, (carried - used + rest) if rules.carry else 0.0
 
 
 def golden(  # noqa: PLR0915 - a deliberately plain day-by-day loop
@@ -59,7 +105,9 @@ def golden(  # noqa: PLR0915 - a deliberately plain day-by-day loop
     keep = 1 - fees.sell
     monthly_rate = 1 - (1 - fees.management) ** (1 / 12)
     law = taxes.base is TaxBase.LAW
-    state: dict[str, float] = {"carried": 0.0, "net": 0.0, "fees": 0.0}
+    #: The year's results by where the issuer is: [up, down] in Israel, [up, down] abroad (RM0).
+    results = [[0.0, 0.0], [0.0, 0.0]]
+    state: dict[str, float] = {"carried": 0.0, "fees": 0.0}
     dividends = [0.0] * len(assets)
     years: list[dict[str, float]] = []
 
@@ -84,9 +132,10 @@ def golden(  # noqa: PLR0915 - a deliberately plain day-by-day loop
     def units_of(a: int) -> float:
         return sum(lot["units"] for lot in lots[a])
 
-    def sale(d: int, fraction: float, factor: float, apply: bool) -> tuple[float, float]:
-        """Sell ``fraction`` of every asset, oldest lots first: (proceeds, net result)."""
-        proceeds = result = 0.0
+    def sale(d: int, fraction: float, factor: float, apply: bool) -> tuple[float, Results]:
+        """Sell ``fraction`` of every asset, oldest lots first: (proceeds, its results)."""
+        proceeds = 0.0
+        result = [[0.0, 0.0], [0.0, 0.0]]
         for a in range(len(assets)):
             want = fraction * units_of(a)
             for lot in lots[a]:
@@ -97,9 +146,10 @@ def golden(  # noqa: PLR0915 - a deliberately plain day-by-day loop
                 part = sold / lot["units"] if lot["units"] > 0 else 0.0
                 p = factor * sold * price(a, d)
                 proceeds += p
-                result += _piece(
+                got = _piece(
                     p, part * lot["cost"], part * lot["indexed"] * level(a, bar(a, d)), law
                 )
+                result[int(assets[a].abroad)][int(got <= 0)] += got
                 if apply:
                     lot["units"] -= sold
                     lot["cost"] *= 1 - part
@@ -111,9 +161,21 @@ def golden(  # noqa: PLR0915 - a deliberately plain day-by-day loop
         units = money / (1 + fees.buy) / (assets[a].close[s] * assets[a].fx[s])
         lots[a].append({"units": units, "cost": money, "indexed": money / level(a, s)})
 
-    def settled(net: float) -> tuple[float, float, float]:
-        """(taxable, refund, carried) of the year."""
-        carried = state["carried"]
+    def add(extra: Results) -> Results:
+        return [
+            [x + y for x, y in zip(*rows, strict=True)] for rows in zip(results, extra, strict=True)
+        ]
+
+    def settled(year: Results) -> tuple[float, float, float]:
+        """(taxable, refund, carried) of the year: one pool (the lenient rules, all there was
+        before RM0), or by where each loss came from."""
+        if taxes.losses != LENIENT:
+            paid = [
+                (dividends[a], max(lost(a) - assets[a].withheld, 0.0), assets[a])
+                for a in range(len(assets))
+            ]
+            return _by_source(year, state["carried"], paid, taxes)
+        net, carried = sum(map(sum, year)), state["carried"]
         if net >= 0:
             used = min(carried, net)
             return net - used, 0.0, carried - used
@@ -131,8 +193,8 @@ def golden(  # noqa: PLR0915 - a deliberately plain day-by-day loop
         value = sum(units_of(a) * price(a, d) for a in range(len(assets)))
 
         def due(fraction: float) -> float:
-            extra = sale(d, fraction, keep, apply=False)[1] if fraction > 0 else 0.0
-            taxed, refund, _ = settled(state["net"] + extra)
+            sold = sale(d, fraction, keep, apply=False)[1] if fraction > 0 else [[0.0] * 2] * 2
+            taxed, refund, _ = settled(add(sold))
             return taxes.gains * taxed - refund
 
         if not sold_out and due(0.0) > 0 and value > 0:
@@ -144,14 +206,18 @@ def golden(  # noqa: PLR0915 - a deliberately plain day-by-day loop
                     break
                 mid = (low + high) / 2
                 low, high = (mid, high) if mid * keep * value < due(mid) else (low, mid)
-            state["net"] += sale(d, high, keep, apply=True)[1]
-        taxed, refund, carried = settled(state["net"])
-        if refund > 0 and not sold_out:
+            results[:] = add(sale(d, high, keep, apply=True)[1])
+        taxed, refund, carried = settled(results)
+        # A year may owe tax and get dividend tax back (RM0: a loss from abroad spent on dividends
+        # from abroad beside an Israeli gain): the refund pays the tax first.
+        back = refund - taxes.gains * taxed
+        if back > 0 and not sold_out:
             for a in range(len(assets)):
-                buy(a, d, refund * weights[a])
+                buy(a, d, back * weights[a])
         years.append({"year": year, "taxable": taxed, "tax": taxes.gains * taxed,
                       "refund": refund, "carried": carried})  # fmt: skip
-        state.update(carried=carried, net=0.0)
+        state.update(carried=carried)
+        results[:] = [[0.0, 0.0], [0.0, 0.0]]
         dividends[:] = [0.0] * len(assets)
 
     def rebalance(d: int) -> None:
@@ -180,9 +246,10 @@ def golden(  # noqa: PLR0915 - a deliberately plain day-by-day loop
                     want -= sold
                     part = sold / lot["units"] if lot["units"] > 0 else 0.0
                     p = keep * sold * price(a, d)
-                    state["net"] += _piece(
+                    got = _piece(
                         p, part * lot["cost"], part * lot["indexed"] * level(a, bar(a, d)), law
                     )
+                    results[int(assets[a].abroad)][int(got <= 0)] += got
                     lot["units"] -= sold
                     lot["cost"] *= 1 - part
                     lot["indexed"] *= 1 - part
@@ -218,7 +285,7 @@ def golden(  # noqa: PLR0915 - a deliberately plain day-by-day loop
                 phi = min(fee / value, 1 - 1e-9)
                 proceeds, result = sale(d, phi, 1.0, apply=True)
                 state["fees"] += proceeds
-                state["net"] += result
+                results[:] = add(result)
             if day.month == 12:
                 if taxes.rebalance:
                     rebalance(d)
@@ -226,7 +293,7 @@ def golden(  # noqa: PLR0915 - a deliberately plain day-by-day loop
         day += timedelta(days=1)
     d = day_number(end)
     value = sum(units_of(a) * price(a, d) for a in range(len(assets)))
-    state["net"] += sale(d, 1.0, keep, apply=True)[1]
+    results[:] = add(sale(d, 1.0, keep, apply=True)[1])
     close(d, end.year, sold_out=True)
     final = years[-1]
     return {
@@ -256,9 +323,21 @@ def _assets(seed: int) -> list[AssetData]:
 @pytest.mark.parametrize("base", list(TaxBase))
 @pytest.mark.parametrize("rebalance", [False, True])
 @pytest.mark.parametrize("seed", [1, 2])
-def test_the_engine_equals_the_golden_model(base: TaxBase, rebalance: bool, seed: int) -> None:
+@pytest.mark.parametrize(
+    "losses",
+    [LENIENT, LAW, STRICT, LossRules(set_off=False)],
+    ids=["lenient", "law", "strict", "none"],
+)
+def test_the_engine_equals_the_golden_model(
+    base: TaxBase, rebalance: bool, seed: int, losses: LossRules
+) -> None:
+    """``AAA`` is an American share whose dividends were all taxed there, ``BBB`` an Israeli fund,
+    ``FFF`` a share that falls and pays dividends: Israeli, or from abroad when rebalanced."""
     rng = np.random.default_rng(seed)
     assets = _assets(seed)
+    assets[0] = replace(assets[0], abroad=True)
+    assets[1] = replace(assets[1], fund=True)
+    assets[2] = replace(assets[2], abroad=rebalance)
     cpi = assumed_cpi(day_number(START), day_number(END), mu=0.03, sigma=0.02, phi=0.5, rng=rng)
     deposits = expand(
         [Deposit(START, 10_000.0), Deposit(date(2021, 7, 31), 5_000.0)],
@@ -269,7 +348,7 @@ def test_the_engine_equals_the_golden_model(base: TaxBase, rebalance: bool, seed
     # so its losses are carried to the next years.
     dividend = 0.25 if seed == 1 else 0.3
     taxes = Taxes(gains=0.25, dividend=dividend, base=base, timing=TaxTiming.YEARLY,
-                  rebalance=rebalance)  # fmt: skip
+                  rebalance=rebalance, losses=losses)  # fmt: skip
     result = run_market(
         assets, deposits, END, fees=fees, taxes=taxes, fill=FillSpec(FillMode.CLOSE), cpi=cpi
     )
@@ -281,7 +360,9 @@ def test_the_engine_equals_the_golden_model(base: TaxBase, rebalance: bool, seed
         assert got.year == row["year"]
         for name in ("taxable", "tax", "refund", "carried"):
             assert getattr(got, name) == pytest.approx(row[name], rel=1e-9, abs=1e-6), name
-    if seed == 1:
+    if losses in (STRICT, LossRules(set_off=False)):
+        assert not any(y.refund or y.carried for y in result.years)
+    elif seed == 1:
         assert any(y.refund > 0 for y in result.years)
     else:
         assert any(y.carried > 0 for y in result.years)

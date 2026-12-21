@@ -25,23 +25,34 @@ the circular's annex states it). The index :math:`I` is the CPI, or the exchange
 security in a foreign currency (section 88's "index", circular 10/2025's annex). The case
 :math:`G < 0`, :math:`A < 0`, :math:`|G| < |A|` is not in the examples: this model makes it 0.
 
-**A tax year.** Its pieces sum to a net :math:`R`. A carried loss :math:`L` (nominal, not
-indexed; circular 10/2025 2.1) is set against a positive net; a negative net is first set
-against the same year's dividends taxed at no more than 25% (section 92(a)(4), circular 3.3),
-returning their Israeli tax, and the rest is carried forward to later years' capital gains only
-(section 92(b), circular 4.1). No carry-back (2.2). The order of set-off is the taxpayer's choice
-(6.1); this model fixes the one above.
+**A tax year** (:func:`settle`), by :class:`LossRules`, which the user sets (Settings > Tax, RM0,
+ADR 0215). By the law: the year's losses are set against its capital gains and its dividends taxed
+at no more than 25% (section 92(a)(4), circular 3.3), returning their Israeli tax. **A loss from
+an asset abroad goes first against income from abroad**, gains and dividends (92(a)(3), circular
+3.8 and 6.1), also a dividend whose tax was all withheld abroad: the set-off comes before the
+credit for foreign tax (circular 6.3), so that part of the loss returns nothing. What a mutual
+fund paid out is not a dividend a loss is set against (circular 3.7; the Ordinance taxes it in a
+section of its own, 125B1). The rest is carried forward to later years' capital gains only (92(b),
+circular 4.1), and only after every set-off of its own year was used (4.2). No carry-back (2.2).
+Among the set-offs the taxpayer chooses the order (6.1): here gains before dividends, the most
+taxed dividend first.
+
+An asset is Israeli when it is a share of an Israeli resident company or fund, wherever it trades
+(section 89(b)(3)(c)). A dividend Israel did not tax and that is not from abroad is exempt or was
+not recorded: no loss is set against it (circular 6.2). A carried loss is one pool: every gain is
+taxed at one rate, so whether its source was abroad changes no number.
 
 Not modelled, and said on screen: the surtax (3% above 721,560 a year, and 2% more on capital
-income; booklet 2026), the foreign-losses-first rule (circular 3.8: the year's losses here are
-one pool), a substantial shareholder's 30%, the annual return a carried loss needs (4.3), and a
-bank's own in-year set-off (bank practice, not law).
+income; booklet 2026), a foreign tax credit above Israel's tax, kept five years (section 205A), a
+substantial shareholder's 30%, the annual return a carried loss needs (4.3), and a bank's own
+in-year set-off (bank practice, not law).
 """
 
 from __future__ import annotations
 
 from collections.abc import Sequence
 from dataclasses import dataclass
+from typing import NamedTuple
 
 import numpy as np
 
@@ -79,6 +90,7 @@ _C22 = (
     "https://www.gov.il/BlobFolder/policy/income-tax-professional-inst-22-2002/he/"
     "Policy_IncomeTaxInst_hoz22-2002.pdf"
 )
+_LAW = "https://www.btl.gov.il/Laws1/02_0103_000000.pdf"
 _B26 = (
     "https://www.gov.il/BlobFolder/generalpage/income-tax-monthly-deductions-booklet/he/"
     "generalInformation_income-tax-monthly-deductions-booklet_monthly-deductions-booklet-2026.pdf"
@@ -138,6 +150,38 @@ RULES: tuple[Rule, ...] = (
         _C10,
     ),
     Rule(
+        "foreign_first",
+        "A loss from an asset outside Israel is set first against gains from outside Israel, and "
+        "a current securities loss also against dividends and interest from there, before "
+        "Israeli income; the set-off comes before the credit for foreign tax",
+        "Income Tax Circular 10/2025, 3.8, 6.1 and 6.3 (section 92(a)(3) and (4))",
+        _C10,
+        "2026-12-21",
+    ),
+    Rule(
+        "use_up",
+        "A loss is carried forward only after every set-off of its own year was used, those "
+        "against dividends included",
+        "Income Tax Circular 10/2025, 4.2",
+        _C10,
+        "2026-12-21",
+    ),
+    Rule(
+        "fund_payout",
+        "A securities loss is not set against profits a mutual fund paid out; the Ordinance "
+        "taxes them in a section of their own (125B1), not as a dividend",
+        "Income Tax Circular 10/2025, 3.7",
+        _C10,
+        "2026-12-21",
+    ),
+    Rule(
+        "israeli_share",
+        "The gain on a share of an Israeli resident body arises in Israel, wherever it trades",
+        "The Income Tax Ordinance, section 89(b)(3)(c), the National Insurance Institute's copy",
+        _LAW,
+        "2026-12-21",
+    ),
+    Rule(
         "fifo",
         "Identical securities are sold first in, first out, each purchase a layer of its own",
         "Income Tax Circular 22/2002, 1.5.1 (written for the 2003 reform; no current text found)",
@@ -175,6 +219,66 @@ def first_in(units: FloatArray, sold: FloatArray) -> FloatArray:
 
 
 @dataclass(frozen=True, slots=True)
+class LossRules:
+    """What a tax year does with its losses (Settings > Tax, RM0): the law's by default."""
+
+    #: Losses are set against gains at all; off, every gain is taxed whole and a loss is nothing.
+    set_off: bool = True
+    #: A loss from abroad goes first against income from abroad, and every loss uses up the
+    #: year's foreign dividends before it is carried; off, the year's losses are one pool.
+    foreign_first: bool = True
+    #: Against the year's dividends too, not its gains alone. Off, no dividend tax comes back; a
+    #: loss from abroad is still spent on the dividends from there, so the tax is never below the
+    #: law's.
+    dividends: bool = True
+    #: Also against what an Israeli fund paid out.
+    funds: bool = False
+    #: The rest is carried to later years.
+    carry: bool = True
+
+
+LAW = LossRules()
+#: The year's own gains only.
+STRICT = LossRules(dividends=False, carry=False)
+#: Every estimate before RM0.
+LENIENT = LossRules(foreign_first=False, funds=True)
+
+
+@dataclass(slots=True)
+class YearResults:
+    """A year's sold pieces, summed: the gains and the losses (negative) of Israeli assets, and
+    of assets abroad."""
+
+    gains: float = 0.0
+    losses: float = 0.0
+    gains_abroad: float = 0.0
+    losses_abroad: float = 0.0
+
+    def add(self, value: float, abroad: bool) -> None:
+        """A sold piece's taxable result, ``abroad`` when its issuer is outside Israel."""
+        if abroad and value > 0:
+            self.gains_abroad += value
+        elif abroad:
+            self.losses_abroad += value
+        elif value > 0:
+            self.gains += value
+        else:
+            self.losses += value
+
+
+class Paid(NamedTuple):
+    """A dividend of the year: its amount, and the rate Israel kept of it after the credit for
+    the tax withheld abroad."""
+
+    amount: float
+    rate: float
+    #: From an issuer abroad.
+    abroad: bool = False
+    #: Paid out by an Israeli mutual fund (an ETF of Tel Aviv is one).
+    fund: bool = False
+
+
+@dataclass(frozen=True, slots=True)
 class Settled:
     """A tax year closed: what is taxed, what the year's loss returned, what is carried on."""
 
@@ -184,31 +288,49 @@ class Settled:
     #: The Israeli dividend tax that set-off returns.
     refund: float
     carried: float
+    #: The loss from earlier years this one used.
+    used: float
 
 
 def settle(
-    net: float,
+    year: YearResults,
     carried: float,
-    dividends: Sequence[tuple[float, float]],
+    dividends: Sequence[Paid],
     dividend_rate: float,
+    rules: LossRules = LAW,
 ) -> Settled:
-    """Close a year with net result ``net`` and a loss ``carried`` from earlier years.
+    """Close a year with a loss ``carried`` from earlier years (the module docstring)."""
+    if not rules.set_off:
+        return Settled(year.gains + year.gains_abroad, 0.0, 0.0, 0.0, 0.0)
+    usable = [
+        d
+        for d in sorted(dividends, key=lambda d: -d.rate)
+        if dividend_rate <= DIVIDEND_OFFSET_MAX_RATE
+        and (rules.funds or not d.fund)
+        and (d.rate > 0.0 or (d.abroad and rules.foreign_first))
+    ]
+    left = [d.amount for d in usable]
+    offset = refund = 0.0
 
-    ``dividends`` are the year's ``(amount, Israeli rate)`` pairs, the rate what Israel kept
-    after the credit for the tax withheld abroad. Order (fixed here; the law lets the taxpayer
-    choose): the year's gains and losses net first; a carried loss against a positive net; a
-    negative net against the year's dividends when ``dividend_rate`` is at most 25%, those
-    Israel taxed most first; the rest carried on."""
+    def after(loss: float, *, abroad_only: bool) -> float:
+        """What stays of ``loss`` once the year's dividends took theirs."""
+        nonlocal offset, refund
+        for i, d in enumerate(usable):
+            if d.abroad or not abroad_only:
+                take = min(left[i], loss)
+                left[i] -= take
+                loss -= take
+                offset += take
+                refund += take * d.rate if rules.dividends else 0.0
+        return loss
+
+    abroad = year.gains_abroad + year.losses_abroad
+    if rules.foreign_first and abroad < 0.0:
+        abroad = -after(-abroad, abroad_only=True)
+    net = year.gains + year.losses + abroad
+    carried = carried if rules.carry else 0.0
     if net >= 0.0:
         used = min(carried, net)
-        return Settled(net - used, 0.0, 0.0, carried - used)
-    loss = -net
-    offset = refund = 0.0
-    if dividend_rate <= DIVIDEND_OFFSET_MAX_RATE:
-        for amount, rate in sorted(dividends, key=lambda d: -d[1]):
-            if rate <= 0.0 or offset >= loss:
-                continue
-            take = min(amount, loss - offset)
-            offset += take
-            refund += take * rate
-    return Settled(0.0, offset, refund, carried + loss - offset)
+        return Settled(net - used, offset, refund, carried - used, used)
+    rest = after(-net, abroad_only=False) if rules.dividends else -net
+    return Settled(0.0, offset, refund, carried + rest if rules.carry else 0.0, 0.0)

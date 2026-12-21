@@ -16,6 +16,8 @@ a saved plan keeps its own.
   + \sigma\varepsilon_y`, ``app.planner.inflation``) or the CBS index.
 * **Taxes** of a new plan: the capital gains' (the market account's gains and the savings funds'
   and Withdraw's gains tax) and the dividends'; the betterment tax of an apartment's sale.
+* **Losses** (RM0, ADR 0215): what a tax year does with them, for the real portfolio's tax by year
+  and a plan taxed every year (Settings > Tax); a request that names none takes Settings'.
 * **A retirement**: the age a study fund unlocks 3 years in from, a provident fund as a lump sum
   or an annuity, and a study fund's rate on all it gives before its lock (the top marginal rate).
 """
@@ -26,6 +28,7 @@ from typing import Literal
 
 from pydantic import BaseModel, ConfigDict, Field
 
+from app.planner.capital_gains import LAW, LossRules
 from app.planner.objective import Kind, Objective
 
 WORLDS = 1_000
@@ -44,6 +47,32 @@ INFLATION_MEAN_PCT = 2.5
 GAINS_TAX_PCT = 25.0
 DIVIDEND_TAX_PCT = 25.0
 BETTERMENT_TAX_PCT = 25.0
+
+
+class LossSettings(BaseModel):
+    """What a tax year does with its losses (``capital_gains.LossRules``): the law's by default,
+    stricter or more lenient by the user's choice."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    set_off: bool = Field(
+        default=LAW.set_off, description="Losses against gains; off: every gain is taxed whole"
+    )
+    foreign_first: bool = Field(
+        default=LAW.foreign_first,
+        description="A loss from abroad first against gains and dividends from abroad",
+    )
+    dividends: bool = Field(
+        default=LAW.dividends, description="Also against the year's dividends (their tax is back)"
+    )
+    funds: bool = Field(
+        default=LAW.funds, description="Also against what an Israeli fund or ETF paid out"
+    )
+    carry: bool = Field(default=LAW.carry, description="The rest goes on to later years")
+
+    def rules(self) -> LossRules:
+        return LossRules(**self.model_dump())
+
 
 Provident = Literal["lump_sum", "annuity"]
 PROVIDENT: Provident = "lump_sum"

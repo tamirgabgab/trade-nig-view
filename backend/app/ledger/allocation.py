@@ -291,12 +291,15 @@ class Terms:
 
 @dataclass(frozen=True, slots=True)
 class Rules:
-    """The smallest trade (shekels), the largest fee share, the gains rate and the indexes."""
+    """The smallest trade (shekels), the largest fee share, the gains rate, the indexes, and
+    whether losses count (Settings > Tax)."""
 
     min_trade: float
     max_fee_share: float
     gains_rate: float
     indexes: Indexes
+    #: A sale's losses are set against its (and the account's other sales') gains.
+    set_off: bool = True
 
 
 @dataclass(slots=True)
@@ -438,7 +441,11 @@ def _sale(
         )
         sale = Txn(0, p.account_id, today, "sell", p.currency, p.symbol, units, gross, fee)
         values = [taxable_ils(piece, rules.indexes) for piece in book.sell(copy, units, sale)]
-        taxable = None if any(v is None for v in values) else sum(v or 0.0 for v in values)
+        known = [v for v in values if v is not None]
+        if len(known) < len(values):
+            taxable = None
+        else:
+            taxable = sum(known) if rules.set_off else sum(max(v, 0.0) for v in known)
     tax = 0.0 if terms.exempt or taxable is None else rules.gains_rate * max(taxable, 0.0)
     return Trade(
         p.account_id,
