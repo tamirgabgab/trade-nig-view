@@ -34,5 +34,9 @@ it('loads the planner with its first visit, not with the chart (V0-3)', async ()
   expect(screen.getByText('Loading the planner…')).toHaveAttribute('role', 'status');
   // V6-9: shown only after 300 ms (global.css), so a fast load does not flash it.
   expect(screen.getByText('Loading the planner…')).toHaveAttribute('data-late');
-  expect(await screen.findByRole('region', { name: 'Planner' })).toBeInTheDocument();
+  // The lazy chunk is the whole Planner: on a busy Windows runner its import can pass the default
+  // 4 s (CI, 2026-12-21).
+  expect(
+    await screen.findByRole('region', { name: 'Planner' }, { timeout: 12_000 }),
+  ).toBeInTheDocument();
 });
