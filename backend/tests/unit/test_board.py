@@ -16,10 +16,11 @@ from app.analysis.board import (
     state_of,
     summarize,
 )
+from app.analysis.expr_eval import Context, compile_expression
 from app.analysis.watch import WatchState, step, verdicts
 from app.indicators.catalog import get_spec
 from app.indicators.registry import resolve_params
-from app.models.bars import BarFrame
+from app.models.bars import BarFrame, Interval
 from app.models.screens import (
     FilterGroup,
     FilterRow,
@@ -259,6 +260,29 @@ def test_a_comparison_expression_reads_its_two_sides() -> None:
     assert got[0].met is False
     assert (got[0].left, got[0].right) == (34.0, 30.0)
     assert got[0].pct == pytest.approx(100 * 4 / 30)
+
+
+def test_a_decided_comparison_with_an_empty_side_has_no_distance() -> None:
+    """``bars_since`` past its reach (LK6): the comparison is false, its left side has no value."""
+    text = "bars_since(close == 20, 5) <= 3"
+    frame = frame_of([20.0] + [10.0] * 9)
+    ctx = Context(frame, lambda i, p: {})
+
+    def value(t: str) -> tuple[float, bool]:
+        c = compile_expression(t, Interval.D1)
+        return float(c(ctx)[-1]), c.price
+
+    assert value(text)[0] == 0.0
+    filters = ScreenFilters(
+        groups=[FilterGroup(op="and", rows=[FilterRow(left=ScreenOperand(expr=text))])]
+    )
+    got = conditions(
+        filters, [], [], frame, [{"price": frame.close}], [0],
+        exprs={}, side=value, atr=lambda: None,
+    )  # fmt: skip
+    assert (got[0].met, got[0].left, got[0].right, got[0].pct) == (False, None, 3.0, None)
+    s = summarize(["and"], got)
+    assert (s.met, s.total, s.deciding) == (0, 1, None)
 
 
 def test_a_composite_expression_shows_only_its_state() -> None:

@@ -32,8 +32,9 @@ questions before the round, each with the recommendation.
   - Compared with a written number it is still decided when it can be: with none in 100 known bars, `bars_since(c) > 50`
     is true and `bars_since(c) < 10` false. Left undecided, a watcher would never count those bars as false, never
     re-arm, and fall silent after its first firing. Only a number beyond the reach is undecided (`bars_since(c) < 150`).
-    This holds for a comparison written in the expression; a screener row that compares the expression with a number in
-    its own fields reads the empty value.
+    This holds only for `bars_since(...)` itself against a written number, in the expression: inside arithmetic, `min`
+    or against another `bars_since`, and in a screener row that compares with a number in its own fields, the empty
+    value stays undecided. The guide sends those to `within`.
 - **`percentile_rank(x, n)`** is the registry's own `percent_rank` (HV Percentile, Pine's `ta.percentrank`): the share
   of the $n$ values *before* this bar that are at most this one. It reads $n + 1$ bars.
 - **`if(c, a, b)`** takes two numbers or two truths. An undecided $c$ has no value even when both sides agree; the side
@@ -46,4 +47,6 @@ questions before the round, each with the recommendation.
   and the editor completes them: one compiler, one closed list.
 - The research agent's space of atoms does not use them: its trials' count and results do not move.
 - The live board shows a sequence as one condition, met or not, without a distance. LK8 opens it.
+- A decided comparison may now have a side with no value (`bars_since` past its reach): the board shows it as not met
+  with no distance, and LK8's margins must allow for it.
 - The backtester and the strategies' rule editor read no expressions yet (ADR 0166).

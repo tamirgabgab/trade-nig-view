@@ -20,7 +20,8 @@ from app.analysis.expr import (
     parse,
     text_of,
 )
-from app.analysis.expr_eval import compile_expression
+from app.analysis.expr_eval import FUNCTIONS, NAMES, compile_expression
+from app.indicators.catalog import CATALOG
 from app.models.bars import Interval
 
 USER = (
@@ -219,6 +220,11 @@ def test_a_choice_and_a_clip_of_prices_are_a_price() -> None:
         ("sign(close)", False),
     ):
         assert compile_expression(text, Interval.D1).price is price, text
+
+
+def test_no_function_or_name_hides_an_indicator() -> None:
+    """Both are read before the catalog: a shared name would change what a saved text means."""
+    assert not {*FUNCTIONS, *NAMES} & set(CATALOG)
 
 
 def test_the_limits() -> None:
