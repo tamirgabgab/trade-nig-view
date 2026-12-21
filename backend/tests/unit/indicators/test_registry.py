@@ -75,6 +75,10 @@ DATA_DEPENDENT_WARMUP = {
 #: Empty again at each session's start by design (the range's own bars: not known yet); the
 #: s-score exists only where the residual mean-reverts.
 SESSION_GAPS = {"opening_range", "residual_mr", "supertrend"}
+#: One dotted line per state (LK2's Squeeze): each shows only where its state holds, so it has
+#: gaps and may start before or after the warm-up; it is checked against the state instead
+#: (tests/property/test_lk2_properties.py).
+SPARSE_LINES = {("squeeze", "on"), ("squeeze", "mixed"), ("squeeze", "off")}
 #: Reads other symbols' bars (QB1): run with planted benchmarks.
 PEERS = {"residual_mr", "beta_vs", "corr_vs", "rel_strength"}
 #: One bar of each hour of the day every 24 bars: 600 bars hold 25 of each, so RVOL over 30 of
@@ -134,6 +138,8 @@ def test_warmup_matches_the_nan_prefix(spec: IndicatorSpec, length: int) -> None
     for o in spec.outputs:
         values = outputs[o.name]
         valid = np.flatnonzero(~np.isnan(values))
+        if (spec.id, o.name) in SPARSE_LINES:
+            continue
         if o.plot == "markers":
             assert valid.size == 0 or valid[0] >= warmup
             continue

@@ -1512,6 +1512,11 @@
   - ארבעה learn pages (‏`squeeze`, ‏`choppiness`, ‏`vortex`, ‏`efficiency-ratio`), והמדריך בסעיפים Oscillators ו-Volatility indicators.
   - ‏README, ‏ROADMAP ו-§5 של `TRADINGVIEW_RESEARCH.md`.
   - דמו: ‏1708 ו-1709 ב-`demo-lk.spec.ts`, ושני צעדים ידניים (‏1710, ‏1711). אין בדיקה ליום הדמו, מאותה סיבה כמו ב-LK1.
+- **ה-pipeline:**
+  - ‏ponytail ‏full: לא היה מה לקצץ.
+  - ‏code-review ‏high על `54c97af3..HEAD`: אין ממצאים חשובים.
+  - ‏simplify לא רץ, כי אין כפילות או סיבוכיות שכדאי להסיר.
+- **הרצה מלאה של ה-backend** (‏6 shards): נכשלו 3 בדיקות של `test_warmup_matches_the_nan_prefix` על squeeze. כל נקודה של מצב מוצגת רק איפה שהמצב מתקיים, ולכן יש בה חורים. הוספתי לבדיקה `SPARSE_LINES`, שמדלג על שלוש הנקודות, והן נבדקות מול ה-state בבדיקות ה-hypothesis. כל השאר עבר.
 
 ### 2026-12-21 — ‏Phase LK: ‏LK1, ‏Money flow
 - **לפני הסבב:** ארבע שאלות בעברית, וכולן נענו לפי ההמלצה: ‏Klinger כמו TradingView (לא הנוסחה המקורית מ-1997), ברירות מחדל כמו TradingView (‏CMF ‏20, ‏Force ‏13, ‏Klinger ‏34/55/13), ‏Chaikin Oscillator כאינדיקטור נפרד, ו-Klinger עם קו ו-signal, בלי היסטוגרמה.
