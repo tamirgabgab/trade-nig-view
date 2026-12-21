@@ -15,6 +15,7 @@ from app.analysis.expr_eval import (
     then,
     within,
 )
+from app.analysis.watch import UNDECIDED, WatchState, step
 from app.models.bars import BarFrame, Interval
 
 NAN = float("nan")
@@ -68,6 +69,29 @@ def test_an_undecided_bar_is_never_read_as_false() -> None:
     b = np.ones(9)
     np.testing.assert_equal(then(c, b, 2), [NAN, NAN, NAN, 0, 1, 1, NAN, NAN, 0])
     np.testing.assert_equal(then(c, np.zeros(9), 2), np.zeros(9))
+
+
+def test_a_watcher_on_bars_since_fires_on_every_event() -> None:
+    """An event further back than ``bars_since`` looks makes a comparison false, not undecided: the
+    watcher re-arms and fires again."""
+    close = np.full(60, 10.0)
+    close[[10, 30, 50]] = 20.0
+    frame = BarFrame.from_columns(
+        time=np.arange(60, dtype=np.int64) * 86_400,
+        open=close, high=close, low=close, close=close, volume=close,
+    )  # fmt: skip
+    ctx = Context(frame, lambda i, p: {})
+    for text in (
+        "bars_since(close == 20, 5) <= 3",
+        "bars_since(close == 20, 5) < 5",
+        "within(close == 20, 4)",
+    ):
+        verdicts = compile_expression(text, Interval.D1)(ctx)
+        v = np.where(np.isnan(verdicts), UNDECIDED, verdicts).astype(np.int8)
+        _, fired = step(v, WatchState(checked=0), trigger="rearm", rearm_bars=3, cooldown=0)
+        assert fired == [10, 30, 50], text
+    number = compile_expression("bars_since(close == 20, 5)", Interval.D1)(ctx)
+    assert np.isnan(number[20])  # the number itself has no value there
 
 
 @pytest.mark.parametrize("n", [0, 1, 3])

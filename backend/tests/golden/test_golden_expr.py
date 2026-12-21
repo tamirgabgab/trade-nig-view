@@ -103,6 +103,17 @@ CASES.extend(
     (f"close {op} open", lambda v, o=op: g.compare(o, v["close"], v["open"]))
     for op in ("<", "<=", ">", ">=", "==", "!=")
 )
+CASES.extend(
+    (text, lambda v, o=op, m=n, j=k: g.since(o, _above(v["holey"], -4), m, j))
+    for op, flipped in (
+        ("<", ">"), ("<=", ">="), (">", "<"), (">=", "<="), ("==", "=="), ("!=", "!="),
+    )
+    for n, k in ((5, 3), (5, 5), (5, 6), (100, 10))
+    for text in (
+        f"bars_since({HOLEY} > -4, {n}) {op} {k}",
+        f"{k} {flipped} bars_since({HOLEY} > -4, {n})",
+    )
+)  # fmt: skip
 CASES.extend([
     ("close == close", lambda v: g.compare("==", v["close"], v["close"])),
     ("min(close, open, rsi(14))", lambda v: [

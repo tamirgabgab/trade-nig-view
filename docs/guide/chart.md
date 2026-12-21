@@ -363,7 +363,9 @@ code.
   - `within(c, n)`: c was true at least once in the last n bars, this one included.
   - `count(c, n)`: on how many of the last n bars c was true.
   - `bars_since(c)`: how many bars ago c was last true (0 is now), looking back 100 bars, or n with
-    `bars_since(c, n)`; empty when it was not true there. For "not for 50 bars" write `not within(c, 50)`.
+    `bars_since(c, n)`; empty when it was not true there. Write the comparison inside the expression
+    (`bars_since(c) > 50`, with **is true**): it is then decided even when c was not true in those 100 bars. A number
+    larger than how far it looks (`bars_since(c) > 150`) needs `bars_since(c, 200)`.
 - **Limits:** 500 characters, 20 levels of nesting, 200 parts, and a window of 250 bars along any one path (the
   windows inside one another add up). A mistake is shown under the field with its column and what is allowed there.
 - **In a row:** pick **an expression** in a row's left menu. With **is true** the row is the expression alone

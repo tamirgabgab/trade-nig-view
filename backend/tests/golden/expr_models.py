@@ -193,6 +193,22 @@ def bars_since(c: Sequence[float], n: int = 100) -> list[float]:
     return out
 
 
+def since(op: str, c: Sequence[float], n: int, k: float) -> list[float]:
+    """``bars_since(c, n) op k``: with every one of the n bars false the count is n or more, and
+    the comparison is decided when all of n, n + 1, ... agree (checked well past k)."""
+    out: list[float] = []
+    for t, i in enumerate(bars_since(c, n)):
+        w = _window(c, t, n)
+        if not math.isnan(i):
+            out.append(compare(op, [i], [k])[0])
+        elif w is not None and all(v == 0 for v in w):
+            verdicts = {compare(op, [float(m)], [k])[0] for m in range(n, n + 300)}
+            out.append(verdicts.pop() if len(verdicts) == 1 else NAN)
+        else:
+            out.append(NAN)
+    return out
+
+
 def then(a: Sequence[float], b: Sequence[float], n: int) -> list[float]:
     """b now, and a on one of the n bars before it."""
     out: list[float] = []

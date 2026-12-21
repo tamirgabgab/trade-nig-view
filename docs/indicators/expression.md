@@ -82,6 +82,10 @@ Over time (LK6), with the truth $c$ and the bars before the first one undecided:
 | `count(c, n)` | the count, or undecided if any bar is | undecided | 0 |
 | `bars_since(c, n)` | the bars since the last true one, or undecided if an undecided bar is nearer | undecided | undecided |
 
+Compared with a written number, `bars_since` is decided whenever it can be: when `c` is false on all of the last 100
+bars, `bars_since(c) > 50` is true and `bars_since(c) < 10` false, though the number itself is empty. Only a number
+beyond its reach stays undecided (`bars_since(c) > 150`: write `bars_since(c, 200) > 150`).
+
 `a then b within n` is `b` and `within` of `a`'s $n$ earlier bars. `if` is undecided where its condition is, even when
 both sides agree. `clip` is undecided where `lo` is above `hi`.
 

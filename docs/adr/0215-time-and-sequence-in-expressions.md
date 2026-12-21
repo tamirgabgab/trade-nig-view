@@ -28,8 +28,12 @@ questions before the round, each with the recommendation.
 - **`bars_since(c)`** looks back 100 bars, `bars_since(c, n)` $n$. It needs a stated reach: a watcher reads a tail, and
   the same number must come out of the tail and of the chart. A fixed 250 would use the whole budget of a path and refuse
   `bars_since(close > mean(close, 20))`; "whatever is left" would change its reach when an inner window changes. No
-  value when $c$ was not true there, or when an undecided bar is nearer than the last true one. "Not for 50 bars" is
-  `not within(c, 50)`.
+  value when $c$ was not true there, or when an undecided bar is nearer than the last true one.
+  - Compared with a written number it is still decided when it can be: with none in 100 known bars, `bars_since(c) > 50`
+    is true and `bars_since(c) < 10` false. Left undecided, a watcher would never count those bars as false, never
+    re-arm, and fall silent after its first firing. Only a number beyond the reach is undecided (`bars_since(c) < 150`).
+    This holds for a comparison written in the expression; a screener row that compares the expression with a number in
+    its own fields reads the empty value.
 - **`percentile_rank(x, n)`** is the registry's own `percent_rank` (HV Percentile, Pine's `ta.percentrank`): the share
   of the $n$ values *before* this bar that are at most this one. It reads $n + 1$ bars.
 - **`if(c, a, b)`** takes two numbers or two truths. An undecided $c$ has no value even when both sides agree; the side

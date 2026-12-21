@@ -56,7 +56,10 @@ Expression indicator could not read them as a watcher does), one anchored to the
   before the first one too) leaves it undecided otherwise;
 * ``count(c, n)`` :math:`= \sum_{i<n} c_{t-i}`, NaN when any of them is undecided;
 * ``bars_since(c, n)``, :math:`n = 100` when left out: the smallest :math:`i < n` with
-  :math:`c_{t-i}` true (0: now); NaN when there is none, or when a bar after it is undecided;
+  :math:`c_{t-i}` true (0: now); NaN when there is none, or when a bar after it is undecided.
+  Compared with a written number :math:`k`, ``none`` is still known to be at least :math:`n`
+  bars: ``bars_since(c, 100) > 50`` is true then and ``bars_since(c, 100) < 10`` false, and only a
+  :math:`k` beyond :math:`n` is undecided;
 * ``a then b within n`` :math:`= b_t \wedge \bigvee_{i=1}^{n} a_{t-i}` (Kleene's): :math:`b`
   now, and :math:`a` 1 to :math:`n` bars before it, never on the same bar;
 * ``if(c, a, b)``: :math:`a_t` where :math:`c_t` is true, :math:`b_t` where it is false, NaN
@@ -90,6 +93,7 @@ import numpy as np
 
 from app.analysis.conditions import EQUAL
 from app.analysis.expr import (
+    COMPARISONS,
     MAX_LENGTH,
     Binary,
     Bool,
@@ -139,6 +143,8 @@ DAYS_TO = ("holiday", "early_close")
 WINDOWS = ("mean", "std", "zscore", "highest", "lowest", "slope")
 LAGS = ("lag", "change", "pct", "rising", "falling")
 ELEMENTWISE = ("abs", "log", "sqrt", "sign")
+#: A comparison read from its other side.
+_MIRROR = {"<": ">", "<=": ">=", ">": "<", ">=": "<="}
 #: Time and sequence (LK6).
 SEQUENCE = ("within", "count", "bars_since", "if", "percentile_rank", "clip")
 FUNCTIONS = (
@@ -299,6 +305,15 @@ def bars_since(c: FloatArray, n: int) -> FloatArray:
     return out
 
 
+def since(op: str, c: FloatArray, n: int, k: float) -> FloatArray:
+    """``bars_since(c, n) op k``: no true bar in the last ``n``, all of them decided, is at least
+    ``n`` bars, which decides it unless ``k`` is further."""
+    out = compare(op, bars_since(c, n), np.full(len(c), k))
+    if n > k or (n == k and op in ("<", ">=")):
+        out[count(c, n) == 0] = float(op in (">", ">=", "!="))
+    return out
+
+
 def then(a: FloatArray, b: FloatArray, n: int) -> FloatArray:
     return kleene("and", [b, within(lag(a, 1), n)])
 
@@ -427,16 +442,23 @@ class _Compiler:
     def binary(self, op: str, a: Node, b: Node) -> Part:
         pa, pb = self.number(a, f"'{op}'"), self.number(b, f"'{op}'")
         lookback, window = max(pa.lookback, pb.lookback), max(pa.window, pb.window)
-        if op in ("<", "<=", ">", ">=", "==", "!="):
-            return Part(
-                "bool", lookback, window, False, lambda c: compare(op, pa.run(c), pb.run(c))
-            )
+        if op in COMPARISONS:
+            run: Run = lambda c: compare(op, pa.run(c), pb.run(c))  # noqa: E731 - one of three
+            if isinstance(a, Call) and a.name == "bars_since" and isinstance(b, Num):
+                run = self.since(a, op, b.value)
+            elif isinstance(b, Call) and b.name == "bars_since" and isinstance(a, Num):
+                run = self.since(b, _MIRROR.get(op, op), a.value)
+            return Part("bool", lookback, window, False, run)
         arith: dict[str, Callable[[FloatArray, FloatArray], FloatArray]] = {
             "+": np.add, "-": np.subtract, "*": np.multiply, "/": np.divide, "**": np.power,
         }  # fmt: skip
         f = arith[op]
         price = op in ("+", "-") and pa.price and pb.price
         return Part("number", lookback, window, price, lambda c: _clean(f(pa.run(c), pb.run(c))))
+
+    def since(self, node: Call, op: str, k: float) -> Run:
+        c, n = self.truth(node.args[0], node.name), self.bars(node)
+        return lambda x: since(op, c.run(x), n, k)
 
     def name(self, node: Node, n: str) -> Part:
         if n in PRICES or n in SOURCES:
@@ -557,8 +579,7 @@ class _Compiler:
                 lambda c: clip(px.run(c), plo.run(c), phi.run(c)),
             )
         arity(1 if f == "bars_since" else 2, 2)
-        length = args[1:]
-        n = _whole(length[0], f"{f}'s bars", 1, MAX_WINDOW) if length else BARS_SINCE
+        n = self.bars(node)
         if f == "percentile_rank":
             p = self.number(args[0], f)
             return self.windowed(
@@ -570,6 +591,11 @@ class _Compiler:
         return self.windowed(
             node, pc.lookback, pc.window, n - 1, kind, False, lambda c: event(pc.run(c), n)
         )
+
+    def bars(self, node: Call) -> int:
+        """The bars a function of ``SEQUENCE`` reads: its second value."""
+        length = node.args[1:]
+        return _whole(length[0], f"{node.name}'s bars", 1, MAX_WINDOW) if length else BARS_SINCE
 
     def windowed(
         self, node: Node, lookback: int, window: int, more: int, kind: Kind, price: bool, run: Run
