@@ -15,22 +15,25 @@
 ## Rounds
 The model is the one recommended for the session of the round: **Opus** for rounds that design something new (a
 language change, a schema change, a new screen, a definition with no public reference), **Sonnet** for rounds that
-add well-defined indicators on the existing harness or close the phase.
+add well-defined indicators on the existing harness or close the phase. The effort is the reasoning effort recommended for that
+session (low, medium, high, xhigh, max): **medium** for indicators on the existing harness, **high** for a new
+definition, language function or screen, **xhigh** where a schema migration or a text ↔ graph round trip must keep
+every saved rule unchanged.
 
-| Round | What (proposal) | Main risk | Model | Size |
-|---|---|---|---|---|
-| LK1 | **Money flow** (1): Chaikin Money Flow, Accumulation/Distribution line, Force Index, Klinger Volume Oscillator | Volume conventions (a bar with high = low); A/D and ADOSC against TA-Lib | Sonnet | M |
-| LK2 | **Squeeze and trend quality** (2, 3): Squeeze (Bollinger inside Keltner, with its momentum, on/off dots), Choppiness Index, Vortex, Efficiency Ratio | Squeeze has several public variants: one definition chosen and written in the learn page | Sonnet | M |
-| LK3 | **Classic momentum** (8): Stochastic RSI, TRIX, KST, Coppock Curve, Chande Momentum Oscillator, Ultimate Oscillator, Chandelier Exit | Seven indicators in one round; TA-Lib for STOCHRSI, TRIX, CMO, ULTOSC | Sonnet | L |
-| LK4 | **Rolling statistics** (4): skew, kurtosis (excess), lag-1 autocorrelation, volatility of volatility, rolling Sharpe, drawdown from the running peak | The estimators (sample or population, bias correction, log or simple returns) stated and fixed in the docstrings | Opus | M |
-| LK5 | **Relative rotation** (6): RS-Ratio and RS-Momentum against SPY or the sector ETF as an indicator, and a quadrant view of a watchlist (leading, weakening, lagging, improving) with each symbol's trail | The JdK formulas are not public: our own documented normalisation; a new view | Opus | L |
-| LK6 | **Time and sequence in the language** (9): `bars_since(c)`, `count(c, n)`, `within(c, n)`, `a then b within n`, `if(c, a, b)`, `percentile_rank(x, n)`, `sign(x)`, `clip(x, lo, hi)` | Look-back of a sequence, three-valued truth, the 250-bar limit, the safety tests; golden loops for each | Opus | L |
-| LK7 | **Gates and hysteresis** (10, 12): `at_least(k, c1, …, cn)` and a weighted score `score(w1*c1 + …) >= T` in the language; per-condition Schmitt trigger (fire above, re-arm below) and "held for k bars" in a watcher's rule | A watcher rule's new fields: an `app.db` schema version with its migration and fixture (AB3); every saved watcher unchanged | Opus | L |
-| LK8 | **What is missing to fire** (18): on the Watch board, each condition's margin in its own units and in ATR or σ, the condition that blocks the firing marked, and the score of a k-of-n or weighted gate | A margin is defined only for a comparison; what an `and`/`then` shows | Opus | M |
-| LK9 | **Logic analyzer** (14): under the chart, one 0/1 lane per sub-condition of an expression or watcher and a lane of its gate, aligned to the bars, the firings marked, the values on hover | Lanes drawn as pane primitives (`CLAUDE.md` §7); one evaluation of every sub-tree, no second implementation | Opus | L |
-| LK10 | **Phase plane** (15): indicator A against B over time, the region where the condition is true shaded, today's point and its trail | The region is exact only when the condition reads A and B alone; otherwise shade by the bars it was true on, and say so | Opus | M |
-| LK11 | **Visual gate editor** (16): blocks (indicator, comparison, and / or / not / then / k-of-n, score) and wires, kept 1:1 with the expression's text (the text is the source of truth), each block with its live value | Round-trip text ↔ graph for every expression the language accepts; a large new component | Opus | XL |
-| LK12 | **The close**: the learn pages and the guide, the guide's screenshots, the phase review (code-review high), the walkthrough `demo-lk.spec.ts` whole, one combined demo | — | Sonnet | M |
+| Round | What (proposal) | Main risk | Model | Effort | Size |
+|---|---|---|---|---|---|
+| LK1 | **Money flow** (1): Chaikin Money Flow, Accumulation/Distribution line, Force Index, Klinger Volume Oscillator | Volume conventions (a bar with high = low); A/D and ADOSC against TA-Lib | Sonnet | medium | M |
+| LK2 | **Squeeze and trend quality** (2, 3): Squeeze (Bollinger inside Keltner, with its momentum, on/off dots), Choppiness Index, Vortex, Efficiency Ratio | Squeeze has several public variants: one definition chosen and written in the learn page | Sonnet | medium | M |
+| LK3 | **Classic momentum** (8): Stochastic RSI, TRIX, KST, Coppock Curve, Chande Momentum Oscillator, Ultimate Oscillator, Chandelier Exit | Seven indicators in one round; TA-Lib for STOCHRSI, TRIX, CMO, ULTOSC | Sonnet | medium | L |
+| LK4 | **Rolling statistics** (4): skew, kurtosis (excess), lag-1 autocorrelation, volatility of volatility, rolling Sharpe, drawdown from the running peak | The estimators (sample or population, bias correction, log or simple returns) stated and fixed in the docstrings | Opus | high | M |
+| LK5 | **Relative rotation** (6): RS-Ratio and RS-Momentum against SPY or the sector ETF as an indicator, and a quadrant view of a watchlist (leading, weakening, lagging, improving) with each symbol's trail | The JdK formulas are not public: our own documented normalisation; a new view | Opus | high | L |
+| LK6 | **Time and sequence in the language** (9): `bars_since(c)`, `count(c, n)`, `within(c, n)`, `a then b within n`, `if(c, a, b)`, `percentile_rank(x, n)`, `sign(x)`, `clip(x, lo, hi)` | Look-back of a sequence, three-valued truth, the 250-bar limit, the safety tests; golden loops for each | Opus | high | L |
+| LK7 | **Gates and hysteresis** (10, 12): `at_least(k, c1, …, cn)` and a weighted score `score(w1*c1 + …) >= T` in the language; per-condition Schmitt trigger (fire above, re-arm below) and "held for k bars" in a watcher's rule | A watcher rule's new fields: an `app.db` schema version with its migration and fixture (AB3); every saved watcher unchanged | Opus | xhigh | L |
+| LK8 | **What is missing to fire** (18): on the Watch board, each condition's margin in its own units and in ATR or σ, the condition that blocks the firing marked, and the score of a k-of-n or weighted gate | A margin is defined only for a comparison; what an `and`/`then` shows | Opus | high | M |
+| LK9 | **Logic analyzer** (14): under the chart, one 0/1 lane per sub-condition of an expression or watcher and a lane of its gate, aligned to the bars, the firings marked, the values on hover | Lanes drawn as pane primitives (`CLAUDE.md` §7); one evaluation of every sub-tree, no second implementation | Opus | high | L |
+| LK10 | **Phase plane** (15): indicator A against B over time, the region where the condition is true shaded, today's point and its trail | The region is exact only when the condition reads A and B alone; otherwise shade by the bars it was true on, and say so | Opus | high | M |
+| LK11 | **Visual gate editor** (16): blocks (indicator, comparison, and / or / not / then / k-of-n, score) and wires, kept 1:1 with the expression's text (the text is the source of truth), each block with its live value | Round-trip text ↔ graph for every expression the language accepts; a large new component | Opus | xhigh | XL |
+| LK12 | **The close**: the learn pages and the guide, the guide's screenshots, the phase review (code-review high), the walkthrough `demo-lk.spec.ts` whole, one combined demo | — | Sonnet | medium | M |
 
 Order: the indicators first (LK1 to LK5, each stands alone), then the language (LK6, LK7), then what shows it
 (LK8 to LK11, which read LK6 and LK7's functions), then the close. LK1 to LK5 can run in parallel sessions; LK8 to
