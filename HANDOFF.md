@@ -1523,6 +1523,10 @@
   - שבעה learn pages (‏`stochastic-rsi`, ‏`trix`, ‏`kst`, ‏`coppock`, ‏`chande-momentum`, ‏`ultimate-oscillator`, ‏`chandelier-exit`).
   - המדריך (‏Bands and channels ו-Oscillators), ‏README, ‏ROADMAP ו-§5.
   - דמו: ‏1712 ו-1713 ב-`demo-lk.spec.ts`, ושני צעדים ידניים (‏1714, ‏1715).
+- **ה-pipeline:**
+  - ‏ponytail ‏full: לא היה מה לקצץ.
+  - ‏code-review ‏high על `3f4ee0c5..HEAD` מצא ממצא אחד: שורה של 176 תווים ב-docstring של `chandelier.py`, ש-ruff היה מפיל בשער הסטטי. תוקן.
+  - ‏simplify לא רץ, כי אין כפילות שכדאי להסיר.
 
 ### 2026-12-21 — ‏Phase LK: ‏LK2, ‏Squeeze ואיכות המגמה
 - **לפני הסבב:** ארבע שאלות בעברית, וכולן נענו לפי ההמלצה:
