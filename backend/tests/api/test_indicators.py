@@ -75,8 +75,8 @@ def test_lists_ma_types_with_display_names(client: TestClient) -> None:
     by_id = {item["id"]: item for item in client.get("/api/indicators").json()}
     # calendar (C0), donchian (B7a), opening_range and forecast (B7b), order_flow (E10),
     # auction_volume (E7), news (E9), residual_mr (QB1), QB6's ten, NT3's two Expressions, and
-    # XY5's and XY6's seven
-    assert len(by_id) == 64
+    # XY5's and XY6's seven, and LK1's five
+    assert len(by_id) == 69
     ma_type = by_id["ma"]["params"][0]
     assert ma_type["name"] == "ma_type"
     assert ma_type["type"] == "enum"

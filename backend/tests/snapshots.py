@@ -36,6 +36,8 @@ def near(expected: Any) -> Any:
 XY5_IDS = frozenset({"ichimoku", "psar", "aroon", "cci", "mfi", "willr", "roc"})
 XY5_OUTPUT_KEYS = ("readable",)
 XY5_RESPONSE_KEYS = ("offsets", "note")
+#: LK1's money flow indicators; an earlier round's snapshot reads the registry without them.
+LK1_IDS = frozenset({"accdist", "cmf", "chaikin_osc", "efi", "klinger"})
 
 
 #: AB4's Tel Aviv funds (ADR 0178): the benchmark param offers every universe symbol, so they
@@ -61,8 +63,8 @@ def _without_funds(param: dict[str, Any]) -> dict[str, Any]:
 
 
 def without_xy5(listing: list[dict[str, Any]]) -> list[dict[str, Any]]:
-    """``GET /api/indicators`` without XY5's indicators and its outputs' added key, and without
-    AB4's funds among a param's options."""
+    """``GET /api/indicators`` without XY5's and LK1's indicators and XY5's outputs' added key, and
+    without AB4's funds among a param's options."""
     return [
         {
             **spec,
@@ -72,5 +74,5 @@ def without_xy5(listing: list[dict[str, Any]]) -> list[dict[str, Any]]:
             ],
         }
         for spec in listing
-        if spec["id"] not in XY5_IDS
+        if spec["id"] not in XY5_IDS | LK1_IDS
     ]

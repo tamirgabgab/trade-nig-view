@@ -167,7 +167,7 @@ user's machine.
 - **Crypto**: BTC, ETH and SOL against the dollar on UTC days, every day of the week; daily bars from Yahoo, intraday
   bars and the live price (the quotes' midpoint) from Alpaca's crypto data, seconds charts from the quotes, the
   spread by hour, and live tiles first on the Markets page.
-- **64 indicators**, picked in a dialog of groups, favourites and recently used, with a preview of each on the
+- **69 indicators**, picked in a dialog of groups, favourites and recently used, with a preview of each on the
   chart's last bars; each verified like a DUT: a scalar golden model on every bar, TA-Lib where it applies, and
   property tests including no lookahead.
 - 20+ drawing tools (trend lines, Fibonacci, channels, ranges, XABCD and head-and-shoulders patterns, a trade plan),
@@ -676,6 +676,9 @@ user's machine.
   reading a later bar (rules read the lines and the cloud under the bar, never the lagging span); Parabolic SAR as
   dots (Pine's `ta.sar`); Aroon, CCI with its SMA 5, Williams %R, ROC (the expressions' `pct`) and MFI, which on a
   symbol without volume stays empty and says why in the legend (as every indicator that reads volume now does).
+- **Money flow** (LK1): Accumulation/Distribution, Chaikin Money Flow, the Chaikin Oscillator, the Elder Force Index
+  and the Klinger Oscillator with its signal, each as TradingView's built-in, in volume units in its own pane; A/D and
+  the Chaikin Oscillator match TA-Lib's `AD` and `ADOSC`.
 - **Ranking across stocks** (QB8, ADR 0155): Agents › Ranking tests the s-score, the 12-1 momentum, the 52-week
   high's nearness and the beta over the research universe, point in time (each feature's daily rank-IC by horizon
   with Newey-West, its quantiles net of costs, each a trial), and gates the board on one composite whose directions

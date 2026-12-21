@@ -212,8 +212,15 @@ How much traded, and on which side. Volume confirms or questions a move; it does
 
 - [OBV](learn:obv): volume added on up bars and taken away on down bars.
 - [MFI](learn:mfi): an RSI of the typical price weighted by volume, 0 to 100.
-- On a symbol without volume (an index, a currency pair), an indicator that reads volume has no values, and its
-  legend says "No volume on SPX: MFI reads volume" (OBV and Volume SMA keep drawing their line at 0, as before).
+- [Accumulation/Distribution](learn:accdist): volume weighted by where each close sits in its bar's range, added
+  up; [Chaikin Money Flow](learn:cmf) is the same over the last 20 bars as a share of their volume (−1 to +1), and
+  the [Chaikin Oscillator](learn:chaikin-oscillator) is the A/D line's fast average minus its slow one.
+- [Elder Force Index](learn:efi): an average of each bar's price change times its volume.
+- [Klinger Oscillator](learn:klinger): volume signed by the typical price's direction, a fast average minus a slow
+  one, with its signal line.
+- On a symbol without volume (an index, a currency pair), an indicator that reads volume says so in its legend:
+  "No volume on SPX: MFI reads volume". MFI and CMF have no values there; OBV, A/D, the Chaikin Oscillator, the
+  Force Index, Klinger and Volume SMA draw their line at 0.
 - [VWAP](learn:vwap): the day's volume-weighted average price (intraday bars only).
 - [Anchored VWAP](learn:avwap): the volume-weighted average price since a bar you choose, placed with the drawing
   toolbar's Anchored VWAP tool.
