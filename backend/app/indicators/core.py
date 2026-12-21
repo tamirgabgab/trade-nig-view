@@ -443,6 +443,32 @@ def stdev(x: FloatArray, length: int) -> FloatArray:
     return out
 
 
+#: A window of returns whose deviation is at most this did not move: what is left is the rounding
+#: of a constant return (about 1e-16), and dividing by it would make up a value.
+FLAT = 1e-12
+
+
+def moments(x: FloatArray, length: int) -> tuple[FloatArray, FloatArray, FloatArray]:
+    r"""The central moments :math:`m_p = \frac1n\sum_{k<n}(x_{t-k}-\mu_t)^p` of each window for
+    :math:`p = 2, 3, 4` (population; two passes, as ``stdev``). ``NaN`` for the first
+    :math:`n-1` bars and with a ``NaN`` in the window."""
+    x = as_float(x)
+    out = (nan_like(x), nan_like(x), nan_like(x))
+    if len(x) < length:
+        return out
+    windows = sliding_window_view(x, length)
+    rows = max(1, _STDEV_BLOCK // length)
+    for lo in range(0, len(windows), rows):
+        block = windows[lo : lo + rows]
+        d = block - block.mean(axis=1, keepdims=True)
+        at = slice(length - 1 + lo, length - 1 + lo + len(block))
+        power = d
+        for m in out:
+            power = power * d
+            m[at] = power.mean(axis=1)
+    return out
+
+
 def highest(x: FloatArray, length: int) -> FloatArray:
     r""":math:`\max_{0 \le k < n} x_{t-k}` (Pine ``ta.highest``); first :math:`n-1` outputs
     ``NaN``."""

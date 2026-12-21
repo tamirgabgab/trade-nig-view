@@ -208,6 +208,10 @@ the oscillator, not of the price.
 - [TRIX](learn:trix): the change of a triple EMA (18) of the log close, about basis points a bar, around 0.
 - [Know Sure Thing](learn:kst): four smoothed rates of change (10 to 30 bars) weighted 1 to 4, with a signal line.
 - [Coppock Curve](learn:coppock): a WMA of a 14- and an 11-bar rate of change, built for monthly bars.
+- [Rolling Autocorrelation](learn:rolling-autocorrelation): whether a bar's move carried into the next one over the
+  last 63 bars (above 0) or reversed (below 0), with the dashed 95 % band of pure noise.
+- [Rolling Sharpe Ratio](learn:rolling-sharpe): the last 63 bars' average return for each unit of its noise, a year,
+  over a risk-free rate you set (0 by default). Very noisy on short windows.
 - [Forecast: P(up)](learn:forecast-probability): the chance, estimated from the past, that the close is higher in
   a few bars.
 
@@ -224,6 +228,13 @@ why it can be estimated and, roughly, forecast, while the direction cannot.
 - [Squeeze Momentum](learn:squeeze): Bollinger Bands (20, 2.0) inside the Keltner Channel (20, 1.5) mark a quiet
   market, with a momentum histogram and a dot on the zero line: red when the squeeze is on, green when it is off,
   blue when mixed. Alerts read its state (1, 0, −1). A BB multiplier of 1.5 gives LazyBear's script's values.
+- [Rolling Skewness](learn:rolling-skewness): below 0 the falls of the last 63 bars were sharper than the rises, above
+  0 the rises.
+- [Rolling Kurtosis](learn:rolling-kurtosis): how much of the volatility came from a few large bars; 0 is a normal
+  distribution's.
+- [Volatility of Volatility](learn:volatility-of-volatility): how unsteady the 21-bar volatility was over the last 63
+  bars, in % of its average.
+- [Drawdown from the Peak](learn:drawdown): how far the close is under its highest close of the last 252 bars, in %.
 - [Choppiness Index](learn:choppiness): the true ranges of the last 14 bars against their high-low span, near 100
   choppy and near 0 trending, with levels at 61.8 and 38.2; no direction.
 

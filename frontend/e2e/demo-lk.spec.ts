@@ -155,3 +155,42 @@ test('classic momentum: Stochastic RSI, CMO, Ultimate, TRIX, KST, Coppock, Chand
     },
   );
 });
+
+test('rolling statistics: skewness, kurtosis, autocorrelation, VoV, Sharpe and drawdown (LK4)', async ({
+  page,
+}) => {
+  await freshStart(page);
+  await expect(page.getByLabel('Price legend')).toContainText('Apple Inc. · 1D · NASDAQ');
+
+  await demoStep(
+    page,
+    '1716',
+    'Skewness and kurtosis of the last 63 returns, and the volatility of the volatility in %',
+    async () => {
+      await addIndicator(page, 'skewness', 'Rolling Skewness');
+      expect(Math.abs(await legendNumber(page, 'Skew 63', 'skew'))).toBeLessThan(8);
+      await addIndicator(page, 'kurtosis', 'Rolling Kurtosis');
+      expect(await legendNumber(page, 'Kurt 63', 'kurtosis')).toBeLessThanOrEqual(63);
+      await addIndicator(page, 'volatility of vol', 'Volatility of Volatility');
+      expect(await legendNumber(page, 'VoV 21 63', 'vov')).toBeGreaterThan(0);
+    },
+  );
+
+  await demoStep(
+    page,
+    '1717',
+    'Autocorrelation inside its ±0.25 noise band, the rolling Sharpe, and the drawdown in %',
+    async () => {
+      await addIndicator(page, 'autocorrelation', 'Rolling Autocorrelation');
+      expect(Math.abs(await legendNumber(page, 'AC1 63', 'autocorr'))).toBeLessThanOrEqual(1);
+      expect(await legendNumber(page, 'AC1 63', 'upper')).toBe(0.25);
+      expect(await legendNumber(page, 'AC1 63', 'lower')).toBe(-0.25);
+      await addIndicator(page, 'sharpe', 'Rolling Sharpe Ratio');
+      await legendNumber(page, 'Sharpe 63 0', 'sharpe');
+      await addIndicator(page, 'drawdown', 'Drawdown from the Peak');
+      const drawdown = await legendNumber(page, 'DD 252', 'drawdown');
+      expect(drawdown).toBeLessThanOrEqual(0);
+      expect(drawdown).toBeGreaterThan(-100);
+    },
+  );
+});

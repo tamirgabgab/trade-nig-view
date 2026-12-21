@@ -1040,7 +1040,7 @@ conditions seen as lanes, a phase plane and a gate editor. Every existing number
 - [x] LK1 — Money flow: Chaikin Money Flow, A/D line, Force Index, Klinger, and the Chaikin Oscillator (2026-12-21)
 - [x] LK2 — Squeeze, Choppiness Index, Vortex, Efficiency Ratio (2026-12-21)
 - [x] LK3 — Classic momentum: Stochastic RSI, TRIX, KST, Coppock, CMO, Ultimate Oscillator, Chandelier Exit (2026-12-21)
-- [ ] LK4 — Rolling statistics: skew, kurtosis, autocorrelation, volatility of volatility, rolling Sharpe, drawdown
+- [x] LK4 — Rolling statistics: skew, kurtosis, autocorrelation, volatility of volatility, rolling Sharpe, drawdown (2026-12-21, ADR 0213)
 - [ ] LK5 — Relative rotation: RS-Ratio and RS-Momentum, and a quadrant view of a watchlist with trails
 - [ ] LK6 — Time and sequence in the expression language: bars_since, count, within, then, if, percentile_rank,
   sign, clip

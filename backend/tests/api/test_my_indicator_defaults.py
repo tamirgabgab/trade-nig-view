@@ -19,7 +19,15 @@ from fastapi.testclient import TestClient
 from app.models.settings import AppSettings
 from app.storage.documents import DocumentStore
 from tests.api.xy8_settings import without_def12
-from tests.snapshots import LK1_IDS, LK2_IDS, LK3_IDS, XY5_IDS, XY5_OUTPUT_KEYS, XY5_RESPONSE_KEYS
+from tests.snapshots import (
+    LK1_IDS,
+    LK2_IDS,
+    LK3_IDS,
+    LK4_IDS,
+    XY5_IDS,
+    XY5_OUTPUT_KEYS,
+    XY5_RESPONSE_KEYS,
+)
 
 FIXTURES = Path(__file__).parents[1] / "fixtures"
 #: Fields DEF10 added to a response: the new section, my defaults' new entries, a style's new
@@ -46,6 +54,7 @@ NEW_INDICATORS = {
     *LK1_IDS,
     *LK2_IDS,
     *LK3_IDS,
+    *LK4_IDS,
 }
 NEW = {
     "higher_interval",  # LP8
