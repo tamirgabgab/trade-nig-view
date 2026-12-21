@@ -101,3 +101,57 @@ test('squeeze and trend quality: Squeeze, Choppiness, Vortex and Efficiency Rati
     },
   );
 });
+
+test('classic momentum: Stochastic RSI, CMO, Ultimate, TRIX, KST, Coppock, Chandelier Exit (LK3)', async ({
+  page,
+}) => {
+  await freshStart(page);
+  await expect(page.getByLabel('Price legend')).toContainText('Apple Inc. · 1D · NASDAQ');
+
+  await demoStep(
+    page,
+    '1712',
+    'Stochastic RSI, Chande MO, Ultimate Oscillator, TRIX, KST and Coppock, each in its pane',
+    async () => {
+      await addIndicator(page, 'stochastic rsi', 'Stochastic RSI');
+      const k = await legendNumber(page, 'Stoch RSI 3 3 14 14', 'k');
+      expect(k).toBeGreaterThanOrEqual(0);
+      expect(k).toBeLessThanOrEqual(100);
+      await addIndicator(page, 'chande momentum', 'Chande Momentum Oscillator');
+      const cmo = await legendNumber(page, 'ChandeMO 9', 'cmo');
+      expect(Math.abs(cmo)).toBeLessThanOrEqual(100);
+      await addIndicator(page, 'ultimate', 'Ultimate Oscillator');
+      const uo = await legendNumber(page, 'UO 7 14 28', 'uo');
+      expect(uo).toBeGreaterThanOrEqual(0);
+      expect(uo).toBeLessThanOrEqual(100);
+      await addIndicator(page, 'trix', 'TRIX');
+      await expect(pane(page, 'TRIX 18').locator('[data-output="trix"]')).toHaveText(/\d/);
+      await addIndicator(page, 'know sure', 'Know Sure Thing');
+      await expect(pane(page, 'KST 10 15 20 30 10 10 10 15 9')).toBeVisible();
+      await addIndicator(page, 'coppock', 'Coppock Curve');
+      await expect(pane(page, 'Coppock 10 14 11').locator('[data-output="coppock"]')).toHaveText(
+        /\d/,
+      );
+    },
+  );
+
+  await demoStep(
+    page,
+    '1713',
+    'Chandelier Exit on the price: a trailing stop and its direction, 1 long or −1 short',
+    async () => {
+      await addIndicator(page, 'chandelier', 'Chandelier Exit');
+      const row = page
+        .getByRole('list', { name: 'Indicators on the chart' })
+        .getByRole('listitem')
+        .filter({ hasText: 'CE 22 3' });
+      const direction = row.locator('[data-output="direction"]');
+      await expect(direction).toHaveText(/\d/);
+      const side = Number(((await direction.textContent()) ?? '').replace('−', '-'));
+      expect([-1, 1]).toContain(side);
+      await expect(row.locator(`[data-output="${side === 1 ? 'long' : 'short'}"]`)).toHaveText(
+        /\d/,
+      );
+    },
+  );
+});

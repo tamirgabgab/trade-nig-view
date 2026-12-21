@@ -110,6 +110,23 @@ class TaLib(Protocol):
         accelerationshort: float,
         accelerationmaxshort: float,
     ) -> FloatArray: ...
+    def STOCHRSI(  # noqa: N802
+        self,
+        real: FloatArray,
+        timeperiod: int,
+        fastk_period: int,
+        fastd_period: int,
+        fastd_matype: int,
+    ) -> tuple[FloatArray, FloatArray]: ...
+    def ULTOSC(  # noqa: N802
+        self,
+        high: FloatArray,
+        low: FloatArray,
+        close: FloatArray,
+        timeperiod1: int,
+        timeperiod2: int,
+        timeperiod3: int,
+    ) -> FloatArray: ...
 
 
 def load_talib() -> tuple[TaLib | None, str]:

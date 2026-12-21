@@ -164,6 +164,9 @@ weeks.
   the whole Bollinger Bands fit inside it (a quiet stretch).
 - [Supertrend](learn:supertrend): a trailing stop line a multiple of the ATR from the price, green below it in an
   up trend and red above it in a down trend.
+- [Chandelier Exit](learn:chandelier-exit): a trailing stop 3 ATR (22) from the highest or lowest close, green
+  under the bars while long and red over them while short, with Buy and Sell where it flips; alerts read its
+  direction (1, −1).
 - [Parabolic SAR](learn:parabolic-sar): a trailing stop drawn as dots, under the bars in an up trend and over them
   in a down trend, that flips to the other side when the price crosses it.
 - [Ichimoku Cloud](learn:ichimoku): the Conversion and Base lines (midpoints of the last 9 and 26 bars' ranges), the
@@ -179,6 +182,8 @@ moves went one way, or how a fast average sits against a slow one. Its levels (R
 the oscillator, not of the price.
 
 - [RSI](learn:rsi), [Stochastic](learn:stochastic), [MACD](learn:macd).
+- [Stochastic RSI](learn:stochastic-rsi): the Stochastic of the RSI, where the RSI sits in its own range of the
+  last 14 bars, 0 to 100 (K and D, levels 80 and 20).
 - [ADX / DMI](learn:adx): how strong the trend is (ADX, under 20 none, over 25 one), and which side leads (+DI
   against -DI).
 - [CCI](learn:cci): how far the price is from its average in mean deviations (±100 the usual band), with its
@@ -196,6 +201,13 @@ the oscillator, not of the price.
   the earlier highs (VI−), each as a share of the true range; VI+ above VI− is an up trend.
 - [Efficiency Ratio](learn:efficiency-ratio): the net move of the last 10 bars over the path walked, 0 (no
   progress) to 1 (a straight line), with no direction; KAMA's ratio on its own.
+- [Chande Momentum Oscillator](learn:chande-momentum): the gains less the losses of the last 9 bars over their
+  sum, −100 to +100 (Chande's ±50 levels).
+- [Ultimate Oscillator](learn:ultimate-oscillator): buying pressure over the true range on 7, 14 and 28 bars,
+  weighted 4, 2 and 1, 0 to 100 (levels 70 and 30).
+- [TRIX](learn:trix): the change of a triple EMA (18) of the log close, about basis points a bar, around 0.
+- [Know Sure Thing](learn:kst): four smoothed rates of change (10 to 30 bars) weighted 1 to 4, with a signal line.
+- [Coppock Curve](learn:coppock): a WMA of a 14- and an 11-bar rate of change, built for monthly bars.
 - [Forecast: P(up)](learn:forecast-probability): the chance, estimated from the past, that the close is higher in
   a few bars.
 
