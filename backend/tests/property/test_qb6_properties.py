@@ -180,6 +180,7 @@ BENCHMARKED = {
     "beta_vs": {"benchmark": "SPY", "length": 5},
     "corr_vs": {"benchmark": "SPY", "length": 5},
     "rel_strength": {"benchmark": "SPY", "show": "slope", "slope_length": 4},
+    "rotation": {"benchmark": "SPY", "strength": 5, "momentum": 3, "normalized": True},
 }
 
 

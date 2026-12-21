@@ -1041,7 +1041,7 @@ conditions seen as lanes, a phase plane and a gate editor. Every existing number
 - [x] LK2 — Squeeze, Choppiness Index, Vortex, Efficiency Ratio (2026-12-21)
 - [x] LK3 — Classic momentum: Stochastic RSI, TRIX, KST, Coppock, CMO, Ultimate Oscillator, Chandelier Exit (2026-12-21)
 - [x] LK4 — Rolling statistics: skew, kurtosis, autocorrelation, volatility of volatility, rolling Sharpe, drawdown (2026-12-21, ADR 0213)
-- [ ] LK5 — Relative rotation: RS-Ratio and RS-Momentum, and a quadrant view of a watchlist with trails
+- [x] LK5 — Relative rotation: a watchlist on the Sectors › Rotation map with trails, distances in each symbol's own moves, and the Rotation indicator (2026-12-21, ADR 0214)
 - [ ] LK6 — Time and sequence in the expression language: bars_since, count, within, then, if, percentile_rank,
   sign, clip
 - [ ] LK7 — Gates and hysteresis: at_least (k of n), a weighted score, a Schmitt trigger and "held for k bars"

@@ -3143,8 +3143,9 @@ export interface paths {
         /**
          * Get Rotation
          * @description Where each sector's ETF stands against the market (or each member of ``group`` against
-         *     its benchmark): relative strength :math:`X` and relative momentum :math:`Y` around 100,
-         *     with a trail of its last ``points`` positions, ``step`` bars apart.
+         *     its benchmark, or each symbol of ``watchlist`` against the market): relative strength
+         *     :math:`X` and relative momentum :math:`Y` around 100, with a trail of its last ``points``
+         *     positions, ``step`` bars apart.
          */
         get: operations["get_rotation_api_sectors_rotation_get"];
         put?: never;
@@ -24829,6 +24830,16 @@ export interface components {
             trail: number;
             /** Points */
             points: components["schemas"]["RotationPoint"][];
+            /**
+             * Normalized
+             * @description Distances from 100 are in each symbol's own typical one-day moves
+             */
+            normalized: boolean;
+            /**
+             * Converted
+             * @description Symbols in another currency, by display name: taken to dollars, so their moves carry the exchange rate's
+             */
+            converted: string[];
             /** Survivorship */
             survivorship: boolean;
             /** Missing */
@@ -39058,11 +39069,15 @@ export interface operations {
         parameters: {
             query?: {
                 group?: string | null;
+                /** @description Instead of a group */
+                watchlist?: string | null;
                 strength?: number;
                 momentum?: number;
                 points?: number;
                 step?: number;
                 basis?: "total" | "price";
+                /** @description Distances from 100 in each symbol's own typical moves */
+                normalized?: boolean;
             };
             header?: never;
             path?: never;

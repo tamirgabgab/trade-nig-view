@@ -89,7 +89,7 @@ SPARSE_LINES = {
     ("chandelier", "short"),
 }
 #: Reads other symbols' bars (QB1): run with planted benchmarks.
-PEERS = {"residual_mr", "beta_vs", "corr_vs", "rel_strength"}
+PEERS = {"residual_mr", "beta_vs", "corr_vs", "rel_strength", "rotation"}
 #: One bar of each hour of the day every 24 bars: 600 bars hold 25 of each, so RVOL over 30 of
 #: them has no value yet (empty, not wrong).
 SHORT_HISTORY = {"rvol"}

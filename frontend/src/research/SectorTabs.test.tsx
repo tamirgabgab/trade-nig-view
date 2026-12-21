@@ -89,6 +89,8 @@ const rotation = (url: URL) => {
       },
       { ...named('NEW'), x: null, y: null, quadrant: null, trail: [] },
     ],
+    normalized: url.searchParams.get('normalized') === 'true',
+    converted: url.searchParams.has('watchlist') ? ['TEVA'] : [],
     survivorship: group !== null,
     missing: [],
     failed: [],
@@ -286,6 +288,60 @@ describe('the Rotation tab', () => {
     await user.selectOptions(screen.getByRole('combobox', { name: 'Momentum over' }), '10');
     expect(await screen.findByText(/its own average of 126 sessions/)).toBeInTheDocument();
     expect(last('/rotation')?.get('momentum')).toBe('10');
+  });
+
+  it("maps a watchlist against SPY, in each symbol's own moves on request (LK5)", async () => {
+    const asked: URLSearchParams[] = [];
+    const lists = [
+      { name: 'Mine', revision: 3, updated_at: '', sections: [{ title: 'A', symbols: ['XLK'] }] },
+    ];
+    stubApi({
+      '/api/watchlists': { body: { watchlists: lists } },
+      '/api/sectors/returns': { body: SECTORS },
+      '/api/sectors/rotation': (url: URL) => {
+        asked.push(url.searchParams);
+        return jsonResponse(rotation(url));
+      },
+    });
+    const user = await open('Rotation');
+    const set = screen.getByRole('combobox', { name: 'Set' });
+    await within(set).findByRole('option', { name: 'Mine' });
+    await user.selectOptions(set, 'Mine');
+    // The list by its name, not as a group; no warning about today's leaders; the currency said.
+    expect(await screen.findByText(/TEVA: taken to dollars/)).toBeInTheDocument();
+    expect(asked.at(-1)?.get('watchlist')).toBe('Mine');
+    expect(asked.at(-1)?.has('group')).toBe(false);
+    expect(screen.queryByText(/Survivorship/)).not.toBeInTheDocument();
+    expect(screen.queryByText(/typical one-day moves/)).not.toBeInTheDocument();
+
+    await user.click(screen.getByRole('checkbox', { name: "In each symbol's own moves" }));
+    expect(await screen.findByText(/typical one-day moves/)).toBeInTheDocument();
+    expect(asked.at(-1)?.get('normalized')).toBe('true');
+  });
+
+  it('shows the trail of the followed symbol alone on a crowded map (LK5)', async () => {
+    const many = Array.from({ length: 26 }, (_, k) => ({
+      ...named(`S${String(k)}`),
+      x: 101,
+      y: 102,
+      quadrant: 'leading',
+      trail: [
+        { time: '2026-11-13', x: 100.5, y: 101 },
+        { time: '2026-11-20', x: 101, y: 102 },
+      ],
+    }));
+    stubApi({
+      '/api/sectors/returns': { body: SECTORS },
+      '/api/sectors/rotation': (url: URL) => jsonResponse({ ...rotation(url), points: many }),
+    });
+    const user = await open('Rotation');
+    const map = await screen.findByRole('img', { name: /^Rotation against SPY/ });
+    const line = (symbol: string) =>
+      map.querySelector<SVGLineElement>(`[data-symbol="${symbol}"] line`)?.style.opacity;
+    expect(line('S3')).toBe('0');
+    await user.click(screen.getByRole('button', { name: 'S3' }));
+    expect([line('S3'), line('S4')]).toEqual(['', '0']);
+    expect(screen.getByText(/with more than 25 symbols/)).toBeInTheDocument();
   });
 
   it('replays the trail from its first day, stops at the last, and follows a symbol (G4)', async () => {

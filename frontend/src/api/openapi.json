@@ -8601,7 +8601,7 @@
           "sectors"
         ],
         "summary": "Get Rotation",
-        "description": "Where each sector's ETF stands against the market (or each member of ``group`` against\nits benchmark): relative strength :math:`X` and relative momentum :math:`Y` around 100,\nwith a trail of its last ``points`` positions, ``step`` bars apart.",
+        "description": "Where each sector's ETF stands against the market (or each member of ``group`` against\nits benchmark, or each symbol of ``watchlist`` against the market): relative strength\n:math:`X` and relative momentum :math:`Y` around 100, with a trail of its last ``points``\npositions, ``step`` bars apart.",
         "operationId": "get_rotation_api_sectors_rotation_get",
         "parameters": [
           {
@@ -8621,6 +8621,26 @@
               ],
               "title": "Group"
             }
+          },
+          {
+            "name": "watchlist",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 60
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Instead of a group",
+              "title": "Watchlist"
+            },
+            "description": "Instead of a group"
           },
           {
             "name": "strength",
@@ -8683,6 +8703,18 @@
               "default": "total",
               "title": "Basis"
             }
+          },
+          {
+            "name": "normalized",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "boolean",
+              "description": "Distances from 100 in each symbol's own typical moves",
+              "default": false,
+              "title": "Normalized"
+            },
+            "description": "Distances from 100 in each symbol's own typical moves"
           }
         ],
         "responses": {
@@ -58101,6 +58133,19 @@
             "type": "array",
             "title": "Points"
           },
+          "normalized": {
+            "type": "boolean",
+            "title": "Normalized",
+            "description": "Distances from 100 are in each symbol's own typical one-day moves"
+          },
+          "converted": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Converted",
+            "description": "Symbols in another currency, by display name: taken to dollars, so their moves carry the exchange rate's"
+          },
           "survivorship": {
             "type": "boolean",
             "title": "Survivorship"
@@ -58129,6 +58174,8 @@
           "step",
           "trail",
           "points",
+          "normalized",
+          "converted",
           "survivorship",
           "missing",
           "failed"

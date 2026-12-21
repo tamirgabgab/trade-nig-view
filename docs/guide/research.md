@@ -136,15 +136,21 @@ momentum) is above 100 when $X$ is rising. The four quadrants around (100, 100) 
 **weakening** ($X$ above, $Y$ below), **lagging** (both below) and **improving** ($X$ below, $Y$ above). This is
 ChartLab's own formula, not the published Relative Rotation Graph's, and its numbers are not comparable with it.
 
-- **Set:** **The sector ETFs** against SPY (the default), or a group's members against its ETF or index.
+- **Set:** **The sector ETFs** against SPY (the default), a group's members against its ETF or index, or one of your
+  watchlists, always against SPY (SPY itself is the centre). A symbol in another currency is taken to dollars first, so
+  its move holds the exchange rate's too; the line under the map names it.
 - **Strength over:** $n$ = 21, 63 (the default) or 126 sessions. **Momentum over:** $m$ = 10, 21 (the default) or
   42 sessions.
-- Each symbol has a trail of 8 points, 5 sessions apart, ending at its last bar.
+- **In each symbol's own moves:** counts the distance from 100 in the symbol's own typical one-day moves against the
+  benchmark, so a quiet fund and a wild stock compare: 102 is two such moves above. The quadrants do not change.
+- Each symbol has a trail of 8 points, 5 sessions apart, ending at its last bar. With more than 25 symbols
+  only the one you point at or follow shows its trail.
 - **Replay the trail:** **Play** walks the trail day by day (**Pause** stops it); **Day of the trail** jumps to a
   day. It stops at the last day.
 - **A symbol** in the table **Rotation by symbol**: follows it on the chart (click again to stop). A click on a
   head in the chart follows it too.
-- More in [Sector rotation](learn:sector-rotation).
+- More in [Sector rotation](learn:sector-rotation); the same two numbers under a chart are the indicator
+  [Rotation](learn:relative-rotation).
 
 ## Breadth
 

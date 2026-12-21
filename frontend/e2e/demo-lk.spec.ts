@@ -194,3 +194,42 @@ test('rolling statistics: skewness, kurtosis, autocorrelation, VoV, Sharpe and d
     },
   );
 });
+
+test('demo LK5: rotation of a watchlist, and on the chart', async ({ page }) => {
+  await freshStart(page);
+  await demoStep(
+    page,
+    '1720',
+    "Your watchlist on the rotation map against SPY, then in each symbol's own moves",
+    async () => {
+      await page.getByRole('button', { name: 'Sectors', exact: true }).click();
+      const research = page.getByRole('region', { name: 'Sectors', exact: true });
+      await research.getByRole('tab', { name: 'Rotation' }).click();
+      await research.getByRole('combobox', { name: 'Set' }).selectOption({ label: 'Default' });
+      const rows = research.getByRole('table', { name: 'Rotation by symbol' });
+      const quadrants = rows.locator('tbody td:last-child');
+      await expect(rows.getByRole('row', { name: /^AAPL/ })).toContainText(
+        /Leading|Weakening|Lagging|Improving/,
+      );
+      const before = await quadrants.allTextContents();
+      await research.getByRole('checkbox', { name: "In each symbol's own moves" }).check();
+      await expect(research.getByText(/typical one-day moves/)).toBeVisible();
+      expect(await quadrants.allTextContents()).toEqual(before);
+      await research.getByRole('button', { name: 'Play' }).click();
+      await expect(research.getByRole('button', { name: 'Pause' })).toBeVisible();
+    },
+  );
+  await demoStep(
+    page,
+    '1721',
+    'The same two numbers on the chart, with the quadrant as 1 to 4 in the legend',
+    async () => {
+      await page.getByRole('button', { name: 'Chart', exact: true }).click();
+      await addIndicator(page, 'rotation', 'Rotation');
+      const strength = await legendNumber(page, 'Rotation 63 21', 'strength');
+      const momentum = await legendNumber(page, 'Rotation 63 21', 'momentum');
+      const quadrant = await legendNumber(page, 'Rotation 63 21', 'quadrant');
+      expect(quadrant).toBe(strength >= 100 ? (momentum >= 100 ? 1 : 2) : momentum >= 100 ? 4 : 3);
+    },
+  );
+});

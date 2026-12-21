@@ -64,6 +64,7 @@ from app.indicators import (
     residual_mr,
     roc,
     rolling_sharpe,
+    rotation,
     rsi,
     rvol,
     skew,
@@ -178,6 +179,7 @@ CATALOG: dict[str, IndicatorSpec] = {
         beta_vs.SPEC,
         corr_vs.SPEC,
         rel_strength.SPEC,
+        rotation.SPEC,
         expr.SPEC,
         expr.PRICE_SPEC,
     )

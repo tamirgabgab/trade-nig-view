@@ -167,7 +167,7 @@ user's machine.
 - **Crypto**: BTC, ETH and SOL against the dollar on UTC days, every day of the week; daily bars from Yahoo, intraday
   bars and the live price (the quotes' midpoint) from Alpaca's crypto data, seconds charts from the quotes, the
   spread by hour, and live tiles first on the Markets page.
-- **86 indicators**, picked in a dialog of groups, favourites and recently used, with a preview of each on the
+- **87 indicators**, picked in a dialog of groups, favourites and recently used, with a preview of each on the
   chart's last bars; each verified like a DUT: a scalar golden model on every bar, TA-Lib where it applies, and
   property tests including no lookahead.
 - 20+ drawing tools (trend lines, Fibonacci, channels, ranges, XABCD and head-and-shoulders patterns, a trade plan),
@@ -629,8 +629,8 @@ user's machine.
   of its last sessions (a Tel Aviv share against its index, or against SPY in dollars); a map of every member as a
   tile grouped by sector and coloured by its return; a correlation matrix of daily returns on a diverging scale and
   any pair over time; a rotation map (relative strength against relative momentum, each sector with its trail, by a
-  documented formula of ChartLab's own, and a player that replays the trails day by day); and breadth (the share of members above their 50-
-  and 200-day averages, an advance/decline line); and residuals (QB1, ADR 0142): each US stock's betas against SPY
+  documented formula of ChartLab's own, a watchlist's symbols too, and a player that replays the trails day by day);
+  and breadth (the share of members above their 50- and 200-day averages, an advance/decline line); and residuals (QB1, ADR 0142): each US stock's betas against SPY
   and its sector ETF, R², its residual's half-life and s-score, the candidates marked and any stock's s-score and
   cumulative residual over time; and optimal weights (QB2a, ADR 0143): the in-sample efficient frontier of a set
   with 1/N, minimum variance, the mean-variance optimum, tangency, ERC and HRP, each walked forward against 1/N with
@@ -691,6 +691,9 @@ user's machine.
   Excel and pandas), their lag-1 autocorrelation with its 95 % noise band, the volatility of the volatility, the
   rolling Sharpe ratio (the backtest's definition) and the drawdown from the window's peak; checked against pandas,
   and all readable in alerts and the screener.
+- **Rotation** (LK5, ADR 0214): a symbol's relative strength and relative momentum against a benchmark on its chart, by
+  the Sectors map's own function, with the quadrant as a number an alert can read. The map takes any of your
+  watchlists against SPY (a share in shekels in dollars), and can count distances in each symbol's own typical moves.
 - **Ranking across stocks** (QB8, ADR 0155): Agents › Ranking tests the s-score, the 12-1 momentum, the 52-week
   high's nearness and the beta over the research universe, point in time (each feature's daily rank-IC by horizon
   with Newey-West, its quantiles net of costs, each a trial), and gates the board on one composite whose directions

@@ -13,8 +13,9 @@ from fastapi.testclient import TestClient
 
 from app.main import create_app
 from tests.api.conftest import E2E_DATA
-from tests.api.test_sectors import LAST, Row, closes
+from tests.api.test_sectors import LAST, RATE_SYMBOL, Row, app_with, closes, rate_on
 from tests.conftest import IsolatedSettings
+from tests.golden.lk5_models import golden_normalized
 from tests.golden.sector_models import (
     golden_advance_decline,
     golden_breadth_above,
@@ -175,6 +176,110 @@ def test_a_groups_members_rotate_around_its_benchmark(e2e_client: TestClient) ->
     x, _ = golden_rotation(teva, index, 63, 21)
     assert point(tel_aviv, "TEVA.TA")["x"] == pytest.approx(x[-1], rel=1e-9)
     assert e2e_client.get("/api/sectors/rotation", params={"group": "Nope"}).status_code == 404
+
+
+def save_list(client: TestClient, name: str, *sections: list[str]) -> None:
+    body = {
+        "revision": 0,
+        "sections": [{"title": f"S{k}", "symbols": s} for k, s in enumerate(sections)],
+    }
+    assert client.put(f"/api/watchlists/{name}", json=body).status_code == 200
+
+
+def test_a_watchlists_symbols_rotate_around_the_market(e2e_client: TestClient) -> None:
+    save_list(e2e_client, "Mine", ["AAPL", "SPY"], ["BTC-USD", "^GSPC"])
+    body = e2e_client.get("/api/sectors/rotation", params={"watchlist": "Mine"}).json()
+    assert (body["benchmark"]["symbol"], body["basis"]) == ("SPY", "total")
+    # The market is the centre, not a point; the user's list is no choice of today's leaders.
+    assert [p["symbol"] for p in body["points"]] == ["AAPL", "BTC-USD", "^GSPC"]
+    assert (body["survivorship"], body["normalized"], body["converted"]) == (False, False, [])
+    # A crypto on the market's days; an index, which pays no dividends, by price on both sides.
+    for symbol, stem, column in (
+        ("AAPL", "AAPL", "adj_close"),
+        ("BTC-USD", "BTC-USD", "adj_close"),
+        ("^GSPC", "_GSPC", "close"),
+    ):
+        _, (price, spy) = aligned([stem, "SPY"], column)
+        x, y = golden_rotation(price, spy, 63, 21)
+        got = point(body, symbol)
+        assert (got["x"], got["y"]) == pytest.approx((x[-1], y[-1]), rel=1e-9)
+    # The list of every day before one is saved has a map too; a name that is not there has none,
+    # and an account's holdings are never read here.
+    for name in ("Nope", "Holdings: Real"):
+        missing = e2e_client.get("/api/sectors/rotation", params={"watchlist": name})
+        assert (missing.status_code, missing.json()["code"]) == (404, "unknown_group")
+
+
+def test_the_unsaved_default_list_has_a_map(tmp_path: Path) -> None:
+    universe = (
+        "[[symbols]]"
+        + (E2E_DATA / "universe.toml").read_text(encoding="utf-8").split("[[symbols]]")[2]
+    )
+    with app_with(tmp_path, "", rate=False, base=universe) as client:  # SPY alone: no seeds
+        assert client.get("/api/watchlists").json()["watchlists"][0]["revision"] == 0
+        response = client.get("/api/sectors/rotation", params={"watchlist": "Default"})
+        assert (response.status_code, response.json()["points"]) == (200, [])
+
+
+def test_the_normalised_map_keeps_every_quadrant(e2e_client: TestClient) -> None:
+    plain = e2e_client.get("/api/sectors/rotation").json()
+    own = e2e_client.get("/api/sectors/rotation", params={"normalized": True}).json()
+    assert own["normalized"]
+    _, (xlk, spy) = aligned(["XLK", "SPY"])
+    x, y = golden_normalized(xlk, spy, 63, 21)
+    got = point(own, "XLK")
+    assert (got["x"], got["y"]) == pytest.approx((x[-1], y[-1]), rel=1e-9)
+    assert got["x"] != point(plain, "XLK")["x"]
+    assert [p["quadrant"] for p in own["points"]] == [p["quadrant"] for p in plain["points"]]
+
+
+def test_a_share_in_shekels_is_taken_to_dollars_against_the_market(tmp_path: Path) -> None:
+    with app_with(tmp_path, RATE_SYMBOL, rate=True) as client:
+        save_list(client, "Mine", ["TEVA.TA", "ILS=X"])
+        body = client.get("/api/sectors/rotation", params={"watchlist": "Mine"}).json()
+        days, (teva, spy) = aligned(["TEVA.TA", "SPY"])
+        kept = [k for k, d in enumerate(days) if d.weekday() < 5]  # the rate's days
+        dollars = [teva[k] / round(rate_on(days[k]), 6) for k in kept]
+        x, y = golden_rotation(dollars, [spy[k] for k in kept], 63, 21)
+        got = point(body, "TEVA.TA")
+        assert (got["x"], got["y"]) == pytest.approx((x[-1], y[-1]), rel=1e-9)
+        assert body["converted"] == [got["display"]]  # the rate itself is a price as it is
+        assert point(body, "ILS=X")["x"] is not None
+
+
+def test_without_the_rate_a_share_in_shekels_has_no_place(e2e_client: TestClient) -> None:
+    save_list(e2e_client, "Mine", ["TEVA.TA", "AAPL"])
+    body = e2e_client.get("/api/sectors/rotation", params={"watchlist": "Mine"}).json()
+    assert (point(body, "TEVA.TA")["x"], body["converted"]) == (None, [])
+    assert point(body, "AAPL")["x"] is not None
+
+
+@pytest.mark.parametrize("adjusted", [True, False])
+@pytest.mark.parametrize("normalized", [True, False])
+def test_the_indicator_is_the_maps_point_on_the_charts_prices(
+    e2e_client: TestClient, adjusted: bool, normalized: bool
+) -> None:
+    """Against SPY: ADJ on is the map's total return, off its price return. The map reads the
+    newest 1200 bars and the chart all of them, so the averages' seeds differ; after a thousand
+    bars that is below the tenth digit."""
+    save_list(e2e_client, "Mine", ["AAPL"])
+    basis = "total" if adjusted else "price"
+    params = {"watchlist": "Mine", "basis": basis, "normalized": normalized}
+    got = point(e2e_client.get("/api/sectors/rotation", params=params).json(), "AAPL")
+    drawn = e2e_client.post(
+        "/api/indicators/compute",
+        json={
+            "id": "rotation",
+            "symbol": "AAPL",
+            "adjusted": adjusted,
+            "params": {"benchmark": "SPY", "normalized": normalized},
+        },
+    ).json()["outputs"]
+    last = {name: values[-1] for name, values in drawn.items()}
+    assert (last["strength"], last["momentum"]) == pytest.approx((got["x"], got["y"]), rel=1e-9)
+    assert ["leading", "weakening", "lagging", "improving"][int(last["quadrant"]) - 1] == got[
+        "quadrant"
+    ]
 
 
 # ---------------------------------------------------------------- breadth

@@ -10,6 +10,9 @@ import styles from './Research.module.css';
 
 const PAD = 34;
 const HEIGHT = 640;
+/** Above this many symbols only the one pointed at or followed shows its trail (a watchlist holds up
+ *  to 200). */
+export const CROWDED = 25;
 const CORNERS = [
   ['Improving', 'start', 'top'],
   ['Leading', 'end', 'top'],
@@ -67,6 +70,7 @@ export function RotationChart({
   const x = scale([100 - half, 100 + half], [PAD, right]);
   const y = scale([100 - half, 100 + half], [bottom, PAD]);
   const tick = Math.max(Math.round(half / 2), 1);
+  const crowded = points.length > CROWDED;
   const shown = (time: string) => until === null || time <= until;
   const isLit = (symbol: string) => symbol === active || symbol === followed;
   const lit = placed.find((p) => p.symbol === (active ?? followed));
@@ -158,7 +162,7 @@ export function RotationChart({
               const on = isLit(p.symbol);
               const faded = followed !== null && !on;
               const hidden = (time: string): CSSProperties | undefined =>
-                shown(time) ? undefined : { opacity: 0, pointerEvents: 'none' };
+                shown(time) && (on || !crowded) ? undefined : { opacity: 0, pointerEvents: 'none' };
               return (
                 <g
                   key={p.symbol}

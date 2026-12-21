@@ -1,3 +1,5 @@
+import type { ReactNode } from 'react';
+
 import { TREND_WINDOW, useSectorReturns } from '../api/sectors.ts';
 import styles from './Research.module.css';
 
@@ -10,12 +12,15 @@ export function GroupSelect({
   all,
   value,
   onChange,
+  children,
 }: {
   label: string;
   /** The name of the default set, e.g. "The sector ETFs". */
   all: string;
   value: string;
   onChange: (group: string) => void;
+  /** More options of one tab, after the groups. */
+  children?: ReactNode;
 }) {
   const groups = useSectorReturns('total', TREND_WINDOW).data?.groups ?? [];
   return (
@@ -33,6 +38,7 @@ export function GroupSelect({
             {g.name}
           </option>
         ))}
+        {children}
       </select>
     </label>
   );

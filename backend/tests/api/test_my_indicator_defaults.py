@@ -24,6 +24,7 @@ from tests.snapshots import (
     LK2_IDS,
     LK3_IDS,
     LK4_IDS,
+    LK5_IDS,
     XY5_IDS,
     XY5_OUTPUT_KEYS,
     XY5_RESPONSE_KEYS,
@@ -55,6 +56,7 @@ NEW_INDICATORS = {
     *LK2_IDS,
     *LK3_IDS,
     *LK4_IDS,
+    *LK5_IDS,
 }
 NEW = {
     "higher_interval",  # LP8

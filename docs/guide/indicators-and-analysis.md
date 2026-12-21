@@ -287,6 +287,9 @@ benchmark has no bar the value is empty, never a guess.
 - [Correlation](learn:corr-vs): how closely the two move together, from -1 to 1.
 - [Relative Strength](learn:rel-strength): the price over the benchmark's, rising while the symbol does better;
   or its change over the last 63 bars.
+- [Rotation](learn:relative-rotation): how strong the symbol is against the benchmark and whether that strength is
+  growing, both around 100, with the quadrant as a number in the legend (1 leading, 2 weakening, 3 lagging,
+  4 improving) that an alert can read.
 
 Other learn pages explain the ideas behind them: [Bars and sessions](learn:bars-and-sessions),
 [Adjusted prices](learn:adjusted-prices), [Look-ahead and replay](learn:lookahead-and-replay),

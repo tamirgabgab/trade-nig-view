@@ -50,7 +50,7 @@ def test_a_crypto_reads_spy_on_its_trading_days_only() -> None:
     same(rs.run(crypto, slope, peers=peers)["slope"], [NAN, NAN, NAN, NAN])
 
 
-@pytest.mark.parametrize("name", ["beta_vs", "corr_vs", "rel_strength"])
+@pytest.mark.parametrize("name", ["beta_vs", "corr_vs", "rel_strength", "rotation"])
 def test_the_same_calendar_gives_the_same_values(name: str) -> None:
     rng = np.random.default_rng(3)
     stock = closes((100 * np.exp(np.cumsum(rng.normal(0, 0.01, 80)))).tolist())
@@ -58,6 +58,8 @@ def test_the_same_calendar_gives_the_same_values(name: str) -> None:
     spec, params = CATALOG[name], {"benchmark": "SPY", "length": 10}
     if name == "rel_strength":
         params = {"benchmark": "SPY", "show": "slope", "slope_length": 10}
+    elif name == "rotation":
+        params = {"benchmark": "SPY", "strength": 10, "momentum": 5}
     plain = spec.run(stock, params, peers={"SPY": bench})
     for interval in (Interval.D1, Interval.H1):  # intraday: always the bars' own times
         common = spec.run(stock, params, peers={"SPY": bench}, interval=interval)
