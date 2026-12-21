@@ -1,11 +1,10 @@
 """Israel's capital-gains rules for an individual's securities, as the market account applies them
 when it taxes as it goes (M4, ADR 0096). Defaults to start from, not tax advice.
 
-Every rule below is quoted from an official Israel Tax Authority document, read on 2026-12-03
-(``RULES`` holds each with its source; ``verified`` is False where the text is historical or the
-statute itself was not read). The statute's own text (the Income Tax Ordinance's sections 88,
-91, 92 and 125B) was not reachable from the session that read them: the circulars and forms
-paraphrase and apply it.
+Every rule below is quoted from an official document, read on 2026-12-03 or 2026-12-21 (``RULES``
+holds each with its source; ``verified`` is False where the text is historical). Of the statute
+itself, sections 89, 92, 125B1 and 205A of the Income Tax Ordinance were read; for the rest the
+circulars and forms paraphrase and apply it.
 
 **One sale** (a piece: the units of one lot sold on one day). Proceeds :math:`P` after the sell
 commission, the original cost :math:`C` with its buy commission (form 1325, notes 3 and 5), the

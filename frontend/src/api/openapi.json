@@ -13808,6 +13808,45 @@
         }
       }
     },
+    "/api/ledger/securities": {
+      "put": {
+        "tags": [
+          "ledger"
+        ],
+        "summary": "Save Securities",
+        "description": "What the user says each symbol is to the tax; the symbols not sent stay as they are.",
+        "operationId": "save_securities_api_ledger_securities_put",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "additionalProperties": {
+                  "$ref": "#/components/schemas/LedgerIssuer"
+                },
+                "type": "object",
+                "title": "Body"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/ledger/carried-loss": {
       "put": {
         "tags": [
@@ -40735,6 +40774,18 @@
             ],
             "title": "Tax Base"
           },
+          "losses": {
+            "$ref": "#/components/schemas/LossSettings",
+            "description": "What the years did with their losses (Settings)"
+          },
+          "securities": {
+            "items": {
+              "$ref": "#/components/schemas/LedgerSecurity"
+            },
+            "type": "array",
+            "title": "Securities",
+            "description": "What each security ever traded is to the tax, by symbol"
+          },
           "not_modelled": {
             "items": {
               "type": "string"
@@ -40758,10 +40809,43 @@
           "years",
           "carried_loss",
           "tax_base",
+          "losses",
+          "securities",
           "not_modelled",
           "warnings"
         ],
         "title": "LedgerIncome"
+      },
+      "LedgerIssuer": {
+        "properties": {
+          "kind": {
+            "type": "string",
+            "enum": [
+              "share",
+              "fund"
+            ],
+            "title": "Kind",
+            "description": "A share, or a fund (an ETF is one)"
+          },
+          "country": {
+            "type": "string",
+            "enum": [
+              "IL",
+              "US",
+              "other"
+            ],
+            "title": "Country",
+            "description": "Where its issuer is, not where it trades"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "kind",
+          "country"
+        ],
+        "title": "LedgerIssuer",
+        "description": "What a security is to the tax (RM0)."
       },
       "LedgerLot": {
         "properties": {
@@ -41615,6 +41699,59 @@
           "historical"
         ],
         "title": "LedgerRiskLine"
+      },
+      "LedgerSecurity": {
+        "properties": {
+          "kind": {
+            "type": "string",
+            "enum": [
+              "share",
+              "fund"
+            ],
+            "title": "Kind",
+            "description": "A share, or a fund (an ETF is one)"
+          },
+          "country": {
+            "type": "string",
+            "enum": [
+              "IL",
+              "US",
+              "other"
+            ],
+            "title": "Country",
+            "description": "Where its issuer is, not where it trades"
+          },
+          "symbol": {
+            "type": "string",
+            "title": "Symbol"
+          },
+          "name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Name"
+          },
+          "checked": {
+            "type": "boolean",
+            "title": "Checked",
+            "description": "False: the app's suggestion, not confirmed"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "kind",
+          "country",
+          "symbol",
+          "name",
+          "checked"
+        ],
+        "title": "LedgerSecurity"
       },
       "LedgerSplit": {
         "properties": {
@@ -43152,6 +43289,44 @@
           "profit"
         ],
         "title": "LivePosition"
+      },
+      "LossSettings": {
+        "properties": {
+          "set_off": {
+            "type": "boolean",
+            "title": "Set Off",
+            "description": "Losses against gains; off: every gain is taxed whole",
+            "default": true
+          },
+          "foreign_first": {
+            "type": "boolean",
+            "title": "Foreign First",
+            "description": "A loss from abroad first against gains and dividends from abroad",
+            "default": true
+          },
+          "dividends": {
+            "type": "boolean",
+            "title": "Dividends",
+            "description": "Also against the year's dividends (their tax is back)",
+            "default": true
+          },
+          "funds": {
+            "type": "boolean",
+            "title": "Funds",
+            "description": "Also against what an Israeli fund or ETF paid out",
+            "default": false
+          },
+          "carry": {
+            "type": "boolean",
+            "title": "Carry",
+            "description": "The rest goes on to later years",
+            "default": true
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "title": "LossSettings",
+        "description": "What a tax year does with its losses (``capital_gains.LossRules``): the law's by default,\nstricter or more lenient by the user's choice."
       },
       "LotOut": {
         "properties": {
@@ -51154,6 +51329,16 @@
             "title": "Dividend Tax Pct",
             "default": 25.0
           },
+          "losses": {
+            "$ref": "#/components/schemas/LossSettings",
+            "default": {
+              "set_off": true,
+              "foreign_first": true,
+              "dividends": true,
+              "funds": false,
+              "carry": true
+            }
+          },
           "study_fund": {
             "$ref": "#/components/schemas/FundTerms",
             "default": {
@@ -51837,7 +52022,7 @@
         "additionalProperties": false,
         "type": "object",
         "title": "PortfolioSettings",
-        "description": "Settings > Portfolio (XY14 and XY15, ADR 0194): the real portfolio's rebalancing plan, its\ntax and its risk warnings. The fee and the tax exemption are each account's own (its dialog);\nthe gains and dividend rates are Settings > Planner's."
+        "description": "Settings > Portfolio (XY14 and XY15, ADR 0194): the real portfolio's rebalancing plan and\nits risk warnings, and the capital gain's base, shown in Settings > Tax (RM0, ADR 0215) with\n``Planner``'s rates and loss rules. The fee and the tax exemption are each account's own."
       },
       "PortfolioTail": {
         "properties": {
@@ -70034,6 +70219,17 @@
             "title": "Shield",
             "description": "A loss left at the end counts as worth its tax (simplified)",
             "default": false
+          },
+          "losses": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/LossSettings"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "What a tax year does with its losses; null: Settings > Tax's"
           }
         },
         "type": "object",

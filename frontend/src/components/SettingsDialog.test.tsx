@@ -7,6 +7,7 @@ import userEvent from '@testing-library/user-event';
 import { useMyDefaults } from '../store/myDefaultsStore.ts';
 import { appDefaults, resetSettingsSync } from '../store/settingsSync.ts';
 import { useSettingsStore } from '../store/settingsStore.ts';
+import { LOSS_MODES } from '../store/taxSettings.ts';
 import { useThemeStore } from '../store/themeStore.ts';
 import { useUiStore } from '../store/uiStore.ts';
 import { useDrawingStore } from '../store/drawingStore.ts';
@@ -124,6 +125,27 @@ describe('SettingsDialog (DEF0)', () => {
     expect(useThemeStore.getState().theme).toBe('dark');
     expect(useSettingsStore.getState().volume).toBe(true);
     expect(useMyDefaults.getState().risk).toEqual(RISK);
+  });
+
+  it('Tax resets its own choices only; Planner and Portfolio leave them (RM0)', () => {
+    const { planner, portfolio, set } = useSettingsStore.getState();
+    const mine = { gains_tax_pct: 30, losses: LOSS_MODES.lenient };
+    set({
+      planner: { ...planner, ...mine, worlds: 700 },
+      portfolio: { ...portfolio, tax_base: 'nominal', min_trade_ils: 5_000 },
+    });
+    renderWithQuery(<SettingsDialog />);
+    const reset = (tab: string) => {
+      fireEvent.click(screen.getByRole('tab', { name: tab }));
+      fireEvent.click(screen.getByRole('button', { name: 'Reset section' }));
+      return useSettingsStore.getState();
+    };
+    expect(reset('Planner').planner).toEqual({ ...planner, ...mine });
+    expect(reset('Portfolio').portfolio).toEqual({ ...portfolio, tax_base: 'nominal' });
+    set({ planner: { ...planner, ...mine, worlds: 700 } });
+    const after = reset('Tax');
+    expect(after.planner).toEqual({ ...planner, worlds: 700 });
+    expect(after.portfolio.tax_base).toBe('law');
   });
 
   it('under Ask before: Always, a reset asks first; Cancel keeps the settings (DEF3)', () => {

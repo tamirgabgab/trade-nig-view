@@ -4954,6 +4954,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/ledger/securities": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Save Securities
+         * @description What the user says each symbol is to the tax; the symbols not sent stay as they are.
+         */
+        put: operations["save_securities_api_ledger_securities_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/ledger/carried-loss": {
         parameters: {
             query?: never;
@@ -17025,10 +17045,35 @@ export interface components {
              * @enum {string}
              */
             tax_base: "law" | "nominal";
+            /** @description What the years did with their losses (Settings) */
+            losses: components["schemas"]["LossSettings"];
+            /**
+             * Securities
+             * @description What each security ever traded is to the tax, by symbol
+             */
+            securities: components["schemas"]["LedgerSecurity"][];
             /** Not Modelled */
             not_modelled: string[];
             /** Warnings */
             warnings: string[];
+        };
+        /**
+         * LedgerIssuer
+         * @description What a security is to the tax (RM0).
+         */
+        LedgerIssuer: {
+            /**
+             * Kind
+             * @description A share, or a fund (an ETF is one)
+             * @enum {string}
+             */
+            kind: "share" | "fund";
+            /**
+             * Country
+             * @description Where its issuer is, not where it trades
+             * @enum {string}
+             */
+            country: "IL" | "US" | "other";
         };
         /** LedgerLot */
         LedgerLot: {
@@ -17365,6 +17410,30 @@ export interface components {
              * @description Its part of the FHS VaR
              */
             historical: number;
+        };
+        /** LedgerSecurity */
+        LedgerSecurity: {
+            /**
+             * Kind
+             * @description A share, or a fund (an ETF is one)
+             * @enum {string}
+             */
+            kind: "share" | "fund";
+            /**
+             * Country
+             * @description Where its issuer is, not where it trades
+             * @enum {string}
+             */
+            country: "IL" | "US" | "other";
+            /** Symbol */
+            symbol: string;
+            /** Name */
+            name: string | null;
+            /**
+             * Checked
+             * @description False: the app's suggestion, not confirmed
+             */
+            checked: boolean;
         };
         /** LedgerSplit */
         LedgerSplit: {
@@ -18016,6 +18085,43 @@ export interface components {
              * @description Shekels, at the mark (else the last close), by its side
              */
             profit: number;
+        };
+        /**
+         * LossSettings
+         * @description What a tax year does with its losses (``capital_gains.LossRules``): the law's by default,
+         *     stricter or more lenient by the user's choice.
+         */
+        LossSettings: {
+            /**
+             * Set Off
+             * @description Losses against gains; off: every gain is taxed whole
+             * @default true
+             */
+            set_off: boolean;
+            /**
+             * Foreign First
+             * @description A loss from abroad first against gains and dividends from abroad
+             * @default true
+             */
+            foreign_first: boolean;
+            /**
+             * Dividends
+             * @description Also against the year's dividends (their tax is back)
+             * @default true
+             */
+            dividends: boolean;
+            /**
+             * Funds
+             * @description Also against what an Israeli fund or ETF paid out
+             * @default false
+             */
+            funds: boolean;
+            /**
+             * Carry
+             * @description The rest goes on to later years
+             * @default true
+             */
+            carry: boolean;
         };
         /** LotOut */
         LotOut: {
@@ -21565,6 +21671,16 @@ export interface components {
             dividend_tax_pct: number;
             /**
              * @default {
+             *       "set_off": true,
+             *       "foreign_first": true,
+             *       "dividends": true,
+             *       "funds": false,
+             *       "carry": true
+             *     }
+             */
+            losses: components["schemas"]["LossSettings"];
+            /**
+             * @default {
              *       "ceiling": 18854,
              *       "management_pct": 0.55,
              *       "deposit_pct": 0
@@ -21820,9 +21936,9 @@ export interface components {
         };
         /**
          * PortfolioSettings
-         * @description Settings > Portfolio (XY14 and XY15, ADR 0194): the real portfolio's rebalancing plan, its
-         *     tax and its risk warnings. The fee and the tax exemption are each account's own (its dialog);
-         *     the gains and dividend rates are Settings > Planner's.
+         * @description Settings > Portfolio (XY14 and XY15, ADR 0194): the real portfolio's rebalancing plan and
+         *     its risk warnings, and the capital gain's base, shown in Settings > Tax (RM0, ADR 0215) with
+         *     ``Planner``'s rates and loss rules. The fee and the tax exemption are each account's own.
          */
         PortfolioSettings: {
             /**
@@ -30077,6 +30193,8 @@ export interface components {
              * @default false
              */
             shield: boolean;
+            /** @description What a tax year does with its losses; null: Settings > Tax's */
+            losses?: components["schemas"]["LossSettings"] | null;
         };
         /** TelegramState */
         TelegramState: {
@@ -42496,6 +42614,39 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["LedgerStart"];
                 };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    save_securities_api_ledger_securities_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    [key: string]: components["schemas"]["LedgerIssuer"];
+                };
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
             /** @description Validation Error */
             422: {

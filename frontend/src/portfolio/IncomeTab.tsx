@@ -5,7 +5,10 @@ import {
   useDeleteCarriedLoss,
   useLedgerIncome,
   useSaveCarriedLoss,
+  useSaveSecurities,
   type LedgerIncome,
+  type LedgerIssuer,
+  type LedgerSecurity,
 } from '../api/ledger.ts';
 import { Badge } from '../components/Badge.tsx';
 import { Button } from '../components/Button.tsx';
@@ -13,6 +16,8 @@ import { format } from '../components/formatNumber.ts';
 import shell from '../components/ModalShell.module.css';
 import planner from '../planner/Planner.module.css';
 import { useSettingsStore } from '../store/settingsStore.ts';
+import { LOSS_NAMES, lossMode, lossesSentence } from '../store/taxSettings.ts';
+import { useUiStore } from '../store/uiStore.ts';
 import { money } from './ledgerView.ts';
 import styles from './Portfolio.module.css';
 
@@ -43,7 +48,8 @@ export function IncomeTab() {
   const base = useSettingsStore((s) => s.portfolio.tax_base);
   const gains = useSettingsStore((s) => s.planner.gains_tax_pct);
   const dividends = useSettingsStore((s) => s.planner.dividend_tax_pct);
-  const query = useLedgerIncome([base, gains, dividends]);
+  const losses = useSettingsStore((s) => s.planner.losses);
+  const query = useLedgerIncome([base, gains, dividends, losses]);
   const data = query.data;
   return (
     <div aria-label="Income and tax">
@@ -171,6 +177,7 @@ export function IncomeTab() {
             </p>
           </section>
           <TaxYears data={data} />
+          <Securities rows={data.securities} />
         </>
       )}
     </div>
@@ -253,16 +260,121 @@ function TaxYears({ data }: { data: LedgerIncome }) {
         {data.tax_base === 'law'
           ? 'By the law: a shekel holding indexed by the CPI, a dollar one by the dollar.'
           : 'Nominal: the gain before any index.'}{' '}
-        A year&apos;s losses are set against its gains, then against its dividends taxed in Israel
-        (their tax comes back), and the rest is carried forward only. Exempt accounts are out. A
-        summary to read, not a report to the Tax Authority. Not computed:
+        {lossesSentence(data.losses)} Exempt accounts are out. A summary to read, not a report to
+        the Tax Authority.
       </p>
+      <p className={styles.note}>
+        Loss rules: <strong>{LOSS_NAMES[lossMode(data.losses)]}</strong>{' '}
+        <Button
+          onClick={() => {
+            useUiStore.getState().openSettingsSection('tax');
+          }}
+        >
+          Change tax rules
+        </Button>
+      </p>
+      <p className={styles.note}>Not computed:</p>
       <ul className={styles.list}>
         {data.not_modelled.map((n) => (
           <li key={n}>{n}</li>
         ))}
       </ul>
       <CarriedLoss saved={data.carried_loss} />
+    </section>
+  );
+}
+
+const KINDS = { share: 'Share', fund: 'Fund or ETF' } as const;
+const COUNTRIES = { IL: 'Israel', US: 'United States', other: 'Another country' } as const;
+
+/** What each security ever traded is to the tax (RM0): the app's suggestion until it is
+ *  confirmed or changed here. */
+function Securities({ rows }: { rows: LedgerSecurity[] }) {
+  const save = useSaveSecurities();
+  const waiting = rows.filter((r) => !r.checked);
+  const saveRow = (r: LedgerSecurity, change: Partial<LedgerIssuer>) => {
+    save.mutate({ [r.symbol]: { kind: r.kind, country: r.country, ...change } });
+  };
+  if (rows.length === 0) return null;
+  return (
+    <section className={styles.section} aria-label="Securities and their issuers">
+      <h2 className={styles.heading}>Securities and their issuers</h2>
+      <p className={styles.note}>
+        The issuer&apos;s country decides whether a gain, a loss or a dividend is from abroad, not
+        the exchange or the currency: an Israeli company that trades in New York is Israeli. A row{' '}
+        <strong>Not checked</strong> is the app&apos;s suggestion, and counts until you change it.
+      </p>
+      <table className={planner.table} aria-label="Securities">
+        <thead>
+          <tr>
+            <th scope="col">Security</th>
+            <th scope="col">Kind</th>
+            <th scope="col">Issuer&apos;s country</th>
+            <th scope="col">Status</th>
+          </tr>
+        </thead>
+        <tbody>
+          {rows.map((r) => (
+            <tr key={r.symbol}>
+              <th scope="row" title={r.name ?? undefined}>
+                {r.symbol}
+              </th>
+              <td>
+                <select
+                  className={shell.input}
+                  aria-label={`Kind of ${r.symbol}`}
+                  value={r.kind}
+                  onChange={(event) => {
+                    saveRow(r, { kind: event.target.value as LedgerIssuer['kind'] });
+                  }}
+                >
+                  {Object.entries(KINDS).map(([id, name]) => (
+                    <option key={id} value={id}>
+                      {name}
+                    </option>
+                  ))}
+                </select>
+              </td>
+              <td>
+                <select
+                  className={shell.input}
+                  aria-label={`Issuer's country of ${r.symbol}`}
+                  value={r.country}
+                  onChange={(event) => {
+                    saveRow(r, { country: event.target.value as LedgerIssuer['country'] });
+                  }}
+                >
+                  {Object.entries(COUNTRIES).map(([id, name]) => (
+                    <option key={id} value={id}>
+                      {name}
+                    </option>
+                  ))}
+                </select>
+              </td>
+              <td>{r.checked ? 'Checked' : <Badge tone="warning">Not checked</Badge>}</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+      {waiting.length > 0 && (
+        <Button
+          disabled={save.isPending}
+          onClick={() => {
+            save.mutate(
+              Object.fromEntries(
+                waiting.map((r) => [r.symbol, { kind: r.kind, country: r.country }]),
+              ),
+            );
+          }}
+        >
+          Confirm all
+        </Button>
+      )}
+      {save.error !== null && (
+        <p className={styles.error} role="alert">
+          {errorText(save.error)}
+        </p>
+      )}
     </section>
   );
 }

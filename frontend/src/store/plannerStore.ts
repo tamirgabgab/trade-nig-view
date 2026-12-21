@@ -257,6 +257,10 @@ export function toRequest(form: PlannerForm): MarketRequest {
       // Rebalancing is a choice of the tax by year only.
       rebalance: form.taxes.timing === 'yearly' && form.taxes.rebalance,
       shield: form.taxes.shield,
+      // What a tax year does with its losses has no field on a plan: Settings › Tax, as it is now.
+      ...(form.taxes.timing === 'yearly' && {
+        losses: useSettingsStore.getState().planner.losses,
+      }),
     },
     fill: {
       mode: form.fill.mode,

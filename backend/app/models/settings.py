@@ -1610,9 +1610,9 @@ class Notifications(BaseModel):
 
 
 class PortfolioSettings(BaseModel):
-    """Settings > Portfolio (XY14 and XY15, ADR 0194): the real portfolio's rebalancing plan, its
-    tax and its risk warnings. The fee and the tax exemption are each account's own (its dialog);
-    the gains and dividend rates are Settings > Planner's."""
+    """Settings > Portfolio (XY14 and XY15, ADR 0194): the real portfolio's rebalancing plan and
+    its risk warnings, and the capital gain's base, shown in Settings > Tax (RM0, ADR 0215) with
+    ``Planner``'s rates and loss rules. The fee and the tax exemption are each account's own."""
 
     model_config = ConfigDict(extra="forbid")
 

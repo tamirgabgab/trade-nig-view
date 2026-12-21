@@ -51,6 +51,7 @@ SECTORS = 11
 #: How far the breaks' measured coverage may sit from the one aimed at ("close to 95%").
 COVERAGE_SLACK = 0.05
 TOLERANCE = 1e-9
+AGORA = 0.01
 #: DEF6's commit (ADR 0131): a research saved before it has no "computed with" line.
 DEF6 = "2026-12-07T10:13:05Z"
 TASE_STOCK = "LUMI.TA"
@@ -872,6 +873,31 @@ def _ledger_returns(api: Api) -> str:
     )
 
 
+def _tax_years(api: Api) -> str:
+    view = private(api, "/ledger/income", "Income & tax")
+    if not view["securities"]:
+        raise Skip("the ledger has traded nothing yet: no security to classify and no tax year")
+    rules = view["losses"]
+    rate = api.get("/settings")["settings"]["planner"]["gains_tax_pct"] / 100
+    for y in view["years"]:
+        need(y["taxable"] >= 0 and y["carried_out"] >= 0, f"{y['year']}: a negative amount")
+        need(
+            math.isclose(y["tax"], rate * y["taxable"], abs_tol=AGORA),
+            f"{y['year']}: the tax is not the Gains tax rate of the taxable amount",
+        )
+        if rules["set_off"] and rules["carry"]:
+            # Every shekel of the year's results and losses is taxed, set off or carried, once.
+            kept = y["net"] + y["against_dividends"] - y["carried_in"]
+            need(
+                math.isclose(y["taxable"] - y["carried_out"], kept, abs_tol=AGORA),
+                f"{y['year']}: the losses set off and carried do not add up",
+            )
+    waiting = any(not s["checked"] for s in view["securities"])
+    return "the tax years add up, every loss set off or carried once; " + (
+        "some securities are Not checked yet" if waiting else "every security is checked"
+    )
+
+
 def _tracked_plans(api: Api) -> str:
     plans = private(api, "/planner/tracked", "your tracked plans")["plans"]
     if not plans:
@@ -1050,6 +1076,7 @@ CHECKS: list[Check] = [
     Check("1697 [TY10]", "your tracked plans from today", _tracked_plans),
     Check("1701 [TY11]", "Model risk on your newest tracked plan", _model_risk),
     Check("1724 [LK5]", "the Rotation indicator against the map, and your lists", _rotation),
+    Check("1728 [RM0]", "Income & tax: the years add up", _tax_years),
 ]
 
 

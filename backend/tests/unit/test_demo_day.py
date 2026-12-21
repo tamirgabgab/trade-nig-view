@@ -442,7 +442,10 @@ def _good() -> dict[str, Any]:
             {"bars": [{"time": "2026-12-18", "close": 3500.0}]},
         ),
         "/odds": _odds,
-        "/settings": (200, {"revision": 7, "settings": {"quant": quant}}),
+        "/settings": (
+            200,
+            {"revision": 7, "settings": {"quant": quant, "planner": {"gains_tax_pct": 25.0}}},
+        ),
         "/research": (
             200,
             [
@@ -528,6 +531,24 @@ def _good() -> dict[str, Any]:
             {"proposals": [{**split, "ratio": 10.0, "currency": "USD"}], "warnings": []},
         ),
         "/ledger/performance": (200, performance),
+        "/ledger/income": (
+            200,
+            {
+                "losses": {"set_off": True, "carry": True},
+                "securities": [{"symbol": SECRET_NAME, "checked": False}],
+                "years": [
+                    {
+                        "year": 2025,
+                        "net": -SECRET_AMOUNT,
+                        "against_dividends": 100.0,
+                        "carried_in": 0.0,
+                        "taxable": 0.0,
+                        "tax": 0.0,
+                        "carried_out": SECRET_AMOUNT - 100.0,
+                    }
+                ],
+            },
+        ),
         "/planner/tracked": (200, {"plans": [{"name": SECRET_NAME}]}),
         TRACKED: (
             200,
@@ -605,6 +626,7 @@ def test_every_check_passes_on_good_answers() -> None:
         ("1697 [TY10]", "1 tracked plans, 2 balances"),
         ("1701 [TY11]", "5 of 7 methods ran, a spread of 30.00 points"),
         ("1724 [LK5]", "on 2026-12-11 (101.00, 99.00); your 2 watchlists: 2 of 4 symbols placed"),
+        ("1728 [RM0]", "the tax years add up, every loss set off or carried once; some securities"),
     ],
 )
 def test_a_pass_reports_what_it_read(steps: str, reported: str) -> None:
@@ -844,6 +866,9 @@ CASES: list[tuple[str, Change, str, str]] = [
         "FAIL",
         "0 and 1",
     ),
+    ("1728 [RM0]", _set("/ledger/income", "securities", to=[]), "SKIP", "traded nothing yet"),
+    ("1728 [RM0]", _set("/ledger/income", "years", 0, "tax", to=5.0), "FAIL", "2025: the tax"),
+    ("1728 [RM0]", _set("/ledger/income", "years", 0, "carried_out", to=1.0), "FAIL", "add up"),
     (
         "1724 [LK5]",
         _set("/sectors/rotation", "points", 0, "trail", 0, "x", to=101.1),

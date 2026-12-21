@@ -310,6 +310,15 @@ export const useSaveCarriedLoss = () =>
     apiPut('/ledger/carried-loss', body, () => undefined),
   );
 
+export type LedgerSecurity = Schemas['LedgerSecurity'];
+export type LedgerIssuer = Schemas['LedgerIssuer'];
+
+/** What the user says each symbol is to the tax (RM0); the others keep what they have. */
+export const useSaveSecurities = () =>
+  useLedgerMutation((body: Record<string, LedgerIssuer>) =>
+    apiPut('/ledger/securities', body, () => undefined),
+  );
+
 export const useDeleteCarriedLoss = () =>
   useLedgerMutation(() => apiDelete('/ledger/carried-loss'));
 
@@ -317,7 +326,7 @@ export const useDeleteCarriedLoss = () =>
 export const usePlan = () =>
   useMutation({
     mutationFn: async (body: LedgerPlanIn) => {
-      await savedNow(); // it reads the saved Settings › Portfolio and the Planner's tax rate
+      await savedNow(); // it reads the saved Settings › Portfolio and Tax
       return apiPost('/ledger/plan', body, (b) => checked(b, 'trades', 'plan') as LedgerPlan);
     },
   });

@@ -7,7 +7,7 @@ proceeds :math:`P` and cost :math:`C` as recorded, the cost indexed by the CPI
 :math:`\hat C = C \cdot I_{\text{sale}} / I_{\text{buy}}`. A dollar security: :math:`P` at the
 sale day's Bank of Israel rate :math:`X_s`, :math:`C` the lot's shekel cost (its buy day's rate),
 and the exchange rate as the index, :math:`\hat C = C_\$ X_s` (circular 10/2025's annex). With the
-user's base ``nominal`` (Settings > Portfolio), :math:`\hat C = C`. The taxable amount is
+user's base ``nominal`` (Settings > Tax), :math:`\hat C = C`. The taxable amount is
 ``capital_gains.taxable`` (a real gain, a nominal loss, the Moses ruling). A piece whose shekel
 cost or sale rate is unknown is left out and counted, never taxed as 0.
 
