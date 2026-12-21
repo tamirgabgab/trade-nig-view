@@ -65,7 +65,7 @@ def test_the_unbounded_ones_differ_on_the_tail(e2e_client: TestClient) -> None:
     service = cast(BarService, cast(FastAPI, e2e_client.app).state.bar_service)
     full = service.get_bars("AAPL", Interval.D1, limit=10**9, positive=False).frame
     anchor = int(full.time[100])  # long before the tail's first bar
-    for spec_id, params in (("obv", {}), ("avwap", {"anchor": anchor})):
+    for spec_id, params in (("obv", {}), ("accdist", {}), ("avwap", {"anchor": anchor})):
         spec = CATALOG[spec_id]
         resolved = dict(resolve_params(spec, params))
         n = tail_bars(spec.warmup(resolved) + 1)

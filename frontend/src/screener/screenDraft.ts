@@ -23,7 +23,7 @@ type Indicator = NonNullable<Filters['indicators']>[number];
 
 /** Indicators that read the whole history (no honest value on a tail) or later bars: a watcher
  *  and an event study refuse them. */
-export const UNWATCHABLE: ReadonlySet<string> = new Set(['obv', 'avwap', 'pivots']);
+export const UNWATCHABLE: ReadonlySet<string> = new Set(['obv', 'accdist', 'avwap', 'pivots']);
 
 /** A new row: the day's change above 0%. */
 export const newRow = (): Row => ({

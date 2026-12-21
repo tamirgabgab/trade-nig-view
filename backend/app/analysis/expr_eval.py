@@ -98,9 +98,10 @@ from app.models.bars import SECONDS_PER_DAY, BarFrame, FloatArray, Interval
 
 MAX_WINDOW = 250
 MAX_ARGS = 8
-#: Indicators whose last value reads the whole history (OBV's running sum, an anchored VWAP's
-#: start before the tail): no tail gives the chart's value (NT2, ``app.analysis.watch``).
-UNBOUNDED: frozenset[str] = frozenset({"obv", "avwap"})
+#: Indicators whose last value reads the whole history (OBV's and A/D's running sums,
+#: an anchored VWAP's start before the tail): no tail gives the chart's value (NT2,
+#: ``app.analysis.watch``).
+UNBOUNDED: frozenset[str] = frozenset({"obv", "accdist", "avwap"})
 #: The Expression indicators: never inside an expression (no recursion).
 OWN: frozenset[str] = frozenset({"expr", "expr_price"})
 

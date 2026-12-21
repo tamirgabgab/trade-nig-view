@@ -57,9 +57,10 @@ Int8Array = npt.NDArray[np.int8]
 TRUE, FALSE, UNDECIDED = 1, 0, -1
 MIN_TAIL, MAX_TAIL, TAIL_LENGTHS = 500, 5000, 20
 
-#: Indicators whose last value reads the whole history (OBV's running sum, an anchored VWAP's
-#: start before the tail): no tail gives the chart's value, so a watcher refuses them.
-UNBOUNDED: frozenset[str] = frozenset({"obv", "avwap"})
+#: Indicators whose last value reads the whole history (OBV's and A/D's running sums,
+#: an anchored VWAP's start before the tail): no tail gives the chart's value, so a watcher
+#: refuses them.
+UNBOUNDED: frozenset[str] = frozenset({"obv", "accdist", "avwap"})
 
 WatchTrigger = Literal["rearm", "every"]
 
