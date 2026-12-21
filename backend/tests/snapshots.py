@@ -38,6 +38,8 @@ XY5_OUTPUT_KEYS = ("readable",)
 XY5_RESPONSE_KEYS = ("offsets", "note")
 #: LK1's money flow indicators; an earlier round's snapshot reads the registry without them.
 LK1_IDS = frozenset({"accdist", "cmf", "chaikin_osc", "efi", "klinger"})
+#: LK2's squeeze and trend-quality indicators, filtered the same way.
+LK2_IDS = frozenset({"squeeze", "chop", "vortex", "efficiency_ratio"})
 
 
 #: AB4's Tel Aviv funds (ADR 0178): the benchmark param offers every universe symbol, so they
@@ -74,5 +76,5 @@ def without_xy5(listing: list[dict[str, Any]]) -> list[dict[str, Any]]:
             ],
         }
         for spec in listing
-        if spec["id"] not in XY5_IDS | LK1_IDS
+        if spec["id"] not in XY5_IDS | LK1_IDS | LK2_IDS
     ]

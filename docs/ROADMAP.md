@@ -1038,7 +1038,7 @@ Asked for by the user on 2026-12-21 ([LK_PLAN.md](LK_PLAN.md)): 13 of 19 proposa
 stock another way, logic gates and mathematics over indicators in the expression language and the watchers, and the
 conditions seen as lanes, a phase plane and a gate editor. Every existing number stays as it is.
 - [x] LK1 — Money flow: Chaikin Money Flow, A/D line, Force Index, Klinger, and the Chaikin Oscillator (2026-12-21)
-- [ ] LK2 — Squeeze, Choppiness Index, Vortex, Efficiency Ratio
+- [x] LK2 — Squeeze, Choppiness Index, Vortex, Efficiency Ratio (2026-12-21)
 - [ ] LK3 — Classic momentum: Stochastic RSI, TRIX, KST, Coppock, CMO, Ultimate Oscillator, Chandelier Exit
 - [ ] LK4 — Rolling statistics: skew, kurtosis, autocorrelation, volatility of volatility, rolling Sharpe, drawdown
 - [ ] LK5 — Relative rotation: RS-Ratio and RS-Momentum, and a quadrant view of a watchlist with trails

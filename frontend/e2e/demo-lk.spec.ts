@@ -65,3 +65,39 @@ test('money flow: A/D, CMF, Chaikin Oscillator, Force Index and Klinger (LK1)', 
     },
   );
 });
+
+test('squeeze and trend quality: Squeeze, Choppiness, Vortex and Efficiency Ratio (LK2)', async ({
+  page,
+}) => {
+  await freshStart(page);
+  await expect(page.getByLabel('Price legend')).toContainText('Apple Inc. · 1D · NASDAQ');
+
+  await demoStep(
+    page,
+    '1708',
+    'Squeeze Momentum: the momentum histogram and the state, 1 on, 0 mixed, −1 off',
+    async () => {
+      await addIndicator(page, 'squeeze', 'Squeeze Momentum');
+      const squeeze = pane(page, 'SQZ 20 2 20 1.5');
+      await expect(squeeze.locator('[data-output="momentum"]')).toHaveText(/\d/);
+      expect([-1, 0, 1]).toContain(await legendNumber(page, 'SQZ 20 2 20 1.5', 'state'));
+    },
+  );
+
+  await demoStep(
+    page,
+    '1709',
+    'Choppiness Index, Vortex and Efficiency Ratio, each in its pane',
+    async () => {
+      await addIndicator(page, 'choppiness', 'Choppiness Index');
+      expect(await legendNumber(page, 'CHOP 14', 'chop')).toBeGreaterThanOrEqual(0);
+      await addIndicator(page, 'vortex', 'Vortex Indicator');
+      expect(await legendNumber(page, 'VI 14', 'plus')).toBeGreaterThanOrEqual(0);
+      expect(await legendNumber(page, 'VI 14', 'minus')).toBeGreaterThanOrEqual(0);
+      await addIndicator(page, 'efficiency', 'Efficiency Ratio');
+      const er = await legendNumber(page, 'ER 10', 'er');
+      expect(er).toBeGreaterThanOrEqual(0);
+      expect(er).toBeLessThanOrEqual(1);
+    },
+  );
+});

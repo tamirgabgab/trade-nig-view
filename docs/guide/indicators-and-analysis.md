@@ -192,6 +192,10 @@ the oscillator, not of the price.
   pages, and their limits).
 - [Variance Ratio and Hurst Exponent](learn:market-regime): whether the returns have trended or mean-reverted, with
   a significance test; the Regime tab (below) is their long form.
+- [Vortex Indicator](learn:vortex): the highs' reach above the earlier lows (VI+) against the lows' reach below
+  the earlier highs (VI−), each as a share of the true range; VI+ above VI− is an up trend.
+- [Efficiency Ratio](learn:efficiency-ratio): the net move of the last 10 bars over the path walked, 0 (no
+  progress) to 1 (a straight line), with no direction; KAMA's ratio on its own.
 - [Forecast: P(up)](learn:forecast-probability): the chance, estimated from the past, that the close is higher in
   a few bars.
 
@@ -205,6 +209,11 @@ why it can be estimated and, roughly, forecast, while the direction cannot.
   volatility in %, and where the latest sits among its last 252 values (a year of daily bars).
 - [VaR Bands](learn:value-at-risk): the range the next close stays within at 90, 95 and 99 %, by the past, with a
   mark where a close broke out.
+- [Squeeze Momentum](learn:squeeze): Bollinger Bands (20, 2.0) inside the Keltner Channel (20, 1.5) mark a quiet
+  market, with a momentum histogram and a dot on the zero line: red when the squeeze is on, green when it is off,
+  blue when mixed. Alerts read its state (1, 0, −1). A BB multiplier of 1.5 gives LazyBear's script's values.
+- [Choppiness Index](learn:choppiness): the true ranges of the last 14 bars against their high-low span, near 100
+  choppy and near 0 trending, with levels at 61.8 and 38.2; no direction.
 
 ### Volume
 
