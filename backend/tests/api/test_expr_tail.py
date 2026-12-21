@@ -31,6 +31,11 @@ EXPRESSIONS = (
     "cross_above(close, highest(close, 20) * 0.98) or atr(14) > mean(atr(14), 100)",
     "std(pct(close, 1), 60) * sqrt(252)",
     "lowest(stoch().k, 14) < 20 and adx() > 25",
+    "bars_since(cross_above(ema(close, 20), ema(close, 50)), 249)",
+    "count(close > ema(close, 50), 20)",
+    "percentile_rank(atr(14), 250)",
+    "rsi(14) < 45 then cross_above(close, sma(20)) within 20 then close > sma(50) within 100",
+    "if(close > sma(200), ema(close, 20), sma(50))",
 )
 
 

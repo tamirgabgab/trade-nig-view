@@ -81,7 +81,9 @@ leaves = st.one_of(
 
 
 def _numbers(inner: st.SearchStrategy[Draw]) -> st.SearchStrategy[Draw]:
-    windows = st.sampled_from(("mean", "std", "zscore", "highest", "lowest", "slope"))
+    windows = st.sampled_from(
+        ("mean", "std", "zscore", "highest", "lowest", "slope", "percentile_rank")
+    )
     lags = st.sampled_from(("lag", "change", "pct"))
     arith = st.sampled_from(("+", "-", "*"))
     return st.one_of(
@@ -116,7 +118,7 @@ def _numbers(inner: st.SearchStrategy[Draw]) -> st.SearchStrategy[Draw]:
                 a[1].finite and a[2].finite,
             )
         ),
-        st.tuples(st.sampled_from(("abs", "log", "sqrt")), inner).map(
+        st.tuples(st.sampled_from(("abs", "log", "sqrt", "sign")), inner).map(
             lambda a: Draw(
                 f"{a[0]}({a[1].text})",
                 lambda v, a=a: g.elementwise(a[0], a[1].ref(v)),
@@ -173,6 +175,27 @@ def _logic(inner: st.SearchStrategy[Draw]) -> st.SearchStrategy[Draw]:
                 all(d.finite for d in a[1]),
             )
         ),
+        st.tuples(inner, inner, st.integers(1, 9)).map(
+            lambda a: Draw(
+                f"({a[0].text}) then ({a[1].text}) within {a[2]}",
+                lambda v, a=a: g.then(a[0].ref(v), a[1].ref(v), a[2]),
+                a[0].finite and a[1].finite,
+            )
+        ),
+        st.tuples(inner, st.integers(1, 9)).map(
+            lambda a: Draw(
+                f"within({a[0].text}, {a[1]})",
+                lambda v, a=a: g.within(a[0].ref(v), a[1]),
+                a[0].finite,
+            )
+        ),
+        st.tuples(inner, inner, inner).map(
+            lambda a: Draw(
+                f"if({a[0].text}, {a[1].text}, {a[2].text})",
+                lambda v, a=a: g.choose(*(d.ref(v) for d in a)),
+                all(d.finite for d in a),
+            )
+        ),
         inner.map(
             lambda d: Draw(f"not ({d.text})", lambda v, d=d: g.kleene_not(d.ref(v)), d.finite)
         ),
@@ -180,7 +203,31 @@ def _logic(inner: st.SearchStrategy[Draw]) -> st.SearchStrategy[Draw]:
 
 
 truths = st.recursive(_truths(numbers), _logic, max_leaves=3)
-expressions = st.one_of(numbers, truths)
+
+
+def _counted(c: Draw, f: str, n: int) -> Draw:
+    return Draw(f"{f}({c.text}, {n})", lambda v: getattr(g, f)(c.ref(v), n), c.finite)
+
+
+#: Numbers read off a truth, and chosen by one (LK6).
+of_truths = st.one_of(
+    st.builds(_counted, truths, st.sampled_from(("count", "bars_since")), st.integers(1, 12)),
+    st.tuples(truths, numbers, numbers).map(
+        lambda a: Draw(
+            f"if({a[0].text}, {a[1].text}, {a[2].text})",
+            lambda v, a=a: g.choose(*(d.ref(v) for d in a)),
+            all(d.finite for d in a),
+        )
+    ),
+    st.tuples(numbers, numbers, numbers).map(
+        lambda a: Draw(
+            f"clip({a[0].text}, {a[1].text}, {a[2].text})",
+            lambda v, a=a: g.clip(*(d.ref(v) for d in a)),
+            all(d.finite for d in a),
+        )
+    ),
+)
+expressions = st.one_of(numbers, truths, of_truths)
 seeds = st.integers(0, 2**32 - 1)
 
 

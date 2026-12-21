@@ -169,13 +169,74 @@ def kleene_not(x: Sequence[float]) -> list[float]:
     return [NAN if math.isnan(v) else 1.0 - v for v in x]
 
 
+def within(c: Sequence[float], n: int) -> list[float]:
+    """Kleene's or of the last n bars; a bar before the first is undecided."""
+    out: list[float] = []
+    for t in range(len(c)):
+        w = [c[t - i] if t >= i else NAN for i in range(n)]
+        out.append(1.0 if any(v == 1 for v in w) else 0.0 if all(v == 0 for v in w) else NAN)
+    return out
+
+
+def count(c: Sequence[float], n: int) -> list[float]:
+    return [NAN if (w := _window(c, t, n)) is None else float(sum(w)) for t in range(len(c))]
+
+
+def bars_since(c: Sequence[float], n: int = 100) -> list[float]:
+    """Walk back from t until a true bar; an undecided one on the way, or none in n, is NaN."""
+    out: list[float] = []
+    for t in range(len(c)):
+        i = 0
+        while i < n and i <= t and c[t - i] == 0:
+            i += 1
+        out.append(float(i) if i < n and i <= t and c[t - i] == 1 else NAN)
+    return out
+
+
+def then(a: Sequence[float], b: Sequence[float], n: int) -> list[float]:
+    """b now, and a on one of the n bars before it."""
+    out: list[float] = []
+    for t in range(len(b)):
+        before = [a[t - i] if t >= i else NAN for i in range(1, n + 1)]
+        if b[t] == 0 or all(v == 0 for v in before):
+            out.append(0.0)
+        elif b[t] == 1 and any(v == 1 for v in before):
+            out.append(1.0)
+        else:
+            out.append(NAN)
+    return out
+
+
+def choose(c: Sequence[float], a: Sequence[float], b: Sequence[float]) -> list[float]:
+    return [x if v == 1 else y if v == 0 else NAN for v, x, y in zip(c, a, b, strict=True)]
+
+
+def percentile_rank(x: Sequence[float], n: int) -> list[float]:
+    """% of the n values before t that are at most the one at t."""
+    out: list[float] = []
+    for t in range(len(x)):
+        w = _window(x, t, n + 1)
+        out.append(NAN if w is None else 100.0 * sum(1 for v in w[1:] if v <= w[0]) / n)
+    return out
+
+
+def clip(x: Sequence[float], lo: Sequence[float], hi: Sequence[float]) -> list[float]:
+    out: list[float] = []
+    for v, a, b in zip(x, lo, hi, strict=True):
+        out.append(NAN if not _ok(v, a, b) or a > b else a if v < a else b if v > b else v)
+    return out
+
+
 def elementwise(f: str, x: Sequence[float]) -> list[float]:
     out: list[float] = []
     for v in x:
         if not math.isfinite(v) or (f == "log" and v <= 0) or (f == "sqrt" and v < 0):
             out.append(NAN)
         else:
-            out.append({"abs": abs, "log": math.log, "sqrt": math.sqrt}[f](v))
+            sign = 0.0 if v == 0 else math.copysign(1.0, v)
+            out.append(
+                sign if f == "sign" else {"abs": abs, "log": math.log, "sqrt": math.sqrt}[f](v)
+            )
     return out
 
 

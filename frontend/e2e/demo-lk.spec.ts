@@ -1,7 +1,7 @@
 import { expect, test, type Page } from '@playwright/test';
 
 import { demoStep, saveDemo } from './demo.ts';
-import { freshStart } from './fixtures.ts';
+import { freshStart, openTab } from './fixtures.ts';
 
 /**
  * Phase LK's demo (OP3): each round's steps on the E2E data, as the screen shows them.
@@ -230,6 +230,45 @@ test('demo LK5: rotation of a watchlist, and on the chart', async ({ page }) => 
       const momentum = await legendNumber(page, 'Rotation 63 21', 'momentum');
       const quadrant = await legendNumber(page, 'Rotation 63 21', 'quadrant');
       expect(quadrant).toBe(strength >= 100 ? (momentum >= 100 ? 1 : 2) : momentum >= 100 ? 4 : 3);
+    },
+  );
+});
+
+test('demo LK6: time and order in an expression', async ({ page }) => {
+  const sequence = 'rsi(14) < 45 then cross_above(close, sma(20)) within 10';
+  await freshStart(page);
+  await demoStep(
+    page,
+    '1726',
+    'RSI under 45, and then the close crosses its SMA 20 within 10 bars: 1 on the bars it is true',
+    async () => {
+      await addIndicator(page, 'expression', 'Expression');
+      const legend = pane(page, 'Expr');
+      await legend.getByRole('button', { name: /^Edit settings: Expr/ }).click();
+      const input = page.getByRole('textbox', { name: 'Expression', exact: true });
+      await input.fill('rsi(14) < 45 then cross_above(close, sma(20))');
+      await expect(page.getByText(/expected 'within' and a number of bars/)).toBeVisible();
+      await input.fill(sequence);
+      await expect(page.getByText(/True or false/)).toBeVisible();
+      await input.press('Tab');
+      await page.getByRole('dialog').getByRole('button', { name: 'Close', exact: true }).click();
+      expect([0, 1]).toContain(await legendNumber(page, 'Expr rsi(14) < 45 then cross…', 'value'));
+    },
+  );
+  await demoStep(
+    page,
+    '1727',
+    'The screener: RSI under 45 within 20 bars, and above the SMA 50 on at least 5 of the last 20',
+    async () => {
+      await openTab(page, 'Screener');
+      const screener = page.getByRole('region', { name: 'Screener' });
+      await screener.getByRole('combobox', { name: 'Row 1.1: left' }).selectOption('an expression');
+      await screener
+        .getByRole('textbox', { name: 'Row 1.1: left expression' })
+        .fill('within(rsi(14) < 45, 20) and count(close > sma(50), 20) >= 5');
+      await expect(screener.getByText(/True or false/)).toBeVisible();
+      await screener.getByRole('button', { name: 'Run screen' }).click();
+      await expect(screener.getByRole('table', { name: 'Screen results' })).toBeVisible();
     },
   );
 });

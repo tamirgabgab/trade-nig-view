@@ -61,6 +61,11 @@ ATTACKS = [
     "not " * 120 + "x",
     "mean(" * 100 + "close" + ", 2)" * 100,
     "x and " * 99 + "x",
+    "if(__import__, 1, 2)",
+    "close > 1 then __import__('os') within 5",
+    "close > 1 then open > 1 within __import__",
+    "x then x within 1 " * 27,
+    "if(" * 100 + "x" + ", 1, 2)" * 50,
 ]
 
 
@@ -81,7 +86,8 @@ def test_any_text_compiles_or_fails_as_an_expression_error(text: str) -> None:
 
 ALPHABET = st.sampled_from(
     ["close", "sma", "(", ")", ",", "20", ".", "upper", "and", "not", "or", "+", "-", "*", "**",
-     ">", "==", "lag", "mean", "$", "x", "'ema'", "=", "1e3", "bb", " "]
+     ">", "==", "lag", "mean", "$", "x", "'ema'", "=", "1e3", "bb", " ", "then", "within",
+     "5", "if", "count", "bars_since", "true", "clip", "percentile_rank", "sign"]
 )  # fmt: skip
 
 

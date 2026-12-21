@@ -30,13 +30,20 @@ warming up).
 | `abs`, `log`, `sqrt`, `min(a, b, ...)`, `max(a, b, ...)` | bar by bar (`min` and `max` of 2 to 8) |
 | `rising(x, n)`, `falling(x, n)` | $x_t > x_{t-n}$, $x_t < x_{t-n}$ |
 | `cross_above(a, b)`, `cross_below(a, b)` | $a_t > b_t$ and $a_{t-1} \le b_{t-1}$ (and the mirror) |
+| `a then b within n` | `b` now, and `a` on one of the $n$ bars before it (never the same bar); chains left to right |
+| `within(c, n)`, `count(c, n)` | `c` true at least once, and on how many, of the last $n$ bars (this one included) |
+| `bars_since(c)`, `bars_since(c, n)` | bars since `c` was last true (0 is now), looking back 100 bars or $n$ |
+| `if(c, a, b)` | $a_t$ where `c` is true, $b_t$ where it is false (two numbers or two truths) |
+| `percentile_rank(x, n)` | the percent of the $n$ values before $t$ that are at most $x_t$ (Pine's `ta.percentrank`) |
+| `sign(x)`, `clip(x, lo, hi)` | 1, 0 or −1; $\min(\max(x, lo), hi)$ |
 | `hour`, `minute` (intraday bars), `weekday` (Monday = 1), `month` | the bar's time on its exchange |
 | `days_to("holiday")`, `days_to("early_close")` | calendar days to the NYSE's next holiday or early close |
 | `$trend` | a saved expression, written out when the formula is saved |
 
-**Precedence**, lowest first: `or`, `and`, `not`, a comparison, `+ -`, `* /`, a unary minus, `**` (right to left:
+**Precedence**, lowest first: `then … within n`, `or`, `and`, `not`, a comparison, `+ -`, `* /`, a unary minus, `**` (right to left:
 `2 ** 3 ** 2` is `2 ** 9`), then `.name`. A comparison does not chain: `a < b < c` is an error, write `a < b and b < c`.
-Parentheses group as usual.
+Parentheses group as usual. After a sequence they are needed: `a then b within 5 and c` is an error, write
+`(a then b within 5) and c`.
 
 **Parameters.** `sma(20)` is `sma(close, 20)`. By position, a number takes the next numeric parameter in the
 registry's order, a text the next choice, `true`/`false` the next switch and a source's name the source; by name,
@@ -67,9 +74,21 @@ made up, and spreads through arithmetic, functions and comparisons. Logic decide
 `not` undecided is undecided. `a == b` is true within $10^{-9}$ (the rule engine's tolerance). `zscore` is undecided
 when $\sigma_t$ is at most $10^{-12}$ of $|\mu_t|$.
 
+Over time (LK6), with the truth $c$ and the bars before the first one undecided:
+
+| | One bar is true | None is true, one is undecided | All are false |
+|---|---|---|---|
+| `within(c, n)` | true | undecided | false |
+| `count(c, n)` | the count, or undecided if any bar is | undecided | 0 |
+| `bars_since(c, n)` | the bars since the last true one, or undecided if an undecided bar is nearer | undecided | undecided |
+
+`a then b within n` is `b` and `within` of `a`'s $n$ earlier bars. `if` is undecided where its condition is, even when
+both sides agree. `clip` is undecided where `lo` is above `hi`.
+
 ### Look-back
 $L$, the bars a value at $t$ reads ($t$ included): an indicator's warm-up plus one; `lag`, `change`, `pct`, `rising`
-and `falling` add $k$ or $n$, a window $n - 1$, a cross one; an operator takes its operands' largest. The first value
+and `falling` add $k$ or $n$, a window (`within`, `count` and `bars_since` too) $n - 1$, a cross one, `percentile_rank`
+and the first side of `then` $n$; an operator takes its operands' largest. The first value
 appears after $L$ bars, shown by the check under the field. Bar $t$ reads bars $\le t$ only.
 
 ## Defaults
@@ -95,14 +114,26 @@ Five daily closes: 10, 11, 12, 11 and 13. On the last bar:
 | `close > 12 or close > lag(close, 5)` | 1 (true) | true or undecided is true |
 | `close > 14 and close > lag(close, 5)` | 0 (false) | false and undecided is false |
 | `close > 12 and close > lag(close, 5)` | undecided | true and undecided is undecided |
+| `count(rising(close, 1), 4)` | 3 | up on bars 2, 3 and 5, down on bar 4 |
+| `count(rising(close, 1), 5)` | undecided | bar 1 has no bar before it |
+| `within(close < 12, 2)` | 1 (true) | 11 on the bar before |
+| `bars_since(close == 12)` | 2 | bar 3 |
+| `falling(close, 1) then rising(close, 1) within 2` | 1 (true) | up now, and down on bar 4 |
+| `rising(close, 1) then falling(close, 1) within 4` | 0 (false) | not down now |
+| `percentile_rank(close, 4)` | 100 | 10, 11, 12 and 11 are all at most 13 |
+| `if(close > 12, high, low)` | the bar's high | 13 > 12 |
+| `clip(close, 0, 12)` | 12 | 13 is above the highest allowed |
 
-A watcher on the last formula would not fire on this bar, and would not count it as false either.
+A watcher on `close > 12 and close > lag(close, 5)` would not fire on this bar, and would not count it as false either.
 
 ## How to read it
 
 Read a true/false line as the rule's verdict on every closed bar: a step from 0 to 1 is where a watcher with the same
 formula fires; a gap is where it can neither fire nor re-arm. A window of $n$ bars lags by about $(n - 1) / 2$ bars,
 and a comparison of two smoothed lines flips later than the prices it reads.
+
+A sequence is true on its last step's bar, not on the first one's. It stays true while the last step does, so end it
+with an event (`cross_above`) rather than a state (`close > sma(20)`) when one firing per sequence is wanted.
 
 ## Limits
 
@@ -115,7 +146,7 @@ or daily bars, and the Expression indicators themselves.
 
 ## Where it comes from
 
-The language is ChartLab's own (NT3): its own tokenizer and parser into a closed set of nodes, compiled to numpy over
+The language is ChartLab's own (NT3, ADR 0166; time and sequence LK6, ADR 0215): its own tokenizer and parser into a closed set of nodes, compiled to numpy over
 the registry's indicators, so one implementation serves the chart, the screener, the watchers, the follow-ups, the
 event study and the agent. The three-valued logic is Kleene's, the same as the screener's rows (LP9). The golden tests
 compare every function with a plain loop on every bar.
