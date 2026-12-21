@@ -1,0 +1,141 @@
+# Phase RM — Real money: decisions on the real portfolio (proposed plan)
+
+- Status: **proposed 2026-12-21, not approved.** Nothing here is built or in `ROADMAP.md`. The user picks the
+  additions; the picked rounds then move to the ROADMAP.
+- Asked for by the user on 2026-12-21: more research on the proposals recommended the same day (the sale simulator, the
+  portfolio's alerts, its stress tests, whether the decisions added value, the tax facts), a full list of additions,
+  and a new phase in rounds with a model for each.
+- Why this area: XY12 to XY16 show the real portfolio as it is. Almost nothing in the app answers "what happens if I
+  sell", "is something wrong today" or "did my trades help".
+- **Safety is unchanged** (`CLAUDE.md` §10): the ledger is typed or imported, no broker, no order, no credential. Every
+  output is a list to read, an estimate and not tax advice. The ledger stays out of Claude's reach but for XY16's
+  switch. A Telegram message of this phase never carries an amount, a holding or an account's name.
+
+## What the research found
+"Read" is a source or code read in full where cited; "excerpt" is a search engine's excerpt, to be read before code.
+
+| # | Finding | Where from | State |
+|---|---|---|---|
+| F1 | A year's loss cannot be set against interest on savings plans and deposits, **nor against profits a mutual fund paid** (3.7). `capital_gains.settle` sets it against every dividend taxed at no more than 25%, and the ledger does not know which holding is a mutual fund. Whether an Israeli ETF (legally a mutual fund) falls under it is to be settled in RM0 | Income Tax Circular 10/2025, 3.7; `api/ledger_allocation.py`, `planner/capital_gains.py` | read |
+| F2 | A loss on an asset abroad is set first against gains, dividends and interest from abroad, and only then against Israeli ones (3.8, 6.1). The Income tab says it does not model this; the simulator's saving can depend on it | same, 3.8 and 6.1 | read |
+| F3 | The assessing officer may refuse a loss when the sale was meant to reduce tax improperly (5, citing the Segal ruling). No official text says when a sale followed by a repurchase crosses that line. Israel has no 30-day rule in the sources read; one blog claims there is one | circular, 5 (read); practitioners' pages (excerpt) | read / excerpt |
+| F4 | When no tax was withheld (a foreign broker), the gain on traded securities is reported, **with an advance payment, by 31 July and by 31 January** for the six months before | Tax Authority, the 2025 annual-return guide, "capital gain" | read |
+| F5 | A dollar security's loss that comes only from the dollar's fall is not a loss for an individual. A position can be down in shekels with nothing to harvest; `taxable_ils` already handles it | circular's annex; `capital_gains.RULES` | read |
+| F6 | Of the tax facts, `capital_gains` (what a sale stands on) has 9 of 10 verified; only first-in-first-out is not. The unverified ones are the income tax (10 of 10), employee equity (15 of 15) and vehicles (5 of 16). This corrects the "37 marks, none verified" said in chat: `verified` is True by default | the code, counted by importing it | read |
+| F7 | A nonresident's US estate tax starts at $60,000 of US assets, up to 40%; shares of US companies count wherever they are held, US-listed ETFs too. The IRS' list of estate-tax treaties has 17 countries and Israel is not among them. Irish funds are generally described as outside it | irs.gov (excerpt: the site is blocked from the session), advisers' pages | excerpt |
+| F8 | The likeliest scenario that loses $L$ has a closed form under an elliptical law, and its distance says how plausible it is | Stockholm University 2019 report, arXiv 1906.11186 (excerpt); the algebra below checked | excerpt |
+| F9 | "The same deposits in the index" has a standard form (KS-PME) and a yearly one (direct alpha), better than the difference of two IRRs | CFA Institute blog on Gredil, Griffiths and Stucke | excerpt |
+| F10 | Households that traded most earned 11.4% a year against the market's 17.9% (1991 to 1996); a stock up was about 60% likelier to be sold than one down. Both are old US samples and are debated | Barber and Odean 2000; Odean 1998 | excerpt |
+| F11 | Peers have what ChartLab lacks: Sharesight an unrealised capital-gains report for "what if I sell", a contribution report; Ghostfolio a rule check of the portfolio ("X-ray") | their help pages | excerpt |
+
+Every tax statement is re-read at its source in the round that uses it, and marked `verified` or not on screen.
+
+## The full list
+Priority: **A** worth most for its size, **B** good, **C** only if wanted. "Research" gives the number in
+[NEXT_PHASE_RESEARCH.md](NEXT_PHASE_RESEARCH.md) when it was proposed there; the others are new.
+
+| # | Addition | Why | Priority | Round | Research |
+|---|---|---|---|---|---|
+| 1 | Tax ground: F1 and F2 in the set-off, each holding's kind (share, Israeli fund, foreign fund) and where its issuer is | the numbers of 2 to 6 stand on it | A | RM0 | — |
+| 2 | Sale simulator: a holding and units, or a net amount wanted; the lots taken, the fee, the tax **on top of the year's other sales**, the net | the question asked before every sale | A | RM1 | — |
+| 3 | The portfolio if sold today: the tax waiting in it, its value after tax, and the net worth after tax | today's value overstates what is yours | A | RM1 | — |
+| 4 | Year-end list: the lots whose sale gives a deductible loss, what it saves this year, how much loss is still usable | time-bound: 31 December | A | RM2 | 18 |
+| 5 | Each sale of the year in Form 1325's order, CSV and print | the annual return with a foreign broker | B | RM3 | — |
+| 6 | The half-year advance: an estimate, and 31 January and 31 July in the Calendar and Today | F4; a date missed costs money | A (foreign broker), else C | RM3 | — |
+| 7 | Portfolio rules that speak: XY15's five warnings and the drift from the targets in Today and the notification centre, Telegram if turned on | today they are seen only on the Risk tab | A | RM4 | — |
+| 8 | US assets against $60,000 as a sixth rule | F7; cheap once 1 is there | A | RM4 | — |
+| 9 | Ledger health: a stale price, no bars, an unconfirmed split, cash below 0, an old balance | a wrong ledger makes every number wrong | B | RM4 | — |
+| 10 | Idle cash: its share, and what it would have earned at the Bank of Israel rate | small and constant | C | RM4 | — |
+| 11 | Historical episodes on today's holdings, in shekels (`crises.py` has them for the Planner) | "what would 2008 do to me" | A | RM5 | 21 |
+| 12 | Shocks: SPY −20%, the dollar ±10%, carried to every holding through the covariance; the apartment beside it | the same, for what has not happened yet | A | RM5 | 21 |
+| 13 | Hedged against unhedged: the dollar's share of the variance, the least-variance hedge | a real choice between two funds | B | RM5 | 16 |
+| 14 | Reverse stress: the likeliest scenario that loses a chosen amount, and how likely | turns a fear into a scenario | B | RM6 | 21 |
+| 15 | The portfolio's VaR tested on its past: Kupiec, Christoffersen, Acerbi-Szekely | the Risk tab's number is checked by nothing | A | RM6 | 21 |
+| 16 | The same deposits in the index: the shekels ahead or behind, KS-PME, direct alpha | the fairest benchmark for one's own money | A | RM7 | — |
+| 17 | The frozen portfolio: what the holdings of the period's start would be worth untouched | the value of the trades alone | A | RM7 | 20 |
+| 18 | Each holding's contribution in shekels, adding up to the profit | where the money came from | A | RM7 | 20 |
+| 19 | How much evidence: the interval, and the years needed to tell the gap from luck | keeps 16 and 17 honest | A | RM7 | 23 |
+| 20 | After each sale: the symbol against what replaced it, 1, 3, 6 and 12 months on | one's own selling, trade by trade | B | RM8 | — |
+| 21 | The disposition measure: gains realised against losses realised | F10, on one's own trades | C | RM8 | — |
+| 22 | What it all costs: commissions, fund fees, tax withheld, a year, in shekels and as a share | never added up today | B | RM8 | — |
+| 23 | A thesis per holding: why, what would make me sell, a review date that comes up in Today | written before, read after | A | RM9 | — |
+| 24 | Personal rules checked on real transactions, kept against broken | the cost of a broken rule | B | RM9 | 28 |
+| 25 | A real transaction linked to its journal decision | paper and real records meet | C | RM9 | — |
+| 26 | The whole exposure: the portfolio and the employer's shares (vested and not) together | concentration no tab shows | A (with RSU or ESPP), else C | RM10 | — |
+| 27 | Dated goals on the real portfolio: the probability, and the deposit that reaches it | the Planner has P(goal), not tied to the ledger | B | RM10 | 17 |
+
+**Not recommended:** Brinson-Fachler attribution (noise with 5 to 15 holdings; 17 and 18 answer the same question),
+looking through an ETF to its shares (needs a holdings source the app has not), suggested replacements for a harvested
+holding (close to advice, and near F3), a portfolio optimiser on the real money, any broker connection (§10).
+
+## Rounds
+The model is the one recommended for the round's session, as in [LK_PLAN.md](LK_PLAN.md): **Opus** where a definition,
+a law's reading or money arithmetic is designed, **Sonnet** where the engine exists and the round presents it. The
+effort is the reasoning effort: **xhigh** where a wrong number would look right.
+
+| Round | What (additions) | Main risk | Model | Effort | Size | Needs |
+|---|---|---|---|---|---|---|
+| RM0 | **Tax ground** (1): F1, F2, first-in-first-out's source; a holding's kind and issuer, proposed from the universe and editable; the Income tab on the corrected rule | It can move existing Income-tab numbers; a law read wrongly. The user approves the change first | Opus | xhigh | M | — |
+| RM1 | **Sale simulator and the value if sold today** (2, 3) | The tax is the year with the sale less the year without it, not 25% of the gain; it writes nothing | Opus | high | M | RM0 |
+| RM2 | **The year-end list** (4) | F3 and F5 said plainly; a list, never "sell" | Opus | high | M | RM1 |
+| RM3 | **Papers and dates** (5, 6) | The form's columns by the year's form; the deadline only for accounts with no withholding | Sonnet | high | M | RM0 |
+| RM4 | **The portfolio's guard** (7, 8, 9, 10) | Noise: one message on crossing, none until it is back inside a band; no private detail in Telegram | Opus | high | L | RM0 for 8 |
+| RM5 | **Stress: episodes and shocks** (11, 12, 13) | A holding younger than the episode needs a stand-in, named on screen; correlations of calm days understate a crash | Opus | xhigh | L | — |
+| RM6 | **Reverse stress and a tested VaR** (14, 15) | Two different tests: today's weights on the past, and the portfolio as it was | Opus | xhigh | M | RM5 |
+| RM7 | **Did my decisions add value** (16, 17, 18, 19) | Deposits, withdrawals, splits and currency must add up to XY13's profit to the shekel | Opus | xhigh | L | — |
+| RM8 | **After the sale, and the costs** (20, 21, 22) | Few trades: intervals, and "not enough yet" | Opus | high | M | RM7 |
+| RM9 | **Thesis, rules, the journal** (23, 24, 25) | A new `app.db` schema version with its migration and fixture (AB3) | Opus | high | L | — |
+| RM10 | **The whole exposure and the goals** (26, 27) | The Planner's equity plan is an input form, not a record: which grants count is the user's choice | Opus | high | M | RM5 |
+| RM11 | **The close**: learn pages, the guide, the phase review (code-review high), the walkthrough, one demo | — | Sonnet | medium | M | all |
+
+**Order:** RM0, RM1, RM2 (the year-end list is worth most before 31 December), RM3 (before 31 January), RM4, RM7, RM5,
+RM6, RM8, RM9, RM10, RM11. RM4, RM5, RM7 and RM9 can run in parallel sessions. RM2 with RM3 may share one session.
+
+**If only a part is wanted:** RM0 to RM2 is the smallest set that stands alone; RM0 to RM4 and RM7 is the
+recommended core.
+
+**Beside Phase LK:** RM works in `app/ledger` and the Portfolio page, LK in the expression language and the Watch
+board. They meet in one place: RM4's "speak once, re-arm inside a band" is LK7's hysteresis, so RM4 after LK7 reuses it.
+
+## The arithmetic each round pins to a golden model
+- **The sale's tax (RM1, RM2):** with $Y$ the year's settled tax (`tax.years`), $\text{tax}(s) = Y(\text{year} + s) -
+  Y(\text{year})$, dividends' refund and the carried loss included. A harvest's saving is $-\text{tax}(s)$; the loss
+  not used this year is shown apart, since it is worth nothing until a later gain.
+- **A shock carried to every holding (RM5):** with the shocked factors $F$ at $s$,
+  $E[r \mid r_F = s] = \mu + \Sigma_{\cdot F}\Sigma_{FF}^{-1}(s - \mu_F)$.
+- **Reverse stress (RM6):** the scenario of least distance that loses $L$ is
+  $x^* = \mu - \frac{w^\top\mu + L}{w^\top\Sigma w}\Sigma w$, at the distance $(w^\top\mu + L)/\sigma_p$. Check:
+  $w^\top x^* = -L$.
+- **The same deposits in the index (RM7):** each flow $f_t$ carried by the index to the end,
+  $\sum f_t I_T/I_t$, against the value; KS-PME is their ratio form and direct alpha the yearly rate of the carried flows.
+- **The evidence (RM7):** the years a yearly gap $a$ needs at a tracking error $\tau$ and $t = 2$ are
+  $(2\tau/a)^2$: a 3% gap at 10% needs about 44 years. The screen says so beside the number.
+
+## Questions to ask before each round
+- **RM0:** may the Income tab's past years change when the rule is corrected (old and new shown once)? Is any account
+  at a foreign broker, with no Israeli tax withheld?
+- **RM1:** where it opens (the holding's row, the chart, both); does the surtax enter (it needs a yearly income typed)?
+- **RM2:** whole positions or single lots (first in, first out fixes which are sold first)? From which saving a line shows?
+- **RM3:** the form's fields only, or the advance's estimate too? A reminder how many days before?
+- **RM4:** which rules speak at first; the band to re-arm; Telegram on or off at first; once a day or on every price?
+- **RM5:** which episodes; which stand-in for a young holding (its sector's ETF, or the index at its beta)?
+- **RM6:** the loss to reverse from (an amount or a share); how long a past for the test?
+- **RM7:** the index (the S&P 500 in dollars, in shekels, or a mix); from when the frozen portfolio starts?
+- **RM8:** against what a sale is judged (the index, or what was bought with its money)?
+- **RM9:** is a thesis asked at every buy, or offered? Does a broken rule only mark, or ask first?
+- **RM10:** do unvested shares count, and at what share? Which goals?
+
+## Sources
+- Israel Tax Authority, [Income Tax Circular 10/2025](https://www.gov.il/BlobFolder/policy/professional-directives-271125-1/he/IncomeTax_professional-directives-271125-1.pdf),
+  the [2025 annual-return guide](https://www.gov.il/BlobFolder/generalpage/income-tax-guide-knowyourright/he/Guides_IncomeTax_da-2025.pdf)
+  and [Form 1325 for 2025](https://www.gov.il/BlobFolder/service/reporting-and-payment-2025-annual-tax-report-for-individuals/he/Service_Pages_Income_tax_annual-report-2026_1325-2025-ACC.pdf)
+- IRS (excerpts): [estate and gift tax treaties](https://www.irs.gov/businesses/small-businesses-self-employed/estate-gift-tax-treaties-international),
+  [Form 706-NA's instructions](https://www.irs.gov/instructions/i706na),
+  [the study of nonresidents' estates](https://www.irs.gov/statistics/soi-tax-stats-nonresident-alien-estate-tax-study-metadata)
+- Barber and Odean, [Trading Is Hazardous to Your Wealth](https://faculty.haas.berkeley.edu/odean/Papers%20current%20versions/Individual_Investor_Performance_Final.pdf);
+  the [disposition effect](https://en.wikipedia.org/wiki/Disposition_effect)
+- [PME against direct alpha](https://blogs.cfainstitute.org/investor/2014/07/23/evaluating-private-equity-performance-pme-vs-direct-alpha/);
+  reverse stress: [arXiv 1906.11186](https://arxiv.org/pdf/1906.11186),
+  [a 2019 report](https://kurser.math.su.se/pluginfile.php/19448/mod_folder/content/0/2019/2019_4_report.pdf?forcedownload=1)
+- Peers: [Sharesight's unrealised capital-gains report](https://help.sharesight.com/au/unrealised_cgt_report/),
+  [Ghostfolio](https://github.com/ghostfolio/ghostfolio)
