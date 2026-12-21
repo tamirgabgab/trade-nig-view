@@ -17,9 +17,10 @@ each stop only tightens while the close stays on its side:
 The direction starts long and turns long when the close is above :math:`S_{t-1}`, short when it
 is below :math:`L_{t-1}`. The line is :math:`L` while long (``long``, green) and :math:`S` while
 short (``short``, red); ``signals`` is +1 (Buy) on the bar it turns long and -1 (Sell) on the bar
-it turns short (also the first bar with a stop, if it starts short: Pine's ``var int dir = 1``), and ``direction`` (+1 / -1) is readable in alerts. Defaults ATR 22, multiple 3,
-use close. Warm-up :math:`n - 1`. The stops depend on the previous bar's, so the core is a scalar
-loop (as ``supertrend``).
+it turns short (also the first bar with a stop, if it starts short: Pine's ``var int dir = 1``),
+and ``direction`` (+1 / -1) is readable in alerts. Defaults ATR 22, multiple 3, use close.
+Warm-up :math:`n - 1`. The stops depend on the previous bar's, so the core is a scalar loop (as
+``supertrend``).
 """
 
 from __future__ import annotations
