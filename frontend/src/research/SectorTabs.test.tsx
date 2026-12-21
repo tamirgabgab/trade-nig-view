@@ -362,6 +362,14 @@ describe('the Rotation tab', () => {
       expect(asked.at(-1)?.get('watchlist')).toBe('Mine');
     });
 
+    // Edited elsewhere under the same name and revision: the map is asked for again.
+    const before = asked.length;
+    lists = lists.map((w) => ({ ...w, sections: [{ title: 'A', symbols: ['XLK', 'XLF'] }] }));
+    await act(() => queryClient.invalidateQueries({ queryKey: WATCHLISTS_KEY }));
+    await waitFor(() => {
+      expect(asked.length).toBeGreaterThan(before);
+    });
+
     lists = [];
     await act(() => queryClient.invalidateQueries({ queryKey: WATCHLISTS_KEY }));
     await waitFor(() => {

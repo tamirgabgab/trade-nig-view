@@ -213,12 +213,23 @@ def _odds_always(body: Any) -> tuple[int, Any]:
     return 200, {"p": 0.5}
 
 
+#: XLK's last two points of the map; the check reads the one before the last.
+ROTATION_TRAIL = [
+    {"time": "2026-12-11", "x": 101.0, "y": 99.0},
+    {"time": "2026-12-18", "x": 102.0, "y": 100.5},
+]
+
+
 def _compute(qqq: tuple[float | None, ...] = (None, 0.9, 1.0), mfi: float = 39.83) -> Any:
     """``POST /indicators/compute``: AAPL's benchmark lines, none on the others; MFI on oil."""
 
     def compute(body: Any) -> tuple[int, Any]:
         if body["id"] == "mfi":
             return 200, {"time": ["2020-04-17", "2020-04-20"], "outputs": {"mfi": [45.0, mfi]}}
+        if body["id"] == "rotation":
+            time = [p["time"] for p in ROTATION_TRAIL]
+            lines = {"strength": [101.0, 102.0], "momentum": [99.0, 100.5]}
+            return 200, {"time": time, "outputs": lines}
         lines = {"auto": [None, 1.1, 1.2], "XLK": [None, 1.1, 1.2], "QQQ": list(qqq)}
         values = lines[body["params"]["benchmark"]] if body["symbol"] == "AAPL" else [None] * 3
         return 200, {"time": [1, 2, 3], "outputs": {body["id"]: values}}
@@ -447,6 +458,16 @@ def _good() -> dict[str, Any]:
         RELATIONS: (200, {"result": relations, "stale": False}),
         RANKING: (200, {"result": ranking, "stale": False}),
         "/indicators/compute": _compute(),
+        "/sectors/rotation": (
+            200,
+            {
+                "points": [
+                    {"symbol": "XLK", "quadrant": "leading", "trail": ROTATION_TRAIL},
+                    {"symbol": SECRET_SYMBOL, "quadrant": None, "trail": []},
+                ],
+                "converted": [SECRET_SYMBOL],
+            },
+        ),
         "/symbols": (200, symbols),
         "/relations/factors?symbol=ZTS": _factors(
             "ZTS", "ZTS's return is mostly the market: 60% of it."
@@ -583,6 +604,7 @@ def test_every_check_passes_on_good_answers() -> None:
         ("1363 [DEF13]", "the sentences of AAPL, MSFT, JPM"),
         ("1697 [TY10]", "1 tracked plans, 2 balances"),
         ("1701 [TY11]", "5 of 7 methods ran, a spread of 30.00 points"),
+        ("1724 [LK5]", "on 2026-12-11 (101.00, 99.00); your 2 watchlists: 2 of 4 symbols placed"),
     ],
 )
 def test_a_pass_reports_what_it_read(steps: str, reported: str) -> None:
@@ -821,6 +843,22 @@ CASES: list[tuple[str, Change, str, str]] = [
         _set("/planner/withdraw/model-risk", "rows", 0, "lasts", to=1.5),
         "FAIL",
         "0 and 1",
+    ),
+    (
+        "1724 [LK5]",
+        _set("/sectors/rotation", "points", 0, "trail", 0, "x", to=101.1),
+        "FAIL",
+        "not the map's point on 2026-12-11",
+    ),
+    ("1724 [LK5]", _set("/sectors/rotation", "points", 0, "trail", to=[]), "SKIP", "too few bars"),
+    (
+        "1724 [LK5]",
+        _set(
+            "/sectors/rotation?watchlist=Mine&normalized=true",
+            to=(200, {"points": [{"quadrant": "lagging"}], "converted": []}),
+        ),
+        "FAIL",
+        "changed a quadrant",
     ),
 ]
 

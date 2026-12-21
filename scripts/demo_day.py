@@ -56,6 +56,7 @@ DEF6 = "2026-12-07T10:13:05Z"
 TASE_STOCK = "LUMI.TA"
 PLAN_MOVE, PLAN_BARS = 0.05, 10
 BENCHMARKED = ("beta_vs", "corr_vs", "rel_strength")
+ROTATED = "XLK"
 NO_BENCHMARK = ("SPY", "TEVA.TA", "BTC-USD")
 #: The days of values an indicator check asks for (its start; the values are the full history's).
 BENCHMARK_DAYS = 400
@@ -564,7 +565,7 @@ def _funds_watchlist(api: Api) -> str:
     funds = next((w for w in lists if w["name"] == FUNDS_LIST), None)
     if funds is None:
         raise Skip(f"no watchlist '{FUNDS_LIST}': it is saved once at start, and one deleted stays")
-    held = {s for section in funds["sections"] for s in section["symbols"]}
+    held = set(_held(funds))
     missing = sorted(set(FUNDS) - held)
     need(not missing, f"{FUNDS_LIST} has no {', '.join(missing)}")
     # Not the symbols you added: a count only.
@@ -964,6 +965,60 @@ def _model_risk(api: Api) -> str:
     return f"{len(ran)} of 7 methods ran, {width}"
 
 
+def _rotation(api: Api) -> str:
+    def quadrants(query: str) -> tuple[list[str | None], int]:
+        path = f"/sectors/rotation?{query}"
+        plain = private(api, path, "a watchlist's map")
+        own = private(api, f"{path}&normalized=true", "a watchlist's map in own moves")
+        found = [p["quadrant"] for p in plain["points"]]
+        # Not the list's name or its symbols: they are yours.
+        need(
+            found == [p["quadrant"] for p in own["points"]],
+            "In each symbol's own moves changed a quadrant (or a price moved: run this again)",
+        )
+        return found, len(plain["converted"])
+
+    placed = total = converted = 0
+    lists = [w for w in api.get("/watchlists")["watchlists"] if _held(w)]
+    for watchlist in lists:
+        found, dollars = quadrants(f"watchlist={q(watchlist['name'])}")
+        total += len(found)
+        placed += sum(1 for x in found if x is not None)
+        converted += dollars
+    points = api.get("/sectors/rotation?basis=total")["points"]
+    trail = next((p["trail"] for p in points if p["symbol"] == ROTATED), [])
+    if len(trail) < 2:  # noqa: PLR2004 - today's bar still moves: the point before it is compared
+        raise Skip(f"{ROTATED} or SPY has too few bars yet: open Sectors, then run this again")
+    then = trail[-2]
+    body = {
+        "symbol": ROTATED,
+        "id": "rotation",
+        "params": {"benchmark": "SPY"},
+        "adjusted": True,
+        "start": int(time.time()) - BENCHMARK_DAYS * DAY_S,
+    }
+    drawn = api.post("/indicators/compute", body)
+    need(then["time"] in drawn["time"], f"Rotation on {ROTATED} has no {then['time']}")
+    k = drawn["time"].index(then["time"])
+    x, y = drawn["outputs"]["strength"][k], drawn["outputs"]["momentum"][k]
+    need(
+        None not in (x, y)
+        and math.isclose(x, then["x"], rel_tol=TOLERANCE)
+        and math.isclose(y, then["y"], rel_tol=TOLERANCE),
+        f"Rotation on {ROTATED} against SPY is not the map's point on {then['time']}",
+    )
+    return (
+        f"Rotation on {ROTATED} against SPY is the map's point on {then['time']} "
+        f"({fmt(x, 'number')}, {fmt(y, 'number')}); your {len(lists)} watchlists: {placed} of "
+        f"{total} symbols placed, {converted} taken to dollars, every quadrant the same in own "
+        "moves"
+    )
+
+
+def _held(watchlist: dict[str, Any]) -> list[str]:
+    return [s for section in watchlist["sections"] for s in section["symbols"]]
+
+
 CHECKS: list[Check] = [
     Check("2 [M0]", "the backups of app.db and bars.db", _backups),
     Check("65 [AG4]", "a running account's Risk card", _risk_card),
@@ -994,6 +1049,7 @@ CHECKS: list[Check] = [
     Check("1530 [XY13]", "Returns by period and Growth", _ledger_returns),
     Check("1697 [TY10]", "your tracked plans from today", _tracked_plans),
     Check("1701 [TY11]", "Model risk on your newest tracked plan", _model_risk),
+    Check("1724 [LK5]", "the Rotation indicator against the map, and your lists", _rotation),
 ]
 
 
