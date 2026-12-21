@@ -9,7 +9,8 @@ bars' own times (``hv.bars_per_year``, causal) and :math:`R` the risk-free rate 
 the backtest's Sharpe (``app.backtest.metrics``: simple returns, sample deviation, the rate a bar)
 of holding the symbol over the window. A short window is noisy: its standard error is about
 :math:`\sqrt{B/n}`, 2 for a quarter of daily bars. ``NaN`` where the returns did not vary
-(:math:`s \le` ``core.FLAT``). Defaults :math:`n = 63` (at least 2) and :math:`R = 0`. Warm-up
+(:math:`s \le` ``core.FLAT``) and with a price that is not positive in the window: a return from
+0 or below it has no meaning. Defaults :math:`n = 63` (at least 2) and :math:`R = 0`. Warm-up
 :math:`n` bars.
 """
 
@@ -19,6 +20,7 @@ import math
 
 import numpy as np
 
+from app.analysis.sectors import log_returns
 from app.indicators import core, hv
 from app.indicators.ma import length_param
 from app.indicators.registry import IndicatorSpec, OutputSpec, Params, ParamSpec
@@ -27,7 +29,7 @@ from app.models.bars import BarFrame, FloatArray
 
 def compute(frame: BarFrame, params: Params) -> dict[str, FloatArray]:
     n, rate = int(params["length"]), float(params["risk_free_pct"])
-    r = core.pct_change(frame.close, 1) / 100
+    r = np.expm1(log_returns(core.as_float(frame.close)))  # simple, NaN unless both are positive
     s = core.stdev(r, n) * math.sqrt(n / (n - 1))
     bars = hv.bars_per_year(frame.time)
     excess = core.sma(r, n) - ((1 + rate / 100) ** (1 / bars) - 1)

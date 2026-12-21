@@ -121,6 +121,8 @@ TIE = 1e-9
 """A close within this (relative) of its average is on it, not above: prices rounded to cents sit
 exactly on an average now and then, and the sum's rounding must not decide the side."""
 NO_SPREAD = 1e-18
+#: Window values per block of ``rolling_correlation`` (bounds its temporaries to a few MB).
+_BLOCK = 1 << 20
 """A window's returns have no spread when their sum of squares about the mean is within this of
 their plain sum of squares (a billionth, squared): equal returns bar after bar leave only the
 rounding of the mean, and a correlation of that is noise."""
@@ -260,14 +262,19 @@ def rolling_correlation(a: FloatArray, b: FloatArray, window: int) -> FloatArray
     out = np.full(len(a), np.nan)
     if window < 2 or len(a) < window:  # noqa: PLR2004
         return out
-    wa, wb = sliding_window_view(a, window), sliding_window_view(b, window)
-    ca = wa - wa.mean(axis=1, keepdims=True)
-    cb = wb - wb.mean(axis=1, keepdims=True)
-    saa, sbb = (ca * ca).sum(axis=1), (cb * cb).sum(axis=1)
-    moved = (saa > NO_SPREAD * (wa * wa).sum(axis=1)) & (sbb > NO_SPREAD * (wb * wb).sum(axis=1))
-    rho = np.full(len(saa), np.nan)
-    np.divide((ca * cb).sum(axis=1), np.sqrt(saa * sbb), out=rho, where=moved)
-    out[window - 1 :] = np.clip(rho, -1.0, 1.0)
+    all_a, all_b = sliding_window_view(a, window), sliding_window_view(b, window)
+    rows = max(1, _BLOCK // window)  # a long intraday chart: N x n values at once is gigabytes
+    for lo in range(0, len(all_a), rows):
+        wa, wb = all_a[lo : lo + rows], all_b[lo : lo + rows]
+        ca = wa - wa.mean(axis=1, keepdims=True)
+        cb = wb - wb.mean(axis=1, keepdims=True)
+        saa, sbb = (ca * ca).sum(axis=1), (cb * cb).sum(axis=1)
+        moved = (saa > NO_SPREAD * (wa * wa).sum(axis=1)) & (
+            sbb > NO_SPREAD * (wb * wb).sum(axis=1)
+        )
+        rho = np.full(len(saa), np.nan)
+        np.divide((ca * cb).sum(axis=1), np.sqrt(saa * sbb), out=rho, where=moved)
+        out[window - 1 + lo : window - 1 + lo + len(rho)] = np.clip(rho, -1.0, 1.0)
     return out
 
 

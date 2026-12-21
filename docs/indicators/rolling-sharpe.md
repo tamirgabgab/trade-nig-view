@@ -47,7 +47,11 @@ In its own pane: the **Sharpe** line (green), with a zero line.
 - **Not a forecast.** A high value after a smooth rise often comes just before it ends.
 - **Dividends** are in it only when the chart's prices are adjusted for them.
 - **Not the backtest's number** of a strategy: here the symbol is always held, with no costs.
-- **No value** where the returns did not vary.
+- **Intraday, an alert's value can differ from the chart's.** The bars a year are measured on the bars that were read,
+  and an alert reads about 1,300 of them: on 1-minute bars that is a few sessions, and a weekend among them moves the
+  scale by up to about a quarter. The sign never changes. On daily and longer bars the two agree. Historical Volatility,
+  annualised, has the same limit.
+- **No value** where the returns did not vary, and while a price that is not positive is in the window.
 
 ## Where it comes from
 - W. F. Sharpe, *The Sharpe Ratio*, The Journal of Portfolio Management, 1994.

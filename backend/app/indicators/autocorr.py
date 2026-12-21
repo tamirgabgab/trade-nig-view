@@ -18,8 +18,6 @@ from __future__ import annotations
 
 import math
 
-import numpy as np
-
 from app.analysis.sectors import log_returns, rolling_correlation
 from app.indicators import core
 from app.indicators.ma import length_param
@@ -38,7 +36,7 @@ def compute(frame: BarFrame, params: Params) -> dict[str, FloatArray]:
     return {
         "autocorr": rolling_correlation(r, core.lagged(r, 1), n),
         "upper": band,
-        "lower": np.negative(band),
+        "lower": -band,
     }
 
 

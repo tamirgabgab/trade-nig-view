@@ -8,6 +8,7 @@ import math
 import numpy as np
 import pytest
 
+from app.analysis import sectors
 from app.analysis.expr_eval import UNBOUNDED
 from app.indicators.catalog import CATALOG
 from app.indicators.registry import Params
@@ -129,18 +130,31 @@ def test_a_constant_return_has_no_value(indicator: str, growth: float) -> None:
 
 @pytest.mark.parametrize("indicator", IDS)
 def test_a_price_that_is_not_positive_is_a_gap_and_not_a_value(indicator: str) -> None:
-    """Oil closed below 0 in April 2020: finite or NaN, and values again once it left the
-    windows (the 21 and the 63 bars of the volatility of volatility at the most)."""
+    """Oil closed below 0 in April 2020: no value while a return from or to it is in the window (a
+    return below 0 has no meaning), and values again once it left. The drawdown only needs a
+    positive peak: more than all of it was lost."""
     close = (50 + np.random.default_rng(5).normal(0, 1, 300)).tolist()
     close[100], close[101] = -37.0, 0.0
     params = {"length": 30} if indicator == "drawdown" else {}
     out = run(indicator, frame(close), {**CATALOG[indicator].defaults(), **params})
-    assert not np.isinf(out).any()
-    assert not np.isnan(out[200:]).any()
+    if indicator == "drawdown":
+        assert out[100] < -100
+    else:
+        assert np.isnan(out[100:160]).all()
+    assert np.isfinite(out[200:]).all()
+
+
+def test_the_autocorrelation_works_in_blocks(monkeypatch: pytest.MonkeyPatch) -> None:
+    """Block by block the numbers are the same, bit for bit (the memory of a long chart)."""
+    close = (50 + np.random.default_rng(6).normal(0, 1, 300)).tolist()
+    whole = run("autocorr", frame(close), {"length": 20})
+    monkeypatch.setattr(sectors, "_BLOCK", 7 * 20)
+    np.testing.assert_array_equal(run("autocorr", frame(close), {"length": 20}), whole)
 
 
 def test_rules_may_read_all_of_them() -> None:
-    """Each is a window's value, the drawdown's peak too: alerts and the screener take them."""
+    """None reads the whole history, the drawdown's peak neither: alerts and the screener take
+    them (the Sharpe's bars a year are measured on what was read, as Historical Volatility's)."""
     assert not UNBOUNDED & set(IDS)
 
 

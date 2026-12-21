@@ -97,7 +97,9 @@ def golden_vol_of_vol(c: Sequence[float], v: int, n: int) -> list[float]:
 def golden_sharpe(
     c: Sequence[float], time: Sequence[float], n: int, risk_free_pct: float
 ) -> list[float]:
-    r = [NAN] + [c[t] / c[t - 1] - 1 for t in range(1, len(c))]
+    r = [NAN] + [
+        c[t] / c[t - 1] - 1 if c[t] > 0 and c[t - 1] > 0 else NAN for t in range(1, len(c))
+    ]
     out: list[float] = []
     for t in range(len(c)):
         if t < n:
@@ -108,6 +110,9 @@ def golden_sharpe(
         bars = (t - first) / ((time[t] - time[first]) / YEAR)
         rate = math.exp(math.log1p(risk_free_pct / 100) / bars) - 1
         w = r[t - n + 1 : t + 1]
+        if any(math.isnan(v) for v in w):
+            out.append(NAN)
+            continue
         s = math.sqrt(_power_sum(w, 2) / (n - 1))
         excess = _mean([x - rate for x in w])
         out.append(excess / s * math.sqrt(bars) if s > FLAT else NAN)

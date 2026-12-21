@@ -575,7 +575,9 @@ def test_claude_proposes_a_family_that_a_resumed_run_walks(
     assert "Weekly trend" in sent
     assert "a calm trend" in sent
     assert "SYN:" not in sent
-    assert "sharpe" not in sent.lower()
+    listed = [x for x in sent.split("\\n") if x.startswith("- rolling_sharpe (")]
+    assert len(listed) == 1  # the registry's own line (LK4), the one place the word may be
+    assert "sharpe" not in sent.replace(listed[0], "").lower()
     board = client.get(f"{URL}/long_term").json()
     assert [f["claude"] for f in board["families"]].count(True) == 1
     assert board["run"]["status"] == "stopped"  # Run resumes with the new family only

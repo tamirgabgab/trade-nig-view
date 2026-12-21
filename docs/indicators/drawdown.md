@@ -16,7 +16,7 @@ $$
 |---|---|---|
 | $C_t$ | the close | price |
 | $n$ | how far back the peak is searched, the current bar included | bars (default 252) |
-| $D_t$ | the drawdown | %, 0 at a new high, −100 at most |
+| $D_t$ | the drawdown | %, 0 at a new high; under −100 only for a price below 0 |
 
 It is the [nearness to the 52-week high](learn:high-52w) of closes read from the top: 95 % of the high is a drawdown of
 −5 %.
