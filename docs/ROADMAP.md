@@ -1076,8 +1076,8 @@ Asked for by the user on 2026-12-22 ([DESIGN_PLAN.md](DESIGN_PLAN.md), its Phase
 looks and of its backgrounds (findings ER-F1 to ER-F8), with fixes and additions. No number moves; the backgrounds
 stay behind the chart canvas unless Q1 says otherwise. The models per round and the questions before each are in
 the plan.
-- [ ] ER0 — Groundwork: `.ux-profile.md` brought up to date with the tokens, one selected state across the app, a
-  look matrix spec (every theme and background at 1440 × 900) for each round's before and after
+- [x] ER0 — Groundwork: `.ux-profile.md` brought up to date with the tokens, one selected state across the app, a
+  look matrix spec (every theme and background at 1440 × 900) for each round's before and after (2026-12-22, ADR 0220)
 - [ ] ER1 — The chart's backgrounds fixed: the ticker clipped to the plot area in a band free of bars and volume, one
   tape per grid; Gradient and Candles up to the 12 % cap; Ghost softened and described as decorative
 - [ ] ER2 — A gallery of background thumbnails with a preview; four static backgrounds (dots, blueprint grid, grain,

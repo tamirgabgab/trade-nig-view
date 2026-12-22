@@ -1,4 +1,4 @@
-/* One choice among a few (UX3, ADR 0103): the chosen segment raised on a sunk track, as in every
+/* One choice among a few (UX3, ADR 0103): the chosen segment filled on a sunk track, as in every
    theme. */
 .group {
   display: inline-flex;
@@ -33,8 +33,9 @@
   color: var(--color-text);
 }
 
+/* Filled, no frame: one selected state with the view switch, the intervals and Settings' sections
+   (ER0, ADR 0220). The transparent border keeps the size. */
 .segment[aria-checked='true'] {
-  border-color: var(--color-accent);
   background: var(--color-accent-soft);
   color: var(--color-accent-text);
   font-weight: 500;
