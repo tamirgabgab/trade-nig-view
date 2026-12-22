@@ -303,7 +303,7 @@ replay's cursor, so it answers as of that bar with only the bars before it.
 
 - **The verdict card** (**Headline**) on top of Forecast, Volatility, Regime, Risk, Trade plan and News gives the
   answer in one number, a line and a badge. **Details** under it unfolds the tables and charts behind it; each tab
-  remembers whether you left it open. Statistics and Equity compare show their results directly.
+  remembers whether you left it open. Statistics, Equity compare and Phase plane show their results directly.
 - Statistics works on the bars the chart has loaded, in the page; the others are computed by the backend on the
   real bars (the chart type does not change them) and need at least 1-minute bars: on a seconds interval they say
   so.
@@ -834,6 +834,44 @@ What it does not tell you:
 - The comparison reads the real bars (ADJ as the chart); on a Heikin Ashi chart the indicator that **Add to chart**
   adds reads the chart's bars, as every indicator does, so its line can differ from the panel's costs.
 - An interval without the lookback's months of bars cannot compare: pick a longer interval.
+
+### Phase plane
+
+![The Phase plane tab: RSI across and the price's distance from its SMA 20 up, the region where the rule is true shaded, the last 30 bars as a trail, and the condition held under it](img/phase-plane.png)
+
+What it is for: where two numbers of a rule stand together, and which way they go. RSI is across and ADX is up, say;
+the shaded region is where the rule is true, and the trail shows whether the last bars came nearer to it.
+
+- **Open it:** **Show phase plane** (under **More tabs**), or the scatter button beside a rule: on a row of the
+  [Watch board](learn:guide-chart#the-watch-board) (on that symbol), on a watcher in Alerts › **Watchers**, or beside an
+  **Expression** indicator's name on the chart. A Python strategy's watcher has no rows, so its button is off.
+- **Show:** **Any two numbers**, one of your watchers, or an Expression on the chart. It is on the chart's symbol. A
+  watcher is read on its own bars, whatever the chart shows; the title over the plot names them.
+- **Any two numbers:** **Start from** has four pairs, each with a condition to change. **Across** and **Up** are any numbers
+  of the [expression language](learn:guide-chart#expressions), and **True where (optional)** is the condition to shade;
+  empty, nothing is shaded.
+- **A rule's numbers:** **Across** and **Up** choose among the numbers the rule compares; picking the one of the other axis
+  exchanges them. A condition with two sides that move gives one number, their distance (**Price vs SMA 20**, in %), and
+  its threshold is 0. A rule that compares one number shows it against its own change over 5 bars.
+- **Trail:** the last **10**, **30** (the default), **60** or **120 bars** joined by a line that fades backwards. The ring at its
+  end is the last closed bar.
+- **The points** are the last 250 bars: a filled one is a bar on which the rule was true. The dashed lines are the
+  thresholds. Point at the plot to read the nearest bar above it: its day, its two numbers (→ across, ↑ up) and
+  whether the rule was true.
+- **The shaded region** is where the rule would be true on the last bar if these two numbers were there and everything
+  else stayed as it is. The conditions that stayed are listed under **Held as on the last bar**, and a number that was
+  kept is told with its value. When nothing is shaded, the condition that prevents it is marked **blocks**.
+- **How to use it:** look for the trail heading into the region, and at how fast; then read the list under the picture
+  for what else must hold. [Replay](learn:guide-chart#bar-replay) plays the trail bar by bar.
+
+What it does not tell you:
+- The region belongs to the last bar. An earlier bar may be true outside it, or not true inside it, because its other
+  conditions were not today's.
+- It is where the rule is true, not where its watcher fires: the re-arm, the cooldown and "held for" are in
+  [the Logic analyzer](learn:guide-chart#the-logic-analyzer).
+- A trail that points at the region is no forecast: an indicator can turn back before its threshold.
+- `then`, `within` and `held` look back over earlier bars, so they are always held; a cross has a region only when the bar
+  before was on the other side.
 
 ### News
 

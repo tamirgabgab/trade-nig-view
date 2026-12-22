@@ -215,6 +215,24 @@ test('the Logic analyzer', async ({ page }) => {
   }
 });
 
+test('the Phase plane', async ({ page }) => {
+  await freshStart(page);
+  const made = (await (await page.request.post('/api/alerts', { data: LANES })).json()) as {
+    id: string;
+  };
+  try {
+    await openTab(page, 'Phase plane');
+    const side = page.locator('#side-panel');
+    await side.getByLabel('Show').selectOption(LANES.title);
+    await expect(side.locator('[data-last]')).toBeVisible();
+    await expect(side.getByRole('list', { name: 'Held as on the last bar' })).toBeVisible();
+    await page.mouse.move(0, 0);
+    await page.screenshot(shot('phase-plane'));
+  } finally {
+    await page.request.delete(`/api/alerts/${made.id}`);
+  }
+});
+
 test('the chat panel', async ({ page }) => {
   // XY8 and XY9: a stubbed answer (the e2e backend has no key), in the backend's event format.
   await claudeOn(page);

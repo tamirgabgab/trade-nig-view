@@ -245,8 +245,8 @@ tells you when a symbol starts to meet it. A matched rule, not advice; paper onl
 
 - **The Alerts tab › Watchers:** **Create watcher**; **Open the board** (the [Watch board](#the-watch-board));
   **Your watchers**, each with what it watches and on which bars
-  (**watchlist Tech · 1D bars**), its [Logic analyzer](#the-logic-analyzer), Pause or Resume and Delete (with
-  Undo), and its note (symbols without bars, a check that waits). Its firings are in the same log as the alerts'.
+  (**watchlist Tech · 1D bars**), its [Logic analyzer](#the-logic-analyzer), its
+  [Phase plane](learn:guide-indicators-and-analysis#phase-plane), Pause or Resume and Delete (with Undo), and its note (symbols without bars, a check that waits). Its firings are in the same log as the alerts'.
 - **Create watcher:**
   - **Name** (the template's when left empty) and **Template**: **Your own rule**, or one on daily bars:
     **Moving averages lined up** (SMA or EMA 20 > 50 > 200, each above its value 5 bars ago), **Golden cross** (SMA 50
@@ -394,7 +394,8 @@ code.
 - **On the chart:** **Expression** (its own pane) and **Expression (on price)** draw one line of an expression; true
   and false are drawn as 1 and 0. Its **Expression** input is checked as you type and set when you leave it (a saved
   name is written out). Its row's **Logic analyzer** button shows a true/false one in
-  [lanes](#the-logic-analyzer). See [Expression](learn:expression).
+  [lanes](#the-logic-analyzer), and its **Phase plane** button shows two of its numbers against each other
+  ([Phase plane](learn:guide-indicators-and-analysis#phase-plane)). See [Expression](learn:expression).
 
 ### The Logic analyzer
 
@@ -698,7 +699,7 @@ background: see [Settings](learn:guide-settings#chart).
   pinned buttons, by group (UT2):
   - **Market:** **Watchlist**, **Data window**, **Object tree**, **Alerts**, **Scan**, **Desk**
     ([The day-trade desk](learn:guide-desk));
-  - **Analysis:** **Statistics**, **Forecast**, **Volatility**, **Regime**, **Risk**, **Trade plan**, **Equity compare**, **News** ([The
+  - **Analysis:** **Statistics**, **Forecast**, **Volatility**, **Regime**, **Risk**, **Trade plan**, **Equity compare**, **Phase plane**, **News** ([The
     analysis tabs](learn:guide-indicators-and-analysis#the-analysis-tabs));
   - **Strategy** (the Strategies chapter); **Data:** **Data quality** and **Gaps**
     ([Data quality](learn:guide-data#data-quality), [Gaps](learn:guide-data#gaps)); **Claude:** **Claude chat**;
@@ -963,6 +964,8 @@ with nothing to refresh. Values of closed bars and of trades that already arrive
   row's blocking condition.
 - **Logic analyzer** (the lanes button) opens the row's rule under its chart, a lane per condition with every
   firing: see [the Logic analyzer](#the-logic-analyzer).
+- **Phase plane** (the scatter button) shows two of the rule's numbers against each other on that symbol, with the region
+  where the rule is true: see [Phase plane](learn:guide-indicators-and-analysis#phase-plane).
 - **Pause** and **Resume** stop and start one symbol of a watcher: a paused row is not checked, and on Resume it takes
   its state at the next check without firing on what it missed. **Mute** and **Unmute** hold every Telegram
   message of that row, its follow-up's check-ins and exit too: its firings are still logged and shown, and their

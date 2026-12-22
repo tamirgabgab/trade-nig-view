@@ -1051,7 +1051,8 @@ conditions seen as lanes, a phase plane and a gate editor. Every existing number
 - [x] LK9 — A logic analyzer under the chart: a 0/1 lane per condition of a watcher or an expression and its gate,
   the firings marked and the reason one did not fire (2026-12-22, ADR 0221). LK9b: the lanes as waveform lines,
   names and colours of your own, and several lanes read as one bus (ADR 0224)
-- [ ] LK10 — A phase plane: indicator A against B, the true region shaded, today's point and its trail
+- [x] LK10 — A phase plane: two numbers of a rule against each other in a side panel tab, the region where it is
+  true shaded, the last bar's point and its trail (2026-12-22, ADR 0227)
 - [ ] LK11 — A visual gate editor kept 1:1 with the expression's text
 - [ ] LK12 — The close: learn pages, the guide, the review, one combined demo
 

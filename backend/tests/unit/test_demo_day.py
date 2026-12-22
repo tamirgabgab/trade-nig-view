@@ -506,6 +506,7 @@ def _good() -> dict[str, Any]:
                 "marks": [{"at": 0, "kind": "swallowed"}, {"at": 2, "kind": "fired"}],
             },
         ),
+        "/plane": (200, _plane()),
         "/symbols": (200, symbols),
         "/relations/factors?symbol=ZTS": _factors(
             "ZTS", "ZTS's return is mostly the market: 60% of it."
@@ -730,6 +731,7 @@ def test_every_check_passes_on_good_answers() -> None:
         ("1756 [LK8]", "3 rows read: 1 hold, 2 with the condition that blocks, 1 of them measured"),
         ("1756 [LK8]", "in sigma; 1 not read since the update"),
         ("1765 [LK9]", "1 of 1 rows in lanes: 1 firings in the log, 0 would have fired, 1 became"),
+        ("1803 [LK10]", "1 of 1 rows on a plane: 1 in the region, 0 blocked by a condition"),
         ("1733 [RM0]", "the tax years add up, every loss set off or carried once; some securities"),
         ("1750 [RM1]", "less the fees and the tax; a holding's tax is the simulator's"),
     ],
@@ -771,6 +773,17 @@ def _board_rows() -> list[dict[str, Any]]:
         row(None, above, groups=[]),
         {"symbol": "AAPL", "interval": "1D", "conditions": [], "groups": []},  # a strategy's
     ]
+
+
+def _plane() -> dict[str, Any]:
+    """RSI 40 and a price 2% over its average, in the region of a rule that holds."""
+    return {
+        "met": "01",
+        "x": {"values": [55.0, 40.0], "lo": 0.0, "hi": 160.0},
+        "y": {"values": [-1.0, 2.0], "lo": -8.0, "hi": 8.0},
+        "region": [[0.0, 40.0, 0.0, 8.0]],
+        "held": [{"label": "close > open", "met": True, "blocks": False}],
+    }
 
 
 def _set(key: str, *path: str | int, to: Any) -> Change:
@@ -1033,6 +1046,11 @@ CASES: list[tuple[str, Change, str, str]] = [
         "distance's %",
     ),
     ("1756 [LK8]", _set("/board", "rows", 0, "deciding", to=0), "FAIL", "holds and a condition"),
+    ("1803 [LK10]", _set("/board", "rows", to=[]), "SKIP", "no watcher's row was read"),
+    ("1803 [LK10]", _set("/plane", "met", to="00"), "FAIL", "verdict is not the board's"),
+    ("1803 [LK10]", _set("/plane", "region", to=[]), "FAIL", "disagree on the last bar"),
+    ("1803 [LK10]", _set("/plane", to=(422, {})), "PASS", "0 of 1 rows on a plane"),
+    ("1803 [LK10]", _set("/plane", to=(404, {})), "FAIL", "HTTP 404"),
     ("1765 [LK9]", _set("/board", "rows", to=[]), "SKIP", "no watcher's row was read"),
     ("1765 [LK9]", _set("/board", "rows", 0, "needed", to=1), "FAIL", "not the board's verdict"),
     ("1765 [LK9]", _set("/lanes", "marks", to=[]), "FAIL", "are not the log's bars"),

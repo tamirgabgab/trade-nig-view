@@ -630,6 +630,11 @@ user's machine.
   or the indicator's row; it follows the chart's symbol and the replay. A lane is a line that steps between 0 and 1 (or
   filled blocks, Settings › Chart), red where undecided; name and colour a condition or a group, and read several as one
   bus, in bits, hex or a count (LK9b, ADR 0224).
+- The Phase plane (LK10, ADR 0227): a side panel tab with two numbers of a rule against each other (RSI across, ADX
+  up), the region where the rule is true shaded, the last 30 bars as a fading trail over a year of points, and the
+  bars it was true on filled. The other conditions are held as on the last bar and listed, and the one that blocks is
+  marked. A watcher's rule, an Expression indicator's, or any two expressions with a condition of your own. It
+  follows the chart's symbol and the replay.
 - The research agent (NT7, ADR 0170): Sectors › Agent searches a closed space of conditions (an output against a
   level or another output, a cross, a z-score, rising or falling, weekdays and months, QB8's features; Claude can
   narrow it from a goal in words, never seeing data) on a set, tests the best on a holdout the search never sees
