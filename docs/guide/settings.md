@@ -120,6 +120,8 @@ The background picture of **My image** stays in this browser only (it is large).
   until the bar closes, from 1m to 1D, while the market is open (crypto: always). Off at first.
 - **Navigator under the chart:** the strip under the main chart with every loaded bar and the visible window as a
   box ([The chart area](learn:guide-chart#the-chart-area)). On at first; a grid's small charts never show it.
+- **Logic analyzer lanes:** **Waveform line** (the default), a line that is high while a condition is true and low while
+  it is false, or **Filled blocks** ([The Logic analyzer](learn:guide-chart#the-logic-analyzer)).
 - **Markers on the bars** ([The chart area](learn:guide-chart#the-chart-area)): **Earnings (E)**, **Dividends, on
   the ex-date (D)**, **Splits (S)** and **Half days (H)** (on at first), **My journal's fills and exits** (on) and
   **The paper accounts' entries and exits** (off), **My real trades and average cost** (on, [the

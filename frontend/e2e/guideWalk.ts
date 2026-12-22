@@ -511,6 +511,9 @@ export async function walkApp(page: Page): Promise<Map<string, string>> {
     await row.getByRole('button', { name: /^Logic analyzer: / }).click();
     await page.getByRole('region', { name: 'Logic analyzer' }).locator('[data-lane]').waitFor();
     await collect('Logic analyzer');
+    await button(/^Edit lane: /).click();
+    await collect('Logic analyzer: a lane’s editor');
+    await page.keyboard.press('Escape');
     await page.getByRole('button', { name: 'Close the Logic analyzer' }).click();
   } finally {
     // The e2e backend is shared: the specs after the walk see no watcher.
