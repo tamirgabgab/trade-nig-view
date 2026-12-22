@@ -258,21 +258,26 @@ def test_why_it_is_not_computed() -> None:
     assert rv.reverse(flat, 0.1, 261) == "Nothing moved in its history"
 
 
-def test_the_dollar_alone_when_a_share_falls_as_it_rises() -> None:
+@pytest.mark.parametrize(
+    ("power", "loss", "days"), [(-2.5, 0.2, 261), (-1.07, 0.05, 21), (-1.07, 0.0005, 21)]
+)
+def test_the_dollar_alone_when_a_share_falls_as_it_rises(
+    power: float, loss: float, days: int
+) -> None:
     """A share in dollars whose price falls by more than the dollar rises: both ends lose more than
-    the loss, and the smallest move that loses it is found."""
-    us = {d: 100 * (RATE[d] / 3.5) ** -2.5 * v for d, v in walk(31, FIRST, sd=0.002).items()}
+    the loss, and the smallest move that loses it is found, whichever way."""
+    us = {d: 100 * (RATE[d] / 3.5) ** power * v for d, v in walk(31, FIRST, sd=0.002).items()}
     p = build([held("US", 1000)], table(SPY=prices(SPY), US=prices(us)))
 
     def lost(s: float) -> float:
-        shock = stress.shock(p, None, s, together=False, months=stress.YEAR / 21)
+        shock = stress.shock(p, None, s, together=False, months=days / 21)
         assert shock is not None
-        return shock.change
+        return -shock.change
 
-    assert lost(rv.FLOOR) < -0.2
-    assert lost(1.0) < -0.2
-    got = solved(p, 0.2).dollar_alone
+    assert lost(rv.FLOOR) > loss
+    assert lost(1.0) > loss
+    got = solved(p, loss, days).dollar_alone
     assert got is not None
-    assert lost(got) == pytest.approx(-0.2, abs=1e-6)
-    nearer = np.linspace(-abs(got) + 1e-3, abs(got) - 1e-3, 21)
-    assert min(lost(float(s)) for s in nearer) > -0.2
+    assert lost(got) == pytest.approx(loss, abs=1e-6)
+    nearer = np.linspace(-abs(got) + 1e-3, abs(got) - 1e-3, 101)
+    assert max(lost(float(s)) for s in nearer) < loss

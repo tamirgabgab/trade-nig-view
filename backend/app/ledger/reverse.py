@@ -125,14 +125,15 @@ def _alone(p: stress.Portfolio, loss: float, months: float, *, dollar: bool) -> 
         return None
     # From 0 outwards: a holding that falls as the dollar rises can lose the loss at a small move
     # and more than it at both ends.
-    reached = {-1: 0.0, 1: 0.0}
-    for i in range(1, STEPS + 1):
-        for sign, inner in reached.items():
-            outer = max(sign * i / STEPS, FLOOR)
+    for i in range(STEPS):
+        found: list[float] = []
+        for sign in (-1, 1):
+            inner, outer = sign * i / STEPS, max(sign * (i + 1) / STEPS, FLOOR)
             at = past(outer)
             if at is not None and (at < 0) != (still < 0):
-                return _crossing(past, inner, outer, below=still < 0)
-            reached[sign] = outer
+                found.append(_crossing(past, inner, outer, below=still < 0))
+        if found:
+            return min(found, key=abs)
     return None
 
 
