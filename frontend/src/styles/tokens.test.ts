@@ -3,8 +3,8 @@ import css from './tokens.css?raw';
 // V6-1..V6-4: WCAG AA contrast of the text tokens in every theme × accent the app offers.
 // A tiny resolver for this file's own syntax: hex, rgb(r g b / a%), var(), color-mix(in srgb, …).
 
-const THEMES = ['dark', 'light', 'midnight', 'graphite', 'amber', 'paper'];
-const ACCENTS = ['blue', 'purple', 'teal', 'amber'];
+const THEMES = ['dark', 'light', 'midnight', 'graphite', 'amber', 'paper', 'contrast', 'black'];
+const ACCENTS = ['theme', 'blue', 'purple', 'teal', 'amber'];
 
 type Rgba = [number, number, number, number];
 
@@ -226,6 +226,32 @@ describe.each(THEMES.flatMap((t) => PNL_PAIRS.map((p) => [t, p])))('%s theme, %s
       for (const corr of ['--color-corr-pos', '--color-corr-neg'])
         for (const hue of [up, down]) expect(deltaE(c(corr), hue), corr).toBeGreaterThanOrEqual(15);
   });
+});
+
+// ER3: High contrast's text, and its accent, gain and loss text in every pair, at 7:1 (WCAG AAA)
+// on every panel.
+it.each(ACCENTS.flatMap((a) => ['green_red', ...PNL_PAIRS].map((p) => [a, p])))(
+  'High contrast keeps its text at 7:1 (%s accent, %s gains)',
+  (a, p) => {
+    const vars = tokens('contrast', a, { pnl: p });
+    for (const text of [
+      '--color-text',
+      '--color-text-muted',
+      '--color-accent-text',
+      '--color-up-text',
+      '--color-down-text',
+    ])
+      for (const s of PANELS)
+        expect(contrast(c0(text, vars), c0(s, vars)), `${text} on ${s}`).toBeGreaterThanOrEqual(7);
+  },
+);
+
+it("the theme's own accent is amber on Amber terminal, terracotta on Paper, and blue elsewhere", () => {
+  const own = (t: string) => c0('--color-accent', tokens(t, 'theme'));
+  expect(own('amber')).toEqual(c0('--color-accent', tokens('amber', 'amber')));
+  expect(own('paper')).toEqual([181, 83, 42, 1]);
+  for (const t of THEMES.filter((x) => x !== 'amber' && x !== 'paper'))
+    expect(own(t), t).toEqual(c0('--color-accent', tokens(t, 'blue')));
 });
 
 it('the default heatmap tile (40%) keeps the text readable in every theme', () => {

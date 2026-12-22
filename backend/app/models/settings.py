@@ -104,11 +104,16 @@ from app.planner.income_tax import DEFAULT_POINTS
 from app.planner.vehicles import PRESETS, Kind
 
 #: The settings document's schema (``DocumentStore`` migration steps go with it: v2, DEF2, moved
-#: the time zone from ``chart`` to ``dates``; v3, DEF3, made the watchlist heatmap a strength).
-SCHEMA_VERSION = 3
+#: the time zone from ``chart`` to ``dates``; v3, DEF3, made the watchlist heatmap a strength; v4,
+#: ER3, made a saved blue accent the theme's own).
+SCHEMA_VERSION = 4
 
-Theme = Literal["dark", "light", "midnight", "graphite", "amber", "paper"]
-Accent = Literal["blue", "purple", "teal", "amber"]
+#: The light presets (Follow Windows' day) and the dark ones (its night).
+DayTheme = Literal["light", "paper"]
+NightTheme = Literal["dark", "midnight", "graphite", "amber", "contrast", "black"]
+Theme = DayTheme | NightTheme
+#: "theme": the preset's own (amber on Amber terminal, terracotta on Paper, blue on the rest).
+Accent = Literal["theme", "blue", "purple", "teal", "amber"]
 
 
 def _one_of(*allowed: float) -> AfterValidator:
@@ -161,7 +166,11 @@ class Appearance(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
     theme: Theme = "dark"
-    accent: Accent = "blue"
+    #: ER3: the light or the dark preset by the system's colour scheme, instead of ``theme``.
+    follow_system: bool = False
+    day_theme: DayTheme = "light"
+    night_theme: NightTheme = "dark"
+    accent: Accent = "theme"
     text_scale: TextScale = 1
     backdrop: Backdrop = "solid"
     watermark: bool = True
@@ -648,6 +657,18 @@ def settings_v2_to_v3(document: dict[str, object]) -> dict[str, object]:
     if not isinstance(heatmap, bool):
         return document
     return {**document, "appearance": {**appearance, "heatmap": "normal" if heatmap else "off"}}
+
+
+def settings_v3_to_v4(document: dict[str, object]) -> dict[str, object]:
+    """ER3: blue was the default a document could not tell from a pick, so it becomes the theme's
+    own (blue on every preset but Amber terminal and Paper)."""
+    appearance = document.get("appearance")
+    if not isinstance(appearance, dict):
+        return document
+    appearance = cast("dict[str, object]", appearance)
+    if appearance.get("accent") != "blue":
+        return document
+    return {**document, "appearance": {**appearance, "accent": "theme"}}
 
 
 class RiskDefaults(BaseModel):

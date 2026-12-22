@@ -163,6 +163,9 @@ user's machine.
   groups (Plain, Patterns, Picture, Animated, Data), and a click puts it on the chart; four new patterns (Dots,
   Blueprint, Grain, Hatch); and Regime, the Market Regime indicator's blue and orange tint behind the bars without
   its line in the legend.
+- **Themes that follow Windows** (ER3, ADR 0227): the accent "Theme's own" by default (amber on Amber terminal,
+  terracotta on Paper, blue elsewhere); Follow Windows switches between a day and a night preset of your choice as
+  Windows does; two more presets, High contrast (text at 7:1) and True black (for OLED screens).
 
 **Charting**
 - Candles, hollow, bars, line, area, Heikin Ashi and Baseline (a line, area or baseline of the open, high, low or

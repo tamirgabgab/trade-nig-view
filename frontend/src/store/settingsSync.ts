@@ -5,7 +5,7 @@ import { sanitizeDeskKnobs } from '../desk/deskSettings.ts';
 import { sanitizeWhyKnobs } from '../components/whyView.ts';
 import { sanitizeAlertKnobs, sanitizeScan } from '../components/scanView.ts';
 import { sanitizeCheck, sanitizeSizing } from '../components/sizingView.ts';
-import { ApiError } from '../api/client.ts';
+import { ApiError, isRecord } from '../api/client.ts';
 import { fetchSettings, saveSettings, type AppSettings } from '../api/settings.ts';
 import { chartDefaultsDoc, chartDefaultsOf } from './chartDefaults.ts';
 import { sanitizeAgents, sanitizeClaude } from './agentSettings.ts';
@@ -29,7 +29,7 @@ import { sanitizeNotifications } from './notificationSettings.ts';
 import { sanitizePortfolio } from './portfolioSettings.ts';
 import { sanitizeQuant } from './quantSettings.ts';
 import { sanitizePersisted, useSettingsStore, type SettingsState } from './settingsStore.ts';
-import { sanitizePersisted as sanitizeTheme, useThemeStore, type Theme } from './themeStore.ts';
+import { sanitizePersisted as sanitizeTheme, useThemeStore } from './themeStore.ts';
 
 /**
  * The settings' home is one document in `app.db` (DEF0, ADR 0119); the stores keep a local copy
@@ -52,7 +52,7 @@ type Prefs = Omit<SettingsState, 'set'>;
 /** The document of these values (the stores' fields in the API's names). */
 export function documentOf(
   s: Prefs,
-  theme: Theme,
+  look: ReturnType<typeof sanitizeTheme>,
   mine: MyDefaults,
   tools: ToolsDoc = appTools(),
 ): AppSettings {
@@ -75,7 +75,10 @@ export function documentOf(
       planner_seen: g.plannerSeen,
     },
     appearance: {
-      theme,
+      theme: look.theme,
+      follow_system: look.follow,
+      day_theme: look.day,
+      night_theme: look.night,
       accent: s.accent,
       text_scale: s.textScale,
       backdrop: s.backdrop,
@@ -171,13 +174,13 @@ export function documentOf(
 
 /** The app's own defaults: the stores' sanitizers on nothing. */
 export const appDefaults = (): AppSettings =>
-  documentOf(sanitizePersisted(undefined), sanitizeTheme(undefined).theme, sanitizeMyDefaults({}));
+  documentOf(sanitizePersisted(undefined), sanitizeTheme(undefined), sanitizeMyDefaults({}));
 
 /** The document the stores hold now. */
 export const currentDocument = (): AppSettings =>
   documentOf(
     useSettingsStore.getState(),
-    useThemeStore.getState().theme,
+    useThemeStore.getState(),
     useMyDefaults.getState(),
     toolsNow(),
   );
@@ -267,7 +270,14 @@ export function setDocument(doc: AppSettings): void {
       portfolio: sanitizePortfolio(doc.portfolio),
     }),
   );
-  useThemeStore.setState(sanitizeTheme({ theme: a.theme }));
+  useThemeStore.setState(
+    sanitizeTheme({
+      theme: a.theme,
+      follow: a.follow_system,
+      day: a.day_theme,
+      night: a.night_theme,
+    }),
+  );
   useMyDefaults.setState(sanitizeMyDefaults(doc.my_defaults));
   setTools(doc.tools);
 }
@@ -547,9 +557,10 @@ export function saveBackupDir(dir: string | null): Promise<void> {
 }
 
 /** A file exported before DEF2 keeps its time zone in `chart`: it moves to `dates`; one before
- *  DEF3 has the heatmap on or off: on is "normal". As the backend's `settings_v1_to_v2` and
- *  `settings_v2_to_v3` move a saved document. */
-function upgrade(doc: Record<string, unknown>): Record<string, unknown> {
+ *  DEF3 has the heatmap on or off: on is "normal"; one before ER3 (`version` under 4) saved the
+ *  default accent as blue: the theme's own. As the backend's `settings_v1_to_v2`,
+ *  `settings_v2_to_v3` and `settings_v3_to_v4` move a saved document. */
+function upgrade(doc: Record<string, unknown>, version: unknown): Record<string, unknown> {
   let out = doc;
   const chart = out['chart'];
   if (typeof chart === 'object' && chart !== null && 'time_zone' in chart) {
@@ -564,14 +575,18 @@ function upgrade(doc: Record<string, unknown>): Record<string, unknown> {
       out = { ...out, appearance: { ...look, heatmap: heatmap ? 'normal' : 'off' } };
     }
   }
+  const after = out['appearance'];
+  if (typeof version === 'number' && version < 4 && isRecord(after) && after['accent'] === 'blue') {
+    out = { ...out, appearance: { ...after, accent: 'theme' } };
+  }
   return out;
 }
 
 async function importNow(file: unknown): Promise<void> {
+  const exported = isRecord(file) && 'settings' in file;
   const doc = upgrade(
-    (typeof file === 'object' && file !== null && 'settings' in file
-      ? file.settings
-      : file) as Record<string, unknown>,
+    (exported ? file['settings'] : file) as Record<string, unknown>,
+    exported ? file['schema_version'] : undefined,
   ) as unknown as AppSettings;
   const current = revision ?? (await fetchSettings()).revision;
   let saved;

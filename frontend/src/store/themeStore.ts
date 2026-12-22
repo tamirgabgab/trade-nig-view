@@ -3,9 +3,24 @@ import { createJSONStorage, persist } from 'zustand/middleware';
 
 import { isRecord } from '../api/client.ts';
 
-/** The theme presets (styles/tokens.css): dark and light, and four variants of them. */
-export const THEMES = ['dark', 'light', 'midnight', 'graphite', 'amber', 'paper'] as const;
-export type Theme = (typeof THEMES)[number];
+/** The light presets (styles/tokens.css): Follow Windows' day. */
+export const DAY_THEMES = ['light', 'paper'] as const;
+/** The dark presets: Follow Windows' night. */
+export const NIGHT_THEMES = ['dark', 'midnight', 'graphite', 'amber', 'contrast', 'black'] as const;
+export type DayTheme = (typeof DAY_THEMES)[number];
+export type NightTheme = (typeof NIGHT_THEMES)[number];
+export type Theme = DayTheme | NightTheme;
+/** Every preset, in the swatches' order. */
+export const THEMES: readonly Theme[] = [
+  'dark',
+  'light',
+  'midnight',
+  'graphite',
+  'amber',
+  'paper',
+  'contrast',
+  'black',
+];
 
 export const THEME_NAMES: Record<Theme, string> = {
   dark: 'Dark',
@@ -14,41 +29,83 @@ export const THEME_NAMES: Record<Theme, string> = {
   graphite: 'Graphite',
   amber: 'Amber terminal',
   paper: 'Paper',
+  contrast: 'High contrast',
+  black: 'True black',
 };
 
 /** Light-background presets (the rest are dark). */
-export const isLightTheme = (theme: Theme) => theme === 'light' || theme === 'paper';
+export const isLightTheme = (theme: Theme): theme is DayTheme =>
+  (DAY_THEMES as readonly Theme[]).includes(theme);
 
-export interface ThemeState {
+/** The system's colour scheme (Windows' "Choose your mode"). */
+export const DARK_QUERY = '(prefers-color-scheme: dark)';
+const systemDark = () =>
+  typeof window.matchMedia === 'function' && window.matchMedia(DARK_QUERY).matches;
+
+interface Picks {
+  /** The preset picked by hand. */
   theme: Theme;
+  /** ER3: show `night` while the system is dark and `day` while it is light, not `theme`. */
+  follow: boolean;
+  day: DayTheme;
+  night: NightTheme;
+}
+
+export interface ThemeState extends Picks {
+  /** A preset picked by hand: following the system stops. */
   setTheme: (theme: Theme) => void;
-  /** The top-bar sun/moon: a light preset goes to Dark, a dark one to Light. */
+  /** Off: the preset shown now stays, picked by hand. */
+  setFollow: (on: boolean) => void;
+  setDay: (day: DayTheme) => void;
+  setNight: (night: NightTheme) => void;
+  /** The top-bar sun/moon: the other family's preset (the day's or the night's), by hand. */
   toggleTheme: () => void;
 }
 
-/** Only a known preset survives from storage (anything else is the dark default). */
-export function sanitizePersisted(persisted: unknown): { theme: Theme } {
-  const value = isRecord(persisted) ? persisted['theme'] : undefined;
-  return { theme: THEMES.find((t) => t === value) ?? 'dark' };
+/** The preset on screen: the picked one, or the day's or the night's by the system. */
+export const shownTheme = (s: Picks, dark: boolean): Theme =>
+  s.follow ? (dark ? s.night : s.day) : s.theme;
+
+/** Only known presets survive from storage (anything else is its default). */
+export function sanitizePersisted(persisted: unknown): Picks {
+  const at = (key: string) => (isRecord(persisted) ? persisted[key] : undefined);
+  return {
+    theme: THEMES.find((t) => t === at('theme')) ?? 'dark',
+    follow: at('follow') === true,
+    day: DAY_THEMES.find((t) => t === at('day')) ?? 'light',
+    night: NIGHT_THEMES.find((t) => t === at('night')) ?? 'dark',
+  };
 }
 
-/** The theme preset (dark by default), remembered between visits. */
+/** The theme presets (dark by default), remembered between visits. */
 export const useThemeStore = create<ThemeState>()(
   persist(
     (set) => ({
-      theme: 'dark',
+      ...sanitizePersisted(undefined),
       setTheme: (theme) => {
-        set({ theme });
+        set({ theme, follow: false });
+      },
+      setFollow: (on) => {
+        set((s) => ({ follow: on, theme: shownTheme(s, systemDark()) }));
+      },
+      setDay: (day) => {
+        set({ day });
+      },
+      setNight: (night) => {
+        set({ night });
       },
       toggleTheme: () => {
-        set((s) => ({ theme: isLightTheme(s.theme) ? 'dark' : 'light' }));
+        set((s) => ({
+          follow: false,
+          theme: isLightTheme(shownTheme(s, systemDark())) ? s.night : s.day,
+        }));
       },
     }),
     {
       name: 'chartlab.theme',
       version: 1,
       storage: createJSONStorage(() => localStorage),
-      partialize: (state) => ({ theme: state.theme }),
+      partialize: ({ theme, follow, day, night }) => ({ theme, follow, day, night }),
       migrate: (persisted) => sanitizePersisted(persisted),
       merge: (persisted, current) => ({ ...current, ...sanitizePersisted(persisted) }),
     },

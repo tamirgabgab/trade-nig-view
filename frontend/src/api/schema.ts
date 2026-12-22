@@ -7143,15 +7143,31 @@ export interface components {
             /**
              * Theme
              * @default dark
+             */
+            theme: ("light" | "paper") | ("dark" | "midnight" | "graphite" | "amber" | "contrast" | "black");
+            /**
+             * Follow System
+             * @default false
+             */
+            follow_system: boolean;
+            /**
+             * Day Theme
+             * @default light
              * @enum {string}
              */
-            theme: "dark" | "light" | "midnight" | "graphite" | "amber" | "paper";
+            day_theme: "light" | "paper";
+            /**
+             * Night Theme
+             * @default dark
+             * @enum {string}
+             */
+            night_theme: "dark" | "midnight" | "graphite" | "amber" | "contrast" | "black";
             /**
              * Accent
-             * @default blue
+             * @default theme
              * @enum {string}
              */
-            accent: "blue" | "purple" | "teal" | "amber";
+            accent: "theme" | "blue" | "purple" | "teal" | "amber";
             /**
              * Text Scale
              * @default 1

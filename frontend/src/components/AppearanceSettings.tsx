@@ -17,15 +17,23 @@ import {
   TEXT_SCALES,
   TONES,
   useSettingsStore,
+  type Accent,
   type InterfaceLook,
 } from '../store/settingsStore.ts';
-import { THEME_NAMES, THEMES, useThemeStore } from '../store/themeStore.ts';
+import {
+  DAY_THEMES,
+  NIGHT_THEMES,
+  THEME_NAMES,
+  THEMES,
+  useThemeStore,
+} from '../store/themeStore.ts';
 import panel from './IndicatorSettingsPanel.module.css';
 import styles from './SettingsDialog.module.css';
 import { Button } from './Button.tsx';
 import { BackdropGallery } from './BackdropGallery.tsx';
 import { format } from './formatNumber.ts';
 import { SettingChoice } from './SettingChoice.tsx';
+import { useShownTheme } from './useShownTheme.ts';
 
 type Names<K extends keyof InterfaceLook> = Record<InterfaceLook[K] & string, string>;
 const DENSITY_NAMES: Names<'density'> = { compact: 'Compact', comfortable: 'Comfortable' };
@@ -59,6 +67,13 @@ const NUMBER_FONT_NAMES: Names<'numberFont'> = {
   consolas: 'Consolas',
   cascadia: 'Cascadia Mono',
 };
+const ACCENT_NAMES: Record<Accent, string> = {
+  theme: "Theme's own",
+  blue: 'Blue',
+  purple: 'Purple',
+  teal: 'Teal',
+  amber: 'Amber',
+};
 const HEATMAP_NAMES = { off: 'Off', subtle: 'Subtle', normal: 'Normal', strong: 'Strong' };
 /** Chart text: 'follow' (Text size) or a size in px. */
 const CHART_TEXTS = [
@@ -81,8 +96,8 @@ const CHART_TEXT_NAMES = Object.fromEntries(
  * focus ring, the fonts and the chart's text. Every change applies at once.
  */
 export function AppearanceSettings() {
-  const theme = useThemeStore((s) => s.theme);
-  const setTheme = useThemeStore((s) => s.setTheme);
+  const theme = useShownTheme();
+  const look = useThemeStore();
   const settings = useSettingsStore();
   const image = useBackdropImageStore((s) => s.image);
   const setImage = useBackdropImageStore((s) => s.setImage);
@@ -100,7 +115,7 @@ export function AppearanceSettings() {
                 name="theme"
                 checked={theme === t}
                 onChange={() => {
-                  setTheme(t);
+                  look.setTheme(t);
                 }}
               />
               {/* A small chart in that theme (UX5): its background, text and candles. */}
@@ -119,6 +134,37 @@ export function AppearanceSettings() {
             </label>
           ))}
         </div>
+        <label className={`${panel.check} ${styles.follow}`}>
+          <input
+            type="checkbox"
+            checked={look.follow}
+            onChange={(event) => {
+              look.setFollow(event.target.checked);
+            }}
+          />
+          Follow Windows
+        </label>
+        <SettingChoice
+          id="settings-day-theme"
+          label="By day"
+          value={look.day}
+          all={DAY_THEMES}
+          names={THEME_NAMES}
+          onChange={look.setDay}
+        />
+        <SettingChoice
+          id="settings-night-theme"
+          label="At night"
+          value={look.night}
+          all={NIGHT_THEMES}
+          names={THEME_NAMES}
+          onChange={look.setNight}
+        />
+        <p className={styles.hint}>
+          {look.follow
+            ? `Windows is ${theme === look.night ? 'dark' : 'light'} now: ${THEME_NAMES[theme]}. A swatch or the sun/moon button picks by hand.`
+            : 'The sun/moon button switches between these two.'}
+        </p>
       </fieldset>
       <fieldset className={styles.group}>
         <legend className={panel.label}>Accent</legend>
@@ -134,8 +180,7 @@ export function AppearanceSettings() {
                 }}
               />
               <span className={styles.dot} data-accent={a} aria-hidden="true" />
-              {a[0]?.toUpperCase()}
-              {a.slice(1)}
+              {ACCENT_NAMES[a]}
             </label>
           ))}
         </div>

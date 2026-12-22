@@ -66,9 +66,15 @@ The background picture of **My image** stays in this browser only (it is large).
 
 ![Settings › Appearance](img/settings-appearance.png)
 
-- **Theme:** **Dark**, **Light**, **Midnight**, **Graphite**, **Amber terminal**, **Paper**, each with a small
-  preview of a chart in it. **Accent:** **Blue**, **Purple**, **Teal**, **Amber**. **Text size:** 90, 100 (the
-  default), 110, 125 or 140 %. **Chart text:** **Follow text size** (the default) or a fixed 10 to 16 px for the
+- **Theme:** **Dark**, **Light**, **Midnight**, **Graphite**, **Amber terminal**, **Paper**, **High contrast**
+  (all the text at 7:1 or more, brighter borders) and **True black** (black panels, for OLED screens), each with a
+  small preview of a chart in it. **Follow Windows** (off at first) shows the **By day** preset (**Light** or
+  **Paper**) while Windows is in light mode and the **At night** one (any dark preset) while it is in dark mode,
+  switching as Windows does; picking a swatch or pressing the top bar's sun/moon picks by hand again. The sun/moon
+  always switches to the other family's preset: **By day**'s or **At night**'s.
+- **Accent:** **Theme's own** (the default: amber on Amber terminal, terracotta on Paper, blue on the rest),
+  **Blue**, **Purple**, **Teal**, **Amber**; a blue saved before it reads as **Theme's own**. **Text size:** 90,
+  100 (the default), 110, 125 or 140 %. **Chart text:** **Follow text size** (the default) or a fixed 10 to 16 px for the
   chart's axes and labels.
 - **Font:** **System** (the default), **Segoe UI**, **Calibri**, **Arial**, **Verdana** or **Tahoma**, used if
   this computer has it (the system's font otherwise); the chart follows it. **Numbers font:** **Same as the

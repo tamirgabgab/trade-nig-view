@@ -226,13 +226,13 @@ def test_the_settings_document_validates_the_new_sections(client: TestClient) ->
 
 
 def test_a_document_from_before_def6_reads_whole_with_today_s_values(client: TestClient) -> None:
-    """No structural change (SCHEMA_VERSION stays 3): a document saved before DEF6, with a Risk
+    """No structural change (DEF6 kept SCHEMA_VERSION 3): a document saved before DEF6, with a Risk
     card default, reads with every DEF6 default."""
     old = AppSettings().model_dump(mode="json")
     del old["calculations"], old["backtests"]
     del old["my_defaults"]["trade_plan"]
     old["my_defaults"]["risk"] = {"position": 10_000, "side": "long", "level": 0.99}
-    assert SCHEMA_VERSION == 3
+    assert SCHEMA_VERSION == 4  # ER3's v4 moved only a saved blue accent
     saved = client.put("/api/settings", json={"revision": 0, "settings": old})
     assert saved.status_code == 200, saved.text
     got = client.get("/api/settings").json()["settings"]

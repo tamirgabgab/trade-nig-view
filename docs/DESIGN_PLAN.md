@@ -387,7 +387,7 @@ on the E2E fixtures). The two questions left unanswered took the recommended opt
 
 ## Phase ER — Appearance and backgrounds (planned 2026-12-22)
 
-- Status: **in progress.** ER0 done (2026-12-22, ADR 0220); ER1 done (2026-12-22, ADR 0223); ER2 done (2026-12-22, ADR 0226). Asked for by the user on 2026-12-22: a broad UX/UI review of
+- Status: **in progress.** ER0 done (2026-12-22, ADR 0220); ER1 done (2026-12-22, ADR 0223); ER2 done (2026-12-22, ADR 0226); ER3 done (2026-12-22, ADR 0227). Asked for by the user on 2026-12-22: a broad UX/UI review of
   how the app looks and of its backgrounds, with fixes and additions. The user named the phase ER and asked for its
   rounds and a model for each to be written here.
 - Rounds: ER0 to ER7; sizes and models in [ER: rounds](#er-rounds). One round per session unless the user decides
@@ -553,3 +553,7 @@ Models: Opus 5.6 and Sonnet 5.6 are the newest; if 5.6 is not offered, 5.5 at th
   from three mock-ups). The preview: the tiles only, a click applies at once, no hover preview (the dialog covers most
   of the chart). Q6: Regime without the legend, on every chart of a grid, skipped while the indicator is on the chart.
   The four patterns at the strength of the mock-up.
+- **Before ER3 (2026-12-22), all five the recommendation.** High contrast: dark grey (`#121212`, white text, bright
+  borders). True black: all black, the panels too. Paper's own accent: terracotta `#b5532a`. Q5: "Theme's own" the
+  default, a saved blue moved to it (schema version 4). Follow Windows: a checkbox and two selects (By day, At night)
+  under the swatches, off at first; a swatch or the sun/moon button turns it off.

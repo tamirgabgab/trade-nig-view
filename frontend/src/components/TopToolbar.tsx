@@ -20,6 +20,7 @@ import { MAX_COMPARE, useChartStore } from '../store/chartStore.ts';
 import { useHistoryStore } from '../store/historyStore.ts';
 import { useReplayStore } from '../store/replayStore.ts';
 import { isLightTheme, useThemeStore } from '../store/themeStore.ts';
+import { useShownTheme } from './useShownTheme.ts';
 import { useUiStore } from '../store/uiStore.ts';
 import { Brand } from './Brand.tsx';
 import { ChartLayoutMenu } from './ChartLayoutMenu.tsx';
@@ -52,7 +53,7 @@ export function TopToolbar({ className }: TopToolbarProps) {
   const symbol = useChartStore((s) => s.symbol);
   const display = useSymbols().data?.find((s) => s.symbol === symbol)?.display ?? symbol;
   const openModal = useUiStore((s) => s.openModal);
-  const theme = useThemeStore((s) => s.theme);
+  const theme = useShownTheme();
   const compareFull = useChartStore((s) => s.compare.length >= MAX_COMPARE);
   const toggleTheme = useThemeStore((s) => s.toggleTheme);
   const fullscreen = useFullscreen();

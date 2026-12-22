@@ -377,6 +377,43 @@ describe('settings sync (DEF0)', () => {
     expect(server.settings.appearance.heatmap).toBe('off');
     expect(useSettingsStore.getState().heatmap).toBe('off');
   });
+  it('maps Follow Windows both ways; an old file’s blue accent is the theme’s own (ER3)', async () => {
+    const doc = appDefaults();
+    const saved: AppSettings = {
+      ...doc,
+      appearance: {
+        ...doc.appearance,
+        theme: 'black',
+        follow_system: true,
+        day_theme: 'paper',
+        night_theme: 'contrast',
+      },
+    };
+    const server = backend(1, saved);
+    stop = startSettingsSync();
+    await waitFor(() => {
+      expect(useThemeStore.getState().follow).toBe(true);
+    });
+    expect(useThemeStore.getState()).toMatchObject({
+      theme: 'black',
+      day: 'paper',
+      night: 'contrast',
+    });
+    expect(currentDocument().appearance).toEqual(saved.appearance);
+
+    const old = appDefaults() as unknown as Record<string, Record<string, unknown>>;
+    for (const [version, read] of [
+      [3, 'theme'],
+      [4, 'blue'],
+    ] as const) {
+      await importSettings({
+        app: 'ChartLab settings',
+        schema_version: version,
+        settings: { ...old, appearance: { ...old['appearance'], accent: 'blue' } },
+      });
+      expect(server.settings.appearance.accent).toBe(read);
+    }
+  });
   it('moves the favourites and tool options this browser kept before DEF10 in once', async () => {
     // As the old code wrote them (zustand persist: the state under "state").
     localStorage.setItem(

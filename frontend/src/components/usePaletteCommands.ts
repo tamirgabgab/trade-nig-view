@@ -10,6 +10,7 @@ import { GRIDS, setGrid, setSync, SYNC_KEYS, useWorkspaceStore } from '../store/
 import { GRID_CHOICES, SYNC_LABELS } from './chartGrid.ts';
 import { useIndicatorStore } from '../store/indicatorStore.ts';
 import { isLightTheme, useThemeStore } from '../store/themeStore.ts';
+import { useShownTheme } from './useShownTheme.ts';
 import { PAGE_PREFIX, showsTab, useUiStore } from '../store/uiStore.ts';
 import type { Command } from './commands.ts';
 import { downloadChartBars, zonesOf } from './csvTables.ts';
@@ -42,7 +43,7 @@ export function usePaletteCommands(): Command[] {
   const learnPages = useLearnIndex().data;
   const act = useChartStore.getState;
   const ui = useUiStore.getState;
-  const theme = useThemeStore((s) => s.theme);
+  const theme = useShownTheme();
   const toggleTheme = useThemeStore((s) => s.toggleTheme);
   const narrow = useMediaQuery(NARROW_QUERY);
   const symbols = useSymbols().data ?? [];

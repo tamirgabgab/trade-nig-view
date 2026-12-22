@@ -113,8 +113,8 @@ export type TimeZoneSetting = (typeof TIME_ZONES)[number];
 
 const COLOR = /^#[0-9a-f]{6}$/i;
 
-/** The one interactive hue (styles/tokens.css, data-accent). */
-export const ACCENTS = ['blue', 'purple', 'teal', 'amber'] as const;
+/** The one interactive hue (styles/tokens.css, data-accent); 'theme' is the preset's own (ER3). */
+export const ACCENTS = ['theme', 'blue', 'purple', 'teal', 'amber'] as const;
 export type Accent = (typeof ACCENTS)[number];
 /** Text size: a factor on every text token. */
 export const TEXT_SCALES = [0.9, 1, 1.1, 1.25, 1.4] as const;
@@ -260,7 +260,7 @@ const DEFAULTS: Persisted = {
   lastPriceLine: true,
   volume: true,
   quietVolume: true,
-  accent: 'blue',
+  accent: 'theme',
   textScale: 1,
   backdrop: 'solid',
   watermark: true,

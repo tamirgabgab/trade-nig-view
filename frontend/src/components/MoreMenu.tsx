@@ -5,6 +5,7 @@ import { useHistoryStore } from '../store/historyStore.ts';
 import { useLayoutStore } from '../store/layoutStore.ts';
 import { useReplayStore } from '../store/replayStore.ts';
 import { isLightTheme, useThemeStore } from '../store/themeStore.ts';
+import { useShownTheme } from './useShownTheme.ts';
 import { useUiStore } from '../store/uiStore.ts';
 import { ActionMenu, type MenuItem } from './ActionMenu.tsx';
 import styles from './ActionMenu.module.css';
@@ -31,7 +32,7 @@ export function MoreMenu() {
   const cramped = useMediaQuery(BAR_QUERIES.cramped);
   const canUndo = useHistoryStore((s) => s.past.length > 0);
   const canRedo = useHistoryStore((s) => s.future.length > 0);
-  const theme = useThemeStore((s) => s.theme);
+  const theme = useShownTheme();
   const fullscreen = useFullscreen();
   const status = useLayoutStore((s) => s.status);
   const compareFull = useChartStore((s) => s.compare.length >= MAX_COMPARE);
