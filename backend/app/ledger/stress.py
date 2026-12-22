@@ -1,4 +1,4 @@
-r"""What a crisis would do to today's real portfolio, in shekels (RM5, ADR 0230).
+r"""What a crisis would do to today's real portfolio, in shekels (RM5, ADR 0231).
 
 **One path a holding.** Every weekday has a growth factor :math:`g_t = P_t / P_{t-1}` of the
 holding's dividend-adjusted close in its own currency, the last close carried over a holiday.

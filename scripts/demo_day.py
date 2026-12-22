@@ -1216,11 +1216,11 @@ def _rotation(api: Api) -> str:
     )
 
 
-def _schmitt(api: Api) -> str:
-    """``schmitt`` (LK7) on real bars against a plain loop over the RSI it reads."""
-    on, off, reach = 45.0, 55.0, 100
-
-    def line(text: str) -> tuple[list[str], list[float | None]]:
+def _expressions(api: Api, *texts: str) -> tuple[list[str], list[list[float | None]]]:
+    """Expressions on AAPL's daily bars: their days, and a line each."""
+    days: list[str] = []
+    lines: list[list[float | None]] = []
+    for text in texts:
         body = {
             "symbol": "AAPL",
             "id": "expr",
@@ -1228,12 +1228,17 @@ def _schmitt(api: Api) -> str:
             "start": int(time.time()) - BENCHMARK_DAYS * DAY_S,
         }
         out = api.post("/indicators/compute", body)
-        # Today's bar still moves between the two answers.
-        return out["time"][:-1], out["outputs"]["value"][:-1]
+        # Today's bar still moves between the answers.
+        days, before = out["time"][:-1], days
+        need(before in ([], days), "the lines are not on the same days: run this again")
+        lines.append(out["outputs"]["value"][:-1])
+    return days, lines
 
-    days, rsi = line("rsi(14)")
-    drawn_days, drawn = line(f"schmitt(rsi(14), {on:g}, {off:g})")
-    need(days == drawn_days, "the two lines are not on the same days: run this again")
+
+def _schmitt(api: Api) -> str:
+    """``schmitt`` (LK7) on real bars against a plain loop over the RSI it reads."""
+    on, off, reach = 45.0, 55.0, 100
+    days, (rsi, drawn) = _expressions(api, "rsi(14)", f"schmitt(rsi(14), {on:g}, {off:g})")
     state: float | None = None
     age = kept = 0
     known = False  # a state kept from before the first day asked for: the loop has not seen it
@@ -1253,6 +1258,40 @@ def _schmitt(api: Api) -> str:
     return (
         f"schmitt(rsi(14), 45, 55) on AAPL is a plain loop's on {fmt(len(days), 'count')} days; on "
         f"{fmt(kept, 'count')} of them RSI was between the two and the state was kept"
+    )
+
+
+def _memory(api: Api) -> str:
+    """``latch`` and ``highest_since`` (LK11) on real bars against a plain loop over the two
+    crosses and the highs they read."""
+    up, down, reach = "rose(close > sma(50))", "fell(close > sma(50))", 100
+    days, (ups, downs, highs, latches, tops) = _expressions(
+        api, up, down, "high", f"latch({up}, {down})", f"highest_since({up}, high)"
+    )
+    state: float | None = None
+    top: float | None = None
+    since = after = crosses = 0  # the bars since the last cross, and since the last one up
+    bars = zip(days, ups, downs, highs, latches, tops, strict=True)
+    for day, rose, fell, high, latched, highest in bars:
+        since, after = since + 1, after + 1
+        if rose or fell:
+            state, since, crosses = float(rose == 1), 0, crosses + 1
+        if rose:
+            top, after = high, 0
+        elif top is not None and high is not None:
+            top = max(top, high)
+        state, top = state if since < reach else None, top if after < reach else None
+        # Before the first cross the loop has seen, the state comes from the days before.
+        need(not crosses or latched == state, f"the latch on AAPL is not the loop's on {day}")
+        need(
+            top is None or (highest is not None and math.isclose(highest, top, rel_tol=TOLERANCE)),
+            f"highest_since on AAPL is not the loop's on {day}",
+        )
+    if not crosses:
+        raise Skip("AAPL has too few daily bars yet: open its chart, then run this again")
+    return (
+        f"a latch and the high since a cross of the SMA 50 on AAPL are a plain loop's on "
+        f"{fmt(len(days), 'count')} days, with {fmt(crosses, 'count')} crosses"
     )
 
 
@@ -1423,7 +1462,8 @@ CHECKS: list[Check] = [
     Check("1789 [RM3]", "The tax papers: Form 1325's columns and the half-years", _tax_papers),
     Check("1803 [LK10]", "the Phase plane against the Watch board", _phase_plane),
     Check("1812 [RM4]", "the portfolio's rules, the US assets and the ledger's health", _guard),
-    Check("1828 [RM5]", "the Stress tab: episodes, a shock and the hedge", _stress),
+    Check("1825 [LK11]", "a latch and the high since a cross on AAPL against a loop", _memory),
+    Check("1834 [RM5]", "the Stress tab: episodes, a shock and the hedge", _stress),
 ]
 
 

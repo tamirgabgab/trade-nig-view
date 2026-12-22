@@ -39,6 +39,13 @@ EXPRESSIONS = (
     "at_least(2, schmitt(rsi(14), 45, 55), held(close > sma(50), 5), macd(12, 26, 9) > 0)",
     "score(rsi(14) > 50, 2, close > ema(close, 50), 1, held(rising(close, 1), 3), -0.5)",
     "if(close > sma(200), ema(close, 20), sma(50))",
+    "latch(cross_above(close, sma(50)), cross_below(close, sma(50)), 250)",
+    'latch(rsi(14) > 55, close < ema(close, 20), 60, "toggle")',
+    "toggle(cross_above(close, sma(20)), fell(close > sma(50)), 200)",
+    "close - 0.9 * highest_since(rose(close > sma(50)), high, 200)",
+    "value_when(cross_above(close, sma(20)), atr(14), 200)",
+    "count_since(rising(close, 1), rose(close > sma(50)), 200)",
+    "rose(rsi(14) > 50) then close > sma(20) within 2 to 40 while close > ema(close, 100)",
 )
 
 

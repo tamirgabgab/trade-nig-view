@@ -150,7 +150,7 @@ SCHEMA_V13 = (
     state TEXT NOT NULL
 )""",
 )
-#: RM5 (ADR 0230), schema version 14: what the user picked to stand for a holding before it had
+#: RM5 (ADR 0231), schema version 14: what the user picked to stand for a holding before it had
 #: prices (``app.ledger.stress.StandIn``). A symbol with no row takes the suggestion.
 SCHEMA_V14 = (
     """CREATE TABLE IF NOT EXISTS ledger_stand_ins (

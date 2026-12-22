@@ -65,6 +65,10 @@ ATTACKS = [
     "close > 1 then __import__('os') within 5",
     "close > 1 then open > 1 within __import__",
     "x then x within 1 " * 27,
+    "close > 1 then open > 1 within 1 to __import__('os')",
+    "close > 1 then open > 1 within 5 while __import__('os')",
+    "latch(close > 1, close < 1, '__import__')",
+    "x then x within 1 while " * 21 + "x",
     "if(" * 100 + "x" + ", 1, 2)" * 50,
 ]
 
@@ -87,7 +91,8 @@ def test_any_text_compiles_or_fails_as_an_expression_error(text: str) -> None:
 ALPHABET = st.sampled_from(
     ["close", "sma", "(", ")", ",", "20", ".", "upper", "and", "not", "or", "+", "-", "*", "**",
      ">", "==", "lag", "mean", "$", "x", "'ema'", "=", "1e3", "bb", " ", "then", "within",
-     "5", "if", "count", "bars_since", "true", "clip", "percentile_rank", "sign"]
+     "5", "if", "count", "bars_since", "true", "clip", "percentile_rank", "sign", "to", "while",
+     "latch", "toggle", "value_when", "highest_since", "count_since", "rose", "'set'"]
 )  # fmt: skip
 
 

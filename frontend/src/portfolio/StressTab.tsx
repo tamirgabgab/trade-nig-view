@@ -491,7 +491,7 @@ function percent(text: string): number | undefined | null {
 const PROBLEM = 'More than −100, up to 1,000';
 
 /**
- * What a crisis would do to the real portfolio (RM5, ADR 0230): past episodes on today's
+ * What a crisis would do to the real portfolio (RM5, ADR 0231): past episodes on today's
  * holdings, a month's shock of SPY and the dollar, hedging the dollar, and net worth after each.
  * An estimate: it advises nothing, and Claude does not read it.
  */

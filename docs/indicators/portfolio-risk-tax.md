@@ -294,7 +294,7 @@ a year. All hedged: **16 %**. At 46.67 %: **15.26 %**. The dollar is **15.08 %**
 
 ## Where it comes from
 
-- The Stress tab (`backend/app/ledger/stress.py`): ADR 0230 (RM5). The episodes' dates are the Planner's
+- The Stress tab (`backend/app/ledger/stress.py`): ADR 0231 (RM5). The episodes' dates are the Planner's
   (`backend/app/planner/crises.py`); the conditional mean is the multivariate Normal's, the least squares of a month on the
   factors.
 - The rules that speak, the US assets and the ledger's health (`backend/app/ledger/guard.py`): ADR 0228 (RM4). The $60,000 and

@@ -61,7 +61,10 @@ Expression indicator could not read them as a watcher does), one anchored to the
   bars: ``bars_since(c, 100) > 50`` is true then and ``bars_since(c, 100) < 10`` false, and only a
   :math:`k` beyond :math:`n` is undecided;
 * ``a then b within n`` :math:`= b_t \wedge \bigvee_{i=1}^{n} a_{t-i}` (Kleene's): :math:`b`
-  now, and :math:`a` 1 to :math:`n` bars before it, never on the same bar;
+  now, and :math:`a` 1 to :math:`n` bars before it, never on the same bar; ``within m to n`` (LK11)
+  starts at :math:`i = m`, and ``while g`` asks that :math:`g` held on every bar from
+  :math:`a`'s to :math:`b`'s, both included:
+  :math:`b_t \wedge \bigvee_{i=m}^{n} (a_{t-i} \wedge g_{t-i} \wedge \dots \wedge g_t)`;
 * ``if(c, a, b)``: :math:`a_t` where :math:`c_t` is true, :math:`b_t` where it is false, NaN
   where it is undecided (two numbers or two truths; the side not taken may be undecided);
 * ``percentile_rank(x, n)`` :math:`= \frac{100}{n} \#\{1 \le i \le n : x_{t-i} \le x_t\}`
@@ -88,12 +91,31 @@ Expression indicator could not read them as a watcher does), one anchored to the
 * ``held(c, n)``: true on each of the last :math:`n` bars, :math:`t` included: Kleene's ``and`` of
   :math:`c_t, \dots, c_{t-n+1}` (one false decides it).
 
+**Memory** (LK11, ADR 0230). An *event* of a truth :math:`c` is its last true bar
+:math:`e \le t`, one of the :math:`n` bars up to :math:`t` (:math:`n = 100` when left out). When
+none of them is true, or an undecided one is nearer, there is none and the first four are NaN:
+
+* ``value_when(c, x, n)`` :math:`= x_e`, of a number or a truth (a D flip-flop with an enable);
+* ``highest_since(c, x, n)`` :math:`= \max(x_e, \dots, x_t)`, ``lowest_since`` the minimum;
+* ``count_since(c, r, n)``: with :math:`e` the event of :math:`r`, on how many bars after it
+  :math:`c` is true, :math:`\sum_{e < i \le t} c_i` (0 on the event's own bar); NaN when one of them
+  is undecided;
+* ``toggle(c, r, n)``: that count is odd (a T flip-flop reset by :math:`r`);
+* ``latch(s, r, n, both)``: true once :math:`s` is, until :math:`r` is. Its value is that of the
+  last of the :math:`n` bars on which :math:`s` or :math:`r` is true. On a bar where both are,
+  ``both`` decides: ``"reset"`` (false, when left out), ``"set"`` (true) or ``"toggle"`` (the state
+  before it turns over, a JK flip-flop: the value is that of the last bar with one of them alone,
+  turned once for each bar with both since). NaN with no such bar, or when the two do not decide a
+  bar after it;
+* ``rose(c)`` :math:`= c_t \wedge \neg c_{t-1}`, ``fell(c)`` :math:`= \neg c_t \wedge c_{t-1}`
+  (Kleene's).
+
 A window reading a NaN is NaN; the first values of a window are NaN (its warm-up).
 
 **Look-back.** :math:`L` = the bars a value at :math:`t` reads, :math:`t` included: an indicator's
-warm-up plus one; ``lag``-like functions add :math:`k`, windows :math:`n - 1`, crosses one,
-``percentile_rank`` and the first side of ``then`` :math:`n`; an operator takes its operands'
-maximum. The window functions' arguments, summed along any path of
+warm-up plus one; ``lag``-like functions add :math:`k`, windows and memories :math:`n - 1`, crosses
+and edges one, ``percentile_rank`` and the first side and the guard of ``then`` :math:`n`; an
+operator takes its operands' maximum. The window functions' arguments, summed along any path of
 the tree, are at most ``MAX_WINDOW`` (the user's limit: 250 bars), so NT2's tail of twenty
 look-backs stays exact for the windows; an indicator's own look-back is NT2's (its tail rule).
 Bar :math:`t` reads bars :math:`\le t` only.
@@ -142,7 +164,8 @@ from app.models.bars import SECONDS_PER_DAY, BarFrame, FloatArray, Interval
 
 MAX_WINDOW = 250
 MAX_ARGS = 8
-#: How far back ``bars_since(c)`` and ``schmitt(x, on, off)`` look when no length is written.
+#: How far back ``bars_since(c)``, ``schmitt(x, on, off)`` and the memories look when no length is
+#: written.
 BARS_SINCE = 100
 #: The conditions of one gate, at most.
 MAX_GATE = 20
@@ -170,6 +193,19 @@ MIRROR = {"<": ">", "<=": ">=", ">": "<", ">=": "<="}
 SEQUENCE = ("within", "count", "bars_since", "if", "percentile_rank", "clip", "held")
 #: Gates and hysteresis (LK7).
 GATES = ("at_least", "score", "schmitt")
+#: What a latch does on a bar with both its set and its reset; the first when left out.
+BOTH = ("reset", "set", "toggle")
+#: Memory (LK11).
+MEMORY = (
+    "latch",
+    "toggle",
+    "value_when",
+    "highest_since",
+    "lowest_since",
+    "count_since",
+    "rose",
+    "fell",
+)
 FUNCTIONS = (
     *LAGS,
     *WINDOWS,
@@ -181,6 +217,7 @@ FUNCTIONS = (
     "days_to",
     *SEQUENCE,
     *GATES,
+    *MEMORY,
 )
 NAMES = (*PRICES, "volume", *SOURCES, *TIMES)
 
@@ -320,13 +357,21 @@ def within(c: FloatArray, n: int) -> FloatArray:
     return _truth(met, undecided & ~met)
 
 
+def _last(mask: np.ndarray) -> np.ndarray:
+    """The last bar up to each one that is in ``mask`` (-1: none)."""
+    return np.maximum.accumulate(np.where(mask, np.arange(len(mask)), -1))
+
+
+def _event(c: FloatArray, n: int) -> tuple[np.ndarray, np.ndarray]:
+    """The last bar where ``c`` is true, and whether it is known: one of the ``n`` up to t, and no
+    undecided bar nearer."""
+    last = _last(c != 0)
+    return last, (last >= 0) & (np.arange(len(c)) - last < n) & (c[last] == 1)
+
+
 def bars_since(c: FloatArray, n: int) -> FloatArray:
-    t = np.arange(len(c))
-    # The last bar that was not false: a true one is the answer, an undecided one hides it.
-    last = np.maximum.accumulate(np.where(c == 0, -1, t))
-    out = (t - last).astype(np.float64)
-    out[(last < 0) | (out >= n) | np.isnan(c[last])] = np.nan
-    return out
+    last, known = _event(c, n)
+    return np.where(known, np.arange(len(c)) - last, np.nan)
 
 
 def since(op: str, c: FloatArray, n: int, k: float) -> FloatArray:
@@ -366,14 +411,73 @@ def at_least(k: int, cs: Sequence[FloatArray]) -> FloatArray:
 
 def schmitt(x: FloatArray, on: float, off: float, n: int) -> FloatArray:
     lit, dark = (x < on, x > off) if on < off else (x > on, x < off)
-    t = np.arange(len(x))
     # The last bar outside the band; an undecided bar hides the ones before it.
-    last = np.maximum.accumulate(np.where(lit | dark | np.isnan(x), t, -1))
-    return _truth(lit[last], (last < 0) | (t - last >= n) | np.isnan(x[last]))
+    last = _last(lit | dark | np.isnan(x))
+    return _truth(lit[last], (last < 0) | (np.arange(len(x)) - last >= n) | np.isnan(x[last]))
 
 
-def then(a: FloatArray, b: FloatArray, n: int) -> FloatArray:
-    return kleene("and", [b, within(lag(a, 1), n)])
+def value_when(c: FloatArray, x: FloatArray, n: int) -> FloatArray:
+    last, known = _event(c, n)
+    return np.where(known, x[last], np.nan)
+
+
+def extreme_since(
+    c: FloatArray, x: FloatArray, n: int, f: Callable[[FloatArray, FloatArray], FloatArray]
+) -> FloatArray:
+    """``f`` (``np.maximum`` or ``np.minimum``) of ``x`` from ``c``'s last event to t: two spans of
+    :math:`2^j` bars cover each stretch, so it takes :math:`\\log_2 n` passes over the bars."""
+    last, known = _event(c, n)
+    bars = np.arange(len(c)) - last + 1
+    out = core.nan_like(x)
+    best, span = x, 1  # the extreme of the ``span`` bars up to each one
+    while span <= n:
+        t = np.flatnonzero(known & (bars >= span) & (bars < 2 * span))
+        out[t] = f(best[t], best[last[t] + span - 1])
+        wider = best.copy()
+        wider[span:] = f(best[span:], best[:-span])
+        best, span = wider, 2 * span
+    return out
+
+
+def count_since(c: FloatArray, r: FloatArray, n: int) -> FloatArray:
+    last, known = _event(r, n)
+    met, unknown = np.cumsum(c == 1), np.cumsum(np.isnan(c))
+    return np.where(known & (unknown == unknown[last]), met - met[last], np.nan)
+
+
+def toggle(c: FloatArray, r: FloatArray, n: int) -> FloatArray:
+    return count_since(c, r, n) % 2
+
+
+def latch(on: FloatArray, off: FloatArray, n: int, both: str = BOTH[0]) -> FloatArray:
+    if both == "set":
+        return 1.0 - latch(off, on, n)
+    turns = (on == 1) & (off == 1) & (both == "toggle")
+    says = np.where(off == 0, on, np.where((off == 1) & ((both == "reset") | (on == 0)), 0, np.nan))
+    # The last bar that says something; one that may have (an undecided input) hides those before.
+    last = _last(~turns & ((on != 0) | (off != 0)))
+    turned = np.cumsum(turns)
+    state = np.where((turned - turned[last]) % 2 == 1, 1 - says[last], says[last])
+    return np.where((last >= 0) & (np.arange(len(on)) - last < n), state, np.nan)
+
+
+def edge(c: FloatArray, up: bool) -> FloatArray:
+    return kleene("and", [c, 1.0 - lag(c, 1)] if up else [1.0 - c, lag(c, 1)])
+
+
+def then(
+    a: FloatArray, b: FloatArray, n: int, least: int = 1, guard: FloatArray | None = None
+) -> FloatArray:
+    if guard is None:
+        return kleene("and", [b, within(lag(a, least), n - least + 1)])
+    # The ``n`` bars before the first one are not known.
+    a, g = (np.concatenate([np.full(n, np.nan), x]) for x in (a, guard))
+    t = np.arange(n, len(a))
+    # The nearest ``a`` asks the least of the guard, so it decides: how many bars ago it is true
+    # (may be true), and how many the guard has held (may have held).
+    met = t - _last(a == 1)[t - least] < np.minimum(n + 1, t - _last(g != 1)[t])
+    never = t - _last(a != 0)[t - least] >= np.minimum(n + 1, t - _last(g == 0)[t])
+    return kleene("and", [b, _truth(met, ~met & ~never)])
 
 
 def choose(c: FloatArray, a: FloatArray, b: FloatArray) -> FloatArray:
@@ -451,7 +555,9 @@ class _Compiler:
             case Bool(value=v):
                 return Part("bool", 1, 0, False, lambda c: np.full(len(c.frame), float(v)))
             case Str():
-                raise _fail(node, "a text value goes only into an indicator's parameter or days_to")
+                raise _fail(
+                    node, "a text value goes only into an indicator's parameter, days_to or latch"
+                )
             case Name(name=n):
                 return self.name(node, n)
             case Output(base=base, name=output):
@@ -483,19 +589,28 @@ class _Compiler:
                     False,
                     lambda c: kleene(op, [p.run(c) for p in parts]),
                 )
-            case Then(a=a, b=b, n=bars):
-                pa, pb = self.truth(a, "'then'"), self.truth(b, "'then'")
-                n = _whole(bars, "within's bars", 1, MAX_WINDOW)
-                first = self.windowed(node, pa.lookback, pa.window, n, "bool", False, pa.run)
-                return Part(
-                    "bool",
-                    max(first.lookback, pb.lookback),
-                    max(first.window, pb.window),
-                    False,
-                    lambda c: then(pa.run(c), pb.run(c), n),
-                )
+            case Then():
+                return self.sequenced(node)
             case Binary(op=op, a=a, b=b):
                 return self.binary(op, a, b)
+
+    def sequenced(self, node: Then) -> Part:
+        pa, pb = self.truth(node.a, "'then'"), self.truth(node.b, "'then'")
+        pg = None if node.guard is None else self.truth(node.guard, "'while'")
+        n = _whole(node.n, "within's bars", 1, MAX_WINDOW)
+        least = 1 if node.least is None else _whole(node.least, "within's first number", 1, n)
+        back = [pa] if pg is None else [pa, pg]  # read up to ``n`` bars before ``b``
+        first = self.windowed(
+            node, max(p.lookback for p in back), max(p.window for p in back), n,
+            "bool", False, pa.run,
+        )  # fmt: skip
+        return Part(
+            "bool",
+            max(first.lookback, pb.lookback),
+            max(first.window, pb.window),
+            False,
+            lambda c: then(pa.run(c), pb.run(c), n, least, None if pg is None else pg.run(c)),
+        )
 
     def binary(self, op: str, a: Node, b: Node) -> Part:
         pa, pb = self.number(a, f"'{op}'"), self.number(b, f"'{op}'")
@@ -596,6 +711,8 @@ class _Compiler:
             return self.sequence(node, arity)
         if f in GATES:
             return self.gate(node, arity)
+        if f in MEMORY:
+            return self.memory(node, arity)
         arity(2, 2)
         if f in LAGS:
             lo = 0 if f == "lag" else 1
@@ -705,6 +822,44 @@ class _Compiler:
             False,
             run,
         )
+
+    def memory(self, node: Call, arity: Callable[[int, int], None]) -> Part:
+        """LK11's memories."""
+        f = node.name
+        if f in ("rose", "fell"):
+            arity(1, 1)
+            p = self.truth(node.args[0], f)
+            return self.windowed(
+                node, p.lookback, p.window, 1, "bool", False, lambda c: edge(p.run(c), f == "rose")
+            )
+        arity(2, 4 if f == "latch" else 3)
+        first, second, *rest = node.args
+        both = BOTH[0]
+        if f == "latch" and rest and (isinstance(rest[-1], Str) or rest[1:]):
+            word = rest.pop()
+            if not isinstance(word, Str) or word.value not in BOTH:
+                options = ", ".join(f'"{b}"' for b in BOTH)
+                raise _fail(word, f"latch's last value says who wins on one bar: {options}")
+            both = word.value
+        n = _whole(rest[0], f"{f}'s bars", 1, MAX_WINDOW) if rest else BARS_SINCE
+        events: dict[str, Callable[[FloatArray, FloatArray, int], FloatArray]] = {
+            "latch": lambda a, b, n: latch(a, b, n, both),
+            "toggle": toggle,
+            "value_when": value_when,
+            "highest_since": lambda a, b, n: extreme_since(a, b, n, np.maximum),
+            "lowest_since": lambda a, b, n: extreme_since(a, b, n, np.minimum),
+            "count_since": count_since,
+        }
+        pc = self.truth(first, f)
+        if f == "value_when":
+            px = self.part(second)
+        else:
+            px = (self.number if f in ("highest_since", "lowest_since") else self.truth)(second, f)
+        return self.windowed(
+            node, max(pc.lookback, px.lookback), max(pc.window, px.window), n - 1,
+            "number" if f == "count_since" else px.kind, px.price,
+            lambda c: events[f](pc.run(c), px.run(c), n),
+        )  # fmt: skip
 
     def bars(self, node: Call, at: int = 1) -> int:
         """The bars a function of time reads: its value number ``at``, 100 when left out."""

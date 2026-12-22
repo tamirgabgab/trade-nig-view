@@ -1,4 +1,4 @@
-"""RM5's stress engine (ADR 0230) against a scalar-loop golden model, hand vectors and properties.
+"""RM5's stress engine (ADR 0231) against a scalar-loop golden model, hand vectors and properties.
 
 The golden model rebuilds each path day by day from the closes (a dictionary, no array), plays the
 window by adding shekels, and solves the shock's normal equations with plain sums.
