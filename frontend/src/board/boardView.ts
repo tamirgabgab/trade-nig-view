@@ -11,7 +11,7 @@ import { format, plural } from '../components/formatNumber.ts';
 import { ageText } from '../components/sizingView.ts';
 
 /**
- * The Watch board's view (NT6, ADR 0169; LK8, ADR 0218), pure: each column's text, the condition
+ * The Watch board's view (NT6, ADR 0169; LK8, ADR 0219), pure: each column's text, the condition
  * that blocks a row, the sort (closest to firing first, or by any column), the filters and the CSV.
  * Numbers go through `format` and `plural`; a price shows its symbol's tick.
  */

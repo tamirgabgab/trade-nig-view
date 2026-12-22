@@ -589,7 +589,7 @@ user's machine.
   the hit rate, the edge over the same symbols' other bars, random times, by year and by regime, with the false
   discovery rate over every test of the run and a count of the conditions tried; the average path; the occurrences
   (a click charts one); CSV; saved by name. Watch this turns it into a watcher whose record is set against the study.
-- The watch board (NT6, ADR 0169; LK8, ADR 0218): every active watcher and symbol in one live table (Alt+Shift+8, or
+- The watch board (NT6, ADR 0169; LK8, ADR 0219): every active watcher and symbol in one live table (Alt+Shift+8, or
   Alerts › Watchers › Open the board): its state, how many conditions hold, the condition that blocks the firing and
   how far it is (in its own units, in σ, its typical one-bar moves, and in ATR beside prices), the last
   price and its age, the feed (live, polled, delayed, nightly), the last and next check, Telegram's state. Sorted

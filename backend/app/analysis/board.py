@@ -1,4 +1,4 @@
-r"""The live board's distances (NT6, ADR 0169; LK8, ADR 0218): what each watcher row still needs
+r"""The live board's distances (NT6, ADR 0169; LK8, ADR 0219): what each watcher row still needs
 to fire, and how far it is.
 
 No indicator of the rule is computed again: every value of a form's row is read from the arrays

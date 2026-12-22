@@ -382,7 +382,7 @@ test('demo LK8: what is missing to fire', async ({ page }) => {
       .filter({ hasText: title });
   await demoStep(
     page,
-    '1745',
+    '1754',
     'The Watch board: the condition that blocks each watcher, its distance in its own units and σ',
     async () => {
       await page.keyboard.press('Alt+Shift+8');
@@ -396,7 +396,7 @@ test('demo LK8: what is missing to fire', async ({ page }) => {
   );
   await demoStep(
     page,
-    '1746',
+    '1755',
     'Its row opened: the expression, how many of its parts hold, each distance, and which blocks',
     async () => {
       await row('Dip').getByRole('button', { name: 'Not met' }).click();

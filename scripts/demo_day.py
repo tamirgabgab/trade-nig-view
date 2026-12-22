@@ -1158,7 +1158,7 @@ CHECKS: list[Check] = [
     Check("1724 [LK5]", "the Rotation indicator against the map, and your lists", _rotation),
     Check("1733 [RM0]", "Income & tax: the years add up", _tax_years),
     Check("1740 [LK7]", "a band on AAPL's RSI against a loop", _schmitt),
-    Check("1747 [LK8]", "the Watch board: what blocks each watcher", _watch_board),
+    Check("1756 [LK8]", "the Watch board: what blocks each watcher", _watch_board),
 ]
 
 

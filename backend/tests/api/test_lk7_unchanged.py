@@ -76,7 +76,7 @@ def test_watchers_fire_and_are_stored_as_before(
     if os.environ.get("LK7_RECORD") == "1" and not path.exists():
         path.write_text(json.dumps(got, sort_keys=True, indent=1) + "\n")
     before: dict[str, Any] = json.loads(path.read_text())
-    # LK8 (ADR 0218) measures the board in sigma: the rows' own values read as before
+    # LK8 (ADR 0219) measures the board in sigma: the rows' own values read as before
     for x in (got, before):
         x["board"] = [rows_before_lk8(rows) for rows in x["board"]]
     assert got == near(before)

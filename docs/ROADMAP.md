@@ -1047,7 +1047,7 @@ conditions seen as lanes, a phase plane and a gate editor. Every existing number
 - [x] LK7 — Gates and hysteresis: at_least (k of n), a weighted score, a Schmitt trigger and "held for k bars", in the
   expressions and in the form (2026-12-22, ADR 0217)
 - [x] LK8 — What is missing to fire: each condition's distance on the Watch board in its own units, σ and ATR, the
-  one that blocks named, a gate's score and an expression's parts (2026-12-22, ADR 0218)
+  one that blocks named, a gate's score and an expression's parts (2026-12-22, ADR 0219)
 - [ ] LK9 — A logic analyzer under the chart: a 0/1 lane per sub-condition and its gate
 - [ ] LK10 — A phase plane: indicator A against B, the true region shaded, today's point and its trail
 - [ ] LK11 — A visual gate editor kept 1:1 with the expression's text

@@ -102,7 +102,7 @@ def test_alerts_watchers_follow_ups_and_the_board_read_as_before(
     assert ups == near(_before("follow_ups", ups))
     rows = e2e_client.get("/api/board").json()["rows"]  # its boot id is new each start
     assert rows, "the board has the watchers' rows"
-    # LK8 (ADR 0218) measures them in sigma: the rows' own values read as before
+    # LK8 (ADR 0219) measures them in sigma: the rows' own values read as before
     assert rows_before_lk8(rows) == near(rows_before_lk8(_before("board", rows)))
 
 

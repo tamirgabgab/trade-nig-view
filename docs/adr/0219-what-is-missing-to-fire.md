@@ -1,4 +1,4 @@
-# ADR 0218 — What is missing to fire: the condition that blocks, its distance in σ, and a gate's score
+# ADR 0219 — What is missing to fire: the condition that blocks, its distance in σ, and a gate's score
 
 - Status: Accepted (2026-12-22)
 - Round: LK8 (`docs/LK_PLAN.md`); extends ADR 0169 (the Watch board) and 0217 (gates). No firing, verdict, message or

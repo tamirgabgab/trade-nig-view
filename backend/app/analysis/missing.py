@@ -1,4 +1,4 @@
-r"""What a rule still needs to hold (LK8, ADR 0218): which of its conditions have to turn, how far
+r"""What a rule still needs to hold (LK8, ADR 0219): which of its conditions have to turn, how far
 the farthest of them is, and which one that is.
 
 **A rule is a tree.** Its leaves are conditions; every branch joins its parts :math:`p_i` as a

@@ -87,7 +87,7 @@ def without_xy5(listing: list[dict[str, Any]]) -> list[dict[str, Any]]:
 
 
 def rows_before_lk8(rows: list[dict[str, Any]]) -> list[dict[str, Any]]:
-    """Board rows with what LK8 (ADR 0218) added or measures anew left out, so the others compare
+    """Board rows with what LK8 (ADR 0219) added or measures anew left out, so the others compare
     as recorded: each form's row's values, verdict, % and ATR. A row's distance is the deciding
     condition's now, in sigma, and an expression's parts are listed under it."""
     out: list[dict[str, Any]] = []
