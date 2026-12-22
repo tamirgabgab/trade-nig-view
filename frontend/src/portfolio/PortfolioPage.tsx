@@ -36,6 +36,7 @@ import { useUiStore } from '../store/uiStore.ts';
 import { AccountDialog } from './AccountDialog.tsx';
 import { AllocationTab } from './AllocationTab.tsx';
 import { BasketDialog } from './BasketDialog.tsx';
+import { DecisionsTab } from './DecisionsTab.tsx';
 import { ImportDialog } from './ImportDialog.tsx';
 import { IncomeTab } from './IncomeTab.tsx';
 import { LedgerHealth } from './LedgerHealth.tsx';
@@ -57,10 +58,12 @@ type Open =
   | { dialog: 'basket'; account: LedgerAccount }
   | { dialog: 'terms'; account: LedgerAccount }
   | { dialog: 'prices'; symbol: string; currency: LedgerCurrency };
-type Tab = 'holdings' | 'performance' | 'allocation' | 'risk' | 'stress' | 'income' | 'worth';
+type Tab =
+  'holdings' | 'performance' | 'decisions' | 'allocation' | 'risk' | 'stress' | 'income' | 'worth';
 const TABS = [
   ['holdings', 'Holdings'],
   ['performance', 'Performance'],
+  ['decisions', 'Decisions'],
   ['allocation', 'Allocation'],
   ['risk', 'Risk'],
   ['stress', 'Stress'],
@@ -71,7 +74,7 @@ const TABS = [
 /** The real portfolio's ledger (XY12, ADR 0190): marked "Real", apart from Agents' paper
  *  accounts. Typed or imported from a file; nothing here reaches a broker, and Claude reads it
  *  only with XY16's switch on. The Holdings tab: the ledger's health (RM4), units and cost; the
- *  Performance tab: values and returns (XY13). */
+ *  Performance tab: values and returns (XY13); the Decisions tab: the same money elsewhere (RM7). */
 export function PortfolioPage({ className }: { className: string | undefined }) {
   const accounts = useLedgerAccounts();
   const holdings = useLedgerHoldings();
@@ -268,6 +271,8 @@ export function PortfolioPage({ className }: { className: string | undefined }) 
             <div {...tabPanel('portfolio', tab)}>
               {tab === 'performance' ? (
                 <PerformanceTab account={filter} accounts={list} />
+              ) : tab === 'decisions' ? (
+                <DecisionsTab account={filter} accounts={list} />
               ) : tab === 'allocation' ? (
                 <AllocationTab accounts={list} />
               ) : tab === 'risk' ? (
@@ -300,7 +305,9 @@ export function PortfolioPage({ className }: { className: string | undefined }) 
                         </p>
                       ))}
                       {splits.data?.proposals.length === 0 && (
-                        <p className={styles.note}>No split is missing since the first trade of any symbol.</p>
+                        <p className={styles.note}>
+                          No split is missing since the first trade of any symbol.
+                        </p>
                       )}
                       {shown(splits.data?.proposals ?? []).map((p) => (
                         <p

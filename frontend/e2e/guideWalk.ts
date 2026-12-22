@@ -582,7 +582,7 @@ async function walkPortfolio(page: Page, collect: Collect): Promise<void> {
     await region.getByText(/things? to fix\.|Nothing to fix\./).waitFor(); // RM4
     await region.getByRole('button', { name: 'Check splits' }).click();
     await region
-      .getByText(/No split since|DATA_PROVIDERS|Yahoo/)
+      .getByText(/No split is missing|DATA_PROVIDERS|Yahoo/)
       .first()
       .waitFor();
     await collect('Portfolio');
