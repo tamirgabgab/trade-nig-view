@@ -88,7 +88,7 @@ class LedgerDecisionYear(BaseModel):
     start: date
     end: date
     mine: float = Field(description="Time-weighted")
-    index: float | None
+    index: float | None = Field(description="Its own, its dividends taxed as the accounts' are")
     ahead_index: float | None
     ahead_untouched: float | None = Field(description="Null: nothing held when it began")
 
@@ -198,6 +198,11 @@ class _Compared:
         pools = [s.pool(growth, a) for s, growth in self.pools]
         return dec.same_money(self.days, float(self.whole.value[end]), pools, a, end)
 
+    def index_return(self, a: int, end: int) -> float:
+        """The index's own return, as the taxed accounts' money had it when there are any."""
+        growth = self.pools[0 if self.taxed.flow.any() else 1][1]
+        return float(growth[end] / growth[max(a - 1, 0)]) - 1.0
+
     def to_untouched(self, a: int, end: int) -> dec.Same | None:
         """The accounts of securities alone: the funds are the same on both sides."""
         growth = dec.untouched_growth(
@@ -237,7 +242,7 @@ class _Compared:
                     start=days[a],
                     end=days[end],
                     mine=_grown(mine[a : end + 1]),
-                    index=None if i is None else _grown(i.returns),
+                    index=None if i is None else self.index_return(a, end),
                     ahead_index=None if i is None else i.ahead,
                     ahead_untouched=None if u is None else u.ahead,
                 )

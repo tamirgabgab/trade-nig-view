@@ -221,7 +221,8 @@ class Same:
     ran_out: date | None
     #: Its value each day from the period's first to the last.
     path: FloatArray
-    #: Its daily time-weighted returns on the same days (NaN: nothing in it).
+    #: Its daily time-weighted returns on the same days, a flow at the day's start as the
+    #: portfolio's (NaN: nothing in it): the same money in the same thing has no gap.
     returns: FloatArray
 
     @property
@@ -262,10 +263,10 @@ def same_money(
     if span > DAYS_PER_YEAR:
         when = [days[max(a - 1, 0)].toordinal(), *(d.toordinal() for d in days[a : end + 1])]
         yearly = xirr([*when, when[-1]], [-start, *(-carried), mine])
-    before = np.concatenate([[sum(p.before for p in pools)], path[:-1]])
+    held = np.concatenate([[sum(p.before for p in pools)], path[:-1]]) + flows
     returns = np.full(n, np.nan)
-    live = before > EMPTY
-    returns[live] = (path[live] - flows[live]) / before[live] - 1.0
+    live = held > EMPTY
+    returns[live] = path[live] / held[live] - 1.0
     below = np.flatnonzero(path < -CENT)
     return Same(
         mine=mine,

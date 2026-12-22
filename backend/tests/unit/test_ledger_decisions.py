@@ -260,8 +260,8 @@ def test_a_portfolio_that_is_the_index_is_level_with_it() -> None:
         assert got.yearly == pytest.approx(0.0, abs=1e-9)
         assert got.ran_out is None
         months = dec.monthly(days, 0, dec.invested_returns(value, flow), got.returns)
-        # Performance takes a flow at the day's start and it bought at the close.
-        assert all(m == pytest.approx(t, abs=2e-2) for m, t in months)
+        assert len(months) >= 12
+        assert all(m == pytest.approx(t, abs=1e-12) for m, t in months)
 
 
 def test_withdrawals_can_take_more_than_the_index_had() -> None:
