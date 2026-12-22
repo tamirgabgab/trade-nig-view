@@ -27,7 +27,7 @@ from app.models.bars import BarFrame, FloatArray, Interval
 from app.models.symbols import SymbolInfo
 
 if TYPE_CHECKING:
-    from app.analysis.expr_eval import Compiled
+    from app.analysis.expr_eval import Compiled, Context
 
 
 def _eval():  # noqa: ANN202 - the module
@@ -56,18 +56,27 @@ def _bound(params: Params) -> dict[str, ParamValue]:
     return {k: params[k] for k in ("calendar", "zone") if params[k] != "auto"}
 
 
-def compute(frame: BarFrame, params: Params) -> dict[str, FloatArray]:
-    c = compiled(str(params["expression"]))
+def context(frame: BarFrame, params: Params) -> Context:
+    """What the expression reads on ``frame``: each inner indicator computed once."""
     own = _bound(params)
+    done: dict[tuple[str, str], Mapping[str, FloatArray]] = {}
 
     def ind(spec_id: str, raw: Mapping[str, object]) -> Mapping[str, FloatArray]:
         spec = _eval().catalog.CATALOG[spec_id]
         names = {p.name for p in spec.params}
         bound = {k: v for k, v in own.items() if k in names and raw.get(k, "auto") == "auto"}
-        return spec.run(frame, {**raw, **bound})
+        asked = {**raw, **bound}
+        key = (spec_id, repr(sorted(asked.items())))
+        if key not in done:
+            done[key] = spec.run(frame, asked)
+        return done[key]
 
     cal = str(params["calendar"])
-    return {"value": c(_eval().Context(frame, ind, "weekdays" if cal == "auto" else cal))}
+    return _eval().Context(frame, ind, "weekdays" if cal == "auto" else cal)
+
+
+def compute(frame: BarFrame, params: Params) -> dict[str, FloatArray]:
+    return {"value": compiled(str(params["expression"]))(context(frame, params))}
 
 
 def for_symbol(params: dict[str, ParamValue], info: SymbolInfo) -> dict[str, ParamValue]:

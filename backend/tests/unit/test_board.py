@@ -12,11 +12,10 @@ import numpy as np
 import pytest
 
 from app.analysis.board import BoardCondition, BoardRule, Distance, measure, read_rule, state_of
-from app.analysis.expr import Node
-from app.analysis.expr_eval import Context, compile_expression, compile_node
+from app.analysis.expr_eval import Context, compile_expression
 from app.analysis.missing import UNKNOWN, UNREAD, Branch, Join, Need, every, need
 from app.analysis.screen import expressions, gated
-from app.analysis.watch import WatchState, step, verdicts
+from app.analysis.watch import RuleInputs, WatchState, step, verdicts
 from app.indicators.catalog import CATALOG, get_spec
 from app.indicators.registry import resolve_params
 from app.models.bars import BarFrame, FloatArray, Interval
@@ -237,15 +236,8 @@ def ruled(
     outputs = [*(spec.run(frame, p) for spec, p in zip(specs, params, strict=True)), base]
     rows: list[Any] = []
     verdicts(filters.groups, frame, outputs, rows)
-
-    def read(node: Node) -> tuple[FloatArray, bool]:
-        c = compile_node(node, Interval.D1)
-        return c(ctx), c.price
-
-    return read_rule(
-        filters, specs, params, frame, outputs, [int(r[-1]) for r in rows],
-        exprs=exprs, read=read, atr=atr, **kw,
-    )  # fmt: skip
+    inputs = RuleInputs(specs, params, outputs, exprs, ctx)
+    return read_rule(filters, inputs, frame, Interval.D1, rows, atr=atr, **kw)
 
 
 def zigzag(last: float, n: int = 80) -> list[float]:

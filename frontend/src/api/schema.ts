@@ -5272,6 +5272,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/lanes": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Rule Lanes
+         * @description A rule's lanes and firings on ``[start, end]`` (module docstring).
+         */
+        post: operations["rule_lanes_api_lanes_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/notify": {
         parameters: {
             query?: never;
@@ -12871,6 +12891,43 @@ export interface components {
             /** Updated At */
             updated_at: string;
         };
+        /**
+         * ExpressionLanes
+         * @description An Expression indicator, on the chart's bars.
+         */
+        ExpressionLanes: {
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            kind: "expression";
+            /** Text */
+            text: string;
+            /**
+             * Calendar
+             * @default auto
+             */
+            calendar: string;
+            /**
+             * Zone
+             * @default auto
+             */
+            zone: string;
+            /** @default 1D */
+            interval: components["schemas"]["Interval"];
+            /**
+             * Adjusted
+             * @default true
+             */
+            adjusted: boolean;
+            /**
+             * Extended
+             * @default false
+             */
+            extended: boolean;
+            /** @default none */
+            transform: components["schemas"]["Transform"];
+        };
         /** ExpressionList */
         ExpressionList: {
             /**
@@ -16391,6 +16448,117 @@ export interface components {
              * @description Empty: no History Run
              */
             criteria: components["schemas"]["CriterionOut"][];
+        };
+        /**
+         * Lane
+         * @description One condition over the bars.
+         */
+        Lane: {
+            /**
+             * Id
+             * @description Its place in the rule's whole tree (stable for a rule)
+             */
+            id: number;
+            /** Depth */
+            depth: number;
+            /** Label */
+            label: string;
+            /**
+             * States
+             * @description One character a bar: 1 true, 0 false, - undecided
+             */
+            states: string;
+            /**
+             * Kind
+             * @description How its values are written
+             * @enum {string}
+             */
+            kind: "price" | "percent" | "fraction" | "money" | "ratio" | "number" | "bps" | "stat" | "fx" | "quantity" | "count" | "volume";
+            /**
+             * Left
+             * @description The left side's value on each bar (null: a constant, a gate)
+             */
+            left?: (number | null)[] | null;
+            /**
+             * Right
+             * @description The right side's, when it is not a constant
+             */
+            right?: (number | null)[] | null;
+            /**
+             * Folds
+             * @description It has conditions under it that fold
+             */
+            folds: boolean;
+            /**
+             * Open
+             * @description They are shown
+             */
+            open: boolean;
+        };
+        /**
+         * LaneMark
+         * @description A firing, or an edge that did not fire (module docstring).
+         */
+        LaneMark: {
+            /**
+             * At
+             * @description The bar's place in `time`
+             */
+            at: number;
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "fired" | "would" | "swallowed";
+            /** Text */
+            text: string;
+        };
+        /** LanesRequest */
+        LanesRequest: {
+            /** Symbol */
+            symbol: string;
+            /** Of */
+            of: components["schemas"]["WatcherLanes"] | components["schemas"]["ExpressionLanes"];
+            /**
+             * Start
+             * @description First bar: UTC epoch seconds of its start, inclusive
+             */
+            start: number;
+            /**
+             * End
+             * @description Last bar, inclusive
+             */
+            end: number;
+            /**
+             * Toggled
+             * @description The lanes turned from how they start (a group open, an expression folded)
+             */
+            toggled?: number[];
+        };
+        /** LanesResponse */
+        LanesResponse: {
+            /**
+             * Time
+             * @description The bars, as /api/bars gives their times
+             */
+            time: (string | number)[];
+            /**
+             * Closed
+             * @description How many of them have closed (the newest may be forming)
+             */
+            closed: number;
+            /**
+             * Lanes
+             * @description The rule, then what is open under it, at most 12
+             */
+            lanes: components["schemas"]["Lane"][];
+            /**
+             * More
+             * @description Open lanes past the 12
+             */
+            more: number;
+            /** Marks */
+            marks: components["schemas"]["LaneMark"][];
         };
         /** LastEntry */
         LastEntry: {
@@ -32529,6 +32697,16 @@ export interface components {
             /** Horizon */
             horizon: number;
         };
+        /** WatcherLanes */
+        WatcherLanes: {
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            kind: "watcher";
+            /** Alert Id */
+            alert_id: string;
+        };
         /**
          * WatcherRule
          * @description A watcher (NT2, ADR 0165): LP9's groups on the closed bars of ``interval`` of each symbol
@@ -43574,6 +43752,46 @@ export interface operations {
             };
             /** @description Saved meanwhile elsewhere (problem+json) */
             409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    rule_lanes_api_lanes_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["LanesRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LanesResponse"];
+                };
+            };
+            /** @description No such alert or symbol (problem+json) */
+            404: {
                 headers: {
                     [name: string]: unknown;
                 };

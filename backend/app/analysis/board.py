@@ -59,9 +59,9 @@ rows without data go last.
 from __future__ import annotations
 
 import math
-from collections.abc import Callable, Mapping, Sequence
+from collections.abc import Callable, Sequence
 from functools import lru_cache
-from typing import Any, Literal, NamedTuple
+from typing import Literal, NamedTuple
 
 import numpy as np
 from pydantic import BaseModel, Field
@@ -82,6 +82,8 @@ from app.analysis.missing import (
 )
 from app.analysis.screen import FIELDS, gated, operand
 from app.analysis.watch import (
+    Int8Array,
+    RuleInputs,
     WatchState,
     gate_text,
     operand_kind,
@@ -90,7 +92,6 @@ from app.analysis.watch import (
     value_text,
 )
 from app.display import Kind, fmt, plural
-from app.indicators.registry import IndicatorSpec
 from app.models.bars import BarFrame, FloatArray, Interval
 from app.models.screens import (
     FilterGroup,
@@ -219,8 +220,12 @@ def state_of(
     return ("met" if s.met else "not_met"), rearm
 
 
-#: A part of an expression on every bar, and whether its values are prices.
-Read = Callable[[Node], tuple[FloatArray, bool]]
+class Series(NamedTuple):
+    """A condition on every bar of the frame (LK9's lanes; the board reads the last)."""
+
+    truths: FloatArray  # 1, 0 or NaN (undecided)
+    left: FloatArray | None  # the sides' values (None: a constant, a name or a gate)
+    right: FloatArray | None
 
 
 @lru_cache(maxsize=512)
@@ -231,34 +236,30 @@ def compiled_part(node: Node, interval: Interval) -> Compiled:
 
 def read_rule(
     filters: ScreenFilters,
-    specs: Sequence[IndicatorSpec],
-    params: Sequence[Mapping[str, Any]],
+    inputs: RuleInputs,
     frame: BarFrame,
-    outputs: Sequence[Mapping[str, FloatArray]],
-    held: Sequence[int],
+    interval: Interval,
+    held: Sequence[Int8Array],
     *,
-    exprs: Mapping[str, Compiled],
-    read: Read,
     atr: Callable[[], float | None],
     decimals: int | None = None,
     sectors: Sequence[str] = (),
+    keep: Callable[[Series], None] | None = None,
 ) -> BoardRule:
-    """The rule at the last bar of ``frame`` (the fields last in ``outputs``). ``held``: each
-    row's verdict there (1, 0, -1) as the check judged it; ``read(node)``: a part of an
-    expression; ``atr()``: ATR 14 at the bar, read only when a row needs it. A constant is
-    written as its other side's value (a sector's name, a price in the ``decimals`` tick)."""
+    """The rule at the last bar of ``frame``, its bars of ``interval`` (an expression's parts are
+    compiled for it). ``held``: each row's verdicts as the check judged them; ``atr()``: ATR 14 at
+    the bar, read only when a row needs it. A constant is written as its other side's value (a
+    sector's name, a price in the ``decimals`` tick). ``keep`` is given each condition's series,
+    in the conditions' order."""
     if not filters.groups:
         return BoardRule()
-    reader = _Reader(filters, specs, params, frame, outputs, exprs, read, atr, decimals, sectors)
+    reader = _Reader(filters, inputs, frame, interval, atr, decimals, sectors, keep)
     verdicts = iter(held)
     groups: list[BoardGroup] = []
     branches: list[Branch] = []
     met = total = 0
     for g, group in enumerate(filters.groups):
-        rows = [
-            reader.row(g, r, None if (v := next(verdicts)) < 0 else bool(v), group.op == "score")
-            for r in group.rows
-        ]
+        rows = [reader.row(g, r, next(verdicts), group.op == "score") for r in group.rows]
         join, label = _group_join(group)
         verdict = _verdict(join, rows)
         score = sum(w for r, w in zip(rows, group.weights, strict=True) if r.met)
@@ -309,22 +310,25 @@ class _Reader:
     def __init__(
         self,
         filters: ScreenFilters,
-        specs: Sequence[IndicatorSpec],
-        params: Sequence[Mapping[str, Any]],
+        inputs: RuleInputs,
         frame: BarFrame,
-        outputs: Sequence[Mapping[str, FloatArray]],
-        exprs: Mapping[str, Compiled],
-        read: Read,
+        interval: Interval,
         atr: Callable[[], float | None],
         decimals: int | None,
         sectors: Sequence[str],
+        keep: Callable[[Series], None] | None,
     ) -> None:
-        self.filters, self.specs, self.params, self.exprs = filters, specs, params, exprs
-        self.frame, self.outputs = frame, outputs
-        self.read, self.atr = read, atr
-        self.decimals, self.sectors = decimals, sectors
+        self.filters, self.frame, self.interval = filters, frame, interval
+        self.specs, self.params, self.outputs, self.exprs, self.ctx = inputs
+        self.atr, self.decimals, self.sectors = atr, decimals, sectors
+        self.keep = keep
         self.out: list[BoardCondition] = []
         self.crossed: set[int] = set()
+
+    def read(self, node: Node) -> tuple[FloatArray, bool]:
+        """A part of an expression on every bar, and whether its values are prices."""
+        compiled = compiled_part(node, self.interval)
+        return compiled(self.ctx), compiled.price
 
     def add(self, c: BoardCondition, *, crossed: bool = False) -> Branch:
         """A leaf; one that ``crossed`` on this bar stops holding on the next by itself."""
@@ -353,11 +357,13 @@ class _Reader:
 
     # ------------------------------------------------------------------------- a form's row
 
-    def row(self, g: int, r: FilterRow, met: bool | None, weighted: bool) -> Branch:
+    def row(self, g: int, r: FilterRow, held: Int8Array, weighted: bool) -> Branch:
         weight = f" [{fmt(1 if r.weight is None else r.weight, 'number')}]" if weighted else ""
         if r.op is None or r.right is None:  # one true/false expression
             text = r.left.expr or ""
             return self.expression(g, 0, parse(text), text + weight)
+        met = None if held[-1] < 0 else bool(held[-1])
+        truths = np.where(held < 0, np.nan, held)
 
         def written(v: float, field: str | None, k: Kind) -> str:
             return value_text(v, field, k, decimals=self.decimals, sectors=self.sectors)
@@ -386,10 +392,15 @@ class _Reader:
         a = series(r.left)
         if r.right.values is not None or r.op == "eq":
             named = r.left.field in ("regime", "sector")
+            if self.keep is not None:
+                self.keep(Series(truths, None if named else a, None))
             shown = written(float(a[-1]), r.left.field, kind) if named else None
             return self.add(BoardCondition(group=g, label=label + weight, left=_number(a[-1]),
                                            kind=kind, met=met, value_text=shown))  # fmt: skip
         b = series(r.right)
+        if self.keep is not None:
+            left = None if r.left.value is not None else a
+            self.keep(Series(truths, left, None if r.right.value is not None else b))
         if r.until is not None:
             label += until_text(r, lambda v: written(v, r.left.field, kind))
             b = np.full(len(a), r.until) if met else b
@@ -424,6 +435,9 @@ class _Reader:
         weights = join.gate.weights
         at, head = len(self.out), BoardCondition(group=g, depth=depth, label=label, met=None)
         self.out.append(head)
+        if self.keep is not None:
+            total = self.read(node.b if isinstance(node.a, Num) else node.a)[0] if scored else None
+            self.keep(Series(self.read(node)[0], total, None))
         parts: list[Branch] = []
         for part, w in zip(nodes, weights, strict=True):
             inner = _gate_label(part) or text_of(part)
@@ -436,8 +450,8 @@ class _Reader:
         return Branch(head.met, at, join=join, parts=tuple(parts))
 
     def leaf(self, g: int, depth: int, node: Node, label: str) -> Branch:
-        value = float(self.read(node)[0][-1])
-        met = None if np.isnan(value) else value == 1
+        truths = self.read(node)[0]
+        met = None if np.isnan(truths[-1]) else bool(truths[-1] == 1)
         cross = False
         match node:
             case Binary(op=op, a=left, b=right) if op in EXPR_OPS:
@@ -448,11 +462,16 @@ class _Reader:
                 direction = "below" if on.value < off.value else "above"
                 right = off if met else on
             case _:
+                if self.keep is not None:
+                    self.keep(Series(truths, None, None))
                 note = _progress(node, met, lambda n: self.read(n)[0])
                 return self.add(
                     BoardCondition(group=g, depth=depth, label=label, met=met, note=note)
                 )
         (a, a_price), (b, b_price) = self.read(left), self.read(right)
+        if self.keep is not None:
+            own = None if isinstance(left, Num) else a
+            self.keep(Series(truths, own, None if isinstance(right, Num) else b))
         prices = (a_price or isinstance(left, Num)) and (b_price or isinstance(right, Num))
         prices = prices and (a_price or b_price)
         d = self.distance(
