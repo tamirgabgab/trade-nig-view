@@ -18,9 +18,9 @@ from app.ledger import book
 from app.ledger import performance as perf
 from app.ledger.book import Currency, Kind, Txn, normalize
 from app.ledger.tax import Indexes, Taxed
+from app.macro.series import MacroSeries
 from app.planner.capital_gains import taxable
 from app.planner.deposits import day_number
-from app.planner.inflation import CpiPath
 
 TODAY = date(2026, 6, 1)
 NAMES = {1: "Taxable", 2: "Exempt", 3: "Fund", 4: "Other"}
@@ -162,7 +162,8 @@ def test_by_the_law_a_shekel_lot_is_indexed_by_the_cpi() -> None:
     held = [_pos(1, "A", 100, 10)]
     lots = {(1, "A"): _lots(1, "A", (400, 100, 500))}
     buy, sale = day_number(TODAY - timedelta(days=400)), day_number(TODAY)
-    cpi = CpiPath(np.array([buy, sale]), np.array([100.0, 110.0]))
+    # Two months before each day: published by then, whatever the day of the month.
+    cpi = MacroSeries(np.array([buy - 62, sale - 62]), np.array([100.0, 110.0]))
     rules = _rules(indexes=Indexes(lambda _: 1.0, cpi, "law"))
     p = _plan([*held, _cash(1, 0)], {"A": 0.4, alloc.CASH: 0.6}, lots=lots, rules=rules)
     (sale_trade,) = p.trades

@@ -4,18 +4,20 @@
 from __future__ import annotations
 
 from collections.abc import Sequence
-from datetime import date
+from datetime import date, timedelta
 
 import numpy as np
 import pytest
+from hypothesis import given
+from hypothesis import strategies as st
 
 from app.data.issuers import Issuer
 from app.ledger import allocation as alloc
 from app.ledger import book, income, tax
 from app.ledger.book import Currency, Kind, Txn, normalize
+from app.macro.series import MacroSeries
 from app.planner.capital_gains import LAW, LossRules, Paid, YearResults, settle
 from app.planner.deposits import day_number
-from app.planner.inflation import CpiPath
 
 _ids = iter(range(1, 10_000))
 NOMINAL = tax.Indexes(lambda _: 4.0, None, "nominal")
@@ -52,6 +54,64 @@ def test_a_dollar_piece_is_taxed_in_shekels_with_the_dollar_as_its_index() -> No
     law = tax.Indexes(rates.get, None, "law")
     assert tax.taxable_ils(piece, law) == pytest.approx(0)
     assert tax.taxable_ils(piece, tax.Indexes(rates.get, None, "nominal")) == pytest.approx(50)
+
+
+# The CPI of a sale (RM3): the last one published before the day (form 1325, note 4)
+
+MONTHS = [date(2010 + m // 12, m % 12 + 1, 1) for m in range(16 * 12)]
+
+
+def _cpi(levels: Sequence[float]) -> MacroSeries:
+    days = [day_number(m) for m in MONTHS[: len(levels)]]
+    return MacroSeries(np.array(days), np.array(levels, dtype=np.float64))
+
+
+def _shekel_piece(buy: date, sale: date) -> book.Piece:
+    return book.Piece(1, "A", "ILS", sale, buy, 1.0, 1e9, 100.0, 100.0)
+
+
+def _golden_level(levels: Sequence[float], day: date) -> float:
+    """The scalar model: the newest month whose 15th of the next month is before ``day``."""
+    level = levels[0]
+    for month, value in zip(MONTHS, levels, strict=False):
+        after = date(month.year + month.month // 12, month.month % 12 + 1, 15)
+        if after < day:
+            level = value
+    return level
+
+
+def test_a_sale_on_the_day_a_cpi_is_published_takes_the_one_before_it() -> None:
+    """January's 100, February's 110, March's 121. On 15 April March's comes out that evening, so
+    a sale then takes February's; on 16 April it takes March's. Bought on 20 February 2010: 100."""
+    ix = tax.Indexes(lambda _: None, _cpi([100.0, 110.0, 121.0]))
+    buy = date(2010, 2, 20)
+    assert ix.cpi_rise(_shekel_piece(buy, date(2010, 4, 15))) == pytest.approx(1.10)
+    assert ix.cpi_rise(_shekel_piece(buy, date(2010, 4, 16))) == pytest.approx(1.21)
+    # Inside a month nothing moves: the index is not worked out by the day.
+    assert ix.cpi_rise(_shekel_piece(buy, date(2010, 5, 10))) == pytest.approx(1.21)
+    assert tax.taxable_ils(_shekel_piece(buy, date(2010, 4, 16)), ix) == pytest.approx(1e9 - 121)
+
+
+@given(
+    levels=st.lists(st.floats(80, 130), min_size=3, max_size=len(MONTHS)),
+    buy=st.dates(date(2009, 6, 1), date(2026, 6, 1)),
+    held=st.integers(0, 4000),
+    later=st.floats(1.1, 3.0),
+)
+def test_the_cpis_rise_is_the_scalar_models_and_never_sees_a_later_print(
+    levels: list[float], buy: date, held: int, later: float
+) -> None:
+    piece = _shekel_piece(buy, buy + timedelta(days=held))
+    got = tax.Indexes(lambda _: None, _cpi(levels)).cpi_rise(piece)
+    golden = _golden_level(levels, piece.day) / _golden_level(levels, buy)
+    assert got == pytest.approx(golden, rel=1e-9, abs=1e-12)
+    # Every index published on the sale's day or after it moved: the same rise. (The first of all
+    # stands for the days before it, so it stays.)
+    cut = [
+        v if i == 0 or date(m.year + m.month // 12, m.month % 12 + 1, 15) < piece.day else v * later
+        for i, (m, v) in enumerate(zip(MONTHS, levels, strict=False))
+    ]
+    assert tax.Indexes(lambda _: None, _cpi(cut)).cpi_rise(piece) == got
 
 
 def test_a_piece_without_its_shekel_cost_is_left_out_not_taxed_as_zero() -> None:
@@ -204,8 +264,9 @@ def test_the_plans_sale_tax_equals_the_years_engine_on_the_same_sale_appended() 
         _t(date(2024, 1, 2), "buy", symbol="A", units=50, amount=250),
         _t(date(2025, 1, 2), "buy", symbol="A", units=50, amount=750),
     ]
-    cpi = CpiPath(
-        np.array([day_number(date(2024, 1, 1)), day_number(today)]), np.array([100.0, 108.0])
+    cpi = MacroSeries(
+        np.array([day_number(date(2023, 11, 1)), day_number(date(2026, 4, 1))]),
+        np.array([100.0, 108.0]),
     )
     ix = tax.Indexes(lambda _: 1.0, cpi, "law")
     lots = book.run(txns, lambda _: 1.0).holdings

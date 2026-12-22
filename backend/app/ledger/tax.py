@@ -5,7 +5,9 @@ ledger recorded.
 
 **A piece** (the units of one lot a sell took, ``book.Piece``), in shekels. A shekel security:
 proceeds :math:`P` and cost :math:`C` as recorded, the cost indexed by the CPI
-:math:`\hat C = C \cdot I_{\text{sale}} / I_{\text{buy}}`. A dollar security: :math:`P` at the
+:math:`\hat C = C \cdot I_{\text{sale}} / I_{\text{buy}}`, each day's index the last one
+published before it (form 1325, note 4; RM3, ADR 0224), never one worked out inside a month as the
+Planner's is. A dollar security: :math:`P` at the
 sale day's Bank of Israel rate :math:`X_s`, :math:`C` the lot's shekel cost (its buy day's rate),
 and the exchange rate as the index, :math:`\hat C = C_\$ X_s` (circular 10/2025's annex). With the
 user's base ``nominal`` (Settings > Tax), :math:`\hat C = C`. The taxable amount is
@@ -54,10 +56,11 @@ import numpy as np
 
 from app.data.issuers import Issuer
 from app.ledger.book import Holding, Piece, Txn, sell
+from app.macro.derived import known_on
+from app.macro.series import MacroSeries
 from app.planner.capital_gains import LAW, LossRules, Paid, YearResults, settle, taxable
 from app.planner.deposits import day_number
 from app.planner.income_tax import tax_year, year_tax
-from app.planner.inflation import CpiPath
 
 TaxBase = Literal["law", "nominal"]
 Rate = Callable[[date], float | None]
@@ -82,12 +85,24 @@ NOT_MODELLED = (
 
 @dataclass(frozen=True, slots=True)
 class Indexes:
-    """What a piece is indexed by: the Bank of Israel's dollar rate of a day, the CPI (None
-    without the macro data: a shekel piece is then nominal and the caller warns), the base."""
+    """What a piece is indexed by: the Bank of Israel's dollar rate of a day, the monthly CPI
+    (None without the macro data: a shekel piece is then nominal and the caller warns), the
+    base."""
 
     rate: Rate
-    cpi: CpiPath | None
+    cpi: MacroSeries | None
     base: TaxBase = "law"
+
+    def cpi_rise(self, p: Piece) -> float:
+        """The CPI known on the piece's sale day over the one known on its buy day; 1 without a
+        CPI. A day before the first print takes the first."""
+        # shortcut: a CPI counts from the 16th (`derived.KNOWN_DAY`); one published early, the
+        # 15th being a Friday, a Saturday or a holiday, is a sale of the 15th off by a month.
+        if self.cpi is None:
+            return 1.0
+        known = known_on(self.cpi, np.array([day_number(p.day), day_number(p.buy_day)]))
+        sale, buy = self.cpi.values[np.maximum(known, 0)]
+        return float(sale / buy)
 
 
 def taxable_ils(p: Piece, ix: Indexes) -> float | None:
@@ -99,12 +114,7 @@ def taxable_ils(p: Piece, ix: Indexes) -> float | None:
             return None
         proceeds, cost, indexed = p.proceeds * x, p.cost_ils, p.cost * x
     else:
-        proceeds, cost = p.proceeds, p.cost
-        if ix.cpi is None:
-            indexed = cost
-        else:
-            levels = ix.cpi.at(np.array([day_number(p.day), day_number(p.buy_day)]))
-            indexed = cost * float(levels[0] / levels[1])
+        proceeds, cost, indexed = p.proceeds, p.cost, p.cost * ix.cpi_rise(p)
     if ix.base == "nominal":
         indexed = cost
     return float(taxable(np.array([proceeds]), np.array([cost]), np.array([indexed]))[0])

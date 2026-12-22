@@ -44,7 +44,6 @@ from app.models.planner import IssuerIn, LossSettings
 from app.models.settings import AppSettings
 from app.models.synthetic import is_pair
 from app.planner.deposits import EPOCH
-from app.planner.inflation import historical_cpi
 from app.settings_live import LiveSettings
 from app.storage.ledger import LedgerStore, TermsRow
 
@@ -392,7 +391,7 @@ def not_modelled(base: tax.Taxed) -> list[str]:
 
 def indexes(macro: MacroService, m: Market, base: tax.TaxBase) -> tuple[tax.Indexes, list[str]]:
     try:
-        cpi = historical_cpi(macro.get("cpi").data)
+        cpi = macro.get("cpi").data
     except DataUnavailableError as exc:
         return tax.Indexes(m.rate, None, base), [f"No CPI ({exc.detail}): shekel gains nominal"]
     return tax.Indexes(m.rate, cpi, base), []
