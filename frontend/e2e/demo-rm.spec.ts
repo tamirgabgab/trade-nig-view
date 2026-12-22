@@ -490,3 +490,134 @@ test('the papers for the tax return: Form 1325 and the half-year report (RM3)', 
     await clearLedger(page); // the e2e backend is shared
   }
 });
+
+test('the guard: rules that speak once, US assets and the ledger’s health (RM4)', async ({
+  page,
+}, info) => {
+  await freshStart(page);
+  await clearLedger(page);
+  await page.request.delete('/api/inbox');
+  // A symbol with no bars; a price typed for it stays after its account, so a retry takes another.
+  const priceless = `NOPRICE${String(info.retry)}.TA`;
+  const made = await page.request.post('/api/ledger/accounts', {
+    data: { name: 'Abroad', currency: 'USD', kind: 'brokerage' },
+  });
+  const account_id = ((await made.json()) as { id: number }).id;
+  const usd = { currency: 'USD', day: '2026-01-05' };
+  const ils = { currency: 'ILS', day: '2026-01-05' };
+  for (const row of [
+    { kind: 'deposit', ...usd, amount: 70_000 },
+    { kind: 'buy', ...usd, symbol: 'MSFT', units: 110, price: 500 },
+    { kind: 'deposit', ...ils, amount: 50_000 },
+    { kind: 'opening_lot', ...ils, symbol: priceless, units: 10, amount: 1_000 },
+  ]) {
+    const saved = await page.request.post('/api/ledger/transactions', {
+      data: { account_id, ...row },
+    });
+    expect(saved.ok()).toBe(true);
+  }
+  try {
+    await page.reload();
+    await openTab(page, 'Portfolio');
+    const region = page.getByRole('region', { name: 'Portfolio', exact: true });
+    const health = region.getByRole('region', { name: 'Ledger health' });
+    const rules = region.getByRole('table', { name: 'Warning rules' });
+
+    await demoStep(
+      page,
+      '1800',
+      'Holdings lists what makes the numbers wrong: a holding with no price is fixed from its line',
+      async () => {
+        await expect(health.getByText(`${priceless} has no price`)).toBeVisible();
+        await health.getByRole('button', { name: `Type a price: ${priceless}` }).click();
+        const prices = page.getByRole('dialog', { name: `Prices of ${priceless}` });
+        await prices.getByLabel('Price (ILS)').fill('120');
+        await prices.getByRole('button', { name: 'Add price' }).click();
+        await prices.getByRole('button', { name: 'Close', exact: true }).last().click();
+        await expect(health.getByText(`${priceless} has no price`)).toBeHidden();
+      },
+    );
+
+    await demoStep(
+      page,
+      '1801',
+      'A crossed rule writes one message, which opens the Risk tab; a second check writes none',
+      async () => {
+        await region.getByRole('tab', { name: 'Risk' }).click();
+        await expect(rules.getByRole('row', { name: /Largest holding/ })).toContainText(
+          /Above\s*On/,
+        );
+        await region.getByRole('button', { name: 'Check now' }).click();
+        await expect(page.getByText('Checked: 3 new messages')).toBeVisible();
+        await expect(rules.getByRole('row', { name: /Largest holding/ })).toContainText('Sent');
+        await expect(rules.getByRole('row', { name: /Largest currency/ })).toContainText('Off');
+        await region.getByRole('button', { name: 'Check now' }).click();
+        await expect(page.getByText('Checked: no new message')).toBeVisible();
+        await region.getByRole('tab', { name: 'Holdings' }).click();
+        await page.getByRole('button', { name: /^Notifications/ }).click();
+        const centre = page.getByRole('dialog', { name: 'Notifications' });
+        const message = centre.getByRole('button', { name: /One holding above 20\.00%/ });
+        await expect(message).toContainText('MSFT');
+        await expect(message).not.toContainText(/[$₪]/);
+        await message.click();
+        await expect(region.getByRole('tab', { name: 'Risk' })).toHaveAttribute(
+          'aria-selected',
+          'true',
+        );
+      },
+    );
+
+    await demoStep(
+      page,
+      '1802',
+      'US assets against $60,000, and a US broker’s dollar cash beside the sum',
+      async () => {
+        const us = region.getByRole('region', { name: 'US assets' });
+        await expect(us.getByRole('row', { name: /^MSFT/ })).toContainText('US');
+        await expect(rules.getByRole('row', { name: /US assets/ })).toContainText('$60,000.00');
+        await expect(us.getByText(/US broker: \$0\.00/)).toBeVisible();
+        await region.getByRole('combobox', { name: 'Account' }).selectOption({ index: 1 });
+        await region.getByRole('button', { name: 'Fees & tax' }).click();
+        const terms = page.getByRole('dialog', { name: 'Fees & tax: Abroad' });
+        await terms.getByRole('checkbox', { name: 'A US broker holds it' }).check();
+        await terms.getByRole('button', { name: 'Save fees & tax' }).click();
+        await expect(us.getByText(/US broker: \$15,000\.00, not in the sum/)).toBeVisible();
+      },
+    );
+
+    await demoStep(
+      page,
+      '1803',
+      'The cash that waits: its share and what a year of the shekels would earn',
+      async () => {
+        const idle = region.getByRole('region', { name: 'Idle cash' });
+        await idle.scrollIntoViewIfNeeded();
+        await expect(idle).toContainText('₪50,000.00 in shekels');
+        await expect(idle).toContainText(/Bank of Israel’s rate, \d+\.\d\d%, is ₪\d/);
+      },
+    );
+
+    await demoStep(
+      page,
+      '1804',
+      'Settings: a switch for each rule, and Telegram off until it is turned on',
+      async () => {
+        await region.getByRole('button', { name: 'Change rules' }).click();
+        const settings = page.getByRole('dialog', { name: 'Settings' });
+        const largest = settings.getByRole('checkbox', { name: 'Largest holding' });
+        await largest.scrollIntoViewIfNeeded();
+        await expect(largest).toBeChecked();
+        await expect(settings.getByRole('checkbox', { name: 'Largest sector' })).not.toBeChecked();
+        await expect(settings.getByRole('checkbox', { name: 'Telegram too' })).not.toBeChecked();
+        await largest.uncheck();
+        await page.keyboard.press('Escape');
+        await expect(rules.getByRole('row', { name: /Largest holding/ })).toContainText(
+          /Above\s*Off/,
+        );
+      },
+    );
+  } finally {
+    await clearLedger(page); // the e2e backend is shared
+    await page.request.delete('/api/inbox');
+  }
+});

@@ -571,6 +571,7 @@ async function walkPortfolio(page: Page, collect: Collect): Promise<void> {
     await expect(shown.locator('option:checked')).toHaveText('Pension (Pension, ILS)');
     await shown.selectOption({ label: 'Brokerage (Brokerage, ILS)' });
     await region.getByRole('table', { name: 'Holdings' }).getByText('AAPL').waitFor();
+    await region.getByText(/things? to fix\.|Nothing to fix\./).waitFor(); // RM4
     await region.getByRole('button', { name: 'Check splits' }).click();
     await region
       .getByText(/No split since|DATA_PROVIDERS|Yahoo/)

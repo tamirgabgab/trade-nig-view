@@ -234,6 +234,20 @@ def test_the_check_reads_the_ledger_as_of_the_session(client: TestClient) -> Non
     assert state == {"checked": SESSION.isoformat(), "told": {}, "splits": {}}
 
 
+def test_the_health_told_is_the_one_on_the_page(client: TestClient) -> None:
+    """A price typed today, after the session: the page has nothing to fix, and no message says
+    otherwise."""
+    a = _account(client, currency="ILS")
+    lot = {"kind": "opening_lot", "currency": "ILS", "units": 10, "amount": 100}
+    _add(client, a, symbol="NOBARS", day="2026-01-05", **lot)
+    today = datetime.now(UTC).date().isoformat()
+    body = {"day": today, "price": 12}
+    assert client.put("/api/ledger/prices/NOBARS", json=body).is_success
+    assert _get(client, "health")["issues"] == []
+    _settings(client, guard_rules=["health"])
+    assert _check(client) == 0
+
+
 def test_an_empty_ledger_has_no_issue_and_no_message(client: TestClient) -> None:
     assert _check(client) == 0
     assert _get(client, "health")["issues"] == []

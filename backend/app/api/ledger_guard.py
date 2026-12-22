@@ -201,9 +201,7 @@ def _numbers(
     }
 
 
-def _health(
-    today: Today, store: LedgerStore, splits: guard.Splits, typed_days: int
-) -> list[guard.Issue]:
+def _health(today: Today, splits: guard.Splits, typed_days: int) -> list[guard.Issue]:
     return guard.health(
         perf.accounts_of(today.accounts, None),
         today.txns,
@@ -299,7 +297,7 @@ def ledger_health(
     check read them (nothing is read from Yahoo here)."""
     state = _state(request)
     today = Today(store, universe, service, macro)
-    issues = _health(today, store, state.splits, settings.portfolio.typed_days)
+    issues = _health(today, state.splits, settings.portfolio.typed_days)
     return LedgerHealth(issues=[LedgerIssue(**asdict(i)) for i in issues], checked=state.checked)
 
 
@@ -342,17 +340,18 @@ def read(
     session: date,
     splits: guard.Splits,
 ) -> guard.Reading | None:
-    """The rules on ``session`` by its closes; None with an empty ledger. A symbol whose splits
-    Yahoo did not give now keeps the ones of the last check (``splits``)."""
+    """The rules on ``session`` by its closes, and the ledger's health now, as the page lists it (a
+    price typed today counts); None with an empty ledger. A symbol whose splits Yahoo did not give
+    now keeps the ones of the last check (``splits``)."""
     today = Today(store, universe, service, macro, session)
     if not today.txns:
         return None
-    s = settings.portfolio
-    fresh, _ = yahoo_splits(universe, service, book.run(today.txns, lambda _: None))
+    s, now = settings.portfolio, Today(store, universe, service, macro)
+    fresh, _ = yahoo_splits(universe, service, book.run(now.txns, lambda _: None))
     splits = {**splits, **fresh}
     values = _numbers(today, store, _risk(today, settings), _us_assets(today, store))
     five = values["top5"] or {}
-    issues = _health(today, store, splits, s.typed_days)
+    issues = _health(now, splits, s.typed_days)
     return guard.Reading(
         values={
             **values,
@@ -361,6 +360,6 @@ def read(
         },
         limits=_limits(s),
         speaks=[r for r in GUARD_RULES if r in s.guard_rules],
-        issues={i.key: guard.issue_text(i, today.names) for i in issues},
+        issues={i.key: guard.issue_text(i, now.names) for i in issues},
         splits=splits,
     )
