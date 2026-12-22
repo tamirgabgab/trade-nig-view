@@ -2,7 +2,17 @@
  *  the ghost history path. */
 import type { Bar } from '../api/bars.ts';
 import { barSeconds } from '../chart/visibleRange.ts';
+import type { Backdrop } from '../store/settingsStore.ts';
+import styles from './ChartBackdrop.module.css';
 import { localDate } from './formatClock.ts';
+
+/** The backgrounds drawn by a class on the backdrop itself (the chart's and the gallery's tiles). */
+export const PATTERNS: Partial<Record<Backdrop, string | undefined>> = {
+  gradient: styles.gradient,
+  dots: styles.dots,
+  blueprint: styles.blueprint,
+  hatch: styles.hatch,
+};
 
 const WEEK = 7 * 86_400;
 

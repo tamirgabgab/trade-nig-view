@@ -4,7 +4,7 @@ import { useWeeklyHistory, type Bar } from '../api/bars.ts';
 import type { ChartEngine } from '../chart/ChartEngine.ts';
 import { useBackdropImageStore } from '../store/backdropImageStore.ts';
 import { useSettingsStore } from '../store/settingsStore.ts';
-import { dayChange, ghostCloses, ghostPath, pulseAlpha, topoPaths } from './backdrop.ts';
+import { dayChange, ghostCloses, ghostPath, PATTERNS, pulseAlpha, topoPaths } from './backdrop.ts';
 import { AnimatedBackdrop } from './AnimatedBackdrop.tsx';
 import styles from './ChartBackdrop.module.css';
 
@@ -15,7 +15,8 @@ const TOPO = topoPaths(W, H);
 
 /**
  * What is drawn behind the (transparent) chart, in Settings → Appearance: the theme's colour or a
- * gradient, topographic lines, the symbol's ghost history or the user's image (dimmed and blurred);
+ * gradient, a pattern (dots, a blueprint grid, grain, hatching), topographic lines, the symbol's
+ * ghost history or the user's image (dimmed and blurred); Regime is the chart's own primitive;
  * then the Market pulse tint by the latest change (the watermark is a chart primitive). Static: nothing moves
  * on its own. In replay only the bars up to the cursor count (`bars` are the shown bars).
  */
@@ -48,7 +49,7 @@ export function ChartBackdrop({
 
   return (
     <div
-      className={[styles.backdrop, backdrop === 'gradient' ? styles.gradient : ''].join(' ')}
+      className={[styles.backdrop, PATTERNS[backdrop] ?? ''].join(' ')}
       data-testid="chart-backdrop"
       data-backdrop={backdrop}
       aria-hidden="true"
@@ -62,6 +63,7 @@ export function ChartBackdrop({
           <div className={styles.dim} style={{ opacity: imageDim }} />
         </>
       )}
+      {backdrop === 'grain' && <div className={styles.grain} />}
       {backdrop === 'topo' && (
         <svg
           className={styles.svg}

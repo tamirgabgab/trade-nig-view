@@ -84,14 +84,22 @@ The background picture of **My image** stays in this browser only (it is large).
   together. Errors stay red, and candle colours set under **Chart** keep their place on the chart. **Gain and
   loss text:** **Normal** or **Bold**. **Correlation colors:** **Blue and orange** (the default) or **Purple and
   teal**; with blue and orange gains, correlation takes purple and teal by itself.
-- **Chart background:** **Solid**, **Gradient**, **Topographic lines**, **Ghost history** (the symbol's weekly
-  closes as a soft silhouette, cut at a replay's cursor: decorative, the whole history stretched to the chart's
-  width, not on its time axis), **My image** (a picture of yours, picked with **Choose an
-  image…** (then **Replace the image…**) and dropped with **Remove image**, with **Dim** and **Blur**, kept in this
-  browser and never uploaded), and three animated ones, **Drifting candles (animated)**,
-  **Ticker tape (animated)** (the watchlist's prices in a band under the volume, left of the price scale, on the
-  active chart only; none in a replay) and **Aurora (animated)**, which pause when the tab is
-  hidden or a replay plays and stand still when motion is reduced (**Motion**).
+- **Chart background:** tiles in groups, each a small picture of the background; a click puts it on the chart
+  at once (the arrows move between the tiles). **Plain:** **Solid** and **Gradient**. **Patterns:** **Topo lines**,
+  **Dots** (a fine dot grid), **Blueprint** (a faint grid in the accent colour), **Grain** (a soft paper texture)
+  and **Hatch** (thin diagonal lines). **Picture:** **Ghost history** (the symbol's weekly closes as a soft
+  silhouette, cut at a replay's cursor: decorative, the whole history stretched to the chart's width, not on its
+  time axis) and **My image** (a picture of yours, picked with **Choose an image…** (then **Replace the image…**)
+  and dropped with **Remove image**, with **Dim** and **Blur**, kept in this browser and never uploaded).
+  **Animated:** **Drifting candles**, **Ticker tape** (the watchlist's prices in a band under the volume, left of
+  the price scale, on the active chart only; none in a replay) and **Aurora**, which pause when the tab is hidden
+  or a replay plays and stand still when motion is reduced (**Motion**). **Data, from the chart's own bars:**
+  **Regime**, the Market Regime indicator's tint behind the bars at its defaults: blue where the variance-ratio
+  test finds a trend, orange where it finds mean reversion, nothing where it finds no evidence. It follows the
+  bars' time axis on every chart of a grid, has no legend line, stops at a replay's cursor, and is not drawn
+  while Regime is on the chart as an indicator (one tint, not two).
+
+  ![Settings › Appearance › Chart background](img/settings-backdrops.png)
 - **Symbol watermark:** the symbol and interval written large behind the bars (not on a grid's small charts). A
   synthetic symbol always says so.
 - **Market pulse (tint by the latest change):** a faint green or red tint by the last change, against the

@@ -126,7 +126,21 @@ def _one_of(*allowed: float) -> AfterValidator:
 TextScale = Annotated[float, _one_of(0.9, 1, 1.1, 1.25, 1.4)]
 #: A VaR confidence level the Risk card offers (one of Settings > Calculations' choices).
 RiskLevel = Annotated[float, _one_of(*VAR_LEVEL_CHOICES)]
-Backdrop = Literal["solid", "gradient", "topo", "ghost", "image", "candles", "ticker", "aurora"]
+Backdrop = Literal[
+    "solid",
+    "gradient",
+    "topo",
+    "ghost",
+    "image",
+    "candles",
+    "ticker",
+    "aurora",
+    "dots",
+    "blueprint",
+    "grain",
+    "hatch",
+    "regime",
+]
 TimeZone = Literal[
     "exchange",
     "UTC",

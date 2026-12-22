@@ -1,7 +1,7 @@
 import { expect, test } from '@playwright/test';
 
 import { freshStart } from './fixtures.ts';
-import { BAND, expectTapeInBand, geometry, ticker } from './tapeBand.ts';
+import { BAND, expectTapeInBand, geometry, ticker } from './backdropPixels.ts';
 
 /**
  * The Ticker background's band (ER1, ADR 0223): the tape is drawn only under the volume and left
@@ -26,7 +26,7 @@ for (const width of [1440, 960]) {
       await expect(
         page.getByText('One tape, on the active chart, under the volume.'),
       ).toBeVisible();
-      await page.getByLabel('Chart background').selectOption('solid');
+      await page.getByRole('radio', { name: 'Solid', exact: true }).check();
       await page.keyboard.press('Escape');
       // The volume reaches the pane's bottom again.
       await expect.poll(async () => (await geometry(area, BAND)).bandInk).toBeGreaterThan(0.1);

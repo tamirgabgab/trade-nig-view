@@ -2,7 +2,15 @@ import { expect, test } from '@playwright/test';
 
 import { demoStep, saveDemo } from './demo.ts';
 import { freshStart } from './fixtures.ts';
-import { BAND, expectTapeInBand, geometry, ticker } from './tapeBand.ts';
+import {
+  backdrop,
+  BAND,
+  expectTapeInBand,
+  geometry,
+  ticker,
+  toTrend,
+  topTint,
+} from './backdropPixels.ts';
 
 /**
  * Phase ER's demo (OP3): each round's steps on the E2E data, as the screen shows them.
@@ -80,10 +88,48 @@ test('the chart backgrounds fixed: the tape in its band, one per grid, Ghost sai
     async () => {
       await page.getByRole('button', { name: 'Settings' }).click();
       await page.getByRole('tab', { name: 'Appearance' }).click();
-      await page.getByLabel('Chart background').selectOption('ghost');
+      await page.getByRole('radio', { name: 'Ghost history' }).check();
       await expect(
         page.getByText('Decorative: the whole history, not on the time axis.'),
       ).toBeVisible();
+    },
+  );
+});
+
+test('the backgrounds as tiles by kind, four patterns, and Regime behind the bars (ER2)', async ({
+  page,
+}) => {
+  await freshStart(page);
+  await expect(page.getByLabel('Price legend').locator('[data-field="C"]')).toBeVisible();
+
+  await demoStep(
+    page,
+    '1795',
+    'Settings › Appearance › Chart background: tiles by kind, and a click on Blueprint draws it at once',
+    async () => {
+      await page.getByRole('button', { name: 'Settings' }).click();
+      await page.getByRole('tab', { name: 'Appearance' }).click();
+      const gallery = page.getByRole('group', { name: 'Chart background' });
+      await gallery.scrollIntoViewIfNeeded();
+      await gallery.getByRole('radio', { name: 'Blueprint' }).check();
+      await expect(page.getByTestId('chart-backdrop')).toHaveAttribute(
+        'data-backdrop',
+        'blueprint',
+      );
+      await page.keyboard.press('Escape');
+    },
+  );
+
+  await demoStep(
+    page,
+    '1796',
+    'Regime as the background: the trend of mid-2023 tinted blue behind the bars, nothing in the legend',
+    async () => {
+      await backdrop(page, 'regime');
+      await expect(page.getByLabel('Price legend').locator('[data-field="C"]')).toBeVisible();
+      await toTrend(page);
+      await expect.poll(async () => (await topTint(page.locator('main'))).run).toBeGreaterThan(100);
+      await expect(page.getByText(/^Regime \d+/)).toHaveCount(0);
     },
   );
 });

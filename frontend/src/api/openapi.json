@@ -18749,7 +18749,12 @@
               "image",
               "candles",
               "ticker",
-              "aurora"
+              "aurora",
+              "dots",
+              "blueprint",
+              "grain",
+              "hatch",
+              "regime"
             ],
             "title": "Backdrop",
             "default": "solid"

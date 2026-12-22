@@ -129,6 +129,11 @@ export const BACKDROPS = [
   'candles',
   'ticker',
   'aurora',
+  'dots',
+  'blueprint',
+  'grain',
+  'hatch',
+  'regime',
 ] as const;
 export type Backdrop = (typeof BACKDROPS)[number];
 /** The watchlist heatmap: off, or the strength of its tint. */

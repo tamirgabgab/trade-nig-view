@@ -7100,7 +7100,7 @@ export interface components {
              * @default solid
              * @enum {string}
              */
-            backdrop: "solid" | "gradient" | "topo" | "ghost" | "image" | "candles" | "ticker" | "aurora";
+            backdrop: "solid" | "gradient" | "topo" | "ghost" | "image" | "candles" | "ticker" | "aurora" | "dots" | "blueprint" | "grain" | "hatch" | "regime";
             /**
              * Watermark
              * @default true

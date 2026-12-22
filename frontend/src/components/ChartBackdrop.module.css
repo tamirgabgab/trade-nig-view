@@ -53,6 +53,48 @@
   filter: blur(3px);
 }
 
+/* The patterns (ER2), tinted by the theme: thin marks, so the bars read first. */
+.dots {
+  background-image: radial-gradient(
+    circle,
+    color-mix(in srgb, var(--color-text-muted) 34%, transparent) 1.1px,
+    transparent 1.6px
+  );
+  background-size: 18px 18px;
+}
+
+.blueprint {
+  --line: color-mix(in srgb, var(--color-accent) 13%, transparent);
+  --fine: color-mix(in srgb, var(--color-accent) 5%, transparent);
+  background-image:
+    linear-gradient(var(--line) 1px, transparent 1px),
+    linear-gradient(90deg, var(--line) 1px, transparent 1px),
+    linear-gradient(var(--fine) 1px, transparent 1px),
+    linear-gradient(90deg, var(--fine) 1px, transparent 1px);
+  background-size:
+    96px 96px,
+    96px 96px,
+    24px 24px,
+    24px 24px;
+}
+
+.hatch {
+  background-image: repeating-linear-gradient(
+    135deg,
+    color-mix(in srgb, var(--color-text-muted) 16%, transparent) 0 1px,
+    transparent 1px 11px
+  );
+}
+
+/* Fractal noise as a mask over the theme's muted text colour (base64: a '#' breaks a CSS url). */
+.grain {
+  position: absolute;
+  inset: 0;
+  background: var(--color-text-muted);
+  opacity: 0.2;
+  mask: url('data:image/svg+xml;base64,PHN2ZyB4bWxucz0naHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmcnIHdpZHRoPScyNDAnIGhlaWdodD0nMjQwJz48ZmlsdGVyIGlkPSduJz48ZmVUdXJidWxlbmNlIHR5cGU9J2ZyYWN0YWxOb2lzZScgYmFzZUZyZXF1ZW5jeT0nMC44NScgbnVtT2N0YXZlcz0nMicgc3RpdGNoVGlsZXM9J3N0aXRjaCcvPjxmZUNvbG9yTWF0cml4IHZhbHVlcz0nMCAwIDAgMCAwICAwIDAgMCAwIDAgIDAgMCAwIDAgMCAgMCAwIDAgMS42IC0wLjU1Jy8+PC9maWx0ZXI+PHJlY3Qgd2lkdGg9JzEwMCUnIGhlaWdodD0nMTAwJScgZmlsdGVyPSd1cmwoI24pJy8+PC9zdmc+');
+}
+
 /* Market pulse: a soft wash from the top, green or red by the day's change (opacity set inline). */
 .pulse {
   position: absolute;

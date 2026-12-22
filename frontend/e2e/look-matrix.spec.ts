@@ -28,6 +28,11 @@ const BACKDROPS = [
   'candles',
   'ticker',
   'aurora',
+  'dots',
+  'blueprint',
+  'grain',
+  'hatch',
+  'regime',
 ] as const;
 // A theme or a background added to the settings model (ER2, ER3) fails the typecheck until it
 // is listed here.

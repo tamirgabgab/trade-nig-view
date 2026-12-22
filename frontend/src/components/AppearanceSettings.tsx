@@ -3,7 +3,6 @@ import { useState } from 'react';
 import { shrinkImage, useBackdropImageStore } from '../store/backdropImageStore.ts';
 import {
   ACCENTS,
-  BACKDROPS,
   BLUR_MAX,
   CHART_TEXT_RANGE,
   CORRELATIONS,
@@ -18,26 +17,15 @@ import {
   TEXT_SCALES,
   TONES,
   useSettingsStore,
-  type Backdrop,
   type InterfaceLook,
 } from '../store/settingsStore.ts';
 import { THEME_NAMES, THEMES, useThemeStore } from '../store/themeStore.ts';
 import panel from './IndicatorSettingsPanel.module.css';
 import styles from './SettingsDialog.module.css';
 import { Button } from './Button.tsx';
+import { BackdropGallery } from './BackdropGallery.tsx';
 import { format } from './formatNumber.ts';
 import { SettingChoice } from './SettingChoice.tsx';
-
-const BACKDROP_NAMES: Record<Backdrop, string> = {
-  solid: 'Solid',
-  gradient: 'Gradient',
-  topo: 'Topographic lines',
-  ghost: 'Ghost history',
-  image: 'My image',
-  candles: 'Drifting candles (animated)',
-  ticker: 'Ticker tape (animated)',
-  aurora: 'Aurora (animated)',
-};
 
 type Names<K extends keyof InterfaceLook> = Record<InterfaceLook[K] & string, string>;
 const DENSITY_NAMES: Names<'density'> = { compact: 'Compact', comfortable: 'Comfortable' };
@@ -267,31 +255,18 @@ export function AppearanceSettings() {
           Purple and teal while gains and losses are blue and orange, so the two never mix.
         </p>
       )}
-      <div className={`${panel.field} ${styles.wide}`}>
-        <label htmlFor="settings-backdrop" className={panel.label}>
-          Chart background
-        </label>
-        <select
-          id="settings-backdrop"
-          className={panel.control}
-          value={settings.backdrop}
-          onChange={(event) => {
-            const backdrop = BACKDROPS.find((b) => b === event.target.value);
-            if (backdrop !== undefined) settings.set({ backdrop });
-          }}
-        >
-          {BACKDROPS.map((b) => (
-            <option key={b} value={b}>
-              {BACKDROP_NAMES[b]}
-            </option>
-          ))}
-        </select>
-      </div>
+      <BackdropGallery />
       {settings.backdrop === 'ghost' && (
         <p className={styles.hint}>Decorative: the whole history, not on the time axis.</p>
       )}
       {settings.backdrop === 'ticker' && (
         <p className={styles.hint}>One tape, on the active chart, under the volume.</p>
+      )}
+      {settings.backdrop === 'regime' && (
+        <p className={styles.hint}>
+          Trend in blue, mean reversion in orange, by the variance-ratio test at 5 %; nothing where
+          the test finds no evidence. Not drawn while Regime is on the chart as an indicator.
+        </p>
       )}
       {settings.backdrop === 'image' && (
         <div className={styles.image}>

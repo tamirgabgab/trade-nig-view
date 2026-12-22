@@ -604,6 +604,17 @@ test('the chart', async ({ page }) => {
 });
 
 // LP5: the Create alert dialog on a trend line that reaches past the last bar.
+test('the background gallery', async ({ page }) => {
+  // Settings › Appearance › Chart background: the tiles by kind (ER2), the whole gallery in view.
+  await page.setViewportSize({ width: 1280, height: 1100 });
+  await freshStart(page);
+  await page.getByRole('button', { name: 'Settings', exact: true }).click();
+  await page.getByRole('tab', { name: 'Appearance' }).click();
+  const gallery = page.getByRole('group', { name: 'Chart background' });
+  await gallery.scrollIntoViewIfNeeded();
+  await gallery.screenshot(shot('settings-backdrops'));
+});
+
 test('an alert on a drawing', async ({ page }) => {
   await clearDrawings(page);
   for (const a of (

@@ -48,7 +48,7 @@ import { zoneOffsetSeconds } from '../chart/timeZone.ts';
 import type { TradeBox } from '../chart/tradeLayer.ts';
 import { barSeconds, logicalRangeFrom, RANGE_INTERVAL, rangeStart } from '../chart/visibleRange.ts';
 import { DEFAULT_SYMBOL, useChartStore, type ChartSettings } from '../store/chartStore.ts';
-import { useIndicatorStore } from '../store/indicatorStore.ts';
+import { useIndicatorStore, type IndicatorInstance } from '../store/indicatorStore.ts';
 import { useChartDataStore } from '../store/chartDataStore.ts';
 import { useDrawingStore } from '../store/drawingStore.ts';
 import { useForecastOriginStore } from '../store/forecastOriginStore.ts';
@@ -148,6 +148,11 @@ export const LOAD_OLDER_THRESHOLD = 50;
 /** Loaders: nothing for fast loads, a thin progress bar after this delay, a skeleton after 1 s. */
 const PROGRESS_DELAY_MS = 150;
 const SKELETON_DELAY_MS = 1000;
+/** Regime as the chart's background (ER2): the indicator at its defaults, kept off the legend. */
+const REGIME_BACKDROP: readonly IndicatorInstance[] = [
+  { uid: 'backdrop-regime', id: 'regime', params: {}, styles: {}, visible: true },
+];
+const NO_INSTANCES: readonly IndicatorInstance[] = [];
 
 /**
  * One chart of the grid (G9, ADR 0085) with its legend: its symbol, interval, settings and
@@ -692,6 +697,15 @@ export const ChartArea = memo(function ChartArea({ slot = 0 }: ChartAreaProps) {
   // Computed over all the loaded bars (a replay step does not ask the backend again) and shown up
   // to the cursor: every indicator's value at bar k uses only bars <= k (tested for each one).
   const indicators = useChartIndicators(series, allBars, instances, bars.length);
+  // Not while Regime itself is on the chart: one tint, not two.
+  const regimeBackdrop =
+    useSettingsStore((s) => s.backdrop) === 'regime' && !instances.some((i) => i.id === 'regime');
+  const regime = useChartIndicators(
+    series,
+    allBars,
+    regimeBackdrop ? REGIME_BACKDROP : NO_INSTANCES,
+    bars.length,
+  );
 
   // A layout just opened: once its bars are in, restore its pane sizes and visible bars.
   const pendingView = useLayoutStore((s) => s.pending[slot]);
@@ -1100,8 +1114,11 @@ export const ChartArea = memo(function ChartArea({ slot = 0 }: ChartAreaProps) {
     active,
   ]);
   const shownLines = useMemo(
-    () => presentLines(indicators.lines, active ? legendFocus : null, active ? emphasis : null),
-    [indicators.lines, legendFocus, emphasis, active],
+    () => [
+      ...presentLines(indicators.lines, active ? legendFocus : null, active ? emphasis : null),
+      ...regime.lines,
+    ],
+    [indicators.lines, regime.lines, legendFocus, emphasis, active],
   );
 
   // The spread pane (SPR, A2b): bars to the second of a symbol with SIP quotes, in a pane of its

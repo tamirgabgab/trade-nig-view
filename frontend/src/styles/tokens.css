@@ -45,6 +45,9 @@
   /* Correlation (UX4): blue for together, orange for against; not the gain/loss colours. */
   --color-corr-pos: #2f6fe4;
   --color-corr-neg: #ef7d1a;
+  /* The Regime indicator's own colours (its registry style), for the gallery's still. */
+  --color-regime-trend: #2962ff;
+  --color-regime-revert: #ff6d00;
   /* The breakeven map (TY9): blue where the pair's first option ends ahead, orange where the
      second does, grey at zero; each arm 25% steps into the grey (checked with the dataviz
      validator, ADR 0208). The scatter's colour scale is the blue arm. */

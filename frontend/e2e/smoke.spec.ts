@@ -313,12 +313,13 @@ test('appearance: theme, accent, text size, chart backgrounds with an image, hea
   await page.locator('label', { hasText: 'Purple' }).click();
   await expect(html).toHaveAttribute('data-accent', 'purple');
   await page.getByLabel('Text size').selectOption('1.25');
-  await page.getByLabel('Chart background').selectOption('topo');
+  const gallery = page.getByRole('group', { name: 'Chart background' });
+  await gallery.getByRole('radio', { name: 'Topo lines' }).check();
   await expect(backdrop).toHaveAttribute('data-backdrop', 'topo');
   await expect(backdrop.locator('path').first()).toBeAttached();
 
   // The user's image: shrunk, stored in this browser, drawn dimmed behind the chart.
-  await page.getByLabel('Chart background').selectOption('image');
+  await gallery.getByRole('radio', { name: 'My image' }).check();
   const png = Buffer.from(
     'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==',
     'base64',
