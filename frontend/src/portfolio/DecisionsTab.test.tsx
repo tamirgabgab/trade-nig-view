@@ -8,7 +8,6 @@ import { DecisionsTab } from './DecisionsTab.tsx';
 const ACCOUNTS = [{ id: 7, name: 'Pension', kind: 'pension' }] as unknown as LedgerAccount[];
 const LINE = { price: 0, dollar: 0, dividends: 0, fees: 0, account_id: null, name: '' };
 const DATA: LedgerDecisions = {
-  currency: 'ILS',
   index: 'SPY',
   has_funds: true,
   profit: 130,
@@ -52,8 +51,6 @@ const DATA: LedgerDecisions = {
   years: [
     {
       year: 2024,
-      start: '2024-01-01',
-      end: '2024-01-03',
       mine: 0.1,
       index: 0.12,
       ahead_index: -40,

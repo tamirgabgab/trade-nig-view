@@ -3,7 +3,6 @@ since 2021 and the dollar's rate since 2015."""
 
 from __future__ import annotations
 
-from datetime import date
 from typing import Any
 
 import pytest
@@ -102,11 +101,10 @@ def test_the_index_and_the_portfolio_left_untouched(e2e_client: TestClient) -> N
 
 def test_the_years_shekels_ahead_are_each_years_own(e2e_client: TestClient) -> None:
     held(e2e_client)
-    want = {y["year"]: y for y in read(e2e_client)["years"]}
-    end = date.fromisoformat(want[max(want)]["end"])
-    got = read(e2e_client, start=f"{end.year}-01-01")
-    assert got["to_index"]["ahead"] == pytest.approx(want[end.year]["ahead_index"])
-    assert got["to_untouched"]["ahead"] == pytest.approx(want[end.year]["ahead_untouched"])
+    last = read(e2e_client)["years"][-1]
+    got = read(e2e_client, start=f"{last['year']}-01-01")
+    assert got["to_index"]["ahead"] == pytest.approx(last["ahead_index"])
+    assert got["to_untouched"]["ahead"] == pytest.approx(last["ahead_untouched"])
 
 
 def test_after_tax(e2e_client: TestClient) -> None:

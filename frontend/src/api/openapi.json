@@ -42060,16 +42060,6 @@
             "type": "integer",
             "title": "Year"
           },
-          "start": {
-            "type": "string",
-            "format": "date",
-            "title": "Start"
-          },
-          "end": {
-            "type": "string",
-            "format": "date",
-            "title": "End"
-          },
           "mine": {
             "type": "number",
             "title": "Mine",
@@ -42084,7 +42074,8 @@
                 "type": "null"
               }
             ],
-            "title": "Index"
+            "title": "Index",
+            "description": "Its own, its dividends taxed as the accounts' are"
           },
           "ahead_index": {
             "anyOf": [
@@ -42113,8 +42104,6 @@
         "type": "object",
         "required": [
           "year",
-          "start",
-          "end",
           "mine",
           "index",
           "ahead_index",
@@ -42124,14 +42113,6 @@
       },
       "LedgerDecisions": {
         "properties": {
-          "currency": {
-            "type": "string",
-            "enum": [
-              "ILS",
-              "USD"
-            ],
-            "title": "Currency"
-          },
           "index": {
             "anyOf": [
               {
@@ -42264,7 +42245,6 @@
         },
         "type": "object",
         "required": [
-          "currency",
           "has_funds",
           "evidence_untouched"
         ],

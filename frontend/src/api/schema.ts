@@ -17604,21 +17604,14 @@ export interface components {
             /** Year */
             year: number;
             /**
-             * Start
-             * Format: date
-             */
-            start: string;
-            /**
-             * End
-             * Format: date
-             */
-            end: string;
-            /**
              * Mine
              * @description Time-weighted
              */
             mine: number;
-            /** Index */
+            /**
+             * Index
+             * @description Its own, its dividends taxed as the accounts' are
+             */
             index: number | null;
             /** Ahead Index */
             ahead_index: number | null;
@@ -17630,11 +17623,6 @@ export interface components {
         };
         /** LedgerDecisions */
         LedgerDecisions: {
-            /**
-             * Currency
-             * @enum {string}
-             */
-            currency: "ILS" | "USD";
             /**
              * Index
              * @description The index's display name; null: no prices

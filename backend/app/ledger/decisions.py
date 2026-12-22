@@ -99,8 +99,8 @@ class Contribution:
     total: float
     price: float | None
     dollar: float | None
-    dividends: float = 0.0
-    fees: float = 0.0
+    dividends: float
+    fees: float
 
 
 def cash_of(v: Values) -> Values:

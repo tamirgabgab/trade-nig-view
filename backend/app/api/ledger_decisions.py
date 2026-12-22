@@ -85,8 +85,6 @@ class LedgerEvidence(BaseModel):
 
 class LedgerDecisionYear(BaseModel):
     year: int
-    start: date
-    end: date
     mine: float = Field(description="Time-weighted")
     index: float | None = Field(description="Its own, its dividends taxed as the accounts' are")
     ahead_index: float | None
@@ -94,7 +92,6 @@ class LedgerDecisionYear(BaseModel):
 
 
 class LedgerDecisions(BaseModel):
-    currency: Literal["ILS", "USD"]
     index: str | None = Field(default=None, description="The index's display name; null: no prices")
     has_funds: bool = Field(description="An account valued by its balances is among them")
     profit: float = 0.0
@@ -239,8 +236,6 @@ class _Compared:
             out.append(
                 LedgerDecisionYear(
                     year=year,
-                    start=days[a],
-                    end=days[end],
                     mine=_grown(mine[a : end + 1]),
                     index=None if i is None else self.index_return(a, end),
                     ahead_index=None if i is None else i.ahead,
@@ -296,9 +291,7 @@ def decisions(
     if account_id is None and not funds:
         chosen = [a for a in chosen if a.id not in balances]
         txns = [t for t in txns if t.account_id not in balances]
-    out = LedgerDecisions(
-        currency=currency, has_funds=bool(balances), evidence_untouched=_evidence(dec.evidence([]))
-    )
+    out = LedgerDecisions(has_funds=bool(balances), evidence_untouched=_evidence(dec.evidence([])))
     if not txns:
         return out
     m = market(store, universe, service, macro, days_of(txns))

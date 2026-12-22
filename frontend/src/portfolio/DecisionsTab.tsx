@@ -10,7 +10,7 @@ import {
 import { formatDay } from '../components/calendar.ts';
 import { DateField } from '../components/DateField.tsx';
 import panel from '../components/ForecastPanel.module.css';
-import { format, formatFraction, plural } from '../components/formatNumber.ts';
+import { format, formatFraction } from '../components/formatNumber.ts';
 import { localToday } from '../components/lessonsView.ts';
 import shell from '../components/ModalShell.module.css';
 import { RollingChart, type RollingLine } from '../components/RollingChart.tsx';
@@ -25,7 +25,6 @@ type Evidence = LedgerDecisions['evidence_untouched'];
 type Contribution = LedgerDecisions['contributions'][number];
 
 const DEFAULT_INDEX = 'SPY';
-const MIN_MONTHS = 12;
 /** Years past which a number says no more than "never in practice". */
 const MOST_YEARS = 100;
 
@@ -147,9 +146,7 @@ function EvidenceRow({ name, evidence }: { name: string; evidence: Evidence }) {
       <th scope="row">{name}</th>
       <td className={styles.num}>{format(months, 'count')}</td>
       {gap === null ? (
-        <td colSpan={5}>
-          Not enough yet: {plural(MIN_MONTHS, 'full month')} are needed for a yearly number
-        </td>
+        <td colSpan={5}>Not enough yet: 12 full months are needed for a yearly number</td>
       ) : (
         <>
           <td className={styles.num}>{formatFraction(gap)}</td>
@@ -158,9 +155,7 @@ function EvidenceRow({ name, evidence }: { name: string; evidence: Evidence }) {
           </td>
           <td className={styles.num}>{formatFraction(tracking)}</td>
           <td className={styles.num}>
-            {years === null || years > MOST_YEARS
-              ? `Over ${format(MOST_YEARS, 'count')}`
-              : format(Math.ceil(years), 'count')}
+            {years === null || years > MOST_YEARS ? 'Over 100' : format(Math.ceil(years), 'count')}
           </td>
           <td>{told ? 'More than luck explains' : 'Cannot be told from luck'}</td>
         </>
