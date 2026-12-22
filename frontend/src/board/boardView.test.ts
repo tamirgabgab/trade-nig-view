@@ -159,6 +159,22 @@ describe('the board view', () => {
     expect(blocking(M)).toBeNull();
   });
 
+  it('says that a crossing under a not clears by itself, and sorts it after a known distance', () => {
+    const note = 'clears on the next bar';
+    const none = { gap: null, sigma: null, pct: null, atr: null, note };
+    const crossed = boardRow({
+      symbol: 'NOW',
+      conditions: [boardCondition({ met: true, ...none })],
+    });
+    const c = blocking(crossed);
+    expect(c).toMatchObject({ label: 'not Price > SMA 20', ...none });
+    expect(c && distanceText(crossed, c)).toBe(note);
+    expect(sortRows([crossed, A], 'closest', true, board()).map((r) => r.symbol)).toEqual([
+      'AAPL',
+      'NOW',
+    ]);
+  });
+
   it('prefers the live price to the last close, in the tick, with its age and feed', () => {
     const live = board({ prices: { AAPL: { price: 101.256, time: 1000, feed: 'live' } } });
     expect(priceText(A, live.prices, 1030)).toBe('101.26 · 30 s old');
