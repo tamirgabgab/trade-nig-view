@@ -110,10 +110,12 @@ for (const theme of THEMES) {
     for (const backdrop of BACKDROPS) {
       await look(page, theme, backdrop);
       await open(page, 'chart', theme);
-      await expect(page.getByTestId('chart-backdrop').first()).toHaveAttribute(
-        'data-backdrop',
-        backdrop,
-      );
+      const drawn = page.getByTestId('chart-backdrop').first();
+      await expect(drawn).toHaveAttribute('data-backdrop', backdrop);
+      // Ghost waits for the weekly bars, Image for the stored picture: shot once drawn.
+      if (backdrop === 'ghost') await expect(drawn.locator('path')).toHaveCount(1);
+      if (backdrop === 'image')
+        await expect(drawn.locator('[style*="background-image"]')).toHaveCount(1);
       await page.screenshot({ path: join(OUT, 'chart', `${theme}-${backdrop}.png`) });
     }
   });

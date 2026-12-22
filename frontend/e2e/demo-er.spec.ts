@@ -27,7 +27,9 @@ test('one selected state: filled, no frame (ER0)', async ({ page }) => {
         .getByRole('region', { name: 'Movers' })
         .getByRole('radio', { name: 'US', exact: true });
       await expect(chosen).toBeChecked();
-      const look = (el: Element) => {
+      // Once the fades are over: the view switch's button eases its fill in (--duration-fast).
+      const look = async (el: Element) => {
+        await Promise.all(el.getAnimations().map((a) => a.finished));
         const style = getComputedStyle(el);
         return { fill: style.backgroundColor, frame: style.borderTopColor };
       };
