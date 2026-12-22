@@ -1041,6 +1041,46 @@ def _rotation(api: Api) -> str:
     )
 
 
+def _schmitt(api: Api) -> str:
+    """``schmitt`` (LK7) on real bars against a plain loop over the RSI it reads."""
+    on, off, reach = 45.0, 55.0, 100
+
+    def line(text: str) -> tuple[list[str], list[float | None]]:
+        body = {
+            "symbol": "AAPL",
+            "id": "expr",
+            "params": {"expression": text},
+            "start": int(time.time()) - BENCHMARK_DAYS * DAY_S,
+        }
+        out = api.post("/indicators/compute", body)
+        # Today's bar still moves between the two answers.
+        return out["time"][:-1], out["outputs"]["value"][:-1]
+
+    days, rsi = line("rsi(14)")
+    drawn_days, drawn = line(f"schmitt(rsi(14), {on:g}, {off:g})")
+    need(days == drawn_days, "the two lines are not on the same days: run this again")
+    state: float | None = None
+    age = kept = 0
+    known = False  # a state kept from before the first day asked for: the loop has not seen it
+    for day, x, got in zip(days, rsi, drawn, strict=True):
+        age += 1
+        if x is None or x < on or x > off:
+            state, age, known = (None if x is None else float(x < on)), 0, True
+        elif state is not None and age >= reach:
+            state = None
+        kept += state is not None and age > 0
+        need(
+            got == state or not known,
+            f"schmitt(rsi(14), 45, 55) on AAPL is not the loop's on {day}",
+        )
+    if not kept:
+        raise Skip("AAPL has too few daily bars yet: open its chart, then run this again")
+    return (
+        f"schmitt(rsi(14), 45, 55) on AAPL is a plain loop's on {fmt(len(days), 'count')} days; on "
+        f"{fmt(kept, 'count')} of them RSI was between the two and the state was kept"
+    )
+
+
 def _held(watchlist: dict[str, Any]) -> list[str]:
     return [s for section in watchlist["sections"] for s in section["symbols"]]
 
@@ -1077,6 +1117,7 @@ CHECKS: list[Check] = [
     Check("1701 [TY11]", "Model risk on your newest tracked plan", _model_risk),
     Check("1724 [LK5]", "the Rotation indicator against the map, and your lists", _rotation),
     Check("1733 [RM0]", "Income & tax: the years add up", _tax_years),
+    Check("1740 [LK7]", "a band on AAPL's RSI against a loop", _schmitt),
 ]
 
 

@@ -1044,7 +1044,8 @@ conditions seen as lanes, a phase plane and a gate editor. Every existing number
 - [x] LK5 — Relative rotation: a watchlist on the Sectors › Rotation map with trails, distances in each symbol's own moves, and the Rotation indicator (2026-12-21, ADR 0214)
 - [x] LK6 — Time and sequence in the expression language: bars_since, count, within, then, if, percentile_rank,
   sign, clip (2026-12-21, ADR 0215)
-- [ ] LK7 — Gates and hysteresis: at_least (k of n), a weighted score, a Schmitt trigger and "held for k bars"
+- [x] LK7 — Gates and hysteresis: at_least (k of n), a weighted score, a Schmitt trigger and "held for k bars", in the
+  expressions and in the form (2026-12-22, ADR 0217)
 - [ ] LK8 — What is missing to fire: each condition's margin on the Watch board, the blocking one marked
 - [ ] LK9 — A logic analyzer under the chart: a 0/1 lane per sub-condition and its gate
 - [ ] LK10 — A phase plane: indicator A against B, the true region shaded, today's point and its trail

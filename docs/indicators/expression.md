@@ -33,6 +33,10 @@ warming up).
 | `a then b within n` | `b` now, and `a` on one of the $n$ bars before it (never the same bar); chains left to right |
 | `within(c, n)`, `count(c, n)` | `c` true at least once, and on how many, of the last $n$ bars (this one included) |
 | `bars_since(c)`, `bars_since(c, n)` | bars since `c` was last true (0 is now), looking back 100 bars or $n$ |
+| `held(c, n)` | `c` true on each of the last $n$ bars |
+| `at_least(k, a, b, ...)` | $k$ or more of 2 to 20 conditions true |
+| `score(a, w, b, v, ...)` | a number: the sum of the weights whose condition is true (1 to 20 pairs, a weight from −1000 to 1000) |
+| `schmitt(x, on, off)`, `schmitt(x, on, off, n)` | true once $x$ is past `on`, until it is past `off` (two written numbers), looking back 100 bars or $n$ |
 | `if(c, a, b)` | $a_t$ where `c` is true, $b_t$ where it is false (two numbers or two truths) |
 | `percentile_rank(x, n)` | the percent of the $n$ values before $t$ that are at most $x_t$ (Pine's `ta.percentrank`) |
 | `sign(x)`, `clip(x, lo, hi)` | 1, 0 or −1; $\min(\max(x, lo), hi)$ |
@@ -82,6 +86,8 @@ Over time (LK6), with the truth $c$ and the bars before the first one undecided:
 | `count(c, n)` | the count, or undecided if any bar is | undecided | 0 |
 | `bars_since(c, n)` | the bars since the last true one, or undecided if an undecided bar is nearer | undecided | undecided |
 
+`held(c, n)` is the mirror of `within`: one false bar makes it false, all true make it true, else undecided.
+
 Compared with a written number, `bars_since` is decided whenever it can be: when `c` is false on all of the last 100
 bars, `bars_since(c) > 50` is true and `bars_since(c) < 10` false, though the number itself is empty. Only a number
 beyond its reach stays undecided (`bars_since(c) > 150`: write `bars_since(c, 200) > 150`). Everywhere else, as in
@@ -91,9 +97,31 @@ beyond its reach stays undecided (`bars_since(c) > 150`: write `bars_since(c, 20
 `a then b within n` is `b` and `within` of `a`'s $n$ earlier bars. `if` is undecided where its condition is, even when
 both sides agree. `clip` is undecided where `lo` is above `hi`.
 
+### Gates and memory
+With the conditions $c_i$ and the weights $w_i$ (LK7, ADR 0217):
+
+$$
+\text{score}_t = \sum_i w_i\, c_{i,t}, \qquad \text{at\_least}(k)_t = \Big[\sum_i c_{i,t} \ge k\Big]
+$$
+
+| Symbol | Meaning | Units / typical range |
+|---|---|---|
+| $c_{i,t}$ | condition $i$ at bar $t$, 1 true or 0 false | 0 or 1, or undecided |
+| $w_i$ | its weight, a number written in the formula | −1000 to 1000 |
+| $k$ | how many conditions must be true | 1 to their number (at most 20) |
+
+The score is rounded to 9 decimals and has no value while a condition is undecided. A gate is decided as soon as the
+undecided conditions cannot change it: `at_least(2, a, b, c)` is true once two are true, and `score(...) >= 2.5` once
+the lowest sum still possible reaches 2.5, or false once the highest does not. This holds for `score(...)` itself
+against a written number; elsewhere (`score(...) * 2`) its empty value stays undecided.
+
+`schmitt(x, on, off)` with `on < off` turns true when $x < on$ and false when $x > off$; with `on > off`, true when
+$x > on$ and false when $x < off$. Between the two it keeps what the last bar outside them said. That bar is looked for
+in the last 100 bars ($n$ with a fourth number): with none there, or with an undecided bar nearer, it is undecided.
+
 ### Look-back
 $L$, the bars a value at $t$ reads ($t$ included): an indicator's warm-up plus one; `lag`, `change`, `pct`, `rising`
-and `falling` add $k$ or $n$, a window (`within`, `count` and `bars_since` too) $n - 1$, a cross one, `percentile_rank`
+and `falling` add $k$ or $n$, a window (`within`, `count`, `bars_since`, `held` and `schmitt` too) $n - 1$, a cross one, `percentile_rank`
 and the first side of `then` $n$; an operator takes its operands' largest. The first value
 appears after $L$ bars, shown by the check under the field. Bar $t$ reads bars $\le t$ only.
 
@@ -126,6 +154,12 @@ Five daily closes: 10, 11, 12, 11 and 13. On the last bar:
 | `bars_since(close == 12)` | 2 | bar 3 |
 | `falling(close, 1) then rising(close, 1) within 2` | 1 (true) | up now, and down on bar 4 |
 | `rising(close, 1) then falling(close, 1) within 4` | 0 (false) | not down now |
+| `held(close > 10, 4)` | 1 (true) | 11, 12, 11 and 13 |
+| `at_least(2, close > 12, rising(close, 1), close > lag(close, 5))` | 1 (true) | two are true, whatever the undecided third is |
+| `score(close > 12, 2, falling(close, 1), 1)` | 2 | the first is true (2), the second is not |
+| `score(close > 12, 2, close > lag(close, 5), 1) >= 2` | 1 (true) | 2 is reached without the undecided one |
+| `schmitt(close, 12, 14)` | 1 (true) | 13 is between the two, and bar 4 (11) was under 12 |
+| `schmitt(close, 13, 11)` | 0 (false) | 13 is not over 13, and bar 1 (10) was under 11 |
 | `percentile_rank(close, 4)` | 100 | 10, 11, 12 and 11 are all at most 13 |
 | `if(close > 12, high, low)` | the bar's high | 13 > 12 |
 | `clip(close, 0, 12)` | 12 | 13 is above the highest allowed |
@@ -152,7 +186,8 @@ or daily bars, and the Expression indicators themselves.
 
 ## Where it comes from
 
-The language is ChartLab's own (NT3, ADR 0166; time and sequence LK6, ADR 0215): its own tokenizer and parser into a closed set of nodes, compiled to numpy over
+The language is ChartLab's own (NT3, ADR 0166; time and sequence LK6, ADR 0215; gates and
+memory LK7, ADR 0217): its own tokenizer and parser into a closed set of nodes, compiled to numpy over
 the registry's indicators, so one implementation serves the chart, the screener, the watchers, the follow-ups, the
 event study and the agent. The three-valued logic is Kleene's, the same as the screener's rows (LP9). The golden tests
 compare every function with a plain loop on every bar.

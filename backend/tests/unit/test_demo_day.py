@@ -220,12 +220,27 @@ ROTATION_TRAIL = [
 ]
 
 
-def _compute(qqq: tuple[float | None, ...] = (None, 0.9, 1.0), mfi: float = 39.83) -> Any:
-    """``POST /indicators/compute``: AAPL's benchmark lines, none on the others; MFI on oil."""
+#: AAPL's RSI on five days (the last, today's, is not compared) and its band of 45 to 55.
+BAND_RSI = [None, 40.0, 50.0, 60.0, 50.0, 40.0]
+BAND = (None, 1.0, 1.0, 0.0, 0.0, 1.0)
+
+
+def _compute(
+    qqq: tuple[float | None, ...] = (None, 0.9, 1.0),
+    mfi: float = 39.83,
+    band: tuple[float | None, ...] = BAND,
+    rsi: list[float | None] = BAND_RSI,
+) -> Any:
+    """``POST /indicators/compute``: AAPL's benchmark lines, none on the others; MFI on oil; the
+    RSI and its band."""
 
     def compute(body: Any) -> tuple[int, Any]:
         if body["id"] == "mfi":
             return 200, {"time": ["2020-04-17", "2020-04-20"], "outputs": {"mfi": [45.0, mfi]}}
+        if body["id"] == "expr":
+            values = rsi if body["params"]["expression"] == "rsi(14)" else list(band)
+            time = [f"2026-12-{day:02}" for day in range(1, len(values) + 1)]
+            return 200, {"time": time, "outputs": {"value": values}}
         if body["id"] == "rotation":
             time = [p["time"] for p in ROTATION_TRAIL]
             lines = {"strength": [101.0, 102.0], "momentum": [99.0, 100.5]}
@@ -626,6 +641,7 @@ def test_every_check_passes_on_good_answers() -> None:
         ("1697 [TY10]", "1 tracked plans, 2 balances"),
         ("1701 [TY11]", "5 of 7 methods ran, a spread of 30.00 points"),
         ("1724 [LK5]", "on 2026-12-11 (101.00, 99.00); your 2 watchlists: 2 of 4 symbols placed"),
+        ("1740 [LK7]", "a plain loop's on 5 days; on 2 of them RSI was between"),
         ("1733 [RM0]", "the tax years add up, every loss set off or carried once; some securities"),
     ],
 )
@@ -865,6 +881,25 @@ CASES: list[tuple[str, Change, str, str]] = [
         _set("/planner/withdraw/model-risk", "rows", 0, "lasts", to=1.5),
         "FAIL",
         "0 and 1",
+    ),
+    (
+        "1740 [LK7]",
+        _set("/indicators/compute", to=_compute(band=(None, 1.0, 0.0, 0.0, 0.0, 1.0))),
+        "FAIL",
+        "not the loop's on 2026-12-03",
+    ),
+    (
+        "1740 [LK7]",
+        _set("/indicators/compute", to=_compute(band=(None,), rsi=[None])),
+        "SKIP",
+        "too few daily bars",
+    ),
+    (
+        # The state came from a bar before the days asked for.
+        "1740 [LK7]",
+        _set("/indicators/compute", to=_compute(band=(1.0, 0.0, 0.0, 9.0), rsi=[50, 60, 50, 50])),
+        "PASS",
+        "on 3 days; on 1 of them",
     ),
     ("1733 [RM0]", _set("/ledger/income", "securities", to=[]), "SKIP", "traded nothing yet"),
     ("1733 [RM0]", _set("/ledger/income", "years", 0, "tax", to=5.0), "FAIL", "2025: the tax"),

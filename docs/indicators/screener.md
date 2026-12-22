@@ -56,7 +56,17 @@ $$
 | $\bot$ | undecided: a value the row reads is missing | — |
 | $n$ | the group's rows | 1 to a few |
 
-OR is AND's mirror: true if some row is true, false if every row is false, otherwise undecided. A symbol
+OR is AND's mirror: true if some row is true, false if every row is false, otherwise undecided.
+
+Two gates count or weigh the rows (LK7, ADR 0217): **at least $k$** is $\#\{i : r_i = \text{true}\} \ge k$, and **a
+score** is $\sum_{i : r_i = \text{true}} w_i \ge T$. Each is decided once its undecided rows cannot change it: with two
+true rows, "at least 2 of 3" passes whatever the third is.
+
+A row below or above a number $a$ may hold **until** another number $b$ (a Schmitt trigger): "< $a$ until > $b$" is true
+from the bar that closed under $a$ to the one that closed over $b$. It reads the last bar outside the two numbers, at
+most 100 bars back; with none there it is undecided.
+
+A symbol
 **passes** when every group is true, **fails** when a group is false, and is otherwise **left out** with the reason of
 the first undecided row. A missing value is never read as false.
 
@@ -109,6 +119,8 @@ RSI or volume is no evidence either way. F is left out whatever its rows say, so
   half only; a long warm-up (an SMA 200, the regime's 252 bars) shrinks it.
 - **XOR is parity,** not "exactly one": three rows true pass, two fail. For "exactly one of two", two rows are the
   same thing; for more, write it as groups.
+- **"At least" and a score allow a miss.** A screen of five rows that asks for four lists the symbols one row short too;
+  the columns say which row it was.
 - **Equal is not more:** a value on the threshold fails `>`. Two decimals on the screen can hide a value just below
   it; the CSV file keeps every digit.
 
