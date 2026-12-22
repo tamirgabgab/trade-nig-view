@@ -18,7 +18,16 @@ test.skip(!LABEL, 'run by scripts/look-matrix only');
 test.use({ viewport: { width: 1440, height: 900 } });
 
 type Appearance = components['schemas']['Appearance'];
-const THEMES = ['dark', 'light', 'midnight', 'graphite', 'amber', 'paper'] as const;
+const THEMES = [
+  'dark',
+  'light',
+  'midnight',
+  'graphite',
+  'amber',
+  'paper',
+  'contrast',
+  'black',
+] as const;
 const BACKDROPS = [
   'solid',
   'gradient',
@@ -78,7 +87,7 @@ async function look(page: Page, theme: Appearance['theme'], backdrop: Appearance
     ...doc.settings.appearance,
     theme,
     backdrop,
-    accent: 'blue',
+    accent: 'theme',
     motion: 'reduced',
   };
   const saved = await page.request.put('/api/settings', {

@@ -60,7 +60,7 @@ import { registerStretcher, registerViewCapture, scheduleSave } from '../store/l
 import { useSettingsStore } from '../store/settingsStore.ts';
 import { useStrategyStore } from '../store/strategyStore.ts';
 import { useStructureStore } from '../store/structureStore.ts';
-import { useThemeStore } from '../store/themeStore.ts';
+import { useShownTheme } from './useShownTheme.ts';
 import { EMPHASIS_MS, showsTab, useUiStore } from '../store/uiStore.ts';
 import {
   activateChart,
@@ -348,7 +348,7 @@ export const ChartArea = memo(function ChartArea({ slot = 0 }: ChartAreaProps) {
   const [offLatest, setOffLatest] = useState(false);
   // Until the first indicator is ever added (uids are never reused, so seq counts additions).
   const firstRun = useIndicatorStore((s) => s.seq === 0) && active;
-  const theme = useThemeStore((s) => s.theme);
+  const theme = useShownTheme();
   const timeZone = useDisplayTimeZone();
   const upColor = useSettingsStore((s) => s.upColor);
   const downColor = useSettingsStore((s) => s.downColor);

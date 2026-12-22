@@ -193,7 +193,7 @@ def test_a_run_records_its_history_limit_and_a_saved_one_keeps_250000(api: TestC
 def test_a_document_from_before_def5_reads_and_imports_with_the_defaults(
     client: TestClient,
 ) -> None:
-    """No structural change (SCHEMA_VERSION stays 3): the new sections and fields are optional,
+    """No structural change (DEF5 kept SCHEMA_VERSION 3): the new sections and fields are optional,
     so a saved document and an exported file from before DEF5 take today's behaviour."""
     old = AppSettings().model_dump(mode="json")
     del old["market_data"], old["storage"]

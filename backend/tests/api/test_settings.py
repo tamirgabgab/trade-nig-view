@@ -62,7 +62,7 @@ def test_a_missing_section_or_field_reads_its_default(client: TestClient) -> Non
     assert saved.status_code == 200
     settings = client.get("/api/settings").json()["settings"]
     assert settings["appearance"]["theme"] == "light"
-    assert settings["appearance"]["accent"] == "blue"
+    assert settings["appearance"]["accent"] == "theme"
     assert settings["chart"] == AppSettings().chart.model_dump(mode="json")
 
 
@@ -151,6 +151,37 @@ def test_a_saved_v2_document_reads_its_heatmap_as_a_strength(client: TestClient)
     assert got["appearance"]["heatmap"] == "normal"
     assert got["appearance"]["theme"] == "paper"
     assert got["general"] == AppSettings().general.model_dump(mode="json")
+
+
+def test_a_saved_v3_blue_accent_becomes_the_themes_own(client: TestClient) -> None:
+    """ER3 (schema v4): a saved blue (the old default, never told from a pick) reads as the theme's
+    own; another accent stays; Follow Windows reads off, with Light by day and Dark at night."""
+    store = cast("DocumentStore", client.app.state.settings_store)  # type: ignore[attr-defined]
+    for saved, read in (("blue", "theme"), ("teal", "teal")):
+        v3 = AppSettings().model_dump(mode="json")
+        v3["appearance"] = {"theme": "amber", "accent": saved}
+        store.put("app", store.revision("app"), {"schema_version": 3, **v3})
+        got = client.get("/api/settings").json()["settings"]["appearance"]
+        assert (got["theme"], got["accent"]) == ("amber", read)
+        assert (got["follow_system"], got["day_theme"], got["night_theme"]) == (
+            False,
+            "light",
+            "dark",
+        )
+
+
+def test_follow_windows_takes_a_preset_of_its_family(client: TestClient) -> None:
+    """ER3: the day's preset is a light one and the night's a dark one."""
+    for field, wrong in (("day_theme", "midnight"), ("night_theme", "paper")):
+        body = {"revision": 0, "settings": {"appearance": {field: wrong}}}
+        assert client.put("/api/settings", json=body).status_code == 422
+    body = {
+        "revision": 0,
+        "settings": {
+            "appearance": {"theme": "black", "follow_system": True, "night_theme": "contrast"}
+        },
+    }
+    assert client.put("/api/settings", json=body).status_code == 200
 
 
 def test_the_interface_defaults_are_todays(client: TestClient) -> None:

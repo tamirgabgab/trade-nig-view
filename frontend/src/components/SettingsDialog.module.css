@@ -223,6 +223,11 @@ div.dialog {
   white-space: nowrap;
 }
 
+/* Follow Windows (ER3), under the theme swatches. */
+.follow {
+  margin-top: var(--space-3);
+}
+
 .dot {
   width: 14px;
   height: 14px;

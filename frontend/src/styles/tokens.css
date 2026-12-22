@@ -283,8 +283,47 @@
   --color-chart-crosshair: #9a8f78;
 }
 
+/* High contrast (ER3): the text at 7:1 on every panel, the gain, loss and accent text too (their
+   pairs under the gain/loss colours below), and brighter borders and lines. */
+[data-theme='contrast'] {
+  --color-bg: #121212;
+  --color-surface: #181818;
+  --color-surface-raised: #222222;
+  --color-hover: #303030;
+  --color-active: #383838;
+  --color-border: #5e5e5e;
+  --color-border-strong: #8c8c8c;
+  --color-field: rgb(255 255 255 / 10%);
+  --color-text: #f7f7f7;
+  --color-text-strong: #ffffff;
+  --color-text-muted: #c9c9c9;
+  --color-chart-grid: #2a2a2a;
+  --color-chart-crosshair: #b0b0b0;
+  --color-accent-text: color-mix(in srgb, var(--color-accent) 35%, #ffffff);
+  --color-up-text: #7fe0cf;
+  --color-down-text: #ffb3ba;
+}
+
+/* True black (ER3), for OLED screens: the background and the panels off, the lines dim. */
+[data-theme='black'] {
+  --color-bg: #000000;
+  --color-surface: #000000;
+  --color-surface-raised: #0d0d0d;
+  --color-hover: #1a1a1a;
+  --color-active: #222222;
+  --color-border: #1f1f1f;
+  --color-border-strong: #2e2e2e;
+  /* The dark base's text, so its swatch reads the same under a light theme. */
+  --color-text: #d1d4dc;
+  --color-text-strong: #f0f3fa;
+  --color-text-muted: #9fa2a9;
+  --color-chart-grid: #111111;
+  --color-chart-crosshair: #6a6d78;
+}
+
 /* Accent (Settings → Appearance): one interactive hue at a time. Text on the accent keeps 4.5:1;
    the focus ring follows --color-accent-text, so it keeps 3:1 on every surface. */
+[data-accent='theme'],
 [data-accent='blue'] {
   --color-accent: #2962ff;
   --color-accent-soft: rgb(41 98 255 / 18%);
@@ -303,10 +342,21 @@
   --color-on-accent: #ffffff;
 }
 
-[data-accent='amber'] {
+/* "Theme's own" (ER3): amber on Amber terminal, terracotta on Paper, blue on the rest. The second
+   selector of each pair is the accent swatch's dot inside the page. */
+[data-accent='amber'],
+[data-theme='amber'][data-accent='theme'],
+[data-theme='amber'] [data-accent='theme'] {
   --color-accent: #e69500;
   --color-accent-soft: rgb(230 149 0 / 20%);
   --color-on-accent: #1a1200;
+}
+
+[data-theme='paper'][data-accent='theme'],
+[data-theme='paper'] [data-accent='theme'] {
+  --color-accent: #b5532a;
+  --color-accent-soft: rgb(181 83 42 / 16%);
+  --color-on-accent: #ffffff;
 }
 
 /* Amber is light: as text on the light themes it needs a darker shade than the other accents. */
@@ -366,6 +416,16 @@
 [data-theme='paper'][data-pnl='blue_orange'] {
   --color-up-text: #1b56c0;
   --color-down-text: #8a4105;
+}
+
+[data-theme='contrast'][data-pnl='reverse'] {
+  --color-up-text: #ffb3ba;
+  --color-down-text: #7fe0cf;
+}
+
+[data-theme='contrast'][data-pnl='blue_orange'] {
+  --color-up-text: #b4cdf8;
+  --color-down-text: #f9c28f;
 }
 
 /* Correlation's other pair (App picks it by itself under the blue/orange gain/loss pair). */

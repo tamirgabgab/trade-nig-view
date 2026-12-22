@@ -1089,8 +1089,8 @@ the plan.
   ADR 0223)
 - [x] ER2 — A gallery of background thumbnails in groups by kind (a click applies, no hover preview); four static
   backgrounds (dots, blueprint grid, grain, hatch); Regime as a background (2026-12-22, ADR 0226)
-- [ ] ER3 — Themes: an accent of the theme's own, Follow Windows (a dark and a light preset), High contrast and True
-  black presets
+- [x] ER3 — Themes: an accent of the theme's own, Follow Windows (a dark and a light preset), High contrast and True
+  black presets (2026-12-22, ADR 0229)
 - [ ] ER4 — Where am I: the open page pressed in the rail and named in a chip after the view switch; Today's empty
   cards folded into one line; the pages' empty states as G0's 5A; the pages checked on real data
 - [ ] ER5 — The chart's extras: a replay watermark, a background per chart in a grid (in the layout), a snapshot with

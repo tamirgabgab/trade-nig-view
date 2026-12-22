@@ -171,7 +171,7 @@ def test_the_diagnostics_say_which_settings_changed_and_never_a_key(keyed: TestC
     assert d["keys"] == {"alpaca": True, "anthropic": True, "tiingo": True, "telegram": True}
     assert (d["app"], d["schema_version"], d["revision"], d["log_level"]) == (
         "0.1.0",
-        3,
+        4,
         1,
         "ERROR",
     )

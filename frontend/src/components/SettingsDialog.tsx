@@ -463,7 +463,7 @@ function download(
 ) {
   const file = {
     app: 'ChartLab settings',
-    schema_version: 3,
+    schema_version: 4,
     settings,
     ...(templates === null ? {} : { templates: namedDoc(templates) }),
     ...(screens === null || screens.length === 0 ? {} : { screens }),

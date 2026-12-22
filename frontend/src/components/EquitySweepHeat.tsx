@@ -1,7 +1,7 @@
 import { useEffect, useRef, type KeyboardEvent, type MouseEvent } from 'react';
 
 import { SWEEP_PARAMS, type EquitySweepResult } from '../api/equitySweep.ts';
-import { useThemeStore } from '../store/themeStore.ts';
+import { useShownTheme } from './useShownTheme.ts';
 import { paramValue } from './equitySweepCase.ts';
 import styles from './EquitySweepPanel.module.css';
 import { EQUITY_COLORS } from './useEquityCompareChart.ts';
@@ -26,7 +26,7 @@ export function EquitySweepHeat({
   const ref = useRef<HTMLCanvasElement>(null);
   const nx = r.x.length;
   const ny = r.y.length;
-  const theme = useThemeStore((st) => st.theme);
+  const theme = useShownTheme();
   useEffect(() => {
     const canvas = ref.current;
     const context = canvas?.getContext('2d');
