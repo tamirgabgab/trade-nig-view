@@ -1,7 +1,8 @@
 # Phase RM — Real money: decisions on the real portfolio
 
 - Status: **approved 2026-12-21, all 12 rounds** (`ROADMAP.md`). RM0 (ADR 0216), RM1 (ADR 0218), RM2 (ADR
-  0222), RM3 (ADR 0225) and RM4 (ADR 0228) are done; the next is RM5. Each round asks its questions first.
+  0222), RM3 (ADR 0225), RM4 (ADR 0228) and RM5 (ADR 0230) are done; the next is RM7, then RM6. Each round asks its questions
+  first.
 - Asked for by the user on 2026-12-21: more research on the proposals recommended the same day (the sale simulator, the
   portfolio's alerts, its stress tests, whether the decisions added value, the tax facts), a full list of additions,
   and a new phase in rounds with a model for each.
@@ -208,8 +209,10 @@ on months 0.91 (measured 2020 to 2026). No Claude tool reads the new tab.
 - **RM3:** the form's fields only, or the advance's estimate too? A reminder how many days before? Answered above.
 - **RM4:** which rules speak at first; the band to re-arm; Telegram on or off at first; once a day or on every price?
   Answered above.
-- **RM5:** which episodes; which stand-in for a young holding (its sector's ETF, or the index at its beta)?
-- **RM6:** the loss to reverse from (an amount or a share); how long a past for the test?
+- **RM5:** which episodes; which stand-in for a young holding (its sector's ETF, or the index at its beta)? Answered above.
+- **RM6:** the loss to reverse from (an amount or a share); how long a past for the test? Found in RM5: the Risk tab's VaR
+  reads daily returns, and on those a Tel Aviv fund of the S&P 500 has a beta of 0.17 to SPY, against 0.91 on months. Should
+  the VaR take New York's day before for Tel Aviv, or months?
 - **RM7:** the index (the S&P 500 in dollars, in shekels, or a mix); from when the frozen portfolio starts?
 - **RM8:** against what a sale is judged (the index, or what was bought with its money)?
 - **RM9:** is a thesis asked at every buy, or offered? Does a broken rule only mark, or ask first?

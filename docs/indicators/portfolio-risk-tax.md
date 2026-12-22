@@ -1,13 +1,13 @@
 # The real portfolio's risk and tax
 
 The Portfolio page's **Risk** tab says how much the portfolio could lose in a bad day, which holding carries that
-risk, and which of your rules it crosses; its **Income & tax** tab estimates the capital-gains tax of each year from the lots you sold, with the
-set-offs Israel allows.
+risk, and which of your rules it crosses; its **Stress** tab says what a crisis would do to the holdings of today; its
+**Income & tax** tab estimates the capital-gains tax of each year from the lots you sold, with the set-offs Israel allows.
 
 ## What it answers
 
-*"How much could I lose tomorrow on a bad day, and who is to blame?"* and *"What tax do my sales of this year owe,
-after the losses and the dividends set off?"* Both read the same positions and lots as the other tabs.
+*"How much could I lose tomorrow on a bad day, and who is to blame?"*, *"What would 2008 do to what I hold now?"* and *"What tax do my sales of this year owe,
+after the losses and the dividends set off?"* All read the same positions and lots as the other tabs.
 
 ## Formula
 
@@ -118,8 +118,46 @@ below $L - b$.
 securities, against $60,000. **The idle cash's year** is the shekels waiting in those accounts times the Bank of Israel's
 rate of the day, before tax.
 
+**A past episode on today's holdings.** Every holding keeps today's shekels $v_j$ from the episode's first close and moves
+by its real days, in its own currency and with the dollar's:
+
+$$
+V_t = c + \sum_j v_j \prod_{s \le t} g_{j,s} \big(1 + k_j (x_s - 1)\big), \qquad \text{change} = \frac{V_T}{V_0} - 1
+$$
+
+| Symbol | Meaning | Units / typical range |
+|---|---|---|
+| $g_{j,s}$ | holding $j$'s close with dividends on day $s$ over the day before; before its first bar, its stand-in's | about 1 |
+| $x_s$ | the same of the dollar's official rate | about 1 |
+| $k_j$ | the share of the dollar's move it carries | 1 for a dollar security, 0 for a shekel one |
+| $c$ | the shekel cash, which earns nothing | ₪ |
+
+A stand-in at a **beta** moves by $1 + \beta (g - 1)$, with $\beta$ the holding's slope on it over the months they share.
+
+**A month's shock.** With $F$ the factors moved (SPY in dollars, the dollar in shekels) at $s$, a holding's month is its
+mean in such months:
+
+$$
+E[r \mid r_F = s] = \mu + \Sigma_{\cdot F} \Sigma_{FF}^{-1} (s - \mu_F)
+$$
+
+read from the overlapping months of 21 weekdays of the last 20 years. In shekels it is $(1 + E[r])(1 + k\,x) - 1$, and never
+below −100 %.
+
+**Hedging the dollar.** With $P$ the portfolio's month in shekels, $x$ the dollar's and $e$ the share of the portfolio that
+carries it, the hedge that makes the variance of $P - h e x$ least, and the dollar's share of the variance, are
+
+$$
+h^* = \frac{\mathrm{Cov}(P, x)}{e\,\mathrm{Var}(x)}, \qquad \frac{e\,\mathrm{Cov}(P, x)}{\mathrm{Var}(P)}
+$$
+
 ## Defaults
 
+- **Stress:** SPY 20 % down in a month, the dollar following it; the relations from the last 20 years of months, and two
+  years at least. A second row reads SPY's worst fifth of the months.
+- **A stand-in:** the index a fund tracks; a US share's sector ETF; the TA-125 at the holding's beta for a security in
+  shekels; SPY at the holding's beta for the rest. An episode needs half of the securities measured.
+- **The apartment under stress:** at today's value (0 %).
 - **Messages:** on for the largest holding, the US assets and the ledger's health; off for the others. Once a day, half an
   hour after New York's close, by the closes. Telegram is off.
 - **The band:** 1 percentage point (Settings › Portfolio, 0 to 20), at most half the threshold, so that a
@@ -193,6 +231,16 @@ $5,000 of cash at a US broker is shown beside them and not added. The next messa
 
 **Idle cash.** ₪50,000 waiting, with the Bank of Israel's rate at 4 %: a year of it is **₪2,000** before tax.
 
+**An episode.** ₪50,000 of SPY and ₪50,000 of shekel cash. SPY falls 40 % and the dollar rises 10 %: SPY in shekels is
+$0.6 \times 1.1 = 0.66$, so ₪33,000 are left of it, and the portfolio is at ₪83,000, **−17 %**.
+
+**A shock.** SPY −20 % in a month, and the dollar rose 5 % on average in such months. A dollar share with a beta of 0.9 falls
+18 %, and in shekels $0.82 \times 1.05 - 1 = $ **−13.9 %**.
+
+**A hedge.** SPY at 16 % a year, the dollar at 9 %, their correlation −0.3, all of it in dollars. $\mathrm{Cov}(P, x) =
+0.16 \times 0.09 \times (-0.3) + 0.09^2 = 0.00378$, so $h^* = 0.00378 / 0.0081 = $ **46.67 %**. Not hedged: **15.83 %**
+a year. All hedged: **16 %**. At 46.67 %: **15.26 %**. The dollar is **15.08 %** of the variance.
+
 ## How to read it
 
 - **A message** says that a number crossed a line you set, not that something should be sold.
@@ -200,6 +248,13 @@ $5,000 of cash at a US broker is shown beside them and not added. The next messa
   citizen or resident files a US return (Form 706-NA) when the US assets at death are above it. "Not confirmed" is a
   country the app guessed: confirm it in Income & tax's securities.
 - **Ledger health** comes first: a missing split, an old price or cash below 0 makes every other number here wrong.
+- **An episode is not a forecast.** It says what the days of 2008 would do to what you hold now. The next crisis has other
+  days.
+- **On stand-ins** near 100 % means the number is of the indexes behind your holdings more than of the holdings.
+- **The two rows of a shock** apart from each other: in SPY's worst months your holdings moved together more, or less, than
+  usual. Take the worse of the two.
+- **A dollar's part of the variance below 0**: the dollar tended to rise when the holding fell. Hedging it would have
+  made the shekel value less steady.
 - **A tax below 0** is what a loss saves of the year's other tax. It is worth nothing in a year with nothing to save, and
   then the loss is carried.
 - **Tax if sold does not add up** over the holdings: each is alone, and one holding's loss would be set against
@@ -216,6 +271,12 @@ $5,000 of cash at a US broker is shown beside them and not added. The next messa
 
 - A holding with no bars, a fund with no basket, or a history shorter than the window is left out of the VaR and
   listed.
+- The VaR reads days, and Tel Aviv closes before New York opens, so it understates how a Tel Aviv holding falls with
+  American ones. The Stress tab reads months for that reason.
+- A stress is of a buy and hold with no trade, deposit or tax. A stand-in is another security: it has none of the
+  holding's own bad news. The Tel Aviv indices have no dividends in them. The mean in a month like that is not the worst
+  such month.
+- A hedge's cost (the gap between the two interest rates, a hedged fund's fee) is not counted.
 - A simulated sale is at one price: no spread and no move while selling. January's is at today's price, dollar rate
   and index, with no dividends assumed.
 - The surtax's yearly income is one number for this year; earlier years have none. Its arithmetic is the Tax
@@ -233,6 +294,9 @@ $5,000 of cash at a US broker is shown beside them and not added. The next messa
 
 ## Where it comes from
 
+- The Stress tab (`backend/app/ledger/stress.py`): ADR 0230 (RM5). The episodes' dates are the Planner's
+  (`backend/app/planner/crises.py`); the conditional mean is the multivariate Normal's, the least squares of a month on the
+  factors.
 - The rules that speak, the US assets and the ledger's health (`backend/app/ledger/guard.py`): ADR 0228 (RM4). The $60,000 and
   "shares of US companies wherever they are held": the IRS' pages on the
   [estate tax for nonresidents](https://www.irs.gov/businesses/small-businesses-self-employed/estate-tax-for-nonresidents-not-citizens-of-the-united-states)

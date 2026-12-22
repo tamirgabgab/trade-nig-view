@@ -640,6 +640,11 @@ user's machine.
   or the indicator's row; it follows the chart's symbol and the replay. A lane is a line that steps between 0 and 1 (or
   filled blocks, Settings › Chart), red where undecided; name and colour a condition or a group, and read several as one
   bus, in bits, hex or a count (LK9b, ADR 0224).
+- **The portfolio under stress** (RM5, ADR 0230): what 2008, 2020, 2022 and four more past episodes, or a period of yours,
+  would do to the holdings of today, in shekels by the real daily moves; a holding younger than the episode is stood for
+  by a security the screen names and you can change. A month in which SPY or the dollar moves a percent you type, carried to
+  every holding as it moved in such months, and once more by SPY's worst months alone. The net worth after each, with an
+  apartment, and the volatility with the dollar hedged or not.
 - The Phase plane (LK10, ADR 0227): a side panel tab with two numbers of a rule against each other (RSI across, ADX
   up), the region where the rule is true shaded, the last 30 bars as a fading trail over a year of points, and the
   bars it was true on filled. The other conditions are held as on the last bar and listed, and the one that blocks is

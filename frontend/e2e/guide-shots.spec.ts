@@ -477,6 +477,10 @@ test('the portfolio and a CSV import', async ({ page }) => {
     await region.getByRole('table', { name: 'Warning rules' }).waitFor();
     await page.mouse.move(0, 0);
     await page.screenshot(shot('portfolio-risk'));
+    await region.getByRole('tab', { name: 'Stress' }).click();
+    await region.getByRole('table', { name: 'The month', exact: true }).waitFor();
+    await page.mouse.move(0, 0);
+    await page.screenshot(shot('portfolio-stress'));
     await region.getByRole('tab', { name: 'Income & tax' }).click();
     await region.getByRole('form', { name: 'Loss carried from before the ledger' }).waitFor();
     await page.mouse.move(0, 0);

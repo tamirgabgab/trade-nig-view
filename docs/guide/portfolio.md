@@ -9,8 +9,9 @@ login, no key, no order. The ledger is private: Claude reads it only after you t
 portfolio** ([Settings › Keys & privacy](learn:guide-settings#keys-privacy), off at first), the skills never, and the
 chat's "this screen" names only the page. The **Holdings** tab shows units and cost; the **Performance** tab the
 value by day and the returns; **Allocation** the weights against your targets and a rebalancing plan; **Risk** the
-rules you set, the US assets, the idle cash and the value at risk; **Income & tax** the dividends and the capital-gains tax by year; **Net worth** the
-portfolio with an apartment and its mortgage.
+rules you set, the US assets, the idle cash and the value at risk; **Stress** what a crisis would do to your holdings;
+**Income & tax** the dividends and the capital-gains tax by year; **Net worth** the portfolio with an apartment and its
+mortgage.
 
 ![The Portfolio page](img/portfolio.png)
 
@@ -269,6 +270,53 @@ sum and not added, since the sources disagree. It counts only what is in the led
 
 **Idle cash** is the cash waiting in those accounts: its share of the portfolio, and what a year of the shekels would earn
 at the Bank of Israel's rate, before tax.
+
+## Stress
+
+The **Stress** tab says what a crisis would do to the holdings of today, in shekels ([The real portfolio's risk and
+tax](learn:portfolio-risk-tax) has the formulas). It is an estimate: nothing is sold, and Claude does not read it.
+
+![The Stress tab](img/portfolio-stress.png)
+
+- **Past episodes**: today's portfolio held untouched through each crisis, by the real daily moves of each holding and of
+  the dollar. **At its end** and **Deepest fall** are of the value measured; **Measured** is its share of the portfolio, and
+  **On stand-ins** the part of it that had no prices yet, so another security stood for it.
+- **Your period from** and **To** add a row for days of your own.
+- **Each holding** opens an episode's holdings, the largest loss first, with what stood for each.
+- An episode with prices for less than half of your securities is not computed, and says so.
+
+### A month's shock
+
+**SPY moves** is in dollars and **Dollar moves** in shekels: type one or both, in percent, for a month. Each holding moves as
+it did on average in such months of the last 20 years.
+
+- **The one left empty follows the other**: on, the dollar moves as it tended to when SPY moved like that (or SPY, when only
+  the dollar is typed). Off, it stays where it is.
+- **SPY's worst fifth of months** is the same estimate from SPY's bad months alone. It is there when SPY falls.
+
+**With an apartment** shows the net worth after each episode and after the shock. Choose the **Apartment** as in [Net
+worth](#net-worth); it stays at today's value unless you type **Apartment's change**.
+
+### Hedging the dollar
+
+How much your portfolio, and each holding that carries the dollar, moves a year in shekels: **Not hedged**, **All hedged**,
+and at the hedge that makes it least. **Dollar's part of the variance** below 0 means the dollar tended to rise as the
+holding fell, so it softened the falls. What a hedge costs is not counted.
+
+### What stands for a young holding
+
+A holding with no prices in 2008 cannot be measured by its own. Before its first day another security stands for it: the
+index a fund tracks, a US share's sector fund, or an index at the holding's beta to it. The table names whose prices are used
+until when.
+
+**Change** opens the choice: a **Security**, and **How it is used**:
+
+- **As it is, with its currency**: its own moves, with the dollar's in them when it trades in dollars.
+- **With its currency hedged**: the same with no dollar's move.
+- **At the holding’s beta to it**: scaled by how the holding moved with it. It needs two years of prices of both.
+
+For a fund in shekels the choice also says whether the fund carries the dollar. **Use the suggestion** takes your choice
+back.
 
 ## Income and tax by year
 

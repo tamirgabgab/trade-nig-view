@@ -648,7 +648,7 @@ test('stress: past episodes, shocks, stand-ins and hedging the dollar (RM5)', as
     await openTab(page, 'Portfolio');
     const region = page.getByRole('region', { name: 'Portfolio', exact: true });
     const episodes = region.getByRole('table', { name: 'Past episodes' });
-    const month = region.getByRole('table', { name: 'The month' });
+    const month = region.getByRole('table', { name: 'The month', exact: true });
     const row = (name: string) => month.getByRole('row', { name: new RegExp(`^${name}`) });
 
     await demoStep(

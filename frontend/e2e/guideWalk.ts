@@ -639,6 +639,15 @@ async function walkPortfolio(page: Page, collect: Collect): Promise<void> {
     await region.getByRole('tab', { name: 'Risk' }).click();
     await region.getByRole('table', { name: 'Warning rules' }).waitFor();
     await collect('Portfolio: risk');
+    // RM5: the episodes, a shock, the apartment, the hedge and a holding's stand-in.
+    await region.getByRole('tab', { name: 'Stress' }).click();
+    await region.getByRole('table', { name: 'The month', exact: true }).waitFor();
+    await region.getByRole('combobox', { name: 'Apartment' }).selectOption({ index: 1 });
+    await collect('Portfolio: stress');
+    await region.getByRole('button', { name: /^Change the stand-in of AAPL/ }).click();
+    await page.getByRole('dialog', { name: 'Stand-in of AAPL' }).waitFor();
+    await collect('Portfolio: a stand-in');
+    await page.keyboard.press('Escape');
     await region.getByRole('tab', { name: 'Income & tax' }).click();
     await region.getByRole('form', { name: 'Loss carried from before the ledger' }).waitFor();
     await region.getByRole('checkbox', { name: /^Count MSFT/ }).waitFor();

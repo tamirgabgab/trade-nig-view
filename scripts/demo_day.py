@@ -1040,6 +1040,39 @@ def _guard(api: Api) -> str:
     )
 
 
+def _stress(api: Api) -> str:
+    """The Stress tab's episodes and shock are the sums of their holdings, and the least hedge is
+    no worse than none or all."""
+    path = "/ledger/stress?spy_pct=-20"
+    got = private(api, path, "The Stress tab")
+    if not got["holdings"]:
+        raise Skip("the ledger holds no security: nothing to check")
+    if got["shock"] is None:
+        raise Skip("too little history of SPY or no Bank of Israel dollar rate here yet")
+    played = [e for e in got["episodes"] if e["played"] is not None]
+    named: list[tuple[str, Any]] = [(e["id"], e["played"]) for e in played]
+    for name, x in [*named, ("the shock", got["shock"])]:
+        moved = sum(line["value"] * line["change"] for line in x["lines"])
+        need(
+            math.isclose(moved, x["change"] * x["covered"], abs_tol=AGORA),
+            f"{name}: the holdings do not add up to the portfolio",
+        )
+    for e in played:
+        low, change = e["played"]["low"], e["played"]["change"]
+        need(low <= min(change, 0.0) + 1e-9, f"{e['id']}: its end is below its deepest fall")
+    if (hedge := got["hedge"]) is not None:
+        need(
+            hedge["least"] <= min(hedge["none"], hedge["full"]) + 1e-9,
+            "the least hedge moves more than none or all",
+        )
+    young = sum(1 for h in got["holdings"] if any(p["how"] is not None for p in h["parts"]))
+    return (
+        f"{len(played)} of {len(got['episodes'])} episodes computed, each the sum of its holdings; "
+        f"{young} of {len(got['holdings'])} holdings lean on a stand-in; "
+        f"{len(got['excluded'])} left out"
+    )
+
+
 def _tracked_plans(api: Api) -> str:
     plans = private(api, "/planner/tracked", "your tracked plans")["plans"]
     if not plans:
@@ -1390,6 +1423,7 @@ CHECKS: list[Check] = [
     Check("1789 [RM3]", "The tax papers: Form 1325's columns and the half-years", _tax_papers),
     Check("1803 [LK10]", "the Phase plane against the Watch board", _phase_plane),
     Check("1812 [RM4]", "the portfolio's rules, the US assets and the ledger's health", _guard),
+    Check("1828 [RM5]", "the Stress tab: episodes, a shock and the hedge", _stress),
 ]
 
 
