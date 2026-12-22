@@ -37,10 +37,18 @@ export const THEME_NAMES: Record<Theme, string> = {
 export const isLightTheme = (theme: Theme): theme is DayTheme =>
   (DAY_THEMES as readonly Theme[]).includes(theme);
 
-/** The system's colour scheme (Windows' "Choose your mode"). */
-export const DARK_QUERY = '(prefers-color-scheme: dark)';
-const systemDark = () =>
-  typeof window.matchMedia === 'function' && window.matchMedia(DARK_QUERY).matches;
+const list =
+  typeof window.matchMedia === 'function'
+    ? window.matchMedia('(prefers-color-scheme: dark)')
+    : null;
+/** The system's colour scheme (Windows' "Choose your mode") from one listener, so every component
+ *  showing the theme re-renders in one commit: the chart then reads the root's new tokens. (A
+ *  `matchMedia` list per component fires one by one: the chart repainted with the old ones.) */
+export const useSystemDark = create(() => ({ dark: list?.matches ?? false }));
+list?.addEventListener('change', (event) => {
+  useSystemDark.setState({ dark: event.matches });
+});
+const systemDark = () => useSystemDark.getState().dark;
 
 interface Picks {
   /** The preset picked by hand. */
