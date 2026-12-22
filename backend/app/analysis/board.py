@@ -538,7 +538,8 @@ def _step_count(node: Node) -> int:
 def _steps_done(node: Node, series: Callable[[Node], FloatArray]) -> tuple[int, int, int]:
     """The steps of a sequence that stand, and the first and the last bar after this one on which
     the next can come (0: none stands): with the steps before it done ``j < n`` bars ago, from
-    ``least - j`` to ``n - j`` bars on, the guard having held since."""
+    ``least - j`` to ``n - j`` bars on, the guard having held since. Done more than once, it is
+    the first stretch of bars without a gap."""
     if not isinstance(node, Then) or not isinstance(node.n, Num):
         return 0, 0, 0
     n, least = int(node.n.value), int(node.least.value) if isinstance(node.least, Num) else 1
@@ -546,7 +547,9 @@ def _steps_done(node: Node, series: Callable[[Node], FloatArray]) -> tuple[int, 
     if node.guard is not None:
         ago = ago[ago < _bars_ago(1.0 - (series(node.guard) == 1))]
     if len(ago):
-        return _step_count(node.a), max(least - int(ago[-1]), 1), n - int(ago[0])
+        gaps = np.flatnonzero(np.diff(ago) > n - least + 1)
+        nearest = ago[gaps[-1] + 1] if len(gaps) else ago[0]
+        return _step_count(node.a), max(least - int(ago[-1]), 1), n - int(nearest)
     return _steps_done(node.a, series)
 
 

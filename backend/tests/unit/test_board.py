@@ -485,6 +485,29 @@ def test_a_steps_bars_left_are_the_bars_it_can_still_come_on(ago: int) -> None:
         assert ruled(sector_row(text_row(text)), after).conditions[0].met is holds
 
 
+@pytest.mark.parametrize("before", range(1, 32))
+def test_a_ranges_bars_are_the_first_it_can_come_on(before: int) -> None:
+    """Whatever bars the first step was true on: the second completes the sequence on each bar the
+    note names, on none before them and not on the one after."""
+    text = "close == 1 then close == 2 within 4 to 5"
+    bars = [0.0, *(float(before >> k & 1) for k in range(5))]
+
+    def met(wait: int) -> bool | None:
+        after = frame_of([*bars, *[0.0] * (wait - 1), 2.0])
+        return ruled(sector_row(text_row(text)), after).conditions[0].met
+
+    comes = [bool(met(wait)) for wait in range(1, 8)]
+    first = comes.index(True) + 1
+    last = first + comes[first - 1 :].index(False) - 1
+    span = f"{last} bar{'' if last == 1 else 's'}"
+    if first == 1:
+        want = f"1 of 2 steps, {span} left"
+    else:
+        want = f"1 of 2 steps, the next in {'' if first == last else f'{first} to '}{span}"
+    (c,) = ruled(sector_row(text_row(text)), frame_of(bars)).conditions
+    assert c.note == want
+
+
 GATED = (
     "close > open and (close < sma(5) or not rsi(5) < 50)",
     "at_least(2, close > sma(5), rsi(5) > 60, volume > mean(volume, 10), rising(close, 2))",

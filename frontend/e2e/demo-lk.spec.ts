@@ -584,7 +584,7 @@ test('demo LK11: a memory, a trailing line and a range', async ({ page }) => {
       await addIndicator(page, 'expression (on price)', 'Expression (on price)');
       const line = page.getByRole('button', { name: /^Edit settings: Expr/ }).first();
       await line.click();
-      await typed('0.95 * highest_since(rose(close > sma(50)), high)', /A price/);
+      await typed('0.95 * highest_since(rose(close > sma(50)), high)', /A number, from 150 bars/);
       await expect(page.getByRole('button', { name: /^Edit settings: Expr 0\.95/ })).toBeVisible();
     },
   );
