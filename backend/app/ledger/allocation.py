@@ -20,9 +20,12 @@ target value is :math:`T_g = w_g (P + M)`; a held group with no target line has 
    split by their values; a symbol held in several accounts sells first where the tax per shekel
    is lowest (an exempt account, then a loss, then the least tax), whole units rounded down so no
    group crosses its target. A sale's tax is its lots' pieces taken first in, first out
-   (``book.sell``) through ``app.ledger.tax.taxable_ils``; an account's tax is the gains rate on
-   its sales' net taxable amount (0 when exempt), and is withheld from its cash at the sale.
-   Money never moves between accounts, so the account dimension sells nothing.
+   (``book.sell``) through ``app.ledger.tax.taxable_ils``. A sale's tax is what it adds to the
+   tax year after the sales listed before it (``tax.Taxed.added``, RM1), so the year's earlier
+   sales and the carried loss are in it and the lines add up to the plan's tax; an exempt
+   account's is 0, and a loss's is below 0, what it saves. An account's sales' tax above 0 is
+   withheld from its cash at the sale; a saving is never spent. Money never moves between
+   accounts, so the account dimension sells nothing.
 2. *The money to spend*: where cash is a group, every tradable account's cash above the cash
    target (kept in proportion to each account's cash); otherwise the new money and the sales'
    proceeds. The new money is in shekels and lands in the account picked.
@@ -40,8 +43,7 @@ target value is :math:`T_g = w_g (P + M)`; a held group with no target line has 
    buy is paid from the money to spend, converted where it is in the other currency, so cash
    already in the buy's currency does not pay for it.
 
-The plan is a list to read: nothing is sent anywhere. Its tax ignores the year's earlier sales and
-the carried loss (XY15's tax by year has them).
+The plan is a list to read: nothing is sent anywhere.
 """
 
 from __future__ import annotations
@@ -56,7 +58,7 @@ from typing import Literal, get_args
 from app.ledger import book, performance
 from app.ledger.book import Currency, Txn
 from app.ledger.performance import EMPTY, Account, FloatArray, PriceOf
-from app.ledger.tax import Indexes, taxable_ils
+from app.ledger.tax import Indexes, sold_pieces
 
 Dimension = Literal["holding", "asset_type", "sector", "currency", "account"]
 DIMENSIONS: tuple[Dimension, ...] = get_args(Dimension)
@@ -77,6 +79,7 @@ Classify = Callable[[str], tuple[str | None, str | None]]
 #: A symbol's price today and its currency, for a target on a symbol not held (None: none).
 Quote = Callable[[str], tuple[float, Currency] | None]
 Shares = tuple[tuple[str, float], ...]
+SoldPiece = tuple[str, float | None]
 
 
 @dataclass(frozen=True, slots=True)
@@ -291,14 +294,14 @@ class Terms:
 
 @dataclass(frozen=True, slots=True)
 class Rules:
-    """The smallest trade (shekels), the largest fee share, the gains rate, the indexes, and
-    whether losses count (Settings > Tax)."""
+    """The smallest trade (shekels), the largest fee share, the indexes, and the tax of sales."""
 
     min_trade: float
     max_fee_share: float
-    gains_rate: float
     indexes: Indexes
-    #: A sale's losses are set against its (and the account's other sales') gains.
+    #: What sold pieces, each a symbol and its taxable shekels, add to this year's tax.
+    added: Callable[[Sequence[SoldPiece]], float]
+    #: A sale's losses are set against its gains (Settings > Tax).
     set_off: bool = True
 
 
@@ -317,7 +320,8 @@ class Trade:
     fee: float = 0.0
     gross_ils: float = 0.0
     fee_ils: float = 0.0
-    #: A sale's taxable shekels (None: a piece with no shekel cost or rate) and its tax alone.
+    #: A sale's taxable shekels (None: a piece with no shekel cost or rate), and what it adds to
+    #: the year's tax after the sales before it (below 0: a loss that saves tax).
     taxable: float | None = None
     tax: float = 0.0
     reason: str = ""
@@ -337,7 +341,7 @@ class Plan:
     trades: list[Trade] = field(default_factory=list[Trade])
     conversions: list[Conversion] = field(default_factory=list[Conversion])
     dropped: list[Trade] = field(default_factory=list[Trade])
-    #: Each account's tax on its sales (shekels; 0 when exempt).
+    #: What each account's sales add to the year's tax (shekels; 0 when exempt).
     tax_by_account: dict[int, float] = field(default_factory=dict[int, float])
     #: Groups below their target that nothing tradable can fill, with the shekels missing.
     unfilled: list[tuple[str, float]] = field(default_factory=list[tuple[str, float]])
@@ -429,27 +433,24 @@ def _sale(
     rate: float,
     today: date,
     group: str,
-) -> Trade:
-    """A sale of ``units`` of ``p`` with its fee and its lots' taxable shekels."""
+) -> tuple[Trade, list[SoldPiece]]:
+    """A sale of ``units`` of ``p`` with its fee and its lots' taxable shekels, and its pieces."""
     price = p.price or 0.0
     gross = units * price
     fee = terms.fee(gross, p.currency, rate)
-    taxable: float | None = 0.0
-    if lots is not None:
-        copy = book.Holding(
-            lots.account_id, lots.symbol, lots.currency, [replace(lot) for lot in lots.lots]
-        )
-        sale = Txn(0, p.account_id, today, "sell", p.currency, p.symbol, units, gross, fee)
-        values = [taxable_ils(piece, rules.indexes) for piece in book.sell(copy, units, sale)]
-        known = [v for v in values if v is not None]
-        if len(known) < len(values):
-            taxable = None
-        else:
-            taxable = sum(known) if rules.set_off else sum(max(v, 0.0) for v in known)
-    tax = 0.0 if terms.exempt or taxable is None else rules.gains_rate * max(taxable, 0.0)
-    return Trade(
+    symbol = p.symbol or ""
+    values = (
+        []
+        if lots is None
+        else [v for _, v in sold_pieces(lots, units, gross, fee, today, rules.indexes)]
+    )
+    known = [v for v in values if v is not None]
+    taxable = None
+    if len(known) == len(values):
+        taxable = sum(known) if rules.set_off else sum(max(v, 0.0) for v in known)
+    trade = Trade(
         p.account_id,
-        p.symbol or "",
+        symbol,
         "sell",
         units,
         price,
@@ -460,8 +461,8 @@ def _sale(
         _ils(gross, p.currency, rate),
         _ils(fee, p.currency, rate),
         taxable,
-        tax,
     )
+    return trade, [(symbol, v) for v in values]
 
 
 def _refused(t: Trade, rules: Rules) -> str:
@@ -500,6 +501,8 @@ def plan(  # noqa: PLR0912, PLR0915 - the module docstring's four steps, in orde
     # 1. Sales.
     proceeds: dict[tuple[int, Currency], float] = defaultdict(float)
     sold: dict[int, list[Trade]] = defaultdict(list)
+    taxed: list[SoldPiece] = []
+    owed = 0.0
     if mode == "with_sales" and dimension == "account":
         out.warnings.append("Money does not move between accounts: only new money changes them")
     elif mode == "with_sales":
@@ -526,7 +529,8 @@ def plan(  # noqa: PLR0912, PLR0915 - the module docstring's four steps, in orde
                     t = terms_of(p.account_id)
                     unit = _ils(p.price or 0.0, p.currency, rate)
                     n = min(p.units, math.ceil(want / unit)) if unit > 0 else 0.0
-                    trial = _sale(p, n, lots.get((p.account_id, symbol)), t, rules, rate, today, g)
+                    held_lots = lots.get((p.account_id, symbol))
+                    trial, _ = _sale(p, n, held_lots, t, rules, rate, today, g)
                     per = 0.0 if trial.gross_ils <= 0 else (trial.taxable or 0.0) / trial.gross_ils
                     return (0 if t.exempt else 1, per, p.account_id)
 
@@ -538,7 +542,7 @@ def plan(  # noqa: PLR0912, PLR0915 - the module docstring's four steps, in orde
                     n = p.units if n >= p.units * (1 - 1e-9) else math.floor(n)
                     if n <= 0:
                         continue
-                    t = _sale(
+                    t, pieces = _sale(
                         p,
                         n,
                         lots.get((p.account_id, symbol)),
@@ -552,19 +556,22 @@ def plan(  # noqa: PLR0912, PLR0915 - the module docstring's four steps, in orde
                         out.dropped.append(replace(t, reason=reason))
                         continue
                     want -= t.gross_ils
+                    if not terms_of(p.account_id).exempt:
+                        taxed += pieces
+                        t.tax = rules.added(taxed) - owed
+                        owed += t.tax
                     out.trades.append(t)
                     sold[p.account_id].append(t)
                     state.units[(p.account_id, symbol)] -= n
                     proceeds[(p.account_id, p.currency)] += t.gross - t.fee
     for a, sales in sold.items():
-        exempt = terms_of(a).exempt
         if any(t.taxable is None for t in sales):
             out.warnings.append(f"{names[a]}: a lot with no shekel cost is left out of the tax")
-        net = sum(t.taxable or 0.0 for t in sales)
-        out.tax_by_account[a] = 0.0 if exempt else rules.gains_rate * max(net, 0.0)
+        out.tax_by_account[a] = sum(t.tax for t in sales)
+    withheld = {a: max(tax, 0.0) for a, tax in out.tax_by_account.items()}
     for key, amount in proceeds.items():
         state.cash[key] += amount
-    for a, tax in out.tax_by_account.items():
+    for a, tax in withheld.items():
         state.cash[(a, "ILS")] -= tax  # the bank withholds it at the sale
     if new_money > 0 and account_id is not None:
         state.cash[(account_id, "ILS")] += new_money
@@ -586,7 +593,7 @@ def plan(  # noqa: PLR0912, PLR0915 - the module docstring's four steps, in orde
     else:
         budget = {
             a: sum(_ils(v, c, rate) for (b, c), v in proceeds.items() if b == a)
-            - out.tax_by_account.get(a, 0.0)
+            - withheld.get(a, 0.0)
             for a in tradable
         }
         if new_money > 0 and account_id is not None:
@@ -706,7 +713,7 @@ def plan(  # noqa: PLR0912, PLR0915 - the module docstring's four steps, in orde
                 )
                 own = proceeds.get((a, c), 0.0)
                 if c == "ILS":
-                    own += (new_money if a == account_id else 0.0) - out.tax_by_account.get(a, 0.0)
+                    own += (new_money if a == account_id else 0.0) - withheld.get(a, 0.0)
                 short = cost - max(own, 0.0)
                 if short > EMPTY:
                     o: Currency = "USD" if c == "ILS" else "ILS"

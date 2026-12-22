@@ -24,7 +24,7 @@ from tests.tools.conftest import ARGS, tables
 #: The POSTs that write a trial to ``app.db`` (B4, DT1): never a tool (the user's answer 4).
 TRIAL_WRITERS = frozenset({"POST /backtest", "POST /setup-history", "POST /evaluate/luck"})
 #: The POSTs a tool sends: each computes and keeps nothing (the portfolio's plan is a list).
-READ_POSTS = frozenset({"POST /indicators/compute", "POST /ledger/plan"})
+READ_POSTS = frozenset({"POST /indicators/compute", "POST /ledger/plan", "POST /ledger/sale"})
 #: Every endpoint a tool reaches, the portfolio's (XY16, behind the switch) included.
 REACHED = catalog.ALLOWED | {t.endpoint for t in catalog.PORTFOLIO.values()}
 

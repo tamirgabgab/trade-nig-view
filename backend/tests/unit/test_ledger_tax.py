@@ -3,6 +3,7 @@
 
 from __future__ import annotations
 
+from collections.abc import Sequence
 from datetime import date
 
 import numpy as np
@@ -12,7 +13,7 @@ from app.data.issuers import Issuer
 from app.ledger import allocation as alloc
 from app.ledger import book, income, tax
 from app.ledger.book import Currency, Kind, Txn, normalize
-from app.planner.capital_gains import LossRules, Paid, YearResults, settle
+from app.planner.capital_gains import LAW, LossRules, Paid, YearResults, settle
 from app.planner.deposits import day_number
 from app.planner.inflation import CpiPath
 
@@ -185,6 +186,16 @@ def test_the_tax_paid_rows_are_summed_by_year() -> None:
     assert got[0].tax_paid == 30
 
 
+def _plan_rules(ix: tax.Indexes, today: date, rules: LossRules = LAW) -> alloc.Rules:
+    """A plan's rules at 25%, in a year with nothing else."""
+    year = tax.Taxed([], [], [], None, 0.25, 0.25, rules)
+
+    def added(pieces: Sequence[alloc.SoldPiece]) -> float:
+        return year.added(today.year, [(today, v, False) for _, v in pieces]).tax
+
+    return alloc.Rules(0, 1, ix, added, rules.set_off)
+
+
 def test_the_plans_sale_tax_equals_the_years_engine_on_the_same_sale_appended() -> None:
     """One path: the plan's sale of 60 units today and the ledger with that sale appended give
     the same taxable shekels (the CPI's index included)."""
@@ -220,7 +231,7 @@ def test_the_plans_sale_tax_equals_the_years_engine_on_the_same_sale_appended() 
         1,
         terms,
         lots,
-        alloc.Rules(0, 1, 0.25, ix),
+        _plan_rules(ix, today),
         1.0,
         today,
         {1: "Taxable"},
@@ -280,7 +291,7 @@ def test_the_plan_taxes_every_gain_whole_when_losses_do_not_count() -> None:
     ]
 
     def taxed(set_off: bool) -> float:
-        rules = alloc.Rules(0, 1, 0.25, NOMINAL, set_off)
+        rules = _plan_rules(NOMINAL, today, LossRules(set_off=set_off))
         got = alloc.plan(
             held, "holding", {alloc.CASH: 1.0}, "with_sales", 0.0, 1, {1: alloc.Terms()}, lots,
             rules, 1.0, today, {1: "T"}, lambda _: ("stock", None), lambda _: None,

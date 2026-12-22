@@ -1621,6 +1621,8 @@ class PortfolioSettings(BaseModel):
     max_fee_pct: float = Field(default=1.0, gt=0, le=100)
     #: A sale's capital gain by the law (the CPI or the dollar as its index) or nominal.
     tax_base: Literal["law", "nominal"] = "law"
+    #: This year's taxable income besides the portfolio, for the surtax (RM1); 0: not counted.
+    yearly_income_ils: float = Field(default=0.0, ge=0, le=1_000_000_000)
     #: The VaR's and ES's level, a day ahead (QB2's methods, Settings > Quant's window).
     var_level_pct: float = Field(default=95.0, ge=80, le=99.9)
     #: A warning above these (percent): one holding, one currency, one sector, one holding's
