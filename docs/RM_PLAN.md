@@ -18,7 +18,7 @@
 |---|---|---|---|
 | F1 | A year's loss cannot be set against interest on savings plans and deposits, **nor against profits a mutual fund paid** (3.7). `capital_gains.settle` sets it against every dividend taxed at no more than 25%, and the ledger does not know which holding is a mutual fund. Whether an Israeli ETF (legally a mutual fund) falls under it is to be settled in RM0 | Income Tax Circular 10/2025, 3.7; `api/ledger_allocation.py`, `planner/capital_gains.py` | read |
 | F2 | A loss on an asset abroad is set first against gains, dividends and interest from abroad, and only then against Israeli ones (3.8, 6.1). The Income tab says it does not model this; the simulator's saving can depend on it | same, 3.8 and 6.1 | read |
-| F3 | The assessing officer may refuse a loss when the sale was meant to reduce tax improperly (5, citing the Segal ruling). Section 86: a transaction may be disregarded when improper tax reduction is one of its main purposes, even a lawful one; the test is an essential commercial purpose, without which it would not have been made. Segal lost on a private company's shares sold to his own company in late December, two weeks after a gain of about the same size; it says nothing of listed securities. No official text gives a number of days; the sources read have no Israeli 30-day rule. A Tel Aviv district ruling on a sale and repurchase of listed securities was reported in December 2026 (Bizportal, not read: the site refuses automated reads): **read it before RM2's code** | circular, 5, and Supreme Court 7481/17, paragraphs 20 to 28 (read); a tax firm's articles (read); the district ruling (excerpt) | read / excerpt |
+| F3 | The assessing officer may refuse a loss when the sale was meant to reduce tax improperly (5, citing the Segal ruling). Section 86: a transaction may be disregarded when improper tax reduction is one of its main purposes, even a lawful one; the test is an essential commercial purpose, without which it would not have been made. Segal lost on a private company's shares sold to his own company in late December, two weeks after a gain of about the same size; it says nothing of listed securities. No official text gives a number of days; the sources read have no Israeli 30-day rule. A Tel Aviv district ruling on a sale and repurchase of listed securities was reported in December 2026 (Bizportal, not read: the site refuses automated reads), so nothing on screen says what it held | circular, 5, and Supreme Court 7481/17, paragraphs 20 to 28 (read); a tax firm's articles (read); the district ruling (excerpt) | read / excerpt |
 | F4 | When no tax was withheld (a foreign broker), the gain on traded securities is reported, **with an advance payment, by 31 July and by 31 January** for the six months before | Tax Authority, the 2025 annual-return guide, "capital gain" | read |
 | F5 | A dollar security's loss that comes only from the dollar's fall is not a loss for an individual. A position can be down in shekels with nothing to harvest; `taxable_ils` already handles it | circular's annex; `capital_gains.RULES` | read |
 | F6 | Of the tax facts, `capital_gains` (what a sale stands on) has 9 of 10 verified; only first-in-first-out is not. The unverified ones are the income tax (10 of 10), employee equity (15 of 15) and vehicles (5 of 16). This corrects the "37 marks, none verified" said in chat: `verified` is True by default | the code, counted by importing it | read |
@@ -126,6 +126,22 @@ board. They meet in one place: RM4's "speak once, re-arm inside a band" is LK7's
 7. **The rebalancing plan** takes the same calculation; its numbers may move.
 8. **Claude: a read-only tool**, behind the existing switch.
 
+## Answers (2026-12-22, before RM2)
+0. **A loss whose symbol is bought again near the sale, three modes: yes.** Lenient counts it; By the law (the default)
+   counts it, marks it **Loss at risk** and says the tax without it; Strict does not count it.
+1. **The days: 7 before and after the sale**, a field in Settings › Tax. The same symbol, in all the user's accounts.
+2. **A line is the whole holding.** Part of one is tried in the simulator.
+3. **The lots go first in, first out, with a note** when a newer lot holds a loss: what it would save if the user proves
+   to the assessing officer that it is the one sold (regulation 5).
+4. **The threshold:** the saving is above the sale's fee and above ₪100, a field in Settings › Tax. The holdings that are
+   down and save nothing are listed apart, each with its reason.
+5. **Several together:** a check box a line, all checked at first, and the joint saving, the loss used this year and the
+   loss carried on. A check box keeps nothing and sells nothing.
+6. **Where:** Income & tax the whole year; one line in Today in December, only when something would save.
+7. **The end of the year:** the trade's day decides, as now; the screen says the last day that is safe by the settlement
+   too (30 December in 2026), and marks a later sale.
+8. **Claude: a read-only tool**, behind the existing switch.
+
 ## The arithmetic each round pins to a golden model
 - **The sale's tax (RM1, RM2):** with $Y$ the year's settled tax (`tax.years`), $\text{tax}(s) = Y(\text{year} + s) -
   Y(\text{year})$, dividends' refund and the carried loss included. A harvest's saving is $-\text{tax}(s)$; the loss
@@ -144,11 +160,8 @@ board. They meet in one place: RM4's "speak once, re-arm inside a band" is LK7's
 - **RM0:** may the Income tab's past years change when the rule is corrected (old and new shown once)? Is any account
   at a foreign broker, with no Israeli tax withheld?
 - **RM1:** where it opens (the holding's row, the chart, both); does the surtax enter (it needs a yearly income typed)?
-- **RM2:** whole positions or single lots (first in, first out fixes which are sold first)? From which saving a line shows?
-  A loss whose symbol is bought again near the sale (the user asked on 2026-12-22 what to do with it). Recommended, not
-  decided: the days in Settings › Tax (30 at first, said to be caution and not the law), counted over all accounts;
-  Lenient counts the loss, By the law counts it with a mark and the tax without it, Strict does not count it. Which day
-  a sale at the year's end belongs to, the trade's or the settlement's: no official source found yet.
+- **RM2:** whole positions or single lots (first in, first out fixes which are sold first)? From which saving a line shows? Answered
+  above.
 - **RM3:** the form's fields only, or the advance's estimate too? A reminder how many days before?
 - **RM4:** which rules speak at first; the band to re-arm; Telegram on or off at first; once a day or on every price?
 - **RM5:** which episodes; which stand-in for a young holding (its sector's ETF, or the index at its beta)?
