@@ -300,7 +300,7 @@ export function PortfolioPage({ className }: { className: string | undefined }) 
                         </p>
                       ))}
                       {splits.data?.proposals.length === 0 && (
-                        <p className={styles.note}>No split since the oldest lot of any holding.</p>
+                        <p className={styles.note}>No split is missing since the first trade of any symbol.</p>
                       )}
                       {shown(splits.data?.proposals ?? []).map((p) => (
                         <p

@@ -5,7 +5,8 @@ broker. Every transaction has its own currency (ILS or USD); an account's curren
 
 **Order.** Transactions run by day, and inside a day by kind (an opening lot, a split, the cash
 coming in, the buys, the sells, the rest), then by id: a split moves a day's opening price, so it
-comes before that day's trades.
+comes before that day's trades. One after the last unit was sold is kept: it changes no lot, but
+the closes of the days before it are in its terms (``app.ledger.performance``).
 
 **Lots** (first in, first out, the Planner's rule): each buy or opening lot of a symbol in an
 account is a lot of ``u`` units at cost :math:`C = A + f` (the gross amount and the buy
@@ -306,6 +307,8 @@ def _trade(book: Book, t: Txn, rate: Rate) -> None:
     symbol = t.symbol or ""
     key = (t.account_id, symbol)
     holding = book.holdings.get(key)
+    if t.kind == "split" and holding is not None and not holding.lots:
+        return  # sold before it: no unit changes, only what the closes before it are worth
     if holding is None or not holding.lots:
         holding = book.holdings[key] = Holding(t.account_id, symbol, t.currency)
     elif holding.currency != t.currency:
@@ -314,7 +317,7 @@ def _trade(book: Book, t: Txn, rate: Rate) -> None:
         )
     if t.kind == "split":
         if not holding.lots:
-            raise LedgerError(f"A split of {symbol} on {t.day} while none is held", t.id)
+            raise LedgerError(f"A split of {symbol} on {t.day}, before any is held", t.id)
         for lot in holding.lots:
             lot.units *= t.ratio or 1.0
     elif t.kind == "sell":

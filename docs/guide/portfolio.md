@@ -132,8 +132,10 @@ It is an estimate, not tax advice; **Not computed** lists what it leaves out.
 
 ## Splits
 
-**Check splits** reads Yahoo's splits of each holding since its oldest lot and lists the ones the ledger does not
-have yet. **Add split** opens the form with the split filled in, for you to confirm.
+**Check splits** reads Yahoo's splits of each symbol since its first trade and lists the ones the ledger does not
+have yet. **Add split** opens the form with the split filled in, for you to confirm. A split after you sold everything
+is listed too: it changes no units, but Yahoo's closes before it are in its terms, so without it the days you held the
+security are worth a fraction of what they were (or a multiple, after a reverse split).
 
 ## Value and returns
 

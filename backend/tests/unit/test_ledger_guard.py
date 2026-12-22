@@ -188,9 +188,9 @@ def test_a_sound_ledger_has_no_issue() -> None:
     assert _health(txns, fresh) == []
 
 
-def test_a_holding_sold_out_is_no_issue() -> None:
+def test_a_holding_sold_out_needs_no_price() -> None:
     sold = _txn(9, "sell", date(2026, 2, 2), symbol="AAA", units=1.0, amount=100.0)
-    assert _health([*_buy(1, "AAA"), sold], {}, {"AAA": [(date(2026, 6, 1), 4.0)]}) == []
+    assert _health([*_buy(1, "AAA"), sold], {}) == []
 
 
 def test_prices_missing_or_old_are_one_issue_a_symbol() -> None:
@@ -215,6 +215,18 @@ def test_a_split_not_in_the_ledger_is_an_issue_until_it_is_typed() -> None:
     assert (issue.kind, issue.account_id, issue.day, issue.ratio) == ("split", 1, day, 4.0)
     typed = _txn(9, "split", day, symbol="AAA", ratio=4.0)
     assert _health([*txns, typed], prices, splits) == []
+
+
+def test_a_split_after_everything_was_sold_is_an_issue_too() -> None:
+    """The bars of the days it was held are in the split's terms (``performance``)."""
+    day = date(2026, 6, 1)
+    (buy,) = [t for t in _buy(1, "AAA") if t.kind == "buy"]
+    sold = _txn(9, "sell", day - timedelta(days=9), symbol="AAA", units=buy.units, amount=1.0)
+    txns = [*_buy(1, "AAA"), sold]
+    (issue,) = _health(txns, {}, {"AAA": [(OLD, 2.0), (day, 4.0)]})
+    assert (issue.kind, issue.account_id, issue.day) == ("split", 1, day)
+    typed = _txn(10, "split", day, symbol="AAA", ratio=4.0)
+    assert _health([*txns, typed], {}, {"AAA": [(day, 4.0)]}) == []
 
 
 def test_a_split_booked_some_days_after_yahoos_day_is_it() -> None:

@@ -45,7 +45,7 @@ from pydantic import BaseModel, Field
 from app.data.trading_calendar import nyse_last_close
 from app.display import fmt
 from app.ledger.allocation import Position
-from app.ledger.book import TRADES, Book, Currency, Holding, Txn
+from app.ledger.book import TRADES, Book, Currency, Txn, ordered
 from app.ledger.performance import STALE_DAYS, Account, PriceOf, by_balances
 from app.ledger.securities import Security
 from app.models.settings import GuardRule
@@ -162,18 +162,29 @@ def _booked(t: Txn, day: date, ratio: float, mine: Sequence[Txn]) -> bool:
     )
 
 
+def first_trades(txns: Iterable[Txn]) -> dict[tuple[int, str], Txn]:
+    """Each account's first trade of each symbol, sold since or not."""
+    out: dict[tuple[int, str], Txn] = {}
+    for t in ordered(txns):
+        if t.kind in TRADES and t.symbol is not None:
+            out.setdefault((t.account_id, t.symbol), t)
+    return out
+
+
 def missing_splits(
-    book: Book, txns: Iterable[Txn], splits: Splits, until: date
-) -> list[tuple[Holding, date, float]]:
-    """``splits`` after a holding's oldest lot and not in the ledger."""
+    txns: Sequence[Txn], splits: Splits, until: date
+) -> list[tuple[Txn, date, float]]:
+    """``splits`` after an account's first trade of the symbol (given with each) and not in the
+    ledger. One after the last unit was sold counts too: the bars are in its terms, so the days it
+    was held are worth a fraction of what they were until it is typed."""
     rows = defaultdict[tuple[int, str | None], list[Txn]](list)
     for t in txns:
         rows[t.account_id, t.symbol].append(t)
     return [
-        (h, day, ratio)
-        for key, h in book.holdings.items()
-        for day, ratio in splits.get(h.symbol, ())
-        if min(lot.day for lot in h.lots) < day <= until
+        (first, day, ratio)
+        for key, first in first_trades(txns).items()
+        for day, ratio in splits.get(key[1], ())
+        if first.day < day <= until
         and not any(t.kind == "split" and _booked(t, day, ratio, rows[key]) for t in rows[key])
     ]
 
@@ -201,8 +212,8 @@ def health(
         if (day - last).days > (STALE_DAYS if bars else typed_days):
             kind: IssueKind = "stale_price" if bars else "typed_price"
             out.append(Issue(kind, symbol=symbol, currency=currency, day=last))
-    for h, split, ratio in missing_splits(book, txns, splits, day):
-        out.append(Issue("split", h.account_id, h.symbol, h.currency, split, ratio))
+    for first, split, ratio in missing_splits(txns, splits, day):
+        out.append(Issue("split", first.account_id, first.symbol, first.currency, split, ratio))
     rows = {a.id: [t for t in txns if t.account_id == a.id] for a in accounts}
     funds = {a.id for a in accounts if by_balances(a, rows[a.id])}
     for (account, currency), amount in book.cash.items():

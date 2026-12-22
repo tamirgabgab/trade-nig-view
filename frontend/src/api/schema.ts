@@ -4674,8 +4674,9 @@ export interface paths {
         };
         /**
          * Split Proposals
-         * @description Yahoo's splits of each holding after its oldest lot and not yet in the ledger, for the user
-         *     to confirm (as a ``split`` transaction). Reads Yahoo once a symbol; nothing is written.
+         * @description Yahoo's splits of each symbol after its first trade (also one sold since) and not yet in
+         *     the ledger, for the user to confirm (as a ``split`` transaction). Reads Yahoo once a symbol;
+         *     nothing is written.
          */
         get: operations["split_proposals_api_ledger_splits_get"];
         put?: never;
