@@ -1,13 +1,15 @@
 import { ChevronDown, ChevronRight, X } from 'lucide-react';
-import { Fragment, type CSSProperties } from 'react';
+import { Fragment, useCallback, useState, type CSSProperties } from 'react';
 
 import type { Lane, LaneMark } from '../api/lanes.ts';
 import { LANE_HEAD, LANE_ROW } from '../chart/laneLayer.ts';
+import { nameOf } from '../store/laneLooks.ts';
 import { useLaneStore } from '../store/laneStore.ts';
 import { format, plural } from './formatNumber.ts';
 import { IconButton } from './IconButton.tsx';
+import { LaneEditor } from './LaneEditor.tsx';
 import styles from './LaneLegend.module.css';
-import type { LogicLanes } from './useLogicLanes.ts';
+import { stateAt, type LogicLanes } from './useLogicLanes.ts';
 
 const STATE: Record<string, readonly [string, string]> = {
   '1': ['1', 'True'],
@@ -40,10 +42,27 @@ function valuesOf(lane: Lane, at: number, decimals: number): string {
   return sides.length === 0 ? '' : `(${sides.join(' / ')})`;
 }
 
-/** The Logic analyzer's legend (LK9): what is read, then a row beside each lane (a click folds or
- *  opens its parts) with its state and values on the bar, and the firing on it with its reason. */
+/** Under the pointer, what a row stands for: a condition's own words, or a bus's lanes in order. */
+function hintOf({ look }: LogicLanes, lane: Lane, at: number | undefined): string {
+  return lane.bits == null
+    ? lane.label
+    : lane.bits
+        .map((bit) => {
+          const state = at === undefined ? '' : ` = ${STATE[bit.states.charAt(at)]?.[1] ?? ''}`;
+          return `${nameOf(look, bit)}${state}`;
+        })
+        .join('\n');
+}
+
+/** The Logic analyzer's legend (LK9): what is read, then a row beside each lane: its colour (a
+ *  click edits its look, LK9b), its state and values on the bar and its name (a click folds or
+ *  opens its parts); and the firing on the bar with its reason. */
 export function LaneLegend({ lanes: shown, index, decimals, height }: LaneLegendProps) {
   const { open, toggle, setSkip } = useLaneStore.getState();
+  const [editing, setEditing] = useState<string | null>(null);
+  const close = useCallback(() => {
+    setEditing(null);
+  }, []);
   const at = shown.places[index];
   const mark = at === undefined ? undefined : shown.marks.get(at);
   return (
@@ -79,17 +98,18 @@ export function LaneLegend({ lanes: shown, index, decimals, height }: LaneLegend
       ) : (
         <ul className={styles.list}>
           {shown.lanes.map((lane, k) => {
-            const [sign, state] = STATE[at === undefined ? '' : lane.states.charAt(at)] ?? [
-              '·',
-              'The rule has no such bar',
-            ];
+            const value = at === undefined ? '' : stateAt(lane, at, shown.look);
+            const [sign, state] =
+              lane.bits != null && value !== ''
+                ? [value, 'The bus’s value']
+                : (STATE[value] ?? ['·', 'The rule has no such bar']);
             const label = (
               <>
                 <span className={styles.state} data-state={sign} title={state}>
                   {sign}
                 </span>
-                <span className={styles.label} title={lane.label}>
-                  {lane.label}
+                <span className={styles.label} title={hintOf(shown, lane, at)}>
+                  {nameOf(shown.look, lane)}
                 </span>
               </>
             );
@@ -100,6 +120,13 @@ export function LaneLegend({ lanes: shown, index, decimals, height }: LaneLegend
                   data-lane={lane.id}
                   style={{ ...ROW, paddingLeft: LEFT + lane.depth * INDENT }}
                 >
+                  <LaneEditor
+                    shown={shown}
+                    lane={lane}
+                    open={editing === lane.key}
+                    onEdit={setEditing}
+                    onClose={close}
+                  />
                   {lane.folds ? (
                     <button
                       type="button"

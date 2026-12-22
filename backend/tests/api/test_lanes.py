@@ -230,6 +230,19 @@ def test_an_expressions_lane_is_its_line_on_the_charts_bars(
     assert {m["text"] for m in got["marks"]} == {"Became true"}
 
 
+def test_a_buss_bits_are_its_lanes_own_and_change_no_other(e2e_client: TestClient) -> None:
+    of = {"kind": "expression", "text": TEXT}
+    plain = lanes(e2e_client, of)
+    one, two, three = plain["lanes"][1:]
+    got = lanes(e2e_client, of, buses=[[three["key"], one["key"]], ["gone", "gone too"]])
+    rule, bus, rest = got["lanes"]
+    assert (rule, rest, got["marks"]) == (plain["lanes"][0], two, plain["marks"])
+    assert (bus["id"], bus["states"], bus["folds"]) == (-1, "", True)
+    assert bus["bits"] == [{k: x[k] for k in ("key", "label", "states")} for x in (one, three)]
+    alone = {"symbol": "AAPL", "of": of, "start": 0, "end": END, "buses": [[one["key"]]]}
+    assert e2e_client.post("/api/lanes", json=alone).status_code == 422
+
+
 def test_what_has_no_lanes_says_why(e2e_client: TestClient, service: AlertService) -> None:
     def refused(of: dict[str, Any], **more: Any) -> tuple[int, str]:
         body = {"symbol": "AAPL", "of": of, "start": 0, "end": END, **more}

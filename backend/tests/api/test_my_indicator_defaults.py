@@ -84,6 +84,8 @@ NEW = {
     "portfolio",  # XY14, XY15: Settings > Portfolio
     "objective",  # TY0: Settings > Planner > What counts as better
     "losses",  # RM0: Settings > Tax
+    "lanes",  # LK9b: the names, colours and buses of the Logic analyzer's lanes
+    "lane_style",  # LK9b: a line or filled blocks
     *NEW_INDICATORS,
 }
 
@@ -220,6 +222,7 @@ def test_my_defaults_and_the_tools_default_to_nothing_saved(client: TestClient) 
         "last_tool": {},
         "icon": "arrow-up",
         "last_style": {},
+        "lanes": {},
     }
 
 
@@ -259,6 +262,13 @@ def test_my_indicators_drawings_and_tools_round_trip(client: TestClient) -> None
                 "line_style": "solid",
                 "fill": False,
                 "font_size": None,
+            },
+        },
+        "lanes": {
+            "watcher:a1": {
+                "names": {"RSI 14 < 45.00": "Dip", "any of #2": "Exit"},
+                "colors": {"RSI 14 < 45.00": "#00FF00"},
+                "buses": [{"lanes": ["a", "b"], "format": "hex", "name": "Entry", "color": None}],
             },
         },
     }
@@ -324,6 +334,10 @@ _LOOK = {"line_color": "#123456", "line_width": 2, "line_style": "solid"}
         {"tools": {"icon": "smile"}},
         {"tools": {"last_style": {"trend_line": {**_LOOK, "fill": True}}}},
         {"tools": {"last_style": {"pencil": _LOOK}}},
+        {"tools": {"lanes": {"watcher:a1": {"names": {"a": "n" * 41}}}}},
+        {"tools": {"lanes": {"watcher:a1": {"colors": {"a": "red"}}}}},
+        {"tools": {"lanes": {"watcher:a1": {"buses": [{"lanes": ["a"]}]}}}},
+        {"tools": {"lanes": {"watcher:a1": {"buses": [{"lanes": ["a", "b"], "format": "octal"}]}}}},
     ],
 )
 def test_bad_drawing_defaults_and_tools_are_refused(

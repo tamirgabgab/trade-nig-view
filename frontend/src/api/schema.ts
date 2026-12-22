@@ -8903,6 +8903,12 @@ export interface components {
             default_chart?: components["schemas"]["DefaultChart"] | null;
             marks?: components["schemas"]["ChartMarks"];
             profile?: components["schemas"]["ProfileDefaults"];
+            /**
+             * Lane Style
+             * @default wave
+             * @enum {string}
+             */
+            lane_style: "wave" | "filled";
         };
         /**
          * ChatEvents
@@ -16471,23 +16477,38 @@ export interface components {
         };
         /**
          * Lane
-         * @description One condition over the bars.
+         * @description One condition over the bars, or a bus of several.
          */
         Lane: {
             /**
              * Id
-             * @description Its place in the rule's whole tree (stable for a rule)
+             * @description Its place in the rule's whole tree; -1 - n: the request's bus n
              */
             id: number;
+            /**
+             * Key
+             * @description Its text; "... #2" on the second lane of the same text
+             */
+            key: string;
+            /**
+             * Under
+             * @description The keys of the lanes over it, but for the rule's own
+             */
+            under: string[];
             /** Depth */
             depth: number;
             /** Label */
             label: string;
             /**
              * States
-             * @description One character a bar: 1 true, 0 false, - undecided
+             * @description One character a bar: 1 true, 0 false, - undecided (empty: a bus)
              */
             states: string;
+            /**
+             * Bits
+             * @description A bus's lanes, the first the leftmost bit
+             */
+            bits?: components["schemas"]["LaneBit"][] | null;
             /**
              * Kind
              * @description How its values are written
@@ -16514,6 +16535,52 @@ export interface components {
              * @description They are shown
              */
             open: boolean;
+        };
+        /**
+         * LaneBit
+         * @description A lane inside a bus.
+         */
+        LaneBit: {
+            /** Key */
+            key: string;
+            /** Label */
+            label: string;
+            /** States */
+            states: string;
+        };
+        /**
+         * LaneBus
+         * @description Lanes read as one value, in the rule's order from the left.
+         */
+        LaneBus: {
+            /** Lanes */
+            lanes: string[];
+            /**
+             * Format
+             * @default bits
+             * @enum {string}
+             */
+            format: "bits" | "hex" | "count";
+            /** Name */
+            name?: string | null;
+            /** Color */
+            color?: string | null;
+        };
+        /**
+         * LaneLook
+         * @description The names, colours and buses the user gave a rule's lanes (LK9b); the display's only.
+         */
+        LaneLook: {
+            /** Names */
+            names?: {
+                [key: string]: string;
+            };
+            /** Colors */
+            colors?: {
+                [key: string]: string;
+            };
+            /** Buses */
+            buses?: components["schemas"]["LaneBus"][];
         };
         /**
          * LaneMark
@@ -16560,6 +16627,11 @@ export interface components {
              * @default 0
              */
             skip: number;
+            /**
+             * Buses
+             * @description The lanes read as one value, by their keys (a key the rule lacks is ignored)
+             */
+            buses?: string[][];
         };
         /** LanesResponse */
         LanesResponse: {
@@ -31526,7 +31598,8 @@ export interface components {
         /**
          * Tools
          * @description Settings > Indicators & drawings (DEF10, ADR 0139): the indicators dialog's favourites and
-         *     recently added, and the drawing tools' options, moved in from the browser.
+         *     recently added, the drawing tools' options, moved in from the browser, and the looks of the
+         *     Logic analyzer's lanes.
          */
         Tools: {
             /** Favourites */
@@ -31564,6 +31637,10 @@ export interface components {
             /** Last Style */
             last_style?: {
                 [key: string]: components["schemas"]["DrawingDefaults"];
+            };
+            /** Lanes */
+            lanes?: {
+                [key: string]: components["schemas"]["LaneLook"];
             };
         };
         /** TrackIn */

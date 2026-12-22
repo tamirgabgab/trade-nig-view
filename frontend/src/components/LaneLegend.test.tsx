@@ -1,11 +1,13 @@
 import type { QueryClient } from '@tanstack/react-query';
-import { act, screen, waitFor, within } from '@testing-library/react';
+import { act, fireEvent, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 
 import type { Lanes } from '../api/lanes.ts';
 import { useChartStore } from '../store/chartStore.ts';
+import { useLaneLooks } from '../store/laneLooks.ts';
 import { useLaneStore } from '../store/laneStore.ts';
 import { useReplayStore } from '../store/replayStore.ts';
+import { useSettingsStore } from '../store/settingsStore.ts';
 import { useUiStore } from '../store/uiStore.ts';
 import { alertsBody, PRICE_ALERT } from '../test/alertsBody.ts';
 import { engines, liveEngine } from '../test/fakeChartEngine.ts';
@@ -20,7 +22,7 @@ import {
 } from '../test/render.tsx';
 import { ChartArea } from './ChartArea.tsx';
 import { openWatcherLanes } from './openLanes.ts';
-import { barsRead, laneView } from './useLogicLanes.ts';
+import { barsRead, busValue, laneView } from './useLogicLanes.ts';
 
 vi.mock('../chart/ChartEngine.ts', () => import('../test/fakeChartEngine.ts'));
 
@@ -33,6 +35,8 @@ const WATCHER = {
 
 const lane = (id: number, label: string, states: string, extra: object = {}) => ({
   id,
+  key: label,
+  under: [],
   depth: id === 0 ? 0 : 1,
   label,
   folds: false,
@@ -58,7 +62,31 @@ const LANES = {
   marks: [{ at: 1, kind: 'swallowed', text: 'Not fired: re-arm, 1 of 3 false bars in a row' }],
 } satisfies Lanes;
 
-const asked: { toggled: number[]; skip: number; symbol: string; start: number; end: number }[] = [];
+/** `LANES` with its last two lanes read as one value. */
+const BUSED = {
+  ...LANES,
+  lanes: [
+    lane(0, 'Rule', '011'),
+    lane(-1, 'Bus of 2 lanes', '', {
+      key: 'bus:0',
+      folds: true,
+      bits: [
+        { key: 'any of', label: 'any of', states: '011' },
+        { key: 'RSI 14 < 45', label: 'RSI 14 < 45', states: '-10' },
+      ],
+    }),
+  ],
+} satisfies Lanes;
+
+interface Asked {
+  toggled: number[];
+  skip: number;
+  symbol: string;
+  start: number;
+  end: number;
+  buses: string[][];
+}
+const asked: Asked[] = [];
 
 function stub(lanes: Lanes = LANES, alerts: unknown[] = [WATCHER]) {
   asked.length = 0;
@@ -105,6 +133,7 @@ beforeEach(() => {
   localStorage.clear();
   useChartStore.setState(useChartStore.getInitialState());
   useLaneStore.setState(useLaneStore.getInitialState());
+  useLaneLooks.setState({ looks: {} });
   useReplayStore.setState(useReplayStore.getInitialState());
   useUiStore.setState(useUiStore.getInitialState());
 });
@@ -124,7 +153,8 @@ describe('the Logic analyzer (LK9)', () => {
     expect(region).toHaveTextContent('+ 3 more lanes');
     expect(asked[0]).toMatchObject({ symbol: 'AAPL', toggled: [] });
     expect(liveEngine().lanes).toEqual({
-      lanes: ['011', '011', '-10'],
+      lanes: ['011', '011', '-10'].map((s) => ({ cells: s.split(''), bus: false, color: null })),
+      style: 'wave',
       marks: [{ at: 1, kind: 'swallowed' }],
       forming: 2,
       rows: 5, // three lanes, the marks and the note
@@ -144,7 +174,7 @@ describe('the Logic analyzer (LK9)', () => {
     stub();
     const user = userEvent.setup();
     const region = await analyzer();
-    await user.click(await within(region).findByRole('button', { name: /any of/ }));
+    await user.click(await within(region).findByRole('button', { name: /^1 ?any of/ }));
     await waitFor(() => {
       expect(asked.at(-1)?.toggled).toEqual([1]);
     });
@@ -153,6 +183,91 @@ describe('the Logic analyzer (LK9)', () => {
     expect(screen.queryByRole('region', { name: 'Logic analyzer' })).not.toBeInTheDocument();
     expect(liveEngine().lanes).toBeNull();
     expect(liveEngine().lines).toEqual([]);
+  });
+
+  it('names a lane and colours it, a group’s colour over its own conditions (LK9b)', async () => {
+    const inside = lane(2, 'RSI 14 < 45', '-10', { under: ['any of'], depth: 2 });
+    stub({ ...LANES, lanes: [...LANES.lanes.slice(0, 2), inside] });
+    const user = userEvent.setup();
+    const region = await analyzer();
+    await user.click(await within(region).findByRole('button', { name: 'Edit lane: any of' }));
+    const editor = screen.getByRole('dialog', { name: 'Edit lane: any of' });
+    await user.type(within(editor).getByLabelText('Name'), 'Low');
+    expect(rows(region)[1]).toBe('1Low');
+    expect(within(region).getByText('Low')).toHaveAttribute('title', 'any of'); // its own words
+    fireEvent.change(within(editor).getByLabelText('Color'), { target: { value: '#ff00ff' } });
+    const colors = () => liveEngine().lanes?.lanes.map((l) => l.color);
+    expect(colors()).toEqual([null, '#ff00ff', '#ff00ff']);
+    expect(useLaneLooks.getState().looks).toEqual({
+      'watcher:w1': { names: { 'any of': 'Low' }, colors: { 'any of': '#ff00ff' }, buses: [] },
+    });
+
+    await user.click(within(editor).getByRole('button', { name: 'Reset color' }));
+    await user.clear(within(editor).getByLabelText('Name'));
+    expect(rows(region)[1]).toBe('1any of');
+    expect(colors()).toEqual([null, null, null]);
+    expect(useLaneLooks.getState().looks).toEqual({}); // nothing of its own is nothing kept
+    await user.keyboard('{Escape}');
+    expect(editor).not.toBeInTheDocument();
+    expect(within(region).getByRole('button', { name: 'Edit lane: any of' })).toHaveFocus();
+  });
+
+  it('combines lanes into a bus, shows its value in each format and splits it (LK9b)', async () => {
+    stub();
+    const user = userEvent.setup();
+    const region = await analyzer();
+    await user.click(await within(region).findByRole('button', { name: 'Edit lane: any of' }));
+    // The rule's own lane is not one to combine with.
+    expect(screen.getAllByRole('checkbox', { name: /any of|RSI|Rule/ })).toHaveLength(1);
+    stub(BUSED);
+    await user.click(screen.getByRole('checkbox', { name: 'RSI 14 < 45' }));
+    // The editor goes on with the bus.
+    const editor = await screen.findByRole('dialog', { name: 'Edit lane: Bus of 2 lanes' });
+    expect(asked.at(-1)?.buses).toEqual([['any of', 'RSI 14 < 45']]);
+    expect(rows(region)).toEqual(['1Rule', '10Bus of 2 lanes']);
+    expect(liveEngine().lanes?.lanes[1]).toEqual({
+      cells: ['0x', '11', '10'],
+      bus: true,
+      color: null,
+    });
+    expect(within(region).getByText('Bus of 2 lanes')).toHaveAttribute(
+      'title',
+      'any of = True\nRSI 14 < 45 = False',
+    );
+    await user.selectOptions(within(editor).getByLabelText('Value as'), 'count');
+    expect(rows(region)[1]).toBe('1/2Bus of 2 lanes');
+    const sent = asked.length;
+    await user.type(within(editor).getByLabelText('Name'), 'Entry');
+    expect(rows(region)[1]).toBe('1/2Entry');
+    expect(asked).toHaveLength(sent); // the look is the page's: nothing is read again
+
+    stub();
+    await user.click(within(editor).getByRole('button', { name: 'Split the bus' }));
+    await waitFor(() => {
+      expect(rows(region)).toHaveLength(3);
+    });
+    expect(asked.at(-1)?.buses).toEqual([]);
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+  });
+
+  it('writes a bus’s value as bits, hex digits or a count, x where it is undecided (LK9b)', () => {
+    const all = (states: string) =>
+      (['bits', 'hex', 'count'] as const).map((format) => busValue(states, format));
+    expect(all('101')).toEqual(['101', '5', '2/3']);
+    expect(all('11010')).toEqual(['11010', '1A', '3/5']);
+    expect(all('1-010')).toEqual(['1x010', '1x', 'x/5']); // the first digit is decided
+    expect(all('0000')).toEqual(['0000', '0', '0/4']);
+  });
+
+  it('draws filled blocks when Settings › Chart says so (LK9b)', async () => {
+    stub();
+    const { chart, set } = useSettingsStore.getState();
+    set({ chart: { ...chart, laneStyle: 'filled' } });
+    await analyzer();
+    await waitFor(() => {
+      expect(liveEngine().lanes?.style).toBe('filled');
+    });
+    set({ chart });
   });
 
   it('shows the lanes past the twelve in turns, the rule’s first', async () => {
@@ -243,12 +358,16 @@ describe('the Logic analyzer (LK9)', () => {
   it('lines the lanes up with the bars by time: a bar the rule does not have stays blank', () => {
     // The chart's bars: one the rule lacks, then its second and third.
     expect(laneView(LANES, [undefined, 1, 2])).toMatchObject({
-      lanes: [' 11', ' 11', ' 10'],
+      lanes: [' 11', ' 11', ' 10'].map((s) => ({ cells: s.split('') })),
       marks: [{ at: 1, kind: 'swallowed' }],
       forming: 2,
     });
     // A replay's bars stop before: so do the lanes and the marks.
-    expect(laneView(LANES, [0])).toMatchObject({ lanes: ['0', '0', '-'], marks: [], forming: 1 });
+    expect(laneView(LANES, [0])).toMatchObject({
+      lanes: ['0', '0', '-'].map((s) => ({ cells: [s] })),
+      marks: [],
+      forming: 1,
+    });
   });
 
   it('names the bars it read and what the chart hides', () => {

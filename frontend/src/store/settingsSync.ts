@@ -277,9 +277,9 @@ type Flat = Map<string, string>;
 /** Every leaf of `doc` by its path ("appearance.theme"), its value as JSON. */
 function flatten(doc: unknown, at = '', out: Flat = new Map()): Flat {
   if (typeof doc === 'object' && doc !== null && !Array.isArray(doc)) {
-    // A section's object; an entry of my defaults and the default chart are one leaf each (saved
-    // and forgotten whole: two windows' halves never mix).
-    if (at.startsWith('my_defaults.') || at === 'chart.default_chart') {
+    // A section's object; an entry of my defaults, the default chart and the lanes' looks are one
+    // leaf each (saved and forgotten whole: two windows' halves never mix; a lane's key has dots).
+    if (at.startsWith('my_defaults.') || at === 'chart.default_chart' || at === 'tools.lanes') {
       out.set(at, JSON.stringify(doc));
     } else for (const [k, v] of Object.entries(doc)) flatten(v, at === '' ? k : `${at}.${k}`, out);
   } else out.set(at, JSON.stringify(doc ?? null));

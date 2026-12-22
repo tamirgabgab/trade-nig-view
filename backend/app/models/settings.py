@@ -439,6 +439,8 @@ class ChartPrefs(BaseModel):
     #: The markers on the bars (LP2): a document saved before reads today's defaults.
     marks: ChartMarks = Field(default_factory=ChartMarks)
     profile: ProfileDefaults = Field(default_factory=ProfileDefaults)
+    #: The Logic analyzer's lanes (LK9b): a line between 0 and 1, or filled blocks.
+    lane_style: Literal["wave", "filled"] = "wave"
 
 
 #: Digits after the point of a decimal kind: the user's rule caps them at 2 (ADR 0105).
@@ -722,9 +724,40 @@ IndicatorId = Annotated[str, Field(min_length=1, max_length=40)]
 SymbolId = Annotated[str, Field(min_length=1, max_length=120)]
 
 
+#: A lane of the Logic analyzer: its condition's text (two expressions and an operator at most),
+#: "... #2" on the second lane of the same text.
+LaneKey = Annotated[str, Field(min_length=1, max_length=1200)]
+LaneName = Annotated[str, Field(min_length=1, max_length=40)]
+#: The lanes of one bus (four hex digits), and the buses of a rule.
+MAX_BITS = 16
+MAX_BUSES = 12
+
+
+class LaneBus(BaseModel):
+    """Lanes read as one value, in the rule's order from the left."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    lanes: list[LaneKey] = Field(min_length=2, max_length=MAX_BITS)
+    format: Literal["bits", "hex", "count"] = "bits"
+    name: LaneName | None = None
+    color: HexColor | None = None
+
+
+class LaneLook(BaseModel):
+    """The names, colours and buses the user gave a rule's lanes (LK9b); the display's only."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    names: dict[LaneKey, LaneName] = Field(default_factory=dict[LaneKey, LaneName], max_length=200)
+    colors: dict[LaneKey, HexColor] = Field(default_factory=dict[LaneKey, HexColor], max_length=200)
+    buses: list[LaneBus] = Field(default_factory=list[LaneBus], max_length=MAX_BUSES)
+
+
 class Tools(BaseModel):
     """Settings > Indicators & drawings (DEF10, ADR 0139): the indicators dialog's favourites and
-    recently added, and the drawing tools' options, moved in from the browser."""
+    recently added, the drawing tools' options, moved in from the browser, and the looks of the
+    Logic analyzer's lanes."""
 
     model_config = ConfigDict(extra="forbid")
 
@@ -746,6 +779,10 @@ class Tools(BaseModel):
     #: The look last set by hand on each tool's drawings (SA1): a new one starts with it.
     last_style: dict[DrawingType, DrawingDefaults] = Field(
         default_factory=dict[DrawingType, DrawingDefaults]
+    )
+    #: By rule (``watcher:<alert id>``, ``expression:<the indicator's uid>``), the newest last.
+    lanes: dict[Annotated[str, Field(max_length=100)], LaneLook] = Field(
+        default_factory=dict[Annotated[str, Field(max_length=100)], LaneLook], max_length=100
     )
 
     @model_validator(mode="after")

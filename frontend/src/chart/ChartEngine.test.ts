@@ -910,7 +910,9 @@ describe('ChartEngine', () => {
       group,
       ownPane: true,
     });
-    const view = (rows: number) => ({ lanes: ['101'], marks: [], forming: 3, rows });
+    const wave = { cells: '101', bus: false, color: null };
+    const view = (rows: number) =>
+      ({ lanes: [wave], style: 'wave', marks: [], forming: 3, rows }) as const;
     chart.setLanes(view(6));
     chart.setIndicatorLines([own('rsi-1'), own('lanes')]);
     const [price, rsi, lanes] = lwc.state.panes;

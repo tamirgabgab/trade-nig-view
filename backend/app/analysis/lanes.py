@@ -24,10 +24,16 @@ false (0) or undecided (a value it reads is missing, ``-``). Nothing is judged h
 :data:`MAX_LANES`; an expression's parts are folded until it is opened, and a folded group makes
 room; past them ``skip`` gives the next ones, the rule's lane staying first. A rule of one row is
 that row alone, opened.
+
+**A bus** (:func:`arranged`, LK9b) is lanes the user read as one value: it stands right under the
+rule's lane in their place, with their states side by side in the rule's order, and opens to show
+them. A lane is named by its text (:func:`keys_of`), so an edit of another row leaves the names,
+colours and buses the user gave.
 """
 
 from __future__ import annotations
 
+from collections import Counter
 from collections.abc import Mapping, Sequence
 from typing import Literal, NamedTuple
 
@@ -56,13 +62,28 @@ MAX_LANES = 12
 MarkKind = Literal["fired", "would", "swallowed"]
 
 
-class Lane(BaseModel):
-    """One condition over the bars."""
+class LaneBit(BaseModel):
+    """A lane inside a bus."""
 
-    id: int = Field(description="Its place in the rule's whole tree (stable for a rule)")
+    key: str
+    label: str
+    states: str
+
+
+class Lane(BaseModel):
+    """One condition over the bars, or a bus of several."""
+
+    id: int = Field(description="Its place in the rule's whole tree; -1 - n: the request's bus n")
+    key: str = Field(description='Its text; "... #2" on the second lane of the same text')
+    under: list[str] = Field(description="The keys of the lanes over it, but for the rule's own")
     depth: int
     label: str
-    states: str = Field(description="One character a bar: 1 true, 0 false, - undecided")
+    states: str = Field(
+        description="One character a bar: 1 true, 0 false, - undecided (empty: a bus)"
+    )
+    bits: list[LaneBit] | None = Field(
+        default=None, description="A bus's lanes, the first the leftmost bit"
+    )
     kind: Kind = Field(description="How its values are written")
     left: list[float | None] | None = Field(
         default=None, description="The left side's value on each bar (null: a constant, a gate)"
@@ -91,6 +112,15 @@ class Item(NamedTuple):
     truths: FloatArray
     left: FloatArray | None = None
     right: FloatArray | None = None
+
+
+class Entry(NamedTuple):
+    """An item in its place on screen: its ``Lane.id`` and ``Lane.key``, and a bus's lanes."""
+
+    id: int
+    key: str
+    item: Item
+    bits: Sequence[int] = ()
 
 
 class Firing(NamedTuple):
@@ -147,23 +177,80 @@ def lanes_of(
     return out, v
 
 
+def keys_of(items: Sequence[Item]) -> list[str]:
+    """Each lane's text, with its turn among the lanes of the same text from the second on."""
+    seen: Counter[str] = Counter()
+    keys: list[str] = []
+    for item in items:
+        seen[item.label] += 1
+        turn = seen[item.label]
+        keys.append(item.label if turn == 1 else f"{item.label} #{turn}")
+    return keys
+
+
+def arranged(items: Sequence[Item], buses: Sequence[Sequence[str]]) -> list[Entry]:
+    """The rule's lane, the buses with their lanes under them, then the rest of the tree. A lane
+    is in the first bus that names it, without the lanes under it that are in one themselves; the
+    rule's own is in none, and a bus of fewer than two lanes of this rule is none."""
+    keys = keys_of(items)
+    place = {key: at for at, key in enumerate(keys)}
+    bus_of: dict[int, int] = {}
+    for n, wanted in enumerate(buses):
+        members = sorted({place[k] for k in wanted if place.get(k, 0) > 0} - bus_of.keys())
+        if len(members) > 1:
+            bus_of |= dict.fromkeys(members, n)
+    under: dict[int, list[int]] = {at: [] for at in bus_of}  # a bus's lane and what it opens to
+    rest: list[int] = []
+    path: list[int] = []  # the buses' lanes above this one
+    for at, item in enumerate(items):
+        while path and items[path[-1]].depth >= item.depth:
+            path.pop()
+        if at in bus_of:
+            path.append(at)
+        (under[path[-1]] if path else rest).append(at)
+    out = [Entry(0, keys[0], items[0])]
+    for n in sorted(set(bus_of.values())):
+        members = [at for at, of in bus_of.items() if of == n]
+        label = f"Bus of {plural(len(members), 'lane')}"
+        out.append(Entry(-1 - n, f"bus:{n}", Item(1, label, "count", np.empty(0)), members))
+        for m in members:
+            for at in under[m]:
+                depth = items[at].depth - items[m].depth + 2
+                out.append(Entry(at, keys[at], items[at]._replace(depth=depth)))
+    return out + [Entry(at, keys[at], items[at]) for at in rest[1:]]
+
+
 def shown(
-    items: Sequence[Item], toggled: Sequence[int], several: bool, skip: int = 0
+    items: Sequence[Item],
+    toggled: Sequence[int],
+    several: bool,
+    skip: int = 0,
+    buses: Sequence[Sequence[str]] = (),
 ) -> tuple[list[Lane], int]:
     """The lanes on screen and how many more are open after them (module docstring). ``toggled``:
-    the lanes turned from how they start (a group open, an expression folded); ``several``: the
-    rule has groups of its own under it; ``skip``: the open lanes passed over after the rule's."""
+    the lanes turned from how they start (a group open, an expression and a bus folded);
+    ``several``: the rule has groups of its own under it; ``skip``: the open lanes passed over
+    after the rule's; ``buses``: the keys of each bus's lanes."""
     flips = set(toggled)
+    entries = arranged(items, buses)
+    keys = keys_of(items)
     lanes: list[Lane] = []
     passed = more = 0
     hidden_under: int | None = None  # inside a folded lane of this depth
-    for at, item in enumerate(items):
+    under: list[Entry] = []  # the lanes over this one, but for the rule's
+    for at, entry in enumerate(entries):
+        lane, key, item, bits = entry
+        while under and under[-1].item.depth >= item.depth:
+            under.pop()
+        over = [x.key for x in under]
+        if at > 0:
+            under.append(entry)
         if hidden_under is not None and item.depth > hidden_under:
             continue
         hidden_under = None
-        parts = at + 1 < len(items) and items[at + 1].depth > item.depth
-        starts_open = several and item.depth == 1
-        is_open = parts and (at == 0 or starts_open != (at in flips))
+        parts = at + 1 < len(entries) and entries[at + 1].item.depth > item.depth
+        starts_open = several and item.depth == 1 and lane >= 0
+        is_open = parts and (at == 0 or starts_open != (lane in flips))
         if parts and not is_open:
             hidden_under = item.depth
         if at > 0 and passed < skip:
@@ -173,8 +260,10 @@ def shown(
             more += 1
             continue
         lanes.append(Lane(
-            id=at, depth=item.depth, label=item.label, kind=item.kind,
+            id=lane, key=key, under=over, depth=item.depth, label=item.label, kind=item.kind,
             states=_states(item.truths), left=_values(item.left), right=_values(item.right),
+            bits=[LaneBit(key=keys[b], label=items[b].label, states=_states(items[b].truths))
+                  for b in bits] or None,
             folds=parts and at > 0, open=is_open,
         ))  # fmt: skip
     return lanes, more

@@ -22764,6 +22764,15 @@
           },
           "profile": {
             "$ref": "#/components/schemas/ProfileDefaults"
+          },
+          "lane_style": {
+            "type": "string",
+            "enum": [
+              "wave",
+              "filled"
+            ],
+            "title": "Lane Style",
+            "default": "wave"
           }
         },
         "additionalProperties": false,
@@ -39422,7 +39431,20 @@
           "id": {
             "type": "integer",
             "title": "Id",
-            "description": "Its place in the rule's whole tree (stable for a rule)"
+            "description": "Its place in the rule's whole tree; -1 - n: the request's bus n"
+          },
+          "key": {
+            "type": "string",
+            "title": "Key",
+            "description": "Its text; \"... #2\" on the second lane of the same text"
+          },
+          "under": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Under",
+            "description": "The keys of the lanes over it, but for the rule's own"
           },
           "depth": {
             "type": "integer",
@@ -39435,7 +39457,22 @@
           "states": {
             "type": "string",
             "title": "States",
-            "description": "One character a bar: 1 true, 0 false, - undecided"
+            "description": "One character a bar: 1 true, 0 false, - undecided (empty: a bus)"
+          },
+          "bits": {
+            "anyOf": [
+              {
+                "items": {
+                  "$ref": "#/components/schemas/LaneBit"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Bits",
+            "description": "A bus's lanes, the first the leftmost bit"
           },
           "kind": {
             "type": "string",
@@ -39514,6 +39551,8 @@
         "type": "object",
         "required": [
           "id",
+          "key",
+          "under",
           "depth",
           "label",
           "states",
@@ -39522,7 +39561,131 @@
           "open"
         ],
         "title": "Lane",
-        "description": "One condition over the bars."
+        "description": "One condition over the bars, or a bus of several."
+      },
+      "LaneBit": {
+        "properties": {
+          "key": {
+            "type": "string",
+            "title": "Key"
+          },
+          "label": {
+            "type": "string",
+            "title": "Label"
+          },
+          "states": {
+            "type": "string",
+            "title": "States"
+          }
+        },
+        "type": "object",
+        "required": [
+          "key",
+          "label",
+          "states"
+        ],
+        "title": "LaneBit",
+        "description": "A lane inside a bus."
+      },
+      "LaneBus": {
+        "properties": {
+          "lanes": {
+            "items": {
+              "type": "string",
+              "maxLength": 1200,
+              "minLength": 1
+            },
+            "type": "array",
+            "maxItems": 16,
+            "minItems": 2,
+            "title": "Lanes"
+          },
+          "format": {
+            "type": "string",
+            "enum": [
+              "bits",
+              "hex",
+              "count"
+            ],
+            "title": "Format",
+            "default": "bits"
+          },
+          "name": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 40,
+                "minLength": 1
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Name"
+          },
+          "color": {
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^#[0-9A-Fa-f]{6}$"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Color"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "lanes"
+        ],
+        "title": "LaneBus",
+        "description": "Lanes read as one value, in the rule's order from the left."
+      },
+      "LaneLook": {
+        "properties": {
+          "names": {
+            "additionalProperties": {
+              "type": "string",
+              "maxLength": 40,
+              "minLength": 1
+            },
+            "propertyNames": {
+              "maxLength": 1200,
+              "minLength": 1
+            },
+            "type": "object",
+            "maxProperties": 200,
+            "title": "Names"
+          },
+          "colors": {
+            "additionalProperties": {
+              "type": "string",
+              "pattern": "^#[0-9A-Fa-f]{6}$"
+            },
+            "propertyNames": {
+              "maxLength": 1200,
+              "minLength": 1
+            },
+            "type": "object",
+            "maxProperties": 200,
+            "title": "Colors"
+          },
+          "buses": {
+            "items": {
+              "$ref": "#/components/schemas/LaneBus"
+            },
+            "type": "array",
+            "maxItems": 12,
+            "title": "Buses"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "title": "LaneLook",
+        "description": "The names, colours and buses the user gave a rule's lanes (LK9b); the display's only."
       },
       "LaneMark": {
         "properties": {
@@ -39608,6 +39771,22 @@
             "title": "Skip",
             "description": "Open lanes passed over after the rule's (the next 11)",
             "default": 0
+          },
+          "buses": {
+            "items": {
+              "items": {
+                "type": "string",
+                "maxLength": 1200,
+                "minLength": 1
+              },
+              "type": "array",
+              "maxItems": 16,
+              "minItems": 2
+            },
+            "type": "array",
+            "maxItems": 12,
+            "title": "Buses",
+            "description": "The lanes read as one value, by their keys (a key the rule lacks is ignored)"
           }
         },
         "additionalProperties": false,
@@ -73198,12 +73377,23 @@
             },
             "type": "object",
             "title": "Last Style"
+          },
+          "lanes": {
+            "additionalProperties": {
+              "$ref": "#/components/schemas/LaneLook"
+            },
+            "propertyNames": {
+              "maxLength": 100
+            },
+            "type": "object",
+            "maxProperties": 100,
+            "title": "Lanes"
           }
         },
         "additionalProperties": false,
         "type": "object",
         "title": "Tools",
-        "description": "Settings > Indicators & drawings (DEF10, ADR 0139): the indicators dialog's favourites and\nrecently added, and the drawing tools' options, moved in from the browser."
+        "description": "Settings > Indicators & drawings (DEF10, ADR 0139): the indicators dialog's favourites and\nrecently added, the drawing tools' options, moved in from the browser, and the looks of the\nLogic analyzer's lanes."
       },
       "TrackIn": {
         "properties": {

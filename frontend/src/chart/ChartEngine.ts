@@ -452,10 +452,12 @@ export class ChartEngine {
   private readonly laneLayer = new LaneLayer(
     (index) => this.chart.timeScale().logicalToCoordinate(index as Logical),
     () => ({
-      accent: this.theme.line,
-      muted: this.theme.textMuted,
+      rule: this.theme.line,
+      wave: this.theme.wave,
+      undecided: this.theme.error,
       text: this.theme.text,
       warning: this.theme.warning,
+      font: this.theme.fontFamily,
     }),
   );
   /** What the lanes' pane was fitted to (its rows, the chart's height, the panes). */

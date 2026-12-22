@@ -25,6 +25,9 @@ export interface ChartTheme {
   compare3: string;
   /** Strategy signals: both entries on one bar. */
   warning: string;
+  /** The Logic analyzer (LK9b): a condition's line, and what is undecided. */
+  wave: string;
+  error: string;
   fontFamily: string;
 }
 
@@ -47,6 +50,8 @@ export const FALLBACK_THEME: ChartTheme = {
   compare2: '#ab47bc',
   compare3: '#00bcd4',
   warning: '#f7a600',
+  wave: '#2ebd59',
+  error: '#f23645',
   fontFamily: "-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Ubuntu, sans-serif",
 };
 
@@ -69,6 +74,8 @@ const TOKENS: Record<keyof ChartTheme, string> = {
   compare2: '--color-compare-2',
   compare3: '--color-compare-3',
   warning: '--color-warning',
+  wave: '--color-wave',
+  error: '--color-error',
   fontFamily: '--font-sans',
 };
 

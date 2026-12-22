@@ -7,6 +7,7 @@ import { MARKET_DATA_DEFAULTS, STORAGE_DEFAULTS } from './dataSettings.ts';
 import { jsonResponse, stubApi } from '../test/render.tsx';
 import { useDrawingStore } from './drawingStore.ts';
 import { useIndicatorPicks } from './indicatorPicksStore.ts';
+import { useLaneLooks } from './laneLooks.ts';
 import { useMyDefaults } from './myDefaultsStore.ts';
 import {
   appDefaults,
@@ -18,6 +19,7 @@ import {
   saveBackupDir,
   savedNow,
   startSettingsSync,
+  setDocument,
 } from './settingsSync.ts';
 import { useSettingsStore } from './settingsStore.ts';
 import { useThemeStore } from './themeStore.ts';
@@ -406,6 +408,7 @@ describe('settings sync (DEF0)', () => {
       last_tool: { lines: 'ray' },
       icon: 'flag',
       last_style: {},
+      lanes: {},
     });
     expect(localStorage.getItem('chartlab.indicatorPicks')).toBeNull();
     expect(localStorage.getItem('chartlab.drawingTools')).toBeNull();
@@ -540,6 +543,33 @@ describe('settings sync (DEF0)', () => {
     });
     off();
     expect(listener).toHaveBeenCalledOnce();
+  });
+
+  it('the lanes’ looks are saved whole: a key with dots, and a name taken off (LK9b)', async () => {
+    const server = backend(1);
+    stop = startSettingsSync();
+    await waitFor(() => {
+      expect(useThemeStore.getState().theme).toBe('dark');
+    });
+    const { setLook } = useLaneLooks.getState();
+    const look = { names: { 'RSI 14 < 45.00': 'Dip', 'b.c': 'B' }, colors: {}, buses: [] };
+    setLook('watcher:w1', look);
+    await waitFor(() => {
+      expect(server.settings.tools.lanes).toEqual({ 'watcher:w1': look });
+    });
+    setLook('watcher:w1', { ...look, names: { 'b.c': 'B' } });
+    await waitFor(() => {
+      expect(server.settings.tools.lanes?.['watcher:w1']?.names).toEqual({ 'b.c': 'B' });
+    });
+    setLook('watcher:w1', { ...look, names: {} });
+    await waitFor(() => {
+      expect(server.settings.tools.lanes).toEqual({});
+    });
+    // From the document, and no change of this window's.
+    const saved = { ...server.settings, tools: { ...server.settings.tools, lanes: { x: look } } };
+    setDocument(saved);
+    expect(useLaneLooks.getState().looks).toEqual({ x: look });
+    expect(changedPaths(saved, currentDocument())).toEqual([]);
   });
 
   it('the last look of a tool comes from the document and is not a change (SA1)', async () => {

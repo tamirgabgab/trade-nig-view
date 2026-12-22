@@ -2,7 +2,7 @@ import { expect, test, type Page } from '@playwright/test';
 
 import { demoStep, saveDemo } from './demo.ts';
 import { freshStart, openTab } from './fixtures.ts';
-import { GATE, LANES } from './guideWalk.ts';
+import { foldOf, GATE, LANES } from './guideWalk.ts';
 
 /**
  * Phase LK's demo (OP3): each round's steps on the E2E data, as the screen shows them.
@@ -424,7 +424,7 @@ test('demo LK9: the logic analyzer', async ({ page }) => {
       await page.keyboard.press('Alt+Shift+8');
       await page.getByRole('button', { name: `Logic analyzer: ${LANES.title} on AAPL` }).click();
       await expect(lane).toHaveCount(6);
-      await lanes.getByRole('button', { name: GATE }).click();
+      await foldOf(lanes, GATE).click();
       await expect(lane).toHaveCount(9);
       // Along the bars until one where the rule became true and stayed quiet.
       const mark = lanes.locator('[data-mark]');

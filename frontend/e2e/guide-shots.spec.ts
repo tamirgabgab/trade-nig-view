@@ -14,7 +14,7 @@ import {
   reload,
 } from './fixtures.ts';
 import { TRADE } from './followUpTrade.ts';
-import { GATE, LANES, measure, undo, WATCHER } from './guideWalk.ts';
+import { foldOf, GATE, LANES, measure, undo, WATCHER } from './guideWalk.ts';
 import { LEDGER_CSV, seedLedger, seedYearEnd } from './ledgerSeed.ts';
 import { stubLessons } from './lessonsStub.ts';
 
@@ -197,7 +197,7 @@ test('the Logic analyzer', async ({ page }) => {
     await page.getByRole('tab', { name: 'Watchers' }).click();
     await page.getByRole('button', { name: `Logic analyzer: ${LANES.title}` }).click();
     const lanes = page.getByRole('region', { name: 'Logic analyzer' });
-    await lanes.getByRole('button', { name: GATE }).click();
+    await foldOf(lanes, GATE).click();
     await expect(lanes.locator('[data-lane]')).toHaveCount(9);
     await page.mouse.move(0, 0);
     await page.screenshot(shot('logic-analyzer'));

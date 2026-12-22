@@ -73,6 +73,10 @@ export const LANES = {
   },
 };
 
+/** A lane's name in the Logic analyzer, the button that folds or opens it. */
+export const foldOf = (lanes: Locator, name: string): Locator =>
+  lanes.locator('[data-lane] button:not([aria-haspopup])').filter({ hasText: name });
+
 /** The named containers that key a control, so the interval "1 day" and the range "1 day" differ. */
 const CONTAINERS = new Set([
   'toolbar',
