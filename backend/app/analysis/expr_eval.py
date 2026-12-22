@@ -124,7 +124,7 @@ Bar :math:`t` reads bars :math:`\le t` only.
 from __future__ import annotations
 
 from collections.abc import Callable, Iterator, Mapping, Sequence
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from datetime import date
 from functools import cache
 from typing import Literal
@@ -1033,6 +1033,40 @@ def compile_node(tree: Node, interval: Interval) -> Compiled:
         max(p.lookback, c.history + p.window),
         p.run,
     )
+
+
+class Probes(_Compiler):
+    """A parsed expression with every part of it that has a value of its own (LK12's blocks): what
+    a function reads as a series, not the numbers and words it takes as they are written (a
+    length, a weight, an indicator's parameters). The whole runs once and each part's values on a
+    window are kept from that run, so 200 parts cost what the expression does."""
+
+    def __init__(self, tree: Node, interval: Interval) -> None:
+        super().__init__(interval)
+        self.parts: dict[int, Part] = {}  # by the node's id()
+        self.window = slice(0)
+        self.seen: dict[int, FloatArray] = {}
+        self.part(tree)
+
+    def part(self, node: Node) -> Part:
+        whole, at = super().part(node), id(node)
+
+        def run(c: Context) -> FloatArray:
+            y = whole.run(c)
+            self.seen[at] = _clean(y[self.window].copy())
+            return y
+
+        self.parts[at] = replace(whole, run=run)
+        return self.parts[at]
+
+    def values(self, ctx: Context, window: slice) -> dict[int, FloatArray]:
+        """Each part's values on the bars of ``window``, as it has them compiled alone."""
+        self.window = window
+        with np.errstate(all="ignore"):
+            for at, p in reversed(self.parts.items()):  # the whole was compiled last
+                if at not in self.seen:  # or read by a comparison another way (``against``)
+                    p.run(ctx)
+        return self.seen
 
 
 #: The key of an expression's series among a row's operands (fields have no "=").

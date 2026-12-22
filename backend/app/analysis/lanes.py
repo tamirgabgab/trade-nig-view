@@ -41,7 +41,6 @@ from pydantic import BaseModel, Field
 
 from app.analysis.board import Series, read_rule
 from app.analysis.watch import (
-    UNDECIDED,
     Int8Array,
     RuleInputs,
     Swallowed,
@@ -50,6 +49,7 @@ from app.analysis.watch import (
     fell_short,
     holding,
     step,
+    truths_of,
     verdicts,
 )
 from app.display import Kind, fmt, plural
@@ -129,10 +129,6 @@ class Firing(NamedTuple):
     cooldown: int = 0
 
 
-def _truths(v: Int8Array) -> FloatArray:
-    return np.where(v == UNDECIDED, np.nan, v)
-
-
 def lanes_of(
     filters: ScreenFilters,
     inputs: RuleInputs,
@@ -166,10 +162,10 @@ def lanes_of(
         return under[0], v
     several = len(groups) > 1
     out = [Item(0, "Rule" if several else f"Rule: {rule.groups[0].label}", "count",
-                _truths(v)[window])]  # fmt: skip
+                truths_of(v)[window])]  # fmt: skip
     for group, held, items in zip(rule.groups, groups, under, strict=True):
         if several:
-            out.append(Item(1, group.label, "count", _truths(held)[window]))
+            out.append(Item(1, group.label, "count", truths_of(held)[window]))
         out += [i._replace(depth=i.depth + 1 + several) for i in items]
     return out, v
 

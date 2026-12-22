@@ -15096,6 +15096,51 @@
         }
       }
     },
+    "/api/schematic": {
+      "post": {
+        "tags": [
+          "schematic"
+        ],
+        "summary": "Gate Schematic",
+        "description": "A rule's blocks and wires, and the blocks' values (module docstring).",
+        "operationId": "gate_schematic_api_schematic_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SchematicRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SchematicResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "No such alert or symbol (problem+json)"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/notify": {
       "get": {
         "tags": [
@@ -21112,6 +21157,124 @@
         ],
         "title": "BettermentPresetOut"
       },
+      "Block": {
+        "properties": {
+          "op": {
+            "type": "string",
+            "title": "Op",
+            "description": "The operator's or the function's name in the language, or $name"
+          },
+          "label": {
+            "type": "string",
+            "title": "Label"
+          },
+          "text": {
+            "type": "string",
+            "title": "Text",
+            "description": "The whole of it, in the language's words"
+          },
+          "kind": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "price",
+                  "percent",
+                  "fraction",
+                  "money",
+                  "ratio",
+                  "number",
+                  "bps",
+                  "stat",
+                  "fx",
+                  "quantity",
+                  "count",
+                  "volume"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Kind",
+            "description": "How its values are written (null: a true/false)"
+          },
+          "pins": {
+            "items": {
+              "$ref": "#/components/schemas/Pin"
+            },
+            "type": "array",
+            "title": "Pins"
+          },
+          "places": {
+            "items": {
+              "$ref": "#/components/schemas/Place"
+            },
+            "type": "array",
+            "title": "Places"
+          },
+          "states": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "States",
+            "description": "A true/false: a character a bar, 1, 0 or - (undecided)"
+          },
+          "values": {
+            "anyOf": [
+              {
+                "items": {
+                  "anyOf": [
+                    {
+                      "type": "number"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Values",
+            "description": "A number: one a bar"
+          },
+          "names": {
+            "anyOf": [
+              {
+                "additionalProperties": {
+                  "type": "string"
+                },
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Names",
+            "description": "A regime's or a sector's name, by its value"
+          }
+        },
+        "type": "object",
+        "required": [
+          "op",
+          "label",
+          "text",
+          "kind",
+          "pins",
+          "places"
+        ],
+        "title": "Block",
+        "description": "A part of the rule with a value on every bar."
+      },
       "BoardCalibration": {
         "properties": {
           "model": {
@@ -23099,6 +23262,27 @@
         "type": "object",
         "title": "Channels",
         "description": "Where one kind of alert rings (NT1): the app's message, its sound and the browser's\nnotification (each also needs General's own switch), and Telegram."
+      },
+      "ChartBar": {
+        "properties": {
+          "time": {
+            "type": "integer",
+            "minimum": 0.0,
+            "title": "Time",
+            "description": "UTC epoch seconds of its start"
+          },
+          "interval": {
+            "$ref": "#/components/schemas/Interval"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "time",
+          "interval"
+        ],
+        "title": "ChartBar",
+        "description": "A bar of the chart: a replay's own, or the one a reading ends at."
       },
       "ChartMarks": {
         "properties": {
@@ -54631,6 +54815,93 @@
         ],
         "title": "PendingOut"
       },
+      "Pin": {
+        "properties": {
+          "block": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Block",
+            "description": "The block whose value comes in"
+          },
+          "text": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Text",
+            "description": "No wire: the value as written"
+          },
+          "read": {
+            "type": "boolean",
+            "title": "Read",
+            "description": "Read bar by bar; false: a parameter, in the block's label"
+          },
+          "role": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Role",
+            "description": "What the block calls it, or its weight"
+          },
+          "key": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Key",
+            "description": "The parameter's name, when written with it"
+          }
+        },
+        "type": "object",
+        "required": [
+          "read"
+        ],
+        "title": "Pin",
+        "description": "What a block takes: a wire from another block, or a value written in the rule."
+      },
+      "Place": {
+        "properties": {
+          "line": {
+            "type": "integer",
+            "title": "Line"
+          },
+          "start": {
+            "type": "integer",
+            "title": "Start"
+          },
+          "end": {
+            "type": "integer",
+            "title": "End"
+          }
+        },
+        "type": "object",
+        "required": [
+          "line",
+          "start",
+          "end"
+        ],
+        "title": "Place",
+        "description": "Where a block stands in the rule's text."
+      },
       "PlanAlerts": {
         "properties": {
           "alerts": {
@@ -55044,7 +55315,7 @@
           "at": {
             "anyOf": [
               {
-                "$ref": "#/components/schemas/ReplayBar"
+                "$ref": "#/components/schemas/ChartBar"
               },
               {
                 "type": "null"
@@ -58318,7 +58589,8 @@
                 "board",
                 "portfolio",
                 "today",
-                "plane"
+                "plane",
+                "schematic"
               ]
             },
             "type": "array",
@@ -59986,27 +60258,6 @@
           "balloon"
         ],
         "title": "Repayment"
-      },
-      "ReplayBar": {
-        "properties": {
-          "time": {
-            "type": "integer",
-            "minimum": 0.0,
-            "title": "Time",
-            "description": "UTC epoch seconds of its start"
-          },
-          "interval": {
-            "$ref": "#/components/schemas/Interval"
-          }
-        },
-        "additionalProperties": false,
-        "type": "object",
-        "required": [
-          "time",
-          "interval"
-        ],
-        "title": "ReplayBar",
-        "description": "The chart's bar a replay stands at."
       },
       "Report": {
         "properties": {
@@ -64893,6 +65144,143 @@
           "rate"
         ],
         "title": "ScheduleRow"
+      },
+      "SchematicRequest": {
+        "properties": {
+          "of": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/WatcherLanes"
+              },
+              {
+                "$ref": "#/components/schemas/ExpressionLanes"
+              }
+            ],
+            "title": "Of",
+            "discriminator": {
+              "propertyName": "kind",
+              "mapping": {
+                "expression": "#/components/schemas/ExpressionLanes",
+                "watcher": "#/components/schemas/WatcherLanes"
+              }
+            }
+          },
+          "symbol": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 20,
+                "minLength": 1
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Symbol",
+            "description": "Null: an expression's drawing alone"
+          },
+          "to": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ChartBar"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The last bar (missing: the newest)"
+          },
+          "start": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Start",
+            "description": "The first bar: UTC epoch seconds (missing: the last alone)"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "of"
+        ],
+        "title": "SchematicRequest"
+      },
+      "SchematicResponse": {
+        "properties": {
+          "interval": {
+            "$ref": "#/components/schemas/Interval",
+            "description": "The bars read (a watcher's own)"
+          },
+          "adjusted": {
+            "type": "boolean",
+            "title": "Adjusted",
+            "description": "Read on dividend-adjusted prices"
+          },
+          "extended": {
+            "type": "boolean",
+            "title": "Extended",
+            "description": "Read on the extended hours' bars too"
+          },
+          "time": {
+            "items": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "integer"
+                }
+              ]
+            },
+            "type": "array",
+            "title": "Time",
+            "description": "The bars of the values, as /api/bars gives their times (empty: no values)"
+          },
+          "closed": {
+            "type": "integer",
+            "title": "Closed",
+            "description": "How many of them have closed (the newest may be forming)"
+          },
+          "lines": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Lines",
+            "description": "The rule's text, a line a row"
+          },
+          "blocks": {
+            "items": {
+              "$ref": "#/components/schemas/Block"
+            },
+            "type": "array",
+            "title": "Blocks",
+            "description": "Each after the blocks it reads"
+          },
+          "root": {
+            "type": "integer",
+            "title": "Root",
+            "description": "The block that is the whole rule"
+          }
+        },
+        "type": "object",
+        "required": [
+          "interval",
+          "adjusted",
+          "extended",
+          "time",
+          "closed",
+          "lines",
+          "blocks",
+          "root"
+        ],
+        "title": "SchematicResponse"
       },
       "ScoreboardResponse": {
         "properties": {

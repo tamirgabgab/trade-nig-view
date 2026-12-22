@@ -5481,6 +5481,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/schematic": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Gate Schematic
+         * @description A rule's blocks and wires, and the blocks' values (module docstring).
+         */
+        post: operations["gate_schematic_api_schematic_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/notify": {
         parameters: {
             query?: never;
@@ -8131,6 +8151,50 @@ export interface components {
             note: string;
             spec: components["schemas"]["BettermentIn"];
         };
+        /**
+         * Block
+         * @description A part of the rule with a value on every bar.
+         */
+        Block: {
+            /**
+             * Op
+             * @description The operator's or the function's name in the language, or $name
+             */
+            op: string;
+            /** Label */
+            label: string;
+            /**
+             * Text
+             * @description The whole of it, in the language's words
+             */
+            text: string;
+            /**
+             * Kind
+             * @description How its values are written (null: a true/false)
+             */
+            kind: ("price" | "percent" | "fraction" | "money" | "ratio" | "number" | "bps" | "stat" | "fx" | "quantity" | "count" | "volume") | null;
+            /** Pins */
+            pins: components["schemas"]["Pin"][];
+            /** Places */
+            places: components["schemas"]["Place"][];
+            /**
+             * States
+             * @description A true/false: a character a bar, 1, 0 or - (undecided)
+             */
+            states?: string | null;
+            /**
+             * Values
+             * @description A number: one a bar
+             */
+            values?: (number | null)[] | null;
+            /**
+             * Names
+             * @description A regime's or a sector's name, by its value
+             */
+            names?: {
+                [key: string]: string;
+            } | null;
+        };
         /** BoardCalibration */
         BoardCalibration: {
             /** Model */
@@ -8960,6 +9024,18 @@ export interface components {
              * @default true
              */
             telegram: boolean;
+        };
+        /**
+         * ChartBar
+         * @description A bar of the chart: a replay's own, or the one a reading ends at.
+         */
+        ChartBar: {
+            /**
+             * Time
+             * @description UTC epoch seconds of its start
+             */
+            time: number;
+            interval: components["schemas"]["Interval"];
         };
         /**
          * ChartMarks
@@ -23163,6 +23239,49 @@ export interface components {
              */
             limit?: number | null;
         };
+        /**
+         * Pin
+         * @description What a block takes: a wire from another block, or a value written in the rule.
+         */
+        Pin: {
+            /**
+             * Block
+             * @description The block whose value comes in
+             */
+            block?: number | null;
+            /**
+             * Text
+             * @description No wire: the value as written
+             */
+            text?: string | null;
+            /**
+             * Read
+             * @description Read bar by bar; false: a parameter, in the block's label
+             */
+            read: boolean;
+            /**
+             * Role
+             * @description What the block calls it, or its weight
+             */
+            role?: string | null;
+            /**
+             * Key
+             * @description The parameter's name, when written with it
+             */
+            key?: string | null;
+        };
+        /**
+         * Place
+         * @description Where a block stands in the rule's text.
+         */
+        Place: {
+            /** Line */
+            line: number;
+            /** Start */
+            start: number;
+            /** End */
+            end: number;
+        };
         /** PlanAlerts */
         PlanAlerts: {
             /** Alerts */
@@ -23372,7 +23491,7 @@ export interface components {
              */
             bars: number;
             /** @description Nothing after this bar's close is read (missing: up to now) */
-            at?: components["schemas"]["ReplayBar"] | null;
+            at?: components["schemas"]["ChartBar"] | null;
         };
         /** PlaneResponse */
         PlaneResponse: {
@@ -24973,7 +25092,7 @@ export interface components {
              */
             names: boolean;
             /** Pinned */
-            pinned?: ("watchlist" | "data" | "objects" | "alerts" | "scan" | "desk" | "stats" | "forecast" | "volatility" | "regime" | "risk" | "tradeplan" | "equity" | "news" | "strategy" | "quality" | "gaps" | "chat" | "learn" | "calendar" | "screener" | "board" | "portfolio" | "today" | "plane")[];
+            pinned?: ("watchlist" | "data" | "objects" | "alerts" | "scan" | "desk" | "stats" | "forecast" | "volatility" | "regime" | "risk" | "tradeplan" | "equity" | "news" | "strategy" | "quality" | "gaps" | "chat" | "learn" | "calendar" | "screener" | "board" | "portfolio" | "today" | "plane" | "schematic")[];
         };
         /** RankingOut */
         RankingOut: {
@@ -25740,18 +25859,6 @@ export interface components {
          * @enum {string}
          */
         Repayment: "spitzer" | "equal_principal" | "grace" | "balloon";
-        /**
-         * ReplayBar
-         * @description The chart's bar a replay stands at.
-         */
-        ReplayBar: {
-            /**
-             * Time
-             * @description UTC epoch seconds of its start
-             */
-            time: number;
-            interval: components["schemas"]["Interval"];
-        };
         /** Report */
         Report: {
             /**
@@ -28020,6 +28127,63 @@ export interface components {
              * @description Balance-weighted yearly rate of the month
              */
             rate: number;
+        };
+        /** SchematicRequest */
+        SchematicRequest: {
+            /** Of */
+            of: components["schemas"]["WatcherLanes"] | components["schemas"]["ExpressionLanes"];
+            /**
+             * Symbol
+             * @description Null: an expression's drawing alone
+             */
+            symbol?: string | null;
+            /** @description The last bar (missing: the newest) */
+            to?: components["schemas"]["ChartBar"] | null;
+            /**
+             * Start
+             * @description The first bar: UTC epoch seconds (missing: the last alone)
+             */
+            start?: number | null;
+        };
+        /** SchematicResponse */
+        SchematicResponse: {
+            /** @description The bars read (a watcher's own) */
+            interval: components["schemas"]["Interval"];
+            /**
+             * Adjusted
+             * @description Read on dividend-adjusted prices
+             */
+            adjusted: boolean;
+            /**
+             * Extended
+             * @description Read on the extended hours' bars too
+             */
+            extended: boolean;
+            /**
+             * Time
+             * @description The bars of the values, as /api/bars gives their times (empty: no values)
+             */
+            time: (string | number)[];
+            /**
+             * Closed
+             * @description How many of them have closed (the newest may be forming)
+             */
+            closed: number;
+            /**
+             * Lines
+             * @description The rule's text, a line a row
+             */
+            lines: string[];
+            /**
+             * Blocks
+             * @description Each after the blocks it reads
+             */
+            blocks: components["schemas"]["Block"][];
+            /**
+             * Root
+             * @description The block that is the whole rule
+             */
+            root: number;
         };
         /** ScoreboardResponse */
         ScoreboardResponse: {
@@ -45474,6 +45638,46 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["PlaneResponse"];
+                };
+            };
+            /** @description No such alert or symbol (problem+json) */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    gate_schematic_api_schematic_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SchematicRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SchematicResponse"];
                 };
             };
             /** @description No such alert or symbol (problem+json) */
