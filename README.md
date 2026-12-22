@@ -670,6 +670,10 @@ user's machine.
   panel tab, with ANSI gates, a box for each comparison, indicator and flip-flop, and every wire with its value on the
   bar under the crosshair (green 1, 0, a dashed red x where undecided). A click on a block marks its part of the text
   and back; parts fold, and a large rule starts folded. The expression editor draws the same under its text as you type.
+- An expression changed as a drawing (LK13, ADR 0237): in the full editor a click on an input or a wire opens a list of
+  what fits there, a wire is dragged from a block to an input, and the marked block's operator and parameters are under the
+  drawing. A block taken out leaves an empty input, and the text follows once the drawing is whole; one undo goes over
+  both. **Edit a copy** opens a watcher's whole rule in its form and saves a new one, the original paused.
 - The research agent (NT7, ADR 0170): Sectors › Agent searches a closed space of conditions (an output against a
   level or another output, a cross, a z-score, rising or falling, weekdays and months, QB8's features; Claude can
   narrow it from a goal in words, never seeing data) on a set, tests the best on a holdout the search never sees

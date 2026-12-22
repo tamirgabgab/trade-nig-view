@@ -1057,7 +1057,8 @@ conditions seen as lanes, a phase plane and a gate editor. Every existing number
   since an event, edges, a delay range and a guard in a sequence (2026-12-22, ADR 0230)
 - [x] LK12 — The gate schematic: a watcher's rule or an expression as gates and wires, each with its value under the
   crosshair, 1:1 with its text, beside the chart and in the expression editor (a view, 2026-12-22, ADR 0233)
-- [ ] LK13 — The gate schematic edited: blocks added, connected and removed, the text the source of truth
+- [x] LK13 — The gate schematic edited: blocks added, connected, changed and removed in the full editor with one undo
+  over the drawing and the text; a watcher edited as a copy (2026-12-22, ADR 0237)
 - [ ] LK14 — State machines: named states, transitions, time limits; a watcher on a state, each symbol's state on the board
 - [ ] LK15 — State machines seen: the live diagram, a lane of states, and the coverage over the history
 - [ ] LK16 — The close: learn pages, the guide, the review, one combined demo

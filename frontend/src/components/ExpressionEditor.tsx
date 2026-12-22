@@ -150,6 +150,7 @@ export function ExpressionEditor({
     >
       <div
         className={styles.body}
+        tabIndex={-1} // a click between its fields keeps the keys here
         onKeyDown={(e) => {
           // A letter on a block is not the app's symbol search under the editor.
           const bare = !e.ctrlKey && !e.metaKey && !e.altKey;

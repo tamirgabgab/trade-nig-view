@@ -1,6 +1,6 @@
-import { expect, type Locator, type Page, test } from '@playwright/test';
+import { expect, type Page, test } from '@playwright/test';
 
-import { expectAccessible, freshStart, openTab } from './fixtures.ts';
+import { block, expectAccessible, freshStart, openTab } from './fixtures.ts';
 import { LANES } from './guideWalk.ts';
 
 // LK13 (ADR 0237): an expression is changed as a drawing, and its text follows.
@@ -44,11 +44,6 @@ async function pick(page: Page, words: string) {
   await page.keyboard.press('Enter');
   await expect(search).toBeHidden();
 }
-
-const block = (drawing: Locator, text: string) =>
-  drawing
-    .locator('[data-block]')
-    .filter({ has: drawing.page().locator(`title:text-is("${text}")`) });
 
 test('LK13: a rule drawn from nothing: the lists, a wire, the block’s line, undo', async ({
   page,

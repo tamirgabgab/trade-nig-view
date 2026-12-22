@@ -52,6 +52,10 @@
   max-height: 85vh;
 }
 
+.body:focus {
+  outline: none;
+}
+
 .body {
   display: flex;
   flex-direction: column;

@@ -1,5 +1,5 @@
 import AxeBuilder from '@axe-core/playwright';
-import { expect, type Page } from '@playwright/test';
+import { expect, type Locator, type Page } from '@playwright/test';
 /**
  * Reads the synthetic e2e fixtures (e2e/data) so the tests check the legend against the source
  * CSV rather than against hard-coded numbers (the golden model of the smoke test).
@@ -276,3 +276,9 @@ export async function openLearnPage(page: Page, query: string) {
   ).toBeVisible();
   await page.keyboard.press('Enter');
 }
+
+/** A block of a rule's schematic (LK12), by its own text. */
+export const block = (drawing: Locator, text: string) =>
+  drawing
+    .locator('[data-block]')
+    .filter({ has: drawing.page().locator(`title:text-is("${text}")`) });

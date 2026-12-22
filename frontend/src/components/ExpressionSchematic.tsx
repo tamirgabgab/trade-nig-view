@@ -106,12 +106,15 @@ export function ExpressionSchematic({
   const [opened, setOpened] = useState<PinRef | null>(null);
   const box = useRef<HTMLDivElement>(null);
   const refocus = useRef(false);
-  // A change made in the drawing leaves the focus there, on the block that it marked.
+  // A change made in the drawing leaves the focus there, on the block that it marked; so does an
+  // undo that takes the focused block away, or the next key would be the chart's.
   useEffect(() => {
-    if (!refocus.current || !current) return;
-    refocus.current = false;
+    if (!current) return;
     const on = document.activeElement;
-    if (on === null || on === document.body || on.closest('[data-block], [data-pin]') !== null)
+    const lost = on === null || on === document.body;
+    const here = refocus.current && on?.closest('[data-block], [data-pin]') != null;
+    refocus.current = false;
+    if (lost || here)
       box.current?.querySelector<SVGGElement>('[data-block][tabindex="0"]')?.focus();
   }, [key, current]);
 

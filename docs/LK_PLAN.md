@@ -1,6 +1,6 @@
 # Phase LK — Looking differently: new indicators, gates and the conditions seen (plan)
 
-- Status: **in progress** (2026-12-22): LK1 to LK12 done (`docs/ROADMAP.md`).
+- Status: **in progress** (2026-12-22): LK1 to LK13 done (`docs/ROADMAP.md`).
 - Asked for by the user on 2026-12-21: more indicators that look at a stock another way and can be followed, and
   better alerts on several indicators at once (logic gates and mathematics over indicators, numbers and a visual
   that shows when the conditions cross). Of 19 proposals the user picked 13: 1, 2, 3, 4, 6, 8 (indicators), 9, 10,
@@ -106,3 +106,14 @@ All five as recommended.
   passes a column has a place in it, heights by pooling neighbours, a track for each turning wire.
 - **A rule of more than 30 blocks** starts with its deep parts folded.
 - ADR 0233 has the reasons.
+
+## Design (LK13)
+- **The page never writes the language.** `POST /api/schematic/edit` takes a draft and one change and answers the texts
+  after it; `analysis/schematic_edit.py` changes the blocks and writes the expression from them.
+- **A draft is texts:** the expression, with `_number` and `_truth` for the empty pins, and one text for each loose part. No
+  other compile knows those names, so nothing unfinished can be saved.
+- **The pin's list** is `GET /api/schematic/blocks` (`analysis/blocks.py`): texts with empty pins, so what each gives and takes
+  is the compiler's answer.
+- **One undo** over the typing and the drawing (`useExpressionDraft.ts`).
+- **A watcher is copied** through its own form, which can pause the original.
+- ADR 0237 has the reasons.

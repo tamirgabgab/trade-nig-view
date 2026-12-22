@@ -1,6 +1,6 @@
 import { expect, type Locator, type Page, test } from '@playwright/test';
 
-import { expectAccessible, freshStart, openTab } from './fixtures.ts';
+import { block, expectAccessible, freshStart, openTab } from './fixtures.ts';
 import { LANES } from './guideWalk.ts';
 
 // LK12 (ADR 0233): a rule as gates and wires, each with its value on a bar.
@@ -31,12 +31,6 @@ async function draw(page: Page, text: string) {
 }
 
 const blocks = (drawing: Locator) => drawing.locator('[data-block]');
-/** A block's button, named by its text and its value. */
-const block = (drawing: Locator, text: string) =>
-  drawing
-    .locator('[data-block]')
-    .filter({ has: drawing.page().locator(`title:text-is("${text}")`) });
-
 test('LK12: an expression as gates: their values under the crosshair, its text, zoom', async ({
   page,
 }) => {
