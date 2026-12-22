@@ -28,7 +28,7 @@ export interface DriftCandle {
   speed: number;
 }
 
-export function candleField(count = 28, seed = 11): DriftCandle[] {
+export function candleField(count = 18, seed = 11): DriftCandle[] {
   const rand = random(seed);
   return Array.from({ length: count }, () => {
     const up = rand() < 0.55;
@@ -36,8 +36,9 @@ export function candleField(count = 28, seed = 11): DriftCandle[] {
       x: rand(),
       y: rand(),
       up,
-      body: 0.03 + 0.06 * rand(),
-      wick: 0.02 + 0.04 * rand(),
+      // Twice the first size (ER1, Q2): seen at the 12 % cap, fewer so the field stays calm.
+      body: 0.06 + 0.12 * rand(),
+      wick: 0.04 + 0.08 * rand(),
       speed: (0.006 + 0.012 * rand()) * (up ? -1 : 1),
     };
   });

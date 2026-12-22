@@ -287,6 +287,12 @@ export function AppearanceSettings() {
           ))}
         </select>
       </div>
+      {settings.backdrop === 'ghost' && (
+        <p className={styles.hint}>Decorative: the whole history, not on the time axis.</p>
+      )}
+      {settings.backdrop === 'ticker' && (
+        <p className={styles.hint}>One tape, on the active chart, under the volume.</p>
+      )}
       {settings.backdrop === 'image' && (
         <div className={styles.image}>
           <div className={styles.imageRow}>

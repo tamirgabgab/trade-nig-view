@@ -387,7 +387,7 @@ on the E2E fixtures). The two questions left unanswered took the recommended opt
 
 ## Phase ER — Appearance and backgrounds (planned 2026-12-22)
 
-- Status: **in progress.** ER0 done (2026-12-22, ADR 0220). Asked for by the user on 2026-12-22: a broad UX/UI review of
+- Status: **in progress.** ER0 done (2026-12-22, ADR 0220); ER1 done (2026-12-22, ADR 0223). Asked for by the user on 2026-12-22: a broad UX/UI review of
   how the app looks and of its backgrounds, with fixes and additions. The user named the phase ER and asked for its
   rounds and a model for each to be written here.
 - Rounds: ER0 to ER7; sizes and models in [ER: rounds](#er-rounds). One round per session unless the user decides
@@ -546,3 +546,6 @@ Models: Opus 5.6 and Sonnet 5.6 are the newest; if 5.6 is not offered, 5.5 at th
 - **Before ER0 (2026-12-22).** Q7: fill only (option A, the recommendation), chosen from two mock-ups of Markets and
   the top bar in Dark and Light. The look matrix: a spec and its own scripts, `scripts/look-matrix.ps1` / `.sh`
   (the recommendation), so the user can run it on Windows too.
+- **Before ER1 (2026-12-22), all four the recommendation.** The tape's band: at the bottom, under the volume. A grid:
+  the tape on the active chart only. Q2: keep the 12 % cap, and make the candles larger rather than stronger. Q8: keep
+  Ghost, softened and described as decorative.

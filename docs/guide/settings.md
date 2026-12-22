@@ -85,10 +85,12 @@ The background picture of **My image** stays in this browser only (it is large).
   loss text:** **Normal** or **Bold**. **Correlation colors:** **Blue and orange** (the default) or **Purple and
   teal**; with blue and orange gains, correlation takes purple and teal by itself.
 - **Chart background:** **Solid**, **Gradient**, **Topographic lines**, **Ghost history** (the symbol's weekly
-  closes as a faint silhouette, cut at a replay's cursor), **My image** (a picture of yours, picked with **Choose an
+  closes as a soft silhouette, cut at a replay's cursor: decorative, the whole history stretched to the chart's
+  width, not on its time axis), **My image** (a picture of yours, picked with **Choose an
   image…** (then **Replace the image…**) and dropped with **Remove image**, with **Dim** and **Blur**, kept in this
   browser and never uploaded), and three animated ones, **Drifting candles (animated)**,
-  **Ticker tape (animated)** (the watchlist's prices) and **Aurora (animated)**, which pause when the tab is
+  **Ticker tape (animated)** (the watchlist's prices in a band under the volume, left of the price scale, on the
+  active chart only; none in a replay) and **Aurora (animated)**, which pause when the tab is
   hidden or a replay plays and stand still when motion is reduced (**Motion**).
 - **Symbol watermark:** the symbol and interval written large behind the bars (not on a grid's small charts). A
   synthetic symbol always says so.

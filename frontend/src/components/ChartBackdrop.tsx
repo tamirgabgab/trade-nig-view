@@ -1,6 +1,7 @@
 import { useMemo } from 'react';
 
 import { useWeeklyHistory, type Bar } from '../api/bars.ts';
+import type { ChartEngine } from '../chart/ChartEngine.ts';
 import { useBackdropImageStore } from '../store/backdropImageStore.ts';
 import { useSettingsStore } from '../store/settingsStore.ts';
 import { dayChange, ghostCloses, ghostPath, pulseAlpha, topoPaths } from './backdrop.ts';
@@ -23,11 +24,14 @@ export function ChartBackdrop({
   symbol,
   adjusted,
   zone,
+  engine,
 }: {
   bars: readonly Bar[];
   symbol: string;
   adjusted: boolean;
   zone: string;
+  /** The active chart's engine, for the Ticker's band (one tape in a grid, ER1); else null. */
+  engine: ChartEngine | null;
 }) {
   const backdrop = useSettingsStore((st) => st.backdrop);
   const pulse = useSettingsStore((st) => st.pulse);
@@ -79,7 +83,7 @@ export function ChartBackdrop({
         </svg>
       )}
       {(backdrop === 'candles' || backdrop === 'ticker' || backdrop === 'aurora') && (
-        <AnimatedBackdrop kind={backdrop} />
+        <AnimatedBackdrop kind={backdrop} engine={engine} />
       )}
       {change !== null && change !== 0 && (
         <div

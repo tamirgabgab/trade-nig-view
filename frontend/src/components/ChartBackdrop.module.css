@@ -1,4 +1,5 @@
-/* Behind the chart's transparent canvas, inside its isolated host (ChartView). */
+/* Behind the chart's transparent canvas, inside its isolated host (ChartView). Every background
+   stays at about 12 % or less, so the bars read first (.ux-profile.md). */
 .backdrop {
   position: absolute;
   inset: 0;
@@ -11,7 +12,7 @@
 .gradient {
   background: linear-gradient(
     to bottom,
-    color-mix(in srgb, var(--color-accent) 9%, var(--color-bg)),
+    color-mix(in srgb, var(--color-accent) 12%, var(--color-bg)),
     var(--color-bg) 70%
   );
 }
@@ -47,7 +48,9 @@
 
 .ghost {
   fill: var(--color-text-muted);
-  opacity: 0.08;
+  opacity: 0.06;
+  /* Soft, so the stretched history does not read as a series on the time axis (ER1, Q8). */
+  filter: blur(3px);
 }
 
 /* Market pulse: a soft wash from the top, green or red by the day's change (opacity set inline). */

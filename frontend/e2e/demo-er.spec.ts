@@ -2,6 +2,7 @@ import { expect, test } from '@playwright/test';
 
 import { demoStep, saveDemo } from './demo.ts';
 import { freshStart } from './fixtures.ts';
+import { BAND, expectTapeInBand, geometry, ticker } from './tapeBand.ts';
 
 /**
  * Phase ER's demo (OP3): each round's steps on the E2E data, as the screen shows them.
@@ -36,6 +37,53 @@ test('one selected state: filled, no frame (ER0)', async ({ page }) => {
       const segment = await chosen.evaluate(look);
       expect(segment.frame).toBe('rgba(0, 0, 0, 0)');
       expect(segment.fill).toBe((await current.evaluate(look)).fill);
+    },
+  );
+});
+
+test('the chart backgrounds fixed: the tape in its band, one per grid, Ghost said decorative (ER1)', async ({
+  page,
+}) => {
+  await freshStart(page);
+  await ticker(page);
+  await expect(page.getByLabel('Price legend').locator('[data-field="C"]')).toBeVisible();
+
+  await demoStep(
+    page,
+    '1777',
+    'Ticker tape: the watchlist runs in a band under the volume, cut before the price scale',
+    async () => {
+      await expectTapeInBand(page.locator('main'));
+    },
+  );
+
+  await demoStep(
+    page,
+    '1778',
+    'Four charts: one tape, on the active chart, and it moves with it',
+    async () => {
+      await page.getByRole('button', { name: /^Chart grid: / }).click();
+      await page.getByRole('menuitemradio', { name: 'Four charts' }).click();
+      const chart = (n: number) =>
+        page.getByRole('group', { name: new RegExp(`^Chart ${String(n)}:`) });
+      await expectTapeInBand(chart(1));
+      await chart(3).getByTestId('chart-canvas').click();
+      await expectTapeInBand(chart(3));
+      await expect.poll(async () => (await geometry(chart(1), BAND)).tape).toBeNull();
+    },
+  );
+
+  await demoStep(
+    page,
+    '1779',
+    'Settings › Appearance: Ghost history is said to be decorative, not on the time axis',
+    async () => {
+      await page.getByRole('button', { name: 'Settings' }).click();
+      await page.getByRole('tab', { name: 'Appearance' }).click();
+      await page.getByLabel('Chart background').selectOption('ghost');
+      await expect(
+        page.getByText('Decorative: the whole history, not on the time axis.'),
+      ).toBeVisible();
     },
   );
 });
