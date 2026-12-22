@@ -91,6 +91,7 @@ export const SIDEBAR_TABS = [
   'risk',
   'regime',
   'plane',
+  'schematic',
   'news',
   'strategy',
   'quality',

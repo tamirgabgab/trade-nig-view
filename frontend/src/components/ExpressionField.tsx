@@ -8,6 +8,7 @@ import { ExpressionEditor } from './ExpressionEditor.tsx';
 import styles from './ExpressionField.module.css';
 import { IconButton } from './IconButton.tsx';
 import { useDebounced } from './lab/useDebounced.ts';
+import type { ExpressionReads } from './ruleTarget.ts';
 
 /**
  * An expression (NT3, ADR 0166) typed in a row or a parameter: the backend checks it as it is
@@ -19,6 +20,7 @@ export function ExpressionField({
   onChange,
   onCommit,
   interval,
+  reads = {},
   label,
   want = 'any',
 }: {
@@ -28,6 +30,8 @@ export function ExpressionField({
   onCommit?: (text: string) => void;
   /** The bars it is read on: `hour` is refused on daily ones. */
   interval: Interval;
+  /** The bars its drawing is read on, where they are not the chart's (null: none, LK12). */
+  reads?: ExpressionReads | null;
   label: string;
   /** A row that is the expression alone wants true or false. */
   want?: 'bool' | 'any';
@@ -68,6 +72,7 @@ export function ExpressionField({
           <ExpressionEditor
             text={value}
             interval={interval}
+            reads={reads}
             want={want}
             onApply={(text) => {
               setEditing(false);

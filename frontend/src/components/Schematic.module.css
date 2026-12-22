@@ -1,0 +1,144 @@
+/* The gate schematic (LK12): the wires in the Logic analyzer's colours, and never by colour
+   alone: the digit stands over each, and an undecided one is dashed. */
+.schematic {
+  --wire: var(--color-text-muted);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-sm);
+  background: var(--color-surface);
+}
+
+.tools {
+  display: flex;
+  justify-content: flex-end;
+  border-bottom: 1px solid var(--color-border);
+}
+
+.page {
+  max-height: var(--schematic-height, min(60vh, 640px));
+  overflow: auto;
+  /* The fit follows the width: a scrollbar that comes and goes would change it back and forth. */
+  scrollbar-gutter: stable;
+  cursor: grab;
+  touch-action: none;
+}
+
+.page:active {
+  cursor: grabbing;
+}
+
+.page svg {
+  display: block;
+  margin: 0 auto;
+  font-family: var(--font-mono);
+  font-size: var(--text-small);
+  user-select: none;
+}
+
+.true {
+  --wire: var(--color-wave);
+}
+
+.false {
+  --wire: var(--color-text-muted);
+}
+
+.undecided {
+  --wire: var(--color-error);
+}
+
+.net path,
+.stub {
+  fill: none;
+  stroke: var(--wire);
+  stroke-width: 1.5;
+}
+
+.net circle {
+  fill: var(--wire);
+}
+
+.net.undecided path,
+.stub.undecided {
+  stroke-dasharray: 4 3;
+}
+
+.block,
+.fold {
+  cursor: pointer;
+  outline: none;
+}
+
+.shape {
+  fill: var(--color-surface-raised);
+  stroke: var(--color-text-muted);
+  stroke-width: 1.5;
+}
+
+.back {
+  fill: none;
+  stroke: var(--color-text-muted);
+  stroke-width: 1.5;
+}
+
+.block:hover .shape {
+  fill: var(--color-hover);
+}
+
+.selected .shape {
+  fill: var(--color-accent-soft);
+}
+
+.selected .shape,
+.selected .back {
+  stroke: var(--color-accent-text);
+}
+
+.block:focus-visible .shape,
+.block:focus-visible .back {
+  stroke: var(--color-focus);
+  stroke-width: 3;
+}
+
+.label {
+  fill: var(--color-text-strong);
+}
+
+.value,
+.constant {
+  fill: var(--color-text);
+}
+
+.pin {
+  fill: var(--color-text-muted);
+}
+
+.bit {
+  fill: var(--color-text-muted);
+  font-weight: 600;
+}
+
+.bit.true {
+  fill: var(--color-up-text);
+}
+
+.bit.undecided {
+  fill: var(--color-error-text);
+}
+
+.fold rect {
+  fill: var(--color-surface);
+  stroke: var(--color-border-strong);
+}
+
+.fold text {
+  fill: var(--color-accent-text);
+}
+
+.fold:hover rect {
+  fill: var(--color-hover);
+}
+
+.fold:focus-visible rect {
+  stroke: var(--color-focus);
+  stroke-width: 3;
+}

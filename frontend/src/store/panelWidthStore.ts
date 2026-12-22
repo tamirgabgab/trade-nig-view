@@ -26,9 +26,12 @@ export const PANEL_WIDTHS: Record<Panel, { initial: number; min: number; max: nu
 
 /** A side panel tab's width: px, or half the window (UT3). */
 export type TabWidth = number | 'wide';
-/** Where a tab never widened or dragged starts: Strategy wide (the user's answer before UT3),
- *  the others at the panel's width (`sidebar`, as dragged before UT3). */
-const TAB_DEFAULTS: Partial<Record<SidebarTab, TabWidth>> = { strategy: 'wide' };
+/** Where a tab never widened or dragged starts: Strategy (the user's answer before UT3) and the
+ *  Schematic (LK12) wide, the others at the panel's width (`sidebar`, as dragged before UT3). */
+const TAB_DEFAULTS: Partial<Record<SidebarTab, TabWidth>> = {
+  strategy: 'wide',
+  schematic: 'wide',
+};
 
 /** The grid's two lines: null while never dragged, so they follow Settings › Chart (DEF4). */
 type Split = 'columns' | 'rows';

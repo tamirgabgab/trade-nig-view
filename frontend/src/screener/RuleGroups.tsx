@@ -40,6 +40,7 @@ export function RuleGroups({
   fields,
   own,
   interval,
+  extended = false,
 }: {
   groups: readonly Group[];
   onChange: (groups: Group[]) => void;
@@ -51,6 +52,8 @@ export function RuleGroups({
   own: string;
   /** The bars the rows are read on: an expression is checked on them (NT3). */
   interval: Interval;
+  /** The rows are read on the extended hours' bars too. */
+  extended?: boolean;
 }) {
   const setGroup = (g: number, next: Group | null) => {
     onChange(groups.flatMap((x, i) => (i !== g ? [x] : next === null ? [] : [next])));
@@ -131,6 +134,7 @@ export function RuleGroups({
                 fields={fields}
                 own={own}
                 expressions={interval}
+                extended={extended}
                 weighted={group.op === 'score'}
                 onChange={(next) => {
                   setGroup(g, { ...group, rows: group.rows.map((x, i) => (i === r ? next : x)) });

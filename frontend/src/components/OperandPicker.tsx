@@ -44,6 +44,7 @@ export function OperandPicker({
   fields,
   own = 'decision bars',
   expressions,
+  extended = false,
   want = 'any',
 }: {
   value: Ref;
@@ -59,6 +60,8 @@ export function OperandPicker({
   own?: string | undefined;
   /** The bars an expression is read on (NT3): the screener's and the watchers' only. */
   expressions?: Interval | undefined;
+  /** Their bars have the extended hours too. */
+  extended?: boolean;
   /** The row is this expression alone: it wants true or false. */
   want?: 'bool' | 'any';
 }) {
@@ -147,6 +150,8 @@ export function OperandPicker({
         <ExpressionField
           value={value.text}
           interval={expressions}
+          // A rule reads real, adjusted bars, whatever the chart shows.
+          reads={{ adjusted: true, extended, transform: 'none' }}
           label={`${label} expression`}
           want={want}
           onChange={(text) => {

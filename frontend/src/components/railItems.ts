@@ -7,6 +7,7 @@ import {
   ChartColumnBig,
   ChartScatter,
   ChartSpline,
+  CircuitBoard,
   Database,
   FlaskConical,
   List,
@@ -134,6 +135,13 @@ export const RAIL_ENTRIES: readonly RailEntry[] = [
     icon: ChartScatter,
     group: 'Analysis',
     guide: 'guide-indicators-and-analysis#phase-plane',
+  },
+  {
+    id: 'schematic',
+    title: 'Schematic',
+    icon: CircuitBoard,
+    group: 'Analysis',
+    guide: 'guide-indicators-and-analysis#schematic',
   },
   {
     id: 'news',

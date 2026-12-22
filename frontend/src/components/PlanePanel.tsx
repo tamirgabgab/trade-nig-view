@@ -1,46 +1,24 @@
 import { useState } from 'react';
 
-import { useAlerts, type Alert } from '../api/alerts.ts';
 import { usePlane, type Plane, type PlaneBody } from '../api/plane.ts';
 import { barSeconds } from '../chart/visibleRange.ts';
 import { useChartDataStore } from '../store/chartDataStore.ts';
-import { useIndicatorStore } from '../store/indicatorStore.ts';
-import {
-  PLANE_PAIRS,
-  TRAILS,
-  usePlaneStore,
-  type PlaneTarget,
-  type Trail,
-} from '../store/planeStore.ts';
+import { PLANE_PAIRS, TRAILS, usePlaneStore, type Trail } from '../store/planeStore.ts';
 import { useReplayStore } from '../store/replayStore.ts';
 import { ExpressionParam } from './ExpressionParam.tsx';
 import forecast from './ForecastPanel.module.css';
 import { format, plural } from './formatNumber.ts';
 import { barsRead } from './useLogicLanes.ts';
-import { OWN_EXPRESSIONS } from './openPlane.ts';
 import { PhasePlane } from './PhasePlane.tsx';
 import { valueText } from './planeText.ts';
 import styles from './PlanePanel.module.css';
+import { RuleOptions } from './RuleOptions.tsx';
+import { barsOf, idOf, readRule, targetOf, useRules } from './ruleTarget.ts';
 import { Skeleton } from './Skeleton.tsx';
 import { useDisplayTimeZone } from './useDisplayTimeZone.ts';
 
 const BARS = 250;
 const PAIR = 'pair';
-
-const idOf = (t: PlaneTarget) =>
-  t.kind === 'pair' ? PAIR : t.kind === 'watcher' ? `watcher:${t.alertId}` : `expression:${t.uid}`;
-
-function targetOf(id: string): PlaneTarget {
-  const at = id.indexOf(':');
-  if (at < 0) return { kind: 'pair' };
-  const rest = id.slice(at + 1);
-  return id.startsWith('watcher')
-    ? { kind: 'watcher', alertId: rest }
-    : { kind: 'expression', uid: rest };
-}
-
-/** A watcher whose rule has rows (a Python strategy has none). */
-const hasRows = (a: Alert) => a.body.rule.kind === 'watcher' && a.body.rule.strategy == null;
 
 /** What the last bar's plane says in words, under the picture. */
 export function PlaneNotes({ plane, decimals }: { plane: Plane; decimals: number }) {
@@ -110,77 +88,41 @@ export function PlanePanel() {
   const series = data?.series ?? null;
   const decimals = data?.decimals ?? 2;
   const { target, axes, pair, trail, show, setAxes, setPair, setTrail } = usePlaneStore();
-  const alerts = useAlerts().data;
-  const instances = useIndicatorStore((s) => s.instances);
+  const rules = useRules();
   // A ready pair clears what was typed and not set, too.
   const [started, setStarted] = useState(0);
   const cursor = useReplayStore((s) =>
     s.mode === 'on' && s.symbol === series?.symbol ? s.cursor : null,
   );
 
-  const watchers = alerts?.alerts.filter(hasRows) ?? [];
-  const expressions = instances.filter((i) => OWN_EXPRESSIONS.has(i.id));
-  const watcher =
-    target.kind === 'watcher' ? watchers.find((a) => a.id === target.alertId) : undefined;
-  const expression =
-    target.kind === 'expression' ? expressions.find((i) => i.uid === target.uid) : undefined;
-  const missing =
-    target.kind === 'watcher'
-      ? alerts !== undefined && watcher === undefined
-      : target.kind === 'expression' && expression === undefined;
-
-  const asked = (): PlaneBody | null => {
-    if (series === null || missing) return null;
-    const bars = {
-      interval: series.interval,
-      adjusted: series.adjusted,
-      extended: series.extended === true,
-      transform: series.transform,
-    };
-    const param = (name: string) => String(expression?.params[name] ?? 'auto');
-    const own = expression?.interval ?? series.interval; // its own longer one (LP8)
-    if (target.kind === 'watcher' && watcher === undefined) return null; // the alerts are loading
-    return {
-      symbol: series.symbol,
-      of:
-        target.kind === 'watcher'
-          ? { kind: 'watcher', alert_id: target.alertId }
-          : target.kind === 'expression'
-            ? {
-                kind: 'expression',
-                text: param('expression'),
-                calendar: param('calendar'),
-                zone: param('zone'),
-                ...bars,
-                interval: own,
-                // Extended hours are the chart's bars': longer ones have none.
-                extended: bars.extended && own === series.interval,
-              }
-            : {
-                kind: 'pair',
-                x: pair.x,
-                y: pair.y,
-                condition: pair.condition === '' ? null : pair.condition,
-                calendar: 'auto',
-                zone: 'auto',
-                ...bars,
-              },
-      x: target.kind === 'pair' ? 0 : axes[0],
-      y: target.kind === 'pair' ? 1 : axes[1],
-      bars: BARS,
-      at: cursor === null ? null : { time: barSeconds(cursor), interval: series.interval },
-    };
-  };
-  const body = asked();
+  const rule = target.kind === 'pair' || series === null ? null : readRule(target, rules, series);
+  const of: PlaneBody['of'] | null | undefined =
+    target.kind === 'pair' && series !== null
+      ? {
+          ...barsOf(series),
+          kind: 'pair',
+          x: pair.x,
+          y: pair.y,
+          condition: pair.condition === '' ? null : pair.condition,
+          calendar: 'auto',
+          zone: 'auto',
+        }
+      : rule?.of;
+  const body: PlaneBody | null =
+    series === null || of == null
+      ? null
+      : {
+          symbol: series.symbol,
+          of,
+          x: target.kind === 'pair' ? 0 : axes[0],
+          y: target.kind === 'pair' ? 1 : axes[1],
+          bars: BARS,
+          at: cursor === null ? null : { time: barSeconds(cursor), interval: series.interval },
+        };
   const { data: read, error } = usePlane(body, cursor === null);
   const plane = body === null ? undefined : read;
-  const message = missing
-    ? target.kind === 'watcher'
-      ? 'This watcher is not in your alerts.'
-      : 'This expression is not on the chart.'
-    : plane === undefined
-      ? error?.message
-      : undefined; // a refresh that failed keeps the plane
+  // A refresh that failed keeps the plane.
+  const message = rule?.missing ?? (plane === undefined ? error?.message : undefined);
 
   // An edited rule may have fewer numbers than when these were picked: then its first two, as the
   // server reads it.
@@ -246,31 +188,17 @@ export function PlanePanel() {
         <label className={`${forecast.field ?? ''} ${styles.wide ?? ''}`}>
           Show
           <select
-            value={idOf(target)}
+            value={target.kind === 'pair' ? PAIR : idOf(target)}
             onChange={(event) => {
-              show(targetOf(event.target.value));
+              const id = event.target.value;
+              show(id === PAIR ? { kind: 'pair' } : targetOf(id));
             }}
           >
             <option value={PAIR}>Any two numbers</option>
-            {watchers.length > 0 && (
-              <optgroup label="Watchers">
-                {watchers.map((a) => (
-                  <option key={a.id} value={`watcher:${a.id}`}>
-                    {a.title}
-                  </option>
-                ))}
-              </optgroup>
+            <RuleOptions rules={rules} />
+            {target.kind !== 'pair' && rule?.missing != null && (
+              <option value={idOf(target)}>Not found</option>
             )}
-            {expressions.length > 0 && (
-              <optgroup label="Expressions on the chart">
-                {expressions.map((i) => (
-                  <option key={i.uid} value={`expression:${i.uid}`}>
-                    {String(i.params['expression'] ?? '')}
-                  </option>
-                ))}
-              </optgroup>
-            )}
-            {missing && <option value={idOf(target)}>Not found</option>}
           </select>
         </label>
         {target.kind === 'pair' ? (

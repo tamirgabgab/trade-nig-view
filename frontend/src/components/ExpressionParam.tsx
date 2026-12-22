@@ -4,6 +4,7 @@ import type { Interval } from '../api/bars.ts';
 import { writtenOut } from '../api/expressions.ts';
 import { ExpressionField } from './ExpressionField.tsx';
 import styles from './IndicatorSettingsPanel.module.css';
+import type { ExpressionReads } from './ruleTarget.ts';
 
 /**
  * The Expression indicators' text input (NT3): checked as it is typed, set on leaving the field
@@ -14,6 +15,7 @@ export function ExpressionParam({
   label,
   value,
   interval,
+  reads = {},
   onCommit,
   want = 'any',
   optional = false,
@@ -22,6 +24,8 @@ export function ExpressionParam({
   value: string;
   /** The chart's bars: `hour` is refused on daily ones. */
   interval: Interval;
+  /** The bars its drawing is read on, where they are not the chart's (null: none, LK12). */
+  reads?: ExpressionReads | null;
   onCommit: (text: string) => void;
   want?: 'bool' | 'any';
   /** An emptied field is set too. */
@@ -58,6 +62,7 @@ export function ExpressionParam({
         value={text}
         label={label}
         interval={interval}
+        reads={reads}
         want={want}
         onChange={(t) => {
           setText(t);
