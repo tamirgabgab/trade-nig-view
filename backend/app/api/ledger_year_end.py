@@ -162,8 +162,8 @@ class _Holding:
             return "Settings > Tax sets no loss against gains"
         if desk.ground.backs.rule == "exclude" and self.counted.at_risk >= AGORA:
             return (
-                f"Bought again within {desk.ground.backs.days} days: {_ils(self.counted.at_risk)} "
-                "of its loss is not counted (Settings > Tax)"
+                f"Bought again near today: {_ils(self.counted.at_risk)} of its loss is not "
+                "counted (Settings > Tax)"
             )
         if s.saving < AGORA:
             if s.left > s.loss - AGORA:

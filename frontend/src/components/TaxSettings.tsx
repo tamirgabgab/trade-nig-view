@@ -1,7 +1,8 @@
 import { PLANNER_RANGES } from '../store/plannerSettings.ts';
-import { PORTFOLIO_RANGES, TAX_BASES } from '../store/portfolioSettings.ts';
+import { BOUGHT_BACK, PORTFOLIO_RANGES, TAX_BASES } from '../store/portfolioSettings.ts';
 import { useSettingsStore } from '../store/settingsStore.ts';
 import {
+  boughtBack,
   LOSS_MODES,
   LOSS_NAMES,
   lossMode,
@@ -42,8 +43,9 @@ const HINTS: Record<LossMode, string> = {
 
 /**
  * Settings › Tax (RM0, ADR 0216): every tax choice in one place. The two rates a new plan and the
- * real portfolio use, how a sale's gain is counted, the yearly income the surtax needs (RM1), and
- * what a tax year does with its losses: strict, by the law or lenient, or each rule on its own.
+ * real portfolio use, how a sale's gain is counted, the yearly income the surtax needs (RM1),
+ * what a tax year does with its losses: strict, by the law or lenient, or each rule on its own, and
+ * a loss bought back and the year-end list's smallest saving (RM2).
  */
 export function TaxSettings() {
   const planner = useSettingsStore((s) => s.planner);
@@ -131,7 +133,13 @@ export function TaxSettings() {
           }))}
           value={mode}
           onChange={(next) => {
-            if (next !== 'custom') setLosses(LOSS_MODES[next]);
+            if (next !== 'custom') {
+              // The mode decides a loss bought back too, until the user picks again.
+              set({
+                planner: { ...planner, losses: LOSS_MODES[next] },
+                portfolio: { ...portfolio, bought_back: null },
+              });
+            }
           }}
         />
         <p className={styles.hint}>{HINTS[mode]}</p>
@@ -154,6 +162,59 @@ export function TaxSettings() {
           Portfolio › Income &amp; tax counts by these at once, and the Planner in its next run: a
           plan taxed every year, and Withdraw. Without “Set losses against gains”, the rebalancing
           plan’s tax counts no loss either. An estimate, not tax advice.
+        </p>
+      </fieldset>
+      <fieldset className={styles.group}>
+        <legend className={panel.label}>A loss bought back</legend>
+        <SettingChoice
+          id="settings-bought-back"
+          label="A loss whose symbol was bought again near the sale"
+          value={boughtBack(portfolio, losses)}
+          all={BOUGHT_BACK.map(([id]) => id)}
+          names={Object.fromEntries(BOUGHT_BACK)}
+          long
+          onChange={(bought_back) => {
+            set({ portfolio: { ...portfolio, bought_back } });
+          }}
+        />
+        <div className={styles.fields}>
+          <NumberField
+            label="Near: days before or after the sale"
+            value={portfolio.bought_back_days}
+            min={PORTFOLIO_RANGES.bought_back_days[0]}
+            max={PORTFOLIO_RANGES.bought_back_days[1]}
+            step={1}
+            onCommit={(days) => {
+              set({ portfolio: { ...portfolio, bought_back_days: Math.round(days) } });
+            }}
+          />
+        </div>
+        <p className={styles.hint}>
+          In the real portfolio, over all your accounts; not in the Planner. Strict, By the law and
+          Lenient set it too: not counted, counted and marked, counted. No official text names a
+          number of days: the assessing officer looks at why the sale was made, so the days are your
+          own caution and not a rule that makes a loss safe.
+        </p>
+      </fieldset>
+      <fieldset className={styles.group}>
+        <legend className={panel.label}>Year-end list</legend>
+        <div className={styles.fields}>
+          <NumberField
+            label="Smallest saving listed"
+            unit="₪"
+            kind="money"
+            value={portfolio.min_saving_ils}
+            min={PORTFOLIO_RANGES.min_saving_ils[0]}
+            max={PORTFOLIO_RANGES.min_saving_ils[1]}
+            step={50}
+            onCommit={(min_saving_ils) => {
+              set({ portfolio: { ...portfolio, min_saving_ils } });
+            }}
+          />
+        </div>
+        <p className={styles.hint}>
+          Portfolio › Income &amp; tax lists a holding at a loss when selling it saves at least this
+          much tax, and more than its fee.
         </p>
       </fieldset>
     </>

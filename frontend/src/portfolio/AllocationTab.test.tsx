@@ -294,7 +294,7 @@ test('the income tab sums the dividends by year and saves the carried loss', asy
   expect(screen.getByText(/Not covered \(no calendar dividends\): LUMI\.TA/)).toBeInTheDocument();
   const tax = screen.getByRole('table', { name: 'Tax years' });
   expect(within(tax).getByRole('row', { name: /2025/ })).toHaveTextContent('₪200.00');
-  expect(screen.getByText('Estimated')).toBeInTheDocument();
+  expect(screen.getAllByText('Estimated')).toHaveLength(2); // the year-end list and the years
   await userEvent.type(
     screen.getByRole('textbox', { name: 'Loss carried from before the ledger (₪)' }),
     '300',
@@ -351,7 +351,7 @@ test('the income is asked again, after the save, when the tax rates or the loss 
   await waitFor(() => {
     expect(sent).toHaveLength(3);
   });
-  expect(savedNow).toHaveBeenCalledTimes(3);
+  expect(savedNow).toHaveBeenCalledTimes(6); // the year-end list is asked again with it
 });
 
 test('a security is set by its row, a change on top of the last, and Confirm all keeps both', async () => {

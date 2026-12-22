@@ -2,8 +2,10 @@ import { describe, expect, it } from 'vitest';
 
 import { DEFAULT_FORM, toRequest } from './plannerStore.ts';
 import { sanitizePlanner } from './plannerSettings.ts';
+import { PORTFOLIO_DEFAULTS } from './portfolioSettings.ts';
 import { useSettingsStore } from './settingsStore.ts';
 import {
+  boughtBack,
   LOSS_DEFAULTS,
   LOSS_MODES,
   lossesSentence,
@@ -26,6 +28,15 @@ describe('Settings › Tax: a year’s losses (RM0)', () => {
       ...LOSS_DEFAULTS,
       carry: false,
     });
+  });
+
+  it('a loss bought back is as the mode has it until one is picked (RM2)', () => {
+    const none = PORTFOLIO_DEFAULTS;
+    expect(boughtBack(none, LOSS_MODES.law)).toBe('mark');
+    expect(boughtBack(none, LOSS_MODES.strict)).toBe('exclude');
+    expect(boughtBack(none, LOSS_MODES.lenient)).toBe('count');
+    expect(boughtBack(none, { ...LOSS_MODES.law, carry: false })).toBe('mark');
+    expect(boughtBack({ ...none, bought_back: 'count' }, LOSS_MODES.strict)).toBe('count');
   });
 
   it('says what the rules do', () => {

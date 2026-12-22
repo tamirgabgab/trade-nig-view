@@ -309,8 +309,7 @@ def test_a_loss_bought_back_whole_saves_nothing_when_it_is_not_counted(
     _settings(client, bought_back="exclude")
     got = _list(client)
     assert _why(got) == {
-        "LOSSA": "Bought again within 7 days: ₪12,008.00 of its loss is not counted (Settings > "
-        "Tax)"
+        "LOSSA": "Bought again near today: ₪12,008.00 of its loss is not counted (Settings > Tax)"
     }
     assert [x["symbol"] for x in got["lines"]] == ["LOSSB"]
 

@@ -32,6 +32,8 @@ const YEAR = {
   surtax: 50,
   net: 6690,
   carried_out: 0,
+  at_risk: 0,
+  tax_without: 300,
 };
 /** The backend's answer: 10 units, January 100 shekels dearer for the test. */
 const answer = (body: LedgerSaleIn) => ({
@@ -63,6 +65,9 @@ const answer = (body: LedgerSaleIn) => ({
           net: symbol === 'AAPL' ? 6690 : 990,
           short: symbol === 'AAPL' ? 0 : 10,
         })),
+  bought_back: 'mark',
+  bought_back_days: 7,
+  late: false,
   not_modelled: ['A foreign tax credit'],
   warnings: [],
 });
@@ -157,6 +162,41 @@ test('from the chart, the first account that holds it, and another by choice (RM
     expect(asked.at(-1)).toMatchObject({ account_id: 2, units: 4 });
   });
   expect(await screen.findByText(/pays no capital-gains tax/)).toBeInTheDocument();
+});
+
+test('a loss bought back says the tax if it is refused, or that it is not counted (RM2)', async () => {
+  const loss = { ...YEAR, tax: -300, gains: -300, surtax: null, at_risk: 600, tax_without: -150 };
+  const lots = [{ buy_day: '2025-01-02', units: 10, proceeds: 800, cost: 2000, taxable: -1200 }];
+  let rule = 'mark';
+  stubApi({
+    '/api/ledger/accounts': { body: ACCOUNTS },
+    '/api/ledger/holdings': {
+      body: { holdings: [{ ...HOLDING, account_id: 1, units: 10 }], cash: [], balances: [] },
+    },
+    '/api/ledger/sale': (_url, init) => {
+      const sale = answer(JSON.parse(init?.body as string) as LedgerSaleIn);
+      const now = { now: loss, january: { ...loss, year: 2027 }, lots };
+      return Promise.resolve(jsonResponse({ ...sale, ...now, bought_back: rule, late: true }));
+    },
+  });
+  useUiStore.getState().openSale({ symbol: 'AAPL' });
+  const { unmount } = renderWithQuery(<SaleDialog />);
+  const stays = within(await screen.findByRole('table', { name: 'What stays' }));
+  expect(
+    stays.getByRole('row', { name: /^Loss at risk: bought again within 7 days/ }),
+  ).toHaveTextContent('₪600.00');
+  expect(
+    stays.getByRole('row', { name: /^Tax it adds if that loss is refused/ }),
+  ).toHaveTextContent('saves ₪150.00');
+  expect(screen.getByText(/Buying AAPL again/)).toHaveTextContent(
+    'within 7 days of the sale puts its loss at risk too. A sale today may settle only in January',
+  );
+  unmount();
+  rule = 'exclude';
+  renderWithQuery(<SaleDialog />);
+  const strict = within(await screen.findByRole('table', { name: 'What stays' }));
+  expect(strict.getByRole('row', { name: /^Loss not counted: bought again/ })).toBeVisible();
+  expect(strict.queryByRole('row', { name: /if that loss is refused/ })).toBeNull();
 });
 
 test('a tax that is not known shows neither a tax nor what stays (RM1)', async () => {
