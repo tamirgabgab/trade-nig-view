@@ -193,7 +193,7 @@ $(2 \times 8.25 / 4.52)^2 = 13.3$ years to tell. Eleven years of a large gap sti
 
 - `backend/app/ledger/performance.py` (`daily_returns`, `mwr`, `split`, `balances`), the money-weighted return
   through the Planner's `xirr`; ADR 0191 (XY13).
-- `backend/app/ledger/decisions.py` (`contributions`, `same_money`, `untouched_growth`, `evidence`); ADR 0233 (RM7).
+- `backend/app/ledger/decisions.py` (`contributions`, `same_money`, `untouched_growth`, `evidence`); ADR 0234 (RM7).
 - Kaplan and Schoar, "Private Equity Performance: Returns, Persistence, and Capital Flows" (2005), the public-market
   equivalent; Gredil, Griffiths and Stucke, "Benchmarking Private Equity: The Direct Alpha Method" (2014).
 - The time-weighted return as the CFA Institute's GIPS standards define it (each sub-period between flows chained),

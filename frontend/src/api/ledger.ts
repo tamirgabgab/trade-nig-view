@@ -308,7 +308,7 @@ export const useSaveStandIn = () =>
     return body === null ? apiDelete(path) : apiPut(path, body, () => undefined);
   });
 
-/* RM7 (ADR 0233): what made the profit, and the same money in an index and left untouched. */
+/* RM7 (ADR 0234): what made the profit, and the same money in an index and left untouched. */
 export type LedgerDecisions = Schemas['LedgerDecisions'];
 interface DecisionsAsked {
   account_id?: number | undefined;

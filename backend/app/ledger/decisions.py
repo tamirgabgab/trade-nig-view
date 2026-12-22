@@ -1,4 +1,4 @@
-r"""Did the decisions add value (RM7, ADR 0233): where a period's profit came from, the same money
+r"""Did the decisions add value (RM7, ADR 0234): where a period's profit came from, the same money
 in an index, the portfolio left untouched, and how much of a gap can be told from luck. It stands
 on the values, the flows and the profit of ``app.ledger.performance``; nothing here advises or
 writes a trade.

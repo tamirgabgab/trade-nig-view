@@ -1,4 +1,4 @@
-"""``/api/ledger/decisions`` - did the decisions add value (RM7, ADR 0233): what made the period's
+"""``/api/ledger/decisions`` - did the decisions add value (RM7, ADR 0234): what made the period's
 profit, the same money in an index and in the portfolio left untouched, both after tax, and how
 much of the gap can be told from luck (``app.ledger.decisions``).
 

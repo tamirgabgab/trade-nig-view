@@ -766,7 +766,7 @@ test('decisions: the same money in SPY, left untouched, after tax, and skill or 
 
     await demoStep(
       page,
-      '1843',
+      '1849',
       'Every deposit of yours made in SPY instead: what you have, what you would have, the gap',
       async () => {
         await region.getByRole('tab', { name: 'Decisions' }).click();
@@ -780,7 +780,7 @@ test('decisions: the same money in SPY, left untouched, after tax, and skill or 
 
     await demoStep(
       page,
-      '1844',
+      '1850',
       'From the first day of 2025: against the portfolio nobody touched since',
       async () => {
         await region.getByRole('textbox', { name: 'Or from' }).fill('01/01/2025');
@@ -794,7 +794,7 @@ test('decisions: the same money in SPY, left untouched, after tax, and skill or 
 
     await demoStep(
       page,
-      '1845',
+      '1851',
       'Skill or luck: the gap a year, its range, and the years it takes to tell',
       async () => {
         await region.getByRole('radio', { name: 'Since start' }).click();
@@ -810,7 +810,7 @@ test('decisions: the same money in SPY, left untouched, after tax, and skill or 
 
     await demoStep(
       page,
-      '1846',
+      '1852',
       'What made the profit: each holding, its price, the dollar, its dividends and its costs',
       async () => {
         await region.getByRole('radio', { name: 'Since start' }).click();
@@ -826,7 +826,7 @@ test('decisions: the same money in SPY, left untouched, after tax, and skill or 
 
     await demoStep(
       page,
-      '1847',
+      '1853',
       'Year by year, another index, gross dividends, and the securities without the funds',
       async () => {
         const years = region.getByRole('table', { name: 'Year by year' });

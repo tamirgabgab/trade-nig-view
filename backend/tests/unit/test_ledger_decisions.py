@@ -1,4 +1,4 @@
-"""RM7 (ADR 0233): the contributions against the period's profit on random ledgers, the same money
+"""RM7 (ADR 0234): the contributions against the period's profit on random ledgers, the same money
 in an index and the index's lots against scalar models, the portfolio left untouched on ledgers
 where the answer is known, and the evidence against the t table."""
 

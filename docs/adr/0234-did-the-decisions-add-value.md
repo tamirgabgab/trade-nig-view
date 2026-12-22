@@ -1,4 +1,4 @@
-# ADR 0233 — Did the decisions add value: the same money in an index, the portfolio left untouched, and the evidence
+# ADR 0234 — Did the decisions add value: the same money in an index, the portfolio left untouched, and the evidence
 
 - Status: Accepted (2026-12-22)
 - Round: RM7 (`docs/RM_PLAN.md`, Phase RM); extends ADR 0191 (the value and the returns) and ADR 0218 (the portfolio if

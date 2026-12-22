@@ -324,7 +324,7 @@ function Years({ data, currency }: { data: LedgerDecisions; currency: LedgerCurr
 }
 
 /**
- * Did the decisions add value (RM7, ADR 0233): the same money in an index and in the portfolio left
+ * Did the decisions add value (RM7, ADR 0234): the same money in an index and in the portfolio left
  * untouched, both after tax, whether the gap can be told from luck, what made the profit, and every
  * calendar year. An account, or every real one; no Claude tool reads it.
  */

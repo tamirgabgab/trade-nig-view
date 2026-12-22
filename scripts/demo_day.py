@@ -1491,7 +1491,7 @@ CHECKS: list[Check] = [
     Check("1825 [LK11]", "a latch and the high since a cross on AAPL against a loop", _memory),
     Check("1839 [RM5]", "the Stress tab: episodes, a shock and the hedge", _stress),
     Check(
-        "1848 [RM7]", "the Decisions tab: the profit's lines and the same money in SPY", _decisions
+        "1854 [RM7]", "the Decisions tab: the profit's lines and the same money in SPY", _decisions
     ),
 ]
 
