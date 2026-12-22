@@ -650,6 +650,10 @@ user's machine.
   by a security the screen names and you can change. A month in which SPY or the dollar moves a percent you type, carried to
   every holding as it moved in such months, and once more by SPY's worst months alone. The net worth after each, with an
   apartment, and the volatility with the dollar hedged or not.
+- **Did your decisions add value** (RM7, ADR 0233): every deposit and withdrawal of yours made in SPY (or any symbol)
+  instead, its dividends taxed; and the portfolio you had on the period's first day left untouched. The shekels ahead or
+  behind, before and after tax, by day and year by year; whether the gap can be told from luck, with its 95% range and the
+  years it would take; and what each holding, fund, conversion and fee made of the profit, adding up to it.
 - The Phase plane (LK10, ADR 0227): a side panel tab with two numbers of a rule against each other (RSI across, ADX
   up), the region where the rule is true shaded, the last 30 bars as a fading trail over a year of points, and the
   bars it was true on filled. The other conditions are held as on the last bar and listed, and the one that blocks is

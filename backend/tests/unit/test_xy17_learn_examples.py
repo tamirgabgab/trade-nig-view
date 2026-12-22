@@ -11,8 +11,8 @@ import pytest
 
 from app.analysis import portfolio_risk
 from app.data.issuers import Issuer, IssuerKind
+from app.ledger import decisions, tax
 from app.ledger import performance as perf
-from app.ledger import tax
 from app.ledger.advance import Results, advances
 from app.ledger.allocation import CASH, Position
 from app.ledger.guard import US_BAND, US_LIMIT, step, us_assets
@@ -46,6 +46,26 @@ def test_portfolio_returns_prices_against_the_dollar() -> None:
 
 def test_portfolio_returns_a_funds_day() -> None:
     assert round(10_000 * 1.01 * (1 - 0.0055) ** (1 / 365.25), 2) == 10_099.85
+
+
+def test_portfolio_returns_the_same_money_in_spy() -> None:
+    days = [date(2024, 1, 1), date(2024, 6, 1), date(2024, 12, 1)]
+    pool = decisions.Pool(0.0, np.array([1000.0, 500.0, 0.0]), np.array([100.0, 125.0, 150.0]))
+    got = decisions.same_money(days, 2000.0, [pool], 0, 2)
+    assert got is not None
+    assert (got.theirs, got.ahead) == (pytest.approx(2100), pytest.approx(-100))
+    assert round(got.per_one or 0, 2) == 0.95
+
+
+def test_portfolio_returns_skill_or_luck() -> None:
+    """The page's gap and error (read off QQQ and SPY) give its range and its years."""
+    wave = np.array([1.0, -1.0] * 65)
+    gaps = wave / wave.std(ddof=1) * 0.0825 / np.sqrt(12) + 0.0452 / 12
+    got = decisions.evidence([(float(g), 0.0) for g in gaps])
+    assert (got.months, got.told) == (130, False)
+    assert (round(got.low or 0, 4), round(got.high or 0, 4)) == (-0.0044, 0.0948)
+    assert round(got.years or 0, 1) == 13.3
+    assert [round(decisions.t_quantile(0.975, n - 1), 2) for n in (12, 120)] == [2.20, 1.98]
 
 
 def test_portfolio_risk_tax_component_var() -> None:
