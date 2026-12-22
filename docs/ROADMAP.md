@@ -1093,7 +1093,7 @@ the plan.
   black presets (2026-12-22, ADR 0229)
 - [x] ER4 — Where am I: the open page named in a chip after the view switch (no pressed state in the rail, which lies
   under the page); Today's empty cards folded into one line; the pages' empty states as G0's 5A; the pages checked on
-  real data (2026-12-22, ADR 0230)
+  real data (2026-12-22, ADR 0231)
 - [ ] ER5 — The chart's extras: a replay watermark, a background per chart in a grid (in the layout), a snapshot with
   its background
 - [ ] ER6 — Only if the user says yes to Q1 or Q3: a background behind Today and Markets; Amber terminal's own mode

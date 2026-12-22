@@ -1,4 +1,4 @@
-# ADR 0230 — The open page's chip, Today's quiet blocks folded, and the pages' empty states
+# ADR 0231 — The open page's chip, Today's quiet blocks folded, and the pages' empty states
 
 - Status: Accepted (2026-12-22)
 - Round: ER4 (`docs/DESIGN_PLAN.md`, Phase ER; ER-F4, ER-F6, Q4); extends ADR 0192 (Today and the rail's pages) and

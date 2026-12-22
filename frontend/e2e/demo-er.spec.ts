@@ -192,7 +192,7 @@ test('where am I: the page chip, the pages empty, Today folded (ER4)', async ({ 
 
   await demoStep(
     page,
-    '1822',
+    '1828',
     'Watch board (Alt+Shift+8): its chip after the views, and the empty board in the middle under a sketch of rows',
     async () => {
       await page.keyboard.press('Alt+Shift+8');
@@ -203,7 +203,7 @@ test('where am I: the page chip, the pages empty, Today folded (ER4)', async ({ 
 
   await demoStep(
     page,
-    '1823',
+    '1829',
     "The chip's menu goes to Portfolio, whose empty state stands in the middle the same way",
     async () => {
       await page.getByRole('button', { name: 'Page: Watch board' }).click();
@@ -215,7 +215,7 @@ test('where am I: the page chip, the pages empty, Today folded (ER4)', async ({ 
 
   await demoStep(
     page,
-    '1824',
+    '1830',
     'Today: the blocks with something new first, then one line "Nothing new in:" whose names open their places',
     async () => {
       await page.getByRole('button', { name: 'Page: Portfolio' }).click();

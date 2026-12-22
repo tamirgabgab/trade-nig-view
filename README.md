@@ -166,7 +166,7 @@ user's machine.
 - **Themes that follow Windows** (ER3, ADR 0229): the accent "Theme's own" by default (amber on Amber terminal,
   terracotta on Paper, blue elsewhere); Follow Windows switches between a day and a night preset of your choice as
   Windows does; two more presets, High contrast (text at 7:1) and True black (for OLED screens).
-- **Where am I** (ER4, ADR 0230): a chip after the views names the open page (Today, Calendar, Screener, Watch board,
+- **Where am I** (ER4, ADR 0231): a chip after the views names the open page (Today, Calendar, Screener, Watch board,
   Portfolio) and switches between them; Today shows what is new first and folds the rest into one line; an empty
   Watch board or Portfolio shows its first step in the middle, under a sketch of the rows to come.
 
