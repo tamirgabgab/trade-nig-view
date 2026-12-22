@@ -16,7 +16,7 @@ import {
 } from './indicatorStore.ts';
 import { newChart } from './chartDefaults.ts';
 import { useReplayStore } from './replayStore.ts';
-import { useSettingsStore } from './settingsStore.ts';
+import { useSettingsStore, type Backdrop } from './settingsStore.ts';
 import { useUiStore } from './uiStore.ts';
 
 /**
@@ -219,6 +219,12 @@ export function updateChart(slot: number, patch: Partial<ChartSettings>): void {
     charts[slot] = { ...current, chart: { ...current.chart, ...patch } };
     return { charts };
   });
+}
+
+/** The chart at `slot` gets its own background, or Settings' again with null (ER5). */
+export function setChartBackdrop(slot: number, backdrop: Backdrop | null): void {
+  if (useWorkspaceStore.getState().active === slot) useChartStore.setState({ backdrop });
+  else updateChart(slot, { backdrop });
 }
 
 /** The other shown charts take the active one's symbol or interval. */

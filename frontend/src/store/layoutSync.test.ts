@@ -189,12 +189,21 @@ describe('layout sync', () => {
           visibleRange: null,
           compare: ['SPY'],
           equityCompare: null,
+          backdrop: 'topo',
         },
       ],
     });
     expect(currentLayout().charts).toMatchObject([
-      { symbol: 'NVDA', interval: '1W', chartType: 'line', lineSource: 'high', compare: ['SPY'] },
+      {
+        symbol: 'NVDA',
+        interval: '1W',
+        chartType: 'line',
+        lineSource: 'high',
+        compare: ['SPY'],
+        backdrop: 'topo',
+      },
     ]);
+    expect(useChartStore.getState().backdrop).toBe('topo');
     expect(useIndicatorStore.getState().add('sma', {})).toBe('sma-8');
     expect(useLayoutStore.getState()).toMatchObject({ name: 'Swing', revision: 2 });
     expect(useLayoutStore.getState().pending[0]?.stretches).toEqual({ 'ema-7': 0.5 });

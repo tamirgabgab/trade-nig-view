@@ -190,6 +190,19 @@ def four_charts(client: TestClient) -> list[dict[str, Any]]:
     return [{**CHART, "symbol": symbols[i % len(symbols)], "indicators": []} for i in range(4)]
 
 
+def test_a_chart_s_own_background_is_saved_and_left_out_when_it_has_none(
+    client: TestClient,
+) -> None:
+    # None: the key is not written, so a layout saved before ER5 reads byte for byte.
+    assert "backdrop" not in put(client, "B", 0).json()["charts"][0]
+    doc = put(client, "B", 1, backdrop="topo").json()
+    assert doc["charts"][0]["backdrop"] == "topo"
+    assert client.get("/api/layouts/B").json()["charts"][0]["backdrop"] == "topo"
+    assert "backdrop" not in put(client, "B", 2, backdrop=None).json()["charts"][0]
+    problem = put(client, "B", 3, backdrop="neon").json()
+    assert problem["code"] == "validation_error"
+
+
 def test_four_charts_hidden_ones_kept_and_the_summary_names_the_active(
     client: TestClient,
 ) -> None:

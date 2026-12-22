@@ -3,7 +3,7 @@ import { useMemo } from 'react';
 import { useWeeklyHistory, type Bar } from '../api/bars.ts';
 import type { ChartEngine } from '../chart/ChartEngine.ts';
 import { useBackdropImageStore } from '../store/backdropImageStore.ts';
-import { useSettingsStore } from '../store/settingsStore.ts';
+import { useSettingsStore, type Backdrop } from '../store/settingsStore.ts';
 import { dayChange, ghostCloses, ghostPath, PATTERNS, pulseAlpha, topoPaths } from './backdrop.ts';
 import { AnimatedBackdrop } from './AnimatedBackdrop.tsx';
 import styles from './ChartBackdrop.module.css';
@@ -21,12 +21,15 @@ const TOPO = topoPaths(W, H);
  * on its own. In replay only the bars up to the cursor count (`bars` are the shown bars).
  */
 export function ChartBackdrop({
+  kind: backdrop,
   bars,
   symbol,
   adjusted,
   zone,
   engine,
 }: {
+  /** The chart's background: its own (ER5) or Settings'. */
+  kind: Backdrop;
   bars: readonly Bar[];
   symbol: string;
   adjusted: boolean;
@@ -34,7 +37,6 @@ export function ChartBackdrop({
   /** The active chart's engine, for the Ticker's band (one tape in a grid, ER1); else null. */
   engine: ChartEngine | null;
 }) {
-  const backdrop = useSettingsStore((st) => st.backdrop);
   const pulse = useSettingsStore((st) => st.pulse);
   const imageDim = useSettingsStore((st) => st.imageDim);
   const imageBlur = useSettingsStore((st) => st.imageBlur);

@@ -18,6 +18,7 @@ const DEFAULTS = {
   spread: false,
   compare: [],
   equityCompare: null,
+  backdrop: null,
 };
 
 describe('sanitizePersisted', () => {
@@ -34,8 +35,10 @@ describe('sanitizePersisted', () => {
       spread: true,
       compare: ['SPY'],
       equityCompare: { ...EQUITY_COMPARE_DEFAULTS, time: 1_700_000_000, unit: 'money' },
+      backdrop: 'grain',
     };
     expect(sanitizePersisted(saved)).toEqual(saved);
+    expect(sanitizePersisted({ ...saved, backdrop: 'neon' }).backdrop).toBeNull();
   });
 
   it('reads a malformed Equity compare field as its default', () => {

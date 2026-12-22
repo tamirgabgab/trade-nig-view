@@ -25,10 +25,27 @@ describe('ChartContextMenu', () => {
         attrs={{ 'data-closing': undefined, inert: false }}
         onClose={() => undefined}
         onResetView={() => undefined}
+        slot={0}
       />,
     );
     fireEvent.click(screen.getByRole('menuitem', { name: 'Copy price 6 910.39' }));
     expect(writeText).toHaveBeenCalledWith('6910.39');
+  });
+
+  it('opens the background of the chart it was opened on (ER5)', () => {
+    renderWithQuery(
+      <ChartContextMenu
+        at={{ x: 10, y: 10, price: null }}
+        decimals={2}
+        forecastBar={null}
+        attrs={{ 'data-closing': undefined, inert: false }}
+        onClose={() => undefined}
+        onResetView={() => undefined}
+        slot={2}
+      />,
+    );
+    fireEvent.click(screen.getByRole('menuitem', { name: 'Background of this chart…' }));
+    expect(useUiStore.getState()).toMatchObject({ modal: 'chartBackdrop', backdropSlot: 2 });
   });
 
   it('saves the chart as the default chart, and resets it once saved (DEF4)', () => {
@@ -41,6 +58,7 @@ describe('ChartContextMenu', () => {
           attrs={{ 'data-closing': undefined, inert: false }}
           onClose={() => undefined}
           onResetView={() => undefined}
+          slot={0}
         />,
       );
     const { unmount } = menu();
@@ -69,6 +87,7 @@ describe('ChartContextMenu', () => {
         attrs={{ 'data-closing': undefined, inert: false }}
         onClose={() => undefined}
         onResetView={() => undefined}
+        slot={0}
       />,
     );
     fireEvent.click(screen.getByRole('menuitemcheckbox', { name: 'Indexed to 100 scale' }));
@@ -94,6 +113,7 @@ describe('ChartContextMenu', () => {
           attrs={{ 'data-closing': undefined, inert: false }}
           onClose={() => undefined}
           onResetView={() => undefined}
+          slot={0}
         />,
       );
     const { unmount } = menu();

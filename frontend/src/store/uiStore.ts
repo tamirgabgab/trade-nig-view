@@ -127,7 +127,8 @@ export type Modal =
   | 'watcher'
   | 'sale'
   | 'templateSave'
-  | 'templateRename';
+  | 'templateRename'
+  | 'chartBackdrop';
 
 const matches = (query: string) =>
   typeof window.matchMedia === 'function' && window.matchMedia(query).matches;
@@ -175,6 +176,9 @@ export interface UiState {
   /** The holding whose sale is tried out (RM1): of the first account that holds it without one. */
   sale: SaleOf | null;
   openSale: (sale: SaleOf) => void;
+  /** The chart (its place in the grid) whose own background is being picked (ER5). */
+  backdropSlot: number;
+  openChartBackdrop: (slot: number) => void;
   /** Close `modal` if it is the open one. */
   closeModal: (modal: Modal) => void;
   /** Instance whose settings panel is open, or null. */
@@ -305,6 +309,10 @@ export const useUiStore = create<UiState>()(
       sale: null,
       openSale: (sale) => {
         set({ modal: 'sale', sale });
+      },
+      backdropSlot: 0,
+      openChartBackdrop: (slot) => {
+        set({ modal: 'chartBackdrop', backdropSlot: slot });
       },
       alertDrawing: null,
       openDrawingAlert: (id) => {

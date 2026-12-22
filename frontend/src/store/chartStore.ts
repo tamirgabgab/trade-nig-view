@@ -19,7 +19,7 @@ import {
 import { RANGE_INTERVAL, type RangeId } from '../chart/visibleRange.ts';
 import { useReplayStore } from './replayStore.ts';
 import { PANEL_FIELDS, PANEL_PATHS, withEquity } from './equityFollow.ts';
-import { useSettingsStore } from './settingsStore.ts';
+import { BACKDROPS, useSettingsStore, type Backdrop } from './settingsStore.ts';
 
 export const DEFAULT_SYMBOL = 'AAPL';
 export const DEFAULT_INTERVAL: Interval = '1D';
@@ -56,6 +56,8 @@ export interface ChartState {
   equityCompare: EquityCompare | null;
   /** Change some of its fields (the rest from the defaults the first time); null clears it. */
   setEquityCompare: (changes: Partial<EquityCompare> | null) => void;
+  /** This chart's own background, kept in the layout (ER5); null: Settings › Appearance's. */
+  backdrop: Backdrop | null;
   /** Highlighted range button; cleared when the user picks another interval or symbol. */
   range: RangeId | null;
   rangeRequest: RangeRequest | null;
@@ -87,6 +89,7 @@ export type ChartSettings = Pick<
   | 'spread'
   | 'compare'
   | 'equityCompare'
+  | 'backdrop'
 >;
 
 /** Symbols a chart compares with at most (the backend's MAX_COMPARE). */
@@ -100,6 +103,10 @@ export function sanitizeCompare(value: unknown): string[] {
   );
   return [...new Set(symbols)].slice(0, MAX_COMPARE);
 }
+
+/** A chart's own background, or null (Settings' background) for anything else. */
+export const backdropOf = (value: unknown): Backdrop | null =>
+  BACKDROPS.find((b) => b === value) ?? null;
 
 /** Keep only well-formed persisted values; anything else falls back to the defaults. */
 export function sanitizePersisted(persisted: unknown): ChartSettings {
@@ -126,6 +133,7 @@ export function sanitizePersisted(persisted: unknown): ChartSettings {
     spread: record['spread'] === true,
     compare: sanitizeCompare(record['compare']),
     equityCompare: sanitizeEquityCompare(record['equityCompare']),
+    backdrop: backdropOf(record['backdrop']),
   };
 }
 
@@ -143,6 +151,7 @@ export function chartSettings(state: ChartSettings): ChartSettings {
     spread: state.spread,
     compare: state.compare,
     equityCompare: state.equityCompare,
+    backdrop: state.backdrop,
   };
 }
 
@@ -176,6 +185,7 @@ export const useChartStore = create<ChartState>()(
       spread: false,
       compare: [],
       equityCompare: null,
+      backdrop: null,
       range: null,
       rangeRequest: null,
       addCompare: (symbol) => {

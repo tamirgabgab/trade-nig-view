@@ -124,6 +124,23 @@ class LayoutIndicator(BaseModel):
 #: Symbols a chart compares with at most.
 MAX_COMPARE = 3
 
+#: A chart background (Settings > Appearance, ADR 0015); a layout's chart may have its own (ER5).
+Backdrop = Literal[
+    "solid",
+    "gradient",
+    "topo",
+    "ghost",
+    "image",
+    "candles",
+    "ticker",
+    "aurora",
+    "dots",
+    "blueprint",
+    "grain",
+    "hatch",
+    "regime",
+]
+
 
 class VisibleRange(BaseModel):
     """Visible bar times, in the ``/api/bars`` format (``YYYY-MM-DD`` or UTC epoch seconds)."""
@@ -232,6 +249,11 @@ class LayoutChart(BaseModel):
         description="Symbols drawn as % lines over the chart (Compare)",
     )
     equity_compare: EquityCompareSettings | None = None
+    backdrop: Backdrop | None = Field(
+        default=None,
+        description="This chart's own background (ER5); None: Settings > Appearance's",
+        exclude_if=omit_null,
+    )
 
     @field_validator("indicators")
     @classmethod

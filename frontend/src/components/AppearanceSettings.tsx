@@ -300,7 +300,15 @@ export function AppearanceSettings() {
           Purple and teal while gains and losses are blue and orange, so the two never mix.
         </p>
       )}
-      <BackdropGallery />
+      <BackdropGallery
+        value={settings.backdrop}
+        onChange={(backdrop) => {
+          if (backdrop !== null) settings.set({ backdrop });
+        }}
+      />
+      <p className={styles.hint}>
+        A chart can have its own instead: right-click it › Background of this chart…
+      </p>
       {settings.backdrop === 'ghost' && (
         <p className={styles.hint}>Decorative: the whole history, not on the time axis.</p>
       )}

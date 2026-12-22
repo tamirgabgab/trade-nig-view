@@ -40465,6 +40465,33 @@
                 "type": "null"
               }
             ]
+          },
+          "backdrop": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "solid",
+                  "gradient",
+                  "topo",
+                  "ghost",
+                  "image",
+                  "candles",
+                  "ticker",
+                  "aurora",
+                  "dots",
+                  "blueprint",
+                  "grain",
+                  "hatch",
+                  "regime"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Backdrop",
+            "description": "This chart's own background (ER5); None: Settings > Appearance's"
           }
         },
         "additionalProperties": false,

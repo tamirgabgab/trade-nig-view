@@ -30,6 +30,8 @@ interface ChartContextMenuProps {
   attrs: OverlayAttrs;
   onClose: () => void;
   onResetView: () => void;
+  /** The chart's place in the grid: its own background (ER5). */
+  slot: number;
 }
 
 /** Right-click menu on the chart. */
@@ -40,6 +42,7 @@ export function ChartContextMenu({
   attrs,
   onClose,
   onResetView,
+  slot,
 }: ChartContextMenuProps) {
   const symbol = useChartStore((s) => s.symbol);
   const symbols = useSymbols().data;
@@ -137,6 +140,12 @@ export function ChartContextMenu({
     });
   }
   items.push(
+    {
+      label: 'Background of this chart…',
+      onSelect: () => {
+        useUiStore.getState().openChartBackdrop(slot);
+      },
+    },
     {
       label: 'Copy chart image',
       shortcut: 'Alt+S',
