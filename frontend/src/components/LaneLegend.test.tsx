@@ -75,8 +75,9 @@ function stub(lanes: Lanes = LANES, alerts: unknown[] = [WATCHER]) {
       ),
     '/api/alerts': { body: alertsBody(1, [], alerts) },
     '/api/lanes': (_url, init) => {
-      asked.push(JSON.parse(init?.body as string) as (typeof asked)[number]);
-      return jsonResponse(lanes);
+      const body = JSON.parse(init?.body as string) as (typeof asked)[number];
+      asked.push(body);
+      return body.symbol === 'TSLA' ? new Promise(() => undefined) : jsonResponse(lanes); // loads
     },
   });
 }
@@ -183,6 +184,21 @@ describe('the Logic analyzer (LK9)', () => {
     const [query] = client.getQueryCache().findAll({ queryKey: ['lanes'], type: 'active' });
     expect(query?.state.status).toBe('error');
     expect(rows(region)).toHaveLength(3);
+  });
+
+  it('keeps the pane’s height while another symbol’s lanes load', async () => {
+    stub();
+    const region = await analyzer();
+    await waitFor(() => {
+      expect(liveEngine().lanes?.rows).toBe(5);
+    });
+    act(() => {
+      useChartStore.getState().setSymbol('TSLA');
+    });
+    await waitFor(() => {
+      expect(region).toHaveTextContent('Loading…');
+    });
+    expect(liveEngine().lanes).toMatchObject({ lanes: [], rows: 5 });
   });
 
   it('on another interval says so and offers the watcher’s', async () => {

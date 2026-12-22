@@ -161,12 +161,16 @@ export function useLogicLanes(
   const data = body === null ? undefined : read;
 
   const places = useMemo(() => (data === undefined ? [] : placesOf(bars, data.time)), [data, bars]);
+  // Lanes on their way keep the pane's height: browsing symbols does not make the chart jump.
+  const [rows, setRows] = useState(2);
+  const waiting = fits && error === null ? rows : 2;
   const view = useMemo((): LaneView | null => {
     if (asked === null) return null;
     return data === undefined
-      ? { lanes: [], marks: [], forming: bars.length, rows: 2 }
+      ? { lanes: [], marks: [], forming: bars.length, rows: waiting }
       : laneView(data, places, skip);
-  }, [asked, data, places, skip, bars.length]);
+  }, [asked, data, places, skip, bars.length, waiting]);
+  if (data !== undefined && view !== null && view.rows !== rows) setRows(view.rows);
   useEffect(() => {
     engineRef.current?.setLanes(view);
   }, [engineRef, view]);
