@@ -18,6 +18,7 @@ from app.api import lanes as lanes_api
 from app.api.deps import get_bar_service
 from app.api.screens import SECTORS
 from app.data.alerts import AlertService, ResearchFeed
+from app.data.bar_service import BarsResult
 from app.indicators.core import sma
 from tests.api.test_watchers import (
     ABOVE,
@@ -180,17 +181,22 @@ def test_the_forming_bar_has_lanes_and_no_mark(
     assert all(m["at"] < k for m in got["marks"])
 
 
-@pytest.mark.usefixtures("at")
-def test_a_research_watchers_member_is_read_on_its_own_bars_and_sector(
-    e2e_client: TestClient, service: AlertService, clock: list[float]
-) -> None:
-    own = _daily(e2e_client, "MSFT")  # the member's bars; ZTS is not in the trading universe
-    clock[0] = _after_close(own, len(own.frame) - 1)
+def research(service: AlertService, own: BarsResult) -> None:
+    """ZTS, not in the trading universe, is a member of the research one with ``own``'s bars."""
     info = own.symbol.model_copy(update={"symbol": "ZTS", "sector": SECTORS[3]})
     service._research = ResearchFeed(  # pyright: ignore[reportPrivateUsage]
         lambda: True, lambda _: [info], lambda _, tail: own.frame.take(slice(-tail, None)),
         {"ZTS": info}.get,
     )  # fmt: skip
+
+
+@pytest.mark.usefixtures("at")
+def test_a_research_watchers_member_is_read_on_its_own_bars_and_sector(
+    e2e_client: TestClient, service: AlertService, clock: list[float]
+) -> None:
+    own = _daily(e2e_client, "MSFT")
+    clock[0] = _after_close(own, len(own.frame) - 1)
+    research(service, own)
     sector = {"left": {"field": "sector"}, "op": "in", "right": {"values": [3]}}
     filters = {**ABOVE, "groups": [{"rows": [*ABOVE["groups"][0]["rows"], sector]}]}
     made = _watch(e2e_client, symbol="*", filters=filters, scope={"universe": "research"})

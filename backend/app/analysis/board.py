@@ -260,7 +260,7 @@ def read_rule(
     met = total = 0
     for g, group in enumerate(filters.groups):
         rows = [reader.row(g, r, next(verdicts), group.op == "score") for r in group.rows]
-        join, label = _group_join(group)
+        join, label = group_join(group)
         verdict = _verdict(join, rows)
         score = sum(w for r, w in zip(rows, group.weights, strict=True) if r.met)
         groups.append(BoardGroup(
@@ -287,7 +287,7 @@ def read_rule(
     )
 
 
-def _group_join(group: FilterGroup) -> tuple[Join, str]:
+def group_join(group: FilterGroup) -> tuple[Join, str]:
     if isinstance(group.join, Gate):
         return Join(">=", group.join), gate_text(group)
     if group.op == "or":

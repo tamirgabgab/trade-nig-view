@@ -230,6 +230,7 @@ export function usePaletteCommands(): Command[] {
         ['equity', 'equity compare', 'open tab espp rsu employee stock regular buyer 102'],
         ['risk', 'risk', 'open tab var es value at risk'],
         ['regime', 'regime', 'open tab trend mean reversion hurst variance ratio'],
+        ['plane', 'phase plane', 'open tab rule region scatter two indicators trail'],
         ['news', 'news', 'open tab headlines event study unusual'],
         ['strategy', 'strategy', 'open tab backtest signals rules profile day swing position'],
       ] as const

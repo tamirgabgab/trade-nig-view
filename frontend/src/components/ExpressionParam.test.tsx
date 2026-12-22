@@ -74,6 +74,29 @@ describe('ExpressionParam (NT3)', () => {
     expect(commit).not.toHaveBeenCalled();
   });
 
+  it('sets an emptied field only where the text is optional (LK10)', async () => {
+    const user = userEvent.setup();
+    const commit = vi.fn();
+    const field = (optional: boolean) => (
+      <ExpressionParam
+        label="Expression"
+        value="close"
+        interval="1D"
+        onCommit={commit}
+        optional={optional}
+      />
+    );
+    const needed = renderWithQuery(field(false));
+    await user.clear(screen.getByRole('textbox', { name: 'Expression' }));
+    await user.tab();
+    expect(commit).not.toHaveBeenCalled();
+    needed.unmount();
+    renderWithQuery(field(true));
+    await user.clear(screen.getByRole('textbox', { name: 'Expression' }));
+    await user.tab();
+    expect(commit).toHaveBeenCalledExactlyOnceWith('');
+  });
+
   it('shows the new value when the parameter changes elsewhere', async () => {
     const user = userEvent.setup();
     function Host() {

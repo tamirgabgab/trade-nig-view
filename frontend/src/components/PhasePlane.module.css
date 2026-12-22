@@ -1,0 +1,86 @@
+.figure svg {
+  display: block;
+}
+
+.title {
+  margin: 0;
+  color: var(--color-text-strong);
+  font-size: var(--text-small);
+  font-weight: 600;
+}
+
+.frame {
+  fill: none;
+  stroke: var(--color-border-strong);
+}
+
+.grid {
+  stroke: var(--color-border);
+}
+
+.tick {
+  fill: var(--color-text-muted);
+  font-size: var(--text-caption);
+}
+
+.name {
+  fill: var(--color-text);
+  font-size: var(--text-caption);
+}
+
+/* Where the rule would be true now. */
+.region {
+  fill: var(--color-accent-soft);
+  shape-rendering: crispEdges;
+}
+
+/* A threshold of the rule. */
+.line {
+  stroke: var(--color-accent-text);
+  stroke-dasharray: 4 3;
+}
+
+.edge {
+  fill: var(--color-accent-text);
+  font-size: var(--text-caption);
+}
+
+/* A bar: a ring, filled where the rule was true. */
+.point {
+  fill: none;
+  stroke: var(--color-text-muted);
+  opacity: 0.55;
+}
+
+.true {
+  fill: var(--color-accent);
+  stroke: var(--color-accent);
+  opacity: 0.9;
+}
+
+.trail {
+  stroke: var(--color-text-strong);
+  stroke-width: 1.5;
+  stroke-linecap: round;
+}
+
+/* The last bar: over everything, the same two shapes. */
+.last {
+  fill: var(--color-bg);
+  stroke: var(--color-text-strong);
+  stroke-width: 2;
+}
+
+.lastTrue {
+  fill: var(--color-accent);
+}
+
+.lit {
+  fill: none;
+  stroke: var(--color-focus);
+  stroke-width: 2;
+}
+
+.pointer {
+  fill: transparent;
+}

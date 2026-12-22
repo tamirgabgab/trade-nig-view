@@ -5,6 +5,7 @@ import {
   BookOpen,
   CalendarRange,
   ChartColumnBig,
+  ChartScatter,
   ChartSpline,
   Database,
   FlaskConical,
@@ -126,6 +127,13 @@ export const RAIL_ENTRIES: readonly RailEntry[] = [
     icon: ArrowLeftRight,
     group: 'Analysis',
     guide: 'guide-indicators-and-analysis#equity-compare',
+  },
+  {
+    id: 'plane',
+    title: 'Phase plane',
+    icon: ChartScatter,
+    group: 'Analysis',
+    guide: 'guide-indicators-and-analysis#phase-plane',
   },
   {
     id: 'news',

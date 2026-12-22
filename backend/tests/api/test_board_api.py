@@ -395,7 +395,8 @@ def test_a_new_page_takes_a_snapshot_numbered_with_this_boot(board: BoardService
     board.apply([_row("w1|AAPL"), _row("w1|MSFT")])
     ((name, eid, data),) = _read(board, None, 1)
     assert name == "snapshot"
-    assert eid == f"{board.boot}:2"
+    # The board's thread numbers Telegram's first state: before this read, or after it.
+    assert eid in {f"{board.boot}:2", f"{board.boot}:3"}
     assert [r["key"] for r in data["rows"]] == ["w1|AAPL", "w1|MSFT"]
     assert data["telegram"] == {"state": "ok", "capped": False}
 
@@ -420,7 +421,8 @@ def test_a_reconnect_goes_on_after_its_number(board: BoardService) -> None:
     board.apply([_row("w1|AAPL", "fired")], ["w1|MSFT"])
     ((name, eid, data),) = _read(board, seen, 1)
     assert name == "changes"
-    assert eid == f"{board.boot}:4"
+    # Telegram's first state is a change too, when the board's thread read it before this.
+    assert eid == f"{board.boot}:{4 if data['telegram'] is None else 5}"
     assert [r["key"] for r in data["rows"]] == ["w1|AAPL"]
     assert data["removed"] == ["w1|MSFT"]
 

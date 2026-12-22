@@ -267,6 +267,7 @@ RailItem = Literal[
     "board",
     "portfolio",
     "today",
+    "plane",
 ]
 
 

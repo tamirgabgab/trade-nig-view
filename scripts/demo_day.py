@@ -63,6 +63,8 @@ NO_BENCHMARK = ("SPY", "TEVA.TA", "BTC-USD")
 BENCHMARK_DAYS = 400
 #: The Watch board's rows read in lanes (LK9), and the lanes an answer holds at most.
 LANE_ROWS, MAX_LANES = 10, 12
+#: The phase plane's grid, steps an axis (`app.analysis.plane.STEPS`).
+PLANE_STEPS = 160
 FUNDS_LIST = "Tel Aviv funds"
 FUNDS = (
     "KSM-F74.TA",
@@ -1297,6 +1299,53 @@ def _logic_analyzer(api: Api) -> str:
     )
 
 
+def _phase_plane(api: Api) -> str:
+    """The phase plane (LK10) on the Watch board's rows: the last bar's point is in the shaded
+    region when the board says that the rule holds, and only then. A rule by the age of its bar is
+    left out: the board read it at the check, the plane at the bar."""
+    rows = [
+        r
+        for r in api.get("/board")["rows"]
+        if r["groups"] and r["bar"] is not None and "Age (days)" not in str(r["conditions"])
+    ]
+    if not rows:
+        raise Skip("no watcher's row was read since the update: open the Watch board after a check")
+    drawn = inside = blocked = 0
+    for r in rows[:LANE_ROWS]:
+        at = f"{r['symbol']} {r['interval']}"
+        body = {
+            "symbol": r["symbol"],
+            "of": {"kind": "watcher", "alert_id": r["alert_id"]},
+            "at": {"time": r["bar"], "interval": r["interval"]},
+        }
+        status, out = api.answer("POST", "/plane", body)
+        if status == 422:  # noqa: PLR2004 - a rule that compares no numbers has no plane
+            continue
+        need(status < 400, f"{at}: HTTP {status}")  # noqa: PLR2004 - HTTP's error range
+        holds = r["needed"] == 0
+        need((out["met"][-1] == "1") == holds, f"{at}: the plane's verdict is not the board's")
+        (x, dx), (y, dy) = (
+            (out[k]["values"][-1], (out[k]["hi"] - out[k]["lo"]) / PLANE_STEPS) for k in ("x", "y")
+        )
+        if None in (x, y) or out["met"][-1] == "-":
+            continue
+        # A slanted edge is drawn in steps: a point within one of it may be on either side.
+        room = -1 if holds else 1
+        shaded = any(
+            a + room * dx <= x <= b - room * dx and c + room * dy <= y <= d - room * dy
+            for a, b, c, d in out["region"]
+        )
+        need(shaded == holds, f"{at}: the rule and the region disagree on the last bar")
+        drawn += 1
+        inside += shaded
+        blocked += any(h["blocks"] for h in out["held"])
+    return (
+        f"{fmt(drawn, 'count')} of {fmt(min(len(rows), LANE_ROWS), 'count')} rows on a plane: "
+        f"{fmt(inside, 'count')} in the region, {fmt(blocked, 'count')} blocked by a condition "
+        "that is held"
+    )
+
+
 def _held(watchlist: dict[str, Any]) -> list[str]:
     return [s for section in watchlist["sections"] for s in section["symbols"]]
 
@@ -1339,6 +1388,7 @@ CHECKS: list[Check] = [
     Check("1765 [LK9]", "the Logic analyzer against the board and the log", _logic_analyzer),
     Check("1773 [RM2]", "The year-end list, and its first line in the simulator", _year_end),
     Check("1789 [RM3]", "The tax papers: Form 1325's columns and the half-years", _tax_papers),
+    Check("1803 [LK10]", "the Phase plane against the Watch board", _phase_plane),
     Check("1812 [RM4]", "the portfolio's rules, the US assets and the ledger's health", _guard),
 ]
 
