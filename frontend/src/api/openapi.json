@@ -39431,20 +39431,15 @@
           "id": {
             "type": "integer",
             "title": "Id",
-            "description": "Its place in the rule's whole tree; -1 - n: the request's bus n"
-          },
-          "key": {
-            "type": "string",
-            "title": "Key",
-            "description": "Its text; \"... #2\" on the second lane of the same text"
+            "description": "Its place in the rule's whole tree; -n: the request's bus n"
           },
           "under": {
             "items": {
-              "type": "string"
+              "type": "integer"
             },
             "type": "array",
             "title": "Under",
-            "description": "The keys of the lanes over it, but for the rule's own"
+            "description": "The ids of the lanes over it, but for the rule's own"
           },
           "depth": {
             "type": "integer",
@@ -39551,7 +39546,6 @@
         "type": "object",
         "required": [
           "id",
-          "key",
           "under",
           "depth",
           "label",
@@ -39565,9 +39559,9 @@
       },
       "LaneBit": {
         "properties": {
-          "key": {
-            "type": "string",
-            "title": "Key"
+          "id": {
+            "type": "integer",
+            "title": "Id"
           },
           "label": {
             "type": "string",
@@ -39580,7 +39574,7 @@
         },
         "type": "object",
         "required": [
-          "key",
+          "id",
           "label",
           "states"
         ],
@@ -39591,9 +39585,9 @@
         "properties": {
           "lanes": {
             "items": {
-              "type": "string",
-              "maxLength": 1200,
-              "minLength": 1
+              "type": "integer",
+              "maximum": 9999.0,
+              "minimum": -9999.0
             },
             "type": "array",
             "maxItems": 16,
@@ -39609,31 +39603,6 @@
             ],
             "title": "Format",
             "default": "bits"
-          },
-          "name": {
-            "anyOf": [
-              {
-                "type": "string",
-                "maxLength": 40,
-                "minLength": 1
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Name"
-          },
-          "color": {
-            "anyOf": [
-              {
-                "type": "string",
-                "pattern": "^#[0-9A-Fa-f]{6}$"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Color"
           }
         },
         "additionalProperties": false,
@@ -39652,12 +39621,8 @@
               "maxLength": 40,
               "minLength": 1
             },
-            "propertyNames": {
-              "maxLength": 1200,
-              "minLength": 1
-            },
             "type": "object",
-            "maxProperties": 200,
+            "maxProperties": 500,
             "title": "Names"
           },
           "colors": {
@@ -39665,20 +39630,16 @@
               "type": "string",
               "pattern": "^#[0-9A-Fa-f]{6}$"
             },
-            "propertyNames": {
-              "maxLength": 1200,
-              "minLength": 1
-            },
             "type": "object",
-            "maxProperties": 200,
+            "maxProperties": 500,
             "title": "Colors"
           },
           "buses": {
-            "items": {
+            "additionalProperties": {
               "$ref": "#/components/schemas/LaneBus"
             },
-            "type": "array",
-            "maxItems": 12,
+            "type": "object",
+            "maxProperties": 12,
             "title": "Buses"
           }
         },
@@ -39773,20 +39734,20 @@
             "default": 0
           },
           "buses": {
-            "items": {
+            "additionalProperties": {
               "items": {
-                "type": "string",
-                "maxLength": 1200,
-                "minLength": 1
+                "type": "integer",
+                "maximum": 9999.0,
+                "minimum": -9999.0
               },
               "type": "array",
               "maxItems": 16,
               "minItems": 2
             },
-            "type": "array",
-            "maxItems": 12,
+            "type": "object",
+            "maxProperties": 12,
             "title": "Buses",
-            "description": "The lanes read as one value, by their keys (a key the rule lacks is ignored)"
+            "description": "The lanes read as one value, by the bus's number (one the rule lacks is not read)"
           }
         },
         "additionalProperties": false,
@@ -73383,7 +73344,7 @@
               "$ref": "#/components/schemas/LaneLook"
             },
             "propertyNames": {
-              "maxLength": 100
+              "maxLength": 600
             },
             "type": "object",
             "maxProperties": 100,

@@ -1,64 +1,86 @@
 import {
-  busAt,
+  carryLook,
   colorOf,
   combined,
   nameOf,
   NO_LOOK,
   restyled,
   useLaneLooks,
-  type LaneBus,
+  type LaneLook,
 } from './laneLooks.ts';
 
-const bus = (...lanes: string[]): LaneBus => ({ lanes, format: 'bits', name: null, color: null });
-const lanesOf = (look: { buses: LaneBus[] }) => look.buses.map((b) => b.lanes);
+const lanesOf = (look: LaneLook) =>
+  Object.entries(look.buses).map(([n, bus]) => [n, bus.lanes] as const);
+
+beforeEach(() => {
+  useLaneLooks.setState({ looks: {} });
+});
 
 describe('the looks of the Logic analyzer’s lanes (LK9b)', () => {
-  it('reads a bus from its key only', () => {
-    expect(['bus:0', 'bus:11', 'bus:x', 'a bus:1', 'close > 1'].map(busAt)).toEqual([
-      0, 11, -1, -1, -1,
-    ]);
-  });
-
   it('names and colours a lane or a bus, and takes them off', () => {
-    let look = { ...NO_LOOK, buses: [bus('a', 'b')] };
-    look = restyled(look, 'bus:0', { name: 'Entry', color: '#111111' });
-    look = restyled(look, 'c', { name: 'Dip' });
     const label = 'as written';
-    expect(nameOf(look, { key: 'bus:0', label })).toBe('Entry');
-    expect(nameOf(look, { key: 'c', label })).toBe('Dip');
-    expect(nameOf(look, { key: 'd', label })).toBe(label);
+    let look = combined(NO_LOOK, 2, [2, 3]);
+    look = restyled(look, -1, { name: 'Entry', color: '#111111' });
+    look = restyled(look, 5, { name: 'Dip' });
+    expect([-1, 5, 6].map((id) => nameOf(look, { id, label }))).toEqual(['Entry', 'Dip', label]);
     // the nearest colour over a lane, its own first
-    expect(colorOf(look, { key: 'a', under: ['bus:0'] })).toBe('#111111');
-    look = restyled(look, 'g', { color: '#222222' });
-    expect(colorOf(look, { key: 'a', under: ['bus:0', 'g'] })).toBe('#222222');
-    expect(colorOf(restyled(look, 'a', { color: '#333333' }), { key: 'a', under: ['g'] })).toBe(
-      '#333333',
-    );
-    expect(colorOf(look, { key: 'c', under: [] })).toBeNull();
-    expect(restyled(look, 'c', { name: null }).names).toEqual({});
+    expect(colorOf(look, { id: 2, under: [-1] })).toBe('#111111');
+    look = restyled(look, 1, { color: '#222222' });
+    expect(colorOf(look, { id: 2, under: [-1, 1] })).toBe('#222222');
+    expect(colorOf(restyled(look, 2, { color: '#333333' }), { id: 2, under: [1] })).toBe('#333333');
+    expect(colorOf(look, { id: 5, under: [] })).toBeNull();
+    expect(restyled(look, 5, { name: null }).names).toEqual({ '-1': 'Entry' });
   });
 
   it('a lane is in one bus, and a bus of one lane is none', () => {
-    let look = combined(NO_LOOK, 'a', ['a', 'b']);
-    look = combined(look, 'c', ['c', 'd', 'e']);
+    let look = combined(NO_LOOK, 2, [2, 3]);
+    look = combined(look, 5, [5, 6, 7]);
     expect(lanesOf(look)).toEqual([
-      ['a', 'b'],
-      ['c', 'd', 'e'],
+      ['1', [2, 3]],
+      ['2', [5, 6, 7]],
     ]);
-    // 'e' moves to the first; then 'd' too, and the second is none
-    look = combined(look, 'bus:0', ['a', 'b', 'e']);
-    expect(lanesOf(look)[1]).toEqual(['c', 'd']);
-    expect(lanesOf(combined(look, 'bus:0', ['a', 'b', 'e', 'd']))).toEqual([['a', 'b', 'e', 'd']]);
-    expect(lanesOf(combined(look, 'bus:1', []))).toEqual([['a', 'b', 'e']]);
+    // 7 moves to the first; then 6 too, and the second is none
+    look = combined(look, -1, [2, 3, 7]);
+    expect(lanesOf(look)[1]).toEqual(['2', [5, 6]]);
+    expect(lanesOf(combined(look, -1, [2, 3, 7, 6]))).toEqual([['1', [2, 3, 7, 6]]]);
+  });
+
+  it('a split bus takes its name and colour with it, and the others keep their numbers', () => {
+    let look = combined(combined(NO_LOOK, 2, [2, 3]), 5, [5, 6]);
+    look = restyled(look, -1, { name: 'Entry' });
+    look = restyled(look, -2, { name: 'Exit', color: '#111111' });
+    look = restyled(look, 2, { name: 'Dip' });
+    look = combined(look, -1, []);
+    expect(look).toEqual({
+      names: { '2': 'Dip', '-2': 'Exit' },
+      colors: { '-2': '#111111' },
+      buses: { '2': { lanes: [5, 6], format: 'bits' } },
+    });
   });
 
   it('keeps the newest hundred rules', () => {
-    useLaneLooks.setState({ looks: {} });
     const { setLook } = useLaneLooks.getState();
-    const look = { ...NO_LOOK, names: { a: 'A' } };
+    const look = { ...NO_LOOK, names: { '1': 'A' } };
     for (let k = 0; k <= 100; k++) setLook(`watcher:${String(k)}`, look);
     const rules = Object.keys(useLaneLooks.getState().looks);
     expect([rules.length, rules[0], rules.at(-1)]).toEqual([100, 'watcher:1', 'watcher:100']);
-    useLaneLooks.setState({ looks: {} });
+  });
+
+  it('goes with an expression whose numbers change, and not with another one', () => {
+    const { setLook } = useLaneLooks.getState();
+    const look = { ...NO_LOOK, names: { '1': 'Dip' } };
+    setLook('expression:rsi(14) < 45 and close > open', look);
+    carryLook('rsi(14) < 45 and close > open', 'rsi(9) < 40.5 and close > open');
+    carryLook('rsi(14) < 45 and close > open', 'close > open and rsi(14) < 45');
+    carryLook('close > 1', 'close > 2'); // it has none
+    expect(useLaneLooks.getState().looks).toEqual({
+      'expression:rsi(14) < 45 and close > open': look,
+      'expression:rsi(9) < 40.5 and close > open': look,
+    });
+    // one that has a look of its own keeps it
+    const other = { ...NO_LOOK, names: { '1': 'Low' } };
+    setLook('expression:rsi(5) < 45 and close > open', other);
+    carryLook('rsi(14) < 45 and close > open', 'rsi(5) < 45 and close > open');
+    expect(useLaneLooks.getState().looks['expression:rsi(5) < 45 and close > open']).toEqual(other);
   });
 });

@@ -16,7 +16,6 @@ import type { ChartEngine, IndicatorLine } from '../chart/ChartEngine.ts';
 import { LANES_GROUP, type LaneView } from '../chart/laneLayer.ts';
 import { useChartStore } from '../store/chartStore.ts';
 import {
-  busAt,
   colorOf,
   lookOf,
   NO_LOOK,
@@ -55,6 +54,8 @@ export interface LogicLanes {
 /** The rule asked for: how it is named, the bars it reads and the request (null: no such watcher). */
 interface Asked {
   title: string;
+  /** Its looks are saved by this (`laneLooks.ts`). */
+  rule: string;
   interval: Interval;
   of: LanesBody['of'] | null;
 }
@@ -79,7 +80,7 @@ export function busValue(states: string, format: BusFormat): string {
 export function stateAt(lane: Lane, at: number, look: LaneLook): string {
   if (lane.bits == null) return lane.states.charAt(at);
   const states = lane.bits.map((bit) => bit.states.charAt(at)).join('');
-  return states === '' ? '' : busValue(states, look.buses[busAt(lane.key)]?.format ?? 'bits');
+  return states === '' ? '' : busValue(states, look.buses[-lane.id]?.format ?? 'bits');
 }
 
 /** The lanes and the marks lined up with the chart's bars by time. */
@@ -151,14 +152,6 @@ export function useLogicLanes(
   const toggled = useLaneStore((s) => s.toggled);
   const skip = useLaneStore((s) => s.skip);
   const alerts = useAlerts(target?.kind === 'watcher').data;
-  const rule =
-    target === null
-      ? ''
-      : target.kind === 'watcher'
-        ? `watcher:${target.alertId}`
-        : `expression:${target.uid}`;
-  const looks = useLaneLooks((s) => s.looks);
-  const look = useMemo(() => lookOf(looks, rule), [looks, rule]);
   const style = useSettingsStore((s) => s.chart.laneStyle);
 
   const chart = series?.interval ?? null;
@@ -171,6 +164,7 @@ export function useLogicLanes(
       const own = found.instance.interval;
       return {
         title: found.label,
+        rule: `expression:${text('expression')}`,
         interval:
           own !== undefined && intervalUse(found.spec, own, chart) !== 'chart' ? own : chart,
         of: {
@@ -187,16 +181,21 @@ export function useLogicLanes(
     }
     if (alerts === undefined) return null;
     const alert = alerts.alerts.find((a) => a.id === target.alertId);
-    const rule = alert?.body.rule;
-    return alert === undefined || rule?.kind !== 'watcher'
-      ? { title: 'Watcher', interval: chart, of: null }
+    const body = alert?.body.rule;
+    const rule = `watcher:${target.alertId}`;
+    return alert === undefined || body?.kind !== 'watcher'
+      ? { title: 'Watcher', rule, interval: chart, of: null }
       : {
           title: alert.title,
-          interval: rule.interval,
+          rule,
+          interval: body.interval,
           of: { kind: 'watcher', alert_id: alert.id },
         };
   }, [target, series, chart, views, alerts]);
 
+  const rule = asked?.rule ?? '';
+  const looks = useLaneLooks((s) => s.looks);
+  const look = useMemo(() => lookOf(looks, rule), [looks, rule]);
   const symbol = series?.symbol ?? '';
   const fits = asked !== null && asked.interval === chart;
   const body = useMemo((): LanesBody | null => {
@@ -209,7 +208,7 @@ export function useLogicLanes(
           ...span,
           toggled: [...toggled],
           skip,
-          buses: look.buses.map((bus) => bus.lanes),
+          buses: Object.fromEntries(Object.entries(look.buses).map(([n, bus]) => [n, bus.lanes])),
         };
   }, [fits, asked, symbol, allBars, toggled, skip, look.buses]);
   const newest =

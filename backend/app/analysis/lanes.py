@@ -27,13 +27,12 @@ that row alone, opened.
 
 **A bus** (:func:`arranged`, LK9b) is lanes the user read as one value: it stands right under the
 rule's lane in their place, with their states side by side in the rule's order, and opens to show
-them. A lane is named by its text (:func:`keys_of`), so an edit of another row leaves the names,
-colours and buses the user gave.
+them. A lane is known by its place in the rule's tree, which is the rule's own: the same on every
+symbol and with every way of writing its numbers. A watcher's rule never changes once it is made.
 """
 
 from __future__ import annotations
 
-from collections import Counter
 from collections.abc import Mapping, Sequence
 from typing import Literal, NamedTuple
 
@@ -65,7 +64,7 @@ MarkKind = Literal["fired", "would", "swallowed"]
 class LaneBit(BaseModel):
     """A lane inside a bus."""
 
-    key: str
+    id: int
     label: str
     states: str
 
@@ -73,9 +72,8 @@ class LaneBit(BaseModel):
 class Lane(BaseModel):
     """One condition over the bars, or a bus of several."""
 
-    id: int = Field(description="Its place in the rule's whole tree; -1 - n: the request's bus n")
-    key: str = Field(description='Its text; "... #2" on the second lane of the same text')
-    under: list[str] = Field(description="The keys of the lanes over it, but for the rule's own")
+    id: int = Field(description="Its place in the rule's whole tree; -n: the request's bus n")
+    under: list[int] = Field(description="The ids of the lanes over it, but for the rule's own")
     depth: int
     label: str
     states: str = Field(
@@ -115,10 +113,9 @@ class Item(NamedTuple):
 
 
 class Entry(NamedTuple):
-    """An item in its place on screen: its ``Lane.id`` and ``Lane.key``, and a bus's lanes."""
+    """An item in its place on screen: its ``Lane.id``, and a bus's lanes."""
 
     id: int
-    key: str
     item: Item
     bits: Sequence[int] = ()
 
@@ -177,28 +174,15 @@ def lanes_of(
     return out, v
 
 
-def keys_of(items: Sequence[Item]) -> list[str]:
-    """Each lane's text, with its turn among the lanes of the same text from the second on."""
-    seen: Counter[str] = Counter()
-    keys: list[str] = []
-    for item in items:
-        seen[item.label] += 1
-        turn = seen[item.label]
-        keys.append(item.label if turn == 1 else f"{item.label} #{turn}")
-    return keys
-
-
-def arranged(items: Sequence[Item], buses: Sequence[Sequence[str]]) -> list[Entry]:
+def arranged(items: Sequence[Item], buses: Mapping[int, Sequence[int]]) -> list[Entry]:
     """The rule's lane, the buses with their lanes under them, then the rest of the tree. A lane
     is in the first bus that names it, without the lanes under it that are in one themselves; the
     rule's own is in none, and a bus of fewer than two lanes of this rule is none."""
-    keys = keys_of(items)
-    place = {key: at for at, key in enumerate(keys)}
     bus_of: dict[int, int] = {}
-    for n, wanted in enumerate(buses):
-        members = sorted({place[k] for k in wanted if place.get(k, 0) > 0} - bus_of.keys())
+    for bus, wanted in sorted(buses.items()):
+        members = sorted({at for at in wanted if 0 < at < len(items)} - bus_of.keys())
         if len(members) > 1:
-            bus_of |= dict.fromkeys(members, n)
+            bus_of |= dict.fromkeys(members, bus)
     under: dict[int, list[int]] = {at: [] for at in bus_of}  # a bus's lane and what it opens to
     rest: list[int] = []
     path: list[int] = []  # the buses' lanes above this one
@@ -208,16 +192,16 @@ def arranged(items: Sequence[Item], buses: Sequence[Sequence[str]]) -> list[Entr
         if at in bus_of:
             path.append(at)
         (under[path[-1]] if path else rest).append(at)
-    out = [Entry(0, keys[0], items[0])]
-    for n in sorted(set(bus_of.values())):
-        members = [at for at, of in bus_of.items() if of == n]
+    out = [Entry(0, items[0])]
+    for bus in sorted(set(bus_of.values())):
+        members = [at for at, of in bus_of.items() if of == bus]
         label = f"Bus of {plural(len(members), 'lane')}"
-        out.append(Entry(-1 - n, f"bus:{n}", Item(1, label, "count", np.empty(0)), members))
+        out.append(Entry(-bus, Item(1, label, "count", np.empty(0)), members))
         for m in members:
             for at in under[m]:
                 depth = items[at].depth - items[m].depth + 2
-                out.append(Entry(at, keys[at], items[at]._replace(depth=depth)))
-    return out + [Entry(at, keys[at], items[at]) for at in rest[1:]]
+                out.append(Entry(at, items[at]._replace(depth=depth)))
+    return out + [Entry(at, items[at]) for at in rest[1:]]
 
 
 def shown(
@@ -225,24 +209,23 @@ def shown(
     toggled: Sequence[int],
     several: bool,
     skip: int = 0,
-    buses: Sequence[Sequence[str]] = (),
+    buses: Mapping[int, Sequence[int]] | None = None,
 ) -> tuple[list[Lane], int]:
     """The lanes on screen and how many more are open after them (module docstring). ``toggled``:
     the lanes turned from how they start (a group open, an expression and a bus folded);
     ``several``: the rule has groups of its own under it; ``skip``: the open lanes passed over
-    after the rule's; ``buses``: the keys of each bus's lanes."""
+    after the rule's; ``buses``: each bus's lanes, by its number."""
     flips = set(toggled)
-    entries = arranged(items, buses)
-    keys = keys_of(items)
+    entries = arranged(items, buses or {})
     lanes: list[Lane] = []
     passed = more = 0
     hidden_under: int | None = None  # inside a folded lane of this depth
     under: list[Entry] = []  # the lanes over this one, but for the rule's
     for at, entry in enumerate(entries):
-        lane, key, item, bits = entry
+        lane, item, bits = entry
         while under and under[-1].item.depth >= item.depth:
             under.pop()
-        over = [x.key for x in under]
+        over = [x.id for x in under]
         if at > 0:
             under.append(entry)
         if hidden_under is not None and item.depth > hidden_under:
@@ -260,9 +243,9 @@ def shown(
             more += 1
             continue
         lanes.append(Lane(
-            id=lane, key=key, under=over, depth=item.depth, label=item.label, kind=item.kind,
+            id=lane, under=over, depth=item.depth, label=item.label, kind=item.kind,
             states=_states(item.truths), left=_values(item.left), right=_values(item.right),
-            bits=[LaneBit(key=keys[b], label=items[b].label, states=_states(items[b].truths))
+            bits=[LaneBit(id=b, label=items[b].label, states=_states(items[b].truths))
                   for b in bits] or None,
             folds=parts and at > 0, open=is_open,
         ))  # fmt: skip

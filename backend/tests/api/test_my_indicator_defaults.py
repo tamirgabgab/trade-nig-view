@@ -266,10 +266,11 @@ def test_my_indicators_drawings_and_tools_round_trip(client: TestClient) -> None
         },
         "lanes": {
             "watcher:a1": {
-                "names": {"RSI 14 < 45.00": "Dip", "any of #2": "Exit"},
-                "colors": {"RSI 14 < 45.00": "#00FF00"},
-                "buses": [{"lanes": ["a", "b"], "format": "hex", "name": "Entry", "color": None}],
+                "names": {"2": "Dip", "-1": "Entry"},
+                "colors": {"2": "#00FF00"},
+                "buses": {"1": {"lanes": [3, 5], "format": "hex"}},
             },
+            "expression:rsi(14) < 45.5": {"names": {"0": "Low"}, "colors": {}, "buses": {}},
         },
     }
     assert _put(client, 0, doc).status_code == 200
@@ -334,10 +335,14 @@ _LOOK = {"line_color": "#123456", "line_width": 2, "line_style": "solid"}
         {"tools": {"icon": "smile"}},
         {"tools": {"last_style": {"trend_line": {**_LOOK, "fill": True}}}},
         {"tools": {"last_style": {"pencil": _LOOK}}},
-        {"tools": {"lanes": {"watcher:a1": {"names": {"a": "n" * 41}}}}},
-        {"tools": {"lanes": {"watcher:a1": {"colors": {"a": "red"}}}}},
-        {"tools": {"lanes": {"watcher:a1": {"buses": [{"lanes": ["a"]}]}}}},
-        {"tools": {"lanes": {"watcher:a1": {"buses": [{"lanes": ["a", "b"], "format": "octal"}]}}}},
+        {"tools": {"lanes": {"watcher:a1": {"names": {"1": "n" * 41}}}}},
+        {"tools": {"lanes": {"watcher:a1": {"colors": {"1": "red"}}}}},
+        {"tools": {"lanes": {"watcher:a1": {"buses": {"1": {"lanes": [3]}}}}}},
+        {
+            "tools": {
+                "lanes": {"watcher:a1": {"buses": {"1": {"lanes": [3, 5], "format": "octal"}}}}
+            }
+        },
     ],
 )
 def test_bad_drawing_defaults_and_tools_are_refused(

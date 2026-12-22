@@ -5,16 +5,15 @@ import type { AppSettings } from '../api/settings.ts';
 
 /**
  * The names, colours and buses the user gave a rule's lanes in the Logic analyzer (LK9b), by rule
- * (`watcher:<alert id>`, `expression:<uid>`) and lane (its condition's text). Only the analyzer
- * shows them: the watcher and its log keep their own words. Their home is the settings document
- * (`tools.lanes`); there is no local copy.
+ * (`watcher:<alert id>`, `expression:<its text>`) and lane (its place in the rule's tree; minus its
+ * number for a bus). Only the analyzer shows them: the watcher and its log keep their own words.
+ * Their home is the settings document (`tools.lanes`); there is no local copy.
  */
 export type LaneLooks = AppSettings['tools']['lanes'] & object;
 export type LaneLook = Required<LaneLooks[string]>;
-export type LaneBus = LaneLook['buses'][number];
-export type BusFormat = LaneBus['format'];
+export type BusFormat = LaneLook['buses'][string]['format'];
 
-export const NO_LOOK: LaneLook = { names: {}, colors: {}, buses: [] };
+export const NO_LOOK: LaneLook = { names: {}, colors: {}, buses: {} };
 /** What the server keeps: the rules (the newest), a name's letters, a bus's lanes and a rule's
  *  buses (`app.models.settings`). */
 const MAX_RULES = 100;
@@ -22,58 +21,54 @@ export const MAX_NAME = 40;
 export const MAX_BITS = 16;
 export const MAX_BUSES = 12;
 
-/** The bus a lane's key names (`bus:2`), -1 for a condition's. */
-export const busAt = (key: string): number => Number(/^bus:(\d+)$/.exec(key)?.[1] ?? -1);
-
-export const nameOf = (look: LaneLook, lane: Pick<Lane, 'key' | 'label'>): string =>
-  look.buses[busAt(lane.key)]?.name ?? look.names[lane.key] ?? lane.label;
-
-/** The colour given to a lane or a bus itself. */
-export const ownColor = (look: LaneLook, key: string): string | null =>
-  look.buses[busAt(key)]?.color ?? look.colors[key] ?? null;
+export const nameOf = (look: LaneLook, lane: Pick<Lane, 'id' | 'label'>): string =>
+  look.names[lane.id] ?? lane.label;
 
 /** A lane's colour: its own, else the nearest one of the lanes over it (null: the theme's). */
-export const colorOf = (look: LaneLook, lane: Pick<Lane, 'key' | 'under'>): string | null =>
-  [lane.key, ...lane.under.toReversed()]
-    .map((key) => ownColor(look, key))
-    .find((c) => c !== null) ?? null;
+export const colorOf = (look: LaneLook, lane: Pick<Lane, 'id' | 'under'>): string | null =>
+  [lane.id, ...lane.under.toReversed()].map((id) => look.colors[id]).find((c) => c !== undefined) ??
+  null;
 
-const put = (of: Record<string, string>, key: string, value: string | null) =>
+const put = (of: Record<string, string>, id: number, value: string | null) =>
   Object.fromEntries([
-    ...Object.entries(of).filter(([k]) => k !== key),
-    ...(value === null ? [] : [[key, value] as const]),
+    ...Object.entries(of).filter(([k]) => k !== String(id)),
+    ...(value === null ? [] : [[String(id), value] as const]),
   ]);
 
-/** `look` with a lane's (or a bus's) name, colour or format changed; null: its own again. */
-export function restyled(
+/** `look` with a lane's (or a bus's) name or colour changed; null: its own again. */
+export const restyled = (
   look: LaneLook,
-  key: string,
-  change: { name?: string | null; color?: string | null; format?: BusFormat },
-): LaneLook {
-  const at = busAt(key);
-  if (at >= 0)
-    return { ...look, buses: look.buses.map((b, n) => (n === at ? { ...b, ...change } : b)) };
-  return {
-    ...look,
-    names: change.name === undefined ? look.names : put(look.names, key, change.name),
-    colors: change.color === undefined ? look.colors : put(look.colors, key, change.color),
-  };
-}
+  id: number,
+  change: { name?: string | null; color?: string | null },
+): LaneLook => ({
+  ...look,
+  names: change.name === undefined ? look.names : put(look.names, id, change.name),
+  colors: change.color === undefined ? look.colors : put(look.colors, id, change.color),
+});
 
-/** `look` with the lanes `keys` in the bus `key` (in a new one when `key` is a lane's) and in no
- *  other. A bus left with fewer than two lanes is none. */
-export function combined(look: LaneLook, key: string, keys: readonly string[]): LaneLook {
-  const at = busAt(key);
-  const buses = look.buses.map((bus, n) => ({
-    ...bus,
-    lanes: n === at ? [...keys] : bus.lanes.filter((k) => !keys.includes(k)),
-  }));
-  if (at < 0) buses.push({ lanes: [...keys], format: 'bits', name: null, color: null });
-  return { ...look, buses: buses.filter((bus) => bus.lanes.length > 1) };
+/** `look` with `lanes` in the bus `id` (in a new one when `id` is a lane's) and in no other. A bus
+ *  left with fewer than two lanes is none, and its name and colour go with it. */
+export function combined(look: LaneLook, id: number, lanes: readonly number[]): LaneLook {
+  const bus = id < 0 ? -id : Math.max(0, ...Object.keys(look.buses).map(Number)) + 1;
+  const format = look.buses[bus]?.format ?? 'bits';
+  const all: LaneLook['buses'] = { ...look.buses, [bus]: { lanes: [], format } };
+  const buses = Object.fromEntries(
+    Object.entries(all)
+      .map(([n, b]) => {
+        const kept = Number(n) === bus ? [...lanes] : b.lanes.filter((at) => !lanes.includes(at));
+        return [n, { lanes: kept, format: b.format }] as const;
+      })
+      .filter(([, b]) => b.lanes.length > 1),
+  );
+  const kept = (of: Record<string, string>) =>
+    Object.fromEntries(
+      Object.entries(of).filter(([k]) => !k.startsWith('-') || k.slice(1) in buses),
+    );
+  return { names: kept(look.names), colors: kept(look.colors), buses };
 }
 
 const isEmpty = ({ names, colors, buses }: LaneLook) =>
-  buses.length + Object.keys(names).length + Object.keys(colors).length === 0;
+  [names, colors, buses].every((of) => Object.keys(of).length === 0);
 
 export const useLaneLooks = create<{
   looks: LaneLooks;
@@ -94,3 +89,14 @@ export const lookOf = (looks: LaneLooks, rule: string): LaneLook => {
   const look = looks[rule];
   return look === undefined ? NO_LOOK : { ...NO_LOOK, ...look };
 };
+
+const shapeOf = (text: string) => text.replaceAll(/\d+(\.\d+)?/g, '#');
+
+/** An expression rewritten in its numbers only (a threshold, a length) has the same lanes: its look
+ *  goes with it. One written otherwise starts plain. */
+export function carryLook(from: string, to: string): void {
+  const { looks, setLook } = useLaneLooks.getState();
+  const look = looks[`expression:${from}`];
+  if (look === undefined || looks[`expression:${to}`] !== undefined) return;
+  if (shapeOf(from) === shapeOf(to)) setLook(`expression:${to}`, { ...NO_LOOK, ...look });
+}

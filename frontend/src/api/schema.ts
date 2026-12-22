@@ -16482,19 +16482,14 @@ export interface components {
         Lane: {
             /**
              * Id
-             * @description Its place in the rule's whole tree; -1 - n: the request's bus n
+             * @description Its place in the rule's whole tree; -n: the request's bus n
              */
             id: number;
             /**
-             * Key
-             * @description Its text; "... #2" on the second lane of the same text
-             */
-            key: string;
-            /**
              * Under
-             * @description The keys of the lanes over it, but for the rule's own
+             * @description The ids of the lanes over it, but for the rule's own
              */
-            under: string[];
+            under: number[];
             /** Depth */
             depth: number;
             /** Label */
@@ -16541,8 +16536,8 @@ export interface components {
          * @description A lane inside a bus.
          */
         LaneBit: {
-            /** Key */
-            key: string;
+            /** Id */
+            id: number;
             /** Label */
             label: string;
             /** States */
@@ -16554,17 +16549,13 @@ export interface components {
          */
         LaneBus: {
             /** Lanes */
-            lanes: string[];
+            lanes: number[];
             /**
              * Format
              * @default bits
              * @enum {string}
              */
             format: "bits" | "hex" | "count";
-            /** Name */
-            name?: string | null;
-            /** Color */
-            color?: string | null;
         };
         /**
          * LaneLook
@@ -16580,7 +16571,9 @@ export interface components {
                 [key: string]: string;
             };
             /** Buses */
-            buses?: components["schemas"]["LaneBus"][];
+            buses?: {
+                [key: string]: components["schemas"]["LaneBus"];
+            };
         };
         /**
          * LaneMark
@@ -16629,9 +16622,11 @@ export interface components {
             skip: number;
             /**
              * Buses
-             * @description The lanes read as one value, by their keys (a key the rule lacks is ignored)
+             * @description The lanes read as one value, by the bus's number (one the rule lacks is not read)
              */
-            buses?: string[][];
+            buses?: {
+                [key: string]: number[];
+            };
         };
         /** LanesResponse */
         LanesResponse: {

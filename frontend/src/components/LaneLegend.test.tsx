@@ -35,7 +35,6 @@ const WATCHER = {
 
 const lane = (id: number, label: string, states: string, extra: object = {}) => ({
   id,
-  key: label,
   under: [],
   depth: id === 0 ? 0 : 1,
   label,
@@ -68,11 +67,10 @@ const BUSED = {
   lanes: [
     lane(0, 'Rule', '011'),
     lane(-1, 'Bus of 2 lanes', '', {
-      key: 'bus:0',
       folds: true,
       bits: [
-        { key: 'any of', label: 'any of', states: '011' },
-        { key: 'RSI 14 < 45', label: 'RSI 14 < 45', states: '-10' },
+        { id: 1, label: 'any of', states: '011' },
+        { id: 2, label: 'RSI 14 < 45', states: '-10' },
       ],
     }),
   ],
@@ -84,7 +82,7 @@ interface Asked {
   symbol: string;
   start: number;
   end: number;
-  buses: string[][];
+  buses: Record<string, number[]>;
 }
 const asked: Asked[] = [];
 
@@ -186,20 +184,20 @@ describe('the Logic analyzer (LK9)', () => {
   });
 
   it('names a lane and colours it, a group’s colour over its own conditions (LK9b)', async () => {
-    const inside = lane(2, 'RSI 14 < 45', '-10', { under: ['any of'], depth: 2 });
+    const inside = lane(2, 'RSI 14 < 45', '-10', { under: [1], depth: 2 });
     stub({ ...LANES, lanes: [...LANES.lanes.slice(0, 2), inside] });
     const user = userEvent.setup();
     const region = await analyzer();
     await user.click(await within(region).findByRole('button', { name: 'Edit lane: any of' }));
     const editor = screen.getByRole('dialog', { name: 'Edit lane: any of' });
-    await user.type(within(editor).getByLabelText('Name'), 'Low');
+    await user.keyboard('Low'); // the name is what is typed
     expect(rows(region)[1]).toBe('1Low');
     expect(within(region).getByText('Low')).toHaveAttribute('title', 'any of'); // its own words
     fireEvent.change(within(editor).getByLabelText('Color'), { target: { value: '#ff00ff' } });
     const colors = () => liveEngine().lanes?.lanes.map((l) => l.color);
     expect(colors()).toEqual([null, '#ff00ff', '#ff00ff']);
     expect(useLaneLooks.getState().looks).toEqual({
-      'watcher:w1': { names: { 'any of': 'Low' }, colors: { 'any of': '#ff00ff' }, buses: [] },
+      'watcher:w1': { names: { '1': 'Low' }, colors: { '1': '#ff00ff' }, buses: {} },
     });
 
     // A colour from its group is not its own to reset.
@@ -229,7 +227,7 @@ describe('the Logic analyzer (LK9)', () => {
     await user.click(screen.getByRole('checkbox', { name: 'RSI 14 < 45' }));
     // The editor goes on with the bus.
     const editor = await screen.findByRole('dialog', { name: 'Edit lane: Bus of 2 lanes' });
-    expect(asked.at(-1)?.buses).toEqual([['any of', 'RSI 14 < 45']]);
+    expect(asked.at(-1)?.buses).toEqual({ '1': [1, 2] });
     expect(rows(region)).toEqual(['1Rule', '10Bus of 2 lanes']);
     expect(liveEngine().lanes?.lanes[1]).toEqual({
       cells: ['0x', '11', '10'],
@@ -247,12 +245,51 @@ describe('the Logic analyzer (LK9)', () => {
     expect(rows(region)[1]).toBe('1/2Entry');
     expect(asked).toHaveLength(sent); // the look is the page's: nothing is read again
 
-    stub();
+    // Split: until the server answers its row is there with its own words, and nothing to edit.
+    stubApi({
+      '/api/lanes': (_url, init) => {
+        asked.push(JSON.parse(init?.body as string) as Asked);
+        return new Promise(() => undefined);
+      },
+    });
     await user.click(within(editor).getByRole('button', { name: 'Split the bus' }));
+    await waitFor(() => {
+      expect(asked.at(-1)?.buses).toEqual({});
+    });
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+    expect(rows(region)[1]).toBe('10Bus of 2 lanes');
+    expect(within(region).getByRole('button', { name: /^Edit lane: Bus/ })).toBeDisabled();
+    expect(useLaneLooks.getState().looks).toEqual({});
+  });
+
+  it('its editor keeps the chart’s keys to itself, and closes with the symbol’s lanes (LK9b)', async () => {
+    stub();
+    const user = userEvent.setup();
+    const onKey = vi.fn();
+    window.addEventListener('keydown', onKey);
+    const region = await analyzer();
+    await user.click(await within(region).findByRole('button', { name: 'Edit lane: any of' }));
+    const editor = screen.getByRole('dialog', { name: 'Edit lane: any of' });
+    await user.click(within(editor).getByText('any of')); // off the fields
+    expect(document.body).not.toHaveFocus();
+    await user.keyboard('d{Delete}');
+    expect(onKey).not.toHaveBeenCalled();
+    await user.keyboard('{Control>}s{/Control}'); // the app's own, as in any field
+    expect(onKey).toHaveBeenCalled();
+    window.removeEventListener('keydown', onKey);
+
+    act(() => {
+      useChartStore.getState().setSymbol('TSLA');
+    });
+    await waitFor(() => {
+      expect(region).toHaveTextContent('Loading…');
+    });
+    act(() => {
+      useChartStore.getState().setSymbol('AAPL');
+    });
     await waitFor(() => {
       expect(rows(region)).toHaveLength(3);
     });
-    expect(asked.at(-1)?.buses).toEqual([]);
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
   });
 

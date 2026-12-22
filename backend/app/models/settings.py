@@ -724,12 +724,12 @@ IndicatorId = Annotated[str, Field(min_length=1, max_length=40)]
 SymbolId = Annotated[str, Field(min_length=1, max_length=120)]
 
 
-#: A lane of the Logic analyzer: its condition's text (two expressions and an operator at most),
-#: "... #2" on the second lane of the same text.
-LaneKey = Annotated[str, Field(min_length=1, max_length=1200)]
+#: A lane of the Logic analyzer: its place in its rule's tree, or minus a bus's number.
+LaneId = Annotated[int, Field(ge=-9999, le=9999)]
 LaneName = Annotated[str, Field(min_length=1, max_length=40)]
-#: The lanes of one bus (four hex digits), and the buses of a rule.
-MAX_BITS = 16
+BusId = Annotated[int, Field(ge=1, le=9999)]
+#: The lanes of one bus (at most four hex digits), and the buses of a rule.
+BusLanes = Annotated[list[LaneId], Field(min_length=2, max_length=16)]
 MAX_BUSES = 12
 
 
@@ -738,10 +738,8 @@ class LaneBus(BaseModel):
 
     model_config = ConfigDict(extra="forbid")
 
-    lanes: list[LaneKey] = Field(min_length=2, max_length=MAX_BITS)
+    lanes: BusLanes
     format: Literal["bits", "hex", "count"] = "bits"
-    name: LaneName | None = None
-    color: HexColor | None = None
 
 
 class LaneLook(BaseModel):
@@ -749,9 +747,9 @@ class LaneLook(BaseModel):
 
     model_config = ConfigDict(extra="forbid")
 
-    names: dict[LaneKey, LaneName] = Field(default_factory=dict[LaneKey, LaneName], max_length=200)
-    colors: dict[LaneKey, HexColor] = Field(default_factory=dict[LaneKey, HexColor], max_length=200)
-    buses: list[LaneBus] = Field(default_factory=list[LaneBus], max_length=MAX_BUSES)
+    names: dict[LaneId, LaneName] = Field(default_factory=dict[LaneId, LaneName], max_length=500)
+    colors: dict[LaneId, HexColor] = Field(default_factory=dict[LaneId, HexColor], max_length=500)
+    buses: dict[BusId, LaneBus] = Field(default_factory=dict[BusId, LaneBus], max_length=MAX_BUSES)
 
 
 class Tools(BaseModel):
@@ -780,9 +778,9 @@ class Tools(BaseModel):
     last_style: dict[DrawingType, DrawingDefaults] = Field(
         default_factory=dict[DrawingType, DrawingDefaults]
     )
-    #: By rule (``watcher:<alert id>``, ``expression:<the indicator's uid>``), the newest last.
-    lanes: dict[Annotated[str, Field(max_length=100)], LaneLook] = Field(
-        default_factory=dict[Annotated[str, Field(max_length=100)], LaneLook], max_length=100
+    #: By rule (``watcher:<alert id>``, ``expression:<its text>``), the newest last.
+    lanes: dict[Annotated[str, Field(max_length=600)], LaneLook] = Field(
+        default_factory=dict[Annotated[str, Field(max_length=600)], LaneLook], max_length=100
     )
 
     @model_validator(mode="after")

@@ -234,12 +234,12 @@ def test_a_buss_bits_are_its_lanes_own_and_change_no_other(e2e_client: TestClien
     of = {"kind": "expression", "text": TEXT}
     plain = lanes(e2e_client, of)
     one, two, three = plain["lanes"][1:]
-    got = lanes(e2e_client, of, buses=[[three["key"], one["key"]], ["gone", "gone too"]])
+    got = lanes(e2e_client, of, buses={"3": [three["id"], one["id"]], "4": [98, 99]})
     rule, bus, rest = got["lanes"]
     assert (rule, rest, got["marks"]) == (plain["lanes"][0], two, plain["marks"])
-    assert (bus["id"], bus["states"], bus["folds"]) == (-1, "", True)
-    assert bus["bits"] == [{k: x[k] for k in ("key", "label", "states")} for x in (one, three)]
-    alone = {"symbol": "AAPL", "of": of, "start": 0, "end": END, "buses": [[one["key"]]]}
+    assert (bus["id"], bus["states"], bus["folds"]) == (-3, "", True)
+    assert bus["bits"] == [{k: x[k] for k in ("id", "label", "states")} for x in (one, three)]
+    alone = {"symbol": "AAPL", "of": of, "start": 0, "end": END, "buses": {"1": [1]}}
     assert e2e_client.post("/api/lanes", json=alone).status_code == 422
 
 

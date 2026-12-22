@@ -545,23 +545,24 @@ describe('settings sync (DEF0)', () => {
     expect(listener).toHaveBeenCalledOnce();
   });
 
-  it('the lanes’ looks are saved whole: a key with dots, and a name taken off (LK9b)', async () => {
+  it('the lanes’ looks are saved by rule: a text with dots, and one taken off (LK9b)', async () => {
     const server = backend(1);
     stop = startSettingsSync();
     await waitFor(() => {
       expect(useThemeStore.getState().theme).toBe('dark');
     });
     const { setLook } = useLaneLooks.getState();
-    const look = { names: { 'RSI 14 < 45.00': 'Dip', 'b.c': 'B' }, colors: {}, buses: [] };
-    setLook('watcher:w1', look);
+    const look = { names: { '2': 'Dip', '3': 'B' }, colors: {}, buses: {} };
+    const text = 'expression:close > 1.5';
+    setLook(text, look);
     await waitFor(() => {
-      expect(server.settings.tools.lanes).toEqual({ 'watcher:w1': look });
+      expect(server.settings.tools.lanes).toEqual({ [text]: look });
     });
-    setLook('watcher:w1', { ...look, names: { 'b.c': 'B' } });
+    setLook(text, { ...look, names: { '3': 'B' } });
     await waitFor(() => {
-      expect(server.settings.tools.lanes?.['watcher:w1']?.names).toEqual({ 'b.c': 'B' });
+      expect(server.settings.tools.lanes?.[text]?.names).toEqual({ '3': 'B' });
     });
-    setLook('watcher:w1', { ...look, names: {} });
+    setLook(text, { ...look, names: {} });
     await waitFor(() => {
       expect(server.settings.tools.lanes).toEqual({});
     });
@@ -570,6 +571,32 @@ describe('settings sync (DEF0)', () => {
     setDocument(saved);
     expect(useLaneLooks.getState().looks).toEqual({ x: look });
     expect(changedPaths(saved, currentDocument())).toEqual([]);
+  });
+
+  it('naming a rule’s lanes leaves what another window named of others (LK9b)', async () => {
+    const look = (name: string) => ({ names: { '1': name }, colors: {}, buses: {} });
+    const doc = appDefaults();
+    const kept = { 'watcher:old': look('Old'), 'watcher:gone': look('Gone') };
+    const server = backend(1, { ...doc, tools: { ...doc.tools, lanes: kept } });
+    stop = startSettingsSync();
+    await waitFor(() => {
+      expect(Object.keys(useLaneLooks.getState().looks)).toHaveLength(2);
+    });
+    // The other window: a rule of its own, since this one read the document.
+    const theirs = { ...kept, 'watcher:theirs': look('Theirs') };
+    server.settings = { ...server.settings, tools: { ...server.settings.tools, lanes: theirs } };
+    server.revision = 2;
+    useLaneLooks.getState().setLook('watcher:mine', look('Mine'));
+    useLaneLooks.getState().setLook('watcher:gone', { names: {}, colors: {}, buses: {} });
+    const want = {
+      'watcher:old': look('Old'),
+      'watcher:theirs': look('Theirs'),
+      'watcher:mine': look('Mine'),
+    };
+    await waitFor(() => {
+      expect(server.settings.tools.lanes).toEqual(want);
+    });
+    expect(useLaneLooks.getState().looks).toEqual(want);
   });
 
   it('the last look of a tool comes from the document and is not a change (SA1)', async () => {

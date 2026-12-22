@@ -429,8 +429,9 @@ nothing in the rule, its log or its messages changes.
   undecided lane is an `x`, and the cell is red. A value with no room ends in `+`, or shows when you zoom in. A click on the
   bus's name opens it to its lanes; its editor adds and removes lanes, and **Split the bus** takes it apart. A lane is in
   one bus; the rule's own is in none. A bus counts as one of the 12 lanes.
-- Names, colors and buses are saved at once, with the settings, for each watcher and each Expression indicator. They stay
-  when you edit the rule, except on a row whose own condition changed.
+- Names, colors and buses are saved at once, with the settings, for each watcher and each expression. An expression has
+  the same ones on every chart, and keeps them when you change only its numbers; written otherwise, it starts plain.
+  Resetting the settings leaves them.
 - **The firings:** **▲** is in the log. **△** would have fired by the watcher's own settings, and is not in the log: a bar
   from before the watcher was made, while it was paused, or another symbol. **×** is a bar where the rule became true
   and did not fire; point at it for the reason: **re-arm, 1 of 3 false bars in a row**, **bar 2 of 3 of the cooldown**, or **true

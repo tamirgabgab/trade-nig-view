@@ -168,4 +168,21 @@ test('LK9: an expression on the chart in lanes; a number has none', async ({ pag
   const states = await lane.locator('[data-state]').allTextContents();
   expect(states[0]).toBe(states[1] === '1' && states[2] === '1' ? '1' : '0');
   await page.screenshot({ path: 'test-results/lanes-expression.png' });
+
+  // A name stays when a number of the expression changes (LK9b), and not in another expression.
+  await lanes.getByRole('button', { name: /^Edit lane: rsi\(14\)/ }).click();
+  await page.keyboard.type('Calm'); // the name's field has the focus: no symbol search
+  await page.keyboard.press('Escape');
+  await expect(lane.nth(2)).toContainText('Calm');
+  const rewrite = async (text: string) => {
+    await page.getByRole('button', { name: /^Edit settings: Expr/ }).click();
+    await input.fill(text);
+    await input.press('Tab');
+    await page.getByRole('dialog').getByRole('button', { name: 'Close', exact: true }).click();
+  };
+  await rewrite('close > sma(20) and rsi(14) < 55.5');
+  await expect(lane.nth(2)).toHaveAttribute('data-lane', '2');
+  await expect(lane.nth(2)).toContainText('Calm');
+  await rewrite('rsi(14) < 55.5 and close > sma(20)');
+  await expect(lane.nth(2)).toContainText('close > sma(20)');
 });

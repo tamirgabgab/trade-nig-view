@@ -546,6 +546,7 @@ export function SettingsDialog() {
           ...next.tools,
           favourites: before.tools.favourites ?? [],
           recent: before.tools.recent ?? [],
+          lanes: before.tools.lanes ?? {}, // the user's own work, as the favourites
         };
         setDocument(next);
         showToast(message, () => {

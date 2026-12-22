@@ -59,10 +59,11 @@ function hintOf({ look }: LogicLanes, lane: Lane, at: number | undefined): strin
  *  opens its parts); and the firing on the bar with its reason. */
 export function LaneLegend({ lanes: shown, index, decimals, height }: LaneLegendProps) {
   const { open, toggle, setSkip } = useLaneStore.getState();
-  const [editing, setEditing] = useState<string | null>(null);
+  const [editing, setEditing] = useState<number | null>(null);
   const close = useCallback(() => {
     setEditing(null);
   }, []);
+  if (editing !== null && shown.message !== null) setEditing(null); // its lane is not on screen
   const at = shown.places[index];
   const mark = at === undefined ? undefined : shown.marks.get(at);
   return (
@@ -123,7 +124,7 @@ export function LaneLegend({ lanes: shown, index, decimals, height }: LaneLegend
                   <LaneEditor
                     shown={shown}
                     lane={lane}
-                    open={editing === lane.key}
+                    open={editing === lane.id}
                     onEdit={setEditing}
                     onClose={close}
                   />

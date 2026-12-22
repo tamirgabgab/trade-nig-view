@@ -1,17 +1,15 @@
-import { useLayoutEffect, useRef } from 'react';
+import { useEffect, useLayoutEffect, useRef } from 'react';
 import { createPortal } from 'react-dom';
 
 import type { Lane } from '../api/lanes.ts';
 import { readChartTheme } from '../chart/theme.ts';
 import {
-  busAt,
   colorOf,
   combined,
   MAX_BITS,
   MAX_BUSES,
   MAX_NAME,
   nameOf,
-  ownColor,
   restyled,
   useLaneLooks,
   type LaneLook,
@@ -30,7 +28,7 @@ const GAP = 4;
 const EDGE = 8;
 
 /** Whether a lane is one of a bus's (right under it), not a part of one. */
-const inBus = (lane: Lane): boolean => busAt(lane.under.at(-1) ?? '') >= 0;
+const inBus = (lane: Lane): boolean => (lane.under.at(-1) ?? 0) < 0;
 
 /**
  * A lane's colour in the Logic analyzer's legend, and the editor of its look a click opens (LK9b):
@@ -48,14 +46,18 @@ export function LaneEditor({
   shown: LogicLanes;
   lane: Lane;
   open: boolean;
-  /** Edit the lane of this key. */
-  onEdit: (key: string) => void;
+  /** Edit the lane of this id. */
+  onEdit: (id: number) => void;
   onClose: () => void;
 }) {
   const { look, rule } = shown;
   const button = useRef<HTMLButtonElement>(null);
   const box = useRef<HTMLDivElement>(null);
+  const field = useRef<HTMLInputElement>(null);
   usePopoverDismiss(open, box, button, onClose);
+  useEffect(() => {
+    if (open) field.current?.focus(); // a name can be typed at once
+  }, [open]);
   useLayoutEffect(() => {
     if (button.current === null || box.current === null) return;
     const { left, top } = button.current.getBoundingClientRect();
@@ -73,25 +75,22 @@ export function LaneEditor({
     useLaneLooks.getState().setLook(rule, next);
   };
   const style = (change: Parameters<typeof restyled>[2]) => {
-    save(restyled(look, lane.key, change));
+    save(restyled(look, lane.id, change));
   };
 
-  const bus = look.buses[busAt(lane.key)];
+  const bus = look.buses[-lane.id];
   // The lanes it may be combined with: a bus's own, then those on screen that are in no other.
   const bits = lane.bits ?? [];
-  const taken = new Set([lane.key, ...bits.map((bit) => bit.key)]);
-  const others = [
-    ...bits,
-    ...shown.lanes.filter((l) => l.id > 0 && !inBus(l) && !taken.has(l.key)),
-  ];
-  const combine = (keys: string[]) => {
-    const next = combined(look, lane.key, keys);
+  const taken = new Set([lane.id, ...bits.map((bit) => bit.id)]);
+  const others = [...bits, ...shown.lanes.filter((l) => l.id > 0 && !inBus(l) && !taken.has(l.id))];
+  const combine = (lanes: number[]) => {
+    const next = combined(look, lane.id, lanes);
     save(next);
-    useLaneStore.getState().regroup();
+    useLaneStore.getState().setSkip(0); // the lanes' places changed
     // The editor goes on with the bus; with none, it closes.
-    const at = next.buses.findIndex((b) => b.lanes.includes(keys[0] ?? ''));
-    if (at < 0) onClose();
-    else onEdit(`bus:${String(at)}`);
+    const made = Object.entries(next.buses).find(([, b]) => b.lanes.includes(lanes[0] ?? 0));
+    if (made === undefined) onClose();
+    else onEdit(-Number(made[0]));
   };
 
   return (
@@ -104,9 +103,10 @@ export function LaneEditor({
         title="Name, color and bus"
         aria-haspopup="dialog"
         aria-expanded={open}
+        disabled={lane.id < 0 && bus === undefined} // split: gone with the next answer
         onClick={() => {
           if (open) onClose();
-          else onEdit(lane.key);
+          else onEdit(lane.id);
         }}
       >
         <span style={{ background: color ?? own }} />
@@ -119,6 +119,10 @@ export function LaneEditor({
             aria-label={`Edit lane: ${name}`}
             tabIndex={-1}
             className={styles.editor}
+            onKeyDown={(event) => {
+              // A letter or Delete is not the chart's while the editor is open.
+              if (!event.ctrlKey && !event.metaKey && !event.altKey) event.stopPropagation();
+            }}
           >
             <p className={styles.words}>{lane.label}</p>
             <div className={panel.field}>
@@ -126,6 +130,7 @@ export function LaneEditor({
                 Name
               </label>
               <input
+                ref={field}
                 id="lane-name"
                 className={panel.control}
                 maxLength={MAX_NAME}
@@ -142,7 +147,7 @@ export function LaneEditor({
                 Color
               </label>
               <span className={styles.color}>
-                {ownColor(look, lane.key) !== null && (
+                {look.colors[lane.id] !== undefined && (
                   <button
                     type="button"
                     className={styles.link}
@@ -172,13 +177,13 @@ export function LaneEditor({
                 all={FORMATS}
                 names={{ bits: 'Bits (101)', hex: 'Hex (5)', count: 'Count (2/3)' }}
                 onChange={(format) => {
-                  style({ format });
+                  save({ ...look, buses: { ...look.buses, [-lane.id]: { ...bus, format } } });
                 }}
               />
             )}
             {lane.id !== 0 &&
               !inBus(lane) &&
-              (bus !== undefined || look.buses.length < MAX_BUSES) && (
+              (bus !== undefined || Object.keys(look.buses).length < MAX_BUSES) && (
                 <fieldset className={styles.bits}>
                   <legend className={panel.label}>
                     {bus === undefined
@@ -186,18 +191,16 @@ export function LaneEditor({
                       : 'Lanes, the leftmost bit first'}
                   </legend>
                   {others.map((other) => {
-                    const mine = bus?.lanes ?? [lane.key];
-                    const on = mine.includes(other.key);
+                    const mine = bus?.lanes ?? [lane.id];
+                    const on = mine.includes(other.id);
                     return (
-                      <label key={other.key} className={panel.check}>
+                      <label key={other.id} className={panel.check}>
                         <input
                           type="checkbox"
                           checked={on}
                           disabled={!on && mine.length >= MAX_BITS}
                           onChange={() => {
-                            combine(
-                              on ? mine.filter((k) => k !== other.key) : [...mine, other.key],
-                            );
+                            combine(on ? mine.filter((k) => k !== other.id) : [...mine, other.id]);
                           }}
                         />
                         {nameOf(look, other)}
