@@ -30,8 +30,9 @@ cash, the ledger's later splits, the ledger's dividends in proportion to the uni
 that earned them (held at the close before the ex day), and the bars' dividends after tax only
 while the ledger no longer held the security. Its growth is the index of the formula above: money
 put in later buys the same mix. The account fees, and a dividend earned before the period, are the
-same shekels on both sides: they are in cash, beside the growth (:attr:`Pool.cash`). A ``tax`` row
-is left out, as the tax of a sale it never made.
+same shekels on both sides: they are in cash, beside the growth (:attr:`Pool.cash`), and money put
+in for a fee the cash did not cover pays it there too, and buys nothing (:func:`_paid`). A ``tax``
+row is left out, as the tax of a sale it never made.
 
 **Evidence** (:func:`evidence`), on the differences :math:`d_m` of :math:`n` full calendar months'
 time-weighted returns:
@@ -209,8 +210,10 @@ class Pool:
     before: float
     flow: FloatArray
     growth: FloatArray
-    #: What it also had in cash by each day (below 0: paid), not put in from outside.
+    #: What it also had in cash by each day (below 0: paid), beside what grows.
     cash: FloatArray | None = None
+    #: The part of ``flow`` that went into that cash and bought nothing.
+    paid: FloatArray | None = None
 
 
 @dataclass(frozen=True, slots=True)
@@ -223,12 +226,13 @@ class Same:
     per_one: float | None
     #: Direct alpha; None: a period of a year or less, or no root.
     yearly: float | None
-    #: The first day withdrawals had taken more than there was.
+    #: The first day more had been taken out (withdrawals, account fees) than there was.
     ran_out: date | None
     #: Its value each day from the period's first to the last.
     path: FloatArray
     #: Its daily time-weighted returns on the same days, a flow at the day's start as the
-    #: portfolio's (NaN: nothing in it): the same money in the same thing has no gap.
+    #: portfolio's (NaN: nothing in it, or less than nothing after it): the same money in the
+    #: same thing has no gap.
     returns: FloatArray
 
     @property
@@ -247,11 +251,12 @@ def same_money(
     carried = np.zeros(n)
     for p in pools:
         flow, growth = p.flow[a : end + 1], p.growth[a : end + 1]
-        needed = flow != 0
+        buys = flow if p.paid is None else flow - p.paid[a : end + 1]
+        needed = buys != 0
         if not (growth[needed] > 0).all():
             return None
         units = np.zeros(n)
-        units[needed] = flow[needed] / growth[needed]
+        units[needed] = buys[needed] / growth[needed]
         units = np.cumsum(units)
         if abs(p.before) > EMPTY:
             first = p.growth[a - 1]
@@ -264,7 +269,7 @@ def same_money(
             path += p.cash[a : end + 1]
             kept_cash += float(p.cash[end])
         flows += flow
-        carried[needed] += flow[needed] / growth[needed] * growth[-1]
+        carried[needed] += buys[needed] / growth[needed] * growth[-1]
     put_in = start + kept_cash + carried[carried > 0].sum()
     kept = mine - carried[carried < 0].sum()
     span = (days[end] - days[a]).days + 1
@@ -274,7 +279,7 @@ def same_money(
         yearly = xirr([*when, when[-1]], [-start, *(-carried), mine - kept_cash])
     held = np.concatenate([[sum(p.before for p in pools)], path[:-1]]) + flows
     returns = np.full(n, np.nan)
-    live = held > EMPTY
+    live = (held > EMPTY) & (path >= 0)
     returns[live] = path[live] / held[live] - 1.0
     below = np.flatnonzero(path < -CENT)
     return Same(
@@ -403,6 +408,13 @@ def untouched_ledger(
     return rows, alike
 
 
+def _paid(moved: FloatArray, cash: FloatArray, flow: FloatArray) -> FloatArray:
+    """The part of each day's money put in (``flow``) that only covers what the rows that are the
+    same on both sides took (``moved``, below 0) and the ``cash`` of the day before did not have."""
+    lacked = -moved - np.concatenate([[0.0], cash[:-1]])
+    return np.clip(lacked, 0.0, np.maximum(flow, 0.0))
+
+
 def untouched(
     accounts: Iterable[Account],
     txns: Sequence[Txn],
@@ -428,9 +440,16 @@ def untouched(
         v = parts[account.id]
         rows, alike = untouched_ledger(account, mine, v, days, price_of, a, end, taxes[account.id])
         played.append(perf.securities(account, rows, window, price_of, rate))
+        moved, had = Values.zeros(len(days)), cash_of(v)
         for t in alike:
             for currency, amount in book.cash_moves(t):
-                (cash.ils if currency == "ILS" else cash.usd)[(t.day - days[0]).days :] += amount
+                moved.add(currency, (t.day - days[0]).days, amount)
+        ils = _paid(moved.ils, had.ils, v.flow_ils)
+        usd = _paid(moved.usd, had.usd, v.flow_usd)
+        cash.ils += np.cumsum(moved.ils + ils)
+        cash.usd += np.cumsum(moved.usd + usd)
+        cash.flow_ils += ils
+        cash.flow_usd += usd
     value, flow = perf.in_view(perf.together(played, len(window)), rate, view)
     if value[0] <= EMPTY:
         return None
@@ -440,7 +459,7 @@ def untouched(
     growth[a - 1 : end + 1] = np.cumprod(1.0 + returns)
     real = perf.together((parts[account.id] for account in accounts), len(days))
     value, flow = perf.in_view(real, x, view)
-    return Pool(float(value[a - 1]), flow, growth, perf.in_view(cash, x, view)[0])
+    return Pool(float(value[a - 1]), flow, growth, *perf.in_view(cash, x, view))
 
 
 # Evidence

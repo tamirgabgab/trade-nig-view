@@ -19000,7 +19000,7 @@ export interface components {
             yearly: number | null;
             /**
              * Ran Out
-             * @description Withdrawals had taken more than there was
+             * @description More had been taken out (withdrawals, fees) than there was
              */
             ran_out: string | null;
         };
