@@ -3,6 +3,7 @@ import {
   ChartNoAxesGantt,
   ChartScatter,
   CircuitBoard,
+  CopyPlus,
   Pause,
   Play,
   Radar,
@@ -270,6 +271,19 @@ export function AlertsPanel() {
                           }}
                         >
                           <CircuitBoard size={ICON} />
+                        </button>
+                      )}
+                      {a.kind === 'watcher' && (
+                        <button
+                          type="button"
+                          className={tree.action}
+                          aria-label={`Edit a copy: ${a.title}`}
+                          title="Edit a copy"
+                          onClick={() => {
+                            openWatcher(a);
+                          }}
+                        >
+                          <CopyPlus size={ICON} />
                         </button>
                       )}
                       <button

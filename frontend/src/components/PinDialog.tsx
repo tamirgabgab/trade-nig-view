@@ -31,10 +31,12 @@ export function PinDialog({
   onClose: () => void;
 }) {
   const { data, error: failed } = useTemplates(interval);
+  const reading = data === undefined && failed === null;
   const templates = data ?? NONE;
+  // Nothing before the blocks are in: Enter would take the words typed as an expression.
   const search = useCallback(
-    (query: string) => pinChoices(at, blocks, loose, templates, query),
-    [at, blocks, loose, templates],
+    (query: string) => (reading ? [] : pinChoices(at, blocks, loose, templates, query)),
+    [at, blocks, loose, templates, reading],
   );
   const text = blocks[at.block]?.text ?? '';
   return createPortal(
@@ -63,7 +65,7 @@ export function PinDialog({
           </p>
         )
       }
-      status={(_, count) => failed?.message ?? (count === 0 ? 'Reading the blocks…' : null)}
+      status={() => failed?.message ?? (reading ? 'Reading the blocks…' : null)}
     />,
     document.body,
   );

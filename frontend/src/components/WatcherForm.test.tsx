@@ -1,6 +1,7 @@
 import { act, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 
+import type { Alert } from '../api/alerts.ts';
 import { useChartStore } from '../store/chartStore.ts';
 import { useUiStore, type WatcherSeed } from '../store/uiStore.ts';
 import { PRICE_ALERT } from '../test/alertsBody.ts';
@@ -120,6 +121,71 @@ describe('Create watcher (NT2)', () => {
       trigger: 'every',
       rule: { filters: templates.squeeze_release, scope: { universe: 'trading' } },
     });
+  });
+
+  it('edits a copy of a watcher: its whole rule, and the original paused (LK13)', async () => {
+    const paused: unknown[] = [];
+    stubApi({
+      '/api/symbols': { body: [] },
+      '/api/indicators': { body: INDICATORS },
+      '/api/screens/fields': { body: FIELDS },
+      '/api/expressions/check': { body: { ok: true, kind: 'bool' } },
+      '/api/alerts': (_url, init) => {
+        posted.push(JSON.parse(init?.body as string));
+        return jsonResponse({ ...PRICE_ALERT, note: null }, 201);
+      },
+      '/api/alerts/w1': (_url, init) => {
+        paused.push(JSON.parse(init?.body as string));
+        return jsonResponse({ ...PRICE_ALERT, note: null });
+      },
+    });
+    const body = {
+      symbol: 'MSFT',
+      title: 'Dip',
+      trigger: 'every' as const,
+      active: true,
+      telegram: true,
+      rule: {
+        kind: 'watcher' as const,
+        filters: {
+          indicators: [],
+          groups: [
+            {
+              op: 'at_least' as const,
+              k: 1,
+              rows: [
+                {
+                  left: { expr: 'rsi(14)', ago: 0 },
+                  op: 'lt' as const,
+                  right: { value: 30, ago: 0 },
+                  until: 35,
+                },
+                { left: { expr: 'close > open', ago: 0 } },
+              ],
+            },
+          ],
+        },
+        interval: '1h' as const,
+        adjusted: false,
+        extended: false,
+        scope: {},
+        hold_bars: 4,
+        rearm_bars: 7,
+        cooldown: 9,
+      },
+    };
+    const alert = { ...body, id: 'w1', kind: 'watcher', body } as unknown as Alert;
+    useUiStore.setState({ modal: 'watcher', watcherSeed: alert });
+    const user = userEvent.setup();
+    renderWithQuery(<WatcherDialog />);
+    expect(screen.getByRole('dialog', { name: 'Edit a copy of a watcher' })).toBeInTheDocument();
+    expect(screen.getByRole('textbox', { name: 'Watcher name' })).toHaveValue('Dip (copy)');
+    expect(screen.getByRole('checkbox', { name: /^Pause Dip/ })).toBeChecked();
+    await user.click(screen.getByRole('button', { name: 'Create watcher' }));
+    await waitFor(() => {
+      expect(paused).toEqual([{ active: false }]);
+    });
+    expect(posted).toEqual([{ ...body, title: 'Dip (copy)' }]);
   });
 
   it('offers extended hours on 1m to 30m bars only', async () => {

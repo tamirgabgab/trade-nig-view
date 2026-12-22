@@ -67,37 +67,64 @@ const scopeOf = (key: string): Scope =>
  * chart's symbol, a watchlist or the trading universe. It fires when the rule turns true (never on
  * history) or once it held for so many bars in a row (LK7), again after so many bars without it
  * (re-arm) or on every turn, with a cooldown in bars.
- * Opened from Watch this screen, it starts from the screener's groups and symbols.
+ * Opened from Watch this screen, it starts from the screener's groups and symbols; from a watcher's
+ * Edit a copy (LK13), from its whole rule, and can pause it.
  */
 export function WatcherForm({ attrs }: { attrs: OverlayAttrs | undefined }) {
   const closeModal = useUiStore((s) => s.closeModal);
   const showToast = useUiStore((s) => s.showToast);
-  const seed = useUiStore((s) => s.watcherSeed);
-  const symbol = useChartStore((s) => s.symbol);
+  const showError = useUiStore((s) => s.showError);
+  const start = useUiStore((s) => s.watcherSeed);
+  const original = start !== null && 'body' in start ? start : null;
+  const copied = original?.body.rule.kind === 'watcher' ? original.body.rule : null;
+  const seed: WatcherSeed | null =
+    original === null
+      ? (start as WatcherSeed | null)
+      : copied === null
+        ? null
+        : {
+            title: `${original.title.slice(0, 153)} (copy)`,
+            filters: copied.filters,
+            scope: copied.scope ?? {},
+          };
+  const charted = useChartStore((s) => s.symbol);
+  const symbol = original === null || original.symbol === '*' ? charted : original.symbol;
   const display = useSymbols().data?.find((s) => s.symbol === symbol)?.display ?? symbol;
   const watchlists = useWatchlists().data ?? [];
   const notifications = useSettingsStore((s) => s.notifications);
   const fields = useScreenFields().data;
   const all = useIndicatorList().data ?? [];
-  const { create } = useAlertActions();
+  const { create, setActive } = useAlertActions();
 
   const [title, setTitle] = useState(seed?.title ?? '');
   const [template, setTemplate] = useState('');
   const [scope, setScope] = useState(seed === null ? SYMBOL : scopeKey(seed.scope));
-  const [interval, setInterval] = useState<Interval>('1D');
+  const [interval, setInterval] = useState<Interval>(copied?.interval ?? '1D');
   const [groups, setGroups] = useState<Group[]>(
-    seed === null ? [newGroup()] : fromFilters(seed.filters),
+    seed === null || copied?.strategy != null ? [newGroup()] : fromFilters(seed.filters),
   );
   // Rows of conditions, or a Python file's entry (NT3).
-  const [kind, setKind] = useState<'rows' | 'strategy'>('rows');
-  const [strategy, setStrategy] = useState<WatchedStrategy>({ name: '', side: 'long', params: {} });
-  const [trigger, setTrigger] = useState<Trigger>('rearm');
-  const [rearmBars, setRearmBars] = useState(notifications.watcher_rearm_bars);
-  const [cooldown, setCooldown] = useState(0);
-  const [holdBars, setHoldBars] = useState(1);
-  const [extended, setExtended] = useState(false);
-  const [telegram, setTelegram] = useState<boolean | null>(null);
-  const [followUp, setFollowUp] = useState<FollowUpPlan | null>(null); // null: Settings' plan
+  const [kind, setKind] = useState<'rows' | 'strategy'>(
+    copied?.strategy == null ? 'rows' : 'strategy',
+  );
+  const [strategy, setStrategy] = useState<WatchedStrategy>({
+    name: '',
+    side: 'long',
+    ...copied?.strategy,
+    params: copied?.strategy?.params ?? {},
+  });
+  const [trigger, setTrigger] = useState<Trigger>(
+    original?.trigger === 'every' ? 'every' : 'rearm',
+  );
+  const [rearmBars, setRearmBars] = useState(
+    copied?.rearm_bars ?? notifications.watcher_rearm_bars,
+  );
+  const [cooldown, setCooldown] = useState(copied?.cooldown ?? 0);
+  const [holdBars, setHoldBars] = useState(copied?.hold_bars ?? 1);
+  const [extended, setExtended] = useState(copied?.extended ?? false);
+  const [telegram, setTelegram] = useState<boolean | null>(original?.body.telegram ?? null);
+  const [followUp, setFollowUp] = useState<FollowUpPlan | null>(original?.body.follow_up ?? null); // null: Settings' plan
+  const [pause, setPause] = useState(original?.active ?? false);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
 
@@ -144,7 +171,7 @@ export function WatcherForm({ attrs }: { attrs: OverlayAttrs | undefined }) {
         filters: toFilters(written),
         ...(kind === 'strategy' && { strategy }),
         interval,
-        adjusted: true,
+        adjusted: copied?.adjusted ?? true,
         extended: extended && withExtended,
         scope: scopeOf(scope),
         hold_bars: kind === 'rows' ? holdBars : 1,
@@ -161,6 +188,10 @@ export function WatcherForm({ attrs }: { attrs: OverlayAttrs | undefined }) {
       const made = await create(body);
       onClose();
       showToast(`Created watcher: ${name}${made.note === null ? '' : `. ${made.note}`}`);
+      if (original !== null && pause)
+        await setActive(original.id, false).catch((e: unknown) => {
+          showError(`${original.title} is still active, so both ring: ${errorText(e)}`);
+        });
     } catch (e) {
       setError(errorText(e));
       setBusy(false);
@@ -169,7 +200,7 @@ export function WatcherForm({ attrs }: { attrs: OverlayAttrs | undefined }) {
 
   return (
     <ModalShell
-      title="Create watcher"
+      title={original === null ? 'Create watcher' : 'Edit a copy of a watcher'}
       attrs={attrs}
       guide="guide-chart#watchers"
       onClose={onClose}
@@ -382,6 +413,18 @@ export function WatcherForm({ attrs }: { attrs: OverlayAttrs | undefined }) {
           />
           Send to Telegram
         </label>
+        {original?.active === true && (
+          <label className={panel.check}>
+            <input
+              type="checkbox"
+              checked={pause}
+              onChange={(e) => {
+                setPause(e.target.checked);
+              }}
+            />
+            Pause {original.title}, so that only the copy rings
+          </label>
+        )}
         <p className={form.hint}>
           Checked when each {interval} bar closes on each symbol, while ChartLab runs. It fires when
           the rule turns true: a new or resumed watcher takes the bars so far without firing, and a

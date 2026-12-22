@@ -99,6 +99,11 @@
   stroke-width: 3;
 }
 
+/* The ring is on the shape, not around its label and its value too. */
+.block:focus-visible {
+  outline: none;
+}
+
 .label {
   fill: var(--color-text-strong);
 }
@@ -151,6 +156,7 @@
 
 .net path.hit {
   fill: none;
+  stroke: transparent;
   stroke-width: 12;
   stroke-dasharray: none;
   cursor: pointer;
