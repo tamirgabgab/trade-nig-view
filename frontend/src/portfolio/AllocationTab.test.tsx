@@ -188,6 +188,9 @@ test('the fees and exemption of an account are saved, the kind by default', asyn
     within(dialog).getByRole('combobox', { name: 'Capital-gains tax' }),
     'yes',
   );
+  const withheld = within(dialog).getByRole('combobox', { name: "Israel's tax at a sale" });
+  expect(withheld).toHaveDisplayValue('By its currency (withheld)');
+  await userEvent.selectOptions(withheld, 'Not withheld');
   await userEvent.click(within(dialog).getByRole('button', { name: 'Save fees & tax' }));
   await waitFor(() => {
     expect(closed).toHaveBeenCalled();
@@ -195,7 +198,7 @@ test('the fees and exemption of an account are saved, the kind by default', asyn
   expect(sent).toContainEqual({
     method: 'PUT',
     path: '/api/ledger/accounts/1/terms',
-    body: { fee_min: 15, fee_pct: 0, tax_exempt: true },
+    body: { fee_min: 15, fee_pct: 0, tax_exempt: true, tax_withheld: false },
   });
 });
 
@@ -272,6 +275,8 @@ test('the income tab sums the dividends by year and saves the carried loss', asy
             tax: 200,
             carried_out: 0,
             tax_paid: 150,
+            advance_paid: 80,
+            after_advances: 95,
             unknown: 0,
           },
         ],
@@ -294,7 +299,9 @@ test('the income tab sums the dividends by year and saves the carried loss', asy
   expect(screen.getByText(/Not covered \(no calendar dividends\): LUMI\.TA/)).toBeInTheDocument();
   const tax = screen.getByRole('table', { name: 'Tax years' });
   expect(within(tax).getByRole('row', { name: /2025/ })).toHaveTextContent('₪200.00');
-  expect(screen.getAllByText('Estimated')).toHaveLength(2); // the year-end list and the years
+  expect(within(tax).getByRole('columnheader', { name: 'Left after advances' })).toBeVisible();
+  expect(within(tax).getByRole('row', { name: /2025/ })).toHaveTextContent('₪80.00₪95.00');
+  expect(screen.getAllByText('Estimated')).toHaveLength(3); // the list, the years, the papers
   await userEvent.type(
     screen.getByRole('textbox', { name: 'Loss carried from before the ledger (₪)' }),
     '300',
@@ -351,7 +358,7 @@ test('the income is asked again, after the save, when the tax rates or the loss 
   await waitFor(() => {
     expect(sent).toHaveLength(3);
   });
-  expect(savedNow).toHaveBeenCalledTimes(6); // the year-end list is asked again with it
+  expect(savedNow).toHaveBeenCalledTimes(9); // the year-end list and the papers are asked again with it
 });
 
 test('a security is set by its row, a change on top of the last, and Confirm all keeps both', async () => {

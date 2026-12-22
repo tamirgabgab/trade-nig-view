@@ -410,6 +410,8 @@ const INDEX: readonly (readonly [string, Section])[] = [
   ['Set losses against dividends too', 'tax'],
   ['Also against what Israeli funds paid out', 'tax'],
   ['Carry the rest to later years', 'tax'],
+  ['Losses the half-year advance counts', 'tax'],
+  ['Remind of the half-year report', 'tax'],
   ['Keys', 'privacy'],
   ['What leaves the machine', 'privacy'],
   ['Log level', 'privacy'],
@@ -531,8 +533,15 @@ export function SettingsDialog() {
         const from = parts.includes('tax') ? defaults : before;
         const { gains_tax_pct, dividend_tax_pct, losses } = sanitizePlanner(from.planner);
         next.planner = { ...next.planner, gains_tax_pct, dividend_tax_pct, losses };
-        const { tax_base, yearly_income_ils, bought_back, bought_back_days, min_saving_ils } =
-          sanitizePortfolio(from.portfolio);
+        const {
+          tax_base,
+          yearly_income_ils,
+          bought_back,
+          bought_back_days,
+          min_saving_ils,
+          advance_losses,
+          advance_remind_days,
+        } = sanitizePortfolio(from.portfolio);
         next.portfolio = {
           ...next.portfolio,
           tax_base,
@@ -540,6 +549,8 @@ export function SettingsDialog() {
           bought_back,
           bought_back_days,
           min_saving_ils,
+          advance_losses,
+          advance_remind_days,
         };
         next.tools = {
           ...next.tools,

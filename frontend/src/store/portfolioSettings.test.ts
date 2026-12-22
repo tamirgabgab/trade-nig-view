@@ -29,3 +29,11 @@ test('a loss bought back: none picked follows the loss rules, and the days are w
     PORTFOLIO_DEFAULTS,
   );
 });
+
+test('the half-year report: an unknown loss mode and a part of a day fall back (RM3)', () => {
+  const mine = { advance_losses: 'lenient', advance_remind_days: 0 };
+  expect(sanitizePortfolio(mine)).toEqual({ ...PORTFOLIO_DEFAULTS, ...mine });
+  expect(sanitizePortfolio({ advance_losses: 'all', advance_remind_days: 1.5 })).toEqual(
+    PORTFOLIO_DEFAULTS,
+  );
+});

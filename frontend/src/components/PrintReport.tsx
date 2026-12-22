@@ -1,6 +1,3 @@
-import { useEffect } from 'react';
-import { createPortal } from 'react-dom';
-
 import type { BacktestQuery, BacktestResult } from '../api/backtest.ts';
 import { DrawdownPeriods } from './DrawdownPeriods.tsx';
 import { EquityChart } from './EquityChart.tsx';
@@ -10,17 +7,14 @@ import { KpiStrip } from './KpiStrip.tsx';
 import { MetricsTable } from './MetricsTable.tsx';
 import { MonthlyReturns } from './MonthlyReturns.tsx';
 import styles from './PrintReport.module.css';
+import { PrintSheet } from './PrintSheet.tsx';
 import { RollingChart } from './RollingChart.tsx';
 import { costsText } from './strategyText.ts';
 import { TradeStatsTable } from './TradeStatsTable.tsx';
 import { TradesTable } from './TradesTable.tsx';
 
-/** The body's class while a report is printed: the page shows the report alone. */
-const PRINTING = 'printing-report';
 /** The first trades on paper. */
 const TRADES = 10;
-/** Time for the charts to measure the report's width before the print dialog opens (ms). */
-const SETTLE = 200;
 
 const ratio = (v: number) => format(v, 'ratio');
 const nothing = () => undefined;
@@ -30,9 +24,7 @@ const nothing = () => undefined;
  * dialog: the run's header, its key numbers against buy-and-hold, the equity with its drawdown
  * strip, the Performance table, the five deepest drawdowns, the months, the first ten trades and
  * the rolling Sharpe and volatility (63 sessions); the months and the trades on a second page.
- * It is drawn off screen at an A4 page's width, always dark on white whatever the app's theme,
- * its charts as SVG (vectors on paper); it goes once the print dialog closes, so printing
- * anything else is as before.
+ * Its charts are SVG (vectors on paper).
  */
 export function PrintReport({
   data,
@@ -48,28 +40,13 @@ export function PrintReport({
   zone: string;
   onDone: () => void;
 }) {
-  useEffect(() => {
-    document.body.classList.add(PRINTING);
-    window.addEventListener('afterprint', onDone, { once: true });
-    const timer = window.setTimeout(() => {
-      window.print();
-    }, SETTLE);
-    return () => {
-      window.clearTimeout(timer);
-      window.removeEventListener('afterprint', onDone);
-      document.body.classList.remove(PRINTING);
-    };
-  }, [onDone]);
-
   const window63 = data.rolling?.windows.find((w) => w.window === 63);
   const enough = window63 !== undefined && (data.rolling?.days.length ?? 0) >= 63;
   const first = data.time[0];
   const last = data.time.at(-1);
 
-  return createPortal(
-    <article className={styles.report} data-theme="light" aria-label="Backtest report">
-      {/* A4 portrait only while the report is up: printing anything else is as before. */}
-      <style>{'@page { size: A4 portrait; margin: 12mm; }'}</style>
+  return (
+    <PrintSheet label="Backtest report" onDone={onDone}>
       <header className={styles.head}>
         <h1>
           {strategy} · {data.symbol} · {data.interval}
@@ -143,7 +120,6 @@ export function PrintReport({
       <footer className={styles.foot}>
         ChartLab · a backtest, net of costs; not financial advice.
       </footer>
-    </article>,
-    document.body,
+    </PrintSheet>
   );
 }

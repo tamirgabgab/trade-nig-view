@@ -136,6 +136,8 @@ describe('SettingsDialog (DEF0)', () => {
       bought_back: 'exclude',
       bought_back_days: 30,
       min_saving_ils: 500,
+      advance_losses: 'strict',
+      advance_remind_days: 10,
     } as const;
     set({
       planner: { ...planner, ...mine, worlds: 700 },

@@ -334,8 +334,8 @@ TOOLS: dict[str, Tool] = {
         Tool(
             "calendar",
             "The events from start to end (inclusive) for the watchlists' symbols: the market's "
-            "days off, the Bank of Israel's decisions, Israel's half-year tax dates, dividends, splits "
-            "and earnings.",
+            "days off, the Bank of Israel's decisions, Israel's half-year tax dates, dividends, "
+            "splits and earnings.",
             CalendarParams,
             "GET /calendar",
             cuts={"answer.events": "first"},

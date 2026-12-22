@@ -194,3 +194,50 @@ test('a slow read shows the skeleton, not a blank page', async () => {
   renderWithQuery(<TodayPage className={undefined} />);
   expect(await screen.findByRole('status')).toHaveTextContent('Reading what changed…');
 });
+
+describe('the half-year tax report (RM3)', () => {
+  const DUE = {
+    year: 2026,
+    half: 2,
+    due: '2027-01-31',
+    report_by: '2027-01-31',
+    days_left: 30,
+    urgent: false,
+    sales: 3,
+  };
+  const show = async (due: object | null) => {
+    stubApi({ '/api/today': { body: DAY }, '/api/ledger/advance-due': { body: due } });
+    renderWithQuery(<TodayPage className={undefined} />);
+    await screen.findByRole('group', { name: 'Journal · 0' });
+  };
+
+  test('one line with the sales and the days, no amount, which opens Income & tax', async () => {
+    await show(DUE);
+    const line = await screen.findByRole('button', { name: /no Israeli tax withheld/ });
+    expect(line).toHaveTextContent(
+      "If you file a yearly tax return: report July–December 2026's 3 sales with no Israeli tax withheld by 31/01/2027: 30 days left",
+    );
+    expect(line.className).not.toMatch(/urgent/);
+    await userEvent.click(line);
+    expect(useUiStore.getState()).toMatchObject({
+      view: 'portfolio',
+      pageTabs: { portfolio: 'income' },
+    });
+  });
+
+  test.each([
+    [7, '7 days left'],
+    [0, 'today'],
+    [-2, '2 days late, or mark it as reported'],
+  ])('%i days before it is a warning', async (days_left, text) => {
+    await show({ ...DUE, days_left, urgent: true });
+    const line = await screen.findByRole('button', { name: /no Israeli tax withheld/ });
+    expect(line).toHaveTextContent(new RegExp(`: ${text}$`));
+    expect(line.className).toMatch(/urgent/);
+  });
+
+  test('nothing when no report is near', async () => {
+    await show(null);
+    expect(screen.queryByText(/no Israeli tax withheld/)).toBeNull();
+  });
+});

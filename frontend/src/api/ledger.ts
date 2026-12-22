@@ -325,6 +325,42 @@ export const useLedgerYearEnd = (left_out: LedgerHoldingKey[], settings: unknown
     retry: false, // its refusal is the answer
   });
 
+/* RM3 (ADR 0224): the papers of sales with no Israeli tax withheld. Nothing is filed or sent. */
+export type LedgerTaxPapers = Schemas['LedgerTaxPapers'];
+export type LedgerPaperTable = Schemas['LedgerPaperTable'];
+export type LedgerHalfYear = Schemas['LedgerHalfYear'];
+export type LedgerAdvanceDue = Schemas['LedgerAdvanceDue'];
+
+/** The papers of `year` (null: the one whose report is next). */
+export const useLedgerTaxPapers = (year: number | null, settings: unknown) =>
+  useQuery({
+    queryKey: [...LEDGER_KEY, 'tax-papers', year, settings],
+    queryFn: withSettings(
+      `/tax-papers${year === null ? '' : `?year=${String(year)}`}`,
+      (b) => checked(b, 'halves', 'tax papers') as LedgerTaxPapers,
+    ),
+    placeholderData: keepPreviousData,
+  });
+
+/** The report Today reminds of; null: none. */
+export const useLedgerAdvanceDue = (settings: unknown) =>
+  useQuery({
+    queryKey: [...LEDGER_KEY, 'advance-due', settings],
+    queryFn: withSettings('/advance-due', (b) => b as LedgerAdvanceDue | null),
+  });
+
+type HalfYear = Pick<LedgerHalfYear, 'half'> & { year: number };
+const advancePath = ({ year, half }: HalfYear) =>
+  `/ledger/advances/${String(year)}/${String(half)}`;
+
+export const useSaveAdvance = () =>
+  useLedgerMutation(({ paid, ...at }: HalfYear & { paid: number | null }) =>
+    apiPut(advancePath(at), { paid }, () => undefined),
+  );
+
+export const useDeleteAdvance = () =>
+  useLedgerMutation((at: HalfYear) => apiDelete(advancePath(at)));
+
 export type LedgerStart = Schemas['LedgerStart'];
 export type LedgerChart = Schemas['LedgerChart'];
 

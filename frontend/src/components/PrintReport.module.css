@@ -15,6 +15,10 @@
   -webkit-print-color-adjust: exact;
 }
 
+.wide {
+  width: 273mm;
+}
+
 .report h1 {
   margin: 0 0 2mm;
   font-size: var(--text-title);

@@ -8,7 +8,11 @@ import { ModalShell } from '../components/ModalShell.tsx';
 import { sign } from './ledgerView.ts';
 import styles from './Portfolio.module.css';
 
-type Exempt = 'kind' | 'yes' | 'no';
+/** A flag of the account's, or as the app takes it when it is not set. */
+type Flag = 'auto' | 'yes' | 'no';
+const flagOf = (set: boolean | null | undefined): Flag =>
+  set == null ? 'auto' : set ? 'yes' : 'no';
+const toFlag = (flag: Flag) => (flag === 'auto' ? null : flag === 'yes');
 /** The kinds exempt from capital-gains tax unless the flag says otherwise (the backend's). */
 const EXEMPT_KINDS = new Set<LedgerAccount['kind']>([
   'study_fund',
@@ -20,7 +24,8 @@ const EXEMPT_KINDS = new Set<LedgerAccount['kind']>([
 /**
  * An account's trading fee and tax exemption (XY14, ADR 0194): the fee is the larger of a minimum
  * (in the account's currency) and a percent of the trade; the exemption is by the account's kind
- * unless set here (a self-managed IRA held as a brokerage, say).
+ * unless set here (a self-managed IRA held as a brokerage, say). Whether its broker withholds
+ * Israel's tax at a sale (RM3) is by its currency unless set here.
  */
 export function TermsDialog({
   account,
@@ -33,10 +38,8 @@ export function TermsDialog({
 }) {
   const [feeMin, setFeeMin] = useState(String(terms?.fee_min ?? 0));
   const [feePct, setFeePct] = useState(String(terms?.fee_pct ?? 0));
-  const flag = terms?.tax_exempt;
-  const [exempt, setExempt] = useState<Exempt>(
-    flag === undefined || flag === null ? 'kind' : flag ? 'yes' : 'no',
-  );
+  const [exempt, setExempt] = useState(flagOf(terms?.tax_exempt));
+  const [withheld, setWithheld] = useState(flagOf(terms?.tax_withheld));
   const save = useSaveTerms();
   const first = useRef<HTMLInputElement>(null);
   const min = Number(feeMin);
@@ -60,7 +63,8 @@ export function TermsDialog({
               terms: {
                 fee_min: min,
                 fee_pct: pct,
-                tax_exempt: exempt === 'kind' ? null : exempt === 'yes',
+                tax_exempt: toFlag(exempt),
+                tax_withheld: toFlag(withheld),
               },
             },
             { onSuccess: onClose },
@@ -96,17 +100,34 @@ export function TermsDialog({
             className={shell.input}
             value={exempt}
             onChange={(e) => {
-              setExempt(e.target.value as Exempt);
+              setExempt(e.target.value as Flag);
             }}
           >
-            <option value="kind">By its kind ({byKind})</option>
+            <option value="auto">By its kind ({byKind})</option>
             <option value="yes">Exempt</option>
             <option value="no">Taxable</option>
           </select>
         </label>
+        <label className={`${styles.field} ${styles.wide}`}>
+          Israel&apos;s tax at a sale
+          <select
+            className={shell.input}
+            value={withheld}
+            onChange={(e) => {
+              setWithheld(e.target.value as Flag);
+            }}
+          >
+            <option value="auto">
+              By its currency ({account.currency === 'ILS' ? 'withheld' : 'not withheld'})
+            </option>
+            <option value="yes">Withheld by the bank or broker</option>
+            <option value="no">Not withheld</option>
+          </select>
+        </label>
         <p className={`${styles.note} ${styles.wide}`}>
           A planned trade pays the larger of the smallest fee and the percent. An exempt account
-          sells first in a plan and is out of the tax by year.
+          sells first in a plan and is out of the tax by year. The sales of an account with no tax
+          withheld are in Income &amp; tax&apos;s papers: Form 1325 and the half-year report.
         </p>
         {save.error !== null && (
           <p className={`${styles.error} ${styles.wide}`} role="alert">
