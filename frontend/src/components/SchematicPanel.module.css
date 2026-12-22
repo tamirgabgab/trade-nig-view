@@ -1,0 +1,25 @@
+.settings label {
+  grid-column: 1 / -1;
+}
+
+.settings select {
+  width: 100%;
+}
+
+.bar {
+  margin: 0;
+  color: var(--color-text);
+}
+
+.bar strong {
+  color: var(--color-text-strong);
+  font-weight: 600;
+}
+
+/* Two lines, so a click does not move the text under it. */
+.readout {
+  min-height: 2lh;
+  margin: var(--space-2) 0;
+  color: var(--color-text);
+  overflow-wrap: anywhere;
+}

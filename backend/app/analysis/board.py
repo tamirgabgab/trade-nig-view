@@ -229,6 +229,36 @@ class Series(NamedTuple):
     right: FloatArray | None
 
 
+def row_sides(
+    r: FilterRow,
+    filters: ScreenFilters,
+    inputs: RuleInputs,
+    *,
+    decimals: int | None,
+    sectors: Sequence[str],
+) -> tuple[tuple[str, Kind], tuple[str, Kind]]:
+    """The two sides of a form's row ``left op right`` as written, and the kind of each one's
+    values: a constant is of its other side's (a price in the symbol's tick, a sector's name)."""
+    assert r.right is not None  # noqa: S101 - a row with an ``op``
+    left = operand_kind(r.left, inputs.specs, inputs.exprs)
+    right = operand_kind(r.right, inputs.specs, inputs.exprs)
+    if r.right.value is not None:
+        right = left
+    if r.left.value is not None:
+        left = right
+
+    def side(o: ScreenOperand, field: str | None, k: Kind) -> str:
+        if o.value is None and o.values is None:
+            return operand_label(o, filters, inputs.specs, inputs.params)
+        texts = [
+            value_text(v, field, k, decimals=decimals, sectors=sectors)
+            for v in o.values or [o.value or 0.0]
+        ]
+        return texts[0] if o.values is None else "{" + ", ".join(texts) + "}"
+
+    return (side(r.left, r.right.field, left), left), (side(r.right, r.left.field, right), right)
+
+
 @lru_cache(maxsize=512)
 def compiled_part(node: Node, interval: Interval) -> Compiled:
     """An expression's part, compiled once (its indicators are read off the check's cache)."""
@@ -320,7 +350,7 @@ class _Reader:
         keep: Callable[[Series], None] | None,
     ) -> None:
         self.filters, self.frame, self.interval = filters, frame, interval
-        self.specs, self.params, self.outputs, self.exprs, self.ctx = inputs
+        self.inputs, self.outputs, self.ctx = inputs, inputs.outputs, inputs.ctx
         self.atr, self.decimals, self.sectors = atr, decimals, sectors
         self.keep = keep
         self.out: list[BoardCondition] = []
@@ -366,36 +396,20 @@ class _Reader:
         met = None if held[-1] < 0 else bool(held[-1])
         truths = np.where(held < 0, np.nan, held)
 
-        def written(v: float, field: str | None, k: Kind) -> str:
-            return value_text(v, field, k, decimals=self.decimals, sectors=self.sectors)
-
-        def label_of(o: ScreenOperand, other: ScreenOperand, k: Kind) -> str:
-            if o.values is not None:
-                return "{" + ", ".join(written(v, other.field, k) for v in o.values) + "}"
-            if o.value is not None:
-                return written(o.value, other.field, k)
-            return operand_label(o, self.filters, self.specs, self.params)
-
         def series(o: ScreenOperand) -> FloatArray:
             return operand_series(operand(o, len(self.outputs) - 1), self.frame, self.outputs)
 
-        left_kind = operand_kind(r.left, self.specs, self.exprs)
-        right_kind = operand_kind(r.right, self.specs, self.exprs)
-        if r.right.value is not None:
-            right_kind = left_kind
-        if r.left.value is not None:
-            left_kind = right_kind
-        kind: Kind = left_kind if left_kind == right_kind else "number"
-        label = (
-            f"{label_of(r.left, r.right, left_kind)} {_WORDS[r.op]} "
-            f"{label_of(r.right, r.left, right_kind)}"
+        (left_text, left_kind), (right_text, right_kind) = row_sides(
+            r, self.filters, self.inputs, decimals=self.decimals, sectors=self.sectors
         )
+        kind: Kind = left_kind if left_kind == right_kind else "number"
+        label = f"{left_text} {ROW_WORDS[r.op]} {right_text}"
         a = series(r.left)
         if r.right.values is not None or r.op == "eq":
             named = r.left.field in ("regime", "sector")
             if self.keep is not None:
                 self.keep(Series(truths, None if named else a, None))
-            shown = written(float(a[-1]), r.left.field, kind) if named else None
+            shown = self.written(float(a[-1]), r.left.field, kind) if named else None
             return self.add(BoardCondition(group=g, label=label + weight, left=_number(a[-1]),
                                            kind=kind, met=met, value_text=shown))  # fmt: skip
         b = series(r.right)
@@ -403,7 +417,7 @@ class _Reader:
             left = None if r.left.value is not None else a
             self.keep(Series(truths, left, None if r.right.value is not None else b))
         if r.until is not None:
-            label += until_text(r, lambda v: written(v, r.left.field, kind))
+            label += until_text(r, lambda v: self.written(v, r.left.field, kind))
             b = np.full(len(a), r.until) if met else b
         cross = r.op in CROSSES
         d = self.distance(
@@ -416,6 +430,9 @@ class _Reader:
                            right=_number(b[-1]), kind=kind, met=met, **d._asdict()),
             crossed=cross and met is True,
         )  # fmt: skip
+
+    def written(self, v: float, field: str | None, k: Kind) -> str:
+        return value_text(v, field, k, decimals=self.decimals, sectors=self.sectors)
 
     def steps(self, o: ScreenOperand) -> bool:
         if o.field is not None:
@@ -553,7 +570,7 @@ def _steps_done(node: Node, series: Callable[[Node], FloatArray]) -> tuple[int, 
     return _steps_done(node.a, series)
 
 
-_WORDS = {
+ROW_WORDS = {
     "lt": "<", "gt": ">", "crosses_above": "crosses above", "crosses_below": "crosses below",
     "eq": "=", "in": "in",
 }  # fmt: skip

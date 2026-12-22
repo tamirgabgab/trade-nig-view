@@ -4674,8 +4674,9 @@ export interface paths {
         };
         /**
          * Split Proposals
-         * @description Yahoo's splits of each holding after its oldest lot and not yet in the ledger, for the user
-         *     to confirm (as a ``split`` transaction). Reads Yahoo once a symbol; nothing is written.
+         * @description Yahoo's splits of each symbol after its first trade (also one sold since) and not yet in
+         *     the ledger, for the user to confirm (as a ``split`` transaction). Reads Yahoo once a symbol;
+         *     nothing is written.
          */
         get: operations["split_proposals_api_ledger_splits_get"];
         put?: never;
@@ -4973,6 +4974,28 @@ export interface paths {
         post?: never;
         /** Delete Carried Loss */
         delete: operations["delete_carried_loss_api_ledger_carried_loss_delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/ledger/decisions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Decisions
+         * @description The period's profit by what made it, and the same money elsewhere: in the index (the taxed
+         *     accounts' with its dividends taxed), and in the portfolio as it was the day before the period;
+         *     then every calendar year.
+         */
+        get: operations["decisions_api_ledger_decisions_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
         options?: never;
         head?: never;
         patch?: never;
@@ -5475,6 +5498,26 @@ export interface paths {
          * @description Two of a rule's numbers against each other, and where it is true (module docstring).
          */
         post: operations["phase_plane_api_plane_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/schematic": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Gate Schematic
+         * @description A rule's blocks and wires, and the blocks' values (module docstring).
+         */
+        post: operations["gate_schematic_api_schematic_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -8131,6 +8174,50 @@ export interface components {
             note: string;
             spec: components["schemas"]["BettermentIn"];
         };
+        /**
+         * Block
+         * @description A part of the rule with a value on every bar.
+         */
+        Block: {
+            /**
+             * Op
+             * @description The operator's or the function's name in the language, or $name
+             */
+            op: string;
+            /** Label */
+            label: string;
+            /**
+             * Text
+             * @description The whole of it, in the language's words
+             */
+            text: string;
+            /**
+             * Kind
+             * @description How its values are written (null: a true/false)
+             */
+            kind: ("price" | "percent" | "fraction" | "money" | "ratio" | "number" | "bps" | "stat" | "fx" | "quantity" | "count" | "volume") | null;
+            /** Pins */
+            pins: components["schemas"]["Pin"][];
+            /** Places */
+            places: components["schemas"]["Place"][];
+            /**
+             * States
+             * @description A true/false: a character a bar, 1, 0 or - (undecided)
+             */
+            states?: string | null;
+            /**
+             * Values
+             * @description A number: one a bar
+             */
+            values?: (number | null)[] | null;
+            /**
+             * Names
+             * @description A regime's or a sector's name, by its value
+             */
+            names?: {
+                [key: string]: string;
+            } | null;
+        };
         /** BoardCalibration */
         BoardCalibration: {
             /** Model */
@@ -8960,6 +9047,18 @@ export interface components {
              * @default true
              */
             telegram: boolean;
+        };
+        /**
+         * ChartBar
+         * @description A bar of the chart: a replay's own, or the one a reading ends at.
+         */
+        ChartBar: {
+            /**
+             * Time
+             * @description UTC epoch seconds of its start
+             */
+            time: number;
+            interval: components["schemas"]["Interval"];
         };
         /**
          * ChartMarks
@@ -17284,6 +17383,25 @@ export interface components {
              */
             paid?: number | null;
         };
+        /**
+         * LedgerAfterTax
+         * @description Both sides sold today with no commission, less the tax of every sale up to it.
+         */
+        LedgerAfterTax: {
+            /** Mine */
+            mine: number;
+            /** Theirs */
+            theirs: number;
+            /** Ahead */
+            ahead: number;
+            /**
+             * My Tax
+             * @description Estimated, every year's; what the ledger paid is added back
+             */
+            my_tax: number;
+            /** Their Tax */
+            their_tax: number;
+        };
         /** LedgerAllocation */
         LedgerAllocation: {
             /** As Of */
@@ -17494,6 +17612,55 @@ export interface components {
              */
             again_below: number;
         };
+        /** LedgerContribution */
+        LedgerContribution: {
+            /**
+             * Kind
+             * @description cash: the dollar's move on it and what conversions cost; costs: the accounts' fees and taxes
+             * @enum {string}
+             */
+            kind: "holding" | "fund" | "cash" | "costs";
+            /**
+             * Name
+             * @description A holding's symbol
+             */
+            name: string;
+            /**
+             * Account Id
+             * @description A fund's account
+             */
+            account_id: number | null;
+            /**
+             * Value
+             * @description At the end
+             */
+            value: number;
+            /**
+             * Total
+             * @description They add up to the profit
+             */
+            total: number;
+            /**
+             * Price
+             * @description Of it, the price's move; shekels only
+             */
+            price: number | null;
+            /**
+             * Dollar
+             * @description Of it, the dollar's move; shekels only
+             */
+            dollar: number | null;
+            /**
+             * Dividends
+             * @description Of it, dividends after their tax
+             */
+            dividends: number;
+            /**
+             * Fees
+             * @description Of it, the commissions, below 0
+             */
+            fees: number;
+        };
         /** LedgerConversion */
         LedgerConversion: {
             /** Account Id */
@@ -17513,6 +17680,93 @@ export interface components {
             /** Received */
             received: number;
         };
+        /** LedgerDecisionYear */
+        LedgerDecisionYear: {
+            /** Year */
+            year: number;
+            /**
+             * Mine
+             * @description Time-weighted
+             */
+            mine: number;
+            /**
+             * Index
+             * @description Its own, its dividends taxed as the accounts' are
+             */
+            index: number | null;
+            /** Ahead Index */
+            ahead_index: number | null;
+            /**
+             * Ahead Untouched
+             * @description Null: nothing held when it began
+             */
+            ahead_untouched: number | null;
+        };
+        /** LedgerDecisions */
+        LedgerDecisions: {
+            /**
+             * Index
+             * @description The index's display name; null: no prices
+             */
+            index?: string | null;
+            /**
+             * Has Funds
+             * @description An account valued by its balances is among them
+             */
+            has_funds: boolean;
+            /**
+             * Profit
+             * @default 0
+             */
+            profit: number;
+            /**
+             * Contributions
+             * @default []
+             */
+            contributions: components["schemas"]["LedgerContribution"][];
+            /**
+             * Days
+             * @description The period's
+             * @default []
+             */
+            days: string[];
+            /**
+             * Ahead Index
+             * @description Each day; empty: not known
+             * @default []
+             */
+            ahead_index: number[];
+            /**
+             * Ahead Untouched
+             * @default []
+             */
+            ahead_untouched: number[];
+            to_index?: components["schemas"]["LedgerSame"] | null;
+            /** @description The accounts of securities alone; null: nothing held before the period */
+            to_untouched?: components["schemas"]["LedgerSame"] | null;
+            /** @description Every real account since the start only */
+            after_tax?: components["schemas"]["LedgerAfterTax"] | null;
+            /** @description Over the period */
+            evidence_index?: components["schemas"]["LedgerEvidence"] | null;
+            /** @description Over the months of all the years */
+            evidence_untouched: components["schemas"]["LedgerEvidence"];
+            /**
+             * Years
+             * @default []
+             */
+            years: components["schemas"]["LedgerDecisionYear"][];
+            /**
+             * Not Modelled
+             * @description Of the tax
+             * @default []
+             */
+            not_modelled: string[];
+            /**
+             * Warnings
+             * @default []
+             */
+            warnings: string[];
+        };
         /** LedgerEpisode */
         LedgerEpisode: {
             /** Id */
@@ -17531,6 +17785,38 @@ export interface components {
             end: string;
             /** @description Null: under half of the securities have prices then */
             played: components["schemas"]["LedgerPlayed"] | null;
+        };
+        /**
+         * LedgerEvidence
+         * @description A yearly gap of time-weighted returns; null numbers: under 12 full months.
+         */
+        LedgerEvidence: {
+            /** Months */
+            months: number;
+            /** Gap */
+            gap: number | null;
+            /**
+             * Low
+             * @description Of the 95% interval
+             */
+            low: number | null;
+            /** High */
+            high: number | null;
+            /**
+             * Tracking
+             * @description The gap's yearly standard deviation
+             */
+            tracking: number | null;
+            /**
+             * Years
+             * @description At which the gap would be twice its error
+             */
+            years: number | null;
+            /**
+             * Told
+             * @description The interval leaves 0 out
+             */
+            told: boolean;
         };
         /** LedgerExcluded */
         LedgerExcluded: {
@@ -18695,6 +18981,33 @@ export interface components {
              * @description `tax` if no loss at risk counted
              */
             tax_without: number;
+        };
+        /**
+         * LedgerSame
+         * @description The same money elsewhere, in the view's currency.
+         */
+        LedgerSame: {
+            /** Mine */
+            mine: number;
+            /** Theirs */
+            theirs: number;
+            /** Ahead */
+            ahead: number;
+            /**
+             * Per One
+             * @description Held for each one of it there
+             */
+            per_one: number | null;
+            /**
+             * Yearly
+             * @description Direct alpha; null: a year or less, or no root
+             */
+            yearly: number | null;
+            /**
+             * Ran Out
+             * @description More had been taken out (withdrawals, fees) than there was
+             */
+            ran_out: string | null;
         };
         /** LedgerSecurity */
         LedgerSecurity: {
@@ -23168,6 +23481,49 @@ export interface components {
              */
             limit?: number | null;
         };
+        /**
+         * Pin
+         * @description What a block takes: a wire from another block, or a value written in the rule.
+         */
+        Pin: {
+            /**
+             * Block
+             * @description The block whose value comes in
+             */
+            block?: number | null;
+            /**
+             * Text
+             * @description No wire: the value as written
+             */
+            text?: string | null;
+            /**
+             * Read
+             * @description Read bar by bar; false: a parameter, in the block's label
+             */
+            read: boolean;
+            /**
+             * Role
+             * @description What the block calls it, or its weight
+             */
+            role?: string | null;
+            /**
+             * Key
+             * @description The parameter's name, when written with it
+             */
+            key?: string | null;
+        };
+        /**
+         * Place
+         * @description Where a block stands in the rule's text.
+         */
+        Place: {
+            /** Line */
+            line: number;
+            /** Start */
+            start: number;
+            /** End */
+            end: number;
+        };
         /** PlanAlerts */
         PlanAlerts: {
             /** Alerts */
@@ -23377,7 +23733,7 @@ export interface components {
              */
             bars: number;
             /** @description Nothing after this bar's close is read (missing: up to now) */
-            at?: components["schemas"]["ReplayBar"] | null;
+            at?: components["schemas"]["ChartBar"] | null;
         };
         /** PlaneResponse */
         PlaneResponse: {
@@ -24978,7 +25334,7 @@ export interface components {
              */
             names: boolean;
             /** Pinned */
-            pinned?: ("watchlist" | "data" | "objects" | "alerts" | "scan" | "desk" | "stats" | "forecast" | "volatility" | "regime" | "risk" | "tradeplan" | "equity" | "news" | "strategy" | "quality" | "gaps" | "chat" | "learn" | "calendar" | "screener" | "board" | "portfolio" | "today" | "plane")[];
+            pinned?: ("watchlist" | "data" | "objects" | "alerts" | "scan" | "desk" | "stats" | "forecast" | "volatility" | "regime" | "risk" | "tradeplan" | "equity" | "news" | "strategy" | "quality" | "gaps" | "chat" | "learn" | "calendar" | "screener" | "board" | "portfolio" | "today" | "plane" | "schematic")[];
         };
         /** RankingOut */
         RankingOut: {
@@ -25745,18 +26101,6 @@ export interface components {
          * @enum {string}
          */
         Repayment: "spitzer" | "equal_principal" | "grace" | "balloon";
-        /**
-         * ReplayBar
-         * @description The chart's bar a replay stands at.
-         */
-        ReplayBar: {
-            /**
-             * Time
-             * @description UTC epoch seconds of its start
-             */
-            time: number;
-            interval: components["schemas"]["Interval"];
-        };
         /** Report */
         Report: {
             /**
@@ -28025,6 +28369,65 @@ export interface components {
              * @description Balance-weighted yearly rate of the month
              */
             rate: number;
+        };
+        /** SchematicRequest */
+        SchematicRequest: {
+            /** Of */
+            of: components["schemas"]["WatcherLanes"] | components["schemas"]["ExpressionLanes"];
+            /**
+             * Symbol
+             * @description Null: an expression's drawing alone
+             */
+            symbol?: string | null;
+            /** @description The last bar (missing: the newest) */
+            to?: components["schemas"]["ChartBar"] | null;
+            /**
+             * Start
+             * @description The first bar: UTC epoch seconds (missing: the last alone)
+             */
+            start?: number | null;
+            /** @description A bar replay's bar: a bar's age is counted to its close, not now */
+            replay?: components["schemas"]["ChartBar"] | null;
+        };
+        /** SchematicResponse */
+        SchematicResponse: {
+            /** @description The bars read (a watcher's own) */
+            interval: components["schemas"]["Interval"];
+            /**
+             * Adjusted
+             * @description Read on dividend-adjusted prices
+             */
+            adjusted: boolean;
+            /**
+             * Extended
+             * @description Read on the extended hours' bars too
+             */
+            extended: boolean;
+            /**
+             * Time
+             * @description The bars of the values, as /api/bars gives their times (empty: no values)
+             */
+            time: (string | number)[];
+            /**
+             * Closed
+             * @description How many of them have closed (the newest may be forming)
+             */
+            closed: number;
+            /**
+             * Lines
+             * @description The rule's text, a line a row
+             */
+            lines: string[];
+            /**
+             * Blocks
+             * @description Each after the blocks it reads
+             */
+            blocks: components["schemas"]["Block"][];
+            /**
+             * Root
+             * @description The block that is the whole rule
+             */
+            root: number;
         };
         /** ScoreboardResponse */
         ScoreboardResponse: {
@@ -44616,6 +45019,47 @@ export interface operations {
             };
         };
     };
+    decisions_api_ledger_decisions_get: {
+        parameters: {
+            query?: {
+                /** @description None: every real account */
+                account_id?: number | null;
+                currency?: "ILS" | "USD";
+                index?: string;
+                /** @description The index's dividends pay Settings > Planner's rate */
+                dividend_tax?: boolean;
+                /** @description With the accounts valued by their balances (every account) */
+                funds?: boolean;
+                period?: "all" | "ytd" | "year";
+                /** @description In place of the period */
+                start?: string | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LedgerDecisions"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     portfolio_risk_api_ledger_risk_get: {
         parameters: {
             query?: never;
@@ -45479,6 +45923,46 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["PlaneResponse"];
+                };
+            };
+            /** @description No such alert or symbol (problem+json) */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    gate_schematic_api_schematic_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SchematicRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SchematicResponse"];
                 };
             };
             /** @description No such alert or symbol (problem+json) */

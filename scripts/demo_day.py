@@ -1073,6 +1073,32 @@ def _stress(api: Api) -> str:
     )
 
 
+def _decisions(api: Api) -> str:
+    """The Decisions tab's lines add up to the Performance tab's profit, its gaps to their sides."""
+    got = private(api, "/ledger/decisions", "The Decisions tab")
+    if not got["days"]:
+        raise Skip("the ledger is empty: nothing to compare")
+    periods = private(api, "/ledger/performance?benchmark=", "The Performance tab")["periods"]
+    profit = next(p["profit"] for p in periods if p["name"] == "Since start")
+    made = sum(c["total"] for c in got["contributions"])
+    need(math.isclose(made, profit, abs_tol=AGORA), "the lines do not add up to the profit")
+    if (same := got["to_index"]) is None:
+        raise Skip("the lines add up to the profit; SPY has no price here from the first day")
+    ahead = got["ahead_index"][-1]
+    need(
+        math.isclose(same["mine"] - same["theirs"], ahead, abs_tol=AGORA),
+        "the chart does not end at the table's gap",
+    )
+    evidence = got["evidence_index"]
+    told = (evidence["low"] or 0.0) > 0 or (evidence["high"] or 0.0) < 0
+    need(evidence["told"] == told, "luck and the 95% range do not agree")
+    return (
+        f"{len(got['contributions'])} lines add up to the profit; {evidence['months']} full months "
+        f"against SPY; {len(got['years'])} years, after tax "
+        f"{'computed' if got['after_tax'] else 'not computed'}"
+    )
+
+
 def _tracked_plans(api: Api) -> str:
     plans = private(api, "/planner/tracked", "your tracked plans")["plans"]
     if not plans:
@@ -1418,6 +1444,41 @@ def _phase_plane(api: Api) -> str:
     )
 
 
+def _schematic(api: Api) -> str:
+    """The schematic (LK12) on the Watch board's rows: the block of the whole rule is the rule's
+    lane on every bar of the drawing, and the board's verdict on the last one."""
+    rows = [r for r in api.get("/board")["rows"] if r["groups"] and r["bar"] is not None]
+    if not rows:
+        raise Skip("no watcher's row was read since the update: open the Watch board after a check")
+    blocks = wires = bars = 0
+    for r in rows[:LANE_ROWS]:
+        at = f"{r['symbol']} {r['interval']}"
+        rule = {"symbol": r["symbol"], "of": {"kind": "watcher", "alert_id": r["alert_id"]}}
+        to = {"time": r["bar"], "interval": r["interval"]}
+        start = r["bar"] - BENCHMARK_DAYS * DAY_S
+        out = api.post("/schematic", {**rule, "to": to, "start": start})
+        whole = out["blocks"][out["root"]]
+        if whole["op"] == "held" and len(whole["pins"]) == 1:
+            # The watcher's own "held for k bars" (an expression's `held(c, k)` has two pins): the
+            # board and the lane are of the rule under it.
+            whole = out["blocks"][whole["pins"][0]["block"]]
+        states = whole["states"]
+        need((states[-1] == "1") == (r["needed"] == 0), f"{at}: the drawing is not the board's")
+        lanes = api.post("/lanes", {**rule, "start": start, "end": r["bar"]})
+        drawn = dict(zip(out["time"], states, strict=True))
+        lane = zip(lanes["time"], lanes["lanes"][0]["states"], strict=True)
+        both = [(state, drawn[t]) for t, state in lane if t in drawn]
+        need(bool(both), f"{at}: the drawing and the lanes share no bar")
+        need(all(a == b for a, b in both), f"{at}: the drawing is not the rule's lane")
+        blocks += len(out["blocks"])
+        wires += sum(p["block"] is not None for b in out["blocks"] for p in b["pins"])
+        bars += len(both)
+    return (
+        f"{fmt(min(len(rows), LANE_ROWS), 'count')} rows drawn, {fmt(blocks, 'count')} blocks and "
+        f"{fmt(wires, 'count')} wires: the whole rule is its lane on {fmt(bars, 'count')} bars"
+    )
+
+
 def _held(watchlist: dict[str, Any]) -> list[str]:
     return [s for section in watchlist["sections"] for s in section["symbols"]]
 
@@ -1464,6 +1525,10 @@ CHECKS: list[Check] = [
     Check("1812 [RM4]", "the portfolio's rules, the US assets and the ledger's health", _guard),
     Check("1825 [LK11]", "a latch and the high since a cross on AAPL against a loop", _memory),
     Check("1839 [RM5]", "the Stress tab: episodes, a shock and the hedge", _stress),
+    Check("1846 [LK12]", "the Schematic against the board and the lanes", _schematic),
+    Check(
+        "1854 [RM7]", "the Decisions tab: the profit's lines and the same money in SPY", _decisions
+    ),
 ]
 
 

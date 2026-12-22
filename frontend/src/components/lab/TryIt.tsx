@@ -5,6 +5,7 @@ import { useLab, type LabSource } from '../../api/lab.ts';
 import { ExpressionParam } from '../ExpressionParam.tsx';
 import { formatPrice } from '../formatNumber.ts';
 import { TimeParamField } from '../TimeParamField.tsx';
+import { clockOf } from '../ruleTarget.ts';
 import styles from './Lab.module.css';
 import { chartLines, sliderRange, withDefaults } from './labModel.ts';
 import { LabOutcome } from './LabOutcome.tsx';
@@ -78,6 +79,7 @@ export function TryIt({ spec, initial }: { spec: IndicatorInfo; initial: Params 
                 label={p.label}
                 value={String(value)}
                 interval={source.interval}
+                reads={clockOf(params)}
                 onCommit={(text) => {
                   set(p.name, text);
                 }}

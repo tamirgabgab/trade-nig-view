@@ -1055,7 +1055,8 @@ conditions seen as lanes, a phase plane and a gate editor. Every existing number
   true shaded, the last bar's point and its trail (2026-12-22, ADR 0227)
 - [x] LK11 — Memory and events in the expression language: the SR, JK, T and D flip-flops, the extreme and the count
   since an event, edges, a delay range and a guard in a sequence (2026-12-22, ADR 0230)
-- [ ] LK12 — The gate schematic: an expression as blocks and wires with live values, 1:1 with its text (a view)
+- [x] LK12 — The gate schematic: a watcher's rule or an expression as gates and wires, each with its value under the
+  crosshair, 1:1 with its text, beside the chart and in the expression editor (a view, 2026-12-22, ADR 0233)
 - [ ] LK13 — The gate schematic edited: blocks added, connected and removed, the text the source of truth
 - [ ] LK14 — State machines: named states, transitions, time limits; a watcher on a state, each symbol's state on the board
 - [ ] LK15 — State machines seen: the live diagram, a lane of states, and the coverage over the history
@@ -1077,7 +1078,8 @@ Approved by the user on 2026-12-21 ([RM_PLAN.md](RM_PLAN.md)): 27 additions in 1
 - [x] RM5 — Stress: past episodes and a month's shock on today's holdings, a named stand-in for a young one, and hedging
   the dollar (2026-12-22, ADR 0232)
 - [ ] RM6 — Reverse stress, and the portfolio's VaR tested on its past
-- [ ] RM7 — Did my decisions add value: the same deposits in the index, the frozen portfolio, contributions, evidence
+- [x] RM7 — Did my decisions add value: the same deposits in the index, the frozen portfolio, contributions, evidence
+  (2026-12-22, ADR 0234)
 - [ ] RM8 — After each sale, the disposition measure, and what it all costs
 - [ ] RM9 — A thesis per holding, personal rules, a transaction linked to its journal decision
 - [ ] RM10 — The whole exposure with the employer's shares, and dated goals

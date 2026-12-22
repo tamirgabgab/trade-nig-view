@@ -303,7 +303,7 @@ replay's cursor, so it answers as of that bar with only the bars before it.
 
 - **The verdict card** (**Headline**) on top of Forecast, Volatility, Regime, Risk, Trade plan and News gives the
   answer in one number, a line and a badge. **Details** under it unfolds the tables and charts behind it; each tab
-  remembers whether you left it open. Statistics, Equity compare and Phase plane show their results directly.
+  remembers whether you left it open. Statistics, Equity compare, Phase plane and Schematic show their results directly.
 - Statistics works on the bars the chart has loaded, in the page; the others are computed by the backend on the
   real bars (the chart type does not change them) and need at least 1-minute bars: on a seconds interval they say
   so.
@@ -873,6 +873,43 @@ What it does not tell you:
 - A trail that points at the region is no forecast: an indicator can turn back before its threshold.
 - `then`, `within` and `held` look back over earlier bars, so they are always held; a cross has a region only when the bar
   before was on the other side.
+
+### Schematic
+
+![The Schematic tab: a watcher's rule as gates and wires, prices and indicators on the left, their comparisons, an OR gate and an at least 2 of 3 block, and the AND gate of the whole rule on the right, every wire with its value on the last bar](img/schematic.png)
+
+What it is for: seeing how a rule is put together, and which of its parts is true on a bar. The rule is drawn as a
+logic circuit: prices and indicators come in on the left, the result comes out on the right.
+
+- **Open it:** **Show schematic** (under **More tabs**), or the circuit button beside a rule: on a row of the
+  [Watch board](learn:guide-chart#the-watch-board) (on that symbol), on a watcher in Alerts › **Watchers**, or beside an
+  **Expression** indicator's name on the chart. A Python strategy's watcher has no rows, so its button is off.
+- **Rule:** one of your watchers, or an Expression on the chart. It is on the chart's symbol.
+- **The blocks:** AND is flat at the back, OR is curved, XOR has a second line behind it, NOT is a triangle with a small
+  circle. Everything else is a box with its name: a comparison, an indicator, `at least 2 of 3`, a `latch` with its pins
+  S, R and Q. A number written in the rule stands at the pin it goes into. A part that the rule reads twice is one
+  block, and its wire splits at a dot.
+- **The values** are those of the bar under the chart's crosshair, else of the last bar; the date over the drawing says
+  which. **1** and green is true, **0** is not true, **x** and a dashed red wire is undecided: a value it needs is missing.
+  A price or an indicator has its number in its box. In a [Replay](learn:guide-chart#bar-replay) the last bar is the replay's.
+- **On another interval** than the chart's the values are of the rule's last closed bar, and a button shows its bars.
+- **Click a block** to mark its part of the text under the drawing, or a part of the text to mark its block; the line
+  between them tells its value. With the keyboard: Tab to the drawing, then the arrows: left and right along the wires,
+  up and down in a column.
+- **Fold:** the **−** on the marked block folds what goes into it into one box, and **+5** opens a folded one (5 is how many
+  parts it hides). A saved expression (`$name`) starts folded, and so do the deep parts of a rule of more than about 30
+  blocks.
+- **Zoom:** the two magnifiers; **Fit the schematic** goes back to the panel's width. Drag the drawing to move it.
+- **While you write:** the [full editor](learn:guide-chart#expressions) of an expression has the same drawing under its text.
+- **How to use it:** when a rule did not fire, put the crosshair on that bar and follow the wires back from the result: the
+  first gate whose inputs are not what you meant is where to look.
+
+What it does not tell you:
+- A rule that is true is not yet an alert: the re-arm and the cooldown are in
+  [the Logic analyzer](learn:guide-chart#the-logic-analyzer), which also shows the bars before this one.
+- A block that remembers (`latch`, `then`, `within`) can be true while everything that goes into it now is not: its value
+  comes from earlier bars.
+- The drawing is a view. To change the rule, edit its text or its rows.
 
 ### News
 

@@ -653,11 +653,19 @@ user's machine.
   by a security the screen names and you can change. A month in which SPY or the dollar moves a percent you type, carried to
   every holding as it moved in such months, and once more by SPY's worst months alone. The net worth after each, with an
   apartment, and the volatility with the dollar hedged or not.
+- **Did your decisions add value** (RM7, ADR 0234): every deposit and withdrawal of yours made in SPY (or any symbol)
+  instead, its dividends taxed; and the portfolio you had on the period's first day left untouched. The shekels ahead or
+  behind, before and after tax, by day and year by year; whether the gap can be told from luck, with its 95% range and the
+  years it would take; and what each holding, fund, conversion and fee made of the profit, adding up to it.
 - The Phase plane (LK10, ADR 0227): a side panel tab with two numbers of a rule against each other (RSI across, ADX
   up), the region where the rule is true shaded, the last 30 bars as a fading trail over a year of points, and the
   bars it was true on filled. The other conditions are held as on the last bar and listed, and the one that blocks is
   marked. A watcher's rule, an Expression indicator's, or any two expressions with a condition of your own. It
   follows the chart's symbol and the replay.
+- The gate schematic (LK12, ADR 0233): a watcher's rule or an Expression indicator's drawn as a logic circuit in a side
+  panel tab, with ANSI gates, a box for each comparison, indicator and flip-flop, and every wire with its value on the
+  bar under the crosshair (green 1, 0, a dashed red x where undecided). A click on a block marks its part of the text
+  and back; parts fold, and a large rule starts folded. The expression editor draws the same under its text as you type.
 - The research agent (NT7, ADR 0170): Sectors › Agent searches a closed space of conditions (an output against a
   level or another output, a cross, a z-score, rising or falling, weekdays and months, QB8's features; Claude can
   narrow it from a goal in words, never seeing data) on a set, tests the best on a holdout the search never sees

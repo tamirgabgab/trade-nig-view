@@ -2,7 +2,14 @@
 import { expect, test } from '@playwright/test';
 
 import { drawnDesk, eachStep } from './deskScan.ts';
-import { clearDrawings, expectAccessible, freshStart, openDetails, openTab } from './fixtures.ts';
+import {
+  clearDrawings,
+  expectAccessible,
+  freshStart,
+  openDetails,
+  openLearnPage,
+  openTab,
+} from './fixtures.ts';
 
 test.use({ viewport: { width: 1440, height: 900 } });
 
@@ -104,9 +111,7 @@ test('the dialogs', async ({ page }) => {
     await expectAccessible(page, `settings: ${(await tab.textContent()) ?? ''}`);
   }
   await page.keyboard.press('Escape');
-  await page.getByRole('button', { name: 'Learn pages' }).click();
-  await page.keyboard.type('Simple Moving Average');
-  await page.keyboard.press('Enter');
+  await openLearnPage(page, 'Simple Moving Average');
   await expect(page.getByRole('heading', { name: /Simple Moving Average/ }).first()).toBeVisible();
   await expectAccessible(page, 'learn drawer');
 });

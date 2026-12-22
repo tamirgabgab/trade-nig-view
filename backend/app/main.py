@@ -91,6 +91,7 @@ from app.api import (
     scenario,
     scenario_map,
     scenarios,
+    schematic,
     screens,
     seasonality,
     sectors,
@@ -120,6 +121,7 @@ from app.api import follow_ups as follow_ups_api
 from app.api import inbox as inbox_api
 from app.api import ledger as ledger_api
 from app.api import ledger_allocation as ledger_allocation_api
+from app.api import ledger_decisions as ledger_decisions_api
 from app.api import ledger_guard as ledger_guard_api
 from app.api import ledger_papers as ledger_papers_api
 from app.api import ledger_performance as ledger_performance_api
@@ -1029,6 +1031,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:  # noqa: PLR0915 - 
         ledger_api.router,
         ledger_performance_api.router,
         ledger_allocation_api.router,
+        ledger_decisions_api.router,
         ledger_guard_api.router,
         ledger_papers_api.router,
         ledger_sale_api.router,
@@ -1039,6 +1042,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:  # noqa: PLR0915 - 
         expressions.router,
         lanes.router,
         plane.router,
+        schematic.router,
         notify.router,
         follow_ups_api.router,
         news.router,

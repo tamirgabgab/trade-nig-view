@@ -1,18 +1,29 @@
 import { useChartStore } from '../store/chartStore.ts';
+import type { LaneTarget } from '../store/laneStore.ts';
 import { usePlaneStore, type PlaneTarget } from '../store/planeStore.ts';
-import { useUiStore } from '../store/uiStore.ts';
+import { useSchematicStore } from '../store/schematicStore.ts';
+import { useUiStore, type SidebarTab } from '../store/uiStore.ts';
 
-/** Why a watcher has no Phase plane: its rule is a Python file. */
+/** Why a watcher has no Phase plane, and no schematic: its rule is a Python file. */
 export const NO_PLANE = 'A Python strategy has no rows to put on a plane';
+export const NO_SCHEMATIC = 'A Python strategy has no rows to draw';
 
-/** The Expression indicators: a true/false one has lanes (LK9) and a plane (LK10). */
-export const OWN_EXPRESSIONS: ReadonlySet<string> = new Set(['expr', 'expr_price']);
-
-/** A rule in the Phase plane beside the chart (LK10), on `symbol` or on the chart's own (null). */
-export function openPlane(target: PlaneTarget, symbol: string | null): void {
+/** A side panel's tab beside the chart, on `symbol` or on the chart's own (null). */
+function openBeside(tab: SidebarTab, symbol: string | null): void {
   if (symbol !== null) useChartStore.getState().setSymbol(symbol);
-  usePlaneStore.getState().show(target);
   const ui = useUiStore.getState();
   ui.setView('chart');
-  ui.openSidebar('plane');
+  ui.openSidebar(tab);
+}
+
+/** A rule in the Phase plane beside the chart (LK10). */
+export function openPlane(target: PlaneTarget, symbol: string | null): void {
+  usePlaneStore.getState().show(target);
+  openBeside('plane', symbol);
+}
+
+/** A rule's gate schematic beside the chart (LK12). */
+export function openSchematic(target: LaneTarget, symbol: string | null): void {
+  useSchematicStore.getState().show(target);
+  openBeside('schematic', symbol);
 }

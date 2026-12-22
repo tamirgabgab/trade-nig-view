@@ -232,6 +232,7 @@ export function usePaletteCommands(): Command[] {
         ['risk', 'risk', 'open tab var es value at risk'],
         ['regime', 'regime', 'open tab trend mean reversion hurst variance ratio'],
         ['plane', 'phase plane', 'open tab rule region scatter two indicators trail'],
+        ['schematic', 'schematic', 'open tab rule gates wires circuit and or not latch'],
         ['news', 'news', 'open tab headlines event study unusual'],
         ['strategy', 'strategy', 'open tab backtest signals rules profile day swing position'],
       ] as const

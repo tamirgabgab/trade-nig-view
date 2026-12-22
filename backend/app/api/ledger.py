@@ -31,7 +31,7 @@ from app.errors import ChartLabError, DataUnavailableError
 from app.ledger import book
 from app.ledger.book import Currency, Kind, LedgerError, OversoldError, Rate, Txn
 from app.ledger.csv_import import ColumnMapping, ParsedRow, parse, table
-from app.ledger.guard import missing_splits
+from app.ledger.guard import first_trades, missing_splits
 from app.macro.service import MacroService
 from app.models.symbols import SymbolInfo
 from app.planner.data import AssetRequest, asset_info, official_usd_ils, rate_on
@@ -687,13 +687,13 @@ def delete_mapping(name: str, store: Store) -> Response:
 
 
 def yahoo_splits(
-    universe: Universe, service: BarService, played: book.Book
+    universe: Universe, service: BarService, txns: Sequence[Txn]
 ) -> tuple[dict[str, list[tuple[date, float]]], list[str]]:
-    """Yahoo's splits of each held symbol since its oldest lot, and the symbols it did not give."""
+    """Yahoo's splits of each symbol ever held since its first trade, and the symbols it did not
+    give."""
     oldest: dict[str, date] = {}
-    for h in played.holdings.values():
-        first = min(lot.day for lot in h.lots)
-        oldest[h.symbol] = min(first, oldest.get(h.symbol, first))
+    for (_, symbol), t in first_trades(txns).items():
+        oldest[symbol] = min(t.day, oldest.get(symbol, t.day))
     splits: dict[str, list[tuple[date, float]]] = {}
     warnings: list[str] = []
     for symbol, first in oldest.items():
@@ -715,15 +715,19 @@ def split_proposals(
     universe: Annotated[Universe, Depends(get_universe)],
     service: Annotated[BarService, Depends(get_bar_service)],
 ) -> LedgerSplits:
-    """Yahoo's splits of each holding after its oldest lot and not yet in the ledger, for the user
-    to confirm (as a ``split`` transaction). Reads Yahoo once a symbol; nothing is written."""
+    """Yahoo's splits of each symbol after its first trade (also one sold since) and not yet in
+    the ledger, for the user to confirm (as a ``split`` transaction). Reads Yahoo once a symbol;
+    nothing is written."""
     txns = store.transactions()
-    played = book.run(txns, _no_rate)
-    splits, warnings = yahoo_splits(universe, service, played)
+    splits, warnings = yahoo_splits(universe, service, txns)
     proposals = [
         LedgerSplit(
-            account_id=h.account_id, symbol=h.symbol, day=day, ratio=ratio, currency=h.currency
+            account_id=t.account_id,
+            symbol=t.symbol or "",
+            day=day,
+            ratio=ratio,
+            currency=t.currency,
         )
-        for h, day, ratio in missing_splits(played, txns, splits, date.today())
+        for t, day, ratio in missing_splits(txns, splits, date.today())
     ]
     return LedgerSplits(proposals=proposals, warnings=warnings)

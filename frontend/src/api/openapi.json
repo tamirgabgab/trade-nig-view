@@ -13137,7 +13137,7 @@
           "ledger"
         ],
         "summary": "Split Proposals",
-        "description": "Yahoo's splits of each holding after its oldest lot and not yet in the ledger, for the user\nto confirm (as a ``split`` transaction). Reads Yahoo once a symbol; nothing is written.",
+        "description": "Yahoo's splits of each symbol after its first trade (also one sold since) and not yet in\nthe ledger, for the user to confirm (as a ``split`` transaction). Reads Yahoo once a symbol;\nnothing is written.",
         "operationId": "split_proposals_api_ledger_splits_get",
         "responses": {
           "200": {
@@ -13893,6 +13893,142 @@
         "responses": {
           "204": {
             "description": "Successful Response"
+          }
+        }
+      }
+    },
+    "/api/ledger/decisions": {
+      "get": {
+        "tags": [
+          "ledger"
+        ],
+        "summary": "Decisions",
+        "description": "The period's profit by what made it, and the same money elsewhere: in the index (the taxed\naccounts' with its dividends taxed), and in the portfolio as it was the day before the period;\nthen every calendar year.",
+        "operationId": "decisions_api_ledger_decisions_get",
+        "parameters": [
+          {
+            "name": "account_id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "integer"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "None: every real account",
+              "title": "Account Id"
+            },
+            "description": "None: every real account"
+          },
+          {
+            "name": "currency",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "enum": [
+                "ILS",
+                "USD"
+              ],
+              "type": "string",
+              "default": "ILS",
+              "title": "Currency"
+            }
+          },
+          {
+            "name": "index",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 32,
+              "default": "SPY",
+              "title": "Index"
+            }
+          },
+          {
+            "name": "dividend_tax",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "boolean",
+              "description": "The index's dividends pay Settings > Planner's rate",
+              "default": true,
+              "title": "Dividend Tax"
+            },
+            "description": "The index's dividends pay Settings > Planner's rate"
+          },
+          {
+            "name": "funds",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "boolean",
+              "description": "With the accounts valued by their balances (every account)",
+              "default": true,
+              "title": "Funds"
+            },
+            "description": "With the accounts valued by their balances (every account)"
+          },
+          {
+            "name": "period",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "enum": [
+                "all",
+                "ytd",
+                "year"
+              ],
+              "type": "string",
+              "default": "all",
+              "title": "Period"
+            }
+          },
+          {
+            "name": "start",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "date"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "In place of the period",
+              "title": "Start"
+            },
+            "description": "In place of the period"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LedgerDecisions"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
           }
         }
       }
@@ -15076,6 +15212,51 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/PlaneResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "No such alert or symbol (problem+json)"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/schematic": {
+      "post": {
+        "tags": [
+          "schematic"
+        ],
+        "summary": "Gate Schematic",
+        "description": "A rule's blocks and wires, and the blocks' values (module docstring).",
+        "operationId": "gate_schematic_api_schematic_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SchematicRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SchematicResponse"
                 }
               }
             }
@@ -21112,6 +21293,124 @@
         ],
         "title": "BettermentPresetOut"
       },
+      "Block": {
+        "properties": {
+          "op": {
+            "type": "string",
+            "title": "Op",
+            "description": "The operator's or the function's name in the language, or $name"
+          },
+          "label": {
+            "type": "string",
+            "title": "Label"
+          },
+          "text": {
+            "type": "string",
+            "title": "Text",
+            "description": "The whole of it, in the language's words"
+          },
+          "kind": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "price",
+                  "percent",
+                  "fraction",
+                  "money",
+                  "ratio",
+                  "number",
+                  "bps",
+                  "stat",
+                  "fx",
+                  "quantity",
+                  "count",
+                  "volume"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Kind",
+            "description": "How its values are written (null: a true/false)"
+          },
+          "pins": {
+            "items": {
+              "$ref": "#/components/schemas/Pin"
+            },
+            "type": "array",
+            "title": "Pins"
+          },
+          "places": {
+            "items": {
+              "$ref": "#/components/schemas/Place"
+            },
+            "type": "array",
+            "title": "Places"
+          },
+          "states": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "States",
+            "description": "A true/false: a character a bar, 1, 0 or - (undecided)"
+          },
+          "values": {
+            "anyOf": [
+              {
+                "items": {
+                  "anyOf": [
+                    {
+                      "type": "number"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Values",
+            "description": "A number: one a bar"
+          },
+          "names": {
+            "anyOf": [
+              {
+                "additionalProperties": {
+                  "type": "string"
+                },
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Names",
+            "description": "A regime's or a sector's name, by its value"
+          }
+        },
+        "type": "object",
+        "required": [
+          "op",
+          "label",
+          "text",
+          "kind",
+          "pins",
+          "places"
+        ],
+        "title": "Block",
+        "description": "A part of the rule with a value on every bar."
+      },
       "BoardCalibration": {
         "properties": {
           "model": {
@@ -23099,6 +23398,27 @@
         "type": "object",
         "title": "Channels",
         "description": "Where one kind of alert rings (NT1): the app's message, its sound and the browser's\nnotification (each also needs General's own switch), and Telegram."
+      },
+      "ChartBar": {
+        "properties": {
+          "time": {
+            "type": "integer",
+            "minimum": 0.0,
+            "title": "Time",
+            "description": "UTC epoch seconds of its start"
+          },
+          "interval": {
+            "$ref": "#/components/schemas/Interval"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "time",
+          "interval"
+        ],
+        "title": "ChartBar",
+        "description": "A bar of the chart: a replay's own, or the one a reading ends at."
       },
       "ChartMarks": {
         "properties": {
@@ -41296,6 +41616,41 @@
         "type": "object",
         "title": "LedgerAdvanceIn"
       },
+      "LedgerAfterTax": {
+        "properties": {
+          "mine": {
+            "type": "number",
+            "title": "Mine"
+          },
+          "theirs": {
+            "type": "number",
+            "title": "Theirs"
+          },
+          "ahead": {
+            "type": "number",
+            "title": "Ahead"
+          },
+          "my_tax": {
+            "type": "number",
+            "title": "My Tax",
+            "description": "Estimated, every year's; what the ledger paid is added back"
+          },
+          "their_tax": {
+            "type": "number",
+            "title": "Their Tax"
+          }
+        },
+        "type": "object",
+        "required": [
+          "mine",
+          "theirs",
+          "ahead",
+          "my_tax",
+          "their_tax"
+        ],
+        "title": "LedgerAfterTax",
+        "description": "Both sides sold today with no commission, less the tax of every sale up to it."
+      },
       "LedgerAllocation": {
         "properties": {
           "as_of": {
@@ -41780,6 +42135,95 @@
         "title": "LedgerCheck",
         "description": "A rule: fractions, but the US assets in dollars."
       },
+      "LedgerContribution": {
+        "properties": {
+          "kind": {
+            "type": "string",
+            "enum": [
+              "holding",
+              "fund",
+              "cash",
+              "costs"
+            ],
+            "title": "Kind",
+            "description": "cash: the dollar's move on it and what conversions cost; costs: the accounts' fees and taxes"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name",
+            "description": "A holding's symbol"
+          },
+          "account_id": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Account Id",
+            "description": "A fund's account"
+          },
+          "value": {
+            "type": "number",
+            "title": "Value",
+            "description": "At the end"
+          },
+          "total": {
+            "type": "number",
+            "title": "Total",
+            "description": "They add up to the profit"
+          },
+          "price": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Price",
+            "description": "Of it, the price's move; shekels only"
+          },
+          "dollar": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Dollar",
+            "description": "Of it, the dollar's move; shekels only"
+          },
+          "dividends": {
+            "type": "number",
+            "title": "Dividends",
+            "description": "Of it, dividends after their tax"
+          },
+          "fees": {
+            "type": "number",
+            "title": "Fees",
+            "description": "Of it, the commissions, below 0"
+          }
+        },
+        "type": "object",
+        "required": [
+          "kind",
+          "name",
+          "account_id",
+          "value",
+          "total",
+          "price",
+          "dollar",
+          "dividends",
+          "fees"
+        ],
+        "title": "LedgerContribution"
+      },
       "LedgerConversion": {
         "properties": {
           "account_id": {
@@ -41820,6 +42264,202 @@
           "received"
         ],
         "title": "LedgerConversion"
+      },
+      "LedgerDecisionYear": {
+        "properties": {
+          "year": {
+            "type": "integer",
+            "title": "Year"
+          },
+          "mine": {
+            "type": "number",
+            "title": "Mine",
+            "description": "Time-weighted"
+          },
+          "index": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Index",
+            "description": "Its own, its dividends taxed as the accounts' are"
+          },
+          "ahead_index": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Ahead Index"
+          },
+          "ahead_untouched": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Ahead Untouched",
+            "description": "Null: nothing held when it began"
+          }
+        },
+        "type": "object",
+        "required": [
+          "year",
+          "mine",
+          "index",
+          "ahead_index",
+          "ahead_untouched"
+        ],
+        "title": "LedgerDecisionYear"
+      },
+      "LedgerDecisions": {
+        "properties": {
+          "index": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Index",
+            "description": "The index's display name; null: no prices"
+          },
+          "has_funds": {
+            "type": "boolean",
+            "title": "Has Funds",
+            "description": "An account valued by its balances is among them"
+          },
+          "profit": {
+            "type": "number",
+            "title": "Profit",
+            "default": 0.0
+          },
+          "contributions": {
+            "items": {
+              "$ref": "#/components/schemas/LedgerContribution"
+            },
+            "type": "array",
+            "title": "Contributions",
+            "default": []
+          },
+          "days": {
+            "items": {
+              "type": "string",
+              "format": "date"
+            },
+            "type": "array",
+            "title": "Days",
+            "description": "The period's",
+            "default": []
+          },
+          "ahead_index": {
+            "items": {
+              "type": "number"
+            },
+            "type": "array",
+            "title": "Ahead Index",
+            "description": "Each day; empty: not known",
+            "default": []
+          },
+          "ahead_untouched": {
+            "items": {
+              "type": "number"
+            },
+            "type": "array",
+            "title": "Ahead Untouched",
+            "default": []
+          },
+          "to_index": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/LedgerSame"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "to_untouched": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/LedgerSame"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The accounts of securities alone; null: nothing held before the period"
+          },
+          "after_tax": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/LedgerAfterTax"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Every real account since the start only"
+          },
+          "evidence_index": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/LedgerEvidence"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Over the period"
+          },
+          "evidence_untouched": {
+            "$ref": "#/components/schemas/LedgerEvidence",
+            "description": "Over the months of all the years"
+          },
+          "years": {
+            "items": {
+              "$ref": "#/components/schemas/LedgerDecisionYear"
+            },
+            "type": "array",
+            "title": "Years",
+            "default": []
+          },
+          "not_modelled": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Not Modelled",
+            "description": "Of the tax",
+            "default": []
+          },
+          "warnings": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Warnings",
+            "default": []
+          }
+        },
+        "type": "object",
+        "required": [
+          "has_funds",
+          "evidence_untouched"
+        ],
+        "title": "LedgerDecisions"
       },
       "LedgerEpisode": {
         "properties": {
@@ -41862,6 +42502,89 @@
           "played"
         ],
         "title": "LedgerEpisode"
+      },
+      "LedgerEvidence": {
+        "properties": {
+          "months": {
+            "type": "integer",
+            "title": "Months"
+          },
+          "gap": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Gap"
+          },
+          "low": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Low",
+            "description": "Of the 95% interval"
+          },
+          "high": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "High"
+          },
+          "tracking": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Tracking",
+            "description": "The gap's yearly standard deviation"
+          },
+          "years": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Years",
+            "description": "At which the gap would be twice its error"
+          },
+          "told": {
+            "type": "boolean",
+            "title": "Told",
+            "description": "The interval leaves 0 out"
+          }
+        },
+        "type": "object",
+        "required": [
+          "months",
+          "gap",
+          "low",
+          "high",
+          "tracking",
+          "years",
+          "told"
+        ],
+        "title": "LedgerEvidence",
+        "description": "A yearly gap of time-weighted returns; null numbers: under 12 full months."
       },
       "LedgerExcluded": {
         "properties": {
@@ -44470,6 +45193,70 @@
         ],
         "title": "LedgerSaleTax",
         "description": "The sale in one tax year."
+      },
+      "LedgerSame": {
+        "properties": {
+          "mine": {
+            "type": "number",
+            "title": "Mine"
+          },
+          "theirs": {
+            "type": "number",
+            "title": "Theirs"
+          },
+          "ahead": {
+            "type": "number",
+            "title": "Ahead"
+          },
+          "per_one": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Per One",
+            "description": "Held for each one of it there"
+          },
+          "yearly": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Yearly",
+            "description": "Direct alpha; null: a year or less, or no root"
+          },
+          "ran_out": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Ran Out",
+            "description": "More had been taken out (withdrawals, fees) than there was"
+          }
+        },
+        "type": "object",
+        "required": [
+          "mine",
+          "theirs",
+          "ahead",
+          "per_one",
+          "yearly",
+          "ran_out"
+        ],
+        "title": "LedgerSame",
+        "description": "The same money elsewhere, in the view's currency."
       },
       "LedgerSecurity": {
         "properties": {
@@ -54658,6 +55445,93 @@
         ],
         "title": "PendingOut"
       },
+      "Pin": {
+        "properties": {
+          "block": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Block",
+            "description": "The block whose value comes in"
+          },
+          "text": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Text",
+            "description": "No wire: the value as written"
+          },
+          "read": {
+            "type": "boolean",
+            "title": "Read",
+            "description": "Read bar by bar; false: a parameter, in the block's label"
+          },
+          "role": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Role",
+            "description": "What the block calls it, or its weight"
+          },
+          "key": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Key",
+            "description": "The parameter's name, when written with it"
+          }
+        },
+        "type": "object",
+        "required": [
+          "read"
+        ],
+        "title": "Pin",
+        "description": "What a block takes: a wire from another block, or a value written in the rule."
+      },
+      "Place": {
+        "properties": {
+          "line": {
+            "type": "integer",
+            "title": "Line"
+          },
+          "start": {
+            "type": "integer",
+            "title": "Start"
+          },
+          "end": {
+            "type": "integer",
+            "title": "End"
+          }
+        },
+        "type": "object",
+        "required": [
+          "line",
+          "start",
+          "end"
+        ],
+        "title": "Place",
+        "description": "Where a block stands in the rule's text."
+      },
       "PlanAlerts": {
         "properties": {
           "alerts": {
@@ -55071,7 +55945,7 @@
           "at": {
             "anyOf": [
               {
-                "$ref": "#/components/schemas/ReplayBar"
+                "$ref": "#/components/schemas/ChartBar"
               },
               {
                 "type": "null"
@@ -58345,7 +59219,8 @@
                 "board",
                 "portfolio",
                 "today",
-                "plane"
+                "plane",
+                "schematic"
               ]
             },
             "type": "array",
@@ -60013,27 +60888,6 @@
           "balloon"
         ],
         "title": "Repayment"
-      },
-      "ReplayBar": {
-        "properties": {
-          "time": {
-            "type": "integer",
-            "minimum": 0.0,
-            "title": "Time",
-            "description": "UTC epoch seconds of its start"
-          },
-          "interval": {
-            "$ref": "#/components/schemas/Interval"
-          }
-        },
-        "additionalProperties": false,
-        "type": "object",
-        "required": [
-          "time",
-          "interval"
-        ],
-        "title": "ReplayBar",
-        "description": "The chart's bar a replay stands at."
       },
       "Report": {
         "properties": {
@@ -64920,6 +65774,154 @@
           "rate"
         ],
         "title": "ScheduleRow"
+      },
+      "SchematicRequest": {
+        "properties": {
+          "of": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/WatcherLanes"
+              },
+              {
+                "$ref": "#/components/schemas/ExpressionLanes"
+              }
+            ],
+            "title": "Of",
+            "discriminator": {
+              "propertyName": "kind",
+              "mapping": {
+                "expression": "#/components/schemas/ExpressionLanes",
+                "watcher": "#/components/schemas/WatcherLanes"
+              }
+            }
+          },
+          "symbol": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 20,
+                "minLength": 1
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Symbol",
+            "description": "Null: an expression's drawing alone"
+          },
+          "to": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ChartBar"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The last bar (missing: the newest)"
+          },
+          "start": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Start",
+            "description": "The first bar: UTC epoch seconds (missing: the last alone)"
+          },
+          "replay": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ChartBar"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "A bar replay's bar: a bar's age is counted to its close, not now"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "of"
+        ],
+        "title": "SchematicRequest"
+      },
+      "SchematicResponse": {
+        "properties": {
+          "interval": {
+            "$ref": "#/components/schemas/Interval",
+            "description": "The bars read (a watcher's own)"
+          },
+          "adjusted": {
+            "type": "boolean",
+            "title": "Adjusted",
+            "description": "Read on dividend-adjusted prices"
+          },
+          "extended": {
+            "type": "boolean",
+            "title": "Extended",
+            "description": "Read on the extended hours' bars too"
+          },
+          "time": {
+            "items": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "integer"
+                }
+              ]
+            },
+            "type": "array",
+            "title": "Time",
+            "description": "The bars of the values, as /api/bars gives their times (empty: no values)"
+          },
+          "closed": {
+            "type": "integer",
+            "title": "Closed",
+            "description": "How many of them have closed (the newest may be forming)"
+          },
+          "lines": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Lines",
+            "description": "The rule's text, a line a row"
+          },
+          "blocks": {
+            "items": {
+              "$ref": "#/components/schemas/Block"
+            },
+            "type": "array",
+            "title": "Blocks",
+            "description": "Each after the blocks it reads"
+          },
+          "root": {
+            "type": "integer",
+            "title": "Root",
+            "description": "The block that is the whole rule"
+          }
+        },
+        "type": "object",
+        "required": [
+          "interval",
+          "adjusted",
+          "extended",
+          "time",
+          "closed",
+          "lines",
+          "blocks",
+          "root"
+        ],
+        "title": "SchematicResponse"
       },
       "ScoreboardResponse": {
         "properties": {

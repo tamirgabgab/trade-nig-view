@@ -2,7 +2,8 @@
 
 The Portfolio page's **Performance** tab measures your real holdings in two ways: how well the investments did
 (time-weighted) and how well your money did (money-weighted). It also splits a profit in shekels into what the prices
-made and what the dollar's move made, and moves a fund between the balances it reports with a basket.
+made and what the dollar's move made, and moves a fund between the balances it reports with a basket. The **Decisions**
+tab puts the same money in an index, and in the portfolio you had, and says how much of the gap can be told from luck.
 
 ## What it answers
 
@@ -69,6 +70,56 @@ $$
 
 The two add up to $V_t - V_{t-1} - F_t$ exactly, the day's profit in shekels.
 
+**What a holding made** (Decisions) is the same split with the holding's own money as its flows: a buy with its commission,
+less a sale's net and a dividend after its tax. What is left of an account is its cash. The holdings, the funds, the cash
+and the accounts' fees and taxes add up to the period's profit.
+
+**The same money elsewhere.** Each flow buys the index at that day's close:
+
+$$
+M_e = V_{s-1}\,\frac{I_e}{I_{s-1}} + \sum_{t=s}^{e} F_t\,\frac{I_e}{I_t}, \qquad \text{ahead} = V_e - M_e
+$$
+
+| Symbol | Meaning | Units / typical range |
+|---|---|---|
+| $M_e$ | what the same money would be worth there at the end | ₪ |
+| $I_t$ | the index on day $t$ with its dividends back in it, in the view's currency | ₪ |
+| $V_{s-1}$ | your value the day before the period (0 since the start) | ₪ |
+
+The index's dividends go back in after their tax, for the money of the taxed accounts:
+
+$$
+\frac{I_t}{I_{t-1}} = \frac{C_t}{C_{t-1}} + (1 - \delta)\Big(\frac{A_t}{A_{t-1}} - \frac{C_t}{C_{t-1}}\Big)
+$$
+
+| Symbol | Meaning | Units / typical range |
+|---|---|---|
+| $C_t$, $A_t$ | the close, and the close adjusted for dividends | $ |
+| $\delta$ | the dividend tax of Settings › Planner | fraction, 0.25 |
+
+**For each ₪1 there** is the public-market equivalent of Kaplan and Schoar: the withdrawals carried to the end by the index
+and your value, over the value before and the deposits carried the same way. **A year** is the direct alpha: the XIRR of
+those same carried flows, 0 when your money did as the index.
+
+The portfolio **left untouched** uses the same formula. Its $I_t$ is the growth of the securities and cash held the day
+before the period, with their later dividends, splits and account fees and no trade. A dividend you were paid counts for
+the units held before its ex day. The account fees are the same shekels as yours.
+
+**Skill or luck** is read from the full calendar months, on the difference of the two time-weighted returns:
+
+$$
+a = 12\,\bar d, \qquad \tau = \sqrt{12}\,s_d, \qquad a \pm t_{0.975,\,n-1}\,\frac{\tau}{\sqrt{n/12}}, \qquad Y = \Big(\frac{2\tau}{a}\Big)^2
+$$
+
+| Symbol | Meaning | Units / typical range |
+|---|---|---|
+| $\bar d$, $s_d$ | the mean and the standard deviation of the monthly differences | fraction |
+| $n$ | the number of full months (at least 12) | months |
+| $a$ | the gap a year | fraction |
+| $\tau$ | the tracking error: how much the gap moves in a year | fraction, 0.05 to 0.40 |
+| $t_{0.975,\,n-1}$ | Student's t for a 95 % range | 2.20 at 12 months, 1.98 at 120 |
+| $Y$ | the years until the gap is twice its error | years |
+
 ## Defaults
 
 - **Currency:** ILS (USD shows the same values at each day's rate).
@@ -76,7 +127,9 @@ The two add up to $V_t - V_{t-1} - F_t$ exactly, the day's profit in shekels.
 - **A fund's fees:** Settings › Planner's management fee of its kind (a study fund 0.55 % a year), no deposit fee, no
   currency hedging, all changeable in its basket.
 - **The periods:** since the start, the year to date and one year; a yearly figure only for a period longer than a
-  year.
+  year. Decisions takes a day of your own too.
+- **Decisions:** SPY, its dividends after Settings › Planner's dividend tax, the funds in, no commission on the index's
+  side.
 
 ## Worked example
 
@@ -103,12 +156,24 @@ next day at ₪3.60:
 $10{,}000 \times 1.01 \times (1 - 0.0055)^{1/365.25} = ₪10{,}099.85$. The next balance you type replaces this
 estimate, and the gap shows on the Performance tab.
 
+**The same money in SPY.** ₪1,000 goes in when the index is at 100 and ₪500 when it is at 125; it ends at 150, and you
+have ₪2,000:
+
+- there: $1{,}000 \times 150/100 + 500 \times 150/125 = 1{,}500 + 600 = ₪2{,}100$, so you are ₪100 behind;
+- for each ₪1 there: $2{,}000 / 2{,}100 = ₪0.95$.
+
+**Skill or luck.** Someone who put $1,000 a month into QQQ from January 2016 to December 2026 was ₪318,285 ahead of SPY.
+Over the 130 full months the gap was 4.52 % a year with a tracking error of 8.25 %: a 95 % range of −0.44 % to 9.48 %, and
+$(2 \times 8.25 / 4.52)^2 = 13.3$ years to tell. Eleven years of a large gap still cannot be told from luck.
+
 ## How to read it
 
 - **TWR** is the one to compare with a benchmark or with another manager: it ignores the timing of your deposits.
 - **MWR** is what your money earned. A gap between the two says your timing helped (MWR above) or hurt (below).
 - **From the dollar** large against **From the prices**: much of the shekel result is the exchange rate, not the
   securities.
+- **Ahead** of the index with a range that has 0 in it: you have more money, and it does not yet say you choose better.
+- **Ahead of untouched** is about your trades alone: the same securities, left where they were.
 - A **Gap** on a fund's balance is how far the basket was from the fund's real value; a small gap means the basket
   describes the fund well.
 
@@ -118,11 +183,18 @@ estimate, and the gap shows on the Performance tab.
   the Holdings tab.
 - A holding with no bars counts at its cost until you type prices for it; a close older than a week is carried.
 - A basket is an estimate between balances: a fund's real holdings change and its fees differ by track.
+- The index's side pays no commission and no management fee but its own, so Decisions is a little hard on you.
+- The portfolio left untouched takes the dividends from your ledger while you still hold the security and from the bars
+  after you sold it. The tax of your sales is yours alone.
+- Two portfolios that move together (a low tracking error) are told apart sooner; a range from few months is wide.
 - Dividends come in as cash on their day; a fund reinvests them through its members' adjusted closes.
 
 ## Where it comes from
 
 - `backend/app/ledger/performance.py` (`daily_returns`, `mwr`, `split`, `balances`), the money-weighted return
   through the Planner's `xirr`; ADR 0191 (XY13).
+- `backend/app/ledger/decisions.py` (`contributions`, `same_money`, `untouched_growth`, `evidence`); ADR 0234 (RM7).
+- Kaplan and Schoar, "Private Equity Performance: Returns, Persistence, and Capital Flows" (2005), the public-market
+  equivalent; Gredil, Griffiths and Stucke, "Benchmarking Private Equity: The Direct Alpha Method" (2014).
 - The time-weighted return as the CFA Institute's GIPS standards define it (each sub-period between flows chained),
   the flows at the start of the day.

@@ -25,6 +25,8 @@ SESSION = datetime.fromtimestamp(nyse_last_close(datetime.now(UTC).timestamp()),
 def _settled(monkeypatch: pytest.MonkeyPatch) -> None:
     """Yahoo has no event, and at any hour the test's old bars are the session's."""
     _yahoo(monkeypatch, [])
+    # The half hour after the close too, when the check still waits for the day's bars.
+    monkeypatch.setattr("app.ledger.guard.GRACE_S", 0.0)
     monkeypatch.setattr("app.ledger.guard.GIVE_UP_S", 0.0)
 
 

@@ -342,6 +342,20 @@ def test_a_balance_in_the_other_currency_is_anchored_in_its_own() -> None:
     assert v.ils[1] == pytest.approx(37_000)
 
 
+def test_a_split_after_the_last_unit_was_sold_puts_right_the_days_before_it() -> None:
+    """10 bought and sold at 400, a 4:1 split a day later: Yahoo's closes before it are 100."""
+    trades = [
+        _t(0, "deposit", amount=4000),
+        _t(0, "buy", symbol="AAA", units=10, amount=4000),
+        _t(2, "sell", symbol="AAA", units=10, amount=4000),
+    ]
+    prices = {"AAA": _prices([100.0] * 5)}
+    without, _, _ = _run(trades, prices, 5)
+    assert without.usd.tolist() == [1000, 1000, 4000, 4000, 4000]
+    v, _, _ = _run([*trades, _t(3, "split", symbol="AAA", ratio=4)], prices, 5)
+    assert v.usd.tolist() == [4000] * 5
+
+
 def test_typed_prices_are_not_scaled_by_a_later_split() -> None:
     """100 units at a typed 50 on day 0, a 2:1 split on day 1: worth 5,000 on day 0."""
     days = np.array([D0.toordinal()])

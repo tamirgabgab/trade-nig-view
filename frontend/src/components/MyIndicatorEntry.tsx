@@ -78,6 +78,7 @@ export function MyIndicatorEntry({ spec, mine }: { spec: IndicatorInfo; mine: In
                 label={`${spec.name} ${p.label}`}
                 value={String(value)}
                 interval="1m" // a default for every chart: `hour` is allowed, a daily chart refuses it
+                reads={null}
                 onCommit={(text) => {
                   setParam(p.name, text);
                 }}

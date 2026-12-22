@@ -41,6 +41,7 @@ import math
 from collections.abc import Callable
 from dataclasses import dataclass
 from http import HTTPStatus
+from typing import NamedTuple
 
 from app.errors import ChartLabError
 
@@ -175,6 +176,11 @@ class Token:
     text: str
     col: int
 
+    @property
+    def end(self) -> int:
+        """The characters of the text up to this token's last one."""
+        return self.col - 1 + len(self.text) + (2 if self.kind == "str" else 0)
+
 
 def _is_name_start(c: str) -> bool:
     return c == "_" or ("a" <= c <= "z") or ("A" <= c <= "Z")
@@ -250,6 +256,15 @@ def tokenize(text: str) -> list[Token]:  # noqa: PLR0912, PLR0915 - one branch a
 Saved = Callable[[str], "str | None"]
 
 
+class Place(NamedTuple):
+    """Where a part stands in the text it was typed in: its characters ``start`` to ``end`` (not
+    included), without parentheses around it. A saved expression's parts stand at its ``$name``."""
+
+    start: int
+    end: int
+    names: tuple[str, ...] = ()  # the saved expressions it is the whole of, outermost first
+
+
 class _Parser:
     def __init__(self, text: str, saved: Saved | None, stack: tuple[str, ...]) -> None:
         self.tokens = tokenize(text)
@@ -258,6 +273,16 @@ class _Parser:
         self.stack = stack  # the saved expressions being expanded (a cycle check)
         self.depth = 0
         self.nodes = 0
+        self.places: dict[int, Place] = {}  # by the node's id(): the tree keeps its nodes alive
+        self.home: Place | None = None  # of the $name whose text this is
+
+    def put[N: Node](self, node: N, first: int, names: tuple[str, ...] = ()) -> N:
+        """Notes where ``node``, just made, stands: from the token ``first`` to the last taken."""
+        start, end = self.tokens[first].col - 1, self.tokens[self.at - 1].end
+        if self.home is not None:
+            start, end, _ = self.home
+        self.places[id(node)] = Place(start, end, names)
+        return node
 
     # --- helpers
     @property
@@ -304,7 +329,7 @@ class _Parser:
         return node
 
     def expr(self) -> Node:
-        col = self.tok.col
+        col, first = self.tok.col, self.at
         self.deeper(col)
         node = self.or_()
         added = 0  # a left-associative chain deepens the tree by one a link
@@ -328,7 +353,7 @@ class _Parser:
                 self.take()
                 guard = self.or_()
             self.count(t.col)
-            node = Then(node, b, n, t.col, least, guard)
+            node = self.put(Then(node, b, n, t.col, least, guard), first)
             if self.is_word("and") or self.is_word("or") or self.is_sym(*COMPARISONS):
                 raise ExpressionError(
                     self.tok.col, "put the sequence in parentheses: (a then b within 5) and c"
@@ -340,7 +365,7 @@ class _Parser:
         return self.logic("or", self.and_)
 
     def logic(self, word: str, part: Callable[[], Node]) -> Node:
-        col = self.tok.col
+        col, first = self.tok.col, self.at
         args = [part()]
         while self.is_word(word):
             self.take()
@@ -348,22 +373,23 @@ class _Parser:
         if len(args) == 1:
             return args[0]
         self.count(col)
-        return Logic(word, tuple(args), col)
+        return self.put(Logic(word, tuple(args), col), first)
 
     def and_(self) -> Node:
         return self.logic("and", self.not_)
 
     def not_(self) -> Node:
         if self.is_word("not"):
-            col = self.take().col
+            first, col = self.at, self.take().col
             self.deeper(col)
             x = self.not_()
             self.depth -= 1
             self.count(col)
-            return Unary("not", x, col)
+            return self.put(Unary("not", x, col), first)
         return self.compare()
 
     def compare(self) -> Node:
+        first = self.at
         a = self.sum()
         if self.is_sym(*COMPARISONS):
             t = self.take()
@@ -373,10 +399,11 @@ class _Parser:
                     self.tok.col, "comparisons do not chain: write a < b and b < c"
                 )
             self.count(t.col)
-            return Binary(t.text, a, b, t.col)
+            return self.put(Binary(t.text, a, b, t.col), first)
         return a
 
     def sum(self) -> Node:
+        first = self.at
         a = self.product()
         added = 0  # a left-associative chain deepens the tree by one a link
         while self.is_sym("+", "-"):
@@ -385,11 +412,12 @@ class _Parser:
             added += 1
             b = self.product()
             self.count(t.col)
-            a = Binary(t.text, a, b, t.col)
+            a = self.put(Binary(t.text, a, b, t.col), first)
         self.depth -= added
         return a
 
     def product(self) -> Node:
+        first = self.at
         a = self.unary()
         added = 0  # a left-associative chain deepens the tree by one a link
         while self.is_sym("*", "/"):
@@ -398,23 +426,24 @@ class _Parser:
             added += 1
             b = self.unary()
             self.count(t.col)
-            a = Binary(t.text, a, b, t.col)
+            a = self.put(Binary(t.text, a, b, t.col), first)
         self.depth -= added
         return a
 
     def unary(self) -> Node:
         if self.is_sym("-"):
-            col = self.take().col
+            first, col = self.at, self.take().col
             self.deeper(col)
             x = self.unary()
             self.depth -= 1
             if isinstance(x, Num):  # a negative number is one number
-                return Num(-x.value, col)
+                return self.put(Num(-x.value, col), first)
             self.count(col)
-            return Unary("-", x, col)
+            return self.put(Unary("-", x, col), first)
         return self.power()
 
     def power(self) -> Node:
+        first = self.at
         a = self.postfix()
         if self.is_sym("**"):
             t = self.take()
@@ -422,10 +451,11 @@ class _Parser:
             b = self.unary()
             self.depth -= 1
             self.count(t.col)
-            return Binary("**", a, b, t.col)
+            return self.put(Binary("**", a, b, t.col), first)
         return a
 
     def postfix(self) -> Node:
+        first = self.at
         a = self.atom()
         if self.is_sym("."):
             t = self.take()
@@ -436,11 +466,11 @@ class _Parser:
                 raise ExpressionError(name.col, "an output name must follow the dot")
             self.take()
             self.count(t.col)
-            return Output(a, name.text, name.col)
+            return self.put(Output(a, name.text, name.col), first)
         return a
 
     def atom(self) -> Node:  # noqa: PLR0911 - one return a token kind
-        t = self.tok
+        t, first = self.tok, self.at
         if t.kind == "num":
             self.take()
             self.count(t.col)
@@ -450,21 +480,21 @@ class _Parser:
                 raise ExpressionError(t.col, f"not a number: {t.text!r}") from None
             if not math.isfinite(value):
                 raise ExpressionError(t.col, "a number must be finite")
-            return Num(value, t.col)
+            return self.put(Num(value, t.col), first)
         if t.kind == "str":
             self.take()
             self.count(t.col)
-            return Str(t.text, t.col)
+            return self.put(Str(t.text, t.col), first)
         if t.kind == "name":
             self.take()
             self.count(t.col)
             if t.text in ("true", "false"):
-                return Bool(t.text == "true", t.col)
+                return self.put(Bool(t.text == "true", t.col), first)
             if t.text in KEYWORDS:
                 raise ExpressionError(t.col, f"{t.text!r} needs a value before it")
             if self.is_sym("("):
-                return self.call(t)
-            return Name(t.text, t.col)
+                return self.put(self.call(t), first)
+            return self.put(Name(t.text, t.col), first)
         if self.is_sym("$"):
             return self.saved_expression()
         if self.is_sym("("):
@@ -502,7 +532,7 @@ class _Parser:
         return Call(name.text, tuple(args), tuple(kwargs), name.col)
 
     def saved_expression(self) -> Node:
-        col = self.take().col
+        first, col = self.at, self.take().col
         t = self.tok
         if t.kind != "name":
             raise ExpressionError(t.col, "a saved expression's name must follow $")
@@ -517,7 +547,8 @@ class _Parser:
         if text is None:
             raise ExpressionError(col, f"no saved expression ${name}")
         inner = _Parser(text, self.saved, (*self.stack, name))
-        inner.depth, inner.nodes = self.depth, self.nodes
+        inner.depth, inner.nodes, inner.places = self.depth, self.nodes, self.places
+        inner.home = self.home or Place(col - 1, t.end)
         try:
             node = inner.expr()
             if inner.tok.kind != "end":
@@ -527,15 +558,22 @@ class _Parser:
                 raise ExpressionError(col, e.message) from None
             raise ExpressionError(col, f"in ${name}, col {e.column}: {e.message}") from None
         self.nodes = inner.nodes
-        return node
+        return self.put(node, first, (name, *self.places[id(node)].names))
 
 
 def parse(text: str, saved: Saved | None = None) -> Node:
     """The tree of ``text`` (module docstring); ``saved`` gives a saved expression's text by
     name."""
+    return placed(text, saved)[0]
+
+
+def placed(text: str, saved: Saved | None = None) -> tuple[Node, dict[int, Place]]:
+    """The tree of ``text`` and where each of its nodes stands in it, by the node's ``id()`` (the
+    tree must outlive the table)."""
     if not text.strip():
         raise ExpressionError(1, "empty: write an expression, e.g. sma(20) > sma(50)")
-    return _Parser(text, saved, ()).parse()
+    parser = _Parser(text, saved, ())
+    return parser.parse(), parser.places
 
 
 # ------------------------------------------------------------------------- the canonical text

@@ -1,6 +1,6 @@
 import { expect, test } from '@playwright/test';
 
-import { freshStart, openTab } from './fixtures.ts';
+import { freshStart, openLearnPage, openTab } from './fixtures.ts';
 
 test.beforeEach(async ({ page }) => {
   await freshStart(page);
@@ -53,9 +53,7 @@ test('E10: the Backfill table has the order-flow mark, offered only where trades
 });
 
 test('E10: the Order Flow learn page opens', async ({ page }) => {
-  await page.getByRole('button', { name: 'Learn pages' }).click();
-  await page.keyboard.type('Order Flow');
-  await page.keyboard.press('Enter');
+  await openLearnPage(page, 'Order Flow');
   const drawer = page.getByRole('complementary', { name: /Order Flow/ });
   await expect(drawer.getByRole('heading', { name: 'One trade' })).toBeVisible();
   await expect(drawer).toContainText('A missing value is never drawn as zero');

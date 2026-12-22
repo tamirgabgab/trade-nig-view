@@ -1,0 +1,24 @@
+/* The rule's text under its schematic (LK12), a line a row of it. */
+.lines {
+  margin: 0;
+  padding: var(--space-2);
+  border-radius: var(--radius-sm);
+  background: var(--color-field);
+  list-style: none;
+  font-family: var(--font-mono);
+  overflow-wrap: anywhere;
+}
+
+.lines li + li {
+  margin-top: var(--space-1);
+}
+
+.lines span,
+.lines mark {
+  cursor: pointer;
+}
+
+.lines mark {
+  background: var(--color-accent-soft);
+  color: var(--color-text-strong);
+}

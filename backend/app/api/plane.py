@@ -26,7 +26,7 @@ from app.analysis.expr import MAX_LENGTH, ExpressionError
 from app.analysis.lanes import states_of, values_of
 from app.api import lanes
 from app.api.deps import get_alerts, get_bar_service, get_universe
-from app.api.lanes import ChartBars, ExpressionLanes, WatcherLanes
+from app.api.lanes import ChartBar, ChartBars, ExpressionLanes, WatcherLanes
 from app.api.screens import SECTORS, sector_index
 from app.api.strategies import bar_times
 from app.backtest.market import close_times
@@ -58,15 +58,6 @@ class Pair(ChartBars):
     )
 
 
-class ReplayBar(BaseModel):
-    """The chart's bar a replay stands at."""
-
-    model_config = ConfigDict(extra="forbid")
-
-    time: int = Field(ge=0, description="UTC epoch seconds of its start")
-    interval: Interval
-
-
 class PlaneRequest(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
@@ -75,7 +66,7 @@ class PlaneRequest(BaseModel):
     x: int = Field(default=0, ge=0, description="The number across, by its place in `quantities`")
     y: int = Field(default=1, ge=0, description="The number up")
     bars: int = Field(default=250, ge=2, le=1000)
-    at: ReplayBar | None = Field(
+    at: ChartBar | None = Field(
         default=None, description="Nothing after this bar's close is read (missing: up to now)"
     )
 
@@ -133,10 +124,7 @@ def phase_plane(
     now = lanes.now()
 
     def clock(info: SymbolInfo) -> float:
-        if body.at is None:
-            return now
-        close = close_times(np.array([body.at.time]), body.at.interval, info)[0]
-        return min(now, float(close))  # a replay may stand on the bar still forming
+        return now if body.at is None else body.at.closed_by(info, now)
 
     def window(result: BarsResult) -> slice:
         closes = close_times(result.frame.time, result.interval, result.symbol)
