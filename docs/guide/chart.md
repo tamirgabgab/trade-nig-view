@@ -589,7 +589,8 @@ background: see [Settings](learn:guide-settings#chart).
   `Home` goes to the first bar and `End` to the latest. A grid's small charts have none; Settings › Chart ›
   **Navigator under the chart** turns it off.
 - **Right-click** anywhere on a chart (on a drawing, it selects it first, and the menu starts with **Add alert on**
-  the drawing when it can have one): **Reset chart view**, **Add indicator**, **Forecast from this bar** (the
+  the drawing when it can have one): **Simulate a sale of** the symbol while a real account holds it ([Simulating a
+  sale](learn:guide-portfolio#simulating-a-sale)), **Reset chart view**, **Add indicator**, **Forecast from this bar** (the
   fan as it would have been drawn on that past bar, to compare with what followed), **Forecast from the last bar**
   (once a past bar's forecast is shown), **Copy price** (with the price under the pointer), **Copy chart image**,
   **Download CSV: bars** (every loaded bar, up to a replay's bar, with each visible indicator's values: a [CSV

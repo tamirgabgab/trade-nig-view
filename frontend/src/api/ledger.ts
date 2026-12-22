@@ -90,13 +90,21 @@ export const useLedgerSplits = (enabled: boolean) =>
     enabled,
   });
 
-/** Every ledger mutation refreshes every ledger read (they are small). */
+/** Every ledger mutation refreshes every ledger read, and waits for them: they are small, but for
+ *  the value if sold, which prices every holding and refreshes on its own. */
 function useLedgerMutation<A, R>(fn: (arg: A) => Promise<R>, scope?: { id: string }) {
   const client = useQueryClient();
   return useMutation({
     mutationFn: fn,
     ...(scope && { scope }),
-    onSettled: () => client.invalidateQueries({ queryKey: LEDGER_KEY }),
+    onSettled: () => {
+      const heavy = [...LEDGER_KEY, 'if-sold'];
+      void client.invalidateQueries({ queryKey: heavy });
+      return client.invalidateQueries({
+        queryKey: LEDGER_KEY,
+        predicate: ({ queryKey }) => queryKey[LEDGER_KEY.length] !== heavy.at(-1),
+      });
+    },
   });
 }
 

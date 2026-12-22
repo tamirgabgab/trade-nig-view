@@ -1,7 +1,7 @@
 # Phase RM — Real money: decisions on the real portfolio
 
-- Status: **approved 2026-12-21, all 12 rounds** (`ROADMAP.md`). RM0 is done (ADR 0216); the next is RM1. Each round
-  asks its questions first.
+- Status: **approved 2026-12-21, all 12 rounds** (`ROADMAP.md`). RM0 (ADR 0216) and RM1 (ADR 0217) are done; the next is
+  RM2. Each round asks its questions first.
 - Asked for by the user on 2026-12-21: more research on the proposals recommended the same day (the sale simulator, the
   portfolio's alerts, its stress tests, whether the decisions added value, the tax facts), a full list of additions,
   and a new phase in rounds with a model for each.
@@ -113,6 +113,18 @@ board. They meet in one place: RM4's "speak once, re-arm inside a band" is LK7's
 11. **Strict has both meanings, with a switch between them:** at first a loss counts only against the same year's gains;
     the other is no set-off at all. Lenient is the estimate before RM0.
 12. **The Planner takes the rules from Settings**, and its result says which were used.
+
+## Answers (2026-12-22, before RM1)
+0. **The Planner reads each security's confirmed kind and country: yes** (RM0's open question), if it can be done.
+1. **Where it opens:** a button in each Holdings row, and the chart's right-click menu while the symbol is held.
+2. **The surtax: yes**, from a yearly income in Settings › Tax; empty is not counted. It enters the simulator, the value
+   if sold and Income & tax.
+3. **Comparisons: both.** Today against January, and with an amount wanted a list of what each holding would take.
+4. **The price:** the last close with its day, editable.
+5. **The value if sold:** Net worth, and columns in Holdings with a note that the rows do not add up.
+6. **The apartment** in Net worth: its betterment tax and selling costs too.
+7. **The rebalancing plan** takes the same calculation; its numbers may move.
+8. **Claude: a read-only tool**, behind the existing switch.
 
 ## The arithmetic each round pins to a golden model
 - **The sale's tax (RM1, RM2):** with $Y$ the year's settled tax (`tax.years`), $\text{tax}(s) = Y(\text{year} + s) -

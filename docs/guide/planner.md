@@ -147,7 +147,9 @@ every year.
   - **Tax timing:** **Once, when everything is sold** (the default: the gains of all lots netted and taxed at the
     end) or **Every year, as the law does**: each year's sales (the fees', a rebalance's, the tax's own) are taxed
     on its last month end, a loss is set against the same year's gains, then its dividends, then carried on
-    (the order and what counts are [Settings › Tax](learn:guide-settings#tax)'s), and a
+    (the order and what counts are [Settings › Tax](learn:guide-settings#tax)'s; an asset's kind and country are the
+    ones you confirmed in the real portfolio's [Income & tax](learn:guide-portfolio#income-and-tax-by-year), which the
+    result names, else the app's suggestion), and a
     **Tax by year** table shows each year, with its own CSV. The deposits table then has no tax column.
   - **Rebalance to the weights every year (with the tax by year):** sells what grew above its weight and buys what
     fell below it on each year's last month end. Off and disabled while the tax is paid once.

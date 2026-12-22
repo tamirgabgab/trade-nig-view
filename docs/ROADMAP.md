@@ -1056,7 +1056,8 @@ Approved by the user on 2026-12-21 ([RM_PLAN.md](RM_PLAN.md)): 27 additions in 1
 "is something wrong today" and "did my trades help" on the real portfolio. A list to read, an estimate, never an order.
 - [x] RM0 — The tax ground: a year's losses by where they came from, each security's kind and issuer, and Settings ›
   Tax with the rules strict, by the law or lenient (2026-12-21, ADR 0216)
-- [ ] RM1 — The sale simulator, and the portfolio if sold today
+- [x] RM1 — The sale simulator, and the portfolio if sold today; the surtax, the rebalancing plan on the year's added
+  tax, and the Planner on each security's confirmed issuer (2026-12-22, ADR 0217)
 - [ ] RM2 — The year-end list: the lots whose loss saves tax this year (before 31 December)
 - [ ] RM3 — Papers and dates: the sales in Form 1325's order, the half-year advance (before 31 January)
 - [ ] RM4 — The portfolio's guard: rules that speak, US assets against $60,000, the ledger's health, idle cash

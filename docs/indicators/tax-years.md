@@ -174,8 +174,8 @@ paraphrase and apply it. The code keeps each rule with its source and date in `a
 - **The order of set-off is fixed** beyond the loss from abroad. The law lets the taxpayer choose it; here a loss goes
   against the same year's gains, then its dividends, the most taxed first, then on.
 - **An asset's issuer** is the universe's guess in a plan: a shekel symbol is Israeli, a dollar one
-  American unless the same company is known in Tel Aviv too. The real
-  portfolio's are the user's own (**Securities and their issuers**).
+  American unless the same company is known in Tel Aviv too. A security confirmed in the real portfolio
+  (**Securities and their issuers**) counts as confirmed, and the plan's result names it.
 - **The year's tax is paid on its last month end**, by a sale of every asset in its weight, with the sell
   commission. A tax larger than the account is left unpaid and taken off the end value.
 - **A loss in a falling currency** ($G < 0$, $A < 0$, $|G| < |A|$) is in none of the circular's examples: the

@@ -374,3 +374,21 @@ test('a holding shows its value, gain and tax if sold, and opens the simulator (
   });
   useUiStore.setState({ modal: null, sale: null });
 });
+
+test('a new account closes its dialog without waiting for the value if sold (RM1)', async () => {
+  const user = userEvent.setup();
+  renderWithQuery(<PortfolioPage className={undefined} />);
+  await screen.findByRole('table', { name: 'Holdings' });
+  const answered = globalThis.fetch;
+  vi.stubGlobal('fetch', (input: string | URL | Request, init?: RequestInit) => {
+    const url = input instanceof Request ? input.url : String(input);
+    return url.includes('/ledger/if-sold') ? new Promise(() => undefined) : answered(input, init);
+  });
+  await user.click(screen.getByRole('button', { name: 'Add account' }));
+  const dialog = screen.getByRole('dialog', { name: 'Add account' });
+  await user.type(within(dialog).getByRole('textbox', { name: 'Name' }), 'Second');
+  await user.click(within(dialog).getByRole('button', { name: 'Add account' }));
+  await waitFor(() => {
+    expect(screen.queryByRole('dialog', { name: 'Add account' })).toBeNull();
+  });
+});
