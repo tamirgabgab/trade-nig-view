@@ -57,6 +57,18 @@
   font-weight: 600;
 }
 
+.clip {
+  display: inline-block;
+  overflow: hidden;
+  max-width: 32ch;
+  text-overflow: ellipsis;
+  vertical-align: bottom;
+}
+
+.blocks {
+  margin-left: var(--space-2);
+}
+
 .detail {
   margin: var(--space-3) 0 0;
 }

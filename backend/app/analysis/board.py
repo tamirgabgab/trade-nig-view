@@ -141,6 +141,7 @@ class BoardGroup(BaseModel):
     score: float | None = Field(
         default=None, description="at_least: the rows that hold; score: their weights' sum"
     )
+    kind: Kind = Field(default="count", description="How the score is written")
 
 
 class BoardRule(BaseModel):
@@ -260,8 +261,11 @@ def read_rule(
         join, label = _group_join(group)
         verdict = _verdict(join, rows)
         score = sum(w for r, w in zip(rows, group.weights, strict=True) if r.met)
-        gate = group.op in ("at_least", "score")
-        groups.append(BoardGroup(label=label, met=verdict, score=score if gate else None))
+        groups.append(BoardGroup(
+            label=label, met=verdict,
+            score=score if group.op in ("at_least", "score") else None,
+            kind="number" if group.op == "score" else "count",
+        ))  # fmt: skip
         branches.append(Branch(verdict, None, join=join, parts=tuple(rows)))
         met += sum(1 for r in rows if r.met)
         total += len(rows)

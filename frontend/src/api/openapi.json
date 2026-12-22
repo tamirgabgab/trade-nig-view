@@ -20653,6 +20653,26 @@
             ],
             "title": "Score",
             "description": "at_least: the rows that hold; score: their weights' sum"
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "price",
+              "percent",
+              "fraction",
+              "money",
+              "ratio",
+              "number",
+              "bps",
+              "stat",
+              "fx",
+              "quantity",
+              "count",
+              "volume"
+            ],
+            "title": "Kind",
+            "description": "How the score is written",
+            "default": "count"
           }
         },
         "type": "object",

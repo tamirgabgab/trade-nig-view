@@ -1,10 +1,11 @@
 import { Bell, BellOff, MonitorDot, Pause, Play } from 'lucide-react';
-import { useEffect, useState } from 'react';
+import { Fragment, useEffect, useState } from 'react';
 
 import { parseAlerts, useAlerts, type Alert } from '../api/alerts.ts';
 import { setBoardRow, useBoard, type Board, type WatchRow } from '../api/board.ts';
 import { apiGet, errorText } from '../api/client.ts';
 import { isHigherInterval } from '../api/indicators.ts';
+import { Badge } from '../components/Badge.tsx';
 import { Button } from '../components/Button.tsx';
 import { CsvButton } from '../components/CsvButton.tsx';
 import { csvFileName } from '../components/csv.ts';
@@ -21,6 +22,8 @@ import { useChartStore } from '../store/chartStore.ts';
 import { useIndicatorStore } from '../store/indicatorStore.ts';
 import { useUiStore } from '../store/uiStore.ts';
 import {
+  blocking,
+  blockingText,
   boardTable,
   COLUMNS,
   conditionsText,
@@ -28,6 +31,7 @@ import {
   feedText,
   filterRows,
   priceText,
+  sideText,
   sortRows,
   stateText,
   STATES,
@@ -50,6 +54,9 @@ function readHidden(): Set<Column> {
 }
 
 /** The symbol on the chart at the watcher's interval, with the indicators its rows read. */
+const holdsText = (met: boolean | null): string =>
+  met === null ? 'Undecided' : met ? 'Yes' : 'No';
+
 function openOnChart(row: WatchRow, alert: Alert | undefined) {
   const chart = useChartStore.getState();
   chart.setSymbol(row.symbol);
@@ -191,8 +198,18 @@ export function WatchBoard({ className }: { className: string | undefined }) {
         );
       case 'conditions':
         return conditionsText(r);
-      case 'distance':
-        return distanceText(r.pct, r.atr);
+      case 'blocking': {
+        const text = blockingText(r);
+        return (
+          <span className={styles.clip} title={text}>
+            {text}
+          </span>
+        );
+      }
+      case 'distance': {
+        const c = blocking(r);
+        return c === null ? '—' : distanceText(r, c);
+      }
       case 'price':
         return priceText(r, b.prices, now);
       case 'feed':
@@ -403,26 +420,43 @@ export function WatchBoard({ className }: { className: string | undefined }) {
                         <th scope="col">Threshold</th>
                         <th scope="col">Holds</th>
                         <th scope="col">Distance</th>
+                        <th scope="col">Distance %</th>
                       </tr>
                     </thead>
                     <tbody>
-                      {(detail.conditions ?? []).map((c, i) => {
-                        const opts =
-                          c.kind === 'price' && detail.decimals != null
-                            ? { decimals: detail.decimals }
-                            : {};
+                      {(detail.conditions ?? []).map((c, i, all) => {
+                        const group = detail.groups?.[c.group];
+                        const first = c.group !== all[i - 1]?.group;
                         return (
-                          <tr
-                            key={`${String(c.group)}-${String(i)}`}
-                            className={i === detail.deciding ? styles.deciding : undefined}
-                          >
-                            <td>{format(c.group + 1, 'count')}</td>
-                            <th scope="row">{c.label}</th>
-                            <td>{c.value_text ?? format(c.left, c.kind, opts)}</td>
-                            <td>{format(c.right, c.kind, opts)}</td>
-                            <td>{c.met === null ? 'Undecided' : c.met ? 'Yes' : 'No'}</td>
-                            <td>{c.note ?? distanceText(c.pct, c.atr)}</td>
-                          </tr>
+                          <Fragment key={i}>
+                            {first && group !== undefined && group.label !== 'all of' && (
+                              <tr>
+                                <td>{format(c.group + 1, 'count')}</td>
+                                <th scope="row">{group.label}</th>
+                                <td>{format(group.score, group.kind)}</td>
+                                <td>—</td>
+                                <td>{holdsText(group.met)}</td>
+                                <td>—</td>
+                                <td>—</td>
+                              </tr>
+                            )}
+                            <tr className={i === detail.deciding ? styles.deciding : undefined}>
+                              <td>{format(c.group + 1, 'count')}</td>
+                              <th scope="row" style={{ paddingLeft: `${String(c.depth)}rem` }}>
+                                {c.label}
+                                {i === detail.deciding && (
+                                  <Badge tone="warning" className={styles.blocks}>
+                                    Blocks
+                                  </Badge>
+                                )}
+                              </th>
+                              <td>{sideText(detail, c, 'left')}</td>
+                              <td>{sideText(detail, c, 'right')}</td>
+                              <td>{holdsText(c.met)}</td>
+                              <td>{distanceText(detail, c)}</td>
+                              <td>{format(c.pct, 'percent')}</td>
+                            </tr>
+                          </Fragment>
                         );
                       })}
                     </tbody>

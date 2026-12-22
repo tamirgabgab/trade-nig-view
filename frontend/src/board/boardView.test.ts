@@ -1,6 +1,8 @@
 import { applyChanges, EMPTY_BOARD, fromSnapshot, type Board } from '../api/board.ts';
-import { boardRow, boardSnapshot } from '../test/boardBody.ts';
+import { boardCondition, boardRow, boardSnapshot } from '../test/boardBody.ts';
 import {
+  blocking,
+  blockingText,
   boardTable,
   conditionsText,
   distanceText,
@@ -12,11 +14,14 @@ import {
   telegramText,
 } from './boardView.ts';
 
-const A = boardRow({ symbol: 'AAPL', pct: 2 });
-const M = boardRow({ symbol: 'MSFT', pct: -1, state: 'met', met: 1 });
-const N = boardRow({ symbol: 'NVDA', pct: null, atr: null });
-const X = boardRow({ symbol: 'XOM', state: 'no_data', pct: null, reason: 'no bars' });
-const P = boardRow({ symbol: 'PEP', state: 'paused', pct: 0.1 });
+const away = (sigma: number | null) => [boardCondition({ sigma })];
+const HOLDS = { state: 'met', met: 1, needed: 0, deciding: null } as const;
+
+const A = boardRow({ symbol: 'AAPL', conditions: away(2) });
+const M = boardRow({ symbol: 'MSFT', ...HOLDS, conditions: away(-1) });
+const N = boardRow({ symbol: 'NVDA', conditions: away(null) });
+const X = boardRow({ symbol: 'XOM', state: 'no_data', needed: null, reason: 'no bars' });
+const P = boardRow({ symbol: 'PEP', state: 'paused', conditions: away(0.1) });
 
 const board = (over: Partial<Board> = {}): Board => ({
   ...fromSnapshot(boardSnapshot([A, M, N, X, P])),
@@ -26,7 +31,7 @@ const board = (over: Partial<Board> = {}): Board => ({
 describe('the board events', () => {
   it('replaces and removes rows, merges prices and keeps Telegram unless it changed', () => {
     const b = board();
-    const moved = { ...A, pct: 0.5 };
+    const moved = { ...A, conditions: away(0.5) };
     const next = applyChanges(b, {
       seq: 4,
       rows: [moved],
@@ -51,13 +56,14 @@ describe('the board events', () => {
 });
 
 describe('the board view', () => {
-  it('sorts by the conditions missing, then the distance; no data and paused last', () => {
-    const two = boardRow({ symbol: 'TWO', met: 0, total: 2, pct: 0.1 });
-    expect(sortRows([two, A, M], 'closest', true, board()).map((r) => r.symbol)).toEqual([
-      'MSFT',
-      'AAPL',
-      'TWO',
-    ]);
+  it('sorts by the conditions still needed, not by the rows that miss, then the distance', () => {
+    const two = boardRow({ symbol: 'TWO', total: 2, needed: 2, conditions: away(0.1) });
+    // an "any of": three rows miss, one is enough
+    const any = boardRow({ symbol: 'ANY', total: 3, needed: 1, conditions: away(1.5) });
+    const never = boardRow({ symbol: 'NIL', needed: null, deciding: null });
+    const held = boardRow({ symbol: 'HLD', ...HOLDS, state: 'not_met', hold_in: 2 });
+    const order = sortRows([never, two, A, any, held, M], 'closest', true, board());
+    expect(order.map((r) => r.symbol)).toEqual(['MSFT', 'HLD', 'ANY', 'AAPL', 'TWO', 'NIL']);
   });
 
   it('sorts closest to firing first, rows without a distance next, no data and paused last', () => {
@@ -71,9 +77,11 @@ describe('the board view', () => {
   });
 
   it('sorts by a column both ways, an empty value last either way', () => {
-    const by = (up: boolean) => sortRows([A, M, N], 'distance', up, board()).map((r) => r.symbol);
-    expect(by(true)).toEqual(['MSFT', 'AAPL', 'NVDA']);
-    expect(by(false)).toEqual(['AAPL', 'MSFT', 'NVDA']);
+    const two = boardRow({ symbol: 'TWO', conditions: away(3) });
+    const by = (up: boolean) =>
+      sortRows([A, M, two, N], 'distance', up, board()).map((r) => r.symbol);
+    expect(by(true)).toEqual(['AAPL', 'TWO', 'MSFT', 'NVDA']);
+    expect(by(false)).toEqual(['TWO', 'AAPL', 'MSFT', 'NVDA']);
     expect(sortRows([M, A], 'symbol', true, board()).map((r) => r.symbol)).toEqual([
       'AAPL',
       'MSFT',
@@ -103,10 +111,52 @@ describe('the board view', () => {
     expect(conditionsText(boardRow({ symbol: 'A', strategy: true, met: null }))).toBe('Strategy');
   });
 
-  it('writes the distance with at most 2 decimals, the ATR only when there is one', () => {
-    expect(distanceText(2.345, 0.5)).toBe('2.35% · 0.50 ATR');
-    expect(distanceText(-1, null)).toBe('−1.00%');
-    expect(distanceText(null, 1)).toBe('—');
+  it('says how many conditions are needed when they are not the rows that miss', () => {
+    expect(conditionsText(boardRow({ symbol: 'A', total: 3, needed: 1 }))).toBe(
+      '0 of 3 · needs 1 more',
+    );
+    expect(conditionsText(boardRow({ symbol: 'A', total: 3, needed: 3 }))).toBe('0 of 3');
+    expect(conditionsText(boardRow({ symbol: 'A', needed: null }))).toBe('0 of 1');
+  });
+
+  it('writes a distance in its own units, σ and ATR, or a sequence’s progress', () => {
+    const text = (c: Parameters<typeof boardCondition>[0]) => distanceText(A, boardCondition(c));
+    expect(text({ gap: 2.345 })).toBe('2.35 · 1.25σ · 0.50 ATR');
+    expect(text({ kind: 'number', gap: -1, sigma: -0.456, atr: null })).toBe('−1.00 · −0.46σ');
+    expect(text({ kind: 'percent', gap: 0.42, sigma: null, atr: null })).toBe('0.42%');
+    expect(text({ gap: null })).toBe('—');
+    expect(text({ gap: null, note: '1 of 2 steps, 4 bars left' })).toBe(
+      '1 of 2 steps, 4 bars left',
+    );
+  });
+
+  it('names the condition that blocks with its value, or why there is none', () => {
+    const row = (c: Parameters<typeof boardCondition>[0], over = {}) =>
+      boardRow({ symbol: 'A', conditions: [boardCondition(c)], ...over });
+    expect(blockingText(A)).toBe('Price > SMA 20');
+    expect(blockingText(row({ label: 'RSI 14 < 30.00', kind: 'number', left: 36 }))).toBe(
+      'RSI 14 < 30.00 (36.00)',
+    );
+    expect(
+      blockingText(row({ label: 'Sector in {Energy}', kind: 'number', value_text: 'Utilities' })),
+    ).toBe('Sector in {Energy} (Utilities)');
+    expect(blockingText(M)).toBe('None: the rule holds');
+    expect(blockingText({ ...M, hold_in: 1 })).toBe('Held for 1 more bar');
+    expect(blockingText(row({}, { deciding: null }))).toBe('No single condition');
+    expect(blockingText(row({}, { deciding: null, needed: null }))).toBe('It can never hold');
+    expect(blockingText(boardRow({ symbol: 'A', needed: null, deciding: null, groups: [] }))).toBe(
+      '—',
+    );
+  });
+
+  it('turns the sign of a condition that blocks by holding (a not)', () => {
+    const held = boardRow({
+      symbol: 'A',
+      conditions: [boardCondition({ met: true, gap: -2, sigma: -1, pct: null, atr: -0.5 })],
+    });
+    const c = blocking(held);
+    expect(c).toMatchObject({ label: 'not Price > SMA 20', gap: 2, sigma: 1, pct: null, atr: 0.5 });
+    expect(blocking(M)).toBeNull();
   });
 
   it('prefers the live price to the last close, in the tick, with its age and feed', () => {
@@ -130,8 +180,18 @@ describe('the board view', () => {
 
   it('downloads every column in full precision, in the order shown', () => {
     const t = boardTable([M, A], board());
-    expect(t.headers).toContain('Distance %');
     expect(t.rows.map((r) => r[1])).toEqual(['MSFT', 'AAPL']);
-    expect(t.rows[1]?.[6]).toBe(2);
+    const cells = (i: number) =>
+      Object.fromEntries(t.headers.map((h, k) => [h, t.rows[i]?.[k]] as const));
+    expect(cells(1)).toMatchObject({
+      'Conditions needed': 1,
+      Blocking: 'Price > SMA 20',
+      Distance: 2,
+      'Distance σ': 2,
+      'Distance ATR': 0.5,
+      'Distance %': 2,
+      'Last price': 98,
+    });
+    expect(cells(0)).toMatchObject({ 'Conditions needed': 0, Blocking: null, Distance: null });
   });
 });

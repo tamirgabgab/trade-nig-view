@@ -401,8 +401,8 @@ def test_a_score_shows_where_it_stands_in_the_form_and_in_the_text() -> None:
     rows = [text_row("close > 103", weight=1.5), text_row("close < 103"),
             text_row("close > 200", weight=0.5)]  # fmt: skip
     form = ruled(sector_row(*rows, op="score", threshold=2), frame)
-    assert [(g.label, g.met, g.score) for g in form.groups] == [
-        ("score of at least 2.00", False, 1.5)
+    assert [(g.label, g.met, g.score, g.kind) for g in form.groups] == [
+        ("score of at least 2.00", False, 1.5, "number")
     ]
     assert [c.label for c in form.conditions] == [
         "close > 103 [1.50]", "close < 103 [1.00]", "close > 200 [0.50]"
@@ -423,7 +423,7 @@ def test_the_other_groups_say_how_they_join() -> None:
         ("at_least", {"k": 2}, "at least 2 of 2", False, 1.0),
     ):
         (g,) = ruled(sector_row(*rows, op=op, **more), frame).groups
-        assert (g.label, g.met, g.score) == (label, met, score)
+        assert (g.label, g.met, g.score, g.kind) == (label, met, score, "count")
 
 
 def test_a_sequence_tells_how_far_along_it_is() -> None:

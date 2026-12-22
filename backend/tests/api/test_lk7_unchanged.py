@@ -66,7 +66,7 @@ def test_watchers_fire_and_are_stored_as_before(
     held = service._store.get(DOCUMENT)  # pyright: ignore[reportPrivateUsage]
     assert held is not None
     assert len({f["alert_id"] for f in fired}) == 2, "both watchers fired"
-    got = {
+    got: dict[str, Any] = {
         "alerts": e2e_client.get("/api/alerts").json(),
         "document": held[1],
         "fired": fired,
@@ -75,7 +75,7 @@ def test_watchers_fire_and_are_stored_as_before(
     path = FIXTURES_DIR / "lk7_watchers_before.json"
     if os.environ.get("LK7_RECORD") == "1" and not path.exists():
         path.write_text(json.dumps(got, sort_keys=True, indent=1) + "\n")
-    before = json.loads(path.read_text())
+    before: dict[str, Any] = json.loads(path.read_text())
     # LK8 (ADR 0218) measures the board in sigma: the rows' own values read as before
     for x in (got, before):
         x["board"] = [rows_before_lk8(rows) for rows in x["board"]]

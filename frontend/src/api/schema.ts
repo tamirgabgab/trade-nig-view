@@ -7972,6 +7972,13 @@ export interface components {
              * @description at_least: the rows that hold; score: their weights' sum
              */
             score?: number | null;
+            /**
+             * Kind
+             * @description How the score is written
+             * @default count
+             * @enum {string}
+             */
+            kind: "price" | "percent" | "fraction" | "money" | "ratio" | "number" | "bps" | "stat" | "fx" | "quantity" | "count" | "volume";
         };
         /** BoardOut */
         BoardOut: {
