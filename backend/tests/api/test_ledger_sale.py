@@ -9,6 +9,8 @@ from typing import Any
 import pytest
 from fastapi.testclient import TestClient
 
+from app.errors import DataUnavailableError
+
 TODAY = datetime.now(UTC).date()
 
 
@@ -180,6 +182,73 @@ def test_the_portfolio_if_it_were_all_sold(client: TestClient, account: int) -> 
     assert got["tax"] == pytest.approx(0.25 * max(sum(gains), 0))
     assert got["after_tax"] == pytest.approx(got["value"] - got["fees"] - got["tax"])
     assert sum(max(x["tax"], 0) for x in got["holdings"]) > got["tax"]
+
+
+def test_a_lot_with_no_shekel_cost_has_no_known_tax(client: TestClient, account: int) -> None:
+    """Dollars bought before the Bank of Israel's first rate: never a tax of 0."""
+    usd = {"kind": "buy", "currency": "USD", "symbol": "AAA", "units": 100, "amount": 100}
+    other = _account(client, name="Old")
+    _add(client, other, "1950-01-03", **usd)
+    got = _get(client, "if-sold")
+    row = next(x for x in got["holdings"] if x["account_id"] == other)
+    assert (row["tax"], row["gain"]) == (None, None)
+    note = "AAA: a lot has no shekel cost, its tax is not counted"
+    assert note in got["warnings"]
+    asked = _sale(client, account, "BBB", net=100, price=600)
+    assert {o["account_id"]: o["tax"] for o in asked["others"] if o["symbol"] == "AAA"}[
+        other
+    ] is None
+    assert note in asked["warnings"]
+    assert note not in _sale(client, account, "BBB", units=1, price=600)["warnings"]
+
+
+def test_a_typed_price_is_converted_for_the_other_currencys_holding(
+    client: TestClient, account: int
+) -> None:
+    """AAA in shekels in one account and in dollars in another: one share, one worth."""
+    usd = _account(client, name="Dollars")
+    _add(client, usd, "2025-01-02", kind="buy", currency="USD", symbol="AAA", units=20, amount=4000)
+    rate = _sale(client, usd, "AAA", units=1, price=1)["gross_ils"]
+    from_dollars = _sale(client, usd, "AAA", net=500, price=200)
+    from_shekels = _sale(client, account, "AAA", net=500, price=200 * rate)
+    one, two = (
+        {o["account_id"]: o["units"] for o in got["others"] if o["symbol"] == "AAA"}
+        for got in (from_dollars, from_shekels)
+    )
+    assert one == two
+
+
+def test_dollars_need_the_dollar_rate(
+    client: TestClient, account: int, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """A dollar is never counted as a shekel; a portfolio in shekels alone needs no rate."""
+
+    def missing(_: object) -> object:
+        raise DataUnavailableError("no rate")
+
+    monkeypatch.setattr("app.api.ledger_performance.official_usd_ils", missing)
+    assert _get(client, "if-sold")["value"] > 0
+    _add(client, account, "2025-03-03", kind="deposit", currency="USD", amount=9)
+    got = client.get("/api/ledger/if-sold")
+    assert got.status_code == 422
+    assert "dollar rate" in got.json()["detail"]
+
+
+def test_a_holding_says_its_chart_and_whether_it_is_a_models(
+    client: TestClient, account: int
+) -> None:
+    model = _account(client, "model", "Try")
+    _add(client, model, "2025-01-02", kind="buy", symbol="AAA", units=1, amount=100)
+    _add(client, account, "2025-01-02", kind="buy", symbol="IDX", units=1, amount=100)
+    rows = {(h["account_id"], h["symbol"]): h for h in _get(client, "holdings")["holdings"]}
+    assert rows[model, "AAA"]["model"] is True
+    assert rows[account, "IDX"]["chart_symbol"] == "^IDX"
+    assert rows[account, "IDX"]["model"] is False
+    assert _sale(client, account, "IDX", units=1, price=100)["symbol"] == "IDX"
+    # What is confirmed of it reaches a plan by either name.
+    fund = {"kind": "fund", "country": "US"}
+    assert client.put("/api/ledger/securities", json={"IDX": fund}).status_code == 204
+    assert _get(client, "securities") == {"IDX": fund, "^IDX": fund}
 
 
 def test_an_empty_ledger_is_worth_nothing_sold(client: TestClient) -> None:

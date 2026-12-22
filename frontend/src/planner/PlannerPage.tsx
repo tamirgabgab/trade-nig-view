@@ -1,10 +1,8 @@
-import { useEffect } from 'react';
-
 import { useLedgerIssuers } from '../api/ledger.ts';
+import { Button } from '../components/Button.tsx';
 import { PageHeader } from '../components/PageHeader.tsx';
 import { Tabs } from '../components/Tabs.tsx';
 import { PAGE_TABS, usePageTab } from '../routes.ts';
-import { useIssuerStore } from '../store/issuerStore.ts';
 import { usePlannerStore } from '../store/plannerStore.ts';
 import { useUiStore } from '../store/uiStore.ts';
 import styles from './Planner.module.css';
@@ -37,10 +35,8 @@ export function PlannerPage({ className }: { className: string | undefined }) {
   // The Withdraw tab shows both options' results at once, and holds the switch between them: only
   // a loaded scenario starts it again.
   const loads = usePlannerStore((s) => s.loads);
-  const issuers = useLedgerIssuers().data;
-  useEffect(() => {
-    if (issuers !== undefined) useIssuerStore.setState({ issuers });
-  }, [issuers]);
+  // A plan's request carries what the user confirmed in Income & tax: no tab may run before it.
+  const issuers = useLedgerIssuers();
   return (
     <section className={[styles.shell, className].join(' ')} aria-label="Planner">
       <PageHeader
@@ -59,12 +55,25 @@ export function PlannerPage({ className }: { className: string | undefined }) {
         }
         guide={GUIDE[tab]}
       />
-      <PlannerMarket key={`market:${forms}`} hidden={tab !== 'market'} />
-      <PlannerHome key={`home:${forms}`} hidden={tab !== 'home'} />
-      <PlannerCompare hidden={tab !== 'compare'} />
-      <PlannerWithdraw key={`withdraw:${String(loads)}`} hidden={tab !== 'withdraw'} />
-      <PlannerEquity hidden={tab !== 'equity'} />
-      <PlannerTrack hidden={tab !== 'track'} />
+      {issuers.isError && (
+        <p className={styles.warning}>
+          The kinds and countries confirmed in Portfolio › Income & tax could not be read: losses
+          are set off by the app’s suggestion.{' '}
+          <Button size="sm" onClick={() => void issuers.refetch()}>
+            Try again
+          </Button>
+        </p>
+      )}
+      {issuers.isFetchedAfterMount && (
+        <>
+          <PlannerMarket key={`market:${forms}`} hidden={tab !== 'market'} />
+          <PlannerHome key={`home:${forms}`} hidden={tab !== 'home'} />
+          <PlannerCompare hidden={tab !== 'compare'} />
+          <PlannerWithdraw key={`withdraw:${String(loads)}`} hidden={tab !== 'withdraw'} />
+          <PlannerEquity hidden={tab !== 'equity'} />
+          <PlannerTrack hidden={tab !== 'track'} />
+        </>
+      )}
     </section>
   );
 }

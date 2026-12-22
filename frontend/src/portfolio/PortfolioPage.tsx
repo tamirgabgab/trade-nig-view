@@ -39,7 +39,7 @@ import { BasketDialog } from './BasketDialog.tsx';
 import { ImportDialog } from './ImportDialog.tsx';
 import { IncomeTab } from './IncomeTab.tsx';
 import { NetWorthTab } from './NetWorthTab.tsx';
-import { ACCOUNT_KINDS, BASKET_KINDS, KIND_LABELS, money } from './ledgerView.ts';
+import { ACCOUNT_KINDS, BASKET_KINDS, holdingId, KIND_LABELS, money } from './ledgerView.ts';
 import { PerformanceTab } from './PerformanceTab.tsx';
 import styles from './Portfolio.module.css';
 import { PricesDialog } from './PricesDialog.tsx';
@@ -321,7 +321,17 @@ export function PortfolioPage({ className }: { className: string | undefined }) 
                       alone today would add to this year’s tax (below 0: what its loss would save):
                       the rows do not add up to selling everything, which Net worth has.
                     </p>
-                    {(holdings.data?.warnings ?? []).map((w) => (
+                    {ifSold.error !== null && (
+                      <p className={styles.warning}>
+                        Value, gain and tax if sold: {ifSold.error.message}
+                      </p>
+                    )}
+                    {[
+                      ...new Set([
+                        ...(holdings.data?.warnings ?? []),
+                        ...(ifSold.data?.warnings ?? []),
+                      ]),
+                    ].map((w) => (
                       <p key={w} className={styles.warning}>
                         {w}
                       </p>
@@ -363,7 +373,7 @@ export function PortfolioPage({ className }: { className: string | undefined }) 
                       </thead>
                       <tbody>
                         {shown(holdings.data?.holdings ?? []).map((h) => (
-                          <tr key={`${String(h.account_id)}-${h.symbol}`}>
+                          <tr key={holdingId(h)}>
                             <td>{named.get(h.account_id)?.name}</td>
                             <td title={h.name ?? undefined}>
                               {h.symbol}{' '}
@@ -398,17 +408,19 @@ export function PortfolioPage({ className }: { className: string | undefined }) 
                             <td className={styles.num}>{money(soldRow(h)?.gain, 'ILS')}</td>
                             <td className={styles.num}>{money(soldRow(h)?.tax, 'ILS')}</td>
                             <td>
-                              <Button
-                                size="sm"
-                                aria-label={`Simulate a sale of ${h.symbol}`}
-                                onClick={() => {
-                                  useUiStore
-                                    .getState()
-                                    .openSale({ symbol: h.symbol, account: h.account_id });
-                                }}
-                              >
-                                Simulate sale
-                              </Button>
+                              {!h.model && (
+                                <Button
+                                  size="sm"
+                                  aria-label={`Simulate a sale of ${h.symbol}`}
+                                  onClick={() => {
+                                    useUiStore
+                                      .getState()
+                                      .openSale({ symbol: h.chart_symbol, row: holdingId(h) });
+                                  }}
+                                >
+                                  Simulate sale
+                                </Button>
+                              )}
                             </td>
                           </tr>
                         ))}

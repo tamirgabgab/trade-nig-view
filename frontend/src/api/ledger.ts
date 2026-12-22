@@ -1,5 +1,6 @@
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 
+import { useIssuerStore } from '../store/issuerStore.ts';
 import { savedNow } from '../store/settingsSync.ts';
 import { apiDelete, apiGet, apiPost, apiPut, checked, type Schemas } from './client.ts';
 
@@ -12,6 +13,7 @@ export type LedgerAccountIn = Schemas['LedgerAccountIn'];
 export type LedgerTransaction = Schemas['LedgerTransaction'];
 export type LedgerTransactionIn = Schemas['LedgerTransactionIn'];
 export type LedgerHoldings = Schemas['LedgerHoldings'];
+export type LedgerHolding = Schemas['LedgerHolding'];
 export type LedgerImportIn = Schemas['LedgerImportIn'];
 export type LedgerPreview = Schemas['LedgerPreview'];
 export type LedgerImported = Schemas['LedgerImported'];
@@ -338,11 +340,18 @@ export const useSaveCarriedLoss = () =>
 export type LedgerSecurity = Schemas['LedgerSecurity'];
 export type LedgerIssuer = Schemas['IssuerIn'];
 
-/** The confirmed ones only, for a Planner request (no unit and no amount). */
+/** The confirmed ones only (no unit and no amount), read again each time the Planner opens and
+ *  kept in `useIssuerStore` for its requests. */
 export const useLedgerIssuers = () =>
   useQuery({
     queryKey: [...LEDGER_KEY, 'issuers'],
-    queryFn: get('/securities', (b) => b as Record<string, LedgerIssuer>),
+    queryFn: async () => {
+      const issuers = await get('/securities', (b) => b as Record<string, LedgerIssuer>)();
+      useIssuerStore.setState({ issuers });
+      return issuers;
+    },
+    refetchOnMount: 'always',
+    retry: false, // the Planner waits for it, and says when it failed
   });
 
 /** What the user says each symbol is to the tax (RM0); the others keep what they have. */

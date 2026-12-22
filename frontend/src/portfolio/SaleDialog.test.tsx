@@ -10,6 +10,8 @@ const HOLDING = {
   symbol: 'AAPL',
   name: null,
   has_bars: true,
+  chart_symbol: 'AAPL',
+  model: false,
   currency: 'USD',
   cost: 1000,
   average_cost: 100,
@@ -51,12 +53,12 @@ const answer = (body: LedgerSaleIn) => ({
   others:
     body.net == null
       ? []
-      : ['AAPL', 'TEVA.TA'].map((symbol) => ({
+      : ['AAPL', 'TEVA.TA', 'OLD'].map((symbol) => ({
           account_id: 1,
           symbol,
           units: 7,
           fee_ils: 10,
-          tax: symbol === 'AAPL' ? 300 : -200,
+          tax: symbol === 'AAPL' ? 300 : symbol === 'TEVA.TA' ? -200 : null,
           net: symbol === 'AAPL' ? 6690 : 990,
           short: symbol === 'AAPL' ? 0 : 10,
         })),
@@ -73,9 +75,10 @@ beforeEach(() => {
     '/api/ledger/holdings': {
       body: {
         holdings: [
+          { ...HOLDING, account_id: 3, units: 50, model: true }, // nothing real to sell
           { ...HOLDING, account_id: 1, units: 10 },
           { ...HOLDING, account_id: 2, units: 4 },
-          { ...HOLDING, account_id: 1, symbol: 'MSFT', units: 99 },
+          { ...HOLDING, account_id: 1, symbol: 'MSFT', chart_symbol: 'MSFT', units: 99 },
         ],
         cash: [],
         balances: [],
@@ -95,13 +98,13 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
-const open = (account?: number) => {
-  useUiStore.getState().openSale({ symbol: 'AAPL', ...(account === undefined ? {} : { account }) });
+const open = (row?: string) => {
+  useUiStore.getState().openSale({ symbol: 'AAPL', ...(row === undefined ? {} : { row }) });
   renderWithQuery(<SaleDialog />);
 };
 
 test('the whole holding at the last close at once, this year beside January (RM1)', async () => {
-  open(1);
+  open('1-AAPL');
   const stays = within(await screen.findByRole('table', { name: 'What stays' }));
   expect(asked).toEqual([{ account_id: 1, symbol: 'AAPL', units: 10, price: null }]);
   const row = (name: RegExp) =>
@@ -120,7 +123,7 @@ test('the whole holding at the last close at once, this year beside January (RM1
 
 test('money needed asks for a net amount and lists every holding, neutrally (RM1)', async () => {
   const user = userEvent.setup();
-  open(1);
+  open('1-AAPL');
   await user.click(screen.getByRole('radio', { name: 'Money I need' }));
   expect(screen.getByText('Type the amount above 0.')).toBeInTheDocument();
   await user.type(screen.getByLabelText('Needed after the fee and the tax (₪)'), '7000');
@@ -133,6 +136,8 @@ test('money needed asks for a net amount and lists every holding, neutrally (RM1
   });
   expect(others.getByRole('row', { name: /TEVA\.TA/ })).toHaveTextContent('saves ₪200.00');
   expect(others.getByRole('row', { name: /TEVA\.TA/ })).toHaveTextContent('₪990.00 (₪10.00 short)');
+  // A lot with no shekel cost: its tax is not known, never 0.
+  expect(others.getByRole('row', { name: /OLD/ })).toHaveTextContent('₪10.00—');
   expect(
     await screen.findByText(/Selling all of it leaves ₪6,690.00: ₪310.00 short/),
   ).toBeVisible();
@@ -170,7 +175,7 @@ test('a refusal says why, and nothing is asked for an empty amount (RM1)', async
     '/api/ledger/sale': () =>
       Promise.resolve(jsonResponse({ detail: 'No price of AAPL: type one' }, 422)),
   });
-  open(1);
+  open('1-AAPL');
   expect(await screen.findByRole('alert')).toHaveTextContent('No price of AAPL: type one');
   await user.clear(screen.getByLabelText('Units (of 10)'));
   expect(screen.getByText('Type the units above 0.')).toBeInTheDocument();

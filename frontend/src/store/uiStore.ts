@@ -143,9 +143,11 @@ export function showsTab(
   return s.sidebarTab === tab || (!narrow && canSplit() && s.sidebarBelow === tab);
 }
 
+/** A holding to try a sale of: its symbol as the chart names it (another account may have typed
+ *  another name of it), and its row (`holdingId`) when one was clicked. */
 export interface SaleOf {
   symbol: string;
-  account?: number;
+  row?: string;
 }
 
 /** Transient UI state: which overlay is open. Only the side panel's tabs and whether it is docked

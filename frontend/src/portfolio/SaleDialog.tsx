@@ -17,7 +17,7 @@ import { SegmentedControl } from '../components/SegmentedControl.tsx';
 import { usePresence, type OverlayAttrs } from '../components/usePresence.ts';
 import planner from '../planner/Planner.module.css';
 import { useUiStore, type SaleOf } from '../store/uiStore.ts';
-import { money, sign, unitsText } from './ledgerView.ts';
+import { holdingId, money, sellable, sign, unitsText } from './ledgerView.ts';
 import { NotComputed } from './NotComputed.tsx';
 import styles from './Portfolio.module.css';
 import { useTaxKey } from './useTaxKey.ts';
@@ -40,15 +40,17 @@ export function SaleDialog() {
  * net amount what the same money takes from every holding. Nothing is sold and nothing is saved.
  */
 function SaleForm({ of, attrs }: { of: SaleOf; attrs: OverlayAttrs }) {
-  const rows = (useLedgerHoldings().data?.holdings ?? []).filter((h) => h.symbol === of.symbol);
+  const rows = sellable(useLedgerHoldings().data?.holdings).filter(
+    (h) => h.chart_symbol === of.symbol,
+  );
   const accounts = new Map((useLedgerAccounts().data ?? []).map((a) => [a.id, a.name]));
-  const [picked, setPicked] = useState(of.account);
+  const [picked, setPicked] = useState(of.row);
   const [by, setBy] = useState<'units' | 'net'>('units');
   // Untouched, the whole holding.
   const [units, setUnits] = useState<string | null>(null);
   const [net, setNet] = useState('');
   const [price, setPrice] = useState('');
-  const held = rows.find((h) => h.account_id === picked) ?? rows[0];
+  const held = rows.find((h) => holdingId(h) === picked) ?? rows[0];
   const amount = by === 'units' ? (units ?? String(held?.units ?? '')) : net;
   const ready =
     held !== undefined && Number(amount) > 0 && (price.trim() === '' || Number(price) > 0);
@@ -84,14 +86,14 @@ function SaleForm({ of, attrs }: { of: SaleOf; attrs: OverlayAttrs }) {
             Account
             <select
               className={shell.input}
-              value={held?.account_id}
+              value={held === undefined ? '' : holdingId(held)}
               onChange={(e) => {
-                setPicked(Number(e.target.value));
+                setPicked(e.target.value);
                 setUnits(null);
               }}
             >
               {rows.map((h) => (
-                <option key={h.account_id} value={h.account_id}>
+                <option key={holdingId(h)} value={holdingId(h)}>
                   {accounts.get(h.account_id)} ({unitsText(h.units)} units)
                 </option>
               ))}
@@ -293,7 +295,7 @@ function Result({ sale, accounts }: { sale: LedgerSale; accounts: ReadonlyMap<nu
                   <th scope="row">{o.symbol}</th>
                   <td className={styles.num}>{unitsText(o.units)}</td>
                   <td className={styles.num}>{ils(o.fee_ils)}</td>
-                  <td className={styles.num}>{owed(o.tax)}</td>
+                  <td className={styles.num}>{o.tax === null ? '—' : owed(o.tax)}</td>
                   <td className={styles.num}>
                     {ils(o.net)}
                     {o.short > 0 && ` (${ils(o.short)} short)`}

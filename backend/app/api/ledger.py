@@ -145,6 +145,8 @@ class LedgerHolding(BaseModel):
     symbol: str
     name: str | None = Field(description="The universe's name; None: not a known symbol")
     has_bars: bool = Field(description="False: no bars (outside the universe)")
+    chart_symbol: str = Field(description="As the chart names it; the typed one with no bars")
+    model: bool = Field(description="In a Model portfolio: nothing real to sell")
     currency: Currency
     units: float
     cost: float = Field(description="First in, first out, commissions included")
@@ -487,6 +489,7 @@ def holdings(
 ) -> LedgerHoldings:
     rate, warnings = _rates(macro)
     played = book.run(store.transactions(), rate)
+    models = {a.id for a in store.accounts() if a.kind == "model"}
     out: list[LedgerHolding] = []
     for h in played.holdings.values():
         known = universe.resolve(h.symbol)
@@ -497,6 +500,8 @@ def holdings(
                 symbol=h.symbol,
                 name=None if known is None else known.name,
                 has_bars=known is not None,
+                chart_symbol=h.symbol if known is None else known.symbol,
+                model=h.account_id in models,
                 currency=h.currency,
                 units=units,
                 cost=cost,

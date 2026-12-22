@@ -17015,6 +17015,16 @@ export interface components {
              */
             has_bars: boolean;
             /**
+             * Chart Symbol
+             * @description As the chart names it; the typed one with no bars
+             */
+            chart_symbol: string;
+            /**
+             * Model
+             * @description In a Model portfolio: nothing real to sell
+             */
+            model: boolean;
+            /**
              * Currency
              * @enum {string}
              */
@@ -17106,9 +17116,9 @@ export interface components {
             fee: number;
             /**
              * Tax
-             * @description Of selling this holding alone; below 0: what its loss saves
+             * @description Of selling this holding alone; below 0: what its loss saves; null: a lot has no shekel cost, not known
              */
-            tax: number;
+            tax: number | null;
         };
         /** LedgerImport */
         LedgerImport: {
@@ -17633,8 +17643,11 @@ export interface components {
             units: number;
             /** Fee Ils */
             fee_ils: number;
-            /** Tax */
-            tax: number;
+            /**
+             * Tax
+             * @description null: a lot has no shekel cost, not known
+             */
+            tax: number | null;
             /** Net */
             net: number;
             /**

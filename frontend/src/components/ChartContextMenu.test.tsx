@@ -77,7 +77,11 @@ describe('ChartContextMenu', () => {
 
   it('simulates a sale of the shown symbol only while it is held (RM1)', async () => {
     const symbol = useChartStore.getState().symbol;
-    const holdings = [{ account_id: 1, symbol, units: 3 }];
+    // Typed by another name of the chart's symbol; a Model portfolio's is nothing to sell.
+    const holdings = [
+      { account_id: 1, symbol: 'Typed', chart_symbol: symbol, model: false, units: 3 },
+      { account_id: 2, symbol: 'NOTHELD', chart_symbol: 'NOTHELD', model: true, units: 3 },
+    ];
     stubApi({
       '/api/ledger/holdings': { body: { holdings, cash: [], balances: [], warnings: [] } },
     });

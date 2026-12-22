@@ -748,10 +748,14 @@ def plan_start(
 
 
 @router.get("/securities", response_model=dict[str, IssuerIn])
-def confirmed_securities(store: Store) -> dict[str, IssuerIn]:
-    """The symbols whose kind and country the user confirmed or set (no unit, no amount): the
-    Planner's page sends the ones a plan holds with it, so no Planner endpoint reads the ledger."""
-    return {s: IssuerIn(kind=i.kind, country=i.country) for s, i in store.issuers().items()}
+def confirmed_securities(store: Store, universe: Symbols) -> dict[str, IssuerIn]:
+    """The symbols whose kind and country the user confirmed or set (no unit, no amount), under
+    each name a plan may type them by: the Planner's page sends the ones a plan holds with it, so
+    no Planner endpoint reads the ledger."""
+    saved = {s: IssuerIn(kind=i.kind, country=i.country) for s, i in store.issuers().items()}
+    known = {s: universe.resolve(s) for s in saved}
+    names = {n: saved[s] for s, i in known.items() if i is not None for n in (i.symbol, i.display)}
+    return names | saved
 
 
 @router.put("/securities", status_code=HTTPStatus.NO_CONTENT)

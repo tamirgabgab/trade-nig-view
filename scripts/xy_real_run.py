@@ -66,7 +66,8 @@ def examples(symbol: str) -> dict[str, dict[str, Any]]:
         "learn_page": {"slug": "portfolio-returns"},
         "portfolio_plan": {"dimension": "holding"},
     }
-    for held in api("GET", "/ledger/holdings")["holdings"][:1]:
+    real = [h for h in api("GET", "/ledger/holdings")["holdings"] if not h["model"]]
+    for held in real[:1]:
         first = {"account_id": held["account_id"], "symbol": held["symbol"]}
         out["portfolio_sale"] = {**first, "units": min(1, held["units"])}
     if run_id is not None:

@@ -142,6 +142,24 @@ def test_no_surtax_before_the_year_the_income_was_typed_for() -> None:
     assert (past.surtax, now.surtax) == (None, 0)
 
 
+@given(
+    gross=st.lists(st.floats(0.01, 9_999.99).map(lambda v: round(v, 2)), min_size=2, max_size=8),
+    rates=st.lists(st.sampled_from([0.0, 0.1, 0.15, 0.25]), min_size=8, max_size=8),
+)
+def test_a_loss_that_used_every_dividend_leaves_nothing_for_the_surtax(
+    gross: list[float], rates: list[float]
+) -> None:
+    """The dividends are added in two orders, so what is left may round to just below 0: it once
+    was a negative capital, refused by the surtax."""
+    issuer = Issuer("share", "US")
+    paid = [tax.Dividend(DAY, g, 0, r, issuer) for g, r in zip(gross, rates, strict=False)]
+    base = tax.Taxed(
+        [(DAY, -1e6, True)], paid, [], None, 0.25, 0.25, LAW, tax.Income(400_000, 2026)
+    )
+    (year,) = base.years(2026)
+    assert year.surtax == 0
+
+
 _ids = iter(range(1, 10_000))
 
 

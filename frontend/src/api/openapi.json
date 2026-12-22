@@ -40656,6 +40656,16 @@
             "title": "Has Bars",
             "description": "False: no bars (outside the universe)"
           },
+          "chart_symbol": {
+            "type": "string",
+            "title": "Chart Symbol",
+            "description": "As the chart names it; the typed one with no bars"
+          },
+          "model": {
+            "type": "boolean",
+            "title": "Model",
+            "description": "In a Model portfolio: nothing real to sell"
+          },
           "currency": {
             "type": "string",
             "enum": [
@@ -40715,6 +40725,8 @@
           "symbol",
           "name",
           "has_bars",
+          "chart_symbol",
+          "model",
           "currency",
           "units",
           "cost",
@@ -40862,9 +40874,16 @@
             "title": "Fee"
           },
           "tax": {
-            "type": "number",
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
             "title": "Tax",
-            "description": "Of selling this holding alone; below 0: what its loss saves"
+            "description": "Of selling this holding alone; below 0: what its loss saves; null: a lot has no shekel cost, not known"
           }
         },
         "type": "object",
@@ -42169,8 +42188,16 @@
             "title": "Fee Ils"
           },
           "tax": {
-            "type": "number",
-            "title": "Tax"
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Tax",
+            "description": "null: a lot has no shekel cost, not known"
           },
           "net": {
             "type": "number",

@@ -249,9 +249,10 @@ def years(
                 carried_out=closed.carried,
                 tax_paid=paid_by.get(year, 0.0),
                 unknown=unknown.get(year, 0),
+                # A loss that used every dividend leaves 0, or a rounding error below it.
                 surtax=None
                 if income is None or year < income.since
-                else surtax(income.amount, closed.taxable + received - spared, year),
+                else surtax(income.amount, max(closed.taxable + received - spared, 0.0), year),
             )
         )
         loss = closed.carried

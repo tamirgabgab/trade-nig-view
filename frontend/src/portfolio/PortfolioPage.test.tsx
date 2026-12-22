@@ -33,6 +33,8 @@ const HOLDINGS = {
       symbol: 'AAPL',
       name: null,
       has_bars: false,
+      chart_symbol: 'AAPL',
+      model: false,
       currency: 'USD',
       units: 10,
       cost: 1002,
@@ -368,7 +370,7 @@ test('a holding shows its value, gain and tax if sold, and opens the simulator (
   await user.click(within(row).getByRole('button', { name: 'Simulate a sale of AAPL' }));
   expect(useUiStore.getState()).toMatchObject({
     modal: 'sale',
-    sale: { symbol: 'AAPL', account: 1 },
+    sale: { symbol: 'AAPL', row: '1-AAPL' },
   });
   useUiStore.setState({ modal: null, sale: null });
 });

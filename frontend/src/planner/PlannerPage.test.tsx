@@ -1,6 +1,7 @@
 import { act, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 
+import { useIssuerStore } from '../store/issuerStore.ts';
 import { sanitizeHome, usePlannerHomeStore } from '../store/plannerHomeStore.ts';
 import { readSame, sanitizePersisted, usePlannerStore } from '../store/plannerStore.ts';
 import { HOME_RESULT, TAX_PRESETS } from '../test/plannerHomeBody.ts';
@@ -22,6 +23,7 @@ describe('PlannerPage', () => {
     usePlannerStore.setState({ same: readSame(false) });
     usePlannerHomeStore.setState({ other: { ...sanitizeHome(null).home, price: 3_000_000 } });
     renderWithQuery(<PlannerPage className={undefined} />);
+    await screen.findByRole('tabpanel', { name: 'Market' });
     const box = (tab: string) =>
       within(screen.getByRole('tabpanel', { name: tab, hidden: true })).getByRole('checkbox', {
         name: 'Option B is the same as option A',
@@ -75,6 +77,34 @@ describe('PlannerPage', () => {
     });
     expect(results()).not.toBeInTheDocument();
     expect(usePlannerStore.getState().slot).toBe('a');
+  });
+
+  it('runs nothing before what the user confirmed of each security is read (RM1)', async () => {
+    let answer: (response: Response | Promise<Response>) => void = () => undefined;
+    stubApi({
+      '/api/planner/tax-presets': { body: TAX_PRESETS },
+      '/api/ledger/securities': () =>
+        new Promise((resolve) => {
+          answer = resolve;
+        }),
+    });
+    const market = () => screen.queryByRole('tabpanel', { name: 'Market' });
+    const { unmount } = renderWithQuery(<PlannerPage className={undefined} />);
+    expect(market()).toBeNull();
+    const issuers = { TEVA: { kind: 'share', country: 'IL' } };
+    answer(jsonResponse(issuers));
+    await vi.waitFor(() => {
+      expect(market()).toBeVisible();
+    });
+    expect(useIssuerStore.getState().issuers).toEqual(issuers);
+    expect(screen.queryByText(/could not be read/)).toBeNull();
+    unmount();
+    // When it fails, the page works and says what its plans count instead.
+    renderWithQuery(<PlannerPage className={undefined} />);
+    answer(jsonResponse({ detail: 'no' }, 500));
+    expect(await screen.findByText(/could not be read/)).toBeVisible();
+    expect(market()).toBeVisible();
+    useIssuerStore.setState({ issuers: {} });
   });
 
   it('leads a comparison’s error to its input, on the other tab and option (UX7)', async () => {
