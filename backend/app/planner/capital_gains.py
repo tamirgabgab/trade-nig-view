@@ -335,5 +335,5 @@ def settle(
         used = min(carried, net)
         return Settled(net - used, offset, refund, carried - used, used, carried - used)
     rest = after(-net, abroad_only=False) if rules.dividends else -net
-    left = carried + rest
-    return Settled(0.0, offset, refund, left if rules.carry else 0.0, 0.0, left)
+    unused = carried + rest
+    return Settled(0.0, offset, refund, unused if rules.carry else 0.0, 0.0, unused)
