@@ -267,7 +267,8 @@ def portfolio_risk(
 
 
 def _idle_cash(today: Today, macro: MacroService) -> LedgerIdleCash:
-    held = {a for a in today.tradable if today.accounts[a].kind != "cash"}
+    traded = {t.account_id for t in today.txns if t.kind in book.TRADES}
+    held = {a for a in today.tradable if today.accounts[a].kind != "cash" or a in traded}
     lines, cash = today.lines, [p for p in today.lines if p.cash and p.account_id in held]
     ils = sum(p.value for p in cash if p.currency == "ILS")
     usd = sum(p.value for p in cash if p.currency == "USD")
@@ -351,7 +352,8 @@ def read(
     fresh, _ = yahoo_splits(universe, service, book.run(now.txns, lambda _: None))
     splits = {**splits, **fresh}
     values = _numbers(today, store, _risk(today, settings), _us_assets(today, store))
-    if not today.market.known:  # a dollar counted as a shekel: what was told of stays
+    dollars = any("USD" in dict(p.groups["currency"]) for p in today.lines)
+    if dollars and not today.market.known:  # a dollar counted as a shekel: what was told of stays
         values = dict.fromkeys(values)
     five = values["top5"]
     issues = _health(now, splits, s.typed_days)

@@ -95,8 +95,8 @@ fixes it:
 - **Type a price**: a holding with no price at all, which counts at its cost, or a price of your own typed more than 90
   days ago (Settings › Portfolio).
 - **Open data quality**: a symbol whose last close is more than 7 days old.
-- **Add split**: a split Yahoo has and the account does not, within a week of its day. The daily check reads them
-  ([Risk](#risk)); **Check splits** reads them now.
+- **Add split**: a split Yahoo has and the account does not, within a week of its day and with no trade between the two.
+  The daily check reads them ([Risk](#risk)); **Check splits** reads them now.
 - **Add deposit**: an account's cash below 0, so a deposit or a conversion was not typed.
 - **Add balance**: a fund whose last balance is more than 90 days old.
 

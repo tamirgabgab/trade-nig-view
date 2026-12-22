@@ -192,16 +192,20 @@ def test_the_idle_cash_and_what_a_year_of_it_would_earn(e2e_client: TestClient) 
     for kind, amount in (("cash", 20_000), ("study_fund", 10_000)):
         other = _account(client, kind, name=f"{kind} 2")
         _add(client, other, kind="deposit", currency="ILS", amount=amount, day="2026-01-26")
+    traded = _account(client, "cash", name="cash 3")  # but this one buys securities
+    _add(client, traded, kind="deposit", currency="ILS", amount=3000, day="2026-01-26")
+    _add(client, traded, kind="buy", currency="ILS", symbol="NOBARS", units=10, price=100,
+         day="2026-01-26")  # fmt: skip
     risk = _get(client, "risk")
     idle = risk["idle_cash"]
-    assert idle["ils"] == pytest.approx(5000)  # the fund's own cash is not the user's to invest
+    assert idle["ils"] == pytest.approx(7000)  # the fund's own cash is not the user's to invest
     assert idle["usd"] == pytest.approx(0)
     total = _get(client, "allocation")["total"]
-    assert total == pytest.approx(105_000)
-    assert idle["weight"] == pytest.approx(5000 / total)
+    assert total == pytest.approx(108_000)
+    assert idle["weight"] == pytest.approx(7000 / total)
     series = client.get("/api/macro/series/boi_rate").json()
     assert idle["rate"] == pytest.approx(series["points"][-1]["value"] / 100)
-    assert idle["earns"] == pytest.approx(5000 * idle["rate"])
+    assert idle["earns"] == pytest.approx(7000 * idle["rate"])
 
 
 def test_the_health_lists_what_to_fix_and_reads_no_split_itself(
@@ -241,7 +245,9 @@ def test_the_check_reads_the_ledger_as_of_the_session(client: TestClient) -> Non
     assert (state["checked"], state["told"], state["splits"]) == (SESSION.isoformat(), {}, {})
 
 
-def test_a_split_after_the_session_does_not_shrink_the_holding(client: TestClient) -> None:
+def test_a_split_after_the_session_does_not_shrink_the_holding(
+    client: TestClient, monkeypatch: pytest.MonkeyPatch
+) -> None:
     """The bars are adjusted for it already, and the units of the session are the old ones; an
     account that typed it by the session has the new ones."""
     for name in ("A", "B"):
@@ -263,6 +269,9 @@ def test_a_split_after_the_session_does_not_shrink_the_holding(client: TestClien
              day=day.isoformat())  # fmt: skip
     assert held(None) == pytest.approx(4 * before)
     assert held(session) == pytest.approx(4 * before)
+    # Bars read before the split are not adjusted for it yet: nothing to undo.
+    monkeypatch.setattr("app.api.ledger_performance.ts_to_date", lambda _: session)  # pyright: ignore[reportUnknownLambdaType, reportUnknownArgumentType]
+    assert held(session) == pytest.approx(before / 2 + 2 * before)
 
 
 def test_without_a_dollar_rate_what_was_told_of_stays(
@@ -279,6 +288,22 @@ def test_without_a_dollar_rate_what_was_told_of_stays(
     _settings(client, warn_holding_pct=100)  # with a rate, the holding would be back below it
     assert _check(client) == 0
     assert _rule(client, "holding")["told"] == SESSION.isoformat()
+
+
+def test_a_shekel_portfolio_needs_no_dollar_rate(
+    client: TestClient, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    def none(_: object) -> None:
+        raise DataUnavailableError("The Bank of Israel does not answer")
+
+    monkeypatch.setattr("app.api.ledger_performance.official_usd_ils", none)
+    a = _account(client)
+    _add(client, a, kind="opening_lot", currency="ILS", symbol="NOBARS", units=10, amount=100,
+         day="2026-01-05")  # fmt: skip
+    price = {"day": SESSION.isoformat(), "price": 12}
+    assert client.put("/api/ledger/prices/NOBARS", json=price).is_success
+    _settings(client, guard_rules=["holding"])
+    assert _check(client) == 1
 
 
 def test_a_band_wider_than_the_limit_still_lets_the_rule_speak_again(client: TestClient) -> None:

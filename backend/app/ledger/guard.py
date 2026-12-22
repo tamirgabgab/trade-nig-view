@@ -31,8 +31,10 @@ from __future__ import annotations
 
 import hashlib
 import logging
+import math
 import threading
 import time
+from collections import defaultdict
 from collections.abc import Callable, Collection, Iterable, Mapping, Sequence
 from dataclasses import dataclass
 from datetime import UTC, date, datetime
@@ -43,7 +45,7 @@ from pydantic import BaseModel, Field
 from app.data.trading_calendar import nyse_last_close
 from app.display import fmt
 from app.ledger.allocation import Position
-from app.ledger.book import Book, Currency, Holding, Txn
+from app.ledger.book import TRADES, Book, Currency, Holding, Txn
 from app.ledger.performance import STALE_DAYS, Account, PriceOf, by_balances
 from app.ledger.securities import Security
 from app.models.settings import GuardRule
@@ -56,7 +58,7 @@ US_LIMIT = 60_000.0
 US_BAND = 0.05 * US_LIMIT
 #: Cash this far below 0 (in its currency) is a missing row, not rounding.
 CASH_SLACK = 1.0
-#: A split typed this near Yahoo's day is it.
+#: A split typed this near Yahoo's day is it (``_booked``).
 SPLIT_DAYS = 7
 #: The daily check: this long after the close (the day's bars are out), asked every quarter of an
 #: hour, and with what there is once a bar is missing this long (a halted symbol, no network).
@@ -147,22 +149,32 @@ class Issue:
 Splits = Mapping[str, Sequence[tuple[date, float]]]
 
 
+def _booked(t: Txn, day: date, ratio: float, mine: Sequence[Txn]) -> bool:
+    """Whether the split ``t`` of a holding is Yahoo's of ``day``: a broker may book it some days
+    later, which changes nothing unless a trade of ``mine`` between the two was in other units."""
+    if t.day == day:
+        return True
+    first, last = sorted((t.day, day))
+    return (
+        (last - first).days <= SPLIT_DAYS
+        and math.isclose(t.ratio or 1.0, ratio, rel_tol=0.01)
+        and not any(x.kind in TRADES and first <= x.day < last for x in mine)
+    )
+
+
 def missing_splits(
     book: Book, txns: Iterable[Txn], splits: Splits, until: date
 ) -> list[tuple[Holding, date, float]]:
-    """``splits`` after a holding's oldest lot and not in the ledger; one typed within
-    :data:`SPLIT_DAYS` of Yahoo's day is it (a broker may book it some days later)."""
-    typed = [t for t in txns if t.kind == "split"]
+    """``splits`` after a holding's oldest lot and not in the ledger."""
+    rows = defaultdict[tuple[int, str | None], list[Txn]](list)
+    for t in txns:
+        rows[t.account_id, t.symbol].append(t)
     return [
         (h, day, ratio)
-        for h in book.holdings.values()
+        for key, h in book.holdings.items()
         for day, ratio in splits.get(h.symbol, ())
         if min(lot.day for lot in h.lots) < day <= until
-        and not any(
-            (t.account_id, t.symbol) == (h.account_id, h.symbol)
-            and abs((t.day - day).days) <= SPLIT_DAYS
-            for t in typed
-        )
+        and not any(t.kind == "split" and _booked(t, day, ratio, rows[key]) for t in rows[key])
     ]
 
 
@@ -195,7 +207,8 @@ def health(
     funds = {a.id for a in accounts if by_balances(a, rows[a.id])}
     for (account, currency), amount in book.cash.items():
         # A fund's value is its balance: what a withdrawal takes from it is no cash account's.
-        if amount < -CASH_SLACK and account not in funds:
+        by_balance = account in funds and account in book.balances
+        if amount < -CASH_SLACK and not by_balance:
             out.append(Issue("cash", account, currency=currency))
     for a in accounts:
         mine = rows[a.id]

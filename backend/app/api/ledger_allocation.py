@@ -8,6 +8,7 @@ switch on.
 
 from __future__ import annotations
 
+import math
 from collections import defaultdict
 from collections.abc import Iterable, Sequence
 from dataclasses import asdict, dataclass, replace
@@ -293,17 +294,16 @@ def israel_today() -> date:
 
 
 def _before(later: Sequence[book.Txn], price_of: alloc.PriceOf) -> alloc.PriceOf:
-    """``price_of`` in the units an account held before its ``later`` splits, which the bars are
-    adjusted for."""
-    factors: dict[str, float] = {}
-    for t in later:
-        factors[t.symbol or ""] = factors.get(t.symbol or "", 1.0) * (t.ratio or 1.0)
+    """``price_of`` in the units an account held before its ``later`` splits: the bars are adjusted
+    for the ones up to the day they were read."""
 
     def scaled(symbol: str) -> perf.Prices | None:
         prices = price_of(symbol)
-        if prices is None or not prices.split_adjusted or symbol not in factors:
+        if prices is None or not prices.split_adjusted:
             return prices
-        return replace(prices, close=prices.close * factors[symbol])
+        read = prices.read or date.max
+        factor = math.prod(t.ratio or 1.0 for t in later if t.symbol == symbol and t.day <= read)
+        return replace(prices, close=prices.close * factor)
 
     return scaled
 
@@ -329,7 +329,7 @@ class Today:
         self.day = israel_today() if day is None else day
         later: list[book.Txn] = []
         if day is not None:
-            later = [t for t in self.txns if t.kind == "split" and day < t.day <= israel_today()]
+            later = [t for t in self.txns if t.kind == "split" and t.day > day]
             self.txns = [t for t in self.txns if t.day <= day]
         end = max([self.day, *(t.day for t in self.txns)])  # a day typed ahead is reached too
         self.days = perf.calendar(min((t.day for t in self.txns), default=end), end)

@@ -222,14 +222,26 @@ def test_a_split_booked_some_days_after_yahoos_day_is_it() -> None:
     prices, splits = {"AAA": _prices(D)}, {"AAA": [(day, 4.0)]}
     late = _txn(9, "split", day + timedelta(days=guard.SPLIT_DAYS), symbol="AAA", ratio=4.0)
     assert _health([*txns, late], prices, splits) == []
-    other = replace(late, day=late.day + timedelta(days=1))
-    assert [i.kind for i in _health([*txns, other], prices, splits)] == ["split"]
+    farther = replace(late, day=late.day + timedelta(days=1))
+    # A trade between the two days was in the new units, and the late split multiplied it too.
+    bought = [_txn(10 + t.id, t.kind, day + timedelta(days=2), symbol=t.symbol, units=t.units,
+                   amount=t.amount) for t in _buy(1, "AAA")]  # fmt: skip
+    # Another split of the same week: the one typed is not both.
+    for rows in ([farther], [late, *bought], [replace(late, ratio=0.25)]):
+        assert [i.kind for i in _health([*txns, *rows], prices, splits)] == ["split"]
+    assert _health([*txns, replace(late, day=day), *bought], prices, splits) == []
 
 
 def test_money_taken_out_of_a_fund_is_no_cash_below_zero() -> None:
     fund = _txn(1, "balance", D - timedelta(days=9), account=2, amount=5000.0, currency="ILS")
     out = _txn(2, "withdrawal", D - timedelta(days=5), account=2, amount=900.0, currency="ILS")
     assert _health([fund, out], {}) == []
+    # With a basket and no balance typed its value is its deposits: below 0, one is missing.
+    basket = perf.Account(2, "study_fund", "ILS", perf.Basket((("AAA", 1.0),)))
+    issues = guard.health(
+        [basket], [out], book.run([out], lambda _: None), lambda _: None, {}, 90, D
+    )
+    assert [i.kind for i in issues] == ["cash"]
 
 
 def test_cash_below_zero_and_an_old_balance() -> None:
