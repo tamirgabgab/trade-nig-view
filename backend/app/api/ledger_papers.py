@@ -327,7 +327,7 @@ def tax_papers(
             for a in sorted(sellers)
         ],
         notes=_notes(lines, settings.portfolio.tax_base),
-        warnings=[*today.warnings, *warnings],
+        warnings=[*today.market.warnings, *warnings],  # not the values: no sale stands on one
     )
 
 

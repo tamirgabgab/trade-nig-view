@@ -119,14 +119,17 @@ export function TaxPapers({ said = [] }: { said?: string[] }) {
               <HalfYear key={`${String(data.year)}-${String(h.half)}`} year={data.year} half={h} />
             ))}
           </div>
-          <Sales data={data} names={names} risk />
+          <Sales data={data} names={names} />
           <p className={styles.note}>{basis(data)}</p>
           {printing && (
             <PrintSheet label="Tax papers" landscape onDone={printed}>
               <h1>{data.year}: sales with no Israeli tax withheld, by the columns of Form 1325</h1>
               <p>An estimate by ChartLab to copy from, not the official form.</p>
+              {data.warnings.map((w) => (
+                <p key={w}>{w}</p>
+              ))}
               <HalfSummary data={data} />
-              <Sales data={data} names={names} />
+              <Sales data={data} names={names} paper />
               <p>{basis(data)}</p>
             </PrintSheet>
           )}
@@ -312,16 +315,16 @@ function HalfSummary({ data }: { data: LedgerTaxPapers }) {
   );
 }
 
-/** The sales by the form's columns, a table for each form. `risk`: with the mark of a loss bought
- *  back, which the form does not have. */
+/** The sales by the form's columns, a table for each form. On `paper` nothing scrolls, and a loss
+ *  bought back has no mark, as the form has none. */
 function Sales({
   data,
   names,
-  risk = false,
+  paper = false,
 }: {
   data: LedgerTaxPapers;
   names: Names;
-  risk?: boolean;
+  paper?: boolean;
 }) {
   return (
     <>
@@ -330,7 +333,7 @@ function Sales({
         return (
           <div key={title} className={styles.section}>
             <h3 className={styles.heading}>{title}</h3>
-            <div className={planner.scroll}>
+            <div className={paper ? undefined : planner.scroll}>
               <table className={planner.table} aria-label={`Form 1325: ${title}`}>
                 <thead>
                   <tr>
@@ -377,7 +380,7 @@ function Sales({
                       <td className={styles.num}>{ils(r.proceeds)}</td>
                       <td className={styles.num}>{ils(r.gain)}</td>
                       <td className={styles.num}>
-                        {risk && r.at_risk > 0 && (
+                        {!paper && r.at_risk > 0 && (
                           <>
                             <Badge
                               tone="warning"

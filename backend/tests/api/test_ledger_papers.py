@@ -111,6 +111,15 @@ def test_the_halves_are_the_years_sales_in_accounts_with_no_tax_withheld(
     assert sum(r["loss"] for r in rows) + 2500 == pytest.approx(-year["losses"])
 
 
+def test_a_holding_with_no_price_is_no_warning_of_the_papers(
+    client: TestClient, abroad: int
+) -> None:
+    _trade(client, abroad, "2025-09-01", "buy", "KEPT", 1000)
+    income = _ok(client.get("/api/ledger/income", params={"fetch": False}))
+    assert any("no price" in w for w in income["warnings"])
+    assert not any("no price" in w for w in _papers(client)["warnings"])
+
+
 def test_the_losses_modes_and_the_years_carried_loss(client: TestClient, abroad: int) -> None:
     del abroad
     _ok(client.put("/api/ledger/carried-loss", json={"amount": 1000, "year": 2025}))

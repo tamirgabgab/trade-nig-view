@@ -206,6 +206,7 @@ test('printing puts the sheet up, prints, and takes it away', async () => {
   expect(sheet.getByText(/not the official form/)).toBeInTheDocument();
   expect(sheet.queryByText('At risk')).toBeNull(); // the form has no such mark
   expect(sheet.getByRole('table', { name: 'Half-years' })).toBeInTheDocument();
+  expect(sheet.getByText('An old rate')).toBeInTheDocument(); // paper has every warning
   await waitFor(() => {
     expect(print).toHaveBeenCalledOnce();
   });
