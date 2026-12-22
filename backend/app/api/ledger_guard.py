@@ -1,4 +1,4 @@
-"""``/api/ledger`` - the real portfolio's risk (XY15, ADR 0194) and its guard (RM4, ADR 0227): the
+"""``/api/ledger`` - the real portfolio's risk (XY15, ADR 0194) and its guard (RM4, ADR 0228): the
 rules with their state, the US assets against $60,000, the idle cash and the ledger's health
 (``app.ledger.risk`` and ``guard``).
 

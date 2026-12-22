@@ -1,4 +1,4 @@
-r"""The portfolio's guard (RM4, ADR 0227): rules that speak once, US assets, the ledger's health.
+r"""The portfolio's guard (RM4, ADR 0228): rules that speak once, US assets, the ledger's health.
 
 **A rule speaks once.** With :math:`x_i` a rule's number for item :math:`i` (a holding's weight,
 say), :math:`L` its limit and :math:`b` its band, the items told of after a check are

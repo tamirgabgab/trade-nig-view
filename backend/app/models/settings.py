@@ -1658,7 +1658,7 @@ class Notifications(BaseModel):
     inbox_days: int = Field(default=30, ge=1, le=365)
 
 
-#: The portfolio's rules (RM4, ADR 0227): Risk's five warnings, the drift from the targets, the US
+#: The portfolio's rules (RM4, ADR 0228): Risk's five warnings, the drift from the targets, the US
 #: assets against $60,000 and the ledger's health.
 GuardRule = Literal[
     "holding", "currency", "sector", "var_share", "top5", "drift", "us_assets", "health"

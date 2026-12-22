@@ -346,7 +346,7 @@ user's machine.
   every lot sold by Form 1325's columns, to download as CSV or print. Mark a half-year as reported, with what you paid,
   to see what is left of the year's tax. 31 January and 31 July are in the Calendar, and Today says when a report is
   near. An estimate to copy from: nothing is filed, sent or paid.
-- **The portfolio's guard** (RM4, ADR 0227): once a day, after New York's close, a rule of yours that was crossed writes
+- **The portfolio's guard** (RM4, ADR 0228): once a day, after New York's close, a rule of yours that was crossed writes
   one message to the notification centre and to Today, and none again until its number was back inside a band: one
   holding too large, the US assets above $60,000 (the US estate tax's threshold for a nonresident) and the ledger's health
   at first; the currency, the sector, the share of the VaR, the five largest and the drift from your targets by a switch

@@ -525,7 +525,7 @@ test('the guard: rules that speak once, US assets and the ledger’s health (RM4
 
     await demoStep(
       page,
-      '1800',
+      '1807',
       'Holdings lists what makes the numbers wrong: a holding with no price is fixed from its line',
       async () => {
         await expect(health.getByText(`${priceless} has no price`)).toBeVisible();
@@ -540,7 +540,7 @@ test('the guard: rules that speak once, US assets and the ledger’s health (RM4
 
     await demoStep(
       page,
-      '1801',
+      '1808',
       'A crossed rule writes one message, which opens the Risk tab; a second check writes none',
       async () => {
         await region.getByRole('tab', { name: 'Risk' }).click();
@@ -569,7 +569,7 @@ test('the guard: rules that speak once, US assets and the ledger’s health (RM4
 
     await demoStep(
       page,
-      '1802',
+      '1809',
       'US assets against $60,000, and a US broker’s dollar cash beside the sum',
       async () => {
         const us = region.getByRole('region', { name: 'US assets' });
@@ -587,7 +587,7 @@ test('the guard: rules that speak once, US assets and the ledger’s health (RM4
 
     await demoStep(
       page,
-      '1803',
+      '1810',
       'The cash that waits: its share and what a year of the shekels would earn',
       async () => {
         const idle = region.getByRole('region', { name: 'Idle cash' });
@@ -599,7 +599,7 @@ test('the guard: rules that speak once, US assets and the ledger’s health (RM4
 
     await demoStep(
       page,
-      '1804',
+      '1811',
       'Settings: a switch for each rule, and Telegram off until it is turned on',
       async () => {
         await region.getByRole('button', { name: 'Change rules' }).click();

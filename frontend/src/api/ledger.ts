@@ -272,7 +272,7 @@ export const useLedgerRisk = (settings: unknown) =>
     queryFn: withSettings('/risk', (b) => checked(b, 'checks', 'risk') as LedgerRisk),
   });
 
-/* RM4 (ADR 0227): the ledger's health, and the daily check run now. */
+/* RM4 (ADR 0228): the ledger's health, and the daily check run now. */
 export type LedgerIssue = Schemas['LedgerIssue'];
 export type LedgerUsAssets = Schemas['LedgerUsAssets'];
 export type LedgerIdleCash = Schemas['LedgerIdleCash'];

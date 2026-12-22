@@ -34,7 +34,7 @@ function bounds(key: Numeric) {
 /**
  * Settings › Portfolio (XY14 and XY15, ADR 0194): the rebalancing plan's smallest trade and
  * largest fee share, the VaR's level, and the Risk tab's rules, with the ones that send a message
- * when crossed (RM4, ADR 0227). The tax is Settings › Tax's; an account's fee and tax exemption
+ * when crossed (RM4, ADR 0228). The tax is Settings › Tax's; an account's fee and tax exemption
  * are its own (Fees & tax on the page).
  */
 export function PortfolioSettings() {

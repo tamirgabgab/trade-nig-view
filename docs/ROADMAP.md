@@ -1067,7 +1067,7 @@ Approved by the user on 2026-12-21 ([RM_PLAN.md](RM_PLAN.md)): 27 additions in 1
 - [x] RM3 — Papers and dates: the sales with no tax withheld by Form 1325's columns, the half-year report with its
   advance, its dates in the Calendar and Today, and the CPI by the form's rule (2026-12-22, ADR 0225)
 - [x] RM4 — The portfolio's guard: rules that speak once, US assets against $60,000, the ledger's health, idle cash
-  (2026-12-22, ADR 0227)
+  (2026-12-22, ADR 0228)
 - [ ] RM5 — Stress: historical episodes and shocks on today's holdings, hedged against unhedged
 - [ ] RM6 — Reverse stress, and the portfolio's VaR tested on its past
 - [ ] RM7 — Did my decisions add value: the same deposits in the index, the frozen portfolio, contributions, evidence

@@ -1,4 +1,4 @@
-"""RM4 (ADR 0227): the portfolio's guard. ``step`` against a scalar golden model of "speak once,
+"""RM4 (ADR 0228): the portfolio's guard. ``step`` against a scalar golden model of "speak once,
 re-arm inside a band", the US assets, the ledger's health, the words, and the daily service."""
 
 from __future__ import annotations

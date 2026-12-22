@@ -125,7 +125,7 @@ def _v12_ledger_advances(conn: sqlite3.Connection) -> None:
 
 
 def _v13_ledger_guard(conn: sqlite3.Connection) -> None:
-    """RM4 (ADR 0227): the accounts a US broker holds, and what the portfolio's guard remembers
+    """RM4 (ADR 0228): the accounts a US broker holds, and what the portfolio's guard remembers
     (``app.storage.ledger``)."""
     for statement in LEDGER_SCHEMA_V13:
         conn.execute(statement)

@@ -61,7 +61,7 @@ function described(
 }
 
 /**
- * The ledger's health (RM4, ADR 0227): what in it makes the other numbers wrong, each with the
+ * The ledger's health (RM4, ADR 0228): what in it makes the other numbers wrong, each with the
  * way to fix it. The splits are Yahoo's as the last daily check read them.
  */
 export function LedgerHealth({

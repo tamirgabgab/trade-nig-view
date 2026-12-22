@@ -1,4 +1,4 @@
-"""RM4 (ADR 0227): the daily check through the app: one message in the notification centre and on
+"""RM4 (ADR 0228): the daily check through the app: one message in the notification centre and on
 Today, nothing of the portfolio in Telegram's, the US assets, the idle cash and the ledger's
 health."""
 

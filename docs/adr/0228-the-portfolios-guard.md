@@ -1,4 +1,4 @@
-# ADR 0227 — The portfolio's guard: rules that speak once, US assets, and the ledger's health
+# ADR 0228 — The portfolio's guard: rules that speak once, US assets, and the ledger's health
 
 - Status: Accepted (2026-12-22)
 - Round: RM4 (`docs/RM_PLAN.md`, Phase RM); extends ADR 0189 (the notification centre), ADR 0194 (the Risk tab's five

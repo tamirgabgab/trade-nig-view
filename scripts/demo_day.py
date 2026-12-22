@@ -1339,7 +1339,7 @@ CHECKS: list[Check] = [
     Check("1765 [LK9]", "the Logic analyzer against the board and the log", _logic_analyzer),
     Check("1773 [RM2]", "The year-end list, and its first line in the simulator", _year_end),
     Check("1789 [RM3]", "The tax papers: Form 1325's columns and the half-years", _tax_papers),
-    Check("1805 [RM4]", "the portfolio's rules, the US assets and the ledger's health", _guard),
+    Check("1812 [RM4]", "the portfolio's rules, the US assets and the ledger's health", _guard),
 ]
 
 

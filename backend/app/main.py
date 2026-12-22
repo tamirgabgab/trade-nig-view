@@ -888,7 +888,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:  # noqa: PLR0915 - 
         if live_settings.get().portfolio.guard_telegram:
             notifier.enqueue_text(messages[0].key, telegram_text(len(messages)))
 
-    # RM4 (ADR 0227): the real portfolio's rules, once a New York session after its close.
+    # RM4 (ADR 0228): the real portfolio's rules, once a New York session after its close.
     held = (app.state.ledger, universe, app.state.bar_service)
     app.state.guard = GuardService(
         app.state.ledger.guard_state,

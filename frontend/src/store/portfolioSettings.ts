@@ -6,7 +6,7 @@ import { isRecord, type Schemas } from '../api/client.ts';
  * shown in Settings › Tax, the capital gain's base (by the law or nominal), the yearly income for
  * the surtax, what a loss bought back is to the tax and within how many days, the smallest
  * saving of the year-end list (RM2), the losses the half-year advance counts and the days Today
- * reminds of its report before (RM3); and the rules that speak when crossed (RM4, ADR 0227), with
+ * reminds of its report before (RM3); and the rules that speak when crossed (RM4, ADR 0228), with
  * their band, Telegram and the days a typed balance or price holds. Every number is a percent but
  * the shekels and the days.
  */

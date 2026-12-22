@@ -233,7 +233,7 @@ $5,000 of cash at a US broker is shown beside them and not added. The next messa
 
 ## Where it comes from
 
-- The rules that speak, the US assets and the ledger's health (`backend/app/ledger/guard.py`): ADR 0227 (RM4). The $60,000 and
+- The rules that speak, the US assets and the ledger's health (`backend/app/ledger/guard.py`): ADR 0228 (RM4). The $60,000 and
   "shares of US companies wherever they are held": the IRS' pages on the
   [estate tax for nonresidents](https://www.irs.gov/businesses/small-businesses-self-employed/estate-tax-for-nonresidents-not-citizens-of-the-united-states)
   and the [instructions of Form 706-NA](https://www.irs.gov/pub/irs-pdf/i706na.pdf); the cash:

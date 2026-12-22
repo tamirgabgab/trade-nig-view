@@ -33,7 +33,7 @@ function Message({ check }: { check: LedgerCheck }) {
   );
 }
 
-/** Every rule with its number against its threshold, and the daily check (RM4, ADR 0227). */
+/** Every rule with its number against its threshold, and the daily check (RM4, ADR 0228). */
 function Rules({ data }: { data: LedgerRisk }) {
   const checkNow = useCheckNow();
   const showToast = useUiStore((s) => s.showToast);
@@ -194,7 +194,7 @@ function IdleCash({ cash }: { cash: LedgerIdleCash }) {
 }
 
 /**
- * The real portfolio's risk (XY15, ADR 0194) and its guard (RM4, ADR 0227): the rules, each with
+ * The real portfolio's risk (XY15, ADR 0194) and its guard (RM4, ADR 0228): the rules, each with
  * its number against its threshold (Settings › Portfolio) and its message; the US assets; the
  * idle cash; and QB2's VaR and ES a day ahead in shekels, Normal and filtered historical
  * simulation, each holding's part and what is left out.

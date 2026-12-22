@@ -138,7 +138,7 @@ SCHEMA_V12 = (
     PRIMARY KEY (year, half)
 )""",
 )
-#: RM4 (ADR 0227), schema version 13: the accounts a US broker holds (a row: it does), and what the
+#: RM4 (ADR 0228), schema version 13: the accounts a US broker holds (a row: it does), and what the
 #: portfolio's guard remembers (``app.ledger.guard.State``).
 SCHEMA_V13 = (
     """CREATE TABLE IF NOT EXISTS ledger_us_brokers (
