@@ -1,5 +1,7 @@
 import {
   ABOVE,
+  GUARD_RULE_IDS,
+  GUARD_RULES,
   PORTFOLIO_RANGES,
   type PortfolioSettings as Knobs,
 } from '../store/portfolioSettings.ts';
@@ -21,6 +23,7 @@ const WARNINGS: { key: Numeric; label: string; unit: string; step: number }[] = 
   { key: 'warn_sector_pct', label: 'One sector above', unit: '%', step: 1 },
   { key: 'warn_var_share_pct', label: "One holding's share of the VaR above", unit: '%', step: 1 },
   { key: 'warn_top5_pct', label: 'The five largest together above', unit: '%', step: 1 },
+  { key: 'warn_drift_pct', label: 'A group farther from its target than', unit: '%', step: 1 },
 ];
 
 function bounds(key: Numeric) {
@@ -30,7 +33,9 @@ function bounds(key: Numeric) {
 
 /**
  * Settings › Portfolio (XY14 and XY15, ADR 0194): the rebalancing plan's smallest trade and
- * largest fee share, the VaR's level, and the Risk tab's warnings (the tax is Settings › Tax's). An account's fee and tax exemption are its own (Fees & tax on the page).
+ * largest fee share, the VaR's level, and the Risk tab's rules, with the ones that send a message
+ * when crossed (RM4, ADR 0227). The tax is Settings › Tax's; an account's fee and tax exemption
+ * are its own (Fees & tax on the page).
  */
 export function PortfolioSettings() {
   const p = useSettingsStore((s) => s.portfolio);
@@ -74,8 +79,59 @@ export function PortfolioSettings() {
           {WARNINGS.map(field)}
         </div>
         <p className={styles.hint}>
-          A day ahead, on Settings › Quant&apos;s covariance window and estimator. Each warning
-          shows its number beside its threshold.
+          A day ahead, on Settings › Quant&apos;s covariance window and estimator. Each rule shows
+          its number beside its threshold.
+        </p>
+      </fieldset>
+      <fieldset className={styles.group}>
+        <legend className={panel.label}>Messages</legend>
+        {GUARD_RULE_IDS.map((id) => (
+          <label key={id} className={panel.check}>
+            <input
+              type="checkbox"
+              checked={p.guard_rules.includes(id)}
+              onChange={(event) => {
+                const on = event.target.checked;
+                const guard_rules = GUARD_RULE_IDS.filter((r) =>
+                  r === id ? on : p.guard_rules.includes(r),
+                );
+                set({ portfolio: { ...p, guard_rules } });
+              }}
+            />
+            {GUARD_RULES[id]}
+          </label>
+        ))}
+        <p className={styles.hint}>
+          Once a day, after New York&apos;s close, a rule that was crossed writes one message to
+          Notifications and to Today.
+        </p>
+        <div className={styles.fields}>
+          {field({
+            key: 'guard_band_pct',
+            label: 'Again only once below by',
+            unit: '%',
+            step: 0.5,
+          })}
+          {field({
+            key: 'typed_days',
+            label: 'A typed balance or price is old after',
+            unit: 'days',
+            step: 1,
+          })}
+        </div>
+        <label className={panel.check}>
+          <input
+            type="checkbox"
+            checked={p.guard_telegram}
+            onChange={(event) => {
+              set({ portfolio: { ...p, guard_telegram: event.target.checked } });
+            }}
+          />
+          Telegram too
+        </label>
+        <p className={styles.hint}>
+          Telegram&apos;s message says that a rule was crossed and nothing else: no amount, no
+          security and no account. It needs Settings › Notifications&apos; Telegram.
         </p>
       </fieldset>
     </>

@@ -6,13 +6,32 @@ import { isRecord, type Schemas } from '../api/client.ts';
  * shown in Settings › Tax, the capital gain's base (by the law or nominal), the yearly income for
  * the surtax, what a loss bought back is to the tax and within how many days, the smallest
  * saving of the year-end list (RM2), the losses the half-year advance counts and the days Today
- * reminds of its report before (RM3). Every number is a percent but the shekels and the days.
+ * reminds of its report before (RM3); and the rules that speak when crossed (RM4, ADR 0227), with
+ * their band, Telegram and the days a typed balance or price holds. Every number is a percent but
+ * the shekels and the days.
  */
 export type PortfolioSettings = Required<Schemas['PortfolioSettings']>;
 export type TaxBase = PortfolioSettings['tax_base'];
 export type BoughtBack = NonNullable<PortfolioSettings['bought_back']>;
 export type AdvanceLosses = PortfolioSettings['advance_losses'];
-type Numeric = Exclude<keyof PortfolioSettings, 'tax_base' | 'bought_back' | 'advance_losses'>;
+export type GuardRule = PortfolioSettings['guard_rules'][number];
+type Numeric = Exclude<
+  keyof PortfolioSettings,
+  'tax_base' | 'bought_back' | 'advance_losses' | 'guard_rules' | 'guard_telegram'
+>;
+
+/** The portfolio's rules by their names, in the order they are shown. */
+export const GUARD_RULES: Readonly<Record<GuardRule, string>> = {
+  holding: 'Largest holding',
+  currency: 'Largest currency',
+  sector: 'Largest sector',
+  var_share: 'Largest share of the VaR (Normal)',
+  top5: 'The five largest together',
+  drift: 'Farthest from its target',
+  us_assets: 'US assets',
+  health: 'Ledger health',
+};
+export const GUARD_RULE_IDS = Object.keys(GUARD_RULES) as GuardRule[];
 
 export const PORTFOLIO_DEFAULTS: PortfolioSettings = {
   min_trade_ils: 1000,
@@ -30,6 +49,11 @@ export const PORTFOLIO_DEFAULTS: PortfolioSettings = {
   warn_sector_pct: 40,
   warn_var_share_pct: 30,
   warn_top5_pct: 60,
+  warn_drift_pct: 5,
+  guard_rules: ['holding', 'us_assets', 'health'],
+  guard_band_pct: 1,
+  guard_telegram: false,
+  typed_days: 90,
 };
 
 /** Each number's range (the backend's), the least excluded where `ABOVE` says. */
@@ -46,6 +70,9 @@ export const PORTFOLIO_RANGES: Record<Numeric, readonly [number, number]> = {
   warn_sector_pct: [0, 100],
   warn_var_share_pct: [0, 100],
   warn_top5_pct: [0, 100],
+  warn_drift_pct: [0, 100],
+  guard_band_pct: [0, 20],
+  typed_days: [1, 3650],
 };
 export const ABOVE = new Set<Numeric>([
   'max_fee_pct',
@@ -54,6 +81,7 @@ export const ABOVE = new Set<Numeric>([
   'warn_sector_pct',
   'warn_var_share_pct',
   'warn_top5_pct',
+  'warn_drift_pct',
 ]);
 
 export const TAX_BASES: readonly (readonly [TaxBase, string])[] = [
@@ -76,7 +104,7 @@ export const ADVANCE_LOSSES: readonly (readonly [AdvanceLosses, string])[] = [
 ];
 
 /** The numbers with no fraction. */
-const WHOLE = new Set<Numeric>(['bought_back_days', 'advance_remind_days']);
+const WHOLE = new Set<Numeric>(['bought_back_days', 'advance_remind_days', 'typed_days']);
 
 function ranged(key: Numeric, v: unknown): number {
   const [lo, hi] = PORTFOLIO_RANGES[key];
@@ -94,6 +122,7 @@ export function sanitizePortfolio(raw: unknown): PortfolioSettings {
   const numbers = Object.fromEntries(
     (Object.keys(PORTFOLIO_RANGES) as Numeric[]).map((k) => [k, ranged(k, r[k])]),
   ) as Record<Numeric, number>;
+  const rules = r['guard_rules'];
   return {
     ...numbers,
     tax_base: TAX_BASES.find(([id]) => id === r['tax_base'])?.[0] ?? PORTFOLIO_DEFAULTS.tax_base,
@@ -101,5 +130,9 @@ export function sanitizePortfolio(raw: unknown): PortfolioSettings {
     advance_losses:
       ADVANCE_LOSSES.find(([id]) => id === r['advance_losses'])?.[0] ??
       PORTFOLIO_DEFAULTS.advance_losses,
+    guard_rules: Array.isArray(rules)
+      ? GUARD_RULE_IDS.filter((id) => rules.includes(id))
+      : PORTFOLIO_DEFAULTS.guard_rules,
+    guard_telegram: r['guard_telegram'] === true,
   };
 }
