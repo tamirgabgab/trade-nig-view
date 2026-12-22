@@ -24,11 +24,11 @@ told from luck.
   dividend tax, for the money of the taxed accounts; a switch puts them back whole. It pays no commission.
 - **Left untouched**: the lots and the cash of the day before the period, played by the same valuation as a ledger of its
   own. While the user still holds the security its dividends are the ledger's, in proportion to the units kept of the ones
-  held before the ex day (the bars' last one up to 60 days before the payment); after it was sold, the bars'. An account
-  fee takes the share of the untouched portfolio that it took of the real accounts, since later deposits can make these
-  much larger. So a period with no trade has a gap of exactly 0. A later deposit buys the same mix. It covers the accounts
-  of securities together; the funds are the same on both sides. The user's choice: the period picked, and a table by
-  calendar year.
+  held before the ex day (the bars' last one up to 60 days before the payment); after it was sold, the bars'. The
+  account fees, and a dividend earned before the period and paid in it, are the same shekels on both sides, in cash and
+  outside the growth: a later deposit can be far larger than what was held, and must not buy a growth that a fee shrank.
+  So a period with no trade has a gap of exactly 0. A later deposit buys the same mix. It covers the accounts of securities
+  together; the funds are the same on both sides. The user's choice: the period picked, and a table by calendar year.
 - **Evidence** on full calendar months of the two time-weighted returns: the gap a year, its 95% range by Student's t, and the
   years until it is twice its error. Months, since Tel Aviv closes before New York opens (ADR 0232). Under 12 months no
   yearly number. Both sides take a flow at the day's start, so the same money in the same thing has a gap of 0.
@@ -45,7 +45,6 @@ told from luck.
 - The gap of the time-weighted returns can have another sign than the shekels ahead, which count the timing of the deposits.
 - The comparison is a little hard on the user: the index pays no commission, and the tax of the user's sales is in what
   they have while neither side of the first two rows has paid the tax still waiting.
-- An account fee is a share, not the same shekels: 20 out of an account of 2,000 is 18 on an untouched side of 1,800.
 - The years do not add up to the period: each starts from what was held on its first day.
 - `perf.split` is vectorised, with the same results.
 

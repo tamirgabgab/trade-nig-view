@@ -209,7 +209,7 @@ class _Compared:
 
     def to_untouched(self, a: int, end: int) -> dec.Same | None:
         """The accounts of securities alone: the funds are the same on both sides."""
-        growth = dec.untouched_growth(
+        pool = dec.untouched(
             [c for c in self.chosen if c.id not in self.balances],
             self.txns,
             self.parts,
@@ -221,10 +221,9 @@ class _Compared:
             end,
             {i: rate or 0.0 for i, rate in self.taxes.items()},
         )
-        if growth is None:
+        if pool is None:
             return None
-        pools = [self.traded.pool(growth, a)]
-        return dec.same_money(self.days, float(self.traded.value[end]), pools, a, end)
+        return dec.same_money(self.days, float(self.traded.value[end]), [pool], a, end)
 
     def years(self, first: int) -> tuple[list[LedgerDecisionYear], dec.Evidence]:
         """Every calendar year from the index ``first``, and the evidence of the months of all of

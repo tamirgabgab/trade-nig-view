@@ -1005,11 +1005,12 @@ async function walkPlanner(page: Page, collect: Collect): Promise<void> {
     await equity.getByRole('tab', { name, exact: true }).click();
     await collect(`Planner: Equity, ${name}`);
   }
-  await side('Market');
   // XY16: the start from the real portfolio's dialog, with an account to pick (walkPortfolio
-  // cleared its own).
+  // cleared its own, and the page may have read the empty ledger under a minute ago).
   await seedLedger(page);
   try {
+    await page.reload();
+    await side('Market');
     await planner
       .getByRole('button', { name: 'Start from my portfolio' })
       .filter({ visible: true })

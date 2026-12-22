@@ -103,7 +103,7 @@ those same carried flows, 0 when your money did as the index.
 
 The portfolio **left untouched** uses the same formula. Its $I_t$ is the growth of the securities and cash held the day
 before the period, with their later dividends, splits and account fees and no trade. A dividend you were paid counts for
-the units held before its ex day, and a fee for the share it took of your account.
+the units held before its ex day. The account fees are the same shekels as yours.
 
 **Skill or luck** is read from the full calendar months, on the difference of the two time-weighted returns:
 

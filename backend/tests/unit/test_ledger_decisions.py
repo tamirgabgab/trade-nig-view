@@ -333,7 +333,7 @@ def _untouched(
 ) -> tuple[dec.Same, perf.Values]:
     days, rate = _days(n), np.ones(n) if x is None else x
     parts = {c.id: perf.values(c, txns, days, prices.get, rate) for c in accounts}
-    growth = dec.untouched_growth(
+    pool = dec.untouched(
         accounts,
         txns,
         parts,
@@ -345,10 +345,10 @@ def _untouched(
         n - 1,
         {c.id: 0.25 for c in accounts},
     )
-    assert growth is not None
+    assert pool is not None
     whole = perf.together(parts.values(), n)
-    value, flow = perf.in_view(whole, rate, "ILS")
-    got = dec.same_money(days, value[-1], [dec.Pool(value[a - 1], flow, growth)], a, n - 1)
+    value, _ = perf.in_view(whole, rate, "ILS")
+    got = dec.same_money(days, value[-1], [pool], a, n - 1)
     assert got is not None
     return got, whole
 
@@ -436,23 +436,39 @@ def test_a_dividend_earned_before_the_period_is_on_both_sides() -> None:
     assert (got.mine, got.theirs) == (pytest.approx(1015), pytest.approx(1015))
 
 
+@pytest.mark.parametrize("fee_day", [10, 20])
 @pytest.mark.parametrize("start", [500, 10])
-def test_a_fee_weighs_on_the_untouched_as_on_the_whole_account(start: float) -> None:
-    """Little is held at the start and much comes in later: with no trade there is no gap, even
-    where the fees are more than the start."""
+def test_a_fee_is_the_same_on_both_sides(start: float, fee_day: int) -> None:
+    """Little is held at the start and much comes in later (a fee on the same day too): with no
+    trade there is no gap, even where the fees are more than the start."""
     txns = [
         _t(0, "deposit", "ILS", amount=start),
         _t(10, "deposit", "ILS", amount=100_000),
-        *(_t(k, "fee", "ILS", amount=15) for k in (20, 30, 40)),
+        *(_t(k, "fee", "ILS", amount=15) for k in (fee_day, 30, 40)),
     ]
     got, _ = _untouched(txns, {}, 5, 60)
     assert got.mine == pytest.approx(100_000 + start - 45)
-    assert got.ahead == pytest.approx(0, abs=0.5)
+    assert got.ahead == pytest.approx(0, abs=1e-6)
+    assert got.per_one == pytest.approx(1)
 
 
-def test_a_fee_after_a_trade_takes_the_same_share_of_both_sides() -> None:
-    """1,000 in AAA, sold on day 3, and AAA then falls to 80: 1,000 against 800. 1,000 more comes in
-    and a fee of 20 is 1% of the account, and so of the 1,800 left untouched."""
+@pytest.mark.parametrize("fee_day", [5, 6])
+@pytest.mark.parametrize("out", [990, 995])
+def test_a_fee_near_a_withdrawal_of_almost_everything(out: float, fee_day: int) -> None:
+    """The second leaves less than the fee: a part of the later deposit pays it."""
+    txns = [
+        _t(0, "deposit", "ILS", amount=1000),
+        _t(5, "withdrawal", "ILS", amount=out),
+        _t(fee_day, "fee", "ILS", amount=8),
+        _t(8, "deposit", "ILS", amount=1000),
+    ]
+    got, _ = _untouched(txns, {}, 2, 12)
+    assert (got.mine, got.theirs) == (pytest.approx(1992 - out), pytest.approx(1992 - out))
+
+
+def test_a_fee_after_a_trade_is_paid_by_both_sides() -> None:
+    """1,000 in AAA, sold on day 3, and AAA then falls to 80: 1,000 against 800. 1,000 more comes
+    in, and a fee of 20 goes."""
     closes = np.array([100.0] * 5 + [80.0] * 15)
     txns = [
         _t(0, "deposit", amount=1000),
@@ -462,20 +478,22 @@ def test_a_fee_after_a_trade_takes_the_same_share_of_both_sides() -> None:
         _t(15, "fee", amount=20),
     ]
     got, _ = _untouched(txns, {"AAA": _prices(closes)}, 2, 20)
-    assert (got.mine, got.theirs) == (pytest.approx(1980), pytest.approx(1800 * 0.99, abs=0.2))
+    assert (got.mine, got.theirs) == (pytest.approx(1980), pytest.approx(1780))
 
 
-def test_a_fee_of_an_emptied_account_leaves_a_portfolio_to_compare() -> None:
+def test_an_old_dividend_does_not_multiply_the_little_that_was_left() -> None:
+    """AAA sold and its money taken out before the period, but for 10; its dividend is paid a day
+    after 10,000 came in."""
     txns = [
-        _t(0, "deposit", "ILS", amount=1000),
-        _t(5, "withdrawal", "ILS", amount=995),
-        _t(6, "fee", "ILS", amount=15),
-        _t(8, "deposit", "ILS", amount=1000),
+        _t(0, "deposit", amount=1000),
+        _t(0, "buy", symbol="AAA", units=10, amount=1000),
+        _t(3, "sell", symbol="AAA", units=10, amount=1000),
+        _t(4, "withdrawal", amount=990),
+        _t(8, "deposit", amount=10_000),
+        _t(9, "dividend", symbol="AAA", amount=60, tax=10),
     ]
-    got, _ = _untouched(txns, {}, 2, 12)
-    # The 10 the fee lacked are of the later deposit: 1,005 in all, and the fee took 1.5% of 5.
-    assert got.mine == pytest.approx(990)
-    assert got.theirs == pytest.approx(5 * 0.985 + 1000)
+    got, _ = _untouched(txns, {"AAA": _prices(np.full(14, 100.0), dividends={2: 6.0})}, 6, 14)
+    assert (got.mine, got.theirs) == (pytest.approx(10_060), pytest.approx(10_060))
 
 
 def test_a_split_after_the_sale_moves_the_units_kept() -> None:
@@ -522,7 +540,7 @@ def test_nothing_held_at_the_start_has_no_untouched_portfolio() -> None:
     days, x = _days(5), np.ones(5)
     parts = {1: perf.values(BROKER, txns, days, _none, x)}
     for a in (0, 2):
-        got = dec.untouched_growth([BROKER], txns, parts, days, _none, x, "ILS", a, 4, {1: 0.25})
+        got = dec.untouched([BROKER], txns, parts, days, _none, x, "ILS", a, 4, {1: 0.25})
         assert got is None
 
 

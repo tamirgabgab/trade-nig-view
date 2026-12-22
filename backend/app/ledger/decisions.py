@@ -28,9 +28,10 @@ alpha: ``xirr`` of the same carried flows. Withdrawals can take more than the in
 ``performance.securities`` as a ledger of their own (:func:`untouched_ledger`): the lots and the
 cash, the ledger's later splits, the ledger's dividends in proportion to the units kept of the ones
 that earned them (held at the close before the ex day), and the bars' dividends after tax only
-while the ledger no longer held the security. An account fee takes the share of it that it took of
-the real accounts. Its growth is the index of the formula above: money put in later buys the same
-mix. A ``tax`` row is left out, as the tax of a sale it never made.
+while the ledger no longer held the security. Its growth is the index of the formula above: money
+put in later buys the same mix. The account fees, and a dividend earned before the period, are the
+same shekels on both sides: they are in cash, beside the growth (:attr:`Pool.cash`). A ``tax`` row
+is left out, as the tax of a sale it never made.
 
 **Evidence** (:func:`evidence`), on the differences :math:`d_m` of :math:`n` full calendar months'
 time-weighted returns:
@@ -83,8 +84,6 @@ MIN_MONTHS = 12
 MONTHS = 12
 #: A dividend is paid at most this many days after its ex day.
 PAID_WITHIN = 60
-#: Each fee's share needs the value the fees before it left: these settle it to a cent.
-FEE_PASSES = 2
 #: Below 0 by more than this: withdrawals took more than there was.
 CENT = 0.01
 
@@ -106,11 +105,6 @@ class Contribution:
     dollar: float | None
     dividends: float
     fees: float
-
-
-def _in_view(currency: Currency, rate: float, view: View) -> float:
-    """What one of ``currency`` is in the view's, a dollar being ``rate`` shekels."""
-    return (rate if currency == "USD" else 1.0) / (1.0 if view == "ILS" else rate)
 
 
 def cash_of(v: Values) -> Values:
@@ -141,7 +135,7 @@ def contributions(
         i = (t.day - days[0]).days
         if t.account_id in funds or not a <= i <= end:
             continue
-        at = _in_view(t.currency, x[i], view)
+        at = (x[i] if t.currency == "USD" else 1.0) / (1.0 if view == "ILS" else x[i])
         symbol = t.symbol or ""
         if t.kind == "dividend":
             net = ((t.amount or 0.0) - t.tax) * at
@@ -215,6 +209,8 @@ class Pool:
     before: float
     flow: FloatArray
     growth: FloatArray
+    #: What it also had in cash by each day (below 0: paid), not put in from outside.
+    cash: FloatArray | None = None
 
 
 @dataclass(frozen=True, slots=True)
@@ -247,7 +243,7 @@ def same_money(
     one needs a price its index does not have yet."""
     n = end - a + 1
     path, flows = np.zeros(n), np.zeros(n)
-    start = 0.0
+    start = kept_cash = 0.0
     carried = np.zeros(n)
     for p in pools:
         flow, growth = p.flow[a : end + 1], p.growth[a : end + 1]
@@ -264,15 +260,18 @@ def same_money(
             units += p.before / first
             start += p.before / first * growth[-1]
         path += np.where(units == 0, 0.0, units * np.where(np.isfinite(growth), growth, 0.0))
+        if p.cash is not None:
+            path += p.cash[a : end + 1]
+            kept_cash += float(p.cash[end])
         flows += flow
         carried[needed] += flow[needed] / growth[needed] * growth[-1]
-    put_in = start + carried[carried > 0].sum()
+    put_in = start + kept_cash + carried[carried > 0].sum()
     kept = mine - carried[carried < 0].sum()
     span = (days[end] - days[a]).days + 1
     yearly = None
     if span > DAYS_PER_YEAR:
         when = [days[max(a - 1, 0)].toordinal(), *(d.toordinal() for d in days[a : end + 1])]
-        yearly = xirr([*when, when[-1]], [-start, *(-carried), mine])
+        yearly = xirr([*when, when[-1]], [-start, *(-carried), mine - kept_cash])
     held = np.concatenate([[sum(p.before for p in pools)], path[:-1]]) + flows
     returns = np.full(n, np.nan)
     live = held > EMPTY
@@ -351,9 +350,10 @@ def untouched_ledger(
     a: int,
     end: int,
     tax: float,
-) -> list[Txn]:
+) -> tuple[list[Txn], list[Txn]]:
     """``account`` as it was at the end of the day before the index ``a``, and nothing done since
-    (module docstring): its ledger from that day; ``v`` its values, ``tax`` a dividend's."""
+    (module docstring): its ledger from that day, and the rows that are the same whatever was done.
+    ``v`` its values, ``tax`` a dividend's."""
     start = days[a - 1]
     then = book.run([t for t in mine if t.day <= start], lambda _: None)
     cash = cash_of(v)
@@ -373,7 +373,7 @@ def untouched_ledger(
     held = {s for _, s in then.holdings}
     splits = [t for t in later if t.kind == "split" and t.symbol in held]
     rows += splits
-    rows += [t for t in later if t.kind == "fee"]
+    alike = [t for t in later if t.kind == "fee"]
     kept: dict[str, FloatArray] = {}
     for (_, s), h in then.holdings.items():
         kept[s] = np.full(len(days), h.units)
@@ -385,8 +385,8 @@ def untouched_ledger(
         symbol = t.symbol or ""
         units = real.get(symbol, np.zeros(len(days)))
         i = _earned(price_of(symbol), units, (t.day - days[0]).days, days)
-        if i < a:  # earned before anything was left
-            rows.append(t)
+        if i < a:  # earned before the period
+            alike.append(t)
         elif symbol in kept:
             share = kept[symbol][i] / units[i]
             rows.append(replace(t, amount=(t.amount or 0.0) * share, tax=t.tax * share))
@@ -400,10 +400,10 @@ def untouched_ledger(
 
         missed = _missed_dividends(s, p, real[s], units, factor, days, (a, end), tax)
         rows += [replace(t, account_id=account.id) for t in missed]
-    return rows
+    return rows, alike
 
 
-def untouched_growth(
+def untouched(
     accounts: Iterable[Account],
     txns: Sequence[Txn],
     parts: Mapping[int, Values],
@@ -414,57 +414,33 @@ def untouched_growth(
     a: int,
     end: int,
     taxes: Mapping[int, float],
-) -> FloatArray | None:
-    """What one put in ``accounts`` (of securities) the day before the index ``a`` is worth each
-    day to ``end``, had nothing been done since (NaN outside); None when they held nothing."""
+) -> Pool | None:
+    """The money of ``accounts`` (of securities) in what they held the day before the index ``a``,
+    had nothing been done since; None when they held nothing."""
     if a < 1:
         return None
     window, rate = days[a - 1 : end + 1], x[a - 1 : end + 1]
-    ledgers: list[tuple[Account, list[Txn]]] = []
+    played: list[Values] = []
+    cash = Values.zeros(len(days))
+    accounts = list(accounts)
     for account in accounts:
         mine = [t for t in txns if t.account_id == account.id]
         v = parts[account.id]
-        rows = untouched_ledger(account, mine, v, days, price_of, a, end, taxes[account.id])
-        ledgers.append((account, rows))
-
-    def play(share: FloatArray) -> tuple[FloatArray, FloatArray]:
-        """The value and the flows with this ``share`` of each day's account fees."""
-        played: list[Values] = []
-        for account, rows in ledgers:
-            cut = [
-                replace(t, amount=(t.amount or 0.0) * share[(t.day - window[0]).days])
-                if t.kind == "fee" and t.day <= window[-1]
-                else t
-                for t in rows
-            ]
-            played.append(perf.securities(account, cut, window, price_of, rate))
-        return perf.in_view(perf.together(played, len(window)), rate, view)
-
-    value, flow = play(np.ones(len(window)))
+        rows, alike = untouched_ledger(account, mine, v, days, price_of, a, end, taxes[account.id])
+        played.append(perf.securities(account, rows, window, price_of, rate))
+        for t in alike:
+            for currency, amount in book.cash_moves(t):
+                (cash.ils if currency == "ILS" else cash.usd)[(t.day - days[0]).days :] += amount
+    value, flow = perf.in_view(perf.together(played, len(window)), rate, view)
     if value[0] <= EMPTY:
         return None
-    fees = np.zeros(len(window))
-    for t in (t for _, rows in ledgers for t in rows if t.kind == "fee" and t.day <= window[-1]):
-        i = (t.day - window[0]).days
-        fees[i] += (t.amount or 0.0) * _in_view(t.currency, rate[i], view)
-    if fees.any():
-        # A fee is of the whole account, which later deposits made larger than what was left.
-        together = perf.together((parts[account.id] for account, _ in ledgers), len(days))
-        real = perf.in_view(together, x, view)[0][a - 1 : end + 1]
-        share = np.ones(len(window))
-        for _ in range(FEE_PASSES):
-            share = np.divide(
-                value + fees * share,
-                real + fees,
-                out=np.ones(len(window)),
-                where=(fees > 0) & (real > EMPTY),
-            )
-            value, flow = play(share)
     returns = perf.daily_returns(value, flow)
     returns[0] = 0.0  # the day it is taken at its value
-    out = np.full(len(days), np.nan)
-    out[a - 1 : end + 1] = np.cumprod(1.0 + returns)
-    return out
+    growth = np.full(len(days), np.nan)
+    growth[a - 1 : end + 1] = np.cumprod(1.0 + returns)
+    real = perf.together((parts[account.id] for account in accounts), len(days))
+    value, flow = perf.in_view(real, x, view)
+    return Pool(float(value[a - 1]), flow, growth, perf.in_view(cash, x, view)[0])
 
 
 # Evidence
