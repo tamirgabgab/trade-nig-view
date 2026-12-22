@@ -56,7 +56,7 @@ router = APIRouter(tags=["today"])
 DAY = 86_400.0
 #: The movers shown: the largest moves of the watchlists' symbols, and of the holdings.
 MOVERS = 8
-FIRED_KINDS = frozenset({"alert", "watcher", "follow_up"})
+FIRED_KINDS = frozenset({"alert", "watcher", "follow_up", "portfolio"})
 
 
 class AccountFill(BaseModel):
@@ -140,7 +140,9 @@ class PortfolioDay(BaseModel):
 class TodayResponse(BaseModel):
     since: float = Field(description="The boundary used (UTC s): `since`, or a day ago")
     now: float
-    fired: list[Message] = Field(description="Alerts, watchers and follow-ups after `since`")
+    fired: list[Message] = Field(
+        description="Alerts, watchers, follow-ups and the portfolio's rules after `since`"
+    )
     accounts: list[AccountDay]
     journal: list[ClosedDecision] = Field(description="Outcomes the journal learnt after `since`")
     calendar: list[CalendarEventOut] = Field(description="Today's and tomorrow's")

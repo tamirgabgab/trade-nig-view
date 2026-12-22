@@ -1658,6 +1658,14 @@ class Notifications(BaseModel):
     inbox_days: int = Field(default=30, ge=1, le=365)
 
 
+#: The portfolio's rules (RM4, ADR 0227): Risk's five warnings, the drift from the targets, the US
+#: assets against $60,000 and the ledger's health.
+GuardRule = Literal[
+    "holding", "currency", "sector", "var_share", "top5", "drift", "us_assets", "health"
+]
+GUARD_RULES: tuple[GuardRule, ...] = get_args(GuardRule)
+
+
 class PortfolioSettings(BaseModel):
     """Settings > Portfolio (XY14 and XY15, ADR 0194): the real portfolio's rebalancing plan and
     its risk warnings, and the capital gain's base, shown in Settings > Tax (RM0, ADR 0216) with
@@ -1694,6 +1702,18 @@ class PortfolioSettings(BaseModel):
     warn_sector_pct: float = Field(default=40.0, gt=0, le=100)
     warn_var_share_pct: float = Field(default=30.0, gt=0, le=100)
     warn_top5_pct: float = Field(default=60.0, gt=0, le=100)
+    #: And, with targets, a group this many points of a percent from its own (RM4).
+    warn_drift_pct: float = Field(default=5.0, gt=0, le=100)
+    #: The rules that write to the notification centre when crossed, and speak again only once
+    #: they were this many points below their threshold.
+    guard_rules: list[GuardRule] = Field(
+        default_factory=lambda: list[GuardRule](["holding", "us_assets", "health"])
+    )
+    guard_band_pct: float = Field(default=1.0, ge=0, le=20)
+    #: A Telegram message too: that a rule was crossed, and nothing of the portfolio.
+    guard_telegram: bool = False
+    #: A balance or a price typed by hand is old after this many days.
+    typed_days: int = Field(default=90, ge=1, le=3650)
 
 
 class AppSettings(BaseModel):

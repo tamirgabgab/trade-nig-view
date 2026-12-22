@@ -562,7 +562,7 @@ class ResearchAgent:
             }
         )
         if run.nightly and out and q.agent_telegram and self._notifier is not None:
-            self._notifier.enqueue_agent(f"agent:{run.id}", telegram_text(run, out))
+            self._notifier.enqueue_text(f"agent:{run.id}", telegram_text(run, out))
         tick(1.0)
         return run
 

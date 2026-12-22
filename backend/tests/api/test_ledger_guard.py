@@ -1,0 +1,242 @@
+"""RM4 (ADR 0227): the daily check through the app: one message in the notification centre and on
+Today, nothing of the portfolio in Telegram's, the US assets, the idle cash and the ledger's
+health."""
+
+from __future__ import annotations
+
+import json
+from datetime import UTC, date, datetime, timedelta
+from typing import Any
+
+import pytest
+from fastapi.testclient import TestClient
+
+from app.data.corporate_actions import Event
+from app.data.trading_calendar import nyse_last_close
+from app.errors import DataUnavailableError
+from app.models.settings import GUARD_RULES
+from app.models.symbols import SymbolInfo
+
+SESSION = datetime.fromtimestamp(nyse_last_close(datetime.now(UTC).timestamp()), UTC).date()
+
+
+@pytest.fixture(autouse=True)
+def _no_yahoo(monkeypatch: pytest.MonkeyPatch) -> None:
+    _yahoo(monkeypatch, [])
+
+
+def _yahoo(monkeypatch: pytest.MonkeyPatch, events: list[Event] | None) -> None:
+    """Yahoo's corporate actions of every symbol; None: it does not answer."""
+
+    def actions(_: object, info: SymbolInfo, start: date, end: date) -> tuple[list[Event], date]:
+        if events is None:
+            raise DataUnavailableError("Yahoo is paused")
+        return events, end
+
+    monkeypatch.setattr("app.data.bar_service.BarService.yahoo_actions", actions)
+
+
+def _account(
+    client: TestClient, kind: str = "brokerage", currency: str = "ILS", name: str = "A"
+) -> int:
+    made = client.post(
+        "/api/ledger/accounts", json={"name": name, "currency": currency, "kind": kind}
+    )
+    assert made.status_code == 201, made.text
+    return int(made.json()["id"])
+
+
+def _add(client: TestClient, account: int, **body: object) -> None:
+    made = client.post("/api/ledger/transactions", json={"account_id": account, **body})
+    assert made.status_code == 201, made.text
+
+
+def _get(client: TestClient, path: str) -> Any:
+    got = client.get(f"/api/ledger/{path}")
+    assert got.status_code == 200, got.text
+    return got.json()
+
+
+def _brokerage(client: TestClient) -> int:
+    """5,000 shekels in, 10 AAA bought for $1,010 at the day's rate (a dollar deposit first)."""
+    a = _account(client)
+    _add(client, a, kind="deposit", currency="ILS", amount=5000, day="2026-01-26")
+    _add(client, a, kind="deposit", currency="USD", amount=1010, day="2026-01-26")
+    _add(client, a, kind="buy", currency="USD", symbol="AAA", units=10, price=101, day="2026-01-26")
+    return a
+
+
+def _settings(client: TestClient, **portfolio: object) -> None:
+    doc = client.get("/api/settings").json()
+    doc["settings"]["portfolio"] |= portfolio
+    body = {"revision": doc["revision"], "settings": doc["settings"]}
+    put = client.put("/api/settings", json=body)
+    assert put.status_code == 200, put.text
+
+
+def _check(client: TestClient) -> int:
+    done = client.post("/api/ledger/guard/check")
+    assert done.status_code == 200, done.text
+    return int(done.json()["messages"])
+
+
+def _messages(client: TestClient) -> list[Any]:
+    return [m for m in client.get("/api/inbox").json()["messages"] if m["kind"] == "portfolio"]
+
+
+def _rule(client: TestClient, name: str) -> Any:
+    return next(c for c in _get(client, "risk")["checks"] if c["rule"] == name)
+
+
+def test_a_crossed_rule_is_told_once_in_the_centre_and_on_today(client: TestClient) -> None:
+    _brokerage(client)
+    _settings(client, guard_rules=["holding"])
+    before = _rule(client, "holding")
+    assert (before["fired"], before["speaks"], before["told"]) == (True, True, None)
+    assert before["again_below"] == pytest.approx(0.19)
+    assert _check(client) == 1
+    (message,) = _messages(client)
+    assert message["title"] == "Portfolio: One holding above 20.00%"
+    assert message["body"].startswith("AAA ")
+    assert message["link"] == {"view": "portfolio", "tab": "risk", "symbol": None, "settings": None}
+    assert [m["title"] for m in client.get("/api/today").json()["fired"]] == [message["title"]]
+    assert _rule(client, "holding")["told"] == SESSION.isoformat()
+    assert _get(client, "risk")["checked"] == SESSION.isoformat()
+    assert _check(client) == 0
+    assert len(_messages(client)) == 1
+    # Raised above the holding's share, the rule is armed again, and lowered it speaks anew. The
+    # same session, rule and item: the centre keeps the one message.
+    _settings(client, warn_holding_pct=90)
+    assert _check(client) == 0
+    assert _rule(client, "holding")["told"] is None
+
+
+def test_at_first_only_the_three_that_matter_speak(client: TestClient) -> None:
+    _brokerage(client)  # one holding, one sector, all of the five largest: every rule is above
+    client.put(
+        "/api/ledger/targets/asset_type",
+        json={"weights": {"Stocks": 100}, "active": True},
+    )
+    _check(client)
+    titles = " ".join(m["title"] for m in _messages(client))
+    assert "One holding" in titles
+    assert "The ledger needs a look" in titles  # the test bars are old
+    assert not [w for w in ("currency", "sector", "five", "target", "VaR") if w in titles]
+    _settings(client, guard_rules=list(GUARD_RULES), warn_top5_pct=30)
+    _check(client)
+    titles = " ".join(m["title"] for m in _messages(client))
+    assert "The five largest holdings above 30.00% together" in titles
+    assert "A group more than 5.00% from its target" in titles
+
+
+def test_telegram_is_off_and_when_on_says_nothing_of_the_portfolio(
+    client: TestClient, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    sent: list[tuple[str, str]] = []
+
+    def enqueue(_: object, key: str, text: str) -> None:
+        sent.append((key, text))
+
+    monkeypatch.setattr("app.notify.service.Notifier.enqueue_text", enqueue)
+    secret = _account(client, name="Zanzibar 98765")
+    _add(client, secret, kind="deposit", currency="USD", amount=98765, day="2026-01-26")
+    _add(client, secret, kind="buy", currency="USD", symbol="AAA", units=900, price=101,
+         day="2026-01-26")  # fmt: skip
+    assert _check(client) == 3  # one holding, the US assets, the ledger (old bars)
+    assert sent == []
+    _settings(client, guard_telegram=True, guard_rules=[])
+    assert _check(client) == 0
+    _settings(client, guard_rules=["holding", "us_assets", "health"])
+    assert _check(client) == 3
+    ((key, text),) = sent
+    assert text == "ChartLab: 3 portfolio rules were crossed. Open ChartLab to see."
+    assert key.startswith(f"guard:{SESSION}:")
+
+
+def test_the_us_assets_follow_the_country_the_user_set(client: TestClient) -> None:
+    a = _account(client, currency="USD")
+    _add(client, a, kind="deposit", currency="USD", amount=100_000, day="2026-01-26")
+    _add(client, a, kind="buy", currency="USD", symbol="AAA", units=700, price=101,
+         day="2026-01-26")  # fmt: skip
+    risk = _get(client, "risk")
+    us = risk["us_assets"]
+    (line,) = us["lines"]
+    assert (line["symbol"], line["checked"]) == ("AAA", False)
+    assert us["total"] == pytest.approx(line["value"])
+    assert us["limit"] == 60_000
+    assert us["cash"] == 0
+    rule = _rule(client, "us_assets")
+    assert rule["value"] == pytest.approx(us["total"])
+    assert (rule["threshold"], rule["again_below"]) == (60_000, 57_000)
+    terms = {"us_broker": True}
+    assert client.put(f"/api/ledger/accounts/{a}/terms", json=terms).status_code == 204
+    assert _get(client, "terms")[str(a)]["us_broker"] is True
+    marked = _get(client, "risk")["us_assets"]
+    assert marked["cash"] == pytest.approx(100_000 - 70_700)
+    assert marked["total"] == pytest.approx(us["total"])  # the cash is not in the sum
+    issuer = {"kind": "fund", "country": "other"}
+    assert client.put("/api/ledger/securities", json={"AAA": issuer}).is_success
+    assert _get(client, "risk")["us_assets"]["lines"] == []
+
+
+def test_the_idle_cash_and_what_a_year_of_it_would_earn(e2e_client: TestClient) -> None:
+    client = e2e_client
+    a = _account(client)
+    _add(client, a, kind="deposit", currency="ILS", amount=5000, day="2026-01-26")
+    fund = _account(client, "study_fund", name="Fund")
+    _add(client, fund, kind="balance", currency="ILS", amount=100_000, day="2026-01-26")
+    risk = _get(client, "risk")
+    idle = risk["idle_cash"]
+    assert idle["ils"] == pytest.approx(5000)  # the fund's own cash is not the user's to invest
+    assert idle["usd"] == pytest.approx(0)
+    total = _get(client, "allocation")["total"]
+    assert total == pytest.approx(105_000)
+    assert idle["weight"] == pytest.approx(5000 / total)
+    series = client.get("/api/macro/series/boi_rate").json()
+    assert idle["rate"] == pytest.approx(series["points"][-1]["value"] / 100)
+    assert idle["earns"] == pytest.approx(5000 * idle["rate"])
+
+
+def test_the_health_lists_what_to_fix_and_reads_no_split_itself(
+    client: TestClient, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    a = _brokerage(client)
+    _add(client, a, kind="buy", currency="USD", symbol="NOBARS", units=1, price=50,
+         day="2026-01-27")  # fmt: skip
+    got = _get(client, "health")
+    assert got["checked"] is None
+    kinds = {(i["kind"], i["symbol"] or i["currency"]) for i in got["issues"]}
+    assert kinds == {("stale_price", "AAA"), ("no_price", "NOBARS"), ("cash", "USD")}
+    day = date(2026, 1, 28)
+    _yahoo(monkeypatch, [Event("split", day, 2.0), Event("dividend", day, 0.1)])
+    assert "split" not in {i["kind"] for i in _get(client, "health")["issues"]}
+    _check(client)
+    splits = [i for i in _get(client, "health")["issues"] if i["kind"] == "split"]
+    assert {(i["account_id"], i["day"], i["ratio"]) for i in splits} == {(a, "2026-01-28", 2.0)}
+    # Yahoo not answering keeps what the last check read; the split typed is no issue any more.
+    _yahoo(monkeypatch, None)
+    _check(client)
+    assert "AAA" in {i["symbol"] for i in _get(client, "health")["issues"] if i["kind"] == "split"}
+    _add(client, a, kind="split", currency="USD", symbol="AAA", ratio=2, day="2026-01-28")
+    assert "AAA" not in {
+        i["symbol"] for i in _get(client, "health")["issues"] if i["kind"] == "split"
+    }
+
+
+def test_the_check_reads_the_ledger_as_of_the_session(client: TestClient) -> None:
+    """A buy dated after the session is the next check's."""
+    a = _account(client)
+    ahead = (SESSION + timedelta(days=1)).isoformat()
+    _add(client, a, kind="deposit", currency="USD", amount=1010, day=ahead)
+    _add(client, a, kind="buy", currency="USD", symbol="AAA", units=10, price=101, day=ahead)
+    assert _check(client) == 0
+    state = json.loads(client.app.state.ledger.guard_state())  # type: ignore[attr-defined]
+    assert state == {"checked": SESSION.isoformat(), "told": {}, "splits": {}}
+
+
+def test_an_empty_ledger_has_no_issue_and_no_message(client: TestClient) -> None:
+    assert _check(client) == 0
+    assert _get(client, "health")["issues"] == []
+    risk = _get(client, "risk")
+    assert risk["idle_cash"]["weight"] == 0
+    assert not [c for c in risk["checks"] if c["fired"]]

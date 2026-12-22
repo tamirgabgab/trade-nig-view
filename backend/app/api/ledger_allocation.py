@@ -1,6 +1,5 @@
 """``/api/ledger`` - the real portfolio's allocation, targets and rebalancing plan (XY14), and its
-risk, income and tax by year (XY15), ADR 0194 (``app.ledger.allocation``, ``risk``, ``income`` and
-``tax``).
+income and tax by year (XY15), ADR 0194 (``app.ledger.allocation``, ``income`` and ``tax``).
 
 The plan is computed and returned, nothing more: no endpoint here writes a trade, and nothing is
 sent anywhere (CLAUDE.md §10). Personal, as the ledger: Claude reads them only with XY16's
@@ -17,7 +16,6 @@ from http import HTTPStatus
 from typing import Annotated, Literal, cast
 from zoneinfo import ZoneInfo
 
-import numpy as np
 from fastapi import APIRouter, Depends, Path, Query, Request, Response
 from pydantic import BaseModel, ConfigDict, Field
 
@@ -35,7 +33,6 @@ from app.ledger import allocation as alloc
 from app.ledger import book, income, tax
 from app.ledger import bought_back as bb
 from app.ledger import performance as perf
-from app.ledger import risk as rk
 from app.ledger import securities as secs
 from app.ledger.allocation import Dimension, Mode
 from app.ledger.book import Currency
@@ -43,7 +40,6 @@ from app.macro.service import MacroService
 from app.models.planner import IssuerIn, LossSettings
 from app.models.settings import AppSettings
 from app.models.synthetic import is_pair
-from app.planner.deposits import EPOCH
 from app.settings_live import LiveSettings
 from app.storage.ledger import LedgerStore, TermsRow
 
@@ -78,6 +74,7 @@ class LedgerTermsIn(BaseModel):
     tax_withheld: bool | None = Field(
         default=None, description="Its broker withholds Israel's tax; None: by its currency"
     )
+    us_broker: bool = Field(default=False, description="A US broker holds it (RM4)")
 
 
 class LedgerTerms(LedgerTermsIn):
@@ -174,47 +171,6 @@ class LedgerPlan(BaseModel):
     unfilled: list[LedgerUnfilled]
     before: list[LedgerGroup]
     after: list[LedgerGroup]
-    warnings: list[str]
-
-
-class LedgerRiskLine(BaseModel):
-    name: str
-    value: float
-    weight: float
-    normal: float = Field(description="Its part of the Normal VaR (a fraction of the covered)")
-    historical: float = Field(description="Its part of the FHS VaR")
-
-
-class LedgerExcluded(BaseModel):
-    name: str
-    value: float
-    reason: str
-
-
-class LedgerCheck(BaseModel):
-    rule: rk.Rule
-    name: str | None
-    value: float | None
-    threshold: float
-    over: list[str]
-    fired: bool
-
-
-class LedgerRisk(BaseModel):
-    level: float
-    covered: float = Field(description="Shekels measured (riskless cash included)")
-    riskless: float
-    periods: int
-    start: date | None
-    end: date | None
-    var_normal: float | None
-    es_normal: float | None
-    var_historical: float | None
-    es_historical: float | None
-    lines: list[LedgerRiskLine]
-    excluded: list[LedgerExcluded]
-    checks: list[LedgerCheck]
-    note: str | None
     warnings: list[str]
 
 
@@ -337,10 +293,16 @@ def israel_today() -> date:
 
 
 class Today:
-    """The real accounts' positions on the last day, and what they were built from."""
+    """The real accounts' positions on the last day, and what they were built from; ``day``: as
+    the ledger and the closes of that day have them (the guard's, RM4)."""
 
     def __init__(
-        self, store: LedgerStore, universe: Universe, service: BarService, macro: MacroService
+        self,
+        store: LedgerStore,
+        universe: Universe,
+        service: BarService,
+        macro: MacroService,
+        day: date | None = None,
     ) -> None:
         self.accounts = engine_accounts(store)
         self.names = {a.id: a.name for a in store.accounts()}
@@ -348,7 +310,9 @@ class Today:
         self.txns = [t for t in store.transactions() if t.account_id in real]
         self.universe = universe
         #: The day a sale tried out is made on, and whose tax year it is in.
-        self.day = israel_today()
+        self.day = israel_today() if day is None else day
+        if day is not None:
+            self.txns = [t for t in self.txns if t.day <= day]
         end = max([self.day, *(t.day for t in self.txns)])  # a day typed ahead is reached too
         self.days = perf.calendar(min((t.day for t in self.txns), default=end), end)
         self.market: Market = market(store, universe, service, macro, self.days)
@@ -646,55 +610,6 @@ def rebalancing_plan(
 
 
 # Risk (XY15)
-
-
-@router.get("/risk", response_model=LedgerRisk)
-def portfolio_risk(
-    store: Store, universe: Symbols, service: Bars, macro: Macro, settings: Settings
-) -> LedgerRisk:
-    """VaR and ES of today's positions in shekels, each holding's part, and the warnings."""
-    today = Today(store, universe, service, macro)
-    fx = today.market.fx
-    fx_prices = None
-    if fx is not None and len(fx.days):
-        days = (fx.days + EPOCH.toordinal()).astype(np.int64)
-        fx_prices = perf.Prices(days, fx.values, fx.values, "ILS")
-    s, q = settings.portfolio, settings.quant
-    got = rk.risk(
-        today.lines,
-        today.market.price_of,
-        fx_prices,
-        s.var_level_pct / 100,
-        q.cov_window,
-        q.cov_estimator,
-        q.ewma_lambda,
-    )
-    thresholds: dict[rk.Rule, float] = {
-        "holding": s.warn_holding_pct / 100,
-        "currency": s.warn_currency_pct / 100,
-        "sector": s.warn_sector_pct / 100,
-        "var_share": s.warn_var_share_pct / 100,
-        "top5": s.warn_top5_pct / 100,
-    }
-    return LedgerRisk(
-        level=got.level,
-        covered=got.covered,
-        riskless=got.riskless,
-        periods=got.periods,
-        start=got.start,
-        end=got.end,
-        var_normal=got.var_normal,
-        es_normal=got.es_normal,
-        var_historical=got.var_historical,
-        es_historical=got.es_historical,
-        lines=[LedgerRiskLine(**asdict(x)) for x in got.lines],
-        excluded=[LedgerExcluded(name=n, value=v, reason=r) for n, v, r in got.excluded],
-        checks=[
-            LedgerCheck(**asdict(c), fired=c.fired) for c in rk.checks(today.lines, got, thresholds)
-        ],
-        note=got.note,
-        warnings=today.warnings,
-    )
 
 
 # Income and tax by year (XY15)

@@ -474,8 +474,9 @@ PORTFOLIO: dict[str, Tool] = {
         Tool(
             "portfolio_risk",
             "The real portfolio's one-day VaR and ES (normal and historical, fractions of the "
-            "covered value), each holding's part, what is left out, and the five warnings with "
-            "their numbers against their thresholds.",
+            "covered value), each holding's part, what is left out, the rules with their numbers "
+            "against their thresholds, the US assets in dollars against $60,000 (US estate tax; "
+            "`checked` false: the country is the app's suggestion) and the idle cash.",
             NoParams,
             "GET /ledger/risk",
         ),

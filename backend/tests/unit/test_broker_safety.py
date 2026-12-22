@@ -190,6 +190,22 @@ def test_no_claude_tool_reads_the_ledger_while_the_switch_is_off() -> None:
     assert len(sources) > 10
 
 
+def test_no_claude_tool_reads_the_notification_centre_or_today() -> None:
+    """RM4's messages name a holding, and Today shows them: no tool of the chat, the MCP server or
+    the catalogue (with the switch off or on), no proposal and no skill names either endpoint."""
+    named = re.compile(r"/inbox\b|/today\b|app\.storage\.inbox|app\.api\.today")
+    endpoints = {*catalog.ALLOWED, *(t.endpoint for t in catalog.PORTFOLIO.values())}
+    assert not [e for e in endpoints if named.search(e)]
+    sources = [
+        *(REPO_ROOT / "backend" / "app" / "assistant").glob("*.py"),
+        *(REPO_ROOT / "backend" / "app" / "tools").glob("*.py"),
+        *(REPO_ROOT / ".claude" / "skills").rglob("*.py"),
+        *(REPO_ROOT / ".claude" / "skills").rglob("*.md"),
+    ]
+    assert [f.name for f in sources if named.search(f.read_text(encoding="utf-8"))] == []
+    assert len(sources) > 10
+
+
 def test_no_claude_tool_reads_a_tracked_plan() -> None:
     """TY10's tracked plans (a plan against the user's actual balances) are personal: no tool of
     the chat, the MCP server or the catalogue (with the switch off or on), no proposal and no skill
