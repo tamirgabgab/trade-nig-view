@@ -9,7 +9,7 @@ import {
   openDetails,
   openTab,
 } from './fixtures.ts';
-import { LEDGER_CSV, seedLedger } from './ledgerSeed.ts';
+import { LEDGER_CSV, seedLedger, seedYearEnd } from './ledgerSeed.ts';
 
 /** The roles a user acts on: their accessible names are what the guide must explain. */
 const ROLES = new Set([
@@ -545,7 +545,8 @@ async function walkPortfolio(page: Page, collect: Collect): Promise<void> {
   const region = page.getByRole('region', { name: 'Portfolio', exact: true });
   await region.getByText(/add an account, then type its transactions/).waitFor();
   await collect('Portfolio: empty');
-  await seedLedger(page);
+  // RM2: with a year with a gain and a holding at a loss, for the year-end list's line.
+  await seedYearEnd(page, await seedLedger(page));
   try {
     // An account added in its dialog refreshes the page with the seeded one.
     await region.getByRole('button', { name: 'Add account' }).first().click();
@@ -584,11 +585,8 @@ async function walkPortfolio(page: Page, collect: Collect): Promise<void> {
     await collect('Portfolio: import preview');
     await page.keyboard.press('Escape');
     // XY13: a holding's own prices, the Performance tab, and the Pension's basket.
-    await region
-      .getByRole('button', { name: /^Prices of / })
-      .first()
-      .click();
-    await page.getByRole('dialog', { name: /^Prices of / }).waitFor();
+    await region.getByRole('button', { name: 'Prices of NOBARS.TA' }).click();
+    await page.getByRole('dialog', { name: 'Prices of NOBARS.TA' }).waitFor();
     await collect('Portfolio: prices of a symbol with no bars');
     await page.keyboard.press('Escape');
     // RM1: a sale tried out, in units and for an amount.
@@ -625,6 +623,7 @@ async function walkPortfolio(page: Page, collect: Collect): Promise<void> {
     await collect('Portfolio: risk');
     await region.getByRole('tab', { name: 'Income & tax' }).click();
     await region.getByRole('form', { name: 'Loss carried from before the ledger' }).waitFor();
+    await region.getByRole('checkbox', { name: /^Count MSFT/ }).waitFor();
     await collect('Portfolio: income and tax');
     await region.getByRole('tab', { name: 'Net worth' }).click();
     await region.getByRole('table', { name: 'Net worth today' }).waitFor();

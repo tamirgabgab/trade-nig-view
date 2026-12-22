@@ -257,8 +257,7 @@ export function PlannerWithdrawResults({
         <p className={styles.note}>
           The tax is each lot’s own: the lots are the Market tab’s deposits, sold first in, first
           out within each asset, so there are no bounds. That order is the rule for identical
-          securities (Income Tax Circular 22/2002; no current text found, kept by the user’s
-          choice); a model, not tax advice.
+          securities (regulation 5 of the 2002 regulations); a model, not tax advice.
         </p>
       )}
       {result.reversed !== null && (

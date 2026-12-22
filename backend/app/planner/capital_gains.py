@@ -85,11 +85,8 @@ _F1399 = (
     "https://www.gov.il/BlobFolder/service/reporting-and-payment-2025-annual-tax-report-for-"
     "individuals/he/Service_Pages_Income_tax_annual-report-2026_itc1399y-acc.pdf"
 )
-_C22 = (
-    "https://www.gov.il/BlobFolder/policy/income-tax-professional-inst-22-2002/he/"
-    "Policy_IncomeTaxInst_hoz22-2002.pdf"
-)
 _LAW = "https://www.btl.gov.il/Laws1/02_0103_000000.pdf"
+_REGS = "https://www.btl.gov.il/Laws1/02_0103_100223.pdf"
 _B26 = (
     "https://www.gov.il/BlobFolder/generalpage/income-tax-monthly-deductions-booklet/he/"
     "generalInformation_income-tax-monthly-deductions-booklet_monthly-deductions-booklet-2026.pdf"
@@ -182,10 +179,13 @@ RULES: tuple[Rule, ...] = (
     ),
     Rule(
         "fifo",
-        "Identical securities are sold first in, first out, each purchase a layer of its own",
-        "Income Tax Circular 22/2002, 1.5.1 (written for the 2003 reform; no current text found)",
-        _C22,
-        verified=False,
+        "Identical securities bought at different dates are sold in the order they were bought, "
+        "unless the seller proves to the assessing officer the purchase day and the original "
+        "price of a certain one",
+        "Income Tax Regulations (the capital gain on the sale of a security traded on an "
+        "exchange), 2002, regulation 5, the National Insurance Institute's copy",
+        _REGS,
+        "2026-12-22",
     ),
     Rule(
         "surtax",

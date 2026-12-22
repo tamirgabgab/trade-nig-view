@@ -17,7 +17,7 @@ import { SegmentedControl } from '../components/SegmentedControl.tsx';
 import { usePresence, type OverlayAttrs } from '../components/usePresence.ts';
 import planner from '../planner/Planner.module.css';
 import { useUiStore, type SaleOf } from '../store/uiStore.ts';
-import { holdingId, money, sellable, sign, unitsText } from './ledgerView.ts';
+import { holdingId, money, nearSale, sellable, sign, unitsText } from './ledgerView.ts';
 import { NotComputed } from './NotComputed.tsx';
 import styles from './Portfolio.module.css';
 import { useTaxKey } from './useTaxKey.ts';
@@ -159,6 +159,8 @@ function SaleForm({ of, attrs }: { of: SaleOf; attrs: OverlayAttrs }) {
   );
 }
 
+type Line = readonly [string, (t: LedgerSaleTax) => string];
+
 /** What stays, today beside January; the tax not known (a lot with no shekel cost), neither is it. */
 function WhatStays({ sale }: { sale: LedgerSale }) {
   const { now, january } = sale;
@@ -179,11 +181,20 @@ function WhatStays({ sale }: { sale: LedgerSale }) {
   ];
   const split = years.some((t) => t.dividends !== 0 || (t.surtax ?? 0) !== 0);
   const used = parts.filter(([, part]) => split && years.some((t) => part(t) !== 0));
-  const lines: readonly (readonly [string, (t: LedgerSaleTax) => string])[] = [
+  const counted = sale.bought_back !== 'exclude';
+  const near = nearSale(sale.bought_back_days);
+  const risk: Line[] = counted
+    ? [
+        [`Loss at risk: bought again ${near}`, (t) => ils(t.at_risk)],
+        ['Tax it adds if that loss is refused', (t) => owed(t.tax_without)],
+      ]
+    : [[`Loss not counted: bought again ${near}`, (t) => ils(t.at_risk)]];
+  const lines: readonly Line[] = [
     ['Proceeds', () => ils(sale.gross_ils)],
     ['Fee', () => ils(sale.fee_ils)],
     ['Tax it adds', (t) => owed(t.tax)],
     ...used.map(([label, part]) => [label, (t: LedgerSaleTax) => owed(part(t))] as const),
+    ...(years.some((t) => t.at_risk > 0) ? risk : []),
     ['What stays', (t) => ils(t.net)],
     ['Loss left to carry on', (t) => ils(t.carried_out)],
   ];
@@ -230,6 +241,17 @@ function WhatStays({ sale }: { sale: LedgerSale }) {
           `In January the same sale leaves ${ils(Math.abs(more))} ${more > 0 ? 'more' : 'less'}. `}
         January is at the same price, dollar rate and index, with this year’s unused loss.
       </p>
+      {!sale.exempt && (
+        <p className={styles.note}>
+          {sale.lots.some((lot) => (lot.taxable ?? 0) < 0) &&
+            sale.bought_back !== 'count' &&
+            `Buying ${sale.symbol} again ${near} ${
+              counted ? 'puts its loss at risk' : 'leaves its loss out'
+            } too. `}
+          {sale.late &&
+            'A sale today may settle only in January: ask your bank which year it reports it in.'}
+        </p>
+      )}
     </>
   );
 }

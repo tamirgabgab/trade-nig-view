@@ -3,15 +3,16 @@ in the ledger, and what neither ever does: write."""
 
 from __future__ import annotations
 
-from datetime import UTC, date, datetime
+from datetime import date
 from typing import Any
 
 import pytest
 from fastapi.testclient import TestClient
 
+from app.api.ledger_allocation import israel_today
 from app.errors import DataUnavailableError
 
-TODAY = datetime.now(UTC).date()
+TODAY = israel_today()
 
 
 def _account(client: TestClient, kind: str = "brokerage", name: str = "A") -> int:

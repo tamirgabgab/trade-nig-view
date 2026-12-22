@@ -1,4 +1,4 @@
-import { screen, waitFor } from '@testing-library/react';
+import { act, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 
 import { emptyToday, renderWithQuery, stubApi } from '../test/render.tsx';
@@ -103,6 +103,83 @@ test('Mark all as seen moves the boundary to the response time, and asks from it
   expect(useSettingsStore.getState().general.todaySeen).toBe(DAY.now);
   await waitFor(() => {
     expect(asked).toContain(`?since=${String(DAY.now)}`);
+  });
+});
+
+describe('the year-end line (RM2)', () => {
+  let lists = 0;
+  beforeEach(() => {
+    lists = 0;
+    vi.useFakeTimers({ toFake: ['Date', 'setInterval', 'clearInterval'] });
+  });
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+  const show = async (day: string, days_left: number, lines: unknown[]) => {
+    vi.setSystemTime(new Date(`${day}T12:00:00`));
+    stubApi({
+      '/api/today': { body: DAY },
+      '/api/ledger/year-end': () => {
+        lists += 1;
+        return Promise.resolve(Response.json({ lines, days_left }));
+      },
+    });
+    renderWithQuery(<TodayPage className={undefined} />);
+    await screen.findByRole('group', { name: 'Journal · 0' });
+  };
+
+  test.each(['2026-11-30', '2027-01-01'])('not on %s, and nothing is asked', async (day) => {
+    await show(day, 31, [{}, {}]);
+    expect(screen.queryByText(/lower this year's tax/)).toBeNull();
+    expect(lists).toBe(0);
+  });
+
+  test('on 1 December it counts the holdings and the days, and opens the list', async () => {
+    await show('2026-12-01', 30, [{}, {}, {}]);
+    const line = await screen.findByRole('button', { name: /lower this year's tax/ });
+    expect(line).toHaveTextContent(
+      "3 holdings at a loss would lower this year's tax if sold by 31 December: 30 days left",
+    );
+    await userEvent.click(line);
+    expect(useUiStore.getState()).toMatchObject({
+      view: 'portfolio',
+      pageTabs: { portfolio: 'income' },
+    });
+  });
+
+  test('31 December is the last day', async () => {
+    await show('2026-12-31', 0, [{}]);
+    expect(await screen.findByText(/: the last day$/)).toHaveTextContent(/^1 holding at a loss/);
+  });
+
+  test('a page left open is asked again when the day turns, and only then', async () => {
+    await show('2026-12-30', 1, [{}]);
+    expect(await screen.findByText(/: 1 day left$/)).toBeInTheDocument();
+    const minute = () => {
+      act(() => {
+        vi.advanceTimersByTime(60_000);
+      });
+    };
+    minute();
+    expect(lists).toBe(1);
+    vi.setSystemTime(new Date('2026-12-31T00:00:30'));
+    minute();
+    // vi's: the page's own waitFor polls with the interval that is faked here.
+    await vi.waitFor(() => {
+      expect(lists).toBe(2);
+    });
+    vi.setSystemTime(new Date('2027-01-01T00:00:30'));
+    minute();
+    expect(screen.queryByText(/lower this year's tax/)).toBeNull();
+    expect(lists).toBe(2);
+  });
+
+  test('with nothing to save there is no line', async () => {
+    await show('2026-12-31', 0, []);
+    await waitFor(() => {
+      expect(lists).toBe(1);
+    });
+    expect(screen.queryByText(/lower this year's tax/)).toBeNull();
   });
 });
 

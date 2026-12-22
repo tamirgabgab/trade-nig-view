@@ -71,8 +71,25 @@ $$
 | $H$ | the surtax's yearly threshold | ₪721,560 in 2025 to 2027 |
 | $P$ | the sale's proceeds less its fee | ₪ |
 
+**The year-end list** turns this over: a holding at a loss saves $-\text{tax}(s)$ when all of it is sold, and the checked
+ones together are one $s$. A loss is **at risk** by the share of the sold units whose symbol was bought again near the
+sale:
+
+$$
+\text{at risk} = L \cdot \min(1, B / U)
+$$
+
+| Symbol | Meaning | Units / typical range |
+|---|---|---|
+| $L$ | the taxable loss of the units sold at a loss | ₪ |
+| $U$ | those units | units |
+| $B$ | the units bought within the days of Settings › Tax before or after the sale, in any account, and still held after it; not what is left of the purchase being sold | units |
+
 ## Defaults
 
+- **A loss bought back:** within 7 days before or after the sale; counted and marked (By the law), counted (Lenient) or
+  not counted (Strict).
+- **The year-end list** shows a saving of at least ₪100 that is above the sale's fee.
 - **The surtax:** not counted until a yearly income is typed (Settings › Tax), and then for this year only.
 - **VaR level:** 95 % (Settings › Portfolio, 80 to 99.9).
 - **Warnings** (Settings › Portfolio): one holding above 20 %, one currency above 70 %, one sector above 40 %, one
@@ -112,6 +129,11 @@ nothing back, so ₪4,000 of the gain are taxed: **₪1,000**.
 **A sale after a loss.** This year already lost ₪4,000 in sales. A sale with a taxable gain of ₪10,000 and ₪29,990
 after its fee adds 25 % of ₪6,000, **₪1,500**, not ₪2,500, and leaves **₪28,490**.
 
+**Two losses at the year's end.** This year already gained ₪20,000. One holding is ₪12,000 below its cost and another
+₪15,000: alone they would save **₪3,000** and **₪3,750**. Together they save **₪5,000** and not ₪6,750, since the year has
+₪20,000 to set them against; the other **₪7,000** of loss is carried on. If half of the second holding's units were
+bought again near the sale, ₪7,500 of its loss is at risk, and without it that holding saves **₪1,875**.
+
 **The surtax.** A yearly income of ₪700,000 and a gain of ₪100,000: ₪78,440 of it are above ₪721,560, so the sale adds
 **₪2,353.20** on top of the ₪25,000. With an income already above the threshold, all of the gain pays the 3 %: ₪3,000.
 
@@ -125,6 +147,8 @@ after its fee adds 25 % of ₪6,000, **₪1,500**, not ₪2,500, and leaves **�
   behaviour holds. The **historical** one, from the window's own days rescaled to today's volatility, does not
   assume a Normal shape.
 - A component far above its weight is where to look first: a volatile holding, or one moving with the rest.
+- **At risk** is not refused: the assessing officer looks at why the sale was made (section 86), and no official text
+  found names a number of days.
 - The tax table is an estimate to plan with (marked **Estimated**), not a report to the Tax Authority.
 
 ## Limits
@@ -146,5 +170,7 @@ after its fee adds 25 % of ₪6,000, **₪1,500**, not ₪2,500, and leaves **�
   Income Tax Ordinance and the Tax Authority's circular 10/2025 for a dollar security (the Planner's sources).
 - A sale tried out and the value if sold (`backend/app/ledger/sale.py`, `tax.Taxed.added`), the surtax: ADR 0218 (RM1),
   by the Tax Authority's 2026 deductions booklet and its guide to the 2025 yearly return.
+- The year-end list and a loss bought back (`backend/app/ledger/year_end.py`, `bought_back.py`): ADR 0222 (RM2); first in,
+  first out by regulation 5 of the 2002 regulations on the capital gain of traded securities.
 - The year's losses by source, the securities' issuers (`backend/app/ledger/securities.py`) and Settings › Tax: ADR 0216
   (RM0).

@@ -443,7 +443,12 @@ def test_injected_text_arrives_as_quoted_data(app_with_claude: TestClient, claud
     # and no tool writes: every endpoint the chat can reach is the catalogue's read-only list
     assert {t.endpoint for t in catalog.TOOLS.values()} <= catalog.ALLOWED
     reached = catalog.ALLOWED | {t.endpoint for t in catalog.PORTFOLIO.values()}
-    computes = {"POST /indicators/compute", "POST /ledger/plan", "POST /ledger/sale"}
+    computes = {
+        "POST /indicators/compute",
+        "POST /ledger/plan",
+        "POST /ledger/sale",
+        "POST /ledger/year-end",
+    }
     assert all(e.startswith("GET ") or e in computes for e in reached)
 
 

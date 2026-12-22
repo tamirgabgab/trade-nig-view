@@ -234,7 +234,8 @@ test('targets, a rebalancing plan, the risk warnings and the tax by year', async
   await expect(rules.getByRole('row', { name: /Largest currency/ })).toContainText('Above');
 
   await region.getByRole('tab', { name: 'Income & tax' }).click();
-  await expect(region.getByText('Estimated', { exact: true })).toBeVisible();
+  const taxes = region.getByRole('region', { name: 'Tax by year' });
+  await expect(taxes.getByText('Estimated', { exact: true })).toBeVisible();
   await region
     .getByRole('textbox', { name: 'Loss carried from before the ledger (₪)' })
     .fill('500');

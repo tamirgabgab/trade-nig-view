@@ -489,8 +489,8 @@ A monthly withdrawal from an account, net of tax and fees, until the account or 
 - The results: **In shekels of the first day** (**In shekels of the switch day** with both phases) shows real
   values; **As a percent of the start** scales the study's results. When option B has its own forms, Run adds a
   side-by-side table of both options.
-- The first-in first-out order inside each asset is from Income Tax Circular 22/2002 (written for the 2003 reform)
-  and secondary sources; no current official text was found, and the results page says so.
+- The first-in first-out order inside each asset is the rule for identical securities (regulation 5 of the 2002
+  regulations on traded securities), unless the seller proves which ones were sold.
 - **Track this plan** (beside Simulate): names the plan and saves Simulate's request with its fan, then opens the
   [Track](#track) tab. It is greyed out, its tooltip saying why, for a plan from the Market tab, with an apartment,
   or with a target decided every month: one account of its own only.

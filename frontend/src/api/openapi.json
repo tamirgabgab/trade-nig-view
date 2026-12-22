@@ -13981,6 +13981,48 @@
         }
       }
     },
+    "/api/ledger/year-end": {
+      "post": {
+        "tags": [
+          "ledger"
+        ],
+        "summary": "Year End",
+        "description": "What selling the holdings at a loss would take off this year's tax. Nothing is written.",
+        "operationId": "year_end_api_ledger_year_end_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/LedgerYearEndIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LedgerYearEnd"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/alerts": {
       "get": {
         "tags": [
@@ -41246,6 +41288,28 @@
         ],
         "title": "LedgerHolding"
       },
+      "LedgerHoldingKey": {
+        "properties": {
+          "account_id": {
+            "type": "integer",
+            "minimum": 1.0,
+            "title": "Account Id"
+          },
+          "symbol": {
+            "type": "string",
+            "maxLength": 40,
+            "minLength": 1,
+            "title": "Symbol"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "account_id",
+          "symbol"
+        ],
+        "title": "LedgerHoldingKey"
+      },
       "LedgerHoldings": {
         "properties": {
           "holdings": {
@@ -41548,6 +41612,21 @@
             "$ref": "#/components/schemas/LossSettings",
             "description": "What the years did with their losses (Settings)"
           },
+          "bought_back": {
+            "type": "string",
+            "enum": [
+              "count",
+              "mark",
+              "exclude"
+            ],
+            "title": "Bought Back",
+            "description": "What they did with a loss at risk"
+          },
+          "bought_back_days": {
+            "type": "integer",
+            "title": "Bought Back Days",
+            "description": "Bought again within these days of its sale"
+          },
           "securities": {
             "items": {
               "$ref": "#/components/schemas/LedgerSecurity"
@@ -41580,11 +41659,57 @@
           "carried_loss",
           "tax_base",
           "losses",
+          "bought_back",
+          "bought_back_days",
           "securities",
           "not_modelled",
           "warnings"
         ],
         "title": "LedgerIncome"
+      },
+      "LedgerLosingLots": {
+        "properties": {
+          "units": {
+            "type": "number",
+            "title": "Units"
+          },
+          "loss": {
+            "type": "number",
+            "title": "Loss",
+            "description": "Shekels"
+          },
+          "saving": {
+            "type": "number",
+            "title": "Saving",
+            "description": "Off the year's tax, before the fee"
+          },
+          "oldest": {
+            "type": "boolean",
+            "title": "Oldest",
+            "description": "A sale of a part takes them first; false: only if you prove to the assessing officer that they are the ones sold (regulation 5 of 2002)"
+          },
+          "at_risk": {
+            "type": "number",
+            "title": "At Risk",
+            "description": "Of the loss, what was bought again near today"
+          },
+          "saving_without": {
+            "type": "number",
+            "title": "Saving Without",
+            "description": "`saving` if no loss at risk counted"
+          }
+        },
+        "type": "object",
+        "required": [
+          "units",
+          "loss",
+          "saving",
+          "oldest",
+          "at_risk",
+          "saving_without"
+        ],
+        "title": "LedgerLosingLots",
+        "description": "The lots at a loss of a holding that also has others, sold alone."
       },
       "LedgerLot": {
         "properties": {
@@ -42546,6 +42671,25 @@
             "title": "Others",
             "description": "With a net amount: every holding for the same amount, in the ledger's order"
           },
+          "bought_back": {
+            "type": "string",
+            "enum": [
+              "count",
+              "mark",
+              "exclude"
+            ],
+            "title": "Bought Back",
+            "description": "A loss whose symbol was bought again near the sale is counted, counted and marked, or not counted (Settings > Tax)"
+          },
+          "bought_back_days": {
+            "type": "integer",
+            "title": "Bought Back Days"
+          },
+          "late": {
+            "type": "boolean",
+            "title": "Late",
+            "description": "A sale today may settle only in January"
+          },
           "not_modelled": {
             "items": {
               "type": "string"
@@ -42580,6 +42724,9 @@
           "now",
           "january",
           "others",
+          "bought_back",
+          "bought_back_days",
+          "late",
           "not_modelled",
           "warnings"
         ],
@@ -42780,6 +42927,16 @@
             "type": "number",
             "title": "Net",
             "description": "What stays in shekels (a saving is not in it)"
+          },
+          "at_risk": {
+            "type": "number",
+            "title": "At Risk",
+            "description": "Of the sale's loss, what was bought again near it (`bought_back`), in shekels"
+          },
+          "tax_without": {
+            "type": "number",
+            "title": "Tax Without",
+            "description": "`tax` if no loss at risk counted"
           }
         },
         "type": "object",
@@ -42790,7 +42947,9 @@
           "dividends",
           "surtax",
           "carried_out",
-          "net"
+          "net",
+          "at_risk",
+          "tax_without"
         ],
         "title": "LedgerSaleTax",
         "description": "The sale in one tax year."
@@ -43094,6 +43253,16 @@
             ],
             "title": "Surtax",
             "description": "What the portfolio adds to it; null: not counted for the year"
+          },
+          "at_risk": {
+            "type": "number",
+            "title": "At Risk",
+            "description": "Of the losses, what was bought again near the sale (`bought_back`): counted and marked, or not counted, by Settings > Tax"
+          },
+          "more_without": {
+            "type": "number",
+            "title": "More Without",
+            "description": "The tax the year would owe more if no loss at risk counted"
           }
         },
         "type": "object",
@@ -43112,7 +43281,9 @@
           "carried_out",
           "tax_paid",
           "unknown",
-          "surtax"
+          "surtax",
+          "at_risk",
+          "more_without"
         ],
         "title": "LedgerTaxYear"
       },
@@ -43571,6 +43742,283 @@
           "missing"
         ],
         "title": "LedgerUnfilled"
+      },
+      "LedgerYearEnd": {
+        "properties": {
+          "as_of": {
+            "type": "string",
+            "format": "date",
+            "title": "As Of"
+          },
+          "year": {
+            "type": "integer",
+            "title": "Year"
+          },
+          "days_left": {
+            "type": "integer",
+            "title": "Days Left",
+            "description": "Until 31 December"
+          },
+          "safe_day": {
+            "type": "string",
+            "format": "date",
+            "title": "Safe Day",
+            "description": "The last day whose sale also settles inside the year"
+          },
+          "late": {
+            "type": "boolean",
+            "title": "Late",
+            "description": "It is past: a sale today may settle only in January"
+          },
+          "min_saving": {
+            "type": "number",
+            "title": "Min Saving",
+            "description": "A smaller saving is not a line (Settings > Tax)"
+          },
+          "carries": {
+            "type": "boolean",
+            "title": "Carries",
+            "description": "A loss nothing used goes on to later years"
+          },
+          "bought_back": {
+            "type": "string",
+            "enum": [
+              "count",
+              "mark",
+              "exclude"
+            ],
+            "title": "Bought Back"
+          },
+          "bought_back_days": {
+            "type": "integer",
+            "title": "Bought Back Days"
+          },
+          "lines": {
+            "items": {
+              "$ref": "#/components/schemas/LedgerYearEndLine"
+            },
+            "type": "array",
+            "title": "Lines",
+            "description": "Each alone, the largest saving first"
+          },
+          "nothing": {
+            "items": {
+              "$ref": "#/components/schemas/LedgerYearEndNothing"
+            },
+            "type": "array",
+            "title": "Nothing"
+          },
+          "together": {
+            "$ref": "#/components/schemas/LedgerYearEndTogether"
+          },
+          "not_modelled": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Not Modelled"
+          },
+          "warnings": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Warnings"
+          }
+        },
+        "type": "object",
+        "required": [
+          "as_of",
+          "year",
+          "days_left",
+          "safe_day",
+          "late",
+          "min_saving",
+          "carries",
+          "bought_back",
+          "bought_back_days",
+          "lines",
+          "nothing",
+          "together",
+          "not_modelled",
+          "warnings"
+        ],
+        "title": "LedgerYearEnd"
+      },
+      "LedgerYearEndIn": {
+        "properties": {
+          "left_out": {
+            "items": {
+              "$ref": "#/components/schemas/LedgerHoldingKey"
+            },
+            "type": "array",
+            "maxItems": 1000,
+            "title": "Left Out",
+            "description": "The lines not in `together`; the others all are"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "title": "LedgerYearEndIn"
+      },
+      "LedgerYearEndLine": {
+        "properties": {
+          "account_id": {
+            "type": "integer",
+            "title": "Account Id"
+          },
+          "symbol": {
+            "type": "string",
+            "title": "Symbol"
+          },
+          "units": {
+            "type": "number",
+            "title": "Units"
+          },
+          "value": {
+            "type": "number",
+            "title": "Value"
+          },
+          "loss": {
+            "type": "number",
+            "title": "Loss",
+            "description": "What the year's tax counts, above 0"
+          },
+          "fee": {
+            "type": "number",
+            "title": "Fee"
+          },
+          "saving": {
+            "type": "number",
+            "title": "Saving",
+            "description": "Off the year's tax, before the fee"
+          },
+          "at_risk": {
+            "type": "number",
+            "title": "At Risk",
+            "description": "Of the loss, what was bought again near today"
+          },
+          "saving_without": {
+            "type": "number",
+            "title": "Saving Without",
+            "description": "`saving` if no loss at risk counted"
+          },
+          "lots": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/LedgerLosingLots"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "null: no other sale of it saves more"
+          }
+        },
+        "type": "object",
+        "required": [
+          "account_id",
+          "symbol",
+          "units",
+          "value",
+          "loss",
+          "fee",
+          "saving",
+          "at_risk",
+          "saving_without",
+          "lots"
+        ],
+        "title": "LedgerYearEndLine",
+        "description": "All of a holding sold today at its last close, alone; shekels."
+      },
+      "LedgerYearEndNothing": {
+        "properties": {
+          "account_id": {
+            "type": "integer",
+            "title": "Account Id"
+          },
+          "symbol": {
+            "type": "string",
+            "title": "Symbol"
+          },
+          "fall": {
+            "type": "number",
+            "title": "Fall",
+            "description": "Its value below its shekel cost; below 0: in profit"
+          },
+          "reason": {
+            "type": "string",
+            "title": "Reason"
+          },
+          "lots": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/LedgerLosingLots"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "type": "object",
+        "required": [
+          "account_id",
+          "symbol",
+          "fall",
+          "reason",
+          "lots"
+        ],
+        "title": "LedgerYearEndNothing",
+        "description": "A holding that is down, or has a lot that is, and saves nothing sold whole."
+      },
+      "LedgerYearEndTogether": {
+        "properties": {
+          "count": {
+            "type": "integer",
+            "title": "Count"
+          },
+          "loss": {
+            "type": "number",
+            "title": "Loss"
+          },
+          "fees": {
+            "type": "number",
+            "title": "Fees"
+          },
+          "saving": {
+            "type": "number",
+            "title": "Saving",
+            "description": "Not the lines' sum: they share the year's gains"
+          },
+          "used": {
+            "type": "number",
+            "title": "Used",
+            "description": "Of the loss, what the year uses"
+          },
+          "left": {
+            "type": "number",
+            "title": "Left",
+            "description": "The rest: carried on, or not counted (`carries`)"
+          },
+          "saving_without": {
+            "type": "number",
+            "title": "Saving Without",
+            "description": "`saving` if no loss at risk counted"
+          }
+        },
+        "type": "object",
+        "required": [
+          "count",
+          "loss",
+          "fees",
+          "saving",
+          "used",
+          "left",
+          "saving_without"
+        ],
+        "title": "LedgerYearEndTogether",
+        "description": "The lines picked, all sold today; shekels."
       },
       "LessonCell": {
         "properties": {
@@ -53090,6 +53538,36 @@
             "minimum": 0.0,
             "title": "Yearly Income Ils",
             "default": 0.0
+          },
+          "bought_back": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "count",
+                  "mark",
+                  "exclude"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Bought Back"
+          },
+          "bought_back_days": {
+            "type": "integer",
+            "maximum": 60.0,
+            "minimum": 0.0,
+            "title": "Bought Back Days",
+            "default": 7
+          },
+          "min_saving_ils": {
+            "type": "number",
+            "maximum": 1000000.0,
+            "minimum": 0.0,
+            "title": "Min Saving Ils",
+            "default": 100.0
           },
           "var_level_pct": {
             "type": "number",

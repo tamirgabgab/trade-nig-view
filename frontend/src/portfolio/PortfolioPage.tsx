@@ -77,7 +77,8 @@ export function PortfolioPage({ className }: { className: string | undefined }) 
   const splits = useLedgerSplits(checkSplits);
   const [filter, setFilter] = useState<number | null>(null);
   const [open, setOpen] = useState<Open | null>(null);
-  const [tab, setTab] = useState<Tab>('holdings');
+  const kept = useUiStore((s) => s.pageTabs.portfolio);
+  const tab: Tab = TABS.find(([id]) => id === kept)?.[0] ?? 'holdings';
   const baskets = useLedgerBaskets();
   const terms = useLedgerTerms();
   const ifSold = useLedgerIfSold(useTaxKey());
@@ -256,7 +257,9 @@ export function PortfolioPage({ className }: { className: string | undefined }) 
               label="Portfolio views"
               tabs={TABS}
               value={tab}
-              onChange={setTab}
+              onChange={(next) => {
+                useUiStore.getState().setPageTab('portfolio', next);
+              }}
             />
             <div {...tabPanel('portfolio', tab)}>
               {tab === 'performance' ? (

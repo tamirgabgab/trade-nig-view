@@ -39,6 +39,28 @@ describe('Settings › Tax (RM0)', () => {
     expect(losses()).toEqual(LOSS_MODES.strict);
   });
 
+  it('a mode sets a loss bought back too, and a pick of the user holds until the next mode', () => {
+    const portfolio = () => useSettingsStore.getState().portfolio;
+    const choice = screen.getByLabelText<HTMLSelectElement>(/bought again near the sale/);
+    expect(choice.value).toBe('mark');
+    fireEvent.click(radio('Strict'));
+    expect([choice.value, portfolio().bought_back]).toEqual(['exclude', null]);
+    fireEvent.change(choice, { target: { value: 'count' } });
+    expect([choice.value, portfolio().bought_back]).toEqual(['count', 'count']);
+    expect(chosen()).toEqual(['Strict']);
+    fireEvent.click(radio('By the law'));
+    expect([choice.value, portfolio().bought_back]).toEqual(['mark', null]);
+    for (const [label, typed, key, saved] of [
+      ['Near: days before or after the sale', '30', 'bought_back_days', 30],
+      ['Smallest saving listed', '500', 'min_saving_ils', 500],
+    ] as const) {
+      const field = screen.getByLabelText(label);
+      fireEvent.change(field, { target: { value: typed } });
+      fireEvent.blur(field);
+      expect(portfolio()[key]).toBe(saved);
+    }
+  });
+
   it('the rates and the capital gain keep their place in the document', () => {
     const rate = screen.getByLabelText('Gains tax %');
     fireEvent.change(rate, { target: { value: '30' } });

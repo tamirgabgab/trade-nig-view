@@ -17,9 +17,10 @@ import shell from '../components/ModalShell.module.css';
 import planner from '../planner/Planner.module.css';
 import { LOSS_NAMES, lossMode, lossesSentence } from '../store/taxSettings.ts';
 import { useUiStore } from '../store/uiStore.ts';
-import { money } from './ledgerView.ts';
+import { money, nearSale } from './ledgerView.ts';
 import styles from './Portfolio.module.css';
 import { useTaxKey } from './useTaxKey.ts';
+import { YearEndList } from './YearEndList.tsx';
 
 const ils = (v: number | null | undefined) => money(v, 'ILS');
 
@@ -172,6 +173,7 @@ export function IncomeTab() {
                 ` Not covered (no calendar dividends): ${data.not_covered.join(', ')}.`}
             </p>
           </section>
+          <YearEndList said={data.warnings} />
           <TaxYears data={data} />
           <Securities saved={data.securities} />
         </>
@@ -183,6 +185,8 @@ export function IncomeTab() {
 function TaxYears({ data }: { data: LedgerIncome }) {
   // Counted only with the yearly income of Settings › Tax, and only for this year.
   const surtax = data.years.some((y) => typeof y.surtax === 'number');
+  const risk = data.years.some((y) => y.at_risk > 0 || y.more_without > 0);
+  const counted = data.bought_back !== 'exclude';
   return (
     <section className={styles.section} aria-label="Tax by year">
       <h2 className={styles.heading}>
@@ -201,6 +205,11 @@ function TaxYears({ data }: { data: LedgerIncome }) {
               <th scope="col" className={styles.num}>
                 Losses
               </th>
+              {risk && (
+                <th scope="col" className={styles.num}>
+                  {counted ? 'At risk' : 'Not counted'}
+                </th>
+              )}
               <th scope="col" className={styles.num}>
                 Net
               </th>
@@ -246,6 +255,12 @@ function TaxYears({ data }: { data: LedgerIncome }) {
                 </th>
                 <td className={styles.num}>{ils(y.gains)}</td>
                 <td className={styles.num}>{ils(y.losses)}</td>
+                {risk && (
+                  <td className={styles.num}>
+                    {ils(y.at_risk)}
+                    {y.more_without > 0 && ` (${ils(y.more_without)} more tax without it)`}
+                  </td>
+                )}
                 <td className={styles.num}>{ils(y.net)}</td>
                 <td className={styles.num}>{ils(y.carried_in)}</td>
                 <td className={styles.num}>{ils(y.against_dividends)}</td>
@@ -267,6 +282,8 @@ function TaxYears({ data }: { data: LedgerIncome }) {
         {lossesSentence(data.losses)}{' '}
         {surtax &&
           'The surtax is what the portfolio adds to this year’s, on top of the income in Settings › Tax; it is not in the estimated tax. '}
+        {risk &&
+          `${counted ? 'At risk' : 'Not counted'}: the part of the losses whose units were bought again ${nearSale(data.bought_back_days)}${counted ? ', which the assessing officer may refuse' : ' (Settings › Tax)'}. `}
         Exempt accounts are out. A summary to read, not a report to the Tax Authority.
       </p>
       <p className={styles.note}>

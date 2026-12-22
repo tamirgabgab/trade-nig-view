@@ -8,10 +8,12 @@ import { Card } from '../components/Card.tsx';
 import { EmptyState } from '../components/EmptyState.tsx';
 import { Skeleton } from '../components/Skeleton.tsx';
 import { EventTime } from '../components/EventTime.tsx';
-import { format } from '../components/formatNumber.ts';
+import { format, plural } from '../components/formatNumber.ts';
 import { goToLink } from '../components/goToLink.ts';
 import { PageHeader } from '../components/PageHeader.tsx';
+import { useNow } from '../components/useNow.ts';
 import planner from '../planner/Planner.module.css';
+import { useYearEnd } from '../portfolio/useYearEnd.ts';
 import { useChartStore } from '../store/chartStore.ts';
 import { useSettingsStore } from '../store/settingsStore.ts';
 import { useUiStore, type SidebarTab, type View } from '../store/uiStore.ts';
@@ -279,6 +281,26 @@ function Blocks({ day }: { day: Today }) {
   );
 }
 
+/** In December, one line when a sale by its end would lower the year's tax (RM2): how many
+ *  holdings and how many days, no amount. */
+function YearEnd() {
+  const december = useNow(60_000).getMonth() === 11;
+  const data = useYearEnd(undefined, december).data;
+  if (!december || data === undefined || data.lines.length === 0) return null;
+  return (
+    <button
+      type="button"
+      className={`${styles.row} ${styles.yearEnd}`}
+      onClick={() => {
+        ui().openPage('portfolio', 'income');
+      }}
+    >
+      {plural(data.lines.length, 'holding')} at a loss would lower this year&apos;s tax if sold by
+      31 December: {data.days_left === 0 ? 'the last day' : `${plural(data.days_left, 'day')} left`}
+    </button>
+  );
+}
+
 const empty = (d: Today) =>
   d.fired.length +
     d.accounts.length +
@@ -325,6 +347,7 @@ export function TodayPage({ className }: { className: string | undefined }) {
     <section className={[planner.shell, className].join(' ')} aria-label="Today">
       <PageHeader title="Today" actions={actions} guide="guide-chart#today" />
       <div className={styles.body}>
+        <YearEnd />
         {query.isError && <p role="alert">Today could not be read. It retries every minute.</p>}
         {day === undefined && !query.isError && <Skeleton label="Reading what changed…" />}
         {day !== undefined &&

@@ -12,6 +12,7 @@ import pytest
 from app.analysis import portfolio_risk
 from app.ledger import performance as perf
 from app.ledger import tax
+from app.ledger.year_end import saved
 from app.planner.capital_gains import LAW, LENIENT, Paid, YearResults, settle, taxable
 
 
@@ -79,6 +80,18 @@ def test_portfolio_risk_tax_a_sale_after_a_loss_and_the_surtax() -> None:
     assert 29_990 - 1_500 == 28_490
     assert tax.surtax(700_000, 100_000, 2026) == pytest.approx(2_353.20)
     assert tax.surtax(800_000, 100_000, 2026) == pytest.approx(3_000)
+
+
+def test_portfolio_risk_tax_two_losses_at_the_years_end() -> None:
+    day = date(2026, 12, 22)
+    base = tax.Taxed([(day, 20_000.0, False)], [], [], None, 0.25, 0.25)
+    one, other = (day, -12_000.0, False), (day, -15_000.0, False)
+    assert saved(base, 2026, [one]).saving == 3_000.0
+    assert saved(base, 2026, [other]).saving == 3_750.0
+    both = saved(base, 2026, [one, other])
+    assert (both.saving, both.used, both.left) == (5_000.0, 20_000.0, 7_000.0)
+    # Half of the second holding's units bought again: half of its loss is at risk.
+    assert saved(base, 2026, [(day, -7_500.0, False)]).saving == 1_875.0
 
 
 @pytest.mark.parametrize(

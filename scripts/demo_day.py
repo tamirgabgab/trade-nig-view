@@ -942,6 +942,38 @@ def _if_sold(api: Api) -> str:
     )
 
 
+def _year_end(api: Api) -> str:
+    """The year-end list adds up, and its first line's saving is the simulator's."""
+    status, view = api.answer("POST", "/ledger/year-end", {"left_out": []})
+    if status == 422:  # noqa: PLR2004 - refused: no Bank of Israel dollar rate
+        raise Skip("no Bank of Israel dollar rate here yet: Settings > Market data, then again")
+    need(status < 400, f"The year-end list: HTTP {status}")  # noqa: PLR2004 - HTTP's error range
+    lines, together = view["lines"], view["together"]
+    if not lines:
+        if not view["nothing"]:
+            raise Skip("no real holding is below its cost today: nothing to list")
+        return "nothing would lower this year's tax; every holding that is down has its reason"
+    need(
+        math.isclose(together["used"] + together["left"], together["loss"], abs_tol=AGORA),
+        "the loss used and the loss left are not the joint loss",
+    )
+    one = lines[0]
+    status, sale = api.answer(
+        "POST", "/ledger/sale", {k: one[k] for k in ("account_id", "symbol", "units")}
+    )
+    need(status < 400, f"A simulated sale: HTTP {status}")  # noqa: PLR2004 - as above
+    need(
+        math.isclose(-sale["now"]["tax"], one["saving"], abs_tol=AGORA),
+        "a line's saving is not the simulator's for the whole holding",
+    )
+    marked = sum(1 for x in lines if x["at_risk"] > 0)
+    return (
+        f"{len(lines)} holdings would lower this year's tax, {marked} of them bought again near "
+        f"today; {len(view['nothing'])} more are down with a reason; a line's saving is the "
+        "simulator's"
+    )
+
+
 def _tracked_plans(api: Api) -> str:
     plans = private(api, "/planner/tracked", "your tracked plans")["plans"]
     if not plans:
@@ -1241,6 +1273,7 @@ CHECKS: list[Check] = [
     Check("1750 [RM1]", "The portfolio if sold today, and a simulated sale", _if_sold),
     Check("1756 [LK8]", "the Watch board: what blocks each watcher", _watch_board),
     Check("1765 [LK9]", "the Logic analyzer against the board and the log", _logic_analyzer),
+    Check("1773 [RM2]", "The year-end list, and its first line in the simulator", _year_end),
 ]
 
 

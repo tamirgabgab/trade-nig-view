@@ -212,15 +212,17 @@ def test_no_claude_tool_reads_a_tracked_plan() -> None:
 
 
 def test_with_the_switch_on_the_portfolio_tools_only_read() -> None:
-    """On, the portfolio's tools join; each is a ledger GET, or the plan or the sale tried out,
-    which are computed and returned (nothing written), and none reaches an account or an order."""
+    """On, the portfolio's tools join; each is a ledger GET, or the plan, the sale tried out or
+    the year-end list, which are computed and returned (nothing written), and none reaches an
+    account or an order."""
+    computed = {"POST /ledger/plan", "POST /ledger/sale", "POST /ledger/year-end"}
     on = catalog.listed(True)
     assert set(on) - set(catalog.TOOLS) == set(catalog.PORTFOLIO)
     assert {t["name"] for t in chat.tool_params(True)} >= set(catalog.PORTFOLIO)
     for t in catalog.PORTFOLIO.values():
         method, path = t.endpoint.split(" ", 1)
         assert path.startswith("/ledger/")
-        assert method == "GET" or t.endpoint in {"POST /ledger/plan", "POST /ledger/sale"}
+        assert method == "GET" or t.endpoint in computed
 
 
 def test_a_portfolio_tool_with_the_switch_off_is_refused_before_any_ledger_request() -> None:

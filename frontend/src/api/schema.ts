@@ -5040,6 +5040,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/ledger/year-end": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Year End
+         * @description What selling the holdings at a loss would take off this year's tax. Nothing is written.
+         */
+        post: operations["year_end_api_ledger_year_end_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/alerts": {
         parameters: {
             query?: never;
@@ -17300,6 +17320,13 @@ export interface components {
              */
             lots: components["schemas"]["LedgerLot"][];
         };
+        /** LedgerHoldingKey */
+        LedgerHoldingKey: {
+            /** Account Id */
+            account_id: number;
+            /** Symbol */
+            symbol: string;
+        };
         /** LedgerHoldings */
         LedgerHoldings: {
             /** Holdings */
@@ -17429,6 +17456,17 @@ export interface components {
             /** @description What the years did with their losses (Settings) */
             losses: components["schemas"]["LossSettings"];
             /**
+             * Bought Back
+             * @description What they did with a loss at risk
+             * @enum {string}
+             */
+            bought_back: "count" | "mark" | "exclude";
+            /**
+             * Bought Back Days
+             * @description Bought again within these days of its sale
+             */
+            bought_back_days: number;
+            /**
              * Securities
              * @description What each security ever traded is to the tax, by symbol
              */
@@ -17437,6 +17475,39 @@ export interface components {
             not_modelled: string[];
             /** Warnings */
             warnings: string[];
+        };
+        /**
+         * LedgerLosingLots
+         * @description The lots at a loss of a holding that also has others, sold alone.
+         */
+        LedgerLosingLots: {
+            /** Units */
+            units: number;
+            /**
+             * Loss
+             * @description Shekels
+             */
+            loss: number;
+            /**
+             * Saving
+             * @description Off the year's tax, before the fee
+             */
+            saving: number;
+            /**
+             * Oldest
+             * @description A sale of a part takes them first; false: only if you prove to the assessing officer that they are the ones sold (regulation 5 of 2002)
+             */
+            oldest: boolean;
+            /**
+             * At Risk
+             * @description Of the loss, what was bought again near today
+             */
+            at_risk: number;
+            /**
+             * Saving Without
+             * @description `saving` if no loss at risk counted
+             */
+            saving_without: number;
         };
         /** LedgerLot */
         LedgerLot: {
@@ -17828,6 +17899,19 @@ export interface components {
              * @description With a net amount: every holding for the same amount, in the ledger's order
              */
             others: components["schemas"]["LedgerSaleOther"][];
+            /**
+             * Bought Back
+             * @description A loss whose symbol was bought again near the sale is counted, counted and marked, or not counted (Settings > Tax)
+             * @enum {string}
+             */
+            bought_back: "count" | "mark" | "exclude";
+            /** Bought Back Days */
+            bought_back_days: number;
+            /**
+             * Late
+             * @description A sale today may settle only in January
+             */
+            late: boolean;
             /** Not Modelled */
             not_modelled: string[];
             /** Warnings */
@@ -17940,6 +18024,16 @@ export interface components {
              * @description What stays in shekels (a saving is not in it)
              */
             net: number;
+            /**
+             * At Risk
+             * @description Of the sale's loss, what was bought again near it (`bought_back`), in shekels
+             */
+            at_risk: number;
+            /**
+             * Tax Without
+             * @description `tax` if no loss at risk counted
+             */
+            tax_without: number;
         };
         /** LedgerSecurity */
         LedgerSecurity: {
@@ -18088,6 +18182,16 @@ export interface components {
              * @description What the portfolio adds to it; null: not counted for the year
              */
             surtax: number | null;
+            /**
+             * At Risk
+             * @description Of the losses, what was bought again near the sale (`bought_back`): counted and marked, or not counted, by Settings > Tax
+             */
+            at_risk: number;
+            /**
+             * More Without
+             * @description The tax the year would owe more if no loss at risk counted
+             */
+            more_without: number;
         };
         /** LedgerTerms */
         LedgerTerms: {
@@ -18276,6 +18380,157 @@ export interface components {
              * @description Shekels below the target that nothing can buy
              */
             missing: number;
+        };
+        /** LedgerYearEnd */
+        LedgerYearEnd: {
+            /**
+             * As Of
+             * Format: date
+             */
+            as_of: string;
+            /** Year */
+            year: number;
+            /**
+             * Days Left
+             * @description Until 31 December
+             */
+            days_left: number;
+            /**
+             * Safe Day
+             * Format: date
+             * @description The last day whose sale also settles inside the year
+             */
+            safe_day: string;
+            /**
+             * Late
+             * @description It is past: a sale today may settle only in January
+             */
+            late: boolean;
+            /**
+             * Min Saving
+             * @description A smaller saving is not a line (Settings > Tax)
+             */
+            min_saving: number;
+            /**
+             * Carries
+             * @description A loss nothing used goes on to later years
+             */
+            carries: boolean;
+            /**
+             * Bought Back
+             * @enum {string}
+             */
+            bought_back: "count" | "mark" | "exclude";
+            /** Bought Back Days */
+            bought_back_days: number;
+            /**
+             * Lines
+             * @description Each alone, the largest saving first
+             */
+            lines: components["schemas"]["LedgerYearEndLine"][];
+            /** Nothing */
+            nothing: components["schemas"]["LedgerYearEndNothing"][];
+            together: components["schemas"]["LedgerYearEndTogether"];
+            /** Not Modelled */
+            not_modelled: string[];
+            /** Warnings */
+            warnings: string[];
+        };
+        /** LedgerYearEndIn */
+        LedgerYearEndIn: {
+            /**
+             * Left Out
+             * @description The lines not in `together`; the others all are
+             */
+            left_out?: components["schemas"]["LedgerHoldingKey"][];
+        };
+        /**
+         * LedgerYearEndLine
+         * @description All of a holding sold today at its last close, alone; shekels.
+         */
+        LedgerYearEndLine: {
+            /** Account Id */
+            account_id: number;
+            /** Symbol */
+            symbol: string;
+            /** Units */
+            units: number;
+            /** Value */
+            value: number;
+            /**
+             * Loss
+             * @description What the year's tax counts, above 0
+             */
+            loss: number;
+            /** Fee */
+            fee: number;
+            /**
+             * Saving
+             * @description Off the year's tax, before the fee
+             */
+            saving: number;
+            /**
+             * At Risk
+             * @description Of the loss, what was bought again near today
+             */
+            at_risk: number;
+            /**
+             * Saving Without
+             * @description `saving` if no loss at risk counted
+             */
+            saving_without: number;
+            /** @description null: no other sale of it saves more */
+            lots: components["schemas"]["LedgerLosingLots"] | null;
+        };
+        /**
+         * LedgerYearEndNothing
+         * @description A holding that is down, or has a lot that is, and saves nothing sold whole.
+         */
+        LedgerYearEndNothing: {
+            /** Account Id */
+            account_id: number;
+            /** Symbol */
+            symbol: string;
+            /**
+             * Fall
+             * @description Its value below its shekel cost; below 0: in profit
+             */
+            fall: number;
+            /** Reason */
+            reason: string;
+            lots: components["schemas"]["LedgerLosingLots"] | null;
+        };
+        /**
+         * LedgerYearEndTogether
+         * @description The lines picked, all sold today; shekels.
+         */
+        LedgerYearEndTogether: {
+            /** Count */
+            count: number;
+            /** Loss */
+            loss: number;
+            /** Fees */
+            fees: number;
+            /**
+             * Saving
+             * @description Not the lines' sum: they share the year's gains
+             */
+            saving: number;
+            /**
+             * Used
+             * @description Of the loss, what the year uses
+             */
+            used: number;
+            /**
+             * Left
+             * @description The rest: carried on, or not counted (`carries`)
+             */
+            left: number;
+            /**
+             * Saving Without
+             * @description `saving` if no loss at risk counted
+             */
+            saving_without: number;
         };
         /** LessonCell */
         LessonCell: {
@@ -22497,6 +22752,18 @@ export interface components {
              * @default 0
              */
             yearly_income_ils: number;
+            /** Bought Back */
+            bought_back?: ("count" | "mark" | "exclude") | null;
+            /**
+             * Bought Back Days
+             * @default 7
+             */
+            bought_back_days: number;
+            /**
+             * Min Saving Ils
+             * @default 100
+             */
+            min_saving_ils: number;
             /**
              * Var Level Pct
              * @default 95
@@ -43337,6 +43604,39 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["LedgerIfSold"];
+                };
+            };
+        };
+    };
+    year_end_api_ledger_year_end_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["LedgerYearEndIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LedgerYearEnd"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
                 };
             };
         };

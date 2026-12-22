@@ -8,12 +8,17 @@ import type {
   LedgerTransactionIn,
   MappedField,
 } from '../api/ledger.ts';
-import { format } from '../components/formatNumber.ts';
+import { format, plural } from '../components/formatNumber.ts';
 
 /** The holdings a sale can be tried on (RM1): a Model portfolio has nothing real to sell. */
 export const sellable = (rows: readonly LedgerHolding[] | undefined) =>
   (rows ?? []).filter((h) => !h.model);
-export const holdingId = (h: LedgerHolding) => `${String(h.account_id)}-${h.symbol}`;
+export const holdingId = (h: { account_id: number; symbol: string }) =>
+  `${String(h.account_id)}-${h.symbol}`;
+
+/** How near a sale a loss is bought back (Settings › Tax, RM2). */
+export const nearSale = (days: number) =>
+  days === 0 ? 'on the day of the sale' : `within ${plural(days, 'day')} of the sale`;
 
 /** The ledger's words on screen (XY12). */
 export const KIND_LABELS: Record<LedgerKind, string> = {

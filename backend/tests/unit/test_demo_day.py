@@ -600,6 +600,22 @@ def _good() -> dict[str, Any]:
             {"holdings": [{"account_id": 1, "symbol": SECRET_SYMBOL, "units": 5.0}]},
         ),
         "/ledger/sale": (200, {"now": {"tax": 500.0}}),
+        "/ledger/year-end": (
+            200,
+            {
+                "lines": [
+                    {
+                        "account_id": 1,
+                        "symbol": SECRET_SYMBOL,
+                        "units": 5.0,
+                        "saving": -500.0,
+                        "at_risk": SECRET_AMOUNT,
+                    }
+                ],
+                "nothing": [],
+                "together": {"loss": SECRET_AMOUNT, "used": SECRET_AMOUNT - 10.0, "left": 10.0},
+            },
+        ),
         "/planner/tracked": (200, {"plans": [{"name": SECRET_NAME}]}),
         TRACKED: (
             200,
@@ -998,6 +1014,10 @@ CASES: list[tuple[str, Change, str, str]] = [
         "PASS",
         "1 holdings with a lot of no shekel cost",
     ),
+    ("1773 [RM2]", _set("/ledger/year-end", to=(422, {})), "SKIP", "dollar rate"),
+    ("1773 [RM2]", _set("/ledger/year-end", "lines", to=[]), "SKIP", "below its cost"),
+    ("1773 [RM2]", _set("/ledger/year-end", "together", "left", to=1.0), "FAIL", "loss left"),
+    ("1773 [RM2]", _set("/ledger/sale", "now", "tax", to=1.0), "FAIL", "the simulator's"),
     (
         "1724 [LK5]",
         _set("/sectors/rotation", "points", 0, "trail", 0, "x", to=101.1),

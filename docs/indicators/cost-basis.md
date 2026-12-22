@@ -138,9 +138,9 @@ The lots cannot be typed into the Planner: they come from a Market plan on real 
 
 Selling a fraction $\psi_k$ of one lot realises $\psi_k$ of its gain, so what the sale leaves is $\psi_k ((1 - \text{sell}) H_k - \text{rate}_{\text{gains}} U_k)$, and a lower cost share means a larger
 $U_k$ and a smaller net: the bounds are the ends of a line. For identical securities bought on different days, the
-order of sale is first in, first out unless the seller proves which ones were sold (Income Tax Circular 22/2002,
-1.5.1, written for the 2003 reform, and regulation 5 of the 2002 regulations as secondary sources quote it; no
-current official text was found: **unverified**, as on [Tax by year](learn:tax-years)).
+order of sale is first in, first out unless the seller proves which ones were sold (regulation 5 of the 2002
+regulations on the capital gain of traded securities, and Income Tax Circular 22/2002, 1.5.1; see
+[Tax by year](learn:tax-years)).
 
 ## Limits
 

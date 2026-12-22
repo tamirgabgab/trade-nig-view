@@ -90,19 +90,23 @@ export const useLedgerSplits = (enabled: boolean) =>
     enabled,
   });
 
+/** The reads that price and tax every holding. */
+const HEAVY = ['if-sold', 'year-end'];
+
 /** Every ledger mutation refreshes every ledger read, and waits for them: they are small, but for
- *  the value if sold, which prices every holding and refreshes on its own. */
+ *  the heavy ones, which refresh on their own. */
 function useLedgerMutation<A, R>(fn: (arg: A) => Promise<R>, scope?: { id: string }) {
   const client = useQueryClient();
   return useMutation({
     mutationFn: fn,
     ...(scope && { scope }),
     onSettled: () => {
-      const heavy = [...LEDGER_KEY, 'if-sold'];
-      void client.invalidateQueries({ queryKey: heavy });
+      for (const heavy of HEAVY) {
+        void client.invalidateQueries({ queryKey: [...LEDGER_KEY, heavy] });
+      }
       return client.invalidateQueries({
         queryKey: LEDGER_KEY,
-        predicate: ({ queryKey }) => queryKey[LEDGER_KEY.length] !== heavy.at(-1),
+        predicate: ({ queryKey }) => !HEAVY.includes(queryKey[LEDGER_KEY.length] as string),
       });
     },
   });
@@ -253,7 +257,6 @@ export const useLedgerAllocation = () =>
     queryFn: get('/allocation', (b) => checked(b, 'dimensions', 'allocation') as LedgerAllocation),
   });
 
-/** `extra` keys a read on what changes its answer besides the ledger (the settings it reads). */
 /** A read of what the backend computes with the saved settings: `settings` (the ones it reads)
  *  are in the key, and the change waiting to be saved is sent first. */
 const withSettings =
@@ -299,6 +302,27 @@ export const useLedgerSale = (body: LedgerSaleIn | null, settings: unknown) =>
     enabled: body !== null,
     placeholderData: keepPreviousData,
     retry: false, // a refusal is the answer: no sale of before stands in for it while it is asked again
+  });
+
+/* RM2 (ADR 0222): the year-end list. It reads; nothing is sold. */
+export type LedgerYearEnd = Schemas['LedgerYearEnd'];
+export type LedgerHoldingKey = Schemas['LedgerHoldingKey'];
+
+/** The holdings at a loss, with the lines of `left_out` not in the joint saving. */
+export const useLedgerYearEnd = (left_out: LedgerHoldingKey[], settings: unknown, enabled = true) =>
+  useQuery({
+    queryKey: [...LEDGER_KEY, 'year-end', settings, left_out],
+    queryFn: async () => {
+      await savedNow();
+      return apiPost(
+        '/ledger/year-end',
+        { left_out },
+        (b) => checked(b, 'lines', 'year-end') as LedgerYearEnd,
+      );
+    },
+    enabled,
+    placeholderData: keepPreviousData,
+    retry: false, // its refusal is the answer
   });
 
 export type LedgerStart = Schemas['LedgerStart'];

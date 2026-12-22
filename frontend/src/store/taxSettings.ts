@@ -1,4 +1,5 @@
 import { isRecord, type Schemas } from '../api/client.ts';
+import type { BoughtBack, PortfolioSettings } from './portfolioSettings.ts';
 
 /**
  * Settings › Tax (RM0, ADR 0216): what a tax year does with its losses, in the real portfolio's tax
@@ -30,6 +31,17 @@ export function lossMode(rules: LossRules): LossMode {
   const modes = Object.keys(LOSS_MODES) as (keyof typeof LOSS_MODES)[];
   return modes.find((m) => KEYS.every((k) => LOSS_MODES[m][k] === rules[k])) ?? 'custom';
 }
+
+const BOUGHT_BACK_OF: Record<LossMode, BoughtBack> = {
+  strict: 'exclude',
+  law: 'mark',
+  lenient: 'count',
+  custom: 'mark',
+};
+
+/** What a loss bought back is to the tax: the user's pick, or the mode's (`bought_back.rule_of`). */
+export const boughtBack = (portfolio: PortfolioSettings, rules: LossRules): BoughtBack =>
+  portfolio.bought_back ?? BOUGHT_BACK_OF[lossMode(rules)];
 
 export function sanitizeLosses(raw: unknown): LossRules {
   const r = isRecord(raw) ? raw : {};

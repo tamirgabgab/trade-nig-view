@@ -192,7 +192,7 @@ def test_the_simulated_tax_is_what_the_years_tax_moves_by_when_the_sale_is_writt
     base, ran = year(txns)
     seller = Seller(ran.holdings[(1, "A")], Terms(fee_min=5, fee_pct=0.001), NOMINAL, DAY, 1.0)
     sale = seller.sell(units, price)
-    added = base.added(2026, sale.sold(DAY, abroad=False))
+    added = base.added(2026, [(DAY, v, False) for _, v in sale.pieces])
     written = [*txns, _t(DAY, "sell", "A", units, sale.gross, sale.fee)]
     before, after = (year(rows)[0].years(2026)[-1] for rows in (txns, written))
     assert added.tax == pytest.approx(after.due - before.due)
@@ -218,7 +218,7 @@ def test_the_units_for_a_net_are_the_fewest_that_reach_it(
 
     def net(units: float) -> float:
         sale = seller.sell(units, price)
-        return sale.net(base.added(2026, sale.sold(DAY, abroad=False)).tax)
+        return sale.net(base.added(2026, [(DAY, v, False) for _, v in sale.pieces]).tax)
 
     total = int(held.units)
     want = next((n for n in range(1, total + 1) if net(n) >= wanted), None)

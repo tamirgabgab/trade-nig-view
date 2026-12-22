@@ -811,6 +811,9 @@ opens where its item lives. Information, not advice.
 - **Portfolio:** the ledger's transactions added since the last look, and the holdings that moved most (**Open
   portfolio**). Claude reads the ledger only with Settings › Keys & privacy's switch on.
 
+In December one more line stands above the blocks when a sale by the 31st would lower this year's tax: how many holdings
+and how many days are left, with no amount. It opens [the year-end list](learn:guide-portfolio#the-year-end-list).
+
 **Since** says where the look starts. **Mark all as seen** moves it to now: the next look shows only what changes
 after it, in every window (it is kept in the settings). Until the first Mark all as seen, Today looks a day back. A
 block with nothing new says so; a day with nothing new anywhere says that once. The page reads again every minute.
