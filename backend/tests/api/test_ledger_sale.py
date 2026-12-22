@@ -131,7 +131,7 @@ def test_the_last_close_is_the_price_with_its_day(client: TestClient, account: i
     _add(client, account, "2025-03-03", kind="buy", symbol="NOPRICE", units=4, amount=400)
     asked = _sale(client, account, "AAA", net=100)
     assert [o["symbol"] for o in asked["others"]] == ["AAA", "BBB"]
-    assert "No price, not in the list: NOPRICE" in asked["warnings"]
+    assert "No price, not in the list: NOPRICE (A)" in asked["warnings"]
 
 
 def test_a_sale_that_cannot_be_is_refused_with_the_reason(client: TestClient, account: int) -> None:
@@ -209,7 +209,7 @@ def test_a_lot_with_no_shekel_cost_has_no_known_tax(client: TestClient, account:
         (account, "AAA"),
         (account, "BBB"),
     ]
-    assert "A lot has no shekel cost, not in the list: AAA" in asked["warnings"]
+    assert "A lot has no shekel cost, not in the list: AAA (Old)" in asked["warnings"]
     assert note not in _sale(client, account, "BBB", units=1, price=600)["warnings"]
 
 

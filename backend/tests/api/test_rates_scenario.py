@@ -243,7 +243,7 @@ ALLOWED = {
     # The Equity tab's worlds (ES5): history's CPI, then each world's own drawn one.
     ("api/equity_worlds.py", "history_of"),
     # The real portfolio's tax (XY14, XY15): a sale's real gain is indexed by the CPI that was.
-    ("api/ledger_allocation.py", "_indexes"),
+    ("api/ledger_allocation.py", "indexes"),
     # The plan against reality (TY10): the months that passed follow the CPI that was published.
     ("api/tracked.py", "from_today"),
 }

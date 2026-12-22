@@ -230,16 +230,18 @@ def _others(
     no_price: list[str] = []
     no_cost: list[str] = []
     for key, seller in desk.sellers.items():
+        # With its account: the same symbol of another account may be in the list.
+        holding = f"{key[1]} ({desk.today.names[key[0]]})"
         price = desk.price_of(key, sold, typed)
         if price is None:
-            no_price.append(key[1])
+            no_price.append(holding)
             continue
         if desk.dollars_unknown(key, typed=typed is not None and key[1] == sold[1]):
             continue
         units, short = desk.reach(seller, price, wanted)
         sale = seller.sell(units, price)
         if not _taxed_whole(seller, sale):
-            no_cost.append(key[1])
+            no_cost.append(holding)
             continue
         owed = desk.taxes(seller, sale, desk.day)
         others.append(

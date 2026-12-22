@@ -1,4 +1,5 @@
-import { screen, waitFor, within } from '@testing-library/react';
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 
 import type { LedgerSaleIn } from '../api/ledger.ts';
@@ -197,7 +198,13 @@ test('a refusal says why, and nothing is asked for an empty amount (RM1)', async
     '/api/ledger/sale': () =>
       Promise.resolve(jsonResponse({ detail: 'No price of AAPL: type one' }, 422)),
   });
-  open('1-AAPL');
+  useUiStore.getState().openSale({ symbol: 'AAPL', row: '1-AAPL' });
+  // The app's own client, which asks a failed request again for seconds: a refusal is said at once.
+  render(
+    <QueryClientProvider client={new QueryClient()}>
+      <SaleDialog />
+    </QueryClientProvider>,
+  );
   expect(await screen.findByRole('alert')).toHaveTextContent('No price of AAPL: type one');
   await user.clear(screen.getByLabelText('Units (of 10)'));
   expect(screen.getByText('Type the units above 0.')).toBeInTheDocument();

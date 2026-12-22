@@ -285,6 +285,7 @@ export const useLedgerIfSold = (settings: unknown) =>
   useQuery({
     queryKey: [...LEDGER_KEY, 'if-sold', settings],
     queryFn: withSettings('/if-sold', (b) => checked(b, 'holdings', 'if-sold') as LedgerIfSold),
+    retry: false, // its refusal is the answer
   });
 
 /** The sale of `body` (null: not typed yet); the one before stays while the next is computed. */
@@ -297,6 +298,7 @@ export const useLedgerSale = (body: LedgerSaleIn | null, settings: unknown) =>
     },
     enabled: body !== null,
     placeholderData: keepPreviousData,
+    retry: false, // a refusal is the answer: no sale of before stands in for it while it is asked again
   });
 
 export type LedgerStart = Schemas['LedgerStart'];
