@@ -67,12 +67,12 @@ POLL_S = 900.0
 GIVE_UP_S = 3 * 3600.0
 FIRST_S = 60.0  # after the start, when a missed session is checked
 
-Values = Mapping[str, float]
+Readings = Mapping[str, float]
 IssueKind = Literal["no_price", "stale_price", "typed_price", "split", "cash", "balance"]
 
 
 def step(
-    told: Mapping[str, date], values: Values, limit: float, band: float, day: date
+    told: Mapping[str, date], values: Readings, limit: float, band: float, day: date
 ) -> tuple[dict[str, date], list[str]]:
     """The items told of after the check of ``day`` (each with the day it was told) and the ones
     it speaks of, largest first (module docstring)."""
@@ -244,7 +244,7 @@ class Reading:
     """The rules' numbers on a day: each rule's items (None: not computable), its limit and band,
     the ones that speak, the issues' words by key, and Yahoo's splits as read."""
 
-    values: Mapping[GuardRule, Values | None]
+    values: Mapping[GuardRule, Readings | None]
     limits: Mapping[GuardRule, tuple[float, float]]
     speaks: Collection[GuardRule]
     issues: Mapping[str, str]

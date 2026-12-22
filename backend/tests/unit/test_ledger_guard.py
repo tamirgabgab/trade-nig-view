@@ -263,7 +263,7 @@ def test_cash_below_zero_and_an_old_balance() -> None:
 
 
 def _reading(
-    values: Mapping[GuardRule, guard.Values | None], issues: Mapping[str, str] | None = None
+    values: Mapping[GuardRule, guard.Readings | None], issues: Mapping[str, str] | None = None
 ) -> guard.Reading:
     limits: dict[GuardRule, tuple[float, float]] = {
         "holding": (0.2, 0.01),
