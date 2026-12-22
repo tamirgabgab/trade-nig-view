@@ -35,7 +35,7 @@ def _t(symbol: str | None, currency: Currency, kind: Kind = "buy") -> Txn:
 def test_the_universe_suggests_the_issuer(universe: Universe, symbol: str, issuer: Issuer) -> None:
     info = universe.resolve(symbol)
     assert info is not None
-    assert issuer_of(info) == issuer
+    assert issuer_of(info, universe.resolve) == issuer
 
 
 def test_an_israeli_company_in_new_york_is_israeli_by_its_tel_aviv_ticker(

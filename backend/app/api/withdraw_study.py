@@ -48,7 +48,6 @@ from app.api.planner_worlds import (
 )
 from app.api.scenario import EARLIEST_START, month_shifts
 from app.api.withdraw import (
-    LAW_IN_WITHDRAW,
     MONTH_DAYS,
     NO_CURRENCY_BASE,
     Account,
@@ -59,6 +58,7 @@ from app.api.withdraw import (
     check,
     handed_over,
     home_cost,
+    law_note,
     plan_of,
 )
 from app.data.bar_service import BarService
@@ -463,10 +463,6 @@ def described(
 
 def targets_out(window: tuple[float | None, float | None], share_pct: float) -> TargetsOut:
     return TargetsOut(smallest=window[0], largest=window[1], target_pct=share_pct)
-
-
-def law_note(account: Account) -> list[str]:
-    return [LAW_IN_WITHDRAW] if account.taxes.base is TaxBase.LAW else []
 
 
 def _pooled[R: ManyRequest](

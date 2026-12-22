@@ -177,7 +177,7 @@ export function IncomeTab() {
             </p>
           </section>
           <TaxYears data={data} />
-          <Securities rows={data.securities} />
+          <Securities saved={data.securities} />
         </>
       )}
     </div>
@@ -289,11 +289,20 @@ const COUNTRIES = { IL: 'Israel', US: 'United States', other: 'Another country' 
 
 /** What each security ever traded is to the tax (RM0): the app's suggestion until it is
  *  confirmed or changed here. */
-function Securities({ rows }: { rows: LedgerSecurity[] }) {
+function Securities({ saved }: { saved: LedgerSecurity[] }) {
   const save = useSaveSecurities();
+  // The changes sent and not read back yet: a second one is built on the first.
+  const [edits, setEdits] = useState<Record<string, LedgerIssuer>>({});
+  const rows = saved.map((r) => ({ ...r, ...edits[r.symbol] }));
   const waiting = rows.filter((r) => !r.checked);
-  const saveRow = (r: LedgerSecurity, change: Partial<LedgerIssuer>) => {
-    save.mutate({ [r.symbol]: { kind: r.kind, country: r.country, ...change } });
+  const saveRow = ({ symbol, kind, country }: LedgerSecurity, change: Partial<LedgerIssuer>) => {
+    const next = { [symbol]: { kind, country, ...change } };
+    setEdits((all) => ({ ...all, ...next }));
+    save.mutate(next, {
+      onSettled: () => {
+        setEdits({});
+      },
+    });
   };
   if (rows.length === 0) return null;
   return (

@@ -2,20 +2,17 @@
 else what the universe suggests (``app.data.issuers``), marked not checked.
 
 A symbol the universe does not know is a share by its currency: shekels Israeli, dollars American,
-unless the same ticker trades in Tel Aviv too (``TEVA`` beside ``TEVA.TA``), which only an Israeli
-company's does.
+unless its ticker is known in Tel Aviv.
 """
 
 from __future__ import annotations
 
-from collections.abc import Callable, Iterable, Mapping
+from collections.abc import Iterable, Mapping
 from dataclasses import dataclass
 
-from app.data.issuers import Issuer, issuer_of
+from app.data.issuers import InfoOf, Issuer, issuer_of
 from app.ledger.book import Currency, Txn
-from app.models.symbols import SymbolInfo
 
-InfoOf = Callable[[str], SymbolInfo | None]
 #: The currency of a trade or a dividend tells an unknown symbol's.
 _TELLS = frozenset({"buy", "sell", "opening_lot", "dividend"})
 
@@ -30,13 +27,10 @@ class Security:
 
 
 def suggest(symbol: str, currency: Currency, info_of: InfoOf) -> Issuer:
-    info = info_of(symbol)
-    twin = info_of(f"{symbol}.TA") if currency == "USD" else None
-    if twin is not None:
-        return issuer_of(twin)
-    if info is not None:
-        return issuer_of(info)
-    return Issuer("share", "IL" if currency == "ILS" else "US")
+    info = info_of(symbol) or (info_of(f"{symbol}.TA") if currency == "USD" else None)
+    if info is None:
+        return Issuer("share", "IL" if currency == "ILS" else "US")
+    return issuer_of(info, info_of)
 
 
 def securities(

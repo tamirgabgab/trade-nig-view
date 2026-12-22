@@ -8,6 +8,12 @@ from typing import Any
 import pytest
 from fastapi.testclient import TestClient
 
+from app.api.planner import filled
+from app.api.scenario import ScenarioRequest
+from app.models.planner import LossSettings
+from app.models.settings import Planner
+from tests.api.test_planner_scenario import BASE
+
 
 @pytest.fixture
 def client(e2e_client: TestClient) -> TestClient:
@@ -27,6 +33,21 @@ MARKET: dict[str, Any] = {
     "inflation": {"mean_pct": 0},
 }
 YEARLY = {"timing": "yearly", "rebalance": True}
+#: Settings > Tax: a loss only within its own year, and only against gains.
+NO_CARRY = {
+    "set_off": True,
+    "foreign_first": True,
+    "dividends": False,
+    "funds": False,
+    "carry": False,
+}
+
+
+def save_losses(client: TestClient, losses: dict[str, bool]) -> None:
+    doc = client.get("/api/settings").json()
+    doc["settings"]["planner"]["losses"] = losses
+    body = {"revision": doc["revision"], "settings": doc["settings"]}
+    assert client.put("/api/settings", json=body).status_code == 200
 
 
 def market(client: TestClient, **changes: Any) -> dict[str, Any]:
@@ -81,16 +102,37 @@ def test_a_plan_takes_the_loss_rules_of_settings_and_says_them(client: TestClien
         return next(w for w in body["assumptions"] if "Taxed every year" in w)
 
     assert "one from abroad first" in said()
-    doc = client.get("/api/settings").json()
-    none = {"set_off": False, "foreign_first": True, "dividends": False, "funds": False}
-    doc["settings"]["planner"]["losses"] = {**none, "carry": False}
-    body = {"revision": doc["revision"], "settings": doc["settings"]}
-    assert client.put("/api/settings", json=body).status_code == 200
+    save_losses(client, {**NO_CARRY, "set_off": False})
     assert "no loss is counted" in said()
     pool = {"set_off": True, "foreign_first": False, "dividends": True, "funds": True}
     own = said(losses={**pool, "carry": True})
     assert "from abroad" not in own
     assert "an Israeli fund's payouts" in own
+
+
+def test_every_option_of_a_comparison_takes_the_loss_rules_of_settings(client: TestClient) -> None:
+    """Options C and D too: they are a list in the request."""
+    strict = {**NO_CARRY, "set_off": False}
+    save_losses(client, strict)
+    option = {"market": {**MARKET, "taxes": YEARLY}}
+    body = ScenarioRequest.model_validate({**BASE, "x": option, "y": option, "more": [option]})
+    planner = Planner.model_validate(client.get("/api/settings").json()["settings"]["planner"])
+    got = filled(body, planner)
+    for each in (got.x, got.y, *got.more):
+        assert each.market is not None
+        assert each.market.taxes.losses == LossSettings.model_validate(strict)
+
+
+def test_the_tax_shield_of_a_year_that_keeps_no_loss_says_it_changes_nothing(
+    client: TestClient,
+) -> None:
+    def shield(**losses: bool) -> str:
+        body = market(client, taxes={**YEARLY, "shield": True, "losses": losses})
+        return " ".join(body["assumptions"])
+
+    assert "counts as worth its tax" in shield()
+    assert "The tax shield changes nothing" in shield(carry=False)
+    assert "counts as worth its tax" not in shield(set_off=False)
 
 
 def test_the_withdrawals_pay_no_tax_twice(client: TestClient) -> None:

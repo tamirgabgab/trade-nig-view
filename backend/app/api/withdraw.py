@@ -73,6 +73,7 @@ from app.planner.withdraw import (
     Rule,
     Sale,
     assumed_grid,
+    forgotten,
     handover,
     run,
     sample,
@@ -90,6 +91,13 @@ NO_CURRENCY_BASE = (
 LAW_IN_WITHDRAW = Assumption(
     "By the law, a withdrawal taxes each sale on its gain over the indexed cost: the law's caps "
     "(an index rise larger than the gain, a fall of the index) are not applied lot by lot"
+)
+#: The loss rules of Settings > Tax the monthly sales follow (RM0): the two that touch a gain.
+NO_LOSSES = Assumption(
+    "Withdrawals: a month that sold at a loss does not lower a later month's tax (Settings > Tax)"
+)
+NO_CARRY = Assumption(
+    "Withdrawals: a loss lowers the tax of later months of its own year only (Settings > Tax)"
 )
 #: A CPI published until less than this many days before the last month date covers the plan.
 MONTH_DAYS = 31
@@ -574,6 +582,17 @@ def handed_over(
     return HandedOver(ran, account, lots, value, share, 0.0 if given is None else given.carried)
 
 
+def law_note(account: Account) -> list[str]:
+    """What the monthly sales' tax assumes: the law's base, and loss rules other than the law's."""
+    rules = account.taxes.losses
+    notes: list[str] = [LAW_IN_WITHDRAW] if account.taxes.base is TaxBase.LAW else []
+    if not rules.set_off:
+        notes.append(NO_LOSSES)
+    elif not rules.carry:
+        notes.append(NO_CARRY)
+    return notes
+
+
 def handover_notes(ran: Accumulated) -> list[str]:
     """What a Market plan's deposit rule and glide path leave to the withdrawals (TY4)."""
     notes: list[str] = []
@@ -692,6 +711,9 @@ def plan_of(
         management=fees.management,
         monthly_fee=fees.monthly,
         gains_tax=account.taxes.gains,
+        forget=forgotten(
+            [add_months(body.start, k) for k in range(body.months + 1)], account.taxes.losses
+        ),
         buy=fees.buy,
     )
 
@@ -741,8 +763,7 @@ def _run(
     )
     taxes = account.taxes
     warnings = list(account.warnings)
-    if taxes.base is TaxBase.LAW:
-        warnings.append(LAW_IN_WITHDRAW)
+    warnings.extend(law_note(account))
     if last > int(cpi.days[-1]) + MONTH_DAYS:
         warnings.append("After the last published CPI it is held flat")
     if account.mix is None:

@@ -41,7 +41,7 @@ from __future__ import annotations
 
 from collections.abc import Sequence
 from dataclasses import dataclass, replace
-from datetime import date
+from datetime import date, timedelta
 
 import numpy as np
 import numpy.typing as npt
@@ -49,7 +49,7 @@ import numpy.typing as npt
 from app.models.bars import FloatArray
 from app.models.planner import EARLY_STUDY_TAX_PCT, RETIREMENT_AGE
 from app.planner.deposit_rules import Averaging, Glide
-from app.planner.deposits import Deposit, add_months, day_number
+from app.planner.deposits import EPOCH, Deposit, add_months, day_number
 from app.planner.fills import FillMode
 from app.planner.inflation import CpiPath
 from app.planner.market import AssetData, Fees, FillSpec, Lot, MarketResult, Taxes, run_market
@@ -69,6 +69,7 @@ from app.planner.withdraw import (
     Part,
     Plan,
     Rule,
+    forgotten,
     handover,
     run_many,
     run_parts,
@@ -243,9 +244,11 @@ def capital_days(first: date, switch: date) -> list[int]:
     return [day_number(first), *back[::-1]]
 
 
-def capital(terms: Terms, switched: Sequence[Switched]) -> tuple[Lots, FloatArray]:
+def capital(
+    terms: Terms, switched: Sequence[Switched], entered: tuple[date, date]
+) -> tuple[Lots, FloatArray]:
     """The capital's lot on each realization's switch, ``(N, 1, assets)``, and the loss its
-    fees' sales carry on."""
+    fees' sales carry on (its tax years are the entered plan's)."""
     weights = np.asarray(terms.weights, dtype=np.float64)
     weights = weights / weights.sum()
     n, assets = len(switched), len(weights)
@@ -261,6 +264,9 @@ def capital(terms: Terms, switched: Sequence[Switched]) -> tuple[Lots, FloatArra
         sell=terms.fees.sell,
         management=terms.fees.management,
         gains_tax=terms.taxes.gains,
+        forget=forgotten(
+            [EPOCH + timedelta(days=d) for d in capital_days(*entered)], terms.taxes.losses
+        ),
     )
     # Realizations whose capital is held for as many steps run together.
     groups: dict[int, list[int]] = {}
@@ -388,7 +394,7 @@ def handed(
 ) -> Retired:
     """The withdrawals from what phase one handed over on every realization (``entered``: the
     plan's first day and switch, which the tax by month counts from)."""
-    held, carried = capital(terms, switched)
+    held, carried = capital(terms, switched, entered)
     locked, taxed = schedules(terms, *entered, months)
     names = ["account", *(v.kind.value for v in terms.vehicles)]
     every: list[list[Part]] = []

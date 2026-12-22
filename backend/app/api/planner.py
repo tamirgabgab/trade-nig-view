@@ -6,7 +6,7 @@ import datetime as dt
 import zoneinfo
 from dataclasses import asdict, dataclass, replace
 from http import HTTPStatus
-from typing import Annotated, Literal, Self
+from typing import Annotated, Literal, Self, cast
 
 import numpy as np
 from fastapi import APIRouter, Depends
@@ -185,12 +185,16 @@ class FromSettings(BaseModel):
 
 
 def filled[T: BaseModel](body: T, p: Planner) -> T:
-    """``body`` with every value it left out that Settings > Planner fills, at every depth."""
-    update = {
-        name: filled(value, p)
-        for name in type(body).model_fields
-        if isinstance(value := getattr(body, name), BaseModel)
-    }
+    """``body`` with every value it left out that Settings > Planner fills, at every depth, a
+    list's models too (a comparison's options C and D)."""
+
+    def fill(value: object) -> object:
+        if isinstance(value, list):
+            return [fill(x) for x in cast("list[object]", value)]
+        return filled(value, p) if isinstance(value, BaseModel) else value
+
+    values: dict[str, object] = {name: getattr(body, name) for name in type(body).model_fields}
+    update = {name: new for name, v in values.items() if (new := fill(v)) is not v}
     out = body.model_copy(update=update) if update else body
     return out.with_settings(p) if isinstance(out, FromSettings) else out
 
@@ -741,18 +745,26 @@ def losses_note(x: LossSettings) -> str:
 def tax_notes(body: MarketOptionIn) -> list[str]:
     """What a plan's tax choices simplify, said on screen (M4, ADR 0096)."""
     t, notes = body.taxes, list[str]()
+    losses = _pick(t.losses, PLANNER.losses)
     if t.timing is TaxTiming.YEARLY:
         notes.append(
             "Taxed every year: a year's tax is sold from the account on its last month end; "
-            f"{losses_note(_pick(t.losses, PLANNER.losses))}. Not modelled: the surtax, a foreign "
+            f"{losses_note(losses)}. Not modelled: the surtax, a foreign "
             "tax credit above Israel's tax, the annual return a carried loss needs"
         )
+        if losses.set_off and losses.foreign_first:
+            notes.append(
+                "A dollar asset counts as from abroad, unless its ticker is known in Tel Aviv too "
+                "(an Israeli company)"
+            )
     if t.base is TaxBase.LAW:
         notes.append(
             "By the law: a shekel asset's cost follows the CPI and a dollar asset's the exchange "
             "rate; an index rise above the gain only cancels it, and a fall is not a loss"
         )
-    if t.shield:
+    if t.shield and t.timing is TaxTiming.YEARLY and not (losses.set_off and losses.carry):
+        notes.append("The tax shield changes nothing: by Settings > Tax no loss is left at the end")
+    elif t.shield:
         notes.append(
             "A loss left at the end counts as worth its tax: a simplification, not the law "
             "(a loss saves tax only against later gains)"

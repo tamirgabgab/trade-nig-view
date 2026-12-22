@@ -53,7 +53,7 @@ from app.api.planner import (
 )
 from app.api.planner_worlds import HISTORY, WorldMethod, methods_spec
 from app.api.scenario import EARLIEST_START, month_shifts
-from app.api.withdraw import NO_CURRENCY_BASE, Account, check, plan_of
+from app.api.withdraw import NO_CURRENCY_BASE, Account, check, law_note, plan_of
 from app.api.withdraw_study import (
     DrawnOut,
     EvidenceOut,
@@ -62,7 +62,6 @@ from app.api.withdraw_study import (
     WithdrawManyResponse,
     WithdrawSimulateRequest,
     described,
-    law_note,
     model_of,
     targets_out,
 )

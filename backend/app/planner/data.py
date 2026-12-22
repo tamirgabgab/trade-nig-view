@@ -269,7 +269,7 @@ def load_asset(
         raise PlanError(
             f"{info.symbol} is priced in {info.currency}: only USD and ILS are supported"
         )
-    issuer = issuer_of(info)
+    issuer = issuer_of(info, universe.resolve)
     data = AssetData(
         info.symbol,
         request.weight,

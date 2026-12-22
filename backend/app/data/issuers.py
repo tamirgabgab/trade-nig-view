@@ -2,13 +2,15 @@
 
 A share of an Israeli resident company or fund is an Israeli asset wherever it trades (the Income
 Tax Ordinance, section 89(b)(3)(c)); every other is an asset abroad. The universe does not know an
-issuer's country, so :func:`issuer_of` proposes it from the exchange and the type: right for the
-universe's own symbols, a guess for an Israeli company that trades in New York or a foreign fund
-that trades in Tel Aviv, which the user sets on the Portfolio page.
+issuer's country, so :func:`issuer_of` proposes it from the currency and the type, and from the
+same ticker in Tel Aviv (``TEVA`` beside ``TEVA.TA``: almost always a company listed on both). A
+guess for an Israeli company that trades only in New York or a foreign fund that trades in Tel
+Aviv: the real portfolio's are the user's to set, and a Planner plan says what it assumed.
 """
 
 from __future__ import annotations
 
+from collections.abc import Callable
 from dataclasses import dataclass
 from typing import Literal
 
@@ -16,6 +18,7 @@ from app.models.symbols import SymbolInfo
 
 IssuerKind = Literal["share", "fund"]
 Country = Literal["IL", "US", "other"]
+InfoOf = Callable[[str], SymbolInfo | None]
 
 
 @dataclass(frozen=True, slots=True)
@@ -34,8 +37,10 @@ class Issuer:
         return self.kind == "fund" and self.country == "IL"
 
 
-def issuer_of(info: SymbolInfo) -> Issuer:
-    """The issuer ``info`` suggests."""
+def issuer_of(info: SymbolInfo, info_of: InfoOf) -> Issuer:
+    """The issuer ``info`` suggests; ``info_of`` knows the symbols (``Universe.resolve``)."""
+    if info.currency == "USD":
+        info = info_of(f"{info.symbol}.TA") or info
     kind: IssuerKind = "fund" if info.type == "etf" else "share"
     if info.currency == "ILS":
         return Issuer(kind, "IL")

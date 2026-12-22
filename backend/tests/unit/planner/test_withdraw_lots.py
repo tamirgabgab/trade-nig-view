@@ -9,7 +9,8 @@ from datetime import date
 import numpy as np
 import pytest
 
-from app.planner.deposits import Deposit, day_number
+from app.planner.capital_gains import LAW, LossRules
+from app.planner.deposits import Deposit, add_months, day_number
 from app.planner.inflation import CpiPath
 from app.planner.market import Fees, Lot, PlanError, TaxBase, Taxes, run_market
 from app.planner.withdraw import (
@@ -20,6 +21,7 @@ from app.planner.withdraw import (
     Rule,
     Sale,
     _fraction,  # pyright: ignore[reportPrivateUsage]
+    forgotten,
     handover,
     run,
     run_many,
@@ -67,6 +69,31 @@ def test_the_oldest_lot_is_sold_first() -> None:
     pooled = run(Plan(2_000, cost_share=0.7, amount=425, indexed=False), growing(1, 0.0))
     assert pooled.sold[1] == pytest.approx(425 / (1 - TAX * 0.3))
     assert pooled.sold[1] < first.sold[1]
+
+
+def test_a_loss_is_forgotten_by_the_rules_of_settings() -> None:
+    # A thousand units at cost 1, a tenth sold a month. At 0.8 it loses 20; at 1.5 a sale of 135
+    # that cost 90 gains 45: 25 of it taxed by the law, all of it when the loss is forgotten.
+    prices = np.array([1.0, 0.8, 1.5])
+    world = Grid(prices[:, None], np.zeros((3, 1)), np.ones((3, 1)), np.full(3, 100.0))
+    plan = Plan(1_000, cost_share=1.0, rule=Rule.PERCENT, percent=1.2)
+    for held in (None, lots((1_000, 1_000))):
+        assert run(plan, world, lots=held).tax[1:] == pytest.approx([0, 6.25])
+        alone = run(replace(plan, forget=frozenset({2})), world, lots=held)
+        assert alone.tax[1:] == pytest.approx([0, 11.25])
+        assert alone.sold == pytest.approx(run(plan, world, lots=held).sold)
+    # A fixed amount is still paid whole: the sale grows by the tax the loss would have saved.
+    fixed = replace(plan, rule=Rule.FIXED, amount=100, indexed=False)
+    paid = run(replace(fixed, forget=frozenset({2})), world)
+    assert paid.net[1:] == pytest.approx([100, 100])
+    assert paid.sold[2] > run(fixed, world).sold[2]
+
+
+def test_the_months_a_loss_is_forgotten_on() -> None:
+    dates = [add_months(date(2029, 11, 15), k) for k in range(15)]  # November to January 2031
+    assert forgotten(dates, LAW) == frozenset()
+    assert forgotten(dates, LossRules(carry=False)) == {2, 14}
+    assert forgotten(dates, LossRules(set_off=False)) == set(range(1, 15))
 
 
 def test_what_is_left_and_its_tax_follow_the_lots() -> None:

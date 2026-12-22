@@ -353,17 +353,25 @@ test('the income is asked again, after the save, when the tax rates or the loss 
   expect(savedNow).toHaveBeenCalledTimes(3);
 });
 
-test('a security is set by its row, and Confirm all keeps the suggestions as they are', async () => {
-  const securities = [
+test('a security is set by its row, a change on top of the last, and Confirm all keeps both', async () => {
+  let securities = [
     { symbol: 'CHKP', name: 'Check Point', kind: 'share', country: 'US', checked: false },
     { symbol: 'KSM', name: null, kind: 'fund', country: 'IL', checked: false },
     { symbol: 'SPY', name: null, kind: 'fund', country: 'US', checked: true },
   ];
+  let answer: () => void = () => undefined;
+  const waited = new Promise<void>((resolve) => {
+    answer = resolve;
+  });
   stubApi({
-    '/api/ledger/income': { body: { ...empty, securities, losses: LOSS_MODES.lenient } },
-    '/api/ledger/securities': (url, init) => {
+    '/api/ledger/income': () =>
+      Promise.resolve(Response.json({ ...empty, securities, losses: LOSS_MODES.lenient })),
+    '/api/ledger/securities': async (url, init) => {
       record(url, init);
-      return Promise.resolve(new Response(null, { status: 204 }));
+      const body = JSON.parse(String(init?.body)) as Record<string, object>;
+      await waited;
+      securities = securities.map((s) => ({ ...s, ...body[s.symbol] }));
+      return new Response(null, { status: 204 });
     },
   });
   renderWithQuery(<IncomeTab />);
@@ -373,11 +381,22 @@ test('a security is set by its row, and Confirm all keeps the suggestions as the
     within(table).getByRole('combobox', { name: "Issuer's country of CHKP" }),
     'Israel',
   );
-  await userEvent.click(screen.getByRole('button', { name: 'Confirm all' }));
+  // Before the page has read the first change back: it is not undone.
+  await userEvent.selectOptions(
+    within(table).getByRole('combobox', { name: 'Kind of CHKP' }),
+    'Fund or ETF',
+  );
+  answer();
+  const confirm = screen.getByRole('button', { name: 'Confirm all' });
+  await waitFor(() => {
+    expect(confirm).toBeEnabled();
+  });
+  await userEvent.click(confirm);
   await waitFor(() => {
     expect(sent.filter((r) => r.path === '/api/ledger/securities').map((r) => r.body)).toEqual([
       { CHKP: { kind: 'share', country: 'IL' } },
-      { CHKP: { kind: 'share', country: 'US' }, KSM: { kind: 'fund', country: 'IL' } },
+      { CHKP: { kind: 'fund', country: 'IL' } },
+      { CHKP: { kind: 'fund', country: 'IL' }, KSM: { kind: 'fund', country: 'IL' } },
     ]);
   });
   expect(screen.getByText('Lenient')).toBeInTheDocument();
