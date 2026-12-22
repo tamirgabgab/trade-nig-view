@@ -174,6 +174,13 @@ def nyse_hours() -> tuple[IntArray, IntArray, IntArray]:
     return days, seconds("open"), seconds("close")
 
 
+def nyse_last_close(ts: float) -> int:
+    """The last NYSE regular close at or before ``ts`` (UTC seconds; 0: none known)."""
+    _, _, closes = nyse_hours()
+    k = int(np.searchsorted(closes, ts, side="right"))
+    return int(closes[k - 1]) if k else 0
+
+
 @cache
 def utc_days() -> tuple[IntArray, IntArray, IntArray]:
     """``nyse_hours``' shape for a market that never closes: every UTC day, open at its midnight

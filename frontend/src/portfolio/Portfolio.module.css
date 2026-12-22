@@ -155,6 +155,11 @@
   font-size: var(--text-small);
 }
 
+/* A line with its button (the ledger's health): the buttons of two lines do not touch. */
+.list > li:has(button) {
+  margin-block: var(--space-1);
+}
+
 [data-off='true'] {
   color: var(--color-error-text);
 }

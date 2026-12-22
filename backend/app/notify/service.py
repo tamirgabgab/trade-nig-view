@@ -403,8 +403,9 @@ class Notifier:
         self._outbox.add(rows, f"follow:{min(at for _, at, _, _ in lines)}")
         self._wake.set()
 
-    def enqueue_agent(self, key: str, text: str) -> None:
-        """Queue the research agent's new nightly proposals (NT7) as one message of their own."""
+    def enqueue_text(self, key: str, text: str) -> None:
+        """Queue ``text`` as one message of its own: the research agent's new nightly proposals
+        (NT7), the portfolio's rules (RM4)."""
         if not self._channel(self._settings()):
             return
         self._outbox.add([(key, self._clock(), {"system": "agent", "text": text}, "pending")], key)

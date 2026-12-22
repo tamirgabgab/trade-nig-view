@@ -346,6 +346,13 @@ user's machine.
   every lot sold by Form 1325's columns, to download as CSV or print. Mark a half-year as reported, with what you paid,
   to see what is left of the year's tax. 31 January and 31 July are in the Calendar, and Today says when a report is
   near. An estimate to copy from: nothing is filed, sent or paid.
+- **The portfolio's guard** (RM4, ADR 0228): once a day, after New York's close, a rule of yours that was crossed writes
+  one message to the notification centre and to Today, and none again until its number was back inside a band: one
+  holding too large, the US assets above $60,000 (the US estate tax's threshold for a nonresident) and the ledger's health
+  at first; the currency, the sector, the share of the VaR, the five largest and the drift from your targets by a switch
+  each (Settings › Portfolio). Telegram is off, and says only that a rule was crossed. **Ledger health** lists what makes
+  the numbers wrong (no price, an old one, a split not entered, cash below 0, an old balance), each with its fix, and
+  **Idle cash** what waits and what a year of it would earn at the Bank of Israel's rate.
 - **The real portfolio across the app** (XY16, ADR 0197): your real trades as marks on the chart and a dotted
   average-cost line per account that holds the symbol (Settings › Chart, a box per account); a read-only
   **Holdings: <account>** watchlist per account, with **Copy to a new list…**; **Start from my portfolio** in the

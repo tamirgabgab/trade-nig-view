@@ -191,6 +191,7 @@ test('the fees and exemption of an account are saved, the kind by default', asyn
   const withheld = within(dialog).getByRole('combobox', { name: "Israel's tax at a sale" });
   expect(withheld).toHaveDisplayValue('By its currency (withheld)');
   await userEvent.selectOptions(withheld, 'Not withheld');
+  await userEvent.click(within(dialog).getByRole('checkbox', { name: 'A US broker holds it' }));
   await userEvent.click(within(dialog).getByRole('button', { name: 'Save fees & tax' }));
   await waitFor(() => {
     expect(closed).toHaveBeenCalled();
@@ -198,7 +199,7 @@ test('the fees and exemption of an account are saved, the kind by default', asyn
   expect(sent).toContainEqual({
     method: 'PUT',
     path: '/api/ledger/accounts/1/terms',
-    body: { fee_min: 15, fee_pct: 0, tax_exempt: true, tax_withheld: false },
+    body: { fee_min: 15, fee_pct: 0, tax_exempt: true, tax_withheld: false, us_broker: true },
   });
 });
 
@@ -209,10 +210,18 @@ const check = (rule: string, name: string, value: number, threshold: number) => 
   threshold,
   over: value > threshold ? [name] : [],
   fired: value > threshold,
+  speaks: rule === 'holding' || rule === 'us_assets',
+  told: rule === 'holding' ? '2026-06-01' : null,
+  again_below: rule === 'us_assets' ? 57_000 : threshold - 0.01,
 });
 
-test('the risk tab shows each warning with its number and the VaR in shekels', async () => {
+test('the risk tab shows each rule with its number and message, and the VaR in shekels', async () => {
+  const checks = vi.fn();
   stubApi({
+    '/api/ledger/guard/check': () => {
+      checks();
+      return jsonResponse({ messages: 2 });
+    },
     '/api/ledger/risk': {
       body: {
         level: 0.95,
@@ -233,7 +242,20 @@ test('the risk tab shows each warning with its number and the VaR in shekels', a
           check('sector', 'Energy', 0.3, 0.4),
           check('var_share', 'AAA', 1, 0.3),
           check('top5', 'AAA', 0.7, 0.6),
+          check('drift', '', 0, 0.05),
+          check('us_assets', 'US assets', 45_000, 60_000),
         ],
+        checked: '2026-06-01',
+        us_assets: {
+          lines: [
+            { symbol: 'AAA', name: 'Alpha', value: 40_000, checked: true },
+            { symbol: 'BBB', name: null, value: 5000, checked: false },
+          ],
+          total: 45_000,
+          limit: 60_000,
+          cash: 1234.5,
+        },
+        idle_cash: { ils: 3000, usd: 370, weight: 0.337, rate: 0.045, earns: 135 },
         note: null,
         warnings: [],
       },
@@ -242,9 +264,28 @@ test('the risk tab shows each warning with its number and the VaR in shekels', a
   renderWithQuery(<RiskTab />);
   const rules = await screen.findByRole('table', { name: 'Warning rules' });
   expect(within(rules).getByRole('row', { name: /Largest holding/ })).toHaveTextContent(
-    'AAA70.00%20.00%Above',
+    /AAA70\.00%20\.00%AboveSent .*2026/,
   );
-  expect(within(rules).getByRole('row', { name: /Largest sector/ })).toHaveTextContent('Within');
+  expect(within(rules).getByRole('row', { name: /Largest sector/ })).toHaveTextContent('WithinOff');
+  expect(within(rules).getByRole('row', { name: /US assets/ })).toHaveTextContent(
+    '$45,000.00$60,000.00WithinOn',
+  );
+  const us = screen.getByRole('table', { name: 'US assets' });
+  expect(within(us).getByRole('row', { name: /BBB/ })).toHaveTextContent('US, not confirmed');
+  expect(screen.getByText(/Together \$45,000\.00 of \$60,000\.00/)).toHaveTextContent(
+    'Dollar cash at a US broker: $1,234.50, not in the sum',
+  );
+  expect(screen.getByRole('region', { name: 'Idle cash' })).toHaveTextContent(
+    '₪3,000.00 in shekels and ₪370.00 worth of dollars',
+  );
+  expect(screen.getByRole('region', { name: 'Idle cash' })).toHaveTextContent(
+    'rate, 4.50%, is ₪135.00 before tax',
+  );
+  await userEvent.click(screen.getByRole('button', { name: 'Check now' }));
+  await waitFor(() => {
+    expect(useUiStore.getState().toast?.message).toBe('Checked: 2 new messages');
+  });
+  expect(checks).toHaveBeenCalledOnce();
   const tail = screen.getByRole('table', { name: 'VaR and ES' });
   expect(within(tail).getByRole('row', { name: /Normal/ })).toHaveTextContent('₪200.00');
   expect(screen.getByLabelText('Left out of the VaR')).toHaveTextContent('ZZZ (₪500.00): No bars');

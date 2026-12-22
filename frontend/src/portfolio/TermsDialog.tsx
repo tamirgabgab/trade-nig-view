@@ -3,6 +3,7 @@ import { useRef, useState } from 'react';
 import { useSaveTerms, type LedgerAccount, type LedgerTerms } from '../api/ledger.ts';
 import { Button } from '../components/Button.tsx';
 import confirm from '../components/ConfirmDialog.module.css';
+import panel from '../components/IndicatorSettingsPanel.module.css';
 import shell from '../components/ModalShell.module.css';
 import { ModalShell } from '../components/ModalShell.tsx';
 import { sign } from './ledgerView.ts';
@@ -25,7 +26,8 @@ const EXEMPT_KINDS = new Set<LedgerAccount['kind']>([
  * An account's trading fee and tax exemption (XY14, ADR 0194): the fee is the larger of a minimum
  * (in the account's currency) and a percent of the trade; the exemption is by the account's kind
  * unless set here (a self-managed IRA held as a brokerage, say). Whether its broker withholds
- * Israel's tax at a sale (RM3) is by its currency unless set here.
+ * Israel's tax at a sale (RM3) is by its currency unless set here. A US broker's dollar cash is
+ * shown beside the US assets (RM4).
  */
 export function TermsDialog({
   account,
@@ -40,6 +42,7 @@ export function TermsDialog({
   const [feePct, setFeePct] = useState(String(terms?.fee_pct ?? 0));
   const [exempt, setExempt] = useState(flagOf(terms?.tax_exempt));
   const [withheld, setWithheld] = useState(flagOf(terms?.tax_withheld));
+  const [usBroker, setUsBroker] = useState(terms?.us_broker ?? false);
   const save = useSaveTerms();
   const first = useRef<HTMLInputElement>(null);
   const min = Number(feeMin);
@@ -65,6 +68,7 @@ export function TermsDialog({
                 fee_pct: pct,
                 tax_exempt: toFlag(exempt),
                 tax_withheld: toFlag(withheld),
+                us_broker: usBroker,
               },
             },
             { onSuccess: onClose },
@@ -124,10 +128,21 @@ export function TermsDialog({
             <option value="no">Not withheld</option>
           </select>
         </label>
+        <label className={`${panel.check} ${styles.wide}`}>
+          <input
+            type="checkbox"
+            checked={usBroker}
+            onChange={(e) => {
+              setUsBroker(e.target.checked);
+            }}
+          />
+          A US broker holds it
+        </label>
         <p className={`${styles.note} ${styles.wide}`}>
           A planned trade pays the larger of the smallest fee and the percent. An exempt account
           sells first in a plan and is out of the tax by year. The sales of an account with no tax
-          withheld are in Income &amp; tax&apos;s papers: Form 1325 and the half-year report.
+          withheld are in Income &amp; tax&apos;s papers: Form 1325 and the half-year report. A US
+          broker&apos;s dollar cash is shown beside the US assets on the Risk tab.
         </p>
         {save.error !== null && (
           <p className={`${styles.error} ${styles.wide}`} role="alert">

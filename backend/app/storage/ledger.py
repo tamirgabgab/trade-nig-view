@@ -138,6 +138,17 @@ SCHEMA_V12 = (
     PRIMARY KEY (year, half)
 )""",
 )
+#: RM4 (ADR 0228), schema version 13: the accounts a US broker holds (a row: it does), and what the
+#: portfolio's guard remembers (``app.ledger.guard.State``).
+SCHEMA_V13 = (
+    """CREATE TABLE IF NOT EXISTS ledger_us_brokers (
+    account_id INTEGER PRIMARY KEY
+)""",
+    """CREATE TABLE IF NOT EXISTS ledger_guard (
+    id    INTEGER PRIMARY KEY CHECK (id = 1),
+    state TEXT NOT NULL
+)""",
+)
 _COLUMNS = (
     "id, account_id, day, kind, currency, symbol, units, amount, fee, tax, ratio, to_currency, "
     "to_amount, value_date, note, import_id"
@@ -169,13 +180,15 @@ class BasketRow:
 
 @dataclass(frozen=True, slots=True)
 class TermsRow:
-    """An account's fee (the minimum in its currency, the percent), exemption (None: by its kind)
-    and whether its broker withholds Israel's tax at a sale (None: by its currency)."""
+    """An account's fee (the minimum in its currency, the percent), exemption (None: by its kind),
+    whether its broker withholds Israel's tax at a sale (None: by its currency) and whether a US
+    broker holds it."""
 
     fee_min: float = 0.0
     fee_pct: float = 0.0
     tax_exempt: bool | None = None
     tax_withheld: bool | None = None
+    us_broker: bool = False
 
 
 @dataclass(frozen=True, slots=True)
@@ -230,7 +243,14 @@ class LedgerStore:
         self._lock = threading.Lock()
         self._clock = clock
         with self._lock, self._conn:
-            for statement in (*SCHEMA, *SCHEMA_V7, *SCHEMA_V8, *SCHEMA_V10, *SCHEMA_V12):
+            for statement in (
+                *SCHEMA,
+                *SCHEMA_V7,
+                *SCHEMA_V8,
+                *SCHEMA_V10,
+                *SCHEMA_V12,
+                *SCHEMA_V13,
+            ):
                 self._conn.execute(statement)
 
     def close(self) -> None:
@@ -277,6 +297,7 @@ class LedgerStore:
                 "ledger_baskets",
                 "ledger_account_terms",
                 "ledger_withholding",
+                "ledger_us_brokers",
             ):
                 self._conn.execute(
                     f"DELETE FROM {table} WHERE account_id = ?",  # noqa: S608 - fixed names
@@ -488,14 +509,18 @@ class LedgerStore:
     def terms(self) -> dict[int, TermsRow]:
         with self._lock:
             rows = self._conn.execute(
-                "SELECT account_id, fee_min, fee_pct, tax_exempt, withheld "
+                "SELECT account_id, fee_min, fee_pct, tax_exempt, withheld, "
+                "account_id IN (SELECT account_id FROM ledger_us_brokers) "
                 "FROM ledger_account_terms LEFT JOIN ledger_withholding USING (account_id)"
             ).fetchall()
 
         def flag(value: int | None) -> bool | None:
             return None if value is None else bool(value)
 
-        return {int(r[0]): TermsRow(float(r[1]), float(r[2]), flag(r[3]), flag(r[4])) for r in rows}
+        return {
+            int(r[0]): TermsRow(float(r[1]), float(r[2]), flag(r[3]), flag(r[4]), bool(r[5]))
+            for r in rows
+        }
 
     def save_terms(self, account_id: int, t: TermsRow) -> None:
         exempt = None if t.tax_exempt is None else int(t.tax_exempt)
@@ -513,6 +538,23 @@ class LedgerStore:
                     "INSERT INTO ledger_withholding (account_id, withheld) VALUES (?, ?)",
                     (account_id, int(t.tax_withheld)),
                 )
+            self._conn.execute("DELETE FROM ledger_us_brokers WHERE account_id = ?", (account_id,))
+            if t.us_broker:
+                self._conn.execute("INSERT INTO ledger_us_brokers VALUES (?)", (account_id,))
+
+    def guard_state(self) -> str | None:
+        """The guard's saved state (JSON), None before its first check (RM4)."""
+        with self._lock:
+            row = self._conn.execute("SELECT state FROM ledger_guard").fetchone()
+        return None if row is None else str(row[0])
+
+    def save_guard_state(self, state: str) -> None:
+        with self._lock, self._conn:
+            self._conn.execute(
+                "INSERT INTO ledger_guard (id, state) VALUES (1, ?) "
+                "ON CONFLICT (id) DO UPDATE SET state = excluded.state",
+                (state,),
+            )
 
     def targets(self) -> dict[str, TargetsRow]:
         with self._lock:

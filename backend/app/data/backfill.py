@@ -81,7 +81,7 @@ from app.data.providers.alpaca import (
 )
 from app.data.providers.base import ProviderError
 from app.data.research import ResearchUniverse
-from app.data.trading_calendar import nyse_hours, sessions
+from app.data.trading_calendar import nyse_last_close, sessions
 from app.data.universe import Universe
 from app.errors import ChartLabError, DataUnavailableError, NoDataError, RevisionConflictError
 from app.models.bars import BarFrame, Interval, ts_to_date
@@ -700,7 +700,7 @@ class BackfillQueue:
         if self._research is None or not state.get("research"):
             return
         missing = self.research_missing(state)
-        since, close = self._research_since(), self._last_close()
+        since, close = self._research_since(), nyse_last_close(self._clock())
         for symbol in self._research_by:
             member = self._research.member(symbol)
             last = None if member is None else member.stays[-1].last
@@ -795,7 +795,7 @@ class BackfillQueue:
         not its own, store it as missing: done, not an error."""
         if self._research is None:
             return None
-        since, close = self._research_since(), self._last_close()
+        since, close = self._research_since(), nyse_last_close(self._clock())
         reason: str | None
         try:
             with self._background():
@@ -822,12 +822,6 @@ class BackfillQueue:
             self._mutate(change)
         self._research_done[info.symbol] = (since, close)
         return None
-
-    def _last_close(self) -> int:
-        """The last NYSE regular close by now (UTC seconds; 0: none known)."""
-        _, _, closes = nyse_hours()
-        k = int(np.searchsorted(closes, self._clock(), side="right"))
-        return int(closes[k - 1]) if k else 0
 
     def _research_of(self, research: ResearchUniverse) -> str:
         """What the stored missing members hold for: the membership file, the first year and

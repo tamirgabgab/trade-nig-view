@@ -87,6 +87,10 @@ CHOICES[("chat_conversations", "display")] = zlib.compress(b"[]")
 CHOICES[("inbox", "kind")] = "app"
 CHOICES[("inbox", "body")] = "Synthetic"
 CHOICES[("inbox", "link")] = '{"view": "chart"}'
+#: What the portfolio's guard remembers (RM4).
+CHOICES[("ledger_guard", "state")] = (
+    '{"checked": "2026-01-05", "told": {"holding": {"AAA": "2026-01-05"}}}'
+)
 
 
 def settings(data: Path) -> Settings:
@@ -96,6 +100,7 @@ def settings(data: Path) -> Settings:
         "relations_thread",
         "ranking_thread",
         "research_agent_thread",
+        "guard_thread",
         "notify_thread",
     )
     return Settings(
@@ -282,7 +287,7 @@ def ledger(client: TestClient) -> None:
         client.put("/api/ledger/prices/SYN.TA", json={"day": "2026-01-05", "price": 12.5}),
         client.put(
             f"/api/ledger/accounts/{account}/terms",
-            json={"fee_min": 5, "fee_pct": 0.1, "tax_exempt": None, "tax_withheld": False},
+            json={"fee_min": 5, "fee_pct": 0.1, "tax_withheld": False, "us_broker": True},
         ),
         client.put(
             "/api/ledger/targets/asset_type",

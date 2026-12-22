@@ -1,6 +1,6 @@
 # ADR 0106 — An employee's income tax by year (ES1)
 
-- Status: Accepted (2026-12-05).
+- Status: Accepted (2026-12-05). Amended 2026-12-22: the 2% counts capital income by itself (below).
 
 ## Context
 ES3a's Equity compare taxes a section 102 sale's work-income part at the employee's marginal rate, and ES3 and ES4
@@ -22,7 +22,11 @@ rates and income limits could be read on 2026-12-05. The booklets have no worked
 - **The user's decisions (2026-12-05):**
   - Taxable income: the salary after pension deposits; their credits and deductions are out of scope.
   - Credit points: a field, 2.25 by default (a resident man).
-  - The 2% on capital income: capital is the top slice of the year; capital alone above the threshold is an option.
+  - The 2% on capital income: capital was the top slice of the year, capital alone above the threshold an option.
+    **Changed by the user on 2026-12-22:** capital income alone against the threshold is now the default
+    (`capital_on_top=False`), the wording of the Tax Authority's 2026 booklet and the reading of the real portfolio's
+    tax (ADR 0218). **Numbers move:** the Equity tab's surtax falls by up to 2% of the capital part, for a year whose
+    salary and capital income together pass the threshold (₪721,560); nothing else moves.
   - National Insurance and health on a one-time amount: by the month it is paid (eleven months of the salary and the
     sale month with the amount), the year's twelve ceilings an option.
   - The years: before 2022 the 2022 table; 2027 as 2026 (the freeze of 2025–2027); from 2028 the CPI from 1 January

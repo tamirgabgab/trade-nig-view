@@ -1008,6 +1008,38 @@ def _tax_papers(api: Api) -> str:
     )
 
 
+def _guard(api: Api) -> str:
+    """The Risk tab's rules agree with their numbers, the US assets with their lines, the idle
+    cash with the Bank of Israel's rate."""
+    status, risk = api.answer("GET", "/ledger/risk")
+    if status == 422:  # noqa: PLR2004 - refused: no Bank of Israel dollar rate
+        raise Skip("no Bank of Israel dollar rate here yet: Settings > Market data, then again")
+    need(status < 400, f"The Risk tab: HTTP {status}")  # noqa: PLR2004 - HTTP's error range
+    if not private(api, "/ledger/holdings", "Holdings")["holdings"]:
+        raise Skip("the ledger holds no security: nothing to check")
+    for c in risk["checks"]:
+        above = c["value"] is not None and c["value"] > c["threshold"]
+        need(c["fired"] == above, f"{c['rule']}: Above is not its number")
+        need(c["again_below"] <= c["threshold"], f"{c['rule']}: armed again above its threshold")
+    us, cash = risk["us_assets"], risk["idle_cash"]
+    if us is not None:
+        lines = sum(x["value"] for x in us["lines"])
+        need(math.isclose(lines, us["total"], abs_tol=AGORA), "the US assets do not add up")
+    if cash["rate"] is not None:
+        need(
+            math.isclose(cash["ils"] * cash["rate"], cash["earns"], abs_tol=AGORA),
+            "the idle cash's year is not the shekels at the rate",
+        )
+    issues = private(api, "/ledger/health", "Ledger health")["issues"]
+    unconfirmed = 0 if us is None else sum(1 for x in us["lines"] if not x["checked"])
+    return (
+        f"{sum(1 for c in risk['checks'] if c['fired'])} of {len(risk['checks'])} rules above, "
+        f"{sum(1 for c in risk['checks'] if c['speaks'])} send a message; "
+        f"last daily check: {risk['checked'] or 'not yet'}; {len(issues)} things to fix in the "
+        f"ledger; {unconfirmed} US securities not confirmed"
+    )
+
+
 def _tracked_plans(api: Api) -> str:
     plans = private(api, "/planner/tracked", "your tracked plans")["plans"]
     if not plans:
@@ -1357,6 +1389,7 @@ CHECKS: list[Check] = [
     Check("1773 [RM2]", "The year-end list, and its first line in the simulator", _year_end),
     Check("1789 [RM3]", "The tax papers: Form 1325's columns and the half-years", _tax_papers),
     Check("1803 [LK10]", "the Phase plane against the Watch board", _phase_plane),
+    Check("1812 [RM4]", "the portfolio's rules, the US assets and the ledger's health", _guard),
 ]
 
 

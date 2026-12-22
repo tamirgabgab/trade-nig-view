@@ -75,13 +75,15 @@ View = Literal["ILS", "USD"]
 @dataclass(frozen=True, slots=True)
 class Prices:
     """A symbol's daily closes: ordinal days (ascending), the close and the close with dividends;
-    ``split_adjusted`` for bars (False for prices the user typed, which are as they were)."""
+    ``split_adjusted`` for bars (False for prices the user typed, which are as they were), for
+    the splits up to the day they were ``read`` (None: every one)."""
 
     days: NDArray[np.int64]
     close: FloatArray
     adj: FloatArray
     currency: Currency
     split_adjusted: bool = True
+    read: date | None = None
 
     def at(self, day: int) -> int:
         """The index of the last close on or before ``day`` (-1: none)."""

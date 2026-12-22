@@ -203,9 +203,7 @@ class Income:
 def surtax(income: float, capital: float, year: int) -> float:
     """What ``capital`` income adds to the surtax of ``year`` (module docstring)."""
     table = tax_year(year)
-    whole, alone = (
-        year_tax(income, table, capital=k, capital_on_top=False).surtax for k in (capital, 0.0)
-    )
+    whole, alone = (year_tax(income, table, capital=k).surtax for k in (capital, 0.0))
     return whole - alone
 
 

@@ -38,6 +38,7 @@ import { AllocationTab } from './AllocationTab.tsx';
 import { BasketDialog } from './BasketDialog.tsx';
 import { ImportDialog } from './ImportDialog.tsx';
 import { IncomeTab } from './IncomeTab.tsx';
+import { LedgerHealth } from './LedgerHealth.tsx';
 import { NetWorthTab } from './NetWorthTab.tsx';
 import { ACCOUNT_KINDS, BASKET_KINDS, holdingId, KIND_LABELS, money } from './ledgerView.ts';
 import { PerformanceTab } from './PerformanceTab.tsx';
@@ -67,7 +68,8 @@ const TABS = [
 
 /** The real portfolio's ledger (XY12, ADR 0190): marked "Real", apart from Agents' paper
  *  accounts. Typed or imported from a file; nothing here reaches a broker, and Claude reads it
- *  only with XY16's switch on. The Holdings tab: units and cost; the Performance tab: values and returns (XY13). */
+ *  only with XY16's switch on. The Holdings tab: the ledger's health (RM4), units and cost; the
+ *  Performance tab: values and returns (XY13). */
 export function PortfolioPage({ className }: { className: string | undefined }) {
   const accounts = useLedgerAccounts();
   const holdings = useLedgerHoldings();
@@ -274,6 +276,16 @@ export function PortfolioPage({ className }: { className: string | undefined }) 
                 <NetWorthTab />
               ) : (
                 <>
+                  <LedgerHealth
+                    accounts={named}
+                    onFix={(fix) => {
+                      setOpen(
+                        'prices' in fix
+                          ? { dialog: 'prices', symbol: fix.prices, currency: fix.currency }
+                          : { dialog: 'transaction', seed: fix },
+                      );
+                    }}
+                  />
                   {checkSplits && (
                     <section className={styles.section} aria-label="Split proposals">
                       <h2 className={styles.heading}>Splits to confirm</h2>

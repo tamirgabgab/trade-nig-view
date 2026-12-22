@@ -10,11 +10,17 @@ import numpy as np
 import pytest
 
 from app.analysis import portfolio_risk
+from app.data.issuers import Issuer, IssuerKind
 from app.ledger import performance as perf
 from app.ledger import tax
 from app.ledger.advance import Results, advances
+from app.ledger.allocation import CASH, Position
+from app.ledger.guard import US_BAND, US_LIMIT, step, us_assets
+from app.ledger.securities import Security
 from app.ledger.year_end import saved
 from app.planner.capital_gains import LAW, LENIENT, Paid, YearResults, settle, taxable
+
+ISSUERS: dict[str, IssuerKind] = {"AAPL": "share", "SPY": "fund"}
 
 
 def test_portfolio_returns_twr_against_mwr() -> None:
@@ -101,6 +107,26 @@ def test_portfolio_risk_tax_a_half_years_advance() -> None:
     assert (first.net, second.net, second.net / 4) == (0.0, 49_800.0, 12_450.0)
     assert second.with_approval / 4 == 3_425.0
     assert advances(halves, 0.0, "strict", LAW)[1].net / 4 == 15_275.0
+
+
+def test_portfolio_risk_tax_a_rule_speaks_twice_in_six_closes() -> None:
+    told: dict[str, date] = {}
+    spoke: list[float] = []
+    for n, weight in enumerate([0.195, 0.204, 0.196, 0.202, 0.189, 0.201]):
+        told, new = step(told, {"AAA": weight}, 0.20, 0.01, date(2026, 6, 1 + n))
+        spoke += [weight] * len(new)
+    assert spoke == [0.204, 0.201]
+
+
+def test_portfolio_risk_tax_us_assets_beside_the_cash() -> None:
+    known = {s: Security(s, None, Issuer(k, "US"), True) for s, k in ISSUERS.items()}
+    lines = [
+        Position(1, s, "USD", dollars * 3.5, {"holding": ((s or CASH, 1.0),)}, units=1.0)
+        for s, dollars in (("AAPL", 45_000.0), ("SPY", 17_000.0), (None, 5_000.0))
+    ]
+    us = us_assets(lines, known, {1}, 3.5)
+    assert (us.total, us.cash) == (62_000.0, 5_000.0)
+    assert (US_LIMIT, US_LIMIT - US_BAND) == (60_000.0, 57_000.0)
 
 
 @pytest.mark.parametrize(

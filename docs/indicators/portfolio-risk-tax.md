@@ -1,7 +1,7 @@
 # The real portfolio's risk and tax
 
-The Portfolio page's **Risk** tab says how much the portfolio could lose in a bad day and which holding carries that
-risk; its **Income & tax** tab estimates the capital-gains tax of each year from the lots you sold, with the
+The Portfolio page's **Risk** tab says how much the portfolio could lose in a bad day, which holding carries that
+risk, and which of your rules it crosses; its **Income & tax** tab estimates the capital-gains tax of each year from the lots you sold, with the
 set-offs Israel allows.
 
 ## What it answers
@@ -98,8 +98,33 @@ $$
 | $D$ | its proceeds after the commission | ₪ |
 | $\tau$ | the gains tax rate; the surtax is not in the advance | 25 % |
 
+**A rule that speaks once** (the Risk tab's rules, each with its message on or off). After the check of day $t$ the items
+told of are
+
+$$
+T_t = \{i \in T_{t-1} : x_i \ge L - b\} \cup \{i : x_i > L\}
+$$
+
+and a message is written for the items new in $T_t$: one on the crossing, and none again until a check found the number
+below $L - b$.
+
+| Symbol | Meaning | Units / typical range |
+|---|---|---|
+| $x_i$ | a rule's number for item $i$: a holding's weight, a sector's, a group's distance from its target | fraction; dollars for the US assets |
+| $L$ | the rule's threshold | 20 % for one holding |
+| $b$ | the band to go back through | 1 percentage point, at most $L/2$; $3,000 for the US assets |
+
+**The US assets** are the dollar value of every share and fund whose issuer is American, in the accounts that hold
+securities, against $60,000. **The idle cash's year** is the shekels waiting in those accounts times the Bank of Israel's
+rate of the day, before tax.
+
 ## Defaults
 
+- **Messages:** on for the largest holding, the US assets and the ledger's health; off for the others. Once a day, half an
+  hour after New York's close, by the closes. Telegram is off.
+- **The band:** 1 percentage point (Settings › Portfolio, 0 to 20), at most half the threshold, so that a
+  distance from a target, which is never below 0, can come back; 5 % of the $60,000 for the US assets.
+- **A typed balance or price is old** after 90 days; a last close after 7.
 - **The half-year advance's losses:** By the guidance; Today reminds 30 days before the report.
 - **An account's withholding:** by its currency, a shekel account's tax withheld and a dollar account's not.
 - **A loss bought back:** within 7 days before or after the sale; counted and marked (By the law), counted (Lenient) or
@@ -108,7 +133,8 @@ $$
 - **The surtax:** not counted until a yearly income is typed (Settings › Tax), and then for this year only.
 - **VaR level:** 95 % (Settings › Portfolio, 80 to 99.9).
 - **Warnings** (Settings › Portfolio): one holding above 20 %, one currency above 70 %, one sector above 40 %, one
-  holding's share of the VaR above 30 %, the five largest together above 60 %.
+  holding's share of the VaR above 30 %, the five largest together above 60 %, a group more than 5 percentage points from
+  its target.
 - **The tax base:** by the law (the CPI or the dollar); **Nominal** taxes the nominal gain.
 - **The rates:** the gains and dividend rates of Settings › Tax (25 % each).
 - **The loss rules:** By the law (Settings › Tax).
@@ -157,8 +183,23 @@ assessing officer's approval.
 **The surtax.** A yearly income of ₪700,000 and a gain of ₪100,000: ₪78,440 of it are above ₪721,560, so the sale adds
 **₪2,353.20** on top of the ₪25,000. With an income already above the threshold, all of the gain pays the 3 %: ₪3,000.
 
+**A rule at 20 % with a band of 1 point.** One holding's weight at six closes: 19.5 %, 20.4 %, 19.6 %, 20.2 %, 18.9 %,
+20.1 %. Two messages: at **20.4 %** and at **20.1 %**. At 19.6 % the rule is not armed again, so 20.2 % is quiet; 18.9 % is
+below 19 % and arms it.
+
+**US assets.** $45,000 of an American share and $17,000 of an American ETF are **$62,000**, above $60,000: one message.
+$5,000 of cash at a US broker is shown beside them and not added. The next message can come only after a check below
+**$57,000**.
+
+**Idle cash.** ₪50,000 waiting, with the Bank of Israel's rate at 4 %: a year of it is **₪2,000** before tax.
+
 ## How to read it
 
+- **A message** says that a number crossed a line you set, not that something should be sold.
+- **US assets above $60,000** is about an estate, not about the yearly tax: the executor of a person who is not a US
+  citizen or resident files a US return (Form 706-NA) when the US assets at death are above it. "Not confirmed" is a
+  country the app guessed: confirm it in Income & tax's securities.
+- **Ledger health** comes first: a missing split, an old price or cash below 0 makes every other number here wrong.
 - **A tax below 0** is what a loss saves of the year's other tax. It is worth nothing in a year with nothing to save, and
   then the loss is carried.
 - **Tax if sold does not add up** over the holdings: each is alone, and one holding's loss would be set against
@@ -184,8 +225,19 @@ assessing officer's approval.
 - Not modelled: the tax withheld abroad above Israel's, a substantial shareholder's rate, the yearly return a
   carried loss needs, and a bank's own set-off; the conversion spread of a bank.
 
+- The US assets are only what is in this ledger: the employer's shares and accounts not typed here are not counted. An
+  ETF is counted by the country of its issuer: one domiciled in Ireland is generally described as not a US asset, by
+  advisers and not by an official page that names it. Whether a US broker's cash counts is disputed, so it is shown
+  and not added; US bonds, mostly exempt, are not told apart from other US securities.
+- The ledger's splits are Yahoo's as of the last daily check, and a symbol Yahoo does not know has none.
+
 ## Where it comes from
 
+- The rules that speak, the US assets and the ledger's health (`backend/app/ledger/guard.py`): ADR 0228 (RM4). The $60,000 and
+  "shares of US companies wherever they are held": the IRS' pages on the
+  [estate tax for nonresidents](https://www.irs.gov/businesses/small-businesses-self-employed/estate-tax-for-nonresidents-not-citizens-of-the-united-states)
+  and the [instructions of Form 706-NA](https://www.irs.gov/pub/irs-pdf/i706na.pdf); the cash:
+  [Moss Adams](https://www.mossadams.com/articles/2025/10/us-gift-and-estate-taxes-for-non-us-persons).
 - `backend/app/ledger/risk.py` over `app.analysis.portfolio_risk` (QB2), `backend/app/ledger/tax.py` over the
   Planner's `capital_gains.taxable` and `settle`; ADR 0194 (XY14, XY15).
 - Component VaR as in Jorion, *Value at Risk* (Euler allocation); the taxable result by sections 88 to 94 of the

@@ -13687,28 +13687,6 @@
         }
       }
     },
-    "/api/ledger/risk": {
-      "get": {
-        "tags": [
-          "ledger"
-        ],
-        "summary": "Portfolio Risk",
-        "description": "VaR and ES of today's positions in shekels, each holding's part, and the warnings.",
-        "operationId": "portfolio_risk_api_ledger_risk_get",
-        "responses": {
-          "200": {
-            "description": "Successful Response",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/LedgerRisk"
-                }
-              }
-            }
-          }
-        }
-      }
-    },
     "/api/ledger/income": {
       "get": {
         "tags": [
@@ -13915,6 +13893,72 @@
         "responses": {
           "204": {
             "description": "Successful Response"
+          }
+        }
+      }
+    },
+    "/api/ledger/risk": {
+      "get": {
+        "tags": [
+          "ledger"
+        ],
+        "summary": "Portfolio Risk",
+        "description": "VaR and ES of today's positions in shekels, each holding's part, the rules against their\nthresholds, the US assets and the idle cash.",
+        "operationId": "portfolio_risk_api_ledger_risk_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LedgerRisk"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/ledger/health": {
+      "get": {
+        "tags": [
+          "ledger"
+        ],
+        "summary": "Ledger Health",
+        "description": "What in the ledger makes its numbers wrong today; the splits are Yahoo's as the last daily\ncheck read them (nothing is read from Yahoo here).",
+        "operationId": "ledger_health_api_ledger_health_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LedgerHealth"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/ledger/guard/check": {
+      "post": {
+        "tags": [
+          "ledger"
+        ],
+        "summary": "Check Now",
+        "description": "The daily check now, by the last New York session's closes.",
+        "operationId": "check_now_api_ledger_guard_check_post",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LedgerGuardChecked"
+                }
+              }
+            }
           }
         }
       }
@@ -41387,7 +41431,10 @@
               "currency",
               "sector",
               "var_share",
-              "top5"
+              "top5",
+              "drift",
+              "us_assets",
+              "health"
             ],
             "title": "Rule"
           },
@@ -41427,6 +41474,29 @@
           "fired": {
             "type": "boolean",
             "title": "Fired"
+          },
+          "speaks": {
+            "type": "boolean",
+            "title": "Speaks",
+            "description": "It writes to the notification centre when crossed"
+          },
+          "told": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Told",
+            "description": "The last session whose check told of it, until it is back inside its band"
+          },
+          "again_below": {
+            "type": "number",
+            "title": "Again Below",
+            "description": "It speaks again once a check found it below this"
           }
         },
         "type": "object",
@@ -41436,9 +41506,13 @@
           "value",
           "threshold",
           "over",
-          "fired"
+          "fired",
+          "speaks",
+          "told",
+          "again_below"
         ],
-        "title": "LedgerCheck"
+        "title": "LedgerCheck",
+        "description": "A rule: fractions, but the US assets in dollars."
       },
       "LedgerConversion": {
         "properties": {
@@ -41629,6 +41703,20 @@
         ],
         "title": "LedgerGroup"
       },
+      "LedgerGuardChecked": {
+        "properties": {
+          "messages": {
+            "type": "integer",
+            "title": "Messages",
+            "description": "Written to the notification centre"
+          }
+        },
+        "type": "object",
+        "required": [
+          "messages"
+        ],
+        "title": "LedgerGuardChecked"
+      },
       "LedgerHalfYear": {
         "properties": {
           "half": {
@@ -41734,6 +41822,36 @@
         ],
         "title": "LedgerHalfYear",
         "description": "The half-year's report: five amounts, and its date."
+      },
+      "LedgerHealth": {
+        "properties": {
+          "issues": {
+            "items": {
+              "$ref": "#/components/schemas/LedgerIssue"
+            },
+            "type": "array",
+            "title": "Issues"
+          },
+          "checked": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Checked",
+            "description": "The last session the daily check read"
+          }
+        },
+        "type": "object",
+        "required": [
+          "issues",
+          "checked"
+        ],
+        "title": "LedgerHealth"
       },
       "LedgerHolding": {
         "properties": {
@@ -41905,6 +42023,58 @@
           "warnings"
         ],
         "title": "LedgerHoldings"
+      },
+      "LedgerIdleCash": {
+        "properties": {
+          "ils": {
+            "type": "number",
+            "title": "Ils"
+          },
+          "usd": {
+            "type": "number",
+            "title": "Usd",
+            "description": "The dollar cash, in shekels"
+          },
+          "weight": {
+            "type": "number",
+            "title": "Weight",
+            "description": "A fraction of the portfolio"
+          },
+          "rate": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Rate",
+            "description": "The Bank of Israel's rate a year (a fraction)"
+          },
+          "earns": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Earns",
+            "description": "A year of the shekel cash at that rate, before tax, in shekels"
+          }
+        },
+        "type": "object",
+        "required": [
+          "ils",
+          "usd",
+          "weight",
+          "rate",
+          "earns"
+        ],
+        "title": "LedgerIdleCash",
+        "description": "The cash of the accounts of securities, in shekels (RM4)."
       },
       "LedgerIfSold": {
         "properties": {
@@ -42221,6 +42391,93 @@
           "warnings"
         ],
         "title": "LedgerIncome"
+      },
+      "LedgerIssue": {
+        "properties": {
+          "kind": {
+            "type": "string",
+            "enum": [
+              "no_price",
+              "stale_price",
+              "typed_price",
+              "split",
+              "cash",
+              "balance"
+            ],
+            "title": "Kind"
+          },
+          "account_id": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Account Id"
+          },
+          "symbol": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Symbol"
+          },
+          "currency": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "ILS",
+                  "USD"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Currency"
+          },
+          "day": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Day",
+            "description": "The last price's or balance's, or the split's"
+          },
+          "ratio": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Ratio"
+          }
+        },
+        "type": "object",
+        "required": [
+          "kind",
+          "account_id",
+          "symbol",
+          "currency",
+          "day",
+          "ratio"
+        ],
+        "title": "LedgerIssue"
       },
       "LedgerLosingLots": {
         "properties": {
@@ -43250,6 +43507,33 @@
             "type": "array",
             "title": "Checks"
           },
+          "checked": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Checked",
+            "description": "The last session the daily check read"
+          },
+          "us_assets": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/LedgerUsAssets"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Null with no dollar rate"
+          },
+          "idle_cash": {
+            "$ref": "#/components/schemas/LedgerIdleCash"
+          },
           "note": {
             "anyOf": [
               {
@@ -43284,6 +43568,9 @@
           "lines",
           "excluded",
           "checks",
+          "checked",
+          "us_assets",
+          "idle_cash",
           "note",
           "warnings"
         ],
@@ -44183,6 +44470,12 @@
             "title": "Tax Withheld",
             "description": "Its broker withholds Israel's tax; None: by its currency"
           },
+          "us_broker": {
+            "type": "boolean",
+            "title": "Us Broker",
+            "description": "A US broker holds it (RM4)",
+            "default": false
+          },
           "exempt": {
             "type": "boolean",
             "title": "Exempt",
@@ -44242,6 +44535,12 @@
             ],
             "title": "Tax Withheld",
             "description": "Its broker withholds Israel's tax; None: by its currency"
+          },
+          "us_broker": {
+            "type": "boolean",
+            "title": "Us Broker",
+            "description": "A US broker holds it (RM4)",
+            "default": false
           }
         },
         "additionalProperties": false,
@@ -44627,6 +44926,76 @@
           "missing"
         ],
         "title": "LedgerUnfilled"
+      },
+      "LedgerUsAsset": {
+        "properties": {
+          "symbol": {
+            "type": "string",
+            "title": "Symbol"
+          },
+          "name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Name"
+          },
+          "value": {
+            "type": "number",
+            "title": "Value",
+            "description": "Dollars"
+          },
+          "checked": {
+            "type": "boolean",
+            "title": "Checked",
+            "description": "The user confirmed its country; else the app's suggestion"
+          }
+        },
+        "type": "object",
+        "required": [
+          "symbol",
+          "name",
+          "value",
+          "checked"
+        ],
+        "title": "LedgerUsAsset"
+      },
+      "LedgerUsAssets": {
+        "properties": {
+          "lines": {
+            "items": {
+              "$ref": "#/components/schemas/LedgerUsAsset"
+            },
+            "type": "array",
+            "title": "Lines"
+          },
+          "total": {
+            "type": "number",
+            "title": "Total"
+          },
+          "limit": {
+            "type": "number",
+            "title": "Limit"
+          },
+          "cash": {
+            "type": "number",
+            "title": "Cash",
+            "description": "Dollar cash at a US broker: not in the total"
+          }
+        },
+        "type": "object",
+        "required": [
+          "lines",
+          "total",
+          "limit",
+          "cash"
+        ],
+        "title": "LedgerUsAssets",
+        "description": "What the ledger holds in US securities, in dollars (RM4)."
       },
       "LedgerYearEnd": {
         "properties": {
@@ -45324,7 +45693,7 @@
               }
             ],
             "title": "Tab",
-            "description": "A side panel tab"
+            "description": "A tab of ``view``, or without one a side panel's"
           },
           "settings": {
             "anyOf": [
@@ -47504,6 +47873,7 @@
               "watcher",
               "follow_up",
               "account",
+              "portfolio",
               "backup",
               "app"
             ],
@@ -54894,6 +55264,49 @@
             "exclusiveMinimum": 0.0,
             "title": "Warn Top5 Pct",
             "default": 60.0
+          },
+          "warn_drift_pct": {
+            "type": "number",
+            "maximum": 100.0,
+            "exclusiveMinimum": 0.0,
+            "title": "Warn Drift Pct",
+            "default": 5.0
+          },
+          "guard_rules": {
+            "items": {
+              "type": "string",
+              "enum": [
+                "holding",
+                "currency",
+                "sector",
+                "var_share",
+                "top5",
+                "drift",
+                "us_assets",
+                "health"
+              ]
+            },
+            "type": "array",
+            "title": "Guard Rules"
+          },
+          "guard_band_pct": {
+            "type": "number",
+            "maximum": 20.0,
+            "minimum": 0.0,
+            "title": "Guard Band Pct",
+            "default": 1.0
+          },
+          "guard_telegram": {
+            "type": "boolean",
+            "title": "Guard Telegram",
+            "default": false
+          },
+          "typed_days": {
+            "type": "integer",
+            "maximum": 3650.0,
+            "minimum": 1.0,
+            "title": "Typed Days",
+            "default": 90
           }
         },
         "additionalProperties": false,
@@ -74273,7 +74686,7 @@
             },
             "type": "array",
             "title": "Fired",
-            "description": "Alerts, watchers and follow-ups after `since`"
+            "description": "Alerts, watchers, follow-ups and the portfolio's rules after `since`"
           },
           "accounts": {
             "items": {

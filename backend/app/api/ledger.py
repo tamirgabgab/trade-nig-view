@@ -31,6 +31,7 @@ from app.errors import ChartLabError, DataUnavailableError
 from app.ledger import book
 from app.ledger.book import Currency, Kind, LedgerError, OversoldError, Rate, Txn
 from app.ledger.csv_import import ColumnMapping, ParsedRow, parse, table
+from app.ledger.guard import missing_splits
 from app.macro.service import MacroService
 from app.models.symbols import SymbolInfo
 from app.planner.data import AssetRequest, asset_info, official_usd_ils, rate_on
@@ -685,6 +686,29 @@ def delete_mapping(name: str, store: Store) -> Response:
 # Splits
 
 
+def yahoo_splits(
+    universe: Universe, service: BarService, played: book.Book
+) -> tuple[dict[str, list[tuple[date, float]]], list[str]]:
+    """Yahoo's splits of each held symbol since its oldest lot, and the symbols it did not give."""
+    oldest: dict[str, date] = {}
+    for h in played.holdings.values():
+        first = min(lot.day for lot in h.lots)
+        oldest[h.symbol] = min(first, oldest.get(h.symbol, first))
+    splits: dict[str, list[tuple[date, float]]] = {}
+    warnings: list[str] = []
+    for symbol, first in oldest.items():
+        info = symbol_info(universe, symbol)
+        if info is None:
+            continue
+        try:
+            events, _ = service.yahoo_actions(info, first, date.today())
+        except DataUnavailableError as exc:
+            warnings.append(f"{symbol}: {exc.detail}")
+            continue
+        splits[symbol] = [(e.ex_date, e.value) for e in events if e.kind == "split"]
+    return splits, warnings
+
+
 @router.get("/splits", response_model=LedgerSplits)
 def split_proposals(
     store: Store,
@@ -694,32 +718,12 @@ def split_proposals(
     """Yahoo's splits of each holding after its oldest lot and not yet in the ledger, for the user
     to confirm (as a ``split`` transaction). Reads Yahoo once a symbol; nothing is written."""
     txns = store.transactions()
-    recorded = {(t.account_id, t.symbol, t.day) for t in txns if t.kind == "split"}
     played = book.run(txns, _no_rate)
-    proposals: list[LedgerSplit] = []
-    warnings: list[str] = []
-    today = date.today()
-    for h in played.holdings.values():
-        info = symbol_info(universe, h.symbol)
-        if info is None:
-            continue
-        first = min(lot.day for lot in h.lots)
-        try:
-            events, _ = service.yahoo_actions(info, first, today)
-        except DataUnavailableError as exc:
-            warnings.append(f"{h.symbol}: {exc.detail}")
-            continue
-        proposals += [
-            LedgerSplit(
-                account_id=h.account_id,
-                symbol=h.symbol,
-                day=e.ex_date,
-                ratio=e.value,
-                currency=h.currency,
-            )
-            for e in events
-            if e.kind == "split"
-            and first < e.ex_date <= today
-            and (h.account_id, h.symbol, e.ex_date) not in recorded
-        ]
+    splits, warnings = yahoo_splits(universe, service, played)
+    proposals = [
+        LedgerSplit(
+            account_id=h.account_id, symbol=h.symbol, day=day, ratio=ratio, currency=h.currency
+        )
+        for h, day, ratio in missing_splits(played, txns, splits, date.today())
+    ]
     return LedgerSplits(proposals=proposals, warnings=warnings)

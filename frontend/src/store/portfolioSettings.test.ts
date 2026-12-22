@@ -30,6 +30,22 @@ test('a loss bought back: none picked follows the loss rules, and the days are w
   );
 });
 
+test('the messages: an unknown rule is dropped, an empty list is every rule off (RM4)', () => {
+  expect(sanitizePortfolio({ guard_rules: ['drift', 'other', 'holding'] }).guard_rules).toEqual([
+    'holding',
+    'drift',
+  ]);
+  expect(sanitizePortfolio({ guard_rules: [] }).guard_rules).toEqual([]);
+  expect(
+    sanitizePortfolio({
+      guard_rules: 'all',
+      guard_telegram: 'yes',
+      guard_band_pct: 21,
+      typed_days: 0,
+    }),
+  ).toEqual(PORTFOLIO_DEFAULTS);
+});
+
 test('the half-year report: an unknown loss mode and a part of a day fall back (RM3)', () => {
   const mine = { advance_losses: 'lenient', advance_remind_days: 0 };
   expect(sanitizePortfolio(mine)).toEqual({ ...PORTFOLIO_DEFAULTS, ...mine });

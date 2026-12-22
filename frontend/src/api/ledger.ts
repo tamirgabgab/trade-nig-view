@@ -91,7 +91,7 @@ export const useLedgerSplits = (enabled: boolean) =>
   });
 
 /** The reads that price and tax every holding. */
-const HEAVY = ['if-sold', 'year-end'];
+const HEAVY = ['if-sold', 'year-end', 'health'];
 
 /** Every ledger mutation refreshes every ledger read, and waits for them: they are small, but for
  *  the heavy ones, which refresh on their own. */
@@ -271,6 +271,39 @@ export const useLedgerRisk = (settings: unknown) =>
     queryKey: [...LEDGER_KEY, 'risk', settings],
     queryFn: withSettings('/risk', (b) => checked(b, 'checks', 'risk') as LedgerRisk),
   });
+
+/* RM4 (ADR 0228): the ledger's health, and the daily check run now. */
+export type LedgerIssue = Schemas['LedgerIssue'];
+export type LedgerUsAssets = Schemas['LedgerUsAssets'];
+export type LedgerIdleCash = Schemas['LedgerIdleCash'];
+
+export const useLedgerHealth = (settings: unknown) =>
+  useQuery({
+    queryKey: [...LEDGER_KEY, 'health', settings],
+    queryFn: withSettings(
+      '/health',
+      (b) => checked(b, 'issues', 'health') as Schemas['LedgerHealth'],
+    ),
+  });
+
+/** How many messages the check wrote to the notification centre. */
+export function useCheckNow() {
+  const client = useQueryClient();
+  return useMutation({
+    mutationFn: async () => {
+      await savedNow(); // it reads the saved Settings › Portfolio
+      return apiPost(
+        '/ledger/guard/check',
+        {},
+        (b) => (b as Schemas['LedgerGuardChecked']).messages,
+      );
+    },
+    onSuccess: () => {
+      void client.invalidateQueries({ queryKey: ['inbox'] });
+      void client.invalidateQueries({ queryKey: LEDGER_KEY });
+    },
+  });
+}
 
 export const useLedgerIncome = (settings: unknown) =>
   useQuery({

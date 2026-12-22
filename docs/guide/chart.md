@@ -537,15 +537,15 @@ nothing in the rule, its log or its messages changes.
 
 The bell keeps what happened, newest first, for **Keep notifications (days)** (30, Settings › Notifications), in
 `app.db`, whatever the channels say and whether or not the app was open: the **alerts** and **watchers** that fired,
-the **follow-ups**' check-ins and exits, the **paper accounts**' notes (fills, the kill switch, a board's change), a
-**failed backup**, and the app's own failures and toasts with **Undo** or **Show** (**App**). Its number is the
+the **follow-ups**' check-ins and exits, the **paper accounts**' notes (fills, the kill switch, a board's change), the
+real portfolio's rules that were crossed (**Portfolio**: a name and a percent, no amount), a **failed backup**, and the app's own failures and toasts with **Undo** or **Show** (**App**). Its number is the
 unread messages; every window shows the same, a few seconds apart.
 
 - **Show:** All, or one kind.
 - **Mark all read**; **Clear all** (asks first, and cannot be undone).
 - **A message:** its kind, its symbol, when, its words; a dot while unread. A click marks it read and goes where it
-  happened: the symbol's chart (a follow-up: its Alerts tab), Agents, the Settings section of a failed backup, or the
-  view a toast was shown on. Undo itself stays in the toast.
+  happened: the symbol's chart (a follow-up: its Alerts tab), Agents, the Portfolio's Risk or Holdings tab, the Settings
+  section of a failed backup, or the view a toast was shown on. Undo itself stays in the toast.
 
 ## Chart settings
 
@@ -812,7 +812,8 @@ The rail's **Open today** (or `Ctrl+K` › **Open today**, the address `#/today`
 your own things since the last look, each block with its count, its rows and the page that holds the rest. A row
 opens where its item lives. Information, not advice.
 
-- **What fired:** the alerts, watchers and follow-ups that fired (a row opens its chart; **Open alerts**).
+- **What fired:** the alerts, watchers and follow-ups that fired (a row opens its chart; **Open alerts**), and the real
+  portfolio's rules that were crossed (a row opens the Portfolio).
 - **Paper accounts:** each account's equity, its change since the last look, and its fills (a fill opens the account
   at that row; **Open accounts**).
 - **Journal:** the Trade plan decisions that closed, with their outcome and R (a row opens the decision; **Open the

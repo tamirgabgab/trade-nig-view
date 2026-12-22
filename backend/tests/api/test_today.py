@@ -36,12 +36,17 @@ def test_only_what_came_after_since_is_listed(client: TestClient) -> None:
             NewMessage(kind="alert", title="Old firing", created=now - 100),
             NewMessage(kind="alert", title="AAPL crossed 190", created=now - 30),
             NewMessage(kind="follow_up", title="AAPL follow-up", created=now - 29),
+            NewMessage(kind="portfolio", title="Portfolio: a rule", created=now - 28.5),
             NewMessage(kind="backup", title="The backup failed", created=now - 28),
             NewMessage(kind="app", title="Could not save", created=now - 27),
         ]
     )
     got = client.get("/api/today", params={"since": now - 50}).json()
-    assert [m["title"] for m in got["fired"]] == ["AAPL follow-up", "AAPL crossed 190"]
+    assert [m["title"] for m in got["fired"]] == [
+        "Portfolio: a rule",
+        "AAPL follow-up",
+        "AAPL crossed 190",
+    ]
     assert [(p["kind"], p["text"]) for p in got["problems"]] == [("backup", "The backup failed")]
     assert got["since"] == now - 50
 

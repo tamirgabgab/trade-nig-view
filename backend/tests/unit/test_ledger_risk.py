@@ -12,6 +12,7 @@ from app.analysis import covariance, portfolio_risk
 from app.ledger import allocation as alloc
 from app.ledger import performance as perf
 from app.ledger import risk as rk
+from app.models.settings import GuardRule
 
 D0 = date(2025, 1, 1)
 N = 300
@@ -91,7 +92,11 @@ def test_dollar_cash_moves_with_the_dollar_and_shekel_cash_does_not() -> None:
     assert got.var_normal > 0
 
 
-def _check(checks: list[rk.Check], rule: rk.Rule) -> rk.Check:
+def _checks(lines: list[alloc.Position], r: rk.PortfolioRisk) -> list[rk.Check]:
+    return [rk.check(rule, w, T[rule]) for rule, w in rk.weights(lines, r).items()]
+
+
+def _check(checks: list[rk.Check], rule: GuardRule) -> rk.Check:
     return next(c for c in checks if c.rule == rule)
 
 
@@ -103,7 +108,7 @@ def test_the_holding_warning_on_both_sides_of_its_threshold(big: float, fired: b
     rest = (1 - big) / 5
     lines = [_pos("BIG", big * 1000, sector="S0")]
     lines += [_pos(f"S{k}", rest * 1000, sector=f"S{k}") for k in range(5)]
-    c = _check(rk.checks(lines, rk.PortfolioRisk(0.95, 0, 0), T), "holding")  # type: ignore[arg-type]
+    c = _check(_checks(lines, rk.PortfolioRisk(0.95, 0, 0)), "holding")
     assert c.name == "BIG"
     assert c.value == pytest.approx(big)
     assert c.fired is fired
@@ -111,19 +116,19 @@ def test_the_holding_warning_on_both_sides_of_its_threshold(big: float, fired: b
 
 def test_the_currency_sector_and_top_five_warnings() -> None:
     lines = [_pos("US", 750, "USD", "Tech"), _pos("IL", 250, sector="Banks")]
-    checks = rk.checks(lines, rk.PortfolioRisk(0.95, 0, 0), T)  # type: ignore[arg-type]
+    checks = _checks(lines, rk.PortfolioRisk(0.95, 0, 0))
     assert _check(checks, "currency").fired  # 75% in dollars
     assert (_check(checks, "sector").name, _check(checks, "sector").fired) == ("Tech", True)
     assert _check(checks, "top5").value == pytest.approx(1.0)
     calm = [_pos(f"S{k}", 100, "USD" if k < 6 else "ILS", f"Sec{k}") for k in range(10)]
-    checks = rk.checks(calm, rk.PortfolioRisk(0.95, 0, 0), T)  # type: ignore[arg-type]
+    checks = _checks(calm, rk.PortfolioRisk(0.95, 0, 0))
     assert not any(c.fired for c in checks if c.rule != "var_share")
     assert _check(checks, "top5").value == pytest.approx(0.5)
 
 
 def test_cash_and_unclassified_never_raise_the_sector_warning() -> None:
     lines = [_cash(900), _pos("X", 100, sector=None)]  # type: ignore[arg-type]
-    checks = rk.checks(lines, rk.PortfolioRisk(0.95, 0, 0), T)  # type: ignore[arg-type]
+    checks = _checks(lines, rk.PortfolioRisk(0.95, 0, 0))
     assert _check(checks, "sector").value is None
     assert _check(checks, "holding").name == "X"
 
@@ -131,7 +136,7 @@ def test_cash_and_unclassified_never_raise_the_sector_warning() -> None:
 def test_the_var_share_warning_reads_the_normal_components() -> None:
     r = rk.PortfolioRisk(0.95, 1000, 0, var_normal=0.02)
     r.lines = [rk.RiskLine("A", 600, 0.6, 0.015, 0.0), rk.RiskLine("B", 400, 0.4, 0.005, 0.0)]
-    c = _check(rk.checks([_pos("A", 600), _pos("B", 400)], r, T), "var_share")  # type: ignore[arg-type]
+    c = _check(_checks([_pos("A", 600), _pos("B", 400)], r), "var_share")
     assert (c.name, c.value, c.fired) == ("A", pytest.approx(0.75), True)
 
 

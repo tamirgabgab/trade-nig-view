@@ -36,7 +36,7 @@ $$
 ### Surtax and capital
 
 $$
-T_{\text{surtax}} = s\,(W + K - H)^+ + s_K\,\min\big(K,\ (W + K - H)^+\big), \qquad T_{\text{capital}} = 0.25\,K
+T_{\text{surtax}} = s\,(W + K - H)^+ + s_K\,(K - H)^+, \qquad T_{\text{capital}} = 0.25\,K
 $$
 
 | Symbol | Meaning | Units / typical range |
@@ -44,10 +44,11 @@ $$
 | $K$ | the year's capital income: a 102 sale's capital part, gains and dividends | ₪ a year |
 | $H$ | the surtax threshold | ₪ a year (721,560 in 2024–2027) |
 | $s$ | the surtax on all income above $H$ | 3% |
-| $s_K$ | the surtax on capital income above $H$, from 2025 | 2% (0 before 2025) |
+| $s_K$ | the extra surtax on capital income that is above $H$ by itself, from 2025 | 2% (0 before 2025) |
 
-Capital income is the top slice of the year (`capital_on_top`, the default): it is above $H$ before the salary is.
-The other reading, on the form as an option, charges $s_K$ only on $(K - H)^+$.
+The 2% counts the capital income against $H$ by itself, as the Tax Authority's booklet words it: a salary does not
+push a capital gain into it. The real portfolio's tax reads it the same way. The other reading, the capital as the top
+slice of the year, $s_K\,\min(K,\ (W + K - H)^+)$, is never less; until 2026-12-22 it was the one used here.
 
 ### National Insurance and health
 
@@ -87,14 +88,14 @@ $4.27\% \times 7{,}703 + 12.17\% \times 17{,}297 = 2{,}433.96$ of National Insur
 rate of 34.9%. Paid in one month, it adds the full rate up to that month's ceiling.
 
 **2026, a salary of 700,000 and a capital gain of 100,000.** The income above $H$ is $800{,}000 - 721{,}560 = 78{,}440$,
-all of it capital (the top slice): a surtax of $5\% \times 78{,}440 = 3{,}922$, and 25,000 of capital tax.
+which pays $3\% \times 78{,}440 = 2{,}353.20$. The gain by itself is below $H$, so it pays no 2%. The capital tax is
+25,000.
 
 ## How to read it
 
 The marginal rate of a sale's work part is the bracket it lands in, plus 3% above $H$, plus National Insurance and
-health below the month's ceiling. From 2025, while work income is still below $H$ but work and capital together are above
-it, a shekel of work also lifts a shekel of capital above $H$ (the top slice): 2% more. Once work alone is above $H$,
-all the capital is already above it, and the 2% stops. Above the ceiling, a large one-time amount pays no more National Insurance; below
+health below the month's ceiling. A shekel of work never adds to the 2% on capital: only the capital's own size does.
+Above the ceiling, a large one-time amount pays no more National Insurance; below
 the brackets' top, the credit points are already used by the salary.
 
 ## Where it comes from

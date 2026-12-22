@@ -617,6 +617,40 @@ def _good() -> dict[str, Any]:
                 "together": {"loss": SECRET_AMOUNT, "used": SECRET_AMOUNT - 10.0, "left": 10.0},
             },
         ),
+        "/ledger/risk": (
+            200,
+            {
+                "checks": [
+                    {
+                        "rule": "holding",
+                        "name": SECRET_SYMBOL,
+                        "value": 0.7,
+                        "threshold": 0.2,
+                        "again_below": 0.19,
+                        "fired": True,
+                        "speaks": True,
+                        "told": "2026-12-18",
+                    },
+                    {
+                        "rule": "us_assets",
+                        "name": "",
+                        "value": SECRET_AMOUNT,
+                        "threshold": 60_000.0,
+                        "again_below": 57_000.0,
+                        "fired": True,
+                        "speaks": False,
+                        "told": None,
+                    },
+                ],
+                "checked": "2026-12-18",
+                "us_assets": {
+                    "lines": [{"symbol": SECRET_SYMBOL, "value": SECRET_AMOUNT, "checked": False}],
+                    "total": SECRET_AMOUNT,
+                },
+                "idle_cash": {"ils": SECRET_AMOUNT, "rate": 0.04, "earns": SECRET_AMOUNT * 0.04},
+            },
+        ),
+        "/ledger/health": (200, {"issues": [{"kind": "no_price", "symbol": SECRET_SYMBOL}]}),
         "/ledger/tax-papers": (
             200,
             {
@@ -734,6 +768,7 @@ def test_every_check_passes_on_good_answers() -> None:
         ("1803 [LK10]", "1 of 1 rows on a plane: 1 in the region, 0 blocked by a condition"),
         ("1733 [RM0]", "the tax years add up, every loss set off or carried once; some securities"),
         ("1750 [RM1]", "less the fees and the tax; a holding's tax is the simulator's"),
+        ("1812 [RM4]", "2 of 2 rules above, 1 send a message; last daily check: 2026-12-18; 1 th"),
     ],
 )
 def test_a_pass_reports_what_it_read(steps: str, reported: str) -> None:
@@ -1086,6 +1121,14 @@ CASES: list[tuple[str, Change, str, str]] = [
     ("1789 [RM3]", _set(*PAPER_ROW, "loss", to=1.0), "FAIL", "more than A less D"),
     ("1789 [RM3]", _set(*PAPER_ROW, "gain", to=None), "PASS", "0 of them with a known cost"),
     ("1789 [RM3]", _set("/ledger/tax-papers", "halves", 0, "advance", to=1.0), "FAIL", "add up"),
+    ("1812 [RM4]", _set("/ledger/risk", to=(422, {})), "SKIP", "dollar rate"),
+    ("1812 [RM4]", _set("/ledger/holdings", "holdings", to=[]), "SKIP", "holds no security"),
+    ("1812 [RM4]", _set("/ledger/risk", "checks", 0, "fired", to=False), "FAIL", "holding: Above"),
+    ("1812 [RM4]", _set("/ledger/risk", "checks", 0, "again_below", to=0.3), "FAIL", "armed"),
+    ("1812 [RM4]", _set("/ledger/risk", "us_assets", "total", to=1.0), "FAIL", "add up"),
+    ("1812 [RM4]", _set("/ledger/risk", "idle_cash", "earns", to=1.0), "FAIL", "at the rate"),
+    ("1812 [RM4]", _set("/ledger/risk", "us_assets", to=None), "PASS", "0 US securities"),
+    ("1812 [RM4]", _set("/ledger/risk", "checked", to=None), "PASS", "daily check: not yet"),
     (
         "1724 [LK5]",
         _set("/sectors/rotation", "points", 0, "trail", 0, "x", to=101.1),

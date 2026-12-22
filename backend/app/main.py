@@ -120,6 +120,7 @@ from app.api import follow_ups as follow_ups_api
 from app.api import inbox as inbox_api
 from app.api import ledger as ledger_api
 from app.api import ledger_allocation as ledger_allocation_api
+from app.api import ledger_guard as ledger_guard_api
 from app.api import ledger_papers as ledger_papers_api
 from app.api import ledger_performance as ledger_performance_api
 from app.api import ledger_sale as ledger_sale_api
@@ -177,6 +178,7 @@ from app.data.spread_service import SpreadService
 from app.data.tase_search import RecordedTase, TaseFinder
 from app.data.universe import Universe
 from app.errors import ChartLabError, problem, register_error_handlers
+from app.ledger.guard import GuardService, Said, telegram_text
 from app.macro.boi import BoiSource
 from app.macro.fixtures import MacroFixtureSource
 from app.macro.service import MacroCache, MacroService
@@ -470,6 +472,7 @@ def close_stores(app: FastAPI) -> None:
     app.state.ranking.stop()  # and this one
     app.state.leaderboard_jobs.stop_all()  # its thread writes to the stores
     app.state.planner_jobs.stop_all()  # its thread reads the bar cache
+    app.state.guard.stop()  # and this one, which writes to the notifier, the inbox and the ledger
     app.state.backfill.stop()  # and this one to both databases; it closes its own store
     app.state.spread_profiles.stop()  # and this one to bars.db
     app.state.alerts.stop()  # its thread writes to its store, then closes it
@@ -880,6 +883,24 @@ def create_app(settings: Settings | None = None) -> FastAPI:  # noqa: PLR0915 - 
         thread=settings.agent_thread,
         noted=lambda made: inbox_feed.keep(inbox, inbox_feed.notes(made)),
     )
+
+    def crossed(messages: Sequence[Said]) -> None:
+        inbox.add(inbox_feed.portfolio(messages))
+        if live_settings.get().portfolio.guard_telegram:
+            notifier.enqueue_text(messages[0].key, telegram_text(len(messages)))
+
+    # RM4 (ADR 0228): the real portfolio's rules, once a New York session after its close.
+    held = (app.state.ledger, universe, app.state.bar_service)
+    app.state.guard = GuardService(
+        app.state.ledger.guard_state,
+        app.state.ledger.save_guard_state,
+        partial(ledger_guard_api.refresh, *held),
+        lambda session, splits: ledger_guard_api.read(
+            *held, macro_service, live_settings.get(), session, splits
+        ),
+        crossed,
+        thread=settings.guard_thread,
+    )
     app.state.backups = BackupService(
         settings.chartlab_data_dir,
         settings.backup_dir,
@@ -1007,6 +1028,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:  # noqa: PLR0915 - 
         ledger_api.router,
         ledger_performance_api.router,
         ledger_allocation_api.router,
+        ledger_guard_api.router,
         ledger_papers_api.router,
         ledger_sale_api.router,
         ledger_year_end_api.router,
