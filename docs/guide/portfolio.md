@@ -183,7 +183,7 @@ comparison is a little hard on you.
 - **The index**: what you have, what you would have, and the gap. **For each ₪1 there** is what you hold for each shekel
   you would have held. **A year** is how much more, or less, your money made a year than there, for more than a year.
 - **Left untouched**: your securities and cash as they were the day before the period, with nothing bought or sold since.
-  Dividends, splits and account fees still come (the same shekels as yours); a later deposit buys the same mix. With nothing held before the period
+  Dividends, splits and account fees still come (the same shekels as yours); a later deposit buys the same mix, but for what only pays that day's fee. With nothing held before the period
   (since the start, always) it is not computed: the table by year has it.
 - **All sold today, after tax**: for all the accounts since the start. Each side is less the estimated tax of every year up
   to today's sale. The tax your bank already took is added back on your side, so it is not counted twice.

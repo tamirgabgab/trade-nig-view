@@ -90,7 +90,9 @@ test('the same money in the index, after tax, and what could not be computed', a
     '₪1,380.00₪1,390.00−₪10.00——',
   );
   expect(screen.getByText(/Yours is less ₪30\.00 of tax.*less ₪60\.00/)).toBeInTheDocument();
-  expect(screen.getByText(/had taken more than there was/)).toHaveTextContent(/^SPY: from/);
+  expect(screen.getByText(/more had been taken out .* than there was/)).toHaveTextContent(
+    /^SPY: from/,
+  );
   expect(screen.getByText('AAA: price carried from 2024-01-02')).toBeInTheDocument();
 });
 

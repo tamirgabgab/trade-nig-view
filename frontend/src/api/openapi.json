@@ -45216,7 +45216,7 @@
               }
             ],
             "title": "Ran Out",
-            "description": "Withdrawals had taken more than there was"
+            "description": "More had been taken out (withdrawals, fees) than there was"
           }
         },
         "type": "object",

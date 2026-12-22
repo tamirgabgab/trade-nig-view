@@ -27,6 +27,8 @@ told from luck.
   held before the ex day (the bars' last one up to 60 days before the payment); after it was sold, the bars'. The
   account fees, and a dividend earned before the period and paid in it, are the same shekels on both sides, in cash and
   outside the growth: a later deposit can be far larger than what was held, and must not buy a growth that a fee shrank.
+  Money put in on a fee's day for what the cash did not cover (typed as a deposit or not) pays it on both sides and buys
+  nothing. A property test plays random fees, dividends and rates with no trade: no gap, on any day.
   So a period with no trade has a gap of exactly 0. A later deposit buys the same mix. It covers the accounts of securities
   together; the funds are the same on both sides. The user's choice: the period picked, and a table by calendar year.
 - **Evidence** on full calendar months of the two time-weighted returns: the gap a year, its 95% range by Student's t, and the

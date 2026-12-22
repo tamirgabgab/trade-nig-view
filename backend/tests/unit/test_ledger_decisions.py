@@ -10,6 +10,8 @@ from datetime import date, timedelta
 
 import numpy as np
 import pytest
+from hypothesis import given
+from hypothesis import strategies as st
 
 from app.data.issuers import Issuer
 from app.ledger import book, tax
@@ -464,6 +466,76 @@ def test_a_fee_near_a_withdrawal_of_almost_everything(out: float, fee_day: int) 
     ]
     got, _ = _untouched(txns, {}, 2, 12)
     assert (got.mine, got.theirs) == (pytest.approx(1992 - out), pytest.approx(1992 - out))
+
+
+@pytest.mark.parametrize(
+    ("currency", "deposit", "bought"),
+    [("USD", 0, 0), ("ILS", 0, 0), ("USD", 20, 0), ("ILS", 20, 0), ("USD", 520, 5)],
+)
+def test_money_that_only_paid_a_fee_buys_nothing(
+    currency: Currency, deposit: float, bought: float
+) -> None:
+    """10 AAA and no cash, an account fee of 20 on day 5, and AAA doubles by the end. The fee's
+    money is the same on both sides, typed as a deposit or not, in AAA's currency or not; the 500
+    deposited beside it buy 5 AAA on both."""
+    closes = np.array([100.0] * 6 + [200.0] * 6)
+    txns = [
+        _t(0, "deposit", amount=1000),
+        _t(0, "buy", symbol="AAA", units=10, amount=1000),
+        _t(5, "fee", currency, amount=20),
+    ]
+    if deposit:
+        txns.append(_t(5, "deposit", currency, amount=deposit))
+    if bought:
+        txns.append(_t(5, "buy", symbol="AAA", units=bought, amount=bought * 100))
+    got, _ = _untouched(txns, {"AAA": _prices(closes)}, 2, 12)
+    assert (got.mine, got.theirs) == (pytest.approx(200 * (10 + bought)),) * 2
+    assert (got.per_one, got.ran_out) == (pytest.approx(1), None)
+
+
+@given(st.data())
+def test_a_period_with_no_trade_has_no_gap(data: st.DataObject) -> None:
+    """Whatever the prices, the rate, the cash at the start, the fees in either currency, covered
+    by it or not, and the dividends, old and new: no gap, on any day."""
+    n = 30
+    seed = data.draw(st.integers(0, 10_000))
+    rng = np.random.default_rng(seed)
+    closes = 100 * np.exp(np.cumsum(rng.normal(0, 0.05, n)))
+    x = 3.6 * np.exp(np.cumsum(rng.normal(0, 0.01, n)))
+    txns = [
+        _t(0, "deposit", amount=1000 + data.draw(st.integers(0, 60))),
+        _t(0, "deposit", "ILS", amount=1 + data.draw(st.integers(0, 60))),
+        _t(0, "buy", symbol="AAA", units=10, amount=1000),
+    ]
+    currencies: list[Currency] = ["ILS", "USD"]
+    for _ in range(data.draw(st.integers(0, 5))):
+        day, currency = data.draw(st.integers(6, n - 1)), data.draw(st.sampled_from(currencies))
+        txns.append(_t(day, "fee", currency, amount=data.draw(st.integers(1, 50))))
+    paid = data.draw(st.lists(st.integers(6, n - 1), max_size=3, unique=True))
+    txns += [_t(day, "dividend", symbol="AAA", amount=20, tax=5) for day in paid]
+    ex_days = {data.draw(st.integers(1, 4)): 2.0, data.draw(st.integers(5, 20)): 2.0}
+    got, whole = _untouched(txns, {"AAA": _prices(closes, dividends=ex_days)}, 5, n, x)
+    value, flow = perf.in_view(whole, x, "ILS")
+    assert got.path == pytest.approx(value[5:])
+    assert got.returns == pytest.approx(perf.daily_returns(value, flow)[5:])
+    assert got.per_one == pytest.approx(1)
+
+
+def test_a_fee_above_what_was_left_is_no_return() -> None:
+    """1,000 in AAA, sold at 100, and AAA falls to 1: 10 left untouched, and a fee of 20."""
+    closes = np.array([100.0] * 5 + [1.0] * 7)
+    txns = [
+        _t(0, "deposit", amount=1000),
+        _t(0, "buy", symbol="AAA", units=10, amount=1000),
+        _t(3, "sell", symbol="AAA", units=10, amount=1000),
+        _t(9, "fee", amount=20),
+        _t(10, "deposit", amount=1000),
+    ]
+    got, _ = _untouched(txns, {"AAA": _prices(closes)}, 2, 12)
+    assert (got.mine, got.theirs) == (pytest.approx(1980), pytest.approx(990))
+    assert got.ran_out == _days(12)[9]
+    assert np.isnan(got.returns[7])
+    assert np.nanmin(got.returns) == pytest.approx(-0.99)
 
 
 def test_a_fee_after_a_trade_is_paid_by_both_sides() -> None:

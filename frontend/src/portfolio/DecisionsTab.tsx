@@ -115,8 +115,8 @@ function SameMoney({
         ({ name, same }) =>
           same?.ran_out != null && (
             <p key={name} className={styles.warning}>
-              {name}: from {formatDay(same.ran_out)} your withdrawals had taken more than there was,
-              so it goes on below zero.
+              {name}: from {formatDay(same.ran_out)} more had been taken out (withdrawals, account
+              fees) than there was, so it goes on below zero.
             </p>
           ),
       )}

@@ -65,7 +65,9 @@ class LedgerSame(BaseModel):
     ahead: float
     per_one: float | None = Field(description="Held for each one of it there")
     yearly: float | None = Field(description="Direct alpha; null: a year or less, or no root")
-    ran_out: date | None = Field(description="Withdrawals had taken more than there was")
+    ran_out: date | None = Field(
+        description="More had been taken out (withdrawals, fees) than there was"
+    )
 
 
 class LedgerAfterTax(BaseModel):
