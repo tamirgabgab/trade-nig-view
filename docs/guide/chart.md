@@ -831,6 +831,7 @@ watchlist's, which is on raw prices). Values of the past, not advice.
 - **until (LK7).** A row that is below or above a number can keep holding **until** another one: `RSI 14 < 30`, **until
   >** 35 turns true under 30 and stays true, at 33 too, until RSI is over 35. It ends the flicker of a value that moves
   around one number. It looks back 100 bars for the last bar outside the two numbers; with none, the row is undecided.
+  Changing the row's number to one past **until** moves it along; another operator takes it off.
 - **The fields:** **Price** and its **Age (days)**, **Change %** (the close against the previous close), **Gap %**
   (the open against the previous close), **Volume** and **Volume ÷ 20-day mean** (over the 20 bars before), **From
   52w high %** and **From 52w low %** (252 bars), **ATR %** (ATR 14 over the close), **Volatility pct.** (as the

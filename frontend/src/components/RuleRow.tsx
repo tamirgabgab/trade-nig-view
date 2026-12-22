@@ -37,6 +37,17 @@ const beyond = (row: Row): number => {
   return Number((row.op === 'lt' ? on + band : on - band).toPrecision(6));
 };
 
+/** The row after an edit: a band stays only while it fits. Another operator or a right side that is
+ *  no number drops it; a number at or past it moves it. */
+const fitted = (was: Row, next: Row): Row => {
+  if (next.until === undefined) return next;
+  if (next.op !== was.op || next.right.kind !== 'value' || !canHold(next))
+    return { ...next, until: undefined };
+  const on = next.right.value;
+  const past = next.op === 'lt' ? next.until <= on : next.until >= on;
+  return past ? { ...next, until: beyond(next) } : next;
+};
+
 /** One condition: an operand, an operator and the other operand (a set of values for `in`). */
 export function RuleRow({
   row,
@@ -69,28 +80,30 @@ export function RuleRow({
   const named = choices(row.left, fields);
   const names = named?.names ?? null;
   const first = named?.first ?? 1;
+  const edit = (next: Row) => {
+    onChange(fitted(row, next));
+  };
   const setLeft = (left: Ref) => {
     // A weekday or a month is compared with a name: start from "= Monday" / "= January".
     const next = choices(left, fields);
-    if (next) onChange({ left, op: 'eq', right: { kind: 'value', value: next.first } });
+    if (next) edit({ ...row, left, op: 'eq', right: { kind: 'value', value: next.first } });
     // A new expression starts as a true/false row; anything else is compared again.
-    else if (left.kind === 'expr' && row.left.kind !== 'expr')
-      onChange({ ...row, left, op: IS_TRUE });
-    else if (left.kind !== 'expr' && alone) onChange({ ...row, left, op: 'gt' });
-    else onChange({ ...row, left });
+    else if (left.kind === 'expr' && row.left.kind !== 'expr') edit({ ...row, left, op: IS_TRUE });
+    else if (left.kind !== 'expr' && alone) edit({ ...row, left, op: 'gt' });
+    else edit({ ...row, left });
   };
   const setOp = (op: RowOp) => {
     if (op === 'in')
-      onChange({ ...row, op, right: { kind: 'values', values: valuesOf(row.right, first) } });
+      edit({ ...row, op, right: { kind: 'values', values: valuesOf(row.right, first) } });
     else if (row.op === 'in')
-      onChange({
+      edit({
         ...row,
         op,
         right: { kind: 'value', value: valuesOf(row.right, first)[0] ?? first },
       });
     else if (op === 'eq' && names !== null && row.right.kind !== 'value')
-      onChange({ ...row, op, right: { kind: 'value', value: first } }); // "= Mon", not "= an indicator"
-    else onChange({ ...row, op, until: undefined }); // the band is on the operator's other side
+      edit({ ...row, op, right: { kind: 'value', value: first } }); // "= Mon", not "= an indicator"
+    else edit({ ...row, op });
   };
   const holds = expressions !== undefined && canHold(row);
   return (
@@ -158,7 +171,7 @@ export function RuleRow({
         <OperandPicker
           value={row.right}
           onChange={(right) => {
-            onChange({ ...row, right });
+            edit({ ...row, right });
           }}
           indicators={indicators}
           intervals={intervals}

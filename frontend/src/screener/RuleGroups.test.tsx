@@ -10,6 +10,7 @@ import { newGroup, toFilters, type Group } from './screenDraft.ts';
 const FIELDS: FieldOption[] = [
   { id: 'price', label: 'Price' },
   { id: 'change_pct', label: 'Change %' },
+  { id: 'regime', label: 'Regime', names: ['Reversion', 'Random', 'Trend'], first: -1 },
 ];
 
 let groups: Group[] = [];
@@ -95,5 +96,34 @@ describe('The rule editor’s gates and band (LK7)', () => {
       'crosses_above',
     );
     expect(row.queryByRole('checkbox', { name: 'Row 1.1: until' })).toBeNull();
+  });
+
+  it('never leaves a band on the wrong side of the number', async () => {
+    const user = userEvent.setup();
+    renderWithQuery(<Editor />);
+    const row = within(screen.getByRole('group', { name: 'Row 1.1' }));
+    const op = row.getByRole('combobox', { name: 'Row 1.1: operator' });
+    await user.selectOptions(op, 'lt');
+    await type(user, 'Value', '30');
+    await user.click(row.getByRole('checkbox', { name: 'Row 1.1: until' }));
+    // a number under the band's edge keeps it, one past it moves it
+    await type(user, 'Value', '31');
+    expect(groups[0]?.rows[0]?.until).toBe(33);
+    await type(user, 'Value', '40');
+    expect(groups[0]?.rows[0]?.until).toBe(44);
+    // through a set of values, the other operator starts without one
+    await user.selectOptions(op, 'in');
+    await user.selectOptions(op, 'gt');
+    expect(groups[0]?.rows[0]).toMatchObject({ op: 'gt', right: { kind: 'value' } });
+    expect(groups[0]?.rows[0]?.until).toBeUndefined();
+  });
+
+  it('keeps a row’s weight when its left side becomes a named field', async () => {
+    const user = userEvent.setup();
+    renderWithQuery(<Editor />);
+    await user.selectOptions(screen.getByRole('combobox', { name: 'Group 1 operator' }), 'score');
+    await type(user, 'Row 1.1: weight', '2.5');
+    await user.selectOptions(screen.getByRole('combobox', { name: 'Row 1.1: left' }), 'Regime');
+    expect(groups[0]?.rows[0]).toMatchObject({ op: 'eq', weight: 2.5 });
   });
 });
