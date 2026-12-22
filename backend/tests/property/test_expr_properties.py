@@ -6,10 +6,11 @@ models (``tests/golden/expr_models``) and the registry's indicators, and checked
 - the stated look-back is exact: an expression of finite memory (windows, lags, SMA) gives on its
   last ``lookback`` bars the last value it gives on the whole history.
 
-The prices are a seeded log-normal walk, so two different series never tie by chance and a
-comparison is decided the same way by both sides (a hypothesis-drawn float list repeats values,
-and a tie compared after different summation orders is a coin toss, not a bug). A rank and a sign
-take a few values only and do tie, so they are drawn on their own and never compared.
+The prices are a seeded log-normal walk, so two different series rarely tie (a hypothesis-drawn
+float list repeats values). Some still do: ranks, the z-score of one value among equal ones, the
+standard deviation of a flat window. A tie compared after different summation orders is a coin
+toss, not a bug, so a bar on which the two sides differ is a failure only when the reference stands
+there: when it does not turn as each of its numbers moves by a rounding error (``coin_toss``).
 """
 
 from __future__ import annotations
@@ -18,7 +19,7 @@ from collections.abc import Callable
 from dataclasses import dataclass
 
 import numpy as np
-from hypothesis import given, settings
+from hypothesis import given, reject, settings
 from hypothesis import strategies as st
 
 from app.analysis.expr import MAX_LENGTH
@@ -64,6 +65,39 @@ def _indicator(spec_id: str, params: dict[str, object], output: str) -> Ref:
     return ref
 
 
+_SHAKE: list[np.random.Generator] = []  # while one is here, every number of a reference moves
+
+
+def _shaken(d: Draw) -> Draw:
+    """``d``, a number, moved by up to 1e-12 (of itself, and at least that) while ``_SHAKE``."""
+
+    def ref(v: dict[str, list[float]]) -> list[float]:
+        x = d.ref(v)
+        if not _SHAKE:
+            return x
+        move = _SHAKE[0].uniform(-1e-12, 1e-12, len(x))
+        return [a + m * max(1.0, abs(a)) for a, m in zip(x, move.tolist(), strict=True)]
+
+    return Draw(d.text, ref, d.finite)
+
+
+def coin_toss(draw: Draw, v: dict[str, list[float]], actual: np.ndarray) -> bool:
+    """Every bar on which ``actual`` is not the reference is one a rounding error turns."""
+
+    def differ(a: np.ndarray, b: np.ndarray) -> np.ndarray:
+        return ~np.isclose(a, b, rtol=1e-9, atol=1e-12, equal_nan=True)
+
+    want = np.array(draw.ref(v))
+    turns = np.zeros(len(want), dtype=bool)
+    for seed in range(20):
+        _SHAKE.append(np.random.default_rng(seed))
+        try:
+            turns |= differ(np.array(draw.ref(v)), want)
+        finally:
+            _SHAKE.clear()
+    return not np.any(differ(actual, want) & ~turns)
+
+
 _FRAMES: dict[int, BarFrame] = {}  # the reference's indicator leaves read the frame of its inputs
 
 leaves = st.one_of(
@@ -83,7 +117,9 @@ leaves = st.one_of(
 
 
 def _numbers(inner: st.SearchStrategy[Draw]) -> st.SearchStrategy[Draw]:
-    windows = st.sampled_from(("mean", "std", "zscore", "highest", "lowest", "slope"))
+    windows = st.sampled_from(
+        ("mean", "std", "zscore", "highest", "lowest", "slope", "percentile_rank")
+    )
     lags = st.sampled_from(("lag", "change", "pct"))
     arith = st.sampled_from(("+", "-", "*"))
     return st.one_of(
@@ -118,7 +154,7 @@ def _numbers(inner: st.SearchStrategy[Draw]) -> st.SearchStrategy[Draw]:
                 a[1].finite and a[2].finite,
             )
         ),
-        st.tuples(st.sampled_from(("abs", "log", "sqrt")), inner).map(
+        st.tuples(st.sampled_from(("abs", "log", "sqrt", "sign")), inner).map(
             lambda a: Draw(
                 f"{a[0]}({a[1].text})",
                 lambda v, a=a: g.elementwise(a[0], a[1].ref(v)),
@@ -134,7 +170,7 @@ def _arith(op: str, x: float, y: float) -> float:
     return x + y if op == "+" else x - y if op == "-" else x * y
 
 
-numbers = st.recursive(leaves, _numbers, max_leaves=4)
+numbers = st.recursive(leaves, lambda n: _numbers(n).map(_shaken), max_leaves=4)
 
 
 def _truths(n: st.SearchStrategy[Draw]) -> st.SearchStrategy[Draw]:
@@ -239,11 +275,9 @@ def _scored(cs: list[Draw], ws: list[float], op: str | None, k: float) -> Draw:
 
 
 weights = st.sampled_from((-2.0, -0.5, 0.1, 0.7, 1.0, 2.5))
-#: Off the whole numbers: the z-score of one value among four equal ones is 2, a tie.
-level = st.sampled_from((-2.7, -1.7, -0.7, 0.3, 1.3, 2.3))
-levels = st.tuples(level, level).filter(lambda a: a[0] != a[1])
-#: A weighted score, bare or against a number, and a Schmitt trigger (LK7). A z-score or a change
-#: crosses the drawn levels; a price stays on one side of them.
+levels = st.tuples(st.integers(-3, 3), st.integers(-3, 3)).filter(lambda a: a[0] != a[1])
+#: A weighted score, bare or against a number, and a Schmitt trigger (LK7). A z-score, a rank or a
+#: change crosses the drawn levels; a price stays on one side of them.
 gates = st.one_of(
     st.builds(
         _scored,
@@ -278,19 +312,7 @@ of_truths = st.one_of(
         )
     ),
 )
-steps = st.one_of(
-    st.tuples(numbers, st.integers(1, 12)).map(
-        lambda a: Draw(
-            f"percentile_rank({a[0].text}, {a[1]})",
-            lambda v, a=a: g.percentile_rank(a[0].ref(v), a[1]),
-            a[0].finite,
-        )
-    ),
-    numbers.map(
-        lambda d: Draw(f"sign({d.text})", lambda v, d=d: g.elementwise("sign", d.ref(v)), d.finite)
-    ),
-)
-expressions = st.one_of(numbers, truths, of_truths, gates, steps).filter(
+expressions = st.one_of(numbers, truths, of_truths, gates).filter(
     lambda d: len(d.text) <= MAX_LENGTH
 )
 seeds = st.integers(0, 2**32 - 1)
@@ -308,7 +330,13 @@ def test_the_compiled_tree_equals_its_golden_reference(draw: Draw, seed: int, n:
     v = inputs(frame)
     _FRAMES[id(v)] = frame
     try:
-        compare(_run(draw.text, frame), draw.ref(v))
+        got = _run(draw.text, frame)
+        try:
+            compare(got, draw.ref(v))
+        except AssertionError:
+            if coin_toss(draw, v, got):
+                reject()
+            raise
     finally:
         del _FRAMES[id(v)]
 
@@ -333,3 +361,20 @@ def test_the_last_lookback_bars_decide_the_last_value(draw: Draw, seed: int) -> 
     whole = _run(draw.text, frame)[-1]
     tail = _run(draw.text, frame.take(slice(-lookback, None)))[-1]
     np.testing.assert_allclose(tail, whole, rtol=1e-9, atol=1e-12, equal_nan=True)
+
+
+def test_only_a_tie_is_a_coin_toss() -> None:
+    """The way out above does not hide a wrong value: only a flat window's own bars pass."""
+    frame = walk(0, 60)
+    v = inputs(frame)
+    text = "sign(std(highest(open, 6), 6))"
+    flat = _shaken(Draw(text, lambda v: g.std(g.highest(v["open"], 6), 6), True))
+    draw = Draw(text, lambda v: g.elementwise("sign", flat.ref(v)), True)
+    want = np.array(draw.ref(v))
+    ties, decided = np.flatnonzero(want == 0), np.flatnonzero(want == 1)
+    assert len(ties)
+    assert len(decided)
+    for bars, tossed in ((ties, True), (decided, False), (ties[:1], True), (decided[:1], False)):
+        wrong = want.copy()
+        wrong[bars] = 1 - wrong[bars]
+        assert coin_toss(draw, v, wrong) is tossed
