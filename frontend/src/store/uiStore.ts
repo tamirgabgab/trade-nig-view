@@ -124,6 +124,7 @@ export type Modal =
   | 'taseSearch'
   | 'alert'
   | 'watcher'
+  | 'sale'
   | 'templateSave'
   | 'templateRename';
 
@@ -140,6 +141,11 @@ export function showsTab(
   const narrow = matches(NARROW_QUERY);
   if (!(narrow ? s.watchlist.floating : s.watchlist.docked)) return false;
   return s.sidebarTab === tab || (!narrow && canSplit() && s.sidebarBelow === tab);
+}
+
+export interface SaleOf {
+  symbol: string;
+  account?: number;
 }
 
 /** Transient UI state: which overlay is open. Only the side panel's tabs and whether it is docked
@@ -163,6 +169,9 @@ export interface UiState {
   /** What the Create watcher dialog opens with (Watch this screen, NT2), or null. */
   watcherSeed: WatcherSeed | null;
   openWatcher: (seed?: WatcherSeed) => void;
+  /** The holding whose sale is tried out (RM1): of the first account that holds it without one. */
+  sale: SaleOf | null;
+  openSale: (sale: SaleOf) => void;
   /** Close `modal` if it is the open one. */
   closeModal: (modal: Modal) => void;
   /** Instance whose settings panel is open, or null. */
@@ -289,6 +298,10 @@ export const useUiStore = create<UiState>()(
       watcherSeed: null,
       openWatcher: (seed) => {
         set({ modal: 'watcher', watcherSeed: seed ?? null, alertDrawing: null });
+      },
+      sale: null,
+      openSale: (sale) => {
+        set({ modal: 'sale', sale });
       },
       alertDrawing: null,
       openDrawingAlert: (id) => {

@@ -1,4 +1,4 @@
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 
 import { savedNow } from '../store/settingsSync.ts';
 import { apiDelete, apiGet, apiPost, apiPut, checked, type Schemas } from './client.ts';
@@ -263,6 +263,30 @@ export const useLedgerIncome = (settings: unknown) =>
   useQuery({
     queryKey: [...LEDGER_KEY, 'income', settings],
     queryFn: withSettings('/income', (b) => checked(b, 'years', 'income') as LedgerIncome),
+  });
+
+/* RM1 (ADR 0217): the portfolio if sold today, and a sale tried out. Both read; nothing is sold. */
+export type LedgerIfSold = Schemas['LedgerIfSold'];
+export type LedgerSale = Schemas['LedgerSale'];
+export type LedgerSaleIn = Schemas['LedgerSaleIn'];
+export type LedgerSaleTax = Schemas['LedgerSaleTax'];
+
+export const useLedgerIfSold = (settings: unknown) =>
+  useQuery({
+    queryKey: [...LEDGER_KEY, 'if-sold', settings],
+    queryFn: withSettings('/if-sold', (b) => checked(b, 'holdings', 'if-sold') as LedgerIfSold),
+  });
+
+/** The sale of `body` (null: not typed yet); the one before stays while the next is computed. */
+export const useLedgerSale = (body: LedgerSaleIn | null, settings: unknown) =>
+  useQuery({
+    queryKey: [...LEDGER_KEY, 'sale', settings, body],
+    queryFn: async () => {
+      await savedNow();
+      return apiPost('/ledger/sale', body, (b) => checked(b, 'lots', 'sale') as LedgerSale);
+    },
+    enabled: body !== null,
+    placeholderData: keepPreviousData,
   });
 
 export type LedgerStart = Schemas['LedgerStart'];

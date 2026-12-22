@@ -1,9 +1,9 @@
-import { fireEvent, screen } from '@testing-library/react';
+import { act, fireEvent, screen } from '@testing-library/react';
 
 import { useChartStore } from '../store/chartStore.ts';
 import { useSettingsStore } from '../store/settingsStore.ts';
 import { useUiStore } from '../store/uiStore.ts';
-import { renderWithQuery } from '../test/render.tsx';
+import { renderWithQuery, stubApi } from '../test/render.tsx';
 import { ChartContextMenu } from './ChartContextMenu.tsx';
 import { NUMBER_DEFAULTS } from './formatNumber.ts';
 import { layoutItems } from './toolbarItems.ts';
@@ -73,5 +73,37 @@ describe('ChartContextMenu', () => {
     );
     fireEvent.click(screen.getByRole('menuitemcheckbox', { name: 'Indexed to 100 scale' }));
     expect(useChartStore.getState().scaleMode).toBe('indexed');
+  });
+
+  it('simulates a sale of the shown symbol only while it is held (RM1)', async () => {
+    const symbol = useChartStore.getState().symbol;
+    const holdings = [{ account_id: 1, symbol, units: 3 }];
+    stubApi({
+      '/api/ledger/holdings': { body: { holdings, cash: [], balances: [], warnings: [] } },
+    });
+    const menu = () =>
+      renderWithQuery(
+        <ChartContextMenu
+          at={{ x: 10, y: 10, price: null }}
+          decimals={2}
+          forecastBar={null}
+          attrs={{ 'data-closing': undefined, inert: false }}
+          onClose={() => undefined}
+          onResetView={() => undefined}
+        />,
+      );
+    const { unmount } = menu();
+    fireEvent.click(await screen.findByRole('menuitem', { name: `Simulate a sale of ${symbol}` }));
+    expect(useUiStore.getState()).toMatchObject({ modal: 'sale', sale: { symbol } });
+    unmount();
+    useUiStore.setState({ modal: null, sale: null });
+    act(() => {
+      useChartStore.setState({ symbol: 'NOTHELD' });
+    });
+    menu();
+    await new Promise((done) => setTimeout(done, 20));
+    expect(screen.queryByRole('menuitem', { name: /^Simulate a sale/ })).toBeNull();
+    useChartStore.setState({ symbol });
+    vi.unstubAllGlobals();
   });
 });

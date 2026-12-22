@@ -66,6 +66,8 @@ export const sign = (currency: LedgerCurrency) => (currency === 'ILS' ? '₪' : 
 export const money = (value: number | null | undefined, currency: LedgerCurrency) =>
   format(value, 'money', { currency: sign(currency) });
 
+export const unitsText = (n: number) => format(n, Number.isInteger(n) ? 'count' : 'quantity');
+
 /** The fields the form shows for a kind (the date, currency and note always). */
 export function kindFields(kind: LedgerKind) {
   const trade = kind === 'buy' || kind === 'sell' || kind === 'opening_lot';

@@ -96,6 +96,21 @@ beforeEach(() => {
       return jsonResponse(accounts);
     },
     '/api/ledger/holdings': { body: HOLDINGS },
+    '/api/ledger/if-sold': {
+      body: {
+        as_of: '2026-02-02',
+        value: 3000,
+        fees: 0,
+        tax: 0,
+        after_tax: 3000,
+        holdings: [
+          { account_id: 1, symbol: 'AAPL', value: 3000, gain: -170.33, fee: 0, tax: -42.58 },
+        ],
+        whole: [],
+        not_modelled: [],
+        warnings: [],
+      },
+    },
     '/api/ledger/transactions': (url, init) => {
       if (init?.method === 'POST')
         return jsonResponse({ ...BUY, ...record(url, init), id: 6 }, 201);
@@ -339,4 +354,22 @@ test('the fees and tax dialog waits for the saved terms, so it never saves zeros
   const bank = await screen.findByRole('option', { name: /^Bank/ });
   await userEvent.selectOptions(screen.getByRole('combobox', { name: 'Account' }), bank);
   expect(screen.getByRole('button', { name: 'Fees & tax' })).toBeDisabled();
+});
+
+test('a holding shows its value, gain and tax if sold, and opens the simulator (RM1)', async () => {
+  const user = userEvent.setup();
+  renderWithQuery(<PortfolioPage className={undefined} />);
+  const table = await screen.findByRole('table', { name: 'Holdings' });
+  const row = await within(table).findByRole('row', { name: /AAPL/ });
+  await waitFor(() => {
+    expect(row).toHaveTextContent('₪3,000.00');
+  });
+  expect(row).toHaveTextContent('−₪170.33');
+  expect(row).toHaveTextContent('−₪42.58');
+  await user.click(within(row).getByRole('button', { name: 'Simulate a sale of AAPL' }));
+  expect(useUiStore.getState()).toMatchObject({
+    modal: 'sale',
+    sale: { symbol: 'AAPL', account: 1 },
+  });
+  useUiStore.setState({ modal: null, sale: null });
 });
