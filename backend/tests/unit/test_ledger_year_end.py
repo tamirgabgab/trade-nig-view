@@ -1,4 +1,4 @@
-"""RM2 (ADR 0220): the units bought again near a loss against a unit-by-unit golden model, what a
+"""RM2 (ADR 0221): the units bought again near a loss against a unit-by-unit golden model, what a
 sale's loss does to its year against a scalar one, and the year's last days."""
 
 from __future__ import annotations

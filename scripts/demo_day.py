@@ -1234,7 +1234,7 @@ CHECKS: list[Check] = [
     Check("1740 [LK7]", "a band on AAPL's RSI against a loop", _schmitt),
     Check("1750 [RM1]", "The portfolio if sold today, and a simulated sale", _if_sold),
     Check("1756 [LK8]", "the Watch board: what blocks each watcher", _watch_board),
-    Check("1764 [RM2]", "The year-end list, and its first line in the simulator", _year_end),
+    Check("1767 [RM2]", "The year-end list, and its first line in the simulator", _year_end),
 ]
 
 

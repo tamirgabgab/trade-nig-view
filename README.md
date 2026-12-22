@@ -153,6 +153,9 @@ user's machine.
   the walkthroughs are E2E tests, so CI runs them too. `.\scripts\demo-day.ps1` checks, with ChartLab running, the
   demo steps that need your own data through the app's API, read only, and saves `data/demo-day.txt`: PASS, FAIL
   or SKIP by step number, never an amount, a holding or a key.
+- **The look matrix** (ER0, ADR 0220): `.\scripts\look-matrix.ps1 before` shoots every theme with every chart
+  background, and every view in Dark and Light, on the test data into `data/look-matrix/before`, to compare a change
+  to the look before and after. A selected control looks the same everywhere: filled with the accent, no frame.
 
 **Charting**
 - Candles, hollow, bars, line, area, Heikin Ashi and Baseline (a line, area or baseline of the open, high, low or
@@ -326,7 +329,7 @@ user's machine.
   January; or the units that leave the money you need, from each holding. Holdings shows each one's tax if sold, and Net
   worth what is left if all were sold today, the apartment's tax and costs too. The surtax counts once you type a
   yearly income (Settings › Tax). Nothing is sold: an estimate to read.
-- **The year-end list** (RM2, ADR 0220): in Income & tax, the holdings at a loss that would lower this year's tax if sold
+- **The year-end list** (RM2, ADR 0221): in Income & tax, the holdings at a loss that would lower this year's tax if sold
   by 31 December: what each saves alone and the checked ones together, the fee, the loss used and carried on, the days
   left, and why the others save nothing. A loss whose symbol was bought again within 7 days, in any account, is counted,
   counted and marked **Loss at risk**, or not counted (Settings › Tax). Today says it in one line in December. A list,

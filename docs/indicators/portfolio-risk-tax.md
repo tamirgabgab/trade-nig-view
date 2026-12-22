@@ -170,7 +170,7 @@ bought again near the sale, ₪7,500 of its loss is at risk, and without it that
   Income Tax Ordinance and the Tax Authority's circular 10/2025 for a dollar security (the Planner's sources).
 - A sale tried out and the value if sold (`backend/app/ledger/sale.py`, `tax.Taxed.added`), the surtax: ADR 0218 (RM1),
   by the Tax Authority's 2026 deductions booklet and its guide to the 2025 yearly return.
-- The year-end list and a loss bought back (`backend/app/ledger/year_end.py`, `bought_back.py`): ADR 0220 (RM2); first in,
+- The year-end list and a loss bought back (`backend/app/ledger/year_end.py`, `bought_back.py`): ADR 0221 (RM2); first in,
   first out by regulation 5 of the 2002 regulations on the capital gain of traded securities.
 - The year's losses by source, the securities' issuers (`backend/app/ledger/securities.py`) and Settings › Tax: ADR 0216
   (RM0).

@@ -301,7 +301,7 @@ test('the year-end list, and a loss bought back (RM2)', async ({ page }) => {
 
     await demoStep(
       page,
-      '1760',
+      '1763',
       'Income & tax: the holdings at a loss, the tax each would save this year, and together',
       async () => {
         await expect(together).toContainText('2 together would save');
@@ -321,7 +321,7 @@ test('the year-end list, and a loss bought back (RM2)', async ({ page }) => {
 
     await demoStep(
       page,
-      '1761',
+      '1764',
       'Bought again within 7 days in another account: Loss at risk, and the saving without it',
       async () => {
         await expect(line('MSFT')).toContainText(
@@ -341,7 +341,7 @@ test('the year-end list, and a loss bought back (RM2)', async ({ page }) => {
 
     await demoStep(
       page,
-      '1762',
+      '1765',
       'Settings › Tax: a loss bought back counted, marked or not counted; the list follows',
       async () => {
         const before = shekels(await line('MSFT').getByRole('cell').nth(6).textContent());
@@ -366,7 +366,7 @@ test('the year-end list, and a loss bought back (RM2)', async ({ page }) => {
 
     await demoStep(
       page,
-      '1763',
+      '1766',
       'Today, in December only: how many holdings would lower the tax and the days left',
       async () => {
         await page.clock.setFixedTime(new Date(`${year}-12-05T10:00:00Z`));

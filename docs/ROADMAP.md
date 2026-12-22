@@ -1061,7 +1061,7 @@ Approved by the user on 2026-12-21 ([RM_PLAN.md](RM_PLAN.md)): 27 additions in 1
 - [x] RM1 — The sale simulator, and the portfolio if sold today; the surtax, the rebalancing plan on the year's added
   tax, and the Planner on each security's confirmed issuer (2026-12-22, ADR 0218)
 - [x] RM2 — The year-end list: the holdings whose loss saves tax this year, alone and together, and a loss bought back
-  counted, marked or not counted (2026-12-22, ADR 0220)
+  counted, marked or not counted (2026-12-22, ADR 0221)
 - [ ] RM3 — Papers and dates: the sales in Form 1325's order, the half-year advance (before 31 January)
 - [ ] RM4 — The portfolio's guard: rules that speak, US assets against $60,000, the ledger's health, idle cash
 - [ ] RM5 — Stress: historical episodes and shocks on today's holdings, hedged against unhedged
@@ -1077,8 +1077,8 @@ Asked for by the user on 2026-12-22 ([DESIGN_PLAN.md](DESIGN_PLAN.md), its Phase
 looks and of its backgrounds (findings ER-F1 to ER-F8), with fixes and additions. No number moves; the backgrounds
 stay behind the chart canvas unless Q1 says otherwise. The models per round and the questions before each are in
 the plan.
-- [ ] ER0 — Groundwork: `.ux-profile.md` brought up to date with the tokens, one selected state across the app, a
-  look matrix spec (every theme and background at 1440 × 900) for each round's before and after
+- [x] ER0 — Groundwork: `.ux-profile.md` brought up to date with the tokens, one selected state across the app, a
+  look matrix spec (every theme and background at 1440 × 900) for each round's before and after (2026-12-22, ADR 0220)
 - [ ] ER1 — The chart's backgrounds fixed: the ticker clipped to the plot area in a band free of bars and volume, one
   tape per grid; Gradient and Candles up to the 12 % cap; Ghost softened and described as decorative
 - [ ] ER2 — A gallery of background thumbnails with a preview; four static backgrounds (dots, blueprint grid, grain,

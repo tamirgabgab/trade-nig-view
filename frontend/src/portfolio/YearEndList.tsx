@@ -20,7 +20,7 @@ import { useYearEnd } from './useYearEnd.ts';
 const ils = (v: number) => money(v, 'ILS');
 
 /**
- * The year-end list (RM2, ADR 0220): the holdings at a loss, what selling each whole one today
+ * The year-end list (RM2, ADR 0221): the holdings at a loss, what selling each whole one today
  * takes off this year's tax, what the checked ones take off together, and why the others save
  * nothing. A list to read: a check box keeps nothing and sells nothing, and no replacement is
  * named. `said`: the warnings the tab already shows.

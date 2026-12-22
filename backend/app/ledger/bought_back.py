@@ -1,4 +1,4 @@
-r"""A loss whose security was bought again near its sale (RM2, ADR 0220).
+r"""A loss whose security was bought again near its sale (RM2, ADR 0221).
 
 No official text sets a number of days: the assessing officer may refuse a loss when improperly
 lowering the tax was one of the sale's main purposes (section 86, circular 10/2025 §5). So the days
