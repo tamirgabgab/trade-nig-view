@@ -156,6 +156,9 @@ user's machine.
 - **The look matrix** (ER0, ADR 0220): `.\scripts\look-matrix.ps1 before` shoots every theme with every chart
   background, and every view in Dark and Light, on the test data into `data/look-matrix/before`, to compare a change
   to the look before and after. A selected control looks the same everywhere: filled with the accent, no frame.
+- **Chart backgrounds that keep out of the way** (ER1, ADR 0223): the Ticker tape runs in its own band under the
+  volume, cut before the price scale, on the active chart of a grid only; every background stays at about 12 %, the
+  drifting candles larger rather than stronger; Ghost is soft and said to be decorative.
 
 **Charting**
 - Candles, hollow, bars, line, area, Heikin Ashi and Baseline (a line, area or baseline of the open, high, low or

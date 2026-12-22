@@ -1080,8 +1080,9 @@ stay behind the chart canvas unless Q1 says otherwise. The models per round and 
 the plan.
 - [x] ER0 — Groundwork: `.ux-profile.md` brought up to date with the tokens, one selected state across the app, a
   look matrix spec (every theme and background at 1440 × 900) for each round's before and after (2026-12-22, ADR 0220)
-- [ ] ER1 — The chart's backgrounds fixed: the ticker clipped to the plot area in a band free of bars and volume, one
-  tape per grid; Gradient and Candles up to the 12 % cap; Ghost softened and described as decorative
+- [x] ER1 — The chart's backgrounds fixed: the ticker clipped to the plot area in a band free of bars and volume, one
+  tape per grid; Gradient and Candles up to the 12 % cap; Ghost softened and described as decorative (2026-12-22,
+  ADR 0223)
 - [ ] ER2 — A gallery of background thumbnails with a preview; four static backgrounds (dots, blueprint grid, grain,
   hatch); Regime as a background
 - [ ] ER3 — Themes: an accent of the theme's own, Follow Windows (a dark and a light preset), High contrast and True
