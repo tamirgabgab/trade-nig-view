@@ -181,7 +181,7 @@ test('Phase UT in the order of the screens, dark', async ({ page }) => {
       await page.mouse.down();
       await page.mouse.move(b.x + b.width / 2 - 150, b.y + b.height / 2, { steps: 5 });
       await page.mouse.up();
-      // Its right end: a narrower price axis (99.50 after 100.00) shows a bar more on the left.
+      // Its right end: the left one can move by up to a bar with a step (docs/FLAKES.md).
       const end = async () => (await slider.getAttribute('aria-valuetext'))?.split(' to ')[1];
       const dragged = await end();
       expect(dragged).not.toBe('02/01/2024');
