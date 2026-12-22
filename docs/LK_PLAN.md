@@ -32,12 +32,21 @@ every saved rule unchanged.
 | LK8 | **What is missing to fire** (18): on the Watch board, each condition's margin in its own units and in ATR or σ, the condition that blocks the firing marked, and the score of a k-of-n or weighted gate | A margin is defined only for a comparison; what an `and`/`then` shows | Opus | high | M |
 | LK9 | **Logic analyzer** (14): under the chart, one 0/1 lane per sub-condition of an expression or watcher and a lane of its gate, aligned to the bars, the firings marked, the values on hover | Lanes drawn as pane primitives (`CLAUDE.md` §7); one evaluation of every sub-tree, no second implementation | Opus | high | L |
 | LK10 | **Phase plane** (15): indicator A against B over time, the region where the condition is true shaded, today's point and its trail | The region is exact only when the condition reads A and B alone; otherwise shade by the bars it was true on, and say so | Opus | high | M |
-| LK11 | **Visual gate editor** (16): blocks (indicator, comparison, and / or / not / then / k-of-n, score) and wires, kept 1:1 with the expression's text (the text is the source of truth), each block with its live value | Round-trip text ↔ graph for every expression the language accepts; a large new component; a rule that can be edited carries the places its lanes' names are kept by (ADR 0224) | Opus | xhigh | XL |
-| LK12 | **The close**: the learn pages and the guide, the guide's screenshots, the phase review (code-review high), the walkthrough `demo-lk.spec.ts` whole, one combined demo | — | Sonnet | medium | M |
+| LK11 | **Memory and events in the language** (added 2026-12-22): `latch(set, reset, n)`, `value_when(c, x)`, `highest_since(c, x)` / `lowest_since(c, x)`, `count_since(c, reset)`, `rose(c)` / `fell(c)`, a delay range in `then … within`, and `while c`, a guard that must hold through the sequence | Finite memory: a watcher reads a tail, so a latch or a value held for ever would differ from the chart's (`schmitt`'s rule, ADR 0217); three-valued truth when the event is not in the memory; the grammar of `then` stays readable by every saved text; golden loops for each | Opus | high | L |
+| LK12 | **The gate schematic, a view** (16): an expression drawn as blocks (indicator, comparison, gate, memory) and wires, each block with its live value, folding and zoom, a click on a block marks its part of the text and back | Round-trip text ↔ graph for every expression the language accepts; `$name` kept as a block of its own (the parser expands it today); 200 nodes and 20 levels that can be read | Opus | xhigh | L |
+| LK13 | **The gate schematic, editing** (16): blocks added, removed, connected and changed, with undo; the text stays the source of truth | An unfinished graph has no text: the text changes only when it is whole; a wire joins only the same kind (number, truth); a rule that can be edited carries the places its lanes' names are kept by (ADR 0224) | Opus | xhigh | L |
+| LK14 | **State machines, the engine** (added 2026-12-22): named states, transitions with a condition each, a time limit per state, prices remembered on the way, a cancel; a watcher that fires when a state is entered, and each symbol's state on the Watch board | The state depends on all the bars before: one engine over the history and a state kept with the watcher must agree on every bar; an `app.db` schema version with its migration and fixture (AB3); no saved watcher changes | Opus | xhigh | L |
+| LK15 | **State machines, seen and checked** (added 2026-12-22): the diagram with the live state, the states as a lane under the chart, and the coverage over the history: how often each state and transition was reached, how long it lasted, what followed, with the number of cases | Few cases in the late states: the count stands beside every number, and no verdict under the event study's least; a diagram that is edited and one that is read | Opus | high | L |
+| LK16 | **The close**: the learn pages and the guide, the guide's screenshots, the phase review (code-review high), the walkthrough `demo-lk.spec.ts` whole, one combined demo | — | Sonnet | medium | M |
 
 Order: the indicators first (LK1 to LK5, each stands alone), then the language (LK6, LK7), then what shows it
-(LK8 to LK11, which read LK6 and LK7's functions), then the close. LK1 to LK5 can run in parallel sessions; LK8 to
-LK11 need LK7.
+(LK8 to LK10, which read LK6 and LK7's functions), then the memory (LK11), so that each of its functions is a block of
+the schematic (LK12, LK13), then the state machines (LK14, LK15), then the close. LK1 to LK5 can run in parallel
+sessions; LK8 on need LK7, LK13 needs LK12, LK15 needs LK14.
+
+On 2026-12-22 the user added the memory functions and the state machines, asked for as "flip-flops" and "state
+diagrams". The gate editor, one round of size XL until then (LK11), became LK12 and LK13, and the close LK12 became
+LK16.
 
 ## Questions to ask before each round
 - **LK1:** Klinger's default lengths (34, 55, 13) and Force Index's EMA (13), as TradingView's?
@@ -51,4 +60,10 @@ LK11 need LK7.
 - **LK8:** the margin's unit by default (ATR or σ of the indicator), and the board's sort with a score.
 - **LK9:** under the chart only, or also on the board and in the event study; how many lanes at most.
 - **LK10:** where it lives (a side panel tab or the alert's editor), which pairs are offered first.
-- **LK11:** editing in the graph or the graph as a view only at first; the layout (left to right, like a schematic).
+- **LK11:** which wins when a latch's set and reset are true on one bar; what a latch is before any event in its
+  memory; the words of a delay range; in the text only or in the form too.
+- **LK12:** where it opens (beside the text in the full editor); the layout (left to right, like a schematic); a graph
+  library or our own drawing; one indicator read twice as one block or two.
+- **LK13:** a watcher's rule: edited in place, or as a copy; what a block taken out leaves behind.
+- **LK14:** how a machine is written (a form or a text); whether a new start replaces one under way; what fires.
+- **LK15:** where the diagram lives; what "what followed" measures, and over which horizon.
