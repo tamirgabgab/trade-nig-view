@@ -123,6 +123,13 @@ def test_the_last_close_is_the_price_with_its_day(client: TestClient, account: i
     assert got["price"] > 0
     assert date.fromisoformat(got["price_day"]) <= TODAY
     assert got["others"] == []
+    # Only what this answer stands on is warned about: AAA's old close, not BBB's.
+    assert {w.split(":")[0] for w in got["warnings"]} == {"AAA"}
+    assert _sale(client, account, "AAA", units=1, price=200)["warnings"] == []
+    _add(client, account, "2025-03-03", kind="buy", symbol="NOPRICE", units=4, amount=400)
+    asked = _sale(client, account, "AAA", net=100)
+    assert [o["symbol"] for o in asked["others"]] == ["AAA", "BBB"]
+    assert "No price, not in the list: NOPRICE" in asked["warnings"]
 
 
 def test_a_sale_that_cannot_be_is_refused_with_the_reason(client: TestClient, account: int) -> None:

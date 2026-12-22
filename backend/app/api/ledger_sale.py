@@ -150,8 +150,7 @@ class _Desk:
         self, store: Store, universe: Symbols, service: Bars, macro: Macro, settings: Settings
     ) -> None:
         self.today = Today(store, universe, service, macro)
-        ix, warnings = indexes(macro, self.today.market, settings.portfolio.tax_base)
-        self.warnings = [*self.today.warnings, *warnings]
+        ix, self.no_index = indexes(macro, self.today.market, settings.portfolio.tax_base)
         self.base, self.known = taxed(self.today, store, settings, ix)
         self.day = self.today.days[-1]
         lots = book.run(self.today.txns, self.today.market.rate).holdings
@@ -256,7 +255,16 @@ def try_sale(
                     short=missing,
                 )
             )
-    warnings = list(desk.warnings)
+    # The rates and the index, and the closes this answer stands on: no other holding's.
+    closes = {symbol, *(o.symbol for o in others)}
+    if body.price is not None:
+        closes.remove(symbol)
+    about = tuple(f"{s}: " for s in closes)
+    warnings = [*desk.today.market.warnings, *desk.no_index]
+    warnings += [w for w in desk.today.warnings if w.startswith(about)]
+    left_out = [s for (_, s), p in desk.lines.items() if p.price is None and s != symbol]
+    if body.net is not None and left_out:
+        warnings.append(f"No price, not in the list: {', '.join(left_out)}")
     if sale.unknown and not seller.terms.exempt:
         warnings.append(f"{sale.unknown} lots with no shekel cost are left out of the tax")
     prices = desk.today.market.price_of(symbol) if body.price is None else None
@@ -329,7 +337,7 @@ def if_sold(
         if not p.tradable and (p.account_id, p.symbol) not in desk.lines
     }
     whole += sorted(desk.today.names[a] for a in funds)
-    warnings = list(desk.warnings)
+    warnings = [*desk.today.warnings, *desk.no_index]
     if unknown:
         warnings.append(f"{unknown} lots with no shekel cost are left out of the tax")
     return LedgerIfSold(

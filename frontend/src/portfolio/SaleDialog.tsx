@@ -132,7 +132,11 @@ function SaleForm({ of, attrs }: { of: SaleOf; attrs: OverlayAttrs }) {
             }}
           />
         </label>
-        <div className={styles.wide} aria-live="polite" aria-busy={sale.isFetching}>
+        <div
+          className={`${styles.wide} ${styles.preview}`}
+          aria-live="polite"
+          aria-busy={sale.isFetching}
+        >
           {!ready ? (
             <p className={styles.note}>
               Type {by === 'units' ? 'the units' : 'the amount'} above 0.
@@ -154,11 +158,16 @@ function SaleForm({ of, attrs }: { of: SaleOf; attrs: OverlayAttrs }) {
 
 function Result({ sale, accounts }: { sale: LedgerSale; accounts: ReadonlyMap<number, string> }) {
   const years = [sale.now, sale.january];
-  const parts: readonly (readonly [string, (t: LedgerSaleTax) => number | null])[] = [
-    ['Of it, on the gains', (t) => t.gains],
-    ['Of it, dividend tax no longer returned', (t) => t.dividends],
-    ['Of it, the surtax', (t) => t.surtax],
-  ];
+  // The tax's parts, when it has more than the gains' own.
+  const parts: readonly (readonly [string, (t: LedgerSaleTax) => number])[] = years.some(
+    (t) => t.dividends !== 0 || (t.surtax ?? 0) !== 0,
+  )
+    ? [
+        ['Of it, on the gains', (t) => t.gains],
+        ['Of it, dividend tax no longer returned', (t) => t.dividends],
+        ['Of it, the surtax', (t) => t.surtax ?? 0],
+      ]
+    : [];
   const more = sale.january.net - sale.now.net;
   return (
     <>
@@ -216,13 +225,13 @@ function Result({ sale, accounts }: { sale: LedgerSale; accounts: ReadonlyMap<nu
             ))}
           </tr>
           {parts
-            .filter(([, part]) => years.some((t) => (part(t) ?? 0) !== 0))
+            .filter(([, part]) => years.some((t) => part(t) !== 0))
             .map(([label, part]) => (
               <tr key={label}>
                 <th scope="row">{label}</th>
                 {years.map((t) => (
                   <td key={t.year} className={styles.num}>
-                    {owed(part(t) ?? 0)}
+                    {owed(part(t))}
                   </td>
                 ))}
               </tr>
@@ -293,43 +302,41 @@ function Result({ sale, accounts }: { sale: LedgerSale; accounts: ReadonlyMap<nu
       {sale.others.length > 1 && (
         <>
           <h3 className={styles.heading}>The same money from each holding</h3>
-          <div className={styles.preview}>
-            <table className={planner.table} aria-label="The same money from each holding">
-              <thead>
-                <tr>
-                  <th scope="col">Account</th>
-                  <th scope="col">Symbol</th>
-                  <th scope="col" className={styles.num}>
-                    Units
-                  </th>
-                  <th scope="col" className={styles.num}>
-                    Fee
-                  </th>
-                  <th scope="col" className={styles.num}>
-                    Tax it adds
-                  </th>
-                  <th scope="col" className={styles.num}>
-                    What stays
-                  </th>
+          <table className={planner.table} aria-label="The same money from each holding">
+            <thead>
+              <tr>
+                <th scope="col">Account</th>
+                <th scope="col">Symbol</th>
+                <th scope="col" className={styles.num}>
+                  Units
+                </th>
+                <th scope="col" className={styles.num}>
+                  Fee
+                </th>
+                <th scope="col" className={styles.num}>
+                  Tax it adds
+                </th>
+                <th scope="col" className={styles.num}>
+                  What stays
+                </th>
+              </tr>
+            </thead>
+            <tbody>
+              {sale.others.map((o) => (
+                <tr key={`${String(o.account_id)}-${o.symbol}`}>
+                  <td>{accounts.get(o.account_id)}</td>
+                  <th scope="row">{o.symbol}</th>
+                  <td className={styles.num}>{unitsText(o.units)}</td>
+                  <td className={styles.num}>{ils(o.fee_ils)}</td>
+                  <td className={styles.num}>{owed(o.tax)}</td>
+                  <td className={styles.num}>
+                    {ils(o.net)}
+                    {o.short > 0 && ` (${ils(o.short)} short)`}
+                  </td>
                 </tr>
-              </thead>
-              <tbody>
-                {sale.others.map((o) => (
-                  <tr key={`${String(o.account_id)}-${o.symbol}`}>
-                    <td>{accounts.get(o.account_id)}</td>
-                    <th scope="row">{o.symbol}</th>
-                    <td className={styles.num}>{unitsText(o.units)}</td>
-                    <td className={styles.num}>{ils(o.fee_ils)}</td>
-                    <td className={styles.num}>{owed(o.tax)}</td>
-                    <td className={styles.num}>
-                      {ils(o.net)}
-                      {o.short > 0 && ` (${ils(o.short)} short)`}
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
+              ))}
+            </tbody>
+          </table>
           <p className={styles.note}>
             Each alone, in the ledger’s order: a list to read, not a recommendation.
           </p>
