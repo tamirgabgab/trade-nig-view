@@ -1,4 +1,4 @@
-# ADR 0233 — A chart's own background, a snapshot with it, and the replay's watermark
+# ADR 0235 — A chart's own background, a snapshot with it, and the replay's watermark
 
 - Status: Accepted (2026-12-22)
 - Round: ER5 (`docs/DESIGN_PLAN.md`, Phase ER; A3, A6, A7); amends ADR 0015 (snapshots without the backdrop) and
@@ -47,7 +47,7 @@ it was the past (A3).
 ## Consequences
 - The guide's chart area section names the menu item and the dialog, the toolbar's section the checkbox, and Bar
   replay the watermark; `controls.json` lists the checkbox (walked) and the menu item and the dialog (manual).
-- `demo-er.spec.ts` steps 1843 to 1846 check each part on the E2E data; step 1845 compares the PNG with the
+- `demo-er.spec.ts` steps 1858 to 1861 check each part on the E2E data; step 1860 compares the PNG with the
   background on screen, pixel by pixel, on the background's marks (a shift of four pixels fails it).
 - Another browser may paint a `foreignObject` differently or refuse to read the canvas (Safari taints it): the copy
   or the download then fails with its error toast. ChartLab runs in Chrome or Edge.

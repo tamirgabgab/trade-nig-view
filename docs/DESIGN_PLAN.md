@@ -387,7 +387,7 @@ on the E2E fixtures). The two questions left unanswered took the recommended opt
 
 ## Phase ER — Appearance and backgrounds (planned 2026-12-22)
 
-- Status: **in progress.** ER0 done (2026-12-22, ADR 0220); ER1 done (2026-12-22, ADR 0223); ER2 done (2026-12-22, ADR 0226); ER3 done (2026-12-22, ADR 0229); ER4 done (2026-12-22, ADR 0231); ER5 done (2026-12-22, ADR 0233). Asked for by the user on 2026-12-22: a broad UX/UI review of
+- Status: **in progress.** ER0 done (2026-12-22, ADR 0220); ER1 done (2026-12-22, ADR 0223); ER2 done (2026-12-22, ADR 0226); ER3 done (2026-12-22, ADR 0229); ER4 done (2026-12-22, ADR 0231); ER5 done (2026-12-22, ADR 0235). Asked for by the user on 2026-12-22: a broad UX/UI review of
   how the app looks and of its backgrounds, with fixes and additions. The user named the phase ER and asked for its
   rounds and a model for each to be written here.
 - Rounds: ER0 to ER7; sizes and models in [ER: rounds](#er-rounds). One round per session unless the user decides

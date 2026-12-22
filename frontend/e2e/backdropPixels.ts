@@ -163,7 +163,7 @@ async function cameraPng(page: Page, withBackground: boolean): Promise<string> {
 }
 
 /**
- * A snapshot with its background against the background on screen (ER5, ADR 0233), where the
+ * A snapshot with its background against the background on screen (ER5, ADR 0235), where the
  * chart draws nothing (the PNG without the background shows the theme's colour there): the share
  * of those pixels within 8 levels of the background alone on screen (the chart and its overlays
  * hidden), and the same share on the background's marks only (more than 8 levels from its

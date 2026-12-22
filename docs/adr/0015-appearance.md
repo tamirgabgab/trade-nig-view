@@ -33,7 +33,7 @@ backgrounds, plus their own image. Animated backgrounds were proposed and not ta
   give its future away), and three slow aurora lights. At most 30 fps; paused while the tab is hidden or a replay
   plays; one still frame under `prefers-reduced-motion`.
 - **Snapshots** fill the theme background under the transparent canvas; the watermark is in the image, the other
-  backdrop layers are not (amended by ADR 0233: the camera menu's With the background puts them in).
+  backdrop layers are not (amended by ADR 0235: the camera menu's With the background puts them in).
 - **Quiet volume** (the default): the bottom 15 % of the price pane at 0.2 opacity (was 20 % at 0.35).
 - **The bottom bar spans the sidebar's column too** (`'left bottom bottom'`): the learn drawer ends at the bottom bar,
   and the sidebar's symbol card no longer shows below it (reaching the window's bottom instead hid the bottom bar's

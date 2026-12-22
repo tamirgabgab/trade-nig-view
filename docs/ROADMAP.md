@@ -1101,7 +1101,7 @@ the plan.
   under the page); Today's empty cards folded into one line; the pages' empty states as G0's 5A; the pages checked on
   real data (2026-12-22, ADR 0231)
 - [x] ER5 — The chart's extras: a replay watermark, a background per chart (in the layout), a snapshot with its
-  background (2026-12-22, ADR 0233)
+  background (2026-12-22, ADR 0235)
 - [ ] ER6 — Only if the user says yes to Q1 or Q3: a background behind Today and Markets; Amber terminal's own mode
 - [ ] ER7 — The close: the guide checked, the demo walkthrough complete, a review of the phase
 

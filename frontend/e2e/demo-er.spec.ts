@@ -244,7 +244,7 @@ test("the chart's extras: its own background, the snapshot with it, the replay's
 
   await demoStep(
     page,
-    '1843',
+    '1858',
     'Right-click the chart › Background of this chart… › Dots: this chart only, kept in its layout',
     async () => {
       await page
@@ -267,7 +267,7 @@ test("the chart's extras: its own background, the snapshot with it, the replay's
 
   await demoStep(
     page,
-    '1844',
+    '1859',
     'Two charts side by side: the new one keeps Settings › Appearance’s background (Topo lines)',
     async () => {
       await page.getByRole('button', { name: /^Chart grid: / }).click();
@@ -281,7 +281,7 @@ test("the chart's extras: its own background, the snapshot with it, the replay's
 
   await demoStep(
     page,
-    '1845',
+    '1860',
     'Camera › With the background: the PNG has the dots under the bars, as on the screen',
     async () => {
       const match = await snapshotOverBackground(page);
@@ -293,7 +293,7 @@ test("the chart's extras: its own background, the snapshot with it, the replay's
 
   await demoStep(
     page,
-    '1846',
+    '1861',
     'Two charts, Bar replay from 02/01/2024: both watermarks read REPLAY and the date they stand at',
     async () => {
       await page.getByRole('button', { name: /^Chart grid: / }).click();

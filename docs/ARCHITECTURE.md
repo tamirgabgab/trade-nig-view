@@ -620,7 +620,7 @@ sync:{symbol, interval, crosshair, time}, charts:[chart]}`, at most four charts 
 the grid's charts must exist and `active` must be a shown one). A chart is `{symbol, interval, chart_type, scale_mode,
 auto_scale, adjusted, indicators:[{uid, id, params, styles:{<output>:{color, line_width}}, visible, pane_stretch}],
 visible_range:{from, to}|null, compare:[symbol]}` (R6; `compare` from U3; `chart_type` also `baseline` and
-`scale_mode` also `indexed` from LP7, ADR 0158; `backdrop`, the chart's own background, from ER5, ADR 0233, left
+`scale_mode` also `indexed` from LP7, ADR 0158; `backdrop`, the chart's own background, from ER5, ADR 0235, left
 out when it has none), the whole of a v1 layout: a stored v1
 document is read as that chart alone in the 1x1 grid (`layout_v1_to_v2`, a `DocumentStore` upgrade step), and a v1
 `PUT` body is saved so. A hidden chart whose symbol left the universe is dropped on `PUT`. The list's summaries carry

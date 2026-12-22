@@ -169,7 +169,7 @@ user's machine.
 - **Where am I** (ER4, ADR 0231): a chip after the views names the open page (Today, Calendar, Screener, Watch board,
   Portfolio) and switches between them; Today shows what is new first and folds the rest into one line; an empty
   Watch board or Portfolio shows its first step in the middle, under a sketch of the rows to come.
-- **The chart's extras** (ER5, ADR 0233): a chart's own background from its right-click menu, kept in the layout
+- **The chart's extras** (ER5, ADR 0235): a chart's own background from its right-click menu, kept in the layout
   (As in Settings by default); a snapshot with the background under it, as the screen shows it (the camera menu's
   With the background, remembered); and in a bar replay every chart's watermark says REPLAY and the date it shows.
 
