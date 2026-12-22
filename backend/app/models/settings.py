@@ -1630,6 +1630,12 @@ class PortfolioSettings(BaseModel):
     bought_back_days: int = Field(default=7, ge=0, le=60)
     #: The year-end list leaves out a sale that saves less than this many shekels of tax.
     min_saving_ils: float = Field(default=100.0, ge=0, le=1_000_000)
+    #: The losses the half-year advance counts (RM3): by the Tax Authority's guidance those not
+    #: used yet, of accounts with no tax withheld and of earlier years; ``lenient`` the ones of
+    #: accounts with tax withheld too; ``strict`` the same half-year's only.
+    advance_losses: Literal["guidance", "lenient", "strict"] = "guidance"
+    #: Today reminds this many days before 31 January and 31 July; 0: it does not.
+    advance_remind_days: int = Field(default=30, ge=0, le=90)
     #: The VaR's and ES's level, a day ahead (QB2's methods, Settings > Quant's window).
     var_level_pct: float = Field(default=95.0, ge=80, le=99.9)
     #: A warning above these (percent): one holding, one currency, one sector, one holding's

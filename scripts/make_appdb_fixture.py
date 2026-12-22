@@ -282,13 +282,14 @@ def ledger(client: TestClient) -> None:
         client.put("/api/ledger/prices/SYN.TA", json={"day": "2026-01-05", "price": 12.5}),
         client.put(
             f"/api/ledger/accounts/{account}/terms",
-            json={"fee_min": 5, "fee_pct": 0.1, "tax_exempt": None},
+            json={"fee_min": 5, "fee_pct": 0.1, "tax_exempt": None, "tax_withheld": False},
         ),
         client.put(
             "/api/ledger/targets/asset_type",
             json={"weights": {"Stocks": 90, "Cash": 10}, "active": True},
         ),
         client.put("/api/ledger/carried-loss", json={"amount": 1000, "year": 2025}),
+        client.put("/api/ledger/advances/2026/1", json={"paid": 250}),  # RM3
     ):
         if not response.is_success:
             raise SystemExit(response.text)

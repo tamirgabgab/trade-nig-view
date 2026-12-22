@@ -11699,7 +11699,8 @@
                       "earnings",
                       "dividend",
                       "split",
-                      "boi_rate"
+                      "boi_rate",
+                      "tax_date"
                     ],
                     "type": "string"
                   }
@@ -11801,7 +11802,8 @@
                       "earnings",
                       "dividend",
                       "split",
-                      "boi_rate"
+                      "boi_rate",
+                      "tax_date"
                     ],
                     "type": "string"
                   }
@@ -13463,7 +13465,7 @@
           "ledger"
         ],
         "summary": "List Terms",
-        "description": "Each account's fee and tax exemption (the kind's when the flag is null).",
+        "description": "Each account's fee, tax exemption (the kind's when the flag is null) and withholding.",
         "operationId": "list_terms_api_ledger_terms_get",
         "responses": {
           "200": {
@@ -13913,6 +13915,195 @@
         "responses": {
           "204": {
             "description": "Successful Response"
+          }
+        }
+      }
+    },
+    "/api/ledger/tax-papers": {
+      "get": {
+        "tags": [
+          "ledger"
+        ],
+        "summary": "Tax Papers",
+        "description": "The papers of one tax year (estimated: not a filing).",
+        "operationId": "tax_papers_api_ledger_tax_papers_get",
+        "parameters": [
+          {
+            "name": "year",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "integer",
+                  "maximum": 2100,
+                  "minimum": 1994
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Omitted: the one whose report is next",
+              "title": "Year"
+            },
+            "description": "Omitted: the one whose report is next"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LedgerTaxPapers"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/ledger/advances/{year}/{half}": {
+      "put": {
+        "tags": [
+          "ledger"
+        ],
+        "summary": "Save Advance",
+        "description": "Mark a half-year as reported, with the advance paid if it is given. Nothing is sent.",
+        "operationId": "save_advance_api_ledger_advances__year___half__put",
+        "parameters": [
+          {
+            "name": "year",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "maximum": 2100,
+              "minimum": 2006,
+              "title": "Year"
+            }
+          },
+          {
+            "name": "half",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "maximum": 2,
+              "minimum": 1,
+              "title": "Half"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/LedgerAdvanceIn"
+              }
+            }
+          }
+        },
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "ledger"
+        ],
+        "summary": "Delete Advance",
+        "operationId": "delete_advance_api_ledger_advances__year___half__delete",
+        "parameters": [
+          {
+            "name": "year",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "maximum": 2100,
+              "minimum": 2006,
+              "title": "Year"
+            }
+          },
+          {
+            "name": "half",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "maximum": 2,
+              "minimum": 1,
+              "title": "Half"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/ledger/advance-due": {
+      "get": {
+        "tags": [
+          "ledger"
+        ],
+        "summary": "Advance Due",
+        "description": "The report Today reminds of: near or late by Settings > Tax's days, not marked as reported,\nof a half-year with a sale in an account with no tax withheld. No amount.",
+        "operationId": "advance_due_api_ledger_advance_due_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "anyOf": [
+                    {
+                      "$ref": "#/components/schemas/LedgerAdvanceDue"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ],
+                  "title": "Response Advance Due Api Ledger Advance Due Get"
+                }
+              }
+            }
           }
         }
       }
@@ -22160,7 +22351,8 @@
               "earnings",
               "dividend",
               "split",
-              "boi_rate"
+              "boi_rate",
+              "tax_date"
             ],
             "title": "Kind"
           },
@@ -22187,7 +22379,8 @@
               "user",
               "yahoo",
               "alpaca",
-              "boi"
+              "boi",
+              "law"
             ],
             "title": "Source"
           },
@@ -40537,6 +40730,78 @@
         ],
         "title": "LedgerAccountTax"
       },
+      "LedgerAdvanceDue": {
+        "properties": {
+          "year": {
+            "type": "integer",
+            "title": "Year"
+          },
+          "half": {
+            "type": "integer",
+            "enum": [
+              1,
+              2
+            ],
+            "title": "Half"
+          },
+          "due": {
+            "type": "string",
+            "format": "date",
+            "title": "Due"
+          },
+          "report_by": {
+            "type": "string",
+            "format": "date",
+            "title": "Report By"
+          },
+          "days_left": {
+            "type": "integer",
+            "title": "Days Left",
+            "description": "Until `report_by`; below 0: past"
+          },
+          "urgent": {
+            "type": "boolean",
+            "title": "Urgent"
+          },
+          "sales": {
+            "type": "integer",
+            "title": "Sales"
+          }
+        },
+        "type": "object",
+        "required": [
+          "year",
+          "half",
+          "due",
+          "report_by",
+          "days_left",
+          "urgent",
+          "sales"
+        ],
+        "title": "LedgerAdvanceDue",
+        "description": "A half-year's report that is near, or late, and not marked as reported."
+      },
+      "LedgerAdvanceIn": {
+        "properties": {
+          "paid": {
+            "anyOf": [
+              {
+                "type": "number",
+                "maximum": 10000000000.0,
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Paid",
+            "description": "Shekels; null: not typed"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "title": "LedgerAdvanceIn"
+      },
       "LedgerAllocation": {
         "properties": {
           "as_of": {
@@ -41180,6 +41445,118 @@
         ],
         "title": "LedgerGroup"
       },
+      "LedgerHalfYear": {
+        "properties": {
+          "half": {
+            "type": "integer",
+            "enum": [
+              1,
+              2
+            ],
+            "title": "Half"
+          },
+          "start": {
+            "type": "string",
+            "format": "date",
+            "title": "Start"
+          },
+          "end": {
+            "type": "string",
+            "format": "date",
+            "title": "End"
+          },
+          "due": {
+            "type": "string",
+            "format": "date",
+            "title": "Due",
+            "description": "By the Ordinance"
+          },
+          "report_by": {
+            "type": "string",
+            "format": "date",
+            "title": "Report By",
+            "description": "The last working day until it"
+          },
+          "days_left": {
+            "type": "integer",
+            "title": "Days Left",
+            "description": "Until `report_by`; below 0: past"
+          },
+          "sales": {
+            "type": "integer",
+            "title": "Sales",
+            "description": "Rows of the form"
+          },
+          "proceeds": {
+            "type": "number",
+            "title": "Proceeds"
+          },
+          "gains": {
+            "type": "number",
+            "title": "Gains"
+          },
+          "losses": {
+            "type": "number",
+            "title": "Losses",
+            "description": "As the year counts them"
+          },
+          "used": {
+            "type": "number",
+            "title": "Used",
+            "description": "The losses set against the gains"
+          },
+          "net": {
+            "type": "number",
+            "title": "Net"
+          },
+          "advance": {
+            "type": "number",
+            "title": "Advance"
+          },
+          "with_approval": {
+            "type": "number",
+            "title": "With Approval",
+            "description": "What the losses of the accounts with tax withheld would take off the advance, with the assessing officer's approval"
+          },
+          "reported": {
+            "type": "boolean",
+            "title": "Reported"
+          },
+          "paid": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Paid",
+            "description": "As the user typed it"
+          }
+        },
+        "type": "object",
+        "required": [
+          "half",
+          "start",
+          "end",
+          "due",
+          "report_by",
+          "days_left",
+          "sales",
+          "proceeds",
+          "gains",
+          "losses",
+          "used",
+          "net",
+          "advance",
+          "with_approval",
+          "reported",
+          "paid"
+        ],
+        "title": "LedgerHalfYear",
+        "description": "The half-year's report: five amounts, and its date."
+      },
       "LedgerHolding": {
         "properties": {
           "account_id": {
@@ -41808,6 +42185,210 @@
           "net"
         ],
         "title": "LedgerMonth"
+      },
+      "LedgerPaperAccount": {
+        "properties": {
+          "account_id": {
+            "type": "integer",
+            "title": "Account Id"
+          },
+          "withholds": {
+            "type": "boolean",
+            "title": "Withholds"
+          },
+          "assumed": {
+            "type": "boolean",
+            "title": "Assumed",
+            "description": "By its currency: not set in Fees & tax"
+          }
+        },
+        "type": "object",
+        "required": [
+          "account_id",
+          "withholds",
+          "assumed"
+        ],
+        "title": "LedgerPaperAccount",
+        "description": "A taxed account that sold in some year."
+      },
+      "LedgerPaperRow": {
+        "properties": {
+          "account_id": {
+            "type": "integer",
+            "title": "Account Id"
+          },
+          "symbol": {
+            "type": "string",
+            "title": "Symbol"
+          },
+          "name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Name"
+          },
+          "units": {
+            "type": "number",
+            "title": "Units"
+          },
+          "buy_day": {
+            "type": "string",
+            "format": "date",
+            "title": "Buy Day"
+          },
+          "cost": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Cost",
+            "description": "With its commission (A)"
+          },
+          "rise": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Rise",
+            "description": "One and the index's rise (B)"
+          },
+          "adjusted": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Adjusted",
+            "description": "A times B (C)"
+          },
+          "day": {
+            "type": "string",
+            "format": "date",
+            "title": "Day"
+          },
+          "proceeds": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Proceeds",
+            "description": "After the commission (D)"
+          },
+          "gain": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Gain",
+            "description": "D less C, 0 at least"
+          },
+          "loss": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Loss",
+            "description": "A less D, 0 at least, less the index's fall"
+          },
+          "at_risk": {
+            "type": "number",
+            "title": "At Risk",
+            "description": "Of the loss, what was bought again near the sale"
+          }
+        },
+        "type": "object",
+        "required": [
+          "account_id",
+          "symbol",
+          "name",
+          "units",
+          "buy_day",
+          "cost",
+          "rise",
+          "adjusted",
+          "day",
+          "proceeds",
+          "gain",
+          "loss",
+          "at_risk"
+        ],
+        "title": "LedgerPaperRow",
+        "description": "A piece of a sale by Form 1325's columns, in shekels; null: not known."
+      },
+      "LedgerPaperTable": {
+        "properties": {
+          "half": {
+            "type": "integer",
+            "enum": [
+              1,
+              2
+            ],
+            "title": "Half"
+          },
+          "abroad": {
+            "type": "boolean",
+            "title": "Abroad"
+          },
+          "rows": {
+            "items": {
+              "$ref": "#/components/schemas/LedgerPaperRow"
+            },
+            "type": "array",
+            "title": "Rows",
+            "description": "By the sale's day"
+          },
+          "proceeds": {
+            "type": "number",
+            "title": "Proceeds"
+          },
+          "gain": {
+            "type": "number",
+            "title": "Gain"
+          },
+          "loss": {
+            "type": "number",
+            "title": "Loss"
+          }
+        },
+        "type": "object",
+        "required": [
+          "half",
+          "abroad",
+          "rows",
+          "proceeds",
+          "gain",
+          "loss"
+        ],
+        "title": "LedgerPaperTable",
+        "description": "The sales of one form: a half-year, with the issuers in Israel or abroad."
       },
       "LedgerPerformance": {
         "properties": {
@@ -43184,6 +43765,90 @@
         ],
         "title": "LedgerTargetsIn"
       },
+      "LedgerTaxPapers": {
+        "properties": {
+          "year": {
+            "type": "integer",
+            "title": "Year"
+          },
+          "years": {
+            "items": {
+              "type": "integer"
+            },
+            "type": "array",
+            "title": "Years",
+            "description": "The years with such sales, and the one asked for"
+          },
+          "rate_pct": {
+            "type": "number",
+            "title": "Rate Pct"
+          },
+          "losses": {
+            "type": "string",
+            "enum": [
+              "guidance",
+              "lenient",
+              "strict"
+            ],
+            "title": "Losses"
+          },
+          "carried_in": {
+            "type": "number",
+            "title": "Carried In",
+            "description": "The loss carried into the year"
+          },
+          "halves": {
+            "items": {
+              "$ref": "#/components/schemas/LedgerHalfYear"
+            },
+            "type": "array",
+            "title": "Halves"
+          },
+          "tables": {
+            "items": {
+              "$ref": "#/components/schemas/LedgerPaperTable"
+            },
+            "type": "array",
+            "title": "Tables"
+          },
+          "accounts": {
+            "items": {
+              "$ref": "#/components/schemas/LedgerPaperAccount"
+            },
+            "type": "array",
+            "title": "Accounts"
+          },
+          "notes": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Notes",
+            "description": "What to check in the rows"
+          },
+          "warnings": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Warnings"
+          }
+        },
+        "type": "object",
+        "required": [
+          "year",
+          "years",
+          "rate_pct",
+          "losses",
+          "carried_in",
+          "halves",
+          "tables",
+          "accounts",
+          "notes",
+          "warnings"
+        ],
+        "title": "LedgerTaxPapers"
+      },
       "LedgerTaxYear": {
         "properties": {
           "year": {
@@ -43263,6 +43928,16 @@
             "type": "number",
             "title": "More Without",
             "description": "The tax the year would owe more if no loss at risk counted"
+          },
+          "advance_paid": {
+            "type": "number",
+            "title": "Advance Paid",
+            "description": "What the user marked as paid with the year's half-year reports (RM3)"
+          },
+          "after_advances": {
+            "type": "number",
+            "title": "After Advances",
+            "description": "The year's tax, with the surtax and less the dividend tax returned, less `advance_paid`; `tax_paid` is not in it"
           }
         },
         "type": "object",
@@ -43283,7 +43958,9 @@
           "unknown",
           "surtax",
           "at_risk",
-          "more_without"
+          "more_without",
+          "advance_paid",
+          "after_advances"
         ],
         "title": "LedgerTaxYear"
       },
@@ -43316,16 +43993,34 @@
             "title": "Tax Exempt",
             "description": "None: by the account's kind"
           },
+          "tax_withheld": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Tax Withheld",
+            "description": "Its broker withholds Israel's tax; None: by its currency"
+          },
           "exempt": {
             "type": "boolean",
             "title": "Exempt",
             "description": "Exempt from capital-gains tax, by the flag or the kind"
+          },
+          "withholds": {
+            "type": "boolean",
+            "title": "Withholds",
+            "description": "Israel's tax is withheld at a sale, by the flag or the currency (shekels)"
           }
         },
         "additionalProperties": false,
         "type": "object",
         "required": [
-          "exempt"
+          "exempt",
+          "withholds"
         ],
         "title": "LedgerTerms"
       },
@@ -43357,6 +44052,18 @@
             ],
             "title": "Tax Exempt",
             "description": "None: by the account's kind"
+          },
+          "tax_withheld": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Tax Withheld",
+            "description": "Its broker withholds Israel's tax; None: by its currency"
           }
         },
         "additionalProperties": false,
@@ -53568,6 +54275,23 @@
             "minimum": 0.0,
             "title": "Min Saving Ils",
             "default": 100.0
+          },
+          "advance_losses": {
+            "type": "string",
+            "enum": [
+              "guidance",
+              "lenient",
+              "strict"
+            ],
+            "title": "Advance Losses",
+            "default": "guidance"
+          },
+          "advance_remind_days": {
+            "type": "integer",
+            "maximum": 90.0,
+            "minimum": 0.0,
+            "title": "Advance Remind Days",
+            "default": 30
           },
           "var_level_pct": {
             "type": "number",

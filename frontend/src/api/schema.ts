@@ -4801,7 +4801,7 @@ export interface paths {
         };
         /**
          * List Terms
-         * @description Each account's fee and tax exemption (the kind's when the flag is null).
+         * @description Each account's fee, tax exemption (the kind's when the flag is null) and withholding.
          */
         get: operations["list_terms_api_ledger_terms_get"];
         put?: never;
@@ -4993,6 +4993,68 @@ export interface paths {
         post?: never;
         /** Delete Carried Loss */
         delete: operations["delete_carried_loss_api_ledger_carried_loss_delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/ledger/tax-papers": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Tax Papers
+         * @description The papers of one tax year (estimated: not a filing).
+         */
+        get: operations["tax_papers_api_ledger_tax_papers_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/ledger/advances/{year}/{half}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Save Advance
+         * @description Mark a half-year as reported, with the advance paid if it is given. Nothing is sent.
+         */
+        put: operations["save_advance_api_ledger_advances__year___half__put"];
+        post?: never;
+        /** Delete Advance */
+        delete: operations["delete_advance_api_ledger_advances__year___half__delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/ledger/advance-due": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Advance Due
+         * @description The report Today reminds of: near or late by Settings > Tax's days, not marked as reported,
+         *     of a half-year with a sale in an account with no tax withheld. No amount.
+         */
+        get: operations["advance_due_api_ledger_advance_due_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
         options?: never;
         head?: never;
         patch?: never;
@@ -8604,7 +8666,7 @@ export interface components {
              * Kind
              * @enum {string}
              */
-            kind: "holiday" | "early_close" | "earnings" | "dividend" | "split" | "boi_rate";
+            kind: "holiday" | "early_close" | "earnings" | "dividend" | "split" | "boi_rate" | "tax_date";
             /**
              * Symbol
              * @description Null: the market's (a holiday, a BoI decision)
@@ -8616,7 +8678,7 @@ export interface components {
              * Source
              * @enum {string}
              */
-            source: "nyse" | "user" | "yahoo" | "alpaca" | "boi";
+            source: "nyse" | "user" | "yahoo" | "alpaca" | "boi" | "law";
             /**
              * Amount
              * @description A dividend's, per share of its day
@@ -16992,6 +17054,46 @@ export interface components {
             /** Tax */
             tax: number;
         };
+        /**
+         * LedgerAdvanceDue
+         * @description A half-year's report that is near, or late, and not marked as reported.
+         */
+        LedgerAdvanceDue: {
+            /** Year */
+            year: number;
+            /**
+             * Half
+             * @enum {integer}
+             */
+            half: 1 | 2;
+            /**
+             * Due
+             * Format: date
+             */
+            due: string;
+            /**
+             * Report By
+             * Format: date
+             */
+            report_by: string;
+            /**
+             * Days Left
+             * @description Until `report_by`; below 0: past
+             */
+            days_left: number;
+            /** Urgent */
+            urgent: boolean;
+            /** Sales */
+            sales: number;
+        };
+        /** LedgerAdvanceIn */
+        LedgerAdvanceIn: {
+            /**
+             * Paid
+             * @description Shekels; null: not typed
+             */
+            paid?: number | null;
+        };
         /** LedgerAllocation */
         LedgerAllocation: {
             /** As Of */
@@ -17266,6 +17368,79 @@ export interface components {
              * @description Shekels above (+) or below (-) the target
              */
             drift_value: number | null;
+        };
+        /**
+         * LedgerHalfYear
+         * @description The half-year's report: five amounts, and its date.
+         */
+        LedgerHalfYear: {
+            /**
+             * Half
+             * @enum {integer}
+             */
+            half: 1 | 2;
+            /**
+             * Start
+             * Format: date
+             */
+            start: string;
+            /**
+             * End
+             * Format: date
+             */
+            end: string;
+            /**
+             * Due
+             * Format: date
+             * @description By the Ordinance
+             */
+            due: string;
+            /**
+             * Report By
+             * Format: date
+             * @description The last working day until it
+             */
+            report_by: string;
+            /**
+             * Days Left
+             * @description Until `report_by`; below 0: past
+             */
+            days_left: number;
+            /**
+             * Sales
+             * @description Rows of the form
+             */
+            sales: number;
+            /** Proceeds */
+            proceeds: number;
+            /** Gains */
+            gains: number;
+            /**
+             * Losses
+             * @description As the year counts them
+             */
+            losses: number;
+            /**
+             * Used
+             * @description The losses set against the gains
+             */
+            used: number;
+            /** Net */
+            net: number;
+            /** Advance */
+            advance: number;
+            /**
+             * With Approval
+             * @description What the losses of the accounts with tax withheld would take off the advance, with the assessing officer's approval
+             */
+            with_approval: number;
+            /** Reported */
+            reported: boolean;
+            /**
+             * Paid
+             * @description As the user typed it
+             */
+            paid: number | null;
         };
         /** LedgerHolding */
         LedgerHolding: {
@@ -17553,6 +17728,104 @@ export interface components {
             withheld: number;
             /** Net */
             net: number;
+        };
+        /**
+         * LedgerPaperAccount
+         * @description A taxed account that sold in some year.
+         */
+        LedgerPaperAccount: {
+            /** Account Id */
+            account_id: number;
+            /** Withholds */
+            withholds: boolean;
+            /**
+             * Assumed
+             * @description By its currency: not set in Fees & tax
+             */
+            assumed: boolean;
+        };
+        /**
+         * LedgerPaperRow
+         * @description A piece of a sale by Form 1325's columns, in shekels; null: not known.
+         */
+        LedgerPaperRow: {
+            /** Account Id */
+            account_id: number;
+            /** Symbol */
+            symbol: string;
+            /** Name */
+            name: string | null;
+            /** Units */
+            units: number;
+            /**
+             * Buy Day
+             * Format: date
+             */
+            buy_day: string;
+            /**
+             * Cost
+             * @description With its commission (A)
+             */
+            cost: number | null;
+            /**
+             * Rise
+             * @description One and the index's rise (B)
+             */
+            rise: number | null;
+            /**
+             * Adjusted
+             * @description A times B (C)
+             */
+            adjusted: number | null;
+            /**
+             * Day
+             * Format: date
+             */
+            day: string;
+            /**
+             * Proceeds
+             * @description After the commission (D)
+             */
+            proceeds: number | null;
+            /**
+             * Gain
+             * @description D less C, 0 at least
+             */
+            gain: number | null;
+            /**
+             * Loss
+             * @description A less D, 0 at least, less the index's fall
+             */
+            loss: number | null;
+            /**
+             * At Risk
+             * @description Of the loss, what was bought again near the sale
+             */
+            at_risk: number;
+        };
+        /**
+         * LedgerPaperTable
+         * @description The sales of one form: a half-year, with the issuers in Israel or abroad.
+         */
+        LedgerPaperTable: {
+            /**
+             * Half
+             * @enum {integer}
+             */
+            half: 1 | 2;
+            /** Abroad */
+            abroad: boolean;
+            /**
+             * Rows
+             * @description By the sale's day
+             */
+            rows: components["schemas"]["LedgerPaperRow"][];
+            /** Proceeds */
+            proceeds: number;
+            /** Gain */
+            gain: number;
+            /** Loss */
+            loss: number;
         };
         /** LedgerPerformance */
         LedgerPerformance: {
@@ -18147,6 +18420,41 @@ export interface components {
              */
             active: boolean;
         };
+        /** LedgerTaxPapers */
+        LedgerTaxPapers: {
+            /** Year */
+            year: number;
+            /**
+             * Years
+             * @description The years with such sales, and the one asked for
+             */
+            years: number[];
+            /** Rate Pct */
+            rate_pct: number;
+            /**
+             * Losses
+             * @enum {string}
+             */
+            losses: "guidance" | "lenient" | "strict";
+            /**
+             * Carried In
+             * @description The loss carried into the year
+             */
+            carried_in: number;
+            /** Halves */
+            halves: components["schemas"]["LedgerHalfYear"][];
+            /** Tables */
+            tables: components["schemas"]["LedgerPaperTable"][];
+            /** Accounts */
+            accounts: components["schemas"]["LedgerPaperAccount"][];
+            /**
+             * Notes
+             * @description What to check in the rows
+             */
+            notes: string[];
+            /** Warnings */
+            warnings: string[];
+        };
         /** LedgerTaxYear */
         LedgerTaxYear: {
             /** Year */
@@ -18192,6 +18500,16 @@ export interface components {
              * @description The tax the year would owe more if no loss at risk counted
              */
             more_without: number;
+            /**
+             * Advance Paid
+             * @description What the user marked as paid with the year's half-year reports (RM3)
+             */
+            advance_paid: number;
+            /**
+             * After Advances
+             * @description The year's tax, with the surtax and less the dividend tax returned, less `advance_paid`; `tax_paid` is not in it
+             */
+            after_advances: number;
         };
         /** LedgerTerms */
         LedgerTerms: {
@@ -18213,10 +18531,20 @@ export interface components {
              */
             tax_exempt?: boolean | null;
             /**
+             * Tax Withheld
+             * @description Its broker withholds Israel's tax; None: by its currency
+             */
+            tax_withheld?: boolean | null;
+            /**
              * Exempt
              * @description Exempt from capital-gains tax, by the flag or the kind
              */
             exempt: boolean;
+            /**
+             * Withholds
+             * @description Israel's tax is withheld at a sale, by the flag or the currency (shekels)
+             */
+            withholds: boolean;
         };
         /** LedgerTermsIn */
         LedgerTermsIn: {
@@ -18237,6 +18565,11 @@ export interface components {
              * @description None: by the account's kind
              */
             tax_exempt?: boolean | null;
+            /**
+             * Tax Withheld
+             * @description Its broker withholds Israel's tax; None: by its currency
+             */
+            tax_withheld?: boolean | null;
         };
         /** LedgerTransaction */
         LedgerTransaction: {
@@ -22764,6 +23097,17 @@ export interface components {
              * @default 100
              */
             min_saving_ils: number;
+            /**
+             * Advance Losses
+             * @default guidance
+             * @enum {string}
+             */
+            advance_losses: "guidance" | "lenient" | "strict";
+            /**
+             * Advance Remind Days
+             * @default 30
+             */
+            advance_remind_days: number;
             /**
              * Var Level Pct
              * @default 95
@@ -41894,7 +42238,7 @@ export interface operations {
                 /** @description Comma-separated; omitted: every watchlist's */
                 symbols?: string | null;
                 /** @description Omitted: every kind */
-                kinds?: ("holiday" | "early_close" | "earnings" | "dividend" | "split" | "boi_rate")[] | null;
+                kinds?: ("holiday" | "early_close" | "earnings" | "dividend" | "split" | "boi_rate" | "tax_date")[] | null;
             };
             header?: never;
             path?: never;
@@ -41930,7 +42274,7 @@ export interface operations {
                 /** @description Comma-separated; omitted: every watchlist's */
                 symbols?: string | null;
                 /** @description Omitted: every kind */
-                kinds?: ("holiday" | "early_close" | "earnings" | "dividend" | "split" | "boi_rate")[] | null;
+                kinds?: ("holiday" | "early_close" | "earnings" | "dividend" | "split" | "boi_rate" | "tax_date")[] | null;
             };
             header?: never;
             path?: never;
@@ -43552,6 +43896,122 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+        };
+    };
+    tax_papers_api_ledger_tax_papers_get: {
+        parameters: {
+            query?: {
+                /** @description Omitted: the one whose report is next */
+                year?: number | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LedgerTaxPapers"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    save_advance_api_ledger_advances__year___half__put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                year: number;
+                half: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["LedgerAdvanceIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    delete_advance_api_ledger_advances__year___half__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                year: number;
+                half: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    advance_due_api_ledger_advance_due_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LedgerAdvanceDue"] | null;
+                };
             };
         };
     };

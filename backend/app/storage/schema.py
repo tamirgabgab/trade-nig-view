@@ -48,6 +48,7 @@ from app.storage.ledger import SCHEMA as LEDGER_SCHEMA
 from app.storage.ledger import SCHEMA_V7 as LEDGER_SCHEMA_V7
 from app.storage.ledger import SCHEMA_V8 as LEDGER_SCHEMA_V8
 from app.storage.ledger import SCHEMA_V10 as LEDGER_SCHEMA_V10
+from app.storage.ledger import SCHEMA_V12 as LEDGER_SCHEMA_V12
 
 logger = logging.getLogger(__name__)
 
@@ -115,6 +116,13 @@ def _v11_gates_and_hold(conn: sqlite3.Connection) -> None:
     version keeps code from before LK7, which drops an alert it cannot read, off the file."""
 
 
+def _v12_ledger_advances(conn: sqlite3.Connection) -> None:
+    """RM3 (ADR 0224): whether an account's broker withholds Israel's tax, and the half-years
+    reported to the Tax Authority (``app.storage.ledger``)."""
+    for statement in LEDGER_SCHEMA_V12:
+        conn.execute(statement)
+
+
 MIGRATIONS: tuple[Migration, ...] = (
     _v2_chat_conversations,
     _v3_symbol_notes,
@@ -126,6 +134,7 @@ MIGRATIONS: tuple[Migration, ...] = (
     _v9_tracked_plans,
     _v10_ledger_securities,
     _v11_gates_and_hold,
+    _v12_ledger_advances,
 )
 VERSION = 1 + len(MIGRATIONS)
 #: How long a start waits for another process's migration (or write) before it gives up.

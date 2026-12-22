@@ -105,18 +105,24 @@ class Indexes:
         return float(sale / buy)
 
 
+def shekels(p: Piece, ix: Indexes) -> tuple[float | None, float | None, float]:
+    """``p``'s proceeds, cost and indexed cost in shekels (module docstring); the proceeds None
+    without the sale day's rate, the cost None when it is unknown."""
+    if p.currency == "USD":
+        x = ix.rate(p.day)
+        proceeds, cost = None if x is None else p.proceeds * x, p.cost_ils
+        indexed = p.cost * (x or 0.0)
+    else:
+        proceeds, cost, indexed = p.proceeds, p.cost, p.cost * ix.cpi_rise(p)
+    return proceeds, cost, (cost or 0.0) if ix.base == "nominal" else indexed
+
+
 def taxable_ils(p: Piece, ix: Indexes) -> float | None:
     """``p``'s taxable shekels (positive a gain, negative a loss); None when its shekel cost or
     its sale day's rate is unknown (module docstring)."""
-    if p.currency == "USD":
-        x = ix.rate(p.day)
-        if x is None or p.cost_ils is None:
-            return None
-        proceeds, cost, indexed = p.proceeds * x, p.cost_ils, p.cost * x
-    else:
-        proceeds, cost, indexed = p.proceeds, p.cost, p.cost * ix.cpi_rise(p)
-    if ix.base == "nominal":
-        indexed = cost
+    proceeds, cost, indexed = shekels(p, ix)
+    if proceeds is None or cost is None:
+        return None
     return float(taxable(np.array([proceeds]), np.array([cost]), np.array([indexed]))[0])
 
 
@@ -139,6 +145,7 @@ class Dividend:
     withheld: float
     israeli_rate: float
     issuer: Issuer
+    account_id: int = 0
 
 
 def israeli_rate(
