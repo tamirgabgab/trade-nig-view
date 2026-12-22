@@ -84,6 +84,8 @@ beforeEach(() => {
   useSettingsStore.setState(useSettingsStore.getInitialState());
   useThemeStore.setState(useThemeStore.getInitialState());
   useMyDefaults.setState(useMyDefaults.getInitialState());
+  // The tests run shuffled: a test's lanes must not reach the next one.
+  useLaneLooks.setState(useLaneLooks.getInitialState());
   useIndicatorPicks.setState({
     favourites: [],
     recent: [],
