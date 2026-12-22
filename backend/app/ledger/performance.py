@@ -139,6 +139,12 @@ class Values:
     flow_usd: FloatArray
     anchors: list[Anchor] = field(default_factory=list[Anchor])
     warnings: list[str] = field(default_factory=list[str])
+    #: Of an account of securities, each symbol ever held: its value, and as its flows the money
+    #: put into it (a buy or an opening lot with its commission; less a sale's net and a
+    #: dividend's). The rest of the account's is its cash's.
+    holdings: dict[str, Values] = field(
+        default_factory=lambda: dict[str, Values]()  # noqa: PLW0108 - not a name yet
+    )
 
     @classmethod
     def zeros(cls, n: int) -> Values:
@@ -149,6 +155,10 @@ class Values:
 
     def flow(self, currency: Currency, i: int, value: float) -> None:
         (self.flow_ils if currency == "ILS" else self.flow_usd)[i] += value
+
+    def of(self, symbol: str) -> Values:
+        """The holding of ``symbol``."""
+        return self.holdings.setdefault(symbol, Values.zeros(len(self.ils)))
 
 
 def calendar(first: date, end: date) -> list[date]:
@@ -180,6 +190,14 @@ def _flows_of(t: Txn) -> list[tuple[Currency, float]]:
             return [(t.currency, (t.amount or 0.0) + t.fee)]
         case _:
             return []
+
+
+def _put_into_holding(t: Txn) -> list[tuple[Currency, float]]:
+    """What ``t`` takes from the cash for its symbol (below 0: gives it), or an opening lot's
+    cost, which no cash paid."""
+    if t.symbol is None:
+        return []
+    return [*_flows_of(t), *((c, -amount) for c, amount in book.cash_moves(t))]
 
 
 def _split_factor(splits: Sequence[Txn], day: date) -> float:
@@ -264,9 +282,14 @@ def securities(
         today = by_day.get(d, [])
         for currency, amount in (f for t in today for f in _flows_of(t)):
             out.flow(currency, i, amount)
+        for t in today:
+            for currency, amount in _put_into_holding(t):
+                out.of(t.symbol or "").flow(currency, i, amount)
         for h in held:
             factor = _split_factor(splits[h.symbol], d)
-            out.add(h.currency, i, holding_value(h, price_of(h.symbol), d, factor, x[i], flags))
+            worth = holding_value(h, price_of(h.symbol), d, factor, x[i], flags)
+            out.add(h.currency, i, worth)
+            out.of(h.symbol).add(h.currency, i, worth)
         for (_, currency), amount in cash.items():
             # A deposit typed after the trades it paid for is the money their shortfall already
             # counted: it fills what the book's cash lacked before it, not twice.
@@ -423,6 +446,7 @@ def by_balances(account: Account, mine: Sequence[Txn]) -> bool:
 
 def together(parts: Iterable[Values], n: int) -> Values:
     out = Values.zeros(n)
+    each = defaultdict[str, list[Values]](list)
     for p in parts:
         out.ils += p.ils
         out.usd += p.usd
@@ -430,6 +454,9 @@ def together(parts: Iterable[Values], n: int) -> Values:
         out.flow_usd += p.flow_usd
         out.anchors += p.anchors
         out.warnings += p.warnings
+        for symbol, v in p.holdings.items():
+            each[symbol].append(v)
+    out.holdings = {symbol: together(v, n) for symbol, v in each.items()}
     return out
 
 
@@ -476,14 +503,11 @@ def yearly(total: float, span_days: int) -> float | None:
 
 def split(v: Values, x: FloatArray, start: int, end: int) -> tuple[float, float]:
     """(What the prices made, what the dollar's move made) in shekels over ``start``..``end``."""
-    prices = dollar = 0.0
-    for t in range(start, end + 1):
-        s0 = v.ils[t - 1] if t > 0 else 0.0
-        u0 = v.usd[t - 1] if t > 0 else 0.0
-        x0 = x[t - 1] if t > 0 else x[t]
-        prices += v.ils[t] - s0 - v.flow_ils[t] + (v.usd[t] - u0 - v.flow_usd[t]) * x[t]
-        dollar += u0 * (x[t] - x0)
-    return prices, dollar
+    now, before = slice(start, end + 1), np.arange(start, end + 1) - 1
+    s0, u0 = (np.where(before < 0, 0.0, a[before]) for a in (v.ils, v.usd))
+    x0 = np.where(before < 0, x[now], x[before])
+    prices = v.ils[now] - s0 - v.flow_ils[now] + (v.usd[now] - u0 - v.flow_usd[now]) * x[now]
+    return float(prices.sum()), float((u0 * (x[now] - x0)).sum())
 
 
 def benchmark_growth(prices: Prices, days: Sequence[date], x: FloatArray, view: View) -> FloatArray:
@@ -532,6 +556,60 @@ class Period:
     dollar: float | None
 
 
+def period(
+    name: str,
+    days: Sequence[date],
+    parts: Values,
+    x: FloatArray,
+    view: View,
+    bench: FloatArray | None,
+    a: int,
+) -> Period:
+    """The days from the index ``a`` to the last one."""
+    value, flow = in_view(parts, x, view)
+    r = daily_returns(value, flow)
+    end = len(days) - 1
+    last = days[end]
+    twr = float(np.prod(1.0 + r[a : end + 1])) - 1.0
+    span = (last - days[a]).days + 1
+    b = None
+    if bench is not None:
+        # The day before the period, else the benchmark's first close in it (listed later).
+        known = np.flatnonzero(np.isfinite(bench[max(a - 1, 0) : end + 1]))
+        base = max(a - 1, 0) + int(known[0]) if len(known) else end
+        if np.isfinite(bench[base]) and np.isfinite(bench[end]) and bench[base] > 0:
+            b = float(bench[end] / bench[base]) - 1.0
+    before = value[a - 1] if a > 0 else 0.0
+    profit = float(value[end] - before - flow[a : end + 1].sum())
+    prices, dollar = split(parts, x, a, end) if view == "ILS" else (None, None)
+    return Period(
+        name=name,
+        start=days[a],
+        end=last,
+        twr=twr,
+        twr_yearly=yearly(twr, span),
+        mwr=mwr(days, value, flow, a, end),
+        benchmark=b,
+        benchmark_yearly=None if b is None else yearly(b, span),
+        profit=profit,
+        prices=prices,
+        dollar=dollar,
+    )
+
+
+def starts(days: Sequence[date], first: int) -> dict[str, int]:
+    """Where each named period starts: its own first day, or the portfolio's (``first``) when
+    that is later; none that starts after the last day."""
+    last = days[-1]
+    wanted = {
+        "Since start": days[first],
+        "Year to date": date(last.year, 1, 1),
+        "1 year": last - timedelta(days=364),
+    }
+    found = {name: max(first, (d - days[0]).days) for name, d in wanted.items()}
+    return {name: a for name, a in found.items() if a < len(days)}
+
+
 def periods(
     days: Sequence[date],
     parts: Values,
@@ -539,50 +617,8 @@ def periods(
     view: View,
     bench: FloatArray | None,
 ) -> list[Period]:
-    """Since the start, the year to date and the last year (each from the later of its own start
-    and the portfolio's), up to the last day."""
-    value, flow = in_view(parts, x, view)
-    first = first_index(value, flow)
+    """Since the start, the year to date and the last year, up to the last day."""
+    first = first_index(*in_view(parts, x, view))
     if first is None:
         return []
-    r = daily_returns(value, flow)
-    end = len(days) - 1
-    last = days[end]
-    starts = {
-        "Since start": days[first],
-        "Year to date": date(last.year, 1, 1),
-        "1 year": last - timedelta(days=364),
-    }
-    out: list[Period] = []
-    for name, wanted in starts.items():
-        a = max(first, (wanted - days[0]).days)
-        if a > end:
-            continue
-        twr = float(np.prod(1.0 + r[a : end + 1])) - 1.0
-        span = (last - days[a]).days + 1
-        b = None
-        if bench is not None:
-            # The day before the period, else the benchmark's first close in it (listed later).
-            known = np.flatnonzero(np.isfinite(bench[max(a - 1, 0) : end + 1]))
-            base = max(a - 1, 0) + int(known[0]) if len(known) else end
-            if np.isfinite(bench[base]) and np.isfinite(bench[end]) and bench[base] > 0:
-                b = float(bench[end] / bench[base]) - 1.0
-        before = value[a - 1] if a > 0 else 0.0
-        profit = float(value[end] - before - flow[a : end + 1].sum())
-        prices, dollar = split(parts, x, a, end) if view == "ILS" else (None, None)
-        out.append(
-            Period(
-                name=name,
-                start=days[a],
-                end=last,
-                twr=twr,
-                twr_yearly=yearly(twr, span),
-                mwr=mwr(days, value, flow, a, end),
-                benchmark=b,
-                benchmark_yearly=None if b is None else yearly(b, span),
-                profit=profit,
-                prices=prices,
-                dollar=dollar,
-            )
-        )
-    return out
+    return [period(name, days, parts, x, view, bench, a) for name, a in starts(days, first).items()]

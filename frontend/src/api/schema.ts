@@ -4979,6 +4979,28 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/ledger/decisions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Decisions
+         * @description The period's profit by what made it, and the same money elsewhere: in the index (the taxed
+         *     accounts' with its dividends taxed), and in the portfolio as it was the day before the period;
+         *     then every calendar year.
+         */
+        get: operations["decisions_api_ledger_decisions_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/ledger/risk": {
         parameters: {
             query?: never;
@@ -17280,6 +17302,25 @@ export interface components {
              */
             paid?: number | null;
         };
+        /**
+         * LedgerAfterTax
+         * @description Both sides sold today with no commission, less the tax of every sale up to it.
+         */
+        LedgerAfterTax: {
+            /** Mine */
+            mine: number;
+            /** Theirs */
+            theirs: number;
+            /** Ahead */
+            ahead: number;
+            /**
+             * My Tax
+             * @description Estimated, every year's; what the ledger paid is added back
+             */
+            my_tax: number;
+            /** Their Tax */
+            their_tax: number;
+        };
         /** LedgerAllocation */
         LedgerAllocation: {
             /** As Of */
@@ -17490,6 +17531,55 @@ export interface components {
              */
             again_below: number;
         };
+        /** LedgerContribution */
+        LedgerContribution: {
+            /**
+             * Kind
+             * @description cash: the dollar's move on it and what conversions cost; costs: the accounts' fees and taxes
+             * @enum {string}
+             */
+            kind: "holding" | "fund" | "cash" | "costs";
+            /**
+             * Name
+             * @description A holding's symbol
+             */
+            name: string;
+            /**
+             * Account Id
+             * @description A fund's account
+             */
+            account_id: number | null;
+            /**
+             * Value
+             * @description At the end
+             */
+            value: number;
+            /**
+             * Total
+             * @description They add up to the profit
+             */
+            total: number;
+            /**
+             * Price
+             * @description Of it, the price's move; shekels only
+             */
+            price: number | null;
+            /**
+             * Dollar
+             * @description Of it, the dollar's move; shekels only
+             */
+            dollar: number | null;
+            /**
+             * Dividends
+             * @description Of it, dividends after their tax
+             */
+            dividends: number;
+            /**
+             * Fees
+             * @description Of it, the commissions, below 0
+             */
+            fees: number;
+        };
         /** LedgerConversion */
         LedgerConversion: {
             /** Account Id */
@@ -17509,6 +17599,105 @@ export interface components {
             /** Received */
             received: number;
         };
+        /** LedgerDecisionYear */
+        LedgerDecisionYear: {
+            /** Year */
+            year: number;
+            /**
+             * Start
+             * Format: date
+             */
+            start: string;
+            /**
+             * End
+             * Format: date
+             */
+            end: string;
+            /**
+             * Mine
+             * @description Time-weighted
+             */
+            mine: number;
+            /** Index */
+            index: number | null;
+            /** Ahead Index */
+            ahead_index: number | null;
+            /**
+             * Ahead Untouched
+             * @description Null: nothing held when it began
+             */
+            ahead_untouched: number | null;
+        };
+        /** LedgerDecisions */
+        LedgerDecisions: {
+            /**
+             * Currency
+             * @enum {string}
+             */
+            currency: "ILS" | "USD";
+            /**
+             * Index
+             * @description The index's display name; null: no prices
+             */
+            index?: string | null;
+            /**
+             * Has Funds
+             * @description An account valued by its balances is among them
+             */
+            has_funds: boolean;
+            /**
+             * Profit
+             * @default 0
+             */
+            profit: number;
+            /**
+             * Contributions
+             * @default []
+             */
+            contributions: components["schemas"]["LedgerContribution"][];
+            /**
+             * Days
+             * @description The period's
+             * @default []
+             */
+            days: string[];
+            /**
+             * Ahead Index
+             * @description Each day; empty: not known
+             * @default []
+             */
+            ahead_index: number[];
+            /**
+             * Ahead Untouched
+             * @default []
+             */
+            ahead_untouched: number[];
+            to_index?: components["schemas"]["LedgerSame"] | null;
+            /** @description The accounts of securities alone; null: nothing held before the period */
+            to_untouched?: components["schemas"]["LedgerSame"] | null;
+            /** @description Every real account since the start only */
+            after_tax?: components["schemas"]["LedgerAfterTax"] | null;
+            /** @description Over the period */
+            evidence_index?: components["schemas"]["LedgerEvidence"] | null;
+            /** @description Over the months of all the years */
+            evidence_untouched: components["schemas"]["LedgerEvidence"];
+            /**
+             * Years
+             * @default []
+             */
+            years: components["schemas"]["LedgerDecisionYear"][];
+            /**
+             * Not Modelled
+             * @description Of the tax
+             * @default []
+             */
+            not_modelled: string[];
+            /**
+             * Warnings
+             * @default []
+             */
+            warnings: string[];
+        };
         /** LedgerEpisode */
         LedgerEpisode: {
             /** Id */
@@ -17527,6 +17716,38 @@ export interface components {
             end: string;
             /** @description Null: under half of the securities have prices then */
             played: components["schemas"]["LedgerPlayed"] | null;
+        };
+        /**
+         * LedgerEvidence
+         * @description A yearly gap of time-weighted returns; null numbers: under 12 full months.
+         */
+        LedgerEvidence: {
+            /** Months */
+            months: number;
+            /** Gap */
+            gap: number | null;
+            /**
+             * Low
+             * @description Of the 95% interval
+             */
+            low: number | null;
+            /** High */
+            high: number | null;
+            /**
+             * Tracking
+             * @description The gap's yearly standard deviation
+             */
+            tracking: number | null;
+            /**
+             * Years
+             * @description At which the gap would be twice its error
+             */
+            years: number | null;
+            /**
+             * Told
+             * @description The interval leaves 0 out
+             */
+            told: boolean;
         };
         /** LedgerExcluded */
         LedgerExcluded: {
@@ -18691,6 +18912,33 @@ export interface components {
              * @description `tax` if no loss at risk counted
              */
             tax_without: number;
+        };
+        /**
+         * LedgerSame
+         * @description The same money elsewhere, in the view's currency.
+         */
+        LedgerSame: {
+            /** Mine */
+            mine: number;
+            /** Theirs */
+            theirs: number;
+            /** Ahead */
+            ahead: number;
+            /**
+             * Per One
+             * @description Held for each one of it there
+             */
+            per_one: number | null;
+            /**
+             * Yearly
+             * @description Direct alpha; null: a year or less, or no root
+             */
+            yearly: number | null;
+            /**
+             * Ran Out
+             * @description Withdrawals had taken more than there was
+             */
+            ran_out: string | null;
         };
         /** LedgerSecurity */
         LedgerSecurity: {
@@ -44609,6 +44857,47 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+        };
+    };
+    decisions_api_ledger_decisions_get: {
+        parameters: {
+            query?: {
+                /** @description None: every real account */
+                account_id?: number | null;
+                currency?: "ILS" | "USD";
+                index?: string;
+                /** @description The index's dividends pay Settings > Planner's rate */
+                dividend_tax?: boolean;
+                /** @description With the accounts valued by their balances (every account) */
+                funds?: boolean;
+                period?: "all" | "ytd" | "year";
+                /** @description In place of the period */
+                start?: string | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LedgerDecisions"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
             };
         };
     };
