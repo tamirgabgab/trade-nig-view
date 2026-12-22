@@ -8,7 +8,8 @@ models (``tests/golden/expr_models``) and the registry's indicators, and checked
 
 The prices are a seeded log-normal walk, so two different series never tie by chance and a
 comparison is decided the same way by both sides (a hypothesis-drawn float list repeats values,
-and a tie compared after different summation orders is a coin toss, not a bug).
+and a tie compared after different summation orders is a coin toss, not a bug). A rank and a sign
+take a few values only and do tie, so they are drawn on their own and never compared.
 """
 
 from __future__ import annotations
@@ -20,6 +21,7 @@ import numpy as np
 from hypothesis import given, settings
 from hypothesis import strategies as st
 
+from app.analysis.expr import MAX_LENGTH
 from app.analysis.expr_eval import Context, compile_expression
 from app.indicators.catalog import CATALOG
 from app.models.bars import BarFrame, Interval
@@ -81,9 +83,7 @@ leaves = st.one_of(
 
 
 def _numbers(inner: st.SearchStrategy[Draw]) -> st.SearchStrategy[Draw]:
-    windows = st.sampled_from(
-        ("mean", "std", "zscore", "highest", "lowest", "slope", "percentile_rank")
-    )
+    windows = st.sampled_from(("mean", "std", "zscore", "highest", "lowest", "slope"))
     lags = st.sampled_from(("lag", "change", "pct"))
     arith = st.sampled_from(("+", "-", "*"))
     return st.one_of(
@@ -118,7 +118,7 @@ def _numbers(inner: st.SearchStrategy[Draw]) -> st.SearchStrategy[Draw]:
                 a[1].finite and a[2].finite,
             )
         ),
-        st.tuples(st.sampled_from(("abs", "log", "sqrt", "sign")), inner).map(
+        st.tuples(st.sampled_from(("abs", "log", "sqrt")), inner).map(
             lambda a: Draw(
                 f"{a[0]}({a[1].text})",
                 lambda v, a=a: g.elementwise(a[0], a[1].ref(v)),
@@ -239,9 +239,11 @@ def _scored(cs: list[Draw], ws: list[float], op: str | None, k: float) -> Draw:
 
 
 weights = st.sampled_from((-2.0, -0.5, 0.1, 0.7, 1.0, 2.5))
-levels = st.tuples(st.integers(-3, 3), st.integers(-3, 3)).filter(lambda a: a[0] != a[1])
-#: A weighted score, bare or against a number, and a Schmitt trigger (LK7). A z-score, a rank or a
-#: change crosses the drawn levels; a price stays on one side of them.
+#: Off the whole numbers: the z-score of one value among four equal ones is 2, a tie.
+level = st.sampled_from((-2.7, -1.7, -0.7, 0.3, 1.3, 2.3))
+levels = st.tuples(level, level).filter(lambda a: a[0] != a[1])
+#: A weighted score, bare or against a number, and a Schmitt trigger (LK7). A z-score or a change
+#: crosses the drawn levels; a price stays on one side of them.
 gates = st.one_of(
     st.builds(
         _scored,
@@ -276,7 +278,21 @@ of_truths = st.one_of(
         )
     ),
 )
-expressions = st.one_of(numbers, truths, of_truths, gates)
+steps = st.one_of(
+    st.tuples(numbers, st.integers(1, 12)).map(
+        lambda a: Draw(
+            f"percentile_rank({a[0].text}, {a[1]})",
+            lambda v, a=a: g.percentile_rank(a[0].ref(v), a[1]),
+            a[0].finite,
+        )
+    ),
+    numbers.map(
+        lambda d: Draw(f"sign({d.text})", lambda v, d=d: g.elementwise("sign", d.ref(v)), d.finite)
+    ),
+)
+expressions = st.one_of(numbers, truths, of_truths, gates, steps).filter(
+    lambda d: len(d.text) <= MAX_LENGTH
+)
 seeds = st.integers(0, 2**32 - 1)
 
 
