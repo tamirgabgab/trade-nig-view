@@ -1,4 +1,4 @@
-import { Bell, ChartNoAxesGantt, Pause, Play, Radar, Trash2 } from 'lucide-react';
+import { Bell, ChartNoAxesGantt, ChartScatter, Pause, Play, Radar, Trash2 } from 'lucide-react';
 import { useState } from 'react';
 
 import { useAlertActions, useAlerts, type Alert } from '../api/alerts.ts';
@@ -20,6 +20,7 @@ import { formatBarTime } from './formatClock.ts';
 import { format, plural } from './formatNumber.ts';
 import tree from './ObjectTree.module.css';
 import { NO_LANES, openWatcherLanes } from './openLanes.ts';
+import { NO_PLANE, openPlane } from './openPlane.ts';
 import { Skeleton } from './Skeleton.tsx';
 import { tabPanel } from './tabPanel.ts';
 import { Tabs } from './Tabs.tsx';
@@ -226,6 +227,23 @@ export function AlertsPanel() {
                           }}
                         >
                           <ChartNoAxesGantt size={ICON} />
+                        </button>
+                      )}
+                      {a.body.rule.kind === 'watcher' && (
+                        <button
+                          type="button"
+                          className={tree.action}
+                          aria-label={`Phase plane: ${a.title}`}
+                          title={a.body.rule.strategy == null ? 'Phase plane' : NO_PLANE}
+                          disabled={a.body.rule.strategy != null}
+                          onClick={() => {
+                            openPlane(
+                              { kind: 'watcher', alertId: a.id },
+                              a.symbol === '*' ? null : a.symbol,
+                            );
+                          }}
+                        >
+                          <ChartScatter size={ICON} />
                         </button>
                       )}
                       <button

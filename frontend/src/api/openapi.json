@@ -53950,18 +53950,16 @@
             "title": "Bars",
             "default": 250
           },
-          "end": {
+          "at": {
             "anyOf": [
               {
-                "type": "integer",
-                "minimum": 0.0
+                "$ref": "#/components/schemas/ReplayBar"
               },
               {
                 "type": "null"
               }
             ],
-            "title": "End",
-            "description": "The last bar's start (missing: the last closed bar)"
+            "description": "Nothing after this bar's close is read (missing: up to now)"
           }
         },
         "additionalProperties": false,
@@ -58854,6 +58852,27 @@
           "balloon"
         ],
         "title": "Repayment"
+      },
+      "ReplayBar": {
+        "properties": {
+          "time": {
+            "type": "integer",
+            "minimum": 0.0,
+            "title": "Time",
+            "description": "UTC epoch seconds of its start"
+          },
+          "interval": {
+            "$ref": "#/components/schemas/Interval"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "time",
+          "interval"
+        ],
+        "title": "ReplayBar",
+        "description": "The chart's bar a replay stands at."
       },
       "Report": {
         "properties": {

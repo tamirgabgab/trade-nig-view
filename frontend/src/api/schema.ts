@@ -22925,11 +22925,8 @@ export interface components {
              * @default 250
              */
             bars: number;
-            /**
-             * End
-             * @description The last bar's start (missing: the last closed bar)
-             */
-            end?: number | null;
+            /** @description Nothing after this bar's close is read (missing: up to now) */
+            at?: components["schemas"]["ReplayBar"] | null;
         };
         /** PlaneResponse */
         PlaneResponse: {
@@ -25275,6 +25272,18 @@ export interface components {
          * @enum {string}
          */
         Repayment: "spitzer" | "equal_principal" | "grace" | "balloon";
+        /**
+         * ReplayBar
+         * @description The chart's bar a replay stands at.
+         */
+        ReplayBar: {
+            /**
+             * Time
+             * @description UTC epoch seconds of its start
+             */
+            time: number;
+            interval: components["schemas"]["Interval"];
+        };
         /** Report */
         Report: {
             /**

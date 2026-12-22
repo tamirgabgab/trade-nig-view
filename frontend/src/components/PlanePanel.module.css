@@ -1,0 +1,52 @@
+.wide {
+  grid-column: 1 / -1;
+}
+
+.settings select {
+  width: 100%;
+}
+
+/* A text field as wide as the panel, its editor's button beside it. */
+.text {
+  grid-column: 1 / -1;
+  align-items: stretch;
+  margin-top: var(--space-2);
+}
+
+.text > div {
+  display: block;
+  margin: 0;
+}
+
+.text > div > span {
+  display: flex;
+}
+
+.text input {
+  flex: 1;
+  min-width: 0;
+}
+
+.list {
+  margin: var(--space-1) 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.list li {
+  display: flex;
+  gap: var(--space-2);
+  padding: 2px 0;
+  overflow-wrap: anywhere;
+}
+
+.list li > span:first-child {
+  flex: none;
+  color: var(--color-text-muted);
+}
+
+.blocks {
+  flex: none;
+  margin-left: auto;
+  color: var(--color-warning-text);
+}

@@ -198,7 +198,7 @@ def read_expression(of: ExpressionLanes, symbol: str, service: BarService) -> Ru
     """A true/false expression on the chart's bars, read as the indicator reads it."""
     compiled = expr.compiled(of.text)
     if compiled.kind != "bool":
-        raise LanesError("This expression is a number: compare it (e.g. > 0) and it has lanes")
+        raise LanesError("This expression is a number: compare it (e.g. > 0) to make it a rule")
     result, ctx = chart_bars(of, of.text, symbol, service)
     exprs = {of.text: compiled}
     row = FilterRow(left=ScreenOperand(expr=of.text))

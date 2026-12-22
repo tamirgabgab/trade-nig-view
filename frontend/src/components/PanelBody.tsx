@@ -25,6 +25,7 @@ const BODIES: Record<SidebarTab, ComponentType> = {
   ),
   risk: lazy(() => import('./RiskPanel.tsx').then((m) => ({ default: m.RiskPanel }))),
   regime: lazy(() => import('./RegimePanel.tsx').then((m) => ({ default: m.RegimePanel }))),
+  plane: lazy(() => import('./PlanePanel.tsx').then((m) => ({ default: m.PlanePanel }))),
   news: lazy(() => import('./NewsPanel.tsx').then((m) => ({ default: m.NewsPanel }))),
   strategy: lazy(() => import('./StrategyPanel.tsx').then((m) => ({ default: m.StrategyPanel }))),
   quality: lazy(() =>

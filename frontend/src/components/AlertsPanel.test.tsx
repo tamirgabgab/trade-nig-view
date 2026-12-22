@@ -3,6 +3,7 @@ import userEvent from '@testing-library/user-event';
 
 import { useChartStore } from '../store/chartStore.ts';
 import { useLaneStore } from '../store/laneStore.ts';
+import { usePlaneStore } from '../store/planeStore.ts';
 import { useUiStore } from '../store/uiStore.ts';
 import { alertsBody, FIRING, PRICE_ALERT } from '../test/alertsBody.ts';
 import { captureDownloads } from '../test/downloads.ts';
@@ -160,6 +161,12 @@ describe('AlertsPanel', () => {
     await user.click(within(list).getByRole('button', { name: 'Logic analyzer: Golden cross' }));
     expect(useLaneStore.getState().target).toEqual({ kind: 'watcher', alertId: 'w1' });
     expect(useChartStore.getState()).toMatchObject({ symbol: 'TSLA', interval: '1D' });
+    // LK10: its numbers in the Phase plane beside the chart, whose symbol and bars stay.
+    useChartStore.setState({ interval: '1W' });
+    await user.click(within(list).getByRole('button', { name: 'Phase plane: Golden cross' }));
+    expect(usePlaneStore.getState().target).toEqual({ kind: 'watcher', alertId: 'w1' });
+    expect(useUiStore.getState().sidebarTab).toBe('plane');
+    expect(useChartStore.getState()).toMatchObject({ symbol: 'TSLA', interval: '1W' });
     await user.click(screen.getByRole('button', { name: 'Create watcher' }));
     expect(useUiStore.getState().modal).toBe('watcher');
   });

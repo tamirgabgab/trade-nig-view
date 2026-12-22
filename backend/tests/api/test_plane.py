@@ -98,10 +98,15 @@ def test_a_replays_cursor_is_the_last_bar(e2e_client: TestClient) -> None:
     whole = plane(e2e_client, PAIR)
     day = whole["time"][-40]
     end = int(datetime.fromisoformat(day).replace(tzinfo=UTC).timestamp())
-    cut = plane(e2e_client, PAIR, end=end, bars=100)
+    cut = plane(e2e_client, PAIR, at={"time": end, "interval": "1D"}, bars=100)
     assert cut["time"][-1] == day
     assert cut["x"]["values"][-1] == whole["x"]["values"][-40]
-    assert "Two closed bars" in refused(e2e_client, PAIR, end=0)
+    assert "Two closed bars" in refused(e2e_client, PAIR, at={"time": 0, "interval": "1D"})
+    # On an hourly replay the day is known at its last hour's close, not before.
+    opened = end + (14 * 60 + 30) * 60
+    for bar, known in ((opened, whole["time"][-41]), (opened + 6 * 3600, day)):
+        got = plane(e2e_client, PAIR, at={"time": bar, "interval": "1h"})
+        assert got["time"][-1] == known
 
 
 def test_an_expression_indicators_rule_and_intraday_bars(e2e_client: TestClient) -> None:

@@ -39,6 +39,7 @@ from __future__ import annotations
 
 from collections.abc import Callable, Mapping, Sequence
 from dataclasses import replace
+from itertools import count
 from typing import NamedTuple
 
 import numpy as np
@@ -294,10 +295,17 @@ def read(
             return Num(o.value, 0)
         if o.values is not None or o.field in ("regime", "sector"):
             return None
-        label = operand_label(o, filters, inputs.specs, inputs.params)
+        label = named = operand_label(o, filters, inputs.specs, inputs.params)
         values = operand_series(operand(o, fields_at), frame, inputs.outputs)
-        reader.forms[label] = values, operand_kind(o, inputs.specs, inputs.exprs)
-        return Name(label, 0)
+        # An RSI of the close and one of the high have the same name.
+        for k in count(2):
+            if named not in reader.forms or np.array_equal(
+                reader.forms[named][0], values, equal_nan=True
+            ):
+                break
+            named = f"{label} ({k})"
+        reader.forms[named] = values, operand_kind(o, inputs.specs, inputs.exprs)
+        return Name(named, 0)
 
     rows: list[Int8Array] = []
     with np.errstate(all="ignore"):

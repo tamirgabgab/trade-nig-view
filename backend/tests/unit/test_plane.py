@@ -210,6 +210,25 @@ def test_a_number_written_in_two_ways_is_one_axis() -> None:
     assert labels == ["Price vs SMA 10", "RSI 7 RSI", "volume"]
 
 
+def test_two_indicators_of_one_name_are_two_axes() -> None:
+    frame = walk()
+    rsi = {"id": "rsi", "params": {"length": 7}}
+    rows = [
+        {"left": {"indicator": k, "output": "rsi"}, "op": "gt", "right": {"value": 20 + 10 * k}}
+        for k in (0, 1, 0)
+    ]
+    filters = ScreenFilters.model_validate(
+        {
+            "indicators": [rsi, {**rsi, "params": {"length": 7, "source": "open"}}],
+            "groups": [{"op": "and", "rows": rows}],
+        }
+    )
+    rule = rule_at(filters, frame, 80)
+    assert [q.label for q in rule.quantities] == ["RSI 7 RSI", "RSI 7 RSI (2)"]
+    close, first = value_of(RSI, frame)[80], value_of("rsi(7, source=open)", frame)[80]
+    assert [q.values[-1] for q in rule.quantities] == [close, first]
+
+
 def test_two_numbers_with_no_rule_and_a_number_in_its_warm_up_shade_nothing() -> None:
     frame = walk()
     alone = pair("close", RSI, None, context(frame), Interval.D1, slice(0, 81))

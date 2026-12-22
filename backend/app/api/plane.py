@@ -6,8 +6,9 @@ A watcher's rule and an Expression indicator's are read as the Logic analyzer re
 of the numbers they compare. A **pair** is any two numbers of the expression language on the
 chart's bars, with a true/false text of its own for the region or none.
 
-The plane stands at the last closed bar, or at ``end`` (a replay's cursor, whose bar has closed);
-its points are the ``bars`` up to it, read off the whole history. Read only.
+The plane stands at the last closed bar, or at the last one closed when a replay's bar closes
+(``at``, of any interval: a daily watcher on an hourly replay knows the day before). Its points
+are the ``bars`` up to it, read off the whole history. Read only.
 """
 
 from __future__ import annotations
@@ -28,7 +29,7 @@ from app.api.deps import get_alerts, get_bar_service, get_universe
 from app.api.lanes import ChartBars, ExpressionLanes, WatcherLanes
 from app.api.screens import SECTORS, sector_index
 from app.api.strategies import bar_times
-from app.backtest.market import last_closed
+from app.backtest.market import close_times, last_closed
 from app.data.alerts import AlertService
 from app.data.bar_service import BarService, BarsResult
 from app.data.universe import Universe
@@ -56,6 +57,15 @@ class Pair(ChartBars):
     )
 
 
+class ReplayBar(BaseModel):
+    """The chart's bar a replay stands at."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    time: int = Field(ge=0, description="UTC epoch seconds of its start")
+    interval: Interval
+
+
 class PlaneRequest(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
@@ -64,8 +74,8 @@ class PlaneRequest(BaseModel):
     x: int = Field(default=0, ge=0, description="The number across, by its place in `quantities`")
     y: int = Field(default=1, ge=0, description="The number up")
     bars: int = Field(default=250, ge=2, le=1000)
-    end: int | None = Field(
-        default=None, ge=0, description="The last bar's start (missing: the last closed bar)"
+    at: ReplayBar | None = Field(
+        default=None, description="Nothing after this bar's close is read (missing: up to now)"
     )
 
 
@@ -122,12 +132,13 @@ def phase_plane(
     clock = lanes.now()
 
     def window(result: BarsResult) -> slice:
-        times = result.frame.time
-        at = (
-            last_closed(times, result.interval, result.symbol, datetime.fromtimestamp(clock, UTC))
-            if body.end is None
-            else int(np.searchsorted(times, body.end, side="right")) - 1
-        )
+        times, interval, info = result.frame.time, result.interval, result.symbol
+        if body.at is None:
+            at = last_closed(times, interval, info, datetime.fromtimestamp(clock, UTC))
+        else:
+            end = close_times(np.array([body.at.time]), body.at.interval, info)
+            closes = close_times(times, interval, info)
+            at = int(np.searchsorted(closes, end, side="right")[0]) - 1
         if at < 1:
             raise PlaneError("Two closed bars at least are needed")
         return slice(max(at + 1 - body.bars, 0), at + 1)
