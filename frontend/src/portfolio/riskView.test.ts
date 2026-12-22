@@ -55,8 +55,10 @@ test('the loss typed, and the same one in the other unit', () => {
     null,
   ]);
   expect(of('30000', 'ils')).toBe(30000);
-  const r = { loss: 0.123456, covered: 10_000 } as Parameters<typeof lossText>[0];
-  expect([lossText(r, 'percent'), lossText(r, 'ils')]).toEqual(['12.35', '1235']);
+  expect([lossText(1234.56, 10_000, 'percent'), lossText(12.3456, 10_000, 'ils')]).toEqual([
+    '12.35',
+    '1235',
+  ]);
 });
 
 test('the formula and the past are said to differ from twice as often and a point', () => {

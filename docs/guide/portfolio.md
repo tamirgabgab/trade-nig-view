@@ -332,7 +332,8 @@ what came next. A week and a month start where the last one ended, so none is co
   are not in it, and a fund enters by today's basket.
 - **Broken** is how many times the loss passed the VaR, beside how many times it should have.
 - **How many (p)**, **Together (p)** and **How deep (p)**: below 0.05 the number of breaks is wrong, the breaks come one
-  after another, or the losses beyond the VaR were deeper than the ES.
+  after another, or the losses beyond the VaR were deeper than the ES. **Together (p)** is low also when the breaks are
+  spread more evenly than luck would have them, which is no fault; the verdict says **breaks come together** only when they do.
 - **Verdict**: **Holds**, **Too low** (broken too often: the risk was larger than it said), **Too high**, or **Too few to
   tell** when fewer than five breaks were to be expected. A month needs more than eight years to be tested.
 
@@ -383,7 +384,7 @@ portfolio over a year.
   **A year** is how long it takes.
 - **The likeliest** is, of all the ways your holdings could lose this, the one closest to how they moved together: its SPY,
   its dollar, and each holding's part in the table below.
-- **SPY alone** and **The dollar alone** are how far one of them would have to move for it while the other stays where it is.
+- **SPY alone** and **The dollar alone** are how far one of them would have to move for it while the other stays where it is: the smallest such move.
   **No move from −99% to +100% does it** when even the largest is not enough.
 - **How likely** is said twice: by the formula, and by how many of the periods since 2000 would have cost today's holdings as
   much, in how many separate times, and the worst of them. When the two are far apart the screen says so: crashes are

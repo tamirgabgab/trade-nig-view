@@ -265,12 +265,14 @@ test('the likeliest way to lose an amount, in percent or in shekels', async () =
   ).toHaveTextContent('₪450.00−40.00%−₪180.00');
   expect(region.getByText(/Of the ₪900\.00 measured, not of the ₪1,000\.00 held/)).toBeVisible();
 
-  // The other unit shows the same loss; the length is asked for.
+  // The other unit shows what is typed, before its answer too; the length is asked for.
+  await user.clear(region.getByRole('spinbutton', { name: /Lose/ }));
+  await user.type(region.getByRole('spinbutton', { name: /Lose/ }), '30');
   await user.click(region.getByRole('radio', { name: '₪' }));
-  expect(region.getByRole('spinbutton', { name: /Lose/ })).toHaveValue(180);
+  expect(region.getByRole('spinbutton', { name: /Lose/ })).toHaveValue(270);
   await user.click(region.getByRole('radio', { name: 'A month' }));
   await waitFor(() => {
-    expect(asked.at(-1)).toContain('loss=180&loss_unit=ils&over=month');
+    expect(asked.at(-1)).toContain('loss=270&loss_unit=ils&over=month');
   });
 
   // A loss that cannot be is said, and nothing is shown for it.

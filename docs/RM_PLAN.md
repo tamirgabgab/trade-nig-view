@@ -268,8 +268,8 @@ Decided without a question (the design, reviewed before any code):
   500 seeded simulations of the forecast). A verdict needs 5 expected breaks, else "too few to tell"; beside the number it
   is the counts, broken against expected. A right VaR fails one test in twenty by luck, and the screen says so.
 - **Reverse stress** reads the moments of the overlapping months of 20 years, in shekels, with SPY and the dollar as two more
-  columns of weight 0, times the length. A holding that would lose more than all of it stays at −100% and the rest is solved
-  again, so the scenario always loses exactly what was typed. **SPY alone** and **the dollar alone** are solved on RM5's own
+  columns of weight 0, times the length. A holding that would lose more than all of it is held at −100% and the rest is solved
+  again (one that need not be held is let go), so the scenario always loses exactly what was typed. **SPY alone** and **the dollar alone** are solved on RM5's own
   shock with the other factor staying where it is, its months' means times the length: typed into the shock above with its
   switch off, a month's answer loses the same amount. (With the other factor following, the dollar alone has no answer for a
   portfolio of US shares: the shares tended to rise as it fell. Measured, and changed while building.) No move from −99% to +100% does it: said so. The likeliest scenario's SPY and dollar explain only a part

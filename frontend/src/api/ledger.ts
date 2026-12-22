@@ -90,8 +90,8 @@ export const useLedgerSplits = (enabled: boolean) =>
     enabled,
   });
 
-/** The reads that price and tax every holding. */
-const HEAVY = ['if-sold', 'year-end', 'health'];
+/** The reads that price and tax every holding, or walk years of days. */
+const HEAVY = ['if-sold', 'year-end', 'health', 'var'];
 
 /** Every ledger mutation refreshes every ledger read, and waits for them: they are small, but for
  *  the heavy ones, which refresh on their own. */

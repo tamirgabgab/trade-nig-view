@@ -1,4 +1,4 @@
-import type { LedgerVar, VarPast } from '../api/ledger.ts';
+import type { LedgerVar, useLedgerVar, VarPast } from '../api/ledger.ts';
 import { formatDay } from '../components/calendar.ts';
 import { format, formatFraction } from '../components/formatNumber.ts';
 import { SegmentedControl } from '../components/SegmentedControl.tsx';
@@ -69,14 +69,11 @@ function Shares({ walks }: { walks: Walked[] }) {
  * 1,000 trading days, and with the portfolio as it was. Each forecast knew only what came before.
  */
 export function VarOnPast({
-  data,
-  testing,
+  query: { data, isError, isPlaceholderData },
   past,
   onPast,
 }: {
-  data: LedgerVar | undefined;
-  /** `data` is still of the other past. */
-  testing: boolean;
+  query: Pick<ReturnType<typeof useLedgerVar>, 'data' | 'isError' | 'isPlaceholderData'>;
   past: VarPast;
   onPast: (past: VarPast) => void;
 }) {
@@ -89,36 +86,36 @@ export function VarOnPast({
         come together, and how deep they went against the ES. A right VaR fails one test in twenty
         by luck.
       </p>
-      {data === undefined ? (
-        <p className={styles.note}>Testing the VaR on the past…</p>
+      <div className={styles.bar}>
+        <h3 className={styles.heading}>Today&apos;s holdings on the past</h3>
+        <SegmentedControl
+          label="Test today’s holdings on"
+          options={[
+            { value: 'long', label: 'Since 2000' },
+            { value: 'recent', label: 'Last 1,000 days' },
+          ]}
+          value={past}
+          onChange={onPast}
+        />
+      </div>
+      {data === undefined || isPlaceholderData ? (
+        <p className={styles.note}>
+          {isError ? 'It could not be tested.' : 'Testing the VaR on the past…'}
+        </p>
+      ) : data.today.length === 0 ? (
+        <p className={styles.note}>Not enough history to test it.</p>
       ) : (
         <>
-          <div className={styles.bar}>
-            <h3 className={styles.heading}>Today&apos;s holdings on the past</h3>
-            <SegmentedControl
-              label="Test today’s holdings on"
-              options={[
-                { value: 'long', label: 'Since 2000' },
-                { value: 'recent', label: 'Last 1,000 days' },
-              ]}
-              value={past}
-              onChange={onPast}
-            />
-          </div>
-          {testing ? (
-            <p className={styles.note}>Testing the VaR on the past…</p>
-          ) : data.today.length === 0 ? (
-            <p className={styles.note}>Not enough history to test it.</p>
-          ) : (
-            <>
-              <Walks name="Today's holdings on the past" walks={data.today} />
-              <p className={styles.note}>
-                <Shares walks={data.today} />{' '}
-                {past === 'recent' &&
-                  'Only periods in which each holding moved by its own prices; it joins at its first.'}
-              </p>
-            </>
-          )}
+          <Walks name="Today's holdings on the past" walks={data.today} />
+          <p className={styles.note}>
+            <Shares walks={data.today} />{' '}
+            {past === 'recent' &&
+              'Only periods in which each holding moved by its own prices; it joins at its first.'}
+          </p>
+        </>
+      )}
+      {data !== undefined && (
+        <>
           <h3 className={styles.heading}>The portfolio as it was</h3>
           {data.was.length === 0 ? (
             <p className={styles.note}>Not enough yet: no period since your first transaction.</p>

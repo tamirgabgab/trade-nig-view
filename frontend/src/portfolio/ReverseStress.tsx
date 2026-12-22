@@ -124,7 +124,11 @@ export function ReverseStress({
           ]}
           value={loss.unit}
           onChange={(unit) => {
-            onLoss({ ...loss, unit, text: r === null ? '' : lossText(r, unit) });
+            onLoss({
+              ...loss,
+              unit,
+              text: r === null || typed === null ? '' : lossText(typed, r.covered, unit),
+            });
           }}
         />
         <SegmentedControl

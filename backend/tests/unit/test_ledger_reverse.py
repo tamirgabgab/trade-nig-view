@@ -109,6 +109,7 @@ def test_no_other_scenario_with_that_loss_is_likelier(
     cov, mu = a.T @ a + 1e-4 * np.eye(5), rng.normal(0.05, 0.05, 5)
     w = np.array([0.4, 0.3, 0.3, 0.0, 0.0])
     x = rv.likeliest(w, mu, cov, loss)
+    assert x is not None
     assert w @ x == pytest.approx(-loss)
     assert x.min() >= -1
     d = np.array(step)
@@ -122,6 +123,48 @@ def test_no_other_scenario_with_that_loss_is_likelier(
         return float((v - mu) @ inverse @ (v - mu))
 
     assert distance(other) >= distance(x) - 1e-9
+
+
+def golden_likeliest(w: np.ndarray, mu: np.ndarray, cov: np.ndarray, loss: float) -> np.ndarray:
+    """Every choice of what is held at -1, solved by the KKT system; the least distant one."""
+    n, best, least = len(w), np.zeros(0), math.inf
+    precision = np.linalg.inv(cov)
+    for size in range(n):
+        for on in itertools.combinations(range(n), size):
+            rows = np.vstack([w, np.eye(n)[list(on)]])
+            system = np.block([[precision, rows.T], [rows, np.zeros((size + 1, size + 1))]])
+            right = np.concatenate([precision @ mu, [-loss], [-1.0] * size])
+            if size and not w[[j for j in range(n) if j not in on]].any():
+                continue  # everything held: no loss but that one
+            x = np.linalg.solve(system, right)[:n]
+            far = float((x - mu) @ precision @ (x - mu))
+            if x.min() >= -1 - 1e-9 and far < least:
+                best, least = x, far
+    return best
+
+
+@pytest.mark.parametrize("seed", range(40))
+def test_which_are_held_at_minus_one_is_the_golden_models(seed: int) -> None:
+    """Large losses of six holdings, some of which are held at -1 and then let go."""
+    rng = np.random.default_rng(seed)
+    a = rng.normal(0, rng.uniform(0.05, 0.5, 6), (12, 6))
+    cov, mu = a.T @ a / 12 + 1e-4 * np.eye(6), rng.normal(0.05, 0.08, 6)
+    w = np.array([*rng.dirichlet(np.ones(5)), 0.0])
+    loss = float(rng.uniform(0.4, 0.95))
+    assert rv.likeliest(w, mu, cov, loss) == pytest.approx(
+        golden_likeliest(w, mu, cov, loss), abs=1e-6
+    )
+
+
+def test_two_holdings_on_the_same_prices_and_one_that_never_moved() -> None:
+    a = np.random.default_rng(3).normal(0.01, 0.1, (50, 2))
+    twice = np.column_stack([a, a[:, 0], np.zeros(50)])
+    mu, cov = twice.mean(axis=0), np.cov(twice, rowvar=False, bias=True)
+    x = rv.likeliest(np.array([0.4, 0.2, 0.4, 0.0]), mu, cov, 0.9)
+    assert x is not None
+    assert x[0] == pytest.approx(x[2], abs=1e-6)
+    # Half of it never moved: 60% cannot be lost.
+    assert rv.likeliest(np.array([0.3, 0.2, 0.0, 0.5]), mu, cov, 0.6) is None
 
 
 @pytest.mark.parametrize(("loss", "days"), [(0.05, 21), (0.2, 261)])
@@ -213,3 +256,23 @@ def test_why_it_is_not_computed() -> None:
         table(SPY=prices(SPY), FLAT=prices(dict.fromkeys(US, 1.0), "ILS")),
     )
     assert rv.reverse(flat, 0.1, 261) == "Nothing moved in its history"
+
+
+def test_the_dollar_alone_when_a_share_falls_as_it_rises() -> None:
+    """A share in dollars whose price falls by more than the dollar rises: both ends lose more than
+    the loss, and the smallest move that loses it is found."""
+    us = {d: 100 * (RATE[d] / 3.5) ** -2.5 * v for d, v in walk(31, FIRST, sd=0.002).items()}
+    p = build([held("US", 1000)], table(SPY=prices(SPY), US=prices(us)))
+
+    def lost(s: float) -> float:
+        shock = stress.shock(p, None, s, together=False, months=stress.YEAR / 21)
+        assert shock is not None
+        return shock.change
+
+    assert lost(rv.FLOOR) < -0.2
+    assert lost(1.0) < -0.2
+    got = solved(p, 0.2).dollar_alone
+    assert got is not None
+    assert lost(got) == pytest.approx(-0.2, abs=1e-6)
+    nearer = np.linspace(-abs(got) + 1e-3, abs(got) - 1e-3, 21)
+    assert min(lost(float(s)) for s in nearer) > -0.2

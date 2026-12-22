@@ -209,47 +209,53 @@ function Numbers({ day, longer }: { day: LedgerRisk; longer: LedgerVar | undefin
   ];
   if (rows.length === 0) return null;
   return (
-    <table className={planner.table} aria-label="VaR and ES">
-      <thead>
-        <tr>
-          <th scope="col">Ahead</th>
-          <th scope="col">Method</th>
-          {['VaR', 'ES', 'VaR (₪)', 'ES (₪)'].map((h) => (
-            <th key={h} scope="col" className={styles.num}>
-              {h}
-            </th>
-          ))}
-          <th scope="col">On the past</th>
-        </tr>
-      </thead>
-      <tbody>
-        {rows.flatMap((x) =>
-          (['normal', 'historical'] as const).map((method) => {
-            const both = [x[`var_${method}`], x[`es_${method}`]];
-            const tested = longer?.today
-              .find((w) => w.ahead === x.ahead)
-              ?.tested.find((t) => t.method === method);
-            return (
-              <tr key={`${x.ahead} ${method}`}>
-                <th scope="row">{AHEAD[x.ahead]}</th>
-                <td>{METHOD[method]}</td>
-                {both.map((v, i) => (
-                  <td key={i} className={styles.num}>
-                    {formatFraction(v)}
-                  </td>
-                ))}
-                {both.map((v, i) => (
-                  <td key={i} className={styles.num}>
-                    {money(v === null ? null : v * x.covered, 'ILS')}
-                  </td>
-                ))}
-                <td>{tested === undefined ? '—' : verdictText(tested)}</td>
-              </tr>
-            );
-          }),
-        )}
-      </tbody>
-    </table>
+    <>
+      <table className={planner.table} aria-label="VaR and ES">
+        <thead>
+          <tr>
+            <th scope="col">Ahead</th>
+            <th scope="col">Method</th>
+            {['VaR', 'ES', 'VaR (₪)', 'ES (₪)'].map((h) => (
+              <th key={h} scope="col" className={styles.num}>
+                {h}
+              </th>
+            ))}
+            <th scope="col">On the past</th>
+          </tr>
+        </thead>
+        <tbody>
+          {rows.flatMap((x) =>
+            (['normal', 'historical'] as const).map((method) => {
+              const both = [x[`var_${method}`], x[`es_${method}`]];
+              const tested = longer?.today
+                .find((w) => w.ahead === x.ahead)
+                ?.tested.find((t) => t.method === method);
+              return (
+                <tr key={`${x.ahead} ${method}`}>
+                  <th scope="row">{AHEAD[x.ahead]}</th>
+                  <td>{METHOD[method]}</td>
+                  {both.map((v, i) => (
+                    <td key={i} className={styles.num}>
+                      {formatFraction(v)}
+                    </td>
+                  ))}
+                  {both.map((v, i) => (
+                    <td key={i} className={styles.num}>
+                      {money(v === null ? null : v * x.covered, 'ILS')}
+                    </td>
+                  ))}
+                  <td>{tested === undefined ? '—' : verdictText(tested)}</td>
+                </tr>
+              );
+            }),
+          )}
+        </tbody>
+      </table>
+      <p className={styles.note}>
+        At {format(day.level * 100, 'percent')}: the loss exceeded one period in{' '}
+        {format(1 / (1 - day.level), 'count')}.
+      </p>
+    </>
   );
 }
 
@@ -274,6 +280,7 @@ function Failures({ data }: { data: LedgerVar }) {
 
 /** What the week and the month are read from. */
 function Longer({ data }: { data: LedgerVar }) {
+  if (data.ahead.length === 0) return null;
   return (
     <p className={styles.note}>
       {data.ahead.map((x) => (
@@ -328,18 +335,20 @@ export function RiskTab() {
             <h2 className={styles.heading}>Value at risk</h2>
             {data.note !== null && <p className={styles.note}>{data.note}</p>}
             <Numbers day={data} longer={longer.data} />
-            {longer.data !== undefined && <Failures data={longer.data} />}
+            {longer.data !== undefined && (
+              <>
+                <Failures data={longer.data} />
+                <Longer data={longer.data} />
+              </>
+            )}
             {data.var_normal !== null && (
               <>
                 <p className={styles.note}>
-                  At {format(data.level * 100, 'percent')}: the loss exceeded one period in{' '}
-                  {format(1 / (1 - data.level), 'count')}. A day from{' '}
-                  {format(data.periods, 'count')} daily returns, {formatDay(data.start ?? '')} to{' '}
-                  {formatDay(data.end ?? '')}, in shekels (a dollar holding with the dollar&apos;s
-                  move). Measured {money(data.covered, 'ILS')}, of it {money(data.riskless, 'ILS')}{' '}
-                  shekel cash.
+                  A day from {format(data.periods, 'count')} daily returns,{' '}
+                  {formatDay(data.start ?? '')} to {formatDay(data.end ?? '')}, in shekels (a dollar
+                  holding with the dollar&apos;s move). Measured {money(data.covered, 'ILS')}, of it{' '}
+                  {money(data.riskless, 'ILS')} shekel cash.
                 </p>
-                {longer.data !== undefined && <Longer data={longer.data} />}
                 <table className={planner.table} aria-label="Each holding's part">
                   <thead>
                     <tr>
@@ -395,12 +404,7 @@ export function RiskTab() {
               </section>
             )}
           </section>
-          <VarOnPast
-            data={longer.data}
-            testing={longer.isPlaceholderData}
-            past={past}
-            onPast={setPast}
-          />
+          <VarOnPast query={longer} past={past} onPast={setPast} />
         </>
       )}
     </div>

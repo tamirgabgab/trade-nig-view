@@ -335,7 +335,7 @@ def verdict(broken: int, expected: float, p: float) -> Verdict:
     return "low" if broken > expected else "high"
 
 
-def _tested(
+def tested_by(
     method: Method,
     loss: FloatArray,
     var: FloatArray,
@@ -352,6 +352,7 @@ def _tested(
     z2_p = float(np.mean(1 - drawn / expected <= z2)) if np.isfinite(z2) else np.nan
     said = verdict(broken, expected, many)
     enough = said != "few"
+    after, before = hits[1:], hits[:-1]
     return Tested(
         method,
         len(loss),
@@ -362,7 +363,10 @@ def _tested(
         z2,
         z2_p,
         said,
-        together=enough and apart < SIGNIFICANT,
+        # Its p is low also when a break makes the next one rarer: that is no fault.
+        together=enough
+        and apart < SIGNIFICANT
+        and bool(after[before].mean() > after[~before].mean()),
         deep=enough and z2_p < SIGNIFICANT,
     )
 
@@ -419,7 +423,7 @@ def walk(p: Paths, held: Held, ahead: Ahead, m: Model, *, real: bool, begin: int
         float(measured),
         float(stood_in),
         tuple(
-            _tested(method, loss, v[:, k], s[:, k], deep[:, k], tail)
+            tested_by(method, loss, v[:, k], s[:, k], deep[:, k], tail)
             for k, method in enumerate(METHODS)
         ),
     )

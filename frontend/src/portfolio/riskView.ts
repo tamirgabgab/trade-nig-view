@@ -1,4 +1,4 @@
-import type { LedgerStress, LedgerVar, LossOver, LossUnit } from '../api/ledger.ts';
+import type { LedgerVar, LossOver, LossUnit } from '../api/ledger.ts';
 import { format } from '../components/formatNumber.ts';
 
 /* RM6 (ADR 0236): the words of the VaR's tests, and the loss the reverse stress starts from. */
@@ -48,9 +48,13 @@ export function lossOf({ text, unit }: Loss): number | null {
   return text.trim() !== '' && v > 0 && (unit === 'ils' || v <= 100) ? v : null;
 }
 
-/** The same loss as the other unit's field shows it. */
-export function lossText(r: NonNullable<LedgerStress['reverse']>, unit: LossUnit): string {
-  return String(unit === 'ils' ? Math.round(r.loss * r.covered) : Math.round(r.loss * 1e4) / 100);
+/** A typed loss in the other unit, of the shekels measured. */
+export function lossText(typed: number, covered: number, unit: LossUnit): string {
+  return String(
+    unit === 'ils'
+      ? Math.round((typed / 100) * covered)
+      : Math.round((typed / covered) * 1e4) / 100,
+  );
 }
 
 /** Where the history and the formula tell different stories: twice as often, and by a point. */

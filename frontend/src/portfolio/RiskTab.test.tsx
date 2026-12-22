@@ -70,10 +70,10 @@ const VAR = {
   warnings: [],
 };
 
-function stub(body: object = VAR) {
+function stub(body: object = VAR, risk: object = RISK) {
   const asked: string[] = [];
   stubApi({
-    '/api/ledger/risk': { body: RISK },
+    '/api/ledger/risk': { body: risk },
     '/api/ledger/var': (url) => {
       asked.push(url.search);
       return Promise.resolve(jsonResponse(body));
@@ -127,4 +127,32 @@ test('one alert when neither can be read', async () => {
   stubApi({ '/api/ledger/risk': refused, '/api/ledger/var': refused });
   renderWithQuery(<RiskTab />);
   expect(await screen.findByRole('alert')).toHaveTextContent('No rate');
+});
+
+test('the week and the month say what they rest on, and the level, with no VaR of a day', async () => {
+  stub(VAR, { ...RISK, var_normal: null, es_normal: null, note: 'Too little history.' });
+  renderWithQuery(<RiskTab />);
+  const numbers = within(await screen.findByRole('table', { name: 'VaR and ES' }));
+  expect(numbers.getAllByRole('row')).toHaveLength(5);
+  expect(screen.getByText(/one period in 20/)).toBeVisible();
+  expect(screen.getByText(/Not in them: Pension/)).toHaveTextContent("on a stand-in's prices");
+});
+
+test('a past that cannot be tested says so, and the other one can be chosen again', async () => {
+  const user = userEvent.setup();
+  stubApi({
+    '/api/ledger/risk': { body: RISK },
+    '/api/ledger/var': (url) =>
+      Promise.resolve(
+        url.search.includes('recent')
+          ? jsonResponse({ detail: 'No rate' }, 422)
+          : jsonResponse(VAR),
+      ),
+  });
+  renderWithQuery(<RiskTab />);
+  await screen.findByRole('table', { name: "Today's holdings on the past" });
+  await user.click(screen.getByRole('radio', { name: 'Last 1,000 days' }));
+  expect(await screen.findByText('It could not be tested.')).toBeVisible();
+  await user.click(screen.getByRole('radio', { name: 'Since 2000' }));
+  expect(await screen.findByRole('table', { name: "Today's holdings on the past" })).toBeVisible();
 });

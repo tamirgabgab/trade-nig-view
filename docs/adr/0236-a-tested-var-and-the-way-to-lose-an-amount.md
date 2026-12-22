@@ -24,12 +24,15 @@ day's VaR times √21 says 7.66% a month and the months themselves 4.87%. Since 
   1,000 trading days. A close with less than half of the shekels measured is not tested. **The portfolio as it was** is the
   same walk with each close's shekels from XY13's daily values.
 - **Three tests** (`app/analysis/risk.py`): Kupiec, Christoffersen, and Acerbi-Szekely's $Z_2$ with its p by 500 seeded
-  simulations. The verdict is Kupiec's at 5% and needs five expected breaks, else "too few to tell".
+  simulations. The verdict is Kupiec's at 5% and needs five expected breaks, else "too few to tell". Christoffersen's p is
+  low also when a break makes the next one rarer; only breaks that make it likelier are said to come together.
 - **A number that failed is said beside it** with its counts, and is not changed; no message is sent.
 - **Reverse stress** (`app/ledger/reverse.py`): $x^* = \mu - \frac{w^\top\mu + L}{w^\top \Sigma w}\Sigma w$ on RM5's
   overlapping months of 20 years times the length, with SPY and the dollar as two columns of weight 0. A holding past −100%
-  stays there and the rest is solved again, so the scenario loses exactly what was typed. **SPY alone** and **the dollar
-  alone** are RM5's own shock with the other staying where it is, solved by bisection.
+  is held there and the rest solved again, and one that need not be is let go (Lawson and Hanson's active set, against
+  every choice of what is held in a test), so the scenario loses exactly what was typed and none is likelier. **SPY alone**
+  and **the dollar alone** are RM5's own shock with the other staying where it is: the smallest move that does it, looked
+  for from 0 outwards, since a share that falls as the dollar rises loses at both ends.
 - **How likely** is the formula's $\Phi(-d)$ beside the share of the starts since 2000 whose period lost as much, how many
   separate times, and the worst; the screen says so when one is over twice the other and they are a point apart.
 - **Its own route**, `GET /ledger/var` (the walks take seconds, and the Claude tool `portfolio_risk` reads `/ledger/risk`),

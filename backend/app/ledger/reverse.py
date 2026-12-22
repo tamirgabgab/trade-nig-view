@@ -13,10 +13,11 @@ SPY and the dollar in it with a weight of 0. Its distance, :math:`(w^\top\mu + L
 deviations, gives the chance of losing :math:`L` or more, :math:`\Phi(-\cdot)`. What would lose
 more than all of it is held at -1 and the rest solved again under that constraint
 (:math:`x = \mu + \Sigma B^\top (B \Sigma B^\top)^{-1} (b - B\mu)`, a row of :math:`B` a
-constraint), so the scenario loses exactly :math:`L`.
+constraint; which are held is ``likeliest``'s), so the scenario loses exactly :math:`L`.
 
 **SPY alone, the dollar alone:** the move at which RM5's own shock, the other factor staying where
-it is, loses :math:`L`; found by bisection from -99% to +100%; None: no such move does.
+it is, loses :math:`L`: the smallest one from -99% to +100%, found by steps of 5% from 0 outwards
+and then bisection; None: no such move does.
 
 **What happened:** today's shekels held through every period of that length since 2000, or since the
 paths measure the portfolio (``stress.since``): the share of the starts that lost :math:`L` or more,
@@ -27,7 +28,7 @@ ended), and the worst.
 from __future__ import annotations
 
 import math
-from collections.abc import Sequence
+from collections.abc import Callable, Sequence
 from dataclasses import dataclass
 from datetime import date
 from statistics import NormalDist
@@ -37,7 +38,13 @@ import numpy as np
 from app.ledger import stress
 from app.ledger.performance import EMPTY, FloatArray
 
-FLOOR, CEILING, CLOSE = -0.99, 1.0, 1e-7
+FLOOR, CLOSE = -0.99, 1e-7
+#: The moves to 100% each way at which a crossing is looked for.
+STEPS = 20
+#: How far below -1 is rounding.
+NEAR = 1e-9
+#: Turns of the active set, a column: it takes one or two.
+TURNS = 10
 
 
 @dataclass(frozen=True, slots=True)
@@ -74,40 +81,72 @@ class Reverse:
     happened: Happened | None
 
 
-def likeliest(w: FloatArray, mu: FloatArray, cov: FloatArray, loss: float) -> FloatArray:
-    """The scenario of least distance that loses ``loss``, nothing below -1 (module docstring)."""
-    fixed: list[int] = []
-    while True:
-        b = np.vstack([w, np.eye(len(w))[fixed]])
-        goal = np.array([-loss, *[-1.0] * len(fixed)])
-        gain = cov @ b.T
-        x = mu + gain @ np.linalg.lstsq(b @ gain, goal - b @ mu, rcond=None)[0]
-        x[fixed] = -1.0
+def likeliest(w: FloatArray, mu: FloatArray, cov: FloatArray, loss: float) -> FloatArray | None:
+    """The scenario of least distance that loses ``loss``, nothing below -1 (module docstring), by
+    Lawson and Hanson's active set (1974): what would lose the most below -1 is held at it, and one
+    whose push ``y`` would turn to hold it down no longer is. None: nothing that moves as they did
+    loses it (what would have to fall never moved)."""
+    b = np.vstack([w, np.eye(len(w))])
+    gain = cov @ b.T
+    q, short = b @ gain, np.array([-loss, *[-1.0] * len(w)]) - b @ mu
+    y, on = np.zeros(len(b)), np.arange(len(b)) == 0  # the loss, then each at -1
+    for _ in range(TURNS * len(b)):
+        while True:
+            to = np.zeros(len(b))
+            to[on] = np.linalg.lstsq(q[np.ix_(on, on)], short[on], rcond=None)[0]
+            turned = on & (to <= 0)
+            turned[0] = False
+            if not turned.any():
+                break
+            share = np.full(len(b), np.inf)
+            share[turned] = y[turned] / (y[turned] - to[turned])
+            first = int(np.argmin(share))
+            y += share[first] * (to - y)
+            y[first], on[first] = 0.0, False
+        y = to
+        x = mu + gain @ y
+        x[on[1:]] = -1.0
         worst = int(np.argmin(x))
-        if x[worst] >= -1:
-            return x
-        fixed.append(worst)
+        if x[worst] >= -1 - NEAR:
+            x = np.maximum(x, -1.0)
+            return x if abs(w @ x + loss) < CLOSE else None
+        on[worst + 1] = True
+    return None
 
 
 def _alone(p: stress.Portfolio, loss: float, months: float, *, dollar: bool) -> float | None:
-    def at(s: float) -> stress.Shocked | None:
+    def past(s: float) -> float | None:
         typed = (None, s) if dollar else (s, None)
-        return stress.shock(p, *typed, together=False, months=months)
+        got = stress.shock(p, *typed, together=False, months=months)
+        return None if got is None else got.change + loss
 
-    lo, hi = FLOOR, CEILING
-    low, high = at(lo), at(hi)
-    if low is None or high is None or (low.change + loss) * (high.change + loss) > 0:
+    still = past(0.0)
+    if still is None:
         return None
-    falls = low.change + loss < 0
-    while hi - lo > CLOSE:
-        mid = (lo + hi) / 2
-        got = at(mid)
-        assert got is not None  # noqa: S101 - as at the ends
-        if (got.change + loss < 0) == falls:
-            lo = mid
+    # From 0 outwards: a holding that falls as the dollar rises can lose the loss at a small move
+    # and more than it at both ends.
+    reached = {-1: 0.0, 1: 0.0}
+    for i in range(1, STEPS + 1):
+        for sign, inner in reached.items():
+            outer = max(sign * i / STEPS, FLOOR)
+            at = past(outer)
+            if at is not None and (at < 0) != (still < 0):
+                return _crossing(past, inner, outer, below=still < 0)
+            reached[sign] = outer
+    return None
+
+
+def _crossing(
+    past: Callable[[float], float | None], inner: float, outer: float, *, below: bool
+) -> float:
+    while abs(outer - inner) > CLOSE:
+        mid = (inner + outer) / 2
+        at = past(mid)
+        if at is not None and (at < 0) == below:
+            inner = mid
         else:
-            hi = mid
-    return hi
+            outer = mid
+    return outer
 
 
 def happened(p: stress.Portfolio, loss: float, days: int) -> Happened | None:
@@ -170,6 +209,8 @@ def reverse(p: stress.Portfolio, loss: float, days: int, *, shekels: bool = Fals
     if variance <= 0:
         return "Nothing moved in its history"
     x = likeliest(w, mu, cov, lost)
+    if x is None:
+        return "Nothing that moves as your holdings did loses this much"
     deviations = float(w @ mu + lost) / math.sqrt(variance)
     return Reverse(
         covered=covered,

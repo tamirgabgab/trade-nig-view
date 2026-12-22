@@ -493,3 +493,19 @@ def test_a_security_sold_whose_prices_then_end_does_not_end_the_walk() -> None:
     got = tail.walk(tail.paths(p, old, FX), then, "day", MODEL, real=True, begin=at)
     assert got is not None
     assert got.measured < 0.7
+
+
+@pytest.mark.parametrize(("breaks", "together"), [("apart", False), ("in twos", True)])
+def test_breaks_that_never_follow_one_another_do_not_come_together(
+    breaks: str, together: bool
+) -> None:
+    """Christoffersen's p is below 0.05 both ways."""
+    loss = np.zeros(1300)
+    loss[::20] = 2.0
+    if breaks == "in twos":
+        loss[::40], loss[1::40] = 2.0, 2.0
+        loss[20::40] = 0.0
+    ones = np.ones(1300)
+    got = tail.tested_by("normal", loss, ones, ones, np.zeros(10), 0.05)
+    assert got.christoffersen < 0.05
+    assert got.together is together
