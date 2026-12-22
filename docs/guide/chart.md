@@ -245,8 +245,8 @@ tells you when a symbol starts to meet it. A matched rule, not advice; paper onl
 
 - **The Alerts tab › Watchers:** **Create watcher**; **Open the board** (the [Watch board](#the-watch-board));
   **Your watchers**, each with what it watches and on which bars
-  (**watchlist Tech · 1D bars**), Pause or Resume and Delete (with Undo), and its note (symbols without bars, a
-  check that waits). Its firings are in the same log as the alerts'.
+  (**watchlist Tech · 1D bars**), its [Logic analyzer](#the-logic-analyzer), Pause or Resume and Delete (with
+  Undo), and its note (symbols without bars, a check that waits). Its firings are in the same log as the alerts'.
 - **Create watcher:**
   - **Name** (the template's when left empty) and **Template**: **Your own rule**, or one on daily bars:
     **Moving averages lined up** (SMA or EMA 20 > 50 > 200, each above its value 5 bars ago), **Golden cross** (SMA 50
@@ -393,7 +393,39 @@ code.
   others, is refused.
 - **On the chart:** **Expression** (its own pane) and **Expression (on price)** draw one line of an expression; true
   and false are drawn as 1 and 0. Its **Expression** input is checked as you type and set when you leave it (a saved
-  name is written out). See [Expression](learn:expression).
+  name is written out). Its row's **Logic analyzer** button shows a true/false one in
+  [lanes](#the-logic-analyzer). See [Expression](learn:expression).
+
+### The Logic analyzer
+
+![The Logic analyzer under AAPL's daily chart: a lane for the rule, its firings, its two groups and their rows, with an expression opened into its three conditions](img/logic-analyzer.png)
+
+The Logic analyzer (LK9) shows a rule as an electronic one shows signals: one lane per condition under the chart, high
+where it is true, aligned to the bars. It answers why a watcher fired on a bar, or why it did not. It only reads:
+nothing in the rule, its log or its messages changes.
+
+- **Open it:** the lanes button on a row of the [Watch board](#the-watch-board) (on that symbol), on a watcher in
+  Alerts › **Watchers**, or beside an **Expression** indicator's name on the chart. The chart goes to the watcher's symbol
+  and bars (a watcher of several symbols keeps the chart's). One rule at a time; in a grid it is on the active chart.
+  A Python strategy's watcher has no rows, so its button is off. **×** closes it; it is not kept after a reload.
+- **The lanes:** the **Rule** first and stronger, under it its **Firings**, then each group and its rows. A block is
+  true; the thin line at the bottom is false; dashes in the middle are undecided (an indicator warming up, a missing
+  value); nothing means that the rule has no such bar. The bar still forming is faint and counts for nothing yet.
+  Zoomed out, a true bar stays at least one pixel wide.
+- **At the left,** each lane's **1**, **0** or **–** on the bar under the pointer (else the last bar), its condition, and
+  its values there: the side that moves, or both, `Price > SMA 20 (20.06 / 20.83)`.
+- **Fold and open:** a click on a group folds its rows; a click on an expression opens its `and`, `or`, `not`, `at_least` and
+  `score` into their parts (`then`, `held` and `within` stay one lane). At most 12 lanes show at once: **+ 3 more lanes:
+  fold a group** says how many are left out.
+- **The firings:** **▲** is in the log. **△** would have fired by the watcher's own settings, and is not in the log: a bar
+  from before the watcher was made, while it was paused, or another symbol. **×** is a bar where the rule became true
+  and did not fire; point at it for the reason: **re-arm, 1 of 3 false bars in a row**, **bar 2 of 3 of the cooldown**, or **true
+  on 2 of 3 bars in a row** (Held for). An expression has no log: its **△** is each bar where it became true.
+- **Another symbol** on the chart: the same rule is computed on it, so its firings are **△** only. **Another
+  interval:** the lanes give way to **It reads 1D bars; this chart shows 1W** and **Show 1D bars**. When the chart is adjusted
+  otherwise, or hides extended hours that the rule reads, the header says so with **Match its bars**.
+- In a [bar replay](#bar-replay) the lanes and firings stop at the replay's bar. A number has no lanes: compare it
+  (`rsi(14) < 30`).
 
 ### Bar replay
 
@@ -902,6 +934,8 @@ with nothing to refresh. Values of closed bars and of trades that already arrive
   An expression's `and`, `or`, `not`, `at_least` and `score` are opened under it into their parts; `then`, `held` and
   `within` stay one line that tells how far along they are (**1 of 2 steps, 4 bars left**). The one marked **Blocks** is the
   row's blocking condition.
+- **Logic analyzer** (the lanes button) opens the row's rule under its chart, a lane per condition with every
+  firing: see [the Logic analyzer](#the-logic-analyzer).
 - **Pause** and **Resume** stop and start one symbol of a watcher: a paused row is not checked, and on Resume it takes
   its state at the next check without firing on what it missed. **Mute** and **Unmute** hold every Telegram
   message of that row, its follow-up's check-ins and exit too: its firings are still logged and shown, and their

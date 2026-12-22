@@ -172,6 +172,10 @@ Read a true/false line as the rule's verdict on every closed bar: a step from 0 
 formula fires; a gap is where it can neither fire nor re-arm. A window of $n$ bars lags by about $(n - 1) / 2$ bars,
 and a comparison of two smoothed lines flips later than the prices it reads.
 
+The [Logic analyzer](learn:guide-chart#the-logic-analyzer) opens the line into its parts (LK9): one lane of 1 and 0 for
+the whole formula and one for each condition its `and`, `or`, `not`, `at_least` and `score` join, so the part that turned it
+is seen on the bar where it turned.
+
 A sequence is true on its last step's bar, not on the first one's. It stays true while the last step does, so end it
 with an event (`cross_above`) rather than a state (`close > sma(20)`) when one firing per sequence is wanted.
 

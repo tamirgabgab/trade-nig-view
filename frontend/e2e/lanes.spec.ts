@@ -1,40 +1,17 @@
 import { expect, test } from '@playwright/test';
 
-import { freshStart, openTab, present } from './fixtures.ts';
+import { freshStart, openTab } from './fixtures.ts';
+import { GATE, LANES } from './guideWalk.ts';
 
 // LK9 (ADR 0220): a watcher's rule and an Expression indicator's as 0/1 lanes under the chart.
-
-const GATE = 'at_least(2, close > sma(20), rsi(14) < 60, close > open)';
-const RULE = {
-  kind: 'watcher',
-  rearm_bars: 3,
-  filters: {
-    indicators: [
-      { id: 'rsi', params: { length: 14 } },
-      { id: 'sma', params: { length: 20 } },
-    ],
-    groups: [
-      {
-        op: 'or',
-        rows: [
-          { left: { indicator: 0, output: 'rsi' }, op: 'lt', right: { value: 45 } },
-          { left: { field: 'price' }, op: 'gt', right: { indicator: 1, output: 'ma' } },
-        ],
-      },
-      { op: 'and', rows: [{ left: { expr: GATE } }] },
-    ],
-  },
-};
 
 test('LK9: a watcher’s rule in lanes, from the Watch board and the Alerts list', async ({
   page,
 }) => {
   await freshStart(page);
-  const made = (await (
-    await page.request.post('/api/alerts', {
-      data: { symbol: 'AAPL', title: 'Dip or trend', trigger: 'rearm', rule: RULE },
-    })
-  ).json()) as { id: string };
+  const made = (await (await page.request.post('/api/alerts', { data: LANES })).json()) as {
+    id: string;
+  };
   try {
     await page.keyboard.press('Alt+Shift+8');
     const row = page
@@ -66,7 +43,8 @@ test('LK9: a watcher’s rule in lanes, from the Watch board and the Alerts list
 
     // The bar under the pointer, and a firing on one of them.
     const chart = page.getByTestId('chart-canvas');
-    const box = present(await chart.boundingBox(), 'the chart');
+    const box = await chart.boundingBox();
+    if (box === null) throw new Error('no chart');
     const marks = lanes.locator('[data-mark]');
     let seen = '';
     for (let x = box.width - 90; x > box.width / 2 && seen === ''; x -= 6) {

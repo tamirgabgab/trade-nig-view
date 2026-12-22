@@ -61,6 +61,8 @@ ROTATED = "XLK"
 NO_BENCHMARK = ("SPY", "TEVA.TA", "BTC-USD")
 #: The days of values an indicator check asks for (its start; the values are the full history's).
 BENCHMARK_DAYS = 400
+#: The Watch board's rows read in lanes (LK9), and the lanes an answer holds at most.
+LANE_ROWS, MAX_LANES = 10, 12
 FUNDS_LIST = "Tel Aviv funds"
 FUNDS = (
     "KSM-F74.TA",
@@ -1163,6 +1165,42 @@ def _watch_board(api: Api) -> str:
     )
 
 
+def _logic_analyzer(api: Api) -> str:
+    """The Logic analyzer (LK9) on the Watch board's rows: the rule's lane on a row's last closed
+    bar is the board's verdict, and a firing is marked in the log where the log has it."""
+    rows = [r for r in api.get("/board")["rows"] if r["groups"] and r["bar"] is not None]
+    if not rows:
+        raise Skip("no watcher's row was read since the update: open the Watch board after a check")
+    log = api.get("/alerts")["log"]
+    fired = would = swallowed = 0
+    for r in rows[:LANE_ROWS]:
+        at = f"{r['symbol']} {r['interval']}"
+        of = {"kind": "watcher", "alert_id": r["alert_id"]}
+        start = r["bar"] - BENCHMARK_DAYS * DAY_S
+        body = {"symbol": r["symbol"], "of": of, "start": start, "end": r["bar"]}
+        out = api.post("/lanes", body)
+        need(bool(out["lanes"]) and out["closed"] == len(out["time"]), f"{at}: no closed lanes")
+        holds = out["lanes"][0]["states"][-1] == "1"
+        need(holds == (r["needed"] == 0), f"{at}: the rule's lane is not the board's verdict")
+        need(len(out["lanes"]) <= MAX_LANES, f"{at}: more than {MAX_LANES} lanes")
+        times = set(out["time"])
+        logged = {
+            f["bar"]
+            for f in log
+            if (f["alert_id"], f["symbol"]) == (r["alert_id"], r["symbol"]) and f["bar"] in times
+        }
+        marked = {out["time"][m["at"]] for m in out["marks"] if m["kind"] == "fired"}
+        need(marked == logged, f"{at}: the marks of the log are not the log's bars")
+        fired += len(marked)
+        would += sum(m["kind"] == "would" for m in out["marks"])
+        swallowed += sum(m["kind"] == "swallowed" for m in out["marks"])
+    return (
+        f"{fmt(min(len(rows), LANE_ROWS), 'count')} of {fmt(len(rows), 'count')} rows in lanes: "
+        f"{fmt(fired, 'count')} firings in the log, {fmt(would, 'count')} would have fired, "
+        f"{fmt(swallowed, 'count')} became true and did not fire"
+    )
+
+
 def _held(watchlist: dict[str, Any]) -> list[str]:
     return [s for section in watchlist["sections"] for s in section["symbols"]]
 
@@ -1202,6 +1240,7 @@ CHECKS: list[Check] = [
     Check("1740 [LK7]", "a band on AAPL's RSI against a loop", _schmitt),
     Check("1750 [RM1]", "The portfolio if sold today, and a simulated sale", _if_sold),
     Check("1756 [LK8]", "the Watch board: what blocks each watcher", _watch_board),
+    Check("1762 [LK9]", "the Logic analyzer against the board and the log", _logic_analyzer),
 ]
 
 

@@ -487,6 +487,25 @@ def _good() -> dict[str, Any]:
             },
         ),
         "/board": (200, {"rows": _board_rows()}),
+        "/alerts": (
+            200,
+            {
+                "log": [
+                    {"alert_id": "w1", "symbol": "AAPL", "bar": "2026-12-11"},
+                    {"alert_id": "w1", "symbol": "AAPL", "bar": "2019-01-02"},  # long before
+                    {"alert_id": "w1", "symbol": SECRET_SYMBOL, "bar": "2026-12-10"},
+                ]
+            },
+        ),
+        "/lanes": (
+            200,
+            {
+                "time": ["2026-12-09", "2026-12-10", "2026-12-11"],
+                "closed": 3,
+                "lanes": [{"states": "101"}],
+                "marks": [{"at": 0, "kind": "swallowed"}, {"at": 2, "kind": "fired"}],
+            },
+        ),
         "/symbols": (200, symbols),
         "/relations/factors?symbol=ZTS": _factors(
             "ZTS", "ZTS's return is mostly the market: 60% of it."
@@ -661,6 +680,7 @@ def test_every_check_passes_on_good_answers() -> None:
         ("1740 [LK7]", "a plain loop's on 5 days; on 2 of them RSI was between"),
         ("1756 [LK8]", "3 rows read: 1 hold, 2 with the condition that blocks, 1 of them measured"),
         ("1756 [LK8]", "in sigma; 1 not read since the update"),
+        ("1762 [LK9]", "1 of 1 rows in lanes: 1 firings in the log, 0 would have fired, 1 became"),
         ("1733 [RM0]", "the tax years add up, every loss set off or carried once; some securities"),
         ("1750 [RM1]", "less the fees and the tax; a holding's tax is the simulator's"),
     ],
@@ -688,14 +708,15 @@ def _board_rows() -> list[dict[str, Any]]:
         held = all(c["met"] for c in conditions)
         return {
             "symbol": "AAPL", "interval": "1D", "needed": needed, "conditions": list(conditions),
-            "deciding": None if held else 1, "groups": [{"met": held}], **more,
+            "deciding": None if held else 1, "groups": [{"met": held}],
+            "alert_id": "w1", "bar": None, **more,
         }  # fmt: skip
 
     above = {"met": True, "left": 102.0, "right": 100.0, "gap": -2.0, "sigma": -1.0, "pct": -2.0}
     below = {"met": False, "left": 0.5, "right": 0.0, "gap": 0.5, "sigma": 1.5, "pct": None}
     then = {"met": False, "left": None, "right": None, "gap": None, "sigma": None, "pct": None}
     return [
-        row(0, above),
+        row(0, above, bar=1_796_947_200),
         row(1, above, below),
         row(1, above, then),
         row(None, above, groups=[]),
@@ -959,6 +980,10 @@ CASES: list[tuple[str, Change, str, str]] = [
         "distance's %",
     ),
     ("1756 [LK8]", _set("/board", "rows", 0, "deciding", to=0), "FAIL", "holds and a condition"),
+    ("1762 [LK9]", _set("/board", "rows", to=[]), "SKIP", "no watcher's row was read"),
+    ("1762 [LK9]", _set("/board", "rows", 0, "needed", to=1), "FAIL", "not the board's verdict"),
+    ("1762 [LK9]", _set("/lanes", "marks", to=[]), "FAIL", "are not the log's bars"),
+    ("1762 [LK9]", _set("/lanes", "lanes", to=[{"states": "1"}] * 13), "FAIL", "more than 12"),
     ("1733 [RM0]", _set("/ledger/income", "securities", to=[]), "SKIP", "traded nothing yet"),
     ("1733 [RM0]", _set("/ledger/income", "years", 0, "tax", to=5.0), "FAIL", "2025: the tax"),
     ("1733 [RM0]", _set("/ledger/income", "years", 0, "carried_out", to=1.0), "FAIL", "add up"),
