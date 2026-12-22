@@ -44,6 +44,35 @@ export const WATCHER = {
   },
 }; // prettier-ignore
 
+/** A watcher of two groups and an expression with a gate (LK7), for the Logic analyzer (LK9): its
+ * spec, its demo step and the guide's screenshot. */
+export const GATE = 'at_least(2, close > sma(20), rsi(14) < 60, close > open)';
+export const LANES = {
+  symbol: 'AAPL',
+  title: 'Dip or trend',
+  trigger: 'rearm',
+  rule: {
+    kind: 'watcher',
+    rearm_bars: 3,
+    filters: {
+      indicators: [
+        { id: 'rsi', params: { length: 14 } },
+        { id: 'sma', params: { length: 20 } },
+      ],
+      groups: [
+        {
+          op: 'or',
+          rows: [
+            { left: { indicator: 0, output: 'rsi' }, op: 'lt', right: { value: 45 } },
+            { left: { field: 'price' }, op: 'gt', right: { indicator: 1, output: 'ma' } },
+          ],
+        },
+        { op: 'and', rows: [{ left: { expr: GATE } }] },
+      ],
+    },
+  },
+};
+
 /** The named containers that key a control, so the interval "1 day" and the range "1 day" differ. */
 const CONTAINERS = new Set([
   'toolbar',
@@ -474,6 +503,11 @@ export async function walkApp(page: Page): Promise<Map<string, string>> {
     await board.getByRole('table', { name: 'Conditions' }).waitFor();
     await board.getByRole('button', { name: 'Columns' }).click();
     await collect('Watch board');
+    // Its rule in lanes on the chart (LK9).
+    await row.getByRole('button', { name: /^Logic analyzer: / }).click();
+    await page.getByRole('region', { name: 'Logic analyzer' }).locator('[data-lane]').waitFor();
+    await collect('Logic analyzer');
+    await page.getByRole('button', { name: 'Close the Logic analyzer' }).click();
   } finally {
     // The e2e backend is shared: the specs after the walk see no watcher.
     await page.request.delete(`/api/alerts/${made.id}`);
@@ -521,11 +555,10 @@ async function walkPortfolio(page: Page, collect: Collect): Promise<void> {
     await account.getByRole('textbox', { name: 'Name' }).fill('Pension');
     await account.getByRole('combobox', { name: 'Kind' }).selectOption('pension');
     await account.getByRole('button', { name: 'Add account' }).click();
-    // A new account is the one shown once its dialog closes: back to the seeded one.
-    await account.waitFor({ state: 'hidden' });
-    await region
-      .getByRole('combobox', { name: 'Account' })
-      .selectOption({ label: 'Brokerage (Brokerage, ILS)' });
+    // A new account is the one shown, once it is saved: then back to the seeded one.
+    const shown = region.getByRole('combobox', { name: 'Account' });
+    await expect(shown.locator('option:checked')).toHaveText('Pension (Pension, ILS)');
+    await shown.selectOption({ label: 'Brokerage (Brokerage, ILS)' });
     await region.getByRole('table', { name: 'Holdings' }).getByText('AAPL').waitFor();
     await region.getByRole('button', { name: 'Check splits' }).click();
     await region

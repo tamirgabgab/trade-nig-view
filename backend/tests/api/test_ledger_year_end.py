@@ -1,4 +1,4 @@
-"""RM2 (ADR 0221): ``POST /api/ledger/year-end`` against the simulator and against the same sales
+"""RM2 (ADR 0222): ``POST /api/ledger/year-end`` against the simulator and against the same sales
 written in the ledger, why a holding that is down saves nothing, and a loss bought back."""
 
 from __future__ import annotations

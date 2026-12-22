@@ -2,6 +2,7 @@ import { expect, test, type Page } from '@playwright/test';
 
 import { demoStep, saveDemo } from './demo.ts';
 import { freshStart, openTab } from './fixtures.ts';
+import { GATE, LANES } from './guideWalk.ts';
 
 /**
  * Phase LK's demo (OP3): each round's steps on the E2E data, as the screen shows them.
@@ -278,7 +279,7 @@ test('demo LK6: time and order in an expression', async ({ page }) => {
 });
 
 // The e2e backend is shared: the specs after this one, and a retry, see no watcher of these.
-const MADE = new Set(['Held 5', 'Dip', 'Turn']);
+const MADE = new Set([LANES.title, 'Held 5', 'Dip', 'Turn']);
 test.afterEach(async ({ page }) => {
   const { alerts } = (await (await page.request.get('/api/alerts')).json()) as {
     alerts: { id: string; title: string }[];
@@ -405,6 +406,51 @@ test('demo LK8: what is missing to fire', async ({ page }) => {
       await expect(parts.nth(1)).toContainText(`${dip}12No`);
       await expect(parts.nth(4)).toContainText('volume > 0');
       await expect(parts.filter({ hasText: 'Blocks' })).toHaveCount(1);
+    },
+  );
+});
+
+test('demo LK9: the logic analyzer', async ({ page }) => {
+  await freshStart(page);
+  const made = await page.request.post('/api/alerts', { data: LANES });
+  expect(made.ok()).toBe(true);
+  const lanes = page.getByRole('region', { name: 'Logic analyzer' });
+  const lane = lanes.locator('[data-lane]');
+  await demoStep(
+    page,
+    '1763',
+    'From the Watch board: a lane per condition under the chart, and why the rule did not fire',
+    async () => {
+      await page.keyboard.press('Alt+Shift+8');
+      await page.getByRole('button', { name: `Logic analyzer: ${LANES.title} on AAPL` }).click();
+      await expect(lane).toHaveCount(6);
+      await lanes.getByRole('button', { name: GATE }).click();
+      await expect(lane).toHaveCount(9);
+      // Along the bars until one where the rule became true and stayed quiet.
+      const mark = lanes.locator('[data-mark]');
+      const chart = await page.getByTestId('chart-canvas').boundingBox();
+      if (chart === null) throw new Error('no chart');
+      const why = async () => ((await mark.count()) > 0 ? await mark.textContent() : '') ?? '';
+      let x = chart.width - 90;
+      while (x > chart.width / 2 && !(await why()).includes('Not fired')) {
+        x -= 5;
+        await page.mouse.move(chart.x + x, chart.y + 100);
+      }
+      await expect(mark).toHaveText(/× Not fired: re-arm, [12] of 3 false bars in a row/);
+    },
+  );
+  await demoStep(
+    page,
+    '1764',
+    'The same rule on MSFT, where it would have fired; on weekly bars, a button back to its own',
+    async () => {
+      await page.locator('tr[data-symbol="MSFT"]').click();
+      await expect(page.getByLabel('Price legend')).toContainText('Microsoft');
+      await expect(lane).toHaveCount(9);
+      await page.getByRole('button', { name: '1 week' }).click();
+      await expect(lanes).toContainText('It reads 1D bars; this chart shows 1W.');
+      await lanes.getByRole('button', { name: 'Show 1D bars' }).click();
+      await expect(lane).toHaveCount(9);
     },
   );
 });

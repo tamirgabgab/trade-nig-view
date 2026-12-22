@@ -1,7 +1,8 @@
-import { Bell, BellOff, MonitorDot, Pause, Play } from 'lucide-react';
+import { useQueryClient } from '@tanstack/react-query';
+import { Bell, BellOff, ChartNoAxesGantt, MonitorDot, Pause, Play } from 'lucide-react';
 import { Fragment, useEffect, useState } from 'react';
 
-import { parseAlerts, useAlerts, type Alert } from '../api/alerts.ts';
+import { ALERTS_KEY, parseAlerts, useAlerts, type Alert } from '../api/alerts.ts';
 import { setBoardRow, useBoard, type Board, type WatchRow } from '../api/board.ts';
 import { apiGet, errorText } from '../api/client.ts';
 import { isHigherInterval } from '../api/indicators.ts';
@@ -13,6 +14,7 @@ import { EmptyState } from '../components/EmptyState.tsx';
 import { formatBarTime, formatEventTime } from '../components/formatClock.ts';
 import { format, plural } from '../components/formatNumber.ts';
 import { IconButton } from '../components/IconButton.tsx';
+import { NO_LANES, openWatcherLanes } from '../components/openLanes.ts';
 import { PageHeader } from '../components/PageHeader.tsx';
 import { useDisplayTimeZone } from '../components/useDisplayTimeZone.ts';
 import { VirtualTable } from '../components/VirtualTable.tsx';
@@ -104,6 +106,7 @@ function useNow(): number {
 export function WatchBoard({ className }: { className: string | undefined }) {
   const { board, connected } = useBoard();
   const alerts = useAlerts().data?.alerts;
+  const client = useQueryClient();
   const zone = useDisplayTimeZone();
   const now = useNow();
   const ui = useUiStore.getState;
@@ -372,6 +375,18 @@ export function WatchBoard({ className }: { className: string | undefined }) {
                         <td key={c}>{cell(c, r, board)}</td>
                       ))}
                       <td className={styles.rowActions}>
+                        <IconButton
+                          label={`Logic analyzer: ${r.title} on ${r.symbol}`}
+                          tooltip={r.strategy ? NO_LANES : 'Logic analyzer'}
+                          icon={<ChartNoAxesGantt size={14} />}
+                          tooltipSide="left"
+                          disabled={r.strategy}
+                          onClick={() => {
+                            // The watcher may be newer than the alerts the page holds.
+                            void client.invalidateQueries({ queryKey: ALERTS_KEY });
+                            openWatcherLanes(r.alert_id, r.interval, r.symbol);
+                          }}
+                        />
                         <IconButton
                           label={r.paused ? `Resume ${r.symbol}` : `Pause ${r.symbol}`}
                           icon={r.paused ? <Play size={14} /> : <Pause size={14} />}

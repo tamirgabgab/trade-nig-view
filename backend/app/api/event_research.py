@@ -57,9 +57,7 @@ from pydantic import BaseModel, Field
 
 from app.analysis import event_research as er
 from app.analysis import setup_history as sh
-from app.analysis.expr_eval import Context, Values
-from app.analysis.screen import Fields, expressions
-from app.analysis.watch import FALSE, WatchState, step, verdicts
+from app.analysis.watch import FALSE, WatchState, rule_inputs, step, verdicts
 from app.api.jobs import JobOut, Jobs, Tick, job_out
 from app.api.relations_run import wait_for
 from app.api.screens import sector_index, symbols_of
@@ -79,8 +77,7 @@ from app.data.universe import Universe
 from app.display import fmt
 from app.errors import ChartLabError
 from app.indicators.catalog import get_spec
-from app.indicators.registry import resolve_params
-from app.models.bars import SECONDS_PER_DAY, BarFrame, FloatArray, Interval
+from app.models.bars import SECONDS_PER_DAY, BarFrame, Interval
 from app.models.event_research import (
     AHEAD_KINDS,
     MAX_SAVED,
@@ -219,33 +216,14 @@ def signals_of(
     true, a watcher's firings with trigger ``every``. The variants differ by one number, so the
     indicators and the expressions are computed once."""
     n = len(frame)
-    first = variants[0]
-    params = [dict(resolve_params(get_spec(i.id), i.params)) for i in first.indicators]
+    # the run's clock is 0: Age (days) is refused (EventStudyRequest)
+    closes = close_times(frame.time, interval, info)
+    read = rule_inputs(variants[0], frame, interval, info, source, closes, 0.0, sector)
     with np.errstate(all="ignore"):
-        outputs = [
-            source(ind.id, ind.interval, p) for ind, p in zip(first.indicators, params, strict=True)
-        ]
-
-        def own(spec_id: str, p: object) -> dict[str, FloatArray]:
-            return dict(source(spec_id, None, cast("dict[str, object]", p)))
-
-        base = (
-            Fields(
-                frame,
-                own,
-                close_times(frame.time, interval, info).astype(np.float64),
-                0.0,  # the run's clock: Age (days) is refused (EventStudyRequest)
-                sector,
-                info.has_volume,
-            )
-            if interval == Interval.D1
-            else {"price": frame.close.astype(np.float64)}
-        )
-        fields = Values(base, expressions(first, interval), Context(frame, own, calendar_for(info)))
         out: list[er.Bools] = []
         for filters in variants:
             if filters.groups:
-                v = verdicts(filters.groups, frame, [*outputs, fields])
+                v = verdicts(filters.groups, frame, read.outputs)
             else:
                 v = np.ones(n, dtype=np.int8)
             if around is not None:

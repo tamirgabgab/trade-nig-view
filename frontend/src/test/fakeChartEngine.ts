@@ -3,6 +3,7 @@ import type { CostLine, EventMark } from '../chart/eventMarks.ts';
 import type { ForecastView } from '../chart/forecastLayer.ts';
 import { NO_PROFILES, type VolumeProfileView } from '../chart/volumeProfileLayer.ts';
 import type { GapZone } from '../chart/gapLayer.ts';
+import type { LaneView } from '../chart/laneLayer.ts';
 import type { NewsMark, SignalMark } from '../chart/signalMarkers.ts';
 import type { TradeBox } from '../chart/tradeLayer.ts';
 import type { Anchor, DrawingView, Point } from '../drawings/types.ts';
@@ -229,6 +230,12 @@ export class FakeChartEngine {
 
   setEquity(marks: EquityMarks | null): void {
     this.equity = marks;
+  }
+
+  lanes: LaneView | null = null;
+
+  setLanes(view: LaneView | null): void {
+    this.lanes = view;
   }
 
   news: readonly NewsMark[] = [];

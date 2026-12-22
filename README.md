@@ -329,7 +329,7 @@ user's machine.
   January; or the units that leave the money you need, from each holding. Holdings shows each one's tax if sold, and Net
   worth what is left if all were sold today, the apartment's tax and costs too. The surtax counts once you type a
   yearly income (Settings › Tax). Nothing is sold: an estimate to read.
-- **The year-end list** (RM2, ADR 0221): in Income & tax, the holdings at a loss that would lower this year's tax if sold
+- **The year-end list** (RM2, ADR 0222): in Income & tax, the holdings at a loss that would lower this year's tax if sold
   by 31 December: what each saves alone and the checked ones together, the fee, the loss used and carried on, the days
   left, and why the others save nothing. A loss whose symbol was bought again within 7 days, in any account, is counted,
   counted and marked **Loss at risk**, or not counted (Settings › Tax). Today says it in one line in December. A list,
@@ -611,6 +611,11 @@ user's machine.
   conditions with their values, a gate's score and an expression's parts; a symbol opens
   the chart with the watcher's indicators; pause or mute one row (mute holds all its Telegram messages, the
   follow-up's check-ins and exit included, NT8). Closed bars only.
+- The Logic analyzer (LK9, ADR 0221): a watcher's rule, or a true/false Expression indicator, as 0/1 lanes under the
+  chart, like a logic analyzer's signals: a lane for the rule, each group, each row and an expression's parts, aligned
+  to the bars, with their values on the bar under the pointer. The firings are marked: in the log, would have fired, or
+  became true and did not fire, with the reason (re-arm, cooldown, held for). From the Watch board, Alerts › Watchers
+  or the indicator's row; it follows the chart's symbol and the replay.
 - The research agent (NT7, ADR 0170): Sectors › Agent searches a closed space of conditions (an output against a
   level or another output, a cross, a z-score, rising or falling, weekdays and months, QB8's features; Claude can
   narrow it from a goal in words, never seeing data) on a set, tests the best on a holdout the search never sees

@@ -1,6 +1,7 @@
-import { BookOpen, Eye, EyeOff, Settings2, TriangleAlert, X } from 'lucide-react';
+import { BookOpen, ChartNoAxesGantt, Eye, EyeOff, Settings2, TriangleAlert, X } from 'lucide-react';
 
 import { useIndicatorStore } from '../store/indicatorStore.ts';
+import { useLaneStore } from '../store/laneStore.ts';
 import { EMPHASIS_MS, useUiStore } from '../store/uiStore.ts';
 import { format, formatPrice, formatVolume } from './formatNumber.ts';
 import { IconButton } from './IconButton.tsx';
@@ -9,6 +10,8 @@ import styles from './IndicatorLegend.module.css';
 import { valueOutputs, type IndicatorView } from './useChartIndicators.ts';
 
 const ICON = 14;
+/** The Expression indicators: a true/false one has lanes (LK9). */
+const OWN_EXPRESSIONS = new Set(['expr', 'expr_price']);
 
 interface IndicatorLegendProps {
   views: readonly IndicatorView[];
@@ -35,6 +38,8 @@ export function IndicatorLegend({
   const settingsFor = useUiStore((s) => s.settingsFor);
   const openLearn = useUiStore((s) => s.openLearn);
   const learnFor = useUiStore((s) => s.learnFor);
+  const openLanes = useLaneStore((s) => s.open);
+  const analyzed = useLaneStore((s) => (s.target?.kind === 'expression' ? s.target.uid : null));
   if (views.length === 0) return null;
   const index = hoverIndex ?? barCount - 1;
 
@@ -117,6 +122,17 @@ export function IndicatorLegend({
                   openSettings(settingsFor === uid ? null : uid);
                 }}
               />
+              {OWN_EXPRESSIONS.has(view.instance.id) && (
+                <IconButton
+                  className={styles.action}
+                  label={`Logic analyzer: ${view.label}`}
+                  icon={<ChartNoAxesGantt size={ICON} />}
+                  pressed={analyzed === uid}
+                  onClick={() => {
+                    openLanes(analyzed === uid ? null : { kind: 'expression', uid });
+                  }}
+                />
+              )}
               <IconButton
                 className={styles.action}
                 label={`Learn: ${view.spec?.name ?? view.label}`}

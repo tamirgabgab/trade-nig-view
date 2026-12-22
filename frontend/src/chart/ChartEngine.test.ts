@@ -27,6 +27,8 @@ interface FakePane {
   paneIndex: () => number;
   getSeries: () => FakeSeries[];
   setStretchFactor: (factor: number) => void;
+  getStretchFactor: () => number;
+  getHeight: () => number;
   getHTMLElement: () => HTMLElement | null;
 }
 
@@ -73,6 +75,9 @@ const lwc = vi.hoisted(() => {
       setStretchFactor: (factor) => {
         self.stretch = factor;
       },
+      getStretchFactor: () => self.stretch,
+      // 600 px shared by the panes' stretch factors, as the library lays them out.
+      getHeight: () => (600 * self.stretch) / state.panes.reduce((sum, p) => sum + p.stretch, 0),
       getHTMLElement: () => element,
     };
     return self;
@@ -893,6 +898,41 @@ describe('ChartEngine', () => {
     const host = lwc.state.series.at(-1);
     expect(host?.primitives).toHaveLength(1);
     chart.setIndicatorLines([]);
+    expect(lwc.state.removed).toContain(host);
+  });
+
+  it("gives the Logic analyzer's lanes a pane as high as their rows (LK9)", () => {
+    const { engine: chart } = engine();
+    chart.setBars(BARS.slice(0, 3), { decimals: 2, hasVolume: true, resetView: true });
+    const own = (group: string): IndicatorLine => ({
+      ...EMA_LINE,
+      key: `${group}:x`,
+      group,
+      ownPane: true,
+    });
+    const view = (rows: number) => ({ lanes: ['101'], marks: [], forming: 3, rows });
+    chart.setLanes(view(6));
+    chart.setIndicatorLines([own('rsi-1'), own('lanes')]);
+    const [price, rsi, lanes] = lwc.state.panes;
+    expect(lanes?.getSeries()[0]?.primitives).toHaveLength(1);
+    expect(lanes?.getHeight()).toBeCloseTo(26 + 6 * 18);
+    // The other panes keep their proportions, and it is not one of the saved ones.
+    const share = (rsi?.stretch ?? 0) / (price?.stretch ?? 1);
+    expect(Object.keys(chart.paneStretches())).toEqual(['rsi-1']);
+
+    // Dragged, it stays until its rows change; then at most 60% of the chart.
+    lanes?.setStretchFactor(9);
+    chart.setLanes(view(6));
+    expect(lanes?.stretch).toBe(9);
+    chart.setLanes(view(8));
+    expect(lanes?.getHeight()).toBeCloseTo(26 + 8 * 18);
+    chart.setLanes(view(40));
+    expect(lanes?.getHeight()).toBeCloseTo(360);
+    expect((rsi?.stretch ?? 0) / (price?.stretch ?? 1)).toBe(share);
+
+    const host = lanes?.getSeries()[0];
+    chart.setLanes(null);
+    chart.setIndicatorLines([own('rsi-1')]);
     expect(lwc.state.removed).toContain(host);
   });
 

@@ -209,12 +209,13 @@ export const ALERTS_KEY = ['alerts'];
 
 /** The alerts and their log, polled every Settings › Day trading › Alerts › Screen refresh
  *  (DEF8): one query for the panel and the notifications. */
-export function useAlerts() {
+export function useAlerts(enabled = true) {
   const every = useSettingsStore((s) => s.alerts.screen_refresh_s) * 1000;
   return useQuery({
     queryKey: ALERTS_KEY,
     queryFn: ({ signal }) => apiGet('/alerts', parseAlerts, { signal }),
     refetchInterval: every,
+    enabled,
   });
 }
 

@@ -2,12 +2,12 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { render, type RenderResult } from '@testing-library/react';
 import type { ReactElement } from 'react';
 
-/** Render with a fresh QueryClient (no retries, no cache sharing between tests). */
-export function renderWithQuery(ui: ReactElement): RenderResult {
+/** Render with a fresh QueryClient (no retries, no cache sharing between tests), given back. */
+export function renderWithQuery(ui: ReactElement): RenderResult & { client: QueryClient } {
   const client = new QueryClient({
     defaultOptions: { queries: { retry: false, gcTime: 0 } },
   });
-  return render(<QueryClientProvider client={client}>{ui}</QueryClientProvider>);
+  return { ...render(<QueryClientProvider client={client}>{ui}</QueryClientProvider>), client };
 }
 
 /** Stub global fetch with a single JSON response. */

@@ -85,10 +85,10 @@ from pydantic import BaseModel, ConfigDict, Field, ValidationError, model_valida
 from app.analysis import board as board_view
 from app.analysis import drawing_line, orb_scan, session_clock
 from app.analysis.conditions import Condition, evaluate
-from app.analysis.expr import ExpressionError, Node
-from app.analysis.expr_eval import BARS_SINCE, MAX_WINDOW, Context, Values
+from app.analysis.expr import ExpressionError
+from app.analysis.expr_eval import BARS_SINCE, MAX_WINDOW, Values
 from app.analysis.pre_trade import REGULAR_CLOSE, session_window, trading_day
-from app.analysis.screen import FIELDS, Fields, expressions
+from app.analysis.screen import FIELDS, expressions
 from app.analysis.session_clock import parse_time
 from app.analysis.transforms import Transform
 from app.analysis.watch import (
@@ -102,6 +102,8 @@ from app.analysis.watch import (
     bars_short,
     describe,
     holding,
+    rule_inputs,
+    rule_params,
     step,
     tail_bars,
     verdicts,
@@ -135,7 +137,7 @@ from app.indicators.registry import (
     resolve_params,
     resolve_values,
 )
-from app.models.bars import HIGHER_INTERVALS, BarFrame, FloatArray, Interval, ts_to_iso_dates
+from app.models.bars import HIGHER_INTERVALS, BarFrame, Interval, ts_to_iso_dates
 from app.models.drawings import Drawing
 from app.models.follow_ups import FollowUpPlan, FollowUpSettings, ResearchLink
 from app.models.layouts import DocumentName, omit_null
@@ -1660,21 +1662,10 @@ class AlertService:
         )
         key = (symbol, interval, rule.adjusted, extended, limit)
         member = self._members.get(symbol) if rule.scope.research else None
-        if member is not None:  # the research universe's own bars, kept apart from the chart's
+        if member is not None:
             key = (f"research:{symbol}", *key[1:])
         if member is not None and key not in self._turn:
-            frame = (self._research.daily(member, limit) if self._research else None) or (
-                BarFrame.empty()
-            )
-            self._turn[key] = BarsResult(
-                symbol=member,
-                interval=Interval.D1,
-                adjusted=rule.adjusted,
-                frame=dividend_adjust(frame) if rule.adjusted else frame,
-                has_more_before=False,
-                source="cache",
-                stale=False,
-            )
+            self._turn[key] = self._member_bars(member, rule, limit)
         if key not in self._turn:
             self._turn[key] = self._bars.get_bars(
                 symbol,
@@ -1685,6 +1676,29 @@ class AlertService:
                 positive=False,
             )
         return self._turn[key]
+
+    def _member_bars(self, member: SymbolInfo, rule: WatcherRule, limit: int) -> BarsResult:
+        """A research member's own daily bars, kept apart from the chart's."""
+        frame = (self._research.daily(member, limit) if self._research else None) or (
+            BarFrame.empty()
+        )
+        return BarsResult(
+            symbol=member,
+            interval=Interval.D1,
+            adjusted=rule.adjusted,
+            frame=dividend_adjust(frame) if rule.adjusted else frame,
+            has_more_before=False,
+            source="cache",
+            stale=False,
+        )
+
+    def research_bars(self, symbol: str, rule: WatcherRule, limit: int) -> BarsResult | None:
+        """The bars a research watcher's check reads ``symbol`` on (None: another watcher, or not a
+        member: the chart's), for the Logic analyzer (LK9)."""
+        if not rule.scope.research or self._research is None:
+            return None
+        member = self._research.info(symbol)
+        return None if member is None else self._member_bars(member, rule, limit)
 
     def _picked(
         self, alert: Alert, rule: WatcherRule, now: float
@@ -1967,11 +1981,7 @@ class AlertService:
             return self._strategy_one(
                 alert, rule.strategy, module, closed, info, state, advance, now
             )
-        specs = [get_spec(ind.id) for ind in rule.filters.indicators]
-        params = [
-            dict(resolve_params(spec, ind.params))
-            for spec, ind in zip(specs, rule.filters.indicators, strict=True)
-        ]
+        specs, params = rule_params(rule.filters)
 
         def context(interval: Interval) -> BarFrame:  # an indicator's own, longer interval
             n = max(tail_bars(s.warmup(p) + 1) for s, p in zip(specs, params, strict=True))
@@ -1987,37 +1997,15 @@ class AlertService:
             lambda other, iv: self._read(other, rule, iv, tail).frame,  # benchmarks
         )
         with np.errstate(all="ignore"):
-            outputs = [
-                source(ind.id, ind.interval, p)
-                for ind, p in zip(rule.filters.indicators, params, strict=True)
-            ]
-            base: Mapping[str, FloatArray] = (
-                Fields(
-                    closed,
-                    lambda i, p: source(i, None, p),
-                    close_times(closed.time, rule.interval, info).astype(np.float64),
-                    now,
-                    self._sector_of(info),
-                    info.has_volume,
-                )
-                if rule.interval == Interval.D1
-                else {"price": closed.close}
-            )
-            exprs = expressions(rule.filters, rule.interval)
-            fields = Values(
-                base,
-                exprs,
-                Context(closed, lambda i, p: source(i, None, p), calendar_for(info)),
-            )
+            closes = close_times(closed.time, rule.interval, info)
+            inputs = rule_inputs(
+                rule.filters, closed, rule.interval, info, source, closes, now,
+                self._sector_of(info),
+            )  # fmt: skip
             held: list[npt.NDArray[np.int8]] = []
-            v = verdicts(rule.filters.groups, closed, [*outputs, fields], held)
+            v = verdicts(rule.filters.groups, closed, inputs.outputs, held)
             if self._board is not None:  # the live board's row (NT6), never failing the watcher
                 try:
-                    ctx = Context(closed, lambda i, p: source(i, None, p), calendar_for(info))
-
-                    def read(node: Node) -> tuple[FloatArray, bool]:
-                        compiled = board_view.compiled_part(node, rule.interval)
-                        return compiled(ctx), compiled.price
 
                     def atr() -> float | None:
                         """ATR 14 at the bar, once a check for every watcher of the symbol, on
@@ -2034,8 +2022,7 @@ class AlertService:
                         return self._atr[key]
 
                     stands = board_view.read_rule(
-                        rule.filters, specs, params, closed, [*outputs, fields],
-                        [int(r[-1]) for r in held], exprs=exprs, read=read, atr=atr,
+                        rule.filters, inputs, closed, rule.interval, held, atr=atr,
                         decimals=info.decimals, sectors=self._sectors,
                     )  # fmt: skip
                     self._view |= {
@@ -2053,8 +2040,8 @@ class AlertService:
                     if found is None:
                         flags = v == FALSE
                     else:
-                        ctx = Context(closed, lambda i, p: source(i, None, p), calendar_for(info))
-                        out = [*outputs, Values(base, exit_exprs, ctx)]
+                        *outputs, fields = inputs.outputs
+                        out = [*outputs, Values(fields, exit_exprs, inputs.ctx)]
                         flags = verdicts(found.groups, closed, out) == TRUE
                     self._exits(alert.id, info.symbol, times, {plan.side: flags})
                 except Exception:
@@ -2068,11 +2055,11 @@ class AlertService:
             specs,
             params,
             closed,
-            [*outputs, fields],
+            inputs.outputs,
             k,
             decimals=info.decimals,
             sectors=self._sectors,
-            expressions=exprs,
+            expressions=inputs.exprs,
         )
         fired = self._watch_fired(alert, rule, closed, info, k, len(fires), values, now)
         return state, fired, gap

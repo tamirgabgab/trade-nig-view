@@ -1,4 +1,4 @@
-"""``POST /api/ledger/year-end`` (RM2, ADR 0221): the holdings at a loss, what selling each of them
+"""``POST /api/ledger/year-end`` (RM2, ADR 0222): the holdings at a loss, what selling each of them
 takes off this year's tax, and what the ones picked take off together (``app.ledger.year_end``).
 
 A list to read: no endpoint here writes a trade, and nothing is sent anywhere (CLAUDE.md §10).

@@ -14571,6 +14571,51 @@
         }
       }
     },
+    "/api/lanes": {
+      "post": {
+        "tags": [
+          "lanes"
+        ],
+        "summary": "Rule Lanes",
+        "description": "A rule's lanes and firings on ``[start, end]`` (module docstring).",
+        "operationId": "rule_lanes_api_lanes_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/LanesRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LanesResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "No such alert or symbol (problem+json)"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/notify": {
       "get": {
         "tags": [
@@ -31479,6 +31524,59 @@
         ],
         "title": "ExpressionDocument"
       },
+      "ExpressionLanes": {
+        "properties": {
+          "kind": {
+            "type": "string",
+            "const": "expression",
+            "title": "Kind"
+          },
+          "text": {
+            "type": "string",
+            "maxLength": 500,
+            "minLength": 1,
+            "title": "Text"
+          },
+          "calendar": {
+            "type": "string",
+            "maxLength": 20,
+            "title": "Calendar",
+            "default": "auto"
+          },
+          "zone": {
+            "type": "string",
+            "maxLength": 20,
+            "title": "Zone",
+            "default": "auto"
+          },
+          "interval": {
+            "$ref": "#/components/schemas/Interval",
+            "default": "1D"
+          },
+          "adjusted": {
+            "type": "boolean",
+            "title": "Adjusted",
+            "default": true
+          },
+          "extended": {
+            "type": "boolean",
+            "title": "Extended",
+            "default": false
+          },
+          "transform": {
+            "$ref": "#/components/schemas/Transform",
+            "default": "none"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "kind",
+          "text"
+        ],
+        "title": "ExpressionLanes",
+        "description": "An Expression indicator, on the chart's bars."
+      },
       "ExpressionList": {
         "properties": {
           "expressions": {
@@ -39318,6 +39416,274 @@
           "criteria"
         ],
         "title": "LadderOut"
+      },
+      "Lane": {
+        "properties": {
+          "id": {
+            "type": "integer",
+            "title": "Id",
+            "description": "Its place in the rule's whole tree (stable for a rule)"
+          },
+          "depth": {
+            "type": "integer",
+            "title": "Depth"
+          },
+          "label": {
+            "type": "string",
+            "title": "Label"
+          },
+          "states": {
+            "type": "string",
+            "title": "States",
+            "description": "One character a bar: 1 true, 0 false, - undecided"
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "price",
+              "percent",
+              "fraction",
+              "money",
+              "ratio",
+              "number",
+              "bps",
+              "stat",
+              "fx",
+              "quantity",
+              "count",
+              "volume"
+            ],
+            "title": "Kind",
+            "description": "How its values are written"
+          },
+          "left": {
+            "anyOf": [
+              {
+                "items": {
+                  "anyOf": [
+                    {
+                      "type": "number"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Left",
+            "description": "The left side's value on each bar (null: a constant, a gate)"
+          },
+          "right": {
+            "anyOf": [
+              {
+                "items": {
+                  "anyOf": [
+                    {
+                      "type": "number"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Right",
+            "description": "The right side's, when it is not a constant"
+          },
+          "folds": {
+            "type": "boolean",
+            "title": "Folds",
+            "description": "It has conditions under it that fold"
+          },
+          "open": {
+            "type": "boolean",
+            "title": "Open",
+            "description": "They are shown"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "depth",
+          "label",
+          "states",
+          "kind",
+          "folds",
+          "open"
+        ],
+        "title": "Lane",
+        "description": "One condition over the bars."
+      },
+      "LaneMark": {
+        "properties": {
+          "at": {
+            "type": "integer",
+            "title": "At",
+            "description": "The bar's place in `time`"
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "fired",
+              "would",
+              "swallowed"
+            ],
+            "title": "Kind"
+          },
+          "text": {
+            "type": "string",
+            "title": "Text"
+          }
+        },
+        "type": "object",
+        "required": [
+          "at",
+          "kind",
+          "text"
+        ],
+        "title": "LaneMark",
+        "description": "A firing, or an edge that did not fire (module docstring)."
+      },
+      "LanesRequest": {
+        "properties": {
+          "symbol": {
+            "type": "string",
+            "maxLength": 20,
+            "minLength": 1,
+            "title": "Symbol"
+          },
+          "of": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/WatcherLanes"
+              },
+              {
+                "$ref": "#/components/schemas/ExpressionLanes"
+              }
+            ],
+            "title": "Of",
+            "discriminator": {
+              "propertyName": "kind",
+              "mapping": {
+                "expression": "#/components/schemas/ExpressionLanes",
+                "watcher": "#/components/schemas/WatcherLanes"
+              }
+            }
+          },
+          "start": {
+            "type": "integer",
+            "minimum": 0.0,
+            "title": "Start",
+            "description": "First bar: UTC epoch seconds of its start, inclusive"
+          },
+          "end": {
+            "type": "integer",
+            "minimum": 0.0,
+            "title": "End",
+            "description": "Last bar, inclusive"
+          },
+          "toggled": {
+            "items": {
+              "type": "integer"
+            },
+            "type": "array",
+            "maxItems": 500,
+            "title": "Toggled",
+            "description": "The lanes turned from how they start (a group open, an expression folded)"
+          },
+          "skip": {
+            "type": "integer",
+            "maximum": 500.0,
+            "minimum": 0.0,
+            "title": "Skip",
+            "description": "Open lanes passed over after the rule's (the next 11)",
+            "default": 0
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "symbol",
+          "of",
+          "start",
+          "end"
+        ],
+        "title": "LanesRequest"
+      },
+      "LanesResponse": {
+        "properties": {
+          "time": {
+            "items": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "integer"
+                }
+              ]
+            },
+            "type": "array",
+            "title": "Time",
+            "description": "The bars, as /api/bars gives their times"
+          },
+          "closed": {
+            "type": "integer",
+            "title": "Closed",
+            "description": "How many of them have closed (the newest may be forming)"
+          },
+          "adjusted": {
+            "type": "boolean",
+            "title": "Adjusted",
+            "description": "Read on dividend-adjusted prices"
+          },
+          "extended": {
+            "type": "boolean",
+            "title": "Extended",
+            "description": "Read on the extended hours' bars too"
+          },
+          "lanes": {
+            "items": {
+              "$ref": "#/components/schemas/Lane"
+            },
+            "type": "array",
+            "title": "Lanes",
+            "description": "The rule, then what is open under it, at most 12"
+          },
+          "more": {
+            "type": "integer",
+            "title": "More",
+            "description": "Open lanes after these"
+          },
+          "marks": {
+            "items": {
+              "$ref": "#/components/schemas/LaneMark"
+            },
+            "type": "array",
+            "title": "Marks"
+          }
+        },
+        "type": "object",
+        "required": [
+          "time",
+          "closed",
+          "adjusted",
+          "extended",
+          "lanes",
+          "more",
+          "marks"
+        ],
+        "title": "LanesResponse"
       },
       "LastEntry": {
         "properties": {
@@ -76069,6 +76435,28 @@
           "horizon"
         ],
         "title": "WatchStudy"
+      },
+      "WatcherLanes": {
+        "properties": {
+          "kind": {
+            "type": "string",
+            "const": "watcher",
+            "title": "Kind"
+          },
+          "alert_id": {
+            "type": "string",
+            "maxLength": 64,
+            "minLength": 1,
+            "title": "Alert Id"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "kind",
+          "alert_id"
+        ],
+        "title": "WatcherLanes"
       },
       "WatcherRule": {
         "properties": {

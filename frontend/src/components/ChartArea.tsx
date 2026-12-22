@@ -36,6 +36,7 @@ import {
 } from '../chart/ChartEngine.ts';
 import type { ForecastView } from '../chart/forecastLayer.ts';
 import type { EquityMarks } from '../chart/equityLayer.ts';
+import { LANES_BOTTOM, LANES_GROUP, type LaneView } from '../chart/laneLayer.ts';
 import type { GapZone } from '../chart/gapLayer.ts';
 import { NO_PROFILES, type VolumeProfileView } from '../chart/volumeProfileLayer.ts';
 import { PROFILE_ROWS, VALUE_AREA } from '../drawings/volumeProfile.ts';
@@ -94,6 +95,7 @@ import { DEFAULT_EXCHANGE_ZONE, openMark, useChartMarks } from './useChartMarks.
 import { useChartSignals } from './useChartSignals.ts';
 import { usePracticeQuery } from './usePracticeQuery.ts';
 import { RemoveConfirm } from './RemoveConfirm.tsx';
+import { LaneLegend } from './LaneLegend.tsx';
 import { LegendOHLC } from './LegendOHLC.tsx';
 import { EquityBadge } from './EquityBadge.tsx';
 import { HaltBadge } from './HaltBadge.tsx';
@@ -120,6 +122,7 @@ import {
   sharedRange,
 } from './chartSync.ts';
 import { useChartIndicators } from './useChartIndicators.ts';
+import { useLogicLanes } from './useLogicLanes.ts';
 import { useChartSnapshot } from './useChartSnapshot.ts';
 import { useLiveBar } from './useLiveBar.ts';
 import { useDrawingManager, useSymbolDrawings } from './useDrawings.ts';
@@ -230,6 +233,7 @@ export const ChartArea = memo(function ChartArea({ slot = 0 }: ChartAreaProps) {
   const barsRef = useRef<readonly Bar[]>([]);
   const tradeBoxesRef = useRef<readonly TradeBox[]>([]);
   const equityMarksRef = useRef<EquityMarks | null>(null);
+  const laneViewRef = useRef<LaneView | null>(null);
   const profileRef = useRef<VolumeProfileView>(NO_PROFILES);
   // The forecast candle under the pointer (its tooltip); a click on the fan opens the Forecast tab.
   const [forecastHover, setForecastHover] = useState<{
@@ -262,6 +266,7 @@ export const ChartArea = memo(function ChartArea({ slot = 0 }: ChartAreaProps) {
       engine?.setCostLines(costLinesRef.current);
       engine?.setTrades(tradeBoxesRef.current);
       engine?.setEquity(equityMarksRef.current);
+      engine?.setLanes(laneViewRef.current);
       engine?.setVolumeProfile(profileRef.current);
       unsubscribeForecast.current();
       if (engine === null) return;
@@ -1121,36 +1126,33 @@ export const ChartArea = memo(function ChartArea({ slot = 0 }: ChartAreaProps) {
   // The Equity compare panel (ES3a): its marks over the bars and its gain pane.
   const equity = useEquityCompareChart(slot, active, bars, engineRef);
   useAnchorPick(active, bars, engineRef);
+  // The Logic analyzer (LK9): a rule's lanes in their own pane.
+  const lanes = useLogicLanes(active, series, allBars, bars, indicators.views, live, engineRef);
   useEffect(() => {
     equityMarksRef.current = equity.marks;
+    laneViewRef.current = lanes.view;
   });
-  const lines = useMemo(
-    (): readonly IndicatorLine[] =>
-      spreadOn
-        ? [
-            ...shownLines,
-            ...equity.lines,
-            {
-              key: 'spread:cents',
-              group: 'spread',
-              output: 'cents',
-              ownPane: true,
-              plot: 'line',
-              values: spreadBars.map((bar) => bar?.cents ?? null),
-              color: SPREAD_COLOR,
-              lineWidth: 1,
-              visible: true,
-              style: {},
-              displayShift: 0,
-              levels: [],
-              levelFill: null,
-            },
-          ]
-        : equity.lines.length > 0
-          ? [...shownLines, ...equity.lines]
-          : shownLines,
-    [spreadOn, shownLines, spreadBars, equity.lines],
-  );
+  const lines = useMemo((): readonly IndicatorLine[] => {
+    const extra = [...equity.lines, ...lanes.lines];
+    if (spreadOn) {
+      extra.push({
+        key: 'spread:cents',
+        group: 'spread',
+        output: 'cents',
+        ownPane: true,
+        plot: 'line',
+        values: spreadBars.map((bar) => bar?.cents ?? null),
+        color: SPREAD_COLOR,
+        lineWidth: 1,
+        visible: true,
+        style: {},
+        displayShift: 0,
+        levels: [],
+        levelFill: null,
+      });
+    }
+    return extra.length === 0 ? shownLines : [...shownLines, ...extra];
+  }, [spreadOn, shownLines, spreadBars, equity.lines, lanes.lines]);
   // Oscillators get their own pane and a legend at its top; the rest are listed over the price.
   const priceViews = indicators.views.filter((view) => view.spec?.overlay !== false);
   // A small chart folds the lines over the price into one button (UX11).
@@ -1470,6 +1472,16 @@ export const ChartArea = memo(function ChartArea({ slot = 0 }: ChartAreaProps) {
               lines={equity.lines}
               settings={equity.settings}
               index={hoverIndex ?? bars.length - 1}
+            />
+          </div>
+        )}
+        {lanes.legend !== null && paneLayout[LANES_GROUP] !== undefined && (
+          <div className={styles.paneLegend} style={{ top: paneLayout[LANES_GROUP] }}>
+            <LaneLegend
+              lanes={lanes.legend}
+              index={hoverIndex ?? bars.length - 1}
+              decimals={decimals}
+              height={(paneLayout[LANES_BOTTOM] ?? 0) - paneLayout[LANES_GROUP]}
             />
           </div>
         )}

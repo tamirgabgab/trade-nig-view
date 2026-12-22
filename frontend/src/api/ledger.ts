@@ -304,7 +304,7 @@ export const useLedgerSale = (body: LedgerSaleIn | null, settings: unknown) =>
     retry: false, // a refusal is the answer: no sale of before stands in for it while it is asked again
   });
 
-/* RM2 (ADR 0221): the year-end list. It reads; nothing is sold. */
+/* RM2 (ADR 0222): the year-end list. It reads; nothing is sold. */
 export type LedgerYearEnd = Schemas['LedgerYearEnd'];
 export type LedgerHoldingKey = Schemas['LedgerHoldingKey'];
 

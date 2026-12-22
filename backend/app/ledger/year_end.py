@@ -1,4 +1,4 @@
-r"""The year-end list (RM2, ADR 0221): what a sale of a holding at a loss takes off this year's tax.
+r"""The year-end list (RM2, ADR 0222): what a sale of a holding at a loss takes off this year's tax.
 A list to read: nothing is written and nothing is sent.
 
 **A sale's saving** is minus what it adds to its year (``tax.Taxed.added``), alone or with others:

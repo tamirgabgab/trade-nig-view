@@ -25,6 +25,10 @@ bars :math:`\le t` only.
 A new or resumed watcher replays its tail with firing off: it takes the state history gives it,
 and history never fires.
 
+**An edge that does not fire** is *swallowed* (LK9): by the cooldown, or by a symbol that is not
+armed. :func:`step` tells which on request (:class:`Swallowed`), and :func:`fell_short` names the
+true runs that ended before "Held for".
+
 **The tail.** A check reads the newest :func:`tail_bars` bars, not the whole history: twenty times
 the rule's longest look-back (each indicator's warm-up plus its ``ago``, a field's bars), at least
 500 and at most 5000. For a finite window (an SMA) the value on the last bar is exact; a recursive
@@ -37,19 +41,30 @@ registry indicator against its full-history value on its defaults.
 from __future__ import annotations
 
 from collections.abc import Callable, Mapping, Sequence
-from typing import Any, Literal
+from typing import Any, Literal, NamedTuple
 
 import numpy as np
 import numpy.typing as npt
 from pydantic import BaseModel, ConfigDict, Field
 
 from app.analysis.conditions import Condition, evaluate, operand_series
-from app.analysis.expr_eval import Compiled, reaches
+from app.analysis.expr_eval import Compiled, Context, Values, reaches
 from app.analysis.expr_eval import held as held_for
-from app.analysis.screen import FIELDS, REGIMES, condition, indicator_label, latched, operand
+from app.analysis.screen import (
+    FIELDS,
+    REGIMES,
+    Fields,
+    condition,
+    expressions,
+    indicator_label,
+    latched,
+    operand,
+)
+from app.data.trading_calendar import calendar_for
 from app.display import Kind, fmt
-from app.indicators.registry import IndicatorSpec
-from app.models.bars import BarFrame, FloatArray
+from app.indicators.catalog import get_spec
+from app.indicators.registry import IndicatorSpec, ParamValue, resolve_params
+from app.models.bars import BarFrame, FloatArray, Interval
 from app.models.screens import (
     FilterGroup,
     FilterRow,
@@ -59,6 +74,7 @@ from app.models.screens import (
     ScreenOperand,
     ValueKind,
 )
+from app.models.symbols import SymbolInfo
 
 Int8Array = npt.NDArray[np.int8]
 TRUE, FALSE, UNDECIDED = 1, 0, -1
@@ -87,6 +103,71 @@ class WatchState(BaseModel):
         description="A strategy watcher on both sides (NT3): the short entry's own state",
         exclude_if=lambda v: v is None,
     )
+
+
+class Swallowed(NamedTuple):
+    """An edge that did not fire (module docstring)."""
+
+    at: int
+    cool: int  # the cooldown's bars left at it, itself included (0: it was not armed)
+    false_run: int  # the false bars in a row before it
+
+
+class RuleInputs(NamedTuple):
+    """What a rule reads on a symbol's bars, each series computed once."""
+
+    specs: list[IndicatorSpec]
+    params: list[dict[str, ParamValue]]
+    outputs: Sequence[Mapping[str, FloatArray]]  # its indicators', then the fields and expressions
+    exprs: dict[str, Compiled]
+    ctx: Context
+
+
+#: An indicator on the bars, on its own longer interval when one is given.
+Source = Callable[[str, Interval | None, Mapping[str, object]], Mapping[str, FloatArray]]
+
+
+def rule_params(
+    filters: ScreenFilters,
+) -> tuple[list[IndicatorSpec], list[dict[str, ParamValue]]]:
+    """The rule's indicators and the parameters of each, their defaults filled in."""
+    specs = [get_spec(ind.id) for ind in filters.indicators]
+    return specs, [
+        dict(resolve_params(spec, ind.params))
+        for spec, ind in zip(specs, filters.indicators, strict=True)
+    ]
+
+
+def rule_inputs(
+    filters: ScreenFilters,
+    frame: BarFrame,
+    interval: Interval,
+    info: SymbolInfo,
+    source: Source,
+    closes: npt.NDArray[np.int64],
+    now: float,
+    sector: int,
+) -> RuleInputs:
+    """``filters``' indicators, fields and expressions on ``frame`` (``closes``: when its bars
+    close): the daily fields on daily bars, the price alone on any other."""
+
+    def own(spec_id: str, params: Mapping[str, object]) -> Mapping[str, FloatArray]:
+        return source(spec_id, None, params)
+
+    specs, params = rule_params(filters)
+    with np.errstate(all="ignore"):
+        outputs = [
+            source(ind.id, ind.interval, p)
+            for ind, p in zip(filters.indicators, params, strict=True)
+        ]
+        base: Mapping[str, FloatArray] = (
+            Fields(frame, own, closes.astype(np.float64), now, sector, info.has_volume)
+            if interval == Interval.D1
+            else {"price": frame.close.astype(np.float64)}
+        )
+    exprs = expressions(filters, interval)
+    ctx = Context(frame, own, calendar_for(info))
+    return RuleInputs(specs, params, [*outputs, Values(base, exprs, ctx)], exprs, ctx)
 
 
 def tail_bars(lookback: int) -> int:
@@ -142,9 +223,11 @@ def verdicts(
     frame: BarFrame,
     outputs: Sequence[Mapping[str, FloatArray]],
     rows_out: list[Int8Array] | None = None,
+    groups_out: list[Int8Array] | None = None,
 ) -> Int8Array:
     """Every bar's verdict (module docstring); the fields are the last entry of ``outputs``.
-    ``rows_out`` collects each row's own verdicts, in order (NT6's board)."""
+    ``rows_out`` collects each row's own verdicts, in order (NT6's board), ``groups_out`` each
+    group's (LK9's lanes)."""
     fields_at = len(outputs) - 1
     joined: list[Int8Array] = []
     for group in groups:
@@ -160,6 +243,8 @@ def verdicts(
         if rows_out is not None:
             rows_out += rows
         joined.append(_join(group.join, rows))
+    if groups_out is not None:
+        groups_out += joined
     if not joined:
         return np.ones(len(frame), dtype=np.int8)
     return _join("and", joined)
@@ -178,6 +263,22 @@ def bars_short(v: Int8Array, bars: int) -> int | None:
     return bars - run if 0 < run < bars else None
 
 
+def fell_short(v: Int8Array, bars: int) -> list[tuple[int, int]]:
+    """The true runs of ``v`` that ended before ``bars``: (the first bar after it, its bars). Told
+    on the bar that ended it, not on its first: bar ``t`` reads bars up to ``t`` only. A run that
+    began while the rule still held (an undecided bar cut it) is no new edge: not told."""
+    edges = np.diff(np.concatenate(([0], v == TRUE, [0])).astype(np.int8))
+    runs = zip(np.flatnonzero(edges == 1), np.flatnonzero(edges == -1), strict=True)
+    h = holding(v, bars)
+    decided = np.maximum.accumulate(np.where(h == UNDECIDED, -1, np.arange(len(h))))
+    met = (decided >= 0) & (h[decided] == TRUE)  # as :func:`step` keeps it
+    return [
+        (int(end), int(end - at))
+        for at, end in runs
+        if end - at < bars and end < len(v) and not (at > 0 and met[at - 1])
+    ]
+
+
 def step(
     v: Sequence[int] | Int8Array,
     state: WatchState,
@@ -187,11 +288,14 @@ def step(
     rearm_bars: int,
     cooldown: int,
     fire: bool = True,
+    swallowed: list[Swallowed] | None = None,
 ) -> tuple[WatchState, list[int]]:
     """Run the state machine over the verdicts ``v`` (module docstring); the indices that fire
     (none with ``fire`` off: the state is still taken). ``hold``: :func:`holding` of the same bars
-    (None: the rule fires on its first true bar, ``hold`` = ``v``)."""
+    (None: the rule fires on its first true bar, ``hold`` = ``v``). ``swallowed`` collects the
+    edges that did not fire (LK9)."""
     met, armed, run, cool = state.met, state.armed, state.false_run, state.cool
+    before = run  # the newest false bars in a row, kept through the true ones after them
     fired: list[int] = []
     for k, (x, h) in enumerate(zip(v, v if hold is None else hold, strict=True)):
         if x == UNDECIDED:
@@ -201,12 +305,15 @@ def step(
         if h != UNDECIDED:  # an undecided bar inside the held ones: not known to have held yet
             met = bool(h == TRUE)
         run = 0 if x == TRUE else run + 1
+        before = run or before
         if not armed and run >= rearm_bars:
             armed = True
         if edge and cool == 0 and (armed or trigger == "every"):
             if fire:
                 fired.append(k)
             armed, cool = False, cooldown + 1
+        elif edge and swallowed is not None:
+            swallowed.append(Swallowed(k, cool, before))
         cool = max(0, cool - 1)
     new = state.model_copy(update={"met": met, "armed": armed, "false_run": run, "cool": cool})
     return new, fired

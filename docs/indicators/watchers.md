@@ -133,6 +133,11 @@ $6 / 4 = 1.5\sigma$ away; a price 3.10 under its average, with a typical move of
 needs both is blocked by the RSI, and one that needs either waits for the price. It is a distance, not a probability:
 conditions move together, and a condition can turn on one large bar or stay $0.1\sigma$ away for a month.
 
+**Why it fired, or did not** (LK9). The [Logic analyzer](learn:guide-chart#the-logic-analyzer) draws every condition
+as a lane of 1 and 0 under the chart, with the machine above run over all of them: ▲ a firing in the log, △ a bar that
+fires by these rules and is not in the log, × an edge the re-arm, the cooldown or Held for swallowed. In the worked
+example's first line, bar 1 and bar 9 are firings and bar 5 is an × ("re-arm, 1 of 3 false bars in a row").
+
 A muted row still fires and is still logged; only its Telegram messages, the
 follow-up's check-ins and exit included, are held.
 

@@ -1,4 +1,4 @@
-# ADR 0221 — The year-end list, and a loss bought back
+# ADR 0222 — The year-end list, and a loss bought back
 
 - Status: Accepted (2026-12-22)
 - Round: RM2 of Phase RM ([RM_PLAN.md](../RM_PLAN.md), "Answers (2026-12-22, before RM2)"). Extends ADR 0218 (a sale's
@@ -52,7 +52,7 @@ year.
 
 ## How it is checked
 - The oracle: a line's saving is the simulator's, and a sale written in the ledger moves the year by it. The demo day
-  (step 1767) checks the same on the user's own ledger.
+  (step 1773) checks the same on the user's own ledger.
 - Hypothesis: with no loss carried in, holdings that save nothing alone save nothing together, and together never save
   more than the sum. With a carried loss the first is false (two losses may pass it only together), so the list says so
   when it happens.
