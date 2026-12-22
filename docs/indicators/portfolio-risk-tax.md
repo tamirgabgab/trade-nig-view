@@ -83,7 +83,7 @@ $$
 |---|---|---|
 | $L$ | the taxable loss of the units sold at a loss | ₪ |
 | $U$ | those units | units |
-| $B$ | the units bought within the days of Settings › Tax before or after the sale, in any account, and still held after it | units |
+| $B$ | the units bought within the days of Settings › Tax before or after the sale, in any account, and still held after it; not what is left of the purchase being sold | units |
 
 ## Defaults
 

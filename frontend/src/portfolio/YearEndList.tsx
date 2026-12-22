@@ -58,7 +58,9 @@ export function YearEndList({ said = [] }: { said?: string[] }) {
           ) : (
             <Lines data={data} leftOut={leftOut} onChange={setLeftOut} />
           )}
-          {data.nothing.length > 0 && <Nothing rows={data.nothing} />}
+          {data.nothing.length > 0 && (
+            <Nothing rows={data.nothing} counted={data.bought_back !== 'exclude'} />
+          )}
           <p className={styles.note}>
             A list to read, not advice: it names no replacement, and nothing is sold or saved. The
             assessing officer may disregard a sale when improperly lowering tax is one of its main
@@ -190,12 +192,12 @@ function Lines({
           all.saving - all.saving_without >= 0.005 &&
           ` ${ils(all.saving_without)} if the loss at risk is refused.`}
       </p>
-      <LotNotes rows={data.lines} />
+      <LotNotes rows={data.lines} counted={counted} />
     </>
   );
 }
 
-function Nothing({ rows }: { rows: LedgerYearEnd['nothing'] }) {
+function Nothing({ rows, counted }: { rows: LedgerYearEnd['nothing']; counted: boolean }) {
   const name = useAccountNames();
   return (
     <>
@@ -226,27 +228,39 @@ function Nothing({ rows }: { rows: LedgerYearEnd['nothing'] }) {
           ))}
         </tbody>
       </table>
-      <LotNotes rows={rows} />
+      <LotNotes rows={rows} counted={counted} />
     </>
   );
 }
 
-/** The lots at a loss of a holding that also has others: what they alone would save, and what it
- *  takes to sell them. */
-function LotNotes({ rows }: { rows: LedgerYearEnd['lines'] | LedgerYearEnd['nothing'] }) {
+/** The lots at a loss of a holding that also has others: what they alone would save, what it takes
+ *  to sell them, and what of their loss was bought again. */
+function LotNotes({
+  rows,
+  counted,
+}: {
+  rows: LedgerYearEnd['lines'] | LedgerYearEnd['nothing'];
+  counted: boolean;
+}) {
   const name = useAccountNames();
-  const noted = rows.filter((x) => x.lots !== null);
-  if (noted.length === 0) return null;
+  const notes = rows.flatMap(({ account_id, symbol, lots }) =>
+    lots === null ? [] : [{ id: holdingId({ account_id, symbol }), account_id, symbol, lots }],
+  );
+  if (notes.length === 0) return null;
   return (
     <ul className={styles.list}>
-      {noted.map(({ account_id, symbol, lots }) => (
-        <li key={holdingId({ account_id, symbol })}>
-          {symbol} ({name(account_id)}): its {lots?.oldest ? 'oldest' : 'newer'}{' '}
-          {unitsText(lots?.units ?? 0)} units hold a loss of {ils(lots?.loss ?? 0)}. Alone they
-          would save {ils(lots?.saving ?? 0)}
-          {lots?.oldest
+      {notes.map(({ id, account_id, symbol, lots }) => (
+        <li key={id}>
+          {symbol} ({name(account_id)}): its {lots.oldest ? 'oldest' : 'newer'}{' '}
+          {unitsText(lots.units)} units hold a loss of {ils(lots.loss)}. Alone they would save{' '}
+          {ils(lots.saving)}
+          {lots.oldest
             ? ': a sale takes the oldest first, so try that many in the simulator.'
             : ', only if you prove to the assessing officer that they are the ones sold (regulation 5 of 2002); otherwise the oldest are sold first, as in the simulator.'}
+          {lots.at_risk > 0 &&
+            (counted
+              ? ` Loss at risk: ${ils(lots.at_risk)} was bought again near today; without it they save ${ils(lots.saving_without)}.`
+              : ` Another ${ils(lots.at_risk)} was bought again near today and is not counted.`)}
         </li>
       ))}
     </ul>

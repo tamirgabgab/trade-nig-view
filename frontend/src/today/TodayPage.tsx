@@ -11,6 +11,7 @@ import { EventTime } from '../components/EventTime.tsx';
 import { format, plural } from '../components/formatNumber.ts';
 import { goToLink } from '../components/goToLink.ts';
 import { PageHeader } from '../components/PageHeader.tsx';
+import { useNow } from '../components/useNow.ts';
 import planner from '../planner/Planner.module.css';
 import { useYearEnd } from '../portfolio/useYearEnd.ts';
 import { useChartStore } from '../store/chartStore.ts';
@@ -283,7 +284,7 @@ function Blocks({ day }: { day: Today }) {
 /** In December, one line when a sale by its end would lower the year's tax (RM2): how many
  *  holdings and how many days, no amount. */
 function YearEnd() {
-  const december = new Date().getMonth() === 11;
+  const december = useNow(60_000).getMonth() === 11;
   const data = useYearEnd(undefined, december).data;
   if (!december || data === undefined || data.lines.length === 0) return null;
   return (

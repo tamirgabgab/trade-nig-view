@@ -26,6 +26,7 @@ from app.api.ledger_allocation import (
     account_terms,
     indexes,
     not_modelled,
+    risk_note,
     taxed,
 )
 from app.ledger import allocation as alloc
@@ -172,7 +173,7 @@ class Desk:
         ix, self.no_index = indexes(macro, self.today.market, settings.portfolio.tax_base)
         self.ground = taxed(self.today, store, settings, ix)
         self.base = self.ground.base
-        self.day = self.today.days[-1]
+        self.day = self.today.day
         lots = book.run(self.today.txns, self.today.market.rate).holdings
         terms = account_terms(store)
         #: The holdings of the accounts that trade, in the ledger's order.
@@ -265,6 +266,7 @@ def _others(
     others: list[LedgerSaleOther] = []
     no_price: list[str] = []
     no_cost: list[str] = []
+    risky: list[str] = []
     for key, seller in desk.sellers.items():
         # With its account: the same symbol of another account may be in the list.
         holding = f"{key[1]} ({desk.today.names[key[0]]})"
@@ -280,6 +282,8 @@ def _others(
             no_cost.append(holding)
             continue
         owed = desk.taxes(seller, sale, desk.day)
+        if owed.at_risk > 0 and key != sold:  # the sale's own is in its table
+            risky.append(holding)
         others.append(
             LedgerSaleOther(
                 account_id=key[0],
@@ -296,7 +300,7 @@ def _others(
         for why, symbols in (("No price", no_price), ("A lot has no shekel cost", no_cost))
         if symbols
     ]
-    return others, left_out
+    return others, left_out + risk_note(risky, desk.ground.backs.rule)
 
 
 @router.post("/sale", response_model=LedgerSale)
@@ -391,6 +395,7 @@ def if_sold(
     after it. A fund and a holding with no price stay at their whole value, and are listed."""
     desk = Desk(store, universe, service, macro, settings)
     lines: list[LedgerIfSoldLine] = []
+    risky: list[str] = []
     desk.need_dollars()
     everything: list[tuple[Seller, Sale]] = []
     partly: set[str] = set()
@@ -404,6 +409,9 @@ def if_sold(
         if not whole_tax:
             partly.add(key[1])
         cost = seller.held.cost_ils
+        owed = desk.taxes(seller, sale, desk.day)
+        if whole_tax and owed.at_risk > 0:
+            risky.append(key[1])
         lines.append(
             LedgerIfSoldLine(
                 account_id=key[0],
@@ -411,12 +419,12 @@ def if_sold(
                 value=line.value,
                 gain=None if cost is None else line.value - cost,
                 fee=sale.fee_ils,
-                tax=desk.taxes(seller, sale, desk.day).tax if whole_tax else None,
+                tax=owed.tax if whole_tax else None,
             )
         )
     value = sum(p.value for p in desk.today.lines)
     fees = sum(x.fee for x in lines)
-    owed = desk.base.added(desk.day.year, desk.counted(everything, desk.day).sold).tax
+    together = desk.base.added(desk.day.year, desk.counted(everything, desk.day).sold).tax
     whole = [f"{s} (no price)" for (_, s), p in desk.lines.items() if p.price is None]
     funds = {
         p.account_id
@@ -424,12 +432,17 @@ def if_sold(
         if not p.tradable and (p.account_id, p.symbol) not in desk.lines
     }
     whole += sorted(desk.today.names[a] for a in funds)
-    warnings = [*desk.today.warnings, *desk.no_index, *no_cost(partly)]
+    warnings = [
+        *desk.today.warnings,
+        *desk.no_index,
+        *no_cost(partly),
+        *risk_note(risky, desk.ground.backs.rule),
+    ]
     return LedgerIfSold(
         value=value,
         fees=fees,
-        tax=owed,
-        after_tax=value - fees - max(owed, 0.0),
+        tax=together,
+        after_tax=value - fees - max(together, 0.0),
         holdings=lines,
         whole=whole,
         not_modelled=not_modelled(desk.base),

@@ -6,16 +6,16 @@ are the user's own caution (Settings > Tax, 7 at first), and so is what is done 
 (``Rule``).
 
 **The units bought again.** For a piece of :math:`u` units sold on day :math:`D` at a loss, and the
-units :math:`b_d` of its symbol bought on day :math:`d` in any real account,
+units :math:`b_p` of each purchase :math:`p` of its symbol (a day's buys in one real account),
 
 .. math::
-    r = \sum_{|d - D| \le n,\ d \ne d_{\text{buy}}} \max(b_d - s_d - m_d,\ 0), \qquad
+    r = \sum_{|d_p - D| \le n,\ p \ne p_{\text{own}}} \max(b_p - s_p - m_p,\ 0), \qquad
     \text{share} = \min(r / u,\ 1)
 
-with :math:`s_d` the units of day :math:`d`'s lots already sold by the end of day :math:`D` (a
-lot bought and sold inside the days replaces nothing), and :math:`m_d` the ones an earlier loss was
-matched with: a unit bought replaces one unit sold. The piece's own buy day is out: what is left of
-the same purchase was not bought *again*. The **loss at risk** is the share of the piece's loss.
+with :math:`s_p` the units of the purchase already sold by the end of day :math:`D` (a lot bought
+and sold inside the days replaces nothing), and :math:`m_p` the ones an earlier loss was matched
+with: a unit bought replaces one unit sold. The piece's own purchase is out: what is left of it was
+not bought *again*. The **loss at risk** is the share of the piece's loss.
 
 A sale tried out today knows the buys until today, not a later one.
 """
@@ -26,6 +26,7 @@ from collections import defaultdict
 from collections.abc import Iterable, Sequence
 from dataclasses import dataclass, field
 from datetime import date, timedelta
+from itertools import groupby
 from typing import Literal
 
 from app.ledger.book import Piece, Txn
@@ -66,12 +67,15 @@ class Counted:
     sold: list[Sold]
     #: With no loss at risk counted.
     without: list[Sold]
-    #: Each loss at risk: its sale's day and its shekels, above 0 (none under ``count``).
-    risks: list[tuple[date, float]]
+    #: With every loss counted.
+    whole: list[Sold]
+    #: Each loss at risk: its symbol, its sale's day and its shekels, above 0 (none under
+    #: ``count``).
+    risks: list[tuple[str, date, float]]
 
     @property
     def at_risk(self) -> float:
-        return sum(loss for _, loss in self.risks)
+        return sum(loss for _, _, loss in self.risks)
 
 
 @dataclass(frozen=True)
@@ -81,58 +85,70 @@ class BuyBacks:
     txns: Iterable[Txn]
     rule: Rule
     days: int
-    _bought: dict[tuple[str, date], float] = field(init=False, repr=False)
+    #: The units of each account's buys of a symbol on a day.
+    _bought: dict[tuple[str, date], dict[int, float]] = field(init=False, repr=False)
 
     def __post_init__(self) -> None:
-        bought: dict[tuple[str, date], float] = defaultdict(float)
-        for t in self.txns:
+        bought: dict[tuple[str, date], dict[int, float]] = defaultdict(lambda: defaultdict(float))
+        for t in sorted(self.txns, key=lambda t: t.account_id):
             if t.kind in {"buy", "opening_lot"}:
-                bought[t.symbol or "", t.day] += t.units or 0.0
+                bought[t.symbol or "", t.day][t.account_id] += t.units or 0.0
         object.__setattr__(self, "_bought", dict(bought))
 
     def shares(self, rows: Sequence[Row]) -> list[float]:
         """Of each row's units, the share bought again (module docstring), in the sales' order."""
-        # shortcut: units are as traded, so a split inside the days is not adjusted for.
+        # shortcut: units are as traded, so a split inside the days is not adjusted for; and the
+        # ledger has no hours, so units bought again on their lot's own day, in its account, are
+        # that lot's.
         out = [0.0] * len(rows)
-        matched: dict[tuple[str, date], float] = defaultdict(float)
-        for i in sorted(range(len(rows)), key=lambda i: rows[i].piece.day):
-            p = rows[i].piece
-            if rows[i].exempt or (rows[i].taxable or 0.0) > -AGORA:
-                continue
-            left = p.units
-            for k in range(-self.days, self.days + 1):
-                key = (p.symbol, p.day + timedelta(days=k))
-                if key not in self._bought or key[1] == p.buy_day:
+        spent: dict[tuple[str, date, int], float] = defaultdict(float)  # sold, or matched
+        order = sorted(range(len(rows)), key=lambda i: rows[i].piece.day)
+        for _, sales in groupby(order, key=lambda i: rows[i].piece.day):
+            same_day = list(sales)
+            for i in same_day:
+                p = rows[i].piece
+                spent[p.symbol, p.buy_day, p.account_id] += p.units
+            for i in same_day:
+                if rows[i].exempt or (rows[i].taxable or 0.0) > -AGORA:
                     continue
-                gone = sum(
-                    q.piece.units
-                    for q in rows
-                    if (q.piece.symbol, q.piece.buy_day) == key and q.piece.day <= p.day
-                )
-                take = min(left, max(self._bought[key] - gone - matched[key], 0.0))
-                matched[key] += take
-                left -= take
-            out[i] = 1.0 - left / p.units
+                p = rows[i].piece
+                left = p.units
+                for k in range(-self.days, self.days + 1):
+                    day = p.day + timedelta(days=k)
+                    for account, units in self._bought.get((p.symbol, day), {}).items():
+                        if (day, account) == (p.buy_day, p.account_id):
+                            continue
+                        purchase = (p.symbol, day, account)
+                        take = min(left, max(units - spent[purchase], 0.0))
+                        spent[purchase] += take
+                        left -= take
+                out[i] = 1.0 - left / p.units
         return out
 
     def counted(self, rows: Sequence[Row], before: Sequence[Row] = ()) -> Counted:
-        """``rows`` for the tax, the sales of ``before`` made as well."""
+        """``rows`` for the tax, the sales of ``before`` made as well. When a loss of ``before``
+        is not counted and ``rows`` sell the units that had replaced it, it counts again: it is
+        then in the answer too, so the year moves as if ``rows`` were written in the ledger."""
+        if self.rule == "count":
+            whole = [(r.piece.day, r.taxable, r.abroad) for r in rows if not r.exempt]
+            return Counted(whole, whole, whole, [])
         symbols = {r.piece.symbol for r in rows}
         earlier = [r for r in before if r.piece.symbol in symbols]
-        shares = (
-            [0.0] * len(rows)
-            if self.rule == "count"
-            else self.shares([*earlier, *rows])[len(earlier) :]
-        )
+        shares = self.shares([*earlier, *rows])
         whole: list[Sold] = []
         without: list[Sold] = []
-        risks: list[tuple[date, float]] = []
-        for r, share in zip(rows, shares, strict=True):
+        risks: list[tuple[str, date, float]] = []
+        if self.rule == "exclude":
+            for r, was, now in zip(earlier, self.shares(earlier), shares, strict=False):
+                if now < was and r.taxable is not None:
+                    whole.append((r.piece.day, r.taxable * (was - now), r.abroad))
+            without += whole
+        for r, share in zip(rows, shares[len(earlier) :], strict=True):
             if r.exempt:
                 continue
             day, value = r.piece.day, r.taxable
             whole.append((day, value, r.abroad))
             without.append((day, value if value is None else value * (1.0 - share), r.abroad))
             if value is not None and share > 0.0:
-                risks.append((day, -value * share))
-        return Counted(without if self.rule == "exclude" else whole, without, risks)
+                risks.append((r.piece.symbol, day, -value * share))
+        return Counted(without if self.rule == "exclude" else whole, without, whole, risks)

@@ -17314,6 +17314,16 @@ export interface components {
              * @description A sale of a part takes them first; false: only if you prove to the assessing officer that they are the ones sold (regulation 5 of 2002)
              */
             oldest: boolean;
+            /**
+             * At Risk
+             * @description Of the loss, what was bought again near today
+             */
+            at_risk: number;
+            /**
+             * Saving Without
+             * @description `saving` if no loss at risk counted
+             */
+            saving_without: number;
         };
         /** LedgerLot */
         LedgerLot: {

@@ -135,7 +135,8 @@ test('a loss at risk says what it saves if it is refused, or that it is not coun
 });
 
 test('the lots at a loss are a note: the newer need a proof, the oldest a part of the holding', async () => {
-  const lots = { units: 4, loss: 900, saving: 225, oldest: false };
+  const clean = { at_risk: 0, saving_without: 225 };
+  const lots = { units: 4, loss: 900, saving: 225, oldest: false, ...clean };
   const held = { account_id: 1, fall: -50, reason: 'In profit as a whole' };
   list = {
     ...LIST,
@@ -152,8 +153,24 @@ test('the lots at a loss are a note: the newer need a proof, the oldest a part o
   const notes = screen.getAllByRole('listitem').map((x) => x.textContent);
   expect(notes[0]).toMatch(/NEWER \(Bank\): its newer 4 units .* only if you prove/);
   expect(notes[1]).toMatch(/OLDER \(Bank\): its oldest 4 units .* in the simulator\.$/);
+  expect(notes.join()).not.toContain('bought again');
   expect(screen.getByText(/^No holding would lower 2026's tax by ₪100\.00/)).toBeInTheDocument();
   expect(screen.getByText(/^Today is 31 December\./)).toHaveTextContent('settle only in January');
+});
+
+test('lots bought again near today say so too', async () => {
+  const lots = { units: 4, loss: 900, saving: 225, oldest: true, at_risk: 600, saving_without: 75 };
+  list = { ...LIST, lines: [{ ...LINE, lots }], nothing: [] };
+  const { unmount } = renderWithQuery(<YearEndList />);
+  expect(await screen.findByRole('listitem')).toHaveTextContent(
+    'Loss at risk: ₪600.00 was bought again near today; without it they save ₪75.00.',
+  );
+  unmount();
+  list = { ...list, bought_back: 'exclude' };
+  renderWithQuery(<YearEndList />);
+  expect(await screen.findByRole('listitem')).toHaveTextContent(
+    'Another ₪600.00 was bought again near today and is not counted.',
+  );
 });
 
 test('a refusal is said at once, with no list', async () => {

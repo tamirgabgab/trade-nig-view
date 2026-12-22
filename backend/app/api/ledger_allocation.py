@@ -10,11 +10,12 @@ switch on.
 from __future__ import annotations
 
 from collections import defaultdict
-from collections.abc import Sequence
+from collections.abc import Iterable, Sequence
 from dataclasses import asdict, dataclass, replace
-from datetime import UTC, date, datetime, timedelta
+from datetime import date, datetime, timedelta
 from http import HTTPStatus
 from typing import Annotated, Literal, cast
+from zoneinfo import ZoneInfo
 
 import numpy as np
 from fastapi import APIRouter, Depends, Path, Query, Request, Response
@@ -318,6 +319,11 @@ def _trades(account: perf.Account, txns: list[book.Txn]) -> bool:
     return not perf.by_balances(account, mine) and (own or any(t.kind in book.TRADES for t in mine))
 
 
+def israel_today() -> date:
+    """The date in Israel, whose tax year it is: UTC's is a day behind for its first hours."""
+    return datetime.now(ZoneInfo("Asia/Jerusalem")).date()
+
+
 class Today:
     """The real accounts' positions on the last day, and what they were built from."""
 
@@ -329,8 +335,9 @@ class Today:
         real = {a.id for a in self.accounts.values() if not a.model}
         self.txns = [t for t in store.transactions() if t.account_id in real]
         self.universe = universe
-        # a day typed in Israel can be UTC's tomorrow: the calendar reaches the latest one
-        end = max([datetime.now(UTC).date(), *(t.day for t in self.txns)])
+        #: The day a sale tried out is made on, and whose tax year it is in.
+        self.day = israel_today()
+        end = max([self.day, *(t.day for t in self.txns)])  # a day typed ahead is reached too
         self.days = perf.calendar(min((t.day for t in self.txns), default=end), end)
         self.market: Market = market(store, universe, service, macro, self.days)
         chosen = perf.accounts_of(self.accounts, None)
@@ -389,6 +396,16 @@ def indexes(macro: MacroService, m: Market, base: tax.TaxBase) -> tuple[tax.Inde
     except DataUnavailableError as exc:
         return tax.Indexes(m.rate, None, base), [f"No CPI ({exc.detail}): shekel gains nominal"]
     return tax.Indexes(m.rate, cpi, base), []
+
+
+def risk_note(symbols: Iterable[str], rule: bb.Rule) -> list[str]:
+    """Names the ``symbols`` whose sale's loss was bought again near it, where a table has no
+    column for it."""
+    names = ", ".join(sorted(set(symbols)))
+    done = "at risk: the assessing officer may refuse it" if rule == "mark" else "not counted"
+    return [f"{names}: bought again near today, so its loss is {done} (Settings > Tax)"] * bool(
+        names
+    )
 
 
 def bought_back(settings: AppSettings) -> bb.Rule:
@@ -453,7 +470,7 @@ def taxed(today: Today, store: LedgerStore, settings: AppSettings, ix: tax.Index
             gains_rate=s.gains_tax_pct / 100,
             dividend_rate=dividend_rate,
             rules=s.losses.rules(),
-            income=tax.Income(income, today.days[-1].year) if income > 0 else None,
+            income=tax.Income(income, today.day.year) if income > 0 else None,
         ),
         known,
         rows,
@@ -550,11 +567,14 @@ def rebalancing_plan(
     s = settings.portfolio
     ix, warnings = indexes(macro, today.market, s.tax_base)
     ground = taxed(today, store, settings, ix)
-    day = today.days[-1]
+    day = today.day
+    risky: set[str] = set()
 
     def added(pieces: Sequence[alloc.SoldPiece]) -> float:
-        sold = ground.counted([ground.row(p, v) for p, v in pieces]).sold
-        return ground.base.added(day.year, sold).tax
+        counted = ground.counted([ground.row(p, v) for p, v in pieces])
+        risky.clear()  # each call has all the sales so far: the last one has the plan's
+        risky.update(symbol for symbol, _, _ in counted.risks)
+        return ground.base.added(day.year, counted.sold).tax
 
     rules = alloc.Rules(
         s.min_trade_ils,
@@ -598,7 +618,8 @@ def rebalancing_plan(
         unfilled=[LedgerUnfilled(group=g, missing=v) for g, v in got.unfilled],
         before=[_group(g) for g in got.before],
         after=[_group(g) for g in got.after],
-        warnings=[*warnings, *got.warnings],  # today's are the allocation's
+        # today's are the allocation's
+        warnings=[*warnings, *got.warnings, *risk_note(risky, ground.backs.rule)],
     )
 
 
@@ -683,7 +704,7 @@ def portfolio_income(
     # The same years with no loss at risk counted, for what each would then owe.
     without = replace(base, pieces=ground.recorded.without).years(today.days[-1].year)
     risks: dict[int, float] = defaultdict(float)
-    for day, loss in ground.recorded.risks:
+    for _, day, loss in ground.recorded.risks:
         risks[day.year] += loss
     expected, not_covered = _expected(today, calendar, refresher if fetch else None)
     return LedgerIncome(

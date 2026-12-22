@@ -130,14 +130,16 @@ describe('SettingsDialog (DEF0)', () => {
   it('Tax resets its own choices only; Planner and Portfolio leave them (RM0)', () => {
     const { planner, portfolio, set } = useSettingsStore.getState();
     const mine = { gains_tax_pct: 30, losses: LOSS_MODES.lenient };
+    const tax = {
+      tax_base: 'nominal',
+      yearly_income_ils: 300_000,
+      bought_back: 'exclude',
+      bought_back_days: 30,
+      min_saving_ils: 500,
+    } as const;
     set({
       planner: { ...planner, ...mine, worlds: 700 },
-      portfolio: {
-        ...portfolio,
-        tax_base: 'nominal',
-        yearly_income_ils: 300_000,
-        min_trade_ils: 5_000,
-      },
+      portfolio: { ...portfolio, ...tax, min_trade_ils: 5_000 },
     });
     renderWithQuery(<SettingsDialog />);
     const reset = (tab: string) => {
@@ -146,16 +148,11 @@ describe('SettingsDialog (DEF0)', () => {
       return useSettingsStore.getState();
     };
     expect(reset('Planner').planner).toEqual({ ...planner, ...mine });
-    expect(reset('Portfolio').portfolio).toEqual({
-      ...portfolio,
-      tax_base: 'nominal',
-      yearly_income_ils: 300_000,
-    });
+    expect(reset('Portfolio').portfolio).toEqual({ ...portfolio, ...tax });
     set({ planner: { ...planner, ...mine, worlds: 700 } });
     const after = reset('Tax');
     expect(after.planner).toEqual({ ...planner, worlds: 700 });
-    expect(after.portfolio.tax_base).toBe('law');
-    expect(after.portfolio.yearly_income_ils).toBe(0);
+    expect(after.portfolio).toEqual(portfolio);
   });
 
   it('under Ask before: Always, a reset asks first; Cancel keeps the settings (DEF3)', () => {

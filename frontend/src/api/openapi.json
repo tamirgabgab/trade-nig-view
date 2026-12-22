@@ -41321,6 +41321,16 @@
             "type": "boolean",
             "title": "Oldest",
             "description": "A sale of a part takes them first; false: only if you prove to the assessing officer that they are the ones sold (regulation 5 of 2002)"
+          },
+          "at_risk": {
+            "type": "number",
+            "title": "At Risk",
+            "description": "Of the loss, what was bought again near today"
+          },
+          "saving_without": {
+            "type": "number",
+            "title": "Saving Without",
+            "description": "`saving` if no loss at risk counted"
           }
         },
         "type": "object",
@@ -41328,7 +41338,9 @@
           "units",
           "loss",
           "saving",
-          "oldest"
+          "oldest",
+          "at_risk",
+          "saving_without"
         ],
         "title": "LedgerLosingLots",
         "description": "The lots at a loss of a holding that also has others, sold alone."

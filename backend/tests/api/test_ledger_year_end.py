@@ -3,18 +3,19 @@ written in the ledger, why a holding that is down saves nothing, and a loss boug
 
 from __future__ import annotations
 
-from datetime import UTC, date, datetime, timedelta
+from datetime import UTC, date, datetime, timedelta, tzinfo
 from typing import Any
 
 import numpy as np
 import pytest
 from fastapi.testclient import TestClient
 
+from app.api.ledger_allocation import israel_today
 from app.errors import DataUnavailableError
 from app.ledger.year_end import days_left, safe_day
 from app.planner.data import FxSeries
 
-TODAY = datetime.now(UTC).date()
+TODAY = israel_today()
 OLD = "2025-03-03"
 
 
@@ -176,7 +177,11 @@ def test_why_a_holding_that_is_down_saves_nothing(client: TestClient, account: i
 def _rates(monkeypatch: pytest.MonkeyPatch, *rates: tuple[date, float]) -> None:
     days = np.array([(d - date(1970, 1, 1)).days for d, _ in rates], dtype=np.int64)
     fx = FxSeries(days, np.array([r for _, r in rates]), None, (), "official")
-    monkeypatch.setattr("app.api.ledger_performance.official_usd_ils", lambda _: fx)
+
+    def official(_: object) -> FxSeries:
+        return fx
+
+    monkeypatch.setattr("app.api.ledger_performance.official_usd_ils", official)
 
 
 def test_a_fall_of_the_dollar_alone_is_not_a_loss_by_the_law(
@@ -312,6 +317,155 @@ def test_a_loss_bought_back_whole_saves_nothing_when_it_is_not_counted(
         "LOSSA": "Bought again near today: ₪12,008.00 of its loss is not counted (Settings > Tax)"
     }
     assert [x["symbol"] for x in got["lines"]] == ["LOSSB"]
+
+
+def test_a_small_buy_back_does_not_hide_the_real_reason(client: TestClient) -> None:
+    """No gain this year: the one unit bought again is not why the loss saves nothing."""
+    _settings(client, tax_base="nominal", bought_back="exclude")
+    a, other = _account(client), _account(client, name="B")
+    _hold(client, a, "LOSSA", 20_000, 80)
+    _add(client, other, TODAY, kind="buy", symbol="LOSSA", units=1, amount=80)
+    assert _why(_list(client))["LOSSA"].startswith("Nothing left in ")
+
+
+def test_a_holding_up_as_a_whole_says_so_with_a_lot_bought_again(
+    client: TestClient, account: int
+) -> None:
+    """An old lot down 5,000 and a newer one up 8,000, and 100 units bought in another account."""
+    _hold(client, account, "MIXED", 13_000, 80)
+    _add(client, account, "2025-05-05", kind="buy", symbol="MIXED", units=100, amount=0.01)
+    other = _account(client, name="B")
+    _add(client, other, TODAY, kind="buy", symbol="MIXED", units=100, amount=8000)
+    row = next(x for x in _list(client)["nothing"] if x["symbol"] == "MIXED")
+    assert row["reason"] == "In profit as a whole"
+    lots = row["lots"]
+    assert (lots["loss"], lots["at_risk"]) == (pytest.approx(5008), pytest.approx(5008))
+    assert (lots["saving"], lots["saving_without"]) == (pytest.approx(1252), 0)
+    _settings(client, bought_back="exclude")
+    assert "MIXED" not in _why(_list(client))  # up, and no lot of it saves
+
+
+def test_the_oldest_lots_alone_leave_the_new_ones_as_a_buy_back(
+    client: TestClient, account: int
+) -> None:
+    """Sold whole nothing replaces the loss; sold alone, the units of three days ago do."""
+    _hold(client, account, "AGAIN", 20_000, 80)
+    recent = {"kind": "buy", "symbol": "AGAIN", "units": 100, "amount": 7_000}
+    _add(client, account, TODAY - timedelta(days=3), **recent)
+    got = next(x for x in _list(client)["lines"] if x["symbol"] == "AGAIN")
+    assert got["at_risk"] == 0
+    lots = got["lots"]
+    assert (lots["oldest"], lots["at_risk"]) == (True, pytest.approx(lots["loss"]))
+    alone = _sale(client, account, "AGAIN", 100)["now"]
+    assert alone["at_risk"] == pytest.approx(lots["at_risk"])
+    assert (alone["tax"], alone["tax_without"]) == (pytest.approx(-lots["saving"]), 0)
+
+
+def test_a_tax_that_is_not_known_is_not_in_what_saves_together(
+    client: TestClient, account: int
+) -> None:
+    usd = {"kind": "buy", "currency": "USD", "symbol": "HALF", "units": 100}
+    _add(client, account, "1950-01-03", amount=90_000, **usd)
+    _add(client, account, OLD, amount=90_000, **usd)
+    client.put("/api/ledger/prices/HALF", json={"day": str(TODAY), "price": 1})
+    _settings(client, min_saving_ils=1_000_000)
+    got = _list(client)
+    assert _why(got)["HALF"] == "A lot has no shekel cost, so its loss is not known"
+    assert not [w for w in got["warnings"] if "HALF" in w and "together" in w]
+    assert not [w for w in got["warnings"] if w.startswith("Each alone") and "HALF" in w]
+
+
+def test_strict_simulates_what_the_ledger_then_says(client: TestClient, account: int) -> None:
+    """LOSSA sold today at a loss, not counted for the 100 units of three days ago. Selling those
+    too leaves nothing that replaced it: the loss counts again, simulated and written."""
+    _settings(client, bought_back="exclude")
+    other = _account(client, name="B")
+    recent = {"kind": "buy", "symbol": "LOSSA", "units": 100, "amount": 8000}
+    _add(client, other, TODAY - timedelta(days=3), **recent)
+    sold = {"kind": "sell", "symbol": "LOSSA", "units": 100, "amount": 8000}
+    _add(client, account, TODAY, **sold)
+    before = _years(client)[TODAY.year]
+    assert before["at_risk"] == pytest.approx(12_000)
+    got = _sale(client, other, "LOSSA")["now"]
+    assert got["tax"] == pytest.approx(-3000)
+    _add(client, other, TODAY, **sold)
+    after = _years(client)[TODAY.year]
+    assert after["tax"] - before["tax"] == pytest.approx(got["tax"])
+    assert after["at_risk"] == 0
+
+
+@pytest.mark.parametrize(("rule", "done"), [("mark", "at risk"), ("exclude", "not counted")])
+def test_the_other_tables_name_a_loss_bought_back(
+    client: TestClient, account: int, rule: str, done: str
+) -> None:
+    """The value if sold, the plan and the same money from each holding have no column for it."""
+    _settings(client, bought_back=rule)
+    other = _account(client, name="B")
+    _add(client, other, TODAY, kind="buy", symbol="LOSSA", units=100, amount=8000)
+
+    def notes(got: Any) -> list[str]:
+        return [w for w in got["warnings"] if "bought again near today" in w]
+
+    def note(name: str) -> str:
+        return f"{name}: bought again near today, so its loss is {done}"
+
+    assert [w.startswith(note("LOSSA")) for w in notes(client.get("/api/ledger/if-sold").json())]
+    ask = {"account_id": account, "symbol": "LOSSB", "net": 1000}
+    others = client.post("/api/ledger/sale", json=ask).json()
+    assert [w.startswith(note("LOSSA (A)")) for w in notes(others)] == [True]
+    # 1% of the total keeps some of B's units, which replace the ones A sells.
+    client.put("/api/ledger/targets/holding", json={"weights": {"WIN": 99, "LOSSA": 1}})
+    plan = client.post("/api/ledger/plan", json={"dimension": "holding", "mode": "with_sales"})
+    assert plan.status_code == 200, plan.text
+    assert [w.startswith(note("LOSSA")) for w in notes(plan.json())] == [True]
+    _settings(client, bought_back="count")
+    assert notes(client.get("/api/ledger/if-sold").json()) == []
+
+
+def test_a_plan_that_sells_the_fund_too_leaves_no_loss_bought_back(
+    client: TestClient, account: int
+) -> None:
+    """The fund's 100 units of LOSSA are the ones bought again, and the plan sells them first."""
+    _settings(client, bought_back="exclude")
+    fund = _account(client, "study_fund", "Fund")
+    _add(client, fund, OLD, kind="deposit", amount=50_000)
+    _add(client, fund, TODAY, kind="buy", symbol="LOSSA", units=100, amount=8000)
+    client.put("/api/ledger/targets/holding", json={"weights": {"WIN": 100}})
+    plan = client.post("/api/ledger/plan", json={"dimension": "holding", "mode": "with_sales"})
+    assert plan.status_code == 200, plan.text
+    got = plan.json()
+    sales = [t for t in got["trades"] if t["symbol"] == "LOSSA" and t["side"] == "sell"]
+    assert [(t["account_id"], t["units"]) for t in sales] == [(fund, 100), (account, 100)]
+    assert sales[1]["tax"] == pytest.approx(-3002)
+    assert not [w for w in got["warnings"] if "bought again near today" in w]
+
+
+@pytest.mark.parametrize(
+    ("utc", "year", "left", "late"),
+    [
+        (datetime(2026, 12, 30, 12, tzinfo=UTC), 2026, 1, False),
+        (datetime(2026, 12, 31, 21, 59, tzinfo=UTC), 2026, 0, True),
+        (datetime(2026, 12, 31, 22, 30, tzinfo=UTC), 2027, 364, False),  # 00:30 in Israel
+    ],
+)
+def test_the_tax_year_is_israels_date_whatever_is_typed_ahead(
+    client: TestClient,
+    monkeypatch: pytest.MonkeyPatch,
+    utc: datetime,
+    year: int,
+    left: int,
+    late: bool,
+) -> None:
+    class Clock(datetime):
+        @classmethod
+        def now(cls, tz: tzinfo | None = None) -> datetime:
+            return utc.astimezone(tz)
+
+    monkeypatch.setattr("app.api.ledger_allocation.datetime", Clock)
+    a = _account(client)
+    _add(client, a, "2027-03-01", kind="deposit", amount=1000)  # typed ahead
+    got = _list(client)
+    assert (got["year"], got["days_left"], got["late"]) == (year, left, late)
 
 
 def test_a_recorded_loss_bought_back_moves_its_year_only_when_the_user_says_so(

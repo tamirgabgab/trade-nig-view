@@ -521,7 +521,8 @@ async function walkPortfolio(page: Page, collect: Collect): Promise<void> {
     await account.getByRole('textbox', { name: 'Name' }).fill('Pension');
     await account.getByRole('combobox', { name: 'Kind' }).selectOption('pension');
     await account.getByRole('button', { name: 'Add account' }).click();
-    // A new account is the one shown: back to the seeded one.
+    // A new account is the one shown once its dialog closes: back to the seeded one.
+    await account.waitFor({ state: 'hidden' });
     await region
       .getByRole('combobox', { name: 'Account' })
       .selectOption({ label: 'Brokerage (Brokerage, ILS)' });

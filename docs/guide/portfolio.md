@@ -286,12 +286,14 @@ sells and saves nothing.
 - **Loss at risk:** units of the symbol were bought within 7 days before the sale, in any of your accounts, and the
   assessing officer may refuse the loss. The line says how much of it, and the saving without it. A purchase in the days
   after the sale counts too, which no list can know today. Whether such a loss counts, and how many days, is **A loss
-  bought back** in Settings › Tax; the years' table then has an **At risk** (or **Not counted**) column.
+  bought back** in Settings › Tax; the years' table then has an **At risk** (or **Not counted**) column. The value if
+  sold, the rebalancing plan and **The same money from each holding** name such symbols in a warning.
 - **Down, but no tax saved:** the holdings below their cost that are not in the list, each with its reason. A dollar
   share that fell only because the dollar did is not a loss by the law; and a year with no gain and no dividend to set a
   loss against has nothing to save.
 - **Which units are sold:** the oldest first (regulation 5 of 2002). When only the newer units hold a loss, a note says
-  what they alone would save, and that you would have to prove to the assessing officer that they are the ones sold.
+  what they alone would save, and that you would have to prove to the assessing officer that they are the ones sold. The
+  note says too how much of their loss was bought again: the units you keep may be the ones that replace them.
 - **The last days:** the year is the trade's day's. A sale after the date shown may settle only in January; no official
   text was found on which of the two days decides, so ask your bank which year it reports.
 

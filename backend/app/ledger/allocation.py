@@ -552,7 +552,10 @@ def plan(  # noqa: PLR0912, PLR0915 - the module docstring's four steps, in orde
                         out.dropped.append(replace(t, reason=reason))
                         continue
                     want -= t.gross_ils
-                    if not terms_of(p.account_id).exempt:
+                    if terms_of(p.account_id).exempt:
+                        # Untaxed, but these units no longer replace a loss (``bought_back``).
+                        taxed += [(piece, 0.0) for piece, _ in pieces]
+                    else:
                         taxed += pieces
                         t.tax = rules.added(taxed) - owed
                         owed += t.tax

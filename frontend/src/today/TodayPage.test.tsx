@@ -1,4 +1,4 @@
-import { screen, waitFor } from '@testing-library/react';
+import { act, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 
 import { emptyToday, renderWithQuery, stubApi } from '../test/render.tsx';
@@ -110,7 +110,7 @@ describe('the year-end line (RM2)', () => {
   let lists = 0;
   beforeEach(() => {
     lists = 0;
-    vi.useFakeTimers({ toFake: ['Date'] });
+    vi.useFakeTimers({ toFake: ['Date', 'setInterval', 'clearInterval'] });
   });
   afterEach(() => {
     vi.useRealTimers();
@@ -150,6 +150,28 @@ describe('the year-end line (RM2)', () => {
   test('31 December is the last day', async () => {
     await show('2026-12-31', 0, [{}]);
     expect(await screen.findByText(/: the last day$/)).toHaveTextContent(/^1 holding at a loss/);
+  });
+
+  test('a page left open is asked again when the day turns, and only then', async () => {
+    await show('2026-12-30', 1, [{}]);
+    expect(await screen.findByText(/: 1 day left$/)).toBeInTheDocument();
+    const minute = () => {
+      act(() => {
+        vi.advanceTimersByTime(60_000);
+      });
+    };
+    minute();
+    expect(lists).toBe(1);
+    vi.setSystemTime(new Date('2026-12-31T00:00:30'));
+    minute();
+    // vi's: the page's own waitFor polls with the interval that is faked here.
+    await vi.waitFor(() => {
+      expect(lists).toBe(2);
+    });
+    vi.setSystemTime(new Date('2027-01-01T00:00:30'));
+    minute();
+    expect(screen.queryByText(/lower this year's tax/)).toBeNull();
+    expect(lists).toBe(2);
   });
 
   test('with nothing to save there is no line', async () => {

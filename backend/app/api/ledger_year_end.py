@@ -19,6 +19,7 @@ from app.display import fmt
 from app.ledger import bought_back as bb
 from app.ledger.bought_back import AGORA
 from app.ledger.sale import Sale, Seller
+from app.ledger.tax import Sold
 from app.ledger.year_end import Saved, days_left, losing_lots, safe_day, saved
 
 router = APIRouter(prefix="/ledger", tags=["ledger"])
@@ -51,6 +52,8 @@ class LedgerLosingLots(BaseModel):
         description="A sale of a part takes them first; false: only if you prove to the assessing "
         "officer that they are the ones sold (regulation 5 of 2002)"
     )
+    at_risk: float = Field(description="Of the loss, what was bought again near today")
+    saving_without: float = Field(description="`saving` if no loss at risk counted")
 
 
 class LedgerYearEndLine(BaseModel):
@@ -122,7 +125,10 @@ class _Holding:
             cost = seller.held.cost * (seller.rate if seller.currency == "USD" else 1.0)
         self.fall = cost - sale.gross_ils
         self.counted = desk.counted([(seller, sale)], desk.day)
-        self.saved = saved(desk.base, desk.day.year, self.counted.sold)
+        self.saved = self.does(self.counted.sold)
+
+    def does(self, sold: list[Sold]) -> Saved:
+        return saved(self.desk.base, self.desk.day.year, sold)
 
     def enough(self, got: Saved, sale: Sale) -> bool:
         """Whether a sale's saving makes a line: over its fee, and the smallest of Settings."""
@@ -134,12 +140,17 @@ class _Holding:
         if found is None:
             return None
         counted = self.desk.counted([(found.seller, found.sale)], self.desk.day)
-        got = saved(self.desk.base, self.desk.day.year, counted.sold)
+        got = self.does(counted.sold)
         more = got.saving - found.sale.fee_ils > self.saved.saving - self.sale.fee_ils + AGORA
         if not (more and self.enough(got, found.sale)):
             return None
         return LedgerLosingLots(
-            units=found.sale.units, loss=got.loss, saving=got.saving, oldest=found.oldest
+            units=found.sale.units,
+            loss=got.loss,
+            saving=got.saving,
+            oldest=found.oldest,
+            at_risk=counted.at_risk,
+            saving_without=self.does(counted.without).saving,
         )
 
     def why_nothing(self) -> str | None:  # noqa: PLR0911 - one reason a return
@@ -150,7 +161,8 @@ class _Holding:
             return "Its account pays no capital-gains tax, so its loss is not set against anything"
         if not taxed_whole(self.seller, self.sale):
             return "A lot has no shekel cost, so its loss is not known"
-        if s.loss < AGORA and self.counted.at_risk < AGORA:
+        every = self.does(self.counted.whole)  # with a loss that is not counted, too
+        if every.loss < AGORA:
             return (
                 "In profit as a whole"
                 if self.fall < AGORA
@@ -160,7 +172,7 @@ class _Holding:
             return None
         if not rules.set_off:
             return "Settings > Tax sets no loss against gains"
-        if desk.ground.backs.rule == "exclude" and self.counted.at_risk >= AGORA:
+        if every.loss - s.loss >= AGORA and (s.loss < AGORA or self.enough(every, self.sale)):
             return (
                 f"Bought again near today: {_ils(self.counted.at_risk)} of its loss is not "
                 "counted (Settings > Tax)"
@@ -202,7 +214,7 @@ def year_end(
         h = _Holding(desk, seller, price, least)
         reason, lots = h.why_nothing(), h.lots()
         if reason is not None:
-            if h.saved.loss >= AGORA:
+            if h.saved.loss >= AGORA and taxed_whole(seller, h.sale):
                 alone.append((seller, h.sale))
             if h.fall >= AGORA or lots is not None:
                 nothing.append(
@@ -223,7 +235,7 @@ def year_end(
                 fee=h.sale.fee_ils,
                 saving=h.saved.saving,
                 at_risk=h.counted.at_risk,
-                saving_without=saved(desk.base, year, h.counted.without).saving,
+                saving_without=h.does(h.counted.without).saving,
                 lots=lots,
             )
         )

@@ -64,6 +64,8 @@ def test_a_lot_bought_and_sold_inside_the_days_is_no_buy_back() -> None:
     both = [_on(-4, "buy", 50, 500), _on(-2, "buy", 50, 500)]
     assert _shares([*both, _on(0, "sell", 100, 600)]) == [0, 0]
     assert _shares([*both, _on(0, "sell", 50, 300)]) == [1]
+    # Another account's purchase of the same day is a purchase of its own.
+    assert _shares([*both, _on(-4, "buy", 50, 500, account=2), _on(0, "sell", 100, 600)]) == [1, 0]
 
 
 def test_a_gain_is_never_at_risk_and_an_exempt_account_only_buys() -> None:
@@ -88,6 +90,7 @@ def test_a_unit_bought_replaces_one_unit_sold() -> None:
 
 @dataclass(eq=False)
 class Unit:
+    account: int
     bought: date
     cost: float
     sold: date | None = None
@@ -95,17 +98,17 @@ class Unit:
 
 
 def _golden(txns: list[Txn], days: int) -> list[int]:
-    """Unit by unit, one account and one buy a day: a unit sold at a loss takes the last unit of
-    the earliest day in reach that is still held after its sale, was bought another day and has
+    """Unit by unit, one buy a day in an account: a unit sold at a loss takes the last unit of the
+    earliest purchase in reach that is still held after its sale, is not its own purchase and has
     replaced nothing yet. The units matched of each lot of each sale."""
     units: list[Unit] = []
     pieces: list[tuple[date, float, list[Unit]]] = []
     for t in book.ordered(txns):
         n, price = int(t.units or 0), (t.amount or 0.0) / (t.units or 1.0)
         if t.kind == "buy":
-            units += [Unit(t.day, price) for _ in range(n)]
+            units += [Unit(t.account_id, t.day, price) for _ in range(n)]
             continue
-        taken = [u for u in units if u.sold is None][:n]
+        taken = [u for u in units if u.sold is None and u.account == t.account_id][:n]
         for u in taken:
             u.sold = t.day
         days_sold = sorted({u.bought for u in taken})
@@ -118,41 +121,54 @@ def _golden(txns: list[Txn], days: int) -> list[int]:
                 u
                 for u in units
                 if abs((u.bought - day).days) <= days
-                and u.bought != part[0].bought
+                and (u.account, u.bought) != (part[0].account, part[0].bought)
                 and not u.used
                 and (u.sold is None or u.sold > day)
             ]
             if free:
-                first = min(u.bought for u in free)
-                [u for u in free if u.bought == first][-1].used = True
+                first = min((u.bought, u.account) for u in free)
+                [u for u in free if (u.bought, u.account) == first][-1].used = True
                 matched += 1
         out.append(matched)
     return out
 
 
+def _trades(events: list[tuple[int, bool, int, int, int]]) -> list[Txn]:
+    """Each a day, a buy or a sell, its units, its price and its account; none sells more than is
+    held."""
+    txns: list[Txn] = []
+    held = {1: 0, 2: 0}
+    for offset, buy, units, price, account in sorted(events, key=lambda e: (e[0], not e[1])):
+        n = units if buy else min(units, held[account])
+        if n == 0:
+            continue
+        held[account] += n if buy else -n
+        txns.append(_on(offset, "buy" if buy else "sell", n, n * price, account))
+    return txns
+
+
 @given(
     st.lists(
         st.tuples(
-            st.integers(0, 24), st.booleans(), st.integers(1, 6), st.sampled_from([5, 10, 20])
+            st.integers(0, 24),
+            st.booleans(),
+            st.integers(1, 6),
+            st.sampled_from([5, 10, 20]),
+            st.integers(1, 2),
         ),
         max_size=14,
-        unique_by=lambda e: (e[0], e[1]),
+        unique_by=lambda e: (e[0], e[1], e[4]),
     ),
     st.integers(0, 9),
 )
 def test_the_shares_are_the_unit_by_unit_model(
-    events: list[tuple[int, bool, int, int]], days: int
+    events: list[tuple[int, bool, int, int, int]], days: int
 ) -> None:
-    txns: list[Txn] = []
-    held = 0
-    for offset, buy, units, price in sorted(events, key=lambda e: (e[0], not e[1])):
-        n = units if buy else min(units, held)
-        if n == 0:
-            continue
-        held += n if buy else -n
-        txns.append(_on(offset, "buy" if buy else "sell", n, n * price))
+    txns = _trades(events)
     rows = _rows(txns)
-    got = [s * r.piece.units for s, r in zip(_shares(txns, days), rows, strict=True)]
+    pairs = zip(_shares(txns, days), rows, strict=True)
+    # The book's division can leave a piece of 1e-16 units, which the model does not have.
+    got = [s * r.piece.units for s, r in pairs if r.piece.units > 1e-9]
     assert got == pytest.approx(_golden(txns, days), abs=1e-9)
 
 
@@ -161,8 +177,10 @@ def test_each_rule_counts_a_loss_at_risk_its_own_way() -> None:
     txns = [*OLD, _on(3, "buy", 60, 360)]
     rows = _rows(txns)
     got = {r: bb.BuyBacks(txns, r, 7).counted(rows) for r in ("count", "mark", "exclude")}
-    assert got["count"] == bb.Counted([(DAY, -400, False)], [(DAY, -400, False)], [])
-    assert got["mark"].sold == [(DAY, -400, False)]
+    whole: list[tax.Sold] = [(DAY, -400, False)]
+    assert got["count"] == bb.Counted(whole, whole, whole, [])
+    assert got["mark"].sold == got["mark"].whole == got["exclude"].whole == whole
+    assert got["mark"].risks == [("A", DAY, pytest.approx(240))]
     assert got["exclude"].sold == got["mark"].without == [(DAY, pytest.approx(-160), False)]
     assert got["exclude"].at_risk == got["mark"].at_risk == pytest.approx(240)
     assert [bb.rule_of(m) for m in (LAW, STRICT, LENIENT, LossRules(set_off=False))] == [
@@ -183,6 +201,17 @@ def test_a_sale_tried_out_stands_on_the_ones_made_before_it() -> None:
     row = bb.Row(piece, -50.0, False)
     assert backs.counted([row]).at_risk == 50
     assert backs.counted([row], before).at_risk == 0
+
+
+def test_selling_the_units_that_replaced_a_loss_counts_it_again() -> None:
+    """Not counted, until the 100 units bought three days before are sold on the same day too."""
+    rows = _rows([*OLD, _on(-3, "buy", 100, 600, account=2), _on(0, "sell", 100, 600, account=2)])
+    recorded, sale = rows[:1], rows[1:]
+    strict = bb.BuyBacks([*OLD, _on(-3, "buy", 100, 600, account=2)], "exclude", 7)
+    assert strict.counted(recorded).sold == [(DAY, 0, False)]
+    assert strict.counted(sale, recorded).sold == [(DAY, -400, False), (DAY, 0, False)]
+    marked = bb.BuyBacks(strict.txns, "mark", 7)  # it was counted all along
+    assert marked.counted(sale, recorded).sold == [(DAY, 0, False)]
 
 
 # What a loss does to its year
