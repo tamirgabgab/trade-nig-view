@@ -252,6 +252,10 @@ test('demo LK6: time and order in an expression', async ({ page }) => {
       await expect(page.getByText(/True or false/)).toBeVisible();
       await input.press('Tab');
       await page.getByRole('dialog').getByRole('button', { name: 'Close', exact: true }).click();
+      // The default expression's value stays in the legend until the sequence is computed.
+      await expect
+        .poll(() => legendNumber(page, 'Expr rsi(14) < 45 then cross…', 'value'))
+        .toBeLessThanOrEqual(1);
       expect([0, 1]).toContain(await legendNumber(page, 'Expr rsi(14) < 45 then cross…', 'value'));
     },
   );
