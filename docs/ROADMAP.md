@@ -1100,8 +1100,8 @@ the plan.
 - [x] ER4 — Where am I: the open page named in a chip after the view switch (no pressed state in the rail, which lies
   under the page); Today's empty cards folded into one line; the pages' empty states as G0's 5A; the pages checked on
   real data (2026-12-22, ADR 0231)
-- [ ] ER5 — The chart's extras: a replay watermark, a background per chart in a grid (in the layout), a snapshot with
-  its background
+- [x] ER5 — The chart's extras: a replay watermark, a background per chart (in the layout), a snapshot with its
+  background (2026-12-22, ADR 0233)
 - [ ] ER6 — Only if the user says yes to Q1 or Q3: a background behind Today and Markets; Amber terminal's own mode
 - [ ] ER7 — The close: the guide checked, the demo walkthrough complete, a review of the phase
 

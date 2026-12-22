@@ -387,7 +387,7 @@ on the E2E fixtures). The two questions left unanswered took the recommended opt
 
 ## Phase ER — Appearance and backgrounds (planned 2026-12-22)
 
-- Status: **in progress.** ER0 done (2026-12-22, ADR 0220); ER1 done (2026-12-22, ADR 0223); ER2 done (2026-12-22, ADR 0226); ER3 done (2026-12-22, ADR 0229); ER4 done (2026-12-22, ADR 0231). Asked for by the user on 2026-12-22: a broad UX/UI review of
+- Status: **in progress.** ER0 done (2026-12-22, ADR 0220); ER1 done (2026-12-22, ADR 0223); ER2 done (2026-12-22, ADR 0226); ER3 done (2026-12-22, ADR 0229); ER4 done (2026-12-22, ADR 0231); ER5 done (2026-12-22, ADR 0233). Asked for by the user on 2026-12-22: a broad UX/UI review of
   how the app looks and of its backgrounds, with fixes and additions. The user named the phase ER and asked for its
   rounds and a model for each to be written here.
 - Rounds: ER0 to ER7; sizes and models in [ER: rounds](#er-rounds). One round per session unless the user decides
@@ -562,3 +562,8 @@ Models: Opus 5.6 and Sonnet 5.6 are the newest; if 5.6 is not offered, 5.5 at th
   something new, then one line "Nothing new in: …" (A). The rail's pressed state dropped: the rail lies under an open
   page, and the chip does the job. The empty states as G0's 5A on Watch board and Portfolio only (Today's "nothing
   changed" is a caught-up message, not a first step).
+- **Before ER5 (2026-12-22), all four the recommendation.** The replay's watermark: one line "REPLAY · <date>" on
+  every chart showing the past, also with the watermark off and on small charts (A). A chart's own background: the
+  right-click menu's "Background of this chart…" opens a dialog with the gallery and "As in Settings" first (A), in
+  the menu with one chart alone too. The snapshot: a checkbox "With the background" in the camera menu, off at first
+  and remembered, for Alt+S and the chart's Copy chart image too (A).
