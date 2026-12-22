@@ -1,4 +1,13 @@
-import { BookOpen, ChartNoAxesGantt, Eye, EyeOff, Settings2, TriangleAlert, X } from 'lucide-react';
+import {
+  BookOpen,
+  ChartNoAxesGantt,
+  ChartScatter,
+  Eye,
+  EyeOff,
+  Settings2,
+  TriangleAlert,
+  X,
+} from 'lucide-react';
 
 import { useIndicatorStore } from '../store/indicatorStore.ts';
 import { useLaneStore } from '../store/laneStore.ts';
@@ -7,11 +16,10 @@ import { format, formatPrice, formatVolume } from './formatNumber.ts';
 import { IconButton } from './IconButton.tsx';
 import { removeIndicator } from './indicatorActions.ts';
 import styles from './IndicatorLegend.module.css';
+import { openPlane, OWN_EXPRESSIONS } from './openPlane.ts';
 import { valueOutputs, type IndicatorView } from './useChartIndicators.ts';
 
 const ICON = 14;
-/** The Expression indicators: a true/false one has lanes (LK9). */
-const OWN_EXPRESSIONS = new Set(['expr', 'expr_price']);
 
 interface IndicatorLegendProps {
   views: readonly IndicatorView[];
@@ -130,6 +138,16 @@ export function IndicatorLegend({
                   pressed={analyzed === uid}
                   onClick={() => {
                     openLanes(analyzed === uid ? null : { kind: 'expression', uid });
+                  }}
+                />
+              )}
+              {OWN_EXPRESSIONS.has(view.instance.id) && (
+                <IconButton
+                  className={styles.action}
+                  label={`Phase plane: ${view.label}`}
+                  icon={<ChartScatter size={ICON} />}
+                  onClick={() => {
+                    openPlane({ kind: 'expression', uid }, null);
                   }}
                 />
               )}

@@ -15,12 +15,17 @@ export function ExpressionParam({
   value,
   interval,
   onCommit,
+  want = 'any',
+  optional = false,
 }: {
   label: string;
   value: string;
   /** The chart's bars: `hour` is refused on daily ones. */
   interval: Interval;
   onCommit: (text: string) => void;
+  want?: 'bool' | 'any';
+  /** An emptied field is set too. */
+  optional?: boolean;
 }) {
   const [text, setText] = useState(value);
   const [shown, setShown] = useState(value);
@@ -32,7 +37,10 @@ export function ExpressionParam({
     setError(null);
   }
   const commit = (typed: string) => {
-    if (typed.trim() === '') return;
+    if (typed.trim() === '') {
+      if (optional && value !== '') onCommit('');
+      return;
+    }
     writtenOut(typed, interval, true).then(
       (full) => {
         setText(full);
@@ -50,6 +58,7 @@ export function ExpressionParam({
         value={text}
         label={label}
         interval={interval}
+        want={want}
         onChange={(t) => {
           setText(t);
           setError(null);

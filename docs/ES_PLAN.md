@@ -565,7 +565,7 @@ lots sold in the same year push the bracket up together.
 | Without a CPI path | An assumed 2% a year, a field (`index`). |
 | The income | The year's taxable income; pension deposits' credits and deductions out of scope. |
 | Credit points | A field, 2.25 by default. |
-| The 2% on capital | Capital is the top slice of the year; capital alone above the threshold an option. |
+| The 2% on capital | Capital is the top slice of the year; capital alone above the threshold an option. (Changed on 2026-12-22: capital alone is the default, ADR 0106.) |
 | National Insurance on a one-time amount | By the month it is paid; the year's twelve ceilings an option. |
 | Exposure | Backend only. |
 | The learn page | `income-tax.md` in full, marked "Not verified", not in `CONCEPT_PAGES`. |

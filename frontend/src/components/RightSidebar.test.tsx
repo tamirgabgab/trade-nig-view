@@ -91,6 +91,7 @@ describe('RightSidebar', () => {
       'Regime',
       'Risk',
       'Equity compare',
+      'Phase plane',
       'Data quality',
       'Gaps',
       'Screener',

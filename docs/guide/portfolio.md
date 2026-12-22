@@ -9,7 +9,7 @@ login, no key, no order. The ledger is private: Claude reads it only after you t
 portfolio** ([Settings › Keys & privacy](learn:guide-settings#keys-privacy), off at first), the skills never, and the
 chat's "this screen" names only the page. The **Holdings** tab shows units and cost; the **Performance** tab the
 value by day and the returns; **Allocation** the weights against your targets and a rebalancing plan; **Risk** the
-value at risk and the warnings; **Income & tax** the dividends and the capital-gains tax by year; **Net worth** the
+rules you set, the US assets, the idle cash and the value at risk; **Income & tax** the dividends and the capital-gains tax by year; **Net worth** the
 portfolio with an apartment and its mortgage.
 
 ![The Portfolio page](img/portfolio.png)
@@ -86,6 +86,19 @@ by currency and its newest balance.
 holding alone would add to this year's tax, and below 0 it is what its loss would save. The rows do not add up to
 selling everything, since one holding's loss is set against another's gain: [Net worth](#net-worth) has that. A dash
 means it is not known: a lot with no shekel cost, or a Model portfolio, which has nothing real to sell.
+
+### Ledger health
+
+**Ledger health**, at the top of the **Holdings** tab, lists what makes the other numbers wrong, each with the button that
+fixes it:
+
+- **Type a price**: a holding with no price at all, which counts at its cost, or a price of your own typed more than 90
+  days ago (Settings › Portfolio).
+- **Open data quality**: a symbol whose last close is more than 7 days old.
+- **Add split**: a split Yahoo has and the account does not, within a week of its day and with no trade between the two.
+  The daily check reads them ([Risk](#risk)); **Check splits** reads them now.
+- **Add deposit**: an account's cash below 0, so a deposit or a conversion was not typed.
+- **Add balance**: a fund whose last balance is more than 90 days old.
 
 ## Simulating a sale
 
@@ -178,6 +191,7 @@ gains are taxed:
 - **Israel's tax at a sale**: **By its currency** at first (a shekel account's tax is withheld, a dollar account's is
   not), or **Withheld by the bank or broker** or **Not withheld**. The sales of an account with no tax withheld are in
   [the tax papers](#papers-for-the-tax-return).
+- **A US broker holds it**: the account's dollar cash is shown beside the [US assets](#us-assets-and-idle-cash).
 
 ## Allocation
 
@@ -226,9 +240,17 @@ tax](learn:portfolio-risk-tax) has the formulas and a worked example).
 
 ![The Risk tab](img/portfolio-risk.png)
 
-- **Warnings**: the largest holding, currency and sector, the largest share of the value at risk, and the five
-  largest holdings together, each with its number beside its threshold (Settings › Portfolio) and **Above** or
-  **Within**.
+- **Rules**: the largest holding, currency and sector, the largest share of the value at risk, the five largest
+  holdings together, the group farthest from its [target](#targets), and the US assets, each with its number beside its
+  threshold and **Above** or **Within**. **Message** says whether the rule writes to you: **Off**, **On**, or **Sent** with
+  the day.
+- **Messages**: once a day, half an hour after New York's close, a rule that was crossed writes one message to the
+  [notification centre](learn:guide-chart#the-notification-centre) and to [Today](learn:guide-chart#today), and none
+  again until its number was back below the threshold by the band (1 percentage point). The largest holding, the US
+  assets and the [ledger's health](#ledger-health) are on at first. The check runs in the backend, also with the window
+  closed; if the computer was off, at the next start. **Check now** runs it at once (before the day's closes are here,
+  the daily check still comes after them), and **Change rules** opens [Settings ›
+  Portfolio](learn:guide-settings#portfolio).
 - **Value at risk**: the Normal and the filtered historical VaR and ES at Settings › Portfolio's level, as a share of
   what is measured and in shekels, on Settings › Quant's covariance window and estimator (the Sectors view's Portfolio
   tab computes them the same way). A dollar holding carries the dollar's move; dollar cash moves with the dollar;
@@ -236,6 +258,17 @@ tax](learn:portfolio-risk-tax) has the formulas and a worked example).
 - **Each holding's part**: its weight and its part of each VaR (the parts add up to the VaR).
 - **Left out**: a holding with no bars, a fund with no basket, or a history too short for the window, each with its
   value and why.
+
+### US assets and idle cash
+
+**US assets** adds up, in dollars, the shares and funds of US issuers in the accounts that hold securities, against
+$60,000: above it the estate of a person who is not a US citizen or resident files a US estate tax return. **US, not
+confirmed** is the app's guess of the issuer's country, and **Confirm countries** opens the securities in **Income &
+tax**. The dollar cash of an account marked **A US broker holds it** ([Fees & tax](#fees-and-tax)) is written beside the
+sum and not added, since the sources disagree. It counts only what is in the ledger, and it is not tax advice.
+
+**Idle cash** is the cash waiting in those accounts: its share of the portfolio, and what a year of the shekels would earn
+at the Bank of Israel's rate, before tax.
 
 ## Income and tax by year
 

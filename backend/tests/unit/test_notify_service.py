@@ -418,20 +418,35 @@ def test_the_research_agents_nightly_proposals_are_one_message_of_their_own(
     tmp_path: Path,
 ) -> None:
     w = World(tmp_path)
-    w.notifier.enqueue_agent("agent:r1", "ChartLab research agent: 1 new proposals\n- a rule")
-    w.notifier.enqueue_agent("agent:r1", "the same run again")  # stored once
+    w.notifier.enqueue_text("agent:r1", "ChartLab research agent: 1 new proposals\n- a rule")
+    w.notifier.enqueue_text("agent:r1", "the same run again")  # stored once
     assert w.run() == ["ChartLab research agent: 1 new proposals\n- a rule"]
     w.offline = True  # no channel: nothing is queued
-    w.notifier.enqueue_agent("agent:r2", "offline")
+    w.notifier.enqueue_text("agent:r2", "offline")
     assert w.states() == {"sent": 1}
 
 
 def test_the_research_agents_message_counts_toward_the_daily_cap(tmp_path: Path) -> None:
     """NT_PLAN's answer before NT7: the nightly proposals are counted toward the daily cap."""
     w = World(tmp_path, daily_cap=1)
-    w.notifier.enqueue_agent("agent:r1", "ChartLab research agent: 1 new proposals")
+    w.notifier.enqueue_text("agent:r1", "ChartLab research agent: 1 new proposals")
     w.fire("one")
     sent = w.run()
     assert sent[0].startswith("ChartLab research agent")
     assert "daily cap of 1" in sent[1]
     assert w.states() == {"sent": 2, "capped": 1}
+
+
+def test_a_text_of_its_own_waits_for_the_morning_and_goes_once(tmp_path: Path) -> None:
+    """RM4's line after New York's close is inside the quiet hours: held, then sent once, its key
+    written once."""
+    w = World(tmp_path, quiet_from="23:00")
+    w.now = datetime(2026, 12, 14, 21, 30, tzinfo=UTC).timestamp()  # 23:30 in Israel
+    for _ in range(2):
+        w.notifier.enqueue_text("guard:2026-12-14:x", "ChartLab: a portfolio rule was crossed.")
+    w.notifier.step()
+    assert w.fake.texts() == []
+    w.now += 10 * H
+    for _ in range(3):
+        w.notifier.step()
+    assert w.fake.texts() == ["ChartLab: a portfolio rule was crossed."]

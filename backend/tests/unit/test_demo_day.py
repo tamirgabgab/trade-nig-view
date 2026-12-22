@@ -506,6 +506,7 @@ def _good() -> dict[str, Any]:
                 "marks": [{"at": 0, "kind": "swallowed"}, {"at": 2, "kind": "fired"}],
             },
         ),
+        "/plane": (200, _plane()),
         "/symbols": (200, symbols),
         "/relations/factors?symbol=ZTS": _factors(
             "ZTS", "ZTS's return is mostly the market: 60% of it."
@@ -616,6 +617,40 @@ def _good() -> dict[str, Any]:
                 "together": {"loss": SECRET_AMOUNT, "used": SECRET_AMOUNT - 10.0, "left": 10.0},
             },
         ),
+        "/ledger/risk": (
+            200,
+            {
+                "checks": [
+                    {
+                        "rule": "holding",
+                        "name": SECRET_SYMBOL,
+                        "value": 0.7,
+                        "threshold": 0.2,
+                        "again_below": 0.19,
+                        "fired": True,
+                        "speaks": True,
+                        "told": "2026-12-18",
+                    },
+                    {
+                        "rule": "us_assets",
+                        "name": "",
+                        "value": SECRET_AMOUNT,
+                        "threshold": 60_000.0,
+                        "again_below": 57_000.0,
+                        "fired": True,
+                        "speaks": False,
+                        "told": None,
+                    },
+                ],
+                "checked": "2026-12-18",
+                "us_assets": {
+                    "lines": [{"symbol": SECRET_SYMBOL, "value": SECRET_AMOUNT, "checked": False}],
+                    "total": SECRET_AMOUNT,
+                },
+                "idle_cash": {"ils": SECRET_AMOUNT, "rate": 0.04, "earns": SECRET_AMOUNT * 0.04},
+            },
+        ),
+        "/ledger/health": (200, {"issues": [{"kind": "no_price", "symbol": SECRET_SYMBOL}]}),
         "/ledger/tax-papers": (
             200,
             {
@@ -730,8 +765,10 @@ def test_every_check_passes_on_good_answers() -> None:
         ("1756 [LK8]", "3 rows read: 1 hold, 2 with the condition that blocks, 1 of them measured"),
         ("1756 [LK8]", "in sigma; 1 not read since the update"),
         ("1765 [LK9]", "1 of 1 rows in lanes: 1 firings in the log, 0 would have fired, 1 became"),
+        ("1803 [LK10]", "1 of 1 rows on a plane: 1 in the region, 0 blocked by a condition"),
         ("1733 [RM0]", "the tax years add up, every loss set off or carried once; some securities"),
         ("1750 [RM1]", "less the fees and the tax; a holding's tax is the simulator's"),
+        ("1812 [RM4]", "2 of 2 rules above, 1 send a message; last daily check: 2026-12-18; 1 th"),
     ],
 )
 def test_a_pass_reports_what_it_read(steps: str, reported: str) -> None:
@@ -771,6 +808,17 @@ def _board_rows() -> list[dict[str, Any]]:
         row(None, above, groups=[]),
         {"symbol": "AAPL", "interval": "1D", "conditions": [], "groups": []},  # a strategy's
     ]
+
+
+def _plane() -> dict[str, Any]:
+    """RSI 40 and a price 2% over its average, in the region of a rule that holds."""
+    return {
+        "met": "01",
+        "x": {"values": [55.0, 40.0], "lo": 0.0, "hi": 160.0},
+        "y": {"values": [-1.0, 2.0], "lo": -8.0, "hi": 8.0},
+        "region": [[0.0, 40.0, 0.0, 8.0]],
+        "held": [{"label": "close > open", "met": True, "blocks": False}],
+    }
 
 
 def _set(key: str, *path: str | int, to: Any) -> Change:
@@ -1033,6 +1081,17 @@ CASES: list[tuple[str, Change, str, str]] = [
         "distance's %",
     ),
     ("1756 [LK8]", _set("/board", "rows", 0, "deciding", to=0), "FAIL", "holds and a condition"),
+    ("1803 [LK10]", _set("/board", "rows", to=[]), "SKIP", "no watcher's row was read"),
+    (
+        "1803 [LK10]",
+        _set("/board", "rows", 0, "conditions", to=[{"label": "Age (days) < 5.00", "met": True}]),
+        "SKIP",
+        "no watcher's row was read",
+    ),
+    ("1803 [LK10]", _set("/plane", "met", to="00"), "FAIL", "verdict is not the board's"),
+    ("1803 [LK10]", _set("/plane", "region", to=[]), "FAIL", "disagree on the last bar"),
+    ("1803 [LK10]", _set("/plane", to=(422, {})), "PASS", "0 of 1 rows on a plane"),
+    ("1803 [LK10]", _set("/plane", to=(404, {})), "FAIL", "HTTP 404"),
     ("1765 [LK9]", _set("/board", "rows", to=[]), "SKIP", "no watcher's row was read"),
     ("1765 [LK9]", _set("/board", "rows", 0, "needed", to=1), "FAIL", "not the board's verdict"),
     ("1765 [LK9]", _set("/lanes", "marks", to=[]), "FAIL", "are not the log's bars"),
@@ -1062,6 +1121,14 @@ CASES: list[tuple[str, Change, str, str]] = [
     ("1789 [RM3]", _set(*PAPER_ROW, "loss", to=1.0), "FAIL", "more than A less D"),
     ("1789 [RM3]", _set(*PAPER_ROW, "gain", to=None), "PASS", "0 of them with a known cost"),
     ("1789 [RM3]", _set("/ledger/tax-papers", "halves", 0, "advance", to=1.0), "FAIL", "add up"),
+    ("1812 [RM4]", _set("/ledger/risk", to=(422, {})), "SKIP", "dollar rate"),
+    ("1812 [RM4]", _set("/ledger/holdings", "holdings", to=[]), "SKIP", "holds no security"),
+    ("1812 [RM4]", _set("/ledger/risk", "checks", 0, "fired", to=False), "FAIL", "holding: Above"),
+    ("1812 [RM4]", _set("/ledger/risk", "checks", 0, "again_below", to=0.3), "FAIL", "armed"),
+    ("1812 [RM4]", _set("/ledger/risk", "us_assets", "total", to=1.0), "FAIL", "add up"),
+    ("1812 [RM4]", _set("/ledger/risk", "idle_cash", "earns", to=1.0), "FAIL", "at the rate"),
+    ("1812 [RM4]", _set("/ledger/risk", "us_assets", to=None), "PASS", "0 US securities"),
+    ("1812 [RM4]", _set("/ledger/risk", "checked", to=None), "PASS", "daily check: not yet"),
     (
         "1724 [LK5]",
         _set("/sectors/rotation", "points", 0, "trail", 0, "x", to=101.1),

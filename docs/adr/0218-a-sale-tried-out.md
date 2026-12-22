@@ -23,7 +23,7 @@ loss or dividends. The rebalancing plan taxed its sales alone and said so. The s
   as the user asked of an empty field): 3% of what is above the threshold and 2% more of capital income that is above
   it by itself, for the current year only, since the income typed is this year's. It is the Tax Authority's own wording
   (the 2026 deductions booklet, the guide to the 2025 return): capital income alone against the threshold for the 2%.
-  The Equity tab keeps its own switch and its default (the user's choice of 2026-12-05).
+  The Equity tab kept its own default until the user aligned it on 2026-12-22 (ADR 0106).
 - **What is not known is not 0.** A lot with no shekel cost leaves its holding's tax empty with a warning, and a sale of
   it says neither its tax nor what stays; a holding with no price is refused until one is typed; and dollars without the
   Bank of Israel's rate are refused, a dollar close of a holding bought in shekels included.

@@ -597,9 +597,16 @@ its own (**Fees & tax** on the Portfolio page); the rates, the capital gain's ba
 
 - **Rebalancing plan:** **Smallest trade** (₪1,000) and **Largest fee** (1% of the trade): a planned trade below
   the one, or whose fee is a larger share, is left out.
-- **Risk:** **VaR level** (95%), and the warnings' thresholds: **One holding above** (20%), **One currency above**
-  (70%), **One sector above** (40%), **One holding's share of the VaR above** (30%) and **The five largest together
-  above** (60%).
+- **Risk:** **VaR level** (95%), and the rules' thresholds: **One holding above** (20%), **One currency above**
+  (70%), **One sector above** (40%), **One holding's share of the VaR above** (30%), **The five largest together
+  above** (60%) and **A group farther from its target than** (5 percentage points).
+- **Messages:** a switch for each rule of the [Risk tab](learn:guide-portfolio#risk) and for the ledger's health. On at
+  first: **Largest holding**, **US assets** and **Ledger health**; off: **Largest currency**, **Largest sector**,
+  **Largest share of the VaR (Normal)**, **The five largest together** and **Farthest from its target**. A rule that was
+  crossed writes one message and writes again only once it was below its threshold by **Again only once below by** (1
+  percentage point, and never more than half the threshold; the US assets below $57,000). **A typed balance or price is
+  old after** (90 days) is for the ledger's health. **Telegram too** (off): its message says only that a rule was
+  crossed, with no amount, security or account.
 
 ## Tax
 

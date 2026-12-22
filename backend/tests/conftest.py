@@ -155,6 +155,7 @@ class IsolatedSettings(Settings):
     relations_thread: bool = False  # a test starts the relationships run (QB5)
     ranking_thread: bool = False  # a test starts the ranking run (QB8)
     research_agent_thread: bool = False  # a test starts the agent's nightly run (NT7)
+    guard_thread: bool = False  # a test steps the portfolio's daily check (RM4)
     notify_thread: bool = False  # a test steps the Telegram sender (NT1)
 
 

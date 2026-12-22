@@ -19,7 +19,8 @@ table.
 
 **Warnings** (answer 13): the largest holding, currency and sector (not Cash, not Unclassified)
 against their thresholds; the largest component VaR (Normal) as a share of the VaR; and the five
-largest holdings together. Each is shown with its number, crossed or not.
+largest holdings together. Each is shown with its number, crossed or not; the ones that speak are
+``app.ledger.guard``'s (RM4).
 """
 
 from __future__ import annotations
@@ -28,7 +29,6 @@ from collections import defaultdict
 from collections.abc import Mapping, Sequence
 from dataclasses import dataclass, field
 from datetime import date
-from typing import Literal
 
 import numpy as np
 from numpy.typing import NDArray
@@ -37,11 +37,11 @@ from app.analysis import covariance, portfolio_risk
 from app.analysis.covariance import Estimator
 from app.ledger.allocation import CASH, UNCLASSIFIED, Dimension, Position, group_values
 from app.ledger.performance import EMPTY, FloatArray, PriceOf, Prices
+from app.models.settings import GuardRule
 
 #: Fewer common daily returns than this and the youngest symbol is left out.
 MIN_PERIODS = 60
 USD_CASH = "USD cash"
-Rule = Literal["holding", "currency", "sector", "var_share", "top5"]
 TOP_N = 5  # the "five largest together" warning
 
 
@@ -226,7 +226,7 @@ class Check:
     """A warning rule: its largest item and number against the threshold (fractions), and every
     item above it."""
 
-    rule: Rule
+    rule: GuardRule
     name: str | None
     value: float | None
     threshold: float
@@ -237,19 +237,12 @@ class Check:
         return self.value is not None and self.value > self.threshold
 
 
-def checks(
-    lines: Sequence[Position], r: PortfolioRisk, thresholds: Mapping[Rule, float]
-) -> list[Check]:
-    """The five warnings (module docstring)."""
+def weights(
+    lines: Sequence[Position], r: PortfolioRisk
+) -> dict[GuardRule, dict[str, float] | None]:
+    """Each warning's number for every item (the five largest: one, by their names); None: it
+    cannot be computed (no VaR)."""
     total = sum(p.value for p in lines)
-
-    def largest(rule: Rule, weights: Mapping[str, float]) -> Check:
-        limit = thresholds[rule]
-        if not weights:
-            return Check(rule, None, None, limit, [])
-        name = max(weights, key=lambda n: (weights[n], n))
-        over = sorted(n for n, v in weights.items() if v > limit)
-        return Check(rule, name, weights[name], limit, over)
 
     def share(dimension: Dimension, skip: set[str]) -> dict[str, float]:
         if abs(total) <= EMPTY:
@@ -258,18 +251,20 @@ def checks(
         return {n: v / total for n, v in values.items() if n not in skip}
 
     holdings = share("holding", {CASH})
-    out = [
-        largest("holding", holdings),
-        largest("currency", share("currency", set())),
-        largest("sector", share("sector", {CASH, UNCLASSIFIED})),
-    ]
+    top = sorted(holdings, key=lambda n: -holdings[n])[:TOP_N]
     var = r.var_normal
-    parts = {} if var is None or var <= 0 else {x.name: x.normal / var for x in r.lines}
-    out.append(largest("var_share", parts))
-    top = sorted(holdings.values(), reverse=True)[:TOP_N]
-    names = sorted(holdings, key=lambda n: -holdings[n])[:TOP_N]
-    value = sum(top) if top else None
-    limit = thresholds["top5"]
-    over = names if value is not None and value > limit else []
-    out.append(Check("top5", None if not names else ", ".join(names), value, limit, over))
-    return out
+    return {
+        "holding": holdings,
+        "currency": share("currency", set()),
+        "sector": share("sector", {CASH, UNCLASSIFIED}),
+        "var_share": None if var is None or var <= 0 else {x.name: x.normal / var for x in r.lines},
+        "top5": {", ".join(top): sum(holdings[n] for n in top)} if top else {},
+    }
+
+
+def check(rule: GuardRule, values: Mapping[str, float] | None, limit: float) -> Check:
+    """A rule's largest item against its ``limit``, and every item above it."""
+    if not values:
+        return Check(rule, None, None, limit, [])
+    name = max(values, key=lambda n: (values[n], n))
+    return Check(rule, name, values[name], limit, sorted(n for n, v in values.items() if v > limit))

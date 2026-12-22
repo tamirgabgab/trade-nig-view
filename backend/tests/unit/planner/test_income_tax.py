@@ -53,7 +53,7 @@ def golden(
     one_time: float = 0.0,
     capital: float = 0.0,
     points: float = DEFAULT_POINTS,
-    capital_on_top: bool = True,
+    capital_on_top: bool = False,
     by_month: bool = True,
 ) -> Tax:
     """A scalar model built from ``MONTHLY`` x 12, independent of the engine's tables."""
@@ -177,19 +177,23 @@ def test_hand_vector_2022_salary_100000() -> None:
     assert tax.insurance == pytest.approx(5_542.38, rel=RTOL)
 
 
-def test_hand_vector_2026_surtax_with_capital_on_top() -> None:
+def test_hand_vector_2026_surtax() -> None:
     # Brackets to 700,000: 8,412 + 5,124 + 21,456 + 22,692 + 90,678 + 65,668.4 = 214,030.4.
-    # Above the threshold: 800,000 - 721,560 = 78,440, all of it capital: 5% of it.
+    # Above the threshold: 800,000 - 721,560 = 78,440: 3% of it. The capital by itself is below the
+    # threshold, so none of it pays the 2%.
     t = YEARS[2026]
     tax = year_tax(700_000.0, t, capital=100_000.0)
     assert tax.income == pytest.approx(214_030.4 - 6_534.0, rel=RTOL)
     assert tax.capital == pytest.approx(25_000.0, rel=RTOL)
-    assert tax.surtax == pytest.approx(3_922.0, rel=RTOL)
+    assert tax.surtax == pytest.approx(2_353.2, rel=RTOL)
     # Every month at the ceiling: 4.27% x 7,703 + 12.17% x 44,207 = 5,708.91.
     assert tax.insurance == pytest.approx(12 * 5_708.91, rel=RTOL)
-    # The other reading: capital alone is below the threshold, so only the 3%.
-    alone = year_tax(700_000.0, t, capital=100_000.0, capital_on_top=False)
-    assert alone.surtax == pytest.approx(2_353.2, rel=RTOL)
+    # A capital of 821,560 is 100,000 above the threshold by itself: 3% of 800,000 and 2% of it.
+    large = year_tax(700_000.0, t, capital=821_560.0)
+    assert large.surtax == pytest.approx(26_000.0, rel=RTOL)
+    # The other reading: the capital is the top slice, so all the 78,440 is capital: 5% of it.
+    on_top = year_tax(700_000.0, t, capital=100_000.0, capital_on_top=True)
+    assert on_top.surtax == pytest.approx(3_922.0, rel=RTOL)
 
 
 def test_hand_vector_insurance_by_month_and_by_year() -> None:
@@ -311,8 +315,8 @@ def test_every_part_is_non_negative_and_rises_with_income(
 def test_marginal_rates_are_bounded(salary: float, extra: float, capital: float, year: int) -> None:
     t = YEARS[year]
     work = added_tax(salary, t, one_time=extra, base_capital=capital)
-    # A shekel of work also lifts a shekel of capital above the threshold (the top slice).
-    top = t.brackets[-1].rate + t.surtax_rate + t.capital_surtax_rate + t.full_rate
+    # A shekel of work never lifts capital into the 2%.
+    top = t.brackets[-1].rate + t.surtax_rate + t.full_rate
     assert -1e-9 <= work.total / extra <= top + 1e-9
     cap = added_tax(salary, t, capital=extra, base_capital=capital)
     rate = cap.total / extra
@@ -342,8 +346,8 @@ def test_insurance_by_year_equals_twelve_months_without_a_one_time_amount(
 @given(money, money, years)
 def test_capital_on_top_never_charges_less_surtax(salary: float, capital: float, year: int) -> None:
     t = YEARS[year]
-    on_top = year_tax(salary, t, capital=capital).surtax
-    alone = year_tax(salary, t, capital=capital, capital_on_top=False).surtax
+    on_top = year_tax(salary, t, capital=capital, capital_on_top=True).surtax
+    alone = year_tax(salary, t, capital=capital).surtax
     assert on_top >= alone - 1e-9
 
 

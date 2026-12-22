@@ -131,6 +131,21 @@ beforeEach(() => {
       record(url, init);
       return Promise.resolve(new Response(null, { status: 204 }));
     },
+    '/api/ledger/health': {
+      body: {
+        issues: [
+          {
+            kind: 'no_price',
+            account_id: null,
+            symbol: 'AAPL',
+            currency: 'USD',
+            day: null,
+            ratio: null,
+          },
+        ],
+        checked: null,
+      },
+    },
     '/api/ledger/splits': {
       body: {
         proposals: [
@@ -171,6 +186,13 @@ describe('The Portfolio page (XY12)', () => {
     const cash = screen.getByRole('table', { name: 'Cash and balances' });
     expect(cash).toHaveTextContent('Cash in USD');
     expect(cash).toHaveTextContent('−$1,002.00');
+  });
+
+  it('opens the prices of a holding the health says has none (RM4)', async () => {
+    const user = userEvent.setup();
+    renderWithQuery(<PortfolioPage className={undefined} />);
+    await user.click(await screen.findByRole('button', { name: 'Type a price: AAPL' }));
+    expect(screen.getByRole('dialog', { name: /AAPL/ })).toBeInTheDocument();
   });
 
   it('asks for an account first when there is none', async () => {

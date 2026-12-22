@@ -1,5 +1,13 @@
 import { useQueryClient } from '@tanstack/react-query';
-import { Bell, BellOff, ChartNoAxesGantt, MonitorDot, Pause, Play } from 'lucide-react';
+import {
+  Bell,
+  BellOff,
+  ChartNoAxesGantt,
+  ChartScatter,
+  MonitorDot,
+  Pause,
+  Play,
+} from 'lucide-react';
 import { Fragment, useEffect, useState } from 'react';
 
 import { ALERTS_KEY, parseAlerts, useAlerts, type Alert } from '../api/alerts.ts';
@@ -15,6 +23,7 @@ import { formatBarTime, formatEventTime } from '../components/formatClock.ts';
 import { format, plural } from '../components/formatNumber.ts';
 import { IconButton } from '../components/IconButton.tsx';
 import { NO_LANES, openWatcherLanes } from '../components/openLanes.ts';
+import { NO_PLANE, openPlane } from '../components/openPlane.ts';
 import { PageHeader } from '../components/PageHeader.tsx';
 import { useDisplayTimeZone } from '../components/useDisplayTimeZone.ts';
 import { VirtualTable } from '../components/VirtualTable.tsx';
@@ -385,6 +394,17 @@ export function WatchBoard({ className }: { className: string | undefined }) {
                             // The watcher may be newer than the alerts the page holds.
                             void client.invalidateQueries({ queryKey: ALERTS_KEY });
                             openWatcherLanes(r.alert_id, r.interval, r.symbol);
+                          }}
+                        />
+                        <IconButton
+                          label={`Phase plane: ${r.title} on ${r.symbol}`}
+                          tooltip={r.strategy ? NO_PLANE : 'Phase plane'}
+                          icon={<ChartScatter size={14} />}
+                          tooltipSide="left"
+                          disabled={r.strategy}
+                          onClick={() => {
+                            void client.invalidateQueries({ queryKey: ALERTS_KEY });
+                            openPlane({ kind: 'watcher', alertId: r.alert_id }, r.symbol);
                           }}
                         />
                         <IconButton

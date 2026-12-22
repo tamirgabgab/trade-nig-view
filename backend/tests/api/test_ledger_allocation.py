@@ -167,7 +167,7 @@ def test_an_accounts_fee_and_exemption(client: TestClient) -> None:
     assert str(a) not in _get(client, "terms")
 
 
-def test_the_risk_lists_its_five_warnings(client: TestClient) -> None:
+def test_the_risk_lists_its_rules(client: TestClient) -> None:
     _brokerage(client)
     body = _get(client, "risk")
     assert [c["rule"] for c in body["checks"]] == [
@@ -176,6 +176,8 @@ def test_the_risk_lists_its_five_warnings(client: TestClient) -> None:
         "sector",
         "var_share",
         "top5",
+        "drift",
+        "us_assets",
     ]
     holding = body["checks"][0]
     assert holding["name"] == "AAA"

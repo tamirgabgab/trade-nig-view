@@ -15,10 +15,12 @@ and capital income :math:`K`:
 .. math::
     T_{\\text{income}} = \\max\\Big(\\sum_i r_i (\\min(W, u_i) - l_i)^+ - 12\\,p\\,c,\\ 0\\Big)
 
-    T_{\\text{surtax}} = s\\,(W + K - H)^+ + s_K\\,\\min\\big(K,\\ (W + K - H)^+\\big)
+    T_{\\text{surtax}} = s\\,(W + K - H)^+ + s_K\\,(K - H)^+
 
 where :math:`H` is the surtax threshold, :math:`s` = 3% and :math:`s_K` = 2% (from 2025): capital
-income is the top slice (``capital_on_top``; the other reading taxes only :math:`(K - H)^+`).
+income counts against :math:`H` by itself, the Tax Authority's wording (the user's decision,
+2026-12-22; ADR 0106). ``capital_on_top`` is the other reading, the capital as the top slice of the
+year: :math:`s_K\\,\\min(K, (W + K - H)^+)`, never less.
 The capital part itself pays ``CAPITAL_RATE`` (25%).
 
 **National Insurance and health** on a month's wage :math:`m`, with the reduced rate :math:`a`
@@ -209,8 +211,8 @@ RULES: tuple[EquityRule, ...] = (
         "From 2025, 2% more on taxable income from capital sources above the surtax threshold",
         (_booklet(2025), _CHESHBONAI),
         verified=False,
-        choice="Capital income is the top slice of the year's taxable income; capital income "
-        "alone above the threshold is an option on the form (the user, 2026-12-05)",
+        choice="Capital income counts against the threshold by itself, the Tax Authority's "
+        "wording, not as the top slice of the year (the user, 2026-12-22)",
         read=READ,
     ),
     EquityRule(
@@ -300,7 +302,7 @@ def year_tax(
     one_time: float = 0.0,
     capital: float = 0.0,
     points: float = DEFAULT_POINTS,
-    capital_on_top: bool = True,
+    capital_on_top: bool = False,
     by_month: bool = True,
 ) -> Tax:
     """The year's tax on a taxable ``salary``, a ``one_time`` work-income amount paid in one
@@ -333,7 +335,7 @@ def added_tax(
     capital: float = 0.0,
     base_capital: float = 0.0,
     points: float = DEFAULT_POINTS,
-    capital_on_top: bool = True,
+    capital_on_top: bool = False,
     by_month: bool = True,
 ) -> Tax:
     """What ``one_time`` work income and ``capital`` income add to the tax of a year with

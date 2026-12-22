@@ -515,6 +515,12 @@ export async function walkApp(page: Page): Promise<Map<string, string>> {
     await collect('Logic analyzer: a lane’s editor');
     await page.keyboard.press('Escape');
     await page.getByRole('button', { name: 'Close the Logic analyzer' }).click();
+    // Two of its numbers against each other (LK10).
+    await openTab(page, 'Phase plane');
+    await page.locator('#side-panel').getByLabel('Show').selectOption(WATCHER.title);
+    await page.getByRole('combobox', { name: 'Across' }).waitFor();
+    await collect('Phase plane: a watcher');
+    await openTab(page, 'Strategy'); // its Leaderboard lists the model that walkAgents saves
   } finally {
     // The e2e backend is shared: the specs after the walk see no watcher.
     await page.request.delete(`/api/alerts/${made.id}`);
@@ -571,6 +577,7 @@ async function walkPortfolio(page: Page, collect: Collect): Promise<void> {
     await expect(shown.locator('option:checked')).toHaveText('Pension (Pension, ILS)');
     await shown.selectOption({ label: 'Brokerage (Brokerage, ILS)' });
     await region.getByRole('table', { name: 'Holdings' }).getByText('AAPL').waitFor();
+    await region.getByText(/things? to fix\.|Nothing to fix\./).waitFor(); // RM4
     await region.getByRole('button', { name: 'Check splits' }).click();
     await region
       .getByText(/No split since|DATA_PROVIDERS|Yahoo/)

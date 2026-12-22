@@ -90,6 +90,7 @@ export const SIDEBAR_TABS = [
   'equity',
   'risk',
   'regime',
+  'plane',
   'news',
   'strategy',
   'quality',

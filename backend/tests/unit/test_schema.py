@@ -750,3 +750,47 @@ def test_rm3s_migration_on_the_version_11_fixture(tmp_path: Path) -> None:
         assert store.advances() == {(2026, 1): 250.0}
     finally:
         store.close()
+
+
+def test_rm4_version_12_gains_the_guard(tmp_path: Path) -> None:
+    """RM4's migration on the committed version 12 file: backed up, the two tables added as the
+    ledger makes them for a new file, every row of version 12 kept, and an account's US broker and
+    the guard's state saved after."""
+    from dataclasses import replace  # noqa: PLC0415
+
+    from app.storage.ledger import LedgerStore  # noqa: PLC0415
+    from tests.conftest import FIXTURES_DIR  # noqa: PLC0415
+
+    path = tmp_path / "app.db"
+    path.write_bytes((FIXTURES_DIR / "appdb" / "app-v12.db").read_bytes())
+    assert file_version(path) == 12
+    tables = ("ledger_us_brokers", "ledger_guard")
+    assert [_sql(path, t) for t in tables] == [None, None]
+    before = _dump(path)[1]
+    opened = schema.ensure(path, migrations=schema.MIGRATIONS[:12], commit="c0ffee", now=_now)
+    assert opened.version == 13
+    assert opened.backup is not None
+    assert opened.backup.path.name.startswith("app-v12-to-v13-")
+    fresh = tmp_path / "fresh.db"
+    LedgerStore(fresh).close()
+    assert [_sql(path, t) for t in tables] == [_sql(fresh, t) for t in tables]
+    rows = {line for line in before if line.startswith("INSERT") and "schema_log" not in line}
+    assert rows
+    assert rows <= set(_dump(path)[1])
+    store = LedgerStore(path)
+    try:
+        ((account, terms),) = store.terms().items()
+        assert terms.us_broker is False
+        store.save_terms(account, replace(terms, us_broker=True))
+        assert store.terms() == {account: replace(terms, us_broker=True)}
+        store.save_terms(account, terms)
+        assert store.terms() == {account: terms}
+        assert store.guard_state() is None
+        store.save_guard_state("{}")
+        store.save_guard_state('{"checked": "2026-12-21"}')
+        assert store.guard_state() == '{"checked": "2026-12-21"}'
+        store.save_terms(account, replace(terms, us_broker=True))
+        assert store.delete_account(account)
+        assert store.terms() == {}
+    finally:
+        store.close()

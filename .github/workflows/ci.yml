@@ -224,7 +224,7 @@ jobs:
           $d = Join-Path $env:RUNNER_TEMP 'serve-data'
           New-Item -ItemType Directory $d | Out-Null
           $env:CHARTLAB_DATA_DIR = $d; $env:OFFLINE = '1'
-          foreach ($thread in 'AGENT', 'BACKUP', 'NOTIFY', 'RELATIONS', 'RANKING', 'RESEARCH_AGENT') { Set-Item "env:${thread}_THREAD" '0' }
+          foreach ($thread in 'AGENT', 'BACKUP', 'NOTIFY', 'RELATIONS', 'RANKING', 'GUARD', 'RESEARCH_AGENT') { Set-Item "env:${thread}_THREAD" '0' }
           $p = Start-Process uv -ArgumentList 'run', 'python', '-m', 'app.serve' -WorkingDirectory backend -PassThru -NoNewWindow
           try {
             $deadline = (Get-Date).AddSeconds(240)

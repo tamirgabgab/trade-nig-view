@@ -3,6 +3,7 @@ import { fireEvent, screen, waitFor, within } from '@testing-library/react';
 import { useChartStore } from '../store/chartStore.ts';
 import { keepToasts, useUiStore } from '../store/uiStore.ts';
 import { renderWithQuery, stubApi } from '../test/render.tsx';
+import { goToLink } from './goToLink.ts';
 import { InboxButton } from './InboxButton.tsx';
 
 const MESSAGES = [
@@ -35,6 +36,17 @@ function stub(sent: { path: string; body: unknown }[]) {
     },
   });
 }
+
+test('a message goes to the tab of its view, and without one to the side panel’s tab (RM4)', () => {
+  goToLink({ view: 'portfolio', tab: 'risk' });
+  expect(useUiStore.getState()).toMatchObject({
+    view: 'portfolio',
+    pageTabs: { portfolio: 'risk' },
+  });
+  goToLink({ symbol: 'AAPL', tab: 'alerts' });
+  expect(useUiStore.getState()).toMatchObject({ view: 'chart', sidebarTab: 'alerts' });
+  useUiStore.setState(useUiStore.getInitialState());
+});
 
 describe('InboxButton (UT4)', () => {
   afterEach(() => {

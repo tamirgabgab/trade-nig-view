@@ -496,3 +496,56 @@ test('demo LK9b: the lanes as waveforms, named, coloured and as a bus', async ({
     },
   );
 });
+
+test('demo LK10: the phase plane', async ({ page }) => {
+  await freshStart(page);
+  const made = await page.request.post('/api/alerts', { data: LANES });
+  expect(made.ok()).toBe(true);
+  const side = page.locator('#side-panel');
+  const region = side.locator('[data-region] rect');
+  await demoStep(
+    page,
+    '1800',
+    'From the Watch board: two numbers of the rule, where it is true, and the last 30 bars',
+    async () => {
+      await page.keyboard.press('Alt+Shift+8');
+      await page.getByRole('button', { name: `Phase plane: ${LANES.title} on AAPL` }).click();
+      await expect(side.getByLabel('Show').locator('option:checked')).toHaveText(LANES.title);
+      await expect(side.locator('[data-points] circle')).toHaveCount(250);
+      await expect(side.locator('[data-trail] line')).toHaveCount(30);
+      await expect(region).not.toHaveCount(0);
+    },
+  );
+  await demoStep(
+    page,
+    '1801',
+    'The condition off the axes is held as on the last bar; put on an axis, it is a line',
+    async () => {
+      const held = side.getByRole('list', { name: 'Held as on the last bar' });
+      await expect(held.getByRole('listitem')).toHaveCount(1);
+      await expect(held).toContainText('close > open');
+      await side.getByRole('combobox', { name: 'Up' }).selectOption('Price vs open');
+      await expect(side.getByRole('img', { name: /Price vs open up/ })).toBeVisible();
+      await expect(held).toContainText('Price > SMA 20');
+      await expect(held).not.toContainText('close > open');
+    },
+  );
+  await demoStep(
+    page,
+    '1802',
+    'Any two numbers: RSI and ADX from the list, then a condition of your own to shade',
+    async () => {
+      await side.getByLabel('Show').selectOption('Any two numbers');
+      await expect(
+        side.getByRole('img', { name: /^rsi\(14\) across, adx\(14\) up/ }),
+      ).toBeVisible();
+      await expect(region).toHaveCount(1);
+      const where = side.getByLabel('True where (optional)', { exact: true });
+      await where.fill('rsi(14) < 40 or adx(14) > 30');
+      await where.press('Tab');
+      await expect(region).toHaveCount(2);
+      await side.getByLabel('Trail').selectOption('120 bars');
+      await expect(side.locator('[data-trail] line')).toHaveCount(120);
+    },
+  );
+});

@@ -1,24 +1,203 @@
 import { errorText } from '../api/client.ts';
-import { useLedgerRisk, type LedgerCheck } from '../api/ledger.ts';
+import {
+  useCheckNow,
+  useLedgerRisk,
+  type LedgerCheck,
+  type LedgerIdleCash,
+  type LedgerRisk,
+  type LedgerUsAssets,
+} from '../api/ledger.ts';
 import { Badge } from '../components/Badge.tsx';
-import { format, formatFraction } from '../components/formatNumber.ts';
+import { Button } from '../components/Button.tsx';
+import { formatDay } from '../components/calendar.ts';
+import { format, formatFraction, plural } from '../components/formatNumber.ts';
 import planner from '../planner/Planner.module.css';
+import { GUARD_RULES } from '../store/portfolioSettings.ts';
 import { useSettingsStore } from '../store/settingsStore.ts';
+import { useUiStore } from '../store/uiStore.ts';
 import { money } from './ledgerView.ts';
 import styles from './Portfolio.module.css';
 
-const RULES: Record<LedgerCheck['rule'], string> = {
-  holding: 'Largest holding',
-  currency: 'Largest currency',
-  sector: 'Largest sector',
-  var_share: 'Largest share of the VaR (Normal)',
-  top5: 'The five largest together',
-};
+/** The US assets are in dollars, every other rule a fraction. */
+const ruleNumber = (c: LedgerCheck, v: number | null) =>
+  c.rule === 'us_assets' ? money(v, 'USD') : formatFraction(v);
+
+/** Whether a rule sends a message, or when it did (RM4). */
+function Message({ check }: { check: LedgerCheck }) {
+  if (!check.speaks) return 'Off';
+  if (check.told === null) return 'On';
+  return (
+    <span title={`Again once a check found it below ${ruleNumber(check, check.again_below)}`}>
+      Sent {formatDay(check.told)}
+    </span>
+  );
+}
+
+/** Every rule with its number against its threshold, and the daily check (RM4, ADR 0228). */
+function Rules({ data }: { data: LedgerRisk }) {
+  const checkNow = useCheckNow();
+  const showToast = useUiStore((s) => s.showToast);
+  return (
+    <section className={styles.section} aria-label="Rules">
+      <h2 className={styles.heading}>Rules</h2>
+      <table className={planner.table} aria-label="Warning rules">
+        <thead>
+          <tr>
+            <th scope="col">Rule</th>
+            <th scope="col">Largest</th>
+            <th scope="col" className={styles.num}>
+              Now
+            </th>
+            <th scope="col" className={styles.num}>
+              Threshold
+            </th>
+            <th scope="col">State</th>
+            <th scope="col">Message</th>
+          </tr>
+        </thead>
+        <tbody>
+          {data.checks.map((c) => (
+            <tr key={c.rule}>
+              <th scope="row">{GUARD_RULES[c.rule]}</th>
+              <td>{c.name || '—'}</td>
+              <td className={styles.num}>{ruleNumber(c, c.value)}</td>
+              <td className={styles.num}>{ruleNumber(c, c.threshold)}</td>
+              <td>
+                {c.fired ? (
+                  <Badge tone="warning" title={c.over.join(', ')}>
+                    Above
+                  </Badge>
+                ) : (
+                  'Within'
+                )}
+              </td>
+              <td>
+                <Message check={c} />
+              </td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+      <p className={styles.note}>
+        Once a day, after New York&apos;s close, a rule that was crossed writes one message to
+        Notifications and to Today.{' '}
+        {data.checked === null
+          ? 'No check has run yet.'
+          : `Last checked by the closes of ${formatDay(data.checked)}.`}
+      </p>
+      <div className={styles.bar}>
+        <Button
+          disabled={checkNow.isPending}
+          onClick={() => {
+            checkNow.mutate(undefined, {
+              onSuccess: (n) => {
+                showToast(
+                  n === 0 ? 'Checked: no new message' : `Checked: ${plural(n, 'new message')}`,
+                );
+              },
+            });
+          }}
+        >
+          Check now
+        </Button>
+        <Button
+          onClick={() => {
+            useUiStore.getState().openSettingsSection('portfolio');
+          }}
+        >
+          Change rules
+        </Button>
+      </div>
+      {checkNow.error !== null && (
+        <p className={styles.error} role="alert">
+          {errorText(checkNow.error)}
+        </p>
+      )}
+    </section>
+  );
+}
+
+/** What the ledger holds in US securities against the US estate tax's $60,000 (RM4). */
+function UsAssets({ us }: { us: LedgerUsAssets | null }) {
+  return (
+    <section className={styles.section} aria-label="US assets">
+      <h2 className={styles.heading}>US assets</h2>
+      <p className={styles.note}>
+        The estate of a person who is not a US citizen or resident files a US estate tax return when
+        its US assets are above $60,000: shares and funds of US issuers, wherever they are held.
+        This counts only what is in the ledger. Not tax advice.
+      </p>
+      {us === null ? (
+        <p className={styles.warning}>No dollar rate: not computed.</p>
+      ) : (
+        <>
+          {us.lines.length > 0 && (
+            <table className={planner.table} aria-label="US assets">
+              <thead>
+                <tr>
+                  <th scope="col">Security</th>
+                  <th scope="col">Country</th>
+                  <th scope="col" className={styles.num}>
+                    Value ($)
+                  </th>
+                </tr>
+              </thead>
+              <tbody>
+                {us.lines.map((x) => (
+                  <tr key={x.symbol}>
+                    <th scope="row" title={x.name ?? undefined}>
+                      {x.symbol}
+                    </th>
+                    <td>{x.checked ? 'US' : 'US, not confirmed'}</td>
+                    <td className={styles.num}>{money(x.value, 'USD')}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          )}
+          <p className={styles.note}>
+            Together {money(us.total, 'USD')} of {money(us.limit, 'USD')}. Dollar cash at a US
+            broker: {money(us.cash, 'USD')}, not in the sum: the sources disagree whether it counts.
+            An account is marked as a US broker&apos;s in its Fees &amp; tax.
+          </p>
+          {us.lines.some((x) => !x.checked) && (
+            <Button
+              onClick={() => {
+                useUiStore.getState().openPage('portfolio', 'income');
+              }}
+            >
+              Confirm countries
+            </Button>
+          )}
+        </>
+      )}
+    </section>
+  );
+}
+
+/** The cash that waits in the accounts of securities (RM4). */
+function IdleCash({ cash }: { cash: LedgerIdleCash }) {
+  return (
+    <section className={styles.section} aria-label="Idle cash">
+      <h2 className={styles.heading}>Idle cash</h2>
+      <p className={styles.note}>
+        {money(cash.ils, 'ILS')} in shekels and {money(cash.usd, 'ILS')} worth of dollars in the
+        accounts that hold securities: {formatFraction(cash.weight)} of the portfolio.{' '}
+        {cash.rate === null || cash.earns === null
+          ? 'No Bank of Israel rate now.'
+          : `A year of the shekels at the Bank of Israel’s rate, ${formatFraction(cash.rate)}, is ${money(cash.earns, 'ILS')} before tax.`}{' '}
+        A dollar rate is not known here, and a fund&apos;s or a Cash account&apos;s money is not
+        counted.
+      </p>
+    </section>
+  );
+}
 
 /**
- * The real portfolio's risk (XY15, ADR 0194): QB2's VaR and ES a day ahead in shekels, Normal
- * and filtered historical simulation, each holding's part, what is left out, and the five
- * warnings, each with its number against its threshold (Settings › Portfolio).
+ * The real portfolio's risk (XY15, ADR 0194) and its guard (RM4, ADR 0228): the rules, each with
+ * its number against its threshold (Settings › Portfolio) and its message; the US assets; the
+ * idle cash; and QB2's VaR and ES a day ahead in shekels, Normal and filtered historical
+ * simulation, each holding's part and what is left out.
  */
 export function RiskTab() {
   const portfolio = useSettingsStore((s) => s.portfolio);
@@ -46,43 +225,9 @@ export function RiskTab() {
       ))}
       {data !== undefined && (
         <>
-          <section className={styles.section} aria-label="Warnings">
-            <h2 className={styles.heading}>Warnings</h2>
-            <table className={planner.table} aria-label="Warning rules">
-              <thead>
-                <tr>
-                  <th scope="col">Rule</th>
-                  <th scope="col">Largest</th>
-                  <th scope="col" className={styles.num}>
-                    Now
-                  </th>
-                  <th scope="col" className={styles.num}>
-                    Threshold
-                  </th>
-                  <th scope="col">State</th>
-                </tr>
-              </thead>
-              <tbody>
-                {data.checks.map((c) => (
-                  <tr key={c.rule}>
-                    <th scope="row">{RULES[c.rule]}</th>
-                    <td>{c.name ?? '—'}</td>
-                    <td className={styles.num}>{formatFraction(c.value)}</td>
-                    <td className={styles.num}>{formatFraction(c.threshold)}</td>
-                    <td>
-                      {c.fired ? (
-                        <Badge tone="warning" title={c.over.join(', ')}>
-                          Above
-                        </Badge>
-                      ) : (
-                        'Within'
-                      )}
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </section>
+          <Rules data={data} />
+          <UsAssets us={data.us_assets} />
+          <IdleCash cash={data.idle_cash} />
           <section className={styles.section} aria-label="Value at risk">
             <h2 className={styles.heading}>Value at risk, a day ahead</h2>
             {data.note !== null && <p className={styles.note}>{data.note}</p>}

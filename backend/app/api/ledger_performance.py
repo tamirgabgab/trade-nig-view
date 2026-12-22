@@ -27,6 +27,7 @@ from app.errors import DataUnavailableError
 from app.ledger import performance as perf
 from app.ledger.book import TRADES, Currency
 from app.macro.service import MacroService
+from app.models.bars import ts_to_date
 from app.models.symbols import SymbolInfo
 from app.models.synthetic import is_pair
 from app.planner.data import FxSeries, official_usd_ils, rate_on
@@ -211,7 +212,8 @@ def _from_bars(service: BarService, info: SymbolInfo) -> perf.Prices | None:
         return None
     days = (frame.time // SECONDS_PER_DAY + EPOCH.toordinal()).astype(np.int64)
     currency: Currency = "ILS" if info.currency == "ILS" else "USD"
-    return perf.Prices(days, frame.close, frame.adj_close, currency)
+    read = ts_to_date(int(cached.fetched_at))
+    return perf.Prices(days, frame.close, frame.adj_close, currency, read=read)
 
 
 def _prices_of(

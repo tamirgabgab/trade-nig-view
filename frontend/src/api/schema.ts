@@ -4890,26 +4890,6 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/ledger/risk": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /**
-         * Portfolio Risk
-         * @description VaR and ES of today's positions in shekels, each holding's part, and the warnings.
-         */
-        get: operations["portfolio_risk_api_ledger_risk_get"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
     "/api/ledger/income": {
         parameters: {
             query?: never;
@@ -4993,6 +4973,68 @@ export interface paths {
         post?: never;
         /** Delete Carried Loss */
         delete: operations["delete_carried_loss_api_ledger_carried_loss_delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/ledger/risk": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Portfolio Risk
+         * @description VaR and ES of today's positions in shekels, each holding's part, the rules against their
+         *     thresholds, the US assets and the idle cash.
+         */
+        get: operations["portfolio_risk_api_ledger_risk_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/ledger/health": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Ledger Health
+         * @description What in the ledger makes its numbers wrong today; the splits are Yahoo's as the last daily
+         *     check read them (nothing is read from Yahoo here).
+         */
+        get: operations["ledger_health_api_ledger_health_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/ledger/guard/check": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Check Now
+         * @description The daily check now, by the last New York session's closes.
+         */
+        post: operations["check_now_api_ledger_guard_check_post"];
+        delete?: never;
         options?: never;
         head?: never;
         patch?: never;
@@ -5368,6 +5410,26 @@ export interface paths {
          * @description A rule's lanes and firings on ``[start, end]`` (module docstring).
          */
         post: operations["rule_lanes_api_lanes_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/plane": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Phase Plane
+         * @description Two of a rule's numbers against each other, and where it is true (module docstring).
+         */
+        post: operations["phase_plane_api_plane_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -13001,13 +13063,6 @@ export interface components {
          */
         ExpressionLanes: {
             /**
-             * @description discriminator enum property added by openapi-typescript
-             * @enum {string}
-             */
-            kind: "expression";
-            /** Text */
-            text: string;
-            /**
              * Calendar
              * @default auto
              */
@@ -13031,6 +13086,13 @@ export interface components {
             extended: boolean;
             /** @default none */
             transform: components["schemas"]["Transform"];
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            kind: "expression";
+            /** Text */
+            text: string;
         };
         /** ExpressionList */
         ExpressionList: {
@@ -17346,13 +17408,16 @@ export interface components {
              */
             average_cost: number | null;
         };
-        /** LedgerCheck */
+        /**
+         * LedgerCheck
+         * @description A rule: fractions, but the US assets in dollars.
+         */
         LedgerCheck: {
             /**
              * Rule
              * @enum {string}
              */
-            rule: "holding" | "currency" | "sector" | "var_share" | "top5";
+            rule: "holding" | "currency" | "sector" | "var_share" | "top5" | "drift" | "us_assets" | "health";
             /** Name */
             name: string | null;
             /** Value */
@@ -17363,6 +17428,21 @@ export interface components {
             over: string[];
             /** Fired */
             fired: boolean;
+            /**
+             * Speaks
+             * @description It writes to the notification centre when crossed
+             */
+            speaks: boolean;
+            /**
+             * Told
+             * @description The last session whose check told of it, until it is back inside its band
+             */
+            told: string | null;
+            /**
+             * Again Below
+             * @description It speaks again once a check found it below this
+             */
+            again_below: number;
         };
         /** LedgerConversion */
         LedgerConversion: {
@@ -17447,6 +17527,14 @@ export interface components {
              */
             drift_value: number | null;
         };
+        /** LedgerGuardChecked */
+        LedgerGuardChecked: {
+            /**
+             * Messages
+             * @description Written to the notification centre
+             */
+            messages: number;
+        };
         /**
          * LedgerHalfYear
          * @description The half-year's report: five amounts, and its date.
@@ -17514,6 +17602,16 @@ export interface components {
              * @description As the user typed it
              */
             paid: number | null;
+        };
+        /** LedgerHealth */
+        LedgerHealth: {
+            /** Issues */
+            issues: components["schemas"]["LedgerIssue"][];
+            /**
+             * Checked
+             * @description The last session the daily check read
+             */
+            checked: string | null;
         };
         /** LedgerHolding */
         LedgerHolding: {
@@ -17588,6 +17686,34 @@ export interface components {
             balances: components["schemas"]["LedgerBalance"][];
             /** Warnings */
             warnings: string[];
+        };
+        /**
+         * LedgerIdleCash
+         * @description The cash of the accounts of securities, in shekels (RM4).
+         */
+        LedgerIdleCash: {
+            /** Ils */
+            ils: number;
+            /**
+             * Usd
+             * @description The dollar cash, in shekels
+             */
+            usd: number;
+            /**
+             * Weight
+             * @description A fraction of the portfolio
+             */
+            weight: number;
+            /**
+             * Rate
+             * @description The Bank of Israel's rate a year (a fraction)
+             */
+            rate: number | null;
+            /**
+             * Earns
+             * @description A year of the shekel cash at that rate, before tax, in shekels
+             */
+            earns: number | null;
         };
         /**
          * LedgerIfSold
@@ -17723,6 +17849,27 @@ export interface components {
             not_modelled: string[];
             /** Warnings */
             warnings: string[];
+        };
+        /** LedgerIssue */
+        LedgerIssue: {
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "no_price" | "stale_price" | "typed_price" | "split" | "cash" | "balance";
+            /** Account Id */
+            account_id: number | null;
+            /** Symbol */
+            symbol: string | null;
+            /** Currency */
+            currency: ("ILS" | "USD") | null;
+            /**
+             * Day
+             * @description The last price's or balance's, or the split's
+             */
+            day: string | null;
+            /** Ratio */
+            ratio: number | null;
         };
         /**
          * LedgerLosingLots
@@ -18170,6 +18317,14 @@ export interface components {
             excluded: components["schemas"]["LedgerExcluded"][];
             /** Checks */
             checks: components["schemas"]["LedgerCheck"][];
+            /**
+             * Checked
+             * @description The last session the daily check read
+             */
+            checked: string | null;
+            /** @description Null with no dollar rate */
+            us_assets: components["schemas"]["LedgerUsAssets"] | null;
+            idle_cash: components["schemas"]["LedgerIdleCash"];
             /** Note */
             note: string | null;
             /** Warnings */
@@ -18609,6 +18764,12 @@ export interface components {
              */
             tax_withheld?: boolean | null;
             /**
+             * Us Broker
+             * @description A US broker holds it (RM4)
+             * @default false
+             */
+            us_broker: boolean;
+            /**
              * Exempt
              * @description Exempt from capital-gains tax, by the flag or the kind
              */
@@ -18643,6 +18804,12 @@ export interface components {
              * @description Its broker withholds Israel's tax; None: by its currency
              */
             tax_withheld?: boolean | null;
+            /**
+             * Us Broker
+             * @description A US broker holds it (RM4)
+             * @default false
+             */
+            us_broker: boolean;
         };
         /** LedgerTransaction */
         LedgerTransaction: {
@@ -18786,6 +18953,40 @@ export interface components {
              * @description Shekels below the target that nothing can buy
              */
             missing: number;
+        };
+        /** LedgerUsAsset */
+        LedgerUsAsset: {
+            /** Symbol */
+            symbol: string;
+            /** Name */
+            name: string | null;
+            /**
+             * Value
+             * @description Dollars
+             */
+            value: number;
+            /**
+             * Checked
+             * @description The user confirmed its country; else the app's suggestion
+             */
+            checked: boolean;
+        };
+        /**
+         * LedgerUsAssets
+         * @description What the ledger holds in US securities, in dollars (RM4).
+         */
+        LedgerUsAssets: {
+            /** Lines */
+            lines: components["schemas"]["LedgerUsAsset"][];
+            /** Total */
+            total: number;
+            /** Limit */
+            limit: number;
+            /**
+             * Cash
+             * @description Dollar cash at a US broker: not in the total
+             */
+            cash: number;
         };
         /** LedgerYearEnd */
         LedgerYearEnd: {
@@ -19115,7 +19316,7 @@ export interface components {
             symbol?: string | null;
             /**
              * Tab
-             * @description A side panel tab
+             * @description A tab of ``view``, or without one a side panel's
              */
             tab?: string | null;
             /**
@@ -20045,7 +20246,7 @@ export interface components {
              * Kind
              * @enum {string}
              */
-            kind: "alert" | "watcher" | "follow_up" | "account" | "backup" | "app";
+            kind: "alert" | "watcher" | "follow_up" | "account" | "portfolio" | "backup" | "app";
             /** Title */
             title: string;
             /**
@@ -22000,6 +22201,50 @@ export interface components {
             insurance: number;
         };
         /**
+         * Pair
+         * @description Two numbers of the expression language, on the chart's bars.
+         */
+        Pair: {
+            /**
+             * Calendar
+             * @default auto
+             */
+            calendar: string;
+            /**
+             * Zone
+             * @default auto
+             */
+            zone: string;
+            /** @default 1D */
+            interval: components["schemas"]["Interval"];
+            /**
+             * Adjusted
+             * @default true
+             */
+            adjusted: boolean;
+            /**
+             * Extended
+             * @default false
+             */
+            extended: boolean;
+            /** @default none */
+            transform: components["schemas"]["Transform"];
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            kind: "pair";
+            /** X */
+            x: string;
+            /** Y */
+            y: string;
+            /**
+             * Condition
+             * @description True in the region
+             */
+            condition?: string | null;
+        };
+        /**
          * PairDefinition
          * @description Two market symbols as one series, ``a / b`` (``ratio``) or ``a - b`` (``spread``) (LP7,
          *     ``app.data.pairs``).
@@ -22803,6 +23048,126 @@ export interface components {
              */
             flat_fan?: number[] | null;
         };
+        /** PlaneAxis */
+        PlaneAxis: {
+            /** Label */
+            label: string;
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "price" | "percent" | "fraction" | "money" | "ratio" | "number" | "bps" | "stat" | "fx" | "quantity" | "count" | "volume";
+            /**
+             * Values
+             * @description On each bar (null: not defined yet)
+             */
+            values: (number | null)[];
+            /** Lo */
+            lo: number;
+            /** Hi */
+            hi: number;
+            /**
+             * Lines
+             * @description The thresholds the conditions compare it with
+             */
+            lines: number[];
+        };
+        /** PlaneFixed */
+        PlaneFixed: {
+            /** Label */
+            label: string;
+            /** Value */
+            value: number;
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "price" | "percent" | "fraction" | "money" | "ratio" | "number" | "bps" | "stat" | "fx" | "quantity" | "count" | "volume";
+        };
+        /** PlaneHeld */
+        PlaneHeld: {
+            /** Label */
+            label: string;
+            /**
+             * Met
+             * @description Its verdict on the last bar (null: undecided)
+             */
+            met: boolean | null;
+            /**
+             * Blocks
+             * @description Nothing is shaded, and its other verdict alone would do it
+             */
+            blocks: boolean;
+        };
+        /** PlaneRequest */
+        PlaneRequest: {
+            /** Symbol */
+            symbol: string;
+            /** Of */
+            of: components["schemas"]["WatcherLanes"] | components["schemas"]["ExpressionLanes"] | components["schemas"]["Pair"];
+            /**
+             * X
+             * @description The number across, by its place in `quantities`
+             * @default 0
+             */
+            x: number;
+            /**
+             * Y
+             * @description The number up
+             * @default 1
+             */
+            y: number;
+            /**
+             * Bars
+             * @default 250
+             */
+            bars: number;
+            /** @description Nothing after this bar's close is read (missing: up to now) */
+            at?: components["schemas"]["ReplayBar"] | null;
+        };
+        /** PlaneResponse */
+        PlaneResponse: {
+            /** Symbol */
+            symbol: string;
+            /** @description The bars read (a watcher's own) */
+            interval: components["schemas"]["Interval"];
+            /** Adjusted */
+            adjusted: boolean;
+            /** Extended */
+            extended: boolean;
+            /**
+             * Time
+             * @description The bars, as /api/bars gives their times
+             */
+            time: (string | number)[];
+            /**
+             * Quantities
+             * @description The numbers the rule compares
+             */
+            quantities: string[];
+            x: components["schemas"]["PlaneAxis"];
+            y: components["schemas"]["PlaneAxis"];
+            /**
+             * Met
+             * @description The rule on each bar: 1, 0 or - (undecided, or no rule)
+             */
+            met: string;
+            /**
+             * Region
+             * @description Where the rule is true, as [x0, x1, y0, y1] (null: no rule)
+             */
+            region: components["schemas"]["Rect"][] | null;
+            /**
+             * Held
+             * @description Conditions kept as they are on the last bar
+             */
+            held: components["schemas"]["PlaneHeld"][];
+            /**
+             * Fixed
+             * @description Numbers kept as they are on the last bar
+             */
+            fixed: components["schemas"]["PlaneFixed"][];
+        };
         /**
          * Planner
          * @description Settings > Planner (DEF8, ADR 0138): a new plan's and a new run's defaults
@@ -23211,6 +23576,28 @@ export interface components {
              * @default 60
              */
             warn_top5_pct: number;
+            /**
+             * Warn Drift Pct
+             * @default 5
+             */
+            warn_drift_pct: number;
+            /** Guard Rules */
+            guard_rules?: ("holding" | "currency" | "sector" | "var_share" | "top5" | "drift" | "us_assets" | "health")[];
+            /**
+             * Guard Band Pct
+             * @default 1
+             */
+            guard_band_pct: number;
+            /**
+             * Guard Telegram
+             * @default false
+             */
+            guard_telegram: boolean;
+            /**
+             * Typed Days
+             * @default 90
+             */
+            typed_days: number;
         };
         /** PortfolioTail */
         PortfolioTail: {
@@ -24337,7 +24724,7 @@ export interface components {
              */
             names: boolean;
             /** Pinned */
-            pinned?: ("watchlist" | "data" | "objects" | "alerts" | "scan" | "desk" | "stats" | "forecast" | "volatility" | "regime" | "risk" | "tradeplan" | "equity" | "news" | "strategy" | "quality" | "gaps" | "chat" | "learn" | "calendar" | "screener" | "board" | "portfolio" | "today")[];
+            pinned?: ("watchlist" | "data" | "objects" | "alerts" | "scan" | "desk" | "stats" | "forecast" | "volatility" | "regime" | "risk" | "tradeplan" | "equity" | "news" | "strategy" | "quality" | "gaps" | "chat" | "learn" | "calendar" | "screener" | "board" | "portfolio" | "today" | "plane")[];
         };
         /** RankingOut */
         RankingOut: {
@@ -24662,6 +25049,12 @@ export interface components {
             /** Fix */
             fix: string;
         };
+        Rect: [
+            number,
+            number,
+            number,
+            number
+        ];
         /** RecurringIn */
         RecurringIn: {
             /**
@@ -25098,6 +25491,18 @@ export interface components {
          * @enum {string}
          */
         Repayment: "spitzer" | "equal_principal" | "grace" | "balloon";
+        /**
+         * ReplayBar
+         * @description The chart's bar a replay stands at.
+         */
+        ReplayBar: {
+            /**
+             * Time
+             * @description UTC epoch seconds of its start
+             */
+            time: number;
+            interval: components["schemas"]["Interval"];
+        };
         /** Report */
         Report: {
             /**
@@ -31894,7 +32299,7 @@ export interface components {
             now: number;
             /**
              * Fired
-             * @description Alerts, watchers and follow-ups after `since`
+             * @description Alerts, watchers, follow-ups and the portfolio's rules after `since`
              */
             fired: components["schemas"]["Message"][];
             /** Accounts */
@@ -43789,26 +44194,6 @@ export interface operations {
             };
         };
     };
-    portfolio_risk_api_ledger_risk_get: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["LedgerRisk"];
-                };
-            };
-        };
-    };
     portfolio_income_api_ledger_income_get: {
         parameters: {
             query?: {
@@ -43974,6 +44359,66 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+        };
+    };
+    portfolio_risk_api_ledger_risk_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LedgerRisk"];
+                };
+            };
+        };
+    };
+    ledger_health_api_ledger_health_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LedgerHealth"];
+                };
+            };
+        };
+    };
+    check_now_api_ledger_guard_check_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LedgerGuardChecked"];
+                };
             };
         };
     };
@@ -44642,6 +45087,46 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["LanesResponse"];
+                };
+            };
+            /** @description No such alert or symbol (problem+json) */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    phase_plane_api_plane_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PlaneRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PlaneResponse"];
                 };
             };
             /** @description No such alert or symbol (problem+json) */

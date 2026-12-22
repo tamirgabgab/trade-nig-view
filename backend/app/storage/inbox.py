@@ -2,8 +2,9 @@
 with its kind, its words, where it happened (``link``) and whether it was read.
 
 The backend writes the events it reports (alerts and watchers that fired, the follow-ups, a paper
-account's notes, a failed backup); the page writes its error toasts and its toasts with Undo or
-Show (kind ``app``). A message with a ``key`` is written once (a firing's seq, a note's seq).
+account's notes, the portfolio's rules, a failed backup); the page writes its error toasts and its
+toasts with Undo or Show (kind ``app``). A message with a ``key`` is written once (a firing's seq,
+a note's seq).
 Messages older than Settings > Notifications' days are deleted at each write and read.
 """
 
@@ -20,7 +21,7 @@ from pydantic import BaseModel, Field
 
 from app.storage.documents import connect
 
-Kind = Literal["alert", "watcher", "follow_up", "account", "backup", "app"]
+Kind = Literal["alert", "watcher", "follow_up", "account", "portfolio", "backup", "app"]
 
 SCHEMA = """
 CREATE TABLE IF NOT EXISTS inbox (
@@ -43,7 +44,9 @@ class Link(BaseModel):
 
     view: str | None = Field(default=None, max_length=32)
     symbol: str | None = Field(default=None, max_length=64)
-    tab: str | None = Field(default=None, max_length=32, description="A side panel tab")
+    tab: str | None = Field(
+        default=None, max_length=32, description="A tab of ``view``, or without one a side panel's"
+    )
     settings: str | None = Field(default=None, max_length=32, description="A Settings section id")
 
 
