@@ -23,16 +23,19 @@ told from luck.
   KS-PME (held for each shekel there) and the direct alpha (for more than a year). Its dividends go back in after the
   dividend tax, for the money of the taxed accounts; a switch puts them back whole. It pays no commission.
 - **Left untouched**: the lots and the cash of the day before the period, played by the same valuation as a ledger of its
-  own. While the user still holds the security its dividends are the ledger's, in proportion to the units kept; after it
-  was sold, the bars'. So a period with no trade has a gap of exactly 0. A later deposit buys the same mix. It covers the
-  accounts of securities together; the funds are the same on both sides. The user's choice: the period picked, and a table
-  by calendar year.
+  own. While the user still holds the security its dividends are the ledger's, in proportion to the units kept of the ones
+  held before the ex day (the bars' last one up to 60 days before the payment); after it was sold, the bars'. An account
+  fee takes the share of the untouched portfolio that it took of the real accounts, since later deposits can make these
+  much larger. So a period with no trade has a gap of exactly 0. A later deposit buys the same mix. It covers the accounts
+  of securities together; the funds are the same on both sides. The user's choice: the period picked, and a table by
+  calendar year.
 - **Evidence** on full calendar months of the two time-weighted returns: the gap a year, its 95% range by Student's t, and the
   years until it is twice its error. Months, since Tel Aviv closes before New York opens (ADR 0232). Under 12 months no
   yearly number. Both sides take a flow at the day's start, so the same money in the same thing has a gap of 0.
 - **After tax**, for all the accounts since the start: both sides sold today without a commission, less the estimated tax of
   every year up to it. The index's purchases, reinvested dividends and withdrawals are rows that `book.run` plays and
-  `ledger/tax.py` taxes, by the same rates, loss rules, carried loss and yearly income. The user's `tax` rows are added back.
+  `ledger/tax.py` taxes, by the same rates, loss rules, carried loss and yearly income. The user's `tax` rows are added
+  back, but not those of an account valued by its balances, whose tax is not in the estimate.
 - **On screen only**, a tab of its own after Performance. No Claude tool reads it, and it advises nothing.
 - **A split after everything was sold** can be entered, and Check splits and the ledger's health ask for it. The bars are in
   the split's terms, so until then Performance valued the days the security was held at a fraction (a tenth for 10:1).

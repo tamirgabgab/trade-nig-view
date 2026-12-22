@@ -8,6 +8,9 @@ from typing import Any
 import pytest
 from fastapi.testclient import TestClient
 
+from app.errors import DataUnavailableError
+from app.macro.service import CachedSeries, MacroService
+
 
 def account(client: TestClient, name: str, kind: str = "brokerage", currency: str = "USD") -> int:
     got = client.post(
@@ -125,6 +128,51 @@ def test_after_tax(e2e_client: TestClient) -> None:
     dollars = read(e2e_client, currency="USD")["after_tax"]
     assert dollars["mine"] / after["mine"] == pytest.approx(dollars["theirs"] / after["theirs"])
     assert got["not_modelled"]
+
+
+def test_a_funds_own_tax_is_not_added_back(e2e_client: TestClient) -> None:
+    """Its balances are after it, and its tax is not in the estimate."""
+    held(e2e_client)
+    savings = account(e2e_client, "Savings", "brokerage", "ILS")
+    add(e2e_client, savings, "balance", "2024-03-01", amount=50_000, currency="ILS")
+    before = [read(e2e_client, funds=f)["after_tax"]["mine"] for f in (True, False)]
+    add(e2e_client, savings, "tax", "2025-06-01", amount=5000, currency="ILS")
+    add(e2e_client, savings, "balance", "2025-06-02", amount=50_000, currency="ILS")
+    after = [read(e2e_client, funds=f)["after_tax"]["mine"] for f in (True, False)]
+    assert after == pytest.approx(before)
+
+
+def test_after_tax_says_there_is_no_cpi(
+    e2e_client: TestClient, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    held(e2e_client)
+    get = MacroService.get
+
+    def no_cpi(self: MacroService, series: str) -> CachedSeries:
+        if series == "cpi":
+            raise DataUnavailableError("not here")
+        return get(self, series)
+
+    monkeypatch.setattr(MacroService, "get", no_cpi)
+    assert "No CPI (not here): shekel gains nominal" in read(e2e_client)["warnings"]
+
+
+def test_a_loss_the_exempt_account_bought_too_counts_when_both_are_sold(
+    e2e_client: TestClient,
+) -> None:
+    usd, exempt, _ = held(e2e_client)
+    today = read(e2e_client)["days"][-1]
+    add(e2e_client, usd, "deposit", "2025-03-04", amount=90_000)
+    add(e2e_client, usd, "buy", "2025-03-04", symbol="AAPL", units=100, price=900)
+    got = [read(e2e_client)["after_tax"]["my_tax"]]
+    add(e2e_client, exempt, "buy", today, symbol="AAPL", units=100, price=150)
+    for rule in ("count", "exclude"):
+        doc = e2e_client.get("/api/settings").json()
+        doc["settings"]["portfolio"]["bought_back"] = rule
+        body = {"revision": doc["revision"], "settings": doc["settings"]}
+        assert e2e_client.put("/api/settings", json=body).status_code == 200
+        got.append(read(e2e_client)["after_tax"]["my_tax"])
+    assert got[1:] == pytest.approx(got[:1] * 2)
 
 
 def test_an_index_with_no_price_says_so(e2e_client: TestClient) -> None:

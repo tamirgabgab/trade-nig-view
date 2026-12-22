@@ -1,7 +1,9 @@
-import { screen, waitFor, within } from '@testing-library/react';
+import { act, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
+import { useState } from 'react';
 
 import type { LedgerAccount, LedgerDecisions } from '../api/ledger.ts';
+import { useSettingsStore } from '../store/settingsStore.ts';
 import { jsonResponse, renderWithQuery, stubApi } from '../test/render.tsx';
 import { DecisionsTab } from './DecisionsTab.tsx';
 
@@ -153,7 +155,15 @@ test('the controls ask again: a day, another index, gross dividends, without the
       '?currency=ILS&index=EIS&dividend_tax=false&funds=false&period=ytd&start=2024-06-01',
     );
   });
-  // A named period puts the typed day away; an emptied index goes back to SPY.
+  // With a day typed no period is chosen, and the one from before it can be picked again.
+  const before = screen.getByRole('radio', { name: 'Year to date' });
+  expect(before).not.toBeChecked();
+  await user.click(before);
+  await waitFor(() => {
+    expect(asked.at(-1)).toBe('?currency=ILS&index=EIS&dividend_tax=false&funds=false&period=ytd');
+  });
+  expect(before).toBeChecked();
+  // An emptied index goes back to SPY.
   await user.click(screen.getByRole('radio', { name: '1 year' }));
   await user.clear(symbol);
   await user.tab();
@@ -161,6 +171,57 @@ test('the controls ask again: a day, another index, gross dividends, without the
     expect(asked.at(-1)).toBe('?currency=ILS&index=SPY&dividend_tax=false&funds=false&period=year');
   });
   expect(symbol).toHaveValue('SPY');
+});
+
+test("no amount stands under another currency's sign, or another account's name", async () => {
+  const user = userEvent.setup();
+  let answer = true;
+  stubApi({
+    '/api/ledger/decisions': () =>
+      answer ? Promise.resolve(jsonResponse(DATA)) : new Promise<Response>(() => undefined),
+  });
+  function Page() {
+    const [account, setAccount] = useState<number | null>(null);
+    return (
+      <>
+        <button
+          type="button"
+          onClick={() => {
+            setAccount(7);
+          }}
+        >
+          Pension
+        </button>
+        <DecisionsTab account={account} accounts={ACCOUNTS} />
+      </>
+    );
+  }
+  renderWithQuery(<Page />);
+  await screen.findByRole('table', { name: 'Year by year' });
+  answer = false;
+  // The same money over another period stays while the answer comes.
+  await user.click(screen.getByRole('radio', { name: '1 year' }));
+  expect(screen.getByRole('table', { name: 'Year by year' })).toBeInTheDocument();
+  await user.click(screen.getByRole('radio', { name: 'Since start' }));
+  await user.click(screen.getByRole('radio', { name: 'USD' }));
+  expect(screen.queryByRole('table')).toBeNull();
+  await user.click(screen.getByRole('radio', { name: 'ILS' }));
+  expect(screen.getByRole('table', { name: 'Year by year' })).toBeInTheDocument();
+  await user.click(screen.getByRole('button', { name: 'Pension' }));
+  expect(screen.queryByRole('table')).toBeNull();
+});
+
+test('a change in Settings › Tax asks again', async () => {
+  const asked = stub();
+  renderWithQuery(<DecisionsTab account={null} accounts={ACCOUNTS} />);
+  await screen.findByRole('table', { name: 'Year by year' });
+  act(() => {
+    const { planner } = useSettingsStore.getState();
+    useSettingsStore.setState({ planner: { ...planner, dividend_tax_pct: 30 } });
+  });
+  await waitFor(() => {
+    expect(asked).toHaveLength(2);
+  });
 });
 
 test('one account asks for itself and has no switch of the funds; an empty ledger says so', async () => {

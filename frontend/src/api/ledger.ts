@@ -321,12 +321,18 @@ interface DecisionsAsked {
   start?: string | undefined;
 }
 
-export const useLedgerDecisions = (asked: DecisionsAsked) => {
+export const useLedgerDecisions = (asked: DecisionsAsked, settings: unknown) => {
   const query = queryOf(asked);
+  const whose = `${asked.currency} ${String(asked.account_id)}`;
   return useQuery({
-    queryKey: [...LEDGER_KEY, 'decisions', query],
-    queryFn: get(`/decisions?${query}`, (b) => checked(b, 'years', 'decisions') as LedgerDecisions),
-    placeholderData: keepPreviousData,
+    queryKey: [...LEDGER_KEY, 'decisions', whose, query, settings],
+    queryFn: withSettings(
+      `/decisions?${query}`,
+      (b) => checked(b, 'years', 'decisions') as LedgerDecisions,
+    ),
+    // The last answer stays while the next one comes, but never under another currency or account.
+    placeholderData: (last: LedgerDecisions | undefined, before) =>
+      before?.queryKey.includes(whose) === true ? last : undefined,
   });
 };
 

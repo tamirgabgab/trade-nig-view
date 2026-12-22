@@ -19,6 +19,7 @@ import planner from '../planner/Planner.module.css';
 import { CURRENCIES, money, sign } from './ledgerView.ts';
 import { NotComputed } from './NotComputed.tsx';
 import styles from './Portfolio.module.css';
+import { useTaxKey } from './useTaxKey.ts';
 
 type Period = 'all' | 'ytd' | 'year';
 type Evidence = LedgerDecisions['evidence_untouched'];
@@ -341,15 +342,18 @@ export function DecisionsTab({
   const [typed, setTyped] = useState(DEFAULT_INDEX);
   const [taxed, setTaxed] = useState(true);
   const [funds, setFunds] = useState(true);
-  const query = useLedgerDecisions({
-    account_id: account ?? undefined,
-    currency,
-    index,
-    dividend_tax: taxed,
-    funds,
-    period,
-    start: from === '' ? undefined : from,
-  });
+  const query = useLedgerDecisions(
+    {
+      account_id: account ?? undefined,
+      currency,
+      index,
+      dividend_tax: taxed,
+      funds,
+      period,
+      start: from === '' ? undefined : from,
+    },
+    useTaxKey(),
+  );
   const data = query.data;
   const commit = () => {
     const symbol = typed.trim().toUpperCase() || DEFAULT_INDEX;
@@ -374,7 +378,8 @@ export function DecisionsTab({
             { value: 'ytd', label: 'Year to date' },
             { value: 'year', label: '1 year' },
           ]}
-          value={period}
+          // A day of the user's own: no period is chosen, and each can be.
+          value={from === '' ? period : ('' as Period)}
           onChange={(p) => {
             setPeriod(p);
             setFrom('');

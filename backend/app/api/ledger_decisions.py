@@ -18,7 +18,14 @@ from fastapi import APIRouter, Query
 from pydantic import BaseModel, Field
 
 from app.api.ledger import LedgerNotFoundError, LedgerRefusedError, Store, symbol_info
-from app.api.ledger_allocation import Bars, Macro, Settings, Symbols, account_terms, not_modelled
+from app.api.ledger_allocation import (
+    Bars,
+    Macro,
+    Settings,
+    Symbols,
+    account_terms,
+    not_modelled,
+)
 from app.api.ledger_performance import Market, days_of, engine_accounts, from_bars, market
 from app.api.ledger_sale import Desk, no_cost
 from app.data.issuers import Issuer, issuer_of
@@ -365,13 +372,20 @@ def _after_tax(
     partly: set[str] = set()
     for key, seller in desk.sellers.items():
         price, held = desk.lines[key].price, seller.held
-        if price is None or seller.terms.exempt:
+        if price is None:
             continue
         cut = tax.sold_pieces(held, held.units, held.units * price, 0.0, day, ix)
-        if any(v is None for _, v in cut):
+        if not seller.terms.exempt and any(v is None for _, v in cut):
             partly.add(key[1])
-        pieces += [desk.ground.row(p, v) for p, v in cut]
+        # An exempt account's pay nothing, but they are sold too: they replace no loss.
+        pieces += [desk.ground.row(p, v, exempt=seller.terms.exempt) for p, v in cut]
     my_tax = dec.owed(base, day, desk.ground.counted(pieces).sold)
+    # A fund's is not in ``my_tax``: its balances are after it.
+    paid = sum(
+        (t.amount or 0.0) * (1.0 if t.currency == "ILS" else ix.rate(t.day) or 0.0)
+        for t in c.txns
+        if t.kind == "tax" and c.taxes[t.account_id] is not None
+    )
     # Its dividends pay their tax whatever the switch says: this is after tax.
     flow, free = (perf.in_view(s.values, m.x, "ILS")[1] for s in (c.taxed, c.untaxed))
     rows = dec.purchases(flow, index.prices, days, m.x, index.info.symbol, base.dividend_rate)
@@ -382,7 +396,7 @@ def _after_tax(
     price = float(index.prices.close[-1])
     worth, their_tax = dec.index_sold(rows, price, issuer, base, ix, day)
     held_ils = float(perf.in_view(c.whole.values, m.x, "ILS")[0][-1])
-    mine = held_ils + sum(paid for _, paid in base.paid) - my_tax
+    mine = held_ils + paid - my_tax
     theirs = worth + kept.theirs - their_tax
     view = 1.0 if c.currency == "ILS" else 1.0 / float(m.x[-1])
     got = LedgerAfterTax(
@@ -392,4 +406,4 @@ def _after_tax(
         my_tax=my_tax * view,
         their_tax=their_tax * view,
     )
-    return got, no_cost(partly)
+    return got, [*desk.no_index, *no_cost(partly)]

@@ -406,6 +406,63 @@ def test_a_dividend_between_the_ex_day_and_its_payment_is_counted_once() -> None
     assert got.theirs == pytest.approx(1015)  # twice the units, twice the dividend
 
 
+@pytest.mark.parametrize(("kind", "theirs"), [("sell", 1015), ("buy", 1515)])
+def test_a_trade_between_the_ex_day_and_the_payment_earned_nothing(
+    kind: Kind, theirs: float
+) -> None:
+    """10 units on the ex day (4), 5 sold or bought on day 5; on day 7 the bank pays the 10."""
+    txns = [
+        _t(0, "deposit", amount=1500),
+        _t(0, "buy", symbol="AAA", units=10, amount=1000),
+        _t(1, "withdrawal", amount=500) if kind == "sell" else _t(1, "deposit", amount=1),
+        _t(1, "withdrawal", amount=1) if kind == "buy" else _t(1, "deposit", amount=0.01),
+        _t(5, kind, symbol="AAA", units=5, amount=500),
+        _t(7, "dividend", symbol="AAA", amount=20, tax=5),
+    ]
+    got, _ = _untouched(txns, {"AAA": _prices(np.full(10, 100.0), dividends={4: 2.0})}, 2, 10)
+    assert got.theirs == pytest.approx(theirs, abs=0.02)
+    assert got.ahead == pytest.approx(0, abs=0.02)
+
+
+def test_a_dividend_earned_before_the_period_is_on_both_sides() -> None:
+    """Sold before the period and paid in it."""
+    txns = [
+        _t(0, "deposit", amount=1000),
+        _t(0, "buy", symbol="AAA", units=10, amount=1000),
+        _t(2, "sell", symbol="AAA", units=10, amount=1000),
+        _t(6, "dividend", symbol="AAA", amount=20, tax=5),
+    ]
+    got, _ = _untouched(txns, {"AAA": _prices(np.full(10, 100.0), dividends={2: 2.0})}, 4, 10)
+    assert (got.mine, got.theirs) == (pytest.approx(1015), pytest.approx(1015))
+
+
+@pytest.mark.parametrize("start", [500, 10])
+def test_a_fee_weighs_on_the_untouched_as_on_the_whole_account(start: float) -> None:
+    """Little is held at the start and much comes in later: with no trade there is no gap, even
+    where the fees are more than the start."""
+    txns = [
+        _t(0, "deposit", "ILS", amount=start),
+        _t(10, "deposit", "ILS", amount=100_000),
+        *(_t(k, "fee", "ILS", amount=15) for k in (20, 30, 40)),
+    ]
+    got, _ = _untouched(txns, {}, 5, 60)
+    assert got.mine == pytest.approx(100_000 + start - 45)
+    assert got.ahead == pytest.approx(0, abs=0.5)
+
+
+def test_a_fee_of_an_emptied_account_leaves_a_portfolio_to_compare() -> None:
+    txns = [
+        _t(0, "deposit", "ILS", amount=1000),
+        _t(5, "withdrawal", "ILS", amount=995),
+        _t(6, "fee", "ILS", amount=15),
+        _t(8, "deposit", "ILS", amount=1000),
+    ]
+    got, _ = _untouched(txns, {}, 2, 12)
+    # The 10 the fee lacked are of the later deposit: 1,005 in all, and the fee took 1.5% of 5.
+    assert got.mine == pytest.approx(990)
+    assert got.theirs == pytest.approx(5 * 0.985 + 1000)
+
+
 def test_a_split_after_the_sale_moves_the_units_kept() -> None:
     """Sold at 400 on day 3, a 4:1 split on day 5 (the bars are 100 before it), 110 at the end."""
     closes = np.array([100.0] * 8 + [110.0] * 2)
@@ -552,6 +609,16 @@ def test_a_carried_loss_is_the_indexs_too() -> None:
     carried = replace(_base(), carried=(400.0, D0.year))
     assert plain == pytest.approx(250)
     assert dec.index_sold(rows, 200.0, ABROAD, carried, ix, day)[1] == pytest.approx(150)
+
+
+def test_an_index_sold_whole_by_the_withdrawals_still_owes_its_tax() -> None:
+    p, x, days = _prices(np.array([100.0, 200.0, 200.0])), np.ones(3), _days(3)
+    ix = tax.Indexes(lambda _: 1.0, None, "law")
+    for out, left in ((2000.0, 0.0), (1999.0, 1.0)):
+        rows = dec.purchases(np.array([1000.0, -out, 0]), p, days, x, "IDX", 0.25)
+        assert rows is not None
+        worth, due = dec.index_sold(rows, 200.0, ABROAD, _base(), ix, days[2])
+        assert (worth, due) == (pytest.approx(left), pytest.approx(250))
 
 
 def test_nothing_put_in_the_index_is_worth_nothing() -> None:

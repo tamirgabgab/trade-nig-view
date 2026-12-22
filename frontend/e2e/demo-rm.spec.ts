@@ -798,6 +798,7 @@ test('decisions: the same money in SPY, left untouched, after tax, and skill or 
       'Skill or luck: the gap a year, its range, and the years it takes to tell',
       async () => {
         await region.getByRole('radio', { name: 'Since start' }).click();
+        await expect(region.getByRole('textbox', { name: 'Or from' })).toHaveValue('');
         await luck.scrollIntoViewIfNeeded();
         await expect(luck.getByRole('row', { name: /^SPY/ })).toContainText(/%.* to .*%/);
         await expect(luck.getByRole('row', { name: /^Left untouched/ })).toContainText(/luck/);
