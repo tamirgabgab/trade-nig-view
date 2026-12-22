@@ -1713,9 +1713,13 @@
   - יחידה: chartStore, ‏layoutSync, ‏BackdropGallery, ‏ChartBackdropDialog (חדש), ‏ChartContextMenu, ‏workspaceStore (ה-null), ‏SnapshotMenu (הסימון נזכר), ‏ChartEngine (ההתאמה של הסימן), ‏ChartArea (‏REPLAY בשני גרפים).
   - backend: ‏`test_layouts` (הרקע נשמר, ולא נכתב כשאין).
   - ‏E2E: ‏`demo-er.spec.ts` צעדים 1858 עד 1861. ב-1860 ההשוואה נעשית על הסימנים של הרקע, ובדקתי שהזזה של ארבעה פיקסלים מכשילה אותה (marks 0). גם drawings (בייטים יציבים בלי הסימון), ‏backdrops, ‏backdrop-gallery, ‏multichart, ‏page-charts ו-guide-coverage עברו.
-  - מקומית, הסוויטות המלאות (כי `schema.ts` השתנה): ‏frontend ‏402 קבצים, ‏3,147 בדיקות; backend ‏20,248 עברו ו-1,015 דולגו (‏fixtures שנוצרים רק אצלך), אפס נכשלו; ‏lint, ‏typecheck, ‏prettier, ‏ruff ו-pyright נקיים.
+  - מקומית, הסוויטות המלאות (כי `schema.ts` השתנה), לפני המיזוג עם LK12 ו-RM7: ‏frontend ‏402 קבצים, ‏3,147 בדיקות; backend ‏20,248 עברו ו-1,015 דולגו (‏fixtures שנוצרים רק אצלך), אפס נכשלו.
+  - אחרי המיזוג (ה-`schema.ts` שנוצר מחדש זהה למה שמוזג): ‏frontend ‏405 קבצים, ‏3,179 בדיקות; backend ‏118 בדיקות ממוקדות (layouts, ‏settings, המדריך, ה-fixture של `app.db`); ‏E2E ‏17 (demo-er, ‏guide-coverage, ‏drawings); ‏lint, ‏typecheck, ‏prettier, ‏ruff ו-pyright נקיים. ה-backend המלא על הקוד הממוזג רץ ב-CI.
+  - על Windows: ‏`demo-er.spec.ts` לא בקבוצה של ה-push, אז צעד 1860 (ה-PNG מול המסך) רץ שם רק בלילה. ‏`drawings.spec` בקבוצה, והוא בודק שבלי הסימון ה-PNG זהה לבייט.
 - **המדריך:** ‏`chart.md` (הפריט בתפריט ההקשר, הדיאלוג, ‏With the background, וסימן המים ב-Bar replay), ‏`settings.md`, ו-`controls.json` (התיבה נבדקת ב-walk, והפריט והדיאלוג ידניים). ‏`guide-shots` שינה 61 תמונות, כולן רעש (שעון, תאריכים, anti-aliasing), והן הוחזרו. אף תמונה לא השתנתה בגלל ER5.
-- **ux-audit (‏1440, ‏1280, ‏960; ‏375 מחוץ לפרופיל):** בלי גלישה אופקית ב-1280 וב-960; הדיאלוג נכנס גם ב-375. תיבת הסימון לא מצוירת כשהיא כבויה, כמו כל פריט כזה ב-`ActionMenu` (למשל Logarithmic scale). הדיאלוג הוא מודל כי כך בחר המשתמש (A).
+- **צילומים (‏1440, ‏1280, ‏960 ו-375, שמחוץ לפרופיל):** ה-skill של ux-audit לא הורץ בסבב הזה; עברתי ידנית על עשר בדיקות הסף שלו מול הצילומים. בלי גלישה אופקית ב-1280 וב-960, והדיאלוג נכנס גם ב-375. הדיאלוג הוא מודל כי כך בחר המשתמש (A). ה-look matrix לא רץ: ER5 לא משנה ערכה או ציור של רקע, ורקע לגרף הוא null כברירת מחדל.
+- **פתוח למשתמש (או ממצא ל-ER7):** כש-**With the background** כבוי לא מצויר לידו כלום, כמו כל פריט כזה ב-`ActionMenu` (למשל Logarithmic scale), אז הוא נראה כמו פעולה שלישית מתחת ל-Copy ול-Download. תיבה ריקה לפריטים כאלה היא שינוי ב-`ActionMenu` המשותף, מחוץ לסבב.
+- **ההתאמה של סימן המים כללית:** כל שורה של סימן מים רחבה מ-85% מהגרף מוקטנת, לא רק של replay. כי גרף צר מ-600 פיקסלים הוא קטן ובלי סימן, "AAPL · 1D" (כ-445 פיקסלים) לא מוקטן אף פעם; רק שם ארוך (למשל "S&P 500 · 15m") בגרף של 600 עד 800 פיקסלים קטן מעט, במקום לחרוג מהקצוות.
 - **pipeline (‏`73ec9cb5..e691c0f3`):**
   - ‏**ponytail ‏full:** מסלול ה-promise של ה-snapshot פושט (‏`copyImage` מקבל promise של canvas, ‏`downloadImage` לא השתנה), וגם ההתאמה של סימן המים.
   - ‏**code-review ‏high:** בלי ממצאים חשובים.
