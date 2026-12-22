@@ -23,7 +23,15 @@ from hypothesis import given, reject, settings
 from hypothesis import strategies as st
 
 from app.analysis.expr import MAX_LENGTH
-from app.analysis.expr_eval import Context, compile_expression
+from app.analysis.expr_eval import (
+    BOTH,
+    Context,
+    compile_expression,
+    count_since,
+    latch,
+    then,
+    toggle,
+)
 from app.indicators.catalog import CATALOG
 from app.models.bars import BarFrame, Interval
 from tests.golden import expr_models as g
@@ -218,6 +226,33 @@ def _logic(inner: st.SearchStrategy[Draw]) -> st.SearchStrategy[Draw]:
                 a[0].finite and a[1].finite,
             )
         ),
+        st.tuples(inner, inner, inner, st.integers(1, 4), st.integers(0, 6)).map(
+            lambda a: Draw(
+                f"({a[0].text}) then ({a[1].text}) within {a[3]} to {a[3] + a[4]} "
+                f"while ({a[2].text})",
+                lambda v, a=a: g.then(a[0].ref(v), a[1].ref(v), a[3] + a[4], a[3], a[2].ref(v)),
+                all(d.finite for d in a[:3]),
+            )
+        ),
+        st.tuples(inner, inner, st.integers(1, 12), st.sampled_from(BOTH)).map(
+            lambda a: Draw(
+                f'latch({a[0].text}, {a[1].text}, {a[2]}, "{a[3]}")',
+                lambda v, a=a: g.latch(a[0].ref(v), a[1].ref(v), a[2], a[3]),
+                a[0].finite and a[1].finite,
+            )
+        ),
+        st.tuples(inner, inner, st.integers(1, 12), st.sampled_from(("toggle", "value_when"))).map(
+            lambda a: Draw(
+                f"{a[3]}({a[0].text}, {a[1].text}, {a[2]})",
+                lambda v, a=a: getattr(g, a[3])(a[0].ref(v), a[1].ref(v), a[2]),
+                a[0].finite and a[1].finite,
+            )
+        ),
+        st.tuples(inner, st.sampled_from(("rose", "fell"))).map(
+            lambda a: Draw(
+                f"{a[1]}({a[0].text})", lambda v, a=a: getattr(g, a[1])(a[0].ref(v)), a[0].finite
+            )
+        ),
         st.tuples(inner, st.integers(1, 9)).map(
             lambda a: Draw(
                 f"within({a[0].text}, {a[1]})",
@@ -261,6 +296,16 @@ def _counted(c: Draw, f: str, n: int) -> Draw:
     return Draw(f"{f}({c.text}, {n})", lambda v: getattr(g, f)(c.ref(v), n), c.finite)
 
 
+def _since(event: Draw, read: tuple[str, Draw], n: int) -> Draw:
+    f, x = read
+    a, b = (x, event) if f == "count_since" else (event, x)  # the event comes last in the count's
+    return Draw(
+        f"{f}({a.text}, {b.text}, {n})",
+        lambda v: getattr(g, f)(a.ref(v), b.ref(v), n),
+        a.finite and b.finite,
+    )
+
+
 def _scored(cs: list[Draw], ws: list[float], op: str | None, k: float) -> Draw:
     pairs = ", ".join(f"{c.text}, {w}" for c, w in zip(cs, ws, strict=False))
     text = f"score({pairs})"
@@ -294,9 +339,18 @@ gates = st.one_of(
         )
     ),
 )
-#: Numbers read off a truth, and chosen by one (LK6).
+#: Numbers read off a truth, and chosen by one (LK6), or remembered from an event (LK11).
 of_truths = st.one_of(
     st.builds(_counted, truths, st.sampled_from(("count", "bars_since")), st.integers(1, 12)),
+    st.builds(
+        _since,
+        truths,
+        st.one_of(
+            st.tuples(st.sampled_from(("value_when", "highest_since", "lowest_since")), numbers),
+            st.tuples(st.just("count_since"), truths),
+        ),
+        st.integers(1, 20),
+    ),
     st.tuples(truths, numbers, numbers).map(
         lambda a: Draw(
             f"if({a[0].text}, {a[1].text}, {a[2].text})",
@@ -378,3 +432,35 @@ def test_only_a_tie_is_a_coin_toss() -> None:
         wrong = want.copy()
         wrong[bars] = 1 - wrong[bars]
         assert coin_toss(draw, v, wrong) is tossed
+
+
+three_valued = st.lists(
+    st.tuples(*[st.sampled_from((0.0, 0.0, 1.0, 1.0, float("nan")))] * 3), min_size=1, max_size=14
+)
+
+
+@settings(max_examples=300, deadline=None)
+@given(rows=three_valued, n=st.integers(1, 8), least=st.integers(1, 8), data=st.data())
+def test_a_decided_memory_is_the_same_however_the_undecided_bars_turn_out(
+    rows: list[tuple[float, float, float]], n: int, least: int, data: st.DataObject
+) -> None:
+    """An undecided bar never hides behind a verdict: where a memory (LK11) is decided, any way to
+    decide its undecided inputs gives that value."""
+    a, b, c = (np.array(x) for x in zip(*rows, strict=True))
+
+    def ways(a: np.ndarray, b: np.ndarray, c: np.ndarray) -> np.ndarray:
+        return np.stack([
+            *(latch(a, b, n, both) for both in BOTH),
+            toggle(a, b, n),
+            count_since(a, b, n),
+            then(a, b, max(n, least), least, c),
+        ])  # fmt: skip
+
+    said = ways(a, b, c)
+    bits = data.draw(
+        st.lists(st.sampled_from((0.0, 1.0)), min_size=3 * len(a), max_size=3 * len(a))
+    )
+    filled = np.where(np.isnan([a, b, c]), np.array(bits).reshape(3, -1), [a, b, c])
+    found = ways(*filled)
+    known = ~np.isnan(said)
+    np.testing.assert_array_equal(found[known], said[known])

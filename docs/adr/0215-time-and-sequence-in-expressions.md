@@ -6,8 +6,8 @@
 
 ## Context
 NT3's language says what is true on a bar. It could not say when something was last true, how often, or in which
-order: "RSI was under 30, and then the close crossed its average within five bars". LK7 to LK11 (gates, margins, lanes,
-the gate editor) are built on what this round fixes, so each definition is written here. The user answered five
+order: "RSI was under 30, and then the close crossed its average within five bars". The rounds after it (gates, margins, lanes,
+the gate schematic) are built on what this round fixes, so each definition is written here. The user answered five
 questions before the round, each with the recommendation.
 
 ## Decisions

@@ -72,7 +72,9 @@ UNREAD = -1.0
 
 OPPOSITE = {"<": ">=", ">=": "<", ">": "<=", "<=": ">"}
 #: The functions and indicators whose value is a counter, a clock or a label.
-STEPPED = frozenset({"count", "bars_since", "score", "days_to", "calendar"})
+STEPPED = frozenset({"count", "count_since", "bars_since", "score", "days_to", "calendar"})
+#: The functions whose first value is a condition: it is not what their value is made of.
+CHOOSERS = frozenset({"if", "value_when", "highest_since", "lowest_since"})
 #: The outputs of other indicators that are a flag or a label.
 STEPPED_OUTPUTS = frozenset({
     "chandelier.direction", "keltner.squeeze", "regime.regime", "rotation.quadrant",
@@ -206,7 +208,7 @@ def stepped(node: Node) -> bool:
         case Binary(a=a, b=b):
             return stepped(a) or stepped(b)
         case Call(name=name, args=args):
-            read = args[1:] if name == "if" else args  # its condition is not its value
+            read = args[1:] if name in CHOOSERS else args
             return stepped_output(name, name) or any(stepped(a) for a in read)
         case _:
             return False

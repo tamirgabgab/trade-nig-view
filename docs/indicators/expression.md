@@ -31,12 +31,20 @@ warming up).
 | `rising(x, n)`, `falling(x, n)` | $x_t > x_{t-n}$, $x_t < x_{t-n}$ |
 | `cross_above(a, b)`, `cross_below(a, b)` | $a_t > b_t$ and $a_{t-1} \le b_{t-1}$ (and the mirror) |
 | `a then b within n` | `b` now, and `a` on one of the $n$ bars before it (never the same bar); chains left to right |
+| `a then b within m to n` | the same with `a` between $m$ and $n$ bars before |
+| `a then b within n while g` | the same, and `g` true on every bar from `a`'s to `b`'s, both included |
 | `within(c, n)`, `count(c, n)` | `c` true at least once, and on how many, of the last $n$ bars (this one included) |
 | `bars_since(c)`, `bars_since(c, n)` | bars since `c` was last true (0 is now), looking back 100 bars or $n$ |
 | `held(c, n)` | `c` true on each of the last $n$ bars |
 | `at_least(k, a, b, ...)` | $k$ or more of 2 to 20 conditions true |
 | `score(a, w, b, v, ...)` | a number: the sum of the weights whose condition is true (1 to 20 pairs, a weight from −1000 to 1000) |
 | `schmitt(x, on, off)`, `schmitt(x, on, off, n)` | true once $x$ is past `on`, until it is past `off` (two written numbers), looking back 100 bars or $n$ |
+| `latch(set, reset)`, `latch(set, reset, n)` | true from `set` until `reset`; a last `"set"` or `"toggle"` says what a bar with both does (`"reset"` when left out) |
+| `toggle(c, reset)` | turns over on every bar where `c` is true, false again on `reset` |
+| `value_when(c, x)` | $x$ on the last bar where `c` was true (a number or a truth) |
+| `highest_since(c, x)`, `lowest_since(c, x)` | the largest and the smallest $x$ from that bar to this one |
+| `count_since(c, reset)` | on how many bars after the last `reset` `c` was true |
+| `rose(c)`, `fell(c)` | `c` is true and was false a bar ago; the mirror |
 | `if(c, a, b)` | $a_t$ where `c` is true, $b_t$ where it is false (two numbers or two truths) |
 | `percentile_rank(x, n)` | the percent of the $n$ values before $t$ that are at most $x_t$ (Pine's `ta.percentrank`) |
 | `sign(x)`, `clip(x, lo, hi)` | 1, 0 or −1; $\min(\max(x, lo), hi)$ |
@@ -44,10 +52,11 @@ warming up).
 | `days_to("holiday")`, `days_to("early_close")` | calendar days to the NYSE's next holiday or early close |
 | `$trend` | a saved expression, written out when the formula is saved |
 
-**Precedence**, lowest first: `then … within n`, `or`, `and`, `not`, a comparison, `+ -`, `* /`, a unary minus, `**` (right to left:
+**Precedence**, lowest first: `then … within n while g`, `or`, `and`, `not`, a comparison, `+ -`, `* /`, a unary minus, `**` (right to left:
 `2 ** 3 ** 2` is `2 ** 9`), then `.name`. A comparison does not chain: `a < b < c` is an error, write `a < b and b < c`.
 Parentheses group as usual. After a sequence they are needed: `a then b within 5 and c` is an error, write
-`(a then b within 5) and c`.
+`(a then b within 5) and c`. What follows `while` takes its own `and`: `a then b within 5 while c and d` asks for both
+all the way.
 
 **Parameters.** `sma(20)` is `sma(close, 20)`. By position, a number takes the next numeric parameter in the
 registry's order, a text the next choice, `true`/`false` the next switch and a source's name the source; by name,
@@ -119,10 +128,53 @@ against a written number; elsewhere (`score(...) * 2`) its empty value stays und
 $x > on$ and false when $x < off$. Between the two it keeps what the last bar outside them said. That bar is looked for
 in the last 100 bars ($n$ with a fourth number): with none there, or with an undecided bar nearer, it is undecided.
 
+### Memory and events
+The last bar on which $c$ was true, looking back 100 bars ($n$ with a last number, 250 at most), is its **event** $e$
+(LK11, ADR 0230):
+
+$$
+\text{value\_when}_t = x_e, \qquad \text{highest\_since}_t = \max(x_e, \dots, x_t), \qquad
+\text{count\_since}_t = \sum_{e < i \le t} c_i
+$$
+
+| Symbol | Meaning | Units / typical range |
+|---|---|---|
+| $e$ | the event's bar: `c`'s last true one (`reset`'s, for `count_since`) | $t - n < e \le t$ |
+| $x_e$ | the value on it | $x$'s units |
+
+With no event in those bars, or with an undecided bar after it, the value is undecided. It is never "false": the chart
+and a watcher, which reads only the last bars, say the same.
+
+The four flip-flops of digital logic, clocked by the bars:
+
+| Flip-flop | Text | On a bar with |
+|---|---|---|
+| SR | `latch(set, reset)` | `set`: true. `reset`: false. Neither: as before. Both: false |
+| JK | `latch(j, k, "toggle")` | the same, and both turn the state over |
+| T | `toggle(t, reset)` | `t`: turned over. `reset`: false, also with `t` |
+| D, with an enable | `value_when(enable, d)` | `enable`: `d` of this bar. Without it: as before |
+
+`latch(set, reset, "set")` lets the set win on a bar with both. A `toggle` has a reset because its state is the parity
+of the events counted from somewhere. A plain D flip-flop is `lag(x, 1)`.
+
+`latch` against `schmitt`: a Schmitt trigger is a latch on one number and its two levels; a latch takes any two
+conditions, such as a breakout and the cross of an average.
+
+**A sequence with a range and a guard.** With $m$ to $n$ bars and the guard $g$,
+
+$$
+\text{then}_t = b_t \wedge \bigvee_{i=m}^{n} \left( a_{t-i} \wedge g_{t-i} \wedge \dots \wedge g_t \right)
+$$
+
+| Symbol | Meaning | Units / typical range |
+|---|---|---|
+| $a_t, b_t, g_t$ | the first step, the second and the guard at bar $t$ | 0 or 1, or undecided |
+| $m, n$ | the fewest and the most bars from the first step to the second | $1 \le m \le n \le 250$; $m = 1$ in `within n` |
+
 ### Look-back
 $L$, the bars a value at $t$ reads ($t$ included): an indicator's warm-up plus one; `lag`, `change`, `pct`, `rising`
-and `falling` add $k$ or $n$, a window (`within`, `count`, `bars_since`, `held` and `schmitt` too) $n - 1$, a cross one, `percentile_rank`
-and the first side of `then` $n$; an operator takes its operands' largest. The first value
+and `falling` add $k$ or $n$, a window (`within`, `count`, `bars_since`, `held`, `schmitt` and the memories too) $n - 1$, a cross or an edge
+one, `percentile_rank` and the first side and the guard of `then` $n$; an operator takes its operands' largest. The first value
 appears after $L$ bars, shown by the check under the field. Bar $t$ reads bars $\le t$ only.
 
 ## Defaults
@@ -160,6 +212,16 @@ Five daily closes: 10, 11, 12, 11 and 13. On the last bar:
 | `score(close > 12, 2, close > lag(close, 5), 1) >= 2` | 1 (true) | 2 is reached without the undecided one |
 | `schmitt(close, 12, 14)` | 1 (true) | 13 is between the two, and bar 4 (11) was under 12 |
 | `schmitt(close, 13, 11)` | 0 (false) | 13 is not over 13, and bar 1 (10) was under 11 |
+| `latch(close == 12, close == 10)` | 1 (true) | set on bar 3, no reset since |
+| `latch(close > 12, rising(close, 1))` | 0 (false) | both are true now, and the reset wins |
+| `latch(close > 12, rising(close, 1), "toggle")` | 1 (true) | reset on bar 3, turned over now |
+| `toggle(rising(close, 1), close == 10)` | 1 (true) | turned over on bars 2, 3 and 5 |
+| `count_since(rising(close, 1), close == 10)` | 3 | the same three bars |
+| `value_when(close == 12, high)` | bar 3's high | the last close of 12 |
+| `highest_since(close == 12, close)` | 13 | of 12, 11 and 13 |
+| `rose(close > 12)` | 1 (true) | 13 now, 11 a bar ago |
+| `close == 11 then close == 13 within 2 to 3` | 1 (true) | bar 2 is three bars back (bar 4, one back, is too near) |
+| `close == 10 then close == 13 within 4 while close != 11` | 0 (false) | bars 2 and 4 are 11 |
 | `percentile_rank(close, 4)` | 100 | 10, 11, 12 and 11 are all at most 13 |
 | `if(close > 12, high, low)` | the bar's high | 13 > 12 |
 | `clip(close, 0, 12)` | 12 | 13 is above the highest allowed |
@@ -191,7 +253,7 @@ or daily bars, and the Expression indicators themselves.
 ## Where it comes from
 
 The language is ChartLab's own (NT3, ADR 0166; time and sequence LK6, ADR 0215; gates and
-memory LK7, ADR 0217): its own tokenizer and parser into a closed set of nodes, compiled to numpy over
+the Schmitt trigger LK7, ADR 0217; memory and events LK11, ADR 0230): its own tokenizer and parser into a closed set of nodes, compiled to numpy over
 the registry's indicators, so one implementation serves the chart, the screener, the watchers, the follow-ups, the
 event study and the agent. The three-valued logic is Kleene's, the same as the screener's rows (LP9). The golden tests
 compare every function with a plain loop on every bar.

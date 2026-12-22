@@ -381,6 +381,19 @@ code.
   - `schmitt(rsi(14), 30, 35)`: true once RSI is under 30, until it is over 35; `schmitt(rsi(14), 70, 65)`: true once it
     is over 70, until it is under 65. It looks back 100 bars, or n with a fourth number.
   - `held(close > sma(50), 5)`: true on each of the last 5 bars.
+- **Memory and events (LK11):** each looks back 100 bars, or n with one more number (up to 250), and is empty when its
+  event is further.
+  - `latch(close > lag(highest(high, 20), 1), close < sma(20))`: true from the breakout until the close is under its
+    SMA 20. On a bar with both, the second (the reset) wins; end it with `"set"` for the first, or `"toggle"` to turn
+    the state over.
+  - `toggle(c, reset)`: turns over every time c is true, and is false again on reset.
+  - `value_when(c, x)`: x on the last bar where c was true. `highest_since(c, x)`, `lowest_since(c, x)`: the largest
+    and the smallest x since: `close < 0.95 * highest_since(rose(close > sma(50)), high)` is 5% under the high since
+    the close went over its SMA 50.
+  - `count_since(c, reset)`: on how many bars after the last reset c was true.
+  - `rose(c)`, `fell(c)`: c turned true, or false, on this bar.
+  - `a then b within 3 to 10`: b now, and a 3 to 10 bars before it. `a then b within 10 while c`: and c true on every
+    bar from a's to b's.
 - **Limits:** 500 characters, 20 levels of nesting, 200 parts, and a window of 250 bars along any one path (the
   windows inside one another add up). A mistake is shown under the field with its column and what is allowed there.
 - **In a row:** pick **an expression** in a row's left menu. With **is true** the row is the expression alone

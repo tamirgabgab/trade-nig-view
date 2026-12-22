@@ -47,5 +47,5 @@ that became true and did not fire, with its reason; the chart's symbol is follow
 - The tests compare the lanes with the Expression indicator's own line and with the board's row on the last closed
   bar, the marks with the watcher's own firings, and check on random verdicts that every edge is told once and that a
   mark reads no later bar.
-- LK11's gate editor can show live values from the same answer.
+- The gate schematic (LK12) can show live values from the same answer.
 - A Python strategy's watcher has no rows and no lanes.

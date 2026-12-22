@@ -5,7 +5,7 @@ looked up in fixed tables (``app.analysis.expr_eval``).
 
 **Grammar** (lowest precedence first; ``and`` and ``or`` take any number of operands)::
 
-    expr    := or ("then" or "within" postfix)*
+    expr    := or ("then" or "within" postfix ("to" postfix)? ("while" or)?)*
     or      := and ("or" and)*
     and     := not ("and" not)*
     not     := "not" not | compare
@@ -23,7 +23,8 @@ looked up in fixed tables (``app.analysis.expr_eval``).
 ``a then b within n`` (LK6) binds loosest and chains left to right: ``a then b within 5 then c
 within 10`` is ``(a then b within 5) then c within 10``. To go on with ``and`` or a comparison after
 it, put it in parentheses. ``within(c, n)`` is a function; the word after ``then``'s ``b`` is this
-one's.
+one's. LK11: ``within 3 to 10`` is a delay of 3 to 10 bars, and ``while c`` after the bars a
+condition that holds from ``a``'s bar to ``b``'s; it takes all of ``c and d``, as ``b`` does.
 
 ``$name`` is a saved expression, replaced by its own tree when the text is parsed (a cycle is
 refused). A comparison does not chain (``a < b < c`` is an error: write ``a < b and b < c``).
@@ -157,8 +158,10 @@ class Logic:
 class Then:
     a: Node
     b: Node
-    n: Node  # the bars after ``within``
+    n: Node  # the bars after ``within`` (the last of them after ``to``)
     col: int
+    least: Node | None = None  # the bars before ``to``
+    guard: Node | None = None  # after ``while``
 
 
 Node = Num | Bool | Str | Name | Call | Output | Unary | Binary | Logic | Then
@@ -317,9 +320,15 @@ class _Parser:
                     "a then b within 5",
                 )
             self.take()
-            n = self.postfix()
+            n, least, guard = self.postfix(), None, None
+            if self.is_word("to"):
+                self.take()
+                least, n = n, self.postfix()
+            if self.is_word("while"):
+                self.take()
+                guard = self.or_()
             self.count(t.col)
-            node = Then(node, b, n, t.col)
+            node = Then(node, b, n, t.col, least, guard)
             if self.is_word("and") or self.is_word("or") or self.is_sym(*COMPARISONS):
                 raise ExpressionError(
                     self.tok.col, "put the sequence in parentheses: (a then b within 5) and c"
@@ -585,9 +594,11 @@ def text_of(node: Node) -> str:  # noqa: PLR0911 - one return a node kind
             return f"not {wrap(x, _PRECEDENCE['not'])}"
         case Unary(x=x):
             return f"-{wrap(x, _PRECEDENCE['neg'] + 1)}"
-        case Then(a=a, b=b, n=n):
+        case Then(a=a, b=b, n=n, least=least, guard=guard):
+            first = "" if least is None else f"{wrap(least, _ATOM)} to "
+            held = "" if guard is None else f" while {wrap(guard, _PRECEDENCE['or'])}"
             later = wrap(b, _PRECEDENCE["or"])
-            return f"{text_of(a)} then {later} within {wrap(n, _ATOM)}"
+            return f"{text_of(a)} then {later} within {first}{wrap(n, _ATOM)}{held}"
         case Logic(op=op, args=args):
             return f" {op} ".join(wrap(a, _PRECEDENCE[op] + 1) for a in args)
         case Binary(op="**", a=a, b=b):

@@ -1053,8 +1053,13 @@ conditions seen as lanes, a phase plane and a gate editor. Every existing number
   names and colours of your own, and several lanes read as one bus (ADR 0224)
 - [x] LK10 — A phase plane: two numbers of a rule against each other in a side panel tab, the region where it is
   true shaded, the last bar's point and its trail (2026-12-22, ADR 0227)
-- [ ] LK11 — A visual gate editor kept 1:1 with the expression's text
-- [ ] LK12 — The close: learn pages, the guide, the review, one combined demo
+- [x] LK11 — Memory and events in the expression language: the SR, JK, T and D flip-flops, the extreme and the count
+  since an event, edges, a delay range and a guard in a sequence (2026-12-22, ADR 0230)
+- [ ] LK12 — The gate schematic: an expression as blocks and wires with live values, 1:1 with its text (a view)
+- [ ] LK13 — The gate schematic edited: blocks added, connected and removed, the text the source of truth
+- [ ] LK14 — State machines: named states, transitions, time limits; a watcher on a state, each symbol's state on the board
+- [ ] LK15 — State machines seen: the live diagram, a lane of states, and the coverage over the history
+- [ ] LK16 — The close: learn pages, the guide, the review, one combined demo
 
 ### Phase RM — Real money: decisions on the real portfolio (planned 2026-12-21)
 Approved by the user on 2026-12-21 ([RM_PLAN.md](RM_PLAN.md)): 27 additions in 12 rounds that answer "what if I sell",

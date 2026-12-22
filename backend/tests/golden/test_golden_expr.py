@@ -105,6 +105,32 @@ for name, src in (("close", "close"), ("rsi", "rsi(14)"), ("holey", HOLEY)):
         (f"schmitt({src}, 48, 50, 3)", lambda v, n=name: g.schmitt(v[n], 48, 50, 3)),
         (f"schmitt(change({src}, 1), -0.5, 0.25, 7)",
          lambda v, n=name: g.schmitt(g.change(v[n], 1), -0.5, 0.25, 7)),
+        (f"{src} > 50 then rising({src}, 1) within 3 to 9",
+         lambda v, n=name: g.then(_above(v[n], 50), g.rising(v[n], 1), 9, 3)),
+        (f"rising({src}, 1) then falling({src}, 1) within 2 to 6 while {src} > 49",
+         lambda v, n=name: g.then(
+             g.rising(v[n], 1), g.falling(v[n], 1), 6, 2, _above(v[n], 49))),
+        (f"rose({src} > 50) then rising({src}, 1) within 20 while {src} > 49 or {HOLEY} > -4",
+         lambda v, n=name: g.then(
+             g.rose(_above(v[n], 50)), g.rising(v[n], 1), 20, 1,
+             g.kleene_or([_above(v[n], 49), _above(v["holey"], -4)]))),
+        (f"value_when(rose({src} > 50), close)",
+         lambda v, n=name: g.value_when(g.rose(_above(v[n], 50)), v["close"])),
+        (f"value_when(falling({src}, 3), rising({src}, 1), 6)",
+         lambda v, n=name: g.value_when(g.falling(v[n], 3), g.rising(v[n], 1), 6)),
+        *((f"{f}(fell({src} > 50), {src}, {m})",
+           lambda v, n=name, f=f, m=m: getattr(g, f)(g.fell(_above(v[n], 50)), v[n], m))
+          for f in ("highest_since", "lowest_since") for m in (1, 2, 7, 8, 100)),
+        (f"count_since(rising({src}, 1), fell({src} > 50))",
+         lambda v, n=name: g.count_since(g.rising(v[n], 1), g.fell(_above(v[n], 50)))),
+        (f"toggle(rising({src}, 1), falling({src}, 4), 9)",
+         lambda v, n=name: g.toggle(g.rising(v[n], 1), g.falling(v[n], 4), 9)),
+        (f"latch({src} > 52, {src} < 48)",
+         lambda v, n=name: g.latch(_above(v[n], 52), g.compare("<", v[n], [48.0] * len(v[n])))),
+        *((f'latch(rising({src}, 1), {HOLEY} > -4, 5, "{both}")',
+           lambda v, n=name, both=both: g.latch(
+               g.rising(v[n], 1), _above(v["holey"], -4), 5, both))
+          for both in ("reset", "set", "toggle")),
         *((f"at_least({k}, {src} > 50, rising({src}, 1), {HOLEY} > 0)",
            lambda v, n=name, k=k: g.at_least(k, _three(v, n))) for k in (1, 2, 3)),
         (f"score({src} > 50, 2, rising({src}, 1), 0.7, {HOLEY} > 0, 0.1)",
