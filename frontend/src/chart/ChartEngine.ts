@@ -1234,12 +1234,14 @@ export class ChartEngine {
     const room = this.watermarkWidth * WATERMARK_ROOM;
     const line = (value: string, alpha: number, size: number) => {
       // A line wider than the room shrinks to it (no width yet: as it is).
-      if (room > 0) this.measure ??= document.createElement('canvas').getContext('2d');
       let fontSize = size;
-      if (room > 0 && this.measure) {
-        this.measure.font = `600 ${String(size)}px ${this.theme.fontFamily}`;
-        const width = this.measure.measureText(value).width;
-        if (width > room) fontSize = Math.floor((size * room) / width);
+      if (room > 0) {
+        this.measure ??= document.createElement('canvas').getContext('2d');
+        if (this.measure !== null) {
+          this.measure.font = `600 ${String(size)}px ${this.theme.fontFamily}`;
+          const width = this.measure.measureText(value).width;
+          if (width > room) fontSize = Math.floor((size * room) / width);
+        }
       }
       return {
         text: value,

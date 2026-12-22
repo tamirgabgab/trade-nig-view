@@ -40,7 +40,7 @@ export function useChartSnapshot(
   const handled = useRef(request?.seq ?? 0);
 
   const take = useCallback(
-    (image: HTMLCanvasElement | Promise<HTMLCanvasElement>, mode: SnapshotMode) => {
+    (image: Promise<HTMLCanvasElement>, mode: SnapshotMode) => {
       const { bars, decimals, info, symbol, interval } = latest.current;
       const last = legendValues(bars, null);
       const price = (v: number) => formatPrice(v, decimals);
@@ -56,12 +56,11 @@ export function useChartSnapshot(
         .join('   ');
       const file = snapshotFileName(info?.display ?? symbol, interval, new Date());
       const theme = readChartTheme();
-      const band = (chart: HTMLCanvasElement) => withTitleBand(chart, title, detail, theme);
-      const out = image instanceof Promise ? image.then(band) : band(image);
+      const out = image.then((chart) => withTitleBand(chart, title, detail, theme));
       const done =
         mode === 'copy'
           ? copyImage(out).then(() => 'Chart image copied')
-          : downloadImage(out, file).then(() => `Chart saved as ${file}`);
+          : out.then((png) => downloadImage(png, file)).then(() => `Chart saved as ${file}`);
       done.then(
         (message) => {
           showToast(message);
@@ -90,7 +89,7 @@ export function useChartSnapshot(
     take(
       useSnapshotStore.getState().withBackdrop && layer !== null
         ? backdropImage(layer).then((under) => engine.snapshot(under))
-        : engine.snapshot(),
+        : Promise.resolve(engine.snapshot()),
       request.mode,
     );
   }, [request, engineRef, backdropRef, take, enabled]);
