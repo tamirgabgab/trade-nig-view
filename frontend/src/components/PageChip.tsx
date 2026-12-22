@@ -14,9 +14,13 @@ const PAGES = RAIL_ENTRIES.filter((e) => e.group === 'Pages');
  *  five pages. They stay out of the switch, which already fills the bar (ADR 0192, 0228). */
 export function PageChip() {
   const view = useUiStore((s) => s.view);
-  const { open, setOpen, menu, wrapperRef, menuId, close } = useMenuButton();
   const page = PAGES.find((p) => p.id === view);
-  if (!page) return null;
+  // A chip of its own per page: a menu left open by a hotkey's or Back's move does not come back.
+  return page ? <Chip key={page.id} page={page} /> : null;
+}
+
+function Chip({ page }: { page: (typeof PAGES)[number] }) {
+  const { open, setOpen, menu, wrapperRef, menuId, close } = useMenuButton();
   const Icon = page.icon;
   return (
     <div ref={wrapperRef} className={menuStyles.wrapper}>
@@ -50,7 +54,7 @@ export function PageChip() {
               label: p.title,
               icon: <PageIcon size={16} />,
               radio: true,
-              checked: p.id === view,
+              checked: p === page,
               onSelect: () => {
                 useUiStore.getState().setView(p.id as View);
               },

@@ -1,7 +1,7 @@
-import { render, screen } from '@testing-library/react';
+import { act, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 
-import { useUiStore } from '../store/uiStore.ts';
+import { useUiStore, type View } from '../store/uiStore.ts';
 import { PageChip } from './PageChip.tsx';
 
 beforeEach(() => {
@@ -37,5 +37,33 @@ describe('PageChip (ER4)', () => {
     await user.click(screen.getByRole('menuitemradio', { name: 'Portfolio' }));
     expect(useUiStore.getState().view).toBe('portfolio');
     expect(screen.getByRole('button', { name: 'Page: Portfolio' })).toBeInTheDocument();
+  });
+
+  it('a menu left open by a move away (a hotkey, Back) is closed on the next page', async () => {
+    const user = userEvent.setup();
+    useUiStore.getState().setView('board');
+    const { rerender } = render(<PageChip />);
+    const go = (...views: View[]) => {
+      for (const view of views) {
+        act(() => {
+          useUiStore.getState().setView(view);
+        });
+        rerender(<PageChip />);
+      }
+    };
+    // Straight to another page, and by way of the chart.
+    for (const [from, ...to] of [
+      ['Watch board', 'today'],
+      ['Today', 'chart', 'portfolio'],
+    ] as const) {
+      await user.click(screen.getByRole('button', { name: `Page: ${from}` }));
+      expect(screen.getByRole('menu', { name: 'Pages' })).toBeInTheDocument();
+      go(...to);
+      expect(screen.getByRole('button', { name: /^Page:/ })).toHaveAttribute(
+        'aria-expanded',
+        'false',
+      );
+      expect(screen.queryByRole('menu')).toBeNull();
+    }
   });
 });
