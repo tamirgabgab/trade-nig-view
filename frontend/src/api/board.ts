@@ -10,7 +10,6 @@ import { apiGet, apiPut, isRecord, type Schemas } from './client.ts';
  */
 export type WatchRow = Schemas['WatchRow'];
 export type BoardCondition = Schemas['BoardCondition'];
-export type BoardGroup = Schemas['BoardGroup'];
 export type BoardPrice = Schemas['BoardPrice'];
 export type TelegramState = Schemas['TelegramState'];
 export type BoardSnapshot = Schemas['BoardSnapshot'];

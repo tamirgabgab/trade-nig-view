@@ -35,9 +35,9 @@ its progress; a window of 60 bars.
   already past) that has to turn is the one named, and the row sorts after every known distance with as many
   conditions. An undecided condition counts and is not measured. An XOR needs one turn, of any row, so it names none.
   A score nothing can reach says that it can never hold.
-- **The verdicts stay the check's.** Every row's verdict comes from the check's own arrays, and a branch's from
-  `screen.gated`, the function the check itself calls. A test compares an opened expression with the whole one,
-  compiled, on every bar.
+- **The verdicts stay the check's.** A form's row takes its verdict from the check, an expression's parts are compiled
+  by the same compiler on the same bars, and a branch is joined by `screen.gated`, the function the check itself calls.
+  A test compares an opened expression with the whole one, compiled, on every bar.
 - **A sequence is one condition** (`then`, `held`, `within`, `count`) with its progress: "1 of 2 steps, 4 bars left".
 - **N of M stays by the form's rows.** When the conditions needed are not the rows that miss, the board adds "needs 1
   more".

@@ -467,7 +467,9 @@ def _gate_label(node: Node) -> str | None:
         return f"score {join.op} {fmt(k, 'number')}"
     if isinstance(node, Call):
         return f"at least {fmt(k, 'count')} of {fmt(len(parts), 'count')}"
-    return {"<": "not"}.get(join.op) or ("any of" if k == 1 else "all of")
+    if join.op == "<":
+        return "not"
+    return "any of" if k == 1 else "all of"
 
 
 def _bars_ago(truths: FloatArray) -> float:
