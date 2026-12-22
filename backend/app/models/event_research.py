@@ -147,6 +147,10 @@ class EventStudyRequest(BaseModel):
                 raise ValueError("sweep: no such row") from None
             if row.right is None or row.right.value is None:
                 raise ValueError("sweep: the row's right side must be a number")
+            if row.until is not None and not all(row.band(v) for v in self.sweep.values):
+                raise ValueError(
+                    f"sweep: every value must leave a band before the row's until ({row.until:g})"
+                )
         return self
 
     @property

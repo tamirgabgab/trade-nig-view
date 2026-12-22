@@ -1,4 +1,4 @@
-import { screen, waitFor } from '@testing-library/react';
+import { act, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 
 import { useChartStore } from '../store/chartStore.ts';
@@ -67,12 +67,34 @@ describe('Create watcher (NT2)', () => {
           adjusted: true,
           extended: false,
           scope: { watchlist: 'Default' },
+          hold_bars: 1, // the server leaves it out: fires on the first true bar
           rearm_bars: 3,
           cooldown: 0,
         },
       },
     ]);
     expect(useUiStore.getState().toast?.message).toBe('Created watcher: Golden cross');
+  });
+
+  it('waits until the rule held so many bars in a row (LK7); a strategy has no such field', async () => {
+    const user = userEvent.setup();
+    renderWithQuery(<WatcherDialog />);
+    const held = screen.getByRole('spinbutton', { name: 'Held for (bars)' });
+    await user.clear(held);
+    await user.type(held, '5');
+    await user.click(screen.getByRole('button', { name: 'Create watcher' }));
+    await waitFor(() => {
+      expect(posted).toHaveLength(1);
+    });
+    expect(posted[0]).toMatchObject({ rule: { hold_bars: 5 } });
+    act(() => {
+      useUiStore.setState({ modal: 'watcher' });
+    });
+    await user.selectOptions(
+      screen.getByRole('combobox', { name: 'Watcher rule kind' }),
+      'strategy',
+    );
+    expect(screen.queryByRole('spinbutton', { name: 'Held for (bars)' })).toBeNull();
   });
 
   it('starts from the screen it was opened on (Watch this screen)', async () => {

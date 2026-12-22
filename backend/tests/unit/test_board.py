@@ -24,6 +24,7 @@ from app.models.bars import BarFrame, Interval
 from app.models.screens import (
     FilterGroup,
     FilterRow,
+    Gate,
     ScreenFilters,
     ScreenIndicator,
     ScreenOperand,
@@ -107,6 +108,21 @@ def test_an_or_with_a_row_held_is_held() -> None:
 def test_xor_has_no_distance() -> None:
     s = summarize(["xor"], [c(0, False, 4.0), c(0, False, 1.0)])
     assert (s.met, s.pct, s.deciding) == (0, None, None)
+
+
+def test_a_gate_tells_only_whether_it_holds() -> None:
+    """LK7: 2 of 3 by hand, and a score of 2.5 from weights 2, 1 and 0.5. No distance (LK8)."""
+    two = Gate(2, (1.0, 1.0, 1.0))
+    s = summarize([two], [c(0, True, -1.0), c(0, False, 4.0), c(0, False, 1.0)])
+    assert (s.met, s.total, s.pct, s.deciding) == (1, 3, None, None)
+    rows = [c(0, True, -1.0), c(0, None, None), c(0, False, 1.0)]
+    # missed, and undecided: beside a missed AND group the watcher's distance is unknown only when
+    # the gate itself is missed (the third row alone cannot lift 2 + 0 to 2.5; a missing one can)
+    for gate, pct in ((Gate(3.0, (2, 0.5, 1)), None), (Gate(2.5, (2, 0.5, 1)), 7.0)):
+        s = summarize([gate, "and"], [*rows, c(1, False, 7.0)])
+        assert s.pct == pct
+    held = summarize([Gate(2.0, (2, 0.5, 1)), "and"], [*rows, c(1, False, 7.0)])
+    assert held.pct == 7.0  # the gate holds whatever the undecided row turns out to be
 
 
 def test_and_with_a_missed_row_without_distance_is_unknown() -> None:
@@ -245,6 +261,32 @@ def test_rows_read_off_the_checks_arrays() -> None:
     assert len(asked) == 2  # ATR asked only for the price rows
     s = summarize(["and"], got)
     assert (s.met, s.total, s.deciding) == (2, 3, 0)
+
+
+def test_a_row_with_until_is_measured_against_what_it_waits_for() -> None:
+    row = FilterRow(
+        left=ScreenOperand(field="price"), op="lt", right=ScreenOperand(value=30), until=35
+    )
+    filters = ScreenFilters(groups=[FilterGroup(rows=[row])])
+
+    def last(close: list[float]) -> BoardCondition:
+        frame, rows = frame_of(close), list[Any]()
+        outputs = [{"price": frame.close}]
+        verdicts(filters.groups, frame, outputs, rows)
+        (got,) = conditions(
+            filters, [], [], frame, outputs, [int(rows[0][-1])],
+            exprs={}, side=lambda _: (math.nan, False), atr=lambda: None,
+        )  # fmt: skip
+        return got
+
+    waits = last([36, 33])  # off: 3 above the 30 it must fall below
+    assert (waits.label, waits.met, waits.right) == ("Price < 30.00 until > 35.00", False, 30)
+    assert waits.pct == pytest.approx(10.0)
+    holds = last([29, 33])  # on: 2 below the 35 that lets it go
+    assert (holds.met, holds.right) == (True, 35)
+    assert holds.pct == pytest.approx(-100 * 2 / 35)
+    unknown = last([33, 33])
+    assert (unknown.met, unknown.pct) == (None, None)
 
 
 def test_a_comparison_expression_reads_its_two_sides() -> None:

@@ -32790,11 +32790,38 @@
             "enum": [
               "and",
               "or",
-              "xor"
+              "xor",
+              "at_least",
+              "score"
             ],
             "title": "Op",
-            "description": "xor: an odd number of its rows true",
+            "description": "xor: an odd number of its rows true; at_least: `k` of them; score: the true rows' weights add up to `threshold` or more",
             "default": "and"
+          },
+          "k": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "minimum": 1.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "K",
+            "description": "at_least: how many rows"
+          },
+          "threshold": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Threshold",
+            "description": "score: what the weights must reach"
           },
           "rows": {
             "items": {
@@ -33015,6 +33042,32 @@
                 "type": "null"
               }
             ]
+          },
+          "until": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Until",
+            "description": "A Schmitt trigger (LK7): once `left < value` holds, it keeps holding until left > until (`>`: until left < until); it looks back 100 bars"
+          },
+          "weight": {
+            "anyOf": [
+              {
+                "type": "number",
+                "maximum": 1000.0,
+                "minimum": -1000.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Weight",
+            "description": "Its weight in a `score` group (missing: 1)"
           }
         },
         "additionalProperties": false,
@@ -75045,6 +75098,18 @@
             "title": "Rearm In",
             "description": "False bars still needed to re-arm"
           },
+          "hold_in": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Hold In",
+            "description": "The rule is true now, and needs so many true bars more to have held (LK7)"
+          },
           "cool": {
             "type": "integer",
             "title": "Cool",
@@ -75469,6 +75534,14 @@
           },
           "scope": {
             "$ref": "#/components/schemas/WatchScope"
+          },
+          "hold_bars": {
+            "type": "integer",
+            "maximum": 250.0,
+            "minimum": 1.0,
+            "title": "Hold Bars",
+            "description": "It fires once the rule was true on so many bars in a row (LK7); 1: on the first",
+            "default": 1
           },
           "rearm_bars": {
             "type": "integer",

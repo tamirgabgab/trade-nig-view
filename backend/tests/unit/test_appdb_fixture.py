@@ -76,6 +76,20 @@ def test_an_old_fixture_opens_and_every_table_reads(opened: tuple[TestClient, Pa
         assert client.get(url).status_code == 200, url
 
 
+@pytest.mark.parametrize("opened", [APPDB / "app-v11.db"], indirect=True, ids=lambda p: p.name)
+def test_lk7s_watcher_and_screen_read_back(opened: tuple[TestClient, Path, Path]) -> None:
+    """A stored alert the code cannot read is dropped: every new field of the rule is still here."""
+    client = opened[0]
+    (alert,) = client.get("/api/alerts").json()["alerts"]
+    assert alert["rule"]["hold_bars"] == 3
+    at_least, score = alert["rule"]["filters"]["groups"]
+    assert (at_least["op"], at_least["k"], at_least["rows"][0]["until"]) == ("at_least", 1, 35)
+    assert (score["op"], score["threshold"]) == ("score", 1.5)
+    assert [r["weight"] for r in score["rows"]] == [2, -0.5]
+    (screen,) = client.get("/api/screens").json()["screens"]
+    assert screen["filters"] == alert["rule"]["filters"]
+
+
 @pytest.mark.parametrize("opened", FIXTURES[-1:], indirect=True, ids=lambda p: p.name)
 def test_a_new_file_has_the_newest_fixtures_schema(
     opened: tuple[TestClient, Path, Path], settings: Settings, tmp_path: Path

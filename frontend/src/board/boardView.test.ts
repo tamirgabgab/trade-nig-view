@@ -93,6 +93,9 @@ describe('the board view', () => {
     expect(stateText(boardRow({ symbol: 'A', rearm_in: 1 }))).toBe(
       'Not met · re-arms after 1 more false bar',
     );
+    expect(stateText(boardRow({ symbol: 'A', hold_in: 2 }))).toBe(
+      'Not met · true now, held after 2 more bars',
+    );
     expect(stateText(boardRow({ symbol: 'A', state: 'met', warming: true }))).toBe(
       'Met · warming up',
     );

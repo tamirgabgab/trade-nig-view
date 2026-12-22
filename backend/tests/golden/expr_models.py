@@ -6,6 +6,7 @@ from __future__ import annotations
 
 import math
 from collections.abc import Sequence
+from itertools import product
 
 NAN = float("nan")
 EQUAL = 1e-9
@@ -206,6 +207,69 @@ def since(op: str, c: Sequence[float], n: int, k: float) -> list[float]:
             out.append(verdicts.pop() if len(verdicts) == 1 else NAN)
         else:
             out.append(NAN)
+    return out
+
+
+def held(c: Sequence[float], n: int) -> list[float]:
+    """Kleene's and of the last n bars; a bar before the first is undecided."""
+    out: list[float] = []
+    for t in range(len(c)):
+        w = [c[t - i] if t >= i else NAN for i in range(n)]
+        out.append(0.0 if any(v == 0 for v in w) else 1.0 if all(v == 1 for v in w) else NAN)
+    return out
+
+
+def score(cs: Sequence[Sequence[float]], weights: Sequence[float]) -> list[float]:
+    out: list[float] = []
+    for vs in zip(*cs, strict=True):
+        s = 0.0
+        for v, w in zip(vs, weights, strict=True):
+            s += v * w  # an undecided condition is NaN, and so is the sum
+        out.append(round(s, 9) if math.isfinite(s) else NAN)
+    return out
+
+
+def reaches(
+    op: str, cs: Sequence[Sequence[float]], weights: Sequence[float], k: float
+) -> list[float]:
+    """``score op k``: every way to decide the undecided conditions is tried, and the comparison is
+    decided when all of them agree (an equality: only when nothing is undecided)."""
+    out: list[float] = []
+    for vs in zip(*cs, strict=True):
+        open_ = [i for i, v in enumerate(vs) if math.isnan(v)]
+        verdicts: set[float] = set()
+        for way in product((0.0, 1.0), repeat=len(open_)):
+            full = list(vs)
+            for i, v in zip(open_, way, strict=True):
+                full[i] = v
+            total = round(sum(v * w for v, w in zip(full, weights, strict=True)), 9)
+            verdicts.add(compare(op, [total], [k])[0])
+        sure = len(verdicts) == 1 and (op not in ("==", "!=") or not open_)
+        out.append(verdicts.pop() if sure else NAN)
+    return out
+
+
+def at_least(k: int, cs: Sequence[Sequence[float]]) -> list[float]:
+    out: list[float] = []
+    for vs in zip(*cs, strict=True):
+        yes, unknown = sum(1 for v in vs if v == 1), sum(1 for v in vs if math.isnan(v))
+        out.append(1.0 if yes >= k else 0.0 if yes + unknown < k else NAN)
+    return out
+
+
+def schmitt(x: Sequence[float], on: float, off: float, n: int = 100) -> list[float]:
+    """Walk back from t to the last bar outside the band; an undecided one on the way, or none in
+    n bars, is NaN."""
+    out: list[float] = []
+    low, high = min(on, off), max(on, off)
+    for t in range(len(x)):
+        i = 0
+        while i < n and i <= t and low <= x[t - i] <= high:
+            i += 1
+        if i == n or i > t or math.isnan(x[t - i]):
+            out.append(NAN)
+        else:
+            out.append(truth((x[t - i] < low) == (on < off)))
     return out
 
 

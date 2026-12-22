@@ -65,7 +65,8 @@ const scopeOf = (key: string): Scope =>
 /**
  * Create a watcher (NT2, ADR 0165): LP9's groups on each closed bar of an interval, over the
  * chart's symbol, a watchlist or the trading universe. It fires when the rule turns true (never on
- * history), again after so many bars without it (re-arm) or on every turn, with a cooldown in bars.
+ * history) or once it held for so many bars in a row (LK7), again after so many bars without it
+ * (re-arm) or on every turn, with a cooldown in bars.
  * Opened from Watch this screen, it starts from the screener's groups and symbols.
  */
 export function WatcherForm({ attrs }: { attrs: OverlayAttrs | undefined }) {
@@ -93,6 +94,7 @@ export function WatcherForm({ attrs }: { attrs: OverlayAttrs | undefined }) {
   const [trigger, setTrigger] = useState<Trigger>('rearm');
   const [rearmBars, setRearmBars] = useState(notifications.watcher_rearm_bars);
   const [cooldown, setCooldown] = useState(0);
+  const [holdBars, setHoldBars] = useState(1);
   const [extended, setExtended] = useState(false);
   const [telegram, setTelegram] = useState<boolean | null>(null);
   const [followUp, setFollowUp] = useState<FollowUpPlan | null>(null); // null: Settings' plan
@@ -145,6 +147,7 @@ export function WatcherForm({ attrs }: { attrs: OverlayAttrs | undefined }) {
         adjusted: true,
         extended: extended && withExtended,
         scope: scopeOf(scope),
+        hold_bars: kind === 'rows' ? holdBars : 1,
         rearm_bars: rearmBars,
         cooldown,
       },
@@ -326,6 +329,18 @@ export function WatcherForm({ attrs }: { attrs: OverlayAttrs | undefined }) {
               <option value="every">Every time it turns true</option>
             </select>
           </label>
+          {kind === 'rows' && (
+            <NumberField
+              label="Held for (bars)"
+              value={holdBars}
+              min={1}
+              max={250}
+              step={1}
+              onCommit={(v) => {
+                setHoldBars(Math.round(v));
+              }}
+            />
+          )}
           {trigger === 'rearm' && (
             <NumberField
               label="Re-arm after (bars)"
@@ -369,7 +384,8 @@ export function WatcherForm({ attrs }: { attrs: OverlayAttrs | undefined }) {
         <p className={form.hint}>
           Checked when each {interval} bar closes on each symbol, while ChartLab runs. It fires when
           the rule turns true: a new or resumed watcher takes the bars so far without firing, and a
-          bar that closed while ChartLab was off fires once, marked late.{' '}
+          bar that closed while ChartLab was off fires once, marked late. Held for 3 bars, it fires
+          on the third bar in a row the rule is true.{' '}
           {research
             ? `The research universe is checked once after each NYSE session, from ${notifications.research_at} (Settings › Notifications, in Settings › Dates’ zone), once its members have the session’s bar; it needs Sectors › Universe › Load.`
             : daily

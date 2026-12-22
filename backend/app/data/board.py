@@ -33,6 +33,7 @@ from app.analysis.board import BoardCondition, State
 from app.backtest.market import close_times, session_hours
 from app.data.live import Live, Tick, live_priced
 from app.models.bars import Interval
+from app.models.layouts import omit_null
 from app.models.symbols import SymbolInfo
 from app.storage.documents import connect
 
@@ -65,6 +66,11 @@ class WatchRow(BaseModel):
     strategy: bool = Field(default=False, description="A Python strategy (NT3): no rows")
     state: State
     rearm_in: int | None = Field(default=None, description="False bars still needed to re-arm")
+    hold_in: int | None = Field(
+        default=None,
+        description="The rule is true now, and needs so many true bars more to have held (LK7)",
+        exclude_if=omit_null,
+    )
     cool: int = Field(default=0, description="Bars of the cooldown left")
     warming: bool = Field(default=False, description="The last bar was undecided (a warm-up)")
     met: int | None = Field(default=None, description="Conditions met (N of M)")

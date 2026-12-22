@@ -13,7 +13,7 @@ from hypothesis import strategies as st
 from app.analysis.screen import Fields, judge
 from app.backtest.signals import IndicatorSource
 from app.models.bars import SECONDS_PER_DAY, BarFrame, FloatArray, Interval
-from app.models.screens import FilterGroup
+from app.models.screens import FilterGroup, ScreenOperand
 
 DAY0 = 1_700_000_000 // SECONDS_PER_DAY * SECONDS_PER_DAY
 
@@ -119,7 +119,7 @@ def test_a_nan_is_undecided_not_false() -> None:
     out = outputs(f)
     verdict = judge(groups(young), f, out)
     assert verdict.passed is None
-    assert verdict.missing is not None
+    assert isinstance(verdict.missing, ScreenOperand)
     assert verdict.missing.field == "from_high_52w_pct"
     assert judge(groups(young, fails), f, out).passed is False  # AND: one false decides
     assert judge(groups(young, passes), f, out).passed is None

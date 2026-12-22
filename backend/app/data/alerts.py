@@ -86,7 +86,7 @@ from app.analysis import board as board_view
 from app.analysis import drawing_line, orb_scan, session_clock
 from app.analysis.conditions import Condition, evaluate
 from app.analysis.expr import ExpressionError
-from app.analysis.expr_eval import Context, Values
+from app.analysis.expr_eval import BARS_SINCE, MAX_WINDOW, Context, Values
 from app.analysis.pre_trade import REGULAR_CLOSE, session_window, trading_day
 from app.analysis.screen import FIELDS, Fields, expressions
 from app.analysis.session_clock import parse_time
@@ -99,7 +99,9 @@ from app.analysis.watch import (
     UNDECIDED,
     WatchState,
     WatchTrigger,
+    bars_short,
     describe,
+    holding,
     step,
     tail_bars,
     verdicts,
@@ -412,6 +414,14 @@ class WatcherRule(BaseModel):
     adjusted: bool = True
     extended: bool = Field(default=False, description="Extended hours (1m to 30m)")
     scope: WatchScope = Field(default_factory=WatchScope)
+    hold_bars: int = Field(
+        default=1,
+        ge=1,
+        le=MAX_WINDOW,
+        description="It fires once the rule was true on so many bars in a row (LK7); 1: on the "
+        "first",
+        exclude_if=lambda v: v == 1,
+    )
     rearm_bars: int = Field(default=3, ge=1, le=50, description="rearm: false bars in a row")
     cooldown: int = Field(
         default=0, ge=0, le=500, description="No firing on so many bars after one"
@@ -430,6 +440,8 @@ class WatcherRule(BaseModel):
             )
         if self.strategy is not None and (self.filters.groups or self.filters.indicators):
             raise ValueError("filters: a watcher reads its rows or a strategy, not both")
+        if self.strategy is not None and self.hold_bars > 1:
+            raise ValueError("hold_bars: a strategy's entry is one bar's signal: it is not held")
         if not self.filters.groups and self.strategy is None:
             raise ValueError("filters: a watcher needs at least one row")
         daily = self.interval == Interval.D1
@@ -450,9 +462,12 @@ class WatcherRule(BaseModel):
         expression's look-back)."""
         agos = [0]
         longest = 0
+        band = 0  # the bars a row with `until` looks back over
         exprs = expressions(self.filters, self.interval)
         for group in self.filters.groups:
             for row in group.rows:
+                if row.until is not None:
+                    band = BARS_SINCE - 1
                 for side in row.sides:
                     agos.append(side.ago)
                     if side.field is not None:
@@ -463,7 +478,7 @@ class WatcherRule(BaseModel):
             if ind.interval is None:
                 spec = get_spec(ind.id)
                 longest = max(longest, spec.warmup(resolve_params(spec, ind.params)) + 1)
-        return longest + max(agos) + 1
+        return longest + max(agos) + band + self.hold_bars
 
 
 @dataclass(frozen=True, slots=True)
@@ -1817,7 +1832,7 @@ class AlertService:
             rearm_bars=rule.rearm_bars,
         )
         summary = (
-            board_view.summarize([g.op for g in rule.filters.groups], conds) if conds else None
+            board_view.summarize([g.join for g in rule.filters.groups], conds) if conds else None
         )
         bar = cast(int | None, view.get("bar"))
         closed_at = next_at = None
@@ -1836,6 +1851,9 @@ class AlertService:
                 strategy=rule.strategy is not None,
                 state=status,
                 rearm_in=rearm,
+                hold_in=None
+                if state is None or state.met
+                else cast(int | None, view.get("hold_in")),
                 cool=0 if state is None else state.cool,
                 warming=bool(view.get("warming", False)),
                 met=None if summary is None else summary.met,
@@ -1918,12 +1936,13 @@ class AlertService:
             """The state machine over the new bars; a new state (or one back from a gap) is
             history's, which never fires. The indices into ``times`` that fire."""
 
-            def run(
-                part: npt.NDArray[np.int8], at: WatchState, fire: bool
-            ) -> tuple[WatchState, list[int]]:
+            held = holding(v, rule.hold_bars)
+
+            def run(part: slice, at: WatchState, fire: bool) -> tuple[WatchState, list[int]]:
                 return step(
-                    part,
+                    v[part],
                     at,
+                    hold=held[part],
                     trigger=trigger,
                     rearm_bars=rule.rearm_bars,
                     cooldown=rule.cooldown,
@@ -1933,10 +1952,10 @@ class AlertService:
             if start is None or gap:
                 ends = close_times(times, rule.interval, info)
                 k0 = len(times) if gap else int(np.searchsorted(ends, cutoff, side="right"))
-                start, _ = run(v[:k0], WatchState(checked=0), False)
+                start, _ = run(slice(0, k0), WatchState(checked=0), False)
             else:
                 k0 = int(np.searchsorted(times, start.checked, side="right"))
-            new, fires = run(v[k0:], start, True)
+            new, fires = run(slice(k0, None), start, True)
             return new.model_copy(update={"checked": int(times[-1])}), [k0 + k for k in fires]
 
         if not fresh and module is not None:
@@ -2018,7 +2037,11 @@ class AlertService:
                         [int(r[-1]) for r in held], exprs=exprs, side=side, atr=atr,
                         decimals=info.decimals, sectors=self._sectors,
                     )  # fmt: skip
-                    self._view |= {"conditions": conds, "warming": int(v[-1]) == UNDECIDED}
+                    self._view |= {
+                        "conditions": conds,
+                        "warming": int(v[-1]) == UNDECIDED,
+                        "hold_in": bars_short(v, rule.hold_bars),
+                    }
                 except Exception:
                     logger.exception("Watcher %s: %s's board row failed", alert.id, symbol)
             if not fresh:

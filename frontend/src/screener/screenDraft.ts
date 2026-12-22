@@ -3,21 +3,26 @@ import { writtenOut } from '../api/expressions.ts';
 import type { HigherInterval } from '../api/indicators.ts';
 import type { ScreenFields, ScreenFilters } from '../api/screens.ts';
 import type { FieldOption } from '../components/OperandPicker.tsx';
-import { IS_TRUE, type Ref, type Row } from '../components/ruleDraft.ts';
+import { canHold, IS_TRUE, type Ref, type Row } from '../components/ruleDraft.ts';
 
 /**
  * The screener's draft (LP9): groups of rows whose operands name their indicator directly (as the
  * rule editor's draft), so a row is edited alone; `toBody` numbers the indicators once each.
  */
 
-export type GroupOp = 'and' | 'or' | 'xor';
 export interface Group {
   op: GroupOp;
+  /** `at_least`: how many of its rows. */
+  k?: number;
+  /** `score`: what the weights of its true rows must reach. */
+  threshold?: number;
   rows: Row[];
 }
 
 type Filters = ScreenFilters;
-type FilterRow = NonNullable<Filters['groups']>[number]['rows'][number];
+type FilterGroup = NonNullable<Filters['groups']>[number];
+export type GroupOp = FilterGroup['op'];
+type FilterRow = FilterGroup['rows'][number];
 type Operand = FilterRow['left'];
 type Indicator = NonNullable<Filters['indicators']>[number];
 
@@ -33,6 +38,28 @@ export const newRow = (): Row => ({
 });
 
 export const newGroup = (): Group => ({ op: 'and', rows: [newRow()] });
+
+/** The group joined by `op`: "at least" and a score start at every row but one. */
+export const joinedBy = (g: Group, op: GroupOp): Group => {
+  const most = Math.max(1, g.rows.length - 1);
+  return {
+    ...g,
+    op,
+    ...(op === 'at_least' && { k: g.k ?? most }),
+    ...(op === 'score' && { threshold: g.threshold ?? most }),
+  };
+};
+
+/** The group without one of its rows, asking for no more rows than are left; null: none is. */
+export const withoutRow = (g: Group, r: number): Group | null => {
+  const rows = g.rows.filter((_, i) => i !== r);
+  if (rows.length === 0) return null;
+  return { ...g, rows, ...(g.k !== undefined && { k: Math.min(g.k, rows.length) }) };
+};
+
+/** The highest score the group's rows can reach. */
+export const mostScore = (g: Group): number =>
+  g.rows.reduce((sum, r) => sum + Math.max(0, r.weight ?? 1), 0);
 
 /** The fields as the rows' menus offer them (the regime and the sector by name). */
 export const fieldOptions = (fields: ScreenFields | undefined): FieldOption[] =>
@@ -81,11 +108,15 @@ export function toFilters(groups: readonly Group[]): Filters {
       .filter((g) => g.rows.length > 0)
       .map((g) => ({
         op: g.op,
-        rows: g.rows.map((r): FilterRow =>
-          r.op === IS_TRUE // one true/false expression: no operator, no right side
-            ? { left: operand(r.left) }
-            : { left: operand(r.left), op: r.op, right: operand(r.right) },
-        ),
+        ...(g.op === 'at_least' && { k: g.k ?? 1 }),
+        ...(g.op === 'score' && { threshold: g.threshold ?? 1 }),
+        rows: g.rows.map((r): FilterRow => ({
+          left: operand(r.left),
+          // one true/false expression: no operator, no right side
+          ...(r.op !== IS_TRUE && { op: r.op, right: operand(r.right) }),
+          ...(r.until !== undefined && canHold(r) && { until: r.until }),
+          ...(r.weight !== undefined && g.op === 'score' && { weight: r.weight }),
+        })),
       })),
   };
 }
@@ -111,11 +142,15 @@ export function fromFilters(filters: Filters): Group[] {
   };
   return (filters.groups ?? []).map((g) => ({
     op: g.op,
-    rows: g.rows.map((r) =>
-      r.op == null || r.right == null
+    ...(g.k != null && { k: g.k }),
+    ...(g.threshold != null && { threshold: g.threshold }),
+    rows: g.rows.map((r) => ({
+      ...(r.op == null || r.right == null
         ? { left: ref(r.left), op: IS_TRUE, right: { kind: 'value', value: 1 } }
-        : { left: ref(r.left), op: r.op, right: ref(r.right) },
-    ),
+        : { left: ref(r.left), op: r.op, right: ref(r.right) }),
+      ...(r.until != null && { until: r.until }),
+      ...(r.weight != null && { weight: r.weight }),
+    })),
   }));
 }
 

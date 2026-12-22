@@ -200,6 +200,24 @@ def test_left_out_and_why(api: TestClient, monkeypatch: pytest.MonkeyPatch) -> N
     assert [r["symbol"] for r in stale["rows"]] == ["MSFT"]
 
 
+def test_a_gate_with_until_and_a_row_with_no_state_yet(api: TestClient) -> None:
+    """LK7: the groups screen as their text does, and a Schmitt row that never left its band says
+    so (its value is there: it is not "too young")."""
+    watchlist(api, ["AAPL", "MSFT", "^GSPC"])
+    low = {**gt("price", 0), "op": "lt", "right": {"value": 1e8}, "until": 1e9}
+    gate = {"op": "at_least", "k": 2, "rows": [low, gt("price", 1000), gt("price", 1)]}
+    words = "at_least(2, schmitt(close, 100000000, 1000000000), close > 1000, close > 1)"
+    asked = [body([gate]), body([{"rows": [{"left": {"expr": words}}]}])]
+    form, text = ([r["symbol"] for r in run(api, b)["rows"]] for b in asked)
+    assert form == text == ["AAPL", "MSFT", "^GSPC"]
+    never = {**low, "right": {"value": 0.001}}
+    (why,) = {x["reason"] for x in run(api, body([{"rows": [never]}]))["left_out"]}
+    assert why == (
+        "Price has no state yet: it is between 0.00 and 1,000,000,000.00, and was not outside "
+        "them within the last 100 bars"
+    )
+
+
 def test_a_failed_row_is_counted_not_left_out(api: TestClient) -> None:
     watchlist(api, ["AAPL", "MSFT"])
     result = run(api, body([{"rows": [gt("price", 1e9)]}]))

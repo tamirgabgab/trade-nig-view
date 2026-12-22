@@ -339,7 +339,7 @@ net of costs, against the same symbols' other bars and against random times.
   trading universe, or the research universe (daily bars only; its members point in time: a stock counts only on the
   days it was in the S&P 500, and **Survivorship** under the answer gives the share of past members missing).
 - **Bars:** 1D, 1h or 5m. **Side:** long or short; a hit is a net return above 0 on that side.
-- **X: the condition:** the screener's groups (rows, AND/OR/XOR, NT3's expressions), as a watcher reads them on
+- **X: the condition:** the screener's groups (rows, AND/OR/XOR, NT3's expressions, LK7's gates and **until**), as a watcher reads them on
   closed bars: the daily fields on 1D only, and none of the indicators that read later bars. An occurrence is a bar
   where X turns true (an edge, a watcher's **every turn**), not each bar it stays true.
 - **The time window:** **Weekdays**, **Months** and, on 1h and 5m bars, **Hours** (the exchange's time); none picked
@@ -349,7 +349,8 @@ net of costs, against the same symbols' other bars and against random times.
   earnings before the open on that day's bar, after the close on the next; a holiday, an early close and a rate
   decision are published in advance, so only they may start before 0. The calendar is read as it is today (LP1); a
   symbol whose calendar is still being read is counted under the answer.
-- **Sweep:** with a row whose right side is a number, **Values** (2 to 10, "30, 40, 50") runs one variant per value;
+- **Sweep:** with a row whose right side is a number, **Values** (2 to 10, "30, 40, 50") runs one variant per value (a value past the row's
+  **until** is refused);
   every variant and horizon is one test of the family.
 - **Run the study:** a background job with its progress and **Cancel**. The same inputs on the same bars answer from
   the cache. The horizons (in bars) and the least occurrences a horizon needs are Settings › Quant's

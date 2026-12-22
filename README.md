@@ -571,10 +571,13 @@ user's machine.
   fires, it fires on the edge (re-arm after N false bars, or every time, with a cooldown in bars), a bar missed
   while ChartLab was closed fires once marked late; the message ("condition met") names the rule's values on the
   bar and goes to Telegram through NT1's outbox. Settings › Notifications caps the watcher × symbol pairs (1,000).
+  Beside AND, OR and XOR a group can ask for at least so many of its rows or for a weighted score, a row can hold
+  until another number (RSI under 30 until over 35), and a watcher can wait until its rule held for so many bars (LK7).
 - Expressions (NT3, ADR 0166): your own mathematics in one line, `sma(20) > sma(50) and rising(sma(20), 5)`, over
   prices, volume, any indicator with its parameters and time, with lag, change, pct, mean, std, zscore, highest,
   lowest, slope, rising, falling, crosses and more, and time and order (LK6, ADR 0215): `rsi(14) < 30 then
-  cross_above(close, sma(20)) within 5`, `within`, `count`, `bars_since`, `if`, `percentile_rank`, `sign`, `clip`; read by ChartLab's own grammar (never run as code), checked as you
+  cross_above(close, sma(20)) within 5`, `within`, `count`, `bars_since`, `if`, `percentile_rank`, `sign`, `clip`; gates with memory (LK7, ADR 0217):
+  `at_least(2, a, b, c)`, `score(a, 2, b, 1) >= 2`, `schmitt(rsi(14), 30, 35)`, `held(c, 5)`; read by ChartLab's own grammar (never run as code), checked as you
   type with the column of a mistake. A row of the screener or a watcher can be one true/false expression or compare
   one; a full editor completes names and keeps saved expressions (`$trend`); **Expression** and **Expression (on
   price)** draw one on the chart. A Python strategy of `strategies/` can be a watcher: it tells you when its long or

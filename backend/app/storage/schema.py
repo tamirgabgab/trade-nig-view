@@ -109,6 +109,12 @@ def _v10_ledger_securities(conn: sqlite3.Connection) -> None:
         conn.execute(statement)
 
 
+def _v11_gates_and_hold(conn: sqlite3.Connection) -> None:
+    """LK7 (ADR 0217): a watcher's rule and a saved screen may hold an "at least k" or a score
+    group, a row's ``until`` and ``hold_bars``. No table changes and no document is rewritten: the
+    version keeps code from before LK7, which drops an alert it cannot read, off the file."""
+
+
 MIGRATIONS: tuple[Migration, ...] = (
     _v2_chat_conversations,
     _v3_symbol_notes,
@@ -119,6 +125,7 @@ MIGRATIONS: tuple[Migration, ...] = (
     _v8_ledger_targets,
     _v9_tracked_plans,
     _v10_ledger_securities,
+    _v11_gates_and_hold,
 )
 VERSION = 1 + len(MIGRATIONS)
 #: How long a start waits for another process's migration (or write) before it gives up.

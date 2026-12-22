@@ -276,3 +276,85 @@ test('demo LK6: time and order in an expression', async ({ page }) => {
     },
   );
 });
+
+// The e2e backend is shared: the specs after this one, and a retry, see no watcher of LK7's.
+test.afterEach(async ({ page }) => {
+  const { alerts } = (await (await page.request.get('/api/alerts')).json()) as {
+    alerts: { id: string; title: string }[];
+  };
+  for (const { id } of alerts.filter((a) => a.title === 'Held 5'))
+    await page.request.delete(`/api/alerts/${id}`);
+});
+
+test('demo LK7: gates, a band and a rule that held', async ({ page }) => {
+  await freshStart(page);
+  await demoStep(
+    page,
+    '1737',
+    'A score of three conditions with weights 2, 1 and 0.5, drawn as a number under the chart',
+    async () => {
+      await addIndicator(page, 'expression', 'Expression');
+      const legend = pane(page, 'Expr');
+      await legend.getByRole('button', { name: /^Edit settings: Expr/ }).click();
+      const input = page.getByRole('textbox', { name: 'Expression', exact: true });
+      await input.fill('score(rsi(14) < 50, 2, close > sma(200), 1, rising(volume, 3), 0.5)');
+      await expect(page.getByText(/A number/)).toBeVisible();
+      await input.press('Tab');
+      await page.getByRole('dialog').getByRole('button', { name: 'Close', exact: true }).click();
+      // One of the eight sums the weights can make.
+      await expect
+        .poll(async () =>
+          [0, 0.5, 1, 1.5, 2, 2.5, 3, 3.5].includes(
+            await legendNumber(page, 'Expr score(rsi(14) < 50, 2, …', 'value'),
+          ),
+        )
+        .toBe(true);
+    },
+  );
+  await demoStep(
+    page,
+    '1738',
+    'The screener: at least 2 of 3 rows, one of them RSI under 60 until it is over 75',
+    async () => {
+      await openTab(page, 'Screener');
+      const screener = page.getByRole('region', { name: 'Screener' });
+      await screener.getByRole('button', { name: 'Add row' }).click();
+      await screener.getByRole('button', { name: 'Add row' }).click();
+      await screener
+        .getByRole('combobox', { name: 'Group 1 operator' })
+        .selectOption('at least so many of these');
+      await expect(screener.getByRole('spinbutton', { name: 'Group 1 at least' })).toHaveValue('2');
+      const row = screener.getByRole('group', { name: 'Row 1.1' });
+      await row.getByRole('combobox', { name: 'Row 1.1: left' }).selectOption('RSI · RSI');
+      await row.getByRole('combobox', { name: 'Row 1.1: operator' }).selectOption('<');
+      await row.getByRole('spinbutton', { name: 'Value' }).fill('60');
+      await row.getByRole('spinbutton', { name: 'Value' }).press('Tab');
+      await row.getByRole('checkbox', { name: 'Row 1.1: until' }).check();
+      await expect(row.getByRole('spinbutton', { name: 'Row 1.1: until value' })).toHaveValue('66');
+      await row.getByRole('spinbutton', { name: 'Row 1.1: until value' }).fill('75');
+      await row.getByRole('spinbutton', { name: 'Row 1.1: until value' }).press('Tab');
+      await screener.getByRole('button', { name: 'Run screen' }).click();
+      await expect(screener.getByRole('table', { name: 'Screen results' })).toBeVisible();
+    },
+  );
+  await demoStep(
+    page,
+    '1739',
+    'A watcher that fires once its rule held for 5 bars: the board counts the bars still needed',
+    async () => {
+      await page.getByRole('button', { name: 'Chart', exact: true }).click();
+      await openTab(page, 'Alerts');
+      await page.getByRole('tab', { name: 'Watchers' }).click();
+      await page.getByRole('button', { name: 'Create watcher' }).first().click();
+      const dialog = page.getByRole('dialog', { name: 'Create watcher' });
+      await dialog.getByRole('textbox', { name: 'Watcher name' }).fill('Held 5');
+      await dialog.getByRole('spinbutton', { name: 'Held for (bars)' }).fill('5');
+      await dialog.getByRole('button', { name: 'Create watcher' }).click();
+      await expect(page.getByText(/Created watcher: Held 5/)).toBeVisible();
+      await page.keyboard.press('Alt+Shift+8');
+      const board = page.getByRole('region', { name: 'Watch board rows' });
+      const held = board.getByRole('row').filter({ hasText: 'Held 5' });
+      await expect(held).toContainText('true now, held after 4 more bars');
+    },
+  );
+});

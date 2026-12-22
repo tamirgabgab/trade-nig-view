@@ -35,6 +35,9 @@ EXPRESSIONS = (
     "count(close > ema(close, 50), 20)",
     "percentile_rank(atr(14), 250)",
     "rsi(14) < 45 then cross_above(close, sma(20)) within 20 then close > sma(50) within 100",
+    "schmitt(rsi(14), 40, 55, 250)",
+    "at_least(2, schmitt(rsi(14), 45, 55), held(close > sma(50), 5), macd(12, 26, 9) > 0)",
+    "score(rsi(14) > 50, 2, close > ema(close, 50), 1, held(rising(close, 1), 3), -0.5)",
     "if(close > sma(200), ema(close, 20), sma(50))",
 )
 
