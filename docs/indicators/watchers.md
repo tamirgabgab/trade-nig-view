@@ -114,7 +114,8 @@ $$
 $$
 
 is an AND of $n$ rows for $k = n$, an OR for $k = 1$, "at least $k$ of them" and a score as written. The board looks for
-the smallest set $S$ of conditions that have to turn, and among those the one whose farthest condition is nearest:
+the smallest set $S$ of conditions that have to turn (one with the fewest undecided ones), and among those the one
+whose farthest condition is nearest:
 
 $$
 \min_S \Big( |S|,\ \max_{i \in S} d_i \Big), \qquad d_i = \frac{|g_{i,t}|}{\sigma_{i,t}}, \qquad

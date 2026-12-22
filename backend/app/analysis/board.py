@@ -77,6 +77,7 @@ from app.analysis.missing import (
     need,
     split,
     stepped,
+    stepped_output,
     typical_move,
 )
 from app.analysis.screen import FIELDS, gated, operand
@@ -271,6 +272,10 @@ def read_rule(
         total += len(rows)
     both = every(len(branches))
     needs = need(Branch(_verdict(both, branches), None, join=both, parts=tuple(branches)))
+    at = None if needs is None else needs.at
+    if at is not None and at in reader.crossed:  # it blocks by holding, on this bar only
+        note = Distance(note="clears on the next bar")
+        reader.out[at] = reader.out[at].model_copy(update=note._asdict())
     return BoardRule(
         conditions=reader.out,
         groups=groups,
@@ -319,12 +324,16 @@ class _Reader:
         self.read, self.atr = read, atr
         self.decimals, self.sectors = decimals, sectors
         self.out: list[BoardCondition] = []
+        self.crossed: set[int] = set()
 
     def add(self, c: BoardCondition, *, crossed: bool = False) -> Branch:
         """A leaf; one that ``crossed`` on this bar stops holding on the next by itself."""
+        at = len(self.out)
         self.out.append(c)
+        if crossed:
+            self.crossed.add(at)
         far = UNKNOWN if c.sigma is None or crossed else abs(c.sigma)
-        return Branch(c.met, len(self.out) - 1, far)
+        return Branch(c.met, at, far)
 
     def distance(
         self,
@@ -399,6 +408,8 @@ class _Reader:
     def steps(self, o: ScreenOperand) -> bool:
         if o.field is not None:
             return FIELDS[o.field].kind in ("label", "days")
+        if o.indicator is not None and o.output is not None:
+            return stepped_output(self.filters.indicators[o.indicator].id, o.output)
         return o.expr is not None and stepped(parse(o.expr))
 
     # ------------------------------------------------------------------------ an expression

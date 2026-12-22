@@ -177,7 +177,7 @@ test('the watch board, Follow-ups, Events and Agent show at most 2 decimals (NT8
     await page.keyboard.press('Alt+Shift+8');
     const board = page.getByRole('region', { name: 'Watch board', exact: true });
     const row = board.getByRole('row').filter({ hasText: 'AAPL' });
-    await expect(row).toContainText('%', { timeout: 30_000 });
+    await expect(row).toContainText(/σ|None: the rule holds/, { timeout: 30_000 });
     await row.getByRole('button', { name: /^(Met|Not met)/ }).click();
     await expect(board.getByRole('table', { name: 'Conditions' })).toBeVisible();
     await expect.poll(() => overlong(page), { message: 'board' }).toEqual([]);

@@ -14,7 +14,7 @@ import pytest
 from app.analysis.board import BoardCondition, BoardRule, Distance, measure, read_rule, state_of
 from app.analysis.expr import Node
 from app.analysis.expr_eval import Context, compile_expression, compile_node
-from app.analysis.missing import UNKNOWN, Branch, Join, Need, every, need
+from app.analysis.missing import UNKNOWN, UNREAD, Branch, Join, Need, every, need
 from app.analysis.screen import expressions, gated
 from app.analysis.watch import WatchState, step, verdicts
 from app.indicators.catalog import CATALOG, get_spec
@@ -96,66 +96,66 @@ WARMING = Branch(None, 5)
 
 
 def test_an_and_needs_every_missed_row_and_is_its_farthest() -> None:
-    assert need(join("and", HELD, NEAR, FAR)) == Need(2, 4.0, 3)
+    assert need(join("and", HELD, NEAR, FAR)) == Need(2, 0, 4.0, 3)
     assert need(join("and", HELD, HELD)) is None
 
 
 def test_an_or_needs_its_nearest_row() -> None:
-    assert need(join("or", FAR, NEAR, MID)) == Need(1, 1.0, 1)
+    assert need(join("or", FAR, NEAR, MID)) == Need(1, 0, 1.0, 1)
     assert need(join("or", FAR, HELD)) is None
-    assert need(join("or", LABEL, MID)) == Need(1, 2.0, 2)  # the one with a distance
+    assert need(join("or", LABEL, MID)) == Need(1, 0, 2.0, 2)  # the one with a distance
 
 
 def test_a_row_without_a_distance_blocks_and_is_named() -> None:
     # sector in {Tech} misses: the AND's distance is not a guess, and the row is told
-    assert need(join("and", NEAR, LABEL)) == Need(2, UNKNOWN, 4)
+    assert need(join("and", NEAR, LABEL)) == Need(2, 0, UNKNOWN, 4)
 
 
 def test_at_least_needs_only_the_nearest_that_are_short() -> None:
     # 2 of 4, one holds: one more, the nearest
-    assert need(join(">=", HELD, FAR, NEAR, MID, k=2)) == Need(1, 1.0, 1)
+    assert need(join(">=", HELD, FAR, NEAR, MID, k=2)) == Need(1, 0, 1.0, 1)
     # 3 of 4: two more, the two nearest, as far as the farther of them
-    assert need(join(">=", HELD, FAR, NEAR, MID, k=3)) == Need(2, 2.0, 2)
+    assert need(join(">=", HELD, FAR, NEAR, MID, k=3)) == Need(2, 0, 2.0, 2)
 
 
 def test_a_score_takes_the_fewest_rows_then_the_nearest() -> None:
     # weights 2 (4 sigma), 1 (1 sigma), 1 (2 sigma), to reach 2: the one far row, not the two near
-    assert need(join(">=", FAR, NEAR, MID, k=2, weights=(2, 1, 1))) == Need(1, 4.0, 3)
+    assert need(join(">=", FAR, NEAR, MID, k=2, weights=(2, 1, 1))) == Need(1, 0, 4.0, 3)
     # to reach 3: the 2 and the nearer 1
-    assert need(join(">=", FAR, NEAR, MID, k=3, weights=(2, 1, 1))) == Need(2, 4.0, 3)
+    assert need(join(">=", FAR, NEAR, MID, k=3, weights=(2, 1, 1))) == Need(2, 0, 4.0, 3)
     # 0.1 + 0.2 reaches 0.3 (the sum is rounded as the check's)
-    assert need(join(">=", NEAR, MID, k=0.3, weights=(0.1, 0.2))) == Need(2, 2.0, 2)
+    assert need(join(">=", NEAR, MID, k=0.3, weights=(0.1, 0.2))) == Need(2, 0, 2.0, 2)
 
 
 def test_a_negative_weight_and_a_not_wait_for_a_row_to_stop_holding() -> None:
     # score(held, -1, missed, 1) >= 1: the held one must stop (1 sigma of margin), the other start
-    assert need(join(">=", HELD, MID, k=1, weights=(-1, 1))) == Need(2, 2.0, 2)
-    assert need(join(">=", HELD, NEAR, k=0, weights=(-1, 1))) == Need(1, 1.0, 0)
-    assert need(join("<", HELD)) == Need(1, 1.0, 0)
+    assert need(join(">=", HELD, MID, k=1, weights=(-1, 1))) == Need(2, 0, 2.0, 2)
+    assert need(join(">=", HELD, NEAR, k=0, weights=(-1, 1))) == Need(1, 0, 1.0, 0)
+    assert need(join("<", HELD)) == Need(1, 0, 1.0, 0)
     # not (a and b), both held: one of them, the nearer
     wide = Branch(True, 9, 3.0)
-    assert need(join("<", join("and", HELD, wide))) == Need(1, 1.0, 0)
+    assert need(join("<", join("and", HELD, wide))) == Need(1, 0, 1.0, 0)
 
 
-def test_an_xor_needs_one_turn_and_has_no_distance() -> None:
-    assert need(join("xor", NEAR, MID)) == Need(1, UNKNOWN, None)
+def test_an_xor_needs_its_cheapest_part_and_has_no_distance() -> None:
+    assert need(join("xor", NEAR, MID)) == Need(1, 0, UNKNOWN, None)
+    # a and b and c, d and e: the two of the second
+    both = (join("and", NEAR, MID, FAR), join("and", NEAR, FAR))
+    assert need(join("xor", *both)) == Need(2, 0, UNKNOWN, None)
     assert need(join("xor", HELD, MID)) is None
 
 
 def test_the_watcher_is_its_farthest_missed_group() -> None:
     # an AND (2 sigma), an OR (its nearest: 1) and a held one: two conditions, the first's row
     watcher = join("and", join("and", HELD, MID), join("or", NEAR, FAR), join("and", HELD))
-    assert need(watcher) == Need(2, 2.0, 2)
+    assert need(watcher) == Need(2, 0, 2.0, 2)
 
 
 def test_an_undecided_row_counts_and_is_not_measured() -> None:
-    assert need(join("and", WARMING, MID)) == Need(2, 2.0, 2)
-    only = need(join("and", WARMING, HELD))
-    assert only is not None
-    assert (only.turns, only.at) == (1, 5)
-    assert only.far > UNKNOWN
+    assert need(join("and", WARMING, MID)) == Need(2, 1, 2.0, 2)
+    assert need(join("and", WARMING, HELD)) == Need(1, 1, UNREAD, 5)
     # with a choice, the measured ones are taken
-    assert need(join(">=", WARMING, FAR, NEAR, k=2)) == Need(2, 4.0, 3)
+    assert need(join(">=", WARMING, FAR, NEAR, k=2)) == Need(2, 0, 4.0, 3)
 
 
 def test_a_score_no_choice_reaches_can_never_hold() -> None:
@@ -345,6 +345,19 @@ def test_a_crossing_in_an_expression_is_measured_as_a_rows() -> None:
     assert crossing("cross_below(close, 100)", 103, 101).gap == 1.0
 
 
+def test_a_crossing_that_blocks_by_holding_clears_on_the_next_bar() -> None:
+    got = ruled(sector_row(text_row("not cross_above(close, 103)")), frame_of(zigzag(104)))
+    assert (got.needed, got.deciding) == (1, 1)
+    c = got.conditions[1]
+    assert (c.met, c.gap, c.sigma, c.pct, c.atr) == (True, None, None, None, None)
+    assert c.note == "clears on the next bar"
+    # one that holds the rule keeps its margin
+    (held,) = ruled(
+        sector_row(text_row("cross_above(close, 103)")), frame_of(zigzag(104))
+    ).conditions
+    assert (held.gap, held.note) == (-1.0, None)
+
+
 def test_a_clock_or_a_counter_has_its_own_units_and_no_sigma() -> None:
     frame = frame_of(zigzag(104))
     for text, left, gap in (
@@ -352,11 +365,21 @@ def test_a_clock_or_a_counter_has_its_own_units_and_no_sigma() -> None:
         ("bars_since(close == 104) > 3", 0.0, 3.0),
         ("weekday * 2 > 20", None, None),
         ("days_to('holiday') < 1", None, None),
+        ("calendar().day < 1", None, None),
+        ("squeeze().state > 5", None, None),
+        ("regime(length=64) > 1", None, None),
     ):
         (c,) = ruled(sector_row(text_row(text)), frame).conditions
         assert c.sigma is None, text
         if gap is not None:
             assert (c.left, c.gap) == (left, gap), text
+    calendar = ScreenIndicator(id="calendar")
+    row = FilterRow(left=ScreenOperand(indicator=0, output="day"), op="gt",
+                    right=ScreenOperand(value=40))  # fmt: skip
+    rule = ScreenFilters(indicators=[calendar], groups=[FilterGroup(rows=[row])])
+    (c,) = ruled(rule, frame).conditions
+    assert (c.met, c.sigma) == (False, None)
+    assert c.gap is not None
     # an if's condition is not its value
     (c,) = ruled(sector_row(text_row("if(weekday < 3, close, open) > 110")), frame).conditions
     assert c.sigma is not None

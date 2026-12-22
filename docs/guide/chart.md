@@ -882,12 +882,13 @@ with nothing to refresh. Values of closed bars and of trades that already arrive
   condition's own units, 1.5 of its typical one-bar moves, and 0.7 of ATR 14 (only when both sides are prices). **σ** is
   the root mean square of the last 60 one-bar changes of the gap between the two sides, so it compares an RSI with a
   price; it says how far, not how likely. A condition with fewer than 61 bars, a clock or a counter (`hour`, `count`,
-  `bars_since`) has no σ. An **=**, **is one of**, a sector and a regime have no distance (—); a crossing already past says
+  `bars_since`, the Calendar indicator) has no σ. An **=**, **is one of**, a sector and a regime have no distance (—); a crossing already past says
   **must cross back first**; a row that holds **until** a second number is measured against that one.
 - **Blocking** is found over the whole rule: the fewest conditions that still have to change, and among those choices
   the nearest; the farthest of them is the one that blocks. So **any of these (OR)** needs its nearest row, **at least so
   many** the nearest ones that are short, and **a score** the fewest that complete it. Inside a `not` (or with a negative
-  weight) a condition blocks by holding: it is written **not …**, with the distance until it stops. A condition with no
+  weight) a condition blocks by holding: it is written **not …**, with the distance until it stops, or **clears on the
+  next bar** for a crossing on this one. A condition with no
   distance that has to change is the one named. **None: the rule holds**, **Held for N more bars**, **No single
   condition** (an odd number, XOR: any row's change will do) and **It can never hold** (a score no rows reach) say why
   there is none.

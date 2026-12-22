@@ -1833,6 +1833,14 @@ class AlertService:
             rearm_bars=rule.rearm_bars,
         )
         bar = cast(int | None, view.get("bar"))
+        # A row read again on the bar it fired on (``_needs_row``) still says so.
+        before = self._board.row(key_of(alert.id, symbol))
+        if (
+            status != "no_data"
+            and before is not None
+            and (before.state, before.bar) == ("fired", bar)
+        ):
+            status = "fired"
         closed_at = next_at = None
         if info is not None and bar is not None:
             times = np.array([bar], dtype=np.int64)

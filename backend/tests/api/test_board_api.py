@@ -520,7 +520,7 @@ def test_a_row_stored_before_lk8_is_read_again_without_a_new_bar(
     e2e_client: TestClient, service: AlertService, clock: list[float]
 ) -> None:
     """An upgraded app's rows have no groups nor what is still needed: the next check fills them
-    in, and nothing fires."""
+    in, nothing fires, and the one that fired on its last bar still says so."""
     result = _daily(e2e_client)
     clock[0] = _after_close(result, len(result.frame) - 50)
     _watch(e2e_client)
@@ -530,7 +530,7 @@ def test_a_row_stored_before_lk8_is_read_again_without_a_new_bar(
     body = held.model_dump(mode="json")
     for new in ("groups", "needed"):
         del body[new]
-    body |= {"pct": 1.0, "atr": 2.0}  # the row's own distance, until LK8
+    body |= {"pct": 1.0, "atr": 2.0, "state": "fired"}  # the row's own distance, until LK8
     for c in body["conditions"]:
         for new in ("depth", "gap", "sigma"):
             del c[new]
@@ -540,6 +540,7 @@ def test_a_row_stored_before_lk8_is_read_again_without_a_new_bar(
     clock[0] += 600  # the next check, the same last bar
     assert _check(service) == []
     (row,) = board.snapshot().rows
+    assert (row.state, row.bar) == ("fired", held.bar)
     assert row.conditions == held.conditions
     assert (row.groups, row.needed, row.deciding) == (held.groups, held.needed, held.deciding)
     seq = board.snapshot().seq
