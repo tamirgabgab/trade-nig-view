@@ -47,6 +47,8 @@ all their buttons in the bar. The app is made for a desktop window of 850 px and
   in Agents, the profile), so a reload and Back keep it, and the address can be bookmarked; Back closes an open
   dialog or Agents panel first. Each view but the chart opens on its header: its title, its tabs, its `?`. Agents
   has four tabs: **Recommendations**, **Accounts**, **Paper agents** and **Reviews** (the Agents chapter).
+- **Page** (after the views, while one of the rail's pages is open: Today, Calendar, Screener, Watch board or
+  Portfolio): the open page's icon and name. A click opens a menu of the five pages; the open one is ticked.
 
 ### Symbol and compare
 
@@ -836,8 +838,9 @@ warning. It shows only when an account with no Israeli tax withheld sold in that
 is marked as reported in [the tax papers](learn:guide-portfolio#papers-for-the-tax-return), which it opens.
 
 **Since** says where the look starts. **Mark all as seen** moves it to now: the next look shows only what changes
-after it, in every window (it is kept in the settings). Until the first Mark all as seen, Today looks a day back. A
-block with nothing new says so; a day with nothing new anywhere says that once. The page reads again every minute.
+after it, in every window (it is kept in the settings). Until the first Mark all as seen, Today looks a day back. The
+blocks with something new come first, in the order above; the rest are folded into one line after them, **Nothing new
+in:** and their names, each opening that block's page. A day with nothing new anywhere says that once. The page reads again every minute.
 Today can be the page the app opens on: [Settings › General](learn:guide-settings#general) › **Start-up view**.
 
 ## The calendar

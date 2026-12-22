@@ -1,4 +1,4 @@
-import { act, screen, waitFor } from '@testing-library/react';
+import { act, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 
 import { emptyToday, renderWithQuery, stubApi } from '../test/render.tsx';
@@ -76,8 +76,16 @@ afterEach(() => {
 test('shows each block with its rows and goes where an item lives', async () => {
   renderWithQuery(<TodayPage className={undefined} />);
   expect(await screen.findByRole('group', { name: 'What fired · 1' })).toBeInTheDocument();
-  expect(screen.getByRole('group', { name: 'Journal · 0' })).toHaveTextContent('Nothing new.');
   expect(screen.getByRole('group', { name: 'Portfolio · 1' })).toHaveTextContent('VOO');
+  // The blocks with nothing new: no card, one line after the rest, each name opening its place.
+  expect(screen.queryByRole('group', { name: /^Journal/ })).toBeNull();
+  const quiet = screen.getByText(/^Nothing new in:/);
+  expect(quiet).toHaveTextContent('Nothing new in: Journal');
+  const groups = screen.getAllByRole('group');
+  expect(groups.at(-1)?.compareDocumentPosition(quiet)).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
+  await userEvent.click(within(quiet).getByRole('button', { name: 'Journal' }));
+  expect(useUiStore.getState()).toMatchObject({ view: 'chart', sidebarTab: 'tradeplan' });
+  useUiStore.getState().setView('today');
   expect(asked).toEqual(['']);
 
   await userEvent.click(screen.getByRole('button', { name: /Entry MSFT/ }));
@@ -125,7 +133,7 @@ describe('the year-end line (RM2)', () => {
       },
     });
     renderWithQuery(<TodayPage className={undefined} />);
-    await screen.findByRole('group', { name: 'Journal · 0' });
+    await screen.findByRole('group', { name: 'What fired · 1' });
   };
 
   test.each(['2026-11-30', '2027-01-01'])('not on %s, and nothing is asked', async (day) => {
@@ -207,7 +215,7 @@ describe('the half-year tax report (RM3)', () => {
   const show = async (due: object | null) => {
     stubApi({ '/api/today': { body: DAY }, '/api/ledger/advance-due': { body: due } });
     renderWithQuery(<TodayPage className={undefined} />);
-    await screen.findByRole('group', { name: 'Journal · 0' });
+    await screen.findByRole('group', { name: 'What fired · 1' });
   };
 
   test('one line with the sales and the days, no amount, which opens Income & tax', async () => {

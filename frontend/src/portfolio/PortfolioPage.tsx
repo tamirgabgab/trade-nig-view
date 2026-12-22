@@ -24,7 +24,7 @@ import {
 import { errorText } from '../api/client.ts';
 import { Badge } from '../components/Badge.tsx';
 import { Button } from '../components/Button.tsx';
-import { EmptyState } from '../components/EmptyState.tsx';
+import { PageEmpty } from '../components/PageEmpty.tsx';
 import { format } from '../components/formatNumber.ts';
 import { IconButton } from '../components/IconButton.tsx';
 import { PageHeader } from '../components/PageHeader.tsx';
@@ -181,7 +181,7 @@ export function PortfolioPage({ className }: { className: string | undefined }) 
           </p>
         )}
         {accounts.data !== undefined && list.length === 0 ? (
-          <EmptyState
+          <PageEmpty
             icon={<WalletCards size={28} />}
             action={{
               label: 'Add account',
@@ -192,7 +192,7 @@ export function PortfolioPage({ className }: { className: string | undefined }) 
           >
             Your real portfolio: add an account, then type its transactions or import your
             broker&apos;s CSV. Nothing here reaches a broker.
-          </EmptyState>
+          </PageEmpty>
         ) : (
           <>
             <div className={styles.bar}>

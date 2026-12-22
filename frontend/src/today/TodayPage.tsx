@@ -1,5 +1,5 @@
 import { Sunrise } from 'lucide-react';
-import type { ReactNode } from 'react';
+import { Fragment, type ReactNode } from 'react';
 
 import { useLedgerAdvanceDue } from '../api/ledger.ts';
 import { useToday, type Today } from '../api/today.ts';
@@ -33,18 +33,15 @@ const money = (value: number | null, currency: string, signed = true) =>
   format(value, 'money', { signed, currency: SIGN[currency] ?? currency });
 const pct = (value: number | null) => format(value, 'percent', { signed: true });
 
-/** One block: its title and count, its rows, and the page that holds the rest. */
-function Block({
-  title,
-  count,
-  open,
-  children,
-}: {
+interface BlockProps {
   title: string;
   count: number;
   open: [label: string, go: () => void];
-  children: ReactNode;
-}) {
+  rows: ReactNode;
+}
+
+/** One block with something new: its title and count, its rows, and the page that holds the rest. */
+function Block({ title, count, open, rows }: BlockProps) {
   return (
     <Card
       title={`${title} · ${format(count, 'count')}`}
@@ -55,11 +52,7 @@ function Block({
         </Button>
       }
     >
-      {count === 0 ? (
-        <p className={styles.none}>Nothing new.</p>
-      ) : (
-        <ul className={styles.rows}>{children}</ul>
-      )}
+      <ul className={styles.rows}>{rows}</ul>
     </Card>
   );
 }
@@ -87,199 +80,256 @@ const side = (tab: SidebarTab) => () => {
 
 function Blocks({ day }: { day: Today }) {
   const { portfolio } = day;
-  return (
-    <div className={styles.grid}>
-      <Block title="What fired" count={day.fired.length} open={['Open alerts', side('alerts')]}>
-        {day.fired.map((m) => (
-          <Row
-            key={m.id}
-            title={m.body || m.title}
-            go={() => {
-              if (m.link) goToLink(m.link);
-            }}
-          >
-            <span className={styles.main}>{m.title}</span>
-            <EventTime time={m.created} />
-          </Row>
-        ))}
-      </Block>
+  const blocks: BlockProps[] = [
+    {
+      title: 'What fired',
+      count: day.fired.length,
+      open: ['Open alerts', side('alerts')],
+      rows: (
+        <>
+          {day.fired.map((m) => (
+            <Row
+              key={m.id}
+              title={m.body || m.title}
+              go={() => {
+                if (m.link) goToLink(m.link);
+              }}
+            >
+              <span className={styles.main}>{m.title}</span>
+              <EventTime time={m.created} />
+            </Row>
+          ))}
+        </>
+      ),
+    },
 
-      <Block
-        title="Paper accounts"
-        count={day.accounts.length}
-        open={[
-          'Open accounts',
-          () => {
-            ui().openPage('agents', 'accounts');
-          },
-        ]}
-      >
-        {day.accounts.map((a) => (
-          <li key={a.id} className={styles.group}>
-            <div className={styles.head}>
-              <span className={styles.main}>{a.name}</span>
-              <span className={styles.muted}>{a.status}</span>
-              <span>{format(a.equity, 'money', { currency: '₪' })}</span>
-              <span className={styles.change}>{pct(a.change_pct)}</span>
-            </div>
-            <ul className={styles.rows}>
-              {a.fills.map((f) => (
-                <Row
-                  key={f.seq}
-                  title={`Open ${a.name} at this fill`}
-                  go={() => {
-                    ui().openRow({ place: 'account', id: a.id, row: f.seq });
-                  }}
-                >
-                  <span className={styles.main}>
-                    {f.action === 'entry' ? 'Entry' : 'Exit'} {f.symbol ?? ''}
-                  </span>
-                  <span>{format(f.price, 'price')}</span>
-                  <EventTime time={f.time} />
-                </Row>
-              ))}
-            </ul>
-          </li>
-        ))}
-      </Block>
+    {
+      title: 'Paper accounts',
+      count: day.accounts.length,
+      open: [
+        'Open accounts',
+        () => {
+          ui().openPage('agents', 'accounts');
+        },
+      ],
+      rows: (
+        <>
+          {day.accounts.map((a) => (
+            <li key={a.id} className={styles.group}>
+              <div className={styles.head}>
+                <span className={styles.main}>{a.name}</span>
+                <span className={styles.muted}>{a.status}</span>
+                <span>{format(a.equity, 'money', { currency: '₪' })}</span>
+                <span className={styles.change}>{pct(a.change_pct)}</span>
+              </div>
+              <ul className={styles.rows}>
+                {a.fills.map((f) => (
+                  <Row
+                    key={f.seq}
+                    title={`Open ${a.name} at this fill`}
+                    go={() => {
+                      ui().openRow({ place: 'account', id: a.id, row: f.seq });
+                    }}
+                  >
+                    <span className={styles.main}>
+                      {f.action === 'entry' ? 'Entry' : 'Exit'} {f.symbol ?? ''}
+                    </span>
+                    <span>{format(f.price, 'price')}</span>
+                    <EventTime time={f.time} />
+                  </Row>
+                ))}
+              </ul>
+            </li>
+          ))}
+        </>
+      ),
+    },
 
-      <Block
-        title="Journal"
-        count={day.journal.length}
-        open={['Open the journal', side('tradeplan')]}
-      >
-        {day.journal.map((d) => (
-          <Row
-            key={d.id}
-            title="Open this decision in the Trade plan"
-            go={() => {
-              ui().openRow({ place: 'journal', id: d.id });
-            }}
-          >
-            <span className={styles.main}>
-              {d.symbol} {d.side}
-            </span>
-            <span className={styles.muted}>{d.code.replace('_', ' ')}</span>
-            <span className={styles.change}>
-              {d.r === null ? '—' : `${format(d.r, 'number', { signed: true })}R`}
-            </span>
-          </Row>
-        ))}
-      </Block>
+    {
+      title: 'Journal',
+      count: day.journal.length,
+      open: ['Open the journal', side('tradeplan')],
+      rows: (
+        <>
+          {day.journal.map((d) => (
+            <Row
+              key={d.id}
+              title="Open this decision in the Trade plan"
+              go={() => {
+                ui().openRow({ place: 'journal', id: d.id });
+              }}
+            >
+              <span className={styles.main}>
+                {d.symbol} {d.side}
+              </span>
+              <span className={styles.muted}>{d.code.replace('_', ' ')}</span>
+              <span className={styles.change}>
+                {d.r === null ? '—' : `${format(d.r, 'number', { signed: true })}R`}
+              </span>
+            </Row>
+          ))}
+        </>
+      ),
+    },
 
-      <Block
-        title="Calendar"
-        count={day.calendar.length}
-        open={['Open calendar', page('calendar')]}
-      >
-        {day.calendar.map((e) => (
-          <Row
-            key={`${e.date}-${e.kind}-${e.symbol ?? ''}-${e.title}`}
-            title={e.symbol === null ? 'Open this day in the calendar' : `Open ${e.symbol}`}
-            go={() => {
-              if (e.symbol === null) ui().openRow({ place: 'calendar', id: e.date.slice(0, 7) });
-              else chart(e.symbol);
-            }}
-          >
-            <span className={styles.main}>{e.title}</span>
-            <span className={styles.muted}>{formatDay(e.date)}</span>
-          </Row>
-        ))}
-      </Block>
+    {
+      title: 'Calendar',
+      count: day.calendar.length,
+      open: ['Open calendar', page('calendar')],
+      rows: (
+        <>
+          {day.calendar.map((e) => (
+            <Row
+              key={`${e.date}-${e.kind}-${e.symbol ?? ''}-${e.title}`}
+              title={e.symbol === null ? 'Open this day in the calendar' : `Open ${e.symbol}`}
+              go={() => {
+                if (e.symbol === null) ui().openRow({ place: 'calendar', id: e.date.slice(0, 7) });
+                else chart(e.symbol);
+              }}
+            >
+              <span className={styles.main}>{e.title}</span>
+              <span className={styles.muted}>{formatDay(e.date)}</span>
+            </Row>
+          ))}
+        </>
+      ),
+    },
 
-      <Block
-        title="Proposals"
-        count={day.proposals.length}
-        open={[
-          'Open proposals',
-          () => {
-            ui().openPage('research', 'agent');
-          },
-        ]}
-      >
-        {day.proposals.map((p) => (
-          <Row
-            key={p.id}
-            title="Open the agent's proposals"
-            go={() => {
-              ui().openPage('research', 'agent');
-            }}
-          >
-            <span className={styles.main}>{p.title}</span>
-            {p.new && <span className={styles.tag}>New</span>}
-          </Row>
-        ))}
-      </Block>
+    {
+      title: 'Proposals',
+      count: day.proposals.length,
+      open: [
+        'Open proposals',
+        () => {
+          ui().openPage('research', 'agent');
+        },
+      ],
+      rows: (
+        <>
+          {day.proposals.map((p) => (
+            <Row
+              key={p.id}
+              title="Open the agent's proposals"
+              go={() => {
+                ui().openPage('research', 'agent');
+              }}
+            >
+              <span className={styles.main}>{p.title}</span>
+              {p.new && <span className={styles.tag}>New</span>}
+            </Row>
+          ))}
+        </>
+      ),
+    },
 
-      <Block
-        title="Data problems"
-        count={day.problems.length}
-        open={['Open data quality', side('quality')]}
-      >
-        {day.problems.map((p, i) => (
-          <Row
-            key={`${p.kind}-${p.symbol ?? ''}-${String(i)}`}
-            title={p.kind === 'backup' ? 'Open Settings › Storage' : 'Open the data quality panel'}
-            go={() => {
-              if (p.kind === 'backup') {
-                ui().openSettingsSection('storage');
-                return;
+    {
+      title: 'Data problems',
+      count: day.problems.length,
+      open: ['Open data quality', side('quality')],
+      rows: (
+        <>
+          {day.problems.map((p, i) => (
+            <Row
+              key={`${p.kind}-${p.symbol ?? ''}-${String(i)}`}
+              title={
+                p.kind === 'backup' ? 'Open Settings › Storage' : 'Open the data quality panel'
               }
-              if (p.symbol !== null) useChartStore.getState().setSymbol(p.symbol);
-              side('quality')();
-            }}
-          >
-            <span className={styles.main}>
-              {p.symbol === null ? p.text : `${p.symbol}: ${p.text}`}
-            </span>
-            {p.created !== null && <EventTime time={p.created} />}
-          </Row>
-        ))}
-      </Block>
+              go={() => {
+                if (p.kind === 'backup') {
+                  ui().openSettingsSection('storage');
+                  return;
+                }
+                if (p.symbol !== null) useChartStore.getState().setSymbol(p.symbol);
+                side('quality')();
+              }}
+            >
+              <span className={styles.main}>
+                {p.symbol === null ? p.text : `${p.symbol}: ${p.text}`}
+              </span>
+              {p.created !== null && <EventTime time={p.created} />}
+            </Row>
+          ))}
+        </>
+      ),
+    },
 
-      <Block title="Movers" count={day.movers.length} open={['Open the chart', page('chart')]}>
-        {day.movers.map((m) => (
-          <Row
-            key={m.symbol}
-            title={`Open ${m.symbol} on the chart`}
-            go={() => {
-              chart(m.symbol);
-            }}
-          >
-            <span className={styles.main}>{m.symbol}</span>
-            <span>{format(m.last, 'price')}</span>
-            <span className={styles.change}>{pct(m.change_pct)}</span>
-          </Row>
-        ))}
-      </Block>
+    {
+      title: 'Movers',
+      count: day.movers.length,
+      open: ['Open the chart', page('chart')],
+      rows: (
+        <>
+          {day.movers.map((m) => (
+            <Row
+              key={m.symbol}
+              title={`Open ${m.symbol} on the chart`}
+              go={() => {
+                chart(m.symbol);
+              }}
+            >
+              <span className={styles.main}>{m.symbol}</span>
+              <span>{format(m.last, 'price')}</span>
+              <span className={styles.change}>{pct(m.change_pct)}</span>
+            </Row>
+          ))}
+        </>
+      ),
+    },
 
-      <Block
-        title="Portfolio"
-        count={portfolio.added.length + portfolio.holdings.length}
-        open={['Open portfolio', page('portfolio')]}
-      >
-        {portfolio.added.map((t) => (
-          <Row key={`t${String(t.id)}`} title="Open the portfolio" go={page('portfolio')}>
-            <span className={styles.main}>
-              Added {t.kind.replace('_', ' ')} {t.symbol ?? ''}
-            </span>
-            <span>{money(t.amount, t.currency, false)}</span>
-            <span className={styles.muted}>{formatDay(t.day)}</span>
-          </Row>
-        ))}
-        {portfolio.holdings.map((h) => (
-          <Row
-            key={`h${String(h.account_id)}-${h.symbol}`}
-            title="Open the portfolio"
-            go={page('portfolio')}
-          >
-            <span className={styles.main}>{h.symbol}</span>
-            <span>{money(h.value_change, h.currency)}</span>
-            <span className={styles.change}>{pct(h.change_pct)}</span>
-          </Row>
-        ))}
-      </Block>
-    </div>
+    {
+      title: 'Portfolio',
+      count: portfolio.added.length + portfolio.holdings.length,
+      open: ['Open portfolio', page('portfolio')],
+      rows: (
+        <>
+          {portfolio.added.map((t) => (
+            <Row key={`t${String(t.id)}`} title="Open the portfolio" go={page('portfolio')}>
+              <span className={styles.main}>
+                Added {t.kind.replace('_', ' ')} {t.symbol ?? ''}
+              </span>
+              <span>{money(t.amount, t.currency, false)}</span>
+              <span className={styles.muted}>{formatDay(t.day)}</span>
+            </Row>
+          ))}
+          {portfolio.holdings.map((h) => (
+            <Row
+              key={`h${String(h.account_id)}-${h.symbol}`}
+              title="Open the portfolio"
+              go={page('portfolio')}
+            >
+              <span className={styles.main}>{h.symbol}</span>
+              <span>{money(h.value_change, h.currency)}</span>
+              <span className={styles.change}>{pct(h.change_pct)}</span>
+            </Row>
+          ))}
+        </>
+      ),
+    },
+  ];
+  const quiet = blocks.filter((b) => b.count === 0);
+  return (
+    <>
+      <div className={styles.grid}>
+        {blocks
+          .filter((b) => b.count > 0)
+          .map((b) => (
+            <Block key={b.title} {...b} />
+          ))}
+      </div>
+      {quiet.length > 0 && (
+        <p className={styles.quiet}>
+          Nothing new in:{' '}
+          {quiet.map((b, k) => (
+            <Fragment key={b.title}>
+              {k > 0 && ', '}
+              <button type="button" className={styles.link} title={b.open[0]} onClick={b.open[1]}>
+                {b.title}
+              </button>
+            </Fragment>
+          ))}
+        </p>
+      )}
+    </>
   );
 }
 

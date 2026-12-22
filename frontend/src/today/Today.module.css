@@ -21,10 +21,29 @@
   font-size: var(--text-small);
 }
 
-.none {
-  margin: 0;
+/* The blocks with nothing new, folded into one line after the rest (ER4). */
+.quiet {
+  margin: var(--space-4) 0 0;
   color: var(--color-text-muted);
   font-size: var(--text-small);
+}
+
+.link {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--color-accent-text);
+  font: inherit;
+  cursor: pointer;
+}
+
+.link:hover {
+  text-decoration: underline;
+}
+
+.link:focus-visible {
+  outline: var(--focus-width) solid var(--color-focus);
+  outline-offset: 2px;
 }
 
 .rows {
