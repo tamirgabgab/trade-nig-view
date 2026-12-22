@@ -17,7 +17,6 @@ import pytest
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
 
-from app.analysis.board import measure
 from app.api.board import events, resume_from
 from app.data.alerts import AlertService, Fired
 from app.data.board import BoardService, BoardStore, TelegramState, WatchRow, key_of
@@ -73,12 +72,16 @@ def test_a_check_writes_each_symbols_row_off_its_own_arrays(
     assert cond["right"] == pytest.approx(sma, rel=1e-9)
     assert cond["pct"] == pytest.approx(100 * (sma - price) / sma, rel=1e-9)
     assert cond["atr"] is not None  # both sides are prices: ATR 14 read from the registry
+    means = np.array([float(np.mean(close[k - 20 : k])) for k in range(i - 59, i + 2)])
+    gaps = means - close[i - 60 :]  # the last 61, so 60 changes
+    move = float(np.sqrt(np.mean(np.diff(gaps) ** 2)))
+    assert cond["gap"] == pytest.approx(sma - price, rel=1e-9)
+    assert cond["sigma"] == pytest.approx((sma - price) / move, rel=1e-9)
     assert row["bar"] == int(result.frame.time[i])
     assert row["close"] == pytest.approx(price)
     assert row["next_check"] == pytest.approx(_after_close(result, i + 1) - 3600)
     assert row["checked_at"] == clock[0]
-    if price <= sma:  # missed: the watcher's distance is its one row's
-        assert (row["pct"], row["deciding"]) == (pytest.approx(cond["pct"]), 0)
+    assert (row["needed"], row["deciding"]) == ((0, None) if price > sma else (1, 0))
 
 
 def test_the_first_load_after_a_restart_comes_from_the_table(
@@ -320,7 +323,7 @@ def test_two_watchers_of_a_symbol_read_atr_off_their_own_bars(
 
     monkeypatch.setattr(service, "_read", wider)
     _check(service)
-    atr = {r["alert_id"]: r["atr"] for r in _rows(e2e_client)}
+    atr = {r["alert_id"]: r["conditions"][0]["atr"] for r in _rows(e2e_client)}
     assert atr[plain["id"]] is not None
     assert atr[wide["id"]] is not None
     assert atr[plain["id"]] != pytest.approx(atr[wide["id"]])
@@ -513,6 +516,91 @@ def test_a_symbol_new_to_the_board_takes_its_last_tick_behind_the_alerts(tmp_pat
         board.close()
 
 
-def test_measure_matches_the_rows_own_numbers() -> None:
-    # the stream sends what the check measured: a sanity anchor for the E2E's numbers
-    assert measure("above", 98.0, 100.0, held=False, atr=2.0) == (2.0, 1.0, None)
+def test_a_row_stored_before_lk8_is_read_again_without_a_new_bar(
+    e2e_client: TestClient, service: AlertService, clock: list[float]
+) -> None:
+    """An upgraded app's rows have no groups nor what is still needed: the next check fills them
+    in, and nothing fires."""
+    result = _daily(e2e_client)
+    clock[0] = _after_close(result, len(result.frame) - 50)
+    _watch(e2e_client)
+    _check(service)
+    board = _board(e2e_client)
+    (held,) = board.snapshot().rows
+    body = held.model_dump(mode="json")
+    for new in ("groups", "needed"):
+        del body[new]
+    body |= {"pct": 1.0, "atr": 2.0}  # the row's own distance, until LK8
+    for c in body["conditions"]:
+        for new in ("depth", "gap", "sigma"):
+            del c[new]
+    old = WatchRow.model_validate_json(json.dumps(body))
+    assert (old.groups, old.needed, len(old.conditions)) == ([], None, 1)
+    board.apply([old])
+    clock[0] += 600  # the next check, the same last bar
+    assert _check(service) == []
+    (row,) = board.snapshot().rows
+    assert row.conditions == held.conditions
+    assert (row.groups, row.needed, row.deciding) == (held.groups, held.needed, held.deciding)
+    seq = board.snapshot().seq
+    clock[0] += 600
+    assert _check(service) == []
+    assert board.snapshot().seq == seq  # once
+
+
+GATES: dict[str, Any] = {
+    "indicators": [{"id": "sma", "params": {"length": 20}}, {"id": "rsi"}],
+    "groups": [
+        {"op": "score", "threshold": 2, "rows": [
+            {"left": {"indicator": 1, "output": "rsi"}, "op": "lt", "right": {"value": 45},
+             "weight": 1.5},
+            {"left": {"field": "price"}, "op": "gt", "right": {"indicator": 0, "output": "ma"}},
+            {"left": {"field": "volume_ratio"}, "op": "gt", "right": {"value": 1.2},
+             "weight": 0.5},
+        ]},
+        {"rows": [
+            {"left": {"expr": "at_least(2, rsi(14) < 45, close > sma(20), close > open) and "
+                              "not (close > sma(5) then rsi(14) > 50 within 5)"}},
+            {"left": {"field": "regime"}, "op": "in", "right": {"values": [0, 1]}},
+        ]},
+    ],
+}  # fmt: skip
+
+
+def test_gates_and_expressions_are_opened_on_real_checks(
+    e2e_client: TestClient,
+    service: AlertService,
+    clock: list[float],
+    caplog: pytest.LogCaptureFixture,
+) -> None:
+    """Over 60 checks: the rule holds exactly when nothing is needed, the parts of an expression
+    follow its row, the blocking condition is one that stands in the way, and no board row failed
+    (a failure is only logged)."""
+    result = _daily(e2e_client)
+    start = len(result.frame) - 60
+    clock[0] = _after_close(result, start)
+    _watch(e2e_client, filters=GATES)
+    needed: set[int | None] = set()
+    measured = 0
+    for i in range(start, len(result.frame)):
+        clock[0] = _after_close(result, i)
+        _check(service)
+        (row,) = _rows(e2e_client)
+        conds = row["conditions"]
+        assert [c["depth"] for c in conds] == [0, 0, 0, 0, 1, 2, 2, 2, 1, 2, 0]
+        assert row["total"] == 5
+        assert row["met"] == sum(1 for c in conds if c["depth"] == 0 and c["met"])
+        holds = all(g["met"] for g in row["groups"])
+        assert (row["needed"] == 0) is holds
+        assert (row["deciding"] is None) is holds
+        needed.add(row["needed"])
+        if not holds:
+            blocking = conds[row["deciding"]]
+            assert blocking["label"] not in ("all of", "any of", "not")
+            measured += blocking["sigma"] is not None
+        score = row["groups"][0]["score"]
+        assert score == sum(w for c, w in zip(conds, (1.5, 1, 0.5), strict=False) if c["met"])
+        assert row["groups"][0]["met"] is (score >= 2)
+    assert len(needed) >= 3, needed
+    assert measured > 10
+    assert "board row failed" not in caplog.text

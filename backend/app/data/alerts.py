@@ -85,7 +85,7 @@ from pydantic import BaseModel, ConfigDict, Field, ValidationError, model_valida
 from app.analysis import board as board_view
 from app.analysis import drawing_line, orb_scan, session_clock
 from app.analysis.conditions import Condition, evaluate
-from app.analysis.expr import ExpressionError
+from app.analysis.expr import ExpressionError, Node
 from app.analysis.expr_eval import BARS_SINCE, MAX_WINDOW, Context, Values
 from app.analysis.pre_trade import REGULAR_CLOSE, session_window, trading_day
 from app.analysis.screen import FIELDS, Fields, expressions
@@ -1775,11 +1775,12 @@ class AlertService:
     # ------------------------------------------------------------ the live board (NT6)
 
     def _needs_row(self, alert_id: str, symbol: str) -> bool:
-        """Whether a check without a new bar still writes the row: none held, or a failed read's."""
+        """Whether a check without a new bar still writes the row: none held, a failed read's, or
+        one stored before LK8 (its conditions without their groups)."""
         if self._board is None:
             return False
         row = self._board.row(key_of(alert_id, symbol))
-        return row is None or row.state == "no_data"
+        return row is None or row.state == "no_data" or (row.conditions != [] and row.groups == [])
 
     def _rings(self, alert: Alert) -> bool:
         """Whether the watcher rings Telegram (its own switch, else its kind's), once a check."""
@@ -1824,15 +1825,12 @@ class AlertService:
             return
         view = self._view
         info = cast(SymbolInfo | None, view.get("info"))
-        conds = cast(list[board_view.BoardCondition], view.get("conditions", []))
+        stands = cast(board_view.BoardRule, view.get("rule", board_view.BoardRule()))
         status, rearm = board_view.state_of(
             None if reason is not None else state,
             fired=firing is not None,
             trigger=alert.trigger,
             rearm_bars=rule.rearm_bars,
-        )
-        summary = (
-            board_view.summarize([g.join for g in rule.filters.groups], conds) if conds else None
         )
         bar = cast(int | None, view.get("bar"))
         closed_at = next_at = None
@@ -1856,12 +1854,7 @@ class AlertService:
                 else cast(int | None, view.get("hold_in")),
                 cool=0 if state is None else state.cool,
                 warming=bool(view.get("warming", False)),
-                met=None if summary is None else summary.met,
-                total=None if summary is None else summary.total,
-                pct=None if summary is None else summary.pct,
-                atr=None if summary is None else summary.atr,
-                deciding=None if summary is None else summary.deciding,
-                conditions=conds,
+                **dict(stands),
                 bar=bar,
                 closed_at=closed_at,
                 close=cast(float | None, view.get("close")),
@@ -2014,9 +2007,9 @@ class AlertService:
                 try:
                     ctx = Context(closed, lambda i, p: source(i, None, p), calendar_for(info))
 
-                    def side(text: str) -> tuple[float, bool]:
-                        compiled = board_view.side_expression(text, rule.interval)
-                        return float(compiled(ctx)[-1]), compiled.price
+                    def read(node: Node) -> tuple[FloatArray, bool]:
+                        compiled = board_view.compiled_part(node, rule.interval)
+                        return compiled(ctx), compiled.price
 
                     def atr() -> float | None:
                         """ATR 14 at the bar, once a check for every watcher of the symbol, on
@@ -2032,13 +2025,13 @@ class AlertService:
                             self._atr[key] = float(spec.run(part, params)["atr"][-1])
                         return self._atr[key]
 
-                    conds = board_view.conditions(
+                    stands = board_view.read_rule(
                         rule.filters, specs, params, closed, [*outputs, fields],
-                        [int(r[-1]) for r in held], exprs=exprs, side=side, atr=atr,
+                        [int(r[-1]) for r in held], exprs=exprs, read=read, atr=atr,
                         decimals=info.decimals, sectors=self._sectors,
                     )  # fmt: skip
                     self._view |= {
-                        "conditions": conds,
+                        "rule": stands,
                         "warming": int(v[-1]) == UNDECIDED,
                         "hold_in": bars_short(v, rule.hold_bars),
                     }

@@ -25,7 +25,7 @@ from tests.api.test_watchers import (
     service,
 )
 from tests.conftest import FIXTURES_DIR
-from tests.snapshots import near
+from tests.snapshots import near, rows_before_lk8
 
 __all__ = ["clock", "service"]  # the watchers' fixtures
 
@@ -75,4 +75,8 @@ def test_watchers_fire_and_are_stored_as_before(
     path = FIXTURES_DIR / "lk7_watchers_before.json"
     if os.environ.get("LK7_RECORD") == "1" and not path.exists():
         path.write_text(json.dumps(got, sort_keys=True, indent=1) + "\n")
-    assert got == near(json.loads(path.read_text()))
+    before = json.loads(path.read_text())
+    # LK8 (ADR 0218) measures the board in sigma: the rows' own values read as before
+    for x in (got, before):
+        x["board"] = [rows_before_lk8(rows) for rows in x["board"]]
+    assert got == near(before)

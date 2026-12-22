@@ -7883,7 +7883,7 @@ export interface components {
         };
         /**
          * BoardCondition
-         * @description One row of a watcher's rule at the last closed bar.
+         * @description One row of a watcher's rule at the last closed bar, or a part of a row's expression.
          */
         BoardCondition: {
             /**
@@ -7892,8 +7892,14 @@ export interface components {
              */
             group: number;
             /**
+             * Depth
+             * @description 0: a row; more: a part of the expression above it
+             * @default 0
+             */
+            depth: number;
+            /**
              * Label
-             * @description The row as written, without its values
+             * @description The condition as written, without its values
              */
             label: string;
             /**
@@ -7919,6 +7925,16 @@ export interface components {
              */
             met: boolean | null;
             /**
+             * Gap
+             * @description How far it is from holding, in its own units (<= 0: it holds)
+             */
+            gap?: number | null;
+            /**
+             * Sigma
+             * @description The gap in its own typical one-bar moves (60 bars)
+             */
+            sigma?: number | null;
+            /**
              * Pct
              * @description The gap in % of the threshold
              */
@@ -7928,13 +7944,34 @@ export interface components {
              * @description The gap in ATR 14 (prices only)
              */
             atr?: number | null;
-            /** Note */
+            /**
+             * Note
+             * @description Why it has no distance, or how far along a sequence is
+             */
             note?: string | null;
             /**
              * Value Text
              * @description The left side's value as a name (a sector, a regime)
              */
             value_text?: string | null;
+        };
+        /**
+         * BoardGroup
+         * @description How a group joins its rows, and where it stands.
+         */
+        BoardGroup: {
+            /**
+             * Label
+             * @description `all of`, `any of`, `at least 2 of 3`, `score of at least 2`
+             */
+            label: string;
+            /** Met */
+            met: boolean | null;
+            /**
+             * Score
+             * @description at_least: the rows that hold; score: their weights' sum
+             */
+            score?: number | null;
         };
         /** BoardOut */
         BoardOut: {
@@ -31969,6 +32006,30 @@ export interface components {
          * @description One watcher x symbol, as its last check left it.
          */
         WatchRow: {
+            /** Conditions */
+            conditions?: components["schemas"]["BoardCondition"][];
+            /** Groups */
+            groups?: components["schemas"]["BoardGroup"][];
+            /**
+             * Met
+             * @description Rows that hold (N of M)
+             */
+            met?: number | null;
+            /**
+             * Total
+             * @description Rows (M)
+             */
+            total?: number | null;
+            /**
+             * Needed
+             * @description The fewest conditions that still have to turn (0: the rule holds; null: none are read, or it can never hold)
+             */
+            needed?: number | null;
+            /**
+             * Deciding
+             * @description The farthest of those needed: the condition that blocks the firing
+             */
+            deciding?: number | null;
             /**
              * Key
              * @description `<alert id>|<symbol>`
@@ -32023,33 +32084,6 @@ export interface components {
              * @default false
              */
             warming: boolean;
-            /**
-             * Met
-             * @description Conditions met (N of M)
-             */
-            met?: number | null;
-            /**
-             * Total
-             * @description Conditions (M)
-             */
-            total?: number | null;
-            /**
-             * Pct
-             * @description The distance to firing, in %
-             */
-            pct?: number | null;
-            /**
-             * Atr
-             * @description The deciding row's distance, in ATR
-             */
-            atr?: number | null;
-            /**
-             * Deciding
-             * @description The condition that decides it
-             */
-            deciding?: number | null;
-            /** Conditions */
-            conditions?: components["schemas"]["BoardCondition"][];
             /**
              * Bar
              * @description The last closed bar (UTC epoch seconds)

@@ -165,7 +165,7 @@ WINDOWS = ("mean", "std", "zscore", "highest", "lowest", "slope")
 LAGS = ("lag", "change", "pct", "rising", "falling")
 ELEMENTWISE = ("abs", "log", "sqrt", "sign")
 #: A comparison read from its other side.
-_MIRROR = {"<": ">", "<=": ">=", ">": "<", ">=": "<="}
+MIRROR = {"<": ">", "<=": ">=", ">": "<", ">=": "<="}
 #: Time and sequence (LK6).
 SEQUENCE = ("within", "count", "bars_since", "if", "percentile_rank", "clip", "held")
 #: Gates and hysteresis (LK7).
@@ -505,7 +505,7 @@ class _Compiler:
             if isinstance(a, Call) and isinstance(b, Num):
                 run = self.against(a, op, b.value) or run
             elif isinstance(b, Call) and isinstance(a, Num):
-                run = self.against(b, _MIRROR.get(op, op), a.value) or run
+                run = self.against(b, MIRROR.get(op, op), a.value) or run
             return Part("bool", lookback, window, False, run)
         arith: dict[str, Callable[[FloatArray, FloatArray], FloatArray]] = {
             "+": np.add, "-": np.subtract, "*": np.multiply, "/": np.divide, "**": np.power,
@@ -858,15 +858,19 @@ def compile_expression(text: str, interval: Interval, saved: Saved | None = None
     """``text`` checked and compiled for ``interval``'s bars (module docstring); an
     ``ExpressionError`` names the column and what is allowed."""
     tree = parse(text, saved)
-    written = text_of(tree)
-    if "$" in text and len(written) > MAX_LENGTH:  # a rule stores the written-out text
+    if "$" in text and len(text_of(tree)) > MAX_LENGTH:  # a rule stores the written-out text
         raise ExpressionError(
             1, f"too long with its saved expressions written out: at most {MAX_LENGTH} characters"
         )
+    return compile_node(tree, interval)
+
+
+def compile_node(tree: Node, interval: Interval) -> Compiled:
+    """A parsed expression, or a part of one, compiled for ``interval``'s bars."""
     c = _Compiler(interval)
     p = c.part(tree)
     return Compiled(
-        written,
+        text_of(tree),
         p.kind,
         p.lookback,
         p.price,

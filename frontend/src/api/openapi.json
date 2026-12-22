@@ -20475,10 +20475,16 @@
             "title": "Group",
             "description": "The row's group (0-based)"
           },
+          "depth": {
+            "type": "integer",
+            "title": "Depth",
+            "description": "0: a row; more: a part of the expression above it",
+            "default": 0
+          },
           "label": {
             "type": "string",
             "title": "Label",
-            "description": "The row as written, without its values"
+            "description": "The condition as written, without its values"
           },
           "left": {
             "anyOf": [
@@ -20536,6 +20542,30 @@
             "title": "Met",
             "description": "Holds (true), misses (false) or undecided (null)"
           },
+          "gap": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Gap",
+            "description": "How far it is from holding, in its own units (<= 0: it holds)"
+          },
+          "sigma": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Sigma",
+            "description": "The gap in its own typical one-bar moves (60 bars)"
+          },
           "pct": {
             "anyOf": [
               {
@@ -20569,7 +20599,8 @@
                 "type": "null"
               }
             ],
-            "title": "Note"
+            "title": "Note",
+            "description": "Why it has no distance, or how far along a sequence is"
           },
           "value_text": {
             "anyOf": [
@@ -20591,7 +20622,46 @@
           "met"
         ],
         "title": "BoardCondition",
-        "description": "One row of a watcher's rule at the last closed bar."
+        "description": "One row of a watcher's rule at the last closed bar, or a part of a row's expression."
+      },
+      "BoardGroup": {
+        "properties": {
+          "label": {
+            "type": "string",
+            "title": "Label",
+            "description": "`all of`, `any of`, `at least 2 of 3`, `score of at least 2`"
+          },
+          "met": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Met"
+          },
+          "score": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Score",
+            "description": "at_least: the rows that hold; score: their weights' sum"
+          }
+        },
+        "type": "object",
+        "required": [
+          "label",
+          "met"
+        ],
+        "title": "BoardGroup",
+        "description": "How a group joins its rows, and where it stands."
       },
       "BoardOut": {
         "properties": {
@@ -74435,6 +74505,68 @@
       },
       "WatchRow": {
         "properties": {
+          "conditions": {
+            "items": {
+              "$ref": "#/components/schemas/BoardCondition"
+            },
+            "type": "array",
+            "title": "Conditions"
+          },
+          "groups": {
+            "items": {
+              "$ref": "#/components/schemas/BoardGroup"
+            },
+            "type": "array",
+            "title": "Groups"
+          },
+          "met": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Met",
+            "description": "Rows that hold (N of M)"
+          },
+          "total": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Total",
+            "description": "Rows (M)"
+          },
+          "needed": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Needed",
+            "description": "The fewest conditions that still have to turn (0: the rule holds; null: none are read, or it can never hold)"
+          },
+          "deciding": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Deciding",
+            "description": "The farthest of those needed: the condition that blocks the firing"
+          },
           "key": {
             "type": "string",
             "title": "Key",
@@ -74515,73 +74647,6 @@
             "title": "Warming",
             "description": "The last bar was undecided (a warm-up)",
             "default": false
-          },
-          "met": {
-            "anyOf": [
-              {
-                "type": "integer"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Met",
-            "description": "Conditions met (N of M)"
-          },
-          "total": {
-            "anyOf": [
-              {
-                "type": "integer"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Total",
-            "description": "Conditions (M)"
-          },
-          "pct": {
-            "anyOf": [
-              {
-                "type": "number"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Pct",
-            "description": "The distance to firing, in %"
-          },
-          "atr": {
-            "anyOf": [
-              {
-                "type": "number"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Atr",
-            "description": "The deciding row's distance, in ATR"
-          },
-          "deciding": {
-            "anyOf": [
-              {
-                "type": "integer"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Deciding",
-            "description": "The condition that decides it"
-          },
-          "conditions": {
-            "items": {
-              "$ref": "#/components/schemas/BoardCondition"
-            },
-            "type": "array",
-            "title": "Conditions"
           },
           "bar": {
             "anyOf": [

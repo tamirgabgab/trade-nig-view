@@ -311,10 +311,11 @@ def _row(
     return bool(evaluate([row], frame, outputs)[at]), None
 
 
-def gated(gate: Gate, values: Sequence[bool | None]) -> bool | None:
-    """The rows' verdicts of one bar through a gate (None: undecided)."""
+def gated(gate: Gate, values: Sequence[bool | None], op: str = ">=") -> bool | None:
+    """The rows' verdicts of one bar through a gate (None: undecided); ``op``: an expression's
+    own comparison with its threshold (LK8)."""
     rows = [np.array([np.nan if v is None else float(v)]) for v in values]
-    verdict = reaches(">=", rows, gate.weights, gate.threshold)[0]
+    verdict = reaches(op, rows, gate.weights, gate.threshold)[0]
     return None if np.isnan(verdict) else bool(verdict)
 
 

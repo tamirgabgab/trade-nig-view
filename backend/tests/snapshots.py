@@ -84,3 +84,20 @@ def without_xy5(listing: list[dict[str, Any]]) -> list[dict[str, Any]]:
         for spec in listing
         if spec["id"] not in XY5_IDS | LK1_IDS | LK2_IDS | LK3_IDS | LK4_IDS | LK5_IDS
     ]
+
+
+def rows_before_lk8(rows: list[dict[str, Any]]) -> list[dict[str, Any]]:
+    """Board rows with what LK8 (ADR 0218) added or measures anew left out, so the others compare
+    as recorded: each form's row's values, verdict, % and ATR. A row's distance is the deciding
+    condition's now, in sigma, and an expression's parts are listed under it."""
+    out: list[dict[str, Any]] = []
+    for r in rows:
+        kept = {k: v for k, v in r.items()
+                if k not in ("groups", "needed", "deciding", "pct", "atr")}  # fmt: skip
+        kept["conditions"] = [
+            {k: v for k, v in c.items() if k not in ("depth", "gap", "sigma")}
+            for c in r["conditions"]
+            if c.get("depth", 0) == 0
+        ]
+        out.append(kept)
+    return out

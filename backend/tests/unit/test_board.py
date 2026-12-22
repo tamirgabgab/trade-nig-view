@@ -1,26 +1,25 @@
-"""NT6's distances (``app.analysis.board``) on values worked by hand: every row's shape, the AND,
-OR and XOR groups, the watcher, N of M, the state (re-arm and cooldown) and the sort."""
+"""The live board's distances (``app.analysis.board``, NT6 and LK8) on values worked by hand:
+every row's shape, the gates, what a rule still needs and which condition blocks it, the parts of
+an expression, a sequence's progress, N of M, and the state (re-arm and cooldown)."""
 
 from __future__ import annotations
 
 import math
+from collections.abc import Callable, Sequence
 from typing import Any
 
 import numpy as np
 import pytest
 
-from app.analysis.board import (
-    BoardCondition,
-    conditions,
-    measure,
-    state_of,
-    summarize,
-)
-from app.analysis.expr_eval import Context, compile_expression
+from app.analysis.board import BoardCondition, BoardRule, Distance, measure, read_rule, state_of
+from app.analysis.expr import Node
+from app.analysis.expr_eval import Context, compile_expression, compile_node
+from app.analysis.missing import UNKNOWN, Branch, Join, Need, every, need
+from app.analysis.screen import expressions, gated
 from app.analysis.watch import WatchState, step, verdicts
-from app.indicators.catalog import get_spec
+from app.indicators.catalog import CATALOG, get_spec
 from app.indicators.registry import resolve_params
-from app.models.bars import BarFrame, Interval
+from app.models.bars import BarFrame, FloatArray, Interval
 from app.models.screens import (
     FilterGroup,
     FilterRow,
@@ -30,128 +29,139 @@ from app.models.screens import (
     ScreenOperand,
 )
 
-
-def c(group: int, met: bool | None, pct: float | None, atr: float | None = None) -> BoardCondition:
-    return BoardCondition(group=group, label="x", met=met, pct=pct, atr=atr)
-
-
 # ------------------------------------------------------------------------------------- a row
 
 
 def test_below_a_threshold_missed_and_held() -> None:
-    # a < b with a = 105, b = 100: g = 5, 5 % of 100, 5 / 2.5 = 2 ATR
-    assert measure("below", 105, 100, held=False, atr=2.5) == (5.0, 2.0, None)
+    # a < b with a = 105, b = 100: g = 5, 5 / 4 = 1.25 sigma, 5 % of 100, 5 / 2.5 = 2 ATR
+    assert measure("below", 105, 100, held=False, move=4, atr=2.5) == (5.0, 1.25, 5.0, 2.0, None)
     # held: a = 95, the margin is 5 (g = -5)
-    assert measure("below", 95, 100, held=True, atr=2.5) == (-5.0, -2.0, None)
+    assert measure("below", 95, 100, held=True, move=4, atr=2.5) == (-5.0, -1.25, -5.0, -2.0, None)
 
 
 def test_above_a_threshold() -> None:
     # RSI 25 > 30: g = 30 - 25 = 5, 100 * 5 / 30 = 16.67 %, no ATR (not prices)
-    pct, atr, note = measure("above", 25, 30, held=False, atr=None)
-    assert pct == pytest.approx(100 * 5 / 30, rel=1e-12)
-    assert atr is None
-    assert note is None
+    d = measure("above", 25, 30, held=False, move=2, atr=None)
+    assert d.pct == pytest.approx(100 * 5 / 30, rel=1e-12)
+    assert (d.gap, d.sigma, d.atr, d.note) == (5.0, 2.5, None, None)
 
 
 def test_a_negative_threshold_uses_its_size() -> None:
     # MACD -0.5 > -1? g = -1 - (-0.5) = -0.5, held, 100 * -0.5 / |-1| = -50 %
-    assert measure("above", -0.5, -1.0, held=True, atr=None)[0] == pytest.approx(-50.0)
+    assert measure("above", -0.5, -1.0, held=True, move=None, atr=None).pct == pytest.approx(-50.0)
 
 
-def test_a_zero_threshold_has_no_percent() -> None:
-    assert measure("above", -0.2, 0.0, held=False, atr=None) == (None, None, None)
-    # ...but a price gap still has ATRs
-    assert measure("above", -0.2, 0.0, held=False, atr=0.1)[1] == pytest.approx(2.0)
+def test_a_zero_threshold_has_no_percent_and_still_a_distance() -> None:
+    d = measure("above", -0.2, 0.0, held=False, move=0.1, atr=0.1)
+    assert (d.gap, d.pct) == (0.2, None)
+    assert (d.sigma, d.atr) == (pytest.approx(2.0), pytest.approx(2.0))
 
 
 def test_a_cross_below_its_line_counts_the_gap_to_cross() -> None:
-    # SMA 50 = 98 crosses above SMA 200 = 100: 2 to go, 2 %, 1 ATR of 2
-    assert measure("above", 98, 100, held=False, atr=2.0, cross=True) == (2.0, 1.0, None)
+    # SMA 50 = 98 crosses above SMA 200 = 100: 2 to go, 4 sigma, 2 %, 1 ATR of 2
+    d = measure("above", 98, 100, held=False, move=0.5, atr=2.0, cross=True)
+    assert d == (2.0, 4.0, 2.0, 1.0, None)
 
 
 def test_a_cross_already_past_must_cross_back_first() -> None:
-    assert measure("above", 102, 100, held=False, atr=2.0, cross=True) == (
-        None,
-        None,
-        "must cross back first",
-    )
+    d = measure("above", 102, 100, held=False, move=0.5, atr=2.0, cross=True)
+    assert d == Distance(note="must cross back first")
 
 
 def test_a_cross_on_this_bar_holds_with_its_margin() -> None:
-    assert measure("above", 102, 100, held=True, atr=2.0, cross=True) == (-2.0, -1.0, None)
+    d = measure("above", 102, 100, held=True, move=0.5, atr=2.0, cross=True)
+    assert d == (-2.0, -4.0, -2.0, -1.0, None)
 
 
 def test_an_undecided_row_has_no_distance() -> None:
-    assert measure("below", math.nan, 100, held=None, atr=1.0) == (None, None, None)
-    assert measure("below", 105, 100, held=None, atr=1.0) == (None, None, None)
-    assert measure(None, 105, 100, held=False, atr=1.0) == (None, None, None)
+    assert measure("below", math.nan, 100, held=None, move=1, atr=1.0) == Distance()
+    assert measure("below", 105, 100, held=None, move=1, atr=1.0) == Distance()
 
 
-# --------------------------------------------------------------------------- groups and N of M
+# ------------------------------------------------------------------- what a rule still needs
 
 
-def test_and_is_its_farthest_missed_row() -> None:
-    s = summarize(["and"], [c(0, True, -1.0), c(0, False, 4.0, 2.0), c(0, False, 1.5)])
-    assert (s.met, s.total, s.pct, s.atr, s.deciding) == (1, 3, 4.0, 2.0, 1)
+def join(op: str, *parts: Branch, k: float = 1, weights: Sequence[float] = ()) -> Branch:
+    w = tuple(weights) or (1.0,) * len(parts)
+    j = every(len(parts)) if op == "and" else Join(op if op != "or" else ">=", Gate(k, w))
+    held = [p.met for p in parts]
+    met = (held.count(True) % 2 == 1) if op == "xor" else gated(j.gate, held, j.op)
+    return Branch(met, None, join=j, parts=parts)
 
 
-def test_or_is_its_nearest_missed_row() -> None:
-    s = summarize(["or"], [c(0, False, 4.0), c(0, False, 1.5, 0.5), c(0, False, 9.0)])
-    assert (s.met, s.pct, s.atr, s.deciding) == (0, 1.5, 0.5, 1)
+HELD = Branch(True, 0, 1.0)  # a margin of 1 sigma
+NEAR, MID, FAR = Branch(False, 1, 1.0), Branch(False, 2, 2.0), Branch(False, 3, 4.0)
+LABEL = Branch(False, 4)  # a sector: no distance
+WARMING = Branch(None, 5)
 
 
-def test_an_or_with_a_row_held_is_held() -> None:
-    s = summarize(["or"], [c(0, False, 4.0), c(0, True, -1.0)])
-    assert (s.met, s.pct, s.deciding) == (1, None, None)
+def test_an_and_needs_every_missed_row_and_is_its_farthest() -> None:
+    assert need(join("and", HELD, NEAR, FAR)) == Need(2, 4.0, 3)
+    assert need(join("and", HELD, HELD)) is None
 
 
-def test_xor_has_no_distance() -> None:
-    s = summarize(["xor"], [c(0, False, 4.0), c(0, False, 1.0)])
-    assert (s.met, s.pct, s.deciding) == (0, None, None)
+def test_an_or_needs_its_nearest_row() -> None:
+    assert need(join("or", FAR, NEAR, MID)) == Need(1, 1.0, 1)
+    assert need(join("or", FAR, HELD)) is None
+    assert need(join("or", LABEL, MID)) == Need(1, 2.0, 2)  # the one with a distance
 
 
-def test_a_gate_tells_only_whether_it_holds() -> None:
-    """LK7: 2 of 3 by hand, and a score of 2.5 from weights 2, 1 and 0.5. No distance (LK8)."""
-    two = Gate(2, (1.0, 1.0, 1.0))
-    s = summarize([two], [c(0, True, -1.0), c(0, False, 4.0), c(0, False, 1.0)])
-    assert (s.met, s.total, s.pct, s.deciding) == (1, 3, None, None)
-    rows = [c(0, True, -1.0), c(0, None, None), c(0, False, 1.0)]
-    # missed, and undecided: beside a missed AND group the watcher's distance is unknown only when
-    # the gate itself is missed (the third row alone cannot lift 2 + 0 to 2.5; a missing one can)
-    for gate, pct in ((Gate(3.0, (2, 0.5, 1)), None), (Gate(2.5, (2, 0.5, 1)), 7.0)):
-        s = summarize([gate, "and"], [*rows, c(1, False, 7.0)])
-        assert s.pct == pct
-    held = summarize([Gate(2.0, (2, 0.5, 1)), "and"], [*rows, c(1, False, 7.0)])
-    assert held.pct == 7.0  # the gate holds whatever the undecided row turns out to be
+def test_a_row_without_a_distance_blocks_and_is_named() -> None:
+    # sector in {Tech} misses: the AND's distance is not a guess, and the row is told
+    assert need(join("and", NEAR, LABEL)) == Need(2, UNKNOWN, 4)
 
 
-def test_and_with_a_missed_row_without_distance_is_unknown() -> None:
-    # sector in {Tech} misses and has no distance: the AND's distance is not a guess
-    s = summarize(["and"], [c(0, False, None), c(0, False, 2.0)])
-    assert (s.pct, s.deciding) == (None, None)
+def test_at_least_needs_only_the_nearest_that_are_short() -> None:
+    # 2 of 4, one holds: one more, the nearest
+    assert need(join(">=", HELD, FAR, NEAR, MID, k=2)) == Need(1, 1.0, 1)
+    # 3 of 4: two more, the two nearest, as far as the farther of them
+    assert need(join(">=", HELD, FAR, NEAR, MID, k=3)) == Need(2, 2.0, 2)
+
+
+def test_a_score_takes_the_fewest_rows_then_the_nearest() -> None:
+    # weights 2 (4 sigma), 1 (1 sigma), 1 (2 sigma), to reach 2: the one far row, not the two near
+    assert need(join(">=", FAR, NEAR, MID, k=2, weights=(2, 1, 1))) == Need(1, 4.0, 3)
+    # to reach 3: the 2 and the nearer 1
+    assert need(join(">=", FAR, NEAR, MID, k=3, weights=(2, 1, 1))) == Need(2, 4.0, 3)
+    # 0.1 + 0.2 reaches 0.3 (the sum is rounded as the check's)
+    assert need(join(">=", NEAR, MID, k=0.3, weights=(0.1, 0.2))) == Need(2, 2.0, 2)
+
+
+def test_a_negative_weight_and_a_not_wait_for_a_row_to_stop_holding() -> None:
+    # score(held, -1, missed, 1) >= 1: the held one must stop (1 sigma of margin), the other start
+    assert need(join(">=", HELD, MID, k=1, weights=(-1, 1))) == Need(2, 2.0, 2)
+    assert need(join(">=", HELD, NEAR, k=0, weights=(-1, 1))) == Need(1, 1.0, 0)
+    assert need(join("<", HELD)) == Need(1, 1.0, 0)
+    # not (a and b), both held: one of them, the nearer
+    wide = Branch(True, 9, 3.0)
+    assert need(join("<", join("and", HELD, wide))) == Need(1, 1.0, 0)
+
+
+def test_an_xor_needs_one_turn_and_has_no_distance() -> None:
+    assert need(join("xor", NEAR, MID)) == Need(1, UNKNOWN, None)
+    assert need(join("xor", HELD, MID)) is None
 
 
 def test_the_watcher_is_its_farthest_missed_group() -> None:
-    # group 0 (AND): 3 %; group 1 (OR): nearest 1 %; group 2 held. The watcher: 3 %, row 1.
-    conds = [
-        c(0, True, -2.0),
-        c(0, False, 3.0, 1.5),
-        c(1, False, 1.0),
-        c(1, False, 6.0),
-        c(2, True, -4.0),
-    ]
-    s = summarize(["and", "or", "and"], conds)
-    assert (s.met, s.total, s.pct, s.atr, s.deciding) == (2, 5, 3.0, 1.5, 1)
+    # an AND (2 sigma), an OR (its nearest: 1) and a held one: two conditions, the first's row
+    watcher = join("and", join("and", HELD, MID), join("or", NEAR, FAR), join("and", HELD))
+    assert need(watcher) == Need(2, 2.0, 2)
 
 
-def test_a_held_watcher_has_no_distance() -> None:
-    s = summarize(["and", "or"], [c(0, True, -2.0), c(1, True, -1.0), c(1, False, 3.0)])
-    assert (s.met, s.pct, s.deciding) == (2, None, None)
+def test_an_undecided_row_counts_and_is_not_measured() -> None:
+    assert need(join("and", WARMING, MID)) == Need(2, 2.0, 2)
+    only = need(join("and", WARMING, HELD))
+    assert only is not None
+    assert (only.turns, only.at) == (1, 5)
+    assert only.far > UNKNOWN
+    # with a choice, the measured ones are taken
+    assert need(join(">=", WARMING, FAR, NEAR, k=2)) == Need(2, 4.0, 3)
 
 
-def test_an_undecided_group_leaves_the_watcher_without_distance() -> None:
-    s = summarize(["and", "and"], [c(0, None, None), c(1, False, 2.0)])
-    assert (s.pct, s.deciding) == (2.0, 1)  # the undecided group is not missed: group 1 decides
+def test_a_score_no_choice_reaches_can_never_hold() -> None:
+    got = need(join("and", NEAR, join(">=", NEAR, MID, k=5)))
+    assert got is not None
+    assert (math.isinf(got.turns), got.far, got.at) == (True, UNKNOWN, None)
 
 
 # ------------------------------------------------------------------------------------ the state
@@ -187,217 +197,340 @@ def test_no_state_is_no_data() -> None:
 # ------------------------------------------------------------------------- off the check's arrays
 
 
-def frame_of(close: list[float]) -> BarFrame:
+def frame_of(close: Sequence[float]) -> BarFrame:
     n = len(close)
-    x = np.asarray(close)
+    x = np.asarray(close, dtype=np.float64)
     return BarFrame.from_columns(
         time=np.arange(n) * 86_400, open=x, high=x + 1, low=x - 1, close=x, volume=np.ones(n)
     )
 
 
-def test_rows_read_off_the_checks_arrays() -> None:
-    frame = frame_of([100, 101, 102, 104])
-    sma = {"sma": np.array([np.nan, 100.0, 101.0, 102.0])}
-    rsi = {"rsi": np.array([np.nan, 40.0, 35.0, 25.0])}
-    filters = ScreenFilters(
-        indicators=[
-            ScreenIndicator(id="sma", params={"length": 2}),
-            ScreenIndicator(id="rsi", params={"length": 14}),
-        ],
-        groups=[
-            FilterGroup(
-                op="and",
-                rows=[
-                    # close 104 < SMA 102: g = 2, 1.96 %, 1 ATR of 2
-                    FilterRow(
-                        left=ScreenOperand(field="price"),
-                        op="lt",
-                        right=ScreenOperand(indicator=0, output="sma"),
-                    ),
-                    # RSI 25 < 30: held, g = -5, -16.67 %, no ATR
-                    FilterRow(
-                        left=ScreenOperand(indicator=1, output="rsi"),
-                        op="lt",
-                        right=ScreenOperand(value=30),
-                    ),
-                    # close > 103 (a constant takes the price's kind): held, g = -1
-                    FilterRow(
-                        left=ScreenOperand(field="price"), op="gt", right=ScreenOperand(value=103)
-                    ),
-                ],
-            )
-        ],
-    )
-    specs = [get_spec("sma"), get_spec("rsi")]
+def sector_row(*rows: FilterRow, **group: Any) -> ScreenFilters:
+    return ScreenFilters(groups=[FilterGroup(rows=list(rows), **group)])
+
+
+def text_row(text: str, **more: Any) -> FilterRow:
+    return FilterRow(left=ScreenOperand(expr=text), **more)
+
+
+def on(frame: BarFrame) -> Context:
+    return Context(frame, lambda i, p: CATALOG[i].run(frame, dict(resolve_params(get_spec(i), p))))
+
+
+def ruled(
+    filters: ScreenFilters,
+    frame: BarFrame,
+    fields: dict[str, FloatArray] | None = None,
+    atr: Callable[[], float] = lambda: 2.0,
+    **kw: Any,
+) -> BoardRule:
+    """The rule read as the watcher's check reads it: its verdicts, then the board."""
+    specs = [get_spec(i.id) for i in filters.indicators]
     params: list[dict[str, Any]] = [
-        dict(resolve_params(spec, ind.params))
-        for spec, ind in zip(specs, filters.indicators, strict=True)
+        dict(resolve_params(spec, i.params))
+        for spec, i in zip(specs, filters.indicators, strict=True)
     ]
-    outputs = [sma, rsi, {"price": frame.close}]
+    ctx = on(frame)
+    exprs = expressions(filters, Interval.D1)
+    base: dict[str, FloatArray] = {"price": frame.close, **(fields or {})}
+    base |= {f"={text}": c(ctx) for text, c in exprs.items()}
+    outputs = [*(spec.run(frame, p) for spec, p in zip(specs, params, strict=True)), base]
     rows: list[Any] = []
     verdicts(filters.groups, frame, outputs, rows)
+
+    def read(node: Node) -> tuple[FloatArray, bool]:
+        c = compile_node(node, Interval.D1)
+        return c(ctx), c.price
+
+    return read_rule(
+        filters, specs, params, frame, outputs, [int(r[-1]) for r in rows],
+        exprs=exprs, read=read, atr=atr, **kw,
+    )  # fmt: skip
+
+
+def zigzag(last: float, n: int = 80) -> list[float]:
+    """Closes 100, 102, 100, 102, ... then ``last``: moves of 2 a bar until the last one."""
+    return [*(100.0 + 2 * (i % 2) for i in range(n)), last]
+
+
+def test_rows_read_off_the_checks_arrays() -> None:
+    price = ScreenOperand(field="price")
+    filters = ScreenFilters(
+        indicators=[ScreenIndicator(id="sma", params={"length": 2})],
+        groups=[
+            FilterGroup(rows=[
+                # close 104 < SMA 2 (103): g = 1, 0.97 %, 0.5 ATR of 2
+                FilterRow(left=price, op="lt", right=ScreenOperand(indicator=0, output="ma")),
+                # close > 103 (a constant takes the price's kind): held, g = -1
+                FilterRow(left=price, op="gt", right=ScreenOperand(value=103)),
+            ])
+        ],
+    )  # fmt: skip
     asked: list[int] = []
 
     def atr() -> float:
         asked.append(1)
         return 2.0
 
-    got = conditions(
-        filters, specs, params, frame, outputs, [int(r[-1]) for r in rows],
-        exprs={}, side=lambda _: (math.nan, False), atr=atr,
-    )  # fmt: skip
-    assert [g.label for g in got] == ["Price < SMA 2", "RSI 14 RSI < 30.00", "Price > 103.00"]
-    assert [g.met for g in got] == [False, True, True]
-    assert got[0].kind == "price"
-    assert (got[0].left, got[0].right) == (104.0, 102.0)
-    assert got[0].pct == pytest.approx(100 * 2 / 102)
-    assert got[0].atr == pytest.approx(1.0)
-    assert got[1].kind == "number"
-    assert got[1].pct == pytest.approx(-100 * 5 / 30)
-    assert got[1].atr is None
-    assert got[2].kind == "price"
-    assert got[2].pct == pytest.approx(-100 / 103)
-    assert got[2].atr == pytest.approx(-0.5)
-    assert len(asked) == 2  # ATR asked only for the price rows
-    s = summarize(["and"], got)
-    assert (s.met, s.total, s.deciding) == (2, 3, 0)
+    got = ruled(filters, frame_of(zigzag(104)), atr=atr)
+    below, above = got.conditions
+    assert (below.label, below.kind, below.left, below.right) == (
+        "Price < SMA 2",
+        "price",
+        104,
+        103,
+    )
+    assert (below.met, below.gap, below.atr) == (False, 1.0, 0.5)
+    assert below.pct == pytest.approx(100 / 103)
+    # the gap close - SMA 2 is +-1 and 1 at the end (the last close moved 2, from 102): changes of
+    # 2, 59 of them, and one of 0
+    assert below.sigma == pytest.approx(1 / math.sqrt(59 * 4 / 60))
+    assert (above.label, above.met, above.gap, above.atr) == ("Price > 103.00", True, -1.0, -0.5)
+    assert above.sigma == pytest.approx(-1 / 2)  # every change of close is 2
+    assert len(asked) == 2
+    assert (got.met, got.total, got.needed, got.deciding) == (1, 2, 1, 0)
+    assert [(g.label, g.met, g.score) for g in got.groups] == [("all of", False, None)]
+
+
+def test_a_young_symbol_has_its_gap_and_no_sigma() -> None:
+    row = FilterRow(left=ScreenOperand(field="price"), op="lt", right=ScreenOperand(value=100))
+    for bars, known in ((60, False), (61, True)):  # 60 changes need 61 bars
+        got = ruled(sector_row(row), frame_of(zigzag(104, bars - 1)))
+        (c,) = got.conditions
+        assert c.gap == 4.0
+        assert (c.sigma is not None) is known
+        assert (got.needed, got.deciding) == (1, 0)
 
 
 def test_a_row_with_until_is_measured_against_what_it_waits_for() -> None:
     row = FilterRow(
         left=ScreenOperand(field="price"), op="lt", right=ScreenOperand(value=30), until=35
     )
-    filters = ScreenFilters(groups=[FilterGroup(rows=[row])])
 
     def last(close: list[float]) -> BoardCondition:
-        frame, rows = frame_of(close), list[Any]()
-        outputs = [{"price": frame.close}]
-        verdicts(filters.groups, frame, outputs, rows)
-        (got,) = conditions(
-            filters, [], [], frame, outputs, [int(rows[0][-1])],
-            exprs={}, side=lambda _: (math.nan, False), atr=lambda: None,
-        )  # fmt: skip
-        return got
+        return ruled(sector_row(row), frame_of(close)).conditions[0]
 
     waits = last([36, 33])  # off: 3 above the 30 it must fall below
     assert (waits.label, waits.met, waits.right) == ("Price < 30.00 until > 35.00", False, 30)
-    assert waits.pct == pytest.approx(10.0)
+    assert (waits.gap, waits.pct) == (3.0, pytest.approx(10.0))
     holds = last([29, 33])  # on: 2 below the 35 that lets it go
-    assert (holds.met, holds.right) == (True, 35)
+    assert (holds.met, holds.right, holds.gap) == (True, 35, -2.0)
     assert holds.pct == pytest.approx(-100 * 2 / 35)
     unknown = last([33, 33])
-    assert (unknown.met, unknown.pct) == (None, None)
+    assert (unknown.met, unknown.gap) == (None, None)
+    # the same trigger written in an expression
+    for close in ([36.0, 33.0], [29.0, 33.0], [33.0, 33.0]):
+        a, b = last(close), ruled(sector_row(text_row("schmitt(close, 30, 35)")), frame_of(close))
+        same = {"label", "kind"}
+        assert b.conditions[0].model_dump(exclude=same) == a.model_dump(exclude=same)
 
 
 def test_a_comparison_expression_reads_its_two_sides() -> None:
-    frame = frame_of([100, 101, 102])
-    filters = ScreenFilters(
-        groups=[FilterGroup(op="and", rows=[FilterRow(left=ScreenOperand(expr="rsi(14) < 30"))])]
-    )
-    sides = {"rsi(14)": (34.0, False), "30": (30.0, False)}
-    got = conditions(
-        filters, [], [], frame, [{"price": frame.close}], [0],
-        exprs={}, side=sides.__getitem__, atr=lambda: None,
-    )  # fmt: skip
-    assert got[0].met is False
-    assert (got[0].left, got[0].right) == (34.0, 30.0)
-    assert got[0].pct == pytest.approx(100 * 4 / 30)
+    got = ruled(sector_row(text_row("close > 110")), frame_of(zigzag(104)))
+    (c,) = got.conditions
+    assert (c.label, c.kind, c.met, c.left, c.right) == ("close > 110", "price", False, 104, 110)
+    assert (c.gap, c.sigma, c.atr) == (6.0, 3.0, 3.0)
+    mirrored = ruled(sector_row(text_row("110 < close")), frame_of(zigzag(104))).conditions[0]
+    assert (mirrored.gap, mirrored.sigma) == (6.0, 3.0)
+    assert ruled(sector_row(text_row("close == 5")), frame_of([1, 2])).conditions[0].gap is None
+
+
+def test_a_crossing_in_an_expression_is_measured_as_a_rows() -> None:
+    def crossing(text: str, *close: float) -> BoardCondition:
+        return ruled(sector_row(text_row(text)), frame_of(close)).conditions[0]
+
+    assert crossing("cross_above(close, 100)", 95, 97).gap == 3.0
+    assert crossing("cross_above(close, 100)", 95, 101).gap == -1.0
+    assert crossing("cross_above(close, 100)", 101, 102).note == "must cross back first"
+    assert crossing("cross_below(close, 100)", 103, 101).gap == 1.0
+
+
+def test_a_clock_or_a_counter_has_its_own_units_and_no_sigma() -> None:
+    frame = frame_of(zigzag(104))
+    for text, left, gap in (
+        ("count(close == 100, 10) >= 5", 4.0, 1.0),
+        ("bars_since(close == 104) > 3", 0.0, 3.0),
+        ("weekday * 2 > 20", None, None),
+        ("days_to('holiday') < 1", None, None),
+    ):
+        (c,) = ruled(sector_row(text_row(text)), frame).conditions
+        assert c.sigma is None, text
+        if gap is not None:
+            assert (c.left, c.gap) == (left, gap), text
+    # an if's condition is not its value
+    (c,) = ruled(sector_row(text_row("if(weekday < 3, close, open) > 110")), frame).conditions
+    assert c.sigma is not None
 
 
 def test_a_decided_comparison_with_an_empty_side_has_no_distance() -> None:
     """``bars_since`` past its reach (LK6): the comparison is false, its left side has no value."""
-    text = "bars_since(close == 20, 5) <= 3"
-    frame = frame_of([20.0] + [10.0] * 9)
-    ctx = Context(frame, lambda i, p: {})
-
-    def value(t: str) -> tuple[float, bool]:
-        c = compile_expression(t, Interval.D1)
-        return float(c(ctx)[-1]), c.price
-
-    assert value(text)[0] == 0.0
-    filters = ScreenFilters(
-        groups=[FilterGroup(op="and", rows=[FilterRow(left=ScreenOperand(expr=text))])]
+    got = ruled(
+        sector_row(text_row("bars_since(close == 20, 5) <= 3")), frame_of([20.0] + [10.0] * 9)
     )
-    got = conditions(
-        filters, [], [], frame, [{"price": frame.close}], [0],
-        exprs={}, side=value, atr=lambda: None,
-    )  # fmt: skip
-    assert (got[0].met, got[0].left, got[0].right, got[0].pct) == (False, None, 3.0, None)
-    s = summarize(["and"], got)
-    assert (s.met, s.total, s.deciding) == (0, 1, None)
+    (c,) = got.conditions
+    assert (c.met, c.left, c.right, c.gap) == (False, None, 3.0, None)
+    assert (got.met, got.total, got.needed, got.deciding) == (0, 1, 1, 0)
 
 
-def test_a_composite_expression_shows_only_its_state() -> None:
-    frame = frame_of([100, 101, 102])
-    filters = ScreenFilters(
-        groups=[
-            FilterGroup(
-                op="and",
-                rows=[FilterRow(left=ScreenOperand(expr="rsi(14) < 30 and close > sma(20)"))],
-            )
-        ]
+def test_an_expressions_gates_are_opened_into_their_parts() -> None:
+    text = (
+        "(close < 103 or close > 110) and not close > 101 "
+        "and at_least(2, close > 0, close < 1, close < 2)"
     )
-    got = conditions(
-        filters, [], [], frame, [{"price": frame.close}], [1],
-        exprs={}, side=lambda _: pytest.fail("no side is read"), atr=lambda: None,
-    )  # fmt: skip
-    assert (got[0].met, got[0].pct, got[0].left) == (True, None, None)
+    got = ruled(sector_row(text_row(text)), frame_of(zigzag(104)))
+    assert [(c.depth, c.label, c.met) for c in got.conditions] == [
+        (0, text, False),
+        (1, "any of", False),
+        (2, "close < 103", False),
+        (2, "close > 110", False),
+        (1, "not", False),
+        (2, "close > 101", True),
+        (1, "at least 2 of 3", False),
+        (2, "close > 0", True),
+        (2, "close < 1", False),
+        (2, "close < 2", False),
+    ]
+    gate = got.conditions[6]
+    assert (gate.left, gate.right, gate.kind) == (1, 2, "count")
+    # one of the or (the nearer), the not's own to stop, one of the gate (close < 2, at 102)
+    assert (got.met, got.total, got.needed, got.deciding) == (0, 1, 3, 9)
 
 
-def test_a_label_row_has_no_distance() -> None:
-    frame = frame_of([100, 101, 102])
-    filters = ScreenFilters(
-        groups=[
-            FilterGroup(
-                op="and",
-                rows=[
-                    FilterRow(
-                        left=ScreenOperand(field="sector"),
-                        op="in",
-                        right=ScreenOperand(values=[1, 2]),
-                    )
-                ],
-            )
-        ]
-    )
-    got = conditions(
-        filters, [], [], frame, [{"price": frame.close, "sector": np.full(3, 3.0)}], [0],
-        exprs={}, side=lambda _: (math.nan, False), atr=lambda: pytest.fail("no ATR"),
+def test_a_score_shows_where_it_stands_in_the_form_and_in_the_text() -> None:
+    frame = frame_of(zigzag(104))
+    rows = [text_row("close > 103", weight=1.5), text_row("close < 103"),
+            text_row("close > 200", weight=0.5)]  # fmt: skip
+    form = ruled(sector_row(*rows, op="score", threshold=2), frame)
+    assert [(g.label, g.met, g.score) for g in form.groups] == [
+        ("score of at least 2.00", False, 1.5)
+    ]
+    assert [c.label for c in form.conditions] == [
+        "close > 103 [1.50]", "close < 103 [1.00]", "close > 200 [0.50]"
+    ]  # fmt: skip
+    assert (form.met, form.total, form.needed, form.deciding) == (1, 3, 1, 1)
+    text = "score(close > 103, 1.5, close < 103, 1, close > 200, 0.5) >= 2"
+    (whole, *parts) = ruled(sector_row(text_row(text)), frame).conditions
+    assert (whole.label, whole.left, whole.right, whole.kind) == (text, 1.5, 2, "number")
+    assert [p.model_copy(update={"depth": 0}) for p in parts] == form.conditions
+
+
+def test_the_other_groups_say_how_they_join() -> None:
+    rows = [text_row("close > 103"), text_row("close > 200")]
+    frame = frame_of(zigzag(104))
+    for op, more, label, met, score in (
+        ("or", {}, "any of", True, None),
+        ("xor", {}, "an odd number of", True, None),
+        ("at_least", {"k": 2}, "at least 2 of 2", False, 1.0),
+    ):
+        (g,) = ruled(sector_row(*rows, op=op, **more), frame).groups
+        assert (g.label, g.met, g.score) == (label, met, score)
+
+
+def test_a_sequence_tells_how_far_along_it_is() -> None:
+    def note(text: str, *close: float) -> str | None:
+        (c,) = ruled(sector_row(text_row(text)), frame_of(close)).conditions
+        return c.note
+
+    two = "close == 1 then close == 2 within 3"
+    assert note(two, 0, 0, 0, 0) == "0 of 2 steps"
+    assert note(two, 0, 0, 0, 1) == "1 of 2 steps, 3 bars left"  # the next three bars
+    assert note(two, 0, 1, 0, 0) == "1 of 2 steps, 1 bar left"
+    assert note(two, 1, 0, 0, 0) == "0 of 2 steps"  # its three bars have passed
+    assert note(two, 0, 1, 0, 2) is None  # it holds
+    three = "close == 1 then close == 2 within 3 then close == 3 within 2"
+    assert note(three, 1, 0, 2, 0) == "2 of 3 steps, 1 bar left"
+    assert note(three, 0, 0, 1, 0) == "1 of 3 steps, 2 bars left"
+    assert note("held(close == 1, 4)", 0, 0, 1, 1) == "2 of 4 bars"
+    assert note("held(close == 1, 4)", 1, 1, 1, 0) == "0 of 4 bars"
+    assert note("within(close == 1, 3)", 1, 0, 0, 0) == "not in the last 3 bars"
+    assert note("within(close == 1, 3)", 0, 0, 1, 0) == "lasts 1 more bar"
+    assert note("rising(close, 1)", 2, 1) is None
+
+
+@pytest.mark.parametrize("ago", range(4))
+def test_a_steps_bars_left_are_the_bars_it_can_still_come_on(ago: int) -> None:
+    """The promise of ``N bars left``: the second step on the N-th bar from now completes the
+    sequence, and one bar later does not."""
+    text = "close == 1 then close == 2 within 4"
+    bars = [0.0, 0.0, 0.0, 0.0, 1.0, *[0.0] * ago]
+    left = 4 - ago
+    (c,) = ruled(sector_row(text_row(text)), frame_of(bars)).conditions
+    assert c.note == f"1 of 2 steps, {left} bar{'' if left == 1 else 's'} left"
+    for wait, holds in ((left, True), (left + 1, False)):
+        after = frame_of([*bars, *[0.0] * (wait - 1), 2.0])
+        assert ruled(sector_row(text_row(text)), after).conditions[0].met is holds
+
+
+GATED = (
+    "close > open and (close < sma(5) or not rsi(5) < 50)",
+    "at_least(2, close > sma(5), rsi(5) > 60, volume > mean(volume, 10), rising(close, 2))",
+    "not at_least(2, close > sma(5), rsi(5) > 60, close > sma(30))",
+    "score(close > sma(5), 2, rsi(5) > 60, -1.5, close > sma(30), 0.5) > 0.5",
+    "0.5 >= score(close > sma(5), 2, rsi(5) > 60, -1.5, not close > sma(30), 0.5)",
+    "score(close > sma(5) and close > open, 1, held(close > sma(3), 2), 1) < 2",
+)
+
+
+@pytest.mark.parametrize("text", GATED)
+def test_an_opened_expression_is_the_checks_own_verdict(text: str) -> None:
+    """The parts joined on the board are the compiled whole, on every bar, the warm-up too."""
+    rng = np.random.default_rng(11)
+    close = 100 * np.exp(np.cumsum(rng.normal(0, 0.02, 60)))
+    frame = BarFrame.from_columns(
+        time=np.arange(60) * 86_400, open=np.roll(close, 1), high=close * 1.02, low=close * 0.98,
+        close=close, volume=rng.uniform(1, 2, 60),
     )  # fmt: skip
-    assert (got[0].met, got[0].pct, got[0].atr) == (False, None, None)
+    whole = compile_expression(text, Interval.D1)
+    seen: set[bool | None] = set()
+    for n in range(1, 61):
+        part = frame.take(slice(0, n))
+        v = float(whole(on(part))[-1])
+        want = None if math.isnan(v) else v == 1
+        got = ruled(sector_row(text_row(text)), part)
+        assert got.conditions[0].met is want
+        assert (got.needed == 0) is (want is True)
+        assert (got.deciding is None) is (want is True)
+        seen.add(want)
+    assert {True, False} <= seen
+
+
+def test_a_label_row_has_no_distance_and_can_be_the_one_that_blocks() -> None:
+    row = FilterRow(left=ScreenOperand(field="sector"), op="in", right=ScreenOperand(values=[1, 2]))
+    got = ruled(
+        sector_row(row, text_row("close > 0")), frame_of([1, 2, 3]), {"sector": np.full(3, 3.0)},
+        atr=lambda: 1.0,
+    )  # fmt: skip
+    c = got.conditions[0]
+    assert (c.met, c.gap, c.sigma, c.pct, c.atr) == (False, None, None, None, None)
+    assert (got.needed, got.deciding) == (1, 0)
+
+
+def test_an_order_of_labels_has_no_sigma() -> None:
+    row = FilterRow(left=ScreenOperand(field="regime"), op="gt", right=ScreenOperand(value=0))
+    regime = np.tile([1.0, -1.0], 40)
+    (c,) = ruled(sector_row(row), frame_of([1.0] * 80), {"regime": regime}).conditions
+    assert (c.met, c.gap, c.sigma) == (False, 1.0, None)
 
 
 def test_a_sector_or_a_regime_row_reads_as_names() -> None:
-    frame = frame_of([100, 101, 102])
-    filters = ScreenFilters(
-        groups=[
-            FilterGroup(
-                op="and",
-                rows=[
-                    FilterRow(
-                        left=ScreenOperand(field="sector"),
-                        op="in",
-                        right=ScreenOperand(values=[1, 2]),
-                    ),
-                    FilterRow(
-                        left=ScreenOperand(field="regime"), op="eq", right=ScreenOperand(value=1)
-                    ),
-                    FilterRow(
-                        left=ScreenOperand(field="price"), op="gt", right=ScreenOperand(value=101)
-                    ),
-                ],
-            )
-        ]
+    filters = sector_row(
+        FilterRow(left=ScreenOperand(field="sector"), op="in", right=ScreenOperand(values=[1, 2])),
+        FilterRow(left=ScreenOperand(field="regime"), op="eq", right=ScreenOperand(value=1)),
+        FilterRow(left=ScreenOperand(field="price"), op="gt", right=ScreenOperand(value=101)),
     )
-    fields = {"price": frame.close, "sector": np.full(3, 3.0), "regime": np.full(3, -1.0)}
-    got = conditions(
-        filters, [], [], frame, [fields], [0, 0, 1],
-        exprs={}, side=lambda _: (math.nan, False), atr=lambda: None,
+    got = ruled(
+        filters, frame_of([100, 101, 102]),
+        {"sector": np.full(3, 3.0), "regime": np.full(3, -1.0)},
         decimals=4, sectors=["Energy", "Materials", "Industrials", "Utilities"],
-    )  # fmt: skip
+    ).conditions  # fmt: skip
     assert [g.label for g in got] == [
         "Sector in {Materials, Industrials}",
         "Regime = trend",
         "Price > 101.0000",  # a constant in its other side's tick
     ]
     assert [g.value_text for g in got] == ["Utilities", "reversion", None]
+
+
+def test_a_part_is_written_as_the_language_writes_it() -> None:
+    got = ruled(sector_row(text_row("close>1 and ((close<5))")), frame_of([1, 2]))
+    assert [c.label for c in got.conditions][1:] == ["close > 1", "close < 5"]
