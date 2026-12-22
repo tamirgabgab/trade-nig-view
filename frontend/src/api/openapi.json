@@ -15277,6 +15277,92 @@
         }
       }
     },
+    "/api/schematic/edit": {
+      "post": {
+        "tags": [
+          "schematic"
+        ],
+        "summary": "Edit Schematic",
+        "description": "One change of a draft (module docstring).",
+        "operationId": "edit_schematic_api_schematic_edit_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SchematicEditRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SchematicEdited"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/schematic/blocks": {
+      "get": {
+        "tags": [
+          "schematic"
+        ],
+        "summary": "Schematic Blocks",
+        "description": "Every block that can be added to an expression, and the saved expressions.",
+        "operationId": "schematic_blocks_api_schematic_blocks_get",
+        "parameters": [
+          {
+            "name": "interval",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "$ref": "#/components/schemas/Interval",
+              "description": "The bars the expression reads"
+            },
+            "description": "The bars the expression reads"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SchematicBlocks"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/notify": {
       "get": {
         "tags": [
@@ -21397,6 +21483,17 @@
             ],
             "title": "Names",
             "description": "A regime's or a sector's name, by its value"
+          },
+          "edit": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Editing"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "A draft: null for the parts of a saved expression"
           }
         },
         "type": "object",
@@ -23370,6 +23467,34 @@
           "error"
         ],
         "title": "Cell"
+      },
+      "Change": {
+        "properties": {
+          "block": {
+            "type": "integer",
+            "minimum": 0.0,
+            "title": "Block",
+            "description": "The block that is changed, by its place in the drawing"
+          },
+          "do": {
+            "type": "string",
+            "const": "change",
+            "title": "Do"
+          },
+          "op": {
+            "type": "string",
+            "title": "Op"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "block",
+          "do",
+          "op"
+        ],
+        "title": "Change",
+        "description": "Another operator, function or output in the block's place."
       },
       "Channels": {
         "properties": {
@@ -28807,6 +28932,46 @@
         ],
         "title": "EdgeIn",
         "description": "DT1's numbers of the drawing's last History Run (its `all` and `recent` groups)."
+      },
+      "Editing": {
+        "properties": {
+          "ops": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Ops",
+            "description": "What it can be, itself included",
+            "default": []
+          },
+          "more": {
+            "items": {
+              "$ref": "#/components/schemas/Pin"
+            },
+            "type": "array",
+            "title": "More",
+            "description": "Its pins that are left out, by their defaults",
+            "default": []
+          },
+          "grows": {
+            "type": "boolean",
+            "title": "Grows",
+            "description": "It takes another input",
+            "default": false
+          },
+          "spare": {
+            "items": {
+              "type": "integer"
+            },
+            "type": "array",
+            "title": "Spare",
+            "description": "The pins that can be taken out",
+            "default": []
+          }
+        },
+        "type": "object",
+        "title": "Editing",
+        "description": "What can be changed in a draft's block."
       },
       "Enough": {
         "properties": {
@@ -35735,6 +35900,41 @@
         "title": "General",
         "description": "How the app starts and tells the user things (DEF3, ADR 0123)."
       },
+      "Give": {
+        "properties": {
+          "block": {
+            "type": "integer",
+            "minimum": 0.0,
+            "title": "Block",
+            "description": "The block that is changed, by its place in the drawing"
+          },
+          "do": {
+            "type": "string",
+            "const": "give",
+            "title": "Do"
+          },
+          "pin": {
+            "type": "integer",
+            "minimum": 0.0,
+            "title": "Pin"
+          },
+          "text": {
+            "type": "string",
+            "maxLength": 64,
+            "title": "Text",
+            "default": ""
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "block",
+          "do",
+          "pin"
+        ],
+        "title": "Give",
+        "description": "A parameter's value; ``pin``: among the block's pins, then those left out."
+      },
       "GlideIn": {
         "properties": {
           "weights": {
@@ -36082,6 +36282,29 @@
           "n"
         ],
         "title": "GroupStats"
+      },
+      "Grow": {
+        "properties": {
+          "block": {
+            "type": "integer",
+            "minimum": 0.0,
+            "title": "Block",
+            "description": "The block that is changed, by its place in the drawing"
+          },
+          "do": {
+            "type": "string",
+            "const": "grow",
+            "title": "Do"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "block",
+          "do"
+        ],
+        "title": "Grow",
+        "description": "Another input."
       },
       "HTTPValidationError": {
         "properties": {
@@ -55499,6 +55722,31 @@
             ],
             "title": "Key",
             "description": "The parameter's name, when written with it"
+          },
+          "takes": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "number",
+                  "bool"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Takes",
+            "description": "A draft: what can come in (null: either, or a parameter)"
+          },
+          "options": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Options",
+            "description": "A draft: a parameter's values, as written",
+            "default": []
           }
         },
         "type": "object",
@@ -55506,7 +55754,7 @@
           "read"
         ],
         "title": "Pin",
-        "description": "What a block takes: a wire from another block, or a value written in the rule."
+        "description": "What a block takes: a wire from another block, or a value written in the rule. In a draft it\nmay have neither: an empty pin."
       },
       "Place": {
         "properties": {
@@ -60806,6 +61054,28 @@
         ],
         "title": "RelationsSummary"
       },
+      "Remove": {
+        "properties": {
+          "block": {
+            "type": "integer",
+            "minimum": 0.0,
+            "title": "Block",
+            "description": "The block that is changed, by its place in the drawing"
+          },
+          "do": {
+            "type": "string",
+            "const": "remove",
+            "title": "Do"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "block",
+          "do"
+        ],
+        "title": "Remove"
+      },
       "Rename": {
         "properties": {
           "title": {
@@ -65775,6 +66045,131 @@
         ],
         "title": "ScheduleRow"
       },
+      "SchematicBlocks": {
+        "properties": {
+          "blocks": {
+            "items": {
+              "$ref": "#/components/schemas/Template"
+            },
+            "type": "array",
+            "title": "Blocks"
+          }
+        },
+        "type": "object",
+        "required": [
+          "blocks"
+        ],
+        "title": "SchematicBlocks"
+      },
+      "SchematicEditRequest": {
+        "properties": {
+          "text": {
+            "type": "string",
+            "maxLength": 500,
+            "minLength": 1,
+            "title": "Text"
+          },
+          "draft": {
+            "items": {
+              "type": "string",
+              "maxLength": 500,
+              "minLength": 1
+            },
+            "type": "array",
+            "maxItems": 30,
+            "title": "Draft",
+            "default": []
+          },
+          "edit": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/Wire"
+              },
+              {
+                "$ref": "#/components/schemas/Remove"
+              },
+              {
+                "$ref": "#/components/schemas/Change"
+              },
+              {
+                "$ref": "#/components/schemas/Give"
+              },
+              {
+                "$ref": "#/components/schemas/Grow"
+              },
+              {
+                "$ref": "#/components/schemas/Spare"
+              },
+              {
+                "$ref": "#/components/schemas/WriteOut"
+              }
+            ],
+            "title": "Edit",
+            "discriminator": {
+              "propertyName": "do",
+              "mapping": {
+                "change": "#/components/schemas/Change",
+                "give": "#/components/schemas/Give",
+                "grow": "#/components/schemas/Grow",
+                "remove": "#/components/schemas/Remove",
+                "spare": "#/components/schemas/Spare",
+                "wire": "#/components/schemas/Wire",
+                "write_out": "#/components/schemas/WriteOut"
+              }
+            }
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "text",
+          "edit"
+        ],
+        "title": "SchematicEditRequest",
+        "description": "One change of a draft; its blocks are numbered as ``/api/schematic`` draws the texts."
+      },
+      "SchematicEdited": {
+        "properties": {
+          "text": {
+            "type": "string",
+            "title": "Text",
+            "description": "The expression after the change"
+          },
+          "draft": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Draft",
+            "description": "Its loose parts"
+          },
+          "whole": {
+            "type": "boolean",
+            "title": "Whole",
+            "description": "It has no empty pin: it is an expression again"
+          },
+          "block": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Block",
+            "description": "The block that was added or changed, in the new drawing"
+          }
+        },
+        "type": "object",
+        "required": [
+          "text",
+          "draft",
+          "whole",
+          "block"
+        ],
+        "title": "SchematicEdited"
+      },
       "SchematicRequest": {
         "properties": {
           "of": {
@@ -65832,6 +66227,24 @@
             ],
             "title": "Start",
             "description": "The first bar: UTC epoch seconds (missing: the last alone)"
+          },
+          "draft": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "string",
+                  "maxLength": 500,
+                  "minLength": 1
+                },
+                "type": "array",
+                "maxItems": 30
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Draft",
+            "description": "An expression being edited: its loose parts (missing: it is not edited)"
           },
           "replay": {
             "anyOf": [
@@ -65907,7 +66320,15 @@
           "root": {
             "type": "integer",
             "title": "Root",
-            "description": "The block that is the whole rule"
+            "description": "The block that is the whole rule (a draft's: its Result)"
+          },
+          "loose": {
+            "items": {
+              "type": "integer"
+            },
+            "type": "array",
+            "title": "Loose",
+            "description": "A draft's loose parts: the last block of each, in their lines' order"
           }
         },
         "type": "object",
@@ -65919,7 +66340,8 @@
           "closed",
           "lines",
           "blocks",
-          "root"
+          "root",
+          "loose"
         ],
         "title": "SchematicResponse"
       },
@@ -70864,6 +71286,35 @@
         ],
         "title": "SourceRow"
       },
+      "Spare": {
+        "properties": {
+          "block": {
+            "type": "integer",
+            "minimum": 0.0,
+            "title": "Block",
+            "description": "The block that is changed, by its place in the drawing"
+          },
+          "do": {
+            "type": "string",
+            "const": "spare",
+            "title": "Do"
+          },
+          "pin": {
+            "type": "integer",
+            "minimum": 0.0,
+            "title": "Pin"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "block",
+          "do",
+          "pin"
+        ],
+        "title": "Spare",
+        "description": "An input taken out."
+      },
       "Spent": {
         "properties": {
           "key": {
@@ -75339,6 +75790,61 @@
           "state"
         ],
         "title": "TelegramState"
+      },
+      "Template": {
+        "properties": {
+          "group": {
+            "type": "string",
+            "title": "Group"
+          },
+          "text": {
+            "type": "string",
+            "title": "Text",
+            "description": "What is added, with an empty pin for each input"
+          },
+          "label": {
+            "type": "string",
+            "title": "Label",
+            "description": "The same as it is shown"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name",
+            "description": "In words"
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "number",
+              "bool"
+            ],
+            "title": "Kind",
+            "description": "What it gives"
+          },
+          "takes": {
+            "items": {
+              "type": "string",
+              "enum": [
+                "number",
+                "bool"
+              ]
+            },
+            "type": "array",
+            "title": "Takes",
+            "description": "What its inputs take, in their order"
+          }
+        },
+        "type": "object",
+        "required": [
+          "group",
+          "text",
+          "label",
+          "name",
+          "kind",
+          "takes"
+        ],
+        "title": "Template",
+        "description": "A block to add: a text with empty pins."
       },
       "TemplateDocument": {
         "properties": {
@@ -80785,6 +81291,67 @@
         ],
         "title": "WindowRequest"
       },
+      "Wire": {
+        "properties": {
+          "block": {
+            "type": "integer",
+            "minimum": 0.0,
+            "title": "Block",
+            "description": "The block that is changed, by its place in the drawing"
+          },
+          "do": {
+            "type": "string",
+            "const": "wire",
+            "title": "Do"
+          },
+          "pin": {
+            "type": "integer",
+            "minimum": 0.0,
+            "title": "Pin"
+          },
+          "source": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Source",
+            "description": "A block that is in the drawing"
+          },
+          "text": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 500
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Text",
+            "description": "In the language"
+          },
+          "between": {
+            "type": "boolean",
+            "title": "Between",
+            "description": "What came in goes into the text's first pin of its kind",
+            "default": false
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "block",
+          "do",
+          "pin"
+        ],
+        "title": "Wire",
+        "description": "What comes into a pin: another block, a text (its own new blocks), or nothing."
+      },
       "WithdrawManyResponse": {
         "properties": {
           "warnings": {
@@ -82166,6 +82733,29 @@
           "worth"
         ],
         "title": "WorthPoint"
+      },
+      "WriteOut": {
+        "properties": {
+          "block": {
+            "type": "integer",
+            "minimum": 0.0,
+            "title": "Block",
+            "description": "The block that is changed, by its place in the drawing"
+          },
+          "do": {
+            "type": "string",
+            "const": "write_out",
+            "title": "Do"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "block",
+          "do"
+        ],
+        "title": "WriteOut",
+        "description": "A saved expression's parts in its place."
       },
       "YearRow": {
         "properties": {

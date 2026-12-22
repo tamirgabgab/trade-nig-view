@@ -21,6 +21,10 @@ rounded, so one block there is also one set of numbers behind it.
 
 **The text** is a line a row of the rule (an expression alone: one line). A gate of a form stands on
 all the lines that it joins.
+
+**A draft** (LK13, ADR 0236) is an expression being edited: a text that may have empty pins, a line
+for each loose part (what is drawn and not wired to the rule), a Result block that the whole goes
+into, and with each block what can be changed in it (``Block.edit``); ``schematic_edit`` changes it.
 """
 
 from __future__ import annotations
@@ -31,9 +35,11 @@ from typing import NamedTuple
 import numpy as np
 from pydantic import BaseModel, Field
 
+from app.analysis.blocks import HOLE, THEN, Param, params_of, swaps_of
 from app.analysis.board import ROW_WORDS, row_sides
 from app.analysis.conditions import operand_series
 from app.analysis.expr import (
+    MAX_NODES,
     Binary,
     Bool,
     Call,
@@ -49,7 +55,8 @@ from app.analysis.expr import (
     placed,
     text_of,
 )
-from app.analysis.expr_eval import Context, Part, Probes
+from app.analysis.expr_eval import MAX_ARGS, MAX_GATE, Context, Part, Probes, hole
+from app.analysis.expr_eval import Kind as Taken
 from app.analysis.lanes import states_of, values_of
 from app.analysis.screen import REGIMES, operand
 from app.analysis.watch import (
@@ -81,13 +88,27 @@ ROLES: dict[str, tuple[str, ...]] = {
 
 
 class Pin(BaseModel):
-    """What a block takes: a wire from another block, or a value written in the rule."""
+    """What a block takes: a wire from another block, or a value written in the rule. In a draft it
+    may have neither: an empty pin."""
 
     block: int | None = Field(default=None, description="The block whose value comes in")
     text: str | None = Field(default=None, description="No wire: the value as written")
     read: bool = Field(description="Read bar by bar; false: a parameter, in the block's label")
     role: str | None = Field(default=None, description="What the block calls it, or its weight")
     key: str | None = Field(default=None, description="The parameter's name, when written with it")
+    takes: Taken | None = Field(
+        default=None, description="A draft: what can come in (null: either, or a parameter)"
+    )
+    options: list[str] = Field(default=[], description="A draft: a parameter's values, as written")
+
+
+class Editing(BaseModel):
+    """What can be changed in a draft's block."""
+
+    ops: list[str] = Field(default=[], description="What it can be, itself included")
+    more: list[Pin] = Field(default=[], description="Its pins that are left out, by their defaults")
+    grows: bool = Field(default=False, description="It takes another input")
+    spare: list[int] = Field(default=[], description="The pins that can be taken out")
 
 
 class Place(BaseModel):
@@ -114,12 +135,16 @@ class Block(BaseModel):
     names: dict[str, str] | None = Field(
         default=None, description="A regime's or a sector's name, by its value"
     )
+    edit: Editing | None = Field(
+        default=None, description="A draft: null for the parts of a saved expression"
+    )
 
 
 class Schematic(NamedTuple):
     lines: list[str]  # the rule's text
     blocks: list[Block]  # each after the blocks it reads
     root: int  # the rule itself
+    loose: Sequence[int] = ()  # a draft: the parts not wired to it
 
 
 class _Builder:
@@ -130,7 +155,7 @@ class _Builder:
 
     def add(self, block: Block, series: FloatArray | None, scope: Hashable = ()) -> int:
         """``block`` with its values, or the one like it with its places too; ``scope``: what else
-        tells it from one that is written the same."""
+        tells it from one that is written the same (an empty pin's own name)."""
         pins = tuple((p.block, p.text, p.key) for p in block.pins)
         at = self.at.setdefault((scope, block.op, block.label, pins), len(self.blocks))
         if at < len(self.blocks):
@@ -144,6 +169,15 @@ class _Builder:
         self.blocks.append(block)
         return at
 
+
+#: A draft's last block: what comes into it is the expression.
+RESULT = "result"
+#: The least and the most inputs of a block that can take more or fewer. A gate of two that loses
+#: one is the other (``schematic_edit``).
+INPUTS: Mapping[str, tuple[int, int]] = {
+    "and": (1, MAX_NODES), "or": (1, MAX_NODES), "min": (1, MAX_ARGS), "max": (1, MAX_ARGS),
+    "at_least": (2, MAX_GATE), "score": (2, MAX_GATE),
+}  # fmt: skip
 
 # --------------------------------------------------------------------------------- an expression
 
@@ -194,14 +228,16 @@ def _kind(node: Node, part: Part) -> Kind | None:
 
 
 class _Expression:
-    """One expression's blocks, on the line ``line`` from its character ``offset`` on."""
+    """One expression's blocks, on the line ``line`` from its character ``offset`` on; ``home``:
+    what tells a draft's blocks from those of its other parts."""
 
     def __init__(
-        self, out: _Builder, text: str, interval: Interval, saved: Saved | None = None
-    ) -> None:
-        self.out = out
+        self, out: _Builder, text: str, interval: Interval, saved: Saved | None = None,
+        *, draft: bool = False, home: tuple[str, ...] = (),
+    ) -> None:  # fmt: skip
+        self.out, self.draft, self.home = out, draft, home
         self.tree, self.places = placed(text, saved)
-        self.probes = Probes(self.tree, interval)
+        self.probes = Probes(self.tree, interval, draft)
         self.seen: Mapping[int, FloatArray] = {}
 
     def build(self, line: int, offset: int = 0) -> int:
@@ -214,28 +250,72 @@ class _Expression:
         start, end, names = self.places[id(node)]
         part, series = self.probes.parts[id(node)], self.seen.get(id(node))
         place = Place(line=self.line, start=self.offset + start, end=self.offset + end)
+        edit, empty = None, ()
         if len(names) > opened:  # it is written as $name
             op = f"${names[opened]}"
             pins = [self.pin(node, (*scope, names[opened]), opened=opened + 1)]
             label = text = op
+            edit = Editing() if self.draft and scope == self.home else None
         else:
             op, text = _op(node), text_of(node)
-            pins = [self.pin(x, scope, key) for key, x in operands(node)]
+            inside = operands(node)
+            pins = [self.pin(x, scope, key) for key, x in inside]
             self.name(op, pins)
             label = _label(op, pins, text)
+            if self.draft:
+                empty = tuple(x.name for _, x in inside if isinstance(x, Name) and hole(x))
+                text = HOLE.sub("_", text)
+                if scope == self.home:
+                    edit = self.editing(node, op, pins)
         return self.out.add(
             Block(op=op, label=label, text=text, kind=_kind(node, part), pins=pins,
-                  places=[place]), series, scope,
+                  places=[place], edit=edit), series, (*scope, *empty),
         )  # fmt: skip
 
     def pin(
         self, node: Node, scope: tuple[str, ...], key: str | None = None, opened: int = 0
     ) -> Pin:
+        names = self.places[id(node)].names
         if id(node) not in self.probes.parts:
-            return Pin(text=text_of(node), read=False, key=key)
-        if isinstance(node, Num | Bool) and len(self.places[id(node)].names) == opened:
-            return Pin(text=text_of(node), read=True, key=key)
-        return Pin(block=self.block(node, scope, opened), read=True, key=key)
+            # A saved length keeps its name in a draft, which is written again.
+            text = f"${names[0]}" if self.draft and names else text_of(node)
+            return Pin(text=text, read=False, key=key)
+        takes = self.probes.parts[id(node)].kind if self.draft else None
+        if takes is not None and hole(node) is not None:
+            return Pin(read=True, key=key, takes=takes)
+        if isinstance(node, Num | Bool) and len(names) == opened:
+            return Pin(text=text_of(node), read=True, key=key, takes=takes)
+        return Pin(block=self.block(node, scope, opened), read=True, key=key, takes=takes)
+
+    def editing(self, node: Node, op: str, pins: Sequence[Pin]) -> Editing:
+        """What can be changed in ``node``'s block; its parameters get their names."""
+        read = [i for i, p in enumerate(pins) if p.read]
+        more: list[Pin] = []
+        if isinstance(node, Then):
+            given = {p.key: p for p in pins if p.key is not None}
+            for p in THEN:
+                if p.key in given:
+                    given[p.key].role = p.name
+                else:
+                    more.append(_left_out(p))
+            if "while" not in given:
+                more.append(Pin(read=True, key="while", role="while", takes="bool"))
+            return Editing(more=more, spare=[i for i in read if pins[i].key == "while"])
+        written, left = params_of(node)
+        for pin, p in zip([p for p in pins if not p.read], written, strict=False):
+            pin.role, pin.options = p.name, list(p.options)
+        least, most = INPUTS.get(op, (len(read), len(read)))
+        if op == "score":
+            for weight in pins[1::2]:
+                weight.role = "weight"
+        # Of the functions of a series, only lag takes a condition.
+        alone = op == "lag" and pins[0].takes == "bool"
+        return Editing(
+            ops=[] if alone else swaps_of(op, node),
+            more=[_left_out(p) for p in left],
+            grows=len(read) < most,
+            spare=read if len(read) > least else [],
+        )
 
     def name(self, op: str, pins: Sequence[Pin]) -> None:
         """The pins' roles; a condition of a score has its weight for one."""
@@ -245,6 +325,10 @@ class _Expression:
             return
         for pin, role in zip([p for p in pins if p.read], ROLES.get(op, ()), strict=False):
             pin.role = role
+
+
+def _left_out(p: Param) -> Pin:
+    return Pin(text=p.default, read=False, key=p.key, role=p.name, options=list(p.options))
 
 
 def _label(op: str, pins: Sequence[Pin], text: str) -> str:
@@ -271,6 +355,29 @@ def expression(
     if ctx is not None:
         one.seen = one.probes.values(ctx, window)
     return Schematic(out.lines, out.blocks, one.build(0))
+
+
+def draft(
+    texts: Sequence[str], saved: Saved | None, ctx: Context | None = None,
+    window: slice = slice(0),
+) -> Schematic:  # fmt: skip
+    """An expression being edited, the first of ``texts``, and its loose parts: what ``expression``
+    draws of each, and the Result block."""
+    out = _Builder()
+    wires: list[Pin] = []
+    for line, text in enumerate(texts):
+        home = (str(line),) if line else ()  # two parts share no block: each is moved alone
+        one = _Expression(out, text, Interval.MIN1, saved, draft=True, home=home)
+        if ctx is not None:
+            one.seen = one.probes.values(ctx, window)
+        one.line, one.offset = line, 0
+        wires.append(one.pin(one.tree, home))
+        out.lines.append(text)
+    result = wires[0].model_copy(update={"takes": None})  # a number or a true/false
+    whole = Block(op=RESULT, label="Result", text="Result", kind=None, pins=[result], places=[],
+                  edit=Editing())  # fmt: skip
+    loose = [w.block for w in wires[1:] if w.block is not None]
+    return Schematic(out.lines, out.blocks, out.add(whole, None), loose)
 
 
 # --------------------------------------------------------------------------------- a whole rule

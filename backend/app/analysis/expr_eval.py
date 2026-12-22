@@ -220,6 +220,10 @@ FUNCTIONS = (
     *MEMORY,
 )
 NAMES = (*PRICES, "volume", *SOURCES, *TIMES)
+#: An empty pin of a drawing being edited (LK13): the kind it takes, and a number to tell it from
+#: the others (``_truth2``). Only a draft's ``Probes`` read one. To every other reader it is an
+#: unknown name, so nothing that is saved or checked can be unfinished.
+HOLES: dict[str, Kind] = {"_number": "number", "_truth": "bool"}
 
 
 @dataclass(frozen=True, slots=True)
@@ -881,19 +885,15 @@ class _Compiler:
         spec = catalog.CATALOG.get(node.name)
         if spec is None:
             raise _fail(node, f"{node.name!r} is not an indicator id")
-        refusal = _refused(spec, self.interval)
+        refusal = refused(spec, self.interval)
         if refusal is not None:
             raise _fail(node, refusal)
-        raw = _bind(spec, node)
+        raw = bind(spec, node)
         try:
             params = resolve_params(spec, raw)
         except ChartLabError as e:
             raise _fail(node, f"{spec.id}: {e.detail}") from None
-        names = [
-            o.name
-            for o in spec.outputs
-            if o.readable and (o.requires is None or _on(params.get(o.requires)))
-        ]
+        names = readable(spec, params)
         if output is None:
             if len(names) == 1:
                 output = names[0]
@@ -926,7 +926,21 @@ class _Compiler:
         )
 
 
-def _on(switch: object) -> bool:
+def hole(node: Node) -> Kind | None:
+    """What an empty pin takes (None: ``node`` is not one)."""
+    return HOLES.get(node.name.rstrip("0123456789")) if isinstance(node, Name) else None
+
+
+def readable(spec: IndicatorSpec, params: Mapping[str, object]) -> list[str]:
+    """The outputs an expression can read with these parameters."""
+    return [
+        o.name
+        for o in spec.outputs
+        if o.readable and (o.requires is None or switched_on(params.get(o.requires)))
+    ]
+
+
+def switched_on(switch: object) -> bool:
     """An output's ``requires`` parameter switches it on."""
     return switch is not False and switch != "none"
 
@@ -938,7 +952,7 @@ def _reduce(f: Callable[[FloatArray, FloatArray], FloatArray], xs: list[FloatArr
     return out
 
 
-def _refused(spec: IndicatorSpec, interval: Interval) -> str | None:  # noqa: PLR0911 - a reason each
+def refused(spec: IndicatorSpec, interval: Interval) -> str | None:  # noqa: PLR0911 - a reason each
     if spec.id in OWN:
         return f"{spec.name} cannot be used inside an expression"
     if spec.id in UNBOUNDED or any(p.type == "time" for p in spec.params):
@@ -954,7 +968,7 @@ def _refused(spec: IndicatorSpec, interval: Interval) -> str | None:  # noqa: PL
     return None
 
 
-def _bind(spec: IndicatorSpec, node: Call) -> dict[str, object]:  # noqa: PLR0912 - one per kind
+def bind(spec: IndicatorSpec, node: Call) -> dict[str, object]:  # noqa: PLR0912 - one per kind
     """The call's values by parameter name (module docstring)."""
     out: dict[str, object] = {}
     by_type: dict[str, list[str]] = {}
@@ -1039,10 +1053,12 @@ class Probes(_Compiler):
     """A parsed expression with every part of it that has a value of its own (LK12's blocks): what
     a function reads as a series, not the numbers and words it takes as they are written (a
     length, a weight, an indicator's parameters). The whole runs once and each part's values on a
-    window are kept from that run, so 200 parts cost what the expression does."""
+    window are kept from that run, so 200 parts cost what the expression does. A ``draft`` may have
+    empty pins (``HOLES``): one is undecided, or has no value, on every bar."""
 
-    def __init__(self, tree: Node, interval: Interval) -> None:
+    def __init__(self, tree: Node, interval: Interval, draft: bool = False) -> None:
         super().__init__(interval)
+        self.draft = draft
         self.parts: dict[int, Part] = {}  # by the node's id()
         self.window = slice(0)
         self.seen: dict[int, FloatArray] = {}
@@ -1058,6 +1074,12 @@ class Probes(_Compiler):
 
         self.parts[at] = replace(whole, run=run)
         return self.parts[at]
+
+    def name(self, node: Node, n: str) -> Part:
+        kind = hole(node) if self.draft else None
+        if kind is None:
+            return super().name(node, n)
+        return Part(kind, 1, 0, False, lambda c: np.full(len(c.frame), np.nan))
 
     def values(self, ctx: Context, window: slice) -> dict[int, FloatArray]:
         """Each part's values on the bars of ``window``, as it has them compiled alone."""
