@@ -2,9 +2,10 @@
 
 The Market tab can tax a plan once, when everything is sold, or **every year, as the law does**: each year's sales
 are taxed when the year ends, a loss is set against the same year's gains and dividends, and what is left is carried
-to the next years. This page is the rules the planner follows, where each comes from, and what it leaves out. Every
-rule was read from the Israel Tax Authority's own documents on 2026-12-03. It is a model to start from, not tax
-advice.
+to the next years. The real portfolio's **Income & tax** tab settles its years by the same code. This page is the
+rules both follow, where each comes from, and what they leave out. The rules were read from the Israel Tax
+Authority's own documents on 2026-12-03, and those of a loss from abroad and of a fund's payout, with the statute's
+sections, on 2026-12-21. It is a model to start from, not tax advice.
 
 ## What it answers
 
@@ -64,7 +65,27 @@ $$
 
 When $R < 0$ the loss is set first against the same year's dividends taxed at no more than 25 %, which returns their
 tax, and the rest is carried on: $L' = L + |R| - D_{\text{set off}}$. A carried loss is set against capital gains
-only, never against a later year's dividends. The tax is paid by selling a share $\psi$ of every asset on the year's
+only, never against a later year's dividends.
+
+**A loss from abroad comes first.** With $R_a$ the net result on assets abroad, $R_i$ on Israeli ones and $D_a$ the
+year's dividends from abroad, a net loss abroad is spent on $D_a$ before it reaches an Israeli gain:
+
+$$
+R = R_i + R_a + S, \qquad S = \min\big(\max(-R_a, 0),\ D_a\big)
+$$
+
+| Symbol | Meaning | Units / typical range |
+|---|---|---|
+| $R_a$, $R_i$ | the year's net result on assets abroad, and on Israeli ones | ₪ |
+| $D_a$ | the year's dividends from abroad, before tax | ₪ |
+| $S$ | the part of the loss abroad spent on them | ₪ |
+
+The set-off comes before the credit for the tax withheld abroad, so $S$ gives back only what Israel itself took from
+those dividends, often nothing. An asset is **abroad** when its issuer is: a share of an Israeli company that trades
+in New York is Israeli, and so is its dividend. **What an Israeli fund or ETF paid out takes no loss**: the circular
+keeps a mutual fund's payouts out of the set-off. A bank may do otherwise in its own set-off.
+
+The tax is paid by selling a share $\psi$ of every asset on the year's
 last month end, and that sale's own pieces belong to the same year.
 
 ## Worked example
@@ -89,6 +110,15 @@ Bought at 3.7 instead (₪3,700):
 returns ₪250 of their tax and ₪2,000 is carried. The next year gains ₪5,000: its tax is
 $0.25 \cdot (5{,}000 - 2{,}000) =$ ₪750.
 
+**A loss from abroad, and a fund's payout.** Three years, by the law and by the lenient rules (one pool). The dividend
+from abroad had 25 % withheld there, the fund's payout 25 % in Israel:
+
+| The year | By the law | Lenient |
+|---|---|---|
+| ₪10,000 lost on an American share, ₪10,000 gained on an Israeli one, ₪4,000 of American dividends | ₪4,000 of the loss go to the dividend, so ₪4,000 of the gain are taxed: **₪1,000** | the loss covers the gain: **₪0** |
+| ₪10,000 lost on an American share, ₪4,000 of American dividends | **₪6,000** carried on | **₪10,000** carried on |
+| ₪5,000 lost, ₪5,000 paid out by an Israeli fund | nothing comes back, **₪5,000** carried on | **₪1,250** come back, nothing is carried |
+
 ## How to read it
 
 - **Once, when everything is sold** is the Market tab's default, and every number it showed before is unchanged.
@@ -103,7 +133,13 @@ $0.25 \cdot (5{,}000 - 2{,}000) =$ ₪750.
   so the dividend loses the larger of the two rates.
 - **Count a loss as a tax shield** is the simple version: the tax is $\tau$ times the gain even when the gain is
   negative, so a loss left at the end counts as money. The law does not pay a loss out; the page says so.
-- **Withdraw** takes a plan taxed every year after its last year's tax is paid, with the loss it carries.
+- **Settings › Tax** sets what a year does with its losses: **By the law** (this page), **Strict** (a loss counts
+  against the same year's gains only; or, with **Set losses against gains** off, not at all), **Lenient** (one pool,
+  a fund's payouts too, as ChartLab counted before), or each rule on its own. The order never changes: strict never
+  shows less tax in a year than the law with the same loss carried in. A run says which rules it used.
+- **Withdraw** takes a plan taxed every year after its last year's tax is paid, with the loss it carries. Its own
+  sales are monthly: a month's loss lowers the tax of the months after it, unless Settings › Tax carries no loss (then
+  of its own year only) or sets none off.
 
 ## Where it comes from
 
@@ -113,6 +149,11 @@ $0.25 \cdot (5{,}000 - 2{,}000) =$ ₪750.
 - **A loss is nominal, a carried loss is not indexed, the order of set-off, no carry-back**: Income Tax Circular
   10/2025 (2025-11-27), sections 1.1, 2.1, 2.2, 3.3, 4.1, 4.3 and 6.1
   ([PDF](https://www.gov.il/BlobFolder/policy/professional-directives-271125-1/he/IncomeTax_professional-directives-271125-1.pdf)).
+- **A loss from abroad first, a loss carried only after its year's set-offs, no set-off against a fund's payouts, the
+  set-off before the foreign tax credit**: the same circular, sections 3.7, 3.8, 4.2, 6.1 and 6.3.
+- **An Israeli company's share is an Israeli asset wherever it trades**: the Income Tax Ordinance, section
+  89(b)(3)(c), and the loss from abroad in section 92(a)(3)
+  ([PDF](https://www.btl.gov.il/Laws1/02_0103_000000.pdf), the National Insurance Institute's copy).
 - **The exchange rate as the index, and its four examples** (the Moses ruling): the same circular's annex.
 - **An inflationary amount above the gain counts only up to it**: form 1399 for 2025, note 18
   ([PDF](https://www.gov.il/BlobFolder/service/reporting-and-payment-2025-annual-tax-report-for-individuals/he/Service_Pages_Income_tax_annual-report-2026_itc1399y-acc.pdf)).
@@ -122,16 +163,19 @@ $0.25 \cdot (5{,}000 - 2{,}000) =$ ₪750.
 - **The surtax** (not modelled): the 2026 withholding booklet
   ([PDF](https://www.gov.il/BlobFolder/generalpage/income-tax-monthly-deductions-booklet/he/generalInformation_income-tax-monthly-deductions-booklet_monthly-deductions-booklet-2026.pdf)).
 
-The statute itself (the Income Tax Ordinance's sections 88, 91, 92 and 125B) was not read: the circulars and the
-form paraphrase and apply it. The code keeps each rule with its source and date in `app/planner/capital_gains.py`.
+Of the statute itself, sections 89, 92, 125B1 and 205A were read (2026-12-21); for the rest the circulars and the form
+paraphrase and apply it. The code keeps each rule with its source and date in `app/planner/capital_gains.py`.
 
 ## Limits
 
-- **Not modelled**: the surtax (3 % above ₪721,560 a year and 2 % more on capital income), a foreign loss set first
-  against foreign gains (here a year's losses are one pool), a substantial shareholder's 30 %, the annual return a
+- **Not modelled**: the surtax (3 % above ₪721,560 a year and 2 % more on capital income), the tax withheld abroad above
+  Israel's (the law keeps the excess credit five years, section 205A), a substantial shareholder's 30 %, the annual return a
   carried loss needs, and a bank's own set-off within the year.
-- **The order of set-off is fixed.** The law lets the taxpayer choose it; the planner always sets a loss against the
-  same year's gains, then its dividends, then carries it.
+- **The order of set-off is fixed** beyond the loss from abroad. The law lets the taxpayer choose it; here a loss goes
+  against the same year's gains, then its dividends, the most taxed first, then on.
+- **An asset's issuer** is the universe's guess in a plan: a shekel symbol is Israeli, a dollar one
+  American unless its ticker is known in Tel Aviv too. The real
+  portfolio's are the user's own (**Securities and their issuers**).
 - **The year's tax is paid on its last month end**, by a sale of every asset in its weight, with the sell
   commission. A tax larger than the account is left unpaid and taken off the end value.
 - **A loss in a falling currency** ($G < 0$, $A < 0$, $|G| < |A|$) is in none of the circular's examples: the

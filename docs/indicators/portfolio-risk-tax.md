@@ -35,18 +35,19 @@ $$
 |---|---|---|
 | $P$ | the proceeds in shekels (a dollar sale at the sale day's Bank of Israel rate) | ₪ |
 | $C$ | the lot's cost in shekels (a dollar lot at its buy day's rate) | ₪ |
-| $\hat C$ | the cost moved to the sale: by the CPI for a shekel lot, the dollar cost times the sale day's rate for a dollar lot; $C$ itself with Settings › Portfolio's **Nominal** | ₪ |
+| $\hat C$ | the cost moved to the sale: by the CPI for a shekel lot, the dollar cost times the sale day's rate for a dollar lot; $C$ itself with Settings › Tax's **Nominal** | ₪ |
 | $G$, $I$ | the nominal gain and the inflation (or the dollar's move) on the cost | ₪ |
 | $T$ | the taxable result: a real gain, or an allowed loss | ₪ |
 
-**A tax year** nets its pieces to $N$, then: a loss carried in from earlier years against a positive $N$; a negative
-$N$ against the year's dividends taxed in Israel (when the dividend rate is at most 25 %), each returning its Israeli
+**A tax year** nets its pieces to $N$ (a net loss from abroad is first spent on the year's dividends from abroad), then:
+a loss carried in from earlier years against a positive $N$; a negative $N$ against the year's dividends taxed in Israel (when the dividend rate is at most 25 %), each returning its Israeli
 tax $\text{refund} = \sum_k a_k\, d_k$; the rest carried forward only. The estimated tax is the gains rate times what
-is left taxable.
+is left taxable. What an Israeli fund or ETF paid out takes no loss. These are the rules **By the law**; Settings › Tax
+has stricter and more lenient ones, and [Tax by year](learn:tax-years) has each rule's source.
 
 | Symbol | Meaning | Units / typical range |
 |---|---|---|
-| $N$ | the year's taxable results netted | ₪ |
+| $N$ | the year's taxable results netted, with the part of a loss abroad already spent on dividends abroad added back | ₪ |
 | $a_k$ | the part of dividend $k$ the loss is set against | ₪ |
 | $d_k$ | Israel's rate on dividend $k$ (what Israel kept after the credit for tax withheld abroad) | fraction, 0 to 25 % |
 
@@ -56,7 +57,10 @@ is left taxable.
 - **Warnings** (Settings › Portfolio): one holding above 20 %, one currency above 70 %, one sector above 40 %, one
   holding's share of the VaR above 30 %, the five largest together above 60 %.
 - **The tax base:** by the law (the CPI or the dollar); **Nominal** taxes the nominal gain.
-- **The rates:** the gains and dividend rates of Settings › Planner (25 % each).
+- **The rates:** the gains and dividend rates of Settings › Tax (25 % each).
+- **The loss rules:** By the law (Settings › Tax).
+- **A security's issuer:** the app's suggestion, marked **Not checked**, until you set it: a symbol in shekels is Israeli,
+  one in dollars American unless its Tel Aviv twin is in the app's list.
 
 ## Worked example
 
@@ -80,6 +84,10 @@ gain, and the gain is in shekels, less than the $200 at ₪3.50.
 **A year with a loss and a dividend.** The year's sales net −₪3,000, and a shekel dividend of ₪4,000 was taxed 25 %:
 the loss is set against ₪3,000 of the dividend, **₪750** of its tax comes back, nothing is carried forward.
 
+**A loss on an American share beside an Israeli gain.** ₪10,000 lost in New York, ₪10,000 gained in Tel Aviv, and an
+American dividend of ₪4,000 with 25 % withheld there: ₪4,000 of the loss are spent on the dividend, which gives
+nothing back, so ₪4,000 of the gain are taxed: **₪1,000**.
+
 ## How to read it
 
 - **VaR 2 %** is a day the portfolio should lose more than 2 % about once in twenty trading days, if the window's
@@ -93,7 +101,7 @@ the loss is set against ₪3,000 of the dividend, **₪750** of its tax comes ba
 - A holding with no bars, a fund with no basket, or a history shorter than the window is left out of the VaR and
   listed.
 - The rebalancing plan's tax sees each sale alone: not the earlier sales of the same year and not the loss carried.
-- Not modelled: the surtax, the foreign-losses-first rule, a substantial shareholder's rate, the yearly return a
+- Not modelled: the surtax, the tax withheld abroad above Israel's, a substantial shareholder's rate, the yearly return a
   carried loss needs, and a bank's own set-off; the conversion spread of a bank.
 
 ## Where it comes from
@@ -102,3 +110,5 @@ the loss is set against ₪3,000 of the dividend, **₪750** of its tax comes ba
   Planner's `capital_gains.taxable` and `settle`; ADR 0194 (XY14, XY15).
 - Component VaR as in Jorion, *Value at Risk* (Euler allocation); the taxable result by sections 88 to 94 of the
   Income Tax Ordinance and the Tax Authority's circular 10/2025 for a dollar security (the Planner's sources).
+- The year's losses by source, the securities' issuers (`backend/app/ledger/securities.py`) and Settings › Tax: ADR 0215
+  (RM0).

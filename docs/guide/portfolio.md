@@ -172,8 +172,8 @@ is a list to read: nothing is sent anywhere.
   the cash above the cash target; it never sells, so it pays no tax. **With sales** also sells what is above its
   target.
 - A sale comes first from an exempt account, then from the account where its first-in-first-out lots give a loss or
-  the least tax. Each sale shows its **Taxable** shekels and its **Tax** (by Settings › Portfolio's base, at Settings
-  › Planner's rate); an account's tax is on its sales together.
+  the least tax. Each sale shows its **Taxable** shekels and its **Tax** (by the base and
+  the rate in [Settings › Tax](learn:guide-settings#tax)); an account's tax is on its sales together.
 - Units are whole, and each trade pays its account's fee. Money never moves between accounts: a fund never trades,
   and by **Account** only new money changes the weights. A dollar buy paid with shekels shows its conversion at the
   Bank of Israel's rate.
@@ -211,13 +211,24 @@ The **Income & tax** tab (the tax's arithmetic: [The real portfolio's risk and t
 - **Dividends expected**: only what the calendar knows, each announced dividend times today's units. The calendar's
   dividends are Alpaca's, so a Tel Aviv holding has none and is listed as not covered.
 - **Capital-gains tax by year**, marked **Estimated**: each year's gains and losses from the sales of the taxable
-  accounts (by the law, a shekel holding's cost indexed by the CPI and a dollar holding's by the dollar; or nominal,
-  Settings › Portfolio), the loss carried in, what was set against the year's dividends and the dividend tax it gives
-  back, the taxable amount, the estimated tax, the loss carried on, and the tax rows the ledger records. A loss is set
-  against the year's gains, then against its dividends taxed in Israel (a dollar dividend's tax withheld abroad does
-  not come back), and the rest is carried forward only. Not computed: the surtax, foreign losses first, a substantial
-  shareholder's rate, the annual return a carried loss needs, and your bank's own set-off. A summary to read, not a
-  report to the Tax Authority.
+  accounts (by the law, a shekel holding's cost indexed by the CPI and a dollar holding's by the dollar; or nominal),
+  the loss carried in, what was set against the year's dividends and the dividend tax it gives back, the taxable
+  amount, the estimated tax, the loss carried on, and the tax rows the ledger records. By the law, a loss from abroad
+  is spent first on the year's gains and dividends from abroad, then a loss is set against its gains and its dividends
+  taxed in Israel (tax withheld abroad does not come back), and the rest is carried forward only. What an Israeli fund
+  paid out takes no loss; your bank may count it otherwise. The line **Loss rules** names the rules used, and **Change
+  tax rules** opens [Settings › Tax](learn:guide-settings#tax). Not computed: the surtax, tax withheld abroad above
+  Israel's, a substantial shareholder's rate, the annual return a carried loss needs, and your bank's own set-off. A
+  summary to read, not a report to the Tax Authority.
+- **Securities and their issuers:** every security the ledger ever traded or was paid by (one sold whole stands behind
+  an earlier year's tax), its **Kind** (a share, or a fund or ETF) and its **Issuer's country**. The issuer's country
+  decides what is from abroad, not the exchange or the currency: an Israeli company that trades in New York is
+  Israeli. ChartLab suggests both, and marks the row **Not checked** until you change it or press **Confirm all**; a
+  suggestion counts in the tax as it is. It knows an Israeli company in New York only when its Tel Aviv ticker is in
+  the app's list, so check the ones you hold.
+
+  ![The securities and their issuers](img/portfolio-securities.png)
+
 - **Loss carried from before the ledger (₪)** and the year it **Enters**: **Save carried loss** adds it to that year;
   **Remove** takes it out.
 

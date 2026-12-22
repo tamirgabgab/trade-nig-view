@@ -1051,6 +1051,23 @@ conditions seen as lanes, a phase plane and a gate editor. Every existing number
 - [ ] LK11 — A visual gate editor kept 1:1 with the expression's text
 - [ ] LK12 — The close: learn pages, the guide, the review, one combined demo
 
+### Phase RM — Real money: decisions on the real portfolio (planned 2026-12-21)
+Approved by the user on 2026-12-21 ([RM_PLAN.md](RM_PLAN.md)): 27 additions in 12 rounds that answer "what if I sell",
+"is something wrong today" and "did my trades help" on the real portfolio. A list to read, an estimate, never an order.
+- [x] RM0 — The tax ground: a year's losses by where they came from, each security's kind and issuer, and Settings ›
+  Tax with the rules strict, by the law or lenient (2026-12-21, ADR 0215)
+- [ ] RM1 — The sale simulator, and the portfolio if sold today
+- [ ] RM2 — The year-end list: the lots whose loss saves tax this year (before 31 December)
+- [ ] RM3 — Papers and dates: the sales in Form 1325's order, the half-year advance (before 31 January)
+- [ ] RM4 — The portfolio's guard: rules that speak, US assets against $60,000, the ledger's health, idle cash
+- [ ] RM5 — Stress: historical episodes and shocks on today's holdings, hedged against unhedged
+- [ ] RM6 — Reverse stress, and the portfolio's VaR tested on its past
+- [ ] RM7 — Did my decisions add value: the same deposits in the index, the frozen portfolio, contributions, evidence
+- [ ] RM8 — After each sale, the disposition measure, and what it all costs
+- [ ] RM9 — A thesis per holding, personal rules, a transaction linked to its journal decision
+- [ ] RM10 — The whole exposure with the employer's shares, and dated goals
+- [ ] RM11 — The close: learn pages, the guide, the review, the walkthrough, one demo
+
 ### Phase ES — Employee equity: ESPP and RSU (planned 2026-12-04, later)
 Asked for by the user on 2026-12-04 ([ES_PLAN.md](ES_PLAN.md)): one employer stock for ESPP and one for RSU, their
 plans' parameters, and the Israeli tax under section 102 (the work-income part at the marginal rate, the rest a 25 %

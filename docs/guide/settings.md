@@ -20,7 +20,7 @@ The background picture of **My image** stays in this browser only (it is large).
 - **Search settings:** type part of a setting's name; each match shows its name and section, and a click opens
   that section.
 - **The sections**, down the left: **General**, **Appearance**, **Chart**, **Numbers**, **Dates & time**, **Currency**, **Day trading**,
-  **Market data**, **Calculations**, **Backtests**, **Quant**, **Planner**, **Equity**, **Agents**, **Claude**, **Indicators &
+  **Market data**, **Calculations**, **Backtests**, **Quant**, **Planner**, **Equity**, **Portfolio**, **Tax**, **Agents**, **Claude**, **Indicators &
   drawings**, **My defaults**, **Storage**, **Keys & privacy** and **About** (↑ and ↓ move between them; a short
   window scrolls the list). The header's `?` opens the section of this chapter that is shown.
 - **Reset section** (every section but My defaults and About): that section's settings back to the
@@ -526,7 +526,7 @@ writes here, and **Reset to app default** puts the app's values back.
   of this many worlds or more goes to the background with progress and Cancel.
 - **Inflation:** **Inflation source** (**Assumed**, or **Actual CPI (from 1994)**), **Inflation mean** (%, 2.5),
   **Inflation σ** (%, 0) and **Inflation persistence** (0).
-- **Taxes** (%): **Gains tax** (25), **Dividend tax** (25) and **Early study-fund tax** (47).
+- **Taxes** (%): **Early study-fund tax** (47). The gains and dividend rates are in [Tax](learn:guide-settings#tax).
 - **Study fund** and **Provident fund:** each one's **Ceiling** (₪18,854 and ₪81,711), **Management fee**
   (0.55 % and 0.64 %) and **Deposit fee** (0).
 - **Retirement:** **Retirement age** (67) and **Provident fund at retirement** (**Lump sum** or **Annuity**).
@@ -572,16 +572,44 @@ already set keeps the values typed in it; the stocks, the salary and the savings
 ## Portfolio
 
 The real portfolio's rebalancing plan, its tax and its risk (XY14 and XY15). An account's fee and tax exemption are
-its own (**Fees & tax** on the Portfolio page); the gains and dividend rates are Settings › Planner's.
+its own (**Fees & tax** on the Portfolio page); the rates, the capital gain's base and the loss rules are in
+[Tax](learn:guide-settings#tax).
 
 ![Settings › Portfolio](img/settings-portfolio.png)
 
 - **Rebalancing plan:** **Smallest trade** (₪1,000) and **Largest fee** (1% of the trade): a planned trade below
-  the one, or whose fee is a larger share, is left out. **Capital gain**: **By the law (the CPI or the dollar)** at
-  first, or **Nominal**; the tax by year uses the same.
+  the one, or whose fee is a larger share, is left out.
 - **Risk:** **VaR level** (95%), and the warnings' thresholds: **One holding above** (20%), **One currency above**
   (70%), **One sector above** (40%), **One holding's share of the VaR above** (30%) and **The five largest together
   above** (60%).
+
+## Tax
+
+Every tax choice in one place: the real portfolio's **Income & tax** tab uses them at once, and the Planner in its
+next run. Everything here is an estimate, not tax advice.
+
+![Settings › Tax](img/settings-tax.png)
+
+- **Rates:** **Gains tax** (25%) and **Dividend tax** (25%). A new Planner plan opens with them; a saved plan keeps
+  its own.
+- **A sale's gain:** **Capital gain** in the real portfolio: **By the law (the CPI or the dollar)** at first, or
+  **Nominal**.
+- **A year's losses:** the **Loss rules**, in one click or rule by rule:
+  - **Strict:** a loss counts against the same year's gains only: no dividend tax comes back and nothing is carried
+    on. Turn off **Set losses against gains** and no loss counts at all: every gain is taxed whole.
+  - **By the law** (at first): Income Tax Circular 10/2025. A loss from abroad is spent first on gains and dividends
+    from abroad, then a loss is set against the year's gains and its dividends taxed in Israel, what an Israeli fund
+    paid out takes no loss, and the rest is carried on.
+  - **Lenient:** the year's losses are one pool against every gain and dividend, an Israeli fund's payouts too. It
+    can show less tax than the law; it is how ChartLab counted before these rules.
+- **The five rules:** **Set losses against gains**, **Losses from abroad go first against income from abroad**, **Set
+  losses against dividends too**, **Also against what Israeli funds paid out** and **Carry the rest to later years**.
+  Changing one makes the mix **Custom**; a rule that depends on another is grey while that one is off.
+- **What they reach:** the tax by year of the real portfolio and of a Planner plan taxed every year (its result says
+  which rules it used). Where no year is closed: the rebalancing plan's tax counts no loss when **Set losses against
+  gains** is off; Withdraw then forgets a month's loss before the next sale, and at each new year when **Carry the
+  rest to later years** is off; a plan taxed once at the end does not change. The rules and their arithmetic:
+  [Tax by year](learn:tax-years).
 
 ## Agents
 

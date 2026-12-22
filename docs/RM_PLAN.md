@@ -1,7 +1,7 @@
-# Phase RM — Real money: decisions on the real portfolio (proposed plan)
+# Phase RM — Real money: decisions on the real portfolio
 
-- Status: **proposed 2026-12-21, not approved.** Nothing here is built or in `ROADMAP.md`. The user picks the
-  additions; the picked rounds then move to the ROADMAP.
+- Status: **approved 2026-12-21, all 12 rounds** (`ROADMAP.md`). RM0 is done (ADR 0215); the next is RM1. Each round
+  asks its questions first.
 - Asked for by the user on 2026-12-21: more research on the proposals recommended the same day (the sale simulator, the
   portfolio's alerts, its stress tests, whether the decisions added value, the tax facts), a full list of additions,
   and a new phase in rounds with a model for each.
@@ -96,6 +96,23 @@ recommended core.
 
 **Beside Phase LK:** RM works in `app/ledger` and the Portfolio page, LK in the expression language and the Watch
 board. They meet in one place: RM4's "speak once, re-arm inside a band" is LK7's hysteresis, so RM4 after LK7 reuses it.
+
+## Answers (2026-12-21, before RM0)
+1. **Past years** in Income & tax: corrected, without the old numbers.
+2. **The Planner** is corrected too; its numbers may move.
+3. **A security nobody classified**: the app's suggestion counts, marked **Not checked**.
+4. **The securities' table** is in the Income & tax tab, sold ones included, with one button that confirms all.
+5. **What an Israeli fund or ETF paid out** takes no loss; the screen says a bank may count otherwise.
+6. **Held:** US shares and ETFs with dividends, and an Israeli company that trades in the US. No foreign fund in Tel
+   Aviv, no paying Israeli ETF.
+7. **A foreign broker that withholds no Israeli tax: yes**, so RM3 stays before 31 January.
+8. **The ROADMAP** takes all 12 rounds.
+9. **Settings › Tax**, a new section, as Phase DEF did: the rates and the capital gain's base move there with their
+   saved values.
+10. **Its form:** a mode (Strict, By the law, Lenient) and a switch per rule; any other mix shows Custom.
+11. **Strict has both meanings, with a switch between them:** at first a loss counts only against the same year's gains;
+    the other is no set-off at all. Lenient is the estimate before RM0.
+12. **The Planner takes the rules from Settings**, and its result says which were used.
 
 ## The arithmetic each round pins to a golden model
 - **The sale's tax (RM1, RM2):** with $Y$ the year's settled tax (`tax.years`), $\text{tax}(s) = Y(\text{year} + s) -

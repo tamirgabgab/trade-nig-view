@@ -146,12 +146,14 @@ every year.
   not a loss). Dividends are taxed when paid and reinvested.
   - **Tax timing:** **Once, when everything is sold** (the default: the gains of all lots netted and taxed at the
     end) or **Every year, as the law does**: each year's sales (the fees', a rebalance's, the tax's own) are taxed
-    on its last month end, a loss is set against the same year's gains, then its dividends, then carried on, and a
+    on its last month end, a loss is set against the same year's gains, then its dividends, then carried on
+    (the order and what counts are [Settings › Tax](learn:guide-settings#tax)'s), and a
     **Tax by year** table shows each year, with its own CSV. The deposits table then has no tax column.
   - **Rebalance to the weights every year (with the tax by year):** sells what grew above its weight and buys what
     fell below it on each year's last month end. Off and disabled while the tax is paid once.
   - **Count a loss as a tax shield:** the simple version, tax = rate × gain even when the gain is negative, so a loss
-    left at the end counts as money. Not the law (a loss saves tax only against later gains); the run says so.
+    left at the end counts as money. Not the law (a loss saves tax only against later gains); the run says so. In a
+    plan taxed every year it adds nothing when Settings › Tax carries no loss on.
   - The rules, their sources and what is left out (the surtax among them): [Tax by year](learn:tax-years). A plan
     taxed every year reaches Compare as it is, and Withdraw takes it after its last year's tax, with the loss it
     carries.

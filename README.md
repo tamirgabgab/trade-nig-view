@@ -107,10 +107,13 @@ user's machine.
   Claude task's model and effort, the longest answer and a monthly budget above which no call goes; every answer's
   estimated cost is kept in `app.db`, the month's spend shows in Settings and under every Claude button. An account
   already started and a board made before keep their numbers.
-- **Settings › Planner** (ADR 0138): a new plan's worlds, seed and block, inflation, taxes, study and provident
+- **Settings › Planner** (ADR 0138): a new plan's worlds, seed and block, inflation, study and provident
   funds and retirement (the forms follow them until a value is typed, with Save as my default and Reset to app
   default; every run says what it used, Compare its seed), the worlds from which a run goes to the background, the
   alert service's checks, cooldown, refresh and history, and the news marks and counts.
+- **Settings › Tax** (ADR 0215): every tax choice in one place: the gains and dividend rates, how a sale's gain is
+  counted, and what a year does with its losses (Strict, By the law, Lenient, or a switch per rule), for the real
+  portfolio's tax by year and for a plan taxed every year.
 - **Settings › Equity** (ADR 0137): a new Equity plan's base, start, ESPP, RSU and Worlds (the tab follows them
   until a value is typed, with Reset inputs, Save as my default and Reset to app default), the assumed CPI after the
   known tax years (every run says which it used), a chart's first Equity compare panel and Sweep, whether a new
@@ -313,6 +316,10 @@ user's machine.
   with their numbers; **Income & tax** the dividends received and announced and an estimated capital-gains tax by
   year with the losses set off, and a loss carried from before the ledger. Fees, exemption and thresholds are in
   the account's Fees & tax dialog and Settings › Portfolio.
+- **The tax by where a loss came from** (RM0, ADR 0215): by the law, a loss from abroad goes first against gains and
+  dividends from abroad, what an Israeli fund paid out takes no loss, and only what is left is carried. **Securities
+  and their issuers** in Income & tax holds each security's kind and its issuer's country (an Israeli company that
+  trades in New York is Israeli), suggested by the app and **Not checked** until you confirm it.
 - **The real portfolio across the app** (XY16, ADR 0197): your real trades as marks on the chart and a dotted
   average-cost line per account that holds the symbol (Settings › Chart, a box per account); a read-only
   **Holdings: <account>** watchlist per account, with **Copy to a new list…**; **Start from my portfolio** in the
@@ -425,8 +432,8 @@ user's machine.
 - A rate and inflation scenario (steps, or a period of history moved to the plan's start) that every reader of the
   CPI and the Bank of Israel rate takes, in every tab, and Compare with and without it.
 - Tax as the law takes it, by choice: each year's sales taxed on its last month end, a loss set against the year's
-  dividends and carried on, the cost indexed "By the law" (the CPI, or USD/ILS for a dollar asset), the tax
-  withheld abroad credited, a yearly rebalance, and a Tax by year table; Compare and Withdraw take the plan as it is.
+  dividends and carried on (the rules of Settings › Tax), the cost indexed "By the law" (the CPI, or USD/ILS for a
+  dollar asset), the tax withheld abroad credited, a yearly rebalance, and a Tax by year table; Compare and Withdraw take the plan as it is.
 - The same deposits in a study fund and an investment provident fund beside the market account, at the same
   prices: 2026's ceilings moved by the CPI on every 1 January (the study fund's frozen in 2025-2027), the funds'
   fees, taxes and ceilings editable, every number with its source.
