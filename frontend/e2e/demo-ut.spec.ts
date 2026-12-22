@@ -181,12 +181,14 @@ test('Phase UT in the order of the screens, dark', async ({ page }) => {
       await page.mouse.down();
       await page.mouse.move(b.x + b.width / 2 - 150, b.y + b.height / 2, { steps: 5 });
       await page.mouse.up();
-      const dragged = (await slider.getAttribute('aria-valuetext')) ?? '';
-      expect(dragged).not.toMatch(/ to 02\/01\/2024$/);
+      // Its right end: a narrower price axis (99.50 after 100.00) shows a bar more on the left.
+      const end = async () => (await slider.getAttribute('aria-valuetext'))?.split(' to ')[1];
+      const dragged = await end();
+      expect(dragged).not.toBe('02/01/2024');
       await page.keyboard.press('Shift+ArrowRight');
       // The replay is a bar further on; the window the box shows has not moved.
       await expect(page.getByRole('button', { name: 'Scroll to the latest bar' })).toBeVisible();
-      expect(await slider.getAttribute('aria-valuetext')).toBe(dragged);
+      expect(await end()).toBe(dragged);
       await page.getByRole('button', { name: 'Scroll to the latest bar' }).click();
       await expect(slider).toHaveAttribute('aria-valuetext', / to 03\/01\/2024$/);
       await page.keyboard.press('Escape');

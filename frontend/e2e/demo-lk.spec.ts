@@ -279,7 +279,7 @@ test('demo LK6: time and order in an expression', async ({ page }) => {
 });
 
 // The e2e backend is shared: the specs after this one, and a retry, see no watcher of these.
-const MADE = new Set([LANES.title, 'Held 5', 'Dip', 'Turn']);
+const MADE = new Set([LANES.title, 'Held 5', 'Dip', 'Turn', 'Late turn']);
 test.afterEach(async ({ page }) => {
   const { alerts } = (await (await page.request.get('/api/alerts')).json()) as {
     alerts: { id: string; title: string }[];
@@ -546,6 +546,71 @@ test('demo LK10: the phase plane', async ({ page }) => {
       await expect(region).toHaveCount(2);
       await side.getByLabel('Trail').selectOption('120 bars');
       await expect(side.locator('[data-trail] line')).toHaveCount(120);
+    },
+  );
+});
+
+test('demo LK11: a memory, a trailing line and a range', async ({ page }) => {
+  await freshStart(page);
+  const input = page.getByRole('textbox', { name: 'Expression', exact: true });
+  const typed = async (text: string, kind: RegExp) => {
+    await input.fill(text);
+    await expect(page.getByText(kind)).toBeVisible();
+    await input.press('Tab');
+    await page.getByRole('dialog').getByRole('button', { name: 'Close', exact: true }).click();
+  };
+  await demoStep(
+    page,
+    '1817',
+    'A latch: on over the SMA 20, off only 3% under it; on a bar with both, the text says who wins',
+    async () => {
+      await addIndicator(page, 'expression', 'Expression');
+      const legend = pane(page, 'Expr');
+      await legend.getByRole('button', { name: /^Edit settings: Expr/ }).click();
+      await input.fill('latch(close > sma(20), close < 0.97 * sma(20), "both")');
+      await expect(page.getByText(/who wins on one bar: "reset", "set", "toggle"/)).toBeVisible();
+      await typed('latch(close > sma(20), close < 0.97 * sma(20))', /True or false/);
+      await expect
+        .poll(() => legendNumber(page, 'Expr latch(close > sma(20), …', 'value'))
+        .toBeLessThanOrEqual(1);
+      expect([0, 1]).toContain(await legendNumber(page, 'Expr latch(close > sma(20), …', 'value'));
+    },
+  );
+  await demoStep(
+    page,
+    '1818',
+    'On the price: 5% under the highest high since the close last went over its SMA 50',
+    async () => {
+      await addIndicator(page, 'expression (on price)', 'Expression (on price)');
+      const line = page.getByRole('button', { name: /^Edit settings: Expr/ }).first();
+      await line.click();
+      await typed('0.95 * highest_since(rose(close > sma(50)), high)', /A price/);
+      await expect(page.getByRole('button', { name: /^Edit settings: Expr 0\.95/ })).toBeVisible();
+    },
+  );
+  await demoStep(
+    page,
+    '1819',
+    'A step that comes 10 to 20 bars after the first: the Watch board says in how many bars it can',
+    async () => {
+      const expr = 'rose(close > sma(20)) then rsi(14) < 10 within 10 to 20 while volume > 0';
+      const filters = { groups: [{ op: 'and', rows: [{ left: { expr } }] }] };
+      const made = await page.request.post('/api/alerts', {
+        data: {
+          symbol: 'AAPL',
+          title: 'Late turn',
+          trigger: 'every',
+          rule: { kind: 'watcher', filters },
+        },
+      });
+      expect(made.ok()).toBe(true);
+      await page.keyboard.press('Alt+Shift+8');
+      await expect(
+        page
+          .getByRole('region', { name: 'Watch board rows' })
+          .getByRole('row')
+          .filter({ hasText: 'Late turn' }),
+      ).toContainText('1 of 2 steps, the next in 4 to 14 bars');
     },
   );
 });

@@ -225,20 +225,34 @@ BAND_RSI = [None, 40.0, 50.0, 60.0, 50.0, 40.0]
 BAND = (None, 1.0, 1.0, 0.0, 0.0, 1.0)
 
 
+#: Up on the third day, down on the sixth; before the first one the state is the chart's own.
+UP, DOWN = "rose(close > sma(50))", "fell(close > sma(50))"
+LATCHED, HIGHEST = f"latch({UP}, {DOWN})", f"highest_since({UP}, high)"
+MEMORY: dict[str, list[float | None]] = {
+    UP: [None, 0.0, 1.0, 0.0, 0.0, 0.0, 0.0],
+    DOWN: [None, 0.0, 0.0, 0.0, 0.0, 1.0, 0.0],
+    "high": [5.0, 6.0, 7.0, 9.0, 8.0, 7.0, 4.0],
+    LATCHED: [0.0, 0.0, 1.0, 1.0, 1.0, 0.0, 0.0],
+    HIGHEST: [3.0, 6.0, 7.0, 9.0, 9.0, 9.0, 9.0],
+}
+
+
 def _compute(
     qqq: tuple[float | None, ...] = (None, 0.9, 1.0),
     mfi: float = 39.83,
     band: tuple[float | None, ...] = BAND,
     rsi: list[float | None] = BAND_RSI,
+    memory: dict[str, list[float | None]] | None = None,
 ) -> Any:
     """``POST /indicators/compute``: AAPL's benchmark lines, none on the others; MFI on oil; the
-    RSI and its band."""
+    RSI and its band; the memories (LK11) and what they read."""
+    expressions = {"rsi(14)": rsi, **MEMORY, **(memory or {})}
 
     def compute(body: Any) -> tuple[int, Any]:
         if body["id"] == "mfi":
             return 200, {"time": ["2020-04-17", "2020-04-20"], "outputs": {"mfi": [45.0, mfi]}}
         if body["id"] == "expr":
-            values = rsi if body["params"]["expression"] == "rsi(14)" else list(band)
+            values = expressions.get(body["params"]["expression"], list(band))
             time = [f"2026-12-{day:02}" for day in range(1, len(values) + 1)]
             return 200, {"time": time, "outputs": {"value": values}}
         if body["id"] == "rotation":
@@ -768,6 +782,7 @@ def test_every_check_passes_on_good_answers() -> None:
         ("1803 [LK10]", "1 of 1 rows on a plane: 1 in the region, 0 blocked by a condition"),
         ("1733 [RM0]", "the tax years add up, every loss set off or carried once; some securities"),
         ("1750 [RM1]", "less the fees and the tax; a holding's tax is the simulator's"),
+        ("1820 [LK11]", "on AAPL are a plain loop's on 6 days, with 2 crosses"),
         ("1812 [RM4]", "2 of 2 rules above, 1 send a message; last daily check: 2026-12-18; 1 th"),
     ],
 )
@@ -1064,6 +1079,30 @@ CASES: list[tuple[str, Change, str, str]] = [
         _set("/indicators/compute", to=_compute(band=(1.0, 0.0, 0.0, 9.0), rsi=[50, 60, 50, 50])),
         "PASS",
         "on 3 days; on 1 of them",
+    ),
+    (
+        "1820 [LK11]",
+        _set("/indicators/compute", to=_compute(memory={LATCHED: [0, 0, 1, 1, 0, 0, 0]})),
+        "FAIL",
+        "the latch on AAPL is not the loop's on 2026-12-05",
+    ),
+    (
+        "1820 [LK11]",
+        _set("/indicators/compute", to=_compute(memory={HIGHEST: [3, 6, 7, 9, 8, 9, 9]})),
+        "FAIL",
+        "highest_since on AAPL is not the loop's on 2026-12-05",
+    ),
+    (
+        "1820 [LK11]",
+        _set("/indicators/compute", to=_compute(memory={UP: [0.0] * 7, DOWN: [0.0] * 7})),
+        "SKIP",
+        "too few daily bars",
+    ),
+    (
+        "1820 [LK11]",
+        _set("/indicators/compute", to=_compute(memory={"high": [1.0, 2.0]})),
+        "FAIL",
+        "not on the same days",
     ),
     ("1756 [LK8]", _set("/board", "rows", to=[]), "SKIP", "no watcher's row was read"),
     ("1756 [LK8]", _set("/board", "rows", 1, "needed", to=0), "FAIL", "needed and groups"),

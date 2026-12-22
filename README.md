@@ -603,11 +603,13 @@ user's machine.
 - Expressions (NT3, ADR 0166): your own mathematics in one line, `sma(20) > sma(50) and rising(sma(20), 5)`, over
   prices, volume, any indicator with its parameters and time, with lag, change, pct, mean, std, zscore, highest,
   lowest, slope, rising, falling, crosses and more, and time and order (LK6, ADR 0215): `rsi(14) < 30 then
-  cross_above(close, sma(20)) within 5`, `within`, `count`, `bars_since`, `if`, `percentile_rank`, `sign`, `clip`; gates with memory (LK7, ADR 0217):
-  `at_least(2, a, b, c)`, `score(a, 2, b, 1) >= 2`, `schmitt(rsi(14), 30, 35)`, `held(c, 5)`; read by ChartLab's own grammar (never run as code), checked as you
-  type with the column of a mistake. A row of the screener or a watcher can be one true/false expression or compare
-  one; a full editor completes names and keeps saved expressions (`$trend`); **Expression** and **Expression (on
-  price)** draw one on the chart. A Python strategy of `strategies/` can be a watcher: it tells you when its long or
+  cross_above(close, sma(20)) within 5`, `within`, `count`, `bars_since`, `if`, `percentile_rank`, `sign`, `clip`; gates with memory (LK7,
+  ADR 0217): `at_least(2, a, b, c)`, `score(a, 2, b, 1) >= 2`, `schmitt(rsi(14), 30, 35)`, `held(c, 5)`; memory and
+  events (LK11, ADR 0229): `latch(set, reset)`, `toggle`, `value_when(c, close)`, `highest_since`, `count_since`,
+  `rose`, `within 3 to 10` and `while c`; read by ChartLab's own grammar (never run as code), checked as you type with
+  the column of a mistake. A row of the screener or a watcher can be one true/false expression or compare one; a full
+  editor completes names and keeps saved expressions (`$trend`); **Expression** and **Expression (on price)** draw one
+  on the chart. A Python strategy of `strategies/` can be a watcher: it tells you when its long or
   short entry is met on a closed bar.
 - Follow-ups (NT4, ADR 0167): "was the alert right?" Every firing of a watcher (and of a price or indicator alert
   given a plan) is followed as a paper shadow trade of one unit: in at the next bar's open (a price alert: the next
