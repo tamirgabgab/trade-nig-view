@@ -165,14 +165,13 @@ function Result({ sale, accounts }: { sale: LedgerSale; accounts: ReadonlyMap<nu
     ['Of it, dividend tax no longer returned', (t) => t.dividends],
     ['Of it, the surtax', (t) => t.surtax ?? 0],
   ];
-  const used = parts.filter(([, part]) => years.some((t) => part(t) !== 0));
+  const split = years.some((t) => t.dividends !== 0 || (t.surtax ?? 0) !== 0);
+  const used = parts.filter(([, part]) => split && years.some((t) => part(t) !== 0));
   const lines: readonly (readonly [string, (t: LedgerSaleTax) => string])[] = [
     ['Proceeds', () => ils(sale.gross_ils)],
     ['Fee', () => ils(sale.fee_ils)],
     ['Tax it adds', (t) => owed(t.tax)],
-    ...(used.length > 1 ? used : []).map(
-      ([label, part]) => [label, (t: LedgerSaleTax) => owed(part(t))] as const,
-    ),
+    ...used.map(([label, part]) => [label, (t: LedgerSaleTax) => owed(part(t))] as const),
     ['What stays', (t) => ils(t.net)],
     ['Loss left to carry on', (t) => ils(t.carried_out)],
   ];
