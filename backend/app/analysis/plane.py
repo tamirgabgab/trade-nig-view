@@ -46,10 +46,21 @@ import numpy as np
 
 from app.analysis.board import compiled_part, group_join, read_rule
 from app.analysis.conditions import operand_series
-from app.analysis.expr import Binary, Call, Name, Node, Num, Unary, parse, text_of
+from app.analysis.expr import (
+    Binary,
+    Call,
+    ExpressionError,
+    Name,
+    Node,
+    Num,
+    Unary,
+    parse,
+    text_of,
+)
 from app.analysis.expr_eval import (
     BARS_SINCE,
     ELEMENTWISE,
+    Compiled,
     Context,
     compile_node,
     lag,
@@ -159,12 +170,14 @@ class Reader:
 
     def settled(self, node: Node) -> Node:
         """``node`` with each number in it as it was first written (module docstring): the same
-        numbers have the same text."""
+        numbers have the same text. One with no value yet is known by its own text alone."""
         if parts := parts_of(node):
             return rebuilt(node, [self.settled(p) for p in parts])
         if isinstance(node, Num):
             return node
         values, _ = self.series(node)
+        if not np.isfinite(values).any():
+            return node
         return self.seen.setdefault(
             np.where(np.isnan(values), np.nan, values + 0.0).tobytes(), node
         )
@@ -287,6 +300,7 @@ def read(
     ``interval``: the one its expressions are compiled for."""
     reader = Reader(inputs.ctx, interval, window)
     fields_at = len(inputs.outputs) - 1
+    names: dict[str, object] = {}  # the indicator that each name stands for
 
     def number(o: ScreenOperand) -> Node | None:
         if o.expr is not None:
@@ -297,11 +311,11 @@ def read(
             return None
         label = named = operand_label(o, filters, inputs.specs, inputs.params)
         values = operand_series(operand(o, fields_at), frame, inputs.outputs)
+        n = o.indicator
+        own = None if n is None else (filters.indicators[n].interval, inputs.params[n])
         # An RSI of the close and one of the high have the same name.
         for k in count(2):
-            if named not in reader.forms or np.array_equal(
-                reader.forms[named][0], values, equal_nan=True
-            ):
+            if names.setdefault(named, own) == own:
                 break
             named = f"{label} ({k})"
         reader.forms[named] = values, operand_kind(o, inputs.specs, inputs.exprs)
@@ -380,12 +394,18 @@ def reads_axis(node: Node) -> bool:
     return isinstance(node, Name) or any(reads_axis(p) for p in parts_of(node))
 
 
-def on_axes(
-    leaf: Leaf, axes: Mapping[str, Name], now: Now
-) -> tuple[Node, dict[str, tuple[float, Kind]]] | None:
-    """What a condition compares on the plane, and the numbers fixed beside the axes: the form
-    with the fewest of them. None: it reads no axis (or a number it needs is missing)."""
-    best: tuple[Node, dict[str, tuple[float, Kind]]] | None = None
+class Spot(NamedTuple):
+    """A condition on the plane."""
+
+    node: Node  # what it compares there
+    fixed: dict[str, tuple[float, Kind]]  # the numbers beside the axes
+    truths: Compiled
+
+
+def on_axes(leaf: Leaf, axes: Mapping[str, Name], now: Now) -> Spot | None:
+    """A condition on the plane, in the form with the fewest numbers fixed. None: it is held (it
+    reads no axis, a number it needs is missing, or it means nothing with these numbers)."""
+    best: Spot | None = None
     for form in leaf.forms:
         fixed: dict[str, tuple[float, Kind]] = {}
 
@@ -396,8 +416,12 @@ def on_axes(
         node = placed(form, axes, fix)
         if not reads_axis(node) or not np.isfinite([v for v, _ in fixed.values()]).all():
             continue
-        if best is None or len(fixed) < len(best[1]):
-            best = node, fixed
+        try:
+            truths = compile_node(node, Interval.MIN1)
+        except ExpressionError:  # e.g. clip's bounds: as series they may cross, as numbers not
+            continue
+        if best is None or len(fixed) < len(best.fixed):
+            best = Spot(node, fixed, truths)
     return best
 
 
@@ -457,7 +481,7 @@ def region(rule: Rule, x: Quantity, y: Quantity) -> Region:
     lines: dict[str, list[float]] = {ACROSS.name: [], UP.name: []}
     straight = True
     for spot in spots:
-        line = None if spot is None else line_of(spot[0])
+        line = None if spot is None else line_of(spot.node)
         if line is not None:
             lines[line[0].name].append(line[1])
         straight = straight and (spot is None or line is not None)
@@ -473,7 +497,7 @@ def region(rule: Rule, x: Quantity, y: Quantity) -> Region:
         BarFrame.from_columns(np.arange(cells), flat, up.ravel(), flat, flat), lambda _id, _raw: {}
     )
     truths = [
-        np.full(cells, leaf.met) if spot is None else compile_node(spot[0], Interval.MIN1)(ctx)
+        np.full(cells, leaf.met) if spot is None else spot.truths(ctx)
         for leaf, spot in zip(rule.leaves, spots, strict=True)
     ]
 
@@ -501,5 +525,5 @@ def region(rule: Rule, x: Quantity, y: Quantity) -> Region:
             for k, (leaf, spot) in enumerate(zip(rule.leaves, spots, strict=True))
             if spot is None
         ],
-        {text: v for spot in spots if spot is not None for text, v in spot[1].items()},
+        {text: v for spot in spots if spot is not None for text, v in spot.fixed.items()},
     )

@@ -50,8 +50,7 @@ interface PlaneState {
   pair: PlanePair;
   trail: Trail;
   show: (target: PlaneTarget) => void;
-  /** Put number `place` on an axis; the one on the other axis already: the two change places. */
-  pick: (axis: 0 | 1, place: number) => void;
+  setAxes: (axes: readonly [number, number]) => void;
   setPair: (change: Partial<PlanePair>) => void;
   setTrail: (trail: Trail) => void;
 }
@@ -65,10 +64,8 @@ export const usePlaneStore = create<PlaneState>()((set) => ({
   show: (target) => {
     set({ target, axes: [0, 1] });
   },
-  pick: (axis, place) => {
-    set(({ axes: [x, y] }) => ({
-      axes: axis === 0 ? [place, place === y ? x : y] : [place === x ? y : x, place],
-    }));
+  setAxes: (axes) => {
+    set({ axes });
   },
   setPair: (change) => {
     set((s) => ({ pair: { ...s.pair, ...change } }));

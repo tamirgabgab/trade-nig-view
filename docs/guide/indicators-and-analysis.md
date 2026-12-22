@@ -862,7 +862,8 @@ the shaded region is where the rule is true, and the trail shows whether the las
   else stayed as it is. The conditions that stayed are listed under **Held as on the last bar**, and a number that was
   kept is told with its value. When nothing is shaded, the condition that prevents it is marked **blocks**.
 - **How to use it:** look for the trail heading into the region, and at how fast; then read the list under the picture
-  for what else must hold. [Replay](learn:guide-chart#bar-replay) plays the trail bar by bar.
+  for what else must hold. [Replay](learn:guide-chart#bar-replay) moves the trail with the chart; a fast replay
+  over a long history of minute bars may pass over some of its bars.
 
 What it does not tell you:
 - The region belongs to the last bar. An earlier bar may be true outside it, or not true inside it, because its other

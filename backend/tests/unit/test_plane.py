@@ -229,6 +229,34 @@ def test_two_indicators_of_one_name_are_two_axes() -> None:
     assert [q.values[-1] for q in rule.quantities] == [close, first]
 
 
+def test_two_numbers_with_no_value_yet_stay_two() -> None:
+    text = f"close > sma(100) and close > sma(150) and {RSI} < 60"
+    short = walk().take(slice(0, 81))
+    rule = pair("sma(100)", "sma(150)", text, context(short), Interval.D1, slice(30, 81))
+    assert [q.key for q in rule.quantities] == ["sma(100)", "sma(150)"]
+    rows = one(text_row(text))
+    labels = [q.label for q in rule_at(rows, short, 80).quantities]
+    assert labels == ["close vs sma(100)", "close vs sma(150)", "rsi(7)"]
+
+
+@pytest.mark.parametrize(
+    "row",
+    [
+        text_row("clip(close, high, low) > 100"),  # its bounds cross
+        FilterRow(left=ScreenOperand(expr="close > open"), op="gt", right=ScreenOperand(value=0.5)),
+    ],
+)
+def test_a_condition_that_means_nothing_with_the_other_numbers_fixed_is_held(
+    row: FilterRow,
+) -> None:
+    frame = walk()
+    rule = rule_at(one(text_row(f"close > 1 and {RSI} < 99"), row), frame, 80)
+    close = next(q for q in rule.quantities if q.label == "close")
+    rsi = next(q for q in rule.quantities if q.label == RSI)
+    ((held, _),) = region(rule, close, rsi).held
+    assert held is rule.leaves[-1]
+
+
 def test_two_numbers_with_no_rule_and_a_number_in_its_warm_up_shade_nothing() -> None:
     frame = walk()
     alone = pair("close", RSI, None, context(frame), Interval.D1, slice(0, 81))

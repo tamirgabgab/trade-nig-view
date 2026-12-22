@@ -11,6 +11,7 @@ import pytest
 from fastapi.testclient import TestClient
 
 from app.data.alerts import AlertService
+from app.data.bar_service import BarsResult
 from tests.api.test_lanes import DEEP, at, clock, service, watcher
 from tests.api.test_watchers import (
     _after_close,  # pyright: ignore[reportPrivateUsage]
@@ -34,6 +35,10 @@ def refused(client: TestClient, of: dict[str, Any], **more: Any) -> str:
     got = client.post("/api/plane", json={"symbol": "AAPL", "of": of, **more})
     assert got.status_code == 422, got.text
     return got.json()["detail"]
+
+
+def _day(result: BarsResult, i: int) -> str:
+    return datetime.fromtimestamp(int(result.frame.time[i]), UTC).date().isoformat()
 
 
 def shaded(p: dict[str, Any]) -> bool:
@@ -68,11 +73,9 @@ def test_a_watchers_plane_stands_at_its_last_closed_bar_and_agrees_with_the_boar
         seen.add(met)
     assert seen == {True, False}
     assert made is not None
-    # The places picked, and those an edited rule has no longer.
+    # The places picked.
     other = plane(e2e_client, watcher(made), x=3, y=4)
     assert (other["x"]["label"], other["y"]["label"]) == ("rsi(7)", "Price vs open")
-    gone = plane(e2e_client, watcher(made), x=9, y=2)
-    assert (gone["x"]["label"], gone["y"]["label"]) == ("Price vs SMA 20", "Price vs sma(10)")
 
 
 def test_a_pair_reads_the_charts_bars_with_a_condition_or_none(e2e_client: TestClient) -> None:
@@ -107,6 +110,43 @@ def test_a_replays_cursor_is_the_last_bar(e2e_client: TestClient) -> None:
     for bar, known in ((opened, whole["time"][-41]), (opened + 6 * 3600, day)):
         got = plane(e2e_client, PAIR, at={"time": bar, "interval": "1h"})
         assert got["time"][-1] == known
+
+
+@pytest.mark.usefixtures("at")
+def test_a_replays_newest_bar_is_read_only_once_it_has_closed(
+    e2e_client: TestClient, clock: list[float]
+) -> None:
+    result = _daily(e2e_client)
+    k = 3000
+    clock[0] = _after_close(result, k) - 7200  # an hour before it closes
+    replayed = plane(e2e_client, PAIR, at={"time": int(result.frame.time[k]), "interval": "1D"})
+    assert replayed["time"] == plane(e2e_client, PAIR)["time"]
+    assert replayed["time"][-1] == _day(result, k - 1)
+
+
+@pytest.mark.usefixtures("at", "service")
+def test_a_replays_clock_is_the_rules(e2e_client: TestClient, clock: list[float]) -> None:
+    result = _daily(e2e_client)
+    clock[0] = _after_close(result, 3060)
+    rows = [
+        {"left": {"field": "age_days"}, "op": "lt", "right": {"value": 5}},
+        {"left": {"expr": "rsi(14) < 99 and close > 0"}},
+    ]
+    made = _watch(e2e_client, filters={"indicators": [], "groups": [{"op": "and", "rows": rows}]})
+    # A bar is as old as it was on that day, not as it is now.
+    got = plane(
+        e2e_client, watcher(made), at={"time": int(result.frame.time[3000]), "interval": "1D"}
+    )
+    assert got["time"][-1] == _day(result, 3000)
+    assert got["met"][-1] == "1"
+    assert shaded(got)
+
+
+def test_a_rule_that_lost_a_number_shows_its_first_two(e2e_client: TestClient) -> None:
+    of = {"kind": "expression", "text": "rsi(14) < 40 and close > 1", "interval": "1D"}
+    for x, y in ((2, 0), (1, 2), (9, 2)):
+        got = plane(e2e_client, of, x=x, y=y)
+        assert [got["x"]["label"], got["y"]["label"]] == ["rsi(14)", "close"]
 
 
 def test_an_expression_indicators_rule_and_intraday_bars(e2e_client: TestClient) -> None:

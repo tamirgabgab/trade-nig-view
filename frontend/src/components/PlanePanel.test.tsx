@@ -177,13 +177,75 @@ describe('PlanePanel (LK10)', () => {
     usePlaneStore.getState().show({ kind: 'expression', uid: 'e1' });
     renderWithQuery(<PlanePanel />);
     await screen.findByRole('img', { name: /across/ });
-    expect(asked[0]?.of).toMatchObject({ kind: 'expression', text: 'close > 5', interval: '1D' });
+    // The chart shows the extended hours, but daily bars have none.
+    expect(asked[0]?.of).toMatchObject({
+      kind: 'expression',
+      text: 'close > 5',
+      interval: '1D',
+      extended: false,
+    });
     expect(show()).toHaveDisplayValue('close > 5');
     act(() => {
       useIndicatorStore.setState({ instances: [] });
     });
     expect(screen.getByRole('alert')).toHaveTextContent('This expression is not on the chart.');
     expect(screen.queryByRole('img')).not.toBeInTheDocument();
+  });
+
+  it('goes back to the first two numbers of a rule that lost the ones picked', async () => {
+    const user = setUp();
+    usePlaneStore.setState({ target: { kind: 'watcher', alertId: 'w1' }, axes: [9, 0] });
+    renderWithQuery(<PlanePanel />);
+    await waitFor(() => {
+      expect(across()).toHaveDisplayValue('RSI 14 RSI');
+    });
+    expect(up()).toHaveDisplayValue('Price vs SMA 20');
+    await user.selectOptions(up(), 'RSI 14 RSI'); // it is across: the two change places
+    await waitFor(() => {
+      expect(asked.at(-1)).toMatchObject({ x: 1, y: 0 });
+    });
+  });
+
+  it('asks for a replay’s next bar once the one before is answered', async () => {
+    setUp();
+    const waiting: (() => void)[] = [];
+    stubApi({
+      '/api/alerts': { body: alertsBody(1, [], []) },
+      '/api/expressions': { body: { expressions: [], functions: [], names: [] } },
+      '/api/plane': (_url, init) => {
+        const body = JSON.parse(init?.body as string) as PlaneBody;
+        asked.push(body);
+        return new Promise((done) => {
+          waiting.push(() => {
+            done(jsonResponse(answer(body)));
+          });
+        });
+      },
+    });
+    const HOUR = 3600;
+    useReplayStore.setState({ mode: 'on', symbol: 'AAPL', cursor: HOUR });
+    renderWithQuery(<PlanePanel />);
+    await waitFor(() => {
+      expect(asked).toHaveLength(1);
+    });
+    for (const cursor of [2 * HOUR, 3 * HOUR, 4 * HOUR]) {
+      act(() => {
+        useReplayStore.setState({ cursor });
+      });
+    }
+    expect(asked).toHaveLength(1);
+    waiting[0]?.();
+    await waitFor(() => {
+      expect(asked.map((b) => b.at?.time)).toEqual([HOUR, 4 * HOUR]);
+    });
+    expect(screen.getByRole('img', { name: /across/ })).toBeInTheDocument();
+    // Another rule does not wait.
+    act(() => {
+      usePlaneStore.getState().setPair({ x: 'close' });
+    });
+    await waitFor(() => {
+      expect(asked).toHaveLength(3);
+    });
   });
 
   it('ends at the bar of a replay of this symbol', async () => {

@@ -1047,6 +1047,12 @@ CASES: list[tuple[str, Change, str, str]] = [
     ),
     ("1756 [LK8]", _set("/board", "rows", 0, "deciding", to=0), "FAIL", "holds and a condition"),
     ("1803 [LK10]", _set("/board", "rows", to=[]), "SKIP", "no watcher's row was read"),
+    (
+        "1803 [LK10]",
+        _set("/board", "rows", 0, "conditions", to=[{"label": "Age (days) < 5.00", "met": True}]),
+        "SKIP",
+        "no watcher's row was read",
+    ),
     ("1803 [LK10]", _set("/plane", "met", to="00"), "FAIL", "verdict is not the board's"),
     ("1803 [LK10]", _set("/plane", "region", to=[]), "FAIL", "disagree on the last bar"),
     ("1803 [LK10]", _set("/plane", to=(422, {})), "PASS", "0 of 1 rows on a plane"),

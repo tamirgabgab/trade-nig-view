@@ -1269,8 +1269,13 @@ def _logic_analyzer(api: Api) -> str:
 
 def _phase_plane(api: Api) -> str:
     """The phase plane (LK10) on the Watch board's rows: the last bar's point is in the shaded
-    region when the board says that the rule holds, and only then."""
-    rows = [r for r in api.get("/board")["rows"] if r["groups"] and r["bar"] is not None]
+    region when the board says that the rule holds, and only then. A rule by the age of its bar is
+    left out: the board read it at the check, the plane at the bar."""
+    rows = [
+        r
+        for r in api.get("/board")["rows"]
+        if r["groups"] and r["bar"] is not None and "Age (days)" not in str(r["conditions"])
+    ]
     if not rows:
         raise Skip("no watcher's row was read since the update: open the Watch board after a check")
     drawn = inside = blocked = 0

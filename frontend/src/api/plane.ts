@@ -1,4 +1,5 @@
 import { useQuery } from '@tanstack/react-query';
+import { useState } from 'react';
 
 import { apiPost, checked, type Schemas } from './client.ts';
 
@@ -13,20 +14,31 @@ export type PlaneBody = Schemas['PlaneRequest'];
 /** A closed bar brings a new point without a new bar on the chart. */
 const REFRESH_MS = 60_000;
 
-/** The plane of `body` (null: nothing asked); `live` false (a replay): not read again. */
+/** Two bodies ask the same of the same rule, a replay's step apart. */
+const stepApart = (a: PlaneBody | null, b: PlaneBody | null) =>
+  a !== null &&
+  b !== null &&
+  JSON.stringify({ ...a, at: null }) === JSON.stringify({ ...b, at: null });
+
+/**
+ * The plane of `body` (null: nothing asked); `live` false (a replay): not read again. A replay
+ * plays faster than a plane is read on a long history, so its next step waits for the answer of the
+ * one before.
+ */
 export function usePlane(body: PlaneBody | null, live: boolean) {
-  return useQuery({
-    queryKey: ['plane', body],
+  const [asked, setAsked] = useState(body);
+  const query = useQuery({
+    queryKey: ['plane', asked],
     queryFn: ({ signal }) =>
-      apiPost('/plane', body, (got) => checked(got, 'x', 'phase plane') as Plane, { signal }),
-    enabled: body !== null,
+      apiPost('/plane', asked, (got) => checked(got, 'x', 'phase plane') as Plane, { signal }),
+    enabled: asked !== null,
     // Other axes, a new bar or a replay's step keep the plane on screen until the new one is in.
-    placeholderData: (previous, query) => {
-      const asked = query?.queryKey[1] as PlaneBody | null | undefined;
-      return asked != null &&
-        body !== null &&
-        asked.symbol === body.symbol &&
-        JSON.stringify(asked.of) === JSON.stringify(body.of)
+    placeholderData: (previous, before) => {
+      const old = before?.queryKey[1] as PlaneBody | null | undefined;
+      return old != null &&
+        asked !== null &&
+        old.symbol === asked.symbol &&
+        JSON.stringify(old.of) === JSON.stringify(asked.of)
         ? previous
         : undefined;
     },
@@ -34,4 +46,11 @@ export function usePlane(body: PlaneBody | null, live: boolean) {
     refetchInterval: live ? REFRESH_MS : false,
     retry: 1,
   });
+  if (
+    JSON.stringify(asked) !== JSON.stringify(body) &&
+    !(query.isFetching && stepApart(asked, body))
+  ) {
+    setAsked(body);
+  }
+  return query;
 }

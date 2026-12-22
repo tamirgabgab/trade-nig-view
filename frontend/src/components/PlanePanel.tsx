@@ -109,7 +109,7 @@ export function PlanePanel() {
   const data = useChartDataStore((s) => s.data);
   const series = data?.series ?? null;
   const decimals = data?.decimals ?? 2;
-  const { target, axes, pair, trail, show, pick, setPair, setTrail } = usePlaneStore();
+  const { target, axes, pair, trail, show, setAxes, setPair, setTrail } = usePlaneStore();
   const alerts = useAlerts().data;
   const instances = useIndicatorStore((s) => s.instances);
   // A ready pair clears what was typed and not set, too.
@@ -138,6 +138,7 @@ export function PlanePanel() {
       transform: series.transform,
     };
     const param = (name: string) => String(expression?.params[name] ?? 'auto');
+    const own = expression?.interval ?? series.interval; // its own longer one (LP8)
     if (target.kind === 'watcher' && watcher === undefined) return null; // the alerts are loading
     return {
       symbol: series.symbol,
@@ -151,7 +152,9 @@ export function PlanePanel() {
                 calendar: param('calendar'),
                 zone: param('zone'),
                 ...bars,
-                interval: expression?.interval ?? series.interval, // its own longer one (LP8)
+                interval: own,
+                // Extended hours are the chart's bars': longer ones have none.
+                extended: bars.extended && own === series.interval,
               }
             : {
                 kind: 'pair',
@@ -179,16 +182,20 @@ export function PlanePanel() {
       ? error?.message
       : undefined; // a refresh that failed keeps the plane
 
+  // An edited rule may have fewer numbers than when these were picked: then its first two, as the
+  // server reads it.
+  const [x, y] = Math.max(...axes) < (plane?.quantities.length ?? 0) ? axes : ([0, 1] as const);
   const axis = (at: 0 | 1, label: string) => {
-    const now = plane === undefined ? undefined : at === 0 ? plane.x.label : plane.y.label;
     return (
       <label className={forecast.field}>
         {label}
         <select
-          value={plane?.quantities.indexOf(now ?? '') ?? ''}
+          value={plane === undefined ? '' : at === 0 ? x : y}
           disabled={plane === undefined}
           onChange={(event) => {
-            pick(at, Number(event.target.value));
+            const k = Number(event.target.value);
+            // The number on the other axis already: the two change places.
+            setAxes(at === 0 ? [k, k === y ? x : y] : [k === x ? y : x, k]);
           }}
         >
           {plane?.quantities.map((q, i) => (

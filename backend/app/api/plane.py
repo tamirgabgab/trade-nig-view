@@ -6,14 +6,14 @@ A watcher's rule and an Expression indicator's are read as the Logic analyzer re
 of the numbers they compare. A **pair** is any two numbers of the expression language on the
 chart's bars, with a true/false text of its own for the region or none.
 
-The plane stands at the last closed bar, or at the last one closed when a replay's bar closes
-(``at``, of any interval: a daily watcher on an hourly replay knows the day before). Its points
-are the ``bars`` up to it, read off the whole history. Read only.
+The plane stands at the last closed bar. In a replay it stands at the last one closed when the
+replay's bar closes (``at``, of any interval: a daily watcher on an hourly replay knows the day
+before), and that is the clock of the rule's ``Age (days)`` too. Its points are the ``bars`` up to
+it, read off the whole history. Read only.
 """
 
 from __future__ import annotations
 
-from datetime import UTC, datetime
 from http import HTTPStatus
 from typing import Annotated, Literal
 
@@ -29,7 +29,7 @@ from app.api.deps import get_alerts, get_bar_service, get_universe
 from app.api.lanes import ChartBars, ExpressionLanes, WatcherLanes
 from app.api.screens import SECTORS, sector_index
 from app.api.strategies import bar_times
-from app.backtest.market import close_times, last_closed
+from app.backtest.market import close_times
 from app.data.alerts import AlertService
 from app.data.bar_service import BarService, BarsResult
 from app.data.universe import Universe
@@ -130,15 +130,14 @@ def phase_plane(
 ) -> PlaneResponse:
     """Two of a rule's numbers against each other, and where it is true (module docstring)."""
     clock = lanes.now()
+    if body.at is not None:  # a replay's newest bar may close later than now
+        info = service.resolve(body.symbol)
+        closes = close_times(np.array([body.at.time]), body.at.interval, info)
+        clock = min(clock, float(closes[0]))
 
     def window(result: BarsResult) -> slice:
-        times, interval, info = result.frame.time, result.interval, result.symbol
-        if body.at is None:
-            at = last_closed(times, interval, info, datetime.fromtimestamp(clock, UTC))
-        else:
-            end = close_times(np.array([body.at.time]), body.at.interval, info)
-            closes = close_times(times, interval, info)
-            at = int(np.searchsorted(closes, end, side="right")[0]) - 1
+        closes = close_times(result.frame.time, result.interval, result.symbol)
+        at = int(np.searchsorted(closes, clock, side="right")) - 1
         if at < 1:
             raise PlaneError("Two closed bars at least are needed")
         return slice(max(at + 1 - body.bars, 0), at + 1)
@@ -166,9 +165,9 @@ def phase_plane(
         )
         if not rule.quantities:
             raise PlaneError("This rule compares no numbers that the plane can put on an axis")
-        # An edited rule may have fewer numbers than when these were picked.
-        places = [k if k < len(rule.quantities) else d for k, d in ((body.x, 0), (body.y, 1))]
-        x, y = (rule.quantities[k] for k in places)
+        # An edited rule may have fewer numbers than when these were picked: then its first two.
+        picked = (body.x, body.y) if max(body.x, body.y) < len(rule.quantities) else (0, 1)
+        x, y = (rule.quantities[k] for k in picked)
     if x.key == y.key:
         raise PlaneError("Pick two different numbers: both axes show the same one")
     found = plane.region(rule, x, y)
