@@ -22,7 +22,7 @@ rounded, so one block there is also one set of numbers behind it.
 **The text** is a line a row of the rule (an expression alone: one line). A gate of a form stands on
 all the lines that it joins.
 
-**A draft** (LK13, ADR 0236) is an expression being edited: a text that may have empty pins, a line
+**A draft** (LK13, ADR 0237) is an expression being edited: a text that may have empty pins, a line
 for each loose part (what is drawn and not wired to the rule), a Result block that the whole goes
 into, and with each block what can be changed in it (``Block.edit``); ``schematic_edit`` changes it.
 """

@@ -53,13 +53,14 @@ def test_a_rule_built_from_nothing() -> None:
 
 def test_a_block_taken_out_leaves_an_empty_pin_and_its_inputs_loose() -> None:
     got = do(["held(rsi(14) < 30, 5) and close > open"], "remove", "held(rsi(14) < 30, 5)")
-    assert got == (["_truth1 and close > open", "rsi(14) < 30"], False, None)
+    assert (got.texts, got.whole) == (["_truth1 and close > open", "rsi(14) < 30"], False)
+    assert shown(got) == "_ and close > open"  # its empty input is the next thing to fill
     got = do(got.texts, "wire", "_ and close > open", pin=0, source="rsi(14) < 30")
     assert got.texts == ["rsi(14) < 30 and close > open"]
     assert shown(got) == "rsi(14) < 30 and close > open"
     # A loose part is taken out whole, block by block.
     got = do(["close > open", "abs(close)"], "remove", "abs(close)")
-    assert got.texts == ["close > open", "close"]
+    assert (got.texts, got.block) == (["close > open", "close"], None)
     assert do(got.texts, "remove", "close").texts != ["close > open"]
 
 

@@ -11,7 +11,7 @@ its saved expressions as ``$name``, and with no symbol it is drawn with no value
 at the last one of the rule's that has closed by its close (a daily rule on an hourly chart knows
 the day before). Read only.
 
-A **draft** (LK13, ADR 0236) is an expression being edited in the drawing: its text may have empty
+A **draft** (LK13, ADR 0237) is an expression being edited in the drawing: its text may have empty
 pins, and ``draft`` lists its loose parts. ``POST /api/schematic/edit`` makes one change and answers
 the texts after it, or why it cannot be made; ``GET /api/schematic/blocks`` lists what can be added.
 Neither keeps anything: what is edited is saved as every other text is, once it is whole.

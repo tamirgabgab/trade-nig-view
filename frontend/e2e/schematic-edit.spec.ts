@@ -3,7 +3,7 @@ import { expect, type Locator, type Page, test } from '@playwright/test';
 import { expectAccessible, freshStart, openTab } from './fixtures.ts';
 import { LANES } from './guideWalk.ts';
 
-// LK13 (ADR 0236): an expression is changed as a drawing, and its text follows.
+// LK13 (ADR 0237): an expression is changed as a drawing, and its text follows.
 
 /** An Expression indicator on the chart, with its full editor open on `text`. */
 async function openEditor(page: Page, text: string) {

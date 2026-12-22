@@ -1,4 +1,4 @@
-"""What the blocks of an edited schematic are made of (LK13, ADR 0236): the names of their
+"""What the blocks of an edited schematic are made of (LK13, ADR 0237): the names of their
 parameters, the ones left out with their defaults, what a block can be changed to, and the list a
 new block is picked from.
 

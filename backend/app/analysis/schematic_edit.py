@@ -1,4 +1,4 @@
-"""The changes to a drawn expression (LK13, ADR 0236): a block added, removed, wired or changed, and
+"""The changes to a drawn expression (LK13, ADR 0237): a block added, removed, wired or changed, and
 the expression written again.
 
 **A draft is its texts:** the expression's own and one for each loose part, with ``_number`` and
@@ -220,13 +220,17 @@ class _Drawing:
         self.keep([before.block])
         return e.block if e.text is None or pin.block is None else pin.block
 
-    def remove(self, e: Remove) -> None:
+    def remove(self, e: Remove) -> int | None:
+        """Marks the block that read it, whose input is empty now."""
         b = self.at(e.block)
         if b.op == RESULT:
             raise SchematicEditError("The result stays: change what comes into it")
+        reads = (i for i, x in enumerate(self.blocks) if any(p.block == e.block for p in x.pins))
+        reader = next(reads, None)
         self.replace(e.block, Pin(read=True))
         self.loose = [x for x in self.loose if x != e.block]
         self.keep(p.block for p in b.pins)
+        return reader
 
     def replace(self, block: int, by: Pin) -> None:
         """``by`` wherever ``block`` is read."""
