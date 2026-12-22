@@ -33,6 +33,7 @@ from app.macro.service import MacroService
 from app.models.bars import Interval
 from app.models.settings import GUARD_RULES, AppSettings, GuardRule, PortfolioSettings
 from app.planner.deposits import EPOCH
+from app.planner.rates_path import today_rate
 from app.storage.ledger import LedgerStore
 
 router = APIRouter(prefix="/ledger", tags=["ledger"])
@@ -274,7 +275,7 @@ def _idle_cash(today: Today, macro: MacroService) -> LedgerIdleCash:
     usd = sum(p.value for p in cash if p.currency == "USD")
     total = sum(p.value for p in lines)
     try:
-        rate = float(macro.get("boi_rate").data.values[-1]) / 100
+        rate = today_rate(macro)
     except DataUnavailableError:
         rate = None
     return LedgerIdleCash(
