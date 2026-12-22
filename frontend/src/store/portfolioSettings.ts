@@ -2,8 +2,8 @@ import { isRecord, type Schemas } from '../api/client.ts';
 
 /**
  * Settings › Portfolio (XY14 and XY15, ADR 0194): the real portfolio's smallest trade and the
- * largest fee share a planned trade may pay, the capital gain's base (by the law or nominal,
- * shown in Settings › Tax), the VaR's level, and the warnings' thresholds. Every number is a percent but the shekels.
+ * largest fee share a planned trade may pay, the capital gain's base (by the law or nominal) and
+ * the yearly income for the surtax (both shown in Settings › Tax), the VaR's level, and the warnings' thresholds. Every number is a percent but the shekels.
  */
 export type PortfolioSettings = Required<Schemas['PortfolioSettings']>;
 export type TaxBase = PortfolioSettings['tax_base'];
@@ -13,6 +13,7 @@ export const PORTFOLIO_DEFAULTS: PortfolioSettings = {
   min_trade_ils: 1000,
   max_fee_pct: 1,
   tax_base: 'law',
+  yearly_income_ils: 0,
   var_level_pct: 95,
   warn_holding_pct: 20,
   warn_currency_pct: 70,
@@ -25,6 +26,7 @@ export const PORTFOLIO_DEFAULTS: PortfolioSettings = {
 export const PORTFOLIO_RANGES: Record<Numeric, readonly [number, number]> = {
   min_trade_ils: [0, 10_000_000],
   max_fee_pct: [0, 100],
+  yearly_income_ils: [0, 1_000_000_000],
   var_level_pct: [80, 99.9],
   warn_holding_pct: [0, 100],
   warn_currency_pct: [0, 100],

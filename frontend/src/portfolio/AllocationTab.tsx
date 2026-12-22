@@ -14,12 +14,12 @@ import {
   type LedgerPlanTrade,
 } from '../api/ledger.ts';
 import { Button } from '../components/Button.tsx';
-import { format, formatFraction } from '../components/formatNumber.ts';
+import { formatFraction } from '../components/formatNumber.ts';
 import shell from '../components/ModalShell.module.css';
 import { SegmentedControl } from '../components/SegmentedControl.tsx';
 import planner from '../planner/Planner.module.css';
 import { useUiStore } from '../store/uiStore.ts';
-import { money } from './ledgerView.ts';
+import { money, unitsText } from './ledgerView.ts';
 import styles from './Portfolio.module.css';
 import { TargetsDialog } from './TargetsDialog.tsx';
 
@@ -30,7 +30,6 @@ const DIMENSIONS: readonly (readonly [LedgerDimension, string])[] = [
   ['currency', 'Currency'],
   ['account', 'Account'],
 ];
-const units = (n: number) => format(n, Number.isInteger(n) ? 'count' : 'quantity');
 
 /**
  * The allocation, the targets and the rebalancing plan (XY14, ADR 0194): every real account
@@ -271,7 +270,7 @@ function TradeRows({
           <td>{named.get(t.account_id)}</td>
           <td>{t.side === 'buy' ? 'Buy' : 'Sell'}</td>
           <th scope="row">{t.symbol}</th>
-          <td className={styles.num}>{units(t.units)}</td>
+          <td className={styles.num}>{unitsText(t.units)}</td>
           <td className={styles.num}>{money(t.price, t.currency)}</td>
           <td className={styles.num}>{money(t.gross, t.currency)}</td>
           <td className={styles.num}>{money(t.fee, t.currency)}</td>
@@ -354,8 +353,9 @@ function PlanResult({ plan, named }: { plan: LedgerPlan; named: ReadonlyMap<numb
           .filter((t) => t.tax > 0)
           .map((t) => ` (${named.get(t.account_id) ?? ''} ${money(t.tax, 'ILS')})`)
           .join('')}
-        , total cost {money(plan.cost, 'ILS')}. The tax leaves out this year&apos;s earlier sales
-        and a carried loss (the Income &amp; tax tab has them).
+        , total cost {money(plan.cost, 'ILS')}. A sale&apos;s tax is what it adds to this
+        year&apos;s: your earlier sales and a carried loss are in it.
+        {plan.tax < 0 && ' Below 0 it is what the losses save, not money to spend.'}
       </p>
       {plan.unfilled.map((u) => (
         <p key={u.group} className={styles.warning}>

@@ -594,6 +594,11 @@ next run. Everything here is an estimate, not tax advice.
   its own.
 - **A sale's gain:** **Capital gain** in the real portfolio: **By the law (the CPI or the dollar)** at first, or
   **Nominal**.
+- **Surtax:** **Yearly income besides the portfolio** (₪, 0 at first): this year's taxable income without the real
+  portfolio (a salary, rent, other capital income). Above the yearly threshold (₪721,560 until 2027) every shekel pays
+  3%, and capital income that is itself above it 2% more. With an income typed, this year's tax, a simulated sale, the
+  rebalancing plan and the value if sold count it; at 0 it is not counted and the screens say so. Earlier years never
+  have it, since the income is this year's.
 - **A year's losses:** the **Loss rules**, in one click or rule by rule:
   - **Strict:** a loss counts against the same year's gains only: no dividend tax comes back and nothing is carried
     on. Turn off **Set losses against gains** and no loss counts at all: every gain is taxed whole.
@@ -605,9 +610,9 @@ next run. Everything here is an estimate, not tax advice.
 - **The five rules:** **Set losses against gains**, **Losses from abroad go first against income from abroad**, **Set
   losses against dividends too**, **Also against what Israeli funds paid out** and **Carry the rest to later years**.
   Changing one makes the mix **Custom**; a rule that depends on another is grey while that one is off.
-- **What they reach:** the tax by year of the real portfolio and of a Planner plan taxed every year (its result says
-  which rules it used). Where no year is closed: the rebalancing plan's tax counts no loss when **Set losses against
-  gains** is off; Withdraw then forgets a month's loss before the next month's sale (the sales of one month still
+- **What they reach:** the tax by year of the real portfolio with all that stands on it (a simulated sale, the value if
+  sold, the rebalancing plan), and of a Planner plan taxed every year (its result says which rules it used). Where no
+  year is closed: with **Set losses against gains** off, Withdraw forgets a month's loss before the next month's sale (the sales of one month still
   count as one), and at each new year when **Carry the rest to later years** is off; a plan taxed once at the end does not change. The rules and their arithmetic:
   [Tax by year](learn:tax-years).
 
@@ -795,7 +800,7 @@ field below applies at once.
   accounts; each call shows in the conversation. Nothing else leaves the computer.
 - **Let Claude read my real portfolio:** off at first. On, the chat and the MCP server (Claude Desktop) get the
   portfolio's read tools: accounts, holdings, transactions without their notes, value and returns, allocation, risk,
-  income and tax, and the rebalancing plan (computed, nothing written). Off, those tools do not exist in either; the
+  income and tax, and the rebalancing plan and a simulated sale (computed, nothing written). Off, those tools do not exist in either; the
   skills never read the ledger. Claude Desktop reads its list of tools when it connects: restart it (with
   ChartLab running) after turning this on. Off, the portfolio tools' answers earlier in a conversation are withheld
   from its next turns, but what Claude wrote from them stays in it: start a new conversation to leave that out. Nothing writes to the ledger either way ([The real

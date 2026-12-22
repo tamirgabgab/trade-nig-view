@@ -898,6 +898,48 @@ def _tax_years(api: Api) -> str:
     )
 
 
+def _if_sold(api: Api) -> str:
+    """The value if sold today adds up, and one holding's tax is the simulator's own."""
+    status, view = api.answer("GET", "/ledger/if-sold")
+    if status == 422:  # noqa: PLR2004 - refused: no Bank of Israel dollar rate
+        raise Skip("no Bank of Israel dollar rate here yet: Settings > Market data, then again")
+    need(status < 400, f"The value if sold: HTTP {status}")  # noqa: PLR2004 - HTTP's error range
+    if not view["holdings"]:
+        raise Skip("the ledger holds nothing with a price today: nothing to sell")
+    total = private(api, "/ledger/allocation", "Allocation")["total"]
+    need(
+        math.isclose(view["value"], total, abs_tol=AGORA),
+        "the value before the tax is not Allocation's total",
+    )
+    left = view["value"] - view["fees"] - max(view["tax"], 0)
+    need(
+        math.isclose(view["after_tax"], left, abs_tol=AGORA),
+        "the value if sold is not the value less the fees and the tax",
+    )
+    known = [h for h in view["holdings"] if h["tax"] is not None]
+    if known:
+        held = {
+            (h["account_id"], h["symbol"]): h["units"]
+            for h in private(api, "/ledger/holdings", "Holdings")["holdings"]
+        }
+        one = known[0]
+        body = {k: one[k] for k in ("account_id", "symbol")}
+        status, sale = api.answer(
+            "POST", "/ledger/sale", {**body, "units": held[one["account_id"], one["symbol"]]}
+        )
+        need(status < 400, f"A simulated sale: HTTP {status}")  # noqa: PLR2004 - as above
+        need(
+            math.isclose(sale["now"]["tax"], one["tax"], abs_tol=AGORA),
+            "a holding's Tax if sold is not the simulator's tax for all of it",
+        )
+    unknown = len(view["holdings"]) - len(known)
+    return "the value if sold is Allocation's total less the fees and the tax; " + (
+        f"{unknown} holdings with a lot of no shekel cost show no tax"
+        if unknown
+        else "a holding's tax is the simulator's"
+    )
+
+
 def _tracked_plans(api: Api) -> str:
     plans = private(api, "/planner/tracked", "your tracked plans")["plans"]
     if not plans:
@@ -1158,6 +1200,7 @@ CHECKS: list[Check] = [
     Check("1724 [LK5]", "the Rotation indicator against the map, and your lists", _rotation),
     Check("1733 [RM0]", "Income & tax: the years add up", _tax_years),
     Check("1740 [LK7]", "a band on AAPL's RSI against a loop", _schmitt),
+    Check("1750 [RM1]", "The portfolio if sold today, and a simulated sale", _if_sold),
     Check("1756 [LK8]", "the Watch board: what blocks each watcher", _watch_board),
 ]
 

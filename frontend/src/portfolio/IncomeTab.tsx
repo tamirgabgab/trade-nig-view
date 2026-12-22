@@ -15,11 +15,11 @@ import { Button } from '../components/Button.tsx';
 import { format } from '../components/formatNumber.ts';
 import shell from '../components/ModalShell.module.css';
 import planner from '../planner/Planner.module.css';
-import { useSettingsStore } from '../store/settingsStore.ts';
 import { LOSS_NAMES, lossMode, lossesSentence } from '../store/taxSettings.ts';
 import { useUiStore } from '../store/uiStore.ts';
 import { money } from './ledgerView.ts';
 import styles from './Portfolio.module.css';
+import { useTaxKey } from './useTaxKey.ts';
 
 const ils = (v: number | null | undefined) => money(v, 'ILS');
 
@@ -45,11 +45,7 @@ function byYear(months: LedgerIncome['months']) {
  * carried from before the ledger.
  */
 export function IncomeTab() {
-  const base = useSettingsStore((s) => s.portfolio.tax_base);
-  const gains = useSettingsStore((s) => s.planner.gains_tax_pct);
-  const dividends = useSettingsStore((s) => s.planner.dividend_tax_pct);
-  const losses = useSettingsStore((s) => s.planner.losses);
-  const query = useLedgerIncome([base, gains, dividends, losses]);
+  const query = useLedgerIncome(useTaxKey());
   const data = query.data;
   return (
     <div aria-label="Income and tax">
@@ -185,6 +181,8 @@ export function IncomeTab() {
 }
 
 function TaxYears({ data }: { data: LedgerIncome }) {
+  // Counted only with the yearly income of Settings › Tax, and only for this year.
+  const surtax = data.years.some((y) => typeof y.surtax === 'number');
   return (
     <section className={styles.section} aria-label="Tax by year">
       <h2 className={styles.heading}>
@@ -221,6 +219,11 @@ function TaxYears({ data }: { data: LedgerIncome }) {
               <th scope="col" className={styles.num}>
                 Estimated tax
               </th>
+              {surtax && (
+                <th scope="col" className={styles.num}>
+                  Surtax
+                </th>
+              )}
               <th scope="col" className={styles.num}>
                 Loss carried on
               </th>
@@ -249,6 +252,7 @@ function TaxYears({ data }: { data: LedgerIncome }) {
                 <td className={styles.num}>{ils(y.refund)}</td>
                 <td className={styles.num}>{ils(y.taxable)}</td>
                 <td className={styles.num}>{ils(y.tax)}</td>
+                {surtax && <td className={styles.num}>{ils(y.surtax)}</td>}
                 <td className={styles.num}>{ils(y.carried_out)}</td>
                 <td className={styles.num}>{ils(y.tax_paid)}</td>
               </tr>
@@ -260,8 +264,10 @@ function TaxYears({ data }: { data: LedgerIncome }) {
         {data.tax_base === 'law'
           ? 'By the law: a shekel holding indexed by the CPI, a dollar one by the dollar.'
           : 'Nominal: the gain before any index.'}{' '}
-        {lossesSentence(data.losses)} Exempt accounts are out. A summary to read, not a report to
-        the Tax Authority.
+        {lossesSentence(data.losses)}{' '}
+        {surtax &&
+          'The surtax is what the portfolio adds to this year’s, on top of the income in Settings › Tax; it is not in the estimated tax. '}
+        Exempt accounts are out. A summary to read, not a report to the Tax Authority.
       </p>
       <p className={styles.note}>
         Loss rules: <strong>{LOSS_NAMES[lossMode(data.losses)]}</strong>{' '}

@@ -1,5 +1,5 @@
 import { PLANNER_RANGES } from '../store/plannerSettings.ts';
-import { TAX_BASES } from '../store/portfolioSettings.ts';
+import { PORTFOLIO_RANGES, TAX_BASES } from '../store/portfolioSettings.ts';
 import { useSettingsStore } from '../store/settingsStore.ts';
 import {
   LOSS_MODES,
@@ -42,8 +42,8 @@ const HINTS: Record<LossMode, string> = {
 
 /**
  * Settings › Tax (RM0, ADR 0216): every tax choice in one place. The two rates a new plan and the
- * real portfolio use, how a sale's gain is counted, and what a tax year does with its losses:
- * strict, by the law or lenient, or each rule on its own.
+ * real portfolio use, how a sale's gain is counted, the yearly income the surtax needs (RM1), and
+ * what a tax year does with its losses: strict, by the law or lenient, or each rule on its own.
  */
 export function TaxSettings() {
   const planner = useSettingsStore((s) => s.planner);
@@ -96,6 +96,29 @@ export function TaxSettings() {
         <p className={styles.hint}>
           In the real portfolio. By the law, a shekel holding’s cost is indexed by the CPI and a
           dollar holding’s by the dollar.
+        </p>
+      </fieldset>
+      <fieldset className={styles.group}>
+        <legend className={panel.label}>Surtax</legend>
+        <div className={styles.fields}>
+          <NumberField
+            label="Yearly income besides the portfolio"
+            unit="₪"
+            kind="money"
+            value={portfolio.yearly_income_ils}
+            min={PORTFOLIO_RANGES.yearly_income_ils[0]}
+            max={PORTFOLIO_RANGES.yearly_income_ils[1]}
+            step={10_000}
+            onCommit={(yearly_income_ils) => {
+              set({ portfolio: { ...portfolio, yearly_income_ils } });
+            }}
+          />
+        </div>
+        <p className={styles.hint}>
+          This year’s taxable income without the real portfolio: a salary, rent, other capital
+          income. With it, this year’s tax and a simulated sale count the surtax: 3% above the
+          yearly threshold (₪721,560 until 2027), and 2% more on capital income that is itself above
+          it. 0: the surtax is not counted.
         </p>
       </fieldset>
       <fieldset className={styles.group}>

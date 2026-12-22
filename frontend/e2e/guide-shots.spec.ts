@@ -402,6 +402,15 @@ test('the portfolio and a CSV import', async ({ page }) => {
     await page.mouse.move(0, 0);
     await dialog.screenshot(shot('portfolio-import'));
     await page.keyboard.press('Escape');
+    // RM1: the money needed, from AAPL and from each holding.
+    await region.getByRole('button', { name: 'Simulate a sale of AAPL' }).click();
+    const sale = page.getByRole('dialog', { name: 'Simulate a sale: AAPL' });
+    await sale.getByRole('radio', { name: 'Money I need' }).click();
+    await sale.getByLabel('Needed after the fee and the tax (₪)').fill('150');
+    await sale.getByRole('table', { name: 'The same money from each holding' }).waitFor();
+    await page.mouse.move(0, 0);
+    await sale.screenshot(shot('portfolio-sale'));
+    await page.keyboard.press('Escape');
     // XY13: the Performance tab of the seeded account.
     await region.getByRole('tab', { name: 'Performance' }).click();
     await region.getByRole('table', { name: 'Returns by period' }).waitFor();

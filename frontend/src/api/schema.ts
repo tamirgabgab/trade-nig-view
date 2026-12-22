@@ -4961,7 +4961,13 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get?: never;
+        /**
+         * Confirmed Securities
+         * @description The symbols whose kind and country the user confirmed or set (no unit, no amount), under
+         *     each name a plan may type them by: the Planner's page sends the ones a plan holds with it, so
+         *     no Planner endpoint reads the ledger.
+         */
+        get: operations["confirmed_securities_api_ledger_securities_get"];
         /**
          * Save Securities
          * @description What the user says each symbol is to the tax; the symbols not sent stay as they are.
@@ -4987,6 +4993,48 @@ export interface paths {
         post?: never;
         /** Delete Carried Loss */
         delete: operations["delete_carried_loss_api_ledger_carried_loss_delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/ledger/sale": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Try Sale
+         * @description A sale tried out: its lots, its fee, its tax now and in January, and what stays; with a
+         *     net amount, the units it takes, from every holding. Nothing is written.
+         */
+        post: operations["try_sale_api_ledger_sale_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/ledger/if-sold": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * If Sold
+         * @description Every holding sold today at its last close: the tax waiting in the portfolio, and its value
+         *     after it. A fund and a holding with no price stay at their whole value, and are listed.
+         */
+        get: operations["if_sold_api_ledger_if_sold_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
         options?: never;
         head?: never;
         patch?: never;
@@ -7183,6 +7231,8 @@ export interface components {
              * @default 0
              */
             withheld_abroad_pct: number;
+            /** @description What it is to the tax, when the user says; null: the suggestion */
+            issuer?: components["schemas"]["IssuerIn"] | null;
         };
         /** AssetsRequest */
         AssetsRequest: {
@@ -15715,6 +15765,24 @@ export interface components {
          */
         Interval: "1s" | "5s" | "10s" | "15s" | "30s" | "1m" | "2m" | "5m" | "10m" | "15m" | "30m" | "90m" | "1h" | "4h" | "1D" | "1W" | "1M";
         /**
+         * IssuerIn
+         * @description What a security is to the tax (RM0, ``app.data.issuers.Issuer``).
+         */
+        IssuerIn: {
+            /**
+             * Kind
+             * @description A share, or a fund (an ETF is one)
+             * @enum {string}
+             */
+            kind: "share" | "fund";
+            /**
+             * Country
+             * @description Where its issuer is, not where it trades
+             * @enum {string}
+             */
+            country: "IL" | "US" | "other";
+        };
+        /**
          * JobOut
          * @description Where a background run is.
          */
@@ -17012,6 +17080,16 @@ export interface components {
              */
             has_bars: boolean;
             /**
+             * Chart Symbol
+             * @description As the chart names it; the typed one with no bars
+             */
+            chart_symbol: string;
+            /**
+             * Model
+             * @description In a Model portfolio: nothing real to sell
+             */
+            model: boolean;
+            /**
              * Currency
              * @enum {string}
              */
@@ -17051,6 +17129,61 @@ export interface components {
             balances: components["schemas"]["LedgerBalance"][];
             /** Warnings */
             warnings: string[];
+        };
+        /**
+         * LedgerIfSold
+         * @description The real portfolio if it were all sold today, in shekels.
+         */
+        LedgerIfSold: {
+            /** Value */
+            value: number;
+            /** Fees */
+            fees: number;
+            /**
+             * Tax
+             * @description Of selling everything together, on top of the year's sales; below 0: saved
+             */
+            tax: number;
+            /**
+             * After Tax
+             * @description The value less the fees and the tax
+             */
+            after_tax: number;
+            /**
+             * Holdings
+             * @description Each alone: they do not add up to the tax, losses are set against gains
+             */
+            holdings: components["schemas"]["LedgerIfSoldLine"][];
+            /**
+             * Whole
+             * @description Counted at their whole value: funds, no known price
+             */
+            whole: string[];
+            /** Not Modelled */
+            not_modelled: string[];
+            /** Warnings */
+            warnings: string[];
+        };
+        /** LedgerIfSoldLine */
+        LedgerIfSoldLine: {
+            /** Account Id */
+            account_id: number;
+            /** Symbol */
+            symbol: string;
+            /** Value */
+            value: number;
+            /**
+             * Gain
+             * @description Over its shekel cost; null: a lot has none
+             */
+            gain: number | null;
+            /** Fee */
+            fee: number;
+            /**
+             * Tax
+             * @description Of selling this holding alone; below 0: what its loss saves; null: a lot has no shekel cost, not known
+             */
+            tax: number | null;
         };
         /** LedgerImport */
         LedgerImport: {
@@ -17120,24 +17253,6 @@ export interface components {
             not_modelled: string[];
             /** Warnings */
             warnings: string[];
-        };
-        /**
-         * LedgerIssuer
-         * @description What a security is to the tax (RM0).
-         */
-        LedgerIssuer: {
-            /**
-             * Kind
-             * @description A share, or a fund (an ETF is one)
-             * @enum {string}
-             */
-            kind: "share" | "fund";
-            /**
-             * Country
-             * @description Where its issuer is, not where it trades
-             * @enum {string}
-             */
-            country: "IL" | "US" | "other";
         };
         /** LedgerLot */
         LedgerLot: {
@@ -17289,11 +17404,14 @@ export interface components {
             tax_by_account: components["schemas"]["LedgerAccountTax"][];
             /** Fees */
             fees: number;
-            /** Tax */
+            /**
+             * Tax
+             * @description What the plan's sales add to the year's tax, the year's earlier sales and the carried loss included; below 0: what they save
+             */
             tax: number;
             /**
              * Cost
-             * @description The fees and the tax, in shekels
+             * @description The fees and the tax (0 for a saving), in shekels
              */
             cost: number;
             /** Unfilled */
@@ -17367,7 +17485,7 @@ export interface components {
             taxable: number | null;
             /**
              * Tax
-             * @description A sale's tax alone, in shekels
+             * @description What a sale adds to the year's tax after the sales before it, in shekels; below 0: what its loss saves
              */
             tax: number;
             /** Reason */
@@ -17474,6 +17592,170 @@ export interface components {
              * @description Its part of the FHS VaR
              */
             historical: number;
+        };
+        /** LedgerSale */
+        LedgerSale: {
+            /** Account Id */
+            account_id: number;
+            /** Symbol */
+            symbol: string;
+            /**
+             * Currency
+             * @enum {string}
+             */
+            currency: "ILS" | "USD";
+            /** Held */
+            held: number;
+            /** Units */
+            units: number;
+            /** Price */
+            price: number;
+            /**
+             * Price Day
+             * @description The close's day; null: the price was given
+             */
+            price_day: string | null;
+            /** Gross */
+            gross: number;
+            /** Fee */
+            fee: number;
+            /** Gross Ils */
+            gross_ils: number;
+            /** Fee Ils */
+            fee_ils: number;
+            /**
+             * Exempt
+             * @description The account pays no capital-gains tax
+             */
+            exempt: boolean;
+            /**
+             * Short
+             * @description Shekels missing after selling all of it (0: enough)
+             */
+            short: number;
+            /** Lots */
+            lots: components["schemas"]["LedgerSaleLot"][];
+            /** @description null: a lot has no shekel cost, so neither the tax nor what stays is known */
+            now: components["schemas"]["LedgerSaleTax"] | null;
+            /** @description The same sale and price in the next tax year */
+            january: components["schemas"]["LedgerSaleTax"] | null;
+            /**
+             * Others
+             * @description With a net amount: every holding for the same amount, in the ledger's order
+             */
+            others: components["schemas"]["LedgerSaleOther"][];
+            /** Not Modelled */
+            not_modelled: string[];
+            /** Warnings */
+            warnings: string[];
+        };
+        /**
+         * LedgerSaleIn
+         * @description A holding, and the units to sell or the shekels wanted after the fee and the tax.
+         */
+        LedgerSaleIn: {
+            /** Account Id */
+            account_id: number;
+            /** Symbol */
+            symbol: string;
+            /**
+             * Units
+             * @description The units to sell
+             */
+            units?: number | null;
+            /**
+             * Net
+             * @description Or the shekels wanted after the fee and the tax
+             */
+            net?: number | null;
+            /**
+             * Price
+             * @description In its currency; null: the last close
+             */
+            price?: number | null;
+        };
+        /** LedgerSaleLot */
+        LedgerSaleLot: {
+            /**
+             * Buy Day
+             * Format: date
+             */
+            buy_day: string;
+            /** Units */
+            units: number;
+            /**
+             * Proceeds
+             * @description Its share of the sale less the fee, in its currency
+             */
+            proceeds: number;
+            /** Cost */
+            cost: number;
+            /**
+             * Taxable
+             * @description In shekels; null: no shekel cost, not in the tax
+             */
+            taxable: number | null;
+        };
+        /**
+         * LedgerSaleOther
+         * @description The same net amount from one holding.
+         */
+        LedgerSaleOther: {
+            /** Account Id */
+            account_id: number;
+            /** Symbol */
+            symbol: string;
+            /** Units */
+            units: number;
+            /** Fee Ils */
+            fee_ils: number;
+            /** Tax */
+            tax: number;
+            /** Net */
+            net: number;
+            /**
+             * Short
+             * @description Shekels missing after selling all of it (0: enough)
+             */
+            short: number;
+        };
+        /**
+         * LedgerSaleTax
+         * @description The sale in one tax year.
+         */
+        LedgerSaleTax: {
+            /** Year */
+            year: number;
+            /**
+             * Tax
+             * @description The year's tax with the sale less the year's without it, in shekels; below 0: what its loss saves
+             */
+            tax: number;
+            /**
+             * Gains
+             * @description Of it, the gains' tax
+             */
+            gains: number;
+            /**
+             * Dividends
+             * @description Of it, dividend tax a loss no longer returns
+             */
+            dividends: number;
+            /**
+             * Surtax
+             * @description Of it, the surtax; null: no yearly income typed
+             */
+            surtax: number | null;
+            /**
+             * Carried Out
+             * @description The loss the year then hands on
+             */
+            carried_out: number;
+            /**
+             * Net
+             * @description What stays in shekels (a saving is not in it)
+             */
+            net: number;
         };
         /** LedgerSecurity */
         LedgerSecurity: {
@@ -17617,6 +17899,11 @@ export interface components {
             tax_paid: number;
             /** Unknown */
             unknown: number;
+            /**
+             * Surtax
+             * @description What the portfolio adds to it; null: not counted for the year
+             */
+            surtax: number | null;
         };
         /** LedgerTerms */
         LedgerTerms: {
@@ -22021,6 +22308,11 @@ export interface components {
              * @enum {string}
              */
             tax_base: "law" | "nominal";
+            /**
+             * Yearly Income Ils
+             * @default 0
+             */
+            yearly_income_ils: number;
             /**
              * Var Level Pct
              * @default 95
@@ -42698,6 +42990,28 @@ export interface operations {
             };
         };
     };
+    confirmed_securities_api_ledger_securities_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: components["schemas"]["IssuerIn"];
+                    };
+                };
+            };
+        };
+    };
     save_securities_api_ledger_securities_put: {
         parameters: {
             query?: never;
@@ -42708,7 +43022,7 @@ export interface operations {
         requestBody: {
             content: {
                 "application/json": {
-                    [key: string]: components["schemas"]["LedgerIssuer"];
+                    [key: string]: components["schemas"]["IssuerIn"];
                 };
             };
         };
@@ -42777,6 +43091,59 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+        };
+    };
+    try_sale_api_ledger_sale_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["LedgerSaleIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LedgerSale"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    if_sold_api_ledger_if_sold_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LedgerIfSold"];
+                };
             };
         };
     };

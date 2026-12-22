@@ -16,6 +16,7 @@ from app.api.deps import get_bar_service, get_macro_service, get_planner_setting
 from app.api.equity_plan import EquityPlanRequest
 from app.api.equity_worlds import EquityDepositOut, equity_deposits
 from app.data.bar_service import BarService
+from app.data.issuers import Issuer
 from app.data.universe import Universe
 from app.display import fmt
 from app.errors import ChartLabError, DataUnavailableError
@@ -27,6 +28,7 @@ from app.models.planner import (
     WORLDS_MAX,
     WORLDS_MIN,
     InflationMode,
+    IssuerIn,
     LossSettings,
 )
 from app.models.settings import Planner
@@ -109,6 +111,9 @@ class AssetIn(BaseModel):
     )
     withheld_abroad_pct: Percent = Field(
         default=0.0, description="Tax withheld abroad on its dividends, credited against Israel's"
+    )
+    issuer: IssuerIn | None = Field(
+        default=None, description="What it is to the tax, when the user says; null: the suggestion"
     )
 
 
@@ -604,6 +609,7 @@ def _request(asset: AssetIn) -> AssetRequest:
         asset.currency,
         asset.dividend_yield_pct / 100,
         asset.withheld_abroad_pct / 100,
+        None if asset.issuer is None else Issuer(asset.issuer.kind, asset.issuer.country),
     )
 
 
@@ -742,6 +748,11 @@ def losses_note(x: LossSettings) -> str:
     return said + (", then carried on" if x.carry else ", never carried on") + " (Settings > Tax)"
 
 
+def _issuer_words(x: IssuerIn) -> str:
+    where = {"IL": "Israeli", "US": "American", "other": "foreign"}[x.country]
+    return f"{'an' if where[0] in 'AI' else 'a'} {where} {x.kind}"
+
+
 def tax_notes(body: MarketOptionIn) -> list[str]:
     """What a plan's tax choices simplify, said on screen (M4, ADR 0096)."""
     t, notes = body.taxes, list[str]()
@@ -757,6 +768,9 @@ def tax_notes(body: MarketOptionIn) -> list[str]:
                 "A dollar asset counts as from abroad, unless the same company is known in Tel "
                 "Aviv too (an Israeli company)"
             )
+        said = [f"{a.symbol} {_issuer_words(a.issuer)}" for a in body.assets if a.issuer]
+        if said and losses.set_off:
+            notes.append(f"By your table in Income & tax: {', '.join(said)}")
     if t.base is TaxBase.LAW:
         notes.append(
             "By the law: a shekel asset's cost follows the CPI and a dollar asset's the exchange "

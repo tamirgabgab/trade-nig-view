@@ -110,6 +110,24 @@ def test_a_plan_takes_the_loss_rules_of_settings_and_says_them(client: TestClien
     assert "an Israeli fund's payouts" in own
 
 
+def test_a_plan_takes_the_issuer_the_page_sends_and_says_it(client: TestClient) -> None:
+    """The user's own classification travels in the request; without one nothing changes, and no
+    Planner endpoint reads the ledger's table."""
+
+    def run(**asset: object) -> Any:
+        return market(client, assets=[{"symbol": "AAPL", **asset}], taxes=YEARLY)
+
+    plain = run()
+    saved = client.put("/api/ledger/securities", json={"AAPL": {"kind": "fund", "country": "IL"}})
+    assert saved.status_code == 204, saved.text
+    assert run() == plain
+    mine = client.get("/api/ledger/securities").json()
+    assert mine == {"AAPL": {"kind": "fund", "country": "IL"}}
+    said = " ".join(run(issuer=mine["AAPL"])["assumptions"])
+    assert "By your table in Income & tax: AAPL an Israeli fund" in said
+    assert "your table" not in " ".join(plain["assumptions"])
+
+
 def test_every_option_of_a_comparison_takes_the_loss_rules_of_settings(client: TestClient) -> None:
     """Options C and D too: they are a list in the request."""
     strict = {**NO_CARRY, "set_off": False}

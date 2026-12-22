@@ -403,6 +403,7 @@ const INDEX: readonly (readonly [string, Section])[] = [
   ['Gains tax', 'tax'],
   ['Dividend tax', 'tax'],
   ['Capital gain', 'tax'],
+  ['Yearly income besides the portfolio (surtax)', 'tax'],
   ['Loss rules: strict, by the law, lenient', 'tax'],
   ['Set losses against gains', 'tax'],
   ['Losses from abroad go first against income from abroad', 'tax'],
@@ -530,10 +531,8 @@ export function SettingsDialog() {
         const from = parts.includes('tax') ? defaults : before;
         const { gains_tax_pct, dividend_tax_pct, losses } = sanitizePlanner(from.planner);
         next.planner = { ...next.planner, gains_tax_pct, dividend_tax_pct, losses };
-        next.portfolio = {
-          ...next.portfolio,
-          tax_base: sanitizePortfolio(from.portfolio).tax_base,
-        };
+        const { tax_base, yearly_income_ils } = sanitizePortfolio(from.portfolio);
+        next.portfolio = { ...next.portfolio, tax_base, yearly_income_ils };
         next.tools = {
           ...next.tools,
           favourites: before.tools.favourites ?? [],

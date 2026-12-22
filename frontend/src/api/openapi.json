@@ -13809,6 +13809,30 @@
       }
     },
     "/api/ledger/securities": {
+      "get": {
+        "tags": [
+          "ledger"
+        ],
+        "summary": "Confirmed Securities",
+        "description": "The symbols whose kind and country the user confirmed or set (no unit, no amount), under\neach name a plan may type them by: the Planner's page sends the ones a plan holds with it, so\nno Planner endpoint reads the ledger.",
+        "operationId": "confirmed_securities_api_ledger_securities_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": {
+                    "$ref": "#/components/schemas/IssuerIn"
+                  },
+                  "type": "object",
+                  "title": "Response Confirmed Securities Api Ledger Securities Get"
+                }
+              }
+            }
+          }
+        }
+      },
       "put": {
         "tags": [
           "ledger"
@@ -13821,7 +13845,7 @@
             "application/json": {
               "schema": {
                 "additionalProperties": {
-                  "$ref": "#/components/schemas/LedgerIssuer"
+                  "$ref": "#/components/schemas/IssuerIn"
                 },
                 "type": "object",
                 "title": "Body"
@@ -13889,6 +13913,70 @@
         "responses": {
           "204": {
             "description": "Successful Response"
+          }
+        }
+      }
+    },
+    "/api/ledger/sale": {
+      "post": {
+        "tags": [
+          "ledger"
+        ],
+        "summary": "Try Sale",
+        "description": "A sale tried out: its lots, its fee, its tax now and in January, and what stays; with a\nnet amount, the units it takes, from every holding. Nothing is written.",
+        "operationId": "try_sale_api_ledger_sale_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/LedgerSaleIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LedgerSale"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/ledger/if-sold": {
+      "get": {
+        "tags": [
+          "ledger"
+        ],
+        "summary": "If Sold",
+        "description": "Every holding sold today at its last close: the tax waiting in the portfolio, and its value\nafter it. A fund and a holding with no price stay at their whole value, and are listed.",
+        "operationId": "if_sold_api_ledger_if_sold_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LedgerIfSold"
+                }
+              }
+            }
           }
         }
       }
@@ -18897,6 +18985,17 @@
             "title": "Withheld Abroad Pct",
             "description": "Tax withheld abroad on its dividends, credited against Israel's",
             "default": 0.0
+          },
+          "issuer": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/IssuerIn"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "What it is to the tax, when the user says; null: the suggestion"
           }
         },
         "type": "object",
@@ -37578,6 +37677,37 @@
         "title": "Interval",
         "description": "Bar intervals served by the API.\n\nFive are downloaded (the *base* intervals): ``1s``, ``1m``, ``5m``, ``1h`` and ``1D``. ``5s``,\n``10s``, ``15s`` and ``30s`` are resampled from ``1s`` (built from SIP trades, Alpaca only,\n``app.data.seconds``); ``2m`` from ``1m``; ``10m``, ``15m``, ``30m`` and ``90m`` from ``5m``\n(Yahoo has no 10m); ``4h`` from ``1h``; ``1W`` and ``1M`` from ``1D``."
       },
+      "IssuerIn": {
+        "properties": {
+          "kind": {
+            "type": "string",
+            "enum": [
+              "share",
+              "fund"
+            ],
+            "title": "Kind",
+            "description": "A share, or a fund (an ETF is one)"
+          },
+          "country": {
+            "type": "string",
+            "enum": [
+              "IL",
+              "US",
+              "other"
+            ],
+            "title": "Country",
+            "description": "Where its issuer is, not where it trades"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "kind",
+          "country"
+        ],
+        "title": "IssuerIn",
+        "description": "What a security is to the tax (RM0, ``app.data.issuers.Issuer``)."
+      },
       "JobOut": {
         "properties": {
           "id": {
@@ -40669,6 +40799,16 @@
             "title": "Has Bars",
             "description": "False: no bars (outside the universe)"
           },
+          "chart_symbol": {
+            "type": "string",
+            "title": "Chart Symbol",
+            "description": "As the chart names it; the typed one with no bars"
+          },
+          "model": {
+            "type": "boolean",
+            "title": "Model",
+            "description": "In a Model portfolio: nothing real to sell"
+          },
           "currency": {
             "type": "string",
             "enum": [
@@ -40728,6 +40868,8 @@
           "symbol",
           "name",
           "has_bars",
+          "chart_symbol",
+          "model",
           "currency",
           "units",
           "cost",
@@ -40778,6 +40920,125 @@
           "warnings"
         ],
         "title": "LedgerHoldings"
+      },
+      "LedgerIfSold": {
+        "properties": {
+          "value": {
+            "type": "number",
+            "title": "Value"
+          },
+          "fees": {
+            "type": "number",
+            "title": "Fees"
+          },
+          "tax": {
+            "type": "number",
+            "title": "Tax",
+            "description": "Of selling everything together, on top of the year's sales; below 0: saved"
+          },
+          "after_tax": {
+            "type": "number",
+            "title": "After Tax",
+            "description": "The value less the fees and the tax"
+          },
+          "holdings": {
+            "items": {
+              "$ref": "#/components/schemas/LedgerIfSoldLine"
+            },
+            "type": "array",
+            "title": "Holdings",
+            "description": "Each alone: they do not add up to the tax, losses are set against gains"
+          },
+          "whole": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Whole",
+            "description": "Counted at their whole value: funds, no known price"
+          },
+          "not_modelled": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Not Modelled"
+          },
+          "warnings": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Warnings"
+          }
+        },
+        "type": "object",
+        "required": [
+          "value",
+          "fees",
+          "tax",
+          "after_tax",
+          "holdings",
+          "whole",
+          "not_modelled",
+          "warnings"
+        ],
+        "title": "LedgerIfSold",
+        "description": "The real portfolio if it were all sold today, in shekels."
+      },
+      "LedgerIfSoldLine": {
+        "properties": {
+          "account_id": {
+            "type": "integer",
+            "title": "Account Id"
+          },
+          "symbol": {
+            "type": "string",
+            "title": "Symbol"
+          },
+          "value": {
+            "type": "number",
+            "title": "Value"
+          },
+          "gain": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Gain",
+            "description": "Over its shekel cost; null: a lot has none"
+          },
+          "fee": {
+            "type": "number",
+            "title": "Fee"
+          },
+          "tax": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Tax",
+            "description": "Of selling this holding alone; below 0: what its loss saves; null: a lot has no shekel cost, not known"
+          }
+        },
+        "type": "object",
+        "required": [
+          "account_id",
+          "symbol",
+          "value",
+          "gain",
+          "fee",
+          "tax"
+        ],
+        "title": "LedgerIfSoldLine"
       },
       "LedgerImport": {
         "properties": {
@@ -40958,37 +41219,6 @@
           "warnings"
         ],
         "title": "LedgerIncome"
-      },
-      "LedgerIssuer": {
-        "properties": {
-          "kind": {
-            "type": "string",
-            "enum": [
-              "share",
-              "fund"
-            ],
-            "title": "Kind",
-            "description": "A share, or a fund (an ETF is one)"
-          },
-          "country": {
-            "type": "string",
-            "enum": [
-              "IL",
-              "US",
-              "other"
-            ],
-            "title": "Country",
-            "description": "Where its issuer is, not where it trades"
-          }
-        },
-        "additionalProperties": false,
-        "type": "object",
-        "required": [
-          "kind",
-          "country"
-        ],
-        "title": "LedgerIssuer",
-        "description": "What a security is to the tax (RM0)."
       },
       "LedgerLot": {
         "properties": {
@@ -41344,12 +41574,13 @@
           },
           "tax": {
             "type": "number",
-            "title": "Tax"
+            "title": "Tax",
+            "description": "What the plan's sales add to the year's tax, the year's earlier sales and the carried loss included; below 0: what they save"
           },
           "cost": {
             "type": "number",
             "title": "Cost",
-            "description": "The fees and the tax, in shekels"
+            "description": "The fees and the tax (0 for a saving), in shekels"
           },
           "unfilled": {
             "items": {
@@ -41515,7 +41746,7 @@
           "tax": {
             "type": "number",
             "title": "Tax",
-            "description": "A sale's tax alone, in shekels"
+            "description": "What a sale adds to the year's tax after the sales before it, in shekels; below 0: what its loss saves"
           },
           "reason": {
             "type": "string",
@@ -41843,6 +42074,361 @@
         ],
         "title": "LedgerRiskLine"
       },
+      "LedgerSale": {
+        "properties": {
+          "account_id": {
+            "type": "integer",
+            "title": "Account Id"
+          },
+          "symbol": {
+            "type": "string",
+            "title": "Symbol"
+          },
+          "currency": {
+            "type": "string",
+            "enum": [
+              "ILS",
+              "USD"
+            ],
+            "title": "Currency"
+          },
+          "held": {
+            "type": "number",
+            "title": "Held"
+          },
+          "units": {
+            "type": "number",
+            "title": "Units"
+          },
+          "price": {
+            "type": "number",
+            "title": "Price"
+          },
+          "price_day": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Price Day",
+            "description": "The close's day; null: the price was given"
+          },
+          "gross": {
+            "type": "number",
+            "title": "Gross"
+          },
+          "fee": {
+            "type": "number",
+            "title": "Fee"
+          },
+          "gross_ils": {
+            "type": "number",
+            "title": "Gross Ils"
+          },
+          "fee_ils": {
+            "type": "number",
+            "title": "Fee Ils"
+          },
+          "exempt": {
+            "type": "boolean",
+            "title": "Exempt",
+            "description": "The account pays no capital-gains tax"
+          },
+          "short": {
+            "type": "number",
+            "title": "Short",
+            "description": "Shekels missing after selling all of it (0: enough)"
+          },
+          "lots": {
+            "items": {
+              "$ref": "#/components/schemas/LedgerSaleLot"
+            },
+            "type": "array",
+            "title": "Lots"
+          },
+          "now": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/LedgerSaleTax"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "null: a lot has no shekel cost, so neither the tax nor what stays is known"
+          },
+          "january": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/LedgerSaleTax"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The same sale and price in the next tax year"
+          },
+          "others": {
+            "items": {
+              "$ref": "#/components/schemas/LedgerSaleOther"
+            },
+            "type": "array",
+            "title": "Others",
+            "description": "With a net amount: every holding for the same amount, in the ledger's order"
+          },
+          "not_modelled": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Not Modelled"
+          },
+          "warnings": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Warnings"
+          }
+        },
+        "type": "object",
+        "required": [
+          "account_id",
+          "symbol",
+          "currency",
+          "held",
+          "units",
+          "price",
+          "price_day",
+          "gross",
+          "fee",
+          "gross_ils",
+          "fee_ils",
+          "exempt",
+          "short",
+          "lots",
+          "now",
+          "january",
+          "others",
+          "not_modelled",
+          "warnings"
+        ],
+        "title": "LedgerSale"
+      },
+      "LedgerSaleIn": {
+        "properties": {
+          "account_id": {
+            "type": "integer",
+            "minimum": 1.0,
+            "title": "Account Id"
+          },
+          "symbol": {
+            "type": "string",
+            "maxLength": 40,
+            "minLength": 1,
+            "title": "Symbol"
+          },
+          "units": {
+            "anyOf": [
+              {
+                "type": "number",
+                "maximum": 1000000000000.0,
+                "exclusiveMinimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Units",
+            "description": "The units to sell"
+          },
+          "net": {
+            "anyOf": [
+              {
+                "type": "number",
+                "maximum": 1000000000000.0,
+                "exclusiveMinimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Net",
+            "description": "Or the shekels wanted after the fee and the tax"
+          },
+          "price": {
+            "anyOf": [
+              {
+                "type": "number",
+                "maximum": 1000000000000.0,
+                "exclusiveMinimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Price",
+            "description": "In its currency; null: the last close"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "account_id",
+          "symbol"
+        ],
+        "title": "LedgerSaleIn",
+        "description": "A holding, and the units to sell or the shekels wanted after the fee and the tax."
+      },
+      "LedgerSaleLot": {
+        "properties": {
+          "buy_day": {
+            "type": "string",
+            "format": "date",
+            "title": "Buy Day"
+          },
+          "units": {
+            "type": "number",
+            "title": "Units"
+          },
+          "proceeds": {
+            "type": "number",
+            "title": "Proceeds",
+            "description": "Its share of the sale less the fee, in its currency"
+          },
+          "cost": {
+            "type": "number",
+            "title": "Cost"
+          },
+          "taxable": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Taxable",
+            "description": "In shekels; null: no shekel cost, not in the tax"
+          }
+        },
+        "type": "object",
+        "required": [
+          "buy_day",
+          "units",
+          "proceeds",
+          "cost",
+          "taxable"
+        ],
+        "title": "LedgerSaleLot"
+      },
+      "LedgerSaleOther": {
+        "properties": {
+          "account_id": {
+            "type": "integer",
+            "title": "Account Id"
+          },
+          "symbol": {
+            "type": "string",
+            "title": "Symbol"
+          },
+          "units": {
+            "type": "number",
+            "title": "Units"
+          },
+          "fee_ils": {
+            "type": "number",
+            "title": "Fee Ils"
+          },
+          "tax": {
+            "type": "number",
+            "title": "Tax"
+          },
+          "net": {
+            "type": "number",
+            "title": "Net"
+          },
+          "short": {
+            "type": "number",
+            "title": "Short",
+            "description": "Shekels missing after selling all of it (0: enough)"
+          }
+        },
+        "type": "object",
+        "required": [
+          "account_id",
+          "symbol",
+          "units",
+          "fee_ils",
+          "tax",
+          "net",
+          "short"
+        ],
+        "title": "LedgerSaleOther",
+        "description": "The same net amount from one holding."
+      },
+      "LedgerSaleTax": {
+        "properties": {
+          "year": {
+            "type": "integer",
+            "title": "Year"
+          },
+          "tax": {
+            "type": "number",
+            "title": "Tax",
+            "description": "The year's tax with the sale less the year's without it, in shekels; below 0: what its loss saves"
+          },
+          "gains": {
+            "type": "number",
+            "title": "Gains",
+            "description": "Of it, the gains' tax"
+          },
+          "dividends": {
+            "type": "number",
+            "title": "Dividends",
+            "description": "Of it, dividend tax a loss no longer returns"
+          },
+          "surtax": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Surtax",
+            "description": "Of it, the surtax; null: no yearly income typed"
+          },
+          "carried_out": {
+            "type": "number",
+            "title": "Carried Out",
+            "description": "The loss the year then hands on"
+          },
+          "net": {
+            "type": "number",
+            "title": "Net",
+            "description": "What stays in shekels (a saving is not in it)"
+          }
+        },
+        "type": "object",
+        "required": [
+          "year",
+          "tax",
+          "gains",
+          "dividends",
+          "surtax",
+          "carried_out",
+          "net"
+        ],
+        "title": "LedgerSaleTax",
+        "description": "The sale in one tax year."
+      },
       "LedgerSecurity": {
         "properties": {
           "kind": {
@@ -42130,6 +42716,18 @@
           "unknown": {
             "type": "integer",
             "title": "Unknown"
+          },
+          "surtax": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Surtax",
+            "description": "What the portfolio adds to it; null: not counted for the year"
           }
         },
         "type": "object",
@@ -42147,7 +42745,8 @@
           "tax",
           "carried_out",
           "tax_paid",
-          "unknown"
+          "unknown",
+          "surtax"
         ],
         "title": "LedgerTaxYear"
       },
@@ -52118,6 +52717,13 @@
             ],
             "title": "Tax Base",
             "default": "law"
+          },
+          "yearly_income_ils": {
+            "type": "number",
+            "maximum": 1000000000.0,
+            "minimum": 0.0,
+            "title": "Yearly Income Ils",
+            "default": 0.0
           },
           "var_level_pct": {
             "type": "number",

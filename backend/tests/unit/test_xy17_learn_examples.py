@@ -11,6 +11,7 @@ import pytest
 
 from app.analysis import portfolio_risk
 from app.ledger import performance as perf
+from app.ledger import tax
 from app.planner.capital_gains import LAW, LENIENT, Paid, YearResults, settle, taxable
 
 
@@ -69,6 +70,15 @@ def test_portfolio_risk_tax_a_year_with_a_loss_and_a_dividend() -> None:
         750.0,
         0.0,
     )
+
+
+def test_portfolio_risk_tax_a_sale_after_a_loss_and_the_surtax() -> None:
+    day = date(2026, 6, 1)
+    this_year = tax.Taxed([(day, -4_000.0, False)], [], [], None, 0.25, 0.25)
+    assert this_year.added(2026, [(day, 10_000.0, False)]).tax == 1_500.0
+    assert 29_990 - 1_500 == 28_490
+    assert tax.surtax(700_000, 100_000, 2026) == pytest.approx(2_353.20)
+    assert tax.surtax(800_000, 100_000, 2026) == pytest.approx(3_000)
 
 
 @pytest.mark.parametrize(

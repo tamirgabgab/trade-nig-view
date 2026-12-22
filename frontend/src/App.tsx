@@ -82,6 +82,9 @@ const WatchBoard = lazy(() =>
 const PortfolioPage = lazy(() =>
   import('./portfolio/PortfolioPage.tsx').then((m) => ({ default: m.PortfolioPage })),
 );
+const SaleDialog = lazy(() =>
+  import('./portfolio/SaleDialog.tsx').then((m) => ({ default: m.SaleDialog })),
+);
 const TodayPage = lazy(() =>
   import('./today/TodayPage.tsx').then((m) => ({ default: m.TodayPage })),
 );
@@ -308,6 +311,9 @@ export function App() {
       <LearnIndexDialog />
       <AlertDialog />
       <WatcherDialog />
+      <OnceOpened modals={['sale']}>
+        <SaleDialog />
+      </OnceOpened>
       {/* Last: a question asked from inside a dialog (Settings' Reset, Clear the bars cache)
           shows over it. */}
       <PendingAsk />

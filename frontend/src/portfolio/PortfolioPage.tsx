@@ -10,6 +10,7 @@ import {
   useLedgerAccounts,
   useLedgerBaskets,
   useLedgerHoldings,
+  useLedgerIfSold,
   useLedgerImports,
   useLedgerSplits,
   useLedgerTerms,
@@ -38,13 +39,14 @@ import { BasketDialog } from './BasketDialog.tsx';
 import { ImportDialog } from './ImportDialog.tsx';
 import { IncomeTab } from './IncomeTab.tsx';
 import { NetWorthTab } from './NetWorthTab.tsx';
-import { ACCOUNT_KINDS, BASKET_KINDS, KIND_LABELS, money } from './ledgerView.ts';
+import { ACCOUNT_KINDS, BASKET_KINDS, holdingId, KIND_LABELS, money } from './ledgerView.ts';
 import { PerformanceTab } from './PerformanceTab.tsx';
 import styles from './Portfolio.module.css';
 import { PricesDialog } from './PricesDialog.tsx';
 import { RiskTab } from './RiskTab.tsx';
 import { TermsDialog } from './TermsDialog.tsx';
 import { TransactionDialog, type TransactionSeed } from './TransactionDialog.tsx';
+import { useTaxKey } from './useTaxKey.ts';
 
 type Open =
   | { dialog: 'account' }
@@ -78,6 +80,9 @@ export function PortfolioPage({ className }: { className: string | undefined }) 
   const [tab, setTab] = useState<Tab>('holdings');
   const baskets = useLedgerBaskets();
   const terms = useLedgerTerms();
+  const ifSold = useLedgerIfSold(useTaxKey());
+  const soldRow = (h: { account_id: number; symbol: string }) =>
+    ifSold.data?.holdings.find((r) => r.account_id === h.account_id && r.symbol === h.symbol);
   const addTxn = useAddTransaction();
   const deleteTxn = useDeleteTransaction();
   const deleteAccount = useDeleteAccount();
@@ -312,9 +317,21 @@ export function PortfolioPage({ className }: { className: string | undefined }) 
                     <h2 className={styles.heading}>Holdings</h2>
                     <p className={styles.note}>
                       Cost is first in, first out, with the buy commissions; in shekels at each
-                      lot’s buy day’s Bank of Israel rate.
+                      lot’s buy day’s Bank of Israel rate. Tax if sold is what selling that holding
+                      alone today would add to this year’s tax (below 0: what its loss would save):
+                      the rows do not add up to selling everything, which Net worth has.
                     </p>
-                    {(holdings.data?.warnings ?? []).map((w) => (
+                    {ifSold.error !== null && (
+                      <p className={styles.warning}>
+                        Value, gain and tax if sold: {ifSold.error.message}
+                      </p>
+                    )}
+                    {[
+                      ...new Set([
+                        ...(holdings.data?.warnings ?? []),
+                        ...(ifSold.data?.warnings ?? []),
+                      ]),
+                    ].map((w) => (
                       <p key={w} className={styles.warning}>
                         {w}
                       </p>
@@ -342,11 +359,21 @@ export function PortfolioPage({ className }: { className: string | undefined }) 
                           <th scope="col" className={styles.num}>
                             Lots
                           </th>
+                          <th scope="col" className={styles.num}>
+                            Value (₪)
+                          </th>
+                          <th scope="col" className={styles.num}>
+                            Gain (₪)
+                          </th>
+                          <th scope="col" className={styles.num}>
+                            Tax if sold (₪)
+                          </th>
+                          <td />
                         </tr>
                       </thead>
                       <tbody>
                         {shown(holdings.data?.holdings ?? []).map((h) => (
-                          <tr key={`${String(h.account_id)}-${h.symbol}`}>
+                          <tr key={holdingId(h)}>
                             <td>{named.get(h.account_id)?.name}</td>
                             <td title={h.name ?? undefined}>
                               {h.symbol}{' '}
@@ -377,6 +404,24 @@ export function PortfolioPage({ className }: { className: string | undefined }) 
                             <td className={styles.num}>{money(h.average_cost_ils, 'ILS')}</td>
                             <td className={styles.num}>{money(h.cost_ils, 'ILS')}</td>
                             <td className={styles.num}>{format(h.lots.length, 'count')}</td>
+                            <td className={styles.num}>{money(soldRow(h)?.value, 'ILS')}</td>
+                            <td className={styles.num}>{money(soldRow(h)?.gain, 'ILS')}</td>
+                            <td className={styles.num}>{money(soldRow(h)?.tax, 'ILS')}</td>
+                            <td>
+                              {!h.model && (
+                                <Button
+                                  size="sm"
+                                  aria-label={`Simulate a sale of ${h.symbol}`}
+                                  onClick={() => {
+                                    useUiStore
+                                      .getState()
+                                      .openSale({ symbol: h.chart_symbol, row: holdingId(h) });
+                                  }}
+                                >
+                                  Simulate sale
+                                </Button>
+                              )}
+                            </td>
                           </tr>
                         ))}
                       </tbody>

@@ -1,7 +1,9 @@
 import type { Bar } from '../api/bars.ts';
+import { useLedgerHoldings } from '../api/ledger.ts';
 import { useSymbols } from '../api/market.ts';
 import { ALERTABLE } from '../drawings/alertLine.ts';
 import { TOOL_LABELS } from '../drawings/manager.ts';
+import { sellable } from '../portfolio/ledgerView.ts';
 import { useChartDataStore } from '../store/chartDataStore.ts';
 import { useDrawingStore } from '../store/drawingStore.ts';
 import { useChartStore } from '../store/chartStore.ts';
@@ -57,6 +59,8 @@ export function ChartContextMenu({
     s.tool === null ? s.drawings.find((d) => d.id === s.selectedId) : undefined,
   );
 
+  const held = sellable(useLedgerHoldings().data?.holdings).some((h) => h.chart_symbol === symbol);
+
   const items: MenuItem[] = [
     ...(picked !== undefined && ALERTABLE.has(picked.type)
       ? [
@@ -64,6 +68,16 @@ export function ChartContextMenu({
             label: `Add alert on ${TOOL_LABELS[picked.type]}`,
             onSelect: () => {
               openDrawingAlert(picked.id);
+            },
+          },
+        ]
+      : []),
+    ...(held
+      ? [
+          {
+            label: `Simulate a sale of ${symbol}`,
+            onSelect: () => {
+              useUiStore.getState().openSale({ symbol });
             },
           },
         ]

@@ -132,7 +132,12 @@ describe('SettingsDialog (DEF0)', () => {
     const mine = { gains_tax_pct: 30, losses: LOSS_MODES.lenient };
     set({
       planner: { ...planner, ...mine, worlds: 700 },
-      portfolio: { ...portfolio, tax_base: 'nominal', min_trade_ils: 5_000 },
+      portfolio: {
+        ...portfolio,
+        tax_base: 'nominal',
+        yearly_income_ils: 300_000,
+        min_trade_ils: 5_000,
+      },
     });
     renderWithQuery(<SettingsDialog />);
     const reset = (tab: string) => {
@@ -141,11 +146,16 @@ describe('SettingsDialog (DEF0)', () => {
       return useSettingsStore.getState();
     };
     expect(reset('Planner').planner).toEqual({ ...planner, ...mine });
-    expect(reset('Portfolio').portfolio).toEqual({ ...portfolio, tax_base: 'nominal' });
+    expect(reset('Portfolio').portfolio).toEqual({
+      ...portfolio,
+      tax_base: 'nominal',
+      yearly_income_ils: 300_000,
+    });
     set({ planner: { ...planner, ...mine, worlds: 700 } });
     const after = reset('Tax');
     expect(after.planner).toEqual({ ...planner, worlds: 700 });
     expect(after.portfolio.tax_base).toBe('law');
+    expect(after.portfolio.yearly_income_ils).toBe(0);
   });
 
   it('under Ask before: Always, a reset asks first; Cancel keeps the settings (DEF3)', () => {

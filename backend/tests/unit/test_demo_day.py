@@ -565,6 +565,22 @@ def _good() -> dict[str, Any]:
                 ],
             },
         ),
+        "/ledger/if-sold": (
+            200,
+            {
+                "value": SECRET_AMOUNT,
+                "fees": 10.0,
+                "tax": 500.0,
+                "after_tax": SECRET_AMOUNT - 510.0,
+                "holdings": [{"account_id": 1, "symbol": SECRET_SYMBOL, "tax": 500.0}],
+            },
+        ),
+        "/ledger/allocation": (200, {"total": SECRET_AMOUNT}),
+        "/ledger/holdings": (
+            200,
+            {"holdings": [{"account_id": 1, "symbol": SECRET_SYMBOL, "units": 5.0}]},
+        ),
+        "/ledger/sale": (200, {"now": {"tax": 500.0}}),
         "/planner/tracked": (200, {"plans": [{"name": SECRET_NAME}]}),
         TRACKED: (
             200,
@@ -646,6 +662,7 @@ def test_every_check_passes_on_good_answers() -> None:
         ("1756 [LK8]", "3 rows read: 1 hold, 2 with the condition that blocks, 1 of them measured"),
         ("1756 [LK8]", "in sigma; 1 not read since the update"),
         ("1733 [RM0]", "the tax years add up, every loss set off or carried once; some securities"),
+        ("1750 [RM1]", "less the fees and the tax; a holding's tax is the simulator's"),
     ],
 )
 def test_a_pass_reports_what_it_read(steps: str, reported: str) -> None:
@@ -945,6 +962,17 @@ CASES: list[tuple[str, Change, str, str]] = [
     ("1733 [RM0]", _set("/ledger/income", "securities", to=[]), "SKIP", "traded nothing yet"),
     ("1733 [RM0]", _set("/ledger/income", "years", 0, "tax", to=5.0), "FAIL", "2025: the tax"),
     ("1733 [RM0]", _set("/ledger/income", "years", 0, "carried_out", to=1.0), "FAIL", "add up"),
+    ("1750 [RM1]", _set("/ledger/if-sold", "holdings", to=[]), "SKIP", "nothing to sell"),
+    ("1750 [RM1]", _set("/ledger/if-sold", to=(422, {})), "SKIP", "dollar rate"),
+    ("1750 [RM1]", _set("/ledger/if-sold", "after_tax", to=1.0), "FAIL", "less the fees"),
+    ("1750 [RM1]", _set("/ledger/allocation", "total", to=1.0), "FAIL", "Allocation's total"),
+    ("1750 [RM1]", _set("/ledger/sale", "now", "tax", to=1.0), "FAIL", "the simulator's tax"),
+    (
+        "1750 [RM1]",
+        _set("/ledger/if-sold", "holdings", 0, "tax", to=None),
+        "PASS",
+        "1 holdings with a lot of no shekel cost",
+    ),
     (
         "1724 [LK5]",
         _set("/sectors/rotation", "points", 0, "trail", 0, "x", to=101.1),

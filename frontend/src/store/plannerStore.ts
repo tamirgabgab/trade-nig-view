@@ -15,6 +15,7 @@ import {
 } from '../planner/worlds.ts';
 import { DISTRIBUTIONS } from '../api/synthetic.ts';
 import { useEquityStore } from './equityStore.ts';
+import { useIssuerStore } from './issuerStore.ts';
 import { fxField, fxNow, readFxChoice, type FxChoice } from './fxChoice.ts';
 import {
   FORM_FIELDS,
@@ -214,6 +215,12 @@ const SEED = 1;
 /** Deposit times are typed in Israel time. */
 const DEPOSIT_TIME_ZONE = 'Asia/Jerusalem';
 
+/** What the user confirmed the symbol is to the tax; without it the backend suggests. */
+const issuerOf = (symbol: string) => {
+  const issuer = useIssuerStore.getState().issuers[symbol];
+  return issuer === undefined ? {} : { issuer };
+};
+
 /** The API request of a form (rows without a ticker or an amount are left out). */
 export function toRequest(form: PlannerForm): MarketRequest {
   return {
@@ -225,6 +232,7 @@ export function toRequest(form: PlannerForm): MarketRequest {
         currency: a.currency,
         dividend_yield_pct: a.dividendYield,
         withheld_abroad_pct: a.withheld ?? 0,
+        ...issuerOf(a.symbol.trim().toUpperCase()),
       })),
     use_fx: form.useFx,
     ...fxField(form.fxSource),

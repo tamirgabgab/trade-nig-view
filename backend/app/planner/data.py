@@ -36,7 +36,7 @@ from zoneinfo import ZoneInfo
 import numpy as np
 
 from app.data.bar_service import BarService
-from app.data.issuers import issuer_of
+from app.data.issuers import Issuer, issuer_of
 from app.data.synthetic import is_placeholder
 from app.data.universe import Universe
 from app.errors import DataUnavailableError, IntervalUnavailableError
@@ -135,6 +135,8 @@ class AssetRequest:
     dividend_yield: float = 0.0
     #: The tax withheld abroad on its dividends (a fraction).
     withheld: float = 0.0
+    #: What the user says it is to the tax (None: what the universe suggests).
+    issuer: Issuer | None = None
 
 
 @dataclass(frozen=True, slots=True)
@@ -269,7 +271,7 @@ def load_asset(
         raise PlanError(
             f"{info.symbol} is priced in {info.currency}: only USD and ILS are supported"
         )
-    issuer = issuer_of(info, universe.resolve)
+    issuer = request.issuer or issuer_of(info, universe.resolve)
     data = AssetData(
         info.symbol,
         request.weight,

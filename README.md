@@ -319,7 +319,13 @@ user's machine.
 - **The tax by where a loss came from** (RM0, ADR 0216): by the law, a loss from abroad goes first against gains and
   dividends from abroad, what an Israeli fund paid out takes no loss, and only what is left is carried. **Securities
   and their issuers** in Income & tax holds each security's kind and its issuer's country (an Israeli company that
-  trades in New York is Israeli), suggested by the app and **Not checked** until you confirm it.
+  trades in New York is Israeli), suggested by the app and **Not checked** until you confirm it; the Planner counts a
+  confirmed security the same way.
+- **What a sale would leave** (RM1, ADR 0218): **Simulate sale** in Holdings, or the chart's right-click menu, shows the
+  lots, the fee, the tax the sale adds to the year after your other sales and losses, and what stays, today beside
+  January; or the units that leave the money you need, from each holding. Holdings shows each one's tax if sold, and Net
+  worth what is left if all were sold today, the apartment's tax and costs too. The surtax counts once you type a
+  yearly income (Settings › Tax). Nothing is sold: an estimate to read.
 - **The real portfolio across the app** (XY16, ADR 0197): your real trades as marks on the chart and a dotted
   average-cost line per account that holds the symbol (Settings › Chart, a box per account); a read-only
   **Holdings: <account>** watchlist per account, with **Copy to a new list…**; **Start from my portfolio** in the

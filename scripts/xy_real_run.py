@@ -66,6 +66,10 @@ def examples(symbol: str) -> dict[str, dict[str, Any]]:
         "learn_page": {"slug": "portfolio-returns"},
         "portfolio_plan": {"dimension": "holding"},
     }
+    real = [h for h in api("GET", "/ledger/holdings")["holdings"] if not h["model"]]
+    for held in real[:1]:
+        first = {"account_id": held["account_id"], "symbol": held["symbol"]}
+        out["portfolio_sale"] = {**first, "units": min(1, held["units"])}
     if run_id is not None:
         out["backtest_run"] = {"run_id": run_id}
     return out
@@ -80,8 +84,9 @@ def tools(lines: list[str], symbol: str) -> None:
     )
     args = examples(symbol)
     for name in listed:
-        if name == "backtest_run" and name not in args:
-            lines.append(f"  {name}: skipped (no saved run)")
+        needs = {"backtest_run": "no saved run", "portfolio_sale": "nothing held"}.get(name)
+        if needs and name not in args:
+            lines.append(f"  {name}: skipped ({needs})")
             continue
         began = time.monotonic()
         try:
