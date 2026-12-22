@@ -29,7 +29,11 @@ held nor missed, and no distance.
 
 * ``and``: the *farthest* missed row's :math:`d_\%` (all of its missed rows must close);
 * ``or``: the *nearest* missed row's :math:`d_\%` (one is enough);
-* ``xor``: none (a parity has no direction).
+* ``xor``: none (a parity has no direction);
+* ``at_least`` and ``score`` (LK7): none yet, only whether the group holds.
+
+A row with ``until`` (LK7) is measured against the threshold it now waits for: its number while it
+does not hold, ``until`` once it does (the margin before it lets go).
 
 **The watcher** needs every group: its distance is its farthest missed group's. When a missed
 row or group that decides has no distance, the distance is unknown (none), never a guess.
@@ -58,13 +62,13 @@ from pydantic import BaseModel, Field
 
 from app.analysis.conditions import operand_series
 from app.analysis.expr import Binary, Node, Num, parse, text_of
-from app.analysis.expr_eval import Compiled, compile_expression
+from app.analysis.expr_eval import Compiled, compile_expression, reaches
 from app.analysis.screen import operand
-from app.analysis.watch import WatchState, operand_kind, operand_label, value_text
+from app.analysis.watch import WatchState, operand_kind, operand_label, until_text, value_text
 from app.display import Kind
 from app.indicators.registry import IndicatorSpec
 from app.models.bars import BarFrame, FloatArray, Interval
-from app.models.screens import FilterRow, GroupOp, ScreenFilters, ScreenOperand
+from app.models.screens import FilterRow, Gate, Logic, ScreenFilters, ScreenOperand
 
 Direction = Literal["below", "above"]
 State = Literal["met", "not_met", "fired", "cooling", "no_data", "paused"]
@@ -130,10 +134,14 @@ def measure(
 
 
 def _join(
-    op: GroupOp, rows: Sequence[tuple[bool | None, float | None]]
+    op: Logic | Gate, rows: Sequence[tuple[bool | None, float | None]]
 ) -> tuple[bool | None, float | None, int | None]:
     """A group's (holds, distance, the deciding row's index) from its rows' (holds, d%)."""
     held = [m for m, _ in rows]
+    if isinstance(op, Gate):
+        each = [np.array([np.nan if m is None else float(m)]) for m in held]
+        verdict = float(reaches(">=", each, op.weights, op.threshold)[0])
+        return None if np.isnan(verdict) else bool(verdict), None, None
     if op == "and":
         met = False if False in held else (None if None in held else True)
     elif op == "or":
@@ -152,7 +160,7 @@ def _join(
     return met, d, i
 
 
-def summarize(ops: Sequence[GroupOp], conditions: Sequence[BoardCondition]) -> Summary:
+def summarize(ops: Sequence[Logic | Gate], conditions: Sequence[BoardCondition]) -> Summary:
     """N of M, and the watcher's distance with its deciding condition (module docstring)."""
     groups: list[tuple[bool | None, float | None, int | None]] = []
     for g, op in enumerate(ops):
@@ -289,6 +297,9 @@ def _row(
         return BoardCondition(group=g, label=label, left=_number(a), kind=kind, met=met,
                               value_text=shown)  # fmt: skip
     a, b = value(r.left), value(r.right)
+    if r.until is not None:
+        label += until_text(r, lambda v: written(v, r.left.field, kind))
+        b = r.until if met else b
     direction = ROW_OPS.get(r.op) or CROSSES[r.op]
     prices = left_kind == "price" and right_kind == "price"
     pct, in_atr, note = measure(

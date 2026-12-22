@@ -3,7 +3,8 @@ with synthetic data in every table (AB3, ADR 0176).
 
 Run from ``backend``: ``uv run python ../scripts/make_appdb_fixture.py``. The file is built by the
 app itself on a throw-away data folder, offline, on the test universe and without ``.env``: a
-watchlist, a layout, drawings, a symbol note, the ledger's rows (XY12) and a tracked plan (TY10)
+watchlist, a layout, drawings, a symbol note, a watcher and a saved screen with every kind of
+group (LK7), the ledger's rows (XY12) and a tracked plan (TY10)
 through the API, as a user makes them, then one synthetic row in every table still empty. Nothing
 personal and no key is in it.
 
@@ -129,8 +130,55 @@ def through_the_api(client: TestClient) -> None:
     ):
         if not response.is_success:
             raise SystemExit(response.text)
+    rules(client)
     ledger(client)
     tracked(client)
+
+
+def rules(client: TestClient) -> None:
+    """A watcher and a saved screen with LK7's groups (at least k, a score), a row with ``until``
+    and the watcher's ``hold_bars``."""
+    rsi = {"indicator": 0, "output": "rsi"}
+    price = {"field": "price"}
+    filters: dict[str, object] = {
+        "indicators": [{"id": "rsi", "params": {"length": 14}}],
+        "groups": [
+            {
+                "op": "at_least",
+                "k": 1,
+                "rows": [
+                    {"left": rsi, "op": "lt", "right": {"value": 30}, "until": 35},
+                    {"left": price, "op": "gt", "right": {"value": 50}},
+                ],
+            },
+            {
+                "op": "score",
+                "threshold": 1.5,
+                "rows": [
+                    {"left": price, "op": "gt", "right": {"value": 60}, "weight": 2},
+                    {"left": {"expr": "held(close > 1, 3)"}, "weight": -0.5},
+                ],
+            },
+        ],
+    }
+    rule = {
+        "kind": "watcher",
+        "filters": filters,
+        "hold_bars": 3,
+    }
+    # Paused: the app would check an active one as it starts, and store its state.
+    alert = {"symbol": "AAA", "title": "Synthetic", "trigger": "rearm", "active": False} | {
+        "rule": rule
+    }
+    for response in (
+        client.post("/api/alerts", json=alert),
+        client.put(
+            "/api/screens/Synthetic",
+            json={"revision": 0, "source": {"watchlist": "Synthetic"}, "filters": filters},
+        ),
+    ):
+        if not response.is_success:
+            raise SystemExit(response.text)
 
 
 def tracked(client: TestClient) -> None:

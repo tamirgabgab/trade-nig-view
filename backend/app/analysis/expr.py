@@ -44,6 +44,8 @@ from http import HTTPStatus
 from app.errors import ChartLabError
 
 MAX_LENGTH = 500
+#: The size of a weight in a score (LK7), in the text and in a rule's group.
+MAX_WEIGHT = 1000.0
 MAX_DEPTH = 20
 MAX_NODES = 200
 MAX_STRING = 32

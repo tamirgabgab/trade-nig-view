@@ -25,8 +25,9 @@ from typing import Annotated, Any, cast, get_args
 import numpy as np
 from fastapi import APIRouter, Depends, Query, Request, Response
 
-from app.analysis.expr_eval import PREFIX, Compiled, Context, Values
+from app.analysis.expr_eval import BARS_SINCE, PREFIX, Compiled, Context, Values
 from app.analysis.screen import FIELDS, REGIMES, Fields, expressions, indicator_label, judge
+from app.analysis.watch import operand_label
 from app.api.deps import get_bar_service, get_universe, get_watchlists
 from app.api.ideas import why
 from app.api.jobs import Cancelled, JobOut, Jobs, Tick, get_planner_jobs, job_out
@@ -50,6 +51,7 @@ from app.models.screens import (
     FieldId,
     FieldInfo,
     FieldValues,
+    FilterRow,
     LeftOut,
     ScreenBody,
     ScreenDocument,
@@ -267,7 +269,7 @@ def _value(
 
 
 def _reason(  # noqa: PLR0911 - one reason a kind of operand
-    side: ScreenOperand | None,
+    side: ScreenOperand | FilterRow | None,
     filters: ScreenFilters,
     checked: Checked,
     info: SymbolInfo,
@@ -276,6 +278,15 @@ def _reason(  # noqa: PLR0911 - one reason a kind of operand
     """Why a value a row reads is missing on the last bar."""
     if side is None:  # pragma: no cover - an undecided verdict always names its operand
         return "a value is missing on the last bar"
+    if isinstance(side, FilterRow):
+        label = operand_label(side.left, filters, checked.specs, checked.params)
+        assert side.right is not None  # noqa: S101 - the row's validator
+        low, high = sorted(cast(tuple[float, float], (side.right.value, side.until)))
+        return (
+            f"{label} has no state yet: it is between {fmt(low, 'number')} and "
+            f"{fmt(high, 'number')}, and was not outside them within the last "
+            f"{fmt(BARS_SINCE, 'count')} bars"
+        )
     if side.expr is not None:
         need = checked.expressions[side.expr].lookback
         if bars < need:

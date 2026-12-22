@@ -113,6 +113,7 @@ from app.analysis.conditions import EQUAL
 from app.analysis.expr import (
     COMPARISONS,
     MAX_LENGTH,
+    MAX_WEIGHT,
     Binary,
     Bool,
     Call,
@@ -143,9 +144,8 @@ MAX_WINDOW = 250
 MAX_ARGS = 8
 #: How far back ``bars_since(c)`` and ``schmitt(x, on, off)`` look when no length is written.
 BARS_SINCE = 100
-#: The conditions of one gate, at most, and a weight's size.
+#: The conditions of one gate, at most.
 MAX_GATE = 20
-MAX_WEIGHT = 1000.0
 #: Indicators whose last value reads the whole history (OBV's and A/D's running sums,
 #: an anchored VWAP's start before the tail): no tail gives the chart's value (NT2,
 #: ``app.analysis.watch``).

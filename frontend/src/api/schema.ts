@@ -13499,11 +13499,21 @@ export interface components {
         FilterGroup: {
             /**
              * Op
-             * @description xor: an odd number of its rows true
+             * @description xor: an odd number of its rows true; at_least: `k` of them; score: the true rows' weights add up to `threshold` or more
              * @default and
              * @enum {string}
              */
-            op: "and" | "or" | "xor";
+            op: "and" | "or" | "xor" | "at_least" | "score";
+            /**
+             * K
+             * @description at_least: how many rows
+             */
+            k?: number | null;
+            /**
+             * Threshold
+             * @description score: what the weights must reach
+             */
+            threshold?: number | null;
             /** Rows */
             rows: components["schemas"]["FilterRow"][];
         };
@@ -13582,6 +13592,16 @@ export interface components {
             /** Op */
             op?: ("lt" | "gt" | "crosses_above" | "crosses_below" | "eq" | "in") | null;
             right?: components["schemas"]["ScreenOperand"] | null;
+            /**
+             * Until
+             * @description A Schmitt trigger (LK7): once `left < value` holds, it keeps holding until left > until (`>`: until left < until); it looks back 100 bars
+             */
+            until?: number | null;
+            /**
+             * Weight
+             * @description Its weight in a `score` group (missing: 1)
+             */
+            weight?: number | null;
         };
         /** FilterSide */
         FilterSide: {
@@ -31987,6 +32007,11 @@ export interface components {
              */
             rearm_in?: number | null;
             /**
+             * Hold In
+             * @description The rule is true now, and needs so many true bars more to have held (LK7)
+             */
+            hold_in?: number | null;
+            /**
              * Cool
              * @description Bars of the cooldown left
              * @default 0
@@ -32197,6 +32222,12 @@ export interface components {
              */
             extended: boolean;
             scope?: components["schemas"]["WatchScope"];
+            /**
+             * Hold Bars
+             * @description It fires once the rule was true on so many bars in a row (LK7); 1: on the first
+             * @default 1
+             */
+            hold_bars: number;
             /**
              * Rearm Bars
              * @description rearm: false bars in a row
