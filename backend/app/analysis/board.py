@@ -62,8 +62,8 @@ from pydantic import BaseModel, Field
 
 from app.analysis.conditions import operand_series
 from app.analysis.expr import Binary, Node, Num, parse, text_of
-from app.analysis.expr_eval import Compiled, compile_expression, reaches
-from app.analysis.screen import operand
+from app.analysis.expr_eval import Compiled, compile_expression
+from app.analysis.screen import gated, operand
 from app.analysis.watch import WatchState, operand_kind, operand_label, until_text, value_text
 from app.display import Kind
 from app.indicators.registry import IndicatorSpec
@@ -139,9 +139,7 @@ def _join(
     """A group's (holds, distance, the deciding row's index) from its rows' (holds, d%)."""
     held = [m for m, _ in rows]
     if isinstance(op, Gate):
-        each = [np.array([np.nan if m is None else float(m)]) for m in held]
-        verdict = float(reaches(">=", each, op.weights, op.threshold)[0])
-        return None if np.isnan(verdict) else bool(verdict), None, None
+        return gated(op, held), None, None
     if op == "and":
         met = False if False in held else (None if None in held else True)
     elif op == "or":

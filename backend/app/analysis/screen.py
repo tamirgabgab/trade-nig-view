@@ -311,11 +311,16 @@ def _row(
     return bool(evaluate([row], frame, outputs)[at]), None
 
 
+def gated(gate: Gate, values: Sequence[bool | None]) -> bool | None:
+    """The rows' verdicts of one bar through a gate (None: undecided)."""
+    rows = [np.array([np.nan if v is None else float(v)]) for v in values]
+    verdict = reaches(">=", rows, gate.weights, gate.threshold)[0]
+    return None if np.isnan(verdict) else bool(verdict)
+
+
 def _join(op: Logic | Gate, values: list[bool | None]) -> bool | None:
     if isinstance(op, Gate):
-        rows = [np.array([np.nan if v is None else float(v)]) for v in values]
-        verdict = float(reaches(">=", rows, op.weights, op.threshold)[0])
-        return None if np.isnan(verdict) else bool(verdict)
+        return gated(op, values)
     if op == "xor":
         if any(v is None for v in values):
             return None
