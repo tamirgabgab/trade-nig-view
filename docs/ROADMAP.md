@@ -1033,6 +1033,26 @@ angle. No number moves and no screen changes: how the app starts, how CI runs an
   on the E2E data recorded by `scripts/demo-videos` (TY and UT first), the demo day on real data
   (`scripts/demo-day`), and one demo at each phase's end (ADR 0210)
 
+### Phase ER — Appearance and backgrounds (planned 2026-12-22)
+Asked for by the user on 2026-12-22 ([DESIGN_PLAN.md](DESIGN_PLAN.md), its Phase ER): a UX/UI review of how the app
+looks and of its backgrounds (findings ER-F1 to ER-F8), with fixes and additions. No number moves; the backgrounds
+stay behind the chart canvas unless Q1 says otherwise. The models per round and the questions before each are in
+the plan.
+- [ ] ER0 — Groundwork: `.ux-profile.md` brought up to date with the tokens, one selected state across the app, a
+  look matrix spec (every theme and background at 1440 × 900) for each round's before and after
+- [ ] ER1 — The chart's backgrounds fixed: the ticker clipped to the plot area in a band free of bars and volume, one
+  tape per grid; Gradient and Candles up to the 12 % cap; Ghost softened and described as decorative
+- [ ] ER2 — A gallery of background thumbnails with a preview; four static backgrounds (dots, blueprint grid, grain,
+  hatch); Regime as a background
+- [ ] ER3 — Themes: an accent of the theme's own, Follow Windows (a dark and a light preset), High contrast and True
+  black presets
+- [ ] ER4 — Where am I: the open page pressed in the rail and named in a chip after the view switch; Today's empty
+  cards folded into one line; the pages' empty states as G0's 5A; the pages checked on real data
+- [ ] ER5 — The chart's extras: a replay watermark, a background per chart in a grid (in the layout), a snapshot with
+  its background
+- [ ] ER6 — Only if the user says yes to Q1 or Q3: a background behind Today and Markets; Amber terminal's own mode
+- [ ] ER7 — The close: the guide checked, the demo walkthrough complete, a review of the phase
+
 ### Phase ES — Employee equity: ESPP and RSU (planned 2026-12-04, later)
 Asked for by the user on 2026-12-04 ([ES_PLAN.md](ES_PLAN.md)): one employer stock for ESPP and one for RSU, their
 plans' parameters, and the Israeli tax under section 102 (the work-income part at the marginal rate, the rest a 25 %

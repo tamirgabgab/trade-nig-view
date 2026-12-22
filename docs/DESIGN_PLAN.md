@@ -1,10 +1,14 @@
-# Phase G — Look and feel (plan)
+# Look and feel: Phase G and Phase ER (plans)
 
-- Status: **in progress.** G0 and G1 done (2026-12-01, one session, ADR 0073); G2, G3 and G7 done in one session
-  (2026-12-01, ADR 0074 to 0076, with the date field, ADR 0079); the rest planned. Asked for by the
-  user on 2026-12-01, after Review 3: a broad UX/UI review of the whole app, to upgrade how it looks and to add
-  interesting elements. The review is below; the user asked for the rounds G0–G9 to be written down and for G0 and
-  G1 to run first, in one session.
+This file holds two phases: **Phase G**, look and feel (from here to its rounds, done), and **Phase ER**,
+appearance and backgrounds (planned 2026-12-22), at the
+[end of the file](#phase-er--appearance-and-backgrounds-planned-2026-12-22).
+
+- Status of Phase G: **done.** G0 to G9 done (2026-12-01 to 2026-12-02, ADR 0073 to 0085); the date round awaits
+  its demo (`docs/ROADMAP.md`). G0 and G1 ran in one session, G2, G3 and G7 in another (with the date field,
+  ADR 0079). Asked for by the user on 2026-12-01, after Review 3: a broad UX/UI review of the whole app, to
+  upgrade how it looks and to add interesting elements. The review is below; the user asked for the rounds G0–G9 to
+  be written down and for G0 and G1 to run first, in one session.
 - Rounds: G0 to G9; sizes and models in the table under [Rounds](#rounds). One round per session unless the user
   decides otherwise. G0 comes first (the others build on it); G1 to G7 in any order after it; G5 after G4; G8 and G9
   stand alone.
@@ -378,3 +382,165 @@ on the E2E fixtures). The two questions left unanswered took the recommended opt
 - The top bar: below 1120 px (not 1000 px as first planned: measured, the grid button's 34 px overflow the chart's
   bar from 960 to 1112 px) the Shortcuts button leaves it (`?` and the palette remain). The view switch's words fold
   as before (not needed).
+
+---
+
+## Phase ER — Appearance and backgrounds (planned 2026-12-22)
+
+- Status: **planned**, nothing implemented. Asked for by the user on 2026-12-22: a broad UX/UI review of how the app
+  looks and of its backgrounds, with fixes and additions. The user named the phase ER and asked for its rounds and a
+  model for each to be written here.
+- Rounds: ER0 to ER7; sizes and models in [ER: rounds](#er-rounds). One round per session unless the user decides
+  otherwise. ER0 comes first (the profile it fixes is what every UI skill reads); ER1, ER3 and ER4 in any order
+  after it; ER2 and ER5 after ER1; ER6 only if Q1 or Q3 is answered yes; ER7 last.
+- The open questions are under [ER: open questions](#er-open-questions-for-the-user). Each round asks its own before
+  implementing; until answered, the recommendation is the working default.
+
+### ER: goal
+
+Phase G modernised the chrome. Since then the look has grown (ten views, eight chart backgrounds, six themes, a grid
+of four charts) with no pass over it as a whole. Phase ER fixes what the review found wrong in the backgrounds and
+the themes, makes the choice of a background visible before it is made, tells the user where they are on the pages
+outside the view switch, and adds a few looks worth having. The chart stays the hero.
+
+### ER: constraints (every round)
+
+- **`.ux-profile.md` stays the contract**, once ER0 brings it up to date. A round that needs to change it (ER6) does
+  so only after the user's answer.
+- **Backgrounds stay behind the chart canvas** (ADR 0015), dimmed or under about 12 % opacity, nothing from the banned
+  list. `CLAUDE.md` §7 holds: what follows the time axis is a primitive, what lies beneath is the DOM
+  `ChartBackdrop`; only `frontend/src/chart/` imports `lightweight-charts`.
+- **Colours only from `styles/tokens.css`.** `styles/tokens.test.ts` checks every new preset and accent (text 4.5:1,
+  marks 3:1, the colour-vision separation of the sector palette and of the gain/loss pairs); `e2e/a11y.spec.ts` stays
+  green.
+- **No numeric result changes:** no indicator, golden model or backend calculation is touched.
+- **The settings document:** a new value (a background, a theme, an accent) goes into `backend/app/models/settings.py`
+  and `frontend/src/api/schema.ts` (`scripts/gen-api`) and every saved document still reads; `SCHEMA_VERSION` moves
+  only if a field is renamed or changes meaning. A layout field (ER5) keeps old layout files opening.
+- **Two mock-ups for each new visible element** (the gallery, the page chip, Today's fold, each new preset) in the
+  round's plan, before code, as in Phase G (its Q5).
+- **The guide follows the UI** (`docs/guide`, `controls.json`, `scripts/guide-shots`). The demo goes into
+  `frontend/e2e/demo-er.spec.ts` (OP3, ADR 0210); at most five steps for the eye in `HANDOFF.md`.
+- Before a round ends: `ux-audit` at 1280 and 960 px, and ER0's look matrix (every theme and background at
+  1440 × 900) looked at before and after the round.
+
+### ER: the review (2026-12-22)
+
+**How:** the app run offline on the E2E fixtures at 1440 × 900: every view (10); every theme on the chart and on
+Markets (6); every background on Dark and on Light, Paper or Amber (8, the image with a test picture); the grid of
+four charts; the Market pulse on a 5 % fall. **Not judged:** the motion of the three animated backgrounds (stills
+only), and how full the pages look on real data (the fixtures hold about six symbols and an empty ledger).
+
+**Strong, to keep:** the tokens hold on every theme and page; the Market pulse (clear on a 5 % fall, quiet on a
+small move, pink on Light); Topo and Image on the dark and light themes (Dim 0.85 keeps the bars readable); the 1 px
+accent frame of the active chart in a grid.
+
+| # | Severity | What was seen | Where |
+|---|---|---|---|
+| ER-F1 | medium | The Ticker background is drawn at 86 % of the chart's height: it runs over the volume bars and on under the price scale's labels (its text crosses "560.00"). In a grid each chart draws its own tape | `components/AnimatedBackdrop.tsx:117` |
+| ER-F2 | medium | Gradient (the accent at 9 %) and Candles (alpha 0.1) are barely visible on the dark themes: picking them looks as if nothing happened. Ghost is the strongest and reads as an area series, but it is the whole weekly history stretched to the chart's width (`preserveAspectRatio="none"`), not on its time axis | `components/ChartBackdrop.module.css:14`, `components/AnimatedBackdrop.tsx:90`, `components/ChartBackdrop.tsx` |
+| ER-F3 | low–medium | Settings › Appearance › Chart background is a `<select>` of eight words, while themes and accents have swatches: Topo, Ghost and Aurora cannot be told apart before one is picked | `components/AppearanceSettings.tsx:272` |
+| ER-F4 | medium | Today, Calendar, Screener, Watch board and Portfolio open from the rail, which is inert under a page, and their rail buttons have no pressed state. On these pages nothing in the top bar is current: only the page's title says where the user is, and another page is reached through the chart or `Ctrl+K` | `components/ViewSwitch.tsx:6`, `components/Rail.tsx:130`, `App.tsx` (the rail under `inert`) |
+| ER-F5 | low | Amber terminal and Paper keep the blue accent: links, the selected tab and the current view are blue on amber, and the selected watchlist row is blue on cream. A theme has no accent of its own | `styles/tokens.css` (`[data-accent]`) |
+| ER-F6 | medium | Today shows eight cards of equal weight whatever they hold (six said "Nothing new" on the fixtures), so what is new does not stand out. The empty states of Watch board and Portfolio sit at the top of an empty page, while G0 chose a centred state with a skeleton of rows (5A). Sectors looked half empty: to check on real data | `frontend/src/today`, `frontend/src/board`, `frontend/src/portfolio` |
+| ER-F7 | low (high value) | `.ux-profile.md` lags `tokens.css`: "nothing below 12 px" (the caption is 11 px), `--font-size-xl` (now `--text-title`, ADR 0112), fields filled with `--color-surface-raised` (now `--color-field`), text sizes "110 or 125 %" (now 90 to 140 %), the font fixed (a setting since ADR 0123) | `.ux-profile.md:21-26`, `styles/tokens.css:112,120` |
+| ER-F8 | low | The selected state has two looks: the segmented control adds a 1 px accent frame (Markets' Movers, Sectors' Total return); the view switch, the intervals, Settings' sections and the watchlist row are filled only | `components/SegmentedControl.module.css` |
+
+The ideas the review proposed (A1 to A7) are placed in the rounds below: A1 procedural backgrounds and A2 Regime as
+a background (ER2), A4 Follow Windows and A5 two more presets (ER3), A3 the replay watermark, A6 a background per
+chart and A7 a snapshot with its background (ER5).
+
+### ER: rounds
+
+Models: Opus 5.6 and Sonnet 5.6 are the newest; if 5.6 is not offered, 5.5 at the same effort.
+
+| Round | What | Size | Needs | Recommended model (effort) | Economical model (effort) | What the economical one risks |
+|---|---|---|---|---|---|---|
+| ER0 | Groundwork: `.ux-profile.md` up to date, one selected state, the look matrix spec | S | — | Sonnet 5.6 (high) | Sonnet 5.6 (medium) | A module's own rule left with the old selected look; a profile line that still holds an old value |
+| ER1 | The chart's backgrounds fixed: the ticker's band and clip and one tape per grid; Gradient and Candles to the cap; Ghost softened | M | ER0 | Opus 5.6 (high) | Sonnet 5.6 (high) | The tape's geometry when panes, the price scale or the grid change; today's quotes shown in a replay |
+| ER2 | A gallery of thumbnails with a preview; dots, blueprint, grain and hatch; Regime as a background | M | ER1 | Opus 5.6 (high) | Sonnet 5.6 (high) | A preview that is saved into the settings document; the Regime tint drawn twice when the indicator is on the chart too |
+| ER3 | Themes: the theme's own accent, Follow Windows, High contrast, True black | M | ER0 | Opus 5.6 (high) | Sonnet 5.6 (high) | A preset failing a contrast or colour-vision pair in a corner (the sector palette, the breakeven map, a heatmap tile); the chart not repainted on a system switch |
+| ER4 | Where am I: the pressed rail page and a page chip; Today's fold; the pages' empty states; the check on real data | M | ER0 | Opus 5.6 (high) | Sonnet 5.6 (high) | The top bar's measured folding steps (1606 px in full) and the shell's E2E; the new chip's guide entry |
+| ER5 | The replay watermark, a background per chart in the layout, a snapshot with its background | M | ER1 | Opus 5.6 (high) | Sonnet 5.6 (high) | Old layout files without the field; a blurred DOM image composited under the canvas into the PNG |
+| ER6 | Only if Q1 or Q3 is yes: a background behind Today and Markets; Amber terminal's own mode | S–M | Q1 or Q3 | Opus 5.6 (high) | Sonnet 5.6 (high) | A background leaking behind a table or a form; gain and loss colours that stop reading as up and down |
+| ER7 | The close: the guide checked, the demo complete, a review of the phase with the matrix before and after | S | all | Sonnet 5.6 (high) | Sonnet 5.6 (medium) | A guide line that lags its screen |
+
+#### ER0 — Groundwork (ER-F7, ER-F8)
+
+- `.ux-profile.md` brought up to date with `tokens.css` and ADRs 0112 and 0123: the type roles, the caption's 11 px,
+  the field fill, the text sizes, the fonts, the density and focus settings; the backgrounds' rule restated.
+- One selected state across the app, from two mock-ups (Q7).
+- A spec run by hand, like `guide-shots`: every theme with every background on the chart, and every view in Dark and
+  Light, at 1440 × 900, into `data/look-matrix/` (not in git), for each later round's before and after.
+
+#### ER1 — The chart's backgrounds fixed (ER-F1, ER-F2)
+
+- **Ticker:** clipped to the plot area (the price scale's width from `ChartEngine`), drawn in a band with no bars or
+  volume, one tape on the active chart of a grid; still hidden in a replay.
+- **Gradient and Candles** brought up to the 12 % cap; the candles larger rather than stronger (Q2).
+- **Ghost** softened (lower contrast, a slight blur) and described in Settings as decorative: the whole history, not
+  on the time axis (Q8).
+- E2E: the tape never enters the price scale or the volume band, at 960 and 1440 px, with one chart and with four.
+
+#### ER2 — A gallery of backgrounds, and new ones (ER-F3; A1, A2)
+
+- **Chart background as a grid of thumbnails**, drawn by the same CSS and SVG as the backdrop; the image's Dim, Blur
+  and picture beside its tile. Hovering a tile previews it on the chart; nothing is saved until a click.
+- **Four static backgrounds**, with no files or licences: dots, a blueprint grid, a fine grain and a diagonal hatch,
+  tinted by the theme.
+- **Regime:** the regime indicator's background tint (the existing `chart/backgroundLayer.ts`), in one click from
+  Settings (Q6).
+
+#### ER3 — Themes (ER-F5; A4, A5)
+
+- **Accent "Theme's own":** amber on Amber terminal, a warm accent on Paper, blue on the others (Q5).
+- **Follow Windows:** the light or the dark family by the system's `prefers-color-scheme`, each with the preset the
+  user picks for it (e.g. Midnight at night, Paper by day); the sun/moon button still switches by hand.
+- **Two presets:** High contrast (text at 7:1) and True black (`#000`, for OLED screens).
+
+#### ER4 — Where am I, and the pages (ER-F4, ER-F6)
+
+- **The open page shown:** a rail page's button pressed while its page is open, and a chip after the view switch
+  with the open page's name and a menu of the five pages. The pages stay out of the switch (ADR 0192, Q4); the chip
+  folds with the bar's measured steps (ADR 0073, 0115).
+- **Today:** the cards with something new first; the empty ones folded into one line ("Nothing new in: …") that
+  opens them.
+- **The pages' empty states** as G0's 5A: centred in the free area, with a skeleton of rows showing what will appear.
+- **On real data** (the user's eye, a step in `HANDOFF.md`): the Sectors and Markets pages at 1440 × 900; a page
+  still half empty becomes a finding for ER7.
+
+#### ER5 — The chart's extras (A3, A6, A7)
+
+- In a replay the watermark reads "REPLAY · <the cursor's date>" instead of the symbol and interval.
+- A background per chart in a grid, kept in the layout file; a layout without one uses Settings' background.
+- A snapshot with its background: an option of the snapshot menu, off by default (ADR 0015 keeps the backdrop out
+  of the image).
+
+#### ER6 — Only if Q1 or Q3 is answered yes
+
+- **Q1:** a background behind Today and Markets, under the cards, at most 6 %, never behind a table or a form;
+  `.ux-profile.md` amended.
+- **Q3:** Amber terminal's own mode: the numbers' font mono everywhere and amber candles (up amber, down dim), a
+  switch of its own, off by default.
+
+#### ER7 — The close
+
+- The guide's Appearance and Settings sections read against the screens; `demo-er.spec.ts` complete.
+- A short review of the phase: the look matrix before ER0 and after ER6, ER4's real-data findings, what is left.
+
+### ER: open questions for the user
+
+| # | Question | Recommendation | Asked before |
+|---|---|---|---|
+| Q1 | A background behind pages (Today, Markets)? The profile allows backgrounds only behind the chart | Only Today and Markets, under the cards, at most 6 %; never behind a table or a form | ER6 |
+| Q2 | The 12 % cap of the backgrounds: keep it, or raise it for Candles? | Keep it; larger candles instead | ER1 |
+| Q3 | An Amber terminal mode: mono numbers everywhere and amber candles (changes how up and down look)? | A switch of its own, off by default | ER6 |
+| Q4 | The five rail pages in the view switch? The full bar already needs 1606 px, and ADR 0192 kept Today out | No: a chip with the open page and a menu of the five | ER4 |
+| Q5 | "Theme's own" accent as the default (changes Amber terminal and Paper for a user who never picked an accent)? | Yes, the default; an accent picked by hand still wins | ER3 |
+| Q6 | Regime as a background: its tint without the indicator in the legend, or by adding the indicator? | Without: the same indicator output and `BackgroundLayer` at its defaults, not in the legend, and skipped while the indicator is on the chart | ER2 |
+| Q7 | The selected state: fill only, or fill and a 1 px frame? | Fill only: the frame looks like the focus ring | ER0 |
+| Q8 | Ghost: keep it (softened, described as decorative) or drop it from the list? | Keep it, softened | ER1 |
+
+### ER: the user's answers
+
+None yet.
