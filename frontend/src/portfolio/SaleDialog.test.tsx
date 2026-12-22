@@ -28,8 +28,7 @@ const YEAR = {
   dividends: 0,
   surtax: 50,
   net: 6690,
-  carried_before: 400,
-  carried_after: 0,
+  carried_out: 0,
 };
 /** The backend's answer: 10 units, January 100 shekels dearer for the test. */
 const answer = (body: LedgerSaleIn) => ({
@@ -56,7 +55,6 @@ const answer = (body: LedgerSaleIn) => ({
           account_id: 1,
           symbol,
           units: 7,
-          gross_ils: 7000,
           fee_ils: 10,
           tax: symbol === 'AAPL' ? 300 : -200,
           net: symbol === 'AAPL' ? 6690 : 990,

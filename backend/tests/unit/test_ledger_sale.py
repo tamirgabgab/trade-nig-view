@@ -121,14 +121,14 @@ def test_a_loss_that_returned_dividend_tax_is_eaten_by_a_later_gain() -> None:
     leaves nothing to return: it owes no gains tax but costs those 150."""
     got = _year(-1000, dividends=600).added(2026, [(DAY, 1000, False)])
     assert (got.tax, got.gains, got.dividends) == pytest.approx((150, 0, 150))
-    assert (got.carried_before, got.carried_after) == pytest.approx((400, 0))
+    assert got.carried_out == 0
 
 
 def test_january_starts_from_the_loss_this_year_hands_on() -> None:
     year = _year(-1000)
     january = year.added(2027, [(date(2027, 1, 1), 1500, False)])
     assert january.tax == pytest.approx(0.25 * 500)
-    assert (january.carried_before, january.carried_after) == pytest.approx((1000, 0))
+    assert january.carried_out == 0
     # This year's loss does not reach January when Settings > Tax carries none.
     strict = _year(-1000, rules=LossRules(carry=False))
     assert strict.added(2027, [(date(2027, 1, 1), 1500, False)]).tax == pytest.approx(375)
@@ -178,7 +178,7 @@ def test_the_simulated_tax_is_what_the_years_tax_moves_by_when_the_sale_is_writt
     written = [*txns, _t(DAY, "sell", "A", units, sale.gross, sale.fee)]
     before, after = (year(rows)[0].years(2026)[-1] for rows in (txns, written))
     assert added.tax == pytest.approx(after.due - before.due)
-    assert added.carried_after == pytest.approx(after.carried_out)
+    assert added.carried_out == pytest.approx(after.carried_out)
     # The holding itself is as it was.
     assert ran.holdings[(1, "A")].units == 100
 

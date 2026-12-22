@@ -116,9 +116,9 @@ export function TaxSettings() {
         </div>
         <p className={styles.hint}>
           This year’s taxable income without the real portfolio: a salary, rent, other capital
-          income. With it, this year’s tax and a simulated sale count the surtax: 3% above ₪721,560
-          a year, and 2% more on capital income that is itself above it. 0: the surtax is not
-          counted.
+          income. With it, this year’s tax and a simulated sale count the surtax: 3% above the
+          yearly threshold (₪721,560 until 2027), and 2% more on capital income that is itself above
+          it. 0: the surtax is not counted.
         </p>
       </fieldset>
       <fieldset className={styles.group}>

@@ -7,6 +7,7 @@ Computed and returned, nothing more: no endpoint here writes a trade, and nothin
 
 from __future__ import annotations
 
+from dataclasses import asdict
 from datetime import date
 from typing import Self
 
@@ -74,9 +75,8 @@ class LedgerSaleTax(BaseModel):
     gains: float = Field(description="Of it, the gains' tax")
     dividends: float = Field(description="Of it, dividend tax a loss no longer returns")
     surtax: float | None = Field(description="Of it, the surtax; null: no yearly income typed")
+    carried_out: float = Field(description="The loss the year then hands on")
     net: float = Field(description="What stays in shekels (a saving is not in it)")
-    carried_before: float = Field(description="The loss the year hands on without the sale")
-    carried_after: float
 
 
 class LedgerSaleOther(BaseModel):
@@ -85,7 +85,6 @@ class LedgerSaleOther(BaseModel):
     account_id: int
     symbol: str
     units: float
-    gross_ils: float
     fee_ils: float
     tax: float
     net: float
@@ -128,7 +127,6 @@ class LedgerIfSoldLine(BaseModel):
 class LedgerIfSold(BaseModel):
     """The real portfolio if it were all sold today, in shekels."""
 
-    as_of: date | None
     value: float
     fees: float
     tax: float = Field(
@@ -175,28 +173,17 @@ class _Desk:
 
     def taxes(self, seller: Seller, sale: Sale, day: date) -> LedgerSaleTax:
         got = self.base.added(day.year, self.sold(seller, sale, day))
-        return LedgerSaleTax(
-            year=got.year,
-            tax=got.tax,
-            gains=got.gains,
-            dividends=got.dividends,
-            surtax=got.surtax,
-            net=sale.net(got.tax),
-            carried_before=got.carried_before,
-            carried_after=got.carried_after,
-        )
-
-    def net(self, seller: Seller, price: float, units: float) -> float:
-        sale = seller.sell(units, price)
-        return sale.net(self.base.added(self.day.year, self.sold(seller, sale, self.day)).tax)
+        return LedgerSaleTax(**asdict(got), net=sale.net(got.tax))
 
     def reach(self, seller: Seller, price: float, wanted: float) -> tuple[float, float]:
         """The units whose net is ``wanted``, and the shekels missing when all are not enough."""
+
+        def net(units: float) -> float:
+            return self.taxes(seller, seller.sell(units, price), self.day).net
+
         held = seller.held.units
-        units = units_for(wanted, held, seller.step, lambda n: self.net(seller, price, n))
-        if units is None:
-            return held, wanted - self.net(seller, price, held)
-        return units, 0.0
+        units = units_for(wanted, held, seller.step, net)
+        return (held, wanted - net(held)) if units is None else (units, 0.0)
 
 
 @router.post("/sale", response_model=LedgerSale)
@@ -248,7 +235,6 @@ def try_sale(
                     account_id=k[0],
                     symbol=k[1],
                     units=n,
-                    gross_ils=tried.gross_ils,
                     fee_ils=tried.fee_ils,
                     tax=owed.tax,
                     net=owed.net,
@@ -341,7 +327,6 @@ def if_sold(
     if unknown:
         warnings.append(f"{unknown} lots with no shekel cost are left out of the tax")
     return LedgerIfSold(
-        as_of=desk.day if desk.today.txns else None,
         value=value,
         fees=fees,
         tax=owed,

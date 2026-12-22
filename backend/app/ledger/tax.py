@@ -268,9 +268,8 @@ class Added:
     gains: float
     dividends: float
     surtax: float | None
-    #: The loss the year hands on, without the sale and with it.
-    carried_before: float
-    carried_after: float
+    #: The loss the year hands on, with the sale.
+    carried_out: float
 
 
 @dataclass(frozen=True, slots=True)
@@ -314,6 +313,5 @@ class Taxed:
             after.tax - before.tax,
             before.refund - after.refund,
             None if after.surtax is None or before.surtax is None else after.surtax - before.surtax,
-            before.carried_out,
             after.carried_out,
         )

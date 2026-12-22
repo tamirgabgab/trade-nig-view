@@ -18,6 +18,7 @@ import { usePresence, type OverlayAttrs } from '../components/usePresence.ts';
 import planner from '../planner/Planner.module.css';
 import { useUiStore, type SaleOf } from '../store/uiStore.ts';
 import { money, sign, unitsText } from './ledgerView.ts';
+import { NotComputed } from './NotComputed.tsx';
 import styles from './Portfolio.module.css';
 import { useTaxKey } from './useTaxKey.ts';
 
@@ -159,15 +160,22 @@ function SaleForm({ of, attrs }: { of: SaleOf; attrs: OverlayAttrs }) {
 function Result({ sale, accounts }: { sale: LedgerSale; accounts: ReadonlyMap<number, string> }) {
   const years = [sale.now, sale.january];
   // The tax's parts, when it has more than the gains' own.
-  const parts: readonly (readonly [string, (t: LedgerSaleTax) => number])[] = years.some(
-    (t) => t.dividends !== 0 || (t.surtax ?? 0) !== 0,
-  )
-    ? [
-        ['Of it, on the gains', (t) => t.gains],
-        ['Of it, dividend tax no longer returned', (t) => t.dividends],
-        ['Of it, the surtax', (t) => t.surtax ?? 0],
-      ]
-    : [];
+  const parts: readonly (readonly [string, (t: LedgerSaleTax) => number])[] = [
+    ['Of it, on the gains', (t) => t.gains],
+    ['Of it, dividend tax no longer returned', (t) => t.dividends],
+    ['Of it, the surtax', (t) => t.surtax ?? 0],
+  ];
+  const used = parts.filter(([, part]) => years.some((t) => part(t) !== 0));
+  const lines: readonly (readonly [string, (t: LedgerSaleTax) => string])[] = [
+    ['Proceeds', () => ils(sale.gross_ils)],
+    ['Fee', () => ils(sale.fee_ils)],
+    ['Tax it adds', (t) => owed(t.tax)],
+    ...(used.length > 1 ? used : []).map(
+      ([label, part]) => [label, (t: LedgerSaleTax) => owed(part(t))] as const,
+    ),
+    ['What stays', (t) => ils(t.net)],
+    ['Loss left to carry on', (t) => ils(t.carried_out)],
+  ];
   const more = sale.january.net - sale.now.net;
   return (
     <>
@@ -200,58 +208,16 @@ function Result({ sale, accounts }: { sale: LedgerSale; accounts: ReadonlyMap<nu
           </tr>
         </thead>
         <tbody>
-          <tr>
-            <th scope="row">Proceeds</th>
-            {years.map((t) => (
-              <td key={t.year} className={styles.num}>
-                {ils(sale.gross_ils)}
-              </td>
-            ))}
-          </tr>
-          <tr>
-            <th scope="row">Fee</th>
-            {years.map((t) => (
-              <td key={t.year} className={styles.num}>
-                {ils(sale.fee_ils)}
-              </td>
-            ))}
-          </tr>
-          <tr>
-            <th scope="row">Tax it adds</th>
-            {years.map((t) => (
-              <td key={t.year} className={styles.num}>
-                {owed(t.tax)}
-              </td>
-            ))}
-          </tr>
-          {parts
-            .filter(([, part]) => years.some((t) => part(t) !== 0))
-            .map(([label, part]) => (
-              <tr key={label}>
-                <th scope="row">{label}</th>
-                {years.map((t) => (
-                  <td key={t.year} className={styles.num}>
-                    {owed(part(t))}
-                  </td>
-                ))}
-              </tr>
-            ))}
-          <tr>
-            <th scope="row">What stays</th>
-            {years.map((t) => (
-              <td key={t.year} className={styles.num}>
-                <strong>{ils(t.net)}</strong>
-              </td>
-            ))}
-          </tr>
-          <tr>
-            <th scope="row">Loss left to carry on</th>
-            {years.map((t) => (
-              <td key={t.year} className={styles.num}>
-                {ils(t.carried_after)}
-              </td>
-            ))}
-          </tr>
+          {lines.map(([label, text]) => (
+            <tr key={label}>
+              <th scope="row">{label}</th>
+              {years.map((t) => (
+                <td key={t.year} className={styles.num}>
+                  {label === 'What stays' ? <strong>{text(t)}</strong> : text(t)}
+                </td>
+              ))}
+            </tr>
+          ))}
         </tbody>
       </table>
       <p className={styles.note}>
@@ -342,14 +308,7 @@ function Result({ sale, accounts }: { sale: LedgerSale; accounts: ReadonlyMap<nu
           </p>
         </>
       )}
-      <details>
-        <summary className={styles.note}>Not computed</summary>
-        <ul className={styles.list}>
-          {sale.not_modelled.map((n) => (
-            <li key={n}>{n}</li>
-          ))}
-        </ul>
-      </details>
+      <NotComputed items={sale.not_modelled} />
       <p className={styles.note}>Nothing is sold and nothing is saved. Not tax advice.</p>
     </>
   );

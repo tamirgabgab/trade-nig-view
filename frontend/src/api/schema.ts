@@ -17060,8 +17060,6 @@ export interface components {
          * @description The real portfolio if it were all sold today, in shekels.
          */
         LedgerIfSold: {
-            /** As Of */
-            as_of: string | null;
             /** Value */
             value: number;
             /** Fees */
@@ -17633,8 +17631,6 @@ export interface components {
             symbol: string;
             /** Units */
             units: number;
-            /** Gross Ils */
-            gross_ils: number;
             /** Fee Ils */
             fee_ils: number;
             /** Tax */
@@ -17675,17 +17671,15 @@ export interface components {
              */
             surtax: number | null;
             /**
+             * Carried Out
+             * @description The loss the year then hands on
+             */
+            carried_out: number;
+            /**
              * Net
              * @description What stays in shekels (a saving is not in it)
              */
             net: number;
-            /**
-             * Carried Before
-             * @description The loss the year hands on without the sale
-             */
-            carried_before: number;
-            /** Carried After */
-            carried_after: number;
         };
         /** LedgerSecurity */
         LedgerSecurity: {

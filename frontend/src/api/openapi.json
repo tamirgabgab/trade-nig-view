@@ -40768,18 +40768,6 @@
       },
       "LedgerIfSold": {
         "properties": {
-          "as_of": {
-            "anyOf": [
-              {
-                "type": "string",
-                "format": "date"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "As Of"
-          },
           "value": {
             "type": "number",
             "title": "Value"
@@ -40831,7 +40819,6 @@
         },
         "type": "object",
         "required": [
-          "as_of",
           "value",
           "fees",
           "tax",
@@ -42177,10 +42164,6 @@
             "type": "number",
             "title": "Units"
           },
-          "gross_ils": {
-            "type": "number",
-            "title": "Gross Ils"
-          },
           "fee_ils": {
             "type": "number",
             "title": "Fee Ils"
@@ -42204,7 +42187,6 @@
           "account_id",
           "symbol",
           "units",
-          "gross_ils",
           "fee_ils",
           "tax",
           "net",
@@ -42246,19 +42228,15 @@
             "title": "Surtax",
             "description": "Of it, the surtax; null: no yearly income typed"
           },
+          "carried_out": {
+            "type": "number",
+            "title": "Carried Out",
+            "description": "The loss the year then hands on"
+          },
           "net": {
             "type": "number",
             "title": "Net",
             "description": "What stays in shekels (a saving is not in it)"
-          },
-          "carried_before": {
-            "type": "number",
-            "title": "Carried Before",
-            "description": "The loss the year hands on without the sale"
-          },
-          "carried_after": {
-            "type": "number",
-            "title": "Carried After"
           }
         },
         "type": "object",
@@ -42268,9 +42246,8 @@
           "gains",
           "dividends",
           "surtax",
-          "net",
-          "carried_before",
-          "carried_after"
+          "carried_out",
+          "net"
         ],
         "title": "LedgerSaleTax",
         "description": "The sale in one tax year."

@@ -98,7 +98,6 @@ beforeEach(() => {
     '/api/ledger/holdings': { body: HOLDINGS },
     '/api/ledger/if-sold': {
       body: {
-        as_of: '2026-02-02',
         value: 3000,
         fees: 0,
         tax: 0,

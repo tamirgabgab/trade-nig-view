@@ -13,6 +13,7 @@ import { parseScenarioState } from '../planner/scenarioState.ts';
 import { resolveTaxes, toHomeRequest, usePlannerHomeStore } from '../store/plannerHomeStore.ts';
 import { usePlannerStore } from '../store/plannerStore.ts';
 import { money, netWorth } from './ledgerView.ts';
+import { NotComputed } from './NotComputed.tsx';
 import styles from './Portfolio.module.css';
 import { useTaxKey } from './useTaxKey.ts';
 
@@ -73,8 +74,6 @@ export function NetWorthTab() {
   const total = netWorth(days, value, path);
   const last = path.filter((p) => p.date <= (days.at(-1) ?? '')).at(-1);
   const sold = useLedgerIfSold(useTaxKey());
-  // The apartment sold today: its betterment tax, selling costs and early-repayment fee.
-  const homeCosts = last === undefined ? 0 : last.value - last.balance - last.net_worth;
   const error = portfolio.error ?? home.error ?? sold.error;
   return (
     <div aria-label="Net worth">
@@ -150,18 +149,15 @@ export function NetWorthTab() {
                   {last !== undefined && (
                     <tr>
                       <th scope="row">Apartment’s tax and selling costs</th>
-                      <td className={styles.num}>{ils(-homeCosts)}</td>
+                      <td className={styles.num}>
+                        {ils(last.net_worth - (last.value - last.balance))}
+                      </td>
                     </tr>
                   )}
                   <tr>
                     <th scope="row">If all were sold today</th>
                     <td className={styles.num}>
-                      {ils(
-                        (total.at(-1) ?? 0) -
-                          sold.data.fees -
-                          Math.max(sold.data.tax, 0) -
-                          homeCosts,
-                      )}
+                      {ils(sold.data.after_tax + (last?.net_worth ?? 0))}
                     </td>
                   </tr>
                 </>
@@ -181,6 +177,7 @@ export function NetWorthTab() {
                   'The apartment’s are the Planner’s: its betterment tax, selling costs and early repayment.'}{' '}
                 An estimate, not tax advice.
               </p>
+              <NotComputed items={sold.data.not_modelled} />
               {sold.data.warnings.map((w) => (
                 <p key={w} className={styles.warning}>
                   {w}

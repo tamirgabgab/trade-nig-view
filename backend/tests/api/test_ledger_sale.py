@@ -83,7 +83,7 @@ def test_a_sale_tried_out_is_the_ledgers_own_once_written(client: TestClient, ac
     assert now["net"] == pytest.approx(2970 - now["tax"])
     # January has this year's loss carried, so here it is the same; only the year differs.
     assert (january["year"], january["tax"]) == (TODAY.year + 1, pytest.approx(now["tax"]))
-    assert (now["carried_before"], now["carried_after"]) == pytest.approx((400, 0))
+    assert (before[1]["carried_out"], now["carried_out"]) == pytest.approx((400, 0))
     assert now["surtax"] is None
     assert "surtax" in got["not_modelled"][0]
     _add(client, account, TODAY, kind="sell", symbol="AAA", units=15, amount=3000, fee=30)
@@ -101,7 +101,7 @@ def test_january_is_cheaper_after_a_gain_and_dearer_for_a_loss(
     assert got["now"]["tax"] == pytest.approx(-0.25 * loss)
     assert got["now"]["net"] == pytest.approx(5940)  # the saving is not this sale's money
     assert got["january"]["tax"] == 0
-    assert got["january"]["carried_after"] == pytest.approx(loss)
+    assert got["january"]["carried_out"] == pytest.approx(loss)
 
 
 def test_a_net_amount_finds_the_units_from_every_holding(client: TestClient, account: int) -> None:
@@ -184,7 +184,7 @@ def test_the_portfolio_if_it_were_all_sold(client: TestClient, account: int) -> 
 
 def test_an_empty_ledger_is_worth_nothing_sold(client: TestClient) -> None:
     got = _get(client, "if-sold")
-    assert (got["value"], got["after_tax"], got["holdings"], got["as_of"]) == (0, 0, [], None)
+    assert (got["value"], got["after_tax"], got["holdings"]) == (0, 0, [])
 
 
 def test_a_typed_income_adds_the_surtax_to_the_sale_and_the_year(

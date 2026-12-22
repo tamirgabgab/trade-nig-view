@@ -21,7 +21,6 @@ const PERFORMANCE = {
 };
 
 const IF_SOLD = {
-  as_of: '2026-01-16',
   value: 1210,
   fees: 10,
   tax: 50,
@@ -111,7 +110,7 @@ test('if all were sold today: the tax, the fees and the apartment’s costs come
 });
 
 test('what the losses would save is said, never added (RM1)', async () => {
-  stub([], { ...IF_SOLD, tax: -80 });
+  stub([], { ...IF_SOLD, tax: -80, after_tax: 1200 });
   renderWithQuery(<NetWorthTab />);
   await waitFor(() => {
     expect(today().getByRole('row', { name: /^If all were sold today/ })).toHaveTextContent(
