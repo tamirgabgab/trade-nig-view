@@ -13814,7 +13814,7 @@
           "ledger"
         ],
         "summary": "Confirmed Securities",
-        "description": "The symbols whose kind and country the user confirmed or set (no unit, no amount): the\nPlanner's page sends the ones a plan holds with it, so no Planner endpoint reads the ledger.",
+        "description": "The symbols whose kind and country the user confirmed or set (no unit, no amount), under\neach name a plan may type them by: the Planner's page sends the ones a plan holds with it, so\nno Planner endpoint reads the ledger.",
         "operationId": "confirmed_securities_api_ledger_securities_get",
         "responses": {
           "200": {
@@ -42008,10 +42008,25 @@
             "title": "Lots"
           },
           "now": {
-            "$ref": "#/components/schemas/LedgerSaleTax"
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/LedgerSaleTax"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "null: a lot has no shekel cost, so neither the tax nor what stays is known"
           },
           "january": {
-            "$ref": "#/components/schemas/LedgerSaleTax",
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/LedgerSaleTax"
+              },
+              {
+                "type": "null"
+              }
+            ],
             "description": "The same sale and price in the next tax year"
           },
           "others": {
@@ -42188,16 +42203,8 @@
             "title": "Fee Ils"
           },
           "tax": {
-            "anyOf": [
-              {
-                "type": "number"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Tax",
-            "description": "null: a lot has no shekel cost, not known"
+            "type": "number",
+            "title": "Tax"
           },
           "net": {
             "type": "number",

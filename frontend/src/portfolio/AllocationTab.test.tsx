@@ -1,6 +1,7 @@
 import { act, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 
+import { useIssuerStore } from '../store/issuerStore.ts';
 import { savedNow } from '../store/settingsSync.ts';
 import { useSettingsStore } from '../store/settingsStore.ts';
 import { LOSS_MODES } from '../store/taxSettings.ts';
@@ -367,8 +368,9 @@ test('a security is set by its row, a change on top of the last, and Confirm all
     '/api/ledger/income': () =>
       Promise.resolve(Response.json({ ...empty, securities, losses: LOSS_MODES.lenient })),
     '/api/ledger/securities': async (url, init) => {
+      if (init?.method !== 'PUT') return Response.json({ CHKP: { kind: 'share', country: 'IL' } });
       record(url, init);
-      const body = JSON.parse(init?.body as string) as Record<string, object>;
+      const body = JSON.parse(init.body as string) as Record<string, object>;
       await waited;
       securities = securities.map((s) => ({ ...s, ...body[s.symbol] }));
       return new Response(null, { status: 204 });
@@ -405,6 +407,9 @@ test('a security is set by its row, a change on top of the last, and Confirm all
       { CHKP: { kind: 'fund', country: 'IL' }, KSM: { kind: 'fund', country: 'IL' } },
     ]);
   });
+  // A plan run right after counts it: read back once saved, not when the Planner next opens (RM1).
+  expect(useIssuerStore.getState().issuers).toEqual({ CHKP: { kind: 'share', country: 'IL' } });
+  useIssuerStore.setState({ issuers: {} });
   expect(screen.getByText('Lenient')).toBeInTheDocument();
   await userEvent.click(screen.getByRole('button', { name: 'Change tax rules' }));
   expect(useUiStore.getState().settingsSection).toBe('tax');

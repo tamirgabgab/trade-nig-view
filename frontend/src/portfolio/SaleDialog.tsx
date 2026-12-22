@@ -159,8 +159,18 @@ function SaleForm({ of, attrs }: { of: SaleOf; attrs: OverlayAttrs }) {
   );
 }
 
-function Result({ sale, accounts }: { sale: LedgerSale; accounts: ReadonlyMap<number, string> }) {
-  const years = [sale.now, sale.january];
+/** What stays, today beside January; the tax not known (a lot with no shekel cost), neither is it. */
+function WhatStays({ sale }: { sale: LedgerSale }) {
+  const { now, january } = sale;
+  if (now === null || january === null) {
+    return (
+      <p className={styles.note}>
+        Proceeds {ils(sale.gross_ils)}, fee {ils(sale.fee_ils)}. The tax is not known, so what stays
+        is not either.
+      </p>
+    );
+  }
+  const years = [now, january];
   // The tax's parts, when it has more than the gains' own.
   const parts: readonly (readonly [string, (t: LedgerSaleTax) => number])[] = [
     ['Of it, on the gains', (t) => t.gains],
@@ -177,34 +187,23 @@ function Result({ sale, accounts }: { sale: LedgerSale; accounts: ReadonlyMap<nu
     ['What stays', (t) => ils(t.net)],
     ['Loss left to carry on', (t) => ils(t.carried_out)],
   ];
-  const more = sale.january.net - sale.now.net;
+  const more = january.net - now.net;
   return (
     <>
-      <p className={styles.note} aria-label="The sale">
-        {unitsText(sale.units)} of {unitsText(sale.held)} units at{' '}
-        {money(sale.price, sale.currency)}
-        {sale.price_day !== null && ` (the close of ${sale.price_day})`}{' '}
-        <Badge tone="warning">Estimated</Badge>
-      </p>
       {sale.short > 0 && (
         <p className={styles.warning}>
-          Selling all of it leaves {ils(sale.now.net)}: {ils(sale.short)} short.
+          Selling all of it leaves {ils(now.net)}: {ils(sale.short)} short.
         </p>
       )}
-      {sale.warnings.map((w) => (
-        <p key={w} className={styles.warning}>
-          {w}
-        </p>
-      ))}
       <table className={planner.table} aria-label="What stays">
         <thead>
           <tr>
             <td />
             <th scope="col" className={styles.num}>
-              Today ({sale.now.year})
+              Today ({now.year})
             </th>
             <th scope="col" className={styles.num}>
-              January {sale.january.year}
+              January {january.year}
             </th>
           </tr>
         </thead>
@@ -231,6 +230,25 @@ function Result({ sale, accounts }: { sale: LedgerSale; accounts: ReadonlyMap<nu
           `In January the same sale leaves ${ils(Math.abs(more))} ${more > 0 ? 'more' : 'less'}. `}
         January is at the same price, dollar rate and index, with this year’s unused loss.
       </p>
+    </>
+  );
+}
+
+function Result({ sale, accounts }: { sale: LedgerSale; accounts: ReadonlyMap<number, string> }) {
+  return (
+    <>
+      <p className={styles.note} aria-label="The sale">
+        {unitsText(sale.units)} of {unitsText(sale.held)} units at{' '}
+        {money(sale.price, sale.currency)}
+        {sale.price_day !== null && ` (the close of ${sale.price_day})`}{' '}
+        <Badge tone="warning">Estimated</Badge>
+      </p>
+      {sale.warnings.map((w) => (
+        <p key={w} className={styles.warning}>
+          {w}
+        </p>
+      ))}
+      <WhatStays sale={sale} />
       <details>
         <summary className={styles.note}>
           Lots sold, first in first out ({format(sale.lots.length, 'count')})
@@ -295,7 +313,7 @@ function Result({ sale, accounts }: { sale: LedgerSale; accounts: ReadonlyMap<nu
                   <th scope="row">{o.symbol}</th>
                   <td className={styles.num}>{unitsText(o.units)}</td>
                   <td className={styles.num}>{ils(o.fee_ils)}</td>
-                  <td className={styles.num}>{o.tax === null ? '—' : owed(o.tax)}</td>
+                  <td className={styles.num}>{owed(o.tax)}</td>
                   <td className={styles.num}>
                     {ils(o.net)}
                     {o.short > 0 && ` (${ils(o.short)} short)`}

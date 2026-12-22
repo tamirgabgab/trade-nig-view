@@ -24,13 +24,15 @@ loss or dividends. The rebalancing plan taxed its sales alone and said so. The s
   it by itself, for the current year only, since the income typed is this year's. It is the Tax Authority's own wording
   (the 2026 deductions booklet, the guide to the 2025 return): capital income alone against the threshold for the 2%.
   The Equity tab keeps its own switch and its default (the user's choice of 2026-12-05).
-- **What is not known is not 0.** A lot with no shekel cost leaves its holding's tax empty with a warning, a holding
-  with no price is refused until one is typed, and dollars without the Bank of Israel's rate are refused.
+- **What is not known is not 0.** A lot with no shekel cost leaves its holding's tax empty with a warning, and a sale of
+  it says neither its tax nor what stays; a holding with no price is refused until one is typed; and dollars without the
+  Bank of Israel's rate are refused, a dollar close of a holding bought in shekels included.
 - **A Model portfolio** has nothing real to sell: no button, no number.
 - **Net worth after the tax** takes the portfolio sold together and the apartment's betterment tax, selling costs and
   early-repayment fee from its Planner scenario. A fund and a holding with no price stay whole, and are listed.
 - **The Planner counts a security as confirmed** in Income & tax (the open question of RM0; the user said yes). The page
-  sends the kind and country of the plan's own assets with the request and waits for them before a run; no Planner
+  sends the kind and country of the plan's own assets with the request, opens its tabs once they were read, and reads
+  them again after each change in Income & tax; no Planner
   endpoint reads the ledger, so a plan run by Claude still has the app's suggestion.
 - **Claude** gets `portfolio_sale`, read only, behind XY16's switch (off at first). `POST /ledger/sale` computes and
   writes nothing.

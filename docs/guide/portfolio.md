@@ -109,6 +109,9 @@ account holds it, shows what a sale would leave. Nothing is sold and nothing is 
 - **The same money from each holding** (with **Money I need**): the units, the fee and the tax each holding would take
   for the same amount, in the ledger's order. It is a list to read, not a recommendation.
 
+A lot with no shekel cost (dollars bought before the Bank of Israel's first rate) has no known tax: the sale then shows
+its proceeds and fee alone, and **Money I need** asks for units instead.
+
 It is an estimate, not tax advice; **Not computed** lists what it leaves out.
 
 ## Splits

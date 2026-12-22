@@ -348,24 +348,32 @@ export const useSaveCarriedLoss = () =>
 export type LedgerSecurity = Schemas['LedgerSecurity'];
 export type LedgerIssuer = Schemas['IssuerIn'];
 
-/** The confirmed ones only (no unit and no amount), read again each time the Planner opens and
- *  kept in `useIssuerStore` for its requests. */
+/** The confirmed ones only (no unit and no amount), kept in `useIssuerStore` for the Planner's
+ *  requests. */
+async function readIssuers() {
+  const issuers = await get('/securities', (b) => b as Record<string, LedgerIssuer>)();
+  useIssuerStore.setState({ issuers });
+  return issuers;
+}
+
+/** Read again each time the Planner opens: it waits for the first answer, and says when it failed. */
 export const useLedgerIssuers = () =>
   useQuery({
     queryKey: [...LEDGER_KEY, 'issuers'],
-    queryFn: async () => {
-      const issuers = await get('/securities', (b) => b as Record<string, LedgerIssuer>)();
-      useIssuerStore.setState({ issuers });
-      return issuers;
-    },
+    queryFn: readIssuers,
     refetchOnMount: 'always',
-    retry: false, // the Planner waits for it, and says when it failed
+    retry: false,
+    networkMode: 'always', // the backend is on this computer: a page must not wait for the internet
   });
 
 /** What the user says each symbol is to the tax (RM0); the others keep what they have. */
 export const useSaveSecurities = () =>
   useLedgerMutation(
-    (body: Record<string, LedgerIssuer>) => apiPut('/ledger/securities', body, () => undefined),
+    async (body: Record<string, LedgerIssuer>) => {
+      await apiPut('/ledger/securities', body, () => undefined);
+      // The Planner's next plan counts it, however soon it runs; its page reads them again too.
+      await readIssuers().catch(() => undefined);
+    },
     { id: 'securities' }, // one after another, in the order of the changes
   );
 

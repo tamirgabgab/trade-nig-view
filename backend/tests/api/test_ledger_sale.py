@@ -192,13 +192,24 @@ def test_a_lot_with_no_shekel_cost_has_no_known_tax(client: TestClient, account:
     got = _get(client, "if-sold")
     row = next(x for x in got["holdings"] if x["account_id"] == other)
     assert (row["tax"], row["gain"]) == (None, None)
-    note = "AAA: a lot has no shekel cost, its tax is not counted"
+    note = "AAA: a lot has no shekel cost: its tax is not known, and not counted"
     assert note in got["warnings"]
+    # The simulator says the same: no tax and nothing "stays"; an amount cannot be solved for.
+    tried = _sale(client, other, "AAA", units=1, price=200)
+    assert (tried["now"], tried["january"]) == (None, None)
+    assert tried["gross_ils"] > 0
+    assert note in tried["warnings"]
+    ask = {"account_id": other, "symbol": "AAA", "net": 100, "price": 200}
+    refused = client.post("/api/ledger/sale", json=ask)
+    assert refused.status_code == 422
+    assert "type the units" in refused.json()["detail"]
+    # Nor is it in the list of what an amount takes from each holding.
     asked = _sale(client, account, "BBB", net=100, price=600)
-    assert {o["account_id"]: o["tax"] for o in asked["others"] if o["symbol"] == "AAA"}[
-        other
-    ] is None
-    assert note in asked["warnings"]
+    assert [(o["account_id"], o["symbol"]) for o in asked["others"]] == [
+        (account, "AAA"),
+        (account, "BBB"),
+    ]
+    assert "A lot has no shekel cost, not in the list: AAA" in asked["warnings"]
     assert note not in _sale(client, account, "BBB", units=1, price=600)["warnings"]
 
 
@@ -207,7 +218,7 @@ def test_a_typed_price_is_converted_for_the_other_currencys_holding(
 ) -> None:
     """AAA in shekels in one account and in dollars in another: one share, one worth."""
     usd = _account(client, name="Dollars")
-    _add(client, usd, "2025-01-02", kind="buy", currency="USD", symbol="AAA", units=20, amount=4000)
+    _add(client, usd, TODAY, kind="buy", currency="USD", symbol="AAA", units=20, amount=4000)
     rate = _sale(client, usd, "AAA", units=1, price=1)["gross_ils"]
     from_dollars = _sale(client, usd, "AAA", net=500, price=200)
     from_shekels = _sale(client, account, "AAA", net=500, price=200 * rate)
@@ -221,17 +232,28 @@ def test_a_typed_price_is_converted_for_the_other_currencys_holding(
 def test_dollars_need_the_dollar_rate(
     client: TestClient, account: int, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    """A dollar is never counted as a shekel; a portfolio in shekels alone needs no rate."""
+    """A dollar is never counted as a shekel, a dollar close of a holding bought in shekels (AAA)
+    included; a portfolio in shekels alone needs no rate."""
 
     def missing(_: object) -> object:
         raise DataUnavailableError("no rate")
 
     monkeypatch.setattr("app.api.ledger_performance.official_usd_ils", missing)
+
+    def refused(got: Any) -> bool:
+        return got.status_code == 422 and "dollar rate" in got.json()["detail"]
+
+    aaa = {"account_id": account, "symbol": "AAA", "units": 1}
+    assert refused(client.get("/api/ledger/if-sold"))
+    assert refused(client.post("/api/ledger/sale", json=aaa))
+    # A typed price is in shekels; what an amount takes from BBB does not list AAA's close.
+    assert _sale(client, account, "AAA", units=1, price=100)["gross_ils"] == 100
+    listed = _sale(client, account, "BBB", net=100)["others"]
+    assert [o["symbol"] for o in listed] == ["BBB"]
+    _add(client, account, "2025-06-02", kind="sell", symbol="AAA", units=20, amount=2000)
     assert _get(client, "if-sold")["value"] > 0
-    _add(client, account, "2025-03-03", kind="deposit", currency="USD", amount=9)
-    got = client.get("/api/ledger/if-sold")
-    assert got.status_code == 422
-    assert "dollar rate" in got.json()["detail"]
+    _add(client, account, "2025-06-03", kind="deposit", currency="USD", amount=9)
+    assert refused(client.get("/api/ledger/if-sold"))
 
 
 def test_a_holding_says_its_chart_and_whether_it_is_a_models(

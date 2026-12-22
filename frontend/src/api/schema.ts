@@ -4963,8 +4963,9 @@ export interface paths {
         };
         /**
          * Confirmed Securities
-         * @description The symbols whose kind and country the user confirmed or set (no unit, no amount): the
-         *     Planner's page sends the ones a plan holds with it, so no Planner endpoint reads the ledger.
+         * @description The symbols whose kind and country the user confirmed or set (no unit, no amount), under
+         *     each name a plan may type them by: the Planner's page sends the ones a plan holds with it, so
+         *     no Planner endpoint reads the ledger.
          */
         get: operations["confirmed_securities_api_ledger_securities_get"];
         /**
@@ -17570,9 +17571,10 @@ export interface components {
             short: number;
             /** Lots */
             lots: components["schemas"]["LedgerSaleLot"][];
-            now: components["schemas"]["LedgerSaleTax"];
+            /** @description null: a lot has no shekel cost, so neither the tax nor what stays is known */
+            now: components["schemas"]["LedgerSaleTax"] | null;
             /** @description The same sale and price in the next tax year */
-            january: components["schemas"]["LedgerSaleTax"];
+            january: components["schemas"]["LedgerSaleTax"] | null;
             /**
              * Others
              * @description With a net amount: every holding for the same amount, in the ledger's order
@@ -17643,11 +17645,8 @@ export interface components {
             units: number;
             /** Fee Ils */
             fee_ils: number;
-            /**
-             * Tax
-             * @description null: a lot has no shekel cost, not known
-             */
-            tax: number | null;
+            /** Tax */
+            tax: number;
             /** Net */
             net: number;
             /**

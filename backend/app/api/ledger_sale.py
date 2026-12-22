@@ -86,7 +86,7 @@ class LedgerSaleOther(BaseModel):
     symbol: str
     units: float
     fee_ils: float
-    tax: float | None = Field(description="null: a lot has no shekel cost, not known")
+    tax: float
     net: float
     short: float = Field(description="Shekels missing after selling all of it (0: enough)")
 
@@ -106,8 +106,12 @@ class LedgerSale(BaseModel):
     exempt: bool = Field(description="The account pays no capital-gains tax")
     short: float = Field(description="Shekels missing after selling all of it (0: enough)")
     lots: list[LedgerSaleLot]
-    now: LedgerSaleTax
-    january: LedgerSaleTax = Field(description="The same sale and price in the next tax year")
+    now: LedgerSaleTax | None = Field(
+        description="null: a lot has no shekel cost, so neither the tax nor what stays is known"
+    )
+    january: LedgerSaleTax | None = Field(
+        description="The same sale and price in the next tax year"
+    )
     others: list[LedgerSaleOther] = Field(
         description="With a net amount: every holding for the same amount, in the ledger's order"
     )
@@ -178,6 +182,25 @@ class _Desk:
         got = self.base.added(day.year, self.sold(seller, sale, day))
         return LedgerSaleTax(**asdict(got), net=sale.net(got.tax))
 
+    def dollars_unknown(self, key: tuple[int, str], *, typed: bool = False) -> bool:
+        """Whether the holding needs the Bank of Israel's rate and there is none: a dollar at one
+        shekel would be nonsense. A holding in shekels needs it too when its bars are in dollars,
+        unless its price was typed."""
+        if self.today.market.known:
+            return False
+        bars = None if typed else self.today.market.price_of(key[1])
+        return self.sellers[key].currency == "USD" or (bars is not None and bars.currency == "USD")
+
+    def price_of(
+        self, key: tuple[int, str], sold: tuple[int, str], typed: float | None
+    ) -> float | None:
+        """The price in ``key``'s currency: the last close, or for the symbol sold the typed one,
+        which is in ``sold``'s currency (another account may hold the symbol in the other)."""
+        if key[1] != sold[1] or typed is None:
+            return self.lines[key].price
+        x = {"USD": self.today.rate, "ILS": 1.0}
+        return typed * x[self.sellers[sold].currency] / x[self.sellers[key].currency]
+
     def reach(self, seller: Seller, price: float, wanted: float) -> tuple[float, float]:
         """The units whose net is ``wanted``, and the shekels missing when all are not enough."""
 
@@ -195,7 +218,47 @@ def _taxed_whole(seller: Seller, sale: Sale) -> bool:
 
 
 def _no_cost(symbols: set[str]) -> list[str]:
-    return [f"{s}: a lot has no shekel cost, its tax is not counted" for s in sorted(symbols)]
+    note = "a lot has no shekel cost: its tax is not known, and not counted"
+    return [f"{s}: {note}" for s in sorted(symbols)]
+
+
+def _others(
+    desk: _Desk, sold: tuple[int, str], wanted: float, typed: float | None
+) -> tuple[list[LedgerSaleOther], list[str]]:
+    """What ``wanted`` shekels take from every holding, and a line for the ones it cannot say."""
+    others: list[LedgerSaleOther] = []
+    no_price: list[str] = []
+    no_cost: list[str] = []
+    for key, seller in desk.sellers.items():
+        price = desk.price_of(key, sold, typed)
+        if price is None:
+            no_price.append(key[1])
+            continue
+        if desk.dollars_unknown(key, typed=typed is not None and key[1] == sold[1]):
+            continue
+        units, short = desk.reach(seller, price, wanted)
+        sale = seller.sell(units, price)
+        if not _taxed_whole(seller, sale):
+            no_cost.append(key[1])
+            continue
+        owed = desk.taxes(seller, sale, desk.day)
+        others.append(
+            LedgerSaleOther(
+                account_id=key[0],
+                symbol=key[1],
+                units=units,
+                fee_ils=sale.fee_ils,
+                tax=owed.tax,
+                net=owed.net,
+                short=short,
+            )
+        )
+    left_out = [
+        f"{why}, not in the list: {', '.join(symbols)}"
+        for why, symbols in (("No price", no_price), ("A lot has no shekel cost", no_cost))
+        if symbols
+    ]
+    return others, left_out
 
 
 @router.post("/sale", response_model=LedgerSale)
@@ -216,17 +279,11 @@ def try_sale(
     if seller is None:
         raise LedgerNotFoundError(f"No {symbol} held in account {body.account_id}")
 
-    def price_of(k: tuple[int, str]) -> float | None:
-        if k[1] != symbol or body.price is None:
-            return desk.lines[k].price
-        # The price is in the asked holding's currency; another account may hold it in the other.
-        x = {"USD": desk.today.rate, "ILS": 1.0}
-        return body.price * x[seller.currency] / x[desk.sellers[k].currency]
-
-    price = price_of(key)
+    typed = body.price is not None
+    price = desk.price_of(key, key, body.price)
     if price is None:
         raise LedgerRefusedError(f"No price of {symbol}: type one")
-    if seller.currency == "USD" and not desk.today.market.known:
+    if desk.dollars_unknown(key, typed=typed):
         raise LedgerRefusedError("No Bank of Israel dollar rate: a sale in dollars needs it")
     held = seller.held.units
     short = 0.0
@@ -237,42 +294,24 @@ def try_sale(
         if units > held * (1 + book.UNITS_RTOL):
             raise LedgerRefusedError(f"Only {held:g} units of {symbol} are held")
     sale = seller.sell(units, price)
-    partly = set[str]() if _taxed_whole(seller, sale) else {symbol}
-    others: list[LedgerSaleOther] = []
-    if body.net is not None:
-        for k, other in desk.sellers.items():
-            at = price_of(k)
-            if at is None or (other.currency == "USD" and not desk.today.market.known):
-                continue
-            n, missing = desk.reach(other, at, body.net)
-            tried = other.sell(n, at)
-            owed = desk.taxes(other, tried, desk.day)
-            whole = _taxed_whole(other, tried)
-            if not whole:
-                partly.add(k[1])
-            others.append(
-                LedgerSaleOther(
-                    account_id=k[0],
-                    symbol=k[1],
-                    units=n,
-                    fee_ils=tried.fee_ils,
-                    tax=owed.tax if whole else None,
-                    net=owed.net,
-                    short=missing,
-                )
-            )
+    known = _taxed_whole(seller, sale)
+    if body.net is not None and not known:
+        raise LedgerRefusedError(
+            f"{symbol}: a lot has no shekel cost, so the units for an amount are not known: "
+            "type the units"
+        )
+    others, left_out = ([], []) if body.net is None else _others(desk, key, body.net, body.price)
     # The rates and the index, and the closes this answer stands on: no other holding's.
     closes = {symbol, *(o.symbol for o in others)}
-    if body.price is not None:
+    if typed:
         closes.remove(symbol)
     about = tuple(f"{s}: " for s in closes)
     warnings = [*desk.today.market.warnings, *desk.no_index]
     warnings += [w for w in desk.today.warnings if w.startswith(about)]
-    left_out = [s for (_, s), p in desk.lines.items() if p.price is None and s != symbol]
-    if body.net is not None and left_out:
-        warnings.append(f"No price, not in the list: {', '.join(left_out)}")
-    warnings += _no_cost(partly)
-    prices = desk.today.market.price_of(symbol) if body.price is None else None
+    warnings += left_out
+    if not known:
+        warnings += _no_cost({symbol})
+    prices = None if typed else desk.today.market.price_of(symbol)
     return LedgerSale(
         account_id=body.account_id,
         symbol=symbol,
@@ -295,8 +334,8 @@ def try_sale(
             )
             for p, v in sale.pieces
         ],
-        now=desk.taxes(seller, sale, desk.day),
-        january=desk.taxes(seller, sale, date(desk.day.year + 1, 1, 1)),
+        now=desk.taxes(seller, sale, desk.day) if known else None,
+        january=desk.taxes(seller, sale, date(desk.day.year + 1, 1, 1)) if known else None,
         others=others,
         not_modelled=not_modelled(desk.base),
         warnings=warnings,
@@ -311,8 +350,9 @@ def if_sold(
     after it. A fund and a holding with no price stay at their whole value, and are listed."""
     desk = _Desk(store, universe, service, macro, settings)
     lines: list[LedgerIfSoldLine] = []
-    # A dollar at one shekel would be nonsense: refused, as a sale and a plan are.
-    if any(p.currency == "USD" for p in desk.today.lines) and not desk.today.market.known:
+    if (any(p.currency == "USD" for p in desk.today.lines) and not desk.today.market.known) or any(
+        desk.dollars_unknown(k) for k in desk.sellers
+    ):
         raise LedgerRefusedError("No Bank of Israel dollar rate: dollars need it to be sold")
     everything: list[tax.Sold] = []
     partly: set[str] = set()

@@ -53,12 +53,12 @@ const answer = (body: LedgerSaleIn) => ({
   others:
     body.net == null
       ? []
-      : ['AAPL', 'TEVA.TA', 'OLD'].map((symbol) => ({
+      : ['AAPL', 'TEVA.TA'].map((symbol) => ({
           account_id: 1,
           symbol,
           units: 7,
           fee_ils: 10,
-          tax: symbol === 'AAPL' ? 300 : symbol === 'TEVA.TA' ? -200 : null,
+          tax: symbol === 'AAPL' ? 300 : -200,
           net: symbol === 'AAPL' ? 6690 : 990,
           short: symbol === 'AAPL' ? 0 : 10,
         })),
@@ -136,8 +136,6 @@ test('money needed asks for a net amount and lists every holding, neutrally (RM1
   });
   expect(others.getByRole('row', { name: /TEVA\.TA/ })).toHaveTextContent('saves ₪200.00');
   expect(others.getByRole('row', { name: /TEVA\.TA/ })).toHaveTextContent('₪990.00 (₪10.00 short)');
-  // A lot with no shekel cost: its tax is not known, never 0.
-  expect(others.getByRole('row', { name: /OLD/ })).toHaveTextContent('₪10.00—');
   expect(
     await screen.findByText(/Selling all of it leaves ₪6,690.00: ₪310.00 short/),
   ).toBeVisible();
@@ -158,6 +156,30 @@ test('from the chart, the first account that holds it, and another by choice (RM
     expect(asked.at(-1)).toMatchObject({ account_id: 2, units: 4 });
   });
   expect(await screen.findByText(/pays no capital-gains tax/)).toBeInTheDocument();
+});
+
+test('a tax that is not known shows neither a tax nor what stays (RM1)', async () => {
+  const none = {
+    ...answer({ account_id: 1, symbol: 'AAPL', units: 10 }),
+    now: null,
+    january: null,
+  };
+  stubApi({
+    '/api/ledger/accounts': { body: ACCOUNTS },
+    '/api/ledger/holdings': {
+      body: {
+        holdings: [{ ...HOLDING, account_id: 1, units: 10 }],
+        cash: [],
+        balances: [],
+        warnings: [],
+      },
+    },
+    '/api/ledger/sale': { body: { ...none, warnings: ['AAPL: a lot has no shekel cost'] } },
+  });
+  open('1-AAPL');
+  expect(await screen.findByText(/The tax is not known/)).toHaveTextContent('Proceeds ₪7,000.00');
+  expect(screen.getByText('AAPL: a lot has no shekel cost')).toBeVisible();
+  expect(screen.queryByRole('table', { name: 'What stays' })).toBeNull();
 });
 
 test('a refusal says why, and nothing is asked for an empty amount (RM1)', async () => {
