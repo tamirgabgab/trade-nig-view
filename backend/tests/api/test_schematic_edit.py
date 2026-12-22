@@ -36,9 +36,10 @@ def test_a_change_answers_the_texts_after_it(e2e_client: TestClient) -> None:
     at = next(i for i, b in enumerate(blocks) if b["op"] == "<")
     got = change(e2e_client, rule, [], do="remove", block=at).json()
     assert got == {"text": "_truth1 and close > open", "draft": ["rsi(14)"], "whole": False,
-                   "block": None}  # fmt: skip
+                   "block": got["block"]}  # fmt: skip
     after = drawn(e2e_client, text(got["text"]), draft=got["draft"])
     gate = next(i for i, b in enumerate(after["blocks"]) if b["op"] == "and")
+    assert got["block"] == gate  # the one whose input is empty now
     back = change(e2e_client, got["text"], got["draft"], do="wire", block=gate, pin=0,
                   text="rsi(14) < 30").json()  # fmt: skip
     assert (back["text"], back["whole"]) == (rule, True)
