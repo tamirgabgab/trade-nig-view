@@ -52,6 +52,13 @@ TRACKED = f"/planner/tracked/{q(SECRET_NAME)}"
 TODAY = f"{TRACKED}/today"
 STRESS = "/ledger/stress?spy_pct=-20"
 DECISIONS = "/ledger/decisions"
+VAR = "/ledger/var"
+
+
+def _tested(ahead: str, periods: int, broken: int, verdict: str) -> dict[str, Any]:
+    """A walk of the Risk tab's tests, by one method."""
+    tested = {"method": "normal", "periods": periods, "broken": broken, "expected": periods / 20}
+    return {"ahead": ahead, "start": "2000-01-03", "tested": [tested | {"verdict": verdict}]}
 
 
 def _moved(change: float) -> dict[str, Any]:
@@ -698,6 +705,18 @@ def _good() -> dict[str, Any]:
                 "excluded": [{"name": SECRET_NAME, "value": SECRET_AMOUNT}],
             },
         ),
+        VAR: (
+            200,
+            {
+                "level": 0.95,
+                "today": [_tested("day", 1000, 52, "holds"), _tested("week", 400, 33, "low")],
+                "was": [_tested("day", 100, 2, "holds")],
+            },
+        ),
+        "/ledger/stress": (
+            200,
+            {"reverse": _moved(-0.2) | {"loss": 0.2}, "reverse_note": None},
+        ),
         DECISIONS: (
             200,
             {
@@ -838,6 +857,11 @@ def test_every_check_passes_on_good_answers() -> None:
         ("1750 [RM1]", "less the fees and the tax; a holding's tax is the simulator's"),
         ("1825 [LK11]", "on AAPL are a plain loop's on 6 days, with 2 crosses"),
         ("1812 [RM4]", "2 of 2 rules above, 1 send a message; last daily check: 2026-12-18; 1 th"),
+        (
+            "1868 [RM6]",
+            "2 lengths on today's holdings since 2000-01-03, 1 on the portfolio as it was",
+        ),
+        ("1868 [RM6]", "today, a week (normal) too low: 33 of 400; the reverse stress loses its"),
         ("1839 [RM5]", "1 of 2 episodes computed, each the sum of its holdings; 1 of 1 holdings"),
     ],
 )
@@ -1250,6 +1274,10 @@ CASES: list[tuple[str, Change, str, str]] = [
     ("1839 [RM5]", _set(STRESS, "episodes", 1, "played", "low", to=-0.05), "FAIL", "us-2022: its"),
     ("1839 [RM5]", _set(STRESS, "hedge", "least", to=0.16), "FAIL", "than none or all"),
     ("1839 [RM5]", _set(STRESS, "hedge", to=None), "PASS", "1 left out"),
+    ("1868 [RM6]", _set(VAR, "today", to=[]), "SKIP", "too little history"),
+    ("1868 [RM6]", _set("/ledger/stress", "reverse", to=None), "SKIP", "the VaR's tests agree"),
+    ("1868 [RM6]", _set("/ledger/stress", "reverse", "loss", to=0.3), "FAIL", "does not lose"),
+    ("1868 [RM6]", _set(VAR, "level", to=0.99), "FAIL", "the expected breaks"),
     ("1854 [RM7]", _set(DECISIONS, "days", to=[]), "SKIP", "nothing to compare"),
     ("1854 [RM7]", _set(DECISIONS, "to_index", to=None), "SKIP", "SPY has no price"),
     ("1854 [RM7]", _set(DECISIONS, "contributions", 1, "total", to=0.0), "FAIL", "to the profit"),

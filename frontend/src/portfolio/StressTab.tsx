@@ -14,6 +14,8 @@ import planner from '../planner/Planner.module.css';
 import { ApartmentSelect } from './ApartmentSelect.tsx';
 import { money, partText } from './ledgerView.ts';
 import styles from './Portfolio.module.css';
+import { ReverseStress } from './ReverseStress.tsx';
+import { LOSS, lossOf } from './riskView.ts';
 import { StandInDialog } from './StandInDialog.tsx';
 import { useApartment } from './useApartment.ts';
 
@@ -492,7 +494,8 @@ const PROBLEM = 'More than −100, up to 1,000';
 
 /**
  * What a crisis would do to the real portfolio (RM5, ADR 0232): past episodes on today's
- * holdings, a month's shock of SPY and the dollar, hedging the dollar, and net worth after each.
+ * holdings, a month's shock of SPY and the dollar, hedging the dollar, and net worth after each;
+ * and the likeliest way to lose a typed amount (RM6, ADR 0236).
  * An estimate: it advises nothing, and Claude does not read it.
  */
 export function StressTab() {
@@ -502,6 +505,7 @@ export function StressTab() {
   const [start, setStart] = useState('');
   const [end, setEnd] = useState('');
   const [changing, setChanging] = useState<LedgerStressHolding | null>(null);
+  const [loss, setLoss] = useState(LOSS);
   const [spyPct, usdPct] = [percent(spy), percent(dollar)];
   const whole = start !== '' && end !== '' && start < end;
   const query = useLedgerStress(
@@ -509,6 +513,9 @@ export function StressTab() {
       spy_pct: spyPct ?? undefined,
       usd_pct: usdPct ?? undefined,
       together,
+      loss: lossOf(loss) ?? undefined,
+      loss_unit: loss.unit,
+      over: loss.over,
       ...(whole && { start, end }),
     }),
   );
@@ -588,6 +595,7 @@ export function StressTab() {
               <ShockResult data={data} shock={data.shock} />
             )}
           </section>
+          <ReverseStress data={data} loss={loss} onLoss={setLoss} />
           <WithApartment data={data} />
           <Hedging data={data} />
           <StandIns data={data} onChange={setChanging} />

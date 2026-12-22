@@ -289,7 +289,7 @@ is a list to read: nothing is sent anywhere.
 
 ## Risk
 
-The **Risk** tab measures today's holdings in shekels, a day ahead ([The real portfolio's risk and
+The **Risk** tab measures today's holdings in shekels, a day, a week and a month ahead ([The real portfolio's risk and
 tax](learn:portfolio-risk-tax) has the formulas and a worked example).
 
 ![The Risk tab](img/portfolio-risk.png)
@@ -306,12 +306,38 @@ tax](learn:portfolio-risk-tax) has the formulas and a worked example).
   the daily check still comes after them), and **Change rules** opens [Settings ›
   Portfolio](learn:guide-settings#portfolio).
 - **Value at risk**: the Normal and the filtered historical VaR and ES at Settings › Portfolio's level, as a share of
-  what is measured and in shekels, on Settings › Quant's covariance window and estimator (the Sectors view's Portfolio
-  tab computes them the same way). A dollar holding carries the dollar's move; dollar cash moves with the dollar;
-  shekel cash is riskless.
-- **Each holding's part**: its weight and its part of each VaR (the parts add up to the VaR).
-- **Left out**: a holding with no bars, a fund with no basket, or a history too short for the window, each with its
-  value and why.
+  what is measured and in shekels. **A day** reads daily returns on Settings › Quant's covariance window and estimator (the
+  Sectors view's Portfolio tab computes them the same way). **A week** and **A month** read real weeks (two years of them)
+  and real months (up to eight years), since Tel Aviv closes before New York opens and a day hides how the two fall
+  together. A dollar holding carries the dollar's move; dollar cash moves with the dollar; shekel cash is riskless.
+- **On the past** says how each number did when it was forecast before (below). A number that failed says so in a sentence
+  under the table: how many times it was broken, how many were expected, and whether it has been too low or too high. The
+  number itself is not changed, and no message is sent.
+- **Each holding's part**: its weight and its part of the day's VaR (the parts add up to the VaR).
+- **Left out of the day's VaR**: a holding with no bars, a fund with no basket, or a history too short for the window, each
+  with its value and why. A week and a month lean on [a young holding's stand-in](#what-stands-for-a-young-holding), and
+  name what is still not in them.
+
+### Does the VaR hold
+
+Every past day, week and month is forecast again from what was known at its first close, and the forecast is compared with
+what came next. A week and a month start where the last one ended, so none is counted twice.
+
+![The VaR on the past](img/portfolio-var.png)
+
+- **Today's holdings on the past**: today's weights at every past close. **Since 2000** goes back as far as at least half of
+  the portfolio has prices, with the stand-ins; **Last 1,000 days** reads only each holding's own prices in the last 1,000
+  trading days of SPY.
+- **The portfolio as it was**: what you really held at each close since your first transaction. The trades within a period
+  are not in it, and a fund enters by today's basket.
+- **Broken** is how many times the loss passed the VaR, beside how many times it should have.
+- **How many (p)**, **Together (p)** and **How deep (p)**: below 0.05 the number of breaks is wrong, the breaks come one
+  after another, or the losses beyond the VaR were deeper than the ES. **Together (p)** is low also when the breaks are
+  spread more evenly than luck would have them, which is no fault; the verdict says **breaks come together** only when they do.
+- **Verdict**: **Holds**, **Too low** (broken too often: the risk was larger than it said), **Too high**, or **Too few to
+  tell** when fewer than five breaks were to be expected. A month needs more than eight years to be tested.
+
+A VaR that is right still fails one test in twenty by luck, so one failure among many says little.
 
 ### US assets and idle cash
 
@@ -346,6 +372,27 @@ it did on average in such months of the last 20 years.
 - **The one left empty follows the other**: on, the dollar moves as it tended to when SPY moved like that (or SPY, when only
   the dollar is typed). Off, it stays where it is.
 - **SPY's worst fifth of months** is the same estimate from SPY's bad months alone. It is there when SPY falls.
+
+### Losing an amount
+
+The shock turned over: type a loss, and see what would make it. **What would lose this much?** starts at 20% of the
+portfolio over a year.
+
+![Losing an amount](img/portfolio-reverse.png)
+
+- **Lose** is in percent or in shekels (**%** and **₪**); the other one is written beside it. **A month**, **Three months** or
+  **A year** is how long it takes.
+- **The likeliest** is, of all the ways your holdings could lose this, the one closest to how they moved together: its SPY,
+  its dollar, and each holding's part in the table below.
+- **SPY alone** and **The dollar alone** are how far one of them would have to move for it while the other stays where it is: the smallest such move.
+  **No move from −99% to +100% does it** when even the largest is not enough.
+- **How likely** is said twice: by the formula, and by how many of the periods since 2000 would have cost today's holdings as
+  much, in how many separate times, and the worst of them. When the two are far apart the screen says so: crashes are
+  commoner than the formula's Normal law has them.
+
+In the likeliest, the holdings also fall for reasons of their own, so its SPY and dollar typed into the shock lose less.
+
+### With an apartment
 
 **With an apartment** shows the net worth after each episode and after the shock. Choose the **Apartment** as in [Net
 worth](#net-worth); it stays at today's value unless you type **Apartment's change**.

@@ -5177,7 +5177,8 @@ export interface paths {
         /**
          * Portfolio Stress
          * @description Today's holdings through past episodes (and a period from ``start`` to ``end``), a month's
-         *     shock of SPY, the dollar or both, and the hedge of least variance.
+         *     shock of SPY, the dollar or both, the likeliest way to lose ``loss`` over ``over``, and the
+         *     hedge of least variance.
          */
         get: operations["portfolio_stress_api_ledger_stress_get"];
         put?: never;
@@ -5207,6 +5208,27 @@ export interface paths {
          * @description Back to the suggestion.
          */
         delete: operations["delete_stand_in_api_ledger_stand_ins__symbol__delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/ledger/var": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Portfolio Var
+         * @description The VaR and ES of a week and a month, and the three horizons' tested on the past: today's
+         *     holdings, and the portfolio as it was.
+         */
+        get: operations["portfolio_var_api_ledger_var_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
         options?: never;
         head?: never;
         patch?: never;
@@ -18087,6 +18109,36 @@ export interface components {
              */
             paid: number | null;
         };
+        /**
+         * LedgerHappened
+         * @description Today's holdings through every period of the length since a day.
+         */
+        LedgerHappened: {
+            /**
+             * Since
+             * Format: date
+             */
+            since: string;
+            /** Starts */
+            starts: number;
+            /**
+             * Share
+             * @description Of the starts, those that lost as much or more
+             */
+            share: number;
+            /**
+             * Times
+             * @description Such periods that do not overlap
+             */
+            times: number;
+            /** Worst */
+            worst: number;
+            /**
+             * Worst End
+             * Format: date
+             */
+            worst_end: string;
+        };
         /** LedgerHealth */
         LedgerHealth: {
             /** Issues */
@@ -18463,6 +18515,19 @@ export interface components {
             withheld: number;
             /** Net */
             net: number;
+        };
+        /** LedgerMove */
+        LedgerMove: {
+            /**
+             * Spy
+             * @description In dollars
+             */
+            spy: number;
+            /**
+             * Dollar
+             * @description In shekels
+             */
+            dollar: number;
         };
         /**
          * LedgerPaperAccount
@@ -18860,6 +18925,45 @@ export interface components {
              * @description In the holding's currency
              */
             price: number;
+        };
+        /** LedgerReverse */
+        LedgerReverse: {
+            /** Covered */
+            covered: number;
+            /**
+             * Loss
+             * @description A fraction of `covered`
+             */
+            loss: number;
+            /**
+             * Months
+             * @description The overlapping months it is read from
+             */
+            months: number;
+            /**
+             * Chance
+             * @description Of losing as much or more, by a Normal law
+             */
+            chance: number;
+            /** Deviations */
+            deviations: number;
+            likeliest: components["schemas"]["LedgerMove"];
+            /**
+             * Lines
+             * @description Each holding in the likeliest scenario
+             */
+            lines: components["schemas"]["LedgerStressLine"][];
+            /**
+             * Spy Alone
+             * @description With the dollar where it is; null: no move does
+             */
+            spy_alone: number | null;
+            /**
+             * Dollar Alone
+             * @description With SPY where it is; null: no move does
+             */
+            dollar_alone: number | null;
+            happened: components["schemas"]["LedgerHappened"] | null;
         };
         /** LedgerRisk */
         LedgerRisk: {
@@ -19283,6 +19387,12 @@ export interface components {
             shock: components["schemas"]["LedgerShock"] | null;
             /** @description The same by SPY's worst fifth of months; when SPY is shocked down */
             worst: components["schemas"]["LedgerShock"] | null;
+            reverse: components["schemas"]["LedgerReverse"] | null;
+            /**
+             * Reverse Note
+             * @description Why it is null
+             */
+            reverse_note: string | null;
             hedge: components["schemas"]["LedgerHedge"] | null;
             /** Hedges */
             hedges: components["schemas"]["LedgerHedge"][];
@@ -19683,6 +19793,149 @@ export interface components {
              * @description Dollar cash at a US broker: not in the total
              */
             cash: number;
+        };
+        /** LedgerVar */
+        LedgerVar: {
+            /** Level */
+            level: number;
+            /**
+             * Ahead
+             * @description A week and a month; none: too short a past
+             */
+            ahead: components["schemas"]["LedgerVarAhead"][];
+            /**
+             * Missing
+             * @description Held today and not in them
+             */
+            missing: string[];
+            /**
+             * Today
+             * @description Today's holdings on the past
+             */
+            today: components["schemas"]["LedgerVarWalked"][];
+            /**
+             * Was
+             * @description The portfolio as it was
+             */
+            was: components["schemas"]["LedgerVarWalked"][];
+            /** Warnings */
+            warnings: string[];
+        };
+        /**
+         * LedgerVarAhead
+         * @description A period's VaR and ES today, fractions of ``covered``.
+         */
+        LedgerVarAhead: {
+            /**
+             * Ahead
+             * @enum {string}
+             */
+            ahead: "day" | "week" | "month";
+            /**
+             * Covered
+             * @description Shekels measured (riskless cash included)
+             */
+            covered: number;
+            /** Var Normal */
+            var_normal: number;
+            /** Es Normal */
+            es_normal: number;
+            /** Var Historical */
+            var_historical: number;
+            /** Es Historical */
+            es_historical: number;
+            /**
+             * Periods
+             * @description The overlapping periods it is read from
+             */
+            periods: number;
+            /**
+             * Start
+             * Format: date
+             */
+            start: string;
+            /**
+             * Stood In
+             * @description Shekels whose window leans on a stand-in's prices
+             */
+            stood_in: number;
+        };
+        /** LedgerVarTested */
+        LedgerVarTested: {
+            /**
+             * Method
+             * @enum {string}
+             */
+            method: "normal" | "historical";
+            /** Periods */
+            periods: number;
+            /** Broken */
+            broken: number;
+            /** Expected */
+            expected: number;
+            /**
+             * Kupiec
+             * @description p: as many as the level says
+             */
+            kupiec: number | null;
+            /**
+             * Christoffersen
+             * @description p: they do not come together
+             */
+            christoffersen: number | null;
+            /**
+             * Z2
+             * @description Acerbi-Szekely's: below 0, deeper than the ES
+             */
+            z2: number | null;
+            /** Z2 P */
+            z2_p: number | null;
+            /**
+             * Verdict
+             * @description By Kupiec's: the VaR is too `low` or too `high`
+             * @enum {string}
+             */
+            verdict: "holds" | "low" | "high" | "few";
+            /**
+             * Together
+             * @description Christoffersen's fails: the breaks come together
+             */
+            together: boolean;
+            /**
+             * Deep
+             * @description Acerbi-Szekely's fails: the ES is too low
+             */
+            deep: boolean;
+        };
+        /** LedgerVarWalked */
+        LedgerVarWalked: {
+            /**
+             * Ahead
+             * @enum {string}
+             */
+            ahead: "day" | "week" | "month";
+            /**
+             * Start
+             * Format: date
+             */
+            start: string;
+            /**
+             * End
+             * Format: date
+             */
+            end: string;
+            /**
+             * Measured
+             * @description The share of the portfolio measured, on average
+             */
+            measured: number;
+            /**
+             * Stood In
+             * @description Of it, what a stand-in moved
+             */
+            stood_in: number;
+            /** Tested */
+            tested: components["schemas"]["LedgerVarTested"][];
         };
         /** LedgerYearEnd */
         LedgerYearEnd: {
@@ -45607,6 +45860,10 @@ export interface operations {
                 together?: boolean;
                 start?: string | null;
                 end?: string | null;
+                /** @description To reverse from */
+                loss?: number;
+                loss_unit?: "percent" | "ils";
+                over?: "month" | "quarter" | "year";
             };
             header?: never;
             path?: never;
@@ -45684,6 +45941,38 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    portfolio_var_api_ledger_var_get: {
+        parameters: {
+            query?: {
+                /** @description Today's holdings since 2000, or the last 1,000 days of own prices */
+                past?: "long" | "recent";
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LedgerVar"];
+                };
             };
             /** @description Validation Error */
             422: {

@@ -47,6 +47,26 @@ const DATA = {
     change: -0.16,
     lines: [{ name: 'QQQ', value: 450, change: -0.19, stand_ins: [] }],
   },
+  reverse: {
+    covered: 900,
+    loss: 0.2,
+    months: 5220,
+    chance: 0.0193,
+    deviations: 2.07,
+    likeliest: { spy: -0.175, dollar: -0.014 },
+    lines: [{ name: 'QQQ', value: 450, change: -0.4, stand_ins: [] }],
+    spy_alone: -0.23,
+    dollar_alone: null,
+    happened: {
+      since: '2000-01-01',
+      starts: 6775,
+      share: 0.052,
+      times: 4,
+      worst: -0.4836,
+      worst_end: '2008-10-09',
+    },
+  },
+  reverse_note: null,
   hedge: {
     name: '',
     value: 900,
@@ -81,6 +101,9 @@ const DATA = {
   warnings: [],
 } as unknown as LedgerStress;
 
+/** What every request asks to reverse at first (RM6). */
+const LOSS = '&loss=20&loss_unit=percent&over=year';
+
 let fail = false;
 
 /** The routes, with the queries asked and the writes sent. */
@@ -114,7 +137,7 @@ test('the episodes, with the reason of one not computed and what stood for each 
   const { asked } = stub();
   renderWithQuery(<StressTab />);
   await screen.findByRole('table', { name: 'Past episodes' });
-  expect(asked).toEqual(['?spy_pct=-20&together=true']); // SPY −20% at first
+  expect(asked).toEqual([`?spy_pct=-20&together=true${LOSS}`]); // SPY −20% at first
   const episodes = table('Past episodes');
   expect(episodes.getByRole('row', { name: /^US 1973-74/ })).toHaveTextContent('Not computed');
   // Of the shekels measured: 900 of the 1,000.
@@ -140,7 +163,7 @@ test('a shock asks for what is typed, and says what it could not measure', async
   await user.type(screen.getByRole('spinbutton', { name: 'Dollar moves' }), '-10');
   await user.click(screen.getByRole('checkbox', { name: /follows the other/ }));
   await waitFor(() => {
-    expect(asked.at(-1)).toBe('?spy_pct=-20&usd_pct=-10&together=false');
+    expect(asked.at(-1)).toBe(`?spy_pct=-20&usd_pct=-10&together=false${LOSS}`);
   });
   // A failed answer keeps the last one on screen, with the fields.
   fail = true;
@@ -218,4 +241,50 @@ test('a portfolio with no security says so', async () => {
   renderWithQuery(<StressTab />);
   expect(await screen.findByText(/No security held/)).toBeInTheDocument();
   expect(screen.queryByRole('table')).toBeNull();
+});
+
+test('the likeliest way to lose an amount, in percent or in shekels', async () => {
+  const user = userEvent.setup();
+  const { asked } = stub();
+  renderWithQuery(<StressTab />);
+  const region = within(await screen.findByRole('region', { name: 'Losing an amount' }));
+  expect(asked[0]).toContain('loss=20&loss_unit=percent&over=year');
+  expect(region.getByText(/How likely/)).toHaveTextContent(
+    'How likely: 1.93% by the formula (2.07 deviations from the average). Since',
+  );
+  expect(region.getByText(/How likely/)).toHaveTextContent(
+    'lost as much or more over 5.20% of the years, 4 separate times; the worst was −48.36%',
+  );
+  expect(region.getByText(/far more often than the formula says/)).toBeVisible();
+  const row = (name: RegExp) => table('What would lose it').getByRole('row', { name });
+  expect(row(/The likeliest/)).toHaveTextContent('−17.50%−1.40%−20.00%−₪180.00');
+  expect(row(/SPY alone/)).toHaveTextContent('−23.00%0.00%−20.00%');
+  expect(row(/The dollar alone/)).toHaveTextContent('No move from −99% to +100% does it');
+  expect(
+    table('Each holding in the likeliest').getByRole('row', { name: /QQQ/ }),
+  ).toHaveTextContent('₪450.00−40.00%−₪180.00');
+  expect(region.getByText(/Of the ₪900\.00 measured, not of the ₪1,000\.00 held/)).toBeVisible();
+
+  // The other unit shows what is typed, before its answer too; the length is asked for.
+  await user.clear(region.getByRole('spinbutton', { name: /Lose/ }));
+  await user.type(region.getByRole('spinbutton', { name: /Lose/ }), '30');
+  await user.click(region.getByRole('radio', { name: '₪' }));
+  expect(region.getByRole('spinbutton', { name: /Lose/ })).toHaveValue(270);
+  await user.click(region.getByRole('radio', { name: 'A month' }));
+  await waitFor(() => {
+    expect(asked.at(-1)).toContain('loss=270&loss_unit=ils&over=month');
+  });
+
+  // A loss that cannot be is said, and nothing is shown for it.
+  await user.clear(region.getByRole('spinbutton', { name: /Lose/ }));
+  expect(region.getByText('More than 0')).toBeVisible();
+  expect(region.queryByRole('table')).toBeNull();
+});
+
+test('why the reverse is not computed', async () => {
+  stub({ ...DATA, reverse: null, reverse_note: 'More than everything that can fall is worth' });
+  renderWithQuery(<StressTab />);
+  expect(
+    await screen.findByText('Not computed: More than everything that can fall is worth.'),
+  ).toBeVisible();
 });

@@ -1,11 +1,16 @@
+import { useState } from 'react';
+
 import { errorText } from '../api/client.ts';
 import {
   useCheckNow,
   useLedgerRisk,
+  useLedgerVar,
   type LedgerCheck,
   type LedgerIdleCash,
   type LedgerRisk,
   type LedgerUsAssets,
+  type LedgerVar,
+  type VarPast,
 } from '../api/ledger.ts';
 import { Badge } from '../components/Badge.tsx';
 import { Button } from '../components/Button.tsx';
@@ -17,6 +22,8 @@ import { useSettingsStore } from '../store/settingsStore.ts';
 import { useUiStore } from '../store/uiStore.ts';
 import { money } from './ledgerView.ts';
 import styles from './Portfolio.module.css';
+import { AHEAD, METHOD, failures, verdictText } from './riskView.ts';
+import { VarOnPast } from './VarOnPast.tsx';
 
 /** The US assets are in dollars, every other rule a fraction. */
 const ruleNumber = (c: LedgerCheck, v: number | null) =>
@@ -193,29 +200,125 @@ function IdleCash({ cash }: { cash: LedgerIdleCash }) {
   );
 }
 
+/** The day's numbers (the guard's too), then the week's and the month's, by both methods, each
+ * with how it did on today's holdings' past once that is read. */
+function Numbers({ day, longer }: { day: LedgerRisk; longer: LedgerVar | undefined }) {
+  const rows = [
+    ...(day.var_normal === null ? [] : [{ ...day, ahead: 'day' as const }]),
+    ...(longer?.ahead ?? []),
+  ];
+  if (rows.length === 0) return null;
+  return (
+    <>
+      <table className={planner.table} aria-label="VaR and ES">
+        <thead>
+          <tr>
+            <th scope="col">Ahead</th>
+            <th scope="col">Method</th>
+            {['VaR', 'ES', 'VaR (₪)', 'ES (₪)'].map((h) => (
+              <th key={h} scope="col" className={styles.num}>
+                {h}
+              </th>
+            ))}
+            <th scope="col">On the past</th>
+          </tr>
+        </thead>
+        <tbody>
+          {rows.flatMap((x) =>
+            (['normal', 'historical'] as const).map((method) => {
+              const both = [x[`var_${method}`], x[`es_${method}`]];
+              const tested = longer?.today
+                .find((w) => w.ahead === x.ahead)
+                ?.tested.find((t) => t.method === method);
+              return (
+                <tr key={`${x.ahead} ${method}`}>
+                  <th scope="row">{AHEAD[x.ahead]}</th>
+                  <td>{METHOD[method]}</td>
+                  {both.map((v, i) => (
+                    <td key={i} className={styles.num}>
+                      {formatFraction(v)}
+                    </td>
+                  ))}
+                  {both.map((v, i) => (
+                    <td key={i} className={styles.num}>
+                      {money(v === null ? null : v * x.covered, 'ILS')}
+                    </td>
+                  ))}
+                  <td>{tested === undefined ? '—' : verdictText(tested)}</td>
+                </tr>
+              );
+            }),
+          )}
+        </tbody>
+      </table>
+      <p className={styles.note}>
+        At {format(day.level * 100, 'percent')}: the loss exceeded one period in{' '}
+        {format(1 / (1 - day.level), 'count')}.
+      </p>
+    </>
+  );
+}
+
+/** Every test that failed, in words beside the numbers. */
+function Failures({ data }: { data: LedgerVar }) {
+  const said = [
+    ...failures(data.today, 'With today’s holdings'),
+    ...failures(data.was, 'As the portfolio was'),
+  ];
+  return (
+    said.length > 0 && (
+      <ul className={styles.list} aria-label="Tests that failed">
+        {said.map((x) => (
+          <li key={x} className={styles.warning}>
+            {x}
+          </li>
+        ))}
+      </ul>
+    )
+  );
+}
+
+/** What the week and the month are read from. */
+function Longer({ data }: { data: LedgerVar }) {
+  if (data.ahead.length === 0) return null;
+  return (
+    <p className={styles.note}>
+      {data.ahead.map((x) => (
+        <span key={x.ahead}>
+          {AHEAD[x.ahead]} from {format(x.periods, 'count')} overlapping {x.ahead}s since{' '}
+          {formatDay(x.start)}
+          {x.stood_in > 0 && (
+            <> ({formatFraction(x.stood_in / x.covered)} of it on a stand-in&apos;s prices)</>
+          )}
+          .{' '}
+        </span>
+      ))}
+      {data.missing.length > 0 && <>Not in them: {data.missing.join(', ')}.</>}
+    </p>
+  );
+}
+
 /**
  * The real portfolio's risk (XY15, ADR 0194) and its guard (RM4, ADR 0228): the rules, each with
  * its number against its threshold (Settings › Portfolio) and its message; the US assets; the
- * idle cash; and QB2's VaR and ES a day ahead in shekels, Normal and filtered historical
- * simulation, each holding's part and what is left out.
+ * idle cash; and QB2's VaR and ES in shekels, a day, a week and a month ahead (RM6, ADR 0236),
+ * Normal and filtered historical, how they did on the past, each holding's part of the day's and
+ * what is left out.
  */
 export function RiskTab() {
   const portfolio = useSettingsStore((s) => s.portfolio);
   const quant = useSettingsStore((s) => s.quant);
-  const query = useLedgerRisk([
-    portfolio,
-    quant.cov_window,
-    quant.cov_estimator,
-    quant.ewma_lambda,
-  ]);
+  const [past, setPast] = useState<VarPast>('long');
+  const settings = [portfolio, quant.cov_window, quant.cov_estimator, quant.ewma_lambda];
+  const query = useLedgerRisk(settings);
+  const longer = useLedgerVar(past, settings);
   const data = query.data;
-  const shekels = (v: number | null | undefined) =>
-    v === null || v === undefined ? null : v * (data?.covered ?? 0);
+  const error = query.error ?? longer.error;
   return (
     <div aria-label="Risk">
-      {query.error !== null && (
+      {error !== null && (
         <p className={styles.error} role="alert">
-          {errorText(query.error)}
+          {errorText(error)}
         </p>
       )}
       {(data?.warnings ?? []).map((w) => (
@@ -229,50 +332,21 @@ export function RiskTab() {
           <UsAssets us={data.us_assets} />
           <IdleCash cash={data.idle_cash} />
           <section className={styles.section} aria-label="Value at risk">
-            <h2 className={styles.heading}>Value at risk, a day ahead</h2>
+            <h2 className={styles.heading}>Value at risk</h2>
             {data.note !== null && <p className={styles.note}>{data.note}</p>}
+            <Numbers day={data} longer={longer.data} />
+            {longer.data !== undefined && (
+              <>
+                <Failures data={longer.data} />
+                <Longer data={longer.data} />
+              </>
+            )}
             {data.var_normal !== null && (
               <>
-                <table className={planner.table} aria-label="VaR and ES">
-                  <thead>
-                    <tr>
-                      <th scope="col">Method</th>
-                      <th scope="col" className={styles.num}>
-                        VaR
-                      </th>
-                      <th scope="col" className={styles.num}>
-                        ES
-                      </th>
-                      <th scope="col" className={styles.num}>
-                        VaR (₪)
-                      </th>
-                      <th scope="col" className={styles.num}>
-                        ES (₪)
-                      </th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {(
-                      [
-                        ['Normal', data.var_normal, data.es_normal],
-                        ['Filtered historical', data.var_historical, data.es_historical],
-                      ] as const
-                    ).map(([name, v, es]) => (
-                      <tr key={name}>
-                        <th scope="row">{name}</th>
-                        <td className={styles.num}>{formatFraction(v)}</td>
-                        <td className={styles.num}>{formatFraction(es)}</td>
-                        <td className={styles.num}>{money(shekels(v), 'ILS')}</td>
-                        <td className={styles.num}>{money(shekels(es), 'ILS')}</td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
                 <p className={styles.note}>
-                  At {format(data.level * 100, 'percent')}: the loss exceeded one day in{' '}
-                  {format(1 / (1 - data.level), 'count')}. {format(data.periods, 'count')} daily
-                  returns, {data.start} to {data.end}, in shekels (a dollar holding with the
-                  dollar&apos;s move). Measured {money(data.covered, 'ILS')}, of it{' '}
+                  A day from {format(data.periods, 'count')} daily returns,{' '}
+                  {formatDay(data.start ?? '')} to {formatDay(data.end ?? '')}, in shekels (a dollar
+                  holding with the dollar&apos;s move). Measured {money(data.covered, 'ILS')}, of it{' '}
                   {money(data.riskless, 'ILS')} shekel cash.
                 </p>
                 <table className={planner.table} aria-label="Each holding's part">
@@ -319,7 +393,7 @@ export function RiskTab() {
             )}
             {data.excluded.length > 0 && (
               <section aria-label="Left out of the VaR">
-                <h3 className={styles.heading}>Left out</h3>
+                <h3 className={styles.heading}>Left out of the day&apos;s VaR</h3>
                 <ul className={styles.list}>
                   {data.excluded.map((e) => (
                     <li key={`${e.name}-${e.reason}`}>
@@ -330,6 +404,7 @@ export function RiskTab() {
               </section>
             )}
           </section>
+          <VarOnPast query={longer} past={past} onPast={setPast} />
         </>
       )}
     </div>

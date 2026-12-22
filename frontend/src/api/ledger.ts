@@ -90,8 +90,8 @@ export const useLedgerSplits = (enabled: boolean) =>
     enabled,
   });
 
-/** The reads that price and tax every holding. */
-const HEAVY = ['if-sold', 'year-end', 'health'];
+/** The reads that price and tax every holding, or walk years of days. */
+const HEAVY = ['if-sold', 'year-end', 'health', 'var'];
 
 /** Every ledger mutation refreshes every ledger read, and waits for them: they are small, but for
  *  the heavy ones, which refresh on their own. */
@@ -272,12 +272,28 @@ export const useLedgerRisk = (settings: unknown) =>
     queryFn: withSettings('/risk', (b) => checked(b, 'checks', 'risk') as LedgerRisk),
   });
 
+/* RM6 (ADR 0236): a week's and a month's VaR, and the three horizons' tested on the past. */
+export type LedgerVar = Schemas['LedgerVar'];
+export type VarPast = 'long' | 'recent';
+export const useLedgerVar = (past: VarPast, settings: unknown) =>
+  useQuery({
+    queryKey: [...LEDGER_KEY, 'var', past, settings],
+    queryFn: withSettings(`/var?past=${past}`, (b) => checked(b, 'today', 'var') as LedgerVar),
+    placeholderData: keepPreviousData,
+  });
+
 /* RM5 (ADR 0232): past episodes and shocks on today's holdings, and hedging the dollar. */
 export type LedgerStress = Schemas['LedgerStress'];
 export type LedgerStressHolding = Schemas['LedgerStressHolding'];
 export type LedgerStandIn = Schemas['LedgerStandInIn'];
+/** What RM6 reverses from: a loss in percent or shekels, over a length. */
+export type LossUnit = 'percent' | 'ils';
+export type LossOver = 'month' | 'quarter' | 'year';
 /** The shock in percent (undefined: not shocked), and the period's days. */
 interface StressAsked {
+  loss?: number | undefined;
+  loss_unit: LossUnit;
+  over: LossOver;
   spy_pct?: number | undefined;
   usd_pct?: number | undefined;
   together: boolean;

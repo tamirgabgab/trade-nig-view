@@ -1,8 +1,30 @@
-import { expect, test, type Locator } from '@playwright/test';
+import { expect, test, type Locator, type Page } from '@playwright/test';
 
 import { demoStep, saveDemo } from './demo.ts';
 import { clearLedger, freshStart, openTab } from './fixtures.ts';
 import { seedDecisions, seedPapers, taxYear } from './ledgerSeed.ts';
+
+/** An SPY, an AAPL and a TEVA.TA (its prices start in April 2022) with cash in both currencies. */
+async function seedStress(page: Page) {
+  const made = await page.request.post('/api/ledger/accounts', {
+    data: { name: 'Main', currency: 'ILS', kind: 'brokerage' },
+  });
+  const account_id = ((await made.json()) as { id: number }).id;
+  const usd = { currency: 'USD', day: '2026-01-05' };
+  const ils = { currency: 'ILS', day: '2026-01-05' };
+  for (const row of [
+    { kind: 'deposit', ...usd, amount: 60_000 },
+    { kind: 'buy', ...usd, symbol: 'SPY', units: 100, price: 300 },
+    { kind: 'buy', ...usd, symbol: 'AAPL', units: 500, price: 20 },
+    { kind: 'deposit', ...ils, amount: 50_000 },
+    { kind: 'buy', ...ils, symbol: 'TEVA.TA', units: 500, price: 30 },
+  ]) {
+    const saved = await page.request.post('/api/ledger/transactions', {
+      data: { account_id, ...row },
+    });
+    expect(saved.ok()).toBe(true);
+  }
+}
 
 /**
  * Phase RM's demo on the E2E data (docs/RM_PLAN.md), a test per round. `scripts/demo-videos RM`
@@ -625,24 +647,7 @@ test('the guard: rules that speak once, US assets and the ledger’s health (RM4
 test('stress: past episodes, shocks, stand-ins and hedging the dollar (RM5)', async ({ page }) => {
   await freshStart(page);
   await clearLedger(page);
-  const made = await page.request.post('/api/ledger/accounts', {
-    data: { name: 'Main', currency: 'ILS', kind: 'brokerage' },
-  });
-  const account_id = ((await made.json()) as { id: number }).id;
-  const usd = { currency: 'USD', day: '2026-01-05' };
-  const ils = { currency: 'ILS', day: '2026-01-05' };
-  for (const row of [
-    { kind: 'deposit', ...usd, amount: 60_000 },
-    { kind: 'buy', ...usd, symbol: 'SPY', units: 100, price: 300 },
-    { kind: 'buy', ...usd, symbol: 'AAPL', units: 500, price: 20 },
-    { kind: 'deposit', ...ils, amount: 50_000 },
-    { kind: 'buy', ...ils, symbol: 'TEVA.TA', units: 500, price: 30 },
-  ]) {
-    const saved = await page.request.post('/api/ledger/transactions', {
-      data: { account_id, ...row },
-    });
-    expect(saved.ok()).toBe(true);
-  }
+  await seedStress(page);
   try {
     await page.reload();
     await openTab(page, 'Portfolio');
@@ -744,6 +749,93 @@ test('stress: past episodes, shocks, stand-ins and hedging the dollar (RM5)', as
         await teva.getByRole('button', { name: /^Change the stand-in/ }).click();
         await dialog.getByRole('button', { name: 'Use the suggestion' }).click();
         await expect(teva).toContainText('Suggested');
+      },
+    );
+  } finally {
+    await clearLedger(page); // the e2e backend is shared
+  }
+});
+
+test('the VaR on the past, and what would lose an amount (RM6)', async ({ page }) => {
+  await freshStart(page);
+  await clearLedger(page);
+  await seedStress(page);
+  try {
+    await page.reload();
+    await openTab(page, 'Portfolio');
+    const region = page.getByRole('region', { name: 'Portfolio', exact: true });
+    const past = region.getByRole('table', { name: "Today's holdings on the past" });
+    const lose = region.getByRole('region', { name: 'Losing an amount' });
+    const scenarios = lose.getByRole('table', { name: 'What would lose it' });
+
+    await demoStep(
+      page,
+      '1864',
+      'What a bad day, week and month cost, each beside how that number did on the past',
+      async () => {
+        await region.getByRole('tab', { name: 'Risk' }).click();
+        const numbers = region.getByRole('table', { name: 'VaR and ES' });
+        for (const [ahead, verdict] of [
+          ['A day', /Holds|Too/],
+          ['A week', /Holds|Too/],
+          ['A month', /Too few to tell/],
+        ] as const)
+          await expect(
+            numbers.getByRole('row', { name: new RegExp(`^${ahead} Normal`) }),
+          ).toContainText(verdict, { timeout: 30_000 });
+        await numbers.scrollIntoViewIfNeeded();
+      },
+    );
+
+    await demoStep(
+      page,
+      '1865',
+      'The tests: today’s holdings since 2000 or in the last 1,000 days, and the portfolio as it was',
+      async () => {
+        await past.scrollIntoViewIfNeeded();
+        await expect(past.getByRole('row')).toHaveCount(7);
+        const day = past.getByRole('row', { name: /^A day Normal/ });
+        const long = (await day.textContent()) ?? '';
+        await region.getByRole('radio', { name: 'Last 1,000 days' }).click();
+        await expect(day).not.toHaveText(long, { timeout: 30_000 });
+        await expect(
+          region
+            .getByRole('table', { name: 'The portfolio as it was' })
+            .getByRole('row', { name: /^A day Normal/ }),
+        ).toContainText('05/01/2026');
+      },
+    );
+
+    await demoStep(
+      page,
+      '1866',
+      'Losing 20% in a year: the likeliest way, SPY alone and the dollar alone, and how likely',
+      async () => {
+        await region.getByRole('tab', { name: 'Stress' }).click();
+        await lose.scrollIntoViewIfNeeded();
+        await expect(scenarios.getByRole('row', { name: /^The likeliest/ })).toContainText(
+          /−20\.00%−₪/,
+        );
+        await expect(scenarios.getByRole('row', { name: /^SPY alone/ })).toBeVisible();
+        await expect(scenarios.getByRole('row', { name: /^The dollar alone/ })).toBeVisible();
+        await expect(lose.getByText(/^How likely: .*% by the formula .* Since /)).toBeVisible();
+      },
+    );
+
+    await demoStep(
+      page,
+      '1867',
+      'The same loss in shekels, and over a month instead of a year',
+      async () => {
+        const amount = lose.getByRole('spinbutton', { name: 'Lose' });
+        await lose.getByRole('radio', { name: '₪' }).click();
+        await expect(amount).not.toHaveValue('20');
+        await amount.fill('10000');
+        await expect(scenarios.getByRole('row', { name: /^The likeliest/ })).toContainText(
+          '−₪10,000.00',
+        );
+        await lose.getByRole('radio', { name: 'A month' }).click();
+        await expect(lose.getByText(/of the months/)).toBeVisible();
       },
     );
   } finally {

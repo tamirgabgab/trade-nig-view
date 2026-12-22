@@ -33,7 +33,8 @@ and the dollar's the same way when only SPY is shocked; the switch off, the othe
 The moments are of the overlapping months (:data:`MONTH` weekdays) of the last :data:`YEARS`
 years. **Months, not days:** Tel Aviv closes before New York opens, so a day's returns there miss
 most of New York's and a daily beta is far too low. The second estimate is by the months of SPY's
-worst fifth alone; it is given when SPY is shocked down.
+worst fifth alone; it is given when SPY is shocked down. A shock over :math:`m` months (RM6's
+reverse stress) has :math:`m` times the means and the covariances, so the same slopes.
 
 **Hedging.** With :math:`P` the portfolio's month in shekels and :math:`e` the share of it that
 carries the dollar's move, hedging a share :math:`h` of the dollars leaves :math:`P - h e x`, whose
@@ -70,6 +71,7 @@ MIN_ROWS = 2 * YEAR
 #: holidays take 8.
 MAX_GAP = 14
 MIN_COVER = 0.5
+FIRST = date(2000, 1, 1)
 WORST = 0.2
 TA125 = "^TA125.TA"
 
@@ -187,11 +189,11 @@ def month(growth: FloatArray) -> FloatArray:
     return out[-YEARS * YEAR :]
 
 
-def expected(y: FloatArray, factors: FloatArray, at: Sequence[float]) -> float:
-    """:math:`E[y \\mid F = s]` by the moments of the rows (the module docstring)."""
+def expected(y: FloatArray, factors: FloatArray, at: Sequence[float], months: float = 1.0) -> float:
+    """:math:`E[y \\mid F = s]` over ``months`` by the moments of the rows (module docstring)."""
     centred = factors - factors.mean(axis=0)
     slopes = np.linalg.lstsq(centred, y - y.mean(), rcond=None)[0]
-    return float(y.mean() + slopes @ (np.asarray(at) - factors.mean(axis=0)))
+    return float(months * y.mean() + slopes @ (np.asarray(at) - months * factors.mean(axis=0)))
 
 
 def _beta(own: FloatArray | None, other: FloatArray) -> float | None:
@@ -291,6 +293,19 @@ def currency_of(p: Position, price_of: PriceOf) -> Currency:
     return p.currency if prices is None else prices.currency
 
 
+#: (a symbol or the dollar cash, its prices' currency, the share of the dollar's move it carries).
+Exposure = tuple[str, Currency, float]
+
+
+def exposure(p: Position, price_of: PriceOf) -> Exposure:
+    """The column of a line that is not shekel cash nor a fund with no basket."""
+    currency = currency_of(p, price_of)
+    # A basket's member carries what its fund does not hedge.
+    held = p.cash or p.tradable
+    k = float(currency == "USD") if held else dict(p.groups["currency"]).get("USD", 0.0)
+    return p.symbol or USD_CASH, currency, k
+
+
 def portfolio(
     lines: Sequence[Position],
     price_of: PriceOf,
@@ -307,7 +322,7 @@ def portfolio(
     dollar = np.full(len(grid), np.nan) if rate is None else rate
     paths = _Paths(grid, price_of, dollar, chain_of)
     out = Portfolio(grid, dollar, paths.factors(MARKET), 0.0, [])
-    values: dict[tuple[str, Currency, float], float] = {}
+    values: dict[Exposure, float] = {}
     for p in lines:
         if abs(p.value) <= EMPTY:
             continue
@@ -317,11 +332,8 @@ def portfolio(
         if p.symbol is None and not p.cash:
             out.excluded.append((p.groups["holding"][0][0], p.value, "A fund with no basket"))
             continue
-        currency, name = currency_of(p, price_of), p.symbol or USD_CASH
-        # A basket's member carries what its fund does not hedge.
-        held = p.cash or p.tradable
-        k = float(currency == "USD") if held else dict(p.groups["currency"]).get("USD", 0.0)
-        values[name, currency, k] = values.get((name, currency, k), 0.0) + p.value
+        key = exposure(p, price_of)
+        values[key] = values.get(key, 0.0) + p.value
     for (name, currency, k), value in values.items():
         if k > 0 and rate is None:
             out.excluded.append((name, value, "No dollar rate"))
@@ -371,7 +383,7 @@ def bounds(start: date, months: int) -> tuple[date, date]:
     return start - timedelta(1), add_months(start, months) - timedelta(1)
 
 
-def _merged(lines: Sequence[Line]) -> list[Line]:
+def merged(lines: Sequence[Line]) -> list[Line]:
     """A line a name (a symbol held directly and through a basket), the largest loss first."""
     by: dict[str, Line] = {}
     for x in lines:
@@ -392,6 +404,12 @@ def starts(p: Portfolio) -> date | None:
         if got >= need:
             return date.fromordinal(int(p.grid[c.start]))
     return None
+
+
+def since(p: Portfolio) -> date | None:
+    """The first day RM6 reads the portfolio's past from: 2000, or the first an episode can be."""
+    first = starts(p)
+    return None if first is None else max(first, FIRST)
 
 
 def play(p: Portfolio, start: date, end: date) -> Played | None:
@@ -428,7 +446,7 @@ def play(p: Portfolio, start: date, end: date) -> Played | None:
         low=float(fall[at]),
         low_day=date.fromordinal(int(p.grid[i + at])),
         stood_in=stood,
-        lines=_merged(lines),
+        lines=merged(lines),
         missing=missing,
     )
 
@@ -449,11 +467,17 @@ class Shocked:
 
 
 def shock(
-    p: Portfolio, spy: float | None, dollar: float | None, *, together: bool, worst: bool = False
+    p: Portfolio,
+    spy: float | None,
+    dollar: float | None,
+    *,
+    together: bool,
+    worst: bool = False,
+    months: float = 1.0,
 ) -> Shocked | None:
-    """A month with SPY at ``spy`` and the dollar at ``dollar`` (None: not shocked; module
-    docstring); ``worst``: by SPY's worst fifth of the months alone. None: nothing to shock, or no
-    history to read it from."""
+    """A month (or ``months``) with SPY at ``spy`` and the dollar at ``dollar`` (None: not shocked;
+    module docstring); ``worst``: by SPY's worst fifth of the months alone. None: nothing to shock,
+    or no history to read it from."""
     if (spy is None and dollar is None) or p.spy is None:
         return None
     f = np.column_stack([month(p.spy), month(p.dollar)])
@@ -467,7 +491,7 @@ def shock(
             return None
         if worst:
             rows &= f[:, 0] <= np.quantile(f[rows, 0], WORST)
-        return max(expected(y[rows], f[np.ix_(rows, on)], at), -1.0)
+        return max(expected(y[rows], f[np.ix_(rows, on)], at, months), -1.0)
 
     moved = [s if m in on else of(f[:, m]) for m, s in enumerate((spy or 0.0, dollar or 0.0))]
     if moved[0] is None or moved[1] is None:
@@ -481,7 +505,7 @@ def shock(
     if covered <= EMPTY or not lines:
         return None
     change = sum(x.value * x.change for x in lines) / covered
-    return Shocked(covered, moved[0], moved[1], change, _merged(lines))
+    return Shocked(covered, moved[0], moved[1], change, merged(lines))
 
 
 # Hedging

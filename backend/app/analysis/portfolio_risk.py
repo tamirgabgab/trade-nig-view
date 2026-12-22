@@ -38,6 +38,7 @@ from app.analysis.covariance import EWMA_LAMBDA
 from app.models.bars import FloatArray
 
 _N = NormalDist()
+BLOCK = 500
 
 
 @dataclass(frozen=True, slots=True)
@@ -70,15 +71,21 @@ def ewma_sigma(r: FloatArray, lam: float = EWMA_LAMBDA) -> tuple[FloatArray, Flo
     the next period, :math:`N`)."""
     var = np.empty((len(r) + 1, r.shape[1]))
     var[0] = (r * r).mean(axis=0)
-    for t in range(len(r)):
-        var[t + 1] = lam * var[t] + (1 - lam) * r[t] * r[t]
+    # The recursion solved: v_{a+k} = lam^k (v_a + (1 - lam) sum_{j<=k} lam^-j r_{a+j-1}^2), in
+    # blocks short enough that lam^-j stays a number at any lam from 0.5.
+    for a in range(0, len(r), BLOCK):
+        x = r[a : a + BLOCK]
+        decay = lam ** np.arange(1.0, len(x) + 1)[:, None]
+        grown = np.cumsum(x * x / decay, axis=0)
+        var[a + 1 : a + len(x) + 1] = decay * (var[a] + (1 - lam) * grown)
     return np.sqrt(var[:-1]), np.sqrt(var[-1])
 
 
 def scenarios(r: FloatArray, lam: float = EWMA_LAMBDA) -> FloatArray:
-    """The returns rescaled to today's volatility (module docstring)."""
+    """The returns rescaled to today's volatility (module docstring); one that never moved stays
+    still."""
     past, now = ewma_sigma(r, lam)
-    return r / past * now
+    return np.divide(r, past, out=np.zeros_like(r), where=past > 0) * now
 
 
 def historical(w: FloatArray, scenario: FloatArray, level: float) -> Risk:

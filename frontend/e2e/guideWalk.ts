@@ -663,6 +663,7 @@ async function walkPortfolio(page: Page, collect: Collect): Promise<void> {
     await page.keyboard.press('Escape');
     await region.getByRole('tab', { name: 'Risk' }).click();
     await region.getByRole('table', { name: 'Warning rules' }).waitFor();
+    await region.getByRole('radio', { name: 'Last 1,000 days' }).waitFor();
     await collect('Portfolio: risk');
     // RM5: the episodes, a shock, the apartment, the hedge and a holding's stand-in.
     await region.getByRole('tab', { name: 'Stress' }).click();

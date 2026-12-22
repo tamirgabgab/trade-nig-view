@@ -1077,7 +1077,8 @@ Approved by the user on 2026-12-21 ([RM_PLAN.md](RM_PLAN.md)): 27 additions in 1
   (2026-12-22, ADR 0228)
 - [x] RM5 — Stress: past episodes and a month's shock on today's holdings, a named stand-in for a young one, and hedging
   the dollar (2026-12-22, ADR 0232)
-- [ ] RM6 — Reverse stress, and the portfolio's VaR tested on its past
+- [x] RM6 — Reverse stress: the likeliest way to lose an amount; and the portfolio's VaR a day, a week and a month ahead,
+  tested on its past (2026-12-22, ADR 0236)
 - [x] RM7 — Did my decisions add value: the same deposits in the index, the frozen portfolio, contributions, evidence
   (2026-12-22, ADR 0234)
 - [ ] RM8 — After each sale, the disposition measure, and what it all costs

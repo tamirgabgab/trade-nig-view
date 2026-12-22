@@ -1,6 +1,7 @@
 """``/api/ledger/stress`` and ``/stand-ins`` - what a crisis would do to the real portfolio (RM5,
 ADR 0232): past episodes and shocks on today's holdings, and what hedging the dollar would do
-(``app.ledger.stress``).
+(``app.ledger.stress``); and the likeliest way to lose a typed amount (RM6, ADR 0236,
+``app.ledger.reverse``).
 
 No Claude tool reads this. Nothing here advises a trade, writes one or is sent to a broker
 (CLAUDE.md §10): the only thing written is which security stands for a holding before it had
@@ -9,10 +10,11 @@ prices.
 
 from __future__ import annotations
 
+from collections.abc import Mapping, Sequence
 from dataclasses import asdict
 from datetime import date
 from http import HTTPStatus
-from typing import Annotated, cast
+from typing import Annotated, Literal, cast
 
 from fastapi import APIRouter, Query, Response
 from pydantic import BaseModel, Field
@@ -21,9 +23,11 @@ from app.api.ledger import LedgerNotFoundError, LedgerRefusedError, Store
 from app.api.ledger_allocation import Bars, Macro, Symbols, Today
 from app.api.ledger_guard import LedgerExcluded
 from app.api.ledger_performance import Symbol
-from app.ledger import stress
+from app.ledger import reverse, stress
+from app.ledger.allocation import Position
 from app.ledger.book import Currency
 from app.models.synthetic import is_pair
+from app.storage.ledger import LedgerStore
 
 router = APIRouter(prefix="/ledger", tags=["ledger"])
 
@@ -105,6 +109,35 @@ class LedgerHedge(BaseModel):
     dollar_share: float = Field(description="The dollar's part of the variance")
 
 
+class LedgerMove(BaseModel):
+    spy: float = Field(description="In dollars")
+    dollar: float = Field(description="In shekels")
+
+
+class LedgerHappened(BaseModel):
+    """Today's holdings through every period of the length since a day."""
+
+    since: date
+    starts: int
+    share: float = Field(description="Of the starts, those that lost as much or more")
+    times: int = Field(description="Such periods that do not overlap")
+    worst: float
+    worst_end: date
+
+
+class LedgerReverse(BaseModel):
+    covered: float
+    loss: float = Field(description="A fraction of `covered`")
+    months: int = Field(description="The overlapping months it is read from")
+    chance: float = Field(description="Of losing as much or more, by a Normal law")
+    deviations: float
+    likeliest: LedgerMove
+    lines: list[LedgerStressLine] = Field(description="Each holding in the likeliest scenario")
+    spy_alone: float | None = Field(description="With the dollar where it is; null: no move does")
+    dollar_alone: float | None = Field(description="With SPY where it is; null: no move does")
+    happened: LedgerHappened | None
+
+
 class LedgerStress(BaseModel):
     total: float
     starts: date | None = Field(description="From here an episode can be computed")
@@ -114,6 +147,8 @@ class LedgerStress(BaseModel):
     worst: LedgerShock | None = Field(
         description="The same by SPY's worst fifth of months; when SPY is shocked down"
     )
+    reverse: LedgerReverse | None
+    reverse_note: str | None = Field(description="Why it is null")
     hedge: LedgerHedge | None
     hedges: list[LedgerHedge]
     months: int = Field(description="The overlapping months the hedge is read from")
@@ -161,6 +196,40 @@ def _stand_in(s: stress.StandIn | None) -> LedgerStandInIn | None:
     return None if s is None else LedgerStandInIn(symbol=s.symbol, how=s.how)
 
 
+def _reverse(got: reverse.Reverse) -> LedgerReverse:
+    return LedgerReverse(
+        **{k: v for k, v in asdict(got).items() if k != "lines"},
+        lines=[_line(x) for x in got.lines],
+    )
+
+
+#: Each length's weekdays.
+OVER = {"month": stress.MONTH, "quarter": 3 * stress.MONTH, "year": stress.YEAR}
+
+
+def saved_stand_ins(store: LedgerStore) -> dict[str, stress.StandIn]:
+    return {
+        s: stress.StandIn(other, cast("stress.How", how))
+        for s, (other, how) in store.stand_ins().items()
+    }
+
+
+def portfolio_of(
+    lines: Sequence[Position], today: Today, saved: Mapping[str, stress.StandIn]
+) -> stress.Portfolio:
+    """The paths of ``lines`` up to today."""
+    resolve = today.universe.resolve
+    infos = {x.symbol: resolve(x.symbol) for x in lines if x.symbol is not None}
+    return stress.portfolio(
+        lines,
+        today.market.price_of,
+        today.market.dollar(),
+        stress.chains(saved, resolve),
+        today.day,
+        {s for s, info in infos.items() if info is not None and info.type == "stock"},
+    )
+
+
 Percent = Annotated[float | None, Query(gt=-100, le=1000)]
 
 
@@ -175,39 +244,34 @@ def portfolio_stress(
     together: Annotated[bool, Query(description="The factor not shocked follows the other")] = True,
     start: Annotated[date | None, Query()] = None,
     end: Annotated[date | None, Query()] = None,
+    loss: Annotated[float, Query(gt=0, description="To reverse from")] = 20,
+    loss_unit: Literal["percent", "ils"] = "percent",
+    over: Literal["month", "quarter", "year"] = "year",
 ) -> LedgerStress:
     """Today's holdings through past episodes (and a period from ``start`` to ``end``), a month's
-    shock of SPY, the dollar or both, and the hedge of least variance."""
+    shock of SPY, the dollar or both, the likeliest way to lose ``loss`` over ``over``, and the
+    hedge of least variance."""
     today = Today(store, universe, service, macro)
     if (start is None) != (end is None):
         raise LedgerRefusedError("A period needs both its days")
     if start is not None and end is not None and not start < end <= today.day:
         raise LedgerRefusedError("A period ends after it starts, and not after today")
-    saved = {
-        s: stress.StandIn(other, cast("stress.How", how))
-        for s, (other, how) in store.stand_ins().items()
-    }
+    saved = saved_stand_ins(store)
     held: dict[str, tuple[float, Currency]] = {}
     for line in today.lines:
         if line.symbol is not None:
             currency = stress.currency_of(line, today.market.price_of)
             value, _ = held.get(line.symbol, (0.0, currency))
             held[line.symbol] = (value + line.value, currency)
-    infos = {s: universe.resolve(s) for s in held}
-    p = stress.portfolio(
-        today.lines,
-        today.market.price_of,
-        today.market.dollar(),
-        stress.chains(saved, universe.resolve),
-        today.day,
-        {s for s, info in infos.items() if info is not None and info.type == "stock"},
-    )
+    p = portfolio_of(today.lines, today, saved)
     spy, usd = (None if v is None else v / 100 for v in (spy_pct, usd_pct))
+    shekels = loss_unit == "ils"
+    back = reverse.reverse(p, loss if shekels else loss / 100, OVER[over], shekels=shekels)
     whole, each, months = stress.hedges(p)
     parts = {c.name: c.parts for c in p.columns}
     holdings: list[LedgerStressHolding] = []
     for symbol, (value, currency) in sorted(held.items(), key=lambda x: -x[1][0]):
-        info = infos[symbol]
+        info = universe.resolve(symbol)
         rest = stress.suggestions(symbol, info, currency)
         holdings.append(
             LedgerStressHolding(
@@ -233,6 +297,8 @@ def portfolio_stress(
         worst=_shock(stress.shock(p, spy, usd, together=together, worst=True))
         if spy is not None and spy < 0
         else None,
+        reverse=None if isinstance(back, str) else _reverse(back),
+        reverse_note=back if isinstance(back, str) else None,
         hedge=None if whole is None else LedgerHedge(**asdict(whole)),
         hedges=[LedgerHedge(**asdict(h)) for h in each],
         months=months,

@@ -151,7 +151,7 @@ def positions(
         warnings += v.warnings
         name = names[a.id]
         if performance.by_balances(a, mine):
-            out += _fund(
+            out += fund(
                 a,
                 name,
                 float(v.ils[-1] if a.currency == "ILS" else v.usd[-1]),
@@ -198,7 +198,7 @@ def positions(
     return out, list(dict.fromkeys(warnings))
 
 
-def _fund(
+def fund(
     a: Account, name: str, total: float, rate: float, price_of: PriceOf, classify: Classify
 ) -> list[Position]:
     """A fund's last value split by its basket, or one line without a basket."""

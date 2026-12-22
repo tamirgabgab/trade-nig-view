@@ -1073,6 +1073,38 @@ def _stress(api: Api) -> str:
     )
 
 
+def _tested_var(api: Api) -> str:
+    """The Risk tab's tests count what they say, and the likeliest way to lose 20% loses it."""
+    got = private(api, "/ledger/var", "The VaR on the past")
+    if not got["today"]:
+        raise Skip("too little history of what you hold, or no Bank of Israel dollar rate here yet")
+    verdicts: list[str] = []
+    for whose in ("today", "was"):
+        for walked in got[whose]:
+            for t in walked["tested"]:
+                name = f"{whose}, a {walked['ahead']} ({t['method']})"
+                need(
+                    math.isclose(t["expected"], (1 - got["level"]) * t["periods"], rel_tol=1e-9),
+                    f"{name}: the expected breaks are not the level's",
+                )
+                need(0 <= t["broken"] <= t["periods"], f"{name}: more breaks than periods")
+                if t["verdict"] in ("low", "high"):
+                    verdicts.append(f"{name} too {t['verdict']}: {t['broken']} of {t['periods']}")
+    stress = private(api, "/ledger/stress", "The Stress tab")
+    if (reverse := stress["reverse"]) is None:
+        raise Skip(f"the VaR's tests agree; the reverse stress: {stress['reverse_note']}")
+    lost = sum(line["value"] * line["change"] for line in reverse["lines"])
+    need(
+        math.isclose(lost, -reverse["loss"] * reverse["covered"], abs_tol=AGORA),
+        "the likeliest scenario does not lose what was asked",
+    )
+    return (
+        f"{len(got['today'])} lengths on today's holdings since {got['today'][0]['start']}, "
+        f"{len(got['was'])} on the portfolio as it was; "
+        f"{'; '.join(verdicts) or 'no VaR failed by its count'}; the reverse stress loses its 20%"
+    )
+
+
 def _decisions(api: Api) -> str:
     """The Decisions tab's lines add up to the Performance tab's profit, its gaps to their sides."""
     got = private(api, "/ledger/decisions", "The Decisions tab")
@@ -1529,6 +1561,7 @@ CHECKS: list[Check] = [
     Check(
         "1854 [RM7]", "the Decisions tab: the profit's lines and the same money in SPY", _decisions
     ),
+    Check("1868 [RM6]", "the VaR on the past and the reverse stress", _tested_var),
 ]
 
 
