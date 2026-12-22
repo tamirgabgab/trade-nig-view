@@ -23,6 +23,8 @@ async function clickBar(page: Page, x: number): Promise<void> {
 test.beforeEach(async ({ page }) => {
   await freshStart(page);
   await expect(page.getByLabel('Price legend')).toContainText('Apple Inc. · 1D · NASDAQ');
+  // The name is there before the bars, and a click before them anchors nothing.
+  await expect(page.getByLabel('Price legend').locator('[data-field="C"]')).toBeVisible();
 });
 
 test('the Anchored VWAP tool anchors at a bar, Pick on chart moves it, Esc cancels', async ({
