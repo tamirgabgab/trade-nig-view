@@ -595,11 +595,12 @@ its own (**Fees & tax** on the Portfolio page); the rates, the capital gain's ba
   (70%), **One sector above** (40%), **One holding's share of the VaR above** (30%), **The five largest together
   above** (60%) and **A group farther from its target than** (5 percentage points).
 - **Messages:** a switch for each rule of the [Risk tab](learn:guide-portfolio#risk) and for the ledger's health. On at
-  first: **Largest holding**, **US assets** and **Ledger health**; off: **Largest currency**, **Largest sector**, **Largest
-  share of the VaR (Normal)**, **The five largest together** and **Farthest from its target**. A rule that was crossed writes
-  one message and writes again only once it was below its threshold by **Again only once below by** (1 percentage point; the
-  US assets below $57,000). **A typed balance or price is old after** (90 days) is for the ledger's health. **Telegram too**
-  (off): its message says only that a rule was crossed, with no amount, security or account.
+  first: **Largest holding**, **US assets** and **Ledger health**; off: **Largest currency**, **Largest sector**,
+  **Largest share of the VaR (Normal)**, **The five largest together** and **Farthest from its target**. A rule that was
+  crossed writes one message and writes again only once it was below its threshold by **Again only once below by** (1
+  percentage point, and never more than half the threshold; the US assets below $57,000). **A typed balance or price is
+  old after** (90 days) is for the ledger's health. **Telegram too** (off): its message says only that a rule was
+  crossed, with no amount, security or account.
 
 ## Tax
 

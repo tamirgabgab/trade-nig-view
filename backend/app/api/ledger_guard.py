@@ -9,7 +9,6 @@ here advises a trade, writes one or is sent to a broker (CLAUDE.md §10).
 
 from __future__ import annotations
 
-from collections.abc import Sequence
 from dataclasses import asdict
 from datetime import date
 from typing import cast
@@ -137,7 +136,8 @@ class LedgerGuardChecked(BaseModel):
 
 
 def _limits(s: PortfolioSettings) -> dict[GuardRule, tuple[float, float]]:
-    """Each rule's limit and its band."""
+    """Each rule's limit and its band, at most half the limit: a number that cannot be below 0
+    must be able to get back under it."""
     percent: dict[GuardRule, float] = {
         "holding": s.warn_holding_pct,
         "currency": s.warn_currency_pct,
@@ -147,7 +147,7 @@ def _limits(s: PortfolioSettings) -> dict[GuardRule, tuple[float, float]]:
         "drift": s.warn_drift_pct,
     }
     return {
-        **{rule: (p / 100, s.guard_band_pct / 100) for rule, p in percent.items()},
+        **{rule: (p / 100, min(s.guard_band_pct, p / 2) / 100) for rule, p in percent.items()},
         "us_assets": (guard.US_LIMIT, guard.US_BAND),
         "health": (0.0, 0.0),
     }
@@ -260,14 +260,15 @@ def portfolio_risk(
         checks=checks,
         checked=state.checked,
         us_assets=None if us is None else LedgerUsAssets(**asdict(us), limit=guard.US_LIMIT),
-        idle_cash=_idle_cash(today.lines, macro),
+        idle_cash=_idle_cash(today, macro),
         note=got.note,
         warnings=today.warnings,
     )
 
 
-def _idle_cash(lines: Sequence[alloc.Position], macro: MacroService) -> LedgerIdleCash:
-    cash = [p for p in lines if p.cash and p.tradable]
+def _idle_cash(today: Today, macro: MacroService) -> LedgerIdleCash:
+    held = {a for a in today.tradable if today.accounts[a].kind != "cash"}
+    lines, cash = today.lines, [p for p in today.lines if p.cash and p.account_id in held]
     ils = sum(p.value for p in cash if p.currency == "ILS")
     usd = sum(p.value for p in cash if p.currency == "USD")
     total = sum(p.value for p in lines)
@@ -350,12 +351,15 @@ def read(
     fresh, _ = yahoo_splits(universe, service, book.run(now.txns, lambda _: None))
     splits = {**splits, **fresh}
     values = _numbers(today, store, _risk(today, settings), _us_assets(today, store))
-    five = values["top5"] or {}
+    if not today.market.known:  # a dollar counted as a shekel: what was told of stays
+        values = dict.fromkeys(values)
+    five = values["top5"]
     issues = _health(now, splits, s.typed_days)
     return guard.Reading(
         values={
             **values,
-            "top5": dict(zip([""], five.values(), strict=False)),  # one item, whichever they are
+            # One item, whichever they are.
+            "top5": None if five is None else dict(zip([""], five.values(), strict=False)),
             "health": dict.fromkeys((i.key for i in issues), 1.0),
         },
         limits=_limits(s),

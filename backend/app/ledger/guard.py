@@ -56,6 +56,8 @@ US_LIMIT = 60_000.0
 US_BAND = 0.05 * US_LIMIT
 #: Cash this far below 0 (in its currency) is a missing row, not rounding.
 CASH_SLACK = 1.0
+#: A split typed this near Yahoo's day is it.
+SPLIT_DAYS = 7
 #: The daily check: this long after the close (the day's bars are out), asked every quarter of an
 #: hour, and with what there is once a bar is missing this long (a halted symbol, no network).
 GRACE_S = 1800.0
@@ -148,14 +150,19 @@ Splits = Mapping[str, Sequence[tuple[date, float]]]
 def missing_splits(
     book: Book, txns: Iterable[Txn], splits: Splits, until: date
 ) -> list[tuple[Holding, date, float]]:
-    """``splits`` after a holding's oldest lot and not in the ledger."""
-    recorded = {(t.account_id, t.symbol, t.day) for t in txns if t.kind == "split"}
+    """``splits`` after a holding's oldest lot and not in the ledger; one typed within
+    :data:`SPLIT_DAYS` of Yahoo's day is it (a broker may book it some days later)."""
+    typed = [t for t in txns if t.kind == "split"]
     return [
         (h, day, ratio)
         for h in book.holdings.values()
         for day, ratio in splits.get(h.symbol, ())
         if min(lot.day for lot in h.lots) < day <= until
-        and (h.account_id, h.symbol, day) not in recorded
+        and not any(
+            (t.account_id, t.symbol) == (h.account_id, h.symbol)
+            and abs((t.day - day).days) <= SPLIT_DAYS
+            for t in typed
+        )
     ]
 
 
@@ -184,12 +191,15 @@ def health(
             out.append(Issue(kind, symbol=symbol, currency=currency, day=last))
     for h, split, ratio in missing_splits(book, txns, splits, day):
         out.append(Issue("split", h.account_id, h.symbol, h.currency, split, ratio))
+    rows = {a.id: [t for t in txns if t.account_id == a.id] for a in accounts}
+    funds = {a.id for a in accounts if by_balances(a, rows[a.id])}
     for (account, currency), amount in book.cash.items():
-        if amount < -CASH_SLACK:
+        # A fund's value is its balance: what a withdrawal takes from it is no cash account's.
+        if amount < -CASH_SLACK and account not in funds:
             out.append(Issue("cash", account, currency=currency))
     for a in accounts:
-        mine = [t for t in txns if t.account_id == a.id]
-        if not mine or not by_balances(a, mine):
+        mine = rows[a.id]
+        if not mine or a.id not in funds:
             continue
         balance = book.balances.get(a.id)
         if balance is not None and balance.amount == 0:  # emptied: nothing to update
@@ -229,10 +239,12 @@ class Reading:
 
 
 class State(BaseModel):
-    """What the guard remembers: the last session checked, each rule's items told of with the day
-    they were, and Yahoo's splits of the held symbols."""
+    """What the guard remembers: the last session checked (``final`` False: by hand before its
+    closes were all here, so the daily check still reads it), each rule's items told of with the
+    day they were, and Yahoo's splits of the held symbols."""
 
     checked: date | None = None
+    final: bool = True
     told: dict[str, dict[str, date]] = Field(default_factory=dict[str, dict[str, date]])
     splits: dict[str, list[tuple[date, float]]] = Field(
         default_factory=dict[str, list[tuple[date, float]]]
@@ -334,14 +346,16 @@ class GuardService:
             close = nyse_last_close(at if now else at - GRACE_S)
             session = datetime.fromtimestamp(close, UTC).date()
             state = self.state()
-            if not now and state.checked is not None and state.checked >= session:
+            done = state.final and state.checked is not None and state.checked >= session
+            if done and not now:
                 return 0
             ready = self._refresh(session, min(close + GRACE_S, at))
-            if not ready and not now and at < close + GIVE_UP_S:
+            final = at >= close + (GRACE_S if ready else GIVE_UP_S)
+            if not final and not now:
                 return 0  # a session's bar is not here yet: the next step asks again
             reading = self._read(session, state.splits)
             if reading is None:
-                self._save(State(checked=session).model_dump_json())
+                self._save(State(checked=session, final=final).model_dump_json())
                 return 0
             told: dict[str, dict[str, date]] = {}
             out: list[Said] = []
@@ -356,7 +370,8 @@ class GuardService:
             if out:
                 self._say(out)
             splits = {s: list(v) for s, v in reading.splits.items()}
-            self._save(State(checked=session, told=told, splits=splits).model_dump_json())
+            state = State(checked=session, final=final, told=told, splits=splits)
+            self._save(state.model_dump_json())
             return len(out)
 
     def _loop(self) -> None:

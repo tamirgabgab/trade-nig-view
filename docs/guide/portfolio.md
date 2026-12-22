@@ -95,8 +95,8 @@ fixes it:
 - **Type a price**: a holding with no price at all, which counts at its cost, or a price of your own typed more than 90
   days ago (Settings › Portfolio).
 - **Open data quality**: a symbol whose last close is more than 7 days old.
-- **Add split**: a split Yahoo has and the account does not. The daily check reads them ([Risk](#risk)); **Check splits**
-  reads them now.
+- **Add split**: a split Yahoo has and the account does not, within a week of its day. The daily check reads them
+  ([Risk](#risk)); **Check splits** reads them now.
 - **Add deposit**: an account's cash below 0, so a deposit or a conversion was not typed.
 - **Add balance**: a fund whose last balance is more than 90 days old.
 
@@ -245,11 +245,12 @@ tax](learn:portfolio-risk-tax) has the formulas and a worked example).
   threshold and **Above** or **Within**. **Message** says whether the rule writes to you: **Off**, **On**, or **Sent** with
   the day.
 - **Messages**: once a day, half an hour after New York's close, a rule that was crossed writes one message to the
-  [notification centre](learn:guide-chart#the-notification-centre) and to [Today](learn:guide-chart#today), and none again
-  until its number was back below the threshold by the band (1 percentage point). The largest holding, the US assets and
-  the [ledger's health](#ledger-health) are on at first. The check runs in the backend, also with the window closed; if the
-  computer was off, at the next start. **Check now** runs it at once, and **Change rules** opens
-  [Settings › Portfolio](learn:guide-settings#portfolio).
+  [notification centre](learn:guide-chart#the-notification-centre) and to [Today](learn:guide-chart#today), and none
+  again until its number was back below the threshold by the band (1 percentage point). The largest holding, the US
+  assets and the [ledger's health](#ledger-health) are on at first. The check runs in the backend, also with the window
+  closed; if the computer was off, at the next start. **Check now** runs it at once (before the day's closes are here,
+  the daily check still comes after them), and **Change rules** opens [Settings ›
+  Portfolio](learn:guide-settings#portfolio).
 - **Value at risk**: the Normal and the filtered historical VaR and ES at Settings › Portfolio's level, as a share of
   what is measured and in shekels, on Settings › Quant's covariance window and estimator (the Sectors view's Portfolio
   tab computes them the same way). A dollar holding carries the dollar's move; dollar cash moves with the dollar;

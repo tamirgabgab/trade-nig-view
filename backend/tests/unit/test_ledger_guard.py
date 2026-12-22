@@ -212,6 +212,21 @@ def test_a_split_not_in_the_ledger_is_an_issue_until_it_is_typed() -> None:
     assert _health([*txns, typed], prices, splits) == []
 
 
+def test_a_split_booked_some_days_after_yahoos_day_is_it() -> None:
+    txns, day = _buy(1, "AAA"), date(2026, 6, 1)
+    prices, splits = {"AAA": _prices(D)}, {"AAA": [(day, 4.0)]}
+    late = _txn(9, "split", day + timedelta(days=guard.SPLIT_DAYS), symbol="AAA", ratio=4.0)
+    assert _health([*txns, late], prices, splits) == []
+    other = replace(late, day=late.day + timedelta(days=1))
+    assert [i.kind for i in _health([*txns, other], prices, splits)] == ["split"]
+
+
+def test_money_taken_out_of_a_fund_is_no_cash_below_zero() -> None:
+    fund = _txn(1, "balance", D - timedelta(days=9), account=2, amount=5000.0, currency="ILS")
+    out = _txn(2, "withdrawal", D - timedelta(days=5), account=2, amount=900.0, currency="ILS")
+    assert _health([fund, out], {}) == []
+
+
 def test_cash_below_zero_and_an_old_balance() -> None:
     bought = _txn(1, "buy", OLD, symbol="AAA", units=1.0, amount=100.0)
     prices = {"AAA": _prices(D)}
@@ -342,6 +357,24 @@ def test_a_bar_not_here_yet_waits_three_hours_and_no_more() -> None:
     w.now = CLOSE + 3 * 3600
     assert w.guard.step() == 1
     assert w.guard.state().checked == D
+
+
+def test_a_check_by_hand_before_the_closes_are_here_leaves_the_daily_one() -> None:
+    w = World()
+    on = w.reading
+    assert on is not None
+    w.now, w.reading = CLOSE + 300, replace(on, values={"holding": {"AAA": 0.1}})
+    assert w.guard.step(now=True) == 0  # by yesterday's closes
+    assert w.guard.state().checked == D
+    w.now, w.reading = CLOSE + 1800, on
+    assert w.guard.step() == 1
+    assert w.guard.step() == 0
+    assert w.sessions == [D, D]
+    w.ready = False  # by hand with no network: what the daily check read stays read later
+    assert w.guard.step(now=True) == 0
+    w.now, w.ready = CLOSE + 2700, True
+    assert w.guard.step() == 0
+    assert w.guard.state().final
 
 
 def test_a_state_not_saved_says_the_same_again_with_the_same_key() -> None:

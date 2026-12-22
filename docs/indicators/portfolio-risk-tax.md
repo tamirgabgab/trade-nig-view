@@ -112,7 +112,7 @@ below $L - b$.
 |---|---|---|
 | $x_i$ | a rule's number for item $i$: a holding's weight, a sector's, a group's distance from its target | fraction; dollars for the US assets |
 | $L$ | the rule's threshold | 20 % for one holding |
-| $b$ | the band to go back through | 1 percentage point; $3,000 for the US assets |
+| $b$ | the band to go back through | 1 percentage point, at most $L/2$; $3,000 for the US assets |
 
 **The US assets** are the dollar value of every share and fund whose issuer is American, in the accounts that hold
 securities, against $60,000. **The idle cash's year** is the shekels waiting in those accounts times the Bank of Israel's
@@ -122,7 +122,8 @@ rate of the day, before tax.
 
 - **Messages:** on for the largest holding, the US assets and the ledger's health; off for the others. Once a day, half an
   hour after New York's close, by the closes. Telegram is off.
-- **The band:** 1 percentage point (Settings › Portfolio, 0 to 20); 5 % of the $60,000 for the US assets.
+- **The band:** 1 percentage point (Settings › Portfolio, 0 to 20), at most half the threshold, so that a
+  distance from a target, which is never below 0, can come back; 5 % of the $60,000 for the US assets.
 - **A typed balance or price is old** after 90 days; a last close after 7.
 - **The half-year advance's losses:** By the guidance; Today reminds 30 days before the report.
 - **An account's withholding:** by its currency, a shekel account's tax withheld and a dollar account's not.

@@ -11,6 +11,7 @@ from typing import Any
 import pytest
 from fastapi.testclient import TestClient
 
+from app.api.ledger_allocation import Today
 from app.data.corporate_actions import Event
 from app.data.trading_calendar import nyse_last_close
 from app.errors import DataUnavailableError
@@ -184,7 +185,11 @@ def test_the_idle_cash_and_what_a_year_of_it_would_earn(e2e_client: TestClient) 
     a = _account(client)
     _add(client, a, kind="deposit", currency="ILS", amount=5000, day="2026-01-26")
     fund = _account(client, "study_fund", name="Fund")
-    _add(client, fund, kind="balance", currency="ILS", amount=100_000, day="2026-01-26")
+    _add(client, fund, kind="balance", currency="ILS", amount=70_000, day="2026-01-26")
+    # Money no buy is waiting for: a Cash account's, and a fund's with only its deposits typed.
+    for kind, amount in (("cash", 20_000), ("study_fund", 10_000)):
+        other = _account(client, kind, name=f"{kind} 2")
+        _add(client, other, kind="deposit", currency="ILS", amount=amount, day="2026-01-26")
     risk = _get(client, "risk")
     idle = risk["idle_cash"]
     assert idle["ils"] == pytest.approx(5000)  # the fund's own cash is not the user's to invest
@@ -231,7 +236,53 @@ def test_the_check_reads_the_ledger_as_of_the_session(client: TestClient) -> Non
     _add(client, a, kind="buy", currency="USD", symbol="AAA", units=10, price=101, day=ahead)
     assert _check(client) == 0
     state = json.loads(client.app.state.ledger.guard_state())  # type: ignore[attr-defined]
-    assert state == {"checked": SESSION.isoformat(), "told": {}, "splits": {}}
+    assert (state["checked"], state["told"], state["splits"]) == (SESSION.isoformat(), {}, {})
+
+
+def test_a_split_after_the_session_does_not_shrink_the_holding(client: TestClient) -> None:
+    """The bars are adjusted for it already, and the units of the session are the old ones."""
+    for name in ("A", "B"):  # each account types its own row
+        a = _account(client, currency="USD", name=name)
+        _add(client, a, kind="deposit", currency="USD", amount=1500, day="2026-01-26")
+        _add(client, a, kind="buy", currency="USD", symbol="AAA", units=10, price=101,
+             day="2026-01-26")  # fmt: skip
+    app: Any = client.app
+    deps = (app.state.ledger, app.state.universe, app.state.bar_service, app.state.macro_service)
+
+    def held(day: date | None) -> float:
+        return sum(p.value for p in Today(*deps, day).lines if p.symbol == "AAA")
+
+    today = date.today()
+    session = today - timedelta(days=1)
+    before = held(session)
+    for account in _get(client, "accounts"):
+        _add(client, account["id"], kind="split", currency="USD", symbol="AAA", ratio=4,
+             day=today.isoformat())  # fmt: skip
+    assert held(None) == pytest.approx(4 * before)
+    assert held(session) == pytest.approx(4 * before)
+
+
+def test_without_a_dollar_rate_what_was_told_of_stays(
+    client: TestClient, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    _brokerage(client)
+    _settings(client, guard_rules=["holding"])
+    assert _check(client) == 1
+
+    def none(_: object) -> None:
+        raise DataUnavailableError("The Bank of Israel does not answer")
+
+    monkeypatch.setattr("app.api.ledger_performance.official_usd_ils", none)
+    _settings(client, warn_holding_pct=100)  # with a rate, the holding would be back below it
+    assert _check(client) == 0
+    assert _rule(client, "holding")["told"] == SESSION.isoformat()
+
+
+def test_a_band_wider_than_the_limit_still_lets_the_rule_speak_again(client: TestClient) -> None:
+    _brokerage(client)
+    _settings(client, guard_band_pct=20, warn_drift_pct=5, warn_holding_pct=20)
+    assert _rule(client, "drift")["again_below"] == pytest.approx(0.025)
+    assert _rule(client, "holding")["again_below"] == pytest.approx(0.10)
 
 
 def test_the_health_told_is_the_one_on_the_page(client: TestClient) -> None:

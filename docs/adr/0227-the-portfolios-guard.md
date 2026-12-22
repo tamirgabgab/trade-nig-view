@@ -19,11 +19,14 @@ estate tax's $60,000 (F7 of the plan) and the faults of the ledger itself (an ol
 - **Which rules speak** (the user's answers): one holding, the US assets and the ledger's health are on; the currency,
   the sector, the share of the VaR, the five largest and the drift from the targets (new, 5 percentage points) have a
   switch each and are off. The band is 1 percentage point (Settings › Portfolio); for the US assets, whose number is in
-  dollars, 5% of the limit, since a day's market moves more than a point of it.
+  dollars, 5% of the limit, since a day's market moves more than a point of it. A band is at most half its rule's
+  threshold: a distance from a target is never below 0, so a wider one would never let the rule speak again.
 - **Once a New York session, half an hour after its close**, in the backend, by that session's closes. The held symbols'
   bars are fetched again after the close and the check waits for them, up to three hours; a session missed (the
   computer was off) is checked at the next start, the last one only. The transactions dated after the session are the
-  next check's. The ledger's health is of now, as the page lists it.
+  next check's; a split typed since is undone in the closes, which Yahoo has adjusted for it already. The ledger's health
+  is of now, as the page lists it. **Check now** before the session's closes are here reads what there is and leaves the
+  daily check to come. With no dollar rate every rule keeps what it knows: a dollar would count as a shekel.
 - **Where it speaks:** the notification centre (kind **Portfolio**) and Today, once: a name and a percent, never an
   amount. Telegram is off at first, and its text is built from the number of rules crossed and nothing else, so no name
   or amount can reach it. The messages are written before the state, under a key of the session, the rule and its items: a
@@ -33,7 +36,8 @@ estate tax's $60,000 (F7 of the plan) and the faults of the ledger itself (an ol
   balances is not looked into: its securities are the fund's. The dollar cash of an account marked **A US broker holds
   it** is written beside the sum and not added (the user's answer: the sources disagree).
 - **The ledger's health:** a holding with no price; a last close older than 7 days; a price or a balance typed longer ago
-  than 90 days (a field); a split Yahoo has and the account does not; cash more than 1 unit below 0. Each opens its fix.
+  than 90 days (a field); a split Yahoo has and the account does not (one typed within 7 days of Yahoo's day is it: a
+  broker may book it later); cash more than 1 unit below 0, but not in a fund valued by its balances. Each opens its fix.
   The splits are read from Yahoo by the daily check only and kept, so opening the page asks Yahoo nothing.
 - **Idle cash** is on screen only: the shekels and the dollars waiting in the accounts of securities, their share, and a
   year of the shekels at the Bank of Israel's rate, before tax.

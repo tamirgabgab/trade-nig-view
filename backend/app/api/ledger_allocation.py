@@ -292,6 +292,23 @@ def israel_today() -> date:
     return datetime.now(ZoneInfo("Asia/Jerusalem")).date()
 
 
+def _before(later: Iterable[book.Txn], price_of: alloc.PriceOf) -> alloc.PriceOf:
+    """``price_of`` in the units held before the ``later`` splits, which the bars are adjusted
+    for (each account types its own row of a split: one account's are read)."""
+    factors: dict[str, dict[int, float]] = defaultdict(dict)
+    for t in later:
+        mine = factors[t.symbol or ""]
+        mine[t.account_id] = mine.get(t.account_id, 1.0) * (t.ratio or 1.0)
+
+    def scaled(symbol: str) -> perf.Prices | None:
+        prices = price_of(symbol)
+        if prices is None or not prices.split_adjusted or symbol not in factors:
+            return prices
+        return replace(prices, close=prices.close * next(iter(factors[symbol].values())))
+
+    return scaled
+
+
 class Today:
     """The real accounts' positions on the last day, and what they were built from; ``day``: as
     the ledger and the closes of that day have them (the guard's, RM4)."""
@@ -311,11 +328,15 @@ class Today:
         self.universe = universe
         #: The day a sale tried out is made on, and whose tax year it is in.
         self.day = israel_today() if day is None else day
+        later: list[book.Txn] = []
         if day is not None:
+            later = [t for t in self.txns if t.kind == "split" and day < t.day <= israel_today()]
             self.txns = [t for t in self.txns if t.day <= day]
         end = max([self.day, *(t.day for t in self.txns)])  # a day typed ahead is reached too
         self.days = perf.calendar(min((t.day for t in self.txns), default=end), end)
         self.market: Market = market(store, universe, service, macro, self.days)
+        if later:
+            self.market = replace(self.market, price_of=_before(later, self.market.price_of))
         chosen = perf.accounts_of(self.accounts, None)
         self.lines, warnings = alloc.positions(
             chosen,
