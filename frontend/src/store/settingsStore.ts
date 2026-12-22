@@ -391,10 +391,15 @@ export const useSettingsStore = create<SettingsState>()(
     }),
     {
       name: 'chartlab.settings',
-      version: 1,
+      version: 2,
       storage: createJSONStorage(() => localStorage),
       partialize: (s): Persisted => sanitizePersisted(s),
-      migrate: (persisted) => sanitizePersisted(persisted),
+      // v2 (ER3): blue was the default, so a copy saved before it holds the theme's own, as the
+      // backend's settings_v3_to_v4 moves the document.
+      migrate: (persisted, version) => {
+        const s = sanitizePersisted(persisted);
+        return version < 2 && s.accent === 'blue' ? { ...s, accent: 'theme' } : s;
+      },
       merge: (persisted, current) => ({ ...current, ...sanitizePersisted(persisted) }),
     },
   ),

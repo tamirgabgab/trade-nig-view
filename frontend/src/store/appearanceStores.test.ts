@@ -1,4 +1,4 @@
-import { sanitizePersisted as sanitizeSettings } from './settingsStore.ts';
+import { sanitizePersisted as sanitizeSettings, useSettingsStore } from './settingsStore.ts';
 import {
   useSystemDark,
   sanitizePersisted as sanitizeTheme,
@@ -48,6 +48,22 @@ describe('appearance settings from storage', () => {
       imageDim: 0.85,
       imageBlur: 0,
     });
+  });
+
+  it("reads the local copy's blue saved before ER3 as the theme's own, and a later one as blue", async () => {
+    for (const [version, accent] of [
+      [1, 'theme'],
+      [2, 'blue'],
+    ] as const) {
+      localStorage.setItem(
+        'chartlab.settings',
+        JSON.stringify({ state: { accent: 'blue' }, version }),
+      );
+      await useSettingsStore.persist.rehydrate();
+      expect(useSettingsStore.getState().accent).toBe(accent);
+    }
+    localStorage.removeItem('chartlab.settings');
+    useSettingsStore.setState({ accent: 'theme' });
   });
 
   it('reads an old on/off heatmap as Normal or Off, and keeps the DEF3 look (DEF3)', () => {

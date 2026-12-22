@@ -8,7 +8,8 @@ import { freshStart } from './fixtures.ts';
  * nothing saved by it, and the sun/moon picking by hand again.
  */
 
-/** The mean luminance (0-1) of the time axis' opaque pixels: its labels, drawn by the chart. */
+/** The mean luminance (0-1) of the time axis' opaque pixels, drawn by the chart: mostly its top
+ *  border line (--color-border: light on Paper, dark on Midnight), and its labels. */
 function axisInk(page: Page): Promise<number> {
   return page.getByTestId('chart-canvas').evaluate((box) => {
     const bottom = box.getBoundingClientRect().bottom;
