@@ -175,6 +175,9 @@ gains are taxed:
 - **Capital-gains tax**: **By its kind** at first (a study fund, a provident fund, an investment provident fund and a
   pension are exempt; a brokerage and cash are not), or **Exempt** or **Taxable** (a self-managed IRA kept as a
   brokerage, say). An exempt account sells first in a plan and is out of the tax by year.
+- **Israel's tax at a sale**: **By its currency** at first (a shekel account's tax is withheld, a dollar account's is
+  not), or **Withheld by the bank or broker** or **Not withheld**. The sales of an account with no tax withheld are in
+  [the tax papers](#papers-for-the-tax-return).
 
 ## Allocation
 
@@ -245,10 +248,12 @@ The **Income & tax** tab (the tax's arithmetic: [The real portfolio's risk and t
 - **Dividends expected**: only what the calendar knows, each announced dividend times today's units. The calendar's
   dividends are Alpaca's, so a Tel Aviv holding has none and is listed as not covered.
 - **Capital-gains tax by year**, marked **Estimated**: each year's gains and losses from the sales of the taxable
-  accounts (by the law, a shekel holding's cost indexed by the CPI and a dollar holding's by the dollar; or nominal),
+  accounts (by the law, a shekel holding's cost indexed by the CPI, the last one published before each day, and a
+  dollar holding's by the dollar; or nominal),
   the loss carried in, what was set against the year's dividends and the dividend tax it gives back, the taxable
   amount, the estimated tax, the **Surtax** (this year only, once a yearly income is typed in Settings › Tax), the loss
-  carried on, and the tax rows the ledger records. **At risk** is a loss bought back ([The year-end
+  carried on, and the tax rows the ledger records. Once an advance is marked as paid, **Advances paid** and **Left after
+  advances** (the year's tax less them) stand beside. **At risk** is a loss bought back ([The year-end
   list](#the-year-end-list)). By the law, a loss from abroad
   is spent first on the year's gains and dividends from abroad, then a loss is set against its gains and its dividends
   taxed in Israel (tax withheld abroad does not come back), and the rest is carried forward only. What an Israeli fund
@@ -296,6 +301,35 @@ sells and saves nothing.
   note says too how much of their loss was bought again: the units you keep may be the ones that replace them.
 - **The last days:** the year is the trade's day's. A sale after the date shown may settle only in January; no official
   text was found on which of the two days decides, so ask your bank which year it reports.
+
+## Papers for the tax return
+
+**Papers for sales with no Israeli tax withheld**, in the **Income & tax** tab, is for an account whose broker does not
+withhold Israel's tax, as brokers abroad do not. Whoever must file a yearly return reports each half-year's sales, with an
+advance on their gain: January to June by 31 July, July to December by 31 January. It is an estimate to copy from, not
+the official form: ChartLab files, sends and pays nothing, and never asks for your name or file number.
+
+![The tax papers](img/portfolio-tax-papers.png)
+
+- **Whose sales:** the taxed accounts with **Not withheld** in [Fees & tax](#fees-and-tax). Until you set it, the
+  account's currency decides, and a line names the accounts taken so: check them.
+- **Tax year:** the year whose report is next, or an earlier one with such sales.
+- **A half-year** has the five amounts of its report: the proceeds, the gains, the losses, the net after the losses used
+  and the **Advance** (the gains tax on the net, without the surtax). The losses it uses are by **Losses the half-year
+  advance counts** in [Settings › Tax](learn:guide-settings#tax). When the 31st is a Friday or a Saturday, the day to
+  report by is the Thursday before.
+- **Mark as reported**, with the **Advance paid** if you type it, ends Today's reminder. The paid amount is set against the
+  year's tax in the table above, so you see what is left. **Unmark as reported** takes it back.
+- **Form 1325:** each lot sold, by the form's columns: the cost with its commission (A), one plus the rise of the index
+  or the dollar (B, never below 1), the adjusted cost (C = A × B), the proceeds after the commission (D), and the gain
+  (D less C) or the loss (A less D). The issuers in Israel and abroad are on separate forms, and so are the two
+  half-years. The form is always by the law, also when the years above are nominal.
+- **What to check** is under the tables: a lot with no shekel cost or rate; one bought before 2006, which has rules of its
+  own that are not computed; and a loss made smaller by a fall of the dollar or the index (circular 10/2025). **At risk**
+  marks a loss bought back; the file and the paper do not have the mark.
+- **Download CSV** saves the rows at full precision. **Print tax papers** prints the half-years and the forms on A4, or
+  saves them as a PDF.
+- **Not here:** dividends from abroad (Form 1324), and interest and linkage on a late payment.
 
 ## Net worth
 

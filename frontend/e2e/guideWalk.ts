@@ -9,7 +9,7 @@ import {
   openDetails,
   openTab,
 } from './fixtures.ts';
-import { LEDGER_CSV, seedLedger, seedYearEnd } from './ledgerSeed.ts';
+import { LEDGER_CSV, seedLedger, seedPapers, seedYearEnd, taxYear } from './ledgerSeed.ts';
 
 /** The roles a user acts on: their accessible names are what the guide must explain. */
 const ROLES = new Set([
@@ -547,6 +547,10 @@ async function walkPortfolio(page: Page, collect: Collect): Promise<void> {
   await collect('Portfolio: empty');
   // RM2: with a year with a gain and a holding at a loss, for the year-end list's line.
   await seedYearEnd(page, await seedLedger(page));
+  await seedPapers(page);
+  await page.request.put(`/api/ledger/advances/${String(taxYear() - 1)}/1`, {
+    data: { paid: 100 },
+  });
   try {
     // An account added in its dialog refreshes the page with the seeded one.
     await region.getByRole('button', { name: 'Add account' }).first().click();
@@ -625,6 +629,12 @@ async function walkPortfolio(page: Page, collect: Collect): Promise<void> {
     await region.getByRole('form', { name: 'Loss carried from before the ledger' }).waitFor();
     await region.getByRole('checkbox', { name: /^Count MSFT/ }).waitFor();
     await collect('Portfolio: income and tax');
+    // RM3: the sales of the account abroad, a half-year of them reported.
+    const papers = region.getByRole('region', { name: 'Tax papers' });
+    await papers.getByRole('combobox', { name: 'Tax year' }).selectOption(String(taxYear() - 1));
+    await papers.getByRole('button', { name: 'Unmark as reported' }).waitFor();
+    await papers.getByRole('button', { name: 'Mark as reported', exact: true }).waitFor();
+    await collect('Portfolio: tax papers');
     await region.getByRole('tab', { name: 'Net worth' }).click();
     await region.getByRole('table', { name: 'Net worth today' }).waitFor();
     await collect('Portfolio: net worth');

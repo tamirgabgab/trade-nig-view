@@ -1063,7 +1063,8 @@ Approved by the user on 2026-12-21 ([RM_PLAN.md](RM_PLAN.md)): 27 additions in 1
   tax, and the Planner on each security's confirmed issuer (2026-12-22, ADR 0218)
 - [x] RM2 — The year-end list: the holdings whose loss saves tax this year, alone and together, and a loss bought back
   counted, marked or not counted (2026-12-22, ADR 0222)
-- [ ] RM3 — Papers and dates: the sales in Form 1325's order, the half-year advance (before 31 January)
+- [x] RM3 — Papers and dates: the sales with no tax withheld by Form 1325's columns, the half-year report with its
+  advance, its dates in the Calendar and Today, and the CPI by the form's rule (2026-12-22, ADR 0224)
 - [ ] RM4 — The portfolio's guard: rules that speak, US assets against $60,000, the ledger's health, idle cash
 - [ ] RM5 — Stress: historical episodes and shocks on today's holdings, hedged against unhedged
 - [ ] RM6 — Reverse stress, and the portfolio's VaR tested on its past

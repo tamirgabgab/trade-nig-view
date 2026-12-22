@@ -814,6 +814,11 @@ opens where its item lives. Information, not advice.
 In December one more line stands above the blocks when a sale by the 31st would lower this year's tax: how many holdings
 and how many days are left, with no amount. It opens [the year-end list](learn:guide-portfolio#the-year-end-list).
 
+From 30 days before a half-year's tax report (31 January and 31 July; the days are in Settings › Tax) another line says
+how many sales it is for and how many days are left, with no amount. In the last 7 days, and once it is late, it is a
+warning. It shows only when an account with no Israeli tax withheld sold in that half-year, and goes when the half-year
+is marked as reported in [the tax papers](learn:guide-portfolio#papers-for-the-tax-return), which it opens.
+
 **Since** says where the look starts. **Mark all as seen** moves it to now: the next look shows only what changes
 after it, in every window (it is kept in the settings). Until the first Mark all as seen, Today looks a day back. A
 block with nothing new says so; a day with nothing new anywhere says that once. The page reads again every minute.
@@ -829,6 +834,9 @@ page of dated events: what the market does, and what the watchlists' symbols do.
 - **What is on it**, each event with its source:
   - **Holidays** and **Half days** (an early close and its time) of the NYSE, from its calendar, about a year ahead;
   - **BoI decisions:** the Bank of Israel's interest-rate decisions, published at 16:00, from the Bank's schedule;
+  - **Tax dates:** 31 January and 31 July, when a half-year's sales with no Israeli tax withheld are reported ([the tax
+    papers](learn:guide-portfolio#papers-for-the-tax-return)). They are the same for everyone: the calendar does not say
+    whether you have such sales;
   - **Earnings:** your date (the News tab's, **Your date**) and Yahoo's calendar (**Yahoo, unofficial, may move**,
     and **estimated** when Yahoo gives only a window); your date replaces Yahoo's in the same quarter;
   - **Dividends** (on the ex-date: the amount per share then, and the day it pays when known) and **Splits**
@@ -836,7 +844,7 @@ page of dated events: what the market does, and what the watchlists' symbols do.
 - **Previous month**, **Next month** and **This month** move the month; **Month** and **Agenda** show it as a grid
   or a list of its days. Today is marked.
 - **Watchlist:** **Every watchlist** (the symbols of all of them) or one list; the kind boxes (**Earnings**,
-  **Dividends**, **Splits**, **Half days**, **Holidays**, **BoI decisions**) show or hide each kind.
+  **Dividends**, **Splits**, **Half days**, **Holidays**, **BoI decisions**, **Tax dates**) show or hide each kind.
 - **Export .ics** downloads the events the calendar shows (the same watchlist and kinds) from today to **Export
   ahead** (**3 months**, **6 months**, **1 year** at first, or **2 years**; kept for the next time), as an `.ics`
   file that Google Calendar, Outlook or the phone's calendar can import; an event without a time is a whole day,

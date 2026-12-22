@@ -8,6 +8,8 @@ import { readFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
+import { taxYear } from './ledgerSeed.ts';
+
 const DATA = join(dirname(fileURLToPath(import.meta.url)), 'data');
 
 export interface DailyRow {
@@ -102,6 +104,12 @@ export async function clearLedger(page: Page): Promise<void> {
     await page.request.delete(`/api/ledger/targets/${d}`);
   }
   await page.request.delete('/api/ledger/carried-loss');
+  // RM3: the half-years marked as reported.
+  for (const year of [taxYear() - 1, taxYear()]) {
+    for (const half of [1, 2]) {
+      await page.request.delete(`/api/ledger/advances/${String(year)}/${String(half)}`);
+    }
+  }
 }
 
 export async function freshStart(page: Page): Promise<void> {

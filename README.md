@@ -337,6 +337,11 @@ user's machine.
   left, and why the others save nothing. A loss whose symbol was bought again within 7 days, in any account, is counted,
   counted and marked **Loss at risk**, or not counted (Settings › Tax). Today says it in one line in December. A list,
   never "sell".
+- **Papers for the tax return** (RM3, ADR 0224): for an account whose broker withholds no Israeli tax, each half-year's
+  report with its estimated advance and the losses it counts (by the guidance, lenient or strict, Settings › Tax), and
+  every lot sold by Form 1325's columns, to download as CSV or print. Mark a half-year as reported, with what you paid,
+  to see what is left of the year's tax. 31 January and 31 July are in the Calendar, and Today says when a report is
+  near. An estimate to copy from: nothing is filed, sent or paid.
 - **The real portfolio across the app** (XY16, ADR 0197): your real trades as marks on the chart and a dotted
   average-cost line per account that holds the symbol (Settings › Chart, a box per account); a read-only
   **Holdings: <account>** watchlist per account, with **Copy to a new list…**; **Start from my portfolio** in the

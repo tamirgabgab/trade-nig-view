@@ -198,8 +198,11 @@ function HalfYear({ year, half: h }: { year: number; half: LedgerHalfYear }) {
   const running = (Date.parse(h.report_by) - Date.parse(h.end)) / 86_400_000 <= h.days_left;
   return (
     <div className={styles.half} role="group" aria-labelledby={id}>
-      <h3 id={id} className={styles.heading}>
-        {halfText(h.half)} {year} {h.reported && <Badge>Reported</Badge>}
+      <h3 className={styles.heading}>
+        <span id={id}>
+          {halfText(h.half)} {year}
+        </span>{' '}
+        {h.reported && <Badge>Reported</Badge>}
         {!h.reported && running && <Badge>So far</Badge>}
       </h3>
       <p className={styles.note}>
@@ -325,7 +328,7 @@ function Sales({
       {data.tables.map((t) => {
         const title = `${halfText(t.half)} ${String(data.year)}, ${issuers(t)}`;
         return (
-          <div key={title}>
+          <div key={title} className={styles.section}>
             <h3 className={styles.heading}>{title}</h3>
             <div className={planner.scroll}>
               <table className={planner.table} aria-label={`Form 1325: ${title}`}>
@@ -388,8 +391,6 @@ function Sales({
                       </td>
                     </tr>
                   ))}
-                </tbody>
-                <tfoot>
                   <tr>
                     <th scope="row" colSpan={8}>
                       Together
@@ -398,7 +399,7 @@ function Sales({
                     <td className={styles.num}>{ils(t.gain)}</td>
                     <td className={styles.num}>{ils(t.loss)}</td>
                   </tr>
-                </tfoot>
+                </tbody>
               </table>
             </div>
           </div>

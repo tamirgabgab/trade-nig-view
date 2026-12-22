@@ -76,7 +76,7 @@ a.today {
   --kind: var(--color-series-2);
 }
 [data-kind='tax_date'] {
-  --kind: var(--color-warning);
+  --kind: var(--color-text);
 }
 
 .grid {

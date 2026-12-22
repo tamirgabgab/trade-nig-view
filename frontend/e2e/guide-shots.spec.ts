@@ -15,7 +15,7 @@ import {
 } from './fixtures.ts';
 import { TRADE } from './followUpTrade.ts';
 import { GATE, LANES, measure, undo, WATCHER } from './guideWalk.ts';
-import { LEDGER_CSV, seedLedger, seedYearEnd } from './ledgerSeed.ts';
+import { LEDGER_CSV, seedLedger, seedPapers, seedYearEnd, taxYear } from './ledgerSeed.ts';
 import { stubLessons } from './lessonsStub.ts';
 
 /**
@@ -469,6 +469,17 @@ test('the portfolio and a CSV import', async ({ page }) => {
     await list.getByRole('checkbox', { name: /^Count MSFT/ }).waitFor();
     await page.mouse.move(0, 0);
     await list.screenshot(shot('portfolio-year-end'));
+    // RM3: the sales of an account abroad, last year.
+    await clearLedger(page);
+    await seedPapers(page);
+    await page.reload();
+    await region.getByRole('tab', { name: 'Income & tax' }).click();
+    const papers = region.getByRole('region', { name: 'Tax papers' });
+    await papers.getByRole('combobox', { name: 'Tax year' }).selectOption(String(taxYear() - 1));
+    await papers.getByRole('table', { name: /^Form 1325: July–December/ }).waitFor();
+    await page.mouse.move(0, 0);
+    await page.setViewportSize({ width: 1280, height: 1100 }); // the whole section in one picture
+    await papers.screenshot(shot('portfolio-tax-papers'));
   } finally {
     await clearLedger(page);
   }
