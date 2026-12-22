@@ -264,9 +264,9 @@ class LedgerTaxYear(BaseModel):
     advance_paid: float = Field(
         description="What the user marked as paid with the year's half-year reports (RM3)"
     )
-    after_advances: float = Field(
+    left_to_pay: float = Field(
         description="The year's tax, with the surtax and less the dividend tax returned, less "
-        "`advance_paid`; `tax_paid` is not in it"
+        "`tax_paid` and `advance_paid`; below 0: a refund"
     )
 
 
@@ -742,7 +742,7 @@ def portfolio_income(
                 at_risk=risks[y.year],
                 more_without=w.due - y.due,
                 advance_paid=advanced[y.year],
-                after_advances=y.due - advanced[y.year],
+                left_to_pay=y.due - y.tax_paid - advanced[y.year],
             )
             for y, w in zip(years, without, strict=True)
         ],

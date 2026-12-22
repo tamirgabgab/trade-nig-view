@@ -18483,7 +18483,7 @@ export interface components {
             year: number;
             /**
              * Years
-             * @description The years with such sales, the one asked for and the one whose report is next
+             * @description The years with such sales or a half-year marked, the one asked for and the one whose report is near
              */
             years: number[];
             /** Rate Pct */
@@ -18563,10 +18563,10 @@ export interface components {
              */
             advance_paid: number;
             /**
-             * After Advances
-             * @description The year's tax, with the surtax and less the dividend tax returned, less `advance_paid`; `tax_paid` is not in it
+             * Left To Pay
+             * @description The year's tax, with the surtax and less the dividend tax returned, less `tax_paid` and `advance_paid`; below 0: a refund
              */
-            after_advances: number;
+            left_to_pay: number;
         };
         /** LedgerTerms */
         LedgerTerms: {
@@ -43964,7 +43964,7 @@ export interface operations {
     tax_papers_api_ledger_tax_papers_get: {
         parameters: {
             query?: {
-                /** @description Omitted: the one whose report is next */
+                /** @description Omitted: the one whose report is near */
                 year?: number | null;
             };
             header?: never;

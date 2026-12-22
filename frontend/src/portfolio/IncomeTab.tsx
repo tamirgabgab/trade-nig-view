@@ -248,7 +248,7 @@ function TaxYears({ data }: { data: LedgerIncome }) {
                     Advances paid
                   </th>
                   <th scope="col" className={styles.num}>
-                    Left after advances
+                    Left to pay
                   </th>
                 </>
               )}
@@ -286,7 +286,7 @@ function TaxYears({ data }: { data: LedgerIncome }) {
                 {advances && (
                   <>
                     <td className={styles.num}>{ils(y.advance_paid)}</td>
-                    <td className={styles.num}>{ils(y.after_advances)}</td>
+                    <td className={styles.num}>{ils(y.left_to_pay)}</td>
                   </>
                 )}
               </tr>
@@ -303,6 +303,8 @@ function TaxYears({ data }: { data: LedgerIncome }) {
           'The surtax is what the portfolio adds to this year’s, on top of the income in Settings › Tax; it is not in the estimated tax. '}
         {risk &&
           `${counted ? 'At risk' : 'Not counted'}: the part of the losses whose units were bought again ${nearSale(data.bought_back_days)}${counted ? ', which the assessing officer may refuse' : ' (Settings › Tax)'}. `}
+        {advances &&
+          'Left to pay takes off the tax rows and the advances: tax a bank withheld counts once it is a tax row here. '}
         Exempt accounts are out. A summary to read, not a report to the Tax Authority.
       </p>
       <p className={styles.note}>

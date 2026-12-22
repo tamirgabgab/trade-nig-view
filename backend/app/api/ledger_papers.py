@@ -106,7 +106,8 @@ class LedgerPaperAccount(BaseModel):
 class LedgerTaxPapers(BaseModel):
     year: int
     years: list[int] = Field(
-        description="The years with such sales, the one asked for and the one whose report is next"
+        description="The years with such sales or a half-year marked, the one asked for and the "
+        "one whose report is near"
     )
     rate_pct: float
     losses: adv.Losses
@@ -239,7 +240,7 @@ def tax_papers(
     macro: Macro,
     settings: Settings,
     year: Annotated[
-        int | None, Query(ge=1994, le=2100, description="Omitted: the one whose report is next")
+        int | None, Query(ge=1994, le=2100, description="Omitted: the one whose report is near")
     ] = None,
 ) -> LedgerTaxPapers:
     """The papers of one tax year (estimated: not a filing)."""
@@ -248,7 +249,7 @@ def tax_papers(
     ground = taxed(today, store, settings, ix)
     withholds, saved = withholding(store), store.terms()
     rows, counted = [r for r in ground.rows if not r.exempt], ground.recorded
-    upcoming = today.day.year if today.day.month > 1 else today.day.year - 1
+    upcoming = adv.report_year(today.day, settings.portfolio.advance_remind_days)
     chosen = year or upcoming
     lines = [
         _Line(
@@ -263,7 +264,9 @@ def tax_papers(
         )
         if not withholds[r.piece.account_id]
     ]
-    years = {x.half.year for x in lines} | {chosen, upcoming}
+    marked = store.advances()
+    # A marked half-year stays within reach when its sales are gone: its payment still counts.
+    years = {x.half.year for x in lines} | {y for y, _ in marked} | {chosen, upcoming}
     lines = sorted(
         (x for x in lines if x.half.year == chosen),
         key=lambda x: (x.row.piece.day, x.row.piece.symbol, x.row.piece.buy_day),
@@ -281,7 +284,7 @@ def tax_papers(
     ]
     base = ground.base
     carried = next((y.carried_in for y in base.years(chosen) if y.year == chosen), 0.0)
-    how, marked = settings.portfolio.advance_losses, store.advances()
+    how = settings.portfolio.advance_losses
     tables = [
         _table(h.half, abroad, of, ground)
         for h in halves

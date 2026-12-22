@@ -215,9 +215,8 @@ def test_the_form_is_by_the_law_whatever_the_years_are_counted_by(
 def test_a_report_is_marked_with_what_was_paid_and_taken_back(
     client: TestClient, abroad: int
 ) -> None:
-    del abroad
     before = _year(client)
-    assert (before["advance_paid"], before["after_advances"]) == (0, pytest.approx(before["tax"]))
+    assert (before["advance_paid"], before["left_to_pay"]) == (0, pytest.approx(before["tax"]))
     _ok(client.put("/api/ledger/advances/2025/1", json={}))
     _ok(client.put("/api/ledger/advances/2025/2", json={"paid": 700}))
     assert [(h["reported"], h["paid"]) for h in _papers(client)["halves"]] == [
@@ -226,7 +225,14 @@ def test_a_report_is_marked_with_what_was_paid_and_taken_back(
     ]
     after = _year(client)
     assert after["advance_paid"] == 700
-    assert after["after_advances"] == pytest.approx(before["tax"] - 700)
+    assert after["left_to_pay"] == pytest.approx(before["tax"] - 700)
+    # The tax a bank withheld, once it is a row of the ledger, is paid too.
+    row = {"account_id": abroad, "day": "2025-12-31", "kind": "tax", "currency": "ILS"}
+    _ok(client.post("/api/ledger/transactions", json={**row, "amount": 90}))
+    assert _year(client)["left_to_pay"] == pytest.approx(before["tax"] - 790)
+    # With its sales gone from the papers, the year stays there, to be unmarked.
+    _withheld(client, abroad, value=True)
+    assert 2025 in _ok(client.get("/api/ledger/tax-papers"))["years"]
     _ok(client.delete("/api/ledger/advances/2025/2"))
     assert client.delete("/api/ledger/advances/2025/2").status_code == 404
     assert not _papers(client)["halves"][1]["reported"]

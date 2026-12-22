@@ -34,6 +34,7 @@ from datetime import date, timedelta
 from typing import Literal
 
 from app.ledger.book import Piece
+from app.ledger.bought_back import AGORA
 from app.ledger.tax import Indexes, shekels, taxable_ils
 from app.planner.capital_gains import LossRules
 
@@ -76,12 +77,22 @@ def half_of(day: date) -> Half:
     return Half(day.year, 1 if day.month <= 6 else 2)  # noqa: PLR2004 - June
 
 
+def _before(half: Half) -> Half:
+    return half_of(half.start - timedelta(days=1))
+
+
 def reminders(day: date, ahead: int) -> list[Half]:
     """The half-years whose report is due within ``ahead`` days of ``day``, before it or after
     it: a date missed is still to be reported."""
     now = half_of(day)
-    before = half_of(now.start - timedelta(days=1))
-    return [h for h in (before, now) if ahead > 0 and abs((h.report_by - day).days) <= ahead]
+    return [h for h in (_before(now), now) if ahead > 0 and abs((h.report_by - day).days) <= ahead]
+
+
+def report_year(day: date, ahead: int) -> int:
+    """The tax year whose papers are wanted on ``day``: the last one until its second report is
+    ``ahead`` days late (:func:`reminders`), marked as reported or not."""
+    last = _before(half_of(day))
+    return last.year if day <= last.due + timedelta(days=ahead) else day.year
 
 
 @dataclass(frozen=True, slots=True)
@@ -95,7 +106,7 @@ class FormRow:
     proceeds: float | None
     gain: float | None
     loss: float | None
-    #: The index fell and the loss is less than the form's ``cost - proceeds`` by it.
+    #: The index fell, and the loss is less than the form's ``cost - proceeds`` by it.
     fell: bool
 
 
@@ -104,6 +115,7 @@ def form_row(p: Piece, ix: Indexes) -> FormRow:
     proceeds, cost, indexed = shekels(p, ix)
     value = taxable_ils(p, ix)
     rise = None if cost is None else max(indexed / cost, 1.0) if cost > 0 else 1.0
+    nominal = 0.0 if proceeds is None or cost is None else cost - proceeds
     return FormRow(
         p,
         cost,
@@ -112,7 +124,7 @@ def form_row(p: Piece, ix: Indexes) -> FormRow:
         proceeds,
         None if value is None else max(value, 0.0),
         None if value is None else max(-value, 0.0),
-        value is not None and indexed < (cost or 0.0) and (proceeds or 0.0) < (cost or 0.0),
+        value is not None and nominal - max(-value, 0.0) >= AGORA,
     )
 
 

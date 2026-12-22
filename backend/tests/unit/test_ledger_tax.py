@@ -92,6 +92,16 @@ def test_a_sale_on_the_day_a_cpi_is_published_takes_the_one_before_it() -> None:
     assert tax.taxable_ils(_shekel_piece(buy, date(2010, 4, 16)), ix) == pytest.approx(1e9 - 121)
 
 
+def test_only_inflation_after_1993_is_taken_off() -> None:
+    """The index doubles from 1990 to 1994 and again until 2026: a lot of 1990 is indexed by the
+    second doubling only, as one bought on 1 January 1994."""
+    days = [day_number(date(y, 1, 1)) for y in (1990, 1993, 2020)]
+    ix = tax.Indexes(lambda _: None, MacroSeries(np.array(days), np.array([25.0, 50.0, 100.0])))
+    sale = date(2026, 1, 5)
+    assert ix.cpi_rise(_shekel_piece(date(1990, 6, 1), sale)) == 2.0
+    assert ix.cpi_rise(_shekel_piece(date(1994, 1, 1), sale)) == 2.0
+
+
 @given(
     levels=st.lists(st.floats(80, 130), min_size=3, max_size=len(MONTHS)),
     buy=st.dates(date(2009, 6, 1), date(2026, 6, 1)),

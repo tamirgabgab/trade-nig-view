@@ -13943,10 +13943,10 @@
                   "type": "null"
                 }
               ],
-              "description": "Omitted: the one whose report is next",
+              "description": "Omitted: the one whose report is near",
               "title": "Year"
             },
-            "description": "Omitted: the one whose report is next"
+            "description": "Omitted: the one whose report is near"
           }
         ],
         "responses": {
@@ -43905,7 +43905,7 @@
             },
             "type": "array",
             "title": "Years",
-            "description": "The years with such sales, the one asked for and the one whose report is next"
+            "description": "The years with such sales or a half-year marked, the one asked for and the one whose report is near"
           },
           "rate_pct": {
             "type": "number",
@@ -44062,10 +44062,10 @@
             "title": "Advance Paid",
             "description": "What the user marked as paid with the year's half-year reports (RM3)"
           },
-          "after_advances": {
+          "left_to_pay": {
             "type": "number",
-            "title": "After Advances",
-            "description": "The year's tax, with the surtax and less the dividend tax returned, less `advance_paid`; `tax_paid` is not in it"
+            "title": "Left To Pay",
+            "description": "The year's tax, with the surtax and less the dividend tax returned, less `tax_paid` and `advance_paid`; below 0: a refund"
           }
         },
         "type": "object",
@@ -44088,7 +44088,7 @@
           "at_risk",
           "more_without",
           "advance_paid",
-          "after_advances"
+          "left_to_pay"
         ],
         "title": "LedgerTaxYear"
       },

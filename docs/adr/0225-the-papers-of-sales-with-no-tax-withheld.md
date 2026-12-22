@@ -19,14 +19,16 @@ What was read, and what it changed in the plan:
 - **The surtax is not in the advance**: Tax Authority instruction 5/2025, section 4.
 - **Form 1325**: A the cost, B one plus the index's rise (not below 1), C = A × B, D the proceeds, the gain D less C, the
   loss A less D. Separate forms for issuers in Israel and abroad, and for each half-year of sales with no tax withheld.
-- Its notes index by the last CPI published before the day. The ledger took a CPI worked
-  out inside the day's own month, which nobody knew on that day.
+- Its notes index by the last CPI published before the day. The ledger took a CPI worked out
+  inside the day's own month, which nobody knew on that day.
 
 ## Decisions
 - **The CPI by the form's rule, everywhere in the ledger's tax**: a month's index counts from the 16th of the next month
-  (`app.macro.derived.known_on`, the rule the macro pages use). The Planner simulates months and keeps its own. On the committed CPI, over 200,000 random pairs of days from
-  2016 to 2026, the indexed cost moves by 0.55% of the cost at the median and 2.9% at most. `scripts/cpi_rule.py` prints
-  each past year's taxable gain before and after, and the most its tax can move, on the user's own ledger.
+  (`app.macro.derived.known_on`, the rule the macro pages use), and a lot bought before 1994 from the index of 1 January
+  1994, since only later inflation is exempt. The Planner simulates months and keeps its own. On the committed CPI, over
+  200,000 random pairs of days from 2016 to 2026, the indexed cost moves by 0.55% of the cost at the median and 2.9% at
+  most. `scripts/cpi_rule.py` prints each past year's taxable gain before and after, and the most its tax can move, on
+  the user's own ledger.
 - **One arithmetic**: a row of the form is built from `tax.shekels`, which `taxable_ils` is built from, so gain less loss
   is the taxable result of the piece (a property test).
 - **Always by the law**, also when Settings › Tax counts the years nominal: the form has no such choice. A note says so.
@@ -41,8 +43,8 @@ What was read, and what it changed in the plan:
   approval would save stands beside. The pool ignores the "reported" mark: a mark is a note, not an input. The year's own
   loss rules come first: with no set-off there is none here, and with no carrying on the strict pool is used.
 - **Marked as reported**, with an optional paid amount: a row by year and half, not by account. It ends the reminder, and
-  the year's table shows the tax less the advances. The ledger's own Tax rows stay apart, so nothing is counted twice
-  unless the user types it twice.
+  the year's table shows what is left to pay: the tax less the ledger's Tax rows (what a bank withheld) and less the
+  advances. A half-year marked stays in the list of years when its sales are gone, or its payment could not be undone.
 - **The dates.** The Calendar has 31 January and 31 July for everyone, by the law and not by the ledger: Claude's calendar
   tool reads that answer, and the ledger is behind XY16's switch. Today's line does read the ledger, by a query of its own:
   the number of sales, no amount; 30 days before (a field; 0 is none) and as long after, a warning from 7 days before. Its

@@ -11,7 +11,16 @@ from hypothesis import strategies as st
 
 from app.data.calendar_events import tax_dates
 from app.ledger import tax
-from app.ledger.advance import Half, Losses, Results, advances, form_row, half_of, reminders
+from app.ledger.advance import (
+    Half,
+    Losses,
+    Results,
+    advances,
+    form_row,
+    half_of,
+    reminders,
+    report_year,
+)
 from app.ledger.book import Piece
 from app.planner.capital_gains import LAW, STRICT, LossRules
 
@@ -60,6 +69,17 @@ def test_a_report_is_reminded_of_before_its_day_and_after_it() -> None:
     assert reminders(date(2027, 1, 20), 0) == []
 
 
+def test_the_papers_open_on_the_year_the_reminder_is_of() -> None:
+    assert report_year(date(2027, 1, 31), 0) == 2026
+    assert report_year(date(2027, 2, 1), 0) == 2027
+    assert report_year(date(2027, 3, 2), 30) == 2026
+    assert report_year(date(2027, 3, 3), 30) == 2027
+    assert report_year(date(2027, 8, 10), 30) == 2027  # January to June, late
+    for days in range(400):
+        day = date(2026, 9, 1) + timedelta(days=days)
+        assert {h.year for h in reminders(day, 30)} <= {report_year(day, 30)}
+
+
 # A piece on the form
 
 
@@ -95,6 +115,15 @@ def test_a_fall_of_the_dollar_is_taken_off_the_loss_and_marked() -> None:
     assert (lost.gain, lost.loss, lost.fell) == (0, pytest.approx(60), True)
     won = form_row(_dollar(140, 4.0), ix)
     assert (won.gain, won.loss, won.fell) == (pytest.approx(20), 0, False)
+
+
+def test_a_loss_at_an_unmoved_rate_is_not_marked_as_a_fall() -> None:
+    """A part of a lot sold the day it was bought: its shekel cost and its indexed one are the same
+    amount, multiplied in another order."""
+    for part in range(1, 50):
+        cost = 1234.56 * part / 50
+        piece = _piece("USD", cost / 2, cost, 1234.56 * 3.317 * (part / 50))
+        assert not form_row(piece, tax.Indexes(lambda _: 3.317, None)).fell
 
 
 def test_what_is_not_known_is_left_empty() -> None:

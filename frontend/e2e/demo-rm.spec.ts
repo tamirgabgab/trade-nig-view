@@ -453,9 +453,7 @@ test('the papers for the tax return: Form 1325 and the half-year report (RM3)', 
           .getByRole('table', { name: 'Tax years' })
           .getByRole('row', { name: new RegExp(`^${year}`) });
         await expect(row).toContainText('₪1,000.00');
-        await expect(
-          region.getByRole('columnheader', { name: 'Left after advances' }),
-        ).toBeAttached();
+        await expect(region.getByRole('columnheader', { name: 'Left to pay' })).toBeAttached();
         await second.getByRole('button', { name: 'Unmark as reported' }).click();
         await expect(second.getByRole('button', { name: 'Mark as reported' })).toBeVisible();
       },

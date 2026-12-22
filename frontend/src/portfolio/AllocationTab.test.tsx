@@ -276,7 +276,7 @@ test('the income tab sums the dividends by year and saves the carried loss', asy
             carried_out: 0,
             tax_paid: 150,
             advance_paid: 80,
-            after_advances: 95,
+            left_to_pay: -30,
             unknown: 0,
           },
         ],
@@ -299,8 +299,8 @@ test('the income tab sums the dividends by year and saves the carried loss', asy
   expect(screen.getByText(/Not covered \(no calendar dividends\): LUMI\.TA/)).toBeInTheDocument();
   const tax = screen.getByRole('table', { name: 'Tax years' });
   expect(within(tax).getByRole('row', { name: /2025/ })).toHaveTextContent('₪200.00');
-  expect(within(tax).getByRole('columnheader', { name: 'Left after advances' })).toBeVisible();
-  expect(within(tax).getByRole('row', { name: /2025/ })).toHaveTextContent('₪80.00₪95.00');
+  expect(within(tax).getByRole('columnheader', { name: 'Left to pay' })).toBeVisible();
+  expect(within(tax).getByRole('row', { name: /2025/ })).toHaveTextContent('₪80.00−₪30.00');
   expect(screen.getAllByText('Estimated')).toHaveLength(3); // the list, the years, the papers
   await userEvent.type(
     screen.getByRole('textbox', { name: 'Loss carried from before the ledger (₪)' }),

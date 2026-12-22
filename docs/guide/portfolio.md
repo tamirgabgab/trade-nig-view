@@ -252,8 +252,9 @@ The **Income & tax** tab (the tax's arithmetic: [The real portfolio's risk and t
   dollar holding's by the dollar; or nominal),
   the loss carried in, what was set against the year's dividends and the dividend tax it gives back, the taxable
   amount, the estimated tax, the **Surtax** (this year only, once a yearly income is typed in Settings › Tax), the loss
-  carried on, and the tax rows the ledger records. Once an advance is marked as paid, **Advances paid** and **Left after
-  advances** (the year's tax less them) stand beside. **At risk** is a loss bought back ([The year-end
+  carried on, and the tax rows the ledger records. Once an advance is marked as paid, **Advances paid** and **Left to
+  pay** stand beside: the year's tax less the tax rows and the advances (so tax your bank withheld counts once it is a
+  tax row). **At risk** is a loss bought back ([The year-end
   list](#the-year-end-list)). By the law, a loss from abroad
   is spent first on the year's gains and dividends from abroad, then a loss is set against its gains and its dividends
   taxed in Israel (tax withheld abroad does not come back), and the rest is carried forward only. What an Israeli fund

@@ -7,7 +7,8 @@ ledger recorded.
 proceeds :math:`P` and cost :math:`C` as recorded, the cost indexed by the CPI
 :math:`\hat C = C \cdot I_{\text{sale}} / I_{\text{buy}}`, each day's index the last one
 published before it (form 1325, note 4; RM3, ADR 0225), never one worked out inside a month as the
-Planner's is. A dollar security: :math:`P` at the
+Planner's is. Only inflation after 1993 is exempt (``capital_gains.RULES``), so an earlier buy
+counts from the index of 1994-01-01. A dollar security: :math:`P` at the
 sale day's Bank of Israel rate :math:`X_s`, :math:`C` the lot's shekel cost (its buy day's rate),
 and the exchange rate as the index, :math:`\hat C = C_\$ X_s` (circular 10/2025's annex). With the
 user's base ``nominal`` (Settings > Tax), :math:`\hat C = C`. The taxable amount is
@@ -61,6 +62,7 @@ from app.macro.series import MacroSeries
 from app.planner.capital_gains import LAW, LossRules, Paid, YearResults, settle, taxable
 from app.planner.deposits import day_number
 from app.planner.income_tax import tax_year, year_tax
+from app.planner.inflation import HISTORICAL_FROM
 
 TaxBase = Literal["law", "nominal"]
 Rate = Callable[[date], float | None]
@@ -94,13 +96,14 @@ class Indexes:
     base: TaxBase = "law"
 
     def cpi_rise(self, p: Piece) -> float:
-        """The CPI known on the piece's sale day over the one known on its buy day; 1 without a
-        CPI. A day before the first print takes the first."""
+        """The CPI known on the piece's sale day over the one known on its buy day, each from
+        1994 on; 1 without a CPI. A day before the first print takes the first."""
         # shortcut: a CPI counts from the 16th (`derived.KNOWN_DAY`); one published early, the
         # 15th being a Friday, a Saturday or a holiday, is a sale of the 15th off by a month.
         if self.cpi is None:
             return 1.0
-        known = known_on(self.cpi, np.array([day_number(p.day), day_number(p.buy_day)]))
+        days = np.array([day_number(p.day), day_number(p.buy_day)])
+        known = known_on(self.cpi, np.maximum(days, HISTORICAL_FROM))
         sale, buy = self.cpi.values[np.maximum(known, 0)]
         return float(sale / buy)
 
