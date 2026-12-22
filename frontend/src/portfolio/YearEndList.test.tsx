@@ -82,13 +82,16 @@ afterEach(() => {
 });
 
 test('the lines, the joint saving and the days left; a check box asks again without its line', async () => {
-  renderWithQuery(<YearEndList />);
+  list = { ...LIST, warnings: ['AAPL: an old price', 'ZZZ: no price'] };
+  renderWithQuery(<YearEndList said={['AAPL: an old price']} />);
   const table = within(await screen.findByRole('table', { name: /would lower this year's tax/ }));
   await waitFor(() => {
     expect(table.getByRole('row', { name: /MSFT/ })).toHaveTextContent('Broker');
   });
   expect(table.getByRole('row', { name: /AAPL/ })).toHaveTextContent('₪3,000.00');
   expect(table.queryByRole('columnheader', { name: 'Bought again' })).toBeNull();
+  expect(screen.getByText('ZZZ: no price')).toBeInTheDocument();
+  expect(screen.queryByText('AAPL: an old price')).toBeNull(); // the tab says it above
   const together = screen.getByRole('status', { name: 'The checked ones together' });
   expect(together).toHaveTextContent("2 together would save ₪5,000.00 of 2026's tax");
   expect(together).toHaveTextContent(

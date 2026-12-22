@@ -1,8 +1,9 @@
 r"""A loss whose security was bought again near its sale (RM2, ADR 0220).
 
-No official text sets a number of days: the assessing officer may refuse a loss when the sale was
-meant mainly to lower the tax (section 86, circular 10/2025 §5). So the days are the user's own
-caution (Settings > Tax, 7 at first), and so is what is done with such a loss (``Rule``).
+No official text sets a number of days: the assessing officer may refuse a loss when improperly
+lowering the tax was one of the sale's main purposes (section 86, circular 10/2025 §5). So the days
+are the user's own caution (Settings > Tax, 7 at first), and so is what is done with such a loss
+(``Rule``).
 
 **The units bought again.** For a piece of :math:`u` units sold on day :math:`D` at a loss, and the
 units :math:`b_d` of its symbol bought on day :math:`d` in any real account,

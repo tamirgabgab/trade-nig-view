@@ -1,4 +1,4 @@
-import { expect, test } from '@playwright/test';
+import { expect, test, type Locator } from '@playwright/test';
 
 import { demoStep, saveDemo } from './demo.ts';
 import { clearLedger, freshStart, openTab } from './fixtures.ts';
@@ -244,6 +244,138 @@ test('the sale simulator, and the portfolio if sold today (RM1)', async ({ page 
             .getByRole('table', { name: 'What stays' })
             .getByRole('row', { name: /the surtax/ }),
         ).toBeVisible();
+      },
+    );
+  } finally {
+    await clearLedger(page); // the e2e backend is shared
+  }
+});
+
+test('the year-end list, and a loss bought back (RM2)', async ({ page }) => {
+  await freshStart(page);
+  await clearLedger(page);
+  const open = async (name: string) => {
+    const made = await page.request.post('/api/ledger/accounts', {
+      data: { name, currency: 'ILS', kind: 'brokerage' },
+    });
+    return ((await made.json()) as { id: number }).id;
+  };
+  const [bank, broker] = [await open('Bank'), await open('Broker')];
+  // A gain already made this year, two shares below their cost, and one of them bought again in
+  // the other account today.
+  const today = new Date().toISOString().slice(0, 10);
+  const year = today.slice(0, 4);
+  const usd = { currency: 'USD' };
+  for (const [account_id, row] of [
+    [bank, { kind: 'deposit', ...usd, amount: 90_000, day: '2025-01-02' }],
+    [bank, { kind: 'buy', ...usd, symbol: 'AAPL', units: 1_000, price: 5, day: '2025-01-06' }],
+    [bank, { kind: 'buy', ...usd, symbol: 'MSFT', units: 20, price: 1_500, day: '2025-01-06' }],
+    [bank, { kind: 'buy', ...usd, symbol: 'SPY', units: 20, price: 1_500, day: '2025-01-06' }],
+    [bank, { kind: 'sell', ...usd, symbol: 'AAPL', units: 1_000, price: 60, day: `${year}-01-01` }],
+    [broker, { kind: 'deposit', ...usd, amount: 9_000, day: '2025-01-02' }],
+    [broker, { kind: 'buy', ...usd, symbol: 'MSFT', units: 10, price: 100, day: today }],
+  ] as const) {
+    const saved = await page.request.post('/api/ledger/transactions', {
+      data: { account_id, ...row },
+    });
+    expect(saved.ok()).toBe(true);
+  }
+  const shekels = (text: string | null) =>
+    Number(/₪([\d,.]+)/.exec(text ?? '')?.[1]?.replace(/,/g, ''));
+  try {
+    await page.reload();
+    await openTab(page, 'Portfolio');
+    const region = page.getByRole('region', { name: 'Portfolio', exact: true });
+    await region.getByRole('tab', { name: 'Income & tax' }).click();
+    const list = region.getByRole('region', { name: 'Year-end list' });
+    const line = (symbol: string) =>
+      list
+        .getByRole('table', { name: /would lower this year's tax/ })
+        .getByRole('row', { name: new RegExp(symbol) });
+    const together = list.getByRole('status', { name: 'The checked ones together' });
+    const settings = async (then: (dialog: Locator) => Promise<void>) => {
+      await region.getByRole('button', { name: 'Change tax rules' }).click();
+      await then(page.getByRole('dialog', { name: 'Settings' }));
+      await page.keyboard.press('Escape');
+    };
+
+    await demoStep(
+      page,
+      '1760',
+      'Income & tax: the holdings at a loss, the tax each would save this year, and together',
+      async () => {
+        await expect(together).toContainText('2 together would save');
+        const both = shekels(await together.textContent());
+        await line('SPY')
+          .getByRole('checkbox', { name: 'Count SPY (Bank) in the joint saving' })
+          .uncheck();
+        await expect(together).toContainText('1 together would save');
+        const one = shekels(await together.textContent());
+        expect(one).toBeLessThan(both);
+        await expect(line('MSFT').getByRole('cell').nth(6)).toContainText(
+          one.toLocaleString('en-US', { minimumFractionDigits: 2 }),
+        );
+        await expect(list.getByText(/to 31 December|Today is 31 December/)).toBeVisible();
+      },
+    );
+
+    await demoStep(
+      page,
+      '1761',
+      'Bought again within 7 days in another account: Loss at risk, and the saving without it',
+      async () => {
+        await expect(line('MSFT')).toContainText(
+          /Loss at risk ₪[\d,.]+; saves ₪[\d,.]+ without it/,
+        );
+        await expect(line('SPY')).not.toContainText('Loss at risk');
+        await line('MSFT').getByRole('button', { name: 'Simulate a sale of MSFT' }).click();
+        const stays = page
+          .getByRole('dialog', { name: 'Simulate a sale: MSFT' })
+          .getByRole('table', { name: 'What stays' });
+        await expect(
+          stays.getByRole('row', { name: /^Loss at risk: bought again within 7 days/ }),
+        ).toBeVisible();
+        await page.keyboard.press('Escape');
+      },
+    );
+
+    await demoStep(
+      page,
+      '1762',
+      'Settings › Tax: a loss bought back counted, marked or not counted; the list follows',
+      async () => {
+        const before = shekels(await line('MSFT').getByRole('cell').nth(6).textContent());
+        const choice = /bought again near the sale/;
+        await settings(async (dialog) => {
+          await dialog.getByLabel(choice).selectOption('Not counted');
+        });
+        await expect(line('MSFT')).toContainText('Not counted');
+        expect(shekels(await line('MSFT').getByRole('cell').nth(6).textContent())).toBeLessThan(
+          before,
+        );
+        // A mode of the loss rules sets it too.
+        await settings(async (dialog) => {
+          await dialog.getByRole('radio', { name: 'Lenient' }).click();
+          await expect(dialog.getByLabel(choice)).toHaveValue('count');
+          await dialog.getByRole('radio', { name: 'By the law' }).click();
+          await expect(dialog.getByLabel(choice)).toHaveValue('mark');
+        });
+        await expect(line('MSFT')).toContainText('Loss at risk');
+      },
+    );
+
+    await demoStep(
+      page,
+      '1763',
+      'Today, in December only: how many holdings would lower the tax and the days left',
+      async () => {
+        await page.clock.setFixedTime(new Date(`${year}-12-05T10:00:00Z`));
+        await page.getByRole('button', { name: 'Chart', exact: true }).click();
+        await page.getByRole('button', { name: 'Open today' }).click();
+        const told = page.getByRole('button', { name: /^2 holdings at a loss would lower/ });
+        await expect(told).not.toContainText('₪');
+        await told.click();
+        await expect(together).toBeVisible();
       },
     );
   } finally {

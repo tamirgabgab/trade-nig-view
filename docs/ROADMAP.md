@@ -1060,7 +1060,8 @@ Approved by the user on 2026-12-21 ([RM_PLAN.md](RM_PLAN.md)): 27 additions in 1
   Tax with the rules strict, by the law or lenient (2026-12-21, ADR 0216)
 - [x] RM1 — The sale simulator, and the portfolio if sold today; the surtax, the rebalancing plan on the year's added
   tax, and the Planner on each security's confirmed issuer (2026-12-22, ADR 0218)
-- [ ] RM2 — The year-end list: the lots whose loss saves tax this year (before 31 December)
+- [x] RM2 — The year-end list: the holdings whose loss saves tax this year, alone and together, and a loss bought back
+  counted, marked or not counted (2026-12-22, ADR 0220)
 - [ ] RM3 — Papers and dates: the sales in Form 1325's order, the half-year advance (before 31 January)
 - [ ] RM4 — The portfolio's guard: rules that speak, US assets against $60,000, the ledger's health, idle cash
 - [ ] RM5 — Stress: historical episodes and shocks on today's holdings, hedged against unhedged

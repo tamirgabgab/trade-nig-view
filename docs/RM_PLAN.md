@@ -1,7 +1,7 @@
 # Phase RM — Real money: decisions on the real portfolio
 
-- Status: **approved 2026-12-21, all 12 rounds** (`ROADMAP.md`). RM0 (ADR 0216) and RM1 (ADR 0218) are done; the next is
-  RM2. Each round asks its questions first.
+- Status: **approved 2026-12-21, all 12 rounds** (`ROADMAP.md`). RM0 (ADR 0216), RM1 (ADR 0218) and RM2 (ADR
+  0220) are done; the next is RM3. Each round asks its questions first.
 - Asked for by the user on 2026-12-21: more research on the proposals recommended the same day (the sale simulator, the
   portfolio's alerts, its stress tests, whether the decisions added value, the tax facts), a full list of additions,
   and a new phase in rounds with a model for each.
@@ -21,7 +21,7 @@
 | F3 | The assessing officer may refuse a loss when the sale was meant to reduce tax improperly (5, citing the Segal ruling). Section 86: a transaction may be disregarded when improper tax reduction is one of its main purposes, even a lawful one; the test is an essential commercial purpose, without which it would not have been made. Segal lost on a private company's shares sold to his own company in late December, two weeks after a gain of about the same size; it says nothing of listed securities. No official text gives a number of days; the sources read have no Israeli 30-day rule. A Tel Aviv district ruling on a sale and repurchase of listed securities was reported in December 2026 (Bizportal, not read: the site refuses automated reads), so nothing on screen says what it held | circular, 5, and Supreme Court 7481/17, paragraphs 20 to 28 (read); a tax firm's articles (read); the district ruling (excerpt) | read / excerpt |
 | F4 | When no tax was withheld (a foreign broker), the gain on traded securities is reported, **with an advance payment, by 31 July and by 31 January** for the six months before | Tax Authority, the 2025 annual-return guide, "capital gain" | read |
 | F5 | A dollar security's loss that comes only from the dollar's fall is not a loss for an individual. A position can be down in shekels with nothing to harvest; `taxable_ils` already handles it | circular's annex; `capital_gains.RULES` | read |
-| F6 | Of the tax facts, `capital_gains` (what a sale stands on) has 9 of 10 verified; only first-in-first-out is not. The unverified ones are the income tax (10 of 10), employee equity (15 of 15) and vehicles (5 of 16). This corrects the "37 marks, none verified" said in chat: `verified` is True by default | the code, counted by importing it | read |
+| F6 | Of the tax facts, `capital_gains` (what a sale stands on) has all 10 verified (first in, first out since RM2, by regulation 5 of 2002, read at the National Insurance Institute's copy). The unverified ones are the income tax (10 of 10), employee equity (15 of 15) and vehicles (5 of 16). This corrects the "37 marks, none verified" said in chat: `verified` is True by default | the code, counted by importing it | read |
 | F7 | A nonresident's US estate tax starts at $60,000 of US assets, up to 40%; shares of US companies count wherever they are held, US-listed ETFs too. The IRS' list of estate-tax treaties has 17 countries and Israel is not among them. Irish funds are generally described as outside it | irs.gov (excerpt: the site is blocked from the session), advisers' pages | excerpt |
 | F8 | The likeliest scenario that loses $L$ has a closed form under an elliptical law, and its distance says how plausible it is | Stockholm University 2019 report, arXiv 1906.11186 (excerpt); the algebra below checked | excerpt |
 | F9 | "The same deposits in the index" has a standard form (KS-PME) and a yearly one (direct alpha), better than the difference of two IRRs | CFA Institute blog on Gredil, Griffiths and Stucke | excerpt |

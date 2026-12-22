@@ -58,3 +58,18 @@ export async function seedLedger(page: Page): Promise<number> {
   }
   return id;
 }
+
+/** A gain made this year in the seeded account, and a share far below its cost: the year-end list
+ *  then has a line (RM2). The ledger is read again after a reload. */
+export async function seedYearEnd(page: Page, account_id: number): Promise<void> {
+  const year = String(new Date().getUTCFullYear());
+  const usd = { currency: 'USD', day: '2025-01-06' };
+  for (const row of [
+    { kind: 'deposit', ...usd, amount: 80_000 },
+    { kind: 'buy', ...usd, symbol: 'SPY', units: 100, price: 100 },
+    { kind: 'buy', ...usd, symbol: 'MSFT', units: 20, price: 1_500 },
+    { kind: 'sell', ...usd, symbol: 'SPY', units: 100, price: 300, day: `${year}-01-01` },
+  ]) {
+    await page.request.post('/api/ledger/transactions', { data: { account_id, ...row } });
+  }
+}

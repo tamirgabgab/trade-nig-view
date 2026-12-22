@@ -23,9 +23,9 @@ const ils = (v: number) => money(v, 'ILS');
  * The year-end list (RM2, ADR 0220): the holdings at a loss, what selling each whole one today
  * takes off this year's tax, what the checked ones take off together, and why the others save
  * nothing. A list to read: a check box keeps nothing and sells nothing, and no replacement is
- * named.
+ * named. `said`: the warnings the tab already shows.
  */
-export function YearEndList() {
+export function YearEndList({ said = [] }: { said?: string[] }) {
   const [leftOut, setLeftOut] = useState<LedgerHoldingKey[]>([]);
   const query = useYearEnd(leftOut);
   const data = query.data;
@@ -43,11 +43,13 @@ export function YearEndList() {
       ) : (
         <>
           <Days data={data} />
-          {data.warnings.map((w) => (
-            <p key={w} className={styles.warning}>
-              {w}
-            </p>
-          ))}
+          {data.warnings
+            .filter((w) => !said.includes(w))
+            .map((w) => (
+              <p key={w} className={styles.warning}>
+                {w}
+              </p>
+            ))}
           {data.lines.length === 0 ? (
             <p className={styles.note}>
               No holding would lower {data.year}&apos;s tax by {ils(data.min_saving)} or more if all

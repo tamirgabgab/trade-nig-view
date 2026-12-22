@@ -173,7 +173,7 @@ export function IncomeTab() {
                 ` Not covered (no calendar dividends): ${data.not_covered.join(', ')}.`}
             </p>
           </section>
-          <YearEndList />
+          <YearEndList said={data.warnings} />
           <TaxYears data={data} />
           <Securities saved={data.securities} />
         </>

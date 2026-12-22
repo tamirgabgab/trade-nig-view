@@ -8,8 +8,9 @@ import {
   freshStart,
   openDetails,
   openTab,
+  reload,
 } from './fixtures.ts';
-import { LEDGER_CSV, seedLedger } from './ledgerSeed.ts';
+import { LEDGER_CSV, seedLedger, seedYearEnd } from './ledgerSeed.ts';
 
 /** The roles a user acts on: their accessible names are what the guide must explain. */
 const ROLES = new Set([
@@ -511,7 +512,7 @@ async function walkPortfolio(page: Page, collect: Collect): Promise<void> {
   const region = page.getByRole('region', { name: 'Portfolio', exact: true });
   await region.getByText(/add an account, then type its transactions/).waitFor();
   await collect('Portfolio: empty');
-  await seedLedger(page);
+  const ledger = await seedLedger(page);
   try {
     // An account added in its dialog refreshes the page with the seeded one.
     await region.getByRole('button', { name: 'Add account' }).first().click();
@@ -602,6 +603,12 @@ async function walkPortfolio(page: Page, collect: Collect): Promise<void> {
     await page.getByRole('dialog', { name: 'Basket of Pension' }).waitFor();
     await collect('Portfolio: basket');
     await page.keyboard.press('Escape');
+    // RM2: a year with a gain and a holding at a loss, for the year-end list's line.
+    await seedYearEnd(page, ledger);
+    await reload(page);
+    await region.getByRole('tab', { name: 'Income & tax' }).click();
+    await region.getByRole('checkbox', { name: /^Count MSFT/ }).waitFor();
+    await collect('Portfolio: the year-end list');
     await region.getByRole('tab', { name: 'Holdings' }).click();
   } finally {
     await clearLedger(page); // the e2e backend is shared

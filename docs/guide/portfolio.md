@@ -106,6 +106,8 @@ account holds it, shows what a sale would leave. Nothing is sold and nothing is 
 - **January** is the same sale at the same price, dollar rate and index in the next tax year, with this year's unused
   loss carried and no dividends assumed.
 - **Lots sold** lists each lot, first in, first out, with its taxable shekels.
+- **Loss at risk** appears when the symbol was bought near the sale, with the tax if that loss is refused
+  ([The year-end list](#the-year-end-list)).
 - **The same money from each holding** (with **Money I need**): the units, the fee and the tax each holding would take
   for the same amount, in the ledger's order. It is a list to read, not a recommendation.
 
@@ -246,7 +248,8 @@ The **Income & tax** tab (the tax's arithmetic: [The real portfolio's risk and t
   accounts (by the law, a shekel holding's cost indexed by the CPI and a dollar holding's by the dollar; or nominal),
   the loss carried in, what was set against the year's dividends and the dividend tax it gives back, the taxable
   amount, the estimated tax, the **Surtax** (this year only, once a yearly income is typed in Settings › Tax), the loss
-  carried on, and the tax rows the ledger records. By the law, a loss from abroad
+  carried on, and the tax rows the ledger records. **At risk** is a loss bought back ([The year-end
+  list](#the-year-end-list)). By the law, a loss from abroad
   is spent first on the year's gains and dividends from abroad, then a loss is set against its gains and its dividends
   taxed in Israel (tax withheld abroad does not come back), and the rest is carried forward only. What an Israeli fund
   paid out takes no loss; your bank may count it otherwise. The line **Loss rules** names the rules used, and **Change
@@ -264,6 +267,33 @@ The **Income & tax** tab (the tax's arithmetic: [The real portfolio's risk and t
 
 - **Loss carried from before the ledger (₪)** and the year it **Enters**: **Save carried loss** adds it to that year;
   **Remove** takes it out.
+
+## The year-end list
+
+**Losses that would lower this year's tax**, in the **Income & tax** tab: the holdings at a loss, and what selling them by
+31 December would take off this year's tax. It is a list to read: it does not say to sell, names no replacement, and
+sells and saves nothing.
+
+![The year-end list](img/portfolio-year-end.png)
+
+- **A line** is a whole holding of one account at the last close: its loss by the law, the fee, and **Tax it saves
+  alone**, which is what [the simulator](#simulating-a-sale) says of the same sale. **Simulate sale** opens it, for a part
+  of the holding or another price. A holding is listed when it saves at least the **Smallest saving listed** of
+  [Settings › Tax](learn:guide-settings#tax) and more than its fee.
+- **Together:** the checked lines sold together, all of them at first. It is less than their sum when the year has less
+  to save than their losses: the line says how much of the loss is used this year and how much is carried on. A check
+  box only asks the question again.
+- **Loss at risk:** units of the symbol were bought within 7 days before the sale, in any of your accounts, and the
+  assessing officer may refuse the loss. The line says how much of it, and the saving without it. A purchase in the days
+  after the sale counts too, which no list can know today. Whether such a loss counts, and how many days, is **A loss
+  bought back** in Settings › Tax; the years' table then has an **At risk** (or **Not counted**) column.
+- **Down, but no tax saved:** the holdings below their cost that are not in the list, each with its reason. A dollar
+  share that fell only because the dollar did is not a loss by the law; and a year with no gain and no dividend to set a
+  loss against has nothing to save.
+- **Which units are sold:** the oldest first (regulation 5 of 2002). When only the newer units hold a loss, a note says
+  what they alone would save, and that you would have to prove to the assessing officer that they are the ones sold.
+- **The last days:** the year is the trade's day's. A sale after the date shown may settle only in January; no official
+  text was found on which of the two days decides, so ask your bank which year it reports.
 
 ## Net worth
 
@@ -295,5 +325,5 @@ apartment the apartment's value less the mortgage's balance.
   ([Start from my portfolio](learn:guide-planner#start-from-my-portfolio)).
 - **Claude:** with **Let Claude read my real portfolio** on, the chat and the MCP server can read the accounts,
   holdings, transactions (without their notes), value and returns, allocation, risk, income and tax, and compute
-  the rebalancing plan and a simulated sale. They change nothing: no tool writes to the ledger, and the chat proposes no change to it.
+  the rebalancing plan, a simulated sale and the year-end list. They change nothing: no tool writes to the ledger, and the chat proposes no change to it.
 

@@ -610,6 +610,16 @@ next run. Everything here is an estimate, not tax advice.
 - **The five rules:** **Set losses against gains**, **Losses from abroad go first against income from abroad**, **Set
   losses against dividends too**, **Also against what Israeli funds paid out** and **Carry the rest to later years**.
   Changing one makes the mix **Custom**; a rule that depends on another is grey while that one is off.
+- **A loss bought back:** what a loss is to the tax when units of its symbol were bought near the sale, in any of your
+  accounts: **Counted as any other**, **Counted, and marked “At risk”** (its rows then say the tax without it too) or
+  **Not counted**. **Near: days before or after the sale** is 7 at first (0 to 60; 0 is the same day). Choosing Lenient,
+  By the law or Strict sets it to the first, the second or the third. No official text found names a number of days:
+  the assessing officer looks at why the sale was made (section 86), so the days are your own caution, and a purchase
+  after them does not make a loss safe. Only the real portfolio has it, for every year: with **Not counted** an
+  earlier year's tax may rise.
+- **Year-end list:** **Smallest saving listed** (₪100 at first): the
+  [year-end list](learn:guide-portfolio#the-year-end-list) shows a holding that saves at least this and more than its
+  fee.
 - **What they reach:** the tax by year of the real portfolio with all that stands on it (a simulated sale, the value if
   sold, the rebalancing plan), and of a Planner plan taxed every year (its result says which rules it used). Where no
   year is closed: with **Set losses against gains** off, Withdraw forgets a month's loss before the next month's sale (the sales of one month still

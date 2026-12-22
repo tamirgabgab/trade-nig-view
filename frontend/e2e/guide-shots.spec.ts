@@ -15,7 +15,7 @@ import {
 } from './fixtures.ts';
 import { TRADE } from './followUpTrade.ts';
 import { measure, undo, WATCHER } from './guideWalk.ts';
-import { LEDGER_CSV, seedLedger } from './ledgerSeed.ts';
+import { LEDGER_CSV, seedLedger, seedYearEnd } from './ledgerSeed.ts';
 import { stubLessons } from './lessonsStub.ts';
 
 /**
@@ -382,7 +382,7 @@ test('the chat proposes a paper agent’s variant', async ({ page }) => {
 
 test('the portfolio and a CSV import', async ({ page }) => {
   await freshStart(page);
-  await seedLedger(page);
+  const ledger = await seedLedger(page);
   try {
     await openTab(page, 'Portfolio');
     const region = page.getByRole('region', { name: 'Portfolio', exact: true });
@@ -442,6 +442,14 @@ test('the portfolio and a CSV import', async ({ page }) => {
     await region.getByRole('table', { name: 'Net worth today' }).waitFor();
     await page.mouse.move(0, 0);
     await page.screenshot(shot('portfolio-net-worth'));
+    // RM2: a year with a gain, and a holding at a loss.
+    await seedYearEnd(page, ledger);
+    await page.reload();
+    await region.getByRole('tab', { name: 'Income & tax' }).click();
+    const list = region.getByRole('region', { name: 'Year-end list' });
+    await list.getByRole('checkbox', { name: /^Count MSFT/ }).waitFor();
+    await page.mouse.move(0, 0);
+    await list.screenshot(shot('portfolio-year-end'));
   } finally {
     await clearLedger(page);
   }
