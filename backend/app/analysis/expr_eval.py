@@ -70,6 +70,24 @@ Expression indicator could not read them as a watcher does), one anchored to the
 * ``sign(x)``: 1, 0 or -1; ``clip(x, lo, hi)`` :math:`= \min(\max(x, lo), hi)`, NaN when
   :math:`lo > hi`.
 
+**Gates and hysteresis** (LK7, ADR 0217), of truths :math:`c_1, \dots, c_m` (2 to 20 of them):
+
+* ``at_least(k, c1, ..., cm)``, :math:`1 \le k \le m`: at least :math:`k` of them true. Kleene's:
+  true once :math:`k` are true, false once the true and the undecided together are fewer, else
+  undecided (``at_least(1, ...)`` is ``or``, ``at_least(m, ...)`` is ``and``);
+* ``score(c1, w1, ..., cm, wm)`` :math:`= \sum_i w_i c_i` with written weights :math:`w_i`
+  (negative ones allowed), to 9 decimals so that :math:`0.7 + 0.1` is :math:`0.8`; NaN when any
+  :math:`c_i` is undecided. Compared by ``<``, ``<=``, ``>`` or ``>=`` with a written number it is
+  still decided when the sum cannot cross that number whatever the undecided ones turn out to be:
+  when its least and its largest value compare alike;
+* ``schmitt(x, on, off, n)``, :math:`n = 100` when left out, ``on`` and ``off`` two different
+  written numbers: a Schmitt trigger. With ``on < off`` it turns true below ``on`` and false above
+  ``off`` (with ``on > off``, true above ``on`` and false below ``off``), and in between it keeps
+  what it was: its value is that of the last bar outside the band, one of the :math:`n` bars up to
+  :math:`t`. NaN when none of them was outside, or when a bar since is NaN;
+* ``held(c, n)``: true on each of the last :math:`n` bars, :math:`t` included: Kleene's ``and`` of
+  :math:`c_t, \dots, c_{t-n+1}` (one false decides it).
+
 A window reading a NaN is NaN; the first values of a window are NaN (its warm-up).
 
 **Look-back.** :math:`L` = the bars a value at :math:`t` reads, :math:`t` included: an indicator's
@@ -123,8 +141,11 @@ from app.models.bars import SECONDS_PER_DAY, BarFrame, FloatArray, Interval
 
 MAX_WINDOW = 250
 MAX_ARGS = 8
-#: How far back ``bars_since(c)`` looks when no length is written.
+#: How far back ``bars_since(c)`` and ``schmitt(x, on, off)`` look when no length is written.
 BARS_SINCE = 100
+#: The conditions of one gate, at most, and a weight's size.
+MAX_GATE = 20
+MAX_WEIGHT = 1000.0
 #: Indicators whose last value reads the whole history (OBV's and A/D's running sums,
 #: an anchored VWAP's start before the tail): no tail gives the chart's value (NT2,
 #: ``app.analysis.watch``).
@@ -146,7 +167,9 @@ ELEMENTWISE = ("abs", "log", "sqrt", "sign")
 #: A comparison read from its other side.
 _MIRROR = {"<": ">", "<=": ">=", ">": "<", ">=": "<="}
 #: Time and sequence (LK6).
-SEQUENCE = ("within", "count", "bars_since", "if", "percentile_rank", "clip")
+SEQUENCE = ("within", "count", "bars_since", "if", "percentile_rank", "clip", "held")
+#: Gates and hysteresis (LK7).
+GATES = ("at_least", "score", "schmitt")
 FUNCTIONS = (
     *LAGS,
     *WINDOWS,
@@ -157,6 +180,7 @@ FUNCTIONS = (
     "cross_below",
     "days_to",
     *SEQUENCE,
+    *GATES,
 )
 NAMES = (*PRICES, "volume", *SOURCES, *TIMES)
 
@@ -314,6 +338,40 @@ def since(op: str, c: FloatArray, n: int, k: float) -> FloatArray:
     return out
 
 
+def held(c: FloatArray, n: int) -> FloatArray:
+    return 1.0 - within(1.0 - c, n)
+
+
+def score(cs: Sequence[FloatArray], weights: Sequence[float]) -> FloatArray:
+    return np.round(np.asarray(weights) @ np.stack(cs), 9)
+
+
+def reaches(op: str, cs: Sequence[FloatArray], weights: Sequence[float], k: float) -> FloatArray:
+    """``score(...) op k``, decided when the score's least and largest value compare alike (an
+    equality: when they are one value)."""
+    s, w = np.stack(cs), np.asarray(weights)
+    unknown = np.isnan(s).astype(np.float64)
+    known = w @ np.nan_to_num(s)
+    low = np.round(known + np.minimum(w, 0) @ unknown, 9)
+    high = np.round(known + np.maximum(w, 0) @ unknown, 9)
+    at = np.full(len(known), k)
+    out = compare(op, low, at)
+    alike = low == high if op in ("==", "!=") else out == compare(op, high, at)
+    return np.where(alike, out, np.nan)
+
+
+def at_least(k: int, cs: Sequence[FloatArray]) -> FloatArray:
+    return reaches(">=", cs, [1.0] * len(cs), k)
+
+
+def schmitt(x: FloatArray, on: float, off: float, n: int) -> FloatArray:
+    lit, dark = (x < on, x > off) if on < off else (x > on, x < off)
+    t = np.arange(len(x))
+    # The last bar outside the band; an undecided bar hides the ones before it.
+    last = np.maximum.accumulate(np.where(lit | dark | np.isnan(x), t, -1))
+    return _truth(lit[last], (last < 0) | (t - last >= n) | np.isnan(x[last]))
+
+
 def then(a: FloatArray, b: FloatArray, n: int) -> FloatArray:
     return kleene("and", [b, within(lag(a, 1), n)])
 
@@ -444,10 +502,10 @@ class _Compiler:
         lookback, window = max(pa.lookback, pb.lookback), max(pa.window, pb.window)
         if op in COMPARISONS:
             run: Run = lambda c: compare(op, pa.run(c), pb.run(c))  # noqa: E731 - one of three
-            if isinstance(a, Call) and a.name == "bars_since" and isinstance(b, Num):
-                run = self.since(a, op, b.value)
-            elif isinstance(b, Call) and b.name == "bars_since" and isinstance(a, Num):
-                run = self.since(b, _MIRROR.get(op, op), a.value)
+            if isinstance(a, Call) and isinstance(b, Num):
+                run = self.against(a, op, b.value) or run
+            elif isinstance(b, Call) and isinstance(a, Num):
+                run = self.against(b, _MIRROR.get(op, op), a.value) or run
             return Part("bool", lookback, window, False, run)
         arith: dict[str, Callable[[FloatArray, FloatArray], FloatArray]] = {
             "+": np.add, "-": np.subtract, "*": np.multiply, "/": np.divide, "**": np.power,
@@ -456,9 +514,28 @@ class _Compiler:
         price = op in ("+", "-") and pa.price and pb.price
         return Part("number", lookback, window, price, lambda c: _clean(f(pa.run(c), pb.run(c))))
 
-    def since(self, node: Call, op: str, k: float) -> Run:
-        c, n = self.truth(node.args[0], node.name), self.bars(node)
-        return lambda x: since(op, c.run(x), n, k)
+    def against(self, node: Call, op: str, k: float) -> Run | None:
+        """``node op k`` for the two functions whose comparison with a number may be decided where
+        their own value is not (module docstring)."""
+        if node.name == "bars_since":
+            c, n = self.truth(node.args[0], node.name), self.bars(node)
+            return lambda x: since(op, c.run(x), n, k)
+        if node.name == "score":
+            parts, weights = self.weighted(node)
+            return lambda x: reaches(op, [p.run(x) for p in parts], weights, k)
+        return None
+
+    def weighted(self, node: Call) -> tuple[list[Part], list[float]]:
+        """``score``'s conditions and their weights."""
+        weights: list[float] = []
+        for w in node.args[1::2]:
+            if not isinstance(w, Num) or abs(w.value) > MAX_WEIGHT:
+                raise _fail(
+                    w, "score's weight must be a number written in the text, at most "
+                    f"{MAX_WEIGHT:g} in size: score(condition, weight, ...)",
+                )  # fmt: skip
+            weights.append(w.value)
+        return [self.truth(c, "score") for c in node.args[::2]], weights
 
     def name(self, node: Node, n: str) -> Part:
         if n in PRICES or n in SOURCES:
@@ -517,6 +594,8 @@ class _Compiler:
             )  # fmt: skip
         if f in SEQUENCE:
             return self.sequence(node, arity)
+        if f in GATES:
+            return self.gate(node, arity)
         arity(2, 2)
         if f in LAGS:
             lo = 0 if f == "lag" else 1
@@ -586,15 +665,50 @@ class _Compiler:
                 node, p.lookback, p.window, n, "number", False, lambda c: percent_rank(p.run(c), n)
             )
         pc = self.truth(args[0], f)
-        event = {"within": within, "count": count, "bars_since": bars_since}[f]
-        kind: Kind = "bool" if f == "within" else "number"
+        event = {"within": within, "count": count, "bars_since": bars_since, "held": held}[f]
+        kind: Kind = "bool" if f in ("within", "held") else "number"
         return self.windowed(
             node, pc.lookback, pc.window, n - 1, kind, False, lambda c: event(pc.run(c), n)
         )
 
-    def bars(self, node: Call) -> int:
-        """The bars a function of ``SEQUENCE`` reads: its second value."""
-        length = node.args[1:]
+    def gate(self, node: Call, arity: Callable[[int, int], None]) -> Part:
+        """LK7's gates and its Schmitt trigger."""
+        f, args = node.name, node.args
+        if f == "schmitt":
+            arity(3, 4)
+            p, n = self.number(args[0], f), self.bars(node, 3)
+            on, off = args[1], args[2]
+            if not isinstance(on, Num) or not isinstance(off, Num):
+                at = off if isinstance(on, Num) else on
+                raise _fail(at, "schmitt's on and off must be numbers written in the text")
+            if on.value == off.value:
+                raise _fail(off, "schmitt's on and off must differ: the band is between them")
+            return self.windowed(
+                node, p.lookback, p.window, n - 1, "bool", False,
+                lambda c: schmitt(p.run(c), on.value, off.value, n),
+            )  # fmt: skip
+        if f == "score":
+            arity(4, 2 * MAX_GATE)
+            if len(args) % 2:
+                raise _fail(node, "score takes pairs: score(condition, weight, ...)")
+            parts, weights = self.weighted(node)
+            run: Run = lambda c: score([p.run(c) for p in parts], weights)  # noqa: E731
+        else:
+            arity(3, MAX_GATE + 1)
+            k = _whole(args[0], "at_least's first value", 1, len(args) - 1)
+            parts = [self.truth(a, f) for a in args[1:]]
+            run = lambda c: at_least(k, [p.run(c) for p in parts])  # noqa: E731
+        return Part(
+            "number" if f == "score" else "bool",
+            max(p.lookback for p in parts),
+            max(p.window for p in parts),
+            False,
+            run,
+        )
+
+    def bars(self, node: Call, at: int = 1) -> int:
+        """The bars a function of time reads: its value number ``at``, 100 when left out."""
+        length = node.args[at:]
         return _whole(length[0], f"{node.name}'s bars", 1, MAX_WINDOW) if length else BARS_SINCE
 
     def windowed(

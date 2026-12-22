@@ -189,6 +189,22 @@ def _logic(inner: st.SearchStrategy[Draw]) -> st.SearchStrategy[Draw]:
                 a[0].finite,
             )
         ),
+        st.tuples(inner, st.integers(1, 9)).map(
+            lambda a: Draw(
+                f"held({a[0].text}, {a[1]})",
+                lambda v, a=a: g.held(a[0].ref(v), a[1]),
+                a[0].finite,
+            )
+        ),
+        st.lists(inner, min_size=2, max_size=3).flatmap(
+            lambda ds: st.integers(1, len(ds)).map(
+                lambda k: Draw(
+                    f"at_least({k}, {', '.join(d.text for d in ds)})",
+                    lambda v: g.at_least(k, [d.ref(v) for d in ds]),
+                    all(d.finite for d in ds),
+                )
+            )
+        ),
         st.tuples(inner, inner, inner).map(
             lambda a: Draw(
                 f"if({a[0].text}, {a[1].text}, {a[2].text})",
@@ -209,6 +225,39 @@ def _counted(c: Draw, f: str, n: int) -> Draw:
     return Draw(f"{f}({c.text}, {n})", lambda v: getattr(g, f)(c.ref(v), n), c.finite)
 
 
+def _scored(cs: list[Draw], ws: list[float], op: str | None, k: float) -> Draw:
+    pairs = ", ".join(f"{c.text}, {w}" for c, w in zip(cs, ws, strict=False))
+    text = f"score({pairs})"
+    finite = all(c.finite for c in cs)
+    if op is None:
+        return Draw(text, lambda v: g.score([c.ref(v) for c in cs], ws[: len(cs)]), finite)
+    return Draw(
+        f"{text} {op} {k}",
+        lambda v: g.reaches(op, [c.ref(v) for c in cs], ws[: len(cs)], k),
+        finite,
+    )
+
+
+weights = st.sampled_from((-2.0, -0.5, 0.1, 0.7, 1.0, 2.5))
+levels = st.tuples(st.integers(-3, 3), st.integers(-3, 3)).filter(lambda a: a[0] != a[1])
+#: A weighted score, bare or against a number, and a Schmitt trigger (LK7). A z-score, a rank or a
+#: change crosses the drawn levels; a price stays on one side of them.
+gates = st.one_of(
+    st.builds(
+        _scored,
+        st.lists(truths, min_size=2, max_size=3),
+        st.lists(weights, min_size=3, max_size=3),
+        st.sampled_from((None, "<", "<=", ">", ">=", "==", "!=")),
+        st.sampled_from((-0.5, 0.0, 0.8, 1.0, 3.5)),
+    ),
+    st.tuples(numbers, st.sampled_from(("change", "zscore")), levels, st.integers(1, 40)).map(
+        lambda a: Draw(
+            f"schmitt({a[1]}({a[0].text}, 5), {a[2][0]}, {a[2][1]}, {a[3]})",
+            lambda v, a=a: g.schmitt(getattr(g, a[1])(a[0].ref(v), 5), *a[2], a[3]),
+            a[0].finite,
+        )
+    ),
+)
 #: Numbers read off a truth, and chosen by one (LK6).
 of_truths = st.one_of(
     st.builds(_counted, truths, st.sampled_from(("count", "bars_since")), st.integers(1, 12)),
@@ -227,7 +276,7 @@ of_truths = st.one_of(
         )
     ),
 )
-expressions = st.one_of(numbers, truths, of_truths)
+expressions = st.one_of(numbers, truths, of_truths, gates)
 seeds = st.integers(0, 2**32 - 1)
 
 
