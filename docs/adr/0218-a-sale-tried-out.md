@@ -1,4 +1,4 @@
-# ADR 0217 — A sale tried out, and the portfolio if sold today
+# ADR 0218 — A sale tried out, and the portfolio if sold today
 
 - Status: Accepted (2026-12-22)
 - Round: RM1 of Phase RM ([RM_PLAN.md](../RM_PLAN.md), "Answers (2026-12-22, before RM1)"). Extends ADR 0194 (the real
@@ -44,7 +44,7 @@ loss or dividends. The rebalancing plan taxed its sales alone and said so. The s
   rule; the unit search against trying every number of units.
 - The plan's sale after a loss, and after a gain, of the same year; a loss's saving never becomes cash.
 - The learn page's examples are computed by the app's code (`test_xy17_learn_examples.py`).
-- The demo day (step 1742): the value if sold is Allocation's total less the fees and the tax, and a holding's tax is
+- The demo day (step 1750): the value if sold is Allocation's total less the fees and the tax, and a holding's tax is
   the simulator's, on the user's own ledger.
 
 ## Not done, and said on screen

@@ -321,7 +321,7 @@ user's machine.
   and their issuers** in Income & tax holds each security's kind and its issuer's country (an Israeli company that
   trades in New York is Israeli), suggested by the app and **Not checked** until you confirm it; the Planner counts a
   confirmed security the same way.
-- **What a sale would leave** (RM1, ADR 0217): **Simulate sale** in Holdings, or the chart's right-click menu, shows the
+- **What a sale would leave** (RM1, ADR 0218): **Simulate sale** in Holdings, or the chart's right-click menu, shows the
   lots, the fee, the tax the sale adds to the year after your other sales and losses, and what stays, today beside
   January; or the units that leave the money you need, from each holding. Holdings shows each one's tax if sold, and Net
   worth what is left if all were sold today, the apartment's tax and costs too. The surtax counts once you type a

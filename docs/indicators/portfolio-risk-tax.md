@@ -144,7 +144,7 @@ after its fee adds 25 % of ₪6,000, **₪1,500**, not ₪2,500, and leaves **�
   Planner's `capital_gains.taxable` and `settle`; ADR 0194 (XY14, XY15).
 - Component VaR as in Jorion, *Value at Risk* (Euler allocation); the taxable result by sections 88 to 94 of the
   Income Tax Ordinance and the Tax Authority's circular 10/2025 for a dollar security (the Planner's sources).
-- A sale tried out and the value if sold (`backend/app/ledger/sale.py`, `tax.Taxed.added`), the surtax: ADR 0217 (RM1),
+- A sale tried out and the value if sold (`backend/app/ledger/sale.py`, `tax.Taxed.added`), the surtax: ADR 0218 (RM1),
   by the Tax Authority's 2026 deductions booklet and its guide to the 2025 yearly return.
 - The year's losses by source, the securities' issuers (`backend/app/ledger/securities.py`) and Settings › Tax: ADR 0216
   (RM0).

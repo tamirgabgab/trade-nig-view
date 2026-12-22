@@ -1,6 +1,6 @@
 # Phase RM — Real money: decisions on the real portfolio
 
-- Status: **approved 2026-12-21, all 12 rounds** (`ROADMAP.md`). RM0 (ADR 0216) and RM1 (ADR 0217) are done; the next is
+- Status: **approved 2026-12-21, all 12 rounds** (`ROADMAP.md`). RM0 (ADR 0216) and RM1 (ADR 0218) are done; the next is
   RM2. Each round asks its questions first.
 - Asked for by the user on 2026-12-21: more research on the proposals recommended the same day (the sale simulator, the
   portfolio's alerts, its stress tests, whether the decisions added value, the tax facts), a full list of additions,

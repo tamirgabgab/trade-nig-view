@@ -24,7 +24,7 @@ missing up to the dividend rate, :math:`\max(0, d - \text{tax}/\text{gross})`. T
 tax is the gains rate times the taxable amount. A manual carried loss (from before the ledger)
 enters its year.
 
-**The surtax** (section 121B, RM1, ADR 0217), only with the user's yearly income besides the
+**The surtax** (section 121B, RM1, ADR 0218), only with the user's yearly income besides the
 portfolio :math:`W` (Settings > Tax), from the year it was typed for: with :math:`H` the year's
 threshold and :math:`K` the year's taxable gains and the dividends no loss was set against,
 

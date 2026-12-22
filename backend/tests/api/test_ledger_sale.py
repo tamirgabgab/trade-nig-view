@@ -1,4 +1,4 @@
-"""RM1 (ADR 0217): ``/api/ledger/sale`` and ``/api/ledger/if-sold``, against the same sale written
+"""RM1 (ADR 0218): ``/api/ledger/sale`` and ``/api/ledger/if-sold``, against the same sale written
 in the ledger, and what neither ever does: write."""
 
 from __future__ import annotations

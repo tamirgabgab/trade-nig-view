@@ -1,4 +1,4 @@
-r"""A sale of a real holding tried out (RM1, ADR 0217): its lots, its fee, its tax and what stays.
+r"""A sale of a real holding tried out (RM1, ADR 0218): its lots, its fee, its tax and what stays.
 It is computed and returned; nothing is written and nothing is sent.
 
 **Proceeds.** :math:`n` units at a price :math:`p` give :math:`np` less the account's fee

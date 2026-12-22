@@ -1,4 +1,4 @@
-"""``/api/ledger/sale`` and ``/api/ledger/if-sold`` (RM1, ADR 0217): a sale of a real holding tried
+"""``/api/ledger/sale`` and ``/api/ledger/if-sold`` (RM1, ADR 0218): a sale of a real holding tried
 out, and the portfolio if it were all sold today (``app.ledger.sale``, ``app.ledger.tax``).
 
 Computed and returned, nothing more: no endpoint here writes a trade, and nothing is sent anywhere

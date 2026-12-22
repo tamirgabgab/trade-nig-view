@@ -26,7 +26,7 @@ const ils = (v: number) => money(v, 'ILS');
 /** A tax, or what a loss saves of it. */
 const owed = (tax: number) => (tax < 0 ? `saves ${ils(-tax)}` : ils(tax));
 
-/** The sale simulator (RM1, ADR 0217), over the Portfolio page or the chart. */
+/** The sale simulator (RM1, ADR 0218), over the Portfolio page or the chart. */
 export function SaleDialog() {
   const of = useUiStore((s) => (s.modal === 'sale' ? s.sale : null));
   const { shown, attrs, key } = usePresence(of);

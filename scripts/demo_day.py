@@ -1119,7 +1119,7 @@ CHECKS: list[Check] = [
     Check("1701 [TY11]", "Model risk on your newest tracked plan", _model_risk),
     Check("1724 [LK5]", "the Rotation indicator against the map, and your lists", _rotation),
     Check("1733 [RM0]", "Income & tax: the years add up", _tax_years),
-    Check("1742 [RM1]", "The portfolio if sold today, and a simulated sale", _if_sold),
+    Check("1750 [RM1]", "The portfolio if sold today, and a simulated sale", _if_sold),
 ]
 
 

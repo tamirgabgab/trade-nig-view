@@ -156,7 +156,7 @@ test('the sale simulator, and the portfolio if sold today (RM1)', async ({ page 
 
     await demoStep(
       page,
-      '1737',
+      '1745',
       'Holdings: each holding’s value, gain and tax if sold; Simulate sale shows today beside January',
       async () => {
         const cells = holdings.getByRole('row', { name: /MSFT/ }).getByRole('cell');
@@ -176,7 +176,7 @@ test('the sale simulator, and the portfolio if sold today (RM1)', async ({ page 
 
     await demoStep(
       page,
-      '1738',
+      '1746',
       'Money I need: the units that leave it after the fee and the tax, from every holding',
       async () => {
         await dialog.getByRole('radio', { name: 'Money I need' }).click();
@@ -192,7 +192,7 @@ test('the sale simulator, and the portfolio if sold today (RM1)', async ({ page 
 
     await demoStep(
       page,
-      '1739',
+      '1747',
       'Net worth: the tax and the fees waiting in the portfolio, and what is left if all were sold',
       async () => {
         await region.getByRole('tab', { name: 'Net worth' }).click();
@@ -212,7 +212,7 @@ test('the sale simulator, and the portfolio if sold today (RM1)', async ({ page 
 
     await demoStep(
       page,
-      '1740',
+      '1748',
       'Settings › Tax: a yearly income above the threshold adds the surtax to the year and the sale',
       async () => {
         await region.getByRole('tab', { name: 'Income & tax' }).click();
@@ -231,7 +231,7 @@ test('the sale simulator, and the portfolio if sold today (RM1)', async ({ page 
 
     await demoStep(
       page,
-      '1741',
+      '1749',
       'The chart of a held symbol: a right click offers the same simulator, the surtax in it',
       async () => {
         await page.getByRole('button', { name: 'Chart', exact: true }).click();

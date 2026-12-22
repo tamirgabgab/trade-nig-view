@@ -275,7 +275,7 @@ export const useLedgerIncome = (settings: unknown) =>
     queryFn: withSettings('/income', (b) => checked(b, 'years', 'income') as LedgerIncome),
   });
 
-/* RM1 (ADR 0217): the portfolio if sold today, and a sale tried out. Both read; nothing is sold. */
+/* RM1 (ADR 0218): the portfolio if sold today, and a sale tried out. Both read; nothing is sold. */
 export type LedgerIfSold = Schemas['LedgerIfSold'];
 export type LedgerSale = Schemas['LedgerSale'];
 export type LedgerSaleIn = Schemas['LedgerSaleIn'];

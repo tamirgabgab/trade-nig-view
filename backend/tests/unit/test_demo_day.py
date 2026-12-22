@@ -643,7 +643,7 @@ def test_every_check_passes_on_good_answers() -> None:
         ("1701 [TY11]", "5 of 7 methods ran, a spread of 30.00 points"),
         ("1724 [LK5]", "on 2026-12-11 (101.00, 99.00); your 2 watchlists: 2 of 4 symbols placed"),
         ("1733 [RM0]", "the tax years add up, every loss set off or carried once; some securities"),
-        ("1742 [RM1]", "less the fees and the tax; a holding's tax is the simulator's"),
+        ("1750 [RM1]", "less the fees and the tax; a holding's tax is the simulator's"),
     ],
 )
 def test_a_pass_reports_what_it_read(steps: str, reported: str) -> None:
@@ -886,13 +886,13 @@ CASES: list[tuple[str, Change, str, str]] = [
     ("1733 [RM0]", _set("/ledger/income", "securities", to=[]), "SKIP", "traded nothing yet"),
     ("1733 [RM0]", _set("/ledger/income", "years", 0, "tax", to=5.0), "FAIL", "2025: the tax"),
     ("1733 [RM0]", _set("/ledger/income", "years", 0, "carried_out", to=1.0), "FAIL", "add up"),
-    ("1742 [RM1]", _set("/ledger/if-sold", "holdings", to=[]), "SKIP", "nothing to sell"),
-    ("1742 [RM1]", _set("/ledger/if-sold", to=(422, {})), "SKIP", "dollar rate"),
-    ("1742 [RM1]", _set("/ledger/if-sold", "after_tax", to=1.0), "FAIL", "less the fees"),
-    ("1742 [RM1]", _set("/ledger/allocation", "total", to=1.0), "FAIL", "Allocation's total"),
-    ("1742 [RM1]", _set("/ledger/sale", "now", "tax", to=1.0), "FAIL", "the simulator's tax"),
+    ("1750 [RM1]", _set("/ledger/if-sold", "holdings", to=[]), "SKIP", "nothing to sell"),
+    ("1750 [RM1]", _set("/ledger/if-sold", to=(422, {})), "SKIP", "dollar rate"),
+    ("1750 [RM1]", _set("/ledger/if-sold", "after_tax", to=1.0), "FAIL", "less the fees"),
+    ("1750 [RM1]", _set("/ledger/allocation", "total", to=1.0), "FAIL", "Allocation's total"),
+    ("1750 [RM1]", _set("/ledger/sale", "now", "tax", to=1.0), "FAIL", "the simulator's tax"),
     (
-        "1742 [RM1]",
+        "1750 [RM1]",
         _set("/ledger/if-sold", "holdings", 0, "tax", to=None),
         "PASS",
         "1 holdings with a lot of no shekel cost",

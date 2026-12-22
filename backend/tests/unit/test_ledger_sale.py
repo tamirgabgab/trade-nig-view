@@ -1,4 +1,4 @@
-"""RM1 (ADR 0217): the tax a sale adds to its year against a scalar golden model and against the
+"""RM1 (ADR 0218): the tax a sale adds to its year against a scalar golden model and against the
 ledger with that sale really written, the surtax's vectors, and the units a net amount takes."""
 
 from __future__ import annotations
