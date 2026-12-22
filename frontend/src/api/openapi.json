@@ -14358,7 +14358,7 @@
           "ledger"
         ],
         "summary": "Portfolio Stress",
-        "description": "Today's holdings through past episodes (and a period from ``start`` to ``end``), a month's\nshock of SPY, the dollar or both, and the hedge of least variance.",
+        "description": "Today's holdings through past episodes (and a period from ``start`` to ``end``), a month's\nshock of SPY, the dollar or both, the likeliest way to lose ``loss`` over ``over``, and the\nhedge of least variance.",
         "operationId": "portfolio_stress_api_ledger_stress_get",
         "parameters": [
           {
@@ -14441,6 +14441,48 @@
                 }
               ],
               "title": "End"
+            }
+          },
+          {
+            "name": "loss",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "number",
+              "exclusiveMinimum": 0,
+              "description": "To reverse from",
+              "default": 20,
+              "title": "Loss"
+            },
+            "description": "To reverse from"
+          },
+          {
+            "name": "loss_unit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "enum": [
+                "percent",
+                "ils"
+              ],
+              "type": "string",
+              "default": "percent",
+              "title": "Loss Unit"
+            }
+          },
+          {
+            "name": "over",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "enum": [
+                "month",
+                "quarter",
+                "year"
+              ],
+              "type": "string",
+              "default": "year",
+              "title": "Over"
             }
           }
         ],
@@ -14538,6 +14580,56 @@
         "responses": {
           "204": {
             "description": "Successful Response"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/ledger/var": {
+      "get": {
+        "tags": [
+          "ledger"
+        ],
+        "summary": "Portfolio Var",
+        "description": "The VaR and ES of a week and a month, and the three horizons' tested on the past: today's\nholdings, and the portfolio as it was.",
+        "operationId": "portfolio_var_api_ledger_var_get",
+        "parameters": [
+          {
+            "name": "past",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "enum": [
+                "long",
+                "recent"
+              ],
+              "type": "string",
+              "description": "Today's holdings since 2000, or the last 1,000 days of own prices",
+              "default": "long",
+              "title": "Past"
+            },
+            "description": "Today's holdings since 2000, or the last 1,000 days of own prices"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LedgerVar"
+                }
+              }
+            }
           },
           "422": {
             "description": "Validation Error",
@@ -42854,6 +42946,49 @@
         "title": "LedgerHalfYear",
         "description": "The half-year's report: five amounts, and its date."
       },
+      "LedgerHappened": {
+        "properties": {
+          "since": {
+            "type": "string",
+            "format": "date",
+            "title": "Since"
+          },
+          "starts": {
+            "type": "integer",
+            "title": "Starts"
+          },
+          "share": {
+            "type": "number",
+            "title": "Share",
+            "description": "Of the starts, those that lost as much or more"
+          },
+          "times": {
+            "type": "integer",
+            "title": "Times",
+            "description": "Such periods that do not overlap"
+          },
+          "worst": {
+            "type": "number",
+            "title": "Worst"
+          },
+          "worst_end": {
+            "type": "string",
+            "format": "date",
+            "title": "Worst End"
+          }
+        },
+        "type": "object",
+        "required": [
+          "since",
+          "starts",
+          "share",
+          "times",
+          "worst",
+          "worst_end"
+        ],
+        "title": "LedgerHappened",
+        "description": "Today's holdings through every period of the length since a day."
+      },
       "LedgerHealth": {
         "properties": {
           "issues": {
@@ -43703,6 +43838,26 @@
           "net"
         ],
         "title": "LedgerMonth"
+      },
+      "LedgerMove": {
+        "properties": {
+          "spy": {
+            "type": "number",
+            "title": "Spy",
+            "description": "In dollars"
+          },
+          "dollar": {
+            "type": "number",
+            "title": "Dollar",
+            "description": "In shekels"
+          }
+        },
+        "type": "object",
+        "required": [
+          "spy",
+          "dollar"
+        ],
+        "title": "LedgerMove"
       },
       "LedgerPaperAccount": {
         "properties": {
@@ -44592,6 +44747,92 @@
           "price"
         ],
         "title": "LedgerPrice"
+      },
+      "LedgerReverse": {
+        "properties": {
+          "covered": {
+            "type": "number",
+            "title": "Covered"
+          },
+          "loss": {
+            "type": "number",
+            "title": "Loss",
+            "description": "A fraction of `covered`"
+          },
+          "months": {
+            "type": "integer",
+            "title": "Months",
+            "description": "The overlapping months it is read from"
+          },
+          "chance": {
+            "type": "number",
+            "title": "Chance",
+            "description": "Of losing as much or more, by a Normal law"
+          },
+          "deviations": {
+            "type": "number",
+            "title": "Deviations"
+          },
+          "likeliest": {
+            "$ref": "#/components/schemas/LedgerMove"
+          },
+          "lines": {
+            "items": {
+              "$ref": "#/components/schemas/LedgerStressLine"
+            },
+            "type": "array",
+            "title": "Lines",
+            "description": "Each holding in the likeliest scenario"
+          },
+          "spy_alone": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Spy Alone",
+            "description": "With the dollar where it is; null: no move does"
+          },
+          "dollar_alone": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Dollar Alone",
+            "description": "With SPY where it is; null: no move does"
+          },
+          "happened": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/LedgerHappened"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "type": "object",
+        "required": [
+          "covered",
+          "loss",
+          "months",
+          "chance",
+          "deviations",
+          "likeliest",
+          "lines",
+          "spy_alone",
+          "dollar_alone",
+          "happened"
+        ],
+        "title": "LedgerReverse"
       },
       "LedgerRisk": {
         "properties": {
@@ -45587,6 +45828,28 @@
             ],
             "description": "The same by SPY's worst fifth of months; when SPY is shocked down"
           },
+          "reverse": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/LedgerReverse"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "reverse_note": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reverse Note",
+            "description": "Why it is null"
+          },
           "hedge": {
             "anyOf": [
               {
@@ -45639,6 +45902,8 @@
           "period",
           "shock",
           "worst",
+          "reverse",
+          "reverse_note",
           "hedge",
           "hedges",
           "months",
@@ -46531,6 +46796,271 @@
         ],
         "title": "LedgerUsAssets",
         "description": "What the ledger holds in US securities, in dollars (RM4)."
+      },
+      "LedgerVar": {
+        "properties": {
+          "level": {
+            "type": "number",
+            "title": "Level"
+          },
+          "ahead": {
+            "items": {
+              "$ref": "#/components/schemas/LedgerVarAhead"
+            },
+            "type": "array",
+            "title": "Ahead",
+            "description": "A week and a month; none: too short a past"
+          },
+          "missing": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Missing",
+            "description": "Held today and not in them"
+          },
+          "today": {
+            "items": {
+              "$ref": "#/components/schemas/LedgerVarWalked"
+            },
+            "type": "array",
+            "title": "Today",
+            "description": "Today's holdings on the past"
+          },
+          "was": {
+            "items": {
+              "$ref": "#/components/schemas/LedgerVarWalked"
+            },
+            "type": "array",
+            "title": "Was",
+            "description": "The portfolio as it was"
+          },
+          "warnings": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Warnings"
+          }
+        },
+        "type": "object",
+        "required": [
+          "level",
+          "ahead",
+          "missing",
+          "today",
+          "was",
+          "warnings"
+        ],
+        "title": "LedgerVar"
+      },
+      "LedgerVarAhead": {
+        "properties": {
+          "ahead": {
+            "type": "string",
+            "enum": [
+              "day",
+              "week",
+              "month"
+            ],
+            "title": "Ahead"
+          },
+          "covered": {
+            "type": "number",
+            "title": "Covered",
+            "description": "Shekels measured (riskless cash included)"
+          },
+          "var_normal": {
+            "type": "number",
+            "title": "Var Normal"
+          },
+          "es_normal": {
+            "type": "number",
+            "title": "Es Normal"
+          },
+          "var_historical": {
+            "type": "number",
+            "title": "Var Historical"
+          },
+          "es_historical": {
+            "type": "number",
+            "title": "Es Historical"
+          },
+          "periods": {
+            "type": "integer",
+            "title": "Periods",
+            "description": "The overlapping periods it is read from"
+          },
+          "start": {
+            "type": "string",
+            "format": "date",
+            "title": "Start"
+          },
+          "stood_in": {
+            "type": "number",
+            "title": "Stood In",
+            "description": "Shekels whose window leans on a stand-in's prices"
+          }
+        },
+        "type": "object",
+        "required": [
+          "ahead",
+          "covered",
+          "var_normal",
+          "es_normal",
+          "var_historical",
+          "es_historical",
+          "periods",
+          "start",
+          "stood_in"
+        ],
+        "title": "LedgerVarAhead",
+        "description": "A period's VaR and ES today, fractions of ``covered``."
+      },
+      "LedgerVarTested": {
+        "properties": {
+          "method": {
+            "type": "string",
+            "enum": [
+              "normal",
+              "historical"
+            ],
+            "title": "Method"
+          },
+          "periods": {
+            "type": "integer",
+            "title": "Periods"
+          },
+          "broken": {
+            "type": "integer",
+            "title": "Broken"
+          },
+          "expected": {
+            "type": "number",
+            "title": "Expected"
+          },
+          "kupiec": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Kupiec",
+            "description": "p: as many as the level says"
+          },
+          "christoffersen": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Christoffersen",
+            "description": "p: they do not come together"
+          },
+          "z2": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Z2",
+            "description": "Acerbi-Szekely's: below 0, deeper than the ES"
+          },
+          "z2_p": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Z2 P"
+          },
+          "verdict": {
+            "type": "string",
+            "enum": [
+              "holds",
+              "low",
+              "high",
+              "few"
+            ],
+            "title": "Verdict",
+            "description": "By Kupiec's: the VaR is too `low` or too `high`"
+          }
+        },
+        "type": "object",
+        "required": [
+          "method",
+          "periods",
+          "broken",
+          "expected",
+          "kupiec",
+          "christoffersen",
+          "z2",
+          "z2_p",
+          "verdict"
+        ],
+        "title": "LedgerVarTested"
+      },
+      "LedgerVarWalked": {
+        "properties": {
+          "ahead": {
+            "type": "string",
+            "enum": [
+              "day",
+              "week",
+              "month"
+            ],
+            "title": "Ahead"
+          },
+          "start": {
+            "type": "string",
+            "format": "date",
+            "title": "Start"
+          },
+          "end": {
+            "type": "string",
+            "format": "date",
+            "title": "End"
+          },
+          "measured": {
+            "type": "number",
+            "title": "Measured",
+            "description": "The share of the portfolio measured, on average"
+          },
+          "stood_in": {
+            "type": "number",
+            "title": "Stood In",
+            "description": "Of it, what a stand-in moved"
+          },
+          "tested": {
+            "items": {
+              "$ref": "#/components/schemas/LedgerVarTested"
+            },
+            "type": "array",
+            "title": "Tested"
+          }
+        },
+        "type": "object",
+        "required": [
+          "ahead",
+          "start",
+          "end",
+          "measured",
+          "stood_in",
+          "tested"
+        ],
+        "title": "LedgerVarWalked"
       },
       "LedgerYearEnd": {
         "properties": {

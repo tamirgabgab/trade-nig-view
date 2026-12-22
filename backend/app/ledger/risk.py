@@ -164,6 +164,19 @@ def _returns(
             return np.zeros((0, 0)), np.zeros(0, dtype=np.int64)
 
 
+def estimates(
+    w: FloatArray, r: FloatArray, level: float, estimator: Estimator, lam: float
+) -> tuple[portfolio_risk.Risk, portfolio_risk.Risk, FloatArray] | None:
+    """The Normal's and the filtered historical's VaR and ES of the weights ``w`` on the daily
+    returns ``r``, and the losses of the latter's scenarios; None: nothing moved."""
+    cov = covariance.estimate(r, estimator, lam).cov
+    if float(w @ cov @ w) <= 0:
+        return None
+    past = portfolio_risk.scenarios(r, lam)
+    normal = portfolio_risk.normal(w, r.mean(axis=0), cov, level)
+    return normal, portfolio_risk.historical(w, past, level), -(past @ w)
+
+
 def risk(
     lines: Sequence[Position],
     price_of: PriceOf,
@@ -189,12 +202,11 @@ def risk(
     w = np.array([columns[k] / out.covered for k in keys])
     out.periods = len(matrix)
     out.start, out.end = date.fromordinal(int(ends[0])), date.fromordinal(int(ends[-1]))
-    cov = covariance.estimate(matrix, estimator, lam).cov
-    if float(w @ cov @ w) <= 0:
+    got = estimates(w, matrix, level, estimator, lam)
+    if got is None:
         out.note = "No move in the window"
         return out
-    normal = portfolio_risk.normal(w, matrix.mean(axis=0), cov, level)
-    hist = portfolio_risk.historical(w, portfolio_risk.scenarios(matrix, lam), level)
+    normal, hist, _ = got
     out.var_normal, out.es_normal = normal.var, normal.es
     out.var_historical, out.es_historical = hist.var, hist.es
     by_name: dict[str, list[float]] = defaultdict(lambda: [0.0, 0.0, 0.0, 0.0])
