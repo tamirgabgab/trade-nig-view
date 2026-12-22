@@ -9,7 +9,6 @@ import {
   PLANE_PAIRS,
   TRAILS,
   usePlaneStore,
-  type PlanePair,
   type PlaneTarget,
   type Trail,
 } from '../store/planeStore.ts';
@@ -115,10 +114,6 @@ export function PlanePanel() {
   const instances = useIndicatorStore((s) => s.instances);
   // A ready pair clears what was typed and not set, too.
   const [started, setStarted] = useState(0);
-  const startFrom = (chosen: PlanePair) => {
-    setPair(chosen);
-    setStarted((n) => n + 1);
-  };
   const cursor = useReplayStore((s) =>
     s.mode === 'on' && s.symbol === series?.symbol ? s.cursor : null,
   );
@@ -278,8 +273,9 @@ export function PlanePanel() {
               value={preset}
               onChange={(event) => {
                 const chosen = PLANE_PAIRS[Number(event.target.value)];
-                if (chosen !== undefined)
-                  startFrom({ x: chosen.x, y: chosen.y, condition: chosen.condition });
+                if (chosen === undefined) return;
+                setPair({ x: chosen.x, y: chosen.y, condition: chosen.condition });
+                setStarted((n) => n + 1);
               }}
             >
               {preset < 0 && <option value={-1}>Your own pair</option>}

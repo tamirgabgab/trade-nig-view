@@ -147,7 +147,8 @@ def phase_plane(
     if isinstance(of, Pair):
         for text, want in ((of.x, "number"), (of.y, "number"), (of.condition, "bool")):
             if text is not None and expr.compiled(text).kind != want:
-                raise ExpressionError(1, f"`{text}` is not a {NAMED[want]}")
+                named = "true/false condition" if want == "bool" else want
+                raise ExpressionError(1, f"`{text}` is not a {named}")
         result, ctx = lanes.chart_bars(of, of.x, body.symbol, service)
         shown = window(result)
         rule = plane.pair(of.x, of.y, of.condition, ctx, Interval.MIN1, shown)
@@ -194,6 +195,3 @@ def phase_plane(
         ],
         fixed=[PlaneFixed(label=t, value=v, kind=k) for t, (v, k) in found.fixed.items()],
     )
-
-
-NAMED = {"number": "number", "bool": "true/false condition"}
