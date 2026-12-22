@@ -44,6 +44,7 @@ from app.indicators import expr
 from app.indicators.registry import bind_symbol, resolve_params
 from app.models.bars import BarFrame, Interval
 from app.models.screens import FilterGroup, FilterRow, ScreenFilters, ScreenOperand
+from app.models.settings import MAX_BUSES, BusId, BusLanes
 
 router = APIRouter(tags=["lanes"])
 
@@ -91,6 +92,12 @@ class LanesRequest(BaseModel):
     )
     skip: int = Field(
         default=0, ge=0, le=500, description="Open lanes passed over after the rule's (the next 11)"
+    )
+    buses: dict[BusId, BusLanes] = Field(
+        default_factory=dict[BusId, BusLanes],
+        max_length=MAX_BUSES,
+        description="The lanes read as one value, by the bus's number (one the rule lacks is not "
+        "read)",
     )
 
 
@@ -152,7 +159,8 @@ def rule_lanes(
         read.filters, read.inputs, frame, read.compiled_for, window,
         decimals=info.decimals, sectors=SECTORS,
     )  # fmt: skip
-    lanes, more = shown(items, body.toggled, len(read.filters.groups) > 1, body.skip)
+    several = len(read.filters.groups) > 1
+    lanes, more = shown(items, body.toggled, several, body.skip, body.buses)
     at = last_closed(frame.time, interval, info, datetime.fromtimestamp(clock, UTC))
     closed = min(at + 1, window.stop)
     return LanesResponse(

@@ -38,7 +38,7 @@ const LOSSES: Record<LedgerTaxPapers['losses'], string> = {
 const issuers = (t: LedgerPaperTable) => (t.abroad ? 'issuers abroad' : 'issuers in Israel');
 
 /**
- * The papers of the sales no Israeli tax was withheld from (RM3, ADR 0224): each half-year's
+ * The papers of the sales no Israeli tax was withheld from (RM3, ADR 0225): each half-year's
  * report with its advance, which the user marks as reported here, and the sales by Form 1325's
  * columns, as a file or on paper. An estimate to copy from: nothing is filed, sent or paid. `said`:
  * the warnings the tab already shows.

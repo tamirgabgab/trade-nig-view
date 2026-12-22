@@ -1,4 +1,4 @@
-"""RM3 (ADR 0224): ``/api/ledger/tax-papers`` against the tax by year, which accounts it counts, the
+"""RM3 (ADR 0225): ``/api/ledger/tax-papers`` against the tax by year, which accounts it counts, the
 half-years marked as reported and the reminder."""
 
 from __future__ import annotations

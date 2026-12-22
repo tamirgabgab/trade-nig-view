@@ -337,7 +337,7 @@ user's machine.
   left, and why the others save nothing. A loss whose symbol was bought again within 7 days, in any account, is counted,
   counted and marked **Loss at risk**, or not counted (Settings › Tax). Today says it in one line in December. A list,
   never "sell".
-- **Papers for the tax return** (RM3, ADR 0224): for an account whose broker withholds no Israeli tax, each half-year's
+- **Papers for the tax return** (RM3, ADR 0225): for an account whose broker withholds no Israeli tax, each half-year's
   report with its estimated advance and the losses it counts (by the guidance, lenient or strict, Settings › Tax), and
   every lot sold by Form 1325's columns, to download as CSV or print. Mark a half-year as reported, with what you paid,
   to see what is left of the year's tax. 31 January and 31 July are in the Calendar, and Today says when a report is
@@ -623,7 +623,9 @@ user's machine.
   chart, like a logic analyzer's signals: a lane for the rule, each group, each row and an expression's parts, aligned
   to the bars, with their values on the bar under the pointer. The firings are marked: in the log, would have fired, or
   became true and did not fire, with the reason (re-arm, cooldown, held for). From the Watch board, Alerts › Watchers
-  or the indicator's row; it follows the chart's symbol and the replay.
+  or the indicator's row; it follows the chart's symbol and the replay. A lane is a line that steps between 0 and 1 (or
+  filled blocks, Settings › Chart), red where undecided; name and colour a condition or a group, and read several as one
+  bus, in bits, hex or a count (LK9b, ADR 0224).
 - The research agent (NT7, ADR 0170): Sectors › Agent searches a closed space of conditions (an output against a
   level or another output, a cross, a z-score, rising or falling, weekdays and months, QB8's features; Claude can
   narrow it from a goal in words, never seeing data) on a set, tests the best on a holdout the search never sees

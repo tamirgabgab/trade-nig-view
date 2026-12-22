@@ -398,7 +398,7 @@ code.
 
 ### The Logic analyzer
 
-![The Logic analyzer under AAPL's daily chart: a lane for the rule, its firings, its two groups and their rows, with an expression opened into its three conditions](img/logic-analyzer.png)
+![The Logic analyzer under AAPL's daily chart: a line for the rule, its firings, two conditions as one bus, a group in a color of its own, and an expression opened into its three conditions](img/logic-analyzer.png)
 
 The Logic analyzer (LK9) shows a rule as an electronic one shows signals: one lane per condition under the chart, high
 where it is true, aligned to the bars. It answers why a watcher fired on a bar, or why it did not. It only reads:
@@ -408,16 +408,30 @@ nothing in the rule, its log or its messages changes.
   Alerts › **Watchers**, or beside an **Expression** indicator's name on the chart. The chart goes to the watcher's symbol
   and bars (a watcher of several symbols keeps the chart's). One rule at a time; in a grid it is on the active chart.
   A Python strategy's watcher has no rows, so its button is off. **×** closes it; it is not kept after a reload.
-- **The lanes:** the **Rule** first and stronger, under it its **Firings**, then each group and its rows. A block is
-  true; the thin line at the bottom is false; dashes in the middle are undecided (an indicator warming up, a missing
+- **The lanes:** the **Rule** first and stronger, under it its **Firings**, then each group and its rows. The line is
+  high where the condition is true and low where it is false; a red band is undecided (an indicator warming up, a missing
   value); nothing means that the rule has no such bar. The bar still forming is faint and counts for nothing yet.
-  Zoomed out, a true bar stays at least one pixel wide.
+  Zoomed out, a true bar stays at least one pixel wide. Settings › Chart › **Logic analyzer lanes** draws a true run as a
+  **Filled block** instead ([Chart](learn:guide-settings#chart)).
 - **At the left,** each lane's **1**, **0** or **–** on the bar under the pointer (else the last bar), its condition, and
   its values there: the side that moves, or both, `Price > SMA 20 (20.06 / 20.83)`.
 - **Fold and open:** a click on a group folds its rows; a click on an expression opens its `and`, `or`, `not`, `at_least` and
   `score` into their parts (`then`, `held` and `within` stay one lane). At most 12 lanes show at once: **+ 3 more lanes**
   says how many are left out, and a click shows the next ones under the rule's own (**Back to the first lanes** after
   the last). Folding a group makes room too.
+- **Name and color a lane:** the colored square at its left (**Edit lane**) opens a small editor. **Name** (up to 40
+  letters) replaces the condition here only: the Watch board, the log and Telegram keep its own words, which show when you
+  point at the name. An empty name brings them back. **Color** draws the lane in a color of your own; a group's color is
+  its conditions' too, unless one has its own; **Reset color** returns to the default (the rule blue, the rest green).
+- **Several lanes as one bus:** in the editor, check the lanes to **Combine into a bus with**. The bus stands under the
+  rule in their place: a cell for each value, crossing where it changes, its lanes side by side in the rule's order from
+  the left. **Value as** writes it as **Bits** (`101`), **Hex** (`5`) or a **Count** (`2/3`, how many are true); an
+  undecided lane is an `x`, and the cell is red. A value with no room ends in `+`, or shows when you zoom in. A click on the
+  bus's name opens it to its lanes; its editor adds and removes lanes, and **Split the bus** takes it apart. A lane is in
+  one bus; the rule's own is in none. A bus counts as one of the 12 lanes.
+- Names, colors and buses are saved at once, with the settings, for each watcher and each expression. An expression has
+  the same ones on every chart, and keeps them when you change only its numbers; written otherwise, it starts plain.
+  Resetting the settings leaves them.
 - **The firings:** **▲** is in the log. **△** would have fired by the watcher's own settings, and is not in the log: a bar
   from before the watcher was made, while it was paused, or another symbol. **×** is a bar where the rule became true
   and did not fire; point at it for the reason: **re-arm, 1 of 3 false bars in a row**, **bar 2 of 3 of the cooldown**, or **true

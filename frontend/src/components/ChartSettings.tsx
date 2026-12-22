@@ -8,6 +8,7 @@ import {
   CHART_DEFAULTS,
   CROSSHAIRS,
   GRID_LINES,
+  LANE_STYLES,
   LEGEND_VALUES,
   RIGHT_MARGIN,
   SMALL_HEIGHT,
@@ -209,6 +210,16 @@ export function ChartSettings() {
         />
         Navigator under the chart
       </label>
+      <SettingChoice
+        id="chart-lanes"
+        label="Logic analyzer lanes"
+        value={chart.laneStyle}
+        all={LANE_STYLES}
+        names={{ wave: 'Waveform line', filled: 'Filled blocks' }}
+        onChange={(laneStyle) => {
+          edit({ laneStyle });
+        }}
+      />
       <fieldset className={styles.group}>
         <legend className={panel.label}>Markers on the bars</legend>
         {MARKS.map(([key, label]) => (

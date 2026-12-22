@@ -194,7 +194,7 @@ assessing officer's approval.
   by the Tax Authority's 2026 deductions booklet and its guide to the 2025 yearly return.
 - The year-end list and a loss bought back (`backend/app/ledger/year_end.py`, `bought_back.py`): ADR 0222 (RM2); first in,
   first out by regulation 5 of the 2002 regulations on the capital gain of traded securities.
-- The papers and the advance (`backend/app/ledger/advance.py`): ADR 0224 (RM3), by section 91(d), Form 1325 and its notes,
+- The papers and the advance (`backend/app/ledger/advance.py`): ADR 0225 (RM3), by section 91(d), Form 1325 and its notes,
   and the Tax Authority's instruction 5/2025.
 - The year's losses by source, the securities' issuers (`backend/app/ledger/securities.py`) and Settings › Tax: ADR 0216
   (RM0).

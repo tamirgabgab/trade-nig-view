@@ -1049,7 +1049,8 @@ conditions seen as lanes, a phase plane and a gate editor. Every existing number
 - [x] LK8 — What is missing to fire: each condition's distance on the Watch board in its own units, σ and ATR, the
   one that blocks named, a gate's score and an expression's parts (2026-12-22, ADR 0219)
 - [x] LK9 — A logic analyzer under the chart: a 0/1 lane per condition of a watcher or an expression and its gate,
-  the firings marked and the reason one did not fire (2026-12-22, ADR 0221)
+  the firings marked and the reason one did not fire (2026-12-22, ADR 0221). LK9b: the lanes as waveform lines,
+  names and colours of your own, and several lanes read as one bus (ADR 0224)
 - [ ] LK10 — A phase plane: indicator A against B, the true region shaded, today's point and its trail
 - [ ] LK11 — A visual gate editor kept 1:1 with the expression's text
 - [ ] LK12 — The close: learn pages, the guide, the review, one combined demo
@@ -1064,7 +1065,7 @@ Approved by the user on 2026-12-21 ([RM_PLAN.md](RM_PLAN.md)): 27 additions in 1
 - [x] RM2 — The year-end list: the holdings whose loss saves tax this year, alone and together, and a loss bought back
   counted, marked or not counted (2026-12-22, ADR 0222)
 - [x] RM3 — Papers and dates: the sales with no tax withheld by Form 1325's columns, the half-year report with its
-  advance, its dates in the Calendar and Today, and the CPI by the form's rule (2026-12-22, ADR 0224)
+  advance, its dates in the Calendar and Today, and the CPI by the form's rule (2026-12-22, ADR 0225)
 - [ ] RM4 — The portfolio's guard: rules that speak, US assets against $60,000, the ledger's health, idle cash
 - [ ] RM5 — Stress: historical episodes and shocks on today's holdings, hedged against unhedged
 - [ ] RM6 — Reverse stress, and the portfolio's VaR tested on its past

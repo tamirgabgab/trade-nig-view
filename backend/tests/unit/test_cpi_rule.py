@@ -1,4 +1,4 @@
-"""``scripts/cpi_rule.py`` (RM3, ADR 0224): a year's net by the old CPI rule and by the new one."""
+"""``scripts/cpi_rule.py`` (RM3, ADR 0225): a year's net by the old CPI rule and by the new one."""
 
 from __future__ import annotations
 

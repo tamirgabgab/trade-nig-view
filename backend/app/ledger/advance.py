@@ -1,4 +1,4 @@
-r"""The papers of sales no Israeli tax was withheld from (RM3, ADR 0224): the rows of Form 1325, and
+r"""The papers of sales no Israeli tax was withheld from (RM3, ADR 0225): the rows of Form 1325, and
 the half-year's report with its advance (section 91(d) of the Income Tax Ordinance). Each rule with
 its source is in ``capital_gains.RULES``. An estimate: nothing is filed, sent or paid.
 

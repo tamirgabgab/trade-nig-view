@@ -122,7 +122,7 @@ SCHEMA_V10 = (
     updated REAL NOT NULL
 )""",
 )
-#: RM3 (ADR 0224), schema version 12: whether an account's broker withholds Israel's tax at a sale
+#: RM3 (ADR 0225), schema version 12: whether an account's broker withholds Israel's tax at a sale
 #: (no row: by the account's currency), and each half-year the user marked as reported to the Tax
 #: Authority, with the advance paid if they typed it.
 SCHEMA_V12 = (

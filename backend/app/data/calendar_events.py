@@ -126,7 +126,7 @@ def tax_dates(start: date, end: date) -> list[CalendarEvent]:
     """31 January and 31 July from ``start`` to ``end``: the Income Tax Ordinance's days
     (section 91(d)) for reporting the last half-year's sales of securities no tax was withheld
     from. The same for everyone: whether the user has such sales is the ledger's to know, and
-    Claude reads the calendar, not the ledger (RM3, ADR 0224)."""
+    Claude reads the calendar, not the ledger (RM3, ADR 0225)."""
     days = [date(y, m, 31) for y in range(start.year, end.year + 1) for m in (1, 7)]
     title = "Half-year tax report on sales with no tax withheld"
     return [CalendarEvent(d, "tax_date", "law", None, title) for d in days if start <= d <= end]

@@ -117,7 +117,7 @@ def _v11_gates_and_hold(conn: sqlite3.Connection) -> None:
 
 
 def _v12_ledger_advances(conn: sqlite3.Connection) -> None:
-    """RM3 (ADR 0224): whether an account's broker withholds Israel's tax, and the half-years
+    """RM3 (ADR 0225): whether an account's broker withholds Israel's tax, and the half-years
     reported to the Tax Authority (``app.storage.ledger``)."""
     for statement in LEDGER_SCHEMA_V12:
         conn.execute(statement)

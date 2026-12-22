@@ -1,4 +1,4 @@
-"""``/api/ledger/tax-papers``, ``/advances`` and ``/advance-due`` (RM3, ADR 0224): Form 1325's rows
+"""``/api/ledger/tax-papers``, ``/advances`` and ``/advance-due`` (RM3, ADR 0225): Form 1325's rows
 of the sales no Israeli tax was withheld from, the half-year's report with its advance, and the
 half-years the user marked as reported (``app.ledger.advance``).
 

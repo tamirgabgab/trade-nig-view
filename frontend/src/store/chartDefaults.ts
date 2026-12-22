@@ -31,6 +31,7 @@ import {
 export const GRID_LINES = ['both', 'horizontal', 'vertical', 'off'] as const;
 export const CROSSHAIRS = ['free', 'close', 'ohlc'] as const;
 export const LEGEND_VALUES = ['both', 'ohlc', 'change'] as const;
+export const LANE_STYLES = ['wave', 'filled'] as const;
 export const BARS_AT_OPEN = [50, 1000] as const;
 export const RIGHT_MARGIN = [0, 50] as const;
 /** The grid's split, ‰ of the grid (as `panelWidthStore`'s columns and rows). */
@@ -62,6 +63,8 @@ export interface ChartDefaults {
   countdown: boolean;
   /** The strip under the main chart with the loaded history and the visible window (UT8). */
   navigator: boolean;
+  /** The Logic analyzer's lanes (LK9b): a line between 0 and 1, or filled blocks. */
+  laneStyle: (typeof LANE_STYLES)[number];
   /** A new chart's ETH and ADJ. */
   extended: boolean;
   adjusted: boolean;
@@ -122,6 +125,7 @@ export const CHART_DEFAULTS: ChartDefaults = {
   sessionBreaks: false,
   countdown: false,
   navigator: true,
+  laneStyle: 'wave',
   extended: false,
   adjusted: true,
   split: { columns: 500, rows: 500 },
@@ -160,6 +164,7 @@ export function sanitizeChartDefaults(value: unknown): ChartDefaults {
     sessionBreaks: r['sessionBreaks'] === true,
     countdown: r['countdown'] === true,
     navigator: r['navigator'] !== false,
+    laneStyle: oneOf(LANE_STYLES, r['laneStyle'], 'wave'),
     extended: r['extended'] === true,
     adjusted: r['adjusted'] !== false,
     split: {
@@ -221,6 +226,7 @@ export function chartDefaultsDoc(c: ChartDefaults): Omit<ChartDoc, keyof LookDoc
     session_breaks: c.sessionBreaks,
     countdown: c.countdown,
     navigator: c.navigator,
+    lane_style: c.laneStyle,
     extended: c.extended,
     adjusted: c.adjusted,
     split: c.split,
@@ -277,6 +283,7 @@ export function chartDefaultsOf(doc: ChartDoc): ChartDefaults {
     sessionBreaks: doc.session_breaks,
     countdown: doc.countdown,
     navigator: doc.navigator,
+    laneStyle: doc.lane_style,
     extended: doc.extended,
     adjusted: doc.adjusted,
     split: doc.split,

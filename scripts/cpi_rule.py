@@ -1,4 +1,4 @@
-"""The tax of your shekel securities before and after RM3's CPI rule (ADR 0224).
+"""The tax of your shekel securities before and after RM3's CPI rule (ADR 0225).
 
 Run on the user's machine, from ``backend/``, ChartLab running or not::
 

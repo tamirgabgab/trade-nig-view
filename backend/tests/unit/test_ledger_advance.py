@@ -1,4 +1,4 @@
-"""RM3 (ADR 0224): the half-years and their dates, a piece by Form 1325's columns, and the
+"""RM3 (ADR 0225): the half-years and their dates, a piece by Form 1325's columns, and the
 half-year's advance by hand, against a scalar model and by its invariants."""
 
 from __future__ import annotations

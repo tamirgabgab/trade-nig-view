@@ -325,7 +325,7 @@ export const useLedgerYearEnd = (left_out: LedgerHoldingKey[], settings: unknown
     retry: false, // its refusal is the answer
   });
 
-/* RM3 (ADR 0224): the papers of sales with no Israeli tax withheld. Nothing is filed or sent. */
+/* RM3 (ADR 0225): the papers of sales with no Israeli tax withheld. Nothing is filed or sent. */
 export type LedgerTaxPapers = Schemas['LedgerTaxPapers'];
 export type LedgerPaperTable = Schemas['LedgerPaperTable'];
 export type LedgerHalfYear = Schemas['LedgerHalfYear'];

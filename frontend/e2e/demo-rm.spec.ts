@@ -406,7 +406,7 @@ test('the papers for the tax return: Form 1325 and the half-year report (RM3)', 
 
     await demoStep(
       page,
-      '1783',
+      '1785',
       'Income & tax: the half-year reports of sales with no Israeli tax withheld, and Form 1325',
       async () => {
         await expect(papers.getByText('The sales of: Abroad.')).toBeVisible();
@@ -425,7 +425,7 @@ test('the papers for the tax return: Form 1325 and the half-year report (RM3)', 
 
     await demoStep(
       page,
-      '1784',
+      '1786',
       'Settings › Tax: Lenient counts the loss at the Israeli bank in the advance too',
       async () => {
         const before = await amount('Advance');
@@ -443,7 +443,7 @@ test('the papers for the tax return: Form 1325 and the half-year report (RM3)', 
 
     await demoStep(
       page,
-      '1785',
+      '1787',
       'Mark as reported with the paid advance: the tax by year shows what is left',
       async () => {
         await second.getByRole('textbox', { name: /Advance paid/ }).fill('1000');
@@ -463,7 +463,7 @@ test('the papers for the tax return: Form 1325 and the half-year report (RM3)', 
 
     await demoStep(
       page,
-      '1786',
+      '1788',
       'The papers as a CSV file and on paper, and the report dates in the Calendar',
       async () => {
         const [file] = await Promise.all([

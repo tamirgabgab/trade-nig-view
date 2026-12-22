@@ -73,6 +73,10 @@ export const LANES = {
   },
 };
 
+/** A lane's name in the Logic analyzer, the button that folds or opens it. */
+export const foldOf = (lanes: Locator, name: string): Locator =>
+  lanes.locator('[data-lane] button:not([aria-haspopup])').filter({ hasText: name });
+
 /** The named containers that key a control, so the interval "1 day" and the range "1 day" differ. */
 const CONTAINERS = new Set([
   'toolbar',
@@ -507,6 +511,9 @@ export async function walkApp(page: Page): Promise<Map<string, string>> {
     await row.getByRole('button', { name: /^Logic analyzer: / }).click();
     await page.getByRole('region', { name: 'Logic analyzer' }).locator('[data-lane]').waitFor();
     await collect('Logic analyzer');
+    await button(/^Edit lane: /).click();
+    await collect('Logic analyzer: a lane’s editor');
+    await page.keyboard.press('Escape');
     await page.getByRole('button', { name: 'Close the Logic analyzer' }).click();
   } finally {
     // The e2e backend is shared: the specs after the walk see no watcher.

@@ -6,7 +6,7 @@ ledger recorded.
 **A piece** (the units of one lot a sell took, ``book.Piece``), in shekels. A shekel security:
 proceeds :math:`P` and cost :math:`C` as recorded, the cost indexed by the CPI
 :math:`\hat C = C \cdot I_{\text{sale}} / I_{\text{buy}}`, each day's index the last one
-published before it (form 1325, note 4; RM3, ADR 0224), never one worked out inside a month as the
+published before it (form 1325, note 4; RM3, ADR 0225), never one worked out inside a month as the
 Planner's is. A dollar security: :math:`P` at the
 sale day's Bank of Israel rate :math:`X_s`, :math:`C` the lot's shekel cost (its buy day's rate),
 and the exchange rate as the index, :math:`\hat C = C_\$ X_s` (circular 10/2025's annex). With the

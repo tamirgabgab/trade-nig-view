@@ -1,4 +1,4 @@
-# ADR 0224 — The papers of sales with no tax withheld
+# ADR 0225 — The papers of sales with no tax withheld
 
 - Status: Accepted (2026-12-22)
 - Round: RM3 of Phase RM ([RM_PLAN.md](../RM_PLAN.md), "Answers (2026-12-22, before RM3)"). Extends ADR 0194 (the tax by
@@ -57,7 +57,7 @@ What was read, and what it changed in the plan:
 - The advance against a scalar model that meets each gain with the losses one by one; lenient ≤ guidance ≤ strict.
 - The API against Income & tax: the rows of the halves and the bank's losses are the whole year.
 - The Calendar's dates against `Half.due`; the reminder's edges by a patched clock.
-- The demo day (step 1787) checks the columns and the half-years on the user's own ledger.
+- The demo day (step 1789) checks the columns and the half-years on the user's own ledger.
 
 ## Not done, and said on screen
 - Nothing is filed, sent or paid, and the name and file number are never asked for.

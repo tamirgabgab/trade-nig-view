@@ -1306,7 +1306,7 @@ CHECKS: list[Check] = [
     Check("1756 [LK8]", "the Watch board: what blocks each watcher", _watch_board),
     Check("1765 [LK9]", "the Logic analyzer against the board and the log", _logic_analyzer),
     Check("1773 [RM2]", "The year-end list, and its first line in the simulator", _year_end),
-    Check("1787 [RM3]", "The tax papers: Form 1325's columns and the half-years", _tax_papers),
+    Check("1789 [RM3]", "The tax papers: Form 1325's columns and the half-years", _tax_papers),
 ]
 
 
