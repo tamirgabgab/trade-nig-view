@@ -45,6 +45,7 @@ from app.indicators.registry import bind_symbol, resolve_params
 from app.models.bars import BarFrame, Interval
 from app.models.screens import FilterGroup, FilterRow, ScreenFilters, ScreenOperand
 from app.models.settings import MAX_BUSES, BusId, BusLanes
+from app.models.symbols import SymbolInfo
 
 router = APIRouter(tags=["lanes"])
 
@@ -216,8 +217,10 @@ def read_watcher(
     alerts: AlertService,
     sector_of: Callable[[str], int],
     clock: float,
+    aged_at: Callable[[SymbolInfo], float] | None = None,
 ) -> RuleRead:
-    """A watcher's rule on ``symbol``, read on its own bars as its check reads them."""
+    """A watcher's rule on ``symbol``, read on its own bars as its check reads them (``aged_at``:
+    the time a bar's age is counted to, when it is not ``clock``)."""
     held = alerts.snapshot()
     alert = next((a for a in held.alerts if a.id == of.alert_id), None)
     if alert is None:
@@ -255,7 +258,8 @@ def read_watcher(
         info, lambda name, interval: bars(name, interval).frame,
     )  # fmt: skip
     closes = close_times(frame.time, rule.interval, info)
-    inputs = rule_inputs(rule.filters, frame, rule.interval, info, source, closes, clock, sector)
+    aged = clock if aged_at is None else aged_at(info)
+    inputs = rule_inputs(rule.filters, frame, rule.interval, info, source, closes, aged, sector)
     trigger = cast(WatchTrigger, alert.trigger)  # never once (AlertIn's validator)
     mine = [f for f in held.log if f.alert_id == alert.id and f.symbol == info.symbol]
     place = {t: i for i, t in enumerate(bar_times(frame.time, rule.interval))} if mine else {}

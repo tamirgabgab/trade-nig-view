@@ -12,7 +12,7 @@ from fastapi.testclient import TestClient
 
 from app.data.alerts import AlertService
 from app.data.bar_service import BarsResult
-from tests.api.test_lanes import DEEP, at, clock, service, watcher
+from tests.api.test_lanes import DEEP, at, clock, research, service, watcher
 from tests.api.test_watchers import (
     _after_close,  # pyright: ignore[reportPrivateUsage]
     _check,  # pyright: ignore[reportPrivateUsage]
@@ -140,6 +140,46 @@ def test_a_replays_clock_is_the_rules(e2e_client: TestClient, clock: list[float]
     assert got["time"][-1] == _day(result, 3000)
     assert got["met"][-1] == "1"
     assert shaded(got)
+
+
+@pytest.mark.usefixtures("at")
+def test_a_replay_of_a_research_watchers_member(
+    e2e_client: TestClient, service: AlertService, clock: list[float]
+) -> None:
+    own = _daily(e2e_client, "MSFT")
+    clock[0] = _after_close(own, len(own.frame) - 1)
+    research(service, own)
+    made = _watch(e2e_client, symbol="*", filters=DEEP, scope={"universe": "research"})
+    bar = {"time": int(own.frame.time[-5]), "interval": "1D"}
+    got = plane(e2e_client, watcher(made), symbol="ZTS", at=bar)
+    assert got["time"][-1] == _day(own, len(own.frame) - 5)
+
+
+@pytest.mark.usefixtures("at", "service")
+def test_a_replay_reads_a_longer_indicator_as_the_whole_history_does(
+    e2e_client: TestClient, clock: list[float]
+) -> None:
+    result = _daily(e2e_client)
+    clock[0] = _after_close(result, 3060)
+    rows = [
+        {"left": {"indicator": k, "output": out}, "op": "gt", "right": {"value": 0}}
+        for k, out in enumerate(("ma", "momentum"))
+    ]
+    weekly: list[dict[str, Any]] = [
+        {"id": "sma", "params": {"length": 5}, "interval": "1W"},
+        {"id": "squeeze", "params": {}, "interval": "1W"},
+    ]
+    filters = {"indicators": weekly, "groups": [{"op": "and", "rows": rows}]}
+    of = watcher(_watch(e2e_client, filters=filters))
+    whole = plane(e2e_client, of, bars=61)
+    for k in range(3000, 3010):  # two weeks, day by day
+        bar = {"time": int(result.frame.time[k]), "interval": "1D"}
+        got = plane(e2e_client, of, at=bar, bars=2)
+        for axis in ("x", "y"):
+            assert got[axis]["values"][-1] == whole[axis]["values"][k - 3000]
+    # The history's first bar: no week has closed yet.
+    first = {"time": int(result.frame.time[0]), "interval": "1D"}
+    assert "Two closed bars" in refused(e2e_client, of, at=first)
 
 
 def test_a_rule_that_lost_a_number_shows_its_first_two(e2e_client: TestClient) -> None:

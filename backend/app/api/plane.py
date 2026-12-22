@@ -37,6 +37,7 @@ from app.display import Kind
 from app.errors import ChartLabError
 from app.indicators import expr
 from app.models.bars import Interval
+from app.models.symbols import SymbolInfo
 
 router = APIRouter(tags=["plane"])
 
@@ -129,15 +130,17 @@ def phase_plane(
     universe: Annotated[Universe, Depends(get_universe)],
 ) -> PlaneResponse:
     """Two of a rule's numbers against each other, and where it is true (module docstring)."""
-    clock = lanes.now()
-    if body.at is not None:  # a replay's newest bar may close later than now
-        info = service.resolve(body.symbol)
-        closes = close_times(np.array([body.at.time]), body.at.interval, info)
-        clock = min(clock, float(closes[0]))
+    now = lanes.now()
+
+    def clock(info: SymbolInfo) -> float:
+        if body.at is None:
+            return now
+        close = close_times(np.array([body.at.time]), body.at.interval, info)[0]
+        return min(now, float(close))  # a replay may stand on the bar still forming
 
     def window(result: BarsResult) -> slice:
         closes = close_times(result.frame.time, result.interval, result.symbol)
-        at = int(np.searchsorted(closes, clock, side="right")) - 1
+        at = int(np.searchsorted(closes, clock(result.symbol), side="right")) - 1
         if at < 1:
             raise PlaneError("Two closed bars at least are needed")
         return slice(max(at + 1 - body.bars, 0), at + 1)
@@ -156,7 +159,9 @@ def phase_plane(
         read = (
             lanes.read_expression(of, body.symbol, service)
             if isinstance(of, ExpressionLanes)
-            else lanes.read_watcher(of, body.symbol, service, alerts, sector_index(universe), clock)
+            else lanes.read_watcher(
+                of, body.symbol, service, alerts, sector_index(universe), now, clock
+            )
         )
         result = read.result
         shown = window(result)

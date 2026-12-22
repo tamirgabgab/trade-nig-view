@@ -38,8 +38,8 @@ last bar; a trail of 30 bars over the points of a year.
 - **One evaluation:** the values, the verdicts and the gates come from the check's and the board's code. The page only draws. A
   watcher is read on its own bars whatever the chart shows, an expression on the chart's or on its own longer interval.
 - **A replay sends the chart's cursor bar** (`at`: its time and its interval) and the server ends at the last bar closed by that bar's
-  close, or by now if that is earlier (a replay may stand on the bar still forming). That is the rule's clock too, so
-  `Age (days)` is what it was then. A daily watcher on an hourly replay knows the day before, never the day in progress.
+  close, or by now if that is earlier (a replay may stand on the bar still forming). `Age (days)` is
+  counted to that moment too. A daily watcher on an hourly replay knows the day before, never the day in progress.
   Each plane reads the whole history, so the page asks for the next step once the one before is answered. A short tail
   would be faster, and its RSI and ADX would not be the chart's.
 - **Any two numbers of the expression language** too, with an optional condition for the region, and four pairs to start from. What the
