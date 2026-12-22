@@ -22,8 +22,10 @@ SESSION = datetime.fromtimestamp(nyse_last_close(datetime.now(UTC).timestamp()),
 
 
 @pytest.fixture(autouse=True)
-def _no_yahoo(monkeypatch: pytest.MonkeyPatch) -> None:
+def _settled(monkeypatch: pytest.MonkeyPatch) -> None:
+    """Yahoo has no event, and at any hour the test's old bars are the session's."""
     _yahoo(monkeypatch, [])
+    monkeypatch.setattr("app.ledger.guard.GIVE_UP_S", 0.0)
 
 
 def _yahoo(monkeypatch: pytest.MonkeyPatch, events: list[Event] | None) -> None:
@@ -240,8 +242,9 @@ def test_the_check_reads_the_ledger_as_of_the_session(client: TestClient) -> Non
 
 
 def test_a_split_after_the_session_does_not_shrink_the_holding(client: TestClient) -> None:
-    """The bars are adjusted for it already, and the units of the session are the old ones."""
-    for name in ("A", "B"):  # each account types its own row
+    """The bars are adjusted for it already, and the units of the session are the old ones; an
+    account that typed it by the session has the new ones."""
+    for name in ("A", "B"):
         a = _account(client, currency="USD", name=name)
         _add(client, a, kind="deposit", currency="USD", amount=1500, day="2026-01-26")
         _add(client, a, kind="buy", currency="USD", symbol="AAA", units=10, price=101,
@@ -255,9 +258,9 @@ def test_a_split_after_the_session_does_not_shrink_the_holding(client: TestClien
     today = date.today()
     session = today - timedelta(days=1)
     before = held(session)
-    for account in _get(client, "accounts"):
+    for account, day in zip(_get(client, "accounts"), (session, today), strict=True):
         _add(client, account["id"], kind="split", currency="USD", symbol="AAA", ratio=4,
-             day=today.isoformat())  # fmt: skip
+             day=day.isoformat())  # fmt: skip
     assert held(None) == pytest.approx(4 * before)
     assert held(session) == pytest.approx(4 * before)
 

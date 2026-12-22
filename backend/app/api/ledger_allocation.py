@@ -292,19 +292,18 @@ def israel_today() -> date:
     return datetime.now(ZoneInfo("Asia/Jerusalem")).date()
 
 
-def _before(later: Iterable[book.Txn], price_of: alloc.PriceOf) -> alloc.PriceOf:
-    """``price_of`` in the units held before the ``later`` splits, which the bars are adjusted
-    for (each account types its own row of a split: one account's are read)."""
-    factors: dict[str, dict[int, float]] = defaultdict(dict)
+def _before(later: Sequence[book.Txn], price_of: alloc.PriceOf) -> alloc.PriceOf:
+    """``price_of`` in the units an account held before its ``later`` splits, which the bars are
+    adjusted for."""
+    factors: dict[str, float] = {}
     for t in later:
-        mine = factors[t.symbol or ""]
-        mine[t.account_id] = mine.get(t.account_id, 1.0) * (t.ratio or 1.0)
+        factors[t.symbol or ""] = factors.get(t.symbol or "", 1.0) * (t.ratio or 1.0)
 
     def scaled(symbol: str) -> perf.Prices | None:
         prices = price_of(symbol)
         if prices is None or not prices.split_adjusted or symbol not in factors:
             return prices
-        return replace(prices, close=prices.close * next(iter(factors[symbol].values())))
+        return replace(prices, close=prices.close * factors[symbol])
 
     return scaled
 
@@ -335,19 +334,17 @@ class Today:
         end = max([self.day, *(t.day for t in self.txns)])  # a day typed ahead is reached too
         self.days = perf.calendar(min((t.day for t in self.txns), default=end), end)
         self.market: Market = market(store, universe, service, macro, self.days)
-        if later:
-            self.market = replace(self.market, price_of=_before(later, self.market.price_of))
         chosen = perf.accounts_of(self.accounts, None)
-        self.lines, warnings = alloc.positions(
-            chosen,
-            self.names,
-            self.txns,
-            self.days,
-            self.market.price_of,
-            self.market.x,
-            self.classify,
-        )
-        self.warnings = [*self.market.warnings, *warnings]
+        self.lines: list[alloc.Position] = []
+        self.warnings = list(self.market.warnings)
+        for a in chosen:
+            split = [t for t in later if t.account_id == a.id]
+            price_of = _before(split, self.market.price_of)
+            lines, warnings = alloc.positions(
+                [a], self.names, self.txns, self.days, price_of, self.market.x, self.classify
+            )
+            self.lines += lines
+            self.warnings += [w for w in warnings if w not in self.warnings]
         self.tradable = sorted(a.id for a in chosen if _trades(a, self.txns))
 
     def classify(self, symbol: str) -> tuple[str | None, str | None]:

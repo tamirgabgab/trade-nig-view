@@ -239,12 +239,10 @@ class Reading:
 
 
 class State(BaseModel):
-    """What the guard remembers: the last session checked (``final`` False: by hand before its
-    closes were all here, so the daily check still reads it), each rule's items told of with the
-    day they were, and Yahoo's splits of the held symbols."""
+    """What the guard remembers: the last session checked with its closes, each rule's items told
+    of with the day they were, and Yahoo's splits of the held symbols."""
 
     checked: date | None = None
-    final: bool = True
     told: dict[str, dict[str, date]] = Field(default_factory=dict[str, dict[str, date]])
     splits: dict[str, list[tuple[date, float]]] = Field(
         default_factory=dict[str, list[tuple[date, float]]]
@@ -346,16 +344,17 @@ class GuardService:
             close = nyse_last_close(at if now else at - GRACE_S)
             session = datetime.fromtimestamp(close, UTC).date()
             state = self.state()
-            done = state.final and state.checked is not None and state.checked >= session
-            if done and not now:
+            if not now and state.checked is not None and state.checked >= session:
                 return 0
             ready = self._refresh(session, min(close + GRACE_S, at))
             final = at >= close + (GRACE_S if ready else GIVE_UP_S)
             if not final and not now:
                 return 0  # a session's bar is not here yet: the next step asks again
+            # By hand before the closes are all here: the daily check still reads the session.
+            checked = session if final else state.checked
             reading = self._read(session, state.splits)
             if reading is None:
-                self._save(State(checked=session, final=final).model_dump_json())
+                self._save(State(checked=checked).model_dump_json())
                 return 0
             told: dict[str, dict[str, date]] = {}
             out: list[Said] = []
@@ -370,8 +369,7 @@ class GuardService:
             if out:
                 self._say(out)
             splits = {s: list(v) for s, v in reading.splits.items()}
-            state = State(checked=session, final=final, told=told, splits=splits)
-            self._save(state.model_dump_json())
+            self._save(State(checked=checked, told=told, splits=splits).model_dump_json())
             return len(out)
 
     def _loop(self) -> None:

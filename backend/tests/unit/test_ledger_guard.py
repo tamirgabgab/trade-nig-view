@@ -188,6 +188,11 @@ def test_a_sound_ledger_has_no_issue() -> None:
     assert _health(txns, fresh) == []
 
 
+def test_a_holding_sold_out_is_no_issue() -> None:
+    sold = _txn(9, "sell", date(2026, 2, 2), symbol="AAA", units=1.0, amount=100.0)
+    assert _health([*_buy(1, "AAA"), sold], {}, {"AAA": [(date(2026, 6, 1), 4.0)]}) == []
+
+
 def test_prices_missing_or_old_are_one_issue_a_symbol() -> None:
     txns = [*_buy(1, "AAA"), *_buy(2, "BBB"), *_buy(3, "CCC"), *_buy(4, "AAA")]
     old, typed = D - timedelta(days=8), D - timedelta(days=91)
@@ -365,16 +370,14 @@ def test_a_check_by_hand_before_the_closes_are_here_leaves_the_daily_one() -> No
     assert on is not None
     w.now, w.reading = CLOSE + 300, replace(on, values={"holding": {"AAA": 0.1}})
     assert w.guard.step(now=True) == 0  # by yesterday's closes
-    assert w.guard.state().checked == D
+    assert w.guard.state().checked is None
     w.now, w.reading = CLOSE + 1800, on
     assert w.guard.step() == 1
     assert w.guard.step() == 0
     assert w.sessions == [D, D]
-    w.ready = False  # by hand with no network: what the daily check read stays read later
+    w.ready = False  # by hand with no network: what the daily check read stays read
     assert w.guard.step(now=True) == 0
-    w.now, w.ready = CLOSE + 2700, True
-    assert w.guard.step() == 0
-    assert w.guard.state().final
+    assert w.guard.state().checked == D
 
 
 def test_a_state_not_saved_says_the_same_again_with_the_same_key() -> None:
