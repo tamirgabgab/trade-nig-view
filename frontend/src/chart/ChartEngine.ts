@@ -129,6 +129,8 @@ const SEPARATOR_HOVER_ALPHA = 0.35;
 const AREA_TOP_ALPHA = 0.28;
 const AREA_BOTTOM_ALPHA = 0.02;
 const VOLUME_SCALE_ID = 'volume';
+/** The Ticker's band takes at most this share of a short price pane (ER1). */
+const MAX_TAPE_SHARE = 0.2;
 /** Height of an indicator pane relative to the price pane (stretch factor 1). */
 const PANE_STRETCH = 0.3;
 const LEVEL_ALPHA = 0.6;
@@ -496,6 +498,8 @@ export class ChartEngine {
   private tapeBand = 0;
   /** The margins last applied (quiet volume and the band's share), so a resize repeats none. */
   private margins = 'true/0';
+  /** Removed: a backdrop's late cleanup (React's children after their parent) changes nothing. */
+  private disposed = false;
   private paneLayout: PaneLayout = {};
   private readonly paneObserver: ResizeObserver | null;
   private layoutFrame = 0;
@@ -1143,7 +1147,7 @@ export class ChartEngine {
    * background (ER1); 0 gives the band back. The bars and the volume move up by its share.
    */
   setTapeBand(height: number): void {
-    if (height === this.tapeBand) return;
+    if (this.disposed || height === this.tapeBand) return;
     this.tapeBand = height;
     this.applyMargins();
   }
@@ -1151,16 +1155,17 @@ export class ChartEngine {
   /** The Ticker's band in the chart's CSS px: the plot's width (the price scale is right of
    *  it), and its top and height; null with no band. */
   tapeArea(): { width: number; top: number; height: number } | null {
-    if (this.tapeBand === 0) return null;
+    if (this.disposed || this.tapeBand === 0) return null;
     const { width, height } = this.paneSize();
-    return { width, top: height - this.tapeBand, height: this.tapeBand };
+    const band = Math.min(this.tapeBand, height * MAX_TAPE_SHARE); // as applyMargins keeps it
+    return { width, top: height - band, height: band };
   }
 
   /** The price and volume margins: quiet or not, and the Ticker's band at the bottom. */
   private applyMargins(): void {
     const quiet = this.display.quietVolume;
     const pane = this.chart.panes()[0]?.getHeight() ?? 0;
-    const band = this.tapeBand > 0 && pane > 0 ? Math.min(this.tapeBand / pane, 0.2) : 0;
+    const band = this.tapeBand > 0 && pane > 0 ? Math.min(this.tapeBand / pane, MAX_TAPE_SHARE) : 0;
     const key = `${String(quiet)}/${String(band)}`;
     if (key === this.margins) return;
     this.margins = key;
@@ -1607,6 +1612,7 @@ export class ChartEngine {
   }
 
   dispose(): void {
+    this.disposed = true;
     this.hover.cancel();
     if (this.countdownTimer !== null) clearInterval(this.countdownTimer);
     cancelAnimationFrame(this.layoutFrame);

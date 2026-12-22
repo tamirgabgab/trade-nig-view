@@ -51,3 +51,46 @@ for (const width of [1440, 960]) {
     });
   });
 }
+
+test('a still tape (reduced motion) follows the price pane when an indicator pane opens', async ({
+  page,
+}) => {
+  await freshStart(page);
+  await ticker(page, 'reduced');
+  await expect(page.getByLabel('Price legend').locator('[data-field="C"]')).toBeVisible();
+  const area = page.locator('main');
+  await expectTapeInBand(area);
+  await page.getByTestId('chart-canvas').click();
+  await page.keyboard.press('/');
+  const dialog = page.getByRole('dialog', { name: 'Indicators' });
+  await page.keyboard.type('rsi');
+  await expect(dialog.getByRole('option').first()).toContainText('Relative Strength Index');
+  await page.keyboard.press('Enter');
+  await expect(page.getByRole('list', { name: 'RSI 14 pane' })).toBeVisible();
+  await expect
+    .poll(async () => {
+      const { plot, tape } = await geometry(area, BAND);
+      return tape !== null && tape.bottom <= plot.height + 1 && tape.top >= plot.height - BAND - 1;
+    })
+    .toBe(true);
+});
+
+test('back to one chart from a grid whose active chart holds the band: no error, one tape', async ({
+  page,
+}) => {
+  const errors: string[] = [];
+  page.on('pageerror', (error) => errors.push(error.message));
+  await freshStart(page);
+  await ticker(page);
+  await page.getByRole('button', { name: /^Chart grid: / }).click();
+  await page.getByRole('menuitemradio', { name: 'Four charts' }).click();
+  const second = page.getByRole('group', { name: /^Chart 2:/ });
+  await second.getByTestId('chart-canvas').click();
+  await expect(second).toHaveAccessibleName(/\(active\)$/);
+  await expectTapeInBand(second);
+  await page.getByRole('button', { name: /^Chart grid: / }).click();
+  await page.getByRole('menuitemradio', { name: 'One chart' }).click();
+  await expect(second).toBeHidden();
+  await expectTapeInBand(page.locator('main'));
+  expect(errors).toEqual([]);
+});

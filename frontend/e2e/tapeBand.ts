@@ -7,12 +7,12 @@ import { expect, type Locator, type Page } from '@playwright/test';
 
 export const BAND = 22; // AnimatedBackdrop's TAPE_BAND
 
-export async function ticker(page: Page): Promise<void> {
+export async function ticker(page: Page, motion: 'full' | 'reduced' = 'full'): Promise<void> {
   const doc = (await (await page.request.get('/api/settings')).json()) as {
     revision: number;
     settings: { appearance: Record<string, unknown> };
   };
-  doc.settings.appearance = { ...doc.settings.appearance, backdrop: 'ticker', motion: 'full' };
+  doc.settings.appearance = { ...doc.settings.appearance, backdrop: 'ticker', motion };
   const saved = await page.request.put('/api/settings', {
     data: { revision: doc.revision, settings: doc.settings },
   });

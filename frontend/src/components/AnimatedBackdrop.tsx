@@ -40,7 +40,7 @@ export function AnimatedBackdrop({
 }: {
   kind: AnimatedKind;
   /** The active chart's engine, which keeps the Ticker's band (ER1); null draws no tape. */
-  engine?: Pick<ChartEngine, 'setTapeBand' | 'tapeArea'> | null;
+  engine?: Pick<ChartEngine, 'setTapeBand' | 'tapeArea' | 'onPaneLayout'> | null;
 }) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   // The scene survives a new tape or theme: only its drawing restarts.
@@ -179,17 +179,18 @@ export function AnimatedBackdrop({
     };
     start();
     document.addEventListener('visibilitychange', onVisibility);
-    // A still frame follows the chart's size (a grid, the side panel), as the tape's band does.
-    const resized =
-      typeof ResizeObserver === 'undefined'
-        ? null
-        : new ResizeObserver(() => {
-            if (frame === 0) draw();
-          });
+    // A still frame follows the chart's size (a grid, the side panel) and its panes (an indicator
+    // pane added, a separator dragged), as the tape's band does.
+    const still = () => {
+      if (frame === 0) draw();
+    };
+    const resized = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(still);
     resized?.observe(canvas);
+    const offPanes = band?.onPaneLayout(still);
     return () => {
       stop();
       resized?.disconnect();
+      offPanes?.();
       document.removeEventListener('visibilitychange', onVisibility);
     };
     // The tape's text too: a still frame is drawn again when the quotes arrive.
