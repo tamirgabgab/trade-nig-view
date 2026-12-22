@@ -175,6 +175,18 @@ def test_a_loss_the_exempt_account_bought_too_counts_when_both_are_sold(
     assert got[1:] == pytest.approx(got[:1] * 2)
 
 
+def test_an_empty_year_before_the_index_began(e2e_client: TestClient) -> None:
+    """SPY's bars start in 2021; the account was empty when that year began."""
+    usd = account(e2e_client, "Broker")
+    add(e2e_client, usd, "deposit", "2019-01-07", amount=1000)
+    add(e2e_client, usd, "withdrawal", "2019-03-04", amount=1000)
+    add(e2e_client, usd, "deposit", "2021-11-01", amount=1000)
+    years = {y["year"]: y for y in read(e2e_client)["years"]}
+    assert years[2021]["ahead_index"] is not None
+    assert years[2021]["index"] is None  # not a whole year of it
+    assert years[2022]["index"] is not None
+
+
 def test_an_index_with_no_price_says_so(e2e_client: TestClient) -> None:
     usd = account(e2e_client, "Broker")
     add(e2e_client, usd, "deposit", "2019-01-07", amount=1000)

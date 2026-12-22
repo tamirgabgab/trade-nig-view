@@ -45,6 +45,7 @@ told from luck.
 - The gap of the time-weighted returns can have another sign than the shekels ahead, which count the timing of the deposits.
 - The comparison is a little hard on the user: the index pays no commission, and the tax of the user's sales is in what
   they have while neither side of the first two rows has paid the tax still waiting.
+- An account fee is a share, not the same shekels: 20 out of an account of 2,000 is 18 on an untouched side of 1,800.
 - The years do not add up to the period: each starts from what was held on its first day.
 - `perf.split` is vectorised, with the same results.
 

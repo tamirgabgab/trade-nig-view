@@ -450,6 +450,21 @@ def test_a_fee_weighs_on_the_untouched_as_on_the_whole_account(start: float) -> 
     assert got.ahead == pytest.approx(0, abs=0.5)
 
 
+def test_a_fee_after_a_trade_takes_the_same_share_of_both_sides() -> None:
+    """1,000 in AAA, sold on day 3, and AAA then falls to 80: 1,000 against 800. 1,000 more comes in
+    and a fee of 20 is 1% of the account, and so of the 1,800 left untouched."""
+    closes = np.array([100.0] * 5 + [80.0] * 15)
+    txns = [
+        _t(0, "deposit", amount=1000),
+        _t(0, "buy", symbol="AAA", units=10, amount=1000),
+        _t(3, "sell", symbol="AAA", units=10, amount=1000),
+        _t(10, "deposit", amount=1000),
+        _t(15, "fee", amount=20),
+    ]
+    got, _ = _untouched(txns, {"AAA": _prices(closes)}, 2, 20)
+    assert (got.mine, got.theirs) == (pytest.approx(1980), pytest.approx(1800 * 0.99, abs=0.2))
+
+
 def test_a_fee_of_an_emptied_account_leaves_a_portfolio_to_compare() -> None:
     txns = [
         _t(0, "deposit", "ILS", amount=1000),
