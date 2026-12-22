@@ -93,8 +93,11 @@ def test_a_year_sets_off_carries_and_returns_dividend_tax() -> None:
 
 def test_every_rule_names_its_source_and_date() -> None:
     official = ("https://www.gov.il/", "https://www.btl.gov.il/")
-    assert all(r.source and r.url.startswith(official) and r.read for r in RULES)
-    assert all(r.verified for r in RULES)
+    assert all(r.source and r.read for r in RULES)
+    # Read at an official source, or marked: the half-year advance's losses are known only as a
+    # tax firm quotes the guidance (RM3, ADR 0225).
+    assert all(r.verified == r.url.startswith(official) for r in RULES)
+    assert [r.id for r in RULES if not r.verified] == ["advance_losses"]
 
 
 finite = st.floats(min_value=0.0, max_value=1e7, allow_nan=False)
