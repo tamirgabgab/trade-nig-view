@@ -290,4 +290,25 @@ test("the chart's extras: its own background, the snapshot with it, the replay's
       expect(match.marks).toBeGreaterThan(0.95);
     },
   );
+
+  await demoStep(
+    page,
+    '1846',
+    'Two charts, Bar replay from 02/01/2024: both watermarks read REPLAY and the date they stand at',
+    async () => {
+      await page.getByRole('button', { name: /^Chart grid: / }).click();
+      await page.getByRole('menuitemradio', { name: 'Two charts side by side' }).click();
+      await chart(1)
+        .getByTestId('chart-canvas')
+        .click({ position: { x: 300, y: 200 } });
+      await page.getByRole('button', { name: 'Replay', exact: true }).click();
+      const bar = page.getByRole('toolbar', { name: 'Bar replay' });
+      await bar.getByRole('button', { name: /^Start date/ }).click();
+      const calendar = page.getByRole('dialog', { name: 'Start date' });
+      await calendar.getByRole('combobox', { name: 'Year' }).selectOption('2024');
+      await calendar.getByRole('combobox', { name: 'Month' }).selectOption('Jan');
+      await calendar.getByRole('button', { name: '02/01/2024' }).click();
+      await expect(bar.getByText('02/01/2024', { exact: true }).first()).toBeVisible();
+    },
+  );
 });

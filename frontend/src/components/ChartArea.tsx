@@ -485,13 +485,20 @@ export const ChartArea = memo(function ChartArea({ slot = 0 }: ChartAreaProps) {
   }, [active, scaleLock]);
   const unit = volumeUnit(info, shownInterval);
   const coin = info?.type === 'crypto';
-  // A small chart of a grid has a one-line legend and no watermark (UX11); one chart alone keeps
-  // its full legend whatever its size (the user's decision).
+  // A small chart of a grid has a one-line legend and no symbol watermark (UX11); one chart alone
+  // keeps its full legend whatever its size (the user's decision).
   const [areaRef, smallBox] = useSmallChart();
   const small = several && smallBox;
   const [linesOpen, setLinesOpen] = useState(false);
+  // In a replay every chart says the past it shows, by its last bar, whatever the watermark
+  // setting and size (ER5).
+  const replayBar = replaying ? bars.at(-1) : undefined;
   const watermark =
-    showWatermark && !small ? `${info?.display ?? shownSymbol} · ${shownInterval}` : null;
+    replayBar !== undefined
+      ? `REPLAY · ${formatBarTime(replayBar.time, timeZone)}`
+      : showWatermark && !small
+        ? `${info?.display ?? shownSymbol} · ${shownInterval}`
+        : null;
   const intraday = /[smh]$/.test(shownInterval);
   const display = useMemo(
     () => ({

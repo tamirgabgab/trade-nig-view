@@ -3,8 +3,9 @@ import { useLayoutEffect, useState } from 'react';
 import { SMALL_CHART } from '../store/chartDefaults.ts';
 import { useSettingsStore } from '../store/settingsStore.ts';
 
-/** Under either size a chart is small (UX11): a one-line legend and no watermark; Settings ›
- *  Chart's threshold (600 × 420 px by default, DEF4), null: never small. */
+/** Under either size a chart is small (UX11): a one-line legend and no symbol watermark (the
+ *  replay's date stays, ER5); Settings › Chart's threshold (600 × 420 px by default, DEF4), null:
+ *  never small. */
 export function isSmallChart(
   width: number,
   height: number,

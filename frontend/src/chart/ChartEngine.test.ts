@@ -670,6 +670,27 @@ describe('ChartEngine', () => {
     expect(mark?.detached).toBe(true);
   });
 
+  it('shrinks a watermark wider than the chart to it, and fits it again as it is resized (ER5)', () => {
+    const container = document.createElement('div');
+    let width = 1000;
+    Object.defineProperty(container, 'clientWidth', { get: () => width });
+    // 50 px a character at 96 px: 25 characters are 1250 px.
+    vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockReturnValue({
+      font: '',
+      measureText: (text: string) => ({ width: text.length * 50 }),
+    } as unknown as CanvasRenderingContext2D);
+    const { engine: chart } = engine(container);
+    const size = () =>
+      (lwc.state.watermarks[0]?.options as { lines: { fontSize: number }[] }).lines[0]?.fontSize;
+    chart.setDisplay({ ...DEFAULT_DISPLAY, watermark: 'AAPL · 1D' }); // 450 px
+    expect(size()).toBe(96);
+    chart.setDisplay({ ...DEFAULT_DISPLAY, watermark: 'REPLAY · 19/11/2026 14:35' });
+    expect(size()).toBe(Math.floor((96 * 850) / 1250)); // 85 % of the chart
+    width = 500;
+    (chart as unknown as { emitPaneLayout: () => void }).emitPaneLayout();
+    expect(size()).toBe(Math.floor((96 * 425) / 1250));
+  });
+
   it('writes "Synthetic" on a synthetic symbol, with or without the symbol watermark', () => {
     const { engine: chart } = engine();
     const display = { ...DEFAULT_DISPLAY, synthetic: true };
