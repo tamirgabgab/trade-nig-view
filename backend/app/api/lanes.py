@@ -93,6 +93,8 @@ class LanesRequest(BaseModel):
 class LanesResponse(BaseModel):
     time: list[str | int] = Field(description="The bars, as /api/bars gives their times")
     closed: int = Field(description="How many of them have closed (the newest may be forming)")
+    adjusted: bool = Field(description="Read on dividend-adjusted prices")
+    extended: bool = Field(description="Read on the extended hours' bars too")
     lanes: list[Lane] = Field(description="The rule, then what is open under it, at most 12")
     more: int = Field(description="Open lanes past the 12")
     marks: list[LaneMark]
@@ -136,8 +138,12 @@ def rule_lanes(
     frame, info, interval = read.result.frame, read.result.symbol, read.result.interval
     first = int(np.searchsorted(frame.time, body.start))
     window = slice(first, int(np.searchsorted(frame.time, body.end, side="right")))
+    result = read.result
     if window.start >= window.stop:
-        return LanesResponse(time=[], closed=0, lanes=[], more=0, marks=[])
+        return LanesResponse(
+            time=[], closed=0, adjusted=result.adjusted, extended=result.regular_hours is not None,
+            lanes=[], more=0, marks=[],
+        )  # fmt: skip
     items, v = lanes_of(
         read.filters, read.inputs, frame, read.compiled_for, window,
         decimals=info.decimals, sectors=SECTORS,
@@ -148,6 +154,8 @@ def rule_lanes(
     return LanesResponse(
         time=list(bar_times(frame.time[window], interval)),
         closed=max(closed - first, 0),
+        adjusted=result.adjusted,
+        extended=result.regular_hours is not None,
         lanes=lanes,
         more=more,
         marks=marks_of(

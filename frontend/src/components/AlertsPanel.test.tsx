@@ -2,6 +2,7 @@ import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 
 import { useChartStore } from '../store/chartStore.ts';
+import { useLaneStore } from '../store/laneStore.ts';
 import { useUiStore } from '../store/uiStore.ts';
 import { alertsBody, FIRING, PRICE_ALERT } from '../test/alertsBody.ts';
 import { captureDownloads } from '../test/downloads.ts';
@@ -154,6 +155,11 @@ describe('AlertsPanel', () => {
     expect(within(list).getByText('Golden cross')).toBeInTheDocument();
     expect(within(list).getByText('watchlist Tech · 1D bars')).toBeInTheDocument();
     expect(within(list).queryByText('AAPL crossing up 200')).toBeNull();
+    // LK9: its rule in lanes on the chart, whose symbol a watcher of several keeps.
+    useChartStore.setState({ symbol: 'TSLA', interval: '1W' });
+    await user.click(within(list).getByRole('button', { name: 'Logic analyzer: Golden cross' }));
+    expect(useLaneStore.getState().target).toEqual({ kind: 'watcher', alertId: 'w1' });
+    expect(useChartStore.getState()).toMatchObject({ symbol: 'TSLA', interval: '1D' });
     await user.click(screen.getByRole('button', { name: 'Create watcher' }));
     expect(useUiStore.getState().modal).toBe('watcher');
   });

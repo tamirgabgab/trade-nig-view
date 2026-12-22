@@ -1,4 +1,4 @@
-import { Bell, BellOff, MonitorDot, Pause, Play } from 'lucide-react';
+import { Bell, BellOff, ChartNoAxesGantt, MonitorDot, Pause, Play } from 'lucide-react';
 import { Fragment, useEffect, useState } from 'react';
 
 import { parseAlerts, useAlerts, type Alert } from '../api/alerts.ts';
@@ -13,6 +13,7 @@ import { EmptyState } from '../components/EmptyState.tsx';
 import { formatBarTime, formatEventTime } from '../components/formatClock.ts';
 import { format, plural } from '../components/formatNumber.ts';
 import { IconButton } from '../components/IconButton.tsx';
+import { NO_LANES, openRowLanes } from '../components/openLanes.ts';
 import { PageHeader } from '../components/PageHeader.tsx';
 import { useDisplayTimeZone } from '../components/useDisplayTimeZone.ts';
 import { VirtualTable } from '../components/VirtualTable.tsx';
@@ -372,6 +373,19 @@ export function WatchBoard({ className }: { className: string | undefined }) {
                         <td key={c}>{cell(c, r, board)}</td>
                       ))}
                       <td className={styles.rowActions}>
+                        <IconButton
+                          label={`Logic analyzer: ${r.title} on ${r.symbol}`}
+                          tooltip={r.strategy ? NO_LANES : 'Logic analyzer'}
+                          icon={<ChartNoAxesGantt size={14} />}
+                          tooltipSide="left"
+                          disabled={r.strategy}
+                          onClick={() => {
+                            openRowLanes(
+                              alerts?.find((a) => a.id === r.alert_id),
+                              r,
+                            );
+                          }}
+                        />
                         <IconButton
                           label={r.paused ? `Resume ${r.symbol}` : `Pause ${r.symbol}`}
                           icon={r.paused ? <Play size={14} /> : <Pause size={14} />}

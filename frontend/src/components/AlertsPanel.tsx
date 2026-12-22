@@ -1,4 +1,4 @@
-import { Bell, Pause, Play, Radar, Trash2 } from 'lucide-react';
+import { Bell, ChartNoAxesGantt, Pause, Play, Radar, Trash2 } from 'lucide-react';
 import { useState } from 'react';
 
 import { useAlertActions, useAlerts, type Alert } from '../api/alerts.ts';
@@ -19,6 +19,7 @@ import { FollowUpsTab } from './FollowUpsTab.tsx';
 import { formatBarTime } from './formatClock.ts';
 import { format, plural } from './formatNumber.ts';
 import tree from './ObjectTree.module.css';
+import { NO_LANES, openWatcherLanes } from './openLanes.ts';
 import { Skeleton } from './Skeleton.tsx';
 import { tabPanel } from './tabPanel.ts';
 import { Tabs } from './Tabs.tsx';
@@ -207,6 +208,20 @@ export function AlertsPanel() {
                           <span className={styles.meta}>{a.note}</span>
                         )}
                       </button>
+                      {a.body.rule.kind === 'watcher' && (
+                        <button
+                          type="button"
+                          className={tree.action}
+                          aria-label={`Logic analyzer: ${a.title}`}
+                          title={a.body.rule.strategy == null ? 'Logic analyzer' : NO_LANES}
+                          disabled={a.body.rule.strategy != null}
+                          onClick={() => {
+                            openWatcherLanes(a, a.symbol === '*' ? null : a.symbol);
+                          }}
+                        >
+                          <ChartNoAxesGantt size={ICON} />
+                        </button>
+                      )}
                       <button
                         type="button"
                         className={tree.action}

@@ -1,0 +1,135 @@
+/* The Logic analyzer's legend (LK9): its rows sit on the canvas' lanes (their heights are inline,
+   from `laneLayer.ts`), from the pane's left edge. The pointer goes through to the chart, but for
+   the buttons. */
+.lanes {
+  overflow: hidden;
+  margin-left: calc(-1 * var(--space-3));
+  font-size: var(--text-small);
+  pointer-events: none;
+}
+
+.head {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  padding-left: var(--space-3);
+}
+
+.title {
+  overflow: hidden;
+  font-weight: 600;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.note,
+.marks {
+  overflow: hidden;
+  color: var(--color-text-muted);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.close,
+.link,
+.fold {
+  pointer-events: auto;
+}
+
+.close {
+  flex: none;
+  min-width: 24px;
+  height: 24px;
+  padding: 0;
+}
+
+.link {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--color-accent-text);
+  font: inherit;
+  text-decoration: underline;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.list {
+  max-width: 440px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+/* A label covers the waveform under it, or neither can be read. */
+.list li {
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
+  width: fit-content;
+  max-width: 100%;
+  padding-right: var(--space-2);
+  background: var(--color-bg);
+}
+
+.rule .label {
+  font-weight: 600;
+}
+
+.label {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.fold {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  min-width: 0;
+  height: 100%;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+
+.fold:hover .label {
+  text-decoration: underline;
+}
+
+.state {
+  flex: none;
+  width: 1.2em;
+  color: var(--color-text-muted);
+  font-family: var(--font-numbers);
+  text-align: center;
+}
+
+.state[data-state='1'] {
+  color: var(--color-accent-text);
+  font-weight: 600;
+}
+
+.value {
+  flex: none;
+  font-variant-numeric: tabular-nums;
+  font-family: var(--font-numbers);
+}
+
+.marks[data-mark='swallowed'] {
+  color: var(--color-warning-text);
+}
+
+.marks[data-mark='fired'],
+.marks[data-mark='would'] {
+  color: var(--color-text);
+}
+
+.message {
+  margin: 0;
+  padding-left: var(--space-3);
+  color: var(--color-text-muted);
+}

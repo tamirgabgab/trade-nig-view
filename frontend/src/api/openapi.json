@@ -39592,6 +39592,16 @@
             "title": "Closed",
             "description": "How many of them have closed (the newest may be forming)"
           },
+          "adjusted": {
+            "type": "boolean",
+            "title": "Adjusted",
+            "description": "Read on dividend-adjusted prices"
+          },
+          "extended": {
+            "type": "boolean",
+            "title": "Extended",
+            "description": "Read on the extended hours' bars too"
+          },
           "lanes": {
             "items": {
               "$ref": "#/components/schemas/Lane"
@@ -39617,6 +39627,8 @@
         "required": [
           "time",
           "closed",
+          "adjusted",
+          "extended",
           "lanes",
           "more",
           "marks"

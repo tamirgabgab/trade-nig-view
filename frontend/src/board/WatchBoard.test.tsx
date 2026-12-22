@@ -8,6 +8,7 @@ import { FakeEventSource } from '../test/fakeEventSource.ts';
 import { jsonResponse, renderWithQuery, stubApi } from '../test/render.tsx';
 import { useChartStore } from '../store/chartStore.ts';
 import { useIndicatorStore } from '../store/indicatorStore.ts';
+import { useLaneStore } from '../store/laneStore.ts';
 import { useUiStore } from '../store/uiStore.ts';
 import { WatchBoard } from './WatchBoard.tsx';
 
@@ -80,6 +81,23 @@ describe('the Watch board', () => {
       stream().emit('changes', { seq: 5, removed: [M.key] });
     });
     expect(symbols()).toEqual(['AAPL']);
+  });
+
+  it('opens a row’s Logic analyzer on its symbol; a Python strategy has none (LK9)', async () => {
+    const user = userEvent.setup();
+    renderWithQuery(<WatchBoard className={undefined} />);
+    act(() => {
+      stream().emit('snapshot', boardSnapshot([{ ...A, strategy: true }, M]));
+    });
+    const button = (symbol: string) =>
+      screen.getByRole('button', { name: `Logic analyzer: Above SMA on ${symbol}` });
+    await screen.findByText('MSFT');
+    expect(button('AAPL')).toBeDisabled();
+    await user.click(button('MSFT'));
+    await waitFor(() => {
+      expect(useLaneStore.getState().target).toEqual({ kind: 'watcher', alertId: 'w1' });
+    });
+    expect(useChartStore.getState()).toMatchObject({ symbol: 'MSFT', interval: '1h' });
   });
 
   it('filters by state and says so when no row is left', async () => {

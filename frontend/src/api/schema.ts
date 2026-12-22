@@ -16548,6 +16548,16 @@ export interface components {
              */
             closed: number;
             /**
+             * Adjusted
+             * @description Read on dividend-adjusted prices
+             */
+            adjusted: boolean;
+            /**
+             * Extended
+             * @description Read on the extended hours' bars too
+             */
+            extended: boolean;
+            /**
              * Lanes
              * @description The rule, then what is open under it, at most 12
              */

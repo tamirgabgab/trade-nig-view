@@ -21,6 +21,7 @@ import {
   type IChartApi,
   type IPriceLine,
   type ISeriesApi,
+  type ISeriesPrimitive,
   type ISeriesMarkersPluginApi,
   type SeriesMarker,
   type LineWidth,
@@ -76,6 +77,7 @@ import { BackgroundLayer, backgroundRuns, outsideRuns } from './backgroundLayer.
 import { GapLayer, type GapZone } from './gapLayer.ts';
 import { VolumeProfileLayer, type VolumeProfileView } from './volumeProfileLayer.ts';
 import { EquityLayer, type EquityMarks } from './equityLayer.ts';
+import { LaneLayer, LANES_BOTTOM, LANES_GROUP, type LaneView } from './laneLayer.ts';
 import { ReplayLayer } from './replayLayer.ts';
 import { readChartTheme, withAlpha, type ChartTheme } from './theme.ts';
 import { newsSources, signalSources, type NewsMark, type SignalMark } from './signalMarkers.ts';
@@ -103,6 +105,9 @@ const FRACTION_FORMAT = {
   minMove: 0.0001,
   formatter: (value: number) => formatNumber(value, 'fraction'),
 };
+
+/** The lanes' pane (LK9) takes at most this much of the chart. */
+const MAX_LANES_SHARE = 0.6;
 
 /** The lines of the Equity compare gain pane (ES3a) share this group. */
 export const EQUITY_GROUP = 'equity';
@@ -443,7 +448,20 @@ export class ChartEngine {
     () => ({ text: this.theme.text, accent: this.theme.line }),
     false,
   );
-  private equityHost: ISeriesApi<SeriesType> | null = null;
+  /** The Logic analyzer's lanes (LK9), on the empty line that holds their pane. */
+  private readonly laneLayer = new LaneLayer(
+    (index) => this.chart.timeScale().logicalToCoordinate(index as Logical),
+    () => ({
+      accent: this.theme.line,
+      muted: this.theme.textMuted,
+      text: this.theme.text,
+      warning: this.theme.warning,
+    }),
+  );
+  /** What the lanes' pane was fitted to (its rows, the chart's height, the panes). */
+  private lanesFit = '';
+  /** The line each pane layer sits on. */
+  private readonly hosts = new Map<ISeriesPrimitive, ISeriesApi<SeriesType>>();
   /** What the two layers show, put back after a snapshot. */
   private drawingView: DrawingView = NO_DRAWINGS;
   private replayPick: number | null = null;
@@ -734,19 +752,9 @@ export class ChartEngine {
         line.style.fill_down ?? null,
       );
     }
-    const host = lines.find((line) => line.group === EQUITY_GROUP);
-    const series = host === undefined ? null : (this.lines.get(host.key)?.series ?? null);
-    if (series !== this.equityHost) {
-      // A removed series drops its primitives with it.
-      if (
-        this.equityHost !== null &&
-        [...this.lines.values()].some((e) => e.series === this.equityHost)
-      ) {
-        this.equityHost.detachPrimitive(this.equityPaneLayer);
-      }
-      series?.attachPrimitive(this.equityPaneLayer);
-      this.equityHost = series;
-    }
+    this.hostLayer(this.equityPaneLayer, EQUITY_GROUP, lines);
+    this.hostLayer(this.laneLayer, LANES_GROUP, lines);
+    this.fitLanes();
     this.schedulePaneLayout();
   }
 
@@ -760,6 +768,53 @@ export class ChartEngine {
     return () => {
       this.paneListeners.delete(listener);
     };
+  }
+
+  /** Keep `layer` on the first line of its `group` (off without one). */
+  private hostLayer(layer: ISeriesPrimitive, group: string, lines: readonly IndicatorLine[]): void {
+    const line = lines.find((l) => l.group === group);
+    const series = line === undefined ? undefined : this.lines.get(line.key)?.series;
+    const host = this.hosts.get(layer);
+    if (series === host) return;
+    // A removed series drops its primitives with it.
+    if (host !== undefined && [...this.lines.values()].some((e) => e.series === host)) {
+      host.detachPrimitive(layer);
+    }
+    if (series === undefined) this.hosts.delete(layer);
+    else {
+      series.attachPrimitive(layer);
+      this.hosts.set(layer, series);
+    }
+  }
+
+  /** The Logic analyzer's lanes over the current bars (null: none), LK9. */
+  setLanes(view: LaneView | null): void {
+    this.laneLayer.set(view);
+    this.fitLanes();
+  }
+
+  /** Give the lanes' pane the height of its rows, the other panes keeping their proportions; again
+   *  only when the rows, the panes or the chart's height change: a dragged pane stays. */
+  private fitLanes(): void {
+    const pane = this.hosts.get(this.laneLayer)?.getPane();
+    if (pane === undefined) {
+      this.lanesFit = '';
+      return;
+    }
+    const panes = this.chart.panes();
+    const total = panes.reduce((sum, p) => sum + p.getHeight(), 0);
+    const fit = [this.laneLayer.height, this.container.clientHeight, panes.length].join('/');
+    if (total === 0 || this.laneLayer.height === 0 || fit === this.lanesFit) return;
+    this.lanesFit = fit;
+    const height = Math.min(this.laneLayer.height, total * MAX_LANES_SHARE);
+    const others = panes
+      .filter((p) => p.paneIndex() !== pane.paneIndex())
+      .reduce((sum, p) => sum + p.getStretchFactor(), 0);
+    pane.setStretchFactor((others * height) / (total - height));
+    // The library lays the panes out in its next frame: read their tops after it.
+    cancelAnimationFrame(this.layoutFrame);
+    this.layoutFrame = 0;
+    this.schedulePaneLayout();
   }
 
   /** The values past the last bar (`ahead`), drawn from the last bar's value on (ADR 0177). */
@@ -892,12 +947,16 @@ export class ChartEngine {
   };
 
   private emitPaneLayout(): void {
+    this.fitLanes(); // the chart's height may have changed
     const origin = this.container.getBoundingClientRect().top;
     const layout: Record<string, number> = {};
     for (const entry of this.lines.values()) {
       if (!entry.ownPane || entry.group in layout) continue;
       const element = entry.series.getPane().getHTMLElement();
-      if (element !== null) layout[entry.group] = element.getBoundingClientRect().top - origin;
+      if (element === null) continue;
+      const { top, bottom } = element.getBoundingClientRect();
+      layout[entry.group] = top - origin;
+      if (entry.group === LANES_GROUP) layout[LANES_BOTTOM] = bottom - origin;
     }
     const same =
       Object.keys(layout).length === Object.keys(this.paneLayout).length &&
@@ -1241,7 +1300,10 @@ export class ChartEngine {
   paneStretches(): Record<string, number> {
     const out: Record<string, number> = {};
     for (const entry of this.lines.values()) {
-      if (entry.ownPane) out[entry.group] = entry.series.getPane().getStretchFactor();
+      // The lanes' pane sizes itself.
+      if (entry.ownPane && entry.group !== LANES_GROUP) {
+        out[entry.group] = entry.series.getPane().getStretchFactor();
+      }
     }
     return out;
   }
@@ -1254,6 +1316,8 @@ export class ChartEngine {
       const factor = this.stretches.get(entry.group);
       if (entry.ownPane && factor !== undefined) entry.series.getPane().setStretchFactor(factor);
     }
+    this.lanesFit = '';
+    this.fitLanes();
   }
 
   /** The bar under a pointer at `clientX` (page coordinates), clamped to the bars; null without. */

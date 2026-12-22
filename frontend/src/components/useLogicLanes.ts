@@ -1,0 +1,233 @@
+import { useEffect, useMemo, useState, type RefObject } from 'react';
+
+import { useAlerts } from '../api/alerts.ts';
+import type { Bar, Interval } from '../api/bars.ts';
+import type { SeriesQuery } from '../api/indicators.ts';
+import {
+  placesOf,
+  spanOf,
+  useLanes,
+  type Lane,
+  type LaneMark,
+  type Lanes,
+  type LanesBody,
+} from '../api/lanes.ts';
+import type { ChartEngine, IndicatorLine } from '../chart/ChartEngine.ts';
+import { LANES_GROUP, type LaneView } from '../chart/laneLayer.ts';
+import { useChartStore } from '../store/chartStore.ts';
+import { useLaneStore } from '../store/laneStore.ts';
+import { intervalUse, type IndicatorView } from './useChartIndicators.ts';
+
+/** What the Logic analyzer's legend shows (the canvas draws the waveforms). */
+export interface LogicLanes {
+  title: string;
+  /** What the rule reads: "1D bars, adjusted". */
+  reads: string;
+  /** Instead of the lanes: why there are none. */
+  message: string | null;
+  /** The rule's bars are not the chart's: how, and the button that shows them. */
+  match: { note: string; label: string; run: () => void } | null;
+  lanes: readonly Lane[];
+  more: number;
+  /** For each chart bar its place in the lanes' (undefined: the rule has no such bar). */
+  places: readonly (number | undefined)[];
+  marks: ReadonlyMap<number, LaneMark>;
+  /** The marks' key: an expression has no log. */
+  key: string;
+}
+
+/** The rule asked for: how it is named, the bars it reads and the request (null: none to send). */
+interface Asked {
+  title: string;
+  interval: Interval;
+  of: LanesBody['of'] | null;
+  message: string | null;
+}
+
+const NO_LINES: readonly IndicatorLine[] = [];
+
+/** The lanes and the marks lined up with the chart's bars by time. */
+export function laneView(data: Lanes, places: readonly (number | undefined)[]): LaneView {
+  const index = new Map(places.map((p, i) => [p, i]));
+  const forming = places.findIndex((p) => p !== undefined && p >= data.closed);
+  return {
+    lanes: data.lanes.map((lane) =>
+      places.map((p) => (p === undefined ? ' ' : lane.states.charAt(p))).join(''),
+    ),
+    marks: data.marks.flatMap(({ at, kind }) => {
+      const i = index.get(at);
+      return i === undefined ? [] : [{ at: i, kind }];
+    }),
+    forming: forming < 0 ? places.length : forming,
+    rows: data.lanes.length + 1 + (data.more > 0 ? 1 : 0),
+  };
+}
+
+/** What a watcher read, and how the chart's bars differ from it when they do. */
+export function barsRead(
+  data: Pick<Lanes, 'adjusted' | 'extended'>,
+  interval: Interval,
+  series: Pick<SeriesQuery, 'adjusted' | 'extended'>,
+): { reads: string; note: string | null } {
+  const reads = [
+    `${interval} bars`,
+    data.adjusted ? 'adjusted' : 'not adjusted',
+    ...(data.extended ? ['extended hours'] : []),
+  ].join(', ');
+  const parts = [
+    ...(data.adjusted === series.adjusted
+      ? []
+      : [`the chart is ${series.adjusted ? '' : 'not '}adjusted`]),
+    // Its own hours missing on the chart hide its lanes there; the chart's extra bars are blank.
+    ...(data.extended && series.extended !== true ? ['the chart hides the extended hours'] : []),
+  ];
+  return { reads, note: parts.length === 0 ? null : parts.join(', ') };
+}
+
+/**
+ * The Logic analyzer on a chart (LK9, ADR 0220): the active chart's, when a rule is open. A
+ * watcher's rule follows the chart's symbol and reads its own bars; an Expression indicator's reads
+ * the chart's. On another interval the lanes give way to a message and a button back. Computed over
+ * all the loaded bars (`allBars`) and shown on `bars` (a replay's, up to its cursor). `loaded` is
+ * null while another data set loads: the lanes stay on the previous bars, as the indicators do.
+ */
+export function useLogicLanes(
+  active: boolean,
+  loaded: SeriesQuery | null,
+  allBars: readonly Bar[],
+  bars: readonly Bar[],
+  views: readonly IndicatorView[],
+  live: boolean,
+  engineRef: RefObject<ChartEngine | null>,
+): { lines: readonly IndicatorLine[]; view: LaneView | null; legend: LogicLanes | null } {
+  const [series, setSeries] = useState(loaded);
+  if (loaded !== null && loaded !== series) setSeries(loaded);
+  const target = useLaneStore((s) => (active ? s.target : null));
+  const toggled = useLaneStore((s) => s.toggled);
+  const alerts = useAlerts(target?.kind === 'watcher').data;
+
+  const chart = series?.interval ?? null;
+  const asked = useMemo((): Asked | null => {
+    if (target === null || series === null || chart === null) return null;
+    if (target.kind === 'expression') {
+      const found = views.find((v) => v.instance.uid === target.uid);
+      if (found === undefined) return null; // removed, or on another chart
+      const text = (name: string) => String(found.params[name] ?? 'auto');
+      const own = found.instance.interval;
+      return {
+        title: found.label,
+        interval:
+          own !== undefined && intervalUse(found.spec, own, chart) !== 'chart' ? own : chart,
+        of: {
+          kind: 'expression',
+          text: text('expression'),
+          calendar: text('calendar'),
+          zone: text('zone'),
+          interval: chart,
+          adjusted: series.adjusted,
+          extended: series.extended === true,
+          transform: series.transform,
+        },
+        message: null,
+      };
+    }
+    if (alerts === undefined) return null;
+    const alert = alerts.alerts.find((a) => a.id === target.alertId);
+    const rule = alert?.body.rule;
+    return alert === undefined || rule?.kind !== 'watcher'
+      ? { title: 'Watcher', interval: chart, of: null, message: 'This watcher was deleted.' }
+      : {
+          title: alert.title,
+          interval: rule.interval,
+          of: { kind: 'watcher', alert_id: alert.id },
+          message: null,
+        };
+  }, [target, series, chart, views, alerts]);
+
+  const symbol = series?.symbol ?? '';
+  const fits = asked !== null && asked.interval === chart;
+  const body = useMemo((): LanesBody | null => {
+    const span = spanOf(allBars);
+    return !fits || asked.of === null || span === null
+      ? null
+      : { symbol, of: asked.of, ...span, toggled: [...toggled] };
+  }, [fits, asked, symbol, allBars, toggled]);
+  const newest =
+    target?.kind === 'watcher'
+      ? alerts?.log.find((f) => f.alertId === target.alertId && f.symbol === symbol)?.seq
+      : undefined;
+  const { data: read, error } = useLanes(body, newest ?? 0, live);
+  const data = body === null ? undefined : read;
+
+  const places = useMemo(() => (data === undefined ? [] : placesOf(bars, data.time)), [data, bars]);
+  const view = useMemo((): LaneView | null => {
+    if (asked === null) return null;
+    return data === undefined
+      ? { lanes: [], marks: [], forming: bars.length, rows: 2 }
+      : laneView(data, places);
+  }, [asked, data, places, bars.length]);
+  useEffect(() => {
+    engineRef.current?.setLanes(view);
+  }, [engineRef, view]);
+
+  const legend = useMemo((): LogicLanes | null => {
+    if (asked === null || series === null) return null;
+    const own = asked.of?.kind === 'watcher';
+    const other = `It reads ${asked.interval} bars; this chart shows ${series.interval}.`;
+    const seen =
+      data === undefined
+        ? { reads: `${asked.interval} bars`, note: null }
+        : barsRead(data, asked.interval, series);
+    const show = () => {
+      const store = useChartStore.getState();
+      store.setInterval(asked.interval);
+      if (data === undefined) return;
+      store.setAdjusted(data.adjusted);
+      if (data.extended) store.setExtended(true);
+    };
+    const note = !fits ? '' : own ? seen.note : null;
+    return {
+      title: asked.title,
+      reads: seen.reads,
+      message:
+        asked.message ??
+        (!fits ? other : error !== null ? error.message : data === undefined ? 'Loading…' : null),
+      match:
+        note === null
+          ? null
+          : { note, label: fits ? 'Match its bars' : `Show ${asked.interval} bars`, run: show },
+      lanes: data?.lanes ?? [],
+      more: data?.more ?? 0,
+      places,
+      marks: new Map(data?.marks.map((m) => [m.at, m])),
+      key: own ? '▲ in the log · △ would have fired · × did not fire' : '△ became true',
+    };
+  }, [asked, series, fits, data, error, places]);
+
+  // An empty line holds the pane the lanes are drawn in.
+  const on = asked !== null;
+  const lines = useMemo(
+    (): readonly IndicatorLine[] =>
+      on
+        ? [
+            {
+              key: `${LANES_GROUP}:host`,
+              group: LANES_GROUP,
+              output: 'host',
+              ownPane: true,
+              plot: 'line',
+              values: bars.map(() => null),
+              color: 'transparent',
+              lineWidth: 1,
+              visible: true,
+              style: {},
+              displayShift: 0,
+              levels: [],
+              levelFill: null,
+            },
+          ]
+        : NO_LINES,
+    [on, bars],
+  );
+  return { lines, view, legend };
+}
