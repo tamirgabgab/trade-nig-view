@@ -3,6 +3,20 @@
 /* The editor's schematic (LK12) leaves room for the text above it. */
 .drawing {
   --schematic-height: 36vh;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+/* Left of the zoom's buttons. */
+.history {
+  display: flex;
+  margin-right: auto;
+}
+
+.waits {
+  margin: 0;
+  color: var(--color-warning-text);
 }
 
 .field {
@@ -34,7 +48,7 @@
 }
 
 .dialog {
-  width: min(720px, calc(100vw - 2 * var(--space-4)));
+  width: min(960px, calc(100vw - 2 * var(--space-4)));
   max-height: 85vh;
 }
 

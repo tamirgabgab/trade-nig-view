@@ -16,10 +16,12 @@ import { useIndicatorList } from '../api/indicators.ts';
 import { Button } from './Button.tsx';
 import styles from './ExpressionField.module.css';
 import { ExpressionSchematic } from './ExpressionSchematic.tsx';
-import { useDebounced } from './lab/useDebounced.ts';
 import panel from './IndicatorSettingsPanel.module.css';
+import { redoes, undoes } from './keyTarget.ts';
+import { useDebounced } from './lab/useDebounced.ts';
 import { ModalShell } from './ModalShell.tsx';
 import type { ExpressionReads } from './ruleTarget.ts';
+import { useExpressionDraft } from './useExpressionDraft.ts';
 
 /** The word being typed before the caret (a name, or a saved one's `$name`). */
 const WORD = /[$A-Za-z_][A-Za-z0-9_]*$/;
@@ -30,8 +32,9 @@ const OWN = new Set(['expr', 'expr_price']);
 /**
  * The full editor of an expression (NT3): a wide text with completion of the language's names
  * (from the backend), the indicators and the saved expressions; the live check; and the saved
- * expressions themselves (insert one as `$name`, save this text under a name, delete one). It is
- * not a form: Enter here never submits the dialog it was opened from.
+ * expressions themselves (insert one as `$name`, save this text under a name, delete one). Under
+ * the text its drawing, which changes it too (LK13): one undo goes back over both. It is not a
+ * form: Enter here never submits the dialog it was opened from.
  */
 export function ExpressionEditor({
   text,
@@ -60,7 +63,8 @@ export function ExpressionEditor({
     area.current?.focus();
     area.current?.setSelectionRange(at, at);
   });
-  const [draft, setDraft] = useState(text);
+  const drawing = useExpressionDraft(text);
+  const draft = drawing.text;
   const [[caret, end], setSpan] = useState<readonly [number, number]>([text.length, text.length]);
   const [name, setName] = useState('');
   const [deleting, setDeleting] = useState<string | null>(null);
@@ -71,8 +75,7 @@ export function ExpressionEditor({
   const check = useExpressionCheck(settled, interval).data;
   const line = checkLine(check, want);
   // The schematic keeps the last text that was an expression.
-  const [drawn, setDrawn] = useState<string | null>(null);
-  if (check?.ok === true && drawn !== settled) setDrawn(settled);
+  if (check?.ok === true && drawing.ahead && settled === draft) drawing.accept(settled);
 
   const word = WORD.exec(draft.slice(0, caret))?.[0] ?? '';
   const words = [
@@ -88,7 +91,7 @@ export function ExpressionEditor({
     const start = caret - replace;
     const next = `${draft.slice(0, start)}${piece}${draft.slice(caret)}`.slice(0, MAX_EXPRESSION);
     const at = Math.min(start + piece.length, next.length);
-    setDraft(next);
+    drawing.type(next, true);
     setSpan([at, at]);
     placed.current = at;
   };
@@ -127,7 +130,17 @@ export function ExpressionEditor({
       guide="guide-chart#expressions"
       className={styles.dialog}
     >
-      <div className={styles.body}>
+      <div
+        className={styles.body}
+        onKeyDown={(e) => {
+          const run = undoes(e) ? drawing.undo : redoes(e) ? drawing.redo : undefined;
+          // A one-line field (a parameter, the name) has its own undo.
+          if (run === undefined || (e.target as Element).tagName === 'INPUT') return;
+          e.preventDefault();
+          e.stopPropagation(); // not the chart's undo
+          run?.();
+        }}
+      >
         <label>
           Expression
           <textarea
@@ -138,7 +151,7 @@ export function ExpressionEditor({
             maxLength={MAX_EXPRESSION}
             spellCheck={false}
             onChange={(e) => {
-              setDraft(e.target.value);
+              drawing.type(e.target.value);
               setSpan([e.target.selectionStart, e.target.selectionEnd]);
             }}
             onSelect={(e) => {
@@ -174,19 +187,18 @@ export function ExpressionEditor({
             {line.text}
           </p>
         )}
-        {drawn !== null && draft.trim() !== '' && (
-          <ExpressionSchematic
-            text={drawn}
-            interval={interval}
-            reads={reads}
-            span={drawn === draft ? [caret, end] : null}
-            onPick={(span, moved) => {
-              setSpan(span);
-              area.current?.setSelectionRange(...span);
-              if (!moved) area.current?.focus();
-            }}
-          />
-        )}
+        <ExpressionSchematic
+          draft={drawing}
+          wrong={drawing.ahead && settled === draft && check?.ok === false}
+          interval={interval}
+          reads={reads}
+          want={want}
+          span={[caret, end]}
+          onPick={(span) => {
+            setSpan(span);
+            area.current?.setSelectionRange(...span);
+          }}
+        />
         <p className={styles.check}>
           Prices, volume, any indicator (sma(20), bb(20, 2).upper), numbers, hour, minute, weekday,
           month, days_to(&quot;holiday&quot;); + − * / **, comparisons, and, or, not; lag, change,
@@ -262,6 +274,7 @@ export function ExpressionEditor({
           <Button onClick={onClose}>Cancel</Button>
           <Button
             variant="primary"
+            disabled={drawing.busy}
             onClick={() => {
               onApply(draft);
             }}

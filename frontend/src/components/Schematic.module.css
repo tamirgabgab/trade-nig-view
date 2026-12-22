@@ -142,3 +142,66 @@
   stroke: var(--color-focus);
   stroke-width: 3;
 }
+
+/* An edited drawing (LK13): the inputs and the outputs that take a press. */
+.hit {
+  fill: transparent;
+  stroke: transparent;
+}
+
+.net path.hit {
+  fill: none;
+  stroke-width: 12;
+  stroke-dasharray: none;
+  cursor: pointer;
+}
+
+.handle {
+  cursor: pointer;
+  outline: none;
+}
+
+.handle circle {
+  fill: var(--color-surface);
+  stroke: var(--color-accent-text);
+  stroke-width: 1.5;
+}
+
+.empty circle {
+  stroke: var(--color-warning-text);
+  stroke-width: 2;
+  stroke-dasharray: 3 2;
+}
+
+.handle:hover circle,
+.opened circle,
+.fits circle {
+  fill: var(--color-accent-soft);
+}
+
+.fits circle {
+  stroke: var(--color-up-text);
+  stroke-width: 3;
+  stroke-dasharray: none;
+}
+
+.handle:focus-visible circle {
+  stroke: var(--color-focus);
+  stroke-width: 3;
+}
+
+.source {
+  cursor: crosshair;
+}
+
+.source circle:last-child {
+  fill: var(--color-accent-text);
+}
+
+.dragged {
+  fill: none;
+  stroke: var(--color-accent-text);
+  stroke-width: 2;
+  stroke-dasharray: 6 3;
+  pointer-events: none;
+}

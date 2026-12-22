@@ -25,7 +25,13 @@ export interface PinAt {
   text: string | null;
   role: string | null;
   block: number | null;
+  /** Its place among the block's pins. */
+  pin: number;
 }
+
+/** Nothing comes in and nothing is written: a draft's empty pin. */
+export const isEmpty = (p: { block?: number | null; text?: string | null }) =>
+  p.block == null && p.text == null;
 
 export interface Box {
   id: number;
@@ -102,8 +108,13 @@ export function reached(
   return seen;
 }
 
-/** The blocks folded at first: a saved expression, and in a large rule its deep parts. */
+/** The blocks folded at first: a saved expression, and in a large rule its deep parts, but for
+ *  those that have an empty pin. */
 export function startsFolded(blocks: readonly Block[], root: number): Set<number> {
+  const waits = (id: number) =>
+    [...reached(blocks, id, () => false)].some((at) =>
+      blocks[at]?.pins.some((p) => p.read && isEmpty(p)),
+    );
   const folded = new Set(
     blocks.flatMap((b, id) => (b.op.startsWith('$') && id !== root ? [id] : [])),
   );
@@ -119,7 +130,7 @@ export function startsFolded(blocks: readonly Block[], root: number): Set<number
     if (seen.size + next.size > MOST && !level.includes(root)) {
       for (const id of level) {
         const b = blocks[id];
-        if (b !== undefined && inputs(b).some((at) => next.has(at))) folded.add(id);
+        if (b !== undefined && inputs(b).some((at) => next.has(at)) && !waits(id)) folded.add(id);
       }
       break;
     }
@@ -173,15 +184,15 @@ interface Size {
   left: number;
   right: number;
   label: string;
-  pins: { y: number; text: string | null; role: string | null; block: number | null }[];
+  pins: Omit<PinAt, 'x'>[];
 }
 
 function sizeOf(b: Block, isFolded: boolean, isRoot: boolean): Size {
   const shape = (isFolded ? undefined : GATES[b.op]) ?? 'box';
-  const pins = isFolded ? [] : b.pins.filter((p) => p.read);
+  const pins = isFolded ? [] : b.pins.map((p, pin) => ({ ...p, pin })).filter((p) => p.read);
   const label = cut(isFolded ? b.text : b.label);
   const right = isRoot ? OUT : b.kind == null ? VALUE : 4;
-  const texts = pins.map((p) => (p.block == null ? cut(p.text ?? '', 14) : null));
+  const texts = pins.map((p) => (p.text == null || p.block != null ? null : cut(p.text, 14)));
   const left = Math.max(isFolded ? 4 * CHAR : 0, ...texts.map((t) => (t?.length ?? 0) * CHAR)) + 6;
   const placed = (y: (i: number) => number) =>
     pins.map((p, i) => ({
@@ -189,6 +200,7 @@ function sizeOf(b: Block, isFolded: boolean, isRoot: boolean): Size {
       text: texts[i] ?? null,
       role: p.role ?? null,
       block: p.block ?? null,
+      pin: p.pin,
     }));
   if (shape !== 'box') {
     const h = Math.max(2 * PIN, pins.length * PIN);
@@ -267,6 +279,39 @@ function tracks(channels: readonly Channel[]): { at: Map<number, number>; n: num
     at.set(c.id, Math.max(0, ...before));
   });
   return { at, n: Math.max(0, ...[...at.values()].map((t) => t + 1)) };
+}
+
+/** The drawing of `root`, and under it each loose part of a draft (LK13), with their outputs on one
+ *  side. */
+export function layOutAll(
+  blocks: readonly Block[],
+  root: number,
+  loose: readonly number[],
+  folded: (id: number) => boolean,
+  unit = 1,
+): Drawing {
+  const parts = [root, ...loose].map((at) => layOut(blocks, at, folded, unit));
+  const width = Math.max(...parts.map((d) => d.width));
+  let height = 0;
+  const moved = parts.map((d) => {
+    const [dx, dy] = [width - d.width, height];
+    height += d.height;
+    const at = <T extends { x: number; y: number }>(p: T) => ({ ...p, x: p.x + dx, y: p.y + dy });
+    return {
+      boxes: d.boxes.map((b) => ({ ...at(b), pins: b.pins.map(at), out: at(b.out) })),
+      nets: d.nets.map((n) => ({
+        ...n,
+        lines: n.lines.map(([a, b, c, e]): Line => [a + dx, b + dy, c + dx, e + dy]),
+        dots: n.dots.map(([a, b]): [number, number] => [a + dx, b + dy]),
+      })),
+    };
+  });
+  return {
+    width,
+    height,
+    boxes: moved.flatMap((d) => d.boxes),
+    nets: moved.flatMap((d) => d.nets),
+  };
 }
 
 export function layOut(
