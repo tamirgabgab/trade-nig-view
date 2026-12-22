@@ -7,6 +7,10 @@ Equity compare and its Sweep, the tax table of a year after the known ones, and 
 with the Equity tab's sales. Each request names only what it must, so each takes its defaults.
 Floats within the golden tolerance (numpy's SIMD differs in the last bits between CPUs), the rest
 exactly.
+
+They were recorded with capital income as the top slice of the year's surtax. The default is the Tax
+Authority's wording since 2026-12-22 (the user's decision, ADR 0106), so the recordings are read
+under the reading they were made with; ``test_income_tax`` holds both.
 """
 
 from __future__ import annotations
@@ -21,6 +25,7 @@ import pytest
 from fastapi.testclient import TestClient
 
 from app.models.bars import date_to_ts
+from app.planner.income_tax import added_tax, year_tax
 from tests.api.ut7_notes import as_recorded
 
 FIXTURES = Path(__file__).parents[1] / "fixtures"
@@ -46,7 +51,11 @@ MARKET: dict[str, Any] = {
 
 
 @pytest.fixture
-def client(e2e_client: TestClient) -> TestClient:
+def client(e2e_client: TestClient, monkeypatch: pytest.MonkeyPatch) -> TestClient:
+    for tax in (year_tax, added_tax):
+        defaults = tax.__kwdefaults__
+        assert defaults is not None
+        monkeypatch.setitem(defaults, "capital_on_top", True)
     return e2e_client
 
 
