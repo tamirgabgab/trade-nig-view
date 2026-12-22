@@ -1,4 +1,4 @@
-# ADR 0227 — The theme's own accent, Follow Windows, High contrast and True black
+# ADR 0229 — The theme's own accent, Follow Windows, High contrast and True black
 
 - Status: Accepted (2026-12-22)
 - Round: ER3 (`docs/DESIGN_PLAN.md`, Phase ER; ER-F5, A4, A5, Q5); extends ADR 0015's theme presets and Settings ›

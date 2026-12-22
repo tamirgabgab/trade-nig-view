@@ -3,7 +3,7 @@ import { expect, test, type Page } from '@playwright/test';
 import { freshStart } from './fixtures.ts';
 
 /**
- * ER3 (ADR 0227): High contrast and True black, the theme's own accent, and Follow Windows: the
+ * ER3 (ADR 0229): High contrast and True black, the theme's own accent, and Follow Windows: the
  * day's or the night's preset by the system's colour scheme, the chart repainted on a switch,
  * nothing saved by it, and the sun/moon picking by hand again.
  */

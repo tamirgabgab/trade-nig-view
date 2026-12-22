@@ -142,7 +142,7 @@ test('two presets, the theme’s own accent, and Follow Windows (ER3)', async ({
 
   await demoStep(
     page,
-    '1800',
+    '1817',
     'Settings › Appearance › Theme: High contrast, then True black (black panels); Paper takes its own terracotta accent',
     async () => {
       await page.getByRole('button', { name: 'Settings', exact: true }).click();
@@ -161,7 +161,7 @@ test('two presets, the theme’s own accent, and Follow Windows (ER3)', async ({
 
   await demoStep(
     page,
-    '1801',
+    '1818',
     'Follow Windows on, Midnight at night: Windows goes dark and the app and the chart follow; light again, Paper',
     async () => {
       const dialog = page.getByRole('dialog', { name: 'Settings' });
