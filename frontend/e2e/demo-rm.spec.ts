@@ -60,7 +60,7 @@ test('the tax ground: securities, their issuers and the loss rules (RM0)', async
 
     await demoStep(
       page,
-      '1726',
+      '1731',
       'Income & tax: each security’s kind and its issuer’s country, Not checked until you confirm',
       async () => {
         const table = region.getByRole('table', { name: 'Securities' });
@@ -83,7 +83,7 @@ test('the tax ground: securities, their issuers and the loss rules (RM0)', async
 
     await demoStep(
       page,
-      '1727',
+      '1732',
       'Settings › Tax: Lenient, By the law, Strict or your own mix; the year follows at once',
       async () => {
         const choose = async (then: () => Promise<void>) => {

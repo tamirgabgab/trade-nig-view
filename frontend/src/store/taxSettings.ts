@@ -1,7 +1,7 @@
 import { isRecord, type Schemas } from '../api/client.ts';
 
 /**
- * Settings › Tax (RM0, ADR 0215): what a tax year does with its losses, in the real portfolio's tax
+ * Settings › Tax (RM0, ADR 0216): what a tax year does with its losses, in the real portfolio's tax
  * by year and in a plan taxed every year. The rules are kept in the Planner's part of the document,
  * beside the two tax rates; the capital gain's base is the Portfolio's.
  */

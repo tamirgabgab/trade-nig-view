@@ -104,7 +104,7 @@ def _v9_tracked_plans(conn: sqlite3.Connection) -> None:
 
 
 def _v10_ledger_securities(conn: sqlite3.Connection) -> None:
-    """RM0 (ADR 0215): the ledger's securities as the user classed them (``app.storage.ledger``)."""
+    """RM0 (ADR 0216): the ledger's securities as the user classed them (``app.storage.ledger``)."""
     for statement in LEDGER_SCHEMA_V10:
         conn.execute(statement)
 

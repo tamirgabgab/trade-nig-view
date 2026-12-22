@@ -21937,7 +21937,7 @@ export interface components {
         /**
          * PortfolioSettings
          * @description Settings > Portfolio (XY14 and XY15, ADR 0194): the real portfolio's rebalancing plan and
-         *     its risk warnings, and the capital gain's base, shown in Settings > Tax (RM0, ADR 0215) with
+         *     its risk warnings, and the capital gain's base, shown in Settings > Tax (RM0, ADR 0216) with
          *     ``Planner``'s rates and loss rules. The fee and the tax exemption are each account's own.
          */
         PortfolioSettings: {

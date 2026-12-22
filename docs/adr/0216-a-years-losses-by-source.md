@@ -1,4 +1,4 @@
-# ADR 0215 — A year's losses by where they came from, by rules the user sets
+# ADR 0216 — A year's losses by where they came from, by rules the user sets
 
 - Status: Accepted (2026-12-21)
 - Round: RM0, the first of Phase RM ([RM_PLAN.md](../RM_PLAN.md), "Answers (2026-12-21, before RM0)"). Extends ADR 0096

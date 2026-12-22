@@ -111,7 +111,7 @@ user's machine.
   funds and retirement (the forms follow them until a value is typed, with Save as my default and Reset to app
   default; every run says what it used, Compare its seed), the worlds from which a run goes to the background, the
   alert service's checks, cooldown, refresh and history, and the news marks and counts.
-- **Settings › Tax** (ADR 0215): every tax choice in one place: the gains and dividend rates, how a sale's gain is
+- **Settings › Tax** (ADR 0216): every tax choice in one place: the gains and dividend rates, how a sale's gain is
   counted, and what a year does with its losses (Strict, By the law, Lenient, or a switch per rule), for the real
   portfolio's tax by year and for a plan taxed every year.
 - **Settings › Equity** (ADR 0137): a new Equity plan's base, start, ESPP, RSU and Worlds (the tab follows them
@@ -316,7 +316,7 @@ user's machine.
   with their numbers; **Income & tax** the dividends received and announced and an estimated capital-gains tax by
   year with the losses set off, and a loss carried from before the ledger. Fees, exemption and thresholds are in
   the account's Fees & tax dialog and Settings › Portfolio.
-- **The tax by where a loss came from** (RM0, ADR 0215): by the law, a loss from abroad goes first against gains and
+- **The tax by where a loss came from** (RM0, ADR 0216): by the law, a loss from abroad goes first against gains and
   dividends from abroad, what an Israeli fund paid out takes no loss, and only what is left is carried. **Securities
   and their issuers** in Income & tax holds each security's kind and its issuer's country (an Israeli company that
   trades in New York is Israeli), suggested by the app and **Not checked** until you confirm it.
@@ -567,7 +567,8 @@ user's machine.
   bar and goes to Telegram through NT1's outbox. Settings › Notifications caps the watcher × symbol pairs (1,000).
 - Expressions (NT3, ADR 0166): your own mathematics in one line, `sma(20) > sma(50) and rising(sma(20), 5)`, over
   prices, volume, any indicator with its parameters and time, with lag, change, pct, mean, std, zscore, highest,
-  lowest, slope, rising, falling, crosses and more; read by ChartLab's own grammar (never run as code), checked as you
+  lowest, slope, rising, falling, crosses and more, and time and order (LK6, ADR 0215): `rsi(14) < 30 then
+  cross_above(close, sma(20)) within 5`, `within`, `count`, `bars_since`, `if`, `percentile_rank`, `sign`, `clip`; read by ChartLab's own grammar (never run as code), checked as you
   type with the column of a mistake. A row of the screener or a watcher can be one true/false expression or compare
   one; a full editor completes names and keeps saved expressions (`$trend`); **Expression** and **Expression (on
   price)** draw one on the chart. A Python strategy of `strategies/` can be a watcher: it tells you when its long or

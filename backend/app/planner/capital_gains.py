@@ -25,7 +25,7 @@ security in a foreign currency (section 88's "index", circular 10/2025's annex).
 :math:`G < 0`, :math:`A < 0`, :math:`|G| < |A|` is not in the examples: this model makes it 0.
 
 **A tax year** (:func:`settle`), by :class:`LossRules`, which the user sets (Settings > Tax, RM0,
-ADR 0215). By the law: the year's losses are set against its capital gains and its dividends taxed
+ADR 0216). By the law: the year's losses are set against its capital gains and its dividends taxed
 at no more than 25% (section 92(a)(4), circular 3.3), returning their Israeli tax. **A loss from
 an asset abroad goes first against income from abroad**, gains and dividends (92(a)(3), circular
 3.8 and 6.1), also a dividend whose tax was all withheld abroad: the set-off comes before the

@@ -1076,7 +1076,7 @@ CHECKS: list[Check] = [
     Check("1697 [TY10]", "your tracked plans from today", _tracked_plans),
     Check("1701 [TY11]", "Model risk on your newest tracked plan", _model_risk),
     Check("1724 [LK5]", "the Rotation indicator against the map, and your lists", _rotation),
-    Check("1728 [RM0]", "Income & tax: the years add up", _tax_years),
+    Check("1733 [RM0]", "Income & tax: the years add up", _tax_years),
 ]
 
 

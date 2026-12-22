@@ -1,4 +1,4 @@
-"""RM0 (ADR 0215): a tax year's losses by where they came from. ``settle`` against a brute force
+"""RM0 (ADR 0216): a tax year's losses by where they came from. ``settle`` against a brute force
 that tries every legal split of small whole amounts, its invariants, the circular's cases by hand,
 and the lenient rules against the engine as it was before."""
 

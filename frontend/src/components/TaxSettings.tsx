@@ -41,7 +41,7 @@ const HINTS: Record<LossMode, string> = {
 };
 
 /**
- * Settings › Tax (RM0, ADR 0215): every tax choice in one place. The two rates a new plan and the
+ * Settings › Tax (RM0, ADR 0216): every tax choice in one place. The two rates a new plan and the
  * real portfolio use, how a sale's gain is counted, and what a tax year does with its losses:
  * strict, by the law or lenient, or each rule on its own.
  */

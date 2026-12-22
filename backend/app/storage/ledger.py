@@ -111,7 +111,7 @@ SCHEMA_V8 = (
     year   INTEGER NOT NULL
 )""",
 )
-#: RM0 (ADR 0215), schema version 10: the user's own word on what a security is to the tax: a share
+#: RM0 (ADR 0216), schema version 10: the user's own word on what a security is to the tax: a share
 #: or a fund, and its issuer's country. A symbol with no row takes the universe's suggestion.
 SCHEMA_V10 = (
     """CREATE TABLE IF NOT EXISTS ledger_securities (

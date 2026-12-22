@@ -16,7 +16,7 @@ a saved plan keeps its own.
   + \sigma\varepsilon_y`, ``app.planner.inflation``) or the CBS index.
 * **Taxes** of a new plan: the capital gains' (the market account's gains and the savings funds'
   and Withdraw's gains tax) and the dividends'; the betterment tax of an apartment's sale.
-* **Losses** (RM0, ADR 0215): what a tax year does with them, for the real portfolio's tax by year
+* **Losses** (RM0, ADR 0216): what a tax year does with them, for the real portfolio's tax by year
   and a plan taxed every year (Settings > Tax); a request that names none takes Settings'.
 * **A retirement**: the age a study fund unlocks 3 years in from, a provident fund as a lump sum
   or an annuity, and a study fund's rate on all it gives before its lock (the top marginal rate).

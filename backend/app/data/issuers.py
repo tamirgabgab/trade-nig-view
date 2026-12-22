@@ -1,4 +1,4 @@
-"""What a security is to the tax: a share or a fund, and the country of its issuer (RM0, ADR 0215).
+"""What a security is to the tax: a share or a fund, and the country of its issuer (RM0, ADR 0216).
 
 A share of an Israeli resident company or fund is an Israeli asset wherever it trades (the Income
 Tax Ordinance, section 89(b)(3)(c)); every other is an asset abroad. The universe does not know an

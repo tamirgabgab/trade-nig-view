@@ -353,8 +353,21 @@ code.
 - **Operations:** `+ - * / **`, `<`, `<=`, `>`, `>=`, `==`, `!=`, `and`, `or`, `not`, and the functions `lag(x, k)`,
   `change(x, k)`, `pct(x, k)`, `mean(x, n)`, `std(x, n)` (population), `zscore(x, n)`, `highest(x, n)`, `lowest(x,
   n)`, `slope(x, n)`, `abs`, `min`, `max`, `log`, `sqrt`, `rising(x, n)` (x above its value n bars ago), `falling(x,
-  n)`, `cross_above(a, b)` and `cross_below(a, b)`. A value at a bar reads only that bar and the ones before; it is
+  n)`, `cross_above(a, b)`, `cross_below(a, b)`, `sign`, `clip(x, lo, hi)`, `if(c, a, b)` (a where c is true, else b)
+  and `percentile_rank(x, n)` (the percent of the n values before that are at most this one). A value at a bar reads only that bar and the ones before; it is
   empty (undecided) while what it reads warms up.
+- **Time and order (LK6):**
+  - `a then b within 5`: b is true now, and a was true on one of the 5 bars before it (not on the same bar). Steps
+    chain: `rsi(14) < 30 then cross_above(close, sma(20)) within 5 then close > sma(50) within 20`. To add `and` or
+    `or` after it, put the sequence in parentheses.
+  - `within(c, n)`: c was true at least once in the last n bars, this one included.
+  - `count(c, n)`: on how many of the last n bars c was true.
+  - `bars_since(c)`: how many bars ago c was last true (0 is now), looking back 100 bars, or n with
+    `bars_since(c, n)`; empty when it was not true there. Write the comparison inside the expression
+    (`bars_since(c) > 50`, with **is true**): it is then decided even when c was not true in those 100 bars. A number
+    larger than how far it looks (`bars_since(c) > 150`) needs `bars_since(c, 200)`. Anywhere else (two `bars_since`
+    compared with each other, or one inside `min` or a sum) it stays empty, and a watcher does not re-arm on empty
+    bars: use `within(c, n)` or `not within(c, n)` there.
 - **Limits:** 500 characters, 20 levels of nesting, 200 parts, and a window of 250 bars along any one path (the
   windows inside one another add up). A mistake is shown under the field with its column and what is allowed there.
 - **In a row:** pick **an expression** in a row's left menu. With **is true** the row is the expression alone

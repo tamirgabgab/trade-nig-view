@@ -1,4 +1,4 @@
-"""The ledger's securities and their issuers (RM0, ADR 0215): what the user set for each symbol,
+"""The ledger's securities and their issuers (RM0, ADR 0216): what the user set for each symbol,
 else what the universe suggests (``app.data.issuers``), marked not checked.
 
 A symbol the universe does not know is a share by its currency: shekels Israeli, dollars American,
