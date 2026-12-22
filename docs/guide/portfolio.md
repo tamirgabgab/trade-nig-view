@@ -132,8 +132,10 @@ It is an estimate, not tax advice; **Not computed** lists what it leaves out.
 
 ## Splits
 
-**Check splits** reads Yahoo's splits of each holding since its oldest lot and lists the ones the ledger does not
-have yet. **Add split** opens the form with the split filled in, for you to confirm.
+**Check splits** reads Yahoo's splits of each symbol since its first trade and lists the ones the ledger does not
+have yet. **Add split** opens the form with the split filled in, for you to confirm. A split after you sold everything
+is listed too: it changes no units, but Yahoo's closes before it are in its terms, so without it the days you held the
+security are worth a fraction of what they were (or a multiple, after a reverse split).
 
 ## Value and returns
 
@@ -157,6 +159,57 @@ a worked example: [The real portfolio's returns](learn:portfolio-returns).
 - **Balances**: each balance against the value just before it. In a fund it is **The new value** (the basket's
   estimate is replaced, and the gap is that day's return); in an account with securities it is **A check** that the
   ledger is complete.
+
+## Decisions
+
+The **Decisions** tab asks whether what you chose did better than leaving your money alone, for the account picked in
+**Account** or for every real account. It looks back and is an estimate: it does not say what to buy or sell, and Claude
+does not read it. The formulas, with a worked example: [The real portfolio's returns](learn:portfolio-returns).
+
+![The Decisions tab](img/portfolio-decisions.png)
+
+- **Currency** and **Period** are as in Performance; **Or from** starts on a day of your own instead.
+- **Compare with** is the index: SPY at first; type any symbol and press Enter.
+- **Tax its dividends**: the index's dividends go back into it after the dividend tax of Settings › Planner, for the money
+  of your taxed accounts. Off, all of them go back in.
+- **With the funds**: also the accounts valued by their balances. It is there when you have one and all the accounts are
+  shown.
+
+### The same money elsewhere
+
+Every deposit and withdrawal of yours, on its day, made somewhere else instead. No commission is paid there, so the
+comparison is a little hard on you.
+
+- **The index**: what you have, what you would have, and the gap. **For each ₪1 there** is what you hold for each shekel
+  you would have held. **A year** is how much more, or less, your money made a year than there, for more than a year.
+- **Left untouched**: your securities and cash as they were the day before the period, with nothing bought or sold since.
+  Dividends, splits and account fees still come (the same shekels as yours); a later deposit buys the same mix. With nothing held before the period
+  (since the start, always) it is not computed: the table by year has it.
+- **All sold today, after tax**: for all the accounts since the start. Each side is less the estimated tax of every year up
+  to today's sale. The tax your bank already took is added back on your side, so it is not counted twice.
+
+The chart is the gap by day: above 0 you are ahead.
+
+### Skill or luck
+
+How much of the gap says something about your choices. The first row is the index in the period; the second is the
+portfolio left untouched, on the months of all the years together.
+
+- **A year** is the gap of the time-weighted returns, so the timing of your deposits is not in it. Its sign can differ from
+  the shekels above.
+- **95% range**: while 0 is inside it, the gap **Cannot be told from luck**.
+- **Years to tell**: at this gap and this **Tracking error**, how long until the gap is twice its own error. It is usually
+  long: a gap of 3% a year with an error of 10% needs 44 years.
+- Under 12 full months there is no yearly number, only **Not enough yet**.
+
+### What made the profit
+
+The profit of the Performance tab, line by line: each holding (sold ones too) with its price, the dollar, its dividends
+after tax and its commissions; each fund; the cash with what conversions cost; and the accounts' fees and taxes. The lines
+add up to the profit.
+
+**Year by year** has your return, the index's, and how far ahead of each you were. Every year starts again from what you
+held on its first day, so the years do not add up to the period.
 
 ## A basket for a fund
 

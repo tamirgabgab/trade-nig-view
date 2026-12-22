@@ -25,7 +25,7 @@ from app.data.synthetic import is_placeholder
 from app.data.universe import Universe
 from app.errors import DataUnavailableError
 from app.ledger import performance as perf
-from app.ledger.book import TRADES, Currency
+from app.ledger.book import TRADES, Currency, Txn
 from app.macro.service import MacroService
 from app.models.bars import ts_to_date
 from app.models.symbols import SymbolInfo
@@ -202,7 +202,7 @@ def delete_price(symbol: Symbol, day: Annotated[date, Query()], store: Store) ->
 # Value and returns
 
 
-def _from_bars(service: BarService, info: SymbolInfo) -> perf.Prices | None:
+def from_bars(service: BarService, info: SymbolInfo) -> perf.Prices | None:
     try:
         cached = service.daily(info)
     except DataUnavailableError:
@@ -226,7 +226,7 @@ def _prices_of(
     def price_of(symbol: str) -> perf.Prices | None:
         if symbol not in seen:
             info = universe.resolve(symbol)
-            found = None if info is None else _from_bars(service, info)
+            found = None if info is None else from_bars(service, info)
             rows = typed.get(symbol)
             if found is None and rows:
                 days = np.array([d.toordinal() for d, _ in rows], dtype=np.int64)
@@ -300,6 +300,12 @@ def market(
     return Market(x, _prices_of(service, universe, store, currencies), fx, warnings, known)
 
 
+def days_of(txns: Sequence[Txn]) -> list[date]:
+    """Every day from the first of ``txns`` to today, or to one typed ahead."""
+    typed = [t.day for t in txns]
+    return perf.calendar(min(typed), max([datetime.now(UTC).date(), *typed]))
+
+
 def _gap(a: perf.Anchor) -> float | None:
     return None if abs(a.estimate) <= perf.EMPTY else a.balance / a.estimate - 1.0
 
@@ -342,9 +348,7 @@ def performance(
     )
     if not txns:
         return empty
-    days = perf.calendar(
-        min(t.day for t in txns), max([datetime.now(UTC).date(), *(t.day for t in txns)])
-    )
+    days = days_of(txns)
     m = market(store, universe, service, macro, days)
     x, price_of, warnings = m.x, m.price_of, list(m.warnings)
     parts = perf.together((perf.values(a, txns, days, price_of, x) for a in chosen), len(days))
@@ -354,7 +358,7 @@ def performance(
         return empty
     bench_name, bench = None, None
     info = symbol_info(universe, benchmark) if benchmark else None
-    bench_prices = None if info is None else _from_bars(service, info)  # any symbol (answer 8)
+    bench_prices = None if info is None else from_bars(service, info)  # any symbol (answer 8)
     if benchmark and bench_prices is None:
         warnings.append(f"No bars of the benchmark {benchmark}")
     elif info is not None and bench_prices is not None:

@@ -1,0 +1,202 @@
+"""``/api/ledger/decisions`` (RM7, ADR 0234), on the synthetic E2E prices: AAPL since 2001, SPY
+since 2021 and the dollar's rate since 2015."""
+
+from __future__ import annotations
+
+from typing import Any
+
+import pytest
+from fastapi.testclient import TestClient
+
+from app.errors import DataUnavailableError
+from app.macro.service import CachedSeries, MacroService
+
+
+def account(client: TestClient, name: str, kind: str = "brokerage", currency: str = "USD") -> int:
+    got = client.post(
+        "/api/ledger/accounts", json={"name": name, "currency": currency, "kind": kind}
+    )
+    assert got.status_code == 201, got.text
+    return got.json()["id"]
+
+
+def add(client: TestClient, account_id: int, kind: str, day: str, **fields: Any) -> None:
+    body = {"account_id": account_id, "kind": kind, "day": day, "currency": "USD"}
+    got = client.post("/api/ledger/transactions", json=body | fields)
+    assert got.status_code == 201, got.text
+
+
+def read(client: TestClient, **params: Any) -> dict[str, Any]:
+    got = client.get("/api/ledger/decisions", params=params)
+    assert got.status_code == 200, got.text
+    return got.json()
+
+
+def held(client: TestClient) -> tuple[int, int, int]:
+    """A dollar account that sold AAPL for SPY, an exempt shekel one with a share, and a pension."""
+    usd = account(client, "Broker")
+    ils = account(client, "Bank", "investment_provident_fund", "ILS")
+    fund = account(client, "Pension", "pension", "ILS")
+    add(client, usd, "deposit", "2024-02-05", amount=100_000)
+    add(client, usd, "buy", "2024-02-05", symbol="AAPL", units=300, price=150, fee=7)
+    add(client, usd, "sell", "2025-03-03", symbol="AAPL", units=200, price=160, fee=7)
+    add(client, usd, "buy", "2025-03-03", symbol="SPY", units=50, price=500, fee=7)
+    add(client, usd, "tax", "2025-03-04", amount=400)
+    add(client, ils, "deposit", "2024-06-03", amount=50_000, currency="ILS")
+    add(client, ils, "buy", "2024-06-03", symbol="TEVA.TA", units=10, price=10, currency="ILS")
+    add(client, fund, "balance", "2024-01-31", amount=80_000, currency="ILS")
+    add(client, fund, "deposit", "2024-08-01", amount=5_000, currency="ILS")
+    add(client, fund, "balance", "2025-06-30", amount=95_000, currency="ILS")
+    return usd, ils, fund
+
+
+def test_an_empty_ledger(e2e_client: TestClient) -> None:
+    got = read(e2e_client)
+    assert got["days"] == []
+    assert got["to_index"] is None
+    assert got["evidence_untouched"]["months"] == 0
+    assert e2e_client.get("/api/ledger/decisions?account_id=9").status_code == 404
+
+
+@pytest.mark.parametrize("currency", ["ILS", "USD"])
+def test_the_profit_is_performances_and_the_lines_add_up_to_it(
+    e2e_client: TestClient, currency: str
+) -> None:
+    held(e2e_client)
+    whole = e2e_client.get("/api/ledger/performance", params={"currency": currency}).json()
+    for period, name in (("all", "Since start"), ("ytd", "Year to date"), ("year", "1 year")):
+        got = read(e2e_client, currency=currency, period=period)
+        want = next(p for p in whole["periods"] if p["name"] == name)
+        assert got["profit"] == pytest.approx(want["profit"])
+        assert sum(c["total"] for c in got["contributions"]) == pytest.approx(want["profit"])
+        assert got["days"][0] == want["start"]
+    kinds = {c["kind"] for c in read(e2e_client, currency=currency)["contributions"]}
+    assert kinds == {"holding", "fund", "cash", "costs"}
+
+
+def test_the_index_and_the_portfolio_left_untouched(e2e_client: TestClient) -> None:
+    _, _, fund = held(e2e_client)
+    got = read(e2e_client)
+    assert got["index"] == "SPY"
+    assert got["has_funds"]
+    index = got["to_index"]
+    assert index["ahead"] == pytest.approx(index["mine"] - index["theirs"])
+    assert got["ahead_index"][-1] == pytest.approx(index["ahead"])
+    assert len(got["ahead_index"]) == len(got["days"])
+    assert got["evidence_index"]["months"] >= 24
+    assert got["to_untouched"] is None  # nothing was held before the first day
+    years = {y["year"]: y for y in got["years"]}
+    assert years[2024]["ahead_untouched"] is None
+    assert years[2025]["ahead_untouched"] is not None
+    assert got["evidence_untouched"]["months"] >= 12
+
+    later = read(e2e_client, start="2025-01-01")
+    assert later["days"][0] == "2025-01-01"
+    assert later["ahead_untouched"][-1] == pytest.approx(later["to_untouched"]["ahead"])
+    assert later["after_tax"] is None  # since the start only
+    alone = read(e2e_client, start="2025-01-01", funds=False)
+    assert alone["to_untouched"] == later["to_untouched"]  # the funds are not in it
+    assert alone["to_index"]["mine"] < later["to_index"]["mine"]
+    pension = read(e2e_client, account_id=fund, start="2025-01-01")
+    assert pension["to_untouched"] is None
+    assert [c["kind"] for c in pension["contributions"]] == ["fund"]
+
+
+def test_the_years_shekels_ahead_are_each_years_own(e2e_client: TestClient) -> None:
+    held(e2e_client)
+    last = read(e2e_client)["years"][-1]
+    got = read(e2e_client, start=f"{last['year']}-01-01")
+    assert got["to_index"]["ahead"] == pytest.approx(last["ahead_index"])
+    assert got["to_untouched"]["ahead"] == pytest.approx(last["ahead_untouched"])
+
+
+def test_after_tax(e2e_client: TestClient) -> None:
+    held(e2e_client)
+    got = read(e2e_client)
+    after = got["after_tax"]
+    if_sold = e2e_client.get("/api/ledger/if-sold").json()
+    paid = 400 * 3.6  # near: the rate of the day
+    # The tax of the sale of 2025 is in it too, and the one the bank took is added back.
+    assert after["mine"] + after["my_tax"] == pytest.approx(
+        got["to_index"]["mine"] + paid, rel=0.01
+    )
+    assert after["my_tax"] >= max(if_sold["tax"], 0)
+    assert after["ahead"] == pytest.approx(after["mine"] - after["theirs"])
+    # The switch is of the line before tax: after tax always pays it.
+    gross = read(e2e_client, dividend_tax=False)
+    assert gross["after_tax"] == pytest.approx(after)
+    dollars = read(e2e_client, currency="USD")["after_tax"]
+    assert dollars["mine"] / after["mine"] == pytest.approx(dollars["theirs"] / after["theirs"])
+    assert got["not_modelled"]
+
+
+def test_a_funds_own_tax_is_not_added_back(e2e_client: TestClient) -> None:
+    """Its balances are after it, and its tax is not in the estimate."""
+    held(e2e_client)
+    savings = account(e2e_client, "Savings", "brokerage", "ILS")
+    add(e2e_client, savings, "balance", "2024-03-01", amount=50_000, currency="ILS")
+    before = [read(e2e_client, funds=f)["after_tax"]["mine"] for f in (True, False)]
+    add(e2e_client, savings, "tax", "2025-06-01", amount=5000, currency="ILS")
+    add(e2e_client, savings, "balance", "2025-06-02", amount=50_000, currency="ILS")
+    after = [read(e2e_client, funds=f)["after_tax"]["mine"] for f in (True, False)]
+    assert after == pytest.approx(before)
+
+
+def test_after_tax_says_there_is_no_cpi(
+    e2e_client: TestClient, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    held(e2e_client)
+    get = MacroService.get
+
+    def no_cpi(self: MacroService, series: str) -> CachedSeries:
+        if series == "cpi":
+            raise DataUnavailableError("not here")
+        return get(self, series)
+
+    monkeypatch.setattr(MacroService, "get", no_cpi)
+    assert "No CPI (not here): shekel gains nominal" in read(e2e_client)["warnings"]
+
+
+def test_a_loss_the_exempt_account_bought_too_counts_when_both_are_sold(
+    e2e_client: TestClient,
+) -> None:
+    usd, exempt, _ = held(e2e_client)
+    today = read(e2e_client)["days"][-1]
+    add(e2e_client, usd, "deposit", "2025-03-04", amount=90_000)
+    add(e2e_client, usd, "buy", "2025-03-04", symbol="AAPL", units=100, price=900)
+    got = [read(e2e_client)["after_tax"]["my_tax"]]
+    add(e2e_client, exempt, "buy", today, symbol="AAPL", units=100, price=150)
+    for rule in ("count", "exclude"):
+        doc = e2e_client.get("/api/settings").json()
+        doc["settings"]["portfolio"]["bought_back"] = rule
+        body = {"revision": doc["revision"], "settings": doc["settings"]}
+        assert e2e_client.put("/api/settings", json=body).status_code == 200
+        got.append(read(e2e_client)["after_tax"]["my_tax"])
+    assert got[1:] == pytest.approx(got[:1] * 2)
+
+
+def test_an_empty_year_before_the_index_began(e2e_client: TestClient) -> None:
+    """SPY's bars start in 2021; the account was empty when that year began."""
+    usd = account(e2e_client, "Broker")
+    add(e2e_client, usd, "deposit", "2019-01-07", amount=1000)
+    add(e2e_client, usd, "withdrawal", "2019-03-04", amount=1000)
+    add(e2e_client, usd, "deposit", "2021-11-01", amount=1000)
+    years = {y["year"]: y for y in read(e2e_client)["years"]}
+    assert years[2021]["ahead_index"] is not None
+    assert years[2021]["index"] is None  # not a whole year of it
+    assert years[2022]["index"] is not None
+
+
+def test_an_index_with_no_price_says_so(e2e_client: TestClient) -> None:
+    usd = account(e2e_client, "Broker")
+    add(e2e_client, usd, "deposit", "2019-01-07", amount=1000)
+    got = read(e2e_client)
+    assert got["to_index"] is None
+    assert got["after_tax"] is None
+    assert any("SPY: no price before 2021" in w for w in got["warnings"])
+    assert got["years"][-1]["ahead_index"] is not None
+    none = read(e2e_client, index="NOSUCH")
+    assert none["index"] is None
+    assert "No bars of the index NOSUCH" in none["warnings"]
+    late = e2e_client.get("/api/ledger/decisions?start=2190-01-01")
+    assert late.status_code == 422

@@ -92,6 +92,21 @@ def test_a_split_between_a_buy_and_a_sell_moves_the_units_not_the_cost() -> None
     assert h.cost == pytest.approx(500)
 
 
+def test_a_split_after_everything_was_sold_changes_nothing_and_one_before_any_buy_is_refused() -> (
+    None
+):
+    txns = [
+        t(1, "buy", 0, units=10, amount=1000),
+        t(2, "sell", 3, units=10, amount=1200),
+        t(3, "split", 5, ratio=4),
+        t(4, "buy", 7, units=8, amount=300),
+    ]
+    h = run(txns, _no_rate).holdings[(1, "AAA")]
+    assert (h.units, h.cost) == (8, 300)
+    with pytest.raises(LedgerError, match="before any is held"):
+        run([t(1, "split", 0, ratio=4), t(2, "buy", 1, units=1, amount=1)], _no_rate)
+
+
 def test_a_split_on_a_sells_day_comes_first() -> None:
     txns = [
         t(1, "buy", 0, units=10, amount=100),

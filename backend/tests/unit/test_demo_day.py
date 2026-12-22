@@ -51,6 +51,7 @@ RANKING, UNIVERSE, RELATIONS = "/ranking", "/research-universe", "/relations"
 TRACKED = f"/planner/tracked/{q(SECRET_NAME)}"
 TODAY = f"{TRACKED}/today"
 STRESS = "/ledger/stress?spy_pct=-20"
+DECISIONS = "/ledger/decisions"
 
 
 def _moved(change: float) -> dict[str, Any]:
@@ -697,6 +698,21 @@ def _good() -> dict[str, Any]:
                 "excluded": [{"name": SECRET_NAME, "value": SECRET_AMOUNT}],
             },
         ),
+        DECISIONS: (
+            200,
+            {
+                "days": ["2026-01-05", "2026-01-06"],
+                "contributions": [
+                    {"name": SECRET_SYMBOL, "total": SECRET_AMOUNT},
+                    {"name": SECRET_NAME, "total": -100.0},
+                ],
+                "to_index": {"mine": SECRET_AMOUNT, "theirs": 50.0},
+                "ahead_index": [0.0, SECRET_AMOUNT - 50.0],
+                "evidence_index": {"months": 24, "low": -0.1, "high": 0.2, "told": False},
+                "years": [{"year": 2026}],
+                "after_tax": None,
+            },
+        ),
         "/ledger/health": (200, {"issues": [{"kind": "no_price", "symbol": SECRET_SYMBOL}]}),
         "/ledger/tax-papers": (
             200,
@@ -752,7 +768,12 @@ def _good() -> dict[str, Any]:
         "/planner/withdraw/model-risk": (200, _model_risk()),
         "/ledger/performance?benchmark=": (
             200,
-            {"days": ["2024-01-02"], "benchmark": None, "benchmark_growth": []},
+            {
+                "days": ["2024-01-02"],
+                "benchmark": None,
+                "benchmark_growth": [],
+                "periods": [{"name": "Since start", "profit": SECRET_AMOUNT - 100.0}],
+            },
         ),
         "/ledger/performance?benchmark=QQQ": (
             200,
@@ -1229,6 +1250,12 @@ CASES: list[tuple[str, Change, str, str]] = [
     ("1839 [RM5]", _set(STRESS, "episodes", 1, "played", "low", to=-0.05), "FAIL", "us-2022: its"),
     ("1839 [RM5]", _set(STRESS, "hedge", "least", to=0.16), "FAIL", "than none or all"),
     ("1839 [RM5]", _set(STRESS, "hedge", to=None), "PASS", "1 left out"),
+    ("1854 [RM7]", _set(DECISIONS, "days", to=[]), "SKIP", "nothing to compare"),
+    ("1854 [RM7]", _set(DECISIONS, "to_index", to=None), "SKIP", "SPY has no price"),
+    ("1854 [RM7]", _set(DECISIONS, "contributions", 1, "total", to=0.0), "FAIL", "to the profit"),
+    ("1854 [RM7]", _set(DECISIONS, "ahead_index", 1, to=0.0), "FAIL", "the table's gap"),
+    ("1854 [RM7]", _set(DECISIONS, "evidence_index", "told", to=True), "FAIL", "luck and"),
+    ("1854 [RM7]", _set(DECISIONS, "evidence_index", "months", to=3), "PASS", "3 full months"),
     (
         "1724 [LK5]",
         _set("/sectors/rotation", "points", 0, "trail", 0, "x", to=101.1),

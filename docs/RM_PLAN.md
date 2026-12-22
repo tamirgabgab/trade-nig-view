@@ -1,7 +1,7 @@
 # Phase RM — Real money: decisions on the real portfolio
 
 - Status: **approved 2026-12-21, all 12 rounds** (`ROADMAP.md`). RM0 (ADR 0216), RM1 (ADR 0218), RM2 (ADR
-  0222), RM3 (ADR 0225), RM4 (ADR 0228) and RM5 (ADR 0232) are done; the next is RM7, then RM6. Each round asks its questions
+  0222), RM3 (ADR 0225), RM4 (ADR 0228), RM5 (ADR 0232) and RM7 (ADR 0234) are done; the next is RM6. Each round asks its questions
   first.
 - Asked for by the user on 2026-12-21: more research on the proposals recommended the same day (the sale simulator, the
   portfolio's alerts, its stress tests, whether the decisions added value, the tax facts), a full list of additions,
@@ -185,6 +185,51 @@ board. They meet in one place: RM4's "speak once, re-arm inside a band" is LK7's
 Decided without a question: the relations are read on overlapping months (21 weekdays), not on days. Tel Aviv closes
 before New York opens, so on daily returns a Tel Aviv fund of the S&P 500 has a beta of 0.17 to SPY in shekels, and
 on months 0.91 (measured 2020 to 2026). No Claude tool reads the new tab.
+
+## Answers (2026-12-22, before RM7)
+1. **The index:** SPY, with a field for any other symbol; each deposit buys it on its day at that day's dollar.
+2. **The dividend tax:** the index pays 25% of its dividends too, with a switch to gross. Measured on SPY: 277% in ten
+   years gross, 263% after the tax.
+3. **Money put in after the frozen portfolio's start** buys the frozen mix, and a withdrawal sells it.
+4. **The frozen portfolio's start:** the period chosen (the year's start, a year ago, a date typed), and a table by
+   calendar year, each frozen on its 1 January.
+5. **Where:** a new tab, Decisions.
+6. **After tax:** one more row, if everything were sold today: RM1's tax on the user's side, the same rules on the
+   index's purchases. Only since the start.
+7. **Evidence:** the yearly gap with its 95% interval, whether it can be told from luck and the years it would take;
+   under 12 full months only the shekels, and "not enough yet".
+8. **Funds** (study, provident, pension): in, so that the contributions add up to Performance's profit, with a switch.
+
+Decided without a question (the design, reviewed before any code):
+- **Contributions** come first and stand on one valuation: the loop that values an account (`performance.securities`) also
+  gives each holding's days. A holding made its change of value less the money put into it, at each day's rate, split into
+  the price, the dollar (by the trade's currency, as Performance), the dividends after tax and the commissions; then each
+  fund, the cash with the conversions, and the accounts' fees and taxes. They add up to `Period.profit` exactly.
+- **The same money in the index:** each account's flows $f_t$ (Performance's own) buy it at the day's close,
+  $M_e = V_{s-1} I_e / I_{s-1} + \sum f_t I_e / I_t$; ahead is $V_e - M_e$, with KS-PME (what is held for each shekel there)
+  and direct alpha (`xirr` of the carried flows, for more than a year). The index's dividends go back in after Settings ›
+  Planner's dividend tax, $r = r_{close} + (1 - \tau)(r_{adj} - r_{close})$, for the money of the taxed accounts; the exempt
+  ones' and the funds' grows gross. No commissions. The day withdrawals emptied it is said.
+- **The frozen portfolio** pools the accounts of securities (a transfer between two nets to 0, an account opened later has
+  a mix to buy) and leaves the funds out: they are the same on both sides. It is played by the same valuation as a ledger of
+  its own: the lots and the cash of the day before, the ledger's later splits and account fees, and its dividends: the
+  ledger's own, in proportion to the units frozen, and the bars' (after tax) only while the ledger no longer holds the
+  security. The `tax` rows are left out: they are the tax of sales it never made. A period with no trade and no flow has a
+  gap of exactly 0. Nothing held at the start: not computed, and said (so never since the start).
+- **Evidence** is on the gap of the time-weighted returns, which may differ in sign from the shekels ahead (they count the
+  timing), and is labelled so. Full calendar months with money in them (Tel Aviv and New York do not close together,
+  RM5): $a = 12\,\bar d$, $\tau = \sqrt{12}\,s_d$, the interval $a \pm t_{n-1}\,\tau/\sqrt{n/12}$, the years $(2\tau/a)^2$. Against the
+  index over the period; against the frozen portfolio over the months of every year of the table.
+- **After tax**, only for all the accounts since the start: each side sold today with no commission, less the tax of every
+  sale up to it. On the user's side the `tax` rows are added back and every year's estimated tax is taken off, so a tax
+  not paid yet counts. The index's purchases, reinvested dividends and withdrawals are played by `book.run` and taxed by
+  `ledger.tax` with the same rates, loss rules, carried loss and yearly income; its lots' value must equal the formula's.
+  Buying back near a loss is only the user's.
+- No schema change of `app.db`. No Claude tool reads the tab.
+
+Found while planning, and fixed first: a split after everything was sold could not be entered, so Performance valued the
+days the security was held in the split's terms (a tenth of its value for a 10:1 split). It is entered now, and
+**Check splits** and the ledger's health ask for it.
 
 ## The arithmetic each round pins to a golden model
 - **The sale's tax (RM1, RM2):** with $Y$ the year's settled tax (`tax.years`), $\text{tax}(s) = Y(\text{year} + s) -

@@ -171,6 +171,7 @@ class Desk:
     ) -> None:
         self.today = Today(store, universe, service, macro)
         ix, self.no_index = indexes(macro, self.today.market, settings.portfolio.tax_base)
+        self.indexes = ix
         self.ground = taxed(self.today, store, settings, ix)
         self.base = self.ground.base
         self.day = self.today.day

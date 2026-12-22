@@ -112,3 +112,29 @@ export async function seedPapers(page: Page): Promise<{ abroad: number; bank: nu
   }
   return { abroad, bank };
 }
+
+/** Two years of AAPL, then most of it sold for MSFT (at the test data's closes), a later deposit, and a study fund valued by its
+ *  balances (RM7). */
+export async function seedDecisions(page: Page): Promise<void> {
+  const open = async (name: string, kind: string) => {
+    const made = await page.request.post('/api/ledger/accounts', {
+      data: { name, currency: 'ILS', kind },
+    });
+    return ((await made.json()) as { id: number }).id;
+  };
+  const usd = { account_id: await open('Main', 'brokerage'), currency: 'USD' };
+  const fund = { account_id: await open('Study fund', 'study_fund'), currency: 'ILS' };
+  for (const row of [
+    { ...usd, kind: 'deposit', day: '2023-02-06', amount: 60_000 },
+    { ...usd, kind: 'buy', day: '2023-02-06', symbol: 'AAPL', units: 2000, price: 20.57, fee: 9 },
+    { ...fund, kind: 'balance', day: '2023-02-06', amount: 50_000 },
+    { ...usd, kind: 'dividend', day: '2024-02-15', symbol: 'AAPL', amount: 480, tax: 120 },
+    { ...usd, kind: 'sell', day: '2025-04-07', symbol: 'AAPL', units: 1200, price: 23.27, fee: 9 },
+    { ...usd, kind: 'buy', day: '2025-04-07', symbol: 'MSFT', units: 60, price: 461.95, fee: 9 },
+    { ...usd, kind: 'deposit', day: '2025-06-02', amount: 10_000 },
+    { ...fund, kind: 'balance', day: '2025-12-31', amount: 61_000 },
+  ]) {
+    const saved = await page.request.post('/api/ledger/transactions', { data: row });
+    if (!saved.ok()) throw new Error(await saved.text());
+  }
+}

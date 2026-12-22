@@ -586,7 +586,7 @@ async function walkPortfolio(page: Page, collect: Collect): Promise<void> {
     await region.getByText(/things? to fix\.|Nothing to fix\./).waitFor(); // RM4
     await region.getByRole('button', { name: 'Check splits' }).click();
     await region
-      .getByText(/No split since|DATA_PROVIDERS|Yahoo/)
+      .getByText(/No split is missing|DATA_PROVIDERS|Yahoo/)
       .first()
       .waitFor();
     await collect('Portfolio');
@@ -624,6 +624,25 @@ async function walkPortfolio(page: Page, collect: Collect): Promise<void> {
     await region.getByRole('tab', { name: 'Performance' }).click();
     await region.getByRole('table', { name: 'Returns by period' }).waitFor();
     await collect('Portfolio: performance');
+    // RM7: every account, with a fund of balances.
+    const accounts = page.request.get('/api/ledger/accounts');
+    const pension = ((await (await accounts).json()) as { id: number; name: string }[]).find(
+      (a) => a.name === 'Pension',
+    );
+    await page.request.post('/api/ledger/transactions', {
+      data: {
+        account_id: pension?.id,
+        kind: 'balance',
+        currency: 'ILS',
+        amount: 9000,
+        day: '2026-01-05',
+      },
+    });
+    await shown.selectOption({ index: 0 });
+    await region.getByRole('tab', { name: 'Decisions' }).click();
+    await region.getByRole('checkbox', { name: 'With the funds' }).waitFor();
+    await collect('Portfolio: decisions');
+    await shown.selectOption({ label: 'Brokerage (Brokerage, ILS)' });
     // XY14 and XY15: an account's fees and tax, the allocation with targets and a plan, the
     // targets dialog, the risk and the income and tax by year.
     await region.getByRole('button', { name: 'Fees & tax' }).click();
@@ -992,15 +1011,18 @@ async function walkPlanner(page: Page, collect: Collect): Promise<void> {
   }
   await side('Market');
   // XY16: the start from the real portfolio's dialog, with an account to pick (walkPortfolio
-  // cleared its own).
+  // cleared its own: the page may hold that empty ledger for a minute, so it opens again).
   await seedLedger(page);
   try {
-    await planner
-      .getByRole('button', { name: 'Start from my portfolio' })
-      .filter({ visible: true })
-      .click();
     const start = page.getByRole('dialog', { name: 'Start from my portfolio' });
-    await start.getByRole('checkbox', { name: 'Brokerage' }).waitFor();
+    await expect(async () => {
+      await page.keyboard.press('Escape');
+      await planner
+        .getByRole('button', { name: 'Start from my portfolio' })
+        .filter({ visible: true })
+        .click();
+      await start.getByRole('checkbox', { name: 'Brokerage' }).waitFor({ timeout: 5_000 });
+    }).toPass({ timeout: 90_000 });
     await collect('Planner: start from my portfolio');
     await page.keyboard.press('Escape');
   } finally {

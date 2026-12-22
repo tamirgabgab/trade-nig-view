@@ -15,7 +15,14 @@ import {
 } from './fixtures.ts';
 import { TRADE } from './followUpTrade.ts';
 import { foldOf, GATE, LANES, measure, undo, WATCHER } from './guideWalk.ts';
-import { LEDGER_CSV, seedLedger, seedPapers, seedYearEnd, taxYear } from './ledgerSeed.ts';
+import {
+  LEDGER_CSV,
+  seedLedger,
+  seedDecisions,
+  seedPapers,
+  seedYearEnd,
+  taxYear,
+} from './ledgerSeed.ts';
 import { stubLessons } from './lessonsStub.ts';
 
 /**
@@ -527,6 +534,14 @@ test('the portfolio and a CSV import', async ({ page }) => {
     await page.mouse.move(0, 0);
     await page.setViewportSize({ width: 1280, height: 1100 }); // the whole section in one picture
     await papers.screenshot(shot('portfolio-tax-papers'));
+    // RM7: the same money elsewhere, on a portfolio of three years.
+    await clearLedger(page);
+    await seedDecisions(page);
+    await page.reload();
+    await region.getByRole('tab', { name: 'Decisions' }).click();
+    await region.getByRole('table', { name: 'Year by year' }).waitFor();
+    await page.mouse.move(0, 0);
+    await page.screenshot(shot('portfolio-decisions'));
   } finally {
     await clearLedger(page);
   }

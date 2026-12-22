@@ -2,7 +2,7 @@ import { expect, test, type Locator } from '@playwright/test';
 
 import { demoStep, saveDemo } from './demo.ts';
 import { clearLedger, freshStart, openTab } from './fixtures.ts';
-import { seedPapers, taxYear } from './ledgerSeed.ts';
+import { seedDecisions, seedPapers, taxYear } from './ledgerSeed.ts';
 
 /**
  * Phase RM's demo on the E2E data (docs/RM_PLAN.md), a test per round. `scripts/demo-videos RM`
@@ -744,6 +744,103 @@ test('stress: past episodes, shocks, stand-ins and hedging the dollar (RM5)', as
         await teva.getByRole('button', { name: /^Change the stand-in/ }).click();
         await dialog.getByRole('button', { name: 'Use the suggestion' }).click();
         await expect(teva).toContainText('Suggested');
+      },
+    );
+  } finally {
+    await clearLedger(page); // the e2e backend is shared
+  }
+});
+
+test('decisions: the same money in SPY, left untouched, after tax, and skill or luck (RM7)', async ({
+  page,
+}) => {
+  await freshStart(page);
+  await clearLedger(page);
+  await seedDecisions(page);
+  try {
+    await page.reload();
+    await openTab(page, 'Portfolio');
+    const region = page.getByRole('region', { name: 'Portfolio', exact: true });
+    const same = region.getByRole('table', { name: 'The same money elsewhere' });
+    const luck = region.getByRole('table', { name: 'Skill or luck' });
+
+    await demoStep(
+      page,
+      '1849',
+      'Every deposit of yours made in SPY instead: what you have, what you would have, the gap',
+      async () => {
+        await region.getByRole('tab', { name: 'Decisions' }).click();
+        await expect(same.getByRole('row', { name: /^SPY ₪/ })).toContainText(/₪.*₪.*₪.*%/);
+        await expect(same.getByRole('row', { name: /^Left untouched/ })).toContainText(
+          'Not computed', // nothing was held before the first day
+        );
+        await expect(same.getByRole('row', { name: /after tax/ })).toContainText('₪');
+      },
+    );
+
+    await demoStep(
+      page,
+      '1850',
+      'From the first day of 2025: against the portfolio nobody touched since',
+      async () => {
+        await region.getByRole('textbox', { name: 'Or from' }).fill('01/01/2025');
+        await page.keyboard.press('Enter');
+        await expect(
+          same.getByRole('row', { name: /^Left untouched since 01\/01\/2025/ }),
+        ).toContainText(/₪.*₪.*₪.*%/);
+        await region.getByRole('figure', { name: /than untouched/ }).scrollIntoViewIfNeeded();
+      },
+    );
+
+    await demoStep(
+      page,
+      '1851',
+      'Skill or luck: the gap a year, its range, and the years it takes to tell',
+      async () => {
+        await region.getByRole('radio', { name: 'Since start' }).click();
+        await expect(region.getByRole('textbox', { name: 'Or from' })).toHaveValue('');
+        await luck.scrollIntoViewIfNeeded();
+        await expect(luck.getByRole('row', { name: /^SPY/ })).toContainText(/%.* to .*%/);
+        await expect(luck.getByRole('row', { name: /^Left untouched/ })).toContainText(/luck/);
+        // A few months say nothing a year.
+        await region.getByRole('radio', { name: 'Year to date' }).click();
+        await expect(luck.getByRole('row', { name: /^SPY/ })).toContainText('Not enough yet');
+      },
+    );
+
+    await demoStep(
+      page,
+      '1852',
+      'What made the profit: each holding, its price, the dollar, its dividends and its costs',
+      async () => {
+        await region.getByRole('radio', { name: 'Since start' }).click();
+        const made = region.getByRole('table', { name: 'What made the profit' });
+        await made.scrollIntoViewIfNeeded();
+        await expect(made.getByRole('row', { name: /^AAPL/ })).toContainText('₪');
+        await expect(made.getByRole('row', { name: /^Study fund/ })).toContainText('₪');
+        await expect(
+          made.getByRole('row', { name: /^The period’s profit|^The period's profit/ }),
+        ).toContainText('₪');
+      },
+    );
+
+    await demoStep(
+      page,
+      '1853',
+      'Year by year, another index, gross dividends, and the securities without the funds',
+      async () => {
+        const years = region.getByRole('table', { name: 'Year by year' });
+        await years.scrollIntoViewIfNeeded();
+        await expect(years.getByRole('row', { name: /^2023/ })).toContainText('—');
+        await expect(years.getByRole('row', { name: /^2025/ })).toContainText(/₪.*₪/);
+        const before = await same.getByRole('row', { name: /^SPY ₪/ }).textContent();
+        await region.getByRole('checkbox', { name: 'With the funds' }).uncheck();
+        await expect(same.getByRole('row', { name: /^SPY ₪/ })).not.toHaveText(before ?? '');
+        await region.getByRole('checkbox', { name: 'Tax its dividends' }).uncheck();
+        const index = region.getByRole('textbox', { name: 'Compare with' });
+        await index.fill('AAPL');
+        await index.press('Enter');
+        await expect(same.getByRole('row', { name: /^AAPL ₪/ })).toBeVisible();
       },
     );
   } finally {

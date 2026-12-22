@@ -285,10 +285,15 @@ interface StressAsked {
   end?: string | undefined;
 }
 
-export const useLedgerStress = (asked: StressAsked) => {
+/** The fields asked for, the undefined ones left out. */
+const queryOf = (asked: object) => {
   const params = new URLSearchParams();
   for (const [k, v] of Object.entries(asked)) if (v !== undefined) params.set(k, String(v));
-  const query = params.toString();
+  return params.toString();
+};
+
+export const useLedgerStress = (asked: StressAsked) => {
+  const query = queryOf(asked);
   return useQuery({
     queryKey: [...LEDGER_KEY, 'stress', query],
     queryFn: get(`/stress?${query}`, (b) => checked(b, 'episodes', 'stress') as LedgerStress),
@@ -302,6 +307,34 @@ export const useSaveStandIn = () =>
     const path = `/ledger/stand-ins/${encodeURIComponent(symbol)}`;
     return body === null ? apiDelete(path) : apiPut(path, body, () => undefined);
   });
+
+/* RM7 (ADR 0234): what made the profit, and the same money in an index and left untouched. */
+export type LedgerDecisions = Schemas['LedgerDecisions'];
+interface DecisionsAsked {
+  account_id?: number | undefined;
+  currency: LedgerCurrency;
+  index: string;
+  dividend_tax: boolean;
+  funds: boolean;
+  period: 'all' | 'ytd' | 'year';
+  /** In place of the period. */
+  start?: string | undefined;
+}
+
+export const useLedgerDecisions = (asked: DecisionsAsked, settings: unknown) => {
+  const query = queryOf(asked);
+  const whose = `${asked.currency} ${String(asked.account_id)}`;
+  return useQuery({
+    queryKey: [...LEDGER_KEY, 'decisions', whose, query, settings],
+    queryFn: withSettings(
+      `/decisions?${query}`,
+      (b) => checked(b, 'years', 'decisions') as LedgerDecisions,
+    ),
+    // The last answer stays while the next one comes, but never under another currency or account.
+    placeholderData: (last: LedgerDecisions | undefined, before) =>
+      before?.queryKey.includes(whose) === true ? last : undefined,
+  });
+};
 
 /* RM4 (ADR 0228): the ledger's health, and the daily check run now. */
 export type LedgerIssue = Schemas['LedgerIssue'];

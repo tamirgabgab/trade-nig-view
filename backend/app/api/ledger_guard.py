@@ -344,7 +344,7 @@ def read(
     if not today.txns:
         return None
     s, now = settings.portfolio, Today(store, universe, service, macro)
-    fresh, _ = yahoo_splits(universe, service, book.run(now.txns, lambda _: None))
+    fresh, _ = yahoo_splits(universe, service, now.txns)
     splits = {**splits, **fresh}
     values = _numbers(today, store, _risk(today, settings), _us_assets(today, store))
     dollars = any("USD" in dict(p.groups["currency"]) for p in today.lines)

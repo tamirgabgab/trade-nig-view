@@ -1073,6 +1073,32 @@ def _stress(api: Api) -> str:
     )
 
 
+def _decisions(api: Api) -> str:
+    """The Decisions tab's lines add up to the Performance tab's profit, its gaps to their sides."""
+    got = private(api, "/ledger/decisions", "The Decisions tab")
+    if not got["days"]:
+        raise Skip("the ledger is empty: nothing to compare")
+    periods = private(api, "/ledger/performance?benchmark=", "The Performance tab")["periods"]
+    profit = next(p["profit"] for p in periods if p["name"] == "Since start")
+    made = sum(c["total"] for c in got["contributions"])
+    need(math.isclose(made, profit, abs_tol=AGORA), "the lines do not add up to the profit")
+    if (same := got["to_index"]) is None:
+        raise Skip("the lines add up to the profit; SPY has no price here from the first day")
+    ahead = got["ahead_index"][-1]
+    need(
+        math.isclose(same["mine"] - same["theirs"], ahead, abs_tol=AGORA),
+        "the chart does not end at the table's gap",
+    )
+    evidence = got["evidence_index"]
+    told = (evidence["low"] or 0.0) > 0 or (evidence["high"] or 0.0) < 0
+    need(evidence["told"] == told, "luck and the 95% range do not agree")
+    return (
+        f"{len(got['contributions'])} lines add up to the profit; {evidence['months']} full months "
+        f"against SPY; {len(got['years'])} years, after tax "
+        f"{'computed' if got['after_tax'] else 'not computed'}"
+    )
+
+
 def _tracked_plans(api: Api) -> str:
     plans = private(api, "/planner/tracked", "your tracked plans")["plans"]
     if not plans:
@@ -1500,6 +1526,9 @@ CHECKS: list[Check] = [
     Check("1825 [LK11]", "a latch and the high since a cross on AAPL against a loop", _memory),
     Check("1839 [RM5]", "the Stress tab: episodes, a shock and the hedge", _stress),
     Check("1846 [LK12]", "the Schematic against the board and the lanes", _schematic),
+    Check(
+        "1854 [RM7]", "the Decisions tab: the profit's lines and the same money in SPY", _decisions
+    ),
 ]
 
 
