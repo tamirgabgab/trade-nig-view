@@ -97,7 +97,7 @@ The background picture of **My image** stays in this browser only (it is large).
   **Regime**, the Market Regime indicator's tint behind the bars at its defaults: blue where the variance-ratio
   test finds a trend, orange where it finds mean reversion, nothing where it finds no evidence. It follows the
   bars' time axis on every chart of a grid, has no legend line, stops at a replay's cursor, and is not drawn
-  while Regime is on the chart as an indicator (one tint, not two).
+  while the Regime indicator is shown on the chart (one tint, not two; hidden, it gives the tint back).
 
   ![Settings › Appearance › Chart background](img/settings-backdrops.png)
 - **Symbol watermark:** the symbol and interval written large behind the bars (not on a grid's small charts). A

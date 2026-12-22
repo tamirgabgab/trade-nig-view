@@ -83,7 +83,7 @@ function Tile({ kind }: { kind: Backdrop }) {
             </>
           ))}
         {STILLS[kind] !== undefined && <span className={STILLS[kind]} />}
-        {kind === 'ticker' && <span className={styles.ticker}>AAPL SPY NVDA MSFT BTC</span>}
+        {kind === 'ticker' && <span className={styles.ticker}>AAPL SPY</span>}
       </span>
       <span className={styles.marks}>
         <span className={dialog.candle} data-dir="up" />

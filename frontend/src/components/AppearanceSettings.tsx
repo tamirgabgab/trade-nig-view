@@ -265,7 +265,7 @@ export function AppearanceSettings() {
       {settings.backdrop === 'regime' && (
         <p className={styles.hint}>
           Trend in blue, mean reversion in orange, by the variance-ratio test at 5%; nothing where
-          the test finds no evidence. Not drawn while Regime is on the chart as an indicator.
+          the test finds no evidence. Not drawn while the Regime indicator is shown on the chart.
         </p>
       )}
       {settings.backdrop === 'image' && (
