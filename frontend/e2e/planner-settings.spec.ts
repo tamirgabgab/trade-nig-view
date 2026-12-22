@@ -91,18 +91,23 @@ test('the alert timings and the news marks are kept in Settings › Day trading'
   await expect.poll(async () => (await saved(page)).settings.day_trading.news.marks).toBe(true);
 });
 
-test('at 375 px, Comfortable and 140% text, Planner fits: nothing sticks out', async ({ page }) => {
+test('at 375 px, Comfortable and 140% text, Planner and Tax fit: nothing sticks out', async ({
+  page,
+}) => {
   const look = await section(page, 'Appearance');
   await look.getByRole('combobox', { name: 'Density' }).selectOption('comfortable');
   await look.getByLabel('Text size').selectOption('1.4');
   await page.setViewportSize({ width: 375, height: 740 });
-  await look.getByRole('tab', { name: 'Planner' }).click();
-  await expect(look.getByRole('tab', { name: 'Planner' })).toHaveAttribute('aria-selected', 'true');
   const outside = () =>
     look.evaluate((dialog) =>
       [...dialog.querySelectorAll('select, input, button, label, p, legend')]
         .filter((el) => el.getBoundingClientRect().right > window.innerWidth + 1)
         .map((el) => `${el.tagName} ${el.textContent}`),
     );
-  await expect.poll(outside).toEqual([]);
+  for (const name of ['Planner', 'Tax']) {
+    const tab = look.getByRole('tab', { name, exact: true });
+    await tab.click();
+    await expect(tab).toHaveAttribute('aria-selected', 'true');
+    await expect.poll(outside).toEqual([]);
+  }
 });

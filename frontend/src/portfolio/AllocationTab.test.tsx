@@ -368,7 +368,7 @@ test('a security is set by its row, a change on top of the last, and Confirm all
       Promise.resolve(Response.json({ ...empty, securities, losses: LOSS_MODES.lenient })),
     '/api/ledger/securities': async (url, init) => {
       record(url, init);
-      const body = JSON.parse(String(init?.body)) as Record<string, object>;
+      const body = JSON.parse(init?.body as string) as Record<string, object>;
       await waited;
       securities = securities.map((s) => ({ ...s, ...body[s.symbol] }));
       return new Response(null, { status: 204 });

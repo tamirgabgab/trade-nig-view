@@ -426,6 +426,9 @@ test('the portfolio and a CSV import', async ({ page }) => {
     await region.getByRole('form', { name: 'Loss carried from before the ledger' }).waitFor();
     await page.mouse.move(0, 0);
     await page.screenshot(shot('portfolio-income'));
+    await region
+      .getByRole('region', { name: 'Securities and their issuers' })
+      .screenshot(shot('portfolio-securities'));
     await region.getByRole('tab', { name: 'Net worth' }).click();
     await region.getByRole('table', { name: 'Net worth today' }).waitFor();
     await page.mouse.move(0, 0);
@@ -534,6 +537,9 @@ test('the chart', async ({ page }) => {
   // Settings › Portfolio (XY14, XY15).
   await page.getByRole('tab', { name: 'Portfolio', exact: true }).click();
   await page.getByRole('dialog', { name: 'Settings' }).screenshot(shot('settings-portfolio'));
+  // Settings › Tax (RM0).
+  await page.getByRole('tab', { name: 'Tax', exact: true }).click();
+  await page.getByRole('dialog', { name: 'Settings' }).screenshot(shot('settings-tax'));
   // Settings › Day trading: every DT round's defaults (DT16).
   await page.getByRole('tab', { name: 'Day trading', exact: true }).click();
   await page.getByRole('dialog', { name: 'Settings' }).screenshot(shot('settings-day-trading'));

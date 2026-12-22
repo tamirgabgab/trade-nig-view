@@ -469,7 +469,9 @@ PORTFOLIO: dict[str, Tool] = {
         Tool(
             "portfolio_income",
             "The real portfolio's dividends received by month, the announced ones on today's "
-            "units, and the estimated capital-gains tax by year with the losses set off.",
+            "units, and the estimated capital-gains tax by year: what a loss is set against is "
+            "`losses` (Settings > Tax), and what each security is to the tax is `securities` "
+            "(`checked` false: the app's suggestion).",
             NoParams,
             "GET /ledger/income",
             fixed={"fetch": "false"},  # a read starts no download of the held symbols
