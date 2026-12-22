@@ -265,10 +265,18 @@ def bars_short(v: Int8Array, bars: int) -> int | None:
 
 def fell_short(v: Int8Array, bars: int) -> list[tuple[int, int]]:
     """The true runs of ``v`` that ended before ``bars``: (the first bar after it, its bars). Told
-    on the bar that ended it, not on its first: bar ``t`` reads bars up to ``t`` only."""
+    on the bar that ended it, not on its first: bar ``t`` reads bars up to ``t`` only. A run that
+    began while the rule still held (an undecided bar cut it) is no new edge: not told."""
     edges = np.diff(np.concatenate(([0], v == TRUE, [0])).astype(np.int8))
     runs = zip(np.flatnonzero(edges == 1), np.flatnonzero(edges == -1), strict=True)
-    return [(int(end), int(end - at)) for at, end in runs if end - at < bars and end < len(v)]
+    h = holding(v, bars)
+    decided = np.maximum.accumulate(np.where(h == UNDECIDED, -1, np.arange(len(h))))
+    met = (decided >= 0) & (h[decided] == TRUE)  # as :func:`step` keeps it
+    return [
+        (int(end), int(end - at))
+        for at, end in runs
+        if end - at < bars and end < len(v) and not (at > 0 and met[at - 1])
+    ]
 
 
 def step(

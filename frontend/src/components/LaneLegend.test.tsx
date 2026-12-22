@@ -1,3 +1,4 @@
+import type { QueryClient } from '@tanstack/react-query';
 import { act, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 
@@ -57,7 +58,7 @@ const LANES = {
   marks: [{ at: 1, kind: 'swallowed', text: 'Not fired: re-arm, 1 of 3 false bars in a row' }],
 } satisfies Lanes;
 
-const asked: { toggled: number[]; symbol: string; start: number; end: number }[] = [];
+const asked: { toggled: number[]; skip: number; symbol: string; start: number; end: number }[] = [];
 
 function stub(lanes: Lanes = LANES, alerts: unknown[] = [WATCHER]) {
   asked.length = 0;
@@ -80,10 +81,12 @@ function stub(lanes: Lanes = LANES, alerts: unknown[] = [WATCHER]) {
   });
 }
 
+let client: QueryClient;
+
 /** The chart with the watcher's lanes open and its pane laid out. */
 async function analyzer() {
   useLaneStore.getState().open({ kind: 'watcher', alertId: 'w1' });
-  renderWithQuery(<ChartArea />);
+  ({ client } = renderWithQuery(<ChartArea />));
   await waitFor(() => {
     expect(liveEngine().lines.some((l) => l.group === 'lanes')).toBe(true);
   });
@@ -117,7 +120,7 @@ describe('the Logic analyzer (LK9)', () => {
       expect(rows(region)).toEqual(['1Rule', '1any of', '0RSI 14 < 45(56.20 / 45.00)']);
     });
     expect(region).toHaveTextContent('Dip1D bars, adjusted▲ in the log');
-    expect(region).toHaveTextContent('+ 3 more lanes: fold a group');
+    expect(region).toHaveTextContent('+ 3 more lanes');
     expect(asked[0]).toMatchObject({ symbol: 'AAPL', toggled: [] });
     expect(liveEngine().lanes).toEqual({
       lanes: ['011', '011', '-10'],
@@ -149,6 +152,37 @@ describe('the Logic analyzer (LK9)', () => {
     expect(screen.queryByRole('region', { name: 'Logic analyzer' })).not.toBeInTheDocument();
     expect(liveEngine().lanes).toBeNull();
     expect(liveEngine().lines).toEqual([]);
+  });
+
+  it('shows the lanes past the twelve in turns, the rule’s first', async () => {
+    stub();
+    const user = userEvent.setup();
+    const region = await analyzer();
+    await user.click(await within(region).findByRole('button', { name: '+ 3 more lanes' }));
+    await waitFor(() => {
+      expect(asked.at(-1)?.skip).toBe(2); // past the two shown after the rule's
+    });
+    stub({ ...LANES, more: 0 }); // the last ones
+    act(() => {
+      useLaneStore.getState().setSkip(4);
+    });
+    await user.click(
+      await within(region).findByRole('button', { name: 'Back to the first lanes' }),
+    );
+    expect(useLaneStore.getState().skip).toBe(0);
+  });
+
+  it('keeps the lanes when a refresh fails', async () => {
+    stub();
+    const region = await analyzer();
+    await waitFor(() => {
+      expect(rows(region)).toHaveLength(3);
+    });
+    stubApi({ '/api/lanes': { status: 500, body: { detail: 'down' } } });
+    await act(() => client.refetchQueries({ queryKey: ['lanes'] }));
+    const [query] = client.getQueryCache().findAll({ queryKey: ['lanes'], type: 'active' });
+    expect(query?.state.status).toBe('error');
+    expect(rows(region)).toHaveLength(3);
   });
 
   it('on another interval says so and offers the watcher’s', async () => {
@@ -224,5 +258,12 @@ describe('the Logic analyzer (LK9)', () => {
     expect(useUiStore.getState().view).toBe('chart');
     openWatcherLanes('w1', '1h', 'TSLA');
     expect(useChartStore.getState().symbol).toBe('TSLA');
+    // A replay locks the interval: it stays on the same one, and ends for another.
+    useReplayStore.setState({ mode: 'on', symbol: 'TSLA' });
+    openWatcherLanes('w1', '1h', 'TSLA');
+    expect(useReplayStore.getState().mode).toBe('on');
+    openWatcherLanes('w1', '1D', 'TSLA');
+    expect(useReplayStore.getState().mode).toBe('off');
+    expect(useChartStore.getState().interval).toBe('1D');
   });
 });

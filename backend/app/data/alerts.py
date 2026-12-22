@@ -1662,21 +1662,10 @@ class AlertService:
         )
         key = (symbol, interval, rule.adjusted, extended, limit)
         member = self._members.get(symbol) if rule.scope.research else None
-        if member is not None:  # the research universe's own bars, kept apart from the chart's
+        if member is not None:
             key = (f"research:{symbol}", *key[1:])
         if member is not None and key not in self._turn:
-            frame = (self._research.daily(member, limit) if self._research else None) or (
-                BarFrame.empty()
-            )
-            self._turn[key] = BarsResult(
-                symbol=member,
-                interval=Interval.D1,
-                adjusted=rule.adjusted,
-                frame=dividend_adjust(frame) if rule.adjusted else frame,
-                has_more_before=False,
-                source="cache",
-                stale=False,
-            )
+            self._turn[key] = self._member_bars(member, rule, limit)
         if key not in self._turn:
             self._turn[key] = self._bars.get_bars(
                 symbol,
@@ -1687,6 +1676,29 @@ class AlertService:
                 positive=False,
             )
         return self._turn[key]
+
+    def _member_bars(self, member: SymbolInfo, rule: WatcherRule, limit: int) -> BarsResult:
+        """A research member's own daily bars, kept apart from the chart's."""
+        frame = (self._research.daily(member, limit) if self._research else None) or (
+            BarFrame.empty()
+        )
+        return BarsResult(
+            symbol=member,
+            interval=Interval.D1,
+            adjusted=rule.adjusted,
+            frame=dividend_adjust(frame) if rule.adjusted else frame,
+            has_more_before=False,
+            source="cache",
+            stale=False,
+        )
+
+    def research_bars(self, symbol: str, rule: WatcherRule, limit: int) -> BarsResult | None:
+        """The bars a research watcher's check reads ``symbol`` on (None: another watcher, or not a
+        member: the chart's), for the Logic analyzer (LK9)."""
+        if not rule.scope.research or self._research is None:
+            return None
+        member = self._research.info(symbol)
+        return None if member is None else self._member_bars(member, rule, limit)
 
     def _picked(
         self, alert: Alert, rule: WatcherRule, now: float

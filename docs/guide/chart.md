@@ -415,14 +415,16 @@ nothing in the rule, its log or its messages changes.
 - **At the left,** each lane's **1**, **0** or **–** on the bar under the pointer (else the last bar), its condition, and
   its values there: the side that moves, or both, `Price > SMA 20 (20.06 / 20.83)`.
 - **Fold and open:** a click on a group folds its rows; a click on an expression opens its `and`, `or`, `not`, `at_least` and
-  `score` into their parts (`then`, `held` and `within` stay one lane). At most 12 lanes show at once: **+ 3 more lanes:
-  fold a group** says how many are left out.
+  `score` into their parts (`then`, `held` and `within` stay one lane). At most 12 lanes show at once: **+ 3 more lanes**
+  says how many are left out, and a click shows the next ones under the rule's own (**Back to the first lanes** after
+  the last). Folding a group makes room too.
 - **The firings:** **▲** is in the log. **△** would have fired by the watcher's own settings, and is not in the log: a bar
   from before the watcher was made, while it was paused, or another symbol. **×** is a bar where the rule became true
   and did not fire; point at it for the reason: **re-arm, 1 of 3 false bars in a row**, **bar 2 of 3 of the cooldown**, or **true
   on 2 of 3 bars in a row** (Held for). An expression has no log: its **△** is each bar where it became true.
 - **Another symbol** on the chart: the same rule is computed on it, so its firings are **△** only. **Another
-  interval:** the lanes give way to **It reads 1D bars; this chart shows 1W** and **Show 1D bars**. When the chart is adjusted
+  interval:** the lanes give way to **It reads 1D bars; this chart shows 1W** and **Show 1D bars** (which ends a bar replay, since it locks the
+  interval). When the chart is adjusted
   otherwise, or hides extended hours that the rule reads, the header says so with **Match its bars**.
 - In a [bar replay](#bar-replay) the lanes and firings stop at the replay's bar. A number has no lanes: compare it
   (`rsi(14) < 30`).

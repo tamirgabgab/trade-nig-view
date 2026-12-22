@@ -43,7 +43,7 @@ function valuesOf(lane: Lane, at: number, decimals: number): string {
 /** The Logic analyzer's legend (LK9): what is read, then a row beside each lane (a click folds or
  *  opens its parts) with its state and values on the bar, and the firing on it with its reason. */
 export function LaneLegend({ lanes: shown, index, decimals, height }: LaneLegendProps) {
-  const { open, toggle } = useLaneStore.getState();
+  const { open, toggle, setSkip } = useLaneStore.getState();
   const at = shown.places[index];
   const mark = at === undefined ? undefined : shown.marks.get(at);
   return (
@@ -131,9 +131,20 @@ export function LaneLegend({ lanes: shown, index, decimals, height }: LaneLegend
               </Fragment>
             );
           })}
-          {shown.more > 0 && (
-            <li className={styles.note} style={ROW}>
-              + {plural(shown.more, 'more lane')}: fold a group
+          {shown.more + shown.skip > 0 && (
+            <li style={ROW}>
+              <button
+                type="button"
+                className={styles.link}
+                onClick={() => {
+                  // The rule's lane stays: the others are passed over.
+                  setSkip(shown.more > 0 ? shown.skip + shown.lanes.length - 1 : 0);
+                }}
+              >
+                {shown.more > 0
+                  ? `+ ${plural(shown.more, 'more lane')}`
+                  : 'Back to the first lanes'}
+              </button>
             </li>
           )}
         </ul>

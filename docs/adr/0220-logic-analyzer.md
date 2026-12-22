@@ -23,7 +23,8 @@ that became true and did not fire, with its reason; the chart's symbol is follow
   bars before it, so a window never starts it: the same bar has the same mark whatever is loaded on the chart.
 - **A watcher is read as its check reads it:** on its own interval, dividend adjustment and hours, not on the chart's. The
   page lines the two up by the bars' times: a chart bar the rule does not have is blank. When the chart shows other
-  bars the header says so and offers to match them. On another interval there are no lanes, since a lane resampled to
+  bars the header says so and offers to match them. A research watcher's member is read on the member's own bars and
+  sector, as its nightly check reads it. On another interval there are no lanes, since a lane resampled to
   another bar would be neither. An expression is read as its line is drawn, on the chart's bars.
 - **Three marks, three facts.** *In the log* is what was sent. *Would have fired* is the same machine without the log: a bar
   before the watcher was made, one while it was paused, or another symbol. *Did not fire* carries the reason: re-arm
@@ -37,7 +38,8 @@ that became true and did not fire, with its reason; the chart's symbol is follow
   chart, and again only when the rows, the panes or the chart's height change, so a dragged separator stays.
 - **At most 12 lanes, and the server chooses them:** the page sends the lanes turned by hand (`toggled`), the answer holds
   the first 12 open and how many more there are. A fold is therefore another request; the old lanes stay until it is
-  in.
+  in. A long rule may have nothing to fold (20 rows in one group), so the lanes left out are shown in turns under the
+  rule's own (`skip`).
 - **Not stored.** Which rule is open, and what is folded, last until the page is reloaded.
 
 ## Consequences

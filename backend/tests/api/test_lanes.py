@@ -15,7 +15,8 @@ from fastapi.testclient import TestClient
 from app.analysis.watch import WatchState, step
 from app.api import lanes as lanes_api
 from app.api.deps import get_bar_service
-from app.data.alerts import AlertService
+from app.api.screens import SECTORS
+from app.data.alerts import AlertService, ResearchFeed
 from tests.api.test_watchers import (
     ABOVE,
     _after_close,  # pyright: ignore[reportPrivateUsage]
@@ -168,6 +169,28 @@ def test_the_forming_bar_has_lanes_and_no_mark(
     assert (len(got["time"]), got["closed"]) == (k + 1, k)
     assert len(got["lanes"][0]["states"]) == k + 1
     assert all(m["at"] < k for m in got["marks"])
+
+
+@pytest.mark.usefixtures("at")
+def test_a_research_watchers_member_is_read_on_its_own_bars_and_sector(
+    e2e_client: TestClient, service: AlertService, clock: list[float]
+) -> None:
+    own = _daily(e2e_client, "MSFT")  # the member's bars; ZTS is not in the trading universe
+    clock[0] = _after_close(own, len(own.frame) - 1)
+    info = own.symbol.model_copy(update={"symbol": "ZTS", "sector": SECTORS[3]})
+    service._research = ResearchFeed(  # pyright: ignore[reportPrivateUsage]
+        lambda: True, lambda _: [info], lambda _, tail: own.frame.take(slice(-tail, None)),
+        {"ZTS": info}.get,
+    )  # fmt: skip
+    sector = {"left": {"field": "sector"}, "op": "in", "right": {"values": [3]}}
+    filters = {**ABOVE, "groups": [{"rows": [*ABOVE["groups"][0]["rows"], sector]}]}
+    made = _watch(e2e_client, symbol="*", filters=filters, scope={"universe": "research"})
+    rule, price, member = lanes(e2e_client, watcher(made), symbol="ZTS")["lanes"]
+    assert set(member["states"]) == {"1"}
+    expected = "".join({1: "1", 0: "0", -1: "-"}[x] for x in _verdicts(own).tolist())
+    assert price["states"] == rule["states"] == expected
+    # a symbol of the chart that is no member is read on the chart's bars, in its own sector
+    assert "1" not in lanes(e2e_client, watcher(made))["lanes"][2]["states"]
 
 
 TEXT = "at_least(2, close > sma(10), rsi(7) < 50, close > open)"

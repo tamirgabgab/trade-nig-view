@@ -16534,6 +16534,12 @@ export interface components {
              * @description The lanes turned from how they start (a group open, an expression folded)
              */
             toggled?: number[];
+            /**
+             * Skip
+             * @description Open lanes passed over after the rule's (the next 11)
+             * @default 0
+             */
+            skip: number;
         };
         /** LanesResponse */
         LanesResponse: {
@@ -16564,7 +16570,7 @@ export interface components {
             lanes: components["schemas"]["Lane"][];
             /**
              * More
-             * @description Open lanes past the 12
+             * @description Open lanes after these
              */
             more: number;
             /** Marks */

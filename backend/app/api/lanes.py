@@ -2,7 +2,8 @@
 indicator's, as 0/1 lanes over the chart's bars with its firings (``app.analysis.lanes``).
 
 * **A watcher** is read as its check reads it: on its own interval, adjustment and hours, whatever
-  the chart shows, on any symbol; the log's firings of this watcher on this symbol are marked.
+  the chart shows, on any symbol (a research watcher's member on the member's own bars); the log's
+  firings of this watcher on this symbol are marked.
 * **An expression** is read as its line is drawn: on the chart's own bars (Heikin Ashi too), with
   the indicator's calendar and time zone. It has no log: a mark is a bar where it becomes true.
 
@@ -88,6 +89,9 @@ class LanesRequest(BaseModel):
         max_length=500,
         description="The lanes turned from how they start (a group open, an expression folded)",
     )
+    skip: int = Field(
+        default=0, ge=0, le=500, description="Open lanes passed over after the rule's (the next 11)"
+    )
 
 
 class LanesResponse(BaseModel):
@@ -96,7 +100,7 @@ class LanesResponse(BaseModel):
     adjusted: bool = Field(description="Read on dividend-adjusted prices")
     extended: bool = Field(description="Read on the extended hours' bars too")
     lanes: list[Lane] = Field(description="The rule, then what is open under it, at most 12")
-    more: int = Field(description="Open lanes past the 12")
+    more: int = Field(description="Open lanes after these")
     marks: list[LaneMark]
 
 
@@ -148,7 +152,7 @@ def rule_lanes(
         read.filters, read.inputs, frame, read.compiled_for, window,
         decimals=info.decimals, sectors=SECTORS,
     )  # fmt: skip
-    lanes, more = shown(items, body.toggled, len(read.filters.groups) > 1)
+    lanes, more = shown(items, body.toggled, len(read.filters.groups) > 1, body.skip)
     at = last_closed(frame.time, interval, info, datetime.fromtimestamp(clock, UTC))
     closed = min(at + 1, window.stop)
     return LanesResponse(
@@ -205,6 +209,9 @@ def _watcher(
         raise LanesError("A Python strategy has no rows to open")
 
     def bars(name: str, interval: Interval) -> BarsResult:
+        own = alerts.research_bars(name, rule, EVERYTHING)
+        if own is not None:
+            return own
         extended = interval == rule.interval and rule.extended
         return service.get_bars(
             name, interval, adjusted=rule.adjusted, limit=EVERYTHING, positive=False,
@@ -215,17 +222,20 @@ def _watcher(
         own = bars(symbol, interval)
         return own.frame.take(close_times(own.frame.time, interval, own.symbol) <= clock)
 
-    result = bars(symbol, rule.interval)
+    member = alerts.research_bars(symbol, rule, EVERYTHING)
+    result = member or bars(symbol, rule.interval)
     frame, info = result.frame, result.symbol
+    if len(frame) == 0:
+        raise LanesError("No bars of this symbol are loaded yet")
+    own_sector = member is not None and info.sector in SECTORS  # as its check reads it
+    sector = SECTORS.index(info.sector) if own_sector else sector_of(info.symbol)
     source = IndicatorSource(
         frame, rule.interval, context,
         [i.interval for i in rule.filters.indicators if i.interval is not None],
         info, lambda name, interval: bars(name, interval).frame,
     )  # fmt: skip
     closes = close_times(frame.time, rule.interval, info)
-    inputs = rule_inputs(
-        rule.filters, frame, rule.interval, info, source, closes, clock, sector_of(info.symbol)
-    )
+    inputs = rule_inputs(rule.filters, frame, rule.interval, info, source, closes, clock, sector)
     trigger = cast(WatchTrigger, alert.trigger)  # never once (AlertIn's validator)
     mine = [f for f in held.log if f.alert_id == alert.id and f.symbol == info.symbol]
     place = {t: i for i, t in enumerate(bar_times(frame.time, rule.interval))} if mine else {}

@@ -22,7 +22,8 @@ false (0) or undecided (a value it reads is missing, ``-``). Nothing is judged h
 
 **The lanes shown** (:func:`shown`): the rule, its groups and their rows, at most
 :data:`MAX_LANES`; an expression's parts are folded until it is opened, and a folded group makes
-room. A rule of one row is that row alone, opened.
+room; past them ``skip`` gives the next ones, the rule's lane staying first. A rule of one row is
+that row alone, opened.
 """
 
 from __future__ import annotations
@@ -146,13 +147,15 @@ def lanes_of(
     return out, v
 
 
-def shown(items: Sequence[Item], toggled: Sequence[int], several: bool) -> tuple[list[Lane], int]:
-    """The lanes on screen and how many more are open (module docstring). ``toggled``: the lanes
-    turned from how they start (a group open, an expression folded); ``several``: the rule has
-    groups of its own under it."""
+def shown(
+    items: Sequence[Item], toggled: Sequence[int], several: bool, skip: int = 0
+) -> tuple[list[Lane], int]:
+    """The lanes on screen and how many more are open after them (module docstring). ``toggled``:
+    the lanes turned from how they start (a group open, an expression folded); ``several``: the
+    rule has groups of its own under it; ``skip``: the open lanes passed over after the rule's."""
     flips = set(toggled)
     lanes: list[Lane] = []
-    more = 0
+    passed = more = 0
     hidden_under: int | None = None  # inside a folded lane of this depth
     for at, item in enumerate(items):
         if hidden_under is not None and item.depth > hidden_under:
@@ -163,6 +166,9 @@ def shown(items: Sequence[Item], toggled: Sequence[int], several: bool) -> tuple
         is_open = parts and (at == 0 or starts_open != (at in flips))
         if parts and not is_open:
             hidden_under = item.depth
+        if at > 0 and passed < skip:
+            passed += 1
+            continue
         if len(lanes) == MAX_LANES:
             more += 1
             continue
@@ -187,7 +193,7 @@ def marks_of(
     v: Int8Array, firing: Firing, first: int, logged: Mapping[int, str], *, watcher: bool
 ) -> list[LaneMark]:
     """The marks on the closed bars ``v`` from bar ``first`` on, placed from it; ``logged``: the
-    log's firings, by bar."""
+    log's firings, by bar (one past ``v`` is not of these bars)."""
     swallowed: list[Swallowed] = []
     _, fires = step(
         v, WatchState(checked=0), hold=holding(v, firing.hold_bars), trigger=firing.trigger,
@@ -213,7 +219,7 @@ def marks_of(
     return [
         LaneMark(at=at - first, kind=kind, text=text)
         for at, (kind, text) in sorted(marks.items())
-        if at >= first
+        if first <= at < len(v)
     ]
 
 

@@ -2215,6 +2215,7 @@
     "Chart › Logic analyzer: <expression> (an Expression indicator's row)": "guide-chart#the-logic-analyzer",
     "Chart › Logic analyzer › <a group or an expression> (fold or open its lanes)": "guide-chart#the-logic-analyzer",
     "Chart › Logic analyzer › Show <interval> bars / Match its bars": "guide-chart#the-logic-analyzer",
+    "Chart › Logic analyzer › + N more lanes / Back to the first lanes": "guide-chart#the-logic-analyzer",
     "Expression › Expression text": "guide-chart#expressions",
     "Expression › Suggestions › <name> (while a word is typed)": "guide-chart#expressions",
     "Expression › Saved expressions › Insert $<name> / Delete": "guide-chart#expressions",

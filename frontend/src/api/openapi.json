@@ -39558,6 +39558,14 @@
             "maxItems": 500,
             "title": "Toggled",
             "description": "The lanes turned from how they start (a group open, an expression folded)"
+          },
+          "skip": {
+            "type": "integer",
+            "maximum": 500.0,
+            "minimum": 0.0,
+            "title": "Skip",
+            "description": "Open lanes passed over after the rule's (the next 11)",
+            "default": 0
           }
         },
         "additionalProperties": false,
@@ -39613,7 +39621,7 @@
           "more": {
             "type": "integer",
             "title": "More",
-            "description": "Open lanes past the 12"
+            "description": "Open lanes after these"
           },
           "marks": {
             "items": {

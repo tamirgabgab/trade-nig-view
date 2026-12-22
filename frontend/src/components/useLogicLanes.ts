@@ -16,6 +16,7 @@ import type { ChartEngine, IndicatorLine } from '../chart/ChartEngine.ts';
 import { LANES_GROUP, type LaneView } from '../chart/laneLayer.ts';
 import { useChartStore } from '../store/chartStore.ts';
 import { useLaneStore } from '../store/laneStore.ts';
+import { showInterval } from './openLanes.ts';
 import { intervalUse, type IndicatorView } from './useChartIndicators.ts';
 
 /** What the Logic analyzer's legend shows (the canvas draws the waveforms). */
@@ -28,7 +29,9 @@ export interface LogicLanes {
   /** The rule's bars are not the chart's: how, and the button that shows them. */
   match: { note: string; label: string; run: () => void } | null;
   lanes: readonly Lane[];
+  /** The open lanes after these, and those passed over before them. */
   more: number;
+  skip: number;
   /** For each chart bar its place in the lanes' (undefined: the rule has no such bar). */
   places: readonly (number | undefined)[];
   marks: ReadonlyMap<number, LaneMark>;
@@ -46,7 +49,7 @@ interface Asked {
 const NO_LINES: readonly IndicatorLine[] = [];
 
 /** The lanes and the marks lined up with the chart's bars by time. */
-export function laneView(data: Lanes, places: readonly (number | undefined)[]): LaneView {
+export function laneView(data: Lanes, places: readonly (number | undefined)[], skip = 0): LaneView {
   const index = new Map(places.map((p, i) => [p, i]));
   const forming = places.findIndex((p) => p !== undefined && p >= data.closed);
   return {
@@ -58,7 +61,7 @@ export function laneView(data: Lanes, places: readonly (number | undefined)[]): 
       return i === undefined ? [] : [{ at: i, kind }];
     }),
     forming: forming < 0 ? places.length : forming,
-    rows: data.lanes.length + 1 + (data.more > 0 ? 1 : 0),
+    rows: data.lanes.length + 1 + (data.more + skip > 0 ? 1 : 0),
   };
 }
 
@@ -103,6 +106,7 @@ export function useLogicLanes(
   if (loaded !== null && loaded !== series) setSeries(loaded);
   const target = useLaneStore((s) => (active ? s.target : null));
   const toggled = useLaneStore((s) => s.toggled);
+  const skip = useLaneStore((s) => s.skip);
   const alerts = useAlerts(target?.kind === 'watcher').data;
 
   const chart = series?.interval ?? null;
@@ -147,8 +151,8 @@ export function useLogicLanes(
     const span = spanOf(allBars);
     return !fits || asked.of === null || span === null
       ? null
-      : { symbol, of: asked.of, ...span, toggled: [...toggled] };
-  }, [fits, asked, symbol, allBars, toggled]);
+      : { symbol, of: asked.of, ...span, toggled: [...toggled], skip };
+  }, [fits, asked, symbol, allBars, toggled, skip]);
   const newest =
     target?.kind === 'watcher'
       ? alerts?.log.find((f) => f.alertId === target.alertId && f.symbol === symbol)?.seq
@@ -161,8 +165,8 @@ export function useLogicLanes(
     if (asked === null) return null;
     return data === undefined
       ? { lanes: [], marks: [], forming: bars.length, rows: 2 }
-      : laneView(data, places);
-  }, [asked, data, places, bars.length]);
+      : laneView(data, places, skip);
+  }, [asked, data, places, skip, bars.length]);
   useEffect(() => {
     engineRef.current?.setLanes(view);
   }, [engineRef, view]);
@@ -176,9 +180,9 @@ export function useLogicLanes(
         ? { reads: `${asked.interval} bars`, note: null }
         : barsRead(data, asked.interval, series);
     const show = () => {
-      const store = useChartStore.getState();
-      store.setInterval(asked.interval);
+      showInterval(asked.interval);
       if (data === undefined) return;
+      const store = useChartStore.getState();
       store.setAdjusted(data.adjusted);
       if (data.extended) store.setExtended(true);
     };
@@ -191,18 +195,21 @@ export function useLogicLanes(
           ? 'This watcher is not in your alerts.'
           : !fits
             ? other
-            : (error?.message ?? (data === undefined ? 'Loading…' : null)),
+            : data === undefined
+              ? (error?.message ?? 'Loading…')
+              : null, // a refresh that failed keeps the lanes
       match:
         note === null
           ? null
           : { note, label: fits ? 'Match its bars' : `Show ${asked.interval} bars`, run: show },
       lanes: data?.lanes ?? [],
       more: data?.more ?? 0,
+      skip,
       places,
       marks: new Map(data?.marks.map((m) => [m.at, m])),
       key: own ? '▲ in the log · △ would have fired · × did not fire' : '△ became true',
     };
-  }, [asked, series, fits, data, error, places]);
+  }, [asked, series, fits, data, error, places, skip]);
 
   // An empty line holds the pane the lanes are drawn in.
   const on = asked !== null;

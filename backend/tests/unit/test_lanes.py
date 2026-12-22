@@ -18,7 +18,15 @@ from app.analysis.expr_eval import Context, compile_expression
 from app.analysis.lanes import MAX_LANES, Firing, Item, lanes_of, marks_of, shown
 from app.analysis.missing import Join, split
 from app.analysis.screen import expressions, gated
-from app.analysis.watch import RuleInputs, WatchState, holding, rule_params, step, verdicts
+from app.analysis.watch import (
+    RuleInputs,
+    WatchState,
+    fell_short,
+    holding,
+    rule_params,
+    step,
+    verdicts,
+)
 from app.indicators.catalog import CATALOG
 from app.models.bars import BarFrame, FloatArray, Interval
 from app.models.screens import (
@@ -238,6 +246,16 @@ def test_twelve_lanes_and_a_fold_makes_room() -> None:
     assert ([x.label for x in lanes], more) == (["Rule", "g1", "g2", "b"], 0)
 
 
+def test_the_lanes_past_twelve_are_shown_next_under_the_rules_own() -> None:
+    items = [item(0, "Rule: all of"), *(item(1, f"a{k}") for k in range(20))]  # nothing folds
+    seen: list[str] = []
+    for skip, left in ((0, 9), (11, 0)):
+        lanes, more = shown(items, [], False, skip)
+        assert (lanes[0].label, more) == ("Rule: all of", left)
+        seen += [x.label for x in lanes[1:]]
+    assert seen == [f"a{k}" for k in range(20)]
+
+
 # ---------------------------------------------------------------------------- the marks
 
 
@@ -276,6 +294,26 @@ def test_a_run_that_ends_before_held_for_is_told_on_the_bar_that_ended_it() -> N
         (6, "would", WOULD),
         (9, "swallowed", "Not fired: true on 1 of 3 bars in a row"),
     ]  # the run on the last bar is still going: nothing to tell yet
+    # an undecided bar cuts a run of a rule that already fired and still holds: no new edge
+    assert marks([1, 1, 1, -1, 1, 0], hold_bars=3) == [(2, "would", WOULD)]
+
+
+@given(st.lists(st.sampled_from([-1, 0, 1]), max_size=40), st.integers(1, 4))
+def test_the_runs_that_fell_short_are_a_plain_loops(v: list[int], hold: int) -> None:
+    told: list[tuple[int, int]] = []
+    met = fresh = False
+    run = 0
+    for i, x in enumerate(v):
+        if x == 1:
+            fresh = not met if run == 0 else fresh
+            run += 1
+            met = met or run >= hold
+            continue
+        if fresh and 0 < run < hold:
+            told.append((i, run))
+        run = 0
+        met = met and x != 0
+    assert fell_short(np.array(v, dtype=np.int8), hold) == told
 
 
 def test_the_log_is_drawn_whatever_the_rule_says_today() -> None:
@@ -283,6 +321,10 @@ def test_the_log_is_drawn_whatever_the_rule_says_today() -> None:
     assert marks(v, logged={1: "Fired", 4: "Fired", 5: "Fired"}) == [
         (1, "fired", "Fired"), (4, "fired", "Fired"), (5, "fired", "Fired"),
     ]  # fmt: skip
+
+
+def test_a_firing_logged_past_the_bars_asked_for_is_not_theirs() -> None:
+    assert marks([0, 1, 0], logged={1: "Fired", 3: "Fired"}) == [(1, "fired", "Fired")]
 
 
 def test_a_window_moves_no_mark() -> None:
