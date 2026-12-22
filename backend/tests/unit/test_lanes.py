@@ -4,6 +4,7 @@ folding and the twelve lanes, and the marks by hand: a firing, a swallowed edge 
 
 from __future__ import annotations
 
+import itertools
 import math
 from collections.abc import Sequence
 from typing import Any
@@ -15,7 +16,15 @@ from hypothesis import strategies as st
 
 from app.analysis.expr import Node, parse, text_of
 from app.analysis.expr_eval import Context, compile_expression
-from app.analysis.lanes import MAX_LANES, Firing, Item, lanes_of, marks_of, shown
+from app.analysis.lanes import (
+    MAX_LANES,
+    Firing,
+    Item,
+    arranged,
+    lanes_of,
+    marks_of,
+    shown,
+)
 from app.analysis.missing import Join, split
 from app.analysis.screen import expressions, gated
 from app.analysis.watch import (
@@ -254,6 +263,76 @@ def test_the_lanes_past_twelve_are_shown_next_under_the_rules_own() -> None:
         assert (lanes[0].label, more) == ("Rule: all of", left)
         seen += [x.label for x in lanes[1:]]
     assert seen == [f"a{k}" for k in range(20)]
+
+
+def bused(
+    *buses: Sequence[int], toggled: Sequence[int] = (), items: Sequence[Item] = SMALL
+) -> list[tuple[int, int, str]]:
+    lanes, more = shown(items, toggled, True, 0, dict(enumerate(buses, 1)))
+    assert more == 0
+    return [(x.id, x.depth, x.label) for x in lanes]
+
+
+def test_a_bus_stands_under_the_rule_in_its_lanes_place_and_opens_to_them() -> None:
+    assert bused([7, 2]) == [
+        (0, 0, "Rule"), (-1, 1, "Bus of 2 lanes"), (1, 1, "g1"), (3, 2, "gate"), (6, 1, "g2"),
+    ]  # fmt: skip
+    # opened: its lanes in the rule's order, whatever the order they were picked in
+    assert bused([7, 2], toggled=[-1])[1:4] == [
+        (-1, 1, "Bus of 2 lanes"), (2, 2, "a"), (7, 2, "b"),
+    ]  # fmt: skip
+    rule, bus, *_ = shown(SMALL, [], True, 0, {4: [7, 2]})[0]
+    assert (bus.id, bus.states, bus.folds, bus.open) == (-4, "", True, False)
+    assert bus.bits is not None
+    assert [(b.id, b.label, b.states) for b in bus.bits] == [(2, "a", "10-"), (7, "b", "10-")]
+    assert rule.bits is None
+
+
+def test_a_lane_in_a_bus_keeps_what_it_opens_to() -> None:
+    got = bused([3, 7], toggled=[-1, 3])
+    assert got[1:6] == [(-1, 1, "Bus of 2 lanes"), (3, 2, "gate"), (4, 3, "p"), (5, 3, "q"),
+                        (7, 2, "b")]  # fmt: skip
+    # a part of it in a bus of its own is not under it any more
+    got = bused([3, 7], [4, 2], toggled=[-1, -2, 3])
+    assert [x for x in got if x[1] > 0] == [
+        (-1, 1, "Bus of 2 lanes"), (3, 2, "gate"), (5, 3, "q"), (7, 2, "b"),
+        (-2, 1, "Bus of 2 lanes"), (2, 2, "a"), (4, 2, "p"), (1, 1, "g1"), (6, 1, "g2"),
+    ]  # fmt: skip
+
+
+def test_a_lane_names_the_lanes_over_it_but_for_the_rules() -> None:
+    over = {x.label: x.under for x in shown(SMALL, [3], True)[0]}
+    assert (over["Rule"], over["g1"], over["p"], over["b"]) == ([], [], [1, 3], [6])
+    # passed over on the first page, they are still over it
+    assert [(x.label, x.under) for x in shown(SMALL, [3], True, 3)[0]][:2] == [
+        ("Rule", []), ("p", [1, 3]),
+    ]  # fmt: skip
+    opened = shown(SMALL, [-1], True, 0, {1: [7, 2]})[0]
+    assert next(x.under for x in opened if x.label == "b") == [-1]
+
+
+def test_a_bus_takes_only_lanes_of_this_rule_and_each_once() -> None:
+    plain = bused()
+    assert bused([2, 99]) == plain  # one lane is no bus
+    assert bused([0, 2]) == plain  # the rule's own lane stays the first
+    assert bused([2, 7], [7, 3]) == bused([2, 7])  # the first bus has it
+    assert [x[0] for x in bused([2, 99], [7, 3])][:2] == [0, -2]  # its own number
+
+
+@given(st.data())
+def test_every_lane_is_shown_once_whatever_is_in_a_bus(data: st.DataObject) -> None:
+    depths = [0]
+    for _ in range(data.draw(st.integers(2, 14))):
+        depths.append(data.draw(st.integers(1, depths[-1] + 1)))
+    items = [item(d, str(at)) for at, d in enumerate(depths)]
+    members = st.lists(st.integers(0, len(items)), min_size=2, max_size=5)
+    buses = data.draw(st.dictionaries(st.integers(1, 9), members, max_size=4))
+    got = arranged(items, buses)
+    assert sorted(e.id for e in got if e.id >= 0) == list(range(len(items)))
+    assert got[0].id == 0
+    # a lane is one deeper than the lane it is under, at most
+    assert all(b.item.depth <= a.item.depth + 1 for a, b in itertools.pairwise(got))
+    assert all(e.item.depth > 0 for e in got[1:])
 
 
 # ---------------------------------------------------------------------------- the marks

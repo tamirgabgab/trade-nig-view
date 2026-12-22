@@ -75,6 +75,9 @@ a.today {
 [data-kind='boi_rate'] {
   --kind: var(--color-series-2);
 }
+[data-kind='tax_date'] {
+  --kind: var(--color-text);
+}
 
 .grid {
   width: 100%;

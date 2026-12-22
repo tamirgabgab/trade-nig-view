@@ -85,8 +85,23 @@ $$
 | $U$ | those units | units |
 | $B$ | the units bought within the days of Settings › Tax before or after the sale, in any account, and still held after it; not what is left of the purchase being sold | units |
 
+**The papers** of a lot sold with no Israeli tax withheld follow Form 1325, with $B$ the dollar's rise for a dollar lot and
+the CPI's for a shekel one (the last index published before each day):
+
+$$
+C = A \cdot \max(1, B), \quad \text{gain} = (D - C)^+, \quad \text{advance} = \tau \cdot (\text{gains} - \text{losses used})^+
+$$
+
+| Symbol | Meaning | Units / typical range |
+|---|---|---|
+| $A$ | the lot's cost with its commission | ₪ |
+| $D$ | its proceeds after the commission | ₪ |
+| $\tau$ | the gains tax rate; the surtax is not in the advance | 25 % |
+
 ## Defaults
 
+- **The half-year advance's losses:** By the guidance; Today reminds 30 days before the report.
+- **An account's withholding:** by its currency, a shekel account's tax withheld and a dollar account's not.
 - **A loss bought back:** within 7 days before or after the sale; counted and marked (By the law), counted (Lenient) or
   not counted (Strict).
 - **The year-end list** shows a saving of at least ₪100 that is above the sale's fee.
@@ -134,6 +149,11 @@ after its fee adds 25 % of ₪6,000, **₪1,500**, not ₪2,500, and leaves **�
 ₪20,000 to set them against; the other **₪7,000** of loss is carried on. If half of the second holding's units were
 bought again near the sale, ₪7,500 of its loss is at risk, and without it that holding saves **₪1,875**.
 
+**A half-year's advance.** At a broker abroad, January to June gained ₪17,600 and lost ₪28,900: no advance, and ₪11,300 of
+loss are left. July to December gained ₪61,100: the net is ₪49,800, and the advance **₪12,450**. By **Strict** the first
+half-year's loss is not counted: **₪15,275**. An Israeli bank's unused loss of ₪13,700 would take **₪3,425** off, with the
+assessing officer's approval.
+
 **The surtax.** A yearly income of ₪700,000 and a gain of ₪100,000: ₪78,440 of it are above ₪721,560, so the sale adds
 **₪2,353.20** on top of the ₪25,000. With an income already above the threshold, all of the gain pays the 3 %: ₪3,000.
 
@@ -159,6 +179,8 @@ bought again near the sale, ₪7,500 of its loss is at risk, and without it that
   and index, with no dividends assumed.
 - The surtax's yearly income is one number for this year; earlier years have none. Its arithmetic is the Tax
   Authority's booklet and yearly guide, not the statute's text.
+- The papers file and pay nothing. A lot bought before 2006 has rules of its own that are not computed, and the dividends
+  from abroad (Form 1324) are not there.
 - Not modelled: the tax withheld abroad above Israel's, a substantial shareholder's rate, the yearly return a
   carried loss needs, and a bank's own set-off; the conversion spread of a bank.
 
@@ -172,5 +194,7 @@ bought again near the sale, ₪7,500 of its loss is at risk, and without it that
   by the Tax Authority's 2026 deductions booklet and its guide to the 2025 yearly return.
 - The year-end list and a loss bought back (`backend/app/ledger/year_end.py`, `bought_back.py`): ADR 0222 (RM2); first in,
   first out by regulation 5 of the 2002 regulations on the capital gain of traded securities.
+- The papers and the advance (`backend/app/ledger/advance.py`): ADR 0225 (RM3), by section 91(d), Form 1325 and its notes,
+  and the Tax Authority's instruction 5/2025.
 - The year's losses by source, the securities' issuers (`backend/app/ledger/securities.py`) and Settings › Tax: ADR 0216
   (RM0).

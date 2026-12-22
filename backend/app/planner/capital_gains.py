@@ -1,10 +1,10 @@
 """Israel's capital-gains rules for an individual's securities, as the market account applies them
 when it taxes as it goes (M4, ADR 0096). Defaults to start from, not tax advice.
 
-Every rule below is quoted from an official document, read on 2026-12-03 or 2026-12-21 (``RULES``
-holds each with its source; ``verified`` is False where the text is historical). Of the statute
-itself, sections 89, 92, 125B1 and 205A of the Income Tax Ordinance were read; for the rest the
-circulars and forms paraphrase and apply it.
+Every rule below is quoted from an official document, read from 2026-12-03 to 2026-12-22 (``RULES``
+holds each with its source; ``verified`` is False where the text is historical or second-hand). Of
+the statute itself, sections 89, 91(d), 92, 125B1 and 205A of the Income Tax Ordinance were read;
+for the rest the circulars and forms paraphrase and apply it.
 
 **One sale** (a piece: the units of one lot sold on one day). Proceeds :math:`P` after the sell
 commission, the original cost :math:`C` with its buy commission (form 1325, notes 3 and 5), the
@@ -87,6 +87,12 @@ _F1399 = (
 )
 _LAW = "https://www.btl.gov.il/Laws1/02_0103_000000.pdf"
 _REGS = "https://www.btl.gov.il/Laws1/02_0103_100223.pdf"
+_I525 = "https://www.gov.il/BlobFolder/policy/inst-05-2025/he/IncomeTax_inst-05-2025.pdf"
+_F1325 = (
+    "https://www.gov.il/BlobFolder/service/reporting-and-payment-2025-annual-tax-report-for-"
+    "individuals/he/Service_Pages_Income_tax_annual-report-2026_1325-2025-ACC.pdf"
+)
+_CAPITAX = "https://www.capitax.co.il/content/1/print/2497"
 _B26 = (
     "https://www.gov.il/BlobFolder/generalpage/income-tax-monthly-deductions-booklet/he/"
     "generalInformation_income-tax-monthly-deductions-booklet_monthly-deductions-booklet-2026.pdf"
@@ -192,6 +198,42 @@ RULES: tuple[Rule, ...] = (
         "3% on taxable income above 721,560 a year, and 2% more on capital income (not modelled)",
         "Israel Tax Authority, the 2026 withholding booklet (updated April 2026)",
         _B26,
+    ),
+    Rule(
+        "known_index",
+        "The index of a day is the consumer price index as last published before it; for an "
+        "individual's security in a foreign currency, the exchange rate",
+        "Form 1325, 2025, note 4",
+        _F1325,
+        "2026-12-22",
+    ),
+    Rule(
+        "half_year",
+        "When no tax was withheld at the sale of a security and the seller must file a return "
+        "(section 131), the gains of January to June are reported on 31 July and those of July "
+        "to December on 31 January, and an advance of the tax on them is paid with the report",
+        "The Income Tax Ordinance, section 91(d), the National Insurance Institute's copy; the "
+        "2025 annual-return guide, chapter 4, has the same dates",
+        _LAW,
+        "2026-12-22",
+    ),
+    Rule(
+        "advance_surtax",
+        "The surtax is not in the advance (section 121B(b))",
+        "Israel Tax Authority, instruction 5/2025 (2025-02-25), 4",
+        _I525,
+        "2026-12-22",
+    ),
+    Rule(
+        "advance_losses",
+        "The half-year report is five amounts: the proceeds, the gains, the losses, the net after "
+        "set-off and the advance. Set off are losses of the year and of earlier years that nothing "
+        "used yet; one of an account whose broker sets losses off itself needs the assessing "
+        "officer's approval",
+        "The Tax Authority's guidance of 2006-07-02, as Capitax quotes it (2026-01-08)",
+        _CAPITAX,
+        "2026-12-22",
+        verified=False,
     ),
 )
 

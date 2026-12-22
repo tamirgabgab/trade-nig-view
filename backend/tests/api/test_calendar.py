@@ -110,3 +110,19 @@ def test_the_month_as_an_ics_file_to_download(client: TestClient) -> None:
     assert client.put("/api/settings", json=put).status_code == 200
     longer = client.get("/api/calendar.ics", params={"start": "2026-11-01", "end": "2026-11-30"})
     assert "DTEND:20261127T190000Z" in longer.text.split("\r\n")
+
+
+def test_the_half_years_tax_dates_are_the_same_for_everyone(client: TestClient) -> None:
+    """RM3: 31 January and 31 July, with an empty ledger and with no symbol; a whole day in the
+    file. Claude's calendar tool reads this answer, so nothing in it may come from the ledger."""
+    params = {"start": "2026-07-31", "end": "2027-01-31", "kinds": "tax_date"}
+    found = client.get("/api/calendar", params=params).json()["events"]
+    assert [(e["date"], e["source"], e["symbol"]) for e in found] == [
+        ("2026-07-31", "law", None),
+        ("2027-01-31", "law", None),
+    ]
+    file = client.get("/api/calendar.ics", params=params).text
+    assert "DTSTART;VALUE=DATE:20270131" in file
+    params = {"start": "2027-01-01", "end": "2027-01-31", "symbols": ""}
+    kinds = [e["kind"] for e in client.get("/api/calendar", params=params).json()["events"]]
+    assert "tax_date" in kinds

@@ -5,9 +5,11 @@ import type {
   LedgerHolding,
   LedgerKind,
   LedgerPreview,
+  LedgerTaxPapers,
   LedgerTransactionIn,
   MappedField,
 } from '../api/ledger.ts';
+import type { CsvTable } from '../components/csv.ts';
 import { format, plural } from '../components/formatNumber.ts';
 
 /** The holdings a sale can be tried on (RM1): a Model portfolio has nothing real to sell. */
@@ -19,6 +21,9 @@ export const holdingId = (h: { account_id: number; symbol: string }) =>
 /** How near a sale a loss is bought back (Settings › Tax, RM2). */
 export const nearSale = (days: number) =>
   days === 0 ? 'on the day of the sale' : `within ${plural(days, 'day')} of the sale`;
+
+/** A half-year's months (RM3). */
+export const halfText = (half: 1 | 2) => (half === 1 ? 'January–June' : 'July–December');
 
 /** The ledger's words on screen (XY12). */
 export const KIND_LABELS: Record<LedgerKind, string> = {
@@ -205,4 +210,44 @@ export function netWorth(
     const home = path[at];
     return (value[i] ?? 0) + (home === undefined ? 0 : home.value - home.balance);
   });
+}
+
+/** The rows by Form 1325's columns, at full precision. */
+export function papersTable(data: LedgerTaxPapers, names: ReadonlyMap<number, string>): CsvTable {
+  return {
+    headers: [
+      'Half-year',
+      'Issuer',
+      'Account',
+      'Symbol',
+      'Name',
+      'Units',
+      'Bought',
+      'Cost (A)',
+      "1 + the index's rise (B)",
+      'Adjusted cost (C)',
+      'Sold',
+      'Proceeds (D)',
+      'Gain',
+      'Loss',
+    ],
+    rows: data.tables.flatMap((t) =>
+      t.rows.map((r) => [
+        t.half,
+        t.abroad ? 'Abroad' : 'Israel',
+        names.get(r.account_id) ?? '',
+        r.symbol,
+        r.name,
+        r.units,
+        r.buy_day,
+        r.cost,
+        r.rise,
+        r.adjusted,
+        r.day,
+        r.proceeds,
+        r.gain,
+        r.loss,
+      ]),
+    ),
+  };
 }

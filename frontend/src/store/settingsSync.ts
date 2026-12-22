@@ -273,13 +273,15 @@ export function setDocument(doc: AppSettings): void {
 }
 
 type Flat = Map<string, string>;
+/** The looks of the Logic analyzer's lanes, a leaf a rule (an expression's text may hold dots). */
+const LANES = 'tools.lanes.';
 
 /** Every leaf of `doc` by its path ("appearance.theme"), its value as JSON. */
 function flatten(doc: unknown, at = '', out: Flat = new Map()): Flat {
   if (typeof doc === 'object' && doc !== null && !Array.isArray(doc)) {
-    // A section's object; an entry of my defaults and the default chart are one leaf each (saved
-    // and forgotten whole: two windows' halves never mix).
-    if (at.startsWith('my_defaults.') || at === 'chart.default_chart') {
+    // A section's object; an entry of my defaults, the default chart and a rule's lanes are one
+    // leaf each (saved and forgotten whole: two windows' halves never mix).
+    if (at.startsWith('my_defaults.') || at === 'chart.default_chart' || at.startsWith(LANES)) {
       out.set(at, JSON.stringify(doc));
     } else for (const [k, v] of Object.entries(doc)) flatten(v, at === '' ? k : `${at}.${k}`, out);
   } else out.set(at, JSON.stringify(doc ?? null));
@@ -287,10 +289,14 @@ function flatten(doc: unknown, at = '', out: Flat = new Map()): Flat {
 }
 
 /** The paths of `after` whose value differs in `before`. A field only `before` has (one the
- *  backend added before this frontend holds it) is not a change: a save keeps the server's. */
+ *  backend added before this frontend holds it) is not a change: a save keeps the server's. But
+ *  for a rule's lanes: the page holds all of them, so a missing one was taken off. */
 export function changedPaths(before: AppSettings, after: AppSettings): string[] {
-  const a = flatten(before);
-  return [...flatten(after)].filter(([p, v]) => a.get(p) !== v).map(([p]) => p);
+  const [a, b] = [flatten(before), flatten(after)];
+  return [
+    ...[...b].filter(([p, v]) => a.get(p) !== v).map(([p]) => p),
+    ...[...a.keys()].filter((p) => p.startsWith(LANES) && !b.has(p)),
+  ];
 }
 
 /** `base` with the values of `paths` taken from `from`. */
@@ -298,7 +304,8 @@ export function overlay(base: AppSettings, from: AppSettings, paths: string[]): 
   const out = structuredClone(base) as Record<string, unknown>;
   const source = flatten(from);
   for (const path of paths) {
-    const keys = path.split('.');
+    const lanes = path.startsWith(LANES);
+    const keys = lanes ? ['tools', 'lanes', path.slice(LANES.length)] : path.split('.');
     const last = keys.pop();
     if (last === undefined) continue;
     let node = out;
@@ -308,7 +315,9 @@ export function overlay(base: AppSettings, from: AppSettings, paths: string[]): 
       node = node[key] as Record<string, unknown>;
     }
     const value = source.get(path);
-    node[last] = value === undefined ? null : (JSON.parse(value) as unknown);
+    if (lanes) Reflect.deleteProperty(node, last); // the rule changed last goes to the end
+    if (!lanes || value !== undefined)
+      node[last] = value === undefined ? null : (JSON.parse(value) as unknown);
   }
   return out as AppSettings;
 }

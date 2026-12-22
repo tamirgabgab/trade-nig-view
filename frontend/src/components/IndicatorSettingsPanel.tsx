@@ -20,6 +20,7 @@ import {
   type OutputStyle,
 } from '../store/indicatorStore.ts';
 import { useChartStore } from '../store/chartStore.ts';
+import { carryLook } from '../store/laneLooks.ts';
 import { useMyDefaults } from '../store/myDefaultsStore.ts';
 import { useUiStore } from '../store/uiStore.ts';
 import { GuideButton } from './GuideButton.tsx';
@@ -101,7 +102,10 @@ function SettingsForm({
   const commit = (patch: Params) => {
     const current = useIndicatorStore.getState().instances.find((i) => i.uid === uid);
     if (current === undefined) return;
-    setParams(uid, { ...effectiveParams(spec, current.params), ...patch });
+    const params = effectiveParams(spec, current.params);
+    if (typeof patch['expression'] === 'string')
+      carryLook(String(params['expression']), patch['expression']);
+    setParams(uid, { ...params, ...patch });
   };
   const commitRef = useRef(commit);
   useEffect(() => {

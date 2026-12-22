@@ -15,12 +15,24 @@ import {
 import type { ChartEngine, IndicatorLine } from '../chart/ChartEngine.ts';
 import { LANES_GROUP, type LaneView } from '../chart/laneLayer.ts';
 import { useChartStore } from '../store/chartStore.ts';
+import {
+  colorOf,
+  lookOf,
+  NO_LOOK,
+  useLaneLooks,
+  type BusFormat,
+  type LaneLook,
+} from '../store/laneLooks.ts';
 import { useLaneStore } from '../store/laneStore.ts';
+import { useSettingsStore } from '../store/settingsStore.ts';
 import { showInterval } from './openLanes.ts';
 import { intervalUse, type IndicatorView } from './useChartIndicators.ts';
 
 /** What the Logic analyzer's legend shows (the canvas draws the waveforms). */
 export interface LogicLanes {
+  /** The names, colours and buses the user gave its lanes (LK9b), and the rule they are saved by. */
+  look: LaneLook;
+  rule: string;
   title: string;
   /** What the rule reads: "1D bars, adjusted". */
   reads: string;
@@ -42,20 +54,52 @@ export interface LogicLanes {
 /** The rule asked for: how it is named, the bars it reads and the request (null: no such watcher). */
 interface Asked {
   title: string;
+  /** Its looks are saved by this (`laneLooks.ts`). */
+  rule: string;
   interval: Interval;
   of: LanesBody['of'] | null;
 }
 
 const NO_LINES: readonly IndicatorLine[] = [];
 
+/** A bus's value (LK9b): its lanes' states side by side, as hex digits or how many are true; `x`
+ *  in place of what is undecided. */
+export function busValue(states: string, format: BusFormat): string {
+  if (format === 'bits') return states.replaceAll('-', 'x');
+  if (format === 'count') {
+    const ones = states.replaceAll('0', '').length;
+    return `${states.includes('-') ? 'x' : String(ones)}/${String(states.length)}`;
+  }
+  const whole = states.padStart(Math.ceil(states.length / 4) * 4, '0');
+  return (whole.match(/.{4}/g) ?? [])
+    .map((four) => (four.includes('-') ? 'x' : parseInt(four, 2).toString(16).toUpperCase()))
+    .join('');
+}
+
+/** A lane's state on a bar of its own ('' past them): a bus's is its value. */
+export function stateAt(lane: Lane, at: number, look: LaneLook): string {
+  if (lane.bits == null) return lane.states.charAt(at);
+  const states = lane.bits.map((bit) => bit.states.charAt(at)).join('');
+  return states === '' ? '' : busValue(states, look.buses[-lane.id]?.format ?? 'bits');
+}
+
 /** The lanes and the marks lined up with the chart's bars by time. */
-export function laneView(data: Lanes, places: readonly (number | undefined)[], skip = 0): LaneView {
+export function laneView(
+  data: Lanes,
+  places: readonly (number | undefined)[],
+  skip = 0,
+  look = NO_LOOK,
+  style: LaneView['style'] = 'wave',
+): LaneView {
   const index = new Map(places.map((p, i) => [p, i]));
   const forming = places.findIndex((p) => p !== undefined && p >= data.closed);
   return {
-    lanes: data.lanes.map((lane) =>
-      places.map((p) => (p === undefined ? ' ' : lane.states.charAt(p))).join(''),
-    ),
+    lanes: data.lanes.map((lane) => ({
+      cells: places.map((p) => (p === undefined ? ' ' : stateAt(lane, p, look))),
+      bus: lane.bits != null,
+      color: colorOf(look, lane),
+    })),
+    style,
     marks: data.marks.flatMap(({ at, kind }) => {
       const i = index.get(at);
       return i === undefined ? [] : [{ at: i, kind }];
@@ -108,6 +152,7 @@ export function useLogicLanes(
   const toggled = useLaneStore((s) => s.toggled);
   const skip = useLaneStore((s) => s.skip);
   const alerts = useAlerts(target?.kind === 'watcher').data;
+  const style = useSettingsStore((s) => s.chart.laneStyle);
 
   const chart = series?.interval ?? null;
   const asked = useMemo((): Asked | null => {
@@ -119,6 +164,7 @@ export function useLogicLanes(
       const own = found.instance.interval;
       return {
         title: found.label,
+        rule: `expression:${text('expression')}`,
         interval:
           own !== undefined && intervalUse(found.spec, own, chart) !== 'chart' ? own : chart,
         of: {
@@ -135,24 +181,36 @@ export function useLogicLanes(
     }
     if (alerts === undefined) return null;
     const alert = alerts.alerts.find((a) => a.id === target.alertId);
-    const rule = alert?.body.rule;
-    return alert === undefined || rule?.kind !== 'watcher'
-      ? { title: 'Watcher', interval: chart, of: null }
+    const body = alert?.body.rule;
+    const rule = `watcher:${target.alertId}`;
+    return alert === undefined || body?.kind !== 'watcher'
+      ? { title: 'Watcher', rule, interval: chart, of: null }
       : {
           title: alert.title,
-          interval: rule.interval,
+          rule,
+          interval: body.interval,
           of: { kind: 'watcher', alert_id: alert.id },
         };
   }, [target, series, chart, views, alerts]);
 
+  const rule = asked?.rule ?? '';
+  const looks = useLaneLooks((s) => s.looks);
+  const look = useMemo(() => lookOf(looks, rule), [looks, rule]);
   const symbol = series?.symbol ?? '';
   const fits = asked !== null && asked.interval === chart;
   const body = useMemo((): LanesBody | null => {
     const span = spanOf(allBars);
     return !fits || asked.of === null || span === null
       ? null
-      : { symbol, of: asked.of, ...span, toggled: [...toggled], skip };
-  }, [fits, asked, symbol, allBars, toggled, skip]);
+      : {
+          symbol,
+          of: asked.of,
+          ...span,
+          toggled: [...toggled],
+          skip,
+          buses: Object.fromEntries(Object.entries(look.buses).map(([n, bus]) => [n, bus.lanes])),
+        };
+  }, [fits, asked, symbol, allBars, toggled, skip, look.buses]);
   const newest =
     target?.kind === 'watcher'
       ? alerts?.log.find((f) => f.alertId === target.alertId && f.symbol === symbol)?.seq
@@ -167,9 +225,9 @@ export function useLogicLanes(
   const view = useMemo((): LaneView | null => {
     if (asked === null) return null;
     return data === undefined
-      ? { lanes: [], marks: [], forming: bars.length, rows: waiting }
-      : laneView(data, places, skip);
-  }, [asked, data, places, skip, bars.length, waiting]);
+      ? { lanes: [], style, marks: [], forming: bars.length, rows: waiting }
+      : laneView(data, places, skip, look, style);
+  }, [asked, data, places, skip, look, style, bars.length, waiting]);
   if (data !== undefined && view !== null && view.rows !== rows) setRows(view.rows);
   useEffect(() => {
     engineRef.current?.setLanes(view);
@@ -192,6 +250,8 @@ export function useLogicLanes(
     };
     const note = !fits ? '' : own ? seen.note : null;
     return {
+      look,
+      rule,
       title: asked.title,
       reads: seen.reads,
       message:
@@ -213,7 +273,7 @@ export function useLogicLanes(
       marks: new Map(data?.marks.map((m) => [m.at, m])),
       key: own ? '▲ in the log · △ would have fired · × did not fire' : '△ became true',
     };
-  }, [asked, series, fits, data, error, places, skip]);
+  }, [asked, series, fits, data, error, places, skip, look, rule]);
 
   // An empty line holds the pane the lanes are drawn in.
   const on = asked !== null;

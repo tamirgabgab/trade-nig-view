@@ -2,7 +2,7 @@ import { expect, test, type Page } from '@playwright/test';
 
 import { demoStep, saveDemo } from './demo.ts';
 import { freshStart, openTab } from './fixtures.ts';
-import { GATE, LANES } from './guideWalk.ts';
+import { foldOf, GATE, LANES } from './guideWalk.ts';
 
 /**
  * Phase LK's demo (OP3): each round's steps on the E2E data, as the screen shows them.
@@ -424,7 +424,7 @@ test('demo LK9: the logic analyzer', async ({ page }) => {
       await page.keyboard.press('Alt+Shift+8');
       await page.getByRole('button', { name: `Logic analyzer: ${LANES.title} on AAPL` }).click();
       await expect(lane).toHaveCount(6);
-      await lanes.getByRole('button', { name: GATE }).click();
+      await foldOf(lanes, GATE).click();
       await expect(lane).toHaveCount(9);
       // Along the bars until one where the rule became true and stayed quiet.
       const mark = lanes.locator('[data-mark]');
@@ -451,6 +451,48 @@ test('demo LK9: the logic analyzer', async ({ page }) => {
       await expect(lanes).toContainText('It reads 1D bars; this chart shows 1W.');
       await lanes.getByRole('button', { name: 'Show 1D bars' }).click();
       await expect(lane).toHaveCount(9);
+    },
+  );
+});
+
+test('demo LK9b: the lanes as waveforms, named, coloured and as a bus', async ({ page }) => {
+  await freshStart(page);
+  const made = await page.request.post('/api/alerts', { data: LANES });
+  expect(made.ok()).toBe(true);
+  const lanes = page.getByRole('region', { name: 'Logic analyzer' });
+  const lane = lanes.locator('[data-lane]');
+  const editor = page.getByRole('dialog', { name: /^Edit lane: / });
+  await demoStep(
+    page,
+    '1783',
+    'Each condition is a line between 0 and 1; a click on its square names and colors a group',
+    async () => {
+      await page.keyboard.press('Alt+Shift+8');
+      await page.getByRole('button', { name: `Logic analyzer: ${LANES.title} on AAPL` }).click();
+      await expect(lane).toHaveCount(6);
+      await lanes.getByRole('button', { name: 'Edit lane: any of' }).click();
+      await editor.getByLabel('Name').fill('Dip');
+      await editor.getByLabel('Color').fill('#ff9800');
+      await page.keyboard.press('Escape');
+      await expect(foldOf(lanes, 'Dip')).toBeVisible();
+    },
+  );
+  await demoStep(
+    page,
+    '1784',
+    'Its two conditions as one bus: their bits side by side, then how many are true, then split',
+    async () => {
+      const state = (k: number) => lane.nth(k).locator('[data-state]').textContent();
+      const bits = `${(await state(2)) ?? ''}${(await state(3)) ?? ''}`;
+      await lanes.getByRole('button', { name: /^Edit lane: RSI 14/ }).click();
+      await editor.getByRole('checkbox', { name: /^Price > SMA 20/ }).check();
+      await expect(lane).toHaveCount(5);
+      expect(await state(1)).toBe(bits);
+      await editor.getByLabel('Value as').selectOption('Count (2/3)');
+      const ones = bits.replaceAll('0', '').length;
+      expect(await state(1)).toBe(`${String(ones)}/2`);
+      await editor.getByRole('button', { name: 'Split the bus' }).click();
+      await expect(lane).toHaveCount(6);
     },
   );
 });

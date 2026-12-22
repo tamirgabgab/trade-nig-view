@@ -76,3 +76,39 @@ export async function seedYearEnd(page: Page, account_id: number): Promise<void>
     await page.request.post('/api/ledger/transactions', { data: { account_id, ...row } });
   }
 }
+
+/** An account abroad, with no Israeli tax withheld, that sold in both half-years of the tax year
+ *  before this one, and an Israeli bank with a loss in its first (RM3): their ids. */
+export async function seedPapers(page: Page): Promise<{ abroad: number; bank: number }> {
+  const open = async (name: string, currency: string) => {
+    const made = await page.request.post('/api/ledger/accounts', {
+      data: { name, currency, kind: 'brokerage' },
+    });
+    return ((await made.json()) as { id: number }).id;
+  };
+  const abroad = await open('Abroad', 'USD');
+  const bank = await open('Bank', 'ILS');
+  const year = String(taxYear() - 1);
+  const usd = { currency: 'USD', day: `${year}-01-06` };
+  for (const [account_id, row] of [
+    [abroad, { kind: 'deposit', ...usd, amount: 90_000 }],
+    [abroad, { kind: 'buy', ...usd, symbol: 'AAPL', units: 100, price: 100 }],
+    [abroad, { kind: 'buy', ...usd, symbol: 'MSFT', units: 100, price: 200 }],
+    [abroad, { kind: 'buy', ...usd, symbol: 'SPY', units: 100, price: 300 }],
+    [
+      abroad,
+      { kind: 'sell', ...usd, symbol: 'AAPL', units: 100, price: 150, day: `${year}-03-03` },
+    ],
+    [
+      abroad,
+      { kind: 'sell', ...usd, symbol: 'MSFT', units: 100, price: 120, day: `${year}-05-05` },
+    ],
+    [abroad, { kind: 'sell', ...usd, symbol: 'SPY', units: 100, price: 500, day: `${year}-08-04` }],
+    [bank, { kind: 'deposit', ...usd, amount: 20_000 }],
+    [bank, { kind: 'buy', ...usd, symbol: 'QQQ', units: 100, price: 100 }],
+    [bank, { kind: 'sell', ...usd, symbol: 'QQQ', units: 100, price: 60, day: `${year}-04-07` }],
+  ] as const) {
+    await page.request.post('/api/ledger/transactions', { data: { account_id, ...row } });
+  }
+  return { abroad, bank };
+}

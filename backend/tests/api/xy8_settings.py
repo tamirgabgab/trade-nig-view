@@ -29,13 +29,14 @@ def without_xy8(settings: dict[str, Any]) -> dict[str, Any]:
     return without_def12(settings)
 
 
-#: DEF12 and DEF13's fields (ADR 0188), and UT8's navigator, by section; each at today's value.
+#: DEF12 and DEF13's fields (ADR 0188), UT8's navigator and LK9b's lanes, by section; each at
+#: today's value.
 DEF12_FIELDS = {
-    "chart": ["profile", "navigator"],  # and UT8's navigator, which the chart snapshots hold
+    "chart": ["profile", "navigator", "lane_style"],  # UT8's and LK9b's: the chart snapshots'
     "dates": ["ics_event_min", "ics_months"],
     "market_data": ["background_min"],
     "claude": ["chat_kept", "chat_proposals", "chat_research_a_day", "chat_tool_calls"],
-    "tools": ["recent_symbols_kept"],
+    "tools": ["recent_symbols_kept", "lanes"],
     "quant": [
         "agent_max_atoms",
         "agent_pair_share",

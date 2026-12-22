@@ -12,6 +12,7 @@ import pytest
 from app.analysis import portfolio_risk
 from app.ledger import performance as perf
 from app.ledger import tax
+from app.ledger.advance import Results, advances
 from app.ledger.year_end import saved
 from app.planner.capital_gains import LAW, LENIENT, Paid, YearResults, settle, taxable
 
@@ -92,6 +93,14 @@ def test_portfolio_risk_tax_two_losses_at_the_years_end() -> None:
     assert (both.saving, both.used, both.left) == (5_000.0, 20_000.0, 7_000.0)
     # Half of the second holding's units bought again: half of its loss is at risk.
     assert saved(base, 2026, [(day, -7_500.0, False)]).saving == 1_875.0
+
+
+def test_portfolio_risk_tax_a_half_years_advance() -> None:
+    halves = [Results(17_600.0, 28_900.0, 13_700.0), Results(61_100.0, 0.0, 13_700.0)]
+    first, second = advances(halves, 0.0, "guidance", LAW)
+    assert (first.net, second.net, second.net / 4) == (0.0, 49_800.0, 12_450.0)
+    assert second.with_approval / 4 == 3_425.0
+    assert advances(halves, 0.0, "strict", LAW)[1].net / 4 == 15_275.0
 
 
 @pytest.mark.parametrize(

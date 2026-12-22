@@ -128,6 +128,8 @@ The background picture of **My image** stays in this browser only (it is large).
   until the bar closes, from 1m to 1D, while the market is open (crypto: always). Off at first.
 - **Navigator under the chart:** the strip under the main chart with every loaded bar and the visible window as a
   box ([The chart area](learn:guide-chart#the-chart-area)). On at first; a grid's small charts never show it.
+- **Logic analyzer lanes:** **Waveform line** (the default), a line that is high while a condition is true and low while
+  it is false, or **Filled blocks** ([The Logic analyzer](learn:guide-chart#the-logic-analyzer)).
 - **Markers on the bars** ([The chart area](learn:guide-chart#the-chart-area)): **Earnings (E)**, **Dividends, on
   the ex-date (D)**, **Splits (S)** and **Half days (H)** (on at first), **My journal's fills and exits** (on) and
   **The paper accounts' entries and exits** (off), **My real trades and average cost** (on, [the
@@ -630,6 +632,16 @@ next run. Everything here is an estimate, not tax advice.
 - **Year-end list:** **Smallest saving listed** (₪100 at first): the
   [year-end list](learn:guide-portfolio#the-year-end-list) shows a holding that saves at least this and more than its
   fee.
+- **Half-year report:** for sales with no Israeli tax withheld ([the tax
+  papers](learn:guide-portfolio#papers-for-the-tax-return)). **Losses the half-year advance counts**:
+  - **By the guidance** (at first): the losses not used yet, of these accounts and of earlier years. A loss at a bank that
+    withholds tax is not counted, and the papers say how much it would take off the advance with the assessing officer's
+    approval.
+  - **Lenient:** those losses too, as if approved.
+  - **Strict:** only the losses of the same half-year.
+
+  A loss the rules above do not count is not counted here either. **Remind in Today: days before the report** is 30 at
+  first (0 to 90; 0 is no reminder).
 - **What they reach:** the tax by year of the real portfolio with all that stands on it (a simulated sale, the value if
   sold, the rebalancing plan), and of a Planner plan taxed every year (its result says which rules it used). Where no
   year is closed: with **Set losses against gains** off, Withdraw forgets a month's loss before the next month's sale (the sales of one month still

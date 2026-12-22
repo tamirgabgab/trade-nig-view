@@ -1,12 +1,14 @@
 /**
  * The Logic analyzer's lanes (LK9, ADR 0221): one waveform per condition of a rule, in a pane of
- * their own under the chart, aligned to its bars. A block: true; a baseline: false; grey dashes in
- * the middle: undecided (a value it reads is missing); nothing: the rule has no such bar. The bar
- * still forming is faint. Under the rule's lane its firings: a full triangle is in the log, a
- * hollow one would have fired, an x did not fire.
+ * their own under the chart, aligned to its bars. A line that is high while the condition is true
+ * and low while it is false, as a digital signal is drawn (LK9b; or filled blocks on a baseline,
+ * Settings › Chart); a red band: undecided (a value it reads is missing); nothing: the rule has no
+ * such bar. A bus (several lanes read as one value) is a cell a value, crossing where it changes.
+ * The bar still forming is faint. Under the rule's lane its firings: a full triangle is in the log,
+ * a hollow one would have fired, an x did not fire.
  *
- * Zoomed out, a bar is thinner than a pixel: a true run is at least one pixel wide, so a one-bar
- * pulse never disappears.
+ * Zoomed out, a bar is thinner than a pixel: a run is at least one pixel wide, so a one-bar pulse
+ * never disappears.
  */
 import type {
   IPrimitivePaneRenderer,
@@ -26,9 +28,18 @@ export const LANE_ROW = 18;
 /** The marks' row: right under the rule's lane. */
 export const MARKS_ROW = 1;
 
+export interface LaneWave {
+  /** A cell a chart bar: `1` true, `0` false, `-` undecided, ` ` no bar; a bus's: its value, with
+   *  an `x` where it is undecided. */
+  cells: ArrayLike<string>;
+  bus: boolean;
+  /** The user's colour (null: the theme's). */
+  color: string | null;
+}
+
 export interface LaneView {
-  /** A string a lane, a character a chart bar: `1` true, `0` false, `-` undecided, ` ` no bar. */
-  lanes: readonly string[];
+  lanes: readonly LaneWave[];
+  style: 'wave' | 'filled';
   marks: readonly { at: number; kind: 'fired' | 'would' | 'swallowed' }[];
   /** The first bar still forming (the bars' count: none). */
   forming: number;
@@ -42,13 +53,13 @@ export interface LaneRun {
   state: string;
 }
 
-/** The runs of equal characters of a lane (none for ` `), split where the forming bar starts. */
-export function laneRuns(states: string, forming: number): LaneRun[] {
+/** The runs of equal cells of a lane (none for ` `), split where the forming bar starts. */
+export function laneRuns(cells: ArrayLike<string>, forming: number): LaneRun[] {
   const runs: LaneRun[] = [];
-  for (let from = 0; from < states.length;) {
-    const state = states.charAt(from);
+  for (let from = 0; from < cells.length;) {
+    const state = cells[from] ?? ' ';
     let to = from;
-    while (to + 1 < states.length && states.charAt(to + 1) === state && to + 1 !== forming) to += 1;
+    while (to + 1 < cells.length && cells[to + 1] === state && to + 1 !== forming) to += 1;
     if (state !== ' ') runs.push({ from, to, state });
     from = to + 1;
   }
@@ -64,12 +75,28 @@ export function runEdges(run: LaneRun, x0: number, spacing: number): [number, nu
 /** The row of a lane: the marks' row comes after the rule's. */
 export const rowOf = (lane: number) => (lane < MARKS_ROW ? lane : lane + 1);
 
+/** Whether a line steps up or down into `run` from the one right before it (both decided). */
+export const stepsInto = (run: LaneRun, before: LaneRun | undefined): boolean =>
+  before?.to === run.from - 1 &&
+  before.state !== run.state &&
+  ![before.state, run.state].includes('-');
+
+/** A bus's value in `room` characters: cut with a `+` as waveform viewers do, '' when one digit
+ *  of it has no room. */
+export const fitted = (value: string, room: number): string =>
+  value.length <= room ? value : room < 2 ? '' : `${value.slice(0, room - 1)}+`;
+
 /** The rule's lane is stronger than its parts'; the forming bar fades both. */
-const RULE_ALPHA = 0.85;
-const LANE_ALPHA = 0.45;
-const LOW_ALPHA = 0.55;
+const RULE_LINE = 2;
+const LINE = 1.5;
+const RULE_FILL = 0.85;
+const FILL = 0.45;
+const BAND = 0.22;
 const FORMING = 0.4;
 const PAD = 3;
+/** A bus's crossing, px. */
+const SLOPE = 3;
+const BUS_FONT = 10;
 const MARK = 4.5;
 /** Drawn in this order: a firing is never under a mark that is not one. */
 const ORDER = { swallowed: 0, would: 1, fired: 2 };
@@ -85,30 +112,58 @@ export class LaneLayer implements ISeriesPrimitive {
         const [x0, x1] = [this.indexToX(0), this.indexToX(1)];
         if (this.view === null || x0 === null || x1 === null) return;
         const spacing = x1 - x0;
-        const { accent, muted, text, warning } = this.colors();
-        const { forming, marks } = this.view;
+        const { rule, wave, undecided, text, warning, font } = this.colors();
+        const { forming, marks, style, lanes } = this.view;
+        context.font = `${String(BUS_FONT)}px ${font}`;
+        context.textAlign = 'center';
+        context.textBaseline = 'middle';
+        const digit = context.measureText('0').width;
         this.runs.forEach((runs, lane) => {
-          const top = LANE_HEAD + rowOf(lane) * LANE_ROW;
-          for (const run of runs) {
+          const { bus = false, color = null } = lanes[lane] ?? {};
+          const own = color ?? (lane === 0 ? rule : wave);
+          const line = lane === 0 ? RULE_LINE : LINE;
+          const high = LANE_HEAD + rowOf(lane) * LANE_ROW + PAD;
+          const tall = LANE_ROW - 2 * PAD;
+          const middle = high + tall / 2;
+          runs.forEach((run, k) => {
             const [left, right] = runEdges(run, x0, spacing);
-            if (right < 0 || left > mediaSize.width) continue;
+            if (right < 0 || left > mediaSize.width) return;
             const fade = run.from >= forming ? FORMING : 1;
-            if (run.state === '1') {
-              context.fillStyle = withAlpha(accent, (lane === 0 ? RULE_ALPHA : LANE_ALPHA) * fade);
-              context.fillRect(left, top + PAD, right - left, LANE_ROW - 2 * PAD);
-            } else if (run.state === '0') {
-              context.fillStyle = withAlpha(muted, LOW_ALPHA * fade);
-              context.fillRect(left, top + LANE_ROW - PAD - 1, right - left, 1);
-            } else {
-              context.strokeStyle = withAlpha(muted, LOW_ALPHA * fade);
-              context.setLineDash([3, 3]);
+            const unknown = bus ? run.state.includes('x') : run.state === '-';
+            const ink = withAlpha(unknown ? undecided : own, fade);
+            context.fillStyle = ink;
+            if (bus) {
+              const slope = Math.min(SLOPE, (right - left) / 2);
+              context.strokeStyle = ink;
+              context.lineWidth = 1;
               context.beginPath();
-              context.moveTo(left, top + LANE_ROW / 2);
-              context.lineTo(right, top + LANE_ROW / 2);
+              context.moveTo(left, middle);
+              context.lineTo(left + slope, high);
+              context.lineTo(right - slope, high);
+              context.lineTo(right, middle);
+              context.lineTo(right - slope, high + tall);
+              context.lineTo(left + slope, high + tall);
+              context.closePath();
               context.stroke();
-              context.setLineDash([]);
+              // On the part of the cell that is on screen.
+              const [from, to] = [Math.max(left, 0), Math.min(right, mediaSize.width)];
+              const value = fitted(run.state, Math.floor((to - from - 2 * SLOPE) / digit));
+              if (!unknown) context.fillStyle = withAlpha(text, fade);
+              if (value !== '') context.fillText(value, (from + to) / 2, middle);
+            } else if (unknown) {
+              context.fillRect(left, middle - 0.5, right - left, 1);
+              context.fillStyle = withAlpha(undecided, BAND * fade);
+              context.fillRect(left, high, right - left, tall);
+            } else if (style === 'filled' && run.state === '1') {
+              context.fillStyle = withAlpha(own, (lane === 0 ? RULE_FILL : FILL) * fade);
+              context.fillRect(left, high, right - left, tall);
+            } else {
+              const at = run.state === '1' ? high : high + tall - line;
+              context.fillRect(left, at, right - left, line);
+              if (style === 'wave' && stepsInto(run, runs[k - 1]))
+                context.fillRect(left, high, line, tall);
             }
-          }
+          });
         });
         const y = LANE_HEAD + (MARKS_ROW + 0.5) * LANE_ROW;
         context.lineWidth = 1.25;
@@ -146,10 +201,12 @@ export class LaneLayer implements ISeriesPrimitive {
   constructor(
     private readonly indexToX: (index: number) => number | null,
     private readonly colors: () => {
-      accent: string;
-      muted: string;
+      rule: string;
+      wave: string;
+      undecided: string;
       text: string;
       warning: string;
+      font: string;
     },
   ) {}
 
@@ -175,7 +232,7 @@ export class LaneLayer implements ISeriesPrimitive {
       view === null
         ? null
         : { ...view, marks: [...view.marks].sort((a, b) => ORDER[a.kind] - ORDER[b.kind]) };
-    this.runs = view === null ? [] : view.lanes.map((s) => laneRuns(s, view.forming));
+    this.runs = view === null ? [] : view.lanes.map((l) => laneRuns(l.cells, view.forming));
     this.requestUpdate?.();
   }
 }

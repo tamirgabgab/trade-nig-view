@@ -7,8 +7,9 @@ under the store's lock, so two requests never both pass on the same state. An im
 its id, and undoing it deletes them and its row in one transaction: the tables are then exactly as
 before it. The tables are created by ``app.storage.schema``'s migration to version 6 and, for a new
 file, here: both run :data:`SCHEMA`; version 7 adds :data:`SCHEMA_V7` (XY13's baskets and prices),
-version 8 :data:`SCHEMA_V8` (XY14's and XY15's account terms, targets and carried loss) and
-version 10 :data:`SCHEMA_V10` (RM0's securities).
+version 8 :data:`SCHEMA_V8` (XY14's and XY15's account terms, targets and carried loss),
+version 10 :data:`SCHEMA_V10` (RM0's securities) and version 12 :data:`SCHEMA_V12` (RM3's
+withholding and reported half-years).
 """
 
 from __future__ import annotations
@@ -121,6 +122,22 @@ SCHEMA_V10 = (
     updated REAL NOT NULL
 )""",
 )
+#: RM3 (ADR 0225), schema version 12: whether an account's broker withholds Israel's tax at a sale
+#: (no row: by the account's currency), and each half-year the user marked as reported to the Tax
+#: Authority, with the advance paid if they typed it.
+SCHEMA_V12 = (
+    """CREATE TABLE IF NOT EXISTS ledger_withholding (
+    account_id INTEGER PRIMARY KEY,
+    withheld   INTEGER NOT NULL
+)""",
+    """CREATE TABLE IF NOT EXISTS ledger_advances (
+    year    INTEGER NOT NULL,
+    half    INTEGER NOT NULL CHECK (half IN (1, 2)),
+    paid    REAL,
+    updated REAL NOT NULL,
+    PRIMARY KEY (year, half)
+)""",
+)
 _COLUMNS = (
     "id, account_id, day, kind, currency, symbol, units, amount, fee, tax, ratio, to_currency, "
     "to_amount, value_date, note, import_id"
@@ -152,12 +169,13 @@ class BasketRow:
 
 @dataclass(frozen=True, slots=True)
 class TermsRow:
-    """An account's fee (the minimum in its currency, the percent) and exemption (None: by its
-    kind)."""
+    """An account's fee (the minimum in its currency, the percent), exemption (None: by its kind)
+    and whether its broker withholds Israel's tax at a sale (None: by its currency)."""
 
     fee_min: float = 0.0
     fee_pct: float = 0.0
     tax_exempt: bool | None = None
+    tax_withheld: bool | None = None
 
 
 @dataclass(frozen=True, slots=True)
@@ -212,7 +230,7 @@ class LedgerStore:
         self._lock = threading.Lock()
         self._clock = clock
         with self._lock, self._conn:
-            for statement in (*SCHEMA, *SCHEMA_V7, *SCHEMA_V8, *SCHEMA_V10):
+            for statement in (*SCHEMA, *SCHEMA_V7, *SCHEMA_V8, *SCHEMA_V10, *SCHEMA_V12):
                 self._conn.execute(statement)
 
     def close(self) -> None:
@@ -258,6 +276,7 @@ class LedgerStore:
                 "ledger_imports",
                 "ledger_baskets",
                 "ledger_account_terms",
+                "ledger_withholding",
             ):
                 self._conn.execute(
                     f"DELETE FROM {table} WHERE account_id = ?",  # noqa: S608 - fixed names
@@ -469,12 +488,14 @@ class LedgerStore:
     def terms(self) -> dict[int, TermsRow]:
         with self._lock:
             rows = self._conn.execute(
-                "SELECT account_id, fee_min, fee_pct, tax_exempt FROM ledger_account_terms"
+                "SELECT account_id, fee_min, fee_pct, tax_exempt, withheld "
+                "FROM ledger_account_terms LEFT JOIN ledger_withholding USING (account_id)"
             ).fetchall()
-        return {
-            int(r[0]): TermsRow(float(r[1]), float(r[2]), None if r[3] is None else bool(r[3]))
-            for r in rows
-        }
+
+        def flag(value: int | None) -> bool | None:
+            return None if value is None else bool(value)
+
+        return {int(r[0]): TermsRow(float(r[1]), float(r[2]), flag(r[3]), flag(r[4])) for r in rows}
 
     def save_terms(self, account_id: int, t: TermsRow) -> None:
         exempt = None if t.tax_exempt is None else int(t.tax_exempt)
@@ -486,6 +507,12 @@ class LedgerStore:
                 "tax_exempt = excluded.tax_exempt",
                 (account_id, t.fee_min, t.fee_pct, exempt),
             )
+            self._conn.execute("DELETE FROM ledger_withholding WHERE account_id = ?", (account_id,))
+            if t.tax_withheld is not None:
+                self._conn.execute(
+                    "INSERT INTO ledger_withholding (account_id, withheld) VALUES (?, ?)",
+                    (account_id, int(t.tax_withheld)),
+                )
 
     def targets(self) -> dict[str, TargetsRow]:
         with self._lock:
@@ -536,6 +563,30 @@ class LedgerStore:
     def delete_carried_loss(self) -> bool:
         with self._lock, self._conn:
             gone = self._conn.execute("DELETE FROM ledger_carried_loss WHERE id = 1")
+        return gone.rowcount > 0
+
+    # The half-years reported to the Tax Authority (RM3)
+
+    def advances(self) -> dict[tuple[int, int], float | None]:
+        """Each (year, half) marked as reported, with the advance paid; None: not typed."""
+        with self._lock:
+            rows = self._conn.execute("SELECT year, half, paid FROM ledger_advances").fetchall()
+        return {(int(r[0]), int(r[1])): None if r[2] is None else float(r[2]) for r in rows}
+
+    def save_advance(self, year: int, half: int, paid: float | None) -> None:
+        with self._lock, self._conn:
+            self._conn.execute(
+                "INSERT INTO ledger_advances (year, half, paid, updated) VALUES (?, ?, ?, ?) "
+                "ON CONFLICT (year, half) DO UPDATE SET paid = excluded.paid, "
+                "updated = excluded.updated",
+                (year, half, paid, self._clock()),
+            )
+
+    def delete_advance(self, year: int, half: int) -> bool:
+        with self._lock, self._conn:
+            gone = self._conn.execute(
+                "DELETE FROM ledger_advances WHERE year = ? AND half = ?", (year, half)
+            )
         return gone.rowcount > 0
 
     # What each security is to the tax (RM0)

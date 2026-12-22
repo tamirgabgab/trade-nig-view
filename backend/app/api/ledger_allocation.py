@@ -44,7 +44,6 @@ from app.models.planner import IssuerIn, LossSettings
 from app.models.settings import AppSettings
 from app.models.synthetic import is_pair
 from app.planner.deposits import EPOCH
-from app.planner.inflation import historical_cpi
 from app.settings_live import LiveSettings
 from app.storage.ledger import LedgerStore, TermsRow
 
@@ -76,10 +75,16 @@ class LedgerTermsIn(BaseModel):
     fee_min: float = Field(default=0.0, ge=0, description="The smallest fee, in the account's")
     fee_pct: float = Field(default=0.0, ge=0, le=100, description="Percent of the trade")
     tax_exempt: bool | None = Field(default=None, description="None: by the account's kind")
+    tax_withheld: bool | None = Field(
+        default=None, description="Its broker withholds Israel's tax; None: by its currency"
+    )
 
 
 class LedgerTerms(LedgerTermsIn):
     exempt: bool = Field(description="Exempt from capital-gains tax, by the flag or the kind")
+    withholds: bool = Field(
+        description="Israel's tax is withheld at a sale, by the flag or the currency (shekels)"
+    )
 
 
 class LedgerGroup(BaseModel):
@@ -256,6 +261,13 @@ class LedgerTaxYear(BaseModel):
     more_without: float = Field(
         description="The tax the year would owe more if no loss at risk counted"
     )
+    advance_paid: float = Field(
+        description="What the user marked as paid with the year's half-year reports (RM3)"
+    )
+    left_to_pay: float = Field(
+        description="The year's tax, with the surtax and less the dividend tax returned, less "
+        "`tax_paid` and `advance_paid`; below 0: a refund"
+    )
 
 
 class LedgerStartAsset(BaseModel):
@@ -385,6 +397,17 @@ def account_terms(store: LedgerStore) -> dict[int, alloc.Terms]:
     return out
 
 
+def withholding(store: LedgerStore) -> dict[int, bool]:
+    """Whether Israel's tax is withheld at a sale in each account: as the user set it, or a shekel
+    account's (an Israeli bank or broker) and not a dollar one's."""
+    saved = store.terms()
+    out: dict[int, bool] = {}
+    for a in store.accounts():
+        flag = saved.get(a.id, TermsRow()).tax_withheld
+        out[a.id] = a.currency == "ILS" if flag is None else flag
+    return out
+
+
 def not_modelled(base: tax.Taxed) -> list[str]:
     """What the estimate leaves out, as the screens list it."""
     return [*([tax.NO_SURTAX] if base.income is None else []), *tax.NOT_MODELLED]
@@ -392,7 +415,7 @@ def not_modelled(base: tax.Taxed) -> list[str]:
 
 def indexes(macro: MacroService, m: Market, base: tax.TaxBase) -> tuple[tax.Indexes, list[str]]:
     try:
-        cpi = historical_cpi(macro.get("cpi").data)
+        cpi = macro.get("cpi").data
     except DataUnavailableError as exc:
         return tax.Indexes(m.rate, None, base), [f"No CPI ({exc.detail}): shekel gains nominal"]
     return tax.Indexes(m.rate, cpi, base), []
@@ -451,7 +474,7 @@ def taxed(today: Today, store: LedgerStore, settings: AppSettings, ix: tax.Index
             gross = t.amount or 0.0
             issuer = known[t.symbol or ""].issuer  # a dividend always has its symbol
             rate = tax.israeli_rate(t.currency, gross, t.tax, dividend_rate, issuer)
-            dividends.append(tax.Dividend(t.day, gross * x, t.tax * x, rate, issuer))
+            dividends.append(tax.Dividend(t.day, gross * x, t.tax * x, rate, issuer, t.account_id))
         elif t.kind == "tax":
             paid.append((t.day, (t.amount or 0.0) * x))
     income = settings.portfolio.yearly_income_ils
@@ -484,12 +507,11 @@ def taxed(today: Today, store: LedgerStore, settings: AppSettings, ix: tax.Index
 
 @router.get("/terms", response_model=dict[int, LedgerTerms])
 def list_terms(store: Store) -> dict[int, LedgerTerms]:
-    """Each account's fee and tax exemption (the kind's when the flag is null)."""
-    saved = store.terms()
-    effective = account_terms(store)
+    """Each account's fee, tax exemption (the kind's when the flag is null) and withholding."""
+    saved, withheld = store.terms(), withholding(store)
     return {
-        a.id: LedgerTerms(**asdict(saved.get(a.id, TermsRow())), exempt=effective[a.id].exempt)
-        for a in store.accounts()
+        a: LedgerTerms(**asdict(saved.get(a, TermsRow())), exempt=t.exempt, withholds=withheld[a])
+        for a, t in account_terms(store).items()
     }
 
 
@@ -497,7 +519,7 @@ def list_terms(store: Store) -> dict[int, LedgerTerms]:
 def save_terms(account_id: int, body: LedgerTermsIn, store: Store) -> Response:
     if account_id not in {a.id for a in store.accounts()}:
         raise LedgerNotFoundError(f"No account {account_id}")
-    store.save_terms(account_id, TermsRow(body.fee_min, body.fee_pct, body.tax_exempt))
+    store.save_terms(account_id, TermsRow(**body.model_dump()))
     return Response(status_code=HTTPStatus.NO_CONTENT)
 
 
@@ -706,13 +728,22 @@ def portfolio_income(
     risks: dict[int, float] = defaultdict(float)
     for _, day, loss in ground.recorded.risks:
         risks[day.year] += loss
+    advanced: dict[int, float] = defaultdict(float)
+    for (year, _), amount in store.advances().items():
+        advanced[year] += amount or 0.0
     expected, not_covered = _expected(today, calendar, refresher if fetch else None)
     return LedgerIncome(
         months=[LedgerMonth(**asdict(x)) for x in months],
         expected=[LedgerExpected(**asdict(e)) for e in expected],
         not_covered=not_covered,
         years=[
-            LedgerTaxYear(**asdict(y), at_risk=risks[y.year], more_without=w.due - y.due)
+            LedgerTaxYear(
+                **asdict(y),
+                at_risk=risks[y.year],
+                more_without=w.due - y.due,
+                advance_paid=advanced[y.year],
+                left_to_pay=y.due - y.tax_paid - advanced[y.year],
+            )
             for y, w in zip(years, without, strict=True)
         ],
         carried_loss=None

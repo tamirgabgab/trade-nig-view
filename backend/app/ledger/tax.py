@@ -5,7 +5,10 @@ ledger recorded.
 
 **A piece** (the units of one lot a sell took, ``book.Piece``), in shekels. A shekel security:
 proceeds :math:`P` and cost :math:`C` as recorded, the cost indexed by the CPI
-:math:`\hat C = C \cdot I_{\text{sale}} / I_{\text{buy}}`. A dollar security: :math:`P` at the
+:math:`\hat C = C \cdot I_{\text{sale}} / I_{\text{buy}}`, each day's index the last one
+published before it (form 1325, note 4; RM3, ADR 0225), never one worked out inside a month as the
+Planner's is. Only inflation after 1993 is exempt (``capital_gains.RULES``), so an earlier buy
+counts from the index of 1994-01-01. A dollar security: :math:`P` at the
 sale day's Bank of Israel rate :math:`X_s`, :math:`C` the lot's shekel cost (its buy day's rate),
 and the exchange rate as the index, :math:`\hat C = C_\$ X_s` (circular 10/2025's annex). With the
 user's base ``nominal`` (Settings > Tax), :math:`\hat C = C`. The taxable amount is
@@ -54,10 +57,12 @@ import numpy as np
 
 from app.data.issuers import Issuer
 from app.ledger.book import Holding, Piece, Txn, sell
+from app.macro.derived import known_on
+from app.macro.series import MacroSeries
 from app.planner.capital_gains import LAW, LossRules, Paid, YearResults, settle, taxable
 from app.planner.deposits import day_number
 from app.planner.income_tax import tax_year, year_tax
-from app.planner.inflation import CpiPath
+from app.planner.inflation import HISTORICAL_FROM
 
 TaxBase = Literal["law", "nominal"]
 Rate = Callable[[date], float | None]
@@ -82,31 +87,45 @@ NOT_MODELLED = (
 
 @dataclass(frozen=True, slots=True)
 class Indexes:
-    """What a piece is indexed by: the Bank of Israel's dollar rate of a day, the CPI (None
-    without the macro data: a shekel piece is then nominal and the caller warns), the base."""
+    """What a piece is indexed by: the Bank of Israel's dollar rate of a day, the monthly CPI
+    (None without the macro data: a shekel piece is then nominal and the caller warns), the
+    base."""
 
     rate: Rate
-    cpi: CpiPath | None
+    cpi: MacroSeries | None
     base: TaxBase = "law"
+
+    def cpi_rise(self, p: Piece) -> float:
+        """The CPI known on the piece's sale day over the one known on its buy day, each from
+        1994 on; 1 without a CPI. A day before the first print takes the first."""
+        # shortcut: a CPI counts from the 16th (`derived.KNOWN_DAY`); one published early, the
+        # 15th being a Friday, a Saturday or a holiday, is a sale of the 15th off by a month.
+        if self.cpi is None:
+            return 1.0
+        days = np.array([day_number(p.day), day_number(p.buy_day)])
+        known = known_on(self.cpi, np.maximum(days, HISTORICAL_FROM))
+        sale, buy = self.cpi.values[np.maximum(known, 0)]
+        return float(sale / buy)
+
+
+def shekels(p: Piece, ix: Indexes) -> tuple[float | None, float | None, float]:
+    """``p``'s proceeds, cost and indexed cost in shekels (module docstring); the proceeds None
+    without the sale day's rate, the cost None when it is unknown."""
+    if p.currency == "USD":
+        x = ix.rate(p.day)
+        proceeds, cost = None if x is None else p.proceeds * x, p.cost_ils
+        indexed = p.cost * (x or 0.0)
+    else:
+        proceeds, cost, indexed = p.proceeds, p.cost, p.cost * ix.cpi_rise(p)
+    return proceeds, cost, (cost or 0.0) if ix.base == "nominal" else indexed
 
 
 def taxable_ils(p: Piece, ix: Indexes) -> float | None:
     """``p``'s taxable shekels (positive a gain, negative a loss); None when its shekel cost or
     its sale day's rate is unknown (module docstring)."""
-    if p.currency == "USD":
-        x = ix.rate(p.day)
-        if x is None or p.cost_ils is None:
-            return None
-        proceeds, cost, indexed = p.proceeds * x, p.cost_ils, p.cost * x
-    else:
-        proceeds, cost = p.proceeds, p.cost
-        if ix.cpi is None:
-            indexed = cost
-        else:
-            levels = ix.cpi.at(np.array([day_number(p.day), day_number(p.buy_day)]))
-            indexed = cost * float(levels[0] / levels[1])
-    if ix.base == "nominal":
-        indexed = cost
+    proceeds, cost, indexed = shekels(p, ix)
+    if proceeds is None or cost is None:
+        return None
     return float(taxable(np.array([proceeds]), np.array([cost]), np.array([indexed]))[0])
 
 
@@ -129,6 +148,7 @@ class Dividend:
     withheld: float
     israeli_rate: float
     issuer: Issuer
+    account_id: int = 0
 
 
 def israeli_rate(

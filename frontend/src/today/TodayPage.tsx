@@ -1,6 +1,7 @@
 import { Sunrise } from 'lucide-react';
 import type { ReactNode } from 'react';
 
+import { useLedgerAdvanceDue } from '../api/ledger.ts';
 import { useToday, type Today } from '../api/today.ts';
 import { Button } from '../components/Button.tsx';
 import { formatDay } from '../components/calendar.ts';
@@ -13,6 +14,7 @@ import { goToLink } from '../components/goToLink.ts';
 import { PageHeader } from '../components/PageHeader.tsx';
 import { useNow } from '../components/useNow.ts';
 import planner from '../planner/Planner.module.css';
+import { halfText } from '../portfolio/ledgerView.ts';
 import { useYearEnd } from '../portfolio/useYearEnd.ts';
 import { useChartStore } from '../store/chartStore.ts';
 import { useSettingsStore } from '../store/settingsStore.ts';
@@ -301,6 +303,33 @@ function YearEnd() {
   );
 }
 
+/** The half-year tax report that is near, or late, and not marked as reported (RM3): the sales it
+ *  is for and its day, no amount. A warning in its last week. */
+function AdvanceDue() {
+  const ahead = useSettingsStore((s) => s.portfolio.advance_remind_days);
+  const today = useNow(60_000).toDateString();
+  const due = useLedgerAdvanceDue([ahead, today]).data;
+  if (due == null) return null;
+  const left =
+    due.days_left < 0
+      ? `${plural(-due.days_left, 'day')} late, or mark it as reported`
+      : due.days_left === 0
+        ? 'today'
+        : `${plural(due.days_left, 'day')} left`;
+  return (
+    <button
+      type="button"
+      className={`${styles.row} ${styles.yearEnd} ${due.urgent ? styles.urgent : ''}`}
+      onClick={() => {
+        ui().openPage('portfolio', 'income');
+      }}
+    >
+      If you file a yearly tax return: report {halfText(due.half)} {due.year}&apos;s{' '}
+      {plural(due.sales, 'sale')} with no Israeli tax withheld by {formatDay(due.report_by)}: {left}
+    </button>
+  );
+}
+
 const empty = (d: Today) =>
   d.fired.length +
     d.accounts.length +
@@ -347,6 +376,7 @@ export function TodayPage({ className }: { className: string | undefined }) {
     <section className={[planner.shell, className].join(' ')} aria-label="Today">
       <PageHeader title="Today" actions={actions} guide="guide-chart#today" />
       <div className={styles.body}>
+        <AdvanceDue />
         <YearEnd />
         {query.isError && <p role="alert">Today could not be read. It retries every minute.</p>}
         {day === undefined && !query.isError && <Skeleton label="Reading what changed…" />}

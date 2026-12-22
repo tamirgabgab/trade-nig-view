@@ -61,6 +61,20 @@ describe('Settings › Tax (RM0)', () => {
     }
   });
 
+  it("sets the half-year report's losses and its reminder (RM3)", () => {
+    const portfolio = () => useSettingsStore.getState().portfolio;
+    fireEvent.change(screen.getByLabelText('Losses the half-year advance counts'), {
+      target: { value: 'lenient' },
+    });
+    expect(portfolio().advance_losses).toBe('lenient');
+    fireEvent.click(radio('Strict')); // the loss rules' mode is not the advance's
+    expect(portfolio().advance_losses).toBe('lenient');
+    const days = screen.getByLabelText('Remind in Today: days before the report');
+    fireEvent.change(days, { target: { value: '0' } });
+    fireEvent.blur(days);
+    expect(portfolio().advance_remind_days).toBe(0);
+  });
+
   it('the rates and the capital gain keep their place in the document', () => {
     const rate = screen.getByLabelText('Gains tax %');
     fireEvent.change(rate, { target: { value: '30' } });

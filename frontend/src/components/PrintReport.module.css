@@ -15,14 +15,24 @@
   -webkit-print-color-adjust: exact;
 }
 
+.wide {
+  width: 273mm;
+}
+
 .report h1 {
   margin: 0 0 2mm;
   font-size: var(--text-title);
 }
 
-.report h2 {
+.report h2,
+.report h3 {
   margin: 0 0 1mm;
   font-size: var(--text-body);
+  break-after: avoid;
+}
+
+.wide h3 {
+  margin-top: 4mm;
 }
 
 .head p {
@@ -48,6 +58,15 @@
   break-inside: avoid;
 }
 
+/* A list of sales may be longer than a page: its rows go on, under the head again. */
+.report.wide table {
+  break-inside: auto;
+}
+
+.wide tr {
+  break-inside: avoid;
+}
+
 .block {
   margin-top: 3mm;
 }
@@ -69,6 +88,7 @@
     height: auto !important;
     overflow: visible !important;
     background: #fff !important;
+    color-scheme: light !important; /* or the paper's margins are the dark theme's */
   }
 
   :global(body.printing-report) > :not(.report) {

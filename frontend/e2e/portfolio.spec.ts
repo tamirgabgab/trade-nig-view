@@ -1,7 +1,7 @@
 import { expect, test, type Locator, type Page } from '@playwright/test';
 
 import { clearLedger, freshStart, openTab } from './fixtures.ts';
-import { LEDGER_CSV } from './ledgerSeed.ts';
+import { LEDGER_CSV, seedPapers, taxYear } from './ledgerSeed.ts';
 
 /** The real portfolio's ledger (XY12, ADR 0190): an account and its transactions typed in the
  *  form, the holdings against a hand computation, and a CSV import undone as one. */
@@ -243,4 +243,38 @@ test('targets, a rebalancing plan, the risk warnings and the tax by year', async
   await region.getByRole('button', { name: 'Save carried loss' }).click();
   const years = region.getByRole('table', { name: 'Tax years' });
   await expect(years.getByRole('row', { name: /2025/ })).toContainText('₪500.00');
+});
+
+test('a list of sales longer than the screen is whole on paper (RM3)', async ({ page }) => {
+  const year = String(taxYear() - 1);
+  const { abroad } = await seedPapers(page);
+  const row = { account_id: abroad, currency: 'USD', symbol: 'NVDA' };
+  for (let lot = 1; lot <= 40; lot += 1) {
+    const day = `${year}-02-${String((lot % 28) + 1).padStart(2, '0')}`;
+    await page.request.post('/api/ledger/transactions', {
+      data: { ...row, kind: 'buy', units: 1, price: 90, day },
+    });
+  }
+  await page.request.post('/api/ledger/transactions', {
+    data: { ...row, kind: 'sell', units: 40, price: 115, day: `${year}-10-06` },
+  });
+  await page.reload();
+  const region = await openPortfolio(page);
+  await region.getByRole('tab', { name: 'Income & tax' }).click();
+  const papers = region.getByRole('region', { name: 'Tax papers' });
+  await papers.getByRole('combobox', { name: 'Tax year' }).selectOption(year);
+  await page.evaluate(() => {
+    window.print = () => undefined; // the sheet stays up
+  });
+  await papers.getByRole('button', { name: 'Print tax papers' }).click();
+  await page.emulateMedia({ media: 'print' });
+  const sheet = page.getByRole('article', { name: 'Tax papers' });
+  const sales = sheet.getByRole('table', { name: new RegExp(`July–December ${year}`) });
+  await expect(sales.getByRole('row')).toHaveCount(1 + 1 + 40 + 1); // the head, SPY, NVDA's lots, the sum
+  const bottom = async (of: Locator) => {
+    const box = await of.boundingBox();
+    return (box?.y ?? 0) + (box?.height ?? 0);
+  };
+  // A frame that scrolls would end the sheet above the table's last row.
+  expect(await bottom(sales)).toBeLessThanOrEqual(await bottom(sheet));
 });

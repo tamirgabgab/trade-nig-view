@@ -114,6 +114,7 @@ describe('chart defaults (DEF4)', () => {
       sessionBreaks: true,
       countdown: true,
       navigator: false,
+      laneStyle: 'filled' as const,
       extended: true,
       adjusted: false,
       split: { columns: 600, rows: 300 },

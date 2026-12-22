@@ -12,6 +12,7 @@ import { useThemeStore } from '../store/themeStore.ts';
 import { useUiStore } from '../store/uiStore.ts';
 import { useDrawingStore } from '../store/drawingStore.ts';
 import { useIndicatorPicks } from '../store/indicatorPicksStore.ts';
+import { useLaneLooks } from '../store/laneLooks.ts';
 import { INDICATORS, jsonResponse, renderWithQuery, stubApi, SYMBOLS } from '../test/render.tsx';
 import { SettingsDialog } from './SettingsDialog.tsx';
 
@@ -136,6 +137,8 @@ describe('SettingsDialog (DEF0)', () => {
       bought_back: 'exclude',
       bought_back_days: 30,
       min_saving_ils: 500,
+      advance_losses: 'strict',
+      advance_remind_days: 10,
     } as const;
     set({
       planner: { ...planner, ...mine, worlds: 700 },
@@ -258,10 +261,15 @@ describe('SettingsDialog (DEF0)', () => {
     });
     expect(useMyDefaults.getState().drawings.rectangle?.line_width).toBe(4);
 
-    // Reset section: the options go back; favourites, recent and my defaults stay.
+    // Reset section: the options go back; favourites, recent, my defaults and the names given in
+    // the Logic analyzer (LK9b) stay.
+    const looks = { 'watcher:w1': { names: { '1': 'Dip' }, colors: {}, buses: {} } };
+    useLaneLooks.setState({ looks });
     fireEvent.click(screen.getByRole('button', { name: 'Reset section' }));
     expect(useDrawingStore.getState()).toMatchObject({ magnet: 'off', stayInDrawing: false });
     expect(useIndicatorPicks.getState()).toMatchObject({ favourites: ['ema'], recent: ['sma'] });
+    expect(useLaneLooks.getState().looks).toEqual(looks);
+    useLaneLooks.setState({ looks: {} });
     expect(useMyDefaults.getState().indicators['ema']?.params).toEqual({ length: 30 });
   });
 

@@ -14,6 +14,7 @@
   A symbol Alpaca does not cover has none: nothing is guessed.
 - ``boi_rate``: the Bank of Israel's interest-rate decisions (``config/boi_rate_decisions.toml``,
   from the Bank's published schedule; refreshed by hand once a year).
+- ``tax_date``: 31 January and 31 July, the Ordinance's (:func:`tax_dates`).
 
 An event without a known date is left out. **Answered from the cache**: the downloaded events
 live in ``bars.db`` (``EventCache``); ``CalendarRefresher`` reads each source of each symbol (every
@@ -52,10 +53,12 @@ if TYPE_CHECKING:
 
 logger = logging.getLogger(__name__)
 
-EventKind = Literal["holiday", "early_close", "earnings", "dividend", "split", "boi_rate"]
-EventSource = Literal["nyse", "user", "yahoo", "alpaca", "boi"]
+EventKind = Literal[
+    "holiday", "early_close", "earnings", "dividend", "split", "boi_rate", "tax_date"
+]
+EventSource = Literal["nyse", "user", "yahoo", "alpaca", "boi", "law"]
 KINDS: tuple[EventKind, ...] = get_args(EventKind)
-MARKET_KINDS = frozenset({"holiday", "early_close", "boi_rate"})
+MARKET_KINDS = frozenset({"holiday", "early_close", "boi_rate", "tax_date"})
 
 BOI_FILE = Path(__file__).resolve().parents[2] / "config" / "boi_rate_decisions.toml"
 AHEAD = timedelta(days=400)
@@ -117,6 +120,16 @@ def boi_decisions(path: Path) -> list[CalendarEvent]:
         CalendarEvent(d, "boi_rate", "boi", None, "Bank of Israel rate decision", time=at)
         for d in days
     ]
+
+
+def tax_dates(start: date, end: date) -> list[CalendarEvent]:
+    """31 January and 31 July from ``start`` to ``end``: the Income Tax Ordinance's days
+    (section 91(d)) for reporting the last half-year's sales of securities no tax was withheld
+    from. The same for everyone: whether the user has such sales is the ledger's to know, and
+    Claude reads the calendar, not the ledger (RM3, ADR 0225)."""
+    days = [date(y, m, 31) for y in range(start.year, end.year + 1) for m in (1, 7)]
+    title = "Half-year tax report on sales with no tax withheld"
+    return [CalendarEvent(d, "tax_date", "law", None, title) for d in days if start <= d <= end]
 
 
 def _day(value: object) -> date | None:
@@ -206,6 +219,7 @@ class CalendarStore:
                 for d in nyse_days_off(start, end)
             ]
         out += [e for e in self._boi if start <= e.day <= end]
+        out += tax_dates(start, end)
         if wanted - MARKET_KINDS and symbols:
             # A quarter either side: the user's date replaces Yahoo's of its quarter.
             lo, hi = start - timedelta(days=92), end + timedelta(days=92)

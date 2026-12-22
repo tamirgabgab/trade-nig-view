@@ -2,7 +2,7 @@ import { expect, test, type Locator } from '@playwright/test';
 
 import { demoStep, saveDemo } from './demo.ts';
 import { clearLedger, freshStart, openTab } from './fixtures.ts';
-import { taxYear } from './ledgerSeed.ts';
+import { seedPapers, taxYear } from './ledgerSeed.ts';
 
 /**
  * Phase RM's demo on the E2E data (docs/RM_PLAN.md), a test per round. `scripts/demo-videos RM`
@@ -377,6 +377,113 @@ test('the year-end list, and a loss bought back (RM2)', async ({ page }) => {
         await expect(told).not.toContainText('₪');
         await told.click();
         await expect(together).toBeVisible();
+      },
+    );
+  } finally {
+    await clearLedger(page); // the e2e backend is shared
+  }
+});
+
+test('the papers for the tax return: Form 1325 and the half-year report (RM3)', async ({
+  page,
+}) => {
+  await freshStart(page);
+  await clearLedger(page);
+  await seedPapers(page);
+  const year = String(taxYear() - 1);
+  const shekels = (text: string | null) =>
+    Number(/₪([\d,.]+)/.exec(text ?? '')?.[1]?.replace(/,/g, ''));
+  try {
+    await page.reload();
+    await openTab(page, 'Portfolio');
+    const region = page.getByRole('region', { name: 'Portfolio', exact: true });
+    await region.getByRole('tab', { name: 'Income & tax' }).click();
+    const papers = region.getByRole('region', { name: 'Tax papers' });
+    await papers.getByRole('combobox', { name: 'Tax year' }).selectOption(year);
+    const second = papers.getByRole('group', { name: `July–December ${year}` });
+    const amount = async (name: string) =>
+      shekels(await second.locator('dl > div').filter({ hasText: name }).textContent());
+
+    await demoStep(
+      page,
+      '1785',
+      'Income & tax: the half-year reports of sales with no Israeli tax withheld, and Form 1325',
+      async () => {
+        await expect(papers.getByText('The sales of: Abroad.')).toBeVisible();
+        const first = papers.getByRole('group', { name: `January–June ${year}` });
+        await expect(first).toContainText('Report by');
+        const sales = papers.getByRole('table', {
+          name: `Form 1325: July–December ${year}, issuers abroad`,
+        });
+        await sales.scrollIntoViewIfNeeded();
+        await expect(sales.getByRole('row', { name: /^SPY/ })).toBeVisible();
+        // The first half-year's loss, not used in it, lowers the second one's net gain.
+        expect(await amount('Net after losses')).toBeLessThan(await amount('Gains'));
+        expect(await amount('Advance')).toBeCloseTo((await amount('Net after losses')) / 4, 1);
+      },
+    );
+
+    await demoStep(
+      page,
+      '1786',
+      'Settings › Tax: Lenient counts the loss at the Israeli bank in the advance too',
+      async () => {
+        const before = await amount('Advance');
+        const less = shekels(await second.getByText(/less if the assessing officer/).textContent());
+        await region.getByRole('button', { name: 'Change tax rules' }).click();
+        const settings = page.getByRole('dialog', { name: 'Settings' });
+        const choice = settings.getByLabel('Losses the half-year advance counts');
+        await choice.scrollIntoViewIfNeeded();
+        await choice.selectOption('lenient');
+        await page.keyboard.press('Escape');
+        await expect(second.getByText(/less if the assessing officer/)).toBeHidden();
+        expect(await amount('Advance')).toBeCloseTo(before - less, 1);
+      },
+    );
+
+    await demoStep(
+      page,
+      '1787',
+      'Mark as reported with the paid advance: the tax by year shows what is left',
+      async () => {
+        await second.getByRole('textbox', { name: /Advance paid/ }).fill('1000');
+        await second.getByRole('button', { name: 'Mark as reported' }).click();
+        await expect(second.getByText('Paid: ₪1,000.00')).toBeVisible();
+        const row = region
+          .getByRole('table', { name: 'Tax years' })
+          .getByRole('row', { name: new RegExp(`^${year}`) });
+        await expect(row).toContainText('₪1,000.00');
+        await expect(region.getByRole('columnheader', { name: 'Left to pay' })).toBeAttached();
+        await second.getByRole('button', { name: 'Unmark as reported' }).click();
+        await expect(second.getByRole('button', { name: 'Mark as reported' })).toBeVisible();
+      },
+    );
+
+    await demoStep(
+      page,
+      '1788',
+      'The papers as a CSV file and on paper, and the report dates in the Calendar',
+      async () => {
+        const [file] = await Promise.all([
+          page.waitForEvent('download'),
+          papers.getByRole('button', { name: 'Download CSV: tax papers' }).click(),
+        ]);
+        expect(file.suggestedFilename()).toMatch(new RegExp(`^form-1325_${year}_.*\\.csv$`));
+        await page.evaluate(() => {
+          window.print = () => {
+            document.body.dataset['printed'] = 'yes';
+            window.dispatchEvent(new Event('afterprint'));
+          };
+        });
+        await papers.getByRole('button', { name: 'Print tax papers' }).click();
+        await expect(page.locator('body')).toHaveAttribute('data-printed', 'yes');
+        await expect(page.getByRole('article', { name: 'Tax papers' })).toHaveCount(0);
+        await page.clock.setFixedTime(new Date(`${String(taxYear())}-01-12T10:00:00Z`));
+        await page.getByRole('button', { name: 'Chart', exact: true }).click();
+        await page.getByRole('button', { name: 'Open calendar' }).click();
+        const calendar = page.getByRole('region', { name: 'Calendar' });
+        await calendar.getByRole('button', { name: 'This month' }).click();
+        await expect(calendar.getByRole('button', { name: /^Half-year tax report/ })).toBeVisible();
       },
     );
   } finally {

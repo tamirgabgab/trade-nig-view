@@ -49,6 +49,11 @@ describe('eventText', () => {
       'AAPL reverse split 1-for-10',
     );
   });
+  it("writes a half-year's tax date as the law's (RM3)", () => {
+    const due = event({ kind: 'tax_date', symbol: null, title: 'Half-year report', source: 'law' });
+    expect(eventText(due)).toBe('Half-year report');
+    expect(sourceText(due)).toBe('Income Tax Ordinance, section 91(d)');
+  });
   it('writes earnings with their time of day, and the market days', () => {
     expect(eventText(event({ kind: 'earnings', when: 'after_close' }))).toBe(
       'AAPL earnings, after the close',

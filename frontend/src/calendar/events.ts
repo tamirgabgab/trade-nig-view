@@ -10,6 +10,7 @@ export const KIND_NAMES: Record<EventKind, string> = {
   early_close: 'Half days',
   holiday: 'Holidays',
   boi_rate: 'BoI decisions',
+  tax_date: 'Tax dates',
 };
 
 const WHEN: Record<string, string> = {
@@ -43,6 +44,8 @@ export function eventText(e: CalendarEvent): string {
       return `${who} ${e.title.toLowerCase()} ${e.ratio == null ? '' : splitText(e.ratio)}`.trim();
     case 'boi_rate':
       return `Bank of Israel rate decision, ${e.time ?? '16:00'}`;
+    case 'tax_date':
+      return e.title;
   }
 }
 
@@ -59,6 +62,8 @@ export function sourceText(e: CalendarEvent): string {
       return 'Alpaca';
     case 'boi':
       return 'Bank of Israel';
+    case 'law':
+      return 'Income Tax Ordinance, section 91(d)';
   }
 }
 

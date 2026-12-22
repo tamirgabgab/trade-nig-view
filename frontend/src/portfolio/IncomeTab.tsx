@@ -19,6 +19,7 @@ import { LOSS_NAMES, lossMode, lossesSentence } from '../store/taxSettings.ts';
 import { useUiStore } from '../store/uiStore.ts';
 import { money, nearSale } from './ledgerView.ts';
 import styles from './Portfolio.module.css';
+import { TaxPapers } from './TaxPapers.tsx';
 import { useTaxKey } from './useTaxKey.ts';
 import { YearEndList } from './YearEndList.tsx';
 
@@ -43,7 +44,7 @@ function byYear(months: LedgerIncome['months']) {
  * The real portfolio's income and tax by year (XY15, ADR 0194): the dividends received by year
  * and month, the ones the calendar expects on today's units, and the capital-gains tax by year,
  * estimated as the Planner sets losses off (a summary to read, not a filing), with the loss
- * carried from before the ledger.
+ * carried from before the ledger. RM3: the papers of the sales with no tax withheld.
  */
 export function IncomeTab() {
   const query = useLedgerIncome(useTaxKey());
@@ -175,6 +176,7 @@ export function IncomeTab() {
           </section>
           <YearEndList said={data.warnings} />
           <TaxYears data={data} />
+          <TaxPapers said={data.warnings} />
           <Securities saved={data.securities} />
         </>
       )}
@@ -186,6 +188,7 @@ function TaxYears({ data }: { data: LedgerIncome }) {
   // Counted only with the yearly income of Settings › Tax, and only for this year.
   const surtax = data.years.some((y) => typeof y.surtax === 'number');
   const risk = data.years.some((y) => y.at_risk > 0 || y.more_without > 0);
+  const advances = data.years.some((y) => y.advance_paid > 0);
   const counted = data.bought_back !== 'exclude';
   return (
     <section className={styles.section} aria-label="Tax by year">
@@ -239,6 +242,16 @@ function TaxYears({ data }: { data: LedgerIncome }) {
               <th scope="col" className={styles.num}>
                 Tax rows in the ledger
               </th>
+              {advances && (
+                <>
+                  <th scope="col" className={styles.num}>
+                    Advances paid
+                  </th>
+                  <th scope="col" className={styles.num}>
+                    Left to pay
+                  </th>
+                </>
+              )}
             </tr>
           </thead>
           <tbody>
@@ -270,6 +283,12 @@ function TaxYears({ data }: { data: LedgerIncome }) {
                 {surtax && <td className={styles.num}>{ils(y.surtax)}</td>}
                 <td className={styles.num}>{ils(y.carried_out)}</td>
                 <td className={styles.num}>{ils(y.tax_paid)}</td>
+                {advances && (
+                  <>
+                    <td className={styles.num}>{ils(y.advance_paid)}</td>
+                    <td className={styles.num}>{ils(y.left_to_pay)}</td>
+                  </>
+                )}
               </tr>
             ))}
           </tbody>
@@ -284,6 +303,8 @@ function TaxYears({ data }: { data: LedgerIncome }) {
           'The surtax is what the portfolio adds to this year’s, on top of the income in Settings › Tax; it is not in the estimated tax. '}
         {risk &&
           `${counted ? 'At risk' : 'Not counted'}: the part of the losses whose units were bought again ${nearSale(data.bought_back_days)}${counted ? ', which the assessing officer may refuse' : ' (Settings › Tax)'}. `}
+        {advances &&
+          'Left to pay takes off the tax rows and the advances: tax a bank withheld counts once it is a tax row here. '}
         Exempt accounts are out. A summary to read, not a report to the Tax Authority.
       </p>
       <p className={styles.note}>

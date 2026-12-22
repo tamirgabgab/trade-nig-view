@@ -1,5 +1,10 @@
 import { PLANNER_RANGES } from '../store/plannerSettings.ts';
-import { BOUGHT_BACK, PORTFOLIO_RANGES, TAX_BASES } from '../store/portfolioSettings.ts';
+import {
+  ADVANCE_LOSSES,
+  BOUGHT_BACK,
+  PORTFOLIO_RANGES,
+  TAX_BASES,
+} from '../store/portfolioSettings.ts';
 import { useSettingsStore } from '../store/settingsStore.ts';
 import {
   boughtBack,
@@ -45,7 +50,8 @@ const HINTS: Record<LossMode, string> = {
  * Settings › Tax (RM0, ADR 0216): every tax choice in one place. The two rates a new plan and the
  * real portfolio use, how a sale's gain is counted, the yearly income the surtax needs (RM1),
  * what a tax year does with its losses: strict, by the law or lenient, or each rule on its own, and
- * a loss bought back and the year-end list's smallest saving (RM2).
+ * a loss bought back and the year-end list's smallest saving (RM2), and the half-year advance's
+ * losses and its reminder (RM3).
  */
 export function TaxSettings() {
   const planner = useSettingsStore((s) => s.planner);
@@ -215,6 +221,38 @@ export function TaxSettings() {
         <p className={styles.hint}>
           Portfolio › Income &amp; tax lists a holding at a loss when selling it saves at least this
           much tax, and more than its fee.
+        </p>
+      </fieldset>
+      <fieldset className={styles.group}>
+        <legend className={panel.label}>Half-year report</legend>
+        <SettingChoice
+          id="settings-advance-losses"
+          label="Losses the half-year advance counts"
+          value={portfolio.advance_losses}
+          all={ADVANCE_LOSSES.map(([id]) => id)}
+          names={Object.fromEntries(ADVANCE_LOSSES)}
+          long
+          onChange={(advance_losses) => {
+            set({ portfolio: { ...portfolio, advance_losses } });
+          }}
+        />
+        <div className={styles.fields}>
+          <NumberField
+            label="Remind in Today: days before the report"
+            value={portfolio.advance_remind_days}
+            min={PORTFOLIO_RANGES.advance_remind_days[0]}
+            max={PORTFOLIO_RANGES.advance_remind_days[1]}
+            step={1}
+            onCommit={(days) => {
+              set({ portfolio: { ...portfolio, advance_remind_days: Math.round(days) } });
+            }}
+          />
+        </div>
+        <p className={styles.hint}>
+          For sales in accounts with no Israeli tax withheld (Fees &amp; tax, each account’s own).
+          By the guidance, a loss of an account whose bank sets losses off itself counts only with
+          the assessing officer’s approval: Lenient takes it as given, and a loss your rules above
+          do not count is not counted here either. 0 days: no reminder.
         </p>
       </fieldset>
     </>

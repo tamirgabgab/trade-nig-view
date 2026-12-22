@@ -398,7 +398,7 @@ code.
 
 ### The Logic analyzer
 
-![The Logic analyzer under AAPL's daily chart: a lane for the rule, its firings, its two groups and their rows, with an expression opened into its three conditions](img/logic-analyzer.png)
+![The Logic analyzer under AAPL's daily chart: a line for the rule, its firings, two conditions as one bus, a group in a color of its own, and an expression opened into its three conditions](img/logic-analyzer.png)
 
 The Logic analyzer (LK9) shows a rule as an electronic one shows signals: one lane per condition under the chart, high
 where it is true, aligned to the bars. It answers why a watcher fired on a bar, or why it did not. It only reads:
@@ -408,16 +408,30 @@ nothing in the rule, its log or its messages changes.
   Alerts › **Watchers**, or beside an **Expression** indicator's name on the chart. The chart goes to the watcher's symbol
   and bars (a watcher of several symbols keeps the chart's). One rule at a time; in a grid it is on the active chart.
   A Python strategy's watcher has no rows, so its button is off. **×** closes it; it is not kept after a reload.
-- **The lanes:** the **Rule** first and stronger, under it its **Firings**, then each group and its rows. A block is
-  true; the thin line at the bottom is false; dashes in the middle are undecided (an indicator warming up, a missing
+- **The lanes:** the **Rule** first and stronger, under it its **Firings**, then each group and its rows. The line is
+  high where the condition is true and low where it is false; a red band is undecided (an indicator warming up, a missing
   value); nothing means that the rule has no such bar. The bar still forming is faint and counts for nothing yet.
-  Zoomed out, a true bar stays at least one pixel wide.
+  Zoomed out, a true bar stays at least one pixel wide. Settings › Chart › **Logic analyzer lanes** draws a true run as a
+  **Filled block** instead ([Chart](learn:guide-settings#chart)).
 - **At the left,** each lane's **1**, **0** or **–** on the bar under the pointer (else the last bar), its condition, and
   its values there: the side that moves, or both, `Price > SMA 20 (20.06 / 20.83)`.
 - **Fold and open:** a click on a group folds its rows; a click on an expression opens its `and`, `or`, `not`, `at_least` and
   `score` into their parts (`then`, `held` and `within` stay one lane). At most 12 lanes show at once: **+ 3 more lanes**
   says how many are left out, and a click shows the next ones under the rule's own (**Back to the first lanes** after
   the last). Folding a group makes room too.
+- **Name and color a lane:** the colored square at its left (**Edit lane**) opens a small editor. **Name** (up to 40
+  letters) replaces the condition here only: the Watch board, the log and Telegram keep its own words, which show when you
+  point at the name. An empty name brings them back. **Color** draws the lane in a color of your own; a group's color is
+  its conditions' too, unless one has its own; **Reset color** returns to the default (the rule blue, the rest green).
+- **Several lanes as one bus:** in the editor, check the lanes to **Combine into a bus with**. The bus stands under the
+  rule in their place: a cell for each value, crossing where it changes, its lanes side by side in the rule's order from
+  the left. **Value as** writes it as **Bits** (`101`), **Hex** (`5`) or a **Count** (`2/3`, how many are true); an
+  undecided lane is an `x`, and the cell is red. A value with no room ends in `+`, or shows when you zoom in. A click on the
+  bus's name opens it to its lanes; its editor adds and removes lanes, and **Split the bus** takes it apart. A lane is in
+  one bus; the rule's own is in none. A bus counts as one of the 12 lanes.
+- Names, colors and buses are saved at once, with the settings, for each watcher and each expression. An expression has
+  the same ones on every chart, and keeps them when you change only its numbers; written otherwise, it starts plain.
+  Resetting the settings leaves them.
 - **The firings:** **▲** is in the log. **△** would have fired by the watcher's own settings, and is not in the log: a bar
   from before the watcher was made, while it was paused, or another symbol. **×** is a bar where the rule became true
   and did not fire; point at it for the reason: **re-arm, 1 of 3 false bars in a row**, **bar 2 of 3 of the cooldown**, or **true
@@ -814,6 +828,11 @@ opens where its item lives. Information, not advice.
 In December one more line stands above the blocks when a sale by the 31st would lower this year's tax: how many holdings
 and how many days are left, with no amount. It opens [the year-end list](learn:guide-portfolio#the-year-end-list).
 
+From 30 days before a half-year's tax report (31 January and 31 July; the days are in Settings › Tax) another line says
+how many sales it is for and how many days are left, with no amount. In the last 7 days, and once it is late, it is a
+warning. It shows only when an account with no Israeli tax withheld sold in that half-year, and goes when the half-year
+is marked as reported in [the tax papers](learn:guide-portfolio#papers-for-the-tax-return), which it opens.
+
 **Since** says where the look starts. **Mark all as seen** moves it to now: the next look shows only what changes
 after it, in every window (it is kept in the settings). Until the first Mark all as seen, Today looks a day back. A
 block with nothing new says so; a day with nothing new anywhere says that once. The page reads again every minute.
@@ -829,6 +848,9 @@ page of dated events: what the market does, and what the watchlists' symbols do.
 - **What is on it**, each event with its source:
   - **Holidays** and **Half days** (an early close and its time) of the NYSE, from its calendar, about a year ahead;
   - **BoI decisions:** the Bank of Israel's interest-rate decisions, published at 16:00, from the Bank's schedule;
+  - **Tax dates:** 31 January and 31 July, when a half-year's sales with no Israeli tax withheld are reported ([the tax
+    papers](learn:guide-portfolio#papers-for-the-tax-return)). They are the same for everyone: the calendar does not say
+    whether you have such sales;
   - **Earnings:** your date (the News tab's, **Your date**) and Yahoo's calendar (**Yahoo, unofficial, may move**,
     and **estimated** when Yahoo gives only a window); your date replaces Yahoo's in the same quarter;
   - **Dividends** (on the ex-date: the amount per share then, and the day it pays when known) and **Splits**
@@ -836,7 +858,7 @@ page of dated events: what the market does, and what the watchlists' symbols do.
 - **Previous month**, **Next month** and **This month** move the month; **Month** and **Agenda** show it as a grid
   or a list of its days. Today is marked.
 - **Watchlist:** **Every watchlist** (the symbols of all of them) or one list; the kind boxes (**Earnings**,
-  **Dividends**, **Splits**, **Half days**, **Holidays**, **BoI decisions**) show or hide each kind.
+  **Dividends**, **Splits**, **Half days**, **Holidays**, **BoI decisions**, **Tax dates**) show or hide each kind.
 - **Export .ics** downloads the events the calendar shows (the same watchlist and kinds) from today to **Export
   ahead** (**3 months**, **6 months**, **1 year** at first, or **2 years**; kept for the next time), as an `.ics`
   file that Google Calendar, Outlook or the phone's calendar can import; an event without a time is a whole day,

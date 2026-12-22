@@ -6,15 +6,17 @@ import {
   type Persisted,
 } from './drawingStore.ts';
 import { sanitizePicks, useIndicatorPicks, type Picks } from './indicatorPicksStore.ts';
+import { newest, useLaneLooks, type LaneLooks } from './laneLooks.ts';
 
 /**
  * Settings › Indicators & drawings' options (DEF10, ADR 0139): the indicators dialog's favourites
- * and recently added, and the drawing tools' magnet, Stay in drawing mode, last tools and icon.
- * Their stores keep a local copy; the settings document in `app.db` is their home.
+ * and recently added, and the drawing tools' magnet, Stay in drawing mode, last tools and icon;
+ * and the looks of the Logic analyzer's lanes (LK9b). Their stores keep a local copy (the looks'
+ * does not); the settings document in `app.db` is their home.
  */
 export type ToolsDoc = AppSettings['tools'];
 
-function toolsOf(picks: Picks, options: Persisted): ToolsDoc {
+function toolsOf(picks: Picks, options: Persisted, lanes: LaneLooks): ToolsDoc {
   return {
     favourites: picks.favourites,
     recent: picks.recent,
@@ -25,16 +27,17 @@ function toolsOf(picks: Picks, options: Persisted): ToolsDoc {
     last_tool: options.lastTool,
     last_style: options.lastStyle,
     icon: options.iconName,
+    lanes,
   };
 }
 
 /** The app's own: nothing picked, the options off. */
 export const appTools = (): ToolsDoc =>
-  toolsOf(sanitizePicks(undefined), sanitizeToolOptions(undefined));
+  toolsOf(sanitizePicks(undefined), sanitizeToolOptions(undefined), {});
 
 /** The options the stores hold now. */
 export const toolsNow = (): ToolsDoc =>
-  toolsOf(useIndicatorPicks.getState(), useDrawingStore.getState());
+  toolsOf(useIndicatorPicks.getState(), useDrawingStore.getState(), useLaneLooks.getState().looks);
 
 /** Put the document's options in the stores, each checked by its store's sanitizer. */
 export function setTools(t: Partial<ToolsDoc> | undefined): void {
@@ -55,12 +58,14 @@ export function setTools(t: Partial<ToolsDoc> | undefined): void {
       iconName: doc.icon,
     }),
   );
+  useLaneLooks.setState({ looks: newest(doc.lanes ?? {}) }); // two windows' may be too many
 }
 
 /** Call `listener` when an option changes (not on every drawing edit or hover). */
 export function subscribeTools(listener: () => void): () => void {
   const stops = [
     useIndicatorPicks.subscribe(listener),
+    useLaneLooks.subscribe(listener),
     useDrawingStore.subscribe((s, p) => {
       if (
         s.magnet !== p.magnet ||

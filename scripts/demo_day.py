@@ -974,6 +974,38 @@ def _year_end(api: Api) -> str:
     )
 
 
+def _tax_papers(api: Api) -> str:
+    """Form 1325's columns agree with each other in every row, and each half-year with its rows."""
+    status, view = api.answer("GET", "/ledger/tax-papers")
+    if status == 422:  # noqa: PLR2004 - refused: no Bank of Israel dollar rate
+        raise Skip("no Bank of Israel dollar rate here yet: Settings > Market data, then again")
+    need(status < 400, f"The tax papers: HTTP {status}")  # noqa: PLR2004 - HTTP's error range
+    if not view["tables"]:
+        raise Skip("no sale of this tax year is in an account with no Israeli tax withheld")
+    rows = [r for t in view["tables"] for r in t["rows"]]
+    known = [r for r in rows if r["gain"] is not None]
+    for r in known:
+        a, b, c, d = (r[k] for k in ("cost", "rise", "adjusted", "proceeds"))
+        need(b >= 1 and math.isclose(a * b, c, abs_tol=AGORA), "a row's C is not A times B")
+        need(
+            math.isclose(max(d - c, 0.0), r["gain"], abs_tol=AGORA), "a row's gain is not D less C"
+        )
+        need(r["loss"] <= max(a - d, 0.0) + AGORA, "a loss is more than A less D")
+    for h in view["halves"]:
+        of = [t for t in view["tables"] if t["half"] == h["half"]]
+        need(
+            math.isclose(sum(t["gain"] for t in of), h["gains"], abs_tol=AGORA)
+            and math.isclose(h["gains"] - h["used"], h["net"], abs_tol=AGORA)
+            and math.isclose(h["net"] * view["rate_pct"] / 100, h["advance"], abs_tol=AGORA),
+            f"half-year {h['half']} does not add up",
+        )
+    assumed = sum(1 for a in view["accounts"] if a["assumed"])
+    return (
+        f"{len(rows)} rows, {len(known)} of them with a known cost, each by the form's columns; "
+        f"the half-years add up; {assumed} accounts are taken by their currency: check Fees & tax"
+    )
+
+
 def _tracked_plans(api: Api) -> str:
     plans = private(api, "/planner/tracked", "your tracked plans")["plans"]
     if not plans:
@@ -1274,6 +1306,7 @@ CHECKS: list[Check] = [
     Check("1756 [LK8]", "the Watch board: what blocks each watcher", _watch_board),
     Check("1765 [LK9]", "the Logic analyzer against the board and the log", _logic_analyzer),
     Check("1773 [RM2]", "The year-end list, and its first line in the simulator", _year_end),
+    Check("1789 [RM3]", "The tax papers: Form 1325's columns and the half-years", _tax_papers),
 ]
 
 

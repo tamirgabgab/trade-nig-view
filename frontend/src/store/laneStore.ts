@@ -12,6 +12,9 @@ interface LaneState {
   open: (target: LaneTarget | null) => void;
   toggle: (id: number) => void;
   setSkip: (skip: number) => void;
+  /** The lanes' places changed (LK9b): the first ones again, a bus not among `buses` (its next
+   *  one may take its number) forgotten. */
+  regroup: (buses: readonly number[]) => void;
 }
 
 /** One rule at a time, on the active chart; not remembered after a reload. */
@@ -29,5 +32,8 @@ export const useLaneStore = create<LaneState>()((set) => ({
   },
   setSkip: (skip) => {
     set({ skip });
+  },
+  regroup: (buses) => {
+    set((s) => ({ toggled: s.toggled.filter((id) => id >= 0 || buses.includes(-id)), skip: 0 }));
   },
 }));

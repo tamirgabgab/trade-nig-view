@@ -7,6 +7,7 @@ import { MARKET_DATA_DEFAULTS, STORAGE_DEFAULTS } from './dataSettings.ts';
 import { jsonResponse, stubApi } from '../test/render.tsx';
 import { useDrawingStore } from './drawingStore.ts';
 import { useIndicatorPicks } from './indicatorPicksStore.ts';
+import { useLaneLooks } from './laneLooks.ts';
 import { useMyDefaults } from './myDefaultsStore.ts';
 import {
   appDefaults,
@@ -18,6 +19,7 @@ import {
   saveBackupDir,
   savedNow,
   startSettingsSync,
+  setDocument,
 } from './settingsSync.ts';
 import { useSettingsStore } from './settingsStore.ts';
 import { useThemeStore } from './themeStore.ts';
@@ -406,6 +408,7 @@ describe('settings sync (DEF0)', () => {
       last_tool: { lines: 'ray' },
       icon: 'flag',
       last_style: {},
+      lanes: {},
     });
     expect(localStorage.getItem('chartlab.indicatorPicks')).toBeNull();
     expect(localStorage.getItem('chartlab.drawingTools')).toBeNull();
@@ -540,6 +543,89 @@ describe('settings sync (DEF0)', () => {
     });
     off();
     expect(listener).toHaveBeenCalledOnce();
+  });
+
+  it('the lanes’ looks are saved by rule: a text with dots, and one taken off (LK9b)', async () => {
+    const server = backend(1);
+    stop = startSettingsSync();
+    await waitFor(() => {
+      expect(useThemeStore.getState().theme).toBe('dark');
+    });
+    const { setLook } = useLaneLooks.getState();
+    const look = { names: { '2': 'Dip', '3': 'B' }, colors: {}, buses: {} };
+    const text = 'expression:close > 1.5';
+    setLook(text, look);
+    await waitFor(() => {
+      expect(server.settings.tools.lanes).toEqual({ [text]: look });
+    });
+    setLook(text, { ...look, names: { '3': 'B' } });
+    await waitFor(() => {
+      expect(server.settings.tools.lanes?.[text]?.names).toEqual({ '3': 'B' });
+    });
+    setLook(text, { ...look, names: {} });
+    await waitFor(() => {
+      expect(server.settings.tools.lanes).toEqual({});
+    });
+    // From the document, and no change of this window's.
+    const saved = { ...server.settings, tools: { ...server.settings.tools, lanes: { x: look } } };
+    setDocument(saved);
+    expect(useLaneLooks.getState().looks).toEqual({ x: look });
+    expect(changedPaths(saved, currentDocument())).toEqual([]);
+  });
+
+  it('naming a rule’s lanes leaves what another window named of others (LK9b)', async () => {
+    const look = (name: string) => ({ names: { '1': name }, colors: {}, buses: {} });
+    const doc = appDefaults();
+    const kept = { 'watcher:old': look('Old'), 'watcher:gone': look('Gone') };
+    const server = backend(1, { ...doc, tools: { ...doc.tools, lanes: kept } });
+    stop = startSettingsSync();
+    await waitFor(() => {
+      expect(Object.keys(useLaneLooks.getState().looks)).toHaveLength(2);
+    });
+    // The other window: a rule of its own, since this one read the document.
+    const theirs = { ...kept, 'watcher:theirs': look('Theirs') };
+    server.settings = { ...server.settings, tools: { ...server.settings.tools, lanes: theirs } };
+    server.revision = 2;
+    useLaneLooks.getState().setLook('watcher:mine', look('Mine'));
+    useLaneLooks.getState().setLook('watcher:gone', { names: {}, colors: {}, buses: {} });
+    const want = {
+      'watcher:old': look('Old'),
+      'watcher:theirs': look('Theirs'),
+      'watcher:mine': look('Mine'),
+    };
+    await waitFor(() => {
+      expect(server.settings.tools.lanes).toEqual(want);
+    });
+    expect(useLaneLooks.getState().looks).toEqual(want);
+  });
+
+  it('past a hundred rules the ones changed last stay, in the document too (LK9b)', async () => {
+    const look = (name: string) => ({ names: { '1': name }, colors: {}, buses: {} });
+    const doc = appDefaults();
+    const full = Object.fromEntries(
+      Array.from({ length: 100 }, (_, k) => [`watcher:${String(k)}`, look('Old')]),
+    );
+    const server = backend(1, { ...doc, tools: { ...doc.tools, lanes: full } });
+    stop = startSettingsSync();
+    await waitFor(() => {
+      expect(Object.keys(useLaneLooks.getState().looks)).toHaveLength(100);
+    });
+    const rules = () => Object.keys(server.settings.tools.lanes ?? {});
+    useLaneLooks.getState().setLook('watcher:0', look('New'));
+    await waitFor(() => {
+      expect(rules().at(-1)).toBe('watcher:0'); // the oldest is the newest now
+    });
+    // Another window put one in the place of the oldest: with this one's there are too many.
+    const theirs = { ...server.settings.tools.lanes, 'watcher:theirs': look('Theirs') };
+    Reflect.deleteProperty(theirs, 'watcher:1');
+    server.settings = { ...server.settings, tools: { ...server.settings.tools, lanes: theirs } };
+    server.revision += 1;
+    useLaneLooks.getState().setLook('watcher:mine', look('Mine'));
+    await waitFor(() => {
+      expect(rules().slice(-3)).toEqual(['watcher:0', 'watcher:theirs', 'watcher:mine']);
+    });
+    expect(rules()).toHaveLength(100);
+    expect(rules()[0]).toBe('watcher:3');
   });
 
   it('the last look of a tool comes from the document and is not a change (SA1)', async () => {

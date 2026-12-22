@@ -3,8 +3,8 @@ import { useQuery } from '@tanstack/react-query';
 import { apiGet, isRecord, type Schemas } from './client.ts';
 
 /**
- * The calendar (LP1, ADR 0150): the market's days off, the Bank of Israel's decisions, and the
- * symbols' earnings, dividends and splits, read from what the backend holds. A symbol not read
+ * The calendar (LP1, ADR 0150): the market's days off, the Bank of Israel's decisions, Israel's
+ * half-year tax dates, and the symbols' earnings, dividends and splits, read from what the backend holds. A symbol not read
  * today is `pending`: the backend reads it in the background, and the query asks again.
  */
 export type CalendarEvent = Schemas['CalendarEventOut'];
@@ -18,6 +18,7 @@ export const EVENT_KINDS: readonly EventKind[] = [
   'early_close',
   'holiday',
   'boi_rate',
+  'tax_date',
 ];
 
 /** How long a pending answer waits before it is asked again. */

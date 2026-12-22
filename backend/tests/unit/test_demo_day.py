@@ -616,6 +616,39 @@ def _good() -> dict[str, Any]:
                 "together": {"loss": SECRET_AMOUNT, "used": SECRET_AMOUNT - 10.0, "left": 10.0},
             },
         ),
+        "/ledger/tax-papers": (
+            200,
+            {
+                "rate_pct": 25.0,
+                "accounts": [{"account_id": 1, "withholds": False, "assumed": True}],
+                "tables": [
+                    {
+                        "half": 1,
+                        "gain": 2 * SECRET_AMOUNT,
+                        "rows": [
+                            {
+                                "symbol": SECRET_SYMBOL,
+                                "cost": 10 * SECRET_AMOUNT,
+                                "rise": 1.2,
+                                "adjusted": 12 * SECRET_AMOUNT,
+                                "proceeds": 14 * SECRET_AMOUNT,
+                                "gain": 2 * SECRET_AMOUNT,
+                                "loss": 0.0,
+                            }
+                        ],
+                    }
+                ],
+                "halves": [
+                    {
+                        "half": 1,
+                        "gains": 2 * SECRET_AMOUNT,
+                        "used": SECRET_AMOUNT,
+                        "net": SECRET_AMOUNT,
+                        "advance": SECRET_AMOUNT / 4,
+                    }
+                ],
+            },
+        ),
         "/planner/tracked": (200, {"plans": [{"name": SECRET_NAME}]}),
         TRACKED: (
             200,
@@ -753,6 +786,10 @@ def _set(key: str, *path: str | int, to: Any) -> Change:
         node[path[-1]] = to
 
     return change
+
+
+#: The tax papers' one row.
+PAPER_ROW = ("/ledger/tax-papers", "tables", 0, "rows", 0)
 
 
 def _drop(key: str) -> Change:
@@ -1018,6 +1055,13 @@ CASES: list[tuple[str, Change, str, str]] = [
     ("1773 [RM2]", _set("/ledger/year-end", "lines", to=[]), "SKIP", "below its cost"),
     ("1773 [RM2]", _set("/ledger/year-end", "together", "left", to=1.0), "FAIL", "loss left"),
     ("1773 [RM2]", _set("/ledger/sale", "now", "tax", to=1.0), "FAIL", "the simulator's"),
+    ("1789 [RM3]", _set("/ledger/tax-papers", to=(422, {})), "SKIP", "dollar rate"),
+    ("1789 [RM3]", _set("/ledger/tax-papers", "tables", to=[]), "SKIP", "no Israeli tax withheld"),
+    ("1789 [RM3]", _set(*PAPER_ROW, "adjusted", to=1.0), "FAIL", "A times B"),
+    ("1789 [RM3]", _set(*PAPER_ROW, "gain", to=1.0), "FAIL", "D less C"),
+    ("1789 [RM3]", _set(*PAPER_ROW, "loss", to=1.0), "FAIL", "more than A less D"),
+    ("1789 [RM3]", _set(*PAPER_ROW, "gain", to=None), "PASS", "0 of them with a known cost"),
+    ("1789 [RM3]", _set("/ledger/tax-papers", "halves", 0, "advance", to=1.0), "FAIL", "add up"),
     (
         "1724 [LK5]",
         _set("/sectors/rotation", "points", 0, "trail", 0, "x", to=101.1),

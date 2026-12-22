@@ -709,3 +709,44 @@ def test_rm0s_migration_on_the_version_9_fixture(tmp_path: Path) -> None:
         assert store.issuers() == {"CHKP": Issuer("share", "IL")}
     finally:
         store.close()
+
+
+def test_rm3s_migration_on_the_version_11_fixture(tmp_path: Path) -> None:
+    """RM3's migration on the committed version 11 file: backed up, the two tables added as the
+    ledger makes them for a new file, every row of version 11 kept, and an account's withholding
+    and a reported half-year saved after."""
+    from dataclasses import replace  # noqa: PLC0415
+
+    from app.storage.ledger import LedgerStore  # noqa: PLC0415
+    from tests.conftest import FIXTURES_DIR  # noqa: PLC0415
+
+    path = tmp_path / "app.db"
+    path.write_bytes((FIXTURES_DIR / "appdb" / "app-v11.db").read_bytes())
+    assert file_version(path) == 11
+    tables = ("ledger_withholding", "ledger_advances")
+    assert [_sql(path, t) for t in tables] == [None, None]
+    before = _dump(path)[1]
+    opened = schema.ensure(path, migrations=schema.MIGRATIONS[:11], commit="c0ffee", now=_now)
+    assert opened.version == 12
+    assert opened.backup is not None
+    assert opened.backup.path.name.startswith("app-v11-to-v12-")
+    fresh = tmp_path / "fresh.db"
+    LedgerStore(fresh).close()
+    assert [_sql(path, t) for t in tables] == [_sql(fresh, t) for t in tables]
+    rows = {line for line in before if line.startswith("INSERT") and "schema_log" not in line}
+    assert rows
+    assert rows <= set(_dump(path)[1])
+    store = LedgerStore(path)
+    try:
+        ((account, terms),) = store.terms().items()
+        assert terms.tax_withheld is None
+        store.save_terms(account, replace(terms, tax_withheld=False))
+        assert store.terms() == {account: replace(terms, tax_withheld=False)}
+        store.save_advance(2026, 1, None)
+        store.save_advance(2026, 1, 250.0)
+        assert store.advances() == {(2026, 1): 250.0}
+        assert store.delete_account(account)
+        assert store.terms() == {}
+        assert store.advances() == {(2026, 1): 250.0}
+    finally:
+        store.close()
