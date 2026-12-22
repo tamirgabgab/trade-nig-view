@@ -38,6 +38,8 @@ beforeEach(() => {
     '/api/schematic': (_url, init) => {
       const body = JSON.parse(init?.body as string) as SchematicBody;
       drawn.push(body);
+      if (body.of.kind === 'expression' && body.of.interval === '1m' && body.symbol != null)
+        return jsonResponse({ status: 502, title: 'Error', detail: 'No 1m bars of AAPL' }, 502);
       const time = body.to == null ? [] : ['2026-12-17', '2026-12-18'];
       const lines = [SAVED];
       if (body.of.kind !== 'expression' || body.of.text !== SAVED)
@@ -213,6 +215,14 @@ describe('ExpressionField (NT3)', () => {
     expect(drawn.at(-1)).toMatchObject({ symbol: null });
     expect(drawn.at(-1)).not.toHaveProperty('to');
     expect(screen.getByText('The gates of the expression.')).toBeInTheDocument();
+  });
+
+  it('draws the gates with no values when the symbol has no such bars, and says why', async () => {
+    const { block } = await editorWith(TEXT, { interval: '1m' });
+    expect(await screen.findByText(/^The gates of the expression\. No values: /)).toHaveTextContent(
+      'No 1m bars of AAPL',
+    );
+    expect(await block(/^rsi\(14\) > 60$/)).toBeInTheDocument();
   });
 
   it('marks a part of an opened $name, whose text is only the name; a save draws again', async () => {

@@ -50,17 +50,21 @@ export function SchematicPanel() {
   const last = bars.length - 1;
   const hovered = hoverIndex !== null && hoverIndex <= last ? hoverIndex : null;
   const chunk = Math.floor((last - (hovered ?? last)) / CHUNK);
-  const to = bars[same ? last - chunk * CHUNK : last];
+  const newest = bars[last];
+  const to = same ? bars[last - chunk * CHUNK] : newest;
   // By their time: the rule may have more bars than the chart between two of its (extended hours).
   const from = same ? bars[Math.max(last - (chunk + 1) * CHUNK + 1, 0)] : undefined;
   const body: SchematicBody | null =
-    series === null || rule?.of == null || to === undefined
+    series === null || rule?.of == null || to === undefined || newest === undefined
       ? null
       : {
           symbol: series.symbol,
           of: rule.of,
           to: { time: barSeconds(to.time), interval: series.interval },
           ...(from === undefined ? {} : { start: Math.max(barSeconds(from.time), 0) }),
+          ...(replay
+            ? { replay: { time: barSeconds(newest.time), interval: series.interval } }
+            : {}),
         };
   const { data: read, error, isFetching } = useSchematic(body, !replay);
   const drawn = body === null ? undefined : read;

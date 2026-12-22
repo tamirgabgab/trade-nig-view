@@ -124,10 +124,7 @@ def phase_plane(
     now = lanes.now()
 
     def clock(info: SymbolInfo) -> float:
-        if body.at is None:
-            return now
-        close = close_times(np.array([body.at.time]), body.at.interval, info)[0]
-        return min(now, float(close))  # a replay may stand on the bar still forming
+        return now if body.at is None else body.at.closed_by(info, now)
 
     def window(result: BarsResult) -> slice:
         closes = close_times(result.frame.time, result.interval, result.symbol)

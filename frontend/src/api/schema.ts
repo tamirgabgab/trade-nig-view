@@ -28144,6 +28144,8 @@ export interface components {
              * @description The first bar: UTC epoch seconds (missing: the last alone)
              */
             start?: number | null;
+            /** @description A bar replay's bar: a bar's age is counted to its close, not now */
+            replay?: components["schemas"]["ChartBar"] | null;
         };
         /** SchematicResponse */
         SchematicResponse: {

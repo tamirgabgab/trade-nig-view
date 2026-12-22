@@ -32,12 +32,14 @@ with its text, so that it can later be edited as one (LK13).
 - **Beside the chart and in the editor** (the user's choice): a side panel tab at half the window, opened from the same
   places as the Phase plane, and a drawing under the text of the full editor, tied to the caret. The editor's values are on
   the bars that what is edited reads (a rule's: real prices, adjusted, its extended hours; an indicator's: its own interval
-  and clock), up to the chart's last bar; a default for every chart has no bars, so no values.
-- **The bar under the crosshair**, else the last one (the user's choice). The page asks for the rule's bars between
-  two of the chart's, 512 of the chart's at a time, so the crosshair moves inside them without a request. It asks by time,
-  as a watcher on extended hours has more bars than the chart there (an answer holds at most the last 2,000). A rule on another interval than the chart's shows its last bar that had
-  closed, and offers its own interval: a value of a longer bar under a shorter one's crosshair would look like a value of
-  that moment.
+  and clock), up to the chart's last bar; a default for every chart has no bars, so no values. When the symbol has no such
+  bars the gates are drawn with no values, and the line under them says why.
+- **The bar under the crosshair**, else the last one (the user's choice). The page asks for the rule's bars between two
+  of the chart's, 512 of the chart's at a time, so the crosshair moves inside them without a request. It asks by time,
+  as a watcher on extended hours has more bars than the chart there (an answer holds at most the last 2,000). In a
+  replay a bar's age is counted to the replay's bar, as in the Phase plane. A rule on another interval than the chart's
+  shows its last bar that had closed, and offers its own interval: a value of a longer bar under a shorter one's
+  crosshair would look like a value of that moment.
 - **ANSI symbols** (the user's choice) for AND, OR, XOR and NOT; every other block is a box with its name and pins.
 - **Our own layout, no library.** `@xyflow/react` draws but does not lay out; `elkjs` is 8 MB under EPL or GPL; `dagre` lays
   out, but its edges are not right-angled wires on tracks. Here the layout is: columns by the longest way to the result; a

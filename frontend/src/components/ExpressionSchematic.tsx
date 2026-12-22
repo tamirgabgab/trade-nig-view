@@ -50,7 +50,14 @@ export function ExpressionSchematic({
       ? {}
       : { to: { time: barSeconds(last.time), interval: series.interval } }),
   };
-  const { data: drawn } = useSchematic(body, false, true);
+  const { data: read, error } = useSchematic(body, false, true);
+  // The symbol has no such bars: the gates need none.
+  const { data: alone } = useSchematic(
+    error === null ? null : { of: body.of, symbol: null },
+    false,
+    true,
+  );
+  const drawn = error === null ? read : alone;
   const blocks = drawn?.blocks ?? NONE;
   const root = drawn?.root ?? 0;
   const folds = useFolds(blocks, root);
@@ -83,8 +90,8 @@ export function ExpressionSchematic({
         label="Schematic of the expression"
       />
       <p className={styles.check}>
-        {series === null
-          ? 'The gates of the expression.'
+        {series === null || drawn.time.length === 0
+          ? `The gates of the expression.${error === null ? '' : ` No values: ${error.message}`}`
           : `The gates of the expression, with their values on ${series.symbol}’s last ${drawn.interval} bar: 1 is true, 0 is not, x is undecided.`}
       </p>
     </div>

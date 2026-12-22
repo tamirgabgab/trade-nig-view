@@ -65202,6 +65202,17 @@
             ],
             "title": "Start",
             "description": "The first bar: UTC epoch seconds (missing: the last alone)"
+          },
+          "replay": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ChartBar"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "A bar replay's bar: a bar's age is counted to its close, not now"
           }
         },
         "additionalProperties": false,

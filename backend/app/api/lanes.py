@@ -85,6 +85,10 @@ class ChartBar(BaseModel):
     time: int = Field(ge=0, description="UTC epoch seconds of its start")
     interval: Interval
 
+    def closed_by(self, info: SymbolInfo, clock: float) -> float:
+        """When it closed, or ``clock`` while it is still forming."""
+        return min(clock, float(close_times(np.array([self.time]), self.interval, info)[0]))
+
 
 class ExpressionLanes(ChartBars):
     """An Expression indicator, on the chart's bars."""

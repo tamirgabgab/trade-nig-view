@@ -54,6 +54,9 @@ class SchematicRequest(BaseModel):
     start: int | None = Field(
         default=None, ge=0, description="The first bar: UTC epoch seconds (missing: the last alone)"
     )
+    replay: ChartBar | None = Field(
+        default=None, description="A bar replay's bar: a bar's age is counted to its close, not now"
+    )
 
 
 class SchematicResponse(BaseModel):
@@ -76,9 +79,8 @@ def window_of(result: BarsResult, start: int | None, to: ChartBar | None, clock:
     if to is not None and to.interval == result.interval:
         stop = int(np.searchsorted(times, to.time, side="right"))
     elif to is not None:
-        close = min(clock, float(close_times(np.array([to.time]), to.interval, info)[0]))
         closes = close_times(times, result.interval, info)
-        stop = int(np.searchsorted(closes, close, side="right"))
+        stop = int(np.searchsorted(closes, to.closed_by(info, clock), side="right"))
     first = stop - 1 if start is None else int(np.searchsorted(times, start))
     return slice(max(min(first, stop), stop - MAX_BARS, 0), stop)
 
@@ -100,7 +102,11 @@ def gate_schematic(
     if isinstance(of, WatcherLanes):
         if body.symbol is None:
             raise LanesError("A watcher's rule is read on a symbol")
-        read = lanes.read_watcher(of, body.symbol, service, alerts, sector_index(universe), clock)
+        replay = body.replay
+        read = lanes.read_watcher(
+            of, body.symbol, service, alerts, sector_index(universe), clock,
+            None if replay is None else lambda info: replay.closed_by(info, clock),
+        )  # fmt: skip
         result = read.result
         window = window_of(result, body.start, body.to, clock)
         drawn = schematic.rule(
