@@ -387,7 +387,7 @@ on the E2E fixtures). The two questions left unanswered took the recommended opt
 
 ## Phase ER — Appearance and backgrounds (planned 2026-12-22)
 
-- Status: **in progress.** ER0 done (2026-12-22, ADR 0220); ER1 done (2026-12-22, ADR 0223). Asked for by the user on 2026-12-22: a broad UX/UI review of
+- Status: **in progress.** ER0 done (2026-12-22, ADR 0220); ER1 done (2026-12-22, ADR 0223); ER2 done (2026-12-22, ADR 0226). Asked for by the user on 2026-12-22: a broad UX/UI review of
   how the app looks and of its backgrounds, with fixes and additions. The user named the phase ER and asked for its
   rounds and a model for each to be written here.
 - Rounds: ER0 to ER7; sizes and models in [ER: rounds](#er-rounds). One round per session unless the user decides
@@ -485,7 +485,7 @@ Models: Opus 5.6 and Sonnet 5.6 are the newest; if 5.6 is not offered, 5.5 at th
 #### ER2 — A gallery of backgrounds, and new ones (ER-F3; A1, A2)
 
 - **Chart background as a grid of thumbnails**, drawn by the same CSS and SVG as the backdrop; the image's Dim, Blur
-  and picture beside its tile. Hovering a tile previews it on the chart; nothing is saved until a click.
+  and picture beside its tile. A click applies it (no hover preview: the user's answer before ER2).
 - **Four static backgrounds**, with no files or licences: dots, a blueprint grid, a fine grain and a diagonal hatch,
   tinted by the theme.
 - **Regime:** the regime indicator's background tint (the existing `chart/backgroundLayer.ts`), in one click from
@@ -549,3 +549,7 @@ Models: Opus 5.6 and Sonnet 5.6 are the newest; if 5.6 is not offered, 5.5 at th
 - **Before ER1 (2026-12-22), all four the recommendation.** The tape's band: at the bottom, under the volume. A grid:
   the tape on the active chart only. Q2: keep the 12 % cap, and make the candles larger rather than stronger. Q8: keep
   Ghost, softened and described as decorative.
+- **Before ER2 (2026-12-22), all four the recommendation.** The gallery: tiles in groups by kind (layout B, chosen
+  from three mock-ups). The preview: the tiles only, a click applies at once, no hover preview (the dialog covers most
+  of the chart). Q6: Regime without the legend, on every chart of a grid, skipped while the indicator is on the chart.
+  The four patterns at the strength of the mock-up.

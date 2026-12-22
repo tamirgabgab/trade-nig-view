@@ -1085,8 +1085,8 @@ the plan.
 - [x] ER1 — The chart's backgrounds fixed: the ticker clipped to the plot area in a band free of bars and volume, one
   tape per grid; Gradient and Candles up to the 12 % cap; Ghost softened and described as decorative (2026-12-22,
   ADR 0223)
-- [ ] ER2 — A gallery of background thumbnails with a preview; four static backgrounds (dots, blueprint grid, grain,
-  hatch); Regime as a background
+- [x] ER2 — A gallery of background thumbnails in groups by kind (a click applies, no hover preview); four static
+  backgrounds (dots, blueprint grid, grain, hatch); Regime as a background (2026-12-22, ADR 0226)
 - [ ] ER3 — Themes: an accent of the theme's own, Follow Windows (a dark and a light preset), High contrast and True
   black presets
 - [ ] ER4 — Where am I: the open page pressed in the rail and named in a chip after the view switch; Today's empty

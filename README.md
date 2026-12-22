@@ -159,6 +159,10 @@ user's machine.
 - **Chart backgrounds that keep out of the way** (ER1, ADR 0223): the Ticker tape runs in its own band under the
   volume, cut before the price scale, on the active chart of a grid only; every background stays at about 12 %, the
   drifting candles larger rather than stronger; Ghost is soft and said to be decorative.
+- **A gallery of chart backgrounds** (ER2, ADR 0226): Settings › Appearance shows each background as a small tile, in
+  groups (Plain, Patterns, Picture, Animated, Data), and a click puts it on the chart; four new patterns (Dots,
+  Blueprint, Grain, Hatch); and Regime, the Market Regime indicator's blue and orange tint behind the bars without
+  its line in the legend.
 
 **Charting**
 - Candles, hollow, bars, line, area, Heikin Ashi and Baseline (a line, area or baseline of the open, high, low or
