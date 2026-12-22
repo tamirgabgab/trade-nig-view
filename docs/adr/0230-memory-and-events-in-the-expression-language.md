@@ -1,4 +1,4 @@
-# ADR 0229 — Memory and events in the expression language
+# ADR 0230 — Memory and events in the expression language
 
 - Status: Accepted (2026-12-22)
 - Round: LK11 (`docs/LK_PLAN.md`); extends ADR 0166 (expressions), 0215 (time and sequence) and 0217 (gates and the

@@ -130,7 +130,7 @@ in the last 100 bars ($n$ with a fourth number): with none there, or with an und
 
 ### Memory and events
 The last bar on which $c$ was true, looking back 100 bars ($n$ with a last number, 250 at most), is its **event** $e$
-(LK11, ADR 0229):
+(LK11, ADR 0230):
 
 $$
 \text{value\_when}_t = x_e, \qquad \text{highest\_since}_t = \max(x_e, \dots, x_t), \qquad
@@ -253,7 +253,7 @@ or daily bars, and the Expression indicators themselves.
 ## Where it comes from
 
 The language is ChartLab's own (NT3, ADR 0166; time and sequence LK6, ADR 0215; gates and
-the Schmitt trigger LK7, ADR 0217; memory and events LK11, ADR 0229): its own tokenizer and parser into a closed set of nodes, compiled to numpy over
+the Schmitt trigger LK7, ADR 0217; memory and events LK11, ADR 0230): its own tokenizer and parser into a closed set of nodes, compiled to numpy over
 the registry's indicators, so one implementation serves the chart, the screener, the watchers, the follow-ups, the
 event study and the agent. The three-valued logic is Kleene's, the same as the screener's rows (LP9). The golden tests
 compare every function with a plain loop on every bar.

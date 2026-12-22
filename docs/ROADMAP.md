@@ -1054,7 +1054,7 @@ conditions seen as lanes, a phase plane and a gate editor. Every existing number
 - [x] LK10 — A phase plane: two numbers of a rule against each other in a side panel tab, the region where it is
   true shaded, the last bar's point and its trail (2026-12-22, ADR 0227)
 - [x] LK11 — Memory and events in the expression language: the SR, JK, T and D flip-flops, the extreme and the count
-  since an event, edges, a delay range and a guard in a sequence (2026-12-22, ADR 0229)
+  since an event, edges, a delay range and a guard in a sequence (2026-12-22, ADR 0230)
 - [ ] LK12 — The gate schematic: an expression as blocks and wires with live values, 1:1 with its text (a view)
 - [ ] LK13 — The gate schematic edited: blocks added, connected and removed, the text the source of truth
 - [ ] LK14 — State machines: named states, transitions, time limits; a watcher on a state, each symbol's state on the board
@@ -1094,8 +1094,8 @@ the plan.
   ADR 0223)
 - [x] ER2 — A gallery of background thumbnails in groups by kind (a click applies, no hover preview); four static
   backgrounds (dots, blueprint grid, grain, hatch); Regime as a background (2026-12-22, ADR 0226)
-- [ ] ER3 — Themes: an accent of the theme's own, Follow Windows (a dark and a light preset), High contrast and True
-  black presets
+- [x] ER3 — Themes: an accent of the theme's own, Follow Windows (a dark and a light preset), High contrast and True
+  black presets (2026-12-22, ADR 0229)
 - [ ] ER4 — Where am I: the open page pressed in the rail and named in a chip after the view switch; Today's empty
   cards folded into one line; the pages' empty states as G0's 5A; the pages checked on real data
 - [ ] ER5 — The chart's extras: a replay watermark, a background per chart in a grid (in the layout), a snapshot with

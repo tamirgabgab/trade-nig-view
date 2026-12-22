@@ -52,8 +52,8 @@ DEF12_FIELDS = {
 
 
 def without_def12(settings: dict[str, Any]) -> dict[str, Any]:
-    """Takes DEF12 and DEF13's fields out of the sections the document has, checked at their
-    defaults."""
+    """Takes DEF12 and DEF13's fields (and XY16's and ER3's) out of the sections the document has,
+    checked at their defaults; ER3's default accent reads as the blue the snapshots hold."""
     default = AppSettings().model_dump(mode="json")
     for section, names in DEF12_FIELDS.items():
         if section in settings:
@@ -62,4 +62,10 @@ def without_def12(settings: dict[str, Any]) -> dict[str, Any]:
     if "chart" in settings:  # XY16's real trades on the chart, which the chart snapshots hold
         marks = settings["chart"]["marks"]
         assert (marks.pop("ledger"), marks.pop("ledger_off")) == (True, [])
+    if "appearance" in settings:  # ER3: Follow Windows, and the default accent (blue before it)
+        look = settings["appearance"]
+        follow = (look.pop("follow_system"), look.pop("day_theme"), look.pop("night_theme"))
+        assert follow == (False, "light", "dark")
+        assert look["accent"] == "theme"
+        look["accent"] = "blue"
     return settings

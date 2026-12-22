@@ -561,7 +561,7 @@ test('demo LK11: a memory, a trailing line and a range', async ({ page }) => {
   };
   await demoStep(
     page,
-    '1817',
+    '1822',
     'A latch: on over the SMA 20, off only 3% under it; on a bar with both, the text says who wins',
     async () => {
       await addIndicator(page, 'expression', 'Expression');
@@ -578,7 +578,7 @@ test('demo LK11: a memory, a trailing line and a range', async ({ page }) => {
   );
   await demoStep(
     page,
-    '1818',
+    '1823',
     'On the price: 5% under the highest high since the close last went over its SMA 50',
     async () => {
       await addIndicator(page, 'expression (on price)', 'Expression (on price)');
@@ -590,7 +590,7 @@ test('demo LK11: a memory, a trailing line and a range', async ({ page }) => {
   );
   await demoStep(
     page,
-    '1819',
+    '1824',
     'A step that comes 10 to 20 bars after the first: the Watch board says in how many bars it can',
     async () => {
       const expr = 'rose(close > sma(20)) then rsi(14) < 10 within 10 to 20 while volume > 0';

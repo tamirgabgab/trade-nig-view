@@ -1,5 +1,10 @@
-import { sanitizePersisted as sanitizeSettings } from './settingsStore.ts';
-import { sanitizePersisted as sanitizeTheme, useThemeStore } from './themeStore.ts';
+import { sanitizePersisted as sanitizeSettings, useSettingsStore } from './settingsStore.ts';
+import {
+  useSystemDark,
+  sanitizePersisted as sanitizeTheme,
+  shownTheme,
+  useThemeStore,
+} from './themeStore.ts';
 
 describe('appearance settings from storage', () => {
   it('keeps known values and defaults the rest', () => {
@@ -37,12 +42,28 @@ describe('appearance settings from storage', () => {
       heatmap: 'normal',
       density: 'compact',
       chartText: null,
-      accent: 'blue',
+      accent: 'theme',
       textScale: 1,
       backdrop: 'solid',
       imageDim: 0.85,
       imageBlur: 0,
     });
+  });
+
+  it("reads the local copy's blue saved before ER3 as the theme's own, and a later one as blue", async () => {
+    for (const [version, accent] of [
+      [1, 'theme'],
+      [2, 'blue'],
+    ] as const) {
+      localStorage.setItem(
+        'chartlab.settings',
+        JSON.stringify({ state: { accent: 'blue' }, version }),
+      );
+      await useSettingsStore.persist.rehydrate();
+      expect(useSettingsStore.getState().accent).toBe(accent);
+    }
+    localStorage.removeItem('chartlab.settings');
+    useSettingsStore.setState({ accent: 'theme' });
   });
 
   it('reads an old on/off heatmap as Normal or Off, and keeps the DEF3 look (DEF3)', () => {
@@ -76,13 +97,48 @@ describe('appearance settings from storage', () => {
   });
 
   it('keeps a known theme preset, and the sun/moon toggles between the light and dark families', () => {
-    expect(sanitizeTheme({ theme: 'midnight' })).toEqual({ theme: 'midnight' });
-    expect(sanitizeTheme({ theme: 'neon' })).toEqual({ theme: 'dark' });
-    useThemeStore.setState({ theme: 'paper' });
+    const picks = { follow: false, day: 'light', night: 'dark' };
+    expect(sanitizeTheme({ theme: 'midnight' })).toEqual({ theme: 'midnight', ...picks });
+    expect(sanitizeTheme({ theme: 'neon', follow: 1, day: 'dark', night: 'paper' })).toEqual({
+      theme: 'dark',
+      ...picks,
+    });
+    useThemeStore.setState({ theme: 'paper', follow: false, day: 'light', night: 'dark' });
     useThemeStore.getState().toggleTheme();
     expect(useThemeStore.getState().theme).toBe('dark');
     useThemeStore.setState({ theme: 'amber' });
     useThemeStore.getState().toggleTheme();
     expect(useThemeStore.getState().theme).toBe('light');
+    // ER3: to the other family's own preset.
+    useThemeStore.setState({ theme: 'contrast', day: 'paper', night: 'black' });
+    useThemeStore.getState().toggleTheme();
+    expect(useThemeStore.getState().theme).toBe('paper');
+    useThemeStore.getState().toggleTheme();
+    expect(useThemeStore.getState().theme).toBe('black');
+  });
+
+  it("follows the system's colour scheme, and a pick by hand stops it (ER3)", () => {
+    const system = (dark: boolean) => {
+      useSystemDark.setState({ dark });
+    };
+    system(true);
+    const s = () => useThemeStore.getState();
+    useThemeStore.setState({ theme: 'graphite', follow: false, day: 'paper', night: 'midnight' });
+    s().setFollow(true);
+    expect(shownTheme(s(), true)).toBe('midnight');
+    expect(shownTheme(s(), false)).toBe('paper');
+    // Off: what Windows shows now stays, picked by hand.
+    system(false);
+    s().setFollow(false);
+    expect(s()).toMatchObject({ follow: false, theme: 'paper' });
+    // The sun/moon while following: the other family, by hand.
+    s().setFollow(true);
+    system(true);
+    s().toggleTheme();
+    expect(s()).toMatchObject({ follow: false, theme: 'paper' });
+    s().setFollow(true);
+    s().setTheme('amber');
+    expect(s()).toMatchObject({ follow: false, theme: 'amber' });
+    system(false);
   });
 });

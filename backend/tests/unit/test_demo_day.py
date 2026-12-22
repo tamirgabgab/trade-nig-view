@@ -782,7 +782,7 @@ def test_every_check_passes_on_good_answers() -> None:
         ("1803 [LK10]", "1 of 1 rows on a plane: 1 in the region, 0 blocked by a condition"),
         ("1733 [RM0]", "the tax years add up, every loss set off or carried once; some securities"),
         ("1750 [RM1]", "less the fees and the tax; a holding's tax is the simulator's"),
-        ("1820 [LK11]", "on AAPL are a plain loop's on 6 days, with 2 crosses"),
+        ("1825 [LK11]", "on AAPL are a plain loop's on 6 days, with 2 crosses"),
         ("1812 [RM4]", "2 of 2 rules above, 1 send a message; last daily check: 2026-12-18; 1 th"),
     ],
 )
@@ -1081,25 +1081,25 @@ CASES: list[tuple[str, Change, str, str]] = [
         "on 3 days; on 1 of them",
     ),
     (
-        "1820 [LK11]",
+        "1825 [LK11]",
         _set("/indicators/compute", to=_compute(memory={LATCHED: [0, 0, 1, 1, 0, 0, 0]})),
         "FAIL",
         "the latch on AAPL is not the loop's on 2026-12-05",
     ),
     (
-        "1820 [LK11]",
+        "1825 [LK11]",
         _set("/indicators/compute", to=_compute(memory={HIGHEST: [3, 6, 7, 9, 8, 9, 9]})),
         "FAIL",
         "highest_since on AAPL is not the loop's on 2026-12-05",
     ),
     (
-        "1820 [LK11]",
+        "1825 [LK11]",
         _set("/indicators/compute", to=_compute(memory={UP: [0.0] * 7, DOWN: [0.0] * 7})),
         "SKIP",
         "too few daily bars",
     ),
     (
-        "1820 [LK11]",
+        "1825 [LK11]",
         _set("/indicators/compute", to=_compute(memory={"high": [1.0, 2.0]})),
         "FAIL",
         "not on the same days",

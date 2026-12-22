@@ -163,6 +163,9 @@ user's machine.
   groups (Plain, Patterns, Picture, Animated, Data), and a click puts it on the chart; four new patterns (Dots,
   Blueprint, Grain, Hatch); and Regime, the Market Regime indicator's blue and orange tint behind the bars without
   its line in the legend.
+- **Themes that follow Windows** (ER3, ADR 0229): the accent "Theme's own" by default (amber on Amber terminal,
+  terracotta on Paper, blue elsewhere); Follow Windows switches between a day and a night preset of your choice as
+  Windows does; two more presets, High contrast (text at 7:1) and True black (for OLED screens).
 
 **Charting**
 - Candles, hollow, bars, line, area, Heikin Ashi and Baseline (a line, area or baseline of the open, high, low or
@@ -605,7 +608,7 @@ user's machine.
   lowest, slope, rising, falling, crosses and more, and time and order (LK6, ADR 0215): `rsi(14) < 30 then
   cross_above(close, sma(20)) within 5`, `within`, `count`, `bars_since`, `if`, `percentile_rank`, `sign`, `clip`; gates with memory (LK7,
   ADR 0217): `at_least(2, a, b, c)`, `score(a, 2, b, 1) >= 2`, `schmitt(rsi(14), 30, 35)`, `held(c, 5)`; memory and
-  events (LK11, ADR 0229): `latch(set, reset)`, `toggle`, `value_when(c, close)`, `highest_since`, `count_since`,
+  events (LK11, ADR 0230): `latch(set, reset)`, `toggle`, `value_when(c, close)`, `highest_since`, `count_since`,
   `rose`, `within 3 to 10` and `while c`; read by ChartLab's own grammar (never run as code), checked as you type with
   the column of a mistake. A row of the screener or a watcher can be one true/false expression or compare one; a full
   editor completes names and keeps saved expressions (`$trend`); **Expression** and **Expression (on price)** draw one

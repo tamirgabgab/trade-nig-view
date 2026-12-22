@@ -1,4 +1,4 @@
-"""LK11's memories and events (ADR 0229) on hand vectors: the learn page's worked example, the four
+"""LK11's memories and events (ADR 0230) on hand vectors: the learn page's worked example, the four
 flip-flops, what an undecided bar does to each, a delay range and a guard."""
 
 from __future__ import annotations

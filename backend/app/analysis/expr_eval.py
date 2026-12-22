@@ -91,7 +91,7 @@ Expression indicator could not read them as a watcher does), one anchored to the
 * ``held(c, n)``: true on each of the last :math:`n` bars, :math:`t` included: Kleene's ``and`` of
   :math:`c_t, \dots, c_{t-n+1}` (one false decides it).
 
-**Memory** (LK11, ADR 0229). An *event* of a truth :math:`c` is its last true bar
+**Memory** (LK11, ADR 0230). An *event* of a truth :math:`c` is its last true bar
 :math:`e \le t`, one of the :math:`n` bars up to :math:`t` (:math:`n = 100` when left out). When
 none of them is true, or an undecided one is nearer, there is none and the first four are NaN:
 
@@ -842,24 +842,23 @@ class _Compiler:
                 raise _fail(word, f"latch's last value says who wins on one bar: {options}")
             both = word.value
         n = _whole(rest[0], f"{f}'s bars", 1, MAX_WINDOW) if rest else BARS_SINCE
+        events: dict[str, Callable[[FloatArray, FloatArray, int], FloatArray]] = {
+            "latch": lambda a, b, n: latch(a, b, n, both),
+            "toggle": toggle,
+            "value_when": value_when,
+            "highest_since": lambda a, b, n: extreme_since(a, b, n, np.maximum),
+            "lowest_since": lambda a, b, n: extreme_since(a, b, n, np.minimum),
+            "count_since": count_since,
+        }
         pc = self.truth(first, f)
         if f == "value_when":
             px = self.part(second)
-            run: Run = lambda c: value_when(pc.run(c), px.run(c), n)  # noqa: E731 - one of four
-        elif f in ("highest_since", "lowest_since"):
-            px = self.number(second, f)
-            extreme = np.maximum if f == "highest_since" else np.minimum
-            run = lambda c: extreme_since(pc.run(c), px.run(c), n, extreme)  # noqa: E731
         else:
-            px = self.truth(second, f)
-            if f == "latch":
-                run = lambda c: latch(pc.run(c), px.run(c), n, both)  # noqa: E731
-            else:
-                since_reset = toggle if f == "toggle" else count_since
-                run = lambda c: since_reset(pc.run(c), px.run(c), n)  # noqa: E731
+            px = (self.number if f in ("highest_since", "lowest_since") else self.truth)(second, f)
         return self.windowed(
             node, max(pc.lookback, px.lookback), max(pc.window, px.window), n - 1,
-            "number" if f == "count_since" else px.kind, px.price, run,
+            "number" if f == "count_since" else px.kind, px.price,
+            lambda c: events[f](pc.run(c), px.run(c), n),
         )  # fmt: skip
 
     def bars(self, node: Call, at: int = 1) -> int:

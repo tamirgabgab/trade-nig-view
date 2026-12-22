@@ -18991,28 +18991,67 @@
       "Appearance": {
         "properties": {
           "theme": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "light",
+                  "paper"
+                ]
+              },
+              {
+                "type": "string",
+                "enum": [
+                  "dark",
+                  "midnight",
+                  "graphite",
+                  "amber",
+                  "contrast",
+                  "black"
+                ]
+              }
+            ],
+            "title": "Theme",
+            "default": "dark"
+          },
+          "follow_system": {
+            "type": "boolean",
+            "title": "Follow System",
+            "default": false
+          },
+          "day_theme": {
+            "type": "string",
+            "enum": [
+              "light",
+              "paper"
+            ],
+            "title": "Day Theme",
+            "default": "light"
+          },
+          "night_theme": {
             "type": "string",
             "enum": [
               "dark",
-              "light",
               "midnight",
               "graphite",
               "amber",
-              "paper"
+              "contrast",
+              "black"
             ],
-            "title": "Theme",
+            "title": "Night Theme",
             "default": "dark"
           },
           "accent": {
             "type": "string",
             "enum": [
+              "theme",
               "blue",
               "purple",
               "teal",
               "amber"
             ],
             "title": "Accent",
-            "default": "blue"
+            "default": "theme"
           },
           "text_scale": {
             "type": "number",

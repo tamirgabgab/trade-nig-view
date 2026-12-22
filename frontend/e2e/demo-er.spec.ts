@@ -133,3 +133,46 @@ test('the backgrounds as tiles by kind, four patterns, and Regime behind the bar
     },
   );
 });
+
+test('two presets, the theme’s own accent, and Follow Windows (ER3)', async ({ page }) => {
+  await page.emulateMedia({ colorScheme: 'light' });
+  await freshStart(page);
+  await expect(page.getByLabel('Price legend').locator('[data-field="C"]')).toBeVisible();
+  const html = page.locator('html');
+
+  await demoStep(
+    page,
+    '1817',
+    'Settings › Appearance › Theme: High contrast, then True black (black panels); Paper takes its own terracotta accent',
+    async () => {
+      await page.getByRole('button', { name: 'Settings', exact: true }).click();
+      const dialog = page.getByRole('dialog', { name: 'Settings' });
+      await dialog.getByRole('tab', { name: 'Appearance' }).click();
+      const themes = dialog.getByRole('group', { name: 'Theme' });
+      await themes.locator('label', { hasText: 'High contrast' }).click();
+      await expect(html).toHaveAttribute('data-theme', 'contrast');
+      await themes.locator('label', { hasText: 'True black' }).click();
+      await expect(html).toHaveAttribute('data-theme', 'black');
+      await themes.locator('label', { hasText: 'Paper' }).click();
+      await expect(html).toHaveAttribute('data-theme', 'paper');
+      await expect(html).toHaveAttribute('data-accent', 'theme');
+    },
+  );
+
+  await demoStep(
+    page,
+    '1818',
+    'Follow Windows on, Midnight at night: Windows goes dark and the app and the chart follow; light again, Paper',
+    async () => {
+      const dialog = page.getByRole('dialog', { name: 'Settings' });
+      await dialog.getByLabel('At night').selectOption('midnight');
+      await dialog.getByLabel('By day').selectOption('paper');
+      await dialog.getByRole('checkbox', { name: 'Follow Windows' }).check();
+      await page.keyboard.press('Escape');
+      await page.emulateMedia({ colorScheme: 'dark' });
+      await expect(html).toHaveAttribute('data-theme', 'midnight');
+      await page.emulateMedia({ colorScheme: 'light' });
+      await expect(html).toHaveAttribute('data-theme', 'paper');
+    },
+  );
+});

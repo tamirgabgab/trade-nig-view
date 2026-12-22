@@ -1429,7 +1429,7 @@ CHECKS: list[Check] = [
     Check("1789 [RM3]", "The tax papers: Form 1325's columns and the half-years", _tax_papers),
     Check("1803 [LK10]", "the Phase plane against the Watch board", _phase_plane),
     Check("1812 [RM4]", "the portfolio's rules, the US assets and the ledger's health", _guard),
-    Check("1820 [LK11]", "a latch and the high since a cross on AAPL against a loop", _memory),
+    Check("1825 [LK11]", "a latch and the high since a cross on AAPL against a loop", _memory),
 ]
 
 

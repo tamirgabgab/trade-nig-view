@@ -56,7 +56,7 @@ import { useIndicatorPicks } from './store/indicatorPicksStore.ts';
 import { useSettingsStore } from './store/settingsStore.ts';
 import { usePracticeStore } from './store/practiceStore.ts';
 import { useStrategyStore } from './store/strategyStore.ts';
-import { useThemeStore } from './store/themeStore.ts';
+import { useShownTheme } from './components/useShownTheme.ts';
 import { useUiStore, type Modal, type View } from './store/uiStore.ts';
 import { startWorkspaceSync } from './store/workspaceStore.ts';
 
@@ -135,7 +135,7 @@ const PAGES: [View, string, PageComponent][] = [
 /** Application shell: five regions laid out like a desktop charting terminal, and the backtest
  * results (B2) or the Equity compare sweep's (ES3c) under the chart when they are open. */
 export function App() {
-  const theme = useThemeStore((s) => s.theme);
+  const theme = useShownTheme();
   const accent = useSettingsStore((s) => s.accent);
   const textScale = useSettingsStore((s) => s.textScale);
   // Settings › Numbers (DEF1): a change re-renders the app from here, so every number is

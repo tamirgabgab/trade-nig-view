@@ -20,6 +20,8 @@ body {
   font-size: var(--text-body);
   line-height: 1.4;
   -webkit-font-smoothing: antialiased;
+  /* Checkboxes and radios in the accent (ER3: the theme's own, not the browser's blue). */
+  accent-color: var(--color-accent);
   overflow: hidden;
 }
 
