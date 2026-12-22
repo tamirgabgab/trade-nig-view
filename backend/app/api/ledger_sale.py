@@ -1,5 +1,6 @@
 """``/api/ledger/sale`` and ``/api/ledger/if-sold`` (RM1, ADR 0218): a sale of a real holding tried
-out, and the portfolio if it were all sold today (``app.ledger.sale``, ``app.ledger.tax``).
+out, and the portfolio if it were all sold today (``app.ledger.sale``, ``app.ledger.tax``). The
+``Desk`` they stand on serves the year-end list too (``ledger_year_end``).
 
 Computed and returned, nothing more: no endpoint here writes a trade, and nothing is sent anywhere
 (CLAUDE.md §10). Personal, as the ledger: Claude tries a sale only with XY16's switch on.
@@ -7,7 +8,8 @@ Computed and returned, nothing more: no endpoint here writes a trade, and nothin
 
 from __future__ import annotations
 
-from dataclasses import asdict
+from collections.abc import Iterable
+from dataclasses import asdict, replace
 from datetime import date
 from typing import Self
 
@@ -27,9 +29,11 @@ from app.api.ledger_allocation import (
     taxed,
 )
 from app.ledger import allocation as alloc
-from app.ledger import book, tax
+from app.ledger import book
+from app.ledger import bought_back as bb
 from app.ledger.book import Currency
 from app.ledger.sale import Sale, Seller, units_for
+from app.ledger.year_end import safe_day
 
 router = APIRouter(prefix="/ledger", tags=["ledger"])
 
@@ -77,6 +81,10 @@ class LedgerSaleTax(BaseModel):
     surtax: float | None = Field(description="Of it, the surtax; null: no yearly income typed")
     carried_out: float = Field(description="The loss the year then hands on")
     net: float = Field(description="What stays in shekels (a saving is not in it)")
+    at_risk: float = Field(
+        description="Of the sale's loss, what was bought again near it (`bought_back`), in shekels"
+    )
+    tax_without: float = Field(description="`tax` if no loss at risk counted")
 
 
 class LedgerSaleOther(BaseModel):
@@ -115,6 +123,12 @@ class LedgerSale(BaseModel):
     others: list[LedgerSaleOther] = Field(
         description="With a net amount: every holding for the same amount, in the ledger's order"
     )
+    bought_back: bb.Rule = Field(
+        description="A loss whose symbol was bought again near the sale is counted, counted and "
+        "marked, or not counted (Settings > Tax)"
+    )
+    bought_back_days: int
+    late: bool = Field(description="A sale today may settle only in January")
     not_modelled: list[str]
     warnings: list[str]
 
@@ -148,7 +162,7 @@ class LedgerIfSold(BaseModel):
     warnings: list[str]
 
 
-class _Desk:
+class Desk:
     """The portfolio today with what a sale of any of its holdings needs."""
 
     def __init__(
@@ -156,7 +170,8 @@ class _Desk:
     ) -> None:
         self.today = Today(store, universe, service, macro)
         ix, self.no_index = indexes(macro, self.today.market, settings.portfolio.tax_base)
-        self.base, self.known = taxed(self.today, store, settings, ix)
+        self.ground = taxed(self.today, store, settings, ix)
+        self.base = self.ground.base
         self.day = self.today.days[-1]
         lots = book.run(self.today.txns, self.today.market.rate).holdings
         terms = account_terms(store)
@@ -172,15 +187,36 @@ class _Desk:
                     held, terms[key[0]], ix, self.day, self.today.rate, whole
                 )
 
-    def sold(self, seller: Seller, sale: Sale, day: date) -> list[tax.Sold]:
-        """The sale's pieces for the tax of ``day``'s year: none from an exempt account."""
-        if seller.terms.exempt:
-            return []
-        return sale.sold(day, self.known[seller.held.symbol].issuer.abroad)
+    def counted(self, sales: Iterable[tuple[Seller, Sale]], day: date) -> bb.Counted:
+        """The sales' pieces for the tax of ``day``'s year, all sold on it: none of an exempt
+        account's."""
+        return self.ground.counted(
+            [
+                self.ground.row(replace(p, day=day), v, exempt=seller.terms.exempt)
+                for seller, sale in sales
+                for p, v in sale.pieces
+            ]
+        )
 
     def taxes(self, seller: Seller, sale: Sale, day: date) -> LedgerSaleTax:
-        got = self.base.added(day.year, self.sold(seller, sale, day))
-        return LedgerSaleTax(**asdict(got), net=sale.net(got.tax))
+        counted = self.counted([(seller, sale)], day)
+        got = self.base.added(day.year, counted.sold)
+        return LedgerSaleTax(
+            **asdict(got),
+            net=sale.net(got.tax),
+            at_risk=counted.at_risk,
+            tax_without=self.base.added(day.year, counted.without).tax
+            if counted.risks
+            else got.tax,
+        )
+
+    def need_dollars(self) -> None:
+        """Refuses when a dollar of the portfolio has no rate."""
+        in_dollars = any(p.currency == "USD" for p in self.today.lines)
+        if (in_dollars and not self.today.market.known) or any(
+            self.dollars_unknown(k) for k in self.sellers
+        ):
+            raise LedgerRefusedError("No Bank of Israel dollar rate: dollars need it to be sold")
 
     def dollars_unknown(self, key: tuple[int, str], *, typed: bool = False) -> bool:
         """Whether the holding needs the Bank of Israel's rate and there is none: a dollar at one
@@ -212,18 +248,18 @@ class _Desk:
         return (held, wanted - net(held)) if units is None else (units, 0.0)
 
 
-def _taxed_whole(seller: Seller, sale: Sale) -> bool:
+def taxed_whole(seller: Seller, sale: Sale) -> bool:
     """Whether the sale's tax counts every lot (a lot with no shekel cost is left out of it)."""
     return seller.terms.exempt or not sale.unknown
 
 
-def _no_cost(symbols: set[str]) -> list[str]:
+def no_cost(symbols: set[str]) -> list[str]:
     note = "a lot has no shekel cost: its tax is not known, and not counted"
     return [f"{s}: {note}" for s in sorted(symbols)]
 
 
 def _others(
-    desk: _Desk, sold: tuple[int, str], wanted: float, typed: float | None
+    desk: Desk, sold: tuple[int, str], wanted: float, typed: float | None
 ) -> tuple[list[LedgerSaleOther], list[str]]:
     """What ``wanted`` shekels take from every holding, and a line for the ones it cannot say."""
     others: list[LedgerSaleOther] = []
@@ -240,7 +276,7 @@ def _others(
             continue
         units, short = desk.reach(seller, price, wanted)
         sale = seller.sell(units, price)
-        if not _taxed_whole(seller, sale):
+        if not taxed_whole(seller, sale):
             no_cost.append(holding)
             continue
         owed = desk.taxes(seller, sale, desk.day)
@@ -274,7 +310,7 @@ def try_sale(
 ) -> LedgerSale:
     """A sale tried out: its lots, its fee, its tax now and in January, and what stays; with a
     net amount, the units it takes, from every holding. Nothing is written."""
-    desk = _Desk(store, universe, service, macro, settings)
+    desk = Desk(store, universe, service, macro, settings)
     symbol = body.symbol.strip().upper()
     key = (body.account_id, symbol)
     seller = desk.sellers.get(key)
@@ -296,7 +332,7 @@ def try_sale(
         if units > held * (1 + book.UNITS_RTOL):
             raise LedgerRefusedError(f"Only {held:g} units of {symbol} are held")
     sale = seller.sell(units, price)
-    known = _taxed_whole(seller, sale)
+    known = taxed_whole(seller, sale)
     if body.net is not None and not known:
         raise LedgerRefusedError(
             f"{symbol}: a lot has no shekel cost, so the units for an amount are not known: "
@@ -312,7 +348,7 @@ def try_sale(
     warnings += [w for w in desk.today.warnings if w.startswith(about)]
     warnings += left_out
     if not known:
-        warnings += _no_cost({symbol})
+        warnings += no_cost({symbol})
     prices = None if typed else desk.today.market.price_of(symbol)
     return LedgerSale(
         account_id=body.account_id,
@@ -339,6 +375,9 @@ def try_sale(
         now=desk.taxes(seller, sale, desk.day) if known else None,
         january=desk.taxes(seller, sale, date(desk.day.year + 1, 1, 1)) if known else None,
         others=others,
+        bought_back=desk.ground.backs.rule,
+        bought_back_days=desk.ground.backs.days,
+        late=desk.day > safe_day(desk.day.year),
         not_modelled=not_modelled(desk.base),
         warnings=warnings,
     )
@@ -350,22 +389,18 @@ def if_sold(
 ) -> LedgerIfSold:
     """Every holding sold today at its last close: the tax waiting in the portfolio, and its value
     after it. A fund and a holding with no price stay at their whole value, and are listed."""
-    desk = _Desk(store, universe, service, macro, settings)
+    desk = Desk(store, universe, service, macro, settings)
     lines: list[LedgerIfSoldLine] = []
-    if (any(p.currency == "USD" for p in desk.today.lines) and not desk.today.market.known) or any(
-        desk.dollars_unknown(k) for k in desk.sellers
-    ):
-        raise LedgerRefusedError("No Bank of Israel dollar rate: dollars need it to be sold")
-    everything: list[tax.Sold] = []
+    desk.need_dollars()
+    everything: list[tuple[Seller, Sale]] = []
     partly: set[str] = set()
     for key, seller in desk.sellers.items():
         line = desk.lines[key]
         if line.price is None:
             continue
         sale = seller.sell(seller.held.units, line.price)
-        sold = desk.sold(seller, sale, desk.day)
-        everything += sold
-        whole_tax = _taxed_whole(seller, sale)
+        everything.append((seller, sale))
+        whole_tax = taxed_whole(seller, sale)
         if not whole_tax:
             partly.add(key[1])
         cost = seller.held.cost_ils
@@ -376,12 +411,12 @@ def if_sold(
                 value=line.value,
                 gain=None if cost is None else line.value - cost,
                 fee=sale.fee_ils,
-                tax=desk.base.added(desk.day.year, sold).tax if whole_tax else None,
+                tax=desk.taxes(seller, sale, desk.day).tax if whole_tax else None,
             )
         )
     value = sum(p.value for p in desk.today.lines)
     fees = sum(x.fee for x in lines)
-    owed = desk.base.added(desk.day.year, everything).tax
+    owed = desk.base.added(desk.day.year, desk.counted(everything, desk.day).sold).tax
     whole = [f"{s} (no price)" for (_, s), p in desk.lines.items() if p.price is None]
     funds = {
         p.account_id
@@ -389,7 +424,7 @@ def if_sold(
         if not p.tradable and (p.account_id, p.symbol) not in desk.lines
     }
     whole += sorted(desk.today.names[a] for a in funds)
-    warnings = [*desk.today.warnings, *desk.no_index, *_no_cost(partly)]
+    warnings = [*desk.today.warnings, *desk.no_index, *no_cost(partly)]
     return LedgerIfSold(
         value=value,
         fees=fees,

@@ -1623,6 +1623,13 @@ class PortfolioSettings(BaseModel):
     tax_base: Literal["law", "nominal"] = "law"
     #: This year's taxable income besides the portfolio, for the surtax (RM1); 0: not counted.
     yearly_income_ils: float = Field(default=0.0, ge=0, le=1_000_000_000)
+    #: A loss whose symbol was bought again near its sale (RM2): counted, counted and marked, or
+    #: not counted; None: as ``Planner.losses`` has it (``bought_back.rule_of``).
+    bought_back: Literal["count", "mark", "exclude"] | None = None
+    #: The days before and after the sale: the user's caution, the law names none.
+    bought_back_days: int = Field(default=7, ge=0, le=60)
+    #: The year-end list leaves out a sale that saves less than this many shekels of tax.
+    min_saving_ils: float = Field(default=100.0, ge=0, le=1_000_000)
     #: The VaR's and ES's level, a day ahead (QB2's methods, Settings > Quant's window).
     var_level_pct: float = Field(default=95.0, ge=80, le=99.9)
     #: A warning above these (percent): one holding, one currency, one sector, one holding's

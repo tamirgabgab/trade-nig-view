@@ -75,7 +75,8 @@ NOT_MODELLED = (
     "A substantial shareholder's 30%",
     "The annual return a carried loss needs",
     "Your bank's own set-off during the year",
-    "Lots are taken first in, first out: no current official text was found for it",
+    "A lot other than the oldest, when you prove to the assessing officer which one was sold "
+    "(regulation 5 of 2002)",
 )
 
 
@@ -162,6 +163,8 @@ class TaxYear:
     unknown: int
     #: What the portfolio adds to the surtax (None: not counted for this year).
     surtax: float | None = None
+    #: The loss nothing used by the year's end, its own and the carried one, carried on or not.
+    left: float = 0.0
 
     @property
     def due(self) -> float:
@@ -253,6 +256,7 @@ def years(
                 surtax=None
                 if income is None or year < income.since
                 else surtax(income.amount, max(closed.taxable + received - spared, 0.0), year),
+                left=closed.left if rules.set_off else -losses,
             )
         )
         loss = closed.carried
@@ -271,6 +275,8 @@ class Added:
     surtax: float | None
     #: The loss the year hands on, with the sale.
     carried_out: float
+    #: What the sale adds to the loss nothing uses in the year, carried on or not.
+    left: float
 
 
 @dataclass(frozen=True, slots=True)
@@ -315,4 +321,5 @@ class Taxed:
             before.refund - after.refund,
             None if after.surtax is None or before.surtax is None else after.surtax - before.surtax,
             after.carried_out,
+            after.left - before.left,
         )

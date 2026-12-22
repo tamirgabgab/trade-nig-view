@@ -48,10 +48,6 @@ class Sale:
     def unknown(self) -> int:
         return sum(1 for _, taxable in self.pieces if taxable is None)
 
-    def sold(self, day: date, abroad: bool) -> list[tax.Sold]:
-        """The pieces as ``tax.Taxed.added`` takes them, sold on ``day``."""
-        return [(day, taxable, abroad) for _, taxable in self.pieces]
-
     def net(self, owed: float) -> float:
         """What stays in shekels once the tax ``owed`` is paid (a saving is not in it)."""
         return self.gross_ils - self.fee_ils - max(owed, 0.0)

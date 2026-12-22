@@ -503,6 +503,16 @@ PORTFOLIO: dict[str, Tool] = {
             PortfolioSaleParams,
             "POST /ledger/sale",
         ),
+        Tool(
+            "portfolio_year_end",
+            "The holdings at a loss and what selling each whole one today would take off this "
+            "year's tax, alone (`lines`) and together (`together`), the ones that save nothing "
+            "with the reason, and the days left. `at_risk`: bought again near today, a loss the "
+            "assessing officer may refuse. An estimate and a list, not advice; nothing is sold or "
+            "written.",
+            NoParams,
+            "POST /ledger/year-end",
+        ),
     )
 }
 

@@ -11,7 +11,7 @@ from __future__ import annotations
 
 from collections import defaultdict
 from collections.abc import Sequence
-from dataclasses import asdict
+from dataclasses import asdict, dataclass, replace
 from datetime import UTC, date, datetime, timedelta
 from http import HTTPStatus
 from typing import Annotated, Literal, cast
@@ -32,6 +32,7 @@ from app.data.universe import Universe
 from app.errors import DataUnavailableError
 from app.ledger import allocation as alloc
 from app.ledger import book, income, tax
+from app.ledger import bought_back as bb
 from app.ledger import performance as perf
 from app.ledger import risk as rk
 from app.ledger import securities as secs
@@ -247,6 +248,13 @@ class LedgerTaxYear(BaseModel):
     surtax: float | None = Field(
         description="What the portfolio adds to it; null: not counted for the year"
     )
+    at_risk: float = Field(
+        description="Of the losses, what was bought again near the sale (`bought_back`): counted "
+        "and marked, or not counted, by Settings > Tax"
+    )
+    more_without: float = Field(
+        description="The tax the year would owe more if no loss at risk counted"
+    )
 
 
 class LedgerStartAsset(BaseModel):
@@ -289,6 +297,8 @@ class LedgerIncome(BaseModel):
     carried_loss: LedgerCarriedLossIn | None
     tax_base: Literal["law", "nominal"]
     losses: LossSettings = Field(description="What the years did with their losses (Settings)")
+    bought_back: bb.Rule = Field(description="What they did with a loss at risk")
+    bought_back_days: int = Field(description="Bought again within these days of its sale")
     securities: list[LedgerSecurity] = Field(
         description="What each security ever traded is to the tax, by symbol"
     )
@@ -381,11 +391,35 @@ def indexes(macro: MacroService, m: Market, base: tax.TaxBase) -> tuple[tax.Inde
     return tax.Indexes(m.rate, cpi, base), []
 
 
-def taxed(
-    today: Today, store: LedgerStore, settings: AppSettings, ix: tax.Indexes
-) -> tuple[tax.Taxed, dict[str, secs.Security]]:
-    """What the taxed accounts realized, by the rules and the rates of Settings > Tax, and every
-    security's issuer. The yearly income typed there is this year's: no earlier year has it."""
+def bought_back(settings: AppSettings) -> bb.Rule:
+    """What Settings > Tax does with a loss bought back: picked, or as its loss rules have it."""
+    return settings.portfolio.bought_back or bb.rule_of(settings.planner.losses.rules())
+
+
+@dataclass(frozen=True)
+class Ground:
+    """What the real accounts sold, by the rules and the rates of Settings > Tax: every tax of a
+    sale stands on it."""
+
+    base: tax.Taxed
+    #: Every security's issuer.
+    known: dict[str, secs.Security]
+    #: Every piece sold, the exempt accounts' too, and what a loss bought back is to the tax.
+    rows: list[bb.Row]
+    backs: bb.BuyBacks
+    recorded: bb.Counted
+
+    def row(self, piece: book.Piece, taxable: float | None, *, exempt: bool = False) -> bb.Row:
+        return bb.Row(piece, taxable, self.known[piece.symbol].issuer.abroad, exempt)
+
+    def counted(self, rows: Sequence[bb.Row]) -> bb.Counted:
+        """``rows`` sold as well, all of them at once."""
+        return self.backs.counted(rows, self.rows)
+
+
+def taxed(today: Today, store: LedgerStore, settings: AppSettings, ix: tax.Indexes) -> Ground:
+    """The ground of ``today``. The yearly income typed in Settings > Tax is this year's: no
+    earlier year has it."""
     terms, s = account_terms(store), settings.planner
     known = secs.securities(today.txns, store.issuers(), today.universe.resolve)
     mine = [t for t in today.txns if not terms[t.account_id].exempt]
@@ -404,12 +438,15 @@ def taxed(
         elif t.kind == "tax":
             paid.append((t.day, (t.amount or 0.0) * x))
     income = settings.portfolio.yearly_income_ils
-    return (
+    rows = [
+        bb.Row(p, tax.taxable_ils(p, ix), known[p.symbol].issuer.abroad, terms[p.account_id].exempt)
+        for p in book.run(today.txns, today.market.rate).sold
+    ]
+    backs = bb.BuyBacks(today.txns, bought_back(settings), settings.portfolio.bought_back_days)
+    recorded = backs.counted(rows)
+    return Ground(
         tax.Taxed(
-            pieces=[
-                (p.day, tax.taxable_ils(p, ix), known[p.symbol].issuer.abroad)
-                for p in book.run(mine, today.market.rate).sold
-            ],
+            pieces=recorded.sold,
             dividends=dividends,
             paid=paid,
             carried=store.carried_loss(),
@@ -419,6 +456,9 @@ def taxed(
             income=tax.Income(income, today.days[-1].year) if income > 0 else None,
         ),
         known,
+        rows,
+        backs,
+        recorded,
     )
 
 
@@ -509,12 +549,12 @@ def rebalancing_plan(
         raise LedgerRefusedError("New money goes to an account that trades: pick one")
     s = settings.portfolio
     ix, warnings = indexes(macro, today.market, s.tax_base)
-    base, known = taxed(today, store, settings, ix)
+    ground = taxed(today, store, settings, ix)
     day = today.days[-1]
 
     def added(pieces: Sequence[alloc.SoldPiece]) -> float:
-        sold = [(day, value, known[symbol].issuer.abroad) for symbol, value in pieces]
-        return base.added(day.year, sold).tax
+        sold = ground.counted([ground.row(p, v) for p, v in pieces]).sold
+        return ground.base.added(day.year, sold).tax
 
     rules = alloc.Rules(
         s.min_trade_ils,
@@ -637,19 +677,30 @@ def portfolio_income(
     months, missing = income.received(today.txns, today.market.rate)
     if missing:
         warnings.append(f"{missing} dollar dividends with no rate are left out")
-    base, known = taxed(today, store, settings, ix)
+    ground = taxed(today, store, settings, ix)
+    base = ground.base
     years = base.years(today.days[-1].year)
+    # The same years with no loss at risk counted, for what each would then owe.
+    without = replace(base, pieces=ground.recorded.without).years(today.days[-1].year)
+    risks: dict[int, float] = defaultdict(float)
+    for day, loss in ground.recorded.risks:
+        risks[day.year] += loss
     expected, not_covered = _expected(today, calendar, refresher if fetch else None)
     return LedgerIncome(
         months=[LedgerMonth(**asdict(x)) for x in months],
         expected=[LedgerExpected(**asdict(e)) for e in expected],
         not_covered=not_covered,
-        years=[LedgerTaxYear(**asdict(y)) for y in years],
+        years=[
+            LedgerTaxYear(**asdict(y), at_risk=risks[y.year], more_without=w.due - y.due)
+            for y, w in zip(years, without, strict=True)
+        ],
         carried_loss=None
         if base.carried is None
         else LedgerCarriedLossIn(amount=base.carried[0], year=base.carried[1]),
         tax_base=settings.portfolio.tax_base,
         losses=settings.planner.losses,
+        bought_back=bought_back(settings),
+        bought_back_days=settings.portfolio.bought_back_days,
         securities=[
             LedgerSecurity(
                 symbol=x.symbol,
@@ -658,7 +709,7 @@ def portfolio_income(
                 country=x.issuer.country,
                 checked=x.checked,
             )
-            for x in known.values()
+            for x in ground.known.values()
         ],
         not_modelled=not_modelled(base),
         warnings=[*today.warnings, *warnings],

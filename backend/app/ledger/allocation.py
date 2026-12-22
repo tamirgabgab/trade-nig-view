@@ -79,7 +79,8 @@ Classify = Callable[[str], tuple[str | None, str | None]]
 #: A symbol's price today and its currency, for a target on a symbol not held (None: none).
 Quote = Callable[[str], tuple[float, Currency] | None]
 Shares = tuple[tuple[str, float], ...]
-SoldPiece = tuple[str, float | None]
+#: A sold piece and its taxable shekels (None: unknown).
+SoldPiece = tuple[book.Piece, float | None]
 
 
 @dataclass(frozen=True, slots=True)
@@ -299,7 +300,7 @@ class Rules:
     min_trade: float
     max_fee_share: float
     indexes: Indexes
-    #: What sold pieces, each a symbol and its taxable shekels, add to this year's tax.
+    #: What sold pieces add to this year's tax.
     added: Callable[[Sequence[SoldPiece]], float]
     #: A sale's losses are set against its gains (Settings > Tax).
     set_off: bool = True
@@ -438,19 +439,14 @@ def _sale(
     price = p.price or 0.0
     gross = units * price
     fee = terms.fee(gross, p.currency, rate)
-    symbol = p.symbol or ""
-    values = (
-        []
-        if lots is None
-        else [v for _, v in sold_pieces(lots, units, gross, fee, today, rules.indexes)]
-    )
-    known = [v for v in values if v is not None]
+    pieces = [] if lots is None else sold_pieces(lots, units, gross, fee, today, rules.indexes)
+    known = [v for _, v in pieces if v is not None]
     taxable = None
-    if len(known) == len(values):
+    if len(known) == len(pieces):
         taxable = sum(known) if rules.set_off else sum(max(v, 0.0) for v in known)
     trade = Trade(
         p.account_id,
-        symbol,
+        p.symbol or "",
         "sell",
         units,
         price,
@@ -462,7 +458,7 @@ def _sale(
         _ils(fee, p.currency, rate),
         taxable,
     )
-    return trade, [(symbol, v) for v in values]
+    return trade, pieces
 
 
 def _refused(t: Trade, rules: Rules) -> str:
