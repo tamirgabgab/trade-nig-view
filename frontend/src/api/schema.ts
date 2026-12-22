@@ -4961,7 +4961,12 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get?: never;
+        /**
+         * Confirmed Securities
+         * @description The symbols whose kind and country the user confirmed or set (no unit, no amount): the
+         *     Planner's page sends the ones a plan holds with it, so no Planner endpoint reads the ledger.
+         */
+        get: operations["confirmed_securities_api_ledger_securities_get"];
         /**
          * Save Securities
          * @description What the user says each symbol is to the tax; the symbols not sent stay as they are.
@@ -7183,6 +7188,8 @@ export interface components {
              * @default 0
              */
             withheld_abroad_pct: number;
+            /** @description What it is to the tax, when the user says; null: the suggestion */
+            issuer?: components["schemas"]["IssuerIn"] | null;
         };
         /** AssetsRequest */
         AssetsRequest: {
@@ -15651,6 +15658,24 @@ export interface components {
          */
         Interval: "1s" | "5s" | "10s" | "15s" | "30s" | "1m" | "2m" | "5m" | "10m" | "15m" | "30m" | "90m" | "1h" | "4h" | "1D" | "1W" | "1M";
         /**
+         * IssuerIn
+         * @description What a security is to the tax (RM0, ``app.data.issuers.Issuer``).
+         */
+        IssuerIn: {
+            /**
+             * Kind
+             * @description A share, or a fund (an ETF is one)
+             * @enum {string}
+             */
+            kind: "share" | "fund";
+            /**
+             * Country
+             * @description Where its issuer is, not where it trades
+             * @enum {string}
+             */
+            country: "IL" | "US" | "other";
+        };
+        /**
          * JobOut
          * @description Where a background run is.
          */
@@ -17056,24 +17081,6 @@ export interface components {
             not_modelled: string[];
             /** Warnings */
             warnings: string[];
-        };
-        /**
-         * LedgerIssuer
-         * @description What a security is to the tax (RM0).
-         */
-        LedgerIssuer: {
-            /**
-             * Kind
-             * @description A share, or a fund (an ETF is one)
-             * @enum {string}
-             */
-            kind: "share" | "fund";
-            /**
-             * Country
-             * @description Where its issuer is, not where it trades
-             * @enum {string}
-             */
-            country: "IL" | "US" | "other";
         };
         /** LedgerLot */
         LedgerLot: {
@@ -42626,6 +42633,28 @@ export interface operations {
             };
         };
     };
+    confirmed_securities_api_ledger_securities_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: components["schemas"]["IssuerIn"];
+                    };
+                };
+            };
+        };
+    };
     save_securities_api_ledger_securities_put: {
         parameters: {
             query?: never;
@@ -42636,7 +42665,7 @@ export interface operations {
         requestBody: {
             content: {
                 "application/json": {
-                    [key: string]: components["schemas"]["LedgerIssuer"];
+                    [key: string]: components["schemas"]["IssuerIn"];
                 };
             };
         };

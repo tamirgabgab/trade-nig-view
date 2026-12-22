@@ -25,7 +25,7 @@ from app.api.ledger import LedgerNotFoundError, LedgerRefusedError, Store, symbo
 from app.api.ledger_performance import Market, engine_accounts, market
 from app.data.bar_service import BarService
 from app.data.calendar_events import CalendarRefresher, CalendarStore
-from app.data.issuers import Country, Issuer, IssuerKind
+from app.data.issuers import Issuer
 from app.data.providers.alpaca import serves
 from app.data.universe import Universe
 from app.errors import DataUnavailableError
@@ -37,7 +37,7 @@ from app.ledger import securities as secs
 from app.ledger.allocation import Dimension, Mode
 from app.ledger.book import Currency
 from app.macro.service import MacroService
-from app.models.planner import LossSettings
+from app.models.planner import IssuerIn, LossSettings
 from app.models.settings import AppSettings
 from app.models.synthetic import is_pair
 from app.planner.deposits import EPOCH
@@ -265,16 +265,7 @@ class LedgerCarriedLossIn(BaseModel):
     year: int = Field(ge=1994, le=2100, description="The tax year it enters")
 
 
-class LedgerIssuer(BaseModel):
-    """What a security is to the tax (RM0)."""
-
-    model_config = ConfigDict(extra="forbid")
-
-    kind: IssuerKind = Field(description="A share, or a fund (an ETF is one)")
-    country: Country = Field(description="Where its issuer is, not where it trades")
-
-
-class LedgerSecurity(LedgerIssuer):
+class LedgerSecurity(IssuerIn):
     symbol: str
     name: str | None
     checked: bool = Field(description="False: the app's suggestion, not confirmed")
@@ -722,8 +713,15 @@ def plan_start(
     )
 
 
+@router.get("/securities", response_model=dict[str, IssuerIn])
+def confirmed_securities(store: Store) -> dict[str, IssuerIn]:
+    """The symbols whose kind and country the user confirmed or set (no unit, no amount): the
+    Planner's page sends the ones a plan holds with it, so no Planner endpoint reads the ledger."""
+    return {s: IssuerIn(kind=i.kind, country=i.country) for s, i in store.issuers().items()}
+
+
 @router.put("/securities", status_code=HTTPStatus.NO_CONTENT)
-def save_securities(body: dict[str, LedgerIssuer], store: Store) -> None:
+def save_securities(body: dict[str, IssuerIn], store: Store) -> None:
     """What the user says each symbol is to the tax; the symbols not sent stay as they are."""
     store.save_issuers({s: Issuer(x.kind, x.country) for s, x in body.items()})
 

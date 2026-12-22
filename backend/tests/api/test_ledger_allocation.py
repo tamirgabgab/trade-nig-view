@@ -324,6 +324,7 @@ def test_the_tax_years_follow_the_securities_and_the_loss_rules(client: TestClie
 
     # The test universe has BBB in dollars: American until the user says otherwise.
     assert said() == [("BBB", "US", False), ("CCC", "IL", False)]
+    assert _get(client, "securities") == {}  # a suggestion is not the user's word
     set_country("IL")
     assert said() == [("BBB", "IL", True), ("CCC", "IL", False)]
     assert year() == (0, 0, 0)

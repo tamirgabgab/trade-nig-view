@@ -28,6 +28,7 @@ from typing import Literal
 
 from pydantic import BaseModel, ConfigDict, Field
 
+from app.data.issuers import Country, IssuerKind
 from app.planner.capital_gains import LAW, LossRules
 from app.planner.objective import Kind, Objective
 
@@ -47,6 +48,15 @@ INFLATION_MEAN_PCT = 2.5
 GAINS_TAX_PCT = 25.0
 DIVIDEND_TAX_PCT = 25.0
 BETTERMENT_TAX_PCT = 25.0
+
+
+class IssuerIn(BaseModel):
+    """What a security is to the tax (RM0, ``app.data.issuers.Issuer``)."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    kind: IssuerKind = Field(description="A share, or a fund (an ETF is one)")
+    country: Country = Field(description="Where its issuer is, not where it trades")
 
 
 class LossSettings(BaseModel):

@@ -312,7 +312,14 @@ export const useSaveCarriedLoss = () =>
   );
 
 export type LedgerSecurity = Schemas['LedgerSecurity'];
-export type LedgerIssuer = Schemas['LedgerIssuer'];
+export type LedgerIssuer = Schemas['IssuerIn'];
+
+/** The confirmed ones only, for a Planner request (no unit and no amount). */
+export const useLedgerIssuers = () =>
+  useQuery({
+    queryKey: [...LEDGER_KEY, 'issuers'],
+    queryFn: get('/securities', (b) => b as Record<string, LedgerIssuer>),
+  });
 
 /** What the user says each symbol is to the tax (RM0); the others keep what they have. */
 export const useSaveSecurities = () =>

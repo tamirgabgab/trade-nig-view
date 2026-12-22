@@ -1,6 +1,10 @@
+import { useEffect } from 'react';
+
+import { useLedgerIssuers } from '../api/ledger.ts';
 import { PageHeader } from '../components/PageHeader.tsx';
 import { Tabs } from '../components/Tabs.tsx';
 import { PAGE_TABS, usePageTab } from '../routes.ts';
+import { useIssuerStore } from '../store/issuerStore.ts';
 import { usePlannerStore } from '../store/plannerStore.ts';
 import { useUiStore } from '../store/uiStore.ts';
 import styles from './Planner.module.css';
@@ -33,6 +37,10 @@ export function PlannerPage({ className }: { className: string | undefined }) {
   // The Withdraw tab shows both options' results at once, and holds the switch between them: only
   // a loaded scenario starts it again.
   const loads = usePlannerStore((s) => s.loads);
+  const issuers = useLedgerIssuers().data;
+  useEffect(() => {
+    if (issuers !== undefined) useIssuerStore.setState({ issuers });
+  }, [issuers]);
   return (
     <section className={[styles.shell, className].join(' ')} aria-label="Planner">
       <PageHeader
