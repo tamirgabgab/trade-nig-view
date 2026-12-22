@@ -105,7 +105,34 @@ record. The [event study](learn:event-study) answers it for the past before you 
 
 On the board, *met* and *not met* are the last decided verdict, *cooling down* is $c > 0$, and a disarmed symbol says
 how many more false bars it needs. A rule that is true and has not held long enough is *not met* with the true bars it
-still needs. A muted row still fires and is still logged; only its Telegram messages, the
+still needs.
+
+**What is missing** (LK8). Every way to join conditions is a sum against a number: with $p_i \in \{0, 1\}$,
+
+$$
+\sum_i w_i\, p_i \ge k
+$$
+
+is an AND of $n$ rows for $k = n$, an OR for $k = 1$, "at least $k$ of them" and a score as written. The board looks for
+the smallest set $S$ of conditions that have to turn, and among those the one whose farthest condition is nearest:
+
+$$
+\min_S \Big( |S|,\ \max_{i \in S} d_i \Big), \qquad d_i = \frac{|g_{i,t}|}{\sigma_{i,t}}, \qquad
+\sigma_{i,t} = \sqrt{\tfrac{1}{60} \sum_{j=0}^{59} (g_{i,t-j} - g_{i,t-j-1})^2}
+$$
+
+| Symbol | Meaning | Units / typical range |
+|---|---|---|
+| $g_{i,t}$ | the gap of condition $i$: how far its left side is from its right side | the condition's own units |
+| $\sigma_{i,t}$ | a typical one-bar move of that gap, over 60 bars | the same units |
+| $d_i$ | the distance, in typical moves | 0 to a few tens; under 1 is within an ordinary bar |
+
+The farthest condition of $S$ is the one that *blocks*. RSI 36 against 30, with a typical move of 4 a bar, is
+$6 / 4 = 1.5\sigma$ away; a price 3.10 under its average, with a typical move of 3.88 against it, is $0.8\sigma$. A rule that
+needs both is blocked by the RSI, and one that needs either waits for the price. It is a distance, not a probability:
+conditions move together, and a condition can turn on one large bar or stay $0.1\sigma$ away for a month.
+
+A muted row still fires and is still logged; only its Telegram messages, the
 follow-up's check-ins and exit included, are held.
 
 ## Limits

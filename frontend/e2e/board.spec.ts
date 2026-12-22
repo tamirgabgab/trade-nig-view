@@ -22,13 +22,15 @@ test('NT6: the Watch board shows a watcher’s row live; it pauses, mutes and op
     const row = rows.getByRole('row').filter({ hasText: 'AAPL' });
     await expect(row).toContainText('Above SMA 20');
     await expect(row).toContainText(/[01] of 1/);
-    await expect(row).toContainText('%');
+    // LK8: what blocks it and how far it is, or that the rule holds.
+    await expect(row).toContainText(/Price > SMA 20.*σ.*ATR|None: the rule holds/);
     await page.screenshot({ path: 'test-results/watch-board.png' });
 
     // Its conditions: the value, the threshold and the distance of each.
     await row.getByRole('button', { name: /^(Met|Not met)/ }).click();
     const conditions = board.getByRole('table', { name: 'Conditions' });
     await expect(conditions).toContainText('Price > SMA 20');
+    await expect(conditions).toContainText('σ');
 
     await board.getByRole('combobox', { name: 'Filter by state' }).selectOption('paused');
     await expect(board.getByText('No row matches these filters.')).toBeVisible();

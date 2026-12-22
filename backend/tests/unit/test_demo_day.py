@@ -486,6 +486,7 @@ def _good() -> dict[str, Any]:
                 "converted": [SECRET_SYMBOL],
             },
         ),
+        "/board": (200, {"rows": _board_rows()}),
         "/symbols": (200, symbols),
         "/relations/factors?symbol=ZTS": _factors(
             "ZTS", "ZTS's return is mostly the market: 60% of it."
@@ -642,6 +643,8 @@ def test_every_check_passes_on_good_answers() -> None:
         ("1701 [TY11]", "5 of 7 methods ran, a spread of 30.00 points"),
         ("1724 [LK5]", "on 2026-12-11 (101.00, 99.00); your 2 watchlists: 2 of 4 symbols placed"),
         ("1740 [LK7]", "a plain loop's on 5 days; on 2 of them RSI was between"),
+        ("1747 [LK8]", "3 rows read: 1 hold, 2 with the condition that blocks, 1 of them measured"),
+        ("1747 [LK8]", "in sigma; 1 not read since the update"),
         ("1733 [RM0]", "the tax years add up, every loss set off or carried once; some securities"),
     ],
 )
@@ -659,6 +662,28 @@ def _crisis_first(answers: dict[str, Any]) -> None:
 def _crisis_first_spread(answers: dict[str, Any]) -> None:
     _crisis_first(answers)
     answers["/planner/withdraw/model-risk"][1]["spread"]["lasts"] = 0.2
+
+
+def _board_rows() -> list[dict[str, Any]]:
+    """Two watchers' rows: one holds, one waits for its price; one was stored before LK8."""
+
+    def row(needed: int | None, *conditions: dict[str, Any], **more: Any) -> dict[str, Any]:
+        held = all(c["met"] for c in conditions)
+        return {
+            "symbol": "AAPL", "interval": "1D", "needed": needed, "conditions": list(conditions),
+            "deciding": None if held else 1, "groups": [{"met": held}], **more,
+        }  # fmt: skip
+
+    above = {"met": True, "left": 102.0, "right": 100.0, "gap": -2.0, "sigma": -1.0, "pct": -2.0}
+    below = {"met": False, "left": 0.5, "right": 0.0, "gap": 0.5, "sigma": 1.5, "pct": None}
+    then = {"met": False, "left": None, "right": None, "gap": None, "sigma": None, "pct": None}
+    return [
+        row(0, above),
+        row(1, above, below),
+        row(1, above, then),
+        row(None, above, groups=[]),
+        {"symbol": "AAPL", "interval": "1D", "conditions": [], "groups": []},  # a strategy's
+    ]
 
 
 def _set(key: str, *path: str | int, to: Any) -> Change:
@@ -901,6 +926,22 @@ CASES: list[tuple[str, Change, str, str]] = [
         "PASS",
         "on 3 days; on 1 of them",
     ),
+    ("1747 [LK8]", _set("/board", "rows", to=[]), "SKIP", "no watcher's row was read"),
+    ("1747 [LK8]", _set("/board", "rows", 1, "needed", to=0), "FAIL", "needed and groups"),
+    (
+        "1747 [LK8]",
+        _set("/board", "rows", 1, "conditions", 1, "gap", to=-0.5),
+        "FAIL",
+        "on the wrong side",
+    ),
+    ("1747 [LK8]", _set("/board", "rows", 1, "conditions", 1, "gap", to=0.6), "FAIL", "its sides'"),
+    (
+        "1747 [LK8]",
+        _set("/board", "rows", 0, "conditions", 0, "pct", to=-3),
+        "FAIL",
+        "distance's %",
+    ),
+    ("1747 [LK8]", _set("/board", "rows", 0, "deciding", to=0), "FAIL", "holds and a condition"),
     ("1733 [RM0]", _set("/ledger/income", "securities", to=[]), "SKIP", "traded nothing yet"),
     ("1733 [RM0]", _set("/ledger/income", "years", 0, "tax", to=5.0), "FAIL", "2025: the tax"),
     ("1733 [RM0]", _set("/ledger/income", "years", 0, "carried_out", to=1.0), "FAIL", "add up"),

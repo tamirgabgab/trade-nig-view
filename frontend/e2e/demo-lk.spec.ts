@@ -277,12 +277,13 @@ test('demo LK6: time and order in an expression', async ({ page }) => {
   );
 });
 
-// The e2e backend is shared: the specs after this one, and a retry, see no watcher of LK7's.
+// The e2e backend is shared: the specs after this one, and a retry, see no watcher of these.
+const MADE = new Set(['Held 5', 'Dip', 'Turn']);
 test.afterEach(async ({ page }) => {
   const { alerts } = (await (await page.request.get('/api/alerts')).json()) as {
     alerts: { id: string; title: string }[];
   };
-  for (const { id } of alerts.filter((a) => a.title === 'Held 5'))
+  for (const { id } of alerts.filter((a) => MADE.has(a.title)))
     await page.request.delete(`/api/alerts/${id}`);
 });
 
@@ -355,6 +356,55 @@ test('demo LK7: gates, a band and a rule that held', async ({ page }) => {
       const board = page.getByRole('region', { name: 'Watch board rows' });
       const held = board.getByRole('row').filter({ hasText: 'Held 5' });
       await expect(held).toContainText('true now, held after 4 more bars');
+    },
+  );
+});
+
+test('demo LK8: what is missing to fire', async ({ page }) => {
+  await freshStart(page);
+  const dip = 'at_least(2, rsi(14) < 10, close > 2 * sma(200), volume > 0)';
+  const turn = 'rsi(14) < 10 then close > sma(20) within 5';
+  for (const [title, expr] of [
+    ['Dip', dip],
+    ['Turn', turn],
+  ] as const) {
+    const filters = { groups: [{ op: 'and', rows: [{ left: { expr } }] }] };
+    const made = await page.request.post('/api/alerts', {
+      data: { symbol: 'AAPL', title, trigger: 'every', rule: { kind: 'watcher', filters } },
+    });
+    expect(made.ok()).toBe(true);
+  }
+  const board = page.getByRole('region', { name: 'Watch board', exact: true });
+  const row = (title: string) =>
+    board
+      .getByRole('region', { name: 'Watch board rows' })
+      .getByRole('row')
+      .filter({ hasText: title });
+  await demoStep(
+    page,
+    '1745',
+    'The Watch board: the condition that blocks each watcher, its distance in its own units and σ',
+    async () => {
+      await page.keyboard.press('Alt+Shift+8');
+      // 2 of 3, one holds: the nearer of the other two blocks.
+      await expect(row('Dip')).toContainText(
+        /(rsi\(14\) < 10 \([\d.]+\)|close > 2 \* sma\(200\)).*σ/,
+      );
+      // A sequence has no distance: how far along it is.
+      await expect(row('Turn')).toContainText(/then close > sma\(20\).*[01] of 2 steps/);
+    },
+  );
+  await demoStep(
+    page,
+    '1746',
+    'Its row opened: the expression, how many of its parts hold, each distance, and which blocks',
+    async () => {
+      await row('Dip').getByRole('button', { name: 'Not met' }).click();
+      const parts = board.getByRole('table', { name: 'Conditions' }).getByRole('row');
+      await expect(parts).toHaveCount(5);
+      await expect(parts.nth(1)).toContainText(`${dip}12No`);
+      await expect(parts.nth(4)).toContainText('volume > 0');
+      await expect(parts.filter({ hasText: 'Blocks' })).toHaveCount(1);
     },
   );
 });

@@ -589,10 +589,12 @@ user's machine.
   the hit rate, the edge over the same symbols' other bars, random times, by year and by regime, with the false
   discovery rate over every test of the run and a count of the conditions tried; the average path; the occurrences
   (a click charts one); CSV; saved by name. Watch this turns it into a watcher whose record is set against the study.
-- The watch board (NT6, ADR 0169): every active watcher and symbol in one live table (Alt+Shift+8, or Alerts ›
-  Watchers › Open the board): its state, how many conditions hold, the distance to firing in % and in ATR, the last
+- The watch board (NT6, ADR 0169; LK8, ADR 0218): every active watcher and symbol in one live table (Alt+Shift+8, or
+  Alerts › Watchers › Open the board): its state, how many conditions hold, the condition that blocks the firing and
+  how far it is (in its own units, in σ, its typical one-bar moves, and in ATR beside prices), the last
   price and its age, the feed (live, polled, delayed, nightly), the last and next check, Telegram's state. Sorted
-  closest to firing; filters, hideable columns, CSV; a row opens its conditions with their values; a symbol opens
+  closest to firing: the fewest conditions still needed, then σ; filters, hideable columns, CSV; a row opens its
+  conditions with their values, a gate's score and an expression's parts; a symbol opens
   the chart with the watcher's indicators; pause or mute one row (mute holds all its Telegram messages, the
   follow-up's check-ins and exit included, NT8). Closed bars only.
 - The research agent (NT7, ADR 0170): Sectors › Agent searches a closed space of conditions (an output against a

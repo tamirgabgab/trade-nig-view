@@ -857,7 +857,7 @@ watchlist's, which is on raw prices). Values of the past, not advice.
 
 ## The watch board
 
-![The Watch board: a watcher's row with its state, conditions met, distance in % and ATR, last price and its age, the next check and Telegram](img/watch-board.png)
+![The Watch board: a watcher's row with its state, conditions met, the condition that blocks it with its distance in price, σ and ATR, the last price and its age, and the opened row with its conditions](img/watch-board.png)
 
 **More tabs** › **Watch board** at the rail's foot (or `Ctrl+K` › **Open watch board**, `Alt+Shift+8`, the address `#/board`, or
 **Open the board** in Alerts › Watchers; it can also be Settings › General's start view) shows every active
@@ -869,25 +869,37 @@ with nothing to refresh. Values of closed bars and of trades that already arrive
   **Paused** or **No data** (the reason is in the row's tooltip and its conditions), with **re-arms after N more
   false bars** while a re-arming watcher waits, **true now, held after N more bars** while a watcher with **Held for**
   waits, and **warming up** while its indicators have no value yet;
-  **Conditions** (**N of M** rows that hold; **Strategy** for a Python strategy's watcher, which has its state only);
-  **Distance** to firing; **Last price** in the symbol's tick, with its age (the live price when there is one, else
+  **Conditions** (**N of M** rows that hold, and **needs N more** when that is not the number of rows that miss, as in
+  an "any of these"; **Strategy** for a Python strategy's watcher, which has its state only);
+  **Blocking**, the condition that keeps the rule from holding, with its value; **Distance**, how far that condition
+  is; **Last price** in the symbol's tick, with its age (the live price when there is one, else
   the last closed bar's close); **Feed**: **Live** (traded on the stream), **Polled** (past the stream's 30 symbols),
   **Delayed** (no live source) or **Nightly** (the research universe); **Last check** and **Next check** (when the
   next bar closes; **due** once that time has passed and the bar is not in yet); **Telegram**: **OK**, **Quiet
   hours**, **Daily cap reached**, **Error**, **Off**, **Not set up**, **Offline**, **Muted** (this row), or **Not on
   for this watcher** (its channels leave Telegram out).
-- **The distance** is read off the arrays the check already computed, on closed bars only: for each row,
-  `100 × (threshold − value) ÷ |threshold|` in % (above it for a `<` row: how far it still has to rise or fall) and,
-  when both sides are prices, the same gap in ATR 14. A group of **all of these (AND)** is as far as its farthest
-  row, **any of these (OR)** as its nearest, and **an odd number (XOR)**, **at least so many** and **a score** have none;
-  a row that holds **until** a second number is measured against that one; the watcher is as far as its
-  farthest group. A threshold of 0, an **=**, **is one of**, a sector, a regime, an expression that is not a
-  comparison and a strategy have no distance (—). A crossing already past says **must cross back first**.
-- **Closest to firing** (the default order): the fewest conditions still missing first, then the distance (the
-  ones already past first, those without one after), then **Paused** and **No data**. A header sorts by its column (again: the other way).
+- **The distance** is how far the value still has to move, on closed bars only: `6.00 · 1.50σ · 0.70 ATR` is 6 in the
+  condition's own units, 1.5 of its typical one-bar moves, and 0.7 of ATR 14 (only when both sides are prices). **σ** is
+  the root mean square of the last 60 one-bar changes of the gap between the two sides, so it compares an RSI with a
+  price; it says how far, not how likely. A condition with fewer than 61 bars, a clock or a counter (`hour`, `count`,
+  `bars_since`) has no σ. An **=**, **is one of**, a sector and a regime have no distance (—); a crossing already past says
+  **must cross back first**; a row that holds **until** a second number is measured against that one.
+- **Blocking** is found over the whole rule: the fewest conditions that still have to change, and among those choices
+  the nearest; the farthest of them is the one that blocks. So **any of these (OR)** needs its nearest row, **at least so
+  many** the nearest ones that are short, and **a score** the fewest that complete it. Inside a `not` (or with a negative
+  weight) a condition blocks by holding: it is written **not …**, with the distance until it stops. A condition with no
+  distance that has to change is the one named. **None: the rule holds**, **Held for N more bars**, **No single
+  condition** (an odd number, XOR: any row's change will do) and **It can never hold** (a score no rows reach) say why
+  there is none.
+- **Closest to firing** (the default order): the fewest conditions still needed first, then the distance in σ (those
+  without one after), then **Paused** and **No data**. A header sorts by its column (again: the other way).
   **Watcher** and **State** filter the rows (**Clear filters** when none is left).
 - **A row's state** (a click on it) shows its conditions under the table: each row's group, its value (a sector or a
-  regime by its name) and threshold, whether it holds and its distance; the one that decides is in bold.
+  regime by its name) and threshold, whether it holds, its distance (negative: the margin of one that holds) and the same in
+  % of the threshold. A group that is not a plain AND has a line of its own with what it holds now (**at least 2 of 3**: 1).
+  An expression's `and`, `or`, `not`, `at_least` and `score` are opened under it into their parts; `then`, `held` and
+  `within` stay one line that tells how far along they are (**1 of 2 steps, 4 bars left**). The one marked **Blocks** is the
+  row's blocking condition.
 - **Pause** and **Resume** stop and start one symbol of a watcher: a paused row is not checked, and on Resume it takes
   its state at the next check without firing on what it missed. **Mute** and **Unmute** hold every Telegram
   message of that row, its follow-up's check-ins and exit too: its firings are still logged and shown, and their

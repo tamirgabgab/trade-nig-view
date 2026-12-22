@@ -1081,6 +1081,46 @@ def _schmitt(api: Api) -> str:
     )
 
 
+def _watch_board(api: Api) -> str:
+    """The Watch board (LK8): what each row still needs, the condition that blocks it, and every
+    distance's sign and % against its two sides."""
+    rows = [r for r in api.get("/board")["rows"] if r["conditions"]]
+    read = [r for r in rows if r["groups"]]
+    if not read:
+        raise Skip("no watcher's row was read since the update: open the Watch board after a check")
+    holds = blocked = measured = 0
+    for r in read:
+        at = f"{r['symbol']} {r['interval']}"
+        need((r["needed"] == 0) == all(g["met"] for g in r["groups"]), f"{at}: needed and groups")
+        for c in r["conditions"]:
+            gap, left, right = c["gap"], c["left"], c["right"]
+            if gap is None:
+                continue
+            need(gap <= 0 if c["met"] else gap >= 0, f"{at}: a distance on the wrong side")
+            need(
+                math.isclose(abs(gap), abs(left - right), rel_tol=TOLERANCE, abs_tol=TOLERANCE),
+                f"{at}: a distance is not its sides'",
+            )
+            if right == 0:
+                need(c["pct"] is None, f"{at}: a % of 0")
+            else:
+                pct = 100 * gap / abs(right)
+                need(
+                    math.isclose(c["pct"], pct, rel_tol=TOLERANCE, abs_tol=TOLERANCE),
+                    f"{at}: a distance's %",
+                )
+        holds += r["needed"] == 0
+        if r["deciding"] is not None:
+            need(r["needed"] != 0, f"{at}: the rule holds and a condition blocks it")
+            blocked += 1
+            measured += r["conditions"][r["deciding"]]["sigma"] is not None
+    return (
+        f"{fmt(len(read), 'count')} rows read: {fmt(holds, 'count')} hold, "
+        f"{fmt(blocked, 'count')} with the condition that blocks, {fmt(measured, 'count')} of them "
+        f"measured in sigma; {fmt(len(rows) - len(read), 'count')} not read since the update"
+    )
+
+
 def _held(watchlist: dict[str, Any]) -> list[str]:
     return [s for section in watchlist["sections"] for s in section["symbols"]]
 
@@ -1118,6 +1158,7 @@ CHECKS: list[Check] = [
     Check("1724 [LK5]", "the Rotation indicator against the map, and your lists", _rotation),
     Check("1733 [RM0]", "Income & tax: the years add up", _tax_years),
     Check("1740 [LK7]", "a band on AAPL's RSI against a loop", _schmitt),
+    Check("1747 [LK8]", "the Watch board: what blocks each watcher", _watch_board),
 ]
 
 
