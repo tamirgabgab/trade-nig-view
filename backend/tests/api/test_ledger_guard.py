@@ -18,16 +18,22 @@ from app.errors import DataUnavailableError
 from app.models.settings import GUARD_RULES
 from app.models.symbols import SymbolInfo
 
-SESSION = datetime.fromtimestamp(nyse_last_close(datetime.now(UTC).timestamp()), UTC).date()
+CLOSE = nyse_last_close(datetime.now(UTC).timestamp())
+SESSION = datetime.fromtimestamp(CLOSE, UTC).date()
 
 
 @pytest.fixture(autouse=True)
 def _settled(monkeypatch: pytest.MonkeyPatch) -> None:
-    """Yahoo has no event, and at any hour the test's old bars are the session's."""
+    """Yahoo has no event, and at any hour the test's old bars are the session's: also in the half
+    hour after a close, and when a close comes between the import and the test."""
     _yahoo(monkeypatch, [])
-    # The half hour after the close too, when the check still waits for the day's bars.
-    monkeypatch.setattr("app.ledger.guard.GRACE_S", 0.0)
     monkeypatch.setattr("app.ledger.guard.GIVE_UP_S", 0.0)
+    monkeypatch.setattr("app.ledger.guard.GRACE_S", 0.0)
+
+    def close(_: float) -> int:
+        return CLOSE
+
+    monkeypatch.setattr("app.ledger.guard.nyse_last_close", close)
 
 
 def _yahoo(monkeypatch: pytest.MonkeyPatch, events: list[Event] | None) -> None:
