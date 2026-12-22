@@ -59,10 +59,13 @@ export async function seedLedger(page: Page): Promise<number> {
   return id;
 }
 
+/** This tax year: Israel's, two hours ahead of UTC on 31 December, as the backend counts it. */
+export const taxYear = () => new Date(Date.now() + 2 * 3_600_000).getUTCFullYear();
+
 /** A gain made this year in the seeded account, and a share far below its cost: the year-end list
- *  then has a line (RM2). The ledger is read again after a reload. */
+ *  then has a line (RM2). A page already open reads the ledger again at its next change. */
 export async function seedYearEnd(page: Page, account_id: number): Promise<void> {
-  const year = String(new Date().getUTCFullYear());
+  const year = String(taxYear());
   const usd = { currency: 'USD', day: '2025-01-06' };
   for (const row of [
     { kind: 'deposit', ...usd, amount: 80_000 },

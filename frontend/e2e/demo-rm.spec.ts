@@ -2,6 +2,7 @@ import { expect, test, type Locator } from '@playwright/test';
 
 import { demoStep, saveDemo } from './demo.ts';
 import { clearLedger, freshStart, openTab } from './fixtures.ts';
+import { taxYear } from './ledgerSeed.ts';
 
 /**
  * Phase RM's demo on the E2E data (docs/RM_PLAN.md), a test per round. `scripts/demo-videos RM`
@@ -118,7 +119,7 @@ test('the sale simulator, and the portfolio if sold today (RM1)', async ({ page 
   });
   const account_id = ((await made.json()) as { id: number }).id;
   // A share far above its cost, one far below it, and a gain already made this year.
-  const year = new Date().getUTCFullYear();
+  const year = taxYear();
   const usd = { currency: 'USD' };
   for (const row of [
     { kind: 'deposit', ...usd, amount: 60_000, day: '2025-01-02' },
@@ -264,7 +265,7 @@ test('the year-end list, and a loss bought back (RM2)', async ({ page }) => {
   // A gain already made this year, two shares below their cost, and one of them bought again in
   // the other account today.
   const today = new Date().toISOString().slice(0, 10);
-  const year = today.slice(0, 4);
+  const year = String(taxYear());
   const usd = { currency: 'USD' };
   for (const [account_id, row] of [
     [bank, { kind: 'deposit', ...usd, amount: 90_000, day: '2025-01-02' }],

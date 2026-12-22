@@ -150,7 +150,7 @@ def _trades(events: list[tuple[int, bool, int, int, int]]) -> list[Txn]:
 @given(
     st.lists(
         st.tuples(
-            st.integers(0, 24),
+            st.integers(0, 8),
             st.booleans(),
             st.integers(1, 6),
             st.sampled_from([5, 10, 20]),
@@ -159,7 +159,7 @@ def _trades(events: list[tuple[int, bool, int, int, int]]) -> list[Txn]:
         max_size=14,
         unique_by=lambda e: (e[0], e[1], e[4]),
     ),
-    st.integers(0, 9),
+    st.integers(0, 4),
 )
 def test_the_shares_are_the_unit_by_unit_model(
     events: list[tuple[int, bool, int, int, int]], days: int

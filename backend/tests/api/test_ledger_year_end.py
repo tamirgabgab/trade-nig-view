@@ -220,8 +220,12 @@ def test_with_no_gain_left_the_loss_is_carried_or_not_by_the_settings(client: Te
     assert _why(_list(client))["LOSSA"] == "Settings > Tax sets no loss against gains"
 
 
-def test_losses_that_save_only_together_are_said(client: TestClient) -> None:
-    """A carried loss covers the year's gain; the second loss reaches the dividends."""
+def test_losses_that_save_only_together_are_said(
+    client: TestClient, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """A carried loss covers the year's gain; the second loss reaches the dividends. HALF is down
+    too, but one of its lots has no shekel cost: its tax is not known, so it is not in the sum."""
+    _rates(monkeypatch, (date(2020, 1, 1), 4.0))
     _settings(client, tax_base="nominal", min_saving_ils=0)
     a = _account(client)
     _add(client, a, OLD, kind="buy", symbol="DONE", units=100, amount=10_000)
@@ -233,8 +237,12 @@ def test_losses_that_save_only_together_are_said(client: TestClient) -> None:
     assert client.put("/api/ledger/carried-loss", json=carried).status_code < 300
     _hold(client, a, "ONE", 20_000, 100)
     _hold(client, a, "TWO", 20_000, 100)
+    _hold(client, a, "HALF", 1_000, 1, currency="USD")
+    early = {"kind": "buy", "currency": "USD", "symbol": "HALF", "units": 100, "amount": 1_000}
+    _add(client, a, "1950-01-03", **early)
     got = _list(client)
-    assert (got["lines"], len(got["nothing"])) == ([], 2)
+    assert (got["lines"], len(got["nothing"])) == ([], 3)
+    assert _why(got)["HALF"] == "A lot has no shekel cost, so its loss is not known"
     said = (
         "Each alone saves too little for the list, but sold with the lines picked they would "
         "take off ₪2,000.00 more: ONE, TWO"
@@ -359,20 +367,6 @@ def test_the_oldest_lots_alone_leave_the_new_ones_as_a_buy_back(
     alone = _sale(client, account, "AGAIN", 100)["now"]
     assert alone["at_risk"] == pytest.approx(lots["at_risk"])
     assert (alone["tax"], alone["tax_without"]) == (pytest.approx(-lots["saving"]), 0)
-
-
-def test_a_tax_that_is_not_known_is_not_in_what_saves_together(
-    client: TestClient, account: int
-) -> None:
-    usd = {"kind": "buy", "currency": "USD", "symbol": "HALF", "units": 100}
-    _add(client, account, "1950-01-03", amount=90_000, **usd)
-    _add(client, account, OLD, amount=90_000, **usd)
-    client.put("/api/ledger/prices/HALF", json={"day": str(TODAY), "price": 1})
-    _settings(client, min_saving_ils=1_000_000)
-    got = _list(client)
-    assert _why(got)["HALF"] == "A lot has no shekel cost, so its loss is not known"
-    assert not [w for w in got["warnings"] if "HALF" in w and "together" in w]
-    assert not [w for w in got["warnings"] if w.startswith("Each alone") and "HALF" in w]
 
 
 def test_strict_simulates_what_the_ledger_then_says(client: TestClient, account: int) -> None:

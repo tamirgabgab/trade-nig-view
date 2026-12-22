@@ -8,7 +8,6 @@ import {
   freshStart,
   openDetails,
   openTab,
-  reload,
 } from './fixtures.ts';
 import { LEDGER_CSV, seedLedger, seedYearEnd } from './ledgerSeed.ts';
 
@@ -512,7 +511,8 @@ async function walkPortfolio(page: Page, collect: Collect): Promise<void> {
   const region = page.getByRole('region', { name: 'Portfolio', exact: true });
   await region.getByText(/add an account, then type its transactions/).waitFor();
   await collect('Portfolio: empty');
-  const ledger = await seedLedger(page);
+  // RM2: with a year with a gain and a holding at a loss, for the year-end list's line.
+  await seedYearEnd(page, await seedLedger(page));
   try {
     // An account added in its dialog refreshes the page with the seeded one.
     await region.getByRole('button', { name: 'Add account' }).first().click();
@@ -552,11 +552,8 @@ async function walkPortfolio(page: Page, collect: Collect): Promise<void> {
     await collect('Portfolio: import preview');
     await page.keyboard.press('Escape');
     // XY13: a holding's own prices, the Performance tab, and the Pension's basket.
-    await region
-      .getByRole('button', { name: /^Prices of / })
-      .first()
-      .click();
-    await page.getByRole('dialog', { name: /^Prices of / }).waitFor();
+    await region.getByRole('button', { name: 'Prices of NOBARS.TA' }).click();
+    await page.getByRole('dialog', { name: 'Prices of NOBARS.TA' }).waitFor();
     await collect('Portfolio: prices of a symbol with no bars');
     await page.keyboard.press('Escape');
     // RM1: a sale tried out, in units and for an amount.
@@ -593,6 +590,7 @@ async function walkPortfolio(page: Page, collect: Collect): Promise<void> {
     await collect('Portfolio: risk');
     await region.getByRole('tab', { name: 'Income & tax' }).click();
     await region.getByRole('form', { name: 'Loss carried from before the ledger' }).waitFor();
+    await region.getByRole('checkbox', { name: /^Count MSFT/ }).waitFor();
     await collect('Portfolio: income and tax');
     await region.getByRole('tab', { name: 'Net worth' }).click();
     await region.getByRole('table', { name: 'Net worth today' }).waitFor();
@@ -604,12 +602,6 @@ async function walkPortfolio(page: Page, collect: Collect): Promise<void> {
     await page.getByRole('dialog', { name: 'Basket of Pension' }).waitFor();
     await collect('Portfolio: basket');
     await page.keyboard.press('Escape');
-    // RM2: a year with a gain and a holding at a loss, for the year-end list's line.
-    await seedYearEnd(page, ledger);
-    await reload(page);
-    await region.getByRole('tab', { name: 'Income & tax' }).click();
-    await region.getByRole('checkbox', { name: /^Count MSFT/ }).waitFor();
-    await collect('Portfolio: the year-end list');
     await region.getByRole('tab', { name: 'Holdings' }).click();
   } finally {
     await clearLedger(page); // the e2e backend is shared
