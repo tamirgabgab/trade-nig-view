@@ -140,6 +140,11 @@ export async function freshStart(page: Page): Promise<void> {
     localStorage.clear();
   });
   await page.reload();
+  // The page is loaded before it listens to keys, and one pressed in between is lost. The backend's
+  // badge is asked for by the same render's effects, so its answer means the shortcuts are on.
+  await page
+    .locator('[role="status"][data-state]:not([data-state="pending"])')
+    .waitFor({ state: 'attached' });
 }
 
 /**
