@@ -216,7 +216,13 @@ export function AlertsPanel() {
                           title={a.body.rule.strategy == null ? 'Logic analyzer' : NO_LANES}
                           disabled={a.body.rule.strategy != null}
                           onClick={() => {
-                            openWatcherLanes(a, a.symbol === '*' ? null : a.symbol);
+                            const { rule } = a.body;
+                            if (rule.kind !== 'watcher') return;
+                            openWatcherLanes(
+                              a.id,
+                              rule.interval,
+                              a.symbol === '*' ? null : a.symbol,
+                            );
                           }}
                         >
                           <ChartNoAxesGantt size={ICON} />

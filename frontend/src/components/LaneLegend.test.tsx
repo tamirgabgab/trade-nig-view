@@ -18,7 +18,7 @@ import {
   SYMBOLS,
 } from '../test/render.tsx';
 import { ChartArea } from './ChartArea.tsx';
-import { openRowLanes, openWatcherLanes } from './openLanes.ts';
+import { openWatcherLanes } from './openLanes.ts';
 import { barsRead, laneView } from './useLogicLanes.ts';
 
 vi.mock('../chart/ChartEngine.ts', () => import('../test/fakeChartEngine.ts'));
@@ -183,10 +183,10 @@ describe('the Logic analyzer (LK9)', () => {
     expect(useChartStore.getState().adjusted).toBe(false);
   });
 
-  it('says that a watcher was deleted', async () => {
+  it('says that a watcher is not there any more', async () => {
     stub(LANES, []);
     const region = await analyzer();
-    expect(region).toHaveTextContent('This watcher was deleted.');
+    expect(region).toHaveTextContent('This watcher is not in your alerts.');
     expect(asked).toEqual([]);
   });
 
@@ -217,27 +217,12 @@ describe('the Logic analyzer (LK9)', () => {
   });
 
   it('opens a watcher on its symbol and interval; one of several keeps the chart’s symbol', () => {
-    const watcher = {
-      ...WATCHER,
-      rule: undefined,
-      body: { rule: { ...WATCHER.rule, interval: '1h' } },
-    };
-    const alert = watcher as unknown as Parameters<typeof openWatcherLanes>[0];
     useUiStore.getState().setView('board');
-    openWatcherLanes(alert, null);
+    openWatcherLanes('w1', '1h', null);
     expect(useChartStore.getState()).toMatchObject({ symbol: 'AAPL', interval: '1h' });
     expect(useLaneStore.getState().target).toEqual({ kind: 'watcher', alertId: 'w1' });
     expect(useUiStore.getState().view).toBe('chart');
-    openRowLanes(alert, { alert_id: 'w1', symbol: 'TSLA' });
-    expect(useChartStore.getState().symbol).toBe('TSLA');
-  });
-
-  it('reads a watcher the page does not know yet', async () => {
-    stub();
-    openRowLanes(undefined, { alert_id: 'w1', symbol: 'TSLA' });
-    await waitFor(() => {
-      expect(useLaneStore.getState().target).toEqual({ kind: 'watcher', alertId: 'w1' });
-    });
+    openWatcherLanes('w1', '1h', 'TSLA');
     expect(useChartStore.getState().symbol).toBe('TSLA');
   });
 });

@@ -36,12 +36,11 @@ export interface LogicLanes {
   key: string;
 }
 
-/** The rule asked for: how it is named, the bars it reads and the request (null: none to send). */
+/** The rule asked for: how it is named, the bars it reads and the request (null: no such watcher). */
 interface Asked {
   title: string;
   interval: Interval;
   of: LanesBody['of'] | null;
-  message: string | null;
 }
 
 const NO_LINES: readonly IndicatorLine[] = [];
@@ -128,19 +127,17 @@ export function useLogicLanes(
           extended: series.extended === true,
           transform: series.transform,
         },
-        message: null,
       };
     }
     if (alerts === undefined) return null;
     const alert = alerts.alerts.find((a) => a.id === target.alertId);
     const rule = alert?.body.rule;
     return alert === undefined || rule?.kind !== 'watcher'
-      ? { title: 'Watcher', interval: chart, of: null, message: 'This watcher was deleted.' }
+      ? { title: 'Watcher', interval: chart, of: null }
       : {
           title: alert.title,
           interval: rule.interval,
           of: { kind: 'watcher', alert_id: alert.id },
-          message: null,
         };
   }, [target, series, chart, views, alerts]);
 
@@ -190,8 +187,11 @@ export function useLogicLanes(
       title: asked.title,
       reads: seen.reads,
       message:
-        asked.message ??
-        (!fits ? other : error !== null ? error.message : data === undefined ? 'Loading…' : null),
+        asked.of === null
+          ? 'This watcher is not in your alerts.'
+          : !fits
+            ? other
+            : (error?.message ?? (data === undefined ? 'Loading…' : null)),
       match:
         note === null
           ? null
