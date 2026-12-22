@@ -231,6 +231,53 @@ Found while planning, and fixed first: a split after everything was sold could n
 days the security was held in the split's terms (a tenth of its value for a 10:1 split). It is entered now, and
 **Check splits** and the ledger's health ask for it.
 
+## Answers (2026-12-22, before RM6)
+1. **Which VaR:** a day, a week and a month. The day's number stays as it is; the week's and the month's are read from real
+   overlapping weeks and months, and not from the day's by the square root of time. Measured on half VOO and half a Tel Aviv
+   S&P 500 fund, at 5%: the day times √21 says 7.66% a month, and the months
+   themselves 4.87%. A month can hardly be tested on a few years: said so.
+2. **The loss to reverse from:** percent or shekels, one field with a switch, 20% at first; the other is shown beside it.
+3. **Over how long:** a month, three months or a year; a year at first.
+4. **The scenario:** the likeliest (SPY, the dollar and every holding), and beside it SPY alone and the dollar alone.
+5. **How likely:** the formula's probability, and how often it happened to today's portfolio since 2000; the screen says when
+   the two are far apart.
+6. **The past today's holdings are tested on:** a switch between since 2000 with the stand-ins, and the last 1,000 trading
+   days of real prices.
+7. **A VaR that fails its test** is said beside the number (how often broken, how often expected; too low, too high, too few
+   to tell). The number does not change.
+8. **No message** from the guard on a day beyond the VaR: on screen only.
+
+Decided without a question (the design, reviewed before any code):
+- **The paths are RM5's** (one a holding, stand-ins before its first bar). A period of $h$ weekdays (5, 21) is the product of
+  the daily factors, today's shekels held through it.
+- **The week's and month's VaR and ES**, by the two methods of the day's. Normal: the mean and the deviation of the
+  portfolio's own overlapping periods. Filtered historical: the days rescaled to today's volatility, then compounded to
+  periods. The week reads the last 2 years and the month the last 8 (at least 2), about 100 periods that do not overlap in
+  each. Measured since 2000 on SPY and on half SPY half TA-125 in shekels, at 5%: the week broken 4.8% to 6.1%, the month
+  4.9% to 7.7%; a month read from 2 years is broken 7% to 10% of the time.
+- **A test is a walk of the number shown:** each forecast is made as the number on screen is, from what was known at its
+  close; the loss is what those shekels made in the next period, and periods do not overlap. The day's is on the days every
+  holding traded; with real prices only its last forecast must equal the number shown (a test asserts it).
+- **Since 2000 or the last 1,000 days** is a choice of outcomes: the second counts only periods in which each holding moved
+  by its own prices. The week's and month's windows reach back over the stand-ins in both, as their numbers on screen do: a
+  month read from the 2 or 3 years of real prices left would test another estimate. A holding joins once its prices allow it,
+  and the weights are its share of what is measured then.
+- **The portfolio as it was** is the same walk with each close's shekels from XY13's daily values. A fund enters with today's
+  basket, as in Performance; what has no prices is left out, and the share measured is shown. A day's own trades are not in it.
+- **Three tests:** Kupiec (how many), Christoffersen (whether they come together), Acerbi-Szekely's $Z_2$ (how deep, its p by
+  500 seeded simulations of the forecast). A verdict needs 5 expected breaks, else "too few to tell"; beside the number it
+  is the counts, broken against expected. A right VaR fails one test in twenty by luck, and the screen says so.
+- **Reverse stress** reads the moments of the overlapping months of 20 years, in shekels, with SPY and the dollar as two more
+  columns of weight 0, times the length. A holding that would lose more than all of it stays at −100% and the rest is solved
+  again, so the scenario always loses exactly what was typed. **SPY alone** and **the dollar alone** are solved on RM5's own
+  shock (the other factor follows), its months' means times the length: typed into the shock above, a month's answer loses
+  the same amount. No move from −99% to +100% does it: said so. The likeliest scenario's SPY and dollar explain only a part
+  of its loss (the holdings' own falls are the rest): said so.
+- **The history beside it** is every start since the first day the paths measure (named on screen): the share of the starts, how many separate times, and the
+  worst. Measured for a loss of 20% in a year on SPY in shekels: the formula 1.9%, the history 5.0% of the starts, 4 times.
+- The page only: `app/tools/catalog.py`'s `portfolio_risk` tool reads `GET /ledger/risk`, so the new numbers have a route of
+  their own. No schema change of `app.db`, no new dependency.
+
 ## The arithmetic each round pins to a golden model
 - **The sale's tax (RM1, RM2):** with $Y$ the year's settled tax (`tax.years`), $\text{tax}(s) = Y(\text{year} + s) -
   Y(\text{year})$, dividends' refund and the carried loss included. A harvest's saving is $-\text{tax}(s)$; the loss
@@ -257,8 +304,8 @@ days the security was held in the split's terms (a tenth of its value for a 10:1
 - **RM5:** which episodes; which stand-in for a young holding (its sector's ETF, or the index at its beta)? Answered above.
 - **RM6:** the loss to reverse from (an amount or a share); how long a past for the test? Found in RM5: the Risk tab's VaR
   reads daily returns, and on those a Tel Aviv fund of the S&P 500 has a beta of 0.17 to SPY, against 0.91 on months. Should
-  the VaR take New York's day before for Tel Aviv, or months?
-- **RM7:** the index (the S&P 500 in dollars, in shekels, or a mix); from when the frozen portfolio starts?
+  the VaR take New York's day before for Tel Aviv, or months? Answered above.
+- **RM7:** the index (the S&P 500 in dollars, in shekels, or a mix); from when the frozen portfolio starts? Answered above.
 - **RM8:** against what a sale is judged (the index, or what was bought with its money)?
 - **RM9:** is a thesis asked at every buy, or offered? Does a broken rule only mark, or ask first?
 - **RM10:** do unvested shares count, and at what share? Which goals?
