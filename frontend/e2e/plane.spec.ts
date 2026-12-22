@@ -126,5 +126,8 @@ test('LK10: an expression on the chart, and a replay that ends the plane at its 
   await calendar.getByRole('combobox', { name: 'Month' }).selectOption('Jan');
   await calendar.getByRole('button', { name: '02/01/2024' }).click();
   await expect(side).toContainText('02/01/2024 ·');
+  // Steps faster than the answers: the plane still ends at the cursor's bar.
+  for (let i = 0; i < 5; i += 1) await bar.getByRole('button', { name: 'Next bar' }).click();
+  await expect(side).toContainText('09/01/2024 ·');
   await page.screenshot({ path: 'test-results/plane-replay.png' });
 });
