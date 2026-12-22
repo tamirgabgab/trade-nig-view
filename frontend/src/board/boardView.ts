@@ -54,6 +54,7 @@ const TELEGRAM_LABEL: Record<string, string> = {
 export function stateText(r: WatchRow): string {
   const left = r.state === 'cooling' && r.cool > 0 ? ` (${plural(r.cool, 'bar')} left)` : '';
   const parts = [STATE_LABEL[r.state] + left];
+  if (r.hold_in != null) parts.push(`true now, held after ${plural(r.hold_in, 'more bar')}`);
   if (r.rearm_in != null) parts.push(`re-arms after ${plural(r.rearm_in, 'more false bar')}`);
   if (r.warming) parts.push('warming up');
   return parts.join(' · ');

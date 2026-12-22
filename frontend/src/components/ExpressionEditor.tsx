@@ -167,8 +167,9 @@ export function ExpressionEditor({
           month, days_to(&quot;holiday&quot;); + − * / **, comparisons, and, or, not; lag, change,
           pct, mean, std, zscore, highest, lowest, slope, abs, min, max, log, sqrt, rising, falling,
           cross_above, cross_below, sign, clip, percentile_rank, if(c, a, b). Over time: a then b
-          within 5, within(c, 5), count(c, 20), bars_since(c). Up to 500 characters; a saved one is
-          $name, written out when the rule is saved.
+          within 5, within(c, 5), held(c, 5), count(c, 20), bars_since(c). Gates: at_least(2, a, b,
+          c), score(a, 2, b, 0.5) &gt;= 2, schmitt(rsi(14), 30, 35). Up to 500 characters; a saved
+          one is $name, written out when the rule is saved.
         </p>
         <h3 className={styles.heading}>Saved expressions</h3>
         {(listed?.expressions.length ?? 0) === 0 ? (
