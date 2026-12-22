@@ -19767,6 +19767,16 @@ export interface components {
              * @enum {string}
              */
             verdict: "holds" | "low" | "high" | "few";
+            /**
+             * Together
+             * @description Christoffersen's fails: the breaks come together
+             */
+            together: boolean;
+            /**
+             * Deep
+             * @description Acerbi-Szekely's fails: the ES is too low
+             */
+            deep: boolean;
         };
         /** LedgerVarWalked */
         LedgerVarWalked: {

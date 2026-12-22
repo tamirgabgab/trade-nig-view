@@ -218,6 +218,9 @@ const check = (rule: string, name: string, value: number, threshold: number) => 
 test('the risk tab shows each rule with its number and message, and the VaR in shekels', async () => {
   const checks = vi.fn();
   stubApi({
+    '/api/ledger/var': {
+      body: { level: 0.95, ahead: [], missing: [], today: [], was: [], warnings: [] },
+    },
     '/api/ledger/guard/check': () => {
       checks();
       return jsonResponse({ messages: 2 });

@@ -46996,6 +46996,16 @@
             ],
             "title": "Verdict",
             "description": "By Kupiec's: the VaR is too `low` or too `high`"
+          },
+          "together": {
+            "type": "boolean",
+            "title": "Together",
+            "description": "Christoffersen's fails: the breaks come together"
+          },
+          "deep": {
+            "type": "boolean",
+            "title": "Deep",
+            "description": "Acerbi-Szekely's fails: the ES is too low"
           }
         },
         "type": "object",
@@ -47008,7 +47018,9 @@
           "christoffersen",
           "z2",
           "z2_p",
-          "verdict"
+          "verdict",
+          "together",
+          "deep"
         ],
         "title": "LedgerVarTested"
       },

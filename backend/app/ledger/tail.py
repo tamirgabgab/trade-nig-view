@@ -310,7 +310,10 @@ class Tested:
     christoffersen: float
     z2: float
     z2_p: float
+    #: On how many; and with enough of them, whether they come together and are deeper than the ES.
     verdict: Verdict
+    together: bool
+    deep: bool
 
 
 @dataclass(frozen=True, slots=True)
@@ -384,7 +387,10 @@ def walk(p: Paths, held: Held, ahead: Ahead, m: Model, *, real: bool, begin: int
         hits = loss > v[:, k]
         broken = int(hits.sum())
         share = kupiec(broken, len(loss), tail)
+        apart = christoffersen(hits)
         z2 = acerbi_szekely(loss, v[:, k], s[:, k], tail) if (s[:, k] > 0).all() else np.nan
+        z2_p = float(np.mean(1 - deep[:, k] / expected <= z2)) if np.isfinite(z2) else np.nan
+        said = verdict(broken, expected, share)
         tested.append(
             Tested(
                 method,
@@ -392,10 +398,12 @@ def walk(p: Paths, held: Held, ahead: Ahead, m: Model, *, real: bool, begin: int
                 broken,
                 expected,
                 share,
-                christoffersen(hits),
+                apart,
                 z2,
-                float(np.mean(1 - deep[:, k] / expected <= z2)) if np.isfinite(z2) else np.nan,
-                verdict(broken, expected, share),
+                z2_p,
+                said,
+                together=said != "few" and apart < SIGNIFICANT,
+                deep=said != "few" and z2_p < SIGNIFICANT,
             )
         )
     measured, stood_in = np.mean(shares, axis=0)

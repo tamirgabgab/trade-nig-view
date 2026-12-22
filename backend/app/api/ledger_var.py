@@ -56,6 +56,8 @@ class LedgerVarTested(BaseModel):
     z2: float | None = Field(description="Acerbi-Szekely's: below 0, deeper than the ES")
     z2_p: float | None
     verdict: tail.Verdict = Field(description="By Kupiec's: the VaR is too `low` or too `high`")
+    together: bool = Field(description="Christoffersen's fails: the breaks come together")
+    deep: bool = Field(description="Acerbi-Szekely's fails: the ES is too low")
 
 
 class LedgerVarWalked(BaseModel):
