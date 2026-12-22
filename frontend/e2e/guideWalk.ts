@@ -1005,18 +1005,20 @@ async function walkPlanner(page: Page, collect: Collect): Promise<void> {
     await equity.getByRole('tab', { name, exact: true }).click();
     await collect(`Planner: Equity, ${name}`);
   }
+  await side('Market');
   // XY16: the start from the real portfolio's dialog, with an account to pick (walkPortfolio
-  // cleared its own, and the page may have read the empty ledger under a minute ago).
+  // cleared its own: the page may hold that empty ledger for a minute, so it opens again).
   await seedLedger(page);
   try {
-    await page.reload();
-    await side('Market');
-    await planner
-      .getByRole('button', { name: 'Start from my portfolio' })
-      .filter({ visible: true })
-      .click();
     const start = page.getByRole('dialog', { name: 'Start from my portfolio' });
-    await start.getByRole('checkbox', { name: 'Brokerage' }).waitFor();
+    await expect(async () => {
+      await page.keyboard.press('Escape');
+      await planner
+        .getByRole('button', { name: 'Start from my portfolio' })
+        .filter({ visible: true })
+        .click();
+      await start.getByRole('checkbox', { name: 'Brokerage' }).waitFor({ timeout: 5_000 });
+    }).toPass({ timeout: 90_000 });
     await collect('Planner: start from my portfolio');
     await page.keyboard.press('Escape');
   } finally {
