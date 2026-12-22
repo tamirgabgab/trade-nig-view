@@ -2,12 +2,18 @@ import type {
   ColumnMapping,
   LedgerAccount,
   LedgerCurrency,
+  LedgerHolding,
   LedgerKind,
   LedgerPreview,
   LedgerTransactionIn,
   MappedField,
 } from '../api/ledger.ts';
 import { format } from '../components/formatNumber.ts';
+
+/** The holdings a sale can be tried on (RM1): a Model portfolio has nothing real to sell. */
+export const sellable = (rows: readonly LedgerHolding[] | undefined) =>
+  (rows ?? []).filter((h) => !h.model);
+export const holdingId = (h: LedgerHolding) => `${String(h.account_id)}-${h.symbol}`;
 
 /** The ledger's words on screen (XY12). */
 export const KIND_LABELS: Record<LedgerKind, string> = {
@@ -65,6 +71,8 @@ export const FIELDS = Object.keys(FIELD_LABELS) as MappedField[];
 export const sign = (currency: LedgerCurrency) => (currency === 'ILS' ? '₪' : '$');
 export const money = (value: number | null | undefined, currency: LedgerCurrency) =>
   format(value, 'money', { currency: sign(currency) });
+
+export const unitsText = (n: number) => format(n, Number.isInteger(n) ? 'count' : 'quantity');
 
 /** The fields the form shows for a kind (the date, currency and note always). */
 export function kindFields(kind: LedgerKind) {

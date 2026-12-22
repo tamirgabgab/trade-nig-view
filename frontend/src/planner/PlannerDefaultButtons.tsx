@@ -17,8 +17,8 @@ import { useUiStore } from '../store/uiStore.ts';
 
 /**
  * A Planner form's "Save as my default" and "Reset to app default" (DEF8, ADR 0138): they write
- * the form's `group` of fields, or the app's defaults of them, into Settings › Planner, the one
- * source, and those fields follow it again. Whole numbers are rounded; a value Settings does not
+ * the form's `group` of fields, or the app's defaults of them, into Settings › Planner (the tax
+ * rates' section there is Tax), the one source, and those fields follow it again. Whole numbers are rounded; a value Settings does not
  * take (more worlds than it allows, say) is not saved, and stays the form's own.
  */
 export function PlannerDefaultButtons({
@@ -43,11 +43,12 @@ export function PlannerDefaultButtons({
     });
     set({ planner: kept });
     usePlannerStore.getState().refollow(target, taken);
+    const taxed = group.some((path) => path.startsWith('taxes.'));
     const message = !save
       ? 'Back to the app’s default.'
       : taken.length < group.length
         ? 'Saved as my default, but for a value out of Settings › Planner’s range.'
-        : 'Saved as my default; also in Settings › Planner.';
+        : `Saved as my default; also in Settings › Planner${taxed ? ' and Tax' : ''}.`;
     useUiStore.getState().showToast(message);
   };
   return (

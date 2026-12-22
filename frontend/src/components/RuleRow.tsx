@@ -3,9 +3,10 @@ import { X } from 'lucide-react';
 import type { IndicatorInfo } from '../api/indicators.ts';
 import { CalendarValues } from './CalendarValues.tsx';
 import { IconButton } from './IconButton.tsx';
+import { NumberField } from './NumberField.tsx';
 import { OperandPicker, type FieldOption } from './OperandPicker.tsx';
 import type { Interval } from '../api/bars.ts';
-import { IS_TRUE, namesOf, type Ref, type Row, type RowOp } from './ruleDraft.ts';
+import { canHold, IS_TRUE, namesOf, type Ref, type Row, type RowOp } from './ruleDraft.ts';
 import styles from './StrategyPanel.module.css';
 
 const OPS: { op: RowOp; label: string }[] = [
@@ -28,6 +29,25 @@ function choices(ref: Ref, fields: readonly FieldOption[] | undefined) {
   return names === null ? null : { names, first: 1 };
 }
 
+/** Where `until` starts: a tenth of the row's number past it (1 from zero). */
+const beyond = (row: Row): number => {
+  const on = row.right.kind === 'value' ? row.right.value : 0;
+  const band = Math.abs(on) / 10 || 1;
+  // eslint-disable-next-line no-restricted-syntax -- an input's value, not a displayed number
+  return Number((row.op === 'lt' ? on + band : on - band).toPrecision(6));
+};
+
+/** The row after an edit: a band stays only while it fits. Another operator or a right side that is
+ *  no number drops it; a number at or past it moves it. */
+const fitted = (was: Row, next: Row): Row => {
+  if (next.until === undefined) return next;
+  if (next.op !== was.op || next.right.kind !== 'value' || !canHold(next))
+    return { ...next, until: undefined };
+  const on = next.right.value;
+  const past = next.op === 'lt' ? next.until <= on : next.until >= on;
+  return past ? { ...next, until: beyond(next) } : next;
+};
+
 /** One condition: an operand, an operator and the other operand (a set of values for `in`). */
 export function RuleRow({
   row,
@@ -39,6 +59,7 @@ export function RuleRow({
   fields,
   own,
   expressions,
+  weighted = false,
 }: {
   row: Row;
   label: string;
@@ -52,34 +73,39 @@ export function RuleRow({
   own?: string | undefined;
   /** The bars an expression is read on (NT3): the screener's and the watchers' rows only. */
   expressions?: Interval | undefined;
+  /** The row has a weight: its group is a score (LK7). */
+  weighted?: boolean;
 }) {
   const alone = row.op === IS_TRUE;
   const named = choices(row.left, fields);
   const names = named?.names ?? null;
   const first = named?.first ?? 1;
+  const edit = (next: Row) => {
+    onChange(fitted(row, next));
+  };
   const setLeft = (left: Ref) => {
     // A weekday or a month is compared with a name: start from "= Monday" / "= January".
     const next = choices(left, fields);
-    if (next) onChange({ left, op: 'eq', right: { kind: 'value', value: next.first } });
+    if (next) edit({ ...row, left, op: 'eq', right: { kind: 'value', value: next.first } });
     // A new expression starts as a true/false row; anything else is compared again.
-    else if (left.kind === 'expr' && row.left.kind !== 'expr')
-      onChange({ ...row, left, op: IS_TRUE });
-    else if (left.kind !== 'expr' && alone) onChange({ ...row, left, op: 'gt' });
-    else onChange({ ...row, left });
+    else if (left.kind === 'expr' && row.left.kind !== 'expr') edit({ ...row, left, op: IS_TRUE });
+    else if (left.kind !== 'expr' && alone) edit({ ...row, left, op: 'gt' });
+    else edit({ ...row, left });
   };
   const setOp = (op: RowOp) => {
     if (op === 'in')
-      onChange({ ...row, op, right: { kind: 'values', values: valuesOf(row.right, first) } });
+      edit({ ...row, op, right: { kind: 'values', values: valuesOf(row.right, first) } });
     else if (row.op === 'in')
-      onChange({
+      edit({
         ...row,
         op,
         right: { kind: 'value', value: valuesOf(row.right, first)[0] ?? first },
       });
     else if (op === 'eq' && names !== null && row.right.kind !== 'value')
-      onChange({ ...row, op, right: { kind: 'value', value: first } }); // "= Mon", not "= an indicator"
-    else onChange({ ...row, op });
+      edit({ ...row, op, right: { kind: 'value', value: first } }); // "= Mon", not "= an indicator"
+    else edit({ ...row, op });
   };
+  const holds = expressions !== undefined && canHold(row);
   return (
     <div className={styles.row} role="group" aria-label={label}>
       <OperandPicker
@@ -145,7 +171,7 @@ export function RuleRow({
         <OperandPicker
           value={row.right}
           onChange={(right) => {
-            onChange({ ...row, right });
+            edit({ ...row, right });
           }}
           indicators={indicators}
           intervals={intervals}
@@ -154,6 +180,47 @@ export function RuleRow({
           fields={fields}
           own={own}
           expressions={expressions}
+        />
+      )}
+      {holds && (
+        <label className={styles.until}>
+          <input
+            type="checkbox"
+            aria-label={`${label}: until`}
+            checked={row.until !== undefined}
+            onChange={(event) => {
+              onChange({ ...row, until: event.target.checked ? beyond(row) : undefined });
+            }}
+          />
+          until {row.op === 'lt' ? '>' : '<'}
+        </label>
+      )}
+      {holds && row.until !== undefined && (
+        <NumberField
+          inline
+          label={`${label}: until value`}
+          text=""
+          value={row.until}
+          min={-1e12}
+          max={1e12}
+          step={1}
+          onCommit={(until) => {
+            onChange({ ...row, until });
+          }}
+        />
+      )}
+      {weighted && (
+        <NumberField
+          inline
+          label={`${label}: weight`}
+          text="weight"
+          value={row.weight ?? 1}
+          min={-1000}
+          max={1000}
+          step={0.5}
+          onCommit={(weight) => {
+            onChange({ ...row, weight });
+          }}
         />
       )}
       <IconButton label={`Remove ${label}`} icon={<X size={14} />} onClick={onRemove} />

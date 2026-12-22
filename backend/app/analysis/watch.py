@@ -1,7 +1,8 @@
 r"""Watchers (NT2, ADR 0165): LP9's groups judged on every bar, and the firing's state machine.
 
 **Verdicts.** A watcher's rule is LP9's ``ScreenFilters`` (``app.analysis.screen``): rows joined
-by AND, OR or XOR in each group, every group required, in three-valued logic. :func:`verdicts`
+by AND, OR, XOR, "at least k" or a weighted score (LK7) in each group, every group required, in
+three-valued logic. :func:`verdicts`
 gives the verdict of every bar at once, :math:`v_t \in \{1, 0, -1\}` (true, false, undecided: a
 value a row reads is NaN at :math:`t`, at :math:`t - 1` for a cross, or ``ago`` bars back), the
 same as ``screen.judge`` on the bars up to :math:`t` (a test, on every bar). Bar :math:`t` reads
@@ -15,6 +16,10 @@ bars :math:`\le t` only.
 * ``rearm`` (the default): an edge fires when the symbol is ``armed``; a firing disarms it, and
   :math:`N` false bars in a row (Settings, 3) arm it again (a true bar restarts the count).
   ``every``: each edge fires.
+* **Held for** :math:`k` bars (LK7, :func:`step`'s ``hold``): ``met`` is then "the rule was true on
+  each of the last :math:`k` bars" (``expr_eval.held``), so an edge is the :math:`k`-th true bar in
+  a row. The re-arm still counts the bars where the *rule* is false: one false bar inside a long
+  state starts the :math:`k` again but does not arm a symbol that needs three;
 * ``cooldown`` :math:`K`: no firing on the :math:`K` bars after one (their edges are swallowed).
 
 A new or resumed watcher replays its tail with firing off: it takes the state history gives it,
@@ -31,7 +36,7 @@ registry indicator against its full-history value on its defaults.
 
 from __future__ import annotations
 
-from collections.abc import Mapping, Sequence
+from collections.abc import Callable, Mapping, Sequence
 from typing import Any, Literal
 
 import numpy as np
@@ -39,15 +44,17 @@ import numpy.typing as npt
 from pydantic import BaseModel, ConfigDict, Field
 
 from app.analysis.conditions import Condition, evaluate, operand_series
-from app.analysis.expr_eval import Compiled
-from app.analysis.screen import FIELDS, REGIMES, condition, indicator_label, operand
+from app.analysis.expr_eval import Compiled, reaches
+from app.analysis.expr_eval import held as held_for
+from app.analysis.screen import FIELDS, REGIMES, condition, indicator_label, latched, operand
 from app.display import Kind, fmt
 from app.indicators.registry import IndicatorSpec
 from app.models.bars import BarFrame, FloatArray
 from app.models.screens import (
     FilterGroup,
     FilterRow,
-    GroupOp,
+    Gate,
+    Logic,
     ScreenFilters,
     ScreenOperand,
     ValueKind,
@@ -57,9 +64,10 @@ Int8Array = npt.NDArray[np.int8]
 TRUE, FALSE, UNDECIDED = 1, 0, -1
 MIN_TAIL, MAX_TAIL, TAIL_LENGTHS = 500, 5000, 20
 
-#: Indicators whose last value reads the whole history (OBV's running sum, an anchored VWAP's
-#: start before the tail): no tail gives the chart's value, so a watcher refuses them.
-UNBOUNDED: frozenset[str] = frozenset({"obv", "avwap"})
+#: Indicators whose last value reads the whole history (OBV's and A/D's running sums,
+#: an anchored VWAP's start before the tail): no tail gives the chart's value, so a watcher
+#: refuses them.
+UNBOUNDED: frozenset[str] = frozenset({"obv", "accdist", "avwap"})
 
 WatchTrigger = Literal["rearm", "every"]
 
@@ -100,7 +108,18 @@ def _decided(c: Condition, frame: BarFrame, outputs: Sequence[Mapping[str, Float
     return ok
 
 
-def _join(op: GroupOp, rows: list[Int8Array]) -> Int8Array:
+def _truths(v: Int8Array) -> FloatArray:
+    """A verdict array as the expressions' truths (NaN: undecided)."""
+    return np.where(v == UNDECIDED, np.nan, v)
+
+
+def _verdicts_of(truths: FloatArray) -> Int8Array:
+    return np.nan_to_num(truths, nan=UNDECIDED).astype(np.int8)
+
+
+def _join(op: Logic | Gate, rows: list[Int8Array]) -> Int8Array:
+    if isinstance(op, Gate):
+        return _verdicts_of(reaches(">=", [_truths(r) for r in rows], op.weights, op.threshold))
     stack = np.stack(rows)
     undecided = (stack == UNDECIDED).any(axis=0)
     if op == "xor":
@@ -131,38 +150,57 @@ def verdicts(
     for group in groups:
         rows: list[Int8Array] = []
         for r in group.rows:
+            if r.until is not None:
+                rows.append(_verdicts_of(latched(r, fields_at, frame, outputs)))
+                continue
             c = condition(r, fields_at)
             row = evaluate([c], frame, outputs).astype(np.int8)
             row[~_decided(c, frame, outputs)] = UNDECIDED
             rows.append(row)
         if rows_out is not None:
             rows_out += rows
-        joined.append(_join(group.op, rows))
+        joined.append(_join(group.join, rows))
     if not joined:
         return np.ones(len(frame), dtype=np.int8)
     return _join("and", joined)
+
+
+def holding(v: Int8Array, bars: int) -> Int8Array:
+    """Whether the rule's verdicts ``v`` were true on each of the last ``bars`` bars."""
+    return v if bars == 1 else _verdicts_of(held_for(_truths(v), bars))
+
+
+def bars_short(v: Int8Array, bars: int) -> int | None:
+    """The true bars a rule that is true now still needs to have held for ``bars`` (None: it is
+    not true now, or it has)."""
+    broken = np.flatnonzero(v != TRUE)
+    run = len(v) - 1 - int(broken[-1]) if len(broken) else len(v)
+    return bars - run if 0 < run < bars else None
 
 
 def step(
     v: Sequence[int] | Int8Array,
     state: WatchState,
     *,
+    hold: Sequence[int] | Int8Array | None = None,
     trigger: WatchTrigger,
     rearm_bars: int,
     cooldown: int,
     fire: bool = True,
 ) -> tuple[WatchState, list[int]]:
     """Run the state machine over the verdicts ``v`` (module docstring); the indices that fire
-    (none with ``fire`` off: the state is still taken)."""
+    (none with ``fire`` off: the state is still taken). ``hold``: :func:`holding` of the same bars
+    (None: the rule fires on its first true bar, ``hold`` = ``v``)."""
     met, armed, run, cool = state.met, state.armed, state.false_run, state.cool
     fired: list[int] = []
-    for k, x in enumerate(int(y) for y in v):
+    for k, (x, h) in enumerate(zip(v, v if hold is None else hold, strict=True)):
         if x == UNDECIDED:
             cool = max(0, cool - 1)
             continue
-        edge = x == TRUE and not met
-        met = x == TRUE
-        run = 0 if met else run + 1
+        edge = h == TRUE and not met
+        if h != UNDECIDED:  # an undecided bar inside the held ones: not known to have held yet
+            met = bool(h == TRUE)
+        run = 0 if x == TRUE else run + 1
         if not armed and run >= rearm_bars:
             armed = True
         if edge and cool == 0 and (armed or trigger == "every"):
@@ -229,6 +267,20 @@ def operand_label(
     return label
 
 
+def until_text(r: FilterRow, number: Callable[[float], str]) -> str:
+    """`` until > 35.00``: where a Schmitt trigger's row (LK7) stops holding."""
+    if r.until is None:
+        return ""
+    return f" until {'>' if r.op == 'lt' else '<'} {number(r.until)}"
+
+
+def gate_text(g: FilterGroup) -> str:
+    """``at least 2 of 3``, ``score of at least 2.50`` (LK7)."""
+    if g.op == "at_least":
+        return f"at least {fmt(g.k, 'count')} of {fmt(len(g.rows), 'count')}"
+    return f"score of at least {fmt(g.threshold, 'number')}"
+
+
 def value_text(
     v: float, field: str | None, k: Kind, *, decimals: int | None, sectors: Sequence[str]
 ) -> str:
@@ -286,7 +338,15 @@ def describe(
     def row(r: FilterRow) -> str:
         if r.op is None or r.right is None:
             return side(r.left, r.left)
-        return f"{side(r.left, r.right)} {OP_WORDS[r.op]} {side(r.right, r.left)}"
+        text = f"{side(r.left, r.right)} {OP_WORDS[r.op]} {side(r.right, r.left)}"
+        return text + until_text(r, lambda v: number(v, r.left.field, kind(r.left)))
 
-    groups = [f" {g.op.upper()} ".join(row(r) for r in g.rows) for g in filters.groups]
-    return "; ".join(groups)
+    def group(g: FilterGroup) -> str:
+        rows = [row(r) for r in g.rows]
+        if not isinstance(g.join, Gate):
+            return f" {g.join.upper()} ".join(rows)
+        if g.op == "score":
+            rows = [f"{r} [{fmt(w, 'number')}]" for r, w in zip(rows, g.weights, strict=True)]
+        return f"{gate_text(g)}: {', '.join(rows)}"
+
+    return "; ".join(group(g) for g in filters.groups)

@@ -25,7 +25,8 @@ year's last month end** then:
    :math:`V' = ((1 - \\sigma)\\sum_S v_a + (1 + \\beta)\\sum_B v_a) /
    ((1 - \\sigma)\\sum_S w_a + (1 + \\beta)\\sum_B w_a)` over the sellers :math:`S` and the buyers
    :math:`B`;
-2. *close the year*: its pieces' net and its dividends are settled (``capital_gains.settle``); the
+2. *close the year*: its pieces and its dividends are settled by the loss rules of Settings > Tax
+   (``capital_gains.settle``: by the law, a loss from abroad first against income from abroad); the
    tax :math:`\\tau \\cdot \\text{taxable}` is paid by selling the fraction :math:`\\psi` of every
    asset, whose own pieces belong to the same year. What that sale leaves after the commission
    rises with :math:`\\psi` faster than the tax it adds (a unit never costs more tax than it
@@ -38,9 +39,8 @@ year's last month end** then:
 closed on the end day without selling it, is what Withdraw takes over (``Handover``).
 
 Shortcuts, said on screen: the tax of a year is paid on its last month end (a broker in Israel
-withholds it at each sale; with a foreign broker it is paid with the return); the year's losses
-are one pool (the law sets a foreign loss first against foreign income); the fee sales pay no
-commission, the tax and rebalance sales do.
+withholds it at each sale; with a foreign broker it is paid with the return); the fee sales pay
+no commission, the tax and rebalance sales do.
 """
 
 from __future__ import annotations
@@ -54,11 +54,12 @@ from typing import TYPE_CHECKING
 import numpy as np
 
 from app.models.bars import FloatArray, IntArray
-from app.planner.capital_gains import first_in, settle, taxable
+from app.planner.capital_gains import Paid, YearResults, first_in, settle, taxable
 from app.planner.deposits import Deposit
 from app.planner.inflation import CpiPath
 from app.planner.market import (
     MAX_FEE_FRACTION,
+    AssetData,
     DepositRow,
     Fees,
     Handover,
@@ -90,16 +91,18 @@ def _year(day: int) -> int:
 
 
 @dataclass(slots=True)
-class _Year:
+class _Year(YearResults):
     """What a tax year has gathered so far."""
 
-    gains: float = 0.0
-    losses: float = 0.0
     commissions: float = 0.0
 
-    def add(self, pieces: FloatArray) -> None:
-        self.gains += float(pieces[pieces > 0].sum())
-        self.losses += float(pieces[pieces < 0].sum())
+    def sold(self, pieces: FloatArray, used: Sequence[AssetData]) -> None:
+        """``pieces`` by asset (rows, as ``used``)."""
+        up = np.where(pieces > 0, pieces, 0.0).sum(axis=1).tolist()
+        down = np.where(pieces < 0, pieces, 0.0).sum(axis=1).tolist()
+        for gain, loss, asset in zip(up, down, used, strict=True):
+            self.add(gain, asset.abroad)
+            self.add(loss, asset.abroad)
 
 
 class _Account:
@@ -114,6 +117,7 @@ class _Account:
         self.dividends = np.zeros(assets)  # this year's, gross
         self.lost = dividend_lost
         self.carried = 0.0
+        self.left = 0.0  # the last closed year's unused loss, carried on or not
         self.year = _Year()
 
     def copy(self) -> _Account:
@@ -259,7 +263,7 @@ def run_yearly(  # noqa: PLR0912, PLR0915 - the account's months, in order; the 
 
     def sell(acc: _Account, taken: FloatArray, m: int, factor: float) -> float:
         """Sell ``taken``; its pieces join the year; the proceeds."""
-        acc.year.add(pieces(acc, taken, m, factor))
+        acc.year.sold(pieces(acc, taken, m, factor), p.used)
         proceeds = float((taken * bars.price[:, m][:, None]).sum())
         remove(acc, taken)
         return factor * proceeds
@@ -303,14 +307,16 @@ def run_yearly(  # noqa: PLR0912, PLR0915 - the account's months, in order; the 
         """Settle the year and pay its tax by a sale (see the module docstring); ``sold_out``:
         the account was just sold, its tax is paid and its refund kept in cash."""
         value = float((acc.u.sum(axis=1) * bars.price[:, m]).sum())
-        net = acc.year.gains + acc.year.losses
-        dividends = list(zip(acc.dividends.tolist(), israeli.tolist(), strict=True))
+        dividends = [
+            Paid(float(d), float(rate), asset.abroad, asset.fund)
+            for d, rate, asset in zip(acc.dividends, israeli, p.used, strict=True)
+        ]
 
         def due(fraction: float) -> float:
-            extra = 0.0
+            results = copy.copy(acc.year)
             if fraction > 0:
-                extra = float(pieces(acc, take(acc, fraction), m, keep).sum())
-            settled = settle(net + extra, acc.carried, dividends, taxes.dividend)
+                results.sold(pieces(acc, take(acc, fraction), m, keep), p.used)
+            settled = settle(results, acc.carried, dividends, taxes.dividend, taxes.losses)
             return taxes.gains * settled.taxable - settled.refund
 
         fraction, unpaid, brings = 0.0, 0.0, keep * value
@@ -338,8 +344,7 @@ def run_yearly(  # noqa: PLR0912, PLR0915 - the account's months, in order; the 
         if fraction > 0:
             acc.year.commissions += fraction * value * fees.sell
             sell(acc, take(acc, fraction), m, keep)
-        net = acc.year.gains + acc.year.losses
-        settled = settle(net, acc.carried, dividends, taxes.dividend)
+        settled = settle(acc.year, acc.carried, dividends, taxes.dividend, taxes.losses)
         # A refund, or what the sale brought above the tax, is put back in the account.
         back = fraction * brings - (taxes.gains * settled.taxable - settled.refund)
         if back > 0 and not sold_out:
@@ -349,12 +354,12 @@ def run_yearly(  # noqa: PLR0912, PLR0915 - the account's months, in order; the 
         gross = float(acc.dividends.sum())
         row = TaxYear(
             year=year,
-            gains=acc.year.gains,
-            losses=acc.year.losses,
+            gains=acc.year.gains + acc.year.gains_abroad,
+            losses=acc.year.losses + acc.year.losses_abroad,
             dividends=gross,
             dividend_tax=float((acc.dividends * israeli).sum()),
             foreign_tax=float((acc.dividends * withheld).sum()),
-            set_off=max(net, 0.0) - settled.taxable,
+            set_off=settled.used,
             against_dividends=settled.against_dividends,
             refund=settled.refund,
             taxable=settled.taxable,
@@ -362,7 +367,7 @@ def run_yearly(  # noqa: PLR0912, PLR0915 - the account's months, in order; the 
             carried=settled.carried,
             unpaid=max(unpaid, 0.0),
         )
-        acc.carried = settled.carried
+        acc.carried, acc.left = settled.carried, settled.left
         acc.dividends = np.zeros(assets)
         acc.year = _Year(commissions=acc.year.commissions)
         return row
@@ -456,7 +461,7 @@ def run_yearly(  # noqa: PLR0912, PLR0915 - the account's months, in order; the 
             for column in range(lots)
         ],
         value=float(kept_value.sum()),
-        carried=kept.carried,
+        carried=kept.left,
     )
 
     # The Market tab's answer: everything sold on the end day.

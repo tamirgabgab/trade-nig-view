@@ -75,8 +75,21 @@ DATA_DEPENDENT_WARMUP = {
 #: Empty again at each session's start by design (the range's own bars: not known yet); the
 #: s-score exists only where the residual mean-reverts.
 SESSION_GAPS = {"opening_range", "residual_mr", "supertrend"}
+#: Empty where its input is flat over the window, by design (LK3's Stochastic RSI: with short
+#: lengths the RSI often sits at 100 or 0 for a few bars, a range of 0).
+FLAT_GAPS = {"stoch_rsi"}
+#: One line per state (LK2's Squeeze dots, LK3's Chandelier Exit stops): each shows only where its
+#: state holds, so it has gaps and may start before or after the warm-up; it is checked against
+#: the state instead (tests/property/test_lk2_properties.py, test_lk3_properties.py).
+SPARSE_LINES = {
+    ("squeeze", "on"),
+    ("squeeze", "mixed"),
+    ("squeeze", "off"),
+    ("chandelier", "long"),
+    ("chandelier", "short"),
+}
 #: Reads other symbols' bars (QB1): run with planted benchmarks.
-PEERS = {"residual_mr", "beta_vs", "corr_vs", "rel_strength"}
+PEERS = {"residual_mr", "beta_vs", "corr_vs", "rel_strength", "rotation"}
 #: One bar of each hour of the day every 24 bars: 600 bars hold 25 of each, so RVOL over 30 of
 #: them has no value yet (empty, not wrong).
 SHORT_HISTORY = {"rvol"}
@@ -134,6 +147,8 @@ def test_warmup_matches_the_nan_prefix(spec: IndicatorSpec, length: int) -> None
     for o in spec.outputs:
         values = outputs[o.name]
         valid = np.flatnonzero(~np.isnan(values))
+        if (spec.id, o.name) in SPARSE_LINES:
+            continue
         if o.plot == "markers":
             assert valid.size == 0 or valid[0] >= warmup
             continue
@@ -143,7 +158,7 @@ def test_warmup_matches_the_nan_prefix(spec: IndicatorSpec, length: int) -> None
         if valid.size == 0 and spec.id in SHORT_HISTORY:
             continue
         start = int(valid[0])
-        assert spec.id in SESSION_GAPS or not np.isnan(values[start:]).any(), o.name
+        assert spec.id in SESSION_GAPS | FLAT_GAPS or not np.isnan(values[start:]).any(), o.name
         if spec.id in DATA_DEPENDENT_WARMUP:
             assert start >= warmup, o.name
             continue

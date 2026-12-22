@@ -6,9 +6,10 @@ market, SPY), and the trend of that relative strength. ``/sectors/strength`` is 
 relative strength against a benchmark, bar by bar. ``/sectors/correlation`` is the matrix of
 daily log returns of a set (the sector ETFs, or one sector's members) and one pair's rolling
 value; ``/sectors/rotation`` each one's relative strength and momentum against the benchmark
-with its recent trail; ``/sectors/breadth`` the share of a group's members above their 50- and
-200-day averages and their advance/decline line; ``/sectors/residuals`` (QB1, ADR 0142) each
-US stock's betas to SPY and its sector's ETF, its residual and the residual's s-score.
+with its recent trail, a watchlist's symbols against the market too (LK5, ADR 0214);
+``/sectors/breadth`` the share of a group's members above their 50- and 200-day averages and
+their advance/decline line; ``/sectors/residuals`` (QB1, ADR 0142) each US stock's betas
+to SPY and its sector's ETF, its residual and the residual's s-score.
 
 The groups come from the universe (``SymbolInfo.sector``; the Tel Aviv shares are their own group
 against the TA-35 index), so the frontend holds no list. Daily bars are read from the cache and
@@ -54,8 +55,8 @@ from app.analysis.sectors import (
     trail,
     trend,
 )
-from app.api.deps import get_backfill, get_bar_service, get_universe
-from app.api.watchlists import sectors_watchlist
+from app.api.deps import get_backfill, get_bar_service, get_universe, get_watchlists
+from app.api.watchlists import list_watchlists, sectors_watchlist
 from app.data.backfill import BackfillQueue
 from app.data.bar_service import BarService
 from app.data.trading_calendar import calendar_for
@@ -71,7 +72,9 @@ from app.models.bars import (
     ts_to_date,
     ts_to_iso_dates,
 )
+from app.models.layouts import DocumentName
 from app.models.symbols import SymbolInfo
+from app.storage.documents import DocumentStore
 
 router = APIRouter(tags=["sectors"])
 
@@ -82,6 +85,9 @@ RATES = {"ILS": "ILS=X"}
 TAIL = 1200
 """Bars read of each symbol for the heatmap, from its own last one: the longest period (3Y) is
 about 760 sessions, and about 1,100 days of a market that never closes."""
+STALE_DAYS = 10
+"""A symbol whose last day shared with the benchmark is further behind the benchmark's than this
+(calendar days, more than any holiday week) stopped trading or updating: it has no place today."""
 
 Basis = Literal["total", "price"]
 
@@ -210,16 +216,16 @@ class Daily:
     def _read(self, info: SymbolInfo) -> BarFrame | None:
         try:
             if self._queue.live:
-                cached = self._queue.daily(info, self._tail)
+                cached = self._service.read_daily(info, lambda i: self._queue.daily(i, self._tail))
                 if cached is None:
                     self.missing.append(info.symbol)
                     return None
                 frame = cached.frame
             else:
                 frame = self._service.daily(info).frame
-                if self._tail is not None:
-                    frame = frame.take(slice(-self._tail, None))
-        except DataUnavailableError:
+            if self._tail is not None:
+                frame = frame.take(slice(-self._tail, None))
+        except ChartLabError:  # also a pair's leg gone from the universe
             frame = BarFrame.empty()
         if len(frame) == 0:
             self.failed.append(info.symbol)
@@ -474,6 +480,10 @@ class RotationPoint(BaseModel):
     y: float | None = Field(description="Relative momentum, around 100")
     quadrant: Quadrant | None
     trail: list[TrailPoint] = Field(description="Oldest first, ending at the last bar")
+    stopped: str | None = Field(
+        default=None,
+        description="Its last day, when that is long before the benchmark's: no place on the map",
+    )
 
 
 class RotationResponse(BaseModel):
@@ -484,6 +494,13 @@ class RotationResponse(BaseModel):
     step: int = Field(description="Bars between two points of a trail")
     trail: int = Field(description="Points of a full trail")
     points: list[RotationPoint]
+    normalized: bool = Field(
+        description="Distances from 100 are in each symbol's own typical one-day moves"
+    )
+    converted: list[str] = Field(
+        description="Symbols in another currency, by display name: taken to dollars, so their "
+        "moves carry the exchange rate's"
+    )
     survivorship: bool
     missing: list[str]
     failed: list[str]
@@ -509,6 +526,18 @@ def _group(universe: Universe, name: str) -> Group:
     if found is None:
         raise UnknownGroupError(f"No group named {name!r}")
     return found
+
+
+def _watchlist(universe: Universe, store: DocumentStore, name: str) -> Group:
+    """A saved watchlist's symbols (never an account's holdings) against the market; the market
+    itself is the map's centre, not a point on it."""
+    lists = list_watchlists(universe, store).watchlists
+    found = next((w for w in lists if w.name == name), None)
+    if found is None:
+        raise UnknownGroupError(f"No watchlist named {name!r}")
+    infos = [universe.resolve(s) for section in found.sections for s in section.symbols]
+    members = tuple(i for i in infos if i is not None and i.symbol != MARKET)
+    return Group(name, universe.resolve(MARKET), members)
 
 
 def _market_groups(universe: Universe) -> tuple[SymbolInfo | None, list[Group], list[Group]]:
@@ -611,17 +640,26 @@ def get_rotation(
     service: Annotated[BarService, Depends(get_bar_service)],
     queue: Annotated[BackfillQueue, Depends(get_backfill)],
     universe: Annotated[Universe, Depends(get_universe)],
+    store: Annotated[DocumentStore, Depends(get_watchlists)],
     group: GroupName = None,
+    watchlist: Annotated[DocumentName | None, Query(description="Instead of a group")] = None,
     strength: Annotated[int, Query(ge=5, le=252)] = STRENGTH_LENGTH,
     momentum: Annotated[int, Query(ge=2, le=126)] = MOMENTUM_LENGTH,
     points: Annotated[int, Query(ge=1, le=26)] = 8,
     step: Annotated[int, Query(ge=1, le=21)] = 5,
     basis: Basis = "total",
+    normalized: Annotated[
+        bool, Query(description="Distances from 100 in each symbol's own typical moves")
+    ] = False,
 ) -> RotationResponse:
     """Where each sector's ETF stands against the market (or each member of ``group`` against
-    its benchmark): relative strength :math:`X` and relative momentum :math:`Y` around 100,
-    with a trail of its last ``points`` positions, ``step`` bars apart."""
-    if group is None:
+    its benchmark, or each symbol of ``watchlist`` against the market): relative strength
+    :math:`X` and relative momentum :math:`Y` around 100, with a trail of its last ``points``
+    positions, ``step`` bars apart."""
+    if watchlist is not None:
+        picked = _watchlist(universe, store, watchlist)
+        bench, infos = picked.benchmark, list(picked.members)
+    elif group is None:
         bench, home, _ = _market_groups(universe)
         infos = [g.benchmark for g in home if g.benchmark is not None]
     else:
@@ -632,21 +670,31 @@ def get_rotation(
     daily = Daily(service, queue, TAIL)
     reference = None if bench is None else daily.get(bench)
     out: list[RotationPoint] = []
+    converted: list[str] = []
     for info in infos:
         frame = daily.get(info)
         point = RotationPoint(
             symbol=info.symbol, display=info.display, x=None, y=None, quadrant=None, trail=[]
         )
         out.append(point)
-        if frame is None or reference is None:
+        if frame is None or bench is None or reference is None:
             continue
-        days = _days(frame)
+        against: Basis = "price" if info.type == "index" else basis
+        days, prices = _days(frame), _prices(frame, against)
+        # An exchange rate is itself a price: only what trades in another currency is converted.
+        if info.currency != bench.currency and info.type != "forex":
+            try:
+                days, prices = _dollars(info, frame, against, daily, universe)
+            except (DataUnavailableError, InvalidPairError):  # no rate, or not its bars yet
+                continue
+            converted.append(info.display)
         ia, ib = common_days(days, _days(reference))
         if len(ia) == 0:
             continue
-        x, y = rotation(
-            _prices(frame, basis)[ia], _prices(reference, basis)[ib], strength, momentum
-        )
+        if _days(reference)[-1] - days[ia[-1]] > STALE_DAYS:
+            point.stopped = _iso(days[ia[-1:]])[0]
+            continue
+        x, y = rotation(prices[ia], _prices(reference, against)[ib], strength, momentum, normalized)
         shared = _iso(days[ia])
         point.x, point.y = _number(float(x[-1])), _number(float(y[-1]))
         point.quadrant = quadrant(float(x[-1]), float(y[-1]))
@@ -663,7 +711,9 @@ def get_rotation(
         step=step,
         trail=points,
         points=out,
-        survivorship=group is not None,
+        normalized=normalized,
+        converted=converted,
+        survivorship=group is not None and watchlist is None,
         missing=daily.missing,
         failed=daily.failed,
     )

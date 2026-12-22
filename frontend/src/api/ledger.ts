@@ -1,5 +1,6 @@
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 
+import { useIssuerStore } from '../store/issuerStore.ts';
 import { savedNow } from '../store/settingsSync.ts';
 import { apiDelete, apiGet, apiPost, apiPut, checked, type Schemas } from './client.ts';
 
@@ -12,6 +13,7 @@ export type LedgerAccountIn = Schemas['LedgerAccountIn'];
 export type LedgerTransaction = Schemas['LedgerTransaction'];
 export type LedgerTransactionIn = Schemas['LedgerTransactionIn'];
 export type LedgerHoldings = Schemas['LedgerHoldings'];
+export type LedgerHolding = Schemas['LedgerHolding'];
 export type LedgerImportIn = Schemas['LedgerImportIn'];
 export type LedgerPreview = Schemas['LedgerPreview'];
 export type LedgerImported = Schemas['LedgerImported'];
@@ -88,12 +90,21 @@ export const useLedgerSplits = (enabled: boolean) =>
     enabled,
   });
 
-/** Every ledger mutation refreshes every ledger read (they are small). */
-function useLedgerMutation<A, R>(fn: (arg: A) => Promise<R>) {
+/** Every ledger mutation refreshes every ledger read, and waits for them: they are small, but for
+ *  the value if sold, which prices every holding and refreshes on its own. */
+function useLedgerMutation<A, R>(fn: (arg: A) => Promise<R>, scope?: { id: string }) {
   const client = useQueryClient();
   return useMutation({
     mutationFn: fn,
-    onSettled: () => client.invalidateQueries({ queryKey: LEDGER_KEY }),
+    ...(scope && { scope }),
+    onSettled: () => {
+      const heavy = [...LEDGER_KEY, 'if-sold'];
+      void client.invalidateQueries({ queryKey: heavy });
+      return client.invalidateQueries({
+        queryKey: LEDGER_KEY,
+        predicate: ({ queryKey }) => queryKey[LEDGER_KEY.length] !== heavy.at(-1),
+      });
+    },
   });
 }
 
@@ -264,6 +275,32 @@ export const useLedgerIncome = (settings: unknown) =>
     queryFn: withSettings('/income', (b) => checked(b, 'years', 'income') as LedgerIncome),
   });
 
+/* RM1 (ADR 0218): the portfolio if sold today, and a sale tried out. Both read; nothing is sold. */
+export type LedgerIfSold = Schemas['LedgerIfSold'];
+export type LedgerSale = Schemas['LedgerSale'];
+export type LedgerSaleIn = Schemas['LedgerSaleIn'];
+export type LedgerSaleTax = Schemas['LedgerSaleTax'];
+
+export const useLedgerIfSold = (settings: unknown) =>
+  useQuery({
+    queryKey: [...LEDGER_KEY, 'if-sold', settings],
+    queryFn: withSettings('/if-sold', (b) => checked(b, 'holdings', 'if-sold') as LedgerIfSold),
+    retry: false, // its refusal is the answer
+  });
+
+/** The sale of `body` (null: not typed yet); the one before stays while the next is computed. */
+export const useLedgerSale = (body: LedgerSaleIn | null, settings: unknown) =>
+  useQuery({
+    queryKey: [...LEDGER_KEY, 'sale', settings, body],
+    queryFn: async () => {
+      await savedNow();
+      return apiPost('/ledger/sale', body, (b) => checked(b, 'lots', 'sale') as LedgerSale);
+    },
+    enabled: body !== null,
+    placeholderData: keepPreviousData,
+    retry: false, // a refusal is the answer: no sale of before stands in for it while it is asked again
+  });
+
 export type LedgerStart = Schemas['LedgerStart'];
 export type LedgerChart = Schemas['LedgerChart'];
 
@@ -310,6 +347,38 @@ export const useSaveCarriedLoss = () =>
     apiPut('/ledger/carried-loss', body, () => undefined),
   );
 
+export type LedgerSecurity = Schemas['LedgerSecurity'];
+export type LedgerIssuer = Schemas['IssuerIn'];
+
+/** The confirmed ones only (no unit and no amount), kept in `useIssuerStore` for the Planner's
+ *  requests. */
+async function readIssuers() {
+  const issuers = await get('/securities', (b) => b as Record<string, LedgerIssuer>)();
+  useIssuerStore.setState({ issuers });
+  return issuers;
+}
+
+/** Read again each time the Planner opens: it waits for the first answer, and says when it failed. */
+export const useLedgerIssuers = () =>
+  useQuery({
+    queryKey: [...LEDGER_KEY, 'issuers'],
+    queryFn: readIssuers,
+    refetchOnMount: 'always',
+    retry: false,
+    networkMode: 'always', // the backend is on this computer: a page must not wait for the internet
+  });
+
+/** What the user says each symbol is to the tax (RM0); the others keep what they have. */
+export const useSaveSecurities = () =>
+  useLedgerMutation(
+    async (body: Record<string, LedgerIssuer>) => {
+      await apiPut('/ledger/securities', body, () => undefined);
+      // The Planner's next plan counts it, however soon it runs; its page reads them again too.
+      await readIssuers().catch(() => undefined);
+    },
+    { id: 'securities' }, // one after another, in the order of the changes
+  );
+
 export const useDeleteCarriedLoss = () =>
   useLedgerMutation(() => apiDelete('/ledger/carried-loss'));
 
@@ -317,7 +386,7 @@ export const useDeleteCarriedLoss = () =>
 export const usePlan = () =>
   useMutation({
     mutationFn: async (body: LedgerPlanIn) => {
-      await savedNow(); // it reads the saved Settings › Portfolio and the Planner's tax rate
+      await savedNow(); // it reads the saved Settings › Portfolio and Tax
       return apiPost('/ledger/plan', body, (b) => checked(b, 'trades', 'plan') as LedgerPlan);
     },
   });

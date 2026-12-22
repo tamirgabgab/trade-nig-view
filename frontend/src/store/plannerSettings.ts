@@ -5,6 +5,7 @@ import {
   sanitizeObjective,
   type ObjectiveDefaults,
 } from '../planner/objective.ts';
+import { LOSS_DEFAULTS, sanitizeLosses, type LossRules } from './taxSettings.ts';
 
 /**
  * Settings › Planner (DEF8, ADR 0138), in the settings document's own names: what a new plan's
@@ -17,11 +18,12 @@ import {
 export type FundTerms = Required<Schemas['FundTerms']>;
 export type PlannerSettings = Omit<
   Required<Schemas['Planner']>,
-  'study_fund' | 'provident_fund' | 'objective'
+  'study_fund' | 'provident_fund' | 'objective' | 'losses'
 > & {
   study_fund: FundTerms;
   provident_fund: FundTerms;
   objective: ObjectiveDefaults;
+  losses: LossRules;
 };
 
 export const INFLATION_MODES = ['assumed', 'historical'] as const;
@@ -39,6 +41,7 @@ export const PLANNER_DEFAULTS: PlannerSettings = {
   inflation_persistence: 0,
   gains_tax_pct: 25,
   dividend_tax_pct: 25,
+  losses: LOSS_DEFAULTS,
   // The backend's 2026 presets (`app.planner.vehicles.PRESETS`).
   study_fund: { ceiling: 18_854, management_pct: 0.55, deposit_pct: 0 },
   provident_fund: { ceiling: 81_711, management_pct: 0.64, deposit_pct: 0 },
@@ -114,6 +117,7 @@ export function sanitizePlanner(raw: unknown): PlannerSettings {
     inflation_persistence: n('inflation_persistence'),
     gains_tax_pct: n('gains_tax_pct'),
     dividend_tax_pct: n('dividend_tax_pct'),
+    losses: sanitizeLosses(r['losses']),
     study_fund: fund(r['study_fund'], D.study_fund),
     provident_fund: fund(r['provident_fund'], D.provident_fund),
     retirement_age: n('retirement_age'),

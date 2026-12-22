@@ -2,7 +2,7 @@ import { useQuery } from '@tanstack/react-query';
 import { useState } from 'react';
 
 import { errorText } from '../api/client.ts';
-import { useLedgerPerformance } from '../api/ledger.ts';
+import { useLedgerIfSold, useLedgerPerformance } from '../api/ledger.ts';
 import { runHome, taxPresets } from '../api/planner.ts';
 import { fetchScenario, fetchScenarios } from '../api/scenarios.ts';
 import { EquityChart } from '../components/EquityChart.tsx';
@@ -13,7 +13,9 @@ import { parseScenarioState } from '../planner/scenarioState.ts';
 import { resolveTaxes, toHomeRequest, usePlannerHomeStore } from '../store/plannerHomeStore.ts';
 import { usePlannerStore } from '../store/plannerStore.ts';
 import { money, netWorth } from './ledgerView.ts';
+import { NotComputed } from './NotComputed.tsx';
 import styles from './Portfolio.module.css';
+import { useTaxKey } from './useTaxKey.ts';
 
 const ils = (v: number | null | undefined) => money(v, 'ILS');
 /** No apartment, the Planner's Home tab as it stands, or a saved scenario by its name. */
@@ -39,7 +41,7 @@ async function homeRequest(choice: string) {
 /**
  * Net worth (XY16, answer 8): every real account's value in shekels, and with an apartment
  * picked, its value less the mortgage's balance as the Planner simulates it (a Planner
- * scenario's, or the Home tab's as it stands).
+ * scenario's, or the Home tab's as it stands); and what stays if all were sold today (RM1).
  */
 export function NetWorthTab() {
   const [picked, setChoice] = useState<string | null>(null);
@@ -71,7 +73,8 @@ export function NetWorthTab() {
   const path = choice === NONE ? [] : (home.data?.path ?? []);
   const total = netWorth(days, value, path);
   const last = path.filter((p) => p.date <= (days.at(-1) ?? '')).at(-1);
-  const error = portfolio.error ?? home.error;
+  const sold = useLedgerIfSold(useTaxKey());
+  const error = portfolio.error ?? home.error ?? sold.error;
   return (
     <div aria-label="Net worth">
       <div className={styles.bar}>
@@ -133,8 +136,55 @@ export function NetWorthTab() {
                 <th scope="row">Net worth</th>
                 <td className={styles.num}>{ils(total.at(-1))}</td>
               </tr>
+              {sold.data !== undefined && (
+                <>
+                  <tr>
+                    <th scope="row">Portfolio’s tax if sold today</th>
+                    <td className={styles.num}>{ils(-Math.max(sold.data.tax, 0))}</td>
+                  </tr>
+                  <tr>
+                    <th scope="row">Portfolio’s fees if sold today</th>
+                    <td className={styles.num}>{ils(-sold.data.fees)}</td>
+                  </tr>
+                  {last !== undefined && (
+                    <tr>
+                      <th scope="row">Apartment’s tax and selling costs</th>
+                      <td className={styles.num}>
+                        {ils(last.net_worth - (last.value - last.balance))}
+                      </td>
+                    </tr>
+                  )}
+                  <tr>
+                    <th scope="row">If all were sold today</th>
+                    <td className={styles.num}>
+                      {ils(sold.data.after_tax + (last?.net_worth ?? 0))}
+                    </td>
+                  </tr>
+                </>
+              )}
             </tbody>
           </table>
+          {sold.data !== undefined && (
+            <>
+              <p className={styles.note}>
+                The tax is what selling everything today would add to this year’s, with your sales
+                so far and the carried loss in it.
+                {sold.data.tax < 0 &&
+                  ` The losses would save ${ils(-sold.data.tax)} of this year’s tax: not counted here.`}
+                {sold.data.whole.length > 0 &&
+                  ` At their whole value: ${sold.data.whole.join(', ')}.`}{' '}
+                {last !== undefined &&
+                  'The apartment’s are the Planner’s: its betterment tax, selling costs and early repayment.'}{' '}
+                An estimate, not tax advice.
+              </p>
+              <NotComputed items={sold.data.not_modelled} />
+              {sold.data.warnings.map((w) => (
+                <p key={w} className={styles.warning}>
+                  {w}
+                </p>
+              ))}
+            </>
+          )}
           <section className={styles.section} aria-label="Net worth chart">
             <EquityChart
               time={days}

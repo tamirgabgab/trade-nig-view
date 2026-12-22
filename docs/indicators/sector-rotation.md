@@ -52,6 +52,25 @@ $$
 | Lagging | weaker than its average, and getting weaker | bottom left |
 | Improving | still weaker, but recovering | top left |
 
+### In each symbol's own moves
+
+A mixed list compares badly: a wild stock stands far from the centre because it is wild. The switch **In each symbol's
+own moves** divides both distances from 100 by one number, the pair's typical one-day move:
+
+$$
+\sigma_t = 100 \cdot \mathrm{std}_n\!\left(\ln\frac{R_t}{R_{t-1}}\right), \qquad
+X'_t = 100 + \frac{X_t - 100}{\sigma_t}, \qquad
+Y'_t = 100 + \frac{Y_t - 100}{\sigma_t}
+$$
+
+| Symbol | Meaning | Units / typical range |
+|---|---|---|
+| $\sigma_t$ | the population standard deviation of the relative price's last $n$ daily log returns | % a day, about 0.5 to 3 |
+| $X'_t$, $Y'_t$ | the distances in typical one-day moves | around 100; 102 = two such moves above |
+
+One positive divisor for both axes moves a point along its own ray from the centre: the quadrant and the direction stay,
+only the distance changes. A pair with the same return on every day of the window has no typical move, and no point.
+
 ### The trail
 
 The last 8 positions, 5 days apart (about eight weeks), the oldest first. The head is today's.
@@ -98,4 +117,11 @@ ratios to two moving averages, both on the same EMA as the chart, so every numbe
 - **ETFs for sectors.** The default map is the sector ETFs against SPY, which hold what the index held at the time. A
   map of a sector's *members* is of the leading stocks of 2026: stocks that are there because they rose. Over past
   years it looks better than the sector was; see [market breadth](learn:market-breadth#limits).
+- **A watchlist is against SPY,** whatever its symbols are; a stock against its own sector's ETF is on that sector's
+  map, or on its chart with the [Rotation](learn:relative-rotation) indicator. The list is of what you follow today, so
+  its past carries your own choice of winners.
+- **A symbol that stopped.** One whose last day is more than 10 days before the benchmark's (delisted, renamed or
+  halted) has no point: the table gives its last day instead.
+- **Another currency.** A price in shekels is taken to dollars at the day's rate before it is set against SPY: the point
+  moves when the rate does, even if neither price did. A crypto is read on SPY's trading days.
 - **Against an index it is by price.** The Tel Aviv shares rotate around the TA-35 index, which pays no dividends.

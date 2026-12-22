@@ -32,6 +32,7 @@ ARGS: dict[str, dict[str, Any]] = {
     "portfolio_risk": {},
     "portfolio_income": {},
     "portfolio_plan": {"dimension": "holding", "new_money": 1000, "account_id": 1},
+    "portfolio_sale": {"account_id": 1, "symbol": "AAPL", "net": 500},
 }
 
 

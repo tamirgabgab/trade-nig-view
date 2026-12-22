@@ -217,3 +217,20 @@ def test_a_start_before_the_data_names_the_start_and_its_fix(client: TestClient)
     body = client.post("/api/planner/withdraw", json=late).json()
     assert body["field"] == "withdraw_years"
     assert "fix" not in body
+
+
+def test_the_withdrawals_follow_the_loss_rules_and_say_so(client: TestClient) -> None:
+    """RM0: the account's cost is above its value, so the first years' sales are at a loss."""
+
+    def drawn(**losses: bool) -> tuple[float, str]:
+        market = {**MARKET, "taxes": {"losses": losses}}
+        body = run(client, months=120, returns={"mode": "mix"}, start="2007-10-15", market=market)
+        return body["summary"]["tax"], " ".join(body["warnings"] + body["assumptions"])
+
+    law, said = drawn()
+    assert "Withdrawals: a" not in said
+    year, said = drawn(carry=False)
+    assert "of its own year only" in said
+    none, said = drawn(set_off=False)
+    assert "never lowers a later month's tax" in said
+    assert law < year <= none

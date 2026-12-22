@@ -82,6 +82,38 @@ gives it [your own prices](#your-own-prices). A Tel Aviv security can be added w
 [Find a Tel Aviv security](learn:guide-chart#a-tel-aviv-security-from-yahoo). **Cash and balances** shows each account's cash
 by currency and its newest balance.
 
+**Value (₪)**, **Gain (₪)** and **Tax if sold (₪)** are today's, at the last close: the tax is what selling that
+holding alone would add to this year's tax, and below 0 it is what its loss would save. The rows do not add up to
+selling everything, since one holding's loss is set against another's gain: [Net worth](#net-worth) has that. A dash
+means it is not known: a lot with no shekel cost, or a Model portfolio, which has nothing real to sell.
+
+## Simulating a sale
+
+**Simulate sale** in a holding's row, or **Simulate a sale of** the symbol in the chart's right-click menu while a real
+account holds it, shows what a sale would leave. Nothing is sold and nothing is saved.
+
+![The sale simulator](img/portfolio-sale.png)
+
+- **Units** starts at the whole holding. **Money I need** takes the shekels wanted after the fee and the tax, and finds
+  the fewest units that leave them (whole units; a coin and a fractional holding in ten-thousandths).
+- **Price** is the last close, with its day, unless you type one. **Account** appears when more than one holds it.
+- **What stays**, today beside January: the proceeds, the fee (the account's [Fees & tax](#fees-and-tax)), the tax the
+  sale adds and what is left. The tax is the year's with the sale less the year's without it, so your earlier sales, the
+  loss carried in and the rules of [Settings › Tax](learn:guide-settings#tax) are all in it. It opens into its parts when
+  it has more than one: the gains, dividend tax a used loss no longer returns, and the surtax.
+- **A loss that saves tax** reads **saves** and is not in what stays: it lowers another sale's tax or comes back with
+  the year's return, not with this sale's money.
+- **January** is the same sale at the same price, dollar rate and index in the next tax year, with this year's unused
+  loss carried and no dividends assumed.
+- **Lots sold** lists each lot, first in, first out, with its taxable shekels.
+- **The same money from each holding** (with **Money I need**): the units, the fee and the tax each holding would take
+  for the same amount, in the ledger's order. It is a list to read, not a recommendation.
+
+A lot with no shekel cost (dollars bought before the Bank of Israel's first rate) has no known tax: the sale then shows
+its proceeds and fee alone, and **Money I need** asks for units instead.
+
+It is an estimate, not tax advice; **Not computed** lists what it leaves out.
+
 ## Splits
 
 **Check splits** reads Yahoo's splits of each holding since its oldest lot and lists the ones the ledger does not
@@ -172,15 +204,15 @@ is a list to read: nothing is sent anywhere.
   the cash above the cash target; it never sells, so it pays no tax. **With sales** also sells what is above its
   target.
 - A sale comes first from an exempt account, then from the account where its first-in-first-out lots give a loss or
-  the least tax. Each sale shows its **Taxable** shekels and its **Tax** (by Settings › Portfolio's base, at Settings
-  › Planner's rate); an account's tax is on its sales together.
+  the least tax. Each sale shows its **Taxable** shekels and its **Tax**: what it adds to this year's tax after your
+  sales so far, the loss carried in and the plan's sales above it, by the rules of
+  [Settings › Tax](learn:guide-settings#tax). Below 0 it is a saving, which the plan does not spend.
 - Units are whole, and each trade pays its account's fee. Money never moves between accounts: a fund never trades,
   and by **Account** only new money changes the weights. A dollar buy paid with shekels shows its conversion at the
   Bank of Israel's rate.
 - A trade below the smallest trade, or whose fee is too large a share of it, is listed under **Trades left out** (both
   in Settings › Portfolio). A target that nothing tradable can fill is said under the table.
-- The cost line adds the fees and the tax; the tax leaves out the year's earlier sales and a carried loss (the Income
-  & tax tab has them). The last table shows each group's weight now, after the plan and its target.
+- The cost line adds the fees and the tax. The last table shows each group's weight now, after the plan and its target.
 
 ## Risk
 
@@ -211,13 +243,25 @@ The **Income & tax** tab (the tax's arithmetic: [The real portfolio's risk and t
 - **Dividends expected**: only what the calendar knows, each announced dividend times today's units. The calendar's
   dividends are Alpaca's, so a Tel Aviv holding has none and is listed as not covered.
 - **Capital-gains tax by year**, marked **Estimated**: each year's gains and losses from the sales of the taxable
-  accounts (by the law, a shekel holding's cost indexed by the CPI and a dollar holding's by the dollar; or nominal,
-  Settings › Portfolio), the loss carried in, what was set against the year's dividends and the dividend tax it gives
-  back, the taxable amount, the estimated tax, the loss carried on, and the tax rows the ledger records. A loss is set
-  against the year's gains, then against its dividends taxed in Israel (a dollar dividend's tax withheld abroad does
-  not come back), and the rest is carried forward only. Not computed: the surtax, foreign losses first, a substantial
-  shareholder's rate, the annual return a carried loss needs, and your bank's own set-off. A summary to read, not a
-  report to the Tax Authority.
+  accounts (by the law, a shekel holding's cost indexed by the CPI and a dollar holding's by the dollar; or nominal),
+  the loss carried in, what was set against the year's dividends and the dividend tax it gives back, the taxable
+  amount, the estimated tax, the **Surtax** (this year only, once a yearly income is typed in Settings › Tax), the loss
+  carried on, and the tax rows the ledger records. By the law, a loss from abroad
+  is spent first on the year's gains and dividends from abroad, then a loss is set against its gains and its dividends
+  taxed in Israel (tax withheld abroad does not come back), and the rest is carried forward only. What an Israeli fund
+  paid out takes no loss; your bank may count it otherwise. The line **Loss rules** names the rules used, and **Change
+  tax rules** opens [Settings › Tax](learn:guide-settings#tax). Not computed: the surtax while no yearly income is
+  typed, tax withheld abroad above Israel's, a substantial shareholder's rate, the annual return a carried loss needs, and your bank's own set-off. A
+  summary to read, not a report to the Tax Authority.
+- **Securities and their issuers:** every security the ledger ever traded or was paid by (one sold whole stands behind
+  an earlier year's tax), its **Kind** (a share, or a fund or ETF) and its **Issuer's country**. The issuer's country
+  decides what is from abroad, not the exchange or the currency: an Israeli company that trades in New York is
+  Israeli. ChartLab suggests both, and marks the row **Not checked** until you change it or press **Confirm all**; a
+  suggestion counts in the tax as it is. It knows an Israeli company in New York only when its Tel Aviv ticker is in
+  the app's list, so check the ones you hold.
+
+  ![The securities and their issuers](img/portfolio-securities.png)
+
 - **Loss carried from before the ledger (₪)** and the year it **Enters**: **Save carried loss** adds it to that year;
   **Remove** takes it out.
 
@@ -234,6 +278,10 @@ apartment the apartment's value less the mortgage's balance.
   sale day.
 - **Net worth today:** the portfolio, the apartment, the mortgage's balance and their sum; the chart draws the net
   worth beside the portfolio alone.
+- **If all were sold today:** the net worth less the portfolio's tax and fees and, with an apartment, its betterment
+  tax, selling costs and early-repayment fee (from the Planner's scenario). The portfolio's tax is of selling
+  everything together, on top of the year's sales; when losses would save tax, a note says how much and it is not
+  added. A fund and a holding with no price stay at their whole value, and are listed.
 
 ## The ledger elsewhere
 
@@ -247,5 +295,5 @@ apartment the apartment's value less the mortgage's balance.
   ([Start from my portfolio](learn:guide-planner#start-from-my-portfolio)).
 - **Claude:** with **Let Claude read my real portfolio** on, the chat and the MCP server can read the accounts,
   holdings, transactions (without their notes), value and returns, allocation, risk, income and tax, and compute
-  the rebalancing plan. They change nothing: no tool writes to the ledger, and the chat proposes no change to it.
+  the rebalancing plan and a simulated sale. They change nothing: no tool writes to the ledger, and the chat proposes no change to it.
 

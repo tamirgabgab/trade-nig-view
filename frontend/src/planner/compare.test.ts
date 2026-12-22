@@ -2,6 +2,7 @@ import { DEFAULT_HOME } from '../store/plannerHomeStore.ts';
 import { DEFAULT_FORM, type OptionContents, type Slot } from '../store/plannerStore.ts';
 import { optionNames, toScenario, type ComparedOptions } from './compare.ts';
 import { DEFAULT_OBJECTIVE } from './objective.ts';
+import { LOSS_MODES } from '../store/taxSettings.ts';
 
 const TAXES = {
   purchase: [{ up_to: null, rate_pct: 8 }],
@@ -76,6 +77,7 @@ describe('toScenario', () => {
         timing: 'end',
         rebalance: false,
         shield: false,
+        losses: LOSS_MODES.law,
       },
       fill: { mode: 'close', granularity: 'medium', seed: null },
     });

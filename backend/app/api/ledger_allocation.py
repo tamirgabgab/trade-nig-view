@@ -10,6 +10,7 @@ switch on.
 from __future__ import annotations
 
 from collections import defaultdict
+from collections.abc import Sequence
 from dataclasses import asdict
 from datetime import UTC, date, datetime, timedelta
 from http import HTTPStatus
@@ -25,6 +26,7 @@ from app.api.ledger import LedgerNotFoundError, LedgerRefusedError, Store, symbo
 from app.api.ledger_performance import Market, engine_accounts, market
 from app.data.bar_service import BarService
 from app.data.calendar_events import CalendarRefresher, CalendarStore
+from app.data.issuers import Issuer
 from app.data.providers.alpaca import serves
 from app.data.universe import Universe
 from app.errors import DataUnavailableError
@@ -32,9 +34,11 @@ from app.ledger import allocation as alloc
 from app.ledger import book, income, tax
 from app.ledger import performance as perf
 from app.ledger import risk as rk
+from app.ledger import securities as secs
 from app.ledger.allocation import Dimension, Mode
 from app.ledger.book import Currency
 from app.macro.service import MacroService
+from app.models.planner import IssuerIn, LossSettings
 from app.models.settings import AppSettings
 from app.models.synthetic import is_pair
 from app.planner.deposits import EPOCH
@@ -124,7 +128,10 @@ class LedgerPlanTrade(BaseModel):
     gross_ils: float
     fee_ils: float
     taxable: float | None = Field(description="A sale's taxable shekels; null: not known")
-    tax: float = Field(description="A sale's tax alone, in shekels")
+    tax: float = Field(
+        description="What a sale adds to the year's tax after the sales before it, in shekels; "
+        "below 0: what its loss saves"
+    )
     reason: str
 
 
@@ -152,8 +159,11 @@ class LedgerPlan(BaseModel):
     dropped: list[LedgerPlanTrade]
     tax_by_account: list[LedgerAccountTax]
     fees: float
-    tax: float
-    cost: float = Field(description="The fees and the tax, in shekels")
+    tax: float = Field(
+        description="What the plan's sales add to the year's tax, the year's earlier sales and "
+        "the carried loss included; below 0: what they save"
+    )
+    cost: float = Field(description="The fees and the tax (0 for a saving), in shekels")
     unfilled: list[LedgerUnfilled]
     before: list[LedgerGroup]
     after: list[LedgerGroup]
@@ -234,6 +244,9 @@ class LedgerTaxYear(BaseModel):
     carried_out: float
     tax_paid: float
     unknown: int
+    surtax: float | None = Field(
+        description="What the portfolio adds to it; null: not counted for the year"
+    )
 
 
 class LedgerStartAsset(BaseModel):
@@ -262,6 +275,12 @@ class LedgerCarriedLossIn(BaseModel):
     year: int = Field(ge=1994, le=2100, description="The tax year it enters")
 
 
+class LedgerSecurity(IssuerIn):
+    symbol: str
+    name: str | None
+    checked: bool = Field(description="False: the app's suggestion, not confirmed")
+
+
 class LedgerIncome(BaseModel):
     months: list[LedgerMonth]
     expected: list[LedgerExpected]
@@ -269,6 +288,10 @@ class LedgerIncome(BaseModel):
     years: list[LedgerTaxYear]
     carried_loss: LedgerCarriedLossIn | None
     tax_base: Literal["law", "nominal"]
+    losses: LossSettings = Field(description="What the years did with their losses (Settings)")
+    securities: list[LedgerSecurity] = Field(
+        description="What each security ever traded is to the tax, by symbol"
+    )
     not_modelled: list[str]
     warnings: list[str]
 
@@ -285,7 +308,7 @@ def _trades(account: perf.Account, txns: list[book.Txn]) -> bool:
     return not perf.by_balances(account, mine) and (own or any(t.kind in book.TRADES for t in mine))
 
 
-class _Today:
+class Today:
     """The real accounts' positions on the last day, and what they were built from."""
 
     def __init__(
@@ -335,7 +358,7 @@ def _group(g: alloc.Group) -> LedgerGroup:
     return LedgerGroup(**asdict(g))
 
 
-def _terms(store: LedgerStore) -> dict[int, alloc.Terms]:
+def account_terms(store: LedgerStore) -> dict[int, alloc.Terms]:
     saved = store.terms()
     out: dict[int, alloc.Terms] = {}
     for a in store.accounts():
@@ -345,12 +368,58 @@ def _terms(store: LedgerStore) -> dict[int, alloc.Terms]:
     return out
 
 
-def _indexes(macro: MacroService, m: Market, base: tax.TaxBase) -> tuple[tax.Indexes, list[str]]:
+def not_modelled(base: tax.Taxed) -> list[str]:
+    """What the estimate leaves out, as the screens list it."""
+    return [*([tax.NO_SURTAX] if base.income is None else []), *tax.NOT_MODELLED]
+
+
+def indexes(macro: MacroService, m: Market, base: tax.TaxBase) -> tuple[tax.Indexes, list[str]]:
     try:
         cpi = historical_cpi(macro.get("cpi").data)
     except DataUnavailableError as exc:
         return tax.Indexes(m.rate, None, base), [f"No CPI ({exc.detail}): shekel gains nominal"]
     return tax.Indexes(m.rate, cpi, base), []
+
+
+def taxed(
+    today: Today, store: LedgerStore, settings: AppSettings, ix: tax.Indexes
+) -> tuple[tax.Taxed, dict[str, secs.Security]]:
+    """What the taxed accounts realized, by the rules and the rates of Settings > Tax, and every
+    security's issuer. The yearly income typed there is this year's: no earlier year has it."""
+    terms, s = account_terms(store), settings.planner
+    known = secs.securities(today.txns, store.issuers(), today.universe.resolve)
+    mine = [t for t in today.txns if not terms[t.account_id].exempt]
+    dividend_rate = s.dividend_tax_pct / 100
+    dividends: list[tax.Dividend] = []
+    paid: list[tuple[date, float]] = []
+    for t in mine:
+        x = 1.0 if t.currency == "ILS" else today.market.rate(t.day)
+        if x is None:
+            continue
+        if t.kind == "dividend":
+            gross = t.amount or 0.0
+            issuer = known[t.symbol or ""].issuer  # a dividend always has its symbol
+            rate = tax.israeli_rate(t.currency, gross, t.tax, dividend_rate, issuer)
+            dividends.append(tax.Dividend(t.day, gross * x, t.tax * x, rate, issuer))
+        elif t.kind == "tax":
+            paid.append((t.day, (t.amount or 0.0) * x))
+    income = settings.portfolio.yearly_income_ils
+    return (
+        tax.Taxed(
+            pieces=[
+                (p.day, tax.taxable_ils(p, ix), known[p.symbol].issuer.abroad)
+                for p in book.run(mine, today.market.rate).sold
+            ],
+            dividends=dividends,
+            paid=paid,
+            carried=store.carried_loss(),
+            gains_rate=s.gains_tax_pct / 100,
+            dividend_rate=dividend_rate,
+            rules=s.losses.rules(),
+            income=tax.Income(income, today.days[-1].year) if income > 0 else None,
+        ),
+        known,
+    )
 
 
 # Account terms
@@ -360,7 +429,7 @@ def _indexes(macro: MacroService, m: Market, base: tax.TaxBase) -> tuple[tax.Ind
 def list_terms(store: Store) -> dict[int, LedgerTerms]:
     """Each account's fee and tax exemption (the kind's when the flag is null)."""
     saved = store.terms()
-    effective = _terms(store)
+    effective = account_terms(store)
     return {
         a.id: LedgerTerms(**asdict(saved.get(a.id, TermsRow())), exempt=effective[a.id].exempt)
         for a in store.accounts()
@@ -381,7 +450,7 @@ def save_terms(account_id: int, body: LedgerTermsIn, store: Store) -> Response:
 @router.get("/allocation", response_model=LedgerAllocation)
 def allocation(store: Store, universe: Symbols, service: Bars, macro: Macro) -> LedgerAllocation:
     """Today's allocation in every dimension, against each dimension's targets."""
-    today = _Today(store, universe, service, macro)
+    today = Today(store, universe, service, macro)
     saved = store.targets()
     targets = {d: {k: v / 100 for k, v in t.weights.items()} for d, t in saved.items()}
     return LedgerAllocation(
@@ -435,13 +504,24 @@ def rebalancing_plan(
     saved = store.targets().get(body.dimension)
     if saved is None:
         raise LedgerRefusedError(f"No targets by {body.dimension}: set them first")
-    today = _Today(store, universe, service, macro)
+    today = Today(store, universe, service, macro)
     if body.new_money > 0 and body.account_id not in today.tradable:
         raise LedgerRefusedError("New money goes to an account that trades: pick one")
     s = settings.portfolio
-    ix, warnings = _indexes(macro, today.market, s.tax_base)
+    ix, warnings = indexes(macro, today.market, s.tax_base)
+    base, known = taxed(today, store, settings, ix)
+    day = today.days[-1]
+
+    def added(pieces: Sequence[alloc.SoldPiece]) -> float:
+        sold = [(day, value, known[symbol].issuer.abroad) for symbol, value in pieces]
+        return base.added(day.year, sold).tax
+
     rules = alloc.Rules(
-        s.min_trade_ils, s.max_fee_pct / 100, settings.planner.gains_tax_pct / 100, ix
+        s.min_trade_ils,
+        s.max_fee_pct / 100,
+        ix,
+        added,
+        settings.planner.losses.set_off,
     )
     lots = book.run(today.txns, today.market.rate).holdings
     got = alloc.plan(
@@ -451,11 +531,11 @@ def rebalancing_plan(
         body.mode,
         body.new_money,
         body.account_id,
-        _terms(store),
+        account_terms(store),
         lots,
         rules,
         today.rate,
-        today.days[-1],
+        day,
         today.names,
         today.classify,
         today.quote,
@@ -474,7 +554,7 @@ def rebalancing_plan(
         ],
         fees=got.fees,
         tax=got.tax,
-        cost=got.fees + got.tax,
+        cost=got.fees + max(got.tax, 0.0),
         unfilled=[LedgerUnfilled(group=g, missing=v) for g, v in got.unfilled],
         before=[_group(g) for g in got.before],
         after=[_group(g) for g in got.after],
@@ -490,7 +570,7 @@ def portfolio_risk(
     store: Store, universe: Symbols, service: Bars, macro: Macro, settings: Settings
 ) -> LedgerRisk:
     """VaR and ES of today's positions in shekels, each holding's part, and the warnings."""
-    today = _Today(store, universe, service, macro)
+    today = Today(store, universe, service, macro)
     fx = today.market.fx
     fx_prices = None
     if fx is not None and len(fx.days):
@@ -552,39 +632,13 @@ def portfolio_income(
 ) -> LedgerIncome:
     """Dividends received by month, the ones the calendar expects, and the tax years
     (estimated: a summary to read, not a filing)."""
-    today = _Today(store, universe, service, macro)
-    m = today.market
-    terms = _terms(store)
-    s = settings.portfolio
-    ix, warnings = _indexes(macro, m, s.tax_base)
-    months, missing = income.received(today.txns, m.rate)
+    today = Today(store, universe, service, macro)
+    ix, warnings = indexes(macro, today.market, settings.portfolio.tax_base)
+    months, missing = income.received(today.txns, today.market.rate)
     if missing:
         warnings.append(f"{missing} dollar dividends with no rate are left out")
-    taxed = [t for t in today.txns if not terms[t.account_id].exempt]
-    sold = book.run(taxed, m.rate).sold
-    dividend_rate = settings.planner.dividend_tax_pct / 100
-    dividends: list[tax.Dividend] = []
-    paid: list[tuple[date, float]] = []
-    for t in taxed:
-        x = 1.0 if t.currency == "ILS" else m.rate(t.day)
-        if x is None:
-            continue
-        if t.kind == "dividend":
-            gross = t.amount or 0.0
-            rate = tax.israeli_rate(t.currency, gross, t.tax, dividend_rate)
-            dividends.append(tax.Dividend(t.day, gross * x, t.tax * x, rate))
-        elif t.kind == "tax":
-            paid.append((t.day, (t.amount or 0.0) * x))
-    carried = store.carried_loss()
-    years = tax.years(
-        ((p.day, tax.taxable_ils(p, ix)) for p in sold),
-        dividends,
-        paid,
-        carried,
-        settings.planner.gains_tax_pct / 100,
-        dividend_rate,
-        today.days[-1].year,
-    )
+    base, known = taxed(today, store, settings, ix)
+    years = base.years(today.days[-1].year)
     expected, not_covered = _expected(today, calendar, refresher if fetch else None)
     return LedgerIncome(
         months=[LedgerMonth(**asdict(x)) for x in months],
@@ -592,16 +646,27 @@ def portfolio_income(
         not_covered=not_covered,
         years=[LedgerTaxYear(**asdict(y)) for y in years],
         carried_loss=None
-        if carried is None
-        else LedgerCarriedLossIn(amount=carried[0], year=carried[1]),
-        tax_base=s.tax_base,
-        not_modelled=list(tax.NOT_MODELLED),
+        if base.carried is None
+        else LedgerCarriedLossIn(amount=base.carried[0], year=base.carried[1]),
+        tax_base=settings.portfolio.tax_base,
+        losses=settings.planner.losses,
+        securities=[
+            LedgerSecurity(
+                symbol=x.symbol,
+                name=x.name,
+                kind=x.issuer.kind,
+                country=x.issuer.country,
+                checked=x.checked,
+            )
+            for x in known.values()
+        ],
+        not_modelled=not_modelled(base),
         warnings=[*today.warnings, *warnings],
     )
 
 
 def _expected(
-    today: _Today, calendar: CalendarStore, refresher: CalendarRefresher | None
+    today: Today, calendar: CalendarStore, refresher: CalendarRefresher | None
 ) -> tuple[list[income.Expected], list[str]]:
     """The announced dividends of the symbols held directly today, and the held symbols the
     calendar does not cover."""
@@ -641,7 +706,7 @@ def plan_start(
     accounts picked (cash in), the mix by the holdings' values (a holding with no bars stays in
     the value, out of the mix), and the cost share: the lots' shekel cost and the cash over the
     value, so the plan taxes the real gain. A fund has no lots: its value counts as its cost."""
-    today = _Today(store, universe, service, macro)
+    today = Today(store, universe, service, macro)
     picked = sorted(set(accounts) if accounts else today.tradable)
     lines = [p for p in today.lines if p.account_id in picked]
     lots = book.run(today.txns, today.market.rate).holdings
@@ -680,6 +745,23 @@ def plan_start(
         left_out=sorted(set(left_out)),
         warnings=warnings,
     )
+
+
+@router.get("/securities", response_model=dict[str, IssuerIn])
+def confirmed_securities(store: Store, universe: Symbols) -> dict[str, IssuerIn]:
+    """The symbols whose kind and country the user confirmed or set (no unit, no amount), under
+    each name a plan may type them by: the Planner's page sends the ones a plan holds with it, so
+    no Planner endpoint reads the ledger."""
+    saved = {s: IssuerIn(kind=i.kind, country=i.country) for s, i in store.issuers().items()}
+    known = {s: universe.resolve(s) for s in saved}
+    names = {n: saved[s] for s, i in known.items() if i is not None for n in (i.symbol, i.display)}
+    return names | saved
+
+
+@router.put("/securities", status_code=HTTPStatus.NO_CONTENT)
+def save_securities(body: dict[str, IssuerIn], store: Store) -> None:
+    """What the user says each symbol is to the tax; the symbols not sent stay as they are."""
+    store.save_issuers({s: Issuer(x.kind, x.country) for s, x in body.items()})
 
 
 @router.put("/carried-loss", status_code=HTTPStatus.NO_CONTENT)

@@ -18,6 +18,7 @@ PARAMS: dict[str, dict[str, object]] = {
     "beta_vs": {"benchmark": "SPY", "length": 3},
     "corr_vs": {"benchmark": "SPY", "length": 4},
     "rel_strength": {"benchmark": "SPY", "show": "slope", "slope_length": 3},
+    "rotation": {"benchmark": "SPY", "strength": 5, "momentum": 2, "normalized": True},
 }
 
 

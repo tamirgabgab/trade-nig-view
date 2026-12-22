@@ -1,6 +1,14 @@
-import { IS_TRUE } from '../components/ruleDraft.ts';
+import { IS_TRUE, type Row } from '../components/ruleDraft.ts';
 import { jsonResponse, stubApi } from '../test/render.tsx';
-import { fromFilters, toFilters, withSavedWrittenOut, type Group } from './screenDraft.ts';
+import {
+  fromFilters,
+  joinedBy,
+  mostScore,
+  toFilters,
+  withoutRow,
+  withSavedWrittenOut,
+  type Group,
+} from './screenDraft.ts';
 
 const GROUPS: Group[] = [
   {
@@ -22,6 +30,73 @@ const GROUPS: Group[] = [
 
 afterEach(() => {
   vi.unstubAllGlobals();
+});
+
+describe('screenDraft with gates and a band (LK7)', () => {
+  const row = (value: number, more: Partial<Row> = {}): Row => ({
+    left: { kind: 'field', field: 'price' },
+    op: 'lt',
+    right: { kind: 'value', value },
+    ...more,
+  });
+
+  it('sends what each kind of group takes, and reads it back', () => {
+    const groups: Group[] = [
+      { op: 'at_least', k: 2, rows: [row(30, { until: 35 }), row(5), row(9)] },
+      { op: 'score', threshold: 1.5, rows: [row(30, { weight: 2 }), row(5)] },
+    ];
+    const filters = toFilters(groups);
+    expect(
+      filters.groups?.map(({ rows, ...g }) => [g, rows.map((r) => [r.until, r.weight])]),
+    ).toEqual([
+      [
+        { op: 'at_least', k: 2 },
+        [
+          [35, undefined],
+          [undefined, undefined],
+          [undefined, undefined],
+        ],
+      ],
+      [
+        { op: 'score', threshold: 1.5 },
+        [
+          [undefined, 2],
+          [undefined, undefined],
+        ],
+      ],
+    ]);
+    expect(fromFilters(filters)).toEqual(groups);
+  });
+
+  it('leaves out what the group or the row no longer takes', () => {
+    const [group] =
+      toFilters([
+        {
+          op: 'or',
+          k: 2,
+          threshold: 3,
+          rows: [row(30, { weight: 2 }), row(4, { op: 'eq', until: 5 })],
+        },
+      ]).groups ?? [];
+    expect(Object.keys(group ?? {})).toEqual(['op', 'rows']);
+    expect(group?.rows.map((r) => Object.keys(r))).toEqual([
+      ['left', 'op', 'right'],
+      ['left', 'op', 'right'],
+    ]);
+  });
+
+  it('starts a gate at every row but one, and never asks for more rows than are left', () => {
+    const three: Group = { op: 'and', rows: [row(1), row(2), row(3)] };
+    expect(joinedBy(three, 'at_least').k).toBe(2);
+    expect(joinedBy(three, 'score').threshold).toBe(2);
+    expect(joinedBy({ op: 'and', rows: [row(1)] }, 'at_least').k).toBe(1);
+    const all: Group = { ...three, op: 'at_least', k: 3 };
+    expect(withoutRow(all, 0)).toEqual({ op: 'at_least', k: 2, rows: [row(2), row(3)] });
+    expect(withoutRow({ op: 'and', rows: [row(1)] }, 0)).toBeNull();
+    expect(
+      mostScore({ op: 'score', rows: [row(1, { weight: 2 }), row(2, { weight: -1 }), row(3)] }),
+    ).toBe(3);
+  });
 });
 
 describe('screenDraft with expressions (NT3)', () => {

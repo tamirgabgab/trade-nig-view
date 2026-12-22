@@ -1,6 +1,15 @@
-import { fireEvent, screen, waitFor, within } from '@testing-library/react';
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import {
+  act,
+  fireEvent,
+  render as renderPlain,
+  screen,
+  waitFor,
+  within,
+} from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 
+import { WATCHLISTS_KEY } from '../api/watchlists.ts';
 import { useUiStore } from '../store/uiStore.ts';
 import { jsonResponse, renderWithQuery as render, stubApi } from '../test/render.tsx';
 import { ResearchPage } from './ResearchPage.tsx';
@@ -89,6 +98,8 @@ const rotation = (url: URL) => {
       },
       { ...named('NEW'), x: null, y: null, quadrant: null, trail: [] },
     ],
+    normalized: url.searchParams.get('normalized') === 'true',
+    converted: url.searchParams.has('watchlist') ? ['TEVA'] : [],
     survivorship: group !== null,
     missing: [],
     failed: [],
@@ -286,6 +297,111 @@ describe('the Rotation tab', () => {
     await user.selectOptions(screen.getByRole('combobox', { name: 'Momentum over' }), '10');
     expect(await screen.findByText(/its own average of 126 sessions/)).toBeInTheDocument();
     expect(last('/rotation')?.get('momentum')).toBe('10');
+  });
+
+  it("maps a watchlist against SPY, in each symbol's own moves on request (LK5)", async () => {
+    const asked: URLSearchParams[] = [];
+    const lists = [
+      { name: 'Mine', revision: 3, updated_at: '', sections: [{ title: 'A', symbols: ['XLK'] }] },
+    ];
+    stubApi({
+      '/api/watchlists': { body: { watchlists: lists } },
+      '/api/sectors/returns': { body: SECTORS },
+      '/api/sectors/rotation': (url: URL) => {
+        asked.push(url.searchParams);
+        return jsonResponse(rotation(url));
+      },
+    });
+    const user = await open('Rotation');
+    const set = screen.getByRole('combobox', { name: 'Set' });
+    await within(set).findByRole('option', { name: 'Mine' });
+    await user.selectOptions(set, 'Mine');
+    // The list by its name, not as a group; no warning about today's leaders; the currency said.
+    expect(await screen.findByText(/TEVA: taken to dollars/)).toBeInTheDocument();
+    expect(asked.at(-1)?.get('watchlist')).toBe('Mine');
+    expect(asked.at(-1)?.has('group')).toBe(false);
+    expect(screen.queryByText(/Survivorship/)).not.toBeInTheDocument();
+    expect(screen.queryByText(/typical one-day moves/)).not.toBeInTheDocument();
+
+    await user.click(screen.getByRole('checkbox', { name: "In each symbol's own moves" }));
+    expect(await screen.findByText(/typical one-day moves/)).toBeInTheDocument();
+    expect(asked.at(-1)?.get('normalized')).toBe('true');
+  });
+
+  it('goes back to the sector ETFs when the chosen watchlist is gone, and dates a stopped symbol', async () => {
+    const asked: URLSearchParams[] = [];
+    let lists = [
+      { name: 'Mine', revision: 1, updated_at: '', sections: [{ title: 'A', symbols: ['XLK'] }] },
+    ];
+    stubApi({
+      '/api/watchlists': () => jsonResponse({ watchlists: lists }),
+      '/api/sectors/returns': { body: SECTORS },
+      '/api/sectors/rotation': (url: URL) => {
+        asked.push(url.searchParams);
+        const body = rotation(url);
+        const gone = { ...named('OLD'), x: null, y: null, quadrant: null, trail: [] };
+        return jsonResponse({
+          ...body,
+          points: [...body.points, { ...gone, stopped: '2026-09-11' }],
+        });
+      },
+    });
+    const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+    const user = userEvent.setup();
+    renderPlain(
+      <QueryClientProvider client={queryClient}>
+        <ResearchPage className={undefined} />
+      </QueryClientProvider>,
+    );
+    await user.click(await screen.findByRole('tab', { name: 'Rotation' }));
+    const set = screen.getByRole('combobox', { name: 'Set' });
+    await within(set).findByRole('option', { name: 'Mine' });
+    await user.selectOptions(set, 'Mine');
+    expect(await screen.findByText('no bars since 11/09/2026')).toBeInTheDocument();
+    await waitFor(() => {
+      expect(asked.at(-1)?.get('watchlist')).toBe('Mine');
+    });
+
+    // Edited elsewhere under the same name and revision: the map is asked for again.
+    const before = asked.length;
+    lists = lists.map((w) => ({ ...w, sections: [{ title: 'A', symbols: ['XLK', 'XLF'] }] }));
+    await act(() => queryClient.invalidateQueries({ queryKey: WATCHLISTS_KEY }));
+    await waitFor(() => {
+      expect(asked.length).toBeGreaterThan(before);
+    });
+
+    lists = [];
+    await act(() => queryClient.invalidateQueries({ queryKey: WATCHLISTS_KEY }));
+    await waitFor(() => {
+      expect(set).toHaveValue('');
+    });
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+    expect(asked.some((q) => q.has('group'))).toBe(false);
+  });
+
+  it('shows the trail of the followed symbol alone on a crowded map (LK5)', async () => {
+    const many = Array.from({ length: 26 }, (_, k) => ({
+      ...named(`S${String(k)}`),
+      x: 101,
+      y: 102,
+      quadrant: 'leading',
+      trail: [
+        { time: '2026-11-13', x: 100.5, y: 101 },
+        { time: '2026-11-20', x: 101, y: 102 },
+      ],
+    }));
+    stubApi({
+      '/api/sectors/returns': { body: SECTORS },
+      '/api/sectors/rotation': (url: URL) => jsonResponse({ ...rotation(url), points: many }),
+    });
+    const user = await open('Rotation');
+    const map = await screen.findByRole('img', { name: /^Rotation against SPY/ });
+    const line = (symbol: string) =>
+      map.querySelector<SVGLineElement>(`[data-symbol="${symbol}"] line`)?.style.opacity;
+    expect(line('S3')).toBe('0');
+    await user.click(screen.getByRole('button', { name: 'S3' }));
+    expect([line('S3'), line('S4')]).toEqual(['', '0']);
+    expect(screen.getByText(/with more than 25 symbols/)).toBeInTheDocument();
   });
 
   it('replays the trail from its first day, stops at the last, and follows a symbol (G4)', async () => {

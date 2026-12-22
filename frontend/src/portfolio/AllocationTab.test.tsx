@@ -1,8 +1,11 @@
 import { act, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 
+import { useIssuerStore } from '../store/issuerStore.ts';
 import { savedNow } from '../store/settingsSync.ts';
 import { useSettingsStore } from '../store/settingsStore.ts';
+import { LOSS_MODES } from '../store/taxSettings.ts';
+import { useUiStore } from '../store/uiStore.ts';
 import { jsonResponse, renderWithQuery, stubApi } from '../test/render.tsx';
 import { AllocationTab } from './AllocationTab.tsx';
 import { IncomeTab } from './IncomeTab.tsx';
@@ -273,6 +276,8 @@ test('the income tab sums the dividends by year and saves the carried loss', asy
           },
         ],
         carried_loss: null,
+        losses: LOSS_MODES.law,
+        securities: [],
         tax_base: 'law',
         not_modelled: ['The surtax'],
         warnings: [],
@@ -307,17 +312,20 @@ test('the income tab sums the dividends by year and saves the carried loss', asy
   });
 });
 
-test('the income is asked again, after the save, when the Planner tax rates change', async () => {
-  const empty = {
-    months: [],
-    expected: [],
-    not_covered: [],
-    years: [],
-    carried_loss: null,
-    tax_base: 'law',
-    not_modelled: [],
-    warnings: [],
-  };
+const empty = {
+  months: [],
+  expected: [],
+  not_covered: [],
+  years: [],
+  carried_loss: null,
+  losses: LOSS_MODES.law,
+  securities: [],
+  tax_base: 'law',
+  not_modelled: [],
+  warnings: [],
+};
+
+test('the income is asked again, after the save, when the tax rates or the loss rules change', async () => {
   stubApi({
     '/api/ledger/income': (url, init) => {
       record(url, init);
@@ -336,5 +344,73 @@ test('the income is asked again, after the save, when the Planner tax rates chan
   await waitFor(() => {
     expect(sent).toHaveLength(2);
   });
-  expect(savedNow).toHaveBeenCalledTimes(2);
+  act(() => {
+    const now = useSettingsStore.getState().planner;
+    set({ planner: { ...now, losses: LOSS_MODES.strict } });
+  });
+  await waitFor(() => {
+    expect(sent).toHaveLength(3);
+  });
+  expect(savedNow).toHaveBeenCalledTimes(3);
+});
+
+test('a security is set by its row, a change on top of the last, and Confirm all keeps both', async () => {
+  let securities = [
+    { symbol: 'CHKP', name: 'Check Point', kind: 'share', country: 'US', checked: false },
+    { symbol: 'KSM', name: null, kind: 'fund', country: 'IL', checked: false },
+    { symbol: 'SPY', name: null, kind: 'fund', country: 'US', checked: true },
+  ];
+  let answer: () => void = () => undefined;
+  const waited = new Promise<void>((resolve) => {
+    answer = resolve;
+  });
+  stubApi({
+    '/api/ledger/income': () =>
+      Promise.resolve(Response.json({ ...empty, securities, losses: LOSS_MODES.lenient })),
+    '/api/ledger/securities': async (url, init) => {
+      if (init?.method !== 'PUT') return Response.json({ CHKP: { kind: 'share', country: 'IL' } });
+      record(url, init);
+      const body = JSON.parse(init.body as string) as Record<string, object>;
+      await waited;
+      securities = securities.map((s) => ({ ...s, ...body[s.symbol] }));
+      return new Response(null, { status: 204 });
+    },
+  });
+  renderWithQuery(<IncomeTab />);
+  const table = await screen.findByRole('table', { name: 'Securities' });
+  expect(within(table).getAllByText('Not checked')).toHaveLength(2);
+  await userEvent.selectOptions(
+    within(table).getByRole('combobox', { name: "Issuer's country of CHKP" }),
+    'Israel',
+  );
+  // Before the page has read the first change back: no later change undoes it, another row's too.
+  await userEvent.selectOptions(
+    within(table).getByRole('combobox', { name: 'Kind of CHKP' }),
+    'Fund or ETF',
+  );
+  await userEvent.selectOptions(
+    within(table).getByRole('combobox', { name: 'Kind of SPY' }),
+    'Share',
+  );
+  expect(sent.filter((r) => r.path === '/api/ledger/securities')).toHaveLength(1); // one at a time
+  answer();
+  const confirm = screen.getByRole('button', { name: 'Confirm all' });
+  await waitFor(() => {
+    expect(confirm).toBeEnabled();
+  });
+  await userEvent.click(confirm);
+  await waitFor(() => {
+    expect(sent.filter((r) => r.path === '/api/ledger/securities').map((r) => r.body)).toEqual([
+      { CHKP: { kind: 'share', country: 'IL' } },
+      { CHKP: { kind: 'fund', country: 'IL' } },
+      { CHKP: { kind: 'fund', country: 'IL' }, SPY: { kind: 'share', country: 'US' } },
+      { CHKP: { kind: 'fund', country: 'IL' }, KSM: { kind: 'fund', country: 'IL' } },
+    ]);
+  });
+  // A plan run right after counts it: read back once saved, not when the Planner next opens (RM1).
+  expect(useIssuerStore.getState().issuers).toEqual({ CHKP: { kind: 'share', country: 'IL' } });
+  useIssuerStore.setState({ issuers: {} });
+  expect(screen.getByText('Lenient')).toBeInTheDocument();
+  await userEvent.click(screen.getByRole('button', { name: 'Change tax rules' }));
+  expect(useUiStore.getState().settingsSection).toBe('tax');
 });

@@ -29,10 +29,11 @@ from typing import Literal
 import numpy as np
 from pydantic import BaseModel, Field
 
-from app.analysis.board import BoardCondition, State
+from app.analysis.board import BoardRule, State
 from app.backtest.market import close_times, session_hours
 from app.data.live import Live, Tick, live_priced
 from app.models.bars import Interval
+from app.models.layouts import omit_null
 from app.models.symbols import SymbolInfo
 from app.storage.documents import connect
 
@@ -53,7 +54,7 @@ CREATE TABLE IF NOT EXISTS watch_board (
 """
 
 
-class WatchRow(BaseModel):
+class WatchRow(BoardRule):
     """One watcher x symbol, as its last check left it."""
 
     key: str = Field(description="`<alert id>|<symbol>`")
@@ -65,14 +66,13 @@ class WatchRow(BaseModel):
     strategy: bool = Field(default=False, description="A Python strategy (NT3): no rows")
     state: State
     rearm_in: int | None = Field(default=None, description="False bars still needed to re-arm")
+    hold_in: int | None = Field(
+        default=None,
+        description="The rule is true now, and needs so many true bars more to have held (LK7)",
+        exclude_if=omit_null,
+    )
     cool: int = Field(default=0, description="Bars of the cooldown left")
     warming: bool = Field(default=False, description="The last bar was undecided (a warm-up)")
-    met: int | None = Field(default=None, description="Conditions met (N of M)")
-    total: int | None = Field(default=None, description="Conditions (M)")
-    pct: float | None = Field(default=None, description="The distance to firing, in %")
-    atr: float | None = Field(default=None, description="The deciding row's distance, in ATR")
-    deciding: int | None = Field(default=None, description="The condition that decides it")
-    conditions: list[BoardCondition] = Field(default_factory=list[BoardCondition])
     bar: int | None = Field(default=None, description="The last closed bar (UTC epoch seconds)")
     closed_at: float | None = Field(default=None, description="When that bar closed")
     close: float | None = Field(default=None, description="Its close")

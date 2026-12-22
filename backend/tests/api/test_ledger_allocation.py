@@ -282,6 +282,70 @@ def test_the_nominal_base_from_settings_taxes_the_nominal_gain(client: TestClien
     assert next(y for y in body["years"] if y["year"] == 2025)["net"] == pytest.approx(500)
 
 
+def _settings(client: TestClient, **planner: object) -> None:
+    doc = client.get("/api/settings").json()
+    doc["settings"]["planner"] |= planner
+    body = {"revision": doc["revision"], "settings": doc["settings"]}
+    saved = client.put("/api/settings", json=body)
+    assert saved.status_code == 200, saved.text
+
+
+def test_the_tax_years_follow_the_securities_and_the_loss_rules(client: TestClient) -> None:
+    """Two shares in shekels, nominal: CCC gains 10,000, BBB loses 10,000 and pays 4,000 whose tax
+    a bank in Israel withheld. Israeli, the year owes nothing. BBB set to an issuer abroad, its loss
+    is spent on its dividend first, which gives that tax back, and 4,000 of the gain are taxed.
+    Settings > Tax then makes the same year strict, and lenient."""
+    a = _account(client)
+    doc = client.get("/api/settings").json()
+    doc["settings"]["portfolio"]["tax_base"] = "nominal"
+    body = {"revision": doc["revision"], "settings": doc["settings"]}
+    assert client.put("/api/settings", json=body).status_code == 200
+    _add(client, a, kind="deposit", currency="ILS", amount=50_000, day="2025-01-02")
+    for symbol, cost, sold in (("BBB", 20_000, 10_000), ("CCC", 10_000, 20_000)):
+        trade = {"currency": "ILS", "symbol": symbol, "units": 10}
+        _add(client, a, kind="buy", **trade, amount=cost, day="2025-01-02")
+        _add(client, a, kind="sell", **trade, amount=sold, day="2025-06-02")
+    paid = {"currency": "ILS", "symbol": "BBB", "amount": 4_000, "tax": 1_000}
+    _add(client, a, kind="dividend", **paid, day="2025-03-02")
+
+    def year() -> tuple[float, float, float]:
+        got = next(y for y in _get(client, "income")["years"] if y["year"] == 2025)
+        return got["taxable"], got["against_dividends"], got["refund"]
+
+    def said() -> list[tuple[str, str, bool]]:
+        listed = _get(client, "income")["securities"]
+        return [(s["symbol"], s["country"], s["checked"]) for s in listed]
+
+    def set_country(country: str) -> None:
+        put = client.put(
+            "/api/ledger/securities", json={"BBB": {"kind": "share", "country": country}}
+        )
+        assert put.status_code == 204, put.text
+
+    # The test universe has BBB in dollars: American until the user says otherwise.
+    assert said() == [("BBB", "US", False), ("CCC", "IL", False)]
+    assert _get(client, "securities") == {}  # a suggestion is not the user's word
+    set_country("IL")
+    assert said() == [("BBB", "IL", True), ("CCC", "IL", False)]
+    assert year() == (0, 0, 0)
+    set_country("US")
+    assert year() == (4_000, 4_000, 1_000)
+    strict = {"set_off": True, "foreign_first": True, "dividends": False, "funds": False}
+    _settings(client, losses={**strict, "carry": False})
+    assert year() == (4_000, 4_000, 0)
+    assert _get(client, "income")["losses"]["dividends"] is False
+    _settings(client, losses={**strict, "set_off": False, "carry": False})
+    assert year() == (10_000, 0, 0)
+    _settings(client, losses={**strict, "foreign_first": False, "dividends": True, "carry": True})
+    assert year() == (0, 0, 0)
+
+
+def test_a_security_of_an_unknown_kind_or_country_is_refused(client: TestClient) -> None:
+    for issuer in ({"kind": "bond", "country": "IL"}, {"kind": "share", "country": "France"}):
+        put = client.put("/api/ledger/securities", json={"AAA": issuer})
+        assert put.status_code == 422
+
+
 def test_a_day_after_utcs_today_still_counts(client: TestClient) -> None:
     """A deposit typed with Israel's date just after midnight is UTC's tomorrow."""
     tomorrow = (datetime.now(UTC).date() + timedelta(days=1)).isoformat()

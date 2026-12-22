@@ -213,12 +213,38 @@ def _odds_always(body: Any) -> tuple[int, Any]:
     return 200, {"p": 0.5}
 
 
-def _compute(qqq: tuple[float | None, ...] = (None, 0.9, 1.0), mfi: float = 39.83) -> Any:
-    """``POST /indicators/compute``: AAPL's benchmark lines, none on the others; MFI on oil."""
+#: XLK's last two points of the map; the check reads the one before the last.
+ROTATION_TRAIL = [
+    {"time": "2026-12-11", "x": 101.0, "y": 99.0},
+    {"time": "2026-12-18", "x": 102.0, "y": 100.5},
+]
+
+
+#: AAPL's RSI on five days (the last, today's, is not compared) and its band of 45 to 55.
+BAND_RSI = [None, 40.0, 50.0, 60.0, 50.0, 40.0]
+BAND = (None, 1.0, 1.0, 0.0, 0.0, 1.0)
+
+
+def _compute(
+    qqq: tuple[float | None, ...] = (None, 0.9, 1.0),
+    mfi: float = 39.83,
+    band: tuple[float | None, ...] = BAND,
+    rsi: list[float | None] = BAND_RSI,
+) -> Any:
+    """``POST /indicators/compute``: AAPL's benchmark lines, none on the others; MFI on oil; the
+    RSI and its band."""
 
     def compute(body: Any) -> tuple[int, Any]:
         if body["id"] == "mfi":
             return 200, {"time": ["2020-04-17", "2020-04-20"], "outputs": {"mfi": [45.0, mfi]}}
+        if body["id"] == "expr":
+            values = rsi if body["params"]["expression"] == "rsi(14)" else list(band)
+            time = [f"2026-12-{day:02}" for day in range(1, len(values) + 1)]
+            return 200, {"time": time, "outputs": {"value": values}}
+        if body["id"] == "rotation":
+            time = [p["time"] for p in ROTATION_TRAIL]
+            lines = {"strength": [101.0, 102.0], "momentum": [99.0, 100.5]}
+            return 200, {"time": time, "outputs": lines}
         lines = {"auto": [None, 1.1, 1.2], "XLK": [None, 1.1, 1.2], "QQQ": list(qqq)}
         values = lines[body["params"]["benchmark"]] if body["symbol"] == "AAPL" else [None] * 3
         return 200, {"time": [1, 2, 3], "outputs": {body["id"]: values}}
@@ -431,7 +457,10 @@ def _good() -> dict[str, Any]:
             {"bars": [{"time": "2026-12-18", "close": 3500.0}]},
         ),
         "/odds": _odds,
-        "/settings": (200, {"revision": 7, "settings": {"quant": quant}}),
+        "/settings": (
+            200,
+            {"revision": 7, "settings": {"quant": quant, "planner": {"gains_tax_pct": 25.0}}},
+        ),
         "/research": (
             200,
             [
@@ -447,6 +476,17 @@ def _good() -> dict[str, Any]:
         RELATIONS: (200, {"result": relations, "stale": False}),
         RANKING: (200, {"result": ranking, "stale": False}),
         "/indicators/compute": _compute(),
+        "/sectors/rotation": (
+            200,
+            {
+                "points": [
+                    {"symbol": "XLK", "quadrant": "leading", "trail": ROTATION_TRAIL},
+                    {"symbol": SECRET_SYMBOL, "quadrant": None, "trail": []},
+                ],
+                "converted": [SECRET_SYMBOL],
+            },
+        ),
+        "/board": (200, {"rows": _board_rows()}),
         "/symbols": (200, symbols),
         "/relations/factors?symbol=ZTS": _factors(
             "ZTS", "ZTS's return is mostly the market: 60% of it."
@@ -507,6 +547,40 @@ def _good() -> dict[str, Any]:
             {"proposals": [{**split, "ratio": 10.0, "currency": "USD"}], "warnings": []},
         ),
         "/ledger/performance": (200, performance),
+        "/ledger/income": (
+            200,
+            {
+                "losses": {"set_off": True, "carry": True},
+                "securities": [{"symbol": SECRET_NAME, "checked": False}],
+                "years": [
+                    {
+                        "year": 2025,
+                        "net": -SECRET_AMOUNT,
+                        "against_dividends": 100.0,
+                        "carried_in": 0.0,
+                        "taxable": 0.0,
+                        "tax": 0.0,
+                        "carried_out": SECRET_AMOUNT - 100.0,
+                    }
+                ],
+            },
+        ),
+        "/ledger/if-sold": (
+            200,
+            {
+                "value": SECRET_AMOUNT,
+                "fees": 10.0,
+                "tax": 500.0,
+                "after_tax": SECRET_AMOUNT - 510.0,
+                "holdings": [{"account_id": 1, "symbol": SECRET_SYMBOL, "tax": 500.0}],
+            },
+        ),
+        "/ledger/allocation": (200, {"total": SECRET_AMOUNT}),
+        "/ledger/holdings": (
+            200,
+            {"holdings": [{"account_id": 1, "symbol": SECRET_SYMBOL, "units": 5.0}]},
+        ),
+        "/ledger/sale": (200, {"now": {"tax": 500.0}}),
         "/planner/tracked": (200, {"plans": [{"name": SECRET_NAME}]}),
         TRACKED: (
             200,
@@ -583,6 +657,12 @@ def test_every_check_passes_on_good_answers() -> None:
         ("1363 [DEF13]", "the sentences of AAPL, MSFT, JPM"),
         ("1697 [TY10]", "1 tracked plans, 2 balances"),
         ("1701 [TY11]", "5 of 7 methods ran, a spread of 30.00 points"),
+        ("1724 [LK5]", "on 2026-12-11 (101.00, 99.00); your 2 watchlists: 2 of 4 symbols placed"),
+        ("1740 [LK7]", "a plain loop's on 5 days; on 2 of them RSI was between"),
+        ("1756 [LK8]", "3 rows read: 1 hold, 2 with the condition that blocks, 1 of them measured"),
+        ("1756 [LK8]", "in sigma; 1 not read since the update"),
+        ("1733 [RM0]", "the tax years add up, every loss set off or carried once; some securities"),
+        ("1750 [RM1]", "less the fees and the tax; a holding's tax is the simulator's"),
     ],
 )
 def test_a_pass_reports_what_it_read(steps: str, reported: str) -> None:
@@ -599,6 +679,28 @@ def _crisis_first(answers: dict[str, Any]) -> None:
 def _crisis_first_spread(answers: dict[str, Any]) -> None:
     _crisis_first(answers)
     answers["/planner/withdraw/model-risk"][1]["spread"]["lasts"] = 0.2
+
+
+def _board_rows() -> list[dict[str, Any]]:
+    """Two watchers' rows: one holds, one waits for its price; one was stored before LK8."""
+
+    def row(needed: int | None, *conditions: dict[str, Any], **more: Any) -> dict[str, Any]:
+        held = all(c["met"] for c in conditions)
+        return {
+            "symbol": "AAPL", "interval": "1D", "needed": needed, "conditions": list(conditions),
+            "deciding": None if held else 1, "groups": [{"met": held}], **more,
+        }  # fmt: skip
+
+    above = {"met": True, "left": 102.0, "right": 100.0, "gap": -2.0, "sigma": -1.0, "pct": -2.0}
+    below = {"met": False, "left": 0.5, "right": 0.0, "gap": 0.5, "sigma": 1.5, "pct": None}
+    then = {"met": False, "left": None, "right": None, "gap": None, "sigma": None, "pct": None}
+    return [
+        row(0, above),
+        row(1, above, below),
+        row(1, above, then),
+        row(None, above, groups=[]),
+        {"symbol": "AAPL", "interval": "1D", "conditions": [], "groups": []},  # a strategy's
+    ]
 
 
 def _set(key: str, *path: str | int, to: Any) -> Change:
@@ -821,6 +923,71 @@ CASES: list[tuple[str, Change, str, str]] = [
         _set("/planner/withdraw/model-risk", "rows", 0, "lasts", to=1.5),
         "FAIL",
         "0 and 1",
+    ),
+    (
+        "1740 [LK7]",
+        _set("/indicators/compute", to=_compute(band=(None, 1.0, 0.0, 0.0, 0.0, 1.0))),
+        "FAIL",
+        "not the loop's on 2026-12-03",
+    ),
+    (
+        "1740 [LK7]",
+        _set("/indicators/compute", to=_compute(band=(None,), rsi=[None])),
+        "SKIP",
+        "too few daily bars",
+    ),
+    (
+        # The state came from a bar before the days asked for.
+        "1740 [LK7]",
+        _set("/indicators/compute", to=_compute(band=(1.0, 0.0, 0.0, 9.0), rsi=[50, 60, 50, 50])),
+        "PASS",
+        "on 3 days; on 1 of them",
+    ),
+    ("1756 [LK8]", _set("/board", "rows", to=[]), "SKIP", "no watcher's row was read"),
+    ("1756 [LK8]", _set("/board", "rows", 1, "needed", to=0), "FAIL", "needed and groups"),
+    (
+        "1756 [LK8]",
+        _set("/board", "rows", 1, "conditions", 1, "gap", to=-0.5),
+        "FAIL",
+        "on the wrong side",
+    ),
+    ("1756 [LK8]", _set("/board", "rows", 1, "conditions", 1, "gap", to=0.6), "FAIL", "its sides'"),
+    (
+        "1756 [LK8]",
+        _set("/board", "rows", 0, "conditions", 0, "pct", to=-3),
+        "FAIL",
+        "distance's %",
+    ),
+    ("1756 [LK8]", _set("/board", "rows", 0, "deciding", to=0), "FAIL", "holds and a condition"),
+    ("1733 [RM0]", _set("/ledger/income", "securities", to=[]), "SKIP", "traded nothing yet"),
+    ("1733 [RM0]", _set("/ledger/income", "years", 0, "tax", to=5.0), "FAIL", "2025: the tax"),
+    ("1733 [RM0]", _set("/ledger/income", "years", 0, "carried_out", to=1.0), "FAIL", "add up"),
+    ("1750 [RM1]", _set("/ledger/if-sold", "holdings", to=[]), "SKIP", "nothing to sell"),
+    ("1750 [RM1]", _set("/ledger/if-sold", to=(422, {})), "SKIP", "dollar rate"),
+    ("1750 [RM1]", _set("/ledger/if-sold", "after_tax", to=1.0), "FAIL", "less the fees"),
+    ("1750 [RM1]", _set("/ledger/allocation", "total", to=1.0), "FAIL", "Allocation's total"),
+    ("1750 [RM1]", _set("/ledger/sale", "now", "tax", to=1.0), "FAIL", "the simulator's tax"),
+    (
+        "1750 [RM1]",
+        _set("/ledger/if-sold", "holdings", 0, "tax", to=None),
+        "PASS",
+        "1 holdings with a lot of no shekel cost",
+    ),
+    (
+        "1724 [LK5]",
+        _set("/sectors/rotation", "points", 0, "trail", 0, "x", to=101.1),
+        "FAIL",
+        "not the map's point on 2026-12-11",
+    ),
+    ("1724 [LK5]", _set("/sectors/rotation", "points", 0, "trail", to=[]), "SKIP", "too few bars"),
+    (
+        "1724 [LK5]",
+        _set(
+            "/sectors/rotation?watchlist=Mine&normalized=true",
+            to=(200, {"points": [{"quadrant": "lagging"}], "converted": []}),
+        ),
+        "FAIL",
+        "changed a quadrant",
     ),
 ]
 

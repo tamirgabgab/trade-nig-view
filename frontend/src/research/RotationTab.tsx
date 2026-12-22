@@ -3,13 +3,14 @@ import { useEffect, useMemo, useState } from 'react';
 import { errorText } from '../api/client.ts';
 import { useSymbols } from '../api/market.ts';
 import { useRotation, type Basis, type Quadrant, type RotationPoint } from '../api/sectors.ts';
+import { useWatchlists } from '../api/watchlists.ts';
 import { formatDay } from '../components/calendar.ts';
 import { format } from '../components/formatNumber.ts';
 import { sectorColour } from '../components/sectorColour.ts';
 import { LearnLink } from '../components/LearnLink.tsx';
 import { GroupSelect } from './GroupSelect.tsx';
 import styles from './Research.module.css';
-import { RotationChart } from './RotationChart.tsx';
+import { CROWDED, RotationChart } from './RotationChart.tsx';
 import { SectorDot } from './SectorDot.tsx';
 import { Survivorship } from './Survivorship.tsx';
 import { Button } from '../components/Button.tsx';
@@ -22,6 +23,8 @@ const QUADRANT_WORD: Record<Quadrant, string> = {
   lagging: 'Lagging',
   improving: 'Improving',
 };
+/** The start of a set that is one of the user's watchlists (no sector is named so). */
+const WATCHLIST = 'watchlist:';
 /** The player's pace: one position of the trail per step. */
 const STEP_MS = 700;
 
@@ -39,11 +42,11 @@ function at(p: RotationPoint, until: string | null) {
 
 /**
  * Sector rotation (E3, ADR 0068): each sector's ETF against the market, or a group's members
- * against its benchmark, by relative strength and relative momentum, with its recent trail; and
+ * against its benchmark, or a watchlist's symbols against the market (LK5, ADR 0214), by relative strength and relative momentum, with its recent trail; and
  * the same numbers as a table.
  */
 export function RotationTab({ basis, onEtfs }: { basis: Basis; onEtfs: () => void }) {
-  const [group, setGroup] = useState('');
+  const [chosen, setGroup] = useState('');
   const [strength, setStrength] = useState(63);
   const [momentum, setMomentum] = useState(21);
   const [active, setActive] = useState<string | null>(null);
@@ -52,7 +55,19 @@ export function RotationTab({ basis, onEtfs }: { basis: Basis; onEtfs: () => voi
   // an index, so a refetch that adds days leaves it on the same date.
   const [day, setDay] = useState<string | null>(null);
   const [playing, setPlaying] = useState(false);
-  const query = useRotation({ group, strength, momentum, basis });
+  const [normalized, setNormalized] = useState(false);
+  const watchlists = useWatchlists().data ?? [];
+  const list = watchlists.find((w) => chosen === WATCHLIST + w.name);
+  // A list renamed or deleted since it was chosen: the default set again.
+  const group = chosen.startsWith(WATCHLIST) && list === undefined ? '' : chosen;
+  const query = useRotation({
+    group,
+    watchlist: list && { name: list.name, symbols: list.sections.flatMap((s) => s.symbols) },
+    strength,
+    momentum,
+    basis,
+    normalized,
+  });
   const days = useMemo(
     () => [...new Set(query.data?.points.flatMap((p) => p.trail.map((t) => t.time)))].sort(),
     [query.data],
@@ -93,10 +108,11 @@ export function RotationTab({ basis, onEtfs }: { basis: Basis; onEtfs: () => voi
       setPlaying(false);
       setFollowed(null);
     };
-  // The sector ETFs wear their sectors' colours; one group's members share one, so none.
+  // The sector ETFs and a mixed list wear their sectors' colours; a group's members share one.
+  const mixed = group === '' || list !== undefined;
   const symbols = useSymbols().data;
   const sectorOf = (symbol: string) => symbols?.find((s) => s.symbol === symbol)?.sector;
-  const colourOf = group === '' ? (symbol: string) => sectorColour(sectorOf(symbol)) : undefined;
+  const colourOf = mixed ? (symbol: string) => sectorColour(sectorOf(symbol)) : undefined;
   const data = query.data;
   const against = data?.benchmark?.display ?? 'the benchmark';
   const length = (name: string, value: number, values: number[], set: (n: number) => void) => (
@@ -120,9 +136,27 @@ export function RotationTab({ basis, onEtfs }: { basis: Basis; onEtfs: () => voi
   return (
     <>
       <div className={styles.bar}>
-        <GroupSelect label="Set" all="The sector ETFs" value={group} onChange={restart(setGroup)} />
+        <GroupSelect label="Set" all="The sector ETFs" value={group} onChange={restart(setGroup)}>
+          <optgroup label="Watchlists, against SPY">
+            {watchlists.map((w) => (
+              <option key={w.name} value={WATCHLIST + w.name}>
+                {w.name}
+              </option>
+            ))}
+          </optgroup>
+        </GroupSelect>
         {length('Strength over', strength, STRENGTHS, restart(setStrength))}
         {length('Momentum over', momentum, MOMENTUMS, restart(setMomentum))}
+        <label className={styles.field}>
+          <input
+            type="checkbox"
+            checked={normalized}
+            onChange={(event) => {
+              setNormalized(event.target.checked);
+            }}
+          />
+          In each symbol&apos;s own moves
+        </label>
       </div>
       <div className={styles.page}>
         {query.isError && (
@@ -229,7 +263,7 @@ export function RotationTab({ basis, onEtfs }: { basis: Basis; onEtfs: () => voi
                               follow(p.symbol);
                             }}
                           >
-                            {group === '' && <SectorDot sector={sectorOf(p.symbol)} />}
+                            {mixed && <SectorDot sector={sectorOf(p.symbol)} />}
                             {p.display}
                           </button>
                         </th>
@@ -239,7 +273,9 @@ export function RotationTab({ basis, onEtfs }: { basis: Basis; onEtfs: () => voi
                           {now === null
                             ? 'not there yet'
                             : now.quadrant === null
-                              ? 'not enough bars'
+                              ? p.stopped === null
+                                ? 'not enough bars'
+                                : `no bars since ${formatDay(p.stopped)}`
                               : QUADRANT_WORD[now.quadrant]}
                         </td>
                       </tr>
@@ -255,11 +291,18 @@ export function RotationTab({ basis, onEtfs }: { basis: Basis; onEtfs: () => voi
                 : ''}
               : relative strength is the price over the benchmark&apos;s, against its own average of{' '}
               {data.strength} sessions; relative momentum is that strength against its own average
-              of {data.momentum}. Both are 100 on their average. A trail is the last {data.trail}{' '}
-              positions, {data.step} sessions apart; Play runs it from its first, and a
-              symbol&apos;s name follows it. ChartLab&apos;s own formula, not the published Relative
-              Rotation Graph&apos;s. Explained in{' '}
-              <LearnLink target="sector-rotation">Sector rotation</LearnLink>.
+              of {data.momentum}. Both are 100 on their average.{' '}
+              {data.normalized &&
+                "A distance from 100 is counted in the symbol's own typical one-day moves against it: 102 is two of them above. The quadrants are the same either way. "}
+              {data.converted.length > 0 &&
+                `${data.converted.join(', ')}: taken to dollars, so the move holds the exchange rate's too. `}
+              A trail is the last {data.trail} positions, {data.step} sessions apart; Play runs it
+              from its first, and a symbol&apos;s name follows it
+              {data.points.length > CROWDED
+                ? ` (with more than ${String(CROWDED)} symbols, a trail shows for the one pointed at or followed)`
+                : ''}
+              . ChartLab&apos;s own formula, not the published Relative Rotation Graph&apos;s.
+              Explained in <LearnLink target="sector-rotation">Sector rotation</LearnLink>.
             </p>
           </>
         )}

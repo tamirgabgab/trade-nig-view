@@ -119,6 +119,21 @@ def test_every_daily_series_downloads_by_itself_and_quotes_only_read(online: Tes
     assert aapl["state"] == "idle"
 
 
+def test_a_watchlists_map_computes_its_pairs_from_the_cached_legs(online: TestClient) -> None:
+    """LK5's review: the queue holds no pair and no synthetic symbol, so one asked of it would be
+    "still downloading" for ever."""
+    wait_for(
+        lambda body: all(r["daily"] is not None for r in body["rows"]), online, "/api/backfill"
+    )
+    pair = online.post("/api/synthetic/pairs", json={"a": "AAPL", "b": "MSFT", "op": "ratio"})
+    symbols = ["AAPL", pair.json()["symbol"]]
+    lists = {"revision": 0, "sections": [{"title": "S", "symbols": symbols}]}
+    assert online.put("/api/watchlists/Mine", json=lists).status_code == 200
+    body = online.get("/api/sectors/rotation", params={"watchlist": "Mine"}).json()
+    assert [p["symbol"] for p in body["points"]] == symbols
+    assert (body["missing"], body["failed"]) == ([], [])
+
+
 def test_start_mark_and_pause(online: TestClient) -> None:
     marked = online.post("/api/backfill/minute", json={"symbol": "aapl", "marked": True}).json()
     aapl = next(r for r in marked["rows"] if r["symbol"] == "AAPL")

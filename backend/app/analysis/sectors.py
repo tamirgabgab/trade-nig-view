@@ -75,6 +75,23 @@ improving (:math:`X < 100, Y \ge 100`). :math:`X` is defined from bar :math:`n-1
 from bar :math:`n+m-2`. This is ChartLab's own formula, not the published Relative Rotation
 Graph's, which is proprietary.
 
+**Normalised** (LK5, ADR 0214; off by default): a quiet ETF and a wild stock on one map stand at
+distances that say more about their volatility than about their lead. The switch measures each
+distance from 100 in the symbol's own typical moves, with :math:`\sigma_t` the population standard
+deviation of the last :math:`n` log returns of :math:`R`, in percent:
+
+.. math::
+
+    \sigma_t = 100 \cdot \mathrm{std}_n\big(\ln(R_t / R_{t-1})\big), \qquad
+    X'_t = 100 + \frac{X_t - 100}{\sigma_t}, \qquad
+    Y'_t = 100 + \frac{Y_t - 100}{\sigma_t}
+
+102 is two of the pair's typical one-bar moves above its average. Both distances are divided by
+the same positive number, so a point slides along its own ray from the centre: its quadrant and its
+direction are unchanged. :math:`X'` is defined from bar :math:`n` (the first full window of
+returns), :math:`Y'` from :math:`\max(n, n+m-2)`; both are NaN where :math:`R` had the same return
+on every bar of the window (:math:`\sigma_t = 0`, to rounding).
+
 **Breadth** of a group of members on one calendar (``breadth_above``, ``advance_decline``), on
 their closes :math:`C_{i,t}` (the price, as "above its 200-day average" is defined):
 
@@ -106,7 +123,8 @@ from typing import Literal
 import numpy as np
 from numpy.lib.stride_tricks import sliding_window_view
 
-from app.indicators.core import ema, sma
+from app.indicators.core import FLAT as STILL
+from app.indicators.core import ema, sma, stdev
 from app.models.bars import FloatArray, IntArray
 
 Period = Literal["1W", "1M", "3M", "YTD", "1Y", "3Y"]
@@ -124,6 +142,8 @@ NO_SPREAD = 1e-18
 """A window's returns have no spread when their sum of squares about the mean is within this of
 their plain sum of squares (a billionth, squared): equal returns bar after bar leave only the
 rounding of the mean, and a correlation of that is noise."""
+#: Window values per block of ``rolling_correlation`` (bounds its temporaries to a few MB).
+_BLOCK = 1 << 20
 STRENGTH_LENGTH, MOMENTUM_LENGTH = 63, 21
 """The rotation's two averages by default: a quarter of sessions, and a month."""
 Quadrant = Literal["leading", "weakening", "lagging", "improving"]
@@ -260,14 +280,19 @@ def rolling_correlation(a: FloatArray, b: FloatArray, window: int) -> FloatArray
     out = np.full(len(a), np.nan)
     if window < 2 or len(a) < window:  # noqa: PLR2004
         return out
-    wa, wb = sliding_window_view(a, window), sliding_window_view(b, window)
-    ca = wa - wa.mean(axis=1, keepdims=True)
-    cb = wb - wb.mean(axis=1, keepdims=True)
-    saa, sbb = (ca * ca).sum(axis=1), (cb * cb).sum(axis=1)
-    moved = (saa > NO_SPREAD * (wa * wa).sum(axis=1)) & (sbb > NO_SPREAD * (wb * wb).sum(axis=1))
-    rho = np.full(len(saa), np.nan)
-    np.divide((ca * cb).sum(axis=1), np.sqrt(saa * sbb), out=rho, where=moved)
-    out[window - 1 :] = np.clip(rho, -1.0, 1.0)
+    all_a, all_b = sliding_window_view(a, window), sliding_window_view(b, window)
+    rows = max(1, _BLOCK // window)  # a long intraday chart: N x n values at once is gigabytes
+    for lo in range(0, len(all_a), rows):
+        wa, wb = all_a[lo : lo + rows], all_b[lo : lo + rows]
+        ca = wa - wa.mean(axis=1, keepdims=True)
+        cb = wb - wb.mean(axis=1, keepdims=True)
+        saa, sbb = (ca * ca).sum(axis=1), (cb * cb).sum(axis=1)
+        moved = (saa > NO_SPREAD * (wa * wa).sum(axis=1)) & (
+            sbb > NO_SPREAD * (wb * wb).sum(axis=1)
+        )
+        rho = np.full(len(saa), np.nan)
+        np.divide((ca * cb).sum(axis=1), np.sqrt(saa * sbb), out=rho, where=moved)
+        out[window - 1 + lo : window - 1 + lo + len(rho)] = np.clip(rho, -1.0, 1.0)
     return out
 
 
@@ -279,14 +304,20 @@ def rotation(
     benchmark: FloatArray,
     strength: int = STRENGTH_LENGTH,
     momentum: int = MOMENTUM_LENGTH,
+    normalized: bool = False,
 ) -> tuple[FloatArray, FloatArray]:
     """(:math:`X`, :math:`Y`) of two aligned series: the relative strength and the relative
-    momentum, both around 100. NaN during each one's warm-up and where a price is not positive."""
+    momentum, both around 100; ``normalized``, their distances from it in the pair's own typical
+    moves. NaN during each one's warm-up and where a price is not positive."""
     ok = (price > 0) & (benchmark > 0)
     relative = np.full(len(price), np.nan)
     np.divide(price, benchmark, out=relative, where=ok)
     x = 100.0 * relative / ema(relative, strength)
     y = 100.0 * x / ema(x, momentum)
+    if normalized:
+        sigma = 100.0 * stdev(log_returns(relative), strength)
+        sigma[sigma <= 100.0 * STILL] = np.nan
+        x, y = 100.0 + (x - 100.0) / sigma, 100.0 + (y - 100.0) / sigma
     return x, y
 
 

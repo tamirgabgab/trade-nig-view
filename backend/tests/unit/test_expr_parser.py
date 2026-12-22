@@ -15,11 +15,13 @@ from app.analysis.expr import (
     Logic,
     Num,
     Output,
+    Then,
     Unary,
     parse,
     text_of,
 )
-from app.analysis.expr_eval import compile_expression
+from app.analysis.expr_eval import FUNCTIONS, NAMES, compile_expression
+from app.indicators.catalog import CATALOG
 from app.models.bars import Interval
 
 USER = (
@@ -45,6 +47,15 @@ USER = (
         'ma(20, ma_type="ema") >= lag(close, 1)',
         "x and (y and z)",
         "not not x",
+        "a then b within 5",
+        "a then b within 5 then c within 10",
+        "a then (b then c within 10) within 5",
+        "(a then b within 5) and c",
+        "not (a then b within 5) or c",
+        "a or b then not c within 3",
+        "a then within(b, 3) within (-5)",
+        "count(a then b within 5, 20) >= 2",
+        "if(a > b, a, b)",
         "a / b * c / d",
     ],
 )
@@ -70,6 +81,11 @@ def test_precedence_and_associativity() -> None:
     tree = parse("a and b and c")
     assert isinstance(tree, Logic)
     assert len(tree.args) == 3  # one node: chains add no depth
+    tree = parse("a or b then c within 5 then d within 9")
+    assert isinstance(tree, Then)  # left to right, below every other operator
+    assert isinstance(tree.a, Then)
+    assert isinstance(tree.a.a, Logic)
+    assert (tree.a.n, tree.n) == (Num(5, 22), Num(9, 38))
     tree = parse("bb(20, 2).upper")
     assert isinstance(tree, Output)
     assert isinstance(tree.base, Call)
@@ -94,6 +110,13 @@ def test_precedence_and_associativity() -> None:
         ("and close", 1, "needs a value before it"),
         ("$", 2, "name must follow $"),
         ("close \u00d7 2", 7, "unexpected character"),
+        ("then b within 5", 1, "needs a value before it"),
+        ("a then b", 9, "expected 'within' and a number of bars, found the end"),
+        ("a then b and c", 15, "expected 'within'"),
+        ("a then b within", 16, "expected a value, found the end"),
+        ("a then b within 5 and c", 19, "put the sequence in parentheses"),
+        ("a then b within 5 > 3", 19, "put the sequence in parentheses"),
+        ("a within 5", 3, "unexpected 'within'"),
     ],
 )
 def test_errors_name_their_column(text: str, column: int, says: str) -> None:
@@ -137,6 +160,24 @@ def test_errors_name_their_column(text: str, column: int, says: str) -> None:
         ('"text" > 1', "a text value goes only into"),
         ("mean(mean(close, 200), 60)", "the windows add up to 258 bars"),
         ("rising(close, 3, x=1)", "takes its values by position"),
+        ("close then open > 1 within 5", "'then' needs a true/false"),
+        ("close > 1 then open within 5", "'then' needs a true/false"),
+        ("close > 1 then open > 1 within 0", "within's bars must be 1 to 250"),
+        ("close > 1 then open > 1 within 2.5", "whole number"),
+        ("close > 1 then open > 1 within 200 then close > 2 within 51", "add up to 251 bars"),
+        ("within(close, 5)", "within needs a true/false"),
+        ("within(close > 1)", "within takes 2 values, got 1"),
+        ("count(close > 1, 251)", "count's bars must be 1 to 250"),
+        ("bars_since(close)", "bars_since needs a true/false"),
+        ("bars_since(close > 1, 5, 6)", "bars_since takes 1 to 2 values, got 3"),
+        ("bars_since(close > mean(close, 153))", "add up to 251 bars"),
+        ("percentile_rank(close > 1, 5)", "percentile_rank needs a number"),
+        ("percentile_rank(change(close, 1), 250)", "add up to 251 bars"),
+        ("if(close, 1, 2)", "if needs a true/false"),
+        ("if(close > 1, 1, close > 2)", "both be numbers or both true/false"),
+        ("if(close > 1, 1)", "if takes 3 values, got 2"),
+        ("clip(close, 5, 3)", "lowest value is above its highest"),
+        ("then(close, 1)", "needs a value before it"),
     ],
 )
 def test_the_checks_say_what_is_allowed(text: str, says: str) -> None:
@@ -152,6 +193,38 @@ def test_the_users_line_compiles_with_its_lookback() -> None:
     assert c.indicators == ("sma",)
     assert compile_expression("mean(rsi(14), 50)", Interval.D1).lookback == 15 + 49
     assert compile_expression("hour >= 10 and minute == 30", Interval.MIN5).kind == "bool"
+
+
+def test_the_lookback_of_a_sequence_and_an_events_window() -> None:
+    """``bars_since`` alone looks 100 bars back; the first side of ``then`` is read n bars back
+    from the second."""
+    for text, kind, lookback in (
+        ("bars_since(close > 1)", "number", 100),
+        ("bars_since(close > lag(close, 1), 20)", "number", 21),
+        ("within(rsi(14) < 30, 5)", "bool", 15 + 4),
+        ("rsi(14) < 30 then close > sma(20) within 5", "bool", 20),
+        ("rsi(14) < 30 then close > sma(20) within 10", "bool", 25),
+        ("close > 1 then close > 2 within 5 then close > 3 within 10", "bool", 16),
+        ("percentile_rank(atr(14), 250)", "number", None),
+    ):
+        c = compile_expression(text, Interval.D1)
+        assert (c.kind, c.text) == (kind, text)
+        assert lookback is None or c.lookback == lookback, text
+
+
+def test_a_choice_and_a_clip_of_prices_are_a_price() -> None:
+    for text, price in (
+        ("if(close > sma(200), sma(20), sma(50))", True),
+        ("clip(close, sma(20), sma(50))", True),
+        ("if(close > sma(200), sma(20), 1)", False),
+        ("sign(close)", False),
+    ):
+        assert compile_expression(text, Interval.D1).price is price, text
+
+
+def test_no_function_or_name_hides_an_indicator() -> None:
+    """Both are read before the catalog: a shared name would change what a saved text means."""
+    assert not {*FUNCTIONS, *NAMES} & set(CATALOG)
 
 
 def test_the_limits() -> None:
@@ -170,6 +243,8 @@ def test_the_limits() -> None:
         parse("not " * 30 + "x")
     with pytest.raises(ExpressionError, match="levels"):
         parse(" + ".join(["x"] * 25))  # a left-associative chain deepens the tree
+    with pytest.raises(ExpressionError, match="levels"):
+        parse("x" + " then x within 2" * 25)
 
 
 def test_saved_expressions_expand_and_cycles_are_refused() -> None:

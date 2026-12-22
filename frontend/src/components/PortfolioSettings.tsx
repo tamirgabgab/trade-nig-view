@@ -1,13 +1,11 @@
 import {
   ABOVE,
   PORTFOLIO_RANGES,
-  TAX_BASES,
   type PortfolioSettings as Knobs,
 } from '../store/portfolioSettings.ts';
 import { useSettingsStore } from '../store/settingsStore.ts';
 import panel from './IndicatorSettingsPanel.module.css';
 import { NumberField } from './NumberField.tsx';
-import { SettingChoice } from './SettingChoice.tsx';
 import styles from './SettingsDialog.module.css';
 
 type Numeric = keyof typeof PORTFOLIO_RANGES;
@@ -32,8 +30,7 @@ function bounds(key: Numeric) {
 
 /**
  * Settings › Portfolio (XY14 and XY15, ADR 0194): the rebalancing plan's smallest trade and
- * largest fee share, how a sale's gain is taxed (by the law or nominal), the VaR's level, and the
- * Risk tab's warnings. An account's fee and tax exemption are its own (Fees & tax on the page).
+ * largest fee share, the VaR's level, and the Risk tab's warnings (the tax is Settings › Tax's). An account's fee and tax exemption are its own (Fees & tax on the page).
  */
 export function PortfolioSettings() {
   const p = useSettingsStore((s) => s.portfolio);
@@ -55,24 +52,10 @@ export function PortfolioSettings() {
     <>
       <fieldset className={styles.group}>
         <legend className={panel.label}>Rebalancing plan</legend>
-        <div className={styles.fields}>
-          {PLAN.map(field)}
-          <SettingChoice
-            id="settings-tax-base"
-            label="Capital gain"
-            value={p.tax_base}
-            all={TAX_BASES.map(([id]) => id)}
-            names={Object.fromEntries(TAX_BASES)}
-            long
-            onChange={(tax_base) => {
-              set({ portfolio: { ...p, tax_base } });
-            }}
-          />
-        </div>
+        <div className={styles.fields}>{PLAN.map(field)}</div>
         <p className={styles.hint}>
           A planned trade below the smallest, or whose fee is a larger share of it, is not listed.
-          By the law, a shekel holding&apos;s cost is indexed by the CPI and a dollar holding&apos;s
-          by the dollar; the tax by year uses the same base.
+          Its tax is by Settings › Tax.
         </p>
       </fieldset>
       <fieldset className={styles.group}>

@@ -294,6 +294,8 @@ export interface RotationPoint extends Named {
   quadrant: Quadrant | null;
   /** Oldest first, ending at the last bar. */
   trail: { time: string; x: number; y: number }[];
+  /** Its last day, when that is long before the benchmark's: no place on the map. */
+  stopped: string | null;
 }
 
 export interface Rotation {
@@ -306,6 +308,10 @@ export interface Rotation {
   /** Points of a full trail. */
   trail: number;
   points: RotationPoint[];
+  /** Distances from 100 are in each symbol's own typical one-day moves (LK5). */
+  normalized: boolean;
+  /** Symbols in another currency, by display name: taken to dollars. */
+  converted: string[];
   survivorship: boolean;
   missing: string[];
   failed: string[];
@@ -339,8 +345,11 @@ export function parseRotation(body: unknown): Rotation {
               y: numOrNull(p['y']) ?? Number.NaN,
             }))
           : [],
+        stopped: textOrNull(point('stopped')),
       };
     }),
+    normalized: field('normalized') === true,
+    converted: strings(field('converted')),
     survivorship: field('survivorship') === true,
     missing: strings(field('missing')),
     failed: strings(field('failed')),
@@ -350,21 +359,27 @@ export function parseRotation(body: unknown): Rotation {
 export interface RotationQuery {
   /** '' for the sector ETFs against the market; else a group's members against its benchmark. */
   group: string;
+  /** One of the user's lists against the market, instead of a group (LK5). */
+  watchlist: { name: string; symbols: readonly string[] } | undefined;
+  normalized: boolean;
   strength: number;
   momentum: number;
   basis: Basis;
 }
 
-export function useRotation({ group, strength, momentum, basis }: RotationQuery) {
+export function useRotation(query: RotationQuery) {
+  const { group, watchlist, strength, momentum, basis, normalized } = query;
   return useQuery({
-    queryKey: ['sectors', 'rotation', group, strength, momentum, basis],
+    queryKey: ['sectors', 'rotation', query], // a list's symbols are in it: an edit asks again
     queryFn: ({ signal }) => {
       const params = new URLSearchParams({
         strength: String(strength),
         momentum: String(momentum),
         basis,
       });
-      if (group !== '') params.set('group', group);
+      if (normalized) params.set('normalized', 'true');
+      if (watchlist !== undefined) params.set('watchlist', watchlist.name);
+      else if (group !== '') params.set('group', group);
       return apiGet(`/sectors/rotation?${params.toString()}`, parseRotation, { signal });
     },
     placeholderData: keepPreviousData,

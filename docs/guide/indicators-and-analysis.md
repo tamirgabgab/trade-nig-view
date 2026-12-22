@@ -164,6 +164,9 @@ weeks.
   the whole Bollinger Bands fit inside it (a quiet stretch).
 - [Supertrend](learn:supertrend): a trailing stop line a multiple of the ATR from the price, green below it in an
   up trend and red above it in a down trend.
+- [Chandelier Exit](learn:chandelier-exit): a trailing stop 3 ATR (22) from the highest or lowest close, green
+  under the bars while long and red over them while short, with Buy and Sell where it flips; alerts read its
+  direction (1, −1).
 - [Parabolic SAR](learn:parabolic-sar): a trailing stop drawn as dots, under the bars in an up trend and over them
   in a down trend, that flips to the other side when the price crosses it.
 - [Ichimoku Cloud](learn:ichimoku): the Conversion and Base lines (midpoints of the last 9 and 26 bars' ranges), the
@@ -179,6 +182,8 @@ moves went one way, or how a fast average sits against a slow one. Its levels (R
 the oscillator, not of the price.
 
 - [RSI](learn:rsi), [Stochastic](learn:stochastic), [MACD](learn:macd).
+- [Stochastic RSI](learn:stochastic-rsi): the Stochastic of the RSI, where the RSI sits in its own range of the
+  last 14 bars, 0 to 100 (K and D, levels 80 and 20).
 - [ADX / DMI](learn:adx): how strong the trend is (ADX, under 20 none, over 25 one), and which side leads (+DI
   against -DI).
 - [CCI](learn:cci): how far the price is from its average in mean deviations (±100 the usual band), with its
@@ -192,6 +197,21 @@ the oscillator, not of the price.
   pages, and their limits).
 - [Variance Ratio and Hurst Exponent](learn:market-regime): whether the returns have trended or mean-reverted, with
   a significance test; the Regime tab (below) is their long form.
+- [Vortex Indicator](learn:vortex): the highs' reach above the earlier lows (VI+) against the lows' reach below
+  the earlier highs (VI−), each as a share of the true range; VI+ above VI− is an up trend.
+- [Efficiency Ratio](learn:efficiency-ratio): the net move of the last 10 bars over the path walked, 0 (no
+  progress) to 1 (a straight line), with no direction; KAMA's ratio on its own.
+- [Chande Momentum Oscillator](learn:chande-momentum): the gains less the losses of the last 9 bars over their
+  sum, −100 to +100 (Chande's ±50 levels).
+- [Ultimate Oscillator](learn:ultimate-oscillator): buying pressure over the true range on 7, 14 and 28 bars,
+  weighted 4, 2 and 1, 0 to 100 (levels 70 and 30).
+- [TRIX](learn:trix): the change of a triple EMA (18) of the log close, about basis points a bar, around 0.
+- [Know Sure Thing](learn:kst): four smoothed rates of change (10 to 30 bars) weighted 1 to 4, with a signal line.
+- [Coppock Curve](learn:coppock): a WMA of a 14- and an 11-bar rate of change, built for monthly bars.
+- [Rolling Autocorrelation](learn:rolling-autocorrelation): whether a bar's move carried into the next one over the
+  last 63 bars (above 0) or reversed (below 0), with the dashed 95 % band of pure noise.
+- [Rolling Sharpe Ratio](learn:rolling-sharpe): the last 63 bars' average return for each unit of its noise, a year,
+  over a risk-free rate you set (0 by default). Very noisy on short windows.
 - [Forecast: P(up)](learn:forecast-probability): the chance, estimated from the past, that the close is higher in
   a few bars.
 
@@ -205,6 +225,18 @@ why it can be estimated and, roughly, forecast, while the direction cannot.
   volatility in %, and where the latest sits among its last 252 values (a year of daily bars).
 - [VaR Bands](learn:value-at-risk): the range the next close stays within at 90, 95 and 99 %, by the past, with a
   mark where a close broke out.
+- [Squeeze Momentum](learn:squeeze): Bollinger Bands (20, 2.0) inside the Keltner Channel (20, 1.5) mark a quiet
+  market, with a momentum histogram and a dot on the zero line: red when the squeeze is on, green when it is off,
+  blue when mixed. Alerts read its state (1, 0, −1). A BB multiplier of 1.5 gives LazyBear's script's values.
+- [Rolling Skewness](learn:rolling-skewness): below 0 the falls of the last 63 bars were sharper than the rises, above
+  0 the rises.
+- [Rolling Kurtosis](learn:rolling-kurtosis): how much of the volatility came from a few large bars; 0 is a normal
+  distribution's.
+- [Volatility of Volatility](learn:volatility-of-volatility): how unsteady the 21-bar volatility was over the last 63
+  bars, in % of its average.
+- [Drawdown from the Peak](learn:drawdown): how far the close is under its highest close of the last 252 bars, in %.
+- [Choppiness Index](learn:choppiness): the true ranges of the last 14 bars against their high-low span, near 100
+  choppy and near 0 trending, with levels at 61.8 and 38.2; no direction.
 
 ### Volume
 
@@ -212,8 +244,15 @@ How much traded, and on which side. Volume confirms or questions a move; it does
 
 - [OBV](learn:obv): volume added on up bars and taken away on down bars.
 - [MFI](learn:mfi): an RSI of the typical price weighted by volume, 0 to 100.
-- On a symbol without volume (an index, a currency pair), an indicator that reads volume has no values, and its
-  legend says "No volume on SPX: MFI reads volume" (OBV and Volume SMA keep drawing their line at 0, as before).
+- [Accumulation/Distribution](learn:accdist): volume weighted by where each close sits in its bar's range, added
+  up; [Chaikin Money Flow](learn:cmf) is the same over the last 20 bars as a share of their volume (−1 to +1), and
+  the [Chaikin Oscillator](learn:chaikin-oscillator) is the A/D line's fast average minus its slow one.
+- [Elder Force Index](learn:efi): an average of each bar's price change times its volume.
+- [Klinger Oscillator](learn:klinger): volume signed by the typical price's direction, a fast average minus a slow
+  one, with its signal line.
+- On a symbol without volume (an index, a currency pair), an indicator that reads volume says so in its legend:
+  "No volume on SPX: MFI reads volume". MFI and CMF have no values there; OBV, A/D, the Chaikin Oscillator, the
+  Force Index, Klinger and Volume SMA draw their line at 0.
 - [VWAP](learn:vwap): the day's volume-weighted average price (intraday bars only).
 - [Anchored VWAP](learn:avwap): the volume-weighted average price since a bar you choose, placed with the drawing
   toolbar's Anchored VWAP tool.
@@ -248,6 +287,9 @@ benchmark has no bar the value is empty, never a guess.
 - [Correlation](learn:corr-vs): how closely the two move together, from -1 to 1.
 - [Relative Strength](learn:rel-strength): the price over the benchmark's, rising while the symbol does better;
   or its change over the last 63 bars.
+- [Rotation](learn:relative-rotation): how strong the symbol is against the benchmark and whether that strength is
+  growing, both around 100, with the quadrant as a number in the legend (1 leading, 2 weakening, 3 lagging,
+  4 improving) that an alert can read.
 
 Other learn pages explain the ideas behind them: [Bars and sessions](learn:bars-and-sessions),
 [Adjusted prices](learn:adjusted-prices), [Look-ahead and replay](learn:lookahead-and-replay),

@@ -5,7 +5,7 @@ looked up in fixed tables (``app.analysis.expr_eval``).
 
 **Grammar** (lowest precedence first; ``and`` and ``or`` take any number of operands)::
 
-    expr    := or
+    expr    := or ("then" or "within" postfix)*
     or      := and ("or" and)*
     and     := not ("and" not)*
     not     := "not" not | compare
@@ -19,6 +19,11 @@ looked up in fixed tables (``app.analysis.expr_eval``).
              | "(" expr ")"
     args    := arg ("," arg)*
     arg     := NAME "=" atom-or-unary | expr
+
+``a then b within n`` (LK6) binds loosest and chains left to right: ``a then b within 5 then c
+within 10`` is ``(a then b within 5) then c within 10``. To go on with ``and`` or a comparison after
+it, put it in parentheses. ``within(c, n)`` is a function; the word after ``then``'s ``b`` is this
+one's.
 
 ``$name`` is a saved expression, replaced by its own tree when the text is parsed (a cycle is
 refused). A comparison does not chain (``a < b < c`` is an error: write ``a < b and b < c``).
@@ -39,12 +44,14 @@ from http import HTTPStatus
 from app.errors import ChartLabError
 
 MAX_LENGTH = 500
+#: The size of a weight in a score (LK7), in the text and in a rule's group.
+MAX_WEIGHT = 1000.0
 MAX_DEPTH = 20
 MAX_NODES = 200
 MAX_STRING = 32
 
 COMPARISONS = ("<=", ">=", "==", "!=", "<", ">")
-KEYWORDS = frozenset({"and", "or", "not", "true", "false"})
+KEYWORDS = frozenset({"and", "or", "not", "true", "false", "then"})
 _SYMBOLS = (
     "**",
     "<=",
@@ -146,7 +153,15 @@ class Logic:
     col: int
 
 
-Node = Num | Bool | Str | Name | Call | Output | Unary | Binary | Logic
+@dataclass(frozen=True, slots=True)
+class Then:
+    a: Node
+    b: Node
+    n: Node  # the bars after ``within``
+    col: int
+
+
+Node = Num | Bool | Str | Name | Call | Output | Unary | Binary | Logic | Then
 
 # ------------------------------------------------------------------------------------ the tokens
 
@@ -288,9 +303,32 @@ class _Parser:
     def expr(self) -> Node:
         col = self.tok.col
         self.deeper(col)
-        node = self.logic("or", self.and_)
-        self.depth -= 1
+        node = self.or_()
+        added = 0  # a left-associative chain deepens the tree by one a link
+        while self.is_word("then"):
+            t = self.take()
+            self.deeper(t.col)
+            added += 1
+            b = self.or_()
+            if not self.is_word("within"):
+                raise ExpressionError(
+                    self.tok.col,
+                    f"expected 'within' and a number of bars, found {self._shown()}: "
+                    "a then b within 5",
+                )
+            self.take()
+            n = self.postfix()
+            self.count(t.col)
+            node = Then(node, b, n, t.col)
+            if self.is_word("and") or self.is_word("or") or self.is_sym(*COMPARISONS):
+                raise ExpressionError(
+                    self.tok.col, "put the sequence in parentheses: (a then b within 5) and c"
+                )
+        self.depth -= added + 1
         return node
+
+    def or_(self) -> Node:
+        return self.logic("or", self.and_)
 
     def logic(self, word: str, part: Callable[[], Node]) -> Node:
         col = self.tok.col
@@ -493,8 +531,8 @@ def parse(text: str, saved: Saved | None = None) -> Node:
 
 # ------------------------------------------------------------------------- the canonical text
 
-_PRECEDENCE = {"or": 1, "and": 2, "not": 3, **dict.fromkeys(COMPARISONS, 4), "+": 5, "-": 5,
-               "*": 6, "/": 6, "neg": 7, "**": 8}  # fmt: skip
+_PRECEDENCE = {"then": 0, "or": 1, "and": 2, "not": 3, **dict.fromkeys(COMPARISONS, 4),
+               "+": 5, "-": 5, "*": 6, "/": 6, "neg": 7, "**": 8}  # fmt: skip
 _ATOM = 9
 _EXACT = 1e15  # below it a whole float prints as its integer exactly
 
@@ -503,8 +541,10 @@ def _number(v: float) -> str:
     return str(int(v)) if v.is_integer() and abs(v) < _EXACT else repr(v)
 
 
-def _level(node: Node) -> int:
+def _level(node: Node) -> int:  # noqa: PLR0911 - one return a node kind
     match node:
+        case Then():
+            return _PRECEDENCE["then"]
         case Logic(op=op):
             return _PRECEDENCE[op]
         case Unary(op="not"):
@@ -545,6 +585,9 @@ def text_of(node: Node) -> str:  # noqa: PLR0911 - one return a node kind
             return f"not {wrap(x, _PRECEDENCE['not'])}"
         case Unary(x=x):
             return f"-{wrap(x, _PRECEDENCE['neg'] + 1)}"
+        case Then(a=a, b=b, n=n):
+            later = wrap(b, _PRECEDENCE["or"])
+            return f"{text_of(a)} then {later} within {wrap(n, _ATOM)}"
         case Logic(op=op, args=args):
             return f" {op} ".join(wrap(a, _PRECEDENCE[op] + 1) for a in args)
         case Binary(op="**", a=a, b=b):

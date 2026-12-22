@@ -5,6 +5,7 @@ from __future__ import annotations
 
 import math
 from collections import defaultdict
+from collections.abc import Sequence
 from datetime import date, timedelta
 
 import numpy as np
@@ -16,7 +17,7 @@ from app.ledger import allocation as alloc
 from app.ledger import book
 from app.ledger import performance as perf
 from app.ledger.book import Currency, Kind, Txn, normalize
-from app.ledger.tax import Indexes
+from app.ledger.tax import Indexes, Taxed
 from app.planner.capital_gains import taxable
 from app.planner.deposits import day_number
 from app.planner.inflation import CpiPath
@@ -60,7 +61,25 @@ def _lots(account: int, symbol: str, *lots: tuple[int, float, float]) -> book.Ho
     )
 
 
-RULES = alloc.Rules(0.0, 1.0, 0.25, Indexes(lambda _: 1.0, None, "nominal"))
+NOMINAL = Indexes(lambda _: 1.0, None, "nominal")
+
+
+def _rules(
+    min_trade: float = 0.0,
+    max_fee_share: float = 1.0,
+    indexes: Indexes = NOMINAL,
+    earlier: float = 0.0,
+) -> alloc.Rules:
+    """The rules at 25%, in a year that already realized ``earlier``."""
+    year = Taxed([(TODAY, earlier, False)], [], [], None, 0.25, 0.25)
+
+    def added(pieces: Sequence[alloc.SoldPiece]) -> float:
+        return year.added(TODAY.year, [(TODAY, v, False) for _, v in pieces]).tax
+
+    return alloc.Rules(min_trade, max_fee_share, indexes, added)
+
+
+RULES = _rules()
 
 
 def _plan(
@@ -144,7 +163,7 @@ def test_by_the_law_a_shekel_lot_is_indexed_by_the_cpi() -> None:
     lots = {(1, "A"): _lots(1, "A", (400, 100, 500))}
     buy, sale = day_number(TODAY - timedelta(days=400)), day_number(TODAY)
     cpi = CpiPath(np.array([buy, sale]), np.array([100.0, 110.0]))
-    rules = alloc.Rules(0.0, 1.0, 0.25, Indexes(lambda _: 1.0, cpi, "law"))
+    rules = _rules(indexes=Indexes(lambda _: 1.0, cpi, "law"))
     p = _plan([*held, _cash(1, 0)], {"A": 0.4, alloc.CASH: 0.6}, lots=lots, rules=rules)
     (sale_trade,) = p.trades
     assert sale_trade.taxable == pytest.approx(600 - 330)
@@ -159,9 +178,26 @@ def test_a_loss_pays_no_tax_and_nets_against_the_accounts_gains() -> None:
     p = _plan(held, {"A": 0.25, "B": 0.25, alloc.CASH: 0.5}, lots=lots)
     sales = {t.symbol: t for t in p.trades}
     assert sales["A"].taxable == pytest.approx(-500)
-    assert sales["A"].tax == 0
     assert sales["B"].taxable == pytest.approx(250)
+    assert sales["A"].tax + sales["B"].tax == 0
     assert p.tax_by_account[1] == 0  # -500 + 250 < 0
+
+
+def test_a_sales_tax_counts_what_the_year_already_realized() -> None:
+    """A gain of 250 after a loss of 200 in the year owes 25% of 50; after a gain, all of it. A
+    loss after a gain of 1,000 saves its 25%, and the saving is never cash to spend."""
+    held = [_pos(1, "A", 100, 10), _cash(1, 0)]
+    gain, loss = ({(1, "A"): _lots(1, "A", (100, 100, cost))} for cost in (500, 2000))
+
+    def sold(lots: dict[tuple[int, str], book.Holding], earlier: float) -> alloc.Plan:
+        targets = {"A": 0.5, alloc.CASH: 0.5}
+        return _plan(held, targets, lots=lots, rules=_rules(earlier=earlier))
+
+    assert sold(gain, -200).tax == pytest.approx(0.25 * 50)
+    assert sold(gain, 700).tax == pytest.approx(0.25 * 250)
+    saved = sold(loss, 1000)
+    assert saved.tax == pytest.approx(-0.25 * 500)
+    assert _after(saved)[alloc.CASH].value == pytest.approx(500)
 
 
 def test_an_exempt_account_sells_first_and_pays_no_tax() -> None:
@@ -213,11 +249,11 @@ def test_a_target_on_a_symbol_not_held_buys_it_when_it_has_a_price() -> None:
 
 def test_a_trade_below_the_smallest_or_too_costly_is_dropped() -> None:
     held = [_pos(1, "A", 100, 10), _cash(1, 300)]
-    rules = alloc.Rules(1000.0, 0.01, 0.25, RULES.indexes)
+    rules = _rules(1000.0, 0.01)
     p = _plan(held, {"A": 1.0}, rules=rules)
     assert p.trades == []
     assert [t.reason for t in p.dropped] == ["Below the smallest trade"]
-    costly = alloc.Rules(0.0, 0.01, 0.25, RULES.indexes)
+    costly = _rules(0.0, 0.01)
     q = _plan(held, {"A": 1.0}, rules=costly, terms={1: alloc.Terms(fee_min=10)})
     assert [t.reason for t in q.dropped] == ["Its fee is above the largest share a trade may pay"]
 
@@ -374,7 +410,8 @@ def test_a_plan_keeps_its_invariants(
         else:
             cash[(t.account_id, t.currency)] -= t.gross + t.fee
     for a, tax in p.tax_by_account.items():
-        cash[(a, "ILS")] -= tax
+        cash[(a, "ILS")] -= max(tax, 0.0)
+    assert math.isclose(p.tax, sum(t.tax for t in p.trades), abs_tol=1e-6)
     assert all(v >= -1e-6 for v in cash.values()), cash
     total = sum(x.value for x in held) + money
     before = {g.name: g.value for g in alloc.table(held, "holding", targets)}

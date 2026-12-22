@@ -23,7 +23,7 @@ const SHORT_OF: Partial<Record<PlannerRanged, number>> = {
 
 /**
  * Settings › Planner (DEF8, ADR 0138): the worlds, seed and block of a run, the inflation it
- * assumes, a new plan's taxes and funds, and the background threshold. A plan's forms follow
+ * assumes, a new plan's funds (its tax rates are Settings › Tax's), and the background threshold. A plan's forms follow
  * these until a value is typed there; a saved plan opens with its own, and each run returns the
  * values it used.
  */
@@ -143,8 +143,6 @@ export function PlannerSettings() {
       <fieldset className={styles.group}>
         <legend className={panel.label}>Taxes</legend>
         <div className={styles.fields}>
-          {number('gains_tax_pct', 'Gains tax %', 1, { unit: '%', text: 'Gains tax' })}
-          {number('dividend_tax_pct', 'Dividend tax %', 1, { unit: '%', text: 'Dividend tax' })}
           {number('early_study_tax_pct', 'Early study-fund tax %', 1, {
             unit: '%',
             text: 'Early study-fund tax',

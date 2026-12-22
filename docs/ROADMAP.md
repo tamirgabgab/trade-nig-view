@@ -1033,6 +1033,44 @@ angle. No number moves and no screen changes: how the app starts, how CI runs an
   on the E2E data recorded by `scripts/demo-videos` (TY and UT first), the demo day on real data
   (`scripts/demo-day`), and one demo at each phase's end (ADR 0210)
 
+### Phase LK — Looking differently: new indicators, gates and the conditions seen (planned 2026-12-21)
+Asked for by the user on 2026-12-21 ([LK_PLAN.md](LK_PLAN.md)): 13 of 19 proposals. New indicators to look at a
+stock another way, logic gates and mathematics over indicators in the expression language and the watchers, and the
+conditions seen as lanes, a phase plane and a gate editor. Every existing number stays as it is.
+- [x] LK1 — Money flow: Chaikin Money Flow, A/D line, Force Index, Klinger, and the Chaikin Oscillator (2026-12-21)
+- [x] LK2 — Squeeze, Choppiness Index, Vortex, Efficiency Ratio (2026-12-21)
+- [x] LK3 — Classic momentum: Stochastic RSI, TRIX, KST, Coppock, CMO, Ultimate Oscillator, Chandelier Exit (2026-12-21)
+- [x] LK4 — Rolling statistics: skew, kurtosis, autocorrelation, volatility of volatility, rolling Sharpe, drawdown (2026-12-21, ADR 0213)
+- [x] LK5 — Relative rotation: a watchlist on the Sectors › Rotation map with trails, distances in each symbol's own moves, and the Rotation indicator (2026-12-21, ADR 0214)
+- [x] LK6 — Time and sequence in the expression language: bars_since, count, within, then, if, percentile_rank,
+  sign, clip (2026-12-21, ADR 0215)
+- [x] LK7 — Gates and hysteresis: at_least (k of n), a weighted score, a Schmitt trigger and "held for k bars", in the
+  expressions and in the form (2026-12-22, ADR 0217)
+- [x] LK8 — What is missing to fire: each condition's distance on the Watch board in its own units, σ and ATR, the
+  one that blocks named, a gate's score and an expression's parts (2026-12-22, ADR 0219)
+- [ ] LK9 — A logic analyzer under the chart: a 0/1 lane per sub-condition and its gate
+- [ ] LK10 — A phase plane: indicator A against B, the true region shaded, today's point and its trail
+- [ ] LK11 — A visual gate editor kept 1:1 with the expression's text
+- [ ] LK12 — The close: learn pages, the guide, the review, one combined demo
+
+### Phase RM — Real money: decisions on the real portfolio (planned 2026-12-21)
+Approved by the user on 2026-12-21 ([RM_PLAN.md](RM_PLAN.md)): 27 additions in 12 rounds that answer "what if I sell",
+"is something wrong today" and "did my trades help" on the real portfolio. A list to read, an estimate, never an order.
+- [x] RM0 — The tax ground: a year's losses by where they came from, each security's kind and issuer, and Settings ›
+  Tax with the rules strict, by the law or lenient (2026-12-21, ADR 0216)
+- [x] RM1 — The sale simulator, and the portfolio if sold today; the surtax, the rebalancing plan on the year's added
+  tax, and the Planner on each security's confirmed issuer (2026-12-22, ADR 0218)
+- [ ] RM2 — The year-end list: the lots whose loss saves tax this year (before 31 December)
+- [ ] RM3 — Papers and dates: the sales in Form 1325's order, the half-year advance (before 31 January)
+- [ ] RM4 — The portfolio's guard: rules that speak, US assets against $60,000, the ledger's health, idle cash
+- [ ] RM5 — Stress: historical episodes and shocks on today's holdings, hedged against unhedged
+- [ ] RM6 — Reverse stress, and the portfolio's VaR tested on its past
+- [ ] RM7 — Did my decisions add value: the same deposits in the index, the frozen portfolio, contributions, evidence
+- [ ] RM8 — After each sale, the disposition measure, and what it all costs
+- [ ] RM9 — A thesis per holding, personal rules, a transaction linked to its journal decision
+- [ ] RM10 — The whole exposure with the employer's shares, and dated goals
+- [ ] RM11 — The close: learn pages, the guide, the review, the walkthrough, one demo
+
 ### Phase ER — Appearance and backgrounds (planned 2026-12-22)
 Asked for by the user on 2026-12-22 ([DESIGN_PLAN.md](DESIGN_PLAN.md), its Phase ER): a UX/UI review of how the app
 looks and of its backgrounds (findings ER-F1 to ER-F8), with fixes and additions. No number moves; the backgrounds

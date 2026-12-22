@@ -9,7 +9,7 @@ import pytest
 from hypothesis import given
 from hypothesis import strategies as st
 
-from app.planner.capital_gains import RULES, first_in, settle, taxable
+from app.planner.capital_gains import RULES, Paid, YearResults, first_in, settle, taxable
 
 
 def _piece(dollars_in: float, rate_in: float, dollars_out: float, rate_out: float) -> float:
@@ -57,7 +57,10 @@ def test_circular_22_2002_layers_first_in_first_out_with_the_cpi() -> None:
     pieces = taxable(proceeds, cost, indexed)
     # Layer 1: proceeds 1,000, cost 500, inflationary 200, real 300. Layer 2: the nominal (50).
     assert pieces.tolist() == pytest.approx([300.0, -50.0])
-    assert settle(float(pieces.sum()), 0.0, [], 0.25).taxable == pytest.approx(250.0)
+    year = YearResults()
+    for piece in pieces.tolist():
+        year.add(piece, abroad=False)
+    assert settle(year, 0.0, [], 0.25).taxable == pytest.approx(250.0)
 
 
 def test_circular_22_2002_first_in_first_out_without_inflation() -> None:
@@ -71,23 +74,26 @@ def test_circular_22_2002_first_in_first_out_without_inflation() -> None:
 
 def test_a_year_sets_off_carries_and_returns_dividend_tax() -> None:
     # A gain uses the carried loss first.
-    assert settle(1_000.0, 300.0, [], 0.25) == settle(1_000.0, 300.0, [(50.0, 0.25)], 0.25)
-    year = settle(1_000.0, 300.0, [], 0.25)
-    assert (year.taxable, year.carried) == (700.0, 0.0)
+    gain = YearResults(gains=1_000.0)
+    assert settle(gain, 300.0, [], 0.25) == settle(gain, 300.0, [Paid(50.0, 0.25)], 0.25)
+    year = settle(gain, 300.0, [], 0.25)
+    assert (year.taxable, year.carried, year.used) == (700.0, 0.0, 300.0)
     # A loss returns the year's dividend tax, the most taxed first, and carries the rest.
-    year = settle(-1_000.0, 200.0, [(300.0, 0.10), (500.0, 0.25)], 0.25)
+    loss = YearResults(losses=-1_000.0)
+    year = settle(loss, 200.0, [Paid(300.0, 0.10), Paid(500.0, 0.25)], 0.25)
     assert (year.taxable, year.against_dividends) == (0.0, 800.0)
     assert year.refund == pytest.approx(500 * 0.25 + 300 * 0.10)
     assert year.carried == pytest.approx(400.0)
     # Above 25 % on dividends (a substantial shareholder) the loss is only carried.
-    year = settle(-1_000.0, 0.0, [(500.0, 0.30)], 0.30)
+    year = settle(loss, 0.0, [Paid(500.0, 0.30)], 0.30)
     assert (year.refund, year.carried) == (0.0, 1_000.0)
-    # Dividends Israel did not tax (a credit for the tax withheld abroad) return nothing.
-    assert settle(-100.0, 0.0, [(500.0, 0.0)], 0.25).carried == 100.0
+    # An Israeli dividend Israel did not tax is exempt, or was not recorded: no loss is spent on it.
+    assert settle(YearResults(losses=-100.0), 0.0, [Paid(500.0, 0.0)], 0.25).carried == 100.0
 
 
 def test_every_rule_names_its_source_and_date() -> None:
-    assert all(r.source and r.url.startswith("https://www.gov.il/") and r.read for r in RULES)
+    official = ("https://www.gov.il/", "https://www.btl.gov.il/")
+    assert all(r.source and r.url.startswith(official) and r.read for r in RULES)
     assert {r.id for r in RULES if not r.verified} == {"fifo"}
 
 

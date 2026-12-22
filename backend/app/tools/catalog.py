@@ -398,6 +398,18 @@ class PortfolioPlanParams(_Params):
     account_id: int | None = Field(None, ge=1, description="The account the new money goes to")
 
 
+class PortfolioSaleParams(_Params):
+    account_id: int = Field(ge=1, description="The account's id (portfolio_accounts)")
+    symbol: str = Field(description="A symbol the account holds")
+    units: float | None = Field(None, gt=0, description="The units to sell, or give net")
+    net: float | None = Field(
+        None, gt=0, description="Or the shekels wanted after the fee and the tax"
+    )
+    price: float | None = Field(
+        None, gt=0, description="In the holding's currency; null: the last close"
+    )
+
+
 #: Unsigned, as the Allocation tab writes them (formatFraction).
 PORTFOLIO_SHARES: Numbers = dict.fromkeys(("weight", "target", "drift"), Num("fraction"))
 PORTFOLIO: dict[str, Tool] = {
@@ -469,7 +481,9 @@ PORTFOLIO: dict[str, Tool] = {
         Tool(
             "portfolio_income",
             "The real portfolio's dividends received by month, the announced ones on today's "
-            "units, and the estimated capital-gains tax by year with the losses set off.",
+            "units, and the estimated capital-gains tax by year: what a loss is set against is "
+            "`losses` (Settings > Tax), and what each security is to the tax is `securities` "
+            "(`checked` false: the app's suggestion).",
             NoParams,
             "GET /ledger/income",
             fixed={"fetch": "false"},  # a read starts no download of the held symbols
@@ -480,6 +494,14 @@ PORTFOLIO: dict[str, Tool] = {
             "account's fees and each sale's tax: a list to read, nothing is sent or written.",
             PortfolioPlanParams,
             "POST /ledger/plan",
+        ),
+        Tool(
+            "portfolio_sale",
+            "A sale of a holding tried out: its lots, its fee, what it adds to this year's tax "
+            "and to next January's, and the shekels left; with net, the units that needs from "
+            "every holding (a list, not advice). An estimate; nothing is sold or written.",
+            PortfolioSaleParams,
+            "POST /ledger/sale",
         ),
     )
 }

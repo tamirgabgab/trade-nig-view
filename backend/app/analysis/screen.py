@@ -25,7 +25,12 @@ three-valued (Kleene) logic:
 
 * ``and``: false when a row is false, true when all are true, else undecided;
 * ``or``: true when a row is true, false when all are false, else undecided;
-* ``xor``: the parity of its rows (an odd number true), undecided when any row is.
+* ``xor``: the parity of its rows (an odd number true), undecided when any row is;
+* ``at_least`` and ``score`` (LK7): the true rows' weights (1 each for ``at_least``) add up to the
+  threshold, undecided while the undecided rows could still change that (``expr_eval.reaches``).
+
+A row with ``until`` is a Schmitt trigger (``expr_eval.schmitt``): it takes the verdict of the last
+bar outside the band, undecided when none of the last ``BARS_SINCE`` bars was.
 
 A symbol passes when every group is true, fails when a group is false, and is otherwise left out,
 with the first undecided row's reason: a NaN is never read as false.
@@ -42,7 +47,14 @@ import numpy as np
 
 from app.analysis.conditions import Condition, Operand, evaluate, operand_series
 from app.analysis.expr import ExpressionError
-from app.analysis.expr_eval import PREFIX, Compiled, compile_expression
+from app.analysis.expr_eval import (
+    BARS_SINCE,
+    PREFIX,
+    Compiled,
+    compile_expression,
+    reaches,
+    schmitt,
+)
 from app.indicators import core
 from app.indicators.registry import IndicatorSpec
 from app.models.bars import BarFrame, FloatArray, Interval
@@ -50,7 +62,8 @@ from app.models.screens import (
     FieldId,
     FilterGroup,
     FilterRow,
-    GroupOp,
+    Gate,
+    Logic,
     ScreenFilters,
     ScreenIndicator,
     ScreenOperand,
@@ -225,6 +238,18 @@ def condition(row: FilterRow, fields_at: int) -> Condition:
     )
 
 
+def latched(
+    row: FilterRow, fields_at: int, frame: BarFrame, outputs: Sequence[Mapping[str, FloatArray]]
+) -> FloatArray:
+    """A row with ``until`` on every bar: 1, 0 or NaN (undecided)."""
+    assert row.right is not None  # noqa: S101 - the row's validator
+    assert row.right.value is not None  # noqa: S101
+    assert row.until is not None  # noqa: S101 - asked of such a row
+    x = core.as_float(operand_series(operand(row.left, fields_at), frame, outputs))
+    with np.errstate(invalid="ignore"):
+        return schmitt(x, row.right.value, row.until, BARS_SINCE)
+
+
 @lru_cache(maxsize=512)
 def _compiled(text: str, interval: Interval) -> Compiled:
     """A compiled expression is immutable: a check of many symbols compiles each text once."""
@@ -266,8 +291,9 @@ def _finite(
 @dataclass(frozen=True, slots=True)
 class Verdict:
     passed: bool | None  # None: undecided
-    #: The operand that left it undecided (of its first undecided group).
-    missing: ScreenOperand | None = None
+    #: What left it undecided (of its first undecided group): an operand with no value, or a row
+    #: with ``until`` that has a value but no state (inside its band as far back as it looks).
+    missing: ScreenOperand | FilterRow | None = None
 
 
 def _row(
@@ -285,7 +311,17 @@ def _row(
     return bool(evaluate([row], frame, outputs)[at]), None
 
 
-def _join(op: GroupOp, values: list[bool | None]) -> bool | None:
+def gated(gate: Gate, values: Sequence[bool | None], op: str = ">=") -> bool | None:
+    """The rows' verdicts of one bar through a gate (None: undecided); ``op``: an expression's
+    own comparison with its threshold (LK8)."""
+    rows = [np.array([np.nan if v is None else float(v)]) for v in values]
+    verdict = reaches(op, rows, gate.weights, gate.threshold)[0]
+    return None if np.isnan(verdict) else bool(verdict)
+
+
+def _join(op: Logic | Gate, values: list[bool | None]) -> bool | None:
+    if isinstance(op, Gate):
+        return gated(op, values)
     if op == "xor":
         if any(v is None for v in values):
             return None
@@ -304,18 +340,24 @@ def judge(
     entry of ``outputs``."""
     at = len(frame) - 1
     fields_at = len(outputs) - 1
-    missing: ScreenOperand | None = None  # of the first undecided group
+    missing: ScreenOperand | FilterRow | None = None  # of the first undecided group
     joined: list[bool | None] = []
     for group in groups:
         values: list[bool | None] = []
-        first: ScreenOperand | None = None
+        first: ScreenOperand | FilterRow | None = None
         for r in group.rows:
-            value, side = _row(
-                condition(r, fields_at), (r.left, r.right or r.left), frame, outputs, at
-            )
+            if r.until is not None:
+                v = latched(r, fields_at, frame, outputs)[at]
+                has_value = _finite(operand(r.left, fields_at), frame, outputs, at)[0]
+                value = None if np.isnan(v) else bool(v)
+                side = None if value is not None else r if has_value else r.left
+            else:
+                value, side = _row(
+                    condition(r, fields_at), (r.left, r.right or r.left), frame, outputs, at
+                )
             values.append(value)
             first = first or side
-        joined.append(_join(group.op, values))
+        joined.append(_join(group.join, values))
         if joined[-1] is None and missing is None:
             missing = first
     if False in joined:

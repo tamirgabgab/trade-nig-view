@@ -51,11 +51,13 @@ SECTORS = 11
 #: How far the breaks' measured coverage may sit from the one aimed at ("close to 95%").
 COVERAGE_SLACK = 0.05
 TOLERANCE = 1e-9
+AGORA = 0.01
 #: DEF6's commit (ADR 0131): a research saved before it has no "computed with" line.
 DEF6 = "2026-12-07T10:13:05Z"
 TASE_STOCK = "LUMI.TA"
 PLAN_MOVE, PLAN_BARS = 0.05, 10
 BENCHMARKED = ("beta_vs", "corr_vs", "rel_strength")
+ROTATED = "XLK"
 NO_BENCHMARK = ("SPY", "TEVA.TA", "BTC-USD")
 #: The days of values an indicator check asks for (its start; the values are the full history's).
 BENCHMARK_DAYS = 400
@@ -564,7 +566,7 @@ def _funds_watchlist(api: Api) -> str:
     funds = next((w for w in lists if w["name"] == FUNDS_LIST), None)
     if funds is None:
         raise Skip(f"no watchlist '{FUNDS_LIST}': it is saved once at start, and one deleted stays")
-    held = {s for section in funds["sections"] for s in section["symbols"]}
+    held = set(_held(funds))
     missing = sorted(set(FUNDS) - held)
     need(not missing, f"{FUNDS_LIST} has no {', '.join(missing)}")
     # Not the symbols you added: a count only.
@@ -871,6 +873,73 @@ def _ledger_returns(api: Api) -> str:
     )
 
 
+def _tax_years(api: Api) -> str:
+    view = private(api, "/ledger/income", "Income & tax")
+    if not view["securities"]:
+        raise Skip("the ledger has traded nothing yet: no security to classify and no tax year")
+    rules = view["losses"]
+    rate = api.get("/settings")["settings"]["planner"]["gains_tax_pct"] / 100
+    for y in view["years"]:
+        need(y["taxable"] >= 0 and y["carried_out"] >= 0, f"{y['year']}: a negative amount")
+        need(
+            math.isclose(y["tax"], rate * y["taxable"], abs_tol=AGORA),
+            f"{y['year']}: the tax is not the Gains tax rate of the taxable amount",
+        )
+        if rules["set_off"] and rules["carry"]:
+            # Every shekel of the year's results and losses is taxed, set off or carried, once.
+            kept = y["net"] + y["against_dividends"] - y["carried_in"]
+            need(
+                math.isclose(y["taxable"] - y["carried_out"], kept, abs_tol=AGORA),
+                f"{y['year']}: the losses set off and carried do not add up",
+            )
+    waiting = any(not s["checked"] for s in view["securities"])
+    return "the tax years add up, every loss set off or carried once; " + (
+        "some securities are Not checked yet" if waiting else "every security is checked"
+    )
+
+
+def _if_sold(api: Api) -> str:
+    """The value if sold today adds up, and one holding's tax is the simulator's own."""
+    status, view = api.answer("GET", "/ledger/if-sold")
+    if status == 422:  # noqa: PLR2004 - refused: no Bank of Israel dollar rate
+        raise Skip("no Bank of Israel dollar rate here yet: Settings > Market data, then again")
+    need(status < 400, f"The value if sold: HTTP {status}")  # noqa: PLR2004 - HTTP's error range
+    if not view["holdings"]:
+        raise Skip("the ledger holds nothing with a price today: nothing to sell")
+    total = private(api, "/ledger/allocation", "Allocation")["total"]
+    need(
+        math.isclose(view["value"], total, abs_tol=AGORA),
+        "the value before the tax is not Allocation's total",
+    )
+    left = view["value"] - view["fees"] - max(view["tax"], 0)
+    need(
+        math.isclose(view["after_tax"], left, abs_tol=AGORA),
+        "the value if sold is not the value less the fees and the tax",
+    )
+    known = [h for h in view["holdings"] if h["tax"] is not None]
+    if known:
+        held = {
+            (h["account_id"], h["symbol"]): h["units"]
+            for h in private(api, "/ledger/holdings", "Holdings")["holdings"]
+        }
+        one = known[0]
+        body = {k: one[k] for k in ("account_id", "symbol")}
+        status, sale = api.answer(
+            "POST", "/ledger/sale", {**body, "units": held[one["account_id"], one["symbol"]]}
+        )
+        need(status < 400, f"A simulated sale: HTTP {status}")  # noqa: PLR2004 - as above
+        need(
+            math.isclose(sale["now"]["tax"], one["tax"], abs_tol=AGORA),
+            "a holding's Tax if sold is not the simulator's tax for all of it",
+        )
+    unknown = len(view["holdings"]) - len(known)
+    return "the value if sold is Allocation's total less the fees and the tax; " + (
+        f"{unknown} holdings with a lot of no shekel cost show no tax"
+        if unknown
+        else "a holding's tax is the simulator's"
+    )
+
+
 def _tracked_plans(api: Api) -> str:
     plans = private(api, "/planner/tracked", "your tracked plans")["plans"]
     if not plans:
@@ -964,6 +1033,140 @@ def _model_risk(api: Api) -> str:
     return f"{len(ran)} of 7 methods ran, {width}"
 
 
+def _rotation(api: Api) -> str:
+    def quadrants(query: str) -> tuple[list[str | None], int]:
+        path = f"/sectors/rotation?{query}"
+        plain = private(api, path, "a watchlist's map")
+        own = private(api, f"{path}&normalized=true", "a watchlist's map in own moves")
+        found = [p["quadrant"] for p in plain["points"]]
+        # Not the list's name or its symbols: they are yours.
+        need(
+            found == [p["quadrant"] for p in own["points"]],
+            "In each symbol's own moves changed a quadrant (or a price moved: run this again)",
+        )
+        return found, len(plain["converted"])
+
+    placed = total = converted = 0
+    lists = [w for w in api.get("/watchlists")["watchlists"] if _held(w)]
+    for watchlist in lists:
+        found, dollars = quadrants(f"watchlist={q(watchlist['name'])}")
+        total += len(found)
+        placed += sum(1 for x in found if x is not None)
+        converted += dollars
+    points = api.get("/sectors/rotation?basis=total")["points"]
+    trail = next((p["trail"] for p in points if p["symbol"] == ROTATED), [])
+    if len(trail) < 2:  # noqa: PLR2004 - today's bar still moves: the point before it is compared
+        raise Skip(f"{ROTATED} or SPY has too few bars yet: open Sectors, then run this again")
+    then = trail[-2]
+    body = {
+        "symbol": ROTATED,
+        "id": "rotation",
+        "params": {"benchmark": "SPY"},
+        "adjusted": True,
+        "start": int(time.time()) - BENCHMARK_DAYS * DAY_S,
+    }
+    drawn = api.post("/indicators/compute", body)
+    need(then["time"] in drawn["time"], f"Rotation on {ROTATED} has no {then['time']}")
+    k = drawn["time"].index(then["time"])
+    x, y = drawn["outputs"]["strength"][k], drawn["outputs"]["momentum"][k]
+    need(
+        None not in (x, y)
+        and math.isclose(x, then["x"], rel_tol=TOLERANCE)
+        and math.isclose(y, then["y"], rel_tol=TOLERANCE),
+        f"Rotation on {ROTATED} against SPY is not the map's point on {then['time']}",
+    )
+    return (
+        f"Rotation on {ROTATED} against SPY is the map's point on {then['time']} "
+        f"({fmt(x, 'number')}, {fmt(y, 'number')}); your {len(lists)} watchlists: {placed} of "
+        f"{total} symbols placed, {converted} taken to dollars, every quadrant the same in own "
+        "moves"
+    )
+
+
+def _schmitt(api: Api) -> str:
+    """``schmitt`` (LK7) on real bars against a plain loop over the RSI it reads."""
+    on, off, reach = 45.0, 55.0, 100
+
+    def line(text: str) -> tuple[list[str], list[float | None]]:
+        body = {
+            "symbol": "AAPL",
+            "id": "expr",
+            "params": {"expression": text},
+            "start": int(time.time()) - BENCHMARK_DAYS * DAY_S,
+        }
+        out = api.post("/indicators/compute", body)
+        # Today's bar still moves between the two answers.
+        return out["time"][:-1], out["outputs"]["value"][:-1]
+
+    days, rsi = line("rsi(14)")
+    drawn_days, drawn = line(f"schmitt(rsi(14), {on:g}, {off:g})")
+    need(days == drawn_days, "the two lines are not on the same days: run this again")
+    state: float | None = None
+    age = kept = 0
+    known = False  # a state kept from before the first day asked for: the loop has not seen it
+    for day, x, got in zip(days, rsi, drawn, strict=True):
+        age += 1
+        if x is None or x < on or x > off:
+            state, age, known = (None if x is None else float(x < on)), 0, True
+        elif state is not None and age >= reach:
+            state = None
+        kept += state is not None and age > 0
+        need(
+            got == state or not known,
+            f"schmitt(rsi(14), 45, 55) on AAPL is not the loop's on {day}",
+        )
+    if not kept:
+        raise Skip("AAPL has too few daily bars yet: open its chart, then run this again")
+    return (
+        f"schmitt(rsi(14), 45, 55) on AAPL is a plain loop's on {fmt(len(days), 'count')} days; on "
+        f"{fmt(kept, 'count')} of them RSI was between the two and the state was kept"
+    )
+
+
+def _watch_board(api: Api) -> str:
+    """The Watch board (LK8): what each row still needs, the condition that blocks it, and every
+    distance's sign and % against its two sides."""
+    rows = [r for r in api.get("/board")["rows"] if r["conditions"]]
+    read = [r for r in rows if r["groups"]]
+    if not read:
+        raise Skip("no watcher's row was read since the update: open the Watch board after a check")
+    holds = blocked = measured = 0
+    for r in read:
+        at = f"{r['symbol']} {r['interval']}"
+        need((r["needed"] == 0) == all(g["met"] for g in r["groups"]), f"{at}: needed and groups")
+        for c in r["conditions"]:
+            gap, left, right = c["gap"], c["left"], c["right"]
+            if gap is None:
+                continue
+            need(gap <= 0 if c["met"] else gap >= 0, f"{at}: a distance on the wrong side")
+            need(
+                math.isclose(abs(gap), abs(left - right), rel_tol=TOLERANCE, abs_tol=TOLERANCE),
+                f"{at}: a distance is not its sides'",
+            )
+            if right == 0:
+                need(c["pct"] is None, f"{at}: a % of 0")
+            else:
+                pct = 100 * gap / abs(right)
+                need(
+                    math.isclose(c["pct"], pct, rel_tol=TOLERANCE, abs_tol=TOLERANCE),
+                    f"{at}: a distance's %",
+                )
+        holds += r["needed"] == 0
+        if r["deciding"] is not None:
+            need(r["needed"] != 0, f"{at}: the rule holds and a condition blocks it")
+            blocked += 1
+            measured += r["conditions"][r["deciding"]]["sigma"] is not None
+    return (
+        f"{fmt(len(read), 'count')} rows read: {fmt(holds, 'count')} hold, "
+        f"{fmt(blocked, 'count')} with the condition that blocks, {fmt(measured, 'count')} of them "
+        f"measured in sigma; {fmt(len(rows) - len(read), 'count')} not read since the update"
+    )
+
+
+def _held(watchlist: dict[str, Any]) -> list[str]:
+    return [s for section in watchlist["sections"] for s in section["symbols"]]
+
+
 CHECKS: list[Check] = [
     Check("2 [M0]", "the backups of app.db and bars.db", _backups),
     Check("65 [AG4]", "a running account's Risk card", _risk_card),
@@ -994,6 +1197,11 @@ CHECKS: list[Check] = [
     Check("1530 [XY13]", "Returns by period and Growth", _ledger_returns),
     Check("1697 [TY10]", "your tracked plans from today", _tracked_plans),
     Check("1701 [TY11]", "Model risk on your newest tracked plan", _model_risk),
+    Check("1724 [LK5]", "the Rotation indicator against the map, and your lists", _rotation),
+    Check("1733 [RM0]", "Income & tax: the years add up", _tax_years),
+    Check("1740 [LK7]", "a band on AAPL's RSI against a loop", _schmitt),
+    Check("1750 [RM1]", "The portfolio if sold today, and a simulated sale", _if_sold),
+    Check("1756 [LK8]", "the Watch board: what blocks each watcher", _watch_board),
 ]
 
 

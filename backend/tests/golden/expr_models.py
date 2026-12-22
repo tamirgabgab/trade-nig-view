@@ -6,6 +6,7 @@ from __future__ import annotations
 
 import math
 from collections.abc import Sequence
+from itertools import product
 
 NAN = float("nan")
 EQUAL = 1e-9
@@ -169,13 +170,153 @@ def kleene_not(x: Sequence[float]) -> list[float]:
     return [NAN if math.isnan(v) else 1.0 - v for v in x]
 
 
+def within(c: Sequence[float], n: int) -> list[float]:
+    """Kleene's or of the last n bars; a bar before the first is undecided."""
+    out: list[float] = []
+    for t in range(len(c)):
+        w = [c[t - i] if t >= i else NAN for i in range(n)]
+        out.append(1.0 if any(v == 1 for v in w) else 0.0 if all(v == 0 for v in w) else NAN)
+    return out
+
+
+def count(c: Sequence[float], n: int) -> list[float]:
+    return [NAN if (w := _window(c, t, n)) is None else float(sum(w)) for t in range(len(c))]
+
+
+def bars_since(c: Sequence[float], n: int = 100) -> list[float]:
+    """Walk back from t until a true bar; an undecided one on the way, or none in n, is NaN."""
+    out: list[float] = []
+    for t in range(len(c)):
+        i = 0
+        while i < n and i <= t and c[t - i] == 0:
+            i += 1
+        out.append(float(i) if i < n and i <= t and c[t - i] == 1 else NAN)
+    return out
+
+
+def since(op: str, c: Sequence[float], n: int, k: float) -> list[float]:
+    """``bars_since(c, n) op k``: with every one of the n bars false the count is n or more, and
+    the comparison is decided when all of n, n + 1, ... agree (checked well past k)."""
+    out: list[float] = []
+    for t, i in enumerate(bars_since(c, n)):
+        w = _window(c, t, n)
+        if not math.isnan(i):
+            out.append(compare(op, [i], [k])[0])
+        elif w is not None and all(v == 0 for v in w):
+            verdicts = {compare(op, [float(m)], [k])[0] for m in range(n, n + 300)}
+            out.append(verdicts.pop() if len(verdicts) == 1 else NAN)
+        else:
+            out.append(NAN)
+    return out
+
+
+def held(c: Sequence[float], n: int) -> list[float]:
+    """Kleene's and of the last n bars; a bar before the first is undecided."""
+    out: list[float] = []
+    for t in range(len(c)):
+        w = [c[t - i] if t >= i else NAN for i in range(n)]
+        out.append(0.0 if any(v == 0 for v in w) else 1.0 if all(v == 1 for v in w) else NAN)
+    return out
+
+
+def score(cs: Sequence[Sequence[float]], weights: Sequence[float]) -> list[float]:
+    out: list[float] = []
+    for vs in zip(*cs, strict=True):
+        s = 0.0
+        for v, w in zip(vs, weights, strict=True):
+            s += v * w  # an undecided condition is NaN, and so is the sum
+        out.append(round(s, 9) if math.isfinite(s) else NAN)
+    return out
+
+
+def reaches(
+    op: str, cs: Sequence[Sequence[float]], weights: Sequence[float], k: float
+) -> list[float]:
+    """``score op k``: every way to decide the undecided conditions is tried, and the comparison is
+    decided when all of them agree (an equality: only when nothing is undecided)."""
+    out: list[float] = []
+    for vs in zip(*cs, strict=True):
+        open_ = [i for i, v in enumerate(vs) if math.isnan(v)]
+        verdicts: set[float] = set()
+        for way in product((0.0, 1.0), repeat=len(open_)):
+            full = list(vs)
+            for i, v in zip(open_, way, strict=True):
+                full[i] = v
+            total = round(sum(v * w for v, w in zip(full, weights, strict=True)), 9)
+            verdicts.add(compare(op, [total], [k])[0])
+        sure = len(verdicts) == 1 and (op not in ("==", "!=") or not open_)
+        out.append(verdicts.pop() if sure else NAN)
+    return out
+
+
+def at_least(k: int, cs: Sequence[Sequence[float]]) -> list[float]:
+    out: list[float] = []
+    for vs in zip(*cs, strict=True):
+        yes, unknown = sum(1 for v in vs if v == 1), sum(1 for v in vs if math.isnan(v))
+        out.append(1.0 if yes >= k else 0.0 if yes + unknown < k else NAN)
+    return out
+
+
+def schmitt(x: Sequence[float], on: float, off: float, n: int = 100) -> list[float]:
+    """Walk back from t to the last bar outside the band; an undecided one on the way, or none in
+    n bars, is NaN."""
+    out: list[float] = []
+    low, high = min(on, off), max(on, off)
+    for t in range(len(x)):
+        i = 0
+        while i < n and i <= t and low <= x[t - i] <= high:
+            i += 1
+        if i == n or i > t or math.isnan(x[t - i]):
+            out.append(NAN)
+        else:
+            out.append(truth((x[t - i] < low) == (on < off)))
+    return out
+
+
+def then(a: Sequence[float], b: Sequence[float], n: int) -> list[float]:
+    """b now, and a on one of the n bars before it."""
+    out: list[float] = []
+    for t in range(len(b)):
+        before = [a[t - i] if t >= i else NAN for i in range(1, n + 1)]
+        if b[t] == 0 or all(v == 0 for v in before):
+            out.append(0.0)
+        elif b[t] == 1 and any(v == 1 for v in before):
+            out.append(1.0)
+        else:
+            out.append(NAN)
+    return out
+
+
+def choose(c: Sequence[float], a: Sequence[float], b: Sequence[float]) -> list[float]:
+    return [x if v == 1 else y if v == 0 else NAN for v, x, y in zip(c, a, b, strict=True)]
+
+
+def percentile_rank(x: Sequence[float], n: int) -> list[float]:
+    """% of the n values before t that are at most the one at t."""
+    out: list[float] = []
+    for t in range(len(x)):
+        w = _window(x, t, n + 1)
+        out.append(NAN if w is None else 100.0 * sum(1 for v in w[1:] if v <= w[0]) / n)
+    return out
+
+
+def clip(x: Sequence[float], lo: Sequence[float], hi: Sequence[float]) -> list[float]:
+    out: list[float] = []
+    for v, a, b in zip(x, lo, hi, strict=True):
+        out.append(NAN if not _ok(v, a, b) or a > b else a if v < a else b if v > b else v)
+    return out
+
+
 def elementwise(f: str, x: Sequence[float]) -> list[float]:
     out: list[float] = []
     for v in x:
         if not math.isfinite(v) or (f == "log" and v <= 0) or (f == "sqrt" and v < 0):
             out.append(NAN)
         else:
-            out.append({"abs": abs, "log": math.log, "sqrt": math.sqrt}[f](v))
+            sign = 0.0 if v == 0 else math.copysign(1.0, v)
+            out.append(
+                sign if f == "sign" else {"abs": abs, "log": math.log, "sqrt": math.sqrt}[f](v)
+            )
     return out
 
 

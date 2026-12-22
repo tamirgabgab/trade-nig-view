@@ -95,6 +95,7 @@ from app.models.planner import (
     WORLDS_MIN,
     WORLDS_SEED,
     InflationMode,
+    LossSettings,
     ObjectiveDefaults,
     Provident,
 )
@@ -1280,6 +1281,8 @@ class Planner(BaseModel):
     inflation_persistence: float = Field(default=0.0, ge=0, lt=1)
     gains_tax_pct: float = Field(default=GAINS_TAX_PCT, ge=0, le=100)
     dividend_tax_pct: float = Field(default=DIVIDEND_TAX_PCT, ge=0, le=100)
+    #: What a tax year does with its losses, here and in the real portfolio (Settings > Tax, RM0).
+    losses: LossSettings = LossSettings()
     study_fund: FundTerms = _fund(Kind.STUDY_FUND)
     provident_fund: FundTerms = _fund(Kind.PROVIDENT_FUND)
     retirement_age: int = Field(default=RETIREMENT_AGE, ge=60, le=75)
@@ -1607,9 +1610,9 @@ class Notifications(BaseModel):
 
 
 class PortfolioSettings(BaseModel):
-    """Settings > Portfolio (XY14 and XY15, ADR 0194): the real portfolio's rebalancing plan, its
-    tax and its risk warnings. The fee and the tax exemption are each account's own (its dialog);
-    the gains and dividend rates are Settings > Planner's."""
+    """Settings > Portfolio (XY14 and XY15, ADR 0194): the real portfolio's rebalancing plan and
+    its risk warnings, and the capital gain's base, shown in Settings > Tax (RM0, ADR 0216) with
+    ``Planner``'s rates and loss rules. The fee and the tax exemption are each account's own."""
 
     model_config = ConfigDict(extra="forbid")
 
@@ -1618,6 +1621,8 @@ class PortfolioSettings(BaseModel):
     max_fee_pct: float = Field(default=1.0, gt=0, le=100)
     #: A sale's capital gain by the law (the CPI or the dollar as its index) or nominal.
     tax_base: Literal["law", "nominal"] = "law"
+    #: This year's taxable income besides the portfolio, for the surtax (RM1); 0: not counted.
+    yearly_income_ils: float = Field(default=0.0, ge=0, le=1_000_000_000)
     #: The VaR's and ES's level, a day ahead (QB2's methods, Settings > Quant's window).
     var_level_pct: float = Field(default=95.0, ge=80, le=99.9)
     #: A warning above these (percent): one holding, one currency, one sector, one holding's

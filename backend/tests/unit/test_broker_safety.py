@@ -161,6 +161,7 @@ def test_the_ledgers_api_takes_no_credential(client: TestClient) -> None:
         "LedgerTargetsIn",
         "LedgerPlanIn",
         "LedgerCarriedLossIn",
+        "LedgerSaleIn",  # RM1
     )
     for name in inputs:
         names |= set(schemas[name]["properties"])
@@ -211,15 +212,15 @@ def test_no_claude_tool_reads_a_tracked_plan() -> None:
 
 
 def test_with_the_switch_on_the_portfolio_tools_only_read() -> None:
-    """On, the portfolio's tools join; each is a ledger GET or the plan, which is computed and
-    returned (nothing written), and none reaches an account or an order."""
+    """On, the portfolio's tools join; each is a ledger GET, or the plan or the sale tried out,
+    which are computed and returned (nothing written), and none reaches an account or an order."""
     on = catalog.listed(True)
     assert set(on) - set(catalog.TOOLS) == set(catalog.PORTFOLIO)
     assert {t["name"] for t in chat.tool_params(True)} >= set(catalog.PORTFOLIO)
     for t in catalog.PORTFOLIO.values():
         method, path = t.endpoint.split(" ", 1)
         assert path.startswith("/ledger/")
-        assert method == "GET" or t.endpoint == "POST /ledger/plan"
+        assert method == "GET" or t.endpoint in {"POST /ledger/plan", "POST /ledger/sale"}
 
 
 def test_a_portfolio_tool_with_the_switch_off_is_refused_before_any_ledger_request() -> None:

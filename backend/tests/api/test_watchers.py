@@ -140,6 +140,25 @@ def test_history_never_fires_and_each_check_fires_the_newest_edge(
     assert _check(service) == []  # no new bar: nothing
 
 
+def test_a_watcher_held_for_bars_fires_on_the_last_of_them_and_the_board_counts_down(
+    e2e_client: TestClient, service: AlertService, clock: list[float]
+) -> None:
+    """LK7: ``hold_bars`` 3 fires on the third close above the SMA in a row, not on the first."""
+    result = _daily(e2e_client)
+    v = _verdicts(result)
+    k = next(i for i in range(3000, 5000) if v[i - 1 : i + 4].tolist() == [0, 1, 1, 1, 1])
+    clock[0] = _after_close(result, k - 1)
+    _watch(e2e_client, hold_bars=3)
+    _check(service)
+    seen: list[tuple[int, str, int | None]] = []
+    for bar in range(k, k + 4):
+        clock[0] = _after_close(result, bar)
+        fired = _check(service)
+        (row,) = e2e_client.get("/api/board").json()["rows"]
+        seen.append((len(fired), row["state"], row.get("hold_in")))
+    assert seen == [(0, "not_met", 2), (0, "not_met", 1), (1, "fired", None), (0, "met", None)]
+
+
 def test_a_bar_that_closed_after_it_was_made_fires_at_its_first_check(
     e2e_client: TestClient, service: AlertService, clock: list[float]
 ) -> None:

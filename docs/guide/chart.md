@@ -255,9 +255,13 @@ tells you when a symbol starts to meet it. A matched rule, not advice; paper onl
     inside Keltner 20 × 1.5, ending). A template fills the groups, which stay editable.
   - **Watch:** **This symbol** (the chart's), **The trading universe**, **The research universe (nightly)** or
     **Watchlist: …**. **Bars:** 1m to 1M (1D for the research universe); **Extended hours** on 1m to 30m.
-  - The groups and rows as in the [screener](#the-screener). The fields are a daily bar's, so on other bars only
+  - The groups and rows as in the [screener](#the-screener), the gates and **until** too. The fields are a daily bar's, so on other bars only
     **Price** (the bar's close) is offered with the indicators; OBV and Anchored VWAP (they read the whole history),
     Pivots (confirmed bars later) and, on daily bars, VWAP, Opening range and Order flow are not.
+  - **Held for (bars)** (LK7): 1 fires on the first bar where the rule is true; 5 on the fifth bar in a row. A bar
+    where it is false starts the count again, and one such bar does not re-arm the watcher (that takes **Re-arm after
+    (bars)**), so a long state with a gap in it is one message; with **Every time it turns true** it is one more each time
+    the rule held again. Not for a Python strategy.
   - **Fire:** **When it turns true, re-arming** (again once the rule was false **Re-arm after (bars)** bars in a row,
     3 at first from Settings) or **Every time it turns true**; **Cooldown (bars)**: no firing for so many bars after
     one. **Send to Telegram** starts from the **Watcher** row of Settings › Notifications' channels.
@@ -353,8 +357,28 @@ code.
 - **Operations:** `+ - * / **`, `<`, `<=`, `>`, `>=`, `==`, `!=`, `and`, `or`, `not`, and the functions `lag(x, k)`,
   `change(x, k)`, `pct(x, k)`, `mean(x, n)`, `std(x, n)` (population), `zscore(x, n)`, `highest(x, n)`, `lowest(x,
   n)`, `slope(x, n)`, `abs`, `min`, `max`, `log`, `sqrt`, `rising(x, n)` (x above its value n bars ago), `falling(x,
-  n)`, `cross_above(a, b)` and `cross_below(a, b)`. A value at a bar reads only that bar and the ones before; it is
+  n)`, `cross_above(a, b)`, `cross_below(a, b)`, `sign`, `clip(x, lo, hi)`, `if(c, a, b)` (a where c is true, else b)
+  and `percentile_rank(x, n)` (the percent of the n values before that are at most this one). A value at a bar reads only that bar and the ones before; it is
   empty (undecided) while what it reads warms up.
+- **Time and order (LK6):**
+  - `a then b within 5`: b is true now, and a was true on one of the 5 bars before it (not on the same bar). Steps
+    chain: `rsi(14) < 30 then cross_above(close, sma(20)) within 5 then close > sma(50) within 20`. To add `and` or
+    `or` after it, put the sequence in parentheses.
+  - `within(c, n)`: c was true at least once in the last n bars, this one included.
+  - `count(c, n)`: on how many of the last n bars c was true.
+  - `bars_since(c)`: how many bars ago c was last true (0 is now), looking back 100 bars, or n with
+    `bars_since(c, n)`; empty when it was not true there. Write the comparison inside the expression
+    (`bars_since(c) > 50`, with **is true**): it is then decided even when c was not true in those 100 bars. A number
+    larger than how far it looks (`bars_since(c) > 150`) needs `bars_since(c, 200)`. Anywhere else (two `bars_since`
+    compared with each other, or one inside `min` or a sum) it stays empty, and a watcher does not re-arm on empty
+    bars: use `within(c, n)` or `not within(c, n)` there.
+- **Gates and memory (LK7):**
+  - `at_least(2, rsi(14) < 30, close > sma(200), rising(volume, 3))`: two or more of these hold (2 to 20 conditions).
+  - `score(rsi(14) < 30, 2, close > sma(200), 1, rising(volume, 3), 0.5)`: a number, the weights of the conditions that
+    hold (1 to 20 pairs of condition and weight). Compare it for a rule (`score(...) >= 2.5`) or draw it as a line.
+  - `schmitt(rsi(14), 30, 35)`: true once RSI is under 30, until it is over 35; `schmitt(rsi(14), 70, 65)`: true once it
+    is over 70, until it is under 65. It looks back 100 bars, or n with a fourth number.
+  - `held(close > sma(50), 5)`: true on each of the last 5 bars.
 - **Limits:** 500 characters, 20 levels of nesting, 200 parts, and a window of 250 bars along any one path (the
   windows inside one another add up). A mistake is shown under the field with its column and what is allowed there.
 - **In a row:** pick **an expression** in a row's left menu. With **is true** the row is the expression alone
@@ -576,7 +600,8 @@ background: see [Settings](learn:guide-settings#chart).
   `Home` goes to the first bar and `End` to the latest. A grid's small charts have none; Settings › Chart ›
   **Navigator under the chart** turns it off.
 - **Right-click** anywhere on a chart (on a drawing, it selects it first, and the menu starts with **Add alert on**
-  the drawing when it can have one): **Reset chart view**, **Add indicator**, **Forecast from this bar** (the
+  the drawing when it can have one): **Simulate a sale of** the symbol while a real account holds it ([Simulating a
+  sale](learn:guide-portfolio#simulating-a-sale)), **Reset chart view**, **Add indicator**, **Forecast from this bar** (the
   fan as it would have been drawn on that past bar, to compare with what followed), **Forecast from the last bar**
   (once a past bar's forecast is shown), **Copy price** (with the price under the pointer), **Copy chart image**,
   **Download CSV: bars** (every loaded bar, up to a replay's bar, with each visible indicator's values: a [CSV
@@ -801,6 +826,14 @@ watchlist's, which is on raw prices). Values of the past, not advice.
   Each group passes when **all of these (AND)**, **any of these (OR)** or **an odd number of these (XOR)** of its
   rows hold, and a symbol passes when **every group** does. **Add row**, **Add group** and the **×** buttons build
   them.
+- **Gates (LK7).** A group can also ask for **at least so many of these** (**Group 1 at least**, 2 **of 3**) or for **a
+  score of these reaches** a number (**Group 1 score**, 2.5 **of 3.50**): each row then has its **weight**, and the
+  weights of the rows that hold are added up. A weight may be negative, for a row that speaks against. A gate
+  is decided as soon as an undecided row cannot change it; one that could never pass, or always would, is not saved.
+- **until (LK7).** A row that is below or above a number can keep holding **until** another one: `RSI 14 < 30`, **until
+  >** 35 turns true under 30 and stays true, at 33 too, until RSI is over 35. It ends the flicker of a value that moves
+  around one number. It looks back 100 bars for the last bar outside the two numbers; with none, the row is undecided.
+  Changing the row's number to one past **until** moves it along; another operator takes it off.
 - **The fields:** **Price** and its **Age (days)**, **Change %** (the close against the previous close), **Gap %**
   (the open against the previous close), **Volume** and **Volume ÷ 20-day mean** (over the 20 bars before), **From
   52w high %** and **From 52w low %** (252 bars), **ATR %** (ATR 14 over the close), **Volatility pct.** (as the
@@ -825,7 +858,7 @@ watchlist's, which is on raw prices). Values of the past, not advice.
 
 ## The watch board
 
-![The Watch board: a watcher's row with its state, conditions met, distance in % and ATR, last price and its age, the next check and Telegram](img/watch-board.png)
+![The Watch board: a watcher's row with its state, conditions met, the condition that blocks it with its distance in price, σ and ATR, the last price and its age, and the opened row with its conditions](img/watch-board.png)
 
 **More tabs** › **Watch board** at the rail's foot (or `Ctrl+K` › **Open watch board**, `Alt+Shift+8`, the address `#/board`, or
 **Open the board** in Alerts › Watchers; it can also be Settings › General's start view) shows every active
@@ -835,25 +868,40 @@ with nothing to refresh. Values of closed bars and of trades that already arrive
 - **The columns:** **Watcher**; **Symbol** (a click opens it on the chart at the watcher's bars, with the indicators its
   rows read); **State**: **Met**, **Not met**, **Fired** (its last check fired), **Cooling down (N bars left)**,
   **Paused** or **No data** (the reason is in the row's tooltip and its conditions), with **re-arms after N more
-  false bars** while a re-arming watcher waits and **warming up** while its indicators have no value yet;
-  **Conditions** (**N of M** rows that hold; **Strategy** for a Python strategy's watcher, which has its state only);
-  **Distance** to firing; **Last price** in the symbol's tick, with its age (the live price when there is one, else
+  false bars** while a re-arming watcher waits, **true now, held after N more bars** while a watcher with **Held for**
+  waits, and **warming up** while its indicators have no value yet;
+  **Conditions** (**N of M** rows that hold, and **needs N more** when that is not the number of rows that miss, as in
+  an "any of these"; **Strategy** for a Python strategy's watcher, which has its state only);
+  **Blocking**, the condition that keeps the rule from holding, with its value; **Distance**, how far that condition
+  is; **Last price** in the symbol's tick, with its age (the live price when there is one, else
   the last closed bar's close); **Feed**: **Live** (traded on the stream), **Polled** (past the stream's 30 symbols),
   **Delayed** (no live source) or **Nightly** (the research universe); **Last check** and **Next check** (when the
   next bar closes; **due** once that time has passed and the bar is not in yet); **Telegram**: **OK**, **Quiet
   hours**, **Daily cap reached**, **Error**, **Off**, **Not set up**, **Offline**, **Muted** (this row), or **Not on
   for this watcher** (its channels leave Telegram out).
-- **The distance** is read off the arrays the check already computed, on closed bars only: for each row,
-  `100 × (threshold − value) ÷ |threshold|` in % (above it for a `<` row: how far it still has to rise or fall) and,
-  when both sides are prices, the same gap in ATR 14. A group of **all of these (AND)** is as far as its farthest
-  row, **any of these (OR)** as its nearest, and **an odd number (XOR)** has none; the watcher is as far as its
-  farthest group. A threshold of 0, an **=**, **is one of**, a sector, a regime, an expression that is not a
-  comparison and a strategy have no distance (—). A crossing already past says **must cross back first**.
-- **Closest to firing** (the default order): the fewest conditions still missing first, then the distance (the
-  ones already past first, those without one after), then **Paused** and **No data**. A header sorts by its column (again: the other way).
+- **The distance** is how far the value still has to move, on closed bars only: `6.00 · 1.50σ · 0.70 ATR` is 6 in the
+  condition's own units, 1.5 of its typical one-bar moves, and 0.7 of ATR 14 (only when both sides are prices). **σ** is
+  the root mean square of the last 60 one-bar changes of the gap between the two sides, so it compares an RSI with a
+  price; it says how far, not how likely. A condition with fewer than 61 bars, a clock or a counter (`hour`, `count`,
+  `bars_since`, the Calendar indicator) has no σ. An **=**, **is one of**, a sector and a regime have no distance (—); a crossing already past says
+  **must cross back first**; a row that holds **until** a second number is measured against that one.
+- **Blocking** is found over the whole rule: the fewest conditions that still have to change, and among those choices
+  the nearest; the farthest of them is the one that blocks. So **any of these (OR)** needs its nearest row, **at least so
+  many** the nearest ones that are short, and **a score** the fewest that complete it. Inside a `not` (or with a negative
+  weight) a condition blocks by holding: it is written **not …**, with the distance until it stops, or **clears on the
+  next bar** for a crossing on this one. A condition with no
+  distance that has to change is the one named. **None: the rule holds**, **Held for N more bars**, **No single
+  condition** (an odd number, XOR: any row's change will do) and **It can never hold** (a score no rows reach) say why
+  there is none.
+- **Closest to firing** (the default order): the fewest conditions still needed first, then the distance in σ (those
+  without one after), then **Paused** and **No data**. A header sorts by its column (again: the other way).
   **Watcher** and **State** filter the rows (**Clear filters** when none is left).
 - **A row's state** (a click on it) shows its conditions under the table: each row's group, its value (a sector or a
-  regime by its name) and threshold, whether it holds and its distance; the one that decides is in bold.
+  regime by its name) and threshold, whether it holds, its distance (negative: the margin of one that holds) and the same in
+  % of the threshold. A group that is not a plain AND has a line of its own with what it holds now (**at least 2 of 3**: 1).
+  An expression's `and`, `or`, `not`, `at_least` and `score` are opened under it into their parts; `then`, `held` and
+  `within` stay one line that tells how far along they are (**1 of 2 steps, 4 bars left**). The one marked **Blocks** is the
+  row's blocking condition.
 - **Pause** and **Resume** stop and start one symbol of a watcher: a paused row is not checked, and on Resume it takes
   its state at the next check without firing on what it missed. **Mute** and **Unmute** hold every Telegram
   message of that row, its follow-up's check-ins and exit too: its firings are still logged and shown, and their

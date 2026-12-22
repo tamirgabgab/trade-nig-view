@@ -1,52 +1,81 @@
 r"""The real portfolio's capital-gains tax (XY14 and XY15, ADR 0194): each sold piece's taxable
-shekels, and the tax years. One path for both rounds: a sale the rebalancing plan proposes goes
-through the same :func:`app.ledger.book.sell` and :func:`taxable` as a sale the ledger recorded.
+shekels, and the tax years. One path for all: a sale the rebalancing plan or the simulator
+proposes goes through the same :func:`app.ledger.book.sell` and :func:`taxable` as a sale the
+ledger recorded.
 
 **A piece** (the units of one lot a sell took, ``book.Piece``), in shekels. A shekel security:
 proceeds :math:`P` and cost :math:`C` as recorded, the cost indexed by the CPI
 :math:`\hat C = C \cdot I_{\text{sale}} / I_{\text{buy}}`. A dollar security: :math:`P` at the
 sale day's Bank of Israel rate :math:`X_s`, :math:`C` the lot's shekel cost (its buy day's rate),
 and the exchange rate as the index, :math:`\hat C = C_\$ X_s` (circular 10/2025's annex). With the
-user's base ``nominal`` (Settings > Portfolio), :math:`\hat C = C`. The taxable amount is
+user's base ``nominal`` (Settings > Tax), :math:`\hat C = C`. The taxable amount is
 ``capital_gains.taxable`` (a real gain, a nominal loss, the Moses ruling). A piece whose shekel
 cost or sale rate is unknown is left out and counted, never taxed as 0.
 
-**A tax year** closes as ``capital_gains.settle`` does: the year's pieces net; a carried loss
-against a positive net; a negative net against the year's dividends taxed at no more than 25%,
-returning their Israeli tax; the rest carried forward only. A dividend's Israeli rate is by its
-currency (the user's answer 12): in shekels the tax withheld is Israel's (``tax / gross``); in
-dollars it was withheld abroad, and Israel's part is what is missing up to the dividend rate,
-:math:`\max(0, d - \text{tax}/\text{gross})`. The year's estimated tax is the gains rate times
-the taxable amount. A manual carried loss (from before the ledger, answer 11) enters its year.
+**A tax year** closes as ``capital_gains.settle`` does, by the loss rules of Settings > Tax: by the
+law, a loss from an asset abroad goes first against the year's gains and dividends from abroad;
+the rest against its Israeli gains, then its dividends taxed at no more than 25% (not what an
+Israeli fund paid out), returning their Israeli tax; the rest carried forward only. Where an asset
+is, and whether it is a fund, is its **issuer**'s (:mod:`app.ledger.securities`), not its
+currency's: a share of an Israeli company bought in New York is an Israeli asset. A dividend's
+Israeli rate: from an Israeli issuer, or in shekels, the tax withheld is Israel's
+(``tax / gross``); from abroad in dollars it was withheld there, and Israel's part is what is
+missing up to the dividend rate, :math:`\max(0, d - \text{tax}/\text{gross})`. The year's estimated
+tax is the gains rate times the taxable amount. A manual carried loss (from before the ledger)
+enters its year.
 
-Not modelled (said on screen): the surtax, the foreign-losses-first rule, a substantial
-shareholder's rate, the annual return a carried loss needs, and a bank's own set-off.
+**The surtax** (section 121B, RM1, ADR 0218), only with the user's yearly income besides the
+portfolio :math:`W` (Settings > Tax), from the year it was typed for: with :math:`H` the year's
+threshold and :math:`K` the year's taxable gains and the dividends no loss was set against,
+
+.. math::
+    3\%\,\big[(W + K - H)^+ - (W - H)^+\big] + 2\%\,(K - H)^+
+
+(``income_tax.year_tax``; the 2% is on the income from capital alone above the threshold, as the
+Tax Authority's 2026 booklet words it; the inflationary amount is in neither).
+
+**The tax of a sale** :math:`s` (RM1) is what it adds to its year, :math:`Y(\text{year} + s) -
+Y(\text{year})` with :math:`Y` the gains' tax less the dividend tax returned, and the surtax: the
+year's other sales, its dividends and the carried loss are in it. Below 0 it is what a loss saves.
+
+Not modelled (said on screen): the surtax without a yearly income, a foreign tax credit above
+Israel's tax, a substantial shareholder's rate, the annual return a carried loss needs, and a
+bank's own set-off.
 """
 
 from __future__ import annotations
 
 from collections.abc import Callable, Iterable, Sequence
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from datetime import date
 from typing import Literal
 
 import numpy as np
 
-from app.ledger.book import Piece
-from app.planner.capital_gains import settle, taxable
+from app.data.issuers import Issuer
+from app.ledger.book import Holding, Piece, Txn, sell
+from app.planner.capital_gains import LAW, LossRules, Paid, YearResults, settle, taxable
 from app.planner.deposits import day_number
+from app.planner.income_tax import tax_year, year_tax
 from app.planner.inflation import CpiPath
 
 TaxBase = Literal["law", "nominal"]
 Rate = Callable[[date], float | None]
+#: A sold piece: its sale day, its taxable shekels (None: unknown), whether its issuer is abroad.
+Sold = tuple[date, float | None, bool]
 
+#: What the estimate leaves out without the user's yearly income.
+NO_SURTAX = (
+    "The surtax (3% above the yearly threshold, 2% more on capital income above it): type your "
+    "yearly income in Settings > Tax to count it"
+)
 #: What the estimate leaves out, as the screen lists it.
 NOT_MODELLED = (
-    "The surtax (3% above the yearly threshold, 2% more on capital income)",
-    "Foreign losses set against foreign gains first",
+    "A foreign tax credit above Israel's tax (kept five years, section 205A)",
     "A substantial shareholder's 30%",
     "The annual return a carried loss needs",
     "Your bank's own set-off during the year",
+    "Lots are taken first in, first out: no current official text was found for it",
 )
 
 
@@ -80,6 +109,16 @@ def taxable_ils(p: Piece, ix: Indexes) -> float | None:
     return float(taxable(np.array([proceeds]), np.array([cost]), np.array([indexed]))[0])
 
 
+def sold_pieces(
+    held: Holding, units: float, gross: float, fee: float, day: date, ix: Indexes
+) -> list[tuple[Piece, float | None]]:
+    """The pieces a sale of ``units`` on ``day`` would take, each with its taxable shekels;
+    ``held`` stays as it is."""
+    copy = replace(held, lots=[replace(lot) for lot in held.lots])
+    sale = Txn(0, held.account_id, day, "sell", held.currency, held.symbol, units, gross, fee)
+    return [(p, taxable_ils(p, ix)) for p in sell(copy, units, sale)]
+
+
 @dataclass(frozen=True, slots=True)
 class Dividend:
     """A dividend received, in shekels at its day's rate, with Israel's rate on it."""
@@ -88,12 +127,17 @@ class Dividend:
     gross: float
     withheld: float
     israeli_rate: float
+    issuer: Issuer
 
 
-def israeli_rate(currency: str, gross: float, tax: float, dividend_rate: float) -> float:
-    """A dividend's Israeli rate by its currency (module docstring)."""
+def israeli_rate(
+    currency: str, gross: float, tax: float, dividend_rate: float, issuer: Issuer
+) -> float:
+    """The rate of a dividend that Israel kept (module docstring)."""
     withheld = tax / gross if gross > 0 else 0.0
-    return withheld if currency == "ILS" else max(0.0, dividend_rate - withheld)
+    if currency == "ILS" or not issuer.abroad:
+        return withheld
+    return max(0.0, dividend_rate - withheld)
 
 
 @dataclass(frozen=True, slots=True)
@@ -116,27 +160,53 @@ class TaxYear:
     tax_paid: float
     #: Pieces left out (no shekel cost or no rate).
     unknown: int
+    #: What the portfolio adds to the surtax (None: not counted for this year).
+    surtax: float | None = None
+
+    @property
+    def due(self) -> float:
+        """The year's tax with the dividend tax it returns and the surtax."""
+        return self.tax - self.refund + (self.surtax or 0.0)
+
+
+@dataclass(frozen=True, slots=True)
+class Income:
+    """The user's yearly taxable income besides the portfolio, and the year it is true from."""
+
+    amount: float
+    since: int
+
+
+def surtax(income: float, capital: float, year: int) -> float:
+    """What ``capital`` income adds to the surtax of ``year`` (module docstring)."""
+    table = tax_year(year)
+    whole, alone = (
+        year_tax(income, table, capital=k, capital_on_top=False).surtax for k in (capital, 0.0)
+    )
+    return whole - alone
 
 
 def years(
-    pieces: Iterable[tuple[date, float | None]],
+    pieces: Iterable[Sold],
     dividends: Sequence[Dividend],
     paid: Iterable[tuple[date, float]],
     carried: tuple[float, int] | None,
     gains_rate: float,
     dividend_rate: float,
     last_year: int,
+    rules: LossRules = LAW,
+    income: Income | None = None,
 ) -> list[TaxYear]:
     """Every tax year from the first with an event (or the carried loss's) to ``last_year``:
-    ``pieces`` as (sale day, taxable shekels or None), ``paid`` the ledger's tax rows (day,
-    shekels), ``carried`` a loss from before the ledger and the year it enters."""
-    taxed: dict[int, list[float]] = {}
+    ``paid`` the ledger's tax rows (day, shekels), ``carried`` a loss from before the ledger and
+    the year it enters."""
+    taxed: dict[int, YearResults] = {}
     unknown: dict[int, int] = {}
-    for day, value in pieces:
+    for day, value, abroad in pieces:
         if value is None:
             unknown[day.year] = unknown.get(day.year, 0) + 1
-        else:
-            taxed.setdefault(day.year, []).append(value)
+            continue
+        taxed.setdefault(day.year, YearResults()).add(value, abroad)
     paid_by: dict[int, float] = {}
     for day, amount in paid:
         paid_by[day.year] = paid_by.get(day.year, 0.0) + amount
@@ -148,20 +218,29 @@ def years(
     out: list[TaxYear] = []
     loss = 0.0
     for year in range(min(seen), max(*seen, last_year) + 1):
-        if carried is not None and carried[1] == year:
+        if carried is not None and carried[1] == year and rules.set_off and rules.carry:
             loss += max(carried[0], 0.0)
-        values = taxed.get(year, [])
-        net = sum(values)
+        got = taxed.get(year, YearResults())
+        gains, losses = got.gains + got.gains_abroad, got.losses + got.losses_abroad
         mine = [d for d in dividends if d.day.year == year]
-        closed = settle(net, loss, [(d.gross, d.israeli_rate) for d in mine], dividend_rate)
+        closed = settle(
+            got,
+            loss,
+            [Paid(d.gross, d.israeli_rate, d.issuer.abroad, d.issuer.israeli_fund) for d in mine],
+            dividend_rate,
+            rules,
+        )
+        received = sum(d.gross for d in mine)
+        # A rule that returns no dividend tax leaves the dividends taxed whole.
+        spared = closed.against_dividends if rules.dividends else 0.0
         out.append(
             TaxYear(
                 year=year,
-                gains=sum(v for v in values if v > 0),
-                losses=sum(v for v in values if v < 0),
-                net=net,
+                gains=gains,
+                losses=losses,
+                net=gains + losses,
                 carried_in=loss,
-                dividends=sum(d.gross for d in mine),
+                dividends=received,
                 withheld=sum(d.withheld for d in mine),
                 against_dividends=closed.against_dividends,
                 refund=closed.refund,
@@ -170,7 +249,70 @@ def years(
                 carried_out=closed.carried,
                 tax_paid=paid_by.get(year, 0.0),
                 unknown=unknown.get(year, 0),
+                # A loss that used every dividend leaves 0, or a rounding error below it.
+                surtax=None
+                if income is None or year < income.since
+                else surtax(income.amount, max(closed.taxable + received - spared, 0.0), year),
             )
         )
         loss = closed.carried
     return out
+
+
+@dataclass(frozen=True, slots=True)
+class Added:
+    """What a sale adds to a tax year; every number below 0 is a saving."""
+
+    year: int
+    tax: float
+    #: Its parts: the gains' tax, the dividend tax a used loss no longer returns, the surtax.
+    gains: float
+    dividends: float
+    surtax: float | None
+    #: The loss the year hands on, with the sale.
+    carried_out: float
+
+
+@dataclass(frozen=True, slots=True)
+class Taxed:
+    """What the taxed accounts realized over the years, and how a year of it is taxed."""
+
+    pieces: Sequence[Sold]
+    dividends: Sequence[Dividend]
+    paid: Sequence[tuple[date, float]]
+    carried: tuple[float, int] | None
+    gains_rate: float
+    dividend_rate: float
+    rules: LossRules = LAW
+    income: Income | None = None
+
+    def years(self, last_year: int, sold: Sequence[Sold] = ()) -> list[TaxYear]:
+        """The tax years (:func:`years`), with ``sold`` sold as well."""
+        return years(
+            [*self.pieces, *sold],
+            self.dividends,
+            self.paid,
+            self.carried,
+            self.gains_rate,
+            self.dividend_rate,
+            last_year,
+            self.rules,
+            self.income,
+        )
+
+    def added(self, year: int, sold: Sequence[Sold]) -> Added:
+        """The tax of ``sold``, all of ``year``: the year with them less the year without
+        (module docstring)."""
+        # A piece worth 0 keeps the year in the answer when nothing else happened in it.
+        nothing: Sold = (date(year, 1, 1), 0.0, False)
+        before, after = (
+            next(y for y in self.years(year, [nothing, *s]) if y.year == year) for s in ((), sold)
+        )
+        return Added(
+            year,
+            after.due - before.due,
+            after.tax - before.tax,
+            before.refund - after.refund,
+            None if after.surtax is None or before.surtax is None else after.surtax - before.surtax,
+            after.carried_out,
+        )

@@ -11,7 +11,8 @@ import pytest
 
 from app.analysis import portfolio_risk
 from app.ledger import performance as perf
-from app.planner.capital_gains import settle, taxable
+from app.ledger import tax
+from app.planner.capital_gains import LAW, LENIENT, Paid, YearResults, settle, taxable
 
 
 def test_portfolio_returns_twr_against_mwr() -> None:
@@ -62,10 +63,51 @@ def test_portfolio_risk_tax_the_lots() -> None:
 
 
 def test_portfolio_risk_tax_a_year_with_a_loss_and_a_dividend() -> None:
-    year = settle(-3_000.0, 0.0, [(4_000.0, 0.25)], 0.25)
+    year = settle(YearResults(losses=-3_000.0), 0.0, [Paid(4_000.0, 0.25)], 0.25)
     assert (year.taxable, year.against_dividends, year.refund, year.carried) == (
         0.0,
         3_000.0,
         750.0,
         0.0,
     )
+
+
+def test_portfolio_risk_tax_a_sale_after_a_loss_and_the_surtax() -> None:
+    day = date(2026, 6, 1)
+    this_year = tax.Taxed([(day, -4_000.0, False)], [], [], None, 0.25, 0.25)
+    assert this_year.added(2026, [(day, 10_000.0, False)]).tax == 1_500.0
+    assert 29_990 - 1_500 == 28_490
+    assert tax.surtax(700_000, 100_000, 2026) == pytest.approx(2_353.20)
+    assert tax.surtax(800_000, 100_000, 2026) == pytest.approx(3_000)
+
+
+@pytest.mark.parametrize(
+    ("year", "paid", "law", "lenient"),
+    [
+        # (tax before the refund, refund, carried) of each row of tax-years.md's table (RM0).
+        (
+            YearResults(gains=10_000.0, losses_abroad=-10_000.0),
+            Paid(4_000.0, 0.0, abroad=True),
+            (1_000.0, 0.0, 0.0),
+            (0.0, 0.0, 0.0),
+        ),
+        (
+            YearResults(losses_abroad=-10_000.0),
+            Paid(4_000.0, 0.0, abroad=True),
+            (0.0, 0.0, 6_000.0),
+            (0.0, 0.0, 10_000.0),
+        ),
+        (
+            YearResults(losses=-5_000.0),
+            Paid(5_000.0, 0.25, fund=True),
+            (0.0, 0.0, 5_000.0),
+            (0.0, 1_250.0, 0.0),
+        ),
+    ],
+)
+def test_tax_years_a_loss_from_abroad_and_a_funds_payout(
+    year: YearResults, paid: Paid, law: tuple[float, ...], lenient: tuple[float, ...]
+) -> None:
+    for rules, expected in ((LAW, law), (LENIENT, lenient)):
+        got = settle(year, 0.0, [paid], 0.25, rules)
+        assert (0.25 * got.taxable, got.refund, got.carried) == expected

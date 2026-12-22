@@ -4,20 +4,33 @@ import type { Interval } from '../api/bars.ts';
 import type { IndicatorInfo } from '../api/indicators.ts';
 import { Button } from '../components/Button.tsx';
 import { IconButton } from '../components/IconButton.tsx';
+import { format } from '../components/formatNumber.ts';
+import { NumberField } from '../components/NumberField.tsx';
 import type { FieldOption } from '../components/OperandPicker.tsx';
 import { RuleRow } from '../components/RuleRow.tsx';
-import { newGroup, newRow, type Group, type GroupOp } from './screenDraft.ts';
+import {
+  joinedBy,
+  mostScore,
+  newGroup,
+  newRow,
+  withoutRow,
+  type Group,
+  type GroupOp,
+} from './screenDraft.ts';
 import styles from './Screener.module.css';
 
 const OPS: { op: GroupOp; label: string }[] = [
   { op: 'and', label: 'all of these (AND)' },
   { op: 'or', label: 'any of these (OR)' },
   { op: 'xor', label: 'an odd number of these (XOR)' },
+  { op: 'at_least', label: 'at least so many of these' },
+  { op: 'score', label: 'a score of these reaches' },
 ];
 
 /**
  * LP9's group editor (ADR 0161), shared by the screener and the watchers (NT2): groups of rows,
- * each group's rows joined by AND, OR or XOR, every group needed.
+ * each group's rows joined by AND, OR, XOR, "at least k" or a weighted score (LK7), every group
+ * needed.
  */
 export function RuleGroups({
   groups,
@@ -55,7 +68,7 @@ export function RuleGroups({
                   aria-label={`Group ${String(g + 1)} operator`}
                   value={group.op}
                   onChange={(e) => {
-                    setGroup(g, { ...group, op: e.target.value as GroupOp });
+                    setGroup(g, joinedBy(group, e.target.value as GroupOp));
                   }}
                 >
                   {OPS.map((o) => (
@@ -65,6 +78,41 @@ export function RuleGroups({
                   ))}
                 </select>
               </label>
+              {group.op === 'at_least' && (
+                <>
+                  <NumberField
+                    inline
+                    label={`Group ${String(g + 1)} at least`}
+                    text=""
+                    kind="count"
+                    value={group.k ?? 1}
+                    min={1}
+                    max={group.rows.length}
+                    step={1}
+                    onCommit={(v) => {
+                      setGroup(g, { ...group, k: Math.round(v) });
+                    }}
+                  />
+                  <span>of {format(group.rows.length, 'count')}</span>
+                </>
+              )}
+              {group.op === 'score' && (
+                <>
+                  <NumberField
+                    inline
+                    label={`Group ${String(g + 1)} score`}
+                    text=""
+                    value={group.threshold ?? 1}
+                    min={-20_000}
+                    max={20_000}
+                    step={0.5}
+                    onCommit={(v) => {
+                      setGroup(g, { ...group, threshold: v });
+                    }}
+                  />
+                  <span>of {format(mostScore(group), 'number')}</span>
+                </>
+              )}
               <IconButton
                 label={`Remove group ${String(g + 1)}`}
                 icon={<X size={14} />}
@@ -83,12 +131,12 @@ export function RuleGroups({
                 fields={fields}
                 own={own}
                 expressions={interval}
+                weighted={group.op === 'score'}
                 onChange={(next) => {
                   setGroup(g, { ...group, rows: group.rows.map((x, i) => (i === r ? next : x)) });
                 }}
                 onRemove={() => {
-                  const rows = group.rows.filter((_, i) => i !== r);
-                  setGroup(g, rows.length === 0 ? null : { ...group, rows });
+                  setGroup(g, withoutRow(group, r));
                 }}
               />
             ))}

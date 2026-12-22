@@ -43,6 +43,15 @@ def _inputs(frame: BarFrame) -> dict[str, list[float]]:
     }
 
 
+def _above(x: list[float], level: float) -> list[float]:
+    return g.compare(">", x, [level] * len(x))
+
+
+def _three(v: dict[str, list[float]], name: str) -> list[list[float]]:
+    """The gates' three conditions, the last one undecided on many bars."""
+    return [_above(v[name], 50), g.rising(v[name], 1), _above(v["holey"], 0)]
+
+
 HOLEY = "log(close / lowest(close, 10) - 1.01)"
 CASES: list[tuple[str, Golden]] = []
 for name, src in (("close", "close"), ("rsi", "rsi(14)"), ("holey", HOLEY)):
@@ -70,11 +79,62 @@ for name, src in (("close", "close"), ("rsi", "rsi(14)"), ("holey", HOLEY)):
         (f"cross_below({src}, highest({src}, 5) * 0.98)",
          lambda v, n=name: g.cross(v[n], [x * 0.98 for x in g.highest(v[n], 5)], above=False)),
         (f"mean(std({src}, 5), 3)", lambda v, n=name: g.mean(g.std(v[n], 5), 3)),
+        (f"sign({src} - 50)", lambda v, n=name: g.elementwise("sign", [x - 50 for x in v[n]])),
+        (f"sign(change({src}, 1))",
+         lambda v, n=name: g.elementwise("sign", g.change(v[n], 1))),
+        (f"percentile_rank({src}, 50)", lambda v, n=name: g.percentile_rank(v[n], 50)),
+        (f"percentile_rank({src}, 1)", lambda v, n=name: g.percentile_rank(v[n], 1)),
+        (f"clip({src}, 40, 60)", lambda v, n=name: g.clip(
+            v[n], [40.0] * len(v[n]), [60.0] * len(v[n]))),
+        (f"clip({src}, sma(20), sma(50))", lambda v, n=name: g.clip(v[n], v["sma20"], v["sma50"])),
+        (f"within({src} > 50, 4)", lambda v, n=name: g.within(_above(v[n], 50), 4)),
+        (f"within({src} > 50, 1)", lambda v, n=name: _above(v[n], 50)),
+        (f"count(rising({src}, 1), 10)", lambda v, n=name: g.count(g.rising(v[n], 1), 10)),
+        (f"count({src} > 0, 1)", lambda v, n=name: _above(v[n], 0)),
+        (f"bars_since({src} > 50)", lambda v, n=name: g.bars_since(_above(v[n], 50))),
+        (f"bars_since(rising({src}, 1), 3)",
+         lambda v, n=name: g.bars_since(g.rising(v[n], 1), 3)),
+        (f"rising({src}, 3) then falling({src}, 1) within 5",
+         lambda v, n=name: g.then(g.rising(v[n], 3), g.falling(v[n], 1), 5)),
+        (f"rising({src}, 3) then falling({src}, 1) within 1 then rising({src}, 1) within 8",
+         lambda v, n=name: g.then(
+             g.then(g.rising(v[n], 3), g.falling(v[n], 1), 1), g.rising(v[n], 1), 8)),
+        (f"held({src} > 50, 4)", lambda v, n=name: g.held(_above(v[n], 50), 4)),
+        (f"held({src} > 50, 1)", lambda v, n=name: _above(v[n], 50)),
+        (f"schmitt({src}, 50, 48)", lambda v, n=name: g.schmitt(v[n], 50, 48)),
+        (f"schmitt({src}, 48, 50, 3)", lambda v, n=name: g.schmitt(v[n], 48, 50, 3)),
+        (f"schmitt(change({src}, 1), -0.5, 0.25, 7)",
+         lambda v, n=name: g.schmitt(g.change(v[n], 1), -0.5, 0.25, 7)),
+        *((f"at_least({k}, {src} > 50, rising({src}, 1), {HOLEY} > 0)",
+           lambda v, n=name, k=k: g.at_least(k, _three(v, n))) for k in (1, 2, 3)),
+        (f"score({src} > 50, 2, rising({src}, 1), 0.7, {HOLEY} > 0, 0.1)",
+         lambda v, n=name: g.score(_three(v, n), (2, 0.7, 0.1))),
+        *((f"score({src} > 50, 2, rising({src}, 1), 0.7, {HOLEY} > 0, {w}) {op} {k}",
+           lambda v, n=name, w=w, o=op, k=k: g.reaches(o, _three(v, n), (2, 0.7, w), k))
+          for op in ("<", "<=", ">", ">=", "==", "!=")
+          for w, k in ((0.1, 0.8), (-1.5, 0.5), (0.1, 2.7), (-1.5, -1.5))),
+        (f"0.8 <= score({src} > 50, 2, rising({src}, 1), 0.7, {HOLEY} > 0, 0.1)",
+         lambda v, n=name: g.reaches(">=", _three(v, n), (2, 0.7, 0.1), 0.8)),
+        (f"if({src} > 50, sma(20), sma(50))",
+         lambda v, n=name: g.choose(_above(v[n], 50), v["sma20"], v["sma50"])),
+        (f"if({src} > 50, rising({src}, 1), falling({src}, 1))",
+         lambda v, n=name: g.choose(_above(v[n], 50), g.rising(v[n], 1), g.falling(v[n], 1))),
     ])  # fmt: skip
 CASES.extend(
     (f"close {op} open", lambda v, o=op: g.compare(o, v["close"], v["open"]))
     for op in ("<", "<=", ">", ">=", "==", "!=")
 )
+CASES.extend(
+    (text, lambda v, o=op, m=n, j=k: g.since(o, _above(v["holey"], -4), m, j))
+    for op, flipped in (
+        ("<", ">"), ("<=", ">="), (">", "<"), (">=", "<="), ("==", "=="), ("!=", "!="),
+    )
+    for n, k in ((5, 3), (5, 5), (5, 6), (100, 10))
+    for text in (
+        f"bars_since({HOLEY} > -4, {n}) {op} {k}",
+        f"{k} {flipped} bars_since({HOLEY} > -4, {n})",
+    )
+)  # fmt: skip
 CASES.extend([
     ("close == close", lambda v: g.compare("==", v["close"], v["close"])),
     ("min(close, open, rsi(14))", lambda v: [

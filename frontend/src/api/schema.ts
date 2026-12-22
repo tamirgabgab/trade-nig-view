@@ -3143,8 +3143,9 @@ export interface paths {
         /**
          * Get Rotation
          * @description Where each sector's ETF stands against the market (or each member of ``group`` against
-         *     its benchmark): relative strength :math:`X` and relative momentum :math:`Y` around 100,
-         *     with a trail of its last ``points`` positions, ``step`` bars apart.
+         *     its benchmark, or each symbol of ``watchlist`` against the market): relative strength
+         *     :math:`X` and relative momentum :math:`Y` around 100, with a trail of its last ``points``
+         *     positions, ``step`` bars apart.
          */
         get: operations["get_rotation_api_sectors_rotation_get"];
         put?: never;
@@ -4953,6 +4954,32 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/ledger/securities": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Confirmed Securities
+         * @description The symbols whose kind and country the user confirmed or set (no unit, no amount), under
+         *     each name a plan may type them by: the Planner's page sends the ones a plan holds with it, so
+         *     no Planner endpoint reads the ledger.
+         */
+        get: operations["confirmed_securities_api_ledger_securities_get"];
+        /**
+         * Save Securities
+         * @description What the user says each symbol is to the tax; the symbols not sent stay as they are.
+         */
+        put: operations["save_securities_api_ledger_securities_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/ledger/carried-loss": {
         parameters: {
             query?: never;
@@ -4966,6 +4993,48 @@ export interface paths {
         post?: never;
         /** Delete Carried Loss */
         delete: operations["delete_carried_loss_api_ledger_carried_loss_delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/ledger/sale": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Try Sale
+         * @description A sale tried out: its lots, its fee, its tax now and in January, and what stays; with a
+         *     net amount, the units it takes, from every holding. Nothing is written.
+         */
+        post: operations["try_sale_api_ledger_sale_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/ledger/if-sold": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * If Sold
+         * @description Every holding sold today at its last close: the tax waiting in the portfolio, and its value
+         *     after it. A fund and a holding with no price stay at their whole value, and are listed.
+         */
+        get: operations["if_sold_api_ledger_if_sold_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
         options?: never;
         head?: never;
         patch?: never;
@@ -7162,6 +7231,8 @@ export interface components {
              * @default 0
              */
             withheld_abroad_pct: number;
+            /** @description What it is to the tax, when the user says; null: the suggestion */
+            issuer?: components["schemas"]["IssuerIn"] | null;
         };
         /** AssetsRequest */
         AssetsRequest: {
@@ -7862,7 +7933,7 @@ export interface components {
         };
         /**
          * BoardCondition
-         * @description One row of a watcher's rule at the last closed bar.
+         * @description One row of a watcher's rule at the last closed bar, or a part of a row's expression.
          */
         BoardCondition: {
             /**
@@ -7871,8 +7942,14 @@ export interface components {
              */
             group: number;
             /**
+             * Depth
+             * @description 0: a row; more: a part of the expression above it
+             * @default 0
+             */
+            depth: number;
+            /**
              * Label
-             * @description The row as written, without its values
+             * @description The condition as written, without its values
              */
             label: string;
             /**
@@ -7898,6 +7975,16 @@ export interface components {
              */
             met: boolean | null;
             /**
+             * Gap
+             * @description How far it is from holding, in its own units (<= 0: it holds)
+             */
+            gap?: number | null;
+            /**
+             * Sigma
+             * @description The gap in its own typical one-bar moves (60 bars)
+             */
+            sigma?: number | null;
+            /**
              * Pct
              * @description The gap in % of the threshold
              */
@@ -7907,13 +7994,41 @@ export interface components {
              * @description The gap in ATR 14 (prices only)
              */
             atr?: number | null;
-            /** Note */
+            /**
+             * Note
+             * @description Why it has no distance, or how far along a sequence is
+             */
             note?: string | null;
             /**
              * Value Text
              * @description The left side's value as a name (a sector, a regime)
              */
             value_text?: string | null;
+        };
+        /**
+         * BoardGroup
+         * @description How a group joins its rows, and where it stands.
+         */
+        BoardGroup: {
+            /**
+             * Label
+             * @description `all of`, `any of`, `at least 2 of 3`, `score of at least 2`
+             */
+            label: string;
+            /** Met */
+            met: boolean | null;
+            /**
+             * Score
+             * @description at_least: the rows that hold; score: their weights' sum
+             */
+            score?: number | null;
+            /**
+             * Kind
+             * @description How the score is written
+             * @default count
+             * @enum {string}
+             */
+            kind: "price" | "percent" | "fraction" | "money" | "ratio" | "number" | "bps" | "stat" | "fx" | "quantity" | "count" | "volume";
         };
         /** BoardOut */
         BoardOut: {
@@ -13478,11 +13593,21 @@ export interface components {
         FilterGroup: {
             /**
              * Op
-             * @description xor: an odd number of its rows true
+             * @description xor: an odd number of its rows true; at_least: `k` of them; score: the true rows' weights add up to `threshold` or more
              * @default and
              * @enum {string}
              */
-            op: "and" | "or" | "xor";
+            op: "and" | "or" | "xor" | "at_least" | "score";
+            /**
+             * K
+             * @description at_least: how many rows
+             */
+            k?: number | null;
+            /**
+             * Threshold
+             * @description score: what the weights must reach
+             */
+            threshold?: number | null;
             /** Rows */
             rows: components["schemas"]["FilterRow"][];
         };
@@ -13561,6 +13686,16 @@ export interface components {
             /** Op */
             op?: ("lt" | "gt" | "crosses_above" | "crosses_below" | "eq" | "in") | null;
             right?: components["schemas"]["ScreenOperand"] | null;
+            /**
+             * Until
+             * @description A Schmitt trigger (LK7): once `left < value` holds, it keeps holding until left > until (`>`: until left < until); it looks back 100 bars
+             */
+            until?: number | null;
+            /**
+             * Weight
+             * @description Its weight in a `score` group (missing: 1)
+             */
+            weight?: number | null;
         };
         /** FilterSide */
         FilterSide: {
@@ -15630,6 +15765,24 @@ export interface components {
          */
         Interval: "1s" | "5s" | "10s" | "15s" | "30s" | "1m" | "2m" | "5m" | "10m" | "15m" | "30m" | "90m" | "1h" | "4h" | "1D" | "1W" | "1M";
         /**
+         * IssuerIn
+         * @description What a security is to the tax (RM0, ``app.data.issuers.Issuer``).
+         */
+        IssuerIn: {
+            /**
+             * Kind
+             * @description A share, or a fund (an ETF is one)
+             * @enum {string}
+             */
+            kind: "share" | "fund";
+            /**
+             * Country
+             * @description Where its issuer is, not where it trades
+             * @enum {string}
+             */
+            country: "IL" | "US" | "other";
+        };
+        /**
          * JobOut
          * @description Where a background run is.
          */
@@ -16927,6 +17080,16 @@ export interface components {
              */
             has_bars: boolean;
             /**
+             * Chart Symbol
+             * @description As the chart names it; the typed one with no bars
+             */
+            chart_symbol: string;
+            /**
+             * Model
+             * @description In a Model portfolio: nothing real to sell
+             */
+            model: boolean;
+            /**
              * Currency
              * @enum {string}
              */
@@ -16966,6 +17129,61 @@ export interface components {
             balances: components["schemas"]["LedgerBalance"][];
             /** Warnings */
             warnings: string[];
+        };
+        /**
+         * LedgerIfSold
+         * @description The real portfolio if it were all sold today, in shekels.
+         */
+        LedgerIfSold: {
+            /** Value */
+            value: number;
+            /** Fees */
+            fees: number;
+            /**
+             * Tax
+             * @description Of selling everything together, on top of the year's sales; below 0: saved
+             */
+            tax: number;
+            /**
+             * After Tax
+             * @description The value less the fees and the tax
+             */
+            after_tax: number;
+            /**
+             * Holdings
+             * @description Each alone: they do not add up to the tax, losses are set against gains
+             */
+            holdings: components["schemas"]["LedgerIfSoldLine"][];
+            /**
+             * Whole
+             * @description Counted at their whole value: funds, no known price
+             */
+            whole: string[];
+            /** Not Modelled */
+            not_modelled: string[];
+            /** Warnings */
+            warnings: string[];
+        };
+        /** LedgerIfSoldLine */
+        LedgerIfSoldLine: {
+            /** Account Id */
+            account_id: number;
+            /** Symbol */
+            symbol: string;
+            /** Value */
+            value: number;
+            /**
+             * Gain
+             * @description Over its shekel cost; null: a lot has none
+             */
+            gain: number | null;
+            /** Fee */
+            fee: number;
+            /**
+             * Tax
+             * @description Of selling this holding alone; below 0: what its loss saves; null: a lot has no shekel cost, not known
+             */
+            tax: number | null;
         };
         /** LedgerImport */
         LedgerImport: {
@@ -17024,6 +17242,13 @@ export interface components {
              * @enum {string}
              */
             tax_base: "law" | "nominal";
+            /** @description What the years did with their losses (Settings) */
+            losses: components["schemas"]["LossSettings"];
+            /**
+             * Securities
+             * @description What each security ever traded is to the tax, by symbol
+             */
+            securities: components["schemas"]["LedgerSecurity"][];
             /** Not Modelled */
             not_modelled: string[];
             /** Warnings */
@@ -17179,11 +17404,14 @@ export interface components {
             tax_by_account: components["schemas"]["LedgerAccountTax"][];
             /** Fees */
             fees: number;
-            /** Tax */
+            /**
+             * Tax
+             * @description What the plan's sales add to the year's tax, the year's earlier sales and the carried loss included; below 0: what they save
+             */
             tax: number;
             /**
              * Cost
-             * @description The fees and the tax, in shekels
+             * @description The fees and the tax (0 for a saving), in shekels
              */
             cost: number;
             /** Unfilled */
@@ -17257,7 +17485,7 @@ export interface components {
             taxable: number | null;
             /**
              * Tax
-             * @description A sale's tax alone, in shekels
+             * @description What a sale adds to the year's tax after the sales before it, in shekels; below 0: what its loss saves
              */
             tax: number;
             /** Reason */
@@ -17364,6 +17592,194 @@ export interface components {
              * @description Its part of the FHS VaR
              */
             historical: number;
+        };
+        /** LedgerSale */
+        LedgerSale: {
+            /** Account Id */
+            account_id: number;
+            /** Symbol */
+            symbol: string;
+            /**
+             * Currency
+             * @enum {string}
+             */
+            currency: "ILS" | "USD";
+            /** Held */
+            held: number;
+            /** Units */
+            units: number;
+            /** Price */
+            price: number;
+            /**
+             * Price Day
+             * @description The close's day; null: the price was given
+             */
+            price_day: string | null;
+            /** Gross */
+            gross: number;
+            /** Fee */
+            fee: number;
+            /** Gross Ils */
+            gross_ils: number;
+            /** Fee Ils */
+            fee_ils: number;
+            /**
+             * Exempt
+             * @description The account pays no capital-gains tax
+             */
+            exempt: boolean;
+            /**
+             * Short
+             * @description Shekels missing after selling all of it (0: enough)
+             */
+            short: number;
+            /** Lots */
+            lots: components["schemas"]["LedgerSaleLot"][];
+            /** @description null: a lot has no shekel cost, so neither the tax nor what stays is known */
+            now: components["schemas"]["LedgerSaleTax"] | null;
+            /** @description The same sale and price in the next tax year */
+            january: components["schemas"]["LedgerSaleTax"] | null;
+            /**
+             * Others
+             * @description With a net amount: every holding for the same amount, in the ledger's order
+             */
+            others: components["schemas"]["LedgerSaleOther"][];
+            /** Not Modelled */
+            not_modelled: string[];
+            /** Warnings */
+            warnings: string[];
+        };
+        /**
+         * LedgerSaleIn
+         * @description A holding, and the units to sell or the shekels wanted after the fee and the tax.
+         */
+        LedgerSaleIn: {
+            /** Account Id */
+            account_id: number;
+            /** Symbol */
+            symbol: string;
+            /**
+             * Units
+             * @description The units to sell
+             */
+            units?: number | null;
+            /**
+             * Net
+             * @description Or the shekels wanted after the fee and the tax
+             */
+            net?: number | null;
+            /**
+             * Price
+             * @description In its currency; null: the last close
+             */
+            price?: number | null;
+        };
+        /** LedgerSaleLot */
+        LedgerSaleLot: {
+            /**
+             * Buy Day
+             * Format: date
+             */
+            buy_day: string;
+            /** Units */
+            units: number;
+            /**
+             * Proceeds
+             * @description Its share of the sale less the fee, in its currency
+             */
+            proceeds: number;
+            /** Cost */
+            cost: number;
+            /**
+             * Taxable
+             * @description In shekels; null: no shekel cost, not in the tax
+             */
+            taxable: number | null;
+        };
+        /**
+         * LedgerSaleOther
+         * @description The same net amount from one holding.
+         */
+        LedgerSaleOther: {
+            /** Account Id */
+            account_id: number;
+            /** Symbol */
+            symbol: string;
+            /** Units */
+            units: number;
+            /** Fee Ils */
+            fee_ils: number;
+            /** Tax */
+            tax: number;
+            /** Net */
+            net: number;
+            /**
+             * Short
+             * @description Shekels missing after selling all of it (0: enough)
+             */
+            short: number;
+        };
+        /**
+         * LedgerSaleTax
+         * @description The sale in one tax year.
+         */
+        LedgerSaleTax: {
+            /** Year */
+            year: number;
+            /**
+             * Tax
+             * @description The year's tax with the sale less the year's without it, in shekels; below 0: what its loss saves
+             */
+            tax: number;
+            /**
+             * Gains
+             * @description Of it, the gains' tax
+             */
+            gains: number;
+            /**
+             * Dividends
+             * @description Of it, dividend tax a loss no longer returns
+             */
+            dividends: number;
+            /**
+             * Surtax
+             * @description Of it, the surtax; null: no yearly income typed
+             */
+            surtax: number | null;
+            /**
+             * Carried Out
+             * @description The loss the year then hands on
+             */
+            carried_out: number;
+            /**
+             * Net
+             * @description What stays in shekels (a saving is not in it)
+             */
+            net: number;
+        };
+        /** LedgerSecurity */
+        LedgerSecurity: {
+            /**
+             * Kind
+             * @description A share, or a fund (an ETF is one)
+             * @enum {string}
+             */
+            kind: "share" | "fund";
+            /**
+             * Country
+             * @description Where its issuer is, not where it trades
+             * @enum {string}
+             */
+            country: "IL" | "US" | "other";
+            /** Symbol */
+            symbol: string;
+            /** Name */
+            name: string | null;
+            /**
+             * Checked
+             * @description False: the app's suggestion, not confirmed
+             */
+            checked: boolean;
         };
         /** LedgerSplit */
         LedgerSplit: {
@@ -17483,6 +17899,11 @@ export interface components {
             tax_paid: number;
             /** Unknown */
             unknown: number;
+            /**
+             * Surtax
+             * @description What the portfolio adds to it; null: not counted for the year
+             */
+            surtax: number | null;
         };
         /** LedgerTerms */
         LedgerTerms: {
@@ -18015,6 +18436,43 @@ export interface components {
              * @description Shekels, at the mark (else the last close), by its side
              */
             profit: number;
+        };
+        /**
+         * LossSettings
+         * @description What a tax year does with its losses (``capital_gains.LossRules``): the law's by default,
+         *     stricter or more lenient by the user's choice.
+         */
+        LossSettings: {
+            /**
+             * Set Off
+             * @description Losses against gains; off: every gain is taxed whole
+             * @default true
+             */
+            set_off: boolean;
+            /**
+             * Foreign First
+             * @description A loss from abroad first against gains and dividends from abroad
+             * @default true
+             */
+            foreign_first: boolean;
+            /**
+             * Dividends
+             * @description Also against the year's dividends (their tax is back)
+             * @default true
+             */
+            dividends: boolean;
+            /**
+             * Funds
+             * @description Also against what an Israeli fund or ETF paid out
+             * @default false
+             */
+            funds: boolean;
+            /**
+             * Carry
+             * @description The rest goes on to later years
+             * @default true
+             */
+            carry: boolean;
         };
         /** LotOut */
         LotOut: {
@@ -21564,6 +22022,16 @@ export interface components {
             dividend_tax_pct: number;
             /**
              * @default {
+             *       "set_off": true,
+             *       "foreign_first": true,
+             *       "dividends": true,
+             *       "funds": false,
+             *       "carry": true
+             *     }
+             */
+            losses: components["schemas"]["LossSettings"];
+            /**
+             * @default {
              *       "ceiling": 18854,
              *       "management_pct": 0.55,
              *       "deposit_pct": 0
@@ -21819,9 +22287,9 @@ export interface components {
         };
         /**
          * PortfolioSettings
-         * @description Settings > Portfolio (XY14 and XY15, ADR 0194): the real portfolio's rebalancing plan, its
-         *     tax and its risk warnings. The fee and the tax exemption are each account's own (its dialog);
-         *     the gains and dividend rates are Settings > Planner's.
+         * @description Settings > Portfolio (XY14 and XY15, ADR 0194): the real portfolio's rebalancing plan and
+         *     its risk warnings, and the capital gain's base, shown in Settings > Tax (RM0, ADR 0216) with
+         *     ``Planner``'s rates and loss rules. The fee and the tax exemption are each account's own.
          */
         PortfolioSettings: {
             /**
@@ -21840,6 +22308,11 @@ export interface components {
              * @enum {string}
              */
             tax_base: "law" | "nominal";
+            /**
+             * Yearly Income Ils
+             * @default 0
+             */
+            yearly_income_ils: number;
             /**
              * Var Level Pct
              * @default 95
@@ -24803,6 +25276,11 @@ export interface components {
              * @description Oldest first, ending at the last bar
              */
             trail: components["schemas"]["TrailPoint"][];
+            /**
+             * Stopped
+             * @description Its last day, when that is long before the benchmark's: no place on the map
+             */
+            stopped?: string | null;
         };
         /** RotationResponse */
         RotationResponse: {
@@ -24829,6 +25307,16 @@ export interface components {
             trail: number;
             /** Points */
             points: components["schemas"]["RotationPoint"][];
+            /**
+             * Normalized
+             * @description Distances from 100 are in each symbol's own typical one-day moves
+             */
+            normalized: boolean;
+            /**
+             * Converted
+             * @description Symbols in another currency, by display name: taken to dollars, so their moves carry the exchange rate's
+             */
+            converted: string[];
             /** Survivorship */
             survivorship: boolean;
             /** Missing */
@@ -30061,6 +30549,8 @@ export interface components {
              * @default false
              */
             shield: boolean;
+            /** @description What a tax year does with its losses; null: Settings > Tax's */
+            losses?: components["schemas"]["LossSettings"] | null;
         };
         /** TelegramState */
         TelegramState: {
@@ -31815,6 +32305,30 @@ export interface components {
          * @description One watcher x symbol, as its last check left it.
          */
         WatchRow: {
+            /** Conditions */
+            conditions?: components["schemas"]["BoardCondition"][];
+            /** Groups */
+            groups?: components["schemas"]["BoardGroup"][];
+            /**
+             * Met
+             * @description Rows that hold (N of M)
+             */
+            met?: number | null;
+            /**
+             * Total
+             * @description Rows (M)
+             */
+            total?: number | null;
+            /**
+             * Needed
+             * @description The fewest conditions that still have to turn (0: the rule holds; null: none are read, or it can never hold)
+             */
+            needed?: number | null;
+            /**
+             * Deciding
+             * @description The farthest of those needed: the condition that blocks the firing
+             */
+            deciding?: number | null;
             /**
              * Key
              * @description `<alert id>|<symbol>`
@@ -31853,6 +32367,11 @@ export interface components {
              */
             rearm_in?: number | null;
             /**
+             * Hold In
+             * @description The rule is true now, and needs so many true bars more to have held (LK7)
+             */
+            hold_in?: number | null;
+            /**
              * Cool
              * @description Bars of the cooldown left
              * @default 0
@@ -31864,33 +32383,6 @@ export interface components {
              * @default false
              */
             warming: boolean;
-            /**
-             * Met
-             * @description Conditions met (N of M)
-             */
-            met?: number | null;
-            /**
-             * Total
-             * @description Conditions (M)
-             */
-            total?: number | null;
-            /**
-             * Pct
-             * @description The distance to firing, in %
-             */
-            pct?: number | null;
-            /**
-             * Atr
-             * @description The deciding row's distance, in ATR
-             */
-            atr?: number | null;
-            /**
-             * Deciding
-             * @description The condition that decides it
-             */
-            deciding?: number | null;
-            /** Conditions */
-            conditions?: components["schemas"]["BoardCondition"][];
             /**
              * Bar
              * @description The last closed bar (UTC epoch seconds)
@@ -32063,6 +32555,12 @@ export interface components {
              */
             extended: boolean;
             scope?: components["schemas"]["WatchScope"];
+            /**
+             * Hold Bars
+             * @description It fires once the rule was true on so many bars in a row (LK7); 1: on the first
+             * @default 1
+             */
+            hold_bars: number;
             /**
              * Rearm Bars
              * @description rearm: false bars in a row
@@ -39058,11 +39556,15 @@ export interface operations {
         parameters: {
             query?: {
                 group?: string | null;
+                /** @description Instead of a group */
+                watchlist?: string | null;
                 strength?: number;
                 momentum?: number;
                 points?: number;
                 step?: number;
                 basis?: "total" | "price";
+                /** @description Distances from 100 in each symbol's own typical moves */
+                normalized?: boolean;
             };
             header?: never;
             path?: never;
@@ -42488,6 +42990,61 @@ export interface operations {
             };
         };
     };
+    confirmed_securities_api_ledger_securities_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: components["schemas"]["IssuerIn"];
+                    };
+                };
+            };
+        };
+    };
+    save_securities_api_ledger_securities_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    [key: string]: components["schemas"]["IssuerIn"];
+                };
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     save_carried_loss_api_ledger_carried_loss_put: {
         parameters: {
             query?: never;
@@ -42534,6 +43091,59 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+        };
+    };
+    try_sale_api_ledger_sale_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["LedgerSaleIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LedgerSale"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    if_sold_api_ledger_if_sold_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LedgerIfSold"];
+                };
             };
         };
     };

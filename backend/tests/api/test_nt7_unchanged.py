@@ -37,7 +37,7 @@ from tests.api.test_watchers import (
     _after_close,  # pyright: ignore[reportPrivateUsage]
 )
 from tests.api.xy8_settings import without_xy8
-from tests.snapshots import near, without_xy5
+from tests.snapshots import near, rows_before_lk8, without_xy5
 
 FIXTURES = Path(__file__).parents[1] / "fixtures"
 
@@ -102,7 +102,8 @@ def test_alerts_watchers_follow_ups_and_the_board_read_as_before(
     assert ups == near(_before("follow_ups", ups))
     rows = e2e_client.get("/api/board").json()["rows"]  # its boot id is new each start
     assert rows, "the board has the watchers' rows"
-    assert rows == near(_before("board", rows))
+    # LK8 (ADR 0219) measures them in sigma: the rows' own values read as before
+    assert rows_before_lk8(rows) == near(rows_before_lk8(_before("board", rows)))
 
 
 def test_an_event_study_reads_as_before(e2e_client: TestClient) -> None:

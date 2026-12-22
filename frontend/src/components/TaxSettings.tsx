@@ -1,0 +1,161 @@
+import { PLANNER_RANGES } from '../store/plannerSettings.ts';
+import { PORTFOLIO_RANGES, TAX_BASES } from '../store/portfolioSettings.ts';
+import { useSettingsStore } from '../store/settingsStore.ts';
+import {
+  LOSS_MODES,
+  LOSS_NAMES,
+  lossMode,
+  type LossMode,
+  type LossRules,
+} from '../store/taxSettings.ts';
+import panel from './IndicatorSettingsPanel.module.css';
+import { NumberField } from './NumberField.tsx';
+import { SegmentedControl } from './SegmentedControl.tsx';
+import { SettingChoice } from './SettingChoice.tsx';
+import styles from './SettingsDialog.module.css';
+
+const RATES = [
+  ['gains_tax_pct', 'Gains tax'],
+  ['dividend_tax_pct', 'Dividend tax'],
+] as const;
+
+const RULES: readonly (readonly [keyof LossRules, string])[] = [
+  ['set_off', 'Set losses against gains'],
+  ['foreign_first', 'Losses from abroad go first against income from abroad'],
+  ['dividends', 'Set losses against dividends too'],
+  ['funds', 'Also against what Israeli funds paid out'],
+  ['carry', 'Carry the rest to later years'],
+];
+
+const HINTS: Record<LossMode, string> = {
+  strict:
+    'Strict: losses count against the same year’s gains only. Turn off “Set losses against ' +
+    'gains” and no loss counts at all.',
+  law:
+    'By the law: Income Tax Circular 10/2025. A loss from abroad is spent first on gains and ' +
+    'dividends from abroad, what an Israeli fund paid out takes no loss, and the rest is carried.',
+  lenient:
+    'Lenient: the year’s losses are one pool, set against every gain and dividend, as ChartLab ' +
+    'counted before. It can show less tax than the law.',
+  custom: 'Custom: your own mix of the rules below.',
+};
+
+/**
+ * Settings › Tax (RM0, ADR 0216): every tax choice in one place. The two rates a new plan and the
+ * real portfolio use, how a sale's gain is counted, the yearly income the surtax needs (RM1), and
+ * what a tax year does with its losses: strict, by the law or lenient, or each rule on its own.
+ */
+export function TaxSettings() {
+  const planner = useSettingsStore((s) => s.planner);
+  const portfolio = useSettingsStore((s) => s.portfolio);
+  const set = useSettingsStore((s) => s.set);
+  const losses = planner.losses;
+  const mode = lossMode(losses);
+  const setLosses = (next: LossRules) => {
+    set({ planner: { ...planner, losses: next } });
+  };
+  return (
+    <>
+      <fieldset className={styles.group}>
+        <legend className={panel.label}>Rates</legend>
+        <div className={styles.fields}>
+          {RATES.map(([key, label]) => (
+            <NumberField
+              key={key}
+              label={`${label} %`}
+              text={label}
+              unit="%"
+              value={planner[key]}
+              min={PLANNER_RANGES[key][0]}
+              max={PLANNER_RANGES[key][1]}
+              step={1}
+              onCommit={(v) => {
+                set({ planner: { ...planner, [key]: v } });
+              }}
+            />
+          ))}
+        </div>
+        <p className={styles.hint}>
+          The real portfolio uses these, and a new Planner plan opens with them (a saved plan keeps
+          its own).
+        </p>
+      </fieldset>
+      <fieldset className={styles.group}>
+        <legend className={panel.label}>A sale’s gain</legend>
+        <SettingChoice
+          id="settings-tax-base"
+          label="Capital gain"
+          value={portfolio.tax_base}
+          all={TAX_BASES.map(([id]) => id)}
+          names={Object.fromEntries(TAX_BASES)}
+          long
+          onChange={(tax_base) => {
+            set({ portfolio: { ...portfolio, tax_base } });
+          }}
+        />
+        <p className={styles.hint}>
+          In the real portfolio. By the law, a shekel holding’s cost is indexed by the CPI and a
+          dollar holding’s by the dollar.
+        </p>
+      </fieldset>
+      <fieldset className={styles.group}>
+        <legend className={panel.label}>Surtax</legend>
+        <div className={styles.fields}>
+          <NumberField
+            label="Yearly income besides the portfolio"
+            unit="₪"
+            kind="money"
+            value={portfolio.yearly_income_ils}
+            min={PORTFOLIO_RANGES.yearly_income_ils[0]}
+            max={PORTFOLIO_RANGES.yearly_income_ils[1]}
+            step={10_000}
+            onCommit={(yearly_income_ils) => {
+              set({ portfolio: { ...portfolio, yearly_income_ils } });
+            }}
+          />
+        </div>
+        <p className={styles.hint}>
+          This year’s taxable income without the real portfolio: a salary, rent, other capital
+          income. With it, this year’s tax and a simulated sale count the surtax: 3% above the
+          yearly threshold (₪721,560 until 2027), and 2% more on capital income that is itself above
+          it. 0: the surtax is not counted.
+        </p>
+      </fieldset>
+      <fieldset className={styles.group}>
+        <legend className={panel.label}>A year’s losses</legend>
+        <SegmentedControl<LossMode>
+          label="Loss rules"
+          options={(['strict', 'law', 'lenient'] as const).map((value) => ({
+            value,
+            label: LOSS_NAMES[value],
+          }))}
+          value={mode}
+          onChange={(next) => {
+            if (next !== 'custom') setLosses(LOSS_MODES[next]);
+          }}
+        />
+        <p className={styles.hint}>{HINTS[mode]}</p>
+        {RULES.map(([key, label]) => (
+          <label key={key} className={panel.check}>
+            <input
+              type="checkbox"
+              checked={losses[key]}
+              disabled={
+                (key !== 'set_off' && !losses.set_off) || (key === 'funds' && !losses.dividends)
+              }
+              onChange={(event) => {
+                setLosses({ ...losses, [key]: event.target.checked });
+              }}
+            />
+            {label}
+          </label>
+        ))}
+        <p className={styles.hint}>
+          Portfolio › Income &amp; tax counts by these at once, and the Planner in its next run: a
+          plan taxed every year, and Withdraw. Without “Set losses against gains”, the rebalancing
+          plan’s tax counts no loss either. An estimate, not tax advice.
+        </p>
+      </fieldset>
+    </>
+  );
+}

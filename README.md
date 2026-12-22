@@ -107,10 +107,13 @@ user's machine.
   Claude task's model and effort, the longest answer and a monthly budget above which no call goes; every answer's
   estimated cost is kept in `app.db`, the month's spend shows in Settings and under every Claude button. An account
   already started and a board made before keep their numbers.
-- **Settings › Planner** (ADR 0138): a new plan's worlds, seed and block, inflation, taxes, study and provident
+- **Settings › Planner** (ADR 0138): a new plan's worlds, seed and block, inflation, study and provident
   funds and retirement (the forms follow them until a value is typed, with Save as my default and Reset to app
   default; every run says what it used, Compare its seed), the worlds from which a run goes to the background, the
   alert service's checks, cooldown, refresh and history, and the news marks and counts.
+- **Settings › Tax** (ADR 0216): every tax choice in one place: the gains and dividend rates, how a sale's gain is
+  counted, and what a year does with its losses (Strict, By the law, Lenient, or a switch per rule), for the real
+  portfolio's tax by year and for a plan taxed every year.
 - **Settings › Equity** (ADR 0137): a new Equity plan's base, start, ESPP, RSU and Worlds (the tab follows them
   until a value is typed, with Reset inputs, Save as my default and Reset to app default), the assumed CPI after the
   known tax years (every run says which it used), a chart's first Equity compare panel and Sweep, whether a new
@@ -167,7 +170,7 @@ user's machine.
 - **Crypto**: BTC, ETH and SOL against the dollar on UTC days, every day of the week; daily bars from Yahoo, intraday
   bars and the live price (the quotes' midpoint) from Alpaca's crypto data, seconds charts from the quotes, the
   spread by hour, and live tiles first on the Markets page.
-- **64 indicators**, picked in a dialog of groups, favourites and recently used, with a preview of each on the
+- **87 indicators**, picked in a dialog of groups, favourites and recently used, with a preview of each on the
   chart's last bars; each verified like a DUT: a scalar golden model on every bar, TA-Lib where it applies, and
   property tests including no lookahead.
 - 20+ drawing tools (trend lines, Fibonacci, channels, ranges, XABCD and head-and-shoulders patterns, a trade plan),
@@ -313,6 +316,16 @@ user's machine.
   with their numbers; **Income & tax** the dividends received and announced and an estimated capital-gains tax by
   year with the losses set off, and a loss carried from before the ledger. Fees, exemption and thresholds are in
   the account's Fees & tax dialog and Settings › Portfolio.
+- **The tax by where a loss came from** (RM0, ADR 0216): by the law, a loss from abroad goes first against gains and
+  dividends from abroad, what an Israeli fund paid out takes no loss, and only what is left is carried. **Securities
+  and their issuers** in Income & tax holds each security's kind and its issuer's country (an Israeli company that
+  trades in New York is Israeli), suggested by the app and **Not checked** until you confirm it; the Planner counts a
+  confirmed security the same way.
+- **What a sale would leave** (RM1, ADR 0218): **Simulate sale** in Holdings, or the chart's right-click menu, shows the
+  lots, the fee, the tax the sale adds to the year after your other sales and losses, and what stays, today beside
+  January; or the units that leave the money you need, from each holding. Holdings shows each one's tax if sold, and Net
+  worth what is left if all were sold today, the apartment's tax and costs too. The surtax counts once you type a
+  yearly income (Settings › Tax). Nothing is sold: an estimate to read.
 - **The real portfolio across the app** (XY16, ADR 0197): your real trades as marks on the chart and a dotted
   average-cost line per account that holds the symbol (Settings › Chart, a box per account); a read-only
   **Holdings: <account>** watchlist per account, with **Copy to a new list…**; **Start from my portfolio** in the
@@ -425,8 +438,8 @@ user's machine.
 - A rate and inflation scenario (steps, or a period of history moved to the plan's start) that every reader of the
   CPI and the Bank of Israel rate takes, in every tab, and Compare with and without it.
 - Tax as the law takes it, by choice: each year's sales taxed on its last month end, a loss set against the year's
-  dividends and carried on, the cost indexed "By the law" (the CPI, or USD/ILS for a dollar asset), the tax
-  withheld abroad credited, a yearly rebalance, and a Tax by year table; Compare and Withdraw take the plan as it is.
+  dividends and carried on (the rules of Settings › Tax), the cost indexed "By the law" (the CPI, or USD/ILS for a
+  dollar asset), the tax withheld abroad credited, a yearly rebalance, and a Tax by year table; Compare and Withdraw take the plan as it is.
 - The same deposits in a study fund and an investment provident fund beside the market account, at the same
   prices: 2026's ceilings moved by the CPI on every 1 January (the study fund's frozen in 2025-2027), the funds'
   fees, taxes and ceilings editable, every number with its source.
@@ -558,9 +571,13 @@ user's machine.
   fires, it fires on the edge (re-arm after N false bars, or every time, with a cooldown in bars), a bar missed
   while ChartLab was closed fires once marked late; the message ("condition met") names the rule's values on the
   bar and goes to Telegram through NT1's outbox. Settings › Notifications caps the watcher × symbol pairs (1,000).
+  Beside AND, OR and XOR a group can ask for at least so many of its rows or for a weighted score, a row can hold
+  until another number (RSI under 30 until over 35), and a watcher can wait until its rule held for so many bars (LK7).
 - Expressions (NT3, ADR 0166): your own mathematics in one line, `sma(20) > sma(50) and rising(sma(20), 5)`, over
   prices, volume, any indicator with its parameters and time, with lag, change, pct, mean, std, zscore, highest,
-  lowest, slope, rising, falling, crosses and more; read by ChartLab's own grammar (never run as code), checked as you
+  lowest, slope, rising, falling, crosses and more, and time and order (LK6, ADR 0215): `rsi(14) < 30 then
+  cross_above(close, sma(20)) within 5`, `within`, `count`, `bars_since`, `if`, `percentile_rank`, `sign`, `clip`; gates with memory (LK7, ADR 0217):
+  `at_least(2, a, b, c)`, `score(a, 2, b, 1) >= 2`, `schmitt(rsi(14), 30, 35)`, `held(c, 5)`; read by ChartLab's own grammar (never run as code), checked as you
   type with the column of a mistake. A row of the screener or a watcher can be one true/false expression or compare
   one; a full editor completes names and keeps saved expressions (`$trend`); **Expression** and **Expression (on
   price)** draw one on the chart. A Python strategy of `strategies/` can be a watcher: it tells you when its long or
@@ -578,10 +595,12 @@ user's machine.
   the hit rate, the edge over the same symbols' other bars, random times, by year and by regime, with the false
   discovery rate over every test of the run and a count of the conditions tried; the average path; the occurrences
   (a click charts one); CSV; saved by name. Watch this turns it into a watcher whose record is set against the study.
-- The watch board (NT6, ADR 0169): every active watcher and symbol in one live table (Alt+Shift+8, or Alerts ›
-  Watchers › Open the board): its state, how many conditions hold, the distance to firing in % and in ATR, the last
+- The watch board (NT6, ADR 0169; LK8, ADR 0219): every active watcher and symbol in one live table (Alt+Shift+8, or
+  Alerts › Watchers › Open the board): its state, how many conditions hold, the condition that blocks the firing and
+  how far it is (in its own units, in σ, its typical one-bar moves, and in ATR beside prices), the last
   price and its age, the feed (live, polled, delayed, nightly), the last and next check, Telegram's state. Sorted
-  closest to firing; filters, hideable columns, CSV; a row opens its conditions with their values; a symbol opens
+  closest to firing: the fewest conditions still needed, then σ; filters, hideable columns, CSV; a row opens its
+  conditions with their values, a gate's score and an expression's parts; a symbol opens
   the chart with the watcher's indicators; pause or mute one row (mute holds all its Telegram messages, the
   follow-up's check-ins and exit included, NT8). Closed bars only.
 - The research agent (NT7, ADR 0170): Sectors › Agent searches a closed space of conditions (an output against a
@@ -629,8 +648,8 @@ user's machine.
   of its last sessions (a Tel Aviv share against its index, or against SPY in dollars); a map of every member as a
   tile grouped by sector and coloured by its return; a correlation matrix of daily returns on a diverging scale and
   any pair over time; a rotation map (relative strength against relative momentum, each sector with its trail, by a
-  documented formula of ChartLab's own, and a player that replays the trails day by day); and breadth (the share of members above their 50-
-  and 200-day averages, an advance/decline line); and residuals (QB1, ADR 0142): each US stock's betas against SPY
+  documented formula of ChartLab's own, a watchlist's symbols too, and a player that replays the trails day by day);
+  and breadth (the share of members above their 50- and 200-day averages, an advance/decline line); and residuals (QB1, ADR 0142): each US stock's betas against SPY
   and its sector ETF, R², its residual's half-life and s-score, the candidates marked and any stock's s-score and
   cumulative residual over time; and optimal weights (QB2a, ADR 0143): the in-sample efficient frontier of a set
   with 1/N, minimum variance, the mean-variance optimum, tangency, ERC and HRP, each walked forward against 1/N with
@@ -676,6 +695,24 @@ user's machine.
   reading a later bar (rules read the lines and the cloud under the bar, never the lagging span); Parabolic SAR as
   dots (Pine's `ta.sar`); Aroon, CCI with its SMA 5, Williams %R, ROC (the expressions' `pct`) and MFI, which on a
   symbol without volume stays empty and says why in the legend (as every indicator that reads volume now does).
+- **Money flow** (LK1): Accumulation/Distribution, Chaikin Money Flow, the Chaikin Oscillator, the Elder Force Index
+  and the Klinger Oscillator with its signal, each as TradingView's built-in, in volume units in its own pane; A/D and
+  the Chaikin Oscillator match TA-Lib's `AD` and `ADOSC`.
+- **Squeeze and trend quality** (LK2): Squeeze Momentum (Bollinger 20×2.0 inside Keltner 20×1.5, LazyBear's momentum
+  histogram, a red, green or blue dot for on, off or mixed, and the state readable in alerts; a BB multiplier of 1.5
+  gives LazyBear's values), the Choppiness Index with its 61.8 and 38.2 levels, the Vortex Indicator and Kaufman's
+  Efficiency Ratio (0 to 1, empty on a flat window).
+- **Classic momentum** (LK3): Stochastic RSI, TRIX (TradingView's, on the log close), Know Sure Thing, the Coppock
+  Curve, the Chande Momentum Oscillator (Chande's plain sums), the Ultimate Oscillator, and the Chandelier Exit as
+  the common TradingView script (a trailing 3 ATR stop that flips with Buy and Sell, its direction readable in
+  alerts); Stochastic RSI and the Ultimate Oscillator match TA-Lib's `STOCHRSI` and `ULTOSC`.
+- **Rolling statistics** (LK4, ADR 0213): the skewness and the excess kurtosis of the returns (bias-corrected, as
+  Excel and pandas), their lag-1 autocorrelation with its 95 % noise band, the volatility of the volatility, the
+  rolling Sharpe ratio (the backtest's definition) and the drawdown from the window's peak; checked against pandas,
+  and all readable in alerts and the screener.
+- **Rotation** (LK5, ADR 0214): a symbol's relative strength and relative momentum against a benchmark on its chart, by
+  the Sectors map's own function, with the quadrant as a number an alert can read. The map takes any of your
+  watchlists against SPY (a share in shekels in dollars), and can count distances in each symbol's own typical moves.
 - **Ranking across stocks** (QB8, ADR 0155): Agents › Ranking tests the s-score, the 12-1 momentum, the 52-week
   high's nearness and the beta over the research universe, point in time (each feature's daily rank-IC by horizon
   with Newey-West, its quantiles net of costs, each a trial), and gates the board on one composite whose directions

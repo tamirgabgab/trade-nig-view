@@ -1,12 +1,19 @@
-import type { Board, BoardPrice, BoardState, TelegramState, WatchRow } from '../api/board.ts';
+import type {
+  Board,
+  BoardCondition,
+  BoardPrice,
+  BoardState,
+  TelegramState,
+  WatchRow,
+} from '../api/board.ts';
 import type { CsvTable } from '../components/csv.ts';
 import { format, plural } from '../components/formatNumber.ts';
 import { ageText } from '../components/sizingView.ts';
 
 /**
- * The Watch board's view (NT6, ADR 0169), pure: each column's text, the sort (closest to firing
- * first, or by any column), the filters and the CSV. Numbers go through `format` and `plural`; a
- * price shows its symbol's tick.
+ * The Watch board's view (NT6, ADR 0169; LK8, ADR 0219), pure: each column's text, the condition
+ * that blocks a row, the sort (closest to firing first, or by any column), the filters and the CSV.
+ * Numbers go through `format` and `plural`; a price shows its symbol's tick.
  */
 
 export const COLUMNS = [
@@ -14,6 +21,7 @@ export const COLUMNS = [
   ['symbol', 'Symbol'],
   ['state', 'State'],
   ['conditions', 'Conditions'],
+  ['blocking', 'Blocking'],
   ['distance', 'Distance'],
   ['price', 'Last price'],
   ['feed', 'Feed'],
@@ -54,23 +62,69 @@ const TELEGRAM_LABEL: Record<string, string> = {
 export function stateText(r: WatchRow): string {
   const left = r.state === 'cooling' && r.cool > 0 ? ` (${plural(r.cool, 'bar')} left)` : '';
   const parts = [STATE_LABEL[r.state] + left];
+  if (r.hold_in != null) parts.push(`true now, held after ${plural(r.hold_in, 'more bar')}`);
   if (r.rearm_in != null) parts.push(`re-arms after ${plural(r.rearm_in, 'more false bar')}`);
   if (r.warming) parts.push('warming up');
   return parts.join(' · ');
 }
 
+/** N of M rows, and the conditions still needed when they are not the rows that miss. */
 export function conditionsText(r: WatchRow): string {
   if (r.strategy) return 'Strategy';
   if (r.met == null || r.total == null) return '—';
-  return `${format(r.met, 'count')} of ${format(r.total, 'count')}`;
+  const needs =
+    r.needed == null || r.needed === 0 || r.needed === r.total - r.met
+      ? ''
+      : ` · needs ${format(r.needed, 'count')} more`;
+  return `${format(r.met, 'count')} of ${format(r.total, 'count')}${needs}`;
 }
 
-/** The distance to firing: the % (sorted by), and the ATR beside it when both sides are prices. */
-export function distanceText(pct: number | null | undefined, atr: number | null | undefined) {
-  if (pct == null) return '—';
-  return atr == null
-    ? format(pct, 'percent')
-    : `${format(pct, 'percent')} · ${format(atr, 'number')} ATR`;
+const priceOpts = (r: WatchRow, c: BoardCondition) =>
+  c.kind === 'price' && r.decimals != null ? { decimals: r.decimals } : {};
+
+/** One side of a condition, in its own kind. */
+export const sideText = (r: WatchRow, c: BoardCondition, side: 'left' | 'right'): string =>
+  (side === 'left' ? c.value_text : null) ?? format(c[side], c.kind, priceOpts(r, c));
+
+/** A condition's distance in its own units, in its typical one-bar moves (σ) and, for prices, in
+ *  ATR; or its note (a sequence's progress). */
+export function distanceText(r: WatchRow, c: BoardCondition): string {
+  if (c.note != null) return c.note;
+  if (c.gap == null) return '—';
+  const parts = [format(c.gap, c.kind, priceOpts(r, c))];
+  if (c.sigma != null) parts.push(`${format(c.sigma, 'number')}σ`);
+  if (c.atr != null) parts.push(`${format(c.atr, 'number')} ATR`);
+  return parts.join(' · ');
+}
+
+/** The condition that blocks the row's firing. One that holds blocks inside a `not` or with a
+ *  negative weight: its distance is what is left until it stops holding, so its sign turns. */
+export function blocking(r: WatchRow): BoardCondition | null {
+  const c = r.deciding == null ? undefined : r.conditions?.[r.deciding];
+  if (c === undefined) return null;
+  if (c.met !== true) return c;
+  const back = (x: number | null | undefined) => (x == null ? null : -x);
+  return {
+    ...c,
+    label: `not ${c.label}`,
+    gap: back(c.gap),
+    sigma: back(c.sigma),
+    pct: back(c.pct),
+    atr: back(c.atr),
+  };
+}
+
+/** The blocking condition with its value (a price is in its own column), or why there is none. */
+export function blockingText(r: WatchRow): string {
+  if (r.needed === 0)
+    return r.hold_in == null ? 'None: the rule holds' : `Held for ${plural(r.hold_in, 'more bar')}`;
+  const c = blocking(r);
+  if (c !== null)
+    return c.kind === 'price' || (c.left == null && c.value_text == null)
+      ? c.label
+      : `${c.label} (${sideText(r, c, 'left')})`;
+  if (r.needed != null) return 'No single condition';
+  return (r.groups ?? []).length > 0 ? 'It can never hold' : '—';
 }
 
 /** The newest price: a live tick when the board has one, else the last closed bar's close. */
@@ -107,12 +161,13 @@ export function telegramText(r: WatchRow, t: TelegramState | null): string {
   return TELEGRAM_LABEL[t.state] ?? t.state;
 }
 
-/** Closest to firing (NT_PLAN's answer): the fewest conditions missing (M − N) first, then by
- *  the distance (already past first; none after the rest); no data and paused rows last. */
+/** Closest to firing (LK8's answer): the fewest conditions still needed first, then the blocking
+ *  one's distance in σ (none after the rest); no data and paused rows last. A rule that holds has
+ *  only its hold left. */
 function closest(r: WatchRow): [number, number, number] {
   if (r.state === 'no_data' || r.state === 'paused') return [1, 0, 0];
-  const missing = r.met == null || r.total == null ? Infinity : r.total - r.met;
-  return [0, missing, r.pct ?? Infinity];
+  if (r.needed === 0) return [0, 0, r.hold_in ?? 0];
+  return [0, r.needed ?? Infinity, blocking(r)?.sigma ?? Infinity];
 }
 
 type Value = string | number | null;
@@ -127,8 +182,10 @@ function valueOf(r: WatchRow, key: Column, board: Board): Value {
       return STATE_LABEL[r.state];
     case 'conditions':
       return r.met ?? null;
+    case 'blocking':
+      return blockingText(r);
     case 'distance':
-      return r.pct ?? null;
+      return blocking(r)?.sigma ?? null;
     case 'price':
       return lastPrice(r, board.prices).price;
     case 'feed':
@@ -184,8 +241,12 @@ export function boardTable(rows: readonly WatchRow[], board: Board): CsvTable {
       'State',
       'Conditions met',
       'Conditions',
-      'Distance %',
+      'Conditions needed',
+      'Blocking',
+      'Distance',
+      'Distance σ',
       'Distance ATR',
+      'Distance %',
       'Last price',
       'Price time (UTC)',
       'Feed',
@@ -198,6 +259,7 @@ export function boardTable(rows: readonly WatchRow[], board: Board): CsvTable {
     ],
     rows: rows.map((r) => {
       const p = lastPrice(r, board.prices);
+      const c = blocking(r);
       const iso = (t: number | null | undefined) =>
         t == null ? null : new Date(t * 1000).toISOString();
       return [
@@ -207,8 +269,12 @@ export function boardTable(rows: readonly WatchRow[], board: Board): CsvTable {
         stateText(r),
         r.met ?? null,
         r.total ?? null,
-        r.pct ?? null,
-        r.atr ?? null,
+        r.needed ?? null,
+        c?.label ?? null,
+        c?.gap ?? null,
+        c?.sigma ?? null,
+        c?.atr ?? null,
+        c?.pct ?? null,
         p.price,
         iso(p.time),
         feedText(r, board.prices),

@@ -33,6 +33,8 @@ const HOLDINGS = {
       symbol: 'AAPL',
       name: null,
       has_bars: false,
+      chart_symbol: 'AAPL',
+      model: false,
       currency: 'USD',
       units: 10,
       cost: 1002,
@@ -96,6 +98,20 @@ beforeEach(() => {
       return jsonResponse(accounts);
     },
     '/api/ledger/holdings': { body: HOLDINGS },
+    '/api/ledger/if-sold': {
+      body: {
+        value: 3000,
+        fees: 0,
+        tax: 0,
+        after_tax: 3000,
+        holdings: [
+          { account_id: 1, symbol: 'AAPL', value: 3000, gain: -170.33, fee: 0, tax: -42.58 },
+        ],
+        whole: [],
+        not_modelled: [],
+        warnings: [],
+      },
+    },
     '/api/ledger/transactions': (url, init) => {
       if (init?.method === 'POST')
         return jsonResponse({ ...BUY, ...record(url, init), id: 6 }, 201);
@@ -339,4 +355,40 @@ test('the fees and tax dialog waits for the saved terms, so it never saves zeros
   const bank = await screen.findByRole('option', { name: /^Bank/ });
   await userEvent.selectOptions(screen.getByRole('combobox', { name: 'Account' }), bank);
   expect(screen.getByRole('button', { name: 'Fees & tax' })).toBeDisabled();
+});
+
+test('a holding shows its value, gain and tax if sold, and opens the simulator (RM1)', async () => {
+  const user = userEvent.setup();
+  renderWithQuery(<PortfolioPage className={undefined} />);
+  const table = await screen.findByRole('table', { name: 'Holdings' });
+  const row = await within(table).findByRole('row', { name: /AAPL/ });
+  await waitFor(() => {
+    expect(row).toHaveTextContent('₪3,000.00');
+  });
+  expect(row).toHaveTextContent('−₪170.33');
+  expect(row).toHaveTextContent('−₪42.58');
+  await user.click(within(row).getByRole('button', { name: 'Simulate a sale of AAPL' }));
+  expect(useUiStore.getState()).toMatchObject({
+    modal: 'sale',
+    sale: { symbol: 'AAPL', row: '1-AAPL' },
+  });
+  useUiStore.setState({ modal: null, sale: null });
+});
+
+test('a new account closes its dialog without waiting for the value if sold (RM1)', async () => {
+  const user = userEvent.setup();
+  renderWithQuery(<PortfolioPage className={undefined} />);
+  await screen.findByRole('table', { name: 'Holdings' });
+  const answered = globalThis.fetch;
+  vi.stubGlobal('fetch', (input: string | URL | Request, init?: RequestInit) => {
+    const url = input instanceof Request ? input.url : String(input);
+    return url.includes('/ledger/if-sold') ? new Promise(() => undefined) : answered(input, init);
+  });
+  await user.click(screen.getByRole('button', { name: 'Add account' }));
+  const dialog = screen.getByRole('dialog', { name: 'Add account' });
+  await user.type(within(dialog).getByRole('textbox', { name: 'Name' }), 'Second');
+  await user.click(within(dialog).getByRole('button', { name: 'Add account' }));
+  await waitFor(() => {
+    expect(screen.queryByRole('dialog', { name: 'Add account' })).toBeNull();
+  });
 });

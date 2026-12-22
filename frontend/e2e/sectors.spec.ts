@@ -157,6 +157,17 @@ test('correlation, rotation and breadth of the sectors', async ({ page }) => {
   await research.getByRole('combobox', { name: 'Set' }).selectOption('Tel Aviv 35');
   await expect(research.getByRole('img', { name: /^Rotation against TA35/ })).toBeVisible();
   await expect(research.getByText(/\(price returns: an index\)/)).toBeVisible();
+  // LK5: a watchlist against SPY, its quadrants the same in each symbol's own moves.
+  const set = research.getByRole('combobox', { name: 'Set' });
+  await set.selectOption({ label: 'Default' });
+  await expect(research.getByRole('img', { name: /^Rotation against SPY/ })).toBeVisible();
+  const apple = rows.getByRole('row', { name: /^AAPL/ });
+  await expect(rows.getByRole('row', { name: /^SPY/ })).toHaveCount(0);
+  const [strength, quadrant] = [apple.getByRole('cell').nth(0), apple.getByRole('cell').nth(2)];
+  const [plain, where] = [await strength.textContent(), await quadrant.textContent()];
+  await research.getByRole('checkbox', { name: "In each symbol's own moves" }).check();
+  await expect(strength).not.toHaveText(plain ?? '');
+  await expect(quadrant).toHaveText(where ?? '');
 
   // Breadth: every US stock, the warning always, both shares and the advance/decline line.
   await research.getByRole('tab', { name: 'Breadth' }).click();

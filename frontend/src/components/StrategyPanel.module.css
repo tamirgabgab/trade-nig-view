@@ -127,6 +127,12 @@
   max-width: 100%;
 }
 
+.until {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+}
+
 .days {
   display: inline-flex;
   flex-wrap: wrap;

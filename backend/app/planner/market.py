@@ -57,6 +57,7 @@ import numpy as np
 
 from app.models.bars import FloatArray, IntArray
 from app.models.planner import DIVIDEND_TAX_PCT, GAINS_TAX_PCT
+from app.planner.capital_gains import LAW, LossRules
 from app.planner.capital_gains import taxable as law_taxable
 from app.planner.deposits import Deposit, day_number
 from app.planner.fills import FillMode, Granularity, fill_prices
@@ -107,6 +108,9 @@ class AssetData:
     withheld: float = 0.0
     #: Priced in a foreign currency: by the law its index is the exchange rate (``fx``).
     foreign: bool = False
+    #: Its issuer is outside Israel, or it is an Israeli mutual fund (RM0: a year's losses).
+    abroad: bool = False
+    fund: bool = False
 
 
 @dataclass(frozen=True, slots=True)
@@ -128,6 +132,8 @@ class Taxes:
     rebalance: bool = False
     #: A loss is worth its tax: the tax may be negative (the user's simplification).
     shield: bool = False
+    #: What a tax year does with its losses (Settings > Tax; taxed as it goes only).
+    losses: LossRules = LAW
 
 
 @dataclass(frozen=True, slots=True)
@@ -192,7 +198,8 @@ class TaxYear:
 class Handover:
     """An account taxed as it goes, its year closed on the end day without selling it: its lots
     (``Lot``'s contract: ``(1 - sell) * value - gain`` is a lot's cost on the end day's index),
-    its value, and the loss it carries."""
+    its value, and the loss it carries (one of the year in hand too when the rules carry none on:
+    the withdrawals drop it at the year's end)."""
 
     lots: list[Lot]
     value: float

@@ -113,6 +113,28 @@ def test_the_rotation_does_not_depend_on_either_unit(table: FloatArray, unit: fl
     np.testing.assert_allclose(own_y[6:], 100.0, rtol=1e-12)
 
 
+@given(prices(columns=2, min_size=4), st.integers(2, 20), st.integers(2, 10), st.data())
+def test_normalising_moves_a_point_along_its_own_ray(
+    table: FloatArray, strength: int, momentum: int, draw: st.DataObject
+) -> None:
+    """The quadrant and the direction from the centre are the plain map's at every bar (LK5), and
+    a value never reads a later bar."""
+    price, benchmark = table[:, 0], table[:, 1]
+    x, y = rotation(price, benchmark, strength, momentum)
+    own_x, own_y = rotation(price, benchmark, strength, momentum, normalized=True)
+    k = draw.draw(st.integers(0, len(price) - 1))
+    cut = rotation(price[: k + 1], benchmark[: k + 1], strength, momentum, normalized=True)
+    np.testing.assert_allclose([c[k] for c in cut], [own_x[k], own_y[k]], rtol=1e-12)
+    assert np.isnan(own_x[:strength]).all()
+    there = ~np.isnan(own_x)
+    for plain, own in ((x, own_x), (y, own_y)):
+        off = there & (np.abs(plain - 100.0) > 1e-9)  # nearer is the centre, to rounding
+        np.testing.assert_array_equal(np.sign(own - 100.0)[off], np.sign(plain - 100.0)[off])
+    np.testing.assert_allclose(
+        (own_x - 100.0) * (y - 100.0), (own_y - 100.0) * (x - 100.0), atol=1e-6, equal_nan=True
+    )
+
+
 @given(prices(columns=4, min_size=2), st.integers(1, 30), st.data())
 def test_breadth_is_a_percentage_that_never_reads_a_later_bar(
     table: FloatArray, length: int, draw: st.DataObject

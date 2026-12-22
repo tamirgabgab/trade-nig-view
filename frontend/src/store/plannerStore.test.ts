@@ -15,9 +15,11 @@ import {
   type PlannerForm,
   withdrawsOf,
 } from './plannerStore.ts';
+import { useIssuerStore } from './issuerStore.ts';
 import { MARKET_DATA_DEFAULTS } from './dataSettings.ts';
 import { DEFAULT_WORLDS } from '../planner/worlds.ts';
 import { useSettingsStore } from './settingsStore.ts';
+import { LOSS_MODES } from './taxSettings.ts';
 
 describe('toRequest', () => {
   it('maps the form to the API body, in the API’s units', () => {
@@ -85,6 +87,7 @@ describe('toRequest', () => {
       timing: 'end',
       rebalance: false,
       shield: true,
+      losses: LOSS_MODES.law,
     });
     const yearly = toRequest({ ...DEFAULT_FORM, taxes: { ...taxes, timing: 'yearly' } });
     expect(yearly.taxes).toMatchObject({ timing: 'yearly', rebalance: true });
@@ -671,4 +674,16 @@ describe('the Withdraw tab’s settings', () => {
       rent: 900,
     });
   });
+});
+
+it('a request carries the issuer the user confirmed, for its own assets only', () => {
+  const { form } = usePlannerStore.getState();
+  const asset = { symbol: ' spy', weight: 1, currency: 'USD' as const, dividendYield: 0 };
+  expect(toRequest({ ...form, assets: [asset] }).assets[0]).not.toHaveProperty('issuer');
+  const teva = { kind: 'share', country: 'IL' } as const;
+  useIssuerStore.setState({ issuers: { SPY: { kind: 'fund', country: 'US' }, TEVA: teva } });
+  const request = toRequest({ ...form, assets: [asset] });
+  expect(request.assets[0]?.issuer).toEqual({ kind: 'fund', country: 'US' });
+  expect(JSON.stringify(request)).not.toContain('TEVA');
+  useIssuerStore.setState({ issuers: {} });
 });

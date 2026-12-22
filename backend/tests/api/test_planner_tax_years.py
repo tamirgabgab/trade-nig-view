@@ -8,6 +8,12 @@ from typing import Any
 import pytest
 from fastapi.testclient import TestClient
 
+from app.api.planner import filled
+from app.api.scenario import ScenarioRequest
+from app.models.planner import LossSettings
+from app.models.settings import Planner
+from tests.api.test_planner_scenario import BASE
+
 
 @pytest.fixture
 def client(e2e_client: TestClient) -> TestClient:
@@ -27,6 +33,21 @@ MARKET: dict[str, Any] = {
     "inflation": {"mean_pct": 0},
 }
 YEARLY = {"timing": "yearly", "rebalance": True}
+#: Settings > Tax: a loss only within its own year, and only against gains.
+NO_CARRY = {
+    "set_off": True,
+    "foreign_first": True,
+    "dividends": False,
+    "funds": False,
+    "carry": False,
+}
+
+
+def save_losses(client: TestClient, losses: dict[str, bool]) -> None:
+    doc = client.get("/api/settings").json()
+    doc["settings"]["planner"]["losses"] = losses
+    body = {"revision": doc["revision"], "settings": doc["settings"]}
+    assert client.put("/api/settings", json=body).status_code == 200
 
 
 def market(client: TestClient, **changes: Any) -> dict[str, Any]:
@@ -71,6 +92,65 @@ def test_each_choice_says_what_it_simplifies(client: TestClient) -> None:
     assert "By the law" in warnings
     assert "not the law" in warnings
     assert "withheld abroad" in warnings
+
+
+def test_a_plan_takes_the_loss_rules_of_settings_and_says_them(client: TestClient) -> None:
+    """RM0: a plan taxed every year reads Settings > Tax; a request may carry its own."""
+
+    def said(**taxes: object) -> str:
+        body = market(client, taxes={**YEARLY, **taxes})
+        return next(w for w in body["assumptions"] if "Taxed every year" in w)
+
+    assert "one from abroad first" in said()
+    save_losses(client, {**NO_CARRY, "set_off": False})
+    assert "no loss is counted" in said()
+    pool = {"set_off": True, "foreign_first": False, "dividends": True, "funds": True}
+    own = said(losses={**pool, "carry": True})
+    assert "from abroad" not in own
+    assert "an Israeli fund's payouts" in own
+
+
+def test_a_plan_takes_the_issuer_the_page_sends_and_says_it(client: TestClient) -> None:
+    """The user's own classification travels in the request; without one nothing changes, and no
+    Planner endpoint reads the ledger's table."""
+
+    def run(**asset: object) -> Any:
+        return market(client, assets=[{"symbol": "AAPL", **asset}], taxes=YEARLY)
+
+    plain = run()
+    saved = client.put("/api/ledger/securities", json={"AAPL": {"kind": "fund", "country": "IL"}})
+    assert saved.status_code == 204, saved.text
+    assert run() == plain
+    mine = client.get("/api/ledger/securities").json()
+    assert mine == {"AAPL": {"kind": "fund", "country": "IL"}}
+    said = " ".join(run(issuer=mine["AAPL"])["assumptions"])
+    assert "By your table in Income & tax: AAPL an Israeli fund" in said
+    assert "your table" not in " ".join(plain["assumptions"])
+
+
+def test_every_option_of_a_comparison_takes_the_loss_rules_of_settings(client: TestClient) -> None:
+    """Options C and D too: they are a list in the request."""
+    strict = {**NO_CARRY, "set_off": False}
+    save_losses(client, strict)
+    option = {"market": {**MARKET, "taxes": YEARLY}}
+    body = ScenarioRequest.model_validate({**BASE, "x": option, "y": option, "more": [option]})
+    planner = Planner.model_validate(client.get("/api/settings").json()["settings"]["planner"])
+    got = filled(body, planner)
+    for each in (got.x, got.y, *got.more):
+        assert each.market is not None
+        assert each.market.taxes.losses == LossSettings.model_validate(strict)
+
+
+def test_the_tax_shield_of_a_year_that_keeps_no_loss_says_it_changes_nothing(
+    client: TestClient,
+) -> None:
+    def shield(**losses: bool) -> str:
+        body = market(client, taxes={**YEARLY, "shield": True, "losses": losses})
+        return " ".join(body["assumptions"])
+
+    assert "counts as worth its tax" in shield()
+    assert "The tax shield changes nothing" in shield(carry=False)
+    assert "counts as worth its tax" not in shield(set_off=False)
 
 
 def test_the_withdrawals_pay_no_tax_twice(client: TestClient) -> None:

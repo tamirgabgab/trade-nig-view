@@ -3,7 +3,7 @@ bars up to it, no lookahead, the firing's state machine by hand and against a sc
 
 from __future__ import annotations
 
-from typing import Any
+from typing import Any, get_args
 
 import numpy as np
 import pytest
@@ -15,7 +15,7 @@ from app.analysis.conditions import Op
 from app.analysis.screen import judge
 from app.analysis.watch import WatchState, describe, step, tail_bars, verdicts
 from app.models.bars import BarFrame, FloatArray
-from app.models.screens import FilterGroup, FilterRow, ScreenFilters, ScreenOperand
+from app.models.screens import FilterGroup, FilterRow, GroupOp, ScreenFilters, ScreenOperand
 
 OPS: list[Op] = ["lt", "gt", "crosses_above", "crosses_below", "eq"]
 
@@ -53,11 +53,34 @@ def groups(draw: st.DrawFn) -> list[FilterGroup]:
     out: list[FilterGroup] = []
     for _ in range(draw(st.integers(1, 3))):
         rows = [
-            FilterRow(left=draw(side()), op=draw(st.sampled_from(OPS)), right=draw(side()))
+            draw(latch())
+            if draw(st.booleans())
+            else FilterRow(left=draw(side()), op=draw(st.sampled_from(OPS)), right=draw(side()))
             for _ in range(draw(st.integers(1, 3)))
         ]
-        out.append(FilterGroup(op=draw(st.sampled_from(["and", "or", "xor"])), rows=rows))
+        op: GroupOp = draw(st.sampled_from(get_args(GroupOp)))
+        if op == "at_least":
+            out.append(FilterGroup(op="at_least", k=draw(st.integers(1, len(rows))), rows=rows))
+        elif op == "score":
+            weights = [draw(st.sampled_from([0.1, 0.7, 1.0, 2.0])) for _ in rows]
+            weights[-1] *= draw(st.sampled_from([1, -1])) if len(rows) > 1 else 1
+            rows = [r.model_copy(update={"weight": w}) for r, w in zip(rows, weights, strict=True)]
+            most = sum(w for w in weights if w > 0)
+            threshold = draw(st.sampled_from([0.1, 0.5, 1.0])) * most
+            out.append(FilterGroup(op="score", threshold=round(threshold, 9), rows=rows))
+        else:
+            out.append(FilterGroup(op=op, rows=rows))
     return out
+
+
+@st.composite
+def latch(draw: st.DrawFn) -> FilterRow:
+    """A Schmitt row (LK7): ``a < 1 until > 3``, or its mirror."""
+    x = ScreenOperand(indicator=0, output="a", ago=draw(st.integers(0, 2)))
+    low, high = sorted(draw(st.sets(st.integers(0, 4), min_size=2, max_size=2)))
+    if draw(st.booleans()):
+        return FilterRow(left=x, op="lt", right=ScreenOperand(value=low), until=high)
+    return FilterRow(left=x, op="gt", right=ScreenOperand(value=high), until=low)
 
 
 def _outputs(a: FloatArray, b: FloatArray, close: FloatArray) -> list[dict[str, FloatArray]]:

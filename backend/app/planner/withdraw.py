@@ -24,7 +24,8 @@ lot whose cost is a share :math:`c` of its value: :math:`b_a = c\\,V_0 w_a / \\e
 4. a fraction :math:`\\varphi` of every asset is sold. Its gain :math:`\\varphi G` is first set
    against the loss carried from earlier months, :math:`L`; the tax is
    :math:`\\tau \\max(\\varphi G - L, 0)` and :math:`L \\leftarrow \\max(L - \\varphi G, 0)`
-   (a loss raises it; nothing is ever refunded). What the sale leaves,
+   (a loss raises it; nothing is ever refunded). Settings > Tax may drop :math:`L` before a
+   month's sale: :func:`forgotten`. What the sale leaves,
    :math:`\\varphi P - \\text{tax}`, pays the fee first and the rest is the income;
 5. :math:`q_a` and :math:`b_a` are multiplied by :math:`1 - \\varphi`.
 
@@ -172,6 +173,7 @@ import numpy.typing as npt
 
 from app.models.bars import FloatArray, IntArray
 from app.models.planner import GAINS_TAX_PCT
+from app.planner.capital_gains import LossRules
 from app.planner.deposits import add_months, day_number
 from app.planner.inflation import CpiPath
 from app.planner.market import (
@@ -270,6 +272,8 @@ class Plan:
     buy: float = 0.0
     #: A loss carried from before the first day (a market plan taxed as it goes, M4).
     carried: float = 0.0
+    #: The months whose sale forgets the loss carried so far (:func:`forgotten`).
+    forget: frozenset[int] = frozenset()
     #: A target rule (TY1): the balance aimed at (None: the account's value on the first day),
     #: the bounds of a month's amount (``low`` below 0 asks for injections), the most that may
     #: come from outside a month, the balance below which a month fails, and a decision every
@@ -538,6 +542,18 @@ def sample_days(
         reinvested[:, a] = np.diff(total[i], prepend=total[i[0]])
         level[:, a] = index[i]
     return Grid(unit, reinvested, level, cpi.at(days))
+
+
+def forgotten(dates: Sequence[date], rules: LossRules) -> frozenset[int]:
+    """The months ``1..`` of ``dates`` (0 is the first day) whose sale starts with no carried
+    loss by the rules of Settings > Tax: none by the law, the first of each tax year when a loss
+    is not carried on, every one when no loss counts (a month's own sales are still one net gain:
+    the lots are sold as one). ``dates`` are the entered plan's, on a window of history too."""
+    return frozenset(
+        k
+        for k in range(1, len(dates))
+        if not rules.set_off or (not rules.carry and dates[k].year != dates[k - 1].year)
+    )
 
 
 def _fraction(
@@ -1052,6 +1068,8 @@ def _run(  # noqa: PLR0912, PLR0915 - one loop over the months, as the docstring
         return np.where(nothing, 0.0, np.where(everything, 1.0, fraction))
 
     for k in range(first + 1, end + 1):
+        if k in plan.forget:
+            carried = [np.zeros(n) for _ in books]
         for book, part in books:
             book.dividends(part.grid.reinvested[:, k])
         now = account(k)

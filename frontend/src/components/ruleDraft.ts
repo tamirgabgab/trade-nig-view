@@ -37,7 +37,15 @@ export interface Row {
   left: Ref;
   op: RowOp;
   right: Ref;
+  /** The screener's and the watchers' only (LK7): a row below (above) a number that holds until
+   *  the value is above (below) this one, and the row's weight in a score group. */
+  until?: number | undefined;
+  weight?: number;
 }
+
+/** Whether a row can hold `until` another number: it is below or above a number. */
+export const canHold = (r: Row): boolean =>
+  (r.op === 'lt' || r.op === 'gt') && r.right.kind === 'value' && r.left.kind !== 'value';
 
 export interface SideDraft {
   entry: Row[][];

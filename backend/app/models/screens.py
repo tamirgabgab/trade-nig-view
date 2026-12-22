@@ -1,20 +1,24 @@
 """The free screener (LP9, ADR 0161): a screen's filters, its source and its result.
 
 A screen is groups of rows ``left op right``; each group joins its rows with its own operator
-(``and``, ``or``, ``xor``: an odd number of them true) and every group must pass. An operand is
+(``and``, ``or``, ``xor``: an odd number of them true; ``at_least``: ``k`` of them; ``score``: the
+weights of the true ones add up to ``threshold``, LK7) and every group must pass. An operand is
 one of the screen's fields (``FIELDS``), an output of one of its indicators, a number or a set of
 numbers (the right side of ``in``), as the rule editor's (``app.analysis.conditions``), or an
 expression (NT3, ``app.analysis.expr_eval``). A row may also be one true/false expression alone.
+A row below (above) a number may keep holding until the value is above (below) another one: a
+Schmitt trigger (``until``, LK7, ADR 0217).
 """
 
 from __future__ import annotations
 
+from dataclasses import dataclass
 from typing import Annotated, Literal, Self
 
 from pydantic import BaseModel, ConfigDict, Field, model_validator
 
 from app.analysis.conditions import Op
-from app.analysis.expr import MAX_LENGTH
+from app.analysis.expr import MAX_LENGTH, MAX_WEIGHT
 from app.models.layouts import (
     INTERVAL_DESCRIPTION,
     DocumentName,
@@ -43,7 +47,17 @@ FieldId = Literal[
 ]
 #: How a column's values are written (the frontend's ``format`` kind; ``label``: a name).
 ValueKind = Literal["price", "pct", "ratio", "count", "volume", "days", "label"]
-GroupOp = Literal["and", "or", "xor"]
+Logic = Literal["and", "or", "xor"]
+GroupOp = Literal[Logic, "at_least", "score"]
+
+
+@dataclass(frozen=True, slots=True)
+class Gate:
+    """A group's rows as a weighted score: it holds when the true ones' weights reach
+    ``threshold`` (``at_least``: weights of 1)."""
+
+    threshold: float
+    weights: tuple[float, ...]
 
 
 class ScreenIndicator(BaseModel):
@@ -127,6 +141,26 @@ class FilterRow(BaseModel):
     left: ScreenOperand
     op: Op | None = Field(default=None, exclude_if=omit_null)
     right: ScreenOperand | None = Field(default=None, exclude_if=omit_null)
+    until: float | None = Field(
+        default=None,
+        allow_inf_nan=False,
+        description="A Schmitt trigger (LK7): once `left < value` holds, it keeps holding until "
+        "left > until (`>`: until left < until); it looks back 100 bars",
+        exclude_if=omit_null,
+    )
+    weight: float | None = Field(
+        default=None,
+        ge=-MAX_WEIGHT,
+        le=MAX_WEIGHT,
+        allow_inf_nan=False,
+        description="Its weight in a `score` group (missing: 1)",
+        exclude_if=omit_null,
+    )
+
+    def band(self, on: float) -> bool:
+        """Whether ``until`` leaves a band after the threshold ``on``, on the side ``op`` needs."""
+        assert self.until is not None  # noqa: S101 - asked of a row with one
+        return on < self.until if self.op == "lt" else on > self.until
 
     @property
     def sides(self) -> tuple[ScreenOperand, ...]:
@@ -148,12 +182,77 @@ class FilterRow(BaseModel):
             raise ValueError("`in` takes a set of values on the right ({values}), and only `in`")
         return self
 
+    @model_validator(mode="after")
+    def _a_band_for_until(self) -> Self:
+        if self.until is None:
+            return self
+        value = None if self.right is None else self.right.value
+        if self.op not in ("lt", "gt") or value is None or self.left.value is not None:
+            raise ValueError("`until` is for a row that is below or above a number")
+        if not self.band(value):
+            side = "above" if self.op == "lt" else "below"
+            raise ValueError(
+                f"`until` must be {side} the row's number: {self.until:g} is not {side} {value:g}"
+            )
+        return self
+
 
 class FilterGroup(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
-    op: GroupOp = Field(default="and", description="xor: an odd number of its rows true")
+    op: GroupOp = Field(
+        default="and",
+        description="xor: an odd number of its rows true; at_least: `k` of them; score: the "
+        "true rows' weights add up to `threshold` or more",
+    )
+    k: int | None = Field(
+        default=None, ge=1, description="at_least: how many rows", exclude_if=omit_null
+    )
+    threshold: float | None = Field(
+        default=None,
+        allow_inf_nan=False,
+        description="score: what the weights must reach",
+        exclude_if=omit_null,
+    )
     rows: list[FilterRow] = Field(min_length=1, max_length=MAX_ROWS)
+
+    @model_validator(mode="after")
+    def _a_gate_that_can_change(self) -> Self:
+        if (self.k is None) != (self.op != "at_least"):
+            raise ValueError("`k` goes with an at_least group, and only with it")
+        if (self.threshold is None) != (self.op != "score"):
+            raise ValueError("`threshold` goes with a score group, and only with it")
+        if self.op != "score" and any(r.weight is not None for r in self.rows):
+            raise ValueError("`weight` is for the rows of a score group")
+        if self.k is not None and self.k > len(self.rows):
+            raise ValueError(f"at least {self.k} of {len(self.rows)} rows can never hold")
+        if self.threshold is not None:
+            weights = self.weights
+            most = round(sum(w for w in weights if w > 0), 9)
+            least = round(sum(w for w in weights if w < 0), 9)
+            if self.threshold > most:
+                raise ValueError(
+                    f"a score of {self.threshold:g} can never be reached: the weights add up to "
+                    f"{most:g}"
+                )
+            if self.threshold <= least:
+                raise ValueError(
+                    f"a score of {self.threshold:g} always holds: the weights never add up to less"
+                )
+        return self
+
+    @property
+    def weights(self) -> tuple[float, ...]:
+        return tuple(1.0 if r.weight is None else r.weight for r in self.rows)
+
+    @property
+    def join(self) -> Logic | Gate:
+        """How the rows' verdicts make the group's."""
+        if self.op in ("at_least", "score"):
+            threshold = self.k if self.op == "at_least" else self.threshold
+            assert threshold is not None  # noqa: S101 - the validator's
+            return Gate(threshold, self.weights)
+        return self.op
 
 
 class ScreenFilters(BaseModel):

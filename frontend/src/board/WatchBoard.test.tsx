@@ -3,7 +3,7 @@ import userEvent from '@testing-library/user-event';
 
 import { RETRY_MS } from '../api/board.ts';
 import { alertsBody, PRICE_ALERT } from '../test/alertsBody.ts';
-import { boardRow, boardSnapshot } from '../test/boardBody.ts';
+import { boardCondition, boardRow, boardSnapshot } from '../test/boardBody.ts';
 import { FakeEventSource } from '../test/fakeEventSource.ts';
 import { jsonResponse, renderWithQuery, stubApi } from '../test/render.tsx';
 import { useChartStore } from '../store/chartStore.ts';
@@ -31,8 +31,9 @@ const WATCHER = {
   },
 };
 
-const A = boardRow({ symbol: 'AAPL', pct: 2, interval: '1h' });
-const M = boardRow({ symbol: 'MSFT', pct: -1, state: 'met', met: 1, interval: '1h' });
+const HOLDS = { met: 1, needed: 0, deciding: null };
+const A = boardRow({ symbol: 'AAPL', interval: '1h' });
+const M = boardRow({ symbol: 'MSFT', ...HOLDS, state: 'met', interval: '1h', hold_in: 1 });
 const puts: { url: string; body: unknown }[] = [];
 
 function stream(): FakeEventSource {
@@ -69,9 +70,10 @@ describe('the Watch board', () => {
     });
     expect(await screen.findByText('MSFT')).toBeInTheDocument();
     expect(symbols()).toEqual(['MSFT', 'AAPL']);
-    expect(screen.getByText('2.00% · 0.50 ATR')).toBeInTheDocument();
+    expect(screen.getByText('2.00 · 1.25σ · 0.50 ATR')).toBeInTheDocument();
+    expect(screen.getByText('Price > SMA 20')).toBeInTheDocument(); // what blocks AAPL
     act(() => {
-      stream().emit('changes', { seq: 4, rows: [{ ...A, pct: -3, met: 1, state: 'fired' }] });
+      stream().emit('changes', { seq: 4, rows: [{ ...A, ...HOLDS, state: 'fired' }] });
     });
     expect(symbols()).toEqual(['AAPL', 'MSFT']);
     act(() => {
@@ -172,18 +174,13 @@ describe('the Watch board', () => {
 
   it('writes a sector’s value by its name', async () => {
     const user = userEvent.setup();
-    const sector = {
-      group: 0,
+    const sector = boardCondition({
       label: 'Sector in {Energy}',
       left: 3,
       right: null,
-      kind: 'number' as const,
-      met: false,
-      pct: null,
-      atr: null,
-      note: null,
+      kind: 'number',
       value_text: 'Utilities',
-    };
+    });
     renderWithQuery(<WatchBoard className={undefined} />);
     act(() => {
       stream().emit('snapshot', boardSnapshot([{ ...A, conditions: [sector] }]));
@@ -192,5 +189,40 @@ describe('the Watch board', () => {
     const table = screen.getByRole('table', { name: 'Conditions' });
     expect(within(table).getByText('Utilities')).toBeInTheDocument();
     expect(within(table).queryByText('3.00')).not.toBeInTheDocument();
+  });
+
+  it('opens a rule’s gates: the group’s score, an expression’s parts, and the one that blocks', async () => {
+    const user = userEvent.setup();
+    const part = (depth: number, label: string, met: boolean) =>
+      boardCondition({ group: 1, depth, label, met });
+    renderWithQuery(<WatchBoard className={undefined} />);
+    act(() => {
+      stream().emit(
+        'snapshot',
+        boardSnapshot([
+          {
+            ...A,
+            deciding: 3,
+            groups: [
+              { label: 'all of', met: true, score: null, kind: 'count' },
+              { label: 'score of at least 2.00', met: false, score: 1.5, kind: 'number' },
+            ],
+            conditions: [
+              boardCondition({ met: true }),
+              part(0, 'close > 1 or close > 2', false),
+              part(1, 'close > 1', false),
+              part(1, 'close > 2', false),
+            ],
+          },
+        ]),
+      );
+    });
+    await user.click(await screen.findByRole('button', { name: 'Not met' }));
+    const rows = within(screen.getByRole('table', { name: 'Conditions' })).getAllByRole('row');
+    const text = rows.slice(1).map((r) => r.textContent);
+    expect(text).toHaveLength(5); // an "all of" group has no line of its own
+    expect(text[1]).toBe('2score of at least 2.001.50—No——');
+    expect(text.map((t) => t.includes('Blocks'))).toEqual([false, false, false, false, true]);
+    expect(within(rows[4] as HTMLElement).getByRole('rowheader').style.paddingLeft).toBe('1rem');
   });
 });

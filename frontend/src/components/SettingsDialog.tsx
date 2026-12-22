@@ -24,6 +24,8 @@ import {
   importSettings,
   setDocument,
 } from '../store/settingsSync.ts';
+import { sanitizePlanner } from '../store/plannerSettings.ts';
+import { sanitizePortfolio } from '../store/portfolioSettings.ts';
 import { useUiStore } from '../store/uiStore.ts';
 import { errorText } from '../api/client.ts';
 import { format } from './formatNumber.ts';
@@ -57,6 +59,7 @@ import { PrivacySettings } from './PrivacySettings.tsx';
 import { PortfolioSettings } from './PortfolioSettings.tsx';
 import { QuantSettings } from './QuantSettings.tsx';
 import { StorageSettings } from './StorageSettings.tsx';
+import { TaxSettings } from './TaxSettings.tsx';
 import { Tabs } from './Tabs.tsx';
 import { usePresence } from './usePresence.ts';
 
@@ -75,6 +78,7 @@ const SECTIONS = [
   ['planner', 'Planner'],
   ['equity', 'Equity'],
   ['portfolio', 'Portfolio'],
+  ['tax', 'Tax'],
   ['agents', 'Agents'],
   ['claude', 'Claude'],
   ['notifications', 'Notifications'],
@@ -276,8 +280,6 @@ const INDEX: readonly (readonly [string, Section])[] = [
   ['Inflation mean', 'planner'],
   ['Inflation σ', 'planner'],
   ['Inflation persistence', 'planner'],
-  ['Gains tax', 'planner'],
-  ['Dividend tax', 'planner'],
   ['Early study-fund tax', 'planner'],
   ['Study fund', 'planner'],
   ['Provident fund', 'planner'],
@@ -392,13 +394,22 @@ const INDEX: readonly (readonly [string, Section])[] = [
   ['Calibration bins', 'quant'],
   ['Smallest trade', 'portfolio'],
   ['Largest fee', 'portfolio'],
-  ['Capital gain', 'portfolio'],
   ['VaR level', 'portfolio'],
   ['One holding above', 'portfolio'],
   ['One currency above', 'portfolio'],
   ['One sector above', 'portfolio'],
   ["One holding's share of the VaR above", 'portfolio'],
   ['The five largest together above', 'portfolio'],
+  ['Gains tax', 'tax'],
+  ['Dividend tax', 'tax'],
+  ['Capital gain', 'tax'],
+  ['Yearly income besides the portfolio (surtax)', 'tax'],
+  ['Loss rules: strict, by the law, lenient', 'tax'],
+  ['Set losses against gains', 'tax'],
+  ['Losses from abroad go first against income from abroad', 'tax'],
+  ['Set losses against dividends too', 'tax'],
+  ['Also against what Israeli funds paid out', 'tax'],
+  ['Carry the rest to later years', 'tax'],
   ['Keys', 'privacy'],
   ['What leaves the machine', 'privacy'],
   ['Log level', 'privacy'],
@@ -427,6 +438,7 @@ const RESETTABLE = [
   'planner',
   'equity',
   'portfolio',
+  'tax',
   'agents',
   'claude',
   'notifications',
@@ -511,7 +523,16 @@ export function SettingsDialog() {
         const before = currentDocument();
         const defaults = appDefaults();
         const next = { ...before };
-        for (const part of parts) Object.assign(next, { [part]: defaults[part] });
+        for (const part of parts) {
+          if (part !== 'tax') Object.assign(next, { [part]: defaults[part] });
+        }
+        // Settings › Tax shows the Planner's and the Portfolio's tax choices: they go back with it,
+        // and stay when only the Planner or the Portfolio does.
+        const from = parts.includes('tax') ? defaults : before;
+        const { gains_tax_pct, dividend_tax_pct, losses } = sanitizePlanner(from.planner);
+        next.planner = { ...next.planner, gains_tax_pct, dividend_tax_pct, losses };
+        const { tax_base, yearly_income_ils } = sanitizePortfolio(from.portfolio);
+        next.portfolio = { ...next.portfolio, tax_base, yearly_income_ils };
         next.tools = {
           ...next.tools,
           favourites: before.tools.favourites ?? [],
@@ -629,6 +650,8 @@ export function SettingsDialog() {
             <QuantSettings />
           ) : section === 'portfolio' ? (
             <PortfolioSettings />
+          ) : section === 'tax' ? (
+            <TaxSettings />
           ) : section === 'privacy' ? (
             <PrivacySettings />
           ) : section === 'storage' ? (

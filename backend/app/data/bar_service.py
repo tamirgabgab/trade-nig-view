@@ -508,6 +508,14 @@ class BarService:
         """Return the cached daily history, downloading or refreshing it when needed."""
         return self.history(info, Interval.D1)
 
+    def read_daily(self, info: SymbolInfo, read: DailyReader) -> CachedBars | None:
+        """The daily history with no download: through ``read`` (the backfill queue's cached one,
+        E1), but for a synthetic symbol's, which is computed, and a pair's, computed from its
+        legs' cached bars. None while some are not here yet."""
+        if is_pair(info):
+            return self._pair_history(info, Interval.D1, read)
+        return self.daily(info) if is_synthetic(info) else read(info)
+
     def history(
         self,
         info: SymbolInfo,
@@ -1586,10 +1594,7 @@ class BarService:
                 error="unknown symbol",
             )
         try:
-            if read is not None and is_pair(info):
-                daily = self._pair_history(info, Interval.D1, read)
-            else:
-                daily = self.daily(info) if read is None or is_synthetic(info) else read(info)
+            daily = self.daily(info) if read is None else self.read_daily(info, read)
         except ChartLabError as exc:  # also a pair's leg gone from the universe
             return Quote(symbol=info, error=exc.detail)
         if daily is None:

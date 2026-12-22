@@ -6,7 +6,7 @@ import datetime as dt
 import zoneinfo
 from dataclasses import asdict, dataclass, replace
 from http import HTTPStatus
-from typing import Annotated, Literal, Self
+from typing import Annotated, Literal, Self, cast
 
 import numpy as np
 from fastapi import APIRouter, Depends
@@ -16,6 +16,7 @@ from app.api.deps import get_bar_service, get_macro_service, get_planner_setting
 from app.api.equity_plan import EquityPlanRequest
 from app.api.equity_worlds import EquityDepositOut, equity_deposits
 from app.data.bar_service import BarService
+from app.data.issuers import Issuer
 from app.data.universe import Universe
 from app.display import fmt
 from app.errors import ChartLabError, DataUnavailableError
@@ -27,6 +28,8 @@ from app.models.planner import (
     WORLDS_MAX,
     WORLDS_MIN,
     InflationMode,
+    IssuerIn,
+    LossSettings,
 )
 from app.models.settings import Planner
 from app.models.synthetic import LAST_DAY
@@ -109,6 +112,9 @@ class AssetIn(BaseModel):
     withheld_abroad_pct: Percent = Field(
         default=0.0, description="Tax withheld abroad on its dividends, credited against Israel's"
     )
+    issuer: IssuerIn | None = Field(
+        default=None, description="What it is to the tax, when the user says; null: the suggestion"
+    )
 
 
 MAX_DEPOSITS = 2000
@@ -135,21 +141,6 @@ class FeesIn(BaseModel):
     sell_pct: Percent = 0.0
     management_pct: Percent = Field(default=0.0, description="Of the account's value, a year")
     monthly_fee: float = Field(default=0.0, ge=0, description="Shekels a month, from the account")
-
-
-class TaxesIn(BaseModel):
-    gains_pct: Percent = GAINS_TAX_PCT
-    dividend_pct: Percent = DIVIDEND_TAX_PCT
-    base: TaxBase = TaxBase.NOMINAL
-    timing: TaxTiming = Field(
-        default=TaxTiming.END, description="Taxed once at the sale, or every year (M4)"
-    )
-    rebalance: bool = Field(
-        default=False, description="Back to the weights at every year's end (needs yearly)"
-    )
-    shield: bool = Field(
-        default=False, description="A loss left at the end counts as worth its tax (simplified)"
-    )
 
 
 class FillIn(BaseModel):
@@ -199,14 +190,39 @@ class FromSettings(BaseModel):
 
 
 def filled[T: BaseModel](body: T, p: Planner) -> T:
-    """``body`` with every value it left out that Settings > Planner fills, at every depth."""
-    update = {
-        name: filled(value, p)
-        for name in type(body).model_fields
-        if isinstance(value := getattr(body, name), BaseModel)
-    }
+    """``body`` with every value it left out that Settings > Planner fills, at every depth, a
+    list's models too (a comparison's options C and D)."""
+
+    def fill(value: object) -> object:
+        if isinstance(value, list):
+            return [fill(x) for x in cast("list[object]", value)]
+        return filled(value, p) if isinstance(value, BaseModel) else value
+
+    values: dict[str, object] = {name: getattr(body, name) for name in type(body).model_fields}
+    update = {name: new for name, v in values.items() if (new := fill(v)) is not v}
     out = body.model_copy(update=update) if update else body
     return out.with_settings(p) if isinstance(out, FromSettings) else out
+
+
+class TaxesIn(FromSettings):
+    gains_pct: Percent = GAINS_TAX_PCT
+    dividend_pct: Percent = DIVIDEND_TAX_PCT
+    base: TaxBase = TaxBase.NOMINAL
+    timing: TaxTiming = Field(
+        default=TaxTiming.END, description="Taxed once at the sale, or every year (M4)"
+    )
+    rebalance: bool = Field(
+        default=False, description="Back to the weights at every year's end (needs yearly)"
+    )
+    shield: bool = Field(
+        default=False, description="A loss left at the end counts as worth its tax (simplified)"
+    )
+    losses: LossSettings | None = Field(
+        default=None, description="What a tax year does with its losses; null: Settings > Tax's"
+    )
+
+    def with_settings(self, p: Planner) -> Self:
+        return self if self.losses else self.model_copy(update={"losses": p.losses})
 
 
 class InflationIn(FromSettings):
@@ -593,6 +609,7 @@ def _request(asset: AssetIn) -> AssetRequest:
         asset.currency,
         asset.dividend_yield_pct / 100,
         asset.withheld_abroad_pct / 100,
+        None if asset.issuer is None else Issuer(asset.issuer.kind, asset.issuer.country),
     )
 
 
@@ -655,7 +672,10 @@ def fees_of(body: MarketOptionIn) -> Fees:
 
 def taxes_of(body: MarketOptionIn) -> Taxes:
     t = body.taxes
-    return Taxes(t.gains_pct / 100, t.dividend_pct / 100, t.base, t.timing, t.rebalance, t.shield)
+    losses = _pick(t.losses, PLANNER.losses).rules()
+    return Taxes(
+        t.gains_pct / 100, t.dividend_pct / 100, t.base, t.timing, t.rebalance, t.shield, losses
+    )
 
 
 def rule_of(body: MarketRequest) -> DepositRule:
@@ -716,21 +736,49 @@ def rule_notes(rule: DepositRule) -> list[str]:
     return [Assumption(n) for n in notes]
 
 
+def losses_note(x: LossSettings) -> str:
+    """What a tax year does with its losses, in words (Settings > Tax)."""
+    if not x.set_off:
+        return "every gain is taxed whole and no loss is counted (Settings > Tax)"
+    said = "its loss is set against its gains"
+    if x.foreign_first:
+        said += ", one from abroad first against gains and dividends from abroad"
+    if x.dividends:
+        said += ", then its dividends" + (" and an Israeli fund's payouts" if x.funds else "")
+    return said + (", then carried on" if x.carry else ", never carried on") + " (Settings > Tax)"
+
+
+def _issuer_words(x: IssuerIn) -> str:
+    where = {"IL": "Israeli", "US": "American", "other": "foreign"}[x.country]
+    return f"{'an' if where[0] in 'AI' else 'a'} {where} {x.kind}"
+
+
 def tax_notes(body: MarketOptionIn) -> list[str]:
     """What a plan's tax choices simplify, said on screen (M4, ADR 0096)."""
     t, notes = body.taxes, list[str]()
+    losses = _pick(t.losses, PLANNER.losses)
     if t.timing is TaxTiming.YEARLY:
         notes.append(
-            "Taxed every year: a year's tax is sold from the account on its last month end; its "
-            "loss is set against its gains, then its dividends, then carried on. Not modelled: "
-            "the surtax, foreign losses first, the annual return a carried loss needs"
+            "Taxed every year: a year's tax is sold from the account on its last month end; "
+            f"{losses_note(losses)}. Not modelled: the surtax, a foreign "
+            "tax credit above Israel's tax, the annual return a carried loss needs"
         )
+        if losses.set_off and losses.foreign_first:
+            notes.append(
+                "A dollar asset counts as from abroad, unless the same company is known in Tel "
+                "Aviv too (an Israeli company)"
+            )
+        said = [f"{a.symbol} {_issuer_words(a.issuer)}" for a in body.assets if a.issuer]
+        if said and losses.set_off:
+            notes.append(f"By your table in Income & tax: {', '.join(said)}")
     if t.base is TaxBase.LAW:
         notes.append(
             "By the law: a shekel asset's cost follows the CPI and a dollar asset's the exchange "
             "rate; an index rise above the gain only cancels it, and a fall is not a loss"
         )
-    if t.shield:
+    if t.shield and t.timing is TaxTiming.YEARLY and not (losses.set_off and losses.carry):
+        notes.append("The tax shield changes nothing: by Settings > Tax no loss is left at the end")
+    elif t.shield:
         notes.append(
             "A loss left at the end counts as worth its tax: a simplification, not the law "
             "(a loss saves tax only against later gains)"

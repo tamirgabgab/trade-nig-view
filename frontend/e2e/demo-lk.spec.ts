@@ -1,0 +1,410 @@
+import { expect, test, type Page } from '@playwright/test';
+
+import { demoStep, saveDemo } from './demo.ts';
+import { freshStart, openTab } from './fixtures.ts';
+
+/**
+ * Phase LK's demo (OP3): each round's steps on the E2E data, as the screen shows them.
+ * `scripts/demo-videos LK` records it.
+ */
+
+test.afterEach(saveDemo);
+
+async function addIndicator(page: Page, query: string, name: string) {
+  await page.getByTestId('chart-canvas').click();
+  await page.keyboard.press('/');
+  const dialog = page.getByRole('dialog', { name: 'Indicators' });
+  await page.keyboard.type(query);
+  await expect(dialog.getByRole('option').first()).toContainText(name);
+  await page.keyboard.press('Enter');
+  await expect(dialog).toBeHidden();
+  await page.mouse.move(0, 0);
+}
+
+const pane = (page: Page, name: string) => page.getByRole('list', { name: `${name} pane` });
+
+async function legendNumber(page: Page, name: string, output: string): Promise<number> {
+  const value = pane(page, name).locator(`[data-output="${output}"]`);
+  await expect(value).toHaveText(/\d/);
+  return Number(((await value.textContent()) ?? '').replace('−', '-'));
+}
+
+test('money flow: A/D, CMF, Chaikin Oscillator, Force Index and Klinger (LK1)', async ({
+  page,
+}) => {
+  await freshStart(page);
+  await expect(page.getByLabel('Price legend')).toContainText('Apple Inc. · 1D · NASDAQ');
+
+  await demoStep(
+    page,
+    '1704',
+    'Chaikin Money Flow: a share of the volume, from −1 to +1',
+    async () => {
+      await addIndicator(page, 'chaikin money', 'Chaikin Money Flow');
+      const value = await legendNumber(page, 'CMF 20', 'cmf');
+      expect(value).toBeGreaterThanOrEqual(-1);
+      expect(value).toBeLessThanOrEqual(1);
+    },
+  );
+
+  await demoStep(
+    page,
+    '1705',
+    'A/D, Chaikin Oscillator, Elder Force Index and Klinger, each in its pane in volume units',
+    async () => {
+      await addIndicator(page, 'accumulation', 'Accumulation/Distribution');
+      await expect(pane(page, 'A/D').locator('[data-output="ad"]')).toHaveText(/\d[KMB]$/);
+      await addIndicator(page, 'chaikin osc', 'Chaikin Oscillator');
+      await expect(pane(page, 'Chaikin Osc 3 10')).toBeVisible();
+      await addIndicator(page, 'force', 'Elder Force Index');
+      await expect(pane(page, 'EFI 13')).toBeVisible();
+      await addIndicator(page, 'klinger', 'Klinger Oscillator');
+      const klinger = pane(page, 'KVO 34 55 13');
+      await expect(klinger.locator('[data-output="kvo"]')).toHaveText(/\d/);
+      await expect(klinger.locator('[data-output="signal"]')).toHaveText(/\d/);
+    },
+  );
+});
+
+test('squeeze and trend quality: Squeeze, Choppiness, Vortex and Efficiency Ratio (LK2)', async ({
+  page,
+}) => {
+  await freshStart(page);
+  await expect(page.getByLabel('Price legend')).toContainText('Apple Inc. · 1D · NASDAQ');
+
+  await demoStep(
+    page,
+    '1708',
+    'Squeeze Momentum: the momentum histogram and the state, 1 on, 0 mixed, −1 off',
+    async () => {
+      await addIndicator(page, 'squeeze', 'Squeeze Momentum');
+      const squeeze = pane(page, 'SQZ 20 2 20 1.5');
+      await expect(squeeze.locator('[data-output="momentum"]')).toHaveText(/\d/);
+      expect([-1, 0, 1]).toContain(await legendNumber(page, 'SQZ 20 2 20 1.5', 'state'));
+    },
+  );
+
+  await demoStep(
+    page,
+    '1709',
+    'Choppiness Index, Vortex and Efficiency Ratio, each in its pane',
+    async () => {
+      await addIndicator(page, 'choppiness', 'Choppiness Index');
+      expect(await legendNumber(page, 'CHOP 14', 'chop')).toBeGreaterThanOrEqual(0);
+      await addIndicator(page, 'vortex', 'Vortex Indicator');
+      expect(await legendNumber(page, 'VI 14', 'plus')).toBeGreaterThanOrEqual(0);
+      expect(await legendNumber(page, 'VI 14', 'minus')).toBeGreaterThanOrEqual(0);
+      await addIndicator(page, 'efficiency', 'Efficiency Ratio');
+      const er = await legendNumber(page, 'ER 10', 'er');
+      expect(er).toBeGreaterThanOrEqual(0);
+      expect(er).toBeLessThanOrEqual(1);
+    },
+  );
+});
+
+test('classic momentum: Stochastic RSI, CMO, Ultimate, TRIX, KST, Coppock, Chandelier Exit (LK3)', async ({
+  page,
+}) => {
+  await freshStart(page);
+  await expect(page.getByLabel('Price legend')).toContainText('Apple Inc. · 1D · NASDAQ');
+
+  await demoStep(
+    page,
+    '1712',
+    'Stochastic RSI, Chande MO, Ultimate Oscillator, TRIX, KST and Coppock, each in its pane',
+    async () => {
+      await addIndicator(page, 'stochastic rsi', 'Stochastic RSI');
+      const k = await legendNumber(page, 'Stoch RSI 3 3 14 14', 'k');
+      expect(k).toBeGreaterThanOrEqual(0);
+      expect(k).toBeLessThanOrEqual(100);
+      await addIndicator(page, 'chande momentum', 'Chande Momentum Oscillator');
+      const cmo = await legendNumber(page, 'ChandeMO 9', 'cmo');
+      expect(Math.abs(cmo)).toBeLessThanOrEqual(100);
+      await addIndicator(page, 'ultimate', 'Ultimate Oscillator');
+      const uo = await legendNumber(page, 'UO 7 14 28', 'uo');
+      expect(uo).toBeGreaterThanOrEqual(0);
+      expect(uo).toBeLessThanOrEqual(100);
+      await addIndicator(page, 'trix', 'TRIX');
+      await expect(pane(page, 'TRIX 18').locator('[data-output="trix"]')).toHaveText(/\d/);
+      await addIndicator(page, 'know sure', 'Know Sure Thing');
+      await expect(pane(page, 'KST 10 15 20 30 10 10 10 15 9')).toBeVisible();
+      await addIndicator(page, 'coppock', 'Coppock Curve');
+      await expect(pane(page, 'Coppock 10 14 11').locator('[data-output="coppock"]')).toHaveText(
+        /\d/,
+      );
+    },
+  );
+
+  await demoStep(
+    page,
+    '1713',
+    'Chandelier Exit on the price: a trailing stop and its direction, 1 long or −1 short',
+    async () => {
+      await addIndicator(page, 'chandelier', 'Chandelier Exit');
+      const row = page
+        .getByRole('list', { name: 'Indicators on the chart' })
+        .getByRole('listitem')
+        .filter({ hasText: 'CE 22 3' });
+      const direction = row.locator('[data-output="direction"]');
+      await expect(direction).toHaveText(/\d/);
+      const side = Number(((await direction.textContent()) ?? '').replace('−', '-'));
+      expect([-1, 1]).toContain(side);
+      await expect(row.locator(`[data-output="${side === 1 ? 'long' : 'short'}"]`)).toHaveText(
+        /\d/,
+      );
+    },
+  );
+});
+
+test('rolling statistics: skewness, kurtosis, autocorrelation, VoV, Sharpe and drawdown (LK4)', async ({
+  page,
+}) => {
+  await freshStart(page);
+  await expect(page.getByLabel('Price legend')).toContainText('Apple Inc. · 1D · NASDAQ');
+
+  await demoStep(
+    page,
+    '1716',
+    'Skewness and kurtosis of the last 63 returns, and the volatility of the volatility in %',
+    async () => {
+      await addIndicator(page, 'skewness', 'Rolling Skewness');
+      expect(Math.abs(await legendNumber(page, 'Skew 63', 'skew'))).toBeLessThan(8);
+      await addIndicator(page, 'kurtosis', 'Rolling Kurtosis');
+      expect(await legendNumber(page, 'Kurt 63', 'kurtosis')).toBeLessThanOrEqual(63);
+      await addIndicator(page, 'volatility of vol', 'Volatility of Volatility');
+      expect(await legendNumber(page, 'VoV 21 63', 'vov')).toBeGreaterThan(0);
+    },
+  );
+
+  await demoStep(
+    page,
+    '1717',
+    'Autocorrelation inside its ±0.25 noise band, the rolling Sharpe, and the drawdown in %',
+    async () => {
+      await addIndicator(page, 'autocorrelation', 'Rolling Autocorrelation');
+      expect(Math.abs(await legendNumber(page, 'AC1 63', 'autocorr'))).toBeLessThanOrEqual(1);
+      expect(await legendNumber(page, 'AC1 63', 'upper')).toBe(0.25);
+      expect(await legendNumber(page, 'AC1 63', 'lower')).toBe(-0.25);
+      await addIndicator(page, 'sharpe', 'Rolling Sharpe Ratio');
+      await legendNumber(page, 'Sharpe 63 0', 'sharpe');
+      await addIndicator(page, 'drawdown', 'Drawdown from the Peak');
+      const drawdown = await legendNumber(page, 'DD 252', 'drawdown');
+      expect(drawdown).toBeLessThanOrEqual(0);
+      expect(drawdown).toBeGreaterThan(-100);
+    },
+  );
+});
+
+test('demo LK5: rotation of a watchlist, and on the chart', async ({ page }) => {
+  await freshStart(page);
+  await demoStep(
+    page,
+    '1720',
+    "Your watchlist on the rotation map against SPY, then in each symbol's own moves",
+    async () => {
+      await page.getByRole('button', { name: 'Sectors', exact: true }).click();
+      const research = page.getByRole('region', { name: 'Sectors', exact: true });
+      await research.getByRole('tab', { name: 'Rotation' }).click();
+      await research.getByRole('combobox', { name: 'Set' }).selectOption({ label: 'Default' });
+      const rows = research.getByRole('table', { name: 'Rotation by symbol' });
+      const quadrants = rows.locator('tbody td:last-child');
+      await expect(rows.getByRole('row', { name: /^AAPL/ })).toContainText(
+        /Leading|Weakening|Lagging|Improving/,
+      );
+      const before = await quadrants.allTextContents();
+      await research.getByRole('checkbox', { name: "In each symbol's own moves" }).check();
+      await expect(research.getByText(/typical one-day moves/)).toBeVisible();
+      expect(await quadrants.allTextContents()).toEqual(before);
+      await research.getByRole('button', { name: 'Play' }).click();
+      await expect(research.getByRole('button', { name: 'Pause' })).toBeVisible();
+    },
+  );
+  await demoStep(
+    page,
+    '1721',
+    'The same two numbers on the chart, with the quadrant as 1 to 4 in the legend',
+    async () => {
+      await page.getByRole('button', { name: 'Chart', exact: true }).click();
+      await addIndicator(page, 'rotation', 'Rotation');
+      const strength = await legendNumber(page, 'Rotation 63 21', 'strength');
+      const momentum = await legendNumber(page, 'Rotation 63 21', 'momentum');
+      const quadrant = await legendNumber(page, 'Rotation 63 21', 'quadrant');
+      expect(quadrant).toBe(strength >= 100 ? (momentum >= 100 ? 1 : 2) : momentum >= 100 ? 4 : 3);
+    },
+  );
+});
+
+test('demo LK6: time and order in an expression', async ({ page }) => {
+  const sequence = 'rsi(14) < 45 then cross_above(close, sma(20)) within 10';
+  await freshStart(page);
+  await demoStep(
+    page,
+    '1726',
+    'RSI under 45, and then the close crosses its SMA 20 within 10 bars: 1 on the bars it is true',
+    async () => {
+      await addIndicator(page, 'expression', 'Expression');
+      const legend = pane(page, 'Expr');
+      await legend.getByRole('button', { name: /^Edit settings: Expr/ }).click();
+      const input = page.getByRole('textbox', { name: 'Expression', exact: true });
+      await input.fill('rsi(14) < 45 then cross_above(close, sma(20))');
+      await expect(page.getByText(/expected 'within' and a number of bars/)).toBeVisible();
+      await input.fill(sequence);
+      await expect(page.getByText(/True or false/)).toBeVisible();
+      await input.press('Tab');
+      await page.getByRole('dialog').getByRole('button', { name: 'Close', exact: true }).click();
+      // The default expression's value stays in the legend until the sequence is computed.
+      await expect
+        .poll(() => legendNumber(page, 'Expr rsi(14) < 45 then cross…', 'value'))
+        .toBeLessThanOrEqual(1);
+      expect([0, 1]).toContain(await legendNumber(page, 'Expr rsi(14) < 45 then cross…', 'value'));
+    },
+  );
+  await demoStep(
+    page,
+    '1727',
+    'The screener: RSI under 45 within 20 bars, and above the SMA 50 on at least 5 of the last 20',
+    async () => {
+      await openTab(page, 'Screener');
+      const screener = page.getByRole('region', { name: 'Screener' });
+      await screener.getByRole('combobox', { name: 'Row 1.1: left' }).selectOption('an expression');
+      await screener
+        .getByRole('textbox', { name: 'Row 1.1: left expression' })
+        .fill('within(rsi(14) < 45, 20) and count(close > sma(50), 20) >= 5');
+      await expect(screener.getByText(/True or false/)).toBeVisible();
+      await screener.getByRole('button', { name: 'Run screen' }).click();
+      await expect(screener.getByRole('table', { name: 'Screen results' })).toBeVisible();
+    },
+  );
+});
+
+// The e2e backend is shared: the specs after this one, and a retry, see no watcher of these.
+const MADE = new Set(['Held 5', 'Dip', 'Turn']);
+test.afterEach(async ({ page }) => {
+  const { alerts } = (await (await page.request.get('/api/alerts')).json()) as {
+    alerts: { id: string; title: string }[];
+  };
+  for (const { id } of alerts.filter((a) => MADE.has(a.title)))
+    await page.request.delete(`/api/alerts/${id}`);
+});
+
+test('demo LK7: gates, a band and a rule that held', async ({ page }) => {
+  await freshStart(page);
+  await demoStep(
+    page,
+    '1737',
+    'A score of three conditions with weights 2, 1 and 0.5, drawn as a number under the chart',
+    async () => {
+      await addIndicator(page, 'expression', 'Expression');
+      const legend = pane(page, 'Expr');
+      await legend.getByRole('button', { name: /^Edit settings: Expr/ }).click();
+      const input = page.getByRole('textbox', { name: 'Expression', exact: true });
+      await input.fill('score(rsi(14) < 50, 2, close > sma(200), 1, rising(volume, 3), 0.5)');
+      await expect(page.getByText(/A number/)).toBeVisible();
+      await input.press('Tab');
+      await page.getByRole('dialog').getByRole('button', { name: 'Close', exact: true }).click();
+      // One of the eight sums the weights can make.
+      await expect
+        .poll(async () =>
+          [0, 0.5, 1, 1.5, 2, 2.5, 3, 3.5].includes(
+            await legendNumber(page, 'Expr score(rsi(14) < 50, 2, …', 'value'),
+          ),
+        )
+        .toBe(true);
+    },
+  );
+  await demoStep(
+    page,
+    '1738',
+    'The screener: at least 2 of 3 rows, one of them RSI under 60 until it is over 75',
+    async () => {
+      await openTab(page, 'Screener');
+      const screener = page.getByRole('region', { name: 'Screener' });
+      await screener.getByRole('button', { name: 'Add row' }).click();
+      await screener.getByRole('button', { name: 'Add row' }).click();
+      await screener
+        .getByRole('combobox', { name: 'Group 1 operator' })
+        .selectOption('at least so many of these');
+      await expect(screener.getByRole('spinbutton', { name: 'Group 1 at least' })).toHaveValue('2');
+      const row = screener.getByRole('group', { name: 'Row 1.1' });
+      await row.getByRole('combobox', { name: 'Row 1.1: left' }).selectOption('RSI · RSI');
+      await row.getByRole('combobox', { name: 'Row 1.1: operator' }).selectOption('<');
+      await row.getByRole('spinbutton', { name: 'Value' }).fill('60');
+      await row.getByRole('spinbutton', { name: 'Value' }).press('Tab');
+      await row.getByRole('checkbox', { name: 'Row 1.1: until' }).check();
+      await expect(row.getByRole('spinbutton', { name: 'Row 1.1: until value' })).toHaveValue('66');
+      await row.getByRole('spinbutton', { name: 'Row 1.1: until value' }).fill('75');
+      await row.getByRole('spinbutton', { name: 'Row 1.1: until value' }).press('Tab');
+      await screener.getByRole('button', { name: 'Run screen' }).click();
+      await expect(screener.getByRole('table', { name: 'Screen results' })).toBeVisible();
+    },
+  );
+  await demoStep(
+    page,
+    '1739',
+    'A watcher that fires once its rule held for 5 bars: the board counts the bars still needed',
+    async () => {
+      await page.getByRole('button', { name: 'Chart', exact: true }).click();
+      await openTab(page, 'Alerts');
+      await page.getByRole('tab', { name: 'Watchers' }).click();
+      await page.getByRole('button', { name: 'Create watcher' }).first().click();
+      const dialog = page.getByRole('dialog', { name: 'Create watcher' });
+      await dialog.getByRole('textbox', { name: 'Watcher name' }).fill('Held 5');
+      await dialog.getByRole('spinbutton', { name: 'Held for (bars)' }).fill('5');
+      await dialog.getByRole('button', { name: 'Create watcher' }).click();
+      await expect(page.getByText(/Created watcher: Held 5/)).toBeVisible();
+      await page.keyboard.press('Alt+Shift+8');
+      const board = page.getByRole('region', { name: 'Watch board rows' });
+      const held = board.getByRole('row').filter({ hasText: 'Held 5' });
+      await expect(held).toContainText('true now, held after 4 more bars');
+    },
+  );
+});
+
+test('demo LK8: what is missing to fire', async ({ page }) => {
+  await freshStart(page);
+  const dip = 'at_least(2, rsi(14) < 10, close > 2 * sma(200), volume > 0)';
+  const turn = 'rsi(14) < 10 then close > sma(20) within 5';
+  for (const [title, expr] of [
+    ['Dip', dip],
+    ['Turn', turn],
+  ] as const) {
+    const filters = { groups: [{ op: 'and', rows: [{ left: { expr } }] }] };
+    const made = await page.request.post('/api/alerts', {
+      data: { symbol: 'AAPL', title, trigger: 'every', rule: { kind: 'watcher', filters } },
+    });
+    expect(made.ok()).toBe(true);
+  }
+  const board = page.getByRole('region', { name: 'Watch board', exact: true });
+  const row = (title: string) =>
+    board
+      .getByRole('region', { name: 'Watch board rows' })
+      .getByRole('row')
+      .filter({ hasText: title });
+  await demoStep(
+    page,
+    '1754',
+    'The Watch board: the condition that blocks each watcher, its distance in its own units and σ',
+    async () => {
+      await page.keyboard.press('Alt+Shift+8');
+      // 2 of 3, one holds: the nearer of the other two blocks.
+      await expect(row('Dip')).toContainText(
+        /(rsi\(14\) < 10 \([\d.]+\)|close > 2 \* sma\(200\)).*σ/,
+      );
+      // A sequence has no distance: how far along it is.
+      await expect(row('Turn')).toContainText(/then close > sma\(20\).*[01] of 2 steps/);
+    },
+  );
+  await demoStep(
+    page,
+    '1755',
+    'Its row opened: the expression, how many of its parts hold, each distance, and which blocks',
+    async () => {
+      await row('Dip').getByRole('button', { name: 'Not met' }).click();
+      const parts = board.getByRole('table', { name: 'Conditions' }).getByRole('row');
+      await expect(parts).toHaveCount(5);
+      await expect(parts.nth(1)).toContainText(`${dip}12No`);
+      await expect(parts.nth(4)).toContainText('volume > 0');
+      await expect(parts.filter({ hasText: 'Blocks' })).toHaveCount(1);
+    },
+  );
+});
