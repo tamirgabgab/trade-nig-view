@@ -120,10 +120,24 @@ def test_a_typed_holding_is_left_out_until_it_has_a_stand_in(client: TestClient)
     got = read(client)
     assert [x["name"] for x in got["excluded"]] == ["MYFUND"]
     assert got["holdings"][0]["parts"] == []
+    refused = client.put("/api/ledger/stand-ins/MYFUND", json={"symbol": "SPY", "how": "beta"})
+    assert refused.status_code == 422
+    assert "use it as it is" in refused.json()["detail"]
     client.put("/api/ledger/stand-ins/MYFUND", json={"symbol": "SPY", "how": "asis"})
     got = read(client)
     assert got["excluded"] == []
     assert got["hedge"]["dollars"] == 1  # an index in dollars, not hedged
+
+
+def test_a_share_a_bank_bought_in_shekels_carries_the_dollar(client: TestClient) -> None:
+    ils = account(client, "Bank", currency="ILS")
+    add(client, ils, "deposit", amount=50_000, currency="ILS")
+    add(client, ils, "buy", symbol="AAPL", units=10, amount=1_000, currency="ILS")
+    got = read(client, usd_pct=-10, together=False)
+    (line,) = got["shock"]["lines"]
+    assert line["change"] < -0.09
+    assert [h["name"] for h in got["hedges"]] == ["AAPL"]
+    assert got["holdings"][0]["suggested"] == {"symbol": "XLK", "how": "asis"}
 
 
 def test_what_is_refused(client: TestClient) -> None:

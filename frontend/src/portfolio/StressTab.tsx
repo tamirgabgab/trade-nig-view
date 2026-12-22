@@ -8,6 +8,7 @@ import { DateField } from '../components/DateField.tsx';
 import panel from '../components/ForecastPanel.module.css';
 import { format, formatFraction } from '../components/formatNumber.ts';
 import { useDebounced } from '../components/lab/useDebounced.ts';
+import { localToday } from '../components/lessonsView.ts';
 import { NumberInput } from '../components/NumberInput.tsx';
 import planner from '../planner/Planner.module.css';
 import { ApartmentSelect } from './ApartmentSelect.tsx';
@@ -85,16 +86,28 @@ function Episodes({
       <p className={styles.note}>
         Today&apos;s portfolio, held untouched through each episode by the real daily moves, in
         shekels: no sale, deposit or tax, and shekel cash earns nothing. It shows what such days
-        would do to what you hold now, not what comes next.
+        would do to what you hold now, not what comes next. The percents are of the value measured.
       </p>
       <div className={styles.bar}>
         <div className={styles.field}>
           <span>Your period from</span>
-          <DateField label="Your period from" value={start} onChange={onStart} optional />
+          <DateField
+            label="Your period from"
+            value={start}
+            max={localToday()}
+            onChange={onStart}
+            optional
+          />
         </div>
         <div className={styles.field}>
           <span>To</span>
-          <DateField label="Your period to" value={end} onChange={onEnd} optional />
+          <DateField
+            label="Your period to"
+            value={end}
+            max={localToday()}
+            onChange={onEnd}
+            optional
+          />
         </div>
       </div>
       {start !== '' && end !== '' && start >= end && (
@@ -118,6 +131,9 @@ function Episodes({
             </th>
             <th scope="col">On</th>
             <th scope="col" className={styles.num}>
+              Measured
+            </th>
+            <th scope="col" className={styles.num}>
               On stand-ins
             </th>
             <th scope="col" />
@@ -131,7 +147,7 @@ function Episodes({
                 {formatDay(e.start)}–{formatDay(e.end)}
               </td>
               {e.played === null ? (
-                <td colSpan={6}>
+                <td colSpan={7}>
                   Not computed: less than half of your securities has prices from its start
                 </td>
               ) : (
@@ -140,6 +156,7 @@ function Episodes({
                   <td className={styles.num}>{ils(e.played.change * e.played.covered)}</td>
                   <td className={styles.num}>{formatFraction(e.played.low)}</td>
                   <td>{formatDay(e.played.low_day)}</td>
+                  <td className={styles.num}>{formatFraction(e.played.covered / data.total)}</td>
                   <td className={styles.num}>
                     {formatFraction(e.played.stood_in / e.played.covered)}
                   </td>
@@ -163,9 +180,10 @@ function Episodes({
       </table>
       <p className={styles.note}>
         {data.starts !== null && `Your securities can be measured from ${formatDay(data.starts)}. `}
-        The deepest fall is from the highest value before it. On stand-ins: the share of the value
-        whose holding had no prices yet, so another security&apos;s stood for it (below). An index
-        that stands for a fund has no dividends in it.
+        The deepest fall is from the highest value before it. Measured: the share of the portfolio
+        with prices then (what never has any is listed at the end of the tab). On stand-ins: the
+        share of the measured value whose holding had no prices yet, so another security&apos;s
+        stood for it. The Tel Aviv indices have no dividends in them.
       </p>
       {open?.played && <EpisodeHoldings name={open.name} played={open.played} />}
     </section>
@@ -196,6 +214,9 @@ function ShockResult({ data, shock }: { data: LedgerStress; shock: Shock }) {
               <th scope="col" className={styles.num}>
                 Portfolio (₪)
               </th>
+              <th scope="col" className={styles.num}>
+                Measured
+              </th>
             </tr>
           </thead>
           <tbody>
@@ -213,6 +234,7 @@ function ShockResult({ data, shock }: { data: LedgerStress; shock: Shock }) {
                     <td className={styles.num}>{formatFraction(s.dollar)}</td>
                     <td className={styles.num}>{formatFraction(s.change)}</td>
                     <td className={styles.num}>{ils(s.change * s.covered)}</td>
+                    <td className={styles.num}>{formatFraction(s.covered / data.total)}</td>
                   </tr>
                 ),
             )}
@@ -267,7 +289,7 @@ function WithApartment({ data }: { data: LedgerStress }) {
   const { choice, setChoice, scenarios, home, path } = useApartment();
   const [text, setText] = useState('0');
   const change = text.trim() === '' ? 0 : Number(text) / 100;
-  const today = new Date().toISOString().slice(0, 10);
+  const today = localToday();
   const now = path.filter((p) => p.date <= today).at(-1);
   const rows = [
     ...[...data.episodes, ...(data.period ? [data.period] : [])].map(
@@ -280,7 +302,8 @@ function WithApartment({ data }: { data: LedgerStress }) {
       <h2 className={styles.heading}>With an apartment</h2>
       <p className={styles.note}>
         Net worth after each of them. The apartment has no daily prices, so it moves only by the
-        percent typed here; the mortgage&apos;s balance does not change.
+        percent typed here; the mortgage&apos;s balance does not change, and what could not be
+        measured stays at its value.
       </p>
       <div className={styles.bar}>
         <ApartmentSelect choice={choice} onChange={setChoice} scenarios={scenarios} />
@@ -489,7 +512,10 @@ export function StressTab() {
       ...(whole && { start, end }),
     }),
   );
-  const data = query.data;
+  // The last answer stays under an error: the fields to correct are in it.
+  const [last, setLast] = useState<LedgerStress>();
+  if (query.data !== undefined && query.data !== last) setLast(query.data);
+  const data = query.data ?? last;
   return (
     <div aria-label="Stress">
       {query.error !== null && (

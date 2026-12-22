@@ -81,6 +81,8 @@ const DATA = {
   warnings: [],
 } as unknown as LedgerStress;
 
+let fail = false;
+
 /** The routes, with the queries asked and the writes sent. */
 function stub(data = DATA) {
   const asked: string[] = [];
@@ -93,6 +95,7 @@ function stub(data = DATA) {
   stubApi({
     '/api/ledger/stress': (url) => {
       asked.push(url.search);
+      if (fail) return Promise.resolve(jsonResponse({ detail: 'No rate' }, 422));
       return Promise.resolve(jsonResponse(data));
     },
     '/api/ledger/stand-ins/QQQ': write,
@@ -116,7 +119,7 @@ test('the episodes, with the reason of one not computed and what stood for each 
   expect(episodes.getByRole('row', { name: /^US 1973-74/ })).toHaveTextContent('Not computed');
   // Of the shekels measured: 900 of the 1,000.
   expect(episodes.getByRole('row', { name: /^US 2007-09/ })).toHaveTextContent(
-    /−40\.00%−₪360\.00−50\.00%.*50\.00%/,
+    /−40\.00%−₪360\.00−50\.00%.*90\.00%50\.00%/,
   );
   expect(screen.queryByRole('table', { name: 'Holdings in US 2007-09' })).toBeNull();
   await user.click(screen.getByRole('button', { name: 'Each holding in US 2007-09' }));
@@ -139,12 +142,25 @@ test('a shock asks for what is typed, and says what it could not measure', async
   await waitFor(() => {
     expect(asked.at(-1)).toBe('?spy_pct=-20&usd_pct=-10&together=false');
   });
+  // A failed answer keeps the last one on screen, with the fields.
+  fail = true;
+  await user.type(screen.getByRole('textbox', { name: 'Your period from' }), '01/01/2024{Enter}');
+  await user.type(screen.getByRole('textbox', { name: 'Your period to' }), '30/06/2024{Enter}');
+  expect(await screen.findByRole('alert')).toHaveTextContent('No rate');
+  expect(asked.at(-1)).toContain('start=2024-01-01&end=2024-06-30');
+  expect(screen.getByRole('table', { name: 'The month' })).toBeInTheDocument();
+  fail = false;
+  // A day after today is not taken.
+  const to = screen.getByRole('textbox', { name: 'Your period to' });
+  await user.clear(to);
+  await user.type(to, '30/06/2999{Enter}');
+  expect(to).toBeInvalid();
   const spy = screen.getByRole('spinbutton', { name: 'SPY moves' });
   await user.clear(spy);
   await user.type(spy, '-100');
   expect(spy).toBeInvalid();
   await waitFor(() => {
-    expect(asked.at(-1)).toBe('?usd_pct=-10&together=false');
+    expect(asked.at(-1)).toMatch(/^\?usd_pct=-10&together=false/);
   });
 });
 
@@ -157,6 +173,7 @@ test('a stand-in is changed, and goes back to the suggestion', async () => {
   const security = dialog.getByRole('textbox', { name: 'Security' });
   expect(security).toHaveValue('SPY');
   expect(dialog.queryByRole('button', { name: 'Use the suggestion' })).toBeNull();
+  expect(dialog.getByRole('combobox', { name: 'How it is used' })).toHaveValue('beta');
   await user.clear(security);
   await user.type(security, 'XLK');
   await user.selectOptions(dialog.getByRole('combobox', { name: 'How it is used' }), 'asis');

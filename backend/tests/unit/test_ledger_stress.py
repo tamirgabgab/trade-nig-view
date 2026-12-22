@@ -387,6 +387,65 @@ def test_a_hedged_fund_takes_no_dollar_and_an_open_one_does() -> None:
         assert p.columns[0].dollars == carries
 
 
+def test_a_share_bought_in_shekels_moves_in_dollars() -> None:
+    """As a bank records it: the trade's currency is the shekel, the prices are dollars."""
+    price_of = table(SPY=prices(SPY))
+    usd = st.portfolio([held("SPY", 1_000)], price_of, FX, none, END)
+    ils = st.portfolio([held("SPY", 1_000, "ILS")], price_of, FX, none, END)
+    window = st.bounds(date(2022, 1, 1), 9)
+    assert st.play(ils, *window) == st.play(usd, *window)
+    got = st.shock(ils, None, -0.1, together=False)
+    assert got is not None
+    assert got.change == pytest.approx(-0.1)
+    assert ils.columns[0].dollars == 1
+
+
+def test_a_stand_in_does_not_make_a_share_dollars() -> None:
+    """SPY standing for a Tel Aviv share before 2008 says nothing of the dollar in it today; a
+    fund's says what it tracks, and the funds the app knows are as the app knows them."""
+    young = walk(7, date(2020, 1, 1))
+    price_of = table(
+        SPY=prices(SPY), X=prices(young, "ILS"), **{"TCH-F76.TA": prices(young, "ILS")}
+    )
+
+    def dollars(symbol: str, how: st.How, stocks: tuple[str, ...] = ()) -> float:
+        lines = [held(symbol, 1_000, "ILS")]
+        chain = always(st.StandIn("SPY", how))
+        return st.portfolio(lines, price_of, FX, chain, END, stocks).columns[0].dollars
+
+    assert dollars("X", "asis") == 1
+    assert dollars("X", "asis", ("X",)) == 0
+    assert dollars("X", "hedged") == 0
+    assert dollars("TCH-F76.TA", "hedged") == 1
+
+
+def test_nothing_loses_more_than_it_is_worth() -> None:
+    """A linear estimate of a deep fall at a high beta goes below -1."""
+    days = list(SPY)
+    high = {days[0]: 100.0}
+    for a, b in itertools.pairwise(days):
+        high[b] = high[a] * (1 + 3 * (SPY[b] / SPY[a] - 1))
+    p = st.portfolio(
+        [held("HIGH", 1_000)], table(SPY=prices(SPY), HIGH=prices(high)), FX, none, END
+    )
+    got = st.shock(p, -0.6, None, together=False)
+    assert got is not None
+    assert got.change == -1
+
+
+def test_why_a_stand_in_cannot_stand() -> None:
+    typed = {date(2025, 5, 1): 10.0}
+    price_of = table(SPY=prices(SPY), OLD=prices(walk(3, date(2010, 1, 4))), TYPED=prices(typed))
+
+    def why(symbol: str, other: str, how: st.How) -> str | None:
+        return st.problem(price_of, symbol, st.StandIn(other, how), END)
+
+    assert why("OLD", "SPY", "beta") is None
+    assert why("TYPED", "SPY", "asis") is None
+    assert "less than two years" in (why("TYPED", "SPY", "beta") or "")
+    assert why("OLD", "TYPED", "asis") == "TYPED has no daily prices"
+
+
 def test_what_has_no_path_is_left_out_with_the_reason() -> None:
     typed = {date(2024, 1, 1): 10.0, date(2025, 5, 1): 11.0}  # typed prices are not daily
     lines = [

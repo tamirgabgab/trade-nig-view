@@ -187,23 +187,27 @@ def portfolio_stress(
         s: stress.StandIn(other, cast("stress.How", how))
         for s, (other, how) in store.stand_ins().items()
     }
-    chain_of = stress.chains(saved, universe.resolve)
+    held: dict[str, tuple[float, Currency]] = {}
+    for line in today.lines:
+        if line.symbol is not None:
+            currency = stress.currency_of(line, today.market.price_of)
+            value, _ = held.get(line.symbol, (0.0, currency))
+            held[line.symbol] = (value + line.value, currency)
+    infos = {s: universe.resolve(s) for s in held}
     p = stress.portfolio(
-        today.lines, today.market.price_of, today.market.dollar(), chain_of, today.day
+        today.lines,
+        today.market.price_of,
+        today.market.dollar(),
+        stress.chains(saved, universe.resolve),
+        today.day,
+        {s for s, info in infos.items() if info is not None and info.type == "stock"},
     )
     spy, usd = (None if v is None else v / 100 for v in (spy_pct, usd_pct))
     whole, each, months = stress.hedges(p)
     parts = {c.name: c.parts for c in p.columns}
-    held: dict[str, tuple[float, Currency]] = {}
-    for line in today.lines:
-        if line.symbol is not None:
-            held[line.symbol] = (
-                line.value + held.get(line.symbol, (0.0, line.currency))[0],
-                line.currency,
-            )
     holdings: list[LedgerStressHolding] = []
     for symbol, (value, currency) in sorted(held.items(), key=lambda x: -x[1][0]):
-        info = universe.resolve(symbol)
+        info = infos[symbol]
         rest = stress.suggestions(symbol, info, currency)
         holdings.append(
             LedgerStressHolding(
@@ -240,7 +244,12 @@ def portfolio_stress(
 
 @router.put("/stand-ins/{symbol}", status_code=HTTPStatus.NO_CONTENT)
 def save_stand_in(
-    symbol: Symbol, body: LedgerStandInIn, store: Store, universe: Symbols
+    symbol: Symbol,
+    body: LedgerStandInIn,
+    store: Store,
+    universe: Symbols,
+    service: Bars,
+    macro: Macro,
 ) -> Response:
     """What stands for a holding before it had prices, instead of the suggestion."""
     holding, info = symbol.strip().upper(), universe.resolve(body.symbol.strip())
@@ -248,6 +257,11 @@ def save_stand_in(
         raise LedgerRefusedError(f"{body.symbol} is not a symbol of ChartLab: add it first")
     if info.symbol == holding:
         raise LedgerRefusedError("A holding cannot stand for itself")
+    today = Today(store, universe, service, macro)
+    stand_in = stress.StandIn(info.symbol, body.how)
+    problem = stress.problem(today.market.price_of, holding, stand_in, today.day)
+    if problem is not None:
+        raise LedgerRefusedError(problem)
     store.save_stand_in(holding, info.symbol, body.how)
     return Response(status_code=HTTPStatus.NO_CONTENT)
 

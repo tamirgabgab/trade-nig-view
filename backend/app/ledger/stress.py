@@ -12,14 +12,16 @@ its **stand-in's**: the user's, else the first of ``suggestions`` with prices th
   they share (:data:`MIN_ROWS` at least).
 
 In shekels a day is :math:`g_t (1 + k (x_t - 1))`, :math:`x` the dollar's factor (the Bank of
-Israel's rate) and :math:`k` the share of it the holding carries, as in ``app.ledger.risk``.
+Israel's rate) and :math:`k` the share of it the holding carries, as in ``app.ledger.risk`` (by the
+currency of its prices, not of its trades).
 
 **An episode** holds today's shekels :math:`v_j` untouched through the window:
 :math:`V_t = c + \sum_j v_j H_{j,t}`, :math:`H` the product of the factors since its first day and
 :math:`c` the shekel cash (no interest). The change is :math:`V_T / V_0 - 1`; the deepest fall is
 :math:`\min_t V_t / \max_{s \le t} V_s - 1`. No sale, deposit or tax. A holding with no price then,
-nor a stand-in's, is left out; with less than :data:`MIN_COVER` of the securities measured the
-episode is not computed.
+nor a stand-in's, is left out; with less than :data:`MIN_COVER` of the securities that have a path
+at all measured, the episode is not computed. What has none (a pension with no basket) is left out
+of every number, and the shekels measured are given beside each.
 
 **A shock** is of SPY in dollars, of the dollar, or of both, over a month. With :math:`F` the
 shocked factors at :math:`s`, a holding's month in its own currency is
@@ -27,10 +29,11 @@ shocked factors at :math:`s`, a holding's month in its own currency is
 .. math:: E[r \mid r_F = s] = \mu + \Sigma_{\cdot F} \Sigma_{FF}^{-1} (s - \mu_F),
 
 and the dollar's the same way when only SPY is shocked; the switch off, the other factor is in
-:math:`F` at 0. The moments are of the overlapping months (:data:`MONTH` weekdays) of the last
-:data:`YEARS` years. **Months, not days:** Tel Aviv closes before New York opens, so a day's
-returns there miss most of New York's and a daily beta is far too low. The second estimate is by
-the months of SPY's worst fifth alone; it is given when SPY is shocked down.
+:math:`F` at 0. The estimate is linear, so it is cut at -1: nothing loses more than it is worth.
+The moments are of the overlapping months (:data:`MONTH` weekdays) of the last :data:`YEARS`
+years. **Months, not days:** Tel Aviv closes before New York opens, so a day's returns there miss
+most of New York's and a daily beta is far too low. The second estimate is by the months of SPY's
+worst fifth alone; it is given when SPY is shocked down.
 
 **Hedging.** With :math:`P` the portfolio's month in shekels and :math:`e` the share of it that
 carries the dollar's move, hedging a share :math:`h` of the dollars leaves :math:`P - h e x`, whose
@@ -41,7 +44,7 @@ can be below 0, when the dollar rises as the portfolio falls. The hedge's cost i
 
 from __future__ import annotations
 
-from collections.abc import Callable, Mapping, Sequence
+from collections.abc import Callable, Collection, Mapping, Sequence
 from dataclasses import dataclass, field
 from datetime import date, timedelta
 from typing import Literal
@@ -224,20 +227,26 @@ class _Paths:
         first, last = (date.fromordinal(int(self.grid[i])) for i in np.flatnonzero(on)[[0, -1]])
         return Part(symbol, how, beta, first, last)
 
-    def of(self, symbol: str, currency: Currency) -> tuple[FloatArray, tuple[Part, ...], bool]:
-        """(the factors, whose they are, latest first, and whether a shekel security is a fund of
-        an index in dollars, so its price has the dollar's move in it)."""
+    def dollars(self, symbol: str, currency: Currency) -> bool:
+        """Whether a shekel fund's price has the dollar's move in it: as the index it tracks says,
+        else as its first stand-in that is not at a beta."""
+        if currency == "USD":
+            return False
+        named = (s for s in self.chain_of(symbol, currency) if s.how != "beta")
+        s = TRACKS.get(symbol) or next(named, None)
+        other = None if s is None or s.how == "hedged" else self.price_of(s.symbol)
+        return other is not None and other.currency == "USD"
+
+    def of(self, symbol: str, currency: Currency) -> tuple[FloatArray, tuple[Part, ...]]:
+        """(the factors, whose they are, latest first)."""
         own = self.factors(symbol)
         out = np.full(len(self.grid), np.nan) if own is None else own.copy()
         parts = [] if own is None else [self._part(symbol, None, None, np.isfinite(own))]
-        fund: bool | None = None  # as the first stand-in that is not at its beta says
         for s in self.chain_of(symbol, currency):
             other = self.price_of(s.symbol)
             factors = self.factors(s.symbol)
             if other is None or factors is None:
                 continue
-            if fund is None and s.how != "beta":
-                fund = s.how == "asis" and currency == "ILS" and other.currency == "USD"
             beta = None
             if s.how == "beta":
                 beta = _beta(own, factors)
@@ -250,7 +259,36 @@ class _Paths:
             if fill.any():
                 out[fill] = factors[fill]
                 parts.append(self._part(s.symbol, s.how, beta, fill))
-        return out, tuple(parts), bool(fund)
+        return out, tuple(parts)
+
+
+def _grid(price_of: PriceOf, end: date) -> np.ndarray:
+    """The weekdays up to ``end``, or to SPY's last bar when it is older (the app was offline)."""
+    market = price_of(MARKET)
+    if market is not None and len(market.days):
+        end = min(end, date.fromordinal(int(market.days[-1])))
+    every = np.arange((EPISODES[0].start - timedelta(7)).toordinal(), end.toordinal() + 1)
+    return every[every % 7 % 6 != 0]  # Monday is ordinal 1: 0 and 6 are the weekend
+
+
+def problem(price_of: PriceOf, symbol: str, s: StandIn, end: date) -> str | None:
+    """Why ``s`` cannot stand for ``symbol``, or None."""
+    grid = _grid(price_of, end)
+    other = _factors(price_of(s.symbol), grid)
+    if other is None:
+        return f"{s.symbol} has no daily prices"
+    if s.how == "beta" and _beta(_factors(price_of(symbol), grid), other) is None:
+        return (
+            f"{symbol} and {s.symbol} share less than two years of prices to read a beta from: "
+            "use it as it is, or hedged"
+        )
+    return None
+
+
+def currency_of(p: Position, price_of: PriceOf) -> Currency:
+    """The currency of a holding's prices: a US share bought in shekels moves in dollars."""
+    prices = None if p.symbol is None else price_of(p.symbol)
+    return p.currency if prices is None else prices.currency
 
 
 def portfolio(
@@ -259,15 +297,12 @@ def portfolio(
     fx: Prices | None,
     chain_of: Callable[[str, Currency], Sequence[StandIn]],
     end: date,
+    stocks: Collection[str] = (),
 ) -> Portfolio:
-    """Today's positions with their paths up to ``end``, or to SPY's last bar when it is older (the
-    app was offline); ``fx`` the Bank of Israel's rate as prices (None: none, so what carries the
-    dollar is left out); ``chain_of`` a symbol's stand-ins, best first."""
-    market = price_of(MARKET)
-    if market is not None and len(market.days):
-        end = min(end, date.fromordinal(int(market.days[-1])))
-    every = np.arange((EPISODES[0].start - timedelta(7)).toordinal(), end.toordinal() + 1)
-    grid = every[every % 7 % 6 != 0]  # Monday is ordinal 1: 0 and 6 are the weekend
+    """Today's positions with their paths up to ``end``; ``fx`` the Bank of Israel's rate as prices
+    (None: none, so what carries the dollar is left out); ``chain_of`` a symbol's stand-ins, best
+    first; ``stocks`` the shares, whose stand-in says nothing of the dollar in their own price."""
+    grid = _grid(price_of, end)
     rate = _factors(fx, grid, old=True)
     dollar = np.full(len(grid), np.nan) if rate is None else rate
     paths = _Paths(grid, price_of, dollar, chain_of)
@@ -282,18 +317,19 @@ def portfolio(
         if p.symbol is None and not p.cash:
             out.excluded.append((p.groups["holding"][0][0], p.value, "A fund with no basket"))
             continue
+        currency, name = currency_of(p, price_of), p.symbol or USD_CASH
         # A basket's member carries what its fund does not hedge.
         held = p.cash or p.tradable
-        k = float(p.currency == "USD") if held else dict(p.groups["currency"]).get("USD", 0.0)
-        key = (p.symbol or USD_CASH, p.currency, k)
-        values[key] = values.get(key, 0.0) + p.value
+        k = float(currency == "USD") if held else dict(p.groups["currency"]).get("USD", 0.0)
+        values[name, currency, k] = values.get((name, currency, k), 0.0) + p.value
     for (name, currency, k), value in values.items():
         if k > 0 and rate is None:
             out.excluded.append((name, value, "No dollar rate"))
             continue
         growth, parts, fund = np.ones(len(grid)), (), False
         if name != USD_CASH:
-            growth, parts, fund = paths.of(name, currency)
+            growth, parts = paths.of(name, currency)
+            fund = name not in stocks and paths.dollars(name, currency)
             if not parts:
                 out.excluded.append((name, value, "No daily prices and no stand-in: choose one"))
                 continue
@@ -431,7 +467,7 @@ def shock(
             return None
         if worst:
             rows &= f[:, 0] <= np.quantile(f[rows, 0], WORST)
-        return expected(y[rows], f[np.ix_(rows, on)], at)
+        return max(expected(y[rows], f[np.ix_(rows, on)], at), -1.0)
 
     moved = [s if m in on else of(f[:, m]) for m, s in enumerate((spy or 0.0, dollar or 0.0))]
     if moved[0] is None or moved[1] is None:

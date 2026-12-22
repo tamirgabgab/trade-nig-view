@@ -19,7 +19,11 @@ export function StandInDialog({
 }) {
   const now = holding.chosen ?? holding.suggested;
   const [symbol, setSymbol] = useState(now?.symbol ?? '');
-  const [how, setHow] = useState<LedgerStandIn['how']>(now?.how ?? 'asis');
+  // A beta suggested but not in use could not be read (a young or a typed holding): not offered.
+  const used = now !== null && holding.parts.some((p) => p.how === now.how);
+  const [how, setHow] = useState<LedgerStandIn['how']>(
+    now === null || (now.how === 'beta' && !used) ? 'asis' : now.how,
+  );
   const save = useSaveStandIn();
   const first = useRef<HTMLInputElement>(null);
   return (
@@ -42,7 +46,8 @@ export function StandInDialog({
       >
         <p className={`${styles.note} ${styles.wide}`}>
           Its moves are used for {holding.symbol} on the days before {holding.symbol} had prices. If
-          it is younger too, the suggestions fill what is before it.
+          it is younger too, the suggestions fill what is before it. For a fund in shekels, how it
+          is used also says whether the fund carries the dollar.
         </p>
         <label className={styles.field}>
           Security
