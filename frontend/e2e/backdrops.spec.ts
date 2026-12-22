@@ -94,3 +94,39 @@ test('back to one chart from a grid whose active chart holds the band: no error,
   await expectTapeInBand(page.locator('main'));
   expect(errors).toEqual([]);
 });
+
+test('a replay, even paused, has no tape and gives the band back to the bars', async ({ page }) => {
+  await freshStart(page);
+  await ticker(page);
+  const area = page.locator('main');
+  await expect(page.getByLabel('Price legend').locator('[data-field="C"]')).toBeVisible();
+  await expectTapeInBand(area);
+  await page.getByRole('button', { name: 'Replay', exact: true }).click();
+  const bar = page.getByRole('toolbar', { name: 'Bar replay' });
+  await expect(bar).toBeVisible();
+  await expect.poll(async () => (await geometry(area, BAND)).tape).toBeNull();
+  await expect.poll(async () => (await geometry(area, BAND)).bandInk).toBeGreaterThan(0.1);
+  await bar.getByRole('button', { name: 'Exit replay' }).click();
+  await expectTapeInBand(area);
+});
+
+test('a still tape stops before a wider price scale (another symbol)', async ({ page }) => {
+  await freshStart(page);
+  await ticker(page, 'reduced');
+  const area = page.locator('main');
+  await expect(page.getByLabel('Price legend').locator('[data-field="C"]')).toBeVisible();
+  await expectTapeInBand(area);
+  const before = (await geometry(area, BAND)).plot.right;
+  await page.getByTestId('chart-canvas').click();
+  await page.keyboard.type('btc');
+  const search = page.getByRole('dialog', { name: 'Symbol search' });
+  await expect(search.getByRole('option').first()).toContainText('BTC');
+  await page.keyboard.press('Enter');
+  await expect(page.getByLabel('Price legend')).toContainText('Bitcoin / US Dollar');
+  await expect
+    .poll(async () => {
+      const { plot, tape } = await geometry(area, BAND);
+      return plot.right < before - 10 && tape !== null && tape.right <= plot.right + 1;
+    })
+    .toBe(true);
+});

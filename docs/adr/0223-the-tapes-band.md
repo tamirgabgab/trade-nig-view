@@ -32,7 +32,8 @@ history stretched to the chart's width, not on its time axis (ER-F2).
   keep theirs.
 - `e2e/backdrops.spec.ts` reads the tape's pixels at 960 and 1440 px, with one chart and with four: never right of the
   plot, never above the band, no volume in the band; one tape, moving with the active chart; a still tape after an
-  indicator pane opens; no error when the grid goes back to one chart. The walkthrough `e2e/demo-er.spec.ts` shows it.
+  indicator pane opens and before a wider price scale; no tape in a replay, even before Play; no error when the
+  grid goes back to one chart. The walkthrough `e2e/demo-er.spec.ts` shows it.
 
 ## Alternatives considered
 - **The tape on top of the chart, under the time axis:** no margins to move, but it covers the newest bars' wicks.
