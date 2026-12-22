@@ -260,7 +260,8 @@ tells you when a symbol starts to meet it. A matched rule, not advice; paper onl
     Pivots (confirmed bars later) and, on daily bars, VWAP, Opening range and Order flow are not.
   - **Held for (bars)** (LK7): 1 fires on the first bar where the rule is true; 5 on the fifth bar in a row. A bar
     where it is false starts the count again, and one such bar does not re-arm the watcher (that takes **Re-arm after
-    (bars)**), so a long state with a gap in it is one message. Not for a Python strategy.
+    (bars)**), so a long state with a gap in it is one message; with **Every time it turns true** it is one more each time
+    the rule held again. Not for a Python strategy.
   - **Fire:** **When it turns true, re-arming** (again once the rule was false **Re-arm after (bars)** bars in a row,
     3 at first from Settings) or **Every time it turns true**; **Cooldown (bars)**: no firing for so many bars after
     one. **Send to Telegram** starts from the **Watcher** row of Settings › Notifications' channels.

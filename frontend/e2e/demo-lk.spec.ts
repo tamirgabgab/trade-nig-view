@@ -277,10 +277,17 @@ test('demo LK6: time and order in an expression', async ({ page }) => {
   );
 });
 
+// The e2e backend is shared: the specs after this one, and a retry, see no watcher of LK7's.
+test.afterEach(async ({ page }) => {
+  const { alerts } = (await (await page.request.get('/api/alerts')).json()) as {
+    alerts: { id: string; title: string }[];
+  };
+  for (const { id } of alerts.filter((a) => a.title === 'Held 5'))
+    await page.request.delete(`/api/alerts/${id}`);
+});
+
 test('demo LK7: gates, a band and a rule that held', async ({ page }) => {
   await freshStart(page);
-  const alerts = async () =>
-    ((await (await page.request.get('/api/alerts')).json()) as { alerts: { id: string }[] }).alerts;
   await demoStep(
     page,
     '1737',
@@ -350,6 +357,4 @@ test('demo LK7: gates, a band and a rule that held', async ({ page }) => {
       await expect(held).toContainText('true now, held after 4 more bars');
     },
   );
-  // The e2e backend is shared: the specs after this one see no watcher.
-  for (const { id } of await alerts()) await page.request.delete(`/api/alerts/${id}`);
 });
