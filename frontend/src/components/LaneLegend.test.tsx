@@ -245,6 +245,12 @@ describe('the Logic analyzer (LK9)', () => {
     expect(rows(region)[1]).toBe('1/2Entry');
     expect(asked).toHaveLength(sent); // the look is the page's: nothing is read again
 
+    await user.click(within(region).getByRole('button', { name: /^1\/2/ })); // opened
+    await waitFor(() => {
+      expect(asked.at(-1)?.toggled).toEqual([-1]);
+    });
+    await user.click(within(region).getByRole('button', { name: 'Edit lane: Entry' }));
+
     // Split: until the server answers its row is there with its own words, and nothing to edit.
     stubApi({
       '/api/lanes': (_url, init) => {
@@ -252,9 +258,9 @@ describe('the Logic analyzer (LK9)', () => {
         return new Promise(() => undefined);
       },
     });
-    await user.click(within(editor).getByRole('button', { name: 'Split the bus' }));
+    await user.click(screen.getByRole('button', { name: 'Split the bus' }));
     await waitFor(() => {
-      expect(asked.at(-1)?.buses).toEqual({});
+      expect(asked.at(-1)).toMatchObject({ buses: {}, toggled: [] }); // the next bus 1 is folded
     });
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
     expect(rows(region)[1]).toBe('10Bus of 2 lanes');

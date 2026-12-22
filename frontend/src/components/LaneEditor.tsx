@@ -86,7 +86,7 @@ export function LaneEditor({
   const combine = (lanes: number[]) => {
     const next = combined(look, lane.id, lanes);
     save(next);
-    useLaneStore.getState().setSkip(0); // the lanes' places changed
+    useLaneStore.getState().regroup(Object.keys(next.buses).map(Number));
     // The editor goes on with the bus; with none, it closes.
     const made = Object.entries(next.buses).find(([, b]) => b.lanes.includes(lanes[0] ?? 0));
     if (made === undefined) onClose();
