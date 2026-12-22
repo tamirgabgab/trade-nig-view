@@ -202,13 +202,19 @@ describe('the Logic analyzer (LK9)', () => {
       'watcher:w1': { names: { 'any of': 'Low' }, colors: { 'any of': '#ff00ff' }, buses: [] },
     });
 
-    await user.click(within(editor).getByRole('button', { name: 'Reset color' }));
-    await user.clear(within(editor).getByLabelText('Name'));
+    // A colour from its group is not its own to reset.
+    await user.click(within(region).getByRole('button', { name: 'Edit lane: RSI 14 < 45' }));
+    expect(screen.getByLabelText('Color')).toHaveValue('#ff00ff');
+    expect(screen.queryByRole('button', { name: 'Reset color' })).not.toBeInTheDocument();
+
+    await user.click(within(region).getByRole('button', { name: 'Edit lane: Low' }));
+    await user.click(screen.getByRole('button', { name: 'Reset color' }));
+    await user.clear(screen.getByLabelText('Name'));
     expect(rows(region)[1]).toBe('1any of');
     expect(colors()).toEqual([null, null, null]);
     expect(useLaneLooks.getState().looks).toEqual({}); // nothing of its own is nothing kept
     await user.keyboard('{Escape}');
-    expect(editor).not.toBeInTheDocument();
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
     expect(within(region).getByRole('button', { name: 'Edit lane: any of' })).toHaveFocus();
   });
 

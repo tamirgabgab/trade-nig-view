@@ -28,7 +28,8 @@ export const busAt = (key: string): number => Number(/^bus:(\d+)$/.exec(key)?.[1
 export const nameOf = (look: LaneLook, lane: Pick<Lane, 'key' | 'label'>): string =>
   look.buses[busAt(lane.key)]?.name ?? look.names[lane.key] ?? lane.label;
 
-const ownColor = (look: LaneLook, key: string) =>
+/** The colour given to a lane or a bus itself. */
+export const ownColor = (look: LaneLook, key: string): string | null =>
   look.buses[busAt(key)]?.color ?? look.colors[key] ?? null;
 
 /** A lane's colour: its own, else the nearest one of the lanes over it (null: the theme's). */

@@ -11,6 +11,7 @@ import {
   MAX_BUSES,
   MAX_NAME,
   nameOf,
+  ownColor,
   restyled,
   useLaneLooks,
   type LaneLook,
@@ -28,9 +29,8 @@ const FORMATS = ['bits', 'hex', 'count'] as const;
 const GAP = 4;
 const EDGE = 8;
 
-/** The bus a lane stands in, by its key: opened, its lanes are right under it. */
-const busOf = (lane: Lane): string | undefined => lane.under.filter((k) => busAt(k) >= 0).at(-1);
-const inBus = (lane: Lane): boolean => busOf(lane) === lane.under.at(-1) && lane.under.length > 0;
+/** Whether a lane is one of a bus's (right under it), not a part of one. */
+const inBus = (lane: Lane): boolean => busAt(lane.under.at(-1) ?? '') >= 0;
 
 /**
  * A lane's colour in the Logic analyzer's legend, and the editor of its look a click opens (LK9b):
@@ -142,7 +142,7 @@ export function LaneEditor({
                 Color
               </label>
               <span className={styles.color}>
-                {color !== null && (
+                {ownColor(look, lane.key) !== null && (
                   <button
                     type="button"
                     className={styles.link}
