@@ -26,7 +26,7 @@ from fastapi import APIRouter, Depends
 from pydantic import BaseModel, ConfigDict, Field
 
 from app.analysis.expr import MAX_LENGTH
-from app.analysis.expr_eval import Values
+from app.analysis.expr_eval import Context, Values
 from app.analysis.lanes import Firing, Lane, LaneMark, lanes_of, marks_of, shown
 from app.analysis.transforms import Transform
 from app.analysis.watch import RuleInputs, WatchTrigger, rule_inputs
@@ -63,19 +63,24 @@ class WatcherLanes(BaseModel):
     alert_id: str = Field(min_length=1, max_length=64)
 
 
-class ExpressionLanes(BaseModel):
-    """An Expression indicator, on the chart's bars."""
+class ChartBars(BaseModel):
+    """The chart's bars, and the clock an expression on them reads."""
 
     model_config = ConfigDict(extra="forbid")
 
-    kind: Literal["expression"]
-    text: str = Field(min_length=1, max_length=MAX_LENGTH)
     calendar: str = Field(default="auto", max_length=20)
     zone: str = Field(default="auto", max_length=20)
     interval: Interval = Interval.D1
     adjusted: bool = True
     extended: bool = False
     transform: Transform = Transform.NONE
+
+
+class ExpressionLanes(ChartBars):
+    """An Expression indicator, on the chart's bars."""
+
+    kind: Literal["expression"]
+    text: str = Field(min_length=1, max_length=MAX_LENGTH)
 
 
 class LanesRequest(BaseModel):
@@ -117,7 +122,7 @@ def now() -> float:
 
 
 @dataclass(frozen=True, slots=True)
-class _Read:
+class RuleRead:
     """A rule and what it reads on a symbol's whole history."""
 
     filters: ScreenFilters
@@ -142,9 +147,9 @@ def rule_lanes(
     """A rule's lanes and firings on ``[start, end]`` (module docstring)."""
     clock = now()
     read = (
-        _expression(body.of, body.symbol, service)
+        read_expression(body.of, body.symbol, service)
         if isinstance(body.of, ExpressionLanes)
-        else _watcher(body.of, body.symbol, service, alerts, sector_index(universe), clock)
+        else read_watcher(body.of, body.symbol, service, alerts, sector_index(universe), clock)
     )
     frame, info, interval = read.result.frame, read.result.symbol, read.result.interval
     first = int(np.searchsorted(frame.time, body.start))
@@ -176,35 +181,42 @@ def rule_lanes(
     )
 
 
-def _expression(of: ExpressionLanes, symbol: str, service: BarService) -> _Read:
-    """An expression on the chart's bars, read as the indicator reads it."""
-    compiled = expr.compiled(of.text)
-    if compiled.kind != "bool":
-        raise LanesError("This expression is a number: compare it (e.g. > 0) and it has lanes")
+def chart_bars(
+    of: ChartBars, text: str, symbol: str, service: BarService
+) -> tuple[BarsResult, Context]:
+    """The chart's bars, and what the expression ``text`` reads on them as the indicator does."""
     result = service.get_bars(
         symbol, of.interval, adjusted=of.adjusted, limit=EVERYTHING, transform=of.transform,
         seconds=True, extended=of.extended, positive=False,
     )  # fmt: skip
-    given = {"expression": of.text, "calendar": of.calendar, "zone": of.zone}
+    given = {"expression": text, "calendar": of.calendar, "zone": of.zone}
     params = bind_symbol(expr.SPEC, resolve_params(expr.SPEC, given), result.symbol)
-    ctx = expr.context(result.frame, params)
+    return result, expr.context(result.frame, params)
+
+
+def read_expression(of: ExpressionLanes, symbol: str, service: BarService) -> RuleRead:
+    """A true/false expression on the chart's bars, read as the indicator reads it."""
+    compiled = expr.compiled(of.text)
+    if compiled.kind != "bool":
+        raise LanesError("This expression is a number: compare it (e.g. > 0) and it has lanes")
+    result, ctx = chart_bars(of, of.text, symbol, service)
     exprs = {of.text: compiled}
     row = FilterRow(left=ScreenOperand(expr=of.text))
-    return _Read(
+    return RuleRead(
         ScreenFilters(groups=[FilterGroup(rows=[row])]),
         RuleInputs([], [], [Values({}, exprs, ctx)], exprs, ctx),
         result, Interval.MIN1, Firing(), {},
     )  # fmt: skip
 
 
-def _watcher(
+def read_watcher(
     of: WatcherLanes,
     symbol: str,
     service: BarService,
     alerts: AlertService,
     sector_of: Callable[[str], int],
     clock: float,
-) -> _Read:
+) -> RuleRead:
     """A watcher's rule on ``symbol``, read on its own bars as its check reads them."""
     held = alerts.snapshot()
     alert = next((a for a in held.alerts if a.id == of.alert_id), None)
@@ -253,7 +265,7 @@ def _watcher(
         for f in mine
         if f.bar in place
     }
-    return _Read(
+    return RuleRead(
         rule.filters, inputs, result, rule.interval,
         Firing(trigger, rule.hold_bars, rule.rearm_bars, rule.cooldown), logged,
     )  # fmt: skip

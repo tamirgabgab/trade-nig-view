@@ -244,21 +244,22 @@ def shown(
             continue
         lanes.append(Lane(
             id=lane, under=over, depth=item.depth, label=item.label, kind=item.kind,
-            states=_states(item.truths), left=_values(item.left), right=_values(item.right),
-            bits=[LaneBit(id=b, label=items[b].label, states=_states(items[b].truths))
+            states=states_of(item.truths), left=None if item.left is None else values_of(item.left),
+            right=None if item.right is None else values_of(item.right),
+            bits=[LaneBit(id=b, label=items[b].label, states=states_of(items[b].truths))
                   for b in bits] or None,
             folds=parts and at > 0, open=is_open,
         ))  # fmt: skip
     return lanes, more
 
 
-def _states(truths: FloatArray) -> str:
+def states_of(truths: FloatArray) -> str:
     codes = np.where(np.isnan(truths), ord("-"), np.where(truths == 1, ord("1"), ord("0")))
     return codes.astype(np.uint8).tobytes().decode("ascii")
 
 
-def _values(y: FloatArray | None) -> list[float | None] | None:
-    return None if y is None else [float(v) if np.isfinite(v) else None for v in y.tolist()]
+def values_of(y: FloatArray) -> list[float | None]:
+    return [float(v) if np.isfinite(v) else None for v in y.tolist()]
 
 
 def marks_of(

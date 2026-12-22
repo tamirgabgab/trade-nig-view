@@ -5374,6 +5374,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/plane": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Phase Plane
+         * @description Two of a rule's numbers against each other, and where it is true (module docstring).
+         */
+        post: operations["phase_plane_api_plane_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/notify": {
         parameters: {
             query?: never;
@@ -12985,13 +13005,6 @@ export interface components {
          */
         ExpressionLanes: {
             /**
-             * @description discriminator enum property added by openapi-typescript
-             * @enum {string}
-             */
-            kind: "expression";
-            /** Text */
-            text: string;
-            /**
              * Calendar
              * @default auto
              */
@@ -13015,6 +13028,13 @@ export interface components {
             extended: boolean;
             /** @default none */
             transform: components["schemas"]["Transform"];
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            kind: "expression";
+            /** Text */
+            text: string;
         };
         /** ExpressionList */
         ExpressionList: {
@@ -21984,6 +22004,50 @@ export interface components {
             insurance: number;
         };
         /**
+         * Pair
+         * @description Two numbers of the expression language, on the chart's bars.
+         */
+        Pair: {
+            /**
+             * Calendar
+             * @default auto
+             */
+            calendar: string;
+            /**
+             * Zone
+             * @default auto
+             */
+            zone: string;
+            /** @default 1D */
+            interval: components["schemas"]["Interval"];
+            /**
+             * Adjusted
+             * @default true
+             */
+            adjusted: boolean;
+            /**
+             * Extended
+             * @default false
+             */
+            extended: boolean;
+            /** @default none */
+            transform: components["schemas"]["Transform"];
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            kind: "pair";
+            /** X */
+            x: string;
+            /** Y */
+            y: string;
+            /**
+             * Condition
+             * @description True in the region
+             */
+            condition?: string | null;
+        };
+        /**
          * PairDefinition
          * @description Two market symbols as one series, ``a / b`` (``ratio``) or ``a - b`` (``spread``) (LP7,
          *     ``app.data.pairs``).
@@ -22786,6 +22850,129 @@ export interface components {
              * @description The price at flat-by of the paths still open then: 5 %, 50 %, 95 %
              */
             flat_fan?: number[] | null;
+        };
+        /** PlaneAxis */
+        PlaneAxis: {
+            /** Label */
+            label: string;
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "price" | "percent" | "fraction" | "money" | "ratio" | "number" | "bps" | "stat" | "fx" | "quantity" | "count" | "volume";
+            /**
+             * Values
+             * @description On each bar (null: not defined yet)
+             */
+            values: (number | null)[];
+            /** Lo */
+            lo: number;
+            /** Hi */
+            hi: number;
+            /**
+             * Lines
+             * @description The thresholds the conditions compare it with
+             */
+            lines: number[];
+        };
+        /** PlaneFixed */
+        PlaneFixed: {
+            /** Label */
+            label: string;
+            /** Value */
+            value: number;
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "price" | "percent" | "fraction" | "money" | "ratio" | "number" | "bps" | "stat" | "fx" | "quantity" | "count" | "volume";
+        };
+        /** PlaneHeld */
+        PlaneHeld: {
+            /** Label */
+            label: string;
+            /**
+             * Met
+             * @description Its verdict on the last bar (null: undecided)
+             */
+            met: boolean | null;
+            /**
+             * Blocks
+             * @description Nothing is shaded, and its other verdict alone would do it
+             */
+            blocks: boolean;
+        };
+        /** PlaneRequest */
+        PlaneRequest: {
+            /** Symbol */
+            symbol: string;
+            /** Of */
+            of: components["schemas"]["WatcherLanes"] | components["schemas"]["ExpressionLanes"] | components["schemas"]["Pair"];
+            /**
+             * X
+             * @description The number across, by its place in `quantities`
+             * @default 0
+             */
+            x: number;
+            /**
+             * Y
+             * @description The number up
+             * @default 1
+             */
+            y: number;
+            /**
+             * Bars
+             * @default 250
+             */
+            bars: number;
+            /**
+             * End
+             * @description The last bar's start (missing: the last closed bar)
+             */
+            end?: number | null;
+        };
+        /** PlaneResponse */
+        PlaneResponse: {
+            /** Symbol */
+            symbol: string;
+            /** @description The bars read (a watcher's own) */
+            interval: components["schemas"]["Interval"];
+            /** Adjusted */
+            adjusted: boolean;
+            /** Extended */
+            extended: boolean;
+            /**
+             * Time
+             * @description The bars, as /api/bars gives their times
+             */
+            time: (string | number)[];
+            /**
+             * Quantities
+             * @description The numbers the rule compares
+             */
+            quantities: string[];
+            x: components["schemas"]["PlaneAxis"];
+            y: components["schemas"]["PlaneAxis"];
+            /**
+             * Met
+             * @description The rule on each bar: 1, 0 or - (undecided, or no rule)
+             */
+            met: string;
+            /**
+             * Region
+             * @description Where the rule is true, as [x0, x1, y0, y1] (null: no rule)
+             */
+            region: components["schemas"]["Rect"][] | null;
+            /**
+             * Held
+             * @description Conditions kept as they are on the last bar
+             */
+            held: components["schemas"]["PlaneHeld"][];
+            /**
+             * Fixed
+             * @description Numbers kept as they are on the last bar
+             */
+            fixed: components["schemas"]["PlaneFixed"][];
         };
         /**
          * Planner
@@ -24321,7 +24508,7 @@ export interface components {
              */
             names: boolean;
             /** Pinned */
-            pinned?: ("watchlist" | "data" | "objects" | "alerts" | "scan" | "desk" | "stats" | "forecast" | "volatility" | "regime" | "risk" | "tradeplan" | "equity" | "news" | "strategy" | "quality" | "gaps" | "chat" | "learn" | "calendar" | "screener" | "board" | "portfolio" | "today")[];
+            pinned?: ("watchlist" | "data" | "objects" | "alerts" | "scan" | "desk" | "stats" | "forecast" | "volatility" | "regime" | "risk" | "tradeplan" | "equity" | "news" | "strategy" | "quality" | "gaps" | "chat" | "learn" | "calendar" | "screener" | "board" | "portfolio" | "today" | "plane")[];
         };
         /** RankingOut */
         RankingOut: {
@@ -24646,6 +24833,12 @@ export interface components {
             /** Fix */
             fix: string;
         };
+        Rect: [
+            number,
+            number,
+            number,
+            number
+        ];
         /** RecurringIn */
         RecurringIn: {
             /**
@@ -44626,6 +44819,46 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["LanesResponse"];
+                };
+            };
+            /** @description No such alert or symbol (problem+json) */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    phase_plane_api_plane_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PlaneRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PlaneResponse"];
                 };
             };
             /** @description No such alert or symbol (problem+json) */
