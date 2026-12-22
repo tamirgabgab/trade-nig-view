@@ -18,6 +18,7 @@ async function draw(page: Page, text: string) {
   const dialog = page.getByRole('dialog', { name: 'Indicators' });
   await expect(dialog.getByRole('option').first()).toContainText('Expression');
   await page.keyboard.press('Enter');
+  await expect(dialog).toBeHidden();
   const pane = page.getByRole('list', { name: /^Expr/ });
   await pane.getByRole('button', { name: /^Edit settings: Expr/ }).click();
   const input = page.getByRole('textbox', { name: 'Expression', exact: true });

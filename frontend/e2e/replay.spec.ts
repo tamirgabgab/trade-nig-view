@@ -1,6 +1,6 @@
 import { expect, test, type Page } from '@playwright/test';
 
-import { adjusted, dailyRows, freshStart, price, present } from './fixtures.ts';
+import { adjusted, dailyRows, freshStart, openLearnPage, present, price } from './fixtures.ts';
 
 const field = (page: Page, name: string) =>
   page.getByLabel('Price legend').locator(`[data-field="${name}"]`);
@@ -88,9 +88,7 @@ test('a learn page exercise starts the replay on its symbol, date and indicator'
     .getByRole('button', { name: '1 week' })
     .click();
 
-  await page.getByRole('button', { name: 'Learn pages' }).click();
-  await page.keyboard.type('Simple Moving');
-  await page.keyboard.press('Enter');
+  await openLearnPage(page, 'Simple Moving');
   const card = page.getByRole('region', { name: 'Replay exercise' });
   await expect(card).toContainText('NVDA, daily, from 02/01/2024 with SMA 50');
   await card.getByRole('button', { name: 'Start in Replay' }).click();

@@ -1,6 +1,6 @@
 import { expect, test } from '@playwright/test';
 
-import { freshStart, openDetails, openTab } from './fixtures.ts';
+import { freshStart, openDetails, openLearnPage, openTab } from './fixtures.ts';
 
 test.beforeEach(async ({ page }) => {
   await freshStart(page);
@@ -43,9 +43,7 @@ test('E6: the realized volatility says why it has no number, and the default sti
 });
 
 test('E6: the Realized volatility learn page opens', async ({ page }) => {
-  await page.getByRole('button', { name: 'Learn pages' }).click();
-  await page.keyboard.type('Realized volatility');
-  await page.keyboard.press('Enter');
+  await openLearnPage(page, 'Realized volatility');
   const drawer = page.getByRole('complementary', { name: /Realized volatility/ });
   await expect(drawer.getByRole('heading', { name: 'The HAR-RV forecast' })).toBeVisible();
   await expect(drawer).toContainText('Nothing falls back to another estimator');

@@ -5,6 +5,7 @@ import {
   dailyRows,
   freshStart,
   intradayColumn,
+  openLearnPage,
   present,
   price,
   reload,
@@ -282,9 +283,7 @@ test('the side panel and the learn panel widen by a drag on their left edge, and
     .toBeCloseTo(before + 200, -1);
 
   // The learn panel too, by the keyboard; both widths survive a reload.
-  await page.getByRole('button', { name: 'Learn pages' }).click();
-  await page.keyboard.type('Simple Moving');
-  await page.keyboard.press('Enter');
+  await openLearnPage(page, 'Simple Moving');
   const learn = page.getByRole('separator', { name: 'Resize the learn panel' });
   await learn.focus();
   for (let i = 0; i < 4; i += 1) await page.keyboard.press('ArrowLeft');

@@ -1,6 +1,6 @@
 import { expect, test } from '@playwright/test';
 
-import { freshStart, openDetails, openTab, reload } from './fixtures.ts';
+import { freshStart, openDetails, openLearnPage, openTab, reload } from './fixtures.ts';
 
 test.beforeEach(async ({ page }) => {
   await freshStart(page);
@@ -71,9 +71,7 @@ test('forecast: the next bars on the chart and the Forecast tab with its validat
 });
 
 test('the Forecasting OHLC learn page runs the forecast on a random stock', async ({ page }) => {
-  await page.getByRole('button', { name: 'Learn pages' }).click();
-  await page.keyboard.type('Forecasting');
-  await page.keyboard.press('Enter');
+  await openLearnPage(page, 'Forecasting');
   const drawer = page.getByRole('complementary', { name: 'Forecasting OHLC' });
   const lab = drawer.getByRole('region', { name: 'Forecast lab' });
   await lab.scrollIntoViewIfNeeded();
@@ -115,9 +113,7 @@ test('volatility: the cone, the squeeze and the estimators in the Volatility tab
 });
 
 test('the Historical Volatility page runs the cone on a random stock', async ({ page }) => {
-  await page.getByRole('button', { name: 'Learn pages' }).click();
-  await page.keyboard.type('Historical Volatility');
-  await page.keyboard.press('Enter');
+  await openLearnPage(page, 'Historical Volatility');
   const drawer = page.getByRole('complementary', { name: /Historical Volatility/ });
   const lab = drawer.getByRole('region', { name: 'Volatility lab' });
   await lab.scrollIntoViewIfNeeded();
@@ -154,9 +150,7 @@ test('risk: VaR and ES by method with the backtests in the Risk tab', async ({ p
 });
 
 test('the Value at Risk page backtests the methods on a random stock', async ({ page }) => {
-  await page.getByRole('button', { name: 'Learn pages' }).click();
-  await page.keyboard.type('Value at Risk');
-  await page.keyboard.press('Enter');
+  await openLearnPage(page, 'Value at Risk');
   const drawer = page.getByRole('complementary', { name: /VaR Bands/ });
   const lab = drawer.getByRole('region', { name: 'Risk lab' });
   await lab.scrollIntoViewIfNeeded();
@@ -195,9 +189,7 @@ test('regime: the test, Hurst, the map and the rules in the Regime tab; the tint
 });
 
 test('the Market regime page tests the regimes scenario', async ({ page }) => {
-  await page.getByRole('button', { name: 'Learn pages' }).click();
-  await page.keyboard.type('Market regime');
-  await page.keyboard.press('Enter');
+  await openLearnPage(page, 'Market regime');
   const drawer = page.getByRole('complementary', { name: /Variance Ratio/ });
   const lab = drawer.getByRole('region', { name: 'Regime lab' });
   await lab.scrollIntoViewIfNeeded();

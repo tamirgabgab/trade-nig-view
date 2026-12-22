@@ -1,6 +1,6 @@
 import { expect, test, type Locator, type Page } from '@playwright/test';
 
-import { claudeOn, freshStart, reload } from './fixtures.ts';
+import { claudeOn, freshStart, openLearnPage, reload } from './fixtures.ts';
 
 /** A section of the Strategy tab, unfolded from its anchor (UX8: Evaluate, Leaderboard and Ideas
  *  are folded at first). */
@@ -600,18 +600,14 @@ test('B6: the learn pages on backtesting, sizing and the profiles open from the 
   await expect(profile.locator('.katex').first()).toBeVisible();
   await page.keyboard.press('Escape'); // the drawer covers the sidebar's button
 
-  await page.getByRole('button', { name: 'Learn pages' }).click();
-  await page.keyboard.type('Backtesting honestly');
-  await page.keyboard.press('Enter');
+  await openLearnPage(page, 'Backtesting honestly');
   const honest = page.getByRole('complementary', { name: 'Backtesting honestly' });
   await expect(honest).toContainText('Lookahead');
   await expect(honest.getByRole('region', { name: 'Replay exercise' })).toBeVisible();
   await page.screenshot({ path: 'test-results/learn-backtesting-honestly.png' });
   await page.keyboard.press('Escape');
 
-  await page.getByRole('button', { name: 'Learn pages' }).click();
-  await page.keyboard.type('Position sizing');
-  await page.keyboard.press('Enter');
+  await openLearnPage(page, 'Position sizing');
   const sizing = page.getByRole('complementary', { name: 'Position sizing' });
   await sizing.getByRole('heading', { name: 'The Kelly fraction' }).scrollIntoViewIfNeeded();
   await expect(sizing).toContainText('half Kelly');
