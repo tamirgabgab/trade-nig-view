@@ -1,4 +1,4 @@
-r"""What a crisis would do to today's real portfolio, in shekels (RM5, ADR 0229).
+r"""What a crisis would do to today's real portfolio, in shekels (RM5, ADR 0230).
 
 **One path a holding.** Every weekday has a growth factor :math:`g_t = P_t / P_{t-1}` of the
 holding's dividend-adjusted close in its own currency, the last close carried over a holiday.
@@ -123,7 +123,8 @@ class Column:
 
     name: str
     value: float
-    #: The factor of each weekday in its own currency; NaN before its path starts.
+    #: The factor of each weekday in its own currency; NaN before its path starts (the dollar's
+    #: too, when it carries it), and never after.
     growth: FloatArray
     #: The share of the dollar's move its shekel return adds to ``growth``.
     k: float
@@ -134,6 +135,11 @@ class Column:
     @property
     def cash(self) -> bool:
         return self.name == USD_CASH
+
+    @property
+    def start(self) -> int:
+        """The weekday whose close its path starts from."""
+        return int(np.argmax(np.isfinite(self.growth))) - 1
 
 
 @dataclass(slots=True)
@@ -285,15 +291,14 @@ def portfolio(
         if k > 0 and rate is None:
             out.excluded.append((name, value, "No dollar rate"))
             continue
-        if name == USD_CASH:
-            out.columns.append(
-                Column(name, value, np.where(np.isfinite(dollar), 1.0, np.nan), k, k)
-            )
-            continue
-        growth, parts, fund = paths.of(name, currency)
-        if not parts:
-            out.excluded.append((name, value, "No daily prices and no stand-in: choose one"))
-            continue
+        growth, parts, fund = np.ones(len(grid)), (), False
+        if name != USD_CASH:
+            growth, parts, fund = paths.of(name, currency)
+            if not parts:
+                out.excluded.append((name, value, "No daily prices and no stand-in: choose one"))
+                continue
+        if k > 0:
+            growth = np.where(np.isfinite(dollar), growth, np.nan)
         out.columns.append(Column(name, value, growth, k, 1.0 if fund else k, parts))
     return out
 
@@ -340,43 +345,32 @@ def _merged(lines: Sequence[Line]) -> list[Line]:
     return sorted(by.values(), key=lambda x: (x.value * x.change, x.name))
 
 
-def _covers(p: Portfolio, c: Column, i: int) -> bool:
-    """Whether ``c`` has a shekel factor from the weekday after ``i`` on."""
-    return bool(np.isfinite(c.growth[i + 1]) and (c.k == 0 or np.isfinite(p.dollar[i + 1])))
-
-
-def _share(p: Portfolio, i: int) -> float:
-    """The part of the securities with a path from ``i`` on (1 with dollar cash alone)."""
-    held = [c for c in p.columns if not c.cash]
-    total = sum(c.value for c in held)
-    if total <= EMPTY:
-        return float(any(_covers(p, c, i) for c in p.columns))
-    return sum(c.value for c in held if _covers(p, c, i)) / total
-
-
 def starts(p: Portfolio) -> date | None:
-    """The first day from which an episode can be computed."""
-    lo, hi = 0, len(p.grid) - 2
-    if _share(p, hi) < MIN_COVER:
-        return None
-    while lo < hi - 1:  # a path never ends once started, so the share only grows
-        mid = (lo + hi) // 2
-        lo, hi = (lo, mid) if _share(p, mid) >= MIN_COVER else (mid, hi)
-    return date.fromordinal(int(p.grid[lo if _share(p, lo) >= MIN_COVER else hi]))
+    """The first day from which an episode can be computed: :data:`MIN_COVER` of the securities have
+    a path from it."""
+    held = [c for c in p.columns if not c.cash]
+    need = MIN_COVER * sum(c.value for c in held)
+    got = 0.0
+    for c in sorted(held, key=lambda c: c.start):
+        got += c.value
+        if got >= need:
+            return date.fromordinal(int(p.grid[c.start]))
+    return None
 
 
 def play(p: Portfolio, start: date, end: date) -> Played | None:
     """Today's positions from the close of ``start`` to the close of ``end`` (module docstring);
     None: too little of them has prices."""
     i, j = (int(np.searchsorted(p.grid, d.toordinal(), side="right")) - 1 for d in (start, end))
-    if i < 0 or j <= i or _share(p, i) < MIN_COVER:
+    since = starts(p)
+    if i < 0 or j <= i or since is None or since.toordinal() > p.grid[i]:
         return None
     path = np.full(j - i + 1, p.riskless)
     lines: list[Line] = []
     missing: list[str] = []
     stood = 0.0
     for c in p.columns:
-        if not _covers(p, c, i):
+        if c.start > i:
             missing.append(c.name)
             continue
         day = slice(i + 1, j + 1)
@@ -418,14 +412,6 @@ class Shocked:
     lines: list[Line]
 
 
-def _measured(p: Portfolio) -> tuple[list[tuple[Column, FloatArray]], list[str]]:
-    """The columns with enough months, each with its months in its own currency; the others."""
-    got = [(c, month(c.growth)) for c in p.columns]
-    ok = [(c, y) for c, y in got if np.isfinite(y).sum() >= MIN_ROWS]
-    names = {id(c) for c, _ in ok}
-    return ok, [c.name for c in p.columns if id(c) not in names]
-
-
 def shock(
     p: Portfolio, spy: float | None, dollar: float | None, *, together: bool, worst: bool = False
 ) -> Shocked | None:
@@ -451,8 +437,8 @@ def shock(
     if moved[0] is None or moved[1] is None:
         return None
     lines: list[Line] = []
-    for c, y in _measured(p)[0]:
-        own = 0.0 if c.cash else of(y)
+    for c in p.columns:
+        own = 0.0 if c.cash else of(month(c.growth))
         if own is not None:
             lines.append(Line(c.name, c.value, (1 + own) * (1 + c.k * moved[1]) - 1))
     covered = p.riskless + sum(x.value for x in lines)
@@ -468,14 +454,13 @@ def shock(
 @dataclass(frozen=True, slots=True)
 class Hedge:
     """The yearly volatility in shekels with none of the dollars hedged, all, and the share
-    ``best`` (0 to 1) that makes it least; ``ratio`` is that share before it is cut to 0 to 1."""
+    ``best`` (0 to 1) that makes it least."""
 
     name: str
     value: float
     dollars: float
     none: float
     full: float
-    ratio: float
     best: float
     least: float
     dollar_share: float
@@ -490,16 +475,16 @@ def _hedge(name: str, value: float, dollars: float, r: FloatArray, x: FloatArray
         v = cov[0, 0] - 2 * h * dollars * cov[0, 1] + (h * dollars) ** 2 * cov[1, 1]
         return float(np.sqrt(max(v, 0.0) * YEAR / MONTH))
 
-    ratio = float(cov[0, 1] / (dollars * cov[1, 1]))
-    best = min(max(ratio, 0.0), 1.0)
+    best = min(max(float(cov[0, 1] / (dollars * cov[1, 1])), 0.0), 1.0)
     share = float(dollars * cov[0, 1] / cov[0, 0])
-    return Hedge(name, value, dollars, vol(0), vol(1), ratio, best, vol(best), share)
+    return Hedge(name, value, dollars, vol(0), vol(1), best, vol(best), share)
 
 
 def hedges(p: Portfolio) -> tuple[Hedge | None, list[Hedge], int]:
     """(the whole portfolio's, each security's that carries the dollar, the months they are read
     from)."""
-    kept, _ = _measured(p)
+    every = [(c, month(c.growth)) for c in p.columns]
+    kept = [(c, y) for c, y in every if np.isfinite(y).sum() >= MIN_ROWS]
     x = month(p.dollar)
     if not kept:
         return None, [], 0

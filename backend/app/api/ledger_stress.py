@@ -1,5 +1,5 @@
 """``/api/ledger/stress`` and ``/stand-ins`` - what a crisis would do to the real portfolio (RM5,
-ADR 0229): past episodes and shocks on today's holdings, and what hedging the dollar would do
+ADR 0230): past episodes and shocks on today's holdings, and what hedging the dollar would do
 (``app.ledger.stress``).
 
 No Claude tool reads this. Nothing here advises a trade, writes one or is sent to a broker
@@ -19,6 +19,7 @@ from pydantic import BaseModel, Field
 
 from app.api.ledger import LedgerNotFoundError, LedgerRefusedError, Store
 from app.api.ledger_allocation import Bars, Macro, Symbols, Today
+from app.api.ledger_guard import LedgerExcluded
 from app.api.ledger_performance import Symbol
 from app.ledger import stress
 from app.ledger.book import Currency
@@ -49,7 +50,6 @@ class LedgerStressHolding(BaseModel):
     symbol: str
     name: str | None
     value: float
-    currency: Currency
     parts: list[LedgerPathPart] = Field(description="The latest first; none: left out")
     chosen: LedgerStandInIn | None = Field(description="The user's stand-in")
     suggested: LedgerStandInIn | None
@@ -100,16 +100,9 @@ class LedgerHedge(BaseModel):
     dollars: float = Field(description="The share that carries the dollar's move")
     none: float
     full: float
-    ratio: float = Field(description="The least-variance share, not cut to 0 to 1")
-    best: float
+    best: float = Field(description="The share hedged that makes it least, 0 to 1")
     least: float
     dollar_share: float = Field(description="The dollar's part of the variance")
-
-
-class LedgerExcludedHolding(BaseModel):
-    name: str
-    value: float
-    reason: str
 
 
 class LedgerStress(BaseModel):
@@ -125,7 +118,7 @@ class LedgerStress(BaseModel):
     hedges: list[LedgerHedge]
     months: int = Field(description="The overlapping months the hedge is read from")
     holdings: list[LedgerStressHolding]
-    excluded: list[LedgerExcludedHolding]
+    excluded: list[LedgerExcluded]
     warnings: list[str]
 
 
@@ -217,7 +210,6 @@ def portfolio_stress(
                 symbol=symbol,
                 name=None if info is None else info.name,
                 value=value,
-                currency=currency,
                 parts=[_part(x) for x in parts.get(symbol, ())],
                 chosen=_stand_in(saved.get(symbol)),
                 suggested=_stand_in(rest[0] if rest else None),
@@ -241,7 +233,7 @@ def portfolio_stress(
         hedges=[LedgerHedge(**asdict(h)) for h in each],
         months=months,
         holdings=holdings,
-        excluded=[LedgerExcludedHolding(name=n, value=v, reason=r) for n, v, r in p.excluded],
+        excluded=[LedgerExcluded(name=n, value=v, reason=r) for n, v, r in p.excluded],
         warnings=today.warnings,
     )
 

@@ -653,7 +653,7 @@ test('stress: past episodes, shocks, stand-ins and hedging the dollar (RM5)', as
 
     await demoStep(
       page,
-      '1817',
+      '1822',
       'What 2022 would do to today’s holdings, in shekels, and which of them leaned on a stand-in',
       async () => {
         await region.getByRole('tab', { name: 'Stress' }).click();
@@ -670,7 +670,7 @@ test('stress: past episodes, shocks, stand-ins and hedging the dollar (RM5)', as
       },
     );
 
-    await demoStep(page, '1818', 'A period of your own, by two dates', async () => {
+    await demoStep(page, '1823', 'A period of your own, by two dates', async () => {
       await region.getByRole('textbox', { name: 'Your period from' }).fill('01/01/2024');
       await page.keyboard.press('Enter');
       await region.getByRole('textbox', { name: 'Your period to' }).fill('30/06/2024');
@@ -680,7 +680,7 @@ test('stress: past episodes, shocks, stand-ins and hedging the dollar (RM5)', as
 
     await demoStep(
       page,
-      '1819',
+      '1824',
       'SPY falls 20% in a month: the dollar follows as it did, or stays with the switch off',
       async () => {
         const all = row('All months');
@@ -700,7 +700,7 @@ test('stress: past episodes, shocks, stand-ins and hedging the dollar (RM5)', as
 
     await demoStep(
       page,
-      '1820',
+      '1825',
       'Net worth after each of them, with the Planner’s apartment 10% lower',
       async () => {
         await region
@@ -716,7 +716,7 @@ test('stress: past episodes, shocks, stand-ins and hedging the dollar (RM5)', as
 
     await demoStep(
       page,
-      '1821',
+      '1826',
       'Hedging the dollar: the volatility without it, and the hedge that makes it least',
       async () => {
         const hedging = region.getByRole('table', { name: 'Hedging the dollar' });
@@ -728,7 +728,7 @@ test('stress: past episodes, shocks, stand-ins and hedging the dollar (RM5)', as
 
     await demoStep(
       page,
-      '1822',
+      '1827',
       'Another security stands for TEVA.TA, then the suggestion again',
       async () => {
         const teva = region

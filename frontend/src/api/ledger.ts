@@ -272,12 +272,12 @@ export const useLedgerRisk = (settings: unknown) =>
     queryFn: withSettings('/risk', (b) => checked(b, 'checks', 'risk') as LedgerRisk),
   });
 
-/* RM5 (ADR 0229): past episodes and shocks on today's holdings, and hedging the dollar. */
+/* RM5 (ADR 0230): past episodes and shocks on today's holdings, and hedging the dollar. */
 export type LedgerStress = Schemas['LedgerStress'];
 export type LedgerStressHolding = Schemas['LedgerStressHolding'];
 export type LedgerStandIn = Schemas['LedgerStandInIn'];
 /** The shock in percent (undefined: not shocked), and the period's days. */
-export interface StressAsked {
+interface StressAsked {
   spy_pct?: number | undefined;
   usd_pct?: number | undefined;
   together: boolean;

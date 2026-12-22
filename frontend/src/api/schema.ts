@@ -17536,15 +17536,6 @@ export interface components {
             /** Reason */
             reason: string;
         };
-        /** LedgerExcludedHolding */
-        LedgerExcludedHolding: {
-            /** Name */
-            name: string;
-            /** Value */
-            value: number;
-            /** Reason */
-            reason: string;
-        };
         /** LedgerExpected */
         LedgerExpected: {
             /**
@@ -17705,11 +17696,9 @@ export interface components {
             /** Full */
             full: number;
             /**
-             * Ratio
-             * @description The least-variance share, not cut to 0 to 1
+             * Best
+             * @description The share hedged that makes it least, 0 to 1
              */
-            ratio: number;
-            /** Best */
             best: number;
             /** Least */
             least: number;
@@ -18858,7 +18847,7 @@ export interface components {
             /** Holdings */
             holdings: components["schemas"]["LedgerStressHolding"][];
             /** Excluded */
-            excluded: components["schemas"]["LedgerExcludedHolding"][];
+            excluded: components["schemas"]["LedgerExcluded"][];
             /** Warnings */
             warnings: string[];
         };
@@ -18870,11 +18859,6 @@ export interface components {
             name: string | null;
             /** Value */
             value: number;
-            /**
-             * Currency
-             * @enum {string}
-             */
-            currency: "ILS" | "USD";
             /**
              * Parts
              * @description The latest first; none: left out

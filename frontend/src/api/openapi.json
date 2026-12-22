@@ -41859,29 +41859,6 @@
         ],
         "title": "LedgerExcluded"
       },
-      "LedgerExcludedHolding": {
-        "properties": {
-          "name": {
-            "type": "string",
-            "title": "Name"
-          },
-          "value": {
-            "type": "number",
-            "title": "Value"
-          },
-          "reason": {
-            "type": "string",
-            "title": "Reason"
-          }
-        },
-        "type": "object",
-        "required": [
-          "name",
-          "value",
-          "reason"
-        ],
-        "title": "LedgerExcludedHolding"
-      },
       "LedgerExpected": {
         "properties": {
           "day": {
@@ -42180,14 +42157,10 @@
             "type": "number",
             "title": "Full"
           },
-          "ratio": {
-            "type": "number",
-            "title": "Ratio",
-            "description": "The least-variance share, not cut to 0 to 1"
-          },
           "best": {
             "type": "number",
-            "title": "Best"
+            "title": "Best",
+            "description": "The share hedged that makes it least, 0 to 1"
           },
           "least": {
             "type": "number",
@@ -42206,7 +42179,6 @@
           "dollars",
           "none",
           "full",
-          "ratio",
           "best",
           "least",
           "dollar_share"
@@ -44832,7 +44804,7 @@
           },
           "excluded": {
             "items": {
-              "$ref": "#/components/schemas/LedgerExcludedHolding"
+              "$ref": "#/components/schemas/LedgerExcluded"
             },
             "type": "array",
             "title": "Excluded"
@@ -44883,14 +44855,6 @@
             "type": "number",
             "title": "Value"
           },
-          "currency": {
-            "type": "string",
-            "enum": [
-              "ILS",
-              "USD"
-            ],
-            "title": "Currency"
-          },
           "parts": {
             "items": {
               "$ref": "#/components/schemas/LedgerPathPart"
@@ -44926,7 +44890,6 @@
           "symbol",
           "name",
           "value",
-          "currency",
           "parts",
           "chosen",
           "suggested"

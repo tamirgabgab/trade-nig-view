@@ -1,4 +1,4 @@
-"""RM5's stress engine (ADR 0229) against a scalar-loop golden model, hand vectors and properties.
+"""RM5's stress engine (ADR 0230) against a scalar-loop golden model, hand vectors and properties.
 
 The golden model rebuilds each path day by day from the closes (a dictionary, no array), plays the
 window by adding shekels, and solves the shock's normal equations with plain sums.
@@ -336,7 +336,6 @@ def test_a_dollar_that_rises_as_the_portfolio_falls_needs_no_hedge() -> None:
     )
     whole, _, _ = st.hedges(p)
     assert whole is not None
-    assert whole.ratio < 0
     assert whole.best == 0
     assert whole.least == whole.none
     assert whole.dollar_share < 0
