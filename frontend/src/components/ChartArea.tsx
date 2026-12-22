@@ -697,9 +697,16 @@ export const ChartArea = memo(function ChartArea({ slot = 0 }: ChartAreaProps) {
   // Computed over all the loaded bars (a replay step does not ask the backend again) and shown up
   // to the cursor: every indicator's value at bar k uses only bars <= k (tested for each one).
   const indicators = useChartIndicators(series, allBars, instances, bars.length);
-  // Not while Regime itself is on the chart: one tint, not two.
+  // Not while a Regime on the chart draws its own tint (one tint, not two); a hidden one, or one
+  // whose interval the chart cannot show, leaves the background's.
   const regimeBackdrop =
-    useSettingsStore((s) => s.backdrop) === 'regime' && !instances.some((i) => i.id === 'regime');
+    useSettingsStore((s) => s.backdrop) === 'regime' &&
+    !indicators.views.some(
+      (v) =>
+        v.instance.id === 'regime' &&
+        v.instance.visible &&
+        v.outputs.some((o) => o.shown && o.values.length > 0),
+    );
   const regime = useChartIndicators(
     series,
     allBars,

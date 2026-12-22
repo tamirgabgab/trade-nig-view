@@ -44,7 +44,7 @@ test('the gallery: the arrows move through the tiles, each pattern drawn and kep
   await expect(drawn).toHaveAttribute('data-backdrop', 'hatch');
 });
 
-test('Regime: the trend tinted, off the legend, and one tint with the indicator on too', async ({
+test('Regime: the trend tinted, off the legend, one tint with the indicator on, back when hidden', async ({
   page,
 }) => {
   await freshStart(page);
@@ -74,5 +74,11 @@ test('Regime: the trend tinted, off the legend, and one tint with the indicator 
   await page.waitForTimeout(500);
   expect((await topTint(chart)).run).toBeGreaterThan(100);
   // Two tints of 10 % would be about 19 %: the alpha stays the one tint's.
+  expect(Math.abs((await topTint(chart)).alpha - once)).toBeLessThanOrEqual(3);
+
+  // Hidden, the indicator gives the tint back to the background.
+  await page.getByRole('button', { name: /^Hide Regime/ }).click();
+  await page.mouse.move(0, 0);
+  await expect.poll(async () => (await topTint(chart)).run).toBeGreaterThan(100);
   expect(Math.abs((await topTint(chart)).alpha - once)).toBeLessThanOrEqual(3);
 });
