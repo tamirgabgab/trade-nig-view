@@ -1,0 +1,2601 @@
+{
+ "alerts": {
+  "alerts": [
+   {
+    "active": true,
+    "armed_at": 1787000400.0,
+    "broken": [],
+    "checked": 1795212000,
+    "created_at": 1787000400.0,
+    "date": null,
+    "day": null,
+    "disarmed": false,
+    "expired": false,
+    "fired": 2,
+    "fired_at": 1794520800.0,
+    "id": "00000000000000000000000000000000",
+    "note": null,
+    "plan": false,
+    "rearm_pct": 0.2,
+    "rule": {
+     "adjusted": true,
+     "cooldown": 0,
+     "extended": false,
+     "filters": {
+      "groups": [
+       {
+        "op": "or",
+        "rows": [
+         {
+          "left": {
+           "ago": 0,
+           "field": null,
+           "indicator": 1,
+           "output": "rsi",
+           "value": null,
+           "values": null
+          },
+          "op": "lt",
+          "right": {
+           "ago": 0,
+           "field": null,
+           "indicator": null,
+           "output": null,
+           "value": 45.0,
+           "values": null
+          }
+         },
+         {
+          "left": {
+           "ago": 0,
+           "field": "price",
+           "indicator": null,
+           "output": null,
+           "value": null,
+           "values": null
+          },
+          "op": "crosses_above",
+          "right": {
+           "ago": 0,
+           "field": null,
+           "indicator": 0,
+           "output": "ma",
+           "value": null,
+           "values": null
+          }
+         },
+         {
+          "left": {
+           "ago": 0,
+           "expr": "within(rsi(14) < 40, 5) and close > open",
+           "field": null,
+           "indicator": null,
+           "output": null,
+           "value": null,
+           "values": null
+          }
+         }
+        ]
+       },
+       {
+        "op": "xor",
+        "rows": [
+         {
+          "left": {
+           "ago": 0,
+           "field": "change_pct",
+           "indicator": null,
+           "output": null,
+           "value": null,
+           "values": null
+          },
+          "op": "gt",
+          "right": {
+           "ago": 0,
+           "field": null,
+           "indicator": null,
+           "output": null,
+           "value": 0.0,
+           "values": null
+          }
+         },
+         {
+          "left": {
+           "ago": 0,
+           "expr": "close / sma(50)",
+           "field": null,
+           "indicator": null,
+           "output": null,
+           "value": null,
+           "values": null
+          },
+          "op": "gt",
+          "right": {
+           "ago": 0,
+           "field": null,
+           "indicator": null,
+           "output": null,
+           "value": 1.0,
+           "values": null
+          }
+         },
+         {
+          "left": {
+           "ago": 0,
+           "field": "regime",
+           "indicator": null,
+           "output": null,
+           "value": null,
+           "values": null
+          },
+          "op": "in",
+          "right": {
+           "ago": 0,
+           "field": null,
+           "indicator": null,
+           "output": null,
+           "value": null,
+           "values": [
+            0.0,
+            1.0
+           ]
+          }
+         }
+        ]
+       },
+       {
+        "op": "and",
+        "rows": [
+         {
+          "left": {
+           "ago": 0,
+           "field": "volume_ratio",
+           "indicator": null,
+           "output": null,
+           "value": null,
+           "values": null
+          },
+          "op": "gt",
+          "right": {
+           "ago": 0,
+           "field": null,
+           "indicator": null,
+           "output": null,
+           "value": 0.4,
+           "values": null
+          }
+         }
+        ]
+       }
+      ],
+      "indicators": [
+       {
+        "id": "sma",
+        "params": {
+         "length": 20
+        }
+       },
+       {
+        "id": "rsi",
+        "params": {}
+       }
+      ]
+     },
+     "interval": "1D",
+     "kind": "watcher",
+     "rearm_bars": 2,
+     "scope": {
+      "universe": null,
+      "watchlist": null
+     }
+    },
+    "side": null,
+    "states": {
+     "AAPL": {
+      "armed": true,
+      "checked": 1795132800,
+      "cool": 0,
+      "false_run": 6,
+      "met": false
+     }
+    },
+    "symbol": "AAPL",
+    "telegram": null,
+    "title": "Above SMA 20",
+    "trigger": "rearm"
+   },
+   {
+    "active": true,
+    "armed_at": 1787000400.0,
+    "broken": [],
+    "checked": 1795212000,
+    "created_at": 1787000400.0,
+    "date": null,
+    "day": null,
+    "disarmed": false,
+    "expired": false,
+    "fired": 2,
+    "fired_at": 1794520800.0,
+    "id": "00000000000000000000000000000001",
+    "note": null,
+    "plan": false,
+    "rearm_pct": 0.2,
+    "rule": {
+     "adjusted": true,
+     "cooldown": 3,
+     "extended": false,
+     "filters": {
+      "groups": [
+       {
+        "op": "or",
+        "rows": [
+         {
+          "left": {
+           "ago": 0,
+           "field": null,
+           "indicator": 1,
+           "output": "rsi",
+           "value": null,
+           "values": null
+          },
+          "op": "lt",
+          "right": {
+           "ago": 0,
+           "field": null,
+           "indicator": null,
+           "output": null,
+           "value": 45.0,
+           "values": null
+          }
+         },
+         {
+          "left": {
+           "ago": 0,
+           "field": "price",
+           "indicator": null,
+           "output": null,
+           "value": null,
+           "values": null
+          },
+          "op": "crosses_above",
+          "right": {
+           "ago": 0,
+           "field": null,
+           "indicator": 0,
+           "output": "ma",
+           "value": null,
+           "values": null
+          }
+         },
+         {
+          "left": {
+           "ago": 0,
+           "expr": "within(rsi(14) < 40, 5) and close > open",
+           "field": null,
+           "indicator": null,
+           "output": null,
+           "value": null,
+           "values": null
+          }
+         }
+        ]
+       },
+       {
+        "op": "xor",
+        "rows": [
+         {
+          "left": {
+           "ago": 0,
+           "field": "change_pct",
+           "indicator": null,
+           "output": null,
+           "value": null,
+           "values": null
+          },
+          "op": "gt",
+          "right": {
+           "ago": 0,
+           "field": null,
+           "indicator": null,
+           "output": null,
+           "value": 0.0,
+           "values": null
+          }
+         },
+         {
+          "left": {
+           "ago": 0,
+           "expr": "close / sma(50)",
+           "field": null,
+           "indicator": null,
+           "output": null,
+           "value": null,
+           "values": null
+          },
+          "op": "gt",
+          "right": {
+           "ago": 0,
+           "field": null,
+           "indicator": null,
+           "output": null,
+           "value": 1.0,
+           "values": null
+          }
+         },
+         {
+          "left": {
+           "ago": 0,
+           "field": "regime",
+           "indicator": null,
+           "output": null,
+           "value": null,
+           "values": null
+          },
+          "op": "in",
+          "right": {
+           "ago": 0,
+           "field": null,
+           "indicator": null,
+           "output": null,
+           "value": null,
+           "values": [
+            0.0,
+            1.0
+           ]
+          }
+         }
+        ]
+       },
+       {
+        "op": "and",
+        "rows": [
+         {
+          "left": {
+           "ago": 0,
+           "field": "volume_ratio",
+           "indicator": null,
+           "output": null,
+           "value": null,
+           "values": null
+          },
+          "op": "gt",
+          "right": {
+           "ago": 0,
+           "field": null,
+           "indicator": null,
+           "output": null,
+           "value": 0.4,
+           "values": null
+          }
+         }
+        ]
+       }
+      ],
+      "indicators": [
+       {
+        "id": "sma",
+        "params": {
+         "length": 20
+        }
+       },
+       {
+        "id": "rsi",
+        "params": {}
+       }
+      ]
+     },
+     "interval": "1D",
+     "kind": "watcher",
+     "rearm_bars": 3,
+     "scope": {
+      "universe": null,
+      "watchlist": null
+     }
+    },
+    "side": null,
+    "states": {
+     "AAPL": {
+      "armed": true,
+      "checked": 1795132800,
+      "cool": 0,
+      "false_run": 6,
+      "met": false
+     }
+    },
+    "symbol": "AAPL",
+    "telegram": null,
+    "title": "Above SMA 20",
+    "trigger": "every"
+   }
+  ],
+  "log": [
+   {
+    "alert_id": "00000000000000000000000000000001",
+    "bar": "2026-11-12",
+    "due": null,
+    "earlier": 0,
+    "kind": "watcher",
+    "late": false,
+    "price": 24.62,
+    "seq": 4,
+    "symbol": "AAPL",
+    "time": 1794520800.0,
+    "title": "Above SMA 20: RSI 14 RSI 62.72 < 45.00 OR Price 24.62 crossed above SMA 20 24.05 OR within(rsi(14) < 40, 5) and close > open false; Change % 3.23% > 0.00% XOR close / sma(50) 1.14 > 1.00 XOR Regime random in {random, trend}; Volume \u00f7 20-day mean 1.49 > 0.40"
+   },
+   {
+    "alert_id": "00000000000000000000000000000000",
+    "bar": "2026-11-12",
+    "due": null,
+    "earlier": 0,
+    "kind": "watcher",
+    "late": false,
+    "price": 24.62,
+    "seq": 3,
+    "symbol": "AAPL",
+    "time": 1794520800.0,
+    "title": "Above SMA 20: RSI 14 RSI 62.72 < 45.00 OR Price 24.62 crossed above SMA 20 24.05 OR within(rsi(14) < 40, 5) and close > open false; Change % 3.23% > 0.00% XOR close / sma(50) 1.14 > 1.00 XOR Regime random in {random, trend}; Volume \u00f7 20-day mean 1.49 > 0.40"
+   },
+   {
+    "alert_id": "00000000000000000000000000000001",
+    "bar": "2026-09-07",
+    "due": null,
+    "earlier": 0,
+    "kind": "watcher",
+    "late": false,
+    "price": 19.12,
+    "seq": 2,
+    "symbol": "AAPL",
+    "time": 1788814800.0,
+    "title": "Above SMA 20: RSI 14 RSI 41.71 < 45.00 OR Price 19.12 crossed above SMA 20 19.76 OR within(rsi(14) < 40, 5) and close > open false; Change % \u22122.55% > 0.00% XOR close / sma(50) 0.98 > 1.00 XOR Regime random in {random, trend}; Volume \u00f7 20-day mean 0.81 > 0.40"
+   },
+   {
+    "alert_id": "00000000000000000000000000000000",
+    "bar": "2026-09-07",
+    "due": null,
+    "earlier": 0,
+    "kind": "watcher",
+    "late": false,
+    "price": 19.12,
+    "seq": 1,
+    "symbol": "AAPL",
+    "time": 1788814800.0,
+    "title": "Above SMA 20: RSI 14 RSI 41.71 < 45.00 OR Price 19.12 crossed above SMA 20 19.76 OR within(rsi(14) < 40, 5) and close > open false; Change % \u22122.55% > 0.00% XOR close / sma(50) 0.98 > 1.00 XOR Regime random in {random, trend}; Volume \u00f7 20-day mean 0.81 > 0.40"
+   }
+  ],
+  "polled": [],
+  "seq": 4
+ },
+ "board": [
+  [
+   {
+    "alert_id": "00000000000000000000000000000000",
+    "atr": null,
+    "bar": 1786924800,
+    "checked_at": 1787000400.0,
+    "close": 18.79,
+    "closed_at": 1786996800.0,
+    "conditions": [
+     {
+      "atr": null,
+      "group": 0,
+      "kind": "number",
+      "label": "RSI 14 RSI < 45.00",
+      "left": 36.499131038714,
+      "met": true,
+      "note": null,
+      "pct": -18.890819913968894,
+      "right": 45.0,
+      "value_text": null
+     },
+     {
+      "atr": 1.507401893313085,
+      "group": 0,
+      "kind": "price",
+      "label": "Price crosses above SMA 20",
+      "left": 18.79,
+      "met": false,
+      "note": null,
+      "pct": 4.2816269882002365,
+      "right": 19.630504999999996,
+      "value_text": null
+     },
+     {
+      "atr": null,
+      "group": 0,
+      "kind": "number",
+      "label": "within(rsi(14) < 40, 5) and close > open",
+      "left": null,
+      "met": false,
+      "note": null,
+      "pct": null,
+      "right": null,
+      "value_text": null
+     },
+     {
+      "atr": null,
+      "group": 1,
+      "kind": "percent",
+      "label": "Change % > 0.00%",
+      "left": -4.2303771661569955,
+      "met": false,
+      "note": null,
+      "pct": null,
+      "right": 0.0,
+      "value_text": null
+     },
+     {
+      "atr": null,
+      "group": 1,
+      "kind": "number",
+      "label": "close / sma(50) > 1.00",
+      "left": 0.9542229928231665,
+      "met": false,
+      "note": null,
+      "pct": 4.577700717683353,
+      "right": 1.0,
+      "value_text": null
+     },
+     {
+      "atr": null,
+      "group": 1,
+      "kind": "number",
+      "label": "Regime in {random, trend}",
+      "left": 0.0,
+      "met": true,
+      "note": null,
+      "pct": null,
+      "right": null,
+      "value_text": "random"
+     },
+     {
+      "atr": null,
+      "group": 2,
+      "kind": "ratio",
+      "label": "Volume \u00f7 20-day mean > 0.40",
+      "left": 1.988067619336589,
+      "met": true,
+      "note": null,
+      "pct": -397.0169048341472,
+      "right": 0.4,
+      "value_text": null
+     }
+    ],
+    "cool": 0,
+    "deciding": null,
+    "decimals": 2,
+    "interval": "1D",
+    "key": "00000000000000000000000000000000|AAPL",
+    "met": 3,
+    "muted": false,
+    "next_check": 1787083200.0,
+    "paused": false,
+    "pct": null,
+    "rearm_in": 2,
+    "reason": null,
+    "research": false,
+    "state": "met",
+    "strategy": false,
+    "symbol": "AAPL",
+    "telegram": true,
+    "title": "Above SMA 20",
+    "total": 7,
+    "warming": false
+   },
+   {
+    "alert_id": "00000000000000000000000000000001",
+    "atr": null,
+    "bar": 1786924800,
+    "checked_at": 1787000400.0,
+    "close": 18.79,
+    "closed_at": 1786996800.0,
+    "conditions": [
+     {
+      "atr": null,
+      "group": 0,
+      "kind": "number",
+      "label": "RSI 14 RSI < 45.00",
+      "left": 36.499131038714,
+      "met": true,
+      "note": null,
+      "pct": -18.890819913968894,
+      "right": 45.0,
+      "value_text": null
+     },
+     {
+      "atr": 1.507401893313085,
+      "group": 0,
+      "kind": "price",
+      "label": "Price crosses above SMA 20",
+      "left": 18.79,
+      "met": false,
+      "note": null,
+      "pct": 4.2816269882002365,
+      "right": 19.630504999999996,
+      "value_text": null
+     },
+     {
+      "atr": null,
+      "group": 0,
+      "kind": "number",
+      "label": "within(rsi(14) < 40, 5) and close > open",
+      "left": null,
+      "met": false,
+      "note": null,
+      "pct": null,
+      "right": null,
+      "value_text": null
+     },
+     {
+      "atr": null,
+      "group": 1,
+      "kind": "percent",
+      "label": "Change % > 0.00%",
+      "left": -4.2303771661569955,
+      "met": false,
+      "note": null,
+      "pct": null,
+      "right": 0.0,
+      "value_text": null
+     },
+     {
+      "atr": null,
+      "group": 1,
+      "kind": "number",
+      "label": "close / sma(50) > 1.00",
+      "left": 0.9542229928231665,
+      "met": false,
+      "note": null,
+      "pct": 4.577700717683353,
+      "right": 1.0,
+      "value_text": null
+     },
+     {
+      "atr": null,
+      "group": 1,
+      "kind": "number",
+      "label": "Regime in {random, trend}",
+      "left": 0.0,
+      "met": true,
+      "note": null,
+      "pct": null,
+      "right": null,
+      "value_text": "random"
+     },
+     {
+      "atr": null,
+      "group": 2,
+      "kind": "ratio",
+      "label": "Volume \u00f7 20-day mean > 0.40",
+      "left": 1.988067619336589,
+      "met": true,
+      "note": null,
+      "pct": -397.0169048341472,
+      "right": 0.4,
+      "value_text": null
+     }
+    ],
+    "cool": 3,
+    "deciding": null,
+    "decimals": 2,
+    "interval": "1D",
+    "key": "00000000000000000000000000000001|AAPL",
+    "met": 3,
+    "muted": false,
+    "next_check": 1787083200.0,
+    "paused": false,
+    "pct": null,
+    "rearm_in": null,
+    "reason": null,
+    "research": false,
+    "state": "cooling",
+    "strategy": false,
+    "symbol": "AAPL",
+    "telegram": true,
+    "title": "Above SMA 20",
+    "total": 7,
+    "warming": false
+   }
+  ],
+  [
+   {
+    "alert_id": "00000000000000000000000000000000",
+    "atr": null,
+    "bar": 1788134400,
+    "checked_at": 1788210000.0,
+    "close": 20.29,
+    "closed_at": 1788206400.0,
+    "conditions": [
+     {
+      "atr": null,
+      "group": 0,
+      "kind": "number",
+      "label": "RSI 14 RSI < 45.00",
+      "left": 55.611619099278705,
+      "met": false,
+      "note": null,
+      "pct": 23.5813757761749,
+      "right": 45.0,
+      "value_text": null
+     },
+     {
+      "atr": null,
+      "group": 0,
+      "kind": "price",
+      "label": "Price crosses above SMA 20",
+      "left": 20.29,
+      "met": false,
+      "note": "must cross back first",
+      "pct": null,
+      "right": 19.848144999999995,
+      "value_text": null
+     },
+     {
+      "atr": null,
+      "group": 0,
+      "kind": "number",
+      "label": "within(rsi(14) < 40, 5) and close > open",
+      "left": null,
+      "met": false,
+      "note": null,
+      "pct": null,
+      "right": null,
+      "value_text": null
+     },
+     {
+      "atr": null,
+      "group": 1,
+      "kind": "percent",
+      "label": "Change % > 0.00%",
+      "left": 1.2475049900199542,
+      "met": true,
+      "note": null,
+      "pct": null,
+      "right": 0.0,
+      "value_text": null
+     },
+     {
+      "atr": null,
+      "group": 1,
+      "kind": "number",
+      "label": "close / sma(50) > 1.00",
+      "left": 1.0358281152237019,
+      "met": true,
+      "note": null,
+      "pct": -3.5828115223701884,
+      "right": 1.0,
+      "value_text": null
+     },
+     {
+      "atr": null,
+      "group": 1,
+      "kind": "number",
+      "label": "Regime in {random, trend}",
+      "left": 0.0,
+      "met": true,
+      "note": null,
+      "pct": null,
+      "right": null,
+      "value_text": "random"
+     },
+     {
+      "atr": null,
+      "group": 2,
+      "kind": "ratio",
+      "label": "Volume \u00f7 20-day mean > 0.40",
+      "left": 1.7358165772151404,
+      "met": true,
+      "note": null,
+      "pct": -333.9541443037851,
+      "right": 0.4,
+      "value_text": null
+     }
+    ],
+    "cool": 0,
+    "deciding": 0,
+    "decimals": 2,
+    "interval": "1D",
+    "key": "00000000000000000000000000000000|AAPL",
+    "met": 4,
+    "muted": false,
+    "next_check": 1788292800.0,
+    "paused": false,
+    "pct": 23.5813757761749,
+    "rearm_in": null,
+    "reason": null,
+    "research": false,
+    "state": "not_met",
+    "strategy": false,
+    "symbol": "AAPL",
+    "telegram": true,
+    "title": "Above SMA 20",
+    "total": 7,
+    "warming": false
+   },
+   {
+    "alert_id": "00000000000000000000000000000001",
+    "atr": null,
+    "bar": 1788134400,
+    "checked_at": 1788210000.0,
+    "close": 20.29,
+    "closed_at": 1788206400.0,
+    "conditions": [
+     {
+      "atr": null,
+      "group": 0,
+      "kind": "number",
+      "label": "RSI 14 RSI < 45.00",
+      "left": 55.611619099278705,
+      "met": false,
+      "note": null,
+      "pct": 23.5813757761749,
+      "right": 45.0,
+      "value_text": null
+     },
+     {
+      "atr": null,
+      "group": 0,
+      "kind": "price",
+      "label": "Price crosses above SMA 20",
+      "left": 20.29,
+      "met": false,
+      "note": "must cross back first",
+      "pct": null,
+      "right": 19.848144999999995,
+      "value_text": null
+     },
+     {
+      "atr": null,
+      "group": 0,
+      "kind": "number",
+      "label": "within(rsi(14) < 40, 5) and close > open",
+      "left": null,
+      "met": false,
+      "note": null,
+      "pct": null,
+      "right": null,
+      "value_text": null
+     },
+     {
+      "atr": null,
+      "group": 1,
+      "kind": "percent",
+      "label": "Change % > 0.00%",
+      "left": 1.2475049900199542,
+      "met": true,
+      "note": null,
+      "pct": null,
+      "right": 0.0,
+      "value_text": null
+     },
+     {
+      "atr": null,
+      "group": 1,
+      "kind": "number",
+      "label": "close / sma(50) > 1.00",
+      "left": 1.0358281152237019,
+      "met": true,
+      "note": null,
+      "pct": -3.5828115223701884,
+      "right": 1.0,
+      "value_text": null
+     },
+     {
+      "atr": null,
+      "group": 1,
+      "kind": "number",
+      "label": "Regime in {random, trend}",
+      "left": 0.0,
+      "met": true,
+      "note": null,
+      "pct": null,
+      "right": null,
+      "value_text": "random"
+     },
+     {
+      "atr": null,
+      "group": 2,
+      "kind": "ratio",
+      "label": "Volume \u00f7 20-day mean > 0.40",
+      "left": 1.7358165772151404,
+      "met": true,
+      "note": null,
+      "pct": -333.9541443037851,
+      "right": 0.4,
+      "value_text": null
+     }
+    ],
+    "cool": 0,
+    "deciding": 0,
+    "decimals": 2,
+    "interval": "1D",
+    "key": "00000000000000000000000000000001|AAPL",
+    "met": 4,
+    "muted": false,
+    "next_check": 1788292800.0,
+    "paused": false,
+    "pct": 23.5813757761749,
+    "rearm_in": null,
+    "reason": null,
+    "research": false,
+    "state": "not_met",
+    "strategy": false,
+    "symbol": "AAPL",
+    "telegram": true,
+    "title": "Above SMA 20",
+    "total": 7,
+    "warming": false
+   }
+  ],
+  [
+   {
+    "alert_id": "00000000000000000000000000000000",
+    "atr": null,
+    "bar": 1789344000,
+    "checked_at": 1789419600.0,
+    "close": 19.44,
+    "closed_at": 1789416000.0,
+    "conditions": [
+     {
+      "atr": null,
+      "group": 0,
+      "kind": "number",
+      "label": "RSI 14 RSI < 45.00",
+      "left": 48.298078317512726,
+      "met": false,
+      "note": null,
+      "pct": 7.329062927806058,
+      "right": 45.0,
+      "value_text": null
+     },
+     {
+      "atr": 0.3881749833975491,
+      "group": 0,
+      "kind": "price",
+      "label": "Price crosses above SMA 20",
+      "left": 19.44,
+      "met": false,
+      "note": null,
+      "pct": 1.1014168341261155,
+      "right": 19.6565,
+      "value_text": null
+     },
+     {
+      "atr": null,
+      "group": 0,
+      "kind": "number",
+      "label": "within(rsi(14) < 40, 5) and close > open",
+      "left": null,
+      "met": false,
+      "note": null,
+      "pct": null,
+      "right": null,
+      "value_text": null
+     },
+     {
+      "atr": null,
+      "group": 1,
+      "kind": "percent",
+      "label": "Change % > 0.00%",
+      "left": 0.2578648788035043,
+      "met": true,
+      "note": null,
+      "pct": null,
+      "right": 0.0,
+      "value_text": null
+     },
+     {
+      "atr": null,
+      "group": 1,
+      "kind": "number",
+      "label": "close / sma(50) > 1.00",
+      "left": 0.9911880122540211,
+      "met": false,
+      "note": null,
+      "pct": 0.8811987745978911,
+      "right": 1.0,
+      "value_text": null
+     },
+     {
+      "atr": null,
+      "group": 1,
+      "kind": "number",
+      "label": "Regime in {random, trend}",
+      "left": 0.0,
+      "met": true,
+      "note": null,
+      "pct": null,
+      "right": null,
+      "value_text": "random"
+     },
+     {
+      "atr": null,
+      "group": 2,
+      "kind": "ratio",
+      "label": "Volume \u00f7 20-day mean > 0.40",
+      "left": 1.464242257283387,
+      "met": true,
+      "note": null,
+      "pct": -266.06056432084677,
+      "right": 0.4,
+      "value_text": null
+     }
+    ],
+    "cool": 0,
+    "deciding": null,
+    "decimals": 2,
+    "interval": "1D",
+    "key": "00000000000000000000000000000000|AAPL",
+    "met": 3,
+    "muted": false,
+    "next_check": 1789502400.0,
+    "paused": false,
+    "pct": null,
+    "rearm_in": null,
+    "reason": null,
+    "research": false,
+    "state": "not_met",
+    "strategy": false,
+    "symbol": "AAPL",
+    "telegram": true,
+    "title": "Above SMA 20",
+    "total": 7,
+    "warming": false
+   },
+   {
+    "alert_id": "00000000000000000000000000000001",
+    "atr": null,
+    "bar": 1789344000,
+    "checked_at": 1789419600.0,
+    "close": 19.44,
+    "closed_at": 1789416000.0,
+    "conditions": [
+     {
+      "atr": null,
+      "group": 0,
+      "kind": "number",
+      "label": "RSI 14 RSI < 45.00",
+      "left": 48.298078317512726,
+      "met": false,
+      "note": null,
+      "pct": 7.329062927806058,
+      "right": 45.0,
+      "value_text": null
+     },
+     {
+      "atr": 0.3881749833975491,
+      "group": 0,
+      "kind": "price",
+      "label": "Price crosses above SMA 20",
+      "left": 19.44,
+      "met": false,
+      "note": null,
+      "pct": 1.1014168341261155,
+      "right": 19.6565,
+      "value_text": null
+     },
+     {
+      "atr": null,
+      "group": 0,
+      "kind": "number",
+      "label": "within(rsi(14) < 40, 5) and close > open",
+      "left": null,
+      "met": false,
+      "note": null,
+      "pct": null,
+      "right": null,
+      "value_text": null
+     },
+     {
+      "atr": null,
+      "group": 1,
+      "kind": "percent",
+      "label": "Change % > 0.00%",
+      "left": 0.2578648788035043,
+      "met": true,
+      "note": null,
+      "pct": null,
+      "right": 0.0,
+      "value_text": null
+     },
+     {
+      "atr": null,
+      "group": 1,
+      "kind": "number",
+      "label": "close / sma(50) > 1.00",
+      "left": 0.9911880122540211,
+      "met": false,
+      "note": null,
+      "pct": 0.8811987745978911,
+      "right": 1.0,
+      "value_text": null
+     },
+     {
+      "atr": null,
+      "group": 1,
+      "kind": "number",
+      "label": "Regime in {random, trend}",
+      "left": 0.0,
+      "met": true,
+      "note": null,
+      "pct": null,
+      "right": null,
+      "value_text": "random"
+     },
+     {
+      "atr": null,
+      "group": 2,
+      "kind": "ratio",
+      "label": "Volume \u00f7 20-day mean > 0.40",
+      "left": 1.464242257283387,
+      "met": true,
+      "note": null,
+      "pct": -266.06056432084677,
+      "right": 0.4,
+      "value_text": null
+     }
+    ],
+    "cool": 0,
+    "deciding": null,
+    "decimals": 2,
+    "interval": "1D",
+    "key": "00000000000000000000000000000001|AAPL",
+    "met": 3,
+    "muted": false,
+    "next_check": 1789502400.0,
+    "paused": false,
+    "pct": null,
+    "rearm_in": null,
+    "reason": null,
+    "research": false,
+    "state": "not_met",
+    "strategy": false,
+    "symbol": "AAPL",
+    "telegram": true,
+    "title": "Above SMA 20",
+    "total": 7,
+    "warming": false
+   }
+  ],
+  [
+   {
+    "alert_id": "00000000000000000000000000000000",
+    "atr": null,
+    "bar": 1790553600,
+    "checked_at": 1790629200.0,
+    "close": 19.59,
+    "closed_at": 1790625600.0,
+    "conditions": [
+     {
+      "atr": null,
+      "group": 0,
+      "kind": "number",
+      "label": "RSI 14 RSI < 45.00",
+      "left": 50.21923982582678,
+      "met": false,
+      "note": null,
+      "pct": 11.598310724059518,
+      "right": 45.0,
+      "value_text": null
+     },
+     {
+      "atr": -0.22287391741162993,
+      "group": 0,
+      "kind": "price",
+      "label": "Price crosses above SMA 20",
+      "left": 19.59,
+      "met": true,
+      "note": null,
+      "pct": -0.647348951911227,
+      "right": 19.464,
+      "value_text": null
+     },
+     {
+      "atr": null,
+      "group": 0,
+      "kind": "number",
+      "label": "within(rsi(14) < 40, 5) and close > open",
+      "left": null,
+      "met": false,
+      "note": null,
+      "pct": null,
+      "right": null,
+      "value_text": null
+     },
+     {
+      "atr": null,
+      "group": 1,
+      "kind": "percent",
+      "label": "Change % > 0.00%",
+      "left": 2.5654450261779926,
+      "met": true,
+      "note": null,
+      "pct": null,
+      "right": 0.0,
+      "value_text": null
+     },
+     {
+      "atr": null,
+      "group": 1,
+      "kind": "number",
+      "label": "close / sma(50) > 1.00",
+      "left": 0.9979113648911047,
+      "met": false,
+      "note": null,
+      "pct": 0.20886351088953425,
+      "right": 1.0,
+      "value_text": null
+     },
+     {
+      "atr": null,
+      "group": 1,
+      "kind": "number",
+      "label": "Regime in {random, trend}",
+      "left": 0.0,
+      "met": true,
+      "note": null,
+      "pct": null,
+      "right": null,
+      "value_text": "random"
+     },
+     {
+      "atr": null,
+      "group": 2,
+      "kind": "ratio",
+      "label": "Volume \u00f7 20-day mean > 0.40",
+      "left": 1.066498337355613,
+      "met": true,
+      "note": null,
+      "pct": -166.62458433890322,
+      "right": 0.4,
+      "value_text": null
+     }
+    ],
+    "cool": 0,
+    "deciding": null,
+    "decimals": 2,
+    "interval": "1D",
+    "key": "00000000000000000000000000000000|AAPL",
+    "met": 4,
+    "muted": false,
+    "next_check": 1790712000.0,
+    "paused": false,
+    "pct": null,
+    "rearm_in": null,
+    "reason": null,
+    "research": false,
+    "state": "not_met",
+    "strategy": false,
+    "symbol": "AAPL",
+    "telegram": true,
+    "title": "Above SMA 20",
+    "total": 7,
+    "warming": false
+   },
+   {
+    "alert_id": "00000000000000000000000000000001",
+    "atr": null,
+    "bar": 1790553600,
+    "checked_at": 1790629200.0,
+    "close": 19.59,
+    "closed_at": 1790625600.0,
+    "conditions": [
+     {
+      "atr": null,
+      "group": 0,
+      "kind": "number",
+      "label": "RSI 14 RSI < 45.00",
+      "left": 50.21923982582678,
+      "met": false,
+      "note": null,
+      "pct": 11.598310724059518,
+      "right": 45.0,
+      "value_text": null
+     },
+     {
+      "atr": -0.22287391741162993,
+      "group": 0,
+      "kind": "price",
+      "label": "Price crosses above SMA 20",
+      "left": 19.59,
+      "met": true,
+      "note": null,
+      "pct": -0.647348951911227,
+      "right": 19.464,
+      "value_text": null
+     },
+     {
+      "atr": null,
+      "group": 0,
+      "kind": "number",
+      "label": "within(rsi(14) < 40, 5) and close > open",
+      "left": null,
+      "met": false,
+      "note": null,
+      "pct": null,
+      "right": null,
+      "value_text": null
+     },
+     {
+      "atr": null,
+      "group": 1,
+      "kind": "percent",
+      "label": "Change % > 0.00%",
+      "left": 2.5654450261779926,
+      "met": true,
+      "note": null,
+      "pct": null,
+      "right": 0.0,
+      "value_text": null
+     },
+     {
+      "atr": null,
+      "group": 1,
+      "kind": "number",
+      "label": "close / sma(50) > 1.00",
+      "left": 0.9979113648911047,
+      "met": false,
+      "note": null,
+      "pct": 0.20886351088953425,
+      "right": 1.0,
+      "value_text": null
+     },
+     {
+      "atr": null,
+      "group": 1,
+      "kind": "number",
+      "label": "Regime in {random, trend}",
+      "left": 0.0,
+      "met": true,
+      "note": null,
+      "pct": null,
+      "right": null,
+      "value_text": "random"
+     },
+     {
+      "atr": null,
+      "group": 2,
+      "kind": "ratio",
+      "label": "Volume \u00f7 20-day mean > 0.40",
+      "left": 1.066498337355613,
+      "met": true,
+      "note": null,
+      "pct": -166.62458433890322,
+      "right": 0.4,
+      "value_text": null
+     }
+    ],
+    "cool": 0,
+    "deciding": null,
+    "decimals": 2,
+    "interval": "1D",
+    "key": "00000000000000000000000000000001|AAPL",
+    "met": 4,
+    "muted": false,
+    "next_check": 1790712000.0,
+    "paused": false,
+    "pct": null,
+    "rearm_in": null,
+    "reason": null,
+    "research": false,
+    "state": "not_met",
+    "strategy": false,
+    "symbol": "AAPL",
+    "telegram": true,
+    "title": "Above SMA 20",
+    "total": 7,
+    "warming": false
+   }
+  ],
+  [
+   {
+    "alert_id": "00000000000000000000000000000000",
+    "atr": null,
+    "bar": 1791763200,
+    "checked_at": 1791838800.0,
+    "close": 21.85,
+    "closed_at": 1791835200.0,
+    "conditions": [
+     {
+      "atr": null,
+      "group": 0,
+      "kind": "number",
+      "label": "RSI 14 RSI < 45.00",
+      "left": 71.1068397931721,
+      "met": false,
+      "note": null,
+      "pct": 58.01519954038244,
+      "right": 45.0,
+      "value_text": null
+     },
+     {
+      "atr": null,
+      "group": 0,
+      "kind": "price",
+      "label": "Price crosses above SMA 20",
+      "left": 21.85,
+      "met": false,
+      "note": "must cross back first",
+      "pct": null,
+      "right": 19.989500000000003,
+      "value_text": null
+     },
+     {
+      "atr": null,
+      "group": 0,
+      "kind": "number",
+      "label": "within(rsi(14) < 40, 5) and close > open",
+      "left": null,
+      "met": false,
+      "note": null,
+      "pct": null,
+      "right": null,
+      "value_text": null
+     },
+     {
+      "atr": null,
+      "group": 1,
+      "kind": "percent",
+      "label": "Change % > 0.00%",
+      "left": -0.273847558192597,
+      "met": false,
+      "note": null,
+      "pct": null,
+      "right": 0.0,
+      "value_text": null
+     },
+     {
+      "atr": null,
+      "group": 1,
+      "kind": "number",
+      "label": "close / sma(50) > 1.00",
+      "left": 1.1032869468076332,
+      "met": true,
+      "note": null,
+      "pct": -10.328694680763316,
+      "right": 1.0,
+      "value_text": null
+     },
+     {
+      "atr": null,
+      "group": 1,
+      "kind": "number",
+      "label": "Regime in {random, trend}",
+      "left": 0.0,
+      "met": true,
+      "note": null,
+      "pct": null,
+      "right": null,
+      "value_text": "random"
+     },
+     {
+      "atr": null,
+      "group": 2,
+      "kind": "ratio",
+      "label": "Volume \u00f7 20-day mean > 0.40",
+      "left": 1.0445864549892763,
+      "met": true,
+      "note": null,
+      "pct": -161.14661374731904,
+      "right": 0.4,
+      "value_text": null
+     }
+    ],
+    "cool": 0,
+    "deciding": null,
+    "decimals": 2,
+    "interval": "1D",
+    "key": "00000000000000000000000000000000|AAPL",
+    "met": 3,
+    "muted": false,
+    "next_check": 1791921600.0,
+    "paused": false,
+    "pct": null,
+    "rearm_in": null,
+    "reason": null,
+    "research": false,
+    "state": "not_met",
+    "strategy": false,
+    "symbol": "AAPL",
+    "telegram": true,
+    "title": "Above SMA 20",
+    "total": 7,
+    "warming": false
+   },
+   {
+    "alert_id": "00000000000000000000000000000001",
+    "atr": null,
+    "bar": 1791763200,
+    "checked_at": 1791838800.0,
+    "close": 21.85,
+    "closed_at": 1791835200.0,
+    "conditions": [
+     {
+      "atr": null,
+      "group": 0,
+      "kind": "number",
+      "label": "RSI 14 RSI < 45.00",
+      "left": 71.1068397931721,
+      "met": false,
+      "note": null,
+      "pct": 58.01519954038244,
+      "right": 45.0,
+      "value_text": null
+     },
+     {
+      "atr": null,
+      "group": 0,
+      "kind": "price",
+      "label": "Price crosses above SMA 20",
+      "left": 21.85,
+      "met": false,
+      "note": "must cross back first",
+      "pct": null,
+      "right": 19.989500000000003,
+      "value_text": null
+     },
+     {
+      "atr": null,
+      "group": 0,
+      "kind": "number",
+      "label": "within(rsi(14) < 40, 5) and close > open",
+      "left": null,
+      "met": false,
+      "note": null,
+      "pct": null,
+      "right": null,
+      "value_text": null
+     },
+     {
+      "atr": null,
+      "group": 1,
+      "kind": "percent",
+      "label": "Change % > 0.00%",
+      "left": -0.273847558192597,
+      "met": false,
+      "note": null,
+      "pct": null,
+      "right": 0.0,
+      "value_text": null
+     },
+     {
+      "atr": null,
+      "group": 1,
+      "kind": "number",
+      "label": "close / sma(50) > 1.00",
+      "left": 1.1032869468076332,
+      "met": true,
+      "note": null,
+      "pct": -10.328694680763316,
+      "right": 1.0,
+      "value_text": null
+     },
+     {
+      "atr": null,
+      "group": 1,
+      "kind": "number",
+      "label": "Regime in {random, trend}",
+      "left": 0.0,
+      "met": true,
+      "note": null,
+      "pct": null,
+      "right": null,
+      "value_text": "random"
+     },
+     {
+      "atr": null,
+      "group": 2,
+      "kind": "ratio",
+      "label": "Volume \u00f7 20-day mean > 0.40",
+      "left": 1.0445864549892763,
+      "met": true,
+      "note": null,
+      "pct": -161.14661374731904,
+      "right": 0.4,
+      "value_text": null
+     }
+    ],
+    "cool": 0,
+    "deciding": null,
+    "decimals": 2,
+    "interval": "1D",
+    "key": "00000000000000000000000000000001|AAPL",
+    "met": 3,
+    "muted": false,
+    "next_check": 1791921600.0,
+    "paused": false,
+    "pct": null,
+    "rearm_in": null,
+    "reason": null,
+    "research": false,
+    "state": "not_met",
+    "strategy": false,
+    "symbol": "AAPL",
+    "telegram": true,
+    "title": "Above SMA 20",
+    "total": 7,
+    "warming": false
+   }
+  ],
+  [
+   {
+    "alert_id": "00000000000000000000000000000000",
+    "atr": null,
+    "bar": 1792972800,
+    "checked_at": 1793048400.0,
+    "close": 24.88,
+    "closed_at": 1793044800.0,
+    "conditions": [
+     {
+      "atr": null,
+      "group": 0,
+      "kind": "number",
+      "label": "RSI 14 RSI < 45.00",
+      "left": 80.39599350180549,
+      "met": false,
+      "note": null,
+      "pct": 78.65776333734554,
+      "right": 45.0,
+      "value_text": null
+     },
+     {
+      "atr": null,
+      "group": 0,
+      "kind": "price",
+      "label": "Price crosses above SMA 20",
+      "left": 24.88,
+      "met": false,
+      "note": "must cross back first",
+      "pct": null,
+      "right": 21.7055,
+      "value_text": null
+     },
+     {
+      "atr": null,
+      "group": 0,
+      "kind": "number",
+      "label": "within(rsi(14) < 40, 5) and close > open",
+      "left": null,
+      "met": false,
+      "note": null,
+      "pct": null,
+      "right": null,
+      "value_text": null
+     },
+     {
+      "atr": null,
+      "group": 1,
+      "kind": "percent",
+      "label": "Change % > 0.00%",
+      "left": 3.065451532725749,
+      "met": true,
+      "note": null,
+      "pct": null,
+      "right": 0.0,
+      "value_text": null
+     },
+     {
+      "atr": null,
+      "group": 1,
+      "kind": "number",
+      "label": "close / sma(50) > 1.00",
+      "left": 1.2159718488832412,
+      "met": true,
+      "note": null,
+      "pct": -21.597184888324115,
+      "right": 1.0,
+      "value_text": null
+     },
+     {
+      "atr": null,
+      "group": 1,
+      "kind": "number",
+      "label": "Regime in {random, trend}",
+      "left": 0.0,
+      "met": true,
+      "note": null,
+      "pct": null,
+      "right": null,
+      "value_text": "random"
+     },
+     {
+      "atr": null,
+      "group": 2,
+      "kind": "ratio",
+      "label": "Volume \u00f7 20-day mean > 0.40",
+      "left": 1.1585686029495559,
+      "met": true,
+      "note": null,
+      "pct": -189.64215073738893,
+      "right": 0.4,
+      "value_text": null
+     }
+    ],
+    "cool": 0,
+    "deciding": 0,
+    "decimals": 2,
+    "interval": "1D",
+    "key": "00000000000000000000000000000000|AAPL",
+    "met": 4,
+    "muted": false,
+    "next_check": 1793131200.0,
+    "paused": false,
+    "pct": 78.65776333734554,
+    "rearm_in": null,
+    "reason": null,
+    "research": false,
+    "state": "not_met",
+    "strategy": false,
+    "symbol": "AAPL",
+    "telegram": true,
+    "title": "Above SMA 20",
+    "total": 7,
+    "warming": false
+   },
+   {
+    "alert_id": "00000000000000000000000000000001",
+    "atr": null,
+    "bar": 1792972800,
+    "checked_at": 1793048400.0,
+    "close": 24.88,
+    "closed_at": 1793044800.0,
+    "conditions": [
+     {
+      "atr": null,
+      "group": 0,
+      "kind": "number",
+      "label": "RSI 14 RSI < 45.00",
+      "left": 80.39599350180549,
+      "met": false,
+      "note": null,
+      "pct": 78.65776333734554,
+      "right": 45.0,
+      "value_text": null
+     },
+     {
+      "atr": null,
+      "group": 0,
+      "kind": "price",
+      "label": "Price crosses above SMA 20",
+      "left": 24.88,
+      "met": false,
+      "note": "must cross back first",
+      "pct": null,
+      "right": 21.7055,
+      "value_text": null
+     },
+     {
+      "atr": null,
+      "group": 0,
+      "kind": "number",
+      "label": "within(rsi(14) < 40, 5) and close > open",
+      "left": null,
+      "met": false,
+      "note": null,
+      "pct": null,
+      "right": null,
+      "value_text": null
+     },
+     {
+      "atr": null,
+      "group": 1,
+      "kind": "percent",
+      "label": "Change % > 0.00%",
+      "left": 3.065451532725749,
+      "met": true,
+      "note": null,
+      "pct": null,
+      "right": 0.0,
+      "value_text": null
+     },
+     {
+      "atr": null,
+      "group": 1,
+      "kind": "number",
+      "label": "close / sma(50) > 1.00",
+      "left": 1.2159718488832412,
+      "met": true,
+      "note": null,
+      "pct": -21.597184888324115,
+      "right": 1.0,
+      "value_text": null
+     },
+     {
+      "atr": null,
+      "group": 1,
+      "kind": "number",
+      "label": "Regime in {random, trend}",
+      "left": 0.0,
+      "met": true,
+      "note": null,
+      "pct": null,
+      "right": null,
+      "value_text": "random"
+     },
+     {
+      "atr": null,
+      "group": 2,
+      "kind": "ratio",
+      "label": "Volume \u00f7 20-day mean > 0.40",
+      "left": 1.1585686029495559,
+      "met": true,
+      "note": null,
+      "pct": -189.64215073738893,
+      "right": 0.4,
+      "value_text": null
+     }
+    ],
+    "cool": 0,
+    "deciding": 0,
+    "decimals": 2,
+    "interval": "1D",
+    "key": "00000000000000000000000000000001|AAPL",
+    "met": 4,
+    "muted": false,
+    "next_check": 1793131200.0,
+    "paused": false,
+    "pct": 78.65776333734554,
+    "rearm_in": null,
+    "reason": null,
+    "research": false,
+    "state": "not_met",
+    "strategy": false,
+    "symbol": "AAPL",
+    "telegram": true,
+    "title": "Above SMA 20",
+    "total": 7,
+    "warming": false
+   }
+  ],
+  [
+   {
+    "alert_id": "00000000000000000000000000000000",
+    "atr": null,
+    "bar": 1794182400,
+    "checked_at": 1794261600.0,
+    "close": 24.01,
+    "closed_at": 1794258000.0,
+    "conditions": [
+     {
+      "atr": null,
+      "group": 0,
+      "kind": "number",
+      "label": "RSI 14 RSI < 45.00",
+      "left": 58.33314098385788,
+      "met": false,
+      "note": null,
+      "pct": 29.62920218635085,
+      "right": 45.0,
+      "value_text": null
+     },
+     {
+      "atr": null,
+      "group": 0,
+      "kind": "price",
+      "label": "Price crosses above SMA 20",
+      "left": 24.01,
+      "met": false,
+      "note": "must cross back first",
+      "pct": null,
+      "right": 23.783500000000004,
+      "value_text": null
+     },
+     {
+      "atr": null,
+      "group": 0,
+      "kind": "number",
+      "label": "within(rsi(14) < 40, 5) and close > open",
+      "left": null,
+      "met": false,
+      "note": null,
+      "pct": null,
+      "right": null,
+      "value_text": null
+     },
+     {
+      "atr": null,
+      "group": 1,
+      "kind": "percent",
+      "label": "Change % > 0.00%",
+      "left": -2.279202279202275,
+      "met": false,
+      "note": null,
+      "pct": null,
+      "right": 0.0,
+      "value_text": null
+     },
+     {
+      "atr": null,
+      "group": 1,
+      "kind": "number",
+      "label": "close / sma(50) > 1.00",
+      "left": 1.1230857025249552,
+      "met": true,
+      "note": null,
+      "pct": -12.308570252495521,
+      "right": 1.0,
+      "value_text": null
+     },
+     {
+      "atr": null,
+      "group": 1,
+      "kind": "number",
+      "label": "Regime in {random, trend}",
+      "left": 0.0,
+      "met": true,
+      "note": null,
+      "pct": null,
+      "right": null,
+      "value_text": "random"
+     },
+     {
+      "atr": null,
+      "group": 2,
+      "kind": "ratio",
+      "label": "Volume \u00f7 20-day mean > 0.40",
+      "left": 0.6048864544971835,
+      "met": true,
+      "note": null,
+      "pct": -51.221613624295856,
+      "right": 0.4,
+      "value_text": null
+     }
+    ],
+    "cool": 0,
+    "deciding": null,
+    "decimals": 2,
+    "interval": "1D",
+    "key": "00000000000000000000000000000000|AAPL",
+    "met": 3,
+    "muted": false,
+    "next_check": 1794344400.0,
+    "paused": false,
+    "pct": null,
+    "rearm_in": null,
+    "reason": null,
+    "research": false,
+    "state": "not_met",
+    "strategy": false,
+    "symbol": "AAPL",
+    "telegram": true,
+    "title": "Above SMA 20",
+    "total": 7,
+    "warming": false
+   },
+   {
+    "alert_id": "00000000000000000000000000000001",
+    "atr": null,
+    "bar": 1794182400,
+    "checked_at": 1794261600.0,
+    "close": 24.01,
+    "closed_at": 1794258000.0,
+    "conditions": [
+     {
+      "atr": null,
+      "group": 0,
+      "kind": "number",
+      "label": "RSI 14 RSI < 45.00",
+      "left": 58.33314098385788,
+      "met": false,
+      "note": null,
+      "pct": 29.62920218635085,
+      "right": 45.0,
+      "value_text": null
+     },
+     {
+      "atr": null,
+      "group": 0,
+      "kind": "price",
+      "label": "Price crosses above SMA 20",
+      "left": 24.01,
+      "met": false,
+      "note": "must cross back first",
+      "pct": null,
+      "right": 23.783500000000004,
+      "value_text": null
+     },
+     {
+      "atr": null,
+      "group": 0,
+      "kind": "number",
+      "label": "within(rsi(14) < 40, 5) and close > open",
+      "left": null,
+      "met": false,
+      "note": null,
+      "pct": null,
+      "right": null,
+      "value_text": null
+     },
+     {
+      "atr": null,
+      "group": 1,
+      "kind": "percent",
+      "label": "Change % > 0.00%",
+      "left": -2.279202279202275,
+      "met": false,
+      "note": null,
+      "pct": null,
+      "right": 0.0,
+      "value_text": null
+     },
+     {
+      "atr": null,
+      "group": 1,
+      "kind": "number",
+      "label": "close / sma(50) > 1.00",
+      "left": 1.1230857025249552,
+      "met": true,
+      "note": null,
+      "pct": -12.308570252495521,
+      "right": 1.0,
+      "value_text": null
+     },
+     {
+      "atr": null,
+      "group": 1,
+      "kind": "number",
+      "label": "Regime in {random, trend}",
+      "left": 0.0,
+      "met": true,
+      "note": null,
+      "pct": null,
+      "right": null,
+      "value_text": "random"
+     },
+     {
+      "atr": null,
+      "group": 2,
+      "kind": "ratio",
+      "label": "Volume \u00f7 20-day mean > 0.40",
+      "left": 0.6048864544971835,
+      "met": true,
+      "note": null,
+      "pct": -51.221613624295856,
+      "right": 0.4,
+      "value_text": null
+     }
+    ],
+    "cool": 0,
+    "deciding": null,
+    "decimals": 2,
+    "interval": "1D",
+    "key": "00000000000000000000000000000001|AAPL",
+    "met": 3,
+    "muted": false,
+    "next_check": 1794344400.0,
+    "paused": false,
+    "pct": null,
+    "rearm_in": null,
+    "reason": null,
+    "research": false,
+    "state": "not_met",
+    "strategy": false,
+    "symbol": "AAPL",
+    "telegram": true,
+    "title": "Above SMA 20",
+    "total": 7,
+    "warming": false
+   }
+  ]
+ ],
+ "document": {
+  "alerts": [
+   {
+    "active": true,
+    "armed_at": 1787000400.0,
+    "broken": [],
+    "checked": 1795212000,
+    "created_at": 1787000400.0,
+    "date": null,
+    "day": null,
+    "disarmed": false,
+    "expired": false,
+    "fired": 2,
+    "fired_at": 1794520800.0,
+    "id": "00000000000000000000000000000000",
+    "note": null,
+    "plan": false,
+    "rearm_pct": 0.2,
+    "rule": {
+     "adjusted": true,
+     "cooldown": 0,
+     "extended": false,
+     "filters": {
+      "groups": [
+       {
+        "op": "or",
+        "rows": [
+         {
+          "left": {
+           "ago": 0,
+           "field": null,
+           "indicator": 1,
+           "output": "rsi",
+           "value": null,
+           "values": null
+          },
+          "op": "lt",
+          "right": {
+           "ago": 0,
+           "field": null,
+           "indicator": null,
+           "output": null,
+           "value": 45.0,
+           "values": null
+          }
+         },
+         {
+          "left": {
+           "ago": 0,
+           "field": "price",
+           "indicator": null,
+           "output": null,
+           "value": null,
+           "values": null
+          },
+          "op": "crosses_above",
+          "right": {
+           "ago": 0,
+           "field": null,
+           "indicator": 0,
+           "output": "ma",
+           "value": null,
+           "values": null
+          }
+         },
+         {
+          "left": {
+           "ago": 0,
+           "expr": "within(rsi(14) < 40, 5) and close > open",
+           "field": null,
+           "indicator": null,
+           "output": null,
+           "value": null,
+           "values": null
+          }
+         }
+        ]
+       },
+       {
+        "op": "xor",
+        "rows": [
+         {
+          "left": {
+           "ago": 0,
+           "field": "change_pct",
+           "indicator": null,
+           "output": null,
+           "value": null,
+           "values": null
+          },
+          "op": "gt",
+          "right": {
+           "ago": 0,
+           "field": null,
+           "indicator": null,
+           "output": null,
+           "value": 0.0,
+           "values": null
+          }
+         },
+         {
+          "left": {
+           "ago": 0,
+           "expr": "close / sma(50)",
+           "field": null,
+           "indicator": null,
+           "output": null,
+           "value": null,
+           "values": null
+          },
+          "op": "gt",
+          "right": {
+           "ago": 0,
+           "field": null,
+           "indicator": null,
+           "output": null,
+           "value": 1.0,
+           "values": null
+          }
+         },
+         {
+          "left": {
+           "ago": 0,
+           "field": "regime",
+           "indicator": null,
+           "output": null,
+           "value": null,
+           "values": null
+          },
+          "op": "in",
+          "right": {
+           "ago": 0,
+           "field": null,
+           "indicator": null,
+           "output": null,
+           "value": null,
+           "values": [
+            0.0,
+            1.0
+           ]
+          }
+         }
+        ]
+       },
+       {
+        "op": "and",
+        "rows": [
+         {
+          "left": {
+           "ago": 0,
+           "field": "volume_ratio",
+           "indicator": null,
+           "output": null,
+           "value": null,
+           "values": null
+          },
+          "op": "gt",
+          "right": {
+           "ago": 0,
+           "field": null,
+           "indicator": null,
+           "output": null,
+           "value": 0.4,
+           "values": null
+          }
+         }
+        ]
+       }
+      ],
+      "indicators": [
+       {
+        "id": "sma",
+        "params": {
+         "length": 20
+        }
+       },
+       {
+        "id": "rsi",
+        "params": {}
+       }
+      ]
+     },
+     "interval": "1D",
+     "kind": "watcher",
+     "rearm_bars": 2,
+     "scope": {
+      "universe": null,
+      "watchlist": null
+     }
+    },
+    "side": null,
+    "states": {
+     "AAPL": {
+      "armed": true,
+      "checked": 1795132800,
+      "cool": 0,
+      "false_run": 6,
+      "met": false
+     }
+    },
+    "symbol": "AAPL",
+    "telegram": null,
+    "title": "Above SMA 20",
+    "trigger": "rearm"
+   },
+   {
+    "active": true,
+    "armed_at": 1787000400.0,
+    "broken": [],
+    "checked": 1795212000,
+    "created_at": 1787000400.0,
+    "date": null,
+    "day": null,
+    "disarmed": false,
+    "expired": false,
+    "fired": 2,
+    "fired_at": 1794520800.0,
+    "id": "00000000000000000000000000000001",
+    "note": null,
+    "plan": false,
+    "rearm_pct": 0.2,
+    "rule": {
+     "adjusted": true,
+     "cooldown": 3,
+     "extended": false,
+     "filters": {
+      "groups": [
+       {
+        "op": "or",
+        "rows": [
+         {
+          "left": {
+           "ago": 0,
+           "field": null,
+           "indicator": 1,
+           "output": "rsi",
+           "value": null,
+           "values": null
+          },
+          "op": "lt",
+          "right": {
+           "ago": 0,
+           "field": null,
+           "indicator": null,
+           "output": null,
+           "value": 45.0,
+           "values": null
+          }
+         },
+         {
+          "left": {
+           "ago": 0,
+           "field": "price",
+           "indicator": null,
+           "output": null,
+           "value": null,
+           "values": null
+          },
+          "op": "crosses_above",
+          "right": {
+           "ago": 0,
+           "field": null,
+           "indicator": 0,
+           "output": "ma",
+           "value": null,
+           "values": null
+          }
+         },
+         {
+          "left": {
+           "ago": 0,
+           "expr": "within(rsi(14) < 40, 5) and close > open",
+           "field": null,
+           "indicator": null,
+           "output": null,
+           "value": null,
+           "values": null
+          }
+         }
+        ]
+       },
+       {
+        "op": "xor",
+        "rows": [
+         {
+          "left": {
+           "ago": 0,
+           "field": "change_pct",
+           "indicator": null,
+           "output": null,
+           "value": null,
+           "values": null
+          },
+          "op": "gt",
+          "right": {
+           "ago": 0,
+           "field": null,
+           "indicator": null,
+           "output": null,
+           "value": 0.0,
+           "values": null
+          }
+         },
+         {
+          "left": {
+           "ago": 0,
+           "expr": "close / sma(50)",
+           "field": null,
+           "indicator": null,
+           "output": null,
+           "value": null,
+           "values": null
+          },
+          "op": "gt",
+          "right": {
+           "ago": 0,
+           "field": null,
+           "indicator": null,
+           "output": null,
+           "value": 1.0,
+           "values": null
+          }
+         },
+         {
+          "left": {
+           "ago": 0,
+           "field": "regime",
+           "indicator": null,
+           "output": null,
+           "value": null,
+           "values": null
+          },
+          "op": "in",
+          "right": {
+           "ago": 0,
+           "field": null,
+           "indicator": null,
+           "output": null,
+           "value": null,
+           "values": [
+            0.0,
+            1.0
+           ]
+          }
+         }
+        ]
+       },
+       {
+        "op": "and",
+        "rows": [
+         {
+          "left": {
+           "ago": 0,
+           "field": "volume_ratio",
+           "indicator": null,
+           "output": null,
+           "value": null,
+           "values": null
+          },
+          "op": "gt",
+          "right": {
+           "ago": 0,
+           "field": null,
+           "indicator": null,
+           "output": null,
+           "value": 0.4,
+           "values": null
+          }
+         }
+        ]
+       }
+      ],
+      "indicators": [
+       {
+        "id": "sma",
+        "params": {
+         "length": 20
+        }
+       },
+       {
+        "id": "rsi",
+        "params": {}
+       }
+      ]
+     },
+     "interval": "1D",
+     "kind": "watcher",
+     "rearm_bars": 3,
+     "scope": {
+      "universe": null,
+      "watchlist": null
+     }
+    },
+    "side": null,
+    "states": {
+     "AAPL": {
+      "armed": true,
+      "checked": 1795132800,
+      "cool": 0,
+      "false_run": 6,
+      "met": false
+     }
+    },
+    "symbol": "AAPL",
+    "telegram": null,
+    "title": "Above SMA 20",
+    "trigger": "every"
+   }
+  ],
+  "log": [
+   {
+    "alert_id": "00000000000000000000000000000001",
+    "bar": "2026-11-12",
+    "due": null,
+    "earlier": 0,
+    "kind": "watcher",
+    "late": false,
+    "price": 24.62,
+    "seq": 4,
+    "symbol": "AAPL",
+    "time": 1794520800.0,
+    "title": "Above SMA 20: RSI 14 RSI 62.72 < 45.00 OR Price 24.62 crossed above SMA 20 24.05 OR within(rsi(14) < 40, 5) and close > open false; Change % 3.23% > 0.00% XOR close / sma(50) 1.14 > 1.00 XOR Regime random in {random, trend}; Volume \u00f7 20-day mean 1.49 > 0.40"
+   },
+   {
+    "alert_id": "00000000000000000000000000000000",
+    "bar": "2026-11-12",
+    "due": null,
+    "earlier": 0,
+    "kind": "watcher",
+    "late": false,
+    "price": 24.62,
+    "seq": 3,
+    "symbol": "AAPL",
+    "time": 1794520800.0,
+    "title": "Above SMA 20: RSI 14 RSI 62.72 < 45.00 OR Price 24.62 crossed above SMA 20 24.05 OR within(rsi(14) < 40, 5) and close > open false; Change % 3.23% > 0.00% XOR close / sma(50) 1.14 > 1.00 XOR Regime random in {random, trend}; Volume \u00f7 20-day mean 1.49 > 0.40"
+   },
+   {
+    "alert_id": "00000000000000000000000000000001",
+    "bar": "2026-09-07",
+    "due": null,
+    "earlier": 0,
+    "kind": "watcher",
+    "late": false,
+    "price": 19.12,
+    "seq": 2,
+    "symbol": "AAPL",
+    "time": 1788814800.0,
+    "title": "Above SMA 20: RSI 14 RSI 41.71 < 45.00 OR Price 19.12 crossed above SMA 20 19.76 OR within(rsi(14) < 40, 5) and close > open false; Change % \u22122.55% > 0.00% XOR close / sma(50) 0.98 > 1.00 XOR Regime random in {random, trend}; Volume \u00f7 20-day mean 0.81 > 0.40"
+   },
+   {
+    "alert_id": "00000000000000000000000000000000",
+    "bar": "2026-09-07",
+    "due": null,
+    "earlier": 0,
+    "kind": "watcher",
+    "late": false,
+    "price": 19.12,
+    "seq": 1,
+    "symbol": "AAPL",
+    "time": 1788814800.0,
+    "title": "Above SMA 20: RSI 14 RSI 41.71 < 45.00 OR Price 19.12 crossed above SMA 20 19.76 OR within(rsi(14) < 40, 5) and close > open false; Change % \u22122.55% > 0.00% XOR close / sma(50) 0.98 > 1.00 XOR Regime random in {random, trend}; Volume \u00f7 20-day mean 0.81 > 0.40"
+   }
+  ],
+  "polled": [],
+  "schema_version": 1,
+  "seq": 4
+ },
+ "fired": [
+  {
+   "alert_id": "00000000000000000000000000000001",
+   "bar": "2026-09-07",
+   "due": null,
+   "earlier": 0,
+   "kind": "watcher",
+   "late": false,
+   "price": 19.12,
+   "seq": 2,
+   "symbol": "AAPL",
+   "time": 1788814800.0,
+   "title": "Above SMA 20: RSI 14 RSI 41.71 < 45.00 OR Price 19.12 crossed above SMA 20 19.76 OR within(rsi(14) < 40, 5) and close > open false; Change % \u22122.55% > 0.00% XOR close / sma(50) 0.98 > 1.00 XOR Regime random in {random, trend}; Volume \u00f7 20-day mean 0.81 > 0.40"
+  },
+  {
+   "alert_id": "00000000000000000000000000000000",
+   "bar": "2026-09-07",
+   "due": null,
+   "earlier": 0,
+   "kind": "watcher",
+   "late": false,
+   "price": 19.12,
+   "seq": 1,
+   "symbol": "AAPL",
+   "time": 1788814800.0,
+   "title": "Above SMA 20: RSI 14 RSI 41.71 < 45.00 OR Price 19.12 crossed above SMA 20 19.76 OR within(rsi(14) < 40, 5) and close > open false; Change % \u22122.55% > 0.00% XOR close / sma(50) 0.98 > 1.00 XOR Regime random in {random, trend}; Volume \u00f7 20-day mean 0.81 > 0.40"
+  },
+  {
+   "alert_id": "00000000000000000000000000000001",
+   "bar": "2026-11-12",
+   "due": null,
+   "earlier": 0,
+   "kind": "watcher",
+   "late": false,
+   "price": 24.62,
+   "seq": 4,
+   "symbol": "AAPL",
+   "time": 1794520800.0,
+   "title": "Above SMA 20: RSI 14 RSI 62.72 < 45.00 OR Price 24.62 crossed above SMA 20 24.05 OR within(rsi(14) < 40, 5) and close > open false; Change % 3.23% > 0.00% XOR close / sma(50) 1.14 > 1.00 XOR Regime random in {random, trend}; Volume \u00f7 20-day mean 1.49 > 0.40"
+  },
+  {
+   "alert_id": "00000000000000000000000000000000",
+   "bar": "2026-11-12",
+   "due": null,
+   "earlier": 0,
+   "kind": "watcher",
+   "late": false,
+   "price": 24.62,
+   "seq": 3,
+   "symbol": "AAPL",
+   "time": 1794520800.0,
+   "title": "Above SMA 20: RSI 14 RSI 62.72 < 45.00 OR Price 24.62 crossed above SMA 20 24.05 OR within(rsi(14) < 40, 5) and close > open false; Change % 3.23% > 0.00% XOR close / sma(50) 1.14 > 1.00 XOR Regime random in {random, trend}; Volume \u00f7 20-day mean 1.49 > 0.40"
+  }
+ ]
+}
