@@ -59,6 +59,7 @@ import {
   type MarketData,
   type Storage,
 } from './dataSettings.ts';
+import { BACKDROPS, type Backdrop } from './backdrops.ts';
 import { CHART_DEFAULTS, sanitizeChartDefaults, type ChartDefaults } from './chartDefaults.ts';
 import { KNOB_DEFAULTS, sanitizeKnobs } from '../components/setupHistoryView.ts';
 import {
@@ -119,23 +120,7 @@ export type Accent = (typeof ACCENTS)[number];
 /** Text size: a factor on every text token. */
 export const TEXT_SCALES = [0.9, 1, 1.1, 1.25, 1.4] as const;
 export type TextScale = (typeof TEXT_SCALES)[number];
-/** What is drawn behind the chart. */
-export const BACKDROPS = [
-  'solid',
-  'gradient',
-  'topo',
-  'ghost',
-  'image',
-  'candles',
-  'ticker',
-  'aurora',
-  'dots',
-  'blueprint',
-  'grain',
-  'hatch',
-  'regime',
-] as const;
-export type Backdrop = (typeof BACKDROPS)[number];
+export { BACKDROPS, type Backdrop };
 /** The watchlist heatmap: off, or the strength of its tint. */
 export const HEATMAPS = ['off', 'subtle', 'normal', 'strong'] as const;
 export type Heatmap = (typeof HEATMAPS)[number];

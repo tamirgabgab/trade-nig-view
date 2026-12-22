@@ -29,6 +29,18 @@ test.afterEach(async ({ page }) => {
   await page.request.put('/api/drawings/NVDA', { data: { revision: doc.revision, drawings: [] } });
 });
 
+test("a reload opens this browser's chart before the stored layout is read (ER5)", async ({
+  page,
+}) => {
+  await page.getByRole('row', { name: /^NVDA/ }).click();
+  await page.getByRole('button', { name: '1 week' }).click();
+  await expect(legend(page)).toContainText('NVIDIA Corporation · 1W');
+  // The stored layout never arrives: what opens can only be the copy in localStorage.
+  await page.route('**/api/layouts/**', (route) => route.abort());
+  await reload(page);
+  await expect(legend(page)).toContainText('NVIDIA Corporation · 1W');
+});
+
 test('a configured workspace survives a reload; undo and redo; layouts and watchlists', async ({
   page,
 }) => {

@@ -19,7 +19,8 @@ import {
 import { RANGE_INTERVAL, type RangeId } from '../chart/visibleRange.ts';
 import { useReplayStore } from './replayStore.ts';
 import { PANEL_FIELDS, PANEL_PATHS, withEquity } from './equityFollow.ts';
-import { BACKDROPS, useSettingsStore, type Backdrop } from './settingsStore.ts';
+import { BACKDROPS, type Backdrop } from './backdrops.ts';
+import { useSettingsStore } from './settingsStore.ts';
 
 export const DEFAULT_SYMBOL = 'AAPL';
 export const DEFAULT_INTERVAL: Interval = '1D';

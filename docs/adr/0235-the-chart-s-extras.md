@@ -25,6 +25,10 @@ it was the past (A3).
     the chart's own null, else every new chart of a grid showed the active chart's background.
   - `BackdropGallery` takes `value`, `onChange` and `inherited` (the As in Settings tile), so Settings and the dialog
     share it. The `Backdrop` literal moved to `app.models.layouts` (settings imports layouts).
+  - The frontend's `BACKDROPS` and `Backdrop` live in `store/backdrops.ts`, a module with no imports: the chart and
+    workspace stores read them while they are created, from localStorage. Read from `settingsStore`, they were not yet
+    initialised in the built bundle, the restore threw, and every reload opened the default chart until the stored
+    layout came (found by `workspace.spec` on Windows; a test now reloads with the stored layout unreachable).
 - **A snapshot with its background** (the user's answer A, amending ADR 0015): **With the background**, a checkbox of
   the camera menu (and of More), off at first and remembered in this browser (`chartlab.snapshot` in localStorage: a
   habit, not a setting, so the settings document and its snapshot tests do not move). It applies to the camera menu,
