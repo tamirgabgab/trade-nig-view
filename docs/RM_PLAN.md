@@ -168,6 +168,23 @@ board. They meet in one place: RM4's "speak once, re-arm inside a band" is LK7's
 7. **The drift from the targets:** 5 percentage points.
 8. **Today:** a line only when the rule is crossed.
 
+## Answers (2026-12-22, before RM5)
+1. **Episodes:** the seven of `crises.py` that a portfolio of securities has prices for (2000 on), and a period of the
+   user's own by two dates. 1973-74 and 1983-85 are listed with the reason they are not computed; the dwelling prices'
+   fall is not a portfolio's.
+2. **A holding younger than the episode:** what it follows. A fund takes the index it tracks, a US share its sector's
+   ETF, an Israeli share the TA-125 at its beta, and anything else SPY at its beta.
+3. **The stand-in is a suggestion the user can change** for each holding, and it is saved (`app.db` version 14).
+4. **Where:** a new tab, Stress.
+5. **A shock of one factor moves the other with it**, with a switch that holds the other still.
+6. **Factors:** SPY and the dollar, in percent, alone or together.
+7. **Bad months:** a second row, by the market's worst fifth of months.
+8. **The apartment:** fixed at today's value, with a field for its own change; the mortgage does not change.
+
+Decided without a question: the relations are read on overlapping months (21 weekdays), not on days. Tel Aviv closes
+before New York opens, so on daily returns a Tel Aviv fund of the S&P 500 has a beta of 0.17 to SPY in shekels, and
+on months 0.91 (measured 2020 to 2026). No Claude tool reads the new tab.
+
 ## The arithmetic each round pins to a golden model
 - **The sale's tax (RM1, RM2):** with $Y$ the year's settled tax (`tax.years`), $\text{tax}(s) = Y(\text{year} + s) -
   Y(\text{year})$, dividends' refund and the carried loss included. A harvest's saving is $-\text{tax}(s)$; the loss

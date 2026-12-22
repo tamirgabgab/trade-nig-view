@@ -266,6 +266,13 @@ class Market:
         """The Bank of Israel's rate of ``d`` (the last published on or before it)."""
         return rate_on(self.fx, day_number(d))
 
+    def dollar(self) -> perf.Prices | None:
+        """The Bank of Israel's rate as prices in shekels."""
+        if self.fx is None or not len(self.fx.days):
+            return None
+        days = (self.fx.days + EPOCH.toordinal()).astype(np.int64)
+        return perf.Prices(days, self.fx.values, self.fx.values, "ILS")
+
 
 def market(
     store: LedgerStore,

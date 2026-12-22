@@ -14216,6 +14216,206 @@
         }
       }
     },
+    "/api/ledger/stress": {
+      "get": {
+        "tags": [
+          "ledger"
+        ],
+        "summary": "Portfolio Stress",
+        "description": "Today's holdings through past episodes (and a period from ``start`` to ``end``), a month's\nshock of SPY, the dollar or both, and the hedge of least variance.",
+        "operationId": "portfolio_stress_api_ledger_stress_get",
+        "parameters": [
+          {
+            "name": "spy_pct",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "number",
+                  "maximum": 1000,
+                  "exclusiveMinimum": -100
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Spy Pct"
+            }
+          },
+          {
+            "name": "usd_pct",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "number",
+                  "maximum": 1000,
+                  "exclusiveMinimum": -100
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Usd Pct"
+            }
+          },
+          {
+            "name": "together",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "boolean",
+              "description": "The factor not shocked follows the other",
+              "default": true,
+              "title": "Together"
+            },
+            "description": "The factor not shocked follows the other"
+          },
+          {
+            "name": "start",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "date"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Start"
+            }
+          },
+          {
+            "name": "end",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "date"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "End"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LedgerStress"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/ledger/stand-ins/{symbol}": {
+      "put": {
+        "tags": [
+          "ledger"
+        ],
+        "summary": "Save Stand In",
+        "description": "What stands for a holding before it had prices, instead of the suggestion.",
+        "operationId": "save_stand_in_api_ledger_stand_ins__symbol__put",
+        "parameters": [
+          {
+            "name": "symbol",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 32,
+              "title": "Symbol"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/LedgerStandInIn"
+              }
+            }
+          }
+        },
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "ledger"
+        ],
+        "summary": "Delete Stand In",
+        "description": "Back to the suggestion.",
+        "operationId": "delete_stand_in_api_ledger_stand_ins__symbol__delete",
+        "parameters": [
+          {
+            "name": "symbol",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 32,
+              "title": "Symbol"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/ledger/year-end": {
       "post": {
         "tags": [
@@ -41555,6 +41755,48 @@
         ],
         "title": "LedgerConversion"
       },
+      "LedgerEpisode": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "start": {
+            "type": "string",
+            "format": "date",
+            "title": "Start"
+          },
+          "end": {
+            "type": "string",
+            "format": "date",
+            "title": "End"
+          },
+          "played": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/LedgerPlayed"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Null: under half of the securities have prices then"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "name",
+          "start",
+          "end",
+          "played"
+        ],
+        "title": "LedgerEpisode"
+      },
       "LedgerExcluded": {
         "properties": {
           "name": {
@@ -41577,6 +41819,29 @@
           "reason"
         ],
         "title": "LedgerExcluded"
+      },
+      "LedgerExcludedHolding": {
+        "properties": {
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "value": {
+            "type": "number",
+            "title": "Value"
+          },
+          "reason": {
+            "type": "string",
+            "title": "Reason"
+          }
+        },
+        "type": "object",
+        "required": [
+          "name",
+          "value",
+          "reason"
+        ],
+        "title": "LedgerExcludedHolding"
       },
       "LedgerExpected": {
         "properties": {
@@ -41852,6 +42117,63 @@
           "checked"
         ],
         "title": "LedgerHealth"
+      },
+      "LedgerHedge": {
+        "properties": {
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "value": {
+            "type": "number",
+            "title": "Value"
+          },
+          "dollars": {
+            "type": "number",
+            "title": "Dollars",
+            "description": "The share that carries the dollar's move"
+          },
+          "none": {
+            "type": "number",
+            "title": "None"
+          },
+          "full": {
+            "type": "number",
+            "title": "Full"
+          },
+          "ratio": {
+            "type": "number",
+            "title": "Ratio",
+            "description": "The least-variance share, not cut to 0 to 1"
+          },
+          "best": {
+            "type": "number",
+            "title": "Best"
+          },
+          "least": {
+            "type": "number",
+            "title": "Least"
+          },
+          "dollar_share": {
+            "type": "number",
+            "title": "Dollar Share",
+            "description": "The dollar's part of the variance"
+          }
+        },
+        "type": "object",
+        "required": [
+          "name",
+          "value",
+          "dollars",
+          "none",
+          "full",
+          "ratio",
+          "best",
+          "least",
+          "dollar_share"
+        ],
+        "title": "LedgerHedge",
+        "description": "Yearly volatility in shekels by the share of the dollars hedged."
       },
       "LedgerHolding": {
         "properties": {
@@ -42825,6 +43147,62 @@
         "title": "LedgerPaperTable",
         "description": "The sales of one form: a half-year, with the issuers in Israel or abroad."
       },
+      "LedgerPathPart": {
+        "properties": {
+          "symbol": {
+            "type": "string",
+            "title": "Symbol"
+          },
+          "how": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "asis",
+                  "hedged",
+                  "beta"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "How",
+            "description": "Null: the holding's own"
+          },
+          "beta": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Beta"
+          },
+          "first": {
+            "type": "string",
+            "format": "date",
+            "title": "First"
+          },
+          "last": {
+            "type": "string",
+            "format": "date",
+            "title": "Last"
+          }
+        },
+        "type": "object",
+        "required": [
+          "symbol",
+          "how",
+          "beta",
+          "first",
+          "last"
+        ],
+        "title": "LedgerPathPart",
+        "description": "Whose prices a holding's path takes, and when."
+      },
       "LedgerPerformance": {
         "properties": {
           "currency": {
@@ -43278,6 +43656,61 @@
           "reason"
         ],
         "title": "LedgerPlanTrade"
+      },
+      "LedgerPlayed": {
+        "properties": {
+          "covered": {
+            "type": "number",
+            "title": "Covered",
+            "description": "Shekels measured: the fractions are of it"
+          },
+          "change": {
+            "type": "number",
+            "title": "Change",
+            "description": "At the window's end"
+          },
+          "low": {
+            "type": "number",
+            "title": "Low",
+            "description": "The deepest fall from the highest value before it"
+          },
+          "low_day": {
+            "type": "string",
+            "format": "date",
+            "title": "Low Day"
+          },
+          "stood_in": {
+            "type": "number",
+            "title": "Stood In",
+            "description": "Shekels that leaned on a stand-in"
+          },
+          "lines": {
+            "items": {
+              "$ref": "#/components/schemas/LedgerStressLine"
+            },
+            "type": "array",
+            "title": "Lines"
+          },
+          "missing": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Missing",
+            "description": "Held today, with no price then"
+          }
+        },
+        "type": "object",
+        "required": [
+          "covered",
+          "change",
+          "low",
+          "low_day",
+          "stood_in",
+          "lines",
+          "missing"
+        ],
+        "title": "LedgerPlayed"
       },
       "LedgerPreview": {
         "properties": {
@@ -44053,6 +44486,45 @@
         ],
         "title": "LedgerSecurity"
       },
+      "LedgerShock": {
+        "properties": {
+          "covered": {
+            "type": "number",
+            "title": "Covered"
+          },
+          "spy": {
+            "type": "number",
+            "title": "Spy",
+            "description": "As shocked, or as it follows the dollar"
+          },
+          "dollar": {
+            "type": "number",
+            "title": "Dollar",
+            "description": "As shocked, or as it follows SPY"
+          },
+          "change": {
+            "type": "number",
+            "title": "Change"
+          },
+          "lines": {
+            "items": {
+              "$ref": "#/components/schemas/LedgerStressLine"
+            },
+            "type": "array",
+            "title": "Lines"
+          }
+        },
+        "type": "object",
+        "required": [
+          "covered",
+          "spy",
+          "dollar",
+          "change",
+          "lines"
+        ],
+        "title": "LedgerShock",
+        "description": "A month: fractions of the shekels measured."
+      },
       "LedgerSplit": {
         "properties": {
           "account_id": {
@@ -44117,6 +44589,32 @@
           "warnings"
         ],
         "title": "LedgerSplits"
+      },
+      "LedgerStandInIn": {
+        "properties": {
+          "symbol": {
+            "type": "string",
+            "maxLength": 32,
+            "minLength": 1,
+            "title": "Symbol"
+          },
+          "how": {
+            "type": "string",
+            "enum": [
+              "asis",
+              "hedged",
+              "beta"
+            ],
+            "title": "How",
+            "description": "asis: its own moves, with the dollar's; hedged: with no dollar in them; beta: at the holding's beta to it"
+          }
+        },
+        "type": "object",
+        "required": [
+          "symbol",
+          "how"
+        ],
+        "title": "LedgerStandInIn"
       },
       "LedgerStart": {
         "properties": {
@@ -44206,6 +44704,227 @@
           "currency"
         ],
         "title": "LedgerStartAsset"
+      },
+      "LedgerStress": {
+        "properties": {
+          "total": {
+            "type": "number",
+            "title": "Total"
+          },
+          "starts": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Starts",
+            "description": "From here an episode can be computed"
+          },
+          "episodes": {
+            "items": {
+              "$ref": "#/components/schemas/LedgerEpisode"
+            },
+            "type": "array",
+            "title": "Episodes"
+          },
+          "period": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/LedgerEpisode"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "shock": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/LedgerShock"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "worst": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/LedgerShock"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The same by SPY's worst fifth of months; when SPY is shocked down"
+          },
+          "hedge": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/LedgerHedge"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "hedges": {
+            "items": {
+              "$ref": "#/components/schemas/LedgerHedge"
+            },
+            "type": "array",
+            "title": "Hedges"
+          },
+          "months": {
+            "type": "integer",
+            "title": "Months",
+            "description": "The overlapping months the hedge is read from"
+          },
+          "holdings": {
+            "items": {
+              "$ref": "#/components/schemas/LedgerStressHolding"
+            },
+            "type": "array",
+            "title": "Holdings"
+          },
+          "excluded": {
+            "items": {
+              "$ref": "#/components/schemas/LedgerExcludedHolding"
+            },
+            "type": "array",
+            "title": "Excluded"
+          },
+          "warnings": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Warnings"
+          }
+        },
+        "type": "object",
+        "required": [
+          "total",
+          "starts",
+          "episodes",
+          "period",
+          "shock",
+          "worst",
+          "hedge",
+          "hedges",
+          "months",
+          "holdings",
+          "excluded",
+          "warnings"
+        ],
+        "title": "LedgerStress"
+      },
+      "LedgerStressHolding": {
+        "properties": {
+          "symbol": {
+            "type": "string",
+            "title": "Symbol"
+          },
+          "name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Name"
+          },
+          "value": {
+            "type": "number",
+            "title": "Value"
+          },
+          "currency": {
+            "type": "string",
+            "enum": [
+              "ILS",
+              "USD"
+            ],
+            "title": "Currency"
+          },
+          "parts": {
+            "items": {
+              "$ref": "#/components/schemas/LedgerPathPart"
+            },
+            "type": "array",
+            "title": "Parts",
+            "description": "The latest first; none: left out"
+          },
+          "chosen": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/LedgerStandInIn"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The user's stand-in"
+          },
+          "suggested": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/LedgerStandInIn"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "type": "object",
+        "required": [
+          "symbol",
+          "name",
+          "value",
+          "currency",
+          "parts",
+          "chosen",
+          "suggested"
+        ],
+        "title": "LedgerStressHolding"
+      },
+      "LedgerStressLine": {
+        "properties": {
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "value": {
+            "type": "number",
+            "title": "Value"
+          },
+          "change": {
+            "type": "number",
+            "title": "Change"
+          },
+          "stand_ins": {
+            "items": {
+              "$ref": "#/components/schemas/LedgerPathPart"
+            },
+            "type": "array",
+            "title": "Stand Ins",
+            "description": "What stood for it in the window"
+          }
+        },
+        "type": "object",
+        "required": [
+          "name",
+          "value",
+          "change",
+          "stand_ins"
+        ],
+        "title": "LedgerStressLine"
       },
       "LedgerTargetsIn": {
         "properties": {

@@ -45,6 +45,7 @@ import { PerformanceTab } from './PerformanceTab.tsx';
 import styles from './Portfolio.module.css';
 import { PricesDialog } from './PricesDialog.tsx';
 import { RiskTab } from './RiskTab.tsx';
+import { StressTab } from './StressTab.tsx';
 import { TermsDialog } from './TermsDialog.tsx';
 import { TransactionDialog, type TransactionSeed } from './TransactionDialog.tsx';
 import { useTaxKey } from './useTaxKey.ts';
@@ -56,12 +57,13 @@ type Open =
   | { dialog: 'basket'; account: LedgerAccount }
   | { dialog: 'terms'; account: LedgerAccount }
   | { dialog: 'prices'; symbol: string; currency: LedgerCurrency };
-type Tab = 'holdings' | 'performance' | 'allocation' | 'risk' | 'income' | 'worth';
+type Tab = 'holdings' | 'performance' | 'allocation' | 'risk' | 'stress' | 'income' | 'worth';
 const TABS = [
   ['holdings', 'Holdings'],
   ['performance', 'Performance'],
   ['allocation', 'Allocation'],
   ['risk', 'Risk'],
+  ['stress', 'Stress'],
   ['income', 'Income & tax'],
   ['worth', 'Net worth'],
 ] as const;
@@ -270,6 +272,8 @@ export function PortfolioPage({ className }: { className: string | undefined }) 
                 <AllocationTab accounts={list} />
               ) : tab === 'risk' ? (
                 <RiskTab />
+              ) : tab === 'stress' ? (
+                <StressTab />
               ) : tab === 'income' ? (
                 <IncomeTab />
               ) : tab === 'worth' ? (

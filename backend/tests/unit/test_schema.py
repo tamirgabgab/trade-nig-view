@@ -794,3 +794,38 @@ def test_rm4_version_12_gains_the_guard(tmp_path: Path) -> None:
         assert store.terms() == {}
     finally:
         store.close()
+
+
+def test_rm5_version_13_gains_the_stand_ins(tmp_path: Path) -> None:
+    """RM5's migration on the committed version 13 file: backed up, the table added as the ledger
+    makes it for a new file, every row of version 13 kept, and a stand-in saved, replaced and
+    deleted after."""
+    from app.storage.ledger import LedgerStore  # noqa: PLC0415
+    from tests.conftest import FIXTURES_DIR  # noqa: PLC0415
+
+    path = tmp_path / "app.db"
+    path.write_bytes((FIXTURES_DIR / "appdb" / "app-v13.db").read_bytes())
+    assert file_version(path) == 13
+    assert _sql(path, "ledger_stand_ins") is None
+    before = _dump(path)[1]
+    opened = schema.ensure(path, migrations=schema.MIGRATIONS[:13], commit="c0ffee", now=_now)
+    assert opened.version == 14
+    assert opened.backup is not None
+    assert opened.backup.path.name.startswith("app-v13-to-v14-")
+    fresh = tmp_path / "fresh.db"
+    LedgerStore(fresh).close()
+    assert _sql(path, "ledger_stand_ins") == _sql(fresh, "ledger_stand_ins")
+    rows = {line for line in before if line.startswith("INSERT") and "schema_log" not in line}
+    assert rows
+    assert rows <= set(_dump(path)[1])
+    store = LedgerStore(path)
+    try:
+        assert store.stand_ins() == {}
+        store.save_stand_in("AAA", "SPY", "beta")
+        store.save_stand_in("AAA", "QQQ", "hedged")
+        assert store.stand_ins() == {"AAA": ("QQQ", "hedged")}
+        assert store.delete_stand_in("AAA")
+        assert not store.delete_stand_in("AAA")
+        assert store.stand_ins() == {}
+    finally:
+        store.close()

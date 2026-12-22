@@ -8,8 +8,9 @@ its id, and undoing it deletes them and its row in one transaction: the tables a
 before it. The tables are created by ``app.storage.schema``'s migration to version 6 and, for a new
 file, here: both run :data:`SCHEMA`; version 7 adds :data:`SCHEMA_V7` (XY13's baskets and prices),
 version 8 :data:`SCHEMA_V8` (XY14's and XY15's account terms, targets and carried loss),
-version 10 :data:`SCHEMA_V10` (RM0's securities) and version 12 :data:`SCHEMA_V12` (RM3's
-withholding and reported half-years).
+version 10 :data:`SCHEMA_V10` (RM0's securities), version 12 :data:`SCHEMA_V12` (RM3's
+withholding and reported half-years), version 13 :data:`SCHEMA_V13` (RM4's US brokers and guard)
+and version 14 :data:`SCHEMA_V14` (RM5's stand-ins).
 """
 
 from __future__ import annotations
@@ -149,6 +150,16 @@ SCHEMA_V13 = (
     state TEXT NOT NULL
 )""",
 )
+#: RM5 (ADR 0229), schema version 14: what the user picked to stand for a holding before it had
+#: prices (``app.ledger.stress.StandIn``). A symbol with no row takes the suggestion.
+SCHEMA_V14 = (
+    """CREATE TABLE IF NOT EXISTS ledger_stand_ins (
+    symbol   TEXT PRIMARY KEY,
+    stand_in TEXT NOT NULL,
+    how      TEXT NOT NULL CHECK (how IN ('asis', 'hedged', 'beta')),
+    updated  REAL NOT NULL
+)""",
+)
 _COLUMNS = (
     "id, account_id, day, kind, currency, symbol, units, amount, fee, tax, ratio, to_currency, "
     "to_amount, value_date, note, import_id"
@@ -250,6 +261,7 @@ class LedgerStore:
                 *SCHEMA_V10,
                 *SCHEMA_V12,
                 *SCHEMA_V13,
+                *SCHEMA_V14,
             ):
                 self._conn.execute(statement)
 
@@ -650,3 +662,26 @@ class LedgerStore:
                 "country = excluded.country, updated = excluded.updated",
                 [(s, i.kind, i.country, self._clock()) for s, i in issuers.items()],
             )
+
+    # What stands for a holding before it had prices (RM5)
+
+    def stand_ins(self) -> dict[str, tuple[str, str]]:
+        """The (symbol, how) the user picked for each holding."""
+        with self._lock:
+            rows = self._conn.execute(
+                "SELECT symbol, stand_in, how FROM ledger_stand_ins"
+            ).fetchall()
+        return {str(r[0]): (str(r[1]), str(r[2])) for r in rows}
+
+    def save_stand_in(self, symbol: str, stand_in: str, how: str) -> None:
+        with self._lock, self._conn:
+            self._conn.execute(
+                "INSERT OR REPLACE INTO ledger_stand_ins (symbol, stand_in, how, updated) "
+                "VALUES (?, ?, ?, ?)",
+                (symbol, stand_in, how, self._clock()),
+            )
+
+    def delete_stand_in(self, symbol: str) -> bool:
+        with self._lock, self._conn:
+            gone = self._conn.execute("DELETE FROM ledger_stand_ins WHERE symbol = ?", (symbol,))
+        return gone.rowcount > 0

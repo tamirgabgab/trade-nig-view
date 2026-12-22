@@ -87,6 +87,8 @@ CHOICES[("chat_conversations", "display")] = zlib.compress(b"[]")
 CHOICES[("inbox", "kind")] = "app"
 CHOICES[("inbox", "body")] = "Synthetic"
 CHOICES[("inbox", "link")] = '{"view": "chart"}'
+#: A stand-in as the Stress tab saves it (RM5).
+CHOICES[("ledger_stand_ins", "how")] = "beta"
 #: What the portfolio's guard remembers (RM4).
 CHOICES[("ledger_guard", "state")] = (
     '{"checked": "2026-01-05", "told": {"holding": {"AAA": "2026-01-05"}}}'

@@ -272,6 +272,37 @@ export const useLedgerRisk = (settings: unknown) =>
     queryFn: withSettings('/risk', (b) => checked(b, 'checks', 'risk') as LedgerRisk),
   });
 
+/* RM5 (ADR 0229): past episodes and shocks on today's holdings, and hedging the dollar. */
+export type LedgerStress = Schemas['LedgerStress'];
+export type LedgerStressHolding = Schemas['LedgerStressHolding'];
+export type LedgerStandIn = Schemas['LedgerStandInIn'];
+/** The shock in percent (undefined: not shocked), and the period's days. */
+export interface StressAsked {
+  spy_pct?: number | undefined;
+  usd_pct?: number | undefined;
+  together: boolean;
+  start?: string | undefined;
+  end?: string | undefined;
+}
+
+export const useLedgerStress = (asked: StressAsked) => {
+  const params = new URLSearchParams();
+  for (const [k, v] of Object.entries(asked)) if (v !== undefined) params.set(k, String(v));
+  const query = params.toString();
+  return useQuery({
+    queryKey: [...LEDGER_KEY, 'stress', query],
+    queryFn: get(`/stress?${query}`, (b) => checked(b, 'episodes', 'stress') as LedgerStress),
+    placeholderData: keepPreviousData,
+  });
+};
+
+/** What stands for a holding before it had prices; null: back to the suggestion. */
+export const useSaveStandIn = () =>
+  useLedgerMutation(({ symbol, body }: { symbol: string; body: LedgerStandIn | null }) => {
+    const path = `/ledger/stand-ins/${encodeURIComponent(symbol)}`;
+    return body === null ? apiDelete(path) : apiPut(path, body, () => undefined);
+  });
+
 /* RM4 (ADR 0228): the ledger's health, and the daily check run now. */
 export type LedgerIssue = Schemas['LedgerIssue'];
 export type LedgerUsAssets = Schemas['LedgerUsAssets'];

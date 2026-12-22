@@ -5144,6 +5144,51 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/ledger/stress": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Portfolio Stress
+         * @description Today's holdings through past episodes (and a period from ``start`` to ``end``), a month's
+         *     shock of SPY, the dollar or both, and the hedge of least variance.
+         */
+        get: operations["portfolio_stress_api_ledger_stress_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/ledger/stand-ins/{symbol}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Save Stand In
+         * @description What stands for a holding before it had prices, instead of the suggestion.
+         */
+        put: operations["save_stand_in_api_ledger_stand_ins__symbol__put"];
+        post?: never;
+        /**
+         * Delete Stand In
+         * @description Back to the suggestion.
+         */
+        delete: operations["delete_stand_in_api_ledger_stand_ins__symbol__delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/ledger/year-end": {
         parameters: {
             query?: never;
@@ -17447,8 +17492,36 @@ export interface components {
             /** Received */
             received: number;
         };
+        /** LedgerEpisode */
+        LedgerEpisode: {
+            /** Id */
+            id: string;
+            /** Name */
+            name: string;
+            /**
+             * Start
+             * Format: date
+             */
+            start: string;
+            /**
+             * End
+             * Format: date
+             */
+            end: string;
+            /** @description Null: under half of the securities have prices then */
+            played: components["schemas"]["LedgerPlayed"] | null;
+        };
         /** LedgerExcluded */
         LedgerExcluded: {
+            /** Name */
+            name: string;
+            /** Value */
+            value: number;
+            /** Reason */
+            reason: string;
+        };
+        /** LedgerExcludedHolding */
+        LedgerExcludedHolding: {
             /** Name */
             name: string;
             /** Value */
@@ -17596,6 +17669,39 @@ export interface components {
              * @description The last session the daily check read
              */
             checked: string | null;
+        };
+        /**
+         * LedgerHedge
+         * @description Yearly volatility in shekels by the share of the dollars hedged.
+         */
+        LedgerHedge: {
+            /** Name */
+            name: string;
+            /** Value */
+            value: number;
+            /**
+             * Dollars
+             * @description The share that carries the dollar's move
+             */
+            dollars: number;
+            /** None */
+            none: number;
+            /** Full */
+            full: number;
+            /**
+             * Ratio
+             * @description The least-variance share, not cut to 0 to 1
+             */
+            ratio: number;
+            /** Best */
+            best: number;
+            /** Least */
+            least: number;
+            /**
+             * Dollar Share
+             * @description The dollar's part of the variance
+             */
+            dollar_share: number;
         };
         /** LedgerHolding */
         LedgerHolding: {
@@ -18031,6 +18137,31 @@ export interface components {
             /** Loss */
             loss: number;
         };
+        /**
+         * LedgerPathPart
+         * @description Whose prices a holding's path takes, and when.
+         */
+        LedgerPathPart: {
+            /** Symbol */
+            symbol: string;
+            /**
+             * How
+             * @description Null: the holding's own
+             */
+            how: ("asis" | "hedged" | "beta") | null;
+            /** Beta */
+            beta: number | null;
+            /**
+             * First
+             * Format: date
+             */
+            first: string;
+            /**
+             * Last
+             * Format: date
+             */
+            last: string;
+        };
         /** LedgerPerformance */
         LedgerPerformance: {
             /**
@@ -18222,6 +18353,41 @@ export interface components {
             tax: number;
             /** Reason */
             reason: string;
+        };
+        /** LedgerPlayed */
+        LedgerPlayed: {
+            /**
+             * Covered
+             * @description Shekels measured: the fractions are of it
+             */
+            covered: number;
+            /**
+             * Change
+             * @description At the window's end
+             */
+            change: number;
+            /**
+             * Low
+             * @description The deepest fall from the highest value before it
+             */
+            low: number;
+            /**
+             * Low Day
+             * Format: date
+             */
+            low_day: string;
+            /**
+             * Stood In
+             * @description Shekels that leaned on a stand-in
+             */
+            stood_in: number;
+            /** Lines */
+            lines: components["schemas"]["LedgerStressLine"][];
+            /**
+             * Missing
+             * @description Held today, with no price then
+             */
+            missing: string[];
         };
         /** LedgerPreview */
         LedgerPreview: {
@@ -18544,6 +18710,28 @@ export interface components {
              */
             checked: boolean;
         };
+        /**
+         * LedgerShock
+         * @description A month: fractions of the shekels measured.
+         */
+        LedgerShock: {
+            /** Covered */
+            covered: number;
+            /**
+             * Spy
+             * @description As shocked, or as it follows the dollar
+             */
+            spy: number;
+            /**
+             * Dollar
+             * @description As shocked, or as it follows SPY
+             */
+            dollar: number;
+            /** Change */
+            change: number;
+            /** Lines */
+            lines: components["schemas"]["LedgerStressLine"][];
+        };
         /** LedgerSplit */
         LedgerSplit: {
             /** Account Id */
@@ -18574,6 +18762,17 @@ export interface components {
             proposals: components["schemas"]["LedgerSplit"][];
             /** Warnings */
             warnings: string[];
+        };
+        /** LedgerStandInIn */
+        LedgerStandInIn: {
+            /** Symbol */
+            symbol: string;
+            /**
+             * How
+             * @description asis: its own moves, with the dollar's; hedged: with no dollar in them; beta: at the holding's beta to it
+             * @enum {string}
+             */
+            how: "asis" | "hedged" | "beta";
         };
         /**
          * LedgerStart
@@ -18616,6 +18815,72 @@ export interface components {
              * @enum {string}
              */
             currency: "ILS" | "USD";
+        };
+        /** LedgerStress */
+        LedgerStress: {
+            /** Total */
+            total: number;
+            /**
+             * Starts
+             * @description From here an episode can be computed
+             */
+            starts: string | null;
+            /** Episodes */
+            episodes: components["schemas"]["LedgerEpisode"][];
+            period: components["schemas"]["LedgerEpisode"] | null;
+            shock: components["schemas"]["LedgerShock"] | null;
+            /** @description The same by SPY's worst fifth of months; when SPY is shocked down */
+            worst: components["schemas"]["LedgerShock"] | null;
+            hedge: components["schemas"]["LedgerHedge"] | null;
+            /** Hedges */
+            hedges: components["schemas"]["LedgerHedge"][];
+            /**
+             * Months
+             * @description The overlapping months the hedge is read from
+             */
+            months: number;
+            /** Holdings */
+            holdings: components["schemas"]["LedgerStressHolding"][];
+            /** Excluded */
+            excluded: components["schemas"]["LedgerExcludedHolding"][];
+            /** Warnings */
+            warnings: string[];
+        };
+        /** LedgerStressHolding */
+        LedgerStressHolding: {
+            /** Symbol */
+            symbol: string;
+            /** Name */
+            name: string | null;
+            /** Value */
+            value: number;
+            /**
+             * Currency
+             * @enum {string}
+             */
+            currency: "ILS" | "USD";
+            /**
+             * Parts
+             * @description The latest first; none: left out
+             */
+            parts: components["schemas"]["LedgerPathPart"][];
+            /** @description The user's stand-in */
+            chosen: components["schemas"]["LedgerStandInIn"] | null;
+            suggested: components["schemas"]["LedgerStandInIn"] | null;
+        };
+        /** LedgerStressLine */
+        LedgerStressLine: {
+            /** Name */
+            name: string;
+            /** Value */
+            value: number;
+            /** Change */
+            change: number;
+            /**
+             * Stand Ins
+             * @description What stood for it in the window
+             */
+            stand_ins: components["schemas"]["LedgerPathPart"][];
         };
         /** LedgerTargetsIn */
         LedgerTargetsIn: {
@@ -44571,6 +44836,104 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["LedgerIfSold"];
+                };
+            };
+        };
+    };
+    portfolio_stress_api_ledger_stress_get: {
+        parameters: {
+            query?: {
+                spy_pct?: number | null;
+                usd_pct?: number | null;
+                /** @description The factor not shocked follows the other */
+                together?: boolean;
+                start?: string | null;
+                end?: string | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LedgerStress"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    save_stand_in_api_ledger_stand_ins__symbol__put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                symbol: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["LedgerStandInIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    delete_stand_in_api_ledger_stand_ins__symbol__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                symbol: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
                 };
             };
         };

@@ -1,76 +1,27 @@
-import { useQuery } from '@tanstack/react-query';
-import { useState } from 'react';
-
 import { errorText } from '../api/client.ts';
 import { useLedgerIfSold, useLedgerPerformance } from '../api/ledger.ts';
-import { runHome, taxPresets } from '../api/planner.ts';
-import { fetchScenario, fetchScenarios } from '../api/scenarios.ts';
 import { EquityChart } from '../components/EquityChart.tsx';
-import shell from '../components/ModalShell.module.css';
 import { useDisplayTimeZone } from '../components/useDisplayTimeZone.ts';
 import planner from '../planner/Planner.module.css';
-import { parseScenarioState } from '../planner/scenarioState.ts';
-import { resolveTaxes, toHomeRequest, usePlannerHomeStore } from '../store/plannerHomeStore.ts';
-import { usePlannerStore } from '../store/plannerStore.ts';
+import { ApartmentSelect } from './ApartmentSelect.tsx';
 import { money, netWorth } from './ledgerView.ts';
 import { NotComputed } from './NotComputed.tsx';
 import styles from './Portfolio.module.css';
+import { NO_APARTMENT, useApartment } from './useApartment.ts';
 import { useTaxKey } from './useTaxKey.ts';
 
 const ils = (v: number | null | undefined) => money(v, 'ILS');
-/** No apartment, the Planner's Home tab as it stands, or a saved scenario by its name. */
-const NONE = '';
-const HOME_TAB = 'home:';
-
-/** The apartment's request of a choice, or null for none (or a scenario without one). */
-async function homeRequest(choice: string) {
-  const presets = await taxPresets();
-  if (choice === HOME_TAB) {
-    const { home, saved } = usePlannerHomeStore.getState();
-    const taxes = resolveTaxes(home, saved, presets);
-    return taxes && toHomeRequest(home, usePlannerStore.getState().form.inflation, taxes);
-  }
-  const state = parseScenarioState((await fetchScenario(choice)).state);
-  const slot = state.contents.a.home ? 'a' : state.contents.b.home ? 'b' : null;
-  if (slot === null) return null;
-  // A saved table travels in the scenario as an edit of it: no saved tables are needed.
-  const taxes = resolveTaxes(state.home[slot], { purchase: {}, betterment: {} }, presets);
-  return taxes && toHomeRequest(state.home[slot], state.market[slot].inflation, taxes);
-}
-
 /**
  * Net worth (XY16, answer 8): every real account's value in shekels, and with an apartment
  * picked, its value less the mortgage's balance as the Planner simulates it (a Planner
  * scenario's, or the Home tab's as it stands); and what stays if all were sold today (RM1).
  */
 export function NetWorthTab() {
-  const [picked, setChoice] = useState<string | null>(null);
   const zone = useDisplayTimeZone();
   const portfolio = useLedgerPerformance(null, 'ILS', '');
-  const scenarios = useQuery({ queryKey: ['planner', 'scenarios'], queryFn: fetchScenarios });
-  // At first the newest saved scenario's apartment, none without one.
-  const choice = picked ?? scenarios.data?.[0]?.name ?? NONE;
-  const homeForm = usePlannerHomeStore((s) => s.home);
-  const inflation = usePlannerStore((s) => s.form.inflation);
-  const home = useQuery({
-    // What the run reads: the Home tab's inputs, or the scenario's revision.
-    queryKey: [
-      'ledger',
-      'net-worth',
-      choice,
-      choice === HOME_TAB
-        ? [homeForm, inflation]
-        : scenarios.data?.find((s) => s.name === choice)?.revision,
-    ],
-    queryFn: async () => {
-      const request = await homeRequest(choice);
-      return request === null ? null : runHome(request);
-    },
-    enabled: choice !== NONE,
-  });
+  const { choice, setChoice, scenarios, home, path } = useApartment();
   const days = portfolio.data?.days ?? [];
   const value = portfolio.data?.value ?? [];
-  const path = choice === NONE ? [] : (home.data?.path ?? []);
   const total = netWorth(days, value, path);
   const last = path.filter((p) => p.date <= (days.at(-1) ?? '')).at(-1);
   const sold = useLedgerIfSold(useTaxKey());
@@ -78,28 +29,11 @@ export function NetWorthTab() {
   return (
     <div aria-label="Net worth">
       <div className={styles.bar}>
-        <label className={styles.field}>
-          Apartment
-          <select
-            className={shell.input}
-            value={choice}
-            onChange={(e) => {
-              setChoice(e.target.value);
-            }}
-          >
-            <option value={NONE}>None</option>
-            <option value={HOME_TAB}>The Planner’s Home tab</option>
-            {(scenarios.data ?? []).map((s) => (
-              <option key={s.name} value={s.name}>
-                Scenario: {s.name}
-              </option>
-            ))}
-          </select>
-        </label>
+        <ApartmentSelect choice={choice} onChange={setChoice} scenarios={scenarios} />
       </div>
       <p className={styles.note}>
         Every real account in shekels (a Model portfolio is never in it).{' '}
-        {choice === NONE
+        {choice === NO_APARTMENT
           ? 'Pick a Planner scenario (or save one) to add its apartment, less the mortgage’s balance.'
           : 'The apartment’s value and the mortgage’s balance are the Planner’s simulation of it: none before its purchase, held at its last month after its end.'}
       </p>

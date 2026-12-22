@@ -5,10 +5,13 @@ import type {
   LedgerHolding,
   LedgerKind,
   LedgerPreview,
+  LedgerStandIn,
+  LedgerStressHolding,
   LedgerTaxPapers,
   LedgerTransactionIn,
   MappedField,
 } from '../api/ledger.ts';
+import { formatDay } from '../components/calendar.ts';
 import type { CsvTable } from '../components/csv.ts';
 import { format, plural } from '../components/formatNumber.ts';
 
@@ -21,6 +24,19 @@ export const holdingId = (h: { account_id: number; symbol: string }) =>
 /** How near a sale a loss is bought back (Settings › Tax, RM2). */
 export const nearSale = (days: number) =>
   days === 0 ? 'on the day of the sale' : `within ${plural(days, 'day')} of the sale`;
+
+/** How a stand-in's moves are used (RM5). */
+export const STAND_IN_HOWS: Record<LedgerStandIn['how'], string> = {
+  asis: 'As it is, with its currency',
+  hedged: 'With its currency hedged',
+  beta: 'At the holding’s beta to it',
+};
+
+/** Whose prices stood for a holding, how, and until when. */
+export const partText = ({ symbol, how, beta, last }: LedgerStressHolding['parts'][number]) =>
+  `${symbol}${beta === null ? '' : ` at a beta of ${format(beta, 'stat')}`}${
+    how === 'hedged' ? ', hedged' : ''
+  }, to ${formatDay(last)}`;
 
 /** A half-year's months (RM3). */
 export const halfText = (half: 1 | 2) => (half === 1 ? 'January–June' : 'July–December');

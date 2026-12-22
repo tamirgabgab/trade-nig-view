@@ -13,7 +13,6 @@ from dataclasses import asdict
 from datetime import date
 from typing import cast
 
-import numpy as np
 from fastapi import APIRouter, Request
 from pydantic import BaseModel, Field
 
@@ -155,16 +154,11 @@ def _limits(s: PortfolioSettings) -> dict[GuardRule, tuple[float, float]]:
 
 
 def _risk(today: Today, settings: AppSettings) -> rk.PortfolioRisk:
-    fx = today.market.fx
-    fx_prices = None
-    if fx is not None and len(fx.days):
-        days = (fx.days + EPOCH.toordinal()).astype(np.int64)
-        fx_prices = perf.Prices(days, fx.values, fx.values, "ILS")
     q = settings.quant
     return rk.risk(
         today.lines,
         today.market.price_of,
-        fx_prices,
+        today.market.dollar(),
         settings.portfolio.var_level_pct / 100,
         q.cov_window,
         q.cov_estimator,

@@ -50,6 +50,7 @@ from app.storage.ledger import SCHEMA_V8 as LEDGER_SCHEMA_V8
 from app.storage.ledger import SCHEMA_V10 as LEDGER_SCHEMA_V10
 from app.storage.ledger import SCHEMA_V12 as LEDGER_SCHEMA_V12
 from app.storage.ledger import SCHEMA_V13 as LEDGER_SCHEMA_V13
+from app.storage.ledger import SCHEMA_V14 as LEDGER_SCHEMA_V14
 
 logger = logging.getLogger(__name__)
 
@@ -131,6 +132,13 @@ def _v13_ledger_guard(conn: sqlite3.Connection) -> None:
         conn.execute(statement)
 
 
+def _v14_ledger_stand_ins(conn: sqlite3.Connection) -> None:
+    """RM5 (ADR 0229): what the user picked to stand for a holding before it had prices
+    (``app.storage.ledger``)."""
+    for statement in LEDGER_SCHEMA_V14:
+        conn.execute(statement)
+
+
 MIGRATIONS: tuple[Migration, ...] = (
     _v2_chat_conversations,
     _v3_symbol_notes,
@@ -144,6 +152,7 @@ MIGRATIONS: tuple[Migration, ...] = (
     _v11_gates_and_hold,
     _v12_ledger_advances,
     _v13_ledger_guard,
+    _v14_ledger_stand_ins,
 )
 VERSION = 1 + len(MIGRATIONS)
 #: How long a start waits for another process's migration (or write) before it gives up.

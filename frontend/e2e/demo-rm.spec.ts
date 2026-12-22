@@ -621,3 +621,132 @@ test('the guard: rules that speak once, US assets and the ledger’s health (RM4
     await page.request.delete('/api/inbox');
   }
 });
+
+test('stress: past episodes, shocks, stand-ins and hedging the dollar (RM5)', async ({ page }) => {
+  await freshStart(page);
+  await clearLedger(page);
+  const made = await page.request.post('/api/ledger/accounts', {
+    data: { name: 'Main', currency: 'ILS', kind: 'brokerage' },
+  });
+  const account_id = ((await made.json()) as { id: number }).id;
+  const usd = { currency: 'USD', day: '2026-01-05' };
+  const ils = { currency: 'ILS', day: '2026-01-05' };
+  for (const row of [
+    { kind: 'deposit', ...usd, amount: 60_000 },
+    { kind: 'buy', ...usd, symbol: 'SPY', units: 100, price: 300 },
+    { kind: 'buy', ...usd, symbol: 'AAPL', units: 500, price: 20 },
+    { kind: 'deposit', ...ils, amount: 50_000 },
+    { kind: 'buy', ...ils, symbol: 'TEVA.TA', units: 500, price: 30 },
+  ]) {
+    const saved = await page.request.post('/api/ledger/transactions', {
+      data: { account_id, ...row },
+    });
+    expect(saved.ok()).toBe(true);
+  }
+  try {
+    await page.reload();
+    await openTab(page, 'Portfolio');
+    const region = page.getByRole('region', { name: 'Portfolio', exact: true });
+    const episodes = region.getByRole('table', { name: 'Past episodes' });
+    const month = region.getByRole('table', { name: 'The month' });
+    const row = (name: string) => month.getByRole('row', { name: new RegExp(`^${name}`) });
+
+    await demoStep(
+      page,
+      '1817',
+      'What 2022 would do to today’s holdings, in shekels, and which of them leaned on a stand-in',
+      async () => {
+        await region.getByRole('tab', { name: 'Stress' }).click();
+        await expect(episodes.getByRole('row', { name: /^1973-74/ })).toContainText('Not computed');
+        const crisis = episodes.getByRole('row', { name: /^2022/ });
+        await expect(crisis).toContainText(/%.*₪.*%/);
+        await crisis.getByRole('button', { name: /^Each holding in/ }).click();
+        const holdings = region.getByRole('table', { name: /^Holdings in 2022/ });
+        // Its prices start in April 2022.
+        await expect(holdings.getByRole('row', { name: /^TEVA\.TA/ })).toContainText(
+          /SPY at a beta of/,
+        );
+        await expect(holdings.getByRole('row', { name: /^AAPL/ })).toContainText('—');
+      },
+    );
+
+    await demoStep(page, '1818', 'A period of your own, by two dates', async () => {
+      await region.getByRole('textbox', { name: 'Your period from' }).fill('01/01/2024');
+      await page.keyboard.press('Enter');
+      await region.getByRole('textbox', { name: 'Your period to' }).fill('30/06/2024');
+      await page.keyboard.press('Enter');
+      await expect(episodes.getByRole('row', { name: /^Your period/ })).toContainText('₪');
+    });
+
+    await demoStep(
+      page,
+      '1819',
+      'SPY falls 20% in a month: the dollar follows as it did, or stays with the switch off',
+      async () => {
+        const all = row('All months');
+        await all.scrollIntoViewIfNeeded();
+        await expect(all).toContainText('−20.00%');
+        await expect(row('SPY’s worst fifth of months')).toContainText('−20.00%');
+        await region.getByRole('checkbox', { name: /follows the other/ }).uncheck();
+        await expect(all).toContainText(/−20\.00%0\.00%/);
+        await region.getByRole('spinbutton', { name: 'Dollar moves' }).fill('-10');
+        await expect(all).toContainText(/−20\.00%−10\.00%/);
+        const spy = region
+          .getByRole('table', { name: 'Each holding in the month' })
+          .getByRole('row', { name: /^SPY/ });
+        await expect(spy).toContainText('−28.00%'); // 0.8 × 0.9 − 1
+      },
+    );
+
+    await demoStep(
+      page,
+      '1820',
+      'Net worth after each of them, with the Planner’s apartment 10% lower',
+      async () => {
+        await region
+          .getByRole('combobox', { name: 'Apartment' })
+          .selectOption({ label: 'The Planner’s Home tab' });
+        const after = region.getByRole('table', { name: 'Net worth after' });
+        await expect(after.getByRole('row', { name: /^Today/ })).toContainText('₪');
+        await region.getByRole('spinbutton', { name: 'Apartment’s change' }).fill('-10');
+        await after.scrollIntoViewIfNeeded();
+        await expect(after.getByRole('row', { name: /^The shocked month/ })).toContainText('−');
+      },
+    );
+
+    await demoStep(
+      page,
+      '1821',
+      'Hedging the dollar: the volatility without it, and the hedge that makes it least',
+      async () => {
+        const hedging = region.getByRole('table', { name: 'Hedging the dollar' });
+        await hedging.scrollIntoViewIfNeeded();
+        await expect(hedging.getByRole('row', { name: /^The portfolio/ })).toContainText('%');
+        await expect(hedging.getByRole('row', { name: /^TEVA/ })).toHaveCount(0);
+      },
+    );
+
+    await demoStep(
+      page,
+      '1822',
+      'Another security stands for TEVA.TA, then the suggestion again',
+      async () => {
+        const teva = region
+          .getByRole('table', { name: 'Stand-ins' })
+          .getByRole('row', { name: /^TEVA\.TA/ });
+        await expect(teva).toContainText('Suggested');
+        await teva.getByRole('button', { name: /^Change the stand-in/ }).click();
+        const dialog = page.getByRole('dialog', { name: 'Stand-in of TEVA.TA' });
+        await dialog.getByRole('textbox', { name: 'Security' }).fill('AAPL');
+        await dialog.getByRole('combobox', { name: 'How it is used' }).selectOption('hedged');
+        await dialog.getByRole('button', { name: 'Save stand-in' }).click();
+        await expect(teva).toContainText(/AAPL, hedged, to .*You/);
+        await teva.getByRole('button', { name: /^Change the stand-in/ }).click();
+        await dialog.getByRole('button', { name: 'Use the suggestion' }).click();
+        await expect(teva).toContainText('Suggested');
+      },
+    );
+  } finally {
+    await clearLedger(page); // the e2e backend is shared
+  }
+});
