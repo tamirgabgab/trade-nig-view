@@ -289,6 +289,9 @@ class Settled:
     carried: float
     #: The loss from earlier years this one used.
     used: float
+    #: The year's loss that nothing used, carried on or not: a year closed before its end (a plan
+    #: handed to Withdraw) still sets it against the rest of its gains.
+    left: float = 0.0
 
 
 def settle(
@@ -330,6 +333,7 @@ def settle(
     carried = carried if rules.carry else 0.0
     if net >= 0.0:
         used = min(carried, net)
-        return Settled(net - used, offset, refund, carried - used, used)
+        return Settled(net - used, offset, refund, carried - used, used, carried - used)
     rest = after(-net, abroad_only=False) if rules.dividends else -net
-    return Settled(0.0, offset, refund, carried + rest if rules.carry else 0.0, 0.0)
+    left = carried + rest
+    return Settled(0.0, offset, refund, left if rules.carry else 0.0, 0.0, left)

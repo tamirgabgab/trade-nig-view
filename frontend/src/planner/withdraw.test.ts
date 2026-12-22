@@ -18,6 +18,7 @@ import {
   WITHDRAW_RESULT,
 } from '../test/plannerWithdrawBody.ts';
 import type { WithdrawResult } from '../api/planner.ts';
+import { LOSS_MODES } from '../store/taxSettings.ts';
 
 const ASSET = { symbol: 'SPY', weight: 100, currency: 'USD' as const, dividendYield: 0 };
 
@@ -65,6 +66,7 @@ describe('toWithdraw', () => {
         timing: 'end',
         rebalance: false,
         shield: false,
+        losses: LOSS_MODES.law,
       },
     });
     // A Market tab with no ticker is still a request: an assumed return does not read the mix.

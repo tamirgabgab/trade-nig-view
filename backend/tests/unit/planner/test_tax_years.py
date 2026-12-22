@@ -442,6 +442,25 @@ def test_a_years_loss_returns_that_years_dividend_tax_and_carries_the_rest() -> 
     assert heavy.years[0].refund == 0.0
 
 
+def test_a_loss_not_carried_on_is_still_handed_over_for_the_rest_of_its_year() -> None:
+    """RM0: the plan ends in September; the withdrawals of the same year may still use the loss."""
+    data = _steps([(START, 100.0), (date(2020, 6, 1), 50.0)])
+    end = date(2020, 9, 30)
+
+    def left(rules: LossRules) -> tuple[float, float]:
+        result = run_market(
+            [data], [Deposit(START, 10_000.0)], end, fees=Fees(management=0.5),
+            taxes=replace(YEARLY, losses=rules), cpi=FLAT_CPI,
+        )  # fmt: skip
+        assert result.handover is not None
+        return result.handover.carried, result.years[-1].carried
+
+    law, _ = left(LAW)
+    assert law > 0
+    assert left(replace(LAW, carry=False)) == (pytest.approx(law), 0.0)
+    assert left(replace(LAW, set_off=False)) == (0.0, 0.0)
+
+
 def test_the_tax_withheld_abroad_is_credited_up_to_israels() -> None:
     data = _steps([(START, 100.0)], dividends=[date(2020, 3, 2), date(2021, 3, 1)])
     for withheld, israeli in ((0.1, 0.15), (0.3, 0.0)):

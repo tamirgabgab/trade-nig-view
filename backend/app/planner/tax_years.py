@@ -117,6 +117,7 @@ class _Account:
         self.dividends = np.zeros(assets)  # this year's, gross
         self.lost = dividend_lost
         self.carried = 0.0
+        self.left = 0.0  # the last closed year's unused loss, carried on or not
         self.year = _Year()
 
     def copy(self) -> _Account:
@@ -366,7 +367,7 @@ def run_yearly(  # noqa: PLR0912, PLR0915 - the account's months, in order; the 
             carried=settled.carried,
             unpaid=max(unpaid, 0.0),
         )
-        acc.carried = settled.carried
+        acc.carried, acc.left = settled.carried, settled.left
         acc.dividends = np.zeros(assets)
         acc.year = _Year(commissions=acc.year.commissions)
         return row
@@ -460,7 +461,7 @@ def run_yearly(  # noqa: PLR0912, PLR0915 - the account's months, in order; the 
             for column in range(lots)
         ],
         value=float(kept_value.sum()),
-        carried=kept.carried,
+        carried=kept.left,
     )
 
     # The Market tab's answer: everything sold on the end day.

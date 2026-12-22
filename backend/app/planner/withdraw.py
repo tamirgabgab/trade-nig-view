@@ -547,7 +547,8 @@ def sample_days(
 def forgotten(dates: Sequence[date], rules: LossRules) -> frozenset[int]:
     """The months ``1..`` of ``dates`` (0 is the first day) whose sale starts with no carried
     loss by the rules of Settings > Tax: none by the law, the first of each tax year when a loss
-    is not carried on, every one when no loss counts."""
+    is not carried on, every one when no loss counts (a month's own sales are still one net gain:
+    the lots are sold as one). ``dates`` are the entered plan's, on a window of history too."""
     return frozenset(
         k
         for k in range(1, len(dates))

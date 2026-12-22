@@ -36,11 +36,15 @@ currency and the exchange both say "abroad" and the law says Israeli (section 89
   used. A plan taxed once at the end has no years, and does not change.
 - **Withdrawals** sell a month at a time and have no year to close: a month's loss is kept for the months after it.
   With `carry` off that loss is dropped at each new year, with `set_off` off before every sale (`withdraw.forgotten`),
-  and the result says so. The other three switches touch dividends and years, which the monthly engine does not have.
+  and the result says so. A month's own sales stay one net gain, also with `set_off` off: the lots are sold as one. The
+  years are the entered plan's, on a window of history too. A plan handed over inside a year brings that year's unused
+  loss with it even when none is carried on, since the year is not over. The other three switches touch dividends and
+  years, which the monthly engine does not have.
 - **The tax shield** of a plan taxed every year is worth the loss left to carry: with none carried it adds nothing, and
   the result says that instead.
 - **An issuer, not a listing.** `app.data.issuers.Issuer` is a kind (share or fund) and a country (IL, US, other). The
-  universe suggests it by currency and type; a dollar ticker with a `.TA` twin in the universe is Israeli. The Planner
+  universe suggests it by currency and type; a dollar ticker whose `.TA` twin is known under a like name is
+  Israeli. The Planner
   uses the suggestion and says so: it does not read the ledger's table, which is the user's own. The user's
   word on a security is kept in `ledger_securities` (schema version 10); until then the row is **Not checked** and the
   suggestion counts. The table lists every security ever traded, since one sold whole stands behind an earlier year.

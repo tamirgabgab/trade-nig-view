@@ -41,12 +41,13 @@ describe('Settings › Tax: a year’s losses (RM0)', () => {
     );
   });
 
-  it('a plan taxed every year is sent with the rules of Settings, a plan taxed once without', () => {
+  it('a plan is sent with the rules of Settings, whenever it is taxed', () => {
     const planner = useSettingsStore.getState().planner;
     useSettingsStore.getState().set({ planner: { ...planner, losses: LOSS_MODES.strict } });
     const taxes = { ...DEFAULT_FORM.taxes, timing: 'yearly' as const };
     expect(toRequest({ ...DEFAULT_FORM, taxes }).taxes.losses).toEqual(LOSS_MODES.strict);
-    expect(toRequest(DEFAULT_FORM).taxes).not.toHaveProperty('losses');
+    // Withdraw follows them for a plan taxed once too.
+    expect(toRequest(DEFAULT_FORM).taxes.losses).toEqual(LOSS_MODES.strict);
     useSettingsStore.getState().set({ planner });
   });
 });

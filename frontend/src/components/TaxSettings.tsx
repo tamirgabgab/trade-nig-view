@@ -128,9 +128,9 @@ export function TaxSettings() {
           </label>
         ))}
         <p className={styles.hint}>
-          Portfolio › Income &amp; tax counts by these at once, and the Planner in the next run of a
-          plan taxed every year. Without “Set losses against gains”, the rebalancing plan’s tax
-          counts no loss either. An estimate, not tax advice.
+          Portfolio › Income &amp; tax counts by these at once, and the Planner in its next run: a
+          plan taxed every year, and Withdraw. Without “Set losses against gains”, the rebalancing
+          plan’s tax counts no loss either. An estimate, not tax advice.
         </p>
       </fieldset>
     </>

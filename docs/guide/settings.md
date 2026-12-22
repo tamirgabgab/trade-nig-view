@@ -607,8 +607,8 @@ next run. Everything here is an estimate, not tax advice.
   Changing one makes the mix **Custom**; a rule that depends on another is grey while that one is off.
 - **What they reach:** the tax by year of the real portfolio and of a Planner plan taxed every year (its result says
   which rules it used). Where no year is closed: the rebalancing plan's tax counts no loss when **Set losses against
-  gains** is off; Withdraw then forgets a month's loss before the next sale, and at each new year when **Carry the
-  rest to later years** is off; a plan taxed once at the end does not change. The rules and their arithmetic:
+  gains** is off; Withdraw then forgets a month's loss before the next month's sale (the sales of one month still
+  count as one), and at each new year when **Carry the rest to later years** is off; a plan taxed once at the end does not change. The rules and their arithmetic:
   [Tax by year](learn:tax-years).
 
 ## Agents

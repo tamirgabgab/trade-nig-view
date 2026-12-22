@@ -18,6 +18,7 @@ import {
 import { MARKET_DATA_DEFAULTS } from './dataSettings.ts';
 import { DEFAULT_WORLDS } from '../planner/worlds.ts';
 import { useSettingsStore } from './settingsStore.ts';
+import { LOSS_MODES } from './taxSettings.ts';
 
 describe('toRequest', () => {
   it('maps the form to the API body, in the API’s units', () => {
@@ -85,6 +86,7 @@ describe('toRequest', () => {
       timing: 'end',
       rebalance: false,
       shield: true,
+      losses: LOSS_MODES.law,
     });
     const yearly = toRequest({ ...DEFAULT_FORM, taxes: { ...taxes, timing: 'yearly' } });
     expect(yearly.taxes).toMatchObject({ timing: 'yearly', rebalance: true });

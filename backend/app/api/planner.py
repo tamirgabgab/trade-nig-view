@@ -754,8 +754,8 @@ def tax_notes(body: MarketOptionIn) -> list[str]:
         )
         if losses.set_off and losses.foreign_first:
             notes.append(
-                "A dollar asset counts as from abroad, unless its ticker is known in Tel Aviv too "
-                "(an Israeli company)"
+                "A dollar asset counts as from abroad, unless the same company is known in Tel "
+                "Aviv too (an Israeli company)"
             )
     if t.base is TaxBase.LAW:
         notes.append(

@@ -381,11 +381,16 @@ test('a security is set by its row, a change on top of the last, and Confirm all
     within(table).getByRole('combobox', { name: "Issuer's country of CHKP" }),
     'Israel',
   );
-  // Before the page has read the first change back: it is not undone.
+  // Before the page has read the first change back: no later change undoes it, another row's too.
   await userEvent.selectOptions(
     within(table).getByRole('combobox', { name: 'Kind of CHKP' }),
     'Fund or ETF',
   );
+  await userEvent.selectOptions(
+    within(table).getByRole('combobox', { name: 'Kind of SPY' }),
+    'Share',
+  );
+  expect(sent.filter((r) => r.path === '/api/ledger/securities')).toHaveLength(1); // one at a time
   answer();
   const confirm = screen.getByRole('button', { name: 'Confirm all' });
   await waitFor(() => {
@@ -396,6 +401,7 @@ test('a security is set by its row, a change on top of the last, and Confirm all
     expect(sent.filter((r) => r.path === '/api/ledger/securities').map((r) => r.body)).toEqual([
       { CHKP: { kind: 'share', country: 'IL' } },
       { CHKP: { kind: 'fund', country: 'IL' } },
+      { CHKP: { kind: 'fund', country: 'IL' }, SPY: { kind: 'share', country: 'US' } },
       { CHKP: { kind: 'fund', country: 'IL' }, KSM: { kind: 'fund', country: 'IL' } },
     ]);
   });

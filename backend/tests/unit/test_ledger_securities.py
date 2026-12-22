@@ -50,6 +50,17 @@ def test_an_israeli_company_in_new_york_is_israeli_by_its_tel_aviv_ticker(
     assert not any(s.checked for s in got.values())
 
 
+def test_the_same_ticker_of_another_company_in_tel_aviv_is_no_twin(universe: Universe) -> None:
+    teva = universe.resolve("TEVA.TA")
+    assert teva is not None
+    names = {"TEVA": "TEVA PHARMACEUTICAL (ADR)", "MTRX": "Matrix Service"}
+    known = {s: teva.model_copy(update={"symbol": s, "name": n, "currency": "USD"})
+             for s, n in names.items()}  # fmt: skip
+    known |= {"TEVA.TA": teva, "MTRX.TA": teva.model_copy(update={"symbol": "MTRX.TA"})}
+    assert not issuer_of(known["TEVA"], known.get).abroad
+    assert issuer_of(known["MTRX"], known.get) == Issuer("share", "US")
+
+
 def test_the_users_word_wins_and_is_checked(universe: Universe) -> None:
     saved = {"CHKP": Issuer("share", "IL"), "GONE": Issuer("fund", "US")}
     got = secs.securities([_t("CHKP", "USD")], saved, universe.resolve)

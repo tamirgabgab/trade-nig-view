@@ -83,6 +83,7 @@ NEW = {
     "navigator",  # UT8: the strip under the chart
     "portfolio",  # XY14, XY15: Settings > Portfolio
     "objective",  # TY0: Settings > Planner > What counts as better
+    "losses",  # RM0: Settings > Tax
     *NEW_INDICATORS,
 }
 

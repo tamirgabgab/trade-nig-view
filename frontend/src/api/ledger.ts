@@ -89,10 +89,11 @@ export const useLedgerSplits = (enabled: boolean) =>
   });
 
 /** Every ledger mutation refreshes every ledger read (they are small). */
-function useLedgerMutation<A, R>(fn: (arg: A) => Promise<R>) {
+function useLedgerMutation<A, R>(fn: (arg: A) => Promise<R>, scope?: { id: string }) {
   const client = useQueryClient();
   return useMutation({
     mutationFn: fn,
+    ...(scope && { scope }),
     onSettled: () => client.invalidateQueries({ queryKey: LEDGER_KEY }),
   });
 }
@@ -315,8 +316,9 @@ export type LedgerIssuer = Schemas['LedgerIssuer'];
 
 /** What the user says each symbol is to the tax (RM0); the others keep what they have. */
 export const useSaveSecurities = () =>
-  useLedgerMutation((body: Record<string, LedgerIssuer>) =>
-    apiPut('/ledger/securities', body, () => undefined),
+  useLedgerMutation(
+    (body: Record<string, LedgerIssuer>) => apiPut('/ledger/securities', body, () => undefined),
+    { id: 'securities' }, // one after another, in the order of the changes
   );
 
 export const useDeleteCarriedLoss = () =>

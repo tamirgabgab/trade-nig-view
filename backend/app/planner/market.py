@@ -198,7 +198,8 @@ class TaxYear:
 class Handover:
     """An account taxed as it goes, its year closed on the end day without selling it: its lots
     (``Lot``'s contract: ``(1 - sell) * value - gain`` is a lot's cost on the end day's index),
-    its value, and the loss it carries."""
+    its value, and the loss it carries (one of the year in hand too when the rules carry none on:
+    the withdrawals drop it at the year's end)."""
 
     lots: list[Lot]
     value: float

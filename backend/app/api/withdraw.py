@@ -94,10 +94,12 @@ LAW_IN_WITHDRAW = Assumption(
 )
 #: The loss rules of Settings > Tax the monthly sales follow (RM0): the two that touch a gain.
 NO_LOSSES = Assumption(
-    "Withdrawals: a month that sold at a loss does not lower a later month's tax (Settings > Tax)"
+    "Withdrawals: a month's sales count as one, so a loss among them lowers that month's gain; it "
+    "never lowers a later month's tax (Settings > Tax)"
 )
 NO_CARRY = Assumption(
-    "Withdrawals: a loss lowers the tax of later months of its own year only (Settings > Tax)"
+    "Withdrawals: a loss lowers the tax of later months of its own year only, by the plan's own "
+    "dates, on a window of history too (Settings > Tax)"
 )
 #: A CPI published until less than this many days before the last month date covers the plan.
 MONTH_DAYS = 31

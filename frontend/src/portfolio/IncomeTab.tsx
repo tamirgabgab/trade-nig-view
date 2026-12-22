@@ -291,13 +291,13 @@ const COUNTRIES = { IL: 'Israel', US: 'United States', other: 'Another country' 
  *  confirmed or changed here. */
 function Securities({ saved }: { saved: LedgerSecurity[] }) {
   const save = useSaveSecurities();
-  // The changes sent and not read back yet: a second one is built on the first.
+  // The changes not read back yet: each save sends them all, so the last one decides for all.
   const [edits, setEdits] = useState<Record<string, LedgerIssuer>>({});
   const rows = saved.map((r) => ({ ...r, ...edits[r.symbol] }));
   const waiting = rows.filter((r) => !r.checked);
   const saveRow = ({ symbol, kind, country }: LedgerSecurity, change: Partial<LedgerIssuer>) => {
-    const next = { [symbol]: { kind, country, ...change } };
-    setEdits((all) => ({ ...all, ...next }));
+    const next = { ...edits, [symbol]: { kind, country, ...change } };
+    setEdits(next);
     save.mutate(next, {
       onSettled: () => {
         setEdits({});
