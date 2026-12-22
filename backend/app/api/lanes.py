@@ -1,4 +1,4 @@
-"""``POST /api/lanes`` - the Logic analyzer (LK9, ADR 0220): a watcher's rule, or an Expression
+"""``POST /api/lanes`` - the Logic analyzer (LK9, ADR 0221): a watcher's rule, or an Expression
 indicator's, as 0/1 lanes over the chart's bars with its firings (``app.analysis.lanes``).
 
 * **A watcher** is read as its check reads it: on its own interval, adjustment and hours, whatever

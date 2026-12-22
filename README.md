@@ -153,6 +153,9 @@ user's machine.
   the walkthroughs are E2E tests, so CI runs them too. `.\scripts\demo-day.ps1` checks, with ChartLab running, the
   demo steps that need your own data through the app's API, read only, and saves `data/demo-day.txt`: PASS, FAIL
   or SKIP by step number, never an amount, a holding or a key.
+- **The look matrix** (ER0, ADR 0220): `.\scripts\look-matrix.ps1 before` shoots every theme with every chart
+  background, and every view in Dark and Light, on the test data into `data/look-matrix/before`, to compare a change
+  to the look before and after. A selected control looks the same everywhere: filled with the accent, no frame.
 
 **Charting**
 - Candles, hollow, bars, line, area, Heikin Ashi and Baseline (a line, area or baseline of the open, high, low or
@@ -603,7 +606,7 @@ user's machine.
   conditions with their values, a gate's score and an expression's parts; a symbol opens
   the chart with the watcher's indicators; pause or mute one row (mute holds all its Telegram messages, the
   follow-up's check-ins and exit included, NT8). Closed bars only.
-- The Logic analyzer (LK9, ADR 0220): a watcher's rule, or a true/false Expression indicator, as 0/1 lanes under the
+- The Logic analyzer (LK9, ADR 0221): a watcher's rule, or a true/false Expression indicator, as 0/1 lanes under the
   chart, like a logic analyzer's signals: a lane for the rule, each group, each row and an expression's parts, aligned
   to the bars, with their values on the bar under the pointer. The firings are marked: in the log, would have fired, or
   became true and did not fire, with the reason (re-arm, cooldown, held for). From the Watch board, Alerts › Watchers

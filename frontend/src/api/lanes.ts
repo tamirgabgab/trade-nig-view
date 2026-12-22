@@ -5,7 +5,7 @@ import type { Bar } from './bars.ts';
 import { apiPost, isRecord, type Schemas } from './client.ts';
 
 /**
- * The Logic analyzer (LK9, ADR 0220), `POST /api/lanes`: a watcher's rule or an Expression
+ * The Logic analyzer (LK9, ADR 0221), `POST /api/lanes`: a watcher's rule or an Expression
  * indicator's as 0/1 lanes over the chart's bars, with its firings. The backend evaluates it (the
  * watcher's own verdicts, the board's reader); the page only lines the bars up by time.
  */

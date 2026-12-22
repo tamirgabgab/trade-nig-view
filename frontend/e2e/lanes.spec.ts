@@ -3,7 +3,7 @@ import { expect, test } from '@playwright/test';
 import { freshStart, openTab } from './fixtures.ts';
 import { GATE, LANES } from './guideWalk.ts';
 
-// LK9 (ADR 0220): a watcher's rule and an Expression indicator's as 0/1 lanes under the chart.
+// LK9 (ADR 0221): a watcher's rule and an Expression indicator's as 0/1 lanes under the chart.
 
 test('LK9: a watcher’s rule in lanes, from the Watch board and the Alerts list', async ({
   page,

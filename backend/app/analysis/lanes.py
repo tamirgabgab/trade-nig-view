@@ -1,4 +1,4 @@
-r"""The Logic analyzer (LK9, ADR 0220): a rule as 0/1 lanes on every bar, and its firings.
+r"""The Logic analyzer (LK9, ADR 0221): a rule as 0/1 lanes on every bar, and its firings.
 
 A lane is a condition of a watcher's rule, or a part of an expression, over the bars: true (1),
 false (0) or undecided (a value it reads is missing, ``-``). Nothing is judged here again:

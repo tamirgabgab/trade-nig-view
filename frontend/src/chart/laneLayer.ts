@@ -1,5 +1,5 @@
 /**
- * The Logic analyzer's lanes (LK9, ADR 0220): one waveform per condition of a rule, in a pane of
+ * The Logic analyzer's lanes (LK9, ADR 0221): one waveform per condition of a rule, in a pane of
  * their own under the chart, aligned to its bars. A block: true; a baseline: false; grey dashes in
  * the middle: undecided (a value it reads is missing); nothing: the rule has no such bar. The bar
  * still forming is faint. Under the rule's lane its firings: a full triangle is in the log, a

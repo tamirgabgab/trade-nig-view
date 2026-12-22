@@ -418,7 +418,7 @@ test('demo LK9: the logic analyzer', async ({ page }) => {
   const lane = lanes.locator('[data-lane]');
   await demoStep(
     page,
-    '1760',
+    '1763',
     'From the Watch board: a lane per condition under the chart, and why the rule did not fire',
     async () => {
       await page.keyboard.press('Alt+Shift+8');
@@ -441,7 +441,7 @@ test('demo LK9: the logic analyzer', async ({ page }) => {
   );
   await demoStep(
     page,
-    '1761',
+    '1764',
     'The same rule on MSFT, where it would have fired; on weekly bars, a button back to its own',
     async () => {
       await page.locator('tr[data-symbol="MSFT"]').click();

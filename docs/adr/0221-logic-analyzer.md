@@ -1,4 +1,4 @@
-# ADR 0220 — The Logic analyzer: a rule as 0/1 lanes under the chart, with its firings
+# ADR 0221 — The Logic analyzer: a rule as 0/1 lanes under the chart, with its firings
 
 - Status: Accepted (2026-12-22)
 - Round: LK9 (`docs/LK_PLAN.md`); extends ADR 0165 (watchers), 0166 (expressions), 0217 (gates) and 0219 (the rule as

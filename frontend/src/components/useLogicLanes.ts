@@ -87,7 +87,7 @@ export function barsRead(
 }
 
 /**
- * The Logic analyzer on a chart (LK9, ADR 0220): the active chart's, when a rule is open. A
+ * The Logic analyzer on a chart (LK9, ADR 0221): the active chart's, when a rule is open. A
  * watcher's rule follows the chart's symbol and reads its own bars; an Expression indicator's reads
  * the chart's. On another interval the lanes give way to a message and a button back. Computed over
  * all the loaded bars (`allBars`) and shown on `bars` (a replay's, up to its cursor). `loaded` is
