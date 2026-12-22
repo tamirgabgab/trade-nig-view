@@ -1,3 +1,5 @@
+import { readFile } from 'node:fs/promises';
+
 import { expect, type Locator, type Page } from '@playwright/test';
 
 /**
@@ -147,4 +149,99 @@ export async function toTrend(page: Page): Promise<void> {
   await calendar.getByRole('combobox', { name: 'Month' }).selectOption('Jul');
   await calendar.getByRole('button', { name: '17/07/2023' }).click();
   await page.mouse.move(0, 0);
+}
+
+/** The camera menu's PNG, with the chart's background under it or not (ER5). */
+async function cameraPng(page: Page, withBackground: boolean): Promise<string> {
+  const camera = page.getByRole('button', { name: 'Take a snapshot' });
+  await camera.click();
+  const option = page.getByRole('menuitemcheckbox', { name: 'With the background' });
+  if ((await option.getAttribute('aria-checked')) !== String(withBackground)) await option.click();
+  const download = page.waitForEvent('download');
+  await page.getByRole('menuitem', { name: 'Download PNG' }).click();
+  return (await readFile(await (await download).path())).toString('base64');
+}
+
+/**
+ * A snapshot with its background against the background on screen (ER5, ADR 0233), where the
+ * chart draws nothing (the PNG without the background shows the theme's colour there): the share
+ * of those pixels within 8 levels of the background alone on screen (the chart and its overlays
+ * hidden), and the same share on the background's marks only (more than 8 levels from its
+ * commonest colour, e.g. the dots), which a shift of a few pixels fails. Needs a still background.
+ */
+export async function snapshotOverBackground(
+  page: Page,
+): Promise<{ same: number; marks: number; markPixels: number }> {
+  const plain = await cameraPng(page, false);
+  const under = await cameraPng(page, true);
+  const area = page.getByTestId('chart-canvas');
+  const box = await area.boundingBox();
+  if (box === null) throw new Error('no chart');
+  // Everything in the chart's box hidden but its background (a hidden parent's child may show).
+  await page.evaluate(() => {
+    document.body.style.visibility = 'hidden';
+    const layer = document.querySelector<HTMLElement>('[data-testid="chart-backdrop"]');
+    if (layer !== null) layer.style.visibility = 'visible';
+  });
+  const shot = (await page.screenshot({ clip: box })).toString('base64');
+  await page.evaluate(() => {
+    document.body.style.visibility = '';
+    const layer = document.querySelector<HTMLElement>('[data-testid="chart-backdrop"]');
+    if (layer !== null) layer.style.visibility = '';
+  });
+  return page.evaluate(
+    async ({ plain, under, shot }) => {
+      const pixels = async (png: string) => {
+        const bitmap = await createImageBitmap(
+          await (await fetch(`data:image/png;base64,${png}`)).blob(),
+        );
+        const canvas = new OffscreenCanvas(bitmap.width, bitmap.height);
+        const context = canvas.getContext('2d');
+        if (context === null) throw new Error('no 2d context');
+        context.drawImage(bitmap, 0, 0);
+        return context.getImageData(0, 0, bitmap.width, bitmap.height);
+      };
+      const [a, b, s] = await Promise.all([pixels(plain), pixels(under), pixels(shot)]);
+      const band = a.height - s.height; // the title band on top of both PNGs
+      const rgb = (image: ImageData, x: number, y: number): number[] => {
+        const i = (y * image.width + x) * 4;
+        return [...image.data.subarray(i, i + 3)];
+      };
+      const key = ([r = 0, g = 0, b = 0]: number[]) => (r << 16) | (g << 8) | b;
+      const near = (p: number[], q: number[]) => p.every((v, c) => Math.abs(v - (q[c] ?? 0)) <= 8);
+      /** The commonest colour of `image` from row `top` (every third pixel). */
+      const commonest = (image: ImageData, top: number): number[] => {
+        const counts = new Map<number, [number, number[]]>();
+        for (let y = top; y < image.height; y += 3) {
+          for (let x = 0; x < image.width; x += 3) {
+            const colour = rgb(image, x, y);
+            const seen = counts.get(key(colour));
+            counts.set(key(colour), [(seen?.[0] ?? 0) + 1, colour]);
+          }
+        }
+        return [...counts.values()].sort((p, q) => q[0] - p[0])[0]?.[1] ?? [];
+      };
+      const theme = key(commonest(a, band));
+      const base = commonest(s, 0);
+      let blank = 0;
+      let same = 0;
+      let marks = 0;
+      let marked = 0;
+      for (let y = 0; y < s.height; y++) {
+        for (let x = 0; x < Math.min(a.width, s.width); x++) {
+          if (key(rgb(a, x, y + band)) !== theme) continue;
+          blank++;
+          const screen = rgb(s, x, y);
+          const match = near(rgb(b, x, y + band), screen);
+          if (match) same++;
+          if (!near(screen, base)) {
+            marks++;
+            if (match) marked++;
+          }
+        }
+      }
+      return { same: same / blank, marks: marked / marks, markPixels: marks };
+    },
+    { plain, under, shot },
+  );
 }

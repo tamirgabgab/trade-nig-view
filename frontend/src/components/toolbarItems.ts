@@ -1,4 +1,5 @@
 import { saveLayoutNow } from '../store/layoutSync.ts';
+import { useSnapshotStore } from '../store/snapshotStore.ts';
 import { useUiStore } from '../store/uiStore.ts';
 import type { MenuItem } from './ActionMenu.tsx';
 import { defaultChartItems } from './defaultChartActions.ts';
@@ -23,7 +24,7 @@ export const LAYOUT_STATUS: Record<string, string> = {
 };
 
 /** The snapshot menu's actions (its camera button, and the top bar's More menu, UX11). */
-export function snapshotItems(): MenuItem[] {
+export function snapshotItems(withBackdrop: boolean): MenuItem[] {
   const { requestSnapshot } = useUiStore.getState();
   return [
     {
@@ -38,6 +39,13 @@ export function snapshotItems(): MenuItem[] {
       onSelect: () => {
         requestSnapshot('download');
       },
+    },
+    {
+      label: 'With the background',
+      checked: withBackdrop,
+      keepOpen: true,
+      divider: true,
+      onSelect: useSnapshotStore.getState().toggle,
     },
   ];
 }

@@ -1,4 +1,4 @@
-import { useMemo } from 'react';
+import { useMemo, type Ref } from 'react';
 
 import { useWeeklyHistory, type Bar } from '../api/bars.ts';
 import type { ChartEngine } from '../chart/ChartEngine.ts';
@@ -27,7 +27,10 @@ export function ChartBackdrop({
   adjusted,
   zone,
   engine,
+  ref,
 }: {
+  /** The layer itself: a snapshot with its background paints it (ER5). */
+  ref?: Ref<HTMLDivElement>;
   /** The chart's background: its own (ER5) or Settings'. */
   kind: Backdrop;
   bars: readonly Bar[];
@@ -51,6 +54,7 @@ export function ChartBackdrop({
 
   return (
     <div
+      ref={ref}
       className={[styles.backdrop, PATTERNS[backdrop] ?? ''].join(' ')}
       data-testid="chart-backdrop"
       data-backdrop={backdrop}

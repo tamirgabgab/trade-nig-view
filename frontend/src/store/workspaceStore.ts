@@ -124,7 +124,8 @@ export function chartAt(slot: number): ChartSlot | null {
     : (charts[slot] ?? null);
 }
 
-/** A setting of the chart at `slot` (the chart store's for the active chart). */
+/** A setting of the chart at `slot` (the chart store's for the active chart). A null of another
+ *  chart is its own (no background of its own, ER5), not the active chart's. */
 export function useChartSetting<K extends keyof ChartSettings>(
   slot: number,
   key: K,
@@ -133,7 +134,7 @@ export function useChartSetting<K extends keyof ChartSettings>(
     s.active === slot ? undefined : s.charts[slot]?.chart[key],
   );
   const current = useChartStore((s): ChartSettings[K] => s[key]);
-  return own ?? current;
+  return own === undefined ? current : own;
 }
 
 /** The indicators of the chart at `slot` (the indicator store's for the active chart). */

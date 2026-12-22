@@ -1,3 +1,5 @@
+import { renderHook } from '@testing-library/react';
+
 import { useChartStore } from './chartStore.ts';
 import { recordHistory, useHistoryStore } from './historyStore.ts';
 import { useIndicatorStore } from './indicatorStore.ts';
@@ -11,7 +13,9 @@ import {
   setGrid,
   setSync,
   startWorkspaceSync,
+  setChartBackdrop,
   updateChart,
+  useChartSetting,
   useWorkspaceStore,
 } from './workspaceStore.ts';
 
@@ -170,5 +174,22 @@ describe('the workspace', () => {
     updateChart(1, { symbol: 'TSLA' });
     activateChart(1);
     expect(symbols()).toEqual(['NVDA', 'TSLA', 'AAPL', 'AAPL']);
+  });
+});
+
+describe("a chart's own background (ER5)", () => {
+  it("a chart without one reads none, not the active chart's", () => {
+    setGrid('1x2');
+    setChartBackdrop(0, 'dots');
+    const { result, rerender } = renderHook(({ slot }) => useChartSetting(slot, 'backdrop'), {
+      initialProps: { slot: 1 },
+    });
+    expect(result.current).toBeNull();
+    rerender({ slot: 0 });
+    expect(result.current).toBe('dots');
+    setChartBackdrop(1, 'grain');
+    rerender({ slot: 1 });
+    expect(result.current).toBe('grain');
+    expect(useChartStore.getState().backdrop).toBe('dots');
   });
 });

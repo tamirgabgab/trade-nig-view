@@ -1301,8 +1301,9 @@ export class ChartEngine {
   }
 
   /** The chart as an image (panes, axes, drawings; no crosshair) on the theme's background (the
-   *  canvas is transparent; the backdrop is not part of the image). */
-  snapshot(): HTMLCanvasElement {
+   *  canvas is transparent), over `under` when given: the chart's background as an image (ER5;
+   *  the backdrop is DOM beneath the canvas, so it is made outside the engine). */
+  snapshot(under?: CanvasImageSource): HTMLCanvasElement {
     // The top layer holds the drawings; the editing marks on it (a selection, a hover, the drawing
     // being made, the replay pick) are left out. The library repaints before it copies.
     const { drawingView, replayPick } = this;
@@ -1322,6 +1323,7 @@ export class ChartEngine {
     if (context === null) return shot;
     context.fillStyle = this.theme.background;
     context.fillRect(0, 0, out.width, out.height);
+    if (under !== undefined) context.drawImage(under, 0, 0, out.width, out.height);
     context.drawImage(shot, 0, 0);
     return out;
   }

@@ -51,12 +51,17 @@ function toBlob(canvas: HTMLCanvasElement): Promise<Blob> {
   });
 }
 
-/** Put the image on the clipboard (PNG). */
-export async function copyImage(canvas: HTMLCanvasElement): Promise<void> {
-  await navigator.clipboard.write([new ClipboardItem({ 'image/png': toBlob(canvas) })]);
+/** An image now, or one still being made (a snapshot with its background, ER5). */
+type Image = HTMLCanvasElement | Promise<HTMLCanvasElement>;
+
+/** Put the image on the clipboard (PNG). The clipboard is asked at once, with the image to come:
+ *  the browser allows a write only soon after the click. */
+export async function copyImage(canvas: Image): Promise<void> {
+  const png = Promise.resolve(canvas).then(toBlob);
+  await navigator.clipboard.write([new ClipboardItem({ 'image/png': png })]);
 }
 
 /** Save the image as a PNG file in the browser's downloads. */
-export async function downloadImage(canvas: HTMLCanvasElement, fileName: string): Promise<void> {
-  downloadBlob(await toBlob(canvas), fileName);
+export async function downloadImage(canvas: Image, fileName: string): Promise<void> {
+  downloadBlob(await toBlob(await canvas), fileName);
 }

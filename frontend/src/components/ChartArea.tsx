@@ -222,6 +222,7 @@ export const ChartArea = memo(function ChartArea({ slot = 0 }: ChartAreaProps) {
   );
   // The chart engine, for one-shot actions (jump to latest, reset view, snapshot).
   const engineRef = useRef<ChartEngine | null>(null);
+  const backdropRef = useRef<HTMLDivElement>(null);
   // The navigator follows the engine's range itself, so a scroll does not render the whole area.
   const [engine, setEngine] = useState<ChartEngine | null>(null);
   // Drawings are edited on the active chart (a manager on its engine); the others show theirs.
@@ -580,6 +581,7 @@ export const ChartArea = memo(function ChartArea({ slot = 0 }: ChartAreaProps) {
 
   useChartSnapshot(
     engineRef,
+    backdropRef,
     { bars, decimals, info, symbol: shownSymbol, interval: shownInterval },
     active,
   );
@@ -1287,6 +1289,7 @@ export const ChartArea = memo(function ChartArea({ slot = 0 }: ChartAreaProps) {
   const backdrop = useMemo(
     () => (
       <ChartBackdrop
+        ref={backdropRef}
         kind={backdropKind}
         bars={bars}
         symbol={shownSymbol}

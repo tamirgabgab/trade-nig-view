@@ -1,6 +1,7 @@
 import { screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 
+import { useSnapshotStore } from '../store/snapshotStore.ts';
 import { useUiStore } from '../store/uiStore.ts';
 import { renderWithQuery } from '../test/render.tsx';
 import { snapshotFileName } from './snapshot.ts';
@@ -14,6 +15,8 @@ function Harness() {
 
 afterEach(() => {
   useUiStore.setState(useUiStore.getInitialState());
+  useSnapshotStore.setState(useSnapshotStore.getInitialState());
+  localStorage.clear();
 });
 
 describe('SnapshotMenu', () => {
@@ -40,6 +43,22 @@ describe('SnapshotMenu', () => {
     expect(screen.getByRole('menu')).toBeInTheDocument();
     await user.click(camera);
     expect(screen.queryByRole('menu')).not.toBeInTheDocument();
+  });
+
+  it('remembers With the background, and keeps the menu open to take the image (ER5)', async () => {
+    const user = userEvent.setup();
+    renderWithQuery(<Harness />);
+    await user.click(screen.getByRole('button', { name: 'Take a snapshot' }));
+    const option = screen.getByRole('menuitemcheckbox', { name: 'With the background' });
+    expect(option).not.toBeChecked();
+    await user.click(option);
+    expect(useSnapshotStore.getState().withBackdrop).toBe(true);
+    expect(screen.getByRole('menuitemcheckbox', { name: 'With the background' })).toBeChecked();
+    expect(JSON.parse(localStorage.getItem('chartlab.snapshot') ?? '{}')).toMatchObject({
+      state: { withBackdrop: true },
+    });
+    await user.click(screen.getByRole('menuitem', { name: /^Copy image/ }));
+    expect(useUiStore.getState().snapshot?.mode).toBe('copy');
   });
 
   it('names the file after the symbol, interval and date', () => {
