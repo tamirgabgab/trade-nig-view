@@ -655,6 +655,10 @@ user's machine.
   bars it was true on filled. The other conditions are held as on the last bar and listed, and the one that blocks is
   marked. A watcher's rule, an Expression indicator's, or any two expressions with a condition of your own. It
   follows the chart's symbol and the replay.
+- The gate schematic (LK12, ADR 0233): a watcher's rule or an Expression indicator's drawn as a logic circuit in a side
+  panel tab, with ANSI gates, a box for each comparison, indicator and flip-flop, and every wire with its value on the
+  bar under the crosshair (green 1, 0, a dashed red x where undecided). A click on a block marks its part of the text
+  and back; parts fold, and a large rule starts folded. The expression editor draws the same under its text as you type.
 - The research agent (NT7, ADR 0170): Sectors › Agent searches a closed space of conditions (an output against a
   level or another output, a cross, a z-score, rising or falling, weekdays and months, QB8's features; Claude can
   narrow it from a goal in words, never seeing data) on a set, tests the best on a holdout the search never sees

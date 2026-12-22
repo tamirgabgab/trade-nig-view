@@ -248,7 +248,9 @@ tells you when a symbol starts to meet it. A matched rule, not advice; paper onl
 - **The Alerts tab › Watchers:** **Create watcher**; **Open the board** (the [Watch board](#the-watch-board));
   **Your watchers**, each with what it watches and on which bars
   (**watchlist Tech · 1D bars**), its [Logic analyzer](#the-logic-analyzer), its
-  [Phase plane](learn:guide-indicators-and-analysis#phase-plane), Pause or Resume and Delete (with Undo), and its note (symbols without bars, a check that waits). Its firings are in the same log as the alerts'.
+  [Phase plane](learn:guide-indicators-and-analysis#phase-plane), its
+  [Schematic](learn:guide-indicators-and-analysis#schematic), Pause or Resume and Delete (with Undo), and its note
+  (symbols without bars, a check that waits). Its firings are in the same log as the alerts'.
 - **Create watcher:**
   - **Name** (the template's when left empty) and **Template**: **Your own rule**, or one on daily bars:
     **Moving averages lined up** (SMA or EMA 20 > 50 > 200, each above its value 5 bars ago), **Golden cross** (SMA 50
@@ -402,15 +404,18 @@ code.
 - **The full editor (Expression):** a wide field whose **Suggestions** complete the word you type (Tab takes the
   first): the functions, the names, the indicators and your saved expressions. **Saved expressions:** **Insert
   $name**, **Delete** (pressed twice); **Save as** and **Save expression** keep this text under a name.
-  **Use expression** puts it in the field; **Cancel** and Esc leave the field as it was.
+  **Use expression** puts it in the field; **Cancel** and Esc leave the field as it was. Under the text its gates and
+  wires are drawn as you type, with their values on the last bar of the chart's symbol: the part at the caret is marked in
+  the drawing, and a click on a block marks its text ([Schematic](learn:guide-indicators-and-analysis#schematic)).
 - **Saved expressions:** write `$trend` in another expression. A screen or a watcher stores the text written out
   when it is saved, so a later change to `trend` changes none of them; one that names itself, directly or through
   others, is refused.
 - **On the chart:** **Expression** (its own pane) and **Expression (on price)** draw one line of an expression; true
   and false are drawn as 1 and 0. Its **Expression** input is checked as you type and set when you leave it (a saved
   name is written out). Its row's **Logic analyzer** button shows a true/false one in
-  [lanes](#the-logic-analyzer), and its **Phase plane** button shows two of its numbers against each other
-  ([Phase plane](learn:guide-indicators-and-analysis#phase-plane)). See [Expression](learn:expression).
+  [lanes](#the-logic-analyzer), its **Phase plane** button shows two of its numbers against each other
+  ([Phase plane](learn:guide-indicators-and-analysis#phase-plane)), and its **Schematic** button draws it as gates and
+  wires ([Schematic](learn:guide-indicators-and-analysis#schematic)). See [Expression](learn:expression).
 
 ### The Logic analyzer
 
@@ -714,7 +719,7 @@ background: see [Settings](learn:guide-settings#chart).
   pinned buttons, by group (UT2):
   - **Market:** **Watchlist**, **Data window**, **Object tree**, **Alerts**, **Scan**, **Desk**
     ([The day-trade desk](learn:guide-desk));
-  - **Analysis:** **Statistics**, **Forecast**, **Volatility**, **Regime**, **Risk**, **Trade plan**, **Equity compare**, **Phase plane**, **News** ([The
+  - **Analysis:** **Statistics**, **Forecast**, **Volatility**, **Regime**, **Risk**, **Trade plan**, **Equity compare**, **Phase plane**, **Schematic**, **News** ([The
     analysis tabs](learn:guide-indicators-and-analysis#the-analysis-tabs));
   - **Strategy** (the Strategies chapter); **Data:** **Data quality** and **Gaps**
     ([Data quality](learn:guide-data#data-quality), [Gaps](learn:guide-data#gaps)); **Claude:** **Claude chat**;
@@ -983,6 +988,8 @@ with nothing to refresh. Values of closed bars and of trades that already arrive
   firing: see [the Logic analyzer](#the-logic-analyzer).
 - **Phase plane** (the scatter button) shows two of the rule's numbers against each other on that symbol, with the region
   where the rule is true: see [Phase plane](learn:guide-indicators-and-analysis#phase-plane).
+- **Schematic** (the circuit button) draws the rule as gates and wires with their values on that symbol: see
+  [Schematic](learn:guide-indicators-and-analysis#schematic).
 - **Pause** and **Resume** stop and start one symbol of a watcher: a paused row is not checked, and on Resume it takes
   its state at the next check without firing on what it missed. **Mute** and **Unmute** hold every Telegram
   message of that row, its follow-up's check-ins and exit too: its firings are still logged and shown, and their

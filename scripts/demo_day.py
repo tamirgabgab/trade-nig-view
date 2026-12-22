@@ -1418,6 +1418,40 @@ def _phase_plane(api: Api) -> str:
     )
 
 
+def _schematic(api: Api) -> str:
+    """The schematic (LK12) on the Watch board's rows: the block of the whole rule is the rule's
+    lane on every bar of the drawing, and the board's verdict on the last one."""
+    rows = [r for r in api.get("/board")["rows"] if r["groups"] and r["bar"] is not None]
+    if not rows:
+        raise Skip("no watcher's row was read since the update: open the Watch board after a check")
+    blocks = wires = bars = 0
+    for r in rows[:LANE_ROWS]:
+        at = f"{r['symbol']} {r['interval']}"
+        rule = {"symbol": r["symbol"], "of": {"kind": "watcher", "alert_id": r["alert_id"]}}
+        to = {"time": r["bar"], "interval": r["interval"]}
+        start = r["bar"] - BENCHMARK_DAYS * DAY_S
+        out = api.post("/schematic", {**rule, "to": to, "start": start})
+        whole = out["blocks"][out["root"]]
+        if whole["op"] == "held" and len(whole["pins"]) == 1:
+            # The watcher's own "held for k bars": the board and the lane are of the rule under it.
+            whole = out["blocks"][whole["pins"][0]["block"]]
+        states = whole["states"]
+        need((states[-1] == "1") == (r["needed"] == 0), f"{at}: the drawing is not the board's")
+        lanes = api.post("/lanes", {**rule, "start": start, "end": r["bar"]})
+        drawn = dict(zip(out["time"], states, strict=True))
+        lane = zip(lanes["time"], lanes["lanes"][0]["states"], strict=True)
+        both = [(state, drawn[t]) for t, state in lane if t in drawn]
+        need(bool(both), f"{at}: the drawing and the lanes share no bar")
+        need(all(a == b for a, b in both), f"{at}: the drawing is not the rule's lane")
+        blocks += len(out["blocks"])
+        wires += sum(p["block"] is not None for b in out["blocks"] for p in b["pins"])
+        bars += len(both)
+    return (
+        f"{fmt(min(len(rows), LANE_ROWS), 'count')} rows drawn, {fmt(blocks, 'count')} blocks and "
+        f"{fmt(wires, 'count')} wires: the whole rule is its lane on {fmt(bars, 'count')} bars"
+    )
+
+
 def _held(watchlist: dict[str, Any]) -> list[str]:
     return [s for section in watchlist["sections"] for s in section["symbols"]]
 
@@ -1464,6 +1498,7 @@ CHECKS: list[Check] = [
     Check("1812 [RM4]", "the portfolio's rules, the US assets and the ledger's health", _guard),
     Check("1825 [LK11]", "a latch and the high since a cross on AAPL against a loop", _memory),
     Check("1839 [RM5]", "the Stress tab: episodes, a shock and the hedge", _stress),
+    Check("1846 [LK12]", "the Schematic against the board and the lanes", _schematic),
 ]
 
 

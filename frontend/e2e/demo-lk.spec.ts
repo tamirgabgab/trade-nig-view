@@ -614,3 +614,65 @@ test('demo LK11: a memory, a trailing line and a range', async ({ page }) => {
     },
   );
 });
+
+test('the gate schematic: a watcher and an expression as gates and wires (LK12)', async ({
+  page,
+}) => {
+  await freshStart(page);
+  const made = (await (await page.request.post('/api/alerts', { data: LANES })).json()) as {
+    id: string;
+  };
+  const side = page.locator('#side-panel');
+  const block = (text: string) => side.locator('[data-block]').filter({ hasText: text });
+  try {
+    await demoStep(
+      page,
+      '1843',
+      'A watcher from the Watch board as gates: an OR, an at least 2 of 3 and the AND of the rule',
+      async () => {
+        await page.keyboard.press('Alt+Shift+8');
+        await page.getByRole('button', { name: `Schematic: ${LANES.title} on AAPL` }).click();
+        await expect(side.getByRole('group', { name: 'Schematic on AAPL' })).toBeVisible();
+        await expect(side.locator('[data-block]')).toHaveCount(15);
+        await expect(side).toContainText('20/11/2026');
+      },
+    );
+    await demoStep(
+      page,
+      '1844',
+      'The values follow the crosshair; a click on a block marks its part of the text',
+      async () => {
+        const box = await page.getByTestId('chart-canvas').boundingBox();
+        if (box === null) throw new Error('no chart');
+        await page.mouse.move(box.x + 0.4 * box.width, box.y + 200, { steps: 8 });
+        await expect(side).not.toContainText('20/11/2026');
+        await block('at least 2 of 3').click();
+        await expect(side.getByRole('list', { name: 'The rule’s text' })).toContainText(
+          'at_least(2,',
+        );
+        await expect(side.locator('mark').first()).toHaveText('at_least(2, ');
+      },
+    );
+  } finally {
+    await page.request.delete(`/api/alerts/${made.id}`);
+  }
+  await demoStep(
+    page,
+    '1845',
+    'The full editor draws the text while it is written: a latch with its S, R and Q',
+    async () => {
+      await addIndicator(page, 'expression', 'Expression');
+      await pane(page, 'Expr')
+        .getByRole('button', { name: /^Edit settings: Expr/ })
+        .click();
+      await page.getByRole('button', { name: 'Edit Expression' }).click();
+      const dialog = page.getByRole('dialog', { name: 'Expression', exact: true });
+      await dialog
+        .getByRole('textbox', { name: 'Expression text' })
+        .fill('latch(rsi(14) < 30, rsi(14) > 60) and close > sma(20)');
+      const drawing = dialog.getByRole('group', { name: 'Schematic of the expression' });
+      await expect(drawing.locator('[data-block]')).toHaveCount(8);
+      await expect(drawing.getByRole('button', { name: /^latch\(.*60\): / })).toBeVisible();
+    },
+  );
+});

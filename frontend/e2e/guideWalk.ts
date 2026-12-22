@@ -522,6 +522,10 @@ export async function walkApp(page: Page): Promise<Map<string, string>> {
     await page.locator('#side-panel').getByLabel('Show').selectOption(WATCHER.title);
     await page.getByRole('combobox', { name: 'Across' }).waitFor();
     await collect('Phase plane: a watcher');
+    // The rule as gates and wires (LK12).
+    await openTab(page, 'Schematic');
+    await page.locator('#side-panel [data-block]').first().waitFor();
+    await collect('Schematic: a watcher');
     await openTab(page, 'Strategy'); // its Leaderboard lists the model that walkAgents saves
   } finally {
     // The e2e backend is shared: the specs after the walk see no watcher.

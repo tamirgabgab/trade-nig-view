@@ -178,7 +178,7 @@ test('LK12: the editor draws the text as it is typed, and a large rule starts fo
   await area.fill('latch(rsi(14) < 30, rsi(14) > 60) and close > sma(20)');
   const inEditor = dialog.getByRole('group', { name: 'Schematic of the expression' });
   await expect(blocks(inEditor)).toHaveCount(8);
-  await expect(dialog).toContainText('AAPL’s last bar');
+  await expect(dialog).toContainText('AAPL’s last 1D bar');
   await block(inEditor, 'rsi(14) > 60').click();
   expect(
     await area.evaluate((el: HTMLTextAreaElement) =>
