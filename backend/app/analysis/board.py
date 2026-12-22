@@ -38,7 +38,8 @@ go).
 **An expression** that is an ``and``, ``or``, ``not``, ``at_least`` or a ``score`` against a
 number is opened into its parts, each with its own value and distance, under the row (``depth``).
 A sequence stays one condition and tells how far along it is (``note``): ``then`` the steps done
-and the bars left for the next, ``held`` the true bars so far, ``within`` the bars it still lasts.
+and the bars left for the next (or, with a range, the bars it can come in; a step whose ``while``
+broke is not done), ``held`` the true bars so far, ``within`` the bars it still lasts.
 
 **The watcher** needs every group, and each group its rows joined as LP9 and LK7 do. What it still
 needs (``needed`` conditions, and ``deciding``, the farthest of them, whose distance is the
@@ -512,9 +513,12 @@ def _progress(node: Node, met: bool | None, series: Callable[[Node], FloatArray]
     """How far along a sequence is (module docstring); None: nothing to tell."""
     match node:
         case Then() if met is False:
-            done, left = _steps_done(node, series)
+            done, soonest, left = _steps_done(node, series)
             text = f"{fmt(done, 'count')} of {plural(_step_count(node), 'step')}"
-            return text if left is None else f"{text}, {plural(left, 'bar')} left"
+            if soonest > 1:
+                span = "" if soonest == left else f"{fmt(soonest, 'count')} to "
+                return f"{text}, the next in {span}{plural(left, 'bar')}"
+            return f"{text}, {plural(left, 'bar')} left" if left else text
         case Call(name="held", args=(c, Num(value=n))) if met is False:
             broken = _bars_ago(1.0 - (series(c) == 1))
             run = 0 if math.isinf(broken) else int(broken)
@@ -531,15 +535,18 @@ def _step_count(node: Node) -> int:
     return 1 + _step_count(node.a) if isinstance(node, Then) else 1
 
 
-def _steps_done(node: Node, series: Callable[[Node], FloatArray]) -> tuple[int, int | None]:
-    """The steps of a sequence that stand and the bars left for the next one: its last step can
-    still come on the ``n - j`` bars after this one when the steps before it held ``j < n`` bars
-    ago."""
+def _steps_done(node: Node, series: Callable[[Node], FloatArray]) -> tuple[int, int, int]:
+    """The steps of a sequence that stand, and the first and the last bar after this one on which
+    the next can come (0: none stands): with the steps before it done ``j < n`` bars ago, from
+    ``least - j`` to ``n - j`` bars on, the guard having held since."""
     if not isinstance(node, Then) or not isinstance(node.n, Num):
-        return 0, None
-    ago = _bars_ago(series(node.a))
-    if ago < node.n.value:
-        return _step_count(node.a), int(node.n.value - ago)
+        return 0, 0, 0
+    n, least = int(node.n.value), int(node.least.value) if isinstance(node.least, Num) else 1
+    ago = np.flatnonzero(series(node.a)[::-1][:n] == 1)  # the nearest first
+    if node.guard is not None:
+        ago = ago[ago < _bars_ago(1.0 - (series(node.guard) == 1))]
+    if len(ago):
+        return _step_count(node.a), max(least - int(ago[-1]), 1), n - int(ago[0])
     return _steps_done(node.a, series)
 
 

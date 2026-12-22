@@ -5,7 +5,7 @@ A NaN in what a value reads gives NaN; three-valued truths are 1.0, 0.0 or NaN."
 from __future__ import annotations
 
 import math
-from collections.abc import Sequence
+from collections.abc import Callable, Sequence
 from itertools import product
 
 NAN = float("nan")
@@ -273,18 +273,115 @@ def schmitt(x: Sequence[float], on: float, off: float, n: int = 100) -> list[flo
     return out
 
 
-def then(a: Sequence[float], b: Sequence[float], n: int) -> list[float]:
-    """b now, and a on one of the n bars before it."""
+def then(
+    a: Sequence[float],
+    b: Sequence[float],
+    n: int,
+    least: int = 1,
+    guard: Sequence[float] | None = None,
+) -> list[float]:
+    """b now, and a on one of the ``least`` to n bars before it, the guard true on every bar from
+    that one to this: each of those bars is tried, and one that holds is enough."""
+
+    def at(x: Sequence[float], i: int) -> float:
+        return x[i] if i >= 0 else NAN
+
+    def both(xs: list[float]) -> float:
+        return 0.0 if 0 in xs else 1.0 if all(x == 1 for x in xs) else NAN
+
     out: list[float] = []
     for t in range(len(b)):
-        before = [a[t - i] if t >= i else NAN for i in range(1, n + 1)]
-        if b[t] == 0 or all(v == 0 for v in before):
-            out.append(0.0)
-        elif b[t] == 1 and any(v == 1 for v in before):
-            out.append(1.0)
-        else:
-            out.append(NAN)
+        ways = [
+            both([at(a, t - i), *(at(guard, t - j) for j in range(i + 1) if guard is not None)])
+            for i in range(least, n + 1)
+        ]
+        found = 1.0 if 1 in ways else 0.0 if all(w == 0 for w in ways) else NAN
+        out.append(both([b[t], found]))
     return out
+
+
+def _back_to(c: Sequence[float], t: int, n: int) -> int | None:
+    """The last bar where c is true, one of the n up to t, no undecided one after it."""
+    for i in range(t, max(t - n, -1), -1):
+        if c[i] != 0:
+            return i if c[i] == 1 else None
+    return None
+
+
+def value_when(c: Sequence[float], x: Sequence[float], n: int = 100) -> list[float]:
+    at = [_back_to(c, t, n) for t in range(len(c))]
+    return [NAN if e is None else x[e] for e in at]
+
+
+def _since(
+    c: Sequence[float], x: Sequence[float], n: int, f: Callable[[Sequence[float]], float]
+) -> list[float]:
+    out: list[float] = []
+    for t in range(len(c)):
+        e = _back_to(c, t, n)
+        w = [NAN] if e is None else x[e : t + 1]
+        out.append(NAN if any(math.isnan(v) for v in w) else f(w))
+    return out
+
+
+def highest_since(c: Sequence[float], x: Sequence[float], n: int = 100) -> list[float]:
+    return _since(c, x, n, max)
+
+
+def lowest_since(c: Sequence[float], x: Sequence[float], n: int = 100) -> list[float]:
+    return _since(c, x, n, min)
+
+
+def count_since(c: Sequence[float], r: Sequence[float], n: int = 100) -> list[float]:
+    """The bars after r's on which c is true: r's own bar does not count, so it may be undecided."""
+    after = [0.0 if v == 1 else w for v, w in zip(r, c, strict=True)]
+    return _since(r, after, n, sum)
+
+
+def toggle(c: Sequence[float], r: Sequence[float], n: int = 100) -> list[float]:
+    """A bit turned on every bar where c is true, and cleared where r is."""
+    out: list[float] = []
+    q, age = NAN, n
+    for x, reset in zip(c, r, strict=True):
+        if reset == 1:
+            q, age = 0.0, 0
+        else:
+            q, age = NAN if math.isnan(reset) or math.isnan(x) else 1 - q if x == 1 else q, age + 1
+        out.append(q if age < n else NAN)
+    return out
+
+
+def latch(
+    on: Sequence[float], off: Sequence[float], n: int = 100, both: str = "reset"
+) -> list[float]:
+    """The flip-flop bar by bar: its bit and how many bars ago an input last decided it."""
+    out: list[float] = []
+    q, age = NAN, n
+    for s, r in zip(on, off, strict=True):
+        age += 1
+        if s == 1 and r == 1 and both == "toggle":
+            q = 1 - q
+        elif s != 0 or r != 0:
+            age = 0
+            if (r == 1 and both == "reset") or (r == 1 and s == 0):
+                q = 0.0
+            elif (s == 1 and both == "set") or (s == 1 and r == 0):
+                q = 1.0
+            else:
+                q = NAN
+        out.append(q if age < n else NAN)
+    return out
+
+
+def rose(c: Sequence[float]) -> list[float]:
+    return [
+        0.0 if v == 0 or p == 1 else 1.0 if v == 1 and p == 0 else NAN
+        for p, v in zip([NAN, *c], c, strict=False)
+    ]
+
+
+def fell(c: Sequence[float]) -> list[float]:
+    return rose([1 - v for v in c])
 
 
 def choose(c: Sequence[float], a: Sequence[float], b: Sequence[float]) -> list[float]:

@@ -455,6 +455,15 @@ def test_a_sequence_tells_how_far_along_it_is() -> None:
     three = "close == 1 then close == 2 within 3 then close == 3 within 2"
     assert note(three, 1, 0, 2, 0) == "2 of 3 steps, 1 bar left"
     assert note(three, 0, 0, 1, 0) == "1 of 3 steps, 2 bars left"
+    late = "close == 1 then close == 2 within 3 to 5"
+    assert note(late, 0, 1) == "1 of 2 steps, the next in 3 to 5 bars"
+    assert note(late, 0, 1, 0, 0) == "1 of 2 steps, 3 bars left"
+    assert note(late, 1, 1, 1, 0) == "1 of 2 steps, 4 bars left"  # the first 1 can go on at once
+    assert note(late.replace("3", "5"), 0, 1) == "1 of 2 steps, the next in 5 bars"
+    calm = "close == 1 then close == 2 within 5 while close < 3"
+    assert note(calm, 0, 1, 0, 0) == "1 of 2 steps, 3 bars left"
+    assert note(calm, 0, 1, 3, 0) == "0 of 2 steps"  # broken: a 2 now would complete nothing
+    assert note(calm, 1, 3, 1, 0) == "1 of 2 steps, 4 bars left"
     assert note("held(close == 1, 4)", 0, 0, 1, 1) == "2 of 4 bars"
     assert note("held(close == 1, 4)", 1, 1, 1, 0) == "0 of 4 bars"
     assert note("within(close == 1, 3)", 1, 0, 0, 0) == "not in the last 3 bars"
