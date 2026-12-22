@@ -172,6 +172,8 @@ describe('the Watch board', () => {
     });
     expect(await screen.findByText(/No active watchers/)).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Create watcher' })).toBeInTheDocument();
+    // ER4: the sketch of rows above it is still, not a loader.
+    expect(screen.queryByRole('status')).toBeNull();
   });
 
   it('says when the stream is lost', async () => {

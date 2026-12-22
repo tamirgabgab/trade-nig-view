@@ -1075,7 +1075,7 @@ Approved by the user on 2026-12-21 ([RM_PLAN.md](RM_PLAN.md)): 27 additions in 1
 - [x] RM4 — The portfolio's guard: rules that speak once, US assets against $60,000, the ledger's health, idle cash
   (2026-12-22, ADR 0228)
 - [x] RM5 — Stress: past episodes and a month's shock on today's holdings, a named stand-in for a young one, and hedging
-  the dollar (2026-12-22, ADR 0231)
+  the dollar (2026-12-22, ADR 0232)
 - [ ] RM6 — Reverse stress, and the portfolio's VaR tested on its past
 - [ ] RM7 — Did my decisions add value: the same deposits in the index, the frozen portfolio, contributions, evidence
 - [ ] RM8 — After each sale, the disposition measure, and what it all costs
@@ -1097,8 +1097,9 @@ the plan.
   backgrounds (dots, blueprint grid, grain, hatch); Regime as a background (2026-12-22, ADR 0226)
 - [x] ER3 — Themes: an accent of the theme's own, Follow Windows (a dark and a light preset), High contrast and True
   black presets (2026-12-22, ADR 0229)
-- [ ] ER4 — Where am I: the open page pressed in the rail and named in a chip after the view switch; Today's empty
-  cards folded into one line; the pages' empty states as G0's 5A; the pages checked on real data
+- [x] ER4 — Where am I: the open page named in a chip after the view switch (no pressed state in the rail, which lies
+  under the page); Today's empty cards folded into one line; the pages' empty states as G0's 5A; the pages checked on
+  real data (2026-12-22, ADR 0231)
 - [ ] ER5 — The chart's extras: a replay watermark, a background per chart in a grid (in the layout), a snapshot with
   its background
 - [ ] ER6 — Only if the user says yes to Q1 or Q3: a background behind Today and Markets; Amber terminal's own mode

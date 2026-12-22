@@ -806,7 +806,7 @@ def test_every_check_passes_on_good_answers() -> None:
         ("1750 [RM1]", "less the fees and the tax; a holding's tax is the simulator's"),
         ("1825 [LK11]", "on AAPL are a plain loop's on 6 days, with 2 crosses"),
         ("1812 [RM4]", "2 of 2 rules above, 1 send a message; last daily check: 2026-12-18; 1 th"),
-        ("1834 [RM5]", "1 of 2 episodes computed, each the sum of its holdings; 1 of 1 holdings"),
+        ("1839 [RM5]", "1 of 2 episodes computed, each the sum of its holdings; 1 of 1 holdings"),
     ],
 )
 def test_a_pass_reports_what_it_read(steps: str, reported: str) -> None:
@@ -1191,12 +1191,12 @@ CASES: list[tuple[str, Change, str, str]] = [
     ("1812 [RM4]", _set("/ledger/risk", "idle_cash", "earns", to=1.0), "FAIL", "at the rate"),
     ("1812 [RM4]", _set("/ledger/risk", "us_assets", to=None), "PASS", "0 US securities"),
     ("1812 [RM4]", _set("/ledger/risk", "checked", to=None), "PASS", "daily check: not yet"),
-    ("1834 [RM5]", _set(STRESS, "holdings", to=[]), "SKIP", "holds no security"),
-    ("1834 [RM5]", _set(STRESS, "shock", to=None), "SKIP", "too little history"),
-    ("1834 [RM5]", _set(STRESS, "shock", "change", to=-0.5), "FAIL", "the shock: the holdings"),
-    ("1834 [RM5]", _set(STRESS, "episodes", 1, "played", "low", to=-0.05), "FAIL", "us-2022: its"),
-    ("1834 [RM5]", _set(STRESS, "hedge", "least", to=0.16), "FAIL", "than none or all"),
-    ("1834 [RM5]", _set(STRESS, "hedge", to=None), "PASS", "1 left out"),
+    ("1839 [RM5]", _set(STRESS, "holdings", to=[]), "SKIP", "holds no security"),
+    ("1839 [RM5]", _set(STRESS, "shock", to=None), "SKIP", "too little history"),
+    ("1839 [RM5]", _set(STRESS, "shock", "change", to=-0.5), "FAIL", "the shock: the holdings"),
+    ("1839 [RM5]", _set(STRESS, "episodes", 1, "played", "low", to=-0.05), "FAIL", "us-2022: its"),
+    ("1839 [RM5]", _set(STRESS, "hedge", "least", to=0.16), "FAIL", "than none or all"),
+    ("1839 [RM5]", _set(STRESS, "hedge", to=None), "PASS", "1 left out"),
     (
         "1724 [LK5]",
         _set("/sectors/rotation", "points", 0, "trail", 0, "x", to=101.1),

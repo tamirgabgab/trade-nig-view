@@ -133,7 +133,7 @@ def _v13_ledger_guard(conn: sqlite3.Connection) -> None:
 
 
 def _v14_ledger_stand_ins(conn: sqlite3.Connection) -> None:
-    """RM5 (ADR 0231): what the user picked to stand for a holding before it had prices
+    """RM5 (ADR 0232): what the user picked to stand for a holding before it had prices
     (``app.storage.ledger``)."""
     for statement in LEDGER_SCHEMA_V14:
         conn.execute(statement)

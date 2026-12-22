@@ -31,6 +31,7 @@ import { NARROW_QUERY } from './useMediaQuery.ts';
 import { IntervalSwitcher } from './IntervalSwitcher.tsx';
 import { MinuteIntervalMenu } from './MinuteIntervalMenu.tsx';
 import { MoreMenu } from './MoreMenu.tsx';
+import { PageChip } from './PageChip.tsx';
 import { LayoutMenu } from './LayoutMenu.tsx';
 import { toggleFullscreen, useFullscreen } from './useFullscreen.ts';
 import { HealthBadge } from './HealthBadge.tsx';
@@ -68,6 +69,7 @@ export function TopToolbar({ className }: TopToolbarProps) {
     <header className={[styles.bar, className].join(' ')} role="toolbar" aria-label="App toolbar">
       <Brand />
       <ViewSwitch />
+      <PageChip />
       {chart && (
         <>
           <span className={styles.separator} aria-hidden="true" />

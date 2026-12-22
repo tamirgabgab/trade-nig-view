@@ -1,4 +1,4 @@
-"""``/api/ledger/stress`` and ``/stand-ins`` (RM5, ADR 0231), on the synthetic E2E prices: AAPL
+"""``/api/ledger/stress`` and ``/stand-ins`` (RM5, ADR 0232), on the synthetic E2E prices: AAPL
 since 2001, SPY since 2021 and the dollar's rate since 2015."""
 
 from __future__ import annotations

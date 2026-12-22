@@ -176,3 +176,56 @@ test('two presets, the theme’s own accent, and Follow Windows (ER3)', async ({
     },
   );
 });
+
+test('where am I: the page chip, the pages empty, Today folded (ER4)', async ({ page }) => {
+  await freshStart(page);
+  /** How far down its page an element's middle is, 0 at the page's top and 1 at its bottom. */
+  const down = async (region: string, text: RegExp) => {
+    const box = await page.getByRole('region', { name: region, exact: true }).boundingBox();
+    const it = await page
+      .getByRole('region', { name: region, exact: true })
+      .getByText(text)
+      .boundingBox();
+    if (box === null || it === null) throw new Error(`${region} is not shown`);
+    return (it.y + it.height / 2 - box.y) / box.height;
+  };
+
+  await demoStep(
+    page,
+    '1828',
+    'Watch board (Alt+Shift+8): its chip after the views, and the empty board in the middle under a sketch of rows',
+    async () => {
+      await page.keyboard.press('Alt+Shift+8');
+      await expect(page.getByRole('button', { name: 'Page: Watch board' })).toBeVisible();
+      await expect.poll(() => down('Watch board', /No active watchers/)).toBeGreaterThan(0.4);
+    },
+  );
+
+  await demoStep(
+    page,
+    '1829',
+    "The chip's menu goes to Portfolio, whose empty state stands in the middle the same way",
+    async () => {
+      await page.getByRole('button', { name: 'Page: Watch board' }).click();
+      await page.getByRole('menuitemradio', { name: 'Portfolio' }).click();
+      await expect(page.getByRole('button', { name: 'Page: Portfolio' })).toBeVisible();
+      await expect.poll(() => down('Portfolio', /Your real portfolio/)).toBeGreaterThan(0.4);
+    },
+  );
+
+  await demoStep(
+    page,
+    '1830',
+    'Today: the blocks with something new first, then one line "Nothing new in:" whose names open their places',
+    async () => {
+      await page.getByRole('button', { name: 'Page: Portfolio' }).click();
+      await page.getByRole('menuitemradio', { name: 'Today' }).click();
+      const today = page.getByRole('region', { name: 'Today', exact: true });
+      const quiet = today.getByText(/^Nothing new in:/);
+      await expect(quiet).toBeVisible();
+      await expect(today.getByRole('group', { name: /· 0$/ })).toHaveCount(0);
+      await quiet.getByRole('button').first().click();
+      await expect(today).toBeHidden();
+    },
+  );
+});

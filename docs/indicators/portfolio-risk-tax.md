@@ -141,8 +141,15 @@ $$
 E[r \mid r_F = s] = \mu + \Sigma_{\cdot F} \Sigma_{FF}^{-1} (s - \mu_F)
 $$
 
-read from the overlapping months of 21 weekdays of the last 20 years. In shekels it is $(1 + E[r])(1 + k\,x) - 1$, and never
-below −100 %.
+| Symbol | Meaning | Units / typical range |
+|---|---|---|
+| $r$ | a holding's month in its own currency | fraction |
+| $F$, $s$ | the factors moved, and by how much | −20 % for SPY |
+| $\mu$, $\mu_F$ | the mean month of the holding, and of the factors | about 1 % |
+| $\Sigma_{\cdot F}$, $\Sigma_{FF}$ | the covariance of the holding with the factors, and of the factors | per month |
+
+They are read from the overlapping months of 21 weekdays of the last 20 years. In shekels the month is
+$(1 + E[r])(1 + k\,x) - 1$, with $k$ as above and $x$ the dollar's move, and never below −100 %.
 
 **Hedging the dollar.** With $P$ the portfolio's month in shekels, $x$ the dollar's and $e$ the share of the portfolio that
 carries it, the hedge that makes the variance of $P - h e x$ least, and the dollar's share of the variance, are
@@ -150,6 +157,12 @@ carries it, the hedge that makes the variance of $P - h e x$ least, and the doll
 $$
 h^* = \frac{\mathrm{Cov}(P, x)}{e\,\mathrm{Var}(x)}, \qquad \frac{e\,\mathrm{Cov}(P, x)}{\mathrm{Var}(P)}
 $$
+
+| Symbol | Meaning | Units / typical range |
+|---|---|---|
+| $P$, $x$ | the portfolio's month in shekels, and the dollar's | fraction |
+| $e$ | the share of the portfolio that carries the dollar's move | 0 to 1 |
+| $h^*$ | the share of those dollars to hedge for the least variance, cut to 0 to 1 | fraction |
 
 ## Defaults
 
@@ -294,7 +307,7 @@ a year. All hedged: **16 %**. At 46.67 %: **15.26 %**. The dollar is **15.08 %**
 
 ## Where it comes from
 
-- The Stress tab (`backend/app/ledger/stress.py`): ADR 0231 (RM5). The episodes' dates are the Planner's
+- The Stress tab (`backend/app/ledger/stress.py`): ADR 0232 (RM5). The episodes' dates are the Planner's
   (`backend/app/planner/crises.py`); the conditional mean is the multivariate Normal's, the least squares of a month on the
   factors.
 - The rules that speak, the US assets and the ledger's health (`backend/app/ledger/guard.py`): ADR 0228 (RM4). The $60,000 and

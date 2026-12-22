@@ -475,6 +475,8 @@ export async function walkApp(page: Page): Promise<Map<string, string>> {
     .getByRole('group', { name: /^Movers · / })
     .waitFor();
   await collect('Today');
+  // The open page's chip and its menu of the five pages (ER4).
+  await visit('Today: pages', () => button('Page: Today').click());
 
   // The screener (LP9): the rail's page (the rail is the chart's), its filters, then a run's results.
   await page

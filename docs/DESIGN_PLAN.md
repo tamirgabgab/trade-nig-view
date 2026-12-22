@@ -387,7 +387,7 @@ on the E2E fixtures). The two questions left unanswered took the recommended opt
 
 ## Phase ER — Appearance and backgrounds (planned 2026-12-22)
 
-- Status: **in progress.** ER0 done (2026-12-22, ADR 0220); ER1 done (2026-12-22, ADR 0223); ER2 done (2026-12-22, ADR 0226); ER3 done (2026-12-22, ADR 0229). Asked for by the user on 2026-12-22: a broad UX/UI review of
+- Status: **in progress.** ER0 done (2026-12-22, ADR 0220); ER1 done (2026-12-22, ADR 0223); ER2 done (2026-12-22, ADR 0226); ER3 done (2026-12-22, ADR 0229); ER4 done (2026-12-22, ADR 0231). Asked for by the user on 2026-12-22: a broad UX/UI review of
   how the app looks and of its backgrounds, with fixes and additions. The user named the phase ER and asked for its
   rounds and a model for each to be written here.
 - Rounds: ER0 to ER7; sizes and models in [ER: rounds](#er-rounds). One round per session unless the user decides
@@ -557,3 +557,8 @@ Models: Opus 5.6 and Sonnet 5.6 are the newest; if 5.6 is not offered, 5.5 at th
   borders). True black: all black, the panels too. Paper's own accent: terracotta `#b5532a`. Q5: "Theme's own" the
   default, a saved blue moved to it (schema version 4). Follow Windows: a checkbox and two selects (By day, At night)
   under the swatches, off at first; a swatch or the sun/moon button turns it off.
+- **Before ER4 (2026-12-22), all five the recommendation.** The chip: a bordered chip of its own after the view
+  switch, with the page's icon and a menu of the five (B), its icon and name at every width. Today: the cards with
+  something new, then one line "Nothing new in: …" (A). The rail's pressed state dropped: the rail lies under an open
+  page, and the chip does the job. The empty states as G0's 5A on Watch board and Portfolio only (Today's "nothing
+  changed" is a caught-up message, not a first step).

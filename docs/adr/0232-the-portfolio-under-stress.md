@@ -1,4 +1,4 @@
-# ADR 0231 — The portfolio under stress: past episodes, a month's shock, and hedging the dollar
+# ADR 0232 — The portfolio under stress: past episodes, a month's shock, and hedging the dollar
 
 - Status: Accepted (2026-12-22)
 - Round: RM5 (`docs/RM_PLAN.md`, Phase RM); extends ADR 0194 (the Risk tab), ADR 0193 (the baskets) and the Planner's

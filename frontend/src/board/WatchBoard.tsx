@@ -18,7 +18,7 @@ import { Badge } from '../components/Badge.tsx';
 import { Button } from '../components/Button.tsx';
 import { CsvButton } from '../components/CsvButton.tsx';
 import { csvFileName } from '../components/csv.ts';
-import { EmptyState } from '../components/EmptyState.tsx';
+import { PageEmpty } from '../components/PageEmpty.tsx';
 import { formatBarTime, formatEventTime } from '../components/formatClock.ts';
 import { format, plural } from '../components/formatNumber.ts';
 import { IconButton } from '../components/IconButton.tsx';
@@ -284,7 +284,7 @@ export function WatchBoard({ className }: { className: string | undefined }) {
           </fieldset>
         )}
         {board !== null && all.length === 0 ? (
-          <EmptyState
+          <PageEmpty
             icon={<MonitorDot size={28} />}
             action={{
               label: 'Create watcher',
@@ -295,7 +295,7 @@ export function WatchBoard({ className }: { className: string | undefined }) {
           >
             No active watchers. Each active watcher puts a row here for each of its symbols: its
             state, how many of its conditions hold and how far it is from firing, on closed bars.
-          </EmptyState>
+          </PageEmpty>
         ) : (
           <>
             <div className={styles.bar}>

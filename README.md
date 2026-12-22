@@ -166,6 +166,9 @@ user's machine.
 - **Themes that follow Windows** (ER3, ADR 0229): the accent "Theme's own" by default (amber on Amber terminal,
   terracotta on Paper, blue elsewhere); Follow Windows switches between a day and a night preset of your choice as
   Windows does; two more presets, High contrast (text at 7:1) and True black (for OLED screens).
+- **Where am I** (ER4, ADR 0231): a chip after the views names the open page (Today, Calendar, Screener, Watch board,
+  Portfolio) and switches between them; Today shows what is new first and folds the rest into one line; an empty
+  Watch board or Portfolio shows its first step in the middle, under a sketch of the rows to come.
 
 **Charting**
 - Candles, hollow, bars, line, area, Heikin Ashi and Baseline (a line, area or baseline of the open, high, low or
@@ -642,7 +645,7 @@ user's machine.
   or the indicator's row; it follows the chart's symbol and the replay. A lane is a line that steps between 0 and 1 (or
   filled blocks, Settings › Chart), red where undecided; name and colour a condition or a group, and read several as one
   bus, in bits, hex or a count (LK9b, ADR 0224).
-- **The portfolio under stress** (RM5, ADR 0231): what 2008, 2020, 2022 and four more past episodes, or a period of yours,
+- **The portfolio under stress** (RM5, ADR 0232): what 2008, 2020, 2022 and four more past episodes, or a period of yours,
   would do to the holdings of today, in shekels by the real daily moves; a holding younger than the episode is stood for
   by a security the screen names and you can change. A month in which SPY or the dollar moves a percent you type, carried to
   every holding as it moved in such months, and once more by SPY's worst months alone. The net worth after each, with an

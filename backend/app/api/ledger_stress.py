@@ -1,5 +1,5 @@
 """``/api/ledger/stress`` and ``/stand-ins`` - what a crisis would do to the real portfolio (RM5,
-ADR 0231): past episodes and shocks on today's holdings, and what hedging the dollar would do
+ADR 0232): past episodes and shocks on today's holdings, and what hedging the dollar would do
 (``app.ledger.stress``).
 
 No Claude tool reads this. Nothing here advises a trade, writes one or is sent to a broker
