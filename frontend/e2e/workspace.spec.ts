@@ -63,6 +63,8 @@ test('a configured workspace survives a reload; undo and redo; layouts and watch
   await expect(legend(page)).toContainText('NVIDIA Corporation · 1W');
   await expect(page.getByRole('list', { name: 'Indicators on the chart' })).toContainText('EMA 9');
   await expect(page.getByText('RSI 14', { exact: false }).first()).toBeVisible();
+  // The bars are in (the navigator comes with them): a line has nothing to stand on before.
+  await expect(page.getByRole('slider', { name: 'Visible bars' })).toBeVisible();
   // The three lines are loaded: before that the chart ignores a drawing click (slow on Windows).
   await page.getByRole('button', { name: 'Remove objects' }).click();
   await expect(page.getByRole('menuitem', { name: 'Remove 3 drawings…' })).toBeVisible();
