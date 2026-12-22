@@ -268,7 +268,7 @@ test("the chart's extras: its own background, the snapshot with it, the replay's
   await demoStep(
     page,
     '1844',
-    'Two charts side by side: the new one keeps Settings › Appearance’s background (Topography)',
+    'Two charts side by side: the new one keeps Settings › Appearance’s background (Topo lines)',
     async () => {
       await page.getByRole('button', { name: /^Chart grid: / }).click();
       await page.getByRole('menuitemradio', { name: 'Two charts side by side' }).click();

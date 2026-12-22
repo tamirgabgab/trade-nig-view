@@ -55,7 +55,7 @@ function Picker({
       attrs={attrs}
       onClose={onClose}
       className={styles.dialog}
-      guide="guide-chart#several-charts"
+      guide="guide-chart#the-chart-area"
     >
       <div className={styles.body}>
         <p className={settings.hint}>

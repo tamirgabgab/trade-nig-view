@@ -103,11 +103,13 @@ The background picture of **My image** stays in this browser only (it is large).
   **Regime**, the Market Regime indicator's tint behind the bars at its defaults: blue where the variance-ratio
   test finds a trend, orange where it finds mean reversion, nothing where it finds no evidence. It follows the
   bars' time axis on every chart of a grid, has no legend line, stops at a replay's cursor, and is not drawn
-  while the Regime indicator is shown on the chart (one tint, not two; hidden, it gives the tint back).
+  while the Regime indicator is shown on the chart (one tint, not two; hidden, it gives the tint back). A chart
+  can have its own instead, kept in the layout: right-click it › **Background of this chart…** ([The chart
+  area](learn:guide-chart#the-chart-area)).
 
   ![Settings › Appearance › Chart background](img/settings-backdrops.png)
 - **Symbol watermark:** the symbol and interval written large behind the bars (not on a grid's small charts). A
-  synthetic symbol always says so.
+  synthetic symbol always says so, and a bar replay writes **REPLAY** and the date shown, on or off.
 - **Market pulse (tint by the latest change):** a faint green or red tint by the last change, against the
   previous bar's close (daily and longer) or the previous day's last close (intraday).
 - **Watchlist heatmap:** the day's-change tiles under the watchlist: **Off**, **Subtle**, **Normal** (the default)
