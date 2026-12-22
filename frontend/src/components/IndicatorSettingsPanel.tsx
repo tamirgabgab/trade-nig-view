@@ -32,6 +32,7 @@ import { ExpressionParam } from './ExpressionParam.tsx';
 import { DASH_LABELS, differences, isSet, mineFor, registryDash } from './myIndicatorDefaults.ts';
 import { NumberInput } from './NumberInput.tsx';
 import { Button } from './Button.tsx';
+import { clockOf } from './ruleTarget.ts';
 import { TimeParamField } from './TimeParamField.tsx';
 import { startAnchorPick } from './useAnchorPick.ts';
 
@@ -321,6 +322,10 @@ function SettingsForm({
                   label={param.label}
                   value={String(view.params[param.name] ?? param.default)}
                   interval={chartInterval}
+                  reads={{
+                    interval: view.instance.interval ?? chartInterval,
+                    ...clockOf(view.params),
+                  }}
                   onCommit={(text) => {
                     commit({ [param.name]: text });
                   }}

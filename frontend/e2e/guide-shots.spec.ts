@@ -240,6 +240,22 @@ test('the Phase plane', async ({ page }) => {
   }
 });
 
+test('the Schematic', async ({ page }) => {
+  await freshStart(page);
+  const made = (await (await page.request.post('/api/alerts', { data: LANES })).json()) as {
+    id: string;
+  };
+  try {
+    await openTab(page, 'Schematic');
+    const side = page.locator('#side-panel');
+    await side.locator('[data-block]').filter({ hasText: 'at least 2 of 3' }).click();
+    await page.mouse.move(0, 0);
+    await page.screenshot(shot('schematic'));
+  } finally {
+    await page.request.delete(`/api/alerts/${made.id}`);
+  }
+});
+
 test('the chat panel', async ({ page }) => {
   // XY8 and XY9: a stubbed answer (the e2e backend has no key), in the backend's event format.
   await claudeOn(page);

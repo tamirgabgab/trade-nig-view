@@ -4,6 +4,7 @@ import userEvent from '@testing-library/user-event';
 import { useChartStore } from '../store/chartStore.ts';
 import { useLaneStore } from '../store/laneStore.ts';
 import { usePlaneStore } from '../store/planeStore.ts';
+import { useSchematicStore } from '../store/schematicStore.ts';
 import { useUiStore } from '../store/uiStore.ts';
 import { alertsBody, FIRING, PRICE_ALERT } from '../test/alertsBody.ts';
 import { captureDownloads } from '../test/downloads.ts';
@@ -167,6 +168,10 @@ describe('AlertsPanel', () => {
     expect(usePlaneStore.getState().target).toEqual({ kind: 'watcher', alertId: 'w1' });
     expect(useUiStore.getState().sidebarTab).toBe('plane');
     expect(useChartStore.getState()).toMatchObject({ symbol: 'TSLA', interval: '1W' });
+    // LK12: its rule as gates and wires.
+    await user.click(within(list).getByRole('button', { name: 'Schematic: Golden cross' }));
+    expect(useSchematicStore.getState().target).toEqual({ kind: 'watcher', alertId: 'w1' });
+    expect(useUiStore.getState().sidebarTab).toBe('schematic');
     await user.click(screen.getByRole('button', { name: 'Create watcher' }));
     expect(useUiStore.getState().modal).toBe('watcher');
   });

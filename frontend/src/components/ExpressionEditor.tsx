@@ -15,9 +15,11 @@ import {
 import { useIndicatorList } from '../api/indicators.ts';
 import { Button } from './Button.tsx';
 import styles from './ExpressionField.module.css';
+import { ExpressionSchematic } from './ExpressionSchematic.tsx';
 import { useDebounced } from './lab/useDebounced.ts';
 import panel from './IndicatorSettingsPanel.module.css';
 import { ModalShell } from './ModalShell.tsx';
+import type { ExpressionReads } from './ruleTarget.ts';
 
 /** The word being typed before the caret (a name, or a saved one's `$name`). */
 const WORD = /[$A-Za-z_][A-Za-z0-9_]*$/;
@@ -34,12 +36,15 @@ const OWN = new Set(['expr', 'expr_price']);
 export function ExpressionEditor({
   text,
   interval,
+  reads,
   want,
   onApply,
   onClose,
 }: {
   text: string;
   interval: Interval;
+  /** The bars its drawing is read on, where they are not the chart's (null: none, LK12). */
+  reads: ExpressionReads | null;
   want: 'bool' | 'any';
   onApply: (text: string) => void;
   onClose: () => void;
@@ -56,14 +61,18 @@ export function ExpressionEditor({
     area.current?.setSelectionRange(at, at);
   });
   const [draft, setDraft] = useState(text);
-  const [caret, setCaret] = useState(text.length);
+  const [[caret, end], setSpan] = useState<readonly [number, number]>([text.length, text.length]);
   const [name, setName] = useState('');
   const [deleting, setDeleting] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const listed = useExpressions().data;
   const indicators = (useIndicatorList().data ?? []).filter((i) => !OWN.has(i.id));
   const settled = useDebounced(draft, 300);
-  const line = checkLine(useExpressionCheck(settled, interval).data, want);
+  const check = useExpressionCheck(settled, interval).data;
+  const line = checkLine(check, want);
+  // The schematic keeps the last text that was an expression.
+  const [drawn, setDrawn] = useState<string | null>(null);
+  if (check?.ok === true && drawn !== settled) setDrawn(settled);
 
   const word = WORD.exec(draft.slice(0, caret))?.[0] ?? '';
   const words = [
@@ -80,10 +89,13 @@ export function ExpressionEditor({
     const next = `${draft.slice(0, start)}${piece}${draft.slice(caret)}`.slice(0, MAX_EXPRESSION);
     const at = Math.min(start + piece.length, next.length);
     setDraft(next);
-    setCaret(at);
+    setSpan([at, at]);
     placed.current = at;
   };
-  const refresh = () => client.invalidateQueries({ queryKey: EXPRESSIONS_KEY });
+  const refresh = async () => {
+    await client.invalidateQueries({ queryKey: EXPRESSIONS_KEY });
+    await client.invalidateQueries({ queryKey: ['/schematic'] }); // a $name's text is not in its key
+  };
   const save = async () => {
     const key = name.trim();
     const old = listed?.expressions.find((e) => e.name === key);
@@ -127,10 +139,10 @@ export function ExpressionEditor({
             spellCheck={false}
             onChange={(e) => {
               setDraft(e.target.value);
-              setCaret(e.target.selectionStart);
+              setSpan([e.target.selectionStart, e.target.selectionEnd]);
             }}
             onSelect={(e) => {
-              setCaret(e.currentTarget.selectionStart);
+              setSpan([e.currentTarget.selectionStart, e.currentTarget.selectionEnd]);
             }}
             onKeyDown={(e) => {
               const first = suggestions[0];
@@ -161,6 +173,19 @@ export function ExpressionEditor({
           <p className={line.wrong ? styles.wrong : styles.check} aria-live="polite">
             {line.text}
           </p>
+        )}
+        {drawn !== null && draft.trim() !== '' && (
+          <ExpressionSchematic
+            text={drawn}
+            interval={interval}
+            reads={reads}
+            span={drawn === draft ? [caret, end] : null}
+            onPick={(span, moved) => {
+              setSpan(span);
+              area.current?.setSelectionRange(...span);
+              if (!moved) area.current?.focus();
+            }}
+          />
         )}
         <p className={styles.check}>
           Prices, volume, any indicator (sma(20), bb(20, 2).upper), numbers, hour, minute, weekday,

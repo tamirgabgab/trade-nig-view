@@ -10,6 +10,7 @@ import { useChartStore } from '../store/chartStore.ts';
 import { useIndicatorStore } from '../store/indicatorStore.ts';
 import { useLaneStore } from '../store/laneStore.ts';
 import { usePlaneStore } from '../store/planeStore.ts';
+import { useSchematicStore } from '../store/schematicStore.ts';
 import { useUiStore } from '../store/uiStore.ts';
 import { WatchBoard } from './WatchBoard.tsx';
 
@@ -115,6 +116,22 @@ describe('the Watch board', () => {
     expect(usePlaneStore.getState().target).toEqual({ kind: 'watcher', alertId: 'w1' });
     expect(useChartStore.getState().symbol).toBe('MSFT');
     expect(useUiStore.getState()).toMatchObject({ view: 'chart', sidebarTab: 'plane' });
+  });
+
+  it('opens a row as a schematic on its symbol; a Python strategy has none (LK12)', async () => {
+    const user = userEvent.setup();
+    renderWithQuery(<WatchBoard className={undefined} />);
+    act(() => {
+      stream().emit('snapshot', boardSnapshot([{ ...A, strategy: true }, M]));
+    });
+    const button = (symbol: string) =>
+      screen.getByRole('button', { name: `Schematic: Above SMA on ${symbol}` });
+    await screen.findByText('MSFT');
+    expect(button('AAPL')).toBeDisabled();
+    await user.click(button('MSFT'));
+    expect(useSchematicStore.getState().target).toEqual({ kind: 'watcher', alertId: 'w1' });
+    expect(useChartStore.getState().symbol).toBe('MSFT');
+    expect(useUiStore.getState()).toMatchObject({ view: 'chart', sidebarTab: 'schematic' });
   });
 
   it('filters by state and says so when no row is left', async () => {

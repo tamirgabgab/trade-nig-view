@@ -312,6 +312,7 @@ export function WatcherForm({ attrs }: { attrs: OverlayAttrs | undefined }) {
             fields={options}
             own={`${interval} bars`}
             interval={interval}
+            extended={extended && withExtended}
           />
         )}
         <div className={styles.row}>

@@ -1,6 +1,6 @@
 # Phase LK — Looking differently: new indicators, gates and the conditions seen (plan)
 
-- Status: **in progress** (2026-12-22): LK1 to LK10 done (`docs/ROADMAP.md`).
+- Status: **in progress** (2026-12-22): LK1 to LK12 done (`docs/ROADMAP.md`).
 - Asked for by the user on 2026-12-21: more indicators that look at a stock another way and can be followed, and
   better alerts on several indicators at once (logic gates and mathematics over indicators, numbers and a visual
   that shows when the conditions cross). Of 19 proposals the user picked 13: 1, 2, 3, 4, 6, 8 (indicators), 9, 10,
@@ -67,3 +67,28 @@ LK16.
 - **LK13:** a watcher's rule: edited in place, or as a copy; what a block taken out leaves behind.
 - **LK14:** how a machine is written (a form or a text); whether a new start replaces one under way; what fires.
 - **LK15:** where the diagram lives; what "what followed" measures, and over which horizon.
+
+## Answers (2026-12-22, before LK12)
+All four as recommended.
+
+1. **Where:** beside the chart and in the editor. A **Schematic** side panel tab at half the window, for a watcher's
+   whole rule or an Expression indicator, opened from the same places as the Phase plane; and a drawing under the text of
+   the full expression editor.
+2. **Whose values:** the bar under the crosshair, as a waveform tool annotates its schematic. With no crosshair, and in
+   the editor, the last bar; in a Bar replay the replay's.
+3. **Symbols:** ANSI's: AND flat at the back, OR curved, XOR with a second line, a small circle for NOT. `at_least`,
+   `score` and the memory functions are boxes with a name and pins (S, R, Q).
+4. **One indicator read twice:** one block whose wire splits; a click on it marks all its places in the text.
+
+## Design (LK12)
+- **The server cuts, the page draws.** `analysis/schematic.py` turns a rule into blocks and pins, `POST /api/schematic`
+  answers them with their values on a window of bars, and the page lays them out. The parser is not written twice.
+- **A block's value is its own part's**, from one run of the whole, never worked out from what goes into it.
+- **The round trip:** the parser keeps each node's place in the text beside the tree, and a property test writes a random
+  expression again from its blocks alone. LK13 stands on this.
+- **`$name`** is a closed block that opens on its parts. A saved rule has it written out already, so it is seen in the
+  editor only.
+- **The layout is the page's** (`schematicLayout.ts`, no library): columns by the longest way to the output, a wire that
+  passes a column has a place in it, heights by pooling neighbours, a track for each turning wire.
+- **A rule of more than 30 blocks** starts with its deep parts folded.
+- ADR 0233 has the reasons.

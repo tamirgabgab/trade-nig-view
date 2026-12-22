@@ -2,6 +2,7 @@ import {
   BookOpen,
   ChartNoAxesGantt,
   ChartScatter,
+  CircuitBoard,
   Eye,
   EyeOff,
   Settings2,
@@ -16,7 +17,8 @@ import { format, formatPrice, formatVolume } from './formatNumber.ts';
 import { IconButton } from './IconButton.tsx';
 import { removeIndicator } from './indicatorActions.ts';
 import styles from './IndicatorLegend.module.css';
-import { openPlane, OWN_EXPRESSIONS } from './openPlane.ts';
+import { openPlane, openSchematic } from './openPlane.ts';
+import { OWN_EXPRESSIONS } from './ruleTarget.ts';
 import { valueOutputs, type IndicatorView } from './useChartIndicators.ts';
 
 const ICON = 14;
@@ -148,6 +150,16 @@ export function IndicatorLegend({
                   icon={<ChartScatter size={ICON} />}
                   onClick={() => {
                     openPlane({ kind: 'expression', uid }, null);
+                  }}
+                />
+              )}
+              {OWN_EXPRESSIONS.has(view.instance.id) && (
+                <IconButton
+                  className={styles.action}
+                  label={`Schematic: ${view.label}`}
+                  icon={<CircuitBoard size={ICON} />}
+                  onClick={() => {
+                    openSchematic({ kind: 'expression', uid }, null);
                   }}
                 />
               )}

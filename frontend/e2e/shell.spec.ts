@@ -1,7 +1,7 @@
 /** The shell (G1): the view switch, the chart's controls on the chart only, the learn column. */
 import { expect, test, type Locator, type Page } from '@playwright/test';
 
-import { freshStart, openTab, reload } from './fixtures.ts';
+import { freshStart, openLearnPage, openTab, reload } from './fixtures.ts';
 
 test.use({ viewport: { width: 1440, height: 900 } });
 
@@ -16,10 +16,8 @@ async function box(locator: Locator) {
   return b;
 }
 
-async function openLearnPage(page: Page) {
-  await page.getByRole('button', { name: 'Learn pages' }).click();
-  await page.keyboard.type('Simple Moving Average');
-  await page.keyboard.press('Enter');
+async function openAverage(page: Page) {
+  await openLearnPage(page, 'Simple Moving Average');
   const drawer = page.getByRole('complementary', { name: /Simple Moving Average/ });
   await expect(drawer).toBeVisible();
   return drawer;
@@ -59,7 +57,7 @@ test('a learn page narrows the chart on a wide window and lies over it on a narr
 }) => {
   const chart = page.getByRole('main', { name: 'Chart' });
   const before = await box(chart);
-  const drawer = await openLearnPage(page);
+  const drawer = await openAverage(page);
 
   // 1440px: a column at the right edge; the chart (its price scale too) ends where it begins.
   await expect.poll(async () => (await box(chart)).width).toBeLessThan(before.width - 300);
@@ -87,7 +85,7 @@ test('a learn page narrows the chart on a wide window and lies over it on a narr
   // The docked watchlist turns into a closed floating one first.
   await expect(page.getByRole('region', { name: 'Watchlist' })).toHaveCount(0);
   const wide = await box(chart);
-  await openLearnPage(page);
+  await openAverage(page);
   await page.waitForTimeout(300);
   expect((await box(chart)).width).toBeCloseTo(wide.width, 0);
 });

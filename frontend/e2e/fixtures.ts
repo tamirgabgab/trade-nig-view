@@ -266,3 +266,13 @@ export async function openTab(page: Page, title: string): Promise<void> {
   // A tab's code loads with its first opening (ADR 0207): a spec that counts its controls waits.
   await expect(page.locator('[data-chunk]')).toHaveCount(0);
 }
+
+/** Open the learn page that `query` finds first. Enter does nothing until the list is in. */
+export async function openLearnPage(page: Page, query: string) {
+  await page.getByRole('button', { name: 'Learn pages' }).click();
+  await page.keyboard.type(query);
+  await expect(
+    page.getByRole('listbox', { name: 'Learn pages' }).getByRole('option').first(),
+  ).toBeVisible();
+  await page.keyboard.press('Enter');
+}

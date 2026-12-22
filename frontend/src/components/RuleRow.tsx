@@ -59,6 +59,7 @@ export function RuleRow({
   fields,
   own,
   expressions,
+  extended = false,
   weighted = false,
 }: {
   row: Row;
@@ -73,6 +74,8 @@ export function RuleRow({
   own?: string | undefined;
   /** The bars an expression is read on (NT3): the screener's and the watchers' rows only. */
   expressions?: Interval | undefined;
+  /** Their bars have the extended hours too. */
+  extended?: boolean;
   /** The row has a weight: its group is a score (LK7). */
   weighted?: boolean;
 }) {
@@ -118,6 +121,7 @@ export function RuleRow({
         fields={fields}
         own={own}
         expressions={expressions}
+        extended={extended}
         want={alone ? 'bool' : 'any'}
       />
       <select
@@ -180,6 +184,7 @@ export function RuleRow({
           fields={fields}
           own={own}
           expressions={expressions}
+          extended={extended}
         />
       )}
       {holds && (

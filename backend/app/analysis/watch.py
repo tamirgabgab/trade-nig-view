@@ -189,7 +189,7 @@ def _decided(c: Condition, frame: BarFrame, outputs: Sequence[Mapping[str, Float
     return ok
 
 
-def _truths(v: Int8Array) -> FloatArray:
+def truths_of(v: Int8Array) -> FloatArray:
     """A verdict array as the expressions' truths (NaN: undecided)."""
     return np.where(v == UNDECIDED, np.nan, v)
 
@@ -200,7 +200,7 @@ def _verdicts_of(truths: FloatArray) -> Int8Array:
 
 def _join(op: Logic | Gate, rows: list[Int8Array]) -> Int8Array:
     if isinstance(op, Gate):
-        return _verdicts_of(reaches(">=", [_truths(r) for r in rows], op.weights, op.threshold))
+        return _verdicts_of(reaches(">=", [truths_of(r) for r in rows], op.weights, op.threshold))
     stack = np.stack(rows)
     undecided = (stack == UNDECIDED).any(axis=0)
     if op == "xor":
@@ -252,7 +252,7 @@ def verdicts(
 
 def holding(v: Int8Array, bars: int) -> Int8Array:
     """Whether the rule's verdicts ``v`` were true on each of the last ``bars`` bars."""
-    return v if bars == 1 else _verdicts_of(held_for(_truths(v), bars))
+    return v if bars == 1 else _verdicts_of(held_for(truths_of(v), bars))
 
 
 def bars_short(v: Int8Array, bars: int) -> int | None:

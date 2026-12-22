@@ -1,6 +1,6 @@
 import { expect, test, type Page } from '@playwright/test';
 
-import { adjusted, dailyRows, freshStart, price, reload } from './fixtures.ts';
+import { adjusted, dailyRows, freshStart, openLearnPage, price, reload } from './fixtures.ts';
 
 /** Reference EMA (SMA seed, alpha = 2/(n+1)), independent of the backend implementation. */
 function ema(values: readonly number[], n: number): number {
@@ -233,9 +233,7 @@ test('oscillator pane: RSI next to Bollinger Bands, change BB length, remove RSI
 });
 
 test('learn index: the MACD page draws its measured band-pass response', async ({ page }) => {
-  await page.getByRole('button', { name: 'Learn pages' }).click();
-  await page.keyboard.type('MACD');
-  await page.keyboard.press('Enter');
+  await openLearnPage(page, 'MACD');
   const drawer = page.getByRole('complementary', { name: 'MACD' });
   const figure = drawer.getByRole('region', { name: 'MACD: filter view' }).first();
   await figure.scrollIntoViewIfNeeded();
@@ -249,9 +247,7 @@ test('learn index: the MACD page draws its measured band-pass response', async (
 test('glossary terms show their definition and open the glossary at the entry', async ({
   page,
 }) => {
-  await page.getByRole('button', { name: 'Learn pages' }).click();
-  await page.keyboard.type('Simple Moving');
-  await page.keyboard.press('Enter');
+  await openLearnPage(page, 'Simple Moving');
   const drawer = page.getByRole('complementary', { name: 'Simple Moving Average' });
   const term = drawer.getByRole('link', { name: 'edge', exact: true });
   await term.scrollIntoViewIfNeeded();

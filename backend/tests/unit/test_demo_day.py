@@ -529,6 +529,17 @@ def _good() -> dict[str, Any]:
             },
         ),
         "/plane": (200, _plane()),
+        "/schematic": (
+            200,
+            {
+                "time": ["2026-12-10", "2026-12-11"],
+                "root": 1,
+                "blocks": [
+                    {"op": "close", "states": None, "pins": []},
+                    {"op": ">", "states": "01", "pins": [{"block": 0}, {"block": None}]},
+                ],
+            },
+        ),
         "/symbols": (200, symbols),
         "/relations/factors?symbol=ZTS": _factors(
             "ZTS", "ZTS's return is mostly the market: 60% of it."
@@ -895,6 +906,17 @@ def _set(key: str, *path: str | int, to: Any) -> Change:
     return change
 
 
+def _held() -> Change:
+    """The watcher must hold for 2 bars and has not yet: the board is of the rule under it."""
+
+    def change(answers: dict[str, Any]) -> None:
+        drawn = answers["/schematic"][1]
+        drawn["blocks"].append({"op": "held", "states": "00", "pins": [{"block": drawn["root"]}]})
+        drawn["root"] = len(drawn["blocks"]) - 1
+
+    return change
+
+
 #: The tax papers' one row.
 PAPER_ROW = ("/ledger/tax-papers", "tables", 0, "rows", 0)
 
@@ -1175,6 +1197,16 @@ CASES: list[tuple[str, Change, str, str]] = [
     ("1803 [LK10]", _set("/plane", "region", to=[]), "FAIL", "disagree on the last bar"),
     ("1803 [LK10]", _set("/plane", to=(422, {})), "PASS", "0 of 1 rows on a plane"),
     ("1803 [LK10]", _set("/plane", to=(404, {})), "FAIL", "HTTP 404"),
+    ("1846 [LK12]", _set("/board", "rows", to=[]), "SKIP", "no watcher's row was read"),
+    ("1846 [LK12]", _set("/board", "rows", 0, "needed", to=1), "FAIL", "is not the board's"),
+    (
+        "1846 [LK12]",
+        _set("/schematic", "blocks", 1, "states", to="11"),
+        "FAIL",
+        "is not the rule's lane",
+    ),
+    ("1846 [LK12]", _set("/schematic", "time", to=["a", "b"]), "FAIL", "share no bar"),
+    ("1846 [LK12]", _held(), "PASS", "the whole rule is its lane on 2 bars"),
     ("1765 [LK9]", _set("/board", "rows", to=[]), "SKIP", "no watcher's row was read"),
     ("1765 [LK9]", _set("/board", "rows", 0, "needed", to=1), "FAIL", "not the board's verdict"),
     ("1765 [LK9]", _set("/lanes", "marks", to=[]), "FAIL", "are not the log's bars"),
