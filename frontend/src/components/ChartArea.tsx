@@ -1258,8 +1258,16 @@ export const ChartArea = memo(function ChartArea({ slot = 0 }: ChartAreaProps) {
   }
 
   const backdrop = useMemo(
-    () => <ChartBackdrop bars={bars} symbol={shownSymbol} adjusted={adjusted} zone={timeZone} />,
-    [bars, shownSymbol, adjusted, timeZone],
+    () => (
+      <ChartBackdrop
+        bars={bars}
+        symbol={shownSymbol}
+        adjusted={adjusted}
+        zone={timeZone}
+        engine={active ? engine : null}
+      />
+    ),
+    [bars, shownSymbol, adjusted, timeZone, active, engine],
   );
 
   return (

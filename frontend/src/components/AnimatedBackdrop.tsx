@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef } from 'react';
 
 import { useSymbols, useShownQuotes } from '../api/market.ts';
 import { isSynthetic } from '../api/synthetic.ts';
+import type { ChartEngine } from '../chart/ChartEngine.ts';
 import { readChartTheme, withAlpha } from '../chart/theme.ts';
 import { useReplayStore } from '../store/replayStore.ts';
 import { useSettingsStore } from '../store/settingsStore.ts';
@@ -22,14 +23,25 @@ export type AnimatedKind = 'candles' | 'ticker' | 'aurora';
 /** Frames a second at most: a background does not need more. */
 const FPS = 30;
 const TICKER_SPEED = 24; // px a second
-const TICKER_FONT = 13;
+const TICKER_FONT = 12;
+/** The Ticker's band under the volume, in CSS px (ER1). */
+const TAPE_BAND = 22;
+/** The backgrounds' strength (`.ux-profile.md`: about 12 % at most behind the bars). */
+const ALPHA = 0.12;
 
 /**
  * An animated chart background on its own canvas behind the chart: drifting candles, a ticker
  * tape of the watchlist, or a slow aurora. At most 30 frames a second; paused while the tab is
  * hidden or a replay plays; one still frame when motion is reduced (Settings or the system).
  */
-export function AnimatedBackdrop({ kind }: { kind: AnimatedKind }) {
+export function AnimatedBackdrop({
+  kind,
+  engine = null,
+}: {
+  kind: AnimatedKind;
+  /** The active chart's engine, which keeps the Ticker's band (ER1); null draws no tape. */
+  engine?: Pick<ChartEngine, 'setTapeBand' | 'tapeArea'> | null;
+}) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   // The scene survives a new tape or theme: only its drawing restarts.
   const elapsedRef = useRef(0);
@@ -65,6 +77,17 @@ export function AnimatedBackdrop({ kind }: { kind: AnimatedKind }) {
     tapeRef.current = tape;
   }, [tape]);
 
+  // The band is kept while a tape is drawn, and given back to the bars after (a replay, another
+  // background, another active chart).
+  const band = kind === 'ticker' && !replaying ? engine : null;
+  useEffect(() => {
+    if (band === null) return;
+    band.setTapeBand(TAPE_BAND);
+    return () => {
+      band.setTapeBand(0);
+    };
+  }, [band]);
+
   useEffect(() => {
     const canvas = canvasRef.current;
     const context = canvas?.getContext('2d') ?? null;
@@ -87,35 +110,43 @@ export function AnimatedBackdrop({ kind }: { kind: AnimatedKind }) {
       if (kind === 'candles') {
         for (const c of candlesRef.current) {
           const x = c.x * w;
-          const color = withAlpha(c.up ? theme.up : theme.down, 0.1);
+          const color = withAlpha(c.up ? theme.up : theme.down, ALPHA);
           ctx.fillStyle = color;
           ctx.strokeStyle = color;
-          ctx.lineWidth = 2;
+          ctx.lineWidth = 3;
           ctx.beginPath();
           ctx.moveTo(x, (c.y - c.wick) * h);
           ctx.lineTo(x, (c.y + c.body + c.wick) * h);
           ctx.stroke();
-          ctx.fillRect(x - 5, c.y * h, 10, c.body * h);
+          ctx.fillRect(x - 10, c.y * h, 20, c.body * h);
         }
       } else if (kind === 'aurora') {
         const colors = [theme.line, theme.compare2, theme.up];
         for (const b of auroraBlobs(elapsedRef.current)) {
           const r = b.r * Math.max(w, h);
           const g = ctx.createRadialGradient(b.x * w, b.y * h, 0, b.x * w, b.y * h, r);
-          g.addColorStop(0, withAlpha(colors[b.slot] ?? theme.line, 0.12));
+          g.addColorStop(0, withAlpha(colors[b.slot] ?? theme.line, ALPHA));
           g.addColorStop(1, withAlpha(colors[b.slot] ?? theme.line, 0));
           ctx.fillStyle = g;
           ctx.fillRect(0, 0, w, h);
         }
-      } else if (tapeRef.current !== '') {
+      } else {
+        // In its band under the volume, cut before the price scale (ER1).
+        const area = band?.tapeArea() ?? null;
+        if (area === null || tapeRef.current === '') return;
+        ctx.save();
+        ctx.beginPath();
+        ctx.rect(0, area.top, area.width, area.height);
+        ctx.clip();
         ctx.font = `${String(TICKER_FONT)}px ${theme.fontFamily}`;
         ctx.textBaseline = 'middle';
         ctx.fillStyle = withAlpha(theme.text, 0.3);
         const text = `${tapeRef.current}     `;
         const width = ctx.measureText(text).width;
         const x = -tickerOffset(elapsedRef.current, TICKER_SPEED, width);
-        const y = h * 0.86;
-        for (let at = x; at < w; at += width) ctx.fillText(text, at, y);
+        const y = area.top + area.height / 2;
+        for (let at = x; at < area.width; at += width) ctx.fillText(text, at, y);
+        ctx.restore();
       }
     };
 
@@ -148,11 +179,21 @@ export function AnimatedBackdrop({ kind }: { kind: AnimatedKind }) {
     };
     start();
     document.addEventListener('visibilitychange', onVisibility);
+    // A still frame follows the chart's size (a grid, the side panel), as the tape's band does.
+    const resized =
+      typeof ResizeObserver === 'undefined'
+        ? null
+        : new ResizeObserver(() => {
+            if (frame === 0) draw();
+          });
+    resized?.observe(canvas);
     return () => {
       stop();
+      resized?.disconnect();
       document.removeEventListener('visibilitychange', onVisibility);
     };
-  }, [kind, playing, themeKey, reduced]);
+    // The tape's text too: a still frame is drawn again when the quotes arrive.
+  }, [kind, playing, themeKey, reduced, band, tape]);
 
   return <canvas ref={canvasRef} className={styles.svg} data-animated={kind} />;
 }
