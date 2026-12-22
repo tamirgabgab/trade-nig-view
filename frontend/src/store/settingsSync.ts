@@ -315,8 +315,9 @@ export function overlay(base: AppSettings, from: AppSettings, paths: string[]): 
       node = node[key] as Record<string, unknown>;
     }
     const value = source.get(path);
-    if (lanes && value === undefined) Reflect.deleteProperty(node, last);
-    else node[last] = value === undefined ? null : (JSON.parse(value) as unknown);
+    if (lanes) Reflect.deleteProperty(node, last); // the rule changed last goes to the end
+    if (!lanes || value !== undefined)
+      node[last] = value === undefined ? null : (JSON.parse(value) as unknown);
   }
   return out as AppSettings;
 }

@@ -21,7 +21,8 @@ names in the Logic analyzer only.
   it is made (`PUT /api/alerts/{id}` pauses and resumes only). A round that lets a rule be edited must carry the places over.
 - **An expression is known by its text,** not by its indicator: an indicator's number is a counter of one browser, and a
   template gives it a new one. So the same expression has the same look on every chart and in every template. Edited in its
-  numbers only it has the same tree, and its look is copied to the new text; written otherwise, it starts plain.
+  numbers only it has the same tree, and its look goes to the new text; it also stays on the text it was given on, for
+  another chart or a template, but not on each value tried on the way. Written otherwise, it starts plain.
 - **A group's colour is its conditions' too,** unless one has its own. The server names the lanes over each one (`under`),
   because a lane's group may be on the page before.
 - **A bus has a number of its own** (`-n` beside the lanes' ids), so splitting one does not turn the others into each other
@@ -39,6 +40,6 @@ names in the Logic analyzer only.
   favourites: they are the user's work, not a setting. The editor writes at once, with no Save button.
 
 ## Consequences
-- Deleting a watcher leaves its look until a hundred newer rules push it out; it is a few hundred bytes.
+- Deleting a watcher leaves its look until a hundred rules styled later push it out; it is a few hundred bytes.
 - Two windows that style the lanes of the same rule: the last one saved wins.
 - What is folded, and which rule is open, are still not kept (ADR 0221).

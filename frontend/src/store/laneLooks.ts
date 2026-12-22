@@ -70,6 +70,10 @@ export function combined(look: LaneLook, id: number, lanes: readonly number[]): 
 const isEmpty = ({ names, colors, buses }: LaneLook) =>
   [names, colors, buses].every((of) => Object.keys(of).length === 0);
 
+/** As many rules as the server keeps, the last ones changed. */
+export const newest = (looks: LaneLooks): LaneLooks =>
+  Object.fromEntries(Object.entries(looks).slice(-MAX_RULES));
+
 export const useLaneLooks = create<{
   looks: LaneLooks;
   setLook: (rule: string, look: LaneLook) => void;
@@ -79,7 +83,7 @@ export const useLaneLooks = create<{
     set((s) => {
       const others = Object.entries(s.looks).filter(([r]) => r !== rule);
       const own: typeof others = isEmpty(look) ? [] : [[rule, look]];
-      return { looks: Object.fromEntries([...others, ...own].slice(-MAX_RULES)) };
+      return { looks: newest(Object.fromEntries([...others, ...own])) };
     });
   },
 }));
@@ -91,12 +95,25 @@ export const lookOf = (looks: LaneLooks, rule: string): LaneLook => {
 };
 
 const shapeOf = (text: string) => text.replaceAll(/\d+(\.\d+)?/g, '#');
+/** The texts a look was carried to in this visit, each with the one it was given on. */
+const carried = new Map<string, string>();
 
 /** An expression rewritten in its numbers only (a threshold, a length) has the same lanes: its look
- *  goes with it. One written otherwise starts plain. */
+ *  goes with it, and stays too on the text it was given on (another chart's, a template's). From
+ *  there on it moves, so tuning a number leaves no copy at each value, and back on the first text
+ *  the newest look counts. One written otherwise starts plain. */
 export function carryLook(from: string, to: string): void {
+  if (from === to || shapeOf(from) !== shapeOf(to)) return;
   const { looks, setLook } = useLaneLooks.getState();
-  const look = looks[`expression:${from}`];
-  if (look === undefined || looks[`expression:${to}`] !== undefined) return;
-  if (shapeOf(from) === shapeOf(to)) setLook(`expression:${to}`, { ...NO_LOOK, ...look });
+  const look = lookOf(looks, `expression:${from}`);
+  const first = carried.get(from);
+  if (first !== undefined) {
+    carried.delete(from);
+    setLook(`expression:${from}`, NO_LOOK);
+  } else if (isEmpty(look)) return;
+  if (to === first) setLook(`expression:${to}`, look);
+  else if (looks[`expression:${to}`] === undefined) {
+    setLook(`expression:${to}`, look);
+    carried.set(to, first ?? from);
+  } // else: another expression's, with a look of its own
 }

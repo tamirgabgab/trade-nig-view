@@ -6,7 +6,7 @@ import {
   type Persisted,
 } from './drawingStore.ts';
 import { sanitizePicks, useIndicatorPicks, type Picks } from './indicatorPicksStore.ts';
-import { useLaneLooks, type LaneLooks } from './laneLooks.ts';
+import { newest, useLaneLooks, type LaneLooks } from './laneLooks.ts';
 
 /**
  * Settings › Indicators & drawings' options (DEF10, ADR 0139): the indicators dialog's favourites
@@ -58,7 +58,7 @@ export function setTools(t: Partial<ToolsDoc> | undefined): void {
       iconName: doc.icon,
     }),
   );
-  useLaneLooks.setState({ looks: doc.lanes ?? {} });
+  useLaneLooks.setState({ looks: newest(doc.lanes ?? {}) }); // two windows' may be too many
 }
 
 /** Call `listener` when an option changes (not on every drawing edit or hover). */

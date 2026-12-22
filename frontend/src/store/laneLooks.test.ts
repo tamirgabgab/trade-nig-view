@@ -70,8 +70,8 @@ describe('the looks of the Logic analyzer’s lanes (LK9b)', () => {
     const { setLook } = useLaneLooks.getState();
     const look = { ...NO_LOOK, names: { '1': 'Dip' } };
     setLook('expression:rsi(14) < 45 and close > open', look);
-    carryLook('rsi(14) < 45 and close > open', 'rsi(9) < 40.5 and close > open');
     carryLook('rsi(14) < 45 and close > open', 'close > open and rsi(14) < 45');
+    carryLook('rsi(14) < 45 and close > open', 'rsi(9) < 40.5 and close > open');
     carryLook('close > 1', 'close > 2'); // it has none
     expect(useLaneLooks.getState().looks).toEqual({
       'expression:rsi(14) < 45 and close > open': look,
@@ -82,5 +82,34 @@ describe('the looks of the Logic analyzer’s lanes (LK9b)', () => {
     setLook('expression:rsi(5) < 45 and close > open', other);
     carryLook('rsi(14) < 45 and close > open', 'rsi(5) < 45 and close > open');
     expect(useLaneLooks.getState().looks['expression:rsi(5) < 45 and close > open']).toEqual(other);
+  });
+
+  it('tuning a number leaves one copy, and coming back brings the newest look', () => {
+    const { setLook } = useLaneLooks.getState();
+    const named = (name: string) => ({ ...NO_LOOK, names: { '1': name } });
+    const text = (k: number) => `close > sma(${String(k)})`;
+    const looks = () => useLaneLooks.getState().looks;
+    setLook('watcher:w1', named('Kept'));
+    setLook(`expression:${text(50)}`, named('Above'));
+    for (let k = 51; k < 200; k++) carryLook(text(k - 1), text(k));
+    expect(looks()).toEqual({
+      'watcher:w1': named('Kept'),
+      [`expression:${text(50)}`]: named('Above'),
+      [`expression:${text(199)}`]: named('Above'),
+    });
+    // past an expression with a look of its own: that one is left as it is
+    setLook(`expression:${text(200)}`, named('Long'));
+    carryLook(text(199), text(200));
+    expect(looks()[`expression:${text(200)}`]).toEqual(named('Long'));
+    expect(looks()[`expression:${text(199)}`]).toBeUndefined();
+    // renamed on the way and back; then a name taken off is off there too
+    carryLook(text(50), text(60));
+    setLook(`expression:${text(60)}`, named('Low'));
+    carryLook(text(60), text(50));
+    expect(looks()[`expression:${text(50)}`]).toEqual(named('Low'));
+    carryLook(text(50), text(60));
+    setLook(`expression:${text(60)}`, NO_LOOK);
+    carryLook(text(60), text(50));
+    expect(Object.keys(looks())).toEqual(['watcher:w1', `expression:${text(200)}`]);
   });
 });

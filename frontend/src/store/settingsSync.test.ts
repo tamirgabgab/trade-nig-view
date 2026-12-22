@@ -599,6 +599,35 @@ describe('settings sync (DEF0)', () => {
     expect(useLaneLooks.getState().looks).toEqual(want);
   });
 
+  it('past a hundred rules the ones changed last stay, in the document too (LK9b)', async () => {
+    const look = (name: string) => ({ names: { '1': name }, colors: {}, buses: {} });
+    const doc = appDefaults();
+    const full = Object.fromEntries(
+      Array.from({ length: 100 }, (_, k) => [`watcher:${String(k)}`, look('Old')]),
+    );
+    const server = backend(1, { ...doc, tools: { ...doc.tools, lanes: full } });
+    stop = startSettingsSync();
+    await waitFor(() => {
+      expect(Object.keys(useLaneLooks.getState().looks)).toHaveLength(100);
+    });
+    const rules = () => Object.keys(server.settings.tools.lanes ?? {});
+    useLaneLooks.getState().setLook('watcher:0', look('New'));
+    await waitFor(() => {
+      expect(rules().at(-1)).toBe('watcher:0'); // the oldest is the newest now
+    });
+    // Another window put one in the place of the oldest: with this one's there are too many.
+    const theirs = { ...server.settings.tools.lanes, 'watcher:theirs': look('Theirs') };
+    Reflect.deleteProperty(theirs, 'watcher:1');
+    server.settings = { ...server.settings, tools: { ...server.settings.tools, lanes: theirs } };
+    server.revision += 1;
+    useLaneLooks.getState().setLook('watcher:mine', look('Mine'));
+    await waitFor(() => {
+      expect(rules().slice(-3)).toEqual(['watcher:0', 'watcher:theirs', 'watcher:mine']);
+    });
+    expect(rules()).toHaveLength(100);
+    expect(rules()[0]).toBe('watcher:3');
+  });
+
   it('the last look of a tool comes from the document and is not a change (SA1)', async () => {
     const doc = appDefaults();
     const saved: AppSettings = {
